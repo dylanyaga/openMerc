@@ -33,7 +33,7 @@ void set_look_proz(unsigned short nr, unsigned short id, int proz)
 namespace {
 
 struct Call {
-    char what; /* s sprite, h shadow, a alpha, t text, c avgcol */
+    char what; /* s sprite, h shadow, a alpha, t text, c avgcol, f fog */
     int a, b, c, d, e, f;
     std::string text;
 };
@@ -55,6 +55,11 @@ struct CallRenderer : NullRenderer {
     void gputtext(int x, int y, int font, const char *text, int xoff, int yoff) override
     {
         calls.push_back({'t', x, y, font, xoff, yoff, 0, text});
+    }
+    void fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff) override
+    {
+        calls.push_back({'f', xoff, yoff, density == client().world.fog.data(), density[0],
+                         light == client().world.fog.light_data(), 0, ""});
     }
     color_t get_avgcol(int nr) override
     {
@@ -257,4 +262,46 @@ TEST_CASE("draw list: a floor colour is kept when the cell already holds one")
     client().world.xmap[t[0].y + t[0].x * 1024] = XMAP_PLAYER; /* the player's marker is replaced */
     apply_map_colours(l, r);
     CHECK(client().world.xmap[t[0].y + t[0].x * 1024] == 1011);
+}
+
+TEST_CASE("draw list: fog is the last item, only when some tile has fog, with the world's offset")
+{
+    DrawList l;
+    CallRenderer r;
+    cmap *t = fresh_map();
+
+    client().settings.do_shadow = 0;
+    client().screen.xoff = -176;
+    client().screen.yoff = 5;
+    gather_world(l, 1);
+    CHECK(count(l, DrawItem::Fog) == 0); /* no fog, nothing to draw */
+    gather_world(l, 0);
+    CHECK(count(l, DrawItem::Fog) == 0);
+
+    std::array<unsigned char, ZE_KINDS> mist = {};
+    mist[ZE_FOG] = 100;
+    client().world.zones.set(4, mist);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 4;
+    }
+    client().world.fog.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+    REQUIRE(count(l, DrawItem::Fog) == 1);
+    REQUIRE(l.items.back().kind == DrawItem::Fog); /* over everything the world drew */
+    CHECK(l.items.back().xoff == -176);
+    CHECK(l.items.back().yoff == 5);
+    CHECK(l.items.back().ch == 0); /* it moves with the camera only */
+
+    gather_world(l, 0); /* no map yet: no fog either */
+    CHECK(count(l, DrawItem::Fog) == 0);
+    gather_world(l, 1);
+    submit_draw_list(l, r);
+    REQUIRE(r.calls.size() == l.items.size());
+    CHECK(r.calls.back().what == 'f');
+    CHECK(r.calls.back().a == -176);
+    CHECK(r.calls.back().b == 5);
+    CHECK(r.calls.back().c == 1); /* the world's own density array */
+    CHECK(r.calls.back().d == 255);
+    CHECK(r.calls.back().e == 1);
 }

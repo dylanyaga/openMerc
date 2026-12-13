@@ -753,6 +753,24 @@ static int play_input(struct script *sc, int frame)
                 npoked--;
                 client().world.map[poked[npoked].index] = poked[npoked].saved;
             }
+        } else if (!strcmp(what, "zone-fog")) {
+            /* zone-fog <zone> <percent> <first column> <end column>: the tiles of those window columns are in
+               the zone, whose fog is that strong (the GPU draws it, the software renderer does not) */
+            int zone, percent, x0, x1;
+
+            if (sscanf(sc->line + n, "%d %d %d %d", &zone, &percent, &x0, &x1) != 4 || zone < 1 || zone > 65535) {
+                fprintf(stderr, "replay: bad zone-fog: %s", sc->line);
+                exit(1);
+            }
+            std::array<unsigned char, ZE_KINDS> strengths = {};
+
+            strengths[ZE_FOG] = (unsigned char)percent;
+            client().world.zones.set(zone, strengths);
+            for (int ty = 0; ty < TILEY; ty++) {
+                for (int tx = x0; tx < x1 && tx < TILEX; tx++) {
+                    client().world.map[tx + ty * TILEX].zone = (unsigned short)zone;
+                }
+            }
         } else if (!strcmp(what, "wheel") && sscanf(sc->line + n, "%d", &vk) == 1) {
             game_mouse_wheel(vk);
         } else if (!strcmp(what, "text")) {

@@ -38,6 +38,16 @@ class Fog {
     {
         return density_[n];
     }
+    /* all densities, TILEX * TILEY of them, row after row (what the renderer takes) */
+    const unsigned char *data() const
+    {
+        return density_;
+    }
+    /* every tile's light level 0..15 (0 for one not seen), the same way */
+    const unsigned char *light_data() const
+    {
+        return light_;
+    }
     /* whether any tile has fog (a frame without it needs no fog drawing) */
     bool any() const
     {
@@ -46,6 +56,7 @@ class Fog {
 
   private:
     unsigned char density_[TILEX * TILEY] = {};
+    unsigned char light_[TILEX * TILEY] = {};
     bool any_ = false;
 };
 

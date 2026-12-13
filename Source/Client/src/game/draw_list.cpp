@@ -356,6 +356,9 @@ void gather_world(DrawList &list, int init)
             g.object(x, y);
         }
     }
+    if (client().world.fog.any()) {
+        g.add(DrawItem::Fog, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
 }
 
 void submit_draw_list(const DrawList &list, Renderer &renderer)
@@ -373,6 +376,9 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             break;
         case DrawItem::Name:
             renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);
+            break;
+        case DrawItem::Fog:
+            renderer.fog(client().world.fog.data(), client().world.fog.light_data(), it.xoff, it.yoff);
             break;
         }
     }

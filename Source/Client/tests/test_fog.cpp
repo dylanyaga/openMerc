@@ -154,3 +154,21 @@ TEST_CASE("fog: two zones with different strengths blend where they meet")
     CHECK(at(f, 16, 10) == 170); /* 6 of 9 of 100%: 255 * 2/3 */
     CHECK(at(f, 17, 10) == 85);
 }
+
+TEST_CASE("fog: each tile keeps its light level, 0 for one not seen")
+{
+    cmap *t = tiles_of_zone(1);
+    Fog f;
+
+    fog_strength(1, 50);
+    t[3 + 4 * TILEX].light = 9;
+    t[5 + 4 * TILEX].light = 0x1f; /* only the low four bits are a level */
+    t[6 + 4 * TILEX].ba_sprite = SPR_EMPTY;
+    t[6 + 4 * TILEX].light = 7;
+    f.update(client().world.map, client().world.zones);
+    CHECK(f.light_data()[3 + 4 * TILEX] == 9);
+    CHECK(f.light_data()[5 + 4 * TILEX] == 15);
+    CHECK(f.light_data()[6 + 4 * TILEX] == 0);
+    CHECK(f.light_data()[4 + 4 * TILEX] == 0);
+    CHECK(f.data()[3 + 4 * TILEX] == f.at(3 + 4 * TILEX));
+}

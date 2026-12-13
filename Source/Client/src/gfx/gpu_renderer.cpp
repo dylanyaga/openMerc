@@ -622,13 +622,14 @@ void GpuRenderer::flip(void)
     SDL_GPUTextureSamplerBinding tb = {};
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
-    float size[2], gamma[2] = {(float)gamma_level, (float)(gamma_level - 4880)};
+    float size[2], gamma[3] = {(float)gamma_level, (float)(gamma_level - 4880), 0};
     int ww, wh, px, py, pw, ph;
     size_t canvas_batches = batches.size();
 
     if (!device) {
         return;
     }
+    gamma[2] = (float)(SDL_GetTicks() % 100000) / 1000.0f; /* seconds, for the fog's drift */
     /* the canvas on the window */
     app().platform->window_pixels(&ww, &wh);
     app().platform->present_rect(&px, &py, &pw, &ph);
@@ -921,6 +922,54 @@ void GpuRenderer::show_iso_map(const color_t *src, int px, int py, int sx, int s
     upload_pixels(device, iso_map.texture, pix.data(), w, h, swapchain_is_bgra(device, window));
     quad(iso_map.texture, (float)sx, (float)sy, (float)w, (float)h, 0, 0, 1, 1, 0xFFFFFF, 255);
 }
+/* the fog: one quad over the whole grid of tiles, whose corners are where the grid's corners lie on the screen
+   (the isometric map is a straight stretch of the tile grid, so the texture position is the position in tiles
+   and the shader reads the density between the tile centres, see sprite.frag). Drawn over what was drawn so far. */
+void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff)
+{
+    if (!fog_map.texture) {
+        fog_map.texture = make_texture(TILEX, TILEY, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+        fog_map.w = TILEX;
+        fog_map.h = TILEY;
+    }
+    if (!fog_map.texture) {
+        return;
+    }
+    unsigned char pix[TILEX * TILEY * 4];
+
+    for (int n = 0; n < TILEX * TILEY; n++) { /* density in green, light level in alpha (red and blue may swap) */
+        pix[n * 4] = pix[n * 4 + 2] = 0;
+        pix[n * 4 + 1] = density[n];
+        pix[n * 4 + 3] = (unsigned char)(light[n] * 17); /* 0..15 to 0..255 */
+    }
+    upload_pixels(device, fog_map.texture, pix, TILEX, TILEY, swapchain_is_bgra(device, window));
+
+    /* tile (x, y) has its centre at 16 (x + y) + 32 + vx, 8 (x - y) + vy - 8 (the floor sprite's diamond) */
+    const float vx = (float)(client().layout.view_x + xoff - ((TILEX - 34) / 2 * 32));
+    const float vy = (float)(client().layout.view_y + yoff);
+    auto screen = [&](float tx, float ty, float *sx, float *sy) {
+        *sx = 16.0f * (tx + ty - 1.0f) + 32.0f + vx;
+        *sy = 8.0f * (tx - ty) + vy - 8.0f;
+    };
+    Vertex c[4]; /* the grid's corners: 0,0  TILEX,0  0,TILEY  TILEX,TILEY */
+    for (int k = 0; k < 4; k++) {
+        const float tx = (k & 1) ? (float)TILEX : 0.0f, ty = (k & 2) ? (float)TILEY : 0.0f;
+        float sx, sy;
+
+        screen(tx, ty, &sx, &sy);
+        c[k] = {sx, sy, tx / (float)TILEX, ty / (float)TILEY, 255, 255, 255, 255, 1u << 17};
+    }
+    if (vertices.size() + 6 > (size_t)MAX_VERTICES) {
+        return;
+    }
+    if (batches.empty() || batches.back().texture != fog_map.texture || batches.back().mode != 0) {
+        batches.push_back({fog_map.texture, (int)vertices.size(), 0, 0});
+    }
+    const Vertex q[6] = {c[0], c[1], c[2], c[1], c[3], c[2]};
+    vertices.insert(vertices.end(), q, q + 6);
+    batches.back().count += 6;
+}
+
 void GpuRenderer::cycle_gamma(void)
 {
     gamma_level += 250;

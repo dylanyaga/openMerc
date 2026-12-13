@@ -33,7 +33,8 @@ struct DrawItem {
         Sprite, /* copysprite(nr, effect, x, y, xoff, yoff) */
         Shadow, /* shadow(nr, x, y, xoff, yoff) */
         Alpha,  /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
-        Name    /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
+        Name,   /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
+        Fog     /* fog(the world's fog, xoff, yoff): last, over everything the world drew */
     };
     Kind kind = Sprite;
     int nr = 0;

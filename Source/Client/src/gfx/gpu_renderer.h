@@ -59,6 +59,7 @@ class GpuRenderer final : public Renderer {
     void put_char(int xpos, int ypos, char font, int c) override;
     void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
     void puttext(int x, int y, int font, const char *text) override;
+    void fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff) override;
     int width(void) override;
     int height(void) override;
     void cycle_gamma(void) override;
@@ -117,6 +118,7 @@ class GpuRenderer final : public Renderer {
     std::vector<Sprite> sprites;
     Sprite borders[5];  /* Border: gfx32/border_top.png, ..., divider.png */
     Sprite iso_map;     /* the minimap's picture, remade every frame it is drawn */
+    Sprite fog_map;     /* the fog's density per tile of the view, remade every frame it is drawn */
     Sprite stones[2];   /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
     bool vsync = false; /* the window is paced by the display: the game draws between ticks */
     int mode_now = 0;

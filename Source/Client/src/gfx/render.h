@@ -101,6 +101,17 @@ class Renderer {
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
     virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;
     virtual void puttext(int x, int y, int font, const char *text) = 0;
+    /* fog over the world drawn so far: density is the fog of each tile of the view (0..255, row after row of
+       TILEX x TILEY), smoothed between the tile centres, light each tile's light level (1 bright .. 15 dark, the
+       sprites' light effect, so the fog is as dark as the ground it lies on); xoff/yoff are the world's offset as
+       copysprite's. Only the GPU renderer draws it. */
+    virtual void fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff)
+    {
+        (void)density;
+        (void)light;
+        (void)xoff;
+        (void)yoff;
+    }
 
     virtual int width(void) = 0; /* the canvas */
     virtual int height(void) = 0;

@@ -186,3 +186,25 @@ TEST_CASE("interp: apply moves the items of a draw list by their character's shi
     in.apply(l, 1.0f); /* f = 1 is the tick's own picture: nothing */
     CHECK(l.items[0].xoff == -10);
 }
+
+TEST_CASE("interp: the fog moves with the camera, as the floor does")
+{
+    Interp in;
+    cmap *t = map();
+    DrawList l;
+    DrawItem fog;
+
+    (void)t;
+    fog.kind = DrawItem::Fog;
+    fog.xoff = -176;
+    fog.yoff = 0;
+    l.items.push_back(fog);
+    in.advance(client().world.map);
+    for (int n = 0; n < TILEX * TILEY; n++) { /* the camera steps one tile: the middle tile's place moves */
+        client().world.map[n].x++;
+    }
+    in.advance(client().world.map);
+    in.apply(l, 0.5f);
+    CHECK(l.items[0].xoff != -176);
+    CHECK(l.items[0].xoff == -176 + 8); /* half of the step of 16 pixels */
+}

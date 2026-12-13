@@ -36,6 +36,7 @@ void Fog::update(const ClientMap &map, const ZoneWeather &zones)
         const struct cmap &t = map[n];
 
         percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : zones.strength(t.zone, ZE_FOG);
+        light_[n] = percent[n] < 0 ? 0 : (unsigned char)(t.light & 15);
         fog = fog || percent[n] > 0;
     }
     if (!fog) { /* the usual case: nothing to average */

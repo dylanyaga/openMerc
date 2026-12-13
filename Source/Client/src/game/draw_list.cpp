@@ -406,7 +406,11 @@ void gather_world(DrawList &list, int init, bool with_margin)
         g.add(DrawItem::Rain, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
     if (with_margin) {
-        g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+        /* the window stays where the player is on the screen: the world's offset follows the player's step within
+           his tile (screen.xoff has it taken off), so it is put back, and the window does not move with the world */
+        const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
+
+        g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff + me.obj_xoff, client().screen.yoff + me.obj_yoff);
     }
 }
 

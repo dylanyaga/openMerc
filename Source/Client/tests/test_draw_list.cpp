@@ -457,3 +457,23 @@ TEST_CASE("draw list: the margin around the window is drawn and masked, or left 
     /* the window's tiles only: floor, object and character of each */
     CHECK(bare.items.size() == (size_t)VIEWX * VIEWY * 3);
 }
+
+TEST_CASE("draw list: the mask stays put while the player steps within his tile and the world's offset follows")
+{
+    DrawList a, b;
+    cmap *t = fresh_map();
+    const int mid = (TILEX / 2) + (TILEY / 2) * MAPX;
+
+    client().screen.xoff = -176;
+    client().screen.yoff = 0;
+    gather_world(a, 1, true);
+    t[mid].obj_xoff = 6; /* a step later: the world is drawn 6 pixels back, the window is not */
+    t[mid].obj_yoff = -3;
+    client().screen.xoff = -176 - 6;
+    client().screen.yoff = 3;
+    gather_world(b, 1, true);
+    REQUIRE(a.items.back().kind == DrawItem::Mask);
+    REQUIRE(b.items.back().kind == DrawItem::Mask);
+    CHECK(a.items.back().xoff == b.items.back().xoff);
+    CHECK(a.items.back().yoff == b.items.back().yoff);
+}

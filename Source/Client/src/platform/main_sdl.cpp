@@ -29,6 +29,7 @@
 #include "platform/sound.h"
 #include "app/app.h"
 #include "gfx/software_renderer.h"
+#include "gfx/gpu_renderer.h"
 #include "core/common.h" /* MNAME */
 
 int main(int argc, char *argv[])
@@ -80,13 +81,23 @@ int main(int argc, char *argv[])
     std::unique_ptr<System> system = make_os_system();
     std::unique_ptr<Sound> sound = make_sdl_sound();
     SdlPlatform platform;
-    SoftwareRenderer renderer;
+    SoftwareRenderer software;
+    GpuRenderer gpu;
+    int use_gpu = 0;
+
+    for (n = 1; n < argc; n++) { /* -g: the GPU renderer */
+        use_gpu |= !strcmp(argv[n], "-g");
+    }
 
     app().socket = socket.get();
     app().system = system.get();
     app().sound = sound.get();
     app().platform = &platform;
-    app().renderer = &renderer;
+    if (use_gpu) {
+        app().renderer = &gpu;
+    } else {
+        app().renderer = &software;
+    }
     ret = game_main(cmdline);
     SDL_Quit();
     return ret;

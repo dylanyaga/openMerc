@@ -43,6 +43,15 @@ class Platform {
        the frame is scaled to fit with black bars. 0 = ok */
     virtual int video_init(int w, int h) = 0;
     virtual void video_deinit(void) = 0;
+    /* for a renderer that presents by itself (the GPU one): show the window
+       like video_init, but without the SDL renderer and texture; returns the
+       window (an SDL_Window *) or NULL. Mouse positions are mapped to the
+       frame by present_rect() */
+    virtual void *video_init_gpu(int w, int h) = 0;
+    /* where the frame lies in the window, in window pixels: the largest
+       whole-number scale that fits (video_resize's integer_scale) or the
+       largest size of the same shape, centred */
+    virtual void present_rect(int *x, int *y, int *w, int *h) = 0;
     /* a new frame size: integer_scale = shown at the largest whole-number
        scale that fits (sharp pixels), else stretched with black bars */
     virtual int video_resize(int w, int h, int integer_scale) = 0;

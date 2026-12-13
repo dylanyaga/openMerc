@@ -31,6 +31,8 @@ class SdlPlatform : public Platform {
     void *window_create(void) override;
     int video_init(int w, int h) override;
     void video_deinit(void) override;
+    void *video_init_gpu(int w, int h) override;
+    void present_rect(int *x, int *y, int *w, int *h) override;
     int video_resize(int w, int h, int integer_scale) override;
     void window_pixels(int *w, int *h) override;
     void window_min_size(int w, int h) override;
@@ -61,6 +63,8 @@ class SdlPlatform : public Platform {
     int game_w = 800, game_h = 600;
     int fullscreen = 0;
     int video_ready = 0;
+    int gpu_mode = 0; /* no SDL renderer: the GPU renderer presents */
+    int integer = 0;  /* video_resize's integer_scale */
 
     const uint16_t *last_fb = nullptr; /* repainted when the window is exposed */
 

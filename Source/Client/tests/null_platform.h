@@ -33,6 +33,16 @@ class NullPlatform : public Platform {
     }
     void video_deinit(void) override
     {}
+    void *video_init_gpu(int, int) override
+    {
+        return nullptr;
+    }
+    void present_rect(int *x, int *y, int *w, int *h) override
+    {
+        *x = *y = 0;
+        *w = 800;
+        *h = 600;
+    }
     int video_resize(int, int, int) override
     {
         return -1;

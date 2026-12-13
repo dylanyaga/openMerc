@@ -63,6 +63,9 @@ int parse_cmd(const char *s)
         }
         s++;
         switch (tolower((unsigned char)*s++)) {
+        case 'g':
+            app().gpu = 1;
+            break;
         case 't':
             app().tricky = 1;
             break;

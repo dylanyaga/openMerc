@@ -19,6 +19,7 @@
  *   -h <host>   server name or IPv4 address
  *   -p <port>   server port
  *   -d <dir>    folder with the graphics files (gx00, pnglib)
+ *   -g          draw on the GPU (SDL_GPU, under development)
  *   -t          the old "tricky" display flag
  */
 #ifndef OPENMERC_CMDLINE_H

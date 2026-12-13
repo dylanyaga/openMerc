@@ -388,10 +388,56 @@ int SdlPlatform::video_init(int w, int h)
     return 0;
 }
 
+void *SdlPlatform::video_init_gpu(int w, int h)
+{
+    if (!win) {
+        return NULL;
+    }
+    game_w = w;
+    game_h = h;
+    gpu_mode = 1;
+    SDL_SetWindowSize(win, w, h);
+    SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    SDL_ShowWindow(win);
+    SDL_RaiseWindow(win);
+    SDL_StartTextInput(win);
+    video_ready = 1;
+    fullscreen = 0;
+    return win;
+}
+
+void SdlPlatform::present_rect(int *x, int *y, int *w, int *h)
+{
+    int ww, wh, s;
+
+    window_pixels(&ww, &wh);
+    s = integer ? SDL_min(ww / game_w, wh / game_h) : 0;
+    if (s >= 1) {
+        *w = game_w * s;
+        *h = game_h * s;
+    } else if ((long long)ww * game_h > (long long)wh * game_w) { /* the window is wider than the frame */
+        *h = wh;
+        *w = (int)((long long)wh * game_w / game_h);
+    } else {
+        *w = ww;
+        *h = (int)((long long)ww * game_h / game_w);
+    }
+    *x = (ww - *w) / 2;
+    *y = (wh - *h) / 2;
+}
+
 int SdlPlatform::video_resize(int w, int h, int integer_scale)
 {
     SDL_Texture *t;
 
+    integer = integer_scale;
+    if (gpu_mode) {
+        if (w != game_w || h != game_h) {
+            game_w = w;
+            game_h = h;
+        }
+        return 0;
+    }
     if (!ren) {
         return -1;
     }
@@ -439,6 +485,7 @@ void SdlPlatform::set_fullscreen(int on)
 void SdlPlatform::video_deinit(void)
 {
     video_ready = 0;
+    gpu_mode = 0;
     last_fb = NULL;
     if (tex) {
         SDL_DestroyTexture(tex);
@@ -469,13 +516,24 @@ void SdlPlatform::mouse_event(SDL_Event *ev, int state)
 {
     int x, y;
 
-    SDL_ConvertEventToRenderCoordinates(ren, ev);
-    if (ev->type == SDL_EVENT_MOUSE_MOTION) {
-        x = (int)SDL_floorf(ev->motion.x);
-        y = (int)SDL_floorf(ev->motion.y);
+    if (gpu_mode) { /* no SDL renderer to map the position: the frame's rectangle does it */
+        int rx, ry, rw, rh;
+        float d = SDL_GetWindowPixelDensity(win);
+        float fx = ev->type == SDL_EVENT_MOUSE_MOTION ? ev->motion.x : ev->button.x;
+        float fy = ev->type == SDL_EVENT_MOUSE_MOTION ? ev->motion.y : ev->button.y;
+
+        present_rect(&rx, &ry, &rw, &rh);
+        x = (int)SDL_floorf((fx * d - (float)rx) * (float)game_w / (float)rw);
+        y = (int)SDL_floorf((fy * d - (float)ry) * (float)game_h / (float)rh);
     } else {
-        x = (int)SDL_floorf(ev->button.x);
-        y = (int)SDL_floorf(ev->button.y);
+        SDL_ConvertEventToRenderCoordinates(ren, ev);
+        if (ev->type == SDL_EVENT_MOUSE_MOTION) {
+            x = (int)SDL_floorf(ev->motion.x);
+            y = (int)SDL_floorf(ev->motion.y);
+        } else {
+            x = (int)SDL_floorf(ev->button.x);
+            y = (int)SDL_floorf(ev->button.y);
+        }
     }
     if (x < 0) {
         x = 0;
@@ -528,14 +586,14 @@ void SdlPlatform::handle_event(SDL_Event *ev)
         break;
 
     case SDL_EVENT_MOUSE_MOTION:
-        if (ren) {
+        if (ren || gpu_mode) {
             mouse_event(ev, MS_MOVE);
         }
         break;
 
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (ren && (ev->button.button == SDL_BUTTON_LEFT || ev->button.button == SDL_BUTTON_RIGHT)) {
+        if ((ren || gpu_mode) && (ev->button.button == SDL_BUTTON_LEFT || ev->button.button == SDL_BUTTON_RIGHT)) {
             int down = (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
 
             if (ev->button.button == SDL_BUTTON_LEFT) {

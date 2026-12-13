@@ -42,6 +42,7 @@ class App {
   public:
     ServerAddress server;
 
+    int gpu = 0;    /* -g: draw on the GPU (GpuRenderer) */
     int tricky = 0; /* -t, the original's "tricky" display flag (nothing reads it) */
 
     /* the OS services, installed by the program's entry (platform_sdl.cpp's

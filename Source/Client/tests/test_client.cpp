@@ -399,6 +399,11 @@ TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
     CHECK(parse_cmd("-t") == 1);
     CHECK(app().tricky == 1);
 
+    app().gpu = 0;
+    CHECK(parse_cmd("-g") == 1);
+    CHECK(app().gpu == 1);
+    app().gpu = 0;
+
     CHECK(parse_cmd("-x") == -1);   /* unknown option */
     CHECK(parse_cmd("-h") == -1);   /* missing value */
     CHECK(parse_cmd("-p 0") == -1); /* not a port */

@@ -89,6 +89,9 @@ void Game::step(void)
         storage().sync(false);
     }
 
+    if (globals()->ticker % TICKS == 0) {
+        wetness.advance(zones.list);
+    }
     prof = game().profiler.start();
     tick();
     game().profiler.stop(25, prof);

@@ -28,6 +28,7 @@
 #define OPENMERC_ZONES_H
 
 #include <cstring>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -89,6 +90,48 @@ struct Zone {
     }
 
     bool operator==(const Zone &) const = default;
+};
+
+/* How wet the ground of each zone is, 0..100: a state, not content. It rises while rain falls over the zone and
+   dries slowly after (advance(), once a second); version() counts the changes of a whole percent, so a client is
+   told again when it moves. It is told as the zone's ZE_WET strength. Not stored: a restart starts dry. */
+class ZoneWetness {
+  public:
+    static constexpr int RISE =
+            10; /* thousandths of a percent a second, per percent of rain (rain 100: 100 s to wet) */
+    static constexpr int DRY = 150; /* thousandths of a percent a second the ground dries (about 11 minutes) */
+
+    int percent(int zone) const
+    {
+        auto it = milli_.find(zone);
+
+        return it == milli_.end() ? 0 : it->second / 1000;
+    }
+    unsigned version() const
+    {
+        return version_;
+    }
+    void advance(const std::vector<Zone> &zones)
+    {
+        for (const Zone &z : zones) {
+            const ZoneEffect *rain = z.effect(ZE_RAIN);
+            int &m = milli_[z.id];
+            const int before = m / 1000;
+
+            m = rain && rain->strength > 0 ? m + rain->strength * RISE : m - DRY;
+            m = m < 0 ? 0 : m > 100000 ? 100000 : m;
+            version_ += m / 1000 != before;
+        }
+    }
+    void clear()
+    {
+        milli_.clear();
+        version_++;
+    }
+
+  private:
+    std::map<int, int> milli_;
+    unsigned version_ = 0;
 };
 
 class Zones {

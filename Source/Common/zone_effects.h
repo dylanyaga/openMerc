@@ -24,6 +24,7 @@ enum ZoneEffectKind {
     ZE_FOG = 1,
     ZE_CLOUDS = 2, /* the shadows of drifting clouds on the ground */
     ZE_RAIN = 3,   /* rain falling, under heavier clouds */
+    ZE_WET = 4,    /* how wet the ground is (puddles): a state the server works out, not content */
     ZE_KINDS       /* one past the last: the size of a table by kind */
 };
 

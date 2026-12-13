@@ -221,6 +221,69 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     CHECK(weather == 3); /* the forest, Aston and the added one */
 }
 
+TEST_CASE("view: a zone's wetness is told with its weather, and again when it changes")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 484, y = 320;
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+    c.zones_sent = false;
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+
+    std::vector<merc_Envelope> round; /* the messages of the round, to ask what each zone was told */
+    auto wetness_of = [&](int zone) { /* the ZE_WET strength told for a zone, 0 when none, -1 if not told at all */
+                                      int found = -1;
+
+                                      for (const merc_Envelope &e : round) {
+                                          if (e.which_body != merc_Envelope_zone_weather_tag ||
+                                              e.body.zone_weather.zone != (unsigned)zone) {
+                                              continue;
+                                          }
+                                          found = 0;
+                                          for (unsigned k = 0; k < e.body.zone_weather.effect_count; k++) {
+                                              if (e.body.zone_weather.effect[k].kind == ZE_WET) {
+                                                  found = (int)e.body.zone_weather.effect[k].strength;
+                                              }
+                                          }
+                                      }
+                                      return found;
+    };
+
+    game().view.update(c);
+    game().view.send_changes(c);
+    round = sent_messages(ear);
+    CHECK(wetness_of(2) == 0); /* told, dry */
+
+    game().view.update(c);
+    game().view.send_changes(c);
+    round = sent_messages(ear);
+    CHECK(wetness_of(2) == -1); /* nothing changed: not told again */
+
+    for (int s = 0; s < 50; s++) { /* Aston's rain wets the ground */
+        game().wetness.advance(game().zones.list);
+    }
+    game().view.update(c);
+    game().view.send_changes(c);
+    round = sent_messages(ear);
+    CHECK(wetness_of(2) == 40);
+    CHECK(wetness_of(1) == 0); /* every zone is told again, the forest dry */
+}
+
 TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors without")
 {
     OpenWorld w;

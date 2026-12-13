@@ -170,3 +170,38 @@ TEST_CASE("zones: an effect kind the code does not know is refused when loading"
     CHECK(ZonesTable(zones).load_all(t.db, nullptr) == -1);
     CHECK(zones.list.empty());
 }
+
+TEST_CASE("zones: the ground gets wet in rain, dries after it, and the version moves with each whole percent")
+{
+    std::vector<Zone> zones;
+    zones.push_back({1, "Dry", {}});
+    zones.push_back({2, "Rainy", {{ZE_RAIN, 80}}});
+    ZoneWetness wet;
+
+    CHECK(wet.percent(2) == 0);
+    CHECK(wet.version() == 0);
+    for (int s = 0; s < 100; s++) { /* 80% of rain wets 0.8% a second */
+        wet.advance(zones);
+    }
+    CHECK(wet.percent(1) == 0);
+    CHECK(wet.percent(2) == 80);
+    CHECK(wet.version() == 80); /* each percent was a change, and only the rainy zone's */
+    for (int s = 0; s < 40; s++) {
+        wet.advance(zones);
+    }
+    CHECK(wet.percent(2) == 100); /* it stops at 100 */
+
+    zones[1].effects.clear(); /* the rain stops: 0.15% a second */
+    const unsigned v = wet.version();
+    for (int s = 0; s < 100; s++) {
+        wet.advance(zones);
+    }
+    CHECK(wet.percent(2) == 85);
+    CHECK(wet.version() > v);
+    for (int s = 0; s < 1000; s++) {
+        wet.advance(zones);
+    }
+    CHECK(wet.percent(2) == 0); /* and not below */
+    wet.clear();
+    CHECK(wet.percent(2) == 0);
+}

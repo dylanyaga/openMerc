@@ -90,7 +90,8 @@ struct Connection {
     struct z_stream_s zs;
 
     int ticker_started;
-    bool zones_sent; // the zones' weather has gone to this client
+    bool zones_sent;        // the zones' weather has gone to this client
+    unsigned zones_version; // the wetness version it was told
 
     unsigned long long unique;
 

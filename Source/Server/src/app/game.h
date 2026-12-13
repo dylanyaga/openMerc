@@ -141,6 +141,7 @@ class Game {
     BanList bans;
     Recipes recipes;
     Zones zones;
+    ZoneWetness wetness; /* how wet each zone's ground is (rain), moved once a second */
     NameFilter names;
     Riddles riddles;
     Visibility visibility;

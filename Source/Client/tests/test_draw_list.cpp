@@ -305,3 +305,102 @@ TEST_CASE("draw list: fog is the last item, only when some tile has fog, with th
     CHECK(r.calls.back().d == 255);
     CHECK(r.calls.back().e == 1);
 }
+
+TEST_CASE("draw list: a floor's light at its four corners is the weighted average of the seen tiles around them")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    const int x = 5, y = 7;
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 2000; /* seen */
+        t[n].light = 4;
+    }
+    t[x + y * MAPX].light = 12;                  /* the tile itself */
+    t[x + 1 + y * MAPX].light = 8;               /* beside it, toward the right corners */
+    t[x + (y + 1) * MAPX].ba_sprite = SPR_EMPTY; /* not seen: counts for nothing */
+    gather_world(l, 1);
+
+    const DrawItem *f = nullptr;
+
+    for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Sprite && it.x == x * 32 && it.y == y * 32 && it.lit) {
+            f = &it;
+            break;
+        }
+    }
+    REQUIRE(f != nullptr);
+    /* the 4 x 4 tiles around each corner, the middle ones weighing 2 x 2, the sides 2 and the rim 1: a few tiles of
+       other light move the average a little (5.18, 5.25, 5.41, 5.5 of the base 4, the 12 and the 8) */
+    CHECK(f->corner[0] == 5);
+    CHECK(f->corner[1] == 5);
+    CHECK(f->corner[2] == 5);
+    CHECK(f->corner[3] == 6);
+}
+
+namespace {
+struct ShadeRenderer : NullRenderer {
+    std::vector<std::array<unsigned char, 4>> shades; /* per floor drawn with copysprite_lit, in order */
+    int sprite_luma(int nr) override
+    {
+        return nr == 600 ? 40 : 120;
+    }
+    void copysprite_lit(int, int, int, int, int, int, const unsigned char[4], const unsigned char shade[4]) override
+    {
+        shades.push_back({shade[0], shade[1], shade[2], shade[3]});
+    }
+};
+} // namespace
+
+TEST_CASE("draw list: inside fog a floor's colour is drawn toward the tiles around it, outside fog it is left as it is")
+{
+    DrawList l;
+    ShadeRenderer r;
+    cmap *t = fresh_map();
+    const int x = 10, y = 10;
+
+    client().settings.do_shadow = 0;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].back = 700; /* luma 120 */
+    }
+    t[x + y * MAPX].back = 600; /* luma 40, among brighter tiles */
+    gather_world(l, 1);
+    submit_draw_list(l, r);
+    for (const auto &s : r.shades) {
+        CHECK(s == std::array<unsigned char, 4>{128, 128, 128, 128}); /* no fog: as it is */
+    }
+
+    std::array<unsigned char, ZE_KINDS> mist = {};
+    mist[ZE_FOG] = 100;
+    client().world.zones.set(4, mist);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].zone = 4;
+    }
+    client().world.fog.update(client().world.map, client().world.zones);
+    r.shades.clear();
+    gather_world(l, 1);
+    submit_draw_list(l, r);
+
+    const DrawItem *dark = nullptr;
+    size_t at = 0, k = 0;
+
+    for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Sprite && it.lit) {
+            if (it.x == x * 32 && it.y == y * 32) {
+                dark = &it;
+                at = k;
+            }
+            k++;
+        }
+    }
+    REQUIRE(dark != nullptr);
+    REQUIRE(at < r.shades.size());
+    /* the dark tile is brightened toward its surroundings at every corner: the corner's tiles average
+       (40 + 3 * 120) / 4 = 100, 100 / 40 = 2.5 times, capped at 2x (255) */
+    for (int c = 0; c < 4; c++) {
+        CHECK(r.shades[at][(size_t)c] > 200);
+    }
+    /* a bright tile far away has all four corners among the same tiles: as it is */
+    CHECK(r.shades[0] == std::array<unsigned char, 4>{128, 128, 128, 128});
+}

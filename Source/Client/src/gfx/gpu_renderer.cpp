@@ -130,6 +130,10 @@ int GpuRenderer::init(int x, int y)
 
     canvas_w = x;
     canvas_h = y;
+    light_debug = getenv("OPENMERC_LIGHT_DEBUG") != nullptr;
+    no_fog = getenv("OPENMERC_NO_FOG") != nullptr;
+    no_blend = getenv("OPENMERC_NO_BLEND") != nullptr;
+    no_lit = getenv("OPENMERC_NO_LIT") != nullptr;
     if (getenv("OPENMERC_GPU_DUMP")) {
         dump_at = atoi(getenv("OPENMERC_GPU_DUMP"));
     }
@@ -379,6 +383,13 @@ const GpuRenderer::Sprite *GpuRenderer::load_sprite(Sprite &sp, const char *path
     return sp.texture ? &sp : nullptr;
 }
 
+int GpuRenderer::sprite_luma(int nr)
+{
+    const color_t c = get_avgcol(nr);
+
+    return (int)((((c >> 16) & 255) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10);
+}
+
 color_t GpuRenderer::get_avgcol(int nr)
 {
     if (nr == SPR_EMPTY) { /* the unseen floor has no colour (in software it is all colour key): the minimap's
@@ -540,8 +551,35 @@ void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, i
     rx += xoff;
     ry += yoff;
     fx_now = (unsigned int)effect;
-    quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1, 0xFFFFFF, 255);
+    if (lit_now) {
+        /* the four light levels go in the effect word (left bits 12.., top 20.., bottom 24.., right 28..), the shades
+           in the vertex colour (top, right, bottom in rgb, left in alpha) */
+        fx_now |= (1u << 18) | ((unsigned)lit_now[0] << 12) | ((unsigned)lit_now[1] << 20) |
+                  ((unsigned)lit_now[2] << 24) | ((unsigned)lit_now[3] << 28);
+        if (light_debug) {
+            fx_now |= 1u << 19;
+        }
+        quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1,
+             rgb(shade_now[1], shade_now[3], shade_now[2]), shade_now[0]);
+    } else {
+        quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1, 0xFFFFFF, 255);
+    }
     fx_now = 0;
+}
+
+void GpuRenderer::copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
+                                 const unsigned char corner[4], const unsigned char shade[4])
+{
+    const unsigned char flat[4] = {128, 128, 128, 128};
+
+    if (no_lit) { /* the tile's own flat light, as without the blend */
+        copysprite(nr, effect, xpos, ypos, xoff, yoff);
+        return;
+    }
+    lit_now = corner;
+    shade_now = no_blend ? flat : shade;
+    copysprite(nr, effect, xpos, ypos, xoff, yoff);
+    lit_now = shade_now = nullptr;
 }
 
 void GpuRenderer::copyspritex(int nr, int xpos, int ypos, int effect)
@@ -622,7 +660,7 @@ void GpuRenderer::flip(void)
     SDL_GPUTextureSamplerBinding tb = {};
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
-    float size[2], gamma[3] = {(float)gamma_level, (float)(gamma_level - 4880), 0};
+    float size[2], gamma[5] = {(float)gamma_level, (float)(gamma_level - 4880), 0, fog_world[0], fog_world[1]};
     int ww, wh, px, py, pw, ph;
     size_t canvas_batches = batches.size();
 
@@ -927,6 +965,9 @@ void GpuRenderer::show_iso_map(const color_t *src, int px, int py, int sx, int s
    and the shader reads the density between the tile centres, see sprite.frag). Drawn over what was drawn so far. */
 void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff)
 {
+    if (light_debug || no_fog) {
+        return;
+    }
     if (!fog_map.texture) {
         fog_map.texture = make_texture(TILEX, TILEY, SDL_GPU_TEXTUREUSAGE_SAMPLER);
         fog_map.w = TILEX;
@@ -943,6 +984,10 @@ void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, 
         pix[n * 4 + 3] = (unsigned char)(light[n] * 17); /* 0..15 to 0..255 */
     }
     upload_pixels(device, fog_map.texture, pix, TILEX, TILEY, swapchain_is_bgra(device, window));
+    /* the map position of the window's first tile: the noise is laid over the world, not over the window, so the
+       mist stays where it is as the window scrolls */
+    fog_world[0] = (float)client().world.map[0].x;
+    fog_world[1] = (float)client().world.map[0].y;
 
     /* tile (x, y) has its centre at 16 (x + y) + 32 + vx, 8 (x - y) + vy - 8 (the floor sprite's diamond) */
     const float vx = (float)(client().layout.view_x + xoff - ((TILEX - 34) / 2 * 32));

@@ -12,3 +12,10 @@ renderer cuts the red from the frame sprite instead and recolours it.
   from the red the way the software renderer's navy draws it: blue level =
   the red's level less 2, between 0 and 5 of 31. The frame holds no
   unbroken piece of the navy as large as one repeat.
+
+The gold lines of the frames, cut from the same sprite (2 pixels thick, or
+1 for the divider), repeated along their edge:
+
+- `border_top.png`, `border_bottom.png` (100 x 2), `border_left.png`,
+  `border_right.png` (2 x 100), `divider.png` (100 x 1, the line above the
+  chat's input line).

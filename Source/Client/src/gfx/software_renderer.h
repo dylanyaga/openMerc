@@ -41,6 +41,7 @@ class SoftwareRenderer final : public Renderer {
     void showbox(int xf, int yf, int xs, int ys, color_t col) override;
     void showbar(int xf, int yf, int xs, int ys, color_t col) override;
     void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
+    void border_rect(Border border, int dx, int dy, int w, int h) override;
     void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
     void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) override;
     void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) override;

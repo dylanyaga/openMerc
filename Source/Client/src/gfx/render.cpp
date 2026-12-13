@@ -1325,6 +1325,16 @@ void SoftwareRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int d
     render_release_ptr(sur2);
 }
 
+/* the gold lines are pieces of the frame sprite (1) */
+void SoftwareRenderer::border_rect(Border border, int dx, int dy, int w, int h)
+{
+    static const int piece[5][4] = {
+            {500, 0, 100, 2}, {500, 239, 100, 2}, {497, 20, 2, 100}, {798, 20, 2, 100}, {520, 226, 100, 1}};
+    const int *p = piece[(int)border];
+
+    sprite_rect(1, p[0], p[1], p[2], p[3], dx, dy, w, h);
+}
+
 /* the stone is cut from the frame sprite (1) at 505,5, 3 x 2 of its 90 x 102 repeat */
 void SoftwareRenderer::stone_rect(Stone stone, int dx, int dy, int w, int h)
 {

@@ -45,6 +45,7 @@ class GpuRenderer final : public Renderer {
     void showbox(int xf, int yf, int xs, int ys, color_t col) override;
     void showbar(int xf, int yf, int xs, int ys, color_t col) override;
     void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
+    void border_rect(Border border, int dx, int dy, int w, int h) override;
     void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
     void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) override;
     void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) override;
@@ -105,7 +106,8 @@ class GpuRenderer final : public Renderer {
     std::vector<Vertex> vertices;
     std::vector<Batch> batches;
     std::vector<Sprite> sprites;
-    Sprite stones[2]; /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    Sprite borders[5]; /* Border: gfx32/border_top.png, ..., divider.png */
+    Sprite stones[2];  /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
     int frames = 0, dump_at = -1, want_dump = 0;
 };
 

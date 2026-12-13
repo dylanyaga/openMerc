@@ -245,6 +245,12 @@ void GpuRenderer::deinit(void)
                 SDL_ReleaseGPUTexture(device, s.texture);
             }
         }
+        for (Sprite &s : borders) {
+            if (s.texture) {
+                SDL_ReleaseGPUTexture(device, s.texture);
+            }
+            s = Sprite();
+        }
         for (Sprite &s : stones) {
             if (s.texture) {
                 SDL_ReleaseGPUTexture(device, s.texture);
@@ -440,6 +446,19 @@ void GpuRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, in
 }
 
 /* the stone's own pictures (res/textures, copied to gfx32/): one 90 x 102 repeat each */
+void GpuRenderer::border_rect(Border border, int dx, int dy, int w, int h)
+{
+    static const char *const name[5] = {"top", "bottom", "left", "right", "divider"};
+    char path[256 + 32];
+    Sprite &sp = borders[(int)border];
+
+    snprintf(path, sizeof(path), "%sgfx32/%s%s.png", app().data_dir, border == Border::Divider ? "" : "border_",
+             name[(int)border]);
+    if (load_sprite(sp, path)) {
+        sprite_repeat(&sp, 0, 0, sp.w, sp.h, dx, dy, w, h, 0xFFFFFF);
+    }
+}
+
 void GpuRenderer::stone_rect(Stone stone, int dx, int dy, int w, int h)
 {
     char path[256 + 32];

@@ -58,7 +58,7 @@ struct RecRenderer : NullRenderer {
     }
     void fillrect(int x, int y, int w, int h, color_t col) override
     {
-        fills.push_back({x, y, w, h, col});
+        fills.push_back({x, y, w, h, (int)col});
     }
     std::vector<std::vector<int>> sprites; /* copyspritex: sprite, x, y, effect */
     void copyspritex(int nr, int x, int y, int effect) override

@@ -55,6 +55,16 @@ enum class Stone {
     Navy
 };
 
+/* the gold lines of the interface's frames: the top and bottom edges (2 high),
+   the left and right edges (2 wide), and the thin divider (1 high) */
+enum class Border {
+    Top,
+    Bottom,
+    Left,
+    Right,
+    Divider
+};
+
 class Renderer {
   public:
     virtual ~Renderer() = default;
@@ -73,6 +83,8 @@ class Renderer {
     virtual void showbox(int xf, int yf, int xs, int ys, color_t col) = 0;
     virtual void showbar(int xf, int yf, int xs, int ys, color_t col) = 0;
     virtual void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) = 0;
+    /* the box dx,dy,w,h filled with the repeating gold line piece */
+    virtual void border_rect(Border border, int dx, int dy, int w, int h) = 0;
     /* the box dx,dy,w,h filled with the repeating stone */
     virtual void stone_rect(Stone stone, int dx, int dy, int w, int h) = 0;
     virtual void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) = 0;

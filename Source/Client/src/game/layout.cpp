@@ -341,10 +341,10 @@ static void minimap_frame(void)
     int x = l.panels[UI_MINIMAP].x - 3, y = l.panels[UI_MINIMAP].y - 3, s = l.panels[UI_MINIMAP].w + 6;
 
     app().renderer->fillrect(x, y, s, s, 0);
-    app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, s, 2);           /* top */
-    app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + s - 2, s, 2); /* bottom */
-    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, s);          /* left */
-    app().renderer->sprite_rect(FRAME, 798, 20, 2, 100, x + s - 2, y, 2, s);  /* right */
+    app().renderer->border_rect(Border::Top, x, y, s, 2);            /* top */
+    app().renderer->border_rect(Border::Bottom, x, y + s - 2, s, 2); /* bottom */
+    app().renderer->border_rect(Border::Left, x, y, 2, s);           /* left */
+    app().renderer->border_rect(Border::Right, x + s - 2, y, 2, s);  /* right */
 }
 
 static void inventory_frame(void)
@@ -365,11 +365,11 @@ static void inventory_frame(void)
 /* a panel of the frame's stone with its gold border */
 void ui_draw_box(int x, int y, int w, int h)
 {
-    app().renderer->stone_rect(Stone::Red, x, y, w, h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
-    app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);           /* top */
-    app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2); /* bottom */
-    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);          /* left */
-    app().renderer->sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);  /* right */
+    app().renderer->stone_rect(Stone::Red, x, y, w, h);   /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    app().renderer->border_rect(Border::Top, x, y, w, 2); /* top */
+    app().renderer->border_rect(Border::Bottom, x, y + h - 2, w, 2); /* bottom */
+    app().renderer->border_rect(Border::Left, x, y, 2, h);           /* left */
+    app().renderer->border_rect(Border::Right, x + w - 2, y, 2, h);  /* right */
 }
 
 /* the purse: a pile of gold and a pile of silver (cut from the coin
@@ -380,9 +380,9 @@ static void purse_frame(void)
     int x = l.panels[UI_PURSE].x, y = l.panels[UI_PURSE].y, w = l.panels[UI_PURSE].w;
 
     ui_draw_box(x, y, w, l.panels[UI_PURSE].h);
-    piece(274, 203, 29, 30, x, y + 1);         /* the 1,000 gold pile */
-    piece(246, 175, 30, 30, x + w / 2, y + 1); /* the 10 silver pile */
-    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x + w / 2 - 2, y, 2, l.panels[UI_PURSE].h); /* between them */
+    piece(274, 203, 29, 30, x, y + 1);                                                    /* the 1,000 gold pile */
+    piece(246, 175, 30, 30, x + w / 2, y + 1);                                            /* the 10 silver pile */
+    app().renderer->border_rect(Border::Left, x + w / 2 - 2, y, 2, l.panels[UI_PURSE].h); /* between them */
 }
 
 static void log_frame(void)
@@ -390,12 +390,12 @@ static void log_frame(void)
     Layout &l = client().layout;
     int x = l.panels[UI_LOG].x, y = l.panels[UI_LOG].y, w = l.panels[UI_LOG].w, h = l.panels[UI_LOG].h;
 
-    app().renderer->stone_rect(Stone::Red, x, y, w, h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
-    app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);            /* top */
-    app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2);  /* bottom */
-    app().renderer->sprite_rect(FRAME, 520, 226, 100, 1, x, y + h - 14, w, 1); /* above the input line */
-    app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);           /* left */
-    app().renderer->sprite_rect(FRAME, 798, 20, 2, 100, x + w - 2, y, 2, h);   /* right */
+    app().renderer->stone_rect(Stone::Red, x, y, w, h);   /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    app().renderer->border_rect(Border::Top, x, y, w, 2); /* top */
+    app().renderer->border_rect(Border::Bottom, x, y + h - 2, w, 2);   /* bottom */
+    app().renderer->border_rect(Border::Divider, x, y + h - 14, w, 1); /* above the input line */
+    app().renderer->border_rect(Border::Left, x, y, 2, h);             /* left */
+    app().renderer->border_rect(Border::Right, x + w - 2, y, 2, h);    /* right */
 }
 
 /* the character panel: its title, the frame's two equipment columns on

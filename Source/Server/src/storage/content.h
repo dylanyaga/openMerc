@@ -33,7 +33,8 @@
  *                                     (equipment); rows are ordered by base
  *                                     and ingredient, names are comments
  *   zones/NNNNN-<name>.toml           the weather zones (game/world/zones.h):
- *                                     name and fog (percent); the number is
+ *                                     name and effects (kind, strength in
+ *                                     percent); the number is
  *                                     the zone painted on the map's zone layer
  * A file's number is what counts; the name after it is for people. Every
  * field of a record is a key (TOML, toml.h); strings are written whole, so

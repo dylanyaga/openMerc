@@ -52,7 +52,11 @@ TEST_CASE("zones: the world made from content/ has the Strange Forest")
 
     REQUIRE(z);
     CHECK(z->name == "Strange Forest");
-    CHECK(z->fog == 60);
+    REQUIRE(z->effects.size() == 1);
+    CHECK(z->effects[0].kind == ZE_FOG);
+    CHECK(z->effects[0].strength == 60);
+    CHECK(z->effect(ZE_FOG) == &z->effects[0]);
+    CHECK(z->effect(0) == nullptr);
     CHECK(game().zones.list.size() == 1);
     CHECK(game().zones.find(2) == nullptr);
     CHECK(game().zones.find(0) == nullptr);
@@ -64,7 +68,7 @@ TEST_CASE("zones: a database with no zone rows leaves the zones as they are")
     TestDb t;
     Zones zones;
 
-    zones.list.push_back({5, "Kept", 10});
+    zones.list.push_back({5, "Kept", {{ZE_FOG, 10}}});
     CHECK(ZonesTable(zones).load_all(t.db, nullptr) == 0);
     CHECK(zones.list.size() == 1);
     CHECK(zones.find(5)->name == "Kept");
@@ -80,8 +84,8 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
 
     CHECK(table.diff(changes) == 0); /* as loaded */
 
-    zones.list.push_back({40, "Quote \" and,\nnewline", 100});
-    zones.list.push_back({65535, "Last", 0});
+    zones.list.push_back({40, "Quote \" and,\nnewline", {{ZE_FOG, 100}}});
+    zones.list.push_back({65535, "Last", {}});
     REQUIRE(table.diff(changes) == 1);
     CHECK(table.diff(changes) == 0); /* taken as saved */
     {
@@ -95,7 +99,8 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     REQUIRE(ZonesTable(back).load_all(t.db, nullptr) == 1);
     CHECK(back == zones);
     CHECK(back.find(40)->name == "Quote \" and,\nnewline");
-    CHECK(back.find(65535)->fog == 0);
+    CHECK(back.find(40)->effect(ZE_FOG)->strength == 100);
+    CHECK(back.find(65535)->effects.empty());
 
     zones.list.erase(zones.list.begin()); /* the forest goes: the rows follow */
     changes.clear();
@@ -113,15 +118,52 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     CHECK(after.find(1) == nullptr);
 }
 
-TEST_CASE("zones: the table refuses a zone number or a fog outside their range")
+TEST_CASE("zones: the tables refuse a zone number or a strength outside their range")
 {
     TempDir d;
     Cwd cwd(d.path);
     TestDb t;
 
-    CHECK_FALSE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (0, 'x', 0)"));
-    CHECK_FALSE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (65536, 'x', 0)"));
-    CHECK_FALSE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (1, 'x', 101)"));
-    CHECK_FALSE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (1, 'x', -1)"));
-    CHECK(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (1, 'x', 100)"));
+    CHECK_FALSE(t.db.exec("INSERT INTO zones (id, name) VALUES (0, 'x')"));
+    CHECK_FALSE(t.db.exec("INSERT INTO zones (id, name) VALUES (65536, 'x')"));
+    REQUIRE(t.db.exec("INSERT INTO zones (id, name) VALUES (1, 'x')"));
+    CHECK_FALSE(t.db.exec("INSERT INTO zone_effects (zone, kind, strength) VALUES (1, 'fog', 101)"));
+    CHECK_FALSE(t.db.exec("INSERT INTO zone_effects (zone, kind, strength) VALUES (1, 'fog', -1)"));
+    CHECK(t.db.exec("INSERT INTO zone_effects (zone, kind, strength) VALUES (1, 'fog', 100)"));
+    CHECK_FALSE(t.db.exec("INSERT INTO zone_effects (zone, kind, strength) VALUES (1, 'fog', 5)")); /* once a kind */
+}
+
+TEST_CASE("zones: a world from before the effect list keeps its fog as the fog effect")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    TestDb t;
+
+    /* back to schema 10: one fog column on the zone */
+    REQUIRE(t.db.exec("DROP TABLE zone_effects"));
+    REQUIRE(t.db.exec("ALTER TABLE zones ADD COLUMN fog INTEGER NOT NULL DEFAULT 0"));
+    REQUIRE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (1, 'Foggy', 60), (2, 'Clear', 0)"));
+    REQUIRE(t.db.set_user_version(10));
+    std::string msg;
+    REQUIRE(db_migrate(t.db, msg));
+
+    Zones zones;
+    REQUIRE(ZonesTable(zones).load_all(t.db, nullptr) == 1);
+    REQUIRE(zones.list.size() == 2);
+    REQUIRE(zones.find(1)->effects.size() == 1);
+    CHECK(zones.find(1)->effect(ZE_FOG)->strength == 60);
+    CHECK(zones.find(2)->effects.empty());
+}
+
+TEST_CASE("zones: an effect kind the code does not know is refused when loading")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    TestDb t;
+    Zones zones;
+
+    REQUIRE(t.db.exec("INSERT INTO zones (id, name) VALUES (1, 'x')"));
+    REQUIRE(t.db.exec("INSERT INTO zone_effects (zone, kind, strength) VALUES (1, 'lava', 5)"));
+    CHECK(ZonesTable(zones).load_all(t.db, nullptr) == -1);
+    CHECK(zones.list.empty());
 }

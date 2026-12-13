@@ -1,3 +1,5 @@
-# weather zone 1; fog = how thick the fog normally lies, in percent
+# weather zone 1; effects = [kind, strength in percent], kinds: fog
 name = "Strange Forest"
-fog = 60
+effects = [
+  ["fog", 60],
+]

@@ -661,9 +661,16 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
     counts[4]++;
     for (const Zone &z : game().zones.list) {
         std::string text = "# weather zone " + std::to_string(z.id) +
-                           "; fog = how thick the fog normally lies, in percent\nname = " +
-                           toml_quote((const unsigned char *)z.name.data(), z.name.size()) +
-                           "\nfog = " + std::to_string(z.fog) + "\n";
+                           "; effects = [kind, strength in percent], kinds: fog\nname = " +
+                           toml_quote((const unsigned char *)z.name.data(), z.name.size()) + "\n";
+
+        if (!z.effects.empty()) {
+            text += "effects = [\n";
+            for (const ZoneEffect &e : z.effects) {
+                text += std::string("  [\"") + zone_effect_name(e.kind) + "\", " + std::to_string(e.strength) + "],\n";
+            }
+            text += "]\n";
+        }
 
         ok = ok &&
              write_text(dir / "zones" / (number((size_t)z.id, 5) + "-" + slug(z.name.c_str(), z.name.size()) + ".toml"),
@@ -794,29 +801,52 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
     Zones zones;
     for (auto &kv : zone_files) {
         TomlTable t;
-        const TomlValue *name = nullptr, *fog = nullptr;
+        const TomlValue *name = nullptr, *effects = nullptr;
         const char *why = nullptr;
+        Zone z;
 
+        z.id = (int)kv.first;
         if (kv.first == 0 || kv.first > 65535) {
             why = "number out of range (1..65535)";
         } else if (!parse(kv.second, t)) {
             why = err.c_str();
         } else {
             name = toml_find(t, "name");
-            fog = toml_find(t, "fog");
-            if (t.size() != (name ? 1u : 0u) + (fog ? 1u : 0u)) {
-                why = "only name and fog";
+            effects = toml_find(t, "effects");
+            if (t.size() != (name ? 1u : 0u) + (effects ? 1u : 0u)) {
+                why = "only name and effects";
             } else if (!name || name->type != TomlValue::Type::string || name->string.empty()) {
                 why = "name: a text is needed";
-            } else if (fog && (fog->type != TomlValue::Type::integer || fog->integer < 0 || fog->integer > 100)) {
-                why = "fog: a number from 0 to 100";
+            } else if (effects && effects->type != TomlValue::Type::array) {
+                why = "effects: a list of [kind, strength]";
+            }
+        }
+        for (size_t i = 0; !why && effects && i < effects->array.size(); i++) {
+            const TomlValue &row = effects->array[i];
+            int kind = row.type == TomlValue::Type::array && row.array.size() == 2 &&
+                                       row.array[0].type == TomlValue::Type::string
+                               ? zone_effect_kind(row.array[0].string)
+                               : 0;
+
+            if (!kind) {
+                why = "effects: each is [\"kind\", strength] with a known kind (fog)";
+            } else if (row.array[1].type != TomlValue::Type::integer || row.array[1].integer < 0 ||
+                       row.array[1].integer > 100) {
+                why = "effects: the strength is a number from 0 to 100";
+            } else if (z.effect(kind)) {
+                why = "effects: a kind twice";
+            } else {
+                z.effects.push_back({kind, (int)row.array[1].integer});
             }
         }
         if (why) {
             fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(), why);
             return 1;
         }
-        zones.list.push_back({(int)kv.first, name->string, fog ? (int)fog->integer : 0});
+        std::sort(z.effects.begin(), z.effects.end(),
+                  [](const ZoneEffect &a, const ZoneEffect &b) { return a.kind < b.kind; });
+        z.name = name->string;
+        zones.list.push_back(std::move(z));
     }
     /* the recipes: a file per book and soulstone.toml; a missing file is an
        empty book */

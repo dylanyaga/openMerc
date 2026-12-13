@@ -700,6 +700,18 @@ static const char *const migrations[] = {
         "  fog  INTEGER NOT NULL CHECK (fog>=0 AND fog<=100)"
         ") STRICT;",
 
+        /* 11: a zone has a list of effects, not one fog column: one row per
+	   effect (kind = its name in game/world/zones.h, strength in
+	   percent), a zone's fog becomes its "fog" effect. */
+        "CREATE TABLE zone_effects ("
+        "  zone     INTEGER NOT NULL REFERENCES zones(id) ON DELETE CASCADE,"
+        "  kind     TEXT NOT NULL,"
+        "  strength INTEGER NOT NULL CHECK (strength>=0 AND strength<=100),"
+        "  PRIMARY KEY (zone, kind)"
+        ") STRICT;"
+        "INSERT INTO zone_effects (zone, kind, strength) SELECT id, 'fog', fog FROM zones WHERE fog>0;"
+        "ALTER TABLE zones DROP COLUMN fog;",
+
 };
 
 int db_schema_version(void)

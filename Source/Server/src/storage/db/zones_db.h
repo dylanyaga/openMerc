@@ -12,8 +12,9 @@
  **************************************************************************/
 
 /*
- * The weather zones (game/world/zones.h) in world.db (schema version 10):
- * table zones, one row per zone, as one SlotTable (record_db.h).
+ * The weather zones (game/world/zones.h) in world.db (schema version 11):
+ * table zones (one row per zone) and zone_effects (one row per effect of a
+ * zone), as one SlotTable (record_db.h).
  */
 #ifndef OPENMERC_ZONES_DB_H
 #define OPENMERC_ZONES_DB_H

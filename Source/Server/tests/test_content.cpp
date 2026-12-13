@@ -312,15 +312,15 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     REQUIRE(dump() == 0);
     CHECK(fs::exists("content/zones/00001-strange-forest.toml"));
 
-    /* an edit, a new zone, a zone with no fog line */
-    write_file("content/zones/00001-strange-forest.toml", "name = \"Strange Forest\"\nfog = 25\n");
+    /* an edit, a new zone with no effects, a zone with two kinds' worth (one kind is all there is) */
+    write_file("content/zones/00001-strange-forest.toml", "name = \"Strange Forest\"\neffects = [[\"fog\", 25]]\n");
     write_file("content/zones/00007-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
     REQUIRE(game().zones.list.size() == 2);
-    CHECK(game().zones.find(1)->fog == 25);
+    CHECK(game().zones.find(1)->effect(ZE_FOG)->strength == 25);
     CHECK(game().zones.find(7)->name == "The \"Moor\"");
-    CHECK(game().zones.find(7)->fog == 0);
+    CHECK(game().zones.find(7)->effects.empty());
     storage().close();
 
     /* a zone without a file is gone */
@@ -332,12 +332,17 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
 
     /* bad files change nothing */
     const char *bad[] = {
-            "name = \"x\"\nfog = 101\n",
-            "name = \"x\"\nfog = -1\n",
-            "name = \"x\"\nfog = \"thick\"\n",
-            "fog = 5\n",
+            "name = \"x\"\neffects = [[\"fog\", 101]]\n",
+            "name = \"x\"\neffects = [[\"fog\", -1]]\n",
+            "name = \"x\"\neffects = [[\"fog\", \"thick\"]]\n",
+            "name = \"x\"\neffects = [[\"lava\", 5]]\n",
+            "name = \"x\"\neffects = [[\"fog\", 5], [\"fog\", 6]]\n",
+            "name = \"x\"\neffects = [[\"fog\"]]\n",
+            "name = \"x\"\neffects = [5]\n",
+            "name = \"x\"\neffects = 5\n",
+            "effects = []\n",
             "name = \"\"\n",
-            "name = \"x\"\nsnow = 5\n",
+            "name = \"x\"\nfog = 5\n",
     };
     for (const char *text : bad) {
         INFO(text);
@@ -353,7 +358,7 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     fs::remove("content/zones/65536-high.toml");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    CHECK(game().zones.find(1)->fog == 25);
+    CHECK(game().zones.find(1)->effect(ZE_FOG)->strength == 25);
     storage().close();
 }
 

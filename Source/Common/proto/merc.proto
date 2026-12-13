@@ -194,7 +194,8 @@ message Status {
 message PlaySound { sint32 sample = 1; sint32 volume = 2; sint32 pan = 3; }
 
 // Server to client: the map window. A tile carries only what changed; its
-// index counts along the window's rows. `light` is 0..15.
+// index counts along the window's rows. `light` is 0..15 in its low four bits; the next four are the
+// level the tile's own light (a lamp, a spell) makes without the day (15 = none).
 message TileCharacter { uint32 sprite = 1; uint32 status = 2; uint32 status2 = 3; }
 message TileWho { uint32 cn = 1; uint32 id = 2; uint32 speed = 3; }
 message Tile {

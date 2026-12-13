@@ -64,9 +64,10 @@ void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
             }
         }
         for (int n = 0; n < TILEX * TILEY; n++) {
-            /* a tile lit above the daylight (a lamp, a spell) is not shaded by a cloud: the more it is lit, the
-               higher the level the shade is scaled by (darker, so less shadow) */
-            int own = map[n].light & 15, level = ambient + (own < ambient ? (ambient - own) * 3 : 0);
+            /* a tile with a light of its own (a lamp, a spell; map[n].lamp, 15 = none) is not shaded by a cloud
+               as the open ground is: the brighter the light, the higher the level the shade is scaled by
+               (darker, so less shadow) */
+            int level = ambient + 15 - map[n].lamp;
 
             light_[n] = percent[n] < 0 ? 0 : (unsigned char)(level > 15 ? 15 : level);
         }

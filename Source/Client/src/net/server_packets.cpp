@@ -234,6 +234,7 @@ static int sv_message(unsigned char *buf)
             }
             if (t.has_light) {
                 m.light = (unsigned char)(t.light & 15);
+                m.lamp = (unsigned char)((t.light >> 4) & 15);
             }
         }
     } else if (message.which_body == merc_Envelope_scroll_tag) {

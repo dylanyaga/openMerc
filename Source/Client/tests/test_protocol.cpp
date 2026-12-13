@@ -678,7 +678,7 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     merc_Tile &b = e.body.tiles.tile[1];
     b.index = 6;
     b.has_light = true;
-    b.light = 9;
+    b.light = 9 | 4 << 4;
     e.body.tiles.tile_count = 2;
     feed(e);
     struct cmap *m = client().world.map.data();
@@ -692,6 +692,7 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[5].ch_id == 28339);
     CHECK(m[5].ch_speed == 0);
     CHECK(m[6].light == 9);
+    CHECK(m[6].lamp == 4); /* the next four bits are the tile's own light */
     CHECK(m[6].ba_sprite == 0);
 
     merc_Envelope o = merc_Envelope_init_zero;
@@ -847,6 +848,7 @@ TEST_CASE("protocol: a tile number at the end of the map is refused")
     e.body.tiles.tile[0].light = 0xff;
     feed_message(e);
     CHECK(tiles[3].light == 15);
+    CHECK(tiles[3].lamp == 15);
     tiles[0].ba_sprite = 4242;
     merc_Envelope sc = merc_Envelope_init_zero;
     sc.which_body = merc_Envelope_scroll_tag;
@@ -1169,7 +1171,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "d43cf36d79bb8a98");
+    CHECK(std::string(hex) == "88a0949a822e8b00");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

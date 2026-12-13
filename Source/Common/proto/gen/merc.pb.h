@@ -331,7 +331,8 @@ typedef struct _merc_PlaySound {
 } merc_PlaySound;
 
 /* Server to client: the map window. A tile carries only what changed; its
- index counts along the window's rows. `light` is 0..15. */
+ index counts along the window's rows. `light` is 0..15 in its low four bits; the next four are the
+ level the tile's own light (a lamp, a spell) makes without the day (15 = none). */
 typedef struct _merc_TileCharacter {
     uint32_t sprite;
     uint32_t status;

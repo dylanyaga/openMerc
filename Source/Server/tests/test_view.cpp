@@ -377,6 +377,13 @@ TEST_CASE("view: an item that gives light is sent with the warm flag, one that d
     CHECK((c.smap[nl].flags & WARM) != 0);
     CHECK((c.smap[ns].flags & WARM) == 0);
     CHECK(v(c.smap[nl].it_sprite) == 20000);
+
+    /* the tile's own light, apart from the day, is sent too (low four bits the level it is drawn with) */
+    world.map[lamp_at].light = 40;
+    game().view.update(c);
+    CHECK(c.smap[nl].lamp == 3);
+    CHECK(c.smap[ns].lamp == 15);
+    CHECK(c.smap[nl].light == 0); /* in full daylight the lamp adds nothing to what is drawn */
 }
 
 TEST_CASE("view: what the character cannot see is not sent")

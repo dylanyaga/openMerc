@@ -754,9 +754,10 @@ struct Delta {
     {
         int n;
         for (n = 0; n < TILEX * TILEY; n++) {
-            if (cmap[n].light != smap[n].light) {
-                tile_light(n, smap[n].light);
+            if (cmap[n].light != smap[n].light || cmap[n].lamp != smap[n].lamp) {
+                tile_light(n, smap[n].light | smap[n].lamp << 4);
                 cmap[n].light = smap[n].light;
+                cmap[n].lamp = smap[n].lamp;
             }
         }
     }
@@ -888,6 +889,19 @@ void ViewSync::send_changes(Connection &c)
     d.flush_all();
 }
 
+/* a brightness (0 dark .. 64+ bright) as the level the client draws with: 0 brightest .. 15 darkest */
+static int light_level(int light)
+{
+    static const int above[] = {64, 52, 40, 32, 28, 24, 20, 16, 14, 12, 10, 8, 6, 4, 2};
+
+    for (int level = 0; level < 15; level++) {
+        if (light > above[level]) {
+            return level;
+        }
+    }
+    return 15;
+}
+
 static void inline empty_field(struct cmap *smap, int n)
 {
     smap[n].ba_sprite = SPR_EMPTY;
@@ -895,6 +909,7 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].flags2 = 0;
     smap[n].zone = 0;
     smap[n].light = 0;
+    smap[n].lamp = 15;
 
     smap[n].ch_sprite = 0;
     smap[n].ch_status = 0;
@@ -1174,39 +1189,10 @@ void ViewArea::update(Connection &c) const
             // --- End of Flags ----- - more flags set in character part further down
 
             // --- Begin of Light -----
-            if (light > 64) {
-                smap[n].light = 0;
-            } else if (light > 52) {
-                smap[n].light = 1;
-            } else if (light > 40) {
-                smap[n].light = 2;
-            } else if (light > 32) {
-                smap[n].light = 3;
-            } else if (light > 28) {
-                smap[n].light = 4;
-            } else if (light > 24) {
-                smap[n].light = 5;
-            } else if (light > 20) {
-                smap[n].light = 6;
-            } else if (light > 16) {
-                smap[n].light = 7;
-            } else if (light > 14) {
-                smap[n].light = 8;
-            } else if (light > 12) {
-                smap[n].light = 9;
-            } else if (light > 10) {
-                smap[n].light = 10;
-            } else if (light > 8) {
-                smap[n].light = 11;
-            } else if (light > 6) {
-                smap[n].light = 12;
-            } else if (light > 4) {
-                smap[n].light = 13;
-            } else if (light > 2) {
-                smap[n].light = 14;
-            } else {
-                smap[n].light = 15;
-            }
+            smap[n].light = (unsigned char)light_level(light);
+            /* what the tile's own light (a lamp, a spell) makes of it, without the day: the client keeps
+               a lit tile out of a cloud's shade */
+            smap[n].lamp = (unsigned char)light_level(ch.light_seen(Tile(m)->light));
             // --- End of Flags -----
 
             // --- Begin of ba_sprite  -----

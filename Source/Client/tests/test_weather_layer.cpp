@@ -273,6 +273,7 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
     client().world.zones.set(3, s);
     for (int n = 0; n < TILEX * TILEY; n++) {
         t[n].light = 15; /* night */
+        t[n].lamp = 15;
     }
     t[10 + 10 * TILEX].light = 3; /* a street lamp's pool: three bright tiles */
     t[11 + 10 * TILEX].light = 3;
@@ -285,6 +286,7 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
 
     for (int n = 0; n < TILEX * TILEY; n++) {
         t[n].light = 1; /* day */
+        t[n].lamp = 15;
     }
     t[5 + 5 * TILEX].flags |= ROOFED;
     t[5 + 5 * TILEX].light = 15; /* a dark room does not make it night */
@@ -293,9 +295,10 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
 
     for (int n = 0; n < TILEX * TILEY; n++) {
         t[n].light = 8; /* a dull day */
+        t[n].lamp = 15;
     }
-    t[10 + 10 * TILEX].light = 2; /* a lantern lit in it */
-    t[11 + 10 * TILEX].light = 7;
+    t[10 + 10 * TILEX].lamp = 2; /* a lantern lit in it */
+    t[11 + 10 * TILEX].lamp = 12;
     clouds.update(client().world.map, client().world.zones);
     CHECK(clouds.light_data()[20 + 20 * TILEX] == 8);
     CHECK(clouds.light_data()[10 + 10 * TILEX] == 15); /* well lit: no shade over it */

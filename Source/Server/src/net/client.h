@@ -44,6 +44,7 @@ struct cmap {
     // for background
     short int ba_sprite; // background image
     unsigned char light;
+    unsigned char lamp; // the level the tile's own light makes (no day), 15 = none; see Tile.light
     unsigned int flags;
     unsigned int flags2;
     unsigned short zone; // weather zone of the tile (0 = none)

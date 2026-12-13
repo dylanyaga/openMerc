@@ -215,7 +215,7 @@ TEST_CASE("draw list: a character's name is gathered with its hitpoint percentag
     }
 }
 
-TEST_CASE("draw list: hidden tiles draw no floor colour, invisible ones no object")
+TEST_CASE("draw list: a tile the server marks unseen is drawn like any other")
 {
     DrawList l;
     cmap *t = fresh_map();
@@ -224,7 +224,7 @@ TEST_CASE("draw list: hidden tiles draw no floor colour, invisible ones no objec
     t[0].obj1 = 55;
     t[1].obj1 = 56;
     gather_world(l, 1);
-    CHECK(l.colours.size() == (size_t)TILEX * TILEY); /* tile 0 has neither; tile 1's object is the extra */
+    CHECK(l.colours.size() == (size_t)TILEX * TILEY + 2); /* every floor, and an object each on tiles 0 and 1 */
 }
 
 TEST_CASE("draw list: submit calls the renderer in the list's order, colours go in afterwards")

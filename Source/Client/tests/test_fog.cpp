@@ -193,22 +193,21 @@ TEST_CASE("fog: a roofed tile has none, and the fog thins out at its wall")
     CHECK(at(f, 33, 0) == 0);
 }
 
-TEST_CASE("fog: a tile out of the character's sight has none")
+TEST_CASE("fog: a tile out of the character's line of sight has fog like any other")
 {
     cmap *t = tiles_of_zone(1);
     Fog f;
 
     fog_strength(1, 60);
     for (int y = 0; y < TILEY; y++) {
-        for (int x = 0; x < 10; x++) { /* what a closed room's surroundings are */
+        for (int x = 0; x < 10; x++) { /* behind a wall: the server sends the ground of outdoor tiles anyway */
             t[x + y * TILEX].flags |= INVIS;
         }
     }
     f.update(client().world.map, client().world.zones);
-    CHECK(at(f, 0, 5) == 0);
-    CHECK(at(f, 9, 5) == 0);
-    CHECK(at(f, 10, 5) == 102); /* thinned at the edge of sight: 6 of 9 */
-    CHECK(at(f, 14, 5) == 153);
+    CHECK(at(f, 0, 5) == 153);
+    CHECK(at(f, 9, 5) == 153);
+    CHECK(at(f, 10, 5) == 153);
 }
 
 TEST_CASE("fog: the renderer is told which tiles the fog must not touch")
@@ -218,11 +217,11 @@ TEST_CASE("fog: the renderer is told which tiles the fog must not touch")
 
     fog_strength(1, 60);
     t[3 + 4 * TILEX].flags |= ROOFED;
-    t[5 + 4 * TILEX].flags |= INVIS;
+    t[5 + 4 * TILEX].flags |= INVIS;  /* out of sight is not sheltered */
     t[6 + 4 * TILEX].flags |= STONED; /* another flag: not sheltered */
     f.update(client().world.map, client().world.zones);
     CHECK(f.sheltered_data()[3 + 4 * TILEX] == 255);
-    CHECK(f.sheltered_data()[5 + 4 * TILEX] == 255);
+    CHECK(f.sheltered_data()[5 + 4 * TILEX] == 0);
     CHECK(f.sheltered_data()[6 + 4 * TILEX] == 0);
     CHECK(f.sheltered_data()[4 + 4 * TILEX] == 0);
 }

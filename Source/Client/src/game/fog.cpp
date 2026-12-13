@@ -35,10 +35,9 @@ void Fog::update(const ClientMap &map, const ZoneWeather &zones)
     for (int n = 0; n < TILEX * TILEY; n++) {
         const struct cmap &t = map[n];
 
-        /* a roofed tile, or one the character has no line of sight to, is sent but has no
-           fog, and thins the fog of its neighbours */
-        percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : (t.flags & (ROOFED | INVIS)) ? 0 : zones.strength(t.zone, ZE_FOG);
-        sheltered_[n] = (t.flags & (ROOFED | INVIS)) ? 255 : 0;
+        /* a roofed tile is seen but has no fog, and thins the fog of its neighbours */
+        percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : (t.flags & ROOFED) ? 0 : zones.strength(t.zone, ZE_FOG);
+        sheltered_[n] = (t.flags & ROOFED) ? 255 : 0;
         light_[n] = percent[n] < 0 ? 0 : (unsigned char)(t.light & 15);
         fog = fog || percent[n] > 0;
     }
@@ -70,7 +69,7 @@ void Fog::update(const ClientMap &map, const ZoneWeather &zones)
             /* percent 0..100 to 0..255, rounded */
             int value = (sum * 255 + weights * 50) / (weights * 100);
 
-            if (map[x + y * TILEX].flags & (ROOFED | INVIS)) {
+            if (map[x + y * TILEX].flags & ROOFED) {
                 value = 0; /* none inside or out of sight, however near the fog */
             }
 

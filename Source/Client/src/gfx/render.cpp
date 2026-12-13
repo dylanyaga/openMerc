@@ -393,7 +393,7 @@ void SoftwareRenderer::render_alphaeffect_magic_1(int nr, int str, int xpos, int
     int x, y, dstx, dsty, e;
     int r, g, b, r1, g1, b1, e2;
 
-    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x;
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
@@ -505,7 +505,7 @@ void SoftwareRenderer::render_alphaeffect_magic_0(int nr, int str, int xpos, int
     int x, y, dstx, dsty, e;
     int r, g, b, r1, g1, b1, e2;
 
-    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x;
+    rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
@@ -810,7 +810,7 @@ void SoftwareRenderer::gputtext(int xpos, int ypos, int font, const char *text, 
 
     len = strlen(text);
 
-    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + client().layout.view_x;
+    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + client().layout.view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }

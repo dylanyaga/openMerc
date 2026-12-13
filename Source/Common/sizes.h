@@ -22,8 +22,8 @@
 /* the window of tiles a client is shown, around its character (who stands on tile TILEX/2, TILEY/2): the
    server sends it and the client draws it; both sides' loops, indexes (x + y * TILEX) and the isometric
    placement are written from these two */
-inline constexpr int TILEX = 34;
-inline constexpr int TILEY = 34;
+inline constexpr int TILEX = 64;
+inline constexpr int TILEY = 64;
 
 inline constexpr int MAXSKILL = 50; /* skill[] (the client's pl.skill has room for 100 on the wire) */
 inline constexpr int MAXATTRIB = 5; /* attrib[]: braveness .. strength */

@@ -64,6 +64,20 @@ class Visibility {
 	   18 tiles, and the shared map */
     void reset_go(int x, int y);
 
+    /* a wide sight map for what a player's view shows: the same rings as a character's map, out to WIDE_RINGS, around
+       the spot x, y it was filled for. Only players have one (it costs 5 KB), it is not used for gameplay sight. */
+    static constexpr int WIDE_SIZE = 72; /* WIDE_RINGS + 1 each way, and a tile's neighbours, around the spot */
+    static constexpr int WIDE_RINGS = 33;
+    struct Wide {
+        int x = 0, y = 0;
+        char vis[WIDE_SIZE * WIDE_SIZE] = {};
+
+        /* whether the tile (tx,ty) is seen from the spot: any of the map squares around it is reached */
+        bool sees(int tx, int ty) const;
+    };
+    /* fill w for a player at x, y (sight as a player has it) */
+    void fill_wide(Wide &w, int x, int y);
+
     /* c's sight map as last computed */
     const View &view(Character c) const;
 
@@ -84,6 +98,7 @@ class Visibility {
     /* the map being worked on (a character's or the shared one), and its spot */
     char *visi_ = nullptr;
     int ox_ = 0, oy_ = 0;
+    int stride_ = SIZE; /* the map being worked on is stride_ x stride_ with its spot in the middle */
 
     int hits_ = 0, misses_ = 0;
 
@@ -113,10 +128,10 @@ class Visibility {
       public:
         explicit Sight(bool monster) : monster_(monster)
         {}
+        bool passes(int x, int y) const override;
 
       private:
         bool monster_;
-        bool passes(int x, int y) const override;
     };
 
     /* where one can walk: move blocks stop it */

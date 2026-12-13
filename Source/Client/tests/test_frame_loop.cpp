@@ -258,7 +258,9 @@ TEST_CASE("frame loop: each autowalk direction moves to its own tile at the view
         client().world.map[n].y = (unsigned short)(2000 + n / TILEX);
     }
     client().frames.xtime = 1;
-    const int tile[5] = {0, 10 + TILEX * 17, 17 + TILEX * 10, 24 + TILEX * 17, 17 + TILEX * 24}; /* xmove 1..4 */
+    const int c = TILEX / 2;
+    const int tile[5] = {0, c - 7 + TILEX * c, c + TILEX * (c - 7), c + 7 + TILEX * c,
+                         c + TILEX * (c + 7)}; /* xmove 1..4 */
     for (int dir = 1; dir <= 4; dir++) {
         client().input.xmove = dir;
         s.loop.xtimer = 0;

@@ -109,6 +109,6 @@ uint64_t run(int sprite_kind, int ticks)
 
 TEST_CASE("tile animation: forty ticks over every status, speed and sprite")
 {
-    CHECK(run(0, 40) == 16725229939882592834ull);
-    CHECK(run(1, 40) == 15459241685320564435ull);
+    CHECK(run(0, 40) == 11445306481167936333ull);
+    CHECK(run(1, 40) == 15542469652400870765ull);
 }

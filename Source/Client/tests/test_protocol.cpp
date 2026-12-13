@@ -1169,5 +1169,5 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "2111de57690bf56a");
+    CHECK(std::string(hex) == "d7324dd9c9467e36");
 }

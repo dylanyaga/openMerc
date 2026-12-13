@@ -32,6 +32,7 @@
 /* needs server.h (data.h, client.h, zlib) before it */
 
 #include "net/netserver.h"
+#include "game/world/visibility.h"
 
 #define MAXPLAYER 250
 
@@ -81,6 +82,7 @@ struct Connection {
     // copy of visibility map for comparision
     int vx, vy;
     char visi[40 * 40];
+    Visibility::Wide wide; // the same out to the window's edge, for what the view shows (view_sync.cpp)
 
     char input[128];
 

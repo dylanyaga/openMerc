@@ -1050,6 +1050,12 @@ void ViewArea::update(Connection &c) const
         do_all = 1;
     }
 
+    /* what he sees of the whole window: his sight map reaches 16 tiles, the window 32, so a wider one (the same
+       rings, for players only, used for nothing else) is filled when anything he sees changed */
+    if (do_all || c.wide.x != ch->x || c.wide.y != ch->y) {
+        game().visibility.fill_wide(c.wide, ch->x, ch->y);
+    }
+
     for (n = top * TILEX + left, m = XY2M(xs, ys), y = ys; y < ye;
          y++, m += MAPX - TILEX + left + right, n += left + right) {
         for (x = xs; x < xe; x++, n++, m++) {
@@ -1149,15 +1155,10 @@ void ViewArea::update(Connection &c) const
                 smap[n].flags2 = 0;
             }
 
-            tmp = (x - ch->x + 20) + (y - ch->y + 20) * 40;
-
-            if (view.vis[tmp + 0 + 0] || view.vis[tmp + 0 + 40] || view.vis[tmp + 0 - 40] || view.vis[tmp + 1 + 0] ||
-                view.vis[tmp + 1 + 40] || view.vis[tmp + 1 - 40] || view.vis[tmp - 1 + 0] || view.vis[tmp - 1 + 40] ||
-                view.vis[tmp - 1 - 40]) {
-                visible = 1;
-            } else {
-                visible = 0;
-            }
+            visible = c.wide.sees(x, y);
+            /* what the character cannot see is not sent, except the ground outdoors (roads, grass: the world
+               seen from a distance); the floor of rooms, walls, scenery, items and people appear when he sees them */
+            const bool secret = !visible;
 
             if (!visible) {
                 smap[n].flags |= INVIS;
@@ -1202,7 +1203,7 @@ void ViewArea::update(Connection &c) const
             // --- End of Flags -----
 
             // --- Begin of ba_sprite  -----
-            smap[n].ba_sprite = Tile(m)->sprite;
+            smap[n].ba_sprite = secret ? SPR_EMPTY : Tile(m)->sprite;
             // --- End of ba_sprite -----
 
             // --- Begin of Character ----- - also sets flags
@@ -1241,7 +1242,10 @@ void ViewArea::update(Connection &c) const
             // --- End of Character -----
 
             // --- Begin of Item -----
-            if (Tile(m)->fsprite) {
+            if (!visible) {
+                smap[n].it_sprite = 0;
+                smap[n].it_status = 0;
+            } else if (Tile(m)->fsprite) {
                 smap[n].it_sprite = Tile(m)->fsprite;
                 smap[n].it_status = 0;
             } else if ((co = Tile(m)->it) != 0 &&

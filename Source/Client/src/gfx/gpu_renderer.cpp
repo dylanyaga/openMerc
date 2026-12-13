@@ -604,7 +604,7 @@ void GpuRenderer::gputtext(int xpos, int ypos, int font, const char *text, int x
     int rx, ry, len;
 
     len = (int)strlen(text);
-    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + client().layout.view_x;
+    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + client().layout.view_x - ((TILEX - 34) / 2 * 32);
     if (xpos < 0 && (xpos & 1)) {
         rx--;
     }
@@ -839,7 +839,7 @@ void GpuRenderer::savescreen(void)
    (the software renderer's order, without its clamping between the two steps) */
 void GpuRenderer::alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
 {
-    int rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x;
+    int rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
     int ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - 2 * 32;
     const int bits = ((nr & 1) ? 1 : 0) + ((nr & 2) ? 1 : 0) + ((nr & 4) ? 1 : 0);
     const float taken[3] = {bits / 2.0f, bits / 2.0f, bits / 2.0f}; /* green's 6 bits make its steps half as big */

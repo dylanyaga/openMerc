@@ -127,9 +127,6 @@ void Gatherer::floor(int x, int y)
     } else {
         tmp = 0;
     }
-    if (t.flags & INVIS) {
-        tmp |= 64;
-    }
     if (t.flags & INFRARED) {
         tmp |= 256;
     }
@@ -178,7 +175,7 @@ void Gatherer::floor(int x, int y)
         it.corner[3] = corner(x + 1, y + 1);
     }
 
-    if (t.x < 1024 && t.y < 1024 && !(t.flags & INVIS)) {
+    if (t.x < 1024 && t.y < 1024) {
         list.colours.push_back({t.y + t.x * 1024, t.back, true});
     }
 
@@ -195,9 +192,6 @@ void Gatherer::object(int x, int y)
     const int cxo = xo + t.obj_xoff, cyo = yo + t.obj_yoff; /* where the character stands */
     int tmp;
 
-    if (t.flags & INVIS) {
-        return;
-    }
     tmp = 0;
     if (t.flags & INFRARED) {
         tmp |= 256;

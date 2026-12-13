@@ -252,3 +252,83 @@ TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors witho
     CHECK((c.smap[ni].flags & ROOFED) != 0);
     CHECK((c.smap[no].flags & ROOFED) == 0);
 }
+
+TEST_CASE("view: what the character cannot see is not sent")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 550, y = 320; /* open forest */
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+    for (int dy = -TILEY / 2; dy < TILEY / 2; dy++) { /* open ground in daylight everywhere in the window */
+        for (int dx = -TILEX / 2; dx < TILEX / 2; dx++) {
+            const int m = XY2M(x + dx, y + dy);
+
+            world.map[m].flags &= ~(MF_INDOORS | MF_SIGHTBLOCK | MF_MOVEBLOCK);
+            world.map[m].it = 0;
+            world.map[m].ch = dx == 0 && dy == 0 ? (unsigned)litan : 0;
+            world.map[m].sprite = 4321;
+            world.map[m].fsprite = 0;
+            world.map[m].dlight = 256;
+        }
+    }
+    /* beyond the sight map (it reaches 17 tiles), 25 and 26 tiles east, in two rows: a room's floor and wall and
+       open ground with a wall; the second row lies behind a wall */
+    const int rows[2] = {-12, 0};
+
+    for (int dy : rows) {
+        world.map[XY2M(x + 25, y + dy)].flags |= MF_INDOORS;
+        world.map[XY2M(x + 25, y + dy)].fsprite = 777;
+        world.map[XY2M(x + 26, y + dy)].fsprite = 777;
+    }
+    for (int dy = -8; dy <= 8;
+         dy++) { /* a wall 20 tiles east, 17 long: the sight spreads round its ends, not through it */
+        world.map[XY2M(x + 20, y + dy)].flags |= MF_SIGHTBLOCK;
+    }
+    game().view.update(c);
+    auto at = [&](int dx, int dy) -> const cmap & {
+        return c.smap[(TILEX / 2 + dx) + (TILEY / 2 + dy) * TILEX];
+    };
+
+    /* nothing in the way: seen, the room's floor and both walls are sent */
+    CHECK(at(25, -12).ba_sprite == 4321);
+    CHECK(at(25, -12).it_sprite == 777);
+    CHECK(at(26, -12).ba_sprite == 4321);
+    CHECK(at(26, -12).it_sprite == 777);
+    CHECK((at(25, -12).flags & INVIS) == 0);
+    /* behind the wall: nothing at all, floor or wall */
+    CHECK(at(25, 0).ba_sprite == SPR_EMPTY);
+    CHECK(at(25, 0).it_sprite == 0);
+    CHECK(at(26, 0).ba_sprite == SPR_EMPTY);
+    CHECK(at(26, 0).it_sprite == 0);
+    CHECK((at(26, 0).flags & INVIS) != 0);
+    /* nobody is shown beyond sight either way */
+    int beyond = 0;
+    for (int ty = 3; ty < TILEY - 1; ty++) {
+        for (int tx = 2; tx < TILEX - 2; tx++) {
+            const int dx = tx - TILEX / 2, dy = ty - TILEY / 2;
+
+            if (dx < -19 || dx > 18 || dy < -19 || dy > 18) {
+                beyond++;
+                CHECK(v(c.smap[tx + ty * TILEX].ch_sprite) == 0);
+            }
+        }
+    }
+    CHECK(beyond > 1000); /* the window is wider than the sight map */
+}

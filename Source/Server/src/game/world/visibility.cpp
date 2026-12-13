@@ -13,6 +13,8 @@
 
 /* Sight and movement maps (visibility.h); moved here from helper.cpp. */
 
+#include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 
@@ -46,8 +48,10 @@ inline void Visibility::use_shared(void)
 
 inline void Visibility::add_vis(int x, int y, int v)
 {
-    if (!visi_[(x - ox_ + 20) + (y - oy_ + 20) * 40]) {
-        visi_[(x - ox_ + 20) + (y - oy_ + 20) * 40] = v;
+    const int half = stride_ / 2;
+
+    if (!visi_[(x - ox_ + half) + (y - oy_ + half) * stride_]) {
+        visi_[(x - ox_ + half) + (y - oy_ + half) * stride_] = v;
     }
 }
 
@@ -105,31 +109,32 @@ inline bool Visibility::Reach::reaches(const Visibility &vis, int x, int y, int 
     }
 
     const char *visi = vis.visi_;
-    x = x - vis.ox_ + 20;
-    y = y - vis.oy_ + 20;
+    const int stride = vis.stride_;
+    x = x - vis.ox_ + stride / 2;
+    y = y - vis.oy_ + stride / 2;
 
-    if (visi[(x + 1) + (y) * 40] == ring) {
+    if (visi[(x + 1) + (y)*stride] == ring) {
         return true;
     }
-    if (visi[(x - 1) + (y) * 40] == ring) {
+    if (visi[(x - 1) + (y)*stride] == ring) {
         return true;
     }
-    if (visi[(x) + (y + 1) * 40] == ring) {
+    if (visi[(x) + (y + 1) * stride] == ring) {
         return true;
     }
-    if (visi[(x) + (y - 1) * 40] == ring) {
+    if (visi[(x) + (y - 1) * stride] == ring) {
         return true;
     }
-    if (visi[(x + 1) + (y + 1) * 40] == ring) {
+    if (visi[(x + 1) + (y + 1) * stride] == ring) {
         return true;
     }
-    if (visi[(x + 1) + (y - 1) * 40] == ring) {
+    if (visi[(x + 1) + (y - 1) * stride] == ring) {
         return true;
     }
-    if (visi[(x - 1) + (y + 1) * 40] == ring) {
+    if (visi[(x - 1) + (y + 1) * stride] == ring) {
         return true;
     }
-    if (visi[(x - 1) + (y - 1) * 40] == ring) {
+    if (visi[(x - 1) + (y - 1) * stride] == ring) {
         return true;
     }
 
@@ -140,32 +145,32 @@ inline int Visibility::check_vis(int x, int y) const
 {
     int best = 99;
 
-    x = x - ox_ + 20;
-    y = y - oy_ + 20;
+    x = x - ox_ + stride_ / 2;
+    y = y - oy_ + stride_ / 2;
 
-    if (visi_[(x + 1) + (y + 0) * 40] && visi_[(x + 1) + (y + 0) * 40] < best) {
-        best = visi_[(x + 1) + (y + 0) * 40];
+    if (visi_[(x + 1) + (y + 0) * stride_] && visi_[(x + 1) + (y + 0) * stride_] < best) {
+        best = visi_[(x + 1) + (y + 0) * stride_];
     }
-    if (visi_[(x - 1) + (y + 0) * 40] && visi_[(x - 1) + (y + 0) * 40] < best) {
-        best = visi_[(x - 1) + (y + 0) * 40];
+    if (visi_[(x - 1) + (y + 0) * stride_] && visi_[(x - 1) + (y + 0) * stride_] < best) {
+        best = visi_[(x - 1) + (y + 0) * stride_];
     }
-    if (visi_[(x + 0) + (y + 1) * 40] && visi_[(x + 0) + (y + 1) * 40] < best) {
-        best = visi_[(x + 0) + (y + 1) * 40];
+    if (visi_[(x + 0) + (y + 1) * stride_] && visi_[(x + 0) + (y + 1) * stride_] < best) {
+        best = visi_[(x + 0) + (y + 1) * stride_];
     }
-    if (visi_[(x + 0) + (y - 1) * 40] && visi_[(x + 0) + (y - 1) * 40] < best) {
-        best = visi_[(x + 0) + (y - 1) * 40];
+    if (visi_[(x + 0) + (y - 1) * stride_] && visi_[(x + 0) + (y - 1) * stride_] < best) {
+        best = visi_[(x + 0) + (y - 1) * stride_];
     }
-    if (visi_[(x + 1) + (y + 1) * 40] && visi_[(x + 1) + (y + 1) * 40] < best) {
-        best = visi_[(x + 1) + (y + 1) * 40];
+    if (visi_[(x + 1) + (y + 1) * stride_] && visi_[(x + 1) + (y + 1) * stride_] < best) {
+        best = visi_[(x + 1) + (y + 1) * stride_];
     }
-    if (visi_[(x + 1) + (y - 1) * 40] && visi_[(x + 1) + (y - 1) * 40] < best) {
-        best = visi_[(x + 1) + (y - 1) * 40];
+    if (visi_[(x + 1) + (y - 1) * stride_] && visi_[(x + 1) + (y - 1) * stride_] < best) {
+        best = visi_[(x + 1) + (y - 1) * stride_];
     }
-    if (visi_[(x - 1) + (y + 1) * 40] && visi_[(x - 1) + (y + 1) * 40] < best) {
-        best = visi_[(x - 1) + (y + 1) * 40];
+    if (visi_[(x - 1) + (y + 1) * stride_] && visi_[(x - 1) + (y + 1) * stride_] < best) {
+        best = visi_[(x - 1) + (y + 1) * stride_];
     }
-    if (visi_[(x - 1) + (y - 1) * 40] && visi_[(x - 1) + (y - 1) * 40] < best) {
-        best = visi_[(x - 1) + (y - 1) * 40];
+    if (visi_[(x - 1) + (y - 1) * stride_] && visi_[(x - 1) + (y - 1) * stride_] < best) {
+        best = visi_[(x - 1) + (y - 1) * stride_];
     }
 
     if (best == 99) {
@@ -179,7 +184,7 @@ void Visibility::Reach::fill(Visibility &v, int _fx, int _fy, int maxdist) const
 {
     int xc, yc, x, y, dist;
 
-    bzero(v.visi_, sizeof(char) * SIZE * SIZE);
+    bzero(v.visi_, sizeof(char) * v.stride_ * v.stride_);
 
     v.ox_ = _fx;
     v.oy_ = _fy;
@@ -206,6 +211,39 @@ void Visibility::Reach::fill(Visibility &v, int _fx, int _fy, int maxdist) const
             }
         }
     }
+}
+
+bool Visibility::Wide::sees(int tx, int ty) const
+{
+    const int sx = tx - x + WIDE_SIZE / 2, sy = ty - y + WIDE_SIZE / 2;
+
+    if (sx < 1 || sy < 1 || sx > WIDE_SIZE - 2 || sy > WIDE_SIZE - 2) {
+        return false;
+    }
+    for (int oy = -1; oy <= 1; oy++) {
+        for (int ox = -1; ox <= 1; ox++) {
+            if (vis[(sx + ox) + (sy + oy) * WIDE_SIZE]) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void Visibility::fill_wide(Wide &w, int x, int y)
+{
+    char *keep_visi = visi_;
+    const int keep_ox = ox_, keep_oy = oy_, keep_stride = stride_;
+
+    visi_ = w.vis;
+    stride_ = WIDE_SIZE;
+    Sight(false).fill(*this, x, y, WIDE_RINGS);
+    w.x = x;
+    w.y = y;
+    visi_ = keep_visi; /* the map in use stays as it was */
+    ox_ = keep_ox;
+    oy_ = keep_oy;
+    stride_ = keep_stride;
 }
 
 void Visibility::reset_go(int xc, int yc)

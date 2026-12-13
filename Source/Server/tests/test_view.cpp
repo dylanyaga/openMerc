@@ -399,3 +399,60 @@ TEST_CASE("view: what the character cannot see is not sent")
     }
     CHECK(beyond > 1000); /* the window is wider than the sight map */
 }
+
+/* the margin around the window (VIEW_MARGIN) is sent too, to its outermost row and column on every side: it has to
+   be there when the window scrolls onto it (the original left rows and columns at the edges empty) */
+TEST_CASE("view: the whole grid is sent, to its outermost row and column")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 550, y = 320; /* open forest */
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+    for (int dy = -TILEY / 2; dy < TILEY / 2; dy++) {
+        for (int dx = -TILEX / 2; dx < TILEX / 2; dx++) {
+            const int m = XY2M(x + dx, y + dy);
+
+            world.map[m].flags &= ~(MF_INDOORS | MF_SIGHTBLOCK | MF_MOVEBLOCK);
+            world.map[m].it = 0;
+            world.map[m].ch = dx == 0 && dy == 0 ? (unsigned)litan : 0;
+            world.map[m].sprite = 4321;
+            world.map[m].fsprite = 0;
+            world.map[m].dlight = 256;
+        }
+    }
+    game().view.update(c);
+
+    int missing = 0;
+    for (int ty = 0; ty < TILEY; ty++) {
+        for (int tx = 0; tx < TILEX; tx++) {
+            if (c.smap[tx + ty * TILEX].ba_sprite != 4321) {
+                missing++;
+            }
+        }
+    }
+    CHECK(missing == 0);
+
+    /* and the first update of all of it fits the tick's buffer, with room left for what else the tick tells */
+    c.tptr = 0;
+    game().view.send_changes(c);
+    MESSAGE("a full grid is ", c.tptr, " bytes of ", TBUFSIZE);
+    CHECK(c.tptr > 0);
+    CHECK(c.tptr < TBUFSIZE / 2);
+}

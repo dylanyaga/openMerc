@@ -497,5 +497,5 @@ TEST_CASE("characterize: the focus rolls, immunity and repair at their edges")
     }
 
     MESSAGE("edges digest ", d.h);
-    CHECK(d.h == 17892446755489936376ULL);
+    CHECK(d.h == 5579495942674376312ULL);
 }

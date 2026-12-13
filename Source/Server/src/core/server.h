@@ -16,8 +16,10 @@
 #endif
 
 /* per-connection tick and output buffer sizes (server.c, sim.c) */
-#define TBUFSIZE (4096 * 16)
-#define OBUFSIZE (TBUFSIZE)
+/* one tick's messages to a client, before compression: the first update of the whole 70x70 grid is the biggest */
+#define TBUFSIZE (4096 * 64)
+/* what goes out (compressed) */
+#define OBUFSIZE (4096 * 16)
 
 #include "core/gendefs.h"
 #include "core/data.h"

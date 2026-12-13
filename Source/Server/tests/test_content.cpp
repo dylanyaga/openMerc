@@ -144,6 +144,34 @@ TEST_CASE("content: dump then load changes nothing, byte for byte")
     }
 }
 
+TEST_CASE("content: loading again keeps a nest's guards")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    int nest = 0;
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    with_world([&] {
+        for (Item it : Item::all()) {
+            if (it->used == USE_ACTIVE && it->driver == IDR_GREENBALL && !it->carried && (it->x || it->y)) {
+                nest = it.nr();
+                break;
+            }
+        }
+        REQUIRE(nest != 0);
+        for (int g = 1; g < 4; g++) {
+            Item(nest)->data[g] = (unsigned)(100 + g);
+        }
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        for (int g = 1; g < 4; g++) {
+            CHECK(Item(nest)->data[g] == (unsigned)(100 + g));
+        }
+    });
+}
+
 TEST_CASE("content: edits arrive; bad files are refused before anything changes")
 {
     TempDir d;

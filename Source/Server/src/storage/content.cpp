@@ -968,6 +968,14 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         struct item &x = game().world.items[kv.first];
         size_t to = (size_t)kv.second.x + (size_t)kv.second.y * MAPX;
 
+        /* a spider web's or green ball's guards are the world's state, not content: the file has none, and
+           forgetting the guards would leave them alive and make three new ones with every load */
+        if (x.used != USE_EMPTY && x.driver == kv.second.driver &&
+            (x.driver == IDR_SPIDERWEB || x.driver == IDR_GREENBALL)) {
+            for (int g = 1; g < 4; g++) {
+                kv.second.data[g] = x.data[g];
+            }
+        }
         if (memcmp(&x, &kv.second, sizeof(x)) == 0) {
             continue;
         }

@@ -30,7 +30,7 @@
 
 void Connection::allocate(void)
 {
-    tbuf = (unsigned char *)malloc(16 * TBUFSIZE);
+    tbuf = (unsigned char *)malloc(TBUFSIZE);
     obuf = (unsigned char *)malloc(OBUFSIZE);
 }
 

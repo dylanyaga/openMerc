@@ -1014,11 +1014,12 @@ struct ViewArea {
     void update(Connection &c) const;
 };
 
-/* the complete view */
-constexpr ViewArea full_view{.top_cut = 3, .bottom_cut = 1, .left_cut = 2, .right_cut = 2};
+/* the complete view: all of the grid, the margin around the window too (VIEW_MARGIN: it must be there already when
+   the window scrolls onto it; the original cut 3 rows at the top, 1 at the bottom and 2 columns at each side) */
+constexpr ViewArea full_view{.top_cut = 0, .bottom_cut = 0, .left_cut = 0, .right_cut = 0};
 
-/* under heavy load: three rows fewer at the top, three columns fewer at the right */
-constexpr ViewArea speed_saving_view{.top_cut = 3 + 3, .bottom_cut = 1, .left_cut = 2, .right_cut = 2 + 3};
+/* under heavy load: three rows fewer at the top, three columns fewer at the right (the margin there, not the window) */
+constexpr ViewArea speed_saving_view{.top_cut = 3, .bottom_cut = 0, .left_cut = 0, .right_cut = 3};
 
 void ViewArea::update(Connection &c) const
 {

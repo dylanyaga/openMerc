@@ -12,15 +12,15 @@
  **************************************************************************/
 
 /*
- * The fog over the view (game/fog.h).
+ * The fog over the view (game/weather_layer.h).
  */
 #include "core/compat.h"
 
 #include <cstring>
 
-#include "game/fog.h"
+#include "game/weather_layer.h"
 
-int Fog::cover(const ZoneWeather &zones, int zone) const
+int WeatherLayer::cover(const ZoneWeather &zones, int zone) const
 {
     int v = zones.strength(zone, kind_);
     const int falling = rain_covers_ ? zones.strength(zone, ZE_RAIN) : 0;
@@ -30,7 +30,7 @@ int Fog::cover(const ZoneWeather &zones, int zone) const
     return rain > 0 && rain + 30 > v ? (rain + 30 > 100 ? 100 : rain + 30) : v;
 }
 
-void Fog::update(const ClientMap &map, const ZoneWeather &zones)
+void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
 {
     int percent[TILEX * TILEY]; /* the zone's fog per seen tile, -1 for one not seen */
     bool fog = false;

@@ -13,7 +13,7 @@
 
 /*
  * How deep the snow lies on the things standing on each tile (the white caps
- * on trees, signs and the like). The zone's snow cover (game/fog.h) is how
+ * on trees, signs and the like). The zone's snow cover (game/weather_layer.h) is how
  * deep it lies on open ground; this is each tile's own depth, which follows
  * it up slowly and gives way at once when something warm stands there: it
  * melts away while a light burns, and when the light goes out the snow comes
@@ -30,7 +30,7 @@
 
 #include "core/common.h"
 #include "game/client_map.h"
-#include "game/fog.h"
+#include "game/weather_layer.h"
 
 class SnowDepth {
   public:
@@ -38,7 +38,7 @@ class SnowDepth {
     static constexpr int MELT = 600; /* 1/256 steps per tick under a warm thing: gone in ~6 seconds */
 
     /* once per server tick, after the zone's snow cover has been updated */
-    void update(const ClientMap &map, const Fog &cover)
+    void update(const ClientMap &map, const WeatherLayer &cover)
     {
         if (!cover.any()) { /* no snow in view: what was remembered is stale */
             lasting_.clear();

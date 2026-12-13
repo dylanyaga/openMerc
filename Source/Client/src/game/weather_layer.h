@@ -28,10 +28,10 @@
 #include "game/client_map.h"
 #include "game/zone_weather.h"
 
-class Fog {
+class WeatherLayer {
   public:
     /* the zone effect it spreads and how many tiles its tent reaches each way */
-    explicit Fog(int kind = ZE_FOG, int radius = 2, bool rain_covers = false, bool daylight_only = false)
+    explicit WeatherLayer(int kind = ZE_FOG, int radius = 2, bool rain_covers = false, bool daylight_only = false)
         : kind_(kind), radius_(radius), rain_covers_(rain_covers), daylight_only_(daylight_only)
     {}
 

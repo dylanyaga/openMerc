@@ -75,6 +75,9 @@ struct Layout {
        XPOS/YPOS), view_top is the first line of the world (the frame covers the
        lines above it); the renderer reads them */
     int view_x = 0, view_y = 440, view_top = 200;
+    /* the world is drawn this many times larger about the middle of `world` (the wheel changes it; GPU renderer
+       only, 1 otherwise); the wheel steps through whole sizes (ui_next_zoom) */
+    float world_zoom = 1.0f;
 
     /* the panels' sizes in rows and columns */
     int skill_rows = 0;              /* skills shown at once */
@@ -104,6 +107,12 @@ struct Layout {
 void layout_modern(int w, int h);
 void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);
 int ui_over_panel(int x, int y);
+/* the canvas point the world is zoomed about: the player's own tile, which stays where it is */
+void ui_zoom_centre(int *cx, int *cy);
+/* whether the point is over the world and not over a panel */
+int ui_in_world(int x, int y);
+/* the sizes the wheel steps through, smallest first; the next one up or down from `zoom` (dir 1 = closer) */
+float ui_next_zoom(float zoom, int dir);
 void ui_draw_frame(void);                     /* the panels' pictures */
 void ui_draw_box(int x, int y, int w, int h); /* stone with a gold border, from the frame */
 void ui_fit_skills(int learned, int spells);

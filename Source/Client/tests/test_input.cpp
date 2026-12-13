@@ -21,6 +21,7 @@
 #include "doctest.h"
 #include "interface_doubles.h"
 
+#include <cmath>
 #include <cstdint>
 
 #include "platform/keys.h"
@@ -195,4 +196,64 @@ TEST_CASE("input: the mouse at every pixel")
     CHECK(sweep(1920, 1080, 0, 1) == 15759522796660488672ull);
     modern();
     CHECK(sweep(1920, 1080, 77, 1) == 7198333379452180659ull);
+}
+
+TEST_CASE("input: a zoomed world is clicked where it is drawn")
+{
+    WithRenderer rr;
+    WithSocket net;
+    WithSound sound;
+    int cx, cy, checked = 0;
+
+    modern();
+    client().settings = Settings{};
+    client().world = WorldCopy{};
+    fill_world(0);
+    client().screen = ScreenState{};
+    app().init_done = 1;
+    ui_zoom_centre(&cx, &cy);
+    for (float zoom : {2.0f, 0.5f, 3.0f}) {
+        for (int dy = -200; dy <= 200; dy += 20) {
+            for (int dx = -300; dx <= 300; dx += 20) {
+                client().layout.world_zoom = 1.0f;
+                client().screen.tile_x = client().screen.tile_y = -2; /* off the map leaves them alone */
+                mouse(cx + dx, cy + dy, MS_MOVE);
+                const int tile_x = client().screen.tile_x, tile_y = client().screen.tile_y;
+
+                /* the same point of the world, drawn zoomed about the centre */
+                client().layout.world_zoom = zoom;
+                client().screen.tile_x = client().screen.tile_y = -2;
+                const int zx = cx + (int)std::lround((float)dx * zoom), zy = cy + (int)std::lround((float)dy * zoom);
+
+                mouse(zx, zy, MS_MOVE);
+                /* exact for whole pixels both ways; a point a panel takes (the autowalk's, say) does not reach the world */
+                INFO("zoom ", zoom, " dx ", dx, " dy ", dy, " first ", tile_x, ",", tile_y);
+                if ((zoom != 1.0f) && tile_x != -2 && client().screen.tile_x != -2) {
+                    CHECK(client().screen.tile_x == tile_x);
+                    CHECK(client().screen.tile_y == tile_y);
+                    checked++;
+                }
+            }
+        }
+    }
+    client().layout.world_zoom = 1.0f;
+    CHECK(checked > 400);
+}
+
+TEST_CASE("layout: the wheel's zoom steps are whole sizes and stop at both ends")
+{
+    CHECK(ui_next_zoom(1.0f, 1) == 2.0f);
+    CHECK(ui_next_zoom(1.0f, -1) == 0.5f);
+    CHECK(ui_next_zoom(3.0f, 1) == 3.0f);
+    CHECK(ui_next_zoom(0.5f, -1) == 0.5f);
+    CHECK(ui_next_zoom(1.8f, 1) == 3.0f); /* between steps: from the nearest */
+    float z = 1.0f;
+    for (int i = 0; i < 20; i++) {
+        z = ui_next_zoom(z, 1);
+    }
+    CHECK(z == 3.0f);
+    for (int i = 0; i < 20; i++) {
+        z = ui_next_zoom(z, -1);
+    }
+    CHECK(z == 0.5f);
 }

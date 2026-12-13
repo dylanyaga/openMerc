@@ -12,6 +12,8 @@
  **************************************************************************/
 
 #include "core/compat.h"
+
+#include <cmath>
 #include "platform/platform.h"
 #include "platform/keys.h"
 #include "core/common.h"
@@ -27,6 +29,13 @@ void mouse_mapbox(int x, int y, int state)
 {
     int tx, ty, m, keys;
 
+    if (client().layout.world_zoom != 1.0f) { /* the world was drawn zoomed: ask where that point was unzoomed */
+        int cx, cy;
+
+        ui_zoom_centre(&cx, &cy);
+        x = cx + (int)std::lround((float)(x - cx) / client().layout.world_zoom);
+        y = cy + (int)std::lround((float)(y - cy) / client().layout.world_zoom);
+    }
     x += 176 - 16;
     y += 8;
 

@@ -48,6 +48,11 @@ class Fog {
     {
         return light_;
     }
+    /* 255 for every tile the fog must not touch (roofed, or out of the character's sight), 0 for the rest */
+    const unsigned char *sheltered_data() const
+    {
+        return sheltered_;
+    }
     /* whether any tile has fog (a frame without it needs no fog drawing) */
     bool any() const
     {
@@ -57,6 +62,7 @@ class Fog {
   private:
     unsigned char density_[TILEX * TILEY] = {};
     unsigned char light_[TILEX * TILEY] = {};
+    unsigned char sheltered_[TILEX * TILEY] = {};
     bool any_ = false;
 };
 

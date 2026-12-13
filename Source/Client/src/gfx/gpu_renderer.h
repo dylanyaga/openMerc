@@ -61,7 +61,13 @@ class GpuRenderer final : public Renderer {
     void put_char(int xpos, int ypos, char font, int c) override;
     void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
     void puttext(int x, int y, int font, const char *text) override;
-    void fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff) override;
+    bool can_zoom() const override
+    {
+        return true;
+    }
+    void world_zoom(float zoom, int cx, int cy) override;
+    void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
+             int yoff) override;
     int width(void) override;
     int height(void) override;
     void cycle_gamma(void) override;
@@ -118,8 +124,11 @@ class GpuRenderer final : public Renderer {
     std::vector<Vertex> vertices;
     std::vector<Batch> batches;
     std::vector<Sprite> sprites;
-    Sprite borders[5];           /* Border: gfx32/border_top.png, ..., divider.png */
-    Sprite iso_map;              /* the minimap's picture, remade every frame it is drawn */
+    Sprite borders[5];      /* Border: gfx32/border_top.png, ..., divider.png */
+    Sprite iso_map;         /* the minimap's picture, remade every frame it is drawn */
+    float zoom_ = 1.0f;     /* the world's scale (world_zoom) about zoom_cx_/zoom_cy_ */
+    float zoom_now_ = 1.0f; /* what quad() applies: zoom_, or 1 while text is put on the world */
+    float zoom_cx_ = 0, zoom_cy_ = 0;
     float fog_world[2] = {0, 0}; /* the map position of the view's first tile, for the fog's noise */
     Sprite fog_map;              /* the fog's density per tile of the view, remade every frame it is drawn */
     Sprite stones[2];            /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */

@@ -110,14 +110,29 @@ class Renderer {
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
     virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;
     virtual void puttext(int x, int y, int font, const char *text) = 0;
+    /* the world drawn from here on is scaled by zoom about the canvas point cx,cy (until the next call; 1 = as
+       is). Only the GPU renderer does it: can_zoom() says whether a renderer does. */
+    virtual bool can_zoom() const
+    {
+        return false;
+    }
+    virtual void world_zoom(float zoom, int cx, int cy)
+    {
+        (void)zoom;
+        (void)cx;
+        (void)cy;
+    }
     /* fog over the world drawn so far: density is the fog of each tile of the view (0..255, row after row of
        TILEX x TILEY), smoothed between the tile centres, light each tile's light level (1 bright .. 15 dark, the
-       sprites' light effect, so the fog is as dark as the ground it lies on); xoff/yoff are the world's offset as
+       sprites' light effect, so the fog is as dark as the ground it lies on), sheltered 255 for a tile the fog must
+       not touch at all (indoors, or out of sight) and 0 for the rest; xoff/yoff are the world's offset as
        copysprite's. Only the GPU renderer draws it. */
-    virtual void fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff)
+    virtual void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
+                     int yoff)
     {
         (void)density;
         (void)light;
+        (void)sheltered;
         (void)xoff;
         (void)yoff;
     }

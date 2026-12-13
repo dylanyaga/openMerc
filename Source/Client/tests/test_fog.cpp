@@ -172,3 +172,57 @@ TEST_CASE("fog: each tile keeps its light level, 0 for one not seen")
     CHECK(f.light_data()[4 + 4 * TILEX] == 0);
     CHECK(f.data()[3 + 4 * TILEX] == f.at(3 + 4 * TILEX));
 }
+
+TEST_CASE("fog: a roofed tile has none, and the fog thins out at its wall")
+{
+    cmap *t = tiles_of_zone(1);
+    Fog f;
+
+    fog_strength(1, 60);
+    for (int y = 0; y < TILEY; y++) {
+        for (int x = 20; x < TILEX; x++) { /* a building on the right, inside the zone */
+            t[x + y * TILEX].flags |= ROOFED;
+        }
+    }
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 17, 17) == 153); /* three tiles from the wall: all of it */
+    CHECK(at(f, 18, 17) == 136); /* thinned like at a zone's end */
+    CHECK(at(f, 19, 17) == 102); /* the last outdoor tile */
+    CHECK(at(f, 20, 17) == 0);   /* inside: none */
+    CHECK(at(f, 25, 17) == 0);
+    CHECK(at(f, 33, 0) == 0);
+}
+
+TEST_CASE("fog: a tile out of the character's sight has none")
+{
+    cmap *t = tiles_of_zone(1);
+    Fog f;
+
+    fog_strength(1, 60);
+    for (int y = 0; y < TILEY; y++) {
+        for (int x = 0; x < 10; x++) { /* what a closed room's surroundings are */
+            t[x + y * TILEX].flags |= INVIS;
+        }
+    }
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 0, 5) == 0);
+    CHECK(at(f, 9, 5) == 0);
+    CHECK(at(f, 10, 5) == 102); /* thinned at the edge of sight: 6 of 9 */
+    CHECK(at(f, 14, 5) == 153);
+}
+
+TEST_CASE("fog: the renderer is told which tiles the fog must not touch")
+{
+    cmap *t = tiles_of_zone(1);
+    Fog f;
+
+    fog_strength(1, 60);
+    t[3 + 4 * TILEX].flags |= ROOFED;
+    t[5 + 4 * TILEX].flags |= INVIS;
+    t[6 + 4 * TILEX].flags |= STONED; /* another flag: not sheltered */
+    f.update(client().world.map, client().world.zones);
+    CHECK(f.sheltered_data()[3 + 4 * TILEX] == 255);
+    CHECK(f.sheltered_data()[5 + 4 * TILEX] == 255);
+    CHECK(f.sheltered_data()[6 + 4 * TILEX] == 0);
+    CHECK(f.sheltered_data()[4 + 4 * TILEX] == 0);
+}

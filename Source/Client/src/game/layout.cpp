@@ -12,6 +12,8 @@
  **************************************************************************/
 
 #include "core/compat.h"
+
+#include <cmath>
 #include "app/app.h"
 #include "core/common.h"
 #include "core/client.h"
@@ -448,4 +450,34 @@ void ui_draw_frame(void)
     /* the chat's and the buttons' titles, level with the map's and the compass's */
     ui_title(l.panels[UI_LOG].x, l.panels[UI_LOG].y - TITLE_H - 4, l.panels[UI_LOG].w, "CHAT");
     ui_title(l.panels[UI_BUTTONS].x + 2, l.panels[UI_BUTTONS].y + 3 - TITLE_H - 2, 194, "HOTKEYS");
+}
+
+void ui_zoom_centre(int *cx, int *cy)
+{
+    *cx = client().layout.world.x + client().layout.world.w / 2;
+    *cy = client().layout.view_y - 8;
+}
+
+float ui_next_zoom(float zoom, int dir)
+{
+    /* whole numbers and a half: a source pixel covers a whole number of screen pixels (or, at a half, two
+       neighbours merge), so nothing shimmers; in-between sizes did */
+    static const float steps[] = {0.5f, 1.0f, 2.0f, 3.0f};
+    const int n = (int)(sizeof(steps) / sizeof(steps[0]));
+    int at = 0;
+
+    for (int i = 0; i < n; i++) { /* the step nearest to where it is now */
+        if (std::fabs(steps[i] - zoom) < std::fabs(steps[at] - zoom)) {
+            at = i;
+        }
+    }
+    at = at + dir;
+    return steps[at < 0 ? 0 : at >= n ? n - 1 : at];
+}
+
+int ui_in_world(int x, int y)
+{
+    const ui_rect &w = client().layout.world;
+
+    return x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h && !ui_over_panel(x, y);
 }

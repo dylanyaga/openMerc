@@ -398,6 +398,10 @@ void gather_world(DrawList &list, int init)
 
 void submit_draw_list(const DrawList &list, Renderer &renderer)
 {
+    int cx, cy;
+
+    ui_zoom_centre(&cx, &cy);
+    renderer.world_zoom(client().layout.world_zoom, cx, cy);
     for (const DrawItem &it : list.items) {
         switch (it.kind) {
         case DrawItem::Sprite:
@@ -417,10 +421,12 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);
             break;
         case DrawItem::Fog:
-            renderer.fog(client().world.fog.data(), client().world.fog.light_data(), it.xoff, it.yoff);
+            renderer.fog(client().world.fog.data(), client().world.fog.light_data(),
+                         client().world.fog.sheltered_data(), it.xoff, it.yoff);
             break;
         }
     }
+    renderer.world_zoom(1.0f, cx, cy); /* the panels and the rest are not zoomed */
 }
 
 void apply_map_colours(const DrawList &list, Renderer &renderer)

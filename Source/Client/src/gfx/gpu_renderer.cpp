@@ -12,6 +12,8 @@
  **************************************************************************/
 
 #include "core/compat.h"
+
+#include <cmath>
 #include "app/app.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -398,6 +400,13 @@ void GpuRenderer::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, 
     const unsigned char r = (unsigned char)(col >> 16), g = (unsigned char)(col >> 8), b = (unsigned char)col;
     const unsigned char a = (unsigned char)alpha;
     const unsigned int f = fx_now;
+
+    if (zoom_now_ != 1.0f) { /* the world, zoomed about its middle */
+        x = zoom_cx_ + (x - zoom_cx_) * zoom_now_;
+        y = zoom_cy_ + (y - zoom_cy_) * zoom_now_;
+        w *= zoom_now_;
+        h *= zoom_now_;
+    }
     const Vertex q[6] = {{x, y, u0, v0, r, g, b, a, f},         {x + w, y, u1, v0, r, g, b, a, f},
                          {x, y + h, u0, v1, r, g, b, a, f},     {x + w, y, u1, v0, r, g, b, a, f},
                          {x + w, y + h, u1, v1, r, g, b, a, f}, {x, y + h, u0, v1, r, g, b, a, f}};
@@ -410,6 +419,13 @@ void GpuRenderer::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, 
     }
     vertices.insert(vertices.end(), q, q + 6);
     batches.back().count += 6;
+}
+
+void GpuRenderer::world_zoom(float zoom, int cx, int cy)
+{
+    zoom_ = zoom_now_ = zoom;
+    zoom_cx_ = (float)cx;
+    zoom_cy_ = (float)cy;
 }
 
 void GpuRenderer::rect(int x, int y, int w, int h, color_t col, int alpha)
@@ -604,14 +620,22 @@ void GpuRenderer::gputtext(int xpos, int ypos, int font, const char *text, int x
     }
     rx += xoff;
     ry += yoff;
+    if (zoom_ != 1.0f) {                             /* the name stays where it belongs but is not scaled */
+        const float anchor = (float)((len * 5) / 2); /* the point over the character that the text is centred on */
+
+        rx = (int)std::lround(zoom_cx_ + ((float)rx + anchor - zoom_cx_) * zoom_ - anchor);
+        ry = (int)std::lround(zoom_cy_ + ((float)ry - zoom_cy_) * zoom_);
+    }
+    zoom_now_ = 1.0f;
     while (*text) {
         if (rx < 0 || rx > canvas_w - 7 || ry < 0 || ry > canvas_h - 10) {
-            return;
+            break;
         }
         put_char(rx, ry, (char)font, *text);
         text++;
         rx += 6;
     }
+    zoom_now_ = zoom_;
 }
 
 void GpuRenderer::puttext(int x, int y, int font, const char *text)
@@ -938,7 +962,8 @@ void GpuRenderer::show_iso_map(const color_t *src, int px, int py, int sx, int s
 /* the fog: one quad over the whole grid of tiles, whose corners are where the grid's corners lie on the screen
    (the isometric map is a straight stretch of the tile grid, so the texture position is the position in tiles
    and the shader reads the density between the tile centres, see sprite.frag). Drawn over what was drawn so far. */
-void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff)
+void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered,
+                      int xoff, int yoff)
 {
     if (!fog_map.texture) {
         fog_map.texture = make_texture(TILEX, TILEY, SDL_GPU_TEXTUREUSAGE_SAMPLER);
@@ -950,8 +975,9 @@ void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, 
     }
     unsigned char pix[TILEX * TILEY * 4];
 
-    for (int n = 0; n < TILEX * TILEY; n++) { /* density in green, light level in alpha (red and blue may swap) */
-        pix[n * 4] = pix[n * 4 + 2] = 0;
+    for (int n = 0; n < TILEX * TILEY;
+         n++) { /* density in green, light level in alpha, shelter in red and blue (they may swap) */
+        pix[n * 4] = pix[n * 4 + 2] = sheltered[n];
         pix[n * 4 + 1] = density[n];
         pix[n * 4 + 3] = (unsigned char)(light[n] * 17); /* 0..15 to 0..255 */
     }
@@ -974,6 +1000,8 @@ void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, 
         float sx, sy;
 
         screen(tx, ty, &sx, &sy);
+        sx = zoom_cx_ + (sx - zoom_cx_) * zoom_now_;
+        sy = zoom_cy_ + (sy - zoom_cy_) * zoom_now_;
         c[k] = {sx, sy, tx / (float)TILEX, ty / (float)TILEY, 255, 255, 255, 255, 1u << 17};
     }
     if (vertices.size() + 6 > (size_t)MAX_VERTICES) {

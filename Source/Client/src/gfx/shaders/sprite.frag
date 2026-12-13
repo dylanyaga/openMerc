@@ -131,6 +131,17 @@ vec4 fog()
     float n = 0.65 * value_noise(wt / 4.0 + g.time * vec2(0.035, 0.02)) +
               0.35 * value_noise(wt / 1.6 - g.time * vec2(0.02, 0.05) + 17.0);
     float a = clamp(d * (0.5 + 1.0 * n), 0.0, 0.92) * bright; // none over ground in the dark
+    // a tile the fog must not touch (blue: indoors or out of sight; walls are among them) stays clear up to its
+    // own edge: the shelter is read without the warp and cut with a narrow smooth step
+    vec2 ps = tiles - 0.5;
+    vec2 is = floor(ps);
+    vec2 fs = fract(ps);
+    float s00 = texelFetch(tex, ivec2(clamp(is, vec2(0.0), hi)), 0).b;
+    float s10 = texelFetch(tex, ivec2(clamp(is + vec2(1.0, 0.0), vec2(0.0), hi)), 0).b;
+    float s01 = texelFetch(tex, ivec2(clamp(is + vec2(0.0, 1.0), vec2(0.0), hi)), 0).b;
+    float s11 = texelFetch(tex, ivec2(clamp(is + vec2(1.0, 1.0), vec2(0.0), hi)), 0).b;
+    float shelter = mix(mix(s00, s10, fs.x), mix(s01, s11, fs.x), fs.y);
+    a *= 1.0 - smoothstep(0.35, 0.65, shelter);
     a += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
     return vec4(vec3(0.784, 0.816, 0.831) * bright, a);
 }

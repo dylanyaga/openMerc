@@ -27,6 +27,12 @@ inline bool renderer_smooth(void)
     return app().renderer->smooth();
 }
 
+/* whether the renderer scales the world (the wheel's zoom) */
+inline bool renderer_can_zoom(void)
+{
+    return app().renderer->can_zoom();
+}
+
 inline void renderer_show(void)
 {
     app().renderer->flip();

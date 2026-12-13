@@ -28,6 +28,7 @@
 #include "app/setup_screen.h"
 #include "app/screen.h"
 #include "gfx/render.h"
+#include "gfx/smooth.h"
 #include "gfx/gpu_renderer.h"
 #include "core/common.h"
 #include "core/client.h"
@@ -468,6 +469,10 @@ void GameScreen::wheel(int dir)
 {
     if (ui_inside(UI_MINIMAP, client().input.mx, client().input.my)) {
         client().layout.map_iso_zoom = max(1, min(8, client().layout.map_iso_zoom + dir)); /* wheel up: closer */
+        return;
+    }
+    if (renderer_can_zoom() && ui_in_world(client().input.mx, client().input.my)) {
+        client().layout.world_zoom = ui_next_zoom(client().layout.world_zoom, dir); /* wheel up: closer */
         return;
     }
     if (!ui_inside(UI_LOG, client().input.mx, client().input.my)) {

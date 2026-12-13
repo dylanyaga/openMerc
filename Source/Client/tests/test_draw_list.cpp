@@ -40,6 +40,11 @@ struct Call {
 
 struct CallRenderer : NullRenderer {
     std::vector<Call> calls;
+    std::vector<float> zooms; /* world_zoom calls */
+    void world_zoom(float zoom, int, int) override
+    {
+        zooms.push_back(zoom);
+    }
     void copysprite(int nr, int effect, int x, int y, int xoff, int yoff) override
     {
         calls.push_back({'s', nr, effect, x, y, xoff, yoff, ""});
@@ -56,7 +61,8 @@ struct CallRenderer : NullRenderer {
     {
         calls.push_back({'t', x, y, font, xoff, yoff, 0, text});
     }
-    void fog(const unsigned char *density, const unsigned char *light, int xoff, int yoff) override
+    void fog(const unsigned char *density, const unsigned char *light, const unsigned char *, int xoff,
+             int yoff) override
     {
         calls.push_back({'f', xoff, yoff, density == client().world.fog.data(), density[0],
                          light == client().world.fog.light_data(), 0, ""});
@@ -336,4 +342,18 @@ TEST_CASE("draw list: a floor's light at its four corners is the weighted averag
     CHECK(f->corner[1] == 5);
     CHECK(f->corner[2] == 5);
     CHECK(f->corner[3] == 6);
+}
+
+TEST_CASE("draw list: the world is zoomed while it is drawn, and only then")
+{
+    DrawList l;
+    CallRenderer r;
+
+    fresh_map();
+    client().layout.world_zoom = 2.0f;
+    submit_draw_list(l, r);
+    client().layout.world_zoom = 1.0f;
+    REQUIRE(r.zooms.size() == 2);
+    CHECK(r.zooms[0] == 2.0f);
+    CHECK(r.zooms[1] == 1.0f);
 }

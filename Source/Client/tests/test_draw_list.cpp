@@ -457,6 +457,8 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     for (int n = 0; n < TILEX * TILEY; n++) {
         t[n].ba_sprite = 500;
         t[n].zone = 5;
+        t[n].x = (unsigned short)(100 + n % MAPX); /* each tile its own place: the snow depths are kept by it */
+        t[n].y = (unsigned short)(100 + n / MAPX);
     }
     for (int m : {open_at, roofed_at, warm_at}) {
         t[m].obj1 = 20000;
@@ -465,6 +467,7 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     t[warm_at].flags |= WARM;
     client().world.snow.update(client().world.map, client().world.zones);
     client().world.snowcover.update(client().world.map, client().world.zones);
+    client().world.snow_depth.update(client().world.map, client().world.snowcover);
     gather_world(l, 1);
 
     CHECK(count(l, DrawItem::SnowGround) == 1);
@@ -506,6 +509,7 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     client().world.zones.set(5, snow);
     client().world.snow.update(client().world.map, client().world.zones);
     client().world.snowcover.update(client().world.map, client().world.zones);
+    client().world.snow_depth.update(client().world.map, client().world.snowcover);
     gather_world(plain, 1);
     CHECK(count(plain, DrawItem::SnowGround) == 0);
     CHECK(count(plain, DrawItem::Snow) == 0);
@@ -518,6 +522,7 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     client().world.zones.set(5, snow);
     client().world.snow.update(client().world.map, client().world.zones);
     client().world.snowcover.update(client().world.map, client().world.zones);
+    client().world.snow_depth.update(client().world.map, client().world.snowcover);
     gather_world(plain, 1, false);
     CHECK(count(plain, DrawItem::SnowGround) == 0);
     for (const DrawItem &it : plain.items) {
@@ -558,4 +563,55 @@ TEST_CASE("draw list: the mask stays put while the player steps within his tile 
     REQUIRE(b.items.back().kind == DrawItem::Mask);
     CHECK(a.items.back().xoff == b.items.back().xoff);
     CHECK(a.items.back().yoff == b.items.back().yoff);
+}
+
+TEST_CASE("snow depth: the snow on a tile follows the zone's, melts under a warm thing and comes back slowly")
+{
+    cmap *t = fresh_map();
+    const int m = 6 + 6 * MAPX;
+    std::array<unsigned char, ZE_KINDS> snow = {};
+
+    snow[ZE_SNOW] = 60;
+    snow[ZE_SNOWCOVER] = 100;
+    client().world.zones.set(6, snow);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 6;
+        t[n].x = (unsigned short)(200 + n % MAPX);
+        t[n].y = (unsigned short)(200 + n / MAPX);
+    }
+    auto tick = [&](int times) {
+        for (int k = 0; k < times; k++) {
+            client().world.snowcover.update(client().world.map, client().world.zones);
+            client().world.snow_depth.update(client().world.map, client().world.snowcover);
+        }
+    };
+
+    tick(1); /* first seen: as deep as the zone's snow */
+    const int full = client().world.snow_depth.at(m);
+    CHECK(full > 200);
+
+    t[m].flags |= WARM; /* a light is lit: the snow melts away in about six seconds */
+    tick(20);
+    CHECK(client().world.snow_depth.at(m) < full - 30); /* going */
+    tick(120);
+    CHECK(client().world.snow_depth.at(m) == 0);
+    CHECK(client().world.snow_depth.at(m + 1) == full); /* the tile beside it is as deep as before */
+
+    t[m].flags &= ~WARM; /* the light goes out: the snow comes back a little at a time, not at once */
+    tick(18 * 10);
+    const int after_ten_seconds = client().world.snow_depth.at(m);
+    CHECK(after_ten_seconds > 0);
+    CHECK(after_ten_seconds < full / 4);
+    tick(18 * 60 * 25);
+    CHECK(client().world.snow_depth.at(m) == full);
+
+    snow[ZE_SNOWCOVER] = 20; /* the zone's snow melts: the tile follows it down at once */
+    client().world.zones.set(6, snow);
+    tick(1);
+    CHECK(client().world.snow_depth.at(m) < full / 3);
+
+    t[m].flags |= ROOFED; /* under a roof there is none */
+    tick(1);
+    CHECK(client().world.snow_depth.at(m) == 0);
 }

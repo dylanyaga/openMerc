@@ -459,15 +459,24 @@ vec4 snow_ground()
 // near the top of the picture turn white to a depth that grows with the snow and wavers along the edge.
 vec4 snowy(vec4 t)
 {
-    vec2 px = v_uv * vec2(textureSize(tex, 0));
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 px = v_uv * size;
+    vec2 ts = 1.0 / size;
     float amount = float((v_fx >> 20) & 255u) / 255.0;
-    float h = float(textureSize(tex, 0).y);
+    float h = size.y;
     float n = 0.5 * hash(vec2(floor(px.x / 2.0), 3.0)) + 0.5 * hash(vec2(floor(px.x / 5.0), 9.0));
     float depth = amount * (3.0 + 0.3 * h) * (0.55 + 0.9 * n);
     float s = (1.0 - smoothstep(depth - 1.5, depth, px.y)) * step(0.1, t.a);
     float lum = dot(t.rgb, vec3(0.3, 0.59, 0.11));
     vec3 white = vec3(0.93, 0.96, 1.0) * (0.84 + 0.16 * lum);
+    // white on white is hard to read: the cap's lower edge is a shade bluer and darker, and its outline against
+    // what lies behind it (the ground's snow, a wall) is a thin blue-grey line
+    white *= 1.0 - 0.16 * smoothstep(depth - 3.0, depth - 0.5, px.y);
+    float nb = min(min(texture(tex, v_uv + vec2(ts.x, 0.0)).a, texture(tex, v_uv - vec2(ts.x, 0.0)).a),
+                   min(texture(tex, v_uv + vec2(0.0, ts.y)).a, texture(tex, v_uv - vec2(0.0, ts.y)).a));
+    float rim = (1.0 - step(0.5, nb)) * step(0.1, t.a);
     t.rgb = mix(t.rgb, white, s * 0.94);
+    t.rgb = mix(t.rgb, vec3(0.55, 0.62, 0.77), rim * s * 0.8);
     return t;
 }
 

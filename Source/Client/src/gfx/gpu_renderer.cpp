@@ -695,7 +695,9 @@ void GpuRenderer::flip(void)
     if (!device) {
         return;
     }
-    gamma[2] = (float)(SDL_GetTicks() % 100000) / 1000.0f; /* seconds, for the fog's drift */
+    /* seconds, for the weather's drift. It wraps after 100000 s (27 hours) and everything that moves by it jumps
+       then: that is long enough not to be seen, and the flakes' period of 4 s divides it. */
+    gamma[2] = (float)(SDL_GetTicks() % 100000000ull) / 1000.0f;
     /* the canvas on the window */
     app().platform->window_pixels(&ww, &wh);
     app().platform->present_rect(&px, &py, &pw, &ph);

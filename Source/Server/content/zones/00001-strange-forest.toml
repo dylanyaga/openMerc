@@ -1,4 +1,4 @@
-# weather zone 1; effects = [kind, strength in percent], kinds: fog
+# weather zone 1; effects = [kind, strength in percent], kinds: fog, clouds, rain
 name = "Strange Forest"
 effects = [
   ["fog", 60],

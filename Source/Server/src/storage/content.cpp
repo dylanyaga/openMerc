@@ -661,7 +661,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
     counts[4]++;
     for (const Zone &z : game().zones.list) {
         std::string text = "# weather zone " + std::to_string(z.id) +
-                           "; effects = [kind, strength in percent], kinds: fog\nname = " +
+                           "; effects = [kind, strength in percent], kinds: fog, clouds, rain\nname = " +
                            toml_quote((const unsigned char *)z.name.data(), z.name.size()) + "\n";
 
         if (!z.effects.empty()) {

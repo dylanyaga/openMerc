@@ -146,6 +146,106 @@ vec4 fog()
     return vec4(vec3(0.784, 0.816, 0.831) * bright, a);
 }
 
+// The shadows of clouds (GpuRenderer::clouds): the grid's texture holds the cloud cover in green (the light level
+// in alpha, the shelter in blue as for the fog). A noise laid over the world and carried along by the wind makes
+// the cloud shapes; the cover moves the level above which the noise is cloud, so more cover is more and bigger
+// shadows. Black with soft edges, drawn over the ground; none at night (no light to shade) or under a roof.
+vec4 clouds()
+{
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 tiles = v_uv * size;
+    vec2 wt = tiles + vec2(g.world_x, g.world_y);
+    vec2 p = tiles - 0.5;
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 hi = size - 1.0;
+    vec4 t00 = texelFetch(tex, ivec2(clamp(i, vec2(0.0), hi)), 0);
+    vec4 t10 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 0.0), vec2(0.0), hi)), 0);
+    vec4 t01 = texelFetch(tex, ivec2(clamp(i + vec2(0.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t11 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
+    float cover = t.g;
+    float level = t.a * 15.0 / 1.0;
+    float bright = level > 0.0 ? g.leff / (level * level + g.leff) : 1.0;
+    vec2 wind = g.time * vec2(0.5, 0.3);
+    float n = 0.6 * value_noise(wt / 9.0 + wind / 3.0) + 0.4 * value_noise(wt / 4.5 + wind / 2.0 + 9.0);
+    float edge = 0.75 - 0.5 * cover;
+    float a = smoothstep(edge, edge + 0.18, n) * 0.42;
+    a += (1.0 - a) * 0.3 * cover * cover * cover * cover; // a heavy overcast dims everything
+    a *= bright * smoothstep(0.0, 0.08, cover);
+    a *= 1.0 - smoothstep(0.35, 0.65, t.b);
+    a += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+    return vec4(0.0, 0.02, 0.06, a);
+}
+
+// Rain (GpuRenderer::rain): green holds how hard it rains, blue the shelter, alpha the light level. The drops are
+// laid out on the world (cells of its pixels, the same ones the sprites are drawn in at zoom 1), so the rain scales
+// with the zoom and stays put as the window scrolls. Each cell may hold a drop, on its own cycle: it falls as a
+// thin slanted streak, lands at a point of the cell, and makes a ring there that grows and fades, flat like the
+// ground in the isometric view. `streaks` draws the falling part (over everything), the other the rings (on the
+// ground, before the objects, so a sign stands in front of what splashes behind it).
+float drops(vec2 pw, float amount, bool streaks)
+{
+    const vec2 size = vec2(26.0, 22.0);
+    const float period = 1.2, fall_time = 0.22, fall_dist = 70.0, tail = 14.0, life = 0.3;
+    vec2 base = floor(pw / size);
+    float best = 0.0;
+    for (int k = 0; k < (streaks ? 5 : 2); k++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            vec2 cell = base + vec2(float(dx), streaks ? float(k) : float(k - 1));
+            if (hash(cell + 3.0) >= 0.15 + 0.45 * amount) {
+                continue;
+            }
+            vec2 c = (cell + 0.1 + 0.8 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * size;
+            float age = fract(g.time / period + hash(cell + 5.0)) * period;
+            if (streaks) {
+                float head = fall_dist * (1.0 - age / fall_time);
+                float dy = c.y - pw.y; // how far above the landing point
+                if (age < fall_time && dy >= head && dy <= head + tail && abs(pw.x - (c.x + 0.25 * dy)) < 0.9) {
+                    best = max(best, (0.35 + 0.3 * amount) * (1.0 - 0.5 * (dy - head) / tail));
+                }
+            } else {
+                float sage = age - fall_time;
+                if (sage >= 0.0 && sage <= life) {
+                    vec2 d = pw - c;
+                    float r = 1.5 + 6.0 * (sage / life);
+                    float ring = 1.0 - smoothstep(0.0, 1.0, abs(length(vec2(d.x, d.y * 2.0)) - r));
+                    best = max(best, ring * (1.0 - sage / life) * 0.7);
+                }
+            }
+        }
+    }
+    return best;
+}
+
+vec4 rain()
+{
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 tiles = v_uv * size;
+    vec2 p = tiles - 0.5;
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 hi = size - 1.0;
+    vec4 t00 = texelFetch(tex, ivec2(clamp(i, vec2(0.0), hi)), 0);
+    vec4 t10 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 0.0), vec2(0.0), hi)), 0);
+    vec4 t01 = texelFetch(tex, ivec2(clamp(i + vec2(0.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t11 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
+    float level = t.a * 15.0;
+    float bright = level > 0.0 ? g.leff / (level * level + g.leff) : 1.0;
+    float amount = t.g; // 0..1
+    // the rain lies on the world (the same pixels the sprites are drawn in at zoom 1), so it scales with the zoom
+    // and stays put as the window scrolls; its drops fall in that space
+    vec2 a2 = tiles + vec2(g.world_x, g.world_y);
+    vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
+    // none where it does not rain: tiles out of sight have no rain at all, and it thins out towards them
+    float a = drops(pw, amount, (v_fx & 4194304u) == 0u) * smoothstep(0.0, 0.25, amount) * max(bright, 0.75); // seen at night
+    a *= 1.0 - smoothstep(0.35, 0.65, t.b);
+    return vec4(vec3(0.8, 0.88, 1.0) * max(bright, 0.6), a);
+}
+
 // A floor tile's light blended across the tile (copysprite_lit): the light level at the diamond's corners is in
 // the effect word (left bits 12.., top 20.., bottom 24.., right 28.., four bits each).
 // The diamond is the bottom 32 x 16 pixels of the sprite; the blend is bilinear between the corners in the tile
@@ -172,6 +272,14 @@ void main()
         vec4 t = texture(tex, v_uv);
         t.rgb = effect(t.rgb, v_fx, lit_level());
         out_col = t;
+        return;
+    }
+    if ((v_fx & 524288u) != 0u && (v_fx & 6291456u) != 0u) { // rain: bit 21 the streaks, 22 the rings
+        out_col = rain();
+        return;
+    }
+    if ((v_fx & 524288u) != 0u) {
+        out_col = clouds();
         return;
     }
     if ((v_fx & 131072u) != 0u) {

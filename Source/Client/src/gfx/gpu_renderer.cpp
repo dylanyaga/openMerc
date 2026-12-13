@@ -965,12 +965,30 @@ void GpuRenderer::show_iso_map(const color_t *src, int px, int py, int sx, int s
 void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered,
                       int xoff, int yoff)
 {
-    if (!fog_map.texture) {
-        fog_map.texture = make_texture(TILEX, TILEY, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-        fog_map.w = TILEX;
-        fog_map.h = TILEY;
+    weather_grid(fog_map, density, light, sheltered, xoff, yoff, 1u << 17);
+}
+
+void GpuRenderer::clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered,
+                         int xoff, int yoff)
+{
+    weather_grid(cloud_map, cover, light, sheltered, xoff, yoff, 1u << 19);
+}
+
+void GpuRenderer::rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
+                       int xoff, int yoff, bool ground)
+{
+    weather_grid(rain_map, strength, light, sheltered, xoff, yoff, (1u << 19) | (1u << (ground ? 22 : 21)));
+}
+
+void GpuRenderer::weather_grid(Sprite &map, const unsigned char *density, const unsigned char *light,
+                               const unsigned char *sheltered, int xoff, int yoff, unsigned int fx)
+{
+    if (!map.texture) {
+        map.texture = make_texture(TILEX, TILEY, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+        map.w = TILEX;
+        map.h = TILEY;
     }
-    if (!fog_map.texture) {
+    if (!map.texture) {
         return;
     }
     unsigned char pix[TILEX * TILEY * 4];
@@ -981,7 +999,7 @@ void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, 
         pix[n * 4 + 1] = density[n];
         pix[n * 4 + 3] = (unsigned char)(light[n] * 17); /* 0..15 to 0..255 */
     }
-    upload_pixels(device, fog_map.texture, pix, TILEX, TILEY, swapchain_is_bgra(device, window));
+    upload_pixels(device, map.texture, pix, TILEX, TILEY, swapchain_is_bgra(device, window));
     /* the map position of the window's first tile: the noise is laid over the world, not over the window, so the
        mist stays where it is as the window scrolls */
     fog_world[0] = (float)client().world.map[0].x;
@@ -1002,13 +1020,13 @@ void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, 
         screen(tx, ty, &sx, &sy);
         sx = zoom_cx_ + (sx - zoom_cx_) * zoom_now_;
         sy = zoom_cy_ + (sy - zoom_cy_) * zoom_now_;
-        c[k] = {sx, sy, tx / (float)TILEX, ty / (float)TILEY, 255, 255, 255, 255, 1u << 17};
+        c[k] = {sx, sy, tx / (float)TILEX, ty / (float)TILEY, 255, 255, 255, 255, fx};
     }
     if (vertices.size() + 6 > (size_t)MAX_VERTICES) {
         return;
     }
-    if (batches.empty() || batches.back().texture != fog_map.texture || batches.back().mode != 0) {
-        batches.push_back({fog_map.texture, (int)vertices.size(), 0, 0});
+    if (batches.empty() || batches.back().texture != map.texture || batches.back().mode != 0) {
+        batches.push_back({map.texture, (int)vertices.size(), 0, 0});
     }
     const Vertex q[6] = {c[0], c[1], c[2], c[1], c[3], c[2]};
     vertices.insert(vertices.end(), q, q + 6);

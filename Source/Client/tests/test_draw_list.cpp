@@ -227,6 +227,53 @@ TEST_CASE("draw list: a tile the server marks unseen is drawn like any other")
     CHECK(l.colours.size() == (size_t)TILEX * TILEY + 2); /* every floor, and an object each on tiles 0 and 1 */
 }
 
+TEST_CASE("draw list: clouds and rain are items of the list, the rings on the ground before the objects")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+
+    client().settings.do_shadow = 0;
+    client().screen.xoff = -176;
+    client().screen.yoff = 5;
+    gather_world(l, 1);
+    CHECK(count(l, DrawItem::Clouds) == 0);
+    CHECK(count(l, DrawItem::Rain) == 0);
+    CHECK(count(l, DrawItem::Splash) == 0);
+
+    std::array<unsigned char, ZE_KINDS> storm = {};
+    storm[ZE_RAIN] = 80;
+    client().world.zones.set(4, storm);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 4;
+    }
+    t[5 + 5 * MAPX].obj1 = 22; /* an object, to see where the rings go */
+    client().world.clouds.update(client().world.map, client().world.zones);
+    client().world.rain.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+    REQUIRE(count(l, DrawItem::Clouds) == 1); /* rain brings heavy clouds with it */
+    REQUIRE(count(l, DrawItem::Rain) == 1);
+    REQUIRE(count(l, DrawItem::Splash) == 1);
+    size_t splash = 0, object = 0, clouds = 0, rain = 0, last_floor = 0;
+    for (size_t k = 0; k < l.items.size(); k++) {
+        splash = l.items[k].kind == DrawItem::Splash ? k : splash;
+        clouds = l.items[k].kind == DrawItem::Clouds ? k : clouds;
+        rain = l.items[k].kind == DrawItem::Rain ? k : rain;
+        if (l.items[k].kind == DrawItem::Sprite && l.items[k].nr == 22) {
+            object = k;
+        }
+        if (l.items[k].kind == DrawItem::Sprite && l.items[k].nr == 500) {
+            last_floor = k;
+        }
+    }
+    CHECK(last_floor < splash); /* on the ground: after the floors... */
+    CHECK(splash < object);     /* ...and under what stands on it */
+    CHECK(object < clouds);
+    CHECK(clouds < rain); /* the drops fall over everything */
+    CHECK(l.items[rain].xoff == -176);
+    CHECK(l.items[rain].yoff == 5);
+}
+
 TEST_CASE("draw list: submit calls the renderer in the list's order, colours go in afterwards")
 {
     DrawList l;

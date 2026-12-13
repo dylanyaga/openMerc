@@ -34,7 +34,10 @@ struct DrawItem {
         Shadow, /* shadow(nr, x, y, xoff, yoff) */
         Alpha,  /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
         Name,   /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
-        Fog     /* fog(the world's fog, xoff, yoff): last, over everything the world drew */
+        Clouds, /* clouds(the world's cloud cover, xoff, yoff): their shadows on the ground, under the fog */
+        Fog,    /* fog(the world's fog, xoff, yoff): over everything the world drew */
+        Rain,   /* rain(the world's rain, xoff, yoff): last, the drops falling over everything */
+        Splash  /* the rings where the rain lands (xoff, yoff): after the floors, before the objects */
     };
     Kind kind = Sprite;
     int nr = 0;

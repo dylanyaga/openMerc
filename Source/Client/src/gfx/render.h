@@ -122,6 +122,30 @@ class Renderer {
         (void)cx;
         (void)cy;
     }
+    /* the shadows of clouds on the ground drawn so far: cover is the cloud cover of each tile (0..255; the
+       other arguments as fog's). Only the GPU renderer draws it. */
+    virtual void clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered,
+                        int xoff, int yoff)
+    {
+        (void)cover;
+        (void)light;
+        (void)sheltered;
+        (void)xoff;
+        (void)yoff;
+    }
+    /* rain over the world drawn so far: strength is how hard it rains over each tile (0..255; the other
+       arguments as fog's). ground false draws the falling drops, true the rings where they land (drawn on the
+       ground, before the objects). Only the GPU renderer draws it. */
+    virtual void rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
+                      int xoff, int yoff, bool ground)
+    {
+        (void)ground;
+        (void)strength;
+        (void)light;
+        (void)sheltered;
+        (void)xoff;
+        (void)yoff;
+    }
     /* fog over the world drawn so far: density is the fog of each tile of the view (0..255, row after row of
        TILEX x TILEY), smoothed between the tile centres, light each tile's light level (1 bright .. 15 dark, the
        sprites' light effect, so the fog is as dark as the ground it lies on), sheltered 255 for a tile the fog must

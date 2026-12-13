@@ -22,7 +22,9 @@
 
 enum ZoneEffectKind {
     ZE_FOG = 1,
-    ZE_KINDS /* one past the last: the size of a table by kind */
+    ZE_CLOUDS = 2, /* the shadows of drifting clouds on the ground */
+    ZE_RAIN = 3,   /* rain falling, under heavier clouds */
+    ZE_KINDS       /* one past the last: the size of a table by kind */
 };
 
 #endif

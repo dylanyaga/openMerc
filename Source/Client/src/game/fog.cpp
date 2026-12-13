@@ -20,11 +20,13 @@
 
 #include "game/fog.h"
 
-namespace {
+int Fog::cover(const ZoneWeather &zones, int zone) const
+{
+    int v = zones.strength(zone, kind_);
+    const int rain = rain_covers_ ? zones.strength(zone, ZE_RAIN) : 0;
 
-const int RADIUS = 2; /* the tent reaches this many tiles each way */
-
-} // namespace
+    return rain > 0 && rain + 30 > v ? (rain + 30 > 100 ? 100 : rain + 30) : v;
+}
 
 void Fog::update(const ClientMap &map, const ZoneWeather &zones)
 {
@@ -36,7 +38,7 @@ void Fog::update(const ClientMap &map, const ZoneWeather &zones)
         const struct cmap &t = map[n];
 
         /* a roofed tile is seen but has no fog, and thins the fog of its neighbours */
-        percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : (t.flags & ROOFED) ? 0 : zones.strength(t.zone, ZE_FOG);
+        percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : (t.flags & ROOFED) ? 0 : cover(zones, t.zone);
         sheltered_[n] = (t.flags & ROOFED) ? 255 : 0;
         light_[n] = percent[n] < 0 ? 0 : (unsigned char)(t.light & 15);
         fog = fog || percent[n] > 0;
@@ -53,14 +55,14 @@ void Fog::update(const ClientMap &map, const ZoneWeather &zones)
                 density_[x + y * TILEX] = 0;
                 continue;
             }
-            for (int dy = -RADIUS; dy <= RADIUS; dy++) {
-                for (int dx = -RADIUS; dx <= RADIUS; dx++) {
+            for (int dy = -radius_; dy <= radius_; dy++) {
+                for (int dx = -radius_; dx <= radius_; dx++) {
                     int xx = x + dx, yy = y + dy;
 
                     if (xx < 0 || xx >= TILEX || yy < 0 || yy >= TILEY || percent[xx + yy * TILEX] < 0) {
                         continue;
                     }
-                    int w = (RADIUS + 1 - (dx < 0 ? -dx : dx)) * (RADIUS + 1 - (dy < 0 ? -dy : dy));
+                    int w = (radius_ + 1 - (dx < 0 ? -dx : dx)) * (radius_ + 1 - (dy < 0 ? -dy : dy));
 
                     sum += percent[xx + yy * TILEX] * w;
                     weights += w;

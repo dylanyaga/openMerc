@@ -40,6 +40,8 @@ struct ZoneEffectName {
 
 inline constexpr ZoneEffectName zone_effect_names[] = {
         {ZE_FOG, "fog"},
+        {ZE_CLOUDS, "clouds"},
+        {ZE_RAIN, "rain"},
 };
 
 /* the name of a kind ("" when there is none) and the kind of a name (0 when there is none) */

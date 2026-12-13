@@ -30,6 +30,11 @@
 
 class Fog {
   public:
+    /* the zone effect it spreads and how many tiles its tent reaches each way */
+    explicit Fog(int kind = ZE_FOG, int radius = 2, bool rain_covers = false)
+        : kind_(kind), radius_(radius), rain_covers_(rain_covers)
+    {}
+
     /* the density of every tile from the map's zones, once per server tick */
     void update(const ClientMap &map, const ZoneWeather &zones);
 
@@ -60,6 +65,9 @@ class Fog {
     }
 
   private:
+    int cover(const ZoneWeather &zones, int zone) const;
+    int kind_, radius_;
+    bool rain_covers_; /* rain over a zone also means heavy cloud cover over it */
     unsigned char density_[TILEX * TILEY] = {};
     unsigned char light_[TILEX * TILEY] = {};
     unsigned char sheltered_[TILEX * TILEY] = {};

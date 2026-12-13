@@ -225,3 +225,39 @@ TEST_CASE("fog: the renderer is told which tiles the fog must not touch")
     CHECK(f.sheltered_data()[6 + 4 * TILEX] == 0);
     CHECK(f.sheltered_data()[4 + 4 * TILEX] == 0);
 }
+
+TEST_CASE("clouds: a zone's cloud cover spreads over a wide tent, and rain makes it heavy cover")
+{
+    tiles_of_zone(1);
+    Fog clouds{ZE_CLOUDS, 6, true};
+    std::array<unsigned char, ZE_KINDS> s = {};
+
+    s[ZE_CLOUDS] = 50;
+    client().world.zones.set(1, s);
+    clouds.update(client().world.map, client().world.zones);
+    CHECK(clouds.any());
+    CHECK(at(clouds, 17, 17) == 128); /* 50% */
+
+    s[ZE_RAIN] = 40; /* rain alone would be 40% of cover: the rain and 30% more, 70, is heavier than the clouds */
+    client().world.zones.set(1, s);
+    clouds.update(client().world.map, client().world.zones);
+    CHECK(at(clouds, 17, 17) == 179); /* 70% */
+
+    s[ZE_CLOUDS] = 90;
+    client().world.zones.set(1, s);
+    clouds.update(client().world.map, client().world.zones);
+    CHECK(at(clouds, 17, 17) == 230); /* the clouds are thicker than the rain's cover: 90% */
+
+    s[ZE_CLOUDS] = 0;
+    s[ZE_RAIN] = 90; /* more than 100 is 100 */
+    client().world.zones.set(1, s);
+    clouds.update(client().world.map, client().world.zones);
+    CHECK(at(clouds, 17, 17) == 255);
+
+    Fog rain{ZE_RAIN, 3}; /* the rain itself does not count itself twice */
+    rain.update(client().world.map, client().world.zones);
+    CHECK(at(rain, 17, 17) == 230);
+    Fog fog; /* and no fog comes of either */
+    fog.update(client().world.map, client().world.zones);
+    CHECK_FALSE(fog.any());
+}

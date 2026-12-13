@@ -66,6 +66,10 @@ class GpuRenderer final : public Renderer {
         return true;
     }
     void world_zoom(float zoom, int cx, int cy) override;
+    void clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered, int xoff,
+                int yoff) override;
+    void rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
+              int yoff, bool ground) override;
     void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
              int yoff) override;
     int width(void) override;
@@ -130,9 +134,13 @@ class GpuRenderer final : public Renderer {
     float zoom_now_ = 1.0f; /* what quad() applies: zoom_, or 1 while text is put on the world */
     float zoom_cx_ = 0, zoom_cy_ = 0;
     float fog_world[2] = {0, 0}; /* the map position of the view's first tile, for the fog's noise */
-    Sprite fog_map;              /* the fog's density per tile of the view, remade every frame it is drawn */
-    Sprite stones[2];            /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
-    bool vsync = false;          /* the window is paced by the display: the game draws between ticks */
+    Sprite rain_map;             /* the rain's strength */
+    Sprite cloud_map;            /* the same for the clouds' cover */
+    void weather_grid(Sprite &map, const unsigned char *density, const unsigned char *light,
+                      const unsigned char *sheltered, int xoff, int yoff, unsigned int fx);
+    Sprite fog_map;     /* the fog's density per tile of the view, remade every frame it is drawn */
+    Sprite stones[2];   /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    bool vsync = false; /* the window is paced by the display: the game draws between ticks */
     int mode_now = 0;
     const unsigned char *lit_now = nullptr; /* the corner light of the sprite being drawn (copysprite_lit) */
     unsigned int fx_now = 0;                /* the effect of the quads being added */

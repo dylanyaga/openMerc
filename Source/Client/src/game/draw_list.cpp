@@ -380,13 +380,22 @@ void gather_world(DrawList &list, int init)
             g.floor(x, y);
         }
     }
+    if (client().world.rain.any()) { /* the rings where the rain lands lie on the ground, under what stands on it */
+        g.add(DrawItem::Splash, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
     for (y = TILEY - 1; y >= 0; y--) {
         for (x = 0; x < TILEX; x++) {
             g.object(x, y);
         }
     }
+    if (client().world.clouds.any()) {
+        g.add(DrawItem::Clouds, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
     if (client().world.fog.any()) {
         g.add(DrawItem::Fog, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
+    if (client().world.rain.any()) {
+        g.add(DrawItem::Rain, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
 }
 
@@ -413,6 +422,18 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             break;
         case DrawItem::Name:
             renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);
+            break;
+        case DrawItem::Clouds:
+            renderer.clouds(client().world.clouds.data(), client().world.clouds.light_data(),
+                            client().world.clouds.sheltered_data(), it.xoff, it.yoff);
+            break;
+        case DrawItem::Rain:
+            renderer.rain(client().world.rain.data(), client().world.rain.light_data(),
+                          client().world.rain.sheltered_data(), it.xoff, it.yoff, false);
+            break;
+        case DrawItem::Splash:
+            renderer.rain(client().world.rain.data(), client().world.rain.light_data(),
+                          client().world.rain.sheltered_data(), it.xoff, it.yoff, true);
             break;
         case DrawItem::Fog:
             renderer.fog(client().world.fog.data(), client().world.fog.light_data(),

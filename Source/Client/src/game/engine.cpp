@@ -556,6 +556,8 @@ void engine_tick(void)
     client().world.ticker++;
     client().world.map.tick();
     client().world.fog.update(client().world.map, client().world.zones);
+    client().world.clouds.update(client().world.map, client().world.zones);
+    client().world.rain.update(client().world.map, client().world.zones);
 }
 
 void cmd_exit(void)

@@ -64,7 +64,11 @@ void Fog::update(const ClientMap &map, const ZoneWeather &zones)
             }
         }
         for (int n = 0; n < TILEX * TILEY; n++) {
-            light_[n] = percent[n] < 0 ? 0 : (unsigned char)ambient;
+            /* a tile lit above the daylight (a lamp, a spell) is not shaded by a cloud: the more it is lit, the
+               higher the level the shade is scaled by (darker, so less shadow) */
+            int own = map[n].light & 15, level = ambient + (own < ambient ? (ambient - own) * 3 : 0);
+
+            light_[n] = percent[n] < 0 ? 0 : (unsigned char)(level > 15 ? 15 : level);
         }
     }
     if (!fog) { /* the usual case: nothing to average */

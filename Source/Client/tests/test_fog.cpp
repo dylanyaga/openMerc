@@ -290,4 +290,14 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
     t[5 + 5 * TILEX].light = 15; /* a dark room does not make it night */
     clouds.update(client().world.map, client().world.zones);
     CHECK(clouds.light_data()[20 + 20 * TILEX] == 1);
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].light = 8; /* a dull day */
+    }
+    t[10 + 10 * TILEX].light = 2; /* a lantern lit in it */
+    t[11 + 10 * TILEX].light = 7;
+    clouds.update(client().world.map, client().world.zones);
+    CHECK(clouds.light_data()[20 + 20 * TILEX] == 8);
+    CHECK(clouds.light_data()[10 + 10 * TILEX] == 15); /* well lit: no shade over it */
+    CHECK(clouds.light_data()[11 + 10 * TILEX] == 11); /* a little lit: less shade */
 }

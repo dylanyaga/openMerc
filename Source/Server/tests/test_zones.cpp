@@ -143,6 +143,7 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
     TestDb t;
 
     /* back to schema 10: one fog column on the zone */
+    REQUIRE(t.db.exec("DROP TABLE zone_ground"));
     REQUIRE(t.db.exec("DROP TABLE zone_effects"));
     REQUIRE(t.db.exec("ALTER TABLE zones ADD COLUMN fog INTEGER NOT NULL DEFAULT 0"));
     REQUIRE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (1, 'Foggy', 60), (2, 'Clear', 0)"));
@@ -156,6 +157,10 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
     REQUIRE(zones.find(1)->effects.size() == 1);
     CHECK(zones.find(1)->effect(ZE_FOG)->strength == 60);
     CHECK(zones.find(2)->effects.empty());
+
+    /* and the migration made the ground's table */
+    ZoneGround wet{ZE_RAIN, ZE_WET, 10, 150};
+    CHECK(ZoneGroundTable({&wet}).load_all(t.db, nullptr) == 0);
 }
 
 TEST_CASE("zones: an effect kind the code does not know is refused when loading")
@@ -229,4 +234,55 @@ TEST_CASE("zones: snow piles up slowly, melts more slowly after it stops, and is
         snow.advance(zones);
     }
     CHECK(snow.percent(2) == 60);
+}
+
+TEST_CASE("zones: the wet and snowy ground is saved with the world and comes back")
+{
+    OpenWorld w;
+    TestDb t;
+    std::vector<Zone> zones;
+    zones.push_back({2, "Stormy", {{ZE_RAIN, 80}, {ZE_SNOW, 40}}});
+    ZoneGround wet{ZE_RAIN, ZE_WET, 10, 150}, snow{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
+    ZoneGroundTable table({&wet, &snow});
+    std::vector<Change> changes;
+
+    CHECK(table.diff(changes) == 0); /* bare: nothing to save */
+    for (int s = 0; s < 100; s++) {
+        wet.advance(zones);
+        snow.advance(zones);
+    }
+    REQUIRE(table.diff(changes) == 1);
+    CHECK(table.diff(changes) == 0); /* taken as saved */
+    {
+        Transaction tx(t.db);
+
+        REQUIRE(table.write(t.db, changes.data(), changes.data() + changes.size()));
+        REQUIRE(tx.commit());
+    }
+    ZoneGround wet2{ZE_RAIN, ZE_WET, 10, 150}, snow2{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
+    ZoneGroundTable back({&wet2, &snow2});
+    const unsigned before = wet2.version();
+    size_t rows = 0;
+
+    REQUIRE(back.load_all(t.db, &rows) == 1);
+    CHECK(rows == 2);
+    CHECK(wet2.state() == wet.state());
+    CHECK(snow2.state() == snow.state());
+    CHECK(wet2.percent(2) > 0);
+    CHECK(wet2.version() != before); /* clients are told */
+    CHECK(back.diff(changes) == 0);  /* what was loaded is what is saved */
+
+    wet.clear(); /* dried out entirely: the rows go */
+    snow.clear();
+    changes.clear();
+    REQUIRE(table.diff(changes) == 1);
+    {
+        Transaction tx(t.db);
+
+        REQUIRE(table.write(t.db, changes.data(), changes.data() + changes.size()));
+        REQUIRE(tx.commit());
+    }
+    ZoneGround wet3{ZE_RAIN, ZE_WET, 10, 150}, snow3{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
+
+    CHECK(ZoneGroundTable({&wet3, &snow3}).load_all(t.db, nullptr) == 0);
 }

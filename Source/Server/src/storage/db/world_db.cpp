@@ -69,6 +69,7 @@ WorldTables world_tables(void)
                                               sizeof(struct effect), MAXEFFECT, effects_base));
     t.push_back(std::make_unique<RecipesTable>(game().recipes));
     t.push_back(std::make_unique<ZonesTable>(game().zones));
+    t.push_back(std::make_unique<ZoneGroundTable>(std::vector<ZoneGround *>{&game().wetness, &game().snow_cover}));
     return t;
 }
 

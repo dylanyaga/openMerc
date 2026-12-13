@@ -96,7 +96,7 @@ struct Zone {
 /* How much the ground of each zone has taken of a falling effect, 0..100: a state, not content. It rises while the
    effect (rain, snow) falls over the zone and falls slowly after (advance(), once a second); version() counts the
    changes of a whole percent, so a client is told again when it moves. It is told as a strength of its own kind
-   (ZE_WET for the wet ground, ZE_SNOWCOVER for the snow on it). Not stored: a restart starts bare. */
+   (ZE_WET for the wet ground, ZE_SNOWCOVER for the snow on it). Stored in world.db (ZoneGroundTable), so a restart keeps it. */
 class ZoneGround {
   public:
     /* thousandths of a percent a second, per percent of the effect, and thousandths a second it goes away */
@@ -137,6 +137,16 @@ class ZoneGround {
     void clear()
     {
         milli_.clear();
+        version_++;
+    }
+    /* the state as it is stored: zone number -> thousandths of a percent (storage/db/zones_db.cpp) */
+    const std::map<int, int> &state() const
+    {
+        return milli_;
+    }
+    void restore(std::map<int, int> milli)
+    {
+        milli_ = std::move(milli);
         version_++;
     }
 

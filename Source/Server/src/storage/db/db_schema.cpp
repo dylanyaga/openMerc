@@ -712,6 +712,18 @@ static const char *const migrations[] = {
         "INSERT INTO zone_effects (zone, kind, strength) SELECT id, 'fog', fog FROM zones WHERE fog>0;"
         "ALTER TABLE zones DROP COLUMN fog;",
 
+        /* 12: the state of each zone's ground (game/world/zones.h ZoneGround:
+	   the puddles and the snow cover), kept between runs. kind = the
+	   effect number it is told as (Common/zone_effects.h ZE_WET,
+	   ZE_SNOWCOVER), milli = thousandths of a percent. Not content:
+	   load-content leaves it alone. */
+        "CREATE TABLE zone_ground ("
+        "  zone INTEGER NOT NULL,"
+        "  kind INTEGER NOT NULL,"
+        "  milli INTEGER NOT NULL CHECK (milli>0 AND milli<=100000),"
+        "  PRIMARY KEY (zone, kind)"
+        ") STRICT;",
+
 };
 
 int db_schema_version(void)

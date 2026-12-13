@@ -95,6 +95,57 @@ bool write_zones(Db &db, const std::vector<unsigned char> &bytes)
     return true;
 }
 
+std::vector<unsigned char> encode_ground(const std::vector<ZoneGround *> &grounds)
+{
+    std::vector<unsigned char> b;
+    int64_t rows = 0;
+
+    for (const ZoneGround *g : grounds) {
+        for (const auto &kv : g->state()) {
+            rows += kv.second > 0;
+        }
+    }
+    put_int(b, rows);
+    for (const ZoneGround *g : grounds) {
+        for (const auto &kv : g->state()) {
+            if (kv.second > 0) {
+                put_int(b, kv.first);
+                put_int(b, g->told_as());
+                put_int(b, kv.second);
+            }
+        }
+    }
+    return b;
+}
+
+bool write_ground(Db &db, const std::vector<unsigned char> &bytes)
+{
+    size_t p = 0;
+    auto integer = [&]() {
+        int64_t v;
+
+        memcpy(&v, bytes.data() + p, sizeof(v));
+        p += sizeof(v);
+        return v;
+    };
+
+    if (!db.exec("DELETE FROM zone_ground")) {
+        return false;
+    }
+    Stmt ins(db, "INSERT INTO zone_ground (zone, kind, milli) VALUES (?, ?, ?)");
+
+    for (int64_t n = integer(); n > 0; n--) {
+        int64_t zone = integer(), kind = integer(), milli = integer();
+
+        ins.reset();
+        ins.bind(1, zone).bind(2, kind).bind(3, milli);
+        if (!ins.run()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 ZonesTable::ZonesTable(Zones &zones) : zones_(zones), copy_(encode(zones))
@@ -172,6 +223,68 @@ bool ZonesTable::write(Db &db, const Change *begin, const Change *end) const
 {
     for (const Change *c = begin; c < end; c++) {
         if (!write_zones(db, c->bytes)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+ZoneGroundTable::ZoneGroundTable(std::vector<ZoneGround *> grounds)
+    : grounds_(std::move(grounds)), copy_(encode_ground(grounds_))
+{}
+
+bool ZoneGroundTable::save_all(Db &db)
+{
+    copy_ = encode_ground(grounds_);
+    return write_ground(db, copy_);
+}
+
+int ZoneGroundTable::load_all(Db &db, size_t *rows)
+{
+    Stmt st(db, "SELECT zone, kind, milli FROM zone_ground");
+    std::vector<std::map<int, int>> loaded(grounds_.size());
+    size_t n = 0;
+
+    while (st.step()) {
+        for (size_t i = 0; i < grounds_.size(); i++) {
+            if (grounds_[i]->told_as() == (int)st.integer(1)) {
+                loaded[i][(int)st.integer(0)] = (int)st.integer(2);
+                n++;
+            }
+        }
+    }
+    if (st.failed()) {
+        return -1;
+    }
+    if (n == 0) {
+        return 0;
+    }
+    for (size_t i = 0; i < grounds_.size(); i++) {
+        grounds_[i]->restore(std::move(loaded[i]));
+    }
+    copy_ = encode_ground(grounds_);
+    if (rows) {
+        *rows = n;
+    }
+    return 1;
+}
+
+size_t ZoneGroundTable::diff(std::vector<Change> &out)
+{
+    std::vector<unsigned char> now = encode_ground(grounds_);
+
+    if (now == copy_) {
+        return 0;
+    }
+    copy_ = now;
+    out.push_back({this, 0, std::move(now)});
+    return 1;
+}
+
+bool ZoneGroundTable::write(Db &db, const Change *begin, const Change *end) const
+{
+    for (const Change *c = begin; c < end; c++) {
+        if (!write_ground(db, c->bytes)) {
             return false;
         }
     }

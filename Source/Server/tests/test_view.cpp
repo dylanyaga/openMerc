@@ -159,6 +159,8 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     world.globals->load_avg = 0;
     world.globals->dlight = 255;
     game().zones.list.push_back({9, "Second", {}}); /* a zone with no effects is told too */
+    game().wetness.clear(); /* the test world kept the ground it had: only the zones' own effects here */
+    game().snow_cover.clear();
 
     game().view.update(c);
     game().view.send_changes(c);

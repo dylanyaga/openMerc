@@ -12,9 +12,10 @@
  **************************************************************************/
 
 /*
- * The weather zones (game/world/zones.h) in world.db (schema version 11):
+ * The weather zones (game/world/zones.h) in world.db (schema version 12):
  * table zones (one row per zone) and zone_effects (one row per effect of a
- * zone), as one SlotTable (record_db.h).
+ * zone), as one SlotTable (record_db.h); and zone_ground (the state of the
+ * puddles and the snow cover), as another.
  */
 #ifndef OPENMERC_ZONES_DB_H
 #define OPENMERC_ZONES_DB_H
@@ -25,6 +26,7 @@
 #include "storage/db/record_db.h"
 
 class Zones;
+class ZoneGround;
 
 class ZonesTable : public SlotTable {
   public:
@@ -41,6 +43,26 @@ class ZonesTable : public SlotTable {
 
   private:
     Zones &zones_;
+    std::vector<unsigned char> copy_;
+};
+
+/* The wet and snowy ground of every zone (game().wetness, game().snow_cover),
+   saved with the world so a restart does not start bare. */
+class ZoneGroundTable : public SlotTable {
+  public:
+    explicit ZoneGroundTable(std::vector<ZoneGround *> grounds);
+    const char *name() const override
+    {
+        return "zone_ground";
+    }
+    bool save_all(Db &db) override;
+    /* a database without rows loads as 0: the ground stays as it is */
+    int load_all(Db &db, size_t *rows) override;
+    size_t diff(std::vector<Change> &out) override;
+    bool write(Db &db, const Change *begin, const Change *end) const override;
+
+  private:
+    std::vector<ZoneGround *> grounds_;
     std::vector<unsigned char> copy_;
 };
 

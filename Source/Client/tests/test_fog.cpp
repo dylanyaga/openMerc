@@ -1,0 +1,156 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * The fog over the view (game/fog.cpp): a tile's density comes from its
+ * zone's fog strength, softened by a tent over the tiles around it; tiles
+ * that are not seen have none and do not thin their neighbours.
+ */
+#include "doctest.h"
+#include "interface_doubles.h"
+
+#include "game/fog.h"
+#include "game/world_copy.h"
+
+namespace {
+
+cmap *tiles_of_zone(int zone)
+{
+    static cmap tiles[TILEX * TILEY];
+
+    client().world = WorldCopy{};
+    client().world.map = tiles;
+    memset(tiles, 0, sizeof(tiles));
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        tiles[n].ba_sprite = 500;
+        tiles[n].zone = (unsigned short)zone;
+    }
+    return tiles;
+}
+
+void fog_strength(int zone, int percent)
+{
+    std::array<unsigned char, ZE_KINDS> s = {};
+
+    s[ZE_FOG] = (unsigned char)percent;
+    client().world.zones.set(zone, s);
+}
+
+int at(const Fog &f, int x, int y)
+{
+    return f.at(x + y * TILEX);
+}
+
+} // namespace
+
+TEST_CASE("fog: no zone with fog, no fog")
+{
+    cmap *t = tiles_of_zone(0);
+    Fog f;
+
+    f.update(client().world.map, client().world.zones);
+    CHECK_FALSE(f.any());
+    CHECK(at(f, 10, 10) == 0);
+
+    t[5].zone = 3; /* a zone nothing is known about */
+    f.update(client().world.map, client().world.zones);
+    CHECK_FALSE(f.any());
+
+    std::array<unsigned char, ZE_KINDS> none = {}; /* a zone whose fog lifted */
+    client().world.zones.set(3, none);
+    f.update(client().world.map, client().world.zones);
+    CHECK_FALSE(f.any());
+}
+
+TEST_CASE("fog: a whole window in the zone has its strength everywhere, edges and corners too")
+{
+    tiles_of_zone(1);
+    Fog f;
+
+    fog_strength(1, 60);
+    f.update(client().world.map, client().world.zones);
+    CHECK(f.any());
+    CHECK(at(f, 17, 17) == 153); /* 60% of 255 */
+    CHECK(at(f, 0, 0) == 153);
+    CHECK(at(f, TILEX - 1, TILEY - 1) == 153);
+    CHECK(at(f, 0, 20) == 153);
+
+    fog_strength(1, 100);
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 17, 17) == 255);
+    fog_strength(1, 1);
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 17, 17) == 3);
+}
+
+TEST_CASE("fog: it thins out over the two tiles on each side of where the zone ends")
+{
+    cmap *t = tiles_of_zone(0);
+    Fog f;
+
+    for (int y = 0; y < TILEY; y++) {
+        for (int x = 0; x < 17; x++) { /* the left half is zone 1 */
+            t[x + y * TILEX].zone = 1;
+        }
+    }
+    fog_strength(1, 60);
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 5, 17) == 153);
+    CHECK(at(f, 14, 17) == 153); /* two tiles from the end: still all of it */
+    CHECK(at(f, 15, 17) == 136); /* (1+2+3+2 of 9) of 60% */
+    CHECK(at(f, 16, 17) == 102); /* the last tile of the zone: 6 of 9 */
+    CHECK(at(f, 17, 17) == 51);  /* the first outside: 3 of 9 */
+    CHECK(at(f, 18, 17) == 17);  /* 1 of 9 */
+    CHECK(at(f, 19, 17) == 0);
+    CHECK(at(f, 30, 17) == 0);
+    for (int x = 1; x < TILEX; x++) { /* never thicker going away from the zone */
+        CHECK(at(f, x, 17) <= at(f, x - 1, 17));
+    }
+    CHECK(at(f, 16, 0) == at(f, 16, 17)); /* the same on every row, also at the window's top */
+}
+
+TEST_CASE("fog: a tile that is not seen has none and does not thin its neighbours")
+{
+    cmap *t = tiles_of_zone(1);
+    Fog f;
+
+    fog_strength(1, 60);
+    for (int y = 0; y < TILEY; y++) {
+        for (int x = 0; x < 5; x++) {
+            t[x + y * TILEX].ba_sprite = SPR_EMPTY;
+            t[x + y * TILEX].zone = 0; /* what the server sends for them */
+        }
+    }
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 2, 17) == 0);
+    CHECK(at(f, 4, 17) == 0);
+    CHECK(at(f, 5, 17) == 153); /* next to the unseen: only the seen ones count */
+    CHECK(at(f, 6, 17) == 153);
+}
+
+TEST_CASE("fog: two zones with different strengths blend where they meet")
+{
+    cmap *t = tiles_of_zone(1);
+    Fog f;
+
+    for (int y = 0; y < TILEY; y++) {
+        for (int x = 17; x < TILEX; x++) {
+            t[x + y * TILEX].zone = 2;
+        }
+    }
+    fog_strength(1, 100);
+    fog_strength(2, 0);
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 16, 10) == 170); /* 6 of 9 of 100%: 255 * 2/3 */
+    CHECK(at(f, 17, 10) == 85);
+}

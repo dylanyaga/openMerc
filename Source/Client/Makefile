@@ -142,7 +142,7 @@ $(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
 # are built as they are, warnings off)
 COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(COMMON_OBJS) $(PLAT_OBJS)
-HEADERS  = $(wildcard src/*/*.h) $(wildcard ../Common/*.h) ../Common/proto/gen/merc.pb.h
+HEADERS  = $(wildcard src/*/*.h) $(wildcard src/*/*/*.h) $(wildcard ../Common/*.h) ../Common/proto/gen/merc.pb.h
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
             gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c

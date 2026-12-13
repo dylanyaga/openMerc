@@ -122,6 +122,7 @@ TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere an
 
     /* take the database back to schema 8: no zone column */
     REQUIRE(t.db.exec("ALTER TABLE map_chunks DROP COLUMN zone"));
+    REQUIRE(t.db.exec("DROP TABLE zones"));
     REQUIRE(t.db.set_user_version(8));
     std::string msg;
     REQUIRE(db_migrate(t.db, msg));

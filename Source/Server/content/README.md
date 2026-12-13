@@ -4,8 +4,10 @@ The world's built content, what a new world is made from (`merc-server
 init`: these files loaded into a new world.db, then populated): every
 character and item template in use, every placed item (in use, not carried,
 on the map: doors, chests, torches, signs), and the map's built layers per
-32x32 chunk (`map/CC-RR.toml`: sprite, fsprite, flag bits 0-31, and `zone`, the weather zone of each
-tile, only in chunks that have one; zone 1 is the Strange Forest). First
+32x32 chunk (`map/CC-RR.toml`: sprite, fsprite, flag bits 0-31, and `zone`, the
+weather zone of each tile, only in chunks that have one), and the weather zones
+themselves (`zones/NNNNN-<name>.toml`: name and fog in percent; zone 1 is the
+Strange Forest). First
 written by `merc-server dump-content` from the old `.dat` world. Format and
 rules: `content.h`, `toml.h`.
 

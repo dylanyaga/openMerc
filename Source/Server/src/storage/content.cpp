@@ -42,7 +42,7 @@ namespace {
 const int CHUNK = 32;
 const int CHUNKS_X = MAPX / CHUNK, CHUNKS_Y = MAPY / CHUNK;
 const unsigned long long BUILT_FLAGS = 0xffffffffull; /* bits 0-31; 32+ are the effects' */
-const char *const SUBDIRS[] = {"char_templates", "item_templates", "items", "map", "recipes"};
+const char *const SUBDIRS[] = {"char_templates", "item_templates", "items", "map", "recipes", "zones"};
 
 /* ---- records as TOML ---- */
 
@@ -562,7 +562,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
     std::error_code ec;
-    int counts[5] = {};
+    int counts[6] = {};
 
     if (!open_world()) {
         return 1;
@@ -659,19 +659,30 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
     ok = ok && write_text(dir / "recipes" / (std::string(SOULSTONE_FILE) + ".toml"),
                           soulstone_to_toml(game().recipes.soulstone_equipment));
     counts[4]++;
+    for (const Zone &z : game().zones.list) {
+        std::string text = "# weather zone " + std::to_string(z.id) +
+                           "; fog = how thick the fog normally lies, in percent\nname = " +
+                           toml_quote((const unsigned char *)z.name.data(), z.name.size()) +
+                           "\nfog = " + std::to_string(z.fog) + "\n";
+
+        ok = ok &&
+             write_text(dir / "zones" / (number((size_t)z.id, 5) + "-" + slug(z.name.c_str(), z.name.size()) + ".toml"),
+                        text);
+        counts[5]++;
+    }
     storage().close();
     if (!ok) {
         fprintf(stderr, "merc-server: cannot write into %s\n", dir.c_str());
         return 1;
     }
-    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4]};
+    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5]};
     return 0;
 }
 
 int load_content(const char *dir_arg, LoadCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
-    std::map<size_t, fs::path> files[4];
+    std::map<size_t, fs::path> files[4], zone_files;
     std::map<size_t, struct character> ctemps;
     std::map<size_t, struct item> itemps, placed;
     std::map<size_t, Layers> chunks;
@@ -683,7 +694,8 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
     }
     /* read and check everything before changing anything */
     if (!list_files(dir / "char_templates", files[0], err) || !list_files(dir / "item_templates", files[1], err) ||
-        !list_files(dir / "items", files[2], err) || !list_chunks(dir / "map", files[3], err)) {
+        !list_files(dir / "items", files[2], err) || !list_chunks(dir / "map", files[3], err) ||
+        !list_files(dir / "zones", zone_files, err)) {
         fprintf(stderr, "merc-server: %s\n", err.c_str());
         return 1;
     }
@@ -777,6 +789,34 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
             return 1;
         }
         chunks[kv.first] = std::move(l);
+    }
+    /* the weather zones: a file each; the number in its name is the zone's */
+    Zones zones;
+    for (auto &kv : zone_files) {
+        TomlTable t;
+        const TomlValue *name = nullptr, *fog = nullptr;
+        const char *why = nullptr;
+
+        if (kv.first == 0 || kv.first > 65535) {
+            why = "number out of range (1..65535)";
+        } else if (!parse(kv.second, t)) {
+            why = err.c_str();
+        } else {
+            name = toml_find(t, "name");
+            fog = toml_find(t, "fog");
+            if (t.size() != (name ? 1u : 0u) + (fog ? 1u : 0u)) {
+                why = "only name and fog";
+            } else if (!name || name->type != TomlValue::Type::string || name->string.empty()) {
+                why = "name: a text is needed";
+            } else if (fog && (fog->type != TomlValue::Type::integer || fog->integer < 0 || fog->integer > 100)) {
+                why = "fog: a number from 0 to 100";
+            }
+        }
+        if (why) {
+            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(), why);
+            return 1;
+        }
+        zones.list.push_back({(int)kv.first, name->string, fog ? (int)fog->integer : 0});
     }
     /* the recipes: a file per book and soulstone.toml; a missing file is an
        empty book */
@@ -923,6 +963,17 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         r_changed += game().recipes.soulstone_equipment != recipes.soulstone_equipment;
         game().recipes = std::move(recipes);
     }
-    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed, r_changed};
+    /* the zones: the files are the zones */
+    int z_changed = 0;
+    for (const Zone &z : zones.list) {
+        const Zone *old = game().zones.find(z.id);
+
+        z_changed += !old || !(*old == z);
+    }
+    for (const Zone &z : game().zones.list) {
+        z_changed += !zones.find(z.id);
+    }
+    game().zones = std::move(zones);
+    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed, r_changed, z_changed};
     return 0; /* the world stays open */
 }

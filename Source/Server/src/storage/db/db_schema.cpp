@@ -691,6 +691,15 @@ static const char *const migrations[] = {
         "ALTER TABLE map_chunks ADD COLUMN zone BLOB;"
         "UPDATE map_chunks SET zone = zeroblob(2048);",
 
+        /* 10: the weather zones (game/world/zones.h), content like the
+	   templates: one row per zone number painted on the map. fog = how
+	   thick the fog normally lies, in percent. */
+        "CREATE TABLE zones ("
+        "  id   INTEGER PRIMARY KEY CHECK (id>0 AND id<65536),"
+        "  name TEXT NOT NULL,"
+        "  fog  INTEGER NOT NULL CHECK (fog>=0 AND fog<=100)"
+        ") STRICT;",
+
 };
 
 int db_schema_version(void)

@@ -38,6 +38,7 @@
 #include "game/items/item_pool.h"
 #include "game/session/ban_list.h"
 #include "game/world/recipes.h"
+#include "game/world/zones.h"
 #include "game/session/name_filter.h"
 #include "game/npc/lab9.h"
 #include "game/world/visibility.h"
@@ -139,6 +140,7 @@ class Game {
     ItemPool item_pool;
     BanList bans;
     Recipes recipes;
+    Zones zones;
     NameFilter names;
     Riddles riddles;
     Visibility visibility;

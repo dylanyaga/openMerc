@@ -1,0 +1,3 @@
+# weather zone 1; fog = how thick the fog normally lies, in percent
+name = "Strange Forest"
+fog = 60

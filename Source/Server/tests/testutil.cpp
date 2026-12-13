@@ -103,7 +103,8 @@ namespace {
 
 /* the test world's seven arrays, loaded from world.db once per run */
 std::vector<std::vector<char>> world_cache;
-Recipes recipes_cache; /* and its recipes (Game::reset() empties them) */
+Recipes recipes_cache; /* and its recipes and zones (Game::reset() empties them) */
+Zones zones_cache;
 
 std::vector<RecordRegion *> world_parts(void)
 {
@@ -136,10 +137,12 @@ OpenWorld::OpenWorld() : cwd((copy_world(dir.path), dir.path))
             world_cache.emplace_back(p, p + r->bytes());
         }
         recipes_cache = game().recipes;
+        zones_cache = game().zones;
     } else {
         size_t n = 0;
 
         game().recipes = recipes_cache;
+        game().zones = zones_cache;
 
         for (RecordRegion *r : world_parts()) {
             memcpy(r->data_ptr(), world_cache[n++].data(), r->bytes());

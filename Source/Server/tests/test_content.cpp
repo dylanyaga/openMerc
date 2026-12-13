@@ -303,6 +303,60 @@ TEST_CASE("content: the zone layer paints the Strange Forest; a chunk without on
     CHECK(load() != 0);
 }
 
+TEST_CASE("content: the zone files are the zones; bad ones are refused before anything changes")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    CHECK(fs::exists("content/zones/00001-strange-forest.toml"));
+
+    /* an edit, a new zone, a zone with no fog line */
+    write_file("content/zones/00001-strange-forest.toml", "name = \"Strange Forest\"\nfog = 25\n");
+    write_file("content/zones/00007-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    REQUIRE(game().zones.list.size() == 2);
+    CHECK(game().zones.find(1)->fog == 25);
+    CHECK(game().zones.find(7)->name == "The \"Moor\"");
+    CHECK(game().zones.find(7)->fog == 0);
+    storage().close();
+
+    /* a zone without a file is gone */
+    fs::remove("content/zones/00007-the-moor.toml");
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    CHECK(game().zones.list.size() == 1);
+    storage().close();
+
+    /* bad files change nothing */
+    const char *bad[] = {
+            "name = \"x\"\nfog = 101\n",
+            "name = \"x\"\nfog = -1\n",
+            "name = \"x\"\nfog = \"thick\"\n",
+            "fog = 5\n",
+            "name = \"\"\n",
+            "name = \"x\"\nsnow = 5\n",
+    };
+    for (const char *text : bad) {
+        INFO(text);
+        write_file("content/zones/00009-bad.toml", text);
+        CHECK(load() != 0);
+    }
+    write_file("content/zones/00000-zero.toml", "name = \"x\"\n");
+    fs::remove("content/zones/00009-bad.toml");
+    CHECK(load() != 0);
+    write_file("content/zones/65536-high.toml", "name = \"x\"\n");
+    fs::remove("content/zones/00000-zero.toml");
+    CHECK(load() != 0);
+    fs::remove("content/zones/65536-high.toml");
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    CHECK(game().zones.find(1)->fog == 25);
+    storage().close();
+}
+
 TEST_CASE("content: the fresh world made from content/ dumps back to exactly content/")
 {
     TempDir d;

@@ -13,9 +13,7 @@
 
 #include <zlib.h>
 #include "Common/protocol_codes.h" // the markers of a framed message
-
-#define TILEX 34
-#define TILEY 34
+#include "Common/sizes.h"          // TILEX, TILEY: the window of tiles a client is shown
 
 #define INJURED  (1u << 0)
 #define INJURED1 (1u << 1)

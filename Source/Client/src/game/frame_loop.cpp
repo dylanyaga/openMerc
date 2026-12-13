@@ -110,6 +110,16 @@ void FrameLoop::user_data(void)
     }
 }
 
+namespace {
+
+/* the tile 7 steps from the player along x (dx) or y (dy): where the autowalk compass sends him */
+int autowalk_tile(int dx, int dy)
+{
+    return (TILEX / 2 + 7 * dx) + TILEX * (TILEY / 2 + 7 * dy);
+}
+
+} // namespace
+
 void FrameLoop::autowalk(void)
 {
     if (client().frames.xtime > 0) {
@@ -119,16 +129,20 @@ void FrameLoop::autowalk(void)
     if (client().input.xmove && xtimer < 1) {
         switch (client().input.xmove) {
         case 1:
-            client().commands.move_quiet(client().world.map[10 + TILEX * 17].x, client().world.map[10 + TILEX * 17].y);
+            client().commands.move_quiet(client().world.map[autowalk_tile(-1, 0)].x,
+                                         client().world.map[autowalk_tile(-1, 0)].y);
             break;
         case 3:
-            client().commands.move_quiet(client().world.map[24 + TILEX * 17].x, client().world.map[24 + TILEX * 17].y);
+            client().commands.move_quiet(client().world.map[autowalk_tile(1, 0)].x,
+                                         client().world.map[autowalk_tile(1, 0)].y);
             break;
         case 2:
-            client().commands.move_quiet(client().world.map[17 + TILEX * 10].x, client().world.map[17 + TILEX * 10].y);
+            client().commands.move_quiet(client().world.map[autowalk_tile(0, -1)].x,
+                                         client().world.map[autowalk_tile(0, -1)].y);
             break;
         case 4:
-            client().commands.move_quiet(client().world.map[17 + TILEX * 24].x, client().world.map[17 + TILEX * 24].y);
+            client().commands.move_quiet(client().world.map[autowalk_tile(0, 1)].x,
+                                         client().world.map[autowalk_tile(0, 1)].y);
             break;
         }
         xtimer = 4;

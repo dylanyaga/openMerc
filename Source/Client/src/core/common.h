@@ -26,9 +26,6 @@
 #define MPORT 5555
 #endif
 
-#define TILEX 34
-#define TILEY 34
-
 #include "Common/sizes.h"
 #include "Common/protocol_codes.h" // the markers of a framed message
 

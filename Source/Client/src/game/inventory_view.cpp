@@ -47,7 +47,7 @@ static void draw_inventory(void)
                 PX(UI_INV, client().layout.inv_cols * 35 + 1),
                 PY(UI_INV, 36 + (client().screen.inv_pos * (client().layout.inv_rows * 35 - 81)) /
                                            (UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)),
-                11, 11, (unsigned short)GREEN);
+                11, 11, COL_GREEN);
     }
 }
 

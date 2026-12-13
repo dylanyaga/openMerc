@@ -28,6 +28,12 @@
 #include "app/client_root.h"
 #include <png.h>
 
+/* the software renderer draws RGB565: the colours of the game (0xRRGGBB) are cut down to it */
+static unsigned short to565(color_t c)
+{
+    return (unsigned short)(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F));
+}
+
 /*
  * SoftwareRenderer's drawing (gfx/software_renderer.h). Everything is drawn
  * into memory: the back buffer (sur1/sur2, the canvas, RGB565), from the
@@ -154,8 +160,9 @@ void SoftwareRenderer::deinit(void)
     back_surf.mem = NULL;
     cache.cache_surf.mem = NULL;
 }
-void SoftwareRenderer::showbar(int xf, int yf, int xs, int ys, unsigned short col)
+void SoftwareRenderer::showbar(int xf, int yf, int xs, int ys, color_t color)
 {
+    const unsigned short col = to565(color);
     unsigned short *ptr;
     int x, y, off;
     int xt, yt, r, g, b;
@@ -214,8 +221,9 @@ void SoftwareRenderer::showbar(int xf, int yf, int xs, int ys, unsigned short co
 /* solid rectangle, clipped to the screen (used by the setup screen) */
 /* blend every pixel of a rectangle that isn't bg halfway towards bg: dims
    what was drawn there (e.g. text) without touching the cache.background */
-void SoftwareRenderer::dimrect(int xf, int yf, int xs, int ys, unsigned short bg)
+void SoftwareRenderer::dimrect(int xf, int yf, int xs, int ys, color_t color)
 {
+    const unsigned short bg = to565(color);
     unsigned short *ptr, half_bg = (unsigned short)((bg >> 1) & 0x7BEF);
     int x, y;
 
@@ -249,8 +257,9 @@ void SoftwareRenderer::dimrect(int xf, int yf, int xs, int ys, unsigned short bg
     render_release_ptr(sur2);
 }
 
-void SoftwareRenderer::fillrect(int xf, int yf, int xs, int ys, unsigned short col)
+void SoftwareRenderer::fillrect(int xf, int yf, int xs, int ys, color_t color)
 {
+    const unsigned short col = to565(color);
     unsigned short *ptr;
     int x, y;
 
@@ -280,8 +289,9 @@ void SoftwareRenderer::fillrect(int xf, int yf, int xs, int ys, unsigned short c
     render_release_ptr(sur2);
 }
 
-void SoftwareRenderer::showbox(int xf, int yf, int xs, int ys, unsigned short col)
+void SoftwareRenderer::showbox(int xf, int yf, int xs, int ys, color_t color)
 {
+    const unsigned short col = to565(color);
     unsigned short *ptr;
     int x, y, off;
     int xt, yt;

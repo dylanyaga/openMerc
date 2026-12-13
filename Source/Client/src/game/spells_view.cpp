@@ -55,7 +55,7 @@ static void draw_spells(void)
         /* the sixteenths left */
         app().renderer->fillrect(x + 2, y + 28, 49, 4, 0);
         app().renderer->fillrect(x + 2, y + 28, min(16, max(0, client().world.pl.active[n])) * 49 / 16, 4,
-                                 (unsigned short)((6 << 11) | (40 << 5) | 31));
+                                 rgb565(6, 40, 31));
         left = client().spells.ticks_left(n);
         if (left >= 0) {
             left = (left + TICKS - 1) / TICKS;

@@ -47,13 +47,13 @@ class NullRenderer : public Renderer {
     {}
     void savescreen(void) override
     {}
-    void fillrect(int, int, int, int, unsigned short) override
+    void fillrect(int, int, int, int, color_t) override
     {}
-    void dimrect(int, int, int, int, unsigned short) override
+    void dimrect(int, int, int, int, color_t) override
     {}
-    void showbox(int, int, int, int, unsigned short) override
+    void showbox(int, int, int, int, color_t) override
     {}
-    void showbar(int, int, int, int, unsigned short) override
+    void showbar(int, int, int, int, color_t) override
     {}
     void sprite_rect(int, int, int, int, int, int, int, int, int) override
     {}

@@ -36,10 +36,10 @@ class SoftwareRenderer final : public Renderer {
     int isvisible(void) override;
     void flip(void) override;
     void savescreen(void) override;
-    void fillrect(int xf, int yf, int xs, int ys, unsigned short col) override;
-    void dimrect(int xf, int yf, int xs, int ys, unsigned short bg) override;
-    void showbox(int xf, int yf, int xs, int ys, unsigned short col) override;
-    void showbar(int xf, int yf, int xs, int ys, unsigned short col) override;
+    void fillrect(int xf, int yf, int xs, int ys, color_t col) override;
+    void dimrect(int xf, int yf, int xs, int ys, color_t bg) override;
+    void showbox(int xf, int yf, int xs, int ys, color_t col) override;
+    void showbar(int xf, int yf, int xs, int ys, color_t col) override;
     void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
     void sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
     void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) override;

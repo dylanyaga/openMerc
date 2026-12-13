@@ -27,20 +27,20 @@ static void draw_buttons(void)
 {
     int n;
     if (client().world.pl.mode == 2) {
-        app().renderer->showbox(PX(UI_BUTTONS, 4), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
+        app().renderer->showbox(PX(UI_BUTTONS, 4), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
     } else if (client().world.pl.mode == 1) {
-        app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
+        app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
     } else if (client().world.pl.mode == 0) {
-        app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
+        app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
     }
     if (client().settings.pdata.show_proz) {
-        app().renderer->showbox(PX(UI_BUTTONS, 149), PY(UI_BUTTONS, 54), 45, 12, (unsigned short)(RED));
+        app().renderer->showbox(PX(UI_BUTTONS, 149), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
     }
     if (client().settings.pdata.show_names) {
-        app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
+        app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 69), 45, 12, COL_RED);
     }
     if (client().settings.pdata.hide) {
-        app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 69), 45, 12, (unsigned short)(RED));
+        app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 69), 45, 12, COL_RED);
     }
 
     // display buttons

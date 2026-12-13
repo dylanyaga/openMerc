@@ -56,7 +56,7 @@ struct RecRenderer : NullRenderer {
     {
         texts.push_back(std::to_string(x) + "," + std::to_string(y) + "," + std::to_string(font) + " " + text);
     }
-    void fillrect(int x, int y, int w, int h, unsigned short col) override
+    void fillrect(int x, int y, int w, int h, color_t col) override
     {
         fills.push_back({x, y, w, h, col});
     }

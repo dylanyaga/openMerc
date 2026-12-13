@@ -21,8 +21,25 @@
 #ifndef OPENMERC_RENDER_H
 #define OPENMERC_RENDER_H
 
-/* the pixel format, RGB565 (RGBM is the original's mode number for it):
-   the game's colours are built from these masks */
+#include <stdint.h>
+
+/* a colour the game asks for: 0xRRGGBB, 8 bits a channel (opaque). The renderer
+   turns it into its own pixel format. */
+using color_t = uint32_t;
+constexpr color_t rgb(int r, int g, int b)
+{
+    return (color_t)(((r & 255) << 16) | ((g & 255) << 8) | (b & 255));
+}
+/* a colour given as 5/6/5 bit channels (the art's old precision), widened by
+   bit replication so that 565 -> color_t -> 565 is exact */
+constexpr color_t rgb565(int r5, int g6, int b5)
+{
+    return rgb((r5 << 3) | (r5 >> 2), (g6 << 2) | (g6 >> 4), (b5 << 3) | (b5 >> 2));
+}
+constexpr color_t COL_BLACK = 0, COL_RED = rgb(255, 0, 0), COL_GREEN = rgb(0, 255, 0), COL_BLUE = rgb(0, 0, 255),
+                  COL_YELLOW = rgb(255, 255, 0);
+
+/* the software renderer's pixel format, RGB565 (RGBM is the original's mode number for it) */
 inline constexpr int RED = 0xF800, GREEN = 0x07E0, BLUE = 0x001F;
 inline constexpr int RGBM = 0;
 
@@ -39,10 +56,10 @@ class Renderer {
     virtual int isvisible(void) = 0;
     virtual void flip(void) = 0;
     virtual void savescreen(void) = 0;
-    virtual void fillrect(int xf, int yf, int xs, int ys, unsigned short col) = 0;
-    virtual void dimrect(int xf, int yf, int xs, int ys, unsigned short bg) = 0;
-    virtual void showbox(int xf, int yf, int xs, int ys, unsigned short col) = 0;
-    virtual void showbar(int xf, int yf, int xs, int ys, unsigned short col) = 0;
+    virtual void fillrect(int xf, int yf, int xs, int ys, color_t col) = 0;
+    virtual void dimrect(int xf, int yf, int xs, int ys, color_t bg) = 0;
+    virtual void showbox(int xf, int yf, int xs, int ys, color_t col) = 0;
+    virtual void showbar(int xf, int yf, int xs, int ys, color_t col) = 0;
     virtual void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) = 0;
     virtual void sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) = 0;
     virtual void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) = 0;

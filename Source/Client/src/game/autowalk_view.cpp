@@ -23,7 +23,7 @@
 /* the point of an arrow (a filled triangle) in the frame's gold, in the
    middle of square n, pointing out of it along the view's diagonal (2
    across, 1 up or down); worked out for top right, mirrored for the rest */
-static void arrow(int n, int cx, int cy, unsigned short col)
+static void arrow(int n, int cx, int cy, color_t col)
 {
     int fx = (n == 0 || n == 2) ? -1 : 1, fy = (n == 2 || n == 3) ? -1 : 1, x, y;
     /* tip, and the two ends of the base, around the centre (times 10); the
@@ -62,7 +62,7 @@ static void letter_art(int n)
 static void draw_autowalk(void)
 {
     int n;
-    unsigned short col;
+    color_t col;
 
     if (!client().layout.panels[UI_AUTOWALK].w) {
         return;
@@ -72,11 +72,11 @@ static void draw_autowalk(void)
     }
     for (n = 0; n < 4; n++) {
         if (client().input.xmove == Autowalk::dir[n]) {
-            col = (unsigned short)((31 << 11) | (63 << 5) | 12); /* walking this way: bright */
+            col = rgb565(31, 63, 12); /* walking this way: bright */
         } else if (client().autowalk.hover == n) {
-            col = (unsigned short)((31 << 11) | (56 << 5) | 10);
+            col = rgb565(31, 56, 10);
         } else {
-            col = (unsigned short)((28 << 11) | (47 << 5) | 11); /* the frame's gold */
+            col = rgb565(28, 47, 11); /* the frame's gold */
         }
         arrow(n, client().layout.panels[UI_AUTOWALK].x + ui_walk_square[n].x + 15,
               client().layout.panels[UI_AUTOWALK].y + ui_walk_square[n].y + 8, col);

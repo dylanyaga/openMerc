@@ -33,7 +33,7 @@ static void draw_stats(void)
                 PY(UI_STATS, ui_row_top(8) + 35 +
                                      (client().screen.skill_pos * (client().layout.skill_rows * 14 - 82)) /
                                              (client().layout.skill_count - client().layout.skill_rows)),
-                11, 11, (unsigned short)GREEN);
+                11, 11, COL_GREEN);
     }
     app().renderer->xputtext(PX(UI_STATS, 117), PY(UI_STATS, ui_row_top(8 + client().layout.skill_rows) + 2), 1,
                              "Update");

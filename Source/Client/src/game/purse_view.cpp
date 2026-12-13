@@ -21,7 +21,7 @@
 #include "game/purse.h"
 #include "app/client_root.h"
 
-#define GOLD_COL ((unsigned short)((25 << 11) | (40 << 5) | 8)) /* the frame's gold lines */
+#define GOLD_COL rgb565(25, 40, 8) /* the frame's gold lines */
 
 /* the table */
 static void draw_table(void)
@@ -55,7 +55,7 @@ static void button(int p, const char *label)
     const PursePart &part = Purse::parts[p];
     int x = client().layout.panels[UI_DIALOG].x + part.x, y = client().layout.panels[UI_DIALOG].y + part.y;
 
-    app().renderer->fillrect(x, y, part.w, part.h, client().purse.hover == p ? (unsigned short)(RED & 0x7800) : 0);
+    app().renderer->fillrect(x, y, part.w, part.h, client().purse.hover == p ? rgb565(15, 0, 0) : 0);
     app().renderer->showbox(x, y, part.w, part.h, GOLD_COL);
     app().renderer->xputtext(x + (part.w - (int)strlen(label) * 6) / 2, y + 4, 1, (char *)"%s", label);
 }
@@ -66,7 +66,7 @@ static void field(int p, int value)
     int x = client().layout.panels[UI_DIALOG].x + part.x, y = client().layout.panels[UI_DIALOG].y + part.y;
 
     app().renderer->fillrect(x, y, part.w, part.h, 0);
-    app().renderer->showbox(x, y, part.w, part.h, client().purse.focus == p ? (unsigned short)0xFFE0 : GOLD_COL);
+    app().renderer->showbox(x, y, part.w, part.h, client().purse.focus == p ? COL_YELLOW : GOLD_COL);
     app().renderer->xputtext(x + part.w - 4 - 6 * 7, y + 3, 1, (char *)"%7d", value);
 }
 

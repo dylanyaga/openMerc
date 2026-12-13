@@ -42,16 +42,14 @@ static const char *const new_msg2 = {"Have you read and understood the previous 
 void load_char(char *name);
 void save_char(char *name);
 
-#define RGB565(r, g, b) ((unsigned short)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
-
-#define COL_BACK    RGB565(16, 20, 32)
-#define COL_PANEL   RGB565(28, 34, 52)
-#define COL_FRAME   RGB565(200, 160, 70) /* gold, like the game UI's borders */
-#define COL_FIELD   RGB565(8, 10, 16)
-#define COL_FOCUS   RGB565(230, 200, 90)
-#define COL_BUTTON  RGB565(52, 62, 92)
-#define COL_HOVER   RGB565(78, 92, 132)
-#define COL_PRESSED RGB565(30, 36, 56)
+#define COL_BACK    rgb(16, 20, 32)
+#define COL_PANEL   rgb(28, 34, 52)
+#define COL_FRAME   rgb(200, 160, 70) /* gold, like the game UI's borders */
+#define COL_FIELD   rgb(8, 10, 16)
+#define COL_FOCUS   rgb(230, 200, 90)
+#define COL_BUTTON  rgb(52, 62, 92)
+#define COL_HOVER   rgb(78, 92, 132)
+#define COL_PRESSED rgb(30, 36, 56)
 
 #define FONT_TEXT  1
 #define FONT_TITLE 2
@@ -107,8 +105,8 @@ static const char *const race_name[9] = {
 
 #define RACE_X      130
 #define RACE_Y      236
-#define RACE_DIV    6                   /* gap with a line between the basic races (1..3) and the earned ones */
-#define COL_DIVIDER RGB565(114, 97, 61) /* the gold frame, dimmed */
+#define RACE_DIV    6                /* gap with a line between the basic races (1..3) and the earned ones */
+#define COL_DIVIDER rgb(114, 97, 61) /* the gold frame, dimmed */
 
 /* the chosen race's character, in the gap between the race and gender columns */
 #define FIGURE_X 245

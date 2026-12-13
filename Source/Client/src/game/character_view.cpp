@@ -30,14 +30,14 @@
    scale (62 = 100%, at most 124): dark grey for the maximum (the original's
    blue) and red, orange or purple for the current value,
    client().layout.cg.bar_full wide at 100% */
-static void vital_bar(int i, int n, unsigned short col)
+static void vital_bar(int i, int n, color_t col)
 {
-    static const unsigned short bar_col[3] = {(23 << 11) | (4 << 5) | 3, (23 << 11) | (26 << 5) | 0,
-                                              (14 << 11) | (6 << 5) | 21}; /* muted red, orange, purple */
+    static const color_t bar_col[3] = {rgb565(23, 4, 3), rgb565(23, 26, 0),
+                                       rgb565(14, 6, 21)}; /* muted red, orange, purple */
 
     /* solid (render_showbar blends with what is below), never wider than
        the panel (a value above its maximum doubles the bar at most) */
-    col = col == (unsigned short)BLUE ? (unsigned short)((6 << 11) | (12 << 5) | 6) : bar_col[i];
+    col = col == COL_BLUE ? rgb565(6, 12, 6) : bar_col[i];
     app().renderer->fillrect(
             PX(UI_CHAR, client().layout.cg.bar_x),
             PY(UI_CHAR, client().layout.cg.bar_y + i * client().layout.cg.bar_dy),
@@ -81,41 +81,41 @@ static void draw_character(void)
         } else {
             n = 0;
         }
-        vital_bar(0, n, (unsigned short)BLUE);
+        vital_bar(0, n, COL_BLUE);
 
         if (client().world.pl.hp[5] > 0) {
             n = min(124, client().world.pl.a_hp * 62 / client().world.pl.hp[5]);
         } else {
             n = 0;
         }
-        vital_bar(0, n, (unsigned short)GREEN);
+        vital_bar(0, n, COL_GREEN);
 
         if (client().world.pl.end[5] > 0) {
             n = min(124, client().world.pl.end[5] * 62 / client().world.pl.end[5]);
         } else {
             n = 0;
         }
-        vital_bar(1, n, (unsigned short)BLUE);
+        vital_bar(1, n, COL_BLUE);
         if (client().world.pl.end[5] > 0) {
             n = min(124, client().world.pl.a_end * 62 / client().world.pl.end[5]);
         } else {
             n = 0;
         }
-        vital_bar(1, n, (unsigned short)GREEN);
+        vital_bar(1, n, COL_GREEN);
 
         if (client().world.pl.mana[5] > 0) {
             n = min(124, client().world.pl.mana[5] * 62 / client().world.pl.mana[5]);
         } else {
             n = 0;
         }
-        vital_bar(2, n, (unsigned short)BLUE);
+        vital_bar(2, n, COL_BLUE);
 
         if (client().world.pl.mana[5] > 0) {
             n = min(124, client().world.pl.a_mana * 62 / client().world.pl.mana[5]);
         } else {
             n = 0;
         }
-        vital_bar(2, n, (unsigned short)GREEN);
+        vital_bar(2, n, COL_GREEN);
 
         if (!client().world.show_shop) {
             app().renderer->copyspritex(10 + min(20, points2rank(client().world.pl.points_tot)),
@@ -195,40 +195,40 @@ static void draw_character(void)
         } else {
             n = 0;
         }
-        vital_bar(0, n, (unsigned short)BLUE);
+        vital_bar(0, n, COL_BLUE);
 
         if (client().world.pl.hp[5]) {
             n = min(124, client().world.look.a_hp * 62 / client().world.pl.hp[5]);
         } else {
             n = 0;
         }
-        vital_bar(0, n, (unsigned short)RED);
+        vital_bar(0, n, COL_RED);
 
         if (client().world.pl.end[5]) {
             n = min(124, client().world.look.end * 62 / client().world.pl.end[5]);
         } else {
             n = 0;
         }
-        vital_bar(1, n, (unsigned short)BLUE);
+        vital_bar(1, n, COL_BLUE);
         if (client().world.pl.end[5]) {
             n = min(124, client().world.look.a_end * 62 / client().world.pl.end[5]);
         } else {
             n = 0;
         }
-        vital_bar(1, n, (unsigned short)RED);
+        vital_bar(1, n, COL_RED);
 
         if (client().world.pl.mana[5]) {
             n = min(124, client().world.look.mana * 62 / client().world.pl.mana[5]);
         } else {
             n = 0;
         }
-        vital_bar(2, n, (unsigned short)BLUE);
+        vital_bar(2, n, COL_BLUE);
         if (client().world.pl.mana[5]) {
             n = min(124, client().world.look.a_mana * 62 / client().world.pl.mana[5]);
         } else {
             n = 0;
         }
-        vital_bar(2, n, (unsigned short)RED);
+        vital_bar(2, n, COL_RED);
 
         app().renderer->copyspritex(10 + min(20, points2rank(client().world.look.points)),
                                     PX(UI_CHAR, client().layout.cg.rank_x), PY(UI_CHAR, client().layout.cg.rank_spr_y),

@@ -408,7 +408,7 @@ TEST_CASE("purse: the window's buttons and fields")
     CHECK(s.taken() == -1);
     s.rr.fills.clear();
     draw_overlays();
-    CHECK(s.rr.filled_with((unsigned short)(0xF800 & 0x7800))); /* the hovered button's red */
+    CHECK(s.rr.filled_with(rgb565(15, 0, 0))); /* the hovered button's red */
     s.rr.texts.clear();
     draw_overlays();
     CHECK(s.rr.said(std::to_string(d.x + 10) + "," + std::to_string(d.y + 26) + ",1 You have 250G 50S"));
@@ -474,7 +474,7 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
 {
     PurseScene s(0);
     const struct ui_rect &p = client().layout.panels[UI_AUTOWALK];
-    const int hover_col = (31 << 11) | (56 << 5) | 10, walking_col = (31 << 11) | (63 << 5) | 12;
+    const int hover_col = (int)rgb565(31, 56, 10), walking_col = (int)rgb565(31, 63, 12);
     const int dirs[4] = {1, 4, 2, 3}; /* North, East, West, South */
     client().input.xmove = 0;
     CHECK(!client().autowalk.mouse(p.x - 1, p.y + 5, MS_MOVE));

@@ -34,8 +34,8 @@
 #   make install-data    replace $(SERVERDIR)/world.db with the fresh world (the old
 #                        one is kept as world.db.replaced-<time>)
 #
-# The build is native x86_64 but must keep the original i386 data layout and
-# wire protocol: see the note at the top of data.h.
+# The build is native x86_64: the records are laid out as the compiler
+# does it (data.h).
 
 CC      = gcc
 CXX     = g++
@@ -126,7 +126,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz check-deep run deps install install-data test test-serial test-asan check seed testworld \
-	check-unit check-layout check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
+	check-unit check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
 	site coverage
 
 all: $(SERVER_BIN)
@@ -215,7 +215,7 @@ $(TESTWORLD): $(SEED) tests/world/testworld.sim
 	cd $(TESTWORLD_DIR) && $(CURDIR)/$(SERVER_BIN) simulate --ticks 10800 --seed 1 \
 		--script $(CURDIR)/tests/world/testworld.sim > sim.log 2>&1 || { tail -20 sim.log; exit 1; }
 
-# everything to run before a commit: unit tests, the on-disk layout, and a
+# everything to run before a commit: unit tests and a
 # real login over the network, also under AddressSanitizer. Needs gdb and
 # python3. The builds (normal, unit tests, ASan) and the two test worlds first,
 # then the checks side by side; each check's output is printed in one piece
@@ -228,7 +228,7 @@ check:
 	$(MAKE) $(THIRD_OBJS)
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) asan
 	$(MAKE) $(TESTWORLD)
-	$(MAKE) --output-sync=target check-unit check-layout check-api check-site check-admin check-smoke \
+	$(MAKE) --output-sync=target check-unit check-api check-site check-admin check-smoke \
 		check-smoke-asan check-format check-headers check-proto check-ratchet
 	@echo "check: all passed"
 
@@ -265,8 +265,6 @@ check-admin: $(SERVER_BIN) $(TESTWORLD)
 	tests/web/admin_reference.sh ./$(SERVER_BIN)
 check-site: $(SERVER_BIN)
 	tests/web/site_test.sh ./$(SERVER_BIN)
-check-layout:
-	tests/layout/check_layout.sh
 check-smoke: $(SERVER_BIN) $(SEED)
 	SMOKE_PORT=15555 tests/smoke/smoke_test.sh ./$(SERVER_BIN)
 check-smoke-asan: asan $(SEED)

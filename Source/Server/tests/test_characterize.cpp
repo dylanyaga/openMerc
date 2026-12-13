@@ -1661,11 +1661,14 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     };
     auto fold_changed = [&]() {
         for (int cn = 0; cn < MAXCHARS; cn++) {
-            if (memcmp(&before[cn], &world.chars[cn], sizeof(struct character))) {
-                const unsigned char *p = (const unsigned char *)&world.chars[cn];
+            std::string was, now; /* the stored fields: the padding between them is not the game's */
+
+            stored_bytes((const unsigned char *)&before[cn], character_fields, character_field_count, was);
+            stored_bytes((const unsigned char *)&world.chars[cn], character_fields, character_field_count, now);
+            if (was != now) {
                 d.add(cn);
-                for (size_t i = 0; i < sizeof(struct character); i++) {
-                    d.add(p[i]);
+                for (unsigned char b : now) {
+                    d.add(b);
                 }
             }
         }

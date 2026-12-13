@@ -17,12 +17,11 @@
 #include <stdint.h>
 #include "Common/skill_table.h"
 
-// Layout note: the structs below keep the original i386 layout: import-dat
-// reads old .dat files in it, the database's field tables use its offsets,
-// and the protocol code copies fields byte-for-byte. Use fixed-width types,
-// never long or time_t, in these structs. The static asserts at the end pin
-// the struct sizes. (They live in memory and world.db now, not in
-// mmapped files.)
+// Layout note: the structs below are laid out as the compiler does it (fields
+// naturally aligned, nothing packed). They live in memory and world.db: the
+// database's field tables (record_fields.cpp) give each field's place with
+// offsetof, so no file keeps their layout. Use fixed-width types, never long
+// or time_t, in these structs, so a field means the same on every build.
 
 // For all .used:
 #define USE_EMPTY     ((unsigned char)0)
@@ -92,19 +91,18 @@ struct global {
     int transfer_reset_time;
     int load_avg;
 
-    int32_t load; // was 'long' (32-bit on i386)
+    int32_t load;
 
     int max_online;
     int max_online_per_hour[24];
 
     char fullmoon;
     char newmoon;
-    char _pad_i386[2]; // implicit padding of the i386 layout
 
     unsigned long long unique;
 
     int cap;
-} __attribute__((packed, aligned(4))); // i386 aligned long long to 4 bytes
+};
 
 /*******/
 /* Map */
@@ -148,21 +146,6 @@ struct global {
 /* CS, 991113: SIZEs in one header */
 #define MAPSIZE (sizeof(struct map) * MAPX * MAPY)
 
-struct map_old {
-    unsigned short sprite;  // background image
-    unsigned short fsprite; // foreground sprite
-
-    // for fast access to objects & characters
-    unsigned short ch, to_ch;
-    unsigned short it;
-
-    unsigned short dlight; // percentage of dlight
-    short light;           // strength of light (objects only, daylight is computed independendly)
-
-    unsigned long long flags; // s.a.
-
-} __attribute__((packed));
-
 struct map {
     unsigned short sprite;  // background image
     unsigned short fsprite; // foreground sprite
@@ -175,8 +158,7 @@ struct map {
     short light;           // strength of light (objects only, daylight is computed independendly)
 
     unsigned long long flags; // s.a.
-
-} __attribute__((packed));
+};
 
 /* CS, 991113: Support for new pathfinder */
 extern unsigned int mapmark[MAPX][MAPY];
@@ -422,8 +404,8 @@ struct character {
     // item currently in hand (mouse cursor)
     unsigned int citem;
 
-    int32_t creation_date; // 32-bit time_t of the i386 layout
-    int32_t login_date;    // 32-bit time_t of the i386 layout
+    int32_t creation_date;
+    int32_t login_date;
 
     unsigned int addr;
 
@@ -489,13 +471,12 @@ struct character {
 
     int future3[12];
 
-    int32_t logout_date; // 32-bit time_t of the i386 layout
+    int32_t logout_date;
 
     // driver data
     int data[MAXCHDATA];
     char text[MAXCHTEXT][160];
-
-} __attribute__((packed));
+};
 
 /*********/
 /* Items */
@@ -617,8 +598,7 @@ struct item {
 
     unsigned char driver;  // 596, special routines for LOOKSPECIAL and USESPECIAL
     unsigned int data[10]; // 634, driver data
-
-} __attribute__((packed));
+};
 
 /***********/
 /* Effects */
@@ -639,17 +619,8 @@ struct effect {
     unsigned int duration; // time effect will stay
 
     unsigned int data[10]; // some data
-} __attribute__((packed));
+};
 
-/* Sizes of the original i386 record layout. The records are no longer
-   files, but import-dat reads old .dat files in it, the database's field
-   tables (record_fields.cpp) and the .moa export use its offsets, and
-   check-layout pins every field. */
-static_assert(sizeof(struct global) == 644, "struct global must match i386 layout");
-static_assert(sizeof(struct map) == 28, "struct map must match i386 layout");
-static_assert(sizeof(struct character) == 3605, "struct character must match i386 layout");
 static_assert(MAXWORN == MAXSPELL, "some loops walk worn[] and spell[] together with one bound");
-static_assert(sizeof(struct item) == 634, "struct item must match i386 layout");
-static_assert(sizeof(struct effect) == 47, "struct effect must match i386 layout");
 
 #endif

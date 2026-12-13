@@ -78,7 +78,7 @@ TEST_CASE("map_db: a random map survives byte for byte; columns are little-endia
     {
         memset(&world.map[(size_t)y * MAPX + 5 * MAP_CHUNK], 0, MAP_CHUNK * sizeof(struct map));
     }
-    std::vector<unsigned char> want(m, m + MAPSIZE);
+    std::vector<struct map> want(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
 
     REQUIRE(table.save_all(t.db));
     CHECK(chunk_rows(t.db) == CHUNKS - 1);
@@ -98,7 +98,15 @@ TEST_CASE("map_db: a random map survives byte for byte; columns are little-endia
     memset(m, 0x77, MAPSIZE);
     REQUIRE(table.load_all(t.db, &chunks) == 1);
     CHECK(chunks == CHUNKS - 1);
-    CHECK(memcmp(m, want.data(), MAPSIZE) == 0);
+    bool same = true; /* the padding between a tile's fields is not stored */
+    for (size_t k = 0; k < want.size() && same; k++) {
+        std::string x, y;
+
+        map_stored_bytes(want[k], x);
+        map_stored_bytes(world.map[k], y);
+        same = x == y;
+    }
+    CHECK(same);
 }
 
 TEST_CASE("map_db: diff finds the changed chunks once; an emptied chunk loses its row")

@@ -32,7 +32,7 @@ namespace {
 
 #define GL(f) offsetof(struct global, f), sizeof(((struct global *)0)->f)
 
-/* every field of struct global except the i386 padding; generated from data.h */
+/* every field of struct global (the padding is not stored); generated from data.h */
 const Field global_fields[] = {
         {"mdtime", GL(mdtime), Kind::num, Elem::i32, 0},
         {"mdday", GL(mdday), Kind::num, Elem::i32, 0},

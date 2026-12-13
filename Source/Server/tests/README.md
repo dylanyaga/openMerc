@@ -5,7 +5,7 @@ the unit tests, the checks below, and the login test again under
 AddressSanitizer. It first builds the normal server, the unit tests, the
 ASan server in parallel (`-j$(nproc)`) and the two
 test worlds, then runs the checks side by side (`make check-unit`,
-`check-layout`, `check-api`, `check-site`, `check-admin`,
+`check-api`, `check-site`, `check-admin`,
 `check-smoke`, `check-smoke-asan`, `check-format`, `check-ratchet` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 About a minute when nothing needs building; after a change to a core header
@@ -34,7 +34,6 @@ from `content/`:
 | Unit tests (`*.cpp`, doctest) | `make test` (every test case in its own process, side by side: `tests/run_unit.py`, ~35 s instead of ~2 min; so every case must pass alone), `make test-serial [ARGS=...]` (one process, file order; `ARGS=--order-by=rand --rand-seed=N` for another order), `make test-asan`. Every case starts from the state of a fresh process (testutil.cpp's FreshState listener: a new Game and App, no world open, the real clock, random() unseeded), so a case passes the same alone, in file order and in any order; `make check-unit` checks it after running the cases alone (not beside them: memory): the cases shuffled into 12 groups, each group in one process in a random order (`tests/run_unit.py --groups 12 [--seed S]`; the seed is printed, a failure names it and the group's order) | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
 | Coverage | `make coverage` (`tests/coverage.sh`) | builds with `--coverage` and runs the unit tests; `.obj/coverage/report.txt` (lines per file) and `unrun.txt` (the game functions nothing runs): look here before changing code |
 | Ratchet (`oo_ratchet.sh`) | `tests/oo_ratchet.sh [--update\|--summary]` | the move to classes: per file the raw record accesses (`world.chars[` ...), `player[`, `(int cn` parameters and non-const globals must not rise above `oo_ratchet.txt`; when they fall, `--update` locks the new numbers in (the check fails until then) |
-| Layout (`layout/`) | `tests/layout/check_layout.sh [--regen]` | every field offset and size of the records against `i386.ref`, the layout of the original 32-bit build (tag `v2-legacy`): import-dat reads old `.dat` files in it, and the database's field tables and the clients rely on it |
 | Web API (`web/`) | `tests/web/api_reference.sh [merc-server] [--record]` | `merc-server api` on a copy of the test world must answer every page (status, who, gods, staff, top, xtop/dtop by rank, hog, effects, each listed player, a non-player) as recorded in `api_reference.json`. Re-record only on a deliberate API or world-data change |
 | Web site (`web/`) | `tests/web/site_test.sh [merc-server]` | builds site/ (broken links fail), serves it from a real merc-server: every page and asset, the old info.cgi addresses redirect; with Chrome installed, the live pages (status, rankings, character, who, internals) render filled from the API |
 | Admin app (`web/`) | `tests/web/admin_reference.sh [merc-server] [--record]` | on a running merc-server: the lists (six character template lists, item templates, players, items) and item drivers as recorded in `admin_reference.json` ; an edit reaching world.db (within a second) and the audit log, the bytes after a string's NUL kept, bad edits refused, copy, delete, the .moa bytes, roles, CSRF |
@@ -60,5 +59,3 @@ from `content/`:
   re-login uses the keys the server hands out to the first new character with
   seed 1 in the fresh world (Dorun, 1); see the top of `src/app/sim.cpp` for
   the script format.
-- `check_layout.sh --regen` rebuilds `i386.ref` from the `v2-legacy` tag with
-  `gcc -m32` and gdb; only needed if the reference itself is wrong.

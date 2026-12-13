@@ -87,6 +87,21 @@ bool write_diff(Db &db, SlotTable &t, size_t *n)
     return tx.ok() && t.write(db, c.data(), c.data() + c.size()) && tx.commit();
 }
 
+/* n records alike in every stored field (the padding between fields is not stored) */
+template <class T> bool same_records(const T *a, const T *b, size_t n, const Field *fs, size_t nf)
+{
+    for (size_t k = 0; k < n; k++) {
+        std::string x, y;
+
+        stored_bytes((const unsigned char *)&a[k], fs, nf, x);
+        stored_bytes((const unsigned char *)&b[k], fs, nf, y);
+        if (x != y) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 TEST_CASE("RecordTable: random characters, items and effects survive byte for byte")
@@ -130,9 +145,9 @@ TEST_CASE("RecordTable: random characters, items and effects survive byte for by
     REQUIRE(items.load_all(t.db, nullptr) == 1);
     REQUIRE(effects.load_all(t.db, nullptr) == 1);
     /* every field is in the tables, strings with their leftover bytes */
-    CHECK(memcmp(test_chars.data(), c0.data(), c0.size() * sizeof(struct character)) == 0);
-    CHECK(memcmp(test_items.data(), i0.data(), i0.size() * sizeof(struct item)) == 0);
-    CHECK(memcmp(test_effects.data(), e0.data(), e0.size() * sizeof(struct effect)) == 0);
+    CHECK(same_records(test_chars.data(), c0.data(), c0.size(), character_fields, character_field_count));
+    CHECK(same_records(test_items.data(), i0.data(), i0.size(), item_record_fields, item_record_field_count));
+    CHECK(same_records(test_effects.data(), e0.data(), e0.size(), effect_record_fields, effect_record_field_count));
 
     /* is_player is computed from the flags */
     test_chars[1].flags = CF_PLAYER;
@@ -171,7 +186,7 @@ TEST_CASE("RecordTable: diff returns exactly what changed, once; emptied records
 
     std::vector<struct item> want = test_items;
     REQUIRE(items.load_all(t.db, nullptr) == 1);
-    CHECK(memcmp(test_items.data(), want.data(), want.size() * sizeof(struct item)) == 0);
+    CHECK(same_records(test_items.data(), want.data(), want.size(), item_record_fields, item_record_field_count));
 
     /* an empty table loads as "empty" and leaves the array alone */
     REQUIRE(t.db.exec("DELETE FROM items"));

@@ -53,7 +53,7 @@ bool write_diff(Db &db, SlotTable &t, size_t *n)
 
 } // namespace
 
-TEST_CASE("globals: every field survives, the dirty bit too; the padding stays")
+TEST_CASE("globals: every field survives, the dirty bit too")
 {
     OpenWorld w;
     TestDb t;
@@ -71,10 +71,11 @@ TEST_CASE("globals: every field survives, the dirty bit too; the padding stays")
     REQUIRE(globals.save_all(t.db));
 
     memset(world.globals.data(), 0, sizeof(struct global)); /* a new World */
-    world.globals->_pad_i386[0] = g._pad_i386[0];           /* (not stored: kept) */
-    world.globals->_pad_i386[1] = g._pad_i386[1];
     REQUIRE(globals.load_all(t.db, &n) == 1);
-    CHECK(memcmp(world.globals.data(), &g, sizeof(g)) == 0);
+    std::string want, got; /* the padding between fields is not stored */
+    global_stored_bytes(g, want);
+    global_stored_bytes(*world.globals.data(), got);
+    CHECK(got == want);
     CHECK((world.globals->flags & GF_DIRTY) != 0); /* a crash shows */
 
     world.globals->ticker++;

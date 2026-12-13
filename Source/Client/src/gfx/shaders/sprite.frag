@@ -302,30 +302,94 @@ vec4 rain()
 }
 
 
-// Falling snow (GpuRenderer::snow): green holds how hard it snows, blue the shelter, alpha the light level. Cells of
-// the world's pixels each may hold a flake that drifts down slowly, swaying, and repeats; slower and softer than
-// the rain, flakes round and white. Seen at night (a little dimmer), none where it does not snow or under a roof.
-float flakes(vec2 pw, float amount)
+// One arm of a snow crystal along the x axis of p: from the centre out to length len, a pixel and a half wide.
+float arm(vec2 p, float len)
 {
-    const vec2 size = vec2(30.0, 26.0);
+    return (1.0 - smoothstep(0.3, 0.85, abs(p.y))) * (1.0 - smoothstep(len - 0.9, len, abs(p.x)));
+}
+
+// The shape of a flake at p (pixels from its centre, already turned), 0..1. kind: 0 a soft dot, 1 a six-armed star,
+// 2 a branched crystal (the star with a pair of twigs on each arm), 3 a big soft puff. size is the radius in pixels.
+float flake_shape(vec2 p, float kind, float size)
+{
+    if (kind < 0.5) {
+        return 1.0 - smoothstep(size * 0.45, size, length(p));
+    }
+    if (kind > 2.5) {
+        return (1.0 - smoothstep(size * 0.2, size, length(p))) * 0.7;
+    }
+    float v = 1.0 - smoothstep(0.5, 1.1, length(p)); // the middle
+    for (int k = 0; k < 3; k++) {
+        float an = float(k) * 1.0471976; // 60 degrees
+        float c = cos(an), s = sin(an);
+        vec2 q = vec2(c * p.x + s * p.y, -s * p.x + c * p.y); // p turned so that the arm lies along x
+        v = max(v, arm(q, size));
+        if (kind > 1.5) {
+            // twigs: from 55% of the arm's length, 60 degrees off it, on both sides, on both halves of the arm
+            for (int h = 0; h < 2; h++) {
+                float side = h == 0 ? 1.0 : -1.0;
+                vec2 o = vec2(q.x - side * size * 0.55, q.y);
+                for (int t = 0; t < 2; t++) {
+                    float ta = (t == 0 ? 1.0 : -1.0) * 1.0471976;
+                    vec2 r = vec2(cos(ta) * o.x * side + sin(ta) * o.y, -sin(ta) * o.x * side + cos(ta) * o.y);
+                    if (r.x > -0.5) {
+                        v = max(v, arm(vec2(r.x - size * 0.2, r.y), size * 0.2) * step(0.0, r.x));
+                    }
+                }
+            }
+        }
+    }
+    return v;
+}
+
+// Falling snow (GpuRenderer::snow): green holds how hard it snows, blue the shelter, alpha the light level. The
+// flakes are laid out on the world's pixels in cells; each cell's flake has a landing point in it and falls the last
+// stretch to it, slowly, swaying and turning, then melts and starts over (the period divides the 100 s the time
+// wraps at, so nothing jumps). A flake is shown only if the tile it lands on is under open sky and has snow: none
+// fall through a building. Flakes differ in shape (flake_shape) and in size, and the far layer is smaller and
+// fainter. Seen at night (a little dimmer).
+float flakes(vec2 pw, vec2 size_tiles)
+{
+    const vec2 cell_size = vec2(30.0, 26.0);
+    const float period = 4.0;
     float best = 0.0;
     for (int layer = 0; layer < 2; layer++) {
-        float depth = layer == 0 ? 1.0 : 0.6; // the far layer falls slower and is smaller
-        vec2 q = pw + vec2(17.0 * float(layer), 0.0);
-        q.y -= g.time * 26.0 * depth; // falls
-        vec2 base = floor(q / size);
-        for (int dy = -1; dy <= 1; dy++) {
+        float fall_time = layer == 0 ? 3.8 : 3.2;
+        float fall_dist = layer == 0 ? 60.0 : 84.0;
+        float strength = layer == 0 ? 0.6 : 0.95;
+        vec2 base = floor(pw / cell_size);
+        for (int row = 0; row <= 4; row++) {
             for (int dx = -1; dx <= 1; dx++) {
-                vec2 cell = base + vec2(float(dx), float(dy)) + float(layer) * 101.0;
-                if (hash(cell + 3.0) >= 0.1 + 0.4 * amount) {
+                vec2 cell = base + vec2(float(dx), float(row)) + float(layer) * 101.0;
+                vec2 land = (base + vec2(float(dx), float(row)) + 0.15 + 0.7 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * cell_size;
+                float age = fract(g.time / period + hash(cell + 5.0)) * period;
+                if (age >= fall_time) {
                     continue;
                 }
-                float t = g.time * (0.6 + 0.8 * hash(cell + 7.0)) + hash(cell + 13.0) * 6.28;
-                vec2 c = (floor(q / size) + vec2(float(dx), float(dy)) + 0.15 + 0.7 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * size;
-                c.x += sin(t) * 5.0;
-                float r = (layer == 0 ? 1.5 : 1.0) * (0.8 + 0.5 * hash(cell + 23.0));
-                float d = length(q - c);
-                best = max(best, (1.0 - smoothstep(r - 0.6, r + 0.4, d)) * (layer == 0 ? 0.9 : 0.6));
+                // where it lands: the tile there decides whether it snows there and whether that is open sky
+                vec2 a2 = vec2((land.x / 16.0 + land.y / 8.0) * 0.5, (land.x / 16.0 - land.y / 8.0) * 0.5);
+                vec2 lt = a2 - vec2(g.world_x, g.world_y);
+                if (lt.x < 0.0 || lt.y < 0.0 || lt.x >= size_tiles.x || lt.y >= size_tiles.y) {
+                    continue;
+                }
+                vec4 d = texelFetch(tex, ivec2(floor(lt)), 0);
+                if (hash(cell + 3.0) >= 0.1 + 0.4 * d.g || d.b > 0.5) {
+                    continue;
+                }
+                float life = age / fall_time;
+                vec2 c = land + vec2(sin(life * 9.0 + hash(cell + 7.0) * 6.28) * 5.0, -fall_dist * (1.0 - life));
+                vec2 p = pw - c;
+                if (dot(p, p) > 64.0) {
+                    continue;
+                }
+                float pick = hash(cell + 29.0);
+                float kind = pick < 0.35 ? 0.0 : pick < 0.6 ? 1.0 : pick < 0.88 ? 2.0 : 3.0;
+                float size = (layer == 0 ? 1.3 : 2.2) * (0.6 + 0.9 * hash(cell + 31.0)); // 0.8 .. 3.3 pixels of radius
+                size = kind > 2.5 ? size * 1.5 : kind > 0.5 ? size * 1.7 : size; // crystals need room for their arms
+                float turn = hash(cell + 37.0) * 1.0471976 + life * (hash(cell + 41.0) - 0.5) * 3.0;
+                float ct = cos(turn), st = sin(turn);
+                float fade = smoothstep(0.0, 0.1, life) * (1.0 - smoothstep(0.85, 1.0, life));
+                best = max(best, flake_shape(vec2(ct * p.x + st * p.y, -st * p.x + ct * p.y), kind, size) * strength * fade);
             }
         }
     }
@@ -351,7 +415,7 @@ vec4 snowfall()
     float amount = t.g;
     vec2 a2 = tiles + vec2(g.world_x, g.world_y);
     vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
-    float a = flakes(pw, amount) * smoothstep(0.0, 0.25, amount) * max(bright, 0.7);
+    float a = flakes(pw, size) * smoothstep(0.0, 0.25, amount) * max(bright, 0.7);
     a *= 1.0 - smoothstep(0.35, 0.65, t.b);
     return vec4(vec3(0.95, 0.97, 1.0) * max(bright, 0.65), a);
 }
@@ -380,11 +444,11 @@ vec4 snow_ground()
     vec2 tt = vec2(pw.x / 16.0 + pw.y / 8.0, pw.x / 16.0 - pw.y / 8.0) * 0.5; // tile coordinates
     float n = 0.5 * value_noise(tt * 0.9) + 0.3 * value_noise(tt * 2.3 + 5.0) + 0.2 * value_noise(tt * 6.0 + 11.0);
     float cover = t.g;
-    float edge = 1.05 - 1.35 * cover; // noise above this is snow: all of it at full cover
-    float m = smoothstep(edge, edge + 0.12, n) * smoothstep(0.0, 0.08, cover);
+    float edge = mix(0.85, 0.0, sqrt(cover)); // noise above this is snow: the first flecks at once, all of it at full cover
+    float m = smoothstep(edge, edge + 0.1, n) * smoothstep(0.0, 0.03, cover);
     float speckle = hash(floor(pw / 2.0)) * 0.08;
     vec3 col = mix(vec3(0.80, 0.86, 0.95), vec3(0.96, 0.98, 1.0), smoothstep(0.2, 1.0, n)) - speckle;
-    float a = m * (0.35 + 0.6 * cover);
+    float a = m * (0.6 + 0.35 * cover);
     a *= 1.0 - smoothstep(0.35, 0.65, t.b);
     return vec4(col * max(bright, 0.3), a);
 }

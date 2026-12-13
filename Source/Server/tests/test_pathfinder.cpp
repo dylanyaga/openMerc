@@ -25,6 +25,7 @@
 #include "core/server.h"
 #include "game/world/path.h"
 #include "characterize.h"
+#include "app/app.h"
 
 TEST_CASE("pathfinder: every search answers as a fresh pathfinder would")
 {
@@ -103,4 +104,38 @@ TEST_CASE("pathfinder: a played character finds long paths an NPC's budget gives
     }
     CHECK(searches > 500);
     CHECK(played_found > npc_found * 3 / 2);
+}
+
+/* sight_scale 2 doubles gameplay sight: a character 20-28 tiles away is
+   never seen at scale 1 (the map's rings end at 15) and often seen at 2 */
+TEST_CASE("sight: sight_scale 2 sees characters twice as far")
+{
+    OpenWorld w;
+    std::vector<int> npcs = chars_where(is_npc, 600);
+    REQUIRE(npcs.size() > 100);
+    globals()->dlight = 255;
+
+    int seen[3] = {0, 0, 0};
+    for (int scale = 1; scale <= 2; scale++) {
+        TempDir d;
+        Cwd here(d.path);
+        write_file("server.conf", scale == 2 ? "sight_scale = 2\n" : "sight_scale = 1\n");
+        app().config.load("server.conf");
+        game().visibility.init();
+        CHECK(game().visibility.scale() == scale);
+
+        for (size_t i = 0; i < npcs.size(); i++) {
+            Character c(npcs[i]);
+            c->skill[SK_PERCEPT][ST_TOTAL] = 250; /* far-sighted: only the map and the scaled distance limit it */
+            for (size_t j = i + 1; j < npcs.size() && j < i + 40; j++) {
+                Character co(npcs[j]);
+                int dist = std::max(abs(c->x - co->x), abs(c->y - co->y));
+                if (dist >= 20 && dist <= 28 && c.sees(co)) {
+                    seen[scale]++;
+                }
+            }
+        }
+    }
+    CHECK(seen[1] == 0);
+    CHECK(seen[2] > 0);
 }

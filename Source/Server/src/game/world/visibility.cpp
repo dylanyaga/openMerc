@@ -13,6 +13,7 @@
 
 /* Sight and movement maps (visibility.h); moved here from helper.cpp. */
 
+#include <algorithm>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,6 +21,7 @@
 
 #include "core/server.h"
 #include "core/entity.h"
+#include "app/app.h"
 #include "app/game.h"
 
 void Visibility::init(void)
@@ -29,6 +31,9 @@ void Visibility::init(void)
     visi_ = nullptr;
     ox_ = oy_ = 0;
     hits_ = misses_ = 0;
+    scale_ = std::clamp(app().config.get_int("sight_scale", 1), 1, MAX_SCALE);
+    map_size_ = scale_ == 1 ? 40 : SIZE;
+    stride_ = map_size_;
 }
 
 const Visibility::View &Visibility::view(Character c) const
@@ -250,8 +255,8 @@ void Visibility::reset_go(int xc, int yc)
 {
     int x, y, cn;
 
-    for (y = max(0, yc - 18); y < min(MAPY - 1, yc + 18); y++) {
-        for (x = max(0, xc - 18); x < min(MAPX - 1, xc + 18); x++) {
+    for (y = max(0, yc - 18 * scale_); y < min(MAPY - 1, yc + 18 * scale_); y++) {
+        for (x = max(0, xc - 18 * scale_); x < min(MAPX - 1, xc + 18 * scale_); x++) {
             if ((cn = Tile::at(x, y)->ch) != 0) {
                 views_[cn].x = views_[cn].y = 0;
             }

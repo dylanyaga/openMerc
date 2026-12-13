@@ -51,7 +51,7 @@ int Character::sees(Character co) const
 
     d2 = abs(c->y - co->y);
 
-    rd = d = d1 * d1 + d2 * d2;
+    rd = d = (d1 * d1 + d2 * d2) / (game().visibility.scale() * game().visibility.scale());
 
     if (d > 1000) {
         game().profiler.stop(21, prof);
@@ -92,7 +92,7 @@ int Character::sees(Character co) const
         return 0;
     }
 
-    if (!game().visibility.can_see(c, c->x, c->y, co->x, co->y, 15)) {
+    if (!game().visibility.can_see(c, c->x, c->y, co->x, co->y, game().visibility.sight_range())) {
         game().profiler.stop(21, prof);
         return 0;
     }
@@ -121,7 +121,7 @@ int Character::sees(Item it) const
 
     d2 = abs(c->y - it->y);
 
-    rd = d = d1 * d1 + d2 * d2;
+    rd = d = (d1 * d1 + d2 * d2) / (game().visibility.scale() * game().visibility.scale());
 
     if (d > 1000) {
         return 0; // save some time...
@@ -157,7 +157,7 @@ int Character::sees(Item it) const
         return 0;
     }
 
-    if (!game().visibility.can_see(c, c->x, c->y, it->x, it->y, 15)) {
+    if (!game().visibility.can_see(c, c->x, c->y, it->x, it->y, game().visibility.sight_range())) {
         game().profiler.stop(22, prof);
         return 0;
     }

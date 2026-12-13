@@ -1039,12 +1039,12 @@ void ViewArea::update(Connection &c) const
     xe = ch->x + (TILEX / 2) - right;
 
     // trigger recomputation of visibility map
-    game().visibility.can_see(ch, ch->x, ch->y, ch->x + 1, ch->y + 1, 16);
+    game().visibility.can_see(ch, ch->x, ch->y, ch->x + 1, ch->y + 1, game().visibility.sight_range() + 1);
     const Visibility::View &view = game().visibility.view(ch);
 
     // check if visibility changed
-    if (c.vx != view.x || c.vy != view.y || mcmp(c.visi, view.vis, 40 * 40)) {
-        mcpy(c.visi, view.vis, 40 * 40);
+    if (c.vx != view.x || c.vy != view.y || mcmp(c.visi, view.vis, Visibility::SIZE * Visibility::SIZE)) {
+        mcpy(c.visi, view.vis, Visibility::SIZE * Visibility::SIZE);
         c.vx = view.x;
         c.vy = view.y;
         do_all = 1;

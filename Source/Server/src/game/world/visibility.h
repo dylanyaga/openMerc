@@ -41,7 +41,10 @@ class Character; /* core/entity.h */
 
 class Visibility {
   public:
-    static constexpr int SIZE = 40; /* a map is SIZE x SIZE, its spot at (20,20) */
+    static constexpr int MAX_SCALE = 2;
+    /* storage of a map; it is used as stride_ x stride_ around its spot: 40 (the original size, whose edge
+       lookups wrap into the next row, kept as it was) with sight_scale 1, 72 with sight_scale 2 */
+    static constexpr int SIZE = 36 * MAX_SCALE;
 
     /* a character's sight map: the spot it was computed for, and the map */
     struct View {
@@ -51,6 +54,18 @@ class Visibility {
 
     /* a View for every character number, all empty; nothing cached */
     void init(void);
+
+    /* how far gameplay sight reaches, as a multiple of the original 15 tiles (server.conf sight_scale, 1 or 2:
+       2 = a 64x64 sight). Distances in Character::sees are divided by it, so stealth, perception and light
+       count as they did and only the reach in tiles grows. */
+    int scale(void) const
+    {
+        return scale_;
+    }
+    int sight_range(void) const
+    {
+        return 15 * scale_;
+    }
 
     /* what <c> sees of (tx,ty) from (fx,fy), up to maxdist tiles: the
 	   distance, 0 = not seen (c's own map) */
@@ -101,6 +116,8 @@ class Visibility {
     int stride_ = SIZE; /* the map being worked on is stride_ x stride_ with its spot in the middle */
 
     int hits_ = 0, misses_ = 0;
+    int scale_ = 1;
+    int map_size_ = 40; /* the stride of a character's and the shared map */
 
     void use_shared(void);
     void add_vis(int x, int y, int v);

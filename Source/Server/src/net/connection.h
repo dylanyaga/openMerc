@@ -81,7 +81,7 @@ struct Connection {
 
     // copy of visibility map for comparision
     int vx, vy;
-    char visi[40 * 40];
+    char visi[Visibility::SIZE * Visibility::SIZE];
     Visibility::Wide wide; // the same out to the window's edge, for what the view shows (view_sync.cpp)
 
     char input[128];

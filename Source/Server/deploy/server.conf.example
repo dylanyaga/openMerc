@@ -19,6 +19,12 @@ export_dir = .save
 # keep the file private (chmod 600).
 god_password_hash =
 
+# How far gameplay sight reaches, as a multiple of the original 15 tiles:
+# 1 (the default) or 2 (a 64x64 sight: monsters notice you, and you see
+# characters and items, twice as far; stealth, perception and light count
+# as before). Read at start-up.
+sight_scale = 1
+
 # Checkpoints: every checkpoint_minutes the server backs up the database
 # (in the background, no pause) into checkpoint_dir and keeps the newest
 # checkpoint_keep. A crash needs no checkpoint (the database is always one

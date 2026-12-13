@@ -69,6 +69,7 @@ class GpuRenderer final : public Renderer {
     struct Vertex {
         float x, y, u, v;         /* canvas pixels, texture position 0..1 */
         unsigned char r, g, b, a; /* tint, multiplies the texture */
+        unsigned int fx;          /* the sprite effect (light level and flags), see sprite.frag */
     };
     struct Batch { /* consecutive quads with one texture */
         SDL_GPUTexture *texture;
@@ -106,8 +107,10 @@ class GpuRenderer final : public Renderer {
     std::vector<Vertex> vertices;
     std::vector<Batch> batches;
     std::vector<Sprite> sprites;
-    Sprite borders[5]; /* Border: gfx32/border_top.png, ..., divider.png */
-    Sprite stones[2];  /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    Sprite borders[5];       /* Border: gfx32/border_top.png, ..., divider.png */
+    Sprite stones[2];        /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    unsigned int fx_now = 0; /* the effect of the quads being added */
+    int gamma_level = 5000;
     int frames = 0, dump_at = -1, want_dump = 0;
 };
 

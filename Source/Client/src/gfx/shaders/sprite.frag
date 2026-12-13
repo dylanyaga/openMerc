@@ -1,10 +1,48 @@
 #version 450
 layout(location = 0) in vec2 v_uv;
 layout(location = 1) in vec4 v_col;
+layout(location = 2) flat in uint v_fx;
 layout(location = 0) out vec4 out_col;
 layout(set = 2, binding = 0) uniform sampler2D tex;
+layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; } g;
+
+// The software renderer's effect (SpriteCache::do_rgb8_effect) on 0..1 channels.
+// fx: light level in the low four bits, flags above: 16 red, 32 green, 64 invisible,
+// 128 grey, 256 infravision, 512 underwater.
+vec3 effect(vec3 c, uint fx)
+{
+    float light = float(fx & 15u);
+    if (light > 0.0) {
+        c = c * (g.leff / (light * light + g.leff));
+    }
+    if ((fx & 128u) != 0u) {
+        c = vec3((c.r + c.g + c.b) / 6.0);
+    }
+    if ((fx & 256u) != 0u) {
+        c = vec3((c.r + c.g + c.b) / 3.0, 0.0, 0.0);
+    }
+    if ((fx & 512u) != 0u) {
+        float t = min((c.r + c.g + c.b) / 2.0, 1.0);
+        c = vec3((c.r + t) / 3.0, (c.g + t) / 3.0, min(c.b + t, 1.0));
+    }
+    c = min(c * (g.gamma / 5000.0), 1.0);
+    if ((fx & 16u) != 0u) {
+        c = min(c * 2.0, 1.0);
+    }
+    if ((fx & 32u) != 0u) {
+        c.g = min(c.g + 0.5, 1.0);
+    }
+    if ((fx & 64u) != 0u) {
+        c = vec3(0.0);
+    }
+    return c;
+}
 
 void main()
 {
-    out_col = texture(tex, v_uv) * v_col;
+    vec4 t = texture(tex, v_uv);
+    if (v_fx != 0u) {
+        t.rgb = effect(t.rgb, v_fx);
+    }
+    out_col = t * v_col;
 }

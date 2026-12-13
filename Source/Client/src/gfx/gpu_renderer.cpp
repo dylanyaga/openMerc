@@ -121,7 +121,7 @@ int GpuRenderer::init(int x, int y)
     SDL_GPUGraphicsPipelineCreateInfo pi = {};
     SDL_GPUColorTargetDescription ctd = {};
     SDL_GPUVertexBufferDescription vb = {};
-    SDL_GPUVertexAttribute attr[3] = {};
+    SDL_GPUVertexAttribute attr[4] = {};
     SDL_GPUSamplerCreateInfo si = {};
     SDL_GPUBufferCreateInfo bi = {};
     SDL_GPUTransferBufferCreateInfo ti = {};
@@ -156,7 +156,7 @@ int GpuRenderer::init(int x, int y)
     }
 
     vs = make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
-    fs = make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, sprite_frag_spv, sizeof(sprite_frag_spv), 1, 0);
+    fs = make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, sprite_frag_spv, sizeof(sprite_frag_spv), 1, 1);
     if (!vs || !fs) {
         snprintf(error, sizeof(error), "the shaders were refused: %s", SDL_GetError());
         return -5;
@@ -173,6 +173,9 @@ int GpuRenderer::init(int x, int y)
     attr[2].location = 2;
     attr[2].format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM;
     attr[2].offset = 16;
+    attr[3].location = 3;
+    attr[3].format = SDL_GPU_VERTEXELEMENTFORMAT_UINT;
+    attr[3].offset = 20;
     ctd.format = SDL_GetGPUSwapchainTextureFormat(device, window);
     ctd.blend_state.enable_blend = true; /* straight alpha */
     ctd.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
@@ -186,7 +189,7 @@ int GpuRenderer::init(int x, int y)
     pi.vertex_input_state.vertex_buffer_descriptions = &vb;
     pi.vertex_input_state.num_vertex_buffers = 1;
     pi.vertex_input_state.vertex_attributes = attr;
-    pi.vertex_input_state.num_vertex_attributes = 3;
+    pi.vertex_input_state.num_vertex_attributes = 4;
     pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
@@ -369,9 +372,10 @@ void GpuRenderer::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, 
 {
     const unsigned char r = (unsigned char)(col >> 16), g = (unsigned char)(col >> 8), b = (unsigned char)col;
     const unsigned char a = (unsigned char)alpha;
-    const Vertex q[6] = {{x, y, u0, v0, r, g, b, a},         {x + w, y, u1, v0, r, g, b, a},
-                         {x, y + h, u0, v1, r, g, b, a},     {x + w, y, u1, v0, r, g, b, a},
-                         {x + w, y + h, u1, v1, r, g, b, a}, {x, y + h, u0, v1, r, g, b, a}};
+    const unsigned int f = fx_now;
+    const Vertex q[6] = {{x, y, u0, v0, r, g, b, a, f},         {x + w, y, u1, v0, r, g, b, a, f},
+                         {x, y + h, u0, v1, r, g, b, a, f},     {x + w, y, u1, v0, r, g, b, a, f},
+                         {x + w, y + h, u1, v1, r, g, b, a, f}, {x, y + h, u0, v1, r, g, b, a, f}};
 
     if (vertices.size() + 6 > (size_t)MAX_VERTICES) {
         return;
@@ -482,7 +486,6 @@ void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, i
     const Sprite *sp = sprite(nr);
     int rx, ry;
 
-    (void)effect; /* light and colour effects: later */
     if (!sp) {
         return;
     }
@@ -504,7 +507,9 @@ void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, i
     }
     rx += xoff;
     ry += yoff;
+    fx_now = (unsigned int)effect;
     quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1, 0xFFFFFF, 255);
+    fx_now = 0;
 }
 
 void GpuRenderer::copyspritex(int nr, int xpos, int ypos, int effect)
@@ -516,10 +521,11 @@ void GpuRenderer::copyspritex_scaled(int nr, int xpos, int ypos, int effect, int
 {
     const Sprite *sp = sprite(nr);
 
-    (void)effect;
     if (sp) {
+        fx_now = (unsigned int)effect;
         quad(sp->texture, (float)xpos, (float)ypos, (float)(sp->w * scale), (float)(sp->h * scale), 0, 0, 1, 1,
              0xFFFFFF, 255);
+        fx_now = 0;
     }
 }
 
@@ -584,7 +590,7 @@ void GpuRenderer::flip(void)
     SDL_GPUTextureSamplerBinding tb = {};
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
-    float size[2];
+    float size[2], gamma[2] = {(float)gamma_level, (float)(gamma_level - 4880)};
     int ww, wh, px, py, pw, ph;
     size_t canvas_batches = batches.size();
 
@@ -631,6 +637,7 @@ void GpuRenderer::flip(void)
     size[0] = (float)canvas_w;
     size[1] = (float)canvas_h;
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
+    SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
     for (size_t i = 0; i < canvas_batches; i++) {
         tb.texture = batches[i].texture;
         SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
@@ -647,6 +654,7 @@ void GpuRenderer::flip(void)
         size[0] = (float)ww;
         size[1] = (float)wh;
         SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
+        SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
         tb.texture = canvas;
         SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
         SDL_DrawGPUPrimitives(pass, 6, 1, (Uint32)(vertices.size() - 6), 0);
@@ -746,6 +754,11 @@ void GpuRenderer::shadow(int, int, int, int, int)
 void GpuRenderer::show_iso_map(const color_t *, int, int, int, int, int, int, int)
 {}
 void GpuRenderer::cycle_gamma(void)
-{}
+{
+    gamma_level += 250;
+    if (gamma_level > 6000) {
+        gamma_level = 5000;
+    }
+}
 void GpuRenderer::log_stats(void)
 {}

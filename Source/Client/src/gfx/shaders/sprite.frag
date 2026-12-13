@@ -449,7 +449,9 @@ vec4 snow_ground()
     float speckle = hash(floor(pw / 2.0)) * 0.08;
     vec3 col = mix(vec3(0.80, 0.86, 0.95), vec3(0.96, 0.98, 1.0), smoothstep(0.2, 1.0, n)) - speckle;
     float a = m * (0.6 + 0.35 * cover);
-    a *= 1.0 - smoothstep(0.35, 0.65, t.b);
+    // none on a tile under a roof, cut at the tile's own edge (blending the shelter between tiles let the snow creep
+    // half a tile into a room from the open ground beside its wall)
+    a *= 1.0 - step(0.5, texelFetch(tex, ivec2(clamp(floor(tiles), vec2(0.0), hi)), 0).b);
     return vec4(col * max(bright, 0.3), a);
 }
 

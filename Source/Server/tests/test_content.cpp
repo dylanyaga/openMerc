@@ -248,6 +248,61 @@ TEST_CASE("content: an edit lands in world.db")
     CHECK(st.integer(0) == -1300);
 }
 
+TEST_CASE("content: the zone layer paints the Strange Forest; a chunk without one has none; an edit arrives")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+    auto zone = [](int x, int y) {
+        return (int)game().world.map[(size_t)x + (size_t)y * MAPX].zone;
+    };
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    REQUIRE(storage().open());
+    /* the area table's rectangle 480,234 .. 634,405, edges included */
+    CHECK(zone(480, 234) == 1);
+    CHECK(zone(634, 405) == 1);
+    CHECK(zone(557, 300) == 1);
+    CHECK(zone(479, 300) == 0);
+    CHECK(zone(635, 300) == 0);
+    CHECK(zone(557, 233) == 0);
+    CHECK(zone(557, 406) == 0);
+    CHECK(zone(10, 10) == 0);
+    CHECK(read_file("content/map/00-00.toml").find("zone") == std::string::npos);
+    CHECK(read_file("content/map/17-09.toml").find("zone = [") != std::string::npos);
+    storage().close();
+
+    /* moving the zone to another number in one chunk lands in the world; a file without
+       the layer clears it again */
+    fs::path file = "content/map/17-09.toml";
+    std::string text = read_file(file);
+    size_t at = text.find("zone = [");
+    REQUIRE(at != std::string::npos);
+    std::string edited = text;
+    for (size_t i = at; i < edited.size(); i++) {
+        if (edited[i] == '1') {
+            edited[i] = '7';
+        }
+    }
+    write_file(file, edited);
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    CHECK(zone(557, 300) == 7);
+    CHECK(zone(480, 300) == 1);
+    storage().close();
+
+    write_file(file, text.substr(0, at));
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    CHECK(zone(557, 300) == 0);
+    CHECK(zone(480, 300) == 1);
+    storage().close();
+
+    /* a zone layer of the wrong size is refused */
+    write_file(file, text.substr(0, at) + "zone = [[1, 2]]\n");
+    CHECK(load() != 0);
+}
+
 TEST_CASE("content: the fresh world made from content/ dumps back to exactly content/")
 {
     TempDir d;

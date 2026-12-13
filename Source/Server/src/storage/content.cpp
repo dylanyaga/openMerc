@@ -372,10 +372,12 @@ bool is_placed(int in)
 }
 
 struct Layers {
-    std::vector<int64_t> sprite, fsprite, flags;
+    std::vector<int64_t> sprite, fsprite, flags, zone;
 };
 
-const char *const LAYER_NAMES[] = {"sprite", "fsprite", "flags"};
+/* the zone layer is left out of a chunk without zones, and may be left out of any file */
+const char *const LAYER_NAMES[] = {"sprite", "fsprite", "flags", "zone"};
+const int LAYERS = 4;
 
 /* ---- the crafting recipes (game/world/recipes.h) as TOML ---- */
 
@@ -610,25 +612,26 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
     }
     for (int cy = 0; cy < CHUNKS_Y && ok; cy++) {
         for (int cx = 0; cx < CHUNKS_X && ok; cx++) {
-            std::string layer[3];
-            bool empty = true;
+            std::string layer[LAYERS];
+            bool empty = true, zoned = false;
 
-            for (int l = 0; l < 3; l++) {
+            for (int l = 0; l < LAYERS; l++) {
                 layer[l] = std::string(LAYER_NAMES[l]) + " = [\n";
             }
             for (int y = 0; y < CHUNK; y++) {
-                std::string row[3] = {"  [", "  [", "  ["};
+                std::string row[LAYERS] = {"  [", "  [", "  [", "  ["};
 
                 for (int x = 0; x < CHUNK; x++) {
                     const struct map &m = game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
-                    unsigned long long v[3] = {m.sprite, m.fsprite, m.flags & BUILT_FLAGS};
+                    unsigned long long v[LAYERS] = {m.sprite, m.fsprite, m.flags & BUILT_FLAGS, m.zone};
 
-                    for (int l = 0; l < 3; l++) {
+                    for (int l = 0; l < LAYERS; l++) {
                         row[l] += (x ? ", " : "") + std::to_string(v[l]);
                         empty = empty && v[l] == 0;
                     }
+                    zoned = zoned || m.zone != 0;
                 }
-                for (int l = 0; l < 3; l++) {
+                for (int l = 0; l < LAYERS; l++) {
                     layer[l] += row[l] + "],\n";
                 }
             }
@@ -638,13 +641,14 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
             char name[32];
 
             snprintf(name, sizeof(name), "%02d-%02d.toml", cx, cy);
-            ok = write_text(dir / "map" / name, "# map chunk " + std::to_string(cx) + "," + std::to_string(cy) +
-                                                        ": tiles x " + std::to_string(cx * CHUNK) + ".." +
-                                                        std::to_string(cx * CHUNK + CHUNK - 1) + ", y " +
-                                                        std::to_string(cy * CHUNK) + ".." +
-                                                        std::to_string(cy * CHUNK + CHUNK - 1) +
-                                                        " (each row x first); flags: the built-in bits 0-31\n" +
-                                                        layer[0] + "]\n" + layer[1] + "]\n" + layer[2] + "]\n");
+            ok = write_text(dir / "map" / name,
+                            "# map chunk " + std::to_string(cx) + "," + std::to_string(cy) + ": tiles x " +
+                                    std::to_string(cx * CHUNK) + ".." + std::to_string(cx * CHUNK + CHUNK - 1) +
+                                    ", y " + std::to_string(cy * CHUNK) + ".." +
+                                    std::to_string(cy * CHUNK + CHUNK - 1) +
+                                    " (each row x first); flags: the built-in bits 0-31" +
+                                    (zoned ? "; zone: the weather zone" : "") + "\n" + layer[0] + "]\n" + layer[1] +
+                                    "]\n" + layer[2] + "]\n" + (zoned ? layer[3] + "]\n" : ""));
             counts[3]++;
         }
     }
@@ -745,12 +749,18 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
     for (auto &kv : files[3]) {
         TomlTable t;
         Layers l;
-        std::vector<int64_t> *dest[3] = {&l.sprite, &l.fsprite, &l.flags};
+        std::vector<int64_t> *dest[LAYERS] = {&l.sprite, &l.fsprite, &l.flags, &l.zone};
         bool ok = parse(kv.second, t);
+        size_t layers = 3;
 
-        for (int i = 0; i < 3 && ok; i++) {
+        for (int i = 0; i < LAYERS && ok; i++) {
             const TomlValue *v = toml_find(t, LAYER_NAMES[i]);
 
+            if (i == 3 && !v) {
+                dest[i]->assign((size_t)(CHUNK * CHUNK), 0);
+                continue;
+            }
+            layers += i == 3;
             ok = v && v->type == TomlValue::Type::array;
             if (ok) {
                 flatten(*v, *dest[i], ok);
@@ -760,10 +770,10 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
                 err = std::string(LAYER_NAMES[i]) + ": expected 32 rows of 32 numbers";
             }
         }
-        ok = ok && t.size() == 3;
+        ok = ok && t.size() == layers;
         if (!ok) {
             fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(),
-                    err.empty() ? "only sprite, fsprite and flags" : err.c_str());
+                    err.empty() ? "only sprite, fsprite, flags and zone" : err.c_str());
             return 1;
         }
         chunks[kv.first] = std::move(l);
@@ -855,13 +865,15 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
                 size_t t = (size_t)(y * CHUNK + x);
                 unsigned short sprite = it != chunks.end() ? (unsigned short)it->second.sprite[t] : 0;
                 unsigned short fsprite = it != chunks.end() ? (unsigned short)it->second.fsprite[t] : 0;
+                unsigned short zone = it != chunks.end() ? (unsigned short)it->second.zone[t] : 0;
                 unsigned long long flags =
                         (m.flags & ~BUILT_FLAGS) |
                         (it != chunks.end() ? ((unsigned long long)it->second.flags[t] & BUILT_FLAGS) : 0);
 
-                changed = changed || m.sprite != sprite || m.fsprite != fsprite || m.flags != flags;
+                changed = changed || m.sprite != sprite || m.fsprite != fsprite || m.zone != zone || m.flags != flags;
                 m.sprite = sprite;
                 m.fsprite = fsprite;
+                m.zone = zone;
                 m.flags = flags;
             }
         }

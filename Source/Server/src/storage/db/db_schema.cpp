@@ -684,6 +684,13 @@ static const char *const migrations[] = {
         "(75),(76),(77),(78),(79),(80),(94),(95),(96),(97),(98),(99),(116),(125),"
         "(158),(501),(502),(503),(523),(524),(813),(981),(982),(983),(984),(985),(986);",
 
+        /* 9: a weather zone per map tile: a column with the chunk's 1024
+	   values like the other fields (2 bytes each, all zero = no zone).
+	   ALTER cannot add a NOT NULL blob without a default, so the old rows
+	   are filled with zeros right after. */
+        "ALTER TABLE map_chunks ADD COLUMN zone BLOB;"
+        "UPDATE map_chunks SET zone = zeroblob(2048);",
+
 };
 
 int db_schema_version(void)

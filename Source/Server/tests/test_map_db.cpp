@@ -109,6 +109,31 @@ TEST_CASE("map_db: a random map survives byte for byte; columns are little-endia
     CHECK(same);
 }
 
+TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere and keeps its tiles")
+{
+    OpenWorld w;
+    TestDb t;
+    MapTable table;
+    size_t chunks = 0;
+
+    world.map[40 + 70 * MAPX].sprite = 1234;
+    world.map[40 + 70 * MAPX].zone = 9;
+    REQUIRE(table.save_all(t.db));
+
+    /* take the database back to schema 8: no zone column */
+    REQUIRE(t.db.exec("ALTER TABLE map_chunks DROP COLUMN zone"));
+    REQUIRE(t.db.set_user_version(8));
+    std::string msg;
+    REQUIRE(db_migrate(t.db, msg));
+    CHECK(t.db.user_version() == db_schema_version());
+
+    memset(world.map.data(), 0x55, MAPSIZE);
+    REQUIRE(table.load_all(t.db, &chunks) == 1);
+    CHECK(world.map[40 + 70 * MAPX].sprite == 1234);
+    CHECK(world.map[40 + 70 * MAPX].zone == 0);
+    CHECK(world.map[41 + 70 * MAPX].zone == 0);
+}
+
 TEST_CASE("map_db: diff finds the changed chunks once; an emptied chunk loses its row")
 {
     OpenWorld w;

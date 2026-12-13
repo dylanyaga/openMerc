@@ -37,8 +37,9 @@ struct MapField {
 
 /* every field of struct map, in record order */
 const MapField fields[] = {
-        {MF(sprite), Elem::u16}, {MF(fsprite), Elem::u16}, {MF(ch), Elem::u32},    {MF(to_ch), Elem::u32},
-        {MF(it), Elem::u32},     {MF(dlight), Elem::u16},  {MF(light), Elem::i16}, {MF(flags), Elem::u64},
+        {MF(sprite), Elem::u16}, {MF(fsprite), Elem::u16}, {MF(ch), Elem::u32},
+        {MF(to_ch), Elem::u32},  {MF(it), Elem::u32},      {MF(dlight), Elem::u16},
+        {MF(light), Elem::i16},  {MF(zone), Elem::u16},    {MF(flags), Elem::u64},
 };
 
 #undef MF
@@ -110,10 +111,11 @@ MapTable::MapTable() : copy_(MAPSIZE)
 bool MapTable::write(Db &db, const Change *begin, const Change *end) const
 {
     Stmt del(db, "DELETE FROM map_chunks WHERE cx=? AND cy=?");
-    Stmt ins(db, "INSERT INTO map_chunks (cx, cy, sprite, fsprite, ch, to_ch, it, dlight, light, flags) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(cx, cy) DO UPDATE SET "
-                 "sprite=excluded.sprite, fsprite=excluded.fsprite, ch=excluded.ch, to_ch=excluded.to_ch, "
-                 "it=excluded.it, dlight=excluded.dlight, light=excluded.light, flags=excluded.flags");
+    Stmt ins(db,
+             "INSERT INTO map_chunks (cx, cy, sprite, fsprite, ch, to_ch, it, dlight, light, zone, flags) "
+             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(cx, cy) DO UPDATE SET "
+             "sprite=excluded.sprite, fsprite=excluded.fsprite, ch=excluded.ch, to_ch=excluded.to_ch, "
+             "it=excluded.it, dlight=excluded.dlight, light=excluded.light, zone=excluded.zone, flags=excluded.flags");
 
     for (const Change *c = begin; c < end; c++) {
         int64_t cx = (int64_t)(c->id % CHUNKS_X), cy = (int64_t)(c->id / CHUNKS_X);
@@ -177,7 +179,7 @@ int MapTable::load_all(Db &db, size_t *rows)
             return 0;
         }
     }
-    Stmt st(db, "SELECT cx, cy, sprite, fsprite, ch, to_ch, it, dlight, light, flags FROM map_chunks");
+    Stmt st(db, "SELECT cx, cy, sprite, fsprite, ch, to_ch, it, dlight, light, zone, flags FROM map_chunks");
     memset(base, 0, MAPSIZE);
     while (st.step()) {
         int cx = st.integer(0), cy = st.integer(1);

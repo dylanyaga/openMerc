@@ -157,8 +157,12 @@ struct map {
     unsigned short dlight; // percentage of dlight
     short light;           // strength of light (objects only, daylight is computed independendly)
 
+    unsigned short zone; // weather zone (0 = none; the zone table is in content/), painted in the map's content files
+    unsigned short pad;  // fills the record to 32 bytes (the flags are 8-aligned)
+
     unsigned long long flags; // s.a.
 };
+static_assert(sizeof(struct map) == 32, "a tile is 32 bytes");
 
 /* CS, 991113: Support for new pathfinder */
 extern unsigned int mapmark[MAPX][MAPY];

@@ -38,8 +38,26 @@ vec3 effect(vec3 c, uint fx)
     return c;
 }
 
+// the spell glow (SoftwareRenderer::alphaeffect_magic): a 64 x 64 tent, strength in bits 20.., the tint
+// holds the weights of the three channels (half of them, so 1.5 fits); drawn additively or subtractively
+vec4 glow(uint fx)
+{
+    vec2 p = floor(v_uv * 64.0);
+    float e = 32.0;
+    if (p.x < 32.0) { e -= 32.0 - p.x; }
+    if (p.x > 31.0) { e -= p.x - 31.0; }
+    if (p.y < 16.0) { e -= 16.0 - p.y; }
+    if (p.y > 55.0) { e -= (p.y - 55.0) * 2.0; }
+    e = floor(max(e, 0.0) / float(max(1u, (fx >> 20) & 255u)));
+    return vec4(v_col.rgb * 2.0 * e / 32.0, 1.0);
+}
+
 void main()
 {
+    if ((v_fx & 65536u) != 0u) {
+        out_col = glow(v_fx);
+        return;
+    }
     vec4 t = texture(tex, v_uv);
     if (v_fx != 0u) {
         t.rgb = effect(t.rgb, v_fx);

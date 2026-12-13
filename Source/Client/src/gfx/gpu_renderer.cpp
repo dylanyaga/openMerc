@@ -21,6 +21,7 @@
 #include "core/client.h"
 #include "app/client_root.h"
 #include "gfx/gpu_renderer.h"
+#include "game/layout.h"
 #include "gfx/shaders/sprite_shaders.h"
 
 static const int MAX_VERTICES = 1 << 20; /* 174,762 quads a frame */
@@ -196,9 +197,22 @@ int GpuRenderer::init(int x, int y)
     pi.target_info.color_target_descriptions = &ctd;
     pi.target_info.num_color_targets = 1;
     pipeline = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    /* the glow adds to or takes from what is there; the canvas keeps its alpha */
+    ctd.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    ctd.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    ctd.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+    ctd.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
+    pipeline_add = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_REVERSE_SUBTRACT;
+    pipeline_sub = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    ctd.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+    ctd.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
+    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
+    pipeline_mul = SDL_CreateGPUGraphicsPipeline(device, &pi);
     SDL_ReleaseGPUShader(device, vs);
     SDL_ReleaseGPUShader(device, fs);
-    if (!pipeline) {
+    if (!pipeline || !pipeline_add || !pipeline_sub || !pipeline_mul) {
         snprintf(error, sizeof(error), "the pipeline was refused: %s", SDL_GetError());
         return -6;
     }
@@ -254,6 +268,10 @@ void GpuRenderer::deinit(void)
             }
             s = Sprite();
         }
+        if (iso_map.texture) {
+            SDL_ReleaseGPUTexture(device, iso_map.texture);
+            iso_map.texture = nullptr;
+        }
         for (Sprite &s : stones) {
             if (s.texture) {
                 SDL_ReleaseGPUTexture(device, s.texture);
@@ -277,6 +295,9 @@ void GpuRenderer::deinit(void)
         }
         if (pipeline) {
             SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
+            SDL_ReleaseGPUGraphicsPipeline(device, pipeline_add);
+            SDL_ReleaseGPUGraphicsPipeline(device, pipeline_sub);
+            SDL_ReleaseGPUGraphicsPipeline(device, pipeline_mul);
         }
         if (window) {
             SDL_ReleaseWindowFromGPUDevice(device, window);
@@ -380,8 +401,8 @@ void GpuRenderer::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, 
     if (vertices.size() + 6 > (size_t)MAX_VERTICES) {
         return;
     }
-    if (batches.empty() || batches.back().texture != tex) {
-        batches.push_back({tex, (int)vertices.size(), 0});
+    if (batches.empty() || batches.back().texture != tex || batches.back().mode != mode_now) {
+        batches.push_back({tex, (int)vertices.size(), 0, mode_now});
     }
     vertices.insert(vertices.end(), q, q + 6);
     batches.back().count += 6;
@@ -426,9 +447,9 @@ void GpuRenderer::fillrect(int xf, int yf, int xs, int ys, color_t col)
     rect(xf, yf, xs, ys, col, 255);
 }
 
-void GpuRenderer::dimrect(int xf, int yf, int xs, int ys, color_t)
+void GpuRenderer::dimrect(int xf, int yf, int xs, int ys, color_t col)
 {
-    rect(xf, yf, xs, ys, 0, 128); /* halfway to black */
+    rect(xf, yf, xs, ys, col, 128); /* halfway to the colour (what is already that colour stays) */
 }
 
 void GpuRenderer::showbox(int xf, int yf, int xs, int ys, color_t col)
@@ -441,7 +462,14 @@ void GpuRenderer::showbox(int xf, int yf, int xs, int ys, color_t col)
 
 void GpuRenderer::showbar(int xf, int yf, int xs, int ys, color_t col)
 {
-    rect(xf, yf, xs, ys, col, 170); /* the software renderer takes a third of the colour */
+    /* a third of what is there plus a third of the colour: multiply by 1/3, then add the colour / 3 */
+    const int r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
+
+    mode_now = 3;
+    rect(xf, yf, xs, ys, rgb(85, 85, 85), 255);
+    mode_now = 1;
+    rect(xf, yf, xs, ys, rgb(r / 3, g / 3, b / 3), 255);
+    mode_now = 0;
 }
 
 void GpuRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
@@ -640,6 +668,10 @@ void GpuRenderer::flip(void)
     SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
     for (size_t i = 0; i < canvas_batches; i++) {
         tb.texture = batches[i].texture;
+        SDL_BindGPUGraphicsPipeline(pass, batches[i].mode == 1   ? pipeline_add
+                                          : batches[i].mode == 2 ? pipeline_sub
+                                          : batches[i].mode == 3 ? pipeline_mul
+                                                                 : pipeline);
         SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
         SDL_DrawGPUPrimitives(pass, (Uint32)batches[i].count, 1, (Uint32)batches[i].first, 0);
     }
@@ -745,14 +777,131 @@ void GpuRenderer::savescreen(void)
 {
     want_dump = 1;
 }
-void GpuRenderer::alphaeffect_magic(int, int, int, int, int, int)
-{}
+/* the glow is one 64 x 64 quad above the tile: the shader makes the tent, the tint says what each channel
+   gets: nr's bits 1, 2, 4 add to red, green, blue and every bit takes half of that from the other two
+   (the software renderer's order, without its clamping between the two steps) */
+void GpuRenderer::alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff)
+{
+    int rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x;
+    int ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - 2 * 32;
+    const int bits = ((nr & 1) ? 1 : 0) + ((nr & 2) ? 1 : 0) + ((nr & 4) ? 1 : 0);
+    const float taken[3] = {bits / 2.0f, (float)bits, bits / 2.0f};
+    const int own[3] = {nr & 1, (nr >> 1) & 1, (nr >> 2) & 1};
+    unsigned char add[3], sub[3];
+    bool any_add = false, any_sub = false;
+
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
+    rx += xoff;
+    ry += yoff;
+    for (int i = 0; i < 3; i++) {
+        const float d = (float)own[i] - taken[i];
+
+        add[i] = (unsigned char)(d > 0 ? d * 127.0f : 0);
+        sub[i] = (unsigned char)(d < 0 ? -d * 127.0f : 0);
+        any_add |= add[i] != 0;
+        any_sub |= sub[i] != 0;
+    }
+    fx_now = 65536u | ((unsigned int)max(1, str) << 20);
+    if (any_sub) {
+        mode_now = 2;
+        quad(white, (float)rx, (float)ry, 64, 64, 0, 0, 1, 1, rgb(sub[0], sub[1], sub[2]), 255);
+    }
+    if (any_add) {
+        mode_now = 1;
+        quad(white, (float)rx, (float)ry, 64, 64, 0, 0, 1, 1, rgb(add[0], add[1], add[2]), 255);
+    }
+    mode_now = 0;
+    fx_now = 0;
+}
+
 void GpuRenderer::shadow_clear(void)
 {}
-void GpuRenderer::shadow(int, int, int, int, int)
-{}
-void GpuRenderer::show_iso_map(const color_t *, int, int, int, int, int, int, int)
-{}
+
+/* the sprite squashed to a quarter of its height, upside down, in half-dark black (the software renderer
+   darkens each pixel once through a shadow map; overlapping shadows darken twice here) */
+void GpuRenderer::shadow(int nr, int xpos, int ypos, int xoff, int yoff)
+{
+    if (!((nr >= 2000 && nr < 16336) || nr > 17360)) {
+        return;
+    }
+    const Sprite *sp = sprite(nr);
+    if (!sp) {
+        return;
+    }
+    const int xs = sp->w / 32, ys = sp->h / 32;
+    int rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
+    int ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - ys * 32;
+
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
+    rx += xoff;
+    ry += yoff + ys * 32 - 14;
+    quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)(ys * 8), 0, 1, 1, 0, 0, 128);
+}
+/* the map as the software renderer draws it: every pixel of the box asks which tile lies there (ui_iso_tile),
+   off the map is black; one small texture, filled on the CPU and put up as a quad */
+void GpuRenderer::show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom)
+{
+    if (w < 1 || h < 1) {
+        return;
+    }
+    if (!iso_map.texture || iso_map.w != w || iso_map.h != h) {
+        if (iso_map.texture) {
+            SDL_WaitForGPUIdle(device);
+            SDL_ReleaseGPUTexture(device, iso_map.texture);
+        }
+        iso_map.texture = make_texture(w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+        iso_map.w = w;
+        iso_map.h = h;
+    }
+    if (!iso_map.texture) {
+        return;
+    }
+    std::vector<unsigned char> pix((size_t)w * h * 4);
+
+    zoom = max(1, zoom);
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            int dx, dy;
+            color_t c = 0;
+
+            ui_iso_tile(x - w / 2, y - h / 2, zoom, &dx, &dy);
+            dx += px;
+            dy += py;
+            if (dx >= 0 && dx < 1024 && dy >= 0 && dy < 1024) {
+                c = src[dy + dx * 1024];
+            }
+            unsigned char *o = &pix[((size_t)y * w + x) * 4];
+            o[0] = (unsigned char)(c >> 16);
+            o[1] = (unsigned char)(c >> 8);
+            o[2] = (unsigned char)c;
+            o[3] = 255;
+        }
+    }
+    upload_pixels(device, iso_map.texture, pix.data(), w, h, swapchain_is_bgra(device, window));
+    quad(iso_map.texture, (float)sx, (float)sy, (float)w, (float)h, 0, 0, 1, 1, 0xFFFFFF, 255);
+}
 void GpuRenderer::cycle_gamma(void)
 {
     gamma_level += 250;

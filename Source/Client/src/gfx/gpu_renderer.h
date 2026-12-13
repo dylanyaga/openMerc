@@ -74,6 +74,7 @@ class GpuRenderer final : public Renderer {
     struct Batch { /* consecutive quads with one texture */
         SDL_GPUTexture *texture;
         int first, count;
+        int mode; /* 0 blended, 1 added, 2 subtracted (the spell glow), 3 multiplied (showbar) */
     };
     struct Sprite {
         SDL_GPUTexture *texture = nullptr;
@@ -96,7 +97,8 @@ class GpuRenderer final : public Renderer {
 
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;
-    SDL_GPUGraphicsPipeline *pipeline = nullptr;
+    SDL_GPUGraphicsPipeline *pipeline = nullptr, *pipeline_add = nullptr, *pipeline_sub = nullptr,
+                            *pipeline_mul = nullptr;
     SDL_GPUSampler *sampler = nullptr;
     SDL_GPUTexture *canvas = nullptr, *white = nullptr;
     SDL_GPUBuffer *vertex_buffer = nullptr;
@@ -107,8 +109,10 @@ class GpuRenderer final : public Renderer {
     std::vector<Vertex> vertices;
     std::vector<Batch> batches;
     std::vector<Sprite> sprites;
-    Sprite borders[5];       /* Border: gfx32/border_top.png, ..., divider.png */
-    Sprite stones[2];        /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    Sprite borders[5]; /* Border: gfx32/border_top.png, ..., divider.png */
+    Sprite iso_map;    /* the minimap's picture, remade every frame it is drawn */
+    Sprite stones[2];  /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    int mode_now = 0;
     unsigned int fx_now = 0; /* the effect of the quads being added */
     int gamma_level = 5000;
     int frames = 0, dump_at = -1, want_dump = 0;

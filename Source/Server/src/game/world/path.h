@@ -42,7 +42,12 @@ class Pathfinder {
     void add_bad_target(int x, int y);
 
   private:
-    static constexpr int MAXNODE = 4096;
+    /* a search takes at most this many nodes: the legacy cap for everyone
+       (NPCs keep their old budget) ... */
+    static constexpr int LEGACY_MAXNODE = 4096;
+    /* ... and a played character's click, which now reaches across the
+       whole 64x64 window, gets the pool's full size */
+    static constexpr int MAXNODE = 16384;
 
     struct Node {
         int x, y, dir;   // coordinates of current node and dir we originally came from

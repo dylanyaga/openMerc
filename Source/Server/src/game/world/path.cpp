@@ -346,8 +346,13 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
     if (c->temp == CT_GROLMY) {
         maxstep_ += 4000; // hack for grolmy (stunrun.c)
     }
-    if (maxstep_ > MAXNODE) {
-        maxstep_ = MAXNODE;
+    if (c.is_played()) {
+        maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 64 + 800;
+        if (maxstep_ > MAXNODE) {
+            maxstep_ = MAXNODE;
+        }
+    } else if (maxstep_ > LEGACY_MAXNODE) {
+        maxstep_ = LEGACY_MAXNODE;
     }
 
     tmp = astar(c->x, c->y, c->dir);

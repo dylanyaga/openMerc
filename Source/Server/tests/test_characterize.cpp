@@ -1133,7 +1133,10 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
         c.tptr = 0;
     };
     auto fold_item = [&](int in) {
-        fold_bytes(&world.items[in], sizeof(struct item));
+        std::string s;
+
+        stored_bytes((const unsigned char *)&world.items[in], item_record_fields, item_record_field_count, s);
+        fold_bytes(s.data(), s.size());
     };
     auto fold_pl = [&]() {
         /* whether a slot holds something: the numbers depend on the item pool */

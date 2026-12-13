@@ -28,6 +28,11 @@
 
 #define MAP_CHUNK 32
 
+struct map;
+
+/* the tile's fields, in record order, appended to out (see stored_bytes) */
+void map_stored_bytes(const struct map &m, std::string &out);
+
 class MapTable : public SlotTable {
   public:
     MapTable();

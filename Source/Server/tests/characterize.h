@@ -27,6 +27,9 @@
 #include <vector>
 
 #include "app/game.h"
+#include "storage/db/globals_db.h"
+#include "storage/db/map_db.h"
+#include "storage/db/record_fields.h"
 #include "Common/envelope.h"
 #include "Common/packet.h"
 #include "game/commands/command_parser.h"
@@ -107,6 +110,44 @@ inline void fold_bytes(Digest &d, const void *p, size_t n)
     for (size_t i = 0; i < n; i++) {
         d.h = (d.h ^ b[i]) * 0x100000001b3ULL;
     }
+}
+
+/* a record (or a run of them: n bytes) as its stored fields, in table order: the
+   digest does not depend on how the records are laid out in memory */
+template <class T, class F> inline void fold_stored(Digest &d, const T *p, size_t n, F stored)
+{
+    for (size_t k = 0; k < n / sizeof(T); k++) {
+        std::string s;
+
+        stored(p[k], s);
+        fold_bytes(d, s.data(), s.size());
+    }
+}
+inline void fold_bytes(Digest &d, const struct character *p, size_t n)
+{
+    fold_stored(d, p, n, [](const struct character &r, std::string &s) {
+        stored_bytes((const unsigned char *)&r, character_fields, character_field_count, s);
+    });
+}
+inline void fold_bytes(Digest &d, const struct item *p, size_t n)
+{
+    fold_stored(d, p, n, [](const struct item &r, std::string &s) {
+        stored_bytes((const unsigned char *)&r, item_record_fields, item_record_field_count, s);
+    });
+}
+inline void fold_bytes(Digest &d, const struct effect *p, size_t n)
+{
+    fold_stored(d, p, n, [](const struct effect &r, std::string &s) {
+        stored_bytes((const unsigned char *)&r, effect_record_fields, effect_record_field_count, s);
+    });
+}
+inline void fold_bytes(Digest &d, const struct global *p, size_t n)
+{
+    fold_stored(d, p, n, [](const struct global &r, std::string &s) { global_stored_bytes(r, s); });
+}
+inline void fold_bytes(Digest &d, const struct map *p, size_t n)
+{
+    fold_stored(d, p, n, [](const struct map &r, std::string &s) { map_stored_bytes(r, s); });
 }
 
 /* a made-up item in slot in: a worn item or a spell, with random modifiers */

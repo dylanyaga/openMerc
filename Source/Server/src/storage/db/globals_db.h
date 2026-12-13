@@ -25,6 +25,10 @@
 #include "storage/db/record_db.h"
 
 class BanList;
+struct global;
+
+/* the globals' fields, in table order, appended to out (see stored_bytes) */
+void global_stored_bytes(const struct global &g, std::string &out);
 
 /* game().world.globals as the one row of globals (GF_DIRTY too: set while a
    server runs, so a database left by a crash says so); loading keeps the

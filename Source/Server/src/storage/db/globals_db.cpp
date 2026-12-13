@@ -121,6 +121,11 @@ bool write_bans(Db &db, const unsigned char *bytes)
 
 } // namespace
 
+void global_stored_bytes(const struct global &g, std::string &out)
+{
+    stored_bytes((const unsigned char *)&g, global_fields, NG, out);
+}
+
 GlobalsTable::GlobalsTable() : copy_(sizeof(struct global))
 {}
 

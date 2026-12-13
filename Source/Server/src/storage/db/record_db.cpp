@@ -14,6 +14,8 @@
 /*
  * Records <-> database rows (record_db.h).
  */
+#include <algorithm>
+#include <map>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -278,6 +280,24 @@ void bind_fields(Stmt &st, int first, const unsigned char *rec, const Field *fs,
             st.bind_blob(k++, p, f.size);
             break;
         }
+    }
+}
+
+void stored_bytes(const unsigned char *rec, const Field *fs, size_t n, std::string &out)
+{
+    /* in record order: the fields by offset (a table lists them in its own order) */
+    static std::map<const Field *, std::vector<size_t>> order;
+    std::vector<size_t> &o = order[fs];
+
+    if (o.size() != n) {
+        o.resize(n);
+        for (size_t i = 0; i < n; i++) {
+            o[i] = i;
+        }
+        std::sort(o.begin(), o.end(), [fs](size_t a, size_t b) { return fs[a].offset < fs[b].offset; });
+    }
+    for (size_t i : o) {
+        out.append((const char *)rec + fs[i].offset, fs[i].size);
     }
 }
 

@@ -62,6 +62,10 @@ struct Field {
     size_t row_bytes;
 };
 
+/* the bytes of a record's fields, in table order, appended to out: a record
+   without whatever lies between its fields (tests digest records with it) */
+void stored_bytes(const unsigned char *rec, const Field *fs, size_t n, std::string &out);
+
 /* bytes per element; one element at <p> as a number, and back */
 size_t elem_size(Elem e);
 int64_t get_elem(const unsigned char *p, Elem e);

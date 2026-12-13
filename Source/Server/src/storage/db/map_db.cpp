@@ -97,6 +97,13 @@ std::vector<unsigned char> column(const unsigned char *tiles, const MapField &f)
 
 } // namespace
 
+void map_stored_bytes(const struct map &m, std::string &out)
+{
+    for (const MapField &f : fields) {
+        out.append((const char *)&m + f.offset, elem_size(f.elem));
+    }
+}
+
 MapTable::MapTable() : copy_(MAPSIZE)
 {}
 

@@ -45,23 +45,6 @@ void mouse_mapbox(int x, int y, int state)
 
     if (tx < client().layout.map_x0 * 32 + 12 || tx > client().layout.map_x1 * 32 + 20 ||
         ty < client().layout.map_y0 * 32 + 12 || ty > client().layout.map_y1 * 32 + 20) {
-        if (state == MS_LB_UP) {
-            tx /= 32;
-            ty /= 32;
-
-            if (ty == 17 && (tx == 2 || tx == 3)) {
-                client().input.xmove = 1;
-            }
-            if (tx == 17 && (ty == 6 || ty == 7)) {
-                client().input.xmove = 2;
-            }
-            if (ty == 17 && (tx == 27 || tx == 28)) {
-                client().input.xmove = 3;
-            }
-            if (tx == 17 && (ty == 31 || ty == 32)) {
-                client().input.xmove = 4;
-            }
-        }
         return;
     }
 

@@ -193,9 +193,9 @@ uint64_t sweep(int w, int h, int held, int step)
 TEST_CASE("input: the mouse at every pixel")
 {
     modern();
-    CHECK(sweep(1920, 1080, 0, 1) == 15759522796660488672ull);
+    CHECK(sweep(1920, 1080, 0, 1) == 9689372368038028256ull);
     modern();
-    CHECK(sweep(1920, 1080, 77, 1) == 7198333379452180659ull);
+    CHECK(sweep(1920, 1080, 77, 1) == 9681792031018543795ull);
 }
 
 TEST_CASE("input: a zoomed world is clicked where it is drawn")
@@ -256,4 +256,31 @@ TEST_CASE("layout: the wheel's zoom steps are whole sizes and stop at both ends"
         z = ui_next_zoom(z, -1);
     }
     CHECK(z == 0.5f);
+}
+
+TEST_CASE("input: a click beside the map, not on a panel, starts no autowalk")
+{
+    WithRenderer rr;
+    WithSocket net;
+    WithSound sound;
+    int outside = 0;
+
+    modern();
+    client().settings = Settings{};
+    client().world = WorldCopy{};
+    fill_world(0);
+    client().screen = ScreenState{};
+    app().init_done = 1;
+    for (int y = 0; y < 1080; y++) {
+        for (int x = 0; x < 1920; x++) {
+            if (ui_over_panel(x, y)) { /* the autowalk compass is a panel */
+                continue;
+            }
+            client().input.xmove = 0;
+            mouse(x, y, MS_LB_UP);
+            CHECK(client().input.xmove == 0);
+            outside++;
+        }
+    }
+    CHECK(outside > 100000);
 }

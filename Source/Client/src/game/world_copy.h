@@ -22,6 +22,10 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/client_map.h"
+#include "gfx/render.h"
+
+/* the minimap's marker for the player's own tile (white) */
+inline constexpr color_t XMAP_PLAYER = 0xFFFFFF;
 
 struct looks { /* a known character's name (lookup() in engine.cpp) */
     char known;
@@ -47,8 +51,8 @@ struct WorldCopy {
     int load = 0;   /* the server's load in percent (the Status message) */
 
     /* the map seen so far, for the minimap (engine.cpp eng_display) */
-    unsigned short xmap[1024 * 1024] = {};
-    int xm_flag = 1; /* xmap is cleared at the first frame */
+    color_t xmap[1024 * 1024] = {}; /* the minimap: a colour per tile, 0 = unknown */
+    int xm_flag = 1;                /* xmap is cleared at the first frame */
 };
 
 #endif

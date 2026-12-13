@@ -45,7 +45,7 @@ struct DrawItem {
 struct MapColour { /* xmap[index] = the average colour of sprite */
     int index = 0;
     int sprite = 0;
-    bool only_if_unset = false; /* floor: only where nothing (or the marker 0xffff) is yet */
+    bool only_if_unset = false; /* floor: only where nothing (or the player's marker) is yet */
 };
 
 struct DrawList {

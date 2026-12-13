@@ -446,7 +446,7 @@ void eng_display(int init) // optimize me!!!!!
 
     if (init) {
         if (mapx < 1024 && mapy < 1024) { /* the middle tile's position comes from the Origin message */
-            client().world.xmap[mapy + mapx * 1024] = 0xffff;
+            client().world.xmap[mapy + mapx * 1024] = XMAP_PLAYER;
         }
 
         /* the map as the world is seen, filling its box */

@@ -36,6 +36,11 @@ constexpr color_t rgb565(int r5, int g6, int b5)
 {
     return rgb((r5 << 3) | (r5 >> 2), (g6 << 2) | (g6 >> 4), (b5 << 3) | (b5 >> 2));
 }
+/* the same from a finished 565 pixel */
+constexpr color_t from565(unsigned short p)
+{
+    return rgb565((p >> 11) & 31, (p >> 5) & 63, p & 31);
+}
 constexpr color_t COL_BLACK = 0, COL_RED = rgb(255, 0, 0), COL_GREEN = rgb(0, 255, 0), COL_BLUE = rgb(0, 0, 255),
                   COL_YELLOW = rgb(255, 255, 0);
 
@@ -71,8 +76,8 @@ class Renderer {
     virtual void shadow(int nr, int xpos, int ypos, int xoff, int yoff) = 0;
     /* the minimap in the isometric view of the world: the w x h box at sx/sy shows the 1024x1024
        map src (indexed y + x * 1024) around tile px/py, a tile 2 * zoom pixels wide and zoom high */
-    virtual void show_iso_map(const unsigned short *src, int px, int py, int sx, int sy, int w, int h, int zoom) = 0;
-    virtual int get_avgcol(int nr) = 0;
+    virtual void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) = 0;
+    virtual color_t get_avgcol(int nr) = 0; /* the sprite's average colour, 0 = none */
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
     virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;
     virtual void puttext(int x, int y, int font, const char *text) = 0;

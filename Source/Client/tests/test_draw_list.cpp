@@ -56,7 +56,7 @@ struct CallRenderer : NullRenderer {
     {
         calls.push_back({'t', x, y, font, xoff, yoff, 0, text});
     }
-    int get_avgcol(int nr) override
+    color_t get_avgcol(int nr) override
     {
         calls.push_back({'c', nr, 0, 0, 0, 0, 0, ""});
         return 1000 + nr;
@@ -254,7 +254,7 @@ TEST_CASE("draw list: a floor colour is kept when the cell already holds one")
     gather_world(l, 1);
     apply_map_colours(l, r);
     CHECK(client().world.xmap[t[0].y + t[0].x * 1024] == 77);
-    client().world.xmap[t[0].y + t[0].x * 1024] = 0xffff; /* the player's marker is replaced */
+    client().world.xmap[t[0].y + t[0].x * 1024] = XMAP_PLAYER; /* the player's marker is replaced */
     apply_map_colours(l, r);
     CHECK(client().world.xmap[t[0].y + t[0].x * 1024] == 1011);
 }

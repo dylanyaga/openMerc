@@ -630,9 +630,9 @@ void SoftwareRenderer::flip(void)
    Helper routines for render_load_bitmap
    ------------- */
 
-int SoftwareRenderer::get_avgcol(int nr)
+color_t SoftwareRenderer::get_avgcol(int nr)
 {
-    return cache.get_avgcol(nr);
+    return from565((unsigned short)cache.get_avgcol(nr));
 }
 
 void SoftwareRenderer::invalidate_cache(void)
@@ -906,7 +906,7 @@ int SoftwareRenderer::isvisible(void)
    (x + 1) is one tile width right and half a height down, a tile north (y + 1)
    right and up. Each pixel of the box asks which tile lies there, so the box
    is full whatever the zoom; what is off the map is black. */
-void SoftwareRenderer::show_iso_map(const unsigned short *src, int px, int py, int sx, int sy, int w, int h, int zoom)
+void SoftwareRenderer::show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom)
 {
     unsigned short *dst;
     int x, y;
@@ -931,7 +931,8 @@ void SoftwareRenderer::show_iso_map(const unsigned short *src, int px, int py, i
             if (sx + x < 0 || sx + x >= MAXX) {
                 continue;
             }
-            dst[(y + sy) * MAXX + sx + x] = wx >= 0 && wx < 1024 && wy >= 0 && wy < 1024 ? src[wy + wx * 1024] : 0;
+            dst[(y + sy) * MAXX + sx + x] =
+                    wx >= 0 && wx < 1024 && wy >= 0 && wy < 1024 ? to565(src[wy + wx * 1024]) : 0;
         }
     }
     render_release_ptr(sur2);

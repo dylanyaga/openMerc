@@ -367,10 +367,10 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
 void apply_map_colours(const DrawList &list, Renderer &renderer)
 {
     for (const MapColour &c : list.colours) {
-        unsigned short &cell = client().world.xmap[c.index];
+        color_t &cell = client().world.xmap[c.index];
 
-        if (!c.only_if_unset || !cell || cell == 0xffff) {
-            cell = (unsigned short)renderer.get_avgcol(c.sprite);
+        if (!c.only_if_unset || !cell || cell == XMAP_PLAYER) {
+            cell = renderer.get_avgcol(c.sprite);
         }
     }
 }

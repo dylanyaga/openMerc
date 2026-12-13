@@ -785,7 +785,7 @@ void GpuRenderer::alphaeffect_magic(int nr, int str, int xpos, int ypos, int xof
     int rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x;
     int ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - 2 * 32;
     const int bits = ((nr & 1) ? 1 : 0) + ((nr & 2) ? 1 : 0) + ((nr & 4) ? 1 : 0);
-    const float taken[3] = {bits / 2.0f, (float)bits, bits / 2.0f};
+    const float taken[3] = {bits / 2.0f, bits / 2.0f, bits / 2.0f}; /* green's 6 bits make its steps half as big */
     const int own[3] = {nr & 1, (nr >> 1) & 1, (nr >> 2) & 1};
     unsigned char add[3], sub[3];
     bool any_add = false, any_sub = false;

@@ -48,6 +48,13 @@ constexpr color_t COL_BLACK = 0, COL_RED = rgb(255, 0, 0), COL_GREEN = rgb(0, 25
 inline constexpr int RED = 0xF800, GREEN = 0x07E0, BLUE = 0x001F;
 inline constexpr int RGBM = 0;
 
+/* the stone the interface is made of: the panels and the chat are red, the
+   backgrounds (the side columns, the setup screen's box) navy */
+enum class Stone {
+    Red,
+    Navy
+};
+
 class Renderer {
   public:
     virtual ~Renderer() = default;
@@ -66,7 +73,8 @@ class Renderer {
     virtual void showbox(int xf, int yf, int xs, int ys, color_t col) = 0;
     virtual void showbar(int xf, int yf, int xs, int ys, color_t col) = 0;
     virtual void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) = 0;
-    virtual void sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) = 0;
+    /* the box dx,dy,w,h filled with the repeating stone */
+    virtual void stone_rect(Stone stone, int dx, int dy, int w, int h) = 0;
     virtual void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) = 0;
     virtual void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) = 0;
     virtual void copyspritex(int nr, int xpos, int ypos, int effect) = 0;

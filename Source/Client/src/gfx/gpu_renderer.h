@@ -15,14 +15,18 @@
  * GpuRenderer: the Renderer that draws on the GPU (SDL3's SDL_GPU API,
  * SPIR-V shaders, so Vulkan on every OS), started with -g. It owns the
  * device and presents its own frames; the window comes from the platform
- * (video_init_gpu). The skeleton so far: the device, the swapchain, a cleared
- * frame each flip(); the drawing calls do nothing yet, the sprites come from
- * the PNGs in gfx32/.
+ * (video_init_gpu). The frame is collected as coloured, textured quads
+ * (sprites are RGBA textures made from the PNGs in gfx32/, loaded when first
+ * drawn), drawn by flip() into a canvas-sized texture, which is then put
+ * on the window (the whole-number scale or the largest fit, nearest filter).
+ * Not drawn yet: light and colour effects, the shadow, the spell glow and the
+ * minimap.
  */
 #ifndef OPENMERC_GPU_RENDERER_H
 #define OPENMERC_GPU_RENDERER_H
 
 #include <SDL3/SDL.h>
+#include <vector>
 #include "gfx/render.h"
 
 class GpuRenderer final : public Renderer {
@@ -41,7 +45,7 @@ class GpuRenderer final : public Renderer {
     void showbox(int xf, int yf, int xs, int ys, color_t col) override;
     void showbar(int xf, int yf, int xs, int ys, color_t col) override;
     void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
-    void sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
+    void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
     void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) override;
     void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) override;
     void copyspritex(int nr, int xpos, int ypos, int effect) override;
@@ -61,10 +65,48 @@ class GpuRenderer final : public Renderer {
     void init_failure_text(int code, char *buf, int len) override;
 
   private:
+    struct Vertex {
+        float x, y, u, v;         /* canvas pixels, texture position 0..1 */
+        unsigned char r, g, b, a; /* tint, multiplies the texture */
+    };
+    struct Batch { /* consecutive quads with one texture */
+        SDL_GPUTexture *texture;
+        int first, count;
+    };
+    struct Sprite {
+        SDL_GPUTexture *texture = nullptr;
+        int w = 0, h = 0; /* pixels */
+        color_t avg = 0;
+        bool tried = false;
+    };
+
+    const Sprite *sprite(int nr);
+    const Sprite *load_sprite(Sprite &sp, const char *path);
+    SDL_GPUTexture *make_texture(int w, int h, SDL_GPUTextureUsageFlags usage);
+    void quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
+              color_t col, int alpha);
+    void rect(int x, int y, int w, int h, color_t col, int alpha);
+    void sprite_part(const Sprite *sp, int sx, int sy, int sw, int sh, float x, float y, float w, float h,
+                     color_t tint);
+    void sprite_repeat(const Sprite *sp, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h, color_t tint);
+    void dump_canvas(void);
+    void make_canvas(void);
+
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;
+    SDL_GPUGraphicsPipeline *pipeline = nullptr;
+    SDL_GPUSampler *sampler = nullptr;
+    SDL_GPUTexture *canvas = nullptr, *white = nullptr;
+    SDL_GPUBuffer *vertex_buffer = nullptr;
+    SDL_GPUTransferBuffer *transfer = nullptr;
     int canvas_w = 0, canvas_h = 0;
     char error[256] = "";
+
+    std::vector<Vertex> vertices;
+    std::vector<Batch> batches;
+    std::vector<Sprite> sprites;
+    Sprite stones[2]; /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
+    int frames = 0, dump_at = -1, want_dump = 0;
 };
 
 #endif

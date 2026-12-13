@@ -41,7 +41,7 @@ class SoftwareRenderer final : public Renderer {
     void showbox(int xf, int yf, int xs, int ys, color_t col) override;
     void showbar(int xf, int yf, int xs, int ys, color_t col) override;
     void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
-    void sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
+    void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
     void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) override;
     void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) override;
     void copyspritex(int nr, int xpos, int ypos, int effect) override;
@@ -64,6 +64,7 @@ class SoftwareRenderer final : public Renderer {
     const unsigned short *frame(void);
 
   private:
+    void sprite_rect_navy(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
     void render_clear(void);
     int render_copytile(int nr, int x, int y, SURFACE sur, int mapcheck);
     void render_alphaeffect_magic_1(int nr, int str, int xpos, int ypos, int xoff, int yoff);

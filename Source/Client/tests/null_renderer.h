@@ -57,7 +57,7 @@ class NullRenderer : public Renderer {
     {}
     void sprite_rect(int, int, int, int, int, int, int, int, int) override
     {}
-    void sprite_rect_navy(int, int, int, int, int, int, int, int, int) override
+    void stone_rect(Stone, int, int, int, int) override
     {}
     void tile_sprite(int, int, int, int, int, int) override
     {}

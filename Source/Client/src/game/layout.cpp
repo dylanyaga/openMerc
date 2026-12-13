@@ -365,8 +365,7 @@ static void inventory_frame(void)
 /* a panel of the frame's stone with its gold border */
 void ui_draw_box(int x, int y, int w, int h)
 {
-    app().renderer->sprite_rect(FRAME, 505, 5, 270, 204, x, y, w,
-                                h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    app().renderer->stone_rect(Stone::Red, x, y, w, h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
     app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);           /* top */
     app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2); /* bottom */
     app().renderer->sprite_rect(FRAME, 497, 20, 2, 100, x, y, 2, h);          /* left */
@@ -391,8 +390,7 @@ static void log_frame(void)
     Layout &l = client().layout;
     int x = l.panels[UI_LOG].x, y = l.panels[UI_LOG].y, w = l.panels[UI_LOG].w, h = l.panels[UI_LOG].h;
 
-    app().renderer->sprite_rect(FRAME, 505, 5, 270, 204, x, y, w,
-                                h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    app().renderer->stone_rect(Stone::Red, x, y, w, h); /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
     app().renderer->sprite_rect(FRAME, 500, 0, 100, 2, x, y, w, 2);            /* top */
     app().renderer->sprite_rect(FRAME, 500, 239, 100, 2, x, y + h - 2, w, 2);  /* bottom */
     app().renderer->sprite_rect(FRAME, 520, 226, 100, 1, x, y + h - 14, w, 1); /* above the input line */
@@ -432,9 +430,9 @@ void ui_draw_frame(void)
 
     x0 = l.panels[UI_WORN].x - 4;
 
-    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, 0, 0, LEFT_W, app().renderer->height()); /* left column */
-    app().renderer->sprite_rect_navy(FRAME, 505, 5, 270, 204, x0, 0, app().renderer->width() - x0,
-                                     app().renderer->height()); /* right column */
+    app().renderer->stone_rect(Stone::Navy, 0, 0, LEFT_W, app().renderer->height()); /* left column */
+    app().renderer->stone_rect(Stone::Navy, x0, 0, app().renderer->width() - x0,
+                               app().renderer->height()); /* right column */
     stats_frame();
     minimap_frame();
     character_frame();

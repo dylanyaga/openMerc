@@ -1325,6 +1325,16 @@ void SoftwareRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int d
     render_release_ptr(sur2);
 }
 
+/* the stone is cut from the frame sprite (1) at 505,5, 3 x 2 of its 90 x 102 repeat */
+void SoftwareRenderer::stone_rect(Stone stone, int dx, int dy, int w, int h)
+{
+    if (stone == Stone::Navy) {
+        sprite_rect_navy(1, 505, 5, 270, 204, dx, dy, w, h);
+    } else {
+        sprite_rect(1, 505, 5, 270, 204, dx, dy, w, h);
+    }
+}
+
 /* render_sprite_rect for the frame's red stone, drawn in the frame's navy:
    the navy around the classic world view is the same stone, darker and
    blue (its blue level is the stone's red level less 2, at most 5 of 31);

@@ -234,6 +234,8 @@ package: $(EXE)
 	done
 	cp -u res/mouse.cur res/cursor*.cur $(PKG)/cursors/
 	cp -u res/setup_back.png $(PKG)/gfx/00005.png
+	cp -u res/setup_back.png $(PKG)/gfx32/00005.png
+	cp -u res/textures/stone_red.png res/textures/stone_navy.png $(PKG)/gfx32/
 ifeq ($(PLAT),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(PKG)/
 	cp -u $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt

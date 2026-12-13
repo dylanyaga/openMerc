@@ -14,13 +14,126 @@
 #include "core/compat.h"
 #include "app/app.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "platform/platform.h"
+#include "core/common.h"
+#include "core/client.h"
+#include "app/client_root.h"
 #include "gfx/gpu_renderer.h"
+#include "gfx/shaders/sprite_shaders.h"
+
+static const int MAX_VERTICES = 1 << 20; /* 174,762 quads a frame */
+
+static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, const unsigned char *code, size_t size,
+                                  int samplers, int uniforms)
+{
+    SDL_GPUShaderCreateInfo info = {};
+
+    info.code = code;
+    info.code_size = size;
+    info.entrypoint = "main";
+    info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    info.stage = stage;
+    info.num_samplers = (Uint32)samplers;
+    info.num_uniform_buffers = (Uint32)uniforms;
+    return SDL_CreateGPUShader(dev, &info);
+}
+
+SDL_GPUTexture *GpuRenderer::make_texture(int w, int h, SDL_GPUTextureUsageFlags usage)
+{
+    SDL_GPUTextureCreateInfo info = {};
+
+    info.type = SDL_GPU_TEXTURETYPE_2D;
+    info.format = SDL_GetGPUSwapchainTextureFormat(device, window); /* the canvas and the sprites alike */
+    info.usage = usage;
+    info.width = (Uint32)w;
+    info.height = (Uint32)h;
+    info.layer_count_or_depth = 1;
+    info.num_levels = 1;
+    return SDL_CreateGPUTexture(device, &info);
+}
+
+/* the sprites are RGBA bytes; the swapchain is often BGRA: the texture is made in that format and the pixels
+   swapped when they go up, so one pipeline serves the canvas and the sprites */
+static bool swapchain_is_bgra(SDL_GPUDevice *dev, SDL_Window *win)
+{
+    SDL_GPUTextureFormat f = SDL_GetGPUSwapchainTextureFormat(dev, win);
+
+    return f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM || f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB;
+}
+
+static void upload_pixels(SDL_GPUDevice *dev, SDL_GPUTexture *tex, const unsigned char *rgba, int w, int h, bool bgra)
+{
+    SDL_GPUTransferBufferCreateInfo ti = {};
+    SDL_GPUTransferBuffer *tb;
+    unsigned char *map;
+    SDL_GPUCommandBuffer *cmd;
+    SDL_GPUCopyPass *pass;
+    SDL_GPUTextureTransferInfo src = {};
+    SDL_GPUTextureRegion dst = {};
+    size_t n = (size_t)w * h;
+
+    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    ti.size = (Uint32)(n * 4);
+    tb = SDL_CreateGPUTransferBuffer(dev, &ti);
+    if (!tb) {
+        return;
+    }
+    map = (unsigned char *)SDL_MapGPUTransferBuffer(dev, tb, false);
+    if (map) {
+        if (bgra) {
+            for (size_t i = 0; i < n; i++) {
+                map[i * 4 + 0] = rgba[i * 4 + 2];
+                map[i * 4 + 1] = rgba[i * 4 + 1];
+                map[i * 4 + 2] = rgba[i * 4 + 0];
+                map[i * 4 + 3] = rgba[i * 4 + 3];
+            }
+        } else {
+            memcpy(map, rgba, n * 4);
+        }
+        SDL_UnmapGPUTransferBuffer(dev, tb);
+        cmd = SDL_AcquireGPUCommandBuffer(dev);
+        pass = SDL_BeginGPUCopyPass(cmd);
+        src.transfer_buffer = tb;
+        dst.texture = tex;
+        dst.w = (Uint32)w;
+        dst.h = (Uint32)h;
+        dst.d = 1;
+        SDL_UploadToGPUTexture(pass, &src, &dst, false);
+        SDL_EndGPUCopyPass(pass);
+        SDL_SubmitGPUCommandBuffer(cmd);
+    }
+    SDL_ReleaseGPUTransferBuffer(dev, tb);
+}
+
+void GpuRenderer::make_canvas(void)
+{
+    if (canvas) {
+        SDL_ReleaseGPUTexture(device, canvas);
+    }
+    canvas = make_texture(canvas_w, canvas_h, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
+}
 
 int GpuRenderer::init(int x, int y)
 {
+    SDL_GPUShader *vs, *fs;
+    SDL_GPUGraphicsPipelineCreateInfo pi = {};
+    SDL_GPUColorTargetDescription ctd = {};
+    SDL_GPUVertexBufferDescription vb = {};
+    SDL_GPUVertexAttribute attr[3] = {};
+    SDL_GPUSamplerCreateInfo si = {};
+    SDL_GPUBufferCreateInfo bi = {};
+    SDL_GPUTransferBufferCreateInfo ti = {};
+    const unsigned char px[4] = {255, 255, 255, 255};
+
     canvas_w = x;
     canvas_h = y;
+    if (getenv("OPENMERC_GPU_DUMP")) {
+        dump_at = atoi(getenv("OPENMERC_GPU_DUMP"));
+    }
+    sprites.assign((size_t)(MAXSPRITE), Sprite());
+    vertices.reserve(1 << 16);
 
     window = (SDL_Window *)app().platform->video_init_gpu(x, y);
     if (!window) {
@@ -41,25 +154,129 @@ int GpuRenderer::init(int x, int y)
     if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
         SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_IMMEDIATE);
     }
+
+    vs = make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
+    fs = make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, sprite_frag_spv, sizeof(sprite_frag_spv), 1, 0);
+    if (!vs || !fs) {
+        snprintf(error, sizeof(error), "the shaders were refused: %s", SDL_GetError());
+        return -5;
+    }
+    vb.slot = 0;
+    vb.pitch = sizeof(Vertex);
+    vb.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
+    attr[0].location = 0;
+    attr[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
+    attr[0].offset = 0;
+    attr[1].location = 1;
+    attr[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
+    attr[1].offset = 8;
+    attr[2].location = 2;
+    attr[2].format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM;
+    attr[2].offset = 16;
+    ctd.format = SDL_GetGPUSwapchainTextureFormat(device, window);
+    ctd.blend_state.enable_blend = true; /* straight alpha */
+    ctd.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+    ctd.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
+    ctd.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    ctd.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    ctd.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+    pi.vertex_shader = vs;
+    pi.fragment_shader = fs;
+    pi.vertex_input_state.vertex_buffer_descriptions = &vb;
+    pi.vertex_input_state.num_vertex_buffers = 1;
+    pi.vertex_input_state.vertex_attributes = attr;
+    pi.vertex_input_state.num_vertex_attributes = 3;
+    pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+    pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+    pi.target_info.color_target_descriptions = &ctd;
+    pi.target_info.num_color_targets = 1;
+    pipeline = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    SDL_ReleaseGPUShader(device, vs);
+    SDL_ReleaseGPUShader(device, fs);
+    if (!pipeline) {
+        snprintf(error, sizeof(error), "the pipeline was refused: %s", SDL_GetError());
+        return -6;
+    }
+
+    si.min_filter = si.mag_filter = SDL_GPU_FILTER_NEAREST;
+    si.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
+    si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
+    sampler = SDL_CreateGPUSampler(device, &si);
+
+    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    bi.size = (Uint32)(MAX_VERTICES * sizeof(Vertex));
+    vertex_buffer = SDL_CreateGPUBuffer(device, &bi);
+    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    ti.size = bi.size;
+    transfer = SDL_CreateGPUTransferBuffer(device, &ti);
+
+    white = make_texture(1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    if (!sampler || !vertex_buffer || !transfer || !white) {
+        snprintf(error, sizeof(error), "GPU resources: %s", SDL_GetError());
+        return -7;
+    }
+    upload_pixels(device, white, px, 1, 1, false);
+    make_canvas();
+    if (!canvas) {
+        snprintf(error, sizeof(error), "the canvas texture: %s", SDL_GetError());
+        return -8;
+    }
     return 0;
 }
 
 int GpuRenderer::resize(int w, int h, int integer_scale)
 {
-    canvas_w = w;
-    canvas_h = h;
+    if (w != canvas_w || h != canvas_h) {
+        canvas_w = w;
+        canvas_h = h;
+        make_canvas();
+    }
     return app().platform->video_resize(w, h, integer_scale);
 }
 
 void GpuRenderer::deinit(void)
 {
     if (device) {
+        SDL_WaitForGPUIdle(device);
+        for (Sprite &s : sprites) {
+            if (s.texture) {
+                SDL_ReleaseGPUTexture(device, s.texture);
+            }
+        }
+        for (Sprite &s : stones) {
+            if (s.texture) {
+                SDL_ReleaseGPUTexture(device, s.texture);
+            }
+            s = Sprite();
+        }
+        if (white) {
+            SDL_ReleaseGPUTexture(device, white);
+        }
+        if (canvas) {
+            SDL_ReleaseGPUTexture(device, canvas);
+        }
+        if (transfer) {
+            SDL_ReleaseGPUTransferBuffer(device, transfer);
+        }
+        if (vertex_buffer) {
+            SDL_ReleaseGPUBuffer(device, vertex_buffer);
+        }
+        if (sampler) {
+            SDL_ReleaseGPUSampler(device, sampler);
+        }
+        if (pipeline) {
+            SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
+        }
         if (window) {
             SDL_ReleaseWindowFromGPUDevice(device, window);
         }
         SDL_DestroyGPUDevice(device);
         device = nullptr;
     }
+    sprites.clear();
+    white = canvas = nullptr;
     window = nullptr;
     app().platform->video_deinit();
 }
@@ -69,30 +286,414 @@ int GpuRenderer::isvisible(void)
     return app().platform->window_visible();
 }
 
-/* the frame: so far only a cleared window (dark blue where the game will be) */
+/* ---- sprites ---- */
+
+/* sprite nr as a texture, loaded from gfx32/NNNNN.png when first wanted; NULL if it has none */
+const GpuRenderer::Sprite *GpuRenderer::sprite(int nr)
+{
+    char path[256 + 32];
+
+    if (nr <= 0 || nr >= (int)sprites.size()) {
+        return nullptr;
+    }
+    snprintf(path, sizeof(path), "%sgfx32/%05d.png", app().data_dir, nr);
+    return load_sprite(sprites[(size_t)nr], path);
+}
+
+/* sp's texture from the PNG at path, once (a missing file is not looked for again) */
+const GpuRenderer::Sprite *GpuRenderer::load_sprite(Sprite &sp, const char *path)
+{
+    SDL_Surface *s, *c;
+
+    if (sp.tried) {
+        return sp.texture ? &sp : nullptr;
+    }
+    sp.tried = true;
+    s = SDL_LoadPNG(path);
+    if (!s) {
+        return nullptr;
+    }
+    c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
+    SDL_DestroySurface(s);
+    if (!c) {
+        return nullptr;
+    }
+    sp.w = c->w;
+    sp.h = c->h;
+    sp.texture = make_texture(sp.w, sp.h, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    if (sp.texture) {
+        const unsigned char *p = (const unsigned char *)c->pixels;
+        long long r = 0, g = 0, b = 0, n = 0;
+        unsigned char *flat = (unsigned char *)malloc((size_t)sp.w * sp.h * 4);
+
+        if (flat) { /* the surface rows may be padded */
+            for (int y = 0; y < sp.h; y++) {
+                memcpy(flat + (size_t)y * sp.w * 4, p + (size_t)y * c->pitch, (size_t)sp.w * 4);
+            }
+            for (size_t i = 0; i < (size_t)sp.w * sp.h; i++) {
+                if (flat[i * 4 + 3]) {
+                    r += flat[i * 4];
+                    g += flat[i * 4 + 1];
+                    b += flat[i * 4 + 2];
+                    n++;
+                }
+            }
+            if (n) {
+                sp.avg = rgb((int)(r / n), (int)(g / n), (int)(b / n));
+            }
+            upload_pixels(device, sp.texture, flat, sp.w, sp.h, swapchain_is_bgra(device, window));
+            free(flat);
+        }
+    }
+    SDL_DestroySurface(c);
+    return sp.texture ? &sp : nullptr;
+}
+
+color_t GpuRenderer::get_avgcol(int nr)
+{
+    const Sprite *sp = sprite(nr);
+
+    return sp ? sp->avg : 0;
+}
+
+/* ---- the frame's quads ---- */
+
+void GpuRenderer::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
+                       color_t col, int alpha)
+{
+    const unsigned char r = (unsigned char)(col >> 16), g = (unsigned char)(col >> 8), b = (unsigned char)col;
+    const unsigned char a = (unsigned char)alpha;
+    const Vertex q[6] = {{x, y, u0, v0, r, g, b, a},         {x + w, y, u1, v0, r, g, b, a},
+                         {x, y + h, u0, v1, r, g, b, a},     {x + w, y, u1, v0, r, g, b, a},
+                         {x + w, y + h, u1, v1, r, g, b, a}, {x, y + h, u0, v1, r, g, b, a}};
+
+    if (vertices.size() + 6 > (size_t)MAX_VERTICES) {
+        return;
+    }
+    if (batches.empty() || batches.back().texture != tex) {
+        batches.push_back({tex, (int)vertices.size(), 0});
+    }
+    vertices.insert(vertices.end(), q, q + 6);
+    batches.back().count += 6;
+}
+
+void GpuRenderer::rect(int x, int y, int w, int h, color_t col, int alpha)
+{
+    if (w > 0 && h > 0) {
+        quad(white, (float)x, (float)y, (float)w, (float)h, 0, 0, 1, 1, col, alpha);
+    }
+}
+
+/* the part sx,sy,sw,sh (pixels) of sprite nr, stretched over x,y,w,h */
+void GpuRenderer::sprite_part(const Sprite *sp, int sx, int sy, int sw, int sh, float x, float y, float w, float h,
+                              color_t tint)
+{
+    if (!sp || sw < 1 || sh < 1) {
+        return;
+    }
+    quad(sp->texture, x, y, w, h, (float)sx / (float)sp->w, (float)sy / (float)sp->h, (float)(sx + sw) / (float)sp->w,
+         (float)(sy + sh) / (float)sp->h, tint, 255);
+}
+
+/* the part repeated over the rectangle, the last repeats cut off */
+void GpuRenderer::sprite_repeat(const Sprite *sp, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h,
+                                color_t tint)
+{
+    if (sw < 1 || sh < 1) {
+        return;
+    }
+    for (int y = 0; y < h; y += sh) {
+        for (int x = 0; x < w; x += sw) {
+            int pw = min(sw, w - x), ph = min(sh, h - y);
+
+            sprite_part(sp, sx, sy, pw, ph, (float)(dx + x), (float)(dy + y), (float)pw, (float)ph, tint);
+        }
+    }
+}
+
+void GpuRenderer::fillrect(int xf, int yf, int xs, int ys, color_t col)
+{
+    rect(xf, yf, xs, ys, col, 255);
+}
+
+void GpuRenderer::dimrect(int xf, int yf, int xs, int ys, color_t)
+{
+    rect(xf, yf, xs, ys, 0, 128); /* halfway to black */
+}
+
+void GpuRenderer::showbox(int xf, int yf, int xs, int ys, color_t col)
+{
+    rect(xf, yf, xs + 1, 1, col, 255);
+    rect(xf, yf + ys, xs + 1, 1, col, 255);
+    rect(xf, yf, 1, ys + 1, col, 255);
+    rect(xf + xs, yf, 1, ys + 1, col, 255);
+}
+
+void GpuRenderer::showbar(int xf, int yf, int xs, int ys, color_t col)
+{
+    rect(xf, yf, xs, ys, col, 170); /* the software renderer takes a third of the colour */
+}
+
+void GpuRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+{
+    sprite_repeat(sprite(nr), sx, sy, sw, sh, dx, dy, w, h, 0xFFFFFF);
+}
+
+/* the stone's own pictures (res/textures, copied to gfx32/): one 90 x 102 repeat each */
+void GpuRenderer::stone_rect(Stone stone, int dx, int dy, int w, int h)
+{
+    char path[256 + 32];
+    Sprite &sp = stones[stone == Stone::Navy ? 1 : 0];
+
+    snprintf(path, sizeof(path), "%sgfx32/stone_%s.png", app().data_dir, stone == Stone::Navy ? "navy" : "red");
+    if (load_sprite(sp, path)) {
+        sprite_repeat(&sp, 0, 0, sp.w, sp.h, dx, dy, w, h, 0xFFFFFF);
+    }
+}
+
+void GpuRenderer::tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
+{
+    const int grey = shade == 1 ? 191 : shade == 2 ? 128 : 255;
+
+    sprite_repeat(sprite(nr), sx, sy, w, h, 0, 0, canvas_w, canvas_h, rgb(grey, grey, grey));
+}
+
+void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
+{
+    const Sprite *sp = sprite(nr);
+    int rx, ry;
+
+    (void)effect; /* light and colour effects: later */
+    if (!sp) {
+        return;
+    }
+    const int xs = sp->w / 32, ys = sp->h / 32;
+
+    rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - ys * 32;
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
+    rx += xoff;
+    ry += yoff;
+    quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1, 0xFFFFFF, 255);
+}
+
+void GpuRenderer::copyspritex(int nr, int xpos, int ypos, int effect)
+{
+    copyspritex_scaled(nr, xpos, ypos, effect, 1);
+}
+
+void GpuRenderer::copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
+{
+    const Sprite *sp = sprite(nr);
+
+    (void)effect;
+    if (sp) {
+        quad(sp->texture, (float)xpos, (float)ypos, (float)(sp->w * scale), (float)(sp->h * scale), 0, 0, 1, 1,
+             0xFFFFFF, 255);
+    }
+}
+
+/* the fonts (sprites 700..703): glyph c is 6 x 9 pixels at (c * 6, 1) */
+void GpuRenderer::put_char(int xpos, int ypos, char font, int c)
+{
+    if (c < 32 || c > 127 || font < 0 || font > 3) {
+        return;
+    }
+    sprite_part(sprite(700 + font), (c - 32) * 6, 1, 6, 9, (float)xpos, (float)ypos, 6, 9, 0xFFFFFF);
+}
+
+void GpuRenderer::gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)
+{
+    int rx, ry, len;
+
+    len = (int)strlen(text);
+    rx = (xpos / 2) + (ypos / 2) + 32 - ((len * 5) / 2) + client().layout.view_x;
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - 64;
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
+    rx += xoff;
+    ry += yoff;
+    while (*text) {
+        if (rx < 0 || rx > canvas_w - 7 || ry < 0 || ry > canvas_h - 10) {
+            return;
+        }
+        put_char(rx, ry, (char)font, *text);
+        text++;
+        rx += 6;
+    }
+}
+
+void GpuRenderer::puttext(int x, int y, int font, const char *text)
+{
+    while (*text) {
+        put_char(x, y, (char)font, *text);
+        text++;
+        x += 6;
+    }
+}
+
+/* ---- the frame ---- */
+
 void GpuRenderer::flip(void)
 {
     SDL_GPUCommandBuffer *cmd;
     SDL_GPUTexture *target = nullptr;
     SDL_GPUColorTargetInfo ct = {};
     SDL_GPURenderPass *pass;
+    SDL_GPUBufferBinding bind = {};
+    SDL_GPUTextureSamplerBinding tb = {};
+    SDL_GPUTransferBufferLocation src = {};
+    SDL_GPUBufferRegion dst = {};
+    float size[2];
+    int ww, wh, px, py, pw, ph;
+    size_t canvas_batches = batches.size();
 
     if (!device) {
         return;
     }
+    /* the canvas on the window */
+    app().platform->window_pixels(&ww, &wh);
+    app().platform->present_rect(&px, &py, &pw, &ph);
+    quad(canvas, (float)px, (float)py, (float)pw, (float)ph, 0, 0, 1, 1, 0xFFFFFF, 255);
+
     cmd = SDL_AcquireGPUCommandBuffer(device);
     if (!cmd) {
+        vertices.clear();
+        batches.clear();
         return;
     }
+    if (!vertices.empty()) {
+        void *map = SDL_MapGPUTransferBuffer(device, transfer, true);
+        SDL_GPUCopyPass *cp;
+
+        if (map) {
+            memcpy(map, vertices.data(), vertices.size() * sizeof(Vertex));
+            SDL_UnmapGPUTransferBuffer(device, transfer);
+            cp = SDL_BeginGPUCopyPass(cmd);
+            src.transfer_buffer = transfer;
+            dst.buffer = vertex_buffer;
+            dst.size = (Uint32)(vertices.size() * sizeof(Vertex));
+            SDL_UploadToGPUBuffer(cp, &src, &dst, true);
+            SDL_EndGPUCopyPass(cp);
+        }
+    }
+    bind.buffer = vertex_buffer;
+    tb.sampler = sampler;
+
+    /* 1: the game's quads into the canvas */
+    ct.texture = canvas;
+    ct.clear_color = {0, 0, 0, 1};
+    ct.load_op = SDL_GPU_LOADOP_CLEAR;
+    ct.store_op = SDL_GPU_STOREOP_STORE;
+    pass = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
+    SDL_BindGPUGraphicsPipeline(pass, pipeline);
+    SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
+    size[0] = (float)canvas_w;
+    size[1] = (float)canvas_h;
+    SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
+    for (size_t i = 0; i < canvas_batches; i++) {
+        tb.texture = batches[i].texture;
+        SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
+        SDL_DrawGPUPrimitives(pass, (Uint32)batches[i].count, 1, (Uint32)batches[i].first, 0);
+    }
+    SDL_EndGPURenderPass(pass);
+
+    /* 2: the canvas on the window */
     if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &target, nullptr, nullptr) && target) {
         ct.texture = target;
-        ct.clear_color = {0.05f, 0.07f, 0.16f, 1.0f};
-        ct.load_op = SDL_GPU_LOADOP_CLEAR;
-        ct.store_op = SDL_GPU_STOREOP_STORE;
         pass = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
+        SDL_BindGPUGraphicsPipeline(pass, pipeline);
+        SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
+        size[0] = (float)ww;
+        size[1] = (float)wh;
+        SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
+        tb.texture = canvas;
+        SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
+        SDL_DrawGPUPrimitives(pass, 6, 1, (Uint32)(vertices.size() - 6), 0);
         SDL_EndGPURenderPass(pass);
     }
     SDL_SubmitGPUCommandBuffer(cmd);
+    vertices.clear();
+    batches.clear();
+    if (frames++ == dump_at || want_dump) {
+        dump_canvas();
+    }
+}
+
+/* the canvas as a PNG (screenshot.png: the screenshot key, and OPENMERC_GPU_DUMP=<frame> to look at a frame
+   of a run); waits for the GPU, so only for these */
+void GpuRenderer::dump_canvas(void)
+{
+    SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(device);
+    SDL_GPUTransferBufferCreateInfo ti = {};
+    SDL_GPUTransferBuffer *tb;
+    SDL_GPUCopyPass *cp;
+    SDL_GPUTextureRegion reg = {};
+    SDL_GPUTextureTransferInfo dst = {};
+    SDL_GPUFence *fence;
+    SDL_GPUTextureFormat f = SDL_GetGPUSwapchainTextureFormat(device, window);
+    const SDL_PixelFormat pf =
+            (f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM || f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB)
+                    ? SDL_PIXELFORMAT_BGRA32
+                    : SDL_PIXELFORMAT_RGBA32;
+
+    want_dump = 0;
+    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
+    ti.size = (Uint32)(canvas_w * canvas_h * 4);
+    tb = SDL_CreateGPUTransferBuffer(device, &ti);
+    if (!tb || !cmd) {
+        return;
+    }
+    cp = SDL_BeginGPUCopyPass(cmd);
+    reg.texture = canvas;
+    reg.w = (Uint32)canvas_w;
+    reg.h = (Uint32)canvas_h;
+    reg.d = 1;
+    dst.transfer_buffer = tb;
+    SDL_DownloadFromGPUTexture(cp, &reg, &dst);
+    SDL_EndGPUCopyPass(cp);
+    fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+    SDL_WaitForGPUFences(device, true, &fence, 1);
+    SDL_ReleaseGPUFence(device, fence);
+    void *map = SDL_MapGPUTransferBuffer(device, tb, false);
+
+    if (map) {
+        SDL_Surface *s = SDL_CreateSurfaceFrom(canvas_w, canvas_h, pf, map, canvas_w * 4);
+
+        if (s) {
+            SDL_SavePNG(s, "screenshot.png");
+            SDL_DestroySurface(s);
+        }
+        SDL_UnmapGPUTransferBuffer(device, tb);
+    }
+    SDL_ReleaseGPUTransferBuffer(device, tb);
+}
+
+void GpuRenderer::init_failure_text(int code, char *buf, int len)
+{
+    snprintf(buf, len, "GPU display init failed with code %d.\n%s\nTry without -g (the software renderer).\n", -code,
+             error);
 }
 
 int GpuRenderer::width(void)
@@ -105,12 +706,6 @@ int GpuRenderer::height(void)
     return canvas_h;
 }
 
-void GpuRenderer::init_failure_text(int code, char *buf, int len)
-{
-    snprintf(buf, len, "GPU display init failed with code %d.\n%s\nTry without -g (the software renderer).\n", -code,
-             error);
-}
-
 /* ---- not drawn yet ---- */
 
 void GpuRenderer::init_sprites(void)
@@ -120,27 +715,9 @@ void GpuRenderer::invalidate_cache(void)
 void GpuRenderer::invalidate_alpha(void)
 {}
 void GpuRenderer::savescreen(void)
-{}
-void GpuRenderer::fillrect(int, int, int, int, color_t)
-{}
-void GpuRenderer::dimrect(int, int, int, int, color_t)
-{}
-void GpuRenderer::showbox(int, int, int, int, color_t)
-{}
-void GpuRenderer::showbar(int, int, int, int, color_t)
-{}
-void GpuRenderer::sprite_rect(int, int, int, int, int, int, int, int, int)
-{}
-void GpuRenderer::sprite_rect_navy(int, int, int, int, int, int, int, int, int)
-{}
-void GpuRenderer::tile_sprite(int, int, int, int, int, int)
-{}
-void GpuRenderer::copysprite(int, int, int, int, int, int)
-{}
-void GpuRenderer::copyspritex(int, int, int, int)
-{}
-void GpuRenderer::copyspritex_scaled(int, int, int, int, int)
-{}
+{
+    want_dump = 1;
+}
 void GpuRenderer::alphaeffect_magic(int, int, int, int, int, int)
 {}
 void GpuRenderer::shadow_clear(void)
@@ -148,16 +725,6 @@ void GpuRenderer::shadow_clear(void)
 void GpuRenderer::shadow(int, int, int, int, int)
 {}
 void GpuRenderer::show_iso_map(const color_t *, int, int, int, int, int, int, int)
-{}
-color_t GpuRenderer::get_avgcol(int)
-{
-    return 0;
-}
-void GpuRenderer::put_char(int, int, char, int)
-{}
-void GpuRenderer::gputtext(int, int, int, const char *, int, int)
-{}
-void GpuRenderer::puttext(int, int, int, const char *)
 {}
 void GpuRenderer::cycle_gamma(void)
 {}

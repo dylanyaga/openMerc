@@ -221,8 +221,13 @@ $(LIBPNG): $(PNG_OBJS)
 # (made from the website's Source/Server/Web/gfx/back4.gif: blue channel,
 # 3x3 median + 0.6 blur (wrapping) against its dither, auto-levelled,
 # x0.36, as red)
+# gfx32/ holds the full-colour sprites (straight-alpha RGBA PNGs, one
+# NNNNN.png per sprite) for the GPU renderer, copied from
+# Resources/Graphics/Converted/ (a packaging format comes later; not in
+# gfx/, whose files the software renderer loads first)
 package: $(EXE)
-	mkdir -p $(PKG)/gfx $(PKG)/sfx $(PKG)/cursors
+	mkdir -p $(PKG)/gfx $(PKG)/gfx32 $(PKG)/sfx $(PKG)/cursors
+	cp -u $(RES)/Graphics/Converted/gx00/*.png $(RES)/Graphics/Converted/loose/*.png $(RES)/Graphics/Converted/pnglib/*.png $(PKG)/gfx32/
 	cp -u "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
 	for f in $(RES)/Sound/sfx/*; do \
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \

@@ -38,18 +38,19 @@ struct looks { /* a known character's name (lookup() in engine.cpp) */
 };
 
 struct WorldCopy {
-    ClientMap map;                  /* TILEX * TILEY tiles around the player (eng_init_map) */
-    ZoneWeather zones;              /* the effects over each weather zone (ZoneWeather messages) */
-    Fog puddles{ZE_WET, 2};         /* how wet the ground is over each tile (puddles) */
-    Fog snow{ZE_SNOW, 3};           /* how hard it snows over each tile */
-    Fog snowcover{ZE_SNOWCOVER, 2}; /* how deep the snow lies over each tile */
-    SnowDepth snow_depth;           /* how deep the snow lies on what stands on each tile (caps on things) */
-    Fog rain{ZE_RAIN, 3};           /* how hard it rains over each tile */
-    Fog clouds{ZE_CLOUDS, 6, true}; /* the cloud cover over each tile: a wide tent, clouds blend slowly */
-    Fog fog;                        /* the fog over each tile of the view, from the zones (engine_tick) */
-    struct cplayer pl = {};         /* the player's character */
-    struct look look = {};          /* the character or item looked at */
-    struct look shop = {};          /* the shop, depot or corpse open */
+    ClientMap map;                        /* TILEX * TILEY tiles around the player (eng_init_map) */
+    ZoneWeather zones;                    /* the effects over each weather zone (ZoneWeather messages) */
+    Fog puddles{ZE_WET, 2};               /* how wet the ground is over each tile (puddles) */
+    Fog snow{ZE_SNOW, 3};                 /* how hard it snows over each tile */
+    Fog snowcover{ZE_SNOWCOVER, 2};       /* how deep the snow lies over each tile */
+    SnowDepth snow_depth;                 /* how deep the snow lies on what stands on each tile (caps on things) */
+    Fog rain{ZE_RAIN, 3};                 /* how hard it rains over each tile */
+    Fog clouds{ZE_CLOUDS, 6, true, true}; /* the cloud cover over each tile: a wide tent, clouds blend slowly; their
+                                           shade follows the daylight, not a lamp's light */
+    Fog fog;                              /* the fog over each tile of the view, from the zones (engine_tick) */
+    struct cplayer pl = {};               /* the player's character */
+    struct look look = {};                /* the character or item looked at */
+    struct look shop = {};                /* the shop, depot or corpse open */
     unsigned int show_look = 0, show_shop = 0;
 
     /* the names the server told (engine.cpp lookup/add_look) */

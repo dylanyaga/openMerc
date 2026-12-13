@@ -261,3 +261,33 @@ TEST_CASE("clouds: a zone's cloud cover spreads over a wide tent, and rain makes
     fog.update(client().world.map, client().world.zones);
     CHECK_FALSE(fog.any());
 }
+
+TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp makes on a tile")
+{
+    cmap *t = tiles_of_zone(3);
+    Fog clouds(ZE_CLOUDS, 6, true, true), fog;
+    std::array<unsigned char, ZE_KINDS> s = {};
+
+    s[ZE_CLOUDS] = 60;
+    s[ZE_FOG] = 60;
+    client().world.zones.set(3, s);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].light = 15; /* night */
+    }
+    t[10 + 10 * TILEX].light = 3; /* a street lamp's pool: three bright tiles */
+    t[11 + 10 * TILEX].light = 3;
+    t[10 + 11 * TILEX].light = 3;
+    clouds.update(client().world.map, client().world.zones);
+    fog.update(client().world.map, client().world.zones);
+    CHECK(clouds.light_data()[10 + 10 * TILEX] == 15); /* under the clouds it is as dark as the night around it */
+    CHECK(clouds.light_data()[20 + 20 * TILEX] == 15);
+    CHECK(fog.light_data()[10 + 10 * TILEX] == 3); /* the fog is lit by the lamp as before */
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].light = 1; /* day */
+    }
+    t[5 + 5 * TILEX].flags |= ROOFED;
+    t[5 + 5 * TILEX].light = 15; /* a dark room does not make it night */
+    clouds.update(client().world.map, client().world.zones);
+    CHECK(clouds.light_data()[20 + 20 * TILEX] == 1);
+}

@@ -31,8 +31,8 @@
 class Fog {
   public:
     /* the zone effect it spreads and how many tiles its tent reaches each way */
-    explicit Fog(int kind = ZE_FOG, int radius = 2, bool rain_covers = false)
-        : kind_(kind), radius_(radius), rain_covers_(rain_covers)
+    explicit Fog(int kind = ZE_FOG, int radius = 2, bool rain_covers = false, bool daylight_only = false)
+        : kind_(kind), radius_(radius), rain_covers_(rain_covers), daylight_only_(daylight_only)
     {}
 
     /* the density of every tile from the map's zones, once per server tick */
@@ -67,7 +67,9 @@ class Fog {
   private:
     int cover(const ZoneWeather &zones, int zone) const;
     int kind_, radius_;
-    bool rain_covers_; /* rain over a zone also means heavy cloud cover over it */
+    bool rain_covers_;   /* rain over a zone also means heavy cloud cover over it */
+    bool daylight_only_; /* the light level of every tile is the view's own daylight (cloud shadows), not what
+                             lamps make of it: a lamp's pool of light is not darkened by a cloud */
     unsigned char density_[TILEX * TILEY] = {};
     unsigned char light_[TILEX * TILEY] = {};
     unsigned char sheltered_[TILEX * TILEY] = {};

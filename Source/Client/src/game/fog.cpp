@@ -45,6 +45,28 @@ void Fog::update(const ClientMap &map, const ZoneWeather &zones)
         light_[n] = percent[n] < 0 ? 0 : (unsigned char)(t.light & 15);
         fog = fog || percent[n] > 0;
     }
+    if (daylight_only_) {
+        /* the light of the open ground that most of the view has: the 70th percentile of the seen, unroofed
+           tiles' levels (a lamp lights a few tiles, the day or the night all of them) */
+        int histogram[16] = {}, tiles = 0, ambient = 15;
+
+        for (int n = 0; n < TILEX * TILEY; n++) {
+            if (percent[n] >= 0 && !(map[n].flags & ROOFED)) {
+                histogram[map[n].light & 15]++;
+                tiles++;
+            }
+        }
+        for (int level = 0, seen = 0; level < 16 && tiles > 0; level++) {
+            seen += histogram[level];
+            if (seen * 10 >= tiles * 7) {
+                ambient = level;
+                break;
+            }
+        }
+        for (int n = 0; n < TILEX * TILEY; n++) {
+            light_[n] = percent[n] < 0 ? 0 : (unsigned char)ambient;
+        }
+    }
     if (!fog) { /* the usual case: nothing to average */
         memset(density_, 0, sizeof(density_));
         return;

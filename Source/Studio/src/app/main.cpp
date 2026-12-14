@@ -236,6 +236,7 @@ int main(int argc, char **argv)
         std::vector<MapIssue> issues; /* what "Check the map" found */
         bool issues_open = false;
         bool show_minimap = true;
+        bool minimap_iso = false;  /* the minimap as the main view draws it, not as the map is stored */
         bool unsaved_open = false; /* the list of what a save would write */
         RecipeUi recipe_ui;
         /* the item form's sprite chooser: it can import a PNG as a new sprite, which then shows up everywhere */
@@ -900,13 +901,14 @@ int main(int argc, char **argv)
             ImGui::End();
 
             if (show_minimap && on_map && view.overview_picture()) {
-                /* the whole map drawn as the main view draws it (a diamond); a yellow box marks what the main view
-                   shows; click or drag to go there */
-                const float mw = 256, mh = 128;
+                /* the whole map with a yellow box around what the main view shows; click or drag to go there. Drawn
+                   as the map is stored (x across, y down: "grid") or as the main view draws it (a diamond: "iso") */
+                const float mw = 256, mh = minimap_iso ? 128.f : 256.f;
                 const double last = MAP_SIZE - 1;
-                const double scale = mw / (32 * last);
-                const Vec left = tile_centre(0, 0);        /* the world point of the diamond's left corner */
-                const double top = tile_centre(0, last).y; /* ... and of its top edge */
+                const double scale = mw / (32 * last);       /* iso: screen pixels per world pixel */
+                const double grid_k = (double)mw / MAP_SIZE; /* grid: screen pixels per tile */
+                const Vec left = tile_centre(0, 0);          /* the world point of the diamond's left corner */
+                const double top = tile_centre(0, last).y;   /* ... and of its top edge */
 
                 ImGui::SetNextWindowPos(ImVec2(area.x + area.w - mw - 12, area.y + area.h - mh - 12));
                 ImGui::SetNextWindowSize(ImVec2(mw + 4, mh + 4));
@@ -915,38 +917,63 @@ int main(int argc, char **argv)
                                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar)) {
                     const ImVec2 p0 = ImGui::GetCursorScreenPos();
-                    auto to_mini = [&](Vec w) {
-                        return ImVec2(p0.x + (float)((w.x - left.x) * scale), p0.y + (float)((w.y - top) * scale));
-                    };
-                    auto corner = [&](double x, double y) {
-                        return to_mini(tile_centre(x, y));
+                    auto to_mini = [&](Vec w) { /* a world point on the minimap */
+                                                if (minimap_iso) {
+                                                    return ImVec2(p0.x + (float)((w.x - left.x) * scale),
+                                                                  p0.y + (float)((w.y - top) * scale));
+                                                }
+                                                const Vec t = world_to_tile_f(w);
+
+                                                return ImVec2(p0.x + (float)((t.x + 0.5) * grid_k),
+                                                              p0.y + (float)((t.y + 0.5) * grid_k));
                     };
                     const float e = 0.5f / (float)MAP_SIZE,
                                 f = 1.f - e; /* the texture's first and last pixel centres */
                     ImDrawList *d = ImGui::GetWindowDrawList();
 
                     ImGui::InvisibleButton("##minimapbutton", ImVec2(mw, mh));
-                    d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), corner(0, 0), corner(last, 0),
-                                    corner(last, last), corner(0, last), ImVec2(e, e), ImVec2(f, e), ImVec2(f, f),
-                                    ImVec2(e, f));
-                    d->AddQuad(corner(0, 0), corner(last, 0), corner(last, last), corner(0, last),
-                               IM_COL32(120, 120, 140, 255));
-                    /* what the main view shows: a rectangle in world pixels */
+                    const bool dragging_mini = ImGui::IsItemActive();
+
+                    if (minimap_iso) {
+                        auto corner = [&](double x, double y) {
+                            return to_mini(tile_centre(x, y));
+                        };
+
+                        d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), corner(0, 0), corner(last, 0),
+                                        corner(last, last), corner(0, last), ImVec2(e, e), ImVec2(f, e), ImVec2(f, f),
+                                        ImVec2(e, f));
+                        d->AddQuad(corner(0, 0), corner(last, 0), corner(last, last), corner(0, last),
+                                   IM_COL32(120, 120, 140, 255));
+                    } else {
+                        d->AddImage((ImTextureID)(uintptr_t)view.overview_picture(), p0, ImVec2(p0.x + mw, p0.y + mh));
+                        d->AddRect(p0, ImVec2(p0.x + mw, p0.y + mh), IM_COL32(120, 120, 140, 255));
+                    }
+                    /* what the main view shows: a rectangle in world pixels (turned, on the grid) */
                     const double hw = area.w / 2 / view.camera.zoom, hh = area.h / 2 / view.camera.zoom;
-                    const ImVec2 a0 = to_mini({view.camera.centre.x - hw, view.camera.centre.y - hh});
-                    const ImVec2 a1 = to_mini({view.camera.centre.x + hw, view.camera.centre.y + hh});
+                    const Vec c = view.camera.centre;
+                    const ImVec2 q[4] = {to_mini({c.x - hw, c.y - hh}), to_mini({c.x + hw, c.y - hh}),
+                                         to_mini({c.x + hw, c.y + hh}), to_mini({c.x - hw, c.y + hh})};
 
                     d->PushClipRect(p0, ImVec2(p0.x + mw, p0.y + mh), true);
-                    d->AddRect(a0, a1, IM_COL32(0, 0, 0, 255), 0, 0, 4.f);
-                    d->AddRect(a0, a1, IM_COL32(255, 220, 60, 255), 0, 0, 2.f);
+                    d->AddQuad(q[0], q[1], q[2], q[3], IM_COL32(0, 0, 0, 255), 4.f);
+                    d->AddQuad(q[0], q[1], q[2], q[3], IM_COL32(255, 220, 60, 255), 2.f);
                     d->PopClipRect();
-                    if (ImGui::IsItemActive()) {
-                        const Vec world = {left.x + (io.MousePos.x - p0.x) / scale,
-                                           top + (io.MousePos.y - p0.y) / scale};
+                    if (dragging_mini) {
                         int tx, ty;
 
-                        world_to_tile(world, tx, ty);
+                        if (minimap_iso) {
+                            world_to_tile(
+                                    {left.x + (io.MousePos.x - p0.x) / scale, top + (io.MousePos.y - p0.y) / scale}, tx,
+                                    ty);
+                        } else {
+                            tx = (int)std::floor((io.MousePos.x - p0.x) / grid_k);
+                            ty = (int)std::floor((io.MousePos.y - p0.y) / grid_k);
+                        }
                         view.centre_on(std::clamp(tx, 0, MAP_SIZE - 1), std::clamp(ty, 0, MAP_SIZE - 1));
+                    }
+                    ImGui::SetCursorScreenPos(ImVec2(p0.x + 4, p0.y + 4)); /* the switch between the two drawings */
+                    if (ImGui::SmallButton(minimap_iso ? "iso" : "grid")) {
+                        minimap_iso = !minimap_iso;
                     }
                 }
                 ImGui::End();

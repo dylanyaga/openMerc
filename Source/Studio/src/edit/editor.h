@@ -256,6 +256,10 @@ class Editor {
     {
         return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || areas_dirty;
     }
+    bool areas_changed() const
+    {
+        return areas_dirty;
+    }
     int dirty_chunks() const
     {
         return dirty_count;

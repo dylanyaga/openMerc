@@ -25,18 +25,17 @@
 #include "world/map_data.h"
 
 struct PanelState {
-    int palette_tab = 0;                    /* All, Floors, Walls, Items, NPCs, Flags */
-    int palette_jump = 0;                   /* 1 + the tab to show next frame (set by Browse), 0 = none */
+    bool every_sprite = false;              /* the sprite grid shows every sprite, not the map's own */
     std::vector<SpriteUse> floors, objects; /* the map's sprites by use */
     std::vector<int> all;                   /* the sprites a tile or an item uses: what the map editor offers */
     std::vector<int> item_sprites;          /* every sprite but the interface and the characters: the item editor */
 };
 
+enum class Workspace;
+struct ViewOptions;
+
 /* the tile at (x, y): numbers, flags, zone, items, the sprites */
 void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
-
-/* the tool window: tool, layer, brush values, undo/redo, save. Returns true when Save was pressed. */
-bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state);
 
 /* pictures for the tool icons: icons/<name>.png (select, region, pencil, rect, fill, pick, item, wand) if the folder has
    them, else the icon is drawn with lines */
@@ -45,37 +44,52 @@ struct ToolIcons {
     void load(SDL_Renderer *r, const std::string &dir);
 };
 
-/* the tool icons in a row; a click chooses the tool */
-void tool_icons(Editor &ed, const ToolIcons &icons);
+/* the workspace's tool icons in a row; a click chooses the tool */
+void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws);
 
-/* the palette: tabs All, Floors, Walls, Items, NPCs, Flags. Sprites and flags go into the brush, an item template is
-   armed in `items`; returns the index of the NPC clicked in the list, or -1. show_mask: the map flags shown. */
-int palette(Editor &ed, MapData &map, SpriteStore &store, PanelState &state, ItemUi &items, NpcUi &npcs,
-            uint32_t &show_mask);
+/* undo, redo, save and what is unsaved: the same in every workspace. Returns true when Save was pressed. */
+bool toolbar(Editor &ed);
+
+/* the sprites as a grid of pictures; a click takes one into the brush for the layer */
+void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer);
+
+/* the left panel of each workspace below its tools */
+void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);
 
 /* what the selection tools take and what is selected */
 struct SelectUi {
     SelectMask mask;
     Selection sel;
 };
-/* the layers the selection tools take (tiles, items, NPCs) and the flag filter; shown with a selection tool */
-void select_options(SelectUi &ui);
+/* the layers the selection tools take (tiles, items, NPCs, when `layers`) and the flag filter */
+void select_options(SelectUi &ui, bool layers);
+void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask);
+void zones_panel(Editor &ed, const MapData &map);
+/* a zone's name, effects and climate (read only) */
+void zone_info(const MapData &map, int zone);
+void items_panel(Editor &ed, const MapData &map, ItemUi &items);
 /* the selected tiles' flags (set or clear for all of them), floor, object, zone, and the items and NPCs; returns what to say */
 std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui);
 
-/* the chosen area's form: the name, how it is told, the four corners; Apply, Revert, Delete, and a list to choose
-   from. \`form\` is what is edited. Returns what to say. */
+/* the areas: a list to choose from (a click also asks the map to centre on the area), and the chosen one's form: the
+   name, how it is told, the four corners; Apply, Revert, Delete. `form` is what is edited. Both return what to say. */
 struct AreaUi {
     int selected = -1;
     int form_for = -1;
     Area form, base;
     bool dragging = false;
+    bool centre = false; /* the list asks the map to centre on the chosen area */
+    char find[64] = {};
 };
-std::string area_panel(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int centre_y);
+std::string area_list(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int centre_y);
+std::string area_panel(Editor &ed, MapData &map, AreaUi &ui);
 
-struct ViewOptions;
-
-/* what the map draws: floors, objects, items, NPCs, walls hidden or see-through, light, grid, area names, zones */
-void show_panel(ViewOptions &o, PanelState &state);
+/* the workspace rail down the window's left side; returns true when another was chosen */
+bool workspace_rail(Workspace &current, float height);
+/* the workspace, tool and brush in words ("Flags - Pencil - set MOVEBLOCK") */
+std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const SelectUi &sel, const ItemUi &items,
+                      const NpcUi &npcs);
+/* the strip over the map: the mode line and the toggles of what the map draws, at (x, y) */
+void map_bar(ViewOptions &o, const std::string &mode, float x, float y);
 
 #endif

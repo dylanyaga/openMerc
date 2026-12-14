@@ -1,0 +1,59 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The editor's workspaces: one screen per kind of work (terrain, flags, zones, areas, items, NPCs). A workspace has its
+   own tools, the layer its brush paints, the layers a selection takes and the map overlays it starts with; the left
+   panel, the right panel and the map bar show only what its work needs. */
+#ifndef STUDIO_WORKSPACE_H
+#define STUDIO_WORKSPACE_H
+
+#include <array>
+#include <string>
+#include "edit/editor.h"
+#include "view/map_view.h"
+
+enum class Workspace {
+    Terrain,
+    Flags,
+    Zones,
+    Areas,
+    Items,
+    Npcs
+};
+inline constexpr int WORKSPACES = 6;
+
+struct WorkspaceInfo {
+    Workspace id;
+    const char *name;          /* on the rail */
+    const char *what;          /* what it is for, in the rail's tooltip */
+    std::array<Tool, 8> tools; /* the tools it offers, in the order shown */
+    int tool_count;
+    Layer layer;      /* the layer its brush paints (Terrain: Floor or Object, chosen in its panel) */
+    SelectMask mask;  /* the layers and flags a selection takes when the workspace is entered */
+    ViewOptions view; /* the overlays it starts with */
+};
+
+const WorkspaceInfo &workspace_info(Workspace w);
+/* the workspace named `name` (case ignored, a prefix will do), for --workspace */
+bool workspace_named(const std::string &name, Workspace &out);
+/* whether the workspace offers the tool */
+bool workspace_has_tool(Workspace w, Tool t);
+/* the tool to have after entering w: the current one if w offers it, else w's first */
+Tool workspace_tool(Workspace w, Tool current);
+/* the brush layer to have in w: w's own, but Terrain keeps a Floor or Object choice */
+Layer workspace_layer(Workspace w, Layer current);
+/* the workspaces that paint or select map tiles: a tile selection stays when moving between them */
+bool workspace_works_on_tiles(Workspace w);
+const char *tool_name(Tool t);
+
+#endif

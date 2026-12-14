@@ -1,0 +1,227 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The workspace rail and the strip over the map. */
+#include <cstdio>
+#include "imgui.h"
+#include "app/panels.h"
+#include "app/workspace.h"
+#include "view/map_view.h"
+#include "world/map_flags.h"
+
+namespace {
+
+/* each workspace's picture in the box p0 - p1 */
+void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
+{
+    const float sx = p1.x - p0.x, sy = p1.y - p0.y;
+    auto at = [&](float fx, float fy) {
+        return ImVec2(p0.x + sx * fx, p0.y + sy * fy);
+    };
+
+    switch (w) {
+    case Workspace::Terrain: /* a floor tile and a wall */
+        d->AddQuadFilled(at(0.1f, 0.7f), at(0.4f, 0.55f), at(0.7f, 0.7f), at(0.4f, 0.85f), c);
+        d->AddQuad(at(0.3f, 0.45f), at(0.6f, 0.3f), at(0.9f, 0.45f), at(0.6f, 0.6f), c, 2);
+        d->AddLine(at(0.3f, 0.45f), at(0.3f, 0.2f), c, 2);
+        d->AddLine(at(0.6f, 0.3f), at(0.6f, 0.08f), c, 2);
+        break;
+    case Workspace::Flags: /* a flag on a pole */
+        d->AddLine(at(0.3f, 0.1f), at(0.3f, 0.9f), c, 3);
+        d->AddTriangleFilled(at(0.3f, 0.12f), at(0.8f, 0.3f), at(0.3f, 0.5f), c);
+        break;
+    case Workspace::Zones: /* a cloud */
+        d->AddCircleFilled(at(0.35f, 0.55f), sx * 0.2f, c);
+        d->AddCircleFilled(at(0.58f, 0.42f), sx * 0.24f, c);
+        d->AddCircleFilled(at(0.75f, 0.6f), sx * 0.17f, c);
+        d->AddRectFilled(at(0.3f, 0.55f), at(0.78f, 0.77f), c);
+        break;
+    case Workspace::Areas: /* a box with handles */
+        d->AddRect(at(0.2f, 0.25f), at(0.8f, 0.75f), c, 0.f, 0, 2.f);
+        for (float fx : {0.2f, 0.5f, 0.8f}) {
+            for (float fy : {0.25f, 0.5f, 0.75f}) {
+                if (fx != 0.5f || fy != 0.5f) {
+                    d->AddRectFilled(at(fx - 0.06f, fy - 0.06f), at(fx + 0.06f, fy + 0.06f), c);
+                }
+            }
+        }
+        break;
+    case Workspace::Items: /* a crate */
+        d->AddRect(at(0.22f, 0.25f), at(0.78f, 0.78f), c, 0.f, 0, 2.f);
+        d->AddLine(at(0.22f, 0.45f), at(0.78f, 0.45f), c, 2);
+        d->AddLine(at(0.5f, 0.45f), at(0.5f, 0.78f), c, 2);
+        break;
+    case Workspace::Npcs: /* a person */
+        d->AddCircleFilled(at(0.5f, 0.28f), sx * 0.15f, c);
+        d->AddTriangleFilled(at(0.5f, 0.45f), at(0.22f, 0.85f), at(0.78f, 0.85f), c);
+        break;
+    }
+}
+
+/* a button that shows whether it is on */
+bool toggle(const char *label, bool &on, const char *tip)
+{
+    ImGui::PushStyleColor(ImGuiCol_Button, on ? ImVec4(0.55f, 0.42f, 0.1f, 1) : ImVec4(0.16f, 0.17f, 0.22f, 1));
+    const bool hit = ImGui::SmallButton(label);
+
+    ImGui::PopStyleColor();
+    if (hit) {
+        on = !on;
+    }
+    if (tip && ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("%s", tip);
+    }
+    return hit;
+}
+
+} // namespace
+
+bool workspace_rail(Workspace &current, float height)
+{
+    bool changed = false;
+    const float size = 56;
+
+    ImGui::SetNextWindowPos(ImVec2(0, ImGui::GetFrameHeight()));
+    ImGui::SetNextWindowSize(ImVec2(size + 12, height));
+    if (ImGui::Begin("##rail", nullptr,
+                     ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar |
+                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
+                             ImGuiWindowFlags_NoScrollbar)) {
+        for (int i = 0; i < WORKSPACES; i++) {
+            const WorkspaceInfo &w = workspace_info((Workspace)i);
+            const bool active = current == w.id;
+
+            ImGui::PushID(i);
+            if (ImGui::InvisibleButton("##ws", ImVec2(size, size))) {
+                if (!active) {
+                    current = w.id;
+                    changed = true;
+                }
+            }
+            const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
+            ImDrawList *d = ImGui::GetWindowDrawList();
+            const bool hot = ImGui::IsItemHovered();
+
+            d->AddRectFilled(p0, p1,
+                             active ? IM_COL32(150, 110, 20, 255)
+                             : hot  ? IM_COL32(60, 60, 80, 255)
+                                    : IM_COL32(35, 35, 48, 255));
+            d->AddRect(p0, p1, active ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
+            const ImU32 ink = active ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255);
+
+            draw_glyph(d, w.id, ImVec2(p0.x + 12, p0.y + 4), ImVec2(p1.x - 12, p1.y - 20), ink);
+            const ImVec2 t = ImGui::CalcTextSize(w.name);
+
+            d->AddText(ImVec2(p0.x + (size - t.x) / 2, p1.y - 17), ink, w.name);
+            if (hot) {
+                ImGui::SetTooltip("%s (Ctrl+%d)\n%s", w.name, i + 1, w.what);
+            }
+            ImGui::PopID();
+        }
+    }
+    ImGui::End();
+    return changed;
+}
+
+std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const SelectUi &sel, const ItemUi &items,
+                      const NpcUi &npcs)
+{
+    const Brush &b = ed.brush;
+    std::string s = std::string(workspace_info(ws).name) + "  -  " + tool_name(b.tool);
+    const bool painting = b.tool == Tool::Pencil || b.tool == Tool::Rect || b.tool == Tool::Fill;
+    const bool selecting = b.tool == Tool::Select || b.tool == Tool::Region || b.tool == Tool::Wand;
+
+    if (ws == Workspace::Areas) {
+        return s + "  -  click an area's name, then drag its handles";
+    }
+    if (b.tool == Tool::Item) {
+        if (ws == Workspace::Npcs) {
+            return s + (npcs.armed >= 0 ? "  -  click the map to put " + map.npcs[(size_t)npcs.armed].name + " there"
+                                        : "  -  pick a template in the list");
+        }
+        return s + (items.armed >= 0 ? "  -  click the map to place " + map.item_templates[(size_t)items.armed].name
+                                     : "  -  pick a template in the list");
+    }
+    if (painting) {
+        char buf[128];
+
+        if (b.layer == Layer::Flags) {
+            const char *name = "?";
+
+            for (const FlagInfo &f : map_flag_table()) {
+                if (f.bit == b.flag_bit) {
+                    name = f.name;
+                }
+            }
+            snprintf(buf, sizeof(buf), "  -  %s %s", b.flag_on ? "set" : "clear", name);
+        } else if (b.layer == Layer::Zone) {
+            snprintf(buf, sizeof(buf), "  -  zone %d", b.zone);
+        } else {
+            snprintf(buf, sizeof(buf), "  -  %s %d", b.layer == Layer::Floor ? "floor" : "object", b.sprite);
+        }
+        s += buf;
+        if (b.tool == Tool::Pencil && b.size > 1) {
+            s += "  -  brush " + std::to_string(b.size);
+        }
+        return s;
+    }
+    if (selecting) {
+        std::string what;
+
+        for (const auto &l : {std::make_pair(sel.mask.tiles, "tiles"), std::make_pair(sel.mask.items, "items"),
+                              std::make_pair(sel.mask.npcs, "NPCs")}) {
+            if (l.first) {
+                what += (what.empty() ? "" : ", ") + std::string(l.second);
+            }
+        }
+        s += "  -  selects " + (what.empty() ? std::string("nothing") : what);
+        if (sel.mask.flags) {
+            s += " with a chosen flag";
+        }
+    } else if (b.tool == Tool::Pick) {
+        s += "  -  click a tile to take its value into the brush";
+    }
+    return s;
+}
+
+void map_bar(ViewOptions &o, const std::string &mode, float x, float y)
+{
+    ImGui::SetNextWindowPos(ImVec2(x + 6, y + 6));
+    ImGui::SetNextWindowBgAlpha(0.8f);
+    if (ImGui::Begin("##mapbar", nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                             ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus)) {
+        ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", mode.c_str());
+        toggle("Floors", o.show_floors, "draw the floors");
+        ImGui::SameLine();
+        toggle("Objects", o.show_objects, "draw the walls and objects");
+        ImGui::SameLine();
+        toggle("Items", o.show_items, "draw the placed items");
+        ImGui::SameLine();
+        toggle("NPCs", o.show_npcs, "draw the NPCs (C)");
+        ImGui::SameLine(0, 16);
+        toggle("Hide walls", o.hide_walls, "hide what blocks sight (H)");
+        ImGui::SameLine();
+        toggle("See-through", o.transparent_walls, "draw walls see-through (T)");
+        ImGui::SameLine();
+        toggle("Light", o.light_radius, "the light the items give (O)");
+        ImGui::SameLine(0, 16);
+        toggle("Grid", o.grid, "tile grid, at zoom 1 and up (G)");
+        ImGui::SameLine();
+        toggle("Areas", o.area_names, "the area names (N)");
+        ImGui::SameLine();
+        toggle("Zones", o.zone_overlay, "tint the weather zones");
+    }
+    ImGui::End();
+}

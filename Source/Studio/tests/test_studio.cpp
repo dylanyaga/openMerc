@@ -20,6 +20,7 @@
 #include <map>
 #include <sstream>
 #include <regex>
+#include "app/workspace.h"
 #include "edit/editor.h"
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
@@ -1682,4 +1683,47 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     REQUIRE(areas_from_toml(t, MAP_SIZE, back, err));
     CHECK(back == map.areas);
     CHECK_FALSE(ed.dirty());
+}
+
+TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switching keeps a tool it has")
+{
+    for (int i = 0; i < WORKSPACES; i++) {
+        const Workspace w = (Workspace)i;
+        const WorkspaceInfo &info = workspace_info(w);
+
+        CHECK(info.id == w);
+        CHECK(info.tool_count > 0);
+        CHECK(workspace_has_tool(w, info.tools[0]));
+        CHECK(workspace_tool(w, info.tools[0]) == info.tools[0]);
+    }
+    /* a tool the workspace lacks falls back to its first */
+    CHECK(workspace_tool(Workspace::Areas, Tool::Pencil) == Tool::Select);
+    CHECK(workspace_tool(Workspace::Flags, Tool::Pencil) == Tool::Pencil);
+    CHECK_FALSE(workspace_has_tool(Workspace::Terrain, Tool::Wand));
+    CHECK(workspace_has_tool(Workspace::Flags, Tool::Wand));
+    CHECK_FALSE(workspace_has_tool(Workspace::Npcs, Tool::Pencil));
+    /* the layer belongs to the workspace, but Terrain keeps a floor or object choice */
+    CHECK(workspace_layer(Workspace::Flags, Layer::Floor) == Layer::Flags);
+    CHECK(workspace_layer(Workspace::Zones, Layer::Flags) == Layer::Zone);
+    CHECK(workspace_layer(Workspace::Terrain, Layer::Object) == Layer::Object);
+    CHECK(workspace_layer(Workspace::Terrain, Layer::Flags) == Layer::Floor);
+    /* each shows what its work needs */
+    CHECK(workspace_info(Workspace::Areas).view.area_names);
+    CHECK(workspace_info(Workspace::Zones).view.zone_overlay);
+    CHECK(workspace_info(Workspace::Flags).view.transparent_walls);
+    CHECK(workspace_info(Workspace::Npcs).view.show_npcs);
+    CHECK_FALSE(workspace_info(Workspace::Terrain).view.show_npcs);
+    CHECK(workspace_info(Workspace::Items).mask.items);
+    CHECK_FALSE(workspace_info(Workspace::Items).mask.tiles);
+    CHECK(workspace_works_on_tiles(Workspace::Flags));
+    CHECK_FALSE(workspace_works_on_tiles(Workspace::Items));
+    /* --workspace takes a name or a prefix, any case */
+    Workspace w = Workspace::Terrain;
+
+    CHECK(workspace_named("AREAS", w));
+    CHECK(w == Workspace::Areas);
+    CHECK(workspace_named("npc", w));
+    CHECK(w == Workspace::Npcs);
+    CHECK_FALSE(workspace_named("recipes", w));
+    CHECK_FALSE(workspace_named("", w));
 }

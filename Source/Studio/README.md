@@ -1,25 +1,109 @@
 # openMerc Studio
 
-The game's editor. This first version loads the whole world from the server's content
-files (`Source/Server/content`: the 1024 map chunks, the placed items, the weather zones)
-and lets you scroll around it, drawn the way the game draws it (isometric, the game's own
-sprites and draw order). You can paint the tiles' flags, floor sprite, object sprite and weather
-zone and save the changed chunk files back; they are written exactly as `merc-server
-dump-content` writes them, so a git diff shows only your edits. Load them into a world with
-`merc-server load-content` (server stopped).
+Studio is the editor for the world of *Mercenaries of Astonia v2*. It opens the server's content files and
+shows the whole map the way the game draws it, with the game's own sprites. You paint the ground, walls and
+weather, place and edit items and NPCs, name areas, change crafting recipes and bring in new graphics, then
+save. Studio writes the same text files the server reads, so a `git diff` of the content folder shows only what
+you changed.
 
-Linux, SDL3 + Dear ImGui (`Source/third_party/imgui`).
+![Studio: the Terrain workspace with the Pencil tool and the sprite grid](docs/studio.png)
+
+## What you can edit
+
+- **Terrain and walls**: floor and object sprites, with pencil, rectangle, fill, pick and copy/paste of whole regions.
+- **Flags**: the movement, sight, indoors and other flags of tiles, one flag across many tiles at once.
+- **Zones**: the weather zones painted on the map, their effects and each season's weather.
+- **Areas**: the named regions the game announces ("in the Temple of Skua").
+- **Items**: every placed item and every item template, with all fields.
+- **NPCs**: every character on the map and every character template.
+- **Recipes**: the crafting books and the soulstone's equipment.
+- **How things look**: an item or NPC can have an `alpha` (0 to 255, how see-through it is drawn; 0 = not set, solid)
+  and a `tint` (a colour its sprite is multiplied by). Set them in the item or NPC form: for example alpha 200 and
+  a green tint make a ghost. The map in Studio shows the result. The game's default (GPU) client draws them; the
+  software fallback client ignores them.
+- **Graphics**: bring in your own PNG files as new sprites, cut a sheet into sprites, or pick sprites out of the
+  original game's packaged graphics (or another Astonia client's) with tick boxes.
+
+## Getting it
+
+Studio needs the content folder of the server (`Source/Server/content`) and the converted sprites
+(`Resources/Graphics`, one `NNNNN.png` per sprite). It finds both from where it was built.
+
+Linux:
 
     sudo apt install libsdl3-dev
-    make          # builds build/linux/openmerc-studio
+    cd Source/Studio
     make run
-    make test
 
-It finds `Source/Server/content` and `Resources/Graphics` (the sprites, one flat folder of NNNNN.png) from where it was
-built; `--content DIR` and `--gfx DIR` point it elsewhere.
-`--at X,Y --zoom Z --screenshot FILE.png` draws one picture and quits.
+Windows (built on Linux with MinGW; the first build downloads the SDL3 files):
 
-## Workspaces
+    sudo apt install g++-mingw-w64-x86-64 curl
+    make PLATFORM=windows          # build/windows/openmerc-studio.exe, with SDL3.dll beside it
+
+`--content DIR` and `--gfx DIR` point it at other folders. `--at X,Y --zoom Z --screenshot FILE.png` draws one picture
+and quits. `make test` runs the unit tests.
+
+## A first session
+
+1. Start Studio. The map opens on the town. Scroll with the middle mouse button, the arrow keys or WASD; zoom with
+   the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
+2. Pick a workspace on the left rail (Terrain, Flags, Zones, Areas, Items, NPCs, Recipes). Each offers only the tools
+   it needs, and the line over the map says in words what the next click does.
+3. In Terrain, choose the Pencil, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
+   **Ctrl+Y** redoes. A drag is one step.
+4. Click an item or an NPC to edit its fields in the right panel; **Apply** makes the change (one undo step).
+5. **Ctrl+S** saves. *File > Unsaved changes* lists what a save would write.
+6. Stop the server and load the changes into a world: `merc-server load-content`. There is no live reload.
+
+## Keeping your work safe
+
+- **Backups**: before a save overwrites or deletes anything, Studio copies those files to
+  `content/.studio-backup/<date-time>/` (the newest 20 saves are kept; the folder ignores itself in git).
+  *File > Undo the last save* puts the files of the last save back, and removes the files it created.
+- **Saves are all or nothing**: every file is written to a temporary name first and renamed into place only when all
+  of them were written. If anything fails, nothing is changed and everything stays unsaved.
+- **Checks before it changes anything**: an edit the server would refuse is refused in the form with the reason. Studio
+  opens only a folder that has a map of chunk files, and tells you when it cannot write to it.
+- **A running server**: if a `merc-server` is running, Studio says so when it opens and after each save, because the
+  server does not see the change until you stop it and run `load-content`.
+- Quitting or reloading with unsaved changes asks first.
+
+## Bringing in graphics
+
+Open the sprite chooser in an item form ("sprite 0...") and use the import section at the top:
+
+- **One PNG**: give the file or press Browse, check the number (new sprites are numbered from 34768) and press
+  *Import and use it*. Pictures can be up to 512 pixels on a side. A sprite stands on its bottom middle; a floor sprite
+  is 32 x 32 with the 32 x 16 diamond in its lower half.
+- **A sheet**: the same file can be cut into a grid of equal cells, one sprite each; empty cells are skipped.
+- **A graphics pack**: *Import from a graphics pack* reads a folder holding `gx00.idx/.dat`, `pnglib.idx/.dat` or loose
+  `NNNNN.png/.bmp` files, the original game's or another Astonia client's. Its pictures show as thumbnails; tick the
+  ones you want and press *Import*. They become new sprites, keeping their own numbers where those are free. The
+  original's magenta background becomes transparent.
+
+Imported pictures are written into `Resources/Graphics` through temporary files, so a failed import leaves no half
+sprite behind and never replaces an existing one.
+
+## Everyday keys
+
+| | |
+|---|---|
+| middle or right drag, Space + left drag, arrows, WASD | scroll |
+| mouse wheel | zoom |
+| V, B, R, F, I, X, W, M, A | Select, Pencil, Rectangle, Fill, Pick, Rectangle select, Wand, Place, New area |
+| Ctrl+F | go to a place, area, item or NPC |
+| Ctrl+Z, Ctrl+Y | undo, redo |
+| Ctrl+S | save |
+| Ctrl+C, Ctrl+X, Ctrl+V | copy, cut, paste a selected region |
+| Esc | stop what is going on, then deselect |
+| H, T, O, N, C, G | hide walls, see-through walls, light, area names, NPCs, grid |
+| right click | a menu for what is under the cursor |
+
+The full list of tools, keys and forms is in the reference below.
+
+## Reference
+
+### Workspaces
 
 Studio has one screen per kind of work. The rail down the left side (or Ctrl+1 to 7, or the Workspace
 menu) switches between them. Each offers only its own tools, a list on the left to choose from and a
@@ -38,7 +122,7 @@ are the row at the top of the left panel, the same everywhere.
 | NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 
-## Controls
+### Controls
 
 | | |
 |---|---|
@@ -60,7 +144,7 @@ are the row at the top of the left panel, the same everywhere.
 | C | NPCs: the character templates that stand on the map, drawn with their sprites |
 | G | grid |
 
-## Editing
+### Editing
 
 The sprite grid offers only sprites a tile or an item uses (tick "every sprite" for all but the characters'); an
 item's sprite fields have a chooser with those and the numbers kept for new sprites (tick "also the sprites nothing
@@ -82,28 +166,28 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, recipes; a chunk that became empty loses its file) |
 
-### Select by layer, the wand
+#### Select by layer, the wand
 
 The selection tools take their layers from the checkboxes Tiles, Items and NPCs (each workspace starts
 with its own) and an optional flag filter (only tiles carrying the chosen flags); Shift adds, Ctrl
 toggles. The wand (W) selects connected tiles. The selection panel sets or clears flags, floor, object
 and zone for all selected tiles at once.
 
-### Areas
+#### Areas
 
 In the Areas workspace click an area's name (or anywhere inside it, or its entry in the list) with the
 Select tool: its box appears with eight handles (corners and edges) to drag. The New area tool (A)
 drags out a rectangle for a new one. The form edits the name, wording and corners; Delete removes it.
 Ctrl+S writes `content/areas.toml` (then `merc-server load-content` with the server stopped).
 
-### Recipes
+#### Recipes
 
 The Recipes workspace edits the crafting books and the soulstone's equipment as tables: a row's base,
 ingredient and result are chosen from a filtered list of item templates, or it refuses with a text; the
 miss text is told when no row fits. A change the server's reader would refuse is refused. Ctrl+S writes
 only the books that changed into `content/recipes`.
 
-### Rectangle select, cut, copy, paste, move
+#### Rectangle select, cut, copy, paste, move
 
 Tool X: drag a rectangle (tiles, the items and the NPCs on them). Ctrl+C copies it, Ctrl+X cuts it (the
 tiles are emptied, the items deleted, the NPCs taken off the map), Delete cuts without keeping it,
@@ -111,7 +195,7 @@ Ctrl+V then shows the clip under the cursor and every click stamps it (Esc stops
 selection moves it. Each is one undo step. An NPC is a character template, so it exists once: a copy
 does not duplicate it, only a cut or a move carries it to the new place.
 
-### NPCs and templates
+#### NPCs and templates
 
 The server keeps NPCs and templates in one list (`char_templates/`): an NPC is a template that respawns at
 its place (the respawn flag and an x, y); the others are only templates (characters made from them by code).
@@ -123,7 +207,7 @@ clears its respawn flag, so the server does not respawn it at 0,0. An NPC is a c
 attributes and skills as rows of numbers; drag it to move it, Delete takes it off the map. Ctrl+S
 writes its template file.
 
-### Placed items
+#### Placed items
 
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
@@ -141,7 +225,7 @@ tile 0,0: the server's `load-content` refuses anything else.
 
 Quitting or reloading with unsaved changes asks first.
 
-## More tools
+### More tools
 
 - **Zones workspace**: the chosen zone's name, always-on effects and each season's weather (chance, hours, effects) are edited in the right panel; Apply makes it the zone (one undo step, refused unless the server reads the file back), New zone adds one, Delete zone removes one nothing is painted with. A save writes the changed zone files and removes the old file of a renamed or removed zone.
 - **Right-click menus** also on sprite cells (use as brush, copy the number, select every tile that uses it, replace every use with the brush sprite), item and NPC template rows (place, copy the number) and recipe rows (duplicate, move, delete).

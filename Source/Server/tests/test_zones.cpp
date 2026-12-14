@@ -26,6 +26,7 @@
 #include "storage/db/db_schema.h"
 #include "storage/db/zones_db.h"
 #include "game/world/zones.h"
+#include "game/world/calendar.h"
 #include "app/game.h"
 #include "core/server.h"
 
@@ -285,4 +286,20 @@ TEST_CASE("zones: the wet and snowy ground is saved with the world and comes bac
     ZoneGround wet3{ZE_RAIN, ZE_WET, 10, 150}, snow3{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
 
     CHECK(ZoneGroundTable({&wet3, &snow3}).load_all(t.db, nullptr) == 0);
+}
+
+TEST_CASE("calendar: a game year of 300 days is four seasons of 75, the edges count as their ends")
+{
+    CHECK(season_of(0) == Season::spring);
+    CHECK(season_of(74) == Season::spring);
+    CHECK(season_of(75) == Season::summer);
+    CHECK(season_of(149) == Season::summer);
+    CHECK(season_of(150) == Season::autumn);
+    CHECK(season_of(224) == Season::autumn);
+    CHECK(season_of(225) == Season::winter);
+    CHECK(season_of(MD_YEAR - 1) == Season::winter);
+    CHECK(season_of(-5) == Season::spring);
+    CHECK(season_of(MD_YEAR + 9) == Season::winter);
+    CHECK(std::string(season_name(Season::autumn)) == "autumn");
+    CHECK(std::string(season_name(season_of(300))) == "winter");
 }

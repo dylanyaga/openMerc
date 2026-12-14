@@ -30,6 +30,7 @@
 #include "app/app.h"
 #include "app/game.h"
 #include "game/commands/commands.h"
+#include "game/world/calendar.h"
 #include "game/commands/chat_command.h"
 #include "app/game_log.h"
 #include "core/helper.h"
@@ -54,6 +55,7 @@ void Character::show_time() const
            day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",
            day == 22 ? "nd" : "", day == 23 ? "rd" : "", (day > 3 && day < 21) || day > 23 ? "th" : "", month,
            month == 1 ? "st" : "", month == 2 ? "nd" : "", month == 3 ? "rd" : "", month > 3 ? "th" : "", year);
+    cn.log(1, "It is %s.\n", season_name(season_of(globals()->mdday)));
 }
 
 static void scprintf(char *dst, const char *format, ...)

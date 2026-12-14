@@ -16,11 +16,8 @@
 #include "core/server.h"
 #include "game/characters/depot.h"
 #include "game/world/global_tick.h"
+#include "game/world/calendar.h"
 #include "app/game_log.h"
-
-#define MD_HOUR 3600
-#define MD_DAY  (MD_HOUR * 24)
-#define MD_YEAR 300
 
 void GlobalTick::pay_rent(void)
 {

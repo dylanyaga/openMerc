@@ -59,6 +59,17 @@ the tile under the cursor and the selected NPC or item.
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed chunk file into the content folder (a chunk that became empty loses its file) |
 
+### Select by layer, the wand, areas
+
+The Select and Rectangle select tools take their layers from the checkboxes Tiles, Items and NPCs and
+an optional flag filter (only tiles carrying the chosen flags); Shift adds, Ctrl toggles. The wand
+(W) selects connected tiles. The selection panel sets or clears flags, floor, object and zone for all
+selected tiles at once.
+
+With area names on (N), click an area's name with the Select tool: its box appears with eight handles
+(corners and edges) to drag. The Area panel edits the name, wording and corners, adds or deletes an
+area; Ctrl+S writes `content/areas.toml` (then `merc-server load-content` with the server stopped).
+
 ### Rectangle select, cut, copy, paste, move
 
 Tool X: drag a rectangle (tiles, the items and the NPCs on them). Ctrl+C copies it, Ctrl+X cuts it (the

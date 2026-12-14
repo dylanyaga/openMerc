@@ -172,7 +172,7 @@ constexpr size_t elem_bytes(Elem e)
     X(y, y, num, u16, 1, 0)                                                                                            \
     X(carried, carried, num, u16, 1, 0)                                                                                \
     X(sprite_override, sprite_override, num, u16, 1, 0)                                                                \
-    X(sprite, sprite, arr, i16, 2, 0)                                                                                  \
+    X(sprite, sprite, arr, u16, 2, 0)                                                                                  \
     X(status, status, arr, u8, 2, 0)                                                                                   \
     X(gethit_dam, gethit_dam, arr, i8, 2, 0)                                                                           \
     X(min_rank, min_rank, num, i8, 1, 0)                                                                               \

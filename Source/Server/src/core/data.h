@@ -498,8 +498,8 @@ struct item {
     unsigned short carried;         // 533, carried by character carried
     unsigned short sprite_override; // 535, used for potions/spells which change the character sprite
 
-    short int sprite[2];     // 543
-    unsigned char status[2]; // 545
+    unsigned short sprite[2]; // 543, up to 65535 (the client holds 65536 sprites)
+    unsigned char status[2];  // 545
 
     char gethit_dam[2]; // 547, damage for hitting this item
 

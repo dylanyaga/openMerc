@@ -14,6 +14,7 @@
 #include "gfx/sprite_files.h"
 
 #include <SDL3/SDL_surface.h>
+#include <algorithm>
 #include <filesystem>
 
 bool SpriteFiles::scan(const std::string &gfx, std::string &err)
@@ -55,6 +56,64 @@ std::vector<int> SpriteFiles::all() const
         }
     }
     return out;
+}
+
+int SpriteFiles::next_free(int from, int to) const
+{
+    for (int nr = std::max(from, 1); nr <= to && nr < MAX_SPRITE; nr++) {
+        if (!has[(size_t)nr]) {
+            return nr;
+        }
+    }
+    return -1;
+}
+
+bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, std::string &err)
+{
+    const int top = for_item ? ITEM_SPRITE_MAX : CLIENT_SPRITE_MAX;
+
+    if (nr < 1 || nr > top) {
+        err = "the number must be 1 to " + std::to_string(top) + (for_item ? " (an item's sprite holds no more)" : "");
+        return false;
+    }
+    if (has[(size_t)nr]) {
+        err = "sprite " + std::to_string(nr) + " already has a picture";
+        return false;
+    }
+    SDL_Surface *s = SDL_LoadPNG(source.c_str());
+
+    if (!s) {
+        err = source + ": not a PNG picture I can read";
+        return false;
+    }
+    SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
+    const int w = s->w, h = s->h;
+
+    SDL_DestroySurface(s);
+    if (!c) {
+        err = source + ": cannot convert the picture";
+        return false;
+    }
+    if (w > NEW_SPRITE_SIZE_MAX || h > NEW_SPRITE_SIZE_MAX) {
+        SDL_DestroySurface(c);
+        err = "the picture is " + std::to_string(w) + " x " + std::to_string(h) + ": at most " +
+              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
+        return false;
+    }
+    char name[16];
+
+    snprintf(name, sizeof(name), "%05d.png", nr);
+    const std::string target = root + "/" + name;
+    const bool saved = SDL_SavePNG(c, target.c_str());
+
+    SDL_DestroySurface(c);
+    if (!saved) {
+        err = target + ": " + SDL_GetError();
+        return false;
+    }
+    has[(size_t)nr] = true;
+    found++;
+    return true;
 }
 
 std::string SpriteFiles::path(int nr) const

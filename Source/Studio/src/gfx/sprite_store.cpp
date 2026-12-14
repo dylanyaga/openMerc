@@ -22,6 +22,18 @@ SpriteStore::~SpriteStore()
     }
 }
 
+void SpriteStore::forget(int nr)
+{
+    if (nr > 0 && nr < MAX_SPRITE) {
+        Sprite &s = sprites[(size_t)nr];
+
+        if (s.texture) {
+            SDL_DestroyTexture(s.texture);
+        }
+        s = Sprite();
+    }
+}
+
 const Sprite *SpriteStore::get(int nr)
 {
     if (nr <= 0 || nr >= MAX_SPRITE) {

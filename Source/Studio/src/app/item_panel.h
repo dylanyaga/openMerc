@@ -15,6 +15,7 @@
 #ifndef STUDIO_ITEM_PANEL_H
 #define STUDIO_ITEM_PANEL_H
 
+#include <functional>
 #include <string>
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
@@ -25,6 +26,9 @@
 struct SpriteChoice {
     SpriteStore *store = nullptr;
     const std::vector<int> *sprites = nullptr;
+    SpriteFiles *files = nullptr;      /* where a new sprite is imported to */
+    SDL_Window *window = nullptr;      /* the file dialog's parent */
+    std::function<void(int)> imported; /* told the number of a sprite just imported */
 };
 
 struct ItemUi {

@@ -32,6 +32,8 @@ class SpriteStore {
     ~SpriteStore();
     /* nullptr for a sprite with no file */
     const Sprite *get(int nr);
+    /* forgets what was loaded for sprite nr (its file changed or appeared) */
+    void forget(int nr);
 
   private:
     SDL_Renderer *renderer;

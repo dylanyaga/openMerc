@@ -47,6 +47,13 @@ class Overview {
     }
     /* a tile was edited: its pixel is made again (only once done()) */
     void update_tile(int x, int y);
+    /* a sprite's file appeared or changed: its colour is read again the next time a tile uses it */
+    void forget_sprite(int nr)
+    {
+        if (nr > 0 && nr < (int)tried.size()) {
+            tried[(size_t)nr] = 0;
+        }
+    }
     /* counts up with every change of the pixels */
     uint64_t version() const
     {

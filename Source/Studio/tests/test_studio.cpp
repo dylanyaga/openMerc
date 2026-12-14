@@ -1758,6 +1758,66 @@ TEST_CASE(
     CHECK_FALSE(ed.recipes_changed());
 }
 
+namespace {
+/* a w x h PNG of one colour with a half-clear corner pixel */
+void write_test_png(const fs::path &file, int w, int h, Uint8 r)
+{
+    SDL_Surface *s = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32);
+
+    REQUIRE(s);
+    SDL_FillSurfaceRect(s, nullptr, SDL_MapSurfaceRGBA(s, r, 40, 90, 255));
+    REQUIRE(SDL_SavePNG(s, file.string().c_str()));
+    SDL_DestroySurface(s);
+}
+} // namespace
+
+TEST_CASE("a PNG is imported as the next free sprite, refused when the number or the picture is wrong")
+{
+    Scratch s("studio-test-import");
+    SpriteFiles files;
+    std::string err;
+
+    write_test_png(s.dir / "00001.png", 4, 4, 10);
+    write_test_png(s.dir / "32144.png", 4, 4, 20); /* the first new number is taken */
+    REQUIRE(files.scan(s.dir.string(), err));
+    CHECK(files.next_free() == 32145);
+    CHECK(files.next_free(1, 5) == 2);
+
+    write_test_png(s.dir / "picture.png", 20, 30, 200);
+    CHECK(files.import_png((s.dir / "picture.png").string(), 32145, true, err));
+    CHECK(files.has_file(32145));
+    CHECK(files.count() == 3);
+    CHECK(files.next_free() == 32146);
+    const SpriteInfo info = read_sprite_info(files.path(32145));
+
+    CHECK(info.ok);
+    CHECK(info.w == 20);
+    CHECK(info.h == 30);
+    CHECK(info.r == 200);
+    /* the folder only holds the picture; scanning again finds it */
+    SpriteFiles again;
+
+    REQUIRE(again.scan(s.dir.string(), err));
+    CHECK(again.has_file(32145));
+    CHECK(again.count() == 3);
+
+    /* refusals leave everything as it was */
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 32145, true, err)); /* taken */
+    CHECK(err.find("already") != std::string::npos);
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 32768, true, err));  /* above an item's limit */
+    CHECK(files.import_png((s.dir / "picture.png").string(), 32768, false, err));       /* fine for other uses */
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 34768, false, err)); /* above the client's table */
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 0, true, err));
+    CHECK_FALSE(files.import_png((s.dir / "missing.png").string(), 32146, true, err));
+    s.write("notpng.png", "this is not a picture");
+    CHECK_FALSE(files.import_png((s.dir / "notpng.png").string(), 32146, true, err));
+    write_test_png(s.dir / "huge.png", 600, 20, 1);
+    CHECK_FALSE(files.import_png((s.dir / "huge.png").string(), 32146, true, err));
+    CHECK(err.find("at most") != std::string::npos);
+    CHECK_FALSE(files.has_file(32146));
+    CHECK(files.next_free() == 32146);
+}
+
 TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switching keeps a tool it has")
 {
     for (int i = 0; i < WORKSPACES; i++) {

@@ -222,7 +222,17 @@ int main(int argc, char **argv)
         SelectUi sel_ui;
         AreaUi area_ui;
         RecipeUi recipe_ui;
-        item_ui.choice = {&store, &panels.item_sprites};
+        /* the item form's sprite chooser: it can import a PNG as a new sprite, which then shows up everywhere */
+        auto sprite_choice = [&]() {
+            return SpriteChoice{&store, &panels.item_sprites, &files, window, [&](int nr) {
+                                    store.forget(nr);
+                                    overview.forget_sprite(nr);
+                                    for (std::vector<int> *list : {&panels.item_sprites, &panels.all}) {
+                                        list->insert(std::lower_bound(list->begin(), list->end(), nr), nr);
+                                    }
+                                }};
+        };
+        item_ui.choice = sprite_choice();
         int drag_item = -1;         /* the item being dragged */
         int drag_npc = -1;          /* the NPC being dragged */
         int tip_x = -1, tip_y = -1; /* the tile the tooltip is for, and since when the cursor stays on it */
@@ -360,7 +370,7 @@ int main(int argc, char **argv)
                 map = std::move(fresh);
                 editor.reset();
                 item_ui = ItemUi();
-                item_ui.choice = {&store, &panels.item_sprites};
+                item_ui.choice = sprite_choice();
                 drag_item = -1;
                 drag_npc = -1;
                 npc_ui = NpcUi();

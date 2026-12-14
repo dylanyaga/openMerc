@@ -20,6 +20,12 @@
 #include <vector>
 
 constexpr int MAX_SPRITE = 100000;
+/* the numbers kept for sprites made later start here; an item's sprite field holds up to 32767 and the client's
+   sprite table up to 34767 */
+constexpr int FIRST_NEW_SPRITE = 32144;
+constexpr int ITEM_SPRITE_MAX = 32767;
+constexpr int CLIENT_SPRITE_MAX = 34767;
+constexpr int NEW_SPRITE_SIZE_MAX = 512; /* the longest side of an imported picture */
 
 struct SpriteInfo {
     bool ok = false;
@@ -40,6 +46,15 @@ class SpriteFiles {
     }
     /* the numbers of all sprites that have a file, ascending */
     std::vector<int> all() const;
+    /* the first number in from..to that has no file, or -1 */
+    int next_free(int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
+    bool has_file(int nr) const
+    {
+        return nr > 0 && nr < MAX_SPRITE && has[(size_t)nr];
+    }
+    /* copies the PNG `source` into the folder as sprite nr (written as 8-bit RGBA). nr must be free and, for an item's
+       sprite, at most ITEM_SPRITE_MAX; the picture at most NEW_SPRITE_SIZE_MAX on a side. */
+    bool import_png(const std::string &source, int nr, bool for_item, std::string &err);
 
   private:
     std::string root;

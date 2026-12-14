@@ -14,6 +14,7 @@
 #include "app/item_panel.h"
 
 #include <algorithm>
+#include <mutex>
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
@@ -73,6 +74,82 @@ bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
     return changed;
 }
 
+/* the file the native dialog chose, handed over from its thread */
+struct PickedFile {
+    std::mutex lock;
+    std::string path;
+    bool fresh = false;
+};
+PickedFile picked_file;
+
+void SDLCALL file_dialog_done(void *, const char *const *list, int)
+{
+    if (list && list[0]) {
+        std::lock_guard<std::mutex> guard(picked_file.lock);
+
+        picked_file.path = list[0];
+        picked_file.fresh = true;
+    }
+}
+
+/* "Import a new sprite": a PNG file becomes the next free sprite number (kept for sprites made later) and is chosen.
+   Returns the number, or 0 while nothing was imported. */
+int import_sprite(const SpriteChoice &choice)
+{
+    static char path[512];
+    static int number = 0;
+    static std::string note;
+    int made = 0;
+
+    if (!choice.files) {
+        return 0;
+    }
+    {
+        std::lock_guard<std::mutex> guard(picked_file.lock);
+
+        if (picked_file.fresh) {
+            snprintf(path, sizeof(path), "%s", picked_file.path.c_str());
+            picked_file.fresh = false;
+        }
+    }
+    if (number <= 0 || choice.files->has_file(number)) {
+        number = choice.files->next_free();
+    }
+    ImGui::TextUnformatted("Import a new sprite from a PNG file");
+    ImGui::SetNextItemWidth(-110);
+    ImGui::InputTextWithHint("##importpath", "path of the PNG file", path, sizeof(path));
+    ImGui::SameLine();
+    if (ImGui::Button("Browse...")) {
+        static const SDL_DialogFileFilter filters[] = {{"PNG pictures", "png"}};
+
+        SDL_ShowOpenFileDialog(file_dialog_done, nullptr, choice.window, filters, 1, nullptr, false);
+    }
+    ImGui::SetNextItemWidth(110);
+    ImGui::InputInt("##importnr", &number, 0);
+    ImGui::SameLine();
+    ImGui::TextDisabled("the number (next free: %d)", choice.files->next_free());
+    ImGui::TextDisabled("%d to %d are kept for new sprites; an item holds no more than %d", FIRST_NEW_SPRITE,
+                        ITEM_SPRITE_MAX, ITEM_SPRITE_MAX);
+    ImGui::BeginDisabled(!path[0]);
+    if (ImGui::Button("Import and use it")) {
+        if (choice.files->import_png(path, number, true, note)) {
+            made = number;
+            note.clear();
+            path[0] = 0;
+            number = 0;
+            if (choice.imported) {
+                choice.imported(made);
+            }
+        }
+    }
+    ImGui::EndDisabled();
+    if (!note.empty()) {
+        ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", note.c_str());
+    }
+    ImGui::Separator();
+    return made;
+}
+
 /* a button for each sprite of the item that opens the grid of sprites to choose from */
 bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
 {
@@ -97,6 +174,11 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
     }
     ImGui::SetNextWindowSize(ImVec2(520, 520), ImGuiCond_Appearing);
     if (ImGui::BeginPopupModal("Choose a sprite", nullptr)) {
+        if (const int made = import_sprite(choice); made > 0 && open_for >= 0 && (size_t)open_for < arr.array.size()) {
+            arr.array[(size_t)open_for].integer = made;
+            changed = true;
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::SetNextItemWidth(120);
         ImGui::InputTextWithHint("##sf", "number", filter, sizeof(filter));
         ImGui::SameLine();

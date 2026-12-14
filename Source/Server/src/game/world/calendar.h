@@ -20,17 +20,11 @@
 #ifndef OPENMERC_CALENDAR_H
 #define OPENMERC_CALENDAR_H
 
+#include "Common/zone_data.h" /* Season, SEASONS, season_name */
+
 inline constexpr int MD_HOUR = 3600; /* ticks in a game hour */
 inline constexpr int MD_DAY = MD_HOUR * 24;
 inline constexpr int MD_YEAR = 300; /* days in a game year */
-
-enum class Season {
-    spring,
-    summer,
-    autumn,
-    winter
-};
-inline constexpr int SEASONS = 4;
 
 /* the season of a day of the year (globals()->mdday, 0 .. MD_YEAR - 1); a day outside the year counts as the
    nearest end of it */
@@ -39,11 +33,6 @@ inline constexpr Season season_of(int mdday)
     const int day = mdday < 0 ? 0 : mdday >= MD_YEAR ? MD_YEAR - 1 : mdday;
 
     return static_cast<Season>(day * SEASONS / MD_YEAR);
-}
-
-inline constexpr const char *season_name(Season s)
-{
-    return s == Season::spring ? "spring" : s == Season::summer ? "summer" : s == Season::autumn ? "autumn" : "winter";
 }
 
 #endif

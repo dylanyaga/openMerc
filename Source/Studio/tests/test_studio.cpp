@@ -18,12 +18,14 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <sstream>
 #include <regex>
 #include "edit/editor.h"
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
 #include "Common/content_read.h"
+#include "Common/zone_text.h"
 #include "Common/content_text.h"
 #include "world/area_names.h"
 #include "world/chunk_writer.h"
@@ -161,7 +163,7 @@ TEST_CASE("the server's content loads whole, with the values the files hold")
     }
     CHECK(found);
     CHECK(map.zones.size() >= 2);
-    CHECK(map.zones.at(1) == "Strange Forest");
+    CHECK(map.zones.at(1).name == "Strange Forest");
     CHECK(map.at(15 * 32 + 5, 7 * 32 + 5).zone != 65535); /* the zone layer is read without damage */
 }
 
@@ -1302,4 +1304,37 @@ TEST_CASE("a chunk must hold the three layers and no other key")
     CHECK(cx == 7);
     CHECK(cy == 31);
     CHECK_FALSE(parse_chunk_name("32-00.toml", cx, cy));
+}
+
+TEST_CASE("a zone file reads into a zone and writes back byte for byte")
+{
+    int seen = 0;
+
+    for (const auto &e : fs::directory_iterator(fs::path(CONTENT) / "zones")) {
+        std::ifstream in(e.path(), std::ios::binary);
+        std::stringstream ss;
+        TomlTable t;
+        std::string err;
+        Zone z;
+        int id = 0;
+
+        ss << in.rdbuf();
+        sscanf(e.path().filename().c_str(), "%d", &id);
+        REQUIRE(toml_parse(ss.str(), t, err));
+        REQUIRE(zone_from_toml(t, id, z, err));
+        CHECK(zone_toml(z) == ss.str());
+        CHECK(zone_file_name(z) == e.path().filename().string());
+        seen++;
+    }
+    CHECK(seen >= 2);
+
+    TomlTable bad;
+    Zone z;
+    std::string err;
+
+    REQUIRE(toml_parse("name = \"x\"\neffects = [[\"hail\", 5]]\n", bad, err));
+    CHECK_FALSE(zone_from_toml(bad, 3, z, err));
+    CHECK(err == "effects: each is [\"kind\", strength] with a known kind (fog)");
+    CHECK_FALSE(zone_from_toml(bad, 0, z, err));
+    CHECK(err == "number out of range (1..65535)");
 }

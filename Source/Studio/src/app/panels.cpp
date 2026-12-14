@@ -67,7 +67,7 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     auto zone = map.zones.find(t.zone);
 
     if (t.zone) {
-        ImGui::Text("zone           %d %s", t.zone, zone != map.zones.end() ? zone->second.c_str() : "");
+        ImGui::Text("zone           %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
     }
     for (int it = map.item_at(x, y); it >= 0; it = map.items[(size_t)it].next) {
         const PlacedItem &p = map.items[(size_t)it];
@@ -156,7 +156,7 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
 
         snprintf(buf, sizeof(buf), "%d  %s", b.zone,
                  b.zone == 0            ? "(none)"
-                 : z != map.zones.end() ? z->second.c_str()
+                 : z != map.zones.end() ? z->second.name.c_str()
                                         : "");
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##zone", buf)) {
@@ -164,7 +164,7 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
                 b.zone = 0;
             }
             for (const auto &kv : map.zones) {
-                snprintf(buf, sizeof(buf), "%d  %s", kv.first, kv.second.c_str());
+                snprintf(buf, sizeof(buf), "%d  %s", kv.first, kv.second.name.c_str());
                 if (ImGui::Selectable(buf, b.zone == kv.first)) {
                     b.zone = kv.first;
                 }

@@ -13,6 +13,7 @@
 
 #include "world/map_data.h"
 #include "Common/content_read.h"
+#include "Common/zone_text.h"
 
 #include <algorithm>
 #include <atomic>
@@ -231,9 +232,13 @@ bool MapData::load(const std::string &dir, std::string &err)
                 err = p.string() + ": not a zone file name (NNNNN-name.toml)";
                 return false;
             }
-            const TomlValue *name = toml_find(t, "name");
+            Zone z;
 
-            zones[n] = name ? name->string : "";
+            if (!zone_from_toml(t, n, z, err)) {
+                err = p.string() + ": " + err;
+                return false;
+            }
+            zones[n] = std::move(z);
         }
     }
 

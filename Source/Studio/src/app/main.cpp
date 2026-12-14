@@ -132,7 +132,7 @@ void home_tile(const MapData &map, int &hx, int &hy)
     int aston = 0;
 
     for (const auto &z : map.zones) {
-        if (z.second.find("Aston") != std::string::npos) {
+        if (z.second.name.find("Aston") != std::string::npos) {
             aston = z.first;
         }
     }

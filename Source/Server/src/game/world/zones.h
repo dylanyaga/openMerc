@@ -33,86 +33,8 @@
 #include <string>
 #include <vector>
 
-#include "Common/zone_effects.h"
+#include "Common/zone_data.h"
 #include "game/world/calendar.h"
-
-struct ZoneEffectName {
-    int kind;
-    const char *name;
-};
-
-inline constexpr ZoneEffectName zone_effect_names[] = {
-        {ZE_FOG, "fog"},
-        {ZE_CLOUDS, "clouds"},
-        {ZE_RAIN, "rain"},
-        {ZE_SNOW, "snow"},
-};
-
-/* the name of a kind ("" when there is none) and the kind of a name (0 when there is none) */
-inline const char *zone_effect_name(int kind)
-{
-    for (const ZoneEffectName &e : zone_effect_names) {
-        if (e.kind == kind) {
-            return e.name;
-        }
-    }
-    return "";
-}
-
-inline int zone_effect_kind(const std::string &name)
-{
-    for (const ZoneEffectName &e : zone_effect_names) {
-        if (name == e.name) {
-            return e.kind;
-        }
-    }
-    return 0;
-}
-
-struct ZoneEffect {
-    int kind = 0;     /* ZE_* */
-    int strength = 0; /* 0..100 */
-
-    bool operator==(const ZoneEffect &) const = default;
-};
-
-/* what a spell of weather lays over a zone: a kind and the strength it gets, drawn from lo..hi percent when the
-   spell starts */
-struct SpellEffect {
-    int kind = 0; /* ZE_* */
-    int lo = 0, hi = 0;
-    bool operator==(const SpellEffect &) const = default;
-};
-
-/* one kind of weather a zone can have in a season (an empty effects list is clear weather): it is picked with a
-   chance of weight among the season's, and lasts hours_lo..hours_hi game hours (a game hour is 200 real seconds) */
-struct WeatherSpell {
-    int weight = 1;
-    int hours_lo = 1, hours_hi = 1;
-    std::vector<SpellEffect> effects; /* by kind, one of each */
-    bool operator==(const WeatherSpell &) const = default;
-};
-
-struct Zone {
-    int id = 0; /* 1..65535, the number painted on the map */
-    std::string name;
-    std::vector<ZoneEffect> effects; /* always there, by kind, one of each */
-    /* the weather the zone picks from, by Season (game/world/calendar.h): no entry = no weather of its own */
-    std::array<std::vector<WeatherSpell>, SEASONS> climate;
-
-    /* the effect of this kind, or nullptr */
-    const ZoneEffect *effect(int kind) const
-    {
-        for (const ZoneEffect &e : effects) {
-            if (e.kind == kind) {
-                return &e;
-            }
-        }
-        return nullptr;
-    }
-
-    bool operator==(const Zone &) const = default;
-};
 
 /* How much the ground of each zone has taken of a falling effect, 0..100: a state, not content. It rises while the
    effect (rain, snow) falls over the zone and falls slowly after (advance(), once a second); version() counts the

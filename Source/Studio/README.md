@@ -46,7 +46,8 @@ are the row at the top of the left panel, the same everywhere.
 | arrow keys or WASD (Shift: faster) | scroll |
 | mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
 | hover a tile for half a second | a tooltip with its place, floor, object, flags, zone and items |
-| click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; drag an NPC or item to move it |
+| click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; press and hold on a tile (floor, wall, flags), item or NPC and it follows the cursor, let go to drop it (a selected tile moves with the whole selection; one undo step) |
+| right click (no drag) | a menu for what is under the cursor: item (edit, duplicate, delete), NPC (edit, duplicate, take off), area (edit, delete), tile (select, use as brush, clear) |
 | Home | back to the town |
 | H | hide all walls (every object that blocks sight; trees stay) to see what is behind them |
 | L | the Flags workspace: a coloured tint per map flag (indoors, death trap, ...), several at once |

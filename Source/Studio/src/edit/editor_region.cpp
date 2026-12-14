@@ -204,3 +204,35 @@ bool Editor::move_region(int x0, int y0, int x1, int y1, int x, int y, std::stri
     commit();
     return ok;
 }
+
+bool Editor::move_selection(const Selection &sel, int dx, int dy, std::string &err, const SelectMask &mask)
+{
+    if (sel.tiles.empty() || (dx == 0 && dy == 0)) {
+        return true;
+    }
+    for (int t : sel.tiles) {
+        if (!MapData::inside(t % MAP_SIZE + dx, t / MAP_SIZE + dy)) {
+            err = "that would move part of it off the map";
+            return false;
+        }
+    }
+    current = Step();
+    std::vector<Clip> clips;
+
+    clips.reserve(sel.tiles.size());
+    for (int t : sel.tiles) { /* everything is lifted before anything is put down: the new place may be an old one */
+        clips.push_back(cut_in_step(t % MAP_SIZE, t / MAP_SIZE, t % MAP_SIZE, t / MAP_SIZE, mask));
+    }
+    bool ok = true;
+    size_t i = 0;
+
+    for (int t : sel.tiles) {
+        const Clip &c = clips[i++];
+
+        if (!c.empty()) {
+            ok = paste_in_step(c, t % MAP_SIZE + dx, t / MAP_SIZE + dy, err) && ok;
+        }
+    }
+    commit();
+    return ok;
+}

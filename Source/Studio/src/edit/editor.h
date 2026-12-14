@@ -229,6 +229,9 @@ class Editor {
     /* cut and paste the rectangle so its top-left tile lands on (x, y), as one undo step */
     bool move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err,
                      const SelectMask &mask = SelectMask());
+    /* move every selected tile (with what the mask takes of it) by (dx, dy) as one undo step; refused, nothing changed,
+       when a tile would leave the map */
+    bool move_selection(const Selection &sel, int dx, int dy, std::string &err, const SelectMask &mask = SelectMask());
 
     /* ---- selections: what the layer mask lets through ---- */
     /* the rectangle's tiles, and the items and NPCs on them */

@@ -23,6 +23,7 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 #include "app/item_panel.h"
+#include "app/context_menu.h"
 #include "app/panels.h"
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
@@ -45,6 +46,7 @@ struct Options {
          transparent = false;
     unsigned flag_mask = 0;         /* --flags N: the map flag bits shown (--overlay: MOVEBLOCK) */
     int click_x = -1, click_y = -1; /* --demo-click X,Y: a click on that tile, for pictures and checks */
+    bool click_right = false;       /* --demo-right: the demo click is a right click */
     int brush_sprite = -1, brush_size = 1, area = -1;
     std::string workspace;   /* --workspace NAME: the workspace to start in */
     std::string tool, layer; /* --tool pencil|rect --layer flags|floor|object: for pictures */
@@ -76,6 +78,8 @@ bool parse(int argc, char **argv, Options &o)
             }
         } else if (a == "--zoom" && more) {
             o.zoom = atof(argv[++i]);
+        } else if (a == "--demo-right") {
+            o.click_right = true;
         } else if (a == "--demo-click" && more) {
             if (sscanf(argv[++i], "%d,%d", &o.click_x, &o.click_y) != 2) {
                 return false;
@@ -239,6 +243,12 @@ int main(int argc, char **argv)
                                 &panels.everything};
         };
         item_ui.choice = sprite_choice();
+        MapMenu context; /* what the right-click menu was opened on */
+        struct {
+            bool on = false;
+            int ax = 0, ay = 0; /* the tile that was grabbed */
+            Selection sel;      /* what moves with it */
+        } tile_drag;
         int drag_item = -1;         /* the item being dragged */
         int drag_npc = -1;          /* the NPC being dragged */
         int tip_x = -1, tip_y = -1; /* the tile the tooltip is for, and since when the cursor stays on it */
@@ -435,7 +445,8 @@ int main(int argc, char **argv)
 
                 ImGui::GetIO().AddMousePosEvent((float)at.x, (float)at.y);
                 if (demo >= 4) {
-                    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, demo == 4);
+                    ImGui::GetIO().AddMouseButtonEvent(opt.click_right ? ImGuiMouseButton_Right : ImGuiMouseButton_Left,
+                                                       demo == 4);
                 }
             }
             ImGui::NewFrame();
@@ -668,9 +679,10 @@ int main(int argc, char **argv)
                     } else if (brush.tool == Tool::Pick) {
                         ImGui::TextDisabled("Click a tile to take its floor or object into the brush.");
                     } else {
-                        ImGui::TextDisabled(brush.tool == Tool::Region
-                                                    ? "Drag a rectangle; Ctrl+C, X, V copy, cut and paste it."
-                                                    : "Click a tile, an item; drag items to move them.");
+                        ImGui::TextDisabled(
+                                brush.tool == Tool::Region
+                                        ? "Drag a rectangle; Ctrl+C, X, V copy, cut and paste it."
+                                        : "Click a tile, an item; hold and drag a tile, item or NPC to move it.");
                         ImGui::TextDisabled("Choose Pencil, Rectangle or Fill to paint.");
                     }
                     break;
@@ -1073,10 +1085,73 @@ int main(int argc, char **argv)
                 }
             }
             if (select_tool && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                Editor::combine(sel_ui.sel, editor.select_at(view.hover_x, view.hover_y, sel_ui.mask),
-                                io.KeyShift  ? SelectMode::Add
-                                : io.KeyCtrl ? SelectMode::Toggle
-                                             : SelectMode::Replace);
+                /* a press inside the selection grabs all of it; elsewhere it selects the tile, which is grabbed too
+                   unless an item or an NPC stands there (those are grabbed on their own) */
+                const bool modifier = io.KeyShift || io.KeyCtrl;
+                const bool in_selection = sel_ui.sel.tiles.count(view.hover_x + view.hover_y * MAP_SIZE) > 0;
+
+                if (!(in_selection && !modifier)) {
+                    Editor::combine(sel_ui.sel, editor.select_at(view.hover_x, view.hover_y, sel_ui.mask),
+                                    io.KeyShift  ? SelectMode::Add
+                                    : io.KeyCtrl ? SelectMode::Toggle
+                                                 : SelectMode::Replace);
+                }
+                const bool occupied = map.item_at(view.hover_x, view.hover_y) >= 0 ||
+                                      map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE] >= 0;
+
+                if (!occupied && !modifier && workspace_works_on_tiles(workspace) &&
+                    sel_ui.sel.tiles.count(view.hover_x + view.hover_y * MAP_SIZE) > 0) {
+                    tile_drag.on = true;
+                    tile_drag.ax = view.hover_x;
+                    tile_drag.ay = view.hover_y;
+                    tile_drag.sel = sel_ui.sel;
+                }
+            }
+            if (tile_drag.on) {
+                const int dx = over_map ? view.hover_x - tile_drag.ax : 0,
+                          dy = over_map ? view.hover_y - tile_drag.ay : 0;
+
+                if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) { /* the grabbed tiles follow the cursor */
+                    int shown = 0;
+
+                    for (int t : tile_drag.sel.tiles) {
+                        if ((dx || dy) && shown++ < 3000) {
+                            view.markers.push_back({t % MAP_SIZE + dx, t / MAP_SIZE + dy, t % MAP_SIZE + dx,
+                                                    t / MAP_SIZE + dy, 80, 255, 80});
+                        }
+                    }
+                } else { /* let go: they land there */
+                    if (over_map && can_paint && (dx || dy)) {
+                        if (editor.move_selection(tile_drag.sel, dx, dy, err, sel_ui.mask)) {
+                            Selection moved;
+
+                            for (int t : tile_drag.sel.tiles) {
+                                moved.tiles.insert((t % MAP_SIZE + dx) + (t / MAP_SIZE + dy) * MAP_SIZE);
+                            }
+                            sel_ui.sel = moved;
+                        } else {
+                            say(err);
+                        }
+                    }
+                    tile_drag = {};
+                }
+            }
+            if (on_map && over_map && overview.done() && ImGui::IsMouseReleased(ImGuiMouseButton_Right) &&
+                io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < 16) { /* a right click that did not pan */
+                context = map_menu_at(map, view.hover_x, view.hover_y);
+                ImGui::OpenPopup("map_menu");
+            }
+            if (on_map) {
+                std::optional<Workspace> go;
+                const std::string told =
+                        map_menu("map_menu", context, editor, map, workspace, item_ui, npc_ui, sel_ui, area_ui, go);
+
+                if (!told.empty()) {
+                    say(told);
+                }
+                if (go && *go != workspace) {
+                    enter(*go);
+                }
             }
             if (picks && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 const int npc = sel_ui.mask.npcs || item_tool

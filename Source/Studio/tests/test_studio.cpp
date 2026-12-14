@@ -1141,6 +1141,22 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     }
     CHECK(ed.undo());
     CHECK(snapshot() == before);
+
+    /* a selection of two neighbouring tiles moves one step along, even onto each other's old place; one undo */
+    Selection two;
+    const Tile first = map.at(500, 510), second = map.at(501, 510);
+
+    two.tiles = {500 + 510 * MAP_SIZE, 501 + 510 * MAP_SIZE};
+    SelectMask tiles_only;
+
+    tiles_only.items = tiles_only.npcs = false;
+    REQUIRE(ed.move_selection(two, 1, 0, err, tiles_only));
+    CHECK(map.at(501, 510).sprite == first.sprite);
+    CHECK(map.at(502, 510).sprite == second.sprite);
+    CHECK(ed.undo());
+    CHECK(snapshot() == before);
+    CHECK_FALSE(ed.move_selection(two, MAP_SIZE, 0, err, tiles_only)); /* off the map: refused, nothing changed */
+    CHECK(snapshot() == before);
 }
 
 TEST_CASE("sprites are told apart: world sprites in use, interface sprites, character sheets")

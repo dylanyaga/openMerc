@@ -48,14 +48,17 @@ struct Batch {
         verts.clear();
         indices.clear();
     }
-    void quad(SDL_Texture *t, float x, float y, float w, float h, float alpha = 1)
+    /* tint = 0xRRGGBB the sprite is multiplied by (0 = none) */
+    void quad(SDL_Texture *t, float x, float y, float w, float h, float alpha = 1, unsigned tint = 0)
     {
         if (t != texture || verts.size() > 60000) {
             flush();
             texture = t;
         }
         const int base = (int)verts.size();
-        const SDL_FColor white = {1, 1, 1, alpha};
+        const SDL_FColor white = tint ? SDL_FColor{(float)(tint >> 16 & 255) / 255.f, (float)(tint >> 8 & 255) / 255.f,
+                                                   (float)(tint & 255) / 255.f, alpha}
+                                      : SDL_FColor{1, 1, 1, alpha};
 
         verts.push_back({{x, y}, white, {0, 0}});
         verts.push_back({{x + w, y}, white, {1, 0}});
@@ -222,6 +225,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 const Tile &t = map.at(x, y);
                 int nr = pass == 0 ? t.sprite : t.fsprite;
                 float alpha = 1;
+                unsigned look_tint = 0; /* the item's or NPC's own tint (0 = none) */
 
                 if (pass == 0) {
                     nr = options.show_floors ? nr : 0;
@@ -235,6 +239,14 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                     const int it = map.item_at(x, y);
 
                     nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
+                    if (it >= 0) { /* the item's own alpha and tint, as the game would draw them */
+                        const TomlTable &tb = map.items[(size_t)it].table;
+
+                        if (const int64_t av = table_int(tb, "alpha"); av > 0 && av < 255) {
+                            alpha = (float)av / 255.f;
+                        }
+                        look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
+                    }
                 }
                 auto put = [&](int sprite, float a) {
                     const Sprite *s = sprite ? store.get(sprite) : nullptr;
@@ -251,15 +263,21 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                     }
                     SDL_SetTextureScaleMode(s->texture, z >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
                     SDL_SetTextureBlendMode(s->texture, SDL_BLENDMODE_BLEND);
-                    batch.quad(s->texture, sx, sy, w, h, a);
+                    batch.quad(s->texture, sx, sy, w, h, a, look_tint);
                 };
 
                 put(nr, alpha);
+                look_tint = 0;
                 if (pass == 1 && options.show_npcs && !map.npc_at.empty()) {
                     const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
                     if (n >= 0 && map.npcs[(size_t)n].sprite) {
-                        put(map.npcs[(size_t)n].sprite + idle_sprite_offset(map.npcs[(size_t)n].dir), 1);
+                        const TomlTable &tb = map.npcs[(size_t)n].table;
+                        const int64_t av = table_int(tb, "alpha");
+
+                        look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
+                        put(map.npcs[(size_t)n].sprite + idle_sprite_offset(map.npcs[(size_t)n].dir),
+                            av > 0 && av < 255 ? (float)av / 255.f : 1.f);
                     }
                 }
             }

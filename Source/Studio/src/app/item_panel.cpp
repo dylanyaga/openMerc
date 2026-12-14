@@ -323,6 +323,41 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             break;
         }
 
+        if (key == "alpha") { /* how opaque the sprite is drawn: 1..255, 0 = not set (opaque) */
+            int a = (int)std::clamp<long long>(n, 0, 255);
+
+            if (ImGui::SliderInt("##v", &a, 0, 255, a ? "%d" : "0 (opaque)")) {
+                v.integer = a;
+                changed = true;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("1 (nearly clear) to 255 (solid); 0 = not set, drawn solid");
+            }
+            break;
+        }
+        if (key == "tint") { /* the colour the sprite is multiplied by: 0xRRGGBB, 0 = none (GPU renderer) */
+            const unsigned rgb = (unsigned)std::clamp<long long>(n, 0, 0xFFFFFF);
+            float c[3] = {(float)(rgb >> 16 & 255) / 255.f, (float)(rgb >> 8 & 255) / 255.f,
+                          (float)(rgb & 255) / 255.f};
+
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 60);
+            if (ImGui::ColorEdit3("##v", c, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_DisplayHex)) {
+                unsigned out = (unsigned)(c[0] * 255.f + 0.5f) << 16 | (unsigned)(c[1] * 255.f + 0.5f) << 8 |
+                               (unsigned)(c[2] * 255.f + 0.5f);
+
+                v.integer = out ? out : 1; /* black is not a tint (0 = none): the nearest is 000001 */
+                changed = true;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("none")) {
+                v.integer = 0;
+                changed = true;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("the sprite's colours are multiplied by this colour: white or none = unchanged");
+            }
+            break;
+        }
         if (ImGui::InputScalar("##v", ImGuiDataType_S64, &n)) {
             v.integer = n;
             changed = true;

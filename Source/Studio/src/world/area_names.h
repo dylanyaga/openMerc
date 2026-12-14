@@ -22,4 +22,7 @@
 /* the names of every area that holds tile (x, y), smallest first: "Temple of Skua, Aston" ("" when none) */
 std::string area_names_at(const std::vector<Area> &areas, int x, int y);
 
+/* the index of the smallest area that holds tile (x, y), or -1 */
+int area_index_at(const std::vector<Area> &areas, int x, int y);
+
 #endif

@@ -970,6 +970,12 @@ TEST_CASE("area names at a tile, the smallest area first")
 
     CHECK(area_names_at(areas, 500, 510) == "Temple of Skua, Aston");
     CHECK(area_names_at(areas, 0, 1000).empty());
+    /* a click inside chooses the smallest area there */
+    const int inside = area_index_at(areas, 500, 510);
+
+    REQUIRE(inside >= 0);
+    CHECK(areas[(size_t)inside].name == "Temple of Skua");
+    CHECK(area_index_at(areas, 0, 1000) == -1);
 }
 
 TEST_CASE("the NPCs are the character templates that stand on the map")
@@ -1708,6 +1714,7 @@ TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switchi
     CHECK(workspace_layer(Workspace::Terrain, Layer::Object) == Layer::Object);
     CHECK(workspace_layer(Workspace::Terrain, Layer::Flags) == Layer::Floor);
     /* each shows what its work needs */
+    CHECK(workspace_has_tool(Workspace::Areas, Tool::Area));
     CHECK(workspace_info(Workspace::Areas).view.area_names);
     CHECK(workspace_info(Workspace::Zones).view.zone_overlay);
     CHECK(workspace_info(Workspace::Flags).view.transparent_walls);

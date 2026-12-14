@@ -84,8 +84,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
         {Workspace::Areas,
          "Areas",
          "The named areas: choose one, drag its edges, rename it",
-         {Tool::Select},
-         1,
+         {Tool::Select, Tool::Area},
+         2,
          Layer::Flags,
          layers(false, false, false),
          with_areas(preset(true, true, false, false))},
@@ -179,6 +179,8 @@ const char *tool_name(Tool t)
         return "Rectangle select";
     case Tool::Wand:
         return "Wand";
+    case Tool::Area:
+        return "New area";
     }
     return "";
 }

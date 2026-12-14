@@ -30,7 +30,8 @@ enum class Tool {
     Pick,   /* takes the clicked tile's value into the brush */
     Item,   /* places the placed items from the templates */
     Region, /* selects a rectangle: cut, copy, paste, move */
-    Wand    /* selects the connected tiles that hold what the clicked one holds */
+    Wand,   /* selects the connected tiles that hold what the clicked one holds */
+    Area    /* drags out a new named area */
 };
 
 enum class Layer {

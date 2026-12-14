@@ -221,8 +221,14 @@ int main(int argc, char **argv)
         SelectUi sel_ui;
         AreaUi area_ui;
         item_ui.choice = {&store, &panels.item_sprites};
-        int drag_item = -1;                                   /* the item being dragged */
-        int drag_npc = -1;                                    /* the NPC being dragged */
+        int drag_item = -1;         /* the item being dragged */
+        int drag_npc = -1;          /* the NPC being dragged */
+        int tip_x = -1, tip_y = -1; /* the tile the tooltip is for, and since when the cursor stays on it */
+        double tip_since = 0;
+        struct {
+            bool making = false;
+            int x = 0, y = 0; /* where the new area's rectangle was started */
+        } area_draw;
         const float rail_w = 68, left_w = 300, right_w = 330; /* the workspace rail and the side panels */
         /* the rectangle tool: the selection, a drag that makes or moves it, the clipboard */
         struct {
@@ -532,7 +538,7 @@ int main(int argc, char **argv)
                         Tool tool;
                     } keys[] = {{ImGuiKey_M, Tool::Item},   {ImGuiKey_V, Tool::Select}, {ImGuiKey_X, Tool::Region},
                                 {ImGuiKey_B, Tool::Pencil}, {ImGuiKey_R, Tool::Rect},   {ImGuiKey_F, Tool::Fill},
-                                {ImGuiKey_I, Tool::Pick},   {ImGuiKey_W, Tool::Wand}};
+                                {ImGuiKey_I, Tool::Pick},   {ImGuiKey_W, Tool::Wand},   {ImGuiKey_A, Tool::Area}};
 
                     for (const auto &k : keys) {
                         if (ImGui::IsKeyPressed(k.key, false) && workspace_has_tool(workspace, k.tool)) {
@@ -551,7 +557,8 @@ int main(int argc, char **argv)
             const bool select_tool = brush.tool == Tool::Select;
             const bool region_tool = brush.tool == Tool::Region;
             const bool wand_tool = brush.tool == Tool::Wand;
-            const bool paint_tool = !select_tool && !item_tool && !region_tool && !wand_tool;
+            const bool area_tool = brush.tool == Tool::Area;
+            const bool paint_tool = !select_tool && !item_tool && !region_tool && !wand_tool && !area_tool;
             const bool picks = select_tool || item_tool; /* a click selects an item or an NPC */
 
             if (!typing && picks && item_ui.selected >= 0) {
@@ -709,13 +716,10 @@ int main(int argc, char **argv)
                         }
                     }
                 };
-                auto tile = [&]() {
-                    if (ImGui::CollapsingHeader("Tile", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        const bool hovering = view.hover_x >= 0;
-
-                        tile_panel(map, store, hovering ? view.hover_x : view.selected_x,
-                                   hovering ? view.hover_y : view.selected_y);
-                    }
+                auto tile = [&]() { /* the clicked tile (hovering shows a tooltip over the map) */
+                                    if (ImGui::CollapsingHeader("Tile", ImGuiTreeNodeFlags_DefaultOpen)) {
+                                        tile_panel(map, store, view.selected_x, view.selected_y);
+                                    }
                 };
                 auto npc_form = [&]() {
                     const ItemPanelResult r = npc_panel(editor, map, store, npc_ui);
@@ -756,15 +760,13 @@ int main(int argc, char **argv)
                     if (sel_ui.sel.empty()) {
                         ImGui::TextWrapped(
                                 "Select tiles with the Select, Rectangle select or Wand tool to set or clear "
-                                "their flags together, or choose a flag and paint it with the Pencil.");
+                                "their flags together, or choose a flag and paint it with the Pencil. Hover a tile "
+                                "to see its flags.");
                     }
-                    tile();
                     break;
                 case Workspace::Zones:
                     selection();
                     zone_info(map, brush.zone);
-                    ImGui::Separator();
-                    tile();
                     break;
                 case Workspace::Areas: {
                     const std::string note = area_panel(editor, map, area_ui);
@@ -821,6 +823,16 @@ int main(int argc, char **argv)
             }
             ImGui::End();
 
+            /* hovering a tile for a moment tells what it holds */
+            if (view.hover_x != tip_x || view.hover_y != tip_y) {
+                tip_x = view.hover_x;
+                tip_y = view.hover_y;
+                tip_since = (double)SDL_GetTicks() / 1000;
+            }
+            if (!io.WantCaptureMouse && view.hover_x >= 0 && !view.grabbing && !editor.stroking() &&
+                !ImGui::IsMouseDown(ImGuiMouseButton_Left) && (double)SDL_GetTicks() / 1000 - tip_since > 0.5) {
+                tile_tooltip(map, view.hover_x, view.hover_y);
+            }
             map_bar(view.options, mode_line(workspace, editor, map, sel_ui, item_ui, npc_ui), area.x, area.y);
 
             /* the unsaved-changes question */
@@ -886,6 +898,9 @@ int main(int argc, char **argv)
                 } else if (label >= 0) {
                     area_ui.selected = label;
                     area_busy = true;
+                } else if (view.hover_x >=
+                           0) { /* a click inside an area chooses the smallest one there, outside none */
+                    area_ui.selected = area_index_at(map.areas, view.hover_x, view.hover_y);
                 }
             }
             if (area_ui.dragging) {
@@ -966,7 +981,35 @@ int main(int argc, char **argv)
                 case Tool::Region:
                 case Tool::Wand:
                 case Tool::Item:
+                case Tool::Area:
                     break;
+                }
+            }
+            if (!area_mode || !area_tool) {
+                area_draw.making = false;
+            } else if (can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                area_draw = {true, view.hover_x, view.hover_y};
+            }
+            if (area_draw.making) { /* the new area: a rectangle dragged out, made when the button is let go */
+                const int hx = over_map ? view.hover_x : area_draw.x, hy = over_map ? view.hover_y : area_draw.y;
+
+                view.markers.push_back({area_draw.x, area_draw.y, hx, hy, 255, 200, 0});
+                if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                    area_draw.making = false;
+                    if (over_map) {
+                        const int made =
+                                editor.add_area({std::min(area_draw.x, hx), std::min(area_draw.y, hy),
+                                                 std::max(area_draw.x, hx), std::max(area_draw.y, hy), "New area", 0},
+                                                err);
+
+                        if (made >= 0) {
+                            area_ui.selected = made;
+                            brush.tool = Tool::Select;
+                            say("new area: give it a name in the form on the right");
+                        } else {
+                            say(err);
+                        }
+                    }
                 }
             }
             if (drag_item >= 0 && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) { /* the drop */

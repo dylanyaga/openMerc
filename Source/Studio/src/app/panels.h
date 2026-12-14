@@ -37,10 +37,13 @@ struct ViewOptions;
 /* the tile at (x, y): numbers, flags, zone, items, the sprites */
 void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
 
-/* pictures for the tool icons: icons/<name>.png (select, region, pencil, rect, fill, pick, item, wand) if the folder has
+/* a small tooltip for tile (x, y): where it is, its floor and object, flags, zone and items */
+void tile_tooltip(const MapData &map, int x, int y);
+
+/* pictures for the tool icons: icons/<name>.png (select, region, pencil, rect, fill, pick, item, wand, area) if the folder has
    them, else the icon is drawn with lines */
 struct ToolIcons {
-    SDL_Texture *texture[8] = {};
+    SDL_Texture *texture[9] = {};
     void load(SDL_Renderer *r, const std::string &dir);
 };
 

@@ -17,6 +17,23 @@
 #include <iterator>
 #include <vector>
 
+int area_index_at(const std::vector<Area> &areas, int x, int y)
+{
+    int best = -1;
+    long best_size = 0;
+
+    for (int i = 0; i < (int)areas.size(); i++) {
+        const Area &a = areas[(size_t)i];
+        const long size = (long)(a.x2 - a.x1 + 1) * (a.y2 - a.y1 + 1);
+
+        if (x >= a.x1 && x <= a.x2 && y >= a.y1 && y <= a.y2 && (best < 0 || size < best_size)) {
+            best = i;
+            best_size = size;
+        }
+    }
+    return best;
+}
+
 std::string area_names_at(const std::vector<Area> &areas, int x, int y)
 {
     std::vector<const Area *> in;

@@ -21,6 +21,7 @@
 #include "app/workspace.h"
 #include "Common/zone_data.h"
 #include "view/map_view.h"
+#include "world/area_names.h"
 #include "world/map_flags.h"
 
 namespace {
@@ -147,6 +148,28 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
         }
     }
     ImGui::EndChild();
+}
+
+void tile_tooltip(const MapData &map, int x, int y)
+{
+    if (!MapData::inside(x, y)) {
+        return;
+    }
+    const Tile &t = map.at(x, y);
+    const std::string where = area_names_at(map.areas, x, y);
+    auto zone = map.zones.find(t.zone);
+
+    ImGui::BeginTooltip();
+    ImGui::Text("%d, %d%s%s", x, y, where.empty() ? "" : "  ", where.c_str());
+    ImGui::Text("floor %d   object %d", t.sprite, t.fsprite);
+    ImGui::Text("flags: %s", t.flags ? flag_names(t.flags).c_str() : "none");
+    if (t.zone) {
+        ImGui::Text("zone %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
+    }
+    for (int it = map.item_at(x, y); it >= 0; it = map.items[(size_t)it].next) {
+        ImGui::Text("item %d: %s", map.items[(size_t)it].number, map.items[(size_t)it].name.c_str());
+    }
+    ImGui::EndTooltip();
 }
 
 bool toolbar(Editor &ed)
@@ -380,6 +403,11 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddCircleFilled(at(0.76f, 0.24f), w * 0.1f, c);
         d->AddTriangleFilled(at(0.3f, 0.7f), at(0.2f, 0.85f), at(0.15f, 0.8f), c);
         break;
+    case Tool::Area: /* a box with a plus */
+        d->AddRect(at(0.18f, 0.3f), at(0.72f, 0.78f), c, 0.f, 0, 2.f);
+        d->AddLine(at(0.78f, 0.1f), at(0.78f, 0.4f), c, 3);
+        d->AddLine(at(0.63f, 0.25f), at(0.93f, 0.25f), c, 3);
+        break;
     case Tool::Item: /* a crate */
         d->AddRect(at(0.22f, 0.25f), at(0.78f, 0.78f), c, 0.f, 0, 2.f);
         d->AddLine(at(0.22f, 0.45f), at(0.78f, 0.45f), c, 2);
@@ -392,9 +420,9 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
 
 void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
 {
-    static const char *const NAMES[8] = {"select", "region", "pencil", "rect", "fill", "pick", "item", "wand"};
+    static const char *const NAMES[9] = {"select", "region", "pencil", "rect", "fill", "pick", "item", "wand", "area"};
 
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 9; i++) {
         SDL_Surface *s = SDL_LoadPNG((dir + "/" + NAMES[i] + ".png").c_str());
 
         if (s) {
@@ -421,7 +449,8 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws)
             {Tool::Pick, 5, "Pick the tile's value into the brush", "I"},
             {Tool::Item, 6, "Place from the templates", "M"},
             {Tool::Wand, 7, "Select the connected tiles that hold what the clicked one holds (see the layers below)",
-             "W"}};
+             "W"},
+            {Tool::Area, 8, "Drag a rectangle to make a new named area", "A"}};
     const WorkspaceInfo &info = workspace_info(ws);
     const float size = 36;
 
@@ -528,11 +557,13 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
     }
     char name[96];
 
+    ImGui::TextDisabled("Name");
     snprintf(name, sizeof(name), "%s", ui.form.name.c_str());
     ImGui::SetNextItemWidth(-1);
     if (ImGui::InputText("##areaname", name, sizeof(name))) {
         ui.form.name = name;
     }
+    ImGui::TextDisabled("Told as");
     static const char *const HOWS[AREA_HOWS] = {"in", "in the", "on", "at"};
 
     ImGui::SetNextItemWidth(-1);
@@ -547,6 +578,7 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip("how a character is told where it is: \"in Aston\", \"in the Temple\", \"on Temple Street\"");
     }
+    ImGui::TextDisabled("Corners (x, y)");
     ImGui::SetNextItemWidth(60);
     ImGui::InputInt("##ax1", &ui.form.x1, 0);
     ImGui::SameLine();

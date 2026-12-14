@@ -18,6 +18,7 @@
 
 #include <SDL3/SDL.h>
 #include <cstdint>
+#include <set>
 #include <vector>
 #include "gfx/sprite_store.h"
 #include "view/overview.h"
@@ -58,6 +59,7 @@ class MapView {
         Uint8 r, g, b;
     };
     std::vector<Marker> markers;
+    const std::set<int> *selected_tiles = nullptr; /* tile indices (y * MAP_SIZE + x) drawn as selected */
 
     /* the camera on tile (x, y) */
     void centre_on(int x, int y);

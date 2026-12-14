@@ -25,17 +25,20 @@
 #include "view/overview.h"
 #include "view/projection.h"
 #include "Common/content_read.h"
+#include "Common/ground.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "Common/content_text.h"
 #include "world/area_names.h"
 #include "world/chunk_writer.h"
+#include "world/field_labels.h"
 #include "world/named_flags.h"
 #include "world/light.h"
 #include "world/map_data.h"
 #include "world/map_flags.h"
 #include "world/record_file.h"
 #include "world/sprite_kinds.h"
+#include "world/template_filter.h"
 
 namespace fs = std::filesystem;
 
@@ -1375,4 +1378,246 @@ TEST_CASE("the recipe files read into books and write back byte for byte")
     REQUIRE(toml_parse("mixes = [[1, 2]]\n", bad, err));
     CHECK_FALSE(book_from_toml(bad, b, temps, err));
     CHECK(err == "mixes: every row has three values");
+}
+
+TEST_CASE("a fixture template becomes the tile's object and blocking flags, not an item")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int fixture = -1, usable = -1;
+
+    for (int i = 0; i < (int)map.item_templates.size(); i++) {
+        const ItemTemplate &t = map.item_templates[(size_t)i];
+        const bool blocks = (table_int(t.table, "flags") & 3) != 0;
+
+        if (Editor::is_fixture(t) && blocks && table_first(t.table, "sprite") > 0 && fixture < 0) {
+            fixture = i;
+        }
+        if (!Editor::is_fixture(t) && usable < 0 && table_int(t.table, "driver") != 33) {
+            usable = i;
+        }
+    }
+    REQUIRE(fixture >= 0);
+    REQUIRE(usable >= 0);
+    int x = 900, y = 900;
+    while (map.item_at(x, y) >= 0) {
+        x++;
+    }
+    const size_t items = map.items.size();
+    int item = 5;
+    const ItemTemplate &t = map.item_templates[(size_t)fixture];
+    const int64_t flags = table_int(t.table, "flags");
+
+    REQUIRE(ed.place_template(fixture, x, y, item, err));
+    CHECK(item == -1);
+    CHECK(map.items.size() == items);
+    CHECK(map.at(x, y).fsprite == table_first(t.table, "sprite"));
+    CHECK(((map.at(x, y).flags & 1) != 0) == ((flags & 1) != 0));
+    CHECK(((map.at(x, y).flags & 2) != 0) == ((flags & 2) != 0));
+    ed.undo();
+    CHECK(map.at(x, y).fsprite == 0);
+    REQUIRE(ed.place_template(usable, x, y, item, err));
+    CHECK(item >= 0);
+    CHECK_FALSE(ed.place_template(fixture, x, y, item, err)); /* an item stands here */
+}
+
+TEST_CASE("a new pentagram gets the next number and the level, and temp 0")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int tmpl = -1;
+
+    for (int i = 0; i < (int)map.item_templates.size(); i++) {
+        if (table_int(map.item_templates[(size_t)i].table, "driver") == 33) {
+            tmpl = i;
+        }
+    }
+    REQUIRE(tmpl >= 0);
+    int64_t most = 0;
+    for (const PlacedItem &p : map.items) {
+        const TomlValue *d = table_find(p.table, "data");
+        if (table_int(p.table, "driver") == 33 && d && !d->array.empty()) {
+            most = std::max(most, d->array[0].integer);
+        }
+    }
+    ed.pentagram_level = 30;
+    int x = 950, y = 950, item = -1;
+    while (map.item_at(x, y) >= 0) {
+        x++;
+    }
+    REQUIRE(ed.place_template(tmpl, x, y, item, err));
+    const TomlValue *d = table_find(map.items[(size_t)item].table, "data");
+    REQUIRE(d);
+    CHECK(d->array[0].integer == most + 1);
+    CHECK(d->array[9].integer == 30);
+    CHECK(table_int(map.items[(size_t)item].table, "temp") == 0);
+}
+
+TEST_CASE("the floor brush puts down a variant of a ground that has them")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    std::set<int> seen;
+
+    ed.brush.layer = Layer::Floor;
+    ed.brush.tool = Tool::Pencil;
+    ed.brush.sprite = 542;
+    ed.seed(7);
+    for (int i = 0; i < 40; i++) {
+        ed.begin_stroke();
+        ed.stroke_to(100 + i, 100);
+        ed.end_stroke();
+        seen.insert(map.at(100 + i, 100).sprite);
+    }
+    CHECK(seen.size() > 3);
+    for (int s : seen) {
+        CHECK(s >= 542);
+        CHECK(s < 551);
+    }
+    ed.brush.variants = false;
+    ed.begin_stroke();
+    ed.stroke_to(100, 101);
+    ed.end_stroke();
+    CHECK(map.at(100, 101).sprite == 542);
+    CHECK(ground_variant(959, 4, 5, [](int) { return 0; }) == 959 + 1 * 3 + 2);
+    CHECK(ground_variant(1003, 0, 0, [](int) { return 1; }) == 1005);
+    CHECK(ground_variant(1234, 0, 0, [](int) { return 1; }) == 1234);
+}
+
+TEST_CASE("the numbers and texts of a record are named")
+{
+    TomlTable item;
+    std::string err;
+
+    REQUIRE(toml_parse("driver = 33\n", item, err));
+    const std::vector<std::string> attrib = field_labels(RecordKind::Character, "attrib", item, 5);
+    const std::vector<std::string> skill = field_labels(RecordKind::Item, "skill", item, 50);
+    const std::vector<std::string> text = field_labels(RecordKind::Character, "text", item, 10);
+    const std::vector<std::string> data = field_labels(RecordKind::Item, "data", item, 10);
+
+    CHECK(attrib[0] == "Braveness");
+    CHECK(attrib[4] == "Strength");
+    CHECK(skill[3] == "Sword");
+    CHECK(text[2].find("Greeting") != std::string::npos);
+    CHECK(data[0].find("penta_number") != std::string::npos);
+    CHECK(data[9].find("level") != std::string::npos);
+    CHECK(field_labels(RecordKind::Item, "name", item, 1)[0].empty());
+    CHECK(driver_title(33).find("pentagram") != std::string::npos);
+    CHECK(driver_title(250).empty());
+}
+
+TEST_CASE("the template lists are cut into groups")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    size_t fixtures = 0, objects = 0, monsters = 0, named = 0, plain = 0;
+
+    for (const ItemTemplate &t : map.item_templates) {
+        fixtures += in_item_group(t, ItemGroup::Fixtures, -1);
+        objects += in_item_group(t, ItemGroup::Objects, -1);
+    }
+    CHECK(fixtures > 0);
+    CHECK(objects > 0);
+    CHECK(fixtures + objects == map.item_templates.size());
+    for (const Npc &n : map.npcs) {
+        monsters += in_char_group(n, CharGroup::Monsters);
+        named += in_char_group(n, CharGroup::Named);
+        plain += in_char_group(n, CharGroup::All);
+        const bool both = in_char_group(n, CharGroup::Monsters) && in_char_group(n, CharGroup::Named);
+        CHECK_FALSE(both);
+    }
+    CHECK(plain == map.npcs.size());
+    CHECK(monsters > 0);
+    CHECK(named > 0);
+    CHECK(named < plain);
+    const std::vector<int> drivers = drivers_in_use(map.item_templates);
+    CHECK(std::find(drivers.begin(), drivers.end(), 33) != drivers.end());
+    size_t pentagrams = 0;
+    for (const ItemTemplate &t : map.item_templates) {
+        pentagrams += in_item_group(t, ItemGroup::All, 33);
+    }
+    CHECK(pentagrams >= 1);
+}
+
+TEST_CASE("a selection takes the layers the mask lets through, and the flag filter keeps flagged tiles")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const int x0 = 491, y0 = 504, x1 = 520, y1 = 520; /* the Temple of Skua */
+    SelectMask all;
+    const Selection everything = ed.select_rect(x0, y0, x1, y1, all);
+
+    CHECK(everything.tiles.size() == 30u * 17u);
+    CHECK_FALSE(everything.npcs.empty());
+    SelectMask only_items = all;
+
+    only_items.tiles = only_items.npcs = false;
+    const Selection items = ed.select_rect(x0, y0, x1, y1, only_items);
+    CHECK(items.tiles.empty());
+    CHECK(items.npcs.empty());
+    CHECK(items.items == everything.items);
+
+    SelectMask indoors = all;
+    indoors.flags = 1u << 2; /* MF_INDOORS */
+    const Selection in = ed.select_rect(x0, y0, x1, y1, indoors);
+    CHECK_FALSE(in.tiles.empty());
+    for (int i : in.tiles) {
+        CHECK((map.tiles[(size_t)i].flags & indoors.flags) != 0);
+    }
+
+    /* clearing a flag on the selected tiles is one undo step */
+    SelectMask tiles_only = indoors;
+    tiles_only.items = tiles_only.npcs = false;
+    const Selection flagged = ed.select_rect(x0, y0, x1, y1, tiles_only);
+    const int n = ed.edit_flags(flagged, indoors.flags, FlagAction::Clear);
+    CHECK(n == (int)flagged.tiles.size());
+    CHECK(ed.select_rect(x0, y0, x1, y1, tiles_only).tiles.empty());
+    ed.undo();
+    CHECK(ed.select_rect(x0, y0, x1, y1, tiles_only).tiles.size() == flagged.tiles.size());
+    ed.edit_flags(flagged, 1u << 0, FlagAction::Toggle);
+    ed.edit_flags(flagged, 1u << 0, FlagAction::Toggle);
+    ed.set_layer(flagged, Layer::Zone, 2);
+    for (int i : flagged.tiles) {
+        CHECK(map.tiles[(size_t)i].zone == 2);
+    }
+
+    /* the wand: the connected tiles that carry the flag */
+    const int fx = *flagged.tiles.begin() % MAP_SIZE, fy = *flagged.tiles.begin() / MAP_SIZE;
+    const Selection wand = ed.select_connected(fx, fy, tiles_only);
+    CHECK_FALSE(wand.tiles.empty());
+    CHECK(wand.tiles.count(fy * MAP_SIZE + fx) == 1u);
+    CHECK(ed.select_connected(0, 0, tiles_only).tiles.empty()); /* no such flag there */
+
+    Selection s = ed.select_at(fx, fy, all);
+    Editor::combine(s, ed.select_at(fx + 1, fy, all), SelectMode::Add);
+    CHECK(s.tiles.size() == 2u);
+    Editor::combine(s, ed.select_at(fx, fy, all), SelectMode::Toggle);
+    CHECK(s.tiles.size() == 1u);
+
+    /* a masked cut leaves the layers it does not take */
+    const size_t before_items = map.items.size();
+    SelectMask just_tiles = all;
+    just_tiles.items = just_tiles.npcs = false;
+    ed.cut(x0, y0, x1, y1, just_tiles);
+    CHECK(map.at(x0 + 1, y0 + 1).flags == 0);
+    int alive = 0;
+    for (const PlacedItem &p : map.items) {
+        alive += !p.deleted;
+    }
+    CHECK(alive > 0);
+    CHECK(map.items.size() == before_items);
 }

@@ -212,6 +212,7 @@ int main(int argc, char **argv)
         ItemUi item_ui;
         ToolIcons icons;
         NpcUi npc_ui;
+        SelectUi sel_ui;
         item_ui.choice = {&store, &panels.item_sprites};
         int drag_item = -1;                      /* the item being dragged */
         int drag_npc = -1;                       /* the NPC being dragged */
@@ -234,6 +235,7 @@ int main(int argc, char **argv)
         panels.all = kinds.used(files.all());
         panels.item_sprites = kinds.not_interface_or_character(files.all());
         home_tile(map, home_x, home_y);
+        view.selected_tiles = &sel_ui.sel.tiles;
         view.options.grid = opt.grid;
         view.options.zone_overlay = opt.zones;
         view.options.area_names = opt.areas;
@@ -454,7 +456,7 @@ int main(int argc, char **argv)
                         Tool tool;
                     } keys[] = {{ImGuiKey_M, Tool::Item},   {ImGuiKey_V, Tool::Select}, {ImGuiKey_X, Tool::Region},
                                 {ImGuiKey_B, Tool::Pencil}, {ImGuiKey_R, Tool::Rect},   {ImGuiKey_F, Tool::Fill},
-                                {ImGuiKey_I, Tool::Pick}};
+                                {ImGuiKey_I, Tool::Pick},   {ImGuiKey_W, Tool::Wand}};
 
                     for (const auto &k : keys) {
                         if (ImGui::IsKeyPressed(k.key, false)) {
@@ -467,7 +469,8 @@ int main(int argc, char **argv)
             const bool item_tool = brush.tool == Tool::Item;
             const bool select_tool = brush.tool == Tool::Select;
             const bool region_tool = brush.tool == Tool::Region;
-            const bool paint_tool = !select_tool && !item_tool && !region_tool;
+            const bool wand_tool = brush.tool == Tool::Wand;
+            const bool paint_tool = !select_tool && !item_tool && !region_tool && !wand_tool;
             const bool picks = select_tool || item_tool; /* a click selects an item or an NPC */
 
             if (!typing && picks && item_ui.selected >= 0) {
@@ -496,11 +499,11 @@ int main(int argc, char **argv)
             /* the clipboard keys: with a selection, or pasting into the rectangle tool */
             if (!typing && io.KeyCtrl) {
                 if (ImGui::IsKeyPressed(ImGuiKey_C, false) && region.has) {
-                    region.clip = editor.copy(region.x0, region.y0, region.x1, region.y1);
+                    region.clip = editor.copy(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
                     say("copied " + std::to_string(region.clip.w) + " x " + std::to_string(region.clip.h) + " tiles");
                 }
                 if (ImGui::IsKeyPressed(ImGuiKey_X, false) && region.has) {
-                    region.clip = editor.cut(region.x0, region.y0, region.x1, region.y1);
+                    region.clip = editor.cut(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
                     say("cut " + std::to_string(region.clip.w) + " x " + std::to_string(region.clip.h) + " tiles");
                 }
                 if (ImGui::IsKeyPressed(ImGuiKey_V, false) && !region.clip.empty()) {
@@ -509,7 +512,7 @@ int main(int argc, char **argv)
                 }
             }
             if (!typing && region.has && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && region_tool) {
-                editor.cut(region.x0, region.y0, region.x1, region.y1);
+                editor.cut(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
             }
             if (!typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && (region.pasting || region.has)) {
                 region.pasting ? region.pasting = false : region.has = false;
@@ -531,6 +534,10 @@ int main(int argc, char **argv)
             if (ImGui::Begin("##left", nullptr, panel_flags)) {
                 tool_icons(editor, icons);
                 ImGui::Separator();
+                if (select_tool || region_tool || wand_tool) {
+                    select_options(sel_ui);
+                    ImGui::Separator();
+                }
                 save_pressed = tool_panel(editor, map, store, panels);
                 ImGui::Separator();
                 const int picked = palette(editor, map, store, panels, item_ui, npc_ui, user_mask);
@@ -561,6 +568,13 @@ int main(int argc, char **argv)
             if (ImGui::Begin("##right", nullptr, panel_flags)) {
                 if (ImGui::CollapsingHeader("Show", ImGuiTreeNodeFlags_DefaultOpen)) {
                     show_panel(view.options, panels);
+                }
+                if (!sel_ui.sel.empty() && ImGui::CollapsingHeader("Selection", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    const std::string note = selection_panel(editor, map, sel_ui);
+
+                    if (!note.empty()) {
+                        say(note);
+                    }
                 }
                 if (ImGui::CollapsingHeader("Tile", ImGuiTreeNodeFlags_DefaultOpen)) {
                     const bool hovering = view.hover_x >= 0;
@@ -714,6 +728,7 @@ int main(int argc, char **argv)
                     break;
                 case Tool::Select:
                 case Tool::Region:
+                case Tool::Wand:
                 case Tool::Item:
                     break;
                 }
@@ -727,9 +742,26 @@ int main(int argc, char **argv)
                 }
                 drag_item = -1;
             }
+            if (wand_tool && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                Editor::combine(sel_ui.sel, editor.select_connected(view.hover_x, view.hover_y, sel_ui.mask),
+                                io.KeyShift  ? SelectMode::Add
+                                : io.KeyCtrl ? SelectMode::Toggle
+                                             : SelectMode::Replace);
+                if (sel_ui.sel.empty()) {
+                    say("nothing there matches the layers and the flag filter");
+                }
+            }
+            if (select_tool && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                Editor::combine(sel_ui.sel, editor.select_at(view.hover_x, view.hover_y, sel_ui.mask),
+                                io.KeyShift  ? SelectMode::Add
+                                : io.KeyCtrl ? SelectMode::Toggle
+                                             : SelectMode::Replace);
+            }
             if (picks && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                const int npc = map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE];
-                const int at = map.item_at(view.hover_x, view.hover_y);
+                const int npc = sel_ui.mask.npcs || item_tool
+                                        ? map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE]
+                                        : -1;
+                const int at = sel_ui.mask.items || item_tool ? map.item_at(view.hover_x, view.hover_y) : -1;
 
                 if (npc_ui.armed >= 0 && item_tool) {
                     const int made = editor.add_npc(npc_ui.armed, view.hover_x, view.hover_y, err);
@@ -749,13 +781,13 @@ int main(int argc, char **argv)
                     npc_ui.selected = -1;
                     drag_item = at;
                 } else if (item_tool && item_ui.armed >= 0) {
-                    const int made = editor.add_item(item_ui.armed, view.hover_x, view.hover_y, err);
+                    int made = -1;
 
-                    if (made >= 0) {
+                    if (!editor.place_template(item_ui.armed, view.hover_x, view.hover_y, made, err)) {
+                        say(err);
+                    } else if (made >= 0) {
                         item_ui.selected = made;
                         npc_ui.selected = -1;
-                    } else {
-                        say(err);
                     }
                 } else {
                     item_ui.selected = -1;
@@ -842,6 +874,11 @@ int main(int argc, char **argv)
                     region.x1 = view.hover_x;
                     region.y1 = view.hover_y;
                     region.has = true;
+                    Editor::combine(sel_ui.sel,
+                                    editor.select_rect(region.x0, region.y0, region.x1, region.y1, sel_ui.mask),
+                                    io.KeyShift  ? SelectMode::Add
+                                    : io.KeyCtrl ? SelectMode::Toggle
+                                                 : SelectMode::Replace);
                 } else if (over_map && region.moving) {
                     const int dx = view.hover_x - region.ax, dy = view.hover_y - region.ay;
 
@@ -849,7 +886,7 @@ int main(int argc, char **argv)
                         const int nx = std::min(region.x0, region.x1) + dx, ny = std::min(region.y0, region.y1) + dy;
                         std::string note;
 
-                        if (editor.move_region(region.x0, region.y0, region.x1, region.y1, nx, ny, note) &&
+                        if (editor.move_region(region.x0, region.y0, region.x1, region.y1, nx, ny, note, sel_ui.mask) &&
                             note.empty()) {
                             const int w = std::abs(region.x1 - region.x0), h = std::abs(region.y1 - region.y0);
 
@@ -863,6 +900,26 @@ int main(int argc, char **argv)
                     }
                 }
                 region.making = region.moving = false;
+            }
+            if (select_tool || region_tool || wand_tool) { /* the selected items and NPCs get an outline */
+                int shown = 0;
+
+                for (int i : sel_ui.sel.items) {
+                    if (i < (int)map.items.size() && !map.items[(size_t)i].deleted && shown++ < 3000) {
+                        view.markers.push_back({map.items[(size_t)i].x, map.items[(size_t)i].y, map.items[(size_t)i].x,
+                                                map.items[(size_t)i].y, 90, 230, 255});
+                    }
+                }
+                for (int i : sel_ui.sel.npcs) {
+                    if (i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map() && shown++ < 3000) {
+                        view.markers.push_back({map.npcs[(size_t)i].x, map.npcs[(size_t)i].y, map.npcs[(size_t)i].x,
+                                                map.npcs[(size_t)i].y, 90, 230, 255});
+                    }
+                }
+                if (!typing && !sel_ui.sel.empty() && !region.has && ImGui::IsKeyPressed(ImGuiKey_Escape, false) &&
+                    !(picks && (item_ui.selected >= 0 || npc_ui.selected >= 0))) {
+                    sel_ui.sel.clear();
+                }
             }
             if (region_tool) { /* the outlines: the selection, the drag, what a paste would cover */
                 if (region.making) {

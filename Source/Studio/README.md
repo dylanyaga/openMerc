@@ -55,6 +55,7 @@ the tile under the cursor and the selected NPC or item.
 | Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
 | Flags | sets or clears one flag bit on the tiles; that flag is tinted on the map while you paint |
 | Object with sprite 0 | removes the object |
+| Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (the rule of the game's build mode, `Common/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed chunk file into the content folder (a chunk that became empty loses its file) |
 
@@ -83,7 +84,7 @@ writes its template file.
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items tab lists the item templates: pick one, then click a free tile to place it (Esc stops).
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items tab lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's object sprite and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Item tool's panel. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 Ctrl+S writes the item files as `merc-server dump-content` does (`items/NNNNNN-name.toml`,
 renamed when the name changes, removed when the item is deleted). One item per tile, none on
 tile 0,0: the server's `load-content` refuses anything else.

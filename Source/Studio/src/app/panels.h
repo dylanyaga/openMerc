@@ -38,10 +38,10 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
 /* the tool window: tool, layer, brush values, undo/redo, save. Returns true when Save was pressed. */
 bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state);
 
-/* pictures for the tool icons: icons/<name>.png (select, region, pencil, rect, fill, pick, item) if the folder has
+/* pictures for the tool icons: icons/<name>.png (select, region, pencil, rect, fill, pick, item, wand) if the folder has
    them, else the icon is drawn with lines */
 struct ToolIcons {
-    SDL_Texture *texture[7] = {};
+    SDL_Texture *texture[8] = {};
     void load(SDL_Renderer *r, const std::string &dir);
 };
 
@@ -52,6 +52,16 @@ void tool_icons(Editor &ed, const ToolIcons &icons);
    armed in `items`; returns the index of the NPC clicked in the list, or -1. show_mask: the map flags shown. */
 int palette(Editor &ed, MapData &map, SpriteStore &store, PanelState &state, ItemUi &items, NpcUi &npcs,
             uint32_t &show_mask);
+
+/* what the selection tools take and what is selected */
+struct SelectUi {
+    SelectMask mask;
+    Selection sel;
+};
+/* the layers the selection tools take (tiles, items, NPCs) and the flag filter; shown with a selection tool */
+void select_options(SelectUi &ui);
+/* the selected tiles' flags (set or clear for all of them), floor, object, zone, and the items and NPCs; returns what to say */
+std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui);
 
 struct ViewOptions;
 

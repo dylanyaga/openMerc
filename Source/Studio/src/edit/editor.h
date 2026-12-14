@@ -17,6 +17,7 @@
 
 #include <cstdint>
 #include <string>
+#include <random>
 #include <set>
 #include <vector>
 #include "world/map_data.h"
@@ -28,7 +29,8 @@ enum class Tool {
     Fill,   /* paints the connected tiles that hold what the clicked one holds */
     Pick,   /* takes the clicked tile's value into the brush */
     Item,   /* places the placed items from the templates */
-    Region  /* selects a rectangle: cut, copy, paste, move */
+    Region, /* selects a rectangle: cut, copy, paste, move */
+    Wand    /* selects the connected tiles that hold what the clicked one holds */
 };
 
 enum class Layer {
@@ -46,6 +48,8 @@ struct Brush {
     bool flag_on = true; /* set the bit (false: clear it) */
     int sprite = 0;      /* the value for Floor and Object (0 on Object removes it) */
     int zone = 0;
+    bool variants =
+            true; /* a ground sprite that has variants (grass, street...) puts down one of them, as build mode does */
 };
 
 struct TileChange {
@@ -74,6 +78,39 @@ struct Step {
     }
 };
 
+/* Which layers a selection takes: the tiles, the placed items, the NPCs; with `flags` set, only the tiles that carry one of
+   those map flags (and what stands on them). */
+struct SelectMask {
+    bool tiles = true, items = true, npcs = true;
+    uint32_t flags = 0;
+};
+
+/* the tiles (index y * MAP_SIZE + x), placed items (index into MapData::items) and NPCs (into MapData::npcs) selected */
+struct Selection {
+    std::set<int> tiles, items, npcs;
+    bool empty() const
+    {
+        return tiles.empty() && items.empty() && npcs.empty();
+    }
+    void clear()
+    {
+        tiles.clear();
+        items.clear();
+        npcs.clear();
+    }
+};
+
+enum class SelectMode {
+    Replace,
+    Add,
+    Toggle /* what is in both leaves, the rest joins */
+};
+enum class FlagAction {
+    Set,
+    Clear,
+    Toggle
+};
+
 /* a copied rectangle of the map: its tiles, the placed items and the NPCs in it, relative to its top-left tile */
 struct Clip {
     struct ClipItem {
@@ -87,7 +124,10 @@ struct Clip {
         bool cut; /* taken off the map: pasting puts the same NPC back; a copy is pasted as a new NPC */
     };
     int w = 0, h = 0;
-    std::vector<Tile> tiles; /* w * h, row by row */
+    std::vector<Tile> tiles; /* w * h, row by row; only meant when tiles_layer */
+    std::vector<char> in;    /* w * h: the tile is part of the selection (empty: all of them) */
+    bool tiles_layer = true; /* the tiles are copied, cut and pasted (else only the items and NPCs on them) */
+    bool items_layer = true; /* the items on the tiles replace those at the destination */
     std::vector<ClipItem> items;
     std::vector<ClipNpc> npcs;
     bool empty() const
@@ -129,6 +169,19 @@ class Editor {
     int duplicate_item(int index, std::string &err);
     /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y) */
     int add_item(int tmpl, int x, int y, std::string &err);
+    /* A template is a fixture (a wall, a tree, a table) when nobody can take, look at or use it: build mode makes it the
+       tile's object sprite and blocking flags and no item. */
+    static bool is_fixture(const ItemTemplate &t);
+    /* Places template tmpl on tile (x, y) as build mode does: a fixture becomes the tile's object (with the template's
+       blocking flags), anything else a placed item. `item` gets the new item's index, or -1 for a fixture. */
+    bool place_template(int tmpl, int x, int y, int &item, std::string &err);
+    /* the difficulty level new pentagrams get (build mode's level) */
+    int pentagram_level = 21;
+    /* the generator for ground variants (a test sets the seed) */
+    void seed(unsigned s)
+    {
+        rng.seed(s);
+    }
     /* the item's fields replaced by `fields` (from the form); the tile must be free when it moves */
     bool replace_item(int index, const TomlTable &fields, std::string &err);
     /* whether an item (index, or -1 for a new one) may stand on tile (x, y) */
@@ -155,14 +208,29 @@ class Editor {
     }
 
     /* the rectangle x0,y0 - x1,y1 (any corner order), clamped to the map */
-    Clip copy(int x0, int y0, int x1, int y1) const;
+    Clip copy(int x0, int y0, int x1, int y1, const SelectMask &mask = SelectMask()) const;
     /* copy, then empty the rectangle: tiles zeroed, items deleted, NPCs taken off the map (one undo step) */
-    Clip cut(int x0, int y0, int x1, int y1);
+    Clip cut(int x0, int y0, int x1, int y1, const SelectMask &mask = SelectMask());
     /* put a clip with its top-left tile on (x, y): its tiles replace the ones there, items already there are deleted,
        copies of the clip's items are added, NPCs of a cut clip are moved back (one undo step) */
     bool paste(const Clip &clip, int x, int y, std::string &err);
     /* cut and paste the rectangle so its top-left tile lands on (x, y), as one undo step */
-    bool move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err);
+    bool move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err,
+                     const SelectMask &mask = SelectMask());
+
+    /* ---- selections: what the layer mask lets through ---- */
+    /* the rectangle's tiles, and the items and NPCs on them */
+    Selection select_rect(int x0, int y0, int x1, int y1, const SelectMask &mask) const;
+    /* the one tile, its first item and its NPC */
+    Selection select_at(int x, int y, const SelectMask &mask) const;
+    /* the connected tiles that hold what tile (x, y) holds: the same of the filter's flags, else the same floor and object */
+    Selection select_connected(int x, int y, const SelectMask &mask) const;
+    static void combine(Selection &into, const Selection &other, SelectMode mode);
+    /* changes to everything selected, each one undo step; the number of tiles, items or NPCs changed */
+    int edit_flags(const Selection &sel, uint32_t bits, FlagAction action);
+    int set_layer(const Selection &sel, Layer layer, int value); /* Floor, Object or Zone */
+    int delete_selected_items(const Selection &sel);
+    int take_off_selected_npcs(const Selection &sel);
 
     bool undo();
     bool redo();
@@ -201,6 +269,7 @@ class Editor {
     std::vector<int> changed;
     bool in_stroke = false;
     int last_x = -1, last_y = -1;
+    std::mt19937 rng{1};
 
     void change(int x, int y, Tile t);
     void apply_brush(int x, int y); /* the square around (x, y) */
@@ -212,9 +281,10 @@ class Editor {
     void change_item(int index, PlacedItem after);
     void set_npc(int index, const Npc &state); /* no history */
     void change_npc(int index, Npc after);
-    Clip cut_in_step(int x0, int y0, int x1, int y1); /* cut into `current`, no commit */
+    Clip cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask); /* cut into `current`, no commit */
     bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
     int next_item_number() const;
+    void number_pentagram(TomlTable &fields) const;
     int new_npc(Npc n, int x, int y, std::string &err); /* in `current`; the index, or -1 */
     void place_npc(Npc &n, int x, int y) const;         /* its place, and whether it respawns there */
     int new_item(PlacedItem it);                        /* a placeholder, then the item in `current`; its index */

@@ -9,7 +9,7 @@
 # Non-commercial use only, as the original licence asks.
 
 """Writes the admin app's item driver table (driver_info.inc, included by
-admin_labels.cpp) from core/itemdrivers.h, so the names, descriptions and
+labels.cpp) from core/itemdrivers.h, so the names, descriptions and
 data slot meanings shown in the admin app are the header's own:
 
   IDR_<NAME> = <n>, /* description */          a driver

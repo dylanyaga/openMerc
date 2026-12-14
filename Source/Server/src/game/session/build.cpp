@@ -16,6 +16,7 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include "Common/ground.h"
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "app/game.h"
@@ -91,52 +92,7 @@ void Builder::drop(int x, int y, int in)
         return;
     }
     if (in & 0x20000000) {
-        nr = in & 0xfffffff;
-        if (nr == 1003) // hack for jungle ground
-        {
-            nr += RANDOM(4);
-            if (nr > 1003) {
-                nr++;
-            }
-        }
-        if (nr == 542) // hack for street ground
-        {
-            nr += RANDOM(9);
-        }
-        if (nr == 551) // hack for grass ground
-        {
-            nr += RANDOM(4);
-        }
-        if (nr == 133) // hack for parkett ground
-        {
-            nr += RANDOM(9);
-        }
-        if (nr == 142) // hack for parkett ground
-        {
-            nr += RANDOM(4);
-        }
-        if (nr == 170) // hack for stone ground
-        {
-            nr += RANDOM(6);
-        }
-        if (nr == 704) {
-            static const int tab[4] = {704, 659, 660, 688};
-            nr = tab[RANDOM(4)];
-        }
-        if (nr == 950) {
-            nr += RANDOM(9);
-        }
-        if (nr == 959) {
-            nr += (x % 3) * 3 + (y % 3);
-        }
-        if (nr == 16670) {
-            nr += RANDOM(4);
-        }
-        if (nr == 16933) {
-            static const int tab[4] = {16933, 16957, 16958, 16959};
-            nr = tab[RANDOM(4)];
-        }
-
+        nr = ground_variant((int)(in & 0xfffffff), x, y, [](int n) { return (int)RANDOM(n); });
         Tile::at(x, y)->sprite = nr;
         return;
     }

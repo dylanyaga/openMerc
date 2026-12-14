@@ -17,7 +17,9 @@
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
+#include "world/field_labels.h"
 #include "world/named_flags.h"
+#include "world/template_filter.h"
 #include "world/record_file.h"
 
 namespace {
@@ -186,7 +188,8 @@ bool int_row(TomlValue &arr)
 }
 
 /* one field's widget; true when the user changed it */
-bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedFlag> *flags, const SpriteChoice *choice)
+bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedFlag> *flags, const SpriteChoice *choice,
+                  RecordKind kind, const TomlTable &record)
 {
     bool changed = false;
     const bool tail = key.size() > 5 && key.compare(key.size() - 5, 5, "_tail") == 0;
@@ -227,7 +230,37 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             return std::all_of(arr.array.begin(), arr.array.end(), [&](const TomlValue &e) { return e.type == type; });
         };
 
-        if (all_of(v, TomlValue::Type::integer)) {
+        const std::vector<std::string> names = field_labels(kind, key, record, v.array.size());
+        const bool named = std::any_of(names.begin(), names.end(), [](const std::string &n) { return !n.empty(); });
+
+        if (all_of(v, TomlValue::Type::integer) && named) { /* one line per slot; the slots nobody named are folded */
+            ImGui::BeginGroup();
+            for (int pass = 0; pass < 2; pass++) {
+                if (pass == 1 && !ImGui::TreeNode("##other", "other slots")) {
+                    break;
+                }
+                for (size_t i = 0; i < v.array.size(); i++) {
+                    if (names[i].empty() != (pass == 1)) {
+                        continue;
+                    }
+                    long long n = (long long)v.array[i].integer;
+
+                    ImGui::PushID((int)i);
+                    ImGui::SetNextItemWidth(90);
+                    if (ImGui::InputScalar("##e", ImGuiDataType_S64, &n)) {
+                        v.array[i].integer = n;
+                        changed = true;
+                    }
+                    ImGui::SameLine();
+                    ImGui::TextWrapped("[%zu] %s", i, names[i].c_str());
+                    ImGui::PopID();
+                }
+                if (pass == 1) {
+                    ImGui::TreePop();
+                }
+            }
+            ImGui::EndGroup();
+        } else if (all_of(v, TomlValue::Type::integer)) {
             changed = int_row(v);
             if (key == "sprite" && choice && choice->store && choice->sprites) {
                 changed |= sprite_buttons(v, *choice);
@@ -239,7 +272,27 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
                     break;
                 }
                 ImGui::PushID((int)r);
+                if (named && !names[r].empty()) {
+                    ImGui::TextUnformatted(names[r].c_str());
+                    ImGui::SetNextItemWidth(-1);
+                }
                 changed |= int_row(v.array[r]);
+                ImGui::PopID();
+            }
+        } else if (all_of(v, TomlValue::Type::string) && !v.array.empty()) { /* texts, such as an NPC's phrases */
+            for (size_t r = 0; r < v.array.size(); r++) {
+                char buf[512];
+
+                snprintf(buf, sizeof(buf), "%s", v.array[r].string.c_str());
+                ImGui::PushID((int)r);
+                if (named && !names[r].empty()) {
+                    ImGui::TextDisabled("%s", names[r].c_str());
+                }
+                ImGui::SetNextItemWidth(-1);
+                if (ImGui::InputText("##t", buf, sizeof(buf))) {
+                    v.array[r].string = buf;
+                    changed = true;
+                }
                 ImGui::PopID();
             }
         } else {
@@ -264,7 +317,7 @@ bool is_tail(const std::string &key)
 /* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
    `form` is what is edited, `base` what it was made from. */
 bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const std::vector<NamedFlag> *flags,
-                 const SpriteChoice *choice)
+                 const SpriteChoice *choice, RecordKind kind)
 {
     bool apply = false;
     const bool edited = !same_fields(form, base);
@@ -302,7 +355,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const s
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(kv.first.c_str());
             ImGui::TableNextColumn();
-            field_widget(kv.first, kv.second, flags, choice);
+            field_widget(kv.first, kv.second, flags, choice, kind, form);
         }
         ImGui::EndTable();
     }
@@ -360,8 +413,11 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
 
         ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
     }
+    if (const std::string driver = driver_title((int)table_int(ui.form, "driver")); !driver.empty()) {
+        ImGui::TextWrapped("driver %s", driver.c_str());
+    }
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.item_schema, &item_flag_table(), &ui.choice) &&
+    if (record_form(ui.form, ui.base, map.item_schema, &item_flag_table(), &ui.choice, RecordKind::Item) &&
         ed.replace_item(ui.selected, ui.form, out.message)) {
         ui.base = map.items[(size_t)ui.selected].table;
         ui.form = ui.base;
@@ -419,7 +475,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
     }
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.npc_schema, &char_flag_table(), nullptr) &&
+    if (record_form(ui.form, ui.base, map.npc_schema, &char_flag_table(), nullptr, RecordKind::Character) &&
         ed.replace_npc(ui.selected, ui.form, out.message)) {
         ui.base = map.npcs[(size_t)ui.selected].table;
         ui.form = ui.base;
@@ -434,9 +490,35 @@ void template_list(const MapData &map, ItemUi &ui)
     const std::string want = lower(ui.filter);
     std::vector<int> shown;
 
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##group", item_group_name(ui.group))) {
+        for (int g = 0; g < ITEM_GROUPS; g++) {
+            if (ImGui::Selectable(item_group_name((ItemGroup)g), ui.group == (ItemGroup)g)) {
+                ui.group = (ItemGroup)g;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##driver", ui.driver < 0 ? "any driver" : driver_title(ui.driver).c_str())) {
+        if (ImGui::Selectable("any driver", ui.driver < 0)) {
+            ui.driver = -1;
+        }
+        for (int d : drivers_in_use(map.item_templates)) {
+            const std::string title = std::to_string(d) + "  " + driver_title(d);
+
+            if (ImGui::Selectable(title.c_str(), ui.driver == d)) {
+                ui.driver = d;
+            }
+        }
+        ImGui::EndCombo();
+    }
     for (size_t i = 0; i < map.item_templates.size(); i++) {
         const ItemTemplate &t = map.item_templates[i];
 
+        if (!in_item_group(t, ui.group, ui.driver)) {
+            continue;
+        }
         if (want.empty() || lower(t.name).find(want) != std::string::npos || std::to_string(t.number) == want) {
             shown.push_back((int)i);
         }
@@ -477,11 +559,20 @@ int npc_list(const MapData &map, NpcUi &ui)
     }
     if (ui.templates) {
         ImGui::TextDisabled("pick one, then click the map to add an NPC made from it");
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##cgroup", char_group_name(ui.group))) {
+            for (int g = 0; g < CHAR_GROUPS; g++) {
+                if (ImGui::Selectable(char_group_name((CharGroup)g), ui.group == (CharGroup)g)) {
+                    ui.group = (CharGroup)g;
+                }
+            }
+            ImGui::EndCombo();
+        }
     }
     for (size_t i = 0; i < map.npcs.size(); i++) {
         const Npc &n = map.npcs[i];
 
-        if (n.deleted || n.on_map() == ui.templates) {
+        if (n.deleted || n.on_map() == ui.templates || (ui.templates && !in_char_group(n, ui.group))) {
             continue;
         }
         if (want.empty() || lower(n.name).find(want) != std::string::npos || std::to_string(n.number) == want) {

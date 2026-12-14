@@ -1,0 +1,229 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+#include "edit/editor.h"
+
+#include <algorithm>
+#include <deque>
+
+namespace {
+
+bool passes(const Tile &t, const SelectMask &mask)
+{
+    return !mask.flags || (t.flags & mask.flags) != 0;
+}
+
+} // namespace
+
+Selection Editor::select_rect(int x0, int y0, int x1, int y1, const SelectMask &mask) const
+{
+    Selection s;
+
+    x0 = std::clamp(x0, 0, MAP_SIZE - 1);
+    x1 = std::clamp(x1, 0, MAP_SIZE - 1);
+    y0 = std::clamp(y0, 0, MAP_SIZE - 1);
+    y1 = std::clamp(y1, 0, MAP_SIZE - 1);
+    for (int y = std::min(y0, y1); y <= std::max(y0, y1); y++) {
+        for (int x = std::min(x0, x1); x <= std::max(x0, x1); x++) {
+            if (!passes(map.at(x, y), mask)) {
+                continue;
+            }
+            if (mask.tiles) {
+                s.tiles.insert(y * MAP_SIZE + x);
+            }
+            for (int i = map.item_at(x, y); mask.items && i >= 0; i = map.items[(size_t)i].next) {
+                s.items.insert(i);
+            }
+            const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
+
+            if (mask.npcs && n >= 0) {
+                s.npcs.insert(n);
+            }
+        }
+    }
+    return s;
+}
+
+Selection Editor::select_at(int x, int y, const SelectMask &mask) const
+{
+    Selection s;
+
+    if (!MapData::inside(x, y) || !passes(map.at(x, y), mask)) {
+        return s;
+    }
+    if (mask.tiles) {
+        s.tiles.insert(y * MAP_SIZE + x);
+    }
+    if (mask.items && map.item_at(x, y) >= 0) {
+        s.items.insert(map.item_at(x, y));
+    }
+    const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
+
+    if (mask.npcs && n >= 0) {
+        s.npcs.insert(n);
+    }
+    return s;
+}
+
+Selection Editor::select_connected(int x, int y, const SelectMask &mask) const
+{
+    Selection s;
+
+    if (!MapData::inside(x, y)) {
+        return s;
+    }
+    const Tile start = map.at(x, y);
+
+    if (mask.flags && !(start.flags & mask.flags)) {
+        return s; /* the filter wants tiles that carry its flags */
+    }
+    auto same = [&](const Tile &t) {
+        return mask.flags ? (t.flags & mask.flags) == (start.flags & mask.flags)
+                          : t.sprite == start.sprite && t.fsprite == start.fsprite;
+    };
+    std::deque<int> todo{y * MAP_SIZE + x};
+    std::set<int> seen{y * MAP_SIZE + x};
+    SelectMask each = mask;
+
+    each.flags = 0; /* the filter picked the region; everything on its tiles goes along */
+    while (!todo.empty() && (int)seen.size() <= FILL_LIMIT) {
+        const int i = todo.front();
+
+        todo.pop_front();
+        const Selection one = select_at(i % MAP_SIZE, i / MAP_SIZE, each);
+
+        s.tiles.insert(one.tiles.begin(), one.tiles.end());
+        s.items.insert(one.items.begin(), one.items.end());
+        s.npcs.insert(one.npcs.begin(), one.npcs.end());
+        for (const int d : {1, -1, MAP_SIZE, -MAP_SIZE}) {
+            const int j = i + d;
+
+            if (j < 0 || j >= MAP_SIZE * MAP_SIZE || (d == 1 && j % MAP_SIZE == 0) ||
+                (d == -1 && j % MAP_SIZE == MAP_SIZE - 1) || seen.count(j) || !same(map.tiles[(size_t)j])) {
+                continue;
+            }
+            seen.insert(j);
+            todo.push_back(j);
+        }
+    }
+    return s;
+}
+
+void Editor::combine(Selection &into, const Selection &other, SelectMode mode)
+{
+    if (mode == SelectMode::Replace) {
+        into = other;
+        return;
+    }
+    auto merge = [&](std::set<int> &a, const std::set<int> &b) {
+        for (int v : b) {
+            if (mode == SelectMode::Toggle && a.count(v)) {
+                a.erase(v);
+            } else {
+                a.insert(v);
+            }
+        }
+    };
+
+    merge(into.tiles, other.tiles);
+    merge(into.items, other.items);
+    merge(into.npcs, other.npcs);
+}
+
+int Editor::edit_flags(const Selection &sel, uint32_t bits, FlagAction action)
+{
+    int n = 0;
+
+    current = Step();
+    for (int i : sel.tiles) {
+        Tile t = map.tiles[(size_t)i];
+        const uint32_t before = t.flags;
+
+        t.flags = action == FlagAction::Set     ? t.flags | bits
+                  : action == FlagAction::Clear ? t.flags & ~bits
+                                                : t.flags ^ bits;
+        if (t.flags != before) {
+            change(i % MAP_SIZE, i / MAP_SIZE, t);
+            n++;
+        }
+    }
+    commit();
+    return n;
+}
+
+int Editor::set_layer(const Selection &sel, Layer layer, int value)
+{
+    int n = 0;
+
+    current = Step();
+    for (int i : sel.tiles) {
+        Tile t = map.tiles[(size_t)i];
+
+        switch (layer) {
+        case Layer::Floor:
+            t.sprite = (uint16_t)value;
+            break;
+        case Layer::Object:
+            t.fsprite = (uint16_t)value;
+            break;
+        case Layer::Zone:
+            t.zone = (uint16_t)value;
+            break;
+        case Layer::Flags:
+            t.flags = (uint32_t)value;
+            break;
+        }
+        const size_t before = current.tiles.size();
+
+        change(i % MAP_SIZE, i / MAP_SIZE, t);
+        n += current.tiles.size() != before;
+    }
+    commit();
+    return n;
+}
+
+int Editor::delete_selected_items(const Selection &sel)
+{
+    int n = 0;
+
+    current = Step();
+    for (int i : sel.items) {
+        if (i < (int)map.items.size() && !map.items[(size_t)i].deleted) {
+            PlacedItem gone = map.items[(size_t)i];
+
+            gone.deleted = true;
+            change_item(i, gone);
+            n++;
+        }
+    }
+    commit();
+    return n;
+}
+
+int Editor::take_off_selected_npcs(const Selection &sel)
+{
+    int n = 0;
+
+    current = Step();
+    for (int i : sel.npcs) {
+        if (i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map()) {
+            Npc off = map.npcs[(size_t)i];
+
+            place_npc(off, 0, 0);
+            change_npc(i, off);
+            n++;
+        }
+    }
+    commit();
+    return n;
+}

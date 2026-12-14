@@ -33,11 +33,13 @@ inline constexpr int TILEY = VIEWY + 2 * VIEW_MARGIN;
    inflate buffer (the first update of the whole TILEX x TILEY grid is about 50 KB; the buffers were 64 KB) */
 inline constexpr int MAX_TICK_BYTES = 256 * 1024;
 
-inline constexpr int MAXSKILL = 50; /* skill[] (the client's pl.skill has room for 100 on the wire) */
-inline constexpr int MAXATTRIB = 5; /* attrib[]: braveness .. strength */
-inline constexpr int MAXINV = 40;   /* item[]: the backpack */
-inline constexpr int MAXWORN = 20;  /* worn[]: the equipment slots (WN_*) */
-inline constexpr int MAXSPELL = 20; /* spell[]: active spells */
+inline constexpr int MAXSKILL = 50;   /* skill[] (the client's pl.skill has room for 100 on the wire) */
+inline constexpr int MAXCHDATA = 100; /* data[]: the CHD_* slots (chardata.h) */
+inline constexpr int MAXCHTEXT = 10;  /* text[]: phrase slots (NPC texts, a player's AFK message) */
+inline constexpr int MAXATTRIB = 5;   /* attrib[]: braveness .. strength */
+inline constexpr int MAXINV = 40;     /* item[]: the backpack */
+inline constexpr int MAXWORN = 20;    /* worn[]: the equipment slots (WN_*) */
+inline constexpr int MAXSPELL = 20;   /* spell[]: active spells */
 
 /* the attributes, attrib[AT_*] */
 inline constexpr int AT_BRAVE = 0;

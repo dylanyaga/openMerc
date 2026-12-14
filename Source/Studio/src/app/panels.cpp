@@ -146,6 +146,12 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
         }
         if (b.layer == Layer::Object) {
             ImGui::TextDisabled("0 removes the object");
+        } else {
+            ImGui::Checkbox("Variants", &b.variants);
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("Grass, street, parquet, stone, jungle... put down one of their look-alikes,\nas the "
+                                  "game's build mode does");
+            }
         }
         ImGui::EndGroup();
         break;
@@ -177,6 +183,12 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
     if (b.tool == Tool::Pencil) {
         ImGui::SetNextItemWidth(-1);
         ImGui::SliderInt("##size", &b.size, 1, 9, "brush %d");
+    }
+    if (b.tool == Tool::Item) {
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputInt("##level", &ed.pentagram_level, 1, 10);
+        ed.pentagram_level = std::clamp(ed.pentagram_level, 1, 255);
+        ImGui::TextDisabled("level of a new pentagram");
     }
     ImGui::Separator();
     ImGui::BeginDisabled(!ed.can_undo());
@@ -367,6 +379,13 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
             d->AddLine(at(0.8f, a), at(0.8f, e), c, 2);
         }
         break;
+    case Tool::Wand: /* a stick with sparkles */
+        d->AddLine(at(0.2f, 0.85f), at(0.65f, 0.4f), c, 4);
+        d->AddLine(at(0.78f, 0.12f), at(0.78f, 0.34f), c, 2);
+        d->AddLine(at(0.67f, 0.23f), at(0.89f, 0.23f), c, 2);
+        d->AddCircleFilled(at(0.5f, 0.2f), 2, c);
+        d->AddCircleFilled(at(0.85f, 0.55f), 2, c);
+        break;
     case Tool::Pencil:
         d->AddLine(at(0.75f, 0.2f), at(0.3f, 0.65f), c, 4);
         d->AddTriangleFilled(at(0.3f, 0.65f), at(0.2f, 0.85f), at(0.4f, 0.75f), c);
@@ -395,9 +414,9 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
 
 void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
 {
-    static const char *const NAMES[7] = {"select", "region", "pencil", "rect", "fill", "pick", "item"};
+    static const char *const NAMES[8] = {"select", "region", "pencil", "rect", "fill", "pick", "item", "wand"};
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 8; i++) {
         SDL_Surface *s = SDL_LoadPNG((dir + "/" + NAMES[i] + ".png").c_str());
 
         if (s) {
@@ -419,7 +438,9 @@ void tool_icons(Editor &ed, const ToolIcons &icons)
                  {Tool::Rect, "Rectangle fill", "R"},
                  {Tool::Fill, "Flood fill", "F"},
                  {Tool::Pick, "Pick the tile's value into the brush", "I"},
-                 {Tool::Item, "Place items from the templates", "M"}};
+                 {Tool::Item, "Place items from the templates", "M"},
+                 {Tool::Wand, "Select the connected tiles that hold what the clicked one holds (see the layers below)",
+                  "W"}};
     const float size = 36;
 
     for (size_t i = 0; i < sizeof(tools) / sizeof(tools[0]); i++) {
@@ -454,6 +475,114 @@ void tool_icons(Editor &ed, const ToolIcons &icons)
             ImGui::SameLine(0, 4);
         }
     }
+}
+
+void select_options(SelectUi &ui)
+{
+    ImGui::TextDisabled("selects");
+    ImGui::SameLine();
+    ImGui::Checkbox("Tiles", &ui.mask.tiles);
+    ImGui::SameLine();
+    ImGui::Checkbox("Items", &ui.mask.items);
+    ImGui::SameLine();
+    ImGui::Checkbox("NPCs", &ui.mask.npcs);
+    ImGui::SetNextItemWidth(-1);
+    std::string title = "any tile";
+
+    if (ui.mask.flags) {
+        title = "only tiles with:";
+        for (const FlagInfo &f : map_flag_table()) {
+            if (ui.mask.flags >> f.bit & 1) {
+                title += std::string(" ") + f.name;
+            }
+        }
+    }
+    if (ImGui::BeginCombo("##selflags", title.c_str())) {
+        if (ImGui::Selectable("any tile", ui.mask.flags == 0)) {
+            ui.mask.flags = 0;
+        }
+        for (const FlagInfo &f : map_flag_table()) {
+            bool on = ui.mask.flags >> f.bit & 1;
+
+            if (ImGui::Checkbox(f.name, &on)) {
+                ui.mask.flags = on ? ui.mask.flags | (1u << f.bit) : ui.mask.flags & ~(1u << f.bit);
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", f.meaning);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::TextDisabled("Shift adds, Ctrl toggles");
+}
+
+std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui)
+{
+    std::string said;
+    const Selection &sel = ui.sel;
+
+    if (sel.empty()) {
+        return said;
+    }
+    ImGui::Text("Selected: %zu tiles, %zu items, %zu NPCs", sel.tiles.size(), sel.items.size(), sel.npcs.size());
+    if (ImGui::SmallButton("Deselect")) {
+        ui.sel.clear();
+        return said;
+    }
+    if (!sel.tiles.empty()) {
+        ImGui::Separator();
+        ImGui::TextUnformatted("Flags of the selected tiles (click: set for all, or clear when all have it)");
+        for (const FlagInfo &f : map_flag_table()) {
+            size_t have = 0;
+
+            for (int i : sel.tiles) {
+                have += map.tiles[(size_t)i].flags >> f.bit & 1;
+            }
+            const bool all = have == sel.tiles.size(), none = have == 0;
+            bool on = all;
+
+            ImGui::PushItemFlag(ImGuiItemFlags_MixedValue, !all && !none);
+            if (ImGui::Checkbox(f.name, &on)) {
+                ed.edit_flags(sel, 1u << f.bit, all ? FlagAction::Clear : FlagAction::Set);
+            }
+            ImGui::PopItemFlag();
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s: %zu of %zu tiles", f.meaning, have, sel.tiles.size());
+            }
+        }
+        ImGui::Separator();
+        static int floor = 0, object = 0, zone = 0;
+
+        ImGui::SetNextItemWidth(90);
+        ImGui::InputInt("##sfloor", &floor, 0);
+        ImGui::SameLine();
+        if (ImGui::Button("Set floor")) {
+            ed.set_layer(sel, Layer::Floor, std::clamp(floor, 0, 65535));
+        }
+        ImGui::SetNextItemWidth(90);
+        ImGui::InputInt("##sobj", &object, 0);
+        ImGui::SameLine();
+        if (ImGui::Button("Set object")) {
+            ed.set_layer(sel, Layer::Object, std::clamp(object, 0, 65535));
+        }
+        ImGui::SetNextItemWidth(90);
+        ImGui::InputInt("##szone", &zone, 0);
+        ImGui::SameLine();
+        if (ImGui::Button("Set zone")) {
+            ed.set_layer(sel, Layer::Zone, std::clamp(zone, 0, 65535));
+        }
+    }
+    if (!sel.items.empty() || !sel.npcs.empty()) {
+        ImGui::Separator();
+    }
+    if (!sel.items.empty() && ImGui::Button("Delete the items")) {
+        said = "deleted " + std::to_string(ed.delete_selected_items(sel)) + " items";
+        ui.sel.items.clear();
+    }
+    if (!sel.npcs.empty() && ImGui::Button("Take the NPCs off the map")) {
+        said = "took " + std::to_string(ed.take_off_selected_npcs(sel)) + " NPCs off the map";
+    }
+    return said;
 }
 
 void show_panel(ViewOptions &o, PanelState &state)

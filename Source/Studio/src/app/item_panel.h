@@ -19,6 +19,7 @@
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
+#include "world/template_filter.h"
 
 /* where an item's sprite is chosen from: every sprite but the interface's and the characters' */
 struct SpriteChoice {
@@ -32,8 +33,10 @@ struct ItemUi {
     int armed = -1;    /* the template (index into map.item_templates) the next click places */
     bool picker_open = false;
     char filter[64] = {};
-    TomlTable form; /* the fields being edited */
-    TomlTable base; /* what the form was made from: when the item changes under it, the form is made again */
+    ItemGroup group = ItemGroup::All;
+    int driver = -1; /* only templates of this item driver, -1 = any */
+    TomlTable form;  /* the fields being edited */
+    TomlTable base;  /* what the form was made from: when the item changes under it, the form is made again */
     int form_for = -1;
 };
 
@@ -46,6 +49,7 @@ struct NpcUi {
     int selected = -1;      /* index into map.npcs */
     int armed = -1;         /* the template (index into map.npcs) the next click copies onto the map */
     bool templates = false; /* the list shows the templates, else the NPCs on the map */
+    CharGroup group = CharGroup::All;
     char filter[64] = {};
     TomlTable form, base;
     int form_for = -1;

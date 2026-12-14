@@ -72,9 +72,7 @@ constexpr int from_milli(int milli)
 /* the fixed arrays in a character (data.h): MAXSKILL, MAXATTRIB, MAXINV,
    MAXWORN, MAXSPELL are shared with the client (Common/sizes.h); these
    are the server's own. Loops and slot checks use these names. */
-#define MAXDEPOT  62  /* depot[]: the bank depot */
-#define MAXCHDATA 100 /* data[]: the CHD_* slots (chardata.h) */
-#define MAXCHTEXT 10  /* text[]: phrase slots (NPC texts, a player's AFK message) */
+#define MAXDEPOT 62 /* depot[]: the bank depot */
 
 #define MAXTCHARS 4548
 #define MAXTITEM  4548

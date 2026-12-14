@@ -17,8 +17,11 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include "Common/flags.h"
+#include "Common/ground.h"
 #include "world/chunk_writer.h"
 #include "world/record_file.h"
+#include "world/template_filter.h"
 
 namespace {
 int index_of(int x, int y)
@@ -67,7 +70,9 @@ void Editor::paint_tile(int x, int y)
         }
         break;
     case Layer::Floor:
-        t.sprite = (uint16_t)brush.sprite;
+        t.sprite = (uint16_t)(brush.variants ? ground_variant(brush.sprite, x, y,
+                                                              [this](int n) { return (int)(rng() % (unsigned)n); })
+                                             : brush.sprite);
         break;
     case Layer::Object:
         t.fsprite = (uint16_t)brush.sprite;
@@ -566,6 +571,94 @@ int Editor::duplicate_item(int index, std::string &err)
     return -1;
 }
 
+namespace {
+
+constexpr int ITEM_DRIVER_PENTAGRAM = 33;
+constexpr size_t PENTA_NUMBER = 0, PENTA_LEVEL = 9, ITEM_DATA = 10;
+
+#define ITEM_FLAG_BIT(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
+ITEM_FLAG_LIST(ITEM_FLAG_BIT)
+#undef ITEM_FLAG_BIT
+
+/* data[slot] of an item record (0 when the table has none) */
+int64_t item_data(const TomlTable &t, size_t slot)
+{
+    const TomlValue *d = table_find(t, "data");
+
+    return d && d->type == TomlValue::Type::array && slot < d->array.size() ? d->array[slot].integer : 0;
+}
+
+void set_item_data(TomlTable &t, size_t slot, int64_t v)
+{
+    TomlValue d;
+    const TomlValue *old = table_find(t, "data");
+
+    if (old && old->type == TomlValue::Type::array) {
+        d = *old;
+    }
+    d.type = TomlValue::Type::array;
+    while (d.array.size() < ITEM_DATA) {
+        d.array.push_back(int_value(0));
+    }
+    d.array[slot] = int_value(v);
+    table_set(t, "data", d);
+}
+
+} // namespace
+
+bool Editor::is_fixture(const ItemTemplate &t)
+{
+    return ::is_fixture(t);
+}
+
+/* a new pentagram: the next number after those on the map and the builder's level; its temp stays 0 so a reset
+   keeps it (as build mode does) */
+void Editor::number_pentagram(TomlTable &fields) const
+{
+    int64_t most = 0;
+
+    for (const PlacedItem &p : map.items) {
+        if (!p.deleted && table_int(p.table, "driver") == ITEM_DRIVER_PENTAGRAM) {
+            most = std::max(most, item_data(p.table, PENTA_NUMBER));
+        }
+    }
+    set_item_data(fields, PENTA_NUMBER, most + 1);
+    set_item_data(fields, PENTA_LEVEL, pentagram_level);
+    table_set(fields, "temp", int_value(0));
+}
+
+bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
+{
+    item = -1;
+    if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
+        err = "no such template";
+        return false;
+    }
+    const ItemTemplate &t = map.item_templates[(size_t)tmpl];
+
+    if (!is_fixture(t)) {
+        item = add_item(tmpl, x, y, err);
+        return item >= 0;
+    }
+    if (!MapData::inside(x, y)) {
+        err = "off the map";
+        return false;
+    }
+    if (map.item_at(x, y) >= 0) {
+        err = "an item stands on this tile";
+        return false;
+    }
+    Tile tile = map.at(x, y);
+    const int64_t flags = table_int(t.table, "flags");
+
+    tile.fsprite = (uint16_t)table_first(t.table, "sprite");
+    tile.flags |= (flags & IF_MOVEBLOCK ? 1u << 0 : 0u) | (flags & IF_SIGHTBLOCK ? 1u << 1 : 0u);
+    current = Step();
+    change(x, y, tile);
+    commit();
+    return true;
+}
+
 int Editor::add_item(int tmpl, int x, int y, std::string &err)
 {
     if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
@@ -586,6 +679,9 @@ int Editor::add_item(int tmpl, int x, int y, std::string &err)
 
     it.table = t.table;
     table_set(it.table, "temp", int_value(t.number));
+    if (table_int(it.table, "driver") == ITEM_DRIVER_PENTAGRAM) {
+        number_pentagram(it.table);
+    }
     table_set(it.table, "x", int_value(x));
     table_set(it.table, "y", int_value(y));
     if (table_int(it.table, "used") == 0) {

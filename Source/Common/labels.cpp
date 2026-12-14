@@ -12,12 +12,12 @@
  **************************************************************************/
 
 /*
- * Labels for the admin app's editors (admin_labels.h): the old web editor's
+ * Labels for the admin app's editors (Common/labels.h): the old web editor's
  * names for the data[] and text[] slots and the worn places (acct.c), and
  * the flag bits of data.h. Generated from those files (by a one-off
  * script); keep in step with them by hand.
  */
-#include "web/admin/admin_labels.h"
+#include "Common/labels.h"
 
 const char *const label_attrib[MAXATTRIB] = {
         "Braveness", "Willpower", "Intuition", "Agility", "Strength",

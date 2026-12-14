@@ -333,6 +333,31 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
         }
     }
 
+    if (selected_tiles && !selected_tiles->empty()) { /* the selected tiles: a pale diamond with an outline */
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
+
+        for (int y = y0; y <= y1; y++) {
+            for (int x = x0; x <= x1; x++) {
+                if (!selected_tiles->count(y * MAP_SIZE + x)) {
+                    continue;
+                }
+                const Vec m = camera.to_screen(tile_centre(x, y), mid);
+                const SDL_FColor c = {0.4f, 0.9f, 1.f, 0.3f};
+                const SDL_Vertex v[4] = {{{(float)m.x, (float)m.y - hh}, c, {0, 0}},
+                                         {{(float)m.x + hw, (float)m.y}, c, {0, 0}},
+                                         {{(float)m.x, (float)m.y + hh}, c, {0, 0}},
+                                         {{(float)m.x - hw, (float)m.y}, c, {0, 0}}};
+                const int idx[6] = {0, 1, 2, 0, 2, 3};
+                const SDL_FPoint p[5] = {
+                        {v[0].position}, {v[1].position}, {v[2].position}, {v[3].position}, {v[0].position}};
+
+                SDL_RenderGeometry(r, nullptr, v, 4, idx, 6);
+                SDL_SetRenderDrawColor(r, 90, 230, 255, 200);
+                SDL_RenderLines(r, p, 5);
+            }
+        }
+    }
     if (options.grid && z >= 1) {
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r, 255, 255, 255, 40);

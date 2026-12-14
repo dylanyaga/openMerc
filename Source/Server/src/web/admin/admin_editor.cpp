@@ -15,7 +15,7 @@
  * The admin app's editors: what acct.cgi did, through the
  * server. Every record is edited field by field from the field tables
  * (record_fields.h), so every field is there; the old editor's labels come
- * from admin_labels.h.
+ * from Common/labels.h.
  *
  *   GET    /admin/api/schema/<kind>           the fields, with labels and flag bits
  *   GET    /admin/api/<kind>?filter=&q=&offset=&limit=   a list
@@ -49,7 +49,7 @@
 #include "web/json.h"
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
-#include "web/admin/admin_labels.h"
+#include "Common/labels.h"
 #include "web/admin/admin_web.h"
 #include "web/web_internal.h"
 #include "app/app.h"

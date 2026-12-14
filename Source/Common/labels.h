@@ -12,12 +12,12 @@
  **************************************************************************/
 
 /*
- * Labels for the admin app's editors (admin_labels.cpp).
+ * Labels for the admin app's editors (labels.cpp).
  */
-#ifndef OPENMERC_ADMIN_LABELS_H
-#define OPENMERC_ADMIN_LABELS_H
+#ifndef OPENMERC_COMMON_LABELS_H
+#define OPENMERC_COMMON_LABELS_H
 
-#include "core/gendefs.h"
+#include "Common/sizes.h"
 
 struct BitName {
     int bit; /* -1 ends a list */

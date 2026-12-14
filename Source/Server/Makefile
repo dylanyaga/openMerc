@@ -97,13 +97,13 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/storage/db/record_fields.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
-	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp src/game/items/item_pool.cpp \
+	src/web/admin/admin_editor.cpp src/game/items/item_pool.cpp \
 	src/game/session/ban_list.cpp src/game/session/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o content_text.o content_read.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o labels.o content_text.o content_read.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
@@ -156,10 +156,12 @@ $(HTTPLIB_OBJ): $(HTTPLIB_H)
 
 # the admin app's item driver table, from itemdrivers.h's names and comments
 DRIVER_INFO = $(OBJDIR)/gen/driver_info.inc
-$(DRIVER_INFO): src/core/itemdrivers.h src/web/admin/driver_info.py
+$(DRIVER_INFO): src/core/itemdrivers.h ../Common/driver_info.py
 	@mkdir -p $(dir $@)
-	python3 -I src/web/admin/driver_info.py $< $@
-$(OBJDIR)/src/web/admin/admin_labels.o: $(DRIVER_INFO)
+	python3 -I ../Common/driver_info.py $< $@
+$(OBJDIR)/common/labels.o: ../Common/labels.cpp ../Common/labels.h $(DRIVER_INFO)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
 $(OBJDIR)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
 	@mkdir -p $(dir $@)

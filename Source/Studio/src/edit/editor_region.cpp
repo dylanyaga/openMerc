@@ -15,7 +15,7 @@
 
 #include <algorithm>
 
-Clip Editor::copy(int x0, int y0, int x1, int y1) const
+Clip Editor::copy(int x0, int y0, int x1, int y1, const SelectMask &mask) const
 {
     Clip c;
 
@@ -34,15 +34,23 @@ Clip Editor::copy(int x0, int y0, int x1, int y1) const
     }
     c.w = x1 - x0 + 1;
     c.h = y1 - y0 + 1;
+    c.tiles_layer = mask.tiles;
+    c.items_layer = mask.items;
     for (int y = y0; y <= y1; y++) {
         for (int x = x0; x <= x1; x++) {
+            const bool in = !mask.flags || (map.at(x, y).flags & mask.flags) != 0;
+
             c.tiles.push_back(map.at(x, y));
-            for (int i = map.item_at(x, y); i >= 0; i = map.items[(size_t)i].next) {
+            c.in.push_back(in);
+            if (!in) {
+                continue;
+            }
+            for (int i = map.item_at(x, y); mask.items && i >= 0; i = map.items[(size_t)i].next) {
                 c.items.push_back({x - x0, y - y0, map.items[(size_t)i].table});
             }
             const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
-            if (n >= 0) {
+            if (mask.npcs && n >= 0) {
                 c.npcs.push_back({x - x0, y - y0, n, map.npcs[(size_t)n].table, false});
             }
         }
@@ -50,9 +58,9 @@ Clip Editor::copy(int x0, int y0, int x1, int y1) const
     return c;
 }
 
-Clip Editor::cut_in_step(int x0, int y0, int x1, int y1)
+Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
 {
-    Clip c = copy(x0, y0, x1, y1);
+    Clip c = copy(x0, y0, x1, y1, mask);
 
     if (c.empty()) {
         return c;
@@ -61,8 +69,13 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1)
     y0 = std::max(std::min(y0, y1), 0);
     for (int y = y0; y < y0 + c.h; y++) {
         for (int x = x0; x < x0 + c.w; x++) {
-            change(x, y, Tile());
-            for (int i = map.item_at(x, y); i >= 0;) {
+            if (!c.in[(size_t)(x - x0) + (size_t)(y - y0) * (size_t)c.w]) {
+                continue;
+            }
+            if (c.tiles_layer) {
+                change(x, y, Tile());
+            }
+            for (int i = map.item_at(x, y); c.items_layer && i >= 0;) {
                 const int next = map.items[(size_t)i].next;
                 PlacedItem gone = map.items[(size_t)i];
 
@@ -82,10 +95,10 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1)
     return c;
 }
 
-Clip Editor::cut(int x0, int y0, int x1, int y1)
+Clip Editor::cut(int x0, int y0, int x1, int y1, const SelectMask &mask)
 {
     current = Step();
-    Clip c = cut_in_step(x0, y0, x1, y1);
+    Clip c = cut_in_step(x0, y0, x1, y1, mask);
 
     commit();
     return c;
@@ -105,11 +118,13 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
         for (int dx = 0; dx < clip.w; dx++) {
             const int tx = x + dx, ty = y + dy;
 
-            if (!MapData::inside(tx, ty)) {
+            if (!MapData::inside(tx, ty) || !clip.in[(size_t)dx + (size_t)dy * (size_t)clip.w]) {
                 continue;
             }
-            change(tx, ty, clip.tiles[(size_t)dx + (size_t)dy * clip.w]);
-            for (int i = map.item_at(tx, ty); i >= 0;) { /* what stood there is replaced */
+            if (clip.tiles_layer) {
+                change(tx, ty, clip.tiles[(size_t)dx + (size_t)dy * clip.w]);
+            }
+            for (int i = map.item_at(tx, ty); clip.items_layer && i >= 0;) { /* what stood there is replaced */
                 const int next = map.items[(size_t)i].next;
                 PlacedItem gone = map.items[(size_t)i];
 
@@ -180,10 +195,10 @@ bool Editor::paste(const Clip &clip, int x, int y, std::string &err)
     return ok;
 }
 
-bool Editor::move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err)
+bool Editor::move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err, const SelectMask &mask)
 {
     current = Step();
-    const Clip c = cut_in_step(x0, y0, x1, y1);
+    const Clip c = cut_in_step(x0, y0, x1, y1, mask);
     const bool ok = paste_in_step(c, x, y, err);
 
     commit();

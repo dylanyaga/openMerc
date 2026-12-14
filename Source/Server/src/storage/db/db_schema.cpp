@@ -780,6 +780,12 @@ static const char *const migrations[] = {
         "ALTER TABLE items ADD COLUMN alpha INTEGER NOT NULL DEFAULT 0;"
         "ALTER TABLE char_templates ADD COLUMN alpha INTEGER NOT NULL DEFAULT 0;"
         "ALTER TABLE item_templates ADD COLUMN alpha INTEGER NOT NULL DEFAULT 0;",
+
+        /* 17: a colour (0xRRGGBB, 0 = none) a character's or an item's sprite is multiplied by */
+        "ALTER TABLE characters ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE items ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE char_templates ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE item_templates ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;",
 };
 
 int db_schema_version(void)

@@ -256,50 +256,50 @@ static void check_speaker(int kind, unsigned long long want)
 
 TEST_CASE("characterize: # commands said by a player")
 {
-    check_speaker(PLAYER, 9442735207158830795ULL);
+    check_speaker(PLAYER, 3643926527204143291ULL);
 }
 
 TEST_CASE("characterize: # commands said by a shut-up player")
 {
-    check_speaker(SHUTUP, 8123180201206337253ULL);
+    check_speaker(SHUTUP, 15038747914182824661ULL);
 }
 
 TEST_CASE("characterize: # commands said by staff")
 {
-    check_speaker(STAFF, 7651646347978456242ULL);
+    check_speaker(STAFF, 11078932637959049138ULL);
 }
 
 TEST_CASE("characterize: # commands said by an imp")
 {
-    check_speaker(IMP, 457196592883555196ULL);
+    check_speaker(IMP, 16810581091839909468ULL);
 }
 
 TEST_CASE("characterize: # commands said by a god")
 {
-    check_speaker(GOD, 11242550143582287799ULL);
+    check_speaker(GOD, 4717716918959992807ULL);
 }
 
 TEST_CASE("characterize: # commands said by a creator")
 {
-    check_speaker(CREATOR, 5863771462290480928ULL);
+    check_speaker(CREATOR, 18257222570993984672ULL);
 }
 
 TEST_CASE("characterize: # commands said by a greater god")
 {
-    check_speaker(GREATERGOD, 14009586698157421300ULL);
+    check_speaker(GREATERGOD, 2783807860820905268ULL);
 }
 
 TEST_CASE("characterize: # commands said by the Purple of Honour leader")
 {
-    check_speaker(POH_LEADER, 17737704585601204861ULL);
+    check_speaker(POH_LEADER, 2504575690026808285ULL);
 }
 
 TEST_CASE("characterize: # commands said by a usurped NPC")
 {
-    check_speaker(USURPED, 9745866673646170028ULL);
+    check_speaker(USURPED, 3915893122286843052ULL);
 }
 
 TEST_CASE("characterize: # commands said by a plain NPC")
 {
-    check_speaker(MOB, 12043063294606036628ULL);
+    check_speaker(MOB, 11865244233666364948ULL);
 }

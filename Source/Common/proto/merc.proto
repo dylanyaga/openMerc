@@ -211,6 +211,12 @@ message Tile {
     optional uint32 light = 10;
     // the weather zone of the tile (0 = none); see ZoneWeather
     optional uint32 zone = 11;
+    // how opaque the item / the character on the tile is drawn (1..255; absent or 0 = opaque) and the colour
+    // (0xRRGGBB) its sprite is multiplied by (0 = none)
+    optional uint32 it_alpha = 12;
+    optional uint32 it_tint = 13;
+    optional uint32 ch_alpha = 14;
+    optional uint32 ch_tint = 15;
 }
 message Tiles { repeated Tile tile = 1; }
 // The window moves one step: 0 right, 1 left, 2 down, 3 up, 4 left-up,

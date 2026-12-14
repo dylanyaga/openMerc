@@ -56,11 +56,15 @@ struct cmap {
     unsigned char ch_speed;  // speed of animation
     unsigned short ch_nr;
     unsigned short ch_id;
-    unsigned char ch_proz; // health in percent
+    unsigned char ch_proz;  // health in percent
+    unsigned char ch_alpha; // how opaque the character is drawn (0 = opaque)
+    unsigned int ch_tint;   // 0xRRGGBB the character is multiplied by (0 = none)
 
     // for item
     short int it_sprite;     // basic sprite of item
     unsigned char it_status; // for items with animation (burning torches etc)
+    unsigned char it_alpha;  // how opaque the item is drawn (0 = opaque)
+    unsigned int it_tint;    // 0xRRGGBB the item is multiplied by (0 = none)
 } __attribute__((packed));
 
 struct cplayer {

@@ -227,7 +227,7 @@ TEST_CASE("characterize: populate's bonus items")
         }
     }
     fold_log(d, file);
-    CHECK(d.h == 15003168317500573030ULL);
+    CHECK(d.h == 15457884909637954742ULL);
 }
 
 TEST_CASE("rainbow belt: its skills and requirements are ones a single race can have and reach")
@@ -420,7 +420,7 @@ TEST_CASE("characterize: populate's character resets")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 15443646224295560828ULL);
+    CHECK(d.h == 4918220615924649052ULL);
 }
 
 TEST_CASE("characterize: populate's item resets")
@@ -458,7 +458,7 @@ TEST_CASE("characterize: populate's item resets")
     game().populator.reset_changed_items();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 18172167255413744438ULL);
+    CHECK(d.h == 13948035867003179318ULL);
 }
 
 TEST_CASE("characterize: populate's tick")
@@ -511,7 +511,7 @@ TEST_CASE("characterize: populate's tick")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 2370193333931810426ULL);
+    CHECK(d.h == 14834137195621642442ULL);
 }
 
 TEST_CASE("characterize: populate's reset of everything")
@@ -533,7 +533,7 @@ TEST_CASE("characterize: populate's reset of everything")
     game().populator.reset_all();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 9056940564529412415ULL);
+    CHECK(d.h == 10499147238591131103ULL);
 }
 
 TEST_CASE("characterize: populate's remove and populate")
@@ -595,7 +595,7 @@ TEST_CASE("characterize: populate's remove and populate")
     game().populator.populate();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 5314434667284591044ULL);
+    CHECK(d.h == 10639144924917752708ULL);
 }
 
 TEST_CASE("characterize: populate's wipe")
@@ -608,7 +608,7 @@ TEST_CASE("characterize: populate's wipe")
     world.globals->uptime = 99;
     game().populator.wipe();
     fold_world(d);
-    CHECK(d.h == 840892807148793113ULL);
+    CHECK(d.h == 15720057519664831673ULL);
 }
 
 TEST_CASE("characterize: populate's skills and lights")
@@ -673,7 +673,7 @@ TEST_CASE("characterize: populate's skills and lights")
     game().populator.init_lights();
     fold_records(d, world.map);
     fold_log(d, file);
-    CHECK(d.h == 2312565958130048978ULL);
+    CHECK(d.h == 14729902963861076850ULL);
 }
 
 TEST_CASE("characterize: the time of day and the moon")
@@ -813,5 +813,5 @@ TEST_CASE("characterize: the daily jobs")
     }
     fold_records(d, world.globals);
     fold_log(d, file);
-    CHECK(d.h == 17824727541797382254ULL);
+    CHECK(d.h == 9073209326307448110ULL);
 }

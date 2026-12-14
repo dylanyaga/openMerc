@@ -839,6 +839,22 @@ struct Delta {
                 t.has_ch_proz = any = true;
                 t.ch_proz = (unsigned char)smap[n].ch_proz;
             }
+            if (cmap[n].it_alpha != smap[n].it_alpha) {
+                t.has_it_alpha = any = true;
+                t.it_alpha = smap[n].it_alpha;
+            }
+            if (cmap[n].it_tint != smap[n].it_tint) {
+                t.has_it_tint = any = true;
+                t.it_tint = smap[n].it_tint;
+            }
+            if (cmap[n].ch_alpha != smap[n].ch_alpha) {
+                t.has_ch_alpha = any = true;
+                t.ch_alpha = smap[n].ch_alpha;
+            }
+            if (cmap[n].ch_tint != smap[n].ch_tint) {
+                t.has_ch_tint = any = true;
+                t.ch_tint = smap[n].ch_tint;
+            }
 
             if (any) // no change found can happen since it_status & ch_status are not transmitted all the time
             {
@@ -936,9 +952,13 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].ch_nr = 0;
     smap[n].ch_id = 0;
     smap[n].ch_proz = 0;
+    smap[n].ch_alpha = 0;
+    smap[n].ch_tint = 0;
 
     smap[n].it_sprite = 0;
     smap[n].it_status = 0;
+    smap[n].it_alpha = 0;
+    smap[n].it_tint = 0;
 }
 
 /* static int inline tmp_vis(int x,int y)
@@ -1229,6 +1249,8 @@ void ViewArea::update(Connection &c) const
                 smap[n].ch_speed = Character(co)->speed;
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();
+                smap[n].ch_alpha = Character(co)->alpha;
+                smap[n].ch_tint = Character(co)->tint;
                 if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
                     smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
                 } else {
@@ -1249,6 +1271,8 @@ void ViewArea::update(Connection &c) const
                 smap[n].ch_nr = 0;
                 smap[n].ch_id = 0;
                 smap[n].ch_proz = 0;
+                smap[n].ch_alpha = 0;
+                smap[n].ch_tint = 0;
             }
             // --- End of Character -----
 
@@ -1280,6 +1304,12 @@ void ViewArea::update(Connection &c) const
             } else {
                 smap[n].it_sprite = 0;
                 smap[n].it_status = 0;
+            }
+            smap[n].it_alpha = 0;
+            smap[n].it_tint = 0;
+            if (visible && !Tile(m)->fsprite && smap[n].it_sprite != 0 && (co = Tile(m)->it) != 0) {
+                smap[n].it_alpha = Item(co)->alpha;
+                smap[n].it_tint = Item(co)->tint;
             }
             // --- Begin of Item -----
         }

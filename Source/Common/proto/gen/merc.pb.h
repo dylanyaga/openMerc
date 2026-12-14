@@ -368,6 +368,16 @@ typedef struct _merc_Tile {
     /* the weather zone of the tile (0 = none); see ZoneWeather */
     bool has_zone;
     uint32_t zone;
+    /* how opaque the item / the character on the tile is drawn (1..255; absent or 0 = opaque) and the colour
+ (0xRRGGBB) its sprite is multiplied by (0 = none) */
+    bool has_it_alpha;
+    uint32_t it_alpha;
+    bool has_it_tint;
+    uint32_t it_tint;
+    bool has_ch_alpha;
+    uint32_t ch_alpha;
+    bool has_ch_tint;
+    uint32_t ch_tint;
 } merc_Tile;
 
 typedef struct _merc_Tiles {
@@ -578,7 +588,7 @@ extern "C" {
 #define merc_PlaySound_init_default              {0, 0, 0}
 #define merc_TileCharacter_init_default          {0, 0, 0}
 #define merc_TileWho_init_default                {0, 0, 0}
-#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0}
+#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_default                  {0, {merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default}}
 #define merc_Scroll_init_default                 {0}
 #define merc_Origin_init_default                 {0, 0}
@@ -629,7 +639,7 @@ extern "C" {
 #define merc_PlaySound_init_zero                 {0, 0, 0}
 #define merc_TileCharacter_init_zero             {0, 0, 0}
 #define merc_TileWho_init_zero                   {0, 0, 0}
-#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0}
+#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_zero                     {0, {merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero}}
 #define merc_Scroll_init_zero                    {0}
 #define merc_Origin_init_zero                    {0, 0}
@@ -773,6 +783,10 @@ extern "C" {
 #define merc_Tile_ch_proz_tag                    9
 #define merc_Tile_light_tag                      10
 #define merc_Tile_zone_tag                       11
+#define merc_Tile_it_alpha_tag                   12
+#define merc_Tile_it_tint_tag                    13
+#define merc_Tile_ch_alpha_tag                   14
+#define merc_Tile_ch_tint_tag                    15
 #define merc_Tiles_tile_tag                      1
 #define merc_Scroll_direction_tag                1
 #define merc_Origin_x_tag                        1
@@ -1139,7 +1153,11 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  character,         7) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  who,               8) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_proz,           9) \
 X(a, STATIC,   OPTIONAL, UINT32,   light,            10) \
-X(a, STATIC,   OPTIONAL, UINT32,   zone,             11)
+X(a, STATIC,   OPTIONAL, UINT32,   zone,             11) \
+X(a, STATIC,   OPTIONAL, UINT32,   it_alpha,         12) \
+X(a, STATIC,   OPTIONAL, UINT32,   it_tint,          13) \
+X(a, STATIC,   OPTIONAL, UINT32,   ch_alpha,         14) \
+X(a, STATIC,   OPTIONAL, UINT32,   ch_tint,          15)
 #define merc_Tile_CALLBACK NULL
 #define merc_Tile_DEFAULT NULL
 #define merc_Tile_character_MSGTYPE merc_TileCharacter
@@ -1379,7 +1397,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_CharMode_size                       6
 #define merc_CharName_size                       48
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       1156
+#define merc_Envelope_size                       1444
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hand_size                           12
@@ -1414,8 +1432,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_TickReply_size                      6
 #define merc_TileCharacter_size                  18
 #define merc_TileWho_size                        18
-#define merc_Tile_size                           94
-#define merc_Tiles_size                          1152
+#define merc_Tile_size                           118
+#define merc_Tiles_size                          1440
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239

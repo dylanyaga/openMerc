@@ -421,6 +421,8 @@ struct character {
 
     int monster_class; // monster class (was "class", a C++ keyword)
 
+    unsigned int tint; // 0xRRGGBB the character's sprite is multiplied by; 0 = none
+
     int future3[12];
 
     int32_t logout_date;
@@ -507,7 +509,8 @@ struct item {
     char min_rank;       // minimum rank to wear the item
     unsigned char alpha; // how opaque the item is drawn, 1..255; 0 = not set (opaque)
     char future[3];
-    int future3[9]; // 587
+    unsigned int tint; // 0xRRGGBB the item's sprite is multiplied by; 0 = none
+    int future3[9];    // 587
 
     int t_bought; // 591
     int t_sold;   // 595

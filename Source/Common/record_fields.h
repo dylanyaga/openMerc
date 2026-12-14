@@ -138,6 +138,7 @@ constexpr size_t elem_bytes(Elem e)
     X(unreachx, unreachx, num, i32, 1, 0)                                                                              \
     X(unreachy, unreachy, num, i32, 1, 0)                                                                              \
     X(monster_class, monster_class, num, i32, 1, 0)                                                                    \
+    X(tint, tint, num, u32, 1, 0)                                                                                      \
     X(future3, future3, arr, i32, 12, 0)                                                                               \
     X(logout_date, logout_date, num, i32, 1, 0)                                                                        \
     X(data, data, arr, i32, 100, 0)                                                                                    \
@@ -179,6 +180,7 @@ constexpr size_t elem_bytes(Elem e)
     X(min_rank, min_rank, num, i8, 1, 0)                                                                               \
     X(alpha, alpha, num, u8, 1, 0)                                                                                     \
     X(future, future, arr, i8, 3, 0)                                                                                   \
+    X(tint, tint, num, u32, 1, 0)                                                                                      \
     X(future3, future3, arr, i32, 9, 0)                                                                                \
     X(t_bought, t_bought, num, i32, 1, 0)                                                                              \
     X(t_sold, t_sold, num, i32, 1, 0)                                                                                  \

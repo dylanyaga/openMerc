@@ -332,27 +332,36 @@ bool MapData::load(const std::string &dir, std::string &err)
     if (fs::is_directory(root / "char_templates")) {
         const std::vector<fs::path> files = toml_files(root / "char_templates");
 
-        for (const fs::path &f : files) {
-            RecordFile rec;
-            std::string e;
+        npcs.assign(files.size(), Npc());
+        if (!parallel(
+                    files.size(),
+                    [&](size_t i, std::string &e) {
+                        RecordFile rec;
 
-            if (!read_record(f.string(), rec, e)) {
-                err = e;
-                return false;
-            }
-            Npc n;
+                        if (!read_record(files[i].string(), rec, e)) {
+                            return false;
+                        }
+                        Npc &n = npcs[i];
 
-            sscanf(f.filename().c_str(), "%d", &n.number);
-            n.name = table_string(rec.table, "name");
-            n.x = (int)table_int(rec.table, "x");
-            n.y = (int)table_int(rec.table, "y");
-            n.sprite = (int)table_int(rec.table, "sprite");
-            n.dir = (int)table_int(rec.table, "dir");
-            if (inside(n.x, n.y) && n.sprite) {
-                npc_at[(size_t)n.x + (size_t)n.y * MAP_SIZE] = (int)npcs.size();
-                npcs.push_back(std::move(n));
+                        sscanf(files[i].filename().c_str(), "%d", &n.number);
+                        n.comment = rec.comment;
+                        n.table = std::move(rec.table);
+                        n.file = files[i].filename().string();
+                        n.sync();
+                        return true;
+                    },
+                    err)) {
+            return false;
+        }
+        for (size_t i = 0; i < npcs.size(); i++) {
+            if (npcs[i].on_map()) {
+                npc_at[(size_t)npcs[i].x + (size_t)npcs[i].y * MAP_SIZE] = (int)i;
             }
         }
+        for (const Npc &n : npcs) {
+            npc_schema.learn(n.table);
+        }
+        npc_schema.finish();
     }
     for (const PlacedItem &it : items) {
         item_schema.learn(it.table);
@@ -390,6 +399,15 @@ void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vecto
 
     std::sort(floors.begin(), floors.end(), more);
     std::sort(objects.begin(), objects.end(), more);
+}
+
+void Npc::sync()
+{
+    x = (int)table_int(table, "x");
+    y = (int)table_int(table, "y");
+    sprite = (int)table_int(table, "sprite");
+    dir = (int)table_int(table, "dir");
+    name = table_string(table, "name");
 }
 
 int idle_sprite_offset(int dir)

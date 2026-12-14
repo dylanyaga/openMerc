@@ -54,13 +54,23 @@ struct ItemTemplate {
     TomlTable table;
 };
 
-/* a character template that stands on the map (char_templates/NNNN-name.toml with x and y): an NPC */
+/* a character template (char_templates/NNNN-name.toml). One with x and y is an NPC standing on the map. */
 struct Npc {
     int number = 0;
     std::string name;
-    int x = 0, y = 0;
-    int sprite = 0; /* the base sprite; the picture seen is sprite + the direction's offset */
+    int x = 0, y = 0; /* 0, 0: not on the map */
+    int sprite = 0;   /* the base sprite; the picture seen is sprite + the direction's offset */
     int dir = 0;
+    std::string comment; /* the file's first line */
+    TomlTable table;     /* every field, in the file's order */
+    std::string file;    /* the file it was read from or last saved to, relative to char_templates/ */
+
+    /* x, y, sprite, dir and name from the table */
+    void sync();
+    bool on_map() const
+    {
+        return x > 0 && y > 0 && x < MAP_SIZE && y < MAP_SIZE;
+    }
 };
 
 /* the sprite offset of a character standing still, by the server's direction (DX_*) */
@@ -72,9 +82,11 @@ struct MapData {
     std::vector<int> first_item;   /* per tile: index into items, -1 = none */
     std::map<int, std::string> zones;
     std::vector<ItemTemplate> item_templates;
-    std::vector<Npc> npcs;
+    std::vector<Npc> npcs;   /* every character template; the ones with a place are on the map */
     std::vector<int> npc_at; /* per tile: index into npcs, -1 = none */
-    Schema item_schema;      /* the fields of an item record, learned from the item and template files */
+    Schema item_schema;
+    Schema npc_schema;
+    /* the fields of a character template */ /* the fields of an item record, learned from the item and template files */
     int chunk_files = 0;
     double load_seconds = 0;
 

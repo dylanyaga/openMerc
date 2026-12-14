@@ -625,6 +625,7 @@ int main(int argc, char **argv)
                     }
                     break;
                 case Tool::Select:
+                case Tool::Region:
                 case Tool::Item:
                     break;
                 }

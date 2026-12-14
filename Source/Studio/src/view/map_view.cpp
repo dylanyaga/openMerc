@@ -258,7 +258,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 if (pass == 1 && options.show_npcs && !map.npc_at.empty()) {
                     const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
-                    if (n >= 0) {
+                    if (n >= 0 && map.npcs[(size_t)n].sprite) {
                         put(map.npcs[(size_t)n].sprite + idle_sprite_offset(map.npcs[(size_t)n].dir), 1);
                     }
                 }

@@ -22,12 +22,13 @@
 #include "world/map_data.h"
 
 enum class Tool {
-    Select, /* only looks */
+    Select, /* selects a tile, an item or an NPC; items and NPCs can be dragged */
     Pencil, /* paints a square under the cursor, dragging paints a line */
     Rect,   /* paints a dragged rectangle */
     Fill,   /* paints the connected tiles that hold what the clicked one holds */
     Pick,   /* takes the clicked tile's value into the brush */
-    Item    /* selects, moves and places the placed items */
+    Item,   /* places the placed items from the templates */
+    Region  /* selects a rectangle: cut, copy, paste, move */
 };
 
 enum class Layer {
@@ -57,13 +58,39 @@ struct ItemChange {
     PlacedItem before, after;
 };
 
-/* one undo step: tile changes or item changes */
+struct NpcChange {
+    int index; /* into MapData::npcs */
+    Npc before, after;
+};
+
+/* one undo step: tile, item and NPC changes */
 struct Step {
     std::vector<TileChange> tiles;
     std::vector<ItemChange> items;
+    std::vector<NpcChange> npcs;
     bool empty() const
     {
-        return tiles.empty() && items.empty();
+        return tiles.empty() && items.empty() && npcs.empty();
+    }
+};
+
+/* a copied rectangle of the map: its tiles, the placed items and the NPCs in it, relative to its top-left tile */
+struct Clip {
+    struct ClipItem {
+        int dx, dy;
+        TomlTable table;
+    };
+    struct ClipNpc {
+        int dx, dy;
+        int index; /* into MapData::npcs: a template is one NPC, so only a cut (or moved) NPC can be pasted */
+    };
+    int w = 0, h = 0;
+    std::vector<Tile> tiles; /* w * h, row by row */
+    std::vector<ClipItem> items;
+    std::vector<ClipNpc> npcs;
+    bool empty() const
+    {
+        return w == 0 || h == 0;
     }
 };
 
@@ -111,6 +138,25 @@ class Editor {
         return (int)dirty_items.size();
     }
 
+    /* NPCs (character templates with a place); one undo step each */
+    bool move_npc(int index, int x, int y, std::string &err); /* x = y = 0 takes it off the map */
+    bool replace_npc(int index, const TomlTable &fields, std::string &err);
+    bool can_place_npc(int index, int x, int y, std::string &err) const;
+    int dirty_npc_files() const
+    {
+        return (int)dirty_npcs.size();
+    }
+
+    /* the rectangle x0,y0 - x1,y1 (any corner order), clamped to the map */
+    Clip copy(int x0, int y0, int x1, int y1) const;
+    /* copy, then empty the rectangle: tiles zeroed, items deleted, NPCs taken off the map (one undo step) */
+    Clip cut(int x0, int y0, int x1, int y1);
+    /* put a clip with its top-left tile on (x, y): its tiles replace the ones there, items already there are deleted,
+       copies of the clip's items are added, NPCs of a cut clip are moved back (one undo step) */
+    bool paste(const Clip &clip, int x, int y, std::string &err);
+    /* cut and paste the rectangle so its top-left tile lands on (x, y), as one undo step */
+    bool move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err);
+
     bool undo();
     bool redo();
     bool can_undo() const
@@ -124,7 +170,7 @@ class Editor {
 
     bool dirty() const
     {
-        return dirty_count > 0 || !dirty_items.empty();
+        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty();
     }
     int dirty_chunks() const
     {
@@ -144,7 +190,7 @@ class Editor {
     int dirty_count = 0;
     std::vector<Step> undo_stack, redo_stack;
     Step current; /* the step being made */
-    std::set<int> dirty_items;
+    std::set<int> dirty_items, dirty_npcs;
     std::vector<int> changed;
     bool in_stroke = false;
     int last_x = -1, last_y = -1;
@@ -157,6 +203,12 @@ class Editor {
     void set_item(int index, const PlacedItem &state); /* no history */
     bool place_ok(int index, int x, int y, std::string &err) const;
     void change_item(int index, PlacedItem after);
+    void set_npc(int index, const Npc &state); /* no history */
+    void change_npc(int index, Npc after);
+    Clip cut_in_step(int x0, int y0, int x1, int y1); /* cut into `current`, no commit */
+    bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
+    int next_item_number() const;
+    int new_item(PlacedItem it); /* a placeholder, then the item in `current`; its index */
 };
 
 #endif

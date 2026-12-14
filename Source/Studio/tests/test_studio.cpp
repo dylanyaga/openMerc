@@ -1015,3 +1015,123 @@ TEST_CASE("an item's light follows sight: a wall stops it, open ground gets stre
     CHECK(lm.at(100, 106) > 0);
     CHECK(lm.at(100, 112) == 0); /* beyond LIGHT_DIST (and outside the rectangle) */
 }
+
+TEST_CASE("every NPC's file name follows its number and name")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    for (const Npc &n : map.npcs) {
+        char num[16];
+
+        snprintf(num, sizeof(num), "%04d-", n.number);
+        INFO(n.file);
+        CHECK(n.file == std::string(num) + record_slug(n.name) + ".toml");
+    }
+}
+
+TEST_CASE("an NPC moves, is edited and saved with undo")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const int n = map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE];
+
+    REQUIRE(n >= 0);
+    const std::string file = map.npcs[(size_t)n].file;
+
+    CHECK(ed.move_npc(n, 549, 501, err));
+    CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == -1);
+    CHECK(map.npc_at[(size_t)549 + (size_t)501 * MAP_SIZE] == n);
+    CHECK(map.npcs[(size_t)n].y == 501);
+    CHECK(ed.undo());
+    CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == n);
+    CHECK(ed.redo());
+
+    TomlTable fields = map.npcs[(size_t)n].table;
+
+    table_set(fields, "name", string_value("Geoffrey the Bold"));
+    REQUIRE(ed.replace_npc(n, fields, err));
+    CHECK(ed.dirty_npc_files() == 1);
+    Scratch s("studio_npc_save");
+    int written = 0;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    const std::string name = "0005-geoffrey-the-bold.toml";
+    const std::string text = slurp(s.dir / "char_templates" / name);
+
+    CHECK(text.rfind("# character template 5\n", 0) == 0);
+    CHECK(text.find("name                = \"Geoffrey the Bold\"") != std::string::npos);
+    CHECK(text.find("y                   = 501") != std::string::npos);
+    CHECK(map.npcs[(size_t)n].file == name);
+    /* another NPC's tile is refused */
+    int other = 0;
+
+    while (other == n || !map.npcs[(size_t)other].on_map()) {
+        other++;
+    }
+    CHECK_FALSE(ed.move_npc(n, map.npcs[(size_t)other].x, map.npcs[(size_t)other].y, err));
+}
+
+TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const auto snapshot = [&] {
+        std::string s;
+
+        for (int y = 495; y < 535; y++) {
+            for (int x = 485; x < 530; x++) {
+                const Tile &t = map.at(x, y);
+
+                s += std::to_string(t.sprite) + "," + std::to_string(t.fsprite) + "," + std::to_string(t.flags) + ";";
+                s += std::to_string(map.item_at(x, y)) + ":" +
+                     std::to_string(map.npc_at[(size_t)x + (size_t)y * MAP_SIZE]) + " ";
+            }
+        }
+        return s;
+    };
+    const std::string before = snapshot();
+    const Clip copy = ed.copy(491, 504, 520, 520); /* the Temple of Skua */
+
+    CHECK(copy.w == 30);
+    CHECK(copy.h == 17);
+    CHECK(copy.tiles.size() == 30 * 17);
+    CHECK(copy.items.size() > 10);
+    CHECK(snapshot() == before); /* copying changes nothing */
+    CHECK_FALSE(ed.dirty());
+
+    const Clip cut = ed.cut(491, 504, 520, 520);
+
+    CHECK(map.at(500, 510).sprite == 0);
+    CHECK(map.item_at(500, 510) == -1);
+    CHECK(cut.items.size() == copy.items.size());
+    CHECK(ed.undo());
+    CHECK(snapshot() == before);
+
+    /* pasting the copy elsewhere makes new items; the NPCs of a copy stay where they were */
+    const size_t items_before = map.items.size();
+
+    REQUIRE(ed.paste(copy, 485, 525, err));
+    CHECK(map.at(485, 525).sprite == copy.tiles[0].sprite);
+    CHECK(map.items.size() == items_before + copy.items.size());
+    CHECK(ed.undo());
+    CHECK(map.at(485, 525).sprite != copy.tiles[0].sprite);
+
+    /* a move is one step and keeps the NPCs */
+    REQUIRE(ed.move_region(491, 504, 520, 520, 491, 524, err));
+    CHECK(map.at(491, 524).sprite == copy.tiles[0].sprite);
+    CHECK(map.at(500, 510).sprite == 0);
+    for (const Clip::ClipNpc &n : copy.npcs) {
+        CHECK(map.npcs[(size_t)n.index].x == 491 + n.dx);
+        CHECK(map.npcs[(size_t)n.index].y == 524 + n.dy);
+    }
+    CHECK(ed.undo());
+    CHECK(snapshot() == before);
+}

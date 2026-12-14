@@ -258,6 +258,9 @@ bool Editor::undo()
     for (size_t i = step.items.size(); i-- > 0;) {
         set_item(step.items[i].index, step.items[i].before);
     }
+    for (size_t i = step.npcs.size(); i-- > 0;) {
+        set_npc(step.npcs[i].index, step.npcs[i].before);
+    }
     redo_stack.push_back(std::move(step));
     return true;
 }
@@ -277,8 +280,119 @@ bool Editor::redo()
     for (const ItemChange &c : step.items) {
         set_item(c.index, c.after);
     }
+    for (const NpcChange &c : step.npcs) {
+        set_npc(c.index, c.after);
+    }
     undo_stack.push_back(std::move(step));
     return true;
+}
+
+void Editor::set_npc(int index, const Npc &state)
+{
+    Npc &now = map.npcs[(size_t)index];
+
+    if (now.on_map()) {
+        changed.push_back(now.x + now.y * MAP_SIZE);
+        int &at = map.npc_at[(size_t)now.x + (size_t)now.y * MAP_SIZE];
+
+        if (at == index) {
+            at = -1;
+        }
+    }
+    const std::string file = now.file;
+
+    now = state;
+    now.file = file;
+    if (now.on_map()) {
+        map.npc_at[(size_t)now.x + (size_t)now.y * MAP_SIZE] = index;
+        changed.push_back(now.x + now.y * MAP_SIZE);
+    }
+    dirty_npcs.insert(index);
+}
+
+void Editor::change_npc(int index, Npc after)
+{
+    current.npcs.push_back({index, map.npcs[(size_t)index], after});
+    set_npc(index, after);
+}
+
+bool Editor::can_place_npc(int index, int x, int y, std::string &err) const
+{
+    if (x == 0 && y == 0) {
+        return true; /* off the map */
+    }
+    if (!MapData::inside(x, y) || x == 0 || y == 0) {
+        err = "an NPC must stand on the map";
+        return false;
+    }
+    const int at = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
+
+    if (at >= 0 && at != index) {
+        err = "another NPC is on that tile";
+        return false;
+    }
+    return true;
+}
+
+bool Editor::move_npc(int index, int x, int y, std::string &err)
+{
+    Npc n = map.npcs[(size_t)index];
+
+    if (n.x == x && n.y == y) {
+        return true;
+    }
+    if (!can_place_npc(index, x, y, err)) {
+        return false;
+    }
+    table_set(n.table, "x", int_value(x));
+    table_set(n.table, "y", int_value(y));
+    n.sync();
+    current = Step();
+    change_npc(index, n);
+    commit();
+    return true;
+}
+
+bool Editor::replace_npc(int index, const TomlTable &fields, std::string &err)
+{
+    Npc n = map.npcs[(size_t)index];
+
+    n.table = fields;
+    map.npc_schema.sort(n.table);
+    n.sync();
+    if (!can_place_npc(index, n.x, n.y, err)) {
+        return false;
+    }
+    RecordFile now_rec, new_rec;
+
+    now_rec.table = map.npcs[(size_t)index].table;
+    new_rec.table = n.table;
+    if (record_text(now_rec) == record_text(new_rec)) {
+        return true;
+    }
+    current = Step();
+    change_npc(index, n);
+    commit();
+    return true;
+}
+
+int Editor::next_item_number() const
+{
+    int top = 0;
+
+    for (const PlacedItem &i : map.items) {
+        top = std::max(top, i.number);
+    }
+    return top + 1;
+}
+
+int Editor::new_item(PlacedItem it)
+{
+    map.items.push_back(PlacedItem());
+    map.items.back().deleted = true; /* the placeholder: undo returns to it */
+    map.items.back().number = it.number;
+    change_item((int)map.items.size() - 1, it);
+    return (int)map.items.size() - 1;
 }
 
 bool Editor::place_ok(int index, int x, int y, std::string &err) const
@@ -527,6 +641,31 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
         dirty_items.erase(index);
         written++;
     }
+    const fs::path npcs = fs::path(dir) / "char_templates";
+
+    while (!dirty_npcs.empty()) {
+        const int index = *dirty_npcs.begin();
+        Npc &n = map.npcs[(size_t)index];
+        char name[64];
+        RecordFile rec;
+        std::error_code ec;
+
+        snprintf(name, sizeof(name), "%04d-", n.number);
+        const std::string file = std::string(name) + record_slug(n.name) + ".toml";
+
+        rec.comment = n.comment;
+        rec.table = n.table;
+        fs::create_directories(npcs, ec);
+        if (!write_atomic(npcs / file, record_text(rec), err)) {
+            return false;
+        }
+        if (!n.file.empty() && n.file != file) {
+            fs::remove(npcs / n.file, ec);
+        }
+        n.file = file;
+        dirty_npcs.erase(index);
+        written++;
+    }
     return true;
 }
 
@@ -535,6 +674,7 @@ void Editor::reset()
     std::fill(dirty_chunk.begin(), dirty_chunk.end(), false);
     dirty_count = 0;
     dirty_items.clear();
+    dirty_npcs.clear();
     undo_stack.clear();
     redo_stack.clear();
     current = Step();

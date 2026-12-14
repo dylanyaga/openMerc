@@ -1,0 +1,181 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+#include "edit/editor.h"
+
+#include <algorithm>
+
+Clip Editor::copy(int x0, int y0, int x1, int y1) const
+{
+    Clip c;
+
+    if (x0 > x1) {
+        std::swap(x0, x1);
+    }
+    if (y0 > y1) {
+        std::swap(y0, y1);
+    }
+    x0 = std::max(x0, 0);
+    y0 = std::max(y0, 0);
+    x1 = std::min(x1, MAP_SIZE - 1);
+    y1 = std::min(y1, MAP_SIZE - 1);
+    if (x1 < x0 || y1 < y0) {
+        return c;
+    }
+    c.w = x1 - x0 + 1;
+    c.h = y1 - y0 + 1;
+    for (int y = y0; y <= y1; y++) {
+        for (int x = x0; x <= x1; x++) {
+            c.tiles.push_back(map.at(x, y));
+            for (int i = map.item_at(x, y); i >= 0; i = map.items[(size_t)i].next) {
+                c.items.push_back({x - x0, y - y0, map.items[(size_t)i].table});
+            }
+            const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
+
+            if (n >= 0) {
+                c.npcs.push_back({x - x0, y - y0, n});
+            }
+        }
+    }
+    return c;
+}
+
+Clip Editor::cut_in_step(int x0, int y0, int x1, int y1)
+{
+    Clip c = copy(x0, y0, x1, y1);
+
+    if (c.empty()) {
+        return c;
+    }
+    x0 = std::max(std::min(x0, x1), 0);
+    y0 = std::max(std::min(y0, y1), 0);
+    for (int y = y0; y < y0 + c.h; y++) {
+        for (int x = x0; x < x0 + c.w; x++) {
+            change(x, y, Tile());
+            for (int i = map.item_at(x, y); i >= 0;) {
+                const int next = map.items[(size_t)i].next;
+                PlacedItem gone = map.items[(size_t)i];
+
+                gone.deleted = true;
+                change_item(i, gone);
+                i = next;
+            }
+        }
+    }
+    for (const Clip::ClipNpc &n : c.npcs) {
+        Npc off = map.npcs[(size_t)n.index];
+
+        table_set(off.table, "x", int_value(0));
+        table_set(off.table, "y", int_value(0));
+        off.sync();
+        change_npc(n.index, off);
+    }
+    return c;
+}
+
+Clip Editor::cut(int x0, int y0, int x1, int y1)
+{
+    current = Step();
+    Clip c = cut_in_step(x0, y0, x1, y1);
+
+    commit();
+    return c;
+}
+
+bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
+{
+    if (clip.empty()) {
+        err = "nothing to paste";
+        return false;
+    }
+    if (!MapData::inside(x, y)) {
+        err = "paste on the map";
+        return false;
+    }
+    for (int dy = 0; dy < clip.h; dy++) {
+        for (int dx = 0; dx < clip.w; dx++) {
+            const int tx = x + dx, ty = y + dy;
+
+            if (!MapData::inside(tx, ty)) {
+                continue;
+            }
+            change(tx, ty, clip.tiles[(size_t)dx + (size_t)dy * clip.w]);
+            for (int i = map.item_at(tx, ty); i >= 0;) { /* what stood there is replaced */
+                const int next = map.items[(size_t)i].next;
+                PlacedItem gone = map.items[(size_t)i];
+
+                gone.deleted = true;
+                change_item(i, gone);
+                i = next;
+            }
+        }
+    }
+    int skipped = 0;
+
+    for (const Clip::ClipItem &ci : clip.items) {
+        const int tx = x + ci.dx, ty = y + ci.dy;
+        PlacedItem it;
+        std::string ignored;
+
+        if (!place_ok(-1, tx, ty, ignored)) {
+            skipped++;
+            continue;
+        }
+        it.table = ci.table;
+        table_set(it.table, "x", int_value(tx));
+        table_set(it.table, "y", int_value(ty));
+        it.number = next_item_number();
+        if (it.number > MAX_ITEM_NUMBER) {
+            err = "no item number is free";
+            return false;
+        }
+        it.sync();
+        new_item(it);
+    }
+    for (const Clip::ClipNpc &cn : clip.npcs) {
+        const int tx = x + cn.dx, ty = y + cn.dy;
+        Npc n = map.npcs[(size_t)cn.index];
+        std::string ignored;
+
+        if (n.on_map() || !MapData::inside(tx, ty) || !can_place_npc(cn.index, tx, ty, ignored)) {
+            continue; /* a copied NPC is still where it was: a template is one NPC */
+        }
+        table_set(n.table, "x", int_value(tx));
+        table_set(n.table, "y", int_value(ty));
+        n.sync();
+        change_npc(cn.index, n);
+    }
+    if (skipped) {
+        err = std::to_string(skipped) + " items did not fit";
+    }
+    return true;
+}
+
+bool Editor::paste(const Clip &clip, int x, int y, std::string &err)
+{
+    current = Step();
+    const bool ok = paste_in_step(clip, x, y, err);
+
+    commit();
+    return ok;
+}
+
+bool Editor::move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err)
+{
+    current = Step();
+    const Clip c = cut_in_step(x0, y0, x1, y1);
+    const bool ok = paste_in_step(c, x, y, err);
+
+    commit();
+    return ok;
+}

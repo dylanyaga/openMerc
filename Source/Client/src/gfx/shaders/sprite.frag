@@ -456,7 +456,7 @@ vec4 snow_ground()
 }
 
 // A sprite with snow settled on it (the effect word has bit 10 and the depth 0..255 in bits 20..27): the pixels
-// near the top of the picture turn white to a depth that grows with the snow and wavers along the edge.
+// near the top of the shape turn white to a depth that grows with the snow and wavers along the edge.
 vec4 snowy(vec4 t)
 {
     vec2 size = vec2(textureSize(tex, 0));
@@ -465,13 +465,28 @@ vec4 snowy(vec4 t)
     float amount = float((v_fx >> 20) & 255u) / 255.0;
     float h = size.y;
     float n = 0.5 * hash(vec2(floor(px.x / 2.0), 3.0)) + 0.5 * hash(vec2(floor(px.x / 5.0), 9.0));
-    float depth = amount * (3.0 + 0.3 * h) * (0.55 + 0.9 * n);
-    float s = (1.0 - smoothstep(depth - 1.5, depth, px.y)) * step(0.1, t.a);
+    // a first dusting that every shape gets as soon as snow settles (a flower is only a few pixels tall), then it deepens
+    float depth = (2.2 * smoothstep(0.0, 0.15, amount) + amount * (3.0 + 0.3 * h)) * (0.55 + 0.9 * n);
+    // how far this pixel lies below the top of the shape in its column (the picture's top rows are often empty: a
+    // flower stands in the lower part of its sprite, so the depth counts from where the shape starts)
+    float run = 0.0;
+    for (int i = 1; i < 48; i++) {
+        float up = float(i);
+        if (up > depth + 1.0) {
+            break;
+        }
+        float yy = v_uv.y - up * ts.y;
+        if (yy < 0.0 || texture(tex, vec2(v_uv.x, yy)).a < 0.1) {
+            break;
+        }
+        run = up;
+    }
+    float s = (1.0 - smoothstep(depth - 1.5, depth, run)) * step(0.1, t.a);
     float lum = dot(t.rgb, vec3(0.3, 0.59, 0.11));
     vec3 white = vec3(0.93, 0.96, 1.0) * (0.84 + 0.16 * lum);
     // white on white is hard to read: the cap's lower edge is a shade bluer and darker, and its outline against
     // what lies behind it (the ground's snow, a wall) is a thin blue-grey line
-    white *= 1.0 - 0.16 * smoothstep(depth - 3.0, depth - 0.5, px.y);
+    white *= 1.0 - 0.16 * smoothstep(depth - 3.0, depth - 0.5, run);
     float nb = min(min(texture(tex, v_uv + vec2(ts.x, 0.0)).a, texture(tex, v_uv - vec2(ts.x, 0.0)).a),
                    min(texture(tex, v_uv + vec2(0.0, ts.y)).a, texture(tex, v_uv - vec2(0.0, ts.y)).a));
     float rim = (1.0 - step(0.5, nb)) * step(0.1, t.a);

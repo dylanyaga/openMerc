@@ -1,3 +1,16 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /* Plants that sway in the wind (GPU only). The map's object sprite numbers that move, by how they move; every other
    sprite stays still. The group and a per-tile phase travel in the sprite's effect word (bits 12..13 and 28..31),
    sprite.vert shifts the quad's top sideways. */

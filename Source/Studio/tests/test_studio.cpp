@@ -1159,16 +1159,20 @@ TEST_CASE("sprites are told apart: world sprites in use, interface sprites, char
     CHECK(kinds.of(410) == SpriteKind::Interface); /* a rank badge */
     CHECK(kinds.of(2000) == SpriteKind::Character);
     CHECK(kinds.of(2000 + 800) == SpriteKind::Character);
-    CHECK(kinds.of(1000) != SpriteKind::Interface); /* an inventory icon of an item */
+    CHECK(kinds.of(936) == SpriteKind::Used); /* an arch of the walls: not an interface picture */
+    CHECK(kinds.of(FIRST_NEW_SPRITE) == SpriteKind::Spare);
+    CHECK(kinds.of(ITEM_SPRITE_MAX + 1) == SpriteKind::Interface);
     SpriteFiles files;
 
     REQUIRE(files.scan(GFX, err));
-    const std::vector<int> used = kinds.used(files.all()), items = kinds.not_interface_or_character(files.all());
+    const std::vector<int> used = kinds.used(files.all()), items = kinds.usable(files.all()),
+                           every = kinds.not_character(files.all());
 
     CHECK(used.size() > 800);
     CHECK(used.size() < 3000); /* not the 14,000 files */
-    CHECK(items.size() > used.size());
-    CHECK(items.size() < files.all().size());
+    CHECK(items.size() >= used.size());
+    CHECK(every.size() > items.size()); /* the interface pictures and the unused ones */
+    CHECK(every.size() < files.all().size());
 }
 
 TEST_CASE("a new NPC is made from a template: next number, respawning where it is put, saved, undone")

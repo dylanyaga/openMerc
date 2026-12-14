@@ -16,42 +16,56 @@
 #include <cstdint>
 #include "imgui.h"
 
-float &sprite_cell_size()
-{
-    static float size = 56;
+namespace {
+const float CELL_W = 64, CELL_H = 96; /* at zoom 1 */
+}
 
-    return size;
+float &sprite_zoom()
+{
+    static float zoom = 1;
+
+    return zoom;
 }
 
 void sprite_zoom_slider()
 {
     ImGui::SetNextItemWidth(120);
-    ImGui::SliderFloat("##spritezoom", &sprite_cell_size(), 32, 160, "zoom %.0f");
-    sprite_cell_size() = std::clamp(sprite_cell_size(), 32.f, 160.f);
+    ImGui::SliderFloat("##spritezoom", &sprite_zoom(), 0.5f, 2.5f, "zoom %.1fx");
+    sprite_zoom() = std::clamp(sprite_zoom(), 0.5f, 2.5f);
+}
+
+float sprite_cell_width()
+{
+    return CELL_W * sprite_zoom();
+}
+
+float sprite_cell_height()
+{
+    return CELL_H * sprite_zoom();
 }
 
 int sprite_cell_columns()
 {
-    return std::max(1,
-                    (int)(ImGui::GetContentRegionAvail().x / (sprite_cell_size() + ImGui::GetStyle().ItemSpacing.x)));
+    return std::max(1, (int)((ImGui::GetContentRegionAvail().x + ImGui::GetStyle().ItemSpacing.x) /
+                             (sprite_cell_width() + ImGui::GetStyle().ItemSpacing.x)));
 }
 
 bool sprite_cell(const Sprite *s, bool current)
 {
-    const float side = sprite_cell_size();
-    const bool hit = ImGui::InvisibleButton("##cell", ImVec2(side, side));
+    const float cw = sprite_cell_width(), ch = sprite_cell_height();
+    const bool hit = ImGui::InvisibleButton("##cell", ImVec2(cw, ch));
     const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
     ImDrawList *d = ImGui::GetWindowDrawList();
 
     d->AddRectFilled(p0, p1, ImGui::IsItemHovered() ? IM_COL32(60, 75, 110, 255) : IM_COL32(40, 55, 90, 255));
-    if (s) {
-        const float k = std::min((side - 6) / (float)s->w, (side - 6) / (float)s->h);
+    if (s) { /* the game's scale (the zoom), or smaller when it does not fit; standing on the bottom middle */
+        const float k = std::min({sprite_zoom(), (cw - 6) / (float)s->w, (ch - 6) / (float)s->h});
         const float w = (float)s->w * k, h = (float)s->h * k;
-        const ImVec2 a(p0.x + (side - w) / 2, p0.y + (side - h) / 2);
+        const ImVec2 a(p0.x + (cw - w) / 2, p1.y - 3 - h);
 
         d->AddImage((ImTextureID)(uintptr_t)s->texture, a, ImVec2(a.x + w, a.y + h));
     } else {
-        d->AddText(ImVec2(p0.x + side / 2 - 4, p0.y + side / 2 - 7), IM_COL32(200, 200, 200, 255), "?");
+        d->AddText(ImVec2(p0.x + cw / 2 - 4, p0.y + ch / 2 - 7), IM_COL32(200, 200, 200, 255), "?");
     }
     d->AddRect(p0, p1, current ? IM_COL32(255, 200, 60, 255) : IM_COL32(25, 30, 50, 255), 0, 0, current ? 3.f : 1.f);
     return hit;

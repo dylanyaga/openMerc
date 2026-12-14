@@ -28,7 +28,8 @@ struct PanelState {
     bool every_sprite = false;              /* the sprite grid shows every sprite, not the map's own */
     std::vector<SpriteUse> floors, objects; /* the map's sprites by use */
     std::vector<int> all;                   /* the sprites a tile or an item uses: what the map editor offers */
-    std::vector<int> item_sprites;          /* every sprite but the interface and the characters: the item editor */
+    std::vector<int> item_sprites;          /* the sprites used or kept for new ones: the item editor */
+    std::vector<int> everything;            /* every sprite but the characters': on request */
 };
 
 enum class Workspace;

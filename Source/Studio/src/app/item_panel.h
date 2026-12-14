@@ -26,9 +26,10 @@
 struct SpriteChoice {
     SpriteStore *store = nullptr;
     const std::vector<int> *sprites = nullptr;
-    SpriteFiles *files = nullptr;      /* where a new sprite is imported to */
-    SDL_Window *window = nullptr;      /* the file dialog's parent */
-    std::function<void(int)> imported; /* told the number of a sprite just imported */
+    SpriteFiles *files = nullptr;                 /* where a new sprite is imported to */
+    SDL_Window *window = nullptr;                 /* the file dialog's parent */
+    std::function<void(int)> imported;            /* told the number of a sprite just imported */
+    const std::vector<int> *everything = nullptr; /* every sprite but the characters': offered on request */
 };
 
 struct ItemUi {

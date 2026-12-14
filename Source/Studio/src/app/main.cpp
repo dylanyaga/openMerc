@@ -224,13 +224,19 @@ int main(int argc, char **argv)
         RecipeUi recipe_ui;
         /* the item form's sprite chooser: it can import a PNG as a new sprite, which then shows up everywhere */
         auto sprite_choice = [&]() {
-            return SpriteChoice{&store, &panels.item_sprites, &files, window, [&](int nr) {
+            return SpriteChoice{&store,
+                                &panels.item_sprites,
+                                &files,
+                                window,
+                                [&](int nr) {
                                     store.forget(nr);
                                     overview.forget_sprite(nr);
-                                    for (std::vector<int> *list : {&panels.item_sprites, &panels.all}) {
+                                    for (std::vector<int> *list :
+                                         {&panels.item_sprites, &panels.all, &panels.everything}) {
                                         list->insert(std::lower_bound(list->begin(), list->end(), nr), nr);
                                     }
-                                }};
+                                },
+                                &panels.everything};
         };
         item_ui.choice = sprite_choice();
         int drag_item = -1;         /* the item being dragged */
@@ -258,7 +264,8 @@ int main(int argc, char **argv)
 
         kinds.build(map);
         panels.all = kinds.used(files.all());
-        panels.item_sprites = kinds.not_interface_or_character(files.all());
+        panels.item_sprites = kinds.usable(files.all());
+        panels.everything = kinds.not_character(files.all());
         home_tile(map, home_x, home_y);
         view.selected_tiles = &sel_ui.sel.tiles;
         area_ui.selected = opt.area;
@@ -379,7 +386,8 @@ int main(int argc, char **argv)
                 sprite_usage(map, panels.floors, panels.objects);
                 kinds.build(map);
                 panels.all = kinds.used(files.all());
-                panels.item_sprites = kinds.not_interface_or_character(files.all());
+                panels.item_sprites = kinds.usable(files.all());
+                panels.everything = kinds.not_character(files.all());
                 say("reloaded");
             } else {
                 say(err);

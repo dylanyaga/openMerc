@@ -105,7 +105,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
     ImGui::SameLine();
     sprite_zoom_slider();
     ImGui::BeginChild("##grid");
-    clip.Begin(rows, sprite_cell_size() + ImGui::GetStyle().ItemSpacing.y);
+    clip.Begin(rows, sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y);
     while (clip.Step()) {
         for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
             for (int col = 0; col < columns; col++) {
@@ -219,7 +219,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         ImGui::SliderInt("##size", &b.size, 1, 9, "brush %d");
     }
     ImGui::Separator();
-    ImGui::Checkbox("Every sprite, not only those the map uses", &state.every_sprite);
+    ImGui::Checkbox("Every sprite, not only those the game uses", &state.every_sprite);
     std::vector<int> numbers;
 
     if (!state.every_sprite) {
@@ -227,7 +227,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
             numbers.push_back(u.sprite);
         }
     }
-    sprite_grid(ed, store, state.every_sprite ? state.all : numbers, b.layer);
+    sprite_grid(ed, store, state.every_sprite ? state.everything : numbers, b.layer);
 }
 
 void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)

@@ -193,7 +193,12 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
         if (ImGui::Button("Cancel")) {
             ImGui::CloseCurrentPopup();
         }
-        const std::vector<int> &list = *choice.sprites;
+        static bool unused_too = false;
+
+        if (choice.everything) {
+            ImGui::Checkbox("also the sprites nothing uses yet (interface pictures too)", &unused_too);
+        }
+        const std::vector<int> &list = unused_too && choice.everything ? *choice.everything : *choice.sprites;
         const std::string want = filter;
         std::vector<int> shown;
 
@@ -207,7 +212,7 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
         ImGuiListClipper clip;
 
         ImGui::BeginChild("##sprites");
-        clip.Begin(((int)shown.size() + columns - 1) / columns, sprite_cell_size() + ImGui::GetStyle().ItemSpacing.y);
+        clip.Begin(((int)shown.size() + columns - 1) / columns, sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y);
         while (clip.Step()) {
             for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
                 for (int col = 0; col < columns && row * columns + col < (int)shown.size(); col++) {

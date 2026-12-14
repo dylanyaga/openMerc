@@ -11,10 +11,13 @@
 
  **************************************************************************/
 
-/* What each sprite is for. The sprite files hold everything the client draws: the interface (cursors, ranks, fonts,
-   buttons), the characters' animation sheets and the sprites of the world (tiles, walls, decorations, items). The map
-   editor offers only what a tile or an item uses; the item editor offers every sprite that is not an interface or a
-   character sprite. */
+/* What each sprite is for. The sprite files hold everything the client draws: the characters' animation sheets, the
+   sprites of the world (tiles, walls, decorations, items) and the rest, which is the interface (cursors, ranks, fonts,
+   buttons, and pictures nothing uses). A sprite is Used when a tile, an item or an item template uses it (whatever its
+   number), a Character when it lies in the 1024 numbers after a character template's base sprite, Spare when it is in
+   the numbers kept for sprites made later (FIRST_NEW_SPRITE to ITEM_SPRITE_MAX) and nothing uses it yet, and an
+   Interface otherwise. The map editor offers what is Used; the item editor Used and Spare, or on request every sprite
+   but the characters'. */
 #ifndef STUDIO_SPRITE_KINDS_H
 #define STUDIO_SPRITE_KINDS_H
 
@@ -23,8 +26,8 @@
 
 enum class SpriteKind {
     Used,      /* a tile, a wall, a decoration or an item of the game uses it */
-    Other,     /* a world sprite nothing uses yet */
-    Interface, /* the client's interface: cursors, ranks, fonts, buttons */
+    Spare,     /* in the numbers kept for new sprites, and nothing uses it yet */
+    Interface, /* everything else: cursors, ranks, fonts, buttons, pictures nothing uses */
     Character  /* an animation sheet of a character */
 };
 
@@ -36,7 +39,10 @@ class SpriteKinds {
 
     /* the given sprites (numbers with files) that have the kind(s) */
     std::vector<int> used(const std::vector<int> &all) const;
-    std::vector<int> not_interface_or_character(const std::vector<int> &all) const;
+    /* Used and Spare: what a new item may look like */
+    std::vector<int> usable(const std::vector<int> &all) const;
+    /* everything but the characters' sheets */
+    std::vector<int> not_character(const std::vector<int> &all) const;
 
   private:
     std::vector<unsigned char> kind; /* by sprite number */

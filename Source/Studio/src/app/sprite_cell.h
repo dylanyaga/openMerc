@@ -11,17 +11,21 @@
 
  **************************************************************************/
 
-/* Sprites in a picker: every one in the same square cell, scaled to fit it and centred, with one zoom for all the
-   pickers (the cell's side). */
+/* Sprites in a picker: every cell has the same size, 64 x 96 pixels at zoom 1 (the size of all but a handful of the
+   world's sprites), and sprites stand on the cell's bottom middle at the same scale, so a floor looks as small next
+   to a lamp post as it is in the game. A bigger sprite shrinks to fit. One zoom for all the pickers. */
 #ifndef STUDIO_SPRITE_CELL_H
 #define STUDIO_SPRITE_CELL_H
 
 #include "gfx/sprite_store.h"
 
-/* the cell's side in pixels, shared by every sprite picker */
-float &sprite_cell_size();
+/* the zoom (0.5 to 2.5) shared by every sprite picker */
+float &sprite_zoom();
 /* a slider for it */
 void sprite_zoom_slider();
+/* the cell's width and height at the current zoom */
+float sprite_cell_width();
+float sprite_cell_height();
 /* one cell holding sprite s (nullptr: a "?"), highlighted when current; true when clicked. Put it in a PushID. */
 bool sprite_cell(const Sprite *s, bool current);
 /* how many cells fit in a row of the space left */

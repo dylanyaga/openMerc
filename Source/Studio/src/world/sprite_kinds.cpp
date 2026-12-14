@@ -12,30 +12,27 @@
  **************************************************************************/
 
 #include "world/sprite_kinds.h"
+#include "gfx/sprite_files.h"
 
 namespace {
 
 const int KINDS = 65536;
-/* the client's interface sprites (Client core/common.h SPR_*): the cursors, panels, ranks, font and look window */
-const int INTERFACE_END = 999;
-const int PACKET_FIRST = 1012, PACKET_LAST = 1025; /* the packet and interface box icons */
-const int CHARACTER_SHEET = 1024;                  /* sprites a character's base number reaches */
+const int CHARACTER_SHEET = 1024; /* sprites a character's base number reaches */
 
 } // namespace
 
 void SpriteKinds::build(const MapData &map)
 {
-    kind.assign(KINDS, (unsigned char)SpriteKind::Other);
-    for (int nr = 0; nr < INTERFACE_END; nr++) {
-        kind[(size_t)nr] = (unsigned char)SpriteKind::Interface;
-    }
-    for (int nr = PACKET_FIRST; nr <= PACKET_LAST; nr++) {
-        kind[(size_t)nr] = (unsigned char)SpriteKind::Interface;
-    }
+    kind.assign(KINDS, (unsigned char)SpriteKind::Interface);
     for (const Npc &n : map.npcs) {
         for (int nr = n.sprite; n.sprite && nr < n.sprite + CHARACTER_SHEET && nr < KINDS; nr++) {
             kind[(size_t)nr] = (unsigned char)SpriteKind::Character;
         }
+    }
+    /* the numbers kept for new sprites win over a character's nominal sheet: the last base (31696) reaches 32719 on
+       paper, but its pictures end at 32143 */
+    for (int nr = FIRST_NEW_SPRITE; nr <= ITEM_SPRITE_MAX; nr++) {
+        kind[(size_t)nr] = (unsigned char)SpriteKind::Spare;
     }
     /* whatever a tile or an item uses is a world sprite, whatever its number */
     auto use = [&](int nr) {
@@ -70,7 +67,7 @@ void SpriteKinds::build(const MapData &map)
 SpriteKind SpriteKinds::of(int sprite) const
 {
     if (sprite < 0 || sprite >= KINDS || kind.empty()) {
-        return SpriteKind::Other;
+        return SpriteKind::Interface;
     }
     return (SpriteKind)kind[(size_t)sprite];
 }
@@ -87,14 +84,26 @@ std::vector<int> SpriteKinds::used(const std::vector<int> &all) const
     return out;
 }
 
-std::vector<int> SpriteKinds::not_interface_or_character(const std::vector<int> &all) const
+std::vector<int> SpriteKinds::usable(const std::vector<int> &all) const
 {
     std::vector<int> out;
 
     for (int nr : all) {
         const SpriteKind k = of(nr);
 
-        if (k == SpriteKind::Used || k == SpriteKind::Other) {
+        if (k == SpriteKind::Used || k == SpriteKind::Spare) {
+            out.push_back(nr);
+        }
+    }
+    return out;
+}
+
+std::vector<int> SpriteKinds::not_character(const std::vector<int> &all) const
+{
+    std::vector<int> out;
+
+    for (int nr : all) {
+        if (of(nr) != SpriteKind::Character) {
             out.push_back(nr);
         }
     }

@@ -29,8 +29,7 @@ void SpriteKinds::build(const MapData &map)
             kind[(size_t)nr] = (unsigned char)SpriteKind::Character;
         }
     }
-    /* the numbers kept for new sprites win over a character's nominal sheet: the last base (31696) reaches 32719 on
-       paper, but its pictures end at 32143 */
+    /* the numbers kept for new sprites lie above every file and every character's sheet */
     for (int nr = FIRST_NEW_SPRITE; nr <= ITEM_SPRITE_MAX; nr++) {
         kind[(size_t)nr] = (unsigned char)SpriteKind::Spare;
     }

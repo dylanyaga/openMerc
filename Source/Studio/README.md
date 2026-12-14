@@ -126,8 +126,8 @@ is green where it may go, red where not). The Item panel shows its fields: edit 
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
 item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's object sprite and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Items workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 A new picture becomes a sprite in the item form: "sprite 0..." (or the sprite button) opens the chooser, which starts with
-"Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 32144;
-32144 to 32767 are kept for sprites made later, and an item's sprite field holds no more than 32767) and press "Import and use
+"Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
+34768 to 65535 are kept for sprites made later) and press "Import and use
 it". The PNG is written as `Resources/Graphics/NNNNN.png` (8-bit RGBA, at most 512 on a side; a sprite stands on its bottom
 middle, a floor sprite is 32 x 32 with the 32 x 16 diamond in its lower half), appears at once in the item chooser and the
 Terrain sprite grid, and is chosen. The client's package step copies it with the others.

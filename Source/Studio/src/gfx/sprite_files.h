@@ -20,11 +20,11 @@
 #include <vector>
 
 constexpr int MAX_SPRITE = 100000;
-/* the numbers kept for sprites made later start here; an item's sprite field holds up to 32767 and the client's
-   sprite table up to 34767 */
-constexpr int FIRST_NEW_SPRITE = 32144;
-constexpr int ITEM_SPRITE_MAX = 32767;
-constexpr int CLIENT_SPRITE_MAX = 34767;
+/* the numbers kept for sprites made later start here, above every picture and every character's sheet; an item's
+   sprite field and the client's sprite table both reach 65535 */
+constexpr int FIRST_NEW_SPRITE = 34768;
+constexpr int ITEM_SPRITE_MAX = 65535;
+constexpr int CLIENT_SPRITE_MAX = 65535;
 constexpr int NEW_SPRITE_SIZE_MAX = 512; /* the longest side of an imported picture */
 
 struct SpriteInfo {

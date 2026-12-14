@@ -1161,7 +1161,7 @@ TEST_CASE("sprites are told apart: world sprites in use, interface sprites, char
     CHECK(kinds.of(2000 + 800) == SpriteKind::Character);
     CHECK(kinds.of(936) == SpriteKind::Used); /* an arch of the walls: not an interface picture */
     CHECK(kinds.of(FIRST_NEW_SPRITE) == SpriteKind::Spare);
-    CHECK(kinds.of(ITEM_SPRITE_MAX + 1) == SpriteKind::Interface);
+    CHECK(kinds.of(FIRST_NEW_SPRITE - 1) == SpriteKind::Interface);
     SpriteFiles files;
 
     REQUIRE(files.scan(GFX, err));
@@ -1782,17 +1782,17 @@ TEST_CASE("a PNG is imported as the next free sprite, refused when the number or
     std::string err;
 
     write_test_png(s.dir / "00001.png", 4, 4, 10);
-    write_test_png(s.dir / "32144.png", 4, 4, 20); /* the first new number is taken */
+    write_test_png(s.dir / (std::to_string(FIRST_NEW_SPRITE) + ".png"), 4, 4, 20); /* the first new number is taken */
     REQUIRE(files.scan(s.dir.string(), err));
-    CHECK(files.next_free() == 32145);
+    CHECK(files.next_free() == FIRST_NEW_SPRITE + 1);
     CHECK(files.next_free(1, 5) == 2);
 
     write_test_png(s.dir / "picture.png", 20, 30, 200);
-    CHECK(files.import_png((s.dir / "picture.png").string(), 32145, true, err));
-    CHECK(files.has_file(32145));
+    CHECK(files.import_png((s.dir / "picture.png").string(), FIRST_NEW_SPRITE + 1, true, err));
+    CHECK(files.has_file(FIRST_NEW_SPRITE + 1));
     CHECK(files.count() == 3);
-    CHECK(files.next_free() == 32146);
-    const SpriteInfo info = read_sprite_info(files.path(32145));
+    CHECK(files.next_free() == FIRST_NEW_SPRITE + 2);
+    const SpriteInfo info = read_sprite_info(files.path(FIRST_NEW_SPRITE + 1));
 
     CHECK(info.ok);
     CHECK(info.w == 20);
@@ -1802,24 +1802,25 @@ TEST_CASE("a PNG is imported as the next free sprite, refused when the number or
     SpriteFiles again;
 
     REQUIRE(again.scan(s.dir.string(), err));
-    CHECK(again.has_file(32145));
+    CHECK(again.has_file(FIRST_NEW_SPRITE + 1));
     CHECK(again.count() == 3);
 
     /* refusals leave everything as it was */
-    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 32145, true, err)); /* taken */
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), FIRST_NEW_SPRITE + 1, true, err)); /* taken */
     CHECK(err.find("already") != std::string::npos);
-    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 32768, true, err));  /* above an item's limit */
-    CHECK(files.import_png((s.dir / "picture.png").string(), 32768, false, err));       /* fine for other uses */
-    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 34768, false, err)); /* above the client's table */
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), ITEM_SPRITE_MAX + 1, true,
+                                 err)); /* above an item's limit */
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), CLIENT_SPRITE_MAX + 1, false,
+                                 err)); /* above the client's table */
     CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), 0, true, err));
-    CHECK_FALSE(files.import_png((s.dir / "missing.png").string(), 32146, true, err));
+    CHECK_FALSE(files.import_png((s.dir / "missing.png").string(), FIRST_NEW_SPRITE + 2, true, err));
     s.write("notpng.png", "this is not a picture");
-    CHECK_FALSE(files.import_png((s.dir / "notpng.png").string(), 32146, true, err));
+    CHECK_FALSE(files.import_png((s.dir / "notpng.png").string(), FIRST_NEW_SPRITE + 2, true, err));
     write_test_png(s.dir / "huge.png", 600, 20, 1);
-    CHECK_FALSE(files.import_png((s.dir / "huge.png").string(), 32146, true, err));
+    CHECK_FALSE(files.import_png((s.dir / "huge.png").string(), FIRST_NEW_SPRITE + 2, true, err));
     CHECK(err.find("at most") != std::string::npos);
-    CHECK_FALSE(files.has_file(32146));
-    CHECK(files.next_free() == 32146);
+    CHECK_FALSE(files.has_file(FIRST_NEW_SPRITE + 2));
+    CHECK(files.next_free() == FIRST_NEW_SPRITE + 2);
 }
 
 TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switching keeps a tool it has")

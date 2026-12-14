@@ -6,8 +6,8 @@ The game's pictures in one flat folder, every file straight-alpha RGBA PNG:
   original sprites are 13,976 files (numbers 1 to 34191); sprite 5 is the setup screen's
   backdrop (a 128 x 128 seamless tile made from the website's `back4.gif`: blue channel,
   3x3 median + 0.6 blur against its dither, auto-levelled, x0.36, as red).
-  Numbers 32144 to 32767 are kept for sprites made later: an item's sprite field holds
-  up to 32767.
+  Numbers 34768 to 65535 are kept for sprites made later (the item's sprite field and the
+  client's sprite table reach 65535).
 - `stone_red.png`, `stone_navy.png`: one repeat (90 x 102) of the interface frame's
   stone; each tiles without a seam. Red for the panels and chat, navy for the side
   columns and the setup screen's box. The navy has the red's level less 2 as its blue

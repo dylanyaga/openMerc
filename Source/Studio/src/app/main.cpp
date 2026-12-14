@@ -31,6 +31,7 @@
 #include "app/workspace.h"
 #include "edit/editor.h"
 #include "edit/save_plan.h"
+#include "world/content_check.h"
 #include "gfx/sprite_store.h"
 #include "world/chunk_writer.h"
 #include "view/map_view.h"
@@ -189,6 +190,17 @@ int main(int argc, char **argv)
 
     if (!files.scan(opt.gfx, err)) {
         fprintf(stderr, "%s\n", err.c_str());
+        return 1;
+    }
+    const ContentCheck folder = check_content_folder(opt.content);
+
+    for (const std::string &w : folder.warnings) {
+        fprintf(stderr, "warning: %s\n", w.c_str());
+    }
+    if (!folder.errors.empty()) {
+        for (const std::string &e : folder.errors) {
+            fprintf(stderr, "%s\n", e.c_str());
+        }
         return 1;
     }
     printf("loading %s ...\n", opt.content.c_str());
@@ -389,12 +401,28 @@ int main(int argc, char **argv)
             int written = 0;
 
             if (editor.save(opt.content, err, written)) {
-                say("saved " + std::to_string(written) + " files");
+                const std::string running = server_warning(running_servers());
+
+                say("saved " + std::to_string(written) + " files" + (running.empty() ? "" : "; " + running));
+                if (!running.empty()) {
+                    message_until += 12;
+                }
                 return true;
             }
             say("save failed: " + err);
             return false;
         };
+        {
+            std::string first = server_warning(running_servers());
+
+            for (const std::string &w : folder.warnings) {
+                first += (first.empty() ? "" : "; ") + w;
+            }
+            if (!first.empty()) {
+                say(first);
+                message_until += 14;
+            }
+        }
         auto reload = [&]() {
             MapData fresh;
 

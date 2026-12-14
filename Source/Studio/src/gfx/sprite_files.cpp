@@ -68,6 +68,51 @@ int SpriteFiles::next_free(int from, int to) const
     return -1;
 }
 
+namespace {
+
+/* saves each picture to NNNNN.png.tmp, then renames them all; on any failure no picture file is left or changed */
+bool save_pngs(const std::string &root, const std::vector<SDL_Surface *> &pics, const std::vector<int> &numbers,
+               std::string &err)
+{
+    namespace fs = std::filesystem;
+    std::vector<fs::path> temps, targets;
+    std::error_code ec;
+    auto drop = [&](size_t renamed) { /* renamed = how many are already in place */
+                                      for (size_t i = 0; i < temps.size(); i++) {
+                                          fs::remove(i < renamed ? targets[i] : temps[i], ec);
+                                      }
+    };
+
+    for (size_t i = 0; i < pics.size(); i++) {
+        char name[16];
+
+        snprintf(name, sizeof(name), "%05d.png", numbers[i]);
+        targets.push_back(fs::path(root) / name);
+        temps.push_back(fs::path(root) / (std::string(name) + ".tmp"));
+        if (fs::exists(targets.back(), ec)) { /* never replace a picture */
+            err = targets.back().string() + ": already exists";
+            drop(0);
+            return false;
+        }
+        if (!SDL_SavePNG(pics[i], temps.back().string().c_str())) {
+            err = targets.back().string() + ": " + SDL_GetError();
+            drop(0);
+            return false;
+        }
+    }
+    for (size_t i = 0; i < temps.size(); i++) {
+        fs::rename(temps[i], targets[i], ec);
+        if (ec) {
+            err = targets[i].string() + ": " + ec.message();
+            drop(i);
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
 bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, std::string &err)
 {
     const int top = for_item ? ITEM_SPRITE_MAX : CLIENT_SPRITE_MAX;
@@ -100,15 +145,10 @@ bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, s
               std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
         return false;
     }
-    char name[16];
-
-    snprintf(name, sizeof(name), "%05d.png", nr);
-    const std::string target = root + "/" + name;
-    const bool saved = SDL_SavePNG(c, target.c_str());
+    const bool saved = save_pngs(root, {c}, {nr}, err);
 
     SDL_DestroySurface(c);
     if (!saved) {
-        err = target + ": " + SDL_GetError();
         return false;
     }
     has[(size_t)nr] = true;
@@ -200,15 +240,10 @@ bool SpriteFiles::import_sheet(const std::string &source, int cols, int rows, in
         err = "every cell is empty";
         ok = false;
     }
+    if (ok && !save_pngs(root, cells, numbers, err)) {
+        ok = false;
+    }
     for (size_t i = 0; ok && i < cells.size(); i++) {
-        char name[16];
-
-        snprintf(name, sizeof(name), "%05d.png", numbers[i]);
-        if (!SDL_SavePNG(cells[i], (root + "/" + name).c_str())) {
-            err = root + "/" + name + ": " + SDL_GetError();
-            ok = false;
-            break;
-        }
         has[(size_t)numbers[i]] = true;
         found++;
         made.push_back(numbers[i]);

@@ -23,6 +23,7 @@
 #include "app/workspace.h"
 #include "edit/editor.h"
 #include "edit/save_plan.h"
+#include "world/content_check.h"
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
@@ -2120,4 +2121,42 @@ TEST_CASE("only the newest backups are kept")
         REQUIRE(apply_file_ops(s.dir, {{s.dir / "a.toml", false, std::to_string(i)}}, err));
     }
     CHECK(backup_count(s.dir) == BACKUPS_KEPT);
+}
+
+TEST_CASE("the content folder is checked before Studio opens it")
+{
+    Scratch s("studio_folder_test");
+
+    CHECK_FALSE(check_content_folder((s.dir / "nothing").string()).errors.empty());
+    CHECK_FALSE(check_content_folder(s.dir.string()).errors.empty()); /* map/ holds no chunk */
+    s.write("map/00-00.toml", "x");
+    const ContentCheck ok = check_content_folder(s.dir.string());
+
+    CHECK(ok.errors.empty());
+    CHECK_FALSE(ok.warnings.empty()); /* no items/ yet */
+    CHECK_FALSE(fs::exists(s.dir / ".studio-write-test"));
+    CHECK(server_warning({}).empty());
+    CHECK(server_warning({42}).find("42") != std::string::npos);
+}
+
+TEST_CASE("a sprite import leaves no temporary file and never replaces a picture")
+{
+    Scratch s("studio_import_tmp_test");
+    std::string err;
+
+    fs::create_directories(s.dir / "gfx");
+    write_test_png(s.dir / "gfx" / "00001.png", 4, 4, 10);
+    write_test_png(s.dir / "picture.png", 8, 8, 200);
+    SpriteFiles files;
+
+    REQUIRE(files.scan((s.dir / "gfx").string(), err));
+    REQUIRE(files.import_png((s.dir / "picture.png").string(), FIRST_NEW_SPRITE, true, err));
+    int tmp = 0;
+
+    for (const auto &e : fs::directory_iterator(s.dir / "gfx")) {
+        tmp += e.path().extension() == ".tmp";
+    }
+    CHECK(tmp == 0);
+    CHECK(fs::exists(s.dir / "gfx" / (std::to_string(FIRST_NEW_SPRITE) + ".png")));
+    CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), FIRST_NEW_SPRITE, true, err));
 }

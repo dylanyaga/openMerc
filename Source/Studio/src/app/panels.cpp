@@ -1,3 +1,16 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 #include "app/panels.h"
 
 #include <algorithm>
@@ -291,5 +304,42 @@ void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state)
         }
     }
     ImGui::EndChild();
+    ImGui::End();
+}
+
+void flags_window(bool &open, uint32_t &mask)
+{
+    if (!open) {
+        return;
+    }
+    if (!ImGui::Begin("Show flags", &open, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::End();
+        return;
+    }
+    for (const FlagInfo &f : map_flag_table()) {
+        bool on = mask >> f.bit & 1;
+
+        ImGui::PushID(f.bit);
+        ImGui::ColorButton("##c", ImVec4(f.r / 255.f, f.g / 255.f, f.b / 255.f, 1),
+                           ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoPicker, ImVec2(14, 14));
+        ImGui::SameLine();
+        if (ImGui::Checkbox(f.name, &on)) {
+            mask = on ? mask | (1u << f.bit) : mask & ~(1u << f.bit);
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s", f.meaning);
+        }
+        ImGui::PopID();
+    }
+    ImGui::Separator();
+    if (ImGui::SmallButton("None")) {
+        mask = 0;
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("All")) {
+        for (const FlagInfo &f : map_flag_table()) {
+            mask |= 1u << f.bit;
+        }
+    }
     ImGui::End();
 }

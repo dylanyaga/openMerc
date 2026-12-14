@@ -1,7 +1,21 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /* The editor's ImGui windows: the tile inspector, the tools and the sprite picker. */
 #ifndef STUDIO_PANELS_H
 #define STUDIO_PANELS_H
 
+#include <cstdint>
 #include <vector>
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
@@ -24,5 +38,8 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
 
 /* the sprite picker window (when state.picker_open); a click sets the brush's sprite */
 void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state);
+
+/* the flags window (when open): a checkbox with a colour swatch per map flag; mask holds the bits shown on the map */
+void flags_window(bool &open, uint32_t &mask);
 
 #endif

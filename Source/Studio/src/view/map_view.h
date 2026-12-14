@@ -1,9 +1,23 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /* The map on screen: the camera, scrolling and zooming, drawing the tiles as the game does (or the overview
    when zoomed far out), the flag overlay and the tile under the cursor. */
 #ifndef STUDIO_MAP_VIEW_H
 #define STUDIO_MAP_VIEW_H
 
 #include <SDL3/SDL.h>
+#include <cstdint>
 #include <vector>
 #include "gfx/sprite_store.h"
 #include "view/overview.h"
@@ -12,9 +26,13 @@
 
 struct ViewOptions {
     bool grid = false;
-    bool overlay = false;
-    int overlay_bit = 0; /* the flag bit tinted (MOVEBLOCK) */
+    uint32_t flag_mask = 0; /* the map flag bits tinted, each in its own colour */
     bool zone_overlay = false;
+    bool hide_walls = false; /* no object that blocks sight (trees stay) */
+    bool show_floors = true;
+    bool show_objects = true; /* the tiles' objects (walls too) */
+    bool show_items = true;   /* the placed items' sprites */
+    bool area_names = false;
     bool force_overview = false;
 };
 
@@ -42,6 +60,8 @@ class MapView {
     /* input for this frame; area is the part of the window the map fills; mouse_free: no window over the cursor */
     void update(SDL_FRect area, bool mouse_free, float dt);
     void draw(SDL_Renderer *r, SDL_FRect area);
+    /* the area names, as ImGui text under the windows: call between NewFrame and Render */
+    void draw_area_names(SDL_FRect area);
     /* the zoom steps: 1/16 ... 4 */
     void zoom_by(int steps, Vec cursor, Vec area_middle);
     bool showing_overview() const;

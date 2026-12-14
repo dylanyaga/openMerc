@@ -1,9 +1,23 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 #include "app/item_panel.h"
 
 #include <algorithm>
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
+#include "world/item_flags.h"
 #include "world/record_file.h"
 
 namespace {
@@ -25,6 +39,38 @@ bool same_fields(const TomlTable &a, const TomlTable &b)
     return record_text(x) == record_text(y);
 }
 
+/* the item flags as named checkboxes in columns, and the number of the bits that have no name */
+bool flag_checkboxes(TomlValue &v)
+{
+    bool changed = false;
+    uint64_t bits = (uint64_t)v.integer;
+
+    ImGui::Text("0x%llx", (unsigned long long)bits);
+    const int columns = 2;
+    const float x0 = ImGui::GetCursorPosX(), column = ImGui::GetContentRegionAvail().x / columns;
+    int n = 0;
+
+    for (const ItemFlagInfo &f : item_flag_table()) {
+        bool on = bits >> f.bit & 1;
+
+        if (n++ % columns) {
+            ImGui::SameLine(x0 + column);
+        }
+        if (ImGui::Checkbox(f.name, &on)) {
+            bits = on ? bits | (1ull << f.bit) : bits & ~(1ull << f.bit);
+            changed = true;
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("bit %d: %s", f.bit, f.meaning);
+        }
+    }
+    if (unnamed_item_flags(bits)) {
+        ImGui::TextDisabled("other bits: 0x%llx", (unsigned long long)unnamed_item_flags(bits));
+    }
+    v.integer = (int64_t)bits;
+    return changed;
+}
+
 /* one field's widget; true when the user changed it */
 bool field_widget(const std::string &key, TomlValue &v)
 {
@@ -36,6 +82,11 @@ bool field_widget(const std::string &key, TomlValue &v)
     switch (v.type) {
     case TomlValue::Type::integer: {
         long long n = (long long)v.integer;
+
+        if (key == "flags") {
+            changed = flag_checkboxes(v);
+            break;
+        }
 
         if (ImGui::InputScalar("##v", ImGuiDataType_S64, &n)) {
             v.integer = n;

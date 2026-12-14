@@ -1,3 +1,16 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /* openMerc Studio: the game's editor. This step: the whole map, loaded and scrollable. */
 #include <SDL3/SDL.h>
 #include <cstdio>
@@ -15,6 +28,7 @@
 #include "gfx/sprite_store.h"
 #include "world/chunk_writer.h"
 #include "view/map_view.h"
+#include "world/area_names.h"
 #include "world/map_flags.h"
 
 namespace {
@@ -24,7 +38,8 @@ struct Options {
     std::string screenshot; /* --screenshot FILE: draw a few frames, save the window, quit */
     int at_x = -1, at_y = -1;
     double zoom = 1;
-    bool overlay = false, zones = false, grid = false;
+    bool overlay = false, zones = false, grid = false, areas = false, hide_walls = false;
+    unsigned flag_mask = 0;         /* --flags N: the map flag bits shown (--overlay: MOVEBLOCK) */
     int click_x = -1, click_y = -1; /* --demo-click X,Y: a click on that tile, for pictures and checks */
     int brush_sprite = -1, brush_size = 1;
     std::string tool, layer; /* --tool pencil|rect --layer flags|floor|object: for pictures */
@@ -72,6 +87,12 @@ bool parse(int argc, char **argv, Options &o)
             o.overlay = true;
         } else if (a == "--zones") {
             o.zones = true;
+        } else if (a == "--flags" && more) {
+            o.flag_mask = (unsigned)strtoul(argv[++i], nullptr, 0);
+        } else if (a == "--areas") {
+            o.areas = true;
+        } else if (a == "--hide-walls") {
+            o.hide_walls = true;
         } else if (a == "--grid") {
             o.grid = true;
         } else {
@@ -192,7 +213,12 @@ int main(int argc, char **argv)
         home_tile(map, home_x, home_y);
         view.options.grid = opt.grid;
         view.options.zone_overlay = opt.zones;
-        bool user_overlay = opt.overlay; /* the menu's flag overlay; painting flags shows its flag on top of that */
+        view.options.area_names = opt.areas;
+        view.options.hide_walls = opt.hide_walls;
+        uint32_t user_mask =
+                opt.flag_mask |
+                (opt.overlay ? 1u : 0); /* the flags the user shows; painting flags shows its flag on top */
+        bool flags_open = false;
         view.camera.zoom = opt.zoom;
         view.centre_on(opt.at_x >= 0 ? opt.at_x : home_x, opt.at_y >= 0 ? opt.at_y : home_y);
         if (!opt.tool.empty()) { /* --tool and --layer: for pictures */
@@ -331,16 +357,12 @@ int main(int argc, char **argv)
                     ImGui::MenuItem("Grid (zoom 1 and up)", nullptr, &view.options.grid);
                     ImGui::MenuItem("Overview picture", nullptr, &view.options.force_overview);
                     ImGui::MenuItem("Zones", nullptr, &view.options.zone_overlay);
-                    ImGui::MenuItem("Flag overlay", nullptr, &user_overlay);
-                    if (ImGui::BeginMenu("Flag shown")) {
-                        for (const FlagInfo &f : map_flag_table()) {
-                            if (ImGui::MenuItem(f.name, f.meaning, view.options.overlay_bit == f.bit)) {
-                                view.options.overlay_bit = f.bit;
-                                user_overlay = true;
-                            }
-                        }
-                        ImGui::EndMenu();
-                    }
+                    ImGui::MenuItem("Area names", "N", &view.options.area_names);
+                    ImGui::MenuItem("Hide walls", "H", &view.options.hide_walls);
+                    ImGui::MenuItem("Floors", nullptr, &view.options.show_floors);
+                    ImGui::MenuItem("Walls and objects", nullptr, &view.options.show_objects);
+                    ImGui::MenuItem("Items", nullptr, &view.options.show_items);
+                    ImGui::MenuItem("Flags window", "L", &flags_open);
                     ImGui::MenuItem("Sprite picker", nullptr, &panels.picker_open);
                     if (ImGui::MenuItem("Go to the town", "Home")) {
                         view.centre_on(home_x, home_y);
@@ -363,6 +385,20 @@ int main(int argc, char **argv)
                 }
                 if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y)) {
                     editor.redo();
+                }
+                if (!io.KeyCtrl) {
+                    if (ImGui::IsKeyPressed(ImGuiKey_H, false)) {
+                        view.options.hide_walls = !view.options.hide_walls;
+                    }
+                    if (ImGui::IsKeyPressed(ImGuiKey_N, false)) {
+                        view.options.area_names = !view.options.area_names;
+                    }
+                    if (ImGui::IsKeyPressed(ImGuiKey_L, false)) {
+                        flags_open = !flags_open;
+                    }
+                    if (ImGui::IsKeyPressed(ImGuiKey_G, false)) {
+                        view.options.grid = !view.options.grid;
+                    }
                 }
                 if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) {
                     view.centre_on(home_x, home_y);
@@ -455,7 +491,10 @@ int main(int argc, char **argv)
                              ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus)) {
                 if (view.hover_x >= 0) {
-                    ImGui::Text("tile %d, %d", view.hover_x, view.hover_y);
+                    const std::string where = area_names_at(view.hover_x, view.hover_y);
+
+                    ImGui::Text("tile %d, %d%s%s", view.hover_x, view.hover_y, where.empty() ? "" : " - ",
+                                where.c_str());
                 } else {
                     ImGui::TextUnformatted("tile -");
                 }
@@ -513,12 +552,14 @@ int main(int argc, char **argv)
             }
 
             /* the map: what the view shows and what the mouse paints */
-            view.options.overlay = user_overlay || (paint_tool && brush.layer == Layer::Flags);
+            view.options.flag_mask = user_mask;
             if (paint_tool && brush.layer == Layer::Flags) {
-                view.options.overlay_bit = brush.flag_bit;
+                view.options.flag_mask |= 1u << brush.flag_bit;
             }
+            flags_window(flags_open, user_mask);
             view.select_on_click = brush.tool == Tool::Select;
             view.update(area, !io.WantCaptureMouse, dt);
+            view.draw_area_names(area);
             view.markers.clear();
 
             const bool can_paint = overview.done() && !view.grabbing;

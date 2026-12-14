@@ -28,7 +28,11 @@ built; `--content DIR` and `--gfx DIR` point it elsewhere.
 | mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
 | click | select a tile; the Tile panel shows its sprites, flags, zone and items |
 | Home | back to the town |
-| View menu | grid, zones, a flag tinted over the map |
+| H | hide all walls (every object that blocks sight; trees stay) to see what is behind them |
+| L | the Show flags window: a coloured tint per map flag (indoors, death trap, ...), several at once |
+| N | the area names, written on the map where they fit (the status bar names the areas under the cursor) |
+| G | grid |
+| View menu | the same, plus zones and showing or hiding floors, objects and items |
 
 ## Editing
 

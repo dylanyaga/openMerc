@@ -1,7 +1,21 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 #include "view/map_view.h"
 
 #include <algorithm>
 #include <cmath>
+#include "Common/areas.h"
 #include "imgui.h"
 #include "world/map_flags.h"
 
@@ -208,7 +222,11 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 const Tile &t = map.at(x, y);
                 int nr = pass == 0 ? t.sprite : t.fsprite;
 
-                if (pass == 1 && !nr) {
+                if (pass == 0) {
+                    nr = options.show_floors ? nr : 0;
+                } else if (nr) { /* the tile's object, unless hidden; an item shows only where there is none */
+                    nr = options.show_objects && !(options.hide_walls && is_wall(nr, t.flags)) ? nr : 0;
+                } else if (options.show_items) {
                     const int it = map.item_at(x, y);
 
                     nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
@@ -235,38 +253,55 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
         batch.flush();
     }
 
-    /* tints per tile: the flag overlay and the zones */
-    if (options.overlay || options.zone_overlay) {
+    /* tints per tile: the flags (each its colour, several as nested diamonds) and the zones */
+    if (options.flag_mask || options.zone_overlay) {
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
         std::vector<SDL_Vertex> verts;
         std::vector<int> idx;
         const double hw = DIAMOND_HALF_W * z, hh = DIAMOND_HALF_H * z;
+        auto diamond = [&](const Vec &m, double k, SDL_FColor c) {
+            const int base = (int)verts.size();
+
+            verts.push_back({{(float)m.x, (float)(m.y - hh * k)}, c, {0, 0}});
+            verts.push_back({{(float)(m.x + hw * k), (float)m.y}, c, {0, 0}});
+            verts.push_back({{(float)m.x, (float)(m.y + hh * k)}, c, {0, 0}});
+            verts.push_back({{(float)(m.x - hw * k), (float)m.y}, c, {0, 0}});
+            for (int i : {0, 1, 2, 0, 2, 3}) {
+                idx.push_back(base + i);
+            }
+        };
 
         for (int y = y0; y <= y1; y++) {
             for (int x = x0; x <= x1; x++) {
                 const Tile &t = map.at(x, y);
-                SDL_FColor c = {0, 0, 0, 0};
+                const uint32_t shown = t.flags & options.flag_mask;
 
-                if (options.overlay && (t.flags >> options.overlay_bit & 1)) {
-                    c = {1.f, 0.2f, 0.2f, 0.45f};
-                } else if (options.zone_overlay && t.zone) {
-                    const float h = (float)((t.zone * 47) % 360) / 60.f;
-
-                    c = {0.5f + 0.5f * std::sin(h), 0.5f + 0.5f * std::sin(h + 2.1f), 0.5f + 0.5f * std::sin(h + 4.2f),
-                         0.4f};
-                }
-                if (c.a == 0) {
+                if (!shown && !(options.zone_overlay && t.zone)) {
                     continue;
                 }
                 const Vec m = camera.to_screen(tile_centre(x, y), mid);
-                const int base = (int)verts.size();
 
-                verts.push_back({{(float)m.x, (float)(m.y - hh)}, c, {0, 0}});
-                verts.push_back({{(float)(m.x + hw), (float)m.y}, c, {0, 0}});
-                verts.push_back({{(float)m.x, (float)(m.y + hh)}, c, {0, 0}});
-                verts.push_back({{(float)(m.x - hw), (float)m.y}, c, {0, 0}});
-                for (int i : {0, 1, 2, 0, 2, 3}) {
-                    idx.push_back(base + i);
+                if (!shown) {
+                    const float h = (float)((t.zone * 47) % 360) / 60.f;
+
+                    diamond(m, 1,
+                            {0.5f + 0.5f * std::sin(h), 0.5f + 0.5f * std::sin(h + 2.1f),
+                             0.5f + 0.5f * std::sin(h + 4.2f), 0.4f});
+                } else {
+                    /* the shown flags, the first as the outer diamond, each next one smaller on top */
+                    int count = 0;
+
+                    for (const FlagInfo &f : map_flag_table()) {
+                        count += shown >> f.bit & 1;
+                    }
+                    int i = 0;
+
+                    for (const FlagInfo &f : map_flag_table()) {
+                        if (shown >> f.bit & 1) {
+                            diamond(m, 1.0 - (double)i++ / (double)count,
+                                    {f.r / 255.f, f.g / 255.f, f.b / 255.f, 0.55f});
+                        }
+                    }
                 }
                 if (verts.size() > 60000) {
                     SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
@@ -296,6 +331,61 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 SDL_RenderLines(r, p, 5);
             }
         }
+    }
+}
+
+void MapView::draw_area_names(SDL_FRect area)
+{
+    if (!options.area_names) {
+        return;
+    }
+    struct Label {
+        const AreaDef *def;
+        float x, y, w;
+    };
+    const Vec mid = middle_of(area);
+    std::vector<Label> labels;
+    const double z = camera.zoom;
+    ImDrawList *dl = ImGui::GetBackgroundDrawList();
+    const float h = ImGui::GetTextLineHeight();
+
+    for (const AreaDef &a : areas) {
+        /* the area's picture on screen is a diamond (w + h) * 16 * zoom wide: a name that does not fit is left out */
+        const double span = ((a.x2 - a.x1 + 1) + (a.y2 - a.y1 + 1)) * 16 * z;
+        const float tw = ImGui::CalcTextSize(a.name).x;
+
+        if (span < tw * 1.1) {
+            continue;
+        }
+        const Vec s = camera.to_screen(tile_centre((a.x1 + a.x2) / 2.0, (a.y1 + a.y2) / 2.0), mid);
+
+        if (s.x < area.x - tw || s.x > area.x + area.w + tw || s.y < area.y || s.y > area.y + area.h) {
+            continue;
+        }
+        labels.push_back({&a, (float)s.x - tw / 2, (float)s.y - h / 2, tw});
+    }
+    /* the smaller areas first: they are the more precise, and a label that would cover one drawn is left out */
+    std::stable_sort(labels.begin(), labels.end(), [](const Label &a, const Label &b) {
+        return (a.def->x2 - a.def->x1) * (a.def->y2 - a.def->y1) < (b.def->x2 - b.def->x1) * (b.def->y2 - b.def->y1);
+    });
+    std::vector<Label> drawn;
+
+    for (const Label &l : labels) {
+        bool free = true;
+
+        for (const Label &d : drawn) {
+            if (l.x < d.x + d.w + 4 && d.x < l.x + l.w + 4 && l.y < d.y + h && d.y < l.y + h) {
+                free = false;
+                break;
+            }
+        }
+        if (!free) {
+            continue;
+        }
+        drawn.push_back(l);
+        dl->AddText(ImVec2(l.x + 1, l.y + 1), IM_COL32(0, 0, 0, 255), l.def->name);
+        dl->AddText(ImVec2(l.x - 1, l.y), IM_COL32(0, 0, 0, 255), l.def->name);
+        dl->AddText(ImVec2(l.x, l.y), IM_COL32(255, 235, 150, 255), l.def->name);
     }
 }
 

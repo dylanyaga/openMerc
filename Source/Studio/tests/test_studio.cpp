@@ -1,14 +1,31 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <regex>
 #include "edit/editor.h"
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
+#include "world/area_names.h"
 #include "world/chunk_writer.h"
+#include "world/item_flags.h"
 #include "world/map_data.h"
 #include "world/map_flags.h"
 #include "world/record_file.h"
@@ -890,4 +907,65 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     CHECK(ed.undo()); /* the delete comes back and is written again */
     REQUIRE(ed.save(s.dir.string(), err, written));
     CHECK(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
+}
+
+namespace {
+
+/* the bits of data.h's `#define PREFIX_NAME (1ull << N)` lines */
+std::map<std::string, int> header_bits(const std::string &prefix)
+{
+    std::ifstream in(REPO + "/Server/src/core/data.h");
+    std::string line;
+    const std::regex re("#define " + prefix + "_(\\w+)\\s+\\(1[uU][lL][lL] << (\\d+)\\)");
+    std::map<std::string, int> bits;
+
+    while (std::getline(in, line)) {
+        std::smatch m;
+
+        if (std::regex_search(line, m, re)) {
+            bits[m[1]] = std::stoi(m[2]);
+        }
+    }
+    return bits;
+}
+
+} // namespace
+
+TEST_CASE("the item flag names are the server's IF_ bits")
+{
+    const auto bits = header_bits("IF");
+
+    REQUIRE(bits.size() == item_flag_table().size());
+    for (const ItemFlagInfo &f : item_flag_table()) {
+        INFO(f.name);
+        REQUIRE(bits.count(f.name));
+        CHECK(bits.at(f.name) == f.bit);
+    }
+    CHECK(unnamed_item_flags(1ull << 3 | 1ull << 50) == 1ull << 50);
+}
+
+TEST_CASE("the map flag names are the server's MF_ bits")
+{
+    const auto bits = header_bits("MF");
+
+    for (const FlagInfo &f : map_flag_table()) {
+        INFO(f.name);
+        REQUIRE(bits.count(f.name));
+        CHECK(bits.at(f.name) == f.bit);
+    }
+}
+
+TEST_CASE("walls are the objects that block sight, trees stay")
+{
+    CHECK(is_wall(1156, 3));
+    CHECK(is_wall(1156, 2));
+    CHECK_FALSE(is_wall(1156, 1)); /* blocks only walking: a fence, a rock */
+    CHECK_FALSE(is_wall(320, 3));  /* a palm */
+    CHECK_FALSE(is_wall(0, 3));
+}
+
+TEST_CASE("area names at a tile, the smallest area first")
+{
+    CHECK(area_names_at(500, 510) == "Temple of Skua, Aston");
+    CHECK(area_names_at(0, 1000).empty());
 }

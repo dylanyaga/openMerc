@@ -1,3 +1,16 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
 /* The game's isometric projection (Client draw_list.cpp / render.cpp copysprite), in "world pixels":
    a tile's sprite stands on its anchor, the bottom middle of the sprite's box. A floor sprite is 32 x 32
    with the tile's diamond (32 x 16) in its lower half. Moving one tile in x goes 16 right and 8 down,

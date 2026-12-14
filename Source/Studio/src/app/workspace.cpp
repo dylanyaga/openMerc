@@ -62,6 +62,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          "Floors, walls and objects: paint the ground and what stands on it",
          {Tool::Select, Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick, Tool::Region},
          6,
+         true,
          Layer::Floor,
          layers(true, true, false),
          preset(true, true, true, false)},
@@ -70,6 +71,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          "Tile flags: paint one flag, or select tiles and set or clear their flags together",
          {Tool::Select, Tool::Wand, Tool::Region, Tool::Pencil, Tool::Rect, Tool::Fill},
          6,
+         true,
          Layer::Flags,
          layers(true, false, false),
          with_flags(preset(true, true, false, false))},
@@ -78,6 +80,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          "Weather zones: paint which zone each tile belongs to",
          {Tool::Select, Tool::Wand, Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick},
          6,
+         true,
          Layer::Zone,
          layers(true, false, false),
          with_zones(preset(true, true, false, false))},
@@ -86,6 +89,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          "The named areas: choose one, drag its edges, rename it",
          {Tool::Select, Tool::Area},
          2,
+         true,
          Layer::Flags,
          layers(false, false, false),
          with_areas(preset(true, true, false, false))},
@@ -94,6 +98,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          "Placed items: place from the templates, move, edit",
          {Tool::Select, Tool::Item, Tool::Region},
          3,
+         true,
          Layer::Flags,
          layers(false, true, false),
          preset(true, true, true, false)},
@@ -102,9 +107,19 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          "Characters on the map: place from the templates, move, edit",
          {Tool::Select, Tool::Item},
          2,
+         true,
          Layer::Flags,
          layers(false, false, true),
          preset(true, true, false, true)},
+        {Workspace::Recipes,
+         "Recipes",
+         "Crafting: what two items make together, and what a soulstone can hold",
+         {},
+         0,
+         false,
+         Layer::Flags,
+         layers(false, false, false),
+         preset(true, true, false, false)},
 };
 
 } // namespace
@@ -144,7 +159,7 @@ bool workspace_has_tool(Workspace w, Tool t)
 
 Tool workspace_tool(Workspace w, Tool current)
 {
-    return workspace_has_tool(w, current) ? current : workspace_info(w).tools[0];
+    return workspace_has_tool(w, current) || workspace_info(w).tool_count == 0 ? current : workspace_info(w).tools[0];
 }
 
 Layer workspace_layer(Workspace w, Layer current)

@@ -1691,6 +1691,73 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     CHECK_FALSE(ed.dirty());
 }
 
+TEST_CASE(
+        "recipes are edited with undo, refused when the server would refuse them, and only the changed books are saved")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    REQUIRE_FALSE(ed.dirty());
+    const Recipes before = map.recipes;
+    REQUIRE(before.ring.rows.size() > 0);
+
+    /* one more row in the polish book */
+    Recipes more = map.recipes;
+    const int base = before.potion.rows[0].base, result = before.potion.rows[0].result;
+
+    more.polish.rows.push_back({base, 0, result, ""});
+    CHECK(ed.edit_recipes(more, err));
+    CHECK(map.recipes.polish.rows.size() == before.polish.rows.size() + 1);
+    CHECK(ed.recipes_changed());
+    CHECK(ed.dirty());
+
+    /* a template that does not exist, or a row with neither result nor refusal, is refused and changes nothing */
+    Recipes bad = map.recipes;
+
+    bad.polish.rows.push_back({MAX_ITEM_TEMPLATES - 1, 0, result, ""});
+    bool missing = true;
+
+    for (const ItemTemplate &t : map.item_templates) {
+        missing = missing && t.number != MAX_ITEM_TEMPLATES - 1;
+    }
+    if (missing) {
+        CHECK_FALSE(ed.edit_recipes(bad, err));
+        CHECK(map.recipes.polish.rows.size() == before.polish.rows.size() + 1);
+    }
+    Recipes empty_row = map.recipes;
+
+    empty_row.polish.rows.push_back({base, 0, 0, ""});
+    CHECK_FALSE(ed.edit_recipes(empty_row, err));
+
+    /* the soulstone's equipment too */
+    Recipes stone = map.recipes;
+
+    stone.soulstone_equipment.erase(stone.soulstone_equipment.begin());
+    CHECK(ed.edit_recipes(stone, err));
+
+    /* save: the polish book and the soulstone are written, the others are not */
+    Scratch s("studio-test-recipes");
+    int written = 0;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK(written == 2);
+    CHECK(fs::exists(s.dir / "recipes" / "polish.toml"));
+    CHECK(fs::exists(s.dir / "recipes" / "soulstone.toml"));
+    CHECK_FALSE(fs::exists(s.dir / "recipes" / "potion.toml"));
+    CHECK_FALSE(ed.dirty());
+    ed.undo();
+    CHECK(ed.recipes_changed()); /* undone: differs from what was saved */
+    ed.undo();
+    CHECK(map.recipes.polish.rows.size() == before.polish.rows.size());
+    CHECK(map.recipes.soulstone_equipment == before.soulstone_equipment);
+    CHECK(ed.recipes_changed()); /* the saved files hold the edits, so the undone state counts as changed */
+    ed.redo();
+    ed.redo();
+    CHECK_FALSE(ed.recipes_changed());
+}
+
 TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switching keeps a tool it has")
 {
     for (int i = 0; i < WORKSPACES; i++) {
@@ -1698,8 +1765,10 @@ TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switchi
         const WorkspaceInfo &info = workspace_info(w);
 
         CHECK(info.id == w);
-        CHECK(info.tool_count > 0);
-        CHECK(workspace_has_tool(w, info.tools[0]));
+        CHECK((info.tool_count > 0) == info.uses_map); /* a workspace without a map has no tools */
+        const bool first_ok = info.tool_count == 0 || workspace_has_tool(w, info.tools[0]);
+
+        CHECK(first_ok);
         CHECK(workspace_tool(w, info.tools[0]) == info.tools[0]);
     }
     /* a tool the workspace lacks falls back to its first */
@@ -1731,6 +1800,9 @@ TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switchi
     CHECK(w == Workspace::Areas);
     CHECK(workspace_named("npc", w));
     CHECK(w == Workspace::Npcs);
-    CHECK_FALSE(workspace_named("recipes", w));
+    CHECK(workspace_named("rec", w));
+    CHECK(w == Workspace::Recipes);
+    CHECK_FALSE(workspace_info(Workspace::Recipes).uses_map);
+    CHECK_FALSE(workspace_named("nothing", w));
     CHECK_FALSE(workspace_named("", w));
 }

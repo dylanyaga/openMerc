@@ -20,6 +20,7 @@
 #include "Common/area_text.h"
 #include "Common/flags.h"
 #include "Common/ground.h"
+#include "Common/recipe_text.h"
 #include "world/chunk_writer.h"
 #include "world/record_file.h"
 #include "world/template_filter.h"
@@ -271,6 +272,9 @@ bool Editor::undo()
         map.areas = step.areas_before;
         areas_dirty = true;
     }
+    if (step.recipes_touched) {
+        map.recipes = step.recipes_before;
+    }
     redo_stack.push_back(std::move(step));
     return true;
 }
@@ -297,6 +301,9 @@ bool Editor::redo()
         map.areas = step.areas_after;
         areas_dirty = true;
     }
+    if (step.recipes_touched) {
+        map.recipes = step.recipes_after;
+    }
     undo_stack.push_back(std::move(step));
     return true;
 }
@@ -313,6 +320,92 @@ bool Editor::area_ok(const Area &a, std::string &err)
         return true;
     }
     return false;
+}
+
+namespace {
+
+/* the item templates as the recipe files see them */
+struct TemplateNames {
+    std::set<int> have;
+    std::map<int, std::string> names;
+
+    explicit TemplateNames(const MapData &map)
+    {
+        for (const ItemTemplate &t : map.item_templates) {
+            have.insert(t.number);
+            names[t.number] = t.name;
+        }
+    }
+    RecipeTemplates templates()
+    {
+        return {MAX_ITEM_TEMPLATES, [this](int n) { return have.count(n) != 0; },
+                [this](int n) {
+                    auto f = names.find(n);
+
+                    return f == names.end() ? std::string() : f->second;
+                }};
+    }
+};
+
+bool same_recipes(Recipes a, Recipes b)
+{
+    if (a.soulstone_equipment != b.soulstone_equipment) {
+        return false;
+    }
+    const std::vector<Recipes::Named> ba = a.books(), bb = b.books();
+
+    for (size_t i = 0; i < ba.size(); i++) {
+        if (!(*ba[i].book == *bb[i].book)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+bool Editor::recipes_changed() const
+{
+    return !same_recipes(map.recipes, recipes_saved);
+}
+
+bool Editor::edit_recipes(const Recipes &after, std::string &err)
+{
+    TemplateNames names(map);
+    const RecipeTemplates temps = names.templates();
+    Recipes check = after;
+
+    for (const Recipes::Named &nb : check.books()) { /* what would be written must read back */
+        TomlTable t;
+        RecipeBook again;
+        std::string why;
+
+        if (!toml_parse(book_toml(nb.name, *nb.book, temps), t, why) || !book_from_toml(t, again, temps, why)) {
+            err = std::string(nb.name) + ": " + why;
+            return false;
+        }
+    }
+    {
+        TomlTable t;
+        std::set<int> again;
+        std::string why;
+
+        if (!toml_parse(soulstone_toml(after.soulstone_equipment, temps), t, why) ||
+            !soulstone_from_toml(t, again, temps, why)) {
+            err = std::string("soulstone: ") + why;
+            return false;
+        }
+    }
+    if (same_recipes(after, map.recipes)) {
+        return true;
+    }
+    current = Step();
+    current.recipes_touched = true;
+    current.recipes_before = map.recipes;
+    current.recipes_after = after;
+    map.recipes = after;
+    commit();
+    return true;
 }
 
 void Editor::set_areas(std::vector<Area> after)
@@ -848,6 +941,32 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
         map.areas_from_file = true;
         written++;
     }
+    if (recipes_changed()) { /* the books that differ, and the soulstone's list */
+        TemplateNames names(map);
+        const RecipeTemplates temps = names.templates();
+        std::error_code ec;
+        Recipes now = map.recipes, was = recipes_saved;
+        const std::vector<Recipes::Named> bn = now.books(), bw = was.books();
+
+        fs::create_directories(fs::path(dir) / "recipes", ec);
+        for (size_t i = 0; i < bn.size(); i++) {
+            if (!(*bn[i].book == *bw[i].book)) {
+                if (!write_atomic(fs::path(dir) / "recipes" / (std::string(bn[i].name) + ".toml"),
+                                  book_toml(bn[i].name, *bn[i].book, temps), err)) {
+                    return false;
+                }
+                written++;
+            }
+        }
+        if (now.soulstone_equipment != was.soulstone_equipment) {
+            if (!write_atomic(fs::path(dir) / "recipes" / (std::string(SOULSTONE_FILE) + ".toml"),
+                              soulstone_toml(now.soulstone_equipment, temps), err)) {
+                return false;
+            }
+            written++;
+        }
+        recipes_saved = map.recipes;
+    }
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!dirty_chunk[(size_t)c]) {
             continue;
@@ -938,6 +1057,7 @@ void Editor::reset()
     dirty_items.clear();
     dirty_npcs.clear();
     areas_dirty = false;
+    recipes_saved = map.recipes;
     undo_stack.clear();
     redo_stack.clear();
     current = Step();

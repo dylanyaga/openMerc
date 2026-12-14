@@ -65,6 +65,12 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddCircleFilled(at(0.5f, 0.28f), sx * 0.15f, c);
         d->AddTriangleFilled(at(0.5f, 0.45f), at(0.22f, 0.85f), at(0.78f, 0.85f), c);
         break;
+    case Workspace::Recipes: /* a flask */
+        d->AddRect(at(0.42f, 0.1f), at(0.58f, 0.4f), c, 0.f, 0, 2.f);
+        d->AddTriangle(at(0.42f, 0.4f), at(0.58f, 0.4f), at(0.82f, 0.85f), c, 2.f);
+        d->AddLine(at(0.42f, 0.4f), at(0.18f, 0.85f), c, 2.f);
+        d->AddLine(at(0.18f, 0.85f), at(0.82f, 0.85f), c, 2.f);
+        break;
     }
 }
 
@@ -141,6 +147,9 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
     const bool painting = b.tool == Tool::Pencil || b.tool == Tool::Rect || b.tool == Tool::Fill;
     const bool selecting = b.tool == Tool::Select || b.tool == Tool::Region || b.tool == Tool::Wand;
 
+    if (ws == Workspace::Recipes) {
+        return std::string(workspace_info(ws).name) + "  -  choose a book, edit its rows";
+    }
     if (ws == Workspace::Areas) {
         return s + "  -  click an area's name, then drag its handles";
     }

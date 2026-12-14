@@ -75,9 +75,11 @@ struct Step {
     std::vector<NpcChange> npcs;
     bool areas_touched = false; /* the list of areas changed: it is kept whole, there are only a hundred */
     std::vector<Area> areas_before, areas_after;
+    bool recipes_touched = false; /* the books and the soulstone's equipment, kept whole too */
+    Recipes recipes_before, recipes_after;
     bool empty() const
     {
-        return tiles.empty() && items.empty() && npcs.empty() && !areas_touched;
+        return tiles.empty() && items.empty() && npcs.empty() && !areas_touched && !recipes_touched;
     }
 };
 
@@ -144,7 +146,7 @@ constexpr int MAX_TCHAR_NUMBER = 4547;         /* the server's MAXTCHARS - 1 */
 
 class Editor {
   public:
-    explicit Editor(MapData &m) : map(m), dirty_chunk(CHUNKS * CHUNKS, false)
+    explicit Editor(MapData &m) : map(m), dirty_chunk(CHUNKS * CHUNKS, false), recipes_saved(m.recipes)
     {}
     static constexpr int CHUNKS = MAP_SIZE / CHUNK;
     static constexpr int FILL_LIMIT = 250000; /* a fill of more tiles is refused */
@@ -255,8 +257,13 @@ class Editor {
 
     bool dirty() const
     {
-        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || areas_dirty;
+        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || areas_dirty || recipes_changed();
     }
+    /* ---- the crafting recipes (one undo step each; the changed books are written by save) ---- */
+    /* replaces the books and the soulstone's equipment; every row must pass the rules the server reads them with */
+    bool edit_recipes(const Recipes &after, std::string &err);
+    /* whether the recipes differ from what was loaded or last saved */
+    bool recipes_changed() const;
     bool areas_changed() const
     {
         return areas_dirty;
@@ -281,6 +288,7 @@ class Editor {
     Step current; /* the step being made */
     std::set<int> dirty_items, dirty_npcs;
     bool areas_dirty = false;
+    Recipes recipes_saved;                   /* the recipes as the files hold them */
     void set_areas(std::vector<Area> after); /* one step */
     std::vector<int> changed;
     bool in_stroke = false;

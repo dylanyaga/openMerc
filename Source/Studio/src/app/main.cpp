@@ -24,6 +24,7 @@
 #include "imgui_impl_sdlrenderer3.h"
 #include "app/item_panel.h"
 #include "app/panels.h"
+#include "app/recipe_panel.h"
 #include "app/workspace.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
@@ -220,6 +221,7 @@ int main(int argc, char **argv)
         NpcUi npc_ui;
         SelectUi sel_ui;
         AreaUi area_ui;
+        RecipeUi recipe_ui;
         item_ui.choice = {&store, &panels.item_sprites};
         int drag_item = -1;         /* the item being dragged */
         int drag_npc = -1;          /* the NPC being dragged */
@@ -344,7 +346,7 @@ int main(int argc, char **argv)
             int written = 0;
 
             if (editor.save(opt.content, err, written)) {
-                say("saved " + std::to_string(written) + " chunk files");
+                say("saved " + std::to_string(written) + " files");
                 return true;
             }
             say("save failed: " + err);
@@ -553,6 +555,7 @@ int main(int argc, char **argv)
             } else {
                 brush.layer = workspace_info(workspace).layer;
             }
+            const bool on_map = workspace_info(workspace).uses_map; /* else the middle is a table editor */
             const bool item_tool = brush.tool == Tool::Item;
             const bool select_tool = brush.tool == Tool::Select;
             const bool region_tool = brush.tool == Tool::Region;
@@ -677,6 +680,9 @@ int main(int argc, char **argv)
                 case Workspace::Items:
                     items_panel(editor, map, item_ui);
                     break;
+                case Workspace::Recipes:
+                    recipe_list(editor, map, recipe_ui);
+                    break;
                 case Workspace::Npcs: {
                     const int picked = npc_list(map, npc_ui);
 
@@ -779,6 +785,9 @@ int main(int argc, char **argv)
                 case Workspace::Items:
                     item_form();
                     break;
+                case Workspace::Recipes:
+                    recipe_help(map, recipe_ui);
+                    break;
                 case Workspace::Npcs:
                     if (npc_ui.selected >= 0) {
                         npc_form();
@@ -829,11 +838,24 @@ int main(int argc, char **argv)
                 tip_y = view.hover_y;
                 tip_since = (double)SDL_GetTicks() / 1000;
             }
-            if (!io.WantCaptureMouse && view.hover_x >= 0 && !view.grabbing && !editor.stroking() &&
+            if (on_map && !io.WantCaptureMouse && view.hover_x >= 0 && !view.grabbing && !editor.stroking() &&
                 !ImGui::IsMouseDown(ImGuiMouseButton_Left) && (double)SDL_GetTicks() / 1000 - tip_since > 0.5) {
                 tile_tooltip(map, view.hover_x, view.hover_y);
             }
-            map_bar(view.options, mode_line(workspace, editor, map, sel_ui, item_ui, npc_ui), area.x, area.y);
+            if (on_map) {
+                map_bar(view.options, mode_line(workspace, editor, map, sel_ui, item_ui, npc_ui), area.x, area.y);
+            } else { /* the table editor fills the middle */
+                ImGui::SetNextWindowPos(ImVec2(area.x, area.y));
+                ImGui::SetNextWindowSize(ImVec2(area.w, area.h));
+                if (ImGui::Begin("##tables", nullptr, panel_flags)) {
+                    const std::string note = recipe_editor(editor, map, recipe_ui);
+
+                    if (!note.empty()) {
+                        say(note);
+                    }
+                }
+                ImGui::End();
+            }
 
             /* the unsaved-changes question */
             if (open_question) {
@@ -874,8 +896,10 @@ int main(int argc, char **argv)
                 view.options.flag_mask |= 1u << brush.flag_bit;
             }
             view.select_on_click = select_tool;
-            view.update(area, !io.WantCaptureMouse, dt);
-            view.draw_area_names(area);
+            view.update(area, !io.WantCaptureMouse && on_map, dt);
+            if (on_map) {
+                view.draw_area_names(area);
+            }
             view.markers.clear();
 
             /* the named areas: a click on a name chooses the area, its eight handles move its edges */
@@ -936,7 +960,7 @@ int main(int argc, char **argv)
                 ImGui::IsKeyPressed(ImGuiKey_Escape, false) && item_ui.selected < 0 && npc_ui.selected < 0) {
                 area_ui.selected = -1;
             }
-            const bool can_paint = overview.done() && !view.grabbing && !area_busy;
+            const bool can_paint = on_map && overview.done() && !view.grabbing && !area_busy;
             const bool over_map = !io.WantCaptureMouse && view.hover_x >= 0;
 
             if (editor.stroking() && (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || view.grabbing)) {
@@ -1241,7 +1265,9 @@ int main(int argc, char **argv)
             const SDL_Rect clip = {(int)area.x, (int)area.y, (int)area.w, (int)area.h};
 
             SDL_SetRenderClipRect(renderer, &clip);
-            view.draw(renderer, area);
+            if (on_map) {
+                view.draw(renderer, area);
+            }
             SDL_SetRenderClipRect(renderer, nullptr);
             ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
 

@@ -28,9 +28,10 @@ enum class Workspace {
     Zones,
     Areas,
     Items,
-    Npcs
+    Npcs,
+    Recipes
 };
-inline constexpr int WORKSPACES = 6;
+inline constexpr int WORKSPACES = 7;
 
 struct WorkspaceInfo {
     Workspace id;
@@ -38,6 +39,7 @@ struct WorkspaceInfo {
     const char *what;          /* what it is for, in the rail's tooltip */
     std::array<Tool, 8> tools; /* the tools it offers, in the order shown */
     int tool_count;
+    bool uses_map;    /* false: the middle is a table editor, not the map */
     Layer layer;      /* the layer its brush paints (Terrain: Floor or Object, chosen in its panel) */
     SelectMask mask;  /* the layers and flags a selection takes when the workspace is entered */
     ViewOptions view; /* the overlays it starts with */

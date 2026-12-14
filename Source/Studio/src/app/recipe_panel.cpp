@@ -1,0 +1,307 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+#include "app/recipe_panel.h"
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include "imgui.h"
+#include "Common/recipe_data.h"
+
+namespace {
+
+const char *const BOOK_TITLES[] = {"Potions", "Rings", "Polishing", "Amulets"};
+const char *const BOOK_HELP[] = {"A flask or potion in the hand of a mixing station and a herb: what they make.",
+                                 "A plain ring and a gem: the ring they make.",
+                                 "A piece of gold or silver with nothing in the hand: what polishing makes.",
+                                 "Two parts of an amulet put together."};
+
+std::string lower(const std::string &s)
+{
+    std::string r = s;
+
+    std::transform(r.begin(), r.end(), r.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+    return r;
+}
+
+void build_templates(const MapData &map, RecipeUi &ui)
+{
+    if (ui.templates.size() == map.item_templates.size() && !ui.templates.empty()) {
+        return;
+    }
+    ui.templates.clear();
+    ui.at.clear();
+    for (const ItemTemplate &t : map.item_templates) {
+        ui.at[t.number] = ui.templates.size();
+        ui.templates.push_back({t.number, t.name, lower(t.name)});
+    }
+}
+
+std::string label_of(const RecipeUi &ui, int number, const char *zero)
+{
+    if (number == 0) {
+        return zero;
+    }
+    auto f = ui.at.find(number);
+
+    return std::to_string(number) + "  " +
+           (f == ui.at.end() ? std::string("(no such template)") : ui.templates[f->second].name);
+}
+
+/* a button naming an item template; a click opens a list with a filter. True when another was chosen. */
+bool pick_template(const char *id, int &number, RecipeUi &ui, bool allow_zero, const char *zero, float width)
+{
+    bool changed = false;
+
+    ImGui::PushID(id);
+    if (ImGui::Button(label_of(ui, number, zero).c_str(), ImVec2(width, 0))) {
+        ImGui::OpenPopup("pick");
+        ui.filter[0] = 0;
+    }
+    if (ImGui::BeginPopup("pick")) {
+        if (ImGui::IsWindowAppearing()) {
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImGui::SetNextItemWidth(320);
+        ImGui::InputTextWithHint("##filter", "filter by name or number", ui.filter, sizeof(ui.filter));
+        const std::string want = lower(ui.filter);
+
+        if (allow_zero && ImGui::Selectable(zero)) {
+            number = 0;
+            changed = true;
+            ImGui::CloseCurrentPopup();
+        }
+        std::vector<int> shown;
+
+        for (size_t i = 0; i < ui.templates.size(); i++) {
+            const RecipeUi::Entry &e = ui.templates[i];
+
+            if (want.empty() || e.lower.find(want) != std::string::npos || std::to_string(e.number) == want) {
+                shown.push_back((int)i);
+            }
+        }
+        ImGui::BeginChild("##list", ImVec2(320, 300));
+        ImGuiListClipper clip;
+
+        clip.Begin((int)shown.size());
+        while (clip.Step()) {
+            for (int r = clip.DisplayStart; r < clip.DisplayEnd; r++) {
+                const RecipeUi::Entry &e = ui.templates[(size_t)shown[(size_t)r]];
+                char text[160];
+
+                snprintf(text, sizeof(text), "%d  %s##%d", e.number, e.name.c_str(), r);
+                if (ImGui::Selectable(text, e.number == number)) {
+                    number = e.number;
+                    changed = true;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+        }
+        ImGui::EndChild();
+        ImGui::EndPopup();
+    }
+    ImGui::PopID();
+    return changed;
+}
+
+/* a text field that commits when it is left */
+bool text_field(const char *id, std::string &value, float width, bool &commit)
+{
+    char buf[512];
+
+    snprintf(buf, sizeof(buf), "%s", value.c_str());
+    ImGui::SetNextItemWidth(width);
+    const bool edited = ImGui::InputText(id, buf, sizeof(buf));
+
+    if (edited) {
+        value = buf;
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        commit = true;
+    }
+    return edited;
+}
+
+} // namespace
+
+void recipe_list(const Editor &ed, const MapData &map, RecipeUi &ui)
+{
+    Recipes copy = map.recipes;
+    const std::vector<Recipes::Named> books = copy.books();
+    const int n = (int)books.size();
+
+    for (int i = 0; i <= n; i++) {
+        char text[96];
+
+        if (i < n) {
+            snprintf(text, sizeof(text), "%s  (%zu)", i < 4 ? BOOK_TITLES[i] : books[(size_t)i].name,
+                     books[(size_t)i].book->rows.size());
+        } else {
+            snprintf(text, sizeof(text), "Soulstone equipment  (%zu)", map.recipes.soulstone_equipment.size());
+        }
+        if (ImGui::Selectable(text, ui.book == i)) {
+            ui.book = i;
+        }
+    }
+    ImGui::Separator();
+    ImGui::TextDisabled("%s", ed.recipes_changed() ? "unsaved recipe changes" : "no unsaved recipe changes");
+}
+
+void recipe_help(const MapData &map, const RecipeUi &ui)
+{
+    (void)map;
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    if (ui.book < 4) {
+        ImGui::TextWrapped("%s", BOOK_HELP[ui.book]);
+        ImGui::TextWrapped("Base is the item the station holds, Ingredient the item in the hand (none: nothing in the "
+                           "hand). A row either makes a Result or refuses with a text; when no row fits, the Miss text "
+                           "is told. Edits are saved with Ctrl+S into content/recipes; load them with merc-server "
+                           "load-content while the server is stopped.");
+    } else {
+        ImGui::TextWrapped("The items a soulstone can put its power into (weapons and armour). Add an item "
+                           "template, or remove one.");
+    }
+    ImGui::PopStyleColor();
+}
+
+std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
+{
+    std::string said;
+
+    build_templates(map, ui);
+    if (!ui.form_ready || !ImGui::IsAnyItemActive()) { /* follow undo, redo and loading, but not what is being typed */
+        ui.form = map.recipes;
+        ui.form_ready = true;
+    }
+    bool commit = false;
+    const std::vector<Recipes::Named> books = ui.form.books();
+    const int n = (int)books.size();
+
+    ui.book = std::clamp(ui.book, 0, n);
+    if (ui.book == n) { /* the soulstone's equipment */
+        ImGui::TextUnformatted("Soulstone equipment");
+        ImGui::Separator();
+        int remove = -1;
+        int index = 0;
+
+        for (int number : ui.form.soulstone_equipment) {
+            ImGui::PushID(index++);
+            if (ImGui::SmallButton("x")) {
+                remove = number;
+            }
+            ImGui::SameLine();
+            ImGui::TextUnformatted(label_of(ui, number, "").c_str());
+            ImGui::PopID();
+        }
+        if (remove >= 0) {
+            ui.form.soulstone_equipment.erase(remove);
+            commit = true;
+        }
+        ImGui::Separator();
+        int add = 0;
+
+        if (pick_template("add", add, ui, false, "", 320) && add > 0) {
+            ui.form.soulstone_equipment.insert(add);
+            commit = true;
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("add an item template");
+    } else {
+        RecipeBook &b = *books[(size_t)ui.book].book;
+
+        ImGui::Text("%s", BOOK_TITLES[std::min(ui.book, 3)]);
+        ImGui::Separator();
+        ImGui::TextDisabled("Miss text (told when no row fits)");
+        text_field("##miss", b.miss, -1, commit);
+        ImGui::SetNextItemWidth(90);
+        ImGui::InputInt("log font", &b.font, 0);
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            b.font = std::clamp(b.font, 0, 3);
+            commit = true;
+        }
+        ImGui::Separator();
+        if (ImGui::BeginTable("##rows", 5,
+                              ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY |
+                                      ImGuiTableFlags_Resizable,
+                              ImVec2(0, ImGui::GetContentRegionAvail().y - 120))) {
+            ImGui::TableSetupColumn("Base", ImGuiTableColumnFlags_WidthStretch, 2);
+            ImGui::TableSetupColumn("Ingredient", ImGuiTableColumnFlags_WidthStretch, 2);
+            ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthStretch, 2);
+            ImGui::TableSetupColumn("or refuses with", ImGuiTableColumnFlags_WidthStretch, 3);
+            ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 26);
+            ImGui::TableSetupScrollFreeze(0, 1);
+            ImGui::TableHeadersRow();
+            int remove = -1;
+
+            for (size_t r = 0; r < b.rows.size(); r++) {
+                RecipeBook::Row &row = b.rows[r];
+
+                ImGui::TableNextRow();
+                ImGui::PushID((int)r);
+                ImGui::TableNextColumn();
+                commit |= pick_template("base", row.base, ui, false, "", -1);
+                ImGui::TableNextColumn();
+                commit |= pick_template("ingredient", row.ingredient, ui, true, "(nothing in the hand)", -1);
+                ImGui::TableNextColumn();
+                commit |= pick_template("result", row.result, ui, true, "(refuses)", -1);
+                ImGui::TableNextColumn();
+                ImGui::BeginDisabled(row.result != 0);
+                text_field("##refusal", row.refusal, -1, commit);
+                ImGui::EndDisabled();
+                ImGui::TableNextColumn();
+                if (ImGui::SmallButton("x")) {
+                    remove = (int)r;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+            if (remove >= 0) {
+                b.rows.erase(b.rows.begin() + remove);
+                commit = true;
+            }
+        }
+        ImGui::Separator();
+        if (ui.draft_for != ui.book) {
+            ui.draft = RecipeBook::Row();
+            ui.draft_for = ui.book;
+        }
+        ImGui::TextDisabled("A new row");
+        ImGui::PushID("draft");
+        pick_template("base", ui.draft.base, ui, false, "(choose the base)", 280);
+        ImGui::SameLine();
+        pick_template("ingredient", ui.draft.ingredient, ui, true, "(nothing in the hand)", 280);
+        pick_template("result", ui.draft.result, ui, true, "(refuses)", 280);
+        ImGui::SameLine();
+        if (ui.draft.result == 0) {
+            bool ignored = false;
+
+            text_field("##refusal", ui.draft.refusal, 280, ignored);
+            ImGui::SameLine();
+        }
+        if (ImGui::Button("Add the row")) {
+            b.rows.push_back(ui.draft);
+            commit = true;
+            ui.draft = RecipeBook::Row();
+        }
+        ImGui::PopID();
+    }
+    if (commit) {
+        std::string err;
+
+        if (!ed.edit_recipes(ui.form, err)) {
+            said = err;
+        }
+        ui.form = map.recipes;
+    }
+    return said;
+}

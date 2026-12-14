@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 #include "Common/record_fields.h"
+#include "Common/record_fields.h"
 #include "Common/toml.h"
 
 struct RecordFile {
@@ -29,8 +30,10 @@ struct RecordFile {
     TomlTable table;
 };
 
-/* reads a file; false with a message naming it */
-bool read_record(const std::string &path, RecordFile &out, std::string &err);
+/* reads a file; false with a message naming it. With `fields` the table must also fit them as the server's
+   load-content demands (Common/content_read.h: no unknown key, numbers where numbers go, strings that fit). */
+bool read_record(const std::string &path, RecordFile &out, std::string &err, const RecordField *fields = nullptr,
+                 size_t count = 0);
 /* the file's text: the comment line, then `key = value` lines (zero fields left out, except `used`) */
 std::string record_text(const RecordFile &r);
 /* the file name part the server makes from a record's name: "Fire in Bowl" -> "fire-in-bowl" */

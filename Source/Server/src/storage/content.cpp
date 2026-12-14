@@ -28,6 +28,7 @@
 
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
+#include "Common/content_read.h"
 #include "Common/content_text.h"
 #include "Common/toml.h"
 #include "storage/content.h"
@@ -42,6 +43,8 @@ namespace {
 
 const int CHUNK = 32;
 const int CHUNKS_X = MAPX / CHUNK, CHUNKS_Y = MAPY / CHUNK;
+static_assert(MAPX / CHUNK == CHUNK_TILES && MAPY / CHUNK == CHUNK_TILES && CHUNK == CHUNK_TILES,
+              "the shared chunk reader is 32 x 32");
 const unsigned long long BUILT_FLAGS = 0xffffffffull; /* bits 0-31; 32+ are the effects' */
 const char *const SUBDIRS[] = {"char_templates", "item_templates", "items", "map", "recipes", "zones"};
 
@@ -149,40 +152,23 @@ std::string to_toml(const unsigned char *rec, const Field *fs, size_t n)
     return record_toml("", record_table(rec, fs, n));
 }
 
-void flatten(const TomlValue &v, std::vector<int64_t> &out, bool &ok)
+/* <t> into <rec> (zeroed by the caller: missing keys stay 0); `shape` lists the same fields for the shared check */
+bool from_toml(const TomlTable &t, unsigned char *rec, const Field *fs, const RecordField *shape, size_t n,
+               std::string &err)
 {
-    if (v.type == TomlValue::Type::array) {
-        for (const TomlValue &e : v.array) {
-            flatten(e, out, ok);
-        }
-    } else if (v.type == TomlValue::Type::integer) {
-        out.push_back(v.integer);
-    } else {
-        ok = false;
+    if (!check_record(t, shape, n, err)) {
+        return false;
     }
-}
-
-/* <t> into <rec> (zeroed by the caller: missing keys stay 0) */
-bool from_toml(const TomlTable &t, unsigned char *rec, const Field *fs, size_t n, std::string &err)
-{
     for (const auto &kv : t) {
         const Field *f = nullptr;
-        bool tail = false;
 
         for (size_t i = 0; i < n && !f; i++) {
             if (kv.first == fs[i].column) {
                 f = &fs[i];
-            } else if (fs[i].kind == Kind::str && kv.first == std::string(fs[i].column) + "_tail") {
-                f = &fs[i];
-                tail = true;
             }
         }
         if (!f) {
-            err = "unknown key " + kv.first;
-            return false;
-        }
-        if (tail) {
-            continue; /* after the string itself, below */
+            continue; /* a _tail, below */
         }
         const TomlValue &v = kv.second;
         unsigned char *p = rec + f->offset;
@@ -190,65 +176,29 @@ bool from_toml(const TomlTable &t, unsigned char *rec, const Field *fs, size_t n
 
         switch (f->kind) {
         case Kind::num:
-            if (v.type != TomlValue::Type::integer) {
-                err = kv.first + ": expected a number";
-                return false;
-            }
             put_elem(p, f->elem, v.integer);
             break;
         case Kind::arr: {
-            std::vector<int64_t> all;
-            bool ok = v.type == TomlValue::Type::array;
+            std::vector<long long> all;
 
-            flatten(v, all, ok);
-            if (!ok || all.size() != count) {
-                err = kv.first + ": expected " + std::to_string(count) + " numbers";
-                return false;
-            }
+            flatten_numbers(v, all);
             for (size_t i = 0; i < count; i++) {
                 put_elem(p + i * es, f->elem, all[i]);
             }
             break;
         }
         case Kind::str:
-            if (v.type != TomlValue::Type::string || v.string.size() > f->size) {
-                err = kv.first + ": expected a string of at most " + std::to_string(f->size) + " bytes";
-                return false;
-            }
             memcpy(p, v.string.data(), v.string.size());
             if (const TomlValue *tv = toml_find(t, kv.first + "_tail")) {
-                size_t at = v.string.size() + 1;
-
-                if (tv->type != TomlValue::Type::string || at + tv->string.size() > f->size) {
-                    err = kv.first + "_tail: expected a string that fits after " + kv.first;
-                    return false;
-                }
-                memcpy(p + at, tv->string.data(), tv->string.size());
+                memcpy(p + v.string.size() + 1, tv->string.data(), tv->string.size());
             }
             break;
         case Kind::raw:
             if (f->row_bytes && f->row_bytes < f->size) {
-                size_t rows = f->size / f->row_bytes;
-
-                if (v.type != TomlValue::Type::array || v.array.size() > rows) {
-                    err = kv.first + ": expected at most " + std::to_string(rows) + " strings";
-                    return false;
-                }
                 for (size_t r = 0; r < v.array.size(); r++) {
-                    const TomlValue &row = v.array[r];
-
-                    if (row.type != TomlValue::Type::string || row.string.size() > f->row_bytes) {
-                        err = kv.first + ": row " + std::to_string(r) + ": expected a string of at most " +
-                              std::to_string(f->row_bytes) + " bytes";
-                        return false;
-                    }
-                    memcpy(p + r * f->row_bytes, row.string.data(), row.string.size());
+                    memcpy(p + r * f->row_bytes, v.array[r].string.data(), v.array[r].string.size());
                 }
             } else {
-                if (v.type != TomlValue::Type::string || v.string.size() > f->size) {
-                    err = kv.first + ": expected a string of at most " + std::to_string(f->size) + " bytes";
-                    return false;
-                }
                 memcpy(p, v.string.data(), v.string.size());
             }
             break;
@@ -325,13 +275,11 @@ bool list_chunks(const fs::path &dir, std::map<size_t, fs::path> &out, std::stri
     }
     for (const auto &e : fs::directory_iterator(dir, ec)) {
         int cx, cy;
-        char rest;
 
         if (e.path().extension() != ".toml") {
             continue;
         }
-        if (sscanf(e.path().filename().c_str(), "%d-%d.tom%c", &cx, &cy, &rest) != 3 || cx < 0 || cy < 0 ||
-            cx >= CHUNKS_X || cy >= CHUNKS_Y) {
+        if (!parse_chunk_name(e.path().filename().string(), cx, cy)) {
             err = e.path().string() + ": not a map chunk name (CC-RR.toml, 00..31)";
             return false;
         }
@@ -448,14 +396,6 @@ const char *parse_climate(const TomlValue &list, std::vector<WeatherSpell> &out)
     }
     return nullptr;
 }
-
-struct Layers {
-    std::vector<int64_t> sprite, fsprite, flags, zone;
-};
-
-/* the zone layer is left out of a chunk without zones, and may be left out of any file */
-const char *const LAYER_NAMES[] = {"sprite", "fsprite", "flags", "zone"};
-const int LAYERS = 4;
 
 /* ---- the crafting recipes (game/world/recipes.h) as TOML ---- */
 
@@ -769,7 +709,7 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
     std::map<size_t, fs::path> files[4], zone_files;
     std::map<size_t, struct character> ctemps;
     std::map<size_t, struct item> itemps, placed;
-    std::map<size_t, Layers> chunks;
+    std::map<size_t, std::vector<ChunkTile>> chunks;
     std::string err, text;
 
     if (!fs::is_directory(dir)) {
@@ -795,7 +735,8 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         struct character c = {};
 
         if (kv.first >= MAXTCHARS || !parse(kv.second, t) ||
-            !from_toml(t, (unsigned char *)&c, character_fields, character_field_count, err) || c.used == USE_EMPTY) {
+            !from_toml(t, (unsigned char *)&c, character_fields, character_record, character_field_count, err) ||
+            c.used == USE_EMPTY) {
             fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(),
                     kv.first >= MAXTCHARS                ? "number out of range"
                     : c.used == USE_EMPTY && err.empty() ? "used is 0 (delete the file instead)"
@@ -809,7 +750,7 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         struct item x = {};
 
         if (kv.first >= MAXTITEM || !parse(kv.second, t) ||
-            !from_toml(t, (unsigned char *)&x, item_record_fields, item_record_field_count, err) ||
+            !from_toml(t, (unsigned char *)&x, item_record_fields, item_record, item_record_field_count, err) ||
             x.used == USE_EMPTY) {
             fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(),
                     kv.first >= MAXTITEM                 ? "number out of range"
@@ -828,7 +769,7 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         if (kv.first == 0 || kv.first >= MAXITEM) {
             why = "number out of range";
         } else if (!parse(kv.second, t) ||
-                   !from_toml(t, (unsigned char *)&x, item_record_fields, item_record_field_count, err)) {
+                   !from_toml(t, (unsigned char *)&x, item_record_fields, item_record, item_record_field_count, err)) {
             why = err.c_str();
         } else if (x.used == USE_EMPTY || x.carried || (!x.x && !x.y) || x.x >= MAPX || x.y >= MAPY) {
             why = "a placed item must be in use, not carried, and on the map";
@@ -844,32 +785,10 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
     }
     for (auto &kv : files[3]) {
         TomlTable t;
-        Layers l;
-        std::vector<int64_t> *dest[LAYERS] = {&l.sprite, &l.fsprite, &l.flags, &l.zone};
-        bool ok = parse(kv.second, t);
-        size_t layers = 3;
+        std::vector<ChunkTile> l;
 
-        for (int i = 0; i < LAYERS && ok; i++) {
-            const TomlValue *v = toml_find(t, LAYER_NAMES[i]);
-
-            if (i == 3 && !v) {
-                dest[i]->assign((size_t)(CHUNK * CHUNK), 0);
-                continue;
-            }
-            layers += i == 3;
-            ok = v && v->type == TomlValue::Type::array;
-            if (ok) {
-                flatten(*v, *dest[i], ok);
-            }
-            ok = ok && dest[i]->size() == (size_t)(CHUNK * CHUNK);
-            if (!ok && err.empty()) {
-                err = std::string(LAYER_NAMES[i]) + ": expected 32 rows of 32 numbers";
-            }
-        }
-        ok = ok && t.size() == layers;
-        if (!ok) {
-            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(),
-                    err.empty() ? "only sprite, fsprite, flags and zone" : err.c_str());
+        if (!parse(kv.second, t) || !chunk_from_toml(t, l, err)) {
+            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(), err.c_str());
             return 1;
         }
         chunks[kv.first] = std::move(l);
@@ -1029,12 +948,11 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
             for (int x = 0; x < CHUNK; x++) {
                 struct map &m = game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
                 size_t t = (size_t)(y * CHUNK + x);
-                unsigned short sprite = it != chunks.end() ? (unsigned short)it->second.sprite[t] : 0;
-                unsigned short fsprite = it != chunks.end() ? (unsigned short)it->second.fsprite[t] : 0;
-                unsigned short zone = it != chunks.end() ? (unsigned short)it->second.zone[t] : 0;
+                unsigned short sprite = it != chunks.end() ? (unsigned short)it->second[t].sprite : 0;
+                unsigned short fsprite = it != chunks.end() ? (unsigned short)it->second[t].fsprite : 0;
+                unsigned short zone = it != chunks.end() ? (unsigned short)it->second[t].zone : 0;
                 unsigned long long flags =
-                        (m.flags & ~BUILT_FLAGS) |
-                        (it != chunks.end() ? ((unsigned long long)it->second.flags[t] & BUILT_FLAGS) : 0);
+                        (m.flags & ~BUILT_FLAGS) | (it != chunks.end() ? (it->second[t].flags & BUILT_FLAGS) : 0);
 
                 changed = changed || m.sprite != sprite || m.fsprite != fsprite || m.zone != zone || m.flags != flags;
                 m.sprite = sprite;

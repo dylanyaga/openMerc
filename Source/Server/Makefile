@@ -103,7 +103,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o content_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o content_text.o content_read.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
@@ -174,6 +174,9 @@ $(OBJDIR)/common/quote.o: ../Common/quote.cpp ../Common/quote.h
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
 $(OBJDIR)/common/content_text.o: ../Common/content_text.cpp ../Common/content_text.h ../Common/toml.h ../Common/quote.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+$(OBJDIR)/common/content_read.o: ../Common/content_read.cpp ../Common/content_read.h ../Common/toml.h ../Common/record_fields.h ../Common/quote.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 

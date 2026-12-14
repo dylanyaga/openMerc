@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/record_file.h"
+#include "Common/content_read.h"
 
 #include "Common/content_text.h"
 
@@ -25,7 +26,7 @@ bool is_zero_value(const TomlValue &v)
     return toml_zero(v);
 }
 
-bool read_record(const std::string &path, RecordFile &out, std::string &err)
+bool read_record(const std::string &path, RecordFile &out, std::string &err, const RecordField *fields, size_t count)
 {
     std::ifstream f(path, std::ios::binary);
     std::ostringstream ss;
@@ -43,6 +44,10 @@ bool read_record(const std::string &path, RecordFile &out, std::string &err)
         out.comment = text.substr(0, text.find('\n'));
     }
     if (!toml_parse(text, out.table, why)) {
+        err = path + ": " + why;
+        return false;
+    }
+    if (fields && !check_record(out.table, fields, count, why)) {
         err = path + ": " + why;
         return false;
     }

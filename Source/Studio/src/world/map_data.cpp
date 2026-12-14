@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/map_data.h"
+#include "Common/content_read.h"
 
 #include <algorithm>
 #include <atomic>
@@ -58,64 +59,28 @@ bool read_table(const fs::path &p, TomlTable &t, std::string &err)
     return true;
 }
 
-/* one 32 x 32 layer: fills field(tile) for each; false when the shape is wrong */
-template <typename Set> bool read_layer(const TomlValue &v, Set set, std::string &why)
-{
-    if (v.type != TomlValue::Type::array || v.array.size() != (size_t)CHUNK) {
-        why = "expected " + std::to_string(CHUNK) + " rows";
-        return false;
-    }
-    for (int ty = 0; ty < CHUNK; ty++) {
-        const TomlValue &row = v.array[(size_t)ty];
-
-        if (row.type != TomlValue::Type::array || row.array.size() != (size_t)CHUNK) {
-            why = "row " + std::to_string(ty) + ": expected " + std::to_string(CHUNK) + " numbers";
-            return false;
-        }
-        for (int tx = 0; tx < CHUNK; tx++) {
-            const TomlValue &n = row.array[(size_t)tx];
-
-            if (n.type != TomlValue::Type::integer || n.integer < 0 || n.integer > 0xffffffffLL) {
-                why = "row " + std::to_string(ty) + ": not a number";
-                return false;
-            }
-            set(tx, ty, n.integer);
-        }
-    }
-    return true;
-}
-
 bool load_chunk(const fs::path &p, int cx, int cy, MapData &m, std::string &err)
 {
     TomlTable t;
+    std::vector<ChunkTile> tiles;
+    std::string why;
 
     if (!read_table(p, t, err)) {
         return false;
     }
-    struct Layer {
-        const char *key;
-        void (*set)(Tile &, int64_t);
-    };
-    static const Layer layers[] = {
-            {"sprite", [](Tile &tile, int64_t v) { tile.sprite = (uint16_t)v; }},
-            {"fsprite", [](Tile &tile, int64_t v) { tile.fsprite = (uint16_t)v; }},
-            {"flags", [](Tile &tile, int64_t v) { tile.flags = (uint32_t)v; }},
-            {"zone", [](Tile &tile, int64_t v) { tile.zone = (uint16_t)v; }},
-    };
+    if (!chunk_from_toml(t, tiles, why)) {
+        err = p.string() + ": " + why;
+        return false;
+    }
+    for (int ty = 0; ty < CHUNK; ty++) {
+        for (int tx = 0; tx < CHUNK; tx++) {
+            const ChunkTile &c = tiles[(size_t)(ty * CHUNK + tx)];
+            Tile &tile = m.tiles[(size_t)(cx * CHUNK + tx) + (size_t)(cy * CHUNK + ty) * MAP_SIZE];
 
-    for (const Layer &l : layers) {
-        const TomlValue *v = toml_find(t, l.key);
-        std::string why;
-
-        if (!v) {
-            continue; /* a layer may be left out: it is empty */
-        }
-        auto set = [&](int tx, int ty, int64_t n) {
-            l.set(m.tiles[(size_t)(cx * CHUNK + tx) + (size_t)(cy * CHUNK + ty) * MAP_SIZE], n);
-        };
-        if (!read_layer(*v, set, why)) {
-            err = p.string() + ": " + l.key + ": " + why;
-            return false;
+            tile.sprite = (uint16_t)c.sprite;
+            tile.fsprite = (uint16_t)c.fsprite;
+            tile.flags = (uint32_t)c.flags;
+            tile.zone = (uint16_t)c.zone;
         }
     }
     return true;
@@ -236,10 +201,8 @@ bool MapData::load(const std::string &dir, std::string &err)
 
     for (const fs::path &p : toml_files(root / "map")) {
         int cx, cy;
-        char rest;
 
-        if (sscanf(p.filename().c_str(), "%d-%d.tom%c", &cx, &cy, &rest) != 3 || cx < 0 || cy < 0 ||
-            cx >= MAP_SIZE / CHUNK || cy >= MAP_SIZE / CHUNK) {
+        if (!parse_chunk_name(p.filename().string(), cx, cy)) {
             err = p.string() + ": not a map chunk name (CC-RR.toml, 00..31)";
             return false;
         }
@@ -285,7 +248,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                         RecordFile rec;
                         PlacedItem &it = found[i];
 
-                        if (!read_record(files[i].string(), rec, e)) {
+                        if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
                             return false;
                         }
                         sscanf(files[i].filename().c_str(), "%d", &it.number);
@@ -315,7 +278,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                     [&](size_t i, std::string &e) {
                         RecordFile rec;
 
-                        if (!read_record(files[i].string(), rec, e)) {
+                        if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
                             return false;
                         }
                         sscanf(files[i].filename().c_str(), "%d", &item_templates[i].number);
@@ -338,7 +301,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                     [&](size_t i, std::string &e) {
                         RecordFile rec;
 
-                        if (!read_record(files[i].string(), rec, e)) {
+                        if (!read_record(files[i].string(), rec, e, character_record, std::size(character_record))) {
                             return false;
                         }
                         Npc &n = npcs[i];

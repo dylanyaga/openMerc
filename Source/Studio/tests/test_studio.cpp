@@ -23,6 +23,7 @@
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
+#include "Common/content_read.h"
 #include "Common/content_text.h"
 #include "world/area_names.h"
 #include "world/chunk_writer.h"
@@ -174,7 +175,7 @@ TEST_CASE("a chunk with a short row is refused with its file name and the row")
 
     CHECK_FALSE(map.load(s.dir.string(), err));
     CHECK(err.find("00-00.toml") != std::string::npos);
-    CHECK(err.find("row 0") != std::string::npos);
+    CHECK(err.find("sprite: expected 32 rows of 32 numbers") != std::string::npos);
 }
 
 TEST_CASE("a chunk with too few rows is refused")
@@ -189,11 +190,11 @@ TEST_CASE("a chunk with too few rows is refused")
     CHECK(err.find("03-02.toml") != std::string::npos);
 }
 
-TEST_CASE("a chunk's layers land on the right tiles and a missing layer stays empty")
+TEST_CASE("a chunk's layers land on the right tiles and a missing zone stays empty")
 {
     Scratch s("studio-test-layers");
 
-    s.write("map/02-01.toml", layer("sprite", 11) + layer("flags", 5));
+    s.write("map/02-01.toml", layer("sprite", 11) + layer("fsprite", 0) + layer("flags", 5));
     MapData map;
     std::string err;
 
@@ -1256,4 +1257,49 @@ TEST_CASE("copying a rectangle pastes NPCs as new NPCs; cutting moves the same o
         respawn = respawn || (std::string(f.name) == "RESPAWN" && f.bit == 4);
     }
     CHECK(respawn); /* Npc::CF_RESPAWN_BIT is the shared list's RESPAWN */
+}
+
+static std::string record_error(const std::string &text, const RecordField *fs, size_t n)
+{
+    TomlTable t;
+    std::string err;
+
+    REQUIRE(toml_parse(text, t, err));
+    return check_record(t, fs, n, err) ? "" : err;
+}
+
+TEST_CASE("the server's rules for a record file")
+{
+    const RecordField *c = character_record, *i = item_record;
+    const size_t nc = std::size(character_record), ni = std::size(item_record);
+
+    CHECK(record_error("used = 1\nname = \"Bob\"\n", c, nc) == "");
+    CHECK(record_error("nonsense = 1\n", c, nc) == "unknown key nonsense");
+    CHECK(record_error("sprite = \"x\"\n", c, nc) == "sprite: expected a number");
+    CHECK(record_error("attrib = [1, 2]\n", c, nc) == "attrib: expected 30 numbers");
+    CHECK(record_error("name = \"" + std::string(41, 'a') + "\"\n", c, nc) ==
+          "name: expected a string of at most 40 bytes");
+    CHECK(record_error("name = \"Bob\"\nname_tail = \"" + std::string(40, 'a') + "\"\n", c, nc) ==
+          "name_tail: expected a string that fits after name");
+    CHECK(record_error("used = 2\n", i, ni) == "");
+}
+
+TEST_CASE("a chunk must hold the three layers and no other key")
+{
+    Scratch s("studio-test-chunk-keys");
+    std::string err;
+    std::vector<ChunkTile> tiles;
+    TomlTable t;
+
+    REQUIRE(toml_parse(layer("sprite", 1) + layer("flags", 2), t, err));
+    CHECK_FALSE(chunk_from_toml(t, tiles, err));
+    CHECK(err == "fsprite: expected 32 rows of 32 numbers");
+    REQUIRE(toml_parse(layer("sprite", 1) + layer("fsprite", 0) + layer("flags", 2) + "extra = 1\n", t, err));
+    CHECK_FALSE(chunk_from_toml(t, tiles, err));
+    CHECK(err == "only sprite, fsprite, flags and zone");
+    int cx = 0, cy = 0;
+    CHECK(parse_chunk_name("07-31.toml", cx, cy));
+    CHECK(cx == 7);
+    CHECK(cy == 31);
+    CHECK_FALSE(parse_chunk_name("32-00.toml", cx, cy));
 }

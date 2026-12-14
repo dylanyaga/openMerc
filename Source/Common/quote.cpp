@@ -16,7 +16,7 @@
  */
 #include <stdio.h>
 
-#include "core/quote.h"
+#include "Common/quote.h"
 
 std::string quote_bytes(const unsigned char *bytes, size_t n, const char *escape_format)
 {

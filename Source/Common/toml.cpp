@@ -19,8 +19,8 @@
 #include <cstdlib>
 #include <string>
 
-#include "storage/toml.h"
-#include "core/quote.h"
+#include "Common/toml.h"
+#include "Common/quote.h"
 
 std::string toml_quote(const unsigned char *bytes, size_t n)
 {

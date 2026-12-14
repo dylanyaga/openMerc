@@ -86,7 +86,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/items/item_mines.cpp src/game/items/item_pentagram.cpp \
 	src/game/items/item_tick.cpp src/game/items/item_step.cpp src/game/items/item_look.cpp \
 	src/game/effects/effect_kind.cpp src/game/effects/effects.cpp src/game/npc/npc_actions.cpp src/game/npc/orders.cpp src/game/npc/driver_generic.cpp \
-	src/game/world/populate.cpp src/core/helper.cpp src/core/quote.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp src/game/skills/identify.cpp src/game/skills/targeted.cpp src/game/skills/targeted_spells.cpp src/game/skills/hostile.cpp src/game/skills/hostile_spells.cpp src/game/skills/spells.cpp src/game/skills/skills.cpp \
+	src/game/world/populate.cpp src/core/helper.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp src/game/skills/identify.cpp src/game/skills/targeted.cpp src/game/skills/targeted_spells.cpp src/game/skills/hostile.cpp src/game/skills/hostile_spells.cpp src/game/skills/spells.cpp src/game/skills/skills.cpp \
 	src/game/npc/conversation.cpp src/game/world/area.cpp src/game/world/path.cpp src/game/world/visibility.cpp src/game/world/map.cpp src/game/session/messages.cpp src/game/characters/stats.cpp src/game/characters/character_rules.cpp src/game/characters/player_rules.cpp src/game/characters/stat.cpp src/game/world/sight.cpp src/game/characters/lookup.cpp src/game/characters/combat.cpp src/game/characters/inventory.cpp src/game/characters/look.cpp src/game/characters/shop.cpp src/game/characters/depot.cpp src/game/characters/creation.cpp src/game/world/placement.cpp src/game/world/tick_counters.cpp src/game/npc/brains/stunrun_brain.cpp \
 	src/game/npc/brains/city_attack_brain.cpp src/game/npc/brains/malte_brain.cpp src/game/npc/lab9.cpp src/core/rdtsc.cpp \
 	src/app/sim.cpp src/app/config.cpp src/app/app.cpp src/app/log.cpp src/app/main.cpp src/app/cli.cpp \
@@ -95,7 +95,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown_brain.cpp src/game/npc/brains/brain_base.cpp src/game/npc/brains/generic_brain.cpp src/game/npc/brains/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard_sight.cpp src/storage/storage.cpp \
 	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
-	src/storage/snapshot.cpp src/storage/toml.cpp src/storage/content.cpp src/web/web.cpp \
+	src/storage/snapshot.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
 	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp src/game/items/item_pool.cpp \
 	src/game/session/ban_list.cpp src/game/world/recipes.cpp src/game/session/name_filter.cpp
@@ -103,7 +103,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
@@ -162,6 +162,14 @@ $(DRIVER_INFO): src/core/itemdrivers.h src/web/admin/driver_info.py
 $(OBJDIR)/src/web/admin/admin_labels.o: $(DRIVER_INFO)
 
 $(OBJDIR)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+
+$(OBJDIR)/common/toml.o: ../Common/toml.cpp ../Common/toml.h ../Common/quote.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+
+$(OBJDIR)/common/quote.o: ../Common/quote.cpp ../Common/quote.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 

@@ -33,6 +33,9 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
     handled = 0;
     image.assign((size_t)MAP_SIZE * MAP_SIZE, 0xff000000u);
     infos.assign(MAX_SPRITE, SpriteInfo());
+    tried.assign(MAX_SPRITE, 0);
+    map_ = &map;
+    files_ = &files;
 
     /* the sprites the map uses */
     std::vector<int> used;
@@ -63,6 +66,7 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
                     return;
                 }
                 infos[(size_t)used[i]] = read_sprite_info(files.path(used[i]));
+                tried[(size_t)used[i]] = 1;
                 handled++;
             }
         };
@@ -87,6 +91,27 @@ void Overview::start(const MapData &map, const SpriteFiles &files)
                 image[(size_t)x + (size_t)y * MAP_SIZE] = blend(floor, object ? &infos[(size_t)object] : nullptr);
             }
         }
+        changes++;
         finished = true;
     });
+}
+
+void Overview::update_tile(int x, int y)
+{
+    if (!finished || !MapData::inside(x, y)) {
+        return;
+    }
+    auto info = [&](int nr) -> const SpriteInfo & {
+        if (nr > 0 && nr < MAX_SPRITE && !tried[(size_t)nr]) {
+            infos[(size_t)nr] = read_sprite_info(files_->path(nr));
+            tried[(size_t)nr] = 1;
+        }
+        return infos[(size_t)nr];
+    };
+    const Tile &t = map_->at(x, y);
+    const int it = map_->item_at(x, y);
+    const int object = t.fsprite ? t.fsprite : it >= 0 ? map_->items[(size_t)it].sprite : 0;
+
+    image[(size_t)x + (size_t)y * MAP_SIZE] = blend(info(t.sprite), object ? &info(object) : nullptr);
+    changes++;
 }

@@ -272,3 +272,29 @@ bool MapData::load(const std::string &dir, std::string &err)
     load_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     return true;
 }
+
+void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &objects)
+{
+    std::vector<int> f(65536, 0), o(65536, 0);
+
+    for (const Tile &t : map.tiles) {
+        f[t.sprite]++;
+        o[t.fsprite]++;
+    }
+    floors.clear();
+    objects.clear();
+    for (int nr = 1; nr < 65536; nr++) {
+        if (f[(size_t)nr]) {
+            floors.push_back({nr, f[(size_t)nr]});
+        }
+        if (o[(size_t)nr]) {
+            objects.push_back({nr, o[(size_t)nr]});
+        }
+    }
+    auto more = [](const SpriteUse &a, const SpriteUse &b) {
+        return a.count != b.count ? a.count > b.count : a.sprite < b.sprite;
+    };
+
+    std::sort(floors.begin(), floors.end(), more);
+    std::sort(objects.begin(), objects.end(), more);
+}

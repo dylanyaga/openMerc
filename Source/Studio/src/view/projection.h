@@ -60,4 +60,14 @@ struct Camera {
     }
 };
 
+/* keeps the camera's middle within the map (and a little beyond) given the map's side in tiles */
+inline void clamp_camera(Camera &c, int map_size)
+{
+    const Vec left = tile_centre(0, 0), right = tile_centre(map_size - 1, map_size - 1);
+    const Vec top = tile_centre(0, map_size - 1), bottom = tile_centre(map_size - 1, 0);
+
+    c.centre.x = std::fmin(std::fmax(c.centre.x, left.x - 64), right.x + 64);
+    c.centre.y = std::fmin(std::fmax(c.centre.y, top.y - 64), bottom.y + 64);
+}
+
 #endif

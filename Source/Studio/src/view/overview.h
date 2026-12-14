@@ -32,6 +32,13 @@ class Overview {
     {
         return image;
     }
+    /* a tile was edited: its pixel is made again (only once done()) */
+    void update_tile(int x, int y);
+    /* counts up with every change of the pixels */
+    uint64_t version() const
+    {
+        return changes;
+    }
 
     /* the colour of a tile from the floor's and the object's info (also for tests) */
     static uint32_t blend(const SpriteInfo &floor, const SpriteInfo *object);
@@ -39,6 +46,10 @@ class Overview {
   private:
     std::vector<uint32_t> image;
     std::vector<SpriteInfo> infos;
+    std::vector<char> tried; /* per sprite: its info was read */
+    const MapData *map_ = nullptr;
+    const SpriteFiles *files_ = nullptr;
+    uint64_t changes = 0;
     std::thread worker;
     std::atomic<bool> finished{false};
     std::atomic<bool> cancel{false};

@@ -39,6 +39,18 @@ bool SpriteFiles::scan(const std::string &gfx, std::string &err)
     return found > 0;
 }
 
+std::vector<int> SpriteFiles::all() const
+{
+    std::vector<int> out;
+
+    for (int nr = 1; nr < (int)folder.size(); nr++) {
+        if (folder[(size_t)nr] >= 0) {
+            out.push_back(nr);
+        }
+    }
+    return out;
+}
+
 std::string SpriteFiles::path(int nr) const
 {
     char name[16];

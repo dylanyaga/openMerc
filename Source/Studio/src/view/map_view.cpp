@@ -94,6 +94,8 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     const bool inside =
             mouse.x >= area.x && mouse.y >= area.y && mouse.x < area.x + area.w && mouse.y < area.y + area.h;
 
+    grabbing = ImGui::IsKeyDown(ImGuiKey_Space) || ImGui::IsMouseDown(ImGuiMouseButton_Middle) ||
+               ImGui::IsMouseDown(ImGuiMouseButton_Right);
     if (mouse_free && inside) {
         if (io.MouseWheel != 0) {
             zoom_by(io.MouseWheel > 0 ? 1 : -1, mouse, mid);
@@ -129,10 +131,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
         }
     }
     /* the map's corners bound the camera */
-    const Vec lo = tile_centre(0, MAP_SIZE - 1), hi = tile_centre(MAP_SIZE - 1, 0);
-
-    camera.centre.x = std::clamp(camera.centre.x, lo.x - 64, hi.x + 64);
-    camera.centre.y = std::clamp(camera.centre.y, lo.y - 64, hi.y + 64);
+    clamp_camera(camera, MAP_SIZE);
 
     hover_x = hover_y = -1;
     if (mouse_free && inside) {
@@ -142,7 +141,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
         if (MapData::inside(tx, ty)) {
             hover_x = tx;
             hover_y = ty;
-            if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
+            if (select_on_click && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
                 ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x == 0 && !dragging) {
                 selected_x = tx;
                 selected_y = ty;
@@ -159,8 +158,13 @@ void MapView::draw(SDL_Renderer *r, SDL_FRect area)
         overview_texture = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, MAP_SIZE, MAP_SIZE);
         if (overview_texture) {
             SDL_UpdateTexture(overview_texture, nullptr, overview.pixels().data(), MAP_SIZE * 4);
+            uploaded_version = overview.version();
             SDL_SetTextureScaleMode(overview_texture, SDL_SCALEMODE_LINEAR);
         }
+    }
+    if (overview_texture && overview.version() != uploaded_version) {
+        SDL_UpdateTexture(overview_texture, nullptr, overview.pixels().data(), MAP_SIZE * 4);
+        uploaded_version = overview.version();
     }
     if (showing_overview()) {
         draw_overview(r, area);
@@ -342,4 +346,18 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
 
     outline(selected_x, selected_y, 255, 220, 0);
     outline(hover_x, hover_y, 255, 255, 255);
+    for (const Marker &m : markers) { /* the rectangle's outline: the four corners of the block of diamonds */
+        const double lx = std::min(m.x0, m.x1) - 0.5, hx = std::max(m.x0, m.x1) + 0.5;
+        const double ly = std::min(m.y0, m.y1) - 0.5, hy = std::max(m.y0, m.y1) + 0.5;
+        const double cx[5] = {lx, hx, hx, lx, lx}, cy[5] = {ly, ly, hy, hy, ly};
+        SDL_FPoint p[5];
+
+        for (int i = 0; i < 5; i++) {
+            const Vec s = camera.to_screen(tile_centre(cx[i], cy[i]), mid);
+
+            p[i] = {(float)s.x, (float)s.y};
+        }
+        SDL_SetRenderDrawColor(r, m.r, m.g, m.b, 255);
+        SDL_RenderLines(r, p, 5);
+    }
 }

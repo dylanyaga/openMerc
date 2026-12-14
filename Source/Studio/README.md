@@ -3,7 +3,10 @@
 The game's editor. This first version loads the whole world from the server's content
 files (`Source/Server/content`: the 1024 map chunks, the placed items, the weather zones)
 and lets you scroll around it, drawn the way the game draws it (isometric, the game's own
-sprites and draw order). Nothing can be edited yet; it only reads.
+sprites and draw order). You can paint the tiles' flags, floor sprite, object sprite and weather
+zone and save the changed chunk files back; they are written exactly as `merc-server
+dump-content` writes them, so a git diff shows only your edits. Load them into a world with
+`merc-server load-content` (server stopped).
 
 Linux, SDL3 + Dear ImGui (`Source/third_party/imgui`).
 
@@ -26,3 +29,21 @@ built; `--content DIR` and `--gfx DIR` point it elsewhere.
 | click | select a tile; the Tile panel shows its sprites, flags, zone and items |
 | Home | back to the town |
 | View menu | grid, zones, a flag tinted over the map |
+
+## Editing
+
+The Tools window (left) picks the tool, what to paint and the value; the Sprites window picks
+a sprite (the floors or objects the map already uses, or every sprite).
+
+| | |
+|---|---|
+| V Select, B Pencil, R Rectangle, F Fill, I Pick | the tools (Pick takes the clicked tile's value, then switches to the Pencil) |
+| Pencil | click or drag: a square of 1x1 to 9x9 tiles |
+| Rectangle | drag |
+| Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
+| Flags | sets or clears one flag bit on the tiles; that flag is tinted on the map while you paint |
+| Object with sprite 0 | removes the object |
+| Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
+| Ctrl+S | writes every changed chunk file into the content folder (a chunk that became empty loses its file) |
+
+Quitting or reloading with unsaved changes asks first.

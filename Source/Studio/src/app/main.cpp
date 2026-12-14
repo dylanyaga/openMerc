@@ -2,13 +2,17 @@
 #include <SDL3/SDL.h>
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <string>
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
+#include "app/panels.h"
+#include "edit/editor.h"
 #include "gfx/sprite_store.h"
+#include "world/chunk_writer.h"
 #include "view/map_view.h"
 #include "world/map_flags.h"
 
@@ -20,6 +24,9 @@ struct Options {
     int at_x = -1, at_y = -1;
     double zoom = 1;
     bool overlay = false, zones = false, grid = false;
+    int click_x = -1, click_y = -1; /* --demo-click X,Y: a click on that tile, for pictures and checks */
+    int brush_sprite = -1, brush_size = 1;
+    std::string tool, layer; /* --tool pencil|rect --layer flags|floor|object: for pictures */
 };
 
 void usage()
@@ -48,6 +55,18 @@ bool parse(int argc, char **argv, Options &o)
             }
         } else if (a == "--zoom" && more) {
             o.zoom = atof(argv[++i]);
+        } else if (a == "--demo-click" && more) {
+            if (sscanf(argv[++i], "%d,%d", &o.click_x, &o.click_y) != 2) {
+                return false;
+            }
+        } else if (a == "--sprite" && more) {
+            o.brush_sprite = atoi(argv[++i]);
+        } else if (a == "--size" && more) {
+            o.brush_size = atoi(argv[++i]);
+        } else if (a == "--tool" && more) {
+            o.tool = argv[++i];
+        } else if (a == "--layer" && more) {
+            o.layer = argv[++i];
         } else if (a == "--overlay") {
             o.overlay = true;
         } else if (a == "--zones") {
@@ -100,47 +119,6 @@ void home_tile(const MapData &map, int &hx, int &hy)
     }
     hx = n ? (int)(sx / n) : MAP_SIZE / 2;
     hy = n ? (int)(sy / n) : MAP_SIZE / 2;
-}
-
-void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
-{
-    if (!MapData::inside(x, y)) {
-        ImGui::TextDisabled("Hover or click a tile.");
-        return;
-    }
-    const Tile &t = map.at(x, y);
-
-    ImGui::Text("Tile %d, %d", x, y);
-    ImGui::TextDisabled("chunk %02d-%02d", x / CHUNK, y / CHUNK);
-    ImGui::Separator();
-    ImGui::Text("floor sprite   %d", t.sprite);
-    ImGui::Text("object sprite  %d", t.fsprite);
-    ImGui::Text("flags          0x%08x", t.flags);
-    ImGui::TextWrapped("%s", t.flags ? flag_names(t.flags).c_str() : "(none)");
-    auto zone = map.zones.find(t.zone);
-
-    if (t.zone) {
-        ImGui::Text("zone           %d %s", t.zone, zone != map.zones.end() ? zone->second.c_str() : "");
-    }
-    for (int it = map.item_at(x, y); it >= 0; it = map.items[(size_t)it].next) {
-        const PlacedItem &p = map.items[(size_t)it];
-
-        ImGui::Separator();
-        ImGui::Text("item %d: %s", p.number, p.name.c_str());
-        ImGui::Text("sprite %d", p.sprite);
-    }
-    ImGui::Separator();
-    const int shown[2] = {t.sprite, t.fsprite};
-
-    for (int nr : shown) {
-        const Sprite *s = store.get(nr);
-
-        if (s) {
-            ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * 2, (float)s->h * 2));
-            ImGui::SameLine();
-        }
-    }
-    ImGui::NewLine();
 }
 
 } // namespace
@@ -201,28 +179,95 @@ int main(int argc, char **argv)
         SpriteStore store(renderer, files);
         Overview overview;
         MapView view(map, store, overview);
+        Editor editor(map);
+        PanelState panels;
         int home_x, home_y;
 
         overview.start(map, files);
+        sprite_usage(map, panels.floors, panels.objects);
+        panels.all = files.all();
         home_tile(map, home_x, home_y);
         view.options.grid = opt.grid;
-        view.options.overlay = opt.overlay;
         view.options.zone_overlay = opt.zones;
+        bool user_overlay = opt.overlay; /* the menu's flag overlay; painting flags shows its flag on top of that */
         view.camera.zoom = opt.zoom;
         view.centre_on(opt.at_x >= 0 ? opt.at_x : home_x, opt.at_y >= 0 ? opt.at_y : home_y);
+        if (!opt.tool.empty()) { /* --tool and --layer: for pictures */
+            editor.brush.tool = opt.tool == "pencil" ? Tool::Pencil : Tool::Rect;
+            editor.brush.layer = opt.layer == "floor"    ? Layer::Floor
+                                 : opt.layer == "object" ? Layer::Object
+                                                         : Layer::Flags;
+            panels.picker_open = false;
+            if (opt.brush_sprite >= 0) {
+                editor.brush.sprite = opt.brush_sprite;
+            }
+            editor.brush.size = opt.brush_size;
+        }
 
-        bool running = true;
-        int frame = 0;
+        enum class Pending {
+            None,
+            Quit,
+            Reload
+        };
+        Pending pending = Pending::None;
+        bool open_question = false; /* opened where the popup is, not inside a menu's ID scope */
+        bool running = true, was_dirty = false;
+        const float io_width = 1600, io_height = 900; /* the window's size, for the demo click */
+        int demo = 0;                                 /* frames since the overview was done */
+        int frame = 0, rect_x = -1, rect_y = -1;
         Uint64 last = SDL_GetTicksNS();
-        double fps = 0;
+        double fps = 0, message_until = 0;
+        std::string message;
+        auto say = [&](const std::string &text) {
+            message = text;
+            message_until = (double)SDL_GetTicks() / 1000 + 6;
+        };
+        auto save = [&]() {
+            int written = 0;
+
+            if (editor.save(opt.content, err, written)) {
+                say("saved " + std::to_string(written) + " chunk files");
+                return true;
+            }
+            say("save failed: " + err);
+            return false;
+        };
+        auto reload = [&]() {
+            MapData fresh;
+
+            if (fresh.load(opt.content, err)) {
+                overview.stop();
+                map = std::move(fresh);
+                editor.reset();
+                overview.start(map, files);
+                sprite_usage(map, panels.floors, panels.objects);
+                say("reloaded");
+            } else {
+                say(err);
+            }
+        };
+        /* quit or reload: asks first when there are unsaved changes */
+        auto request = [&](Pending what) {
+            if (!editor.dirty()) {
+                if (what == Pending::Quit) {
+                    running = false;
+                } else {
+                    reload();
+                }
+                return;
+            }
+            pending = what;
+            open_question = true;
+        };
 
         while (running) {
             SDL_Event e;
+            bool quit_asked = false;
 
             while (SDL_PollEvent(&e)) {
                 ImGui_ImplSDL3_ProcessEvent(&e);
                 if (e.type == SDL_EVENT_QUIT) {
-                    running = false;
+                    quit_asked = true;
                 }
             }
             const Uint64 now = SDL_GetTicksNS();
@@ -233,25 +278,47 @@ int main(int argc, char **argv)
 
             ImGui_ImplSDLRenderer3_NewFrame();
             ImGui_ImplSDL3_NewFrame();
+            if (overview.done() && demo < 100) {
+                demo++;
+            }
+            if (opt.click_x >= 0 && demo >= 3 && demo <= 5) { /* the demo click: move, press, release */
+                const Vec at = view.camera.to_screen(tile_centre(opt.click_x, opt.click_y),
+                                                     {io_width / 2, (float)19 + (io_height - 19 - 25) / 2});
+
+                ImGui::GetIO().AddMousePosEvent((float)at.x, (float)at.y);
+                if (demo >= 4) {
+                    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, demo == 4);
+                }
+            }
             ImGui::NewFrame();
 
             ImGuiIO &io = ImGui::GetIO();
             const float menu_h = ImGui::GetFrameHeight(), bar_h = ImGui::GetFrameHeight() + 6;
+            Brush &brush = editor.brush;
+            const bool typing = io.WantTextInput;
 
+            if (quit_asked) {
+                request(Pending::Quit);
+            }
             if (ImGui::BeginMainMenuBar()) {
                 if (ImGui::BeginMenu("File")) {
+                    if (ImGui::MenuItem("Save", "Ctrl+S", false, editor.dirty())) {
+                        save();
+                    }
                     if (ImGui::MenuItem("Reload from content")) {
-                        MapData fresh;
-
-                        if (fresh.load(opt.content, err)) {
-                            map = std::move(fresh);
-                            overview.start(map, files);
-                        } else {
-                            fprintf(stderr, "%s\n", err.c_str());
-                        }
+                        request(Pending::Reload);
                     }
                     if (ImGui::MenuItem("Quit", "Ctrl+Q")) {
-                        running = false;
+                        request(Pending::Quit);
+                    }
+                    ImGui::EndMenu();
+                }
+                if (ImGui::BeginMenu("Edit")) {
+                    if (ImGui::MenuItem("Undo", "Ctrl+Z", false, editor.can_undo())) {
+                        editor.undo();
+                    }
+                    if (ImGui::MenuItem("Redo", "Ctrl+Y", false, editor.can_redo())) {
+                        editor.redo();
                     }
                     ImGui::EndMenu();
                 }
@@ -259,16 +326,17 @@ int main(int argc, char **argv)
                     ImGui::MenuItem("Grid (zoom 1 and up)", nullptr, &view.options.grid);
                     ImGui::MenuItem("Overview picture", nullptr, &view.options.force_overview);
                     ImGui::MenuItem("Zones", nullptr, &view.options.zone_overlay);
-                    ImGui::MenuItem("Flag overlay", nullptr, &view.options.overlay);
+                    ImGui::MenuItem("Flag overlay", nullptr, &user_overlay);
                     if (ImGui::BeginMenu("Flag shown")) {
                         for (const FlagInfo &f : map_flag_table()) {
                             if (ImGui::MenuItem(f.name, f.meaning, view.options.overlay_bit == f.bit)) {
                                 view.options.overlay_bit = f.bit;
-                                view.options.overlay = true;
+                                user_overlay = true;
                             }
                         }
                         ImGui::EndMenu();
                     }
+                    ImGui::MenuItem("Sprite picker", nullptr, &panels.picker_open);
                     if (ImGui::MenuItem("Go to the town", "Home")) {
                         view.centre_on(home_x, home_y);
                     }
@@ -276,17 +344,47 @@ int main(int argc, char **argv)
                 }
                 ImGui::EndMainMenuBar();
             }
+
+            /* keys */
             if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Q, false)) {
-                running = false;
+                request(Pending::Quit);
             }
-            if (!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Home, false)) {
-                view.centre_on(home_x, home_y);
+            if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false) && editor.dirty()) {
+                save();
+            }
+            if (!typing) {
+                if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z)) {
+                    io.KeyShift ? editor.redo() : editor.undo();
+                }
+                if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y)) {
+                    editor.redo();
+                }
+                if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) {
+                    view.centre_on(home_x, home_y);
+                }
+                if (!io.KeyCtrl) {
+                    const struct {
+                        ImGuiKey key;
+                        Tool tool;
+                    } keys[] = {{ImGuiKey_V, Tool::Select},
+                                {ImGuiKey_B, Tool::Pencil},
+                                {ImGuiKey_R, Tool::Rect},
+                                {ImGuiKey_F, Tool::Fill},
+                                {ImGuiKey_I, Tool::Pick}};
+
+                    for (const auto &k : keys) {
+                        if (ImGui::IsKeyPressed(k.key, false)) {
+                            brush.tool = k.tool;
+                        }
+                    }
+                }
             }
 
             const SDL_FRect area = {0, menu_h, io.DisplaySize.x, io.DisplaySize.y - menu_h - bar_h};
+            const bool paint_tool = brush.tool != Tool::Select;
 
-            ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 280, menu_h + 8), ImGuiCond_FirstUseEver);
-            ImGui::SetNextWindowSize(ImVec2(270, 360), ImGuiCond_FirstUseEver);
+            ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 290, menu_h + 8), ImGuiCond_FirstUseEver);
+            ImGui::SetNextWindowSize(ImVec2(280, 330), ImGuiCond_FirstUseEver);
             if (ImGui::Begin("Tile")) {
                 const bool hovering = view.hover_x >= 0;
 
@@ -294,6 +392,19 @@ int main(int argc, char **argv)
                            hovering ? view.hover_y : view.selected_y);
             }
             ImGui::End();
+
+            ImGui::SetNextWindowPos(ImVec2(10, menu_h + 8), ImGuiCond_FirstUseEver);
+            ImGui::SetNextWindowSize(ImVec2(260, 400), ImGuiCond_FirstUseEver);
+            bool save_pressed = false;
+
+            if (ImGui::Begin("Tools")) {
+                save_pressed = tool_panel(editor, map, store, panels);
+            }
+            ImGui::End();
+            if (save_pressed) {
+                save();
+            }
+            sprite_picker(editor, store, panels);
 
             ImGui::SetNextWindowPos(ImVec2(0, io.DisplaySize.y - bar_h));
             ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, bar_h));
@@ -312,28 +423,132 @@ int main(int argc, char **argv)
                             map.load_seconds);
                 ImGui::SameLine(0, 24);
                 if (!overview.done()) {
-                    ImGui::Text("overview %d%%", (int)(overview.progress() * 100));
+                    ImGui::Text("overview %d%% (painting waits for it)", (int)(overview.progress() * 100));
                 } else {
                     ImGui::TextUnformatted("overview ready");
                 }
                 ImGui::SameLine(0, 24);
                 ImGui::Text("%.0f fps", fps);
+                if (!message.empty() && (double)SDL_GetTicks() / 1000 < message_until) {
+                    ImGui::SameLine(0, 24);
+                    ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", message.c_str());
+                }
             }
             ImGui::End();
 
+            /* the unsaved-changes question */
+            if (open_question) {
+                ImGui::OpenPopup("Unsaved changes");
+                open_question = false;
+            }
+            if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::Text("%d chunk files have changes that are not saved.", editor.dirty_chunks());
+                auto done_with = [&](bool saved_or_discarded) {
+                    ImGui::CloseCurrentPopup();
+                    if (saved_or_discarded) {
+                        if (pending == Pending::Quit) {
+                            running = false;
+                        } else if (pending == Pending::Reload) {
+                            reload();
+                        }
+                    }
+                    pending = Pending::None;
+                };
+
+                if (ImGui::Button("Save")) {
+                    done_with(save());
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Discard")) {
+                    done_with(true);
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel")) {
+                    done_with(false);
+                }
+                ImGui::EndPopup();
+            }
+
+            /* the map: what the view shows and what the mouse paints */
+            view.options.overlay = user_overlay || (paint_tool && brush.layer == Layer::Flags);
+            if (paint_tool && brush.layer == Layer::Flags) {
+                view.options.overlay_bit = brush.flag_bit;
+            }
+            view.select_on_click = !paint_tool;
             view.update(area, !io.WantCaptureMouse, dt);
+            view.markers.clear();
+
+            const bool can_paint = overview.done() && !view.grabbing;
+            const bool over_map = !io.WantCaptureMouse && view.hover_x >= 0;
+
+            if (editor.stroking() && (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || view.grabbing)) {
+                editor.end_stroke();
+            }
+            if (rect_x >= 0 && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                if (over_map && can_paint) {
+                    editor.paint_rect(rect_x, rect_y, view.hover_x, view.hover_y);
+                }
+                rect_x = rect_y = -1;
+            }
+            if (paint_tool && can_paint && over_map) {
+                const bool pressed = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+
+                switch (brush.tool) {
+                case Tool::Pencil:
+                    if (pressed) {
+                        editor.begin_stroke();
+                    }
+                    if (editor.stroking()) {
+                        editor.stroke_to(view.hover_x, view.hover_y);
+                    }
+                    break;
+                case Tool::Rect:
+                    if (pressed) {
+                        rect_x = view.hover_x;
+                        rect_y = view.hover_y;
+                    }
+                    break;
+                case Tool::Fill:
+                    if (pressed && !editor.fill(view.hover_x, view.hover_y, err)) {
+                        say(err);
+                    }
+                    break;
+                case Tool::Pick:
+                    if (pressed) {
+                        editor.pick(view.hover_x, view.hover_y);
+                        brush.tool = Tool::Pencil;
+                    }
+                    break;
+                case Tool::Select:
+                    break;
+                }
+            }
+            if (over_map && paint_tool) { /* the outline of what the next click paints */
+                const int n = brush.tool == Tool::Pencil ? std::clamp(brush.size, 1, 9) : 1;
+
+                if (rect_x >= 0) {
+                    view.markers.push_back({rect_x, rect_y, view.hover_x, view.hover_y, 255, 200, 0});
+                } else {
+                    view.markers.push_back({view.hover_x - (n - 1) / 2, view.hover_y - (n - 1) / 2,
+                                            view.hover_x + n / 2, view.hover_y + n / 2, 255, 200, 0});
+                }
+            }
+            for (int index : editor.take_changed()) { /* the overview follows the edits */
+                overview.update_tile(index % MAP_SIZE, index / MAP_SIZE);
+            }
+            if (editor.dirty() != was_dirty) {
+                was_dirty = editor.dirty();
+                SDL_SetWindowTitle(window, was_dirty ? "openMerc Studio *" : "openMerc Studio");
+            }
 
             ImGui::Render();
             SDL_SetRenderDrawColor(renderer, 18, 18, 24, 255);
             SDL_RenderClear(renderer);
             view.draw(renderer, area);
-            if (view.showing_overview() && !overview.done()) {
-                /* nothing to show yet: the status bar tells the progress */
-            }
             ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
 
             frame++;
-            if (!opt.screenshot.empty() && frame >= 6 && overview.done()) {
+            if (!opt.screenshot.empty() && frame >= 6 && overview.done() && (opt.click_x < 0 || demo >= 12)) {
                 SDL_Surface *shot = SDL_RenderReadPixels(renderer, nullptr);
 
                 if (shot) {
@@ -345,6 +560,7 @@ int main(int argc, char **argv)
             }
             SDL_RenderPresent(renderer);
         }
+        overview.stop();
     }
     ImGui_ImplSDLRenderer3_Shutdown();
     ImGui_ImplSDL3_Shutdown();

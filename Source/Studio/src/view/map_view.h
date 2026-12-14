@@ -4,6 +4,7 @@
 #define STUDIO_MAP_VIEW_H
 
 #include <SDL3/SDL.h>
+#include <vector>
 #include "gfx/sprite_store.h"
 #include "view/overview.h"
 #include "view/projection.h"
@@ -26,6 +27,15 @@ class MapView {
     Camera camera;
     int hover_x = -1, hover_y = -1; /* the tile under the cursor, -1 when none */
     int selected_x = -1, selected_y = -1;
+    bool select_on_click = true; /* a click selects the tile (off while a paint tool uses the click) */
+    bool grabbing = false;       /* the map is being dragged (the click is not a paint) */
+
+    /* a rectangle of tiles drawn as an outline over the map (the brush, a dragged rectangle) */
+    struct Marker {
+        int x0, y0, x1, y1;
+        Uint8 r, g, b;
+    };
+    std::vector<Marker> markers;
 
     /* the camera on tile (x, y) */
     void centre_on(int x, int y);
@@ -42,6 +52,7 @@ class MapView {
     Overview &overview;
     SDL_Texture *overview_texture = nullptr;
     bool dragging = false;
+    uint64_t uploaded_version = 0;
 
     void draw_tiles(SDL_Renderer *r, SDL_FRect area);
     void draw_overview(SDL_Renderer *r, SDL_FRect area);

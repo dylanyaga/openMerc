@@ -25,6 +25,8 @@ class SpriteFiles {
     {
         return found;
     }
+    /* the numbers of all sprites that have a file, ascending */
+    std::vector<int> all() const;
 
   private:
     std::string root;

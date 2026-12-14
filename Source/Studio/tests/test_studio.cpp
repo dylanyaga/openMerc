@@ -4,9 +4,11 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include "edit/editor.h"
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
+#include "world/chunk_writer.h"
 #include "world/map_data.h"
 #include "world/map_flags.h"
 
@@ -278,4 +280,293 @@ TEST_CASE("an object covers the floor's colour in proportion to what it covers")
     CHECK(Overview::blend(floor, &wall) == 0xff329632u); /* half way */
     wall.coverage = 0;
     CHECK(Overview::blend(floor, &wall) == 0xff00c800u);
+}
+
+namespace {
+
+std::string slurp(const fs::path &p)
+{
+    std::ifstream f(p, std::ios::binary);
+    std::string s{std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
+
+    return s;
+}
+
+} // namespace
+
+TEST_CASE("every chunk is written back byte for byte as the server wrote it")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    int checked = 0;
+
+    for (int cy = 0; cy < 32; cy++) {
+        for (int cx = 0; cx < 32; cx++) {
+            char name[32];
+            bool empty;
+
+            snprintf(name, sizeof(name), "%02d-%02d.toml", cx, cy);
+            const std::string text = chunk_text(map, cx, cy, empty);
+            const fs::path file = fs::path(CONTENT) / "map" / name;
+
+            if (fs::exists(file)) {
+                CHECK_FALSE(empty);
+                CHECK(text == slurp(file));
+                checked++;
+            } else {
+                CHECK(empty);
+            }
+        }
+    }
+    CHECK(checked == 1024);
+}
+
+TEST_CASE("editing: a pencil stroke is one undo step and undo and redo restore the tiles")
+{
+    MapData map;
+    Editor ed(map);
+
+    ed.brush.tool = Tool::Pencil;
+    ed.brush.layer = Layer::Floor;
+    ed.brush.sprite = 77;
+    ed.brush.size = 1;
+    ed.begin_stroke();
+    ed.stroke_to(10, 10);
+    ed.stroke_to(14, 10); /* a fast drag: the tiles between are painted too */
+    ed.end_stroke();
+    for (int x = 10; x <= 14; x++) {
+        CHECK(map.at(x, 10).sprite == 77);
+    }
+    CHECK(map.at(15, 10).sprite == 0);
+    CHECK(ed.dirty_chunks() == 1);
+    CHECK(ed.undo());
+    for (int x = 10; x <= 14; x++) {
+        CHECK(map.at(x, 10).sprite == 0);
+    }
+    CHECK_FALSE(ed.can_undo());
+    CHECK(ed.redo());
+    CHECK(map.at(12, 10).sprite == 77);
+    CHECK_FALSE(ed.can_redo());
+}
+
+TEST_CASE("editing: a new change drops the redo steps")
+{
+    MapData map;
+    Editor ed(map);
+
+    ed.brush.layer = Layer::Zone;
+    ed.brush.zone = 3;
+    ed.paint_rect(0, 0, 1, 1);
+    ed.undo();
+    CHECK(ed.can_redo());
+    ed.paint_rect(5, 5, 5, 5);
+    CHECK_FALSE(ed.can_redo());
+    CHECK(map.at(5, 5).zone == 3);
+    CHECK(map.at(0, 0).zone == 0);
+}
+
+TEST_CASE("editing: the pencil's square is centred and cut at the map's edge")
+{
+    MapData map;
+    Editor ed(map);
+
+    ed.brush.layer = Layer::Object;
+    ed.brush.sprite = 9;
+    ed.brush.size = 3;
+    ed.begin_stroke();
+    ed.stroke_to(0, 0);
+    ed.end_stroke();
+    CHECK(map.at(0, 0).fsprite == 9);
+    CHECK(map.at(1, 1).fsprite == 9);
+    CHECK(map.at(2, 2).fsprite == 0);
+    ed.brush.size = 4; /* even sizes reach one more tile to the high side */
+    ed.begin_stroke();
+    ed.stroke_to(10, 10);
+    ed.end_stroke();
+    CHECK(map.at(9, 9).fsprite == 9);
+    CHECK(map.at(12, 12).fsprite == 9);
+    CHECK(map.at(8, 8).fsprite == 0);
+    CHECK(map.at(13, 13).fsprite == 0);
+}
+
+TEST_CASE("editing: flags are set and cleared bit by bit and leave the others alone")
+{
+    MapData map;
+    Editor ed(map);
+
+    map.tiles[0].flags = 0x8000u | 4;
+    ed.brush.layer = Layer::Flags;
+    ed.brush.flag_bit = 0;
+    ed.brush.flag_on = true;
+    ed.paint_rect(0, 0, 2, 0);
+    CHECK(map.at(0, 0).flags == (0x8000u | 4 | 1));
+    CHECK(map.at(2, 0).flags == 1);
+    ed.brush.flag_on = false;
+    ed.paint_rect(0, 0, 0, 0);
+    CHECK(map.at(0, 0).flags == (0x8000u | 4));
+    ed.brush.flag_bit = 31;
+    ed.brush.flag_on = true;
+    ed.paint_rect(1, 0, 1, 0);
+    CHECK(map.at(1, 0).flags == (1u | 0x80000000u));
+}
+
+TEST_CASE("editing: a fill takes the connected tiles that hold the same value and no others")
+{
+    MapData map;
+    Editor ed(map);
+
+    for (int y = 0; y < 6; y++) { /* a wall of sprite 5 at x = 3 splits the strip 0..5 */
+        map.tiles[(size_t)(3 + y * MAP_SIZE)].sprite = 5;
+    }
+    for (int x = 0; x < 3; x++) {
+        for (int y = 0; y < 6; y++) {
+            map.tiles[(size_t)(x + y * MAP_SIZE)].sprite = 1;
+        }
+    }
+    ed.brush.layer = Layer::Floor;
+    ed.brush.sprite = 2;
+    std::string err;
+
+    REQUIRE(ed.fill(0, 0, err));
+    CHECK(map.at(2, 5).sprite == 2);
+    CHECK(map.at(3, 0).sprite == 5);
+    CHECK(map.at(4, 0).sprite == 0);
+    CHECK(ed.undo());
+    CHECK(map.at(2, 5).sprite == 1);
+}
+
+TEST_CASE("editing: a fill of too large a region is refused and changes nothing")
+{
+    MapData map;
+    Editor ed(map);
+
+    ed.brush.layer = Layer::Floor;
+    ed.brush.sprite = 2;
+    std::string err;
+
+    CHECK_FALSE(ed.fill(500, 500, err)); /* the whole empty map is one region */
+    CHECK(err.find("larger") != std::string::npos);
+    CHECK(map.at(500, 500).sprite == 0);
+    CHECK_FALSE(ed.dirty());
+}
+
+TEST_CASE("editing: the eyedropper takes the value of the current layer")
+{
+    MapData map;
+    Editor ed(map);
+
+    map.tiles[(size_t)(5 + 5 * MAP_SIZE)].sprite = 40;
+    map.tiles[(size_t)(5 + 5 * MAP_SIZE)].fsprite = 41;
+    map.tiles[(size_t)(5 + 5 * MAP_SIZE)].zone = 2;
+    ed.brush.layer = Layer::Floor;
+    ed.pick(5, 5);
+    CHECK(ed.brush.sprite == 40);
+    ed.brush.layer = Layer::Object;
+    ed.pick(5, 5);
+    CHECK(ed.brush.sprite == 41);
+    ed.brush.layer = Layer::Zone;
+    ed.pick(5, 5);
+    CHECK(ed.brush.zone == 2);
+}
+
+TEST_CASE("saving writes only the changed chunks, and loading them again gives the edit")
+{
+    Scratch s("studio-test-save");
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    fs::create_directories(s.dir / "map");
+    for (int c : {0, 1}) { /* a copy of two chunk files */
+        char name[32];
+
+        snprintf(name, sizeof(name), "%02d-00.toml", c);
+        fs::copy_file(fs::path(CONTENT) / "map" / name, s.dir / "map" / name);
+    }
+    const std::string before = slurp(s.dir / "map" / "01-00.toml");
+    Editor ed(map);
+
+    ed.brush.layer = Layer::Flags;
+    ed.brush.flag_bit = 12;
+    ed.paint_rect(3, 4, 5, 4);
+    REQUIRE(ed.dirty_chunks() == 1);
+    int written = 0;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK(written == 1);
+    CHECK_FALSE(ed.dirty());
+    CHECK(slurp(s.dir / "map" / "01-00.toml") == before); /* untouched */
+    CHECK(slurp(s.dir / "map" / "00-00.toml") != slurp(fs::path(CONTENT) / "map" / "00-00.toml"));
+    CHECK_FALSE(fs::exists(s.dir / "map" / "00-00.toml.tmp"));
+    MapData again;
+
+    REQUIRE(again.load(s.dir.string(), err));
+    CHECK(again.at(3, 4).flags == (map.at(3, 4).flags));
+    CHECK((again.at(5, 4).flags >> 12 & 1) == 1);
+    CHECK((again.at(6, 4).flags >> 12 & 1) == (map.at(6, 4).flags >> 12 & 1));
+}
+
+TEST_CASE("saving a chunk that became empty removes its file")
+{
+    Scratch s("studio-test-empty");
+    MapData map;
+    std::string err;
+
+    map.tiles[0].sprite = 5;
+    Editor ed(map);
+
+    ed.brush.layer = Layer::Floor;
+    ed.brush.sprite = 5;
+    ed.paint_rect(1, 0, 1, 0); /* dirty chunk 0 */
+    int written;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(fs::exists(s.dir / "map" / "00-00.toml"));
+    ed.brush.sprite = 0;
+    ed.paint_rect(0, 0, 1, 0);
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK_FALSE(fs::exists(s.dir / "map" / "00-00.toml"));
+}
+
+TEST_CASE("sprite usage lists the sprites by how often the map uses them")
+{
+    MapData map;
+
+    map.tiles[0].sprite = 7;
+    map.tiles[1].sprite = 7;
+    map.tiles[2].sprite = 3;
+    map.tiles[3].fsprite = 9;
+    std::vector<SpriteUse> floors, objects;
+
+    sprite_usage(map, floors, objects);
+    REQUIRE(floors.size() == 2);
+    CHECK(floors[0].sprite == 7);
+    CHECK(floors[0].count == 2);
+    CHECK(floors[1].sprite == 3);
+    REQUIRE(objects.size() == 1);
+    CHECK(objects[0].sprite == 9);
+}
+
+TEST_CASE("the camera may rest on every tile of the map and not far outside it")
+{
+    for (int y : {0, 300, 1023}) {
+        for (int x : {0, 512, 1023}) {
+            Camera cam;
+
+            cam.centre = tile_centre(x, y);
+            const Vec was = cam.centre;
+
+            clamp_camera(cam, 1024);
+            CHECK(cam.centre.x == was.x);
+            CHECK(cam.centre.y == was.y);
+        }
+    }
+    Camera far;
+
+    far.centre = {1e6, -1e6};
+    clamp_camera(far, 1024);
+    CHECK(far.centre.x == tile_centre(1023, 1023).x + 64);
+    CHECK(far.centre.y == tile_centre(0, 1023).y - 64);
 }

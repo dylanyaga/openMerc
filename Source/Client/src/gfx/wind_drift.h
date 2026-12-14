@@ -71,6 +71,15 @@ struct WindDrift {
         return -MAX_SLANT * screen_x * force;
     }
 
+    /* which way the wind pushes things on the screen, -1 (to the left) .. 1 (to the right), full from half strength */
+    float lean() const
+    {
+        const float rad = direction * 0.01745329f;
+        const float screen_x = (std::cos(rad) + std::sin(rad)) * 0.70710678f;
+
+        return screen_x * (strength >= 50.0f ? 1.0f : strength / 50.0f);
+    }
+
     static constexpr float TURN_RATE = 20.0f;  /* degrees a second the drawn direction follows the told one */
     static constexpr float BUILD_RATE = 8.0f;  /* percent a second the drawn strength follows */
     static constexpr float SPEED_CALM = 0.15f; /* the clouds' speed with no wind, and the gain with a gale */

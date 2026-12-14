@@ -19,6 +19,7 @@
 #include "core/client.h"
 #include "game/draw_list.h"
 #include "game/layout.h"
+#include "game/sway.h"
 #include "game/panel_draw.h"
 #include "app/client_root.h"
 
@@ -78,8 +79,9 @@ int mapxy_rand(int x, int y, int dur)
 
 struct Gatherer {
     DrawList &list;
-    bool snowy = false; /* snow lies somewhere in the view (GPU only: the sprites carry how much in their effect) */
-    int ch_now = 0;     /* (add() leaves items to the tile) the character number of the tile object() is gathering */
+    bool swaying = false; /* plants move in the wind (GPU only: the sprites carry how in their effect) */
+    bool snowy = false;   /* snow lies somewhere in the view (GPU only: the sprites carry how much in their effect) */
+    int ch_now = 0;       /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
     void add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
     {
@@ -205,6 +207,10 @@ void Gatherer::object(int x, int y)
        carries a flag (bit 10) and how deep the snow lies (bits 20..27); sprite.frag whitens the sprite's top. */
     if (snowy && !(t.flags & (ROOFED | WARM)) && client().world.snow_depth.at(m) >= 10) {
         tmp |= (1 << 10) | (client().world.snow_depth.at(m) << 20);
+    }
+
+    if (swaying) {
+        tmp |= (int)sway_bits(t.obj1, t.x, t.y);
     }
 
     // object
@@ -375,6 +381,7 @@ void gather_world(DrawList &list, int init, bool with_margin)
 {
     Gatherer g{list};
 
+    g.swaying = with_margin;
     g.snowy = with_margin && client().world.snowcover.any();
     int x, y;
     const int lo = with_margin ? 0 : VIEW_MARGIN, hix = TILEX - lo, hiy = TILEY - lo;

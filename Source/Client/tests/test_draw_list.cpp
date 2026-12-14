@@ -21,6 +21,7 @@
 #include "interface_doubles.h"
 
 #include "game/draw_list.h"
+#include "game/sway.h"
 #include "game/world_copy.h"
 
 /* the look table lives in engine.cpp; the tests link stubs (lookup() is test_input.cpp's, always "") */
@@ -614,4 +615,39 @@ TEST_CASE("snow depth: the snow on a tile follows the zone's, melts under a warm
     t[m].flags |= ROOFED; /* under a roof there is none */
     tick(1);
     CHECK(client().world.snow_depth.at(m) == 0);
+}
+
+TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls and a renderer without margin do not")
+{
+    DrawList l, plain;
+    cmap *t = fresh_map();
+    const int tree_at = 6 + 6 * MAPX, bush_at = 7 + 6 * MAPX, flower_at = 8 + 6 * MAPX, wall_at = 9 + 6 * MAPX;
+
+    client().settings.do_shadow = 0;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].x = (unsigned short)(100 + n % MAPX);
+        t[n].y = (unsigned short)(100 + n / MAPX);
+    }
+    t[tree_at].obj1 = 1238;
+    t[bush_at].obj1 = 1112;
+    t[flower_at].obj1 = 336;
+    t[wall_at].obj1 = 20000;
+    gather_world(l, 1);
+
+    auto group_of = [&](const DrawList &list, int sprite) {
+        for (const DrawItem &it : list.items) {
+            if (it.kind == DrawItem::Sprite && it.nr == sprite) {
+                return (unsigned)it.effect >> SWAY_SHIFT & 3u;
+            }
+        }
+        return 99u;
+    };
+    CHECK(group_of(l, 1238) == SWAY_TREE);
+    CHECK(group_of(l, 1112) == SWAY_BUSH);
+    CHECK(group_of(l, 336) == SWAY_PLANT);
+    CHECK(group_of(l, 20000) == 0);
+
+    gather_world(plain, 1, false);
+    CHECK(group_of(plain, 1238) == 0);
 }

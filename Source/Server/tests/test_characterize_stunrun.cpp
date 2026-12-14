@@ -222,5 +222,5 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
     CHECK(n.left_home > 5);
     CHECK(n.reached_entry > 5);
     CHECK(n.came_home > 5);
-    CHECK(d.h == 13075787668299460564ULL);
+    CHECK(d.h == 17057427845284040652ULL);
 }

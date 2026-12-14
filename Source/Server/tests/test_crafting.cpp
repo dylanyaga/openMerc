@@ -244,35 +244,35 @@ TEST_CASE("crafting: potions and herbs, every pair")
 {
     Crafting k;
     k.all(IDR_POTION);
-    CHECK(k.d.h == 6950214725537209388ULL);
+    CHECK(k.d.h == 4370861567208933576ULL);
 }
 
 TEST_CASE("crafting: necklaces and lizard's teeth, every pair")
 {
     Crafting k;
     k.all(IDR_NECKLACE);
-    CHECK(k.d.h == 6371991714371077576ULL);
+    CHECK(k.d.h == 8016337366075117844ULL);
 }
 
 TEST_CASE("crafting: ring parts and gems, every pair")
 {
     Crafting k;
     k.all(IDR_RINGPART);
-    CHECK(k.d.h == 4260942029606462373ULL);
+    CHECK(k.d.h == 6850754416159811363ULL);
 }
 
 TEST_CASE("crafting: amulet parts, every pair")
 {
     Crafting k;
     k.all(IDR_AMULETPART);
-    CHECK(k.d.h == 12657671915551586989ULL);
+    CHECK(k.d.h == 5223936563628124345ULL);
 }
 
 TEST_CASE("crafting: lab 8 key parts, every pair")
 {
     Crafting k;
     k.all(IDR_LAB8KEY);
-    CHECK(k.d.h == 16221442452105769234ULL);
+    CHECK(k.d.h == 11224322280963860334ULL);
 }
 
 TEST_CASE("crafting: eye collectors, every eye, and filled up")
@@ -318,7 +318,7 @@ TEST_CASE("crafting: eye collectors, every eye, and filled up")
             k.d.add(world.chars[litan].citem);
         }
     }
-    CHECK(k.d.h == 8632178009508587637ULL);
+    CHECK(k.d.h == 13683361249410636903ULL);
 }
 
 TEST_CASE("crafting: soulstones with everything that goes into one")
@@ -357,7 +357,7 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 5015777906461681828ULL);
+    CHECK(k.d.h == 17808570374366085492ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")

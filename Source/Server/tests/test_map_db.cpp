@@ -129,6 +129,9 @@ TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere an
     REQUIRE(t.db.exec("DROP TABLE zone_effects"));
     REQUIRE(t.db.exec("DROP TABLE areas"));
     REQUIRE(t.db.exec("DROP TABLE zones"));
+    for (const char *table : {"characters", "items", "char_templates", "item_templates"}) { /* schema 15: no alpha */
+        REQUIRE(t.db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN alpha").c_str()));
+    }
     REQUIRE(t.db.set_user_version(8));
     std::string msg;
     REQUIRE(db_migrate(t.db, msg));

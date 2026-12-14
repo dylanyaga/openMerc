@@ -167,6 +167,9 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
     REQUIRE(t.db.exec("DROP TABLE zone_effects"));
     REQUIRE(t.db.exec("ALTER TABLE zones ADD COLUMN fog INTEGER NOT NULL DEFAULT 0"));
     REQUIRE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (1, 'Foggy', 60), (2, 'Clear', 0)"));
+    for (const char *table : {"characters", "items", "char_templates", "item_templates"}) { /* schema 15: no alpha */
+        REQUIRE(t.db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN alpha").c_str()));
+    }
     REQUIRE(t.db.set_user_version(10));
     std::string msg;
     REQUIRE(db_migrate(t.db, msg));

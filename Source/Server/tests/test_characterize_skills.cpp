@@ -352,7 +352,7 @@ TEST_CASE("characterize: using skills and spells")
     /* re-recorded for the warcry changes: 10 tiles right and down too (it
        stopped at 9), the warcrier not counted as a miss, its spell items
        named "Warcry Stun" and "Warcry Fear" */
-    CHECK(d.h == 10671877428449735045ULL);
+    CHECK(d.h == 8536169474300234835ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")
@@ -497,5 +497,5 @@ TEST_CASE("characterize: the focus rolls, immunity and repair at their edges")
     }
 
     MESSAGE("edges digest ", d.h);
-    CHECK(d.h == 5579495942674376312ULL);
+    CHECK(d.h == 15026380296471161568ULL);
 }

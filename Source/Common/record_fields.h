@@ -128,6 +128,7 @@ constexpr size_t elem_bytes(Elem e)
     X(passwd, passwd, str, i8, 16, 0)                                                                                  \
     X(lastattack, lastattack, num, i8, 1, 0)                                                                           \
     X(future1, future1, arr, i8, 25, 0)                                                                                \
+    X(alpha, alpha, num, u8, 1, 0)                                                                                     \
     X(sprite_override, sprite_override, num, i16, 1, 0)                                                                \
     X(future2, future2, arr, i16, 49, 0)                                                                               \
     X(depot, depot, arr, u32, 62, 0)                                                                                   \
@@ -176,6 +177,7 @@ constexpr size_t elem_bytes(Elem e)
     X(status, status, arr, u8, 2, 0)                                                                                   \
     X(gethit_dam, gethit_dam, arr, i8, 2, 0)                                                                           \
     X(min_rank, min_rank, num, i8, 1, 0)                                                                               \
+    X(alpha, alpha, num, u8, 1, 0)                                                                                     \
     X(future, future, arr, i8, 3, 0)                                                                                   \
     X(future3, future3, arr, i32, 9, 0)                                                                                \
     X(t_bought, t_bought, num, i32, 1, 0)                                                                              \

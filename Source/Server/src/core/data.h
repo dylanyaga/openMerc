@@ -403,8 +403,9 @@ struct character {
 
     char passwd[16];
 
-    char lastattack;  // neater display: remembers the last attack animation
-    char future1[25]; // space for future expansion
+    char lastattack;     // neater display: remembers the last attack animation
+    char future1[25];    // space for future expansion
+    unsigned char alpha; // how opaque the character is drawn, 1..255; 0 = not set (opaque)
 
     short int sprite_override;
 
@@ -503,7 +504,8 @@ struct item {
 
     char gethit_dam[2]; // 547, damage for hitting this item
 
-    char min_rank; // minimum rank to wear the item
+    char min_rank;       // minimum rank to wear the item
+    unsigned char alpha; // how opaque the item is drawn, 1..255; 0 = not set (opaque)
     char future[3];
     int future3[9]; // 587
 

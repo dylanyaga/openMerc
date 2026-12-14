@@ -773,6 +773,13 @@ static const char *const migrations[] = {
         "  name TEXT NOT NULL CHECK (length(name)>0),"
         "  how  INTEGER NOT NULL CHECK (how>=0 AND how<=3)"
         ") STRICT;",
+
+        /* 16: how opaque a character or an item is drawn (alpha 1..255, 0 = not set = opaque): a template's value is
+	   the default of every one made from it */
+        "ALTER TABLE characters ADD COLUMN alpha INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE items ADD COLUMN alpha INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE char_templates ADD COLUMN alpha INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE item_templates ADD COLUMN alpha INTEGER NOT NULL DEFAULT 0;",
 };
 
 int db_schema_version(void)

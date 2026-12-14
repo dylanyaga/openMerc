@@ -924,8 +924,8 @@ int main(int argc, char **argv)
                                                 }
                                                 const Vec t = world_to_tile_f(w);
 
-                                                return ImVec2(p0.x + (float)((t.x + 0.5) * grid_k),
-                                                              p0.y + (float)((t.y + 0.5) * grid_k));
+                                                return ImVec2(p0.x + (float)((t.y + 0.5) * grid_k),
+                                                              p0.y + (float)((t.x + 0.5) * grid_k));
                     };
                     const float e = 0.5f / (float)MAP_SIZE,
                                 f = 1.f - e; /* the texture's first and last pixel centres */
@@ -945,7 +945,12 @@ int main(int argc, char **argv)
                         d->AddQuad(corner(0, 0), corner(last, 0), corner(last, last), corner(0, last),
                                    IM_COL32(120, 120, 140, 255));
                     } else {
-                        d->AddImage((ImTextureID)(uintptr_t)view.overview_picture(), p0, ImVec2(p0.x + mw, p0.y + mh));
+                        /* the main view turned a quarter (not skewed): y runs across, x runs down; the picture is x across, so
+                         it is drawn transposed */
+                        const ImVec2 p1(p0.x + mw, p0.y + mh);
+
+                        d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), p0, ImVec2(p1.x, p0.y), p1,
+                                        ImVec2(p0.x, p1.y), ImVec2(e, e), ImVec2(e, f), ImVec2(f, f), ImVec2(f, e));
                         d->AddRect(p0, ImVec2(p0.x + mw, p0.y + mh), IM_COL32(120, 120, 140, 255));
                     }
                     /* what the main view shows: a rectangle in world pixels (turned, on the grid) */
@@ -966,8 +971,8 @@ int main(int argc, char **argv)
                                     {left.x + (io.MousePos.x - p0.x) / scale, top + (io.MousePos.y - p0.y) / scale}, tx,
                                     ty);
                         } else {
-                            tx = (int)std::floor((io.MousePos.x - p0.x) / grid_k);
-                            ty = (int)std::floor((io.MousePos.y - p0.y) / grid_k);
+                            ty = (int)std::floor((io.MousePos.x - p0.x) / grid_k);
+                            tx = (int)std::floor((io.MousePos.y - p0.y) / grid_k);
                         }
                         view.centre_on(std::clamp(tx, 0, MAP_SIZE - 1), std::clamp(ty, 0, MAP_SIZE - 1));
                     }

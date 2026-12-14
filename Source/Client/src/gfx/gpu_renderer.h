@@ -38,6 +38,7 @@ class GpuRenderer final : public Renderer {
     void init_sprites(void) override;
     void invalidate_cache(void) override;
     void invalidate_alpha(void) override;
+    void sprite_look(int alpha, unsigned int tint) override;
     int isvisible(void) override;
     void flip(void) override;
     void savescreen(void) override;
@@ -151,6 +152,8 @@ class GpuRenderer final : public Renderer {
     float zoom_cx_ = 0, zoom_cy_ = 0;
     float fog_world[2] = {0, 0};       /* the map position of the view's first tile, for the fog's noise */
     Sprite puddle_map;                 /* the ground's wetness per tile */
+    int look_alpha_ = 0;               /* sprite_look: alpha 1..255 (0 = opaque) of the sprites being drawn */
+    unsigned int look_tint_ = 0;       /* sprite_look: the colour they are multiplied by (0 = none) */
     int reflect_wet_ = 0;              /* a reflection is being drawn (copysprite): the wetness at its tile */
     float ground_c_[2] = {0, 0};       /* what the shader adds to a screen pixel (at zoom 1) to get the world pixel */
     float ground_zoom_[3] = {1, 0, 0}; /* the world zoom and its centre when the weather was drawn */

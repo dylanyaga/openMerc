@@ -571,9 +571,16 @@ void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, i
         quad(sp->texture, (float)rx, (float)(ry + sp->h), (float)sp->w, (float)sp->h * 0.85f, 0, 1, 1, 0, 0xFFFFFF,
              reflect_wet_);
     } else {
-        quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1, 0xFFFFFF, 255);
+        quad(sp->texture, (float)rx, (float)ry, (float)sp->w, (float)sp->h, 0, 0, 1, 1,
+             look_tint_ ? (color_t)look_tint_ : 0xFFFFFF, look_alpha_ ? look_alpha_ : 255);
     }
     fx_now = 0;
+}
+
+void GpuRenderer::sprite_look(int alpha, unsigned int tint)
+{
+    look_alpha_ = alpha < 0 ? 0 : alpha > 255 ? 255 : alpha;
+    look_tint_ = tint & 0xFFFFFF;
 }
 
 void GpuRenderer::reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet)

@@ -53,6 +53,8 @@ struct DrawItem {
     bool lit = false; /* the floor's light is blended across the tile: corner[] is the light at its corners */
     unsigned char corner[4] = {}; /* left, top, bottom, right (render.h copysprite_lit) */
     int wet = 0;                  /* Reflect: the wetness of the tile, 1..255 */
+    unsigned char alpha = 0;      /* Sprite: how opaque (1..255, 0 = fully) */
+    unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none (GPU renderer only) */
     int ch = 0; /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
 };
 

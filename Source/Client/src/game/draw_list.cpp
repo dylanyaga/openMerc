@@ -214,6 +214,7 @@ void Gatherer::object(int x, int y)
     }
 
     // object
+    const size_t first_object = list.items.size();
     if (client().settings.pdata.hide == 0 || (t.flags & ISITEM) || autohide(x, y)) {
         const int hl = (client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
                         client().screen.tile_x == x && client().screen.tile_y == y)
@@ -253,6 +254,10 @@ void Gatherer::object(int x, int y)
     } else if (t.obj1) {
         sprite(t.obj1 + 1, t.light | tmp, x, y, xo, yo);
     }
+    for (size_t i = first_object; i < list.items.size(); i++) { /* what the item was told to look like */
+        list.items[i].alpha = t.it_alpha;
+        list.items[i].tint = t.it_tint;
+    }
 
     if (t.obj1 && t.x < 1024 && t.y < 1024) {
         list.colours.push_back({t.y + t.x * 1024, t.obj1, false});
@@ -286,6 +291,8 @@ void Gatherer::object(int x, int y)
         cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
     csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
+    list.items.back().alpha = t.ch_alpha;
+    list.items.back().tint = t.ch_tint;
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
         cadd(DrawItem::Reflect, t.obj2, t.light | tmp, x, y, cxo, cyo);
         list.items.back().wet = client().world.puddles.at(m);
@@ -445,11 +452,13 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
     for (const DrawItem &it : list.items) {
         switch (it.kind) {
         case DrawItem::Sprite:
+            renderer.sprite_look(it.alpha, it.tint);
             if (it.lit) {
                 renderer.copysprite_lit(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.corner);
             } else {
                 renderer.copysprite(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
             }
+            renderer.sprite_look(0, 0);
             break;
         case DrawItem::Shadow:
             renderer.shadow(it.nr, it.x, it.y, it.xoff, it.yoff);

@@ -92,6 +92,13 @@ class Renderer {
     /* a floor tile's sprite with the light level (0..15) at the corners of its diamond (left, top, bottom, right as
        the tile grid lies: grid corners (x,y), (x,y+1), (x+1,y), (x+1,y+1)); the GPU renderer blends the light across
        the tile, the others draw it flat with the effect's own light as copysprite does */
+    /* what the next copysprite()s look like: alpha 1..255 (0 = opaque) and a colour 0xRRGGBB their sprite is multiplied
+       by (0 = none); (0, 0) puts it back. Only the GPU renderer does anything with it. */
+    virtual void sprite_look(int alpha, unsigned int tint)
+    {
+        (void)alpha;
+        (void)tint;
+    }
     virtual void copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
                                 const unsigned char corner[4])
     {

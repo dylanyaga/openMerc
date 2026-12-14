@@ -576,6 +576,40 @@ TEST_CASE("protocol: framed look messages show the character's window and open t
     CHECK(client().world.shop.price[61] == 1061);
 }
 
+TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut and a tint to 24 bits")
+{
+    client().net = Connection{};
+    static struct cmap tiles[TILEX * TILEY];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_tiles_tag;
+    e.body.tiles.tile_count = 2;
+    e.body.tiles.tile[0].index = 5;
+    e.body.tiles.tile[0].has_it_alpha = e.body.tiles.tile[0].has_ch_alpha = true;
+    e.body.tiles.tile[0].it_alpha = 128;
+    e.body.tiles.tile[0].ch_alpha = 100000;
+    e.body.tiles.tile[0].has_it_tint = e.body.tiles.tile[0].has_ch_tint = true;
+    e.body.tiles.tile[0].it_tint = 0x00ff00;
+    e.body.tiles.tile[0].ch_tint = 0xff123456;
+    e.body.tiles.tile[1].index = 6;
+    e.body.tiles.tile[1].has_ba_sprite = true; /* a tile without the fields keeps them */
+    e.body.tiles.tile[1].ba_sprite = 9;
+    tiles[6].it_alpha = 7;
+    tiles[6].ch_tint = 0xabcdef;
+    std::string m = framed(e);
+    Packet p(0);
+    memcpy(p.b, m.data(), m.size());
+    sv_cmd(p.b);
+    CHECK(tiles[5].it_alpha == 128);
+    CHECK(tiles[5].ch_alpha == 255);
+    CHECK(tiles[5].it_tint == 0x00ff00u);
+    CHECK(tiles[5].ch_tint == 0x123456u);
+    CHECK(tiles[6].it_alpha == 7);
+    CHECK(tiles[6].ch_tint == 0xabcdefu);
+    client().world.map = nullptr;
+}
+
 TEST_CASE("protocol: a tile's zone is kept and moves with the window; a zone past 16 bits is dropped")
 {
     client().net = Connection{};
@@ -1107,6 +1141,14 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
                     tl.light = number();
                     tl.has_zone = next() % 2;
                     tl.zone = number();
+                    tl.has_it_alpha = next() % 2;
+                    tl.it_alpha = number();
+                    tl.has_it_tint = next() % 2;
+                    tl.it_tint = number();
+                    tl.has_ch_alpha = next() % 2;
+                    tl.ch_alpha = number();
+                    tl.has_ch_tint = next() % 2;
+                    tl.ch_tint = number();
                 }
                 break;
             case merc_Envelope_scroll_tag:
@@ -1182,7 +1224,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "88a0949a822e8b00");
+    CHECK(std::string(hex) == "554699e9f4b1097e");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

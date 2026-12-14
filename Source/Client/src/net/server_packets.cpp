@@ -232,6 +232,18 @@ static int sv_message(unsigned char *buf)
             if (t.has_ch_proz) {
                 m.ch_proz = (unsigned char)t.ch_proz;
             }
+            if (t.has_it_alpha) {
+                m.it_alpha = (unsigned char)std::min<uint32_t>(t.it_alpha, 255);
+            }
+            if (t.has_it_tint) {
+                m.it_tint = t.it_tint & 0xFFFFFF;
+            }
+            if (t.has_ch_alpha) {
+                m.ch_alpha = (unsigned char)std::min<uint32_t>(t.ch_alpha, 255);
+            }
+            if (t.has_ch_tint) {
+                m.ch_tint = t.ch_tint & 0xFFFFFF;
+            }
             if (t.has_light) {
                 m.light = (unsigned char)(t.light & 15);
                 m.lamp = (unsigned char)((t.light >> 4) & 15);

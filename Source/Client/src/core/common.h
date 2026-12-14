@@ -127,10 +127,14 @@ struct cmap {
     unsigned short ch_nr;   // character id
     unsigned short ch_id;   // character 'crc'
     unsigned char ch_proz;
+    unsigned char ch_alpha; // how opaque it is drawn (0 = fully)
+    unsigned int ch_tint;   // 0xRRGGBB its sprite is multiplied by (0 = none)
 
     // for item
     unsigned short it_sprite; // basic sprite of item
     unsigned char it_status;  // for items with animation (burning torches etc)
+    unsigned char it_alpha;   // how opaque it is drawn (0 = fully)
+    unsigned int it_tint;     // 0xRRGGBB its sprite is multiplied by (0 = none)
 
     // for local computation -- client only:
     int back; // background

@@ -18,7 +18,7 @@
 #include "Common/skill_table.h"
 #include "platform/sound.h" /* Sound (app().sound) */
 
-#define VERSION 0x020E06
+#define VERSION 0x020F00
 
 #define MAXSPRITE                                                                                                      \
     (64 *                                                                                                              \

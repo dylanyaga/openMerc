@@ -20,7 +20,7 @@ caught by the ASan smoke run.
 import socket, struct, sys, time, zlib
 
 CL_PROTO, SV_PROTO = 254, 127
-VERSION, MAXCHARS = 0x020E07, 8192
+VERSION, MAXCHARS = 0x020F00, 8192
 STATUS_OK, STATUS_NEW_CHARACTER = 1, 2
 
 # copied from tick.cpp (svr_tick.c in the original; xcrypt key); trailing '\' in the C source are line continuations

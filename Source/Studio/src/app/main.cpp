@@ -607,7 +607,40 @@ int main(int argc, char **argv)
                     }
                 }
             }
-            if (!typing && picks && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+            /* Escape stops what is going on, the innermost thing first: a stroke, a dragged rectangle, an item, NPC,
+               tile or area on the cursor (it stays or goes back where it was), a template on the cursor, a paste.
+               Only when nothing was going on does it deselect. */
+            bool stopped = false;
+
+            if (!typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                const bool doing = editor.stroking() || rect_x >= 0 || area_draw.making || area_ui.dragging ||
+                                   region.making || region.moving || tile_drag.on || drag_item >= 0 || drag_npc >= 0;
+
+                if (editor.stroking()) {
+                    editor.cancel_stroke();
+                }
+                rect_x = rect_y = -1;
+                area_draw.making = false;
+                if (area_ui.dragging) {
+                    area_ui.dragging = false;
+                    area_ui.form = area_ui.base = map.areas[(size_t)area_ui.selected];
+                    view.active_handle = -1;
+                    view.area_override = nullptr;
+                }
+                region.making = region.moving = false;
+                tile_drag = {};
+                drag_item = drag_npc = -1;
+                stopped = doing;
+                if (!stopped && (item_ui.armed >= 0 || npc_ui.armed >= 0)) {
+                    item_ui.armed = npc_ui.armed = -1;
+                    stopped = true;
+                }
+                if (!stopped && region.pasting) {
+                    region.pasting = false;
+                    stopped = true;
+                }
+            }
+            if (!stopped && !typing && picks && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 item_ui.armed = -1;
                 item_ui.selected = -1;
                 npc_ui.selected = -1;
@@ -634,7 +667,7 @@ int main(int argc, char **argv)
             if (!typing && region.has && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && region_tool) {
                 editor.cut(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
             }
-            if (!typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && (region.pasting || region.has)) {
+            if (!stopped && !typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && (region.pasting || region.has)) {
                 region.pasting ? region.pasting = false : region.has = false;
             }
             if (!region_tool) {
@@ -986,7 +1019,7 @@ int main(int argc, char **argv)
                     view.area_override = nullptr;
                 }
             }
-            if (!typing && area_mode && select_tool && area_ui.selected >= 0 && !area_ui.dragging &&
+            if (!stopped && !typing && area_mode && select_tool && area_ui.selected >= 0 && !area_ui.dragging &&
                 ImGui::IsKeyPressed(ImGuiKey_Escape, false) && item_ui.selected < 0 && npc_ui.selected < 0) {
                 area_ui.selected = -1;
             }
@@ -1312,7 +1345,8 @@ int main(int argc, char **argv)
                                                 map.npcs[(size_t)i].y, 90, 230, 255});
                     }
                 }
-                if (!typing && !sel_ui.sel.empty() && !region.has && ImGui::IsKeyPressed(ImGuiKey_Escape, false) &&
+                if (!stopped && !typing && !sel_ui.sel.empty() && !region.has &&
+                    ImGui::IsKeyPressed(ImGuiKey_Escape, false) &&
                     !(picks && (item_ui.selected >= 0 || npc_ui.selected >= 0))) {
                     sel_ui.sel.clear();
                 }

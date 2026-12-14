@@ -140,6 +140,19 @@ void Editor::end_stroke()
     in_stroke = false;
 }
 
+void Editor::cancel_stroke()
+{
+    if (!in_stroke) {
+        return;
+    }
+    const size_t before = undo_stack.size();
+
+    end_stroke();
+    if (undo_stack.size() > before && undo()) {
+        redo_stack.pop_back();
+    }
+}
+
 void Editor::paint_rect(int x0, int y0, int x1, int y1)
 {
     current = Step();

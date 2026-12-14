@@ -157,6 +157,8 @@ class Editor {
     void begin_stroke();
     void stroke_to(int x, int y);
     void end_stroke();
+    /* ends the stroke and takes back what it painted (nothing is left on the undo or redo stack) */
+    void cancel_stroke();
     bool stroking() const
     {
         return in_stroke;

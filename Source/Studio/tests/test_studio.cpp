@@ -379,6 +379,21 @@ TEST_CASE("editing: a pencil stroke is one undo step and undo and redo restore t
     CHECK(ed.redo());
     CHECK(map.at(12, 10).sprite == 77);
     CHECK_FALSE(ed.can_redo());
+
+    /* Escape in the middle of a stroke takes it back and leaves the earlier steps alone */
+    ed.brush.sprite = 88;
+    ed.begin_stroke();
+    ed.stroke_to(20, 20);
+    ed.stroke_to(22, 20);
+    CHECK(map.at(21, 20).sprite == 88);
+    ed.cancel_stroke();
+    CHECK_FALSE(ed.stroking());
+    CHECK(map.at(21, 20).sprite == 0);
+    CHECK_FALSE(ed.can_redo());
+    CHECK(map.at(12, 10).sprite == 77); /* the stroke before is still there */
+    ed.begin_stroke();                  /* a stroke that changed nothing takes nothing back */
+    ed.cancel_stroke();
+    CHECK(map.at(12, 10).sprite == 77);
 }
 
 TEST_CASE("editing: a new change drops the redo steps")

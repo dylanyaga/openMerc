@@ -93,7 +93,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/app/admin_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
 	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/session/motd.cpp src/net/netserver.cpp src/app/game_net.cpp src/app/game.cpp src/app/content_commands.cpp \
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown_brain.cpp src/game/npc/brains/brain_base.cpp src/game/npc/brains/generic_brain.cpp src/game/npc/brains/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard_sight.cpp src/storage/storage.cpp \
-	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp \
+	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
@@ -103,7 +103,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o labels.o content_text.o content_read.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o area_text.o labels.o content_text.o content_read.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
@@ -183,6 +183,10 @@ $(OBJDIR)/common/content_read.o: ../Common/content_read.cpp ../Common/content_re
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
 $(OBJDIR)/common/zone_text.o: ../Common/zone_text.cpp ../Common/zone_text.h ../Common/toml.h ../Common/zone_data.h ../Common/content_text.h ../Common/quote.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+
+$(OBJDIR)/common/area_text.o: ../Common/area_text.cpp ../Common/area_text.h ../Common/toml.h ../Common/area_data.h ../Common/areas.h ../Common/quote.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 

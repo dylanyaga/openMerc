@@ -19,9 +19,6 @@
 #include "core/server.h"
 #include "game/world/area.h"
 
-#include <iterator>
-#include "Common/areas.h"
-
 // return a description of the area character cn is in
 char *Character::area_name(int verbose) const
 {
@@ -35,7 +32,9 @@ char *Character::area_name(int verbose) const
         return buf;
     }
 
-    for (n = 0; n < (int)(std::size(areas)); n++) {
+    const std::vector<Area> &areas = game().areas.list;
+
+    for (n = 0; n < (int)areas.size(); n++) {
         if (cn->x >= areas[n].x1 && cn->y >= areas[n].y1 && cn->x <= areas[n].x2 && cn->y <= areas[n].y2) {
             if (verbose) {
                 if (!flag) {
@@ -51,14 +50,14 @@ char *Character::area_name(int verbose) const
                 } else if (areas[n].flag == 3) {
                     strcat(buf, "at ");
                 }
-                strcat(buf, areas[n].name);
+                strcat(buf, areas[n].name.c_str());
             } else {
                 if (!flag) {
                     flag = 1;
                 } else {
                     strcat(buf, ", ");
                 }
-                strcat(buf, areas[n].name);
+                strcat(buf, areas[n].name.c_str());
             }
         }
     }
@@ -74,7 +73,9 @@ char *get_area_m(int x, int y, int verbose)
 
     buf[0] = 0;
 
-    for (n = 0; n < (int)(std::size(areas)); n++) {
+    const std::vector<Area> &areas = game().areas.list;
+
+    for (n = 0; n < (int)areas.size(); n++) {
         if (x >= areas[n].x1 && y >= areas[n].y1 && x <= areas[n].x2 && y <= areas[n].y2) {
             if (verbose) {
                 if (!flag) {
@@ -90,14 +91,14 @@ char *get_area_m(int x, int y, int verbose)
                 } else if (areas[n].flag == 3) {
                     strcat(buf, "at ");
                 }
-                strcat(buf, areas[n].name);
+                strcat(buf, areas[n].name.c_str());
             } else {
                 if (!flag) {
                     flag = 1;
                 } else {
                     strcat(buf, ", ");
                 }
-                strcat(buf, areas[n].name);
+                strcat(buf, areas[n].name.c_str());
             }
         }
     }

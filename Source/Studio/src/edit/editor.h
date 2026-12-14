@@ -72,9 +72,11 @@ struct Step {
     std::vector<TileChange> tiles;
     std::vector<ItemChange> items;
     std::vector<NpcChange> npcs;
+    bool areas_touched = false; /* the list of areas changed: it is kept whole, there are only a hundred */
+    std::vector<Area> areas_before, areas_after;
     bool empty() const
     {
-        return tiles.empty() && items.empty() && npcs.empty();
+        return tiles.empty() && items.empty() && npcs.empty() && !areas_touched;
     }
 };
 
@@ -207,6 +209,13 @@ class Editor {
         return (int)dirty_npcs.size();
     }
 
+    /* ---- the named areas (one undo step each; areas.toml is written by save) ---- */
+    /* whether an area is acceptable: corners ordered and on the map, a name, a known "how" */
+    static bool area_ok(const Area &a, std::string &err);
+    bool edit_area(int index, const Area &a, std::string &err);
+    int add_area(const Area &a, std::string &err); /* its index, or -1 */
+    bool delete_area(int index);
+
     /* the rectangle x0,y0 - x1,y1 (any corner order), clamped to the map */
     Clip copy(int x0, int y0, int x1, int y1, const SelectMask &mask = SelectMask()) const;
     /* copy, then empty the rectangle: tiles zeroed, items deleted, NPCs taken off the map (one undo step) */
@@ -245,7 +254,7 @@ class Editor {
 
     bool dirty() const
     {
-        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty();
+        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || areas_dirty;
     }
     int dirty_chunks() const
     {
@@ -266,6 +275,8 @@ class Editor {
     std::vector<Step> undo_stack, redo_stack;
     Step current; /* the step being made */
     std::set<int> dirty_items, dirty_npcs;
+    bool areas_dirty = false;
+    void set_areas(std::vector<Area> after); /* one step */
     std::vector<int> changed;
     bool in_stroke = false;
     int last_x = -1, last_y = -1;

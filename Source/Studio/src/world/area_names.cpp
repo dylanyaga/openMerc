@@ -16,23 +16,22 @@
 #include <algorithm>
 #include <iterator>
 #include <vector>
-#include "Common/areas.h"
 
-std::string area_names_at(int x, int y)
+std::string area_names_at(const std::vector<Area> &areas, int x, int y)
 {
-    std::vector<const AreaDef *> in;
+    std::vector<const Area *> in;
 
-    for (const AreaDef &a : areas) {
+    for (const Area &a : areas) {
         if (x >= a.x1 && x <= a.x2 && y >= a.y1 && y <= a.y2) {
             in.push_back(&a);
         }
     }
-    std::stable_sort(in.begin(), in.end(), [](const AreaDef *a, const AreaDef *b) {
+    std::stable_sort(in.begin(), in.end(), [](const Area *a, const Area *b) {
         return (a->x2 - a->x1 + 1) * (a->y2 - a->y1 + 1) < (b->x2 - b->x1 + 1) * (b->y2 - b->y1 + 1);
     });
     std::string s;
 
-    for (const AreaDef *a : in) {
+    for (const Area *a : in) {
         if (!s.empty()) {
             s += ", ";
         }

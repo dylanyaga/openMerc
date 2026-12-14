@@ -416,59 +416,140 @@ void MapView::draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y
     }
 }
 
+const Area *MapView::edited_area() const
+{
+    if (selected_area < 0 || selected_area >= (int)map.areas.size()) {
+        return nullptr;
+    }
+    return area_override ? area_override : &map.areas[(size_t)selected_area];
+}
+
+namespace {
+
+/* the eight handles of an area's box: which edge each moves (-1 the first coordinate's, +1 the second's, 0 neither) */
+constexpr int HANDLE_SIDES[8][2] = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
+
+} // namespace
+
+int MapView::area_handle_sx(int handle)
+{
+    return HANDLE_SIDES[handle][0];
+}
+
+int MapView::area_handle_sy(int handle)
+{
+    return HANDLE_SIDES[handle][1];
+}
+
 void MapView::draw_area_names(SDL_FRect area)
 {
-    if (!options.area_names) {
-        return;
-    }
-    struct Label {
-        const AreaDef *def;
-        float x, y, w;
-    };
+    area_labels.clear();
+    area_handles_valid = false;
     const Vec mid = middle_of(area);
-    std::vector<Label> labels;
     const double z = camera.zoom;
     ImDrawList *dl = ImGui::GetBackgroundDrawList();
     const float h = ImGui::GetTextLineHeight();
 
-    for (const AreaDef &a : areas) {
-        /* the area's picture on screen is a diamond (w + h) * 16 * zoom wide: a name that does not fit is left out */
-        const double span = ((a.x2 - a.x1 + 1) + (a.y2 - a.y1 + 1)) * 16 * z;
-        const float tw = ImGui::CalcTextSize(a.name).x;
+    if (options.area_names) {
+        struct Label {
+            int index;
+            float x, y, w;
+            int size;
+        };
+        std::vector<Label> labels;
 
-        if (span < tw * 1.1) {
-            continue;
-        }
-        const Vec s = camera.to_screen(tile_centre((a.x1 + a.x2) / 2.0, (a.y1 + a.y2) / 2.0), mid);
+        for (int i = 0; i < (int)map.areas.size(); i++) {
+            const Area &a = i == selected_area && edited_area() ? *edited_area() : map.areas[(size_t)i];
+            /* the area's picture on screen is a diamond (w + h) * 16 * zoom wide: a name that does not fit is left
+               out (the selected one is always there, so it can be found) */
+            const double span = ((a.x2 - a.x1 + 1) + (a.y2 - a.y1 + 1)) * 16 * z;
+            const float tw = ImGui::CalcTextSize(a.name.c_str()).x;
 
-        if (s.x < area.x - tw || s.x > area.x + area.w + tw || s.y < area.y || s.y > area.y + area.h) {
-            continue;
-        }
-        labels.push_back({&a, (float)s.x - tw / 2, (float)s.y - h / 2, tw});
-    }
-    /* the smaller areas first: they are the more precise, and a label that would cover one drawn is left out */
-    std::stable_sort(labels.begin(), labels.end(), [](const Label &a, const Label &b) {
-        return (a.def->x2 - a.def->x1) * (a.def->y2 - a.def->y1) < (b.def->x2 - b.def->x1) * (b.def->y2 - b.def->y1);
-    });
-    std::vector<Label> drawn;
-
-    for (const Label &l : labels) {
-        bool free = true;
-
-        for (const Label &d : drawn) {
-            if (l.x < d.x + d.w + 4 && d.x < l.x + l.w + 4 && l.y < d.y + h && d.y < l.y + h) {
-                free = false;
-                break;
+            if (span < tw * 1.1 && i != selected_area) {
+                continue;
             }
+            const Vec s = camera.to_screen(tile_centre((a.x1 + a.x2) / 2.0, (a.y1 + a.y2) / 2.0), mid);
+
+            if (s.x < area.x - tw || s.x > area.x + area.w + tw || s.y < area.y || s.y > area.y + area.h) {
+                continue;
+            }
+            labels.push_back({i, (float)s.x - tw / 2, (float)s.y - h / 2, tw, (a.x2 - a.x1) * (a.y2 - a.y1)});
         }
-        if (!free) {
-            continue;
+        /* the smaller areas first: they are the more precise, and a label that would cover one drawn is left out */
+        std::stable_sort(labels.begin(), labels.end(), [&](const Label &a, const Label &b) {
+            return a.index == selected_area ? b.index != selected_area : (b.index != selected_area && a.size < b.size);
+        });
+        std::vector<Label> drawn;
+
+        for (const Label &l : labels) {
+            bool free = true;
+
+            for (const Label &d : drawn) {
+                if (l.x < d.x + d.w + 4 && d.x < l.x + l.w + 4 && l.y < d.y + h && d.y < l.y + h) {
+                    free = false;
+                    break;
+                }
+            }
+            if (!free) {
+                continue;
+            }
+            drawn.push_back(l);
+            const Area &a = l.index == selected_area && edited_area() ? *edited_area() : map.areas[(size_t)l.index];
+            const bool sel = l.index == selected_area;
+
+            if (sel) { /* the chosen name sits on a plate */
+                dl->AddRectFilled(ImVec2(l.x - 3, l.y - 1), ImVec2(l.x + l.w + 3, l.y + h + 1),
+                                  IM_COL32(20, 60, 90, 220));
+            }
+            dl->AddText(ImVec2(l.x + 1, l.y + 1), IM_COL32(0, 0, 0, 255), a.name.c_str());
+            dl->AddText(ImVec2(l.x - 1, l.y), IM_COL32(0, 0, 0, 255), a.name.c_str());
+            dl->AddText(ImVec2(l.x, l.y), sel ? IM_COL32(150, 235, 255, 255) : IM_COL32(255, 235, 150, 255),
+                        a.name.c_str());
+            area_labels.push_back({l.x - 2, l.y, l.w + 4, h, l.index});
         }
-        drawn.push_back(l);
-        dl->AddText(ImVec2(l.x + 1, l.y + 1), IM_COL32(0, 0, 0, 255), l.def->name);
-        dl->AddText(ImVec2(l.x - 1, l.y), IM_COL32(0, 0, 0, 255), l.def->name);
-        dl->AddText(ImVec2(l.x, l.y), IM_COL32(255, 235, 150, 255), l.def->name);
     }
+    if (const Area *a = edited_area()) { /* the box of the chosen area and its eight handles */
+        const double x1 = a->x1 - 0.5, y1 = a->y1 - 0.5, x2 = a->x2 + 0.5, y2 = a->y2 + 0.5;
+        const Vec c[4] = {camera.to_screen(tile_centre(x1, y1), mid), camera.to_screen(tile_centre(x2, y1), mid),
+                          camera.to_screen(tile_centre(x2, y2), mid), camera.to_screen(tile_centre(x1, y2), mid)};
+
+        dl->AddQuad(ImVec2((float)c[0].x, (float)c[0].y), ImVec2((float)c[1].x, (float)c[1].y),
+                    ImVec2((float)c[2].x, (float)c[2].y), ImVec2((float)c[3].x, (float)c[3].y),
+                    IM_COL32(90, 230, 255, 255), 2);
+        for (int i = 0; i < 8; i++) {
+            const double hx = HANDLE_SIDES[i][0] < 0 ? x1 : HANDLE_SIDES[i][0] > 0 ? x2 : (x1 + x2) / 2;
+            const double hy = HANDLE_SIDES[i][1] < 0 ? y1 : HANDLE_SIDES[i][1] > 0 ? y2 : (y1 + y2) / 2;
+            const Vec p = camera.to_screen(tile_centre(hx, hy), mid);
+
+            area_handle_pos[i][0] = (float)p.x;
+            area_handle_pos[i][1] = (float)p.y;
+            dl->AddRectFilled(ImVec2((float)p.x - 5, (float)p.y - 5), ImVec2((float)p.x + 5, (float)p.y + 5),
+                              i == active_handle ? IM_COL32(255, 210, 90, 255) : IM_COL32(255, 255, 255, 255));
+            dl->AddRect(ImVec2((float)p.x - 5, (float)p.y - 5), ImVec2((float)p.x + 5, (float)p.y + 5),
+                        IM_COL32(20, 60, 90, 255));
+        }
+        area_handles_valid = true;
+    }
+}
+
+int MapView::area_label_at(float x, float y) const
+{
+    for (const AreaLabel &l : area_labels) {
+        if (x >= l.x && x <= l.x + l.w && y >= l.y && y <= l.y + l.h) {
+            return l.index;
+        }
+    }
+    return -1;
+}
+
+int MapView::area_handle_at(float x, float y) const
+{
+    for (int i = 0; area_handles_valid && i < 8; i++) {
+        if (std::abs(x - area_handle_pos[i][0]) <= 7 && std::abs(y - area_handle_pos[i][1]) <= 7) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 void MapView::draw_overview(SDL_Renderer *r, SDL_FRect area)

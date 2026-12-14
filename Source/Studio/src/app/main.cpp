@@ -43,7 +43,7 @@ struct Options {
          transparent = false;
     unsigned flag_mask = 0;         /* --flags N: the map flag bits shown (--overlay: MOVEBLOCK) */
     int click_x = -1, click_y = -1; /* --demo-click X,Y: a click on that tile, for pictures and checks */
-    int brush_sprite = -1, brush_size = 1;
+    int brush_sprite = -1, brush_size = 1, area = -1;
     std::string tool, layer; /* --tool pencil|rect --layer flags|floor|object: for pictures */
 };
 
@@ -87,6 +87,8 @@ bool parse(int argc, char **argv, Options &o)
             o.layer = argv[++i];
         } else if (a == "--overlay") {
             o.overlay = true;
+        } else if (a == "--area" && i + 1 < argc) { /* chooses area N (for pictures) */
+            o.area = atoi(argv[++i]);
         } else if (a == "--zones") {
             o.zones = true;
         } else if (a == "--flags" && more) {
@@ -213,6 +215,8 @@ int main(int argc, char **argv)
         ToolIcons icons;
         NpcUi npc_ui;
         SelectUi sel_ui;
+        AreaUi area_ui;
+        int last_area_shown = -1;
         item_ui.choice = {&store, &panels.item_sprites};
         int drag_item = -1;                      /* the item being dragged */
         int drag_npc = -1;                       /* the NPC being dragged */
@@ -236,6 +240,7 @@ int main(int argc, char **argv)
         panels.item_sprites = kinds.not_interface_or_character(files.all());
         home_tile(map, home_x, home_y);
         view.selected_tiles = &sel_ui.sel.tiles;
+        area_ui.selected = opt.area;
         view.options.grid = opt.grid;
         view.options.zone_overlay = opt.zones;
         view.options.area_names = opt.areas;
@@ -576,6 +581,21 @@ int main(int argc, char **argv)
                         say(note);
                     }
                 }
+                if (area_ui.selected >= 0 || view.options.area_names) {
+                    if (area_ui.selected >= 0 && area_ui.selected != last_area_shown) {
+                        ImGui::SetNextItemOpen(true);
+                    }
+                    last_area_shown = area_ui.selected;
+                    if (ImGui::CollapsingHeader("Area", ImGuiTreeNodeFlags_DefaultOpen)) {
+                        const std::string note =
+                                area_panel(editor, map, area_ui, view.hover_x >= 0 ? view.hover_x : home_x,
+                                           view.hover_x >= 0 ? view.hover_y : home_y);
+
+                        if (!note.empty()) {
+                            say(note);
+                        }
+                    }
+                }
                 if (ImGui::CollapsingHeader("Tile", ImGuiTreeNodeFlags_DefaultOpen)) {
                     const bool hovering = view.hover_x >= 0;
 
@@ -615,7 +635,7 @@ int main(int argc, char **argv)
                              ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus)) {
                 if (view.hover_x >= 0) {
-                    const std::string where = area_names_at(view.hover_x, view.hover_y);
+                    const std::string where = area_names_at(map.areas, view.hover_x, view.hover_y);
 
                     ImGui::Text("tile %d, %d%s%s", view.hover_x, view.hover_y, where.empty() ? "" : " - ",
                                 where.c_str());
@@ -685,7 +705,60 @@ int main(int argc, char **argv)
             view.draw_area_names(area);
             view.markers.clear();
 
-            const bool can_paint = overview.done() && !view.grabbing;
+            /* the named areas: a click on a name chooses the area, its eight handles move its edges */
+            bool area_busy = false;
+            view.selected_area = area_ui.selected;
+            view.area_override = area_ui.dragging ? &area_ui.form : nullptr;
+            if (select_tool && !io.WantCaptureMouse && overview.done() && !view.grabbing &&
+                ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                const int handle = area_ui.selected >= 0 ? view.area_handle_at(io.MousePos.x, io.MousePos.y) : -1;
+                const int label = view.options.area_names ? view.area_label_at(io.MousePos.x, io.MousePos.y) : -1;
+
+                if (handle >= 0) {
+                    area_ui.form = area_ui.base = map.areas[(size_t)area_ui.selected];
+                    area_ui.form_for = area_ui.selected;
+                    area_ui.dragging = true;
+                    view.active_handle = handle;
+                    area_busy = true;
+                } else if (label >= 0) {
+                    area_ui.selected = label;
+                    area_busy = true;
+                }
+            }
+            if (area_ui.dragging) {
+                area_busy = true;
+                if (view.hover_x >= 0 && !io.WantCaptureMouse) {
+                    const int sx = MapView::area_handle_sx(view.active_handle),
+                              sy = MapView::area_handle_sy(view.active_handle);
+
+                    if (sx < 0) {
+                        area_ui.form.x1 = std::min(view.hover_x, area_ui.form.x2);
+                    } else if (sx > 0) {
+                        area_ui.form.x2 = std::max(view.hover_x, area_ui.form.x1);
+                    }
+                    if (sy < 0) {
+                        area_ui.form.y1 = std::min(view.hover_y, area_ui.form.y2);
+                    } else if (sy > 0) {
+                        area_ui.form.y2 = std::max(view.hover_y, area_ui.form.y1);
+                    }
+                }
+                if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                    std::string why;
+
+                    if (!editor.edit_area(area_ui.selected, area_ui.form, why)) {
+                        say(why);
+                    }
+                    area_ui.form = area_ui.base = map.areas[(size_t)area_ui.selected];
+                    area_ui.dragging = false;
+                    view.active_handle = -1;
+                    view.area_override = nullptr;
+                }
+            }
+            if (!typing && select_tool && area_ui.selected >= 0 && !area_ui.dragging &&
+                ImGui::IsKeyPressed(ImGuiKey_Escape, false) && item_ui.selected < 0 && npc_ui.selected < 0) {
+                area_ui.selected = -1;
+            }
+            const bool can_paint = overview.done() && !view.grabbing && !area_busy;
             const bool over_map = !io.WantCaptureMouse && view.hover_x >= 0;
 
             if (editor.stroking() && (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || view.grabbing)) {

@@ -25,7 +25,7 @@ struct AreaDef {
 inline const AreaDef areas[] = {{481, 407, 633, 596, "Aston", 0},
                                 {497, 205, 537, 233, "Lizard Temple", 1},
                                 {480, 234, 634, 405, "Strange Forest", 1},
-                                {840, 0, 1024, 157, "Underground I", 0},
+                                {840, 0, 1023, 157, "Underground I", 0},
                                 {491, 504, 520, 520, "Temple of Skua", 1},
                                 {520, 524, 529, 534, "Leather Armor Shop", 1},
                                 {539, 525, 548, 532, "Jamil's House", 0},

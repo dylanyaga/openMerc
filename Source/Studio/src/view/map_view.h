@@ -68,11 +68,30 @@ class MapView {
     void draw(SDL_Renderer *r, SDL_FRect area);
     /* the area names, as ImGui text under the windows: call between NewFrame and Render */
     void draw_area_names(SDL_FRect area);
+    /* the named areas: the one chosen (by clicking its name or in the Area panel) gets a box and eight handles;
+       area_override is its shape while a handle is being dragged */
+    int selected_area = -1;
+    const Area *area_override = nullptr;
+    int active_handle = -1; /* the handle being dragged, or -1 */
+    const Area *edited_area() const;
+    /* the area whose name is drawn under (x, y), or -1 (as of the last draw_area_names) */
+    int area_label_at(float x, float y) const;
+    /* the handle (0..7) under (x, y), or -1; area_handle_sx/sy: which edges it moves, -1 first, +1 second, 0 none */
+    int area_handle_at(float x, float y) const;
+    static int area_handle_sx(int handle);
+    static int area_handle_sy(int handle);
     /* the zoom steps: 1/16 ... 4 */
     void zoom_by(int steps, Vec cursor, Vec area_middle);
     bool showing_overview() const;
 
   private:
+    struct AreaLabel {
+        float x, y, w, h;
+        int index;
+    };
+    std::vector<AreaLabel> area_labels;
+    float area_handle_pos[8][2] = {};
+    bool area_handles_valid = false;
     const MapData &map;
     SpriteStore &store;
     Overview &overview;

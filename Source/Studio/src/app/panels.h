@@ -63,6 +63,16 @@ void select_options(SelectUi &ui);
 /* the selected tiles' flags (set or clear for all of them), floor, object, zone, and the items and NPCs; returns what to say */
 std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui);
 
+/* the chosen area's form: the name, how it is told, the four corners; Apply, Revert, Delete, and a list to choose
+   from. \`form\` is what is edited. Returns what to say. */
+struct AreaUi {
+    int selected = -1;
+    int form_for = -1;
+    Area form, base;
+    bool dragging = false;
+};
+std::string area_panel(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int centre_y);
+
 struct ViewOptions;
 
 /* what the map draws: floors, objects, items, NPCs, walls hidden or see-through, light, grid, area names, zones */

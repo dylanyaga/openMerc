@@ -16,8 +16,10 @@
 #define STUDIO_AREA_NAMES_H
 
 #include <string>
+#include <vector>
+#include "Common/area_data.h"
 
 /* the names of every area that holds tile (x, y), smallest first: "Temple of Skua, Aston" ("" when none) */
-std::string area_names_at(int x, int y);
+std::string area_names_at(const std::vector<Area> &areas, int x, int y);
 
 #endif

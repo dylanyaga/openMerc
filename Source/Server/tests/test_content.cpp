@@ -28,6 +28,7 @@
 #include "core/server.h"
 #include "storage/storage.h"
 #include "core/world.h"
+#include "game/world/area.h"
 #include "app/app.h"
 
 TEST_CASE("toml: the subset we write and read")
@@ -412,6 +413,50 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
     CHECK(game().zones.find(1)->effect(ZE_FOG)->strength == 25);
+    storage().close();
+}
+
+TEST_CASE("content: areas.toml holds the areas; a bad one is refused, a missing one changes nothing")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    REQUIRE(fs::exists("content/areas.toml"));
+
+    write_file("content/areas.toml",
+               "areas = [\n  [10, 20, 30, 40, \"The Moor\", 1],\n  [0, 0, 1023, 1023, \"Everywhere\", 0],\n]\n");
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    REQUIRE(game().areas.list.size() == 2);
+    CHECK(game().areas.list[0].name == "The Moor");
+    CHECK(game().areas.list[0].x2 == 30);
+    CHECK(std::string(get_area_m(15, 25, 0)) == "The Moor, Everywhere");
+    storage().close();
+
+    /* world.db keeps them: a dump writes the same text back */
+    REQUIRE(dump() == 0);
+    CHECK(read_file("content/areas.toml").find("Everywhere") != std::string::npos);
+
+    const char *bad[] = {
+            "areas = [[5, 5, 4, 9, \"x\", 0]]\n",    /* corners the wrong way round */
+            "areas = [[0, 0, 1024, 9, \"x\", 0]]\n", /* off the map */
+            "areas = [[0, 0, 5, 9, \"\", 0]]\n",     /* no name */
+            "areas = [[0, 0, 5, 9, \"x\", 4]]\n",    /* how */
+            "areas = [[0, 0, 5, 9, \"x\"]]\n",       /* a value short */
+            "areas = 5\n",
+            "name = \"x\"\n",
+    };
+    for (const char *text : bad) {
+        INFO(text);
+        write_file("content/areas.toml", text);
+        CHECK(load() != 0);
+    }
+    fs::remove("content/areas.toml");
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    CHECK(game().areas.list.size() == 2); /* no file: the areas stay as they were */
     storage().close();
 }
 

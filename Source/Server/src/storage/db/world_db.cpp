@@ -24,6 +24,7 @@
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
 #include "storage/db/recipes_db.h"
+#include "storage/db/areas_db.h"
 #include "storage/db/zones_db.h"
 #include "storage/db/world_db.h"
 #include "app/game.h"
@@ -68,6 +69,7 @@ WorldTables world_tables(void)
     t.push_back(std::make_unique<RecordTable>("effects", effect_record_fields, effect_record_field_count,
                                               sizeof(struct effect), MAXEFFECT, effects_base));
     t.push_back(std::make_unique<RecipesTable>(game().recipes));
+    t.push_back(std::make_unique<AreasTable>(game().areas));
     t.push_back(std::make_unique<ZonesTable>(game().zones));
     t.push_back(std::make_unique<ZoneGroundTable>(std::vector<ZoneGround *>{&game().wetness, &game().snow_cover}));
     t.push_back(std::make_unique<WeatherTable>(game().weather));

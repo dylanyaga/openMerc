@@ -24,6 +24,7 @@
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
+#include "Common/area_text.h"
 #include "Common/content_read.h"
 #include "Common/ground.h"
 #include "Common/recipe_text.h"
@@ -964,8 +965,10 @@ TEST_CASE("walls are the objects that block sight, trees stay")
 
 TEST_CASE("area names at a tile, the smallest area first")
 {
-    CHECK(area_names_at(500, 510) == "Temple of Skua, Aston");
-    CHECK(area_names_at(0, 1000).empty());
+    const std::vector<Area> areas = default_areas();
+
+    CHECK(area_names_at(areas, 500, 510) == "Temple of Skua, Aston");
+    CHECK(area_names_at(areas, 0, 1000).empty());
 }
 
 TEST_CASE("the NPCs are the character templates that stand on the map")
@@ -1620,4 +1623,63 @@ TEST_CASE("a selection takes the layers the mask lets through, and the flag filt
     }
     CHECK(alive > 0);
     CHECK(map.items.size() == before_items);
+}
+
+TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.toml")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    CHECK(map.areas_from_file);
+    CHECK(map.areas == default_areas());
+    Editor ed(map);
+    Area skua = map.areas[4];
+
+    REQUIRE(skua.name == "Temple of Skua");
+    skua.name = "Skua's Temple";
+    skua.x2 += 3;
+    REQUIRE(ed.edit_area(4, skua, err));
+    CHECK(ed.dirty());
+    CHECK(map.areas[4].name == "Skua's Temple");
+    ed.undo();
+    CHECK(map.areas[4].name == "Temple of Skua");
+    ed.redo();
+    CHECK(map.areas[4].x2 == skua.x2);
+
+    Area bad = skua;
+    bad.x1 = bad.x2 + 1;
+    CHECK_FALSE(ed.edit_area(4, bad, err));
+    bad = skua;
+    bad.name.clear();
+    CHECK_FALSE(ed.edit_area(4, bad, err));
+    bad = skua;
+    bad.y2 = 5000;
+    CHECK_FALSE(ed.edit_area(4, bad, err));
+
+    const size_t count = map.areas.size();
+    const int made = ed.add_area({10, 10, 20, 20, "New Place", 2}, err);
+    REQUIRE(made == (int)count);
+    CHECK(ed.delete_area(made));
+    CHECK(map.areas.size() == count);
+    ed.undo();
+    CHECK(map.areas.size() == count + 1);
+
+    /* save into a scratch folder: the file reads back as the same areas */
+    Scratch s("studio-test-areas");
+    int written = 0;
+
+    fs::create_directories(s.dir);
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK(fs::exists(s.dir / "areas.toml"));
+    std::ifstream in(s.dir / "areas.toml");
+    std::stringstream ss;
+    TomlTable t;
+    std::vector<Area> back;
+
+    ss << in.rdbuf();
+    REQUIRE(toml_parse(ss.str(), t, err));
+    REQUIRE(areas_from_toml(t, MAP_SIZE, back, err));
+    CHECK(back == map.areas);
+    CHECK_FALSE(ed.dirty());
 }

@@ -127,6 +127,7 @@ TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere an
     REQUIRE(t.db.exec("DROP TABLE zone_climate_effects"));
     REQUIRE(t.db.exec("DROP TABLE zone_climate"));
     REQUIRE(t.db.exec("DROP TABLE zone_effects"));
+    REQUIRE(t.db.exec("DROP TABLE areas"));
     REQUIRE(t.db.exec("DROP TABLE zones"));
     REQUIRE(t.db.set_user_version(8));
     std::string msg;

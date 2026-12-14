@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include "Common/area_text.h"
 #include "Common/flags.h"
 #include "Common/ground.h"
 #include "world/chunk_writer.h"
@@ -266,6 +267,10 @@ bool Editor::undo()
     for (size_t i = step.npcs.size(); i-- > 0;) {
         set_npc(step.npcs[i].index, step.npcs[i].before);
     }
+    if (step.areas_touched) {
+        map.areas = step.areas_before;
+        areas_dirty = true;
+    }
     redo_stack.push_back(std::move(step));
     return true;
 }
@@ -288,7 +293,79 @@ bool Editor::redo()
     for (const NpcChange &c : step.npcs) {
         set_npc(c.index, c.after);
     }
+    if (step.areas_touched) {
+        map.areas = step.areas_after;
+        areas_dirty = true;
+    }
     undo_stack.push_back(std::move(step));
+    return true;
+}
+
+bool Editor::area_ok(const Area &a, std::string &err)
+{
+    if (a.x1 < 0 || a.y1 < 0 || a.x2 >= MAP_SIZE || a.y2 >= MAP_SIZE || a.x1 > a.x2 || a.y1 > a.y2) {
+        err = "the corners must lie on the map, from the top left to the bottom right";
+    } else if (a.name.empty() || a.name.size() > AREA_NAME_MAX) {
+        err = "a name of 1 to " + std::to_string(AREA_NAME_MAX) + " bytes is needed";
+    } else if (a.flag < 0 || a.flag >= AREA_HOWS) {
+        err = "how is 0..3";
+    } else {
+        return true;
+    }
+    return false;
+}
+
+void Editor::set_areas(std::vector<Area> after)
+{
+    current = Step();
+    current.areas_touched = true;
+    current.areas_before = map.areas;
+    current.areas_after = after;
+    map.areas = std::move(after);
+    areas_dirty = true;
+    commit();
+}
+
+bool Editor::edit_area(int index, const Area &a, std::string &err)
+{
+    if (index < 0 || index >= (int)map.areas.size()) {
+        err = "no such area";
+        return false;
+    }
+    if (!area_ok(a, err)) {
+        return false;
+    }
+    if (map.areas[(size_t)index] == a) {
+        return true;
+    }
+    std::vector<Area> after = map.areas;
+
+    after[(size_t)index] = a;
+    set_areas(std::move(after));
+    return true;
+}
+
+int Editor::add_area(const Area &a, std::string &err)
+{
+    if (!area_ok(a, err)) {
+        return -1;
+    }
+    std::vector<Area> after = map.areas;
+
+    after.push_back(a);
+    set_areas(std::move(after));
+    return (int)map.areas.size() - 1;
+}
+
+bool Editor::delete_area(int index)
+{
+    if (index < 0 || index >= (int)map.areas.size()) {
+        return false;
+    }
+    std::vector<Area> after = map.areas;
+
+    after.erase(after.begin() + index);
+    set_areas(std::move(after));
     return true;
 }
 
@@ -763,6 +840,14 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
     namespace fs = std::filesystem;
 
     written = 0;
+    if (areas_dirty) {
+        if (!write_atomic(fs::path(dir) / "areas.toml", areas_toml(map.areas), err)) {
+            return false;
+        }
+        areas_dirty = false;
+        map.areas_from_file = true;
+        written++;
+    }
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!dirty_chunk[(size_t)c]) {
             continue;
@@ -852,6 +937,7 @@ void Editor::reset()
     dirty_count = 0;
     dirty_items.clear();
     dirty_npcs.clear();
+    areas_dirty = false;
     undo_stack.clear();
     redo_stack.clear();
     current = Step();

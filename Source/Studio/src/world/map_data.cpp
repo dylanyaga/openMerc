@@ -13,6 +13,7 @@
 
 #include "world/map_data.h"
 #include "Common/content_read.h"
+#include "Common/area_text.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 
@@ -295,6 +296,21 @@ bool MapData::load(const std::string &dir, std::string &err)
                     err)) {
             return false;
         }
+    }
+    /* the named areas */
+    areas = default_areas();
+    if (fs::exists(root / "areas.toml")) {
+        TomlTable t;
+        std::string why;
+
+        if (!read_table(root / "areas.toml", t, err)) {
+            return false;
+        }
+        if (!areas_from_toml(t, MAP_SIZE, areas, why)) {
+            err = (root / "areas.toml").string() + ": " + why;
+            return false;
+        }
+        areas_from_file = true;
     }
     /* the recipes: a file per book and soulstone.toml */
     if (fs::is_directory(root / "recipes")) {

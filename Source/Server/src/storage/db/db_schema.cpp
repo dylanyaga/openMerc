@@ -761,6 +761,18 @@ static const char *const migrations[] = {
         "  remaining INTEGER NOT NULL CHECK (remaining>=0),"
         "  PRIMARY KEY (zone, kind)"
         ") STRICT;",
+
+        /* 15: the map's named areas (game/world/area.h), content like the zones: one row per area, seq = the order
+	   they are told in; how = 0 in, 1 in the, 2 on, 3 at */
+        "CREATE TABLE areas ("
+        "  seq  INTEGER PRIMARY KEY,"
+        "  x1   INTEGER NOT NULL CHECK (x1>=0),"
+        "  y1   INTEGER NOT NULL CHECK (y1>=0),"
+        "  x2   INTEGER NOT NULL CHECK (x2>=x1),"
+        "  y2   INTEGER NOT NULL CHECK (y2>=y1),"
+        "  name TEXT NOT NULL CHECK (length(name)>0),"
+        "  how  INTEGER NOT NULL CHECK (how>=0 AND how<=3)"
+        ") STRICT;",
 };
 
 int db_schema_version(void)

@@ -477,6 +477,110 @@ void tool_icons(Editor &ed, const ToolIcons &icons)
     }
 }
 
+std::string area_panel(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int centre_y)
+{
+    std::string said;
+
+    if (ui.selected >= (int)map.areas.size()) {
+        ui.selected = -1;
+    }
+    if (ImGui::SmallButton("New area here")) {
+        const int cx = std::clamp(centre_x, 5, MAP_SIZE - 6), cy = std::clamp(centre_y, 5, MAP_SIZE - 6);
+        const int made = ed.add_area({cx - 5, cy - 5, cx + 5, cy + 5, "New area", 0}, said);
+
+        if (made >= 0) {
+            ui.selected = made;
+        }
+    }
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##areas",
+                          ui.selected >= 0 ? map.areas[(size_t)ui.selected].name.c_str() : "choose an area...")) {
+        for (int i = 0; i < (int)map.areas.size(); i++) {
+            char label[128];
+
+            snprintf(label, sizeof(label), "%s##%d", map.areas[(size_t)i].name.c_str(), i);
+            if (ImGui::Selectable(label, i == ui.selected)) {
+                ui.selected = i;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ui.selected < 0) {
+        ImGui::TextDisabled("Click an area's name on the map (Select tool, names on), or choose one.");
+        return said;
+    }
+    const Area &now = map.areas[(size_t)ui.selected];
+
+    if (ui.form_for != ui.selected || (!ui.dragging && !(ui.base == now))) { /* the form follows the area */
+        ui.form = now;
+        ui.base = now;
+        ui.form_for = ui.selected;
+    }
+    char name[96];
+
+    snprintf(name, sizeof(name), "%s", ui.form.name.c_str());
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::InputText("##areaname", name, sizeof(name))) {
+        ui.form.name = name;
+    }
+    static const char *const HOWS[AREA_HOWS] = {"in", "in the", "on", "at"};
+
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##how", HOWS[std::clamp(ui.form.flag, 0, AREA_HOWS - 1)])) {
+        for (int i = 0; i < AREA_HOWS; i++) {
+            if (ImGui::Selectable(HOWS[i], i == ui.form.flag)) {
+                ui.form.flag = i;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("how a character is told where it is: \"in Aston\", \"in the Temple\", \"on Temple Street\"");
+    }
+    ImGui::SetNextItemWidth(60);
+    ImGui::InputInt("##ax1", &ui.form.x1, 0);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(60);
+    ImGui::InputInt("##ay1", &ui.form.y1, 0);
+    ImGui::SameLine();
+    ImGui::TextUnformatted("from");
+    ImGui::SetNextItemWidth(60);
+    ImGui::InputInt("##ax2", &ui.form.x2, 0);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(60);
+    ImGui::InputInt("##ay2", &ui.form.y2, 0);
+    ImGui::SameLine();
+    ImGui::TextUnformatted("to");
+    const bool edited = !(ui.form == ui.base);
+
+    ImGui::BeginDisabled(!edited);
+    if (ImGui::Button("Apply")) {
+        std::string err;
+
+        if (ed.edit_area(ui.selected, ui.form, err)) {
+            ui.base = ui.form = map.areas[(size_t)ui.selected];
+        } else {
+            said = err;
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Revert")) {
+        ui.form = ui.base;
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Delete")) {
+        ed.delete_area(ui.selected);
+        ui.selected = -1;
+    }
+    if (edited) {
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "not applied");
+    }
+    ImGui::TextDisabled("Drag the eight handles on the map to change the corners.");
+    return said;
+}
+
 void select_options(SelectUi &ui)
 {
     ImGui::TextDisabled("selects");

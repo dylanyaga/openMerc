@@ -32,6 +32,8 @@
  *                                     font, mixes, refusals) and soulstone
  *                                     (equipment); rows are ordered by base
  *                                     and ingredient, names are comments
+ *   areas.toml                        the map's named areas (game/world/area.h): one
+ *                                     row per area, a rectangle and its name
  *   zones/NNNNN-<name>.toml           the weather zones (game/world/zones.h):
  *                                     name and effects (kind, strength in
  *                                     percent); the number is
@@ -55,7 +57,7 @@
    prints what changed */
 
 struct DumpCounts {
-    int char_templates, item_templates, items, chunks, recipe_files, zone_files;
+    int char_templates, item_templates, items, chunks, recipe_files, zone_files, areas;
 };
 /* open the world, write its content into dir (default content/; the .toml
    files already there go first), close it; 0, or 1 with the message on
@@ -64,7 +66,7 @@ int dump_content(const char *dir, DumpCounts &counts);
 
 struct LoadCounts {
     int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed, recipe_files_changed,
-            zones_changed;
+            zones_changed, areas_changed;
 };
 /* read and check every file in dir (default content/), open the world and
    give it the files' content; 0 with the world left open, or 1 with the

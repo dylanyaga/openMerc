@@ -38,6 +38,7 @@
 #include "game/items/item_pool.h"
 #include "game/session/ban_list.h"
 #include "game/world/recipes.h"
+#include "game/world/area.h"
 #include "game/world/zones.h"
 #include "game/world/weather.h"
 #include "game/session/name_filter.h"
@@ -141,6 +142,7 @@ class Game {
     ItemPool item_pool;
     BanList bans;
     Recipes recipes;
+    Areas areas;
     Zones zones;
     Weather weather; /* the weather the zones' climates picked, over the zones' own effects */
     ZoneGround wetness{ZE_RAIN, ZE_WET, 10, 150}; /* how wet each zone's ground is (rain), moved once a second */

@@ -20,6 +20,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "Common/area_data.h"
 #include "Common/recipe_data.h"
 #include "Common/zone_data.h"
 #include "Common/toml.h"
@@ -94,6 +95,8 @@ struct MapData {
     std::vector<int> first_item;   /* per tile: index into items, -1 = none */
     std::map<int, Zone> zones;     /* by number: name, effects and climate (Common/zone_data.h) */
     std::vector<ItemTemplate> item_templates;
+    std::vector<Area> areas; /* the named areas: areas.toml, or the game's table when the folder has none */
+    bool areas_from_file = false;
     Recipes recipes;                         /* the crafting books and the soulstone equipment (Common/recipe_data.h) */
     std::vector<Npc> npcs;                   /* every character template; the ones with a place are on the map */
     std::vector<int> npc_at;                 /* per tile: index into npcs, -1 = none */

@@ -159,6 +159,7 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
     TestDb t;
 
     /* back to schema 10: one fog column on the zone */
+    REQUIRE(t.db.exec("DROP TABLE areas"));
     REQUIRE(t.db.exec("DROP TABLE zone_weather"));
     REQUIRE(t.db.exec("DROP TABLE zone_ground"));
     REQUIRE(t.db.exec("DROP TABLE zone_climate_effects"));

@@ -28,6 +28,7 @@
 
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
+#include "Common/area_text.h"
 #include "Common/content_read.h"
 #include "Common/content_text.h"
 #include "Common/recipe_text.h"
@@ -408,7 +409,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
     std::error_code ec;
-    int counts[6] = {};
+    int counts[7] = {};
 
     if (!open_world()) {
         return 1;
@@ -488,12 +489,14 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         ok = ok && write_text(dir / "zones" / zone_file_name(z), zone_toml(z));
         counts[5]++;
     }
+    ok = ok && write_text(dir / "areas.toml", areas_toml(game().areas.list));
+    counts[6] = (int)game().areas.list.size();
     storage().close();
     if (!ok) {
         fprintf(stderr, "merc-server: cannot write into %s\n", dir.c_str());
         return 1;
     }
-    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5]};
+    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6]};
     return 0;
 }
 
@@ -599,6 +602,20 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
             return 1;
         }
         zones.list.push_back(std::move(z));
+    }
+    /* the named areas: areas.toml; a content folder without one leaves the areas as they are */
+    std::vector<Area> areas;
+    const bool have_areas = fs::exists(dir / "areas.toml");
+
+    if (have_areas) {
+        TomlTable t;
+
+        if (!parse(dir / "areas.toml", t) || !areas_from_toml(t, MAPX, areas, err)) {
+            fprintf(stderr, "merc-server: %s\n",
+                    err.rfind(dir.string(), 0) == 0 ? err.c_str()
+                                                    : (dir / "areas.toml").string().append(": " + err).c_str());
+            return 1;
+        }
     }
     /* the recipes: a file per book and soulstone.toml; a missing file is an
        empty book */
@@ -770,6 +787,12 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         z_changed += !zones.find(z.id);
     }
     game().zones = std::move(zones);
-    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed, r_changed, z_changed};
+    /* the areas: the file is the areas */
+    int a_changed = 0;
+    if (have_areas) {
+        a_changed = !(game().areas.list == areas);
+        game().areas.list = std::move(areas);
+    }
+    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed, r_changed, z_changed, a_changed};
     return 0; /* the world stays open */
 }

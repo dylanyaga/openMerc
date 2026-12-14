@@ -17,6 +17,19 @@
 #ifndef OPENMERC_AREA_H
 #define OPENMERC_AREA_H
 
+#include <vector>
+
+#include "Common/area_data.h"
+
+/* the map's named areas (game().areas): content, content/areas.toml -> world.db; a new world starts with the table
+   in Common/areas.h */
+class Areas {
+  public:
+    std::vector<Area> list = default_areas();
+
+    bool operator==(const Areas &) const = default;
+};
+
 char *get_area_m(int x, int y, int verbose);
 
 #endif

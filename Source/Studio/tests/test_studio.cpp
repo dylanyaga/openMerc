@@ -910,49 +910,26 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     CHECK(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
 }
 
-namespace {
-
-/* the bits of data.h's `#define PREFIX_NAME (1ull << N)` lines */
-std::map<std::string, int> header_bits(const std::string &prefix)
+TEST_CASE("the flag tables come from Common/flags.h: names, unique bits, a colour for every map flag")
 {
-    std::ifstream in(REPO + "/Server/src/core/data.h");
-    std::string line;
-    const std::regex re("#define " + prefix + "_(\\w+)\\s+\\(1[uU][lL][lL] << (\\d+)\\)");
-    std::map<std::string, int> bits;
+    uint64_t seen = 0;
 
-    while (std::getline(in, line)) {
-        std::smatch m;
-
-        if (std::regex_search(line, m, re)) {
-            bits[m[1]] = std::stoi(m[2]);
-        }
-    }
-    return bits;
-}
-
-} // namespace
-
-TEST_CASE("the item flag names are the server's IF_ bits")
-{
-    const auto bits = header_bits("IF");
-
-    REQUIRE(bits.size() == item_flag_table().size());
     for (const NamedFlag &f : item_flag_table()) {
-        INFO(f.name);
-        REQUIRE(bits.count(f.name));
-        CHECK(bits.at(f.name) == f.bit);
+        const bool taken = seen >> f.bit & 1;
+
+        CHECK_FALSE(taken);
+        seen |= 1ull << f.bit;
     }
-    CHECK(unnamed_flags(item_flag_table(), 1ull << 3 | 1ull << 50) == 1ull << 50);
-}
+    CHECK(item_flag_table().size() == 40);
+    CHECK(char_flag_table().size() == 46);
+    const uint64_t extra = 1ull << 50;
 
-TEST_CASE("the map flag names are the server's MF_ bits")
-{
-    const auto bits = header_bits("MF");
-
+    CHECK(unnamed_flags(item_flag_table(), 1ull << 3 | extra) == extra);
     for (const FlagInfo &f : map_flag_table()) {
         INFO(f.name);
-        REQUIRE(bits.count(f.name));
-        CHECK(bits.at(f.name) == f.bit);
+        const bool coloured = f.r != 200 || f.g != 200 || f.b != 200;
+
+        CHECK(coloured);
     }
 }
 
@@ -1134,16 +1111,4 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     }
     CHECK(ed.undo());
     CHECK(snapshot() == before);
-}
-
-TEST_CASE("the character flag names are the server's CF_ bits")
-{
-    const auto bits = header_bits("CF");
-
-    for (const NamedFlag &f : char_flag_table()) {
-        INFO(f.name);
-        REQUIRE(bits.count(f.name));
-        CHECK(bits.at(f.name) == f.bit);
-    }
-    CHECK(char_flag_table().size() >= 40);
 }

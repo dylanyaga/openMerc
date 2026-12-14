@@ -13,25 +13,42 @@
 
 #include "world/map_flags.h"
 
+#include <cstring>
+#include "Common/flags.h"
+
+namespace {
+
+/* the colour a flag is tinted with on the map */
+struct Colour {
+    const char *name;
+    unsigned char r, g, b;
+};
+
+const Colour COLOURS[] = {{"MOVEBLOCK", 230, 50, 50}, {"SIGHTBLOCK", 160, 60, 220}, {"INDOORS", 60, 100, 240},
+                          {"UWATER", 40, 210, 230},   {"NOLAG", 150, 150, 150},     {"NOMONST", 60, 200, 70},
+                          {"BANK", 240, 220, 40},     {"TAVERN", 240, 150, 40},     {"NOMAGIC", 190, 90, 240},
+                          {"DEATHTRAP", 200, 0, 0},   {"ARENA", 250, 120, 190},     {"NOEXPIRE", 160, 235, 140},
+                          {"NOFIGHT", 30, 170, 160}};
+
+FlagInfo make(int bit, const char *name, const char *meaning)
+{
+    for (const Colour &c : COLOURS) {
+        if (!strcmp(c.name, name)) {
+            return {bit, name, meaning, c.r, c.g, c.b};
+        }
+    }
+    return {bit, name, meaning, 200, 200, 200}; /* a flag added to the list without a colour here */
+}
+
+} // namespace
+
+#define X(name, bit, meaning) make(bit, #name, meaning),
 const std::vector<FlagInfo> &map_flag_table()
 {
-    static const std::vector<FlagInfo> table = {
-            {0, "MOVEBLOCK", "nobody can walk here", 230, 50, 50},
-            {1, "SIGHTBLOCK", "blocks the line of sight", 160, 60, 220},
-            {2, "INDOORS", "indoors (no weather, no daylight)", 60, 100, 240},
-            {3, "UWATER", "under water", 40, 210, 230},
-            {4, "NOLAG", "no lag compensation here", 150, 150, 150},
-            {5, "NOMONST", "monsters do not come here", 60, 200, 70},
-            {6, "BANK", "bank: depot access", 240, 220, 40},
-            {7, "TAVERN", "tavern: players may log out here", 240, 150, 40},
-            {8, "NOMAGIC", "no magic", 190, 90, 240},
-            {9, "DEATHTRAP", "death trap", 200, 0, 0},
-            {11, "ARENA", "arena", 250, 120, 190},
-            {13, "NOEXPIRE", "items lying here do not expire", 160, 235, 140},
-            {14, "NOFIGHT", "no fighting", 30, 170, 160},
-    };
+    static const std::vector<FlagInfo> table = {MAP_FLAG_LIST(X)};
     return table;
 }
+#undef X
 
 std::string flag_names(uint32_t flags)
 {

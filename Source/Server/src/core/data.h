@@ -15,6 +15,7 @@
 #define OPENMERC_DATA_H
 
 #include <stdint.h>
+#include "Common/flags.h"
 #include "Common/skill_table.h"
 
 // Layout note: the structs below are laid out as the compiler does it (fields
@@ -109,22 +110,11 @@ struct global {
 /*******/
 
 // 32 bits for flag (static)
-#define MF_MOVEBLOCK  (1ULL << 0)
-#define MF_SIGHTBLOCK (1ULL << 1)
-#define MF_INDOORS    (1ULL << 2)
-#define MF_UWATER     (1ULL << 3)
-#define MF_NOLAG      (1ULL << 4)
-#define MF_NOMONST    (1ULL << 5)
-#define MF_BANK       (1ULL << 6)
-#define MF_TAVERN     (1ULL << 7)
-#define MF_NOMAGIC    (1ULL << 8)
-#define MF_DEATHTRAP  (1ULL << 9)
+#define X(name, bit, meaning) constexpr unsigned long long MF_##name = 1ull << (bit);
+MAP_FLAG_LIST(X)
+#undef X
 
-#define MF_ARENA (1ULL << 11)
-
-#define MF_NOEXPIRE (1ULL << 13)
 /* CS, 991204: NOFIGHT */
-#define MF_NOFIGHT (1Ull << 14)
 
 // plus 32 bits for dynamic flags
 #define MF_GFX_INJURED  (1ULL << 32)
@@ -185,52 +175,9 @@ extern unsigned int mapmarker;
 #define KIN_WARRIOR     (1u << 10) // arch-merc, warrior
 #define KIN_SORCERER    (1u << 11) // arch-merc, sorcerer
 
-#define CF_IMMORTAL    (1ull << 0)  // will not suffer any damage
-#define CF_GOD         (1ull << 1)  // may issue #god commands
-#define CF_CREATOR     (1ull << 2)  // may use #build
-#define CF_BUILDMODE   (1ull << 3)  // does use #build
-#define CF_RESPAWN     (1ull << 4)  // will respawn after death - not for players
-#define CF_PLAYER      (1ull << 5)  // is a player
-#define CF_NEWUSER     (1ull << 6)  // new account created. player may change name
-#define CF_NOTELL      (1ull << 8)  // tell will only work on him if used by a god
-#define CF_NOSHOUT     (1ull << 9)  // shout will only work in him if used by a god
-#define CF_MERCHANT    (1ull << 10) // will sell his inventory if looked at
-#define CF_STAFF       (1ull << 11) // member of the staff
-#define CF_NOHPREG     (1ull << 12) // no hp regeneration
-#define CF_NOENDREG    (1ull << 13) // no end regeneration
-#define CF_NOMANAREG   (1ull << 14) // no mana regeneration
-#define CF_INVISIBLE   (1ull << 15) // character is completely invisible
-#define CF_INFRARED    (1ull << 16) // sees in the dark
-#define CF_BODY        (1ull << 17) // dead body
-#define CF_NOSLEEP     (1ull << 18) // stay awake all the time
-#define CF_UNDEAD      (1ull << 19) // is undead, can be killed with holy water
-#define CF_NOMAGIC     (1ull << 20) // no magic zone
-#define CF_STONED      (1ull << 21) // turned to stone due to lag
-#define CF_USURP       (1ull << 22) // NPC is being played by player
-#define CF_IMP         (1ull << 23) // may impersonate monsters
-#define CF_SHUTUP      (1ull << 24) // player is unable to talk till next day
-#define CF_NODESC      (1ull << 25) // player cannot change his description
-#define CF_PROF        (1ull << 26) // profiler listing
-#define CF_SIMPLE      (1ull << 27) // uses simple animation system (move, turn, 1 attack)
-#define CF_KICKED      (1ull << 28) // player got kicked, may not login again for a certain time
-#define CF_NOLIST      (1ull << 29) // dont list character in top ten
-#define CF_NOWHO       (1ull << 30) // don't list character in #WHO
-#define CF_SPELLIGNORE (1ull << 31) // ignore spells cast on me
-#define CF_CCP         (1ull << 32) // does not log out: an imp's own body while usurping (#usurp), or set by #ccp
-#define CF_SAFE        (1ull << 33) // safety measures for gods
-#define CF_NOSTAFF     (1ull << 34) // #stell will only work if flag off
-#define CF_POH         (1ull << 35) // clan purples of honor
-#define CF_POH_LEADER  (1ull << 36) // clan purples of honor
-#define CF_THRALL      (1ull << 37) // is enthralled NPC
-#define CF_LABKEEPER   (1ull << 38) // is labkeeper
-#define CF_ISLOOTING   (1ull << 39) // is currently looting a grave
-#define CF_GOLDEN      (1ull << 40) // is on "golden list" aka good player
-#define CF_BLACK       (1ull << 41) // is on "black list" aka bad player
-#define CF_PASSWD      (1ull << 42) // has passwd set
-#define CF_UPDATE      (1ull << 43) // client side update needed
-#define CF_SAVEME      (1ull << 44) // save this player to disk
-#define CF_GREATERGOD  (1ull << 45) // greater god
-#define CF_GREATERINV  (1ull << 46) // no one sees me, ever
+#define X(name, bit, meaning) constexpr unsigned long long CF_##name = 1ull << (bit);
+CHAR_FLAG_LIST(X)
+#undef X
 
 #define SK_HAND     0
 #define SK_KARATE   1
@@ -486,46 +433,9 @@ struct character {
 /* Items */
 /*********/
 
-#define IF_MOVEBLOCK     (1ull << 0)
-#define IF_SIGHTBLOCK    (1ull << 1)
-#define IF_TAKE          (1ull << 2)
-#define IF_MONEY         (1ull << 3)
-#define IF_LOOK          (1ull << 4)
-#define IF_LOOKSPECIAL   (1ull << 5)
-#define IF_SPELL         (1ull << 6)
-#define IF_NOREPAIR      (1ull << 7)
-#define IF_ARMOR         (1ull << 8) // is a piece of armor
-#define IF_USE           (1ull << 9)
-#define IF_USESPECIAL    (1ull << 10)
-#define IF_SINGLEAGE     (1ull << 11) // don't use age[1] even if it is active
-#define IF_SHOPDESTROY   (1ull << 12)
-#define IF_UPDATE        (1ull << 13)
-#define IF_ALWAYSEXP1    (1ull << 14) // expire even if not laying in the open and when non-active
-#define IF_ALWAYSEXP2    (1ull << 15) // expire ... when active
-#define IF_WP_SWORD      (1ull << 16) // is a weapon - sword
-#define IF_WP_DAGGER     (1ull << 17) // is a weapon - dagger
-#define IF_WP_AXE        (1ull << 18) // is a weapon - axe
-#define IF_WP_STAFF      (1ull << 19) // is a weapon - staff
-#define IF_WP_TWOHAND    (1ull << 20) // is a weapon - two-handed sword
-#define IF_USEDESTROY    (1ull << 21) // using it destroys the object
-#define IF_USEACTIVATE   (1ull << 22) // may be turned on (activated)
-#define IF_USEDEACTIVATE (1ull << 23) // may be turned off (deactivated)
-#define IF_MAGIC         (1ull << 24) // is magical
-#define IF_MISC          (1ull << 25) // is neither weapon nor armor nor magical
-#define IF_REACTIVATE    (1ull << 26) // reactive item whenever it expires
-#define IF_PERMSPELL     (1ull << 27) // permanent spell (may take mana to keep up)
-#define IF_UNIQUE        (1ull << 28) // unique item
-#define IF_DONATE        (1ull << 29) // auto-donate this item
-#define IF_LABYDESTROY   (1ull << 30) // destroy when leaving labyrinth
-#define IF_NOMARKET      (1ull << 31) // dont change the price for this item
-#define IF_HIDDEN        (1ull << 32) // hard to see, uses data[9] for difficulty
-#define IF_STEPACTION    (1ull << 33) // special routine to call when stepped on
-#define IF_NODEPOT       (1ull << 34) // not storable in depot
-#define IF_LIGHTAGE      (1ull << 35) // ages faster when exposed to light
-#define IF_EXPIREPROC    (1ull << 36) // special procedure for expire
-#define IF_IDENTIFIED    (1ull << 37) // item has been identified
-#define IF_NOEXPIRE      (1ull << 38) // dont expire item
-#define IF_SOULSTONE     (1ull << 39) // item was enhanced by a soulstone
+#define X(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
+ITEM_FLAG_LIST(X)
+#undef X
 
 #define IF_WEAPON   (IF_WP_SWORD | IF_WP_DAGGER | IF_WP_AXE | IF_WP_STAFF | IF_WP_TWOHAND)
 #define IF_SELLABLE (IF_WEAPON | IF_MISC | IF_MAGIC | IF_ARMOR)

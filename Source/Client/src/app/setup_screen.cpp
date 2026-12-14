@@ -324,6 +324,11 @@ static void draw(void)
     sprintf(buf, MNAME " v%d.%02d.%02d  --  Game Options", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
     text(400 - strlen(buf) * CW / 2, 55, FONT_TITLE, buf);
 
+    {
+        static const char credit[] = "Based on the Mercenaries of Astonia engine by Daniel Brockhaus - brockhaus.org";
+        text(400 - (sizeof credit - 1) * CW / 2, 540, FONT_TEXT, credit);
+    }
+
     text(130, 92, FONT_TEXT, "Account:");
     text(240, 92, FONT_TITLE, client().settings.okey.name);
 

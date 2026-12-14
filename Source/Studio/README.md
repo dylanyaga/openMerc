@@ -238,3 +238,7 @@ Quitting or reloading with unsaved changes asks first.
 - The minimap shows the map as the main view turned a quarter, not skewed: y across, x down (a Grid | Isometric switch in its corner chooses the drawing: the diamond is what the main view uses); the yellow box is what the main view shows.
 - **File > Unsaved changes** lists the files a save would write; **Edit > Check the map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
 - Hovering a sprite in a picker shows it at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).
+
+## Credit
+
+Studio edits the world of Mercenaries of Astonia v2, which is based on the Mercenaries of Astonia engine by Daniel Brockhaus ([brockhaus.org](https://brockhaus.org)).

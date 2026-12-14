@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <string>
+#include <set>
 #include <vector>
 #include "world/map_data.h"
 
@@ -37,6 +38,23 @@ struct TileChange {
     Tile before, after;
 };
 
+struct ItemChange {
+    int index; /* into MapData::items, which only grows */
+    PlacedItem before, after;
+};
+
+/* one undo step: tile changes or item changes */
+struct Step {
+    std::vector<TileChange> tiles;
+    std::vector<ItemChange> items;
+    bool empty() const
+    {
+        return tiles.empty() && items.empty();
+    }
+};
+
+constexpr int MAX_ITEM_NUMBER = 96 * 1024 - 1; /* the server's MAXITEM - 1 */
+
 class Editor {
   public:
     explicit Editor(MapData &m) : map(m), dirty_chunk(CHUNKS * CHUNKS, false)
@@ -60,6 +78,20 @@ class Editor {
     /* the brush takes what tile (x, y) holds for the current layer */
     void pick(int x, int y);
 
+    /* placed items (one undo step each); index = into map.items */
+    bool move_item(int index, int x, int y, std::string &err);
+    bool delete_item(int index);
+    /* a copy on a free tile near the original; its index, or -1 with the reason */
+    int duplicate_item(int index, std::string &err);
+    /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y) */
+    int add_item(int tmpl, int x, int y, std::string &err);
+    /* the item's fields replaced by `fields` (from the form); the tile must be free when it moves */
+    bool replace_item(int index, const TomlTable &fields, std::string &err);
+    int dirty_item_files() const
+    {
+        return (int)dirty_items.size();
+    }
+
     bool undo();
     bool redo();
     bool can_undo() const
@@ -73,7 +105,7 @@ class Editor {
 
     bool dirty() const
     {
-        return dirty_count > 0;
+        return dirty_count > 0 || !dirty_items.empty();
     }
     int dirty_chunks() const
     {
@@ -91,8 +123,9 @@ class Editor {
     MapData &map;
     std::vector<bool> dirty_chunk;
     int dirty_count = 0;
-    std::vector<std::vector<TileChange>> undo_stack, redo_stack;
-    std::vector<TileChange> current; /* the step being made */
+    std::vector<Step> undo_stack, redo_stack;
+    Step current; /* the step being made */
+    std::set<int> dirty_items;
     std::vector<int> changed;
     bool in_stroke = false;
     int last_x = -1, last_y = -1;
@@ -102,7 +135,9 @@ class Editor {
     void paint_tile(int x, int y);  /* one tile */
     void commit();
     void mark(int index);
-    void set_back(const std::vector<TileChange> &step, bool to_after);
+    void set_item(int index, const PlacedItem &state); /* no history */
+    bool place_ok(int index, int x, int y, std::string &err) const;
+    void change_item(int index, PlacedItem after);
 };
 
 #endif

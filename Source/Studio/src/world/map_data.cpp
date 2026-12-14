@@ -45,13 +45,6 @@ bool read_table(const fs::path &p, TomlTable &t, std::string &err)
     return true;
 }
 
-int64_t number_of(const TomlTable &t, const char *key, int64_t fallback = 0)
-{
-    const TomlValue *v = toml_find(t, key);
-
-    return v && v->type == TomlValue::Type::integer ? v->integer : fallback;
-}
-
 /* one 32 x 32 layer: fills field(tile) for each; false when the shape is wrong */
 template <typename Set> bool read_layer(const TomlValue &v, Set set, std::string &why)
 {
@@ -166,6 +159,50 @@ std::vector<fs::path> toml_files(const fs::path &dir)
 
 } // namespace
 
+void PlacedItem::sync()
+{
+    x = (int)table_int(table, "x");
+    y = (int)table_int(table, "y");
+    sprite = (int)table_first(table, "sprite");
+    name = table_string(table, "name");
+}
+
+void MapData::link_item(int index)
+{
+    PlacedItem &it = items[(size_t)index];
+    int &head = first_item[(size_t)it.x + (size_t)it.y * MAP_SIZE];
+
+    it.next = -1;
+    if (head < 0) {
+        head = index;
+        return;
+    }
+    int last = head; /* at the end: the first file stays first */
+
+    while (items[(size_t)last].next >= 0) {
+        last = items[(size_t)last].next;
+    }
+    items[(size_t)last].next = index;
+}
+
+void MapData::unlink_item(int index)
+{
+    PlacedItem &it = items[(size_t)index];
+    int &head = first_item[(size_t)it.x + (size_t)it.y * MAP_SIZE];
+
+    if (head == index) {
+        head = it.next;
+    } else {
+        for (int i = head; i >= 0; i = items[(size_t)i].next) {
+            if (items[(size_t)i].next == index) {
+                items[(size_t)i].next = it.next;
+                break;
+            }
+        }
+    }
+    it.next = -1;
+}
+
 bool MapData::load(const std::string &dir, std::string &err)
 {
     const auto start = std::chrono::steady_clock::now();
@@ -232,28 +269,19 @@ bool MapData::load(const std::string &dir, std::string &err)
         if (!parallel(
                     files.size(),
                     [&](size_t i, std::string &e) {
-                        TomlTable t;
+                        RecordFile rec;
                         PlacedItem &it = found[i];
 
-                        if (!read_table(files[i], t, e)) {
+                        if (!read_record(files[i].string(), rec, e)) {
                             return false;
                         }
                         sscanf(files[i].filename().c_str(), "%d", &it.number);
-                        it.x = (int)number_of(t, "x");
-                        it.y = (int)number_of(t, "y");
+                        it.table = std::move(rec.table);
+                        it.file = files[i].filename().string();
+                        it.sync();
                         if (!MapData::inside(it.x, it.y)) {
                             e = files[i].string() + ": the item is off the map";
                             return false;
-                        }
-                        const TomlValue *s = toml_find(t, "sprite");
-
-                        if (s && s->type == TomlValue::Type::array && !s->array.empty()) {
-                            it.sprite = (int)s->array[0].integer;
-                        }
-                        const TomlValue *name = toml_find(t, "name");
-
-                        if (name) {
-                            it.name = name->string;
                         }
                         return true;
                     },
@@ -261,13 +289,38 @@ bool MapData::load(const std::string &dir, std::string &err)
             return false;
         }
         items = std::move(found);
-        for (int i = (int)items.size() - 1; i >= 0; i--) { /* the first file stays first on its tile */
-            int &head = first_item[(size_t)items[(size_t)i].x + (size_t)items[(size_t)i].y * MAP_SIZE];
-
-            items[(size_t)i].next = head;
-            head = i;
+        for (int i = 0; i < (int)items.size(); i++) {
+            link_item(i);
         }
     }
+    if (fs::is_directory(root / "item_templates")) {
+        const std::vector<fs::path> files = toml_files(root / "item_templates");
+
+        item_templates.assign(files.size(), ItemTemplate());
+        if (!parallel(
+                    files.size(),
+                    [&](size_t i, std::string &e) {
+                        RecordFile rec;
+
+                        if (!read_record(files[i].string(), rec, e)) {
+                            return false;
+                        }
+                        sscanf(files[i].filename().c_str(), "%d", &item_templates[i].number);
+                        item_templates[i].name = table_string(rec.table, "name");
+                        item_templates[i].table = std::move(rec.table);
+                        return true;
+                    },
+                    err)) {
+            return false;
+        }
+    }
+    for (const PlacedItem &it : items) {
+        item_schema.learn(it.table);
+    }
+    for (const ItemTemplate &t : item_templates) {
+        item_schema.learn(t.table);
+    }
+    item_schema.finish();
 
     load_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     return true;

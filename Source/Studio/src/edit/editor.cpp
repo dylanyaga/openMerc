@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include "world/chunk_writer.h"
+#include "world/record_file.h"
 
 namespace {
 int index_of(int x, int y)
@@ -30,7 +33,7 @@ void Editor::change(int x, int y, Tile t)
     if (now.sprite == t.sprite && now.fsprite == t.fsprite && now.zone == t.zone && now.flags == t.flags) {
         return;
     }
-    current.push_back({i, now, t});
+    current.tiles.push_back({i, now, t});
     now = t;
     mark(i);
 }
@@ -80,14 +83,14 @@ void Editor::commit()
         undo_stack.push_back(std::move(current));
         redo_stack.clear();
     }
-    current.clear();
+    current = Step();
 }
 
 void Editor::begin_stroke()
 {
     in_stroke = true;
     last_x = last_y = -1;
-    current.clear();
+    current = Step();
 }
 
 void Editor::stroke_to(int x, int y)
@@ -119,7 +122,7 @@ void Editor::end_stroke()
 
 void Editor::paint_rect(int x0, int y0, int x1, int y1)
 {
-    current.clear();
+    current = Step();
     for (int y = std::max(std::min(y0, y1), 0); y <= std::min(std::max(y0, y1), MAP_SIZE - 1); y++) {
         for (int x = std::max(std::min(x0, x1), 0); x <= std::min(std::max(x0, x1), MAP_SIZE - 1); x++) {
             paint_tile(x, y);
@@ -171,7 +174,7 @@ bool Editor::fill(int x, int y, std::string &err)
             }
         }
     }
-    current.clear();
+    current = Step();
     for (int i : region) {
         paint_tile(i % MAP_SIZE, i / MAP_SIZE);
     }
@@ -201,14 +204,30 @@ void Editor::pick(int x, int y)
     }
 }
 
-void Editor::set_back(const std::vector<TileChange> &step, bool to_after)
+void Editor::set_item(int index, const PlacedItem &state)
 {
-    for (size_t i = step.size(); i-- > 0;) {
-        map.tiles[(size_t)step[i].index] = to_after ? step[i].after : step[i].before;
+    PlacedItem &now = map.items[(size_t)index];
+
+    changed.push_back(now.x + now.y * MAP_SIZE);
+    if (!now.deleted) {
+        map.unlink_item(index);
     }
-    for (const TileChange &c : step) {
-        mark(c.index);
+    const std::string file = now.file; /* where it is on disk now, whatever the state says */
+
+    now = state;
+    now.file = file;
+    now.next = -1;
+    if (!now.deleted) {
+        map.link_item(index);
     }
+    changed.push_back(now.x + now.y * MAP_SIZE);
+    dirty_items.insert(index);
+}
+
+void Editor::change_item(int index, PlacedItem after)
+{
+    current.items.push_back({index, map.items[(size_t)index], after});
+    set_item(index, after);
 }
 
 bool Editor::undo()
@@ -216,10 +235,16 @@ bool Editor::undo()
     if (undo_stack.empty()) {
         return false;
     }
-    std::vector<TileChange> step = std::move(undo_stack.back());
+    Step step = std::move(undo_stack.back());
 
     undo_stack.pop_back();
-    set_back(step, false);
+    for (size_t i = step.tiles.size(); i-- > 0;) {
+        map.tiles[(size_t)step.tiles[i].index] = step.tiles[i].before;
+        mark(step.tiles[i].index);
+    }
+    for (size_t i = step.items.size(); i-- > 0;) {
+        set_item(step.items[i].index, step.items[i].before);
+    }
     redo_stack.push_back(std::move(step));
     return true;
 }
@@ -229,20 +254,220 @@ bool Editor::redo()
     if (redo_stack.empty()) {
         return false;
     }
-    std::vector<TileChange> step = std::move(redo_stack.back());
+    Step step = std::move(redo_stack.back());
 
     redo_stack.pop_back();
-    /* to_after in forward order: later changes of a tile win */
-    for (const TileChange &c : step) {
+    for (const TileChange &c : step.tiles) { /* forward: later changes of a tile win */
         map.tiles[(size_t)c.index] = c.after;
         mark(c.index);
+    }
+    for (const ItemChange &c : step.items) {
+        set_item(c.index, c.after);
     }
     undo_stack.push_back(std::move(step));
     return true;
 }
 
+bool Editor::place_ok(int index, int x, int y, std::string &err) const
+{
+    if (!MapData::inside(x, y) || (x == 0 && y == 0)) {
+        err = "an item must stand on the map, not on tile 0,0";
+        return false;
+    }
+    for (int i = map.item_at(x, y); i >= 0; i = map.items[(size_t)i].next) {
+        if (i != index) {
+            err = "another item is on that tile";
+            return false;
+        }
+    }
+    return true;
+}
+
+bool Editor::move_item(int index, int x, int y, std::string &err)
+{
+    PlacedItem it = map.items[(size_t)index];
+
+    if (it.deleted || (it.x == x && it.y == y)) {
+        return true;
+    }
+    if (!place_ok(index, x, y, err)) {
+        return false;
+    }
+    table_set(it.table, "x", int_value(x));
+    table_set(it.table, "y", int_value(y));
+    it.sync();
+    current = Step();
+    change_item(index, it);
+    commit();
+    return true;
+}
+
+bool Editor::delete_item(int index)
+{
+    PlacedItem it = map.items[(size_t)index];
+
+    if (it.deleted) {
+        return false;
+    }
+    it.deleted = true;
+    current = Step();
+    change_item(index, it);
+    commit();
+    return true;
+}
+
+namespace {
+
+/* a new item's number: above every number in use in the files */
+int next_number(const MapData &map)
+{
+    int top = 0;
+
+    for (const PlacedItem &it : map.items) {
+        top = std::max(top, it.number);
+    }
+    return top + 1;
+}
+
+} // namespace
+
+int Editor::duplicate_item(int index, std::string &err)
+{
+    PlacedItem it = map.items[(size_t)index];
+    const int number = next_number(map);
+
+    if (number > MAX_ITEM_NUMBER) {
+        err = "no item number is free";
+        return -1;
+    }
+    for (int r = 1; r <= 4; r++) { /* the nearest free tile, ring by ring */
+        for (int dy = -r; dy <= r; dy++) {
+            for (int dx = -r; dx <= r; dx++) {
+                std::string ignored;
+
+                if (std::max(std::abs(dx), std::abs(dy)) != r || !place_ok(-1, it.x + dx, it.y + dy, ignored)) {
+                    continue;
+                }
+                table_set(it.table, "x", int_value(it.x + dx));
+                table_set(it.table, "y", int_value(it.y + dy));
+                it.sync();
+                it.number = number;
+                it.file.clear();
+                it.deleted = false;
+                map.items.push_back(PlacedItem());
+                map.items.back().deleted = true; /* the placeholder: undo returns to it */
+                map.items.back().number = number;
+                current = Step();
+                change_item((int)map.items.size() - 1, it);
+                commit();
+                return (int)map.items.size() - 1;
+            }
+        }
+    }
+    err = "no free tile within 4 tiles";
+    return -1;
+}
+
+int Editor::add_item(int tmpl, int x, int y, std::string &err)
+{
+    if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
+        err = "no such template";
+        return -1;
+    }
+    const int number = next_number(map);
+
+    if (number > MAX_ITEM_NUMBER) {
+        err = "no item number is free";
+        return -1;
+    }
+    if (!place_ok(-1, x, y, err)) {
+        return -1;
+    }
+    const ItemTemplate &t = map.item_templates[(size_t)tmpl];
+    PlacedItem it;
+
+    it.table = t.table;
+    table_set(it.table, "temp", int_value(t.number));
+    table_set(it.table, "x", int_value(x));
+    table_set(it.table, "y", int_value(y));
+    if (table_int(it.table, "used") == 0) {
+        table_set(it.table, "used", int_value(1));
+    }
+    map.item_schema.sort(it.table);
+    it.number = number;
+    it.sync();
+    map.items.push_back(PlacedItem());
+    map.items.back().deleted = true;
+    map.items.back().number = number;
+    current = Step();
+    change_item((int)map.items.size() - 1, it);
+    commit();
+    return (int)map.items.size() - 1;
+}
+
+bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
+{
+    PlacedItem it = map.items[(size_t)index];
+
+    if (it.deleted) {
+        err = "the item was deleted";
+        return false;
+    }
+    if (table_int(fields, "used") == 0) {
+        err = "used must not be 0 (delete the item instead)";
+        return false;
+    }
+    it.table = fields;
+    map.item_schema.sort(it.table);
+    it.sync();
+    if (!place_ok(index, it.x, it.y, err)) {
+        return false;
+    }
+    RecordFile now_rec, new_rec;
+
+    now_rec.table = map.items[(size_t)index].table;
+    new_rec.table = it.table;
+    if (record_text(now_rec) == record_text(new_rec)) { /* nothing but zero fields differ */
+        return true;
+    }
+    current = Step();
+    change_item(index, it);
+    commit();
+    return true;
+}
+
+namespace {
+
+/* writes text to path through a temporary file */
+bool write_atomic(const std::filesystem::path &path, const std::string &text, std::string &err)
+{
+    namespace fs = std::filesystem;
+    const fs::path tmp = path.string() + ".tmp";
+    std::error_code ec;
+
+    {
+        std::ofstream f(tmp, std::ios::binary);
+
+        f << text;
+        if (!f) {
+            err = tmp.string() + ": write failed";
+            return false;
+        }
+    }
+    fs::rename(tmp, path, ec);
+    if (ec) {
+        err = path.string() + ": " + ec.message();
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
 bool Editor::save(const std::string &dir, std::string &err, int &written)
 {
+    namespace fs = std::filesystem;
+
     written = 0;
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!dirty_chunk[(size_t)c]) {
@@ -255,6 +480,40 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
         dirty_count--;
         written++;
     }
+    const fs::path items = fs::path(dir) / "items";
+
+    while (!dirty_items.empty()) {
+        const int index = *dirty_items.begin();
+        PlacedItem &it = map.items[(size_t)index];
+        std::error_code ec;
+
+        if (it.deleted) {
+            if (!it.file.empty()) {
+                fs::remove(items / it.file, ec);
+                it.file.clear();
+            }
+        } else {
+            char name[64];
+            RecordFile rec;
+
+            snprintf(name, sizeof(name), "%06d-", it.number);
+            const std::string file = std::string(name) + record_slug(it.name) + ".toml";
+
+            rec.comment =
+                    "# item " + std::to_string(it.number) + " at " + std::to_string(it.x) + "," + std::to_string(it.y);
+            rec.table = it.table;
+            fs::create_directories(items, ec);
+            if (!write_atomic(items / file, record_text(rec), err)) {
+                return false;
+            }
+            if (!it.file.empty() && it.file != file) {
+                fs::remove(items / it.file, ec);
+            }
+            it.file = file;
+        }
+        dirty_items.erase(index);
+        written++;
+    }
     return true;
 }
 
@@ -262,9 +521,10 @@ void Editor::reset()
 {
     std::fill(dirty_chunk.begin(), dirty_chunk.end(), false);
     dirty_count = 0;
+    dirty_items.clear();
     undo_stack.clear();
     redo_stack.clear();
-    current.clear();
+    current = Step();
     changed.clear();
     in_stroke = false;
 }

@@ -7,6 +7,8 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "Common/toml.h"
+#include "world/record_file.h"
 
 constexpr int MAP_SIZE = 1024; /* tiles per side (MAPX, MAPY) */
 constexpr int CHUNK = 32;      /* tiles per chunk side */
@@ -20,10 +22,23 @@ struct Tile {
 
 struct PlacedItem {
     int x = 0, y = 0;
-    int number = 0; /* the file's number */
+    int number = 0; /* the file's number: the item's number in the world */
     int sprite = 0; /* sprite[0] */
     std::string name;
-    int next = -1; /* the next item on the same tile */
+    int next = -1;        /* the next item on the same tile */
+    TomlTable table;      /* every field, in the file's order */
+    std::string file;     /* the file it was read from or last saved to, relative to items/; empty = none yet */
+    bool deleted = false; /* removed in the editor: its file goes at the next save */
+
+    /* x, y, sprite and name from the table */
+    void sync();
+};
+
+/* an item template (item_templates/NNNN-name.toml): what a new placed item is made from */
+struct ItemTemplate {
+    int number = 0;
+    std::string name;
+    TomlTable table;
 };
 
 struct MapData {
@@ -31,6 +46,8 @@ struct MapData {
     std::vector<PlacedItem> items; /* every placed item */
     std::vector<int> first_item;   /* per tile: index into items, -1 = none */
     std::map<int, std::string> zones;
+    std::vector<ItemTemplate> item_templates;
+    Schema item_schema; /* the fields of an item record, learned from the item and template files */
     int chunk_files = 0;
     double load_seconds = 0;
 
@@ -49,6 +66,10 @@ struct MapData {
     {
         return first_item[(size_t)x + (size_t)y * MAP_SIZE];
     }
+
+    /* keeps each tile's chain of items right when an item is added to or taken off its tile */
+    void link_item(int index);
+    void unlink_item(int index);
 
     /* reads <dir>/map, items and zones; false with a message naming the file */
     bool load(const std::string &dir, std::string &err);

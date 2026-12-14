@@ -43,3 +43,4 @@ Source/.tools/
 !/Source/third_party/httplib/README.md
 !/Source/third_party/sqlite/README.md
 !/docs/original-notes/README.md
+Source/Client/merc.dat

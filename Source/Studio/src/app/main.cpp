@@ -9,6 +9,7 @@
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
+#include "app/item_panel.h"
 #include "app/panels.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
@@ -181,6 +182,8 @@ int main(int argc, char **argv)
         MapView view(map, store, overview);
         Editor editor(map);
         PanelState panels;
+        ItemUi item_ui;
+        int drag_item = -1; /* the item being dragged with the Items tool */
         int home_x, home_y;
 
         overview.start(map, files);
@@ -193,7 +196,7 @@ int main(int argc, char **argv)
         view.camera.zoom = opt.zoom;
         view.centre_on(opt.at_x >= 0 ? opt.at_x : home_x, opt.at_y >= 0 ? opt.at_y : home_y);
         if (!opt.tool.empty()) { /* --tool and --layer: for pictures */
-            editor.brush.tool = opt.tool == "pencil" ? Tool::Pencil : Tool::Rect;
+            editor.brush.tool = opt.tool == "pencil" ? Tool::Pencil : opt.tool == "item" ? Tool::Item : Tool::Rect;
             editor.brush.layer = opt.layer == "floor"    ? Layer::Floor
                                  : opt.layer == "object" ? Layer::Object
                                                          : Layer::Flags;
@@ -239,6 +242,8 @@ int main(int argc, char **argv)
                 overview.stop();
                 map = std::move(fresh);
                 editor.reset();
+                item_ui = ItemUi();
+                drag_item = -1;
                 overview.start(map, files);
                 sprite_usage(map, panels.floors, panels.objects);
                 say("reloaded");
@@ -366,11 +371,8 @@ int main(int argc, char **argv)
                     const struct {
                         ImGuiKey key;
                         Tool tool;
-                    } keys[] = {{ImGuiKey_V, Tool::Select},
-                                {ImGuiKey_B, Tool::Pencil},
-                                {ImGuiKey_R, Tool::Rect},
-                                {ImGuiKey_F, Tool::Fill},
-                                {ImGuiKey_I, Tool::Pick}};
+                    } keys[] = {{ImGuiKey_M, Tool::Item}, {ImGuiKey_V, Tool::Select}, {ImGuiKey_B, Tool::Pencil},
+                                {ImGuiKey_R, Tool::Rect}, {ImGuiKey_F, Tool::Fill},   {ImGuiKey_I, Tool::Pick}};
 
                     for (const auto &k : keys) {
                         if (ImGui::IsKeyPressed(k.key, false)) {
@@ -380,8 +382,28 @@ int main(int argc, char **argv)
                 }
             }
 
+            const bool item_tool = brush.tool == Tool::Item;
+            const bool paint_tool = brush.tool != Tool::Select && !item_tool;
+
+            if (!typing && item_tool && item_ui.selected >= 0) {
+                if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+                    editor.delete_item(item_ui.selected);
+                }
+                if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false)) {
+                    const int copy = editor.duplicate_item(item_ui.selected, err);
+
+                    if (copy >= 0) {
+                        item_ui.selected = copy;
+                    } else {
+                        say(err);
+                    }
+                }
+            }
+            if (!typing && item_tool && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                item_ui.armed = -1;
+                item_ui.selected = -1;
+            }
             const SDL_FRect area = {0, menu_h, io.DisplaySize.x, io.DisplaySize.y - menu_h - bar_h};
-            const bool paint_tool = brush.tool != Tool::Select;
 
             ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 290, menu_h + 8), ImGuiCond_FirstUseEver);
             ImGui::SetNextWindowSize(ImVec2(280, 330), ImGuiCond_FirstUseEver);
@@ -405,6 +427,27 @@ int main(int argc, char **argv)
                 save();
             }
             sprite_picker(editor, store, panels);
+            if (item_tool) {
+                ImGui::SetNextWindowPos(ImVec2(10, menu_h + 420), ImGuiCond_FirstUseEver);
+                ImGui::SetNextWindowSize(ImVec2(340, 380), ImGuiCond_FirstUseEver);
+                if (ImGui::Begin("Item")) {
+                    const ItemPanelResult r = item_panel(editor, map, store, item_ui);
+
+                    if (!r.message.empty()) {
+                        say(r.message);
+                    }
+                    if (r.centre && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                }
+                ImGui::End();
+            }
+            const int armed_before = item_ui.armed;
+
+            template_picker(map, item_ui);
+            if (item_ui.armed != armed_before) {
+                brush.tool = Tool::Item;
+            }
 
             ImGui::SetNextWindowPos(ImVec2(0, io.DisplaySize.y - bar_h));
             ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, bar_h));
@@ -474,7 +517,7 @@ int main(int argc, char **argv)
             if (paint_tool && brush.layer == Layer::Flags) {
                 view.options.overlay_bit = brush.flag_bit;
             }
-            view.select_on_click = !paint_tool;
+            view.select_on_click = brush.tool == Tool::Select;
             view.update(area, !io.WantCaptureMouse, dt);
             view.markers.clear();
 
@@ -520,7 +563,49 @@ int main(int argc, char **argv)
                     }
                     break;
                 case Tool::Select:
+                case Tool::Item:
                     break;
+                }
+            }
+            if (drag_item >= 0 && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) { /* the drop */
+                const PlacedItem &d = map.items[(size_t)drag_item];
+
+                if (over_map && can_paint && (view.hover_x != d.x || view.hover_y != d.y) &&
+                    !editor.move_item(drag_item, view.hover_x, view.hover_y, err)) {
+                    say(err);
+                }
+                drag_item = -1;
+            }
+            if (item_tool && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                const int at = map.item_at(view.hover_x, view.hover_y);
+
+                if (at >= 0) {
+                    item_ui.selected = at;
+                    drag_item = at;
+                } else if (item_ui.armed >= 0) {
+                    const int made = editor.add_item(item_ui.armed, view.hover_x, view.hover_y, err);
+
+                    if (made >= 0) {
+                        item_ui.selected = made;
+                    } else {
+                        say(err);
+                    }
+                } else {
+                    item_ui.selected = -1;
+                }
+            }
+            if (item_tool) { /* the selected item, the item being dragged, the armed template */
+                if (item_ui.selected >= 0 && !map.items[(size_t)item_ui.selected].deleted) {
+                    const PlacedItem &sel = map.items[(size_t)item_ui.selected];
+
+                    view.markers.push_back({sel.x, sel.y, sel.x, sel.y, 0, 220, 255});
+                }
+                if (over_map && (drag_item >= 0 || item_ui.armed >= 0)) {
+                    std::string ignored;
+                    const bool ok = editor.can_place(drag_item, view.hover_x, view.hover_y, ignored);
+
+                    view.markers.push_back({view.hover_x, view.hover_y, view.hover_x, view.hover_y,
+                                            (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
                 }
             }
             if (over_map && paint_tool) { /* the outline of what the next click paints */

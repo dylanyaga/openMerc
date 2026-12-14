@@ -46,4 +46,15 @@ a sprite (the floors or objects the map already uses, or every sprite).
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed chunk file into the content folder (a chunk that became empty loses its file) |
 
+### Placed items
+
+Tool Items (M): click an item to select it, drag it to another free tile to move it (the outline
+is green where it may go, red where not). The Item window shows its fields: edit them and press
+Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
+item, Duplicate puts a copy on a free tile nearby with the next free number, and "New from
+template..." lists the item templates: pick one, then click a free tile to place it (Esc stops).
+Ctrl+S writes the item files as `merc-server dump-content` does (`items/NNNNNN-name.toml`,
+renamed when the name changes, removed when the item is deleted). One item per tile, none on
+tile 0,0: the server's `load-content` refuses anything else.
+
 Quitting or reloading with unsaved changes asks first.

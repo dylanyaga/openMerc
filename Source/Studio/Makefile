@@ -18,7 +18,7 @@ CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O2 -g -fwrapv -fno-strict-aliasing -Isrc
 # what the editor and the tests share (no window)
 CORE_SRCS = src/world/map_data.cpp src/world/map_flags.cpp src/gfx/sprite_files.cpp src/view/overview.cpp src/world/chunk_writer.cpp src/world/record_file.cpp src/edit/editor.cpp
 # the editor itself
-APP_SRCS  = src/app/main.cpp src/app/panels.cpp src/gfx/sprite_store.cpp src/view/map_view.cpp
+APP_SRCS  = src/app/main.cpp src/app/panels.cpp src/app/item_panel.cpp src/gfx/sprite_store.cpp src/view/map_view.cpp
 COMMON_SRCS = ../Common/toml.cpp ../Common/quote.cpp
 IMGUI_SRCS = $(IMGUI)/imgui.cpp $(IMGUI)/imgui_draw.cpp $(IMGUI)/imgui_tables.cpp $(IMGUI)/imgui_widgets.cpp \
 	$(IMGUI)/imgui_impl_sdl3.cpp $(IMGUI)/imgui_impl_sdlrenderer3.cpp

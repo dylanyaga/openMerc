@@ -13,7 +13,8 @@ enum class Tool {
     Pencil, /* paints a square under the cursor, dragging paints a line */
     Rect,   /* paints a dragged rectangle */
     Fill,   /* paints the connected tiles that hold what the clicked one holds */
-    Pick    /* takes the clicked tile's value into the brush */
+    Pick,   /* takes the clicked tile's value into the brush */
+    Item    /* selects, moves and places the placed items */
 };
 
 enum class Layer {
@@ -87,6 +88,11 @@ class Editor {
     int add_item(int tmpl, int x, int y, std::string &err);
     /* the item's fields replaced by `fields` (from the form); the tile must be free when it moves */
     bool replace_item(int index, const TomlTable &fields, std::string &err);
+    /* whether an item (index, or -1 for a new one) may stand on tile (x, y) */
+    bool can_place(int index, int x, int y, std::string &err) const
+    {
+        return place_ok(index, x, y, err);
+    }
     int dirty_item_files() const
     {
         return (int)dirty_items.size();

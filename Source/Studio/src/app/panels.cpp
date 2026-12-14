@@ -84,11 +84,8 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
         Tool tool;
         const char *name;
         const char *key;
-    } tools[] = {{Tool::Select, "Select", "V"},
-                 {Tool::Pencil, "Pencil", "B"},
-                 {Tool::Rect, "Rectangle", "R"},
-                 {Tool::Fill, "Fill", "F"},
-                 {Tool::Pick, "Pick", "I"}};
+    } tools[] = {{Tool::Select, "Select", "V"}, {Tool::Pencil, "Pencil", "B"}, {Tool::Rect, "Rectangle", "R"},
+                 {Tool::Fill, "Fill", "F"},     {Tool::Pick, "Pick", "I"},     {Tool::Item, "Items", "M"}};
 
     for (const auto &t : tools) {
         char label[32];
@@ -204,7 +201,8 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
     }
     ImGui::EndDisabled();
     if (ed.dirty()) {
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "%d chunk files changed", ed.dirty_chunks());
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "%d chunk and %d item files changed", ed.dirty_chunks(),
+                           ed.dirty_item_files());
     } else {
         ImGui::TextDisabled("no unsaved changes");
     }

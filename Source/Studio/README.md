@@ -145,6 +145,6 @@ Quitting or reloading with unsaved changes asks first.
 
 - **Zones workspace**: the chosen zone's name, always-on effects and each season's weather (chance, hours, effects) are edited in the right panel; Apply makes it the zone (one undo step, refused unless the server reads the file back), New zone adds one, Delete zone removes one nothing is painted with. A save writes the changed zone files and removes the old file of a renamed or removed zone.
 - **Right-click menus** also on sprite cells (use as brush, copy the number, select every tile that uses it, replace every use with the brush sprite), item and NPC template rows (place, copy the number) and recipe rows (duplicate, move, delete).
-- The minimap shows the map as it is stored (the "grid" button in its corner switches to the isometric diamond the main view uses); the yellow box is what the main view shows.
+- The minimap shows the map as it is stored (the "Isometric" button in its corner switches to the diamond the main view uses, and then reads "Grid" to switch back); the yellow box is what the main view shows.
 - **File > Unsaved changes** lists the files a save would write; **Edit > Check the map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
 - Hovering a sprite in a picker shows it at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).

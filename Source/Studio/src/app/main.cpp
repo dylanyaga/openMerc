@@ -972,7 +972,7 @@ int main(int argc, char **argv)
                         view.centre_on(std::clamp(tx, 0, MAP_SIZE - 1), std::clamp(ty, 0, MAP_SIZE - 1));
                     }
                     ImGui::SetCursorScreenPos(ImVec2(p0.x + 4, p0.y + 4)); /* the switch between the two drawings */
-                    if (ImGui::SmallButton(minimap_iso ? "iso" : "grid")) {
+                    if (ImGui::SmallButton(minimap_iso ? "Grid" : "Isometric")) {
                         minimap_iso = !minimap_iso;
                     }
                 }

@@ -294,7 +294,8 @@ int main(int argc, char **argv)
         } region;
         int home_x, home_y;
 
-        icons.load(renderer, find_folder("../../icons", "icons"));
+        const std::string icons_dir = find_folder("../../icons", "icons");
+        icons.load(renderer, icons_dir);
         overview.start(map, files);
         sprite_usage(map, panels.floors, panels.objects);
         SpriteKinds kinds;
@@ -553,6 +554,9 @@ int main(int argc, char **argv)
                 }
                 if (ImGui::BeginMenu("View")) {
                     ImGui::MenuItem("Minimap", nullptr, &show_minimap);
+                    if (ImGui::MenuItem("Reload the icons")) { /* after changing the pictures in icons/ */
+                        icons.load(renderer, icons_dir);
+                    }
                     ImGui::MenuItem("Grid (zoom 1 and up)", "G", &view.options.grid);
                     ImGui::MenuItem("Overview picture", nullptr, &view.options.force_overview);
                     ImGui::MenuItem("Zones", nullptr, &view.options.zone_overlay);
@@ -763,7 +767,7 @@ int main(int argc, char **argv)
             {
                 Workspace chosen = workspace;
 
-                if (workspace_rail(chosen, area.h)) {
+                if (workspace_rail(chosen, area.h, icons)) {
                     enter(chosen);
                 }
             }

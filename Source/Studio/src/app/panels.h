@@ -42,11 +42,19 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
 /* a small tooltip for tile (x, y): where it is, its floor and object, flags, zone and items */
 void tile_tooltip(const MapData &map, int x, int y);
 
-/* pictures for the tool icons: icons/<name>.png (select, region, pencil, rect, fill, pick, item, wand, area) if the folder has
-   them, else the icon is drawn with lines */
+/* pictures for the icons: icons/<name>.png if the folder has it, else the icon is drawn with lines. The tools:
+   select, region, pencil, rect, fill, pick, item, wand, area; the workspaces on the rail: terrain, flags, zones, areas,
+   items, npcs, recipes. Any size, white or light grey on transparent (they are tinted). load() can be called again to
+   pick up changed files. */
 struct ToolIcons {
-    SDL_Texture *texture[9] = {};
+    static constexpr int TOOLS = 9;
+    SDL_Texture *texture[TOOLS + 7] = {}; /* the tools, then the workspaces in rail order */
+    SDL_Texture *workspace(int i) const
+    {
+        return texture[TOOLS + i];
+    }
     void load(SDL_Renderer *r, const std::string &dir);
+    ~ToolIcons();
 };
 
 /* the workspace's tool icons in a row; a click chooses the tool */
@@ -95,7 +103,7 @@ std::string area_list(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int ce
 std::string area_panel(Editor &ed, MapData &map, AreaUi &ui);
 
 /* the workspace rail down the window's left side; returns true when another was chosen */
-bool workspace_rail(Workspace &current, float height);
+bool workspace_rail(Workspace &current, float height, const ToolIcons &icons);
 /* the workspace, tool and brush in words ("Flags - Pencil - set MOVEBLOCK") */
 std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const SelectUi &sel, const ItemUi &items,
                       const NpcUi &npcs);

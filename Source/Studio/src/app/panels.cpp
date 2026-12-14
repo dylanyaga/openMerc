@@ -604,14 +604,29 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
 
 void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
 {
-    static const char *const NAMES[9] = {"select", "region", "pencil", "rect", "fill", "pick", "item", "wand", "area"};
+    static const char *const NAMES[TOOLS + 7] = {"select", "region", "pencil", "rect",    "fill",  "pick",
+                                                 "item",   "wand",   "area",   "terrain", "flags", "zones",
+                                                 "areas",  "items",  "npcs",   "recipes"};
 
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < TOOLS + 7; i++) {
         SDL_Surface *s = SDL_LoadPNG((dir + "/" + NAMES[i] + ".png").c_str());
 
+        if (texture[i]) {
+            SDL_DestroyTexture(texture[i]);
+            texture[i] = nullptr;
+        }
         if (s) {
             texture[i] = SDL_CreateTextureFromSurface(r, s);
             SDL_DestroySurface(s);
+        }
+    }
+}
+
+ToolIcons::~ToolIcons()
+{
+    for (SDL_Texture *t : texture) {
+        if (t) {
+            SDL_DestroyTexture(t);
         }
     }
 }

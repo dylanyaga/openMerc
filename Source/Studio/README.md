@@ -84,6 +84,12 @@ Open the sprite chooser in an item form ("sprite 0...") and use the import secti
 Imported pictures are written into `Resources/Graphics` through temporary files, so a failed import leaves no half
 sprite behind and never replaces an existing one.
 
+## Changing the icons
+
+Every icon, the tools and the workspace rail, can be replaced by a PNG of your own: put `pencil.png`, `terrain.png` and so
+on in the `icons/` folder (the names are in `icons/README.md`) and choose *View > Reload the icons*. White or light grey
+line art on a transparent background works best, since Studio tints it. An icon without a file keeps its drawn picture.
+
 ## Everyday keys
 
 | | |

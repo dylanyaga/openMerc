@@ -217,25 +217,20 @@ $(LIBPNG): $(PNG_OBJS)
 # files are lower-cased (11.WAV -> 11.wav): the game asks for lower case
 # and Linux file names are case-sensitive. The cursors are the original
 # .cur files, read by platform_sdl.cpp.
-# res/setup_back.png is the setup screen's backdrop, copied in as sprite 5
-# (made from the website's Source/Server/Web/gfx/back4.gif: blue channel,
-# 3x3 median + 0.6 blur (wrapping) against its dither, auto-levelled,
-# x0.36, as red)
 # gfx32/ holds the full-colour sprites (straight-alpha RGBA PNGs, one
-# NNNNN.png per sprite) for the GPU renderer, copied from
-# Resources/Graphics/Converted/ (a packaging format comes later; not in
-# gfx/, whose files the software renderer loads first)
+# NNNNN.png per sprite, and the interface's stone and border pictures) for the
+# GPU renderer, copied from the one folder Resources/Graphics/ (a packaging
+# format comes later; not in gfx/, whose files the software renderer loads
+# first). Sprite 5, the setup screen's backdrop, is also copied into gfx/.
 package: $(EXE)
 	mkdir -p $(PKG)/gfx $(PKG)/gfx32 $(PKG)/sfx $(PKG)/cursors
-	cp -u $(RES)/Graphics/Converted/gx00/*.png $(RES)/Graphics/Converted/loose/*.png $(RES)/Graphics/Converted/pnglib/*.png $(PKG)/gfx32/
+	cp -u $(RES)/Graphics/*.png $(PKG)/gfx32/
 	cp -u "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
 	for f in $(RES)/Sound/sfx/*; do \
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
 	cp -u res/mouse.cur res/cursor*.cur $(PKG)/cursors/
-	cp -u res/setup_back.png $(PKG)/gfx/00005.png
-	cp -u res/setup_back.png $(PKG)/gfx32/00005.png
-	cp -u res/textures/*.png $(PKG)/gfx32/
+	cp -u $(RES)/Graphics/00005.png $(PKG)/gfx/00005.png
 ifeq ($(PLAT),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(PKG)/
 	cp -u $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt

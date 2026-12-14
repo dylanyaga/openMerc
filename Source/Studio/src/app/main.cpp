@@ -55,7 +55,7 @@ void usage()
     fprintf(stderr, "usage: openmerc-studio [--content DIR] [--gfx DIR] [--at X,Y] [--zoom Z]\n"
                     "                       [--screenshot FILE.png]\n"
                     "  --content DIR  the server's content folder (default: Server/content of this checkout)\n"
-                    "  --gfx DIR      the converted graphics (default: Resources/Graphics/Converted)\n");
+                    "  --gfx DIR      the sprites, NNNNN.png (default: Resources/Graphics)\n");
 }
 
 bool parse(int argc, char **argv, Options &o)
@@ -170,7 +170,7 @@ int main(int argc, char **argv)
         opt.content = find_folder("../../../Server/content", "../Server/content");
     }
     if (opt.gfx.empty()) {
-        opt.gfx = find_folder("../../../../Resources/Graphics/Converted", "../../Resources/Graphics/Converted");
+        opt.gfx = find_folder("../../../../Resources/Graphics", "../../Resources/Graphics");
     }
 
     MapData map;

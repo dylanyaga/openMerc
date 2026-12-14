@@ -16,38 +16,31 @@
 #include <SDL3/SDL_surface.h>
 #include <filesystem>
 
-namespace {
-const char *const FOLDERS[] = {"gx00", "loose", "pnglib"};
-}
-
 bool SpriteFiles::scan(const std::string &gfx, std::string &err)
 {
     namespace fs = std::filesystem;
 
     root = gfx;
-    folder.assign(MAX_SPRITE, -1);
+    has.assign(MAX_SPRITE, false);
     found = 0;
-    for (int f = 0; f < 3; f++) {
-        std::error_code ec;
+    std::error_code ec;
 
-        for (const auto &e : fs::directory_iterator(fs::path(gfx) / FOLDERS[f], ec)) {
-            const std::string name = e.path().filename().string();
-            int nr = 0;
+    for (const auto &e : fs::directory_iterator(gfx, ec)) {
+        const std::string name = e.path().filename().string();
+        int nr = 0;
+        bool digits = e.path().extension() == ".png" && name.size() == 9;
 
-            if (e.path().extension() != ".png" || name.size() != 9) {
-                continue;
-            }
-            for (int i = 0; i < 5; i++) {
-                nr = nr * 10 + (name[(size_t)i] - '0');
-            }
-            if (nr > 0 && nr < MAX_SPRITE && folder[(size_t)nr] < 0) {
-                folder[(size_t)nr] = (signed char)f;
-                found++;
-            }
+        for (size_t i = 0; digits && i < 5; i++) {
+            digits = name[i] >= '0' && name[i] <= '9';
+            nr = nr * 10 + (name[i] - '0');
+        }
+        if (digits && nr > 0 && nr < MAX_SPRITE && !has[(size_t)nr]) { /* stone_red.png and the like are not sprites */
+            has[(size_t)nr] = true;
+            found++;
         }
     }
     if (!found) {
-        err = gfx + ": no sprites found (expected gx00/, loose/ and pnglib/ with NNNNN.png files)";
+        err = gfx + ": no sprites found (expected NNNNN.png files)";
     }
     return found > 0;
 }
@@ -56,8 +49,8 @@ std::vector<int> SpriteFiles::all() const
 {
     std::vector<int> out;
 
-    for (int nr = 1; nr < (int)folder.size(); nr++) {
-        if (folder[(size_t)nr] >= 0) {
+    for (int nr = 1; nr < (int)has.size(); nr++) {
+        if (has[(size_t)nr]) {
             out.push_back(nr);
         }
     }
@@ -68,11 +61,11 @@ std::string SpriteFiles::path(int nr) const
 {
     char name[16];
 
-    if (nr <= 0 || nr >= MAX_SPRITE || folder[(size_t)nr] < 0) {
+    if (nr <= 0 || nr >= MAX_SPRITE || !has[(size_t)nr]) {
         return "";
     }
     snprintf(name, sizeof(name), "%05d.png", nr);
-    return root + "/" + FOLDERS[folder[(size_t)nr]] + "/" + name;
+    return root + "/" + name;
 }
 
 SpriteInfo read_sprite_info(const std::string &path)

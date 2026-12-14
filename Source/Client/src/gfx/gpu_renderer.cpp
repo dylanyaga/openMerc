@@ -502,7 +502,7 @@ void GpuRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, in
     sprite_repeat(sprite(nr), sx, sy, sw, sh, dx, dy, w, h, 0xFFFFFF);
 }
 
-/* the stone's own pictures (res/textures, copied to gfx32/): one 90 x 102 repeat each */
+/* the stone's own pictures (Resources/Graphics, copied to gfx32/): one 90 x 102 repeat each */
 void GpuRenderer::border_rect(Border border, int dx, int dy, int w, int h)
 {
     static const char *const name[5] = {"top", "bottom", "left", "right", "divider"};

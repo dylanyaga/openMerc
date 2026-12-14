@@ -1,29 +1,21 @@
 # Graphics
 
-Working folder for the graphics pipeline upgrade.
+The game's pictures in one flat folder, every file straight-alpha RGBA PNG:
 
-- `tools/extract.sh` fills `Base/` with the original graphics from
-  `Resources/merc2gfxsrc.zip`, keeping the archive's file names:
-  - `Base/gx00/`: the 13,099 24-bit source BMPs of the gx00 sprites
-    (`gfx_bmpall/`). The game's gx00.dat holds them reduced to RGB565, so
-    these are better than anything that can be unpacked from it.
-  - `Base/pnglib/`: the 854 pnglib sprites (`gfx_pngall/`).
-  - `Base/pnglib_drafts/`: 456 earlier renders (January 2001) of pnglib
-    sprites (`gfx_pngall/sik/`); 392 differ from the shipped February 2001
-    versions. The game doesn't use them.
-  - `Base/loose/`: the 23 loose files (`gfx/`), which the game doesn't ship.
+- `NNNNN.png`: sprite number NNNNN (the number the map, items and characters use). The
+  original sprites are 13,976 files (numbers 1 to 34191); sprite 5 is the setup screen's
+  backdrop (a 128 x 128 seamless tile made from the website's `back4.gif`: blue channel,
+  3x3 median + 0.6 blur against its dither, auto-levelled, x0.36, as red).
+  Numbers 32144 to 32767 are kept for sprites made later: an item's sprite field holds
+  up to 32767.
+- `stone_red.png`, `stone_navy.png`: one repeat (90 x 102) of the interface frame's
+  stone; each tiles without a seam. Red for the panels and chat, navy for the side
+  columns and the setup screen's box. The navy has the red's level less 2 as its blue
+  level (0 to 5 of 31), as the software renderer's navy draws it.
+- `border_top.png`, `border_bottom.png` (100 x 2), `border_left.png`, `border_right.png`
+  (2 x 100), `divider.png` (100 x 1): the frames' gold lines, repeated along their edge.
 
-  It then checks them against the packaged graphics (`Resources/Packaged
-  Graphics`), read by the client's own `sprite_files.c` through
-  `tools/extract_sprites.c`, using `tools/verify_sources.py`. Every source BMP
-  must reduce exactly to its packed sprite, and pnglib and the loose files must
-  be identical byte for byte. `extract_sprites` on its own unpacks a package
-  (gx00 as 24-bit BMPs expanded from RGB565, pnglib byte for byte).
-- `tools/convert_png.py` converts `Base/` into 8-bit RGBA PNGs in `Converted/`,
-  keeping each file's name and folder. Every result has plain (straight)
-  alpha and looks the way the game should draw it: magenta becomes
-  transparent, the premultiplied 3ds Max character renders are divided by
-  alpha as `render.c` does, and the plain-alpha effect sprites are kept as
-  they are (the client's divide gives them a pale halo, a bug the converted
-  files leave out). The docstring has the exact rules. Once the client loads
-  these files, its divide by alpha can go.
+The client's `make package` copies them into the package's `gfx32/`; Studio reads the
+folder directly. The original BMPs and the scripts that converted them are in git history
+(before the commit that flattened this folder) and in `Resources/merc2gfxsrc.zip`; a
+packing format for the shipped game comes later.

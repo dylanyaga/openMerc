@@ -48,7 +48,7 @@ namespace {
 
 const std::string REPO = std::string(STUDIO_SOURCE_DIR) + "/..";
 const std::string CONTENT = REPO + "/Server/content";
-const std::string GFX = REPO + "/../Resources/Graphics/Converted";
+const std::string GFX = REPO + "/../Resources/Graphics";
 
 /* a scratch content folder with one chunk file */
 struct Scratch {

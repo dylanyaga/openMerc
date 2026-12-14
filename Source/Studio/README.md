@@ -15,7 +15,7 @@ Linux, SDL3 + Dear ImGui (`Source/third_party/imgui`).
     make run
     make test
 
-It finds `Source/Server/content` and `Resources/Graphics/Converted` from where it was
+It finds `Source/Server/content` and `Resources/Graphics` (the sprites, one flat folder of NNNNN.png) from where it was
 built; `--content DIR` and `--gfx DIR` point it elsewhere.
 `--at X,Y --zoom Z --screenshot FILE.png` draws one picture and quits.
 

@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The game's sprites as PNG files (Resources/Graphics/Converted/{gx00,loose,pnglib}/NNNNN.png):
+/* The game's sprites as PNG files (Resources/Graphics/NNNNN.png, one flat folder):
    where each one is, and what a sprite looks like on average (for the overview). */
 #ifndef STUDIO_SPRITE_FILES_H
 #define STUDIO_SPRITE_FILES_H
@@ -30,7 +30,7 @@ struct SpriteInfo {
 
 class SpriteFiles {
   public:
-    /* scans <gfx>/gx00, loose and pnglib; false when none holds a sprite */
+    /* scans <gfx> for NNNNN.png; false when it holds no sprite */
     bool scan(const std::string &gfx, std::string &err);
     /* the file of sprite nr, "" if it has none */
     std::string path(int nr) const;
@@ -43,7 +43,7 @@ class SpriteFiles {
 
   private:
     std::string root;
-    std::vector<signed char> folder; /* per sprite: 0..2 the folder, -1 none */
+    std::vector<bool> has; /* per sprite number: there is a file */
     int found = 0;
 };
 

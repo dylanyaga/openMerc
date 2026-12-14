@@ -70,3 +70,15 @@ bool sprite_cell(const Sprite *s, bool current)
     d->AddRect(p0, p1, current ? IM_COL32(255, 200, 60, 255) : IM_COL32(25, 30, 50, 255), 0, 0, current ? 3.f : 1.f);
     return hit;
 }
+
+void sprite_cell_tooltip(int nr, const Sprite *s)
+{
+    ImGui::BeginTooltip();
+    if (s) {
+        ImGui::Text("%d   %d x %d", nr, s->w, s->h);
+        ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w, (float)s->h));
+    } else {
+        ImGui::Text("%d (no picture)", nr);
+    }
+    ImGui::EndTooltip();
+}

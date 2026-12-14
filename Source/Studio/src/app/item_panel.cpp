@@ -144,6 +144,32 @@ int import_sprite(const SpriteChoice &choice)
         }
     }
     ImGui::EndDisabled();
+    static int sheet_cols = 4, sheet_rows = 1;
+
+    ImGui::TextDisabled("or cut that picture into a sheet of equal cells (empty cells are skipped):");
+    ImGui::SetNextItemWidth(70);
+    ImGui::InputInt("columns", &sheet_cols, 0);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(70);
+    ImGui::InputInt("rows", &sheet_rows, 0);
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!path[0]);
+    if (ImGui::Button("Cut into sprites")) {
+        std::vector<int> cut;
+
+        if (choice.files->import_sheet(path, sheet_cols, sheet_rows, number, cut, note)) {
+            note = "made sprites " + std::to_string(cut.front()) + " to " + std::to_string(cut.back());
+            made = cut.front();
+            path[0] = 0;
+            number = 0;
+            for (int nr : cut) {
+                if (choice.imported) {
+                    choice.imported(nr);
+                }
+            }
+        }
+    }
+    ImGui::EndDisabled();
     if (!note.empty()) {
         ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", note.c_str());
     }
@@ -227,7 +253,14 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
                                                             arr.array[(size_t)open_for].integer == nr);
 
                     if (ImGui::IsItemHovered()) {
-                        ImGui::SetTooltip("%d", nr);
+                        sprite_cell_tooltip(nr, s);
+                    }
+                    if (ImGui::BeginPopupContextItem("##cellmenu")) {
+                        ImGui::TextDisabled("Sprite %d", nr);
+                        if (ImGui::MenuItem("Copy the number")) {
+                            ImGui::SetClipboardText(std::to_string(nr).c_str());
+                        }
+                        ImGui::EndPopup();
                     }
                     if (hit && open_for >= 0 && (size_t)open_for < arr.array.size()) {
                         arr.array[(size_t)open_for].integer = nr;
@@ -617,6 +650,16 @@ void template_list(const MapData &map, ItemUi &ui)
             if (ImGui::Selectable(label, ui.armed == shown[(size_t)row])) {
                 ui.armed = shown[(size_t)row];
             }
+            if (ImGui::BeginPopupContextItem("##templatemenu")) {
+                ImGui::TextDisabled("Template %d: %s", t.number, t.name.c_str());
+                if (ImGui::MenuItem("Place it (then click a free tile)")) {
+                    ui.armed = shown[(size_t)row];
+                }
+                if (ImGui::MenuItem("Copy the number")) {
+                    ImGui::SetClipboardText(std::to_string(t.number).c_str());
+                }
+                ImGui::EndPopup();
+            }
         }
     }
     ImGui::EndChild();
@@ -677,6 +720,20 @@ int npc_list(const MapData &map, NpcUi &ui)
                 } else {
                     picked = shown[(size_t)row];
                 }
+            }
+            if (ImGui::BeginPopupContextItem("##npcmenu")) {
+                ImGui::TextDisabled("%s %d: %s", ui.templates ? "Template" : "NPC", n.number, n.name.c_str());
+                if (ImGui::MenuItem(ui.templates ? "Place it (then click a tile)" : "Select it and go to it")) {
+                    if (ui.templates) {
+                        ui.armed = shown[(size_t)row];
+                    } else {
+                        picked = shown[(size_t)row];
+                    }
+                }
+                if (ImGui::MenuItem("Copy the number")) {
+                    ImGui::SetClipboardText(std::to_string(n.number).c_str());
+                }
+                ImGui::EndPopup();
             }
         }
     }

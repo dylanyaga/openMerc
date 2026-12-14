@@ -48,6 +48,8 @@ are the row at the top of the left panel, the same everywhere.
 | hover a tile for half a second | a tooltip with its place, floor, object, flags, zone and items |
 | click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; press and hold on a tile (floor, wall, flags), item or NPC and it follows the cursor, let go to drop it (a selected tile moves with the whole selection; one undo step) |
 | Esc | stops what is going on: a pencil stroke (taken back), a dragged rectangle, a grabbed tile, item, NPC or area edge (it stays where it was), a template on the cursor, a paste; with nothing going on it deselects |
+| hold Q | with a paint tool or the wand: the Select tool while held, to grab and move a tile, item or NPC without changing tool |
+| Ctrl+F | Go to: a tile ("x,y"), or an area, item or NPC by name or number; the map centres there |
 | right click (no drag) | a menu for what is under the cursor: item (edit, duplicate, delete), NPC (edit, duplicate, take off), area (edit, delete), tile (select, use as brush, clear) |
 | Home | back to the town |
 | H | hide all walls (every object that blocks sight; trees stay) to see what is behind them |
@@ -138,3 +140,10 @@ renamed when the name changes, removed when the item is deleted). One item per t
 tile 0,0: the server's `load-content` refuses anything else.
 
 Quitting or reloading with unsaved changes asks first.
+
+## More tools
+
+- **Zones workspace**: the chosen zone's name, always-on effects and each season's weather (chance, hours, effects) are edited in the right panel; Apply makes it the zone (one undo step, refused unless the server reads the file back), New zone adds one, Delete zone removes one nothing is painted with. A save writes the changed zone files and removes the old file of a renamed or removed zone.
+- **Right-click menus** also on sprite cells (use as brush, copy the number, select every tile that uses it, replace every use with the brush sprite), item and NPC template rows (place, copy the number) and recipe rows (duplicate, move, delete).
+- **File > Unsaved changes** lists the files a save would write; **Edit > Check the map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
+- Hovering a sprite in a picker shows it at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).

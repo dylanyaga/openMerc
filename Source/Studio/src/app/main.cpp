@@ -24,6 +24,8 @@
 #include "imgui_impl_sdlrenderer3.h"
 #include "app/item_panel.h"
 #include "app/context_menu.h"
+#include "app/goto_panel.h"
+#include "world/map_check.h"
 #include "app/panels.h"
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
@@ -46,7 +48,8 @@ struct Options {
          transparent = false;
     unsigned flag_mask = 0;         /* --flags N: the map flag bits shown (--overlay: MOVEBLOCK) */
     int click_x = -1, click_y = -1; /* --demo-click X,Y: a click on that tile, for pictures and checks */
-    bool click_right = false;       /* --demo-right: the demo click is a right click */
+    int zone = 0;
+    bool click_right = false; /* --demo-right: the demo click is a right click */
     int brush_sprite = -1, brush_size = 1, area = -1;
     std::string workspace;   /* --workspace NAME: the workspace to start in */
     std::string tool, layer; /* --tool pencil|rect --layer flags|floor|object: for pictures */
@@ -98,6 +101,8 @@ bool parse(int argc, char **argv, Options &o)
             o.overlay = true;
         } else if (a == "--area" && i + 1 < argc) { /* chooses area N (for pictures) */
             o.area = atoi(argv[++i]);
+        } else if (a == "--zone" && more) { /* the zone the brush holds (for pictures) */
+            o.zone = atoi(argv[++i]);
         } else if (a == "--zones") {
             o.zones = true;
         } else if (a == "--flags" && more) {
@@ -224,7 +229,14 @@ int main(int argc, char **argv)
         ToolIcons icons;
         NpcUi npc_ui;
         SelectUi sel_ui;
+        panels.selection = &sel_ui.sel;
         AreaUi area_ui;
+        ZoneUi zone_ui;
+        GotoUi goto_ui;
+        std::vector<MapIssue> issues; /* what "Check the map" found */
+        bool issues_open = false;
+        bool show_minimap = true;
+        bool unsaved_open = false; /* the list of what a save would write */
         RecipeUi recipe_ui;
         /* the item form's sprite chooser: it can import a PNG as a new sprite, which then shows up everywhere */
         auto sprite_choice = [&]() {
@@ -318,6 +330,7 @@ int main(int argc, char **argv)
         view.centre_on(opt.at_x >= 0 ? opt.at_x : home_x, opt.at_y >= 0 ? opt.at_y : home_y);
         if (!opt.tool.empty()) { /* --tool and --layer: for pictures */
             editor.brush.tool = opt.tool == "pencil" ? Tool::Pencil : opt.tool == "item" ? Tool::Item : Tool::Rect;
+            editor.brush.zone = opt.zone;
             editor.brush.layer = opt.layer == "floor"    ? Layer::Floor
                                  : opt.layer == "object" ? Layer::Object
                                                          : Layer::Flags;
@@ -464,6 +477,9 @@ int main(int argc, char **argv)
                     if (ImGui::MenuItem("Save", "Ctrl+S", false, editor.dirty())) {
                         save();
                     }
+                    if (ImGui::MenuItem("Unsaved changes...", nullptr, false, editor.dirty())) {
+                        unsaved_open = true;
+                    }
                     if (ImGui::MenuItem("Reload from content")) {
                         request(Pending::Reload);
                     }
@@ -479,9 +495,18 @@ int main(int argc, char **argv)
                     if (ImGui::MenuItem("Redo", "Ctrl+Y", false, editor.can_redo())) {
                         editor.redo();
                     }
+                    ImGui::Separator();
+                    if (ImGui::MenuItem("Go to...", "Ctrl+F", false, workspace_info(workspace).uses_map)) {
+                        goto_ui.want_open = true;
+                    }
+                    if (ImGui::MenuItem("Check the map...")) {
+                        issues = check_map(map, &files);
+                        issues_open = true;
+                    }
                     ImGui::EndMenu();
                 }
                 if (ImGui::BeginMenu("View")) {
+                    ImGui::MenuItem("Minimap", nullptr, &show_minimap);
                     ImGui::MenuItem("Grid (zoom 1 and up)", "G", &view.options.grid);
                     ImGui::MenuItem("Overview picture", nullptr, &view.options.force_overview);
                     ImGui::MenuItem("Zones", nullptr, &view.options.zone_overlay);
@@ -519,6 +544,9 @@ int main(int argc, char **argv)
             /* keys */
             if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Q, false)) {
                 request(Pending::Quit);
+            }
+            if (io.KeyCtrl && !typing && ImGui::IsKeyPressed(ImGuiKey_F, false) && workspace_info(workspace).uses_map) {
+                goto_ui.want_open = true;
             }
             if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false) && editor.dirty()) {
                 save();
@@ -586,9 +614,13 @@ int main(int argc, char **argv)
             }
             const bool on_map = workspace_info(workspace).uses_map; /* else the middle is a table editor */
             const bool item_tool = brush.tool == Tool::Item;
-            const bool select_tool = brush.tool == Tool::Select;
+            /* holding Q turns the paint tools and the wand into the Select tool, to grab and move what is under them */
+            const bool grab_key = !typing && !io.KeyCtrl && ImGui::IsKeyDown(ImGuiKey_Q) &&
+                                  (brush.tool == Tool::Pencil || brush.tool == Tool::Rect || brush.tool == Tool::Fill ||
+                                   brush.tool == Tool::Pick || brush.tool == Tool::Wand);
+            const bool select_tool = brush.tool == Tool::Select || grab_key;
             const bool region_tool = brush.tool == Tool::Region;
-            const bool wand_tool = brush.tool == Tool::Wand;
+            const bool wand_tool = brush.tool == Tool::Wand && !grab_key;
             const bool area_tool = brush.tool == Tool::Area;
             const bool paint_tool = !select_tool && !item_tool && !region_tool && !wand_tool && !area_tool;
             const bool picks = select_tool || item_tool; /* a click selects an item or an NPC */
@@ -712,10 +744,9 @@ int main(int argc, char **argv)
                     } else if (brush.tool == Tool::Pick) {
                         ImGui::TextDisabled("Click a tile to take its floor or object into the brush.");
                     } else {
-                        ImGui::TextDisabled(
-                                brush.tool == Tool::Region
-                                        ? "Drag a rectangle; Ctrl+C, X, V copy, cut and paste it."
-                                        : "Click a tile, an item; hold and drag a tile, item or NPC to move it.");
+                        ImGui::TextDisabled(brush.tool == Tool::Region
+                                                    ? "Drag a rectangle; Ctrl+C, X, V copy, cut and paste it."
+                                                    : "Click to select; hold and drag to move.");
                         ImGui::TextDisabled("Choose Pencil, Rectangle or Fill to paint.");
                     }
                     break;
@@ -835,7 +866,13 @@ int main(int argc, char **argv)
                     break;
                 case Workspace::Zones:
                     selection();
-                    zone_info(map, brush.zone);
+                    {
+                        const std::string note = zone_form(editor, map, zone_ui, brush.zone);
+
+                        if (!note.empty()) {
+                            say(note);
+                        }
+                    }
                     break;
                 case Workspace::Areas: {
                     const std::string note = area_panel(editor, map, area_ui);
@@ -862,6 +899,38 @@ int main(int argc, char **argv)
             }
             ImGui::End();
 
+            if (show_minimap && on_map &&
+                view.overview_picture()) { /* the whole map in a corner: click or drag to go there */
+                const float side = 192;
+
+                ImGui::SetNextWindowPos(ImVec2(area.x + area.w - side - 8, area.y + area.h - side - 8));
+                ImGui::SetNextWindowSize(ImVec2(side + 4, side + 4));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2, 2));
+                if (ImGui::Begin("##minimap", nullptr,
+                                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar)) {
+                    const ImVec2 p0 = ImGui::GetCursorScreenPos();
+
+                    ImGui::Image((ImTextureID)(uintptr_t)view.overview_picture(), ImVec2(side, side));
+                    ImDrawList *d = ImGui::GetWindowDrawList();
+                    int cx, cy;
+
+                    world_to_tile(view.camera.centre, cx, cy);
+                    const float k = side / (float)MAP_SIZE;
+                    const float r =
+                            std::max(area.w, area.h) / view.camera.zoom / 64.f * k; /* about what the map shows */
+                    const ImVec2 c(p0.x + (float)cx * k, p0.y + (float)cy * k);
+
+                    d->AddRect(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), IM_COL32(255, 220, 60, 255), 0, 0,
+                               2.f);
+                    if (ImGui::IsItemHovered() && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                        view.centre_on(std::clamp((int)((io.MousePos.x - p0.x) / k), 0, MAP_SIZE - 1),
+                                       std::clamp((int)((io.MousePos.y - p0.y) / k), 0, MAP_SIZE - 1));
+                    }
+                }
+                ImGui::End();
+                ImGui::PopStyleVar();
+            }
             ImGui::SetNextWindowPos(ImVec2(0, io.DisplaySize.y - bar_h));
             ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, bar_h));
             if (ImGui::Begin("##status", nullptr,
@@ -1174,7 +1243,76 @@ int main(int argc, char **argv)
                 context = map_menu_at(map, view.hover_x, view.hover_y);
                 ImGui::OpenPopup("map_menu");
             }
+            if (issues_open) {
+                ImGui::OpenPopup("Map check");
+                issues_open = false;
+            }
+            ImGui::SetNextWindowSize(ImVec2(620, 380), ImGuiCond_Appearing);
+            if (ImGui::BeginPopup("Map check")) {
+                if (issues.empty()) {
+                    ImGui::Text("Nothing wrong found.");
+                } else {
+                    ImGui::Text("%zu problems (click one to go there)", issues.size());
+                }
+                ImGui::Separator();
+                ImGui::BeginChild("##issues", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()));
+                for (size_t i = 0; i < issues.size(); i++) {
+                    ImGui::PushID((int)i);
+                    if (ImGui::Selectable(issues[i].text.c_str()) && issues[i].x >= 0) {
+                        view.centre_on(issues[i].x, issues[i].y);
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndChild();
+                if (ImGui::Button("Check again")) {
+                    issues = check_map(map, &files);
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Close")) {
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+            if (unsaved_open) {
+                ImGui::OpenPopup("Unsaved changes list");
+                unsaved_open = false;
+            }
+            ImGui::SetNextWindowSize(ImVec2(480, 360), ImGuiCond_Appearing);
+            if (ImGui::BeginPopup("Unsaved changes list")) {
+                const std::vector<std::string> files = editor.unsaved_files();
+
+                ImGui::Text("A save writes %zu files", files.size());
+                ImGui::Separator();
+                ImGui::BeginChild("##unsavedfiles", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()));
+                for (const std::string &f : files) {
+                    ImGui::TextUnformatted(f.c_str());
+                }
+                ImGui::EndChild();
+                if (ImGui::Button("Save now")) {
+                    save();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Close")) {
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
             if (on_map) {
+                GotoHit found;
+
+                if (goto_popup(goto_ui, map, found)) {
+                    view.centre_on(found.x, found.y);
+                    if (found.kind == GotoHit::Kind::Item) {
+                        item_ui.selected = found.index;
+                        npc_ui.selected = -1;
+                    } else if (found.kind == GotoHit::Kind::Npc) {
+                        npc_ui.selected = found.index;
+                        item_ui.selected = -1;
+                    } else if (found.kind == GotoHit::Kind::Area) {
+                        area_ui.selected = found.index;
+                    }
+                }
                 std::optional<Workspace> go;
                 const std::string told =
                         map_menu("map_menu", context, editor, map, workspace, item_ui, npc_ui, sel_ui, area_ui, go);

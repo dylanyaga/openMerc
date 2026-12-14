@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <string>
 #include <random>
+#include <map>
 #include <set>
 #include <vector>
 #include "world/map_data.h"
@@ -77,9 +78,11 @@ struct Step {
     std::vector<Area> areas_before, areas_after;
     bool recipes_touched = false; /* the books and the soulstone's equipment, kept whole too */
     Recipes recipes_before, recipes_after;
+    bool zones_touched = false; /* the zones, kept whole (there are a handful) */
+    std::map<int, Zone> zones_before, zones_after;
     bool empty() const
     {
-        return tiles.empty() && items.empty() && npcs.empty() && !areas_touched && !recipes_touched;
+        return tiles.empty() && items.empty() && npcs.empty() && !areas_touched && !recipes_touched && !zones_touched;
     }
 };
 
@@ -146,7 +149,8 @@ constexpr int MAX_TCHAR_NUMBER = 4547;         /* the server's MAXTCHARS - 1 */
 
 class Editor {
   public:
-    explicit Editor(MapData &m) : map(m), dirty_chunk(CHUNKS * CHUNKS, false), recipes_saved(m.recipes)
+    explicit Editor(MapData &m)
+        : map(m), dirty_chunk(CHUNKS * CHUNKS, false), recipes_saved(m.recipes), zones_saved(m.zones)
     {}
     static constexpr int CHUNKS = MAP_SIZE / CHUNK;
     static constexpr int FILL_LIMIT = 250000; /* a fill of more tiles is refused */
@@ -209,6 +213,8 @@ class Editor {
     int add_npc(int source, int x, int y, std::string &err);
     /* a copy of an NPC on a free tile near it */
     int duplicate_npc(int index, std::string &err);
+    /* the files a save would write, in words ("map/03-04.toml", "item 12: Fire in Bowl", "recipes", "zone 1"...) */
+    std::vector<std::string> unsaved_files() const;
     int dirty_npc_files() const
     {
         return (int)dirty_npcs.size();
@@ -240,6 +246,10 @@ class Editor {
     Selection select_rect(int x0, int y0, int x1, int y1, const SelectMask &mask) const;
     /* the one tile, its first item and its NPC */
     Selection select_at(int x, int y, const SelectMask &mask) const;
+    /* every tile whose floor (Layer::Floor) or object (Layer::Object) is sprite `nr` */
+    Selection select_sprite(int nr, Layer layer, const SelectMask &mask) const;
+    /* changes every floor or object `from` to `to`, as one undo step; the number of tiles changed */
+    int replace_sprite(Layer layer, int from, int to);
     /* the connected tiles that hold what tile (x, y) holds: the same of the filter's flags, else the same floor and object */
     Selection select_connected(int x, int y, const SelectMask &mask) const;
     static void combine(Selection &into, const Selection &other, SelectMode mode);
@@ -262,13 +272,25 @@ class Editor {
 
     bool dirty() const
     {
-        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || areas_dirty || recipes_changed();
+        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || areas_dirty || recipes_changed() ||
+               zones_changed();
     }
     /* ---- the crafting recipes (one undo step each; the changed books are written by save) ---- */
     /* replaces the books and the soulstone's equipment; every row must pass the rules the server reads them with */
     bool edit_recipes(const Recipes &after, std::string &err);
     /* whether the recipes differ from what was loaded or last saved */
     bool recipes_changed() const;
+    /* ---- the weather zones (one undo step each; save writes the files of zones that changed, renamed or went) ---- */
+    /* the zone `id` becomes `after` (a new one when there is none): it must pass what the server reads zone files with */
+    bool edit_zone(int id, const Zone &after, std::string &err);
+    /* removes a zone nothing on the map uses */
+    bool delete_zone(int id, std::string &err);
+    /* the smallest unused zone number */
+    int next_zone() const;
+    bool zones_changed() const
+    {
+        return map.zones != zones_saved;
+    }
     bool areas_changed() const
     {
         return areas_dirty;
@@ -294,6 +316,7 @@ class Editor {
     std::set<int> dirty_items, dirty_npcs;
     bool areas_dirty = false;
     Recipes recipes_saved;                   /* the recipes as the files hold them */
+    std::map<int, Zone> zones_saved;         /* the zones as the files hold them */
     void set_areas(std::vector<Area> after); /* one step */
     std::vector<int> changed;
     bool in_stroke = false;

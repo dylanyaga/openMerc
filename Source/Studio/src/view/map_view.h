@@ -82,6 +82,11 @@ class MapView {
     static int area_handle_sy(int handle);
     /* the zoom steps: 1/16 ... 4 */
     void zoom_by(int steps, Vec cursor, Vec area_middle);
+    /* the overview as a texture (nullptr until it is done), for the minimap */
+    SDL_Texture *overview_picture() const
+    {
+        return overview_texture;
+    }
     bool showing_overview() const;
 
   private:

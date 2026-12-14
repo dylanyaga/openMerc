@@ -52,6 +52,11 @@ class SpriteFiles {
     {
         return nr > 0 && nr < MAX_SPRITE && has[(size_t)nr];
     }
+    /* cuts the PNG `source` into a grid of cols x rows equal cells and saves each one that is not empty (fully
+       transparent) as the next free sprite from `first`, row by row; the numbers made go to `made`. Refused, nothing
+       written, when the picture does not divide evenly, a cell is over NEW_SPRITE_SIZE_MAX, or the numbers run out. */
+    bool import_sheet(const std::string &source, int cols, int rows, int first, std::vector<int> &made,
+                      std::string &err);
     /* copies the PNG `source` into the folder as sprite nr (written as 8-bit RGBA). nr must be free and, for an item's
        sprite, at most ITEM_SPRITE_MAX; the picture at most NEW_SPRITE_SIZE_MAX on a side. */
     bool import_png(const std::string &source, int nr, bool for_item, std::string &err);

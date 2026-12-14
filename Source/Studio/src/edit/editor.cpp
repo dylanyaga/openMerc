@@ -21,6 +21,7 @@
 #include "Common/flags.h"
 #include "Common/ground.h"
 #include "Common/recipe_text.h"
+#include "Common/zone_text.h"
 #include "world/chunk_writer.h"
 #include "world/record_file.h"
 #include "world/template_filter.h"
@@ -288,6 +289,9 @@ bool Editor::undo()
     if (step.recipes_touched) {
         map.recipes = step.recipes_before;
     }
+    if (step.zones_touched) {
+        map.zones = step.zones_before;
+    }
     redo_stack.push_back(std::move(step));
     return true;
 }
@@ -316,6 +320,9 @@ bool Editor::redo()
     }
     if (step.recipes_touched) {
         map.recipes = step.recipes_after;
+    }
+    if (step.zones_touched) {
+        map.zones = step.zones_after;
     }
     undo_stack.push_back(std::move(step));
     return true;
@@ -419,6 +426,112 @@ bool Editor::edit_recipes(const Recipes &after, std::string &err)
     map.recipes = after;
     commit();
     return true;
+}
+
+std::vector<std::string> Editor::unsaved_files() const
+{
+    std::vector<std::string> out;
+    char buf[64];
+
+    for (int c = 0; c < CHUNKS * CHUNKS; c++) {
+        if (dirty_chunk[(size_t)c]) {
+            snprintf(buf, sizeof(buf), "map/%02d-%02d.toml", c % CHUNKS, c / CHUNKS);
+            out.push_back(buf);
+        }
+    }
+    for (int i : dirty_items) {
+        const PlacedItem &it = map.items[(size_t)i];
+
+        out.push_back((it.deleted ? "item removed " : "item ") + std::to_string(it.number) + ": " + it.name);
+    }
+    for (int i : dirty_npcs) {
+        const Npc &n = map.npcs[(size_t)i];
+
+        out.push_back((n.deleted ? "NPC removed " : "NPC ") + std::to_string(n.number) + ": " + n.name);
+    }
+    if (areas_dirty) {
+        out.push_back("areas.toml");
+    }
+    if (recipes_changed()) {
+        out.push_back("recipes");
+    }
+    for (const auto &kv : map.zones) {
+        const auto was = zones_saved.find(kv.first);
+
+        if (was == zones_saved.end() || !(was->second == kv.second)) {
+            out.push_back("zone " + std::to_string(kv.first) + ": " + kv.second.name);
+        }
+    }
+    for (const auto &kv : zones_saved) {
+        if (!map.zones.count(kv.first)) {
+            out.push_back("zone removed " + std::to_string(kv.first) + ": " + kv.second.name);
+        }
+    }
+    return out;
+}
+
+bool Editor::edit_zone(int id, const Zone &after, std::string &err)
+{
+    Zone z = after;
+
+    z.id = id;
+    TomlTable t;
+    Zone again;
+    std::string why;
+
+    if (id < 1 || id > 65535) {
+        err = "a zone number is 1 to 65535";
+        return false;
+    }
+    if (!toml_parse(zone_toml(z), t, why) || !zone_from_toml(t, id, again, why)) { /* what is written must read back */
+        err = why;
+        return false;
+    }
+    const auto old = map.zones.find(id);
+
+    if (old != map.zones.end() && old->second == again) {
+        return true;
+    }
+    current = Step();
+    current.zones_touched = true;
+    current.zones_before = map.zones;
+    map.zones[id] = again;
+    current.zones_after = map.zones;
+    commit();
+    return true;
+}
+
+bool Editor::delete_zone(int id, std::string &err)
+{
+    if (!map.zones.count(id)) {
+        return true;
+    }
+    int used = 0;
+
+    for (const Tile &t : map.tiles) {
+        used += t.zone == id;
+    }
+    if (used) {
+        err = "zone " + std::to_string(id) + " is still painted on " + std::to_string(used) + " tiles";
+        return false;
+    }
+    current = Step();
+    current.zones_touched = true;
+    current.zones_before = map.zones;
+    map.zones.erase(id);
+    current.zones_after = map.zones;
+    commit();
+    return true;
+}
+
+int Editor::next_zone() const
+{
+    int n = 1;
+
+    while (map.zones.count(n)) {
+        n++;
+    }
+    return n;
 }
 
 void Editor::set_areas(std::vector<Area> after)
@@ -980,6 +1093,31 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
         }
         recipes_saved = map.recipes;
     }
+    if (zones_changed()) { /* a zone that went or was renamed loses its old file; the others are written */
+        std::error_code ec;
+        const fs::path zones = fs::path(dir) / "zones";
+
+        fs::create_directories(zones, ec);
+        for (const auto &kv : zones_saved) {
+            const auto now = map.zones.find(kv.first);
+
+            if (now == map.zones.end() || zone_file_name(now->second) != zone_file_name(kv.second)) {
+                fs::remove(zones / zone_file_name(kv.second), ec);
+                written += now == map.zones.end();
+            }
+        }
+        for (const auto &kv : map.zones) {
+            const auto was = zones_saved.find(kv.first);
+
+            if (was == zones_saved.end() || !(was->second == kv.second)) {
+                if (!write_atomic(zones / zone_file_name(kv.second), zone_toml(kv.second), err)) {
+                    return false;
+                }
+                written++;
+            }
+        }
+        zones_saved = map.zones;
+    }
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!dirty_chunk[(size_t)c]) {
             continue;
@@ -1071,6 +1209,7 @@ void Editor::reset()
     dirty_npcs.clear();
     areas_dirty = false;
     recipes_saved = map.recipes;
+    zones_saved = map.zones;
     undo_stack.clear();
     redo_stack.clear();
     current = Step();

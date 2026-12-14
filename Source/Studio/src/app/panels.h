@@ -30,6 +30,7 @@ struct PanelState {
     std::vector<int> all;                   /* the sprites a tile or an item uses: what the map editor offers */
     std::vector<int> item_sprites;          /* the sprites used or kept for new ones: the item editor */
     std::vector<int> everything;            /* every sprite but the characters': on request */
+    Selection *selection = nullptr;         /* where the picker's "select every tile that uses it" puts its answer */
 };
 
 enum class Workspace;
@@ -55,7 +56,7 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws);
 bool toolbar(Editor &ed);
 
 /* the sprites as a grid of pictures; a click takes one into the brush for the layer */
-void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer);
+void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection);
 
 /* the left panel of each workspace below its tools */
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);
@@ -69,8 +70,13 @@ struct SelectUi {
 void select_options(SelectUi &ui, bool layers);
 void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask);
 void zones_panel(Editor &ed, const MapData &map);
-/* a zone's name, effects and climate (read only) */
-void zone_info(const MapData &map, int zone);
+/* the zone being edited: the form is what the fields change, Apply makes it the zone */
+struct ZoneUi {
+    int form_for = -1;
+    Zone form, base;
+};
+/* the chosen zone's form: name, always-on effects, the weather of each season; Apply, Revert, Delete. Returns what to say. */
+std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone);
 void items_panel(Editor &ed, const MapData &map, ItemUi &items);
 /* the selected tiles' flags (set or clear for all of them), floor, object, zone, and the items and NPCs; returns what to say */
 std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui);

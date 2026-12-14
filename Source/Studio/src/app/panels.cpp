@@ -94,7 +94,7 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
 }
 
 /* the sprites as a grid of pictures; a click takes one into the brush for the layer */
-void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer)
+void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection)
 {
     Brush &b = ed.brush;
     const int columns = sprite_cell_columns();
@@ -126,7 +126,34 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                     b.layer = layer;
                 }
                 if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%d%s", nr, s ? "" : " (no picture)");
+                    sprite_cell_tooltip(nr, s);
+                }
+                if (ImGui::BeginPopupContextItem("##cellmenu")) {
+                    ImGui::TextDisabled("Sprite %d", nr);
+                    if (ImGui::MenuItem("Use as the brush")) {
+                        b.sprite = nr;
+                        b.layer = layer;
+                    }
+                    if (ImGui::MenuItem("Copy the number")) {
+                        ImGui::SetClipboardText(std::to_string(nr).c_str());
+                    }
+                    if (ImGui::MenuItem("Select every tile that uses it")) {
+                        SelectMask tiles_only;
+
+                        tiles_only.items = tiles_only.npcs = false;
+                        if (selection) {
+                            *selection = ed.select_sprite(nr, layer, tiles_only);
+                        }
+                    }
+                    const bool can_replace =
+                            b.sprite != nr && b.sprite > 0 && (layer == Layer::Floor || layer == Layer::Object);
+                    char label[96];
+
+                    snprintf(label, sizeof(label), "Replace every use with the brush sprite (%d)", b.sprite);
+                    if (ImGui::MenuItem(label, nullptr, false, can_replace)) {
+                        ed.replace_sprite(layer, nr, b.sprite);
+                    }
+                    ImGui::EndPopup();
                 }
                 ImGui::PopID();
             }
@@ -179,8 +206,9 @@ bool toolbar(Editor &ed)
     }
     ImGui::EndDisabled();
     if (ed.dirty()) {
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "unsaved: %d chunk, %d item, %d NPC files%s", ed.dirty_chunks(),
-                           ed.dirty_item_files(), ed.dirty_npc_files(), ed.areas_changed() ? ", areas" : "");
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "unsaved: %d chunk, %d item, %d NPC files%s%s", ed.dirty_chunks(),
+                           ed.dirty_item_files(), ed.dirty_npc_files(), ed.areas_changed() ? ", areas" : "",
+                           ed.zones_changed() ? ", zones" : "");
     } else {
         ImGui::TextDisabled("no unsaved changes");
     }
@@ -227,7 +255,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
             numbers.push_back(u.sprite);
         }
     }
-    sprite_grid(ed, store, state.every_sprite ? state.everything : numbers, b.layer);
+    sprite_grid(ed, store, state.every_sprite ? state.everything : numbers, b.layer, state.selection);
 }
 
 void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)
@@ -285,6 +313,17 @@ void zones_panel(Editor &ed, const MapData &map)
         ImGui::SliderInt("##size", &b.size, 1, 9, "brush %d");
     }
     ImGui::TextDisabled("click a zone to paint it");
+    if (ImGui::Button("New zone")) {
+        Zone z;
+        std::string ignored;
+
+        z.name = "New zone";
+        const int id = ed.next_zone();
+
+        if (ed.edit_zone(id, z, ignored)) {
+            b.zone = id;
+        }
+    }
     ImGui::BeginChild("##zonelist");
     if (ImGui::Selectable("0  (none)", b.zone == 0)) {
         b.zone = 0;
@@ -300,29 +339,189 @@ void zones_panel(Editor &ed, const MapData &map)
     ImGui::EndChild();
 }
 
-void zone_info(const MapData &map, int zone)
+namespace {
+
+/* a text field that changes `s` as it is typed */
+void text_edit(const char *id, std::string &s, float width)
 {
-    auto z = map.zones.find(zone);
+    char buf[256];
 
-    if (zone == 0 || z == map.zones.end()) {
-        ImGui::TextDisabled("Zone %d: none. Pick a zone in the list to see its weather.", zone);
-        return;
+    snprintf(buf, sizeof(buf), "%s", s.c_str());
+    ImGui::SetNextItemWidth(width);
+    if (ImGui::InputText(id, buf, sizeof(buf))) {
+        s = buf;
     }
-    ImGui::Text("Zone %d  %s", zone, z->second.name.c_str());
-    if (z->second.effects.empty()) {
-        ImGui::TextDisabled("no effect of its own");
-    }
-    for (const ZoneEffect &e : z->second.effects) {
-        ImGui::Text("%s  %d%%", zone_effect_name(e.kind), e.strength);
-    }
-    for (int season = 0; season < SEASONS; season++) {
-        const auto &spells = z->second.climate[(size_t)season];
+}
 
-        if (!spells.empty()) {
-            ImGui::TextDisabled("%s: %zu kinds of weather", season_name((Season)season), spells.size());
+/* a drop-down of the effect kinds a zone can hold (the ones content may name) */
+bool effect_kind_combo(const char *id, int &kind)
+{
+    bool changed = false;
+
+    ImGui::SetNextItemWidth(90);
+    if (ImGui::BeginCombo(id, zone_effect_name(kind))) {
+        for (const ZoneEffectName &e : zone_effect_names) {
+            if (ImGui::Selectable(e.name, e.kind == kind)) {
+                kind = e.kind;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+} // namespace
+
+std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
+{
+    std::string said;
+    auto found = map.zones.find(zone);
+
+    if (zone == 0 || found == map.zones.end()) {
+        ImGui::TextDisabled("Zone %d: none. Pick a zone in the list to edit its weather.", zone);
+        return said;
+    }
+    if (ui.form_for != zone || !(ui.base == found->second)) { /* another zone, or it changed under the form */
+        ui.form = ui.base = found->second;
+        ui.form_for = zone;
+    }
+    Zone &z = ui.form;
+
+    ImGui::Text("Zone %d", zone);
+    ImGui::TextDisabled("name");
+    text_edit("##zname", z.name, -1);
+    ImGui::Separator();
+    ImGui::TextDisabled("always there");
+    int remove = -1;
+
+    for (size_t i = 0; i < z.effects.size(); i++) {
+        ZoneEffect &e = z.effects[i];
+
+        ImGui::PushID((int)i);
+        effect_kind_combo("##kind", e.kind);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(110);
+        ImGui::SliderInt("##strength", &e.strength, 0, 100, "%d%%");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("x")) {
+            remove = (int)i;
+        }
+        ImGui::PopID();
+    }
+    if (remove >= 0) {
+        z.effects.erase(z.effects.begin() + remove);
+    }
+    if (ImGui::SmallButton("Add an effect")) {
+        for (const ZoneEffectName &n : zone_effect_names) {
+            if (!z.effect(n.kind)) {
+                z.effects.push_back({n.kind, 50});
+                break;
+            }
         }
     }
-    ImGui::TextDisabled("Zones are changed in content/zones for now.");
+    ImGui::Separator();
+    for (int season = 0; season < SEASONS; season++) {
+        std::vector<WeatherSpell> &spells = z.climate[(size_t)season];
+        char head[64];
+
+        snprintf(head, sizeof(head), "%s (%zu)###season%d", season_name((Season)season), spells.size(), season);
+        if (!ImGui::CollapsingHeader(head)) {
+            continue;
+        }
+        ImGui::PushID(season);
+        int gone = -1;
+
+        for (size_t i = 0; i < spells.size(); i++) {
+            WeatherSpell &w = spells[i];
+
+            ImGui::PushID((int)i);
+            ImGui::Separator();
+            ImGui::SetNextItemWidth(70);
+            ImGui::InputInt("chance", &w.weight, 0);
+            ImGui::SetNextItemWidth(70);
+            ImGui::InputInt("hours from", &w.hours_lo, 0);
+            ImGui::SetNextItemWidth(70);
+            ImGui::InputInt("to", &w.hours_hi, 0);
+            w.weight = std::max(w.weight, 1);
+            w.hours_lo = std::max(w.hours_lo, 1);
+            w.hours_hi = std::max(w.hours_hi, w.hours_lo);
+            if (w.effects.empty()) {
+                ImGui::TextDisabled("clear weather");
+            }
+            int off = -1;
+
+            for (size_t k = 0; k < w.effects.size(); k++) {
+                SpellEffect &e = w.effects[k];
+
+                ImGui::PushID((int)k);
+                effect_kind_combo("##k", e.kind);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(60);
+                ImGui::DragIntRange2("##r", &e.lo, &e.hi, 1, 0, 100, "%d%%", "%d%%");
+                ImGui::SameLine();
+                if (ImGui::SmallButton("x")) {
+                    off = (int)k;
+                }
+                ImGui::PopID();
+            }
+            if (off >= 0) {
+                w.effects.erase(w.effects.begin() + off);
+            }
+            if (ImGui::SmallButton("Add an effect to it")) {
+                for (const ZoneEffectName &n : zone_effect_names) {
+                    bool have = false;
+
+                    for (const SpellEffect &e : w.effects) {
+                        have |= e.kind == n.kind;
+                    }
+                    if (!have) {
+                        w.effects.push_back({n.kind, 30, 60});
+                        break;
+                    }
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Remove this weather")) {
+                gone = (int)i;
+            }
+            ImGui::PopID();
+        }
+        if (gone >= 0) {
+            spells.erase(spells.begin() + gone);
+        }
+        if (ImGui::SmallButton("Add a kind of weather")) {
+            spells.push_back(WeatherSpell());
+        }
+        ImGui::PopID();
+    }
+    ImGui::Separator();
+    if (ImGui::Button("Apply")) {
+        std::sort(z.effects.begin(), z.effects.end(),
+                  [](const ZoneEffect &a, const ZoneEffect &b) { return a.kind < b.kind; });
+        for (auto &spells : z.climate) {
+            for (WeatherSpell &w : spells) {
+                std::sort(w.effects.begin(), w.effects.end(),
+                          [](const SpellEffect &a, const SpellEffect &b) { return a.kind < b.kind; });
+            }
+        }
+        if (!ed.edit_zone(zone, z, said)) {
+            if (said.empty()) {
+                said = "that zone cannot be saved";
+            }
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Revert")) {
+        ui.form = ui.base;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Delete zone")) {
+        if (ed.delete_zone(zone, said)) {
+            ui.form_for = -1;
+        }
+    }
+    return said;
 }
 
 void items_panel(Editor &ed, const MapData &map, ItemUi &items)

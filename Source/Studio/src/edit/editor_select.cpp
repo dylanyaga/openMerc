@@ -54,6 +54,33 @@ Selection Editor::select_rect(int x0, int y0, int x1, int y1, const SelectMask &
     return s;
 }
 
+Selection Editor::select_sprite(int nr, Layer layer, const SelectMask &mask) const
+{
+    Selection s;
+
+    if (nr <= 0 || (layer != Layer::Floor && layer != Layer::Object)) {
+        return s;
+    }
+    for (int y = 0; y < MAP_SIZE; y++) {
+        for (int x = 0; x < MAP_SIZE; x++) {
+            const Tile &t = map.at(x, y);
+
+            if ((layer == Layer::Floor ? t.sprite : t.fsprite) == nr && passes(t, mask)) {
+                s.tiles.insert(y * MAP_SIZE + x);
+            }
+        }
+    }
+    return s;
+}
+
+int Editor::replace_sprite(Layer layer, int from, int to)
+{
+    SelectMask tiles_only;
+
+    tiles_only.items = tiles_only.npcs = false;
+    return from == to ? 0 : set_layer(select_sprite(from, layer, tiles_only), layer, to);
+}
+
 Selection Editor::select_at(int x, int y, const SelectMask &mask) const
 {
     Selection s;

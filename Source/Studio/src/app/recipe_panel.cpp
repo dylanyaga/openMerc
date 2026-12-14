@@ -244,7 +244,7 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
             ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 26);
             ImGui::TableSetupScrollFreeze(0, 1);
             ImGui::TableHeadersRow();
-            int remove = -1;
+            int remove = -1, copy = -1, up = -1, down = -1;
 
             for (size_t r = 0; r < b.rows.size(); r++) {
                 RecipeBook::Row &row = b.rows[r];
@@ -252,6 +252,27 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
                 ImGui::TableNextRow();
                 ImGui::PushID((int)r);
                 ImGui::TableNextColumn();
+                /* a selectable under the whole row, only for its right-click menu */
+                ImGui::Selectable("##row", false,
+                                  ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap,
+                                  ImVec2(0, ImGui::GetFrameHeight()));
+                if (ImGui::BeginPopupContextItem("##rowmenu")) {
+                    ImGui::TextDisabled("Row %d", (int)r + 1);
+                    if (ImGui::MenuItem("Duplicate the row")) {
+                        copy = (int)r;
+                    }
+                    if (ImGui::MenuItem("Move up", nullptr, false, r > 0)) {
+                        up = (int)r;
+                    }
+                    if (ImGui::MenuItem("Move down", nullptr, false, r + 1 < b.rows.size())) {
+                        down = (int)r;
+                    }
+                    if (ImGui::MenuItem("Delete the row")) {
+                        remove = (int)r;
+                    }
+                    ImGui::EndPopup();
+                }
+                ImGui::SameLine();
                 commit |= pick_template("ingredient", row.ingredient, ui, true, "(nothing in the hand)", -1);
                 ImGui::TableNextColumn();
                 ImGui::TextDisabled("use on");
@@ -273,6 +294,15 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
             ImGui::EndTable();
             if (remove >= 0) {
                 b.rows.erase(b.rows.begin() + remove);
+                commit = true;
+            } else if (copy >= 0) {
+                b.rows.insert(b.rows.begin() + copy, b.rows[(size_t)copy]);
+                commit = true;
+            } else if (up >= 0) {
+                std::swap(b.rows[(size_t)up], b.rows[(size_t)up - 1]);
+                commit = true;
+            } else if (down >= 0) {
+                std::swap(b.rows[(size_t)down], b.rows[(size_t)down + 1]);
                 commit = true;
             }
         }

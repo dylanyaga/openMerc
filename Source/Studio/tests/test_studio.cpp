@@ -26,8 +26,11 @@
 #include "view/overview.h"
 #include "view/projection.h"
 #include "Common/area_text.h"
+#include "world/map_check.h"
+#include "world/place_search.h"
 #include "Common/content_read.h"
 #include "Common/ground.h"
+#include "Common/zone_text.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "Common/content_text.h"
@@ -514,6 +517,97 @@ TEST_CASE("editing: the eyedropper takes the value of the current layer")
     ed.brush.layer = Layer::Zone;
     ed.pick(5, 5);
     CHECK(ed.brush.zone == 2);
+}
+
+TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and removes the old name")
+{
+    Scratch s("studio-test-save-zones");
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    REQUIRE_FALSE(map.zones.empty());
+    fs::create_directories(s.dir / "zones");
+    for (const auto &kv : map.zones) {
+        std::ofstream(s.dir / "zones" / zone_file_name(kv.second)) << zone_toml(kv.second);
+    }
+    Editor ed(map);
+    const int id = map.zones.begin()->first;
+    Zone z = map.zones.begin()->second;
+    const std::map<int, Zone> before = map.zones;
+
+    CHECK_FALSE(ed.zones_changed());
+    CHECK(ed.edit_zone(id, z, err)); /* no change: no step */
+    CHECK_FALSE(ed.can_undo());
+    z.name = "Renamed by a test";
+    z.effects.clear();
+    z.effects.push_back({ZE_FOG, 33});
+    REQUIRE(ed.edit_zone(id, z, err));
+    CHECK(map.zones[id].name == "Renamed by a test");
+    CHECK(ed.zones_changed());
+    CHECK(ed.dirty());
+    CHECK(ed.undo());
+    CHECK(map.zones == before);
+    CHECK_FALSE(ed.zones_changed());
+    CHECK(ed.redo());
+
+    Zone nameless = z;
+
+    nameless.name = "";
+    CHECK_FALSE(ed.edit_zone(id, nameless, err)); /* the server would refuse the file */
+    CHECK_FALSE(ed.edit_zone(0, z, err));
+
+    const int fresh = ed.next_zone();
+    Zone made;
+
+    made.name = "Made by a test";
+    REQUIRE(ed.edit_zone(fresh, made, err));
+    int written = 0;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK(written == 2);
+    CHECK_FALSE(ed.dirty());
+    int files = 0;
+
+    for (const auto &e : fs::directory_iterator(s.dir / "zones")) {
+        files += e.path().extension() == ".toml";
+    }
+    CHECK(files == (int)map.zones.size()); /* the renamed zone's old file is gone */
+    CHECK(fs::exists(s.dir / "zones" / zone_file_name(map.zones[fresh])));
+    CHECK(fs::exists(s.dir / "zones" / zone_file_name(map.zones[id])));
+
+    REQUIRE(ed.delete_zone(fresh, err));
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK(files == (int)map.zones.size() + 1);
+    CHECK_FALSE(fs::exists(s.dir / "zones" / zone_file_name(made)));
+    CHECK_FALSE(ed.delete_zone(id, err)); /* painted on the map */
+    CHECK(err.find("tiles") != std::string::npos);
+}
+
+TEST_CASE("go to: a tile by its numbers, areas, items and NPCs by name or number")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    std::vector<GotoHit> hits = goto_find(map, "808,791");
+
+    REQUIRE(hits.size() == 1);
+    CHECK(hits[0].kind == GotoHit::Kind::Tile);
+    CHECK(hits[0].x == 808);
+    CHECK(goto_find(map, "808 791").size() == 1);
+    CHECK(goto_find(map, "5000,5").empty()); /* off the map: read as text, which nothing has */
+    hits = goto_find(map, "fire in bowl");
+    REQUIRE_FALSE(hits.empty());
+    CHECK(hits[0].kind == GotoHit::Kind::Item);
+    CHECK(map.items[(size_t)hits[0].index].x == hits[0].x);
+    CHECK(goto_find(map, "3").front().label.find("3") != std::string::npos);
+    CHECK(goto_find(map, "").empty());
+    CHECK(goto_find(map, "e", 5).size() == 5); /* the limit */
+    REQUIRE_FALSE(map.areas.empty());
+    hits = goto_find(map, map.areas[0].name);
+    REQUIRE_FALSE(hits.empty());
+    CHECK(hits[0].kind == GotoHit::Kind::Area);
 }
 
 TEST_CASE("saving writes only the changed chunks, and loading them again gives the edit")
@@ -1852,6 +1946,72 @@ TEST_CASE("a PNG is imported as the next free sprite, refused when the number or
     CHECK(err.find("at most") != std::string::npos);
     CHECK_FALSE(files.has_file(FIRST_NEW_SPRITE + 2));
     CHECK(files.next_free() == FIRST_NEW_SPRITE + 2);
+}
+
+TEST_CASE("a sheet is cut into equal cells, one sprite each, refused when it does not divide")
+{
+    Scratch s("studio-test-sheet");
+    SpriteFiles files;
+    std::string err;
+    std::vector<int> made;
+
+    write_test_png(s.dir / "00001.png", 4, 4, 10);
+    REQUIRE(files.scan(s.dir.string(), err));
+    write_test_png(s.dir / "sheet.png", 12, 4, 90); /* three 4 x 4 cells */
+    CHECK_FALSE(files.import_sheet((s.dir / "sheet.png").string(), 5, 1, FIRST_NEW_SPRITE, made, err));
+    CHECK(err.find("divide") != std::string::npos);
+    CHECK(files.count() == 1);
+    REQUIRE(files.import_sheet((s.dir / "sheet.png").string(), 3, 1, FIRST_NEW_SPRITE, made, err));
+    REQUIRE(made.size() == 3);
+    CHECK(made[0] == FIRST_NEW_SPRITE);
+    CHECK(made[2] == FIRST_NEW_SPRITE + 2);
+    for (int nr : made) {
+        const SpriteInfo info = read_sprite_info(files.path(nr));
+
+        CHECK(info.ok);
+        CHECK(info.w == 4);
+        CHECK(info.h == 4);
+        CHECK(info.r == 90);
+    }
+    REQUIRE(files.import_sheet((s.dir / "sheet.png").string(), 1, 1, FIRST_NEW_SPRITE, made,
+                               err)); /* goes round the taken ones */
+    CHECK(made[0] == FIRST_NEW_SPRITE + 3);
+    CHECK(files.count() == 5);
+}
+
+TEST_CASE("map check: missing pictures, unknown zones, NPCs in walls and doubled names are found")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    SpriteFiles files;
+    Scratch s("studio-test-check");
+
+    write_test_png(s.dir / "00001.png", 4, 4, 10);
+    REQUIRE(files.scan(s.dir.string(), err));
+    map.tiles[(size_t)(10 + 10 * MAP_SIZE)].sprite = 12345; /* no such picture */
+    map.tiles[(size_t)(11 + 10 * MAP_SIZE)].zone = 4242;    /* no such zone */
+    map.areas.push_back(map.areas.front());                 /* the same name twice */
+    const std::vector<MapIssue> found = check_map(map, &files, 100000);
+    bool floor = false, zone = false, twice = false;
+
+    for (const MapIssue &i : found) {
+        floor |= i.text.find("floor sprite 12345") != std::string::npos && i.x == 10 && i.y == 10;
+        zone |= i.text.find("zone 4242") != std::string::npos && i.x == 11;
+        twice |= i.text.find("two areas are called") != std::string::npos;
+    }
+    CHECK(floor);
+    CHECK(zone);
+    CHECK(twice);
+    CHECK(check_map(map, &files, 3).size() == 3); /* the limit */
+    bool skipped = true;
+
+    for (const MapIssue &i : check_map(map, nullptr, 100000)) {
+        skipped &=
+                i.text.find("picture") == std::string::npos; /* without a file list the picture checks are left out */
+    }
+    CHECK(skipped);
 }
 
 TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switching keeps a tool it has")

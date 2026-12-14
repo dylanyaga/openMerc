@@ -116,6 +116,109 @@ bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, s
     return true;
 }
 
+bool SpriteFiles::import_sheet(const std::string &source, int cols, int rows, int first, std::vector<int> &made,
+                               std::string &err)
+{
+    made.clear();
+    if (cols < 1 || rows < 1 || cols * rows > 400) {
+        err = "a sheet is 1 to 400 cells";
+        return false;
+    }
+    SDL_Surface *s = SDL_LoadPNG(source.c_str());
+
+    if (!s) {
+        err = source + ": not a PNG picture I can read";
+        return false;
+    }
+    SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
+
+    SDL_DestroySurface(s);
+    if (!c) {
+        err = source + ": cannot convert the picture";
+        return false;
+    }
+    if (c->w % cols || c->h % rows) {
+        err = "the picture is " + std::to_string(c->w) + " x " + std::to_string(c->h) + ": it does not divide into " +
+              std::to_string(cols) + " x " + std::to_string(rows) + " equal cells";
+        SDL_DestroySurface(c);
+        return false;
+    }
+    const int cw = c->w / cols, ch = c->h / rows;
+
+    if (cw > NEW_SPRITE_SIZE_MAX || ch > NEW_SPRITE_SIZE_MAX) {
+        err = "a cell is " + std::to_string(cw) + " x " + std::to_string(ch) + ": at most " +
+              std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
+        SDL_DestroySurface(c);
+        return false;
+    }
+    std::vector<SDL_Surface *> cells;
+    bool ok = true;
+
+    for (int r = 0; r < rows && ok; r++) {
+        for (int k = 0; k < cols && ok; k++) {
+            SDL_Surface *cell = SDL_CreateSurface(cw, ch, SDL_PIXELFORMAT_RGBA32);
+            const SDL_Rect from = {k * cw, r * ch, cw, ch};
+
+            if (!cell || !SDL_SetSurfaceBlendMode(c, SDL_BLENDMODE_NONE) || !SDL_BlitSurface(c, &from, cell, nullptr)) {
+                err = SDL_GetError();
+                ok = false;
+                if (cell) {
+                    SDL_DestroySurface(cell);
+                }
+                break;
+            }
+            bool empty = true;
+
+            for (int y = 0; y < ch && empty; y++) {
+                const unsigned char *row = (const unsigned char *)cell->pixels + (size_t)y * (size_t)cell->pitch;
+
+                for (int x = 0; x < cw && empty; x++) {
+                    empty = row[x * 4 + 3] == 0;
+                }
+            }
+            if (empty) {
+                SDL_DestroySurface(cell);
+            } else {
+                cells.push_back(cell);
+            }
+        }
+    }
+    SDL_DestroySurface(c);
+    std::vector<int> numbers;
+    int at = first;
+
+    for (size_t i = 0; ok && i < cells.size(); i++) {
+        at = next_free(at, CLIENT_SPRITE_MAX);
+        if (at < 1 || at > CLIENT_SPRITE_MAX) {
+            err = "there are not enough free sprite numbers from " + std::to_string(first);
+            ok = false;
+            break;
+        }
+        numbers.push_back(at++);
+    }
+    if (ok && cells.empty()) {
+        err = "every cell is empty";
+        ok = false;
+    }
+    for (size_t i = 0; ok && i < cells.size(); i++) {
+        char name[16];
+
+        snprintf(name, sizeof(name), "%05d.png", numbers[i]);
+        if (!SDL_SavePNG(cells[i], (root + "/" + name).c_str())) {
+            err = root + "/" + name + ": " + SDL_GetError();
+            ok = false;
+            break;
+        }
+        has[(size_t)numbers[i]] = true;
+        found++;
+        made.push_back(numbers[i]);
+    }
+    for (SDL_Surface *cell : cells) {
+        SDL_DestroySurface(cell);
+    }
+    return ok;
+}
+
 std::string SpriteFiles::path(int nr) const
 {
     char name[16];

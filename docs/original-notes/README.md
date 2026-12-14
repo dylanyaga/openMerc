@@ -45,5 +45,5 @@ objects and skipped it in the list.
 set 14 turned the NPC into mine-wall/furniture images. Since 2026-11-22 it
 refuses 14. Sets 30 and 31 are real: they aren't in `gx00`, but `pnglib`
 holds a full 392-image character set for each (30 is the list's "minor god
-m"; 31 isn't listed), and the client's sprite table (34768 entries) ends
-exactly after set 31.
+m"; 31 isn't listed), and the client's sprite table (34768 entries then; 65536 since 2026-12-14) ends
+exactly after set 31 of the original table.

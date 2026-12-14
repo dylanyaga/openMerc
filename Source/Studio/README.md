@@ -32,7 +32,7 @@ are the row at the top of the left panel, the same everywhere.
 |---|---|---|---|---|
 | Terrain | the ground and what stands on it | Select, Pencil, Rectangle, Fill, Pick, Rectangle select | Floor or Wall/object, the sprite grid, brush size, Variants | the clicked tile, a selection, a clicked item or NPC |
 | Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, floor, object, zone |
-| Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's effects and climate (read only for now) |
+| Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's name, effects and each season's weather (editable) |
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
 | Items | placed items | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
 | NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |

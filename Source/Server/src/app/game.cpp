@@ -90,8 +90,13 @@ void Game::step(void)
     }
 
     if (globals()->ticker % TICKS == 0) {
-        wetness.advance(zones.list);
-        snow_cover.advance(zones.list);
+        auto strength = [this](const Zone &z, int kind) {
+            return zone_strength(z, kind);
+        };
+
+        weather.advance(zones.list, season_of(globals()->mdday), (uint64_t)globals()->ticker);
+        wetness.advance(zones.list, strength);
+        snow_cover.advance(zones.list, strength);
     }
     prof = game().profiler.start();
     tick();

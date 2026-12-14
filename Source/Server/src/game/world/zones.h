@@ -27,12 +27,14 @@
 #ifndef OPENMERC_ZONES_H
 #define OPENMERC_ZONES_H
 
+#include <array>
 #include <cstring>
 #include <map>
 #include <string>
 #include <vector>
 
 #include "Common/zone_effects.h"
+#include "game/world/calendar.h"
 
 struct ZoneEffectName {
     int kind;
@@ -74,10 +76,29 @@ struct ZoneEffect {
     bool operator==(const ZoneEffect &) const = default;
 };
 
+/* what a spell of weather lays over a zone: a kind and the strength it gets, drawn from lo..hi percent when the
+   spell starts */
+struct SpellEffect {
+    int kind = 0; /* ZE_* */
+    int lo = 0, hi = 0;
+    bool operator==(const SpellEffect &) const = default;
+};
+
+/* one kind of weather a zone can have in a season (an empty effects list is clear weather): it is picked with a
+   chance of weight among the season's, and lasts hours_lo..hours_hi game hours (a game hour is 200 real seconds) */
+struct WeatherSpell {
+    int weight = 1;
+    int hours_lo = 1, hours_hi = 1;
+    std::vector<SpellEffect> effects; /* by kind, one of each */
+    bool operator==(const WeatherSpell &) const = default;
+};
+
 struct Zone {
     int id = 0; /* 1..65535, the number painted on the map */
     std::string name;
-    std::vector<ZoneEffect> effects; /* by kind, one of each */
+    std::vector<ZoneEffect> effects; /* always there, by kind, one of each */
+    /* the weather the zone picks from, by Season (game/world/calendar.h): no entry = no weather of its own */
+    std::array<std::vector<WeatherSpell>, SEASONS> climate;
 
     /* the effect of this kind, or nullptr */
     const ZoneEffect *effect(int kind) const
@@ -124,12 +145,21 @@ class ZoneGround {
     }
     void advance(const std::vector<Zone> &zones)
     {
+        advance(zones, [](const Zone &z, int kind) {
+            const ZoneEffect *e = z.effect(kind);
+
+            return e ? e->strength : 0;
+        });
+    }
+    /* strength_of(zone, kind): the strength (percent) the zone has now, so a spell of weather fills the ground too */
+    template <typename F> void advance(const std::vector<Zone> &zones, F strength_of)
+    {
         for (const Zone &z : zones) {
-            const ZoneEffect *fills = z.effect(source_);
+            const int fills = strength_of(z, source_);
             int &m = milli_[z.id];
             const int before = m / 1000;
 
-            m = fills && fills->strength > 0 ? m + fills->strength * rise_ : m - fall_;
+            m = fills > 0 ? m + fills * rise_ : m - fall_;
             m = m < 0 ? 0 : m > 100000 ? 100000 : m;
             version_ += m / 1000 != before;
         }

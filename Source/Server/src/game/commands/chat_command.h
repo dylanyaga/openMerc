@@ -213,6 +213,7 @@ extern const ChatCommand pktcnt_command;
 extern const ChatCommand prof_command;
 extern const ChatCommand speedy_command;
 extern const ChatCommand stat_command;
+extern const ChatCommand weather_command;
 
 /* greater_god.cpp */
 extern const ChatCommand creator_flag_command;

@@ -70,6 +70,7 @@ WorldTables world_tables(void)
     t.push_back(std::make_unique<RecipesTable>(game().recipes));
     t.push_back(std::make_unique<ZonesTable>(game().zones));
     t.push_back(std::make_unique<ZoneGroundTable>(std::vector<ZoneGround *>{&game().wetness, &game().snow_cover}));
+    t.push_back(std::make_unique<WeatherTable>(game().weather));
     return t;
 }
 

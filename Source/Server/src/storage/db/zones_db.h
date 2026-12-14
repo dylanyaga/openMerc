@@ -12,10 +12,12 @@
  **************************************************************************/
 
 /*
- * The weather zones (game/world/zones.h) in world.db (schema version 12):
- * table zones (one row per zone) and zone_effects (one row per effect of a
- * zone), as one SlotTable (record_db.h); and zone_ground (the state of the
- * puddles and the snow cover), as another.
+ * The weather zones (game/world/zones.h) in world.db (schema version 14):
+ * table zones (one row per zone), zone_effects (one row per effect of a
+ * zone) and zone_climate with zone_climate_effects (the weather it may have
+ * in each season), as one SlotTable (record_db.h); and zone_ground (the state of the
+ * puddles and the snow cover) and zone_weather (what the weather is doing
+ * over each zone), as two more.
  */
 #ifndef OPENMERC_ZONES_DB_H
 #define OPENMERC_ZONES_DB_H
@@ -27,6 +29,7 @@
 
 class Zones;
 class ZoneGround;
+class Weather;
 
 class ZonesTable : public SlotTable {
   public:
@@ -63,6 +66,25 @@ class ZoneGroundTable : public SlotTable {
 
   private:
     std::vector<ZoneGround *> grounds_;
+    std::vector<unsigned char> copy_;
+};
+
+/* The weather over every zone (game().weather), so a restart goes on with the weather it had. */
+class WeatherTable : public SlotTable {
+  public:
+    explicit WeatherTable(Weather &weather);
+    const char *name() const override
+    {
+        return "zone_weather";
+    }
+    bool save_all(Db &db) override;
+    /* a database without rows loads as 0: the weather stays as it is */
+    int load_all(Db &db, size_t *rows) override;
+    size_t diff(std::vector<Change> &out) override;
+    bool write(Db &db, const Change *begin, const Change *end) const override;
+
+  private:
+    Weather &weather_;
     std::vector<unsigned char> copy_;
 };
 

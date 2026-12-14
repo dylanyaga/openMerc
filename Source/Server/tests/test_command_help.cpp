@@ -49,7 +49,7 @@ TEST_CASE("#help: every command but the guards has its help, fitting 48 columns"
             CHECK(other);
         }
     }
-    CHECK(listed == 127);
+    CHECK(listed == 128);
     CHECK(guards == 8);
 }
 

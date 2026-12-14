@@ -61,7 +61,16 @@ TEST_CASE("zones: the world made from content/ has the Strange Forest")
     CHECK(game().zones.list.size() == 2);
     REQUIRE(game().zones.find(2));
     CHECK(game().zones.find(2)->name == "Aston");
-    CHECK(game().zones.find(2)->effect(ZE_SNOW)->strength == 80);
+    CHECK(game().zones.find(2)->effects.empty()); /* its weather comes and goes with the seasons */
+    bool snows = false;
+    for (const WeatherSpell &spell : game().zones.find(2)->climate[(size_t)Season::winter]) {
+        for (const SpellEffect &e : spell.effects) {
+            snows = snows || e.kind == ZE_SNOW;
+        }
+    }
+    CHECK(snows);
+    CHECK(game().zones.find(2)->climate[(size_t)Season::summer].size() == 3);
+    CHECK(game().zones.find(1)->climate[(size_t)Season::winter].size() == 3); /* the forest has its own */
     CHECK(game().zones.find(3) == nullptr);
     CHECK(game().zones.find(0) == nullptr);
 }
@@ -90,6 +99,10 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
 
     zones.list.push_back({40, "Quote \" and,\nnewline", {{ZE_FOG, 100}}});
     zones.list.push_back({65535, "Last", {}});
+    zones.list[zones.list.size() - 2].climate[(size_t)Season::winter].push_back(
+            {3, 2, 9, {{ZE_CLOUDS, 10, 20}, {ZE_SNOW, 30, 90}}});
+    zones.list[zones.list.size() - 2].climate[(size_t)Season::winter].push_back({1, 1, 1, {}});
+    zones.list[zones.list.size() - 2].climate[(size_t)Season::spring].push_back({5, 4, 4, {{ZE_RAIN, 0, 100}}});
     REQUIRE(table.diff(changes) == 1);
     CHECK(table.diff(changes) == 0); /* taken as saved */
     {
@@ -104,6 +117,8 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     CHECK(back == zones);
     CHECK(back.find(40)->name == "Quote \" and,\nnewline");
     CHECK(back.find(40)->effect(ZE_FOG)->strength == 100);
+    CHECK(back.find(40)->climate[(size_t)Season::winter].size() == 2);
+    CHECK(back.find(40)->climate[(size_t)Season::winter][0].effects[1].hi == 90);
     CHECK(back.find(65535)->effects.empty());
 
     zones.list.erase(zones.list.begin()); /* the forest goes: the rows follow */
@@ -144,7 +159,10 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
     TestDb t;
 
     /* back to schema 10: one fog column on the zone */
+    REQUIRE(t.db.exec("DROP TABLE zone_weather"));
     REQUIRE(t.db.exec("DROP TABLE zone_ground"));
+    REQUIRE(t.db.exec("DROP TABLE zone_climate_effects"));
+    REQUIRE(t.db.exec("DROP TABLE zone_climate"));
     REQUIRE(t.db.exec("DROP TABLE zone_effects"));
     REQUIRE(t.db.exec("ALTER TABLE zones ADD COLUMN fog INTEGER NOT NULL DEFAULT 0"));
     REQUIRE(t.db.exec("INSERT INTO zones (id, name, fog) VALUES (1, 'Foggy', 60), (2, 'Clear', 0)"));

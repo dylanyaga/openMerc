@@ -175,6 +175,7 @@ const ChatCommand *const commands[] = {
         &staff_who_command,
         &player_who_command,
         &wave_command,
+        &weather_command,
         &withdraw_command,
         &write_command,
 };

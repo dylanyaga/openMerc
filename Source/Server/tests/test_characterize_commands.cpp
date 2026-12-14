@@ -276,17 +276,17 @@ TEST_CASE("characterize: # commands said by an imp")
 
 TEST_CASE("characterize: # commands said by a god")
 {
-    check_speaker(GOD, 7696579619340434775ULL);
+    check_speaker(GOD, 2700406764700578553ULL);
 }
 
 TEST_CASE("characterize: # commands said by a creator")
 {
-    check_speaker(CREATOR, 11936680532297138148ULL);
+    check_speaker(CREATOR, 857509125141763306ULL);
 }
 
 TEST_CASE("characterize: # commands said by a greater god")
 {
-    check_speaker(GREATERGOD, 18077666964217590005ULL);
+    check_speaker(GREATERGOD, 323847116226466592ULL);
 }
 
 TEST_CASE("characterize: # commands said by the Purple of Honour leader")

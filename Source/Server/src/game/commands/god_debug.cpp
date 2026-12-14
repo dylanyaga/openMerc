@@ -17,6 +17,7 @@
 #include "core/server.h"
 #include "game/commands/chat_command.h"
 #include "game/god/god.h"
+#include "game/world/weather.h"
 
 namespace {
 
@@ -171,4 +172,65 @@ const ChatCommand stat_command{
         .summary = "server counts and flags",
         .detail = "Items, characters and effects in use, the moon, and the world flags.",
         .run = run_stat,
+};
+
+static void run_weather(Character c, CommandArgs &a)
+{
+    if (!a.args[1]) { /* what there is */
+        c.log(2, "It is %s.\n", season_name(season_of(globals()->mdday)));
+        for (const Zone &z : game().zones.list) {
+            const Weather::State *st = game().weather.find(z.id);
+            std::string line = "zone " + std::to_string(z.id) + " " + z.name + ":";
+
+            for (const ZoneEffectName &k : zone_effect_names) {
+                const int now = game().zone_strength(z, k.kind);
+
+                if (now > 0) {
+                    line += std::string(" ") + k.name + " " + std::to_string(now);
+                }
+            }
+            if (st) {
+                line += ", " + std::to_string(st->remaining / 60) + " min left";
+            }
+            c.log(2, "%s\n", line.c_str());
+        }
+        return;
+    }
+    const int zone = atoi(a.arg[1]);
+
+    if (!game().zones.find(zone)) {
+        c.log(0, "There is no zone %d.\n", zone);
+        return;
+    }
+    std::vector<std::pair<int, int>> targets;
+
+    for (int n = 2; n + 1 < 10 && a.args[n] && a.args[n + 1]; n += 2) {
+        const int kind = zone_effect_kind(a.arg[n]), strength = atoi(a.arg[n + 1]);
+
+        if (!kind || strength < 0 || strength > 100) {
+            c.log(0, "Unknown weather '%s' or a strength outside 0..100.\n", a.arg[n]);
+            return;
+        }
+        targets.push_back({kind, strength});
+    }
+    if (a.args[2] && strcasecmp(a.arg[2], "clear") != 0 && targets.empty()) {
+        c.log(0, "Say #weather <zone> clear, or the kinds and strengths.\n");
+        return;
+    }
+    game().weather.start(zone, targets, 3 * Weather::SECONDS_PER_HOUR);
+    c.log(1, "Zone %d: new weather for three game hours.\n", zone);
+}
+
+const ChatCommand weather_command{
+        .name = "weather",
+        .who = Who::god,
+        .section = &god_debug_section,
+        .args = "[<zone> ..]",
+        .summary = "the zones' weather",
+        .detail = "Without arguments: the season and what lies over each zone. #weather <zone> clear, or <zone> <kind> "
+                  "<%> "
+                  "(more kinds may follow): it gets that weather for "
+                  "three game hours (kinds fog, clouds, rain, snow, each with a strength in percent), or clear "
+                  "skies. Then the zone's climate picks again.",
+        .run = run_weather,
 };

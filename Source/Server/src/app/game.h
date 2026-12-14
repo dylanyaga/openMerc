@@ -39,6 +39,7 @@
 #include "game/session/ban_list.h"
 #include "game/world/recipes.h"
 #include "game/world/zones.h"
+#include "game/world/weather.h"
 #include "game/session/name_filter.h"
 #include "game/npc/lab9.h"
 #include "game/world/visibility.h"
@@ -141,6 +142,7 @@ class Game {
     BanList bans;
     Recipes recipes;
     Zones zones;
+    Weather weather; /* the weather the zones' climates picked, over the zones' own effects */
     ZoneGround wetness{ZE_RAIN, ZE_WET, 10, 150}; /* how wet each zone's ground is (rain), moved once a second */
     /* how deep the snow lies in each zone: snow 80 piles up in about 20 minutes, melts in about 40 */
     ZoneGround snow_cover{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
@@ -148,7 +150,15 @@ class Game {
     /* moves when what a zone's ground is told as changes: a client is told the zones again */
     unsigned weather_version() const
     {
-        return wetness.version() + snow_cover.version();
+        return wetness.version() + snow_cover.version() + weather.version();
+    }
+    /* the strength (percent) of an effect over a zone: what it always has and what the weather lays over it, the
+       stronger one */
+    int zone_strength(const Zone &z, int kind) const
+    {
+        const ZoneEffect *e = z.effect(kind);
+
+        return std::max(e ? e->strength : 0, weather.strength(z.id, kind));
     }
     NameFilter names;
     Riddles riddles;

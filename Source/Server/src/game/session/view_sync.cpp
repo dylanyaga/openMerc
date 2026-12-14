@@ -384,9 +384,11 @@ struct Delta {
 
             e.which_body = merc_Envelope_zone_weather_tag;
             w.zone = (uint32_t)z.id;
-            for (const ZoneEffect &f : z.effects) {
-                if (w.effect_count < sizeof(w.effect) / sizeof(w.effect[0])) {
-                    w.effect[w.effect_count++] = {(uint32_t)f.kind, (uint32_t)f.strength};
+            for (const ZoneEffectName &k : zone_effect_names) {
+                const int strength = game().zone_strength(z, k.kind);
+
+                if (strength > 0 && w.effect_count < sizeof(w.effect) / sizeof(w.effect[0])) {
+                    w.effect[w.effect_count++] = {(uint32_t)k.kind, (uint32_t)strength};
                 }
             }
             for (const ZoneGround *g : {&game().wetness, &game().snow_cover}) {

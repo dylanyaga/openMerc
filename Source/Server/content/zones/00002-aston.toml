@@ -1,5 +1,28 @@
-# weather zone 2; effects = [kind, strength in percent], kinds: fog, clouds, rain, snow
+# weather zone 2; effects = [kind, strength in percent] are always there; kinds: fog, clouds, rain, snow;
+# spring/summer/autumn/winter = [weight, hours from, hours to, [kind, from, to]...] per weather the zone may have
+# (a game hour is 200 real seconds; a weather with no effects is clear skies)
 name = "Aston"
-effects = [
-  ["snow", 80],
+spring = [
+  [3, 2, 6],
+  [2, 2, 6, ["clouds", 40, 70]],
+  [4, 2, 8, ["clouds", 60, 90], ["rain", 30, 80]],
+  [1, 2, 4, ["fog", 30, 60], ["rain", 20, 40]],
+]
+summer = [
+  [8, 3, 10],
+  [3, 2, 6, ["clouds", 30, 60]],
+  [1, 1, 3, ["clouds", 70, 90], ["rain", 50, 90]],
+]
+autumn = [
+  [3, 2, 6],
+  [3, 2, 6, ["clouds", 50, 80]],
+  [4, 2, 8, ["clouds", 70, 90], ["rain", 30, 80]],
+  [2, 2, 5, ["fog", 40, 70]],
+  [1, 2, 4, ["fog", 30, 50], ["rain", 20, 40]],
+]
+winter = [
+  [2, 2, 6],
+  [2, 2, 6, ["clouds", 50, 80]],
+  [5, 3, 10, ["clouds", 60, 90], ["snow", 30, 90]],
+  [2, 2, 5, ["fog", 40, 70], ["snow", 20, 50]],
 ]

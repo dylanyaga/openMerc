@@ -128,8 +128,8 @@ TEST_CASE("characterize: what a client is shown")
 
     Rng r(2024);
     Digest d;
-    static const unsigned long long checkpoints[] = {9040385452103688705ULL, 11712839234654377438ULL,
-                                                     12978174650177066713ULL, 5792988756112229745ULL};
+    static const unsigned long long checkpoints[] = {26699616014971853ULL, 8039820036863841026ULL,
+                                                     15442544546761488613ULL, 1864893748518465229ULL};
     const int rounds = 4000;
 
     for (int round = 0; round < rounds; round++) {
@@ -440,7 +440,7 @@ TEST_CASE("characterize: what a client is shown")
     ear_litan.fold(d);
     ear_dorun.fold(d);
     MESSAGE("view digest ", d.h);
-    CHECK(d.h == 5792988756112229745ULL);
+    CHECK(d.h == 1864893748518465229ULL);
 }
 
 int ch_base_status(int n); /* tick.cpp */

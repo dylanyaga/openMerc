@@ -127,6 +127,7 @@ OpenWorld::OpenWorld() : cwd((copy_world(dir.path), dir.path))
         /* the ground's wet and snow of the test world's run is not part of what tests start from */
         game().wetness.clear();
         game().snow_cover.clear();
+        game().weather.clear();
         /* the bytes sent to each player: they grow with any text the test world
            script makes the server send (#help, say, ...), and tests that
            fold whole records would change for nothing they test */

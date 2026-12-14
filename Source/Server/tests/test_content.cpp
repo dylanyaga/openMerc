@@ -415,6 +415,67 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     storage().close();
 }
 
+TEST_CASE("content: a zone's weather per season loads, dumps back and refuses what is wrong")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    write_file("content/zones/00007-the-moor.toml",
+               "name = \"The Moor\"\neffects = [[\"fog\", 20]]\nwinter = [\n  [4, 2, 8, [\"snow\", 30, 90], "
+               "[\"clouds\", 60, 90]],\n"
+               "  [2, 3, 3],\n]\nspring = [\n  [1, 1, 240, [\"rain\", 0, 100]],\n]\n");
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    const Zone *z = game().zones.find(7);
+    REQUIRE(z);
+    CHECK(z->climate[(size_t)Season::summer].empty());
+    CHECK(z->climate[(size_t)Season::spring].size() == 1);
+    REQUIRE(z->climate[(size_t)Season::winter].size() == 2);
+    const WeatherSpell &w = z->climate[(size_t)Season::winter][0];
+    CHECK(w.weight == 4);
+    CHECK(w.hours_lo == 2);
+    CHECK(w.hours_hi == 8);
+    REQUIRE(w.effects.size() == 2);
+    CHECK(w.effects[0].kind == ZE_CLOUDS); /* by kind */
+    CHECK(w.effects[1].kind == ZE_SNOW);
+    CHECK(w.effects[1].lo == 30);
+    CHECK(w.effects[1].hi == 90);
+    CHECK(z->climate[(size_t)Season::winter][1].effects.empty());
+    storage().close();
+
+    /* dumped and loaded again it is the same */
+    REQUIRE(storage().open());
+    Zones before = game().zones;
+    storage().close();
+    REQUIRE(dump() == 0);
+    REQUIRE(load() == 0);
+    REQUIRE(storage().open());
+    CHECK(game().zones == before);
+    storage().close();
+
+    const char *bad[] = {
+            "name = \"x\"\nwinter = 5\n",
+            "name = \"x\"\nwinter = [5]\n",
+            "name = \"x\"\nwinter = [[0, 1, 2]]\n",
+            "name = \"x\"\nwinter = [[1, 0, 2]]\n",
+            "name = \"x\"\nwinter = [[1, 5, 2]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 241]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"lava\", 1, 2]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 2]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 101]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 6], [\"snow\", 1, 2]]]\n",
+            "name = \"x\"\nmonsoon = [[1, 1, 2]]\n",
+    };
+    for (const char *text : bad) {
+        INFO(text);
+        write_file("content/zones/00009-bad.toml", text);
+        CHECK(load() != 0);
+    }
+}
+
 TEST_CASE("content: the fresh world made from content/ dumps back to exactly content/")
 {
     TempDir d;

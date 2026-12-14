@@ -1,5 +1,27 @@
-# weather zone 1; effects = [kind, strength in percent], kinds: fog, clouds, rain, snow
+# weather zone 1; effects = [kind, strength in percent] are always there; kinds: fog, clouds, rain, snow;
+# spring/summer/autumn/winter = [weight, hours from, hours to, [kind, from, to]...] per weather the zone may have
+# (a game hour is 200 real seconds; a weather with no effects is clear skies)
 name = "Strange Forest"
 effects = [
   ["fog", 60],
+]
+spring = [
+  [2, 2, 6],
+  [3, 2, 6, ["clouds", 50, 80]],
+  [4, 2, 8, ["clouds", 60, 90], ["rain", 40, 90]],
+]
+summer = [
+  [5, 3, 8],
+  [3, 2, 6, ["clouds", 40, 70]],
+  [2, 1, 4, ["clouds", 70, 90], ["rain", 50, 90]],
+]
+autumn = [
+  [2, 2, 6],
+  [3, 2, 6, ["clouds", 60, 90]],
+  [5, 2, 8, ["clouds", 70, 90], ["rain", 40, 90]],
+]
+winter = [
+  [2, 2, 6],
+  [3, 2, 6, ["clouds", 60, 90]],
+  [5, 3, 10, ["clouds", 70, 90], ["snow", 30, 90]],
 ]

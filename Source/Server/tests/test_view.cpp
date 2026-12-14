@@ -175,10 +175,8 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
                 REQUIRE(z.effect_count == 1);
                 CHECK(z.effect[0].kind == ZE_FOG);
                 CHECK(z.effect[0].strength == 60);
-            } else if (z.zone == 2) { /* Aston */
-                REQUIRE(z.effect_count == 1);
-                CHECK(z.effect[0].kind == ZE_SNOW);
-                CHECK(z.effect[0].strength == 80);
+            } else if (z.zone == 2) { /* Aston: no weather at the start of a test */
+                CHECK(z.effect_count == 0);
             } else {
                 CHECK(z.zone == 9);
                 CHECK(z.effect_count == 0);

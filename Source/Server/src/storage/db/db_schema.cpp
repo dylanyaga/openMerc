@@ -724,6 +724,43 @@ static const char *const migrations[] = {
         "  PRIMARY KEY (zone, kind)"
         ") STRICT;",
 
+        /* 13: the weather a zone may have in each season (content, with the
+	   zone): season 0..3 = spring..winter (game/world/calendar.h), one row
+	   per weather (entry counts up from 0) and one per effect of it, kind
+	   = its name (game/world/zones.h), lo..hi the percent it gets. */
+        "CREATE TABLE zone_climate ("
+        "  zone     INTEGER NOT NULL REFERENCES zones(id) ON DELETE CASCADE,"
+        "  season   INTEGER NOT NULL CHECK (season>=0 AND season<4),"
+        "  entry    INTEGER NOT NULL CHECK (entry>=0),"
+        "  weight   INTEGER NOT NULL CHECK (weight>=1),"
+        "  hours_lo INTEGER NOT NULL CHECK (hours_lo>=1),"
+        "  hours_hi INTEGER NOT NULL CHECK (hours_hi>=hours_lo),"
+        "  PRIMARY KEY (zone, season, entry)"
+        ") STRICT;"
+        "CREATE TABLE zone_climate_effects ("
+        "  zone     INTEGER NOT NULL,"
+        "  season   INTEGER NOT NULL,"
+        "  entry    INTEGER NOT NULL,"
+        "  kind     TEXT NOT NULL,"
+        "  lo       INTEGER NOT NULL CHECK (lo>=0 AND lo<=100),"
+        "  hi       INTEGER NOT NULL CHECK (hi>=lo AND hi<=100),"
+        "  PRIMARY KEY (zone, season, entry, kind),"
+        "  FOREIGN KEY (zone, season, entry) REFERENCES zone_climate(zone, season, entry) ON DELETE CASCADE"
+        ") STRICT;",
+
+        /* 14: the weather that lies over the zones now (game/world/weather.h),
+	   kept between runs: per zone and effect kind where it is (milli,
+	   thousandths of a percent) and where it is heading (target, percent);
+	   remaining = the seconds this weather has left. A zone with weather
+	   but no effect (clear) has one row with kind 0. Not content. */
+        "CREATE TABLE zone_weather ("
+        "  zone      INTEGER NOT NULL,"
+        "  kind      INTEGER NOT NULL,"
+        "  milli     INTEGER NOT NULL CHECK (milli>=0 AND milli<=100000),"
+        "  target    INTEGER NOT NULL CHECK (target>=0 AND target<=100),"
+        "  remaining INTEGER NOT NULL CHECK (remaining>=0),"
+        "  PRIMARY KEY (zone, kind)"
+        ") STRICT;",
 };
 
 int db_schema_version(void)

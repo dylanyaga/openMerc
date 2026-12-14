@@ -30,6 +30,7 @@ struct SpriteChoice {
     SDL_Window *window = nullptr;                 /* the file dialog's parent */
     std::function<void(int)> imported;            /* told the number of a sprite just imported */
     const std::vector<int> *everything = nullptr; /* every sprite but the characters': offered on request */
+    SDL_Renderer *renderer = nullptr;             /* for the previews of the graphics pack import */
 };
 
 struct ItemUi {

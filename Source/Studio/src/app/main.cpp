@@ -266,7 +266,8 @@ int main(int argc, char **argv)
                                         list->insert(std::lower_bound(list->begin(), list->end(), nr), nr);
                                     }
                                 },
-                                &panels.everything};
+                                &panels.everything,
+                                renderer};
         };
         item_ui.choice = sprite_choice();
         MapMenu context; /* what the right-click menu was opened on */

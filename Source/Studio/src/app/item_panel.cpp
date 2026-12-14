@@ -18,6 +18,7 @@
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
+#include "app/pack_import.h"
 #include "app/sprite_cell.h"
 #include "world/field_labels.h"
 #include "world/named_flags.h"
@@ -174,6 +175,9 @@ int import_sprite(const SpriteChoice &choice)
         ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", note.c_str());
     }
     ImGui::Separator();
+    if (const int from_pack = pack_import(choice); from_pack > 0 && made == 0) {
+        made = from_pack;
+    }
     return made;
 }
 

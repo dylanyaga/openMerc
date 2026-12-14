@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+struct SDL_Surface;
+
 constexpr int MAX_SPRITE = 100000;
 /* the numbers kept for sprites made later start here, above every picture and every character's sheet; an item's
    sprite field and the client's sprite table both reach 65535 */
@@ -60,6 +62,11 @@ class SpriteFiles {
     /* copies the PNG `source` into the folder as sprite nr (written as 8-bit RGBA). nr must be free and, for an item's
        sprite, at most ITEM_SPRITE_MAX; the picture at most NEW_SPRITE_SIZE_MAX on a side. */
     bool import_png(const std::string &source, int nr, bool for_item, std::string &err);
+    /* saves the pictures as new sprites, all or none. wanted[i] > 0 asks for that number (kept when it is free and in
+       range, else the next free one is used); 0 = the next free. The numbers made go to `made`. A picture over
+       NEW_SPRITE_SIZE_MAX on a side refuses the whole import. */
+    bool import_surfaces(const std::vector<SDL_Surface *> &pics, const std::vector<int> &wanted, std::vector<int> &made,
+                         std::string &err);
 
   private:
     std::string root;

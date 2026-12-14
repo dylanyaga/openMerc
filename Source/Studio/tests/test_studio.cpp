@@ -24,6 +24,7 @@
 #include "edit/editor.h"
 #include "edit/save_plan.h"
 #include "world/content_check.h"
+#include "gfx/legacy_pack.h"
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
@@ -2159,4 +2160,128 @@ TEST_CASE("a sprite import leaves no temporary file and never replaces a picture
     CHECK(tmp == 0);
     CHECK(fs::exists(s.dir / "gfx" / (std::to_string(FIRST_NEW_SPRITE) + ".png")));
     CHECK_FALSE(files.import_png((s.dir / "picture.png").string(), FIRST_NEW_SPRITE, true, err));
+}
+
+TEST_CASE("the original packaged graphics are read and match the converted sprites")
+{
+    const fs::path pack = fs::path(STUDIO_SOURCE_DIR) / "../../Resources/Packaged Graphics";
+    const fs::path converted = fs::path(STUDIO_SOURCE_DIR) / "../../Resources/Graphics";
+
+    if (!fs::exists(pack / "gx00.idx") || !fs::exists(converted)) {
+        MESSAGE("no Resources checkout: skipped");
+        return;
+    }
+    LegacyPack lp;
+    std::string err;
+
+    REQUIRE(lp.open(pack.string(), err));
+    int gx = 0, png = 0, compared = 0;
+
+    for (const PackEntry &e : lp.entries()) {
+        gx += e.kind == PackKind::Gx00;
+        png += e.kind == PackKind::PngLib;
+    }
+    CHECK(gx == 13099);
+    CHECK(png == 854);
+    for (const PackEntry &e : lp.entries()) {
+        char name[16];
+
+        snprintf(name, sizeof(name), "%05d.png", e.number);
+        if (e.number % 37 != 0 && e.kind == PackKind::Gx00) {
+            continue; /* a sample of the gx00 sprites, every pnglib one */
+        }
+        if (!fs::exists(converted / name) || e.w > 600) {
+            continue;
+        }
+        SDL_Surface *a = lp.load(e, err);
+        SDL_Surface *b = SDL_LoadPNG((converted / name).string().c_str());
+
+        REQUIRE(a);
+        REQUIRE(b);
+        SDL_Surface *b4 = SDL_ConvertSurface(b, SDL_PIXELFORMAT_RGBA32);
+
+        SDL_DestroySurface(b);
+        REQUIRE(b4);
+        REQUIRE(a->w == b4->w);
+        REQUIRE(a->h == b4->h);
+        const int tolerance = e.kind == PackKind::Gx00 ? 9 : 3; /* gx00 is RGB565: the originals were 24 bit */
+        int bad = 0;
+
+        for (int y = 0; y < a->h; y++) {
+            const unsigned char *p = (const unsigned char *)a->pixels + (size_t)y * (size_t)a->pitch;
+            const unsigned char *q = (const unsigned char *)b4->pixels + (size_t)y * (size_t)b4->pitch;
+
+            for (int x = 0; x < a->w; x++) {
+                if (p[x * 4 + 3] != q[x * 4 + 3]) {
+                    bad++;
+                } else if (p[x * 4 + 3] > 0) {
+                    for (int k = 0; k < 3; k++) {
+                        bad += std::abs(p[x * 4 + k] - q[x * 4 + k]) > tolerance;
+                    }
+                }
+            }
+        }
+        CHECK_MESSAGE(bad * 100 <= a->w * a->h, "sprite ", e.number, " differs in ", bad, " values");
+        SDL_DestroySurface(a);
+        SDL_DestroySurface(b4);
+        compared++;
+    }
+    CHECK(compared > 300);
+}
+
+TEST_CASE("pictures from a pack are imported all or none, with their numbers kept where free")
+{
+    Scratch s("studio_pack_import_test");
+    std::string err;
+
+    fs::create_directories(s.dir / "gfx");
+    write_test_png(s.dir / "gfx" / "00001.png", 4, 4, 10);
+    SpriteFiles files;
+
+    REQUIRE(files.scan((s.dir / "gfx").string(), err));
+    SDL_Surface *a = SDL_CreateSurface(8, 8, SDL_PIXELFORMAT_RGBA32);
+    SDL_Surface *b = SDL_CreateSurface(8, 8, SDL_PIXELFORMAT_RGBA32);
+    SDL_Surface *big = SDL_CreateSurface(NEW_SPRITE_SIZE_MAX + 1, 8, SDL_PIXELFORMAT_RGBA32);
+    std::vector<int> made;
+
+    CHECK_FALSE(files.import_surfaces({a, big}, {0, 0}, made, err));
+    CHECK_FALSE(fs::exists(s.dir / "gfx" / (std::to_string(FIRST_NEW_SPRITE) + ".png")));
+    CHECK(files.import_surfaces({a, b}, {40000, 1}, made, err)); /* 1 is taken: the next free */
+    REQUIRE(made.size() == 2);
+    CHECK(made[0] == 40000);
+    CHECK(made[1] == FIRST_NEW_SPRITE);
+    CHECK(fs::exists(s.dir / "gfx" / "40000.png"));
+    SDL_DestroySurface(a);
+    SDL_DestroySurface(b);
+    SDL_DestroySurface(big);
+}
+
+TEST_CASE("a pack with a bad index or a cut-short file is read without harm")
+{
+    Scratch s("studio_pack_bad_test");
+    std::string err;
+    LegacyPack lp;
+
+    CHECK_FALSE(lp.open((s.dir / "nothing").string(), err));
+    CHECK_FALSE(lp.open(s.dir.string(), err)); /* empty folder */
+
+    /* sprite 2: 2 x 1, magenta then red; sprite 3 claims more data than the file has; sprite 4 is 5000 wide */
+    int idx[3 * 5] = {};
+    const unsigned short px[2] = {0xF81F, 0xF800};
+
+    idx[6] = 2, idx[7] = 1, idx[8] = 0;
+    idx[9] = 2, idx[10] = 1, idx[11] = 100;
+    idx[12] = 5000, idx[13] = 1, idx[14] = 0;
+    std::ofstream(s.dir / "GX00.IDX", std::ios::binary).write((const char *)idx, sizeof(idx));
+    std::ofstream(s.dir / "gx00.dat", std::ios::binary).write((const char *)px, sizeof(px));
+    REQUIRE(lp.open(s.dir.string(), err));
+    REQUIRE(lp.entries().size() == 1);
+    SDL_Surface *a = lp.load(lp.entries()[0], err);
+
+    REQUIRE(a);
+    const unsigned *p = (const unsigned *)a->pixels;
+
+    CHECK(p[0] == 0);          /* the colour key is clear */
+    CHECK(p[1] == 0xff0000ff); /* red, opaque (RGBA32: R in the low byte) */
+    SDL_DestroySurface(a);
 }

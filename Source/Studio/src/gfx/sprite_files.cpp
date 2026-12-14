@@ -156,6 +156,46 @@ bool SpriteFiles::import_png(const std::string &source, int nr, bool for_item, s
     return true;
 }
 
+bool SpriteFiles::import_surfaces(const std::vector<SDL_Surface *> &pics, const std::vector<int> &wanted,
+                                  std::vector<int> &made, std::string &err)
+{
+    std::vector<int> numbers;
+    std::vector<bool> taken = has;
+    int at = FIRST_NEW_SPRITE;
+
+    made.clear();
+    for (size_t i = 0; i < pics.size(); i++) {
+        int nr = i < wanted.size() ? wanted[i] : 0;
+
+        if (pics[i]->w > NEW_SPRITE_SIZE_MAX || pics[i]->h > NEW_SPRITE_SIZE_MAX) {
+            err = "a picture is " + std::to_string(pics[i]->w) + " x " + std::to_string(pics[i]->h) + ": at most " +
+                  std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
+            return false;
+        }
+        if (nr < 1 || nr > ITEM_SPRITE_MAX || taken[(size_t)nr]) {
+            while (at <= ITEM_SPRITE_MAX && taken[(size_t)at]) {
+                at++;
+            }
+            if (at > ITEM_SPRITE_MAX) {
+                err = "there are no free sprite numbers left";
+                return false;
+            }
+            nr = at;
+        }
+        taken[(size_t)nr] = true;
+        numbers.push_back(nr);
+    }
+    if (!save_pngs(root, pics, numbers, err)) {
+        return false;
+    }
+    for (int nr : numbers) {
+        has[(size_t)nr] = true;
+        found++;
+    }
+    made = numbers;
+    return true;
+}
+
 bool SpriteFiles::import_sheet(const std::string &source, int cols, int rows, int first, std::vector<int> &made,
                                std::string &err)
 {

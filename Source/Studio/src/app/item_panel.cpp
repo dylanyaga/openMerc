@@ -386,7 +386,11 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         ui.base = n.table;
         ui.form_for = ui.selected;
     }
-    ImGui::Text("NPC %d: %s", n.number, n.name.c_str());
+    ImGui::Text("%s %d: %s", n.on_map() ? "NPC" : "Template", n.number, n.name.c_str());
+    if (ui.armed >= 0 && ui.armed < (int)map.npcs.size()) {
+        ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to add: %s (%d)",
+                           map.npcs[(size_t)ui.armed].name.c_str(), map.npcs[(size_t)ui.armed].number);
+    }
     if (n.on_map()) {
         ImGui::TextDisabled("at %d, %d - %s", n.x, n.y, n.file.c_str());
     } else {
@@ -397,8 +401,16 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
             out.centre = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Take off the map") && !ed.move_npc(ui.selected, 0, 0, out.message)) {
-            ;
+        if (ImGui::Button("Duplicate")) {
+            const int copy = ed.duplicate_npc(ui.selected, out.message);
+
+            if (copy >= 0) {
+                ui.selected = copy;
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Take off the map")) {
+            ed.move_npc(ui.selected, 0, 0, out.message);
         }
     }
     if (const Sprite *s = store.get(n.sprite + idle_sprite_offset(n.dir))) {
@@ -456,9 +468,22 @@ int npc_list(const MapData &map, NpcUi &ui)
     const std::string want = lower(ui.filter);
     std::vector<int> shown;
 
+    if (ImGui::RadioButton("On the map", !ui.templates)) {
+        ui.templates = false;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Templates", ui.templates)) {
+        ui.templates = true;
+    }
+    if (ui.templates) {
+        ImGui::TextDisabled("pick one, then click the map to add an NPC made from it");
+    }
     for (size_t i = 0; i < map.npcs.size(); i++) {
         const Npc &n = map.npcs[i];
 
+        if (n.deleted || n.on_map() == ui.templates) {
+            continue;
+        }
         if (want.empty() || lower(n.name).find(want) != std::string::npos || std::to_string(n.number) == want) {
             shown.push_back((int)i);
         }
@@ -472,9 +497,14 @@ int npc_list(const MapData &map, NpcUi &ui)
             const Npc &n = map.npcs[(size_t)shown[(size_t)row]];
             char label[160];
 
-            snprintf(label, sizeof(label), "%4d  %s%s", n.number, n.name.c_str(), n.on_map() ? "" : " (off the map)");
-            if (ImGui::Selectable(label, ui.selected == shown[(size_t)row])) {
-                picked = shown[(size_t)row];
+            snprintf(label, sizeof(label), "%4d  %s", n.number, n.name.c_str());
+            if (ImGui::Selectable(label,
+                                  ui.templates ? ui.armed == shown[(size_t)row] : ui.selected == shown[(size_t)row])) {
+                if (ui.templates) {
+                    ui.armed = shown[(size_t)row];
+                } else {
+                    picked = shown[(size_t)row];
+                }
             }
         }
     }

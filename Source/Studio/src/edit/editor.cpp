@@ -334,19 +334,29 @@ bool Editor::can_place_npc(int index, int x, int y, std::string &err) const
     return true;
 }
 
+void Editor::place_npc(Npc &n, int x, int y) const
+{
+    table_set(n.table, "x", int_value(x));
+    table_set(n.table, "y", int_value(y));
+    /* the server respawns a character at its template's place: on the map it does, off the map it must not */
+    const int64_t flags = n.flags();
+
+    table_set(n.table, "flags", int_value(x > 0 ? flags | Npc::CF_RESPAWN_BIT : flags & ~Npc::CF_RESPAWN_BIT));
+    map.npc_schema.sort(n.table);
+    n.sync();
+}
+
 bool Editor::move_npc(int index, int x, int y, std::string &err)
 {
     Npc n = map.npcs[(size_t)index];
 
-    if (n.x == x && n.y == y) {
+    if ((n.x == x && n.y == y && n.on_map()) || (x == 0 && y == 0 && !n.on_map() && n.x == 0)) {
         return true;
     }
     if (!can_place_npc(index, x, y, err)) {
         return false;
     }
-    table_set(n.table, "x", int_value(x));
-    table_set(n.table, "y", int_value(y));
-    n.sync();
+    place_npc(n, x, y);
     current = Step();
     change_npc(index, n);
     commit();
@@ -374,6 +384,67 @@ bool Editor::replace_npc(int index, const TomlTable &fields, std::string &err)
     change_npc(index, n);
     commit();
     return true;
+}
+
+int Editor::new_npc(Npc n, int x, int y, std::string &err)
+{
+    int top = 0;
+
+    for (const Npc &o : map.npcs) {
+        top = std::max(top, o.number);
+    }
+    if (top + 1 > MAX_TCHAR_NUMBER) {
+        err = "no character template number is free";
+        return -1;
+    }
+    if (!can_place_npc(-1, x, y, err)) {
+        return -1;
+    }
+    n.number = top + 1;
+    n.file.clear();
+    n.deleted = false;
+    n.comment = "# character template " + std::to_string(n.number);
+    place_npc(n, x, y);
+    Npc placeholder;
+
+    placeholder.number = n.number;
+    placeholder.deleted = true;
+    map.npcs.push_back(placeholder);
+    change_npc((int)map.npcs.size() - 1, n);
+    return (int)map.npcs.size() - 1;
+}
+
+int Editor::add_npc(int source, int x, int y, std::string &err)
+{
+    if (source < 0 || source >= (int)map.npcs.size() || map.npcs[(size_t)source].deleted) {
+        err = "no such template";
+        return -1;
+    }
+    current = Step();
+    const int made = new_npc(map.npcs[(size_t)source], x, y, err);
+
+    commit();
+    return made;
+}
+
+int Editor::duplicate_npc(int index, std::string &err)
+{
+    const Npc n = map.npcs[(size_t)index];
+
+    for (int r = 1; r <= 4; r++) {
+        for (int dy = -r; dy <= r; dy++) {
+            for (int dx = -r; dx <= r; dx++) {
+                std::string ignored;
+
+                if (std::max(std::abs(dx), std::abs(dy)) == r && MapData::inside(n.x + dx, n.y + dy) &&
+                    can_place_npc(-1, n.x + dx, n.y + dy, ignored)) {
+                    return add_npc(index, n.x + dx, n.y + dy, err);
+                }
+            }
+        }
+    }
+    err = "no free tile within 4 tiles";
+    return -1;
 }
 
 int Editor::next_item_number() const
@@ -649,6 +720,16 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
         char name[64];
         RecordFile rec;
         std::error_code ec;
+
+        if (n.deleted) {
+            if (!n.file.empty()) {
+                fs::remove(npcs / n.file, ec);
+                n.file.clear();
+            }
+            dirty_npcs.erase(index);
+            written++;
+            continue;
+        }
 
         snprintf(name, sizeof(name), "%04d-", n.number);
         const std::string file = std::string(name) + record_slug(n.name) + ".toml";

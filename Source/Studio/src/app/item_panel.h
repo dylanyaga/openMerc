@@ -43,7 +43,9 @@ struct ItemPanelResult {
 };
 
 struct NpcUi {
-    int selected = -1; /* index into map.npcs */
+    int selected = -1;      /* index into map.npcs */
+    int armed = -1;         /* the template (index into map.npcs) the next click copies onto the map */
+    bool templates = false; /* the list shows the templates, else the NPCs on the map */
     char filter[64] = {};
     TomlTable form, base;
     int form_for = -1;
@@ -55,7 +57,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui);
 /* the list of item templates, filtered; a click arms one (ui.armed) */
 void template_list(const MapData &map, ItemUi &ui);
-/* the list of NPCs, filtered; returns the index clicked, or -1 */
+/* the list of NPCs on the map or of the templates, filtered; a click on an NPC returns its index, on a template arms it */
 int npc_list(const MapData &map, NpcUi &ui);
 
 #endif

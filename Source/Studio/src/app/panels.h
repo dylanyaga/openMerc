@@ -15,7 +15,9 @@
 #ifndef STUDIO_PANELS_H
 #define STUDIO_PANELS_H
 
+#include <SDL3/SDL.h>
 #include <cstdint>
+#include <string>
 #include <vector>
 #include "app/item_panel.h"
 #include "edit/editor.h"
@@ -36,8 +38,15 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
 /* the tool window: tool, layer, brush values, undo/redo, save. Returns true when Save was pressed. */
 bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state);
 
+/* pictures for the tool icons: icons/<name>.png (select, region, pencil, rect, fill, pick, item) if the folder has
+   them, else the icon is drawn with lines */
+struct ToolIcons {
+    SDL_Texture *texture[7] = {};
+    void load(SDL_Renderer *r, const std::string &dir);
+};
+
 /* the tool icons in a row; a click chooses the tool */
-void tool_icons(Editor &ed);
+void tool_icons(Editor &ed, const ToolIcons &icons);
 
 /* the palette: tabs All, Floors, Walls, Items, NPCs, Flags. Sprites and flags go into the brush, an item template is
    armed in `items`; returns the index of the NPC clicked in the list, or -1. show_mask: the map flags shown. */

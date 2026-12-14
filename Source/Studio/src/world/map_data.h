@@ -61,16 +61,24 @@ struct Npc {
     int x = 0, y = 0; /* 0, 0: not on the map */
     int sprite = 0;   /* the base sprite; the picture seen is sprite + the direction's offset */
     int dir = 0;
-    std::string comment; /* the file's first line */
-    TomlTable table;     /* every field, in the file's order */
-    std::string file;    /* the file it was read from or last saved to, relative to char_templates/ */
+    std::string comment;  /* the file's first line */
+    TomlTable table;      /* every field, in the file's order */
+    std::string file;     /* the file it was read from or last saved to, relative to char_templates/ */
+    bool deleted = false; /* removed in the editor (a new NPC undone): its file goes at the next save */
 
     /* x, y, sprite, dir and name from the table */
     void sync();
+    /* an NPC stands on the map: the template has a place and respawns there (the server makes the character from
+       it at that place). Any other template is only a template. */
     bool on_map() const
     {
-        return x > 0 && y > 0 && x < MAP_SIZE && y < MAP_SIZE;
+        return !deleted && (flags() & CF_RESPAWN_BIT) && x > 0 && y > 0 && x < MAP_SIZE && y < MAP_SIZE;
     }
+    int64_t flags() const
+    {
+        return table_int(table, "flags");
+    }
+    static constexpr int64_t CF_RESPAWN_BIT = 1 << 4;
 };
 
 /* the sprite offset of a character standing still, by the server's direction (DX_*) */

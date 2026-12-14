@@ -23,6 +23,7 @@
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
+#include "Common/content_text.h"
 #include "world/area_names.h"
 #include "world/chunk_writer.h"
 #include "world/named_flags.h"
@@ -1151,4 +1152,108 @@ TEST_CASE("sprites are told apart: world sprites in use, interface sprites, char
     CHECK(used.size() < 3000); /* not the 14,000 files */
     CHECK(items.size() > used.size());
     CHECK(items.size() < files.all().size());
+}
+
+TEST_CASE("a new NPC is made from a template: next number, respawning where it is put, saved, undone")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int plain = -1; /* a template that does not stand on the map */
+
+    for (size_t i = 0; i < map.npcs.size() && plain < 0; i++) {
+        if (!map.npcs[i].on_map() && map.npcs[i].x == 0 && map.npcs[i].sprite) {
+            plain = (int)i;
+        }
+    }
+    REQUIRE(plain >= 0);
+    int top = 0;
+
+    for (const Npc &n : map.npcs) {
+        top = std::max(top, n.number);
+    }
+    const size_t before = map.npcs.size();
+    const int made = ed.add_npc(plain, 560, 560, err);
+
+    REQUIRE(made >= 0);
+    const Npc &n = map.npcs[(size_t)made];
+
+    CHECK(n.number == top + 1);
+    CHECK(n.on_map());
+    CHECK(n.x == 560);
+    CHECK((n.flags() & 16) != 0); /* RESPAWN: the server makes the character there */
+    CHECK(map.npc_at[(size_t)560 + (size_t)560 * MAP_SIZE] == made);
+    CHECK(n.name == map.npcs[(size_t)plain].name);
+    std::string refused;
+
+    CHECK(ed.add_npc(plain, 560, 560, refused) < 0); /* the tile is taken */
+    CHECK_FALSE(refused.empty());
+    Scratch s("studio_npc_new");
+    int written = 0;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    const std::string file = content_file_name(4, top + 1, n.name);
+
+    CHECK(slurp(s.dir / "char_templates" / file).rfind("# character template " + std::to_string(top + 1) + "\n", 0) ==
+          0);
+    CHECK(ed.undo());
+    CHECK(map.npc_at[(size_t)560 + (size_t)560 * MAP_SIZE] == -1);
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK_FALSE(fs::exists(s.dir / "char_templates" / file));
+    CHECK(map.npcs.size() == before + 1); /* the placeholder stays so indices stay */
+
+    /* taking an NPC off the map takes its respawn away: the server must not respawn it at 0,0 */
+    const int geoffrey = map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE];
+
+    REQUIRE(geoffrey >= 0);
+    REQUIRE(ed.move_npc(geoffrey, 0, 0, err));
+    CHECK_FALSE(map.npcs[(size_t)geoffrey].on_map());
+    CHECK((map.npcs[(size_t)geoffrey].flags() & 16) == 0);
+    CHECK(ed.undo());
+    CHECK((map.npcs[(size_t)geoffrey].flags() & 16) != 0);
+}
+
+TEST_CASE("copying a rectangle pastes NPCs as new NPCs; cutting moves the same ones")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const Clip copy = ed.copy(540, 495, 560, 510);
+
+    REQUIRE_FALSE(copy.npcs.empty());
+    size_t live = 0;
+
+    for (const Npc &n : map.npcs) {
+        live += n.on_map();
+    }
+    REQUIRE(ed.paste(copy, 700, 700, err));
+    size_t after = 0;
+
+    for (const Npc &n : map.npcs) {
+        after += n.on_map();
+    }
+    CHECK(after == live + copy.npcs.size());
+    CHECK(ed.undo());
+    const Clip cut = ed.cut(540, 495, 560, 510);
+
+    CHECK(cut.npcs.size() == copy.npcs.size());
+    CHECK(map.npc_at[(size_t)(540 + copy.npcs[0].dx) + (size_t)(495 + copy.npcs[0].dy) * MAP_SIZE] == -1);
+    REQUIRE(ed.paste(cut, 700, 700, err));
+    size_t again = 0;
+
+    for (const Npc &n : map.npcs) {
+        again += n.on_map();
+    }
+    CHECK(again == live); /* the same NPCs, moved */
+    CHECK(char_flag_table().size() > 4);
+    bool respawn = false;
+
+    for (const NamedFlag &f : char_flag_table()) {
+        respawn = respawn || (std::string(f.name) == "RESPAWN" && f.bit == 4);
+    }
+    CHECK(respawn); /* Npc::CF_RESPAWN_BIT is the shared list's RESPAWN */
 }

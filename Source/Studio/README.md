@@ -39,6 +39,9 @@ built; `--content DIR` and `--gfx DIR` point it elsewhere.
 
 ## Editing
 
+The sprite palette offers only sprites a tile or an item uses; an item's sprite fields have a chooser with every
+sprite except the interface's and the characters'. Tool icons can be replaced by PNGs in `icons/`.
+
 The left panel has the tool icons, the paint options (layer and value) and the palette with the tabs
 All, Floors, Walls, Items, NPCs and Flags: a sprite or flag clicked there goes into the brush, an item
 template is armed for placing, an NPC is selected and shown. The right panel shows what the map draws,
@@ -63,9 +66,14 @@ Ctrl+V then shows the clip under the cursor and every click stamps it (Esc stops
 selection moves it. Each is one undo step. An NPC is a character template, so it exists once: a copy
 does not duplicate it, only a cut or a move carries it to the new place.
 
-### NPCs
+### NPCs and templates
 
-An NPC is a character template with a place (`char_templates/NNNN-name.toml` with x and y). Click one
+The server keeps NPCs and templates in one list (`char_templates/`): an NPC is a template that respawns at
+its place (the respawn flag and an x, y); the others are only templates (characters made from them by code).
+The NPCs tab shows either: "On the map" or "Templates". Pick a template, then click an empty tile to add a
+new NPC: a copy with the next free template number that respawns there. Duplicate (or copy and paste a
+rectangle) makes more of an NPC; cutting and pasting moves the same NPC. Taking an NPC off the map also
+clears its respawn flag, so the server does not respawn it at 0,0. An NPC is a character template with a place (`char_templates/NNNN-name.toml` with x and y). Click one
 (or pick it in the NPCs tab) to edit all its fields in the right panel, flags as named checkboxes,
 attributes and skills as rows of numbers; drag it to move it, Delete takes it off the map. Ctrl+S
 writes its template file.

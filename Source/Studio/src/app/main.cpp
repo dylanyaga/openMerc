@@ -210,6 +210,7 @@ int main(int argc, char **argv)
         Editor editor(map);
         PanelState panels;
         ItemUi item_ui;
+        ToolIcons icons;
         NpcUi npc_ui;
         item_ui.choice = {&store, &panels.item_sprites};
         int drag_item = -1;                      /* the item being dragged */
@@ -224,6 +225,7 @@ int main(int argc, char **argv)
         } region;
         int home_x, home_y;
 
+        icons.load(renderer, find_folder("../../icons", "icons"));
         overview.start(map, files);
         sprite_usage(map, panels.floors, panels.objects);
         SpriteKinds kinds;
@@ -486,6 +488,7 @@ int main(int argc, char **argv)
                 item_ui.armed = -1;
                 item_ui.selected = -1;
                 npc_ui.selected = -1;
+                npc_ui.armed = -1;
             }
             if (!typing && picks && npc_ui.selected >= 0 && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
                 editor.move_npc(npc_ui.selected, 0, 0, err); /* off the map: a template is not deleted */
@@ -520,13 +523,13 @@ int main(int argc, char **argv)
                                                  ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings |
                                                  ImGuiWindowFlags_NoBringToFrontOnFocus;
             bool save_pressed = false;
-            const int armed_before = item_ui.armed;
+            const int armed_before = item_ui.armed, npc_armed_before = npc_ui.armed;
 
             /* the left panel: tool icons, the tool's options, the palette */
             ImGui::SetNextWindowPos(ImVec2(0, menu_h));
             ImGui::SetNextWindowSize(ImVec2(left_w, area.h));
             if (ImGui::Begin("##left", nullptr, panel_flags)) {
-                tool_icons(editor);
+                tool_icons(editor, icons);
                 ImGui::Separator();
                 save_pressed = tool_panel(editor, map, store, panels);
                 ImGui::Separator();
@@ -546,6 +549,10 @@ int main(int argc, char **argv)
             }
             if (item_ui.armed != armed_before) {
                 brush.tool = Tool::Item;
+                npc_ui.armed = -1;
+            } else if (npc_ui.armed != npc_armed_before) {
+                brush.tool = Tool::Item;
+                item_ui.armed = -1;
             }
 
             /* the right panel: what is shown, the tile, the selected NPC or item */
@@ -724,7 +731,16 @@ int main(int argc, char **argv)
                 const int npc = map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE];
                 const int at = map.item_at(view.hover_x, view.hover_y);
 
-                if (npc >= 0 && item_ui.armed < 0) {
+                if (npc_ui.armed >= 0 && item_tool) {
+                    const int made = editor.add_npc(npc_ui.armed, view.hover_x, view.hover_y, err);
+
+                    if (made >= 0) {
+                        npc_ui.selected = made;
+                        item_ui.selected = -1;
+                    } else {
+                        say(err);
+                    }
+                } else if (npc >= 0 && item_ui.armed < 0) {
                     npc_ui.selected = npc;
                     item_ui.selected = -1;
                     drag_npc = npc;
@@ -765,6 +781,13 @@ int main(int argc, char **argv)
                     const Npc &sel = map.npcs[(size_t)npc_ui.selected];
 
                     view.markers.push_back({sel.x, sel.y, sel.x, sel.y, 255, 120, 255});
+                }
+                if (over_map && npc_ui.armed >= 0) {
+                    std::string ignored;
+                    const bool ok = editor.can_place_npc(-1, view.hover_x, view.hover_y, ignored);
+
+                    view.markers.push_back({view.hover_x, view.hover_y, view.hover_x, view.hover_y,
+                                            (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 255});
                 }
                 if (over_map && (drag_item >= 0 || item_ui.armed >= 0)) {
                     std::string ignored;

@@ -43,7 +43,7 @@ Clip Editor::copy(int x0, int y0, int x1, int y1) const
             const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
             if (n >= 0) {
-                c.npcs.push_back({x - x0, y - y0, n});
+                c.npcs.push_back({x - x0, y - y0, n, map.npcs[(size_t)n].table, false});
             }
         }
     }
@@ -72,13 +72,12 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1)
             }
         }
     }
-    for (const Clip::ClipNpc &n : c.npcs) {
+    for (Clip::ClipNpc &n : c.npcs) {
         Npc off = map.npcs[(size_t)n.index];
 
-        table_set(off.table, "x", int_value(0));
-        table_set(off.table, "y", int_value(0));
-        off.sync();
+        place_npc(off, 0, 0);
         change_npc(n.index, off);
+        n.cut = true;
     }
     return c;
 }
@@ -144,19 +143,30 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
     }
     for (const Clip::ClipNpc &cn : clip.npcs) {
         const int tx = x + cn.dx, ty = y + cn.dy;
-        Npc n = map.npcs[(size_t)cn.index];
         std::string ignored;
 
-        if (n.on_map() || !MapData::inside(tx, ty) || !can_place_npc(cn.index, tx, ty, ignored)) {
-            continue; /* a copied NPC is still where it was: a template is one NPC */
+        if (!MapData::inside(tx, ty) || !can_place_npc(cn.cut ? cn.index : -1, tx, ty, ignored)) {
+            skipped++;
+            continue;
         }
-        table_set(n.table, "x", int_value(tx));
-        table_set(n.table, "y", int_value(ty));
-        n.sync();
-        change_npc(cn.index, n);
+        if (cn.cut && !map.npcs[(size_t)cn.index].on_map()) { /* the same NPC goes back to the map */
+            Npc n = map.npcs[(size_t)cn.index];
+
+            place_npc(n, tx, ty);
+            change_npc(cn.index, n);
+        } else { /* a copy: a new NPC made from its record */
+            Npc n;
+
+            n.table = cn.table;
+            n.sync();
+            if (new_npc(n, tx, ty, ignored) < 0) {
+                err = ignored;
+                return false;
+            }
+        }
     }
     if (skipped) {
-        err = std::to_string(skipped) + " items did not fit";
+        err = std::to_string(skipped) + " items or NPCs did not fit";
     }
     return true;
 }

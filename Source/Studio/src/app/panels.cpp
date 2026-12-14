@@ -393,7 +393,21 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
 
 } // namespace
 
-void tool_icons(Editor &ed)
+void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
+{
+    static const char *const NAMES[7] = {"select", "region", "pencil", "rect", "fill", "pick", "item"};
+
+    for (int i = 0; i < 7; i++) {
+        SDL_Surface *s = SDL_LoadPNG((dir + "/" + NAMES[i] + ".png").c_str());
+
+        if (s) {
+            texture[i] = SDL_CreateTextureFromSurface(r, s);
+            SDL_DestroySurface(s);
+        }
+    }
+}
+
+void tool_icons(Editor &ed, const ToolIcons &icons)
 {
     const struct {
         Tool tool;
@@ -424,7 +438,14 @@ void tool_icons(Editor &ed)
                          : hot  ? IM_COL32(60, 60, 80, 255)
                                 : IM_COL32(35, 35, 48, 255));
         d->AddRect(p0, p1, active ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
-        draw_icon(d, tools[i].tool, p0, p1, active ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255));
+        const ImU32 ink = active ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255);
+
+        if (icons.texture[i]) { /* a picture from the icons folder, tinted like the drawn ones */
+            d->AddImage((ImTextureID)(uintptr_t)icons.texture[i], ImVec2(p0.x + 4, p0.y + 4),
+                        ImVec2(p1.x - 4, p1.y - 4), ImVec2(0, 0), ImVec2(1, 1), ink);
+        } else {
+            draw_icon(d, tools[i].tool, p0, p1, ink);
+        }
         if (hot) {
             ImGui::SetTooltip("%s (%s)", tools[i].name, tools[i].key);
         }

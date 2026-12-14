@@ -82,7 +82,9 @@ struct Clip {
     };
     struct ClipNpc {
         int dx, dy;
-        int index; /* into MapData::npcs: a template is one NPC, so only a cut (or moved) NPC can be pasted */
+        int index; /* into MapData::npcs */
+        TomlTable table;
+        bool cut; /* taken off the map: pasting puts the same NPC back; a copy is pasted as a new NPC */
     };
     int w = 0, h = 0;
     std::vector<Tile> tiles; /* w * h, row by row */
@@ -95,6 +97,7 @@ struct Clip {
 };
 
 constexpr int MAX_ITEM_NUMBER = 96 * 1024 - 1; /* the server's MAXITEM - 1 */
+constexpr int MAX_TCHAR_NUMBER = 4547;         /* the server's MAXTCHARS - 1 */
 
 class Editor {
   public:
@@ -142,6 +145,10 @@ class Editor {
     bool move_npc(int index, int x, int y, std::string &err); /* x = y = 0 takes it off the map */
     bool replace_npc(int index, const TomlTable &fields, std::string &err);
     bool can_place_npc(int index, int x, int y, std::string &err) const;
+    /* a new NPC: a copy of template (or NPC) `source` with the next free template number, respawning on tile (x, y) */
+    int add_npc(int source, int x, int y, std::string &err);
+    /* a copy of an NPC on a free tile near it */
+    int duplicate_npc(int index, std::string &err);
     int dirty_npc_files() const
     {
         return (int)dirty_npcs.size();
@@ -208,7 +215,9 @@ class Editor {
     Clip cut_in_step(int x0, int y0, int x1, int y1); /* cut into `current`, no commit */
     bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
     int next_item_number() const;
-    int new_item(PlacedItem it); /* a placeholder, then the item in `current`; its index */
+    int new_npc(Npc n, int x, int y, std::string &err); /* in `current`; the index, or -1 */
+    void place_npc(Npc &n, int x, int y) const;         /* its place, and whether it respawns there */
+    int new_item(PlacedItem it);                        /* a placeholder, then the item in `current`; its index */
 };
 
 #endif

@@ -352,52 +352,38 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
     }
 }
 
-/* a circle round every lit item: the server lights tiles to LIGHTDIST (10) away, a tile's share is strength / distance */
+/* the light each tile gets from the placed items, as the server works it out: it follows sight, so walls stop it */
 void MapView::draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1)
 {
-    const int LIGHTDIST = 10;
+    light.compute(map, x0, y0, x1, y1);
     std::vector<SDL_Vertex> verts;
     std::vector<int> idx;
-    auto disc = [&](const Vec &c, double radius, SDL_FColor col) {
-        const int base = (int)verts.size();
-        const int steps = 40;
-        const Vec m = camera.to_screen(tile_centre(c.x, c.y), mid);
-
-        verts.push_back({{(float)m.x, (float)m.y}, col, {0, 0}});
-        for (int i = 0; i < steps; i++) {
-            const double a = 2 * M_PI * i / steps;
-            const Vec p = camera.to_screen(tile_centre(c.x + radius * std::cos(a), c.y + radius * std::sin(a)), mid);
-
-            verts.push_back({{(float)p.x, (float)p.y}, col, {0, 0}});
-            idx.push_back(base);
-            idx.push_back(base + 1 + i);
-            idx.push_back(base + 1 + (i + 1) % steps);
-        }
-    };
+    const double z = camera.zoom, hw = DIAMOND_HALF_W * z, hh = DIAMOND_HALF_H * z;
 
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    for (const PlacedItem &it : map.items) {
-        if (it.deleted || it.x < x0 - LIGHTDIST || it.x > x1 + LIGHTDIST || it.y < y0 - LIGHTDIST ||
-            it.y > y1 + LIGHTDIST) {
-            continue;
-        }
-        const TomlValue *l = table_find(it.table, "light");
-        const int strength = l && l->type == TomlValue::Type::array && !l->array.empty() ? (int)l->array[0].integer : 0;
+    for (int y = light.y0; y < light.y0 + light.h; y++) {
+        for (int x = light.x0; x < light.x0 + light.w; x++) {
+            const int v = light.at(x, y);
 
-        if (strength <= 0) {
-            continue;
-        }
-        const Vec c = {(double)it.x, (double)it.y};
+            if (v <= 0) {
+                continue;
+            }
+            const SDL_FColor c = {1.f, 0.9f, 0.35f, std::min(0.6f, 0.15f + (float)v / 160.f)};
+            const Vec m = camera.to_screen(tile_centre(x, y), mid);
+            const int base = (int)verts.size();
 
-        disc(c, std::min(strength, LIGHTDIST), {1.f, 0.85f, 0.3f, 0.10f}); /* where it adds any light */
-        if (strength >= 16) {
-            disc(c, std::min(strength / 16.0, (double)LIGHTDIST),
-                 {1.f, 0.95f, 0.5f, 0.14f}); /* a share of 16 or more */
-        }
-        if (verts.size() > 50000) {
-            SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
-            verts.clear();
-            idx.clear();
+            verts.push_back({{(float)m.x, (float)(m.y - hh)}, c, {0, 0}});
+            verts.push_back({{(float)(m.x + hw), (float)m.y}, c, {0, 0}});
+            verts.push_back({{(float)m.x, (float)(m.y + hh)}, c, {0, 0}});
+            verts.push_back({{(float)(m.x - hw), (float)m.y}, c, {0, 0}});
+            for (int i : {0, 1, 2, 0, 2, 3}) {
+                idx.push_back(base + i);
+            }
+            if (verts.size() > 60000) {
+                SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
+                verts.clear();
+                idx.clear();
+            }
         }
     }
     if (!verts.empty()) {

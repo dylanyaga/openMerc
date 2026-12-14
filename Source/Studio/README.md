@@ -32,7 +32,7 @@ built; `--content DIR` and `--gfx DIR` point it elsewhere.
 | L | the Show flags window: a coloured tint per map flag (indoors, death trap, ...), several at once |
 | N | the area names, written on the map where they fit (the status bar names the areas under the cursor) |
 | T | walls see-through instead of hidden |
-| O | light radius: a circle round every lit item (candles, lamps, fires) showing how far its light reaches |
+| O | light: the tiles lit by placed items (candles, lamps, fires), worked out as the server does: tile by tile along the light's own sight, so walls stop it |
 | C | NPCs: the character templates that stand on the map, drawn with their sprites |
 | G | grid |
 | Show window | all of these as checkboxes, plus floors, objects and items |

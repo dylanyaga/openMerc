@@ -22,6 +22,7 @@
 #include "gfx/sprite_store.h"
 #include "view/overview.h"
 #include "view/projection.h"
+#include "world/light.h"
 #include "world/map_data.h"
 
 struct ViewOptions {
@@ -34,7 +35,7 @@ struct ViewOptions {
     bool show_items = true;         /* the placed items' sprites */
     bool show_npcs = true;          /* the character templates that stand on the map */
     bool transparent_walls = false; /* walls drawn see-through instead of hidden */
-    bool light_radius = false;      /* a circle round every lit item: how far its light reaches */
+    bool light_radius = false;      /* the light the placed items give each tile (sight-based, as the server) */
     bool area_names = false;
     bool force_overview = false;
 };
@@ -74,6 +75,7 @@ class MapView {
     SpriteStore &store;
     Overview &overview;
     SDL_Texture *overview_texture = nullptr;
+    LightMap light;
     bool dragging = false;
     uint64_t uploaded_version = 0;
 

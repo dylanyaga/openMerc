@@ -26,6 +26,7 @@
 #include "world/area_names.h"
 #include "world/chunk_writer.h"
 #include "world/item_flags.h"
+#include "world/light.h"
 #include "world/map_data.h"
 #include "world/map_flags.h"
 #include "world/record_file.h"
@@ -985,4 +986,32 @@ TEST_CASE("the NPCs are the character templates that stand on the map")
     CHECK(idle_sprite_offset(3) == 0);  /* up */
     CHECK(idle_sprite_offset(4) == 8);  /* down */
     CHECK(idle_sprite_offset(1) == 24); /* right */
+}
+
+TEST_CASE("an item's light follows sight: a wall stops it, open ground gets strength over distance")
+{
+    MapData map;
+    PlacedItem lamp;
+    TomlValue light;
+
+    light.type = TomlValue::Type::array;
+    light.array = {int_value(100), int_value(0)};
+    lamp.x = 100;
+    lamp.y = 100;
+    lamp.number = 1;
+    table_set(lamp.table, "light", light);
+    map.items.push_back(lamp);
+    map.link_item(0);
+    for (int y = 90; y <= 110; y++) { /* a wall along x = 103 */
+        map.tiles[(size_t)103 + (size_t)y * MAP_SIZE].flags = 2;
+    }
+    LightMap lm;
+
+    lm.compute(map, 90, 90, 110, 110);
+    CHECK(lm.at(100, 100) == 100);
+    CHECK(lm.at(98, 100) == 100 / (2 * 2)); /* sight distance 2 (the next tile is ring 1 + 1), two tiles away */
+    CHECK(lm.at(103, 100) > 0);             /* the wall itself is lit from the near side */
+    CHECK(lm.at(105, 100) == 0);            /* behind the wall */
+    CHECK(lm.at(100, 106) > 0);
+    CHECK(lm.at(100, 112) == 0); /* beyond LIGHT_DIST (and outside the rectangle) */
 }

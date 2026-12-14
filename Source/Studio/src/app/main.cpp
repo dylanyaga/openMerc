@@ -972,8 +972,18 @@ int main(int argc, char **argv)
                         view.centre_on(std::clamp(tx, 0, MAP_SIZE - 1), std::clamp(ty, 0, MAP_SIZE - 1));
                     }
                     ImGui::SetCursorScreenPos(ImVec2(p0.x + 4, p0.y + 4)); /* the switch between the two drawings */
-                    if (ImGui::SmallButton(minimap_iso ? "Grid" : "Isometric")) {
-                        minimap_iso = !minimap_iso;
+                    for (const bool iso : {false, true}) { /* a two-sided switch: the chosen side is lit */
+                        const bool chosen = minimap_iso == iso;
+
+                        if (iso) {
+                            ImGui::SameLine(0, 0);
+                        }
+                        ImGui::PushStyleColor(ImGuiCol_Button, chosen ? ImVec4(0.75f, 0.55f, 0.1f, 1)
+                                                                      : ImVec4(0.12f, 0.14f, 0.2f, 0.85f));
+                        if (ImGui::SmallButton(iso ? "Isometric" : "Grid")) {
+                            minimap_iso = iso;
+                        }
+                        ImGui::PopStyleColor();
                     }
                 }
                 ImGui::End();

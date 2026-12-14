@@ -25,6 +25,7 @@
 #include "view/overview.h"
 #include "view/projection.h"
 #include "Common/content_read.h"
+#include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "Common/content_text.h"
 #include "world/area_names.h"
@@ -1337,4 +1338,41 @@ TEST_CASE("a zone file reads into a zone and writes back byte for byte")
     CHECK(err == "effects: each is [\"kind\", strength] with a known kind (fog)");
     CHECK_FALSE(zone_from_toml(bad, 0, z, err));
     CHECK(err == "number out of range (1..65535)");
+}
+
+TEST_CASE("the recipe files read into books and write back byte for byte")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    CHECK(map.recipes.potion.rows.size() > 0);
+    CHECK(map.recipes.soulstone_equipment.size() > 0);
+
+    std::map<int, std::string> names;
+    for (const auto &t : map.item_templates) {
+        names[t.number] = t.name;
+    }
+    const RecipeTemplates temps{MAX_ITEM_TEMPLATES, [](int) { return true; },
+                                [&](int n) { return names.count(n) ? names[n] : std::string("?"); }};
+    int books = 0;
+
+    for (const Recipes::Named &nb : map.recipes.books()) {
+        RecipeBook again;
+        TomlTable t;
+        std::string text = book_toml(nb.name, *nb.book, temps);
+
+        REQUIRE(toml_parse(text, t, err));
+        REQUIRE(book_from_toml(t, again, temps, err));
+        CHECK(again == *nb.book);
+        books++;
+    }
+    CHECK(books == 4);
+
+    TomlTable bad;
+    RecipeBook b;
+
+    REQUIRE(toml_parse("mixes = [[1, 2]]\n", bad, err));
+    CHECK_FALSE(book_from_toml(bad, b, temps, err));
+    CHECK(err == "mixes: every row has three values");
 }

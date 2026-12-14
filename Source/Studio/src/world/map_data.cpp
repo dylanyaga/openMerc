@@ -13,6 +13,7 @@
 
 #include "world/map_data.h"
 #include "Common/content_read.h"
+#include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 
 #include <algorithm>
@@ -293,6 +294,41 @@ bool MapData::load(const std::string &dir, std::string &err)
                     },
                     err)) {
             return false;
+        }
+    }
+    /* the recipes: a file per book and soulstone.toml */
+    if (fs::is_directory(root / "recipes")) {
+        std::set<int> have;
+        const RecipeTemplates temps{MAX_ITEM_TEMPLATES, [&have](int n) { return have.count(n) != 0; }, nullptr};
+
+        for (const ItemTemplate &it : item_templates) {
+            have.insert(it.number);
+        }
+        for (const fs::path &p : toml_files(root / "recipes")) {
+            TomlTable t;
+            std::string why;
+            const std::string stem = p.stem().string();
+            bool ok = read_table(p, t, err);
+            RecipeBook *book = nullptr;
+
+            if (!ok) {
+                return false;
+            }
+            for (const Recipes::Named &nb : recipes.books()) {
+                book = stem == nb.name ? nb.book : book;
+            }
+            if (book) {
+                ok = book_from_toml(t, *book, temps, why);
+            } else if (stem == SOULSTONE_FILE) {
+                ok = soulstone_from_toml(t, recipes.soulstone_equipment, temps, why);
+            } else {
+                why = "not a recipe book";
+                ok = false;
+            }
+            if (!ok) {
+                err = p.string() + ": " + why;
+                return false;
+            }
         }
     }
     npcs.clear();

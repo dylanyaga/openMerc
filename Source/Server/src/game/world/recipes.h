@@ -27,46 +27,6 @@
 #ifndef OPENMERC_RECIPES_H
 #define OPENMERC_RECIPES_H
 
-#include <set>
-#include <string>
-#include <vector>
-
-class RecipeBook {
-  public:
-    struct Row {
-        int base = 0, ingredient = 0;
-        int result = 0;      /* the template made; 0 with a refusal */
-        std::string refusal; /* what the user is told instead */
-
-        bool operator==(const Row &) const = default;
-    };
-
-    std::string miss; /* told when no row fits; empty: nothing */
-    int font = 0;     /* the log font of miss and the refusals */
-    std::vector<Row> rows;
-
-    /* the row for this pair, or nullptr */
-    const Row *find(int base, int ingredient) const;
-
-    bool operator==(const RecipeBook &) const = default;
-};
-
-class Recipes {
-  public:
-    RecipeBook potion; /* a flask or potion + a herb */
-    RecipeBook ring;   /* a plain ring + a gem */
-    RecipeBook polish; /* a piece of gold or silver, nothing in the hand */
-    RecipeBook amulet; /* two parts of an amulet */
-    /* what a soulstone puts its power into (weapons and armour) */
-    std::set<int> soulstone_equipment;
-
-    /* the books with their names (the TOML files' and the tables'), in
-       the order they are stored */
-    struct Named {
-        const char *name;
-        RecipeBook *book;
-    };
-    std::vector<Named> books();
-};
+#include "Common/recipe_data.h" /* RecipeBook and Recipes */
 
 #endif

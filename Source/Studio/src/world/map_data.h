@@ -20,6 +20,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "Common/recipe_data.h"
 #include "Common/zone_data.h"
 #include "Common/toml.h"
 #include "world/record_file.h"
@@ -47,6 +48,8 @@ struct PlacedItem {
     /* x, y, sprite and name from the table */
     void sync();
 };
+
+constexpr int MAX_ITEM_TEMPLATES = 4548; /* the server's MAXTITEM */
 
 /* an item template (item_templates/NNNN-name.toml): what a new placed item is made from */
 struct ItemTemplate {
@@ -91,6 +94,7 @@ struct MapData {
     std::vector<int> first_item;   /* per tile: index into items, -1 = none */
     std::map<int, Zone> zones;     /* by number: name, effects and climate (Common/zone_data.h) */
     std::vector<ItemTemplate> item_templates;
+    Recipes recipes;                         /* the crafting books and the soulstone equipment (Common/recipe_data.h) */
     std::vector<Npc> npcs;                   /* every character template; the ones with a place are on the map */
     std::vector<int> npc_at;                 /* per tile: index into npcs, -1 = none */
     Schema item_schema{item_record};         /* the fields of an item record */

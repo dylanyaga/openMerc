@@ -98,12 +98,12 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/storage/snapshot.cpp src/storage/content.cpp src/web/web.cpp \
 	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
 	src/web/admin/admin_editor.cpp src/web/admin/admin_labels.cpp src/game/items/item_pool.cpp \
-	src/game/session/ban_list.cpp src/game/world/recipes.cpp src/game/session/name_filter.cpp
+	src/game/session/ban_list.cpp src/game/session/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o content_text.o content_read.o zone_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o content_text.o content_read.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
@@ -181,6 +181,10 @@ $(OBJDIR)/common/content_read.o: ../Common/content_read.cpp ../Common/content_re
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
 $(OBJDIR)/common/zone_text.o: ../Common/zone_text.cpp ../Common/zone_text.h ../Common/toml.h ../Common/zone_data.h ../Common/content_text.h ../Common/quote.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+
+$(OBJDIR)/common/recipe_text.o: ../Common/recipe_text.cpp ../Common/recipe_text.h ../Common/toml.h ../Common/recipe_data.h ../Common/quote.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 

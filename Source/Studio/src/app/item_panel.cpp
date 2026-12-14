@@ -18,6 +18,7 @@
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
+#include "app/sprite_cell.h"
 #include "world/field_labels.h"
 #include "world/named_flags.h"
 #include "world/template_filter.h"
@@ -163,8 +164,9 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
 
         snprintf(label, sizeof(label), "sprite %zu...", i);
         if (s) {
-            ImGui::Image((ImTextureID)(uintptr_t)s->texture,
-                         ImVec2(std::min(48.f, (float)s->w), std::min(48.f, (float)s->h)));
+            const float k = std::min(48.f / (float)s->w, 48.f / (float)s->h);
+
+            ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
             ImGui::SameLine();
         }
         if (ImGui::Button(label)) {
@@ -200,13 +202,12 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
                 shown.push_back(nr);
             }
         }
-        const float cell = 56;
-        const int columns =
-                std::max(1, (int)(ImGui::GetContentRegionAvail().x / (cell + ImGui::GetStyle().ItemSpacing.x)));
+        sprite_zoom_slider();
+        const int columns = sprite_cell_columns();
         ImGuiListClipper clip;
 
         ImGui::BeginChild("##sprites");
-        clip.Begin(((int)shown.size() + columns - 1) / columns, cell + ImGui::GetStyle().ItemSpacing.y);
+        clip.Begin(((int)shown.size() + columns - 1) / columns, sprite_cell_size() + ImGui::GetStyle().ItemSpacing.y);
         while (clip.Step()) {
             for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
                 for (int col = 0; col < columns && row * columns + col < (int)shown.size(); col++) {
@@ -217,16 +218,9 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
                         ImGui::SameLine();
                     }
                     ImGui::PushID(nr);
-                    bool hit;
+                    const bool hit = sprite_cell(s, open_for >= 0 && (size_t)open_for < arr.array.size() &&
+                                                            arr.array[(size_t)open_for].integer == nr);
 
-                    if (s) {
-                        const float k = std::min({(cell - 8) / (float)s->w, (cell - 8) / (float)s->h, 2.f});
-
-                        hit = ImGui::ImageButton("##s", (ImTextureID)(uintptr_t)s->texture,
-                                                 ImVec2((float)s->w * k, (float)s->h * k));
-                    } else {
-                        hit = ImGui::Button("?", ImVec2(cell, cell));
-                    }
                     if (ImGui::IsItemHovered()) {
                         ImGui::SetTooltip("%d", nr);
                     }

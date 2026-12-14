@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdint>
 #include "imgui.h"
+#include "app/sprite_cell.h"
 #include "app/workspace.h"
 #include "Common/zone_data.h"
 #include "view/map_view.h"
@@ -96,14 +97,15 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
 void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer)
 {
     Brush &b = ed.brush;
-    const float cell = 56;
-    const int columns = std::max(1, (int)(ImGui::GetContentRegionAvail().x / (cell + ImGui::GetStyle().ItemSpacing.x)));
+    const int columns = sprite_cell_columns();
     const int rows = ((int)list.size() + columns - 1) / columns;
     ImGuiListClipper clip;
 
     ImGui::Text("brush sprite %d", b.sprite);
+    ImGui::SameLine();
+    sprite_zoom_slider();
     ImGui::BeginChild("##grid");
-    clip.Begin(rows, cell + ImGui::GetStyle().ItemSpacing.y);
+    clip.Begin(rows, sprite_cell_size() + ImGui::GetStyle().ItemSpacing.y);
     while (clip.Step()) {
         for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
             for (int col = 0; col < columns; col++) {
@@ -119,24 +121,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                     ImGui::SameLine();
                 }
                 ImGui::PushID(nr);
-                const bool current = nr == b.sprite && b.layer == layer;
-
-                if (current) {
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.8f, 0.6f, 0.1f, 1));
-                }
-                bool hit;
-
-                if (s) {
-                    const float k = std::min({(cell - 8) / (float)s->w, (cell - 8) / (float)s->h, 2.f});
-
-                    hit = ImGui::ImageButton("##s", texture_id(s), ImVec2((float)s->w * k, (float)s->h * k));
-                } else {
-                    hit = ImGui::Button("?", ImVec2(cell, cell));
-                }
-                if (current) {
-                    ImGui::PopStyleColor();
-                }
-                if (hit) {
+                if (sprite_cell(s, nr == b.sprite && b.layer == layer)) {
                     b.sprite = nr;
                     b.layer = layer;
                 }

@@ -554,6 +554,7 @@ vec2 sway_uv()
     }
     vec2 size = vec2(textureSize(tex, 0));
     vec2 px = floor(v_uv * size) + 0.5;
+    vec2 px0 = px;
     float wave_tile = float(((v_fx >> 28) | (((v_fx >> 14) & 3u) << 4)) & 63u) / 4.0;
     // the whole plant leans a little about its foot (a turn of the picture about the bottom middle, felt most at the
     // top: the foot has no weight); the angle follows the wind and the wave through the tile
@@ -575,6 +576,11 @@ vec2 sway_uv()
         off = clump_move(px - off, size, group, wave_tile); // the clump this pixel's source belongs to
     }
     vec2 src = px - off;
+    if (group == 1u) { // the trunk by the roots does not move: the bottom 20 pixels of the tree (its foot is 5 rows above the picture's
+        // bottom edge), and the move grows above it
+        float held = 1.0 - smoothstep(size.y - 39.0, size.y - 25.0, px0.y);
+        src = px0 + floor((src - px0) * held + 0.5);
+    }
     if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) {
         return vec2(-1.0);
     }

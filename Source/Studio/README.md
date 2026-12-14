@@ -19,6 +19,25 @@ It finds `Source/Server/content` and `Resources/Graphics/Converted` from where i
 built; `--content DIR` and `--gfx DIR` point it elsewhere.
 `--at X,Y --zoom Z --screenshot FILE.png` draws one picture and quits.
 
+## Workspaces
+
+Studio has one screen per kind of work. The rail down the left side (or Ctrl+1 to 7, or the Workspace
+menu) switches between them. Each offers only its own tools, a list on the left to choose from and a
+form on the right for what is chosen; the strip over the map says in words what the next click does
+("Flags - Pencil - set MOVEBLOCK") and holds the toggles of what the map draws. Each workspace starts with
+the overlays it needs and remembers the toggles you change in it. Undo, Redo, Save and what is unsaved
+are the row at the top of the left panel, the same everywhere.
+
+| Workspace | For | Tools | Left panel | Right panel |
+|---|---|---|---|---|
+| Terrain | the ground and what stands on it | Select, Pencil, Rectangle, Fill, Pick, Rectangle select | Floor or Wall/object, the sprite grid, brush size, Variants | the clicked tile, a selection, a clicked item or NPC |
+| Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, floor, object, zone |
+| Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's effects and climate (read only for now) |
+| Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
+| Items | placed items | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
+| NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
+| Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
+
 ## Controls
 
 | | |
@@ -26,30 +45,27 @@ built; `--content DIR` and `--gfx DIR` point it elsewhere.
 | middle or right mouse drag, or Space + left drag | scroll |
 | arrow keys or WASD (Shift: faster) | scroll |
 | mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
-| click | with the Select tool: an NPC, else an item, else a tile; the right panel shows it and, for an NPC or an item, its fields to edit; drag an NPC or item to move it |
+| hover a tile for half a second | a tooltip with its place, floor, object, flags, zone and items |
+| click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; drag an NPC or item to move it |
 | Home | back to the town |
 | H | hide all walls (every object that blocks sight; trees stay) to see what is behind them |
-| L | the palette's Flags tab: a coloured tint per map flag (indoors, death trap, ...), several at once; click a flag there to paint it |
+| L | the Flags workspace: a coloured tint per map flag (indoors, death trap, ...), several at once |
 | N | the area names, written on the map where they fit (the status bar names the areas under the cursor) |
 | T | walls see-through instead of hidden |
 | O | light: the tiles lit by placed items (candles, lamps, fires), worked out as the server does: tile by tile along the light's own sight, so walls stop it |
 | C | NPCs: the character templates that stand on the map, drawn with their sprites |
 | G | grid |
-| Show (right panel) | all of these as checkboxes, plus floors, objects and items |
 
 ## Editing
 
-The sprite palette offers only sprites a tile or an item uses; an item's sprite fields have a chooser with every
-sprite except the interface's and the characters'. Tool icons can be replaced by PNGs in `icons/`.
-
-The left panel has the tool icons, the paint options (layer and value) and the palette with the tabs
-All, Floors, Walls, Items, NPCs and Flags: a sprite or flag clicked there goes into the brush, an item
-template is armed for placing, an NPC is selected and shown. The right panel shows what the map draws,
-the tile under the cursor and the selected NPC or item.
+The sprite grid offers only sprites a tile or an item uses (tick "every sprite" for all of them); an item's
+sprite fields have a chooser with every sprite except the interface's and the characters'. Tool icons can
+be replaced by PNGs in `icons/`. A sprite clicked in the grid goes into the brush and never changes the
+tool: pick Pencil, Rectangle or Fill to paint.
 
 | | |
 |---|---|
-| V Select, X Rectangle select, B Pencil, R Rectangle, F Fill, I Pick, M Items | the tools (Pick takes the clicked tile's value, then switches to the Pencil) |
+| V Select, X Rectangle select, B Pencil, R Rectangle, F Fill, I Pick, M Place, W Wand, A New area | the tools, in the workspaces that have them (Pick takes the clicked tile's value, then switches to the Pencil) |
 | Pencil | click or drag: a square of 1x1 to 9x9 tiles |
 | Rectangle | drag |
 | Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
@@ -57,18 +73,28 @@ the tile under the cursor and the selected NPC or item.
 | Object with sprite 0 | removes the object |
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (the rule of the game's build mode, `Common/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
-| Ctrl+S | writes every changed chunk file into the content folder (a chunk that became empty loses its file) |
+| Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, recipes; a chunk that became empty loses its file) |
 
-### Select by layer, the wand, areas
+### Select by layer, the wand
 
-The Select and Rectangle select tools take their layers from the checkboxes Tiles, Items and NPCs and
-an optional flag filter (only tiles carrying the chosen flags); Shift adds, Ctrl toggles. The wand
-(W) selects connected tiles. The selection panel sets or clears flags, floor, object and zone for all
-selected tiles at once.
+The selection tools take their layers from the checkboxes Tiles, Items and NPCs (each workspace starts
+with its own) and an optional flag filter (only tiles carrying the chosen flags); Shift adds, Ctrl
+toggles. The wand (W) selects connected tiles. The selection panel sets or clears flags, floor, object
+and zone for all selected tiles at once.
 
-With area names on (N), click an area's name with the Select tool: its box appears with eight handles
-(corners and edges) to drag. The Area panel edits the name, wording and corners, adds or deletes an
-area; Ctrl+S writes `content/areas.toml` (then `merc-server load-content` with the server stopped).
+### Areas
+
+In the Areas workspace click an area's name (or anywhere inside it, or its entry in the list) with the
+Select tool: its box appears with eight handles (corners and edges) to drag. The New area tool (A)
+drags out a rectangle for a new one. The form edits the name, wording and corners; Delete removes it.
+Ctrl+S writes `content/areas.toml` (then `merc-server load-content` with the server stopped).
+
+### Recipes
+
+The Recipes workspace edits the crafting books and the soulstone's equipment as tables: a row's base,
+ingredient and result are chosen from a filtered list of item templates, or it refuses with a text; the
+miss text is told when no row fits. A change the server's reader would refuse is refused. Ctrl+S writes
+only the books that changed into `content/recipes`.
 
 ### Rectangle select, cut, copy, paste, move
 
@@ -82,11 +108,11 @@ does not duplicate it, only a cut or a move carries it to the new place.
 
 The server keeps NPCs and templates in one list (`char_templates/`): an NPC is a template that respawns at
 its place (the respawn flag and an x, y); the others are only templates (characters made from them by code).
-The NPCs tab shows either: "On the map" or "Templates". Pick a template, then click an empty tile to add a
+The NPCs workspace's list shows either: "On the map" or "Templates". Pick a template, then click an empty tile to add a
 new NPC: a copy with the next free template number that respawns there. Duplicate (or copy and paste a
 rectangle) makes more of an NPC; cutting and pasting moves the same NPC. Taking an NPC off the map also
 clears its respawn flag, so the server does not respawn it at 0,0. An NPC is a character template with a place (`char_templates/NNNN-name.toml` with x and y). Click one
-(or pick it in the NPCs tab) to edit all its fields in the right panel, flags as named checkboxes,
+(or pick it in the NPCs list) to edit all its fields in the right panel, flags as named checkboxes,
 attributes and skills as rows of numbers; drag it to move it, Delete takes it off the map. Ctrl+S
 writes its template file.
 
@@ -95,7 +121,7 @@ writes its template file.
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items tab lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's object sprite and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Item tool's panel. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's object sprite and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Items workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 Ctrl+S writes the item files as `merc-server dump-content` does (`items/NNNNNN-name.toml`,
 renamed when the name changes, removed when the item is deleted). One item per tile, none on
 tile 0,0: the server's `load-content` refuses anything else.

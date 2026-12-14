@@ -28,6 +28,7 @@
 
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
+#include "Common/content_text.h"
 #include "Common/toml.h"
 #include "storage/content.h"
 #include "core/server.h"
@@ -54,24 +55,10 @@ std::string number(size_t n, int width)
     return buf;
 }
 
-/* a file name part from a record's name: lower case, letters and digits */
+/* a file name part from a record's name (a C string field of `size` bytes) */
 std::string slug(const char *name, size_t size)
 {
-    std::string out;
-
-    for (size_t i = 0; i < size && name[i] && out.size() < 30; i++) {
-        unsigned char c = (unsigned char)name[i];
-
-        if (isalnum(c) && c < 0x80) {
-            out += (char)tolower(c);
-        } else if (!out.empty() && out.back() != '-') {
-            out += '-';
-        }
-    }
-    while (!out.empty() && out.back() == '-') {
-        out.pop_back();
-    }
-    return out.empty() ? "unnamed" : out;
+    return content_slug(std::string(name, strnlen(name, size)));
 }
 
 size_t trimmed(const unsigned char *p, size_t n)
@@ -82,85 +69,84 @@ size_t trimmed(const unsigned char *p, size_t n)
     return n;
 }
 
-std::string numbers(const unsigned char *p, Elem e, size_t from, size_t count)
+/* a record as a TOML table, every field in table order (record_toml leaves the zero ones out): a string as its text
+   up to the NUL plus, if there are leftover bytes after it, <column>_tail with the rest */
+TomlTable record_table(const unsigned char *rec, const Field *fs, size_t n)
 {
-    std::string out = "[";
-    size_t es = elem_size(e);
-
-    for (size_t i = 0; i < count; i++) {
-        out += (i ? ", " : "") + std::to_string(get_elem(p + (from + i) * es, e));
-    }
-    return out + "]";
-}
-
-bool zero(const unsigned char *p, size_t n)
-{
-    return trimmed(p, n) == 0;
-}
-
-/* the fields that aren't zero (a missing key loads as zero; `used` always);
-   a string as its text up to the NUL plus, if there are leftover bytes
-   after it, <column>_tail with the rest */
-std::string to_toml(const unsigned char *rec, const Field *fs, size_t n)
-{
-    std::string out;
-    char key[48];
+    TomlTable out;
 
     for (size_t i = 0; i < n; i++) {
         const Field &f = fs[i];
         const unsigned char *p = rec + f.offset;
         size_t es = elem_size(f.elem), count = f.size / es;
+        TomlValue v;
 
-        if (zero(p, f.size) && strcmp(f.column, "used")) {
-            continue;
-        }
-        snprintf(key, sizeof(key), "%-19s = ", f.column);
-        out += key;
         switch (f.kind) {
         case Kind::num:
-            out += std::to_string(get_elem(p, f.elem));
+            v.integer = get_elem(p, f.elem);
             break;
         case Kind::arr: {
             size_t per = f.row_bytes ? f.row_bytes / es : count;
 
-            if (per < count) {
-                out += "[\n";
-                for (size_t r = 0; r < count / per; r++) {
-                    out += "  " + numbers(p, f.elem, r * per, per) + ",\n";
+            v.type = TomlValue::Type::array;
+            for (size_t r = 0; r < (per < count ? count / per : 1); r++) {
+                TomlValue row;
+
+                row.type = TomlValue::Type::array;
+                for (size_t k = 0; k < (per < count ? per : count); k++) {
+                    TomlValue e;
+
+                    e.integer = get_elem(p + ((per < count ? r * per : 0) + k) * es, f.elem);
+                    row.array.push_back(e);
                 }
-                out += "]";
-            } else {
-                out += numbers(p, f.elem, 0, count);
+                if (per < count) {
+                    v.array.push_back(row);
+                } else {
+                    v = row;
+                }
             }
             break;
         }
         case Kind::str: {
             size_t len = strnlen((const char *)p, f.size), all = trimmed(p, f.size);
 
-            out += toml_quote(p, len);
+            v.type = TomlValue::Type::string;
+            v.string.assign((const char *)p, len);
+            out.emplace_back(f.column, v);
             if (all > len + 1) {
-                snprintf(key, sizeof(key), "\n%-19s = ", (std::string(f.column) + "_tail").c_str());
-                out += key + toml_quote(p + len + 1, all - len - 1);
+                TomlValue tail;
+
+                tail.type = TomlValue::Type::string;
+                tail.string.assign((const char *)p + len + 1, all - len - 1);
+                out.emplace_back(std::string(f.column) + "_tail", tail);
             }
-            break;
+            continue;
         }
         case Kind::raw:
+            v.type = TomlValue::Type::string;
             if (f.row_bytes && f.row_bytes < f.size) {
-                out += "[\n";
+                v.type = TomlValue::Type::array;
                 for (size_t r = 0; r < f.size / f.row_bytes; r++) {
                     const unsigned char *row = p + r * f.row_bytes;
+                    TomlValue s;
 
-                    out += "  " + toml_quote(row, trimmed(row, f.row_bytes)) + ",\n";
+                    s.type = TomlValue::Type::string;
+                    s.string.assign((const char *)row, trimmed(row, f.row_bytes));
+                    v.array.push_back(s);
                 }
-                out += "]";
             } else {
-                out += toml_quote(p, trimmed(p, f.size));
+                v.string.assign((const char *)p, trimmed(p, f.size));
             }
             break;
         }
-        out += "\n";
+        out.emplace_back(f.column, v);
     }
     return out;
+}
+
+std::string to_toml(const unsigned char *rec, const Field *fs, size_t n)
+{
+    return record_toml("", record_table(rec, fs, n));
 }
 
 void flatten(const TomlValue &v, std::vector<int64_t> &out, bool &ok)
@@ -704,43 +690,21 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
     }
     for (int cy = 0; cy < CHUNKS_Y && ok; cy++) {
         for (int cx = 0; cx < CHUNKS_X && ok; cx++) {
-            std::string layer[LAYERS];
-            bool empty = true, zoned = false;
+            bool empty;
+            const std::string text = chunk_toml(
+                    cx, cy,
+                    [&](int x, int y) {
+                        const struct map &m =
+                                game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
 
-            for (int l = 0; l < LAYERS; l++) {
-                layer[l] = std::string(LAYER_NAMES[l]) + " = [\n";
-            }
-            for (int y = 0; y < CHUNK; y++) {
-                std::string row[LAYERS] = {"  [", "  [", "  [", "  ["};
+                        return ChunkTile{m.sprite, m.fsprite, m.flags & BUILT_FLAGS, m.zone};
+                    },
+                    empty);
 
-                for (int x = 0; x < CHUNK; x++) {
-                    const struct map &m = game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
-                    unsigned long long v[LAYERS] = {m.sprite, m.fsprite, m.flags & BUILT_FLAGS, m.zone};
-
-                    for (int l = 0; l < LAYERS; l++) {
-                        row[l] += (x ? ", " : "") + std::to_string(v[l]);
-                        empty = empty && v[l] == 0;
-                    }
-                    zoned = zoned || m.zone != 0;
-                }
-                for (int l = 0; l < LAYERS; l++) {
-                    layer[l] += row[l] + "],\n";
-                }
-            }
             if (empty) {
                 continue;
             }
-            char name[32];
-
-            snprintf(name, sizeof(name), "%02d-%02d.toml", cx, cy);
-            ok = write_text(dir / "map" / name,
-                            "# map chunk " + std::to_string(cx) + "," + std::to_string(cy) + ": tiles x " +
-                                    std::to_string(cx * CHUNK) + ".." + std::to_string(cx * CHUNK + CHUNK - 1) +
-                                    ", y " + std::to_string(cy * CHUNK) + ".." +
-                                    std::to_string(cy * CHUNK + CHUNK - 1) +
-                                    " (each row x first); flags: the built-in bits 0-31" +
-                                    (zoned ? "; zone: the weather zone" : "") + "\n" + layer[0] + "]\n" + layer[1] +
-                                    "]\n" + layer[2] + "]\n" + (zoned ? layer[3] + "]\n" : ""));
+            ok = write_text(dir / "map" / chunk_file_name(cx, cy), text);
             counts[3]++;
         }
     }

@@ -13,49 +13,14 @@
 
 #include "world/record_file.h"
 
+#include "Common/content_text.h"
+
 #include <algorithm>
 #include <cctype>
 #include <fstream>
 #include <sstream>
 
 namespace {
-
-std::string quote(const std::string &s)
-{
-    return toml_quote((const unsigned char *)s.data(), s.size());
-}
-
-std::string element_text(const TomlValue &v)
-{
-    switch (v.type) {
-    case TomlValue::Type::integer:
-        return std::to_string(v.integer);
-    case TomlValue::Type::string:
-        return quote(v.string);
-    case TomlValue::Type::array: {
-        std::string s = "[";
-
-        for (size_t i = 0; i < v.array.size(); i++) {
-            s += (i ? ", " : "") + element_text(v.array[i]);
-        }
-        return s + "]";
-    }
-    }
-    return "";
-}
-
-std::string value_text(const TomlValue &v)
-{
-    if (v.type != TomlValue::Type::array || v.array.empty() || v.array[0].type == TomlValue::Type::integer) {
-        return element_text(v);
-    }
-    std::string s = "[\n"; /* rows of an array of arrays or strings: one a line */
-
-    for (const TomlValue &e : v.array) {
-        s += "  " + element_text(e) + ",\n";
-    }
-    return s + "]";
-}
 
 TomlValue zero_like(const TomlValue &v)
 {
@@ -74,20 +39,7 @@ TomlValue zero_like(const TomlValue &v)
 
 bool is_zero_value(const TomlValue &v)
 {
-    switch (v.type) {
-    case TomlValue::Type::integer:
-        return v.integer == 0;
-    case TomlValue::Type::string:
-        return v.string.empty();
-    case TomlValue::Type::array:
-        for (const TomlValue &e : v.array) {
-            if (!is_zero_value(e)) {
-                return false;
-            }
-        }
-        return true;
-    }
-    return true;
+    return toml_zero(v);
 }
 
 bool read_record(const std::string &path, RecordFile &out, std::string &err)
@@ -116,41 +68,12 @@ bool read_record(const std::string &path, RecordFile &out, std::string &err)
 
 std::string record_text(const RecordFile &r)
 {
-    std::string out = r.comment.empty() ? "" : r.comment + "\n";
-    char key[64];
-
-    for (const auto &kv : r.table) {
-        if (is_zero_value(kv.second) && kv.first != "used") {
-            /* an empty string that has a tail is written: the tail follows its end */
-            const TomlValue *tail = toml_find(r.table, kv.first + "_tail");
-
-            if (kv.second.type != TomlValue::Type::string || !tail || is_zero_value(*tail)) {
-                continue;
-            }
-        }
-        snprintf(key, sizeof(key), "%-19s = ", kv.first.c_str());
-        out += key + value_text(kv.second) + "\n";
-    }
-    return out;
+    return record_toml(r.comment, r.table);
 }
 
 std::string record_slug(const std::string &name)
 {
-    std::string out;
-
-    for (size_t i = 0; i < name.size() && name[i] && out.size() < 30; i++) {
-        const unsigned char c = (unsigned char)name[i];
-
-        if (std::isalnum(c) && c < 0x80) {
-            out += (char)std::tolower(c);
-        } else if (!out.empty() && out.back() != '-') {
-            out += '-';
-        }
-    }
-    while (!out.empty() && out.back() == '-') {
-        out.pop_back();
-    }
-    return out.empty() ? "unnamed" : out;
+    return content_slug(name);
 }
 
 const TomlValue *table_find(const TomlTable &t, const std::string &key)

@@ -13,51 +13,28 @@
 
 #include "world/chunk_writer.h"
 
+#include "Common/content_text.h"
+
 #include <cstdio>
 #include <filesystem>
 
 std::string chunk_text(const MapData &map, int cx, int cy, bool &empty)
 {
-    static const char *const NAMES[4] = {"sprite", "fsprite", "flags", "zone"};
-    std::string layer[4];
-    bool zoned = false;
+    return chunk_toml(
+            cx, cy,
+            [&](int x, int y) {
+                const Tile &t = map.at(cx * CHUNK + x, cy * CHUNK + y);
 
-    empty = true;
-    for (int l = 0; l < 4; l++) {
-        layer[l] = std::string(NAMES[l]) + " = [\n";
-    }
-    for (int y = 0; y < CHUNK; y++) {
-        std::string row[4] = {"  [", "  [", "  [", "  ["};
-
-        for (int x = 0; x < CHUNK; x++) {
-            const Tile &t = map.at(cx * CHUNK + x, cy * CHUNK + y);
-            const unsigned long long v[4] = {t.sprite, t.fsprite, t.flags, t.zone};
-
-            for (int l = 0; l < 4; l++) {
-                row[l] += (x ? ", " : "") + std::to_string(v[l]);
-                empty = empty && v[l] == 0;
-            }
-            zoned = zoned || t.zone != 0;
-        }
-        for (int l = 0; l < 4; l++) {
-            layer[l] += row[l] + "],\n";
-        }
-    }
-    return "# map chunk " + std::to_string(cx) + "," + std::to_string(cy) + ": tiles x " + std::to_string(cx * CHUNK) +
-           ".." + std::to_string(cx * CHUNK + CHUNK - 1) + ", y " + std::to_string(cy * CHUNK) + ".." +
-           std::to_string(cy * CHUNK + CHUNK - 1) + " (each row x first); flags: the built-in bits 0-31" +
-           (zoned ? "; zone: the weather zone" : "") + "\n" + layer[0] + "]\n" + layer[1] + "]\n" + layer[2] + "]\n" +
-           (zoned ? layer[3] + "]\n" : "");
+                return ChunkTile{t.sprite, t.fsprite, t.flags, t.zone};
+            },
+            empty);
 }
 
 bool save_chunk(const MapData &map, const std::string &dir, int cx, int cy, std::string &err)
 {
     namespace fs = std::filesystem;
-    char name[32];
     bool empty;
-
-    snprintf(name, sizeof(name), "%02d-%02d.toml", cx, cy);
-    const fs::path path = fs::path(dir) / "map" / name;
+    const fs::path path = fs::path(dir) / "map" / chunk_file_name(cx, cy);
     const std::string text = chunk_text(map, cx, cy, empty);
     std::error_code ec;
 

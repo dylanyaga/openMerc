@@ -29,6 +29,7 @@
 #include "world/chunk_writer.h"
 #include "view/map_view.h"
 #include "world/area_names.h"
+#include "world/sprite_kinds.h"
 #include "world/map_flags.h"
 
 namespace {
@@ -210,6 +211,7 @@ int main(int argc, char **argv)
         PanelState panels;
         ItemUi item_ui;
         NpcUi npc_ui;
+        item_ui.choice = {&store, &panels.item_sprites};
         int drag_item = -1;                      /* the item being dragged */
         int drag_npc = -1;                       /* the NPC being dragged */
         const float left_w = 300, right_w = 330; /* the side panels */
@@ -224,7 +226,11 @@ int main(int argc, char **argv)
 
         overview.start(map, files);
         sprite_usage(map, panels.floors, panels.objects);
-        panels.all = files.all();
+        SpriteKinds kinds;
+
+        kinds.build(map);
+        panels.all = kinds.used(files.all());
+        panels.item_sprites = kinds.not_interface_or_character(files.all());
         home_tile(map, home_x, home_y);
         view.options.grid = opt.grid;
         view.options.zone_overlay = opt.zones;
@@ -285,12 +291,16 @@ int main(int argc, char **argv)
                 map = std::move(fresh);
                 editor.reset();
                 item_ui = ItemUi();
+                item_ui.choice = {&store, &panels.item_sprites};
                 drag_item = -1;
                 drag_npc = -1;
                 npc_ui = NpcUi();
                 region = {};
                 overview.start(map, files);
                 sprite_usage(map, panels.floors, panels.objects);
+                kinds.build(map);
+                panels.all = kinds.used(files.all());
+                panels.item_sprites = kinds.not_interface_or_character(files.all());
                 say("reloaded");
             } else {
                 say(err);

@@ -20,7 +20,14 @@
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
 
+/* where an item's sprite is chosen from: every sprite but the interface's and the characters' */
+struct SpriteChoice {
+    SpriteStore *store = nullptr;
+    const std::vector<int> *sprites = nullptr;
+};
+
 struct ItemUi {
+    SpriteChoice choice;
     int selected = -1; /* index into map.items */
     int armed = -1;    /* the template (index into map.item_templates) the next click places */
     bool picker_open = false;

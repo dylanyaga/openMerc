@@ -30,6 +30,7 @@
 #include "world/map_data.h"
 #include "world/map_flags.h"
 #include "world/record_file.h"
+#include "world/sprite_kinds.h"
 
 namespace fs = std::filesystem;
 
@@ -1122,4 +1123,32 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     }
     CHECK(ed.undo());
     CHECK(snapshot() == before);
+}
+
+TEST_CASE("sprites are told apart: world sprites in use, interface sprites, character sheets")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    SpriteKinds kinds;
+
+    kinds.build(map);
+    CHECK(kinds.of(1158) == SpriteKind::Used);     /* a floor of Aston */
+    CHECK(kinds.of(1156) == SpriteKind::Used);     /* a wall */
+    CHECK(kinds.of(16510) == SpriteKind::Used);    /* the fire in a bowl: an item */
+    CHECK(kinds.of(5) == SpriteKind::Interface);   /* a cursor */
+    CHECK(kinds.of(410) == SpriteKind::Interface); /* a rank badge */
+    CHECK(kinds.of(2000) == SpriteKind::Character);
+    CHECK(kinds.of(2000 + 800) == SpriteKind::Character);
+    CHECK(kinds.of(1000) != SpriteKind::Interface); /* an inventory icon of an item */
+    SpriteFiles files;
+
+    REQUIRE(files.scan(GFX, err));
+    const std::vector<int> used = kinds.used(files.all()), items = kinds.not_interface_or_character(files.all());
+
+    CHECK(used.size() > 800);
+    CHECK(used.size() < 3000); /* not the 14,000 files */
+    CHECK(items.size() > used.size());
+    CHECK(items.size() < files.all().size());
 }

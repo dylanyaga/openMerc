@@ -71,6 +71,96 @@ bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
     return changed;
 }
 
+/* a button for each sprite of the item that opens the grid of sprites to choose from */
+bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
+{
+    static int open_for = -1; /* the element being chosen */
+    static char filter[16];
+    bool changed = false;
+
+    for (size_t i = 0; i < arr.array.size(); i++) {
+        const Sprite *s = choice.store->get((int)arr.array[i].integer);
+        char label[32];
+
+        snprintf(label, sizeof(label), "sprite %zu...", i);
+        if (s) {
+            ImGui::Image((ImTextureID)(uintptr_t)s->texture,
+                         ImVec2(std::min(48.f, (float)s->w), std::min(48.f, (float)s->h)));
+            ImGui::SameLine();
+        }
+        if (ImGui::Button(label)) {
+            open_for = (int)i;
+            ImGui::OpenPopup("Choose a sprite");
+        }
+    }
+    ImGui::SetNextWindowSize(ImVec2(520, 520), ImGuiCond_Appearing);
+    if (ImGui::BeginPopupModal("Choose a sprite", nullptr)) {
+        ImGui::SetNextItemWidth(120);
+        ImGui::InputTextWithHint("##sf", "number", filter, sizeof(filter));
+        ImGui::SameLine();
+        if (ImGui::Button("None (0)") && open_for >= 0 && (size_t)open_for < arr.array.size()) {
+            arr.array[(size_t)open_for].integer = 0;
+            changed = true;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) {
+            ImGui::CloseCurrentPopup();
+        }
+        const std::vector<int> &list = *choice.sprites;
+        const std::string want = filter;
+        std::vector<int> shown;
+
+        for (int nr : list) {
+            if (want.empty() || std::to_string(nr).find(want) != std::string::npos) {
+                shown.push_back(nr);
+            }
+        }
+        const float cell = 56;
+        const int columns =
+                std::max(1, (int)(ImGui::GetContentRegionAvail().x / (cell + ImGui::GetStyle().ItemSpacing.x)));
+        ImGuiListClipper clip;
+
+        ImGui::BeginChild("##sprites");
+        clip.Begin(((int)shown.size() + columns - 1) / columns, cell + ImGui::GetStyle().ItemSpacing.y);
+        while (clip.Step()) {
+            for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
+                for (int col = 0; col < columns && row * columns + col < (int)shown.size(); col++) {
+                    const int nr = shown[(size_t)(row * columns + col)];
+                    const Sprite *s = choice.store->get(nr);
+
+                    if (col) {
+                        ImGui::SameLine();
+                    }
+                    ImGui::PushID(nr);
+                    bool hit;
+
+                    if (s) {
+                        const float k = std::min({(cell - 8) / (float)s->w, (cell - 8) / (float)s->h, 2.f});
+
+                        hit = ImGui::ImageButton("##s", (ImTextureID)(uintptr_t)s->texture,
+                                                 ImVec2((float)s->w * k, (float)s->h * k));
+                    } else {
+                        hit = ImGui::Button("?", ImVec2(cell, cell));
+                    }
+                    if (ImGui::IsItemHovered()) {
+                        ImGui::SetTooltip("%d", nr);
+                    }
+                    if (hit && open_for >= 0 && (size_t)open_for < arr.array.size()) {
+                        arr.array[(size_t)open_for].integer = nr;
+                        changed = true;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::PopID();
+                }
+            }
+        }
+        ImGui::EndChild();
+        ImGui::EndPopup();
+    }
+    return changed;
+}
+
 /* an array of numbers as a row of boxes */
 bool int_row(TomlValue &arr)
 {
@@ -96,7 +186,7 @@ bool int_row(TomlValue &arr)
 }
 
 /* one field's widget; true when the user changed it */
-bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedFlag> *flags)
+bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedFlag> *flags, const SpriteChoice *choice)
 {
     bool changed = false;
     const bool tail = key.size() > 5 && key.compare(key.size() - 5, 5, "_tail") == 0;
@@ -139,6 +229,9 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
 
         if (all_of(v, TomlValue::Type::integer)) {
             changed = int_row(v);
+            if (key == "sprite" && choice && choice->store && choice->sprites) {
+                changed |= sprite_buttons(v, *choice);
+            }
         } else if (all_of(v, TomlValue::Type::array)) { /* rows of numbers: the attributes, the skills */
             for (size_t r = 0; r < v.array.size(); r++) {
                 if (!all_of(v.array[r], TomlValue::Type::integer)) {
@@ -170,7 +263,8 @@ bool is_tail(const std::string &key)
 
 /* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
    `form` is what is edited, `base` what it was made from. */
-bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const std::vector<NamedFlag> *flags)
+bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const std::vector<NamedFlag> *flags,
+                 const SpriteChoice *choice)
 {
     bool apply = false;
     const bool edited = !same_fields(form, base);
@@ -208,7 +302,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const s
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(kv.first.c_str());
             ImGui::TableNextColumn();
-            field_widget(kv.first, kv.second, flags);
+            field_widget(kv.first, kv.second, flags, choice);
         }
         ImGui::EndTable();
     }
@@ -267,7 +361,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
     }
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.item_schema, &item_flag_table()) &&
+    if (record_form(ui.form, ui.base, map.item_schema, &item_flag_table(), &ui.choice) &&
         ed.replace_item(ui.selected, ui.form, out.message)) {
         ui.base = map.items[(size_t)ui.selected].table;
         ui.form = ui.base;
@@ -313,7 +407,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
     }
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.npc_schema, &char_flag_table()) &&
+    if (record_form(ui.form, ui.base, map.npc_schema, &char_flag_table(), nullptr) &&
         ed.replace_npc(ui.selected, ui.form, out.message)) {
         ui.base = map.npcs[(size_t)ui.selected].table;
         ui.form = ui.base;

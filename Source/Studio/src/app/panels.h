@@ -26,7 +26,8 @@ struct PanelState {
     int palette_tab = 0;                    /* All, Floors, Walls, Items, NPCs, Flags */
     int palette_jump = 0;                   /* 1 + the tab to show next frame (set by Browse), 0 = none */
     std::vector<SpriteUse> floors, objects; /* the map's sprites by use */
-    std::vector<int> all;                   /* every sprite with a file */
+    std::vector<int> all;                   /* the sprites a tile or an item uses: what the map editor offers */
+    std::vector<int> item_sprites;          /* every sprite but the interface and the characters: the item editor */
 };
 
 /* the tile at (x, y): numbers, flags, zone, items, the sprites */

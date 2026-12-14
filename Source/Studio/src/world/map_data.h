@@ -82,10 +82,10 @@ struct MapData {
     std::vector<int> first_item;   /* per tile: index into items, -1 = none */
     std::map<int, std::string> zones;
     std::vector<ItemTemplate> item_templates;
-    std::vector<Npc> npcs;   /* every character template; the ones with a place are on the map */
-    std::vector<int> npc_at; /* per tile: index into npcs, -1 = none */
-    Schema item_schema;
-    Schema npc_schema;
+    std::vector<Npc> npcs;                   /* every character template; the ones with a place are on the map */
+    std::vector<int> npc_at;                 /* per tile: index into npcs, -1 = none */
+    Schema item_schema{item_record};         /* the fields of an item record */
+    Schema npc_schema{character_record};     /* the fields of a character template */
     /* the fields of a character template */ /* the fields of an item record, learned from the item and template files */
     int chunk_files = 0;
     double load_seconds = 0;

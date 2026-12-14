@@ -611,7 +611,7 @@ TEST_CASE("every item, item template and character template file is written back
     }
 }
 
-TEST_CASE("the learned field order puts every file's keys in the order the files have them")
+TEST_CASE("the shared field lists know every key of every record file, in the files' order")
 {
     MapData map;
     std::string err;
@@ -623,17 +623,28 @@ TEST_CASE("the learned field order puts every file's keys in the order the files
     CHECK(s.index_of("name") < s.index_of("x"));
     CHECK(s.index_of("x") < s.index_of("y"));
     CHECK(s.index_of("y") < s.index_of("sprite"));
-    int wrong = 0;
+    int wrong = 0, unknown = 0;
+    const auto check = [&](const Schema &schema, const TomlTable &table) {
+        TomlTable sorted = table;
+
+        schema.sort(sorted);
+        for (size_t i = 0; i < sorted.size(); i++) {
+            wrong += sorted[i].first != table[i].first;
+            unknown += schema.index_of(table[i].first) < 0;
+        }
+    };
 
     for (const PlacedItem &it : map.items) {
-        TomlTable sorted = it.table;
-
-        s.sort(sorted);
-        for (size_t i = 0; i < sorted.size(); i++) {
-            wrong += sorted[i].first != it.table[i].first;
-        }
+        check(s, it.table);
+    }
+    for (const ItemTemplate &it : map.item_templates) {
+        check(s, it.table);
+    }
+    for (const Npc &n : map.npcs) {
+        check(map.npc_schema, n.table);
     }
     CHECK(wrong == 0);
+    CHECK(unknown == 0);
     CHECK(s.zero_for("sprite").type == TomlValue::Type::array);
     CHECK(s.zero_for("sprite").array.size() == 2);
     CHECK(s.zero_for("name").type == TomlValue::Type::string);
@@ -813,7 +824,7 @@ TEST_CASE("items: a new item from a template carries the template's fields and i
     CHECK(map.item_at(700, 700) < 0);
 }
 
-TEST_CASE("items: the form's fields replace the item's, keeping the learned order")
+TEST_CASE("items: the form's fields replace the item's, keeping the field order")
 {
     MapData map;
     std::string err;
@@ -836,7 +847,7 @@ TEST_CASE("items: the form's fields replace the item's, keeping the learned orde
     CHECK(it.sprite == 123);
     CHECK(table_int(it.table, "value") == 55);
     CHECK(map.item_schema.index_of(it.table[3].first) <= map.item_schema.index_of(it.table[4].first));
-    for (size_t i = 1; i < it.table.size(); i++) { /* in the learned order */
+    for (size_t i = 1; i < it.table.size(); i++) { /* in the field order */
         CHECK(map.item_schema.index_of(it.table[i - 1].first) < map.item_schema.index_of(it.table[i].first));
     }
     CHECK(ed.undo());

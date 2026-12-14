@@ -20,23 +20,6 @@
 #include <fstream>
 #include <sstream>
 
-namespace {
-
-TomlValue zero_like(const TomlValue &v)
-{
-    TomlValue z;
-
-    z.type = v.type;
-    if (v.type == TomlValue::Type::array) {
-        for (const TomlValue &e : v.array) {
-            z.array.push_back(zero_like(e));
-        }
-    }
-    return z;
-}
-
-} // namespace
-
 bool is_zero_value(const TomlValue &v)
 {
     return toml_zero(v);
@@ -133,72 +116,57 @@ TomlValue string_value(const std::string &s)
     return v;
 }
 
-void Schema::learn(const TomlTable &t)
+Schema::Schema(const RecordField *fields, size_t n)
 {
-    const std::string *before = nullptr;
+    for (size_t i = 0; i < n; i++) {
+        const RecordField &f = fields[i];
+        TomlValue v;
 
-    for (const auto &kv : t) {
-        auto it = shape.find(kv.first);
+        switch (f.kind) {
+        case Kind::num:
+            break;
+        case Kind::arr: {
+            const size_t rows = f.row && f.row < f.count ? f.count / f.row : 1,
+                         per = f.row && f.row < f.count ? f.row : f.count;
 
-        if (it == shape.end()) {
-            seen.push_back(kv.first);
-            shape[kv.first] = zero_like(kv.second);
-        } else if (it->second.type == TomlValue::Type::array && kv.second.type == TomlValue::Type::array &&
-                   kv.second.array.size() > it->second.array.size()) {
-            it->second = zero_like(kv.second);
-        }
-        if (before) {
-            std::vector<std::string> &next = after[*before];
+            v.type = TomlValue::Type::array;
+            for (size_t r = 0; r < rows; r++) {
+                TomlValue row;
 
-            if (std::find(next.begin(), next.end(), kv.first) == next.end()) {
-                next.push_back(kv.first);
+                row.type = TomlValue::Type::array;
+                row.array.assign(per, TomlValue());
+                if (rows > 1) {
+                    v.array.push_back(row);
+                } else {
+                    v = row;
+                }
             }
+            break;
         }
-        before = &kv.first;
-    }
-}
+        case Kind::str:
+            v.type = TomlValue::Type::string;
+            break;
+        case Kind::raw:
+            v.type = TomlValue::Type::string;
+            if (f.row && f.row < f.count) {
+                v.type = TomlValue::Type::array;
+                TomlValue s;
 
-void Schema::finish()
-{
-    std::map<std::string, int> waiting; /* how many keys must come first */
-    std::map<std::string, int> first;
-
-    for (size_t i = 0; i < seen.size(); i++) {
-        first[seen[i]] = (int)i;
-        waiting[seen[i]];
-    }
-    for (const auto &kv : after) {
-        for (const std::string &k : kv.second) {
-            waiting[k]++;
-        }
-    }
-    order.clear();
-    std::vector<std::string> ready;
-
-    for (const std::string &k : seen) {
-        if (waiting[k] == 0) {
-            ready.push_back(k);
-        }
-    }
-    while (!ready.empty()) {
-        auto best = std::min_element(ready.begin(), ready.end(),
-                                     [&](const std::string &a, const std::string &b) { return first[a] < first[b]; });
-        const std::string k = *best;
-
-        ready.erase(best);
-        order.push_back(k);
-        for (const std::string &n : after[k]) {
-            if (--waiting[n] == 0) {
-                ready.push_back(n);
+                s.type = TomlValue::Type::string;
+                v.array.assign(f.count / f.row, s);
             }
+            break;
+        }
+        order.push_back(f.column);
+        shape[f.column] = v;
+        if (f.kind == Kind::str) {
+            TomlValue tail;
+
+            tail.type = TomlValue::Type::string;
+            order.push_back(std::string(f.column) + "_tail");
+            shape[order.back()] = tail;
         }
     }
-    for (const std::string &k : seen) { /* keys in a loop (files that disagree) go last */
-        if (std::find(order.begin(), order.end(), k) == order.end()) {
-            order.push_back(k);
-        }
-    }
-    position.clear();
     for (size_t i = 0; i < order.size(); i++) {
         position[order[i]] = (int)i;
     }

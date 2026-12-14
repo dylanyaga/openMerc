@@ -163,6 +163,11 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
 
 namespace {
 
+bool is_tail(const std::string &key)
+{
+    return key.size() > 5 && key.compare(key.size() - 5, 5, "_tail") == 0;
+}
+
 /* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
    `form` is what is edited, `base` what it was made from. */
 bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const std::vector<NamedFlag> *flags)
@@ -187,7 +192,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const s
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##add", "add a field...")) {
         for (const std::string &key : schema.order) {
-            if (!table_find(form, key) && ImGui::Selectable(key.c_str())) {
+            if (!is_tail(key) && !table_find(form, key) && ImGui::Selectable(key.c_str())) {
                 table_set(form, key, schema.zero_for(key));
                 schema.sort(form);
             }

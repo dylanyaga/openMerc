@@ -358,19 +358,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                 npc_at[(size_t)npcs[i].x + (size_t)npcs[i].y * MAP_SIZE] = (int)i;
             }
         }
-        for (const Npc &n : npcs) {
-            npc_schema.learn(n.table);
-        }
-        npc_schema.finish();
     }
-    for (const PlacedItem &it : items) {
-        item_schema.learn(it.table);
-    }
-    for (const ItemTemplate &t : item_templates) {
-        item_schema.learn(t.table);
-    }
-    item_schema.finish();
-
     load_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     return true;
 }

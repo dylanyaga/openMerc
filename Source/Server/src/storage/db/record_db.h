@@ -32,25 +32,10 @@
 #include <string>
 #include <vector>
 
+#include "Common/record_fields.h"
+
 class Db;
 class Stmt;
-
-enum class Kind {
-    num,
-    arr,
-    str,
-    raw
-};
-enum class Elem {
-    u8,
-    i8,
-    u16,
-    i16,
-    u32,
-    i32,
-    u64,
-    i64
-};
 
 /* one record field = one column. row_bytes: for a two-dimensional array,
    the size of one row (it is stored as a JSON array of rows); else 0 */

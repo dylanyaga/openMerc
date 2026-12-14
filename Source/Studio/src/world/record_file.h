@@ -13,7 +13,7 @@
 
 /* The server's record files (items/, item_templates/, char_templates/: one TOML table per record, the
    keys in the record's field order, a zero field left out) read and written in exactly the form
-   dump-content writes them, and the field list learned from the files themselves. */
+   dump-content writes them, and the field lists of the character and item records. */
 #ifndef STUDIO_RECORD_FILE_H
 #define STUDIO_RECORD_FILE_H
 
@@ -21,6 +21,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "Common/record_fields.h"
 #include "Common/toml.h"
 
 struct RecordFile {
@@ -47,24 +48,22 @@ void table_set(TomlTable &t, const std::string &key, const TomlValue &value);
 TomlValue int_value(int64_t n);
 TomlValue string_value(const std::string &s);
 
-/* the field order and shapes, learned from the files */
+/* a record's fields, in order, from the shared field list (Common/record_fields.h) */
 struct Schema {
-    std::vector<std::string> order;
-    std::map<std::string, TomlValue> shape; /* an example value with zeros: the kind and the array's length */
+    std::vector<std::string> order;         /* the keys in file order: a text field's <column>_tail follows it */
+    std::map<std::string, TomlValue> shape; /* a zero value of each key: the kind and the array's length */
 
-    /* takes a file's keys (call finish() after the last one) */
-    void learn(const TomlTable &t);
-    /* puts the keys in an order every learned file agrees with (ties: the key seen first goes first) */
-    void finish();
+    Schema() = default;
+    template <size_t N> explicit Schema(const RecordField (&fields)[N]) : Schema(fields, N)
+    {}
+    Schema(const RecordField *fields, size_t n);
     int index_of(const std::string &key) const;
-    /* a zero value of the key's learned shape (an integer when unknown) */
+    /* a zero value of the key's shape (an integer when unknown) */
     TomlValue zero_for(const std::string &key) const;
-    /* puts the table's keys in the learned order (unknown keys stay last, in their order) */
+    /* puts the table's keys in file order (unknown keys stay last, in their order) */
     void sort(TomlTable &t) const;
 
   private:
-    std::vector<std::string> seen;                         /* in the order first met */
-    std::map<std::string, std::vector<std::string>> after; /* key -> the keys that follow it somewhere */
     std::map<std::string, int> position;
 };
 

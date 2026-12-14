@@ -1,0 +1,92 @@
+#include "view/overview.h"
+
+#include <algorithm>
+
+uint32_t Overview::blend(const SpriteInfo &floor, const SpriteInfo *object)
+{
+    float r = floor.r, g = floor.g, b = floor.b;
+
+    if (object && object->ok && object->coverage > 0) {
+        const float a = std::min(1.f, object->coverage * 2); /* a thin object still shows */
+
+        r += ((float)object->r - r) * a;
+        g += ((float)object->g - g) * a;
+        b += ((float)object->b - b) * a;
+    }
+    return (uint32_t)(unsigned char)r | (uint32_t)(unsigned char)g << 8 | (uint32_t)(unsigned char)b << 16 |
+           0xff000000u;
+}
+
+void Overview::stop()
+{
+    cancel = true;
+    if (worker.joinable()) {
+        worker.join();
+    }
+}
+
+void Overview::start(const MapData &map, const SpriteFiles &files)
+{
+    stop();
+    cancel = false;
+    finished = false;
+    handled = 0;
+    image.assign((size_t)MAP_SIZE * MAP_SIZE, 0xff000000u);
+    infos.assign(MAX_SPRITE, SpriteInfo());
+
+    /* the sprites the map uses */
+    std::vector<int> used;
+    std::vector<bool> seen(MAX_SPRITE, false);
+    auto note = [&](int nr) {
+        if (nr > 0 && nr < MAX_SPRITE && !seen[(size_t)nr]) {
+            seen[(size_t)nr] = true;
+            used.push_back(nr);
+        }
+    };
+
+    for (const Tile &t : map.tiles) {
+        note(t.sprite);
+        note(t.fsprite);
+    }
+    for (const PlacedItem &it : map.items) {
+        note(it.sprite);
+    }
+    total = (int)used.size();
+
+    worker = std::thread([this, &map, &files, used]() {
+        std::atomic<size_t> next{0};
+        auto job = [&]() {
+            for (;;) {
+                const size_t i = next++;
+
+                if (i >= used.size() || cancel) {
+                    return;
+                }
+                infos[(size_t)used[i]] = read_sprite_info(files.path(used[i]));
+                handled++;
+            }
+        };
+        std::vector<std::thread> pool;
+
+        for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); i++) {
+            pool.emplace_back(job);
+        }
+        for (std::thread &t : pool) {
+            t.join();
+        }
+        if (cancel) {
+            return;
+        }
+        for (int y = 0; y < MAP_SIZE; y++) {
+            for (int x = 0; x < MAP_SIZE; x++) {
+                const Tile &t = map.at(x, y);
+                const int it = map.item_at(x, y);
+                const int object = t.fsprite ? t.fsprite : it >= 0 ? map.items[(size_t)it].sprite : 0;
+                const SpriteInfo &floor = infos[t.sprite];
+
+                image[(size_t)x + (size_t)y * MAP_SIZE] = blend(floor, object ? &infos[(size_t)object] : nullptr);
+            }
+        }
+        finished = true;
+    });
+}

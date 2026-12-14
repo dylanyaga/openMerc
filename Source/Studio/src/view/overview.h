@@ -1,0 +1,49 @@
+/* The whole map as one picture, a pixel per tile: the floor's average colour with the object's over it.
+   Computed in the background from the sprite files (no window needed). */
+#ifndef STUDIO_OVERVIEW_H
+#define STUDIO_OVERVIEW_H
+
+#include <atomic>
+#include <cstdint>
+#include <thread>
+#include <vector>
+#include "gfx/sprite_files.h"
+#include "world/map_data.h"
+
+class Overview {
+  public:
+    ~Overview()
+    {
+        stop();
+    }
+    /* starts the work; the map and the files must stay until done() or stop() */
+    void start(const MapData &map, const SpriteFiles &files);
+    void stop();
+    bool done() const
+    {
+        return finished;
+    }
+    float progress() const
+    {
+        return total ? (float)handled / (float)total : 0.f;
+    }
+    /* RGBA pixels, MAP_SIZE * MAP_SIZE, x + y * MAP_SIZE; valid once done() */
+    const std::vector<uint32_t> &pixels() const
+    {
+        return image;
+    }
+
+    /* the colour of a tile from the floor's and the object's info (also for tests) */
+    static uint32_t blend(const SpriteInfo &floor, const SpriteInfo *object);
+
+  private:
+    std::vector<uint32_t> image;
+    std::vector<SpriteInfo> infos;
+    std::thread worker;
+    std::atomic<bool> finished{false};
+    std::atomic<bool> cancel{false};
+    std::atomic<int> handled{0};
+    int total = 0;
+};
+
+#endif

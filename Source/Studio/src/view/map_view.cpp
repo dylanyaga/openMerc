@@ -1,0 +1,345 @@
+#include "view/map_view.h"
+
+#include <algorithm>
+#include <cmath>
+#include "imgui.h"
+#include "world/map_flags.h"
+
+namespace {
+
+const double ZOOMS[] = {1.0 / 16, 1.0 / 8, 1.0 / 4, 1.0 / 2, 1, 2, 3, 4};
+const int ZOOM_COUNT = (int)(sizeof(ZOOMS) / sizeof(ZOOMS[0]));
+const double OVERVIEW_BELOW = 0.5; /* drawing every sprite is too much below this */
+const double TALLEST = 320;        /* world pixels: the tallest sprite stands this far above its anchor */
+
+Vec middle_of(SDL_FRect a)
+{
+    return {a.x + a.w / 2, a.y + a.h / 2};
+}
+
+/* quads gathered per texture and drawn together */
+struct Batch {
+    SDL_Renderer *renderer;
+    SDL_Texture *texture = nullptr;
+    std::vector<SDL_Vertex> verts;
+    std::vector<int> indices;
+
+    explicit Batch(SDL_Renderer *r) : renderer(r)
+    {}
+    void flush()
+    {
+        if (!verts.empty()) {
+            SDL_RenderGeometry(renderer, texture, verts.data(), (int)verts.size(), indices.data(), (int)indices.size());
+        }
+        verts.clear();
+        indices.clear();
+    }
+    void quad(SDL_Texture *t, float x, float y, float w, float h)
+    {
+        if (t != texture || verts.size() > 60000) {
+            flush();
+            texture = t;
+        }
+        const int base = (int)verts.size();
+        const SDL_FColor white = {1, 1, 1, 1};
+
+        verts.push_back({{x, y}, white, {0, 0}});
+        verts.push_back({{x + w, y}, white, {1, 0}});
+        verts.push_back({{x + w, y + h}, white, {1, 1}});
+        verts.push_back({{x, y + h}, white, {0, 1}});
+        for (int i : {0, 1, 2, 0, 2, 3}) {
+            indices.push_back(base + i);
+        }
+    }
+};
+
+} // namespace
+
+void MapView::centre_on(int x, int y)
+{
+    camera.centre = tile_centre(x, y);
+}
+
+bool MapView::showing_overview() const
+{
+    return options.force_overview || camera.zoom < OVERVIEW_BELOW;
+}
+
+void MapView::zoom_by(int steps, Vec cursor, Vec area_middle)
+{
+    int at = 0;
+
+    for (int i = 0; i < ZOOM_COUNT; i++) {
+        if (std::fabs(ZOOMS[i] - camera.zoom) < std::fabs(ZOOMS[at] - camera.zoom)) {
+            at = i;
+        }
+    }
+    const int to = std::clamp(at + steps, 0, ZOOM_COUNT - 1);
+
+    if (to == at) {
+        return;
+    }
+    const Vec under = camera.to_world(cursor, area_middle); /* stays under the cursor */
+
+    camera.zoom = ZOOMS[to];
+    camera.centre.x = under.x - (cursor.x - area_middle.x) / camera.zoom;
+    camera.centre.y = under.y - (cursor.y - area_middle.y) / camera.zoom;
+}
+
+void MapView::update(SDL_FRect area, bool mouse_free, float dt)
+{
+    ImGuiIO &io = ImGui::GetIO();
+    const Vec mid = middle_of(area);
+    const Vec mouse = {io.MousePos.x, io.MousePos.y};
+    const bool inside =
+            mouse.x >= area.x && mouse.y >= area.y && mouse.x < area.x + area.w && mouse.y < area.y + area.h;
+
+    if (mouse_free && inside) {
+        if (io.MouseWheel != 0) {
+            zoom_by(io.MouseWheel > 0 ? 1 : -1, mouse, mid);
+        }
+        const bool grab = ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) ||
+                          ImGui::IsMouseDragging(ImGuiMouseButton_Right, 0) ||
+                          (ImGui::IsKeyDown(ImGuiKey_Space) && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0));
+
+        if (grab && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) {
+            camera.centre.x -= io.MouseDelta.x / camera.zoom;
+            camera.centre.y -= io.MouseDelta.y / camera.zoom;
+            dragging = true;
+        }
+    }
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle) &&
+        !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+        dragging = false;
+    }
+    if (!io.WantTextInput) {
+        const double speed = 900 * dt / camera.zoom * (io.KeyShift ? 3 : 1); /* 900 screen pixels a second */
+
+        if (ImGui::IsKeyDown(ImGuiKey_A) || ImGui::IsKeyDown(ImGuiKey_LeftArrow)) {
+            camera.centre.x -= speed;
+        }
+        if (ImGui::IsKeyDown(ImGuiKey_D) || ImGui::IsKeyDown(ImGuiKey_RightArrow)) {
+            camera.centre.x += speed;
+        }
+        if (ImGui::IsKeyDown(ImGuiKey_W) || ImGui::IsKeyDown(ImGuiKey_UpArrow)) {
+            camera.centre.y -= speed;
+        }
+        if (ImGui::IsKeyDown(ImGuiKey_S) || ImGui::IsKeyDown(ImGuiKey_DownArrow)) {
+            camera.centre.y += speed;
+        }
+    }
+    /* the map's corners bound the camera */
+    const Vec lo = tile_centre(0, MAP_SIZE - 1), hi = tile_centre(MAP_SIZE - 1, 0);
+
+    camera.centre.x = std::clamp(camera.centre.x, lo.x - 64, hi.x + 64);
+    camera.centre.y = std::clamp(camera.centre.y, lo.y - 64, hi.y + 64);
+
+    hover_x = hover_y = -1;
+    if (mouse_free && inside) {
+        int tx, ty;
+
+        world_to_tile(camera.to_world(mouse, mid), tx, ty);
+        if (MapData::inside(tx, ty)) {
+            hover_x = tx;
+            hover_y = ty;
+            if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
+                ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x == 0 && !dragging) {
+                selected_x = tx;
+                selected_y = ty;
+            }
+        }
+    }
+}
+
+void MapView::draw(SDL_Renderer *r, SDL_FRect area)
+{
+    SDL_SetRenderDrawColor(r, 18, 18, 24, 255);
+    SDL_RenderFillRect(r, &area);
+    if (!overview_texture && overview.done()) {
+        overview_texture = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, MAP_SIZE, MAP_SIZE);
+        if (overview_texture) {
+            SDL_UpdateTexture(overview_texture, nullptr, overview.pixels().data(), MAP_SIZE * 4);
+            SDL_SetTextureScaleMode(overview_texture, SDL_SCALEMODE_LINEAR);
+        }
+    }
+    if (showing_overview()) {
+        draw_overview(r, area);
+    } else {
+        draw_tiles(r, area);
+    }
+    draw_marks(r, area);
+}
+
+void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
+{
+    const Vec mid = middle_of(area);
+    const Vec w0 = camera.to_world({area.x, area.y}, mid),
+              w1 = camera.to_world({area.x + area.w, area.y + area.h}, mid);
+    /* the tiles whose sprites can reach the area */
+    const Vec corners[4] = {
+            {w0.x - 64, w0.y - 16}, {w1.x + 64, w0.y - 16}, {w0.x - 64, w1.y + TALLEST}, {w1.x + 64, w1.y + TALLEST}};
+    int x0 = MAP_SIZE, y0 = MAP_SIZE, x1 = -1, y1 = -1;
+
+    for (const Vec &c : corners) {
+        int tx, ty;
+
+        world_to_tile(c, tx, ty);
+        x0 = std::min(x0, tx);
+        x1 = std::max(x1, tx);
+        y0 = std::min(y0, ty);
+        y1 = std::max(y1, ty);
+    }
+    x0 = std::max(x0, 0);
+    y0 = std::max(y0, 0);
+    x1 = std::min(x1, MAP_SIZE - 1);
+    y1 = std::min(y1, MAP_SIZE - 1);
+
+    const double z = camera.zoom;
+    Batch batch(r);
+
+    /* the game's order: floors, then objects, each from the highest y down and from the lowest x up */
+    for (int pass = 0; pass < 2; pass++) {
+        for (int y = y1; y >= y0; y--) {
+            for (int x = x0; x <= x1; x++) {
+                const Tile &t = map.at(x, y);
+                int nr = pass == 0 ? t.sprite : t.fsprite;
+
+                if (pass == 1 && !nr) {
+                    const int it = map.item_at(x, y);
+
+                    nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
+                }
+                if (!nr) {
+                    continue;
+                }
+                const Sprite *s = store.get(nr);
+
+                if (!s) {
+                    continue;
+                }
+                const Vec a = camera.to_screen(tile_anchor(x, y), mid);
+                const float w = (float)(s->w * z), h = (float)(s->h * z);
+                const float sx = (float)a.x - w / 2, sy = (float)a.y - h;
+
+                if (sx > area.x + area.w || sy > area.y + area.h || sx + w < area.x || sy + h < area.y) {
+                    continue;
+                }
+                SDL_SetTextureScaleMode(s->texture, z >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+                batch.quad(s->texture, sx, sy, w, h);
+            }
+        }
+        batch.flush();
+    }
+
+    /* tints per tile: the flag overlay and the zones */
+    if (options.overlay || options.zone_overlay) {
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        std::vector<SDL_Vertex> verts;
+        std::vector<int> idx;
+        const double hw = DIAMOND_HALF_W * z, hh = DIAMOND_HALF_H * z;
+
+        for (int y = y0; y <= y1; y++) {
+            for (int x = x0; x <= x1; x++) {
+                const Tile &t = map.at(x, y);
+                SDL_FColor c = {0, 0, 0, 0};
+
+                if (options.overlay && (t.flags >> options.overlay_bit & 1)) {
+                    c = {1.f, 0.2f, 0.2f, 0.45f};
+                } else if (options.zone_overlay && t.zone) {
+                    const float h = (float)((t.zone * 47) % 360) / 60.f;
+
+                    c = {0.5f + 0.5f * std::sin(h), 0.5f + 0.5f * std::sin(h + 2.1f), 0.5f + 0.5f * std::sin(h + 4.2f),
+                         0.4f};
+                }
+                if (c.a == 0) {
+                    continue;
+                }
+                const Vec m = camera.to_screen(tile_centre(x, y), mid);
+                const int base = (int)verts.size();
+
+                verts.push_back({{(float)m.x, (float)(m.y - hh)}, c, {0, 0}});
+                verts.push_back({{(float)(m.x + hw), (float)m.y}, c, {0, 0}});
+                verts.push_back({{(float)m.x, (float)(m.y + hh)}, c, {0, 0}});
+                verts.push_back({{(float)(m.x - hw), (float)m.y}, c, {0, 0}});
+                for (int i : {0, 1, 2, 0, 2, 3}) {
+                    idx.push_back(base + i);
+                }
+                if (verts.size() > 60000) {
+                    SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
+                    verts.clear();
+                    idx.clear();
+                }
+            }
+        }
+        if (!verts.empty()) {
+            SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
+        }
+    }
+
+    if (options.grid && z >= 1) {
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(r, 255, 255, 255, 40);
+        for (int y = y0; y <= y1; y++) {
+            for (int x = x0; x <= x1; x++) {
+                const Vec m = camera.to_screen(tile_centre(x, y), mid);
+                const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
+                const SDL_FPoint p[5] = {{(float)m.x, (float)m.y - hh},
+                                         {(float)m.x + hw, (float)m.y},
+                                         {(float)m.x, (float)m.y + hh},
+                                         {(float)m.x - hw, (float)m.y},
+                                         {(float)m.x, (float)m.y - hh}};
+
+                SDL_RenderLines(r, p, 5);
+            }
+        }
+    }
+}
+
+void MapView::draw_overview(SDL_Renderer *r, SDL_FRect area)
+{
+    if (!overview_texture) {
+        return; /* still being made: the caller shows the progress */
+    }
+    const Vec mid = middle_of(area);
+    /* the picture's corners: tile (-0.5, -0.5) ... (MAP_SIZE - 0.5, MAP_SIZE - 0.5) */
+    const double lo = -0.5, hi = MAP_SIZE - 0.5;
+    const double tx[4] = {lo, hi, hi, lo}, ty[4] = {lo, lo, hi, hi};
+    SDL_Vertex v[4];
+
+    for (int i = 0; i < 4; i++) {
+        const Vec s = camera.to_screen(tile_centre(tx[i], ty[i]), mid);
+
+        v[i].position = {(float)s.x, (float)s.y};
+        v[i].color = {1, 1, 1, 1};
+        v[i].tex_coord = {(float)((tx[i] - lo) / (hi - lo)), (float)((ty[i] - lo) / (hi - lo))};
+    }
+    const int idx[6] = {0, 1, 2, 0, 2, 3};
+
+    SDL_SetTextureScaleMode(overview_texture, camera.zoom >= 1.0 / 8 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+    SDL_RenderGeometry(r, overview_texture, v, 4, idx, 6);
+}
+
+/* the outlines of the hovered and the selected tile */
+void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
+{
+    const Vec mid = middle_of(area);
+    auto outline = [&](int x, int y, Uint8 cr, Uint8 cg, Uint8 cb) {
+        if (!MapData::inside(x, y)) {
+            return;
+        }
+        const double z = std::max(camera.zoom, 0.25);
+        const Vec m = camera.to_screen(tile_centre(x, y), mid);
+        const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
+        const SDL_FPoint p[5] = {{(float)m.x, (float)m.y - hh},
+                                 {(float)m.x + hw, (float)m.y},
+                                 {(float)m.x, (float)m.y + hh},
+                                 {(float)m.x - hw, (float)m.y},
+                                 {(float)m.x, (float)m.y - hh}};
+
+        SDL_SetRenderDrawColor(r, cr, cg, cb, 255);
+        SDL_RenderLines(r, p, 5);
+    };
+
+    outline(selected_x, selected_y, 255, 220, 0);
+    outline(hover_x, hover_y, 255, 255, 255);
+}

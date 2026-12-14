@@ -899,33 +899,54 @@ int main(int argc, char **argv)
             }
             ImGui::End();
 
-            if (show_minimap && on_map &&
-                view.overview_picture()) { /* the whole map in a corner: click or drag to go there */
-                const float side = 192;
+            if (show_minimap && on_map && view.overview_picture()) {
+                /* the whole map drawn as the main view draws it (a diamond); a yellow box marks what the main view
+                   shows; click or drag to go there */
+                const float mw = 256, mh = 128;
+                const double last = MAP_SIZE - 1;
+                const double scale = mw / (32 * last);
+                const Vec left = tile_centre(0, 0);        /* the world point of the diamond's left corner */
+                const double top = tile_centre(0, last).y; /* ... and of its top edge */
 
-                ImGui::SetNextWindowPos(ImVec2(area.x + area.w - side - 8, area.y + area.h - side - 8));
-                ImGui::SetNextWindowSize(ImVec2(side + 4, side + 4));
+                ImGui::SetNextWindowPos(ImVec2(area.x + area.w - mw - 12, area.y + area.h - mh - 12));
+                ImGui::SetNextWindowSize(ImVec2(mw + 4, mh + 4));
                 ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2, 2));
                 if (ImGui::Begin("##minimap", nullptr,
                                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar)) {
                     const ImVec2 p0 = ImGui::GetCursorScreenPos();
-
-                    ImGui::Image((ImTextureID)(uintptr_t)view.overview_picture(), ImVec2(side, side));
+                    auto to_mini = [&](Vec w) {
+                        return ImVec2(p0.x + (float)((w.x - left.x) * scale), p0.y + (float)((w.y - top) * scale));
+                    };
+                    auto corner = [&](double x, double y) {
+                        return to_mini(tile_centre(x, y));
+                    };
+                    const float e = 0.5f / (float)MAP_SIZE,
+                                f = 1.f - e; /* the texture's first and last pixel centres */
                     ImDrawList *d = ImGui::GetWindowDrawList();
-                    int cx, cy;
 
-                    world_to_tile(view.camera.centre, cx, cy);
-                    const float k = side / (float)MAP_SIZE;
-                    const float r =
-                            std::max(area.w, area.h) / view.camera.zoom / 64.f * k; /* about what the map shows */
-                    const ImVec2 c(p0.x + (float)cx * k, p0.y + (float)cy * k);
+                    ImGui::InvisibleButton("##minimapbutton", ImVec2(mw, mh));
+                    d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), corner(0, 0), corner(last, 0),
+                                    corner(last, last), corner(0, last), ImVec2(e, e), ImVec2(f, e), ImVec2(f, f),
+                                    ImVec2(e, f));
+                    d->AddQuad(corner(0, 0), corner(last, 0), corner(last, last), corner(0, last),
+                               IM_COL32(120, 120, 140, 255));
+                    /* what the main view shows: a rectangle in world pixels */
+                    const double hw = area.w / 2 / view.camera.zoom, hh = area.h / 2 / view.camera.zoom;
+                    const ImVec2 a0 = to_mini({view.camera.centre.x - hw, view.camera.centre.y - hh});
+                    const ImVec2 a1 = to_mini({view.camera.centre.x + hw, view.camera.centre.y + hh});
 
-                    d->AddRect(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), IM_COL32(255, 220, 60, 255), 0, 0,
-                               2.f);
-                    if (ImGui::IsItemHovered() && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                        view.centre_on(std::clamp((int)((io.MousePos.x - p0.x) / k), 0, MAP_SIZE - 1),
-                                       std::clamp((int)((io.MousePos.y - p0.y) / k), 0, MAP_SIZE - 1));
+                    d->PushClipRect(p0, ImVec2(p0.x + mw, p0.y + mh), true);
+                    d->AddRect(a0, a1, IM_COL32(0, 0, 0, 255), 0, 0, 4.f);
+                    d->AddRect(a0, a1, IM_COL32(255, 220, 60, 255), 0, 0, 2.f);
+                    d->PopClipRect();
+                    if (ImGui::IsItemActive()) {
+                        const Vec world = {left.x + (io.MousePos.x - p0.x) / scale,
+                                           top + (io.MousePos.y - p0.y) / scale};
+                        int tx, ty;
+
+                        world_to_tile(world, tx, ty);
+                        view.centre_on(std::clamp(tx, 0, MAP_SIZE - 1), std::clamp(ty, 0, MAP_SIZE - 1));
                     }
                 }
                 ImGui::End();

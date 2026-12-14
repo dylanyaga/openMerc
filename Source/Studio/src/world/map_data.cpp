@@ -230,7 +230,7 @@ bool MapData::load(const std::string &dir, std::string &err)
             if (!read_table(p, t, err)) {
                 return false;
             }
-            if (sscanf(p.filename().c_str(), "%d", &n) != 1) {
+            if (sscanf(p.filename().string().c_str(), "%d", &n) != 1) {
                 err = p.string() + ": not a zone file name (NNNNN-name.toml)";
                 return false;
             }
@@ -258,7 +258,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                         if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
                             return false;
                         }
-                        sscanf(files[i].filename().c_str(), "%d", &it.number);
+                        sscanf(files[i].filename().string().c_str(), "%d", &it.number);
                         it.table = std::move(rec.table);
                         it.file = files[i].filename().string();
                         it.sync();
@@ -288,7 +288,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                         if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
                             return false;
                         }
-                        sscanf(files[i].filename().c_str(), "%d", &item_templates[i].number);
+                        sscanf(files[i].filename().string().c_str(), "%d", &item_templates[i].number);
                         item_templates[i].name = table_string(rec.table, "name");
                         item_templates[i].table = std::move(rec.table);
                         return true;
@@ -363,7 +363,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                         }
                         Npc &n = npcs[i];
 
-                        sscanf(files[i].filename().c_str(), "%d", &n.number);
+                        sscanf(files[i].filename().string().c_str(), "%d", &n.number);
                         n.comment = rec.comment;
                         n.table = std::move(rec.table);
                         n.file = files[i].filename().string();

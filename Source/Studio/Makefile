@@ -7,25 +7,59 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-# openMerc Studio: the game's editor (Linux, SDL3 + Dear ImGui)
+# openMerc Studio: the game's editor (Linux and Windows, SDL3 + Dear ImGui)
 #   Needs: sudo apt install libsdl3-dev
 #   make        builds build/linux/openmerc-studio
 #   make run    builds and starts it
 #   make test   unit tests (doctest) and check-format
+# Windows: MinGW-w64 g++ cross-compile (64-bit)
+#   make PLATFORM=windows        builds build/windows/openmerc-studio.exe and
+#                                SDL3.dll beside it; the first run downloads
+#                                the official SDL3 MinGW developer release
+#                                into deps/ (pinned version, SHA-256 checked)
+#   make PLATFORM=windows deps   only that download
+#   make PLATFORM=windows run    build, then run it under Wine
+#   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 
+PLATFORM ?= linux
+IMGUI    := ../third_party/imgui
+
+# SDL3 for the Windows build: official release asset (same pin as the client)
+SDL_VER    = 3.4.2
+SDL_SHA256 = 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
+SDL_TGZ    = deps/SDL3-devel-$(SDL_VER)-mingw.tar.gz
+SDL_URL    = https://github.com/libsdl-org/SDL/releases/download/release-$(SDL_VER)/SDL3-devel-$(SDL_VER)-mingw.tar.gz
+SDL_ROOT   = deps/SDL3-$(SDL_VER)
+SDL_DIR    = $(SDL_ROOT)/x86_64-w64-mingw32
+SDL_STAMP  = $(SDL_ROOT)/.extracted
+
+ifeq ($(PLATFORM),linux)
 CXX      ?= g++
 BUILD    := build/obj
 PROGRAM  := build/linux/openmerc-studio
-TESTBIN  := $(BUILD)/run-tests
-IMGUI    := ../third_party/imgui
-
 SDL_CFLAGS := $(shell pkg-config --cflags sdl3)
 SDL_LIBS   := $(shell pkg-config --libs sdl3)
+PLAT_LIBS  := -pthread
+PLAT_DEPS  :=
+else ifeq ($(PLATFORM),windows)
+TARGET   ?= x86_64-w64-mingw32
+CXX      := $(TARGET)-g++
+BUILD    := build/obj-windows
+PROGRAM  := build/windows/openmerc-studio.exe
+SDL_CFLAGS := -I$(SDL_DIR)/include -DNOMINMAX
+SDL_LIBS   := -L$(SDL_DIR)/lib -lSDL3
+# SDL3 is a DLL; libgcc, libstdc++ and winpthreads are linked statically
+PLAT_LIBS  := -mwindows -static-libstdc++ -static-libgcc -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
+PLAT_DEPS  := $(SDL_STAMP)
+else
+$(error PLATFORM must be linux (the default) or windows)
+endif
+TESTBIN  := $(BUILD)/run-tests
 
 CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O2 -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(BUILD)/gen -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
 
 # what the editor and the tests share (no window)
-CORE_SRCS = src/world/map_data.cpp src/world/map_flags.cpp src/world/named_flags.cpp src/world/light.cpp src/world/sprite_kinds.cpp src/world/place_search.cpp src/world/map_check.cpp src/world/area_names.cpp src/gfx/sprite_files.cpp src/view/overview.cpp src/world/chunk_writer.cpp src/world/record_file.cpp src/world/field_labels.cpp src/world/template_filter.cpp src/edit/editor.cpp src/edit/editor_region.cpp src/edit/editor_select.cpp src/app/workspace.cpp
+CORE_SRCS = src/world/map_data.cpp src/world/map_flags.cpp src/world/named_flags.cpp src/world/light.cpp src/world/sprite_kinds.cpp src/world/place_search.cpp src/world/map_check.cpp src/world/area_names.cpp src/gfx/sprite_files.cpp src/view/overview.cpp src/world/chunk_writer.cpp src/world/record_file.cpp src/world/field_labels.cpp src/world/template_filter.cpp src/edit/editor.cpp src/edit/save_plan.cpp src/edit/editor_region.cpp src/edit/editor_select.cpp src/app/workspace.cpp
 # the editor itself
 APP_SRCS  = src/app/main.cpp src/app/panels.cpp src/app/workspace_panels.cpp src/app/recipe_panel.cpp src/app/context_menu.cpp src/app/goto_panel.cpp src/app/sprite_cell.cpp src/app/item_panel.cpp src/gfx/sprite_store.cpp src/view/map_view.cpp
 COMMON_SRCS = ../Common/toml.cpp ../Common/quote.cpp ../Common/content_text.cpp ../Common/content_read.cpp ../Common/zone_text.cpp ../Common/recipe_text.cpp ../Common/labels.cpp ../Common/area_text.cpp
@@ -41,9 +75,27 @@ all: $(PROGRAM)
 
 $(PROGRAM): $(APP_OBJS) $(CORE_OBJS) $(IMGUI_OBJS)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $^ $(SDL_LIBS) -pthread
+	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS)
+ifeq ($(PLATFORM),windows)
+	cp -u $(SDL_DIR)/bin/SDL3.dll $(dir $@)
+endif
 
-$(BUILD)/imgui/%.o: $(IMGUI)/%.cpp
+# SDL3 MinGW developer release: download, check, unpack only what's needed
+deps: $(SDL_STAMP)
+
+$(SDL_TGZ):
+	@mkdir -p $(dir $@)
+	curl -fL -o $@.part $(SDL_URL)
+	echo "$(SDL_SHA256)  $@.part" | sha256sum -c -
+	mv $@.part $@
+
+$(SDL_STAMP): $(SDL_TGZ)
+	tar -xzf $< -C deps SDL3-$(SDL_VER)/x86_64-w64-mingw32/include \
+	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/lib/libSDL3.dll.a \
+	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/bin/SDL3.dll SDL3-$(SDL_VER)/LICENSE.txt
+	touch $@
+
+$(BUILD)/imgui/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) -std=gnu++20 -O2 -g -w -I$(IMGUI) $(SDL_CFLAGS) -c -o $@ $<
 
@@ -53,28 +105,33 @@ $(BUILD)/gen/driver_info.inc: ../Server/src/core/itemdrivers.h ../Common/driver_
 	python3 -I ../Common/driver_info.py $< $@
 $(BUILD)/Common/labels.o: $(BUILD)/gen/driver_info.inc
 
-$(BUILD)/Common/%.o: ../Common/%.cpp
+$(BUILD)/Common/%.o: ../Common/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
-$(BUILD)/%.o: %.cpp
+$(BUILD)/%.o: %.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
+ifeq ($(PLATFORM),windows)
+run: $(PROGRAM)
+	wine $(PROGRAM)
+else
 run: $(PROGRAM)
 	$(PROGRAM)
+endif
 
 # ---- tests ----
 TEST_SRCS = tests/test_studio.cpp
 TEST_OBJS = $(call obj,$(TEST_SRCS))
 
-$(BUILD)/tests/%.o: tests/%.cpp
+$(BUILD)/tests/%.o: tests/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -I../third_party/doctest -DSTUDIO_SOURCE_DIR='"$(CURDIR)"' -MMD -MP -c -o $@ $<
 
 $(TESTBIN): $(TEST_OBJS) $(CORE_OBJS)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $^ $(SDL_LIBS) -pthread
+	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS)
 
 test: $(TESTBIN) check-format
 	$(TESTBIN)
@@ -90,4 +147,4 @@ clean:
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all run test format check-format clean
+.PHONY: all deps run test format check-format clean

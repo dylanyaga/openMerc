@@ -22,7 +22,4 @@
 /* the text of chunk (cx, cy); empty = true when every layer is zero (such a chunk has no file) */
 std::string chunk_text(const MapData &map, int cx, int cy, bool &empty);
 
-/* writes <dir>/map/CC-RR.toml (through a temporary file), or removes the file of an empty chunk */
-bool save_chunk(const MapData &map, const std::string &dir, int cx, int cy, std::string &err);
-
 #endif

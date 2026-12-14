@@ -30,6 +30,7 @@
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
 #include "edit/editor.h"
+#include "edit/save_plan.h"
 #include "gfx/sprite_store.h"
 #include "world/chunk_writer.h"
 #include "view/map_view.h"
@@ -345,7 +346,8 @@ int main(int argc, char **argv)
         enum class Pending {
             None,
             Quit,
-            Reload
+            Reload,
+            Restore
         };
         Pending pending = Pending::None;
         bool open_question = false; /* opened where the popup is, not inside a menu's ID scope */
@@ -418,8 +420,18 @@ int main(int argc, char **argv)
             }
         };
         /* quit or reload: asks first when there are unsaved changes */
+        auto restore = [&]() {
+            std::string what;
+
+            if (restore_last_backup(opt.content, what, err)) {
+                reload();
+                say(what);
+            } else {
+                say("restore failed: " + err);
+            }
+        };
         auto request = [&](Pending what) {
-            if (!editor.dirty()) {
+            if (!editor.dirty() && what != Pending::Restore) {
                 if (what == Pending::Quit) {
                     running = false;
                 } else {
@@ -483,6 +495,10 @@ int main(int argc, char **argv)
                     }
                     if (ImGui::MenuItem("Reload from content")) {
                         request(Pending::Reload);
+                    }
+                    if (ImGui::MenuItem("Undo the last save (from the backup)", nullptr, false,
+                                        backup_count(opt.content) > 0)) {
+                        request(Pending::Restore);
                     }
                     if (ImGui::MenuItem("Quit", "Ctrl+Q")) {
                         request(Pending::Quit);
@@ -1058,7 +1074,13 @@ int main(int argc, char **argv)
                 open_question = false;
             }
             if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-                ImGui::Text("%d chunk files have changes that are not saved.", editor.dirty_chunks());
+                if (pending == Pending::Restore) {
+                    ImGui::Text("This puts back the files of the last save from the backup\n"
+                                "(%s/.studio-backup) and reloads: edits not saved are lost.",
+                                opt.content.c_str());
+                } else {
+                    ImGui::Text("%d files have changes that are not saved.", (int)editor.unsaved_files().size());
+                }
                 auto done_with = [&](bool saved_or_discarded) {
                     ImGui::CloseCurrentPopup();
                     if (saved_or_discarded) {
@@ -1066,16 +1088,20 @@ int main(int argc, char **argv)
                             running = false;
                         } else if (pending == Pending::Reload) {
                             reload();
+                        } else if (pending == Pending::Restore) {
+                            restore();
                         }
                     }
                     pending = Pending::None;
                 };
 
-                if (ImGui::Button("Save")) {
-                    done_with(save());
+                if (pending != Pending::Restore) {
+                    if (ImGui::Button("Save")) {
+                        done_with(save());
+                    }
+                    ImGui::SameLine();
                 }
-                ImGui::SameLine();
-                if (ImGui::Button("Discard")) {
+                if (ImGui::Button(pending == Pending::Restore ? "Restore" : "Discard")) {
                     done_with(true);
                 }
                 ImGui::SameLine();

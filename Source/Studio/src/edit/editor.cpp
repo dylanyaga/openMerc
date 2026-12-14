@@ -17,11 +17,14 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include "Common/area_text.h"
+#include "Common/content_text.h"
 #include "Common/flags.h"
 #include "Common/ground.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
+#include "edit/save_plan.h"
 #include "world/chunk_writer.h"
 #include "world/record_file.h"
 #include "world/template_filter.h"
@@ -1026,121 +1029,99 @@ bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
     return true;
 }
 
-namespace {
-
-/* writes text to path through a temporary file */
-bool write_atomic(const std::filesystem::path &path, const std::string &text, std::string &err)
-{
-    namespace fs = std::filesystem;
-    const fs::path tmp = path.string() + ".tmp";
-    std::error_code ec;
-
-    {
-        std::ofstream f(tmp, std::ios::binary);
-
-        f << text;
-        if (!f) {
-            err = tmp.string() + ": write failed";
-            return false;
-        }
-    }
-    fs::rename(tmp, path, ec);
-    if (ec) {
-        err = path.string() + ": " + ec.message();
-        return false;
-    }
-    return true;
-}
-
-} // namespace
-
 bool Editor::save(const std::string &dir, std::string &err, int &written)
 {
     namespace fs = std::filesystem;
+    std::vector<FileOp> ops;
+    std::vector<std::function<void()>> after; /* what changes in the editor once the files are down */
+    int count = 0;
+    const fs::path root(dir);
+    auto write = [&](const fs::path &path, std::string text) {
+        ops.push_back({path, false, std::move(text)});
+    };
+    auto remove = [&](const fs::path &path) {
+        ops.push_back({path, true, ""});
+    };
 
     written = 0;
     if (areas_dirty) {
-        if (!write_atomic(fs::path(dir) / "areas.toml", areas_toml(map.areas), err)) {
-            return false;
-        }
-        areas_dirty = false;
-        map.areas_from_file = true;
-        written++;
+        write(root / "areas.toml", areas_toml(map.areas));
+        after.push_back([this]() {
+            areas_dirty = false;
+            map.areas_from_file = true;
+        });
+        count++;
     }
     if (recipes_changed()) { /* the books that differ, and the soulstone's list */
         TemplateNames names(map);
         const RecipeTemplates temps = names.templates();
-        std::error_code ec;
         Recipes now = map.recipes, was = recipes_saved;
         const std::vector<Recipes::Named> bn = now.books(), bw = was.books();
 
-        fs::create_directories(fs::path(dir) / "recipes", ec);
         for (size_t i = 0; i < bn.size(); i++) {
             if (!(*bn[i].book == *bw[i].book)) {
-                if (!write_atomic(fs::path(dir) / "recipes" / (std::string(bn[i].name) + ".toml"),
-                                  book_toml(bn[i].name, *bn[i].book, temps), err)) {
-                    return false;
-                }
-                written++;
+                write(root / "recipes" / (std::string(bn[i].name) + ".toml"),
+                      book_toml(bn[i].name, *bn[i].book, temps));
+                count++;
             }
         }
         if (now.soulstone_equipment != was.soulstone_equipment) {
-            if (!write_atomic(fs::path(dir) / "recipes" / (std::string(SOULSTONE_FILE) + ".toml"),
-                              soulstone_toml(now.soulstone_equipment, temps), err)) {
-                return false;
-            }
-            written++;
+            write(root / "recipes" / (std::string(SOULSTONE_FILE) + ".toml"),
+                  soulstone_toml(now.soulstone_equipment, temps));
+            count++;
         }
-        recipes_saved = map.recipes;
+        after.push_back([this]() { recipes_saved = map.recipes; });
     }
     if (zones_changed()) { /* a zone that went or was renamed loses its old file; the others are written */
-        std::error_code ec;
-        const fs::path zones = fs::path(dir) / "zones";
+        const fs::path zones = root / "zones";
 
-        fs::create_directories(zones, ec);
         for (const auto &kv : zones_saved) {
             const auto now = map.zones.find(kv.first);
 
             if (now == map.zones.end() || zone_file_name(now->second) != zone_file_name(kv.second)) {
-                fs::remove(zones / zone_file_name(kv.second), ec);
-                written += now == map.zones.end();
+                remove(zones / zone_file_name(kv.second));
+                count += now == map.zones.end();
             }
         }
         for (const auto &kv : map.zones) {
             const auto was = zones_saved.find(kv.first);
 
             if (was == zones_saved.end() || !(was->second == kv.second)) {
-                if (!write_atomic(zones / zone_file_name(kv.second), zone_toml(kv.second), err)) {
-                    return false;
-                }
-                written++;
+                write(zones / zone_file_name(kv.second), zone_toml(kv.second));
+                count++;
             }
         }
-        zones_saved = map.zones;
+        after.push_back([this]() { zones_saved = map.zones; });
     }
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!dirty_chunk[(size_t)c]) {
             continue;
         }
-        if (!save_chunk(map, dir, c % CHUNKS, c / CHUNKS, err)) {
-            return false;
-        }
-        dirty_chunk[(size_t)c] = false;
-        dirty_count--;
-        written++;
-    }
-    const fs::path items = fs::path(dir) / "items";
+        bool empty;
+        const fs::path path = root / "map" / chunk_file_name(c % CHUNKS, c / CHUNKS);
+        const std::string text = chunk_text(map, c % CHUNKS, c / CHUNKS, empty);
 
-    while (!dirty_items.empty()) {
-        const int index = *dirty_items.begin();
+        if (empty) {
+            remove(path);
+        } else {
+            write(path, text);
+        }
+        after.push_back([this, c]() {
+            dirty_chunk[(size_t)c] = false;
+            dirty_count--;
+        });
+        count++;
+    }
+    const fs::path items = root / "items";
+
+    for (int index : dirty_items) {
         PlacedItem &it = map.items[(size_t)index];
-        std::error_code ec;
 
         if (it.deleted) {
             if (!it.file.empty()) {
-                fs::remove(items / it.file, ec);
-                it.file.clear();
+                remove(items / it.file);
             }
+            after.push_back([&it]() { it.file.clear(); });
         } else {
             char name[64];
             RecordFile rec;
@@ -1151,53 +1132,50 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
             rec.comment =
                     "# item " + std::to_string(it.number) + " at " + std::to_string(it.x) + "," + std::to_string(it.y);
             rec.table = it.table;
-            fs::create_directories(items, ec);
-            if (!write_atomic(items / file, record_text(rec), err)) {
-                return false;
-            }
+            write(items / file, record_text(rec));
             if (!it.file.empty() && it.file != file) {
-                fs::remove(items / it.file, ec);
+                remove(items / it.file);
             }
-            it.file = file;
+            after.push_back([&it, file]() { it.file = file; });
         }
-        dirty_items.erase(index);
-        written++;
+        count++;
     }
-    const fs::path npcs = fs::path(dir) / "char_templates";
+    const fs::path npcs = root / "char_templates";
 
-    while (!dirty_npcs.empty()) {
-        const int index = *dirty_npcs.begin();
+    for (int index : dirty_npcs) {
         Npc &n = map.npcs[(size_t)index];
-        char name[64];
-        RecordFile rec;
-        std::error_code ec;
 
         if (n.deleted) {
             if (!n.file.empty()) {
-                fs::remove(npcs / n.file, ec);
-                n.file.clear();
+                remove(npcs / n.file);
             }
-            dirty_npcs.erase(index);
-            written++;
-            continue;
-        }
+            after.push_back([&n]() { n.file.clear(); });
+        } else {
+            char name[64];
+            RecordFile rec;
 
-        snprintf(name, sizeof(name), "%04d-", n.number);
-        const std::string file = std::string(name) + record_slug(n.name) + ".toml";
+            snprintf(name, sizeof(name), "%04d-", n.number);
+            const std::string file = std::string(name) + record_slug(n.name) + ".toml";
 
-        rec.comment = n.comment;
-        rec.table = n.table;
-        fs::create_directories(npcs, ec);
-        if (!write_atomic(npcs / file, record_text(rec), err)) {
-            return false;
+            rec.comment = n.comment;
+            rec.table = n.table;
+            write(npcs / file, record_text(rec));
+            if (!n.file.empty() && n.file != file) {
+                remove(npcs / n.file);
+            }
+            after.push_back([&n, file]() { n.file = file; });
         }
-        if (!n.file.empty() && n.file != file) {
-            fs::remove(npcs / n.file, ec);
-        }
-        n.file = file;
-        dirty_npcs.erase(index);
-        written++;
+        count++;
     }
+    if (!apply_file_ops(root, ops, err)) {
+        return false; /* nothing was changed on disk, and everything stays unsaved */
+    }
+    for (const auto &f : after) {
+        f();
+    }
+    dirty_items.clear();
+    dirty_npcs.clear();
+    written = count;
     return true;
 }
 

@@ -22,6 +22,7 @@
 #include <regex>
 #include "app/workspace.h"
 #include "edit/editor.h"
+#include "edit/save_plan.h"
 #include "gfx/sprite_files.h"
 #include "view/overview.h"
 #include "view/projection.h"
@@ -2061,4 +2062,62 @@ TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switchi
     CHECK_FALSE(workspace_info(Workspace::Recipes).uses_map);
     CHECK_FALSE(workspace_named("nothing", w));
     CHECK_FALSE(workspace_named("", w));
+}
+
+TEST_CASE("a save backs up what it changes and the last save can be undone")
+{
+    Scratch s("studio_backup_test");
+    std::string err, what;
+
+    s.write("a.toml", "old a");
+    s.write("b.toml", "old b");
+    REQUIRE(apply_file_ops(s.dir,
+                           {{s.dir / "a.toml", false, "new a"},
+                            {s.dir / "b.toml", true, ""},
+                            {s.dir / "sub" / "c.toml", false, "new c"}},
+                           err));
+    CHECK(slurp(s.dir / "a.toml") == "new a");
+    CHECK_FALSE(fs::exists(s.dir / "b.toml"));
+    CHECK(slurp(s.dir / "sub" / "c.toml") == "new c");
+    CHECK_FALSE(fs::exists(s.dir / "a.toml.tmp"));
+    CHECK(backup_count(s.dir) == 1);
+
+    REQUIRE(restore_last_backup(s.dir, what, err));
+    CHECK(slurp(s.dir / "a.toml") == "old a");
+    CHECK(slurp(s.dir / "b.toml") == "old b");
+    CHECK_FALSE(fs::exists(s.dir / "sub" / "c.toml")); /* made by that save */
+    CHECK(backup_count(s.dir) == 0);
+    CHECK_FALSE(restore_last_backup(s.dir, what, err));
+}
+
+TEST_CASE("a save that cannot finish changes nothing")
+{
+    Scratch s("studio_atomic_test");
+    std::string err;
+
+    s.write("a.toml", "old a");
+    fs::create_directories(s.dir / "blocked.toml"); /* a folder where the file should go: the rename fails */
+    s.write("z.toml", "old z");
+    const std::vector<FileOp> ops = {{s.dir / "a.toml", false, "new a"},
+                                     {s.dir / "blocked.toml", false, "new blocked"},
+                                     {s.dir / "z.toml", false, "new z"}};
+
+    CHECK_FALSE(apply_file_ops(s.dir, ops, err));
+    CHECK(slurp(s.dir / "a.toml") == "old a");
+    CHECK(slurp(s.dir / "z.toml") == "old z");
+    CHECK_FALSE(fs::exists(s.dir / "a.toml.tmp"));
+    CHECK_FALSE(fs::exists(s.dir / "z.toml.tmp"));
+    CHECK(backup_count(s.dir) == 0);
+    CHECK_FALSE(apply_file_ops(s.dir, {{s.dir.parent_path() / "outside.toml", false, "x"}}, err));
+}
+
+TEST_CASE("only the newest backups are kept")
+{
+    Scratch s("studio_prune_test");
+    std::string err;
+
+    for (int i = 0; i < BACKUPS_KEPT + 5; i++) {
+        REQUIRE(apply_file_ops(s.dir, {{s.dir / "a.toml", false, std::to_string(i)}}, err));
+    }
+    CHECK(backup_count(s.dir) == BACKUPS_KEPT);
 }

@@ -12,8 +12,8 @@
  **************************************************************************/
 
 /* Plants that sway in the wind (GPU only). The map's object sprite numbers that move, by how they move; every other
-   sprite stays still. The group and a per-tile phase travel in the sprite's effect word (bits 12..13 and 28..31),
-   sprite.vert shifts the quad's top sideways. */
+   sprite stays still. The group and a per-tile phase travel in the sprite's effect word (bits 12..13, and the tile's place in the travelling wave in bits 14..15 and 28..31); sprite.frag moves clumps of the
+   picture by whole pixels. */
 #pragma once
 
 enum SwayGroup {
@@ -23,8 +23,9 @@ enum SwayGroup {
     SWAY_PLANT = 3
 };
 
-constexpr unsigned SWAY_SHIFT = 12;       /* the group, 2 bits */
-constexpr unsigned SWAY_PHASE_SHIFT = 28; /* the tile's phase, 4 bits */
+constexpr unsigned SWAY_SHIFT = 12; /* the group, 2 bits */
+constexpr unsigned SWAY_PHASE_SHIFT =
+        28; /* the low 4 bits of the tile's place (x * 4 + y) & 63; the high 2 are at bit 14 */
 
 constexpr int sway_group(int sprite)
 {
@@ -81,5 +82,6 @@ constexpr unsigned sway_bits(int sprite, int world_x, int world_y)
     if (!group) {
         return 0;
     }
-    return ((unsigned)group << SWAY_SHIFT) | ((unsigned)((world_x * 7 + world_y * 13) & 15) << SWAY_PHASE_SHIFT);
+    return ((unsigned)group << SWAY_SHIFT) | (((unsigned)(world_x * 4 + world_y) & 15u) << SWAY_PHASE_SHIFT) |
+           ((((unsigned)(world_x * 4 + world_y) >> 4) & 3u) << 14);
 }

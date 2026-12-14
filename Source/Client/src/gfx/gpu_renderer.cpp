@@ -677,22 +677,22 @@ void GpuRenderer::flip(void)
     SDL_GPUTextureSamplerBinding tb = {};
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
-    float size[8] = {}, gamma[16] = {(float)gamma_level,
-                                     (float)(gamma_level - 4880),
-                                     0,
-                                     fog_world[0],
-                                     fog_world[1],
-                                     ground_zoom_[0],
-                                     ground_zoom_[1],
-                                     ground_zoom_[2],
-                                     ground_c_[0],
-                                     ground_c_[1],
-                                     0,
-                                     0,
-                                     0,
-                                     0,
-                                     0,
-                                     0};
+    float size[2], gamma[16] = {(float)gamma_level,
+                                (float)(gamma_level - 4880),
+                                0,
+                                fog_world[0],
+                                fog_world[1],
+                                ground_zoom_[0],
+                                ground_zoom_[1],
+                                ground_zoom_[2],
+                                ground_c_[0],
+                                ground_c_[1],
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0};
     int ww, wh, px, py, pw, ph;
     size_t canvas_batches = batches.size();
 
@@ -711,10 +711,9 @@ void GpuRenderer::flip(void)
         gamma[10] = wind_drift_.cloud[0];
         gamma[11] = wind_drift_.cloud[1];
         gamma[12] = wind_drift_.slant();
-        /* the vertex stage's: what sways the plants (time, the wind's lean on the screen, its strength 0..1) */
-        size[4] = gamma[2];
-        size[5] = wind_drift_.lean();
-        size[6] = wind_drift_.strength / 100.0f;
+        /* what sways the plants: the wind's lean on the screen (-1..1) and its strength (0..1) */
+        gamma[13] = wind_drift_.lean();
+        gamma[14] = wind_drift_.strength / 100.0f;
     }
     /* the canvas on the window */
     app().platform->window_pixels(&ww, &wh);

@@ -4,7 +4,7 @@ layout(location = 1) in vec4 v_col;
 layout(location = 2) flat in uint v_fx;
 layout(location = 0) out vec4 out_col;
 layout(set = 2, binding = 0) uniform sampler2D tex;
-layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; float zoom; float zoom_x; float zoom_y; float ground_x; float ground_y; float cloud_x; float cloud_y; float slant; float sway; float pad2; float pad3; } g;
+layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; float zoom; float zoom_x; float zoom_y; float ground_x; float ground_y; float cloud_x; float cloud_y; float slant; float lean; float force; float pad3; } g;
 
 // The software renderer's effect (SpriteCache::do_rgb8_effect) on 0..1 channels.
 // fx: light level in the low four bits, flags above: 16 red, 32 green, 64 invisible,
@@ -457,7 +457,7 @@ vec4 snow_ground()
 
 // A sprite with snow settled on it (the effect word has bit 10 and the depth 0..255 in bits 20..27): the pixels
 // near the top of the shape turn white to a depth that grows with the snow and wavers along the edge.
-vec4 snowy(vec4 t)
+vec4 snowy(vec4 t, vec2 v_uv)
 {
     vec2 size = vec2(textureSize(tex, 0));
     vec2 px = v_uv * size;
@@ -466,7 +466,7 @@ vec4 snowy(vec4 t)
     float h = size.y;
     float n = 0.5 * hash(vec2(floor(px.x / 2.0), 3.0)) + 0.5 * hash(vec2(floor(px.x / 5.0), 9.0));
     // a first dusting that every shape gets as soon as snow settles (a flower is only a few pixels tall), then it deepens
-    float depth = (2.2 * smoothstep(0.0, 0.15, amount) + amount * (3.0 + 0.3 * h)) * (0.55 + 0.9 * n);
+    float depth = (2.2 * smoothstep(0.0, 0.15, amount) + amount * (3.0 + 0.18 * h)) * (0.55 + 0.9 * n);
     // how far this pixel lies below the top of the shape in its column (the picture's top rows are often empty: a
     // flower stands in the lower part of its sprite, so the depth counts from where the shape starts)
     float run = 0.0;
@@ -493,6 +493,92 @@ vec4 snowy(vec4 t)
     t.rgb = mix(t.rgb, white, s * 0.94);
     t.rgb = mix(t.rgb, vec3(0.55, 0.62, 0.77), rim * s * 0.8);
     return t;
+}
+
+
+// Plants in the wind (the effect word: bits 12..13 the group, 1 tree, 2 bush, 3 plant; the tile's place in a
+// travelling wave in bits 14..15 and 28..31). The picture is cut into clumps, little irregular patches; each clump
+// moves as a piece, by whole pixels, ten times a second, on a one pixel loop that widens in a gust, and the
+// outer clumps move farther than the middle ones. The foot of a tree stays where it is. The picture is sampled
+// again at where the clump was, so a clump's pixels travel with it.
+vec2 clump_seed(vec2 cell, float cs)
+{
+    return (cell + vec2(0.2 + 0.6 * hash(cell + 3.1), 0.2 + 0.6 * hash(cell + 7.7))) * cs;
+}
+
+vec2 clump_move(vec2 px, vec2 size, uint group, float wave_tile)
+{
+    float cs = group == 1u ? 8.0 : group == 2u ? 6.0 : 5.0;
+    float t = floor(g.time * 10.0) / 10.0; // ten poses a second
+    // the clump nearest to this pixel
+    vec2 c0 = floor(px / cs);
+    vec2 best = vec2(0.0);
+    float bd = 1e9;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            vec2 sd = clump_seed(c0 + vec2(float(i), float(j)), cs);
+            float d = dot(px - sd, px - sd);
+            if (d < bd) {
+                bd = d;
+                best = sd;
+            }
+        }
+    }
+    // the middle of the crown is stiff, the rim loose; a tree's lower part (its trunk) is fixed
+    vec2 mid = vec2(size.x * 0.5, size.y * (group == 1u ? 0.4 : 0.6));
+    float rim = clamp(length((best - mid) / vec2(size.x * 0.5, size.y * 0.5)), 0.0, 1.0);
+    float w = 0.35 + 0.65 * rim;
+    if (group == 1u) {
+        w *= 1.0 - smoothstep(size.y * 0.55, size.y * 0.75, best.y);
+    } else if (group == 3u) {
+        w *= 1.0 - smoothstep(size.y * 0.6, size.y, best.y) * 0.8; // a stem is fixed at the ground
+    }
+    float phase = 6.2831853 * (t / 1.54 - wave_tile / 8.0 - (best.x + 0.25 * best.y) / 69.0);
+    float gust = 0.5 + 0.5 * sin(6.2831853 * (t / 9.0 - wave_tile / 16.0));
+    gust *= gust;
+    float f = g.force;
+    float dir = g.lean >= 0.0 ? 1.0 : -1.0;
+    float swing = f * (0.9 + 1.3 * gust) * (0.5 - 0.5 * cos(phase));
+    vec2 o;
+    o.x = dir * w * (abs(g.lean) * 1.5 * f + swing);
+    o.y = -w * f * (0.75 + 0.5 * gust) * max(sin(phase), 0.0);
+    return floor(o + 0.5);
+}
+
+// the picture's position (0..1) to read for this pixel
+vec2 sway_uv()
+{
+    uint group = (v_fx >> 12) & 3u;
+    if (group == 0u || g.force <= 0.02) {
+        return v_uv;
+    }
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 px = floor(v_uv * size) + 0.5;
+    float wave_tile = float(((v_fx >> 28) | (((v_fx >> 14) & 3u) << 4)) & 63u) / 4.0;
+    // the whole plant leans a little about its foot (a turn of the picture about the bottom middle, felt most at the
+    // top: the foot has no weight); the angle follows the wind and the wave through the tile
+    {
+        float t = floor(g.time * 10.0) / 10.0;
+        float phase = 6.2831853 * (t / 1.54 - wave_tile / 8.0);
+        float gust = 0.5 + 0.5 * sin(6.2831853 * (t / 9.0 - wave_tile / 16.0));
+        float k = group == 1u ? 0.03 : group == 2u ? 0.06 : 0.12;
+        float dir = g.lean >= 0.0 ? 1.0 : -1.0;
+        float a = -k * g.force * dir * (abs(g.lean) * 0.7 + 0.5 * sin(phase) * (0.6 + 0.8 * gust * gust));
+        vec2 p = px / size;
+        vec2 d = p - vec2(0.5, 1.0);
+        vec2 turned = vec2(cos(a) * d.x - sin(a) * d.y, cos(a) * d.y + sin(a) * d.x) + vec2(0.5, 1.0);
+        px = floor(mix(p, turned, clamp(length(d), 0.0, 1.0)) * size) + 0.5;
+    }
+    vec2 off = vec2(0.0);
+    if (group != 3u) { // flowers and grass only lean
+        off = clump_move(px, size, group, wave_tile);
+        off = clump_move(px - off, size, group, wave_tile); // the clump this pixel's source belongs to
+    }
+    vec2 src = px - off;
+    if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) {
+        return vec2(-1.0);
+    }
+    return src / size;
 }
 
 // A floor tile's light blended across the tile (copysprite_lit): the light level at the diamond's corners is in
@@ -555,9 +641,10 @@ void main()
         out_col = glow(v_fx);
         return;
     }
-    vec4 t = texture(tex, v_uv);
+    vec2 uv = sway_uv();
+    vec4 t = uv.x < 0.0 ? vec4(0.0) : texture(tex, uv);
     if ((v_fx & 1024u) != 0u) { // snow settled on the sprite
-        t = snowy(t);
+        t = snowy(t, uv);
     }
     if (v_fx != 0u) {
         t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));

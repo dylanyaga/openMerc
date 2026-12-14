@@ -58,8 +58,11 @@ are the row at the top of the left panel, the same everywhere.
 
 ## Editing
 
-The sprite grid offers only sprites a tile or an item uses (tick "every sprite" for all of them); an item's
-sprite fields have a chooser with every sprite except the interface's and the characters'. Tool icons can
+The sprite grid offers only sprites a tile or an item uses (tick "every sprite" for all but the characters'); an
+item's sprite fields have a chooser with those and the numbers kept for new sprites (tick "also the sprites nothing
+uses yet" for the rest, the interface pictures too). Every picker shows its sprites in cells of one size, 64 x 96
+pixels at zoom 1, at the game's scale (a floor is as small next to a lamp post as in the game, both standing on the
+cell's bottom middle; the few bigger sprites shrink to fit); the zoom slider enlarges them all. Tool icons can
 be replaced by PNGs in `icons/`. A sprite clicked in the grid goes into the brush and never changes the
 tool: pick Pencil, Rectangle or Fill to paint.
 

@@ -54,13 +54,27 @@ struct ItemTemplate {
     TomlTable table;
 };
 
+/* a character template that stands on the map (char_templates/NNNN-name.toml with x and y): an NPC */
+struct Npc {
+    int number = 0;
+    std::string name;
+    int x = 0, y = 0;
+    int sprite = 0; /* the base sprite; the picture seen is sprite + the direction's offset */
+    int dir = 0;
+};
+
+/* the sprite offset of a character standing still, by the server's direction (DX_*) */
+int idle_sprite_offset(int dir);
+
 struct MapData {
     std::vector<Tile> tiles;       /* MAP_SIZE * MAP_SIZE, index x + y * MAP_SIZE */
     std::vector<PlacedItem> items; /* every placed item */
     std::vector<int> first_item;   /* per tile: index into items, -1 = none */
     std::map<int, std::string> zones;
     std::vector<ItemTemplate> item_templates;
-    Schema item_schema; /* the fields of an item record, learned from the item and template files */
+    std::vector<Npc> npcs;
+    std::vector<int> npc_at; /* per tile: index into npcs, -1 = none */
+    Schema item_schema;      /* the fields of an item record, learned from the item and template files */
     int chunk_files = 0;
     double load_seconds = 0;
 

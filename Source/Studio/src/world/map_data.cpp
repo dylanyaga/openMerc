@@ -327,6 +327,33 @@ bool MapData::load(const std::string &dir, std::string &err)
             return false;
         }
     }
+    npcs.clear();
+    npc_at.assign((size_t)MAP_SIZE * MAP_SIZE, -1);
+    if (fs::is_directory(root / "char_templates")) {
+        const std::vector<fs::path> files = toml_files(root / "char_templates");
+
+        for (const fs::path &f : files) {
+            RecordFile rec;
+            std::string e;
+
+            if (!read_record(f.string(), rec, e)) {
+                err = e;
+                return false;
+            }
+            Npc n;
+
+            sscanf(f.filename().c_str(), "%d", &n.number);
+            n.name = table_string(rec.table, "name");
+            n.x = (int)table_int(rec.table, "x");
+            n.y = (int)table_int(rec.table, "y");
+            n.sprite = (int)table_int(rec.table, "sprite");
+            n.dir = (int)table_int(rec.table, "dir");
+            if (inside(n.x, n.y) && n.sprite) {
+                npc_at[(size_t)n.x + (size_t)n.y * MAP_SIZE] = (int)npcs.size();
+                npcs.push_back(std::move(n));
+            }
+        }
+    }
     for (const PlacedItem &it : items) {
         item_schema.learn(it.table);
     }
@@ -363,4 +390,12 @@ void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vecto
 
     std::sort(floors.begin(), floors.end(), more);
     std::sort(objects.begin(), objects.end(), more);
+}
+
+int idle_sprite_offset(int dir)
+{
+    static const int offset[9] = {0,  24, 16, 0, 8,
+                                  32, 40, 48, 56}; /* none, right, left, up, down, then the diagonals */
+
+    return offset[dir >= 1 && dir <= 8 ? dir : 4];
 }

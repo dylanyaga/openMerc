@@ -39,6 +39,12 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
 /* the sprite picker window (when state.picker_open); a click sets the brush's sprite */
 void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state);
 
+struct ViewOptions;
+
+/* the Show window (when open): what the map draws (floors, objects, items, NPCs, walls hidden or see-through, the
+   light radius, grid, area names); flags_open is the Show flags window's switch */
+void show_window(bool &open, ViewOptions &o, bool &flags_open);
+
 /* the flags window (when open): a checkbox with a colour swatch per map flag; mask holds the bits shown on the map */
 void flags_window(bool &open, uint32_t &mask);
 

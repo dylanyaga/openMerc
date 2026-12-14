@@ -38,7 +38,8 @@ struct Options {
     std::string screenshot; /* --screenshot FILE: draw a few frames, save the window, quit */
     int at_x = -1, at_y = -1;
     double zoom = 1;
-    bool overlay = false, zones = false, grid = false, areas = false, hide_walls = false;
+    bool overlay = false, zones = false, grid = false, areas = false, hide_walls = false, light = false,
+         transparent = false;
     unsigned flag_mask = 0;         /* --flags N: the map flag bits shown (--overlay: MOVEBLOCK) */
     int click_x = -1, click_y = -1; /* --demo-click X,Y: a click on that tile, for pictures and checks */
     int brush_sprite = -1, brush_size = 1;
@@ -91,6 +92,10 @@ bool parse(int argc, char **argv, Options &o)
             o.flag_mask = (unsigned)strtoul(argv[++i], nullptr, 0);
         } else if (a == "--areas") {
             o.areas = true;
+        } else if (a == "--light") {
+            o.light = true;
+        } else if (a == "--transparent") {
+            o.transparent = true;
         } else if (a == "--hide-walls") {
             o.hide_walls = true;
         } else if (a == "--grid") {
@@ -215,10 +220,12 @@ int main(int argc, char **argv)
         view.options.zone_overlay = opt.zones;
         view.options.area_names = opt.areas;
         view.options.hide_walls = opt.hide_walls;
+        view.options.light_radius = opt.light;
+        view.options.transparent_walls = opt.transparent;
         uint32_t user_mask =
                 opt.flag_mask |
                 (opt.overlay ? 1u : 0); /* the flags the user shows; painting flags shows its flag on top */
-        bool flags_open = false;
+        bool flags_open = false, show_open = true;
         view.camera.zoom = opt.zoom;
         view.centre_on(opt.at_x >= 0 ? opt.at_x : home_x, opt.at_y >= 0 ? opt.at_y : home_y);
         if (!opt.tool.empty()) { /* --tool and --layer: for pictures */
@@ -358,7 +365,11 @@ int main(int argc, char **argv)
                     ImGui::MenuItem("Overview picture", nullptr, &view.options.force_overview);
                     ImGui::MenuItem("Zones", nullptr, &view.options.zone_overlay);
                     ImGui::MenuItem("Area names", "N", &view.options.area_names);
+                    ImGui::MenuItem("Show window", nullptr, &show_open);
                     ImGui::MenuItem("Hide walls", "H", &view.options.hide_walls);
+                    ImGui::MenuItem("Transparent walls", "T", &view.options.transparent_walls);
+                    ImGui::MenuItem("Light radius", "O", &view.options.light_radius);
+                    ImGui::MenuItem("NPCs", "C", &view.options.show_npcs);
                     ImGui::MenuItem("Floors", nullptr, &view.options.show_floors);
                     ImGui::MenuItem("Walls and objects", nullptr, &view.options.show_objects);
                     ImGui::MenuItem("Items", nullptr, &view.options.show_items);
@@ -389,6 +400,15 @@ int main(int argc, char **argv)
                 if (!io.KeyCtrl) {
                     if (ImGui::IsKeyPressed(ImGuiKey_H, false)) {
                         view.options.hide_walls = !view.options.hide_walls;
+                    }
+                    if (ImGui::IsKeyPressed(ImGuiKey_T, false)) {
+                        view.options.transparent_walls = !view.options.transparent_walls;
+                    }
+                    if (ImGui::IsKeyPressed(ImGuiKey_O, false)) {
+                        view.options.light_radius = !view.options.light_radius;
+                    }
+                    if (ImGui::IsKeyPressed(ImGuiKey_C, false)) {
+                        view.options.show_npcs = !view.options.show_npcs;
                     }
                     if (ImGui::IsKeyPressed(ImGuiKey_N, false)) {
                         view.options.area_names = !view.options.area_names;
@@ -556,6 +576,7 @@ int main(int argc, char **argv)
             if (paint_tool && brush.layer == Layer::Flags) {
                 view.options.flag_mask |= 1u << brush.flag_bit;
             }
+            show_window(show_open, view.options, flags_open);
             flags_window(flags_open, user_mask);
             view.select_on_click = brush.tool == Tool::Select;
             view.update(area, !io.WantCaptureMouse, dt);

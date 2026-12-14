@@ -969,3 +969,20 @@ TEST_CASE("area names at a tile, the smallest area first")
     CHECK(area_names_at(500, 510) == "Temple of Skua, Aston");
     CHECK(area_names_at(0, 1000).empty());
 }
+
+TEST_CASE("the NPCs are the character templates that stand on the map")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(map.npcs.size() > 1000);
+    const int n = map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE];
+
+    REQUIRE(n >= 0);
+    CHECK(map.npcs[(size_t)n].name == "Geoffrey");
+    CHECK(map.npcs[(size_t)n].sprite == 2000);
+    CHECK(idle_sprite_offset(3) == 0);  /* up */
+    CHECK(idle_sprite_offset(4) == 8);  /* down */
+    CHECK(idle_sprite_offset(1) == 24); /* right */
+}

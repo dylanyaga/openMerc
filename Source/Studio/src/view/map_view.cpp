@@ -48,14 +48,14 @@ struct Batch {
         verts.clear();
         indices.clear();
     }
-    void quad(SDL_Texture *t, float x, float y, float w, float h)
+    void quad(SDL_Texture *t, float x, float y, float w, float h, float alpha = 1)
     {
         if (t != texture || verts.size() > 60000) {
             flush();
             texture = t;
         }
         const int base = (int)verts.size();
-        const SDL_FColor white = {1, 1, 1, 1};
+        const SDL_FColor white = {1, 1, 1, alpha};
 
         verts.push_back({{x, y}, white, {0, 0}});
         verts.push_back({{x + w, y}, white, {1, 0}});
@@ -221,36 +221,54 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
             for (int x = x0; x <= x1; x++) {
                 const Tile &t = map.at(x, y);
                 int nr = pass == 0 ? t.sprite : t.fsprite;
+                float alpha = 1;
 
                 if (pass == 0) {
                     nr = options.show_floors ? nr : 0;
                 } else if (nr) { /* the tile's object, unless hidden; an item shows only where there is none */
-                    nr = options.show_objects && !(options.hide_walls && is_wall(nr, t.flags)) ? nr : 0;
+                    if (!options.show_objects || (options.hide_walls && is_wall(nr, t.flags))) {
+                        nr = 0;
+                    } else if (options.transparent_walls && is_wall(nr, t.flags)) {
+                        alpha = 0.3f;
+                    }
                 } else if (options.show_items) {
                     const int it = map.item_at(x, y);
 
                     nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
                 }
-                if (!nr) {
-                    continue;
-                }
-                const Sprite *s = store.get(nr);
+                auto put = [&](int sprite, float a) {
+                    const Sprite *s = sprite ? store.get(sprite) : nullptr;
 
-                if (!s) {
-                    continue;
-                }
-                const Vec a = camera.to_screen(tile_anchor(x, y), mid);
-                const float w = (float)(s->w * z), h = (float)(s->h * z);
-                const float sx = (float)a.x - w / 2, sy = (float)a.y - h;
+                    if (!s) {
+                        return;
+                    }
+                    const Vec an = camera.to_screen(tile_anchor(x, y), mid);
+                    const float w = (float)(s->w * z), h = (float)(s->h * z);
+                    const float sx = (float)an.x - w / 2, sy = (float)an.y - h;
 
-                if (sx > area.x + area.w || sy > area.y + area.h || sx + w < area.x || sy + h < area.y) {
-                    continue;
+                    if (sx > area.x + area.w || sy > area.y + area.h || sx + w < area.x || sy + h < area.y) {
+                        return;
+                    }
+                    SDL_SetTextureScaleMode(s->texture, z >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+                    SDL_SetTextureBlendMode(s->texture, SDL_BLENDMODE_BLEND);
+                    batch.quad(s->texture, sx, sy, w, h, a);
+                };
+
+                put(nr, alpha);
+                if (pass == 1 && options.show_npcs && !map.npc_at.empty()) {
+                    const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
+
+                    if (n >= 0) {
+                        put(map.npcs[(size_t)n].sprite + idle_sprite_offset(map.npcs[(size_t)n].dir), 1);
+                    }
                 }
-                SDL_SetTextureScaleMode(s->texture, z >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
-                batch.quad(s->texture, sx, sy, w, h);
             }
         }
         batch.flush();
+    }
+
+    if (options.light_radius) {
+        draw_light(r, mid, x0, y0, x1, y1);
     }
 
     /* tints per tile: the flags (each its colour, several as nested diamonds) and the zones */
@@ -331,6 +349,59 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 SDL_RenderLines(r, p, 5);
             }
         }
+    }
+}
+
+/* a circle round every lit item: the server lights tiles to LIGHTDIST (10) away, a tile's share is strength / distance */
+void MapView::draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1)
+{
+    const int LIGHTDIST = 10;
+    std::vector<SDL_Vertex> verts;
+    std::vector<int> idx;
+    auto disc = [&](const Vec &c, double radius, SDL_FColor col) {
+        const int base = (int)verts.size();
+        const int steps = 40;
+        const Vec m = camera.to_screen(tile_centre(c.x, c.y), mid);
+
+        verts.push_back({{(float)m.x, (float)m.y}, col, {0, 0}});
+        for (int i = 0; i < steps; i++) {
+            const double a = 2 * M_PI * i / steps;
+            const Vec p = camera.to_screen(tile_centre(c.x + radius * std::cos(a), c.y + radius * std::sin(a)), mid);
+
+            verts.push_back({{(float)p.x, (float)p.y}, col, {0, 0}});
+            idx.push_back(base);
+            idx.push_back(base + 1 + i);
+            idx.push_back(base + 1 + (i + 1) % steps);
+        }
+    };
+
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    for (const PlacedItem &it : map.items) {
+        if (it.deleted || it.x < x0 - LIGHTDIST || it.x > x1 + LIGHTDIST || it.y < y0 - LIGHTDIST ||
+            it.y > y1 + LIGHTDIST) {
+            continue;
+        }
+        const TomlValue *l = table_find(it.table, "light");
+        const int strength = l && l->type == TomlValue::Type::array && !l->array.empty() ? (int)l->array[0].integer : 0;
+
+        if (strength <= 0) {
+            continue;
+        }
+        const Vec c = {(double)it.x, (double)it.y};
+
+        disc(c, std::min(strength, LIGHTDIST), {1.f, 0.85f, 0.3f, 0.10f}); /* where it adds any light */
+        if (strength >= 16) {
+            disc(c, std::min(strength / 16.0, (double)LIGHTDIST),
+                 {1.f, 0.95f, 0.5f, 0.14f}); /* a share of 16 or more */
+        }
+        if (verts.size() > 50000) {
+            SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
+            verts.clear();
+            idx.clear();
+        }
+    }
+    if (!verts.empty()) {
+        SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
     }
 }
 

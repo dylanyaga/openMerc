@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include "imgui.h"
+#include "view/map_view.h"
 #include "world/map_flags.h"
 
 namespace {
@@ -341,5 +342,30 @@ void flags_window(bool &open, uint32_t &mask)
             mask |= 1u << f.bit;
         }
     }
+    ImGui::End();
+}
+
+void show_window(bool &open, ViewOptions &o, bool &flags_open)
+{
+    if (!open) {
+        return;
+    }
+    ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 220, 380), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("Show", &open, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::Checkbox("Floors", &o.show_floors);
+    ImGui::Checkbox("Walls and objects", &o.show_objects);
+    ImGui::Checkbox("Items", &o.show_items);
+    ImGui::Checkbox("NPCs (C)", &o.show_npcs);
+    ImGui::Separator();
+    ImGui::Checkbox("Hide walls (H)", &o.hide_walls);
+    ImGui::Checkbox("Transparent walls (T)", &o.transparent_walls);
+    ImGui::Checkbox("Light radius (O)", &o.light_radius);
+    ImGui::Checkbox("Grid (G, zoom 1 and up)", &o.grid);
+    ImGui::Checkbox("Area names (N)", &o.area_names);
+    ImGui::Checkbox("Zones", &o.zone_overlay);
+    ImGui::Checkbox("Flags (L)", &flags_open);
     ImGui::End();
 }

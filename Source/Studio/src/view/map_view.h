@@ -30,8 +30,11 @@ struct ViewOptions {
     bool zone_overlay = false;
     bool hide_walls = false; /* no object that blocks sight (trees stay) */
     bool show_floors = true;
-    bool show_objects = true; /* the tiles' objects (walls too) */
-    bool show_items = true;   /* the placed items' sprites */
+    bool show_objects = true;       /* the tiles' objects (walls too) */
+    bool show_items = true;         /* the placed items' sprites */
+    bool show_npcs = true;          /* the character templates that stand on the map */
+    bool transparent_walls = false; /* walls drawn see-through instead of hidden */
+    bool light_radius = false;      /* a circle round every lit item: how far its light reaches */
     bool area_names = false;
     bool force_overview = false;
 };
@@ -75,6 +78,7 @@ class MapView {
     uint64_t uploaded_version = 0;
 
     void draw_tiles(SDL_Renderer *r, SDL_FRect area);
+    void draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1);
     void draw_overview(SDL_Renderer *r, SDL_FRect area);
     void draw_marks(SDL_Renderer *r, SDL_FRect area);
 };

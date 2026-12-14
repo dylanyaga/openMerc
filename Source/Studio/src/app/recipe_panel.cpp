@@ -163,10 +163,12 @@ void recipe_help(const MapData &map, const RecipeUi &ui)
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     if (ui.book < 4) {
         ImGui::TextWrapped("%s", BOOK_HELP[ui.book]);
-        ImGui::TextWrapped("Base is the item the station holds, Ingredient the item in the hand (none: nothing in the "
-                           "hand). A row either makes a Result or refuses with a text; when no row fits, the Miss text "
-                           "is told. Edits are saved with Ctrl+S into content/recipes; load them with merc-server "
-                           "load-content while the server is stopped.");
+        ImGui::TextWrapped(
+                "Read a row as: the ingredient in the hand, used on the base, makes the result (no ingredient: "
+                "nothing in the hand). A row either makes a result or refuses with a text; when no row fits, the Miss "
+                "text "
+                "is told. Edits are saved with Ctrl+S into content/recipes; load them with merc-server "
+                "load-content while the server is stopped.");
     } else {
         ImGui::TextWrapped("The items a soulstone can put its power into (weapons and armour). Add an item "
                            "template, or remove one.");
@@ -230,14 +232,15 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
             commit = true;
         }
         ImGui::Separator();
-        if (ImGui::BeginTable("##rows", 5,
+        if (ImGui::BeginTable("##rows", 6,
                               ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY |
                                       ImGuiTableFlags_Resizable,
                               ImVec2(0, ImGui::GetContentRegionAvail().y - 120))) {
+            ImGui::TableSetupColumn("Ingredient (in the hand)", ImGuiTableColumnFlags_WidthStretch, 2);
+            ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 58);
             ImGui::TableSetupColumn("Base", ImGuiTableColumnFlags_WidthStretch, 2);
-            ImGui::TableSetupColumn("Ingredient", ImGuiTableColumnFlags_WidthStretch, 2);
-            ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthStretch, 2);
-            ImGui::TableSetupColumn("or refuses with", ImGuiTableColumnFlags_WidthStretch, 3);
+            ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 16);
+            ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthStretch, 4);
             ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 26);
             ImGui::TableSetupScrollFreeze(0, 1);
             ImGui::TableHeadersRow();
@@ -249,15 +252,18 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
                 ImGui::TableNextRow();
                 ImGui::PushID((int)r);
                 ImGui::TableNextColumn();
-                commit |= pick_template("base", row.base, ui, false, "", -1);
-                ImGui::TableNextColumn();
                 commit |= pick_template("ingredient", row.ingredient, ui, true, "(nothing in the hand)", -1);
                 ImGui::TableNextColumn();
-                commit |= pick_template("result", row.result, ui, true, "(refuses)", -1);
+                ImGui::TextDisabled("use on");
                 ImGui::TableNextColumn();
-                ImGui::BeginDisabled(row.result != 0);
-                text_field("##refusal", row.refusal, -1, commit);
-                ImGui::EndDisabled();
+                commit |= pick_template("base", row.base, ui, false, "", -1);
+                ImGui::TableNextColumn();
+                ImGui::TextDisabled("=");
+                ImGui::TableNextColumn();
+                commit |= pick_template("result", row.result, ui, true, "(refuses with a text)", -1);
+                if (row.result == 0) { /* the text told instead of a result */
+                    text_field("##refusal", row.refusal, -1, commit);
+                }
                 ImGui::TableNextColumn();
                 if (ImGui::SmallButton("x")) {
                     remove = (int)r;
@@ -277,15 +283,19 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
         }
         ImGui::TextDisabled("A new row");
         ImGui::PushID("draft");
-        pick_template("base", ui.draft.base, ui, false, "(choose the base)", 280);
+        pick_template("ingredient", ui.draft.ingredient, ui, true, "(nothing in the hand)", 220);
         ImGui::SameLine();
-        pick_template("ingredient", ui.draft.ingredient, ui, true, "(nothing in the hand)", 280);
-        pick_template("result", ui.draft.result, ui, true, "(refuses)", 280);
+        ImGui::TextDisabled("use on");
         ImGui::SameLine();
+        pick_template("base", ui.draft.base, ui, false, "(choose the base)", 220);
+        ImGui::SameLine();
+        ImGui::TextDisabled("=");
+        ImGui::SameLine();
+        pick_template("result", ui.draft.result, ui, true, "(refuses with a text)", 220);
         if (ui.draft.result == 0) {
             bool ignored = false;
 
-            text_field("##refusal", ui.draft.refusal, 280, ignored);
+            text_field("##refusal", ui.draft.refusal, 500, ignored);
             ImGui::SameLine();
         }
         if (ImGui::Button("Add the row")) {

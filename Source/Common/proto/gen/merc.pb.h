@@ -396,6 +396,14 @@ typedef struct _merc_ZoneEffect {
     uint32_t strength;
 } merc_ZoneEffect;
 
+/* The wind over the whole world: the direction it blows toward in degrees (0 = toward
+ +x of the map, 90 = toward +y) and how hard, 0..100. Sent after login and when it has
+ changed by 5 or more. */
+typedef struct _merc_Wind {
+    uint32_t direction;
+    uint32_t strength;
+} merc_Wind;
+
 typedef struct _merc_ZoneWeather {
     uint32_t zone;
     pb_size_t effect_count;
@@ -445,6 +453,7 @@ typedef struct _merc_Envelope {
         merc_Scroll scroll;
         merc_Origin origin;
         merc_ZoneWeather zone_weather;
+        merc_Wind wind;
     } body;
 } merc_Envelope;
 
@@ -524,6 +533,7 @@ extern "C" {
 
 
 
+
 /* Initializer values for message structs */
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
@@ -573,6 +583,7 @@ extern "C" {
 #define merc_Scroll_init_default                 {0}
 #define merc_Origin_init_default                 {0, 0}
 #define merc_ZoneEffect_init_default             {0, 0}
+#define merc_Wind_init_default                   {0, 0}
 #define merc_ZoneWeather_init_default            {0, 0, {merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default}}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
@@ -623,6 +634,7 @@ extern "C" {
 #define merc_Scroll_init_zero                    {0}
 #define merc_Origin_init_zero                    {0, 0}
 #define merc_ZoneEffect_init_zero                {0, 0}
+#define merc_Wind_init_zero                      {0, 0}
 #define merc_ZoneWeather_init_zero               {0, 0, {merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero}}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
@@ -767,6 +779,8 @@ extern "C" {
 #define merc_Origin_y_tag                        2
 #define merc_ZoneEffect_kind_tag                 1
 #define merc_ZoneEffect_strength_tag             2
+#define merc_Wind_direction_tag                  1
+#define merc_Wind_strength_tag                   2
 #define merc_ZoneWeather_zone_tag                1
 #define merc_ZoneWeather_effect_tag              2
 #define merc_Envelope_hello_tag                  1
@@ -808,6 +822,7 @@ extern "C" {
 #define merc_Envelope_scroll_tag                 37
 #define merc_Envelope_origin_tag                 38
 #define merc_Envelope_zone_weather_tag           39
+#define merc_Envelope_wind_tag                   40
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -1153,6 +1168,12 @@ X(a, STATIC,   SINGULAR, UINT32,   strength,          2)
 #define merc_ZoneEffect_CALLBACK NULL
 #define merc_ZoneEffect_DEFAULT NULL
 
+#define merc_Wind_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   direction,         1) \
+X(a, STATIC,   SINGULAR, UINT32,   strength,          2)
+#define merc_Wind_CALLBACK NULL
+#define merc_Wind_DEFAULT NULL
+
 #define merc_ZoneWeather_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   zone,              1) \
 X(a, STATIC,   REPEATED, MESSAGE,  effect,            2)
@@ -1199,7 +1220,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,play_sound,body.play_sound),  35) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,tiles,body.tiles),  36) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,scroll,body.scroll),  37) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,origin,body.origin),  38) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,zone_weather,body.zone_weather),  39)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,zone_weather,body.zone_weather),  39) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,wind,body.wind),  40)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -1241,6 +1263,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,zone_weather,body.zone_weather),  39)
 #define merc_Envelope_body_scroll_MSGTYPE merc_Scroll
 #define merc_Envelope_body_origin_MSGTYPE merc_Origin
 #define merc_Envelope_body_zone_weather_MSGTYPE merc_ZoneWeather
+#define merc_Envelope_body_wind_MSGTYPE merc_Wind
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -1290,6 +1313,7 @@ extern const pb_msgdesc_t merc_Tiles_msg;
 extern const pb_msgdesc_t merc_Scroll_msg;
 extern const pb_msgdesc_t merc_Origin_msg;
 extern const pb_msgdesc_t merc_ZoneEffect_msg;
+extern const pb_msgdesc_t merc_Wind_msg;
 extern const pb_msgdesc_t merc_ZoneWeather_msg;
 extern const pb_msgdesc_t merc_Envelope_msg;
 
@@ -1342,6 +1366,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Scroll_fields &merc_Scroll_msg
 #define merc_Origin_fields &merc_Origin_msg
 #define merc_ZoneEffect_fields &merc_ZoneEffect_msg
+#define merc_Wind_fields &merc_Wind_msg
 #define merc_ZoneWeather_fields &merc_ZoneWeather_msg
 #define merc_Envelope_fields &merc_Envelope_msg
 
@@ -1395,6 +1420,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Use_size                            12
 #define merc_UserData_size                       239
 #define merc_Wealth_size                         18
+#define merc_Wind_size                           12
 #define merc_ZoneEffect_size                     12
 #define merc_ZoneWeather_size                    118
 

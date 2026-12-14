@@ -150,6 +150,9 @@ PB_BIND(merc_Origin, merc_Origin, AUTO)
 PB_BIND(merc_ZoneEffect, merc_ZoneEffect, AUTO)
 
 
+PB_BIND(merc_Wind, merc_Wind, AUTO)
+
+
 PB_BIND(merc_ZoneWeather, merc_ZoneWeather, AUTO)
 
 

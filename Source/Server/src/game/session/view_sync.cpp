@@ -399,6 +399,21 @@ struct Delta {
             post(e);
         }
     }
+    /* the wind: after login, and again when it has changed enough */
+    void wind()
+    {
+        if (c.wind_sent && c.wind_version == game().weather.wind_version()) {
+            return;
+        }
+        merc_Envelope e = merc_Envelope_init_zero;
+        const Weather::Wind w = game().weather.wind();
+
+        c.wind_sent = true;
+        c.wind_version = game().weather.wind_version();
+        e.which_body = merc_Envelope_wind_tag;
+        e.body.wind = {(uint32_t)w.direction, (uint32_t)w.strength};
+        post(e);
+    }
     void flush_all()
     {
         flush_tiles();
@@ -884,6 +899,7 @@ void ViewSync::send_changes(Connection &c)
     d.gold_armor_weapon();
     d.load();
     d.zones();
+    d.wind();
     d.scroll_map();
     d.lights();
     d.changed_tiles();

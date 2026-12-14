@@ -695,6 +695,17 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[6].lamp == 4); /* the next four bits are the tile's own light */
     CHECK(m[6].ba_sprite == 0);
 
+    merc_Envelope wd = merc_Envelope_init_zero;
+    wd.which_body = merc_Envelope_wind_tag;
+    wd.body.wind = {725, 250}; /* a direction past 360 and a strength past 100 are cut to what they can be */
+    feed(wd);
+    CHECK(client().world.wind.direction == 5);
+    CHECK(client().world.wind.strength == 100);
+    wd.body.wind = {90, 30};
+    feed(wd);
+    CHECK(client().world.wind.direction == 90);
+    CHECK(client().world.wind.strength == 30);
+
     merc_Envelope o = merc_Envelope_init_zero;
     o.which_body = merc_Envelope_origin_tag;
     o.body.origin = {-3, 700};

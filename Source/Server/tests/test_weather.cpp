@@ -17,6 +17,7 @@
  */
 #include "testutil.h"
 
+#include <cstdlib>
 #include <map>
 #include <string>
 #include <vector>
@@ -231,4 +232,64 @@ TEST_CASE("weather: the weather is saved with the world and comes back")
     CHECK(b.find(3)->remaining == 55);
     CHECK(b.find(2)->milli.at(ZE_RAIN) == 15000);
     CHECK(back.diff(changes) == 0);
+}
+
+TEST_CASE("weather: the wind turns and builds slowly, stays in its range, and is told when it moved 5")
+{
+    std::vector<Zone> zones;
+    Weather w;
+    Weather::Wind before;
+    unsigned version = 0;
+    int told = 0, calm = 0;
+
+    for (int s = 0; s < 3000; s++) {
+        w.advance(zones, Season::spring, (uint64_t)s);
+        const Weather::Wind now = w.wind();
+
+        CHECK(now.direction >= 0);
+        CHECK(now.direction < 360);
+        CHECK(now.strength >= 0);
+        CHECK(now.strength <= 100);
+        if (s > 0) {
+            const int turn = std::abs((now.direction - before.direction + 540) % 360 - 180);
+
+            CHECK(turn <= 1); /* 0.3 degrees a second, and rounding */
+            CHECK(std::abs(now.strength - before.strength) <= 1);
+        }
+        before = now;
+        told += w.wind_version() != version;
+        version = w.wind_version();
+        calm += now.strength;
+    }
+    CHECK(told > 10); /* it did not stand still */
+    CHECK(told < 600);
+    CHECK(calm / 3000 < 40); /* clear sky: a breeze */
+
+    /* the same salts, the same wind */
+    Weather a, b;
+    for (int s = 0; s < 500; s++) {
+        a.advance(zones, Season::winter, (uint64_t)s * 7);
+        b.advance(zones, Season::winter, (uint64_t)s * 7);
+    }
+    CHECK(a.wind() == b.wind());
+}
+
+TEST_CASE("weather: the wind is harder under a storm")
+{
+    std::vector<Zone> zones = {zone_with(2, Season::winter, {{1, 200, 200, {{ZE_CLOUDS, 90, 90}, {ZE_SNOW, 90, 90}}}})};
+    Weather stormy;
+    long long hard = 0, soft = 0;
+
+    for (int s = 0; s < 3000; s++) {
+        stormy.advance(zones, Season::winter, (uint64_t)s);
+        hard += s > 500 ? stormy.wind().strength : 0;
+    }
+    std::vector<Zone> none;
+    Weather clear;
+
+    for (int s = 0; s < 3000; s++) {
+        clear.advance(none, Season::winter, (uint64_t)s);
+        soft += s > 500 ? clear.wind().strength : 0;
+    }
+    CHECK(hard > soft + 2500 * 10); /* at least 10 points on average */
 }

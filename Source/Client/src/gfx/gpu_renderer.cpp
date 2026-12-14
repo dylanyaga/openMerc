@@ -677,7 +677,7 @@ void GpuRenderer::flip(void)
     SDL_GPUTextureSamplerBinding tb = {};
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
-    float size[2], gamma[12] = {(float)gamma_level,
+    float size[2], gamma[16] = {(float)gamma_level,
                                 (float)(gamma_level - 4880),
                                 0,
                                 fog_world[0],
@@ -687,6 +687,10 @@ void GpuRenderer::flip(void)
                                 ground_zoom_[2],
                                 ground_c_[0],
                                 ground_c_[1],
+                                0,
+                                0,
+                                0,
+                                0,
                                 0,
                                 0};
     int ww, wh, px, py, pw, ph;
@@ -698,6 +702,16 @@ void GpuRenderer::flip(void)
     /* seconds, for the weather's drift. It wraps after 100000 s (27 hours) and everything that moves by it jumps
        then: that is long enough not to be seen, and the flakes' period of 4 s divides it. */
     gamma[2] = (float)(SDL_GetTicks() % 100000000ull) / 1000.0f;
+    /* the wind: eased to what the server told, and the clouds carried by it */
+    {
+        const Uint64 now = SDL_GetTicks();
+
+        wind_drift_.step(wind_ticks_ ? (float)(now - wind_ticks_) / 1000.0f : 0.0f);
+        wind_ticks_ = now;
+        gamma[10] = wind_drift_.cloud[0];
+        gamma[11] = wind_drift_.cloud[1];
+        gamma[12] = wind_drift_.slant();
+    }
     /* the canvas on the window */
     app().platform->window_pixels(&ww, &wh);
     app().platform->present_rect(&px, &py, &pw, &ph);
@@ -998,6 +1012,11 @@ void GpuRenderer::fog(const unsigned char *density, const unsigned char *light, 
                       int xoff, int yoff)
 {
     weather_grid(fog_map, density, light, sheltered, xoff, yoff, 1u << 17);
+}
+
+void GpuRenderer::wind(int direction, int strength)
+{
+    wind_drift_.tell(direction, strength);
 }
 
 void GpuRenderer::clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered,

@@ -28,6 +28,7 @@
 #include <SDL3/SDL.h>
 #include <vector>
 #include "gfx/render.h"
+#include "gfx/wind_drift.h"
 
 class GpuRenderer final : public Renderer {
   public:
@@ -66,6 +67,7 @@ class GpuRenderer final : public Renderer {
         return true;
     }
     void world_zoom(float zoom, int cx, int cy) override;
+    void wind(int direction, int strength) override;
     void clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered, int xoff,
                 int yoff) override;
     void puddles(const unsigned char *wetness, const unsigned char *light, const unsigned char *sheltered, int xoff,
@@ -152,6 +154,8 @@ class GpuRenderer final : public Renderer {
     int reflect_wet_ = 0;              /* a reflection is being drawn (copysprite): the wetness at its tile */
     float ground_c_[2] = {0, 0};       /* what the shader adds to a screen pixel (at zoom 1) to get the world pixel */
     float ground_zoom_[3] = {1, 0, 0}; /* the world zoom and its centre when the weather was drawn */
+    WindDrift wind_drift_;             /* the wind as drawn: eased, and the clouds' offset */
+    Uint64 wind_ticks_ = 0;            /* when it was last stepped */
     Sprite snow_map;                   /* the snow's strength */
     Sprite snow_ground_map;            /* how deep the snow lies */
     Sprite rain_map;                   /* the rain's strength */

@@ -289,6 +289,63 @@ TEST_CASE("view: a zone's wetness is told with its weather, and again when it ch
     CHECK(wetness_of(1) == 0); /* every zone is told again, the forest dry */
 }
 
+TEST_CASE("view: the wind goes out once after login and again when it has changed")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 484, y = 320;
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+    c.zones_sent = false;
+    c.wind_sent = false;
+
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+
+    auto winds = [&]() {
+        int n = 0;
+
+        for (const merc_Envelope &e : sent_messages(ear)) {
+            if (e.which_body == merc_Envelope_wind_tag) {
+                n++;
+                CHECK(e.body.wind.direction < 360);
+                CHECK(e.body.wind.strength <= 100);
+            }
+        }
+        return n;
+    };
+    std::vector<Zone> none;
+
+    game().weather.advance(none, Season::spring, 1); /* a wind to tell */
+    game().view.update(c);
+    game().view.send_changes(c);
+    CHECK(winds() == 1);
+
+    game().view.update(c);
+    game().view.send_changes(c);
+    CHECK(winds() == 0); /* not told again */
+
+    for (int s = 2; s < 400; s++) {
+        game().weather.advance(none, Season::spring, (uint64_t)s);
+    }
+    game().view.update(c);
+    game().view.send_changes(c);
+    CHECK(winds() == 1); /* it moved by more than 5 */
+}
+
 TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors without")
 {
     OpenWorld w;

@@ -40,6 +40,8 @@ class Weather {
     static constexpr int SECONDS_PER_HOUR = MD_HOUR / 18;
     /* thousandths of a percent a second an effect fades in or out (0 to 80 in under three minutes) */
     static constexpr int FADE = 500;
+    /* the wind turns this many tenths of a degree and builds this many tenths of a percent a second at most */
+    static constexpr int TURN = 3, BUILD = 5;
 
     /* what one zone has: the strengths it is heading for, how long this weather lasts, where each effect is now */
     struct State {
@@ -99,15 +101,39 @@ class Weather {
         return version_;
     }
 
+    /* The wind, one for the whole world: the direction it blows toward in degrees (0 = toward +x of the map, 90 =
+       toward +y) and how hard, 0..100. It turns slowly and gusts; the stormier the zones' weather, the harder it
+       blows. wind_version() moves when either has changed by 5 since the clients were told. */
+    struct Wind {
+        int direction = 0;
+        int strength = 0;
+        bool operator==(const Wind &) const = default;
+    };
+    Wind wind() const
+    {
+        return {(wind_dir_ + 5) / 10 % 360, (wind_force_ + 5) / 10};
+    }
+    unsigned wind_version() const
+    {
+        return wind_version_;
+    }
+
   private:
     /* a spell of the zone's season by weight: false when it has none */
     bool pick(const std::vector<WeatherSpell> &list, State &st, uint64_t salt);
     /* a number 0..n-1 from its own sequence (splitmix64 of the salt and a counter) */
     unsigned roll(uint64_t salt, unsigned n);
 
+    void advance_wind(const std::vector<Zone> &zones, uint64_t salt);
+
     std::map<int, State> state_;
     unsigned version_ = 0;
     uint64_t draws_ = 0;
+    /* the wind in tenths (of a degree, of a percent), what it is turning and building toward, seconds to the next
+       change of mind, and what the clients were told */
+    int wind_dir_ = -1, wind_force_ = 150, goal_dir_ = 0, goal_force_ = 150, wind_wait_ = 0;
+    Wind told_;
+    unsigned wind_version_ = 0;
 };
 
 #endif

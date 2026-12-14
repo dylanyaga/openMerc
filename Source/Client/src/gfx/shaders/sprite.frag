@@ -4,7 +4,7 @@ layout(location = 1) in vec4 v_col;
 layout(location = 2) flat in uint v_fx;
 layout(location = 0) out vec4 out_col;
 layout(set = 2, binding = 0) uniform sampler2D tex;
-layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; float zoom; float zoom_x; float zoom_y; float ground_x; float ground_y; float pad0; float pad1; } g;
+layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; float zoom; float zoom_x; float zoom_y; float ground_x; float ground_y; float cloud_x; float cloud_y; float slant; float sway; float pad2; float pad3; } g;
 
 // The software renderer's effect (SpriteCache::do_rgb8_effect) on 0..1 channels.
 // fx: light level in the low four bits, flags above: 16 red, 32 green, 64 invisible,
@@ -168,7 +168,7 @@ vec4 clouds()
     float cover = t.g;
     float level = t.a * 15.0 / 1.0;
     float bright = level > 0.0 ? g.leff / (level * level + g.leff) : 1.0;
-    vec2 wind = g.time * vec2(0.5, 0.3);
+    vec2 wind = vec2(g.cloud_x, g.cloud_y); // carried by the wind (GpuRenderer's WindDrift)
     float n = 0.6 * value_noise(wt / 9.0 + wind / 3.0) + 0.4 * value_noise(wt / 4.5 + wind / 2.0 + 9.0);
     float edge = 0.75 - 0.5 * cover;
     float a = smoothstep(edge, edge + 0.18, n) * 0.42;
@@ -257,7 +257,7 @@ float drops(vec2 pw, float amount, bool streaks)
             if (streaks) {
                 float head = fall_dist * (1.0 - age / fall_time);
                 float dy = c.y - pw.y; // how far above the landing point
-                if (age < fall_time && dy >= head && dy <= head + tail && abs(pw.x - (c.x + 0.25 * dy)) < 0.9) {
+                if (age < fall_time && dy >= head && dy <= head + tail && abs(pw.x - (c.x + g.slant * dy)) < 0.9) {
                     best = max(best, (0.35 + 0.3 * amount) * (1.0 - 0.5 * (dy - head) / tail));
                 }
             } else {
@@ -377,7 +377,7 @@ float flakes(vec2 pw, vec2 size_tiles)
                     continue;
                 }
                 float life = age / fall_time;
-                vec2 c = land + vec2(sin(life * 9.0 + hash(cell + 7.0) * 6.28) * 5.0, -fall_dist * (1.0 - life));
+                vec2 c = land + vec2(sin(life * 9.0 + hash(cell + 7.0) * 6.28) * 5.0 + 0.8 * g.slant * fall_dist * (1.0 - life), -fall_dist * (1.0 - life));
                 vec2 p = pw - c;
                 if (dot(p, p) > 64.0) {
                     continue;

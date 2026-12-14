@@ -223,6 +223,10 @@ message Origin { sint32 x = 1; sint32 y = 2; }
 // login (and again when a zone's weather changes); a zone with no effects
 // has none.
 message ZoneEffect { uint32 kind = 1; uint32 strength = 2; }
+// The wind over the whole world: the direction it blows toward in degrees (0 = toward
+// +x of the map, 90 = toward +y) and how hard, 0..100. Sent after login and when it has
+// changed by 5 or more.
+message Wind { uint32 direction = 1; uint32 strength = 2; }
 message ZoneWeather {
     uint32 zone = 1;
     repeated ZoneEffect effect = 2;
@@ -270,5 +274,6 @@ message Envelope {
         Scroll scroll = 37;
         Origin origin = 38;
         ZoneWeather zone_weather = 39;
+        Wind wind = 40;
     }
 }

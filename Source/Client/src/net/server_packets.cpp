@@ -254,6 +254,9 @@ static int sv_message(unsigned char *buf)
         if (w.zone >= 1 && w.zone <= 0xffff) {
             client().world.zones.set((int)w.zone, strengths);
         }
+    } else if (message.which_body == merc_Envelope_wind_tag) {
+        client().world.wind.direction = (int)(message.body.wind.direction % 360);
+        client().world.wind.strength = (int)(message.body.wind.strength > 100 ? 100 : message.body.wind.strength);
     } else if (message.which_body == merc_Envelope_origin_tag) {
         set_origin(message.body.origin.x, message.body.origin.y);
     } else if (message.which_body == merc_Envelope_char_name_tag) {

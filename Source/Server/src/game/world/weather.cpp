@@ -11,6 +11,9 @@
 
  **************************************************************************/
 
+#include <algorithm>
+#include <cstdlib>
+
 #include "game/world/weather.h"
 
 unsigned Weather::roll(uint64_t salt, unsigned n)
@@ -64,6 +67,7 @@ void Weather::start(int zone, const std::vector<std::pair<int, int>> &targets, i
 
 void Weather::advance(const std::vector<Zone> &zones, Season season, uint64_t salt)
 {
+    advance_wind(zones, salt);
     for (const Zone &z : zones) {
         const std::vector<WeatherSpell> &list = z.climate[(size_t)season];
         auto it = state_.find(z.id);
@@ -98,5 +102,40 @@ void Weather::advance(const std::vector<Zone> &zones, Season season, uint64_t sa
         if (st.milli.empty() && st.target.empty() && st.remaining <= 0 && list.empty()) {
             state_.erase(it);
         }
+    }
+}
+
+/* the wind moves with the weather: calmer when it is clear, harder under clouds, rain and snow */
+void Weather::advance_wind(const std::vector<Zone> &zones, uint64_t salt)
+{
+    if (wind_dir_ < 0) { /* the first second: a direction from the salt */
+        wind_dir_ = goal_dir_ = (int)roll(salt, 3600);
+        told_ = {-100, -100}; /* so the first state is told */
+    }
+    if (--wind_wait_ <= 0) {
+        int storm = 0; /* the strongest of cloud, rain and snow anywhere */
+
+        for (const Zone &z : zones) {
+            for (int kind : {ZE_CLOUDS, ZE_RAIN, ZE_SNOW}) {
+                storm = std::max(storm, strength(z.id, kind));
+            }
+        }
+        goal_dir_ = ((wind_dir_ + (int)roll(salt, 1201) - 600) % 3600 + 3600) % 3600; /* up to 60 degrees either way */
+        goal_force_ = 100 + 4 * storm + (int)roll(salt, 300);
+        wind_wait_ = 30 + (int)roll(salt, 60);
+    }
+    int turn = (goal_dir_ - wind_dir_ + 5400) % 3600 - 1800; /* the short way round: -1800 .. 1799 */
+
+    turn = turn > TURN ? TURN : turn < -TURN ? -TURN : turn;
+    wind_dir_ = (wind_dir_ + turn + 3600) % 3600;
+    wind_force_ += goal_force_ > wind_force_ ? std::min(BUILD, goal_force_ - wind_force_)
+                                             : -std::min(BUILD, wind_force_ - goal_force_);
+
+    const Wind now = wind();
+    const int angle = std::abs((now.direction - told_.direction + 540) % 360 - 180); /* between the two, 0..180 */
+
+    if (angle >= 5 || std::abs(now.strength - told_.strength) >= 5) {
+        told_ = now;
+        wind_version_++;
     }
 }

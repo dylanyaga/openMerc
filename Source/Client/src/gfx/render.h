@@ -122,6 +122,13 @@ class Renderer {
         (void)cx;
         (void)cy;
     }
+    /* the wind over the world (the server's: a direction in degrees, 0 = toward +x of the map, and a strength 0..100):
+       the clouds drift with it, rain and snow lean with it. Only the GPU renderer uses it. */
+    virtual void wind(int direction, int strength)
+    {
+        (void)direction;
+        (void)strength;
+    }
     /* the shadows of clouds on the ground drawn so far: cover is the cloud cover of each tile (0..255; the
        other arguments as fog's). Only the GPU renderer draws it. */
     virtual void clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered,

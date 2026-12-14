@@ -454,10 +454,12 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);
             break;
         case DrawItem::Clouds:
+            renderer.wind(client().world.wind.direction, client().world.wind.strength);
             renderer.clouds(client().world.clouds.data(), client().world.clouds.light_data(),
                             client().world.clouds.sheltered_data(), it.xoff, it.yoff);
             break;
         case DrawItem::Rain:
+            renderer.wind(client().world.wind.direction, client().world.wind.strength);
             renderer.rain(client().world.rain.data(), client().world.rain.light_data(),
                           client().world.rain.sheltered_data(), it.xoff, it.yoff, false);
             break;
@@ -466,6 +468,7 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
                              client().world.puddles.sheltered_data(), it.xoff, it.yoff);
             break;
         case DrawItem::Snow:
+            renderer.wind(client().world.wind.direction, client().world.wind.strength);
             renderer.snow(client().world.snow.data(), client().world.snow.light_data(),
                           client().world.snow.sheltered_data(), it.xoff, it.yoff);
             break;

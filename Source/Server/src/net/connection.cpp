@@ -64,6 +64,7 @@ bool Connection::open(int fd, unsigned int address)
     prio = 0;
     ticker_started = 0;
     zones_sent = false;
+    wind_sent = false;
     zones_version = 0;
 
     memset(&cpl, 0, sizeof(struct cplayer));

@@ -38,9 +38,13 @@ struct looks { /* a known character's name (lookup() in engine.cpp) */
 };
 
 struct WorldCopy {
-    ClientMap map;                           /* TILEX * TILEY tiles around the player (eng_init_map) */
-    ZoneWeather zones;                       /* the effects over each weather zone (ZoneWeather messages) */
-    WeatherLayer puddles{ZE_WET, 2};         /* how wet the ground is over each tile (puddles) */
+    ClientMap map;                   /* TILEX * TILEY tiles around the player (eng_init_map) */
+    ZoneWeather zones;               /* the effects over each weather zone (ZoneWeather messages) */
+    WeatherLayer puddles{ZE_WET, 2}; /* how wet the ground is over each tile (puddles) */
+    struct Wind {
+        int direction = 30; /* degrees, 0 = toward +x of the map; what the server last told (Wind message) */
+        int strength = 40;  /* 0..100 */
+    } wind;
     WeatherLayer snow{ZE_SNOW, 3};           /* how hard it snows over each tile */
     WeatherLayer snowcover{ZE_SNOWCOVER, 2}; /* how deep the snow lies over each tile */
     SnowDepth snow_depth;                    /* how deep the snow lies on what stands on each tile (caps on things) */

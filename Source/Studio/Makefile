@@ -25,7 +25,7 @@ SDL_LIBS   := $(shell pkg-config --libs sdl3)
 CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O2 -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
 
 # what the editor and the tests share (no window)
-CORE_SRCS = src/world/map_data.cpp src/world/map_flags.cpp src/world/item_flags.cpp src/world/light.cpp src/world/area_names.cpp src/gfx/sprite_files.cpp src/view/overview.cpp src/world/chunk_writer.cpp src/world/record_file.cpp src/edit/editor.cpp src/edit/editor_region.cpp
+CORE_SRCS = src/world/map_data.cpp src/world/map_flags.cpp src/world/named_flags.cpp src/world/light.cpp src/world/area_names.cpp src/gfx/sprite_files.cpp src/view/overview.cpp src/world/chunk_writer.cpp src/world/record_file.cpp src/edit/editor.cpp src/edit/editor_region.cpp
 # the editor itself
 APP_SRCS  = src/app/main.cpp src/app/panels.cpp src/app/item_panel.cpp src/gfx/sprite_store.cpp src/view/map_view.cpp
 COMMON_SRCS = ../Common/toml.cpp ../Common/quote.cpp

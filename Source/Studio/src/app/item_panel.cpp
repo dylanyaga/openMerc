@@ -17,7 +17,7 @@
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
-#include "world/item_flags.h"
+#include "world/named_flags.h"
 #include "world/record_file.h"
 
 namespace {
@@ -40,7 +40,7 @@ bool same_fields(const TomlTable &a, const TomlTable &b)
 }
 
 /* the item flags as named checkboxes in columns, and the number of the bits that have no name */
-bool flag_checkboxes(TomlValue &v)
+bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
 {
     bool changed = false;
     uint64_t bits = (uint64_t)v.integer;
@@ -50,7 +50,7 @@ bool flag_checkboxes(TomlValue &v)
     const float x0 = ImGui::GetCursorPosX(), column = ImGui::GetContentRegionAvail().x / columns;
     int n = 0;
 
-    for (const ItemFlagInfo &f : item_flag_table()) {
+    for (const NamedFlag &f : *table) {
         bool on = bits >> f.bit & 1;
 
         if (n++ % columns) {
@@ -64,15 +64,39 @@ bool flag_checkboxes(TomlValue &v)
             ImGui::SetTooltip("bit %d: %s", f.bit, f.meaning);
         }
     }
-    if (unnamed_item_flags(bits)) {
-        ImGui::TextDisabled("other bits: 0x%llx", (unsigned long long)unnamed_item_flags(bits));
+    if (unnamed_flags(*table, bits)) {
+        ImGui::TextDisabled("other bits: 0x%llx", (unsigned long long)unnamed_flags(*table, bits));
     }
     v.integer = (int64_t)bits;
     return changed;
 }
 
+/* an array of numbers as a row of boxes */
+bool int_row(TomlValue &arr)
+{
+    bool changed = false;
+    const float w = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * (float)arr.array.size()) /
+                    (float)std::max<size_t>(1, arr.array.size());
+
+    for (size_t i = 0; i < arr.array.size(); i++) {
+        long long n = (long long)arr.array[i].integer;
+
+        ImGui::PushID((int)i);
+        ImGui::SetNextItemWidth(std::max(40.f, w));
+        if (ImGui::InputScalar("##e", ImGuiDataType_S64, &n)) {
+            arr.array[i].integer = n;
+            changed = true;
+        }
+        ImGui::PopID();
+        if (i + 1 < arr.array.size()) {
+            ImGui::SameLine();
+        }
+    }
+    return changed;
+}
+
 /* one field's widget; true when the user changed it */
-bool field_widget(const std::string &key, TomlValue &v)
+bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedFlag> *flags)
 {
     bool changed = false;
     const bool tail = key.size() > 5 && key.compare(key.size() - 5, 5, "_tail") == 0;
@@ -83,8 +107,8 @@ bool field_widget(const std::string &key, TomlValue &v)
     case TomlValue::Type::integer: {
         long long n = (long long)v.integer;
 
-        if (key == "flags") {
-            changed = flag_checkboxes(v);
+        if (key == "flags" && flags) {
+            changed = flag_checkboxes(v, flags);
             break;
         }
 
@@ -109,35 +133,81 @@ bool field_widget(const std::string &key, TomlValue &v)
         break;
     }
     case TomlValue::Type::array: {
-        const bool numbers = std::all_of(v.array.begin(), v.array.end(),
-                                         [](const TomlValue &e) { return e.type == TomlValue::Type::integer; });
+        const auto all_of = [](const TomlValue &arr, TomlValue::Type type) {
+            return std::all_of(arr.array.begin(), arr.array.end(), [&](const TomlValue &e) { return e.type == type; });
+        };
 
-        if (!numbers) {
+        if (all_of(v, TomlValue::Type::integer)) {
+            changed = int_row(v);
+        } else if (all_of(v, TomlValue::Type::array)) { /* rows of numbers: the attributes, the skills */
+            for (size_t r = 0; r < v.array.size(); r++) {
+                if (!all_of(v.array[r], TomlValue::Type::integer)) {
+                    ImGui::TextDisabled("(not editable here)");
+                    break;
+                }
+                ImGui::PushID((int)r);
+                changed |= int_row(v.array[r]);
+                ImGui::PopID();
+            }
+        } else {
             ImGui::TextDisabled("(%zu rows, not editable here)", v.array.size());
-            break;
-        }
-        const float w = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * (float)v.array.size()) /
-                        (float)std::max<size_t>(1, v.array.size());
-
-        for (size_t i = 0; i < v.array.size(); i++) {
-            long long n = (long long)v.array[i].integer;
-
-            ImGui::PushID((int)i);
-            ImGui::SetNextItemWidth(std::max(40.f, w));
-            if (ImGui::InputScalar("##e", ImGuiDataType_S64, &n)) {
-                v.array[i].integer = n;
-                changed = true;
-            }
-            ImGui::PopID();
-            if (i + 1 < v.array.size()) {
-                ImGui::SameLine();
-            }
         }
         break;
     }
     }
     ImGui::PopID();
     return changed;
+}
+
+} // namespace
+
+namespace {
+
+/* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
+   `form` is what is edited, `base` what it was made from. */
+bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const std::vector<NamedFlag> *flags)
+{
+    bool apply = false;
+    const bool edited = !same_fields(form, base);
+
+    ImGui::BeginDisabled(!edited);
+    if (ImGui::Button("Apply")) {
+        apply = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Revert")) {
+        form = base;
+    }
+    ImGui::EndDisabled();
+    if (edited) {
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "not applied");
+    }
+    /* a field the record does not have yet */
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##add", "add a field...")) {
+        for (const std::string &key : schema.order) {
+            if (!table_find(form, key) && ImGui::Selectable(key.c_str())) {
+                table_set(form, key, schema.zero_for(key));
+                schema.sort(form);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::BeginTable("##fields", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY,
+                          ImVec2(0, std::max(240.f, ImGui::GetContentRegionAvail().y)))) {
+        ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 110);
+        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
+        for (auto &kv : form) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(kv.first.c_str());
+            ImGui::TableNextColumn();
+            field_widget(kv.first, kv.second, flags);
+        }
+        ImGui::EndTable();
+    }
+    return apply;
 }
 
 } // namespace
@@ -149,9 +219,6 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     if (ui.selected >= (int)map.items.size() || (ui.selected >= 0 && map.items[(size_t)ui.selected].deleted)) {
         ui.selected = -1;
     }
-    if (ImGui::Button("New from template...")) {
-        ui.picker_open = true;
-    }
     if (ui.armed >= 0 && ui.armed < (int)map.item_templates.size()) {
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
@@ -161,9 +228,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
             ui.armed = -1;
         }
     }
-    ImGui::Separator();
     if (ui.selected < 0) {
-        ImGui::TextDisabled("Item tool: click an item to select it, drag it to move it.");
         return out;
     }
     PlacedItem &it = map.items[(size_t)ui.selected];
@@ -197,61 +262,62 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
     }
     ImGui::Separator();
-
-    const bool edited = !same_fields(ui.form, ui.base);
-
-    ImGui::BeginDisabled(!edited);
-    if (ImGui::Button("Apply")) {
-        if (ed.replace_item(ui.selected, ui.form, out.message)) {
-            ui.base = map.items[(size_t)ui.selected].table;
-            ui.form = ui.base;
-        }
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Revert")) {
+    if (record_form(ui.form, ui.base, map.item_schema, &item_flag_table()) &&
+        ed.replace_item(ui.selected, ui.form, out.message)) {
+        ui.base = map.items[(size_t)ui.selected].table;
         ui.form = ui.base;
-    }
-    ImGui::EndDisabled();
-    if (edited) {
-        ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "not applied");
-    }
-    /* a field the item does not have yet */
-    ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##add", "add a field...")) {
-        for (const std::string &key : map.item_schema.order) {
-            if (!table_find(ui.form, key) && ImGui::Selectable(key.c_str())) {
-                table_set(ui.form, key, map.item_schema.zero_for(key));
-                map.item_schema.sort(ui.form);
-            }
-        }
-        ImGui::EndCombo();
-    }
-    if (ImGui::BeginTable("##fields", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY, ImVec2(0, 0))) {
-        ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 120);
-        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
-        for (auto &kv : ui.form) {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(kv.first.c_str());
-            ImGui::TableNextColumn();
-            field_widget(kv.first, kv.second);
-        }
-        ImGui::EndTable();
     }
     return out;
 }
 
-void template_picker(const MapData &map, ItemUi &ui)
+ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui)
 {
-    if (!ui.picker_open) {
-        return;
+    ItemPanelResult out;
+
+    if (ui.selected >= (int)map.npcs.size()) {
+        ui.selected = -1;
     }
-    ImGui::SetNextWindowSize(ImVec2(360, 480), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Item templates", &ui.picker_open)) {
-        ImGui::End();
-        return;
+    if (ui.selected < 0) {
+        return out;
     }
+    Npc &n = map.npcs[(size_t)ui.selected];
+
+    if (ui.form_for != ui.selected || !same_fields(ui.base, n.table)) {
+        ui.form = n.table;
+        ui.base = n.table;
+        ui.form_for = ui.selected;
+    }
+    ImGui::Text("NPC %d: %s", n.number, n.name.c_str());
+    if (n.on_map()) {
+        ImGui::TextDisabled("at %d, %d - %s", n.x, n.y, n.file.c_str());
+    } else {
+        ImGui::TextDisabled("not on the map - %s", n.file.c_str());
+    }
+    if (n.on_map()) {
+        if (ImGui::Button("Go to")) {
+            out.centre = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Take off the map") && !ed.move_npc(ui.selected, 0, 0, out.message)) {
+            ;
+        }
+    }
+    if (const Sprite *s = store.get(n.sprite + idle_sprite_offset(n.dir))) {
+        const float k = std::min({64.f / (float)s->w, 64.f / (float)s->h, 2.f});
+
+        ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
+    }
+    ImGui::Separator();
+    if (record_form(ui.form, ui.base, map.npc_schema, &char_flag_table()) &&
+        ed.replace_npc(ui.selected, ui.form, out.message)) {
+        ui.base = map.npcs[(size_t)ui.selected].table;
+        ui.form = ui.base;
+    }
+    return out;
+}
+
+void template_list(const MapData &map, ItemUi &ui)
+{
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##filter", "filter by name or number", ui.filter, sizeof(ui.filter));
     const std::string want = lower(ui.filter);
@@ -264,7 +330,7 @@ void template_picker(const MapData &map, ItemUi &ui)
             shown.push_back((int)i);
         }
     }
-    ImGui::BeginChild("##list");
+    ImGui::BeginChild("##templates");
     ImGuiListClipper clip;
 
     clip.Begin((int)shown.size());
@@ -280,5 +346,39 @@ void template_picker(const MapData &map, ItemUi &ui)
         }
     }
     ImGui::EndChild();
-    ImGui::End();
+}
+
+int npc_list(const MapData &map, NpcUi &ui)
+{
+    int picked = -1;
+
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##npcfilter", "filter by name or number", ui.filter, sizeof(ui.filter));
+    const std::string want = lower(ui.filter);
+    std::vector<int> shown;
+
+    for (size_t i = 0; i < map.npcs.size(); i++) {
+        const Npc &n = map.npcs[i];
+
+        if (want.empty() || lower(n.name).find(want) != std::string::npos || std::to_string(n.number) == want) {
+            shown.push_back((int)i);
+        }
+    }
+    ImGui::BeginChild("##npcs");
+    ImGuiListClipper clip;
+
+    clip.Begin((int)shown.size());
+    while (clip.Step()) {
+        for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
+            const Npc &n = map.npcs[(size_t)shown[(size_t)row]];
+            char label[160];
+
+            snprintf(label, sizeof(label), "%4d  %s%s", n.number, n.name.c_str(), n.on_map() ? "" : " (off the map)");
+            if (ImGui::Selectable(label, ui.selected == shown[(size_t)row])) {
+                picked = shown[(size_t)row];
+            }
+        }
+    }
+    ImGui::EndChild();
+    return picked;
 }

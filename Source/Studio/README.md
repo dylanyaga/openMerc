@@ -26,26 +26,27 @@ built; `--content DIR` and `--gfx DIR` point it elsewhere.
 | middle or right mouse drag, or Space + left drag | scroll |
 | arrow keys or WASD (Shift: faster) | scroll |
 | mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
-| click | select a tile; the Tile panel shows its sprites, flags, zone and items |
+| click | with the Select tool: an NPC, else an item, else a tile; the right panel shows it and, for an NPC or an item, its fields to edit; drag an NPC or item to move it |
 | Home | back to the town |
 | H | hide all walls (every object that blocks sight; trees stay) to see what is behind them |
-| L | the Show flags window: a coloured tint per map flag (indoors, death trap, ...), several at once |
+| L | the palette's Flags tab: a coloured tint per map flag (indoors, death trap, ...), several at once; click a flag there to paint it |
 | N | the area names, written on the map where they fit (the status bar names the areas under the cursor) |
 | T | walls see-through instead of hidden |
 | O | light: the tiles lit by placed items (candles, lamps, fires), worked out as the server does: tile by tile along the light's own sight, so walls stop it |
 | C | NPCs: the character templates that stand on the map, drawn with their sprites |
 | G | grid |
-| Show window | all of these as checkboxes, plus floors, objects and items |
-| View menu | the same, plus zones and showing or hiding floors, objects and items |
+| Show (right panel) | all of these as checkboxes, plus floors, objects and items |
 
 ## Editing
 
-The Tools window (left) picks the tool, what to paint and the value; the Sprites window picks
-a sprite (the floors or objects the map already uses, or every sprite).
+The left panel has the tool icons, the paint options (layer and value) and the palette with the tabs
+All, Floors, Walls, Items, NPCs and Flags: a sprite or flag clicked there goes into the brush, an item
+template is armed for placing, an NPC is selected and shown. The right panel shows what the map draws,
+the tile under the cursor and the selected NPC or item.
 
 | | |
 |---|---|
-| V Select, B Pencil, R Rectangle, F Fill, I Pick | the tools (Pick takes the clicked tile's value, then switches to the Pencil) |
+| V Select, X Rectangle select, B Pencil, R Rectangle, F Fill, I Pick, M Items | the tools (Pick takes the clicked tile's value, then switches to the Pencil) |
 | Pencil | click or drag: a square of 1x1 to 9x9 tiles |
 | Rectangle | drag |
 | Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
@@ -54,13 +55,27 @@ a sprite (the floors or objects the map already uses, or every sprite).
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed chunk file into the content folder (a chunk that became empty loses its file) |
 
+### Rectangle select, cut, copy, paste, move
+
+Tool X: drag a rectangle (tiles, the items and the NPCs on them). Ctrl+C copies it, Ctrl+X cuts it (the
+tiles are emptied, the items deleted, the NPCs taken off the map), Delete cuts without keeping it,
+Ctrl+V then shows the clip under the cursor and every click stamps it (Esc stops). Dragging inside the
+selection moves it. Each is one undo step. An NPC is a character template, so it exists once: a copy
+does not duplicate it, only a cut or a move carries it to the new place.
+
+### NPCs
+
+An NPC is a character template with a place (`char_templates/NNNN-name.toml` with x and y). Click one
+(or pick it in the NPCs tab) to edit all its fields in the right panel, flags as named checkboxes,
+attributes and skills as rows of numbers; drag it to move it, Delete takes it off the map. Ctrl+S
+writes its template file.
+
 ### Placed items
 
-Tool Items (M): click an item to select it, drag it to another free tile to move it (the outline
-is green where it may go, red where not). The Item window shows its fields: edit them and press
+Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
+is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and "New from
-template..." lists the item templates: pick one, then click a free tile to place it (Esc stops).
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items tab lists the item templates: pick one, then click a free tile to place it (Esc stops).
 Ctrl+S writes the item files as `merc-server dump-content` does (`items/NNNNNN-name.toml`,
 renamed when the name changes, removed when the item is deleted). One item per tile, none on
 tile 0,0: the server's `load-content` refuses anything else.

@@ -25,7 +25,7 @@
 #include "view/projection.h"
 #include "world/area_names.h"
 #include "world/chunk_writer.h"
-#include "world/item_flags.h"
+#include "world/named_flags.h"
 #include "world/light.h"
 #include "world/map_data.h"
 #include "world/map_flags.h"
@@ -937,12 +937,12 @@ TEST_CASE("the item flag names are the server's IF_ bits")
     const auto bits = header_bits("IF");
 
     REQUIRE(bits.size() == item_flag_table().size());
-    for (const ItemFlagInfo &f : item_flag_table()) {
+    for (const NamedFlag &f : item_flag_table()) {
         INFO(f.name);
         REQUIRE(bits.count(f.name));
         CHECK(bits.at(f.name) == f.bit);
     }
-    CHECK(unnamed_item_flags(1ull << 3 | 1ull << 50) == 1ull << 50);
+    CHECK(unnamed_flags(item_flag_table(), 1ull << 3 | 1ull << 50) == 1ull << 50);
 }
 
 TEST_CASE("the map flag names are the server's MF_ bits")
@@ -1134,4 +1134,16 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     }
     CHECK(ed.undo());
     CHECK(snapshot() == before);
+}
+
+TEST_CASE("the character flag names are the server's CF_ bits")
+{
+    const auto bits = header_bits("CF");
+
+    for (const NamedFlag &f : char_flag_table()) {
+        INFO(f.name);
+        REQUIRE(bits.count(f.name));
+        CHECK(bits.at(f.name) == f.bit);
+    }
+    CHECK(char_flag_table().size() >= 40);
 }

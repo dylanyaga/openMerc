@@ -17,15 +17,14 @@
 
 #include <cstdint>
 #include <vector>
+#include "app/item_panel.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
 
 struct PanelState {
-    bool picker_open = false;
-    bool picker_jump = false; /* show the tab picker_tab (set by Browse) */
-    int picker_tab = 0;       /* 0 floors on the map, 1 objects on the map, 2 all */
-    int picker_columns = 0;
+    int palette_tab = 0;                    /* All, Floors, Walls, Items, NPCs, Flags */
+    int palette_jump = 0;                   /* 1 + the tab to show next frame (set by Browse), 0 = none */
     std::vector<SpriteUse> floors, objects; /* the map's sprites by use */
     std::vector<int> all;                   /* every sprite with a file */
 };
@@ -36,16 +35,17 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
 /* the tool window: tool, layer, brush values, undo/redo, save. Returns true when Save was pressed. */
 bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state);
 
-/* the sprite picker window (when state.picker_open); a click sets the brush's sprite */
-void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state);
+/* the tool icons in a row; a click chooses the tool */
+void tool_icons(Editor &ed);
+
+/* the palette: tabs All, Floors, Walls, Items, NPCs, Flags. Sprites and flags go into the brush, an item template is
+   armed in `items`; returns the index of the NPC clicked in the list, or -1. show_mask: the map flags shown. */
+int palette(Editor &ed, MapData &map, SpriteStore &store, PanelState &state, ItemUi &items, NpcUi &npcs,
+            uint32_t &show_mask);
 
 struct ViewOptions;
 
-/* the Show window (when open): what the map draws (floors, objects, items, NPCs, walls hidden or see-through, the
-   light radius, grid, area names); flags_open is the Show flags window's switch */
-void show_window(bool &open, ViewOptions &o, bool &flags_open);
-
-/* the flags window (when open): a checkbox with a colour swatch per map flag; mask holds the bits shown on the map */
-void flags_window(bool &open, uint32_t &mask);
+/* what the map draws: floors, objects, items, NPCs, walls hidden or see-through, light, grid, area names, zones */
+void show_panel(ViewOptions &o, PanelState &state);
 
 #endif

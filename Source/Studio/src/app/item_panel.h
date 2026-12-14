@@ -35,9 +35,20 @@ struct ItemPanelResult {
     std::string message; /* something to tell the user */
 };
 
+struct NpcUi {
+    int selected = -1; /* index into map.npcs */
+    char filter[64] = {};
+    TomlTable form, base;
+    int form_for = -1;
+};
+
 /* the selected item's form and its buttons */
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
-/* the list of item templates; a click arms one */
-void template_picker(const MapData &map, ItemUi &ui);
+/* the selected NPC's form and its buttons */
+ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui);
+/* the list of item templates, filtered; a click arms one (ui.armed) */
+void template_list(const MapData &map, ItemUi &ui);
+/* the list of NPCs, filtered; returns the index clicked, or -1 */
+int npc_list(const MapData &map, NpcUi &ui);
 
 #endif

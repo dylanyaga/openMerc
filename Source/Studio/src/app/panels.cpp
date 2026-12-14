@@ -94,22 +94,6 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
 {
     Brush &b = ed.brush;
     bool save = false;
-    const struct {
-        Tool tool;
-        const char *name;
-        const char *key;
-    } tools[] = {{Tool::Select, "Select", "V"}, {Tool::Pencil, "Pencil", "B"}, {Tool::Rect, "Rectangle", "R"},
-                 {Tool::Fill, "Fill", "F"},     {Tool::Pick, "Pick", "I"},     {Tool::Item, "Items", "M"}};
-
-    for (const auto &t : tools) {
-        char label[32];
-
-        snprintf(label, sizeof(label), "%s (%s)", t.name, t.key);
-        if (ImGui::RadioButton(label, b.tool == t.tool)) {
-            b.tool = t.tool;
-        }
-    }
-    ImGui::Separator();
     ImGui::TextUnformatted("Paint");
     ImGui::RadioButton("Flags", (int *)&b.layer, (int)Layer::Flags);
     ImGui::SameLine();
@@ -158,9 +142,7 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
         ImGui::InputInt("##sprite", &b.sprite, 1, 10);
         b.sprite = std::clamp(b.sprite, 0, 65535);
         if (ImGui::Button("Browse sprites...")) {
-            state.picker_open = true;
-            state.picker_tab = b.layer == Layer::Floor ? 0 : 1;
-            state.picker_jump = true;
+            state.palette_jump = b.layer == Layer::Floor ? 2 : 3;
         }
         if (b.layer == Layer::Object) {
             ImGui::TextDisabled("0 removes the object");
@@ -215,53 +197,26 @@ bool tool_panel(Editor &ed, const MapData &map, SpriteStore &store, PanelState &
     }
     ImGui::EndDisabled();
     if (ed.dirty()) {
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "%d chunk and %d item files changed", ed.dirty_chunks(),
-                           ed.dirty_item_files());
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "%d chunk, %d item and %d NPC files changed", ed.dirty_chunks(),
+                           ed.dirty_item_files(), ed.dirty_npc_files());
     } else {
         ImGui::TextDisabled("no unsaved changes");
     }
     return save;
 }
 
-void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state)
+namespace {
+
+/* the sprites as a grid of pictures; a click takes one into the brush for the layer */
+void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer)
 {
-    if (!state.picker_open) {
-        return;
-    }
-    ImGui::SetNextWindowPos(ImVec2(290, 40), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(520, 560), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Sprites", &state.picker_open)) {
-        ImGui::End();
-        return;
-    }
-    static const char *const TABS[3] = {"Floors on the map", "Objects on the map", "All sprites"};
-
-    if (ImGui::BeginTabBar("##tabs")) {
-        for (int i = 0; i < 3; i++) {
-            if (ImGui::BeginTabItem(TABS[i], nullptr,
-                                    state.picker_jump && state.picker_tab == i ? ImGuiTabItemFlags_SetSelected : 0)) {
-                state.picker_tab = i;
-                ImGui::EndTabItem();
-            }
-        }
-        ImGui::EndTabBar();
-        state.picker_jump = false;
-    }
-    std::vector<int> numbers;
-    const std::vector<int> *list = &state.all;
-
-    if (state.picker_tab != 2) {
-        for (const SpriteUse &u : state.picker_tab == 0 ? state.floors : state.objects) {
-            numbers.push_back(u.sprite);
-        }
-        list = &numbers;
-    }
-    ImGui::Text("selected %d", ed.brush.sprite);
-    const float cell = 60;
+    Brush &b = ed.brush;
+    const float cell = 56;
     const int columns = std::max(1, (int)(ImGui::GetContentRegionAvail().x / (cell + ImGui::GetStyle().ItemSpacing.x)));
-    const int rows = ((int)list->size() + columns - 1) / columns;
+    const int rows = ((int)list.size() + columns - 1) / columns;
     ImGuiListClipper clip;
 
+    ImGui::Text("brush sprite %d", b.sprite);
     ImGui::BeginChild("##grid");
     clip.Begin(rows, cell + ImGui::GetStyle().ItemSpacing.y);
     while (clip.Step()) {
@@ -269,17 +224,19 @@ void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state)
             for (int col = 0; col < columns; col++) {
                 const int i = row * columns + col;
 
-                if (i >= (int)list->size()) {
+                if (i >= (int)list.size()) {
                     break;
                 }
-                const int nr = (*list)[(size_t)i];
+                const int nr = list[(size_t)i];
                 const Sprite *s = store.get(nr);
 
                 if (col) {
                     ImGui::SameLine();
                 }
                 ImGui::PushID(nr);
-                if (nr == ed.brush.sprite) {
+                const bool current = nr == b.sprite && b.layer == layer;
+
+                if (current) {
                     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.8f, 0.6f, 0.1f, 1));
                 }
                 bool hit;
@@ -291,11 +248,15 @@ void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state)
                 } else {
                     hit = ImGui::Button("?", ImVec2(cell, cell));
                 }
-                if (nr == ed.brush.sprite) {
+                if (current) {
                     ImGui::PopStyleColor();
                 }
                 if (hit) {
-                    ed.brush.sprite = nr;
+                    b.sprite = nr;
+                    b.layer = layer;
+                    if (b.tool != Tool::Pencil && b.tool != Tool::Rect && b.tool != Tool::Fill) {
+                        b.tool = Tool::Pencil;
+                    }
                 }
                 if (ImGui::IsItemHovered()) {
                     ImGui::SetTooltip("%d%s", nr, s ? "" : " (no picture)");
@@ -305,67 +266,191 @@ void sprite_picker(Editor &ed, SpriteStore &store, PanelState &state)
         }
     }
     ImGui::EndChild();
-    ImGui::End();
 }
 
-void flags_window(bool &open, uint32_t &mask)
-{
-    if (!open) {
-        return;
-    }
-    if (!ImGui::Begin("Show flags", &open, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::End();
-        return;
-    }
-    for (const FlagInfo &f : map_flag_table()) {
-        bool on = mask >> f.bit & 1;
+} // namespace
 
-        ImGui::PushID(f.bit);
-        ImGui::ColorButton("##c", ImVec4(f.r / 255.f, f.g / 255.f, f.b / 255.f, 1),
-                           ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoPicker, ImVec2(14, 14));
-        ImGui::SameLine();
-        if (ImGui::Checkbox(f.name, &on)) {
-            mask = on ? mask | (1u << f.bit) : mask & ~(1u << f.bit);
+int palette(Editor &ed, MapData &map, SpriteStore &store, PanelState &state, ItemUi &items, NpcUi &npcs,
+            uint32_t &show_mask)
+{
+    static const char *const TABS[6] = {"All", "Floors", "Walls", "Items", "NPCs", "Flags"};
+    int picked_npc = -1;
+
+    if (!ImGui::BeginTabBar("##palette")) {
+        return picked_npc;
+    }
+    for (int i = 0; i < 6; i++) {
+        if (ImGui::BeginTabItem(TABS[i], nullptr, state.palette_jump == i + 1 ? ImGuiTabItemFlags_SetSelected : 0)) {
+            state.palette_tab = i;
+            switch (i) {
+            case 0:
+                sprite_grid(ed, store, state.all, ed.brush.layer == Layer::Object ? Layer::Object : Layer::Floor);
+                break;
+            case 1:
+            case 2: {
+                std::vector<int> numbers;
+
+                for (const SpriteUse &u : i == 1 ? state.floors : state.objects) {
+                    numbers.push_back(u.sprite);
+                }
+                sprite_grid(ed, store, numbers, i == 1 ? Layer::Floor : Layer::Object);
+                break;
+            }
+            case 3:
+                template_list(map, items);
+                if (items.armed >= 0) {
+                    ed.brush.tool = Tool::Item;
+                }
+                break;
+            case 4:
+                picked_npc = npc_list(map, npcs);
+                break;
+            case 5:
+                ImGui::TextDisabled("click a flag to paint it; the box shows it on the map");
+                for (const FlagInfo &f : map_flag_table()) {
+                    bool on = show_mask >> f.bit & 1;
+                    const bool painting = ed.brush.layer == Layer::Flags && ed.brush.flag_bit == f.bit;
+
+                    ImGui::PushID(f.bit);
+                    if (ImGui::Checkbox("##show", &on)) {
+                        show_mask = on ? show_mask | (1u << f.bit) : show_mask & ~(1u << f.bit);
+                    }
+                    ImGui::SameLine();
+                    ImGui::ColorButton("##c", ImVec4(f.r / 255.f, f.g / 255.f, f.b / 255.f, 1),
+                                       ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoPicker, ImVec2(14, 14));
+                    ImGui::SameLine();
+                    if (ImGui::Selectable(f.name, painting)) {
+                        ed.brush.layer = Layer::Flags;
+                        ed.brush.flag_bit = f.bit;
+                        if (ed.brush.tool != Tool::Pencil && ed.brush.tool != Tool::Rect &&
+                            ed.brush.tool != Tool::Fill) {
+                            ed.brush.tool = Tool::Pencil;
+                        }
+                    }
+                    if (ImGui::IsItemHovered()) {
+                        ImGui::SetTooltip("%s", f.meaning);
+                    }
+                    ImGui::PopID();
+                }
+                break;
+            }
+            ImGui::EndTabItem();
         }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s", f.meaning);
+    }
+    ImGui::EndTabBar();
+    state.palette_jump = 0;
+    return picked_npc;
+}
+
+namespace {
+
+/* the tool's picture in the box p0 - p1 */
+void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
+{
+    const float w = p1.x - p0.x, h = p1.y - p0.y;
+    auto at = [&](float fx, float fy) {
+        return ImVec2(p0.x + w * fx, p0.y + h * fy);
+    };
+
+    switch (tool) {
+    case Tool::Select: /* the arrow */
+        d->AddTriangleFilled(at(0.28f, 0.15f), at(0.28f, 0.82f), at(0.78f, 0.58f), c);
+        d->AddLine(at(0.5f, 0.6f), at(0.68f, 0.88f), c, 3);
+        break;
+    case Tool::Region: /* the dashed rectangle */
+        for (int i = 0; i < 4; i++) {
+            const float a = 0.2f + 0.15f * (float)i * 1.0f, e = a + 0.09f;
+
+            d->AddLine(at(a, 0.2f), at(e, 0.2f), c, 2);
+            d->AddLine(at(a, 0.8f), at(e, 0.8f), c, 2);
+            d->AddLine(at(0.2f, a), at(0.2f, e), c, 2);
+            d->AddLine(at(0.8f, a), at(0.8f, e), c, 2);
+        }
+        break;
+    case Tool::Pencil:
+        d->AddLine(at(0.75f, 0.2f), at(0.3f, 0.65f), c, 4);
+        d->AddTriangleFilled(at(0.3f, 0.65f), at(0.2f, 0.85f), at(0.4f, 0.75f), c);
+        break;
+    case Tool::Rect:
+        d->AddRectFilled(at(0.2f, 0.28f), at(0.8f, 0.72f), c);
+        break;
+    case Tool::Fill: /* a bucket and a drop */
+        d->AddQuadFilled(at(0.2f, 0.4f), at(0.55f, 0.2f), at(0.8f, 0.5f), at(0.45f, 0.75f), c);
+        d->AddCircleFilled(at(0.82f, 0.74f), w * 0.09f, c);
+        break;
+    case Tool::Pick: /* the eyedropper */
+        d->AddLine(at(0.7f, 0.3f), at(0.3f, 0.7f), c, 4);
+        d->AddCircleFilled(at(0.76f, 0.24f), w * 0.1f, c);
+        d->AddTriangleFilled(at(0.3f, 0.7f), at(0.2f, 0.85f), at(0.15f, 0.8f), c);
+        break;
+    case Tool::Item: /* a crate */
+        d->AddRect(at(0.22f, 0.25f), at(0.78f, 0.78f), c, 0.f, 0, 2.f);
+        d->AddLine(at(0.22f, 0.45f), at(0.78f, 0.45f), c, 2);
+        d->AddLine(at(0.5f, 0.45f), at(0.5f, 0.78f), c, 2);
+        break;
+    }
+}
+
+} // namespace
+
+void tool_icons(Editor &ed)
+{
+    const struct {
+        Tool tool;
+        const char *name;
+        const char *key;
+    } tools[] = {{Tool::Select, "Select: click a tile, an item or an NPC; drag items and NPCs to move them", "V"},
+                 {Tool::Region, "Select a rectangle: cut, copy, paste, move (Ctrl+X, C, V, drag inside)", "X"},
+                 {Tool::Pencil, "Pencil", "B"},
+                 {Tool::Rect, "Rectangle fill", "R"},
+                 {Tool::Fill, "Flood fill", "F"},
+                 {Tool::Pick, "Pick the tile's value into the brush", "I"},
+                 {Tool::Item, "Place items from the templates", "M"}};
+    const float size = 36;
+
+    for (size_t i = 0; i < sizeof(tools) / sizeof(tools[0]); i++) {
+        const bool active = ed.brush.tool == tools[i].tool;
+
+        ImGui::PushID((int)i);
+        if (ImGui::InvisibleButton("##tool", ImVec2(size, size))) {
+            ed.brush.tool = tools[i].tool;
+        }
+        const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
+        ImDrawList *d = ImGui::GetWindowDrawList();
+        const bool hot = ImGui::IsItemHovered();
+
+        d->AddRectFilled(p0, p1,
+                         active ? IM_COL32(150, 110, 20, 255)
+                         : hot  ? IM_COL32(60, 60, 80, 255)
+                                : IM_COL32(35, 35, 48, 255));
+        d->AddRect(p0, p1, active ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
+        draw_icon(d, tools[i].tool, p0, p1, active ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255));
+        if (hot) {
+            ImGui::SetTooltip("%s (%s)", tools[i].name, tools[i].key);
         }
         ImGui::PopID();
-    }
-    ImGui::Separator();
-    if (ImGui::SmallButton("None")) {
-        mask = 0;
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton("All")) {
-        for (const FlagInfo &f : map_flag_table()) {
-            mask |= 1u << f.bit;
+        if (i + 1 < sizeof(tools) / sizeof(tools[0])) {
+            ImGui::SameLine(0, 4);
         }
     }
-    ImGui::End();
 }
 
-void show_window(bool &open, ViewOptions &o, bool &flags_open)
+void show_panel(ViewOptions &o, PanelState &state)
 {
-    if (!open) {
-        return;
-    }
-    ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 220, 380), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Show", &open, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::End();
-        return;
-    }
     ImGui::Checkbox("Floors", &o.show_floors);
+    ImGui::SameLine(110);
     ImGui::Checkbox("Walls and objects", &o.show_objects);
     ImGui::Checkbox("Items", &o.show_items);
+    ImGui::SameLine(110);
     ImGui::Checkbox("NPCs (C)", &o.show_npcs);
     ImGui::Separator();
     ImGui::Checkbox("Hide walls (H)", &o.hide_walls);
     ImGui::Checkbox("Transparent walls (T)", &o.transparent_walls);
-    ImGui::Checkbox("Light radius (O)", &o.light_radius);
+    ImGui::Checkbox("Light (O)", &o.light_radius);
     ImGui::Checkbox("Grid (G, zoom 1 and up)", &o.grid);
     ImGui::Checkbox("Area names (N)", &o.area_names);
     ImGui::Checkbox("Zones", &o.zone_overlay);
-    ImGui::Checkbox("Flags (L)", &flags_open);
-    ImGui::End();
+    if (ImGui::Button("Flag tints (L)")) {
+        state.palette_jump = 6;
+    }
 }

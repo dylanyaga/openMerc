@@ -11,23 +11,24 @@
 
  **************************************************************************/
 
-/* The item flag bits (Server/src/core/data.h IF_*): names for the item form's checkboxes. */
-#ifndef STUDIO_ITEM_FLAGS_H
-#define STUDIO_ITEM_FLAGS_H
+/* The item and character flag bits (Server/src/core/data.h IF_*, CF_*): names for the forms' checkboxes. */
+#ifndef STUDIO_NAMED_FLAGS_H
+#define STUDIO_NAMED_FLAGS_H
 
 #include <cstdint>
 #include <vector>
 
-struct ItemFlagInfo {
+struct NamedFlag {
     int bit;
     const char *name;
     const char *meaning;
 };
 
 /* the named bits in order */
-const std::vector<ItemFlagInfo> &item_flag_table();
+const std::vector<NamedFlag> &item_flag_table();
+const std::vector<NamedFlag> &char_flag_table();
 
 /* the bits of `flags` that have no name */
-uint64_t unnamed_item_flags(uint64_t flags);
+uint64_t unnamed_flags(const std::vector<NamedFlag> &table, uint64_t flags);
 
 #endif

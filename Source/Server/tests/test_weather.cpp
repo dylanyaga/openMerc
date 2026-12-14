@@ -28,6 +28,9 @@
 #include "game/world/weather.h"
 #include "app/game.h"
 #include "core/server.h"
+#include "net/connection.h"
+#include "game/commands/commands.h"
+#include "characterize.h"
 
 namespace {
 
@@ -292,4 +295,40 @@ TEST_CASE("weather: the wind is harder under a storm")
         soft += s > 500 ? clear.wind().strength : 0;
     }
     CHECK(hard > soft + 2500 * 10); /* at least 10 points on average */
+}
+
+TEST_CASE("weather: #weather as a god sets a zone's weather")
+{
+    OpenWorld w;
+    const int litan = 1344;
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    ear.c.state = LoginState::normal;
+    Character c(litan);
+    c->flags |= CF_GOD | CF_PLAYER;
+
+    auto said = [&](const char *line) {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%s", line);
+        c->data[CHD_SAYCOUNT] = 0;
+        capture_stderr([&] { c.command(buf); });
+        return ear.text();
+    };
+    Zone z;
+    z.id = 1;
+    z.name = "Forest";
+    game().zones.list.push_back(z);
+
+    const std::string t = said("weather 1 snow 90");
+    INFO(t);
+    CHECK(t.find("new weather") != std::string::npos);
+    REQUIRE(game().weather.find(1) != nullptr);
+    CHECK(game().weather.find(1)->target.at(ZE_SNOW) == 90);
+
+    said("weather 1 fog 30 rain 50");
+    CHECK(game().weather.find(1)->target.size() == 2);
+    said("weather 1 clear");
+    CHECK(game().weather.find(1)->target.empty());
+    CHECK(said("weather").find("It is ") != std::string::npos);
+    CHECK(said("weather 1 hail 5").find("Unknown weather") != std::string::npos);
 }

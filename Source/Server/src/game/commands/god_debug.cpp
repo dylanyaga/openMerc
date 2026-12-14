@@ -176,7 +176,7 @@ const ChatCommand stat_command{
 
 static void run_weather(Character c, CommandArgs &a)
 {
-    if (!a.args[1]) { /* what there is */
+    if (!*a.arg[1]) { /* what there is */
         c.log(2, "It is %s.\n", season_name(season_of(globals()->mdday)));
         for (const Zone &z : game().zones.list) {
             const Weather::State *st = game().weather.find(z.id);
@@ -204,7 +204,7 @@ static void run_weather(Character c, CommandArgs &a)
     }
     std::vector<std::pair<int, int>> targets;
 
-    for (int n = 2; n + 1 < 10 && a.args[n] && a.args[n + 1]; n += 2) {
+    for (int n = 2; n + 1 < 10 && *a.arg[n] && *a.arg[n + 1]; n += 2) {
         const int kind = zone_effect_kind(a.arg[n]), strength = atoi(a.arg[n + 1]);
 
         if (!kind || strength < 0 || strength > 100) {
@@ -213,7 +213,7 @@ static void run_weather(Character c, CommandArgs &a)
         }
         targets.push_back({kind, strength});
     }
-    if (a.args[2] && strcasecmp(a.arg[2], "clear") != 0 && targets.empty()) {
+    if (*a.arg[2] && strcasecmp(a.arg[2], "clear") != 0 && targets.empty()) {
         c.log(0, "Say #weather <zone> clear, or the kinds and strengths.\n");
         return;
     }

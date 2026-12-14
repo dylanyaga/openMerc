@@ -19,7 +19,7 @@
 enum SwayGroup {
     SWAY_NONE = 0,
     SWAY_TREE = 1,
-    SWAY_BUSH = 2,
+    SWAY_BUSH = 2, /* no sprite is listed yet: shorter crowns without a trunk */
     SWAY_PLANT = 3
 };
 
@@ -41,10 +41,9 @@ constexpr int sway_group(int sprite)
     case 882:
     case 1114: /* conifers */
     case 1116: /* bare tree */
-        return SWAY_TREE;
     case 1112:
-    case 880: /* bushes and hedges */
-        return SWAY_BUSH;
+    case 880: /* more round trees */
+        return SWAY_TREE;
     case 350:
     case 352:
     case 354:

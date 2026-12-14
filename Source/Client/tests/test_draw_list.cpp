@@ -644,7 +644,7 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls and a
         return 99u;
     };
     CHECK(group_of(l, 1238) == SWAY_TREE);
-    CHECK(group_of(l, 1112) == SWAY_BUSH);
+    CHECK(group_of(l, 1112) == SWAY_TREE); /* a round tree with a trunk, once taken for a bush */
     CHECK(group_of(l, 336) == SWAY_PLANT);
     CHECK(group_of(l, 20000) == 0);
 

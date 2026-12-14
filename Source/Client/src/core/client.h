@@ -20,7 +20,9 @@
 
 #define VERSION 0x020E06
 
-#define MAXSPRITE 2000 + (32 * 1024)
+#define MAXSPRITE                                                                                                      \
+    (64 *                                                                                                              \
+     1024) /* sprite numbers 0..65535: what a tile or an item can hold (the numbers 34768 and up are kept for new sprites) */
 
 /* the classic interface's size (the frame sprite 1 and every position in
    engine.cpp/input.cpp); the canvas is MAXX x MAXY (render.h) */

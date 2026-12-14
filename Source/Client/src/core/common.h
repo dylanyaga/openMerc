@@ -112,7 +112,7 @@ struct cmap {
     unsigned short x, y; // position
 
     // for background
-    short int ba_sprite; // background image
+    unsigned short ba_sprite; // background image
     unsigned char light;
     unsigned char lamp; // the level the tile's own light makes (no day), 15 = none; see Tile.light
     unsigned int flags;
@@ -129,8 +129,8 @@ struct cmap {
     unsigned char ch_proz;
 
     // for item
-    short int it_sprite;     // basic sprite of item
-    unsigned char it_status; // for items with animation (burning torches etc)
+    unsigned short it_sprite; // basic sprite of item
+    unsigned char it_status;  // for items with animation (burning torches etc)
 
     // for local computation -- client only:
     int back; // background

@@ -685,7 +685,7 @@ int main(int argc, char **argv)
                 }
                 brush.use_layer(brush.layer);
                 if (world_layer != world_layer_seen) {
-                    world_layer_seen = world_layer;
+                    world_layer_seen = world_layer; /* the selection stays: only what the next one takes changes */
                     apply_world_mask();
                     if (world_layer == WorldLayer::Items) { /* choosing a layer shows it (it can be hidden again) */
                         view.options.show_items = true;
@@ -693,7 +693,6 @@ int main(int argc, char **argv)
                     if (world_layer == WorldLayer::Npcs) {
                         view.options.show_npcs = true;
                     }
-                    sel_ui.sel.clear();
                 }
             } else {
                 brush.layer = workspace_info(workspace).layer;
@@ -815,7 +814,9 @@ int main(int argc, char **argv)
             if (ImGui::Begin("##left", nullptr, panel_flags)) {
                 save_pressed = toolbar(editor);
                 ImGui::Separator();
-                tool_icons(editor, icons, workspace);
+                tool_icons(editor, icons, workspace,
+                           workspace == Workspace::Terrain &&
+                                   (world_layer == WorldLayer::Items || world_layer == WorldLayer::Npcs));
                 ImGui::Separator();
                 const bool selecting =
                         brush.tool == Tool::Select || brush.tool == Tool::Region || brush.tool == Tool::Wand;
@@ -824,6 +825,10 @@ int main(int argc, char **argv)
                 case Workspace::Terrain:
                     world_layers(world_layer);
                     ImGui::Separator();
+                    if (selecting) { /* what a click or a rectangle takes: any layers together */
+                        select_options(sel_ui, true);
+                        ImGui::Separator();
+                    }
                     if (world_layer == WorldLayer::Items) {
                         items_panel(editor, map, item_ui);
                         break;
@@ -839,10 +844,6 @@ int main(int argc, char **argv)
                             }
                         }
                         break;
-                    }
-                    if (brush.tool == Tool::Region) {
-                        select_options(sel_ui, true);
-                        ImGui::Separator();
                     }
                     if (!selecting && brush.tool != Tool::Pick) {
                         terrain_panel(editor, store, panels);
@@ -955,7 +956,9 @@ int main(int argc, char **argv)
                 switch (workspace) {
                 case Workspace::Terrain:
                     selection();
-                    if (world_layer == WorldLayer::Items) {
+                    if (sel_ui.sel.npcs.size() > 1) { /* several NPCs can be edited together on any layer */
+                        npc_form();
+                    } else if (world_layer == WorldLayer::Items) {
                         item_form();
                     } else if (world_layer == WorldLayer::Npcs) {
                         if (npc_ui.selected >= 0 || sel_ui.sel.npcs.size() > 1) {

@@ -715,7 +715,7 @@ ToolIcons::~ToolIcons()
     }
 }
 
-void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws)
+void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_only_off)
 {
     struct Entry {
         Tool tool;
@@ -749,11 +749,16 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws)
             continue;
         }
         const bool active = ed.brush.tool == e->tool;
+        /* what paints or picks tiles has nothing to do on the Items and NPCs layers */
+        const bool off = tiles_only_off && (e->tool == Tool::Pencil || e->tool == Tool::Rect || e->tool == Tool::Fill ||
+                                            e->tool == Tool::Pick || e->tool == Tool::Wand);
 
         ImGui::PushID(n);
-        if (ImGui::InvisibleButton("##tool", ImVec2(size, size))) {
+        ImGui::BeginDisabled(off);
+        if (ImGui::InvisibleButton("##tool", ImVec2(size, size)) && !off) {
             ed.brush.tool = e->tool;
         }
+        ImGui::EndDisabled();
         const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
         ImDrawList *d = ImGui::GetWindowDrawList();
         const bool hot = ImGui::IsItemHovered();
@@ -763,7 +768,9 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws)
                          : hot  ? IM_COL32(60, 60, 80, 255)
                                 : IM_COL32(35, 35, 48, 255));
         d->AddRect(p0, p1, active ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
-        const ImU32 ink = active ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255);
+        const ImU32 ink = off      ? IM_COL32(95, 95, 105, 255)
+                          : active ? IM_COL32(255, 240, 200, 255)
+                                   : IM_COL32(210, 210, 225, 255);
 
         if (icons.texture[e->icon]) { /* a picture from the icons folder, tinted like the drawn ones */
             d->AddImage((ImTextureID)(uintptr_t)icons.texture[e->icon], ImVec2(p0.x + 4, p0.y + 4),
@@ -771,8 +778,12 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws)
         } else {
             draw_icon(d, e->tool, p0, p1, ink);
         }
-        if (hot) {
-            ImGui::SetTooltip("%s (%s)", e->name, e->key);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+            if (off) {
+                ImGui::SetTooltip("%s: not for items and NPCs", e->name);
+            } else {
+                ImGui::SetTooltip("%s (%s)", e->name, e->key);
+            }
         }
         ImGui::PopID();
         if (n + 1 < info.tool_count) {
@@ -911,9 +922,25 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
 void select_options(SelectUi &ui, bool layers)
 {
     if (layers) {
+        /* four layers, any of them together; Floor and Wall/Object are the two parts of a tile */
+        bool floor = ui.mask.tiles && (ui.mask.parts & PART_FLOOR),
+             object = ui.mask.tiles && (ui.mask.parts & PART_OBJECT);
+
         ImGui::TextDisabled("selects");
         ImGui::SameLine();
-        ImGui::Checkbox("Tiles##sel", &ui.mask.tiles);
+        const bool a = ImGui::Checkbox("Floor##sel", &floor);
+
+        ImGui::SameLine();
+        const bool b = ImGui::Checkbox("Wall/Object##sel", &object);
+
+        if (a || b) {
+            ui.mask.tiles = floor || object;
+            ui.mask.parts = (floor ? PART_FLOOR : 0u) | (object ? PART_OBJECT : 0u);
+            if (!ui.mask.tiles) {
+                ui.mask.parts = PART_FLOOR;
+            }
+        }
+        ImGui::TextDisabled("        ");
         ImGui::SameLine();
         ImGui::Checkbox("Items##sel", &ui.mask.items);
         ImGui::SameLine();

@@ -23,6 +23,15 @@ bool passes(const Tile &t, const SelectMask &mask)
     return !mask.flags || (t.flags & mask.flags) != 0;
 }
 
+/* whether the tile itself is taken: with only Wall/Object checked, a tile joins only when it has one */
+bool takes_tile(const Tile &t, const SelectMask &mask)
+{
+    if (!mask.tiles) {
+        return false;
+    }
+    return (mask.parts & PART_FLOOR) || !(mask.parts & PART_OBJECT) || t.fsprite != 0;
+}
+
 } // namespace
 
 Selection Editor::select_rect(int x0, int y0, int x1, int y1, const SelectMask &mask) const
@@ -38,7 +47,7 @@ Selection Editor::select_rect(int x0, int y0, int x1, int y1, const SelectMask &
             if (!passes(map.at(x, y), mask)) {
                 continue;
             }
-            if (mask.tiles) {
+            if (takes_tile(map.at(x, y), mask)) {
                 s.tiles.insert(y * MAP_SIZE + x);
             }
             for (int i = map.item_at(x, y); mask.items && i >= 0; i = map.items[(size_t)i].next) {
@@ -88,7 +97,7 @@ Selection Editor::select_at(int x, int y, const SelectMask &mask) const
     if (!MapData::inside(x, y) || !passes(map.at(x, y), mask)) {
         return s;
     }
-    if (mask.tiles) {
+    if (takes_tile(map.at(x, y), mask)) {
         s.tiles.insert(y * MAP_SIZE + x);
     }
     if (mask.items && map.item_at(x, y) >= 0) {

@@ -60,7 +60,7 @@ struct ToolIcons {
 };
 
 /* the workspace's tool icons in a row; a click chooses the tool */
-void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws);
+void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_only_off = false);
 
 /* undo, redo, save and what is unsaved: the same in every workspace. Returns true when Save was pressed. */
 bool toolbar(Editor &ed);

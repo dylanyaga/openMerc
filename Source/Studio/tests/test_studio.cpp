@@ -1314,6 +1314,30 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
     CHECK(map.at(11, 10).sprite == 11);
 }
 
+TEST_CASE("a rectangle with only Wall/Object checked takes just the tiles that have one")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+
+    map.tiles[(size_t)(20 + 20 * MAP_SIZE)].fsprite = 0;
+    map.tiles[(size_t)(21 + 20 * MAP_SIZE)].fsprite = 77;
+    SelectMask mask;
+
+    mask.items = mask.npcs = false;
+    mask.parts = PART_OBJECT;
+    Selection s = ed.select_rect(20, 20, 21, 20, mask);
+
+    CHECK(s.tiles.size() == 1);
+    CHECK(s.tiles.count(21 + 20 * MAP_SIZE) == 1);
+    mask.parts = PART_FLOOR | PART_OBJECT; /* both checked: every tile */
+    CHECK(ed.select_rect(20, 20, 21, 20, mask).tiles.size() == 2);
+    mask.parts = PART_FLOOR;
+    CHECK(ed.select_rect(20, 20, 21, 20, mask).tiles.size() == 2);
+}
+
 TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
 {
     MapData map;

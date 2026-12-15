@@ -687,6 +687,16 @@ int main(int argc, char **argv)
                 if (world_layer != world_layer_seen) {
                     world_layer_seen = world_layer; /* the selection stays: only what the next one takes changes */
                     apply_world_mask();
+                    /* a template picked on one layer is put down by that layer only */
+                    if (world_layer != WorldLayer::Items) {
+                        item_ui.armed = -1;
+                    }
+                    if (world_layer != WorldLayer::Npcs) {
+                        npc_ui.armed = -1;
+                    }
+                    if (brush.tool == Tool::Item && item_ui.armed < 0 && npc_ui.armed < 0) {
+                        brush.tool = Tool::Select;
+                    }
                     if (world_layer == WorldLayer::Items) { /* choosing a layer shows it (it can be hidden again) */
                         view.options.show_items = true;
                     }

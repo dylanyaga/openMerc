@@ -539,6 +539,9 @@ TEST_CASE("content: the fresh world made from content/ dumps back to exactly con
             continue;
         }
         fs::path rel = fs::relative(e.path(), "content");
+        if (rel.string().rfind(".studio-backup", 0) == 0) {
+            continue; /* Studio's copies of what it saved over are not content */
+        }
         INFO(rel.string() << ": init (load-content, populate) must not change the content");
         REQUIRE(fs::exists(committed / rel));
         CHECK(read_file(e.path()) == read_file(committed / rel));
@@ -546,7 +549,8 @@ TEST_CASE("content: the fresh world made from content/ dumps back to exactly con
     }
     size_t m = 0;
     for (const auto &e : fs::recursive_directory_iterator(committed)) {
-        m += e.is_regular_file() && e.path().extension() == ".toml"; /* not README.md */
+        m += e.is_regular_file() && e.path().extension() == ".toml" /* not README.md */ &&
+             fs::relative(e.path(), committed).string().rfind(".studio-backup", 0) != 0;
     }
     CHECK(m == n);
 }

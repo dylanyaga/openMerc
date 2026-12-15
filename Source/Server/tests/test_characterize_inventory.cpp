@@ -220,7 +220,7 @@ TEST_CASE("rules: giving gold and items, holy water on the undead, a full hand, 
             forget_made_up(taker);
         }
     });
-    CHECK(d.h == 8752571275556528864ULL);
+    CHECK(d.h == 9529802766991539552ULL);
 }
 
 TEST_CASE("rules: storing the hand, wearing items: requirements, placement, two-handers, personal items")

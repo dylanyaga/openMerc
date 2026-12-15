@@ -22,6 +22,7 @@
 #include "game/sway.h"
 #include "game/panel_draw.h"
 #include "app/client_root.h"
+#include "Common/look.h"
 
 void set_look_proz(unsigned short nr, unsigned short id, int proz);
 
@@ -287,12 +288,12 @@ void Gatherer::object(int x, int y)
         tmp |= 512;
     }
 
-    if (client().settings.do_shadow) {
+    if (client().settings.do_shadow && !(t.ch_tint & LOOK_NOSHADOW)) {
         cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
     csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
     list.items.back().alpha = t.ch_alpha;
-    list.items.back().tint = t.ch_tint;
+    list.items.back().tint = t.ch_tint & LOOK_COLOUR_MASK;
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
         cadd(DrawItem::Reflect, t.obj2, t.light | tmp, x, y, cxo, cyo);
         list.items.back().wet = client().world.puddles.at(m);

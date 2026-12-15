@@ -28,6 +28,7 @@
 #include "core/compat.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "Common/look.h"
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
@@ -604,7 +605,7 @@ TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut 
     CHECK(tiles[5].it_alpha == 128);
     CHECK(tiles[5].ch_alpha == 255);
     CHECK(tiles[5].it_tint == 0x00ff00u);
-    CHECK(tiles[5].ch_tint == 0x123456u);
+    CHECK(tiles[5].ch_tint == (0x123456u | LOOK_NOSHADOW)); /* bits 25..31 are cut; bit 24 is "no shadow" */
     CHECK(tiles[6].it_alpha == 7);
     CHECK(tiles[6].ch_tint == 0xabcdefu);
     client().world.map = nullptr;
@@ -1224,7 +1225,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "554699e9f4b1097e");
+    CHECK(std::string(hex) == "04c5c93523f31365");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

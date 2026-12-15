@@ -28,6 +28,7 @@
 
 #pragma hdrstop
 #include "core/common.h"
+#include "Common/look.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
@@ -242,7 +243,7 @@ static int sv_message(unsigned char *buf)
                 m.ch_alpha = (unsigned char)std::min<uint32_t>(t.ch_alpha, 255);
             }
             if (t.has_ch_tint) {
-                m.ch_tint = t.ch_tint & 0xFFFFFF;
+                m.ch_tint = t.ch_tint & (LOOK_COLOUR_MASK | LOOK_NOSHADOW);
             }
             if (t.has_light) {
                 m.light = (unsigned char)(t.light & 15);

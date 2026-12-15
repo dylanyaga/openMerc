@@ -376,6 +376,7 @@ typedef struct _merc_Tile {
     uint32_t it_tint;
     bool has_ch_alpha;
     uint32_t ch_alpha;
+    /* bits 0..23 of ch_tint are the colour; bit 24 (LOOK_NOSHADOW in Common/look.h) says the character casts no shadow */
     bool has_ch_tint;
     uint32_t ch_tint;
 } merc_Tile;

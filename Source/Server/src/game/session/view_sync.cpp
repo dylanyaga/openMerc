@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "app/game.h"
+#include "Common/look.h"
 #include "core/server.h"
 #include "net/connection.h"
 #include "game/session/view_sync.h"
@@ -1250,7 +1251,7 @@ void ViewArea::update(Connection &c) const
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();
                 smap[n].ch_alpha = Character(co)->alpha;
-                smap[n].ch_tint = Character(co)->tint;
+                smap[n].ch_tint = Character(co)->tint | (Character(co).has(CF_NOSHADOW) ? LOOK_NOSHADOW : 0u);
                 if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
                     smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
                 } else {

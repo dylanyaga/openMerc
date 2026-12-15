@@ -8,7 +8,7 @@ description         = "This is, quite obviously, a ghost."
 description_tail    = ". He looks like a scientist.\u0000ngers.\u0000us.\u0000little social, however.  She's always available to help people.\u0000\u0000\u0000\u0000EACH!"
 kindred             = 8
 sprite              = 9168
-flags               = 16
+flags               = 140737488355344
 alignment           = -1000
 attrib              = [
   [11, 0, 60, 5, 0, 0],

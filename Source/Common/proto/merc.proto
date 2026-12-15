@@ -216,6 +216,7 @@ message Tile {
     optional uint32 it_alpha = 12;
     optional uint32 it_tint = 13;
     optional uint32 ch_alpha = 14;
+    // bits 0..23 of ch_tint are the colour; bit 24 (LOOK_NOSHADOW in Common/look.h) says the character casts no shadow
     optional uint32 ch_tint = 15;
 }
 message Tiles { repeated Tile tile = 1; }

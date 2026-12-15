@@ -122,4 +122,5 @@
     X(UPDATE, 43, "client side update needed")                                                                         \
     X(SAVEME, 44, "save this player to disk")                                                                          \
     X(GREATERGOD, 45, "greater god")                                                                                   \
-    X(GREATERINV, 46, "no one sees me, ever")
+    X(GREATERINV, 46, "no one sees me, ever")                                                                          \
+    X(NOSHADOW, 47, "casts no shadow (ghosts and other things that float)")

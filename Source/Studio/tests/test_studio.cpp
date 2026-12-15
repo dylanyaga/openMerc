@@ -2510,3 +2510,41 @@ TEST_CASE("a pack with a bad index or a cut-short file is read without harm")
     CHECK(p[1] == 0xff0000ff); /* red, opaque (RGBA32: R in the low byte) */
     SDL_DestroySurface(a);
 }
+
+TEST_CASE("ground families: every sprite ground_variant can return is in its family, and only bases have variants")
+{
+    std::set<int> bases;
+
+    for (const GroundFamily &g : ground_families()) {
+        bases.insert(g.base);
+        CHECK(g.sprites.front() == g.base);
+        for (int roll = 0; roll < 9; roll++) {
+            for (int x = 0; x < 3; x++) {
+                for (int y = 0; y < 3; y++) {
+                    const int got = ground_variant(g.base, x, y, [roll](int n) { return std::min(roll, n - 1); });
+
+                    CHECK(std::count(g.sprites.begin(), g.sprites.end(), got) == 1);
+                }
+            }
+        }
+        for (int s : g.sprites) { /* a variant is not a base: painting it stays as it is */
+            if (s != g.base) {
+                CHECK(ground_variant(s, 0, 0, [](int) { return 1; }) == s);
+                CHECK(ground_family_of(s) == &g);
+            }
+        }
+    }
+    CHECK(bases == std::set<int>{1003, 542, 551, 133, 142, 170, 704, 950, 959, 16670, 16933});
+    CHECK(ground_family_of(1) == nullptr);
+    /* the rolls cover the whole family: every sprite of a random family comes out for some roll */
+    for (const GroundFamily &g : ground_families()) {
+        if (g.at_random) {
+            std::set<int> seen;
+
+            for (int roll = 0; roll < 9; roll++) {
+                seen.insert(ground_variant(g.base, 0, 0, [roll](int n) { return std::min(roll, n - 1); }));
+            }
+            CHECK(seen.size() == g.sprites.size());
+        }
+    }
+}

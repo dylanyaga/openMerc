@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "app/panels.h"
+#include "Common/ground.h"
 
 #include <algorithm>
 #include <cctype>
@@ -187,6 +188,16 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                     }
                     b.layer = layer;
                 }
+                if (layer == Layer::Floor) { /* the first sprite of a family of look-alikes */
+                    if (const GroundFamily *family = ground_family_of(nr); family && family->base == nr) {
+                        const ImVec2 at = ImGui::GetItemRectMin();
+
+                        ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 14, at.y + 14),
+                                                                  IM_COL32(20, 90, 160, 220));
+                        ImGui::GetWindowDrawList()->AddText(ImVec2(at.x + 3, at.y + 1), IM_COL32(255, 255, 255, 255),
+                                                            "V");
+                    }
+                }
                 if (ImGui::IsItemHovered()) {
                     sprite_cell_tooltip(nr, s);
                 }
@@ -319,10 +330,27 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     if (b.layer == Layer::Object) {
         ImGui::TextDisabled("0 removes the object");
     } else {
+        const GroundFamily *family = ground_family_of(b.sprite);
+        const bool base = family && family->base == b.sprite;
+
+        ImGui::BeginDisabled(!base && b.pool.size() < 2);
         ImGui::Checkbox("Variants", &b.variants);
-        if (ImGui::IsItemHovered()) {
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
             ImGui::SetTooltip("Grass, street, parquet, stone, jungle... put down one of their look-alikes,\nas the "
-                              "game's build mode does");
+                              "game's build mode does. Only the first sprite of such a family does this (marked V in "
+                              "the palette).");
+        }
+        if (b.pool.size() > 1) {
+            ImGui::TextDisabled("a set of sprites: each that starts a family turns into one of its variants");
+        } else if (!family) {
+            ImGui::TextDisabled("this sprite has no variants");
+        } else if (!base) {
+            ImGui::TextDisabled("a variant of %s %d: paint with %d to get the family", family->name, family->base,
+                                family->base);
+        } else {
+            ImGui::TextDisabled("%s: %d variants%s", family->name, (int)family->sprites.size(),
+                                family->at_random ? "" : ", in a pattern that follows the tile");
         }
     }
     ImGui::EndGroup();

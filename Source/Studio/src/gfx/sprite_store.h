@@ -16,6 +16,7 @@
 #define STUDIO_SPRITE_STORE_H
 
 #include <SDL3/SDL.h>
+#include <cstdint>
 #include <vector>
 #include "gfx/sprite_files.h"
 
@@ -23,6 +24,13 @@ struct Sprite {
     SDL_Texture *texture = nullptr;
     int w = 0, h = 0;
     bool tried = false;
+    std::vector<uint8_t> alpha; /* w * h bytes: the picture's opacity, for telling what the cursor points at */
+
+    /* whether pixel (x, y) of the picture is (mostly) opaque; false outside it */
+    bool opaque_at(int x, int y) const
+    {
+        return x >= 0 && y >= 0 && x < w && y < h && alpha[(size_t)y * (size_t)w + (size_t)x] > 40;
+    }
 };
 
 class SpriteStore {

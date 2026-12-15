@@ -278,14 +278,32 @@ bool toolbar(Editor &ed)
     return save;
 }
 
+bool world_layers(WorldLayer &layer)
+{
+    static const char *const NAMES[] = {"Floor", "Wall", "Items", "NPCs"};
+    static const char *const WHAT[] = {"paint and select ground tiles", "paint and select walls and objects",
+                                       "place, select and edit placed items (shows them)",
+                                       "place, select and edit NPCs (shows them)"};
+    const WorldLayer before = layer;
+
+    for (int i = 0; i < 4; i++) {
+        if (i) {
+            ImGui::SameLine();
+        }
+        if (ImGui::RadioButton(NAMES[i], (int)layer == i)) {
+            layer = (WorldLayer)i;
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s", WHAT[i]);
+        }
+    }
+    return layer != before;
+}
+
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
 {
     Brush &b = ed.brush;
 
-    ImGui::RadioButton("Floor", (int *)&b.layer, (int)Layer::Floor);
-    ImGui::SameLine();
-    ImGui::RadioButton("Wall or object", (int *)&b.layer, (int)Layer::Object);
-    b.use_layer(b.layer);
     const Sprite *s = store.get(b.sprite);
 
     if (s) {

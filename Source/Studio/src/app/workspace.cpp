@@ -40,13 +40,13 @@ SelectMask layers(bool tiles, bool items, bool npcs)
 
 const WorkspaceInfo TABLE[WORKSPACES] = {
         {Workspace::Terrain,
-         "Terrain",
-         "Floors, walls and objects: paint the ground and what stands on it",
+         "World",
+         "The world's map: floors, walls, objects, items and NPCs, chosen by layer",
          {Tool::Select, Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick, Tool::Region},
          6,
          true,
          Layer::Floor,
-         layers(true, true, false),
+         layers(true, false, false),
          preset(true, true, true, true)},
         {Workspace::Flags,
          "Flags",

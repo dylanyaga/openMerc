@@ -151,6 +151,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     clamp_camera(camera, MAP_SIZE);
 
     hover_x = hover_y = -1;
+    hover_object = false;
     if (mouse_free && inside) {
         int tx, ty;
 
@@ -158,12 +159,76 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
         if (MapData::inside(tx, ty)) {
             hover_x = tx;
             hover_y = ty;
+            if (pointing != Pointing::Tile && pointing != Pointing::Pointer && !showing_overview()) {
+                find_object_under(mouse, mid);
+            }
             if (select_on_click && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
                 ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x == 0 && !dragging) {
-                selected_x = tx;
-                selected_y = ty;
+                selected_x = hover_x;
+                selected_y = hover_y;
             }
         }
+    }
+}
+
+/* the sprite the cursor is on, of the kind `pointing` asks for: of the tiles around the one under the cursor, those
+   whose sprite covers the cursor with an opaque pixel; the one the map draws last (in front) wins */
+void MapView::find_object_under(Vec mouse, Vec mid)
+{
+    const double z = camera.zoom;
+    int best_x = -1, best_y = -1;
+    SDL_FRect best_box = {0, 0, 0, 0};
+
+    for (int y = hover_y - 2; y <= hover_y + 8; y++) {
+        for (int x = hover_x - 8; x <= hover_x + 2; x++) {
+            if (!MapData::inside(x, y)) {
+                continue;
+            }
+            const Tile &t = map.at(x, y);
+            int nr = 0;
+
+            if (pointing == Pointing::Walls) {
+                nr = options.show_objects ? t.fsprite : 0;
+                if (nr && options.hide_walls && is_wall(nr, t.flags)) {
+                    nr = hidden_wall_sprite(nr);
+                }
+            } else if (pointing == Pointing::Items) {
+                const int it = options.show_items && !t.fsprite ? map.item_at(x, y) : -1;
+
+                nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
+            } else if (options.show_npcs && !map.npc_at.empty()) {
+                const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
+
+                nr = n >= 0 && map.npcs[(size_t)n].sprite
+                             ? map.npcs[(size_t)n].sprite + idle_sprite_offset(map.npcs[(size_t)n].dir)
+                             : 0;
+            }
+            const Sprite *s = nr ? store.get(nr) : nullptr;
+
+            if (!s) {
+                continue;
+            }
+            const Vec an = camera.to_screen(tile_anchor(x, y), mid);
+            const float w = (float)(s->w * z), h = (float)(s->h * z);
+            const float sx = (float)an.x - w / 2, sy = (float)an.y - h;
+
+            if (mouse.x < sx || mouse.y < sy || mouse.x >= sx + w || mouse.y >= sy + h ||
+                !s->opaque_at((int)((mouse.x - sx) / z), (int)((mouse.y - sy) / z))) {
+                continue;
+            }
+            /* later in the draw order = nearer: lower y, then higher x */
+            if (best_x < 0 || y < best_y || (y == best_y && x > best_x)) {
+                best_x = x;
+                best_y = y;
+                best_box = {sx, sy, w, h};
+            }
+        }
+    }
+    if (best_x >= 0) {
+        hover_x = best_x;
+        hover_y = best_y;
+        hover_box = best_box;
+        hover_object = true;
     }
 }
 
@@ -618,7 +683,16 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
     };
 
     outline(selected_x, selected_y, 255, 220, 0);
-    outline(hover_x, hover_y, 255, 255, 255);
+    if (hover_object) { /* the sprite under the cursor */
+        const Uint8 *c = pointing == Pointing::Walls   ? (const Uint8[]){255, 160, 40}
+                         : pointing == Pointing::Items ? (const Uint8[]){200, 255, 80}
+                                                       : (const Uint8[]){80, 220, 255};
+
+        SDL_SetRenderDrawColor(r, c[0], c[1], c[2], 255);
+        SDL_RenderRect(r, &hover_box);
+    } else if (pointing != Pointing::Pointer) {
+        outline(hover_x, hover_y, 255, 255, 255);
+    }
     for (const Marker &m : markers) { /* the rectangle's outline: the four corners of the block of diamonds */
         const double lx = std::min(m.x0, m.x1) - 0.5, hx = std::max(m.x0, m.x1) + 0.5;
         const double ly = std::min(m.y0, m.y1) - 0.5, hy = std::max(m.y0, m.y1) + 0.5;

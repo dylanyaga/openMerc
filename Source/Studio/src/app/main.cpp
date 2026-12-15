@@ -242,6 +242,8 @@ int main(int argc, char **argv)
         ToolIcons icons;
         NpcUi npc_ui;
         SelectUi sel_ui;
+        WorldLayer world_layer = WorldLayer::Floor; /* what the World workspace works on */
+        WorldLayer world_layer_seen = world_layer;
         panels.selection = &sel_ui.sel;
         AreaUi area_ui;
         ZoneUi zone_ui;
@@ -366,6 +368,12 @@ int main(int argc, char **argv)
         Uint64 last = SDL_GetTicksNS();
         double fps = 0, message_until = 0;
         std::string message;
+        auto apply_world_mask = [&]() { /* what a selection takes in the World workspace follows its layer */
+                                        sel_ui.mask.tiles =
+                                                world_layer == WorldLayer::Floor || world_layer == WorldLayer::Wall;
+                                        sel_ui.mask.items = world_layer == WorldLayer::Items;
+                                        sel_ui.mask.npcs = world_layer == WorldLayer::Npcs;
+        };
         /* another workspace: its tools, brush layer and selection layers (the view toggles are shared) */
         auto enter = [&](Workspace to) {
             const bool keep_tiles = workspace_works_on_tiles(workspace) && workspace_works_on_tiles(to);
@@ -374,6 +382,9 @@ int main(int argc, char **argv)
             editor.brush.tool = workspace_tool(to, editor.brush.tool);
             editor.brush.layer = workspace_layer(to, editor.brush.layer);
             sel_ui.mask = workspace_info(to).mask;
+            if (to == Workspace::Terrain) {
+                apply_world_mask();
+            }
             if (!keep_tiles) {
                 sel_ui.sel.clear();
             }
@@ -647,7 +658,28 @@ int main(int argc, char **argv)
             }
 
             if (workspace == Workspace::Terrain) {
-                brush.layer = workspace_layer(workspace, brush.layer);
+                /* the World layer decides what the brush paints, what a click selects and what is shown */
+                if (world_layer == WorldLayer::Floor || world_layer == WorldLayer::Wall) {
+                    brush.layer = world_layer == WorldLayer::Floor ? Layer::Floor : Layer::Object;
+                } else {
+                    brush.layer = workspace_layer(workspace, brush.layer);
+                    if (brush.tool == Tool::Pencil || brush.tool == Tool::Rect || brush.tool == Tool::Fill ||
+                        brush.tool == Tool::Pick || brush.tool == Tool::Wand) {
+                        brush.tool = Tool::Select; /* nothing to paint on the items' or NPCs' layer */
+                    }
+                }
+                brush.use_layer(brush.layer);
+                if (world_layer != world_layer_seen) {
+                    world_layer_seen = world_layer;
+                    apply_world_mask();
+                    sel_ui.sel.clear();
+                }
+                if (world_layer == WorldLayer::Items) {
+                    view.options.show_items = true; /* the layer being edited is always visible */
+                }
+                if (world_layer == WorldLayer::Npcs) {
+                    view.options.show_npcs = true;
+                }
             } else {
                 brush.layer = workspace_info(workspace).layer;
             }
@@ -774,6 +806,24 @@ int main(int argc, char **argv)
 
                 switch (workspace) {
                 case Workspace::Terrain:
+                    world_layers(world_layer);
+                    ImGui::Separator();
+                    if (world_layer == WorldLayer::Items) {
+                        items_panel(editor, map, item_ui);
+                        break;
+                    }
+                    if (world_layer == WorldLayer::Npcs) {
+                        const int picked = npc_list(map, npc_ui);
+
+                        if (picked >= 0) {
+                            npc_ui.selected = picked;
+                            item_ui.selected = -1;
+                            if (map.npcs[(size_t)picked].on_map()) {
+                                view.centre_on(map.npcs[(size_t)picked].x, map.npcs[(size_t)picked].y);
+                            }
+                        }
+                        break;
+                    }
                     if (brush.tool == Tool::Region) {
                         select_options(sel_ui, true);
                         ImGui::Separator();
@@ -887,11 +937,16 @@ int main(int argc, char **argv)
                 switch (workspace) {
                 case Workspace::Terrain:
                     selection();
-                    tile();
-                    if (npc_ui.selected >= 0) {
-                        npc_form();
-                    } else if (item_ui.selected >= 0) {
+                    if (world_layer == WorldLayer::Items) {
                         item_form();
+                    } else if (world_layer == WorldLayer::Npcs) {
+                        if (npc_ui.selected >= 0) {
+                            npc_form();
+                        } else {
+                            ImGui::TextDisabled("Click an NPC on the map or in the list to edit it.");
+                        }
+                    } else {
+                        tile();
                     }
                     break;
                 case Workspace::Flags:
@@ -1142,6 +1197,21 @@ int main(int argc, char **argv)
             view.options.zone_overlay = workspace == Workspace::Zones && zone_tint;
             view.options.area_names = workspace == Workspace::Areas && area_label;
             view.select_on_click = select_tool;
+            view.pointing = MapView::Pointing::Tile; /* the cursor follows what the tool and layer work on */
+            if (workspace == Workspace::Areas) {
+                view.pointing = MapView::Pointing::Pointer;
+            } else if (select_tool || item_tool) {
+                const bool walls = workspace == Workspace::Terrain && world_layer == WorldLayer::Wall;
+                const bool items = workspace == Workspace::Items ||
+                                   (workspace == Workspace::Terrain && world_layer == WorldLayer::Items);
+                const bool npcs = workspace == Workspace::Npcs ||
+                                  (workspace == Workspace::Terrain && world_layer == WorldLayer::Npcs);
+
+                view.pointing = walls   ? MapView::Pointing::Walls
+                                : items ? MapView::Pointing::Items
+                                : npcs  ? MapView::Pointing::Npcs
+                                        : MapView::Pointing::Tile;
+            }
             view.update(area, !io.WantCaptureMouse && on_map, dt);
             if (on_map) {
                 view.draw_area_names(area);

@@ -48,7 +48,20 @@ class MapView {
 
     ViewOptions options;
     Camera camera;
-    int hover_x = -1, hover_y = -1; /* the tile under the cursor, -1 when none */
+    int hover_x = -1,
+        hover_y = -1; /* the tile under the cursor, -1 when none (the object's tile when it points at one) */
+    /* what the cursor points at: the tile's diamond, a wall, an item or an NPC (the sprite under the cursor, found
+       through its opaque pixels), or nothing (areas: just a pointer) */
+    enum class Pointing {
+        Tile,
+        Walls,
+        Items,
+        Npcs,
+        Pointer
+    };
+    Pointing pointing = Pointing::Tile;
+    bool hover_object = false;          /* the cursor is on a sprite of the kind `pointing` asks for */
+    SDL_FRect hover_box = {0, 0, 0, 0}; /* that sprite's outline on the screen */
     int selected_x = -1, selected_y = -1;
     bool select_on_click = true; /* a click selects the tile (off while a paint tool uses the click) */
     bool grabbing = false;       /* the map is being dragged (the click is not a paint) */
@@ -105,6 +118,7 @@ class MapView {
     bool dragging = false;
     uint64_t uploaded_version = 0;
 
+    void find_object_under(Vec mouse, Vec mid);
     void draw_tiles(SDL_Renderer *r, SDL_FRect area);
     void draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1);
     void draw_overview(SDL_Renderer *r, SDL_FRect area);

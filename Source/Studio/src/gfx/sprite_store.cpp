@@ -52,6 +52,19 @@ const Sprite *SpriteStore::get(int nr)
                 s.texture = SDL_CreateTextureFromSurface(renderer, surf);
                 s.w = surf->w;
                 s.h = surf->h;
+                if (SDL_Surface *rgba = SDL_ConvertSurface(surf, SDL_PIXELFORMAT_RGBA32)) {
+                    s.alpha.resize((size_t)s.w * (size_t)s.h);
+                    for (int y = 0; y < s.h; y++) {
+                        const uint8_t *row = (const uint8_t *)rgba->pixels + (size_t)y * (size_t)rgba->pitch;
+
+                        for (int x = 0; x < s.w; x++) {
+                            s.alpha[(size_t)y * (size_t)s.w + (size_t)x] = row[x * 4 + 3];
+                        }
+                    }
+                    SDL_DestroySurface(rgba);
+                } else {
+                    s.alpha.assign((size_t)s.w * (size_t)s.h, 255);
+                }
                 SDL_DestroySurface(surf);
             }
         }

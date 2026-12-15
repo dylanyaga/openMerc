@@ -69,6 +69,16 @@ bool toolbar(Editor &ed);
 void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
                  int *scroll_to = nullptr);
 
+/* what the World workspace works on: the ground, the walls and objects, the placed items, the NPCs */
+enum class WorldLayer {
+    Floor,
+    Wall,
+    Items,
+    Npcs
+};
+/* four buttons that choose it; true when the choice changed */
+bool world_layers(WorldLayer &layer);
+
 /* the left panel of each workspace below its tools */
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);
 

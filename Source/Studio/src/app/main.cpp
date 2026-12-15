@@ -1218,9 +1218,10 @@ int main(int argc, char **argv)
                 view.selected_x = view.selected_y = -1;
             }
             view.pointing = MapView::Pointing::Tile; /* the cursor follows what the tool and layer work on */
+            const bool dragging_something = tile_drag.on || drag_item >= 0 || drag_npc >= 0 || region.moving;
             if (workspace == Workspace::Areas) {
                 view.pointing = MapView::Pointing::Pointer;
-            } else if (select_tool || item_tool) {
+            } else if ((select_tool || item_tool) && !dragging_something) { /* a drop lands on the tile */
                 const bool walls = workspace == Workspace::Terrain && world_layer == WorldLayer::Wall;
                 const bool items = workspace == Workspace::Items ||
                                    (workspace == Workspace::Terrain && world_layer == WorldLayer::Items);
@@ -1237,6 +1238,7 @@ int main(int argc, char **argv)
                 view.draw_area_names(area);
             }
             view.markers.clear();
+            view.ghosts.clear();
 
             /* the named areas: a click on a name chooses the area, its eight handles move its edges */
             bool area_busy = false;
@@ -1421,6 +1423,20 @@ int main(int argc, char **argv)
                 if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) { /* the grabbed tiles follow the cursor */
                     int shown = 0;
 
+                    if (dx || dy) { /* the grabbed floor and objects, where they would land */
+                        for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_OBJECT}) {
+                            int n = 0;
+
+                            for (int t : tile_drag.sel.tiles) {
+                                const Tile &from = map.tiles[(size_t)t];
+                                const int sprite = part == PART_FLOOR ? from.sprite : from.fsprite;
+
+                                if ((sel_ui.mask.parts & part) && sprite && n++ < 2500) {
+                                    view.ghosts.push_back({t % MAP_SIZE + dx, t / MAP_SIZE + dy, sprite});
+                                }
+                            }
+                        }
+                    }
                     for (int t : tile_drag.sel.tiles) {
                         if ((dx || dy) && shown++ < 3000) {
                             view.markers.push_back({t % MAP_SIZE + dx, t / MAP_SIZE + dy, t % MAP_SIZE + dx,
@@ -1593,6 +1609,26 @@ int main(int argc, char **argv)
                     view.markers.push_back({view.hover_x, view.hover_y, view.hover_x, view.hover_y,
                                             (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 255});
                 }
+                if (over_map && drag_item >= 0) {
+                    view.ghosts.push_back({view.hover_x, view.hover_y, map.items[(size_t)drag_item].sprite});
+                }
+                if (over_map && drag_npc >= 0) {
+                    const Npc &g = map.npcs[(size_t)drag_npc];
+
+                    view.ghosts.push_back({view.hover_x, view.hover_y, g.sprite + idle_sprite_offset(g.dir)});
+                }
+                if (over_map && item_ui.armed >= 0 && item_ui.armed < (int)map.item_templates.size()) {
+                    const TomlValue *sp = toml_find(map.item_templates[(size_t)item_ui.armed].table, "sprite");
+
+                    if (sp && !sp->array.empty()) {
+                        view.ghosts.push_back({view.hover_x, view.hover_y, (int)sp->array[0].integer});
+                    }
+                }
+                if (over_map && npc_ui.armed >= 0 && npc_ui.armed < (int)map.npcs.size()) {
+                    const Npc &g = map.npcs[(size_t)npc_ui.armed];
+
+                    view.ghosts.push_back({view.hover_x, view.hover_y, g.sprite + idle_sprite_offset(g.dir)});
+                }
                 if (over_map && (drag_item >= 0 || item_ui.armed >= 0)) {
                     std::string ignored;
                     const bool ok = editor.can_place(drag_item, view.hover_x, view.hover_y, ignored);
@@ -1701,6 +1737,24 @@ int main(int argc, char **argv)
                 } else if (region.has) {
                     const int dx = region.moving && over_map ? view.hover_x - region.ax : 0;
                     const int dy = region.moving && over_map ? view.hover_y - region.ay : 0;
+
+                    if (region.moving && (dx || dy) && sel_ui.mask.tiles) { /* the rectangle's ground where it lands */
+                        int n = 0;
+
+                        for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_OBJECT}) {
+                            for (int y = std::min(region.y0, region.y1); y <= std::max(region.y0, region.y1); y++) {
+                                for (int x = std::min(region.x0, region.x1); x <= std::max(region.x0, region.x1); x++) {
+                                    const Tile &from = map.at(x, y);
+                                    const int sprite = part == PART_FLOOR ? from.sprite : from.fsprite;
+
+                                    if ((sel_ui.mask.parts & part) && sprite && n++ < 4000 &&
+                                        MapData::inside(x + dx, y + dy)) {
+                                        view.ghosts.push_back({x + dx, y + dy, sprite});
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     view.markers.push_back({region.x0 + dx, region.y0 + dy, region.x1 + dx, region.y1 + dy,
                                             region.moving ? (Uint8)80 : (Uint8)0, 220,

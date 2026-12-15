@@ -265,7 +265,34 @@ void MapView::draw(SDL_Renderer *r, SDL_FRect area)
     } else {
         draw_tiles(r, area);
     }
+    draw_ghosts(r, area);
     draw_marks(r, area);
+}
+
+void MapView::draw_ghosts(SDL_Renderer *r, SDL_FRect area)
+{
+    const Vec mid = middle_of(area);
+    const double z = camera.zoom;
+
+    for (const Ghost &g : ghosts) {
+        const Sprite *s = g.sprite ? store.get(g.sprite) : nullptr;
+
+        if (!s) {
+            continue;
+        }
+        const Vec an = camera.to_screen(tile_anchor(g.x, g.y), mid);
+        const SDL_FRect to = {(float)(an.x - s->w * z / 2), (float)(an.y - s->h * z), (float)(s->w * z),
+                              (float)(s->h * z)};
+
+        if (to.x > area.x + area.w || to.y > area.y + area.h || to.x + to.w < area.x || to.y + to.h < area.y) {
+            continue;
+        }
+        SDL_SetTextureBlendMode(s->texture, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureAlphaMod(s->texture, 150);
+        SDL_SetTextureScaleMode(s->texture, z >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+        SDL_RenderTexture(r, s->texture, nullptr, &to);
+        SDL_SetTextureAlphaMod(s->texture, 255);
+    }
 }
 
 void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)

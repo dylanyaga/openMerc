@@ -75,6 +75,11 @@ class MapView {
         Uint8 r, g, b;
     };
     std::vector<Marker> markers;
+    /* sprites drawn half-transparent where something being dragged or placed would land, each standing on its tile */
+    struct Ghost {
+        int x, y, sprite;
+    };
+    std::vector<Ghost> ghosts;
     const std::set<int> *selected_tiles = nullptr; /* tile indices (y * MAP_SIZE + x) drawn as selected */
 
     /* the camera on tile (x, y) */
@@ -127,6 +132,7 @@ class MapView {
     void draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1);
     void draw_overview(SDL_Renderer *r, SDL_FRect area);
     void draw_marks(SDL_Renderer *r, SDL_FRect area);
+    void draw_ghosts(SDL_Renderer *r, SDL_FRect area);
 };
 
 #endif

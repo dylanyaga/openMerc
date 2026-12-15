@@ -280,8 +280,8 @@ bool toolbar(Editor &ed)
 
 bool world_layers(WorldLayer &layer)
 {
-    static const char *const NAMES[] = {"Floor", "Wall", "Items", "NPCs"};
-    static const char *const WHAT[] = {"paint and select ground tiles", "paint and select walls and objects",
+    static const char *const NAMES[] = {"Floor", "Wall/Object", "Items", "NPCs"};
+    static const char *const WHAT[] = {"paint and select ground tiles", "paint and select walls and other objects",
                                        "place, select and edit placed items (shows them)",
                                        "place, select and edit NPCs (shows them)"};
     const WorldLayer before = layer;

@@ -571,7 +571,7 @@ int main(int argc, char **argv)
                     ImGui::MenuItem("Light radius", "O", &view.options.light_radius);
                     ImGui::MenuItem("NPCs", "C", &view.options.show_npcs);
                     ImGui::MenuItem("Floors", nullptr, &view.options.show_floors);
-                    ImGui::MenuItem("Walls and objects", nullptr, &view.options.show_objects);
+                    ImGui::MenuItem("Wall/Object", nullptr, &view.options.show_objects);
                     ImGui::MenuItem("Items", nullptr, &view.options.show_items);
                     if (ImGui::MenuItem("Flag colours", "L")) {
                         enter(Workspace::Flags);

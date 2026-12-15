@@ -324,15 +324,9 @@ int main(int argc, char **argv)
         } else if (opt.tool == "item") {
             workspace = Workspace::Items;
         }
-        std::array<ViewOptions, WORKSPACES> saved_options; /* each workspace's overlays while another is shown */
-
-        for (int i = 0; i < WORKSPACES; i++) {
-            saved_options[(size_t)i] = workspace_info((Workspace)i).view;
-        }
-        view.options = saved_options[(size_t)workspace];
+        view.options = workspace_info(workspace).view; /* one set of view toggles for every workspace */
+        bool zone_tint = true, area_label = true;      /* the overlays that only their own workspace shows */
         view.options.grid = opt.grid;
-        view.options.zone_overlay |= opt.zones;
-        view.options.area_names |= opt.areas;
         view.options.hide_walls = opt.hide_walls;
         view.options.light_radius = opt.light;
         view.options.transparent_walls |= opt.transparent;
@@ -372,15 +366,11 @@ int main(int argc, char **argv)
         Uint64 last = SDL_GetTicksNS();
         double fps = 0, message_until = 0;
         std::string message;
-        /* another workspace: its tools, brush layer, selection layers and overlays (each keeps its own toggles) */
+        /* another workspace: its tools, brush layer and selection layers (the view toggles are shared) */
         auto enter = [&](Workspace to) {
-            saved_options[(size_t)workspace] = view.options;
-            saved_options[(size_t)workspace].flag_mask = user_mask;
             const bool keep_tiles = workspace_works_on_tiles(workspace) && workspace_works_on_tiles(to);
 
             workspace = to;
-            view.options = saved_options[(size_t)to];
-            user_mask = view.options.flag_mask;
             editor.brush.tool = workspace_tool(to, editor.brush.tool);
             editor.brush.layer = workspace_layer(to, editor.brush.layer);
             sel_ui.mask = workspace_info(to).mask;
@@ -559,14 +549,13 @@ int main(int argc, char **argv)
                     }
                     ImGui::MenuItem("Grid (zoom 1 and up)", "G", &view.options.grid);
                     ImGui::MenuItem("Overview picture", nullptr, &view.options.force_overview);
-                    ImGui::MenuItem("Zones", nullptr, &view.options.zone_overlay);
-                    ImGui::MenuItem("Area names", "N", &view.options.area_names);
+                    ImGui::MenuItem("Zone tint (Zones)", nullptr, &zone_tint);
+                    ImGui::MenuItem("Area names (Areas)", "N", &area_label);
                     ImGui::MenuItem("Hide walls", "H", &view.options.hide_walls);
                     ImGui::MenuItem("Transparent walls", "T", &view.options.transparent_walls);
                     ImGui::MenuItem("Light radius", "O", &view.options.light_radius);
                     ImGui::MenuItem("NPCs", "C", &view.options.show_npcs);
                     ImGui::MenuItem("Floors", nullptr, &view.options.show_floors);
-                    ImGui::MenuItem("Walls and objects", nullptr, &view.options.show_objects);
                     ImGui::MenuItem("Items", nullptr, &view.options.show_items);
                     if (ImGui::MenuItem("Flag colours", "L")) {
                         enter(Workspace::Flags);
@@ -622,7 +611,7 @@ int main(int argc, char **argv)
                         view.options.show_npcs = !view.options.show_npcs;
                     }
                     if (ImGui::IsKeyPressed(ImGuiKey_N, false)) {
-                        view.options.area_names = !view.options.area_names;
+                        area_label = !area_label;
                     }
                     if (ImGui::IsKeyPressed(ImGuiKey_L, false)) {
                         enter(Workspace::Flags);
@@ -1087,7 +1076,8 @@ int main(int argc, char **argv)
                 tile_tooltip(map, view.hover_x, view.hover_y);
             }
             if (on_map) {
-                map_bar(view.options, mode_line(workspace, editor, map, sel_ui, item_ui, npc_ui), area.x, area.y);
+                map_bar(workspace, view.options, zone_tint, area_label,
+                        mode_line(workspace, editor, map, sel_ui, item_ui, npc_ui), area.x, area.y);
             } else { /* the table editor fills the middle */
                 ImGui::SetNextWindowPos(ImVec2(area.x, area.y));
                 ImGui::SetNextWindowSize(ImVec2(area.w, area.h));
@@ -1145,10 +1135,15 @@ int main(int argc, char **argv)
             }
 
             /* the map: what the view shows and what the mouse paints */
-            view.options.flag_mask = user_mask;
-            if (paint_tool && brush.layer == Layer::Flags) {
-                view.options.flag_mask |= 1u << brush.flag_bit;
+            view.options.flag_mask = 0; /* flags, zones and area names show only in their own workspace */
+            if (workspace == Workspace::Flags) {
+                view.options.flag_mask = user_mask;
+                if (paint_tool && brush.layer == Layer::Flags) {
+                    view.options.flag_mask |= 1u << brush.flag_bit;
+                }
             }
+            view.options.zone_overlay = workspace == Workspace::Zones && zone_tint;
+            view.options.area_names = workspace == Workspace::Areas && area_label;
             view.select_on_click = select_tool;
             view.update(area, !io.WantCaptureMouse && on_map, dt);
             if (on_map) {

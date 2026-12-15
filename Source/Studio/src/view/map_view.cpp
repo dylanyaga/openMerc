@@ -230,8 +230,10 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 if (pass == 0) {
                     nr = options.show_floors ? nr : 0;
                 } else if (nr) { /* the tile's object, unless hidden; an item shows only where there is none */
-                    if (!options.show_objects || (options.hide_walls && is_wall(nr, t.flags))) {
+                    if (!options.show_objects) {
                         nr = 0;
+                    } else if (options.hide_walls && is_wall(nr, t.flags)) {
+                        nr = hidden_wall_sprite(nr); /* the game draws object + 1 when it hides walls */
                     } else if (options.transparent_walls && is_wall(nr, t.flags)) {
                         alpha = 0.3f;
                     }

@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 #include "app/item_panel.h"
+#include "app/workspace.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
@@ -108,6 +109,7 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons);
 std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const SelectUi &sel, const ItemUi &items,
                       const NpcUi &npcs);
 /* the strip over the map: the mode line and the toggles of what the map draws, at (x, y) */
-void map_bar(ViewOptions &o, const std::string &mode, float x, float y);
+void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, const std::string &mode, float x,
+             float y);
 
 #endif

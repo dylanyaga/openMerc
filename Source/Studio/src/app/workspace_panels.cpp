@@ -208,7 +208,7 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
     return s;
 }
 
-void map_bar(ViewOptions &o, const std::string &mode, float x, float y)
+void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, const std::string &mode, float x, float y)
 {
     ImGui::SetNextWindowPos(ImVec2(x + 6, y + 6));
     ImGui::SetNextWindowBgAlpha(0.8f);
@@ -219,23 +219,25 @@ void map_bar(ViewOptions &o, const std::string &mode, float x, float y)
         ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", mode.c_str());
         toggle("Floors", o.show_floors, "draw the floors");
         ImGui::SameLine();
-        toggle("Objects", o.show_objects, "draw the walls and objects");
-        ImGui::SameLine();
         toggle("Items", o.show_items, "draw the placed items");
         ImGui::SameLine();
         toggle("NPCs", o.show_npcs, "draw the NPCs (C)");
         ImGui::SameLine(0, 16);
-        toggle("Hide walls", o.hide_walls, "hide what blocks sight (H)");
+        toggle("Hide walls", o.hide_walls, "draw each wall as its shorter hidden sprite, as the game does (H)");
         ImGui::SameLine();
         toggle("See-through", o.transparent_walls, "draw walls see-through (T)");
         ImGui::SameLine();
         toggle("Light", o.light_radius, "the light the items give (O)");
         ImGui::SameLine(0, 16);
         toggle("Grid", o.grid, "tile grid, at zoom 1 and up (G)");
-        ImGui::SameLine();
-        toggle("Areas", o.area_names, "the area names (N)");
-        ImGui::SameLine();
-        toggle("Zones", o.zone_overlay, "tint the weather zones");
+        if (ws == Workspace::Areas) {
+            ImGui::SameLine(0, 16);
+            toggle("Area names", area_label, "the area names (N)");
+        }
+        if (ws == Workspace::Zones) {
+            ImGui::SameLine(0, 16);
+            toggle("Zone tint", zone_tint, "tint the weather zones");
+        }
     }
     ImGui::End();
 }

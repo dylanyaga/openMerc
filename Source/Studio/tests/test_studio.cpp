@@ -2043,11 +2043,12 @@ TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switchi
     CHECK(workspace_layer(Workspace::Terrain, Layer::Flags) == Layer::Floor);
     /* each shows what its work needs */
     CHECK(workspace_has_tool(Workspace::Areas, Tool::Area));
-    CHECK(workspace_info(Workspace::Areas).view.area_names);
-    CHECK(workspace_info(Workspace::Zones).view.zone_overlay);
-    CHECK(workspace_info(Workspace::Flags).view.transparent_walls);
+    /* the view toggles are one set for all; only the overlays are tied to their own workspace */
     CHECK(workspace_info(Workspace::Npcs).view.show_npcs);
-    CHECK_FALSE(workspace_info(Workspace::Terrain).view.show_npcs);
+    CHECK(workspace_info(Workspace::Terrain).view.show_npcs);
+    CHECK_FALSE(workspace_info(Workspace::Areas).view.area_names);
+    CHECK_FALSE(workspace_info(Workspace::Zones).view.zone_overlay);
+    CHECK(hidden_wall_sprite(1210) == 1211);
     CHECK(workspace_info(Workspace::Items).mask.items);
     CHECK_FALSE(workspace_info(Workspace::Items).mask.tiles);
     CHECK(workspace_works_on_tiles(Workspace::Flags));

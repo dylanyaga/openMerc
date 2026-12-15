@@ -28,24 +28,6 @@ ViewOptions preset(bool floors, bool objects, bool items, bool npcs)
     return o;
 }
 
-ViewOptions with_flags(ViewOptions o)
-{
-    o.transparent_walls = true;
-    return o;
-}
-
-ViewOptions with_zones(ViewOptions o)
-{
-    o.zone_overlay = true;
-    return o;
-}
-
-ViewOptions with_areas(ViewOptions o)
-{
-    o.area_names = true;
-    return o;
-}
-
 SelectMask layers(bool tiles, bool items, bool npcs)
 {
     SelectMask m;
@@ -65,7 +47,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Floor,
          layers(true, true, false),
-         preset(true, true, true, false)},
+         preset(true, true, true, true)},
         {Workspace::Flags,
          "Flags",
          "Tile flags: paint one flag, or select tiles and set or clear their flags together",
@@ -74,7 +56,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(true, false, false),
-         with_flags(preset(true, true, false, false))},
+         preset(true, true, true, true)},
         {Workspace::Zones,
          "Zones",
          "Weather zones: paint which zone each tile belongs to",
@@ -83,7 +65,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Zone,
          layers(true, false, false),
-         with_zones(preset(true, true, false, false))},
+         preset(true, true, true, true)},
         {Workspace::Areas,
          "Areas",
          "The named areas: choose one, drag its edges, rename it",
@@ -92,7 +74,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(false, false, false),
-         with_areas(preset(true, true, false, false))},
+         preset(true, true, true, true)},
         {Workspace::Items,
          "Items",
          "Placed items: place from the templates, move, edit",
@@ -101,7 +83,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(false, true, false),
-         preset(true, true, true, false)},
+         preset(true, true, true, true)},
         {Workspace::Npcs,
          "NPCs",
          "Characters on the map: place from the templates, move, edit",
@@ -110,7 +92,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(false, false, true),
-         preset(true, true, false, true)},
+         preset(true, true, true, true)},
         {Workspace::Recipes,
          "Recipes",
          "Crafting: what two items make together, and what a soulstone can hold",
@@ -119,7 +101,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          false,
          Layer::Flags,
          layers(false, false, false),
-         preset(true, true, false, false)},
+         preset(true, true, true, true)},
 };
 
 } // namespace

@@ -1224,7 +1224,8 @@ int main(int argc, char **argv)
             view.snap_to_object = select_tool || item_tool;
             view.pointing = MapView::Pointing::Tile;
             const bool dragging_something = tile_drag.on || drag_item >= 0 || drag_npc >= 0 || region.moving;
-            if (workspace == Workspace::Areas) {
+            if (workspace == Workspace::Areas ||
+                dragging_something) { /* a grab shows its ghost and target, not a tile */
                 view.pointing = MapView::Pointing::Pointer;
             } else if ((select_tool || item_tool || region_tool || wand_tool) && !dragging_something) {
                 const bool walls = workspace == Workspace::Terrain && world_layer == WorldLayer::Wall;

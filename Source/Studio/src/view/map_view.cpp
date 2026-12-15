@@ -748,7 +748,7 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
             SDL_SetTextureScaleMode(mask, camera.zoom >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
             SDL_RenderTexture(r, mask, nullptr, &hover_box);
         }
-    } else if (pointing != Pointing::Pointer) {
+    } else if (pointing == Pointing::Tile) {     /* the other layers highlight only their own sprite, or nothing */
         if (MapData::inside(hover_x, hover_y)) { /* the tile is lightened, as a sprite is */
             const double z = std::max(camera.zoom, 0.25);
             const Vec m = camera.to_screen(tile_centre(hover_x, hover_y), mid);

@@ -772,7 +772,7 @@ int Editor::duplicate_npc(int index, std::string &err)
 
 int Editor::next_item_number() const
 {
-    int top = 0;
+    int top = map.loose_top;
 
     for (const PlacedItem &i : map.items) {
         top = std::max(top, i.number);

@@ -848,7 +848,7 @@ int main(int argc, char **argv)
             if (ImGui::Begin("##right", nullptr, panel_flags)) {
                 auto selection = [&]() {
                     if (!sel_ui.sel.empty() && ImGui::CollapsingHeader("Selection", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        const std::string note = selection_panel(editor, map, sel_ui);
+                        const std::string note = selection_panel(editor, map, sel_ui, workspace);
 
                         if (!note.empty()) {
                             say(note);
@@ -1137,10 +1137,7 @@ int main(int argc, char **argv)
             /* the map: what the view shows and what the mouse paints */
             view.options.flag_mask = 0; /* flags, zones and area names show only in their own workspace */
             if (workspace == Workspace::Flags) {
-                view.options.flag_mask = user_mask;
-                if (paint_tool && brush.layer == Layer::Flags) {
-                    view.options.flag_mask |= 1u << brush.flag_bit;
-                }
+                view.options.flag_mask = user_mask; /* only the flags whose box is ticked */
             }
             view.options.zone_overlay = workspace == Workspace::Zones && zone_tint;
             view.options.area_names = workspace == Workspace::Areas && area_label;

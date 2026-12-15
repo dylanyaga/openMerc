@@ -174,6 +174,12 @@ TEST_CASE("the server's content loads whole, with the values the files hold")
         }
     }
     CHECK(found);
+    /* what players left lying about (items that can be picked up) is not loaded, and its numbers stay taken */
+    CHECK(map.loose_items > 0);
+    for (const PlacedItem &it : map.items) {
+        CHECK((table_int(it.table, "flags") & IF_TAKE_BIT) == 0);
+    }
+    CHECK(map.loose_top > 0);
     CHECK(map.zones.size() >= 2);
     CHECK(map.zones.at(1).name == "Strange Forest");
     CHECK(map.at(15 * 32 + 5, 7 * 32 + 5).zone != 65535); /* the zone layer is read without damage */

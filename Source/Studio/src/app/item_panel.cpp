@@ -686,6 +686,7 @@ void template_list(const MapData &map, ItemUi &ui)
             char label[160];
 
             snprintf(label, sizeof(label), "%4d  %s", t.number, t.name.c_str());
+            ImGui::PushID(t.number); /* a popup per row: its id must differ from the other rows' */
             if (ImGui::Selectable(label, ui.armed == shown[(size_t)row])) {
                 ui.armed = shown[(size_t)row];
             }
@@ -699,6 +700,7 @@ void template_list(const MapData &map, ItemUi &ui)
                 }
                 ImGui::EndPopup();
             }
+            ImGui::PopID();
         }
     }
     ImGui::EndChild();
@@ -752,6 +754,7 @@ int npc_list(const MapData &map, NpcUi &ui)
             char label[160];
 
             snprintf(label, sizeof(label), "%4d  %s", n.number, n.name.c_str());
+            ImGui::PushID(n.number); /* a popup per row: its id must differ from the other rows' */
             if (ImGui::Selectable(label,
                                   ui.templates ? ui.armed == shown[(size_t)row] : ui.selected == shown[(size_t)row])) {
                 if (ui.templates) {
@@ -774,6 +777,7 @@ int npc_list(const MapData &map, NpcUi &ui)
                 }
                 ImGui::EndPopup();
             }
+            ImGui::PopID();
         }
     }
     ImGui::EndChild();

@@ -344,8 +344,8 @@ void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)
         select_options(sel, false);
     }
     ImGui::Separator();
-    ImGui::TextDisabled("%s", painting ? "click a flag to paint it; the box tints it on the map"
-                                       : "the box tints a flag on the map");
+    ImGui::TextDisabled("%s", painting ? "click a flag's name to paint it; its box (only) shows it on the map"
+                                       : "a flag's box shows it on the map");
     ImGui::BeginChild("##flaglist");
     for (const FlagInfo &f : map_flag_table()) {
         bool on = tint_mask >> f.bit & 1;
@@ -378,7 +378,7 @@ void zones_panel(Editor &ed, const MapData &map)
         ImGui::SetNextItemWidth(-1);
         ImGui::SliderInt("##size", &b.size, 1, 9, "brush %d");
     }
-    ImGui::TextDisabled("click a zone to paint it");
+    ImGui::TextDisabled("click a zone to paint it; paint the eraser to take tiles out of their zone");
     if (ImGui::Button("New zone")) {
         Zone z;
         std::string ignored;
@@ -391,7 +391,7 @@ void zones_panel(Editor &ed, const MapData &map)
         }
     }
     ImGui::BeginChild("##zonelist");
-    if (ImGui::Selectable("0  (none)", b.zone == 0)) {
+    if (ImGui::Selectable("Eraser  (no zone)", b.zone == 0)) {
         b.zone = 0;
     }
     for (const auto &kv : map.zones) {
@@ -933,7 +933,7 @@ void select_options(SelectUi &ui, bool layers)
     ImGui::TextDisabled("Shift adds, Ctrl toggles");
 }
 
-std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui)
+std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws)
 {
     std::string said;
     const Selection &sel = ui.sel;
@@ -946,7 +946,8 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui)
         ui.sel.clear();
         return said;
     }
-    if (!sel.tiles.empty()) {
+    /* each workspace edits only its own kind of work: flags in Flags, ground and walls in World, zones in Zones */
+    if (!sel.tiles.empty() && ws == Workspace::Flags) {
         ImGui::Separator();
         ImGui::TextUnformatted("Flags of the selected tiles (click: set for all, or clear when all have it)");
         for (const FlagInfo &f : map_flag_table()) {
@@ -967,8 +968,10 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui)
                 ImGui::SetTooltip("%s: %zu of %zu tiles", f.meaning, have, sel.tiles.size());
             }
         }
+    }
+    if (!sel.tiles.empty() && ws == Workspace::Terrain) {
         ImGui::Separator();
-        static int floor = 0, object = 0, zone = 0;
+        static int floor = 0, object = 0;
 
         ImGui::SetNextItemWidth(90);
         ImGui::InputInt("##sfloor", &floor, 0);
@@ -982,21 +985,32 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui)
         if (ImGui::Button("Set object")) {
             ed.set_layer(sel, Layer::Object, std::clamp(object, 0, 65535));
         }
+    }
+    if (!sel.tiles.empty() && ws == Workspace::Zones) {
+        ImGui::Separator();
+        static int zone = 0;
+
         ImGui::SetNextItemWidth(90);
         ImGui::InputInt("##szone", &zone, 0);
         ImGui::SameLine();
         if (ImGui::Button("Set zone")) {
             ed.set_layer(sel, Layer::Zone, std::clamp(zone, 0, 65535));
         }
+        ImGui::SameLine();
+        if (ImGui::Button("Remove the zone")) {
+            ed.set_layer(sel, Layer::Zone, 0);
+        }
     }
-    if (!sel.items.empty() || !sel.npcs.empty()) {
+    const bool objects = ws == Workspace::Terrain || ws == Workspace::Items || ws == Workspace::Npcs;
+
+    if (objects && (!sel.items.empty() || !sel.npcs.empty())) {
         ImGui::Separator();
     }
-    if (!sel.items.empty() && ImGui::Button("Delete the items")) {
+    if (objects && !sel.items.empty() && ImGui::Button("Delete the items")) {
         said = "deleted " + std::to_string(ed.delete_selected_items(sel)) + " items";
         ui.sel.items.clear();
     }
-    if (!sel.npcs.empty() && ImGui::Button("Take the NPCs off the map")) {
+    if (objects && !sel.npcs.empty() && ImGui::Button("Take the NPCs off the map")) {
         said = "took " + std::to_string(ed.take_off_selected_npcs(sel)) + " NPCs off the map";
     }
     return said;

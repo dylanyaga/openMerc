@@ -271,7 +271,19 @@ bool MapData::load(const std::string &dir, std::string &err)
                     err)) {
             return false;
         }
-        items = std::move(found);
+        /* an item a player can pick up lies where players left it (the Temple of Skua's floor): the world's own
+           layout has none. Studio does not load those; their numbers stay taken so a new item never gets one. */
+        items.clear();
+        loose_items = 0;
+        loose_top = 0;
+        for (PlacedItem &it : found) {
+            if (table_int(it.table, "flags") & IF_TAKE_BIT) {
+                loose_items++;
+                loose_top = std::max(loose_top, it.number);
+            } else {
+                items.push_back(std::move(it));
+            }
+        }
         for (int i = 0; i < (int)items.size(); i++) {
             link_item(i);
         }

@@ -50,6 +50,9 @@ struct PlacedItem {
     void sync();
 };
 
+/* IF_TAKE: the item can be picked up */
+constexpr int64_t IF_TAKE_BIT = 1 << 2;
+
 constexpr int MAX_ITEM_TEMPLATES = 4548; /* the server's MAXTITEM */
 
 /* an item template (item_templates/NNNN-name.toml): what a new placed item is made from */
@@ -93,6 +96,8 @@ struct MapData {
     std::vector<Tile> tiles;       /* MAP_SIZE * MAP_SIZE, index x + y * MAP_SIZE */
     std::vector<PlacedItem> items; /* every placed item */
     std::vector<int> first_item;   /* per tile: index into items, -1 = none */
+    int loose_items = 0;           /* the items players can pick up that were not loaded (see load) */
+    int loose_top = 0;             /* the highest number among them */
     std::map<int, Zone> zones;     /* by number: name, effects and climate (Common/zone_data.h) */
     std::vector<ItemTemplate> item_templates;
     std::vector<Area> areas; /* the named areas: areas.toml, or the game's table when the folder has none */

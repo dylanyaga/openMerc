@@ -39,8 +39,16 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
         return said;
     }
     std::string err;
+    /* what the menu offers follows the workspace: items in World and Items, NPCs in World and NPCs, areas in Areas,
+       tile commands in the workspaces that work on tiles */
+    const bool world = ws == Workspace::Terrain;
+    const bool with_items = world || ws == Workspace::Items, with_npcs = world || ws == Workspace::Npcs;
+    const bool with_areas = ws == Workspace::Areas;
+    const bool offered = (with_items && m.item >= 0 && !map.items[(size_t)m.item].deleted) ||
+                         (with_npcs && m.npc >= 0 && map.npcs[(size_t)m.npc].on_map()) ||
+                         (with_areas && m.area >= 0 && m.area < (int)map.areas.size()) || workspace_works_on_tiles(ws);
 
-    if (m.item >= 0 && !map.items[(size_t)m.item].deleted) {
+    if (with_items && m.item >= 0 && !map.items[(size_t)m.item].deleted) {
         const PlacedItem &it = map.items[(size_t)m.item];
 
         ImGui::TextDisabled("Item %d: %s", it.number, it.name.c_str());
@@ -65,7 +73,7 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
         }
         ImGui::Separator();
     }
-    if (m.npc >= 0 && map.npcs[(size_t)m.npc].on_map()) {
+    if (with_npcs && m.npc >= 0 && map.npcs[(size_t)m.npc].on_map()) {
         const Npc &n = map.npcs[(size_t)m.npc];
 
         ImGui::TextDisabled("NPC %d: %s", n.number, n.name.c_str());
@@ -93,7 +101,7 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
         }
         ImGui::Separator();
     }
-    if (m.area >= 0 && m.area < (int)map.areas.size()) {
+    if (with_areas && m.area >= 0 && m.area < (int)map.areas.size()) {
         ImGui::TextDisabled("Area: %s", map.areas[(size_t)m.area].name.c_str());
         if (ImGui::MenuItem("Edit area")) {
             areas.selected = m.area;
@@ -115,12 +123,15 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             ed.pick(m.x, m.y);
             ed.brush.tool = Tool::Pencil;
         }
-        if (ImGui::MenuItem("Clear tile")) {
+        if (world && ImGui::MenuItem("Clear tile")) {
             SelectMask tile_only;
 
             tile_only.items = tile_only.npcs = false;
             ed.cut(m.x, m.y, m.x, m.y, tile_only);
         }
+    }
+    if (!offered) {
+        ImGui::TextDisabled("Nothing to do here in %s", workspace_info(ws).name);
     }
     ImGui::EndPopup();
     return said;

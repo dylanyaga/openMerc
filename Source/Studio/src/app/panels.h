@@ -90,7 +90,7 @@ struct ZoneUi {
 std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone);
 void items_panel(Editor &ed, const MapData &map, ItemUi &items);
 /* the selected tiles' flags (set or clear for all of them), floor, object, zone, and the items and NPCs; returns what to say */
-std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui);
+std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws);
 
 /* the areas: a list to choose from (a click also asks the map to centre on the area), and the chosen one's form: the
    name, how it is told, the four corners; Apply, Revert, Delete. `form` is what is edited. Both return what to say. */

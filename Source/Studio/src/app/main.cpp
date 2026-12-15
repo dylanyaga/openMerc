@@ -417,10 +417,11 @@ int main(int argc, char **argv)
             int written = 0;
 
             if (editor.save(opt.content, err, written)) {
-                const std::string running = server_warning(running_servers());
+                const std::string server_running = server_warning(running_servers());
 
-                say("saved " + std::to_string(written) + " files" + (running.empty() ? "" : "; " + running));
-                if (!running.empty()) {
+                say("saved " + std::to_string(written) + " files" +
+                    (server_running.empty() ? "" : "; " + server_running));
+                if (!server_running.empty()) {
                     message_until += 12;
                 }
                 return true;
@@ -1014,11 +1015,11 @@ int main(int argc, char **argv)
                 /* the whole map with a yellow box around what the main view shows; click or drag to go there. Drawn
                    as the map is stored (x across, y down: "grid") or as the main view draws it (a diamond: "iso") */
                 const float mw = 256, mh = minimap_iso ? 128.f : 256.f;
-                const double last = MAP_SIZE - 1;
-                const double scale = mw / (32 * last);       /* iso: screen pixels per world pixel */
-                const double grid_k = (double)mw / MAP_SIZE; /* grid: screen pixels per tile */
-                const Vec left = tile_centre(0, 0);          /* the world point of the diamond's left corner */
-                const double top = tile_centre(0, last).y;   /* ... and of its top edge */
+                const double last_tile = MAP_SIZE - 1;
+                const double scale = mw / (32 * last_tile);     /* iso: screen pixels per world pixel */
+                const double grid_k = (double)mw / MAP_SIZE;    /* grid: screen pixels per tile */
+                const Vec left = tile_centre(0, 0);             /* the world point of the diamond's left corner */
+                const double top = tile_centre(0, last_tile).y; /* ... and of its top edge */
 
                 ImGui::SetNextWindowPos(ImVec2(area.x + area.w - mw - 12, area.y + area.h - mh - 12));
                 ImGui::SetNextWindowSize(ImVec2(mw + 4, mh + 4));
@@ -1037,8 +1038,8 @@ int main(int argc, char **argv)
                                                 return ImVec2(p0.x + (float)((t.y + 0.5) * grid_k),
                                                               p0.y + (float)((t.x + 0.5) * grid_k));
                     };
-                    const float e = 0.5f / (float)MAP_SIZE,
-                                f = 1.f - e; /* the texture's first and last pixel centres */
+                    const float edge = 0.5f / (float)MAP_SIZE,
+                                f = 1.f - edge; /* the texture's first and last pixel centres */
                     ImDrawList *d = ImGui::GetWindowDrawList();
 
                     ImGui::SetNextItemAllowOverlap(); /* the switch drawn over it takes its own clicks */
@@ -1050,18 +1051,19 @@ int main(int argc, char **argv)
                             return to_mini(tile_centre(x, y));
                         };
 
-                        d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), corner(0, 0), corner(last, 0),
-                                        corner(last, last), corner(0, last), ImVec2(e, e), ImVec2(f, e), ImVec2(f, f),
-                                        ImVec2(e, f));
-                        d->AddQuad(corner(0, 0), corner(last, 0), corner(last, last), corner(0, last),
-                                   IM_COL32(120, 120, 140, 255));
+                        d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), corner(0, 0),
+                                        corner(last_tile, 0), corner(last_tile, last_tile), corner(0, last_tile),
+                                        ImVec2(edge, edge), ImVec2(f, edge), ImVec2(f, f), ImVec2(edge, f));
+                        d->AddQuad(corner(0, 0), corner(last_tile, 0), corner(last_tile, last_tile),
+                                   corner(0, last_tile), IM_COL32(120, 120, 140, 255));
                     } else {
                         /* the main view turned a quarter (not skewed): y runs across, x runs down; the picture is x across, so
                          it is drawn transposed */
                         const ImVec2 p1(p0.x + mw, p0.y + mh);
 
                         d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), p0, ImVec2(p1.x, p0.y), p1,
-                                        ImVec2(p0.x, p1.y), ImVec2(e, e), ImVec2(e, f), ImVec2(f, f), ImVec2(f, e));
+                                        ImVec2(p0.x, p1.y), ImVec2(edge, edge), ImVec2(edge, f), ImVec2(f, f),
+                                        ImVec2(f, edge));
                         d->AddRect(p0, ImVec2(p0.x + mw, p0.y + mh), IM_COL32(120, 120, 140, 255));
                     }
                     /* what the main view shows: a rectangle in world pixels (turned, on the grid) */
@@ -1523,12 +1525,12 @@ int main(int argc, char **argv)
             }
             ImGui::SetNextWindowSize(ImVec2(480, 360), ImGuiCond_Appearing);
             if (ImGui::BeginPopup("Unsaved changes list")) {
-                const std::vector<std::string> files = editor.unsaved_files();
+                const std::vector<std::string> unsaved = editor.unsaved_files();
 
-                ImGui::Text("A save writes %zu files", files.size());
+                ImGui::Text("A save writes %zu unsaved", unsaved.size());
                 ImGui::Separator();
                 ImGui::BeginChild("##unsavedfiles", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()));
-                for (const std::string &f : files) {
+                for (const std::string &f : unsaved) {
                     ImGui::TextUnformatted(f.c_str());
                 }
                 ImGui::EndChild();

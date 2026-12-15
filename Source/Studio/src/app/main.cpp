@@ -911,7 +911,9 @@ int main(int argc, char **argv)
                                     }
                 };
                 auto npc_form = [&]() {
-                    const ItemPanelResult r = npc_panel(editor, map, store, npc_ui);
+                    std::vector<int> several(sel_ui.sel.npcs.begin(), sel_ui.sel.npcs.end());
+                    const ItemPanelResult r = several.size() > 1 ? npc_bulk_panel(editor, map, npc_ui, several)
+                                                                 : npc_panel(editor, map, store, npc_ui);
 
                     if (!r.message.empty()) {
                         say(r.message);
@@ -940,7 +942,7 @@ int main(int argc, char **argv)
                     if (world_layer == WorldLayer::Items) {
                         item_form();
                     } else if (world_layer == WorldLayer::Npcs) {
-                        if (npc_ui.selected >= 0) {
+                        if (npc_ui.selected >= 0 || sel_ui.sel.npcs.size() > 1) {
                             npc_form();
                         } else {
                             ImGui::TextDisabled("Click an NPC on the map or in the list to edit it.");
@@ -983,7 +985,7 @@ int main(int argc, char **argv)
                     recipe_help(map, recipe_ui);
                     break;
                 case Workspace::Npcs:
-                    if (npc_ui.selected >= 0) {
+                    if (npc_ui.selected >= 0 || sel_ui.sel.npcs.size() > 1) {
                         npc_form();
                     } else {
                         ImGui::TextDisabled("Click an NPC on the map or in the list to edit it.");

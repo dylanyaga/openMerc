@@ -16,6 +16,7 @@
 #define STUDIO_ITEM_PANEL_H
 
 #include <functional>
+#include <set>
 #include <string>
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
@@ -59,12 +60,19 @@ struct NpcUi {
     char filter[64] = {};
     TomlTable form, base;
     int form_for = -1;
+    /* the bulk form: the values shown, the keys the user changed, and which NPCs it was made for */
+    TomlTable bulk_form;
+    std::set<std::string> bulk_touched;
+    std::vector<int> bulk_for;
 };
 
 /* the selected item's form and its buttons */
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the selected NPC's form and its buttons */
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui);
+/* several NPCs at once: the fields they share show their value, the ones that differ say so; what the user changes
+   (or adds) is set on all of them when applied, the rest stays as each NPC has it. `npcs` are indices into map.npcs. */
+ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs);
 /* the list of item templates, filtered; a click arms one (ui.armed) */
 void template_list(const MapData &map, ItemUi &ui);
 /* the list of NPCs on the map or of the templates, filtered; a click on an NPC returns its index, on a template arms it */

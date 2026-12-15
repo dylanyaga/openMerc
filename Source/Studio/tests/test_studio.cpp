@@ -1091,7 +1091,7 @@ TEST_CASE("the flag tables come from Common/flags.h: names, unique bits, a colou
         seen |= 1ull << f.bit;
     }
     CHECK(item_flag_table().size() == 40);
-    CHECK(char_flag_table().size() == 46);
+    CHECK(char_flag_table().size() == 47);
     const uint64_t extra = 1ull << 50;
 
     CHECK(unnamed_flags(item_flag_table(), 1ull << 3 | extra) == extra);
@@ -1229,6 +1229,45 @@ TEST_CASE("an NPC moves, is edited and saved with undo")
         other++;
     }
     CHECK_FALSE(ed.move_npc(n, map.npcs[(size_t)other].x, map.npcs[(size_t)other].y, err));
+}
+
+TEST_CASE("several NPCs get the fields set at once, in one undo step, and keep their other values")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    std::vector<int> some;
+
+    for (size_t i = 0; i < map.npcs.size() && some.size() < 3; i++) {
+        if (map.npcs[i].on_map() && !map.npcs[i].deleted) {
+            some.push_back((int)i);
+        }
+    }
+    REQUIRE(some.size() == 3);
+    std::vector<TomlTable> before;
+    std::vector<std::string> names;
+
+    for (int i : some) {
+        before.push_back(map.npcs[(size_t)i].table);
+        names.push_back(map.npcs[(size_t)i].name);
+    }
+    TomlTable set;
+
+    table_set(set, "alpha", int_value(100));
+    REQUIRE(ed.set_npc_fields(some, set, err));
+    for (size_t k = 0; k < some.size(); k++) {
+        const Npc &n = map.npcs[(size_t)some[k]];
+
+        CHECK(table_int(n.table, "alpha") == 100);
+        CHECK(n.name == names[k]); /* everything else stays each NPC's own */
+        CHECK(n.x == table_int(before[k], "x"));
+    }
+    CHECK(ed.undo()); /* one step for all three */
+    for (size_t k = 0; k < some.size(); k++) {
+        CHECK(table_int(map.npcs[(size_t)some[k]].table, "alpha") == table_int(before[k], "alpha"));
+    }
 }
 
 TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")

@@ -220,6 +220,9 @@ class Editor {
     /* NPCs (character templates with a place); one undo step each */
     bool move_npc(int index, int x, int y, std::string &err); /* x = y = 0 takes it off the map */
     bool replace_npc(int index, const TomlTable &fields, std::string &err);
+    /* sets the fields `set` (key, value) on every listed NPC in one undo step; the NPCs' other fields stay as they
+       are. Nothing changes if any of them could not take it. */
+    bool set_npc_fields(const std::vector<int> &npcs, const TomlTable &set, std::string &err);
     bool can_place_npc(int index, int x, int y, std::string &err) const;
     /* a new NPC: a copy of template (or NPC) `source` with the next free template number, respawning on tile (x, y) */
     int add_npc(int source, int x, int y, std::string &err);

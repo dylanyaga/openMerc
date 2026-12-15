@@ -14,6 +14,7 @@
 #include "app/item_panel.h"
 
 #include <algorithm>
+#include <map>
 #include <mutex>
 #include <cstring>
 #include <cstdint>
@@ -632,6 +633,149 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         ed.replace_npc(ui.selected, ui.form, out.message)) {
         ui.base = map.npcs[(size_t)ui.selected].table;
         ui.form = ui.base;
+    }
+    return out;
+}
+
+ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs)
+{
+    ItemPanelResult out;
+
+    if (npcs != ui.bulk_for) { /* another set of NPCs: start the form again */
+        ui.bulk_for = npcs;
+        ui.bulk_form.clear();
+        ui.bulk_touched.clear();
+    }
+    ImGui::Text("%zu NPCs selected", npcs.size());
+    ImGui::TextWrapped("A field they all share shows its value; \"different\" ones keep each NPC's own value unless "
+                       "you change them. Whatever you change here is set on all of them.");
+    /* every key any of them has, in schema order, and whether its value is the same in all */
+    auto value_text = [](const TomlValue &v) {
+        TomlTable t;
+
+        t.emplace_back("k", v);
+        RecordFile r;
+
+        r.table = t;
+        return record_text(r);
+    };
+    std::vector<std::string> keys;
+    std::map<std::string, std::pair<int, bool>> info; /* key -> (how many have it, all the same) */
+    std::map<std::string, std::string> first_text;
+
+    for (int index : npcs) {
+        for (const auto &kv : map.npcs[(size_t)index].table) {
+            auto it = info.find(kv.first);
+            const std::string text = value_text(kv.second);
+
+            if (it == info.end()) {
+                info[kv.first] = {1, true};
+                first_text[kv.first] = text;
+                keys.push_back(kv.first);
+            } else {
+                it->second.first++;
+                it->second.second = it->second.second && first_text[kv.first] == text;
+            }
+        }
+    }
+    std::stable_sort(keys.begin(), keys.end(), [&](const std::string &a, const std::string &b) {
+        const auto &o = map.npc_schema.order;
+
+        return std::find(o.begin(), o.end(), a) < std::find(o.begin(), o.end(), b);
+    });
+    const bool edited = !ui.bulk_touched.empty();
+
+    ImGui::BeginDisabled(!edited);
+    if (ImGui::Button("Apply to all")) {
+        TomlTable set;
+
+        for (const auto &kv : ui.bulk_form) {
+            if (ui.bulk_touched.count(kv.first)) {
+                set.push_back(kv);
+            }
+        }
+        if (ed.set_npc_fields(npcs, set, out.message)) {
+            out.message =
+                    "changed " + std::to_string(set.size()) + " fields on " + std::to_string(npcs.size()) + " NPCs";
+            ui.bulk_form.clear();
+            ui.bulk_touched.clear();
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Revert")) {
+        ui.bulk_form.clear();
+        ui.bulk_touched.clear();
+    }
+    ImGui::EndDisabled();
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##bulkadd", "add a field to all...")) {
+        for (const std::string &key : map.npc_schema.order) {
+            if (!is_tail(key) && !table_find(ui.bulk_form, key) &&
+                (!info.count(key) || info[key].first < (int)npcs.size()) && ImGui::Selectable(key.c_str())) {
+                table_set(ui.bulk_form, key, map.npc_schema.zero_for(key));
+                ui.bulk_touched.insert(key);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::BeginTable("##bulkfields", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY,
+                          ImVec2(0, std::max(240.f, ImGui::GetContentRegionAvail().y)))) {
+        ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 110);
+        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
+        for (const std::string &key : keys) {
+            const auto &[count, same] = info[key];
+
+            if (key == "x" || key == "y" || is_tail(key)) {
+                continue; /* where each stands, and the text tails, are not set for all at once */
+            }
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(key.c_str());
+            ImGui::TableNextColumn();
+            TomlValue *shown = nullptr;
+
+            for (auto &kv : ui.bulk_form) {
+                if (kv.first == key) {
+                    shown = &kv.second;
+                }
+            }
+            if (!shown && same && count == (int)npcs.size()) { /* shared: show the value, edit it in place */
+                table_set(ui.bulk_form, key, *table_find(map.npcs[(size_t)npcs[0]].table, key));
+                for (auto &kv : ui.bulk_form) {
+                    if (kv.first == key) {
+                        shown = &kv.second;
+                    }
+                }
+            }
+            if (shown) {
+                if (field_widget(key, *shown, &char_flag_table(), nullptr, RecordKind::Character, ui.bulk_form)) {
+                    ui.bulk_touched.insert(key);
+                }
+            } else { /* they differ (or only some have it) */
+                ImGui::PushID(key.c_str());
+                ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), count < (int)npcs.size() ? "only %d have it" : "different",
+                                   count);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("set for all")) {
+                    table_set(ui.bulk_form, key, *table_find(map.npcs[(size_t)npcs[0]].table, key));
+                    ui.bulk_touched.insert(key);
+                }
+                ImGui::PopID();
+            }
+        }
+        for (auto &kv : ui.bulk_form) { /* fields added to all, not among the NPCs' own */
+            if (info.count(kv.first)) {
+                continue;
+            }
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(kv.first.c_str());
+            ImGui::TableNextColumn();
+            if (field_widget(kv.first, kv.second, &char_flag_table(), nullptr, RecordKind::Character, ui.bulk_form)) {
+                ui.bulk_touched.insert(kv.first);
+            }
+        }
+        ImGui::EndTable();
     }
     return out;
 }

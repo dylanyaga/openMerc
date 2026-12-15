@@ -709,6 +709,34 @@ bool Editor::replace_npc(int index, const TomlTable &fields, std::string &err)
     return true;
 }
 
+bool Editor::set_npc_fields(const std::vector<int> &npcs, const TomlTable &set, std::string &err)
+{
+    std::vector<std::pair<int, Npc>> made;
+
+    for (int index : npcs) {
+        if (index < 0 || index >= (int)map.npcs.size() || map.npcs[(size_t)index].deleted) {
+            continue;
+        }
+        Npc n = map.npcs[(size_t)index];
+
+        for (const auto &kv : set) {
+            table_set(n.table, kv.first, kv.second);
+        }
+        map.npc_schema.sort(n.table);
+        n.sync();
+        if (!can_place_npc(index, n.x, n.y, err)) {
+            return false;
+        }
+        made.emplace_back(index, std::move(n));
+    }
+    current = Step();
+    for (auto &m : made) {
+        change_npc(m.first, m.second);
+    }
+    commit();
+    return true;
+}
+
 int Editor::new_npc(Npc n, int x, int y, std::string &err)
 {
     int top = 0;

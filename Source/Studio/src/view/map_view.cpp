@@ -236,8 +236,10 @@ void MapView::find_object_under(Vec mouse, Vec mid)
         }
     }
     if (best_x >= 0) {
-        hover_x = best_x;
-        hover_y = best_y;
+        if (snap_to_object) {
+            hover_x = best_x;
+            hover_y = best_y;
+        }
         hover_box = best_box;
         hover_sprite = best_sprite;
         hover_object = true;
@@ -747,6 +749,20 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
             SDL_RenderTexture(r, mask, nullptr, &hover_box);
         }
     } else if (pointing != Pointing::Pointer) {
+        if (MapData::inside(hover_x, hover_y)) { /* the tile is lightened, as a sprite is */
+            const double z = std::max(camera.zoom, 0.25);
+            const Vec m = camera.to_screen(tile_centre(hover_x, hover_y), mid);
+            const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
+            const SDL_FColor c = {1, 1, 1, 0.22f};
+            const SDL_Vertex v[4] = {{{(float)m.x, (float)m.y - hh}, c, {0, 0}},
+                                     {{(float)m.x + hw, (float)m.y}, c, {0, 0}},
+                                     {{(float)m.x, (float)m.y + hh}, c, {0, 0}},
+                                     {{(float)m.x - hw, (float)m.y}, c, {0, 0}}};
+            const int idx[6] = {0, 1, 2, 0, 2, 3};
+
+            SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+            SDL_RenderGeometry(r, nullptr, v, 4, idx, 6);
+        }
         outline(hover_x, hover_y, 255, 255, 255);
     }
     for (const Marker &m : markers) { /* the rectangle's outline: the four corners of the block of diamonds */

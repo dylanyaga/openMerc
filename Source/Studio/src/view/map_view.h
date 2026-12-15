@@ -61,6 +61,8 @@ class MapView {
         Pointer
     };
     Pointing pointing = Pointing::Tile;
+    bool snap_to_object =
+            true; /* the hover tile becomes the highlighted sprite's tile (else only the highlight moves) */
     bool hover_object = false;          /* the cursor is on a sprite of the kind `pointing` asks for */
     SDL_FRect hover_box = {0, 0, 0, 0}; /* that sprite's place on the screen */
     int hover_sprite = 0;               /* ... and its number: drawn again as a white mask, as the game does */

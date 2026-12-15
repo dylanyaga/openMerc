@@ -1217,11 +1217,14 @@ int main(int argc, char **argv)
             if (workspace != Workspace::Terrain) {
                 view.selected_x = view.selected_y = -1;
             }
-            view.pointing = MapView::Pointing::Tile; /* the cursor follows what the tool and layer work on */
+            /* the cursor follows what the layer works on; Select and Place pick the object's own tile, the rectangle
+               and the wand only highlight it (their corners are the tile under the cursor) */
+            view.snap_to_object = select_tool || item_tool;
+            view.pointing = MapView::Pointing::Tile;
             const bool dragging_something = tile_drag.on || drag_item >= 0 || drag_npc >= 0 || region.moving;
             if (workspace == Workspace::Areas) {
                 view.pointing = MapView::Pointing::Pointer;
-            } else if ((select_tool || item_tool) && !dragging_something) { /* a drop lands on the tile */
+            } else if ((select_tool || item_tool || region_tool || wand_tool) && !dragging_something) {
                 const bool walls = workspace == Workspace::Terrain && world_layer == WorldLayer::Wall;
                 const bool items = workspace == Workspace::Items ||
                                    (workspace == Workspace::Terrain && world_layer == WorldLayer::Items);
@@ -1682,7 +1685,7 @@ int main(int argc, char **argv)
                     region.y0 = region.ay;
                     region.x1 = view.hover_x;
                     region.y1 = view.hover_y;
-                    region.has = true;
+                    region.has = !io.KeyShift && !io.KeyCtrl; /* a Shift or Ctrl drag only edits the collection */
                     sel_ui.sel = region.base; /* Ctrl toggles against the selection from before the drag */
                     Editor::combine(sel_ui.sel,
                                     editor.select_rect(region.x0, region.y0, region.x1, region.y1, sel_ui.mask),

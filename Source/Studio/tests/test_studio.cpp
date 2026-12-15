@@ -1270,6 +1270,50 @@ TEST_CASE("several NPCs get the fields set at once, in one undo step, and keep t
     }
 }
 
+TEST_CASE("moving a selection takes only the chosen part of each tile: the wall or the floor, not both")
+{
+    MapData map;
+    std::string load_err;
+
+    REQUIRE(map.load(CONTENT, load_err));
+    Editor ed(map);
+    Tile &a = map.tiles[(size_t)(10 + 10 * MAP_SIZE)];
+
+    a.sprite = 11;
+    a.fsprite = 22;
+    a.flags = 3 | 8; /* blocks the way and the sight, and one more flag that is not the wall's */
+    a.zone = 4;
+    map.tiles[(size_t)(11 + 10 * MAP_SIZE)].sprite = 99; /* the floor the wall moves onto */
+    Selection sel;
+
+    sel.tiles.insert(10 + 10 * MAP_SIZE);
+    SelectMask mask;
+
+    mask.items = mask.npcs = false;
+    mask.parts = PART_OBJECT;
+    std::string err;
+
+    REQUIRE(ed.move_selection(sel, 1, 0, err, mask));
+    const Tile &from = map.at(10, 10), &to = map.at(11, 10);
+
+    CHECK(from.fsprite == 0);
+    CHECK(from.sprite == 11); /* the floor stays */
+    CHECK(from.flags == 8);   /* the wall's blocking flags go with it, the other flag stays */
+    CHECK(from.zone == 4);
+    CHECK(to.fsprite == 22);
+    CHECK(to.sprite == 99); /* the floor it landed on stays */
+    CHECK((to.flags & 3) == 3);
+    CHECK(ed.undo());
+    CHECK(map.at(10, 10).fsprite == 22);
+    CHECK(map.at(11, 10).fsprite == 0);
+    /* the floor alone */
+    mask.parts = PART_FLOOR;
+    REQUIRE(ed.move_selection(sel, 1, 0, err, mask));
+    CHECK(map.at(10, 10).sprite == 0);
+    CHECK(map.at(10, 10).fsprite == 22);
+    CHECK(map.at(11, 10).sprite == 11);
+}
+
 TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
 {
     MapData map;

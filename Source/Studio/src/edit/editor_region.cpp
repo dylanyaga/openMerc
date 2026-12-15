@@ -35,6 +35,7 @@ Clip Editor::copy(int x0, int y0, int x1, int y1, const SelectMask &mask) const
     c.w = x1 - x0 + 1;
     c.h = y1 - y0 + 1;
     c.tiles_layer = mask.tiles;
+    c.parts = mask.parts;
     c.items_layer = mask.items;
     for (int y = y0; y <= y1; y++) {
         for (int x = x0; x <= x1; x++) {
@@ -73,7 +74,22 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
                 continue;
             }
             if (c.tiles_layer) {
-                change(x, y, Tile());
+                Tile left = c.parts == PART_ALL ? Tile() : map.at(x, y);
+
+                if (c.parts != PART_ALL) { /* only what moves is taken from the tile */
+                    if (c.parts & PART_FLOOR) {
+                        left.sprite = 0;
+                    }
+                    if (c.parts & PART_OBJECT) {
+                        left.fsprite = 0;
+                        left.flags &= ~OBJECT_FLAGS;
+                    }
+                    if (c.parts & PART_REST) {
+                        left.flags &= OBJECT_FLAGS; /* a wall that stays keeps its blocking flags */
+                        left.zone = 0;
+                    }
+                }
+                change(x, y, left);
             }
             for (int i = map.item_at(x, y); c.items_layer && i >= 0;) {
                 const int next = map.items[(size_t)i].next;
@@ -122,7 +138,26 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
                 continue;
             }
             if (clip.tiles_layer) {
-                change(tx, ty, clip.tiles[(size_t)dx + (size_t)dy * clip.w]);
+                const Tile &from = clip.tiles[(size_t)dx + (size_t)dy * clip.w];
+
+                if (clip.parts == PART_ALL) {
+                    change(tx, ty, from);
+                } else { /* the moved parts replace the destination's; the rest of its tile stays */
+                    Tile there = map.at(tx, ty);
+
+                    if (clip.parts & PART_FLOOR) {
+                        there.sprite = from.sprite;
+                    }
+                    if (clip.parts & PART_OBJECT) {
+                        there.fsprite = from.fsprite;
+                        there.flags = (there.flags & ~OBJECT_FLAGS) | (from.flags & OBJECT_FLAGS);
+                    }
+                    if (clip.parts & PART_REST) {
+                        there.flags = (there.flags & OBJECT_FLAGS) | (from.flags & ~OBJECT_FLAGS);
+                        there.zone = from.zone;
+                    }
+                    change(tx, ty, there);
+                }
             }
             for (int i = map.item_at(tx, ty); clip.items_layer && i >= 0;) { /* what stood there is replaced */
                 const int next = map.items[(size_t)i].next;

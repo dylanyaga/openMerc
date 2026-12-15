@@ -377,7 +377,14 @@ int main(int argc, char **argv)
                                                 world_layer == WorldLayer::Floor || world_layer == WorldLayer::Wall;
                                         sel_ui.mask.items = world_layer == WorldLayer::Items;
                                         sel_ui.mask.npcs = world_layer == WorldLayer::Npcs;
+                                        /* with a layer chosen, copy, cut, paste and a drag take that layer of the tile and leave the rest */
+                                        sel_ui.mask.parts = world_layer == WorldLayer::Floor  ? PART_FLOOR
+                                                            : world_layer == WorldLayer::Wall ? PART_OBJECT
+                                                                                              : PART_ALL;
         };
+        if (workspace == Workspace::Terrain) {
+            apply_world_mask();
+        }
         /* another workspace: its tools, brush layer and selection layers (the view toggles are shared) */
         auto enter = [&](Workspace to) {
             const bool keep_tiles = workspace_works_on_tiles(workspace) && workspace_works_on_tiles(to);

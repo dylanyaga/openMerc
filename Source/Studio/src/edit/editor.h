@@ -100,9 +100,21 @@ struct Step {
 
 /* Which layers a selection takes: the tiles, the placed items, the NPCs; with `flags` set, only the tiles that carry one of
    those map flags (and what stands on them). */
+/* the parts of a tile a copy, cut, paste or move takes: the floor, the wall or object (its sprite and the flags that
+   make it block the way and the sight) and the rest (the other flags and the zone) */
+enum TilePart : unsigned {
+    PART_FLOOR = 1,
+    PART_OBJECT = 2,
+    PART_REST = 4,
+    PART_ALL = 7
+};
+/* the flags a wall or object carries with it */
+constexpr uint32_t OBJECT_FLAGS = 3; /* MOVEBLOCK | SIGHTBLOCK */
+
 struct SelectMask {
     bool tiles = true, items = true, npcs = true;
     uint32_t flags = 0;
+    unsigned parts = PART_ALL; /* which parts of the selected tiles move with them */
 };
 
 /* the tiles (index y * MAP_SIZE + x), placed items (index into MapData::items) and NPCs (into MapData::npcs) selected */
@@ -144,10 +156,11 @@ struct Clip {
         bool cut; /* taken off the map: pasting puts the same NPC back; a copy is pasted as a new NPC */
     };
     int w = 0, h = 0;
-    std::vector<Tile> tiles; /* w * h, row by row; only meant when tiles_layer */
-    std::vector<char> in;    /* w * h: the tile is part of the selection (empty: all of them) */
-    bool tiles_layer = true; /* the tiles are copied, cut and pasted (else only the items and NPCs on them) */
-    bool items_layer = true; /* the items on the tiles replace those at the destination */
+    std::vector<Tile> tiles;   /* w * h, row by row; only meant when tiles_layer */
+    std::vector<char> in;      /* w * h: the tile is part of the selection (empty: all of them) */
+    unsigned parts = PART_ALL; /* the parts of each tile that are cut and pasted (the others stay where they are) */
+    bool tiles_layer = true;   /* the tiles are copied, cut and pasted (else only the items and NPCs on them) */
+    bool items_layer = true;   /* the items on the tiles replace those at the destination */
     std::vector<ClipItem> items;
     std::vector<ClipNpc> npcs;
     bool empty() const

@@ -219,6 +219,8 @@ void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, co
         ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", mode.c_str());
         toggle("Floors", o.show_floors, "draw the floors");
         ImGui::SameLine();
+        toggle("Objects", o.show_objects, "draw the walls, trees and other objects (off: none of them)");
+        ImGui::SameLine();
         toggle("Items", o.show_items, "draw the placed items");
         ImGui::SameLine();
         toggle("NPCs", o.show_npcs, "draw the NPCs (C)");

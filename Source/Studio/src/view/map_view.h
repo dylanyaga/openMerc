@@ -18,6 +18,7 @@
 
 #include <SDL3/SDL.h>
 #include <cstdint>
+#include <map>
 #include <set>
 #include <vector>
 #include "gfx/sprite_store.h"
@@ -61,7 +62,9 @@ class MapView {
     };
     Pointing pointing = Pointing::Tile;
     bool hover_object = false;          /* the cursor is on a sprite of the kind `pointing` asks for */
-    SDL_FRect hover_box = {0, 0, 0, 0}; /* that sprite's outline on the screen */
+    SDL_FRect hover_box = {0, 0, 0, 0}; /* that sprite's place on the screen */
+    int hover_sprite = 0;               /* ... and its number: drawn again as a white mask, as the game does */
+    ~MapView();
     int selected_x = -1, selected_y = -1;
     bool select_on_click = true; /* a click selects the tile (off while a paint tool uses the click) */
     bool grabbing = false;       /* the map is being dragged (the click is not a paint) */
@@ -115,6 +118,7 @@ class MapView {
     Overview &overview;
     SDL_Texture *overview_texture = nullptr;
     LightMap light;
+    std::map<int, SDL_Texture *> masks; /* a sprite's shape in white, by sprite number (the hover highlight) */
     bool dragging = false;
     uint64_t uploaded_version = 0;
 

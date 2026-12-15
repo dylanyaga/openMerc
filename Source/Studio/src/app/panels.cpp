@@ -290,7 +290,7 @@ bool world_layers(WorldLayer &layer)
         if (i) {
             ImGui::SameLine();
         }
-        if (ImGui::RadioButton(NAMES[i], (int)layer == i)) {
+        if (ImGui::RadioButton((std::string(NAMES[i]) + "##layer").c_str(), (int)layer == i)) {
             layer = (WorldLayer)i;
         }
         if (ImGui::IsItemHovered()) {
@@ -913,11 +913,11 @@ void select_options(SelectUi &ui, bool layers)
     if (layers) {
         ImGui::TextDisabled("selects");
         ImGui::SameLine();
-        ImGui::Checkbox("Tiles", &ui.mask.tiles);
+        ImGui::Checkbox("Tiles##sel", &ui.mask.tiles);
         ImGui::SameLine();
-        ImGui::Checkbox("Items", &ui.mask.items);
+        ImGui::Checkbox("Items##sel", &ui.mask.items);
         ImGui::SameLine();
-        ImGui::Checkbox("NPCs", &ui.mask.npcs);
+        ImGui::Checkbox("NPCs##sel", &ui.mask.npcs);
     }
     ImGui::SetNextItemWidth(-1);
     std::string title = "any tile";

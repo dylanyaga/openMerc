@@ -103,6 +103,15 @@ void MapView::zoom_by(int steps, Vec cursor, Vec area_middle)
     camera.centre.y = under.y - (cursor.y - area_middle.y) / camera.zoom;
 }
 
+MapView::~MapView()
+{
+    for (auto &m : masks) {
+        if (m.second) {
+            SDL_DestroyTexture(m.second);
+        }
+    }
+}
+
 void MapView::update(SDL_FRect area, bool mouse_free, float dt)
 {
     ImGuiIO &io = ImGui::GetIO();
@@ -178,6 +187,7 @@ void MapView::find_object_under(Vec mouse, Vec mid)
     const double z = camera.zoom;
     int best_x = -1, best_y = -1;
     SDL_FRect best_box = {0, 0, 0, 0};
+    int best_sprite = 0;
 
     for (int y = hover_y - 2; y <= hover_y + 8; y++) {
         for (int x = hover_x - 8; x <= hover_x + 2; x++) {
@@ -221,6 +231,7 @@ void MapView::find_object_under(Vec mouse, Vec mid)
                 best_x = x;
                 best_y = y;
                 best_box = {sx, sy, w, h};
+                best_sprite = nr;
             }
         }
     }
@@ -228,6 +239,7 @@ void MapView::find_object_under(Vec mouse, Vec mid)
         hover_x = best_x;
         hover_y = best_y;
         hover_box = best_box;
+        hover_sprite = best_sprite;
         hover_object = true;
     }
 }
@@ -683,13 +695,30 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
     };
 
     outline(selected_x, selected_y, 255, 220, 0);
-    if (hover_object) { /* the sprite under the cursor */
-        const Uint8 *c = pointing == Pointing::Walls   ? (const Uint8[]){255, 160, 40}
-                         : pointing == Pointing::Items ? (const Uint8[]){200, 255, 80}
-                                                       : (const Uint8[]){80, 220, 255};
+    if (hover_object) { /* the sprite under the cursor, lightened by a white mask of its own shape (as the game does) */
+        const Sprite *s = store.get(hover_sprite);
+        SDL_Texture *&mask = masks[hover_sprite];
 
-        SDL_SetRenderDrawColor(r, c[0], c[1], c[2], 255);
-        SDL_RenderRect(r, &hover_box);
+        if (s && !mask && s->alpha.size() == (size_t)s->w * (size_t)s->h) {
+            if (SDL_Surface *surf = SDL_CreateSurface(s->w, s->h, SDL_PIXELFORMAT_RGBA32)) {
+                for (int y = 0; y < s->h; y++) {
+                    uint8_t *row = (uint8_t *)surf->pixels + (size_t)y * (size_t)surf->pitch;
+
+                    for (int x = 0; x < s->w; x++) {
+                        row[x * 4 + 0] = row[x * 4 + 1] = row[x * 4 + 2] = 255;
+                        row[x * 4 + 3] = s->alpha[(size_t)y * (size_t)s->w + (size_t)x];
+                    }
+                }
+                mask = SDL_CreateTextureFromSurface(r, surf);
+                SDL_DestroySurface(surf);
+            }
+        }
+        if (mask) {
+            SDL_SetTextureBlendMode(mask, SDL_BLENDMODE_BLEND);
+            SDL_SetTextureAlphaMod(mask, 110);
+            SDL_SetTextureScaleMode(mask, camera.zoom >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+            SDL_RenderTexture(r, mask, nullptr, &hover_box);
+        }
     } else if (pointing != Pointing::Pointer) {
         outline(hover_x, hover_y, 255, 255, 255);
     }

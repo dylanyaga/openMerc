@@ -293,7 +293,11 @@ int main(int argc, char **argv)
             int x0 = 0, y0 = 0, x1 = 0, y1 = 0; /* the selection (corners in any order) */
             int ax = 0, ay = 0;                 /* where the drag started */
             Clip clip;
+            Selection base; /* the selection when the drag began: Shift and Ctrl work on it, not on each frame's */
         } region;
+        const auto modifier_mode = [](const ImGuiIO &k) {
+            return k.KeyShift ? SelectMode::Add : k.KeyCtrl ? SelectMode::Toggle : SelectMode::Replace;
+        };
         int home_x, home_y;
 
         const std::string icons_dir = find_folder("../../icons", "icons");
@@ -567,6 +571,7 @@ int main(int argc, char **argv)
                     ImGui::MenuItem("Light radius", "O", &view.options.light_radius);
                     ImGui::MenuItem("NPCs", "C", &view.options.show_npcs);
                     ImGui::MenuItem("Floors", nullptr, &view.options.show_floors);
+                    ImGui::MenuItem("Walls and objects", nullptr, &view.options.show_objects);
                     ImGui::MenuItem("Items", nullptr, &view.options.show_items);
                     if (ImGui::MenuItem("Flag colours", "L")) {
                         enter(Workspace::Flags);
@@ -672,13 +677,13 @@ int main(int argc, char **argv)
                 if (world_layer != world_layer_seen) {
                     world_layer_seen = world_layer;
                     apply_world_mask();
+                    if (world_layer == WorldLayer::Items) { /* choosing a layer shows it (it can be hidden again) */
+                        view.options.show_items = true;
+                    }
+                    if (world_layer == WorldLayer::Npcs) {
+                        view.options.show_npcs = true;
+                    }
                     sel_ui.sel.clear();
-                }
-                if (world_layer == WorldLayer::Items) {
-                    view.options.show_items = true; /* the layer being edited is always visible */
-                }
-                if (world_layer == WorldLayer::Npcs) {
-                    view.options.show_npcs = true;
                 }
             } else {
                 brush.layer = workspace_info(workspace).layer;
@@ -753,7 +758,7 @@ int main(int argc, char **argv)
                 editor.move_npc(npc_ui.selected, 0, 0, err); /* off the map: a template is not deleted */
             }
             /* the clipboard keys: with a selection, or pasting into the rectangle tool */
-            if (!typing && io.KeyCtrl) {
+            if (!typing && io.KeyCtrl && workspace == Workspace::Terrain) {
                 if (ImGui::IsKeyPressed(ImGuiKey_C, false) && region.has) {
                     region.clip = editor.copy(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
                     say("copied " + std::to_string(region.clip.w) + " x " + std::to_string(region.clip.h) + " tiles");
@@ -767,7 +772,8 @@ int main(int argc, char **argv)
                     region.pasting = true;
                 }
             }
-            if (!typing && region.has && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && region_tool) {
+            if (!typing && region.has && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && region_tool &&
+                workspace == Workspace::Terrain) {
                 editor.cut(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
             }
             if (!stopped && !typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && (region.pasting || region.has)) {
@@ -1026,6 +1032,7 @@ int main(int argc, char **argv)
                                 f = 1.f - e; /* the texture's first and last pixel centres */
                     ImDrawList *d = ImGui::GetWindowDrawList();
 
+                    ImGui::SetNextItemAllowOverlap(); /* the switch drawn over it takes its own clicks */
                     ImGui::InvisibleButton("##minimapbutton", ImVec2(mw, mh));
                     const bool dragging_mini = ImGui::IsItemActive();
 
@@ -1199,6 +1206,9 @@ int main(int argc, char **argv)
             view.options.zone_overlay = workspace == Workspace::Zones && zone_tint;
             view.options.area_names = workspace == Workspace::Areas && area_label;
             view.select_on_click = select_tool;
+            if (workspace != Workspace::Terrain) {
+                view.selected_x = view.selected_y = -1; /* the tile panel is World's; the others show their selection */
+            }
             view.pointing = MapView::Pointing::Tile; /* the cursor follows what the tool and layer work on */
             if (workspace == Workspace::Areas) {
                 view.pointing = MapView::Pointing::Pointer;
@@ -1388,7 +1398,7 @@ int main(int argc, char **argv)
                 const bool occupied = map.item_at(view.hover_x, view.hover_y) >= 0 ||
                                       map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE] >= 0;
 
-                if (!occupied && !modifier && workspace_works_on_tiles(workspace) &&
+                if (!occupied && !modifier && workspace == Workspace::Terrain &&
                     sel_ui.sel.tiles.count(view.hover_x + view.hover_y * MAP_SIZE) > 0) {
                     tile_drag.on = true;
                     tile_drag.ax = view.hover_x;
@@ -1609,12 +1619,13 @@ int main(int argc, char **argv)
                         } else if (!note.empty()) {
                             say(note);
                         }
-                    } else if (inside) {
+                    } else if (inside && workspace == Workspace::Terrain && !io.KeyShift && !io.KeyCtrl) {
                         region.moving = true;
                         region.ax = view.hover_x;
                         region.ay = view.hover_y;
                     } else {
                         region.making = true;
+                        region.base = sel_ui.sel;
                         region.has = false;
                         region.ax = view.hover_x;
                         region.ay = view.hover_y;
@@ -1628,11 +1639,10 @@ int main(int argc, char **argv)
                     region.x1 = view.hover_x;
                     region.y1 = view.hover_y;
                     region.has = true;
+                    sel_ui.sel = region.base; /* Ctrl toggles against the selection from before the drag */
                     Editor::combine(sel_ui.sel,
                                     editor.select_rect(region.x0, region.y0, region.x1, region.y1, sel_ui.mask),
-                                    io.KeyShift  ? SelectMode::Add
-                                    : io.KeyCtrl ? SelectMode::Toggle
-                                                 : SelectMode::Replace);
+                                    modifier_mode(io));
                 } else if (over_map && region.moving) {
                     const int dx = view.hover_x - region.ax, dy = view.hover_y - region.ay;
 

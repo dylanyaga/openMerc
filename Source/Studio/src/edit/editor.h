@@ -81,11 +81,17 @@ struct NpcChange {
     Npc before, after;
 };
 
+struct TemplateChange {
+    int index; /* into MapData::item_templates, which only grows */
+    ItemTemplate before, after;
+};
+
 /* one undo step: tile, item and NPC changes */
 struct Step {
     std::vector<TileChange> tiles;
     std::vector<ItemChange> items;
     std::vector<NpcChange> npcs;
+    std::vector<TemplateChange> templates;
     bool areas_touched = false; /* the list of areas changed: it is kept whole, there are only a hundred */
     std::vector<Area> areas_before, areas_after;
     bool recipes_touched = false; /* the books and the soulstone's equipment, kept whole too */
@@ -94,7 +100,8 @@ struct Step {
     std::map<int, Zone> zones_before, zones_after;
     bool empty() const
     {
-        return tiles.empty() && items.empty() && npcs.empty() && !areas_touched && !recipes_touched && !zones_touched;
+        return tiles.empty() && items.empty() && npcs.empty() && templates.empty() && !areas_touched &&
+               !recipes_touched && !zones_touched;
     }
 };
 
@@ -241,6 +248,16 @@ class Editor {
     int add_npc(int source, int x, int y, std::string &err);
     /* a copy of an NPC on a free tile near it */
     int duplicate_npc(int index, std::string &err);
+    /* item templates (item_templates/NNNN-slug.toml); one undo step each. A new template is a copy of the fields given
+       (a placed item's, or another template's) with the next free template number; placed items keep their own copy
+       of the fields, so changing a template changes nothing already on the map. Returns the index into
+       map.item_templates, or -1. */
+    int add_item_template(const TomlTable &fields, std::string &err);
+    bool replace_item_template(int index, const TomlTable &fields, std::string &err);
+    int dirty_template_files() const
+    {
+        return (int)dirty_templates.size();
+    }
     /* the files a save would write, in words ("map/03-04.toml", "item 12: Fire in Bowl", "recipes", "zone 1"...) */
     std::vector<std::string> unsaved_files() const;
     int dirty_npc_files() const
@@ -300,8 +317,8 @@ class Editor {
 
     bool dirty() const
     {
-        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || areas_dirty || recipes_changed() ||
-               zones_changed();
+        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || !dirty_templates.empty() ||
+               areas_dirty || recipes_changed() || zones_changed();
     }
     /* ---- the crafting recipes (one undo step each; the changed books are written by save) ---- */
     /* replaces the books and the soulstone's equipment; every row must pass the rules the server reads them with */
@@ -341,7 +358,7 @@ class Editor {
     int dirty_count = 0;
     std::vector<Step> undo_stack, redo_stack;
     Step current; /* the step being made */
-    std::set<int> dirty_items, dirty_npcs;
+    std::set<int> dirty_items, dirty_npcs, dirty_templates;
     bool areas_dirty = false;
     Recipes recipes_saved;                   /* the recipes as the files hold them */
     std::map<int, Zone> zones_saved;         /* the zones as the files hold them */
@@ -361,6 +378,8 @@ class Editor {
     void change_item(int index, PlacedItem after);
     void set_npc(int index, const Npc &state); /* no history */
     void change_npc(int index, Npc after);
+    void set_template(int index, const ItemTemplate &state); /* no history */
+    void change_template(int index, ItemTemplate after);
     Clip cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask); /* cut into `current`, no commit */
     bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
     int next_item_number() const;

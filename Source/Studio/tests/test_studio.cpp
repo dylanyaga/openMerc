@@ -983,6 +983,87 @@ TEST_CASE("items: a new item from a template carries the template's fields and i
     CHECK(map.item_at(700, 700) < 0);
 }
 
+TEST_CASE("item templates: a new one is a copy without a place, an edit leaves placed items alone, undo and save")
+{
+    Scratch s("studio-test-save-item-templates");
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int sign = -1, top = 0;
+
+    for (size_t i = 0; i < map.item_templates.size(); i++) {
+        top = std::max(top, map.item_templates[i].number);
+        if (map.item_templates[i].number == 163) {
+            sign = (int)i;
+        }
+    }
+    REQUIRE(sign >= 0);
+    const size_t count = map.item_templates.size();
+    TomlTable fields = map.item_templates[(size_t)sign].table;
+
+    table_set(fields, "name", string_value("Blank sign"));
+    table_set(fields, "description", string_value(""));
+    const int made = ed.add_item_template(fields, err);
+
+    REQUIRE(made >= 0);
+    CHECK(map.item_templates.size() == count + 1);
+    CHECK(map.item_templates[(size_t)made].number == top + 1);
+    CHECK(map.item_templates[(size_t)made].name == "Blank sign");
+    CHECK(toml_find(map.item_templates[(size_t)made].table, "x") == nullptr);
+    CHECK(ed.dirty());
+
+    /* a sign placed from the new template carries its own copy of the fields */
+    int tile_x = 0, tile_y = 0;
+
+    for (int y = 1; y < MAP_SIZE && !tile_x; y++) {
+        std::string ignored;
+
+        if (ed.can_place(-1, 5, y, ignored)) {
+            tile_x = 5;
+            tile_y = y;
+        }
+    }
+    REQUIRE(tile_x > 0);
+    const int placed = ed.add_item(made, tile_x, tile_y, err);
+
+    REQUIRE(placed >= 0);
+    TomlTable edited = map.item_templates[(size_t)made].table;
+
+    table_set(edited, "description", string_value("changed later"));
+    REQUIRE(ed.replace_item_template(made, edited, err));
+    CHECK(table_string(map.items[(size_t)placed].table, "description").empty());
+    CHECK(table_string(map.item_templates[(size_t)made].table, "description") == "changed later");
+
+    int written = 0;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK_FALSE(ed.dirty());
+    char file[64];
+
+    snprintf(file, sizeof(file), "%04d-blank-sign.toml", top + 1);
+    REQUIRE(fs::exists(s.dir / "item_templates" / file));
+    std::ifstream in(s.dir / "item_templates" / file);
+    std::stringstream buffer;
+
+    buffer << in.rdbuf();
+    const std::string text = buffer.str();
+
+    CHECK(text.find("changed later") != std::string::npos);
+    const bool has_comment = text.rfind("# item template ", 0) == 0;
+
+    CHECK(has_comment);
+
+    CHECK(ed.undo()); /* the template edit, then the placed item */
+    CHECK(ed.undo());
+    CHECK(table_string(map.item_templates[(size_t)made].table, "description").empty());
+    CHECK(ed.undo());
+    CHECK(map.item_templates[(size_t)made].deleted);
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK_FALSE(fs::exists(s.dir / "item_templates" / file));
+}
+
 TEST_CASE("items: the form's fields replace the item's, keeping the field order")
 {
     MapData map;

@@ -950,7 +950,19 @@ int main(int argc, char **argv)
                     }
                 };
                 auto item_form = [&]() {
+                    const ItemPanelResult t = template_panel(editor, map, store, item_ui);
+
+                    if (!t.message.empty()) {
+                        say(t.message);
+                    }
+                    if (item_ui.edit_template >= 0) { /* a template is being edited: its form instead of the item's */
+                        return;
+                    }
                     const ItemPanelResult r = item_panel(editor, map, store, item_ui);
+                    if (item_ui.go_to && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                    item_ui.go_to = false;
 
                     if (!r.message.empty()) {
                         say(r.message);

@@ -617,6 +617,17 @@ void items_panel(Editor &ed, const MapData &map, ItemUi &items)
         ImGui::SameLine();
         ImGui::TextDisabled("level of a new pentagram");
     }
+    if (ImGui::RadioButton("Templates", !items.placed)) {
+        items.placed = false;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("On the map", items.placed)) {
+        items.placed = true;
+    }
+    if (items.placed) {
+        placed_item_list(map, items);
+        return;
+    }
     template_list(map, items);
     if (items.armed >= 0) {
         ed.brush.tool = Tool::Item;

@@ -59,7 +59,7 @@ void SpriteKinds::build(const MapData &map)
         use_sprites(it.table);
     }
     for (const ItemTemplate &it : map.item_templates) {
-        use_sprites(it.table);
+        use_sprites(it.table); /* (a removed template's table is empty) */
     }
 }
 

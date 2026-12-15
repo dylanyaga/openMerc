@@ -780,6 +780,102 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
     return out;
 }
 
+ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
+{
+    ItemPanelResult out;
+
+    if (ui.selected != ui.edit_selected_seen || ui.edit_template >= (int)map.item_templates.size() ||
+        (ui.edit_template >= 0 && map.item_templates[(size_t)ui.edit_template].deleted)) {
+        ui.edit_template = -1; /* the user picked something else, or the template went (undo) */
+    }
+    if (ui.edit_template < 0) {
+        return out;
+    }
+    ItemTemplate &t = map.item_templates[(size_t)ui.edit_template];
+
+    if (ui.template_form_for != ui.edit_template || !same_fields(ui.template_base, t.table)) {
+        ui.template_form = t.table;
+        ui.template_base = t.table;
+        ui.template_form_for = ui.edit_template;
+    }
+    ImGui::Text("Template %d", t.number);
+    ImGui::TextDisabled("%s", t.file.empty() ? "(not saved yet)" : t.file.c_str());
+    ImGui::TextWrapped("Items already placed keep their own copy: only items placed from now on get these fields.");
+    if (ImGui::Button("Duplicate as a new template")) {
+        const int copy = ed.add_item_template(t.table, out.message);
+
+        if (copy >= 0) {
+            ui.edit_template = copy;
+            out.message = "template " + std::to_string(map.item_templates[(size_t)copy].number) + " made";
+        }
+        return out;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Close")) {
+        ui.edit_template = -1;
+        return out;
+    }
+    ImGui::Separator();
+    if (record_form(ui.template_form, ui.template_base, map.item_schema, &item_flag_table(), &ui.choice,
+                    RecordKind::Item) &&
+        ed.replace_item_template(ui.edit_template, ui.template_form, out.message)) {
+        ui.template_base = map.item_templates[(size_t)ui.edit_template].table;
+        ui.template_form = ui.template_base;
+    }
+    (void)store;
+    return out;
+}
+
+void placed_item_list(const MapData &map, ItemUi &ui)
+{
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##placedfilter", "filter by name, number, x,y or text", ui.filter, sizeof(ui.filter));
+    const std::string want = lower(ui.filter);
+    std::vector<int> shown;
+
+    for (size_t i = 0; i < map.items.size(); i++) {
+        const PlacedItem &it = map.items[i];
+
+        if (it.deleted) {
+            continue;
+        }
+        if (!want.empty() && std::to_string(it.number) != want && lower(it.name).find(want) == std::string::npos &&
+            (std::to_string(it.x) + "," + std::to_string(it.y)) != want &&
+            lower(table_string(it.table, "description")).find(want) == std::string::npos) {
+            continue;
+        }
+        shown.push_back((int)i);
+    }
+    ImGui::TextDisabled("%zu items", shown.size());
+    ImGui::BeginChild("##placed");
+    ImGuiListClipper clip;
+
+    clip.Begin((int)shown.size());
+    while (clip.Step()) {
+        for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
+            const PlacedItem &it = map.items[(size_t)shown[(size_t)row]];
+            char label[200];
+
+            snprintf(label, sizeof(label), "%6d  %s  (%d,%d)", it.number, it.name.c_str(), it.x, it.y);
+            ImGui::PushID(it.number);
+            if (ImGui::Selectable(label, ui.selected == shown[(size_t)row])) {
+                ui.selected = shown[(size_t)row];
+                ui.armed = -1;
+                ui.go_to = true;
+            }
+            if (ImGui::IsItemHovered()) {
+                const std::string text = table_string(it.table, "description");
+
+                if (!text.empty()) {
+                    ImGui::SetTooltip("%s", text.c_str());
+                }
+            }
+            ImGui::PopID();
+        }
+    }
+    ImGui::EndChild();
+}
+
 void template_list(const MapData &map, ItemUi &ui)
 {
     ImGui::SetNextItemWidth(-1);
@@ -813,7 +909,7 @@ void template_list(const MapData &map, ItemUi &ui)
     for (size_t i = 0; i < map.item_templates.size(); i++) {
         const ItemTemplate &t = map.item_templates[i];
 
-        if (!in_item_group(t, ui.group, ui.driver)) {
+        if (t.deleted || !in_item_group(t, ui.group, ui.driver)) {
             continue;
         }
         if (want.empty() || lower(t.name).find(want) != std::string::npos || std::to_string(t.number) == want) {
@@ -838,6 +934,10 @@ void template_list(const MapData &map, ItemUi &ui)
                 ImGui::TextDisabled("Template %d: %s", t.number, t.name.c_str());
                 if (ImGui::MenuItem("Place it (then click a free tile)")) {
                     ui.armed = shown[(size_t)row];
+                }
+                if (ImGui::MenuItem("Edit the template")) {
+                    ui.edit_template = shown[(size_t)row];
+                    ui.edit_selected_seen = ui.selected;
                 }
                 if (ImGui::MenuItem("Copy the number")) {
                     ImGui::SetClipboardText(std::to_string(t.number).c_str());

@@ -60,6 +60,8 @@ struct ItemTemplate {
     int number = 0;
     std::string name;
     TomlTable table;
+    std::string file; /* the file it was read from or last saved to, relative to item_templates/; empty = none yet */
+    bool deleted = false; /* the placeholder of a new template that was undone: its file goes at the next save */
 };
 
 /* a character template (char_templates/NNNN-name.toml). One with x and y is an NPC standing on the map. */

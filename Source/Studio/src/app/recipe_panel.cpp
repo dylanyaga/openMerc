@@ -42,6 +42,9 @@ void build_templates(const MapData &map, RecipeUi &ui)
     ui.templates.clear();
     ui.at.clear();
     for (const ItemTemplate &t : map.item_templates) {
+        if (t.deleted) {
+            continue;
+        }
         ui.at[t.number] = ui.templates.size();
         ui.templates.push_back({t.number, t.name, lower(t.name)});
     }

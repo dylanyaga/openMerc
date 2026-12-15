@@ -286,6 +286,22 @@ void Editor::change_item(int index, PlacedItem after)
     set_item(index, after);
 }
 
+void Editor::set_template(int index, const ItemTemplate &state)
+{
+    ItemTemplate &now = map.item_templates[(size_t)index];
+    const std::string file = now.file; /* where it is on disk now, whatever the state says */
+
+    now = state;
+    now.file = file;
+    dirty_templates.insert(index);
+}
+
+void Editor::change_template(int index, ItemTemplate after)
+{
+    current.templates.push_back({index, map.item_templates[(size_t)index], after});
+    set_template(index, after);
+}
+
 bool Editor::undo()
 {
     if (undo_stack.empty()) {
@@ -303,6 +319,9 @@ bool Editor::undo()
     }
     for (size_t i = step.npcs.size(); i-- > 0;) {
         set_npc(step.npcs[i].index, step.npcs[i].before);
+    }
+    for (size_t i = step.templates.size(); i-- > 0;) {
+        set_template(step.templates[i].index, step.templates[i].before);
     }
     if (step.areas_touched) {
         map.areas = step.areas_before;
@@ -335,6 +354,9 @@ bool Editor::redo()
     }
     for (const NpcChange &c : step.npcs) {
         set_npc(c.index, c.after);
+    }
+    for (const TemplateChange &c : step.templates) {
+        set_template(c.index, c.after);
     }
     if (step.areas_touched) {
         map.areas = step.areas_after;
@@ -465,6 +487,12 @@ std::vector<std::string> Editor::unsaved_files() const
         const PlacedItem &it = map.items[(size_t)i];
 
         out.push_back((it.deleted ? "item removed " : "item ") + std::to_string(it.number) + ": " + it.name);
+    }
+    for (int i : dirty_templates) {
+        const ItemTemplate &t = map.item_templates[(size_t)i];
+
+        out.push_back((t.deleted ? "item template removed " : "item template ") + std::to_string(t.number) + ": " +
+                      t.name);
     }
     for (int i : dirty_npcs) {
         const Npc &n = map.npcs[(size_t)i];
@@ -1045,6 +1073,62 @@ int Editor::add_item(int tmpl, int x, int y, std::string &err)
     return (int)map.items.size() - 1;
 }
 
+int Editor::add_item_template(const TomlTable &fields, std::string &err)
+{
+    int top = 0;
+
+    for (const ItemTemplate &t : map.item_templates) {
+        top = std::max(top, t.number);
+    }
+    if (top + 1 >= MAX_ITEM_TEMPLATES) {
+        err = "no template number is free";
+        return -1;
+    }
+    ItemTemplate t;
+
+    t.number = top + 1;
+    t.table = fields;
+    table_set(t.table, "used", int_value(1));
+    std::erase_if(t.table, [](const auto &kv) { return kv.first == "x" || kv.first == "y" || kv.first == "temp"; });
+    map.item_schema.sort(t.table);
+    t.name = table_string(t.table, "name");
+    map.item_templates.push_back(ItemTemplate());
+    map.item_templates.back().deleted = true; /* the placeholder: undo returns to it */
+    map.item_templates.back().number = t.number;
+    current = Step();
+    change_template((int)map.item_templates.size() - 1, t);
+    commit();
+    return (int)map.item_templates.size() - 1;
+}
+
+bool Editor::replace_item_template(int index, const TomlTable &fields, std::string &err)
+{
+    ItemTemplate t = map.item_templates[(size_t)index];
+
+    if (t.deleted) {
+        err = "the template was removed";
+        return false;
+    }
+    if (table_int(fields, "used") == 0) {
+        err = "used must not be 0";
+        return false;
+    }
+    t.table = fields;
+    map.item_schema.sort(t.table);
+    t.name = table_string(t.table, "name");
+    RecordFile now_rec, new_rec;
+
+    now_rec.table = map.item_templates[(size_t)index].table;
+    new_rec.table = t.table;
+    if (record_text(now_rec) == record_text(new_rec)) {
+        return true;
+    }
+    current = Step();
+    change_template(index, t);
+    commit();
+    return true;
+}
+
 bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
 {
     PlacedItem it = map.items[(size_t)index];
@@ -1187,6 +1271,33 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
         }
         count++;
     }
+    const fs::path templates = root / "item_templates";
+
+    for (int index : dirty_templates) {
+        ItemTemplate &t = map.item_templates[(size_t)index];
+
+        if (t.deleted) {
+            if (!t.file.empty()) {
+                remove(templates / t.file);
+            }
+            after.push_back([&t]() { t.file.clear(); });
+        } else {
+            char name[64];
+            RecordFile rec;
+
+            snprintf(name, sizeof(name), "%04d-", t.number);
+            const std::string file = std::string(name) + record_slug(t.name) + ".toml";
+
+            rec.comment = "# item template " + std::to_string(t.number);
+            rec.table = t.table;
+            write(templates / file, record_text(rec));
+            if (!t.file.empty() && t.file != file) {
+                remove(templates / t.file);
+            }
+            after.push_back([&t, file]() { t.file = file; });
+        }
+        count++;
+    }
     const fs::path npcs = root / "char_templates";
 
     for (int index : dirty_npcs) {
@@ -1222,6 +1333,7 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
     }
     dirty_items.clear();
     dirty_npcs.clear();
+    dirty_templates.clear();
     written = count;
     return true;
 }
@@ -1232,6 +1344,7 @@ void Editor::reset()
     dirty_count = 0;
     dirty_items.clear();
     dirty_npcs.clear();
+    dirty_templates.clear();
     areas_dirty = false;
     recipes_saved = map.recipes;
     zones_saved = map.zones;

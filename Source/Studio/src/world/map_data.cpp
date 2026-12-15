@@ -302,6 +302,7 @@ bool MapData::load(const std::string &dir, std::string &err)
                         }
                         sscanf(files[i].filename().string().c_str(), "%d", &item_templates[i].number);
                         item_templates[i].name = table_string(rec.table, "name");
+                        item_templates[i].file = files[i].filename().string();
                         item_templates[i].table = std::move(rec.table);
                         return true;
                     },

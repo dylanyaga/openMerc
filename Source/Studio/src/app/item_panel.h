@@ -45,6 +45,12 @@ struct ItemUi {
     TomlTable form;  /* the fields being edited */
     TomlTable base;  /* what the form was made from: when the item changes under it, the form is made again */
     int form_for = -1;
+    bool placed = false;         /* the list shows the items placed in the world, else the templates */
+    bool go_to = false;          /* the item picked in the list: the camera should go to it */
+    int edit_template = -1;      /* the template (index into map.item_templates) whose fields the right panel shows */
+    int edit_selected_seen = -1; /* ui.selected when the template form was opened: another pick closes the form */
+    TomlTable template_form, template_base;
+    int template_form_for = -1;
 };
 
 struct ItemPanelResult {
@@ -68,6 +74,8 @@ struct NpcUi {
 
 /* the selected item's form and its buttons */
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
+/* the form of the template ui.edit_template: Apply, Duplicate as a new template */
+ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the selected NPC's form and its buttons */
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui);
 /* several NPCs at once: the fields they share show their value, the ones that differ say so; what the user changes
@@ -75,6 +83,9 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
 ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs);
 /* the list of item templates, filtered; a click arms one (ui.armed) */
 void template_list(const MapData &map, ItemUi &ui);
+/* the list of the items placed in the world, filtered by name, number, place or text; a click selects one and asks
+   the camera to go to it */
+void placed_item_list(const MapData &map, ItemUi &ui);
 /* the list of NPCs on the map or of the templates, filtered; a click on an NPC returns its index, on a template arms it */
 int npc_list(const MapData &map, NpcUi &ui);
 

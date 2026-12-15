@@ -1205,9 +1205,10 @@ int main(int argc, char **argv)
             }
             view.options.zone_overlay = workspace == Workspace::Zones && zone_tint;
             view.options.area_names = workspace == Workspace::Areas && area_label;
-            view.select_on_click = select_tool;
+            /* the clicked-tile box and the tile panel are World's; the others show their own selection */
+            view.select_on_click = select_tool && workspace == Workspace::Terrain;
             if (workspace != Workspace::Terrain) {
-                view.selected_x = view.selected_y = -1; /* the tile panel is World's; the others show their selection */
+                view.selected_x = view.selected_y = -1;
             }
             view.pointing = MapView::Pointing::Tile; /* the cursor follows what the tool and layer work on */
             if (workspace == Workspace::Areas) {

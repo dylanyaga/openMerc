@@ -1247,6 +1247,7 @@ int main(int argc, char **argv)
                 case Tool::Pick:
                     if (pressed) {
                         editor.pick(view.hover_x, view.hover_y);
+                        panels.scroll_to = brush.sprite; /* the palette follows the eyedropper */
                         brush.tool = Tool::Pencil;
                     }
                     break;

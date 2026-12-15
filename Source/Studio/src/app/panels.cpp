@@ -94,18 +94,41 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
 }
 
 /* the sprites as a grid of pictures; a click takes one into the brush for the layer */
-void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection)
+void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
+                 int *scroll_to)
 {
     Brush &b = ed.brush;
     const int columns = sprite_cell_columns();
     const int rows = ((int)list.size() + columns - 1) / columns;
     ImGuiListClipper clip;
 
-    ImGui::Text("brush sprite %d", b.sprite);
+    if (b.pool.size() > 1) {
+        ImGui::Text("brush: %d sprites at random", (int)b.pool.size());
+    } else {
+        ImGui::Text("brush sprite %d", b.sprite);
+    }
+    {
+        ImGui::SameLine();
+        ImGui::TextDisabled("(?)");
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("Ctrl+click adds or removes a sprite, Shift+click takes the range from the last click:\n"
+                              "the pencil, rectangle and fill then put down one of them at random on every tile");
+        }
+    }
     ImGui::SameLine();
     sprite_zoom_slider();
     ImGui::BeginChild("##grid");
-    clip.Begin(rows, sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y);
+    const float row_height = sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y;
+
+    if (scroll_to && *scroll_to > 0) { /* the eyedropper took a sprite: bring it into view */
+        const auto at = std::find(list.begin(), list.end(), *scroll_to);
+
+        if (at != list.end()) {
+            ImGui::SetScrollY((float)((at - list.begin()) / columns) * row_height - row_height);
+        }
+        *scroll_to = -1;
+    }
+    clip.Begin(rows, row_height);
     while (clip.Step()) {
         for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
             for (int col = 0; col < columns; col++) {
@@ -121,8 +144,47 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                     ImGui::SameLine();
                 }
                 ImGui::PushID(nr);
-                if (sprite_cell(s, nr == b.sprite && b.layer == layer)) {
-                    b.sprite = nr;
+                const bool chosen =
+                        b.layer == layer && (nr == b.sprite || std::count(b.pool.begin(), b.pool.end(), nr));
+
+                if (sprite_cell(s, chosen)) {
+                    const ImGuiIO &io = ImGui::GetIO();
+
+                    if (b.layer != layer) {
+                        b.pool.clear();
+                    }
+                    if (io.KeyCtrl) { /* add to or take out of the set the brush draws from at random */
+                        if (b.pool.empty()) {
+                            b.pool.push_back(b.sprite);
+                        }
+                        const auto in = std::find(b.pool.begin(), b.pool.end(), nr);
+
+                        if (in != b.pool.end()) {
+                            b.pool.erase(in);
+                        } else {
+                            b.pool.push_back(nr);
+                        }
+                        b.sprite = nr;
+                        b.pool_anchor = nr;
+                    } else if (io.KeyShift && b.pool_anchor > 0) { /* the range from the last click */
+                        const auto a = std::find(list.begin(), list.end(), b.pool_anchor), z = list.begin() + i;
+
+                        if (a != list.end()) {
+                            b.pool.clear();
+                            for (auto k = std::min(a, z); k <= std::max(a, z); k++) {
+                                b.pool.push_back(*k);
+                            }
+                        }
+                        b.sprite = nr;
+                    } else {
+                        b.pool.clear();
+                        b.sprite = nr;
+                        b.pool_anchor = nr;
+                    }
+                    if (b.pool.size() == 1) {
+                        b.sprite = b.pool[0];
+                        b.pool.clear();
+                    }
                     b.layer = layer;
                 }
                 if (ImGui::IsItemHovered()) {
@@ -131,6 +193,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                 if (ImGui::BeginPopupContextItem("##cellmenu")) {
                     ImGui::TextDisabled("Sprite %d", nr);
                     if (ImGui::MenuItem("Use as the brush")) {
+                        b.pool.clear();
                         b.sprite = nr;
                         b.layer = layer;
                     }
@@ -222,6 +285,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     ImGui::RadioButton("Floor", (int *)&b.layer, (int)Layer::Floor);
     ImGui::SameLine();
     ImGui::RadioButton("Wall or object", (int *)&b.layer, (int)Layer::Object);
+    b.use_layer(b.layer);
     const Sprite *s = store.get(b.sprite);
 
     if (s) {
@@ -230,7 +294,9 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     }
     ImGui::BeginGroup();
     ImGui::SetNextItemWidth(110);
-    ImGui::InputInt("##sprite", &b.sprite, 1, 10);
+    if (ImGui::InputInt("##sprite", &b.sprite, 1, 10)) {
+        b.pool.clear();
+    }
     b.sprite = std::clamp(b.sprite, 0, 65535);
     if (b.layer == Layer::Object) {
         ImGui::TextDisabled("0 removes the object");
@@ -255,7 +321,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
             numbers.push_back(u.sprite);
         }
     }
-    sprite_grid(ed, store, state.every_sprite ? state.everything : numbers, b.layer, state.selection);
+    sprite_grid(ed, store, state.every_sprite ? state.everything : numbers, b.layer, state.selection, &state.scroll_to);
 }
 
 void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)

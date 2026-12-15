@@ -60,12 +60,29 @@ void Editor::change(int x, int y, Tile t)
     mark(i);
 }
 
+void Brush::use_layer(Layer to)
+{
+    if ((to != Layer::Floor && to != Layer::Object) || to == remembered) {
+        return;
+    }
+    Memory &from = remembered == Layer::Floor ? floor_memory : object_memory;
+    Memory &into = to == Layer::Floor ? floor_memory : object_memory;
+
+    from.sprite = sprite;
+    from.pool = pool;
+    sprite = into.sprite;
+    pool = into.pool;
+    pool_anchor = -1;
+    remembered = to;
+}
+
 void Editor::paint_tile(int x, int y)
 {
     if (!MapData::inside(x, y)) {
         return;
     }
     Tile t = map.at(x, y);
+    const int chosen = brush.pool.size() > 1 ? brush.pool[rng() % brush.pool.size()] : brush.sprite;
 
     switch (brush.layer) {
     case Layer::Flags:
@@ -76,12 +93,12 @@ void Editor::paint_tile(int x, int y)
         }
         break;
     case Layer::Floor:
-        t.sprite = (uint16_t)(brush.variants ? ground_variant(brush.sprite, x, y,
+        t.sprite = (uint16_t)(brush.variants ? ground_variant(chosen, x, y,
                                                               [this](int n) { return (int)(rng() % (unsigned)n); })
-                                             : brush.sprite);
+                                             : chosen);
         break;
     case Layer::Object:
-        t.fsprite = (uint16_t)brush.sprite;
+        t.fsprite = (uint16_t)chosen;
         break;
     case Layer::Zone:
         t.zone = (uint16_t)brush.zone;
@@ -231,9 +248,11 @@ void Editor::pick(int x, int y)
         break; /* a flag is chosen by name */
     case Layer::Floor:
         brush.sprite = t.sprite;
+        brush.pool.clear();
         break;
     case Layer::Object:
         brush.sprite = t.fsprite;
+        brush.pool.clear();
         break;
     case Layer::Zone:
         brush.zone = t.zone;

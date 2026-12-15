@@ -52,6 +52,18 @@ struct Brush {
     int zone = 0;
     bool variants =
             true; /* a ground sprite that has variants (grass, street...) puts down one of them, as build mode does */
+    std::vector<int> pool; /* several sprites chosen with Ctrl or Shift: each tile gets one of them at random */
+    int pool_anchor = -1;  /* the sprite a Shift-click counts the range from */
+
+    /* the floor and the object layer each remember their own sprite choice, so changing the layer never paints the
+       other layer's sprite number */
+    struct Memory {
+        int sprite = 0;
+        std::vector<int> pool;
+    };
+    Memory floor_memory, object_memory;
+    Layer remembered = Layer::Floor; /* which of the two `sprite` and `pool` belong to now */
+    void use_layer(Layer to);
 };
 
 struct TileChange {

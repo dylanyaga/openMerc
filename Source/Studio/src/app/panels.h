@@ -31,6 +31,7 @@ struct PanelState {
     std::vector<int> all;                   /* the sprites a tile or an item uses: what the map editor offers */
     std::vector<int> item_sprites;          /* the sprites used or kept for new ones: the item editor */
     std::vector<int> everything;            /* every sprite but the characters': on request */
+    int scroll_to = -1;                     /* a sprite the grid scrolls to (after the eyedropper) */
     Selection *selection = nullptr;         /* where the picker's "select every tile that uses it" puts its answer */
 };
 
@@ -65,7 +66,8 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws);
 bool toolbar(Editor &ed);
 
 /* the sprites as a grid of pictures; a click takes one into the brush for the layer */
-void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection);
+void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
+                 int *scroll_to = nullptr);
 
 /* the left panel of each workspace below its tools */
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);

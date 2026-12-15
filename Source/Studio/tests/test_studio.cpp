@@ -503,6 +503,36 @@ TEST_CASE("editing: a fill of too large a region is refused and changes nothing"
     CHECK_FALSE(ed.dirty());
 }
 
+TEST_CASE("editing: a brush with several sprites picks among them, and each layer keeps its own sprite")
+{
+    MapData map;
+    Editor ed(map);
+
+    ed.brush.layer = Layer::Floor;
+    ed.brush.variants = false;
+    ed.brush.sprite = 10;
+    ed.brush.pool = {10, 11, 12};
+    ed.paint_rect(16, 16, 24, 24);
+    std::set<int> seen;
+
+    for (int y = 16; y <= 24; y++) {
+        for (int x = 16; x <= 24; x++) {
+            seen.insert(map.at(x, y).sprite);
+        }
+    }
+    CHECK(seen == std::set<int>{10, 11, 12});
+    /* the other layer has its own choice: the floor's sprite is not painted as an object */
+    ed.brush.layer = Layer::Object;
+    ed.brush.use_layer(Layer::Object);
+    CHECK(ed.brush.sprite == 0);
+    CHECK(ed.brush.pool.empty());
+    ed.brush.sprite = 500;
+    ed.brush.layer = Layer::Floor;
+    ed.brush.use_layer(Layer::Floor);
+    CHECK(ed.brush.sprite == 10);
+    CHECK(ed.brush.pool.size() == 3);
+}
+
 TEST_CASE("editing: the eyedropper takes the value of the current layer")
 {
     MapData map;

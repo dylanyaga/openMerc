@@ -74,6 +74,9 @@ struct NpcUi {
 
 /* the selected item's form and its buttons */
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
+/* a window of its own with the sprite import (one PNG, or sprites from another client's graphics pack); closes with
+   its x. Returns the number of a sprite just made, else 0. */
+int import_window(const SpriteChoice &choice, bool &open);
 /* the form of the template ui.edit_template: Apply, Duplicate as a new template */
 ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the selected NPC's form and its buttons */

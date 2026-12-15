@@ -518,6 +518,30 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const s
 
 } // namespace
 
+int import_window(const SpriteChoice &choice, bool &open)
+{
+    int made = 0;
+
+    if (!open) {
+        return 0;
+    }
+    ImGui::SetNextWindowSize(ImVec2(520, 520), ImGuiCond_Appearing);
+    if (ImGui::Begin("Import sprites", &open)) {
+        static int last = 0;
+
+        if (const int now = import_sprite(choice); now > 0) {
+            made = last = now;
+        }
+        if (last > 0) {
+            ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Imported as sprite %d", last);
+        }
+        ImGui::TextWrapped("A new sprite gets the next free number from %d up. Pick it in an item's sprite chooser.",
+                           FIRST_NEW_SPRITE);
+    }
+    ImGui::End();
+    return made;
+}
+
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
 {
     ItemPanelResult out;

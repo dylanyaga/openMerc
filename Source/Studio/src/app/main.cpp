@@ -251,6 +251,7 @@ int main(int argc, char **argv)
         std::vector<MapIssue> issues; /* what "Check the map" found */
         bool issues_open = false;
         bool show_minimap = true;
+        bool show_import = false;  /* File > Import sprites */
         bool minimap_iso = false;  /* the minimap as the main view draws it, not as the map is stored */
         bool unsaved_open = false; /* the list of what a save would write */
         RecipeUi recipe_ui;
@@ -534,6 +535,9 @@ int main(int argc, char **argv)
                 if (ImGui::BeginMenu("File")) {
                     if (ImGui::MenuItem("Save", "Ctrl+S", false, editor.dirty())) {
                         save();
+                    }
+                    if (ImGui::MenuItem("Import sprites...")) {
+                        show_import = true;
                     }
                     if (ImGui::MenuItem("Unsaved changes...", nullptr, false, editor.dirty())) {
                         unsaved_open = true;
@@ -1547,6 +1551,9 @@ int main(int argc, char **argv)
             if (unsaved_open) {
                 ImGui::OpenPopup("Unsaved changes list");
                 unsaved_open = false;
+            }
+            if (const int made = import_window(item_ui.choice, show_import); made > 0) {
+                say("sprite " + std::to_string(made) + " imported");
             }
             ImGui::SetNextWindowSize(ImVec2(480, 360), ImGuiCond_Appearing);
             if (ImGui::BeginPopup("Unsaved changes list")) {

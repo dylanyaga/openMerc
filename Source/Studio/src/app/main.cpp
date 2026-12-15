@@ -278,9 +278,11 @@ int main(int argc, char **argv)
             int ax = 0, ay = 0; /* the tile that was grabbed */
             Selection sel;      /* what moves with it */
         } tile_drag;
-        int drag_item = -1;         /* the item being dragged */
-        int drag_npc = -1;          /* the NPC being dragged */
-        int tip_x = -1, tip_y = -1; /* the tile the tooltip is for, and since when the cursor stays on it */
+        int area_grab_x = 0, area_grab_y = 0; /* the tile the cursor was on when an area's handle was grabbed */
+        int drag_grab_x = 0, drag_grab_y = 0; /* ... and when an item or NPC was grabbed */
+        int drag_item = -1;                   /* the item being dragged */
+        int drag_npc = -1;                    /* the NPC being dragged */
+        int tip_x = -1, tip_y = -1;           /* the tile the tooltip is for, and since when the cursor stays on it */
         double tip_since = 0;
         struct {
             bool making = false;
@@ -1258,6 +1260,8 @@ int main(int argc, char **argv)
                     area_ui.form = area_ui.base = map.areas[(size_t)area_ui.selected];
                     area_ui.form_for = area_ui.selected;
                     area_ui.dragging = true;
+                    area_grab_x = view.cursor_x;
+                    area_grab_y = view.cursor_y;
                     view.active_handle = handle;
                     area_busy = true;
                 } else if (label >= 0) {
@@ -1270,19 +1274,23 @@ int main(int argc, char **argv)
             }
             if (area_ui.dragging) {
                 area_busy = true;
-                if (view.hover_x >= 0 && !io.WantCaptureMouse) {
+                if (view.cursor_x >= 0 && !io.WantCaptureMouse) {
+                    /* the edge moves by how far the cursor has moved since the grab: pressing a handle must not
+                       move it, whichever tile the handle's square covers */
                     const int sx = MapView::area_handle_sx(view.active_handle),
                               sy = MapView::area_handle_sy(view.active_handle);
+                    const int mx = view.cursor_x - area_grab_x, my = view.cursor_y - area_grab_y;
+                    const Area &was = area_ui.base;
 
                     if (sx < 0) {
-                        area_ui.form.x1 = std::min(view.hover_x, area_ui.form.x2);
+                        area_ui.form.x1 = std::clamp(was.x1 + mx, 0, area_ui.form.x2);
                     } else if (sx > 0) {
-                        area_ui.form.x2 = std::max(view.hover_x, area_ui.form.x1);
+                        area_ui.form.x2 = std::clamp(was.x2 + mx, area_ui.form.x1, MAP_SIZE - 1);
                     }
                     if (sy < 0) {
-                        area_ui.form.y1 = std::min(view.hover_y, area_ui.form.y2);
+                        area_ui.form.y1 = std::clamp(was.y1 + my, 0, area_ui.form.y2);
                     } else if (sy > 0) {
-                        area_ui.form.y2 = std::max(view.hover_y, area_ui.form.y1);
+                        area_ui.form.y2 = std::clamp(was.y2 + my, area_ui.form.y1, MAP_SIZE - 1);
                     }
                 }
                 if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
@@ -1378,11 +1386,22 @@ int main(int argc, char **argv)
                     }
                 }
             }
+            /* a grabbed item or NPC moves by how far the cursor has moved, not to the tile under the cursor: grabbing
+               a tall sprite by its head must not move it */
+            int drag_tx = -1, drag_ty = -1;
+
+            if (drag_item >= 0 || drag_npc >= 0) {
+                const int ox = drag_item >= 0 ? map.items[(size_t)drag_item].x : map.npcs[(size_t)drag_npc].x;
+                const int oy = drag_item >= 0 ? map.items[(size_t)drag_item].y : map.npcs[(size_t)drag_npc].y;
+
+                drag_tx = std::clamp(ox + view.cursor_x - drag_grab_x, 0, MAP_SIZE - 1);
+                drag_ty = std::clamp(oy + view.cursor_y - drag_grab_y, 0, MAP_SIZE - 1);
+            }
             if (drag_item >= 0 && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) { /* the drop */
                 const PlacedItem &d = map.items[(size_t)drag_item];
 
-                if (over_map && can_paint && (view.hover_x != d.x || view.hover_y != d.y) &&
-                    !editor.move_item(drag_item, view.hover_x, view.hover_y, err)) {
+                if (over_map && can_paint && (drag_tx != d.x || drag_ty != d.y) &&
+                    !editor.move_item(drag_item, drag_tx, drag_ty, err)) {
                     say(err);
                 }
                 drag_item = -1;
@@ -1414,14 +1433,14 @@ int main(int argc, char **argv)
                 if (!occupied && !modifier && workspace == Workspace::Terrain &&
                     sel_ui.sel.tiles.count(view.hover_x + view.hover_y * MAP_SIZE) > 0) {
                     tile_drag.on = true;
-                    tile_drag.ax = view.hover_x;
-                    tile_drag.ay = view.hover_y;
+                    tile_drag.ax = view.cursor_x;
+                    tile_drag.ay = view.cursor_y;
                     tile_drag.sel = sel_ui.sel;
                 }
             }
             if (tile_drag.on) {
-                const int dx = over_map ? view.hover_x - tile_drag.ax : 0,
-                          dy = over_map ? view.hover_y - tile_drag.ay : 0;
+                const int dx = over_map ? view.cursor_x - tile_drag.ax : 0,
+                          dy = over_map ? view.cursor_y - tile_drag.ay : 0;
 
                 if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) { /* the grabbed tiles follow the cursor */
                     int shown = 0;
@@ -1567,10 +1586,14 @@ int main(int argc, char **argv)
                     npc_ui.selected = npc;
                     item_ui.selected = -1;
                     drag_npc = npc;
+                    drag_grab_x = view.cursor_x;
+                    drag_grab_y = view.cursor_y;
                 } else if (at >= 0) {
                     item_ui.selected = at;
                     npc_ui.selected = -1;
                     drag_item = at;
+                    drag_grab_x = view.cursor_x;
+                    drag_grab_y = view.cursor_y;
                 } else if (item_tool && item_ui.armed >= 0) {
                     int made = -1;
 
@@ -1588,8 +1611,8 @@ int main(int argc, char **argv)
             if (drag_npc >= 0 && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) { /* the NPC's drop */
                 const Npc &d = map.npcs[(size_t)drag_npc];
 
-                if (over_map && can_paint && (view.hover_x != d.x || view.hover_y != d.y) &&
-                    !editor.move_npc(drag_npc, view.hover_x, view.hover_y, err)) {
+                if (over_map && can_paint && (drag_tx != d.x || drag_ty != d.y) &&
+                    !editor.move_npc(drag_npc, drag_tx, drag_ty, err)) {
                     say(err);
                 }
                 drag_npc = -1;
@@ -1613,12 +1636,12 @@ int main(int argc, char **argv)
                                             (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 255});
                 }
                 if (over_map && drag_item >= 0) {
-                    view.ghosts.push_back({view.hover_x, view.hover_y, map.items[(size_t)drag_item].sprite});
+                    view.ghosts.push_back({drag_tx, drag_ty, map.items[(size_t)drag_item].sprite});
                 }
                 if (over_map && drag_npc >= 0) {
                     const Npc &g = map.npcs[(size_t)drag_npc];
 
-                    view.ghosts.push_back({view.hover_x, view.hover_y, g.sprite + idle_sprite_offset(g.dir)});
+                    view.ghosts.push_back({drag_tx, drag_ty, g.sprite + idle_sprite_offset(g.dir)});
                 }
                 if (over_map && item_ui.armed >= 0 && item_ui.armed < (int)map.item_templates.size()) {
                     const TomlValue *sp = toml_find(map.item_templates[(size_t)item_ui.armed].table, "sprite");
@@ -1633,18 +1656,19 @@ int main(int argc, char **argv)
                     view.ghosts.push_back({view.hover_x, view.hover_y, g.sprite + idle_sprite_offset(g.dir)});
                 }
                 if (over_map && (drag_item >= 0 || item_ui.armed >= 0)) {
+                    const int px = drag_item >= 0 ? drag_tx : view.hover_x,
+                              py = drag_item >= 0 ? drag_ty : view.hover_y;
                     std::string ignored;
-                    const bool ok = editor.can_place(drag_item, view.hover_x, view.hover_y, ignored);
+                    const bool ok = editor.can_place(drag_item, px, py, ignored);
 
-                    view.markers.push_back({view.hover_x, view.hover_y, view.hover_x, view.hover_y,
-                                            (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
+                    view.markers.push_back({px, py, px, py, (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
                 }
                 if (over_map && drag_npc >= 0) {
                     std::string ignored;
-                    const bool ok = editor.can_place_npc(drag_npc, view.hover_x, view.hover_y, ignored);
+                    const bool ok = editor.can_place_npc(drag_npc, drag_tx, drag_ty, ignored);
 
-                    view.markers.push_back({view.hover_x, view.hover_y, view.hover_x, view.hover_y,
-                                            (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
+                    view.markers.push_back(
+                            {drag_tx, drag_ty, drag_tx, drag_ty, (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
                 }
             }
             if (region_tool && can_paint) { /* the rectangle: make it, move it, paste into it */

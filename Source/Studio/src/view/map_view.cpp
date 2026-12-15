@@ -159,15 +159,15 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     /* the map's corners bound the camera */
     clamp_camera(camera, MAP_SIZE);
 
-    hover_x = hover_y = -1;
+    hover_x = hover_y = cursor_x = cursor_y = -1;
     hover_object = false;
     if (mouse_free && inside) {
         int tx, ty;
 
         world_to_tile(camera.to_world(mouse, mid), tx, ty);
         if (MapData::inside(tx, ty)) {
-            hover_x = tx;
-            hover_y = ty;
+            hover_x = cursor_x = tx;
+            hover_y = cursor_y = ty;
             if (pointing != Pointing::Tile && pointing != Pointing::Pointer && !showing_overview()) {
                 find_object_under(mouse, mid);
             }

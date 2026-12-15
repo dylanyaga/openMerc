@@ -61,6 +61,7 @@ class MapView {
         Pointer
     };
     Pointing pointing = Pointing::Tile;
+    int cursor_x = -1, cursor_y = -1; /* the tile the cursor is really on (hover_x/y can be an object's tile) */
     bool snap_to_object =
             true; /* the hover tile becomes the highlighted sprite's tile (else only the highlight moves) */
     bool hover_object = false;          /* the cursor is on a sprite of the kind `pointing` asks for */

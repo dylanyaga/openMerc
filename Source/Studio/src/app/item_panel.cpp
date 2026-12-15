@@ -916,6 +916,12 @@ void template_list(const MapData &map, ItemUi &ui)
             shown.push_back((int)i);
         }
     }
+    ImGui::BeginDisabled(ui.armed < 0 || ui.armed >= (int)map.item_templates.size());
+    if (ImGui::Button("Edit the selected template")) {
+        ui.edit_template = ui.armed;
+        ui.edit_selected_seen = ui.selected;
+    }
+    ImGui::EndDisabled();
     ImGui::BeginChild("##templates");
     ImGuiListClipper clip;
 

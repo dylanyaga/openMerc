@@ -28,6 +28,7 @@
 #include "gfx/sprite_files.h"
 #include "view/minimap.h"
 #include "view/overview.h"
+#include "view/pick.h"
 #include "view/projection.h"
 #include "Common/area_text.h"
 #include "world/map_check.h"
@@ -2700,4 +2701,51 @@ TEST_CASE("the minimap: the shown part stays inside the picture at the map's cor
     CHECK(MiniMap::step(1, 1) == 2);
     CHECK(MiniMap::step(8, 1) == 8);
     CHECK(MiniMap::step(8, -1) == 4);
+}
+
+TEST_CASE("picking: a click lands on the topmost target that is shown, and nothing else")
+{
+    const Visible all;
+    const auto everything_under = [](Found) {
+        return true;
+    };
+    const auto only = [](Found kind) {
+        return [kind](Found k) {
+            return k == kind;
+        };
+    };
+
+    /* an NPC stands over an item over a wall over the floor: the NPC wins, then each in turn when it is not a target */
+    Targets t = {true, true, true, true};
+    CHECK(pick_under(t, all, everything_under) == Found::Npc);
+    t.npc = false;
+    CHECK(pick_under(t, all, everything_under) == Found::Item);
+    t.item = false;
+    CHECK(pick_under(t, all, everything_under) == Found::Fsprite);
+    t.fsprite = false;
+    CHECK(pick_under(t, all, everything_under) == Found::Floor);
+    t.floor = false;
+    CHECK(pick_under(t, all, everything_under) == Found::None);
+
+    /* a see-through wall over a floor: with the walls hidden the floor is taken */
+    Visible hidden;
+
+    hidden.fsprite = false;
+    const Targets walls_and_floor = {false, false, true, true};
+    CHECK(pick_under(walls_and_floor, all, everything_under) == Found::Fsprite);
+    CHECK(pick_under(walls_and_floor, hidden, everything_under) == Found::Floor);
+    /* a kind that is not under the cursor lets the next one through; a kind that is no target is never asked */
+    CHECK(pick_under(walls_and_floor, all, only(Found::Floor)) == Found::Floor);
+    int asked = 0;
+
+    pick_under(Targets{false, false, false, true}, all, [&](Found) {
+        asked++;
+        return true;
+    });
+    CHECK(asked == 1);
+    /* floors that are not shown cannot be picked either */
+    Visible no_floor;
+
+    no_floor.floor = false;
+    CHECK(pick_under(Targets{false, false, false, true}, no_floor, everything_under) == Found::None);
 }

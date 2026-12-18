@@ -140,6 +140,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
 
     hover_x = hover_y = cursor_x = cursor_y = -1;
     hover_object = false;
+    found = Found::None;
     if (mouse_free && inside) {
         int tx, ty;
 
@@ -147,9 +148,16 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
         if (MapData::inside(tx, ty)) {
             hover_x = cursor_x = tx;
             hover_y = cursor_y = ty;
-            if (pointing != Pointing::Tile && pointing != Pointing::Pointer && !showing_overview()) {
-                find_fsprite_under(mouse, mid);
-            }
+            Visible shown;
+
+            shown.npc = options.show_npcs;
+            shown.item = options.show_items;
+            shown.fsprite = options.show_fsprites;
+            shown.floor = options.show_floors;
+            found = pick_under(targets, shown, [&](Found kind) {
+                /* the floor is the tile itself; the others are sprites found by their opaque pixels (not zoomed out) */
+                return kind == Found::Floor || (!showing_overview() && find_sprite_under(kind, mouse, mid));
+            });
             if (select_on_click && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
                 ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x == 0 && !dragging) {
                 selected_x = hover_x;
@@ -159,9 +167,9 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     }
 }
 
-/* the sprite the cursor is on, of the kind `pointing` asks for: of the tiles around the one under the cursor, those
+/* the sprite of kind `kind` (an NPC, an item or an fsprite) the cursor is on: of the tiles around the one under the cursor, those
    whose sprite covers the cursor with an opaque pixel; the one the map draws last (in front) wins */
-void MapView::find_fsprite_under(Vec mouse, Vec mid)
+bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
 {
     const double z = camera.zoom;
     int best_x = -1, best_y = -1;
@@ -176,12 +184,12 @@ void MapView::find_fsprite_under(Vec mouse, Vec mid)
             const Tile &t = map.at(x, y);
             int nr = 0;
 
-            if (pointing == Pointing::Fsprite) {
+            if (kind == Found::Fsprite) {
                 nr = options.show_fsprites ? t.fsprite : 0;
                 if (nr && options.hide_walls && is_wall(nr, t.flags)) {
                     nr = hidden_wall_sprite(nr);
                 }
-            } else if (pointing == Pointing::Items) {
+            } else if (kind == Found::Item) {
                 const int it = options.show_items && !t.fsprite ? map.item_at(x, y) : -1;
 
                 nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
@@ -223,6 +231,7 @@ void MapView::find_fsprite_under(Vec mouse, Vec mid)
         hover_sprite = best_sprite;
         hover_object = true;
     }
+    return best_x >= 0;
 }
 
 void MapView::draw(SDL_Renderer *r, SDL_FRect area)
@@ -727,7 +736,7 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
             SDL_SetTextureScaleMode(mask, camera.zoom >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
             SDL_RenderTexture(r, mask, nullptr, &hover_box);
         }
-    } else if (pointing == Pointing::Tile) {     /* the other layers highlight only their own sprite, or nothing */
+    } else if (found == Found::Floor) { /* the floor under the cursor is what a click takes: the tile is lightened */
         if (MapData::inside(hover_x, hover_y)) { /* the tile is lightened, as a sprite is */
             const double z = std::max(camera.zoom, 0.25);
             const Vec m = camera.to_screen(tile_centre(hover_x, hover_y), mid);

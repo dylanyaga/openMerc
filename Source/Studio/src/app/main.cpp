@@ -1234,25 +1234,38 @@ int main(int argc, char **argv)
             /* the cursor follows what the layer works on; Select and Place pick the object's own tile, the rectangle
                and the wand only highlight it (their corners are the tile under the cursor) */
             view.snap_to_object = select_tool || item_tool;
-            view.pointing = MapView::Pointing::Tile;
+            view.targets = {false, false, false, true}; /* the paint tools point at the tile under the cursor */
             const bool dragging_something = tile_drag.on || drag_item >= 0 || drag_npc >= 0 || region.moving;
             if (workspace == Workspace::Areas ||
                 dragging_something) { /* a grab shows its ghost and target, not a tile */
-                view.pointing = MapView::Pointing::Pointer;
+                view.targets = {};
             } else if ((select_tool || item_tool || region_tool || wand_tool) && !dragging_something) {
+                /* a click lands on the topmost thing the workflow works on: NPC, item, fsprite, floor */
                 const SelectMask &m = sel_ui.mask;
-                const bool only_fsprite = m.tiles && m.parts == PART_FSPRITE && !m.items && !m.npcs;
-                const bool walls = (workspace == Workspace::Terrain && world_layer == WorldLayer::Fsprite) ||
-                                   (workspace == Workspace::Move && only_fsprite);
-                const bool items = workspace == Workspace::Items ||
-                                   (workspace == Workspace::Move && !m.tiles && m.items && !m.npcs);
-                const bool npcs = workspace == Workspace::Npcs ||
-                                  (workspace == Workspace::Move && !m.tiles && !m.items && m.npcs);
+                Targets tg;
 
-                view.pointing = walls   ? MapView::Pointing::Fsprite
-                                : items ? MapView::Pointing::Items
-                                : npcs  ? MapView::Pointing::Npcs
-                                        : MapView::Pointing::Tile;
+                switch (workspace) {
+                case Workspace::Terrain:
+                    tg.fsprite = world_layer == WorldLayer::Fsprite;
+                    tg.floor = true;
+                    break;
+                case Workspace::Move:
+                    tg.npc = m.npcs;
+                    tg.item = m.items;
+                    tg.fsprite = m.tiles && (m.parts & PART_FSPRITE);
+                    tg.floor = m.tiles && (m.parts & PART_FLOOR);
+                    break;
+                case Workspace::Items:
+                    tg.item = true;
+                    break;
+                case Workspace::Npcs:
+                    tg.npc = true;
+                    break;
+                default:
+                    tg.floor = true;
+                    break;
+                }
+                view.targets = tg;
             }
             view.update(area, !io.WantCaptureMouse && on_map, dt);
             if (on_map) {
@@ -1445,8 +1458,14 @@ int main(int argc, char **argv)
                 const bool in_selection = selected_here();
 
                 if (!(in_selection && !modifier)) {
-                    Editor::combine(sel_ui.sel, editor.select_at(view.hover_x, view.hover_y, sel_ui.mask),
-                                    modifier_mode(io));
+                    SelectMask take = sel_ui.mask;
+
+                    if (workspace == Workspace::Move) { /* a click takes only the topmost thing it landed on */
+                        take.npcs = take.npcs && view.found == Found::Npc;
+                        take.items = take.items && view.found == Found::Item;
+                        take.tiles = take.tiles && (view.found == Found::Fsprite || view.found == Found::Floor);
+                    }
+                    Editor::combine(sel_ui.sel, editor.select_at(view.hover_x, view.hover_y, take), modifier_mode(io));
                 }
                 if (!modifier && workspace == Workspace::Move && selected_here()) {
                     tile_drag.on = true;

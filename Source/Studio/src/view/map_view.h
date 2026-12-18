@@ -23,6 +23,7 @@
 #include <vector>
 #include "gfx/sprite_store.h"
 #include "view/overview.h"
+#include "view/pick.h"
 #include "view/projection.h"
 #include "world/light.h"
 #include "world/map_data.h"
@@ -51,20 +52,14 @@ class MapView {
     Camera camera;
     int hover_x = -1,
         hover_y = -1; /* the tile under the cursor, -1 when none (the object's tile when it points at one) */
-    /* what the cursor points at: the tile's diamond, a wall, an item or an NPC (the sprite under the cursor, found
-       through its opaque pixels), or nothing (areas: just a pointer) */
-    enum class Pointing {
-        Tile,
-        Fsprite,
-        Items,
-        Npcs,
-        Pointer
-    };
-    Pointing pointing = Pointing::Tile;
+    /* what a click can land on in the active workflow (found top-down: NPC, item, fsprite, floor), and what it did land
+       on this frame; no target at all: just a pointer (areas, a drag in progress) */
+    Targets targets = {false, false, false, true};
+    Found found = Found::None;
     int cursor_x = -1, cursor_y = -1; /* the tile the cursor is really on (hover_x/y can be an object's tile) */
     bool snap_to_object =
             true; /* the hover tile becomes the highlighted sprite's tile (else only the highlight moves) */
-    bool hover_object = false;          /* the cursor is on a sprite of the kind `pointing` asks for */
+    bool hover_object = false;          /* the cursor is on a sprite: an NPC, an item or an fsprite */
     SDL_FRect hover_box = {0, 0, 0, 0}; /* that sprite's place on the screen */
     int hover_sprite = 0;               /* ... and its number: drawn again as a white mask, as the game does */
     ~MapView();
@@ -130,7 +125,7 @@ class MapView {
     bool dragging = false;
     uint64_t uploaded_version = 0;
 
-    void find_fsprite_under(Vec mouse, Vec mid);
+    bool find_sprite_under(Found kind, Vec mouse, Vec mid);
     void draw_tiles(SDL_Renderer *r, SDL_FRect area);
     void draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1);
     void draw_overview(SDL_Renderer *r, SDL_FRect area);

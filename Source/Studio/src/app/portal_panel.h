@@ -27,6 +27,13 @@ struct PortalUi {
     bool picking = false;        /* the next click on the map sets where the selected portal leads */
     int jump_cycle = 0;          /* Alt+click on a place several portals lead to: which of them is next */
     bool go_destination = false; /* the form asked for the camera to go to where the selected portal leads */
+    /* the guided creation (the Place tool): the recipe, a template for each end (indices into map.item_templates) and
+       whether the first click is made (the first end stands at first_x, first_y until the second click says where
+       it leads) */
+    int recipe = 0;
+    int tmpl_a = -1, tmpl_b = -1;
+    bool second = false;
+    int first_x = 0, first_y = 0;
 };
 
 /* the link of placed item `item`, or nullptr */
@@ -34,6 +41,10 @@ const Link *link_of(const PortalUi &ui, int item);
 
 /* the left panel: the filter and the portals by group */
 void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals);
+/* the left panel with the Place tool: the recipe, a template for each end, and what the next click does */
+void portal_place_panel(const MapData &map, PortalUi &portals);
+/* the sprite of item template `tmpl` (an index), or 0 */
+int template_sprite(const MapData &map, int tmpl);
 /* the right panel: the selected portal */
 ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PortalUi &portals);
 /* each link as an arrow on the map, a ring where it leads, the colour telling pairs from one ways and problems */

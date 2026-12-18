@@ -78,9 +78,23 @@ inline constexpr int PAIR_RADIUS = 3;
 std::vector<Link> portal_links(const MapData &map);
 /* the links whose destination is within `radius` tiles of (x, y) */
 std::vector<int> links_leading_to(const std::vector<Link> &links, int x, int y, int radius = 0);
-/* the free tile nearest to (x, y) (not its own tile) that does not block the way, within 2 tiles; false when none */
-bool landing_next_to(const MapData &map, int x, int y, int &lx, int &ly);
+/* the free tile nearest to (x, y) (not its own tile) that does not block the way, within 2 tiles; false when none.
+   `taken` are tiles that are not free yet but are about to be (the ends of a pair being made) */
+bool landing_next_to(const MapData &map, int x, int y, int &lx, int &ly,
+                     const std::vector<std::pair<int, int>> &taken = {});
 /* whether the tile blocks the way (the tile's flag or an item on it) */
 bool tile_blocks(const MapData &map, int x, int y);
+
+/* What the guided creation places: a recipe names the two ends by the item driver their templates have and starts with
+   a template for each (by number; when the content has none, the first template with the driver). A recipe with
+   no second end is a one way link: the second click only says where it leads. */
+struct PortalRecipe {
+    const char *name;
+    const char *what;
+    int driver_a, driver_b;   /* item driver of each end's template; driver_b 0 = one way */
+    int default_a, default_b; /* template numbers */
+};
+extern const PortalRecipe PORTAL_RECIPES[];
+extern const int PORTAL_RECIPE_COUNT;
 
 #endif

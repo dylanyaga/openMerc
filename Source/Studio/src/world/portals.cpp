@@ -205,14 +205,33 @@ std::vector<int> links_leading_to(const std::vector<Link> &links, int x, int y, 
     return out;
 }
 
-bool landing_next_to(const MapData &map, int x, int y, int &lx, int &ly)
+const PortalRecipe PORTAL_RECIPES[] = {
+        {"Hole and ladder", "a hole you fall into and the ladder that climbs back out", driver::LADDER, driver::LADDER,
+         248, 246},
+        {"Magic portal and the way back", "two blocking portals that lead to each other", driver::TELEPORT,
+         driver::TELEPORT, 179, 179},
+        {"Disguised floor tile and ladder", "a floor tile that is really a portal, and the ladder back",
+         driver::TELEPORT, driver::TELEPORT, 906, 313},
+        {"Object and object", "two objects that lead to each other (a fire in a bowl, a barrel)", driver::TELEPORT,
+         driver::TELEPORT, 797, 797},
+        {"Floor trap and wall portal", "a trap you step on, and the wall portal that leads back", driver::FLOORPORTAL,
+         driver::TELEPORT, 1014, 1023},
+        {"One way", "a portal that leads to the tile you click second, with nothing there to lead back",
+         driver::TELEPORT, 0, 179, 0},
+};
+const int PORTAL_RECIPE_COUNT = (int)(sizeof(PORTAL_RECIPES) / sizeof(PORTAL_RECIPES[0]));
+
+bool landing_next_to(const MapData &map, int x, int y, int &lx, int &ly, const std::vector<std::pair<int, int>> &taken)
 {
     static const int ORDER[][2] = {{0, 1},  {1, 0},  {0, -1},  {-1, 0},  {1, 1}, {1, -1}, {-1, 1}, {-1, -1},
                                    {0, 2},  {2, 0},  {0, -2},  {-2, 0},  {1, 2}, {2, 1},  {-1, 2}, {-2, 1},
                                    {1, -2}, {2, -1}, {-1, -2}, {-2, -1}, {2, 2}, {2, -2}, {-2, 2}, {-2, -2}};
 
     for (const auto &o : ORDER) {
-        if (!tile_blocks(map, x + o[0], y + o[1]) && map.item_at(x + o[0], y + o[1]) < 0) {
+        const std::pair<int, int> at(x + o[0], y + o[1]);
+
+        if (!tile_blocks(map, at.first, at.second) && map.item_at(at.first, at.second) < 0 &&
+            std::find(taken.begin(), taken.end(), at) == taken.end()) {
             lx = x + o[0];
             ly = y + o[1];
             return true;

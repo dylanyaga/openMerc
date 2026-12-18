@@ -186,6 +186,9 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
     if (ws == Workspace::Areas) {
         return s + "  -  click an area's name, then drag its handles";
     }
+    if (b.tool == Tool::Item && ws == Workspace::Portals) {
+        return s + "  -  click the map for the first end, then again for where it leads";
+    }
     if (b.tool == Tool::Item) {
         if (ws == Workspace::Npcs) {
             return s + (npcs.armed >= 0 ? "  -  click the map to put " + map.npcs[(size_t)npcs.armed].name + " there"

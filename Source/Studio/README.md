@@ -128,7 +128,7 @@ are the row at the top of the left panel, the same everywhere.
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
 | Items | placed items (not pentagrams) | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
 | Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the templates or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
-| Portals | holes, ladders, portals, floor traps | Select, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it) | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back |
+| Portals | holes, ladders, portals, floor traps | Select, Place, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it). Place: a recipe (hole and ladder, magic portal pair, disguised floor tile and ladder, object pair, floor trap and wall portal, one way) with a template for each end | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back. Place: click for the first end, click again for where it leads; both ends are made leading to each other in one undo step |
 | NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 

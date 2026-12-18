@@ -157,6 +157,118 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
     ImGui::EndChild();
 }
 
+namespace {
+
+/* the templates (indices) of the portal family that have this driver and a destination that can be set */
+std::vector<int> portal_templates(const MapData &map, int driver_nr)
+{
+    std::vector<int> out;
+
+    for (size_t i = 0; i < map.item_templates.size(); i++) {
+        const ItemTemplate &t = map.item_templates[i];
+
+        if (!t.deleted && table_int(t.table, "driver") == driver_nr && destination_of(t.table, 0, 0).editable()) {
+            out.push_back((int)i);
+        }
+    }
+    return out;
+}
+
+/* the recipe's own template number if it exists, else the first with the driver, else -1 */
+int default_template(const MapData &map, int driver_nr, int number)
+{
+    const std::vector<int> all = portal_templates(map, driver_nr);
+
+    for (int i : all) {
+        if (map.item_templates[(size_t)i].number == number) {
+            return i;
+        }
+    }
+    return all.empty() ? -1 : all[0];
+}
+
+bool template_combo(const char *label, const MapData &map, int driver_nr, int &chosen)
+{
+    bool changed = false;
+    const std::string shown = chosen >= 0 && chosen < (int)map.item_templates.size()
+                                      ? std::to_string(map.item_templates[(size_t)chosen].number) + "  " +
+                                                map.item_templates[(size_t)chosen].name
+                                      : "none";
+
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo(label, shown.c_str())) {
+        for (int i : portal_templates(map, driver_nr)) {
+            const ItemTemplate &t = map.item_templates[(size_t)i];
+            const std::string row = std::to_string(t.number) + "  " + t.name;
+
+            if (ImGui::Selectable(row.c_str(), chosen == i)) {
+                chosen = i;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+} // namespace
+
+int template_sprite(const MapData &map, int tmpl)
+{
+    if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
+        return 0;
+    }
+    const TomlValue *sp = table_find(map.item_templates[(size_t)tmpl].table, "sprite");
+
+    return sp && !sp->array.empty() ? (int)sp->array[0].integer : 0;
+}
+
+void portal_place_panel(const MapData &map, PortalUi &portals)
+{
+    const PortalRecipe &r = PORTAL_RECIPES[portals.recipe];
+    bool reset = portals.tmpl_a < 0;
+
+    ImGui::TextUnformatted("What to make");
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##recipe", r.name)) {
+        for (int i = 0; i < PORTAL_RECIPE_COUNT; i++) {
+            if (ImGui::Selectable(PORTAL_RECIPES[i].name, portals.recipe == i)) {
+                portals.recipe = i;
+                portals.second = false;
+                reset = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    const PortalRecipe &now = PORTAL_RECIPES[portals.recipe];
+
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", now.what);
+    ImGui::PopStyleColor();
+    if (reset) {
+        portals.tmpl_a = default_template(map, now.driver_a, now.default_a);
+        portals.tmpl_b = now.driver_b ? default_template(map, now.driver_b, now.default_b) : -1;
+    }
+    ImGui::Spacing();
+    ImGui::TextUnformatted(now.driver_b ? "First end" : "The portal");
+    template_combo("##enda", map, now.driver_a, portals.tmpl_a);
+    if (now.driver_b) {
+        ImGui::TextUnformatted("Second end");
+        template_combo("##endb", map, now.driver_b, portals.tmpl_b);
+    }
+    ImGui::Separator();
+    if (!portals.second) {
+        ImGui::TextWrapped("Click the map where the %s goes.", now.driver_b ? "first end" : "portal");
+    } else {
+        ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "The first end is at %d, %d.", portals.first_x, portals.first_y);
+        ImGui::TextWrapped(now.driver_b ? "Now click where the second end goes: they will lead to each other."
+                                        : "Now click where it leads.");
+        if (ImGui::SmallButton("Start again (Esc)")) {
+            portals.second = false;
+        }
+    }
+}
+
 ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PortalUi &portals)
 {
     ItemPanelResult out;

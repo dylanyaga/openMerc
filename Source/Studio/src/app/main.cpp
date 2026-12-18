@@ -791,6 +791,10 @@ int main(int argc, char **argv)
                 portal_ui.picking = false;
                 stopped = true;
             }
+            if (!stopped && !typing && portal_ui.second && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                portal_ui.second = false; /* the first click is taken back: nothing was placed yet */
+                stopped = true;
+            }
             if (!stopped && !typing && picks && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 item_ui.armed = -1;
                 item_ui.selected = -1;
@@ -909,7 +913,11 @@ int main(int argc, char **argv)
                     pentagram_list(editor, map, item_ui);
                     break;
                 case Workspace::Portals:
-                    portal_list(editor, map, item_ui, portal_ui);
+                    if (brush.tool == Tool::Item) {
+                        portal_place_panel(map, portal_ui);
+                    } else {
+                        portal_list(editor, map, item_ui, portal_ui);
+                    }
                     break;
                 case Workspace::Recipes:
                     recipe_list(editor, map, recipe_ui);
@@ -1559,6 +1567,36 @@ int main(int argc, char **argv)
                 }
                 portal_ui.picking = false;
             }
+            const bool portal_place = workspace == Workspace::Portals && item_tool;
+
+            if (!portal_place) {
+                portal_ui.second = false;
+            }
+            if (portal_place && clicks_free && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                const PortalRecipe &recipe = PORTAL_RECIPES[portal_ui.recipe];
+
+                if (!portal_ui.second) {
+                    if (editor.can_place(-1, view.cursor_x, view.cursor_y, err)) {
+                        portal_ui.second = true;
+                        portal_ui.first_x = view.cursor_x;
+                        portal_ui.first_y = view.cursor_y;
+                    } else {
+                        say(err);
+                    }
+                } else {
+                    const int made = editor.add_portal(portal_ui.tmpl_a, portal_ui.first_x, portal_ui.first_y,
+                                                       recipe.driver_b ? portal_ui.tmpl_b : -1, view.cursor_x,
+                                                       view.cursor_y, err);
+
+                    if (made >= 0) {
+                        item_ui.selected = made;
+                        portal_ui.second = false;
+                        say(recipe.driver_b ? "placed both ends: they lead to each other" : "placed the portal");
+                    } else {
+                        say(err);
+                    }
+                }
+            }
             if (select_tool && clicks_free && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 /* a press inside the selection grabs all of it; elsewhere it selects the tile, which is grabbed too
                    unless an item or an NPC stands there (those are grabbed on their own) */
@@ -1786,7 +1824,8 @@ int main(int argc, char **argv)
                     }
                 }
             }
-            if (picks && clicks_free && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            if (picks && clicks_free && !portal_place && can_paint && over_map &&
+                ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 const int npc = sel_ui.mask.npcs || item_tool
                                         ? map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE]
                                         : -1;
@@ -2023,6 +2062,28 @@ int main(int argc, char **argv)
                 } else {
                     view.markers.push_back({view.hover_x - (n - 1) / 2, view.hover_y - (n - 1) / 2,
                                             view.hover_x + n / 2, view.hover_y + n / 2, 255, 200, 0});
+                }
+            }
+            if (portal_place) { /* the portal about to be made, standing where each click would put it */
+                const PortalRecipe &recipe = PORTAL_RECIPES[portal_ui.recipe];
+
+                if (portal_ui.second) {
+                    view.ghosts.push_back(
+                            {portal_ui.first_x, portal_ui.first_y, template_sprite(map, portal_ui.tmpl_a)});
+                    view.markers.push_back(
+                            {portal_ui.first_x, portal_ui.first_y, portal_ui.first_x, portal_ui.first_y, 80, 255, 80});
+                }
+                if (over_map) {
+                    std::string why;
+                    const bool ok = editor.can_place(-1, view.cursor_x, view.cursor_y, why);
+                    const int sprite = portal_ui.second ? (recipe.driver_b ? template_sprite(map, portal_ui.tmpl_b) : 0)
+                                                        : template_sprite(map, portal_ui.tmpl_a);
+
+                    if (sprite) {
+                        view.ghosts.push_back({view.cursor_x, view.cursor_y, sprite});
+                    }
+                    view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y,
+                                            (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
                 }
             }
             if (over_map && portal_ui.picking) { /* where the portal would lead */

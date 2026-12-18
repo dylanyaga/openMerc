@@ -3160,3 +3160,127 @@ TEST_CASE("portals: moving a ladder keeps where it leads; moving a portal keeps 
         CHECK(back.y == before.y);
     }
 }
+
+namespace {
+
+int template_index(const MapData &map, int number)
+{
+    for (size_t i = 0; i < map.item_templates.size(); i++) {
+        if (map.item_templates[i].number == number) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+} // namespace
+
+TEST_CASE("guided portals: two ends lead to each other in one undo step; one way leads to the clicked tile")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    REQUIRE(free_tile(map, 700, 700));
+    REQUIRE(free_tile(map, 712, 703));
+    const size_t items_before = map.items.size();
+    const int magic = template_index(map, 179), hole = template_index(map, 248), ladder = template_index(map, 246);
+
+    REQUIRE(magic >= 0);
+    REQUIRE(hole >= 0);
+    REQUIRE(ladder >= 0);
+    /* the magic portal pair */
+    const int a = ed.add_portal(magic, 700, 700, magic, 712, 703, err);
+
+    REQUIRE(a >= 0);
+    const int b = map.item_at(712, 703);
+
+    REQUIRE(b >= 0);
+    CHECK(map.item_at(700, 700) == a);
+    Destination da = destination_of(map.items[(size_t)a].table, 700, 700);
+    Destination db = destination_of(map.items[(size_t)b].table, 712, 703);
+
+    CHECK(std::abs(da.x - 712) <= 2);
+    CHECK(std::abs(da.y - 703) <= 2);
+    CHECK(std::abs(db.x - 700) <= 2);
+    CHECK(std::abs(db.y - 700) <= 2);
+    CHECK_FALSE(tile_blocks(map, da.x, da.y));
+    CHECK_FALSE(tile_blocks(map, db.x, db.y));
+    bool each_leads_back = false;
+
+    for (const Link &l : portal_links(map)) {
+        if (l.item == a) {
+            each_leads_back = l.returns.size() == 1 && l.returns[0] == b && l.problem == LinkProblem::None;
+        }
+    }
+    CHECK(each_leads_back);
+    CHECK(ed.undo()); /* both ends go in one step */
+    CHECK(map.item_at(700, 700) < 0);
+    CHECK(map.item_at(712, 703) < 0);
+    CHECK(ed.redo());
+    CHECK(map.item_at(700, 700) >= 0);
+    CHECK(map.item_at(712, 703) >= 0);
+    CHECK(ed.undo());
+    /* a hole and a ladder keep the step from themselves */
+    const int h = ed.add_portal(hole, 700, 700, ladder, 712, 703, err);
+
+    REQUIRE(h >= 0);
+    const Destination hd = destination_of(map.items[(size_t)h].table, 700, 700);
+
+    CHECK(hd.kind == DestKind::Relative);
+    CHECK(std::abs(hd.x - 712) <= 2);
+    CHECK(std::abs(hd.y - 703) <= 2);
+    CHECK(ed.undo());
+    /* one way: the second click is where it leads, nothing else is placed */
+    const int one = ed.add_portal(magic, 700, 700, -1, 650, 640, err);
+
+    REQUIRE(one >= 0);
+    const Destination od = destination_of(map.items[(size_t)one].table, 700, 700);
+
+    CHECK(od.x == 650);
+    CHECK(od.y == 640);
+    CHECK(map.item_at(650, 640) < 0);
+    CHECK(ed.undo());
+    (void)items_before;
+}
+
+TEST_CASE("guided portals: a bad request changes nothing and says why")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    REQUIRE(free_tile(map, 700, 700));
+    REQUIRE(free_tile(map, 712, 703));
+    const int magic = template_index(map, 179), lab_portal = template_index(map, 24), plain = template_index(map, 5);
+    const size_t before = map.items.size();
+    const bool was_dirty = ed.dirty();
+
+    REQUIRE(magic >= 0);
+    REQUIRE(lab_portal >= 0);
+    REQUIRE(plain >= 0);
+    CHECK(ed.add_portal(plain, 700, 700, -1, 650, 640, err) == -1); /* a candle is no portal */
+    CHECK_FALSE(err.empty());
+    CHECK(ed.add_portal(lab_portal, 700, 700, -1, 650, 640, err) == -1); /* the server decides where it leads */
+    CHECK(ed.add_portal(magic, 700, 700, magic, 700, 700, err) == -1);
+    CHECK(err == "the two ends need two tiles");
+    CHECK(ed.add_portal(magic, 700, 700, -1, 0, 0, err) == -1); /* tile 0,0 is not on the map */
+    CHECK(ed.add_portal(magic, 0, 0, -1, 650, 640, err) == -1);
+    CHECK(ed.add_portal(-1, 700, 700, -1, 650, 640, err) == -1);
+    /* walls all round the second end: nobody could arrive there */
+    for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            if (dx || dy) {
+                map.tiles[(size_t)(712 + dx) + (size_t)(703 + dy) * MAP_SIZE].flags |= 1;
+            }
+        }
+    }
+    CHECK(ed.add_portal(magic, 700, 700, magic, 712, 703, err) == -1);
+    CHECK(err.find("no free tile") != std::string::npos);
+    CHECK(map.items.size() == before);
+    CHECK(map.item_at(700, 700) < 0);
+    CHECK(ed.dirty() == was_dirty);
+    CHECK_FALSE(ed.undo()); /* nothing was recorded */
+}

@@ -1032,6 +1032,15 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
 
 int Editor::add_item(int tmpl, int x, int y, std::string &err)
 {
+    current = Step();
+    const int made = add_item_in_step(tmpl, x, y, err, nullptr);
+
+    commit();
+    return made;
+}
+
+int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std::function<void(TomlTable &)> &adjust)
+{
     if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
         err = "no such template";
         return -1;
@@ -1058,16 +1067,67 @@ int Editor::add_item(int tmpl, int x, int y, std::string &err)
     if (table_int(it.table, "used") == 0) {
         table_set(it.table, "used", int_value(1));
     }
+    if (adjust) {
+        adjust(it.table);
+    }
     map.item_schema.sort(it.table);
     it.number = number;
     it.sync();
     map.items.push_back(PlacedItem());
     map.items.back().deleted = true;
     map.items.back().number = number;
-    current = Step();
     change_item((int)map.items.size() - 1, it);
-    commit();
     return (int)map.items.size() - 1;
+}
+
+int Editor::add_portal(int ta, int ax, int ay, int tb, int bx, int by, std::string &err)
+{
+    auto portal_template = [&](int t) {
+        if (t < 0 || t >= (int)map.item_templates.size() || map.item_templates[(size_t)t].deleted) {
+            err = "no such template";
+            return false;
+        }
+        const TomlTable &tab = map.item_templates[(size_t)t].table;
+
+        if (family_of(tab) != ItemFamily::Portal || !destination_of(tab, 0, 0).editable()) {
+            err = "that template is not a portal whose destination can be set";
+            return false;
+        }
+        return true;
+    };
+    const bool two_way = tb >= 0;
+    int lx = bx, ly = by, mx = ax, my = ay; /* where each leads */
+
+    if (!portal_template(ta) || (two_way && !portal_template(tb)) || !place_ok(-1, ax, ay, err)) {
+        return -1;
+    }
+    if (two_way) {
+        if ((ax == bx && ay == by) || !place_ok(-1, bx, by, err)) {
+            err = ax == bx && ay == by ? "the two ends need two tiles" : err;
+            return -1;
+        }
+        const std::vector<std::pair<int, int>> taken = {{ax, ay}, {bx, by}};
+
+        if (!landing_next_to(map, bx, by, lx, ly, taken) || !landing_next_to(map, ax, ay, mx, my, taken)) {
+            err = "no free tile next to one of the ends for the other to lead to";
+            return -1;
+        }
+    } else if (!MapData::inside(bx, by) || (bx == 0 && by == 0)) {
+        err = "that tile is not on the map";
+        return -1;
+    }
+    current = Step();
+    const int first = add_item_in_step(ta, ax, ay, err, [&](TomlTable &t) { set_destination(t, ax, ay, lx, ly); });
+
+    if (first >= 0 && two_way &&
+        add_item_in_step(tb, bx, by, err, [&](TomlTable &t) { set_destination(t, bx, by, mx, my); }) < 0) {
+        commit(); /* the second could not be made (no item number is free): take the first back out */
+        undo();
+        redo_stack.clear();
+        return -1;
+    }
+    commit();
+    return first;
 }
 
 int Editor::add_item_template(const TomlTable &fields, std::string &err)

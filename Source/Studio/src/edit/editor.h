@@ -16,6 +16,7 @@
 #define STUDIO_EDITOR_H
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <random>
 #include <map>
@@ -216,6 +217,10 @@ class Editor {
     int duplicate_item(int index, std::string &err);
     /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y) */
     int add_item(int tmpl, int x, int y, std::string &err);
+    /* a portal from item template `ta` on (ax, ay), leading to (bx, by); with tb >= 0 also a portal from template tb
+       on (bx, by), the two leading to a free tile next to each other. One undo step. Returns the first one's index, or
+       -1 with the reason in err (nothing is changed then). */
+    int add_portal(int ta, int ax, int ay, int tb, int bx, int by, std::string &err);
     /* A template is a fixture (a wall, a tree, a table) when nobody can take, look at or use it: build mode makes it the
        tile's fsprite and blocking flags and no item. */
     static bool is_fixture(const ItemTemplate &t);
@@ -231,6 +236,8 @@ class Editor {
     }
     /* the item's fields replaced by `fields` (from the form); the tile must be free when it moves */
     bool replace_item(int index, const TomlTable &fields, std::string &err);
+    /* the part of add_item that makes the item: no undo step is begun or committed. `adjust` changes the fields first. */
+    int add_item_in_step(int tmpl, int x, int y, std::string &err, const std::function<void(TomlTable &)> &adjust);
     /* data[slot] = value on every item of `items` that does not have it yet, as one undo step; returns how many changed */
     int set_item_slots(const std::set<int> &items, size_t slot, int64_t value);
     /* whether an item (index, or -1 for a new one) may stand on tile (x, y) */

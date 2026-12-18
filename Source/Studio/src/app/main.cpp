@@ -301,7 +301,7 @@ int main(int argc, char **argv)
             Selection base; /* the selection when the drag began: Shift and Ctrl work on it, not on each frame's */
         } region;
         const auto modifier_mode = [](const ImGuiIO &k) {
-            return k.KeyShift ? SelectMode::Add : k.KeyCtrl ? SelectMode::Toggle : SelectMode::Replace;
+            return k.KeyShift ? SelectMode::Add : k.KeyCtrl ? SelectMode::Remove : SelectMode::Replace;
         };
         int home_x, home_y;
 
@@ -1450,9 +1450,7 @@ int main(int argc, char **argv)
             }
             if (wand_tool && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 Editor::combine(sel_ui.sel, editor.select_connected(view.hover_x, view.hover_y, sel_ui.mask),
-                                io.KeyShift  ? SelectMode::Add
-                                : io.KeyCtrl ? SelectMode::Toggle
-                                             : SelectMode::Replace);
+                                modifier_mode(io));
                 if (sel_ui.sel.empty()) {
                     say("nothing there matches the layers and the flag filter");
                 }
@@ -1465,9 +1463,7 @@ int main(int argc, char **argv)
 
                 if (!(in_selection && !modifier)) {
                     Editor::combine(sel_ui.sel, editor.select_at(view.hover_x, view.hover_y, sel_ui.mask),
-                                    io.KeyShift  ? SelectMode::Add
-                                    : io.KeyCtrl ? SelectMode::Toggle
-                                                 : SelectMode::Replace);
+                                    modifier_mode(io));
                 }
                 const bool occupied = map.item_at(view.hover_x, view.hover_y) >= 0 ||
                                       map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE] >= 0;
@@ -1755,7 +1751,7 @@ int main(int argc, char **argv)
                     region.x1 = view.hover_x;
                     region.y1 = view.hover_y;
                     region.has = !io.KeyShift && !io.KeyCtrl; /* a Shift or Ctrl drag only edits the collection */
-                    sel_ui.sel = region.base; /* Ctrl toggles against the selection from before the drag */
+                    sel_ui.sel = region.base; /* Ctrl takes the rectangle out of the selection from before the drag */
                     Editor::combine(sel_ui.sel,
                                     editor.select_rect(region.x0, region.y0, region.x1, region.y1, sel_ui.mask),
                                     modifier_mode(io));
@@ -1846,6 +1842,20 @@ int main(int argc, char **argv)
                     view.markers.push_back({view.hover_x - (n - 1) / 2, view.hover_y - (n - 1) / 2,
                                             view.hover_x + n / 2, view.hover_y + n / 2, 255, 200, 0});
                 }
+            }
+            if (over_map && (select_tool || region_tool || wand_tool) && (io.KeyShift || io.KeyCtrl)) {
+                /* what the click will do to the selection, next to the cursor: Shift adds, Ctrl removes */
+                const char *sign = io.KeyShift ? "+" : "-";
+                const ImVec2 at(io.MousePos.x + 14, io.MousePos.y - 26);
+                ImDrawList *front = ImGui::GetForegroundDrawList();
+                const float size = 26;
+
+                for (const ImVec2 d : {ImVec2(-1.5f, 0), ImVec2(1.5f, 0), ImVec2(0, -1.5f), ImVec2(0, 1.5f)}) {
+                    front->AddText(ImGui::GetFont(), size, ImVec2(at.x + d.x, at.y + d.y), IM_COL32(0, 0, 0, 255),
+                                   sign);
+                }
+                front->AddText(ImGui::GetFont(), size, at,
+                               io.KeyShift ? IM_COL32(90, 255, 90, 255) : IM_COL32(255, 90, 90, 255), sign);
             }
             for (int index : editor.take_changed()) { /* the overview follows the edits */
                 overview.update_tile(index % MAP_SIZE, index / MAP_SIZE);

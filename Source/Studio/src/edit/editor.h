@@ -142,7 +142,7 @@ struct Selection {
 enum class SelectMode {
     Replace,
     Add,
-    Toggle /* what is in both leaves, the rest joins */
+    Remove /* what is in both leaves; nothing ever joins */
 };
 enum class FlagAction {
     Set,

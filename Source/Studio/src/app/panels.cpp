@@ -1016,7 +1016,7 @@ void select_options(SelectUi &ui, bool layers)
         }
         ImGui::EndCombo();
     }
-    ImGui::TextDisabled("Shift adds, Ctrl toggles");
+    ImGui::TextDisabled("Shift adds, Ctrl removes");
 }
 
 std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws)

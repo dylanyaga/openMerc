@@ -175,7 +175,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 
 The selection tools take their layers from the checkboxes Tiles, Items and NPCs (each workspace starts
 with its own) and an optional flag filter (only tiles carrying the chosen flags); Shift adds, Ctrl
-toggles. The wand (W) selects connected tiles. The selection panel sets or clears flags, floor, object
+removes (and never adds). The wand (W) selects connected tiles. The selection panel sets or clears flags, floor, object
 and zone for all selected tiles at once.
 
 #### Areas

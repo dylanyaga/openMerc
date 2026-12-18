@@ -1972,8 +1972,12 @@ TEST_CASE("a selection takes the layers the mask lets through, and the flag filt
     Selection s = ed.select_at(fx, fy, all);
     Editor::combine(s, ed.select_at(fx + 1, fy, all), SelectMode::Add);
     CHECK(s.tiles.size() == 2u);
-    Editor::combine(s, ed.select_at(fx, fy, all), SelectMode::Toggle);
+    Editor::combine(s, ed.select_at(fx, fy, all), SelectMode::Remove);
     CHECK(s.tiles.size() == 1u);
+    /* Ctrl never adds: taking out a tile that is not selected changes nothing */
+    Editor::combine(s, ed.select_at(fx, fy, all), SelectMode::Remove);
+    CHECK(s.tiles.size() == 1u);
+    CHECK(s.tiles.count(fy * MAP_SIZE + fx) == 0u);
 
     /* a masked cut leaves the layers it does not take */
     const size_t before_items = map.items.size();

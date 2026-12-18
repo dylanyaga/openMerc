@@ -163,7 +163,7 @@ void Editor::combine(Selection &into, const Selection &other, SelectMode mode)
     }
     auto merge = [&](std::set<int> &a, const std::set<int> &b) {
         for (int v : b) {
-            if (mode == SelectMode::Toggle && a.count(v)) {
+            if (mode == SelectMode::Remove) {
                 a.erase(v);
             } else {
                 a.insert(v);

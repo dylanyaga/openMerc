@@ -309,7 +309,7 @@ struct Delta {
             v.value[k] = values[k];
         }
     }
-    void add_slot(merc_Slots_Kind kind, int index, int sprite, int extra)
+    void add_slot(merc_Slots_Kind kind, int index, int sprite, int placement, int remaining)
     {
         merc_Slots &s = slots_env.body.slots;
 
@@ -321,7 +321,8 @@ struct Delta {
         merc_Slot &v = slots_env.body.slots.slot[slots_env.body.slots.slot_count++];
         v.index = index;
         v.sprite = sprite;
-        v.extra = extra;
+        v.placement = placement;
+        v.remaining = remaining;
     }
     merc_Envelope tiles_env = merc_Envelope_init_zero;
 
@@ -514,7 +515,7 @@ struct Delta {
         int n, in;
         for (n = 0; n < MAXINV; n++) {
             if (cpl->item[n] != (in = ch->item[n]) || (!ch.is_building() && Item(in)->flags & IF_UPDATE)) {
-                short sprite = 0, extra = 0;
+                short sprite = 0, placement = 0;
 
                 if (in) {
                     if (ch.is_building()) {
@@ -527,12 +528,12 @@ struct Delta {
                         }
                     } else {
                         sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                        extra = Item(in)->placement;
+                        placement = Item(in)->placement;
 
                         Item(in)->flags &= ~IF_UPDATE;
                     }
                 }
-                add_slot(merc_Slots_Kind_BACKPACK, n, sprite, extra);
+                add_slot(merc_Slots_Kind_BACKPACK, n, sprite, placement, 0);
 
                 cpl->item[n] = in;
             }
@@ -545,13 +546,13 @@ struct Delta {
         int n, in;
         for (n = 0; n < MAXWORN; n++) {
             if (cpl->worn[n] != (in = ch->worn[n]) || (Item(in)->flags & IF_UPDATE)) {
-                short sprite = 0, extra = 0;
+                short sprite = 0, placement = 0;
 
                 if (in) {
                     sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                    extra = Item(in)->placement;
+                    placement = Item(in)->placement;
                 }
-                add_slot(merc_Slots_Kind_WORN, n, sprite, extra);
+                add_slot(merc_Slots_Kind_WORN, n, sprite, placement, 0);
 
                 cpl->worn[n] = in;
                 Item(in)->flags &= ~IF_UPDATE;
@@ -567,11 +568,11 @@ struct Delta {
             if (cpl->spell[n] != (in = ch->spell[n]) ||
                 ((unsigned int)cpl->active[n] != Item(in)->active * 16 / max(1u, Item(in)->duration)) ||
                 (Item(in)->flags & IF_UPDATE)) {
-                short sprite = 0, extra = 0;
+                short sprite = 0, remaining = 0;
 
                 if (in) {
                     sprite = Item(in)->sprite[1];
-                    extra = Item(in)->active * 16 / max(1u, Item(in)->duration);
+                    remaining = Item(in)->active * 16 / max(1u, Item(in)->duration);
                     cpl->spell[n] = in;
                     cpl->active[n] = (Item(in)->active * 16 / max(1u, Item(in)->duration));
                     Item(in)->flags &= ~IF_UPDATE;
@@ -579,7 +580,7 @@ struct Delta {
                     cpl->spell[n] = 0;
                     cpl->active[n] = 0;
                 }
-                add_slot(merc_Slots_Kind_SPELL, n, sprite, extra);
+                add_slot(merc_Slots_Kind_SPELL, n, sprite, 0, remaining);
             }
         }
     }
@@ -590,9 +591,11 @@ struct Delta {
         int in;
         if (cpl->citem != (in = ch.hand().raw()) ||
             (!ch.is_building() && !(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
-            short sprite = 0, extra = 0;
+            short sprite = 0, placement = 0;
+            unsigned money = 0;
 
             if (in & 0x80000000) {
+                money = in & 0x7fffffff;
                 if ((in & 0x7fffffff) > 999999) {
                     sprite = 121;
                 } else if ((in & 0x7fffffff) > 99999) {
@@ -613,7 +616,7 @@ struct Delta {
                     sprite = 46;
                 } else {
                     sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                    extra = Item(in)->placement;
+                    placement = Item(in)->placement;
 
                     Item(in)->flags &= ~IF_UPDATE;
                 }
@@ -622,7 +625,8 @@ struct Delta {
 
             e.which_body = merc_Envelope_hand_tag;
             e.body.hand.sprite = sprite;
-            e.body.hand.extra = extra;
+            e.body.hand.placement = placement;
+            e.body.hand.money = money;
             post(e);
 
             cpl->citem = in;

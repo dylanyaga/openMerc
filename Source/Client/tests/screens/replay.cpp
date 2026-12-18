@@ -122,7 +122,11 @@ static void slot_message(merc_Slots_Kind kind, const unsigned char *b)
     e.body.slots.slot_count = 1;
     e.body.slots.slot[0].index = get_u32(b + 1);
     e.body.slots.slot[0].sprite = get_s16(b + 5);
-    e.body.slots.slot[0].extra = get_s16(b + 7);
+    if (kind == merc_Slots_Kind_SPELL) {
+        e.body.slots.slot[0].remaining = (uint32_t)get_s16(b + 7);
+    } else {
+        e.body.slots.slot[0].placement = (uint32_t)get_s16(b + 7);
+    }
     send_message(e);
 }
 
@@ -171,7 +175,7 @@ static void legacy_packet(const unsigned char *b)
     case 25:
         e.which_body = merc_Envelope_hand_tag;
         e.body.hand.sprite = get_s16(b + 1);
-        e.body.hand.extra = get_s16(b + 3);
+        e.body.hand.placement = (uint32_t)get_s16(b + 3);
         send_message(e);
         break;
     case 30:

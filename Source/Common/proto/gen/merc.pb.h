@@ -263,12 +263,14 @@ typedef struct _merc_Stats {
     merc_StatValue stat[10];
 } merc_Stats;
 
-/* Slots that changed: the backpack, the worn places (`extra` is the place
- the item fits) or the active spells (`extra` is how much is left, 0..16). */
+/* Slots that changed: the backpack, the worn places (`placement` says where the
+ item fits: the PL_ bits) or the active spells (`remaining` is how much is
+ left, 0..16). */
 typedef struct _merc_Slot {
     uint32_t index;
     int32_t sprite;
-    int32_t extra;
+    uint32_t placement;
+    uint32_t remaining;
 } merc_Slot;
 
 typedef struct _merc_Slots {
@@ -277,10 +279,12 @@ typedef struct _merc_Slots {
     merc_Slot slot[16];
 } merc_Slots;
 
-/* The item on the mouse cursor (money has its own sprites). */
+/* What is on the mouse cursor: an item (its sprite and where it fits), or
+ `money` (gold; the sprite is the picture of that much money). */
 typedef struct _merc_Hand {
     int32_t sprite;
-    int32_t extra;
+    uint32_t placement;
+    uint32_t money;
 } merc_Hand;
 
 typedef struct _merc_Points {
@@ -600,9 +604,9 @@ extern "C" {
 #define merc_CharMode_init_default               {0}
 #define merc_StatValue_init_default              {0, 0, {0, 0, 0, 0, 0}}
 #define merc_Stats_init_default                  {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default}}
-#define merc_Slot_init_default                   {0, 0, 0}
+#define merc_Slot_init_default                   {0, 0, 0, 0}
 #define merc_Slots_init_default                  {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default}}
-#define merc_Hand_init_default                   {0, 0}
+#define merc_Hand_init_default                   {0, 0, 0}
 #define merc_Points_init_default                 {0, 0, 0}
 #define merc_Wealth_init_default                 {0, 0, 0}
 #define merc_Target_init_default                 {0, 0, 0, 0, 0, 0}
@@ -651,9 +655,9 @@ extern "C" {
 #define merc_CharMode_init_zero                  {0}
 #define merc_StatValue_init_zero                 {0, 0, {0, 0, 0, 0, 0}}
 #define merc_Stats_init_zero                     {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero}}
-#define merc_Slot_init_zero                      {0, 0, 0}
+#define merc_Slot_init_zero                      {0, 0, 0, 0}
 #define merc_Slots_init_zero                     {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero}}
-#define merc_Hand_init_zero                      {0, 0}
+#define merc_Hand_init_zero                      {0, 0, 0}
 #define merc_Points_init_zero                    {0, 0, 0}
 #define merc_Wealth_init_zero                    {0, 0, 0}
 #define merc_Target_init_zero                    {0, 0, 0, 0, 0, 0}
@@ -760,11 +764,13 @@ extern "C" {
 #define merc_Stats_stat_tag                      2
 #define merc_Slot_index_tag                      1
 #define merc_Slot_sprite_tag                     2
-#define merc_Slot_extra_tag                      3
+#define merc_Slot_placement_tag                  4
+#define merc_Slot_remaining_tag                  5
 #define merc_Slots_kind_tag                      1
 #define merc_Slots_slot_tag                      2
 #define merc_Hand_sprite_tag                     1
-#define merc_Hand_extra_tag                      2
+#define merc_Hand_placement_tag                  3
+#define merc_Hand_money_tag                      4
 #define merc_Points_points_tag                   1
 #define merc_Points_total_tag                    2
 #define merc_Points_kindred_tag                  3
@@ -1095,7 +1101,8 @@ X(a, STATIC,   REPEATED, MESSAGE,  stat,              2)
 #define merc_Slot_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   index,             1) \
 X(a, STATIC,   SINGULAR, SINT32,   sprite,            2) \
-X(a, STATIC,   SINGULAR, SINT32,   extra,             3)
+X(a, STATIC,   SINGULAR, UINT32,   placement,         4) \
+X(a, STATIC,   SINGULAR, UINT32,   remaining,         5)
 #define merc_Slot_CALLBACK NULL
 #define merc_Slot_DEFAULT NULL
 
@@ -1108,7 +1115,8 @@ X(a, STATIC,   REPEATED, MESSAGE,  slot,              2)
 
 #define merc_Hand_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, SINT32,   sprite,            1) \
-X(a, STATIC,   SINGULAR, SINT32,   extra,             2)
+X(a, STATIC,   SINGULAR, UINT32,   placement,         3) \
+X(a, STATIC,   SINGULAR, UINT32,   money,             4)
 #define merc_Hand_CALLBACK NULL
 #define merc_Hand_DEFAULT NULL
 
@@ -1438,7 +1446,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Envelope_size                       2152
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
-#define merc_Hand_size                           12
+#define merc_Hand_size                           18
 #define merc_Hello_size                          66
 #define merc_InvLook_size                        6
 #define merc_Inv_size                            18
@@ -1460,8 +1468,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Scroll_size                         6
 #define merc_Shop_size                           14
 #define merc_Skill_size                          12
-#define merc_Slot_size                           18
-#define merc_Slots_size                          322
+#define merc_Slot_size                           24
+#define merc_Slots_size                          418
 #define merc_StatValue_size                      36
 #define merc_Stat_size                           12
 #define merc_Stats_size                          382

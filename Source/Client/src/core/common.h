@@ -165,6 +165,7 @@ struct cplayer {
     int weapon;
 
     int citem, citem_p;
+    unsigned citem_money; // the gold on the cursor (0 = none)
 
     int attack_cn;
     int goto_x, goto_y;

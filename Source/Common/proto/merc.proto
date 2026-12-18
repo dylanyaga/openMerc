@@ -157,17 +157,19 @@ message Stats {
     repeated StatValue stat = 2;
 }
 
-// Slots that changed: the backpack, the worn places (`extra` is the place
-// the item fits) or the active spells (`extra` is how much is left, 0..16).
-message Slot { uint32 index = 1; sint32 sprite = 2; sint32 extra = 3; }
+// Slots that changed: the backpack, the worn places (`placement` says where the
+// item fits: the PL_ bits) or the active spells (`remaining` is how much is
+// left, 0..16).
+message Slot { uint32 index = 1; sint32 sprite = 2; uint32 placement = 4; uint32 remaining = 5; reserved 3; }
 message Slots {
     enum Kind { BACKPACK = 0; WORN = 1; SPELL = 2; }
     Kind kind = 1;
     repeated Slot slot = 2;
 }
 
-// The item on the mouse cursor (money has its own sprites).
-message Hand { sint32 sprite = 1; sint32 extra = 2; }
+// What is on the mouse cursor: an item (its sprite and where it fits), or
+// `money` (gold; the sprite is the picture of that much money).
+message Hand { sint32 sprite = 1; uint32 placement = 3; uint32 money = 4; reserved 2; }
 
 message Points { uint32 points = 1; uint32 total = 2; uint32 kindred = 3; }
 message Wealth { uint32 gold = 1; uint32 armor = 2; uint32 weapon = 3; }

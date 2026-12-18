@@ -108,7 +108,7 @@ PB_BIND(merc_Stats, merc_Stats, 2)
 PB_BIND(merc_Slot, merc_Slot, AUTO)
 
 
-PB_BIND(merc_Slots, merc_Slots, AUTO)
+PB_BIND(merc_Slots, merc_Slots, 2)
 
 
 PB_BIND(merc_Hand, merc_Hand, AUTO)

@@ -791,13 +791,13 @@ int feed_message(const merc_Envelope &e)
     return (int)m.size();
 }
 
-merc_Envelope slots_message(merc_Slots_Kind kind, unsigned index, int sprite, int extra)
+merc_Envelope slots_message(merc_Slots_Kind kind, unsigned index, int sprite, unsigned placement)
 {
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_slots_tag;
     e.body.slots.kind = kind;
     e.body.slots.slot_count = 1;
-    e.body.slots.slot[0] = {index, sprite, extra};
+    e.body.slots.slot[0] = {index, sprite, placement, placement};
     return e;
 }
 
@@ -884,6 +884,37 @@ TEST_CASE("protocol: an attribute or skill number at the end of its array is ref
     e.body.stats.stat[0].value_count = STAT_PARTS;
     feed_message(e);
     CHECK(client().world.pl.hp[ST_BARE] == 1);
+}
+
+TEST_CASE("protocol: a slot's placement and a spell's remaining time are separate fields, the hand has its gold")
+{
+    memset(&client().world.pl, 0, sizeof(client().world.pl));
+    merc_Envelope e = slots_message(merc_Slots_Kind_BACKPACK, 3, 100, 0);
+    e.body.slots.slot[0].placement = PL_HEAD | PL_NECK;
+    e.body.slots.slot[0].remaining = 9; /* only a spell has this */
+    feed_message(e);
+    CHECK(client().world.pl.item[3] == 100);
+    CHECK(client().world.pl.item_p[3] == (PL_HEAD | PL_NECK));
+    CHECK(client().world.pl.active[3] == 0);
+
+    e = slots_message(merc_Slots_Kind_SPELL, 2, 200, 0);
+    e.body.slots.slot[0].placement = 5; /* only an item has this */
+    e.body.slots.slot[0].remaining = 12;
+    feed_message(e);
+    CHECK(client().world.pl.spell[2] == 200);
+    CHECK(client().world.pl.active[2] == 12);
+
+    merc_Envelope h = merc_Envelope_init_zero;
+    h.which_body = merc_Envelope_hand_tag;
+    h.body.hand = {40, 0, 1500};
+    feed_message(h);
+    CHECK(client().world.pl.citem == 40);
+    CHECK(client().world.pl.citem_p == 0);
+    CHECK(client().world.pl.citem_money == 1500);
+    h.body.hand = {7, PL_RING, 0};
+    feed_message(h);
+    CHECK(client().world.pl.citem_p == PL_RING);
+    CHECK(client().world.pl.citem_money == 0);
 }
 
 TEST_CASE("protocol: a tile number at the end of the map is refused")
@@ -1106,11 +1137,11 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
                 e.body.slots.kind = (merc_Slots_Kind)(1 + next() % 4);
                 e.body.slots.slot_count = (pb_size_t)(1 + next() % 4);
                 for (unsigned k = 0; k < e.body.slots.slot_count; k++) {
-                    e.body.slots.slot[k] = {number() % (MAXINV + 3), (int32_t)number(), (int32_t)number()};
+                    e.body.slots.slot[k] = {number() % (MAXINV + 3), (int32_t)number(), number(), number()};
                 }
                 break;
             case merc_Envelope_hand_tag:
-                e.body.hand = {(int32_t)number(), (int32_t)number()};
+                e.body.hand = {(int32_t)number(), number(), number()};
                 break;
             case merc_Envelope_status_tag: {
                 merc_Status &st = e.body.status;
@@ -1264,7 +1295,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "0f799e53eeb7b5c5");
+    CHECK(std::string(hex) == "77ae762c184c15b9");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

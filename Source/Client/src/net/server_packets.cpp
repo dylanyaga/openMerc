@@ -356,20 +356,21 @@ static int sv_message(unsigned char *buf)
 
             if (sent_value(sl.kind) == merc_Slots_Kind_BACKPACK && n < (unsigned)MAXINV) {
                 client().world.pl.item[n] = (short)v.sprite;
-                client().world.pl.item_p[n] = (short)v.extra;
+                client().world.pl.item_p[n] = (short)v.placement;
             } else if (sent_value(sl.kind) == merc_Slots_Kind_WORN && n < (unsigned)MAXWORN) {
                 client().world.pl.worn[n] = (short)v.sprite;
-                client().world.pl.worn_p[n] = (short)v.extra;
+                client().world.pl.worn_p[n] = (short)v.placement;
             } else if (sent_value(sl.kind) == merc_Slots_Kind_SPELL && n < (unsigned)MAXSPELL) {
                 client().world.pl.spell[n] = (short)v.sprite;
-                client().world.pl.active[n] = (short)v.extra;
+                client().world.pl.active[n] = (short)v.remaining;
             } else {
                 xlog(0, "Invalid slot in a message");
             }
         }
     } else if (message.which_body == merc_Envelope_hand_tag) {
         client().world.pl.citem = (short)message.body.hand.sprite;
-        client().world.pl.citem_p = (short)message.body.hand.extra;
+        client().world.pl.citem_p = (short)message.body.hand.placement;
+        client().world.pl.citem_money = message.body.hand.money;
     } else if (message.which_body == merc_Envelope_status_tag) {
         const merc_Status &st = message.body.status;
 

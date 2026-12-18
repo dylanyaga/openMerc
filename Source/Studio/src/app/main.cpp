@@ -355,9 +355,10 @@ int main(int argc, char **argv)
         if (!opt.tool.empty()) { /* --tool and --layer: for pictures */
             editor.brush.tool = opt.tool == "pencil" ? Tool::Pencil : opt.tool == "item" ? Tool::Item : Tool::Rect;
             editor.brush.zone = opt.zone;
-            editor.brush.layer = opt.layer == "floor"                              ? Layer::Floor
-                                 : opt.layer == "fsprite" || opt.layer == "object" ? Layer::Fsprite
-                                                                                   : Layer::Flags;
+            editor.brush.layer = opt.layer == "floor" || opt.layer == "background" ? Layer::Floor
+                                 : opt.layer == "foreground" || opt.layer == "fsprite" || opt.layer == "object"
+                                         ? Layer::Fsprite
+                                         : Layer::Flags;
             editor.brush.tool = workspace_tool(workspace, editor.brush.tool);
             world_layer = editor.brush.layer == Layer::Fsprite ? WorldLayer::Fsprite : WorldLayer::Floor;
             world_layer_seen = world_layer;
@@ -595,8 +596,8 @@ int main(int argc, char **argv)
                     ImGui::MenuItem("Transparent walls", "T", &view.options.transparent_walls);
                     ImGui::MenuItem("Light radius", "O", &view.options.light_radius);
                     ImGui::MenuItem("NPCs", "C", &view.options.show_npcs);
-                    ImGui::MenuItem("Floors", nullptr, &view.options.show_floors);
-                    ImGui::MenuItem("fsprite", nullptr, &view.options.show_fsprites);
+                    ImGui::MenuItem("Background", nullptr, &view.options.show_floors);
+                    ImGui::MenuItem("Foreground", nullptr, &view.options.show_fsprites);
                     ImGui::MenuItem("Items", nullptr, &view.options.show_items);
                     if (ImGui::MenuItem("Flag colours", "L")) {
                         enter(Workspace::Flags);
@@ -967,9 +968,10 @@ int main(int argc, char **argv)
                 case Workspace::Move:
                     selection();
                     if (sel_ui.sel.empty()) {
-                        ImGui::TextWrapped("Select floors, fsprites, items and NPCs (the checkboxes on the left say "
-                                           "which), then drag them or use Ctrl+C, X, V. Right-click for Edit in the "
-                                           "Terrain Builder, Items or NPCs.");
+                        ImGui::TextWrapped(
+                                "Select background, foreground, items and NPCs (the checkboxes on the left say "
+                                "which), then drag them or use Ctrl+C, X, V. Right-click for Edit in the "
+                                "Terrain Builder, Items or NPCs.");
                     }
                     break;
                 case Workspace::Flags:

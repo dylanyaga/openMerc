@@ -53,12 +53,12 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
     if (move) { /* what is highlighted or selected goes to the workspace that edits it, each kind on its own */
         const Tile &t = map.at(m.x, m.y);
 
-        if (t.sprite && ImGui::MenuItem("Edit the floor in the Terrain Builder")) {
+        if (t.sprite && ImGui::MenuItem("Edit the background in the Terrain Builder")) {
             jump.go = Workspace::Terrain;
             jump.terrain_tab = 0;
             jump.terrain_sprite = t.sprite;
         }
-        if (t.fsprite && ImGui::MenuItem("Edit the fsprite in the Terrain Builder")) {
+        if (t.fsprite && ImGui::MenuItem("Edit the foreground in the Terrain Builder")) {
             jump.go = Workspace::Terrain;
             jump.terrain_tab = 1;
             jump.terrain_sprite = t.fsprite;

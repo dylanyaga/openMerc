@@ -10,8 +10,8 @@ you changed.
 
 ## What you can edit
 
-- **Terrain Builder**: floor sprites and fsprites (the tile's second sprite: walls, trees, objects), with draw, rect fill, flood, eyedropper and selections.
-- **Move**: select floors, fsprites, items and NPCs by checkbox and move, copy, cut, paste or delete them, whole map sections at once.
+- **Terrain Builder**: the background (a tile's ground sprite) and the foreground (its second sprite: walls, trees, objects), with draw, rect fill, flood, eyedropper and selections.
+- **Move**: select background, foreground, items and NPCs by checkbox and move, copy, cut, paste or delete them, whole map sections at once.
 - **Flags**: the movement, sight, indoors and other flags of tiles, one flag across many tiles at once.
 - **Zones**: the weather zones painted on the map, their effects and each season's weather.
 - **Areas**: the named regions the game announces ("in the Temple of Skua").
@@ -121,9 +121,9 @@ are the row at the top of the left panel, the same everywhere.
 
 | Workspace | For | Tools | Left panel | Right panel |
 |---|---|---|---|---|
-| Terrain Builder | the ground and what stands on it | Draw, Rect Fill, Flood, Eyedropper, Select, Region Select | the Floors / fsprite tabs, the sprite grid, brush size, Variants | the clicked tile, a selection |
-| Move | parts of the map | Select, Region Select | checkboxes: Floor, fsprite, Items, NPCs | the selection; right-click sends things to the Terrain Builder, Items or NPCs |
-| Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, floor, object, zone |
+| Terrain Builder | the ground and what stands on it | Draw, Rect Fill, Flood, Eyedropper, Select, Region Select | the Background / Foreground tabs, the sprite grid, brush size, Variants | the clicked tile, a selection |
+| Move | parts of the map | Select, Region Select | checkboxes: Background, Foreground, Items, NPCs | the selection; right-click sends things to the Terrain Builder, Items or NPCs |
+| Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, zone |
 | Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's name, effects and each season's weather (editable) |
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
 | Items | placed items | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
@@ -136,7 +136,7 @@ are the row at the top of the left panel, the same everywhere.
 |---|---|
 | middle mouse drag | scroll |
 | Ctrl + mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
-| hover a tile for half a second | a tooltip with its place, floor, fsprite, flags, zone and items |
+| hover a tile for half a second | a tooltip with its place, background, foreground, flags, zone and items |
 | click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; press and hold on a tile (floor, wall, flags), item or NPC and it follows the cursor, let go to drop it (a selected tile moves with the whole selection; one undo step) |
 | Esc | stops what is going on: a pencil stroke (taken back), a dragged rectangle, a grabbed tile, item, NPC or area edge (it stays where it was), a template on the cursor, a paste; with nothing going on it deselects |
 | hold Q | with a paint tool or the wand: the Select tool while held, to grab and move a tile, item or NPC without changing tool |
@@ -168,7 +168,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | Rectangle | drag |
 | Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
 | Flags | sets or clears one flag bit on the tiles; that flag is tinted on the map while you paint |
-| fsprite 0 | removes the fsprite |
+| foreground 0 | removes the foreground |
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (the rule of the game's build mode, `Common/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, recipes; a chunk that became empty loses its file) |
@@ -219,7 +219,7 @@ writes its template file.
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's fsprite and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Items workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's foreground and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Items workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 A new picture becomes a sprite in the item form: "sprite 0..." (or the sprite button) opens the chooser, which starts with
 "Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
 34768 to 65535 are kept for sprites made later) and press "Import and use

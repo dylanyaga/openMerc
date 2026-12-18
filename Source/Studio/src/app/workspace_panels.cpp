@@ -189,7 +189,7 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
         } else if (b.layer == Layer::Zone) {
             snprintf(buf, sizeof(buf), "  -  zone %d", b.zone);
         } else {
-            snprintf(buf, sizeof(buf), "  -  %s %d", b.layer == Layer::Floor ? "floor" : "fsprite", b.sprite);
+            snprintf(buf, sizeof(buf), "  -  %s %d", b.layer == Layer::Floor ? "background" : "foreground", b.sprite);
         }
         s += buf;
         if (b.tool == Tool::Pencil && b.size > 1) {
@@ -225,9 +225,10 @@ void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, co
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
                              ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus)) {
         ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", mode.c_str());
-        toggle("Floors", o.show_floors, "draw the floors");
+        toggle("Background", o.show_floors, "draw the background: the ground tiles (a tile's sprite)");
         ImGui::SameLine();
-        toggle("fsprite", o.show_fsprites, "draw the fsprites: walls, trees and other objects (off: none of them)");
+        toggle("Foreground", o.show_fsprites,
+               "draw the foreground: walls, trees and other objects (a tile's fsprite; off: none of them)");
         ImGui::SameLine();
         toggle("Items", o.show_items, "draw the placed items");
         ImGui::SameLine();

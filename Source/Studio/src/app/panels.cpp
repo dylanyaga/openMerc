@@ -65,8 +65,8 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     ImGui::Text("Tile %d, %d", x, y);
     ImGui::TextDisabled("chunk %02d-%02d", x / CHUNK, y / CHUNK);
     ImGui::Separator();
-    ImGui::Text("floor sprite   %d", t.sprite);
-    ImGui::Text("fsprite         %d", t.fsprite);
+    ImGui::Text("background      %d", t.sprite);
+    ImGui::Text("foreground      %d", t.fsprite);
     ImGui::Text("flags          0x%08x", t.flags);
     ImGui::TextWrapped("%s", t.flags ? flag_names(t.flags).c_str() : "(none)");
     auto zone = map.zones.find(t.zone);
@@ -82,11 +82,11 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
         ImGui::Text("sprite %d", p.sprite);
     }
     ImGui::Separator();
-    ImGui::TextDisabled("floor");
-    sprite_chip(store, t.sprite, "floor", 56);
+    ImGui::TextDisabled("background");
+    sprite_chip(store, t.sprite, "background", 56);
     if (t.fsprite) {
-        ImGui::TextDisabled("fsprite");
-        sprite_chip(store, t.fsprite, "fsprite", 56);
+        ImGui::TextDisabled("foreground");
+        sprite_chip(store, t.fsprite, "foreground", 56);
     }
 }
 
@@ -191,7 +191,7 @@ void tile_tooltip(const MapData &map, int x, int y)
 
     ImGui::BeginTooltip();
     ImGui::Text("%d, %d%s%s", x, y, where.empty() ? "" : "  ", where.c_str());
-    ImGui::Text("floor %d   fsprite %d", t.sprite, t.fsprite);
+    ImGui::Text("background %d   foreground %d", t.sprite, t.fsprite);
     ImGui::Text("flags: %s", t.flags ? flag_names(t.flags).c_str() : "none");
     if (t.zone) {
         ImGui::Text("zone %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
@@ -235,10 +235,11 @@ bool toolbar(Editor &ed)
 
 bool world_layers(WorldLayer &layer, bool switch_tab)
 {
-    static const char *const NAMES[] = {"Floors", "fsprite"};
+    static const char *const NAMES[] = {"Background", "Foreground"};
     static const char *const WHAT[] = {
-            "paint and select ground tiles (Tab switches tabs)",
-            "paint and select the tile's fsprite: walls, trees, objects (Tab switches tabs). Torches and signs that "
+            "paint and select the background: the ground tiles, a tile's sprite (Tab switches tabs)",
+            "paint and select the foreground: walls, trees, objects, a tile's fsprite (Tab switches tabs). Torches and "
+            "signs that "
             "look wall-mounted are placed items drawn with an offset: find them in Items"};
     const WorldLayer before = layer;
 
@@ -338,7 +339,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     }
     ImGui::SameLine();
     ImGui::BeginGroup();
-    if (ImGui::SmallButton(fsprite ? "No fsprite (erase)" : "No floor (erase)")) {
+    if (ImGui::SmallButton(fsprite ? "No foreground (erase)" : "No background (erase)")) {
         b.sprite = 0;
     }
     if (!fsprite) {
@@ -982,10 +983,10 @@ void select_options(SelectUi &ui, bool layers)
 
         ImGui::TextDisabled("selects");
         ImGui::SameLine();
-        const bool a = ImGui::Checkbox("Floor##sel", &floor);
+        const bool a = ImGui::Checkbox("Background##sel", &floor);
 
         ImGui::SameLine();
-        const bool b = ImGui::Checkbox("fsprite##sel", &object);
+        const bool b = ImGui::Checkbox("Foreground##sel", &object);
 
         if (a || b) {
             ui.mask.tiles = floor || object;
@@ -1072,11 +1073,11 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
         const bool floor = ed.brush.layer == Layer::Floor;
 
         ImGui::Separator();
-        if (ImGui::Button(floor ? "Fill with the brush floor" : "Fill with the brush fsprite")) {
+        if (ImGui::Button(floor ? "Fill with the brush background" : "Fill with the brush foreground")) {
             ed.set_layer(sel, ed.brush.layer, std::clamp(ed.brush.sprite, 0, 65535));
         }
         ImGui::SameLine();
-        if (ImGui::Button(floor ? "Clear the floors" : "Clear the fsprites")) {
+        if (ImGui::Button(floor ? "Clear the background" : "Clear the foreground")) {
             ed.set_layer(sel, ed.brush.layer, 0);
         }
     }

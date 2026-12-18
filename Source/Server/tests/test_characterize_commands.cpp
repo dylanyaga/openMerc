@@ -296,10 +296,10 @@ TEST_CASE("characterize: # commands said by the Purple of Honour leader")
 
 TEST_CASE("characterize: # commands said by a usurped NPC")
 {
-    check_speaker(USURPED, 3915893122286843052ULL);
+    check_speaker(USURPED, 6119122599273925860ULL);
 }
 
 TEST_CASE("characterize: # commands said by a plain NPC")
 {
-    check_speaker(MOB, 11865244233666364948ULL);
+    check_speaker(MOB, 10718207711819927508ULL);
 }

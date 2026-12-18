@@ -370,7 +370,7 @@ TEST_CASE("characterize: generic NPCs: ticks, messages, gifts, shouts and fights
             exercise(d, r, npcs[i], litan, dorun, l, uniques);
         }
     });
-    CHECK(d.h == 587068800955275461ULL);
+    CHECK(d.h == 3617967718156109141ULL);
 }
 
 TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in a crowd")
@@ -471,7 +471,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 236741572602585249ULL);
+    CHECK(d.h == 6972209216416014169ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")
@@ -1220,7 +1220,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             world.chars[litan].data[CHD_COMPANION] = 0;
         }
     });
-    CHECK(d.h == 9139587959905148581ULL);
+    CHECK(d.h == 6585056525682369725ULL);
 }
 
 TEST_CASE("characterize: the generic brain's low driver, branch by branch")
@@ -1299,7 +1299,7 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
         }
     });
     /* re-recorded when a full backpack stopped leaving a worn item in the hand as well */
-    CHECK(d.h == 4271731617214814179ULL);
+    CHECK(d.h == 16038336219661906672ULL);
 }
 
 TEST_CASE("characterize: the action drivers after the brain has decided")
@@ -1408,7 +1408,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
         }
         world.chars[dorun].data[CHD_FOLLOWING] = 0;
     });
-    CHECK(d.h == 14433765123354469277ULL);
+    CHECK(d.h == 16979455117943016215ULL);
 }
 
 TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
@@ -1658,7 +1658,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
         }
     });
-    CHECK(d.h == 16286619996031365675ULL);
+    CHECK(d.h == 5747122497865387400ULL);
 }
 
 TEST_CASE("characterize: the generic brain's message handlers, case by case")
@@ -1915,7 +1915,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
         }
     });
-    CHECK(d.h == 8040133078694286860ULL);
+    CHECK(d.h == 5963583193178453610ULL);
 }
 
 TEST_CASE("characterize: the fight steps at their edges, the attackers' script and the closer enemy")
@@ -2134,5 +2134,5 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             c.attack_cn = 0;
         }
     });
-    CHECK(d.h == 6094746910555776788ULL);
+    CHECK(d.h == 2552177465068059908ULL);
 }

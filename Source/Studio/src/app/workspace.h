@@ -31,10 +31,11 @@ enum class Workspace {
     Items,
     Pentagrams, /* the pentagram items: number and level */
     Portals,    /* everything that takes you somewhere: where it leads, which portals lead back */
+    Spawners,   /* everything that calls creatures up: skulls, graves, crystals, webs */
     Npcs,
     Recipes
 };
-inline constexpr int WORKSPACES = 10;
+inline constexpr int WORKSPACES = 11;
 
 struct WorkspaceInfo {
     Workspace id;

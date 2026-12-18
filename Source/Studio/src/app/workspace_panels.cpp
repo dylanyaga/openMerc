@@ -85,6 +85,14 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
             d->AddLine(at(0.32f, fy), at(0.68f, fy), c, 2.f);
         }
         break;
+    case Workspace::Spawners: /* a skull */
+        d->AddCircle(at(0.5f, 0.42f), sx * 0.3f, c, 20, 2.f);
+        d->AddCircleFilled(at(0.38f, 0.4f), sx * 0.07f, c);
+        d->AddCircleFilled(at(0.62f, 0.4f), sx * 0.07f, c);
+        d->AddLine(at(0.38f, 0.82f), at(0.62f, 0.82f), c, 2.f);
+        d->AddLine(at(0.43f, 0.7f), at(0.43f, 0.82f), c, 2.f);
+        d->AddLine(at(0.57f, 0.7f), at(0.57f, 0.82f), c, 2.f);
+        break;
     case Workspace::Npcs: /* a person */
         d->AddCircleFilled(at(0.5f, 0.28f), sx * 0.15f, c);
         d->AddTriangleFilled(at(0.5f, 0.45f), at(0.22f, 0.85f), at(0.78f, 0.85f), c);

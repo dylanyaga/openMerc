@@ -53,6 +53,7 @@
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/portals.h"
+#include "world/spawners.h"
 #include "world/spawn_templates.h"
 #include "Common/labels.h"
 
@@ -3283,4 +3284,107 @@ TEST_CASE("guided portals: a bad request changes nothing and says why")
     CHECK(map.item_at(700, 700) < 0);
     CHECK(ed.dirty() == was_dirty);
     CHECK_FALSE(ed.undo()); /* nothing was recorded */
+}
+
+TEST_CASE("spawners: each kind names its slots as the server uses them; positions are x + y * 1024")
+{
+    int count = 0;
+    const SpawnerKind *kinds = spawner_kinds(count);
+
+    CHECK(count == 7);
+    for (int i = 0; i < count; i++) {
+        CHECK(family_of_driver(kinds[i].driver) == ItemFamily::Spawner);
+        CHECK(spawner_kind(kinds[i].driver) == &kinds[i]);
+        for (int s = 0; s < kinds[i].slot_count; s++) {
+            CHECK(kinds[i].slots[s].slot >= 0);
+            CHECK(kinds[i].slots[s].slot < 10);
+        }
+    }
+    CHECK(spawner_kind(2) == nullptr);
+    CHECK(decode_position(encode_position(733, 60)).first == 733);
+    CHECK(decode_position(encode_position(733, 60)).second == 60);
+    CHECK(encode_position(733, 60) == 62173); /* the red skull's first mine wall in the content */
+    TomlTable grave, web, ball, skull;
+
+    table_set(grave, "driver", int_value(29));
+    table_set(web, "driver", int_value(43));
+    table_set(ball, "driver", int_value(56));
+    set_item_slot(ball, 0, 2);
+    table_set(skull, "driver", int_value(27));
+    set_item_slot(skull, 1, 324);
+    set_item_slot(skull, 3, 62173);
+    set_item_slot(skull, 4, 51942);
+    CHECK(spawned_templates(grave) == std::vector<int>{CT_UNDEAD});
+    CHECK(spawned_templates(web) == std::vector<int>{CT_SPIDER1ST, CT_SPIDER1ST + 1, CT_SPIDER1ST + 2});
+    CHECK(spawned_templates(ball) == std::vector<int>{CT_GREENLING1ST + 2});
+    CHECK(spawned_templates(skull) == std::vector<int>{324});
+    CHECK(mine_wall_tiles(skull).size() == 2);
+    CHECK(mine_wall_tiles(grave).empty());
+}
+
+TEST_CASE("spawners on the real map: what they call up exists, a skull's group is its character's group")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    int count = 0;
+    const SpawnerKind *kinds = spawner_kinds(count);
+    std::map<int, int> per_driver;
+    int skulls_with_walls = 0, skull_walls = 0, huge_skull_places = 0;
+
+    for (const PlacedItem &p : map.items) {
+        if (p.deleted || family_of(p.table) != ItemFamily::Spawner) {
+            continue;
+        }
+        const int d = (int)table_int(p.table, "driver");
+
+        per_driver[d]++;
+        for (const std::string &why : spawner_problems(map, p.table)) {
+            CHECK_MESSAGE(false, p.name << " at " << p.x << "," << p.y << ": " << why);
+        }
+        if (d == 27) {
+            const auto walls = mine_wall_tiles(p.table);
+
+            skulls_with_walls += !walls.empty();
+            for (const auto &w : walls) {
+                skull_walls += mine_wall_stands(map, w.first, w.second);
+            }
+        }
+        int x, y;
+
+        huge_skull_places += d == 21 && spawn_place(map, p.table, x, y);
+        for (int nr : spawned_templates(p.table)) {
+            CHECK(char_template(map, nr) != nullptr);
+        }
+    }
+    for (int i = 0; i < count; i++) {
+        CHECK(per_driver[kinds[i].driver] > 0);
+    }
+    CHECK(per_driver[29] == 142);
+    CHECK(skulls_with_walls == per_driver[27]);
+    CHECK(skull_walls >= 6); /* all but a wall mined away when the content was dumped */
+    CHECK(huge_skull_places == 1);
+}
+
+TEST_CASE("spawners: problems are told in words")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    TomlTable skull, spawn;
+
+    table_set(skull, "driver", int_value(27));
+    set_item_slot(skull, 0, 99);   /* a group nobody is in */
+    set_item_slot(skull, 1, 324);  /* the gargoyle: group 17 */
+    set_item_slot(skull, 3, 1025); /* a mine wall where none stands */
+    const std::vector<std::string> said = spawner_problems(map, skull);
+
+    REQUIRE(said.size() == 1); /* a mine wall that is not standing is the content's snapshot of a mined wall */
+    CHECK(said[0].find("group 17, not 99") != std::string::npos);
+    CHECK_FALSE(mine_wall_stands(map, 1, 1));
+    table_set(spawn, "driver", int_value(21));
+    set_item_slot(spawn, 2, 4000); /* no such character template */
+    CHECK(spawner_problems(map, spawn).size() == 2);
 }

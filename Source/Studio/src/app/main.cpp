@@ -29,6 +29,7 @@
 #include "app/panels.h"
 #include "app/pentagram_panel.h"
 #include "app/portal_panel.h"
+#include "app/spawner_panel.h"
 #include "app/sprite_label.h"
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
@@ -244,6 +245,7 @@ int main(int argc, char **argv)
         PanelState panels;
         ItemUi item_ui;
         PortalUi portal_ui;
+        SpawnerUi spawner_ui;
         ToolIcons icons;
         NpcUi npc_ui;
         SelectUi sel_ui;
@@ -791,6 +793,10 @@ int main(int argc, char **argv)
                 portal_ui.picking = false;
                 stopped = true;
             }
+            if (!stopped && !typing && spawner_ui.picking_slot >= 0 && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                spawner_ui.picking_slot = -1;
+                stopped = true;
+            }
             if (!stopped && !typing && portal_ui.second && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 portal_ui.second = false; /* the first click is taken back: nothing was placed yet */
                 stopped = true;
@@ -911,6 +917,9 @@ int main(int argc, char **argv)
                     break;
                 case Workspace::Pentagrams:
                     pentagram_list(editor, map, item_ui);
+                    break;
+                case Workspace::Spawners:
+                    spawner_list(editor, map, item_ui, spawner_ui);
                     break;
                 case Workspace::Portals:
                     if (brush.tool == Tool::Item) {
@@ -1063,6 +1072,18 @@ int main(int argc, char **argv)
                 case Workspace::Recipes:
                     recipe_help(map, recipe_ui);
                     break;
+                case Workspace::Spawners: {
+                    const ItemPanelResult r = spawner_form(editor, map, store, item_ui, spawner_ui);
+
+                    if (!r.message.empty()) {
+                        say(r.message);
+                    }
+                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                    item_ui.go_to = false;
+                    break;
+                }
                 case Workspace::Portals: {
                     const ItemPanelResult r = portal_form(editor, map, store, item_ui, portal_ui);
 
@@ -1337,6 +1358,7 @@ int main(int argc, char **argv)
                 case Workspace::Items:
                 case Workspace::Pentagrams:
                 case Workspace::Portals:
+                case Workspace::Spawners:
                     tg.item = true;
                     break;
                 case Workspace::Npcs:
@@ -1356,6 +1378,9 @@ int main(int argc, char **argv)
             if (workspace == Workspace::Portals) {
                 portal_ui.links = portal_links(map);
                 portal_overlay(map, portal_ui, item_ui.selected, view);
+            }
+            if (workspace == Workspace::Spawners) {
+                spawner_overlay(map, item_ui.selected, view);
             }
             if (workspace == Workspace::Pentagrams) {
                 for (const PentagramLabel &l : pentagram_labels(map)) {
@@ -1441,7 +1466,7 @@ int main(int argc, char **argv)
             /* Portals: Alt+click goes to where a portal leads (or back to a portal), and while a destination is being
                picked the click belongs to that; neither selects, drags or paints */
             const bool alt_jump = workspace == Workspace::Portals && io.KeyAlt && !portal_ui.picking;
-            const bool clicks_free = !alt_jump && !portal_ui.picking;
+            const bool clicks_free = !alt_jump && !portal_ui.picking && spawner_ui.picking_slot < 0;
 
             if (editor.stroking() && (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || view.grabbing)) {
                 editor.end_stroke();
@@ -1543,6 +1568,19 @@ int main(int argc, char **argv)
                 if (sel_ui.sel.empty()) {
                     say("nothing there matches the layers and the flag filter");
                 }
+            }
+            if (spawner_ui.picking_slot >= 0 && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                if (item_ui.selected >= 0 && !map.items[(size_t)item_ui.selected].deleted) {
+                    TomlTable fields = map.items[(size_t)item_ui.selected].table;
+
+                    set_item_slot(fields, (size_t)spawner_ui.picking_slot,
+                                  encode_position(view.cursor_x, view.cursor_y));
+                    editor.replace_item(item_ui.selected, fields, err);
+                    if (!err.empty()) {
+                        say(err);
+                    }
+                }
+                spawner_ui.picking_slot = -1;
             }
             if (alt_jump && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 int jx = 0, jy = 0;
@@ -2085,6 +2123,9 @@ int main(int argc, char **argv)
                     view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y,
                                             (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
                 }
+            }
+            if (over_map && spawner_ui.picking_slot >= 0) {
+                view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y, 255, 255, 0});
             }
             if (over_map && portal_ui.picking) { /* where the portal would lead */
                 view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y, 255, 255, 0});

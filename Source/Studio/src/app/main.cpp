@@ -29,6 +29,7 @@
 #include "app/panels.h"
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
+#include "view/minimap.h"
 #include "edit/editor.h"
 #include "edit/save_plan.h"
 #include "world/content_check.h"
@@ -252,6 +253,7 @@ int main(int argc, char **argv)
         bool issues_open = false;
         bool show_minimap = true;
         bool show_import = false;  /* File > Import sprites */
+        double minimap_zoom = 1;   /* 1, 2, 4 or 8 */
         bool minimap_iso = false;  /* the minimap as the main view draws it, not as the map is stored */
         bool unsaved_open = false; /* the list of what a save would write */
         RecipeUi recipe_ui;
@@ -1042,14 +1044,17 @@ int main(int argc, char **argv)
 
             if (show_minimap && on_map && view.overview_picture()) {
                 /* the whole map with a yellow box around what the main view shows; click or drag to go there. Drawn
-                   as the map is stored (x across, y down: "grid") or as the main view draws it (a diamond: "iso") */
+                   as the map is stored (x across, y down: "grid") or as the main view draws it (a diamond: "iso");
+                   zoomed 1, 2, 4 or 8 times around the camera (the +/- buttons or Ctrl + wheel) */
                 const float mw = 256, mh = minimap_iso ? 128.f : 256.f;
                 const double last_tile = MAP_SIZE - 1;
-                const double scale = mw / (32 * last_tile);     /* iso: screen pixels per world pixel */
-                const double grid_k = (double)mw / MAP_SIZE;    /* grid: screen pixels per tile */
-                const Vec left = tile_centre(0, 0);             /* the world point of the diamond's left corner */
-                const double top = tile_centre(0, last_tile).y; /* ... and of its top edge */
+                MiniMap mm;
 
+                mm.iso = minimap_iso;
+                mm.size = mw;
+                mm.map_size = MAP_SIZE;
+                mm.zoom = minimap_zoom;
+                mm.centre_on(view.camera.centre);
                 ImGui::SetNextWindowPos(ImVec2(area.x + area.w - mw - 12, area.y + area.h - mh - 12));
                 ImGui::SetNextWindowSize(ImVec2(mw + 4, mh + 4));
                 ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2, 2));
@@ -1057,15 +1062,11 @@ int main(int argc, char **argv)
                                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar)) {
                     const ImVec2 p0 = ImGui::GetCursorScreenPos();
+                    auto on_screen = [&](Vec picture) { /* a place on the zoomed picture */
+                                                        return ImVec2(p0.x + (float)picture.x, p0.y + (float)picture.y);
+                    };
                     auto to_mini = [&](Vec w) { /* a world point on the minimap */
-                                                if (minimap_iso) {
-                                                    return ImVec2(p0.x + (float)((w.x - left.x) * scale),
-                                                                  p0.y + (float)((w.y - top) * scale));
-                                                }
-                                                const Vec t = world_to_tile_f(w);
-
-                                                return ImVec2(p0.x + (float)((t.y + 0.5) * grid_k),
-                                                              p0.y + (float)((t.x + 0.5) * grid_k));
+                                                return on_screen(mm.to_picture(w));
                     };
                     const float edge = 0.5f / (float)MAP_SIZE,
                                 f = 1.f - edge; /* the texture's first and last pixel centres */
@@ -1075,6 +1076,10 @@ int main(int argc, char **argv)
                     ImGui::InvisibleButton("##minimapbutton", ImVec2(mw, mh));
                     const bool dragging_mini = ImGui::IsItemActive();
 
+                    if (ImGui::IsItemHovered() && io.KeyCtrl && io.MouseWheel != 0) {
+                        minimap_zoom = MiniMap::step(minimap_zoom, io.MouseWheel > 0 ? 1 : -1);
+                    }
+                    d->PushClipRect(p0, ImVec2(p0.x + mw, p0.y + mh), true);
                     if (minimap_iso) {
                         auto corner = [&](double x, double y) {
                             return to_mini(tile_centre(x, y));
@@ -1088,12 +1093,15 @@ int main(int argc, char **argv)
                     } else {
                         /* the main view turned a quarter (not skewed): y runs across, x runs down; the picture is x across, so
                          it is drawn transposed */
-                        const ImVec2 p1(p0.x + mw, p0.y + mh);
+                        auto at = [&](double bx, double by) { /* a place of the unzoomed picture */
+                                                              return on_screen({(bx - mm.origin.x) * mm.zoom,
+                                                                                (by - mm.origin.y) * mm.zoom});
+                        };
+                        const ImVec2 qa = at(0, 0), qb = at(mw, 0), qc = at(mw, mh), qd = at(0, mh);
 
-                        d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), p0, ImVec2(p1.x, p0.y), p1,
-                                        ImVec2(p0.x, p1.y), ImVec2(edge, edge), ImVec2(edge, f), ImVec2(f, f),
-                                        ImVec2(f, edge));
-                        d->AddRect(p0, ImVec2(p0.x + mw, p0.y + mh), IM_COL32(120, 120, 140, 255));
+                        d->AddImageQuad((ImTextureID)(uintptr_t)view.overview_picture(), qa, qb, qc, qd,
+                                        ImVec2(edge, edge), ImVec2(edge, f), ImVec2(f, f), ImVec2(f, edge));
+                        d->AddQuad(qa, qb, qc, qd, IM_COL32(120, 120, 140, 255));
                     }
                     /* what the main view shows: a rectangle in world pixels (turned, on the grid) */
                     const double hw = area.w / 2 / view.camera.zoom, hh = area.h / 2 / view.camera.zoom;
@@ -1101,21 +1109,13 @@ int main(int argc, char **argv)
                     const ImVec2 q[4] = {to_mini({c.x - hw, c.y - hh}), to_mini({c.x + hw, c.y - hh}),
                                          to_mini({c.x + hw, c.y + hh}), to_mini({c.x - hw, c.y + hh})};
 
-                    d->PushClipRect(p0, ImVec2(p0.x + mw, p0.y + mh), true);
                     d->AddQuad(q[0], q[1], q[2], q[3], IM_COL32(0, 0, 0, 255), 4.f);
                     d->AddQuad(q[0], q[1], q[2], q[3], IM_COL32(255, 220, 60, 255), 2.f);
                     d->PopClipRect();
                     if (dragging_mini) {
                         int tx, ty;
 
-                        if (minimap_iso) {
-                            world_to_tile(
-                                    {left.x + (io.MousePos.x - p0.x) / scale, top + (io.MousePos.y - p0.y) / scale}, tx,
-                                    ty);
-                        } else {
-                            ty = (int)std::floor((io.MousePos.x - p0.x) / grid_k);
-                            tx = (int)std::floor((io.MousePos.y - p0.y) / grid_k);
-                        }
+                        world_to_tile(mm.from_picture({io.MousePos.x - p0.x, io.MousePos.y - p0.y}), tx, ty);
                         view.centre_on(std::clamp(tx, 0, MAP_SIZE - 1), std::clamp(ty, 0, MAP_SIZE - 1));
                     }
                     ImGui::SetCursorScreenPos(ImVec2(p0.x + 4, p0.y + 4)); /* the switch between the two drawings */
@@ -1132,6 +1132,16 @@ int main(int argc, char **argv)
                         }
                         ImGui::PopStyleColor();
                     }
+                    ImGui::SameLine(0, 6);
+                    if (ImGui::SmallButton("-")) {
+                        minimap_zoom = MiniMap::step(minimap_zoom, -1);
+                    }
+                    ImGui::SameLine(0, 2);
+                    if (ImGui::SmallButton("+")) {
+                        minimap_zoom = MiniMap::step(minimap_zoom, 1);
+                    }
+                    ImGui::SameLine(0, 4);
+                    ImGui::Text("x%d", (int)minimap_zoom);
                 }
                 ImGui::End();
                 ImGui::PopStyleVar();

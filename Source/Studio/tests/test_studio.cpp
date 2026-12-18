@@ -26,6 +26,7 @@
 #include "world/content_check.h"
 #include "gfx/legacy_pack.h"
 #include "gfx/sprite_files.h"
+#include "view/minimap.h"
 #include "view/overview.h"
 #include "view/projection.h"
 #include "Common/area_text.h"
@@ -2547,4 +2548,55 @@ TEST_CASE("ground families: every sprite ground_variant can return is in its fam
             CHECK(seen.size() == g.sprites.size());
         }
     }
+}
+
+TEST_CASE("the minimap: a point goes to the picture and back at every zoom, in both drawings")
+{
+    for (const bool iso : {false, true}) {
+        for (const double zoom : {1.0, 2.0, 4.0, 8.0}) {
+            MiniMap mm;
+
+            mm.iso = iso;
+            mm.zoom = zoom;
+            mm.centre_on(tile_centre(300, 700));
+            const Vec p = mm.to_picture(tile_centre(300, 700));
+            const Vec back = mm.from_picture(p);
+            int tx, ty;
+
+            world_to_tile(back, tx, ty);
+            CHECK(tx == 300);
+            CHECK(ty == 700);
+            /* the map's middle, centred, is in the middle of the picture */
+            mm.centre_on(tile_centre(511.5, 511.5));
+            const Vec mid = mm.to_picture(tile_centre(511.5, 511.5));
+
+            CHECK(mid.x == doctest::Approx(mm.size / 2).epsilon(0.001));
+            CHECK(mid.y == doctest::Approx(mm.height() / 2).epsilon(0.001));
+        }
+    }
+}
+
+TEST_CASE("the minimap: the shown part stays inside the picture at the map's corners")
+{
+    for (const bool iso : {false, true}) {
+        MiniMap mm;
+
+        mm.iso = iso;
+        mm.zoom = 4;
+        for (const Vec c : {tile_centre(0, 0), tile_centre(1023, 1023), tile_centre(0, 1023), tile_centre(1023, 0)}) {
+            mm.centre_on(c);
+            CHECK(mm.origin.x >= 0);
+            CHECK(mm.origin.y >= 0);
+            CHECK(mm.origin.x + mm.shown().x <= mm.size + 1e-9);
+            CHECK(mm.origin.y + mm.shown().y <= mm.height() + 1e-9);
+        }
+        mm.zoom = 1;
+        mm.centre_on(tile_centre(10, 10));
+        CHECK(mm.origin.x == 0);
+        CHECK(mm.origin.y == 0);
+    }
+    CHECK(MiniMap::step(1, -1) == 1);
+    CHECK(MiniMap::step(1, 1) == 2);
+    CHECK(MiniMap::step(8, 1) == 8);
+    CHECK(MiniMap::step(8, -1) == 4);
 }

@@ -3842,3 +3842,58 @@ TEST_CASE("poles and shrines have workspaces of their own, and each takes only i
     CHECK(workspace_named("shr", w));
     CHECK(w == Workspace::Shrines);
 }
+
+TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bit stay, the old door and candles are "
+          "replaced")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int shrine = -1;
+
+    for (const ShrineInfo &s : shrines(map)) {
+        if (s.bit == 19) { /* Riddle Gorge: a room 6 deep with its door off the middle, in the outer wall */
+            shrine = s.item;
+        }
+    }
+    REQUIRE(shrine >= 0);
+    const int x = map.items[(size_t)shrine].x, y = map.items[(size_t)shrine].y;
+    const int number = map.items[(size_t)shrine].number;
+    const std::vector<Tile> before = map.tiles;
+
+    REQUIRE(ed.rebuild_shrine_room(shrine, Facing::North, err));
+    CHECK(map.items[(size_t)shrine].x == x);
+    CHECK(map.items[(size_t)shrine].y == y);
+    CHECK(map.items[(size_t)shrine].number == number);
+    CHECK(shrine_bit(map.items[(size_t)shrine].table) == 19);
+    int doors = 0, candles = 0;
+
+    for (const ShrineItem &i : shrine_stamp(Facing::North).items) {
+        const int at = map.item_at(x + i.dx, y + i.dy);
+
+        REQUIRE(at >= 0);
+        doors += table_int(map.items[(size_t)at].table, "driver") == driver::SEYANDOOR;
+        candles += map.items[(size_t)at].name == "Black Candle";
+    }
+    CHECK(doors == 1);
+    CHECK(candles == 2);
+    CHECK(map.at(x, y - 4).fsprite == 0);
+    CHECK(map.at(x - 1, y - 4).fsprite == SHRINE_WALL);
+    CHECK(shrines(map).size() == 21);
+    CHECK(ed.undo());
+    bool same = true;
+
+    for (size_t i = 0; i < before.size(); i++) {
+        same = same && before[i].fsprite == map.tiles[i].fsprite && before[i].flags == map.tiles[i].flags;
+    }
+    CHECK(same);
+    CHECK(map.item_at(x - 1, y - 7) >= 0); /* the old door of the room, outside the new footprint, was never touched */
+    /* something else in the way refuses it, changing nothing */
+    int other = ed.add_item(0, x + 1, y - 2, err);
+
+    if (other >= 0) {
+        CHECK_FALSE(ed.rebuild_shrine_room(shrine, Facing::North, err));
+    }
+}

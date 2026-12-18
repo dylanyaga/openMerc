@@ -84,6 +84,20 @@ int Editor::add_pole(int x, int y, int64_t exp, std::string &err)
     return made;
 }
 
+void Editor::build_room_in_step(const ShrineStamp &stamp, int x, int y)
+{
+    for (const ShrineTile &t : stamp.tiles) {
+        Tile now = map.at(x + t.dx, y + t.dy);
+
+        if (t.sprite) {
+            now.sprite = (uint16_t)t.sprite;
+        }
+        now.fsprite = (uint16_t)t.fsprite;
+        now.flags = (now.flags & ~t.clear) | t.set;
+        change(x + t.dx, y + t.dy, now);
+    }
+}
+
 int Editor::add_shrine(Facing facing, int x, int y, const std::string &name, std::string &err)
 {
     const ShrineStamp stamp = shrine_stamp(facing);
@@ -114,16 +128,7 @@ int Editor::add_shrine(Facing facing, int x, int y, const std::string &name, std
     set_shrine_bit(fields, bit);
     table_set(fields, "name", string_value(name));
     current = Step();
-    for (const ShrineTile &t : stamp.tiles) {
-        Tile now = map.at(x + t.dx, y + t.dy);
-
-        if (t.sprite) {
-            now.sprite = (uint16_t)t.sprite;
-        }
-        now.fsprite = (uint16_t)t.fsprite;
-        now.flags = (now.flags & ~t.clear) | t.set;
-        change(x + t.dx, y + t.dy, now);
-    }
+    build_room_in_step(stamp, x, y);
     const int tmpl = add_item_template_in_step(fields, err);
     int shrine = -1;
     bool ok = tmpl >= 0;
@@ -186,6 +191,74 @@ bool Editor::give_free_bit(int item, std::string &err)
     map.item_schema.sort(it.table);
     it.sync();
     change_item(item, it);
+    commit();
+    return true;
+}
+
+bool Editor::rebuild_shrine_room(int item, Facing facing, std::string &err)
+{
+    if (item < 0 || item >= (int)map.items.size() || map.items[(size_t)item].deleted ||
+        family_of(map.items[(size_t)item].table) != ItemFamily::Shrine) {
+        err = "that is not a shrine";
+        return false;
+    }
+    const int x = map.items[(size_t)item].x, y = map.items[(size_t)item].y;
+    const ShrineStamp stamp = shrine_stamp(facing);
+    const int door = template_index(map, SHRINE_DOOR_TEMPLATE), candle = template_index(map, SHRINE_CANDLE_TEMPLATE);
+    std::vector<int> old; /* the doors and candles of the old room: replaced */
+
+    if (door < 0 || candle < 0) {
+        err = "the content has no door or candle template to copy";
+        return false;
+    }
+    for (const ShrineTile &t : stamp.tiles) {
+        const int tx = x + t.dx, ty = y + t.dy;
+
+        if (!MapData::inside(tx, ty) || (tx == 0 && ty == 0)) {
+            err = "the room would leave the map";
+            return false;
+        }
+        if (map.npc_at[(size_t)tx + (size_t)ty * MAP_SIZE] >= 0) {
+            err = "a character stands at " + std::to_string(tx) + "," + std::to_string(ty);
+            return false;
+        }
+        for (int i = map.item_at(tx, ty); i >= 0; i = map.items[(size_t)i].next) {
+            const TomlTable &t2 = map.items[(size_t)i].table;
+
+            if (i == item) {
+                continue;
+            }
+            if (table_int(t2, "driver") == driver::SEYANDOOR || table_int(t2, "temp") == SHRINE_CANDLE_TEMPLATE) {
+                old.push_back(i);
+            } else {
+                err = "an item stands at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +
+                      map.items[(size_t)i].name;
+                return false;
+            }
+        }
+    }
+    current = Step();
+    for (int i : old) {
+        PlacedItem gone = map.items[(size_t)i];
+
+        gone.deleted = true;
+        change_item(i, gone);
+    }
+    build_room_in_step(stamp, x, y);
+    bool ok = true;
+
+    for (const ShrineItem &i : stamp.items) {
+        if (ok && i.role != ShrineItem::Role::Shrine) {
+            ok = add_item_in_step(i.role == ShrineItem::Role::Door ? door : candle, x + i.dx, y + i.dy, err, nullptr) >=
+                 0;
+        }
+    }
+    if (!ok) {
+        commit();
+        undo();
+        redo_stack.clear();
+        return false;
+    }
     commit();
     return true;
 }

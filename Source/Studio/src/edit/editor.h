@@ -277,6 +277,11 @@ class Editor {
        candles; one undo step. Refused, nothing changed, when an item or a character stands in the room or it leaves the
        map. The shrine's index, or -1 with the reason. */
     int add_shrine(Facing facing, int x, int y, const std::string &name, std::string &err);
+    /* builds the standard room (see add_shrine) round the shrine `item`, which stays where it is with its bit: the room's
+       tiles are written, the Seyan'Du doors and black candles standing in the room's footprint are replaced by the
+       standard door and two candles. Refused, nothing changed, when anything else (an item, a character) stands in the
+       footprint or it leaves the map. One undo step. */
+    bool rebuild_shrine_room(int item, Facing facing, std::string &err);
     /* gives the pole or shrine `item` the next free bit through a template of its own (one undo step), for a bit
        another one shares */
     bool give_free_bit(int item, std::string &err);
@@ -412,6 +417,7 @@ class Editor {
     void change_npc(int index, Npc after);
     void set_template(int index, const ItemTemplate &state); /* no history */
     void change_template(int index, ItemTemplate after);
+    void build_room_in_step(const ShrineStamp &stamp, int x, int y);          /* the stamp's tiles, no commit */
     Clip cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask); /* cut into `current`, no commit */
     bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
     int next_item_number() const;

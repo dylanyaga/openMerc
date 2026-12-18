@@ -95,7 +95,9 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
                       "pentagrams in Pentagrams"},
                      {ItemFamily::Portal, Workspace::Portals, "Edit the portal in Portals", "portals in Portals"},
                      {ItemFamily::Spawner, Workspace::Spawners, "Edit the spawner in Spawners", "spawners in Spawners"},
-                     {ItemFamily::Loot, Workspace::Loot, "Edit the item giver in Loot", "item givers in Loot"}};
+                     {ItemFamily::Loot, Workspace::Loot, "Edit the item giver in Loot", "item givers in Loot"},
+                     {ItemFamily::Pole, Workspace::Poles, "Edit the pole in Poles", "poles in Poles"},
+                     {ItemFamily::Shrine, Workspace::Shrines, "Edit the shrine in Shrines", "shrines in Shrines"}};
 
         for (const auto &h : homes) {
             std::set<int> mine;

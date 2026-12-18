@@ -36,7 +36,8 @@ const Member MEMBERS[] = {
         {driver::CREATEITEM, ItemFamily::Loot},        {driver::STONESWORD, ItemFamily::Loot},
         {driver::WATERPOT, ItemFamily::Loot},          {driver::TREASURECHEST, ItemFamily::Loot},
         {driver::PERSONALCHEST, ItemFamily::Loot},     {driver::ATTACKTRIGGER, ItemFamily::Loot},
-        {driver::GOLDCHEST, ItemFamily::Loot},
+        {driver::GOLDCHEST, ItemFamily::Loot},         {driver::EXPLORERPOINT, ItemFamily::Pole},
+        {driver::SEYANSHRINE, ItemFamily::Shrine},
 };
 
 } // namespace
@@ -69,6 +70,10 @@ const char *family_name(ItemFamily f)
         return "spawners";
     case ItemFamily::Loot:
         return "loot";
+    case ItemFamily::Pole:
+        return "poles";
+    case ItemFamily::Shrine:
+        return "shrines";
     }
     return "";
 }

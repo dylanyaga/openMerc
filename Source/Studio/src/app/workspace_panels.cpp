@@ -99,6 +99,16 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddRect(at(0.18f, 0.2f), at(0.82f, 0.45f), c, 4.f, 0, 2.f);
         d->AddRectFilled(at(0.45f, 0.55f), at(0.55f, 0.68f), c);
         break;
+    case Workspace::Poles: /* a pole with a pennant */
+        d->AddLine(at(0.4f, 0.08f), at(0.4f, 0.92f), c, 3.f);
+        d->AddTriangleFilled(at(0.4f, 0.1f), at(0.85f, 0.25f), at(0.4f, 0.4f), c);
+        d->AddLine(at(0.25f, 0.92f), at(0.55f, 0.92f), c, 3.f);
+        break;
+    case Workspace::Shrines: /* an altar with a flame */
+        d->AddRect(at(0.2f, 0.55f), at(0.8f, 0.9f), c, 0.f, 0, 2.f);
+        d->AddLine(at(0.12f, 0.55f), at(0.88f, 0.55f), c, 3.f);
+        d->AddTriangleFilled(at(0.5f, 0.1f), at(0.38f, 0.45f), at(0.62f, 0.45f), c);
+        break;
     case Workspace::Npcs: /* a person */
         d->AddCircleFilled(at(0.5f, 0.28f), sx * 0.15f, c);
         d->AddTriangleFilled(at(0.5f, 0.45f), at(0.22f, 0.85f), at(0.78f, 0.85f), c);
@@ -133,7 +143,7 @@ bool toggle(const char *label, bool &on, const char *tip)
 bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
 {
     bool changed = false;
-    const float size = 56;
+    const float size = std::min(56.f, (height - 20.f) / WORKSPACES - ImGui::GetStyle().ItemSpacing.y);
 
     ImGui::SetNextWindowPos(ImVec2(0, ImGui::GetFrameHeight()));
     ImGui::SetNextWindowSize(ImVec2(size + 12, height));
@@ -202,6 +212,12 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
     }
     if (b.tool == Tool::Item && ws == Workspace::Portals) {
         return s + "  -  click the map for the first end, then again for where it leads";
+    }
+    if (b.tool == Tool::Item && ws == Workspace::Poles) {
+        return s + "  -  click the map to put a new pole there";
+    }
+    if (b.tool == Tool::Item && ws == Workspace::Shrines) {
+        return s + "  -  click the map where the shrine goes: the whole room is built round it";
     }
     if (b.tool == Tool::Item) {
         if (ws == Workspace::Npcs) {

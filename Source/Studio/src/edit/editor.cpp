@@ -1132,6 +1132,15 @@ int Editor::add_portal(int ta, int ax, int ay, int tb, int bx, int by, std::stri
 
 int Editor::add_item_template(const TomlTable &fields, std::string &err)
 {
+    current = Step();
+    const int made = add_item_template_in_step(fields, err);
+
+    commit();
+    return made;
+}
+
+int Editor::add_item_template_in_step(const TomlTable &fields, std::string &err)
+{
     int top = 0;
 
     for (const ItemTemplate &t : map.item_templates) {
@@ -1152,9 +1161,7 @@ int Editor::add_item_template(const TomlTable &fields, std::string &err)
     map.item_templates.push_back(ItemTemplate());
     map.item_templates.back().deleted = true; /* the placeholder: undo returns to it */
     map.item_templates.back().number = t.number;
-    current = Step();
     change_template((int)map.item_templates.size() - 1, t);
-    commit();
     return (int)map.item_templates.size() - 1;
 }
 

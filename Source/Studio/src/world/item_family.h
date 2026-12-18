@@ -12,8 +12,9 @@
  **************************************************************************/
 
 /* The families of placed items that have a workflow of their own: pentagrams, portals (everything that takes you
-   somewhere) spawners (everything that calls creatures up) and loot (everything that hands out items). The Items workflow edits only the rest. A family is
-   told by the item's driver; the table below is the whole definition. */
+   somewhere), spawners (everything that calls creatures up), loot (everything that hands out items), experience poles
+   and the Seyan'Du shrines. The Items workflow edits only the rest. A family is told by the item's driver; the table
+   in item_family.cpp is the whole definition. */
 #ifndef STUDIO_ITEM_FAMILY_H
 #define STUDIO_ITEM_FAMILY_H
 
@@ -26,7 +27,9 @@ enum class ItemFamily {
     Pentagram,
     Portal,
     Spawner,
-    Loot
+    Loot,
+    Pole,  /* an experience pole (the server's explorer point): a bit of its own and an average experience */
+    Shrine /* a shrine of Kwai: a bit of its own in the Seyan'Du sword's tally */
 };
 
 /* the item drivers (Server/src/core/itemdrivers.h) the families are made of */
@@ -35,7 +38,7 @@ inline constexpr int CREATEITEM = 1, STONESWORD = 5, WATERPOT = 30, TREASURECHES
                      ATTACKTRIGGER = 54, GOLDCHEST = 59, CRYSTAL = 9, TELEPORT = 6, LABYRINTH = 15, LADDER = 16,
                      SPAWN = 21, SKULL = 27, GRAVE = 29, PENTAGRAM = 33, LAB13GATE1 = 36, LAB13GATE2 = 38,
                      SPIDERWEB = 43, SEYANPORTAL = 45, TELEPORT3 = 46, ARENAGATE = 47, PRISONER = 50, GREENBALL = 56,
-                     FLOORPORTAL = 62, LAB8MONEYSHRINE = 64;
+                     FLOORPORTAL = 62, LAB8MONEYSHRINE = 64, SEYANSHRINE = 34, SEYANDOOR = 35, EXPLORERPOINT = 57;
 } // namespace driver
 
 /* the family an item driver belongs to */

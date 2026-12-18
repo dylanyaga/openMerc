@@ -159,6 +159,31 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          preset(true, true, true, true),
          ItemFamily::Loot,
          -1},
+        {Workspace::Poles,
+         "Poles",
+         "Poles",
+         "The experience poles: where they stand, how much each gives, the bit each is remembered by; new poles",
+         {Tool::Select, Tool::Item},
+         2,
+         true,
+         Layer::Flags,
+         layers(false, true, false),
+         preset(true, true, true, true),
+         ItemFamily::Pole,
+         -1},
+        {Workspace::Shrines,
+         "Shrines",
+         "Shrines",
+         "The shrines of Kwai that make a Seyan'Du's sword stronger: where they stand and their bit; a new shrine is "
+         "built with its room",
+         {Tool::Select, Tool::Item},
+         2,
+         true,
+         Layer::Flags,
+         layers(false, true, false),
+         preset(true, true, true, true),
+         ItemFamily::Shrine,
+         -1},
         {Workspace::Npcs,
          "NPCs",
          "NPCs",
@@ -236,7 +261,7 @@ Layer workspace_layer(Workspace w, Layer current)
 bool workspace_edits_items(Workspace w)
 {
     return w == Workspace::Items || w == Workspace::Pentagrams || w == Workspace::Portals || w == Workspace::Spawners ||
-           w == Workspace::Loot;
+           w == Workspace::Loot || w == Workspace::Poles || w == Workspace::Shrines;
 }
 
 bool workspace_takes_item(Workspace w, const TomlTable &item)

@@ -24,6 +24,7 @@
 #include <vector>
 #include "world/item_family.h"
 #include "world/map_data.h"
+#include "world/shrines.h"
 
 enum class Tool {
     Select, /* selects a tile, an item or an NPC; items and NPCs can be dragged */
@@ -266,6 +267,19 @@ class Editor {
        of the fields, so changing a template changes nothing already on the map. Returns the index into
        map.item_templates, or -1. */
     int add_item_template(const TomlTable &fields, std::string &err);
+    /* the part of add_item_template that makes the template: no undo step is begun or committed */
+    int add_item_template_in_step(const TomlTable &fields, std::string &err);
+    /* a new experience pole on tile (x, y): a template of its own (the next free bit, the legacy name, `exp` as
+       the average experience) and the pole made from it, one undo step. Its index, or -1 with the reason. */
+    int add_pole(int x, int y, int64_t exp, std::string &err);
+    /* a new shrine of Kwai with its room: the room's tiles (background, foreground, flags) on the ground round (x, y),
+       a template of its own with the next free bit and `name`, the shrine standing on (x, y), the door and the two
+       candles; one undo step. Refused, nothing changed, when an item or a character stands in the room or it leaves the
+       map. The shrine's index, or -1 with the reason. */
+    int add_shrine(Facing facing, int x, int y, const std::string &name, std::string &err);
+    /* gives the pole or shrine `item` the next free bit through a template of its own (one undo step), for a bit
+       another one shares */
+    bool give_free_bit(int item, std::string &err);
     bool replace_item_template(int index, const TomlTable &fields, std::string &err);
     int dirty_template_files() const
     {

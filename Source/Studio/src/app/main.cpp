@@ -30,6 +30,10 @@
 #include "app/pentagram_panel.h"
 #include "app/portal_panel.h"
 #include "app/loot_panel.h"
+#include "app/pole_panel.h"
+#include "app/shrine_panel.h"
+#include "world/poles.h"
+#include "world/shrines.h"
 #include "app/spawner_panel.h"
 #include "app/sprite_label.h"
 #include "app/recipe_panel.h"
@@ -248,6 +252,8 @@ int main(int argc, char **argv)
         PortalUi portal_ui;
         SpawnerUi spawner_ui;
         LootUi loot_ui;
+        PoleUi pole_ui;
+        ShrineUi shrine_ui;
         ToolIcons icons;
         NpcUi npc_ui;
         SelectUi sel_ui;
@@ -422,6 +428,9 @@ int main(int argc, char **argv)
 
             workspace = to;
             editor.brush.tool = workspace_tool(to, editor.brush.tool);
+            if ((to == Workspace::Poles || to == Workspace::Shrines) && editor.brush.tool == Tool::Item) {
+                editor.brush.tool = Tool::Select; /* a new pole or shrine is started on purpose */
+            }
             editor.brush.layer = workspace_layer(to, editor.brush.layer);
             sel_ui.mask = workspace_info(to).mask;
             use_family(to);
@@ -930,6 +939,12 @@ int main(int argc, char **argv)
                 case Workspace::Loot:
                     loot_list(editor, map, item_ui, loot_ui);
                     break;
+                case Workspace::Poles:
+                    pole_list(editor, map, item_ui, pole_ui);
+                    break;
+                case Workspace::Shrines:
+                    shrine_list(editor, map, item_ui, shrine_ui);
+                    break;
                 case Workspace::Portals:
                     if (brush.tool == Tool::Item) {
                         portal_place_panel(map, portal_ui);
@@ -1083,6 +1098,30 @@ int main(int argc, char **argv)
                     break;
                 case Workspace::Loot: {
                     const ItemPanelResult r = loot_form(editor, map, store, item_ui, loot_ui);
+
+                    if (!r.message.empty()) {
+                        say(r.message);
+                    }
+                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                    item_ui.go_to = false;
+                    break;
+                }
+                case Workspace::Poles: {
+                    const ItemPanelResult r = pole_form(editor, map, store, item_ui, pole_ui);
+
+                    if (!r.message.empty()) {
+                        say(r.message);
+                    }
+                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                    item_ui.go_to = false;
+                    break;
+                }
+                case Workspace::Shrines: {
+                    const ItemPanelResult r = shrine_form(editor, map, store, item_ui, shrine_ui);
 
                     if (!r.message.empty()) {
                         say(r.message);
@@ -1381,6 +1420,8 @@ int main(int argc, char **argv)
                 case Workspace::Portals:
                 case Workspace::Spawners:
                 case Workspace::Loot:
+                case Workspace::Poles:
+                case Workspace::Shrines:
                     tg.item = true;
                     break;
                 case Workspace::Npcs:
@@ -1406,6 +1447,12 @@ int main(int argc, char **argv)
             }
             if (workspace == Workspace::Loot) {
                 loot_overlay(map, item_ui.selected, view);
+            }
+            if (workspace == Workspace::Poles) {
+                pole_overlay(map, view);
+            }
+            if (workspace == Workspace::Shrines) {
+                shrine_overlay(map, view);
             }
             if (workspace == Workspace::Pentagrams) {
                 for (const PentagramLabel &l : pentagram_labels(map)) {
@@ -1673,6 +1720,29 @@ int main(int argc, char **argv)
                     }
                 }
             }
+            /* Poles and Shrines: the Place tool makes a whole new pole, or a shrine with its room, on one click */
+            const bool pole_place = workspace == Workspace::Poles && item_tool;
+            const bool shrine_place = workspace == Workspace::Shrines && item_tool;
+
+            shrine_ui.area = shrine_place && over_map ? area_names_at(map.areas, view.cursor_x, view.cursor_y) : "";
+            shrine_ui.blocked = shrine_place && over_map ? shrine_blocked(map, shrine_stamp(shrine_ui.facing),
+                                                                          view.cursor_x, view.cursor_y)
+                                                         : "";
+            if ((pole_place || shrine_place) && clicks_free && can_paint && over_map &&
+                ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                const int made = pole_place ? editor.add_pole(view.cursor_x, view.cursor_y, pole_ui.exp, err)
+                                            : editor.add_shrine(shrine_ui.facing, view.cursor_x, view.cursor_y,
+                                                                shrine_ui.name, err);
+
+                if (made >= 0) {
+                    item_ui.selected = made;
+                    brush.tool = Tool::Select;
+                    say(pole_place ? "placed a pole with the next free bit"
+                                   : "built the shrine and its room; it has the next free bit");
+                } else {
+                    say(err);
+                }
+            }
             if (select_tool && clicks_free && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 /* a press inside the selection grabs all of it; elsewhere it selects the tile, which is grabbed too
                    unless an item or an NPC stands there (those are grabbed on their own) */
@@ -1900,7 +1970,7 @@ int main(int argc, char **argv)
                     }
                 }
             }
-            if (picks && clicks_free && !portal_place && can_paint && over_map &&
+            if (picks && clicks_free && !portal_place && !pole_place && !shrine_place && can_paint && over_map &&
                 ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 const int npc = sel_ui.mask.npcs || item_tool
                                         ? map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE]
@@ -2161,6 +2231,23 @@ int main(int argc, char **argv)
                     view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y,
                                             (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
                 }
+            }
+            if (shrine_place &&
+                over_map) { /* the room as it would stand, and its outline: green, or red when it cannot */
+                const ShrineStamp room = shrine_stamp(shrine_ui.facing);
+                const bool ok = shrine_ui.blocked.empty();
+
+                shrine_ghosts(shrine_ui.facing, view.cursor_x, view.cursor_y, view);
+                view.markers.push_back({view.cursor_x + room.x0, view.cursor_y + room.y0, view.cursor_x + room.x1,
+                                        view.cursor_y + room.y1, (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
+            }
+            if (pole_place && over_map) {
+                std::string why;
+                const bool ok = editor.can_place(-1, view.cursor_x, view.cursor_y, why);
+
+                view.ghosts.push_back({view.cursor_x, view.cursor_y, POLE_SPRITE});
+                view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y,
+                                        (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
             }
             if (over_map && (spawner_ui.picking_slot >= 0 || loot_ui.picking_slot >= 0)) {
                 view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y, 255, 255, 0});

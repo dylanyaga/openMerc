@@ -33,10 +33,12 @@ enum class Workspace {
     Portals,    /* everything that takes you somewhere: where it leads, which portals lead back */
     Spawners,   /* everything that calls creatures up: skulls, graves, crystals, webs */
     Loot,       /* everything that hands out items: chests, flowers */
+    Poles,      /* the experience poles: where they stand, their bit and their experience; new ones */
+    Shrines,    /* the shrines of Kwai: where they stand, their bit; new ones come with their room */
     Npcs,
     Recipes
 };
-inline constexpr int WORKSPACES = 12;
+inline constexpr int WORKSPACES = 14;
 
 struct WorkspaceInfo {
     Workspace id;

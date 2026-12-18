@@ -56,6 +56,8 @@
 #include "world/loot.h"
 #include "world/spawners.h"
 #include "world/spawn_templates.h"
+#include "world/poles.h"
+#include "world/shrines.h"
 #include "Common/labels.h"
 
 namespace fs = std::filesystem;
@@ -3481,4 +3483,362 @@ TEST_CASE("loot on the real map: what it hands out exists")
     CHECK(by_driver[driver::STONESWORD] == 1);
     INFO("loot items with a problem: " << bad);
     CHECK(bad == 0);
+}
+
+namespace {
+/* the first tile at which the room of a shrine facing f can be built on the real map (nothing stands in it) */
+bool free_room(const MapData &map, Facing f, int &fx, int &fy)
+{
+    const ShrineStamp stamp = shrine_stamp(f);
+
+    for (int y = 600; y < 700; y += 3) {
+        for (int x = 600; x < 700; x += 3) {
+            if (shrine_blocked(map, stamp, x, y).empty()) {
+                fx = x;
+                fy = y;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+} // namespace
+
+TEST_CASE("poles: a bit of the 128 each, the legacy names, and what a player gets")
+{
+    TomlTable t;
+
+    CHECK(pole_bit(t) == -1);
+    for (int bit : {0, 5, 31, 32, 63, 64, 100, 127}) {
+        set_pole_bit(t, bit);
+        CHECK(pole_bit(t) == bit);
+    }
+    set_item_slot(t, 0, 3);
+    CHECK(pole_bit(t) == -2);
+    CHECK(pole_name(11) == "Explotation Point 2048");
+    CHECK(pole_name(32 + 10) == "Explotation Point 0/1024");
+    CHECK(pole_name(64 + 5) == "Explotation Point 0/0/32");
+    CHECK(pole_least(1000) == 500);
+    CHECK(pole_most(1000) > pole_least(1000));
+}
+
+TEST_CASE("poles on the real map: every one has a bit of its own and gives experience")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    const std::vector<PoleInfo> all = poles(map);
+
+    CHECK(all.size() == 77);
+    for (const PoleInfo &p : all) {
+        INFO(map.items[(size_t)p.item].name << " " << pole_problem_text(p.problem));
+        CHECK(p.problem == PoleProblem::None);
+        CHECK(p.exp > 0);
+    }
+    const int free_bit = next_free_pole_bit(map);
+
+    CHECK(free_bit >= 0);
+    for (const PoleInfo &p : all) {
+        CHECK(p.bit != free_bit);
+    }
+}
+
+TEST_CASE("a new pole gets the next free bit, its legacy name and its experience, as one undo step")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const size_t items = map.items.size(), templates = map.item_templates.size();
+    const int bit = next_free_pole_bit(map);
+    int fx = 0, fy = 0;
+
+    REQUIRE(free_room(map, Facing::North, fx, fy));
+    const int made = ed.add_pole(fx, fy, 12345, err);
+
+    REQUIRE(made >= 0);
+    const PlacedItem &it = map.items[(size_t)made];
+
+    CHECK(it.x == fx);
+    CHECK(pole_bit(it.table) == bit);
+    CHECK(pole_exp(it.table) == 12345);
+    CHECK(it.name == pole_name(bit));
+    CHECK(family_of(it.table) == ItemFamily::Pole);
+    CHECK(map.item_templates.size() == templates + 1);
+    CHECK(table_int(it.table, "temp") == map.item_templates.back().number);
+    CHECK(pole_bit(map.item_templates.back().table) == bit);
+    for (const PoleInfo &p : poles(map)) {
+        CHECK(p.problem == PoleProblem::None);
+    }
+    CHECK(next_free_pole_bit(map) != bit);
+    CHECK(ed.add_pole(fx, fy, 100, err) < 0); /* the tile is taken */
+    CHECK(ed.add_pole(fx + 1, fy, 0, err) < 0);
+    CHECK(ed.undo());
+    CHECK(map.item_at(fx, fy) < 0);
+    CHECK(next_free_pole_bit(map) == bit);
+    CHECK(map.items.size() == items + 1 + 0); /* the item stays as a deleted placeholder after the undo */
+}
+
+TEST_CASE("shrines: the room is the measured one, turned to each side")
+{
+    for (int f = 0; f < FACINGS; f++) {
+        const ShrineStamp s = shrine_stamp((Facing)f);
+        const bool across = f == (int)Facing::North || f == (int)Facing::South;
+
+        INFO(facing_name((Facing)f));
+        CHECK(s.tiles.size() == 42);
+        CHECK(s.x1 - s.x0 + 1 == (across ? 7 : 6));
+        CHECK(s.y1 - s.y0 + 1 == (across ? 6 : 7));
+        int shrine = 0, doors = 0, candles = 0;
+
+        for (const ShrineItem &i : s.items) {
+            shrine += i.role == ShrineItem::Role::Shrine;
+            doors += i.role == ShrineItem::Role::Door;
+            candles += i.role == ShrineItem::Role::Candle;
+            if (i.role == ShrineItem::Role::Shrine) {
+                const bool on_it = i.dx == 0 && i.dy == 0;
+
+                CHECK(on_it);
+            }
+            if (i.role == ShrineItem::Role::Door) { /* in the middle of the wall the shrine's back is turned from */
+                CHECK(std::abs(i.dx) + std::abs(i.dy) == 4);
+                const bool straight = i.dx == 0 || i.dy == 0;
+
+                CHECK(straight);
+            }
+            if (i.role == ShrineItem::Role::Candle) {
+                CHECK(std::abs(i.dx) + std::abs(i.dy) == 2);
+            }
+        }
+        CHECK(shrine == 1);
+        CHECK(doors == 1);
+        CHECK(candles == 2);
+        size_t walls = 0, floors = 0;
+
+        for (const ShrineTile &t : s.tiles) {
+            walls += t.fsprite == SHRINE_WALL;
+            floors += t.sprite == SHRINE_FLOOR;
+        }
+        CHECK(walls == 21);
+        CHECK(floors == 21); /* the 5 by 4 floor and the doorway */
+    }
+    /* the door is on the side named, the back wall on the other */
+    auto door_of = [](Facing f) {
+        for (const ShrineItem &i : shrine_stamp(f).items) {
+            if (i.role == ShrineItem::Role::Door) {
+                return std::make_pair(i.dx, i.dy);
+            }
+        }
+        return std::make_pair(99, 99);
+    };
+    CHECK(door_of(Facing::North) == std::make_pair(0, -4));
+    CHECK(door_of(Facing::South) == std::make_pair(0, 4));
+    CHECK(door_of(Facing::West) == std::make_pair(-4, 0));
+    CHECK(door_of(Facing::East) == std::make_pair(4, 0));
+    CHECK(shrine_stamp(Facing::North).y1 == 1);
+    CHECK(shrine_stamp(Facing::South).y0 == -1);
+    CHECK(shrine_stamp(Facing::West).x1 == 1);
+    CHECK(shrine_stamp(Facing::East).x0 == -1);
+}
+
+TEST_CASE("the real shrines: 21 of them, each with a bit of its own, and the room is the one they stand in")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    const std::vector<ShrineInfo> all = shrines(map);
+
+    CHECK(all.size() == 21);
+    uint32_t seen = 0;
+
+    for (const ShrineInfo &s : all) {
+        INFO(map.items[(size_t)s.item].name << " " << shrine_problem_text(s.problem));
+        CHECK(s.problem == ShrineProblem::None);
+        CHECK(s.bit >= 0);
+        seen |= 1u << s.bit;
+    }
+    CHECK(seen == (1u << 21) - 1);
+    CHECK(next_free_shrine_bit(map) == 21);
+    /* the stamp of the facing the shrine has matches the tiles round every real shrine whose room is complete */
+    size_t matching = 0;
+
+    for (const ShrineInfo &s : all) {
+        const PlacedItem &it = map.items[(size_t)s.item];
+
+        for (int f = 0; f < FACINGS; f++) {
+            bool same = true;
+
+            for (const ShrineTile &t : shrine_stamp((Facing)f).tiles) {
+                const Tile &tile = map.at(it.x + t.dx, it.y + t.dy);
+
+                same = same && tile.fsprite == t.fsprite && (t.sprite == 0 || tile.sprite == t.sprite);
+            }
+            matching += same;
+        }
+    }
+    INFO("rooms like the stamp: " << matching);
+    CHECK(matching >= 12); /* the others are 3 or 5 deep, or have something else in their walls */
+}
+
+TEST_CASE("a new shrine builds its room, gets the next bit and a template of its own, as one undo step")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    for (int f = 0; f < FACINGS; f++) {
+        Editor ed(map);
+        int fx = 0, fy = 0;
+
+        REQUIRE(free_room(map, (Facing)f, fx, fy));
+        const std::vector<Tile> before = map.tiles;
+        const size_t templates = map.item_templates.size();
+        const int made = ed.add_shrine((Facing)f, fx, fy, "Shrine in Testland", err);
+
+        INFO(facing_name((Facing)f) << ": " << err);
+        REQUIRE(made >= 0);
+        const PlacedItem &it = map.items[(size_t)made];
+
+        CHECK(it.name == "Shrine in Testland");
+        CHECK(it.x == fx);
+        CHECK(it.y == fy);
+        CHECK(shrine_bit(it.table) == 21);
+        CHECK(map.item_templates.size() == templates + 1);
+        CHECK(shrine_bit(map.item_templates.back().table) == 21);
+        CHECK(table_int(it.table, "temp") == map.item_templates.back().number);
+        CHECK(shrines(map).size() == 22);
+        for (const ShrineInfo &s : shrines(map)) {
+            CHECK(s.problem == ShrineProblem::None);
+        }
+        const ShrineStamp stamp = shrine_stamp((Facing)f);
+        int doors = 0, candles = 0;
+
+        for (const ShrineTile &t : stamp.tiles) {
+            const Tile &tile = map.at(fx + t.dx, fy + t.dy);
+
+            CHECK(tile.fsprite == t.fsprite);
+            CHECK((tile.flags & 4) != 0); /* indoors */
+            CHECK(((tile.flags & 3) == 3) == (t.fsprite == SHRINE_WALL));
+            if (t.sprite) {
+                CHECK(tile.sprite == t.sprite);
+            }
+        }
+        for (const ShrineItem &i : stamp.items) {
+            const int at = map.item_at(fx + i.dx, fy + i.dy);
+
+            REQUIRE(at >= 0);
+            const int driver_nr = (int)table_int(map.items[(size_t)at].table, "driver");
+
+            doors += driver_nr == driver::SEYANDOOR;
+            candles += map.items[(size_t)at].name == "Black Candle";
+        }
+        CHECK(doors == 1);
+        CHECK(candles == 2);
+        CHECK(ed.undo());
+        CHECK(map.tiles.size() == before.size());
+        bool same = true;
+
+        for (size_t i = 0; i < before.size(); i++) {
+            same = same && before[i].sprite == map.tiles[i].sprite && before[i].fsprite == map.tiles[i].fsprite &&
+                   before[i].flags == map.tiles[i].flags;
+        }
+        CHECK(same);
+        CHECK(shrines(map).size() == 21);
+        CHECK(map.item_at(fx, fy) < 0);
+        CHECK(ed.redo());
+        CHECK(shrines(map).size() == 22);
+        CHECK(ed.undo());
+    }
+}
+
+TEST_CASE("a shrine is refused where something stands in the room or the room leaves the map")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const std::vector<ShrineInfo> all = shrines(map);
+    const PlacedItem &old = map.items[(size_t)all[0].item];
+    const size_t items = map.items.size(), templates = map.item_templates.size();
+
+    CHECK(ed.add_shrine(Facing::North, old.x, old.y, "x", err) < 0); /* on top of a shrine */
+    CHECK(err.find("item") != std::string::npos);
+    CHECK(ed.add_shrine(Facing::North, 1, 1, "x", err) < 0); /* off the map */
+    CHECK(err.find("map") != std::string::npos);
+    int fx = 0, fy = 0;
+
+    REQUIRE(free_room(map, Facing::South, fx, fy));
+    CHECK(ed.add_shrine(Facing::South, fx, fy, "", err) < 0); /* no name */
+    CHECK(map.items.size() == items);
+    CHECK(map.item_templates.size() == templates);
+    CHECK_FALSE(ed.undo()); /* nothing was recorded */
+    /* an NPC in the way */
+    for (size_t i = 0; i < map.npcs.size(); i++) {
+        if (map.npcs[i].on_map() && map.npcs[i].x > 8 && map.npcs[i].y > 8) {
+            const int nx = map.npcs[i].x, ny = map.npcs[i].y;
+
+            CHECK(ed.add_shrine(Facing::East, nx, ny, "x", err) < 0);
+            break;
+        }
+    }
+}
+
+TEST_CASE("a shrine that shares a bit is flagged and can be given a free one, as one undo step")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const int copy = ed.duplicate_item(shrines(map)[3].item, err);
+
+    REQUIRE(copy >= 0);
+    int shared = 0;
+
+    for (const ShrineInfo &s : shrines(map)) {
+        shared += s.problem == ShrineProblem::SharedBit;
+    }
+    CHECK(shared == 2);
+    CHECK(ed.give_free_bit(copy, err));
+    for (const ShrineInfo &s : shrines(map)) {
+        CHECK(s.problem == ShrineProblem::None);
+        if (s.item == copy) {
+            CHECK(s.bit == 21);
+        }
+    }
+    CHECK(ed.undo());
+    shared = 0;
+    for (const ShrineInfo &s : shrines(map)) {
+        shared += s.problem == ShrineProblem::SharedBit;
+    }
+    CHECK(shared == 2);
+    CHECK_FALSE(ed.give_free_bit(map.item_at(1, 1) >= 0 ? map.item_at(1, 1) : -1, err));
+}
+
+TEST_CASE("poles and shrines have workspaces of their own, and each takes only its own items")
+{
+    CHECK(workspace_info(Workspace::Poles).family == ItemFamily::Pole);
+    CHECK(workspace_info(Workspace::Shrines).family == ItemFamily::Shrine);
+    CHECK(workspace_edits_items(Workspace::Poles));
+    CHECK(workspace_edits_items(Workspace::Shrines));
+    TomlTable pole, shrine, plain;
+
+    table_set(pole, "driver", int_value(driver::EXPLORERPOINT));
+    table_set(shrine, "driver", int_value(driver::SEYANSHRINE));
+    CHECK(workspace_takes_item(Workspace::Poles, pole));
+    CHECK_FALSE(workspace_takes_item(Workspace::Poles, shrine));
+    CHECK(workspace_takes_item(Workspace::Shrines, shrine));
+    CHECK_FALSE(workspace_takes_item(Workspace::Items, pole));
+    CHECK_FALSE(workspace_takes_item(Workspace::Items, shrine));
+    CHECK(workspace_takes_item(Workspace::Items, plain));
+    Workspace w;
+
+    CHECK(workspace_named("poles", w));
+    CHECK(w == Workspace::Poles);
+    CHECK(workspace_named("shr", w));
+    CHECK(w == Workspace::Shrines);
 }

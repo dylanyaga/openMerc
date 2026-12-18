@@ -151,7 +151,8 @@ int Connection::login_message(const merc_Envelope &message)
         setup_status("STATUS: Login OK");
         return 1;
     case merc_LoginResult_Status_STATUS_REFUSED:
-        if (result.exit_reason < 1 || result.exit_reason > 14) { /* logout_reason[] has 15 */
+        if (result.exit_reason < merc_LoginResult_ExitReason_EXIT_CHALLENGE ||
+            result.exit_reason > merc_LoginResult_ExitReason_EXIT_KICKED) { /* logout_reason[] has 15 */
             sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
         } else {
             sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[result.exit_reason]);

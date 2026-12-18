@@ -103,7 +103,7 @@ TEST_CASE("envelope: every message of the login reads back")
     e.body.login_result.pass2 = 9;
     e.body.login_result.queue_place = 10;
     e.body.login_result.queue_priority = 11;
-    e.body.login_result.exit_reason = 12;
+    e.body.login_result.exit_reason = merc_LoginResult_ExitReason_EXIT_EXIT;
     strcpy(e.body.login_result.text, "wait");
     e.body.login_result.server_version = 0x021000;
     e.body.login_result.unique_id = 99;
@@ -117,7 +117,7 @@ TEST_CASE("envelope: every message of the login reads back")
     CHECK(out.body.login_result.pass2 == 9);
     CHECK(out.body.login_result.queue_place == 10);
     CHECK(out.body.login_result.queue_priority == 11);
-    CHECK(out.body.login_result.exit_reason == 12);
+    CHECK(out.body.login_result.exit_reason == merc_LoginResult_ExitReason_EXIT_EXIT);
     CHECK(std::string(out.body.login_result.text) == "wait");
     CHECK(out.body.login_result.server_version == 0x021000);
     CHECK(out.body.login_result.unique_id == 99);

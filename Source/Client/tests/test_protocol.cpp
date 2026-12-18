@@ -234,13 +234,13 @@ TEST_CASE("protocol: a refusal at login with an unknown reason says so")
     const unsigned bad[] = {0, 15, 100, 0x7fffffff, 0xffffffff};
     for (unsigned reason : bad) {
         merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
-        e.body.login_result.exit_reason = reason;
+        e.body.login_result.exit_reason = (merc_LoginResult_ExitReason)reason;
         last_status[0] = 0;
         CHECK(client().net.login_message(e) == -1);
         CHECK(std::string(last_status) == "STATUS: Server demands exit:\nunknown reason");
     }
     merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
-    e.body.login_result.exit_reason = 9;
+    e.body.login_result.exit_reason = merc_LoginResult_ExitReason_EXIT_SHUTDOWN;
     CHECK(client().net.login_message(e) == -1);
     CHECK(std::string(last_status) == "STATUS: Server demands exit:\nServer is being shutdown.");
 }
@@ -248,7 +248,7 @@ TEST_CASE("protocol: a refusal at login with an unknown reason says so")
 TEST_CASE("protocol: a refusal while playing ends the game with its reason")
 {
     merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
-    e.body.login_result.exit_reason = 9;
+    e.body.login_result.exit_reason = merc_LoginResult_ExitReason_EXIT_SHUTDOWN;
     std::string m = framed(e);
     Packet p(0);
     memcpy(p.b, m.data(), m.size());
@@ -1036,7 +1036,7 @@ TEST_CASE("protocol: a refusal names reasons 1..12 and calls any other unknown")
 {
     for (unsigned reason = 0; reason < 16; reason++) {
         merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
-        e.body.login_result.exit_reason = reason;
+        e.body.login_result.exit_reason = (merc_LoginResult_ExitReason)reason;
         recorded.clear();
         feed_message(e);
         const std::string want = reason >= 1 && reason <= 12 ? std::string("xlog 1 EXIT: ") + logout_reason[reason]
@@ -1111,7 +1111,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
             switch (kind) {
             case merc_Envelope_login_result_tag:
                 e.body.login_result.status = merc_LoginResult_Status_STATUS_REFUSED;
-                e.body.login_result.exit_reason = number();
+                e.body.login_result.exit_reason = (merc_LoginResult_ExitReason)number();
                 break;
             case merc_Envelope_char_name_tag:
                 for (int k = 0; k < 39; k++) {

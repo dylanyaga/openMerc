@@ -141,7 +141,7 @@ void send_exit(Connection &c, int reason)
 
     merc_Envelope e = result_message(merc_LoginResult_Status_STATUS_REFUSED, c);
 
-    e.body.login_result.exit_reason = reason;
+    e.body.login_result.exit_reason = (merc_LoginResult_ExitReason)reason;
     send_message(c, e, playing);
 }
 

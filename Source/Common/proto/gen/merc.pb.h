@@ -25,6 +25,25 @@ typedef enum _merc_LoginResult_Status {
     merc_LoginResult_Status_STATUS_REFUSED = 4 /* exit_reason and text say why */
 } merc_LoginResult_Status;
 
+/* why a refused login or a running game ended (STATUS_REFUSED, or the server telling the client to leave) */
+typedef enum _merc_LoginResult_ExitReason {
+    merc_LoginResult_ExitReason_EXIT_NONE = 0,
+    merc_LoginResult_ExitReason_EXIT_CHALLENGE = 1, /* the challenge was not answered */
+    merc_LoginResult_ExitReason_EXIT_IDLE = 2, /* nothing came for too long */
+    merc_LoginResult_ExitReason_EXIT_NOROOM = 3, /* no room on the server */
+    merc_LoginResult_ExitReason_EXIT_PARAMS = 4, /* the login parameters were refused */
+    merc_LoginResult_ExitReason_EXIT_NONACTIVE = 5, /* the character is not active */
+    merc_LoginResult_ExitReason_EXIT_PASSWORD = 6, /* wrong password or key */
+    merc_LoginResult_ExitReason_EXIT_SLOW = 7, /* the connection is too slow */
+    merc_LoginResult_ExitReason_EXIT_FAILURE = 8, /* a failure on the server */
+    merc_LoginResult_ExitReason_EXIT_SHUTDOWN = 9, /* the server shuts down */
+    merc_LoginResult_ExitReason_EXIT_TAVERN = 10, /* the character is in the tavern */
+    merc_LoginResult_ExitReason_EXIT_VERSION = 11, /* the client is too old */
+    merc_LoginResult_ExitReason_EXIT_EXIT = 12, /* the player left */
+    merc_LoginResult_ExitReason_EXIT_USURP = 13, /* someone else took the character */
+    merc_LoginResult_ExitReason_EXIT_KICKED = 14 /* a god kicked the character */
+} merc_LoginResult_ExitReason;
+
 typedef enum _merc_Stats_Kind {
     merc_Stats_Kind_ATTRIBUTE = 0,
     merc_Stats_Kind_SKILL = 1,
@@ -74,7 +93,7 @@ typedef struct _merc_LoginResult {
     uint32_t pass2;
     uint32_t queue_place;
     uint32_t queue_priority;
-    uint32_t exit_reason; /* LO_* of the old wire */
+    merc_LoginResult_ExitReason exit_reason;
     char text[80];
     uint32_t server_version; /* the server's VERSION, for the client's log */
     uint64_t unique_id; /* the client's unique id (assigned when Hello's was 0) */
@@ -507,6 +526,10 @@ extern "C" {
 #define _merc_LoginResult_Status_MAX merc_LoginResult_Status_STATUS_REFUSED
 #define _merc_LoginResult_Status_ARRAYSIZE ((merc_LoginResult_Status)(merc_LoginResult_Status_STATUS_REFUSED+1))
 
+#define _merc_LoginResult_ExitReason_MIN merc_LoginResult_ExitReason_EXIT_NONE
+#define _merc_LoginResult_ExitReason_MAX merc_LoginResult_ExitReason_EXIT_KICKED
+#define _merc_LoginResult_ExitReason_ARRAYSIZE ((merc_LoginResult_ExitReason)(merc_LoginResult_ExitReason_EXIT_KICKED+1))
+
 #define _merc_Stats_Kind_MIN merc_Stats_Kind_ATTRIBUTE
 #define _merc_Stats_Kind_MAX merc_Stats_Kind_MANA
 #define _merc_Stats_Kind_ARRAYSIZE ((merc_Stats_Kind)(merc_Stats_Kind_MANA+1))
@@ -519,6 +542,7 @@ extern "C" {
 
 
 #define merc_LoginResult_status_ENUMTYPE merc_LoginResult_Status
+#define merc_LoginResult_exit_reason_ENUMTYPE merc_LoginResult_ExitReason
 
 
 
@@ -574,7 +598,7 @@ extern "C" {
 #define merc_Hello_init_default                  {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_default              {0, ""}
 #define merc_ChallengeAnswer_init_default        {0}
-#define merc_LoginResult_init_default            {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
+#define merc_LoginResult_init_default            {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, _merc_LoginResult_ExitReason_MIN, "", 0, 0, 0}
 #define merc_Move_init_default                   {0, 0}
 #define merc_Pickup_init_default                 {0, 0}
 #define merc_Drop_init_default                   {0, 0}
@@ -625,7 +649,7 @@ extern "C" {
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
 #define merc_ChallengeAnswer_init_zero           {0}
-#define merc_LoginResult_init_zero               {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
+#define merc_LoginResult_init_zero               {_merc_LoginResult_Status_MIN, 0, 0, 0, 0, 0, _merc_LoginResult_ExitReason_MIN, "", 0, 0, 0}
 #define merc_Move_init_zero                      {0, 0}
 #define merc_Pickup_init_zero                    {0, 0}
 #define merc_Drop_init_zero                      {0, 0}
@@ -906,7 +930,7 @@ X(a, STATIC,   SINGULAR, UINT32,   pass1,             3) \
 X(a, STATIC,   SINGULAR, UINT32,   pass2,             4) \
 X(a, STATIC,   SINGULAR, UINT32,   queue_place,       5) \
 X(a, STATIC,   SINGULAR, UINT32,   queue_priority,    6) \
-X(a, STATIC,   SINGULAR, UINT32,   exit_reason,       7) \
+X(a, STATIC,   SINGULAR, UENUM,    exit_reason,       7) \
 X(a, STATIC,   SINGULAR, STRING,   text,              8) \
 X(a, STATIC,   SINGULAR, UINT32,   server_version,    9) \
 X(a, STATIC,   SINGULAR, UINT64,   unique_id,        10) \
@@ -1451,7 +1475,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_InvLook_size                        6
 #define merc_Inv_size                            18
 #define merc_Log_size                            130
-#define merc_LoginResult_size                    142
+#define merc_LoginResult_size                    138
 #define merc_LookAt_size                         174
 #define merc_LookItem_size                       12
 #define merc_LookSlot_size                       12

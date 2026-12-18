@@ -64,7 +64,25 @@ message LoginResult {
     uint32 pass2 = 4;
     uint32 queue_place = 5;
     uint32 queue_priority = 6;
-    uint32 exit_reason = 7; // LO_* of the old wire
+    // why a refused login or a running game ended (STATUS_REFUSED, or the server telling the client to leave)
+    enum ExitReason {
+        EXIT_NONE = 0;
+        EXIT_CHALLENGE = 1;  // the challenge was not answered
+        EXIT_IDLE = 2;       // nothing came for too long
+        EXIT_NOROOM = 3;     // no room on the server
+        EXIT_PARAMS = 4;     // the login parameters were refused
+        EXIT_NONACTIVE = 5;  // the character is not active
+        EXIT_PASSWORD = 6;   // wrong password or key
+        EXIT_SLOW = 7;       // the connection is too slow
+        EXIT_FAILURE = 8;    // a failure on the server
+        EXIT_SHUTDOWN = 9;   // the server shuts down
+        EXIT_TAVERN = 10;    // the character is in the tavern
+        EXIT_VERSION = 11;   // the client is too old
+        EXIT_EXIT = 12;      // the player left
+        EXIT_USURP = 13;     // someone else took the character
+        EXIT_KICKED = 14;    // a god kicked the character
+    }
+    ExitReason exit_reason = 7;
     string text = 8;
     uint32 server_version = 9; // the server's VERSION, for the client's log
     uint64 unique_id = 10;     // the client's unique id (assigned when Hello's was 0)

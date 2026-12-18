@@ -7,5 +7,3 @@ flags               = 33554452
 value               = 2000
 power               = 25
 sprite              = [429, 0]
-t_bought            = 2
-t_sold              = 2

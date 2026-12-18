@@ -19,5 +19,3 @@ duration            = 4294967295
 power               = 80
 sprite              = [629, 1925]
 status              = [1, 1]
-t_bought            = 132
-t_sold              = 211

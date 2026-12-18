@@ -9,6 +9,5 @@ placement           = 2
 endurance           = [2, 0, 0]
 power               = 8
 sprite              = [302, 0]
-t_sold              = 1
 driver              = 14
 data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

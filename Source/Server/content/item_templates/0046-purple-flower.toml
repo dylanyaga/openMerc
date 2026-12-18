@@ -9,5 +9,3 @@ hp                  = [-5, 0, 0]
 mana                = [15, 0, 0]
 power               = 15
 sprite              = [1600, 0]
-t_bought            = 40
-t_sold              = 1876

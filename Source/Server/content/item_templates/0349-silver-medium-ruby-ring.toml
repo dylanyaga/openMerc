@@ -20,5 +20,3 @@ power               = 20
 sprite              = [194, 1860]
 status              = [1, 1]
 min_rank            = 6
-t_bought            = 18
-t_sold              = 339

@@ -73,7 +73,5 @@ x                   = 494
 y                   = 511
 sprite              = [16648, 0]
 status              = [1, 0]
-t_bought            = 214
-t_sold              = 844
 driver              = 52
 data                = [2788, 0, 0, 0, 0, 0, 0, 0, 0, 0]

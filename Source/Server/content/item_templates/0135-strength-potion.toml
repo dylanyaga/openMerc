@@ -15,5 +15,3 @@ attrib              = [
 duration            = 180
 power               = 50
 sprite              = [1665, 0]
-t_bought            = 17651
-t_sold              = 430

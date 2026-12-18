@@ -9,6 +9,4 @@ cost                = 5
 power               = 5
 sprite              = [147, 0]
 status              = [1, 0]
-t_bought            = 1341
-t_sold              = 1714
 driver              = 24

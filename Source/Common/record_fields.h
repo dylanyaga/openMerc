@@ -176,10 +176,14 @@ constexpr size_t elem_bytes(Elem e)
     X(min_rank, min_rank, num, i8, 1, 0)                                                                               \
     X(alpha, alpha, num, u8, 1, 0)                                                                                     \
     X(tint, tint, num, u32, 1, 0)                                                                                      \
-    X(t_bought, t_bought, num, i32, 1, 0)                                                                              \
-    X(t_sold, t_sold, num, i32, 1, 0)                                                                                  \
     X(driver, driver, num, u8, 1, 0)                                                                                   \
     X(data, data, arr, u32, 10, 0)
+
+/* the item record's fields that are the world's state, not content: world.db keeps them, the content files do not
+   (what the shops bought and sold of each item) */
+#define ITEM_STATE_FIELDS(X)                                                                                           \
+    X(t_bought, t_bought, num, i32, 1, 0)                                                                              \
+    X(t_sold, t_sold, num, i32, 1, 0)
 
 /* a field without where it lies in a struct */
 struct RecordField {

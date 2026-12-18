@@ -488,7 +488,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             d.add(Shop::barter(Character(pa), opr, 1));
         }
     }
-    CHECK(d.h == 6300463042230133315ULL);
+    CHECK(d.h == 15835516854596192466ULL);
 }
 
 TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank's forced sales")

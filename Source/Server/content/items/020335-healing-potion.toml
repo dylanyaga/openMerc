@@ -11,5 +11,3 @@ power               = 20
 x                   = 497
 y                   = 513
 sprite              = [1610, 0]
-t_bought            = 74
-t_sold              = 4859

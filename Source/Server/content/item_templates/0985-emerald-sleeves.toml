@@ -19,5 +19,3 @@ armor               = [6, 0]
 power               = 55
 sprite              = [16785, 0]
 status              = [1, 0]
-t_bought            = 3057
-t_sold              = 606

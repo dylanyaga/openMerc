@@ -10,7 +10,5 @@ power               = 50
 x                   = 500
 y                   = 513
 sprite              = [16851, 0]
-t_bought            = 57004
-t_sold              = 1467
 driver              = 48
 data                = [11, 40, 2, 0, 0, 0, 0, 0, 0, 0]

@@ -64,5 +64,4 @@ duration            = 4294967295
 power               = 100
 sprite              = [17063, 17067]
 min_rank            = 16
-t_sold              = 42
 driver              = 52

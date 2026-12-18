@@ -8,5 +8,3 @@ value               = 3682
 max_age             = [8000, 0]
 power               = 40
 sprite              = [506, 0]
-t_bought            = 2360
-t_sold              = 27

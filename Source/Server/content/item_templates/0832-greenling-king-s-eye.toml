@@ -68,6 +68,4 @@ duration            = 10080
 power               = 150
 sprite              = [16750, 0]
 min_rank            = 8
-t_bought            = 4
-t_sold              = 8
 data                = [16741, 254, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -23,5 +23,3 @@ x                   = 495
 y                   = 512
 sprite              = [16800, 0]
 status              = [1, 0]
-t_bought            = 2755
-t_sold              = 613

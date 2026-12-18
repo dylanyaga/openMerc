@@ -8,6 +8,4 @@ value               = 50
 power               = 10
 sprite              = [1605, 0]
 status              = [1, 0]
-t_bought            = 110232
-t_sold              = 2848
 driver              = 4

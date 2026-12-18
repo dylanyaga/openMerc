@@ -64,5 +64,3 @@ skill               = [
 power               = 60
 sprite              = [16662, 0]
 status              = [1, 0]
-t_bought            = 378
-t_sold              = 94

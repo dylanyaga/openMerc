@@ -69,5 +69,3 @@ weapon              = [80, 0]
 power               = 150
 sprite              = [16710, 0]
 status              = [1, 0]
-t_bought            = 133
-t_sold              = 28949

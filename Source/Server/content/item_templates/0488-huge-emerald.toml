@@ -9,5 +9,3 @@ placement           = 4096
 power               = 90
 sprite              = [632, 0]
 status              = [1, 0]
-t_bought            = 229
-t_sold              = 268

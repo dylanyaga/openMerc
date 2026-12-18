@@ -70,5 +70,4 @@ armor               = [15, 0]
 power               = 100
 sprite              = [16770, 0]
 gethit_dam          = [3, 0]
-t_sold              = 35
 driver              = 60

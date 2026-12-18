@@ -62,5 +62,4 @@ weapon              = [15, 0]
 power               = 100
 sprite              = [920, 0]
 status              = [1, 0]
-t_sold              = 8
 driver              = 40

@@ -8,5 +8,3 @@ value               = 500
 mana                = [50, 0, 0]
 power               = 20
 sprite              = [1615, 0]
-t_bought            = 137
-t_sold              = 3275

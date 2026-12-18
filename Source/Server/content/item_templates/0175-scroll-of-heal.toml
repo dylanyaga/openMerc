@@ -8,6 +8,5 @@ value               = 5000
 power               = 90
 sprite              = [1004, 0]
 status              = [1, 0]
-t_sold              = 1
 driver              = 8
 data                = [26, 0, 0, 0, 0, 0, 0, 0, 0, 0]

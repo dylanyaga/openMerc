@@ -10,5 +10,3 @@ mana                = [20, 0, 0]
 power               = 90
 sprite              = [1755, 0]
 status              = [1, 0]
-t_bought            = 259
-t_sold              = 1713

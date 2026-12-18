@@ -9,6 +9,4 @@ placement           = 4096
 power               = 20
 sprite              = [180, 0]
 status              = [1, 0]
-t_bought            = 253
-t_sold              = 749
 driver              = 24

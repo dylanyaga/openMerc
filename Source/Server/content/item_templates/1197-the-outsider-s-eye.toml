@@ -64,5 +64,4 @@ power               = 100
 sprite              = [17064, 0]
 status              = [1, 0]
 min_rank            = 16
-t_sold              = 34
 driver              = 52

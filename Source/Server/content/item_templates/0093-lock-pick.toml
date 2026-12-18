@@ -9,6 +9,4 @@ max_damage          = 10
 power               = 10
 sprite              = [1455, 0]
 status              = [1, 0]
-t_bought            = 4494
-t_sold              = 319
 driver              = 3

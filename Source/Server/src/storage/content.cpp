@@ -430,7 +430,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
             continue;
         }
         std::string text = "# item template " + std::to_string(n) + "\n" +
-                           to_toml((const unsigned char *)&x, item_record_fields, item_record_field_count);
+                           to_toml((const unsigned char *)&x, item_record_fields, item_content_field_count);
         ok = write_text(dir / "item_templates" / (number(n, 4) + "-" + slug(x.name, sizeof(x.name)) + ".toml"), text);
         counts[1]++;
     }
@@ -441,7 +441,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
             continue;
         }
         std::string text = "# item " + std::to_string(n) + " at " + std::to_string(x.x) + "," + std::to_string(x.y) +
-                           "\n" + to_toml((const unsigned char *)&x, item_record_fields, item_record_field_count);
+                           "\n" + to_toml((const unsigned char *)&x, item_record_fields, item_content_field_count);
         ok = write_text(dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml"), text);
         counts[2]++;
     }
@@ -535,7 +535,7 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         struct item x = {};
 
         if (kv.first >= MAXTITEM || !parse(kv.second, t) ||
-            !from_toml(t, (unsigned char *)&x, item_record_fields, item_record, item_record_field_count, err) ||
+            !from_toml(t, (unsigned char *)&x, item_record_fields, item_record, item_content_field_count, err) ||
             x.used == USE_EMPTY) {
             fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(),
                     kv.first >= MAXTITEM                 ? "number out of range"
@@ -554,7 +554,7 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         if (kv.first == 0 || kv.first >= MAXITEM) {
             why = "number out of range";
         } else if (!parse(kv.second, t) ||
-                   !from_toml(t, (unsigned char *)&x, item_record_fields, item_record, item_record_field_count, err)) {
+                   !from_toml(t, (unsigned char *)&x, item_record_fields, item_record, item_content_field_count, err)) {
             why = err.c_str();
         } else if (x.used == USE_EMPTY || x.carried || (!x.x && !x.y) || x.x >= MAPX || x.y >= MAPY) {
             why = "a placed item must be in use, not carried, and on the map";

@@ -1339,7 +1339,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
         c.tbuf = c.obuf = nullptr;
     }
     CHECK(opened == 8);
-    CHECK(d.h == 4516838056303809420ULL);
+    CHECK(d.h == 16971247259415480655ULL);
 }
 
 TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off tiles")

@@ -18,5 +18,3 @@ endurance           = [-3, 0, 0]
 power               = 45
 sprite              = [16665, 0]
 status              = [1, 0]
-t_bought            = 35
-t_sold              = 221

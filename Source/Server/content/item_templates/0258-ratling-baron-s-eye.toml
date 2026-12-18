@@ -67,6 +67,4 @@ skill               = [
 duration            = 5400
 power               = 50
 sprite              = [1825, 0]
-t_bought            = 33
-t_sold              = 732
 data                = [96, 254, 0, 0, 0, 0, 0, 0, 0, 0]

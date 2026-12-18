@@ -71,6 +71,4 @@ duration            = 9080
 cost                = 200
 power               = 15
 sprite              = [1705, 218]
-t_bought            = 725
-t_sold              = 27
 data                = [208, 254, 0, 0, 0, 0, 0, 0, 0, 0]

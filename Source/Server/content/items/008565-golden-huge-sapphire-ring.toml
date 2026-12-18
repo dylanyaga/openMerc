@@ -23,5 +23,3 @@ y                   = 514
 sprite              = [630, 1930]
 status              = [1, 1]
 min_rank            = 8
-t_bought            = 4
-t_sold              = 24

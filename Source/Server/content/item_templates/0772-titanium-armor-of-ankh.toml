@@ -70,6 +70,4 @@ armor               = [8, 0]
 power               = 120
 sprite              = [16648, 0]
 status              = [1, 0]
-t_bought            = 214
-t_sold              = 844
 driver              = 52

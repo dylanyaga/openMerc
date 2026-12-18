@@ -8,6 +8,5 @@ value               = 15
 power               = 15
 sprite              = [16854, 0]
 status              = [1, 0]
-t_bought            = 1
 driver              = 23
 data                = [494, 398, 0, 0, 0, 0, 0, 0, 0, 0]

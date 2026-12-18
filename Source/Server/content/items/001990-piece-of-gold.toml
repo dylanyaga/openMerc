@@ -11,6 +11,4 @@ x                   = 500
 y                   = 514
 sprite              = [148, 0]
 status              = [1, 0]
-t_bought            = 112
-t_sold              = 118
 driver              = 24

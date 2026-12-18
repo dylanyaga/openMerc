@@ -8,7 +8,5 @@ value               = 15
 placement           = 2
 power               = 2
 sprite              = [300, 0]
-t_bought            = 2480
-t_sold              = 40
 driver              = 14
 data                = [216, 0, 0, 0, 0, 0, 0, 0, 0, 0]

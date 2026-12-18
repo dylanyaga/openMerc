@@ -271,22 +271,22 @@ TEST_CASE("characterize: # commands said by staff")
 
 TEST_CASE("characterize: # commands said by an imp")
 {
-    check_speaker(IMP, 10146529550936229319ULL);
+    check_speaker(IMP, 13595489180278124087ULL);
 }
 
 TEST_CASE("characterize: # commands said by a god")
 {
-    check_speaker(GOD, 16953375176372442234ULL);
+    check_speaker(GOD, 6273601318804176947ULL);
 }
 
 TEST_CASE("characterize: # commands said by a creator")
 {
-    check_speaker(CREATOR, 8863466769469001726ULL);
+    check_speaker(CREATOR, 8568823076187064301ULL);
 }
 
 TEST_CASE("characterize: # commands said by a greater god")
 {
-    check_speaker(GREATERGOD, 16359497332440060797ULL);
+    check_speaker(GREATERGOD, 1059991497067397214ULL);
 }
 
 TEST_CASE("characterize: # commands said by the Purple of Honour leader")
@@ -296,7 +296,7 @@ TEST_CASE("characterize: # commands said by the Purple of Honour leader")
 
 TEST_CASE("characterize: # commands said by a usurped NPC")
 {
-    check_speaker(USURPED, 6784983128570476460ULL);
+    check_speaker(USURPED, 15812054036308538005ULL);
 }
 
 TEST_CASE("characterize: # commands said by a plain NPC")

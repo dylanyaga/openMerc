@@ -35,12 +35,15 @@
 
 CHARACTER_FIELDS(CHARACTER_CHECK)
 ITEM_FIELDS(ITEM_CHECK)
+ITEM_STATE_FIELDS(ITEM_CHECK)
 
 const Field character_fields[] = {CHARACTER_FIELDS(CHARACTER_FIELD)};
 const size_t character_field_count = count(character_fields);
 
-const Field item_record_fields[] = {ITEM_FIELDS(ITEM_FIELD)};
+/* the content's fields first, then the ones that are only state */
+const Field item_record_fields[] = {ITEM_FIELDS(ITEM_FIELD) ITEM_STATE_FIELDS(ITEM_FIELD)};
 const size_t item_record_field_count = count(item_record_fields);
+const size_t item_content_field_count = item_record_field_count - 2;
 
 const Field effect_record_fields[] = {
         {"used", FX(used), Kind::num, Elem::u8, 0},  {"flags", FX(flags), Kind::num, Elem::u8, 0},

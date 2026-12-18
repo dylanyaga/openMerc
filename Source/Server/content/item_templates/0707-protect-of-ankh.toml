@@ -7,7 +7,5 @@ flags               = 18875956
 value               = 2500
 power               = 50
 sprite              = [16852, 0]
-t_bought            = 121
-t_sold              = 603
 driver              = 48
 data                = [17, 75, 3, 0, 0, 0, 0, 0, 0, 0]

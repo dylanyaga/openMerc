@@ -17,17 +17,10 @@
 #include <cctype>
 #include "imgui.h"
 #include "app/sprite_label.h"
+#include "app/template_picker.h"
 #include "world/area_names.h"
 
 namespace {
-
-std::string lower_text(std::string s)
-{
-    for (char &c : s) {
-        c = (char)std::tolower((unsigned char)c);
-    }
-    return s;
-}
 
 /* what a spawner calls up, in a few words */
 std::string summary(const MapData &map, const PlacedItem &p)
@@ -49,89 +42,6 @@ std::string summary(const MapData &map, const PlacedItem &p)
         s += " and " + std::to_string(nrs.size() - 1) + " more";
     }
     return s;
-}
-
-struct Entry {
-    int number;
-    const std::string *name;
-};
-
-/* a combo that lists `all` by name, with a filter; `number` is what is chosen (0 may mean none) */
-bool picker(const char *id, const std::vector<Entry> &all, int &number, const char *none)
-{
-    bool changed = false;
-    std::string shown = none;
-
-    for (const Entry &e : all) {
-        if (e.number == number) {
-            shown = *e.name + " (" + std::to_string(number) + ")";
-        }
-    }
-    if (number && shown == none) {
-        shown = "no template " + std::to_string(number);
-    }
-    ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo(id, shown.c_str(), ImGuiComboFlags_HeightLarge)) {
-        static char filter[64];
-
-        if (ImGui::IsWindowAppearing()) {
-            filter[0] = 0;
-            ImGui::SetKeyboardFocusHere();
-        }
-        ImGui::InputTextWithHint("##pickfilter", "filter by name or number", filter, sizeof(filter));
-        const std::string want = lower_text(filter);
-        std::vector<const Entry *> rows;
-
-        if (none[0] && ImGui::Selectable(none, number == 0)) {
-            number = 0;
-            changed = true;
-        }
-        for (const Entry &e : all) {
-            if (want.empty() || lower_text(*e.name).find(want) != std::string::npos ||
-                std::to_string(e.number) == want) {
-                rows.push_back(&e);
-            }
-        }
-        ImGuiListClipper clip;
-
-        clip.Begin((int)rows.size());
-        while (clip.Step()) {
-            for (int i = clip.DisplayStart; i < clip.DisplayEnd; i++) {
-                const std::string row = std::to_string(rows[(size_t)i]->number) + "  " + *rows[(size_t)i]->name;
-
-                if (ImGui::Selectable(row.c_str(), rows[(size_t)i]->number == number)) {
-                    number = rows[(size_t)i]->number;
-                    changed = true;
-                }
-            }
-        }
-        ImGui::EndCombo();
-    }
-    return changed;
-}
-
-std::vector<Entry> char_entries(const MapData &map)
-{
-    std::vector<Entry> out;
-
-    for (const Npc &n : map.npcs) {
-        if (!n.deleted) {
-            out.push_back({n.number, &n.name});
-        }
-    }
-    return out;
-}
-
-std::vector<Entry> item_entries(const MapData &map)
-{
-    std::vector<Entry> out;
-
-    for (const ItemTemplate &t : map.item_templates) {
-        if (!t.deleted) {
-            out.push_back({t.number, &t.name});
-        }
-    }
-    return out;
 }
 
 /* the mine walls written back into slots 3..9, the list closed by a 0 */
@@ -294,7 +204,7 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
             ImGui::TextUnformatted(s.label);
             switch (s.kind) {
             case SlotKind::CharTemplate:
-                if (picker("##char", char_entries(map), v, "")) {
+                if (pick_template("##char", char_entries(map), v, "")) {
                     set_item_slot(ui.form, (size_t)s.slot, v);
                     apply();
                 }
@@ -304,7 +214,7 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
                 }
                 break;
             case SlotKind::ItemTemplate:
-                if (picker("##item", item_entries(map), v, "none")) {
+                if (pick_template("##item", item_entries(map), v, "none")) {
                     set_item_slot(ui.form, (size_t)s.slot, v);
                     apply();
                 }

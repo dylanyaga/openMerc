@@ -53,6 +53,7 @@
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/portals.h"
+#include "world/loot.h"
 #include "world/spawners.h"
 #include "world/spawn_templates.h"
 #include "Common/labels.h"
@@ -3387,4 +3388,108 @@ TEST_CASE("spawners: problems are told in words")
     table_set(spawn, "driver", int_value(21));
     set_item_slot(spawn, 2, 4000); /* no such character template */
     CHECK(spawner_problems(map, spawn).size() == 2);
+}
+
+TEST_CASE("loot: each kind names how it hands out items; the families stay apart")
+{
+    int count = 0;
+    const LootKind *kinds = loot_kinds(count);
+
+    CHECK(count == 8);
+    for (int i = 0; i < count; i++) {
+        CHECK(family_of_driver(kinds[i].driver) == ItemFamily::Loot);
+    }
+    CHECK(family_of_driver(driver::SKULL) == ItemFamily::Spawner);
+    CHECK(family_of_driver(driver::TELEPORT) == ItemFamily::Portal);
+    CHECK(family_of_driver(2) == ItemFamily::Plain); /* doors */
+    CHECK(loot_kind(driver::TREASURECHEST)->mode == LootMode::Pool);
+    CHECK(loot_kind(driver::WATERPOT)->needs_slot == 1);
+    CHECK(loot_kind(driver::PERSONALCHEST)->personal_slot == 1);
+    CHECK(loot_kind(9) == nullptr);
+}
+
+TEST_CASE("loot: prizes and chances")
+{
+    TomlTable chest;
+
+    set_item_slot(chest, 0, 57);
+    set_item_slot(chest, 1, 100);
+    set_item_slot(chest, 2, 100);
+    set_item_slot(chest, 3, 0);
+    table_set(chest, "driver", int_value(driver::TREASURECHEST));
+    CHECK(pool_templates(chest).size() == 3);
+    const std::vector<Prize> p = prizes(chest);
+
+    REQUIRE(p.size() == 2);
+    CHECK(p[0].item == 100); /* two of three entries: most likely first */
+    CHECK(p[0].chance == doctest::Approx(2.0 / 3));
+    CHECK(!p[0].random_stats);
+    CHECK(p[1].item == 57);
+    CHECK(p[1].random_stats); /* a bronze helmet from a chest */
+
+    TomlTable gold;
+
+    table_set(gold, "driver", int_value(driver::GOLDCHEST));
+    set_item_slot(gold, 0, 50);
+    CHECK(prizes(gold).size() == 1);
+    CHECK(prizes(gold)[0].type == Prize::Type::Gold);
+    CHECK(prizes(gold)[0].gold == 50);
+
+    TomlTable pile;
+
+    table_set(pile, "driver", int_value(driver::STONEPILE));
+    set_item_slot(pile, 2, 1);
+    double sum = 0;
+    int nothing = 0;
+
+    for (const Prize &x : prizes(pile)) {
+        sum += x.chance;
+        nothing += x.type == Prize::Type::Nothing;
+        if (x.type == Prize::Type::Nothing) {
+            CHECK(x.chance == doctest::Approx(5.0 / 6));
+        }
+    }
+    CHECK(sum == doctest::Approx(1.0));
+    CHECK(nothing == 1);
+    set_item_slot(pile, 2, 7);
+    CHECK(prizes(pile).size() == 1); /* a level the server does not know: nothing */
+}
+
+TEST_CASE("loot on the real map: what it hands out exists")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    size_t by_driver[70] = {};
+    size_t bad = 0;
+
+    for (const PlacedItem &it : map.items) {
+        if (it.deleted || family_of(it.table) != ItemFamily::Loot) {
+            continue;
+        }
+        by_driver[(size_t)table_int(it.table, "driver")]++;
+        double sum = 0;
+
+        for (const Prize &p : prizes(it.table)) {
+            sum += p.chance;
+        }
+        CHECK(sum == doctest::Approx(1.0));
+        for (const std::string &w : loot_problems(map, it.table)) {
+            INFO(it.name << ": " << w);
+            CHECK(false);
+            break;
+        }
+        bad += !loot_problems(map, it.table).empty();
+    }
+    CHECK(by_driver[driver::CREATEITEM] == 320);
+    CHECK(by_driver[driver::TREASURECHEST] == 171);
+    CHECK(by_driver[driver::GOLDCHEST] == 14);
+    CHECK(by_driver[driver::PERSONALCHEST] == 6);
+    CHECK(by_driver[driver::ATTACKTRIGGER] == 5);
+    CHECK(by_driver[driver::STONEPILE] == 3);
+    CHECK(by_driver[driver::WATERPOT] == 2);
+    CHECK(by_driver[driver::STONESWORD] == 1);
+    INFO("loot items with a problem: " << bad);
+    CHECK(bad == 0);
 }

@@ -33,6 +33,10 @@ const Member MEMBERS[] = {
         {driver::SPAWN, ItemFamily::Spawner},          {driver::SKULL, ItemFamily::Spawner},
         {driver::GRAVE, ItemFamily::Spawner},          {driver::SPIDERWEB, ItemFamily::Spawner},
         {driver::PRISONER, ItemFamily::Spawner},       {driver::GREENBALL, ItemFamily::Spawner},
+        {driver::CREATEITEM, ItemFamily::Loot},        {driver::STONESWORD, ItemFamily::Loot},
+        {driver::STONEPILE, ItemFamily::Loot},         {driver::WATERPOT, ItemFamily::Loot},
+        {driver::TREASURECHEST, ItemFamily::Loot},     {driver::PERSONALCHEST, ItemFamily::Loot},
+        {driver::ATTACKTRIGGER, ItemFamily::Loot},     {driver::GOLDCHEST, ItemFamily::Loot},
 };
 
 } // namespace
@@ -63,6 +67,8 @@ const char *family_name(ItemFamily f)
         return "portals";
     case ItemFamily::Spawner:
         return "spawners";
+    case ItemFamily::Loot:
+        return "loot";
     }
     return "";
 }

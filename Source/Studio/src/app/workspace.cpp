@@ -147,6 +147,18 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          preset(true, true, true, true),
          ItemFamily::Spawner,
          -1},
+        {Workspace::Loot,
+         "Loot",
+         "Loot",
+         "Chests, flowers, stone piles and other item givers: what each can give and how likely",
+         {Tool::Select, Tool::Item, Tool::Region},
+         3,
+         true,
+         Layer::Flags,
+         layers(false, true, false),
+         preset(true, true, true, true),
+         ItemFamily::Loot,
+         -1},
         {Workspace::Npcs,
          "NPCs",
          "NPCs",
@@ -223,7 +235,8 @@ Layer workspace_layer(Workspace w, Layer current)
 
 bool workspace_edits_items(Workspace w)
 {
-    return w == Workspace::Items || w == Workspace::Pentagrams || w == Workspace::Portals || w == Workspace::Spawners;
+    return w == Workspace::Items || w == Workspace::Pentagrams || w == Workspace::Portals || w == Workspace::Spawners ||
+           w == Workspace::Loot;
 }
 
 bool workspace_takes_item(Workspace w, const TomlTable &item)

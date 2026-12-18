@@ -48,7 +48,7 @@ and quits. `make test` runs the unit tests.
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the middle mouse button; zoom with
    Ctrl + the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, NPCs, Recipes). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, NPCs, Recipes). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
@@ -130,6 +130,7 @@ are the row at the top of the left panel, the same everywhere.
 | Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the templates or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
 | Portals | holes, ladders, portals, floor traps | Select, Place, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it). Place: a recipe (hole and ladder, magic portal pair, disguised floor tile and ladder, object pair, floor trap and wall portal, one way) with a template for each end | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back. Place: click for the first end, click again for where it leads; both ends are made leading to each other in one undo step |
 | Spawners | skulls, graves, crystals, spider webs, green balls, the prisoner | Select, Place, Rectangle select | the spawners by kind, what each calls up (by name), filter, only the ones with a problem; templates | the kind's own fields: character template picked by name, group, most alive, mine walls that must stand (type or "Pick" on the map; red where none stands), the item a huge skull needs. On the map: where a huge skull's creature appears, the mine walls of a skull |
+| Loot | chests and flowers, treasure chests, gold and personal chests, silver candles, stone piles, water pots, the sword stone | Select, Place, Rectangle select | the item givers by kind, what each gives (by name), filter, only the ones with a problem; templates | the kind's own fields: the item it gives, a treasure chest's list to pick from, gold, a stone pile's level, the item a water pot needs, mine walls that must stand for a flower or chest to come back (type or "Pick"); below it every prize with its chance (a stone pile is mostly nothing) |
 | NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 

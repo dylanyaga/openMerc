@@ -93,6 +93,12 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddLine(at(0.43f, 0.7f), at(0.43f, 0.82f), c, 2.f);
         d->AddLine(at(0.57f, 0.7f), at(0.57f, 0.82f), c, 2.f);
         break;
+    case Workspace::Loot: /* a chest */
+        d->AddRect(at(0.18f, 0.45f), at(0.82f, 0.85f), c, 2.f, 0, 2.f);
+        d->AddLine(at(0.18f, 0.6f), at(0.82f, 0.6f), c, 2.f);
+        d->AddRect(at(0.18f, 0.2f), at(0.82f, 0.45f), c, 4.f, 0, 2.f);
+        d->AddRectFilled(at(0.45f, 0.55f), at(0.55f, 0.68f), c);
+        break;
     case Workspace::Npcs: /* a person */
         d->AddCircleFilled(at(0.5f, 0.28f), sx * 0.15f, c);
         d->AddTriangleFilled(at(0.5f, 0.45f), at(0.22f, 0.85f), at(0.78f, 0.85f), c);

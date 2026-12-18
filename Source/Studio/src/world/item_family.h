@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* The families of placed items that have a workflow of their own: pentagrams, portals (everything that takes you
-   somewhere) and spawners (everything that calls creatures up). The Items workflow edits only the rest. A family is
+   somewhere) spawners (everything that calls creatures up) and loot (everything that hands out items). The Items workflow edits only the rest. A family is
    told by the item's driver; the table below is the whole definition. */
 #ifndef STUDIO_ITEM_FAMILY_H
 #define STUDIO_ITEM_FAMILY_H
@@ -25,14 +25,17 @@ enum class ItemFamily {
     Plain,
     Pentagram,
     Portal,
-    Spawner
+    Spawner,
+    Loot
 };
 
 /* the item drivers (Server/src/core/itemdrivers.h) the families are made of */
 namespace driver {
-inline constexpr int CRYSTAL = 9, TELEPORT = 6, LABYRINTH = 15, LADDER = 16, SPAWN = 21, SKULL = 27, GRAVE = 29,
-                     PENTAGRAM = 33, LAB13GATE1 = 36, LAB13GATE2 = 38, SPIDERWEB = 43, SEYANPORTAL = 45, TELEPORT3 = 46,
-                     ARENAGATE = 47, PRISONER = 50, GREENBALL = 56, FLOORPORTAL = 62, LAB8MONEYSHRINE = 64;
+inline constexpr int CREATEITEM = 1, STONESWORD = 5, STONEPILE = 22, WATERPOT = 30, TREASURECHEST = 42,
+                     PERSONALCHEST = 53, ATTACKTRIGGER = 54, GOLDCHEST = 59, CRYSTAL = 9, TELEPORT = 6, LABYRINTH = 15,
+                     LADDER = 16, SPAWN = 21, SKULL = 27, GRAVE = 29, PENTAGRAM = 33, LAB13GATE1 = 36, LAB13GATE2 = 38,
+                     SPIDERWEB = 43, SEYANPORTAL = 45, TELEPORT3 = 46, ARENAGATE = 47, PRISONER = 50, GREENBALL = 56,
+                     FLOORPORTAL = 62, LAB8MONEYSHRINE = 64;
 } // namespace driver
 
 /* the family an item driver belongs to */

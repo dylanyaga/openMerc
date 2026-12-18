@@ -469,14 +469,14 @@ struct Delta {
     {
         if (strcmp(cpl->name, ch->name)) {
             merc_Envelope e = merc_Envelope_init_zero;
-            char name[40];
+            char name[40] = {}; /* the name up to its end, zeros after it */
 
-            memcpy(name, ch->name, 40);
+            memcpy(name, ch->name, strnlen(ch->name, sizeof name));
             e.which_body = merc_Envelope_char_name_tag;
             memcpy(e.body.char_name.name, name, strnlen(name, 40));
             e.body.char_name.race = ch->temp;
             post(e);
-            mcpy(cpl->name, ch->name, 40);
+            mcpy(cpl->name, name, 40);
         }
         if (cpl->mode != ch->mode) {
             merc_Envelope e = merc_Envelope_init_zero;

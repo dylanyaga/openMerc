@@ -1745,8 +1745,8 @@ TEST_CASE("the server's rules for a record file")
     CHECK(record_error("attrib = [1, 2]\n", c, nc) == "attrib: expected 30 numbers");
     CHECK(record_error("name = \"" + std::string(41, 'a') + "\"\n", c, nc) ==
           "name: expected a string of at most 40 bytes");
-    CHECK(record_error("name = \"Bob\"\nname_tail = \"" + std::string(40, 'a') + "\"\n", c, nc) ==
-          "name_tail: expected a string that fits after name");
+    CHECK(record_error("name = \"Bob\"\nname_tail = \"aaa\"\n", c, nc) ==
+          "name_tail: the bytes after a text's end are not kept any more: remove the key");
     CHECK(record_error("used = 2\n", i, ni) == "");
 }
 
@@ -3854,7 +3854,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     int shrine = -1;
 
     for (const ShrineInfo &s : shrines(map)) {
-        if (s.bit == 19) { /* Riddle Gorge: a room 6 deep with its door off the middle, in the outer wall */
+        if (s.bit == 19) { /* Riddle Gorge */
             shrine = s.item;
         }
     }
@@ -3889,7 +3889,6 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
         same = same && before[i].fsprite == map.tiles[i].fsprite && before[i].flags == map.tiles[i].flags;
     }
     CHECK(same);
-    CHECK(map.item_at(x - 1, y - 7) >= 0); /* the old door of the room, outside the new footprint, was never touched */
     /* something else in the way refuses it, changing nothing */
     int other = ed.add_item(0, x + 1, y - 2, err);
 

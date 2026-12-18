@@ -52,16 +52,15 @@ def check(what, want, got):
 
 def column(table, nr, field, size=0):
     """a field of record <nr> as saved in world.db: an integer, or for a
-    string (size > 0) its <size> bytes in the record: text, NUL, the tail"""
+    string (size > 0) its <size> bytes in the record: text, then NULs"""
     db = sqlite3.connect("file:%s?mode=ro" % os.path.join(data, "world.db"), uri=True)
     try:
-        cols = '"%s"' % field + (', "%s_tail"' % field if size else "")
-        row = db.execute("SELECT %s FROM %s WHERE id=?" % (cols, table), (nr,)).fetchone()
+        row = db.execute('SELECT "%s" FROM %s WHERE id=?' % (field, table), (nr,)).fetchone()
     finally:
         db.close()
     if not size:
         return row[0] if row else 0
-    b = (row[0].encode("latin-1") + b"\0" + (row[1] or b"")) if row else b""
+    b = row[0].encode("latin-1") if row else b""
     return (b + b"\0" * size)[:size]
 
 

@@ -187,13 +187,10 @@ static bool decode_array(const std::string &s, unsigned char *rec, const Field &
     return i == n;
 }
 
-/* the columns of one field: a string has a second one, <column>_tail */
+/* the columns of one field: its own */
 static void columns_of(const Field &f, std::vector<std::string> &out)
 {
     out.push_back(f.column);
-    if (f.kind == Kind::str) {
-        out.push_back(std::string(f.column) + "_tail");
-    }
 }
 
 static std::vector<std::string> columns(const Field *fs, size_t n)
@@ -236,20 +233,6 @@ std::string update_list(const Field *fs, size_t n)
     return out;
 }
 
-/* the bytes after a string's NUL, without the trailing zeros (empty: none) */
-static size_t tail_length(const unsigned char *s, size_t size, size_t len)
-{
-    size_t end = size;
-
-    if (len + 1 >= size) {
-        return 0;
-    }
-    while (end > len + 1 && s[end - 1] == 0) {
-        end--;
-    }
-    return end - (len + 1);
-}
-
 void bind_fields(Stmt &st, int first, const unsigned char *rec, const Field *fs, size_t n)
 {
     int k = first;
@@ -266,14 +249,7 @@ void bind_fields(Stmt &st, int first, const unsigned char *rec, const Field *fs,
             st.bind(k++, encode_array(rec, f));
             break;
         case Kind::str: {
-            size_t len = strnlen((const char *)p, f.size), tail = tail_length(p, f.size, len);
-
-            st.bind(k++, std::string((const char *)p, len));
-            if (tail) {
-                st.bind_blob(k++, p + len + 1, tail);
-            } else {
-                st.bind_null(k++);
-            }
+            st.bind(k++, std::string((const char *)p, strnlen((const char *)p, f.size)));
             break;
         }
         case Kind::raw:
@@ -336,19 +312,10 @@ bool read_fields(Db &db, Stmt &st, int first, unsigned char *rec, const Field *f
             break;
         case Kind::str: {
             std::string s = st.text(k++);
-            size_t len = s.size() < f.size ? s.size() : f.size, tail = st.bytes(k);
+            size_t len = s.size() < f.size ? s.size() : f.size;
 
             memset(p, 0, f.size);
             memcpy(p, s.data(), len);
-            if (tail) {
-                if (len + 1 + tail > f.size) {
-                    xlog("ERROR: database %s: column %s_tail: %zu bytes do not fit after %zu", db.path().c_str(),
-                         f.column, tail, len);
-                    return false;
-                }
-                memcpy(p + len + 1, st.blob(k), tail);
-            }
-            k++;
             break;
         }
         case Kind::raw:

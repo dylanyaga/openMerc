@@ -70,6 +70,12 @@ void copy_world(const fs::path &dir);
 /* a private copy of the test world as the current directory, and the World
    in memory loaded from it (without a Storage: nothing is saved unless a
    test does it); closed and deleted afterwards */
+class Db;
+
+/* a database at the latest schema taken back to before the text leftovers were dropped (schema 17): the _tail
+   columns of the character, item and template tables are there again, empty */
+bool add_tail_columns(Db &db);
+
 struct OpenWorld {
     TempDir dir;
     Cwd cwd;

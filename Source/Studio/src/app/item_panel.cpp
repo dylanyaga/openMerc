@@ -309,7 +309,6 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
                   RecordKind kind, const TomlTable &record)
 {
     bool changed = false;
-    const bool tail = key.size() > 5 && key.compare(key.size() - 5, 5, "_tail") == 0;
 
     ImGui::PushID(key.c_str());
     ImGui::SetNextItemWidth(-1);
@@ -364,10 +363,6 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
         break;
     }
     case TomlValue::Type::string: {
-        if (tail) { /* the bytes after the end of the text: shown, not edited */
-            ImGui::TextDisabled("(%zu bytes)", v.string.size());
-            break;
-        }
         char buf[1024];
 
         snprintf(buf, sizeof(buf), "%s", v.string.c_str());
@@ -461,11 +456,6 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
 
 namespace {
 
-bool is_tail(const std::string &key)
-{
-    return key.size() > 5 && key.compare(key.size() - 5, 5, "_tail") == 0;
-}
-
 /* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
    `form` is what is edited, `base` what it was made from. */
 bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const std::vector<NamedFlag> *flags,
@@ -491,7 +481,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const s
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##add", "add a field...")) {
         for (const std::string &key : schema.order) {
-            if (!is_tail(key) && !table_find(form, key) && ImGui::Selectable(key.c_str())) {
+            if (!table_find(form, key) && ImGui::Selectable(key.c_str())) {
                 table_set(form, key, schema.zero_for(key));
                 schema.sort(form);
             }
@@ -732,8 +722,8 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##bulkadd", "add a field to all...")) {
         for (const std::string &key : map.npc_schema.order) {
-            if (!is_tail(key) && !table_find(ui.bulk_form, key) &&
-                (!info.count(key) || info[key].first < (int)npcs.size()) && ImGui::Selectable(key.c_str())) {
+            if (!table_find(ui.bulk_form, key) && (!info.count(key) || info[key].first < (int)npcs.size()) &&
+                ImGui::Selectable(key.c_str())) {
                 table_set(ui.bulk_form, key, map.npc_schema.zero_for(key));
                 ui.bulk_touched.insert(key);
             }
@@ -747,8 +737,8 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
         for (const std::string &key : keys) {
             const auto &[count, same] = info[key];
 
-            if (key == "x" || key == "y" || is_tail(key)) {
-                continue; /* where each stands, and the text tails, are not set for all at once */
+            if (key == "x" || key == "y") {
+                continue; /* where each stands is not set for all at once */
             }
             ImGui::TableNextRow();
             ImGui::TableNextColumn();

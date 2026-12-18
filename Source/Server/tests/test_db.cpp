@@ -123,6 +123,29 @@ TEST_CASE("db: migrations bring a new database to the current version, once")
     CHECK(db.user_version() == db_schema_version() + 1);
 }
 
+TEST_CASE("db: a world from before the text leftovers were dropped loses the _tail columns")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    REQUIRE(add_tail_columns(db));
+    REQUIRE(db.set_user_version(17));
+
+    REQUIRE(db_migrate(db, msg));
+    CHECK(db.user_version() == db_schema_version());
+    for (const char *table : {"characters", "items", "char_templates", "item_templates"}) {
+        Stmt cols(db, (std::string("SELECT count(*) FROM pragma_table_info('") + table +
+                       "') WHERE name LIKE '%!_tail' ESCAPE '!'")
+                              .c_str());
+
+        REQUIRE(cols.step());
+        CHECK(cols.integer(0) == 0);
+    }
+}
+
 TEST_CASE("cli: migrate creates world.db in the data directory")
 {
     TempDir d;

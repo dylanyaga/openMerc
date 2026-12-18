@@ -53,7 +53,7 @@ TomlValue string_value(const std::string &s);
 
 /* a record's fields, in order, from the shared field list (Common/record_fields.h) */
 struct Schema {
-    std::vector<std::string> order;         /* the keys in file order: a text field's <column>_tail follows it */
+    std::vector<std::string> order;         /* the keys in file order */
     std::map<std::string, TomlValue> shape; /* a zero value of each key: the kind and the array's length */
 
     Schema() = default;

@@ -36,35 +36,18 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
 {
     for (const auto &kv : t) {
         const RecordField *f = nullptr;
-        bool tail = false;
 
         for (size_t i = 0; i < n && !f; i++) {
             if (kv.first == fs[i].column) {
                 f = &fs[i];
-            } else if (fs[i].kind == Kind::str && kv.first == std::string(fs[i].column) + "_tail") {
-                f = &fs[i];
-                tail = true;
             }
         }
         if (!f) {
-            err = "unknown key " + kv.first;
+            const bool tail = kv.first.size() > 5 && kv.first.compare(kv.first.size() - 5, 5, "_tail") == 0;
+
+            err = tail ? kv.first + ": the bytes after a text's end are not kept any more: remove the key"
+                       : "unknown key " + kv.first;
             return false;
-        }
-        if (tail) {
-            const TomlValue *sv = toml_find(t, f->column);
-
-            /* the tail follows the string's end: only checked together with the string (a tail alone is an error) */
-            if (!sv || sv->type != TomlValue::Type::string) {
-                continue; /* the string itself is reported when it is there */
-            }
-            const TomlValue &tv = kv.second;
-            size_t bytes = f->count * elem_bytes(f->elem), at = sv->string.size() + 1;
-
-            if (tv.type != TomlValue::Type::string || at + tv.string.size() > bytes) {
-                err = kv.first + ": expected a string that fits after " + std::string(f->column);
-                return false;
-            }
-            continue;
         }
         const TomlValue &v = kv.second;
         size_t es = elem_bytes(f->elem), bytes = f->count * es;

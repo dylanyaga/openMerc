@@ -786,6 +786,23 @@ static const char *const migrations[] = {
         "ALTER TABLE items ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;"
         "ALTER TABLE char_templates ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;"
         "ALTER TABLE item_templates ADD COLUMN tint INTEGER NOT NULL DEFAULT 0;",
+
+        /* 18: a text is its characters up to the end and nothing after it: the leftover bytes some old records kept
+	   behind a name, a reference, a description or a password are not stored any more */
+        "ALTER TABLE characters DROP COLUMN name_tail;"
+        "ALTER TABLE characters DROP COLUMN reference_tail;"
+        "ALTER TABLE characters DROP COLUMN description_tail;"
+        "ALTER TABLE characters DROP COLUMN passwd_tail;"
+        "ALTER TABLE char_templates DROP COLUMN name_tail;"
+        "ALTER TABLE char_templates DROP COLUMN reference_tail;"
+        "ALTER TABLE char_templates DROP COLUMN description_tail;"
+        "ALTER TABLE char_templates DROP COLUMN passwd_tail;"
+        "ALTER TABLE items DROP COLUMN name_tail;"
+        "ALTER TABLE items DROP COLUMN reference_tail;"
+        "ALTER TABLE items DROP COLUMN description_tail;"
+        "ALTER TABLE item_templates DROP COLUMN name_tail;"
+        "ALTER TABLE item_templates DROP COLUMN reference_tail;"
+        "ALTER TABLE item_templates DROP COLUMN description_tail;",
 };
 
 int db_schema_version(void)

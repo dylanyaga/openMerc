@@ -76,7 +76,7 @@ size_t trimmed(const unsigned char *p, size_t n)
 }
 
 /* a record as a TOML table, every field in table order (record_toml leaves the zero ones out): a string as its text
-   up to the NUL plus, if there are leftover bytes after it, <column>_tail with the rest */
+   up to the NUL */
 TomlTable record_table(const unsigned char *rec, const Field *fs, size_t n)
 {
     TomlTable out;
@@ -114,18 +114,9 @@ TomlTable record_table(const unsigned char *rec, const Field *fs, size_t n)
             break;
         }
         case Kind::str: {
-            size_t len = strnlen((const char *)p, f.size), all = trimmed(p, f.size);
-
             v.type = TomlValue::Type::string;
-            v.string.assign((const char *)p, len);
+            v.string.assign((const char *)p, strnlen((const char *)p, f.size));
             out.emplace_back(f.column, v);
-            if (all > len + 1) {
-                TomlValue tail;
-
-                tail.type = TomlValue::Type::string;
-                tail.string.assign((const char *)p + len + 1, all - len - 1);
-                out.emplace_back(std::string(f.column) + "_tail", tail);
-            }
             continue;
         }
         case Kind::raw:
@@ -171,7 +162,7 @@ bool from_toml(const TomlTable &t, unsigned char *rec, const Field *fs, const Re
             }
         }
         if (!f) {
-            continue; /* a _tail, below */
+            continue;
         }
         const TomlValue &v = kv.second;
         unsigned char *p = rec + f->offset;
@@ -192,9 +183,6 @@ bool from_toml(const TomlTable &t, unsigned char *rec, const Field *fs, const Re
         }
         case Kind::str:
             memcpy(p, v.string.data(), v.string.size());
-            if (const TomlValue *tv = toml_find(t, kv.first + "_tail")) {
-                memcpy(p + v.string.size() + 1, tv->string.data(), tv->string.size());
-            }
             break;
         case Kind::raw:
             if (f->row_bytes && f->row_bytes < f->size) {

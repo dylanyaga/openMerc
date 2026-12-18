@@ -164,13 +164,6 @@ Schema::Schema(const RecordField *fields, size_t n)
         }
         order.push_back(f.column);
         shape[f.column] = v;
-        if (f.kind == Kind::str) {
-            TomlValue tail;
-
-            tail.type = TomlValue::Type::string;
-            order.push_back(std::string(f.column) + "_tail");
-            shape[order.back()] = tail;
-        }
     }
     for (size_t i = 0; i < order.size(); i++) {
         position[order[i]] = (int)i;

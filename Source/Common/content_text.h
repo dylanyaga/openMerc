@@ -24,8 +24,7 @@
 bool toml_zero(const TomlValue &v);
 
 /* A record file's text: `comment` (a line starting with #, or empty) then the table's fields in its order. A zero
-   field is left out, except `used`; an empty string whose <key>_tail is not empty is written (the tail follows the
-   end of the text). A number array is one line, an array of rows or strings one row a line. */
+   field is left out, except `used`. A number array is one line, an array of rows or strings one row a line. */
 std::string record_toml(const std::string &comment, const TomlTable &table);
 
 /* the file name part made from a record's name: lower case letters and digits, other runs as "-", at most 30

@@ -24,7 +24,7 @@
 enum class Kind {
     num, /* one number */
     arr, /* an array of numbers (rows when row is set) */
-    str, /* text up to a NUL; the bytes after it are <column>_tail */
+    str, /* text up to a NUL; nothing is kept after it */
     raw  /* bytes (rows of them when row is set) */
 };
 enum class Elem {

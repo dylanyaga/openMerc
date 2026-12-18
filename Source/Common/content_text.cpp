@@ -83,12 +83,7 @@ std::string record_toml(const std::string &comment, const TomlTable &table)
 
     for (const auto &kv : table) {
         if (toml_zero(kv.second) && kv.first != "used") {
-            /* an empty string that has a tail is written: the tail follows its end */
-            const TomlValue *tail = toml_find(table, kv.first + "_tail");
-
-            if (kv.second.type != TomlValue::Type::string || !tail || toml_zero(*tail)) {
-                continue;
-            }
+            continue;
         }
         snprintf(key, sizeof(key), "%-19s = ", kv.first.c_str());
         out += key + value_text(kv.second) + "\n";

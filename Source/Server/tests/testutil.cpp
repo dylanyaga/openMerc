@@ -301,3 +301,20 @@ int main(int argc, char **argv)
     context.applyCommandLine(argc, argv);
     return context.run();
 }
+
+bool add_tail_columns(Db &db)
+{
+    for (const char *table : {"characters", "items", "char_templates", "item_templates"}) {
+        const bool has_passwd = table[0] == 'c'; /* characters, char_templates */
+
+        for (const char *column : {"name", "reference", "description", "passwd"}) {
+            if (column[0] == 'p' && !has_passwd) {
+                continue;
+            }
+            if (!db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN " + column + "_tail BLOB").c_str())) {
+                return false;
+            }
+        }
+    }
+    return true;
+}

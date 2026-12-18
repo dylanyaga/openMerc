@@ -304,8 +304,8 @@ struct Delta {
         stats_env.body.stats.kind = kind;
         merc_StatValue &v = stats_env.body.stats.stat[stats_env.body.stats.stat_count++];
         v.index = index;
-        v.value_count = 6;
-        for (int k = 0; k < 6; k++) {
+        v.value_count = STAT_PARTS;
+        for (int k = 0; k < STAT_PARTS; k++) {
             v.value[k] = values[k];
         }
     }
@@ -432,35 +432,35 @@ struct Delta {
     }
 
     /* ---- the character's changes: several changes of a kind go into one message ---- */
-    /* attribute or skill n, when its six values changed */
+    /* attribute or skill n, when its values changed */
     void stat_changed(unsigned char *a, unsigned char *b, merc_Stats_Kind kind, unsigned char n)
     {
-        if (memcmp(a, b, 6)) {
-            unsigned v[6];
+        if (memcmp(a, b, STAT_PARTS)) {
+            unsigned v[STAT_PARTS];
 
-            for (int k = 0; k < 6; k++) {
+            for (int k = 0; k < STAT_PARTS; k++) {
                 v[k] = b[k];
             }
             add_stat(kind, n, v);
-            mcpy(a, b, 6);
+            mcpy(a, b, STAT_PARTS);
         }
     }
 
-    /* hitpoints, endurance or mana (six values) */
+    /* hitpoints, endurance or mana */
     void power_changed(unsigned short *a, const void *bp, merc_Stats_Kind kind)
     {
-        unsigned short b[6];
+        unsigned short b[STAT_PARTS];
 
         memcpy(b, bp, sizeof(b)); // bp points into the packed struct character
 
-        if (mcmp(a, b, 12)) {
-            unsigned v[6];
+        if (mcmp(a, b, sizeof(b))) {
+            unsigned v[STAT_PARTS];
 
-            for (int k = 0; k < 6; k++) {
+            for (int k = 0; k < STAT_PARTS; k++) {
                 v[k] = b[k];
             }
             add_stat(kind, 0, v);
-            mcpy(a, b, 12);
+            mcpy(a, b, sizeof(b));
         }
     }
 

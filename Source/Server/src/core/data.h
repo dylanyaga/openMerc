@@ -231,17 +231,6 @@ enum CharSound {
     SND_HOSTILE_SPELL = 7, /* Curse or Stun taking hold */
 };
 
-/* the parts of a character's stat (attrib[AT_][], skill[SK_][], hp[], end[],
-   mana[]; see struct character) */
-enum StatPart {
-    ST_BARE = 0,
-    ST_PRESET = 1,
-    ST_MAX = 2,
-    ST_DIFFICULTY = 3,
-    ST_DYNAMIC = 4,
-    ST_TOTAL = 5,
-};
-
 /* the parts of an item's stat bonus (attrib[AT_][], skill[SK_][], hp[], end[],
    mana[]; see struct item) */
 enum ItemBonus {
@@ -278,21 +267,15 @@ struct character {
 
     unsigned short temp; // 321, created from template n
 
-    // character stats: attrib[AT_][], skill[SK_][], hp[], end[], mana[] by StatPart:
-    // [ST_BARE]=bare value, 0=unknown
-    // [ST_PRESET]=preset modifier, is race/npc dependend
-    // [ST_MAX]=race specific maximum
-    // [ST_DIFFICULTY]=race specific difficulty to raise (0=not raisable, 1=easy ... 10=hard)
-    // [ST_DYNAMIC]=dynamic modifier, depends on equipment and spells (this one is currently not used)
-    // [ST_TOTAL]=total value
+    // character stats: attrib[AT_][], skill[SK_][], hp[], end[], mana[] by StatPart (Common/sizes.h)
 
-    unsigned char attrib[MAXATTRIB][6]; // 351
+    unsigned char attrib[MAXATTRIB][STAT_PARTS];
 
-    unsigned short hp[6];   // 363
-    unsigned short end[6];  // 375
-    unsigned short mana[6]; // 387
+    unsigned short hp[STAT_PARTS];
+    unsigned short end[STAT_PARTS];
+    unsigned short mana[STAT_PARTS];
 
-    unsigned char skill[MAXSKILL][6]; // 687
+    unsigned char skill[MAXSKILL][STAT_PARTS];
 
     unsigned char weapon_bonus;
     unsigned char armor_bonus;

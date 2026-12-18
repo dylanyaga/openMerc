@@ -55,73 +55,74 @@ static void draw_stats(void)
 
     for (n = 0; n < MAXATTRIB; n++) {
         app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],
-                                 client().world.pl.attrib[n][5] + client().screen.stat_raised[n]);
-        if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) <=
+                                 client().world.pl.attrib[n][ST_TOTAL] + client().screen.stat_raised[n]);
+        if (attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]) <=
             client().world.pl.points - client().screen.stat_points_used) {
             app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 4 + n * 14), 1, '+');
         }
         if (client().screen.stat_raised[n] > 0) {
             app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 4 + n * 14), 1, '-');
         }
-        if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) != HIGH_VAL) {
-            app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
-                                     attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]));
+        if (attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]) != HIGH_VAL) {
+            app().renderer->xputtext(
+                    PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 4 + n * 14), 1, "%7d",
+                    attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]));
         }
     }
 
     app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 74), 1, "Hitpoints         %3d",
-                             client().world.pl.hp[5] + client().screen.stat_raised[5]);
-    if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]) <=
+                             client().world.pl.hp[ST_TOTAL] + client().screen.stat_raised[5]);
+    if (hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[5]) <=
         client().world.pl.points - client().screen.stat_points_used) {
         app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 74), 1, '+');
     }
     if (client().screen.stat_raised[5] > 0) {
         app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 74), 1, '-');
     }
-    if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]) != HIGH_VAL) {
+    if (hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[5]) != HIGH_VAL) {
         app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 74), 1, "%7d",
-                                 hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[5]));
+                                 hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[5]));
     }
 
     app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 88), 1, "Endurance         %3d",
-                             client().world.pl.end[5] + client().screen.stat_raised[6]);
-    if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]) <=
+                             client().world.pl.end[ST_TOTAL] + client().screen.stat_raised[6]);
+    if (end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[6]) <=
         client().world.pl.points - client().screen.stat_points_used) {
         app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 88), 1, '+');
     }
     if (client().screen.stat_raised[6] > 0) {
         app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 88), 1, '-');
     }
-    if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]) != HIGH_VAL) {
+    if (end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[6]) != HIGH_VAL) {
         app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 88), 1, "%7d",
-                                 end_needed(client().world.pl.end[0] + client().screen.stat_raised[6]));
+                                 end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[6]));
     }
 
     app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 102), 1, "Mana              %3d",
-                             client().world.pl.mana[5] + client().screen.stat_raised[7]);
-    if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]) <=
+                             client().world.pl.mana[ST_TOTAL] + client().screen.stat_raised[7]);
+    if (mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[7]) <=
         client().world.pl.points - client().screen.stat_points_used) {
         app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, 102), 1, '+');
     }
     if (client().screen.stat_raised[7] > 0) {
         app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, 102), 1, '-');
     }
-    if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]) != HIGH_VAL) {
+    if (mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[7]) != HIGH_VAL) {
         app().renderer->xputtext(PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, 102), 1, "%7d",
-                                 mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[7]));
+                                 mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[7]));
     }
 
     for (n = 0; n < client().layout.skill_rows; n++) {
         m = sorted_skill(n + client().screen.skill_pos).nr;
-        if (!client().world.pl.skill[m][0]) {
+        if (!client().world.pl.skill[m][ST_BARE]) {
             app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "unused");
             continue;
         }
         app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%-16.16s  %3d",
                                  sorted_skill(n + client().screen.skill_pos).name,
-                                 client().world.pl.skill[m][5] +
+                                 client().world.pl.skill[m][ST_TOTAL] +
                                          client().screen.stat_raised[n + 8 + client().screen.skill_pos]);
-        if (skill_needed(m, client().world.pl.skill[m][0] +
+        if (skill_needed(m, client().world.pl.skill[m][ST_BARE] +
                                     client().screen.stat_raised[n + 8 + client().screen.skill_pos]) <=
             client().world.pl.points - client().screen.stat_points_used) {
             app().renderer->put_char(PX(UI_STATS, 136), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '+');
@@ -129,11 +130,11 @@ static void draw_stats(void)
         if (client().screen.stat_raised[n + 8 + client().screen.skill_pos] > 0) {
             app().renderer->put_char(PX(UI_STATS, 150), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, '-');
         }
-        if (skill_needed(m, client().world.pl.skill[m][0] +
+        if (skill_needed(m, client().world.pl.skill[m][ST_BARE] +
                                     client().screen.stat_raised[n + 8 + client().screen.skill_pos]) != HIGH_VAL) {
             app().renderer->xputtext(
                     PX(UI_STATS, 162 + client().layout.stat_wide), PY(UI_STATS, ui_row_top(8 + n) + 2), 1, "%7d",
-                    skill_needed(m, client().world.pl.skill[m][0] +
+                    skill_needed(m, client().world.pl.skill[m][ST_BARE] +
                                             client().screen.stat_raised[n + 8 + client().screen.skill_pos]));
         }
     }

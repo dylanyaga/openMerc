@@ -266,16 +266,16 @@ TEST_CASE("rules: raising and lowering a player's values")
     });
     d.add(world.chars[cn].points);
     d.add(world.chars[cn].hp[0]);
-    d.add(world.chars[cn].hp[5]);
+    d.add(world.chars[cn].hp[ST_TOTAL]);
     d.add(world.chars[cn].mana[0]);
-    d.add(world.chars[cn].mana[5]);
+    d.add(world.chars[cn].mana[ST_TOTAL]);
     for (int n = 0; n < 5; n++) {
         d.add(world.chars[cn].attrib[n][0]);
-        d.add(world.chars[cn].attrib[n][5]);
+        d.add(world.chars[cn].attrib[n][ST_TOTAL]);
     }
     for (int n = 0; n < 50; n++) {
         d.add(world.chars[cn].skill[n][0]);
-        d.add(world.chars[cn].skill[n][5]);
+        d.add(world.chars[cn].skill[n][ST_TOTAL]);
     }
     CHECK(d.h == 0x9229f06e4ddb5826ULL);
 }
@@ -1216,7 +1216,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                     REQUIRE(in2);
                     world.items[in2].carried = pl;
                     world.chars[pl].citem = in2;
-                    world.chars[pl].skill[SK_LOCK][5] = (unsigned char)(how == 3 ? 0 : how == 4 ? 40 : 120);
+                    world.chars[pl].skill[SK_LOCK][ST_TOTAL] = (unsigned char)(how == 3 ? 0 : how == 4 ? 40 : 120);
                 }
                 d.add(item_kind(IDR_DOOR).use(Character(how == 6 && i % 2 ? 0 : pl), Item(door)));
                 fold_item(door);
@@ -1826,7 +1826,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
             c.tbuf = c.obuf = nullptr;
         }
     }
-    CHECK(d.h == 87597080975643451ULL);
+    CHECK(d.h == 15599141032498981115ULL);
 }
 
 TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
@@ -1980,7 +1980,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 5755372920050548121ULL);
+    CHECK(d.h == 9442587747855751365ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2060,16 +2060,16 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                            (r.next(25) == 0 ? CF_STONED : 0);
                 for (int sk : {SK_REST, SK_REGEN, SK_MEDIT}) {
                     ch.skill[sk][0] = r.next(3) ? r.range(1, 120) : 0;
-                    ch.skill[sk][5] = r.range(0, 250);
+                    ch.skill[sk][ST_TOTAL] = r.range(0, 250);
                 }
-                ch.hp[5] = r.range(10, 999);
-                ch.end[5] = r.range(10, 999);
-                ch.mana[5] = r.range(10, 999);
-                ch.a_hp = may_die ? r.range(0, 4000) : r.range(ch.hp[5] * 500 + 2000, ch.hp[5] * 1100);
-                ch.a_end = r.next(3) == 0 ? r.range(0, 3000) : r.range(0, ch.end[5] * 1100);
-                ch.a_mana = r.next(3) == 0 ? r.range(0, 3000) : r.range(0, ch.mana[5] * 1100);
-                if (!may_die && r.next(4) == 0) { /* just below "awake": a_hp < hp[5] * 900 */
-                    ch.a_hp = ch.hp[5] * 900 - r.range(0, ch.hp[5] * 2);
+                ch.hp[ST_TOTAL] = r.range(10, 999);
+                ch.end[ST_TOTAL] = r.range(10, 999);
+                ch.mana[ST_TOTAL] = r.range(10, 999);
+                ch.a_hp = may_die ? r.range(0, 4000) : r.range(ch.hp[ST_TOTAL] * 500 + 2000, ch.hp[ST_TOTAL] * 1100);
+                ch.a_end = r.next(3) == 0 ? r.range(0, 3000) : r.range(0, ch.end[ST_TOTAL] * 1100);
+                ch.a_mana = r.next(3) == 0 ? r.range(0, 3000) : r.range(0, ch.mana[ST_TOTAL] * 1100);
+                if (!may_die && r.next(4) == 0) { /* just below "awake": a_hp < hp[ST_TOTAL] * 900 */
+                    ch.a_hp = ch.hp[ST_TOTAL] * 900 - r.range(0, ch.hp[ST_TOTAL] * 2);
                 }
                 if (r.next(5) == 0) { /* "exhausted" is a_end < 1500 */
                     ch.a_end = r.range(1498, 1502);
@@ -2176,7 +2176,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 18028307826868301972ULL);
+    CHECK(d.h == 10919546508569700606ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")
@@ -2221,9 +2221,9 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             ch.flags &= ~(unsigned long long)(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG | CF_UNDEAD | CF_STONED);
             for (int sk : {SK_REST, SK_REGEN, SK_MEDIT}) {
                 ch.skill[sk][0] = 50;
-                ch.skill[sk][5] = 120;
+                ch.skill[sk][ST_TOTAL] = 120;
             }
-            ch.hp[5] = ch.end[5] = ch.mana[5] = 500;
+            ch.hp[ST_TOTAL] = ch.end[ST_TOTAL] = ch.mana[ST_TOTAL] = 500;
             ch.a_hp = 100000;
             ch.a_end = 1000;
             ch.a_mana = 1000;
@@ -2368,7 +2368,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
     for (int light = 0; light < 300; light += 3) {
         for (int pc : {0, 1, 5, 9, 10, 11, 100, 150, 151, 255}) {
             for (int infra = 0; infra < 2; infra++) {
-                world.chars[probe].skill[SK_PERCEPT][5] = pc;
+                world.chars[probe].skill[SK_PERCEPT][ST_TOTAL] = pc;
                 world.chars[probe].flags = infra ? CF_INFRARED : 0;
                 d.add(Character(probe).light_seen(light));
             }
@@ -2423,7 +2423,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
                     world.chars[cn].flags |= f;
                 }
             }
-            world.chars[cn].skill[SK_PERCEPT][5] = r.next(3) ? r.range(0, 255) : r.range(0, 12);
+            world.chars[cn].skill[SK_PERCEPT][ST_TOTAL] = r.next(3) ? r.range(0, 255) : r.range(0, 12);
             world.globals->dlight = r.next(3) ? r.range(0, 256) : 0;
             for (int co : near) {
                 struct character them = world.chars[co];
@@ -2443,7 +2443,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
                         world.chars[co].used = USE_NONACTIVE;
                     }
                     world.chars[co].mode = r.next(3);
-                    world.chars[co].skill[SK_STEALTH][5] = r.next(2) ? r.range(0, 255) : 0;
+                    world.chars[co].skill[SK_STEALTH][ST_TOTAL] = r.next(2) ? r.range(0, 255) : 0;
                     world.map[m].light = r.next(3) ? r.range(0, 100) : 0;
                 }
                 int v = Character(cn).sees(Character(co));

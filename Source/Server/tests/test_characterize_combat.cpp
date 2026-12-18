@@ -67,12 +67,12 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                 struct character &a = world.chars[cn];
                 struct character &v = world.chars[co];
                 for (int sk : {SK_HAND, SK_KARATE, SK_SWORD, SK_DAGGER, SK_AXE, SK_STAFF, SK_TWOHAND}) {
-                    a.skill[sk][5] = r.range(0, 120);
-                    v.skill[sk][5] = r.range(0, 120);
+                    a.skill[sk][ST_TOTAL] = r.range(0, 120);
+                    v.skill[sk][ST_TOTAL] = r.range(0, 120);
                 }
                 if (r.next(4) == 0) { /* even fighters */
                     for (int sk : {SK_HAND, SK_KARATE, SK_SWORD, SK_DAGGER, SK_AXE, SK_STAFF, SK_TWOHAND}) {
-                        v.skill[sk][5] = a.skill[sk][5];
+                        v.skill[sk][ST_TOTAL] = a.skill[sk][ST_TOTAL];
                     }
                 }
                 if (r.next(3)) { /* face to face, or from the side or back */
@@ -90,9 +90,9 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                     v.spell[r.next(20)] = shield;
                 }
                 a.weapon = r.range(0, 60);
-                a.attrib[AT_STREN][5] = r.range(0, 120);
+                a.attrib[AT_STREN][ST_TOTAL] = r.range(0, 120);
                 v.armor = r.range(0, 40);
-                v.a_hp = r.next(4) == 0 ? r.range(0, 20000) : v.hp[5] * 1000;
+                v.a_hp = r.next(4) == 0 ? r.range(0, 20000) : v.hp[ST_TOTAL] * 1000;
                 v.luck = r.next(3) == 0 ? r.range(-3000, 3000) : 0;
                 a.luck = r.next(3) == 0 ? r.range(-3000, 0) : 0;
                 v.dir = r.range(1, 8);
@@ -104,7 +104,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                 world.globals->flags =
                         (world.globals->flags & ~GF_MAYHEM) | (r.next(6) == 0 ? (unsigned)GF_MAYHEM : 0u);
                 a.skill[SK_SURROUND][0] = r.next(2) ? r.range(1, 50) : 0;
-                a.skill[SK_SURROUND][5] = r.range(0, 120);
+                a.skill[SK_SURROUND][ST_TOTAL] = r.range(0, 120);
                 a.current_enemy = r.next(2) ? co : 0;
                 /* the neighbours: some attack cn */
                 int m = a.x + a.y * MAPX;
@@ -128,7 +128,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                 fold_char(d, cn);
                 fold_char(d, co);
                 for (int cc : around) {
-                    surround += world.chars[cc].a_hp != world.chars[cc].hp[5] * 1000;
+                    surround += world.chars[cc].a_hp != world.chars[cc].hp[ST_TOTAL] * 1000;
                     fold_char(d, cc);
                 }
                 d.add((long long)world.map[v.x + v.y * MAPX].flags);
@@ -176,7 +176,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
                 c.kindred = (c.kindred & ~KIN_PURPLE) | (r.next(2) ? KIN_PURPLE : 0);
                 c.attack_cn = r.next(2) ? x : 0;
                 for (int sk : {SK_HAND, SK_KARATE, SK_SWORD}) {
-                    c.skill[sk][5] = r.range(1, 120);
+                    c.skill[sk][ST_TOTAL] = r.range(1, 120);
                 }
             }
             world.chars[x].skill[SK_MEDIT][0] = r.next(2) ? 0 : 10;
@@ -228,7 +228,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
     CHECK(misses > 100);
     CHECK(deaths > 10);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 8897227604662121756ULL);
+    CHECK(d.h == 14598035022426888392ULL);
 }
 
 TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
@@ -438,7 +438,7 @@ TEST_CASE("rules: hurting one's master earns nothing; a player never serves")
             world.chars[attacker].data[CHD_MASTER] = master;
             world.chars[master].flags &= ~(unsigned long long)(CF_IMMORTAL | CF_BODY);
             world.chars[master].armor = 0;
-            world.chars[master].hp[5] = 500;
+            world.chars[master].hp[ST_TOTAL] = 500;
             world.chars[master].a_hp = 400000;
             world.chars[master].luck = 0;
             world.chars[attacker].points = world.chars[attacker].points_tot = 0;
@@ -474,12 +474,12 @@ TEST_CASE("rules: a player's bad luck in a fight, on either side, at its edges")
                         world.chars[c].x = plain % MAPX + (c == co);
                         world.chars[c].y = plain / MAPX;
                         world.chars[c].flags &= ~(unsigned long long)(CF_IMMORTAL | CF_BODY | CF_GOD);
-                        world.chars[c].hp[5] = 500;
+                        world.chars[c].hp[ST_TOTAL] = 500;
                         world.chars[c].a_hp = 400000;
                         world.chars[c].armor = 0;
                         world.chars[c].attack_cn = 0;
-                        world.chars[c].skill[SK_HAND][5] = r.range(20, 80);
-                        world.chars[c].skill[SK_SURROUND][5] = 0;
+                        world.chars[c].skill[SK_HAND][ST_TOTAL] = r.range(20, 80);
+                        world.chars[c].skill[SK_SURROUND][ST_TOTAL] = 0;
                         world.chars[c].luck = 0;
                     }
                     world.chars[player].luck = luck;
@@ -518,12 +518,12 @@ TEST_CASE("rules: a player's weapon wears when it hits, an NPC's doesn't")
                     world.chars[c].x = plain % MAPX + (c == victim);
                     world.chars[c].y = plain / MAPX;
                     world.chars[c].flags &= ~(unsigned long long)(CF_IMMORTAL | CF_BODY | CF_GOD);
-                    world.chars[c].hp[5] = 500;
+                    world.chars[c].hp[ST_TOTAL] = 500;
                     world.chars[c].a_hp = 400000;
                     world.chars[c].armor = 0;
                     world.chars[c].attack_cn = 0;
                 }
-                world.chars[cn].skill[SK_HAND][5] = 90;
+                world.chars[cn].skill[SK_HAND][ST_TOTAL] = 90;
                 Character(cn).attack(Character(victim), 0);
                 d.add(sword->current_damage);
             }
@@ -761,7 +761,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     CHECK(kept > 30);
     CHECK(dropped > 30);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 3678769573243185235ULL);
+    CHECK(d.h == 233459881136727385ULL);
 }
 
 TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in "
@@ -913,7 +913,7 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
         world.items[in].used = USE_EMPTY;
     }
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 11225014577078304150ULL);
+    CHECK(d.h == 6989775694910962684ULL);
 }
 
 TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; "
@@ -992,11 +992,11 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
                 if (co) {
                     world.chars[co].current_enemy = r.next(4) ? cn : 0;
                     world.chars[co].attack_cn = r.next(4) ? cn : 0;
-                    world.chars[co].skill[SK_PERCEPT][5] = r.range(1, 120); /* [5] is at least 1 in the game */
+                    world.chars[co].skill[SK_PERCEPT][ST_TOTAL] = r.range(1, 120); /* [5] is at least 1 in the game */
                 }
             }
             c.escape_timer = r.next(4) == 0 ? r.range(1, 18) : 0;
-            c.skill[SK_STEALTH][5] = r.range(0, 120);
+            c.skill[SK_STEALTH][ST_TOTAL] = r.range(0, 120);
             if (c.enemy[0] == cn || c.enemy[1] == cn || c.enemy[2] == cn || c.enemy[3] == cn) {
                 continue; /* fleeing from oneself: not a case the game has */
             }
@@ -1013,7 +1013,7 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
             int in = STATS_ITEM1 + round;
             craft_item(in, r, 1, IF_TAKE | wp[round % 6]);
             for (int sk : {SK_HAND, SK_KARATE, SK_SWORD, SK_DAGGER, SK_AXE, SK_STAFF, SK_TWOHAND}) {
-                world.chars[cn].skill[sk][5] = r.range(0, 120);
+                world.chars[cn].skill[sk][ST_TOTAL] = r.range(0, 120);
             }
             world.chars[cn].worn[WN_RHAND] = round % 7 == 6 ? 0 : in;
             d.add(Character(cn).fight_skill());
@@ -1034,7 +1034,7 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
                 world.items[in].carried = co;
                 world.chars[co].item[n] = in;
             }
-            world.chars[pa].skill[SK_SENSE][5] = r.range(0, 200);
+            world.chars[pa].skill[SK_SENSE][ST_TOTAL] = r.range(0, 200);
             Character(pa).sense_corpse(Character(co), "You see %s.\n");
             la.fold(d);
             for (int n = 0; n < 3; n++) {
@@ -1046,5 +1046,5 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
     d.add((long long)std::hash<std::string>()(err));
     d.add(random());
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 1720044405289743256ULL);
+    CHECK(d.h == 12044132239468258384ULL);
 }

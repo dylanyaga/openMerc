@@ -787,8 +787,8 @@ merc_Envelope stat_message(merc_Stats_Kind kind, unsigned index)
     e.body.stats.kind = kind;
     e.body.stats.stat_count = 1;
     e.body.stats.stat[0].index = index;
-    e.body.stats.stat[0].value_count = 6;
-    for (int m = 0; m < 6; m++) {
+    e.body.stats.stat[0].value_count = STAT_PARTS;
+    for (int m = 0; m < STAT_PARTS; m++) {
         e.body.stats.stat[0].value[m] = 1 + m;
     }
     return e;
@@ -849,20 +849,20 @@ TEST_CASE("protocol: an attribute or skill number at the end of its array is ref
     feed_message(stat_message(merc_Stats_Kind_SKILL, 0xffffffffu));
     CHECK(memcmp(before, &client().world.pl, sizeof(before)) == 0);
     feed_message(stat_message(merc_Stats_Kind_SKILL, MAXSKILL - 1));
-    CHECK(client().world.pl.skill[MAXSKILL - 1][0] == 1);
-    CHECK(client().world.pl.skill[MAXSKILL - 1][5] == 6);
+    CHECK(client().world.pl.skill[MAXSKILL - 1][ST_BARE] == 1);
+    CHECK(client().world.pl.skill[MAXSKILL - 1][ST_TOTAL] == 5);
     feed_message(stat_message(merc_Stats_Kind_ATTRIBUTE, 4));
-    CHECK(client().world.pl.attrib[4][0] == 1);
+    CHECK(client().world.pl.attrib[4][ST_BARE] == 1);
 
-    /* a value list that is not six long is left alone */
+    /* a value list that is not five long is left alone */
     merc_Envelope e = stat_message(merc_Stats_Kind_HP, 0);
-    e.body.stats.stat[0].value_count = 5;
+    e.body.stats.stat[0].value_count = 4;
     memset(&client().world.pl, 0, sizeof(client().world.pl));
     feed_message(e);
-    CHECK(client().world.pl.hp[0] == 0);
-    e.body.stats.stat[0].value_count = 6;
+    CHECK(client().world.pl.hp[ST_BARE] == 0);
+    e.body.stats.stat[0].value_count = STAT_PARTS;
     feed_message(e);
-    CHECK(client().world.pl.hp[0] == 1);
+    CHECK(client().world.pl.hp[ST_BARE] == 1);
 }
 
 TEST_CASE("protocol: a tile number at the end of the map is refused")
@@ -1073,7 +1073,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
                 e.body.stats.stat_count = (pb_size_t)(1 + next() % 3);
                 for (unsigned k = 0; k < e.body.stats.stat_count; k++) {
                     e.body.stats.stat[k].index = number() % (MAXSKILL + 3);
-                    e.body.stats.stat[k].value_count = next() % 8 == 0 ? 3 : 6;
+                    e.body.stats.stat[k].value_count = next() % 8 == 0 ? 3 : STAT_PARTS;
                     for (unsigned m = 0; m < e.body.stats.stat[k].value_count; m++) {
                         e.body.stats.stat[k].value[m] = number();
                     }
@@ -1225,7 +1225,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "04c5c93523f31365");
+    CHECK(std::string(hex) == "2daff6e9377ddb6e");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

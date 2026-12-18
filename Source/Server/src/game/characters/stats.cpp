@@ -71,18 +71,9 @@ void settle_magic(Character c)
     }
 }
 
-/* the dynamic parts and the values built from the items start at nothing */
+/* the values built from the items start at nothing */
 void clear_dynamic(Character c)
 {
-    for (int n = 0; n < MAXATTRIB; n++) {
-        c->attrib[n][ST_DYNAMIC] = 0;
-    }
-    c->hp[ST_DYNAMIC] = 0;
-    c->end[ST_DYNAMIC] = 0;
-    c->mana[ST_DYNAMIC] = 0;
-    for (int n = 0; n < MAXSKILL; n++) {
-        c->skill[n][ST_DYNAMIC] = 0;
-    }
     c->armor = 0;
     c->weapon = 0;
     c->gethit_dam = 0;

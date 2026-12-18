@@ -1742,7 +1742,7 @@ TEST_CASE("the server's rules for a record file")
     CHECK(record_error("used = 1\nname = \"Bob\"\n", c, nc) == "");
     CHECK(record_error("nonsense = 1\n", c, nc) == "unknown key nonsense");
     CHECK(record_error("sprite = \"x\"\n", c, nc) == "sprite: expected a number");
-    CHECK(record_error("attrib = [1, 2]\n", c, nc) == "attrib: expected 30 numbers");
+    CHECK(record_error("attrib = [1, 2]\n", c, nc) == "attrib: expected 25 numbers");
     CHECK(record_error("name = \"" + std::string(41, 'a') + "\"\n", c, nc) ==
           "name: expected a string of at most 40 bytes");
     CHECK(record_error("name = \"Bob\"\nname_tail = \"aaa\"\n", c, nc) ==

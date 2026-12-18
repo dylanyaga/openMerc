@@ -289,37 +289,37 @@ static int sv_message(unsigned char *buf)
             const merc_StatValue &v = st.stat[k];
             unsigned n = v.index;
 
-            if (v.value_count != 6) {
+            if (v.value_count != STAT_PARTS) {
                 continue;
             }
             switch (sent_value(st.kind)) {
             case merc_Stats_Kind_ATTRIBUTE:
                 if (n < 5) {
-                    for (int m = 0; m < 6; m++) {
+                    for (int m = 0; m < STAT_PARTS; m++) {
                         client().world.pl.attrib[n][m] = (unsigned char)v.value[m];
                     }
                 }
                 break;
             case merc_Stats_Kind_SKILL:
                 if (n < (unsigned)MAXSKILL) {
-                    for (int m = 0; m < 6; m++) {
+                    for (int m = 0; m < STAT_PARTS; m++) {
                         client().world.pl.skill[n][m] = (unsigned char)v.value[m];
                     }
                     sort_skills();
                 }
                 break;
             case merc_Stats_Kind_HP:
-                for (int m = 0; m < 6; m++) {
+                for (int m = 0; m < STAT_PARTS; m++) {
                     client().world.pl.hp[m] = (unsigned short)v.value[m];
                 }
                 break;
             case merc_Stats_Kind_ENDURANCE:
-                for (int m = 0; m < 6; m++) {
+                for (int m = 0; m < STAT_PARTS; m++) {
                     client().world.pl.end[m] = (short)v.value[m];
                 }
                 break;
             case merc_Stats_Kind_MANA:
-                for (int m = 0; m < 6; m++) {
+                for (int m = 0; m < STAT_PARTS; m++) {
                     client().world.pl.mana[m] = (short)v.value[m];
                 }
                 break;

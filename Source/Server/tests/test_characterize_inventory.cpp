@@ -426,7 +426,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             } else if (r.next(2)) {
                 stand(pa, world.chars[co].x + 3, world.chars[co].y);
             }
-            p.skill[SK_BARTER][5] = r.range(0, 250);
+            p.skill[SK_BARTER][ST_TOTAL] = r.range(0, 250);
             p.gold = r.next(4) == 0 ? r.range(0, 1000) : r.range(0, 10000000);
             int in = STATS_ITEM1 + round % 600;
             int k = r.next(4);
@@ -483,7 +483,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
     }
     for (int opr = 0; opr < 3000; opr += 7) {
         for (int b = 0; b < 256; b += 3) {
-            world.chars[pa].skill[SK_BARTER][5] = b;
+            world.chars[pa].skill[SK_BARTER][ST_TOTAL] = b;
             d.add(Shop::barter(Character(pa), opr, 0));
             d.add(Shop::barter(Character(pa), opr, 1));
         }
@@ -723,7 +723,7 @@ TEST_CASE("rules: looking at items: condition, comparing, build mode, gods, tomb
             int in;
             int where = r.next(4);
             int lent = -1;
-            p.skill[SK_SENSE][5] = r.next(2) ? 250 : 0;
+            p.skill[SK_SENSE][ST_TOTAL] = r.next(2) ? 250 : 0;
             if (where == 0) { /* a world item: near, far, or lent into the inventory */
                 in = r.next(3) == 0 ? special[r.next((int)special.size())] : items[r.next((int)items.size())];
                 if (world.items[in].flags & IF_LOOKSPECIAL && r.next(2)) {
@@ -884,7 +884,7 @@ TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, me
                       (r.next(8) == 0 ? CF_IMP : 0) | (r.next(6) == 0 ? CF_INVISIBLE : 0) |
                       (r.next(6) == 0 ? CF_SHUTUP : 0);
             p.data[CHD_SAYCOUNT] = r.next(10) == 0 ? MAXSAY - CNTSAY + r.next(2) : 0;
-            p.skill[SK_BARTER][5] = r.range(0, 200);
+            p.skill[SK_BARTER][ST_TOTAL] = r.range(0, 200);
             if (r.next(3) == 0) {
                 int in = STATS_ITEM1 + round % 100;
                 trade_item(in, r);

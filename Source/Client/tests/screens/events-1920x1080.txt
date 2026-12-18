@@ -1,6 +1,6 @@
 s0 cursor 1
 s33 file-dialog save New Account.moa
-s70 send fe 13 00 0a 11 08 01 10 80 9e 08 18 01 20 4e 42 05 73 65 63 72 65
+s70 send fe 13 00 0a 11 08 01 10 80 a0 08 18 01 20 4e 42 05 73 65 63 72 65
 s70 send fe 08 00 1a 06 08 c8 b8 e3 f0 06
 file merc.dat 85109 bytes 3796713e7bfc4cca
 file test.moa 533 bytes 9a8e69302252a21d

@@ -159,6 +159,49 @@ TEST_CASE("db: a world from before the dropped columns loses them: the text left
     CHECK(dead.integer(0) == 0);
 }
 
+TEST_CASE("db: a world from before the stats had five parts loses the unused fifth of every stat")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    for (const char *table : {"characters", "char_templates"}) {
+        /* one row of zeros and empty texts, then the old six-part stats */
+        std::string names, values;
+        {
+            Stmt cols(db, (std::string("SELECT name, type FROM pragma_table_info('") + table + "')").c_str());
+
+            while (cols.step()) {
+                names += (names.empty() ? "" : ",") + cols.text(0);
+                values += std::string(values.empty() ? "" : ",") + (cols.text(1) == "TEXT"   ? "''"
+                                                                    : cols.text(1) == "BLOB" ? "X''"
+                                                                                             : "0");
+            }
+        }
+        REQUIRE(db.exec((std::string("INSERT INTO ") + table + " (" + names + ") VALUES (" + values + ")").c_str()));
+        REQUIRE(db.exec((std::string("UPDATE ") + table +
+                         " SET attrib = '[[1,2,3,4,0,5],[6,7,8,9,0,10]]', hp = '[11,12,13,14,0,15]',"
+                         " endurance = '[16,17,18,19,0,20]', mana = '[21,22,23,24,0,25]',"
+                         " skill = '[[26,27,28,29,0,30]]'")
+                                .c_str()));
+    }
+    REQUIRE(db.set_user_version(20));
+    REQUIRE(db_migrate(db, msg));
+    CHECK(db.user_version() == db_schema_version());
+    for (const char *table : {"characters", "char_templates"}) {
+        Stmt st(db, (std::string("SELECT attrib, hp, endurance, mana, skill FROM ") + table).c_str());
+
+        REQUIRE(st.step());
+        CHECK(st.text(0) == "[[1,2,3,4,5],[6,7,8,9,10]]");
+        CHECK(st.text(1) == "[11,12,13,14,15]");
+        CHECK(st.text(2) == "[16,17,18,19,20]");
+        CHECK(st.text(3) == "[21,22,23,24,25]");
+        CHECK(st.text(4) == "[[26,27,28,29,30]]");
+    }
+}
+
 TEST_CASE("cli: migrate creates world.db in the data directory")
 {
     TempDir d;

@@ -32,7 +32,7 @@ merc_Envelope hello()
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_hello_tag;
     e.body.hello.protocol_version = merc_Protocol_PROTOCOL_VERSION;
-    e.body.hello.client_build = 0x020F00;
+    e.body.hello.client_build = 0x021000;
     e.body.hello.new_character = false;
     e.body.hello.race = 3;
     e.body.hello.cn = 4711;
@@ -60,7 +60,7 @@ TEST_CASE("envelope: a Hello is framed with its marker and length and reads back
     REQUIRE(envelope_decode(buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER, out));
     CHECK(out.which_body == merc_Envelope_hello_tag);
     CHECK(out.body.hello.protocol_version == (unsigned)merc_Protocol_PROTOCOL_VERSION);
-    CHECK(out.body.hello.client_build == 0x020F00);
+    CHECK(out.body.hello.client_build == 0x021000);
     CHECK(out.body.hello.new_character == false);
     CHECK(out.body.hello.race == 3);
     CHECK(out.body.hello.cn == 4711);
@@ -105,7 +105,7 @@ TEST_CASE("envelope: every message of the login reads back")
     e.body.login_result.queue_priority = 11;
     e.body.login_result.exit_reason = 12;
     strcpy(e.body.login_result.text, "wait");
-    e.body.login_result.server_version = 0x020F00;
+    e.body.login_result.server_version = 0x021000;
     e.body.login_result.unique_id = 99;
     n = envelope_encode(e, SV_PROTO, buf, sizeof(buf));
     REQUIRE(n);
@@ -119,7 +119,7 @@ TEST_CASE("envelope: every message of the login reads back")
     CHECK(out.body.login_result.queue_priority == 11);
     CHECK(out.body.login_result.exit_reason == 12);
     CHECK(std::string(out.body.login_result.text) == "wait");
-    CHECK(out.body.login_result.server_version == 0x020F00);
+    CHECK(out.body.login_result.server_version == 0x021000);
     CHECK(out.body.login_result.unique_id == 99);
 }
 

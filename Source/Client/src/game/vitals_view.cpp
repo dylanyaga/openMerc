@@ -26,11 +26,11 @@ static void draw_vitals(void)
 {
     // display info-texts
     app().renderer->xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 4), 1, "Hitpoints         %3d %3d", client().world.pl.a_hp,
-                             client().world.pl.hp[5]);
+                             client().world.pl.hp[ST_TOTAL]);
     app().renderer->xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 18), 1, "Endurance         %3d %3d",
-                             client().world.pl.a_end, client().world.pl.end[5]);
+                             client().world.pl.a_end, client().world.pl.end[ST_TOTAL]);
     app().renderer->xputtext(PX(UI_VITALS, 5), PY(UI_VITALS, 32), 1, "Mana              %3d %3d",
-                             client().world.pl.a_mana, client().world.pl.mana[5]);
+                             client().world.pl.a_mana, client().world.pl.mana[ST_TOTAL]);
 }
 
 const Panel vitals_panel = {UI_VITALS, nullptr, draw_vitals};

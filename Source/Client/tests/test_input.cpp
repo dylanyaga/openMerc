@@ -114,13 +114,13 @@ void fill_world(int held)
         pl.worn[n] = next(2) ? 0 : 200 + n;
     }
     for (int n = 0; n < MAXSKILL; n++) {
-        pl.skill[n][0] = next(2) ? 0 : 1 + next(60);
-        pl.skill[n][5] = 1;
+        pl.skill[n][ST_BARE] = next(2) ? 0 : 1 + next(60);
+        pl.skill[n][ST_TOTAL] = 1;
     }
     for (int n = 0; n < 5; n++) {
-        pl.attrib[n][0] = 10 + n;
+        pl.attrib[n][ST_BARE] = 10 + n;
     }
-    pl.hp[0] = pl.end[0] = pl.mana[0] = 10;
+    pl.hp[ST_BARE] = pl.end[ST_BARE] = pl.mana[ST_BARE] = 10;
     pl.gold = 123456;
     pl.citem = held;
     memset(&client().world.shop, 0, sizeof(client().world.shop));

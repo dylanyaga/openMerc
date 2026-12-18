@@ -76,42 +76,42 @@ static void draw_character(void)
                 PX(UI_CHAR, client().layout.cg.text_x + (client().layout.cg.text_w - strlen(tmp) * 6) / 2),
                 PY(UI_CHAR, client().layout.cg.top_name_y), 1, "%s", tmp);
 
-        if (client().world.pl.hp[5] > 0) {
-            n = min(124, client().world.pl.hp[5] * 62 / client().world.pl.hp[5]);
+        if (client().world.pl.hp[ST_TOTAL] > 0) {
+            n = min(124, client().world.pl.hp[ST_TOTAL] * 62 / client().world.pl.hp[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(0, n, COL_BLUE);
 
-        if (client().world.pl.hp[5] > 0) {
-            n = min(124, client().world.pl.a_hp * 62 / client().world.pl.hp[5]);
+        if (client().world.pl.hp[ST_TOTAL] > 0) {
+            n = min(124, client().world.pl.a_hp * 62 / client().world.pl.hp[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(0, n, COL_GREEN);
 
-        if (client().world.pl.end[5] > 0) {
-            n = min(124, client().world.pl.end[5] * 62 / client().world.pl.end[5]);
+        if (client().world.pl.end[ST_TOTAL] > 0) {
+            n = min(124, client().world.pl.end[ST_TOTAL] * 62 / client().world.pl.end[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(1, n, COL_BLUE);
-        if (client().world.pl.end[5] > 0) {
-            n = min(124, client().world.pl.a_end * 62 / client().world.pl.end[5]);
+        if (client().world.pl.end[ST_TOTAL] > 0) {
+            n = min(124, client().world.pl.a_end * 62 / client().world.pl.end[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(1, n, COL_GREEN);
 
-        if (client().world.pl.mana[5] > 0) {
-            n = min(124, client().world.pl.mana[5] * 62 / client().world.pl.mana[5]);
+        if (client().world.pl.mana[ST_TOTAL] > 0) {
+            n = min(124, client().world.pl.mana[ST_TOTAL] * 62 / client().world.pl.mana[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(2, n, COL_BLUE);
 
-        if (client().world.pl.mana[5] > 0) {
-            n = min(124, client().world.pl.a_mana * 62 / client().world.pl.mana[5]);
+        if (client().world.pl.mana[ST_TOTAL] > 0) {
+            n = min(124, client().world.pl.a_mana * 62 / client().world.pl.mana[ST_TOTAL]);
         } else {
             n = 0;
         }
@@ -190,41 +190,41 @@ static void draw_character(void)
                    client().layout.cg.text_x + (client().layout.cg.text_w - strlen(client().world.look.name) * 6) / 2),
                 PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.look.name);
 
-        if (client().world.pl.hp[5]) {
-            n = min(124, client().world.look.hp * 62 / client().world.pl.hp[5]);
+        if (client().world.pl.hp[ST_TOTAL]) {
+            n = min(124, client().world.look.hp * 62 / client().world.pl.hp[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(0, n, COL_BLUE);
 
-        if (client().world.pl.hp[5]) {
-            n = min(124, client().world.look.a_hp * 62 / client().world.pl.hp[5]);
+        if (client().world.pl.hp[ST_TOTAL]) {
+            n = min(124, client().world.look.a_hp * 62 / client().world.pl.hp[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(0, n, COL_RED);
 
-        if (client().world.pl.end[5]) {
-            n = min(124, client().world.look.end * 62 / client().world.pl.end[5]);
+        if (client().world.pl.end[ST_TOTAL]) {
+            n = min(124, client().world.look.end * 62 / client().world.pl.end[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(1, n, COL_BLUE);
-        if (client().world.pl.end[5]) {
-            n = min(124, client().world.look.a_end * 62 / client().world.pl.end[5]);
+        if (client().world.pl.end[ST_TOTAL]) {
+            n = min(124, client().world.look.a_end * 62 / client().world.pl.end[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(1, n, COL_RED);
 
-        if (client().world.pl.mana[5]) {
-            n = min(124, client().world.look.mana * 62 / client().world.pl.mana[5]);
+        if (client().world.pl.mana[ST_TOTAL]) {
+            n = min(124, client().world.look.mana * 62 / client().world.pl.mana[ST_TOTAL]);
         } else {
             n = 0;
         }
         vital_bar(2, n, COL_BLUE);
-        if (client().world.pl.mana[5]) {
-            n = min(124, client().world.look.a_mana * 62 / client().world.pl.mana[5]);
+        if (client().world.pl.mana[ST_TOTAL]) {
+            n = min(124, client().world.look.a_mana * 62 / client().world.pl.mana[ST_TOTAL]);
         } else {
             n = 0;
         }

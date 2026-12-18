@@ -837,6 +837,40 @@ static const char *const migrations[] = {
         "ALTER TABLE globals DROP COLUMN online_per_hour;"
         "ALTER TABLE globals DROP COLUMN uptime_per_hour;"
         "ALTER TABLE globals DROP COLUMN max_online_per_hour;",
+
+        /* 21: a stat has five parts, not six: the unused fifth (the "dynamic" one, always 0) is taken out of the
+	   attributes, skills, hitpoints, endurance and mana of the characters and the character templates (the total
+	   was the sixth, it is the fifth now) */
+        "UPDATE characters SET attrib = (SELECT json_group_array(json_array(json_extract(v, '$[0]'), json_extract(v, "
+        "'$[1]'), "
+        "json_extract(v, '$[2]'), json_extract(v, '$[3]'), json_extract(v, '$[5]'))) "
+        "FROM (SELECT value AS v FROM json_each(characters.attrib) ORDER BY key));"
+        "UPDATE characters SET skill = (SELECT json_group_array(json_array(json_extract(v, '$[0]'), json_extract(v, "
+        "'$[1]'), "
+        "json_extract(v, '$[2]'), json_extract(v, '$[3]'), json_extract(v, '$[5]'))) "
+        "FROM (SELECT value AS v FROM json_each(characters.skill) ORDER BY key));"
+        "UPDATE characters SET hp = json_array(json_extract(hp, '$[0]'), json_extract(hp, '$[1]'), "
+        "json_extract(hp, '$[2]'), json_extract(hp, '$[3]'), json_extract(hp, '$[5]'));"
+        "UPDATE characters SET endurance = json_array(json_extract(endurance, '$[0]'), json_extract(endurance, "
+        "'$[1]'), "
+        "json_extract(endurance, '$[2]'), json_extract(endurance, '$[3]'), json_extract(endurance, '$[5]'));"
+        "UPDATE characters SET mana = json_array(json_extract(mana, '$[0]'), json_extract(mana, '$[1]'), "
+        "json_extract(mana, '$[2]'), json_extract(mana, '$[3]'), json_extract(mana, '$[5]'));"
+        "UPDATE char_templates SET attrib = (SELECT json_group_array(json_array(json_extract(v, '$[0]'), "
+        "json_extract(v, '$[1]'), "
+        "json_extract(v, '$[2]'), json_extract(v, '$[3]'), json_extract(v, '$[5]'))) "
+        "FROM (SELECT value AS v FROM json_each(char_templates.attrib) ORDER BY key));"
+        "UPDATE char_templates SET skill = (SELECT json_group_array(json_array(json_extract(v, '$[0]'), "
+        "json_extract(v, '$[1]'), "
+        "json_extract(v, '$[2]'), json_extract(v, '$[3]'), json_extract(v, '$[5]'))) "
+        "FROM (SELECT value AS v FROM json_each(char_templates.skill) ORDER BY key));"
+        "UPDATE char_templates SET hp = json_array(json_extract(hp, '$[0]'), json_extract(hp, '$[1]'), "
+        "json_extract(hp, '$[2]'), json_extract(hp, '$[3]'), json_extract(hp, '$[5]'));"
+        "UPDATE char_templates SET endurance = json_array(json_extract(endurance, '$[0]'), json_extract(endurance, "
+        "'$[1]'), "
+        "json_extract(endurance, '$[2]'), json_extract(endurance, '$[3]'), json_extract(endurance, '$[5]'));"
+        "UPDATE char_templates SET mana = json_array(json_extract(mana, '$[0]'), json_extract(mana, '$[1]'), "
+        "json_extract(mana, '$[2]'), json_extract(mana, '$[3]'), json_extract(mana, '$[5]'));",
 };
 
 int db_schema_version(void)

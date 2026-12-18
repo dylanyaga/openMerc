@@ -148,8 +148,8 @@ message LookSlots { uint32 first = 1; repeated LookSlot slot = 2; }
 message CharName { string name = 1; uint32 race = 2; }
 message CharMode { uint32 mode = 1; }
 
-// Attributes and skills hold six values each (bare, race, now, ...), hp,
-// endurance and mana six too; `index` is the attribute or skill number.
+// Attributes, skills, hp, endurance and mana hold five values each (bare,
+// preset, maximum, difficulty, total); `index` is the attribute or skill number.
 message StatValue { uint32 index = 1; repeated uint32 value = 2; }
 message Stats {
     enum Kind { ATTRIBUTE = 0; SKILL = 1; HP = 2; ENDURANCE = 3; MANA = 4; }

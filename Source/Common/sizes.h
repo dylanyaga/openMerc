@@ -33,7 +33,7 @@ inline constexpr int TILEY = VIEWY + 2 * VIEW_MARGIN;
    inflate buffer (the first update of the whole TILEX x TILEY grid is about 50 KB; the buffers were 64 KB) */
 inline constexpr int MAX_TICK_BYTES = 256 * 1024;
 
-inline constexpr int MAXSKILL = 50;   /* skill[] (the client's pl.skill has room for 100 on the wire) */
+inline constexpr int MAXSKILL = 50;   /* skill[] */
 inline constexpr int MAXCHDATA = 100; /* data[]: the CHD_* slots (chardata.h) */
 inline constexpr int MAXCHTEXT = 10;  /* text[]: phrase slots (NPC texts, a player's AFK message) */
 inline constexpr int MAXATTRIB = 5;   /* attrib[]: braveness .. strength */
@@ -47,6 +47,17 @@ inline constexpr int AT_WILL = 1;
 inline constexpr int AT_INT = 2;
 inline constexpr int AT_AGIL = 3;
 inline constexpr int AT_STREN = 4;
+
+/* the parts of a character's stat (attrib[AT_][], skill[SK_][], hp[], end[], mana[]); a stat is STAT_PARTS numbers,
+   stored and on the wire */
+enum StatPart {
+    ST_BARE = 0,       /* the bare value, 0 = unknown */
+    ST_PRESET = 1,     /* the preset modifier: depends on the race or the NPC */
+    ST_MAX = 2,        /* the race's maximum */
+    ST_DIFFICULTY = 3, /* the race's difficulty to raise it (0 = not raisable, 1 = easy ... 10 = hard) */
+    ST_TOTAL = 4,      /* the total value */
+};
+inline constexpr int STAT_PARTS = ST_TOTAL + 1;
 
 /* the slots a trade names (the shop and loot windows): the backpack, the
    worn slots, the hand, the gold (62; a depot has as many). MAXSHOP + n

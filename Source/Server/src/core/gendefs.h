@@ -31,8 +31,8 @@ template <typename A, typename B> constexpr auto min(A a, B b)
 }
 #define RANDOM(a) (random() % (a))
 
-#define VERSION    0x020F00
-#define MINVERSION 0x020F00
+#define VERSION    0x021000
+#define MINVERSION 0x021000
 
 #define TICKS 18
 #define TICK  (1000000 / TICKS)

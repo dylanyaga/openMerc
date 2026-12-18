@@ -261,7 +261,7 @@ void shape_player(Rng &r, int other)
     if (r.next(4) == 0) {
         ch.kindred ^= KIN_FEMALE;
     }
-    ch.attrib[AT_STREN][5] = r.next(2) ? r.range(90, 110) : r.range(10, 200);
+    ch.attrib[AT_STREN][ST_TOTAL] = r.next(2) ? r.range(90, 110) : r.range(10, 200);
     for (int a = 0; a < 5; a++) {
         if (r.next(3) == 0) {
             ch.attrib[a][0] = r.range(1, 120);
@@ -272,7 +272,7 @@ void shape_player(Rng &r, int other)
         if (r.next(4) == 0) {
             ch.skill[s][0] = r.range(0, 3) == 0 ? 0 : r.range(1, 120);
             ch.skill[s][2] = r.range(0, 3) == 0 ? 0 : r.range(1, 120);
-            ch.skill[s][5] = r.range(0, 150);
+            ch.skill[s][ST_TOTAL] = r.range(0, 150);
         }
     }
     ch.hp[0] = r.range(10, 300);
@@ -864,50 +864,50 @@ unsigned long long item_ticks(int ticks)
 
 TEST_CASE("characterize: item kinds' use: drivers 1-7")
 {
-    CHECK(uses(1, 7, 8, 12, 10) == 11337684536609810808ULL);
+    CHECK(uses(1, 7, 8, 12, 10) == 8152361285802207356ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 8-14")
 {
-    CHECK(uses(8, 14, 8, 12, 10) == 2258265376340403445ULL);
+    CHECK(uses(8, 14, 8, 12, 10) == 10778560306471768061ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 14331909307151723414ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 3873814399539690266ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 10902055526901848570ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 17396426770389185566ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 3199764419938476655ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 11353340617233385597ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")
 {
-    CHECK(uses(61, 120, 8, 12, 10) == 259047530445590708ULL);
+    CHECK(uses(61, 120, 8, 12, 10) == 17437614202391137150ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 1")
 {
-    CHECK(steps(0, 2, 12, 12) == 11482383291268027597ULL);
+    CHECK(steps(0, 2, 12, 12) == 17836571473726705733ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 2")
 {
-    CHECK(steps(1, 2, 12, 12) == 12796654953645075417ULL);
+    CHECK(steps(1, 2, 12, 12) == 8731197512936158159ULL);
 }
 
 TEST_CASE("characterize: item kinds' expire and look")
 {
-    CHECK(expires_and_looks(12, 30) == 16706347141072392738ULL);
+    CHECK(expires_and_looks(12, 30) == 9754439561971505404ULL);
 }
 
 TEST_CASE("characterize: the items' tick")
 {
-    CHECK(item_ticks(600) == 4074433755277712013ULL);
+    CHECK(item_ticks(600) == 10459612326781244223ULL);
 }

@@ -155,11 +155,11 @@ struct cplayer {
 
     // character attributes+abilities
     // [0]=bare value, [1]=modifier, [2]=total value
-    int attrib[MAXATTRIB][6];
-    int skill[100][6]; // room for 100 on the wire; MAXSKILL are used
-    int hp[6];
-    int end[6];
-    int mana[6];
+    int attrib[MAXATTRIB][STAT_PARTS];
+    int skill[MAXSKILL][STAT_PARTS];
+    int hp[STAT_PARTS];
+    int end[STAT_PARTS];
+    int mana[STAT_PARTS];
 
     // temporary attributes
     int a_hp;

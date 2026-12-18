@@ -66,10 +66,10 @@ static int skill_cmp(const SkillRow *c, const SkillRow *d)
         return -1;
     }
 
-    if (client().world.pl.skill[m1][0] == 0 && client().world.pl.skill[m2][0] != 0) {
+    if (client().world.pl.skill[m1][ST_BARE] == 0 && client().world.pl.skill[m2][ST_BARE] != 0) {
         return 1;
     }
-    if (client().world.pl.skill[m2][0] == 0 && client().world.pl.skill[m1][0] != 0) {
+    if (client().world.pl.skill[m2][ST_BARE] == 0 && client().world.pl.skill[m1][ST_BARE] != 0) {
         return -1;
     }
 
@@ -199,47 +199,47 @@ int points2rank(int v)
 
 int attrib_needed(int n, int v)
 {
-    if (v >= client().world.pl.attrib[n][2]) {
+    if (v >= client().world.pl.attrib[n][ST_MAX]) {
         return HIGH_VAL;
     }
 
-    return v * v * v * client().world.pl.attrib[n][3] / 20;
+    return v * v * v * client().world.pl.attrib[n][ST_DIFFICULTY] / 20;
 }
 
 int hp_needed(int v)
 {
-    if (v >= client().world.pl.hp[2]) {
+    if (v >= client().world.pl.hp[ST_MAX]) {
         return HIGH_VAL;
     }
 
-    return v * client().world.pl.hp[3];
+    return v * client().world.pl.hp[ST_DIFFICULTY];
 }
 
 int end_needed(int v)
 {
-    if (v >= client().world.pl.end[2]) {
+    if (v >= client().world.pl.end[ST_MAX]) {
         return HIGH_VAL;
     }
 
-    return v * client().world.pl.end[3] / 2;
+    return v * client().world.pl.end[ST_DIFFICULTY] / 2;
 }
 
 int mana_needed(int v)
 {
-    if (v >= client().world.pl.mana[2]) {
+    if (v >= client().world.pl.mana[ST_MAX]) {
         return HIGH_VAL;
     }
 
-    return v * client().world.pl.mana[3];
+    return v * client().world.pl.mana[ST_DIFFICULTY];
 }
 
 int skill_needed(int n, int v)
 {
-    if (v >= client().world.pl.skill[n][2]) {
+    if (v >= client().world.pl.skill[n][ST_MAX]) {
         return HIGH_VAL;
     }
 
-    return max(v, v * v * v * client().world.pl.skill[n][3] / 40);
+    return max(v, v * v * v * client().world.pl.skill[n][ST_DIFFICULTY] / 40);
 }
 
 // ************* MAP **********************
@@ -406,7 +406,7 @@ void eng_display(int init) // optimize me!!!!!
         /* the skill list as long as the learned skills (sorted first) */
         int spells = 0;
 
-        for (m = 0; m < UI_SKILLS && client().world.pl.skill[sorted_skill(m).nr][0]; m++) {
+        for (m = 0; m < UI_SKILLS && client().world.pl.skill[sorted_skill(m).nr][ST_BARE]; m++) {
             spells += sorted_skill(m).sortkey == 'R'; /* spells sort last among the learned */
         }
         ui_fit_skills(m, spells);

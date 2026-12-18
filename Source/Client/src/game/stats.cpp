@@ -100,47 +100,51 @@ int _mouse_statbox(int x, int y, int state)
         }
 
         if (n < 5) {
-            if (attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]) >
+            if (attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]) >
                 client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
             client().screen.stat_points_used +=
-                    attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]);
+                    attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]);
             client().screen.stat_raised[n]++;
             return 1;
         } else if (n == 5) {
-            if (hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[n]) >
+            if (hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[n]) >
                 client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            client().screen.stat_points_used += hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[n]);
+            client().screen.stat_points_used +=
+                    hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[n]);
             client().screen.stat_raised[n]++;
             return 1;
         } else if (n == 6) {
-            if (end_needed(client().world.pl.end[0] + client().screen.stat_raised[n]) >
+            if (end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[n]) >
                 client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            client().screen.stat_points_used += end_needed(client().world.pl.end[0] + client().screen.stat_raised[n]);
+            client().screen.stat_points_used +=
+                    end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[n]);
             client().screen.stat_raised[n]++;
             return 1;
         } else if (n == 7) {
-            if (mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[n]) >
+            if (mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[n]) >
                 client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            client().screen.stat_points_used += mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[n]);
+            client().screen.stat_points_used +=
+                    mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[n]);
             client().screen.stat_raised[n]++;
             return 1;
         } else {
             m = sorted_skill(n - 8 + client().screen.skill_pos).nr;
-            if (skill_needed(m, client().world.pl.skill[m][0] +
+            if (skill_needed(m, client().world.pl.skill[m][ST_BARE] +
                                         client().screen.stat_raised[n + client().screen.skill_pos]) >
                 client().world.pl.points - client().screen.stat_points_used) {
                 return 1;
             }
-            client().screen.stat_points_used += skill_needed(
-                    m, client().world.pl.skill[m][0] + client().screen.stat_raised[n + client().screen.skill_pos]);
+            client().screen.stat_points_used +=
+                    skill_needed(m, client().world.pl.skill[m][ST_BARE] +
+                                            client().screen.stat_raised[n + client().screen.skill_pos]);
             client().screen.stat_raised[n + client().screen.skill_pos]++;
             return 1;
         }
@@ -170,28 +174,31 @@ int _mouse_statbox(int x, int y, int state)
             }
             client().screen.stat_raised[n]--;
             client().screen.stat_points_used -=
-                    attrib_needed(n, client().world.pl.attrib[n][0] + client().screen.stat_raised[n]);
+                    attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]);
             return 1;
         } else if (n == 5) {
             if (!client().screen.stat_raised[n]) {
                 return 1;
             }
             client().screen.stat_raised[n]--;
-            client().screen.stat_points_used -= hp_needed(client().world.pl.hp[0] + client().screen.stat_raised[n]);
+            client().screen.stat_points_used -=
+                    hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[n]);
             return 1;
         } else if (n == 6) {
             if (!client().screen.stat_raised[n]) {
                 return 1;
             }
             client().screen.stat_raised[n]--;
-            client().screen.stat_points_used -= end_needed(client().world.pl.end[0] + client().screen.stat_raised[n]);
+            client().screen.stat_points_used -=
+                    end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[n]);
             return 1;
         } else if (n == 7) {
             if (!client().screen.stat_raised[n]) {
                 return 1;
             }
             client().screen.stat_raised[n]--;
-            client().screen.stat_points_used -= mana_needed(client().world.pl.mana[0] + client().screen.stat_raised[n]);
+            client().screen.stat_points_used -=
+                    mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[n]);
             return 1;
         } else {
             if (!client().screen.stat_raised[n + client().screen.skill_pos]) {
@@ -199,8 +206,9 @@ int _mouse_statbox(int x, int y, int state)
             }
             m = sorted_skill(n - 8 + client().screen.skill_pos).nr;
             client().screen.stat_raised[n + client().screen.skill_pos]--;
-            client().screen.stat_points_used -= skill_needed(
-                    m, client().world.pl.skill[m][0] + client().screen.stat_raised[n + client().screen.skill_pos]);
+            client().screen.stat_points_used -=
+                    skill_needed(m, client().world.pl.skill[m][ST_BARE] +
+                                            client().screen.stat_raised[n + client().screen.skill_pos]);
             return 1;
         }
     }
@@ -266,7 +274,7 @@ int mouse_statbox2(int x, int y, int state)
     client().input.hightlight_sub = n;
 
     if (state == MS_RB_UP) {
-        if (client().world.pl.skill[sorted_skill(n + client().screen.skill_pos).nr][0]) {
+        if (client().world.pl.skill[sorted_skill(n + client().screen.skill_pos).nr][ST_BARE]) {
             xlog(1, "%s", sorted_skill(n + client().screen.skill_pos).desc);
             client().input.last_skill = n + client().screen.skill_pos;
         }

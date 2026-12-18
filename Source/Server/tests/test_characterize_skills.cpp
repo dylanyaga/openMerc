@@ -176,7 +176,7 @@ TEST_CASE("characterize: using skills and spells")
             for (int z = 0; z < 50; z++) {
                 if (r.next(3) == 0) {
                     ch.skill[z][0] = r.next(4) ? r.range(1, 100) : 0;
-                    ch.skill[z][5] = r.range(0, 150);
+                    ch.skill[z][ST_TOTAL] = r.range(0, 150);
                 }
             }
             bool weak = r.next(6) == 0; /* below a buff's power: the spell is weakened */
@@ -193,9 +193,9 @@ TEST_CASE("characterize: using skills and spells")
             }
             ch.kindred = 1 << r.next(16);
             if (r.next(4) == 0) {
-                ch.skill[SK_RESIST][5] = r.range(0, 1);
+                ch.skill[SK_RESIST][ST_TOTAL] = r.range(0, 1);
             } else if (r.next(4) == 0) {
-                ch.skill[SK_RESIST][5] = r.range(150, 255);
+                ch.skill[SK_RESIST][ST_TOTAL] = r.range(150, 255);
             }
             if (r.next(5) == 0) {
                 ch.alignment = 10000;
@@ -250,7 +250,7 @@ TEST_CASE("characterize: using skills and spells")
         for (int other : pool) { /* good NPCs and resistance around (warcry) */
             if (other != cn && is_npc(other)) {
                 world.chars[other].alignment = r.next(3) == 0 ? 10000 : 0;
-                world.chars[other].skill[SK_RESIST][5] = r.next(3) == 0 ? r.range(150, 255) : r.range(0, 40);
+                world.chars[other].skill[SK_RESIST][ST_TOTAL] = r.next(3) == 0 ? r.range(150, 255) : r.range(0, 40);
                 if (r.next(5) == 0) {
                     world.chars[other].flags |= CF_IMMORTAL;
                 }
@@ -261,28 +261,28 @@ TEST_CASE("characterize: using skills and spells")
         }
         if (r.next(8)) {
             me.skill[nr][0] = r.range(1, 100);
-            me.skill[nr][5] = r.next(4) == 0 ? r.range(0, 20) : r.range(20, 250);
+            me.skill[nr][ST_TOTAL] = r.next(4) == 0 ? r.range(0, 20) : r.range(20, 250);
         }
         if (r.next(3)) {
             me.a_mana = r.range(20, 200) * 1000;
         }
         if (r.next(4) == 0) { /* concentration: cheaper spells, down to 1 */
             me.skill[SK_CONCEN][0] = 1;
-            me.skill[SK_CONCEN][5] = r.range(100, 600);
+            me.skill[SK_CONCEN][ST_TOTAL] = r.range(100, 600);
         }
         bool direct = co && r.next(5) == 0; /* the spell's effect alone, as scrolls cast it */
         int direct_nr = casts[r.next((int)std::size(casts))], direct_power = r.range(0, 200);
         if (co && co != cn && r.next(2) == 0) {
             /* sensing the caster: at the edges of the level + 5 (a failed cast) and of the
                power - 10 (a cast; no race or moon change to the power then) */
-            int base = direct ? direct_power : me.skill[nr][5];
+            int base = direct ? direct_power : me.skill[nr][ST_TOTAL];
             int sense = r.next(2) ? base + r.range(5, 6) : base - r.range(9, 11);
             if (r.next(2)) {
                 me.kindred = KIN_HARAKIM;
                 world.globals->newmoon = world.globals->fullmoon = 0;
-                world.chars[co].skill[SK_IMMUN][5] = 0;
+                world.chars[co].skill[SK_IMMUN][ST_TOTAL] = 0;
             }
-            world.chars[co].skill[SK_SENSE][5] = (unsigned char)max(0, min(255, sense));
+            world.chars[co].skill[SK_SENSE][ST_TOTAL] = (unsigned char)max(0, min(255, sense));
         }
         if (co && r.next(3) == 0) { /* someone at co's or the caster's side who fights the caster */
             int side = co == npcs[7] || cn == npcs[7] ? npcs[3] : npcs[7];
@@ -296,8 +296,8 @@ TEST_CASE("characterize: using skills and spells")
                 world.map[sm].ch = side;
                 world.chars[side].attack_cn = cn;
                 if (r.next(2)) { /* its Resist close to the caster's level (the roll to cast on it too) */
-                    world.chars[side].skill[SK_RESIST][5] =
-                            (unsigned char)max(0, min(255, me.skill[nr][5] + r.range(-3, 3)));
+                    world.chars[side].skill[SK_RESIST][ST_TOTAL] =
+                            (unsigned char)max(0, min(255, me.skill[nr][ST_TOTAL] + r.range(-3, 3)));
                 }
             }
         }
@@ -307,8 +307,8 @@ TEST_CASE("characterize: using skills and spells")
             me.data[CHD_SAYCOUNT] = MAXSAY - CNTSAY + r.range(-1, 1);
         }
         if (co && co != cn && r.next(6) == 0) { /* immunity at the power: the spell keeps 1 */
-            int base = direct ? direct_power : me.skill[nr][5];
-            world.chars[co].skill[SK_IMMUN][5] = (unsigned char)max(0, min(255, 2 * base + r.range(-1, 1)));
+            int base = direct ? direct_power : me.skill[nr][ST_TOTAL];
+            world.chars[co].skill[SK_IMMUN][ST_TOTAL] = (unsigned char)max(0, min(255, 2 * base + r.range(-1, 1)));
         }
         if (direct) {
             d.add(spell(direct_nr)->cast(Character(cn), Character(co), direct_power));
@@ -352,7 +352,7 @@ TEST_CASE("characterize: using skills and spells")
     /* re-recorded for the warcry changes: 10 tiles right and down too (it
        stopped at 9), the warcrier not counted as a miss, its spell items
        named "Warcry Stun" and "Warcry Fear" */
-    CHECK(d.h == 14906962880176821701ULL);
+    CHECK(d.h == 5938923933157262571ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")
@@ -380,7 +380,7 @@ TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the othe
     ch.flags &= ~CF_NOMAGIC;
     ch.skill_target1 = 0;
     ch.skill[SK_PROTECT][0] = 1; /* has it, but the total isn't computed yet */
-    ch.skill[SK_PROTECT][5] = 0;
+    ch.skill[SK_PROTECT][ST_TOTAL] = 0;
     ch.skill[SK_CONCEN][0] = 0;
     ch.a_mana = 100 * 1000;
 
@@ -405,7 +405,7 @@ TEST_CASE("skills: Repair with endurance below 0 is too exhausted")
     world.items[held].carried = dorun;
     ch.citem = held;
     ch.skill[SK_REPAIR][0] = 1;
-    ch.skill[SK_REPAIR][5] = 100;
+    ch.skill[SK_REPAIR][ST_TOTAL] = 100;
     ch.a_end = -5000; /* endurance can go below 0 (hits, running) */
 
     Character(dorun).use_skill(SK_REPAIR);
@@ -479,7 +479,7 @@ TEST_CASE("characterize: the focus rolls, immunity and repair at their edges")
         world.items[held].current_damage = r.range(0, 2000000);
         int skill = r.range(1, 120);
         ch.skill[SK_REPAIR][0] = 1;
-        ch.skill[SK_REPAIR][5] = skill;
+        ch.skill[SK_REPAIR][ST_TOTAL] = skill;
         world.items[held].power = r.next(3) == 0 ? 0 : skill + r.range(-2, 1);
         ch.a_end = r.range(0, 200) * 1000;
         ch.citem = held;

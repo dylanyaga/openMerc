@@ -446,8 +446,8 @@ unsigned long long special_rows(void)
                 c.flags = r.next(2) ? (c.flags | CF_MERCHANT) : (c.flags & ~CF_MERCHANT);
                 {
                     static const int fr[] = {600, 551, 550, 549, 300, 251, 250, 249, 100};
-                    c.hp[5] = 50 + r.next(200);
-                    c.a_hp = c.hp[5] * fr[r.next(9)] + (r.next(2) ? 0 : 1);
+                    c.hp[ST_TOTAL] = 50 + r.next(200);
+                    c.a_hp = c.hp[ST_TOTAL] * fr[r.next(9)] + (r.next(2) ? 0 : 1);
                 }
                 for (int k = 0; k < 20; k++) {
                     c.spell[k] = 0;
@@ -572,13 +572,13 @@ unsigned long long special_rows(void)
 TEST_CASE("characterize: NPC chat, every row of the keyword table")
 {
     unsigned long long got = every_row();
-    CHECK(got == 10446234556753539642ULL);
+    CHECK(got == 17732559524638589858ULL);
 }
 
 TEST_CASE("characterize: NPC chat, the special answers")
 {
     unsigned long long got = special_rows();
-    CHECK(got == 12504504369214819891ULL);
+    CHECK(got == 6076865239250835785ULL);
 }
 
 /* rows whose keywords once had a stray or missing marker (",?want", "sorceress", "powerful"):

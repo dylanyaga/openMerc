@@ -171,7 +171,7 @@ TEST_CASE("characterize: the tick's checks of a character")
         }
     }
     fold_log(d, file);
-    CHECK(d.h == 13860272356653239959ULL);
+    CHECK(d.h == 16080145418025876223ULL);
 }
 
 TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
@@ -320,5 +320,5 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     close(sv2[1]);
     fold_records(d, world.chars);
     fold_log(d, file);
-    CHECK(d.h == 17233013788014366472ULL);
+    CHECK(d.h == 7371941196661800974ULL);
 }

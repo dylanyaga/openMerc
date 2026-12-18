@@ -111,7 +111,7 @@ TEST_CASE("skills: dispelling one's own spell updates the caster at once")
         memset(me.spell, 0, sizeof(me.spell));
         me.spell[0] = in;
         me.skill[SK_DISPEL][0] = 100;
-        me.skill[SK_DISPEL][5] = 250;
+        me.skill[SK_DISPEL][ST_TOTAL] = 250;
         me.a_mana = 200 * 1000;
         me.skill_target1 = 0;
         me.flags &= ~CF_UPDATE;
@@ -142,7 +142,7 @@ TEST_CASE("skills: Repair with money or a build marker in the hand repairs nothi
     ear.attach(litan);
     ear.c.state = LoginState::normal;
     world.chars[litan].skill[SK_REPAIR][0] = 10;
-    world.chars[litan].skill[SK_REPAIR][5] = 100;
+    world.chars[litan].skill[SK_REPAIR][ST_TOTAL] = 100;
     world.chars[litan].a_end = 100 * 1000;
     const struct character before = world.chars[litan];
 
@@ -249,7 +249,7 @@ TEST_CASE("skills: a spell scroll casts light, the buffs, curse and stun, and no
     std::set<int> all = used_on_self;
     all.insert(used_on_foe.begin(), used_on_foe.end());
     CHECK(all == std::set<int>{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD, SK_CURSE, SK_STUN});
-    CHECK(d.h == 7032724729583509493ULL);
+    CHECK(d.h == 6375750579318058355ULL);
 }
 
 TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")

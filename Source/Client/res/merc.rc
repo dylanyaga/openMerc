@@ -29,12 +29,12 @@ FILETYPE VFT_APP
    VALUE "CompanyName", "Daniel Brockhaus\000"
    VALUE "Author", "Daniel Brockhaus\000"
    VALUE "FileDescription", "openMerc\000"
-   VALUE "FileVersion", "2.15.00\000"
+   VALUE "FileVersion", "2.16.00\000"
    VALUE "InternalName", "openMerc\000"
    VALUE "LegalCopyright", "Copyright \251 D.Brockhaus 1997-2001\000"
    VALUE "OriginalFilename", "openMerc.EXE\000"
    VALUE "ProductName", "openMerc\000"
-   VALUE "ProductVersion", "2.15.00\000"
+   VALUE "ProductVersion", "2.16.00\000"
    VALUE "Comments", "Beta Test Version\000"
   }
 
@@ -43,12 +43,12 @@ FILETYPE VFT_APP
    VALUE "CompanyName", "Daniel Brockhaus\000"
    VALUE "Author", "Daniel Brockhaus\000"
    VALUE "FileDescription", "openMerc\000"
-   VALUE "FileVersion", "2.15.00\000"
+   VALUE "FileVersion", "2.16.00\000"
    VALUE "InternalName", "openMerc\000"
    VALUE "LegalCopyright", "Copyright \251 D.Brockhaus 1997-2001\000"
    VALUE "OriginalFilename", "openMerc.EXE\000"
    VALUE "ProductName", "openMerc\000"
-   VALUE "ProductVersion", "2.15.00\000"
+   VALUE "ProductVersion", "2.16.00\000"
    VALUE "Comments", "Beta Test Version\000"
   }
 

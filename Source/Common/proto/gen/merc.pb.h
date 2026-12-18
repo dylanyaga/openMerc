@@ -249,12 +249,12 @@ typedef struct _merc_CharMode {
     uint32_t mode;
 } merc_CharMode;
 
-/* Attributes and skills hold six values each (bare, race, now, ...), hp,
- endurance and mana six too; `index` is the attribute or skill number. */
+/* Attributes, skills, hp, endurance and mana hold five values each (bare,
+ preset, maximum, difficulty, total); `index` is the attribute or skill number. */
 typedef struct _merc_StatValue {
     uint32_t index;
     pb_size_t value_count;
-    uint32_t value[6];
+    uint32_t value[5];
 } merc_StatValue;
 
 typedef struct _merc_Stats {
@@ -577,7 +577,7 @@ extern "C" {
 #define merc_LookSlots_init_default              {0, 0, {merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default}}
 #define merc_CharName_init_default               {"", 0}
 #define merc_CharMode_init_default               {0}
-#define merc_StatValue_init_default              {0, 0, {0, 0, 0, 0, 0, 0}}
+#define merc_StatValue_init_default              {0, 0, {0, 0, 0, 0, 0}}
 #define merc_Stats_init_default                  {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default}}
 #define merc_Slot_init_default                   {0, 0, 0}
 #define merc_Slots_init_default                  {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default}}
@@ -628,7 +628,7 @@ extern "C" {
 #define merc_LookSlots_init_zero                 {0, 0, {merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero}}
 #define merc_CharName_init_zero                  {"", 0}
 #define merc_CharMode_init_zero                  {0}
-#define merc_StatValue_init_zero                 {0, 0, {0, 0, 0, 0, 0, 0}}
+#define merc_StatValue_init_zero                 {0, 0, {0, 0, 0, 0, 0}}
 #define merc_Stats_init_zero                     {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero}}
 #define merc_Slot_init_zero                      {0, 0, 0}
 #define merc_Slots_init_zero                     {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero}}
@@ -1425,9 +1425,9 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Skill_size                          12
 #define merc_Slot_size                           18
 #define merc_Slots_size                          322
-#define merc_StatValue_size                      42
+#define merc_StatValue_size                      36
 #define merc_Stat_size                           12
-#define merc_Stats_size                          442
+#define merc_Stats_size                          382
 #define merc_Status_size                         108
 #define merc_Target_size                         36
 #define merc_TickReply_size                      6

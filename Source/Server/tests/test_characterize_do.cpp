@@ -260,12 +260,12 @@ TEST_CASE("characterize: saying things")
                         }
                         int fill = r.next(4);
                         const int hp_fill[] = {50, 199, 200, 900};
-                        world.chars[cn].a_hp = world.chars[cn].hp[5] * hp_fill[fill];
-                        world.chars[cn].a_end = world.chars[cn].end[5] * (fill == 2 ? 50 : 200);
+                        world.chars[cn].a_hp = world.chars[cn].hp[ST_TOTAL] * hp_fill[fill];
+                        world.chars[cn].a_end = world.chars[cn].end[ST_TOTAL] * (fill == 2 ? 50 : 200);
                         if (r.next(2)) {
-                            world.chars[cn].mana[5] = 40; /* a gain of 50-150 mana reaches the maximum */
+                            world.chars[cn].mana[ST_TOTAL] = 40; /* a gain of 50-150 mana reaches the maximum */
                         }
-                        world.chars[cn].a_mana = world.chars[cn].mana[5] * hp_fill[r.next(4)];
+                        world.chars[cn].a_mana = world.chars[cn].mana[ST_TOTAL] * hp_fill[r.next(4)];
                         const int says[] = {0, MAXSAY - CNTSAY, MAXSAY - CNTSAY + 1, MAXSAY};
                         world.chars[cn].data[CHD_SAYCOUNT] = says[r.next(4)];
                         const int bad[] = {0, TICKS * 25, TICKS * 40, TICKS * 75};
@@ -319,9 +319,9 @@ TEST_CASE("characterize: saying things")
                         s.restore();
                         world.chars[dorun].luck = luck;
                         world.chars[dorun].kindred = purple ? KIN_PURPLE : 0;
-                        world.chars[dorun].a_hp = world.chars[dorun].hp[5] * fill;
-                        world.chars[dorun].a_end = world.chars[dorun].end[5] * fill;
-                        world.chars[dorun].a_mana = world.chars[dorun].mana[5] * fill;
+                        world.chars[dorun].a_hp = world.chars[dorun].hp[ST_TOTAL] * fill;
+                        world.chars[dorun].a_end = world.chars[dorun].end[ST_TOTAL] * fill;
+                        world.chars[dorun].a_mana = world.chars[dorun].mana[ST_TOTAL] * fill;
                         char buf[20];
                         snprintf(buf, sizeof(buf), "%s", t);
                         Character(dorun).say(buf);
@@ -334,7 +334,7 @@ TEST_CASE("characterize: saying things")
             }
         }
     });
-    CHECK(d.h == 755050040381856843ULL);
+    CHECK(d.h == 16309972748609621997ULL);
 }
 
 TEST_CASE("characterize: shouting")
@@ -407,7 +407,7 @@ TEST_CASE("characterize: shouting")
             d.add(Character(dorun).ignored_by(Character(litan), r.range(-1, 2)));
         }
     });
-    CHECK(d.h == 2520804649656146029ULL);
+    CHECK(d.h == 11149143415812256347ULL);
 }
 
 TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arguments")
@@ -454,7 +454,7 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
             d.add(Character(s.npc).char_from_arg(a));
         }
     });
-    CHECK(d.h == 10673890646808709449ULL); /* "99999" is past the characters: nobody (0) */
+    CHECK(d.h == 15299876584058808447ULL); /* "99999" is past the characters: nobody (0) */
 }
 
 TEST_CASE("characterize: NPC sayings with sounds")
@@ -479,7 +479,7 @@ TEST_CASE("characterize: NPC sayings with sounds")
             }
         }
     });
-    CHECK(d.h == 14236840675341464005ULL);
+    CHECK(d.h == 6792190994518524453ULL);
 }
 
 TEST_CASE("characterize: when someone was last seen")

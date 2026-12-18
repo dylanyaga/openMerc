@@ -63,11 +63,11 @@ constexpr size_t elem_bytes(Elem e)
     X(tavern_x, tavern_x, num, u16, 1, 0)                                                                              \
     X(tavern_y, tavern_y, num, u16, 1, 0)                                                                              \
     X(temp, temp, num, u16, 1, 0)                                                                                      \
-    X(attrib, attrib, arr, u8, 30, 6)                                                                                  \
-    X(hp, hp, arr, u16, 6, 0)                                                                                          \
-    X(endurance, end, arr, u16, 6, 0)                                                                                  \
-    X(mana, mana, arr, u16, 6, 0)                                                                                      \
-    X(skill, skill, arr, u8, 300, 6)                                                                                   \
+    X(attrib, attrib, arr, u8, 25, 5)                                                                                  \
+    X(hp, hp, arr, u16, 5, 0)                                                                                          \
+    X(endurance, end, arr, u16, 5, 0)                                                                                  \
+    X(mana, mana, arr, u16, 5, 0)                                                                                      \
+    X(skill, skill, arr, u8, 250, 5)                                                                                   \
     X(weapon_bonus, weapon_bonus, num, u8, 1, 0)                                                                       \
     X(armor_bonus, armor_bonus, num, u8, 1, 0)                                                                         \
     X(a_hp, a_hp, num, i32, 1, 0)                                                                                      \

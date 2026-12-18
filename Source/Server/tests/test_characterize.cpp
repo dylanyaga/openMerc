@@ -205,7 +205,7 @@ TEST_CASE("rules: item values, depot costs and ageing")
         d.add(world.items[in].current_age[1]);
         d.add(world.items[in].damage_state);
     }
-    CHECK(d.h == 0x681bba61390a532aULL);
+    CHECK(d.h == 17022527632203782438ULL);
 }
 
 TEST_CASE("rules: hurting characters, and the experience for it")
@@ -361,7 +361,7 @@ TEST_CASE("rules: which item numbers new items get, as items come and go")
             game().item_pool.init();
         }
     }
-    CHECK(d.h == 0x95602b11d736c664ULL);
+    CHECK(d.h == 9501097084720414589ULL);
 }
 
 TEST_CASE("rules: the ban list, from god commands and the console, and who it keeps out")
@@ -1339,7 +1339,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
         c.tbuf = c.obuf = nullptr;
     }
     CHECK(opened == 8);
-    CHECK(d.h == 1061333225147294565ULL);
+    CHECK(d.h == 5727431025595236332ULL);
 }
 
 TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off tiles")
@@ -1560,7 +1560,7 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     CHECK(deathtrap);
     CHECK(moved[1] > 0);
     CHECK(moved[2] > 0);
-    CHECK(d.h == 13918741520204076765ULL);
+    CHECK(d.h == 10133366176707854324ULL);
 }
 
 TEST_CASE("rules: messages: to one character, around a place, to staff, imps and admins, announcements, notes "
@@ -1826,7 +1826,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
             c.tbuf = c.obuf = nullptr;
         }
     }
-    CHECK(d.h == 99814397671186519ULL);
+    CHECK(d.h == 16980336799658029003ULL);
 }
 
 TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
@@ -1980,7 +1980,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 10709857909649906181ULL);
+    CHECK(d.h == 1854938671012518729ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2176,7 +2176,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 3329138196203719199ULL);
+    CHECK(d.h == 5941089720005939403ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")

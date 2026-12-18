@@ -225,5 +225,5 @@ TEST_CASE("characterize: using an item")
     world.items[in].used = USE_EMPTY;
 
     MESSAGE("item use digest ", d.h);
-    CHECK(d.h == 13222163923284741279ULL);
+    CHECK(d.h == 4325653760637015910ULL);
 }

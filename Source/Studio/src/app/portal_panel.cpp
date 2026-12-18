@@ -374,20 +374,34 @@ void portal_overlay(const MapData &map, const PortalUi &portals, int selected_it
 {
     view.wires.clear();
     view.rings.clear();
+    /* only the selected portal draws its line (and the ones that lead back to it): every link at once is a tangle */
     for (const Link &l : portals.links) {
         const PlacedItem &p = map.items[(size_t)l.item];
+        const bool chosen = l.item == selected_item;
 
         if (!l.dest.editable()) {
-            view.tags.push_back({p.x, p.y, l.dest.kind == DestKind::LabExam ? "lab" : "server", 170, 170, 190});
+            if (chosen) {
+                view.tags.push_back({p.x, p.y, l.dest.kind == DestKind::LabExam ? "lab" : "server", 170, 170, 190});
+            }
             continue;
         }
         if (l.problem == LinkProblem::OffMap) {
             view.tags.push_back({p.x, p.y, "leads nowhere", 255, 80, 80});
             continue;
         }
+        bool back = false; /* it leads back to the selected portal */
+
+        if (selected_item >= 0 && !chosen) {
+            const PlacedItem &s = map.items[(size_t)selected_item];
+
+            back = std::abs(l.dest.x - s.x) <= PAIR_RADIUS && std::abs(l.dest.y - s.y) <= PAIR_RADIUS;
+        }
+        if (!chosen && !back) {
+            continue;
+        }
         const Colour c = colour_of(l);
 
-        view.wires.push_back({p.x, p.y, l.dest.x, l.dest.y, c.r, c.g, c.b, l.item == selected_item});
+        view.wires.push_back({p.x, p.y, l.dest.x, l.dest.y, c.r, c.g, c.b, chosen});
         view.rings.push_back({l.dest.x, l.dest.y, c.r, c.g, c.b});
     }
 }

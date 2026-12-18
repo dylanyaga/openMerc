@@ -3496,7 +3496,7 @@ TEST_CASE("loot on the real map: what it hands out exists")
     CHECK(by_driver[driver::GOLDCHEST] == 14);
     CHECK(by_driver[driver::PERSONALCHEST] == 6);
     CHECK(by_driver[driver::ATTACKTRIGGER] == 5);
-    CHECK(by_driver[driver::STONEPILE] == 3);
+    CHECK(by_driver[driver::STONEPILE] == 0); /* the three that stood in the mine were mine walls */
     CHECK(by_driver[driver::WATERPOT] == 2);
     CHECK(by_driver[driver::STONESWORD] == 1);
     INFO("loot items with a problem: " << bad);

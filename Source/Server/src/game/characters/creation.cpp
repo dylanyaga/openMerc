@@ -490,6 +490,5 @@ Npc Npc::spawn(int n, int drop)
     }
 
     c.update();
-    globals()->npcs_created++;
     return Npc(c);
 }

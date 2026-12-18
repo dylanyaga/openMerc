@@ -305,6 +305,20 @@ int main(int argc, char **argv)
 
 bool add_dropped_columns(Db &db)
 {
+    for (const char *column :
+         {"players_created", "npcs_created", "players_died", "npcs_died", "expire_cnt", "expire_run", "gc_cnt",
+          "gc_run", "lost_cnt", "lost_run", "body", "transfer_reset_time"}) {
+        if (!db.exec((std::string("ALTER TABLE globals ADD COLUMN ") + column + " INTEGER NOT NULL DEFAULT 0")
+                             .c_str())) {
+            return false;
+        }
+    }
+    for (const char *column : {"online_per_hour", "uptime_per_hour", "max_online_per_hour"}) {
+        if (!db.exec((std::string("ALTER TABLE globals ADD COLUMN ") + column + " TEXT NOT NULL DEFAULT '[]'")
+                             .c_str())) {
+            return false;
+        }
+    }
     for (const char *table : {"characters", "items", "char_templates", "item_templates"}) {
         const bool has_passwd = table[0] == 'c'; /* characters, char_templates */
 

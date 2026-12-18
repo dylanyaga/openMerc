@@ -746,9 +746,7 @@ bool is_shopkeeper_or_quest_giver(Character c)
 }
 
 void count_npc_death(Character, Character)
-{
-    globals()->npcs_died++;
-}
+{}
 
 namespace {
 

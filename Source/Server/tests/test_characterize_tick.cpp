@@ -294,7 +294,6 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
         }
         d.add(world.globals->character_cnt);
         d.add(world.globals->awake);
-        d.add(world.globals->body);
         d.add(world.globals->players_online);
         d.add((long long)world.chars[other].flags);
         d.add(t);
@@ -321,5 +320,5 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     close(sv2[1]);
     fold_records(d, world.chars);
     fold_log(d, file);
-    CHECK(d.h == 17583631171679095791ULL);
+    CHECK(d.h == 17233013788014366472ULL);
 }

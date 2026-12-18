@@ -215,17 +215,15 @@ int Character::group_active() const
 
 /* ---- the tick, in phases (called in this order by tick()) ---- */
 
-/* the game clock: ticker, uptime statistics, a player saved now and then */
-void Game::tick_clock(int hour)
+/* the game clock: ticker, uptime */
+void Game::tick_clock()
 {
     globals()->ticker++;
     globals()->uptime++;
-
-    globals()->uptime_per_hour[hour]++;
 }
 
 /* send each playing (or leaving) client its tick, count who is online */
-void Game::tick_send_ticks(int hour)
+void Game::tick_send_ticks()
 {
     int n, online = 0;
 
@@ -246,9 +244,6 @@ void Game::tick_send_ticks(int hour)
 
     if (online > globals()->max_online) {
         globals()->max_online = online;
-    }
-    if (online > globals()->max_online_per_hour[hour]) {
-        globals()->max_online_per_hour[hour] = online;
     }
 }
 
@@ -326,13 +321,13 @@ void Game::tick_send_changes(void)
 
 /* let the characters act (players' commands, NPC drivers), regenerate,
    expire, remove old bodies; character statistics */
-void Game::tick_characters(int hour)
+void Game::tick_characters()
 {
-    int cnt, awake, body, plon;
+    int cnt, awake, plon;
     unsigned long long prof;
 
     // let characters act
-    cnt = awake = body = plon = 0;
+    cnt = awake = plon = 0;
 
     if ((globals()->ticker & 63) == 0) {
         Character(game().tick_counters.next_to_wake())->data[CHD_AWAKE] = minutes(1);
@@ -356,7 +351,6 @@ void Game::tick_characters(int hour)
                 co->used = USE_EMPTY;
                 continue;
             }
-            body++;
             continue;
         }
 
@@ -377,7 +371,6 @@ void Game::tick_characters(int hour)
             co->total_online_time++;
             if (co.is_played()) {
                 globals()->total_online_time++;
-                globals()->online_per_hour[hour]++;
                 if (co.is_player() && co->data[CHD_SAYCOUNT] > 0) {
                     co->data[CHD_SAYCOUNT]--;
                 }
@@ -396,7 +389,6 @@ void Game::tick_characters(int hour)
     }
     globals()->character_cnt = cnt;
     globals()->awake = awake;
-    globals()->body = body;
     globals()->players_online = plon;
 }
 
@@ -424,22 +416,14 @@ void Game::tick_world(void)
 /* one game tick (Game::step() calls it 18 times a second) */
 void Game::tick(void)
 {
-    int hour;
-    time_t t;
-    struct tm *tm;
-
     game().profiler.tick();
 
-    t = merc_time();
-    tm = localtime(&t);
-    hour = tm->tm_hour;
-
-    tick_clock(hour);
-    tick_send_ticks(hour);
+    tick_clock();
+    tick_send_ticks();
     tick_read_commands();
     tick_logins();
     tick_send_changes();
-    tick_characters(hour);
+    tick_characters();
     tick_world();
     game().tick_counters.advance(); /* the client tick counter, the server load */
 }

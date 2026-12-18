@@ -105,8 +105,7 @@ const views = {
 				fact(s.items.toLocaleString(), 'items (' + pct(s.items_percent) + ')'),
 				fact(s.effects.toLocaleString(), 'effects (' + pct(s.effects_percent) + ')'),
 				fact(s.cpu_current + '%', 'CPU now (' + s.cpu_average.toFixed(2) + '% on average)'),
-				fact(s.traffic_gb.toFixed(3) + ' GB', 'traffic (' + s.traffic_percent.toFixed(2) + '% of ' +
-					s.traffic_allowed_gb.toFixed(1) + ' GB allowed)')),
+				fact(s.traffic_gb.toFixed(3) + ' GB', 'traffic')),
 			h('p', { class: 'online' }, 'The server is up.'));
 	},
 

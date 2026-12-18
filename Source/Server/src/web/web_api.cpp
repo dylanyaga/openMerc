@@ -143,9 +143,6 @@ void insert_top(std::vector<std::pair<long long, int>> &top, long long value, in
 ApiReply status(void)
 {
     const struct global &g = *game().world.globals.data();
-    time_t t = time(NULL);
-    const double allowed_gb = 35.0;
-    double allowed = (double)(t - g.transfer_reset_time) * (allowed_gb / 30 / 24 / 60 / 60);
     double traffic = (g.recv + g.send) / (1024.0 * 1024 * 1024);
     int day = g.mdday % 28 + 1;
     const char *moon = day == 1 ? "new" : day < 15 ? "growing" : day == 15 ? "full" : "dwindling";
@@ -159,9 +156,7 @@ ApiReply status(void)
            ",\"awake_percent\":" + jnum(g.character_cnt ? 100.0 / g.character_cnt * g.awake : 0) +
            ",\"items\":" + std::to_string(g.item_cnt) + ",\"items_percent\":" + jnum(100.0 / MAXITEM * g.item_cnt) +
            ",\"effects\":" + std::to_string(g.effect_cnt) +
-           ",\"effects_percent\":" + jnum(100.0 / MAXEFFECT * g.effect_cnt) +
-           ",\"traffic_allowed_gb\":" + jnum(allowed) + ",\"traffic_gb\":" + jnum(traffic) +
-           ",\"traffic_percent\":" + jnum(allowed > 0 ? 100.0 / allowed * traffic : 0) +
+           ",\"effects_percent\":" + jnum(100.0 / MAXEFFECT * g.effect_cnt) + ",\"traffic_gb\":" + jnum(traffic) +
            ",\"cpu_current\":" + std::to_string(g.load) + ",\"cpu_average\":" + jnum(g.load_avg / 100.0) +
            ",\"uptime_seconds\":" + std::to_string(g.uptime / TICKS) +
            ",\"players_online\":" + std::to_string(g.players_online) + ",\"players_average\":" +

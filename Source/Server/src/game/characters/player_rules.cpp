@@ -204,7 +204,6 @@ void note_death(Character co, Character cn)
     }
     co->data[CHD_DEATHDATE] = globals()->mdday + globals()->mdyear * 300;
     co->data[CHD_DEATHAREA] = XY2M(co->x, co->y);
-    globals()->players_died++;
 }
 
 /* player death: clone the character into a body for the grave, which gets what was dropped; the player

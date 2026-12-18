@@ -287,7 +287,6 @@ TEST_CASE("rules: NPCs from templates: rare weapons for the evil, bonus items, b
                 scrap(cn);
             }
         }
-        d.add(world.globals->npcs_created);
         /* the weapons an evil or a good NPC gets */
         std::vector<int> npcs = chars_where(is_npc, 50);
         int evil = 0, good = 0;
@@ -328,7 +327,7 @@ TEST_CASE("rules: NPCs from templates: rare weapons for the evil, bonus items, b
             }
         }
     });
-    CHECK(d.h == 16058355811107162025ULL);
+    CHECK(d.h == 5484771422138169925ULL);
 }
 
 TEST_CASE("rules: an evil character's weapon can become the Gorn, Kwai, Purple or Skua version of itself")

@@ -342,8 +342,6 @@ void LoginFlow::create_character(Connection &c) const
     ch->points_tot = 0;
     ch->luck = 205;
 
-    globals()->players_created++;
-
     if (!ch.place_near(ch->temple_x, ch->temple_y, ch->temple_x, ch->temple_y)) {
         if (!ch.place_near(ch->temple_x + 3, ch->temple_y, ch->temple_x, ch->temple_y)) {
             if (!ch.place_near(ch->temple_x, ch->temple_y + 3, ch->temple_x, ch->temple_y)) {

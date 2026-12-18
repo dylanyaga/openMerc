@@ -123,7 +123,8 @@ TEST_CASE("db: migrations bring a new database to the current version, once")
     CHECK(db.user_version() == db_schema_version() + 1);
 }
 
-TEST_CASE("db: a world from before the text leftovers and the future fields were dropped loses those columns")
+TEST_CASE("db: a world from before the dropped columns loses them: the text leftovers, the future fields, the dead "
+          "globals")
 {
     TempDir d;
     Db db;
@@ -132,7 +133,8 @@ TEST_CASE("db: a world from before the text leftovers and the future fields were
     REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
     REQUIRE(db_migrate(db, msg));
     REQUIRE(add_dropped_columns(db));
-    REQUIRE(db.set_user_version(17)); /* before the _tail columns (18) and the future fields (19) went */
+    REQUIRE(db.set_user_version(
+            17)); /* before the _tail columns (18), the future fields (19) and the dead globals (20) went */
 
     REQUIRE(db_migrate(db, msg));
     CHECK(db.user_version() == db_schema_version());
@@ -150,6 +152,11 @@ TEST_CASE("db: a world from before the text leftovers and the future fields were
         REQUIRE(fut.step());
         CHECK(fut.integer(0) == 0);
     }
+    Stmt dead(db, "SELECT count(*) FROM pragma_table_info('globals') WHERE name IN ('body', 'transfer_reset_time', "
+                  "'online_per_hour', 'players_created')");
+
+    REQUIRE(dead.step());
+    CHECK(dead.integer(0) == 0);
 }
 
 TEST_CASE("cli: migrate creates world.db in the data directory")

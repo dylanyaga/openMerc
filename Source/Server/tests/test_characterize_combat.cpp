@@ -750,8 +750,6 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
             world.chars[body].used = USE_EMPTY;
         }
     });
-    d.add((long long)world.globals->players_died);
-    d.add((long long)world.globals->npcs_died);
     fold_effects(d);
     d.add(random());
     for (int in = STATS_ITEM1; in < STATS_ITEM1 + 700; in++) {
@@ -763,7 +761,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     CHECK(kept > 30);
     CHECK(dropped > 30);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 3176371086311032704ULL);
+    CHECK(d.h == 3678769573243185235ULL);
 }
 
 TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in "
@@ -914,10 +912,8 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
     for (int in = STATS_ITEM1; in < STATS_ITEM1 + 100; in++) {
         world.items[in].used = USE_EMPTY;
     }
-    d.add((long long)world.globals->players_died);
-    d.add((long long)world.globals->npcs_died);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 7977114270768739136ULL);
+    CHECK(d.h == 11225014577078304150ULL);
 }
 
 TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; "

@@ -818,6 +818,25 @@ static const char *const migrations[] = {
         "ALTER TABLE items DROP COLUMN future3;"
         "ALTER TABLE item_templates DROP COLUMN future;"
         "ALTER TABLE item_templates DROP COLUMN future3;",
+
+        /* 20: the game's counters nothing read (what was created, what died, how often the item and map checks ran, the
+	   hours' online and uptime tallies, the bodies counted last tick) and the traffic quota's start, which was never
+	   set */
+        "ALTER TABLE globals DROP COLUMN players_created;"
+        "ALTER TABLE globals DROP COLUMN npcs_created;"
+        "ALTER TABLE globals DROP COLUMN players_died;"
+        "ALTER TABLE globals DROP COLUMN npcs_died;"
+        "ALTER TABLE globals DROP COLUMN expire_cnt;"
+        "ALTER TABLE globals DROP COLUMN expire_run;"
+        "ALTER TABLE globals DROP COLUMN gc_cnt;"
+        "ALTER TABLE globals DROP COLUMN gc_run;"
+        "ALTER TABLE globals DROP COLUMN lost_cnt;"
+        "ALTER TABLE globals DROP COLUMN lost_run;"
+        "ALTER TABLE globals DROP COLUMN body;"
+        "ALTER TABLE globals DROP COLUMN transfer_reset_time;"
+        "ALTER TABLE globals DROP COLUMN online_per_hour;"
+        "ALTER TABLE globals DROP COLUMN uptime_per_hour;"
+        "ALTER TABLE globals DROP COLUMN max_online_per_hour;",
 };
 
 int db_schema_version(void)

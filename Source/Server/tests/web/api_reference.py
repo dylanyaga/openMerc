@@ -21,8 +21,6 @@ tests/web/api_parity.py, retired with info.cgi); the answers were
 re-recorded once on the fresh world when the .dat files went.
 Re-record (--record) only after a deliberate change to the API or the
 world data.
-The status's traffic_allowed_gb / traffic_percent depend on the clock and
-are not compared.
 """
 import json
 import os
@@ -32,14 +30,11 @@ import sys
 server, data = sys.argv[1], sys.argv[2]
 record = "--record" in sys.argv[3:]
 REF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_reference.json")
-CLOCK = ("traffic_allowed_gb", "traffic_percent")
 
 
 def api(path):
     out = subprocess.run([server, "--data-dir", data, "api", path], capture_output=True)
     j = json.loads(out.stdout.decode())
-    for k in CLOCK:
-        j.pop(k, None)
     return j
 
 

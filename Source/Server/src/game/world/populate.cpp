@@ -665,23 +665,10 @@ void Populator::wipe(void)
         Effect(n)->used = USE_EMPTY;
     }
 
-    globals()->players_created = 0;
-    globals()->npcs_created = 0;
-    globals()->players_died = 0;
-    globals()->npcs_died = 0;
-    globals()->expire_cnt = 0;
-    globals()->expire_run = 0;
-    globals()->gc_cnt = 0;
-    globals()->gc_run = 0;
-    globals()->lost_cnt = 0;
-    globals()->lost_run = 0;
     globals()->reset_char = 0;
     globals()->reset_item = 0;
     globals()->total_online_time = 0;
     globals()->uptime = 0;
-    for (n = 0; n < 24; n++) {
-        globals()->online_per_hour[n] = 0;
-    }
 }
 
 /* the characters "remove" keeps: players and their corpses */

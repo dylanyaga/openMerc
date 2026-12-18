@@ -90,8 +90,13 @@ const int *pile_finds(int level)
 std::vector<std::pair<int, int>> loot_walls(const TomlTable &item)
 {
     std::vector<std::pair<int, int>> out;
+    const LootKind *k = loot_kind((int)table_int(item, "driver"));
 
-    for (size_t s = 1; s < ITEM_SLOTS; s++) {
+    /* only the kinds that keep positions there: a treasure chest's slots 1..9 are items to pick from */
+    if (!k || k->walls_slot < 0) {
+        return out;
+    }
+    for (size_t s = (size_t)k->walls_slot; s < ITEM_SLOTS; s++) {
         if (!item_slot(item, s)) {
             break;
         }

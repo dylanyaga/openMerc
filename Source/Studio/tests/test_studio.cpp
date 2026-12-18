@@ -3453,6 +3453,15 @@ TEST_CASE("loot: prizes and chances")
     CHECK(nothing == 1);
     set_item_slot(pile, 2, 7);
     CHECK(prizes(pile).size() == 1); /* a level the server does not know: nothing */
+
+    /* a treasure chest's slots 1..9 are items, not mine walls; a flower's are positions */
+    CHECK(loot_walls(chest).empty());
+    TomlTable flower;
+
+    table_set(flower, "driver", int_value(driver::CREATEITEM));
+    set_item_slot(flower, 0, 449);
+    set_item_slot(flower, 1, 74553);
+    CHECK(loot_walls(flower).size() == 1);
 }
 
 TEST_CASE("loot on the real map: what it hands out exists")

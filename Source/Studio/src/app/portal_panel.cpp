@@ -379,16 +379,18 @@ void portal_overlay(const MapData &map, const PortalUi &portals, int selected_it
         const PlacedItem &p = map.items[(size_t)l.item];
         const bool chosen = l.item == selected_item;
 
+        /* every portal is labelled with its name; the lines are for the selected one */
         if (!l.dest.editable()) {
-            if (chosen) {
-                view.tags.push_back({p.x, p.y, l.dest.kind == DestKind::LabExam ? "lab" : "server", 170, 170, 190});
-            }
+            const char *how = l.dest.kind == DestKind::LabExam ? "lab" : "server";
+
+            view.tags.push_back({p.x, p.y, p.name + " (" + how + ")", 170, 170, 190});
             continue;
         }
         if (l.problem == LinkProblem::OffMap) {
-            view.tags.push_back({p.x, p.y, "leads nowhere", 255, 80, 80});
+            view.tags.push_back({p.x, p.y, p.name + " (leads nowhere)", 255, 80, 80});
             continue;
         }
+        view.tags.push_back({p.x, p.y, p.name, 230, 230, 230});
         bool back = false; /* it leads back to the selected portal */
 
         if (selected_item >= 0 && !chosen) {

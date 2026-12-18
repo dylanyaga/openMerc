@@ -335,7 +335,21 @@ static int seyan_shrine_use(Character c, Item it)
         }
     }
 
-    c.log(1, "You have visited %d of the 20 shrines of Kwai.\n", bits);
+    // the shrines there are: the bits of all the shrines placed in the world (the Studio can add more)
+    unsigned int placed = 0;
+    for (Item shrine : Item::all()) {
+        if (shrine->used == USE_ACTIVE && shrine->driver == IDR_SEYANSHRINE) {
+            placed |= SeyanShrineData(shrine).bit();
+        }
+    }
+    int total = 0;
+    for (bit = 1; bit; bit <<= 1) {
+        if (placed & bit) {
+            total++;
+        }
+    }
+
+    c.log(1, "You have visited %d of the %d shrines of Kwai.\n", bits, total);
 
     Item(in2)->weapon[0] = 15 + bits * 4;
     Item(in2)->flags |= IF_UPDATE;

@@ -51,7 +51,9 @@ Selection Editor::select_rect(int x0, int y0, int x1, int y1, const SelectMask &
                 s.tiles.insert(y * MAP_SIZE + x);
             }
             for (int i = map.item_at(x, y); mask.items && i >= 0; i = map.items[(size_t)i].next) {
-                s.items.insert(i);
+                if (mask.takes_item(map.items[(size_t)i].table)) {
+                    s.items.insert(i);
+                }
             }
             const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
@@ -100,7 +102,7 @@ Selection Editor::select_at(int x, int y, const SelectMask &mask) const
     if (takes_tile(map.at(x, y), mask)) {
         s.tiles.insert(y * MAP_SIZE + x);
     }
-    if (mask.items && map.item_at(x, y) >= 0) {
+    if (map.item_at(x, y) >= 0 && mask.takes_item(map.items[(size_t)map.item_at(x, y)].table)) {
         s.items.insert(map.item_at(x, y));
     }
     const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];

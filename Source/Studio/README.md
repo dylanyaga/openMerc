@@ -48,7 +48,7 @@ and quits. `make test` runs the unit tests.
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the middle mouse button; zoom with
    Ctrl + the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, NPCs, Recipes). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, NPCs, Recipes). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
@@ -112,7 +112,7 @@ The full list of tools, keys and forms is in the reference below.
 
 ### Workspaces
 
-Studio has one screen per kind of work. The rail down the left side (or Ctrl+1 to 8, or the Workspace
+Studio has one screen per kind of work. The rail down the left side (or Ctrl+1 to 9 and 0, or the Workspace
 menu) switches between them. Each offers only its own tools, a list on the left to choose from and a
 form on the right for what is chosen; the strip over the map says in words what the next click does
 ("Flags - Pencil - set MOVEBLOCK") and holds the toggles of what the map draws. Each workspace starts with
@@ -126,7 +126,8 @@ are the row at the top of the left panel, the same everywhere.
 | Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, zone |
 | Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's name, effects and each season's weather (editable) |
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
-| Items | placed items | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
+| Items | placed items (not pentagrams) | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
+| Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the templates or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
 | NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 
@@ -219,7 +220,7 @@ writes its template file.
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's foreground and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Items workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's foreground and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 A new picture becomes a sprite in the item form: "sprite 0..." (or the sprite button) opens the chooser, which starts with
 "Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
 34768 to 65535 are kept for sprites made later) and press "Import and use

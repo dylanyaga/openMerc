@@ -14,6 +14,7 @@
 #include "world/map_check.h"
 #include <map>
 #include <set>
+#include "world/item_family.h"
 #include "world/map_flags.h"
 
 std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, size_t limit)
@@ -77,6 +78,26 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
         add("zone " + std::to_string(kv.first) + " is painted on " + std::to_string(kv.second.tiles) +
                     " tiles but does not exist",
             kv.second.x, kv.second.y);
+    }
+    /* a pentagram's number says how much solving the quest is worth: two with one number are a mistake */
+    std::map<int, Count> numbers;
+
+    for (const PlacedItem &p : map.items) {
+        if (!p.deleted && family_of(p.table) == ItemFamily::Pentagram) {
+            Count &c = numbers[(int)item_slot(p.table, PENTA_NUMBER)];
+
+            if (!c.tiles++) {
+                c.x = p.x;
+                c.y = p.y;
+            }
+        }
+    }
+    for (const auto &kv : numbers) {
+        if (kv.second.tiles > 1) {
+            add("pentagram number " + std::to_string(kv.first) + " is used by " + std::to_string(kv.second.tiles) +
+                        " pentagrams",
+                kv.second.x, kv.second.y);
+        }
     }
     std::set<int> missing_item_sprite;
 

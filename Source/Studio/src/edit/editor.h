@@ -21,6 +21,7 @@
 #include <map>
 #include <set>
 #include <vector>
+#include "world/item_family.h"
 #include "world/map_data.h"
 
 enum class Tool {
@@ -120,6 +121,11 @@ struct SelectMask {
     bool tiles = true, items = true, npcs = true;
     uint32_t flags = 0;
     unsigned parts = PART_ALL; /* which parts of the selected tiles move with them */
+    int item_family = -1;      /* only the placed items of this ItemFamily (-1: all of them) */
+    bool takes_item(const TomlTable &item) const
+    {
+        return items && (item_family < 0 || (int)family_of(item) == item_family);
+    }
 };
 
 /* the tiles (index y * MAP_SIZE + x), placed items (index into MapData::items) and NPCs (into MapData::npcs) selected */
@@ -225,6 +231,8 @@ class Editor {
     }
     /* the item's fields replaced by `fields` (from the form); the tile must be free when it moves */
     bool replace_item(int index, const TomlTable &fields, std::string &err);
+    /* data[slot] = value on every item of `items` that does not have it yet, as one undo step; returns how many changed */
+    int set_item_slots(const std::set<int> &items, size_t slot, int64_t value);
     /* whether an item (index, or -1 for a new one) may stand on tile (x, y) */
     bool can_place(int index, int x, int y, std::string &err) const
     {

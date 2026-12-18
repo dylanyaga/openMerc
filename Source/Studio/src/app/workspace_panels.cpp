@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The workspace rail and the strip over the map. */
+#include <cmath>
 #include <cstdio>
 #include "imgui.h"
 #include "app/panels.h"
@@ -68,6 +69,14 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddRect(at(0.22f, 0.25f), at(0.78f, 0.78f), c, 0.f, 0, 2.f);
         d->AddLine(at(0.22f, 0.45f), at(0.78f, 0.45f), c, 2);
         d->AddLine(at(0.5f, 0.45f), at(0.5f, 0.78f), c, 2);
+        break;
+    case Workspace::Pentagrams: /* a five-pointed star */
+        for (int i = 0; i < 5; i++) {
+            const float a0 = -1.5708f + 1.2566f * (float)i * 2, a1 = -1.5708f + 1.2566f * (float)((i + 1) % 5) * 2;
+
+            d->AddLine(at(0.5f + 0.4f * std::cos(a0), 0.52f + 0.4f * std::sin(a0)),
+                       at(0.5f + 0.4f * std::cos(a1), 0.52f + 0.4f * std::sin(a1)), c, 2.f);
+        }
         break;
     case Workspace::Npcs: /* a person */
         d->AddCircleFilled(at(0.5f, 0.28f), sx * 0.15f, c);

@@ -48,7 +48,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Floor,
          layers(true, false, false),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
         {Workspace::Move,
          "Move",
          "Move",
@@ -58,7 +59,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(true, true, true),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
         {Workspace::Flags,
          "Flags",
          "Flags",
@@ -68,7 +70,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(true, false, false),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
         {Workspace::Zones,
          "Zones",
          "Zones",
@@ -78,7 +81,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Zone,
          layers(true, false, false),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
         {Workspace::Areas,
          "Areas",
          "Areas",
@@ -88,7 +92,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(false, false, false),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
         {Workspace::Items,
          "Items",
          "Items",
@@ -98,7 +103,19 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(false, true, false),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
+        {Workspace::Pentagrams,
+         "Pentagrams",
+         "Penta",
+         "The pentagram items: where they stand, their number and their level (which sets what they spawn)",
+         {Tool::Select, Tool::Item, Tool::Region},
+         3,
+         true,
+         Layer::Flags,
+         layers(false, true, false),
+         preset(true, true, true, true),
+         ItemFamily::Pentagram},
         {Workspace::Npcs,
          "NPCs",
          "NPCs",
@@ -108,7 +125,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          true,
          Layer::Flags,
          layers(false, false, true),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
         {Workspace::Recipes,
          "Recipes",
          "Recipes",
@@ -118,7 +136,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          false,
          Layer::Flags,
          layers(false, false, false),
-         preset(true, true, true, true)},
+         preset(true, true, true, true),
+         ItemFamily::Plain},
 };
 
 } // namespace
@@ -167,6 +186,23 @@ Layer workspace_layer(Workspace w, Layer current)
         return current == Layer::Fsprite ? Layer::Fsprite : Layer::Floor;
     }
     return workspace_info(w).layer;
+}
+
+bool workspace_edits_items(Workspace w)
+{
+    return w == Workspace::Items || w == Workspace::Pentagrams;
+}
+
+bool workspace_takes_item(Workspace w, const TomlTable &item)
+{
+    return !workspace_edits_items(w) || family_of(item) == workspace_info(w).family;
+}
+
+int workspace_key_digit(Workspace w)
+{
+    const int i = (int)w;
+
+    return i < 9 ? i + 1 : i == 9 ? 0 : -1;
 }
 
 bool workspace_works_on_tiles(Workspace w)

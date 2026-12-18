@@ -26,6 +26,7 @@
 #include "view/pick.h"
 #include "view/projection.h"
 #include "world/light.h"
+#include "world/item_family.h"
 #include "world/map_data.h"
 
 struct ViewOptions {
@@ -56,6 +57,7 @@ class MapView {
        on this frame; no target at all: just a pointer (areas, a drag in progress) */
     Targets targets = {false, false, false, true};
     Found found = Found::None;
+    int item_family = -1;             /* only the placed items of this ItemFamily can be found (-1: any) */
     int cursor_x = -1, cursor_y = -1; /* the tile the cursor is really on (hover_x/y can be an object's tile) */
     bool snap_to_object =
             true; /* the hover tile becomes the highlighted sprite's tile (else only the highlight moves) */
@@ -91,6 +93,14 @@ class MapView {
     void draw(SDL_Renderer *r, SDL_FRect area);
     /* the area names, as ImGui text under the windows: call between NewFrame and Render */
     void draw_area_names(SDL_FRect area);
+    /* short texts standing over tiles (a pentagram's number and level), drawn like the area names */
+    struct Tag {
+        int x, y;
+        std::string text;
+        Uint8 r, g, b;
+    };
+    std::vector<Tag> tags;
+    void draw_tags(SDL_FRect area);
     /* the named areas: the one chosen (by clicking its name or in the Area panel) gets a box and eight handles;
        area_override is its shape while a handle is being dragged */
     int selected_area = -1;

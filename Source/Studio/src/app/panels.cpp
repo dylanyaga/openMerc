@@ -654,13 +654,6 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
 
 void items_panel(Editor &ed, const MapData &map, ItemUi &items)
 {
-    if (ed.brush.tool == Tool::Item) {
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputInt("##level", &ed.pentagram_level, 1, 10);
-        ed.pentagram_level = std::clamp(ed.pentagram_level, 1, 255);
-        ImGui::SameLine();
-        ImGui::TextDisabled("level of a new pentagram");
-    }
     if (ImGui::RadioButton("Templates", !items.placed)) {
         items.placed = false;
     }
@@ -743,9 +736,9 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
 
 void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
 {
-    static const char *const NAMES[TOOLS + WORKSPACES] = {"select", "region", "pencil", "rect",    "fill",   "pick",
-                                                          "item",   "wand",   "area",   "terrain", "move",   "flags",
-                                                          "zones",  "areas",  "items",  "npcs",    "recipes"};
+    static const char *const NAMES[TOOLS + WORKSPACES] = {
+            "select",  "region", "pencil", "rect",  "fill",  "pick",  "item",       "wand", "area",
+            "terrain", "move",   "flags",  "zones", "areas", "items", "pentagrams", "npcs", "recipes"};
 
     for (int i = 0; i < TOOLS + WORKSPACES; i++) {
         SDL_Surface *s = SDL_LoadPNG((dir + "/" + NAMES[i] + ".png").c_str());

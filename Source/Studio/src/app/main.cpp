@@ -27,6 +27,7 @@
 #include "app/goto_panel.h"
 #include "world/map_check.h"
 #include "app/panels.h"
+#include "app/pentagram_panel.h"
 #include "app/sprite_label.h"
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
@@ -345,6 +346,23 @@ int main(int argc, char **argv)
         view.options.light_radius = opt.light;
         view.options.transparent_walls |= opt.transparent;
         sel_ui.mask = workspace_info(workspace).mask;
+        /* the family of placed items the workspace edits: its lists, clicks, hover and rectangles skip the others */
+        auto use_family = [&](Workspace w) {
+            const ItemFamily fam = workspace_info(w).family;
+            const int only = workspace_edits_items(w) ? (int)fam : -1;
+
+            item_ui.family = fam;
+            sel_ui.mask.item_family = only;
+            view.item_family = only;
+            if (item_ui.selected >= 0 && only >= 0 && family_of(map.items[(size_t)item_ui.selected].table) != fam) {
+                item_ui.selected = -1;
+            }
+            if (item_ui.armed >= 0 && only >= 0 && family_of(map.item_templates[(size_t)item_ui.armed].table) != fam) {
+                item_ui.armed = -1;
+            }
+        };
+
+        use_family(workspace);
         editor.brush.tool = workspace_tool(workspace, editor.brush.tool);
         uint32_t user_mask =
                 opt.flag_mask |
@@ -400,6 +418,7 @@ int main(int argc, char **argv)
             editor.brush.tool = workspace_tool(to, editor.brush.tool);
             editor.brush.layer = workspace_layer(to, editor.brush.layer);
             sel_ui.mask = workspace_info(to).mask;
+            use_family(to);
             if (to == Workspace::Terrain) {
                 apply_world_mask();
             }
@@ -410,7 +429,7 @@ int main(int argc, char **argv)
                 sel_ui.sel.npcs.clear();
             }
             region = {};
-            if (to != Workspace::Items) {
+            if (!workspace_edits_items(to)) {
                 item_ui.armed = -1;
             }
             if (to != Workspace::Npcs) {
@@ -609,9 +628,11 @@ int main(int argc, char **argv)
                 }
                 if (ImGui::BeginMenu("Workspace")) {
                     for (int i = 0; i < WORKSPACES; i++) {
-                        char key[16];
+                        char key[16] = "";
 
-                        snprintf(key, sizeof(key), "Ctrl+%d", i + 1);
+                        if (workspace_key_digit((Workspace)i) >= 0) {
+                            snprintf(key, sizeof(key), "Ctrl+%d", workspace_key_digit((Workspace)i));
+                        }
                         if (ImGui::MenuItem(workspace_info((Workspace)i).name, key, workspace == (Workspace)i) &&
                             workspace != (Workspace)i) {
                             enter((Workspace)i);
@@ -667,7 +688,10 @@ int main(int argc, char **argv)
                 }
                 if (io.KeyCtrl) {
                     for (int i = 0; i < WORKSPACES; i++) {
-                        if (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_1 + i), false) && workspace != (Workspace)i) {
+                        const int digit = workspace_key_digit((Workspace)i);
+
+                        if (digit >= 0 && ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_0 + digit), false) &&
+                            workspace != (Workspace)i) {
                             enter((Workspace)i);
                         }
                     }
@@ -711,7 +735,7 @@ int main(int argc, char **argv)
             const bool area_tool = brush.tool == Tool::Area;
             const bool paint_tool = !select_tool && !item_tool && !region_tool && !wand_tool && !area_tool;
             const bool picks =
-                    (select_tool || item_tool) && (workspace == Workspace::Items || workspace == Workspace::Npcs);
+                    (select_tool || item_tool) && (workspace_edits_items(workspace) || workspace == Workspace::Npcs);
             /* a click selects an item or an NPC to edit it (in Move they only join the selection) */
 
             if (!typing && picks && item_ui.selected >= 0) {
@@ -875,6 +899,9 @@ int main(int argc, char **argv)
                 case Workspace::Items:
                     items_panel(editor, map, item_ui);
                     break;
+                case Workspace::Pentagrams:
+                    pentagram_list(editor, map, item_ui);
+                    break;
                 case Workspace::Recipes:
                     recipe_list(editor, map, recipe_ui);
                     break;
@@ -1004,6 +1031,18 @@ int main(int argc, char **argv)
                 case Workspace::Items:
                     item_form();
                     break;
+                case Workspace::Pentagrams: {
+                    const ItemPanelResult r = pentagram_form(editor, map, store, item_ui, sel_ui.sel.items);
+
+                    if (!r.message.empty()) {
+                        say(r.message);
+                    }
+                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                    item_ui.go_to = false;
+                    break;
+                }
                 case Workspace::Recipes:
                     recipe_help(map, recipe_ui);
                     break;
@@ -1261,6 +1300,7 @@ int main(int argc, char **argv)
                     tg.floor = m.tiles && (m.parts & PART_FLOOR);
                     break;
                 case Workspace::Items:
+                case Workspace::Pentagrams:
                     tg.item = true;
                     break;
                 case Workspace::Npcs:
@@ -1274,8 +1314,17 @@ int main(int argc, char **argv)
             }
             view.edge_drag = region.making || rect_x >= 0;
             view.update(area, !io.WantCaptureMouse && on_map, dt);
+            view.tags.clear();
+            if (workspace == Workspace::Pentagrams) {
+                for (const PentagramLabel &l : pentagram_labels(map)) {
+                    view.tags.push_back({l.x, l.y, "#" + std::to_string(l.number) + " L" + std::to_string(l.level),
+                                         (Uint8)(l.duplicate ? 255 : 255), (Uint8)(l.duplicate ? 130 : 230),
+                                         (Uint8)(l.duplicate ? 80 : 255)});
+                }
+            }
             if (on_map) {
                 view.draw_area_names(area);
+                view.draw_tags(area);
             }
             view.markers.clear();
             view.ghosts.clear();
@@ -1642,7 +1691,9 @@ int main(int argc, char **argv)
                 if (goto_popup(goto_ui, map, found)) {
                     view.centre_on(found.x, found.y);
                     if (found.kind == GotoHit::Kind::Item) {
-                        item_ui.selected = found.index;
+                        item_ui.selected = workspace_takes_item(workspace, map.items[(size_t)found.index].table)
+                                                   ? found.index
+                                                   : -1;
                         npc_ui.selected = -1;
                     } else if (found.kind == GotoHit::Kind::Npc) {
                         npc_ui.selected = found.index;
@@ -1677,7 +1728,11 @@ int main(int argc, char **argv)
                 const int npc = sel_ui.mask.npcs || item_tool
                                         ? map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE]
                                         : -1;
-                const int at = sel_ui.mask.items || item_tool ? map.item_at(view.hover_x, view.hover_y) : -1;
+                int at = sel_ui.mask.items || item_tool ? map.item_at(view.hover_x, view.hover_y) : -1;
+
+                if (at >= 0 && !workspace_takes_item(workspace, map.items[(size_t)at].table)) {
+                    at = -1; /* another family's item: edited in its own workspace */
+                }
 
                 if (npc_ui.armed >= 0 && item_tool) {
                     const int made = editor.add_npc(npc_ui.armed, view.hover_x, view.hover_y, err);

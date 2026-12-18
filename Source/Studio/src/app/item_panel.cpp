@@ -540,6 +540,20 @@ int import_window(const SpriteChoice &choice, bool &open)
     return made;
 }
 
+void follow_item(ItemUi &ui, const PlacedItem &it)
+{
+    if (ui.form_for != ui.selected || !same_fields(ui.base, it.table)) {
+        ui.form = it.table;
+        ui.base = it.table;
+        ui.form_for = ui.selected;
+    }
+}
+
+bool item_fields(MapData &map, ItemUi &ui)
+{
+    return record_form(ui.form, ui.base, map.item_schema, &item_flag_table(), &ui.choice, RecordKind::Item);
+}
+
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
 {
     ItemPanelResult out;
@@ -561,12 +575,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     }
     PlacedItem &it = map.items[(size_t)ui.selected];
 
-    /* the form follows the item, and is made again when the item changed under it (undo, a move) */
-    if (ui.form_for != ui.selected || !same_fields(ui.base, it.table)) {
-        ui.form = it.table;
-        ui.base = it.table;
-        ui.form_for = ui.selected;
-    }
+    follow_item(ui, it);
     ImGui::Text("Item %d at %d, %d", it.number, it.x, it.y);
     ImGui::TextDisabled("%s", it.file.empty() ? "(not saved yet)" : it.file.c_str());
     if (ImGui::Button("Delete")) {
@@ -589,8 +598,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         ImGui::TextWrapped("driver %s", driver.c_str());
     }
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.item_schema, &item_flag_table(), &ui.choice, RecordKind::Item) &&
-        ed.replace_item(ui.selected, ui.form, out.message)) {
+    if (item_fields(map, ui) && ed.replace_item(ui.selected, ui.form, out.message)) {
         ui.base = map.items[(size_t)ui.selected].table;
         ui.form = ui.base;
     }
@@ -850,7 +858,7 @@ void placed_item_list(const MapData &map, ItemUi &ui)
     for (size_t i = 0; i < map.items.size(); i++) {
         const PlacedItem &it = map.items[i];
 
-        if (it.deleted) {
+        if (it.deleted || family_of(it.table) != ui.family) {
             continue;
         }
         if (!want.empty() && std::to_string(it.number) != want && lower(it.name).find(want) == std::string::npos &&
@@ -912,6 +920,9 @@ void template_list(const MapData &map, ItemUi &ui)
             ui.driver = -1;
         }
         for (int d : drivers_in_use(map.item_templates)) {
+            if (family_of_driver(d) != ui.family) {
+                continue;
+            }
             const std::string title = std::to_string(d) + "  " + driver_title(d);
 
             if (ImGui::Selectable(title.c_str(), ui.driver == d)) {
@@ -923,7 +934,7 @@ void template_list(const MapData &map, ItemUi &ui)
     for (size_t i = 0; i < map.item_templates.size(); i++) {
         const ItemTemplate &t = map.item_templates[i];
 
-        if (t.deleted || !in_item_group(t, ui.group, ui.driver)) {
+        if (t.deleted || family_of(t.table) != ui.family || !in_item_group(t, ui.group, ui.driver)) {
             continue;
         }
         if (want.empty() || lower(t.name).find(want) != std::string::npos || std::to_string(t.number) == want) {

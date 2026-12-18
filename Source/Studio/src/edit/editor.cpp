@@ -26,6 +26,7 @@
 #include "Common/zone_text.h"
 #include "edit/save_plan.h"
 #include "world/chunk_writer.h"
+#include "world/item_family.h"
 #include "world/record_file.h"
 #include "world/template_filter.h"
 
@@ -963,36 +964,9 @@ int Editor::duplicate_item(int index, std::string &err)
 
 namespace {
 
-constexpr int ITEM_DRIVER_PENTAGRAM = 33;
-constexpr size_t PENTA_NUMBER = 0, PENTA_LEVEL = 9, ITEM_DATA = 10;
-
 #define ITEM_FLAG_BIT(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
 ITEM_FLAG_LIST(ITEM_FLAG_BIT)
 #undef ITEM_FLAG_BIT
-
-/* data[slot] of an item record (0 when the table has none) */
-int64_t item_data(const TomlTable &t, size_t slot)
-{
-    const TomlValue *d = table_find(t, "data");
-
-    return d && d->type == TomlValue::Type::array && slot < d->array.size() ? d->array[slot].integer : 0;
-}
-
-void set_item_data(TomlTable &t, size_t slot, int64_t v)
-{
-    TomlValue d;
-    const TomlValue *old = table_find(t, "data");
-
-    if (old && old->type == TomlValue::Type::array) {
-        d = *old;
-    }
-    d.type = TomlValue::Type::array;
-    while (d.array.size() < ITEM_DATA) {
-        d.array.push_back(int_value(0));
-    }
-    d.array[slot] = int_value(v);
-    table_set(t, "data", d);
-}
 
 } // namespace
 
@@ -1008,12 +982,12 @@ void Editor::number_pentagram(TomlTable &fields) const
     int64_t most = 0;
 
     for (const PlacedItem &p : map.items) {
-        if (!p.deleted && table_int(p.table, "driver") == ITEM_DRIVER_PENTAGRAM) {
-            most = std::max(most, item_data(p.table, PENTA_NUMBER));
+        if (!p.deleted && table_int(p.table, "driver") == driver::PENTAGRAM) {
+            most = std::max(most, item_slot(p.table, PENTA_NUMBER));
         }
     }
-    set_item_data(fields, PENTA_NUMBER, most + 1);
-    set_item_data(fields, PENTA_LEVEL, pentagram_level);
+    set_item_slot(fields, PENTA_NUMBER, most + 1);
+    set_item_slot(fields, PENTA_LEVEL, pentagram_level);
     table_set(fields, "temp", int_value(0));
 }
 
@@ -1069,7 +1043,7 @@ int Editor::add_item(int tmpl, int x, int y, std::string &err)
 
     it.table = t.table;
     table_set(it.table, "temp", int_value(t.number));
-    if (table_int(it.table, "driver") == ITEM_DRIVER_PENTAGRAM) {
+    if (table_int(it.table, "driver") == driver::PENTAGRAM) {
         number_pentagram(it.table);
     }
     table_set(it.table, "x", int_value(x));
@@ -1174,6 +1148,28 @@ bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
     change_item(index, it);
     commit();
     return true;
+}
+
+int Editor::set_item_slots(const std::set<int> &items, size_t slot, int64_t value)
+{
+    int n = 0;
+
+    current = Step();
+    for (int i : items) {
+        if (i < 0 || i >= (int)map.items.size() || map.items[(size_t)i].deleted ||
+            item_slot(map.items[(size_t)i].table, slot) == value) {
+            continue;
+        }
+        PlacedItem it = map.items[(size_t)i];
+
+        set_item_slot(it.table, slot, value);
+        map.item_schema.sort(it.table);
+        it.sync();
+        change_item(i, it);
+        n++;
+    }
+    commit();
+    return n;
 }
 
 bool Editor::save(const std::string &dir, std::string &err, int &written)

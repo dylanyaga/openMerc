@@ -43,9 +43,10 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
     /* what the menu offers follows the workspace: Move only sends things on to the workspace that edits them; items
        and NPCs are edited in Items and NPCs, areas in Areas, tile commands where tiles are painted */
     const bool move = ws == Workspace::Move;
-    const bool with_items = ws == Workspace::Items, with_npcs = ws == Workspace::Npcs;
+    const bool with_items = workspace_edits_items(ws), with_npcs = ws == Workspace::Npcs;
     const bool with_areas = ws == Workspace::Areas;
-    const bool item_here = m.item >= 0 && !map.items[(size_t)m.item].deleted;
+    const bool item_here = m.item >= 0 && !map.items[(size_t)m.item].deleted &&
+                           (move || workspace_takes_item(ws, map.items[(size_t)m.item].table));
     const bool npc_here = m.npc >= 0 && map.npcs[(size_t)m.npc].on_map();
     bool offered = (with_items && item_here) || (with_npcs && npc_here) ||
                    (with_areas && m.area >= 0 && m.area < (int)map.areas.size()) || workspace_works_on_tiles(ws);
@@ -84,13 +85,31 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
 
         live_items(its);
         live_npcs(npc_set);
-        if (!its.empty() &&
-            ImGui::MenuItem(its.size() == 1 ? "Edit the item in Items"
-                                            : ("Edit " + std::to_string(its.size()) + " items in Items").c_str())) {
-            jump.go = Workspace::Items;
-            jump.route.items = its;
-            items.selected = *its.begin();
-            npcs.selected = -1;
+        /* each family of items goes to the workspace that edits it */
+        static const struct {
+            ItemFamily family;
+            Workspace go;
+            const char *one, *many;
+        } homes[] = {{ItemFamily::Plain, Workspace::Items, "Edit the item in Items", "items in Items"},
+                     {ItemFamily::Pentagram, Workspace::Pentagrams, "Edit the pentagram in Pentagrams",
+                      "pentagrams in Pentagrams"}};
+
+        for (const auto &h : homes) {
+            std::set<int> mine;
+
+            for (int i : its) {
+                if (family_of(map.items[(size_t)i].table) == h.family) {
+                    mine.insert(i);
+                }
+            }
+            if (!mine.empty() &&
+                ImGui::MenuItem(mine.size() == 1 ? h.one
+                                                 : ("Edit " + std::to_string(mine.size()) + " " + h.many).c_str())) {
+                jump.go = h.go;
+                jump.route.items = mine;
+                items.selected = *mine.begin();
+                npcs.selected = -1;
+            }
         }
         if (!npc_set.empty() &&
             ImGui::MenuItem(npc_set.size() == 1

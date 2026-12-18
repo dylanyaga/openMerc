@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The editor's workspaces: one screen per kind of work (terrain builder, move, flags, zones, areas, items, NPCs). A workspace has its
+/* The editor's workspaces: one screen per kind of work (terrain builder, move, flags, zones, areas, items, pentagrams, NPCs). A workspace has its
    own tools, the layer its brush paints, the layers a selection takes and the map overlays it starts with; the left
    panel, the right panel and the map bar show only what its work needs. */
 #ifndef STUDIO_WORKSPACE_H
@@ -29,10 +29,11 @@ enum class Workspace {
     Zones,
     Areas,
     Items,
+    Pentagrams, /* the pentagram items: number and level */
     Npcs,
     Recipes
 };
-inline constexpr int WORKSPACES = 8;
+inline constexpr int WORKSPACES = 9;
 
 struct WorkspaceInfo {
     Workspace id;
@@ -41,10 +42,11 @@ struct WorkspaceInfo {
     const char *what;          /* what it is for, in the rail's tooltip */
     std::array<Tool, 8> tools; /* the tools it offers, in the order shown */
     int tool_count;
-    bool uses_map;    /* false: the middle is a table editor, not the map */
-    Layer layer;      /* the layer its brush paints (Terrain: Floor or Fsprite, chosen in its panel) */
-    SelectMask mask;  /* the layers and flags a selection takes when the workspace is entered */
-    ViewOptions view; /* the overlays it starts with */
+    bool uses_map;     /* false: the middle is a table editor, not the map */
+    Layer layer;       /* the layer its brush paints (Terrain: Floor or Fsprite, chosen in its panel) */
+    SelectMask mask;   /* the layers and flags a selection takes when the workspace is entered */
+    ViewOptions view;  /* the overlays it starts with */
+    ItemFamily family; /* the placed items it edits (the item workspaces only) */
 };
 
 const WorkspaceInfo &workspace_info(Workspace w);
@@ -58,6 +60,12 @@ Tool workspace_tool(Workspace w, Tool current);
 Layer workspace_layer(Workspace w, Layer current);
 /* the workspaces that paint or select map tiles: a tile selection stays when moving between them */
 bool workspace_works_on_tiles(Workspace w);
+/* whether the workspace edits placed items (all of one family) */
+bool workspace_edits_items(Workspace w);
+/* whether an item workspace works on this placed item or template (its family), else the item is edited elsewhere */
+bool workspace_takes_item(Workspace w, const TomlTable &item);
+/* the key that enters w with Ctrl: 1..9, then 0 (ImGuiKey_1 + n does not go past 9); -1 = none */
+int workspace_key_digit(Workspace w);
 const char *tool_name(Tool t);
 
 #endif

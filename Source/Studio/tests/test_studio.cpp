@@ -51,6 +51,9 @@
 #include "world/record_file.h"
 #include "world/sprite_kinds.h"
 #include "world/template_filter.h"
+#include "world/item_family.h"
+#include "world/spawn_templates.h"
+#include "Common/labels.h"
 
 namespace fs = std::filesystem;
 
@@ -2793,4 +2796,183 @@ TEST_CASE("the look of a record: alpha 0 is solid, a tint multiplies, none leave
     look_colour(255, 1, c); /* the nearest to black: a tint of 000001 */
     CHECK(c[0] == 0.f);
     CHECK(c[3] == 1.f);
+}
+
+TEST_CASE("item families: a driver belongs to one family, named as the server names it")
+{
+    const struct {
+        int driver;
+        ItemFamily family;
+        const char *name;
+    } rows[] = {{33, ItemFamily::Pentagram, "IDR_PENTAGRAM"},    {6, ItemFamily::Portal, "IDR_TELEPORT"},
+                {15, ItemFamily::Portal, "IDR_LABYRINTH"},       {16, ItemFamily::Portal, "IDR_LADDER"},
+                {36, ItemFamily::Portal, "IDR_LAB13GATE1"},      {38, ItemFamily::Portal, "IDR_LAB13GATE2"},
+                {45, ItemFamily::Portal, "IDR_SEYANPORTAL"},     {46, ItemFamily::Portal, "IDR_TELEPORT3"},
+                {47, ItemFamily::Portal, "IDR_ARENAGATE"},       {62, ItemFamily::Portal, "IDR_FLOORPORTAL"},
+                {64, ItemFamily::Portal, "IDR_LAB8MONEYSHRINE"}, {9, ItemFamily::Spawner, "IDR_CRYSTAL"},
+                {21, ItemFamily::Spawner, "IDR_SPAWN"},          {27, ItemFamily::Spawner, "IDR_SKULL"},
+                {29, ItemFamily::Spawner, "IDR_GRAVE"},          {43, ItemFamily::Spawner, "IDR_SPIDERWEB"},
+                {50, ItemFamily::Spawner, "IDR_PRISONER"},       {56, ItemFamily::Spawner, "IDR_GREENBALL"}};
+
+    for (const auto &r : rows) {
+        CHECK(family_of_driver(r.driver) == r.family);
+        bool named = false;
+
+        for (int i = 0; i < driver_info_count; i++) {
+            if (driver_info[i].driver == r.driver) {
+                named = std::string(driver_info[i].name) == r.name;
+            }
+        }
+        CHECK_MESSAGE(named, r.name);
+    }
+    CHECK(family_of_driver(0) == ItemFamily::Plain);
+    CHECK(family_of_driver(2) == ItemFamily::Plain);
+    CHECK(family_of_driver(49) == ItemFamily::Plain); /* the blood pentagram is a different item */
+}
+
+TEST_CASE("pentagrams: the level picks the enemies as the server does, the number the bonus")
+{
+    CHECK(penta_enemies(10) == std::vector<int>{CT_PENTA1ST + 9, CT_PENTA1ST + 10});
+    CHECK(penta_enemies(17) == std::vector<int>{CT_PENTA1ST + 17, CT_PENTAICE1ST + 1});
+    CHECK(penta_enemies(21) == std::vector<int>{CT_PENTATOP1ST});
+    CHECK(penta_enemies(22) == std::vector<int>{CT_PENTATOP1ST + 1});
+    CHECK(penta_enemies(23) == std::vector<int>{CT_PENTATOP1ST + 2});
+    CHECK(penta_enemies(0) == std::vector<int>{CT_PENTA1ST, CT_PENTA1ST + 1}); /* a rank below 0 is 0 */
+    CHECK(penta_enemies(5) == std::vector<int>{CT_PENTA1ST + 4, CT_PENTA1ST + 5, CT_PENTA1ST + 6});
+    CHECK(penta_enemies(40) == std::vector<int>{CT_PENTATOP1ST + 3}); /* the top templates stop at +3 */
+    CHECK(penta_bonus(10) == 43);
+    CHECK(penta_bonus(1) == 1);
+}
+
+TEST_CASE("the character template numbers Studio mirrors are the server's")
+{
+    std::ifstream in(REPO + "/Server/src/core/numbers.h");
+    std::string line;
+    std::map<std::string, int> found;
+
+    REQUIRE(in);
+    while (std::getline(in, line)) {
+        std::istringstream ls(line);
+        std::string define, name;
+        int value = 0;
+
+        if ((ls >> define >> name >> value) && define == "#define") {
+            found[name] = value;
+        }
+    }
+    CHECK(found["CT_UNDEAD"] == CT_UNDEAD);
+    CHECK(found["CT_SPIDER1ST"] == CT_SPIDER1ST);
+    CHECK(found["CT_PENTA1ST"] == CT_PENTA1ST);
+    CHECK(found["CT_PENTAICE1ST"] == CT_PENTAICE1ST);
+    CHECK(found["CT_PENTATOP1ST"] == CT_PENTATOP1ST);
+    CHECK(found["CT_GREENLING1ST"] == CT_GREENLING1ST);
+}
+
+TEST_CASE("pentagrams on the real map: every number is used once; their level can be set together in one step")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    std::set<int> all, numbers;
+
+    for (size_t i = 0; i < map.items.size(); i++) {
+        if (!map.items[i].deleted && family_of(map.items[i].table) == ItemFamily::Pentagram) {
+            all.insert((int)i);
+            numbers.insert((int)item_slot(map.items[i].table, PENTA_NUMBER));
+        }
+    }
+    CHECK(all.size() > 200);
+    CHECK(numbers.size() == all.size());
+    for (const MapIssue &i : check_map(map, nullptr, 100000)) {
+        CHECK(i.text.find("pentagram number") == std::string::npos);
+    }
+    std::set<int> three(all.begin(), std::next(all.begin(), 3));
+
+    CHECK(ed.set_item_slots(three, PENTA_LEVEL, 7) <= 3);
+    for (int i : three) {
+        CHECK(item_slot(map.items[(size_t)i].table, PENTA_LEVEL) == 7);
+    }
+    CHECK(ed.set_item_slots(three, PENTA_LEVEL, 7) == 0); /* already there: no step */
+    CHECK(ed.undo());                                     /* one step brings them all back */
+    int back = 0;
+
+    for (int i : three) {
+        back += item_slot(map.items[(size_t)i].table, PENTA_LEVEL) != 7;
+    }
+    CHECK(back >= 1);
+    /* two with one number are a mistake worth telling */
+    const int a = *all.begin(), b = *std::next(all.begin());
+
+    ed.set_item_slots({b}, PENTA_NUMBER, item_slot(map.items[(size_t)a].table, PENTA_NUMBER));
+    bool told = false;
+
+    for (const MapIssue &i : check_map(map, nullptr, 100000)) {
+        told |= i.text.find("pentagram number") != std::string::npos;
+    }
+    CHECK(told);
+}
+
+TEST_CASE("a rectangle takes only the items of the workspace's family")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int penta = -1;
+
+    for (size_t i = 0; i < map.items.size() && penta < 0; i++) {
+        if (!map.items[i].deleted && family_of(map.items[i].table) == ItemFamily::Pentagram) {
+            penta = (int)i;
+        }
+    }
+    REQUIRE(penta >= 0);
+    const int x = map.items[(size_t)penta].x, y = map.items[(size_t)penta].y;
+    SelectMask mask;
+
+    mask.tiles = mask.npcs = false;
+    mask.item_family = (int)ItemFamily::Pentagram;
+    Selection s = ed.select_rect(x - 20, y - 20, x + 20, y + 20, mask);
+
+    CHECK(s.items.count(penta) == 1);
+    for (int i : s.items) {
+        CHECK(family_of(map.items[(size_t)i].table) == ItemFamily::Pentagram);
+    }
+    mask.item_family = (int)ItemFamily::Plain;
+    s = ed.select_rect(x - 20, y - 20, x + 20, y + 20, mask);
+    CHECK(s.items.count(penta) == 0);
+    mask.item_family = -1; /* Move: every family */
+    CHECK(ed.select_rect(x, y, x, y, mask).items.count(penta) == 1);
+    CHECK(ed.select_at(x, y, mask).items.count(penta) == 1);
+    mask.item_family = (int)ItemFamily::Portal;
+    CHECK(ed.select_at(x, y, mask).items.count(penta) == 0);
+}
+
+TEST_CASE("workspaces: the item workspaces each edit one family; the keys 1..9 and 0 are one workspace each")
+{
+    CHECK(workspace_info(Workspace::Items).family == ItemFamily::Plain);
+    CHECK(workspace_info(Workspace::Pentagrams).family == ItemFamily::Pentagram);
+    CHECK(workspace_edits_items(Workspace::Pentagrams));
+    CHECK_FALSE(workspace_edits_items(Workspace::Move)); /* Move carries every item but edits none */
+    std::set<int> digits;
+
+    for (int i = 0; i < WORKSPACES; i++) {
+        const int d = workspace_key_digit((Workspace)i);
+
+        CHECK(d <= 9);
+        if (d >= 0) {
+            CHECK(digits.insert(d).second);
+        }
+    }
+    TomlTable penta, plain;
+
+    table_set(penta, "driver", int_value(33));
+    table_set(plain, "driver", int_value(2));
+    CHECK(workspace_takes_item(Workspace::Pentagrams, penta));
+    CHECK_FALSE(workspace_takes_item(Workspace::Pentagrams, plain));
+    CHECK(workspace_takes_item(Workspace::Items, plain));
+    CHECK_FALSE(workspace_takes_item(Workspace::Items, penta));
+    CHECK(workspace_takes_item(Workspace::Move, penta)); /* a workspace that edits no items takes them all */
 }

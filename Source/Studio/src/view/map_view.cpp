@@ -210,6 +210,10 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
             } else if (kind == Found::Item) {
                 const int it = options.show_items && !t.fsprite ? map.item_at(x, y) : -1;
 
+                if (it >= 0 && item_family >= 0 && (int)family_of(map.items[(size_t)it].table) != item_family) {
+                    continue;
+                }
+
                 nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
             } else if (options.show_npcs && !map.npc_at.empty()) {
                 const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
@@ -571,6 +575,27 @@ int MapView::area_handle_sx(int handle)
 int MapView::area_handle_sy(int handle)
 {
     return HANDLE_SIDES[handle][1];
+}
+
+void MapView::draw_tags(SDL_FRect area)
+{
+    if (showing_overview()) { /* zoomed out the texts would be a smear */
+        return;
+    }
+    const Vec mid = middle_of(area);
+    ImDrawList *dl = ImGui::GetBackgroundDrawList();
+
+    for (const Tag &t : tags) {
+        const Vec s = camera.to_screen(tile_centre(t.x, t.y), mid);
+        const ImVec2 size = ImGui::CalcTextSize(t.text.c_str());
+        const float x = (float)s.x - size.x / 2, y = (float)s.y - size.y - (float)(14 * camera.zoom);
+
+        if (x < area.x - size.x || x > area.x + area.w || y < area.y - size.y || y > area.y + area.h) {
+            continue;
+        }
+        dl->AddRectFilled(ImVec2(x - 2, y - 1), ImVec2(x + size.x + 2, y + size.y + 1), IM_COL32(0, 0, 0, 160));
+        dl->AddText(ImVec2(x, y), IM_COL32(t.r, t.g, t.b, 255), t.text.c_str());
+    }
 }
 
 void MapView::draw_area_names(SDL_FRect area)

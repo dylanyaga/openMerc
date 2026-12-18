@@ -41,9 +41,10 @@ struct ItemUi {
     bool picker_open = false;
     char filter[64] = {};
     ItemGroup group = ItemGroup::All;
-    int driver = -1; /* only templates of this item driver, -1 = any */
-    TomlTable form;  /* the fields being edited */
-    TomlTable base;  /* what the form was made from: when the item changes under it, the form is made again */
+    int driver = -1;                       /* only templates of this item driver, -1 = any */
+    ItemFamily family = ItemFamily::Plain; /* the lists show only items and templates of this family */
+    TomlTable form;                        /* the fields being edited */
+    TomlTable base; /* what the form was made from: when the item changes under it, the form is made again */
     int form_for = -1;
     bool placed = false;         /* the list shows the items placed in the world, else the templates */
     bool go_to = false;          /* the item picked in the list: the camera should go to it */
@@ -72,6 +73,10 @@ struct NpcUi {
     std::vector<int> bulk_for;
 };
 
+/* the form of ui.selected follows the item: made again when the item changed under it (undo, a move) */
+void follow_item(ItemUi &ui, const PlacedItem &it);
+/* every field of the item form (ui.form against ui.base, the item schema and flag names); true when one changed */
+bool item_fields(MapData &map, ItemUi &ui);
 /* the selected item's form and its buttons */
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* a window of its own with the sprite import (one PNG, or sprites from another client's graphics pack); closes with

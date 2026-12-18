@@ -120,41 +120,20 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     const bool inside =
             mouse.x >= area.x && mouse.y >= area.y && mouse.x < area.x + area.w && mouse.y < area.y + area.h;
 
-    grabbing = ImGui::IsKeyDown(ImGuiKey_Space) || ImGui::IsMouseDown(ImGuiMouseButton_Middle) ||
-               ImGui::IsMouseDown(ImGuiMouseButton_Right);
+    /* one way to move: the middle button drags the map, Ctrl+wheel zooms (a plain wheel does nothing here) */
+    grabbing = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
     if (mouse_free && inside) {
-        if (io.MouseWheel != 0) {
+        if (io.MouseWheel != 0 && io.KeyCtrl) {
             zoom_by(io.MouseWheel > 0 ? 1 : -1, mouse, mid);
         }
-        const bool grab = ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) ||
-                          ImGui::IsMouseDragging(ImGuiMouseButton_Right, 0) ||
-                          (ImGui::IsKeyDown(ImGuiKey_Space) && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0));
-
-        if (grab && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) {
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) {
             camera.centre.x -= io.MouseDelta.x / camera.zoom;
             camera.centre.y -= io.MouseDelta.y / camera.zoom;
             dragging = true;
         }
     }
-    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle) &&
-        !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle)) {
         dragging = false;
-    }
-    if (!io.WantTextInput) {
-        const double speed = 900 * dt / camera.zoom * (io.KeyShift ? 3 : 1); /* 900 screen pixels a second */
-
-        if (ImGui::IsKeyDown(ImGuiKey_A) || ImGui::IsKeyDown(ImGuiKey_LeftArrow)) {
-            camera.centre.x -= speed;
-        }
-        if (ImGui::IsKeyDown(ImGuiKey_D) || ImGui::IsKeyDown(ImGuiKey_RightArrow)) {
-            camera.centre.x += speed;
-        }
-        if (ImGui::IsKeyDown(ImGuiKey_W) || ImGui::IsKeyDown(ImGuiKey_UpArrow)) {
-            camera.centre.y -= speed;
-        }
-        if (ImGui::IsKeyDown(ImGuiKey_S) || ImGui::IsKeyDown(ImGuiKey_DownArrow)) {
-            camera.centre.y += speed;
-        }
     }
     /* the map's corners bound the camera */
     clamp_camera(camera, MAP_SIZE);
@@ -171,7 +150,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
             if (pointing != Pointing::Tile && pointing != Pointing::Pointer && !showing_overview()) {
                 find_fsprite_under(mouse, mid);
             }
-            if (select_on_click && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
+            if (select_on_click && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
                 ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x == 0 && !dragging) {
                 selected_x = hover_x;
                 selected_y = hover_y;

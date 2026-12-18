@@ -129,6 +129,37 @@
     X(attack_groups, NPD_ATTACKGROUP1ST, 4)                                                                            \
     X(sale, 0, 10)
 
+/* The ten text[] slots by what they hold, like the data slots (a slot two kinds use differently has one accessor per
+   use). say_text(n) takes the number: SAY_* below. */
+#define CHAR_TEXTS(X)                                                                                                  \
+    X(player_name, 0)                                                                                                  \
+    X(afk_text, 0)                                                                                                     \
+    X(say_kill, 0)                                                                                                     \
+    X(description_start, 1)                                                                                            \
+    X(say_enemy, 1)                                                                                                    \
+    X(description_end, 2)                                                                                              \
+    X(say_greeting, 2)                                                                                                 \
+    X(special_command, 2)                                                                                              \
+    X(imp_mark, 3)                                                                                                     \
+    X(say_death, 3)                                                                                                    \
+    X(say_guard_shout, 4)                                                                                              \
+    X(say_rescue, 5)                                                                                                   \
+    X(stop_keyword, 6)                                                                                                 \
+    X(stop_reply, 7)                                                                                                   \
+    X(say_warning, 8)                                                                                                  \
+    X(graves_seen, 9)
+
+/* the numbers say_text(n) takes */
+enum {
+    SAY_KILL = 0,
+    SAY_ENEMY = 1,
+    SAY_GREETING = 2,
+    SAY_DEATH = 3,
+    SAY_GUARD_SHOUT = 4,
+    SAY_RESCUE = 5,
+    SAY_WARNING = 8,
+};
+
 /* how many each list holds */
 enum {
     GROUP_MEMBERS = 9,

@@ -60,9 +60,9 @@ bool talks_too_fast(Character c)
 void tell_status(Character c, Character viewer)
 {
     if (c->afk()) {
-        if (c->text[0][0]) {
+        if (c->afk_text()[0]) {
             viewer.log(0, "%s is away from keyboard; Message:\n", c->name);
-            viewer.log(3, "  \"%s\"\n", c->text[0]);
+            viewer.log(3, "  \"%s\"\n", c->afk_text());
         } else {
             viewer.log(0, "%s is away from keyboard.\n", c->name);
         }
@@ -104,8 +104,8 @@ void tell_history(Character c, Character viewer)
         }
     }
 
-    if (c->text[3][0]) {
-        viewer.log(0, "%s\n", c->text[3]);
+    if (c->imp_mark()[0]) {
+        viewer.log(0, "%s\n", c->imp_mark());
     }
 }
 

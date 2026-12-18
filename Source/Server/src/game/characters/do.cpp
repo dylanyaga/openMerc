@@ -113,11 +113,11 @@ void Character::toggle_afk(char *msg) const
         cn->afk() = 1;
         if (msg != NULL) {
             cn.log(1, "Away. Use #afk again to show you're back. Message:\n");
-            format_text(cn->text[0], "%-.48s", msg);
-            cn.log(3, "  \"%s\"\n", cn->text[0]);
+            format_text(cn->afk_text(), "%-.48s", msg);
+            cn.log(3, "  \"%s\"\n", cn->afk_text());
         } else {
             cn.log(1, "Away. Use #afk again to show you're back.\n");
-            cn->text[0][0] = '\0';
+            cn->afk_text()[0] = '\0';
         }
     }
 }

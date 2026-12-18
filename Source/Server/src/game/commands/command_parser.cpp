@@ -535,40 +535,40 @@ static void finish_user_data(Connection &c, Character ch)
     const char *reason = NULL;
     const char *race_name;
 
-    if (strlen(ch->text[0]) > 3 && strlen(ch->text[0]) < 38 && ch.has(CF_NEWUSER)) {
+    if (strlen(ch->player_name()) > 3 && strlen(ch->player_name()) < 38 && ch.has(CF_NEWUSER)) {
         flag = 0;
 
-        for (n = 0; ch->text[0][n]; n++) {
-            if (!isalpha(ch->text[0][n])) {
+        for (n = 0; ch->player_name()[n]; n++) {
+            if (!isalpha(ch->player_name()[n])) {
                 flag = 1;
                 break;
             }
-            ch->text[0][n] = tolower(ch->text[0][n]);
+            ch->player_name()[n] = tolower(ch->player_name()[n]);
         }
         if (flag == 1) {
             reason = "contains non-letters. Please choose a more normal-looking name.";
         }
 
         // check for bad names here when the string is all lowercase
-        if (game().names.is_bad_name(ch->text[0])) {
+        if (game().names.is_bad_name(ch->player_name())) {
             flag = 3;
         }
 
-        ch->text[0][0] = toupper(ch->text[0][0]);
+        ch->player_name()[0] = toupper(ch->player_name()[0]);
 
         /* CS, 991030: Reserve "Self" for self-reference. */
-        if (!strcmp(ch->text[0], "Self")) {
+        if (!strcmp(ch->player_name(), "Self")) {
             flag = 2;
         }
         for (n = 1; !flag && n < MAXCHARS; n++) {
-            if (Character(n)->used != USE_EMPTY && strcmp(ch->text[0], Character(n)->name) == 0) {
+            if (Character(n)->used != USE_EMPTY && strcmp(ch->player_name(), Character(n)->name) == 0) {
                 flag = 2;
                 break;
             }
         }
         /* CS, 000301: Check for names of mobs in templates */
         for (n = 1; !flag && n < MAXTCHARS; n++) {
-            if (!strcmp(ch->text[0], CharTemplate(n)->name)) {
+            if (!strcmp(ch->player_name(), CharTemplate(n)->name)) {
                 flag = 2;
                 break;
             }
@@ -581,10 +581,10 @@ static void finish_user_data(Connection &c, Character ch)
         }
 
         if (flag) {
-            ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->text[0], reason);
+            ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->player_name(), reason);
         } else {
-            copy_text(ch->name, ch->text[0]);
-            copy_text(ch->reference, ch->text[0]);
+            copy_text(ch->name, ch->player_name());
+            copy_text(ch->reference, ch->player_name());
             ch->flags &= ~CF_NEWUSER;
         }
     }
@@ -592,9 +592,9 @@ static void finish_user_data(Connection &c, Character ch)
        the description's 200 (a text that didn't end used to run on into
        the old bytes after it, past the description) */
     {
-        size_t len1 = strnlen(ch->text[1], 78), len2 = len1 == 78 ? strnlen(ch->text[2], 78) : 0;
-        memcpy(ch->description, ch->text[1], len1);
-        memcpy(ch->description + len1, ch->text[2], len2);
+        size_t len1 = strnlen(ch->description_start(), 78), len2 = len1 == 78 ? strnlen(ch->description_end(), 78) : 0;
+        memcpy(ch->description, ch->description_start(), len1);
+        memcpy(ch->description + len1, ch->description_end(), len2);
         ch->description[len1 + len2] = 0;
     }
     reason = NULL;
@@ -653,13 +653,13 @@ static void do_user_data(Connection &c, const char *name, const char *descriptio
     Character ch(c.usnr);
     size_t len = strnlen(description, 156);
 
-    memset(ch->text[0], 0, 79);
-    memcpy(ch->text[0], name, strnlen(name, 78));
-    memset(ch->text[1], 0, 79);
-    memcpy(ch->text[1], description, min(len, (size_t)78));
-    memset(ch->text[2], 0, 79);
+    memset(ch->player_name(), 0, 79);
+    memcpy(ch->player_name(), name, strnlen(name, 78));
+    memset(ch->description_start(), 0, 79);
+    memcpy(ch->description_start(), description, min(len, (size_t)78));
+    memset(ch->description_end(), 0, 79);
     if (len > 78) {
-        memcpy(ch->text[2], description + 78, len - 78);
+        memcpy(ch->description_end(), description + 78, len - 78);
     }
     finish_user_data(c, ch);
 }

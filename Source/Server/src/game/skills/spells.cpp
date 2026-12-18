@@ -450,9 +450,9 @@ void GhostSpell::use(Character c) const
     }
     ghost->no_see_master_time() = globals()->ticker + COMPANION_TIMEOUT;
 
-    copy_text(ghost->text[0], "#14#Yes! %s buys the farm!");
-    copy_text(ghost->text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
-    copy_text(ghost->text[3], "My successor will avenge me, %s!");
+    copy_text(ghost->say_kill(), "#14#Yes! %s buys the farm!");
+    copy_text(ghost->say_enemy(), "#13#Yahoo! An enemy! Prepare to die, %s!");
+    copy_text(ghost->say_death(), "My successor will avenge me, %s!");
     ghost->talkative() = CharTemplate(CT_COMPANION)->talkative();
 
     ghost->death_talk() = 33;
@@ -542,7 +542,7 @@ void GhostSpell::use(Character c) const
 
     /* CS, 000109: Less chatty GC */
     if (target) {
-        ghost.speak(ghost->text[1], target->name);
+        ghost.speak(ghost->say_enemy(), target->name);
     } else if (ghost.rank() < 6) // GC not yet Master Sergeant
     {
         ghost.speak("I shall defend you and obey your commands, %s. "

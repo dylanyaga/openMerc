@@ -105,13 +105,13 @@ void do_mark(Character cn, Character co, char *msg)
     }
 
     if (!msg) {
-        cn.log(1, "Removed mark \"%s\" from %s\n", co->text[3], co->name);
-        co->text[3][0] = 0;
+        cn.log(1, "Removed mark \"%s\" from %s\n", co->imp_mark(), co->name);
+        co->imp_mark()[0] = 0;
         return;
     } else {
-        strncpy(co->text[3], msg, 159);
-        co->text[3][159] = 0;
-        cn.log(1, "Marked %s with \"%s\"\n", co->name, co->text[3]);
+        strncpy(co->imp_mark(), msg, 159);
+        co->imp_mark()[159] = 0;
+        cn.log(1, "Marked %s with \"%s\"\n", co->name, co->imp_mark());
         return;
     }
 }

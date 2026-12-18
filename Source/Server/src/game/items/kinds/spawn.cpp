@@ -379,9 +379,9 @@ static int use_crystal_sub(Item it)
     monster->random_walk() = 18 * 20;
     monster->make_light() = 1;
 
-    copy_text(monster->text[0], "Yes! Die, %s!");
-    copy_text(monster->text[1], "Yahoo! An enemy! Prepare to die, %s!");
-    copy_text(monster->text[3], "Thank you %s! Everything is better than being here.");
+    copy_text(monster->say_kill(), "Yes! Die, %s!");
+    copy_text(monster->say_enemy(), "Yahoo! An enemy! Prepare to die, %s!");
+    copy_text(monster->say_death(), "Thank you %s! Everything is better than being here.");
     monster->death_talk() = 33;
 
     base = sbase * 5 + RANDOM(5);

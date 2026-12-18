@@ -43,7 +43,7 @@ int CityGuardSight::see(Npc npc, Character other) const
         {
             npc->shout_pos() = 0;
             npc->shout_time() = globals()->ticker;
-            npc.say_text(4, other->name);
+            npc.say_text(SAY_GUARD_SHOUT, other->name);
             npc.call_for_help();
 
             // shout for players too

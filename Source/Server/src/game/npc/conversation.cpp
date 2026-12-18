@@ -1521,13 +1521,13 @@ void Conversation::answer_greeting(Npc npc, Character speaker, const char *text,
 {
     /*	changed by SoulHunter 25.04.2000	*/
     /*	simplified by DB 1.5.2000 */
-    if (npc->text[2][0] && npc->text[2][0] != '#') {
+    if (npc->say_greeting()[0] && npc->say_greeting()[0] != '#') {
         if ((npc->temp == CT_PRIEST) && (speaker->kindred & KIN_PURPLE)) {
             npc.speak("Greetings, %s!", speaker->name);
             return;
         }
 
-        npc.speak(npc->text[2], speaker->name);
+        npc.speak(npc->say_greeting(), speaker->name);
         return;
     }
     /*	--end	*/
@@ -1693,7 +1693,7 @@ bool Conversation::stop_keyword(Npc npc, const char *text)
     int n;
 
     // got keyword meaning stop
-    if (!strcasecmp(text, npc->text[6])) {
+    if (!strcasecmp(text, npc->stop_keyword())) {
         for (n = 0; n < ENEMIES; n++) {
             npc->enemies(n) = 0;
         }
@@ -1704,8 +1704,8 @@ bool Conversation::stop_keyword(Npc npc, const char *text)
 
         npc->invisible_attack() = 0;
         npc->stop_time() = globals()->ticker;
-        if (npc->text[7][0]) {
-            npc.speak("%s", npc->text[7]);
+        if (npc->stop_reply()[0]) {
+            npc.speak("%s", npc->stop_reply());
         }
         return true;
     }

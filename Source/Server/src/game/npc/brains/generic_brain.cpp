@@ -87,7 +87,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         {
             npc->shout_pos() = 0;
             npc->shout_time() = globals()->ticker;
-            npc.say_text(4, attacker->name);
+            npc.say_text(SAY_GUARD_SHOUT, attacker->name);
             npc.call_for_help();
         }
     }
@@ -100,7 +100,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
 
     // fight back when attacked - all NPCs do this:
     if (npc.make_enemy(attacker, 1)) {
-        npc.say_text(1, attacker->name);
+        npc.say_text(SAY_ENEMY, attacker->name);
         chlog(npc.nr(), "Added %s to kill list for attacking me", attacker->name);
     }
 
@@ -140,7 +140,7 @@ int GenericBrain::killed(Npc npc, Character killer, Character victim)
         if (npc->enemies(n) == idx) {
             // add expansion checks and a handler for texts !!!
             if (npc.nr() == killer.nr()) {
-                npc.say_text(0, victim->name);
+                npc.say_text(SAY_KILL, victim->name);
             }
             npc->enemies(n) = 0;
             return 1;
@@ -205,7 +205,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
             }
         }
         if (ret) {
-            npc.say_text(1, Character(c2)->name);
+            npc.say_text(SAY_ENEMY, Character(c2)->name);
             chlog(npc.nr(), "Added %s to kill list for attacking %s (prevent fight)", Character(c2)->name,
                   Character(c3)->name);
         }
@@ -217,7 +217,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         if (victim->temp == npc->protect_template()) {
             ret = npc.make_enemy(attacker, 1);
             if (ret) {
-                npc.say_text(1, attacker->name);
+                npc.say_text(SAY_ENEMY, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
             }
             if (!npc->friend_hurt()) {
@@ -227,7 +227,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         if (attacker->temp == npc->protect_template()) {
             ret = npc.make_enemy(victim, 1);
             if (ret) {
-                npc.say_text(1, victim->name);
+                npc.say_text(SAY_ENEMY, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
                       attacker->name);
             }
@@ -242,7 +242,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         if (victim.nr() == npc->master()) {
             ret = npc.make_enemy(attacker, 1);
             if (ret) {
-                npc.say_text(1, attacker->name);
+                npc.say_text(SAY_ENEMY, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
             }
             if (!npc->friend_hurt()) {
@@ -252,7 +252,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         if (attacker.nr() == npc->master()) {
             ret = npc.make_enemy(victim, 1);
             if (ret) {
-                npc.say_text(1, victim->name);
+                npc.say_text(SAY_ENEMY, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
                       attacker->name);
             }
@@ -267,7 +267,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         if (npc->help_group() == victim->group()) {
             ret = npc.make_enemy(attacker, 1);
             if (ret) {
-                npc.say_text(1, attacker->name);
+                npc.say_text(SAY_ENEMY, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect group)", attacker->name, victim->name);
             }
             if (!npc->friend_hurt()) {
@@ -277,7 +277,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         if (npc->help_group() == attacker->group()) {
             ret = npc.make_enemy(victim, 1);
             if (ret) {
-                npc.say_text(1, victim->name);
+                npc.say_text(SAY_ENEMY, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect group)", victim->name,
                       attacker->name);
             }
@@ -514,7 +514,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
                 }
             }
             if (other && npc.make_enemy(other, 0)) {
-                npc.say_text(1, other->name);
+                npc.say_text(SAY_ENEMY, other->name);
                 chlog(npc.nr(), "Added %s to kill list because he's not in my group", other->name);
                 return 1;
             }
@@ -530,12 +530,12 @@ int GenericBrain::on_see(Npc npc, Character other) const
         dist = abs(x1 - x2) + abs(y1 - y2);
         if (dist <= npc->attack_distance()) {
             if (npc.make_enemy(other, 0)) {
-                npc.say_text(1, other->name);
+                npc.say_text(SAY_ENEMY, other->name);
                 chlog(npc.nr(), "Added %s to kill list because he didn't say the password.", other->name);
                 return 1;
             }
         } else if (dist <= npc->attack_distance() * 2 && npc->warn_time() + seconds(15) < globals()->ticker) {
-            npc.say_text(8, NULL);
+            npc.say_text(SAY_WARNING, NULL);
             npc->warn_time() = globals()->ticker;
             return 1;
         }
@@ -550,7 +550,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
             }
         }
         if (n == TALKED_TO) {
-            if (strcmp(npc->text[2], "#stunspec") == 0) {
+            if (strcmp(npc->special_command(), "#stunspec") == 0) {
                 if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
                     ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][ST_BARE])) {
                     npc.speak("Hello, %s. I'll teach you Immunity, if you bring me the potion from the Skeleton Lord.",
@@ -559,7 +559,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
                     npc.speak("Hello, %s. I'll teach you Stun, if you bring me the potion from the Skeleton Lord.",
                               other->name);
                 }
-            } else if (strcmp(npc->text[2], "#cursespec") == 0) {
+            } else if (strcmp(npc->special_command(), "#cursespec") == 0) {
                 if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
                     ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][ST_BARE])) {
                     npc.speak("Hi, %s. Bring me a Potion of Life and I'll teach you Surround Hit.", other->name);
@@ -573,7 +573,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
                     npc.speak("Greetings, %s!", other->name);
                 } else // if it is not priest or player is not purple we do nothing, NPC will talk as usual
                 {
-                    npc.say_text(2, other->name);
+                    npc.say_text(SAY_GREETING, other->name);
                 }
             }
 
@@ -605,7 +605,7 @@ int GenericBrain::on_died(Npc npc, Character killer) const
 {
     if (npc->death_talk() && killer.nr()) {
         if (RANDOM(100) < npc->death_talk()) {
-            npc.say_text(3, killer->name);
+            npc.say_text(SAY_DEATH, killer->name);
         }
         return 1;
     }
@@ -619,7 +619,7 @@ int GenericBrain::on_shout(Npc npc, Character shouter, int code, int x, int y) c
         npc->no_sleep() = minutes(1);
         npc->shout_pos() = XY2M(x, y);
         npc->shout_time() = globals()->ticker;
-        npc.say_text(5, shouter->name);
+        npc.say_text(SAY_RESCUE, shouter->name);
 
         // cancel current long-term actions:
         npc->goto_x = 0;
@@ -640,7 +640,7 @@ int GenericBrain::on_hit_me(Npc npc, Character other) const
     if (npc->special_sub() == NSS_FLAME || npc->special_sub() == NSS_SHIVA) // generic or shiva
     {
         if (npc.make_enemy(other, 1)) {
-            npc.say_text(1, other->name);
+            npc.say_text(SAY_ENEMY, other->name);
             chlog(npc.nr(), "Added %s to kill list for stepping on trap", other->name);
             return 1;
         }
@@ -1296,7 +1296,7 @@ int GenericBrain::searched_grave(Npc npc, int in)
     /* the graves searched, as ints in text[9]: read with memcpy, the slot
        isn't aligned for an int */
     for (n = 0; n < 160; n += sizeof(int)) {
-        memcpy(&seen, npc->text[9] + n, sizeof(seen));
+        memcpy(&seen, npc->graves_seen() + n, sizeof(seen));
         if (seen == in) {
             return 1;
         }
@@ -1307,9 +1307,9 @@ int GenericBrain::searched_grave(Npc npc, int in)
 
 void GenericBrain::remember_grave(Npc npc, int in)
 {
-    memmove(npc->text[9] + sizeof(int), npc->text[9], sizeof(npc->text[9]) - sizeof(int));
+    memmove(npc->graves_seen() + sizeof(int), npc->graves_seen(), sizeof(npc->graves_seen()) - sizeof(int));
 
-    memcpy(npc->text[9], &in, sizeof(in));
+    memcpy(npc->graves_seen(), &in, sizeof(in));
 }
 
 int GenericBrain::find_grave(Npc npc)

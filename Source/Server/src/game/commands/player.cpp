@@ -398,9 +398,9 @@ void do_tell(Character cn, char *con, char *text)
 
     /* CS, 991127: Support for AFK <message> */
     if (Character(co)->afk()) {
-        if (Character(co)->text[0][0]) {
+        if (Character(co)->afk_text()[0]) {
             cn.log(0, "%s is away from keyboard; Message:\n", Character(co)->name);
-            cn.log(3, "  \"%s\"\n", Character(co)->text[0]);
+            cn.log(3, "  \"%s\"\n", Character(co)->afk_text());
         } else {
             cn.log(0, "%s is away from keyboard.\n", Character(co)->name);
         }

@@ -413,6 +413,17 @@ struct character {
     }
     CHAR_SLOT_ARRAYS(CHAR_SLOT_ARRAY_ACCESSOR)
 #undef CHAR_SLOT_ARRAY_ACCESSOR
+#define CHAR_TEXT_ACCESSOR(name, slot)                                                                                 \
+    char (&name())[160]                                                                                                \
+    {                                                                                                                  \
+        return text[slot];                                                                                             \
+    }                                                                                                                  \
+    const char (&name() const)[160]                                                                                    \
+    {                                                                                                                  \
+        return text[slot];                                                                                             \
+    }
+    CHAR_TEXTS(CHAR_TEXT_ACCESSOR)
+#undef CHAR_TEXT_ACCESSOR
 };
 
 /*********/

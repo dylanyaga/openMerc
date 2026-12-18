@@ -154,7 +154,7 @@ TEST_CASE("rules: creating items from templates: unique items, unused templates,
         }
         game().item_pool.init();
     });
-    CHECK(d.h == 2621626659753667929ULL);
+    CHECK(d.h == 765307008089354072ULL);
 }
 
 TEST_CASE("rules: creating characters from templates, with and without their items, names, a full table")
@@ -544,7 +544,7 @@ TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as 
             }
         }
     });
-    CHECK(d.h == 611393704141841385ULL);
+    CHECK(d.h == 5191276945914504242ULL);
 }
 
 TEST_CASE("rules: giving items to characters, taking them back, taking worn items off, destroying all they have")

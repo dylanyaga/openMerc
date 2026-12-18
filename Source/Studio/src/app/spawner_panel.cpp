@@ -404,21 +404,21 @@ void spawner_overlay(const MapData &map, int selected_item, MapView &view)
         if (few || chosen) {
             view.tags.push_back({p.x, p.y, summary(map, p), 255, 170, 90});
         }
+        if (!chosen) { /* lines only for the selected one */
+            continue;
+        }
         int x, y;
 
         if (spawn_place(map, p.table, x, y)) {
-            view.wires.push_back({p.x, p.y, x, y, 255, 170, 90, chosen});
+            view.wires.push_back({p.x, p.y, x, y, 255, 170, 90, true});
             view.rings.push_back({x, y, 255, 170, 90});
         }
-        if (few || chosen) {
-            for (const auto &w : mine_wall_tiles(p.table)) {
-                const bool stands = mine_wall_stands(map, w.first, w.second);
+        for (const auto &w : mine_wall_tiles(p.table)) {
+            const bool stands = mine_wall_stands(map, w.first, w.second);
+            const Uint8 r = stands ? 120 : 255, g = stands ? 220 : 90, b = stands ? 120 : 80;
 
-                view.wires.push_back({p.x, p.y, w.first, w.second, (Uint8)(stands ? 120 : 255),
-                                      (Uint8)(stands ? 220 : 90), (Uint8)(stands ? 120 : 80), chosen});
-                view.rings.push_back({w.first, w.second, (Uint8)(stands ? 120 : 255), (Uint8)(stands ? 220 : 90),
-                                      (Uint8)(stands ? 120 : 80)});
-            }
+            view.wires.push_back({p.x, p.y, w.first, w.second, r, g, b, true});
+            view.rings.push_back({w.first, w.second, r, g, b});
         }
     }
 }

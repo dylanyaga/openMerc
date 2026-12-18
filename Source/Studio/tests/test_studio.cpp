@@ -52,6 +52,7 @@
 #include "world/sprite_kinds.h"
 #include "world/template_filter.h"
 #include "world/item_family.h"
+#include "world/portals.h"
 #include "world/spawn_templates.h"
 #include "Common/labels.h"
 
@@ -2975,4 +2976,141 @@ TEST_CASE("workspaces: the item workspaces each edit one family; the keys 1..9 a
     CHECK(workspace_takes_item(Workspace::Items, plain));
     CHECK_FALSE(workspace_takes_item(Workspace::Items, penta));
     CHECK(workspace_takes_item(Workspace::Move, penta)); /* a workspace that edits no items takes them all */
+}
+
+TEST_CASE("portals: a destination is read and written in the form the driver keeps it")
+{
+    TomlTable tele, ladder, shrine, lab, gate;
+
+    table_set(tele, "driver", int_value(6));
+    set_item_slot(tele, 0, 94);
+    set_item_slot(tele, 1, 207);
+    Destination d = destination_of(tele, 10, 10);
+
+    CHECK(d.kind == DestKind::Absolute);
+    CHECK(d.x == 94);
+    CHECK(d.y == 207);
+    CHECK(set_destination(tele, 10, 10, 300, 400));
+    CHECK(item_slot(tele, 0) == 300);
+    CHECK(item_slot(tele, 1) == 400);
+    /* a ladder keeps a signed offset as an unsigned 32 bit number: -10 is 4294967286 */
+    table_set(ladder, "driver", int_value(16));
+    set_item_slot(ladder, 0, 4294967286LL);
+    set_item_slot(ladder, 1, 6);
+    d = destination_of(ladder, 834, 391);
+    CHECK(d.kind == DestKind::Relative);
+    CHECK(d.x == 824);
+    CHECK(d.y == 397);
+    CHECK(set_destination(ladder, 834, 391, 800, 380));
+    CHECK(item_slot(ladder, 0) == (int64_t)(uint32_t)-34);
+    CHECK(item_slot(ladder, 1) == (int64_t)(uint32_t)-11);
+    d = destination_of(ladder, 834, 391);
+    CHECK(d.x == 800);
+    CHECK(d.y == 380);
+    /* the lab 8 shrine keeps it in the slots after its price */
+    table_set(shrine, "driver", int_value(64));
+    set_item_slot(shrine, 0, 5000);
+    CHECK(set_destination(shrine, 1, 1, 33, 44));
+    CHECK(item_slot(shrine, 0) == 5000);
+    CHECK(item_slot(shrine, 1) == 33);
+    CHECK(item_slot(shrine, 2) == 44);
+    /* a portal that solves a lab, and the gates, are decided by the server's code */
+    table_set(lab, "driver", int_value(6));
+    set_item_slot(lab, 2, 3);
+    CHECK(destination_of(lab, 1, 1).kind == DestKind::LabExam);
+    CHECK_FALSE(set_destination(lab, 1, 1, 5, 5));
+    table_set(gate, "driver", int_value(36));
+    CHECK(destination_of(gate, 1, 1).kind == DestKind::Server);
+    CHECK_FALSE(set_destination(gate, 1, 1, 5, 5));
+}
+
+TEST_CASE("portals on the real map: holes find their ladders, floor tiles their ladders, every kind is told")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    const std::vector<Link> links = portal_links(map);
+    int ladders = 0, paired_ladders = 0, floor_tiles = 0, paired_floor = 0, traps = 0;
+
+    CHECK(links.size() == 226);
+    for (const Link &l : links) {
+        const PlacedItem &p = map.items[(size_t)l.item];
+        const int64_t d = table_int(p.table, "driver");
+
+        if (d == 16) {
+            ladders++;
+            paired_ladders += !l.returns.empty();
+            CHECK(l.group != LinkGroup::Server);
+        }
+        if (p.name.rfind("Portal: floor tile", 0) == 0) {
+            floor_tiles++;
+            paired_floor += !l.partners.empty();
+            CHECK(l.group == LinkGroup::Disguised);
+        }
+        if (d == 62) {
+            traps++;
+            CHECK(l.group == LinkGroup::FloorTrap);
+        }
+        if (d == 15 || d == 36 || d == 38 || d == 47) {
+            CHECK(l.group == LinkGroup::Server);
+            CHECK(l.returns.empty());
+        }
+        if (l.dest.kind == DestKind::LabExam) {
+            CHECK(l.group == LinkGroup::Server);
+        }
+    }
+    CHECK(ladders == 79);
+    CHECK(paired_ladders >= 70); /* the lab 10 traps and one outlaw ladder lead to nothing near */
+    CHECK(floor_tiles >= 28);
+    CHECK(paired_floor == floor_tiles);
+    CHECK(traps == 9);
+    /* all groups but the paid one have members, and the two-way ones lead back to each other */
+    int seen[LINK_GROUPS] = {};
+
+    for (const Link &l : links) {
+        seen[(int)l.group]++;
+        for (int r : l.returns) {
+            const Link *back = nullptr;
+
+            for (const Link &o : links) {
+                back = o.item == r ? &o : back;
+            }
+            REQUIRE(back);
+            CHECK(std::abs(map.items[(size_t)back->item].x - l.dest.x) <= PAIR_RADIUS);
+        }
+    }
+    for (int g = 0; g < LINK_GROUPS; g++) {
+        CHECK(seen[g] > 0);
+    }
+}
+
+TEST_CASE("portals: a landing tile is free, next to the place asked for, and never the place itself")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    int lx = 0, ly = 0;
+
+    REQUIRE(landing_next_to(map, 700, 700, lx, ly));
+    CHECK(std::abs(lx - 700) <= 2);
+    CHECK(std::abs(ly - 700) <= 2);
+    const bool itself = lx == 700 && ly == 700;
+    CHECK_FALSE(itself);
+    CHECK_FALSE(tile_blocks(map, lx, ly));
+    /* walls all around: nothing to land on */
+    Editor ed(map);
+    Tile wall = map.at(701, 700);
+
+    wall.flags |= 1;
+    for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            if (dx || dy) {
+                map.tiles[(size_t)(700 + dx) + (size_t)(700 + dy) * MAP_SIZE].flags |= 1;
+            }
+        }
+    }
+    CHECK_FALSE(landing_next_to(map, 700, 700, lx, ly));
+    CHECK(tile_blocks(map, -1, 5));
 }

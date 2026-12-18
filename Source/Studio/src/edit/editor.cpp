@@ -27,6 +27,7 @@
 #include "edit/save_plan.h"
 #include "world/chunk_writer.h"
 #include "world/item_family.h"
+#include "world/portals.h"
 #include "world/record_file.h"
 #include "world/template_filter.h"
 
@@ -887,8 +888,14 @@ bool Editor::move_item(int index, int x, int y, std::string &err)
     if (!place_ok(index, x, y, err)) {
         return false;
     }
+    /* a ladder keeps a step from itself: moved, it still leads to the same place */
+    const Destination leads = destination_of(it.table, it.x, it.y);
+
     table_set(it.table, "x", int_value(x));
     table_set(it.table, "y", int_value(y));
+    if (leads.kind == DestKind::Relative) {
+        set_destination(it.table, x, y, leads.x, leads.y);
+    }
     it.sync();
     current = Step();
     change_item(index, it);

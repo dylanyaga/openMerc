@@ -3114,3 +3114,49 @@ TEST_CASE("portals: a landing tile is free, next to the place asked for, and nev
     CHECK_FALSE(landing_next_to(map, 700, 700, lx, ly));
     CHECK(tile_blocks(map, -1, 5));
 }
+
+TEST_CASE("portals: moving a ladder keeps where it leads; moving a portal keeps its absolute destination")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int ladder = -1, portal = -1;
+
+    for (const Link &l : portal_links(map)) {
+        const int64_t d = table_int(map.items[(size_t)l.item].table, "driver");
+
+        if (d == 16 && ladder < 0 && l.problem == LinkProblem::None) {
+            ladder = l.item;
+        }
+        if (d == 46 && portal < 0) {
+            portal = l.item;
+        }
+    }
+    REQUIRE(ladder >= 0);
+    REQUIRE(portal >= 0);
+    for (int item : {ladder, portal}) {
+        const PlacedItem &p = map.items[(size_t)item];
+        const Destination before = destination_of(p.table, p.x, p.y);
+        int nx = 0, ny = 0;
+
+        for (int d = 3; d < 40 && !nx; d++) { /* a free tile some way off */
+            if (map.item_at(p.x + d, p.y) < 0 && !tile_blocks(map, p.x + d, p.y)) {
+                nx = p.x + d;
+                ny = p.y;
+            }
+        }
+        REQUIRE(nx > 0);
+        REQUIRE(ed.move_item(item, nx, ny, err));
+        const Destination after = destination_of(map.items[(size_t)item].table, nx, ny);
+
+        CHECK(after.x == before.x);
+        CHECK(after.y == before.y);
+        CHECK(ed.undo());
+        const Destination back = destination_of(map.items[(size_t)item].table, p.x, p.y);
+
+        CHECK(back.x == before.x);
+        CHECK(back.y == before.y);
+    }
+}

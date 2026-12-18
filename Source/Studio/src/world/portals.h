@@ -58,7 +58,7 @@ const char *link_group_name(LinkGroup g);
 enum class LinkProblem {
     None,
     OffMap,  /* leads to 0,0 or off the map */
-    Blocked, /* the tile it leads to blocks the way */
+    Blocked, /* the tile it leads to blocks the way and so does everything round it: nobody can arrive */
     NoReturn /* another portal stands there, but it does not lead back (several tiles may share one way back) */
 };
 

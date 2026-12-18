@@ -30,10 +30,11 @@ enum class Workspace {
     Areas,
     Items,
     Pentagrams, /* the pentagram items: number and level */
+    Portals,    /* everything that takes you somewhere: where it leads, which portals lead back */
     Npcs,
     Recipes
 };
-inline constexpr int WORKSPACES = 9;
+inline constexpr int WORKSPACES = 10;
 
 struct WorkspaceInfo {
     Workspace id;
@@ -47,6 +48,7 @@ struct WorkspaceInfo {
     SelectMask mask;   /* the layers and flags a selection takes when the workspace is entered */
     ViewOptions view;  /* the overlays it starts with */
     ItemFamily family; /* the placed items it edits (the item workspaces only) */
+    int key;           /* the digit that enters it with Ctrl (0..9), -1 = none */
 };
 
 const WorkspaceInfo &workspace_info(Workspace w);
@@ -64,7 +66,7 @@ bool workspace_works_on_tiles(Workspace w);
 bool workspace_edits_items(Workspace w);
 /* whether an item workspace works on this placed item or template (its family), else the item is edited elsewhere */
 bool workspace_takes_item(Workspace w, const TomlTable &item);
-/* the key that enters w with Ctrl: 1..9, then 0 (ImGuiKey_1 + n does not go past 9); -1 = none */
+/* the digit that enters w with Ctrl (0..9; the keys are told apart from the rail's order so they never move), or -1 */
 int workspace_key_digit(Workspace w);
 const char *tool_name(Tool t);
 

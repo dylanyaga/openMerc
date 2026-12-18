@@ -48,7 +48,7 @@ and quits. `make test` runs the unit tests.
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the middle mouse button; zoom with
    Ctrl + the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, NPCs, Recipes). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, NPCs, Recipes). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
@@ -128,6 +128,7 @@ are the row at the top of the left panel, the same everywhere.
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
 | Items | placed items (not pentagrams) | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
 | Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the templates or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
+| Portals | holes, ladders, portals, floor traps | Select, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it) | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back |
 | NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 

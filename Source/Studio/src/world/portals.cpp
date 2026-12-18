@@ -139,8 +139,12 @@ std::vector<Link> portal_links(const MapData &map)
         if (l.dest.kind == DestKind::Absolute || l.dest.kind == DestKind::Relative) {
             if (!MapData::inside(l.dest.x, l.dest.y) || (l.dest.x == 0 && l.dest.y == 0)) {
                 l.problem = LinkProblem::OffMap;
-            } else if (tile_blocks(map, l.dest.x, l.dest.y)) {
-                l.problem = LinkProblem::Blocked;
+            } else if (tile_blocks(map, l.dest.x, l.dest.y)) { /* the server lands a player on the nearest free tile */
+                int lx, ly;
+
+                if (!landing_next_to(map, l.dest.x, l.dest.y, lx, ly)) {
+                    l.problem = LinkProblem::Blocked;
+                }
             }
             for (const Link &o : out) {
                 const PlacedItem &b = map.items[(size_t)o.item];

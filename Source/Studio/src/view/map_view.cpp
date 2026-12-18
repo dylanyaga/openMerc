@@ -577,6 +577,61 @@ int MapView::area_handle_sy(int handle)
     return HANDLE_SIDES[handle][1];
 }
 
+void MapView::draw_wires(SDL_FRect area)
+{
+    if (showing_overview()) {
+        return;
+    }
+    const Vec mid = middle_of(area);
+    ImDrawList *dl = ImGui::GetBackgroundDrawList();
+    const float z = (float)camera.zoom;
+    auto at = [&](int x, int y) {
+        const Vec s = camera.to_screen(tile_centre(x, y), mid);
+
+        return ImVec2((float)s.x, (float)s.y);
+    };
+    auto visible = [&](ImVec2 a, ImVec2 b) {
+        return std::max(a.x, b.x) >= area.x && std::min(a.x, b.x) <= area.x + area.w && std::max(a.y, b.y) >= area.y &&
+               std::min(a.y, b.y) <= area.y + area.h;
+    };
+
+    dl->PushClipRect(ImVec2(area.x, area.y), ImVec2(area.x + area.w, area.y + area.h), true);
+    for (const Wire &w : wires) {
+        ImVec2 a = at(w.x0, w.y0), b = at(w.x1, w.y1);
+        const ImU32 c = IM_COL32(w.r, w.g, w.b, w.thick ? 255 : 130);
+        float dx = b.x - a.x, dy = b.y - a.y;
+        const float len = std::sqrt(dx * dx + dy * dy);
+
+        if (len < 1) {
+            continue;
+        }
+        dx /= len;
+        dy /= len;
+        if (std::abs(w.x1 - w.x0) > 80 || std::abs(w.y1 - w.y0) > 80) { /* far away: a stub that points the way */
+            b = ImVec2(a.x + dx * 36, a.y + dy * 36);
+        }
+        if (!visible(a, b)) {
+            continue;
+        }
+        const float thickness = w.thick ? 3.f : 1.5f, head = (w.thick ? 11.f : 8.f);
+
+        dl->AddLine(a, b, IM_COL32(0, 0, 0, 160), thickness + 2);
+        dl->AddLine(a, b, c, thickness);
+        dl->AddTriangleFilled(b, ImVec2(b.x - dx * head - dy * head * 0.5f, b.y - dy * head + dx * head * 0.5f),
+                              ImVec2(b.x - dx * head + dy * head * 0.5f, b.y - dy * head - dx * head * 0.5f), c);
+    }
+    for (const Ring &r : rings) {
+        const ImVec2 p = at(r.x, r.y);
+
+        if (p.x < area.x - 20 || p.x > area.x + area.w + 20 || p.y < area.y - 20 || p.y > area.y + area.h + 20) {
+            continue;
+        }
+        dl->AddCircle(p, std::max(6.f, 12.f * z), IM_COL32(0, 0, 0, 200), 24, 4.f);
+        dl->AddCircle(p, std::max(6.f, 12.f * z), IM_COL32(r.r, r.g, r.b, 255), 24, 2.f);
+    }
+    dl->PopClipRect();
+}
+
 void MapView::draw_tags(SDL_FRect area)
 {
     if (showing_overview()) { /* zoomed out the texts would be a smear */

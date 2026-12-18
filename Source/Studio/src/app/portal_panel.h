@@ -1,0 +1,45 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The Portals workflow's panels: every portal grouped by what kind of link it is, and a portal's form with where it
+   leads, which portals lead back, and "pick on the map" for the destination. The overlay draws each link on the map. */
+#ifndef STUDIO_PORTAL_PANEL_H
+#define STUDIO_PORTAL_PANEL_H
+
+#include <vector>
+#include "app/item_panel.h"
+#include "view/map_view.h"
+#include "world/portals.h"
+
+struct PortalUi {
+    std::vector<Link> links;     /* every portal and where it leads, made again each frame */
+    bool problems_only = false;  /* the list shows only links with something wrong */
+    bool picking = false;        /* the next click on the map sets where the selected portal leads */
+    int jump_cycle = 0;          /* Alt+click on a place several portals lead to: which of them is next */
+    bool go_destination = false; /* the form asked for the camera to go to where the selected portal leads */
+};
+
+/* the link of placed item `item`, or nullptr */
+const Link *link_of(const PortalUi &ui, int item);
+
+/* the left panel: the filter and the portals by group */
+void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals);
+/* the right panel: the selected portal */
+ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PortalUi &portals);
+/* each link as an arrow on the map, a ring where it leads, the colour telling pairs from one ways and problems */
+void portal_overlay(const MapData &map, const PortalUi &portals, int selected_item, MapView &view);
+/* Alt+click: the camera goes to where the portal under (x, y) leads, or to a portal that leads to (x, y);
+   false when neither is there */
+bool portal_jump(const MapData &map, PortalUi &portals, int x, int y, int &to_x, int &to_y);
+
+#endif

@@ -78,6 +78,13 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
                        at(0.5f + 0.4f * std::cos(a1), 0.52f + 0.4f * std::sin(a1)), c, 2.f);
         }
         break;
+    case Workspace::Portals: /* a ladder: two rails and rungs */
+        d->AddLine(at(0.32f, 0.1f), at(0.32f, 0.9f), c, 2.f);
+        d->AddLine(at(0.68f, 0.1f), at(0.68f, 0.9f), c, 2.f);
+        for (float fy : {0.22f, 0.4f, 0.58f, 0.76f}) {
+            d->AddLine(at(0.32f, fy), at(0.68f, fy), c, 2.f);
+        }
+        break;
     case Workspace::Npcs: /* a person */
         d->AddCircleFilled(at(0.5f, 0.28f), sx * 0.15f, c);
         d->AddTriangleFilled(at(0.5f, 0.45f), at(0.22f, 0.85f), at(0.78f, 0.85f), c);
@@ -152,7 +159,11 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
 
             d->AddText(ImVec2(p0.x + (size - t.x) / 2, p1.y - 17), ink, w.rail);
             if (hot) {
-                ImGui::SetTooltip("%s (Ctrl+%d)\n%s", w.name, i + 1, w.what);
+                if (w.key >= 0) {
+                    ImGui::SetTooltip("%s (Ctrl+%d)\n%s", w.name, w.key, w.what);
+                } else {
+                    ImGui::SetTooltip("%s\n%s", w.name, w.what);
+                }
             }
             ImGui::PopID();
         }

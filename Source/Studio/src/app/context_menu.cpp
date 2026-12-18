@@ -92,7 +92,8 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             const char *one, *many;
         } homes[] = {{ItemFamily::Plain, Workspace::Items, "Edit the item in Items", "items in Items"},
                      {ItemFamily::Pentagram, Workspace::Pentagrams, "Edit the pentagram in Pentagrams",
-                      "pentagrams in Pentagrams"}};
+                      "pentagrams in Pentagrams"},
+                     {ItemFamily::Portal, Workspace::Portals, "Edit the portal in Portals", "portals in Portals"}};
 
         for (const auto &h : homes) {
             std::set<int> mine;

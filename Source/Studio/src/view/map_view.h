@@ -101,6 +101,21 @@ class MapView {
     };
     std::vector<Tag> tags;
     void draw_tags(SDL_FRect area);
+
+    /* arrows from one tile to another (a portal to where it leads) and rings round a tile (the place it leads to),
+       drawn like the tags; `thick` for the one chosen */
+    struct Wire {
+        int x0, y0, x1, y1;
+        Uint8 r, g, b;
+        bool thick;
+    };
+    struct Ring {
+        int x, y;
+        Uint8 r, g, b;
+    };
+    std::vector<Wire> wires;
+    std::vector<Ring> rings;
+    void draw_wires(SDL_FRect area);
     /* the named areas: the one chosen (by clicking its name or in the Area panel) gets a box and eight handles;
        area_override is its shape while a handle is being dragged */
     int selected_area = -1;

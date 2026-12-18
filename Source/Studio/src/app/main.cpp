@@ -28,6 +28,7 @@
 #include "world/map_check.h"
 #include "app/panels.h"
 #include "app/pentagram_panel.h"
+#include "app/portal_panel.h"
 #include "app/sprite_label.h"
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
@@ -242,6 +243,7 @@ int main(int argc, char **argv)
         Editor editor(map);
         PanelState panels;
         ItemUi item_ui;
+        PortalUi portal_ui;
         ToolIcons icons;
         NpcUi npc_ui;
         SelectUi sel_ui;
@@ -785,6 +787,10 @@ int main(int argc, char **argv)
                     stopped = true;
                 }
             }
+            if (!stopped && !typing && portal_ui.picking && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                portal_ui.picking = false;
+                stopped = true;
+            }
             if (!stopped && !typing && picks && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 item_ui.armed = -1;
                 item_ui.selected = -1;
@@ -901,6 +907,9 @@ int main(int argc, char **argv)
                     break;
                 case Workspace::Pentagrams:
                     pentagram_list(editor, map, item_ui);
+                    break;
+                case Workspace::Portals:
+                    portal_list(editor, map, item_ui, portal_ui);
                     break;
                 case Workspace::Recipes:
                     recipe_list(editor, map, recipe_ui);
@@ -1046,6 +1055,24 @@ int main(int argc, char **argv)
                 case Workspace::Recipes:
                     recipe_help(map, recipe_ui);
                     break;
+                case Workspace::Portals: {
+                    const ItemPanelResult r = portal_form(editor, map, store, item_ui, portal_ui);
+
+                    if (!r.message.empty()) {
+                        say(r.message);
+                    }
+                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                    item_ui.go_to = false;
+                    if (portal_ui.go_destination && item_ui.selected >= 0) {
+                        if (const Link *l = link_of(portal_ui, item_ui.selected); l && l->dest.editable()) {
+                            view.centre_on(l->dest.x, l->dest.y);
+                        }
+                    }
+                    portal_ui.go_destination = false;
+                    break;
+                }
                 case Workspace::Npcs:
                     if (npc_ui.selected >= 0 || sel_ui.sel.npcs.size() > 1) {
                         npc_form();
@@ -1301,6 +1328,7 @@ int main(int argc, char **argv)
                     break;
                 case Workspace::Items:
                 case Workspace::Pentagrams:
+                case Workspace::Portals:
                     tg.item = true;
                     break;
                 case Workspace::Npcs:
@@ -1315,6 +1343,12 @@ int main(int argc, char **argv)
             view.edge_drag = region.making || rect_x >= 0;
             view.update(area, !io.WantCaptureMouse && on_map, dt);
             view.tags.clear();
+            view.wires.clear();
+            view.rings.clear();
+            if (workspace == Workspace::Portals) {
+                portal_ui.links = portal_links(map);
+                portal_overlay(map, portal_ui, item_ui.selected, view);
+            }
             if (workspace == Workspace::Pentagrams) {
                 for (const PentagramLabel &l : pentagram_labels(map)) {
                     view.tags.push_back({l.x, l.y, "#" + std::to_string(l.number) + " L" + std::to_string(l.level),
@@ -1325,6 +1359,7 @@ int main(int argc, char **argv)
             if (on_map) {
                 view.draw_area_names(area);
                 view.draw_tags(area);
+                view.draw_wires(area);
             }
             view.markers.clear();
             view.ghosts.clear();
@@ -1395,6 +1430,10 @@ int main(int argc, char **argv)
             }
             const bool can_paint = on_map && overview.done() && !view.grabbing && !area_busy;
             const bool over_map = (!io.WantCaptureMouse || view.edge_scrolling) && view.hover_x >= 0;
+            /* Portals: Alt+click goes to where a portal leads (or back to a portal), and while a destination is being
+               picked the click belongs to that; neither selects, drags or paints */
+            const bool alt_jump = workspace == Workspace::Portals && io.KeyAlt && !portal_ui.picking;
+            const bool clicks_free = !alt_jump && !portal_ui.picking;
 
             if (editor.stroking() && (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || view.grabbing)) {
                 editor.end_stroke();
@@ -1497,7 +1536,30 @@ int main(int argc, char **argv)
                     say("nothing there matches the layers and the flag filter");
                 }
             }
-            if (select_tool && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            if (alt_jump && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                int jx = 0, jy = 0;
+
+                if (portal_jump(map, portal_ui, view.cursor_x, view.cursor_y, jx, jy)) {
+                    view.centre_on(jx, jy);
+                } else {
+                    say("no portal here, and nothing leads to this tile");
+                }
+            }
+            if (portal_ui.picking && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                if (item_ui.selected >= 0 && !map.items[(size_t)item_ui.selected].deleted) {
+                    const PlacedItem &sel = map.items[(size_t)item_ui.selected];
+                    TomlTable fields = sel.table;
+
+                    if (set_destination(fields, sel.x, sel.y, view.cursor_x, view.cursor_y)) {
+                        editor.replace_item(item_ui.selected, fields, err);
+                        if (!err.empty()) {
+                            say(err);
+                        }
+                    }
+                }
+                portal_ui.picking = false;
+            }
+            if (select_tool && clicks_free && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 /* a press inside the selection grabs all of it; elsewhere it selects the tile, which is grabbed too
                    unless an item or an NPC stands there (those are grabbed on their own) */
                 const bool modifier = io.KeyShift || io.KeyCtrl;
@@ -1724,7 +1786,7 @@ int main(int argc, char **argv)
                     }
                 }
             }
-            if (picks && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            if (picks && clicks_free && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 const int npc = sel_ui.mask.npcs || item_tool
                                         ? map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE]
                                         : -1;
@@ -1962,6 +2024,18 @@ int main(int argc, char **argv)
                     view.markers.push_back({view.hover_x - (n - 1) / 2, view.hover_y - (n - 1) / 2,
                                             view.hover_x + n / 2, view.hover_y + n / 2, 255, 200, 0});
                 }
+            }
+            if (over_map && portal_ui.picking) { /* where the portal would lead */
+                view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y, 255, 255, 0});
+            }
+            if (over_map && alt_jump) { /* Alt+click jumps: an arrow next to the cursor says so */
+                ImDrawList *front = ImGui::GetForegroundDrawList();
+                const ImVec2 at(io.MousePos.x + 16, io.MousePos.y - 22);
+
+                for (const ImVec2 d : {ImVec2(-1.5f, 0), ImVec2(1.5f, 0), ImVec2(0, -1.5f), ImVec2(0, 1.5f)}) {
+                    front->AddText(ImGui::GetFont(), 26, ImVec2(at.x + d.x, at.y + d.y), IM_COL32(0, 0, 0, 255), ">>");
+                }
+                front->AddText(ImGui::GetFont(), 26, at, IM_COL32(120, 200, 255, 255), ">>");
             }
             if (over_map && (select_tool || region_tool || wand_tool) && (io.KeyShift || io.KeyCtrl)) {
                 /* what the click will do to the selection, next to the cursor: Shift adds, Ctrl removes */

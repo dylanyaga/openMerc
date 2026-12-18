@@ -803,6 +803,21 @@ static const char *const migrations[] = {
         "ALTER TABLE item_templates DROP COLUMN name_tail;"
         "ALTER TABLE item_templates DROP COLUMN reference_tail;"
         "ALTER TABLE item_templates DROP COLUMN description_tail;",
+
+        /* 19: the fields kept "for future expansion" and never used: the character's unused byte, future1, future2 and
+	   future3, the item's future and future3 */
+        "ALTER TABLE characters DROP COLUMN unused;"
+        "ALTER TABLE characters DROP COLUMN future1;"
+        "ALTER TABLE characters DROP COLUMN future2;"
+        "ALTER TABLE characters DROP COLUMN future3;"
+        "ALTER TABLE char_templates DROP COLUMN unused;"
+        "ALTER TABLE char_templates DROP COLUMN future1;"
+        "ALTER TABLE char_templates DROP COLUMN future2;"
+        "ALTER TABLE char_templates DROP COLUMN future3;"
+        "ALTER TABLE items DROP COLUMN future;"
+        "ALTER TABLE items DROP COLUMN future3;"
+        "ALTER TABLE item_templates DROP COLUMN future;"
+        "ALTER TABLE item_templates DROP COLUMN future3;",
 };
 
 int db_schema_version(void)

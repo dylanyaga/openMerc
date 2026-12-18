@@ -334,7 +334,7 @@ TEST_CASE("characterize: saying things")
             }
         }
     });
-    CHECK(d.h == 3628566742538749339ULL);
+    CHECK(d.h == 755050040381856843ULL);
 }
 
 TEST_CASE("characterize: shouting")
@@ -407,7 +407,7 @@ TEST_CASE("characterize: shouting")
             d.add(Character(dorun).ignored_by(Character(litan), r.range(-1, 2)));
         }
     });
-    CHECK(d.h == 16397818038921664445ULL);
+    CHECK(d.h == 2520804649656146029ULL);
 }
 
 TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arguments")
@@ -454,7 +454,7 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
             d.add(Character(s.npc).char_from_arg(a));
         }
     });
-    CHECK(d.h == 1438128506209168057ULL); /* "99999" is past the characters: nobody (0) */
+    CHECK(d.h == 10673890646808709449ULL); /* "99999" is past the characters: nobody (0) */
 }
 
 TEST_CASE("characterize: NPC sayings with sounds")
@@ -479,7 +479,7 @@ TEST_CASE("characterize: NPC sayings with sounds")
             }
         }
     });
-    CHECK(d.h == 8630169825138253125ULL);
+    CHECK(d.h == 14236840675341464005ULL);
 }
 
 TEST_CASE("characterize: when someone was last seen")

@@ -393,8 +393,7 @@ struct character {
     // misc stuff added later:
     char speed_mod;   // race dependand speed modification
     char last_action; // last action was success/failure (driver_generic level)
-    char unused;
-    char depot_sold; // items from depot where sold to pay for the rent
+    char depot_sold;  // items from depot where sold to pay for the rent
 
     char gethit_dam;   // damage for attacker when hitting this char
     char gethit_bonus; // race specific bonus for above
@@ -404,12 +403,9 @@ struct character {
     char passwd[16];
 
     char lastattack;     // neater display: remembers the last attack animation
-    char future1[25];    // space for future expansion
     unsigned char alpha; // how opaque the character is drawn, 1..255; 0 = not set (opaque)
 
     short int sprite_override;
-
-    short future2[49];
 
     unsigned int depot[MAXDEPOT];
 
@@ -422,8 +418,6 @@ struct character {
     int monster_class; // monster class (was "class", a C++ keyword)
 
     unsigned int tint; // 0xRRGGBB the character's sprite is multiplied by; 0 = none
-
-    int future3[12];
 
     int32_t logout_date;
 
@@ -508,9 +502,7 @@ struct item {
 
     char min_rank;       // minimum rank to wear the item
     unsigned char alpha; // how opaque the item is drawn, 1..255; 0 = not set (opaque)
-    char future[3];
-    unsigned int tint; // 0xRRGGBB the item's sprite is multiplied by; 0 = none
-    int future3[9];    // 587
+    unsigned int tint;   // 0xRRGGBB the item's sprite is multiplied by; 0 = none
 
     int t_bought; // 591
     int t_sold;   // 595

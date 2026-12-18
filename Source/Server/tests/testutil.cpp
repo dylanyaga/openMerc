@@ -23,6 +23,7 @@
 #include <fcntl.h>
 #include <fstream>
 #include <sstream>
+#include <vector>
 #include <unistd.h>
 
 #include "storage/db/db.h"
@@ -302,7 +303,7 @@ int main(int argc, char **argv)
     return context.run();
 }
 
-bool add_tail_columns(Db &db)
+bool add_dropped_columns(Db &db)
 {
     for (const char *table : {"characters", "items", "char_templates", "item_templates"}) {
         const bool has_passwd = table[0] == 'c'; /* characters, char_templates */
@@ -314,6 +315,19 @@ bool add_tail_columns(Db &db)
             if (!db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN " + column + "_tail BLOB").c_str())) {
                 return false;
             }
+        }
+        const bool character = table[0] == 'c';
+
+        for (const char *column : character ? std::vector<const char *>{"future1", "future2", "future3"}
+                                            : std::vector<const char *>{"future", "future3"}) {
+            if (!db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN " + column + " TEXT NOT NULL DEFAULT '[]'")
+                                 .c_str())) {
+                return false;
+            }
+        }
+        if (character &&
+            !db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN unused INTEGER NOT NULL DEFAULT 0").c_str())) {
+            return false;
         }
     }
     return true;

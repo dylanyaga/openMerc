@@ -1339,7 +1339,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
         c.tbuf = c.obuf = nullptr;
     }
     CHECK(opened == 8);
-    CHECK(d.h == 5727431025595236332ULL);
+    CHECK(d.h == 4516838056303809420ULL);
 }
 
 TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off tiles")
@@ -1826,7 +1826,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
             c.tbuf = c.obuf = nullptr;
         }
     }
-    CHECK(d.h == 12285653640233149115ULL);
+    CHECK(d.h == 87597080975643451ULL);
 }
 
 TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
@@ -1980,7 +1980,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 15040536158763024101ULL);
+    CHECK(d.h == 5755372920050548121ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2176,7 +2176,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 14183038000315431172ULL);
+    CHECK(d.h == 18028307826868301972ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")

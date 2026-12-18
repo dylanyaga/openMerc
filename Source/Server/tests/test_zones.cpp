@@ -172,7 +172,7 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
         REQUIRE(t.db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN alpha").c_str()));
         REQUIRE(t.db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN tint").c_str()));
     }
-    REQUIRE(add_tail_columns(t.db)); /* schema 17: leftover bytes after texts */
+    REQUIRE(add_dropped_columns(t.db)); /* schema 17: leftover bytes after texts */
     REQUIRE(t.db.set_user_version(10));
     std::string msg;
     REQUIRE(db_migrate(t.db, msg));

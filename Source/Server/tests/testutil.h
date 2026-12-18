@@ -72,9 +72,9 @@ void copy_world(const fs::path &dir);
    test does it); closed and deleted afterwards */
 class Db;
 
-/* a database at the latest schema taken back to before the text leftovers were dropped (schema 17): the _tail
-   columns of the character, item and template tables are there again, empty */
-bool add_tail_columns(Db &db);
+/* a database at the latest schema taken back to before the columns of schemas 18 and 19 were dropped (the _tail
+   columns of the texts, the unused and future columns): they are there again, empty */
+bool add_dropped_columns(Db &db);
 
 struct OpenWorld {
     TempDir dir;

@@ -120,17 +120,14 @@ constexpr size_t elem_bytes(Elem e)
     X(stunned, stunned, num, u16, 1, 0)                                                                                \
     X(speed_mod, speed_mod, num, i8, 1, 0)                                                                             \
     X(last_action, last_action, num, i8, 1, 0)                                                                         \
-    X(unused, unused, num, i8, 1, 0)                                                                                   \
     X(depot_sold, depot_sold, num, i8, 1, 0)                                                                           \
     X(gethit_dam, gethit_dam, num, i8, 1, 0)                                                                           \
     X(gethit_bonus, gethit_bonus, num, i8, 1, 0)                                                                       \
     X(light_bonus, light_bonus, num, u8, 1, 0)                                                                         \
     X(passwd, passwd, str, i8, 16, 0)                                                                                  \
     X(lastattack, lastattack, num, i8, 1, 0)                                                                           \
-    X(future1, future1, arr, i8, 25, 0)                                                                                \
     X(alpha, alpha, num, u8, 1, 0)                                                                                     \
     X(sprite_override, sprite_override, num, i16, 1, 0)                                                                \
-    X(future2, future2, arr, i16, 49, 0)                                                                               \
     X(depot, depot, arr, u32, 62, 0)                                                                                   \
     X(depot_cost, depot_cost, num, i32, 1, 0)                                                                          \
     X(luck, luck, num, i32, 1, 0)                                                                                      \
@@ -139,7 +136,6 @@ constexpr size_t elem_bytes(Elem e)
     X(unreachy, unreachy, num, i32, 1, 0)                                                                              \
     X(monster_class, monster_class, num, i32, 1, 0)                                                                    \
     X(tint, tint, num, u32, 1, 0)                                                                                      \
-    X(future3, future3, arr, i32, 12, 0)                                                                               \
     X(logout_date, logout_date, num, i32, 1, 0)                                                                        \
     X(data, data, arr, i32, 100, 0)                                                                                    \
     X(text_slots, text, raw, i8, 1600, 160)
@@ -179,9 +175,7 @@ constexpr size_t elem_bytes(Elem e)
     X(gethit_dam, gethit_dam, arr, i8, 2, 0)                                                                           \
     X(min_rank, min_rank, num, i8, 1, 0)                                                                               \
     X(alpha, alpha, num, u8, 1, 0)                                                                                     \
-    X(future, future, arr, i8, 3, 0)                                                                                   \
     X(tint, tint, num, u32, 1, 0)                                                                                      \
-    X(future3, future3, arr, i32, 9, 0)                                                                                \
     X(t_bought, t_bought, num, i32, 1, 0)                                                                              \
     X(t_sold, t_sold, num, i32, 1, 0)                                                                                  \
     X(driver, driver, num, u8, 1, 0)                                                                                   \

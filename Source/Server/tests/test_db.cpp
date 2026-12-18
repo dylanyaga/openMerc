@@ -123,7 +123,7 @@ TEST_CASE("db: migrations bring a new database to the current version, once")
     CHECK(db.user_version() == db_schema_version() + 1);
 }
 
-TEST_CASE("db: a world from before the text leftovers were dropped loses the _tail columns")
+TEST_CASE("db: a world from before the text leftovers and the future fields were dropped loses those columns")
 {
     TempDir d;
     Db db;
@@ -131,8 +131,8 @@ TEST_CASE("db: a world from before the text leftovers were dropped loses the _ta
 
     REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
     REQUIRE(db_migrate(db, msg));
-    REQUIRE(add_tail_columns(db));
-    REQUIRE(db.set_user_version(17));
+    REQUIRE(add_dropped_columns(db));
+    REQUIRE(db.set_user_version(17)); /* before the _tail columns (18) and the future fields (19) went */
 
     REQUIRE(db_migrate(db, msg));
     CHECK(db.user_version() == db_schema_version());
@@ -143,6 +143,12 @@ TEST_CASE("db: a world from before the text leftovers were dropped loses the _ta
 
         REQUIRE(cols.step());
         CHECK(cols.integer(0) == 0);
+        Stmt fut(db, (std::string("SELECT count(*) FROM pragma_table_info('") + table +
+                      "') WHERE name LIKE 'future%' OR name = 'unused'")
+                             .c_str());
+
+        REQUIRE(fut.step());
+        CHECK(fut.integer(0) == 0);
     }
 }
 

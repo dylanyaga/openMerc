@@ -152,7 +152,7 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     t[m].obj_xoff = 4;
     t[m].obj_yoff = 6;
     t[m].ch_nr = 12345;
-    t[m].flags = EMAGIC1 | (1u << 24); /* magic of strength 5 */
+    t[m].emagic = 5;
     gather_world(l, 1);
 
     std::vector<DrawItem> mine;

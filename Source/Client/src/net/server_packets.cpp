@@ -28,7 +28,6 @@
 
 #pragma hdrstop
 #include "core/common.h"
-#include "Common/look.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
@@ -202,8 +201,26 @@ static int sv_message(unsigned char *buf)
             if (t.has_flags) {
                 m.flags = t.flags;
             }
-            if (t.has_flags2) {
-                m.flags2 = t.flags2;
+            if (t.has_build_flags) {
+                m.build_flags = t.build_flags;
+            }
+            if (t.has_injured) {
+                m.injured = (unsigned char)std::min<uint32_t>(t.injured, 4);
+            }
+            if (t.has_tomb) {
+                m.tomb = (unsigned char)(t.tomb & 31);
+            }
+            if (t.has_death) {
+                m.death = (unsigned char)(t.death & 31);
+            }
+            if (t.has_emagic) {
+                m.emagic = (unsigned char)(t.emagic & 7);
+            }
+            if (t.has_gmagic) {
+                m.gmagic = (unsigned char)(t.gmagic & 7);
+            }
+            if (t.has_cmagic) {
+                m.cmagic = (unsigned char)(t.cmagic & 7);
             }
             if (t.has_zone && t.zone <= 0xffff) {
                 m.zone = (unsigned short)t.zone;
@@ -243,11 +260,16 @@ static int sv_message(unsigned char *buf)
                 m.ch_alpha = (unsigned char)std::min<uint32_t>(t.ch_alpha, 255);
             }
             if (t.has_ch_tint) {
-                m.ch_tint = t.ch_tint & (LOOK_COLOUR_MASK | LOOK_NOSHADOW);
+                m.ch_tint = t.ch_tint & 0xFFFFFF;
+            }
+            if (t.has_ch_noshadow) {
+                m.ch_noshadow = t.ch_noshadow ? 1 : 0;
             }
             if (t.has_light) {
                 m.light = (unsigned char)(t.light & 15);
-                m.lamp = (unsigned char)((t.light >> 4) & 15);
+            }
+            if (t.has_lamp) {
+                m.lamp = (unsigned char)(t.lamp & 15);
             }
         }
     } else if (message.which_body == merc_Envelope_scroll_tag) {

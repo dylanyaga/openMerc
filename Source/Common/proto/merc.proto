@@ -194,21 +194,25 @@ message Status {
 message PlaySound { sint32 sample = 1; sint32 volume = 2; sint32 pan = 3; }
 
 // Server to client: the map window. A tile carries only what changed; its
-// index counts along the window's rows. `light` is 0..15 in its low four bits; the next four are the
-// level the tile's own light (a lamp, a spell) makes without the day (15 = none).
+// index counts along the window's rows.
 message TileCharacter { uint32 sprite = 1; uint32 status = 2; uint32 status2 = 3; }
 message TileWho { uint32 cn = 1; uint32 id = 2; uint32 speed = 3; }
 message Tile {
     uint32 index = 1;
     optional uint32 ba_sprite = 2;
+    // plain bits (Common/tile_flags.h)
     optional uint32 flags = 3;
-    optional uint32 flags2 = 4;
+    // the tile's map flags (MF_*), only for a builder
+    optional uint64 build_flags = 16;
     optional uint32 it_sprite = 5;
     optional uint32 it_status = 6;
     optional TileCharacter character = 7;
     optional TileWho who = 8;
     optional uint32 ch_proz = 9;
+    // how bright the tile is, 0..15
     optional uint32 light = 10;
+    // the level the tile's own light (a lamp, a spell) makes without the day, 0..15 (15 = none)
+    optional uint32 lamp = 17;
     // the weather zone of the tile (0 = none); see ZoneWeather
     optional uint32 zone = 11;
     // how opaque the item / the character on the tile is drawn (1..255; absent or 0 = opaque) and the colour
@@ -216,8 +220,18 @@ message Tile {
     optional uint32 it_alpha = 12;
     optional uint32 it_tint = 13;
     optional uint32 ch_alpha = 14;
-    // bits 0..23 of ch_tint are the colour; bit 24 (LOOK_NOSHADOW in Common/look.h) says the character casts no shadow
     optional uint32 ch_tint = 15;
+    // the character casts no shadow
+    optional bool ch_noshadow = 18;
+    // the graphics on the tile: how hurt the ground is (1..4, 0 = none), the tomb and death pictures (0..31), the
+    // strength of the earth, good and caster magic (0..7)
+    optional uint32 injured = 19;
+    optional uint32 tomb = 20;
+    optional uint32 death = 21;
+    optional uint32 emagic = 22;
+    optional uint32 gmagic = 23;
+    optional uint32 cmagic = 24;
+    reserved 4;
 }
 message Tiles { repeated Tile tile = 1; }
 // The window moves one step: 0 right, 1 left, 2 down, 3 up, 4 left-up,

@@ -28,6 +28,7 @@
 
 #include "Common/sizes.h"
 #include "Common/protocol_codes.h" // the markers of a framed message
+#include "Common/tile_flags.h"
 
 #define TICKS 18
 
@@ -64,33 +65,6 @@
 #define DX_UP    3
 #define DX_DOWN  4
 
-#define INJURED  (1u << 0)
-#define INJURED1 (1u << 1)
-#define INJURED2 (1u << 2)
-#define STONED   (1u << 3)
-#define INFRARED (1u << 4)
-#define UWATER   (1u << 5)
-#define ROOFED   (1u << 6) /* the tile is indoors: weather does not reach it */
-
-#define ISUSABLE (1u << 7)
-#define ISITEM   (1u << 8)
-#define ISCHAR   (1u << 9)
-#define INVIS    (1u << 10)
-#define STUNNED  (1u << 11)
-
-#define TOMB   ((1u << 12) | (1u << 13) | (1u << 14) | (1u << 15) | (1u << 16))
-#define TOMB1  (1u << 12)
-#define DEATH  ((1u << 17) | (1u << 18) | (1u << 19) | (1u << 20) | (1u << 21))
-#define DEATH1 (1u << 17)
-
-#define EMAGIC  ((1U << 22) | (1U << 23) | (1U << 24))
-#define EMAGIC1 (1U << 22)
-#define GMAGIC  ((1U << 25) | (1U << 26) | (1U << 27))
-#define GMAGIC1 (1U << 25)
-#define CMAGIC  ((1U << 28) | (1U << 29) | (1U << 30))
-#define CMAGIC1 (1U << 28)
-#define WARM    (1u << 31) /* the item here gives light: snow does not settle on it */
-
 #define MF_MOVEBLOCK  (1U << 0)
 #define MF_SIGHTBLOCK (1U << 1)
 #define MF_INDOORS    (1U << 2)
@@ -116,8 +90,9 @@ struct cmap {
     unsigned char light;
     unsigned char lamp; // the level the tile's own light makes (no day), 15 = none; see Tile.light
     unsigned int flags;
-    unsigned int flags2;
-    unsigned short zone; // weather zone of the tile (0 = none)
+    unsigned long long build_flags;
+    unsigned char injured, tomb, death, emagic, gmagic, cmagic; // the graphics (see Tile in the protocol)
+    unsigned short zone;                                        // weather zone of the tile (0 = none)
 
     // for character
     unsigned short ch_sprite; // basic sprite of character
@@ -129,6 +104,7 @@ struct cmap {
     unsigned char ch_proz;
     unsigned char ch_alpha; // how opaque it is drawn (0 = fully)
     unsigned int ch_tint;   // 0xRRGGBB its sprite is multiplied by (0 = none)
+    unsigned char ch_noshadow;
 
     // for item
     unsigned short it_sprite; // basic sprite of item

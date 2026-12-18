@@ -28,7 +28,6 @@
 #include "core/compat.h"
 #include "core/common.h"
 #include "core/client.h"
-#include "Common/look.h"
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
@@ -593,6 +592,8 @@ TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut 
     e.body.tiles.tile[0].has_it_tint = e.body.tiles.tile[0].has_ch_tint = true;
     e.body.tiles.tile[0].it_tint = 0x00ff00;
     e.body.tiles.tile[0].ch_tint = 0xff123456;
+    e.body.tiles.tile[0].has_ch_noshadow = true;
+    e.body.tiles.tile[0].ch_noshadow = true;
     e.body.tiles.tile[1].index = 6;
     e.body.tiles.tile[1].has_ba_sprite = true; /* a tile without the fields keeps them */
     e.body.tiles.tile[1].ba_sprite = 9;
@@ -605,7 +606,9 @@ TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut 
     CHECK(tiles[5].it_alpha == 128);
     CHECK(tiles[5].ch_alpha == 255);
     CHECK(tiles[5].it_tint == 0x00ff00u);
-    CHECK(tiles[5].ch_tint == (0x123456u | LOOK_NOSHADOW)); /* bits 25..31 are cut; bit 24 is "no shadow" */
+    CHECK(tiles[5].ch_tint == 0x123456u); /* the bits above the colour are cut */
+    CHECK(tiles[5].ch_noshadow == 1);
+    CHECK(tiles[6].ch_noshadow == 0);
     CHECK(tiles[6].it_alpha == 7);
     CHECK(tiles[6].ch_tint == 0xabcdefu);
     client().world.map = nullptr;
@@ -713,13 +716,24 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     merc_Tile &b = e.body.tiles.tile[1];
     b.index = 6;
     b.has_light = true;
-    b.light = 9 | 4 << 4;
+    b.light = 9;
+    b.has_lamp = true;
+    b.lamp = 4;
+    b.has_build_flags = true;
+    b.build_flags = 0x1234567890ull;
+    b.has_injured = b.has_tomb = b.has_death = b.has_emagic = b.has_gmagic = b.has_cmagic = true;
+    b.injured = 9; /* past the 4 levels */
+    b.tomb = 33;   /* the low 5 bits */
+    b.death = 31;
+    b.emagic = 5;
+    b.gmagic = 15; /* the low 3 bits */
+    b.cmagic = 2;
     e.body.tiles.tile_count = 2;
     feed(e);
     struct cmap *m = client().world.map.data();
     CHECK(m[5].ba_sprite == 1234);
     CHECK(m[5].flags == 0x80000001u);
-    CHECK(m[5].flags2 == 0);
+    CHECK(m[5].build_flags == 0);
     CHECK(m[5].ch_sprite == 777);
     CHECK(m[5].ch_status == 3);
     CHECK(m[5].ch_stat_off == 0);
@@ -727,7 +741,14 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[5].ch_id == 28339);
     CHECK(m[5].ch_speed == 0);
     CHECK(m[6].light == 9);
-    CHECK(m[6].lamp == 4); /* the next four bits are the tile's own light */
+    CHECK(m[6].lamp == 4);
+    CHECK(m[6].build_flags == 0x1234567890ull);
+    CHECK(m[6].injured == 4);
+    CHECK(m[6].tomb == 1);
+    CHECK(m[6].death == 31);
+    CHECK(m[6].emagic == 5);
+    CHECK(m[6].gmagic == 7);
+    CHECK(m[6].cmagic == 2);
     CHECK(m[6].ba_sprite == 0);
 
     merc_Envelope wd = merc_Envelope_init_zero;
@@ -892,6 +913,8 @@ TEST_CASE("protocol: a tile number at the end of the map is refused")
     e.body.tiles.tile[0].index = 3;
     e.body.tiles.tile[0].has_light = true;
     e.body.tiles.tile[0].light = 0xff;
+    e.body.tiles.tile[0].has_lamp = true;
+    e.body.tiles.tile[0].lamp = 0xff;
     feed_message(e);
     CHECK(tiles[3].light == 15);
     CHECK(tiles[3].lamp == 15);
@@ -1126,8 +1149,24 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
                     tl.ba_sprite = number();
                     tl.has_flags = next() % 2;
                     tl.flags = number();
-                    tl.has_flags2 = next() % 2;
-                    tl.flags2 = number();
+                    tl.has_build_flags = next() % 2;
+                    tl.build_flags = (uint64_t)number() << 20 | number();
+                    tl.has_lamp = next() % 2;
+                    tl.lamp = number();
+                    tl.has_ch_noshadow = next() % 2;
+                    tl.ch_noshadow = next() % 2;
+                    tl.has_injured = next() % 2;
+                    tl.injured = number();
+                    tl.has_tomb = next() % 2;
+                    tl.tomb = number();
+                    tl.has_death = next() % 2;
+                    tl.death = number();
+                    tl.has_emagic = next() % 2;
+                    tl.emagic = number();
+                    tl.has_gmagic = next() % 2;
+                    tl.gmagic = number();
+                    tl.has_cmagic = next() % 2;
+                    tl.cmagic = number();
                     tl.has_it_sprite = next() % 2;
                     tl.it_sprite = number();
                     tl.has_it_status = next() % 2;
@@ -1225,7 +1264,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "2daff6e9377ddb6e");
+    CHECK(std::string(hex) == "0f799e53eeb7b5c5");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

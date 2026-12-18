@@ -22,7 +22,6 @@
 #include "game/sway.h"
 #include "game/panel_draw.h"
 #include "app/client_root.h"
-#include "Common/look.h"
 
 void set_look_proz(unsigned short nr, unsigned short id, int proz);
 
@@ -288,12 +287,12 @@ void Gatherer::object(int x, int y)
         tmp |= 512;
     }
 
-    if (client().settings.do_shadow && !(t.ch_tint & LOOK_NOSHADOW)) {
+    if (client().settings.do_shadow && !t.ch_noshadow) {
         cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
     csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
     list.items.back().alpha = t.ch_alpha;
-    list.items.back().tint = t.ch_tint & LOOK_COLOUR_MASK;
+    list.items.back().tint = t.ch_tint;
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
         cadd(DrawItem::Reflect, t.obj2, t.light | tmp, x, y, cxo, cyo);
         list.items.back().wet = client().world.puddles.at(m);
@@ -334,49 +333,39 @@ void Gatherer::object(int x, int y)
                  {MF_BANK, 60},      {MF_TAVERN, 61},     {MF_NOMAGIC, 62}, {MF_DEATHTRAP, 73}, {MF_NOLAG, 57},
                  {MF_ARENA, 76},     {MF_NOEXPIRE, 82},   {0x80000000u, 72}};
     for (const auto &mark : marks) {
-        if (t.flags2 & mark.flag) {
+        if (t.build_flags & mark.flag) {
             sprite(mark.sprite, 0, x, y, xo, yo);
         }
     }
 
-    const unsigned injured = t.flags & (INJURED | INJURED1 | INJURED2);
-    if (injured == INJURED) {
-        csprite(1079, 0, x, y, cxo, cyo);
-    }
-    if (injured == (INJURED | INJURED1)) {
-        csprite(1080, 0, x, y, cxo, cyo);
-    }
-    if (injured == (INJURED | INJURED2)) {
-        csprite(1081, 0, x, y, cxo, cyo);
-    }
-    if (injured == (INJURED | INJURED1 | INJURED2)) {
-        csprite(1082, 0, x, y, cxo, cyo);
+    if (t.injured) {
+        csprite(1078 + t.injured, 0, x, y, cxo, cyo);
     }
 
-    if (t.flags & DEATH) {
+    if (t.death) {
         if (t.obj2) {
-            csprite(280 + ((t.flags & DEATH) >> 17) - 1, 0, x, y, cxo, cyo);
+            csprite(280 + t.death - 1, 0, x, y, cxo, cyo);
         } else {
-            sprite(280 + ((t.flags & DEATH) >> 17) - 1, 0, x, y, xo, yo);
+            sprite(280 + t.death - 1, 0, x, y, xo, yo);
         }
     }
-    if (t.flags & TOMB) {
-        sprite(240 + ((t.flags & TOMB) >> 12) - 1, t.light, x, y, xo, yo);
+    if (t.tomb) {
+        sprite(240 + t.tomb - 1, t.light, x, y, xo, yo);
     }
 
     int alpha = 0, alphastr = 0;
 
-    if (t.flags & EMAGIC) {
+    if (t.emagic) {
         alpha |= 1;
-        alphastr = max((unsigned)alphastr, (t.flags & EMAGIC) >> 22);
+        alphastr = max(alphastr, (int)t.emagic);
     }
-    if (t.flags & GMAGIC) {
+    if (t.gmagic) {
         alpha |= 2;
-        alphastr = max((unsigned)alphastr, (t.flags & GMAGIC) >> 25);
+        alphastr = max(alphastr, (int)t.gmagic);
     }
-    if (t.flags & CMAGIC) {
+    if (t.cmagic) {
         alpha |= 4;
-        alphastr = max((unsigned)alphastr, (t.flags & CMAGIC) >> 28);
+        alphastr = max(alphastr, (int)t.cmagic);
     }
     if (alpha) {
         cadd(DrawItem::Alpha, alpha, alphastr, x, y, cxo, cyo);

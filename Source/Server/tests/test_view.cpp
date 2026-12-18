@@ -435,7 +435,24 @@ TEST_CASE("view: an item that gives light is sent with the warm flag, one that d
     CHECK((c.smap[ns].flags & WARM) == 0);
     CHECK(v(c.smap[nl].it_sprite) == 20000);
 
-    /* the tile's own light, apart from the day, is sent too (low four bits the level it is drawn with) */
+    /* the graphics counters of the map flags are fields of their own, not bits of the flags word */
+    world.map[lamp_at].flags |= MF_GFX_INJURED | MF_GFX_INJURED2; /* the pattern 1 + 4 = level 3 */
+    world.map[lamp_at].flags |= (3ULL << 35) | (21ULL << 40) | (5ULL << 45) | (6ULL << 48) | (2ULL << 51);
+    game().view.update(c);
+    CHECK(c.smap[nl].injured == 3);
+    CHECK(c.smap[nl].tomb == 3);
+    CHECK(c.smap[nl].death == 21);
+    CHECK(c.smap[nl].emagic == 5);
+    CHECK(c.smap[nl].gmagic == 6);
+    CHECK(c.smap[nl].cmagic == 2);
+    CHECK((c.smap[nl].flags & ~(WARM | INFRARED)) == 0);
+    world.map[lamp_at].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED2 | MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC |
+                                  MF_GFX_GMAGIC | MF_GFX_CMAGIC);
+    game().view.update(c);
+    CHECK(c.smap[nl].injured == 0);
+    CHECK(c.smap[nl].tomb == 0);
+
+    /* the tile's own light, apart from the day, is sent too (the lamp level, apart from the light level) */
     world.map[lamp_at].light = 40;
     game().view.update(c);
     CHECK(c.smap[nl].lamp == 3);

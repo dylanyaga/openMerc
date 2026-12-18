@@ -331,8 +331,7 @@ typedef struct _merc_PlaySound {
 } merc_PlaySound;
 
 /* Server to client: the map window. A tile carries only what changed; its
- index counts along the window's rows. `light` is 0..15 in its low four bits; the next four are the
- level the tile's own light (a lamp, a spell) makes without the day (15 = none). */
+ index counts along the window's rows. */
 typedef struct _merc_TileCharacter {
     uint32_t sprite;
     uint32_t status;
@@ -349,10 +348,9 @@ typedef struct _merc_Tile {
     uint32_t index;
     bool has_ba_sprite;
     uint32_t ba_sprite;
+    /* plain bits (Common/tile_flags.h) */
     bool has_flags;
     uint32_t flags;
-    bool has_flags2;
-    uint32_t flags2;
     bool has_it_sprite;
     uint32_t it_sprite;
     bool has_it_status;
@@ -363,6 +361,7 @@ typedef struct _merc_Tile {
     merc_TileWho who;
     bool has_ch_proz;
     uint32_t ch_proz;
+    /* how bright the tile is, 0..15 */
     bool has_light;
     uint32_t light;
     /* the weather zone of the tile (0 = none); see ZoneWeather */
@@ -376,9 +375,31 @@ typedef struct _merc_Tile {
     uint32_t it_tint;
     bool has_ch_alpha;
     uint32_t ch_alpha;
-    /* bits 0..23 of ch_tint are the colour; bit 24 (LOOK_NOSHADOW in Common/look.h) says the character casts no shadow */
     bool has_ch_tint;
     uint32_t ch_tint;
+    /* the tile's map flags (MF_*), only for a builder */
+    bool has_build_flags;
+    uint64_t build_flags;
+    /* the level the tile's own light (a lamp, a spell) makes without the day, 0..15 (15 = none) */
+    bool has_lamp;
+    uint32_t lamp;
+    /* the character casts no shadow */
+    bool has_ch_noshadow;
+    bool ch_noshadow;
+    /* the graphics on the tile: how hurt the ground is (1..4, 0 = none), the tomb and death pictures (0..31), the
+ strength of the earth, good and caster magic (0..7) */
+    bool has_injured;
+    uint32_t injured;
+    bool has_tomb;
+    uint32_t tomb;
+    bool has_death;
+    uint32_t death;
+    bool has_emagic;
+    uint32_t emagic;
+    bool has_gmagic;
+    uint32_t gmagic;
+    bool has_cmagic;
+    uint32_t cmagic;
 } merc_Tile;
 
 typedef struct _merc_Tiles {
@@ -589,7 +610,7 @@ extern "C" {
 #define merc_PlaySound_init_default              {0, 0, 0}
 #define merc_TileCharacter_init_default          {0, 0, 0}
 #define merc_TileWho_init_default                {0, 0, 0}
-#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
+#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_default                  {0, {merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default}}
 #define merc_Scroll_init_default                 {0}
 #define merc_Origin_init_default                 {0, 0}
@@ -640,7 +661,7 @@ extern "C" {
 #define merc_PlaySound_init_zero                 {0, 0, 0}
 #define merc_TileCharacter_init_zero             {0, 0, 0}
 #define merc_TileWho_init_zero                   {0, 0, 0}
-#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
+#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_zero                     {0, {merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero}}
 #define merc_Scroll_init_zero                    {0}
 #define merc_Origin_init_zero                    {0, 0}
@@ -776,7 +797,6 @@ extern "C" {
 #define merc_Tile_index_tag                      1
 #define merc_Tile_ba_sprite_tag                  2
 #define merc_Tile_flags_tag                      3
-#define merc_Tile_flags2_tag                     4
 #define merc_Tile_it_sprite_tag                  5
 #define merc_Tile_it_status_tag                  6
 #define merc_Tile_character_tag                  7
@@ -788,6 +808,15 @@ extern "C" {
 #define merc_Tile_it_tint_tag                    13
 #define merc_Tile_ch_alpha_tag                   14
 #define merc_Tile_ch_tint_tag                    15
+#define merc_Tile_build_flags_tag                16
+#define merc_Tile_lamp_tag                       17
+#define merc_Tile_ch_noshadow_tag                18
+#define merc_Tile_injured_tag                    19
+#define merc_Tile_tomb_tag                       20
+#define merc_Tile_death_tag                      21
+#define merc_Tile_emagic_tag                     22
+#define merc_Tile_gmagic_tag                     23
+#define merc_Tile_cmagic_tag                     24
 #define merc_Tiles_tile_tag                      1
 #define merc_Scroll_direction_tag                1
 #define merc_Origin_x_tag                        1
@@ -1147,7 +1176,6 @@ X(a, STATIC,   SINGULAR, UINT32,   speed,             3)
 X(a, STATIC,   SINGULAR, UINT32,   index,             1) \
 X(a, STATIC,   OPTIONAL, UINT32,   ba_sprite,         2) \
 X(a, STATIC,   OPTIONAL, UINT32,   flags,             3) \
-X(a, STATIC,   OPTIONAL, UINT32,   flags2,            4) \
 X(a, STATIC,   OPTIONAL, UINT32,   it_sprite,         5) \
 X(a, STATIC,   OPTIONAL, UINT32,   it_status,         6) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  character,         7) \
@@ -1158,7 +1186,16 @@ X(a, STATIC,   OPTIONAL, UINT32,   zone,             11) \
 X(a, STATIC,   OPTIONAL, UINT32,   it_alpha,         12) \
 X(a, STATIC,   OPTIONAL, UINT32,   it_tint,          13) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_alpha,         14) \
-X(a, STATIC,   OPTIONAL, UINT32,   ch_tint,          15)
+X(a, STATIC,   OPTIONAL, UINT32,   ch_tint,          15) \
+X(a, STATIC,   OPTIONAL, UINT64,   build_flags,      16) \
+X(a, STATIC,   OPTIONAL, UINT32,   lamp,             17) \
+X(a, STATIC,   OPTIONAL, BOOL,     ch_noshadow,      18) \
+X(a, STATIC,   OPTIONAL, UINT32,   injured,          19) \
+X(a, STATIC,   OPTIONAL, UINT32,   tomb,             20) \
+X(a, STATIC,   OPTIONAL, UINT32,   death,            21) \
+X(a, STATIC,   OPTIONAL, UINT32,   emagic,           22) \
+X(a, STATIC,   OPTIONAL, UINT32,   gmagic,           23) \
+X(a, STATIC,   OPTIONAL, UINT32,   cmagic,           24)
 #define merc_Tile_CALLBACK NULL
 #define merc_Tile_DEFAULT NULL
 #define merc_Tile_character_MSGTYPE merc_TileCharacter
@@ -1398,7 +1435,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_CharMode_size                       6
 #define merc_CharName_size                       48
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       1444
+#define merc_Envelope_size                       2152
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hand_size                           12
@@ -1433,8 +1470,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_TickReply_size                      6
 #define merc_TileCharacter_size                  18
 #define merc_TileWho_size                        18
-#define merc_Tile_size                           118
-#define merc_Tiles_size                          1440
+#define merc_Tile_size                           176
+#define merc_Tiles_size                          2148
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239

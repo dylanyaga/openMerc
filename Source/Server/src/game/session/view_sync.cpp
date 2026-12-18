@@ -19,7 +19,7 @@
 #include <string.h>
 
 #include "app/game.h"
-#include "Common/look.h"
+#include <bit>
 #include "core/server.h"
 #include "net/connection.h"
 #include "game/session/view_sync.h"
@@ -363,12 +363,14 @@ struct Delta {
             tiles_env.body.tiles.tile_count = 1;
         }
     }
-    void tile_light(int n, int light)
+    void tile_light(int n, int light, int lamp)
     {
         merc_Tile &t = next_tile(n);
 
         t.has_light = true;
         t.light = light;
+        t.has_lamp = true;
+        t.lamp = lamp;
         tile_done();
     }
     /* what lies over each weather zone: after login, and again when the ground got wetter or drier */
@@ -773,7 +775,7 @@ struct Delta {
         int n;
         for (n = 0; n < TILEX * TILEY; n++) {
             if (cmap[n].light != smap[n].light || cmap[n].lamp != smap[n].lamp) {
-                tile_light(n, smap[n].light | smap[n].lamp << 4);
+                tile_light(n, smap[n].light, smap[n].lamp);
                 cmap[n].light = smap[n].light;
                 cmap[n].lamp = smap[n].lamp;
             }
@@ -806,9 +808,33 @@ struct Delta {
                 t.has_flags = any = true;
                 t.flags = smap[n].flags;
             }
-            if (cmap[n].flags2 != smap[n].flags2) {
-                t.has_flags2 = any = true;
-                t.flags2 = smap[n].flags2;
+            if (cmap[n].build_flags != smap[n].build_flags) {
+                t.has_build_flags = any = true;
+                t.build_flags = smap[n].build_flags;
+            }
+            if (cmap[n].injured != smap[n].injured) {
+                t.has_injured = any = true;
+                t.injured = smap[n].injured;
+            }
+            if (cmap[n].tomb != smap[n].tomb) {
+                t.has_tomb = any = true;
+                t.tomb = smap[n].tomb;
+            }
+            if (cmap[n].death != smap[n].death) {
+                t.has_death = any = true;
+                t.death = smap[n].death;
+            }
+            if (cmap[n].emagic != smap[n].emagic) {
+                t.has_emagic = any = true;
+                t.emagic = smap[n].emagic;
+            }
+            if (cmap[n].gmagic != smap[n].gmagic) {
+                t.has_gmagic = any = true;
+                t.gmagic = smap[n].gmagic;
+            }
+            if (cmap[n].cmagic != smap[n].cmagic) {
+                t.has_cmagic = any = true;
+                t.cmagic = smap[n].cmagic;
             }
             if (cmap[n].zone != smap[n].zone) {
                 t.has_zone = any = true;
@@ -855,6 +881,10 @@ struct Delta {
             if (cmap[n].ch_tint != smap[n].ch_tint) {
                 t.has_ch_tint = any = true;
                 t.ch_tint = smap[n].ch_tint;
+            }
+            if (cmap[n].ch_noshadow != smap[n].ch_noshadow) {
+                t.has_ch_noshadow = any = true;
+                t.ch_noshadow = smap[n].ch_noshadow != 0;
             }
 
             if (any) // no change found can happen since it_status & ch_status are not transmitted all the time
@@ -937,11 +967,19 @@ static int light_level(int light)
     return 15;
 }
 
+/* a graphics counter of the tile's map flags: the bits under the mask, as a number */
+static unsigned gfx_field(unsigned long long flags, unsigned long long mask)
+{
+    return (unsigned)((flags & mask) >> std::countr_zero(mask));
+}
+
 static void inline empty_field(struct cmap *smap, int n)
 {
     smap[n].ba_sprite = SPR_EMPTY;
     smap[n].flags = 0;
-    smap[n].flags2 = 0;
+    smap[n].build_flags = 0;
+    smap[n].injured = smap[n].tomb = smap[n].death = 0;
+    smap[n].emagic = smap[n].gmagic = smap[n].cmagic = 0;
     smap[n].zone = 0;
     smap[n].light = 0;
     smap[n].lamp = 15;
@@ -955,6 +993,7 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].ch_proz = 0;
     smap[n].ch_alpha = 0;
     smap[n].ch_tint = 0;
+    smap[n].ch_noshadow = 0;
 
     smap[n].it_sprite = 0;
     smap[n].it_status = 0;
@@ -1167,34 +1206,22 @@ void ViewArea::update(Connection &c) const
 
             // --- Begin of Flags -----
             smap[n].flags = 0;
+            smap[n].injured = smap[n].tomb = smap[n].death = 0;
+            smap[n].emagic = smap[n].gmagic = smap[n].cmagic = 0;
 
             if (Tile(m)->flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
                                   MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_UWATER)) {
-                if (Tile(m)->flags & MF_GFX_INJURED) {
-                    smap[n].flags |= INJURED;
-                }
-                if (Tile(m)->flags & MF_GFX_INJURED1) {
-                    smap[n].flags |= INJURED1;
-                }
-                if (Tile(m)->flags & MF_GFX_INJURED2) {
-                    smap[n].flags |= INJURED2;
-                }
+                /* how hurt the ground is: the three bits 1, 3, 5, 7 mean the levels 1..4 (the others show nothing) */
+                const unsigned hurt = (Tile(m)->flags & MF_GFX_INJURED ? 1u : 0u) |
+                                      (Tile(m)->flags & MF_GFX_INJURED1 ? 2u : 0u) |
+                                      (Tile(m)->flags & MF_GFX_INJURED2 ? 4u : 0u);
 
-                if (Tile(m)->flags & MF_GFX_DEATH) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_DEATH) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_TOMB) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_TOMB) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_EMAGIC) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_EMAGIC) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_GMAGIC) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_GMAGIC) >> 23;
-                }
-                if (Tile(m)->flags & MF_GFX_CMAGIC) {
-                    smap[n].flags |= (Tile(m)->flags & MF_GFX_CMAGIC) >> 23;
-                }
+                smap[n].injured = hurt & 1 ? (unsigned char)(hurt / 2 + 1) : 0;
+                smap[n].death = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_DEATH);
+                smap[n].tomb = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_TOMB);
+                smap[n].emagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_EMAGIC);
+                smap[n].gmagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_GMAGIC);
+                smap[n].cmagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_CMAGIC);
 
                 if (Tile(m)->flags & MF_UWATER) {
                     smap[n].flags |= UWATER;
@@ -1211,9 +1238,9 @@ void ViewArea::update(Connection &c) const
 
             smap[n].zone = Tile(m)->zone;
             if (ch.is_building()) {
-                smap[n].flags2 = (unsigned int)Tile(m)->flags;
+                smap[n].build_flags = Tile(m)->flags;
             } else {
-                smap[n].flags2 = 0;
+                smap[n].build_flags = 0;
             }
 
             visible = c.wide.sees(x, y);
@@ -1251,7 +1278,8 @@ void ViewArea::update(Connection &c) const
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();
                 smap[n].ch_alpha = Character(co)->alpha;
-                smap[n].ch_tint = Character(co)->tint | (Character(co).has(CF_NOSHADOW) ? LOOK_NOSHADOW : 0u);
+                smap[n].ch_tint = Character(co)->tint;
+                smap[n].ch_noshadow = Character(co).has(CF_NOSHADOW) ? 1 : 0;
                 if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
                     smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
                 } else {
@@ -1274,6 +1302,7 @@ void ViewArea::update(Connection &c) const
                 smap[n].ch_proz = 0;
                 smap[n].ch_alpha = 0;
                 smap[n].ch_tint = 0;
+                smap[n].ch_noshadow = 0;
             }
             // --- End of Character -----
 

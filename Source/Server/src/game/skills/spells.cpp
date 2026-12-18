@@ -363,9 +363,9 @@ void GhostSpell::use(Character c) const
         return;
     }
 
-    if (c.is_player() && c.data(CHD_COMPANION)) {
+    if (c.is_player() && c->companion()) {
         Character old = c.companion();
-        if (old.sane() && old.data(CHD_MASTER) == c.nr() && !old.is_body() && old->used != USE_EMPTY) {
+        if (old.sane() && old->master() == c.nr() && !old.is_body() && old->used != USE_EMPTY) {
             c.log(0, "You may not have more than one Ghost Companion (%d).\n", old.nr());
             return;
         }
@@ -425,37 +425,37 @@ void GhostSpell::use(Character c) const
     }
 
     if (c.is_player()) {
-        c.set_data(CHD_COMPANION, ghost.nr());
+        c->companion() = ghost.nr();
     }
 
     base = (c->skill[SK_GHOST][ST_TOTAL] * 4) / 11;
 
     base = spell_race_mod(base, c->kindred);
 
-    ghost.set_data(NPD_RESTPOS, 0);            // "reset experience earned" (sic: that counter is NPD_EXP)
-    ghost.set_data(CHD_GROUP, 65536 + c.nr()); // set group
+    ghost->rest_pos() = 0;           // "reset experience earned" (sic: that counter is NPD_EXP)
+    ghost->group() = 65536 + c.nr(); // set group
     ghost->kindred &= ~(KIN_MONSTER);
 
     if (target) {
         ghost->attack_cn = target.nr();
         idx = target.nr() | (target.identity() << 16);
-        ghost.set_data(CHD_ENEMY1ST, idx); // add enemy to kill list
+        ghost->enemies(0) = idx; // add enemy to kill list
     }
-    ghost.set_data(CHD_MASTER, c.nr());
-    ghost.set_data(NPD_FOLLOW, c.nr());
+    ghost->master() = c.nr();
+    ghost->follow_target() = c.nr();
     if (c.is_player()) {
-        ghost.set_data(CHD_COMPANION, 0); // player GCs stay forever
+        ghost->companion() = 0; // player GCs stay forever
     } else {
-        ghost.set_data(CHD_COMPANION, globals()->ticker + minutes(5)); // NPC GCs stay only for 5 minutes
+        ghost->companion() = globals()->ticker + minutes(5); // NPC GCs stay only for 5 minutes
     }
-    ghost.set_data(NPD_NOSEEMASTER, globals()->ticker + COMPANION_TIMEOUT);
+    ghost->no_see_master_time() = globals()->ticker + COMPANION_TIMEOUT;
 
     copy_text(ghost->text[0], "#14#Yes! %s buys the farm!");
     copy_text(ghost->text[1], "#13#Yahoo! An enemy! Prepare to die, %s!");
     copy_text(ghost->text[3], "My successor will avenge me, %s!");
-    ghost.set_data(CHD_TALKATIVE, CharTemplate(CT_COMPANION)->data[CHD_TALKATIVE]);
+    ghost->talkative() = CharTemplate(CT_COMPANION)->talkative();
 
-    ghost.set_data(NPD_DEATHTALK, 33);
+    ghost->death_talk() = 33;
 
     for (n = 0; n < MAXATTRIB; n++) {
         tmp = base;

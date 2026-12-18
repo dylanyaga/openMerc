@@ -32,8 +32,8 @@ void Character::finish_labyrinth(int nr, int exp) const
     Character cn = *this;
     int in2;
 
-    if (cn->data[CHD_GORGE] < nr) {
-        cn->data[CHD_GORGE] = nr;
+    if (cn->gorge_solved() < nr) {
+        cn->gorge_solved() = nr;
         cn.log(0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
                nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
 
@@ -140,11 +140,11 @@ int Character::use_labtransfer(int nr, int exp) const
         return 0;
     }
 
-    Character(co)->data[NPD_DIEAT] = globals()->ticker + minutes(5); // die in two minutes if not otherwise
-    Character(co)->data[NPD_FIGHTMODE] = 0;                          // do not interfere in fights
-    Character(co)->data[NPD_FRUST] = 0;                              // no walking around
-    Character(co)->data[NPD_ATTACKGROUP1ST] = 0;                     // don't attack anyone
-    Character(co)->data[CHD_ENEMY1ST] = 0;                           // no enemies
+    Character(co)->die_at() = globals()->ticker + minutes(5); // die in two minutes if not otherwise
+    Character(co)->fight_mode() = 0;                          // do not interfere in fights
+    Character(co)->frustration() = 0;                         // no walking around
+    Character(co)->attack_groups(0) = 0;                      // don't attack anyone
+    Character(co)->enemies(0) = 0;                            // no enemies
 
     Character(co)->data[0] = cn.nr(); // person to make solve
     Character(co)->data[1] = nr;      // labnr
@@ -173,7 +173,7 @@ void Character::use_labtransfer2(Character co) const
     Character cn = *this;
     int cc;
 
-    if (cn.is_companion() && (cc = cn->data[CHD_MASTER]) == co->data[0]) {
+    if (cn.is_companion() && (cc = cn->master()) == co->data[0]) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
         Character(cc).finish_labyrinth(co->data[1], co->data[2]);
         cn.transfer_to(512, 512);
@@ -188,7 +188,7 @@ void Character::use_labtransfer2(Character co) const
     cn.finish_labyrinth(co->data[1], co->data[2]);
     chlog(cn.nr(), "Solved Labkeeper Room");
 
-    if ((cc = cn->data[CHD_COMPANION]) && (Character(cc).sane() && !Character(cc).is_player()) &&
+    if ((cc = cn->companion()) && (Character(cc).sane() && !Character(cc).is_player()) &&
         Character(cc).is_companion()) // transfer GC as well
     {
         Character(cc).transfer_to(512, 512);

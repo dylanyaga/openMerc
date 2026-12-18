@@ -83,7 +83,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
         if (world.chars[n].flags & CF_PLAYER) {
             players.push_back(n);
         }
-        if ((world.chars[n].flags & CF_PLAYER) || world.chars[n].data[CHD_BODY_PLAYER]) // players and their corpses
+        if ((world.chars[n].flags & CF_PLAYER) || world.chars[n].corpse_was_player()) // players and their corpses
         {
             for (int in : items_of(n)) {
                 player_items.insert(in);
@@ -113,7 +113,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
             continue;
         }
         INFO("character ", n);
-        const bool player_or_corpse = (world.chars[n].flags & CF_PLAYER) || world.chars[n].data[CHD_BODY_PLAYER];
+        const bool player_or_corpse = (world.chars[n].flags & CF_PLAYER) || world.chars[n].corpse_was_player();
         CHECK(player_or_corpse);
     }
     for (int cn : players) {

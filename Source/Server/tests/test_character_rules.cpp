@@ -60,8 +60,8 @@ struct Cast {
         plain = world.chars[cn];
         plain.flags &= ~(unsigned long long)(CF_PLAYER | CF_USURP | CF_LABKEEPER | CF_STONED | CF_UNDEAD);
         plain.temp = 1;
-        plain.data[CHD_MASTER] = master;
-        plain.data[NPD_DIEAT] = 0;
+        plain.master() = master;
+        plain.die_at() = 0;
         plain.luck = -1000;
         plain.alignment = 10000;
         plain.used = USE_ACTIVE;
@@ -190,12 +190,12 @@ TEST_CASE("character rules: regeneration, a spell running out, speech and death,
 
         /* speech: logged for whoever plays */
         char line[] = "hello there";
-        c->data[CHD_SAYCOUNT] = 0;
+        c->say_count() = 0;
         const std::string said = logged([&] { c.say(line); });
         CHECK((said.find("Says") != std::string::npos) == played);
 
         /* death: a usurped NPC hands the connection back to the god's own body */
-        c->data[CHD_USURP] = s == USURPED || s == USURPED_COMPANION ? cast.god : 0;
+        c->usurped_by() = s == USURPED || s == USURPED_COMPANION ? cast.god : 0;
         world.chars[cast.god].player = 0;
         world.chars[cast.god].used = USE_ACTIVE;
         const int nr = c->player;

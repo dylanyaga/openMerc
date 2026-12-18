@@ -217,7 +217,7 @@ void tick_tomb_rise(Effect fx)
 
         Item tomb = Item::create(IT_TOMBSTONE);
         TombData(tomb).set_body(dead.nr());
-        if (dead.data(CHD_BODY_PLAYER)) {
+        if (dead->corpse_was_player()) {
             tomb->max_age[0] *= 4;
         }
 
@@ -351,7 +351,7 @@ void tick_unqueue_spell(Effect fx)
     fx->duration--;
     if (fx->duration < 1) {
         fx->used = USE_EMPTY;
-        Character(fx.data(FXD_SPELL_CHAR))->data[CHD_QUEUEDSPELLS] &= ~fx.data(FXD_SPELL_BITS);
+        Character(fx.data(FXD_SPELL_CHAR))->queued_spells() &= ~fx.data(FXD_SPELL_BITS);
     }
 }
 

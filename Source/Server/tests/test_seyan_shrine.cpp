@@ -67,7 +67,7 @@ TEST_CASE("seyan shrines: the message counts the shrines placed in the world")
     Character c(pl);
     c->kindred |= KIN_SEYAN_DU;
     c->luck = 100;
-    c->data[CHD_SEYANSHRINES] = 0;
+    c->seyan_shrines() = 0;
 
     /* two shrines of our own, on bits nobody else uses */
     const unsigned int taken = placed_bits();

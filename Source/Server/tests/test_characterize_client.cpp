@@ -143,7 +143,7 @@ TEST_CASE("characterize: client commands")
     }
     world.chars[corpse] = world.chars[npc];
     world.chars[corpse].flags = CF_BODY;
-    world.chars[corpse].data[CHD_CORPSEOWNER] = npc;
+    world.chars[corpse].corpse_owner() = npc;
     const int who[] = {litan, dorun, merchant, npc, corpse};
     for (int cn : who) {
         lift(cn);

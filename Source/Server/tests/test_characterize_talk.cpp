@@ -68,8 +68,7 @@ void lift(int cn)
 bool knows(int cn, const Conversation::Row &row)
 {
     const struct character &c = world.chars[cn];
-    return c.data[NPD_KNOWLEDGE] >= row.value &&
-           (c.data[NPD_KNOWAREA] == row.area || c.data[NPD_KNOWAREA] == 12345 || row.area == 0) &&
+    return c.knowledge() >= row.value && (c.know_area() == row.area || c.know_area() == 12345 || row.area == 0) &&
            (!row.temp || row.temp == (int)c.temp);
 }
 
@@ -282,8 +281,8 @@ unsigned long long every_row(void)
             bool made_up = who.empty();
             Saved p = save(probe);
             if (made_up) { /* nobody in the world knows it: the probe learns it */
-                world.chars[probe].data[NPD_KNOWLEDGE] = row.value;
-                world.chars[probe].data[NPD_KNOWAREA] = row.area;
+                world.chars[probe].knowledge() = row.value;
+                world.chars[probe].know_area() = row.area;
                 if (row.temp) {
                     world.chars[probe].temp = row.temp;
                 }
@@ -415,21 +414,21 @@ unsigned long long special_rows(void)
                 stand_by(victim, npc, -2);
                 world.map[c.x + c.y * MAPX].light = 200;
 
-                c.data[NPD_KNOWLEDGE] = row.value - (r.next(6) == 0);
-                c.data[NPD_KNOWAREA] = r.next(6) ? row.area : 12345;
+                c.knowledge() = row.value - (r.next(6) == 0);
+                c.know_area() = r.next(6) ? row.area : 12345;
                 if (row.temp && r.next(8)) {
                     c.temp = row.temp;
                 }
                 switch (r.next(4)) {
                 case 0:
-                    c.data[CHD_MASTER] = dorun;
+                    c.master() = dorun;
                     break;
                 case 1:
                     c.data[26] = p.kindred | (r.next(2) ? 0 : KIN_PURPLE);
                     c.data[28] = r.next(3) ? 1 : 2;
                     break;
                 default:
-                    c.data[CHD_MASTER] = r.next(2) ? 0 : litan;
+                    c.master() = r.next(2) ? 0 : litan;
                     break;
                 }
                 if (r.next(5) == 0) {
@@ -441,7 +440,7 @@ unsigned long long special_rows(void)
                 c.data[92] = r.next(3) == 0 ? dorun : 1 + r.next(1000);
                 {
                     static const int talk[] = {0, 0, 10, 10, 10, -25, -1, -2, -20, -21};
-                    c.data[CHD_TALKATIVE] = talk[r.next(10)];
+                    c.talkative() = talk[r.next(10)];
                 }
                 c.flags = r.next(2) ? (c.flags | CF_MERCHANT) : (c.flags & ~CF_MERCHANT);
                 {
@@ -468,15 +467,15 @@ unsigned long long special_rows(void)
                 p.kindred = r.next(2) ? (p.kindred | KIN_PURPLE) : (p.kindred & ~KIN_PURPLE);
                 {
                     int pts = points[r.next(11)];
-                    p.data[CHD_BSKILLS_BELOW] = r.next(3) ? 0 : 25 * r.next(4) + r.next(25);
-                    p.data[CHD_BSKILLS_AT] = r.next(2) ? pts : 0;
-                    p.data[CHD_BSKILLS_ABOVE] = r.next(4) == 0 ? r.next(60) : 0;
-                    p.data[CHD_CANDLES] = r.next(5) == 0 ? r.next(5) : 0;
-                    p.data[CHD_BSPOINTS] = r.next(3) ? 0 : r.next(40);
+                    p.bskills_below() = r.next(3) ? 0 : 25 * r.next(4) + r.next(25);
+                    p.bskills_at() = r.next(2) ? pts : 0;
+                    p.bskills_above() = r.next(4) == 0 ? r.next(60) : 0;
+                    p.candles_returned() = r.next(5) == 0 ? r.next(5) : 0;
+                    p.bs_points() = r.next(3) ? 0 : r.next(40);
                     if (r.next(3) == 0) { /* exactly pts */
-                        p.data[CHD_BSKILLS_BELOW] = p.data[CHD_BSKILLS_ABOVE] = p.data[CHD_CANDLES] = 0;
-                        p.data[CHD_BSPOINTS] = 0;
-                        p.data[CHD_BSKILLS_AT] = pts;
+                        p.bskills_below() = p.bskills_above() = p.candles_returned() = 0;
+                        p.bs_points() = 0;
+                        p.bskills_at() = pts;
                     }
                     p.points_tot = totals[r.next(7)] + r.next(2);
                     p.points = r.next(1000);
@@ -534,9 +533,9 @@ unsigned long long special_rows(void)
             Saved sn = save(companion), sd = save(dorun), sl = save(litan);
             struct character &c = world.chars[companion];
             c.temp = CT_COMPANION;
-            c.data[CHD_MASTER] = dorun;
-            c.data[CHD_TALKATIVE] = 10;
-            c.data[NPD_KNOWLEDGE] = 100;
+            c.master() = dorun;
+            c.talkative() = 10;
+            c.knowledge() = 100;
             int m0 = 0;
             for (int m = 300 + 300 * MAPX; m < 700 * MAPX && !m0; m += 7) {
                 bool ok = true;
@@ -594,9 +593,9 @@ TEST_CASE("NPC chat: the amulet, sorceress, powerful and bronze armor rows need 
     auto ask = [&](int temp, int area, int knowledge, const char *text) {
         Saved s = save(npc);
         world.chars[npc].temp = temp;
-        world.chars[npc].data[NPD_KNOWAREA] = area;
-        world.chars[npc].data[NPD_KNOWLEDGE] = knowledge;
-        world.chars[npc].data[CHD_TALKATIVE] = 10;
+        world.chars[npc].know_area() = area;
+        world.chars[npc].knowledge() = knowledge;
+        world.chars[npc].talkative() = 10;
         stand_by(dorun, npc, 1);
         char buf[200];
         snprintf(buf, sizeof(buf), "%s", text);
@@ -632,9 +631,9 @@ TEST_CASE("NPC chat: a dead NPC (its corpse during the death mist) hears nothing
     LogTo log("talk.log");
     capture_stderr([&] {
         world.chars[npc].temp = 246;
-        world.chars[npc].data[NPD_KNOWAREA] = 13; /* AR_UNDER_I */
-        world.chars[npc].data[NPD_KNOWLEDGE] = 100;
-        world.chars[npc].data[CHD_TALKATIVE] = 10;
+        world.chars[npc].know_area() = 13; /* AR_UNDER_I */
+        world.chars[npc].knowledge() = 100;
+        world.chars[npc].talkative() = 10;
         stand_by(dorun, npc, 1);
         for (int yy = -3; yy <= 3; yy++) {
             for (int xx = -3; xx <= 3; xx++) {

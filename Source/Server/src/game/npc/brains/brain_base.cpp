@@ -57,8 +57,8 @@ int BrainBase::spells_on_self(Npc npc)
 
 int BrainBase::fight_spells(Npc npc, Character co)
 {
-    if (co && globals()->ticker > npc.data(NPD_STUNTIME) && npc.try_spell(co, SK_STUN)) {
-        npc.set_data(NPD_STUNTIME, globals()->ticker + npc->skill[SK_STUN][ST_TOTAL] + 18 * 8);
+    if (co && globals()->ticker > npc->stun_time() && npc.try_spell(co, SK_STUN)) {
+        npc->stun_time() = globals()->ticker + npc->skill[SK_STUN][ST_TOTAL] + 18 * 8;
         return 1;
     }
     if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
@@ -79,8 +79,8 @@ int BrainBase::fight_spells(Npc npc, Character co)
     if (co && npc.try_spell(co, SK_CURSE)) {
         return 1;
     }
-    if (co && globals()->ticker > npc.data(NPD_GHOSTTIME) + seconds(10) && npc.try_spell(co, SK_GHOST)) {
-        npc.set_data(NPD_GHOSTTIME, globals()->ticker);
+    if (co && globals()->ticker > npc->ghost_time() + seconds(10) && npc.try_spell(co, SK_GHOST)) {
+        npc->ghost_time() = globals()->ticker;
         return 1;
     }
 

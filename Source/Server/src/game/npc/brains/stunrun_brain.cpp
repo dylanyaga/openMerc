@@ -198,7 +198,7 @@ void size_up_the_seen(Npc npc, Situation &s)
     for (n = 0; n < 20; n++) {
         if ((co = npc.data(n)) && Character(co).sane()) {
             Seen &e = s.seen[s.count];
-            if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
+            if (Character(co)->group() == npc->group()) {
                 e.co = co;
                 e.dist = npc.distance_to(Character(co));
                 e.is_friend = 1;
@@ -245,7 +245,7 @@ void note_who_got_attacked(Npc npc, Situation &s)
         if ((co = npc.data(n)) && Character(co).sane()) {
             for (m = 0; m < s.count; m++) {
                 if (s.seen[m].co == co) {
-                    if (Character(co).data(CHD_GROUP) == npc.data(CHD_GROUP)) {
+                    if (Character(co)->group() == npc->group()) {
                         s.seen[m].help++;
                         s.help = max(s.seen[m].help, s.help);
                     } else {
@@ -520,7 +520,7 @@ void stay_at_home(Npc npc)
 
             for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
                 for (x = 212; x <= 232 && !tmp; x++) {
-                    if ((co = Tile::at(x, y)->ch) && Character(co).data(CHD_GROUP) != npc.data(CHD_GROUP)) {
+                    if ((co = Tile::at(x, y)->ch) && Character(co)->group() != npc->group()) {
                         tmp = 1;
                     }
                 }
@@ -609,7 +609,7 @@ int StunrunBrain::high(Npc npc) const
     Situation s;
     int done = 0;
 
-    npc.set_data(NPD_NOSLEEP, minutes(1));
+    npc->no_sleep() = minutes(1);
 
     size_up_the_seen(npc, s);
     note_who_got_attacked(npc, s);

@@ -193,15 +193,15 @@ class Character : public Handle<Character, CharId, struct character> {
     }
     int group() const
     {
-        return rec().data[CHD_GROUP];
+        return rec().group();
     }
     Character master() const
     {
-        return Character(rec().data[CHD_MASTER]);
+        return Character(rec().master());
     } /* NPCs */
     Character companion() const
     {
-        return Character(rec().data[CHD_COMPANION]);
+        return Character(rec().companion());
     } /* players */
 
     /* what the mouse cursor holds: an item, money or a builder's marker

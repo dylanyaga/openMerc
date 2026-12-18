@@ -27,7 +27,7 @@ namespace {
 
 void do_allow(Character cn, Character co)
 {
-    cn->data[CHD_ALLOW] = co.nr();
+    cn->allowed_looter() = co.nr();
     if (co) {
         cn.log(0, "%s is now allowed to access your grave.\n", co->name);
     } else {
@@ -44,7 +44,7 @@ void do_balance(Character cn)
         cn.log(0, "Sorry, balance works only in banks.\n");
         return;
     }
-    cn.log(1, "Your balance is %dG %dS.\n", cn->data[CHD_BANK] / 100, cn->data[CHD_BANK] % 100);
+    cn.log(1, "Your balance is %dG %dS.\n", cn->bank() / 100, cn->bank() % 100);
 
     tmp = Depot(cn).rent();
 
@@ -73,7 +73,7 @@ int deposit_transfer_available(Character cn)
 void deposit_transfer_move(Character cn, int v)
 {
     cn->gold -= v;
-    cn->data[CHD_BANK] += v;
+    cn->bank() += v;
 }
 
 constexpr BankTransfer deposit_transfer{
@@ -94,11 +94,11 @@ void do_depot(Character cn)
 
 void do_fightback(Character cn)
 {
-    if (cn->data[CHD_FIGHTBACK]) {
-        cn->data[CHD_FIGHTBACK] = 0;
+    if (cn->dont_fight_back()) {
+        cn->dont_fight_back() = 0;
         cn.log(1, "Auto-Fightback enabled.\n");
     } else {
-        cn->data[CHD_FIGHTBACK] = 1;
+        cn->dont_fight_back() = 1;
         cn.log(1, "Auto-Fightback disabled.\n");
     }
 }
@@ -108,7 +108,7 @@ void do_follow(Character cn, char *name)
     int co;
 
     if (name[0] == 0) {
-        if ((co = cn->data[CHD_FOLLOWING]) != 0) {
+        if ((co = cn->following()) != 0) {
             cn.log(1, "You're following %s; type '#follow self' to stop.\n", Character(co)->name);
         } else {
             cn.log(1, "You're not following anyone.\n");
@@ -122,7 +122,7 @@ void do_follow(Character cn, char *name)
     }
     if (co == cn.nr()) {
         cn.log(1, "Now following no one.\n");
-        cn->data[CHD_FOLLOWING] = 0;
+        cn->following() = 0;
         cn->goto_x = 0;
         return;
     }
@@ -131,7 +131,7 @@ void do_follow(Character cn, char *name)
         cn.log(0, "Sorry, I cannot find %s.\n", name);
         return;
     }
-    cn->data[CHD_FOLLOWING] = co;
+    cn->following() = co;
     cn.log(1, "Now following %s.\n", Character(co)->name);
 }
 
@@ -167,8 +167,8 @@ void do_group(Character cn, char *name)
         cn.log(1, "Your group consists of:\n");
         cn.log(1, "%-15.15s %d/%dH, %d/%dE, %d/%dM\n", cn->name, from_milli(cn->a_hp), cn->hp[ST_TOTAL],
                from_milli(cn->a_end), cn->end[ST_TOTAL], from_milli(cn->a_mana), cn->mana[ST_TOTAL]);
-        for (n = 1; n < 10; n++) {
-            if ((co = cn->data[n]) == 0) {
+        for (n = 0; n < GROUP_MEMBERS; n++) {
+            if ((co = cn->group_members(n)) == 0) {
                 continue;
             }
             if (Character(co).has_in_group(cn)) {
@@ -196,17 +196,17 @@ void do_group(Character cn, char *name)
         if (Character(co)->used != USE_ACTIVE ||
             (Character(co).is_invisible() && (cn.invis_level() < Character(co).invis_level()))) {
             cn.log(0, "Sorry, %s seems not to be online.\n", name);
-            for (n = 1; n < 10; n++) {
-                if (cn->data[n] == co) {
+            for (n = 0; n < GROUP_MEMBERS; n++) {
+                if (cn->group_members(n) == co) {
                     cn.log(0, "Inactive player removed from your group.\n");
-                    cn->data[n] = 0;
+                    cn->group_members(n) = 0;
                 }
             }
             return;
         }
-        for (n = 1; n < 10; n++) {
-            if (cn->data[n] == co) {
-                cn->data[n] = 0;
+        for (n = 0; n < GROUP_MEMBERS; n++) {
+            if (cn->group_members(n) == co) {
+                cn->group_members(n) = 0;
                 cn.log(1, "%s removed from your group.\n", Character(co)->name);
                 Character(co).log(0, "You are no longer part of %s's group.\n", cn->name);
                 return;
@@ -234,9 +234,9 @@ void do_group(Character cn, char *name)
             return;
         }
 
-        for (n = 1; n < 10; n++) {
-            if (cn->data[n] == 0) {
-                cn->data[n] = co;
+        for (n = 0; n < GROUP_MEMBERS; n++) {
+            if (cn->group_members(n) == 0) {
+                cn->group_members(n) = co;
                 cn.log(1, "%s added to your group.\n", Character(co)->name);
                 Character(co).log(0, "You are now part of %s's group.\n", cn->name);
 
@@ -267,10 +267,10 @@ void do_gtell(Character cn, char *text)
         return;
     }
 
-    for (n = CHD_MINGROUP; n <= CHD_MAXGROUP; n++) {
-        if ((co = cn->data[n])) {
+    for (n = 0; n < GROUP_MEMBERS; n++) {
+        if ((co = cn->group_members(n))) {
             if (!Character(co).has_in_group(cn)) {
-                cn->data[n] = 0; // throw out defunct group member
+                cn->group_members(n) = 0; // throw out defunct group member
             } else {
                 Character(co).log(2, "%s group-tells: \"%s\"\n", cn->name, text);
                 found = 1;
@@ -290,15 +290,15 @@ void do_gtell(Character cn, char *text)
 void do_lag(Character cn, int lag)
 {
     if (lag == 0) {
-        cn.log(1, "Lag control turned off (was at %d).\n", cn->data[CHD_LAG] / TICKS);
-        cn->data[CHD_LAG] = 0;
+        cn.log(1, "Lag control turned off (was at %d).\n", cn->lag_threshold() / TICKS);
+        cn->lag_threshold() = 0;
         return;
     }
     if (lag > 20 || lag < 3) {
         cn.log(1, "Lag control needs a value between 3 and 20. Use 0 to turn it off.\n");
         return;
     }
-    cn->data[CHD_LAG] = lag * TICKS;
+    cn->lag_threshold() = lag * TICKS;
     cn.log(1, "Lag control will turn you to stone if lag exceeds %d seconds.\n", lag);
 }
 
@@ -318,7 +318,7 @@ constexpr HearingToggle no_tell_toggle{
 
 void do_become_purple(Character cn)
 {
-    if (globals()->ticker - cn->data[CHD_PURPLEASKED] < minutes(1) && !(cn->kindred & KIN_PURPLE)) {
+    if (globals()->ticker - cn->purple_asked() < minutes(1) && !(cn->kindred & KIN_PURPLE)) {
         cn.log(0, " \n");
         cn.log(0, "You feel a god leave you. You feel alone. Scared. Unprotected.\n");
         cn.log(0, " \n");
@@ -350,7 +350,7 @@ void do_become_skua(Character cn)
         cn.log(0, "Hmm. Nothing happened.\n");
         return;
     } else {
-        days = (globals()->ticker - cn->data[CHD_ATTACKTIME]) / minutes(1) / 60 / 24;
+        days = (globals()->ticker - cn->attack_time()) / minutes(1) / 60 / 24;
         if (days < 30) {
             cn.log(0, "You have %u days of penance left.\n", 30 - days);
             return;
@@ -365,8 +365,8 @@ void do_become_skua(Character cn)
         cn.log(0, " \n");
 
         cn->kindred &= ~KIN_PURPLE;
-        cn->data[CHD_ATTACKTIME] = 0;
-        cn->data[CHD_ATTACKVICT] = 0;
+        cn->attack_time() = 0;
+        cn->attack_victim() = 0;
         cn->temple_x = 512;
         cn->temple_y = 512;
         chlog(cn.nr(), "Converted to skua. (%u days elapsed)", days);
@@ -397,7 +397,7 @@ void do_tell(Character cn, char *con, char *text)
     }
 
     /* CS, 991127: Support for AFK <message> */
-    if (Character(co)->data[CHD_AFK]) {
+    if (Character(co)->afk()) {
         if (Character(co)->text[0][0]) {
             cn.log(0, "%s is away from keyboard; Message:\n", Character(co)->name);
             cn.log(3, "  \"%s\"\n", Character(co)->text[0]);
@@ -431,13 +431,13 @@ void do_tell(Character cn, char *con, char *text)
 
 int withdraw_transfer_available(Character cn)
 {
-    return cn->data[CHD_BANK];
+    return cn->bank();
 }
 
 void withdraw_transfer_move(Character cn, int v)
 {
     cn->gold += v;
-    cn->data[CHD_BANK] -= v;
+    cn->bank() -= v;
 }
 
 constexpr BankTransfer withdraw_transfer{

@@ -48,8 +48,8 @@ void check_words(Character c, char *text)
 
 bool talks_too_fast(Character c)
 {
-    c->data[CHD_SAYCOUNT] += CNTSAY;
-    if (c->data[CHD_SAYCOUNT] > MAXSAY) {
+    c->say_count() += CNTSAY;
+    if (c->say_count() > MAXSAY) {
         c.log(0, "Oops, you're a bit too fast for me!\n");
         return true;
     }
@@ -59,7 +59,7 @@ bool talks_too_fast(Character c)
 /* a player's state: away from keyboard, a follower of the Purple One */
 void tell_status(Character c, Character viewer)
 {
-    if (c->data[CHD_AFK]) {
+    if (c->afk()) {
         if (c->text[0][0]) {
             viewer.log(0, "%s is away from keyboard; Message:\n", c->name);
             viewer.log(3, "  \"%s\"\n", c->text[0]);
@@ -78,22 +78,22 @@ void tell_history(Character c, Character viewer)
 {
     const char *killer;
 
-    if (c->data[CHD_DEATHS] && !c.is_god()) {
-        if (!c->data[CHD_KILLEDBY]) {
+    if (c->deaths() && !c.is_god()) {
+        if (!c->killed_by()) {
             killer = "unknown causes";
-        } else if (c->data[CHD_KILLEDBY] >= MAXCHARS) {
-            killer = Character(c->data[CHD_KILLEDBY] & 0xffff)->reference;
+        } else if (c->killed_by() >= MAXCHARS) {
+            killer = Character(c->killed_by() & 0xffff)->reference;
         } else {
-            killer = CharTemplate((int)c->data[CHD_KILLEDBY])->reference;
+            killer = CharTemplate((int)c->killed_by())->reference;
         }
 
         viewer.log(1, "%s died %d times, the last time on the day %d of the year %d, killed by %s %s.\n", c->reference,
-                   c->data[CHD_DEATHS], c->data[CHD_DEATHDATE] % 300, c->data[CHD_DEATHDATE] / 300, killer,
-                   get_area_m(c->data[CHD_DEATHAREA] % MAPX, c->data[CHD_DEATHAREA] / MAPX, 1));
+                   c->deaths(), c->death_date() % 300, c->death_date() / 300, killer,
+                   get_area_m(c->death_area() % MAPX, c->death_area() / MAPX, 1));
     }
 
-    if (c->data[CHD_SAVED] && !c.is_god()) {
-        viewer.log(1, "%s was saved from death %d times.\n", c->reference, c->data[CHD_SAVED]);
+    if (c->times_saved() && !c.is_god()) {
+        viewer.log(1, "%s was saved from death %d times.\n", c->reference, c->times_saved());
     }
 
     if (c.has(CF_POH)) {
@@ -131,7 +131,7 @@ void credit_kill(Character cn, Character co, unsigned long long mf)
         if (cn->kindred & KIN_PURPLE) {
             cn.log(1, "Ahh, that felt good!\n");
         } else {
-            cn->data[CHD_PURPLEASKED] = globals()->ticker;
+            cn->purple_asked() = globals()->ticker;
             cn.log(0, "So, you want to be a player killer, right?\n");
             cn.log(0, "To join the purple one and be a killer, type #purple now.\n");
             cn.show_effect(FX_GOODMAGIC);
@@ -142,9 +142,9 @@ void credit_kill(Character cn, Character co, unsigned long long mf)
     {
         cn.log(0, "You feel a god look into your soul. He seems to be angry.\n");
 
-        cn->data[CHD_SHOPKILLS]++;
-        if (cn->data[CHD_SHOPKILLS] < 50) {
-            tmp = -cn->data[CHD_SHOPKILLS] * 100;
+        cn->shop_kills()++;
+        if (cn->shop_kills() < 50) {
+            tmp = -cn->shop_kills() * 100;
         } else {
             tmp = -5000;
         }
@@ -159,21 +159,21 @@ void credit_kill(Character cn, Character co, unsigned long long mf)
 
     if (abs(r1 - r2) < 3) // aprox. own rank
     {
-        cn->data[CHD_KILLS_AT]++; // overall counter
-        if (co->data[CHD_GROUP] == 27) {
-            cn->data[CHD_BSKILLS_AT]++; // black stronghold counter
+        cn->kills_at()++; // overall counter
+        if (co->group() == 27) {
+            cn->bskills_at()++; // black stronghold counter
         }
     } else if (r2 > r1) // above own rank
     {
-        cn->data[CHD_KILLS_ABOVE]++;
-        if (co->data[CHD_GROUP] == 27) {
-            cn->data[CHD_BSKILLS_ABOVE]++;
+        cn->kills_above()++;
+        if (co->group() == 27) {
+            cn->bskills_above()++;
         }
     } else // below own rank
     {
-        cn->data[CHD_KILLS_BELOW]++;
-        if (co->data[CHD_GROUP] == 27) {
-            cn->data[CHD_BSKILLS_BELOW]++;
+        cn->kills_below()++;
+        if (co->group() == 27) {
+            cn->bskills_below()++;
         }
     }
     co.rules().death.killed_by_player(co, cn);
@@ -181,7 +181,7 @@ void credit_kill(Character cn, Character co, unsigned long long mf)
 
 void killed_by_player(Character, Character cn)
 {
-    cn->data[CHD_PLAYERKILLS]++;
+    cn->player_kills()++;
 }
 
 /* the dead player's statistics */
@@ -192,18 +192,18 @@ void note_death(Character co, Character cn)
     }
 
     // set killed by message (buggy!)
-    co->data[CHD_DEATHS]++;
+    co->deaths()++;
     if (cn) {
         if (cn.is_player()) {
-            co->data[CHD_KILLEDBY] = cn.nr() | 0x10000;
+            co->killed_by() = cn.nr() | 0x10000;
         } else {
-            co->data[CHD_KILLEDBY] = cn->temp;
+            co->killed_by() = cn->temp;
         }
     } else {
-        co->data[CHD_KILLEDBY] = 0;
+        co->killed_by() = 0;
     }
-    co->data[CHD_DEATHDATE] = globals()->mdday + globals()->mdyear * 300;
-    co->data[CHD_DEATHAREA] = XY2M(co->x, co->y);
+    co->death_date() = globals()->mdday + globals()->mdyear * 300;
+    co->death_area() = XY2M(co->x, co->y);
 }
 
 /* player death: clone the character into a body for the grave, which gets what was dropped; the player
@@ -359,9 +359,9 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
     Character(cc)->player = 0;
     Character(cc)->flags = CF_BODY;
     Character(cc)->a_hp = 0;
-    Character(cc)->data[CHD_CORPSEOWNER] = co.nr();
-    Character(cc)->data[CHD_BODY_PLAYER] = 1;
-    Character(cc)->data[CHD_BODY_AGE] = 0;
+    Character(cc)->corpse_owner() = co.nr();
+    Character(cc)->corpse_was_player() = 1;
+    Character(cc)->corpse_age() = 0;
 
     Character(cc)->attack_cn = 0;
     Character(cc)->skill_nr = 0;

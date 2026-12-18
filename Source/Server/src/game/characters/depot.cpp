@@ -86,7 +86,7 @@ void Depot::pay_rent() const
     while (1) {
         c = rent();
 
-        if (c > cn->data[CHD_BANK]) {
+        if (c > cn->bank()) {
             lv = 99999999;
             ln = -1;
             for (n = 0; n < MAXDEPOT; n++) {
@@ -102,7 +102,7 @@ void Depot::pay_rent() const
                 chlog(cn.nr(), "PANIC: depot forced sale failed!");
                 return;
             }
-            cn->data[CHD_BANK] += lv / 2;
+            cn->bank() += lv / 2;
             in = cn->depot[ln];
             Item(in)->used = USE_EMPTY;
             cn->depot[ln] = 0;
@@ -110,7 +110,7 @@ void Depot::pay_rent() const
             chlog(cn.nr(), "Bank sold %s for %dG %dS to pay for depot (slot %d)", Item(in)->name, (lv / 2) / 100,
                   (lv / 2) % 100, ln);
         } else {
-            cn->data[CHD_BANK] -= c;
+            cn->bank() -= c;
             cn->depot_cost += c;
             break;
         }

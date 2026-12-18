@@ -115,7 +115,7 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
         }
         if (Character(co).is_body()) // dead character
         {
-            cn.log(0, "Character recently deceased; try %d.\n", Character(co)->data[CHD_CORPSEOWNER]);
+            cn.log(0, "Character recently deceased; try %d.\n", Character(co)->corpse_owner());
             return;
         }
         if (co == cn.nr()) // self
@@ -339,7 +339,7 @@ int god_thrall(Character cn, char *spec1, char *spec2)
         }
         if (Character(co).is_body()) // dead character
         {
-            cn.log(0, "Character recently deceased; try %d.\n", Character(co)->data[CHD_CORPSEOWNER]);
+            cn.log(0, "Character recently deceased; try %d.\n", Character(co)->corpse_owner());
             return 0;
         }
         if (co == cn.nr()) // self
@@ -437,16 +437,16 @@ int god_thrall(Character cn, char *spec1, char *spec2)
 
     /* tricky: make thrall act like a ghost companion */
     Character(ct)->temp = CT_COMPANION;
-    Character(ct)->data[NPD_DIEAT] = globals()->ticker + hours(168); // die in one week if not otherwise
-    Character(ct)->data[CHD_GROUP] = 65536 + cn.nr();                // set group
-    Character(ct)->data[NPD_HELPGROUP] = 65536 + cn.nr();            // protect all other members of this group
+    Character(ct)->die_at() = globals()->ticker + hours(168); // die in one week if not otherwise
+    Character(ct)->group() = 65536 + cn.nr();                 // set group
+    Character(ct)->help_group() = 65536 + cn.nr();            // protect all other members of this group
 
     /* make thrall harmless */
-    Character(ct)->data[NPD_FIGHTMODE] = 0;      // do not interfere in fights
-    Character(ct)->data[NPD_FRUST] = 0;          // no walking around
-    Character(ct)->data[NPD_ATTACKGROUP1ST] = 0; // don't attack anyone
-    Character(ct)->data[CHD_ENEMY1ST] = 0;       // no enemies
-    Character(ct)->data[CHD_MASTER] = cn.nr();   // obey and protect enthraller
+    Character(ct)->fight_mode() = 0;     // do not interfere in fights
+    Character(ct)->frustration() = 0;    // no walking around
+    Character(ct)->attack_groups(0) = 0; // don't attack anyone
+    Character(ct)->enemies(0) = 0;       // no enemies
+    Character(ct)->master() = cn.nr();   // obey and protect enthraller
 
     Character(ct)->flags |= CF_SHUTUP | CF_THRALL;
 
@@ -500,10 +500,10 @@ void god_usurp(Character cn, Character co)
     game().net.connection(nr).usnr = co.nr();
 
     if (cn.is_usurp()) {
-        co->data[CHD_USURP] = cn->data[CHD_USURP];
-        cn->data[CHD_USURP] = 0;
+        co->usurped_by() = cn->usurped_by();
+        cn->usurped_by() = 0;
     } else {
-        co->data[CHD_USURP] = cn.nr();
+        co->usurped_by() = cn.nr();
         cn->flags |= CF_CCP;
     }
 
@@ -511,7 +511,7 @@ void god_usurp(Character cn, Character co)
         cn->tavern_x = cn->x;
         cn->tavern_y = cn->y;
         cn.transfer_to(10, 10);
-        if (!cn->data[CHD_AFK]) {
+        if (!cn->afk()) {
             cn.toggle_afk(NULL);
         }
     }
@@ -525,7 +525,7 @@ void god_exit_usurp(Character cn)
     int co, nr;
 
     cn->flags &= ~(CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
-    co = cn->data[CHD_USURP];
+    co = cn->usurped_by();
     Character(co)->flags &= ~CF_CCP;
 
     nr = cn->player;
@@ -661,7 +661,7 @@ void god_minor_racechange(Character cn,
         cn->skill[n][ST_DIFFICULTY] = CharTemplate(t)->skill[n][ST_DIFFICULTY];
     }
 
-    cn->data[CHD_RANKBONUS] = 0; // reset level
+    cn->rank_bonus() = 0; // reset level
     cn.check_new_level();
 }
 
@@ -749,7 +749,7 @@ void do_enemy(Character cn, char *npc, char *victim)
         }
         return;
     }
-    if (Character(co)->data[CHD_GROUP] == Character(cv)->data[CHD_GROUP]) {
+    if (Character(co)->group() == Character(cv)->group()) {
         cn.log(0, "%s refuses to fight %s.\n", Character(co)->name, Character(cv)->name);
         return;
     }

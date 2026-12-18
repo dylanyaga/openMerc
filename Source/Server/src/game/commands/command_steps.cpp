@@ -42,8 +42,8 @@ void BankTransfer::run(Character cn, int g, int s) const
 
     cn.update();
 
-    cn.log(1, "You %s %dG %dS; your new balance is %dG %dS.\n", verb, v / 100, v % 100, cn->data[CHD_BANK] / 100,
-           cn->data[CHD_BANK] % 100);
+    cn.log(1, "You %s %dG %dS; your new balance is %dG %dS.\n", verb, v / 100, v % 100, cn->bank() / 100,
+           cn->bank() % 100);
 }
 
 void do_emote(Character cn, char *text)
@@ -72,18 +72,16 @@ void do_emote(Character cn, char *text)
 
 void do_ignore(Character cn, char *name, int flag)
 {
-    int n, co, tmp;
+    int n, co;
 
-    if (!flag) {
-        tmp = CHD_IGNORE1ST;
-    } else {
-        tmp = CHD_HARDIGNORE1ST;
-    }
+    auto list = [&](int i) -> int & {
+        return flag ? cn->hard_ignored(i) : cn->ignored(i);
+    };
 
     if (name[0] == 0) {
         cn.log(1, "Your ignore group consists of:\n");
-        for (n = tmp; n < tmp + 10; n++) {
-            if ((co = cn->data[n]) == 0) {
+        for (n = 0; n < IGNORED; n++) {
+            if ((co = list(n)) == 0) {
                 continue;
             }
             cn.log(1, "%15.15s\n", Character(co)->name);
@@ -98,9 +96,9 @@ void do_ignore(Character cn, char *name, int flag)
             cn.log(0, "Ignoring yourself won't do you much good.\n");
             return;
         }
-        for (n = tmp; n < tmp + 10; n++) {
-            if (cn->data[n] == co) {
-                cn->data[n] = 0;
+        for (n = 0; n < IGNORED; n++) {
+            if (list(n) == co) {
+                list(n) = 0;
                 cn.log(1, "%s removed from your ignore group.\n", Character(co)->name);
                 return;
             }
@@ -109,9 +107,9 @@ void do_ignore(Character cn, char *name, int flag)
             cn.log(0, "Sorry, %s is not a player.\n", name);
             return;
         }
-        for (n = tmp; n < tmp + 10; n++) {
-            if (cn->data[n] == 0) {
-                cn->data[n] = co;
+        for (n = 0; n < IGNORED; n++) {
+            if (list(n) == 0) {
+                list(n) = co;
                 cn.log(1, "%s added to your ignore group.\n", Character(co)->name);
                 return;
             }

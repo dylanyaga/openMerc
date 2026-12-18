@@ -205,7 +205,7 @@ TEST_CASE("characterize: using skills and spells")
                 ch.flags |= CF_NOMAGIC;
             }
             if (r.next(8) == 0) {
-                ch.data[CHD_MASTER] = cn;
+                ch.master() = cn;
             }
             for (int n = 0; n < 20; n++) {
                 if (full || r.next(who == cn ? 10 : 4) == 0) {
@@ -302,9 +302,9 @@ TEST_CASE("characterize: using skills and spells")
             }
         }
         if (r.next(6) == 0) {
-            me.data[CHD_SAYCOUNT] = MAXSAY - r.range(0, 2 * CNTSAY);
+            me.say_count() = MAXSAY - r.range(0, 2 * CNTSAY);
         } else if (nr == SK_LIGHT && r.next(2)) { /* at the flood limit */
-            me.data[CHD_SAYCOUNT] = MAXSAY - CNTSAY + r.range(-1, 1);
+            me.say_count() = MAXSAY - CNTSAY + r.range(-1, 1);
         }
         if (co && co != cn && r.next(6) == 0) { /* immunity at the power: the spell keeps 1 */
             int base = direct ? direct_power : me.skill[nr][ST_TOTAL];

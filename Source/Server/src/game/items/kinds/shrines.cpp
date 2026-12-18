@@ -41,10 +41,10 @@ static int shrine_use(Character c, Item it)
         int better = 0, worse = 0, equal = 0, bestval = 0, bestcn = 0, bestcount = 0;
 
         if (strcmp(Item(in2)->description, "ONE FIRE POINT") == 0) {
-            c->data[CHD_FIREPOINTS]++;
-            c.log(1, "One fire point accounted for. You now have %d fire points.\n", c.data(CHD_FIREPOINTS));
+            c->fire_points()++;
+            c.log(1, "One fire point accounted for. You now have %d fire points.\n", c->fire_points());
         } else {
-            c.log(1, "Err, that's a fake point. You have %d fire points.\n", c.data(CHD_FIREPOINTS));
+            c.log(1, "Err, that's a fake point. You have %d fire points.\n", c->fire_points());
         }
 
         Item(in2)->used = USE_EMPTY;
@@ -54,23 +54,23 @@ static int shrine_use(Character c, Item it)
             if (!(co.sane() && co.is_player())) {
                 continue;
             }
-            if (!co.data(CHD_FIREPOINTS)) {
+            if (!co->fire_points()) {
                 continue;
             }
 
-            if (co.data(CHD_FIREPOINTS) > c.data(CHD_FIREPOINTS)) {
+            if (co->fire_points() > c->fire_points()) {
                 better++;
-            } else if (co.data(CHD_FIREPOINTS) < c.data(CHD_FIREPOINTS)) {
+            } else if (co->fire_points() < c->fire_points()) {
                 worse++;
             } else {
                 equal++;
             }
-            if (co.data(CHD_FIREPOINTS) > bestval) {
-                bestval = co.data(CHD_FIREPOINTS);
+            if (co->fire_points() > bestval) {
+                bestval = co->fire_points();
                 bestcn = co.nr();
                 bestcount = 0;
             }
-            if (co.data(CHD_FIREPOINTS) == bestval) {
+            if (co->fire_points() == bestval) {
                 bestcount++;
             }
         }
@@ -92,11 +92,11 @@ static int shrine_use(Character c, Item it)
                 if (!(co.sane() && co.is_player())) {
                     continue;
                 }
-                if (!co.data(CHD_FIREPOINTS)) {
+                if (!co->fire_points()) {
                     continue;
                 }
 
-                if (co.data(CHD_FIREPOINTS) == bestval) {
+                if (co->fire_points() == bestval) {
                     c.log(1, "%s\n", co->name);
                 }
             }
@@ -322,15 +322,15 @@ static int seyan_shrine_use(Character c, Item it)
         c->luck -= 50;
     }
 
-    if (!(c.data(CHD_SEYANSHRINES) & SeyanShrineData(it).bit())) {
-        c->data[CHD_SEYANSHRINES] |= SeyanShrineData(it).bit();
+    if (!(c->seyan_shrines() & SeyanShrineData(it).bit())) {
+        c->seyan_shrines() |= SeyanShrineData(it).bit();
 
         c.log(0, "You found a new shrine of Kwai!\n");
         c->luck += 10;
     }
 
     for (bits = 0, bit = 1; bit; bit <<= 1) {
-        if (c.data(CHD_SEYANSHRINES) & bit) {
+        if (c->seyan_shrines() & bit) {
             bits++;
         }
     }

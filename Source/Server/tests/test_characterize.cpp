@@ -500,10 +500,10 @@ TEST_CASE("rules: muting a player who swears")
 
     game().names.load_words();
     world.chars[cn].flags &= ~CF_SHUTUP;
-    world.chars[cn].data[CHD_BADWORDS] = 0;
+    world.chars[cn].bad_words() = 0;
     for (int n = 0; n < 12; n++) {
         Character(cn).as_player().player_analyser((n % 3) ? bad : good);
-        d.add(world.chars[cn].data[CHD_BADWORDS]);
+        d.add(world.chars[cn].bad_words());
         d.add(!!(world.chars[cn].flags & CF_SHUTUP));
     }
     CHECK(d.h == 0xbceaf2531179a370ULL);
@@ -599,8 +599,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
     ensure_see_map();
     for (int cn = 1; cn < MAXCHARS; cn++) {
         if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & CF_PLAYER) &&
-            world.chars[cn].data[NPD_KNOWAREA] >= RIDDLE_MIN_AREA &&
-            world.chars[cn].data[NPD_KNOWAREA] <= RIDDLE_MAX_AREA) {
+            world.chars[cn].know_area() >= RIDDLE_MIN_AREA && world.chars[cn].know_area() <= RIDDLE_MAX_AREA) {
             riddlers.push_back(cn);
         }
     }
@@ -617,7 +616,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
                    "SQUARE WATER SPONGE SPONGES FIRE KEYHOLE KNOWLEDGE WISDOM NOTHING SECRET STAIR STEPS TEMPER "
                    "THIMBLE TIME ETERNITY WATERFALL FALLS WIND STORM";
     auto fold_player = [&](int cn) {
-        d.add(world.chars[cn].data[CHD_RIDDLER]);
+        d.add(world.chars[cn].riddler());
         d.add(world.chars[cn].x);
         d.add(world.chars[cn].y);
     };
@@ -631,7 +630,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
             game().riddles.pose(Character(riddler), Character(pl));
             fold_player(pl);
             /* someone the riddler isn't asking */
-            world.chars[other].data[CHD_RIDDLER] = riddler;
+            world.chars[other].riddler() = riddler;
             d.add(game().riddles.hear(Character(other), every));
             fold_player(other);
             switch (round) {
@@ -644,9 +643,9 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
             case 1: /* one wrong, then right: off to the next room */
             case 3:
                 d.add(game().riddles.hear(Character(pl), wrong));
-                REQUIRE(v(world.chars[pl].data[CHD_RIDDLER]) == riddler);
+                REQUIRE(v(world.chars[pl].riddler()) == riddler);
                 d.add(game().riddles.hear(Character(pl), every));
-                solved += world.chars[pl].data[CHD_RIDDLER] == 0;
+                solved += world.chars[pl].riddler() == 0;
                 fold_player(pl);
                 d.add(game().riddles.hear(Character(pl), every));
                 fold_player(pl);
@@ -658,7 +657,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
                         fold_player(pl);
                     }
                 }
-                timed_out += world.chars[pl].data[CHD_RIDDLER] == 0;
+                timed_out += world.chars[pl].riddler() == 0;
                 d.add(game().riddles.hear(Character(pl), every));
                 fold_player(pl);
                 break;
@@ -1775,7 +1774,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         snapshot();
         const int caller = near[1 + random() % (near.size() - 1)];
         const int code = round % 2 ? 3 : 7;
-        world.chars[caller].data[NPD_SHOUTCODE] = code;
+        world.chars[caller].shout_code() = code;
         for (size_t i = 0; i < near.size(); i += 2) {
             world.chars[near[i]].data[NPD_HELPCODE] = code;
         }
@@ -1806,7 +1805,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     world.chars[target].stunned = 0;
     for (const auto &e : edges) {
         world.chars[target].attack_cn = 0;
-        world.chars[target].data[CHD_FIGHTBACK] = 0;
+        world.chars[target].dont_fight_back() = 0;
         world.chars[target].misc_action = 0;
         game().map.area_notify(Character(), Character(), world.chars[target].x + e[0], world.chars[target].y + e[1],
                                NT_GOTMISS, near[1], 0, 0, 0);
@@ -2040,7 +2039,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                 }
                 if (companion) {
                     ch.temp = CT_COMPANION;
-                    ch.data[CHD_MASTER] = master;
+                    ch.master() = master;
                 }
                 c.tptr = 0;
 
@@ -2075,7 +2074,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     ch.a_end = r.range(1498, 1502);
                 }
                 ch.escape_timer = r.next(3);
-                ch.data[CHD_AWAKE] = 0;
+                ch.awake() = 0;
 
                 /* an amulet of ankh, or not */
                 int next_item = STATS_ITEM1 + (cn % 64) * 26;
@@ -2207,7 +2206,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
     world.chars[litan].used = USE_ACTIVE;
     world.chars[usurped].flags |= CF_USURP;
     world.chars[companion].temp = CT_COMPANION;
-    world.chars[companion].data[CHD_MASTER] = litan;
+    world.chars[companion].master() = litan;
     const int who[] = {litan, usurped, plain, companion};
 
     std::string err = capture_stderr([&] {
@@ -2237,7 +2236,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             d.add(ch.a_end);
             d.add(ch.a_mana);
             d.add(ch.used);
-            d.add(ch.data[CHD_AWAKE]);
+            d.add(ch.awake());
             for (int n = 0; n < MAXINV; n++) {
                 if (unsigned int in = ch.item[n]; in && in < MAXITEM) {
                     d.add(world.items[in].current_age[0]);
@@ -2288,7 +2287,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
            a companion of a player, then of an NPC */
         for (int master : {litan, plain}) {
             for (int temp : {SK_BLESS, SK_STUN}) {
-                world.chars[companion].data[CHD_MASTER] = master;
+                world.chars[companion].master() = master;
                 for (int cn : who) {
                     ready(cn);
                     Item sp = Item::create(temp);
@@ -2305,7 +2304,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             }
         }
 
-        world.chars[companion].data[CHD_MASTER] = litan;
+        world.chars[companion].master() = litan;
 
         /* drowning with regeneration: 250 hit points and what it regained, by the moon */
         for (int moon = 0; moon < 8; moon++) {

@@ -118,23 +118,23 @@ int Character::killed_class(int val) const
 
     if (val < 32) {
         bit = 1 << (val);
-        tmp = cn->data[CHD_KILLFLAGS1ST] & bit;
-        cn->data[CHD_KILLFLAGS1ST] |= bit;
+        tmp = cn->kill_flags(0) & bit;
+        cn->kill_flags(0) |= bit;
         return tmp;
     } else if (val < 64) {
         bit = 1 << (val - 32);
-        tmp = cn->data[CHD_KILLFLAGS1ST + 1] & bit;
-        cn->data[CHD_KILLFLAGS1ST + 1] |= bit;
+        tmp = cn->kill_flags(1) & bit;
+        cn->kill_flags(1) |= bit;
         return tmp;
     } else if (val < 96) {
         bit = 1 << (val - 64);
-        tmp = cn->data[CHD_KILLFLAGS1ST + 2] & bit;
-        cn->data[CHD_KILLFLAGS1ST + 2] |= bit;
+        tmp = cn->kill_flags(2) & bit;
+        cn->kill_flags(2) |= bit;
         return tmp;
     } else {
         bit = 1 << (val - 96);
-        tmp = cn->data[CHD_KILLFLAGS1ST + 3] & bit;
-        cn->data[CHD_KILLFLAGS1ST + 3] |= bit;
+        tmp = cn->kill_flags(3) & bit;
+        cn->kill_flags(3) |= bit;
         return tmp;
     }
 }
@@ -192,11 +192,11 @@ void Character::die(Character cn) const
 
     // cleanup for ghost companions: by template, not by rules (a god playing one changes who drives it, not what it was made as)
     if (co->temp == CT_COMPANION) {
-        cc = co->data[CHD_MASTER];
-        if (Character(cc).sane() && (Character(cc)->data[CHD_COMPANION] == co.nr())) {
-            Character(cc)->data[CHD_COMPANION] = 0;
+        cc = co->master();
+        if (Character(cc).sane() && (Character(cc)->companion() == co.nr())) {
+            Character(cc)->companion() = 0;
         }
-        co->data[CHD_MASTER] = 0;
+        co->master() = 0;
     }
 
     // a player (or a follower of one) killed someone or something
@@ -345,14 +345,14 @@ void Character::give_exp(int p, int gflag, int rank) const
 
     if (gflag) {
         if (cn.is_player()) {
-            for (n = 1, c = 1; n < 10; n++) {
-                if ((co = cn->data[n]) != 0 && Character(co).has_in_group(cn) && cn.sees(Character(co))) {
+            for (n = 0, c = 1; n < GROUP_MEMBERS; n++) {
+                if ((co = cn->group_members(n)) != 0 && Character(co).has_in_group(cn) && cn.sees(Character(co))) {
                     c++;
                 }
             }
 
-            for (n = 1, s = 0; n < 10; n++) {
-                if ((co = cn->data[n]) != 0 && Character(co).has_in_group(cn) && cn.sees(Character(co))) {
+            for (n = 0, s = 0; n < GROUP_MEMBERS; n++) {
+                if ((co = cn->group_members(n)) != 0 && Character(co).has_in_group(cn) && cn.sees(Character(co))) {
                     Character(co).give_exp(p / c, 0, rank);
                     s += p / c;
                 }
@@ -360,21 +360,20 @@ void Character::give_exp(int p, int gflag, int rank) const
             cn.give_exp(p - s, 0, rank);
         } else // we're an NPC
         {
-            if ((co = cn->data[CHD_MASTER]) != 0) // we are the follower of someone
+            if ((co = cn->master()) != 0) // we are the follower of someone
             {
                 cn.give_exp(p, 0, rank);
-                if ((master = cn->data[CHD_MASTER]) > 0 && master < MAXCHARS &&
+                if ((master = cn->master()) > 0 && master < MAXCHARS &&
                     Character(master)->points_tot > cn->points_tot) {
-                    cn->data[NPD_EXP] += Character(master).scale_exp(rank, p);
+                    cn->exp_earned() += Character(master).scale_exp(rank, p);
                 } else {
-                    cn->data[NPD_EXP] += cn.scale_exp(rank, p);
+                    cn->exp_earned() += cn.scale_exp(rank, p);
                 }
             }
         }
     } else {
         if (rank >= 0 && rank <= 24) {
-            if ((master = cn->data[CHD_MASTER]) > 0 && master < MAXCHARS &&
-                Character(master)->points_tot > cn->points_tot) {
+            if ((master = cn->master()) > 0 && master < MAXCHARS && Character(master)->points_tot > cn->points_tot) {
                 p = Character(master).scale_exp(rank, p);
             } else {
                 p = cn.scale_exp(rank, p);
@@ -525,7 +524,7 @@ int Character::hurt(Character cn, int dam, int type) const
         co.show_effect(FX_GOODMAGIC);
 
         chlog(co.nr(), "Saved by the Gods (new luck=%d)", co->luck);
-        co->data[CHD_SAVED]++;
+        co->times_saved()++;
 
         cn.notice_did_kill(co);
         game().map.notice_see_kill(cn, co);
@@ -886,7 +885,7 @@ void Character::check_new_level() const
 
     rank = cn.rank();
 
-    if (cn->data[CHD_RANKBONUS] < rank) {
+    if (cn->rank_bonus() < rank) {
         if (cn->kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR)) {
             hp = 15;
             end = 10;
@@ -906,8 +905,8 @@ void Character::check_new_level() const
             return;
         }
 
-        diff = rank - cn->data[CHD_RANKBONUS];
-        cn->data[CHD_RANKBONUS] = rank;
+        diff = rank - cn->rank_bonus();
+        cn->rank_bonus() = rank;
 
         if (diff == 1) {
             cn.log(0, "You rose a level! Congratulations! You received %d hitpoints, %d endurance and %d mana.\n",
@@ -978,6 +977,6 @@ void Character::remember_pvp(Character co) const
         return;
     }
 
-    cn->data[CHD_ATTACKTIME] = globals()->ticker;
-    cn->data[CHD_ATTACKVICT] = co.nr();
+    cn->attack_time() = globals()->ticker;
+    cn->attack_victim() = co.nr();
 }

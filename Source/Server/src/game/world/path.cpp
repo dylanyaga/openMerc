@@ -337,7 +337,7 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
         return -1;
     }
 
-    if (c->attack_cn || (!c.is_played() && c->data[NPD_INVISATTACK])) {
+    if (c->attack_cn || (!c.is_played() && c->invisible_attack())) {
         maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 4 + 50;
     } else {
         maxstep_ = max(abs(c->x - x1), abs(c->y - y1)) * 8 + 100;

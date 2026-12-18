@@ -173,7 +173,7 @@ unsigned long long run_speaker(int kind)
     world.chars[litan].flags |= CF_GOLDEN;
     unsigned long long base = (world.chars[speaker].flags & ~rank_bits) | flags_of(kind);
     world.chars[speaker].flags = base;
-    world.chars[speaker].data[CHD_SAYCOUNT] = 0;
+    world.chars[speaker].say_count() = 0;
 
     /* an unused character slot below MAXTITEM (recorded while #shutup and #create still read past
        their arrays for bigger numbers; tests/test_god.cpp tests those) */
@@ -218,7 +218,7 @@ unsigned long long run_speaker(int kind)
                     world.chars[speaker].flags = (world.chars[speaker].flags & ~rank_bits) | flags_of(kind);
                     world.chars[speaker].used = USE_ACTIVE;
                     world.chars[speaker].misc_action = DR_IDLE;
-                    world.chars[speaker].data[CHD_SAYCOUNT] = 0;
+                    world.chars[speaker].say_count() = 0;
                     /* commands may move the connections (#gargoyle, #usurp, #kick, #tavern): back to the listeners */
                     ls.attach(speaker);
                     lb.attach(litan);

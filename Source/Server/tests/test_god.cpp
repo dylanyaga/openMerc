@@ -142,13 +142,13 @@ TEST_CASE("# commands: a character number past the characters names nobody")
     ear.c.state = LoginState::normal;
     char line[64];
     for (const char *nr : {"8192", "99999", "2147483647"}) {
-        world.chars[litan].data[CHD_ALLOW] = 5;
-        world.chars[litan].data[CHD_SAYCOUNT] = 0;
+        world.chars[litan].allowed_looter() = 5;
+        world.chars[litan].say_count() = 0;
         snprintf(line, sizeof(line), "allow %s", nr);
         capture_stderr([&] { Character(litan).command(line); });
         Digest told;
         ear.fold(told);
-        CHECK(v(world.chars[litan].data[CHD_ALLOW]) == 0); /* nobody, as for an unknown name */
+        CHECK(v(world.chars[litan].allowed_looter()) == 0); /* nobody, as for an unknown name */
     }
     CHECK(dbatoi("8191") == 8191);
     CHECK(dbatoi("8192") == 0);
@@ -173,7 +173,7 @@ TEST_CASE("# commands: a character number past the characters names nobody")
     const char *gives[] = {"give 0", "give 99999", line};
     for (const char *cmd : gives) {
         world.chars[litan].citem = potion;
-        world.chars[litan].data[CHD_SAYCOUNT] = 0;
+        world.chars[litan].say_count() = 0;
         char text[64];
         snprintf(text, sizeof(text), "%s", cmd);
         capture_stderr([&] { Character(litan).command(text); });
@@ -425,7 +425,7 @@ TEST_CASE("#noshout, #nostaff, #notell: each toggles its own flag and logs its o
         for (const char *cmd : {"noshout", "nostaff", "notell", "notell"}) {
             char line[16];
             snprintf(line, sizeof(line), "%s", cmd);
-            world.chars[litan].data[CHD_SAYCOUNT] = 0;
+            world.chars[litan].say_count() = 0;
             capture_stderr([&] { Character(litan).command(line); });
         }
         logged = read_file(log.file);
@@ -473,7 +473,7 @@ TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps th
         heard();
         game().map.area_say(Character(dorun), world.chars[dorun].x, world.chars[dorun].y, "hello");
         char emote[] = "emote waves";
-        world.chars[dorun].data[CHD_SAYCOUNT] = 0;
+        world.chars[dorun].say_count() = 0;
         capture_stderr([&] { Character(dorun).command(emote); });
         return heard();
     };
@@ -485,12 +485,12 @@ TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps th
     CHECK(t.find("hello") != std::string::npos);
     CHECK(t.find("waves.") != std::string::npos);
 
-    world.chars[litan].data[CHD_IGNORE1ST + 3] = dorun; /* #ignore: talk still heard */
+    world.chars[litan].ignored(3) = dorun; /* #ignore: talk still heard */
     t = talk();
     CHECK(t.find("hello") != std::string::npos);
     CHECK(t.find("waves.") != std::string::npos);
 
-    world.chars[litan].data[CHD_IGNORE1ST + 3] = 0;
+    world.chars[litan].ignored(3) = 0;
     world.chars[litan].data[CHD_HARDIGNORELAST] = dorun; /* #iignore: neither */
     t = talk();
     CHECK(t.find("hello") == std::string::npos);

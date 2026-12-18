@@ -490,8 +490,8 @@ void god_set_purple(Character cn, Character co)
     chlog(cn.nr(), "IMP: Set purple status of %s to %s.", co->name, co.is_purple() ? "on" : "off");
     /* CS, 000209: Reset last kill time and victim */
     if (!co.is_purple()) {
-        co->data[CHD_ATTACKTIME] = 0;
-        co->data[CHD_ATTACKVICT] = 0;
+        co->attack_time() = 0;
+        co->attack_victim() = 0;
         co->temple_x = 512;
         co->temple_y = 512;
     } else {
@@ -579,11 +579,11 @@ void god_racechange(Character co, int temp)
         co->data[n] = old.data[n];
     }
 
-    co->data[CHD_PENTEXP] = 0;      // pentagram experience
-    co->data[CHD_GORGE] = 0;        // highest gorge solved
-    co->data[CHD_SEYANSHRINES] = 0; // seyan'du sword bits
-    co->data[CHD_ARENAMONSTER] = 0; // arena monster reset
-    co->data[CHD_RANKBONUS] = 0;    // current rank
+    co->pent_exp() = 0;      // pentagram experience
+    co->gorge_solved() = 0;  // highest gorge solved
+    co->seyan_shrines() = 0; // seyan'du sword bits
+    co->arena_monster() = 0; // arena monster reset
+    co->rank_bonus() = 0;    // current rank
 
     for (n = 0; n < MAXDEPOT; n++) {
         co->depot[n] = old.depot[n];
@@ -721,7 +721,7 @@ void god_set_name(Character cn, Character co, char *name)
 {
     if (!target_ok(cn, co)) {
         return;
-    } else if (!cn.is_god() && co->data[CHD_MASTER] != cn.nr()) {
+    } else if (!cn.is_god() && co->master() != cn.nr()) {
         cn.log(0, "Character %d isn't one of your thralls.\n", co.nr());
         return;
     }

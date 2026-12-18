@@ -60,9 +60,9 @@ void do_list_net(Character cn, Character co)
 
     cn.log(1, "%s is know to log on from the following addresses:\n", co->name);
 
-    for (n = 80; n < 90; n++) {
-        cn.log(1, "%d.%d.%d.%d\n", co->data[n] & 255, (co->data[n] >> 8) & 255, (co->data[n] >> 16) & 255,
-               (co->data[n] >> 24) & 255);
+    for (n = 0; n < LOGIN_NETS; n++) {
+        cn.log(1, "%d.%d.%d.%d\n", co->login_nets(n) & 255, (co->login_nets(n) >> 8) & 255,
+               (co->login_nets(n) >> 16) & 255, (co->login_nets(n) >> 24) & 255);
     }
 }
 
@@ -80,7 +80,7 @@ void do_itell(Character cn, char *text)
         return;
     }
 
-    if (cn.is_usurp() && Character(co = cn->data[CHD_USURP]).sane()) {
+    if (cn.is_usurp() && Character(co = cn->usurped_by()).sane()) {
         game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", cn->name, Character(co)->name, text);
     } else {
         game().announcer.imps(2, "%.30s imp-tells: \"%.200s\"\n", cn->name, text);

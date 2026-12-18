@@ -176,7 +176,7 @@ bool spells_take_effect(Character c, Regen &r)
 
     // spell effects
     for (auto [slot, it] : c.spells()) {
-        //                      c->data[CHD_AWAKE]=TICKS*60;
+        //                      c->awake()=TICKS*60;
         if (it->flags & IF_PERMSPELL) {
             if (it->hp[IB_WORN] != -1) {
                 c->a_hp += it->hp[IB_WORN];
@@ -329,10 +329,10 @@ void Character::regenerate() const
     }
 
     if (r.hp && c->a_hp < c->hp[ST_TOTAL] * 900) {
-        c->data[CHD_AWAKE] = minutes(1);
+        c->awake() = minutes(1);
     }
     if (r.mana && c->a_mana < c->mana[ST_TOTAL] * 900) {
-        c->data[CHD_AWAKE] = minutes(1);
+        c->awake() = minutes(1);
     }
 
     if (c->a_end < 1500 && c->mode != 0) {
@@ -509,7 +509,7 @@ void credit_follower_kill(Character cn, Character co, unsigned long long)
 {
     int cc, tmp;
 
-    if ((cc = cn->data[CHD_MASTER]) == 0 || !Character(cc).is_player()) {
+    if ((cc = cn->master()) == 0 || !Character(cc).is_player()) {
         return;
     }
     if (co.rules().death.angers_gods(co)) {
@@ -517,9 +517,9 @@ void credit_follower_kill(Character cn, Character co, unsigned long long)
                           "A goddess is about to turn your follower into a frog, but notices that you are responsible. "
                           "You feel her do something to you. Nothing good, that's for sure.\n");
 
-        Character(cc)->data[CHD_SHOPKILLS]++;
-        if (Character(cc)->data[CHD_SHOPKILLS] < 50) {
-            tmp = -Character(cc)->data[CHD_SHOPKILLS] * 100;
+        Character(cc)->shop_kills()++;
+        if (Character(cc)->shop_kills() < 50) {
+            tmp = -Character(cc)->shop_kills() * 100;
         } else {
             tmp = -5000;
         }
@@ -636,7 +636,7 @@ void first_of_class_killed(Character co, Character cn)
 /* the god who usurped it goes back to his own body (or, without one, logs out) */
 static void give_back_connection(Character co)
 {
-    int c2 = co->data[CHD_USURP];
+    int c2 = co->usurped_by();
 
     if (Character(c2).sane()) {
         int nr = co->player;
@@ -688,18 +688,18 @@ Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
     }
     co->a_hp = 0;
 #ifdef KILLERONLY
-    if ((cc = cn->data[CHD_MASTER]) != 0 && Character(cc).is_player()) {
-        co->data[CHD_CORPSEOWNER] = cc;
+    if ((cc = cn->master()) != 0 && Character(cc).is_player()) {
+        co->corpse_owner() = cc;
     } else if (cn.is_player()) {
-        co->data[CHD_CORPSEOWNER] = cn.nr();
+        co->corpse_owner() = cn.nr();
     } else {
-        co->data[CHD_CORPSEOWNER] = 0;
+        co->corpse_owner() = 0;
     }
 #else
-    co->data[CHD_CORPSEOWNER] = 0;
+    co->corpse_owner() = 0;
 #endif
-    co->data[CHD_BODY_PLAYER] = 0;
-    co->data[CHD_BODY_AGE] = 0;
+    co->corpse_was_player() = 0;
+    co->corpse_age() = 0;
 
     co->attack_cn = 0;
     co->skill_nr = 0;
@@ -736,7 +736,7 @@ Character itself(Character c)
 /* an NPC whose master it is */
 bool serves_its_master(Character c, Character master)
 {
-    return c->data[CHD_MASTER] == master.nr();
+    return c->master() == master.nr();
 }
 
 /* a shopkeeper or quest giver: an alignment of 10000 */
@@ -753,19 +753,19 @@ namespace {
 /* a ghost companion's fights are its master's */
 Character ghost_fights_for_master(Character c)
 {
-    return c->data[NPD_DIEAT] == 0 ? Character(c->data[CHD_MASTER]) : c;
+    return c->die_at() == 0 ? Character(c->master()) : c;
 }
 
 Character master_answers(Character c)
 {
-    return Character(c->data[CHD_MASTER]);
+    return Character(c->master());
 }
 
 void tell_master_spell_is_running_out(Character c, Item spell)
 {
     int co;
 
-    if ((co = c->data[CHD_MASTER]) && (Character(co).sane() && Character(co).is_player()) &&
+    if ((co = c->master()) && (Character(co).sane() && Character(co).is_player()) &&
         (spell->temp == SK_BLESS || spell->temp == SK_PROTECT || spell->temp == SK_ENHANCE)) {
         Character(c.nr()).speak("My spell %s is running out, %s.", spell->name, Character(co)->name);
     }

@@ -50,7 +50,7 @@ static void do_move(Connection &c, int arg_x, int arg_y)
     ch->goto_y = y;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 }
 
 static void do_reset(Connection &c)
@@ -67,7 +67,7 @@ static void do_reset(Connection &c)
     ch->goto_y = 0;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 }
 
 static void do_turn(Connection &c, int arg_x, int arg_y)
@@ -98,7 +98,7 @@ static void do_turn(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 }
 
 // inventory manipulation... moves the hand from/to item or worn - will be done at once
@@ -317,7 +317,7 @@ static void do_drop(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 }
 
 static void do_give(Connection &c, int arg_co)
@@ -338,7 +338,7 @@ static void do_give(Connection &c, int arg_co)
     ch->misc_action = DR_GIVE;
     ch->misc_target1 = co;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 }
 
 static void do_pickup(Connection &c, int arg_x, int arg_y)
@@ -363,7 +363,7 @@ static void do_pickup(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 }
 
 static void do_use(Connection &c, int arg_x, int arg_y)
@@ -383,7 +383,7 @@ static void do_use(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 }
 
 static void do_attack(Connection &c, int arg_co)
@@ -402,7 +402,7 @@ static void do_attack(Connection &c, int arg_co)
     ch->goto_x = 0;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->data[CHD_FOLLOWSUSPEND] = globals()->ticker;
+    ch->follow_suspend() = globals()->ticker;
 
     plog(c.nr(), "Trying to attack %s (%d)", Character(co)->name, co);
     ch.remember_pvp(Character(co));

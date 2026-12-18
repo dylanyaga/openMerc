@@ -412,19 +412,18 @@ void Console::cmd_info(const char *what)
         Character(co)->hp[ST_TOTAL], Character(co)->a_end / 1000, Character(co)->end[ST_TOTAL],
         Character(co)->a_mana / 1000, Character(co)->mana[ST_TOTAL]);
     out("  Gold %d.%02dG, bank %d.%02dG. Armor %d, weapon %d, alignment %d.", Character(co)->gold / 100,
-        Character(co)->gold % 100, Character(co)->data[CHD_BANK] / 100, Character(co)->data[CHD_BANK] % 100,
-        Character(co)->armor, Character(co)->weapon, Character(co)->alignment);
+        Character(co)->gold % 100, Character(co)->bank() / 100, Character(co)->bank() % 100, Character(co)->armor,
+        Character(co)->weapon, Character(co)->alignment);
     if (Character(co).is_player()) {
         t = Character(co)->total_online_time;
-        out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", Character(co)->data[CHD_DEATHS],
-            Character(co)->data[CHD_SAVED], t / hours(24), t / hours(1) % 24, t / minutes(1) % 60,
+        out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", Character(co)->deaths(),
+            Character(co)->times_saved(), t / hours(24), t / hours(1) % 24, t / minutes(1) % 60,
             Character(co).is_god()   ? "; god"
             : Character(co).is_imp() ? "; imp"
                                      : "");
-        out("  Kills: %d below / %d at / %d above own rank; %d players, %d shopkeepers.",
-            Character(co)->data[CHD_KILLS_BELOW], Character(co)->data[CHD_KILLS_AT],
-            Character(co)->data[CHD_KILLS_ABOVE], Character(co)->data[CHD_PLAYERKILLS],
-            Character(co)->data[CHD_SHOPKILLS]);
+        out("  Kills: %d below / %d at / %d above own rank; %d players, %d shopkeepers.", Character(co)->kills_below(),
+            Character(co)->kills_at(), Character(co)->kills_above(), Character(co)->player_kills(),
+            Character(co)->shop_kills());
     }
 }
 

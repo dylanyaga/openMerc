@@ -39,30 +39,29 @@
 
 int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
 {
-    npc.set_data(NPD_NOSLEEP, minutes(1));
+    npc->no_sleep() = minutes(1);
 
     if (attacker.nr() && attacker.has(CF_PLAYER) && npc->alignment == 10000 &&
         (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[ST_TOTAL] * 500) &&
-        npc.data(NPD_GODCALL) < globals()->ticker) {
+        npc->god_call_time() < globals()->ticker) {
         npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");
         npc.show_effect(FX_GOODMAGIC);
-        npc.set_data(NPD_GODCALL, globals()->ticker + minutes(1));
+        npc->god_call_time() = globals()->ticker + minutes(1);
 
         Character keeper = Character::create(CT_PEACEKEEPER, 1);
         keeper->temp = CT_COMPANION;
-        keeper.set_data(CHD_GROUP, 65536 + npc.nr());     // set group
-        keeper.set_data(NPD_HELPGROUP, 65536 + npc.nr()); // protect all other members of this group
+        keeper->group() = 65536 + npc.nr();      // set group
+        keeper->help_group() = 65536 + npc.nr(); // protect all other members of this group
 
         /* make thrall harmless */
-        keeper.set_data(NPD_FIGHTMODE, 0);                                          // do not interfere in fights
-        keeper.set_data(NPD_FRUST, 0);                                              // no walking around
-        keeper.set_data(NPD_ATTACKGROUP1ST, 0);                                     // don't attack anyone
-        keeper.set_data(CHD_ENEMY1ST, attacker.nr() | (attacker.identity() << 16)); // attacker is enemy
-        keeper.set_data(CHD_MASTER, npc.nr());                                      // obey and protect enthraller
-        keeper.set_data(NPD_DIEAT, globals()->ticker + minutes(2));                 // make her vanish after 2 minutes
-        keeper.set_data(NPD_GODCALL,
-                        globals()->ticker +
-                                minutes(1)); // and make sure thralled peacies don't summon more than one more
+        keeper->fight_mode() = 0;                                         // do not interfere in fights
+        keeper->frustration() = 0;                                        // no walking around
+        keeper->attack_groups(0) = 0;                                     // don't attack anyone
+        keeper->enemies(0) = attacker.nr() | (attacker.identity() << 16); // attacker is enemy
+        keeper->master() = npc.nr();                                      // obey and protect enthraller
+        keeper->die_at() = globals()->ticker + minutes(2);                // make her vanish after 2 minutes
+        keeper->god_call_time() =
+                globals()->ticker + minutes(1); // and make sure thralled peacies don't summon more than one more
 
         copy_text(keeper->name, "Shadow of Peace");
         copy_text(keeper->reference, "Shadow of Peace");
@@ -74,20 +73,20 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         }
     }
 
-    if (npc->alignment > 1000 && npc.data(NPD_GODCALL) < globals()->ticker && npc->a_mana < npc->mana[ST_TOTAL] * 333) {
+    if (npc->alignment > 1000 && npc->god_call_time() < globals()->ticker && npc->a_mana < npc->mana[ST_TOTAL] * 333) {
         npc.speak("Skua! Help me!");
-        npc.set_data(NPD_GODCALL, globals()->ticker + minutes(2));
+        npc->god_call_time() = globals()->ticker + minutes(2);
         npc->a_mana = to_milli(npc->mana[ST_TOTAL]);
         npc.show_effect(FX_GOODMAGIC);
     }
 
-    if (npc.data(NPD_SHOUTCODE) &&
+    if (npc->shout_code() &&
         npc->a_hp < npc->hp[ST_TOTAL] * 666) // we're supposed to shout for help if attacked and HP below 2/3rd
     {
-        if (npc.data(NPD_SHOUTTIME) + minutes(1) < globals()->ticker) // shout every 60 seconds
+        if (npc->shout_time() + minutes(1) < globals()->ticker) // shout every 60 seconds
         {
-            npc.set_data(NPD_SHOUTPOS, 0);
-            npc.set_data(NPD_SHOUTTIME, globals()->ticker);
+            npc->shout_pos() = 0;
+            npc->shout_time() = globals()->ticker;
             npc.say_text(4, attacker->name);
             npc.call_for_help();
         }
@@ -95,7 +94,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
 
     if (!npc.sees(attacker)) // we have been attacked but cannot see the attacker
     {
-        npc.set_data(NPD_INVISATTACK, globals()->ticker + seconds(30));
+        npc->invisible_attack() = globals()->ticker + seconds(30);
         return 1;
     }
 
@@ -132,18 +131,18 @@ int GenericBrain::killed(Npc npc, Character killer, Character victim)
     if (npc->attack_cn == victim.nr()) {
         npc->attack_cn = 0;
     }
-    npc.set_data(NPD_ENEMYPOS, npc->data[NPD_ENEMYPOSTIME] = npc->data[NPD_INVISATTACK] = 0);
+    npc->enemy_pos() = npc->enemy_pos_time() = npc->invisible_attack() = 0;
 
     idx = victim.nr() | (victim.identity() << 16);
 
-    for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) // remove enemy
+    for (n = 0; n < ENEMIES; n++) // remove enemy
     {
-        if (npc.data(n) == idx) {
+        if (npc->enemies(n) == idx) {
             // add expansion checks and a handler for texts !!!
             if (npc.nr() == killer.nr()) {
                 npc.say_text(0, victim->name);
             }
-            npc.set_data(n, 0);
+            npc->enemies(n) = 0;
             return 1;
         }
     }
@@ -173,7 +172,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
 {
     int diff, ret, c2, c3;
 
-    npc.set_data(NPD_NOSLEEP, minutes(1));
+    npc->no_sleep() = minutes(1);
 
     if (!npc.sees(victim)) {
         return 1; // processed it: we cannot see the defender, so ignore it
@@ -181,11 +180,11 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
     if (!npc.sees(attacker)) {
         return 1; // processed it: we cannot see the attacker, so ignore it
     }
-    if (npc.data(NPD_FIGHTMODE)) // prevent fight mode
+    if (npc->fight_mode()) // prevent fight mode
     {
         diff = (attacker->alignment - 50) - victim->alignment;
         if (diff <= 0) {
-            if (npc.data(NPD_FIGHTMODE) > 0) {
+            if (npc->fight_mode() > 0) {
                 ret = npc.make_enemy(attacker, 1);
                 c2 = attacker.nr();
                 c3 = victim.nr();
@@ -195,7 +194,7 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
                 c3 = attacker.nr();
             }
         } else {
-            if (npc.data(NPD_FIGHTMODE) > 0) {
+            if (npc->fight_mode() > 0) {
                 ret = npc.make_enemy(victim, 1);
                 c2 = victim.nr();
                 c3 = attacker.nr();
@@ -213,92 +212,92 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         return 1;
     }
 
-    if (npc.data(NPD_PROTECTTEMP)) // protect char (by temp)
+    if (npc->protect_template()) // protect char (by temp)
     {
-        if (victim->temp == npc.data(NPD_PROTECTTEMP)) {
+        if (victim->temp == npc->protect_template()) {
             ret = npc.make_enemy(attacker, 1);
             if (ret) {
                 npc.say_text(1, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
             }
-            if (!npc.data(NPD_FRIENDHURT)) {
-                npc.set_data(NPD_FRIENDHURT, victim.nr());
+            if (!npc->friend_hurt()) {
+                npc->friend_hurt() = victim.nr();
             }
         }
-        if (attacker->temp == npc.data(NPD_PROTECTTEMP)) {
+        if (attacker->temp == npc->protect_template()) {
             ret = npc.make_enemy(victim, 1);
             if (ret) {
                 npc.say_text(1, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
                       attacker->name);
             }
-            if (!npc.data(NPD_FRIENDHURT)) {
-                npc.set_data(NPD_FRIENDHURT, attacker.nr());
+            if (!npc->friend_hurt()) {
+                npc->friend_hurt() = attacker.nr();
             }
         }
     }
 
-    if (npc.data(CHD_MASTER)) // protect char (by nr)
+    if (npc->master()) // protect char (by nr)
     {
-        if (victim.nr() == npc.data(CHD_MASTER)) {
+        if (victim.nr() == npc->master()) {
             ret = npc.make_enemy(attacker, 1);
             if (ret) {
                 npc.say_text(1, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
             }
-            if (!npc.data(NPD_FRIENDHURT)) {
-                npc.set_data(NPD_FRIENDHURT, victim.nr());
+            if (!npc->friend_hurt()) {
+                npc->friend_hurt() = victim.nr();
             }
         }
-        if (attacker.nr() == npc.data(CHD_MASTER)) {
+        if (attacker.nr() == npc->master()) {
             ret = npc.make_enemy(victim, 1);
             if (ret) {
                 npc.say_text(1, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
                       attacker->name);
             }
-            if (!npc.data(NPD_FRIENDHURT)) {
-                npc.set_data(NPD_FRIENDHURT, attacker.nr());
+            if (!npc->friend_hurt()) {
+                npc->friend_hurt() = attacker.nr();
             }
         }
     }
 
-    if (npc.data(NPD_HELPGROUP)) // protect by group
+    if (npc->help_group()) // protect by group
     {
-        if (npc.data(NPD_HELPGROUP) == victim.data(CHD_GROUP)) {
+        if (npc->help_group() == victim->group()) {
             ret = npc.make_enemy(attacker, 1);
             if (ret) {
                 npc.say_text(1, attacker->name);
                 chlog(npc.nr(), "Added %s to kill list for attacking %s (protect group)", attacker->name, victim->name);
             }
-            if (!npc.data(NPD_FRIENDHURT)) {
-                npc.set_data(NPD_FRIENDHURT, victim.nr());
+            if (!npc->friend_hurt()) {
+                npc->friend_hurt() = victim.nr();
             }
         }
-        if (npc.data(NPD_HELPGROUP) == attacker.data(CHD_GROUP)) {
+        if (npc->help_group() == attacker->group()) {
             ret = npc.make_enemy(victim, 1);
             if (ret) {
                 npc.say_text(1, victim->name);
                 chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect group)", victim->name,
                       attacker->name);
             }
-            if (!npc.data(NPD_FRIENDHURT)) {
-                npc.set_data(NPD_FRIENDHURT, attacker.nr());
+            if (!npc->friend_hurt()) {
+                npc->friend_hurt() = attacker.nr();
             }
         }
     }
 
-    if (victim->temp == CT_COMPANION && victim.data(CHD_MASTER) == npc.nr()) // MY ghost companion
+    if (victim->temp == CT_COMPANION && victim->master() == npc.nr()) // MY ghost companion
     {
-        if (!npc.data(NPD_FRIENDHURT)) {
-            npc.set_data(NPD_FRIENDHURT, victim.nr());
+        if (!npc->friend_hurt()) {
+            npc->friend_hurt() = victim.nr();
         }
     }
 
-    if (attacker->temp == CT_COMPANION && attacker.data(CHD_MASTER) == npc.nr()) // MY ghost companion
+    if (attacker->temp == CT_COMPANION && attacker->master() == npc.nr()) // MY ghost companion
     {
-        if (!npc.data(NPD_FRIENDHURT)) {
-            npc.set_data(NPD_FRIENDHURT, attacker.nr());
+        if (!npc->friend_hurt()) {
+            npc->friend_hurt() = attacker.nr();
         }
     }
 
@@ -335,15 +334,15 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
     int nr, ar;
 
     if (giver.is_played()) {
-        npc.set_data(NPD_NOSLEEP, minutes(1));
+        npc->no_sleep() = minutes(1);
     } else if (!npc.group_active()) {
         return 0;
     }
 
-    if (in && npc.data(NPD_WANTITEM) == Item(in)->temp) {
-        if (npc.data(NPD_WANTITEM) == IT_BLACKCANDLE && npc->temp == CT_CANDLEGUARD) // hack for black candle
+    if (in && npc->want_item() == Item(in)->temp) {
+        if (npc->want_item() == IT_BLACKCANDLE && npc->temp == CT_CANDLEGUARD) // hack for black candle
         {
-            giver->data[CHD_CANDLES]++;
+            giver->candles_returned()++;
 
             npc.release(Item(in));
             Item(in)->used = USE_EMPTY; // silently destroy the item.
@@ -357,7 +356,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
         }
 
         /* quest-requested items */
-        if ((nr = npc.data(NPD_TEACHSKILL)) != 0) {
+        if ((nr = npc->teach_skill()) != 0) {
             // hack for stun=bash and curse=surround:
             if (nr == SK_STUN && (giver->kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR))) {
                 nr = SK_IMMUN;
@@ -389,7 +388,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
                 giver->skill[nr][ST_BARE] = 1;
                 giver.log(0, "You learned %s!\n", skill_table[nr].name);
                 giver.update();
-                if ((nr = npc.data(NPD_TEACHEXP)) != 0) {
+                if ((nr = npc->teach_exp()) != 0) {
                     npc.speak("Now I'll teach you a bit about life, the world and everything, %s.", giver->name);
                     giver.give_exp(nr, 0, -1);
                 }
@@ -399,7 +398,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
         }
 
         /* items with a return gift */
-        if ((nr = npc.data(NPD_GIVEITEM)) != 0) {
+        if ((nr = npc->give_item()) != 0) {
             npc.speak("Here is your %s in exchange.", ItemTemplate(nr)->reference);
             npc.release(Item(in));
             Item(in)->used = USE_EMPTY;
@@ -408,7 +407,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
         }
 
         /* special for riddle givers */
-        ar = npc.data(NPD_KNOWAREA);
+        ar = npc->know_area();
         if (Character(giver.nr()).is_player() && (ar >= RIDDLE_MIN_AREA) && (ar <= RIDDLE_MAX_AREA)) {
             /* is this riddler asking someone else? */
             Character guesser = game().riddles.guesser(npc);
@@ -445,7 +444,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
     int x1, x2, y1, y2, dist, ret, cnt;
 
     if (other.is_played()) {
-        npc.set_data(NPD_NOSLEEP, minutes(1));
+        npc->no_sleep() = minutes(1);
     } else if (!npc.group_active()) {
         return 0;
     }
@@ -454,14 +453,14 @@ int GenericBrain::on_see(Npc npc, Character other) const
         return 1; // processed it: we cannot see him, so ignore him
     }
     /* CS, 000209: Check for Ghost Companion seeing his master */
-    if (npc->temp == CT_COMPANION && other.nr() == npc.data(CHD_MASTER)) {
+    if (npc->temp == CT_COMPANION && other.nr() == npc->master()) {
         // happy to see master, timeout reset
-        npc.set_data(NPD_NOSEEMASTER, globals()->ticker + COMPANION_TIMEOUT);
+        npc->no_see_master_time() = globals()->ticker + COMPANION_TIMEOUT;
     }
 
     // special sub driver
-    if (npc.data(NPD_SPECIALSUB)) {
-        const NpcSight *sight = npc_sight(npc.data(NPD_SPECIALSUB));
+    if (npc->special_sub()) {
+        const NpcSight *sight = npc_sight(npc->special_sub());
 
         ret = sight ? sight->see(npc, other) : 0;
         if (ret) {
@@ -485,32 +484,32 @@ int GenericBrain::on_see(Npc npc, Character other) const
     {
         idx = other.nr() | (other.identity() << 16);
 
-        for (n = CHD_ENEMY1ST; n <= CHD_ENEMYZZZ; n++) {
-            if (npc.data(n) == idx) {
+        for (n = 0; n < ENEMIES; n++) {
+            if (npc->enemies(n) == idx) {
                 npc->attack_cn = other.nr();
                 npc->goto_x = 0; // cancel goto (patrol)
-                npc.set_data(NPD_JOBPRIO, 2);
+                npc->job_priority() = 2;
                 return 1;
             }
         }
     }
 
     // check if we need to attack him (by group)
-    if (npc.data(NPD_ATTACKGROUP1ST)) {
-        for (n = NPD_ATTACKGROUP1ST; n <= NPD_ATTACKGROUPLAST; n++) {
-            if (npc.data(n) && other.data(CHD_GROUP) == npc.data(n)) {
+    if (npc->attack_groups(0)) {
+        for (n = 0; n < ATTACK_GROUPS; n++) {
+            if (npc->attack_groups(n) && other->group() == npc->attack_groups(n)) {
                 break;
             }
-            if (npc.data(n) == 65536 && (Character(other.nr()).is_player() || (other->temp == CT_COMPANION))) {
+            if (npc->attack_groups(n) == 65536 &&
+                (Character(other.nr()).is_player() || (other->temp == CT_COMPANION))) {
                 break;
             }
         }
-        if (n == NPD_ATTACKGROUPLAST + 1) {
-            if (npc.data(NPD_KEYWORD) == 2 && npc.data(NPD_ATTACKDIST)) // attack distance
+        if (n == ATTACK_GROUPS) {
+            if (npc->keyword() == 2 && npc->attack_distance()) // attack distance
             {
-                dist = max(abs((npc.data(NPD_RESTPOS) % MAPX) - other->x),
-                           abs((npc.data(NPD_RESTPOS) / MAPX) - other->y));
-                if (dist > npc.data(NPD_ATTACKDIST)) {
+                dist = max(abs((npc->rest_pos() % MAPX) - other->x), abs((npc->rest_pos() / MAPX) - other->y));
+                if (dist > npc->attack_distance()) {
                     return 0; // beyond the attack distance: ignore him
                 }
             }
@@ -523,34 +522,34 @@ int GenericBrain::on_see(Npc npc, Character other) const
     }
 
     // attack with warning
-    if (npc.data(NPD_KEYWORD) == 1 && other.has(CF_PLAYER) && globals()->ticker > npc.data(NPD_STOPTIME) + minutes(2)) {
+    if (npc->keyword() == 1 && other.has(CF_PLAYER) && globals()->ticker > npc->stop_time() + minutes(2)) {
         x1 = other->x;
-        x2 = npc.data(NPD_RESTPOS) % MAPX;
+        x2 = npc->rest_pos() % MAPX;
         y1 = other->y;
-        y2 = npc.data(NPD_RESTPOS) / MAPX;
+        y2 = npc->rest_pos() / MAPX;
         dist = abs(x1 - x2) + abs(y1 - y2);
-        if (dist <= npc.data(NPD_ATTACKDIST)) {
+        if (dist <= npc->attack_distance()) {
             if (npc.make_enemy(other, 0)) {
                 npc.say_text(1, other->name);
                 chlog(npc.nr(), "Added %s to kill list because he didn't say the password.", other->name);
                 return 1;
             }
-        } else if (dist <= npc.data(NPD_ATTACKDIST) * 2 && npc.data(NPD_WARNTIME) + seconds(15) < globals()->ticker) {
+        } else if (dist <= npc->attack_distance() * 2 && npc->warn_time() + seconds(15) < globals()->ticker) {
             npc.say_text(8, NULL);
-            npc.set_data(NPD_WARNTIME, globals()->ticker);
+            npc->warn_time() = globals()->ticker;
             return 1;
         }
     }
 
     // check if we need to talk to him
-    if (!npc->attack_cn && other.has(CF_PLAYER) && npc.data(NPD_TALK1ST) && indoor1 == indoor2 &&
-        npc.data(NPD_GREETTIME2) < globals()->ticker) {
-        for (n = NPD_TALK1ST; n <= NPD_TALKLAST; n++) {
-            if (npc.data(n) == other.nr()) {
+    if (!npc->attack_cn && other.has(CF_PLAYER) && npc->talked_to(0) && indoor1 == indoor2 &&
+        npc->greet_time2() < globals()->ticker) {
+        for (n = 0; n < TALKED_TO; n++) {
+            if (npc->talked_to(n) == other.nr()) {
                 break;
             }
         }
-        if (n == NPD_TALKLAST + 1) {
+        if (n == TALKED_TO) {
             if (strcmp(npc->text[2], "#stunspec") == 0) {
                 if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
                     ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][ST_BARE])) {
@@ -578,13 +577,13 @@ int GenericBrain::on_see(Npc npc, Character other) const
                 }
             }
 
-            npc.set_data(NPD_TALK1ST + 3, npc.data(NPD_TALK1ST + 2));
-            npc.set_data(NPD_TALK1ST + 2, npc.data(NPD_TALK1ST + 1));
-            npc.set_data(NPD_TALK1ST + 1, npc.data(NPD_TALK1ST));
-            npc.set_data(NPD_TALK1ST, other.nr());
-            npc.set_data(NPD_GREETTIME2, globals()->ticker + seconds(30));
+            npc->talked_to(3) = npc->talked_to(2);
+            npc->talked_to(2) = npc->talked_to(1);
+            npc->talked_to(1) = npc->talked_to(0);
+            npc->talked_to(0) = other.nr();
+            npc->greet_time2() = globals()->ticker + seconds(30);
 
-            if (npc.data(NPD_SPECIALSUB) == NSS_UNIQUEWARN) // special proc for unique warning
+            if (npc->special_sub() == NSS_UNIQUEWARN) // special proc for unique warning
             {
                 cnt = other.count_uniques();
 
@@ -604,8 +603,8 @@ int GenericBrain::on_see(Npc npc, Character other) const
 
 int GenericBrain::on_died(Npc npc, Character killer) const
 {
-    if (npc.data(NPD_DEATHTALK) && killer.nr()) {
-        if (RANDOM(100) < npc.data(NPD_DEATHTALK)) {
+    if (npc->death_talk() && killer.nr()) {
+        if (RANDOM(100) < npc->death_talk()) {
             npc.say_text(3, killer->name);
         }
         return 1;
@@ -615,12 +614,11 @@ int GenericBrain::on_died(Npc npc, Character killer) const
 
 int GenericBrain::on_shout(Npc npc, Character shouter, int code, int x, int y) const
 {
-    if (npc.data(NPD_HELPCODE) &&
-        npc.data(NPD_HELPCODE) == code) // someone called help. If it's our code, we come to the rescue
+    if (npc->help_code() && npc->help_code() == code) // someone called help. If it's our code, we come to the rescue
     {
-        npc.set_data(NPD_NOSLEEP, minutes(1));
-        npc.set_data(NPD_SHOUTPOS, XY2M(x, y));
-        npc.set_data(NPD_SHOUTTIME, globals()->ticker);
+        npc->no_sleep() = minutes(1);
+        npc->shout_pos() = XY2M(x, y);
+        npc->shout_time() = globals()->ticker;
         npc.say_text(5, shouter->name);
 
         // cancel current long-term actions:
@@ -639,7 +637,7 @@ int GenericBrain::on_hit_me(Npc npc, Character other) const
         return 1;
     }
 
-    if (npc.data(NPD_SPECIALSUB) == NSS_FLAME || npc.data(NPD_SPECIALSUB) == NSS_SHIVA) // generic or shiva
+    if (npc->special_sub() == NSS_FLAME || npc->special_sub() == NSS_SHIVA) // generic or shiva
     {
         if (npc.make_enemy(other, 1)) {
             npc.say_text(1, other->name);
@@ -693,8 +691,8 @@ int GenericBrain::quaff_potion(Npc npc, int itemp, int stemp)
 void GenericBrain::end_panic(Npc npc)
 {
     // reset panic mode if expired
-    if (npc.data(NPD_INVISATTACK) < globals()->ticker) {
-        npc.set_data(NPD_INVISATTACK, 0);
+    if (npc->invisible_attack() < globals()->ticker) {
+        npc->invisible_attack() = 0;
     }
 }
 
@@ -702,14 +700,13 @@ void GenericBrain::end_panic(Npc npc)
 int GenericBrain::self_destruct(Npc npc)
 {
     // self destruct
-    if (npc.data(NPD_DIEAT)) {
-        if (npc.data(NPD_DIEAT) <
-            minutes(15)) // values less than 15 minutes mean it's a value set from the administration
-        {                // interface and shall wait that long...
-            npc->data[NPD_DIEAT] += globals()->ticker;
+    if (npc->die_at()) {
+        if (npc->die_at() < minutes(15)) // values less than 15 minutes mean it's a value set from the administration
+        {                                // interface and shall wait that long...
+            npc->die_at() += globals()->ticker;
         }
 
-        if (npc.data(NPD_DIEAT) < globals()->ticker) {
+        if (npc->die_at() < globals()->ticker) {
             npc.speak("Free!");
             npc.destroy_items();
             game().map.remove(npc);
@@ -728,15 +725,15 @@ int GenericBrain::companion_timeout(Npc npc)
     int co;
 
     // Count down master-no-see timer for player ghost companions
-    if (npc->temp == CT_COMPANION && npc.data(NPD_DIEAT) == 0) {
-        co = npc.data(CHD_MASTER);                                                  // master
-        if (!Character(co).sane() || Character(co).data(CHD_COMPANION) != npc.nr()) // mismatch
+    if (npc->temp == CT_COMPANION && npc->die_at() == 0) {
+        co = npc->master();                                                  // master
+        if (!Character(co).sane() || Character(co)->companion() != npc.nr()) // mismatch
         {
             chlog(npc.nr(), "killed for bad master(%d)", co);
             npc.die_as_companion();
             return 1;
         }
-        if (globals()->ticker > npc.data(NPD_NOSEEMASTER)) {
+        if (globals()->ticker > npc->no_see_master_time()) {
             Character(co)->luck--;
             chlog(npc.nr(), "Self-destructed because of neglect by %s", Character(co)->name);
             npc.die_as_companion();
@@ -754,7 +751,7 @@ void GenericBrain::dispose_garbage(Npc npc)
     int in;
 
     // donate/destroy the held item if that's our job
-    if ((in = npc.hand().item().nr()) != 0 && npc.data(NPD_GARBAGE)) {
+    if ((in = npc.hand().item().nr()) != 0 && npc->garbage()) {
         if (Item(in)->damage_state || Item(in).has(IF_SHOPDESTROY) || !Item(in).has(IF_DONATE)) {
             Item(in)->used = USE_EMPTY;
             npc.hand().clear();
@@ -762,12 +759,12 @@ void GenericBrain::dispose_garbage(Npc npc)
             Item(in)->current_age[0] = 0;
             Item(in)->current_age[1] = 0;
             Item(in)->current_damage = 0;
-            god_donate_item(in, npc.data(NPD_GARBAGE));
+            god_donate_item(in, npc->garbage());
             npc.hand().clear();
         }
     }
 
-    if ((in = npc->item[39]) != 0 && npc.data(NPD_GARBAGE)) {
+    if ((in = npc->item[39]) != 0 && npc->garbage()) {
         if (Item(in)->damage_state || Item(in).has(IF_SHOPDESTROY) || !Item(in).has(IF_DONATE)) {
             Item(in)->used = USE_EMPTY;
             npc.hand().clear();
@@ -775,7 +772,7 @@ void GenericBrain::dispose_garbage(Npc npc)
             Item(in)->current_age[0] = 0;
             Item(in)->current_age[1] = 0;
             Item(in)->current_damage = 0;
-            god_donate_item(in, npc.data(NPD_GARBAGE));
+            god_donate_item(in, npc->garbage());
             npc->item[39] = 0;
         }
     }
@@ -786,12 +783,12 @@ void GenericBrain::dispose_garbage(Npc npc)
 void GenericBrain::set_pace(Npc npc)
 {
     // generic endurance management
-    if (npc.data(NPD_JOBPRIO) > 1 && npc->a_end > 10000) {
+    if (npc->job_priority() > 1 && npc->a_end > 10000) {
         if (npc->mode != 2) {
             npc->mode = 2;
             npc.update();
         }
-    } else if (npc.data(NPD_JOBPRIO) == 1 && npc->a_end > 10000) {
+    } else if (npc->job_priority() == 1 && npc->a_end > 10000) {
         if (npc->mode != 1) {
             npc->mode = 1;
             npc.update();
@@ -806,7 +803,7 @@ void GenericBrain::set_pace(Npc npc)
 int GenericBrain::make_light(Npc npc)
 {
     // create light
-    if (npc.data(NPD_MAKELIGHT) > npc.data(NPD_JOBPRIO) && Tile::at(npc->x, npc->y).daylight() < 20 &&
+    if (npc->make_light() > npc->job_priority() && Tile::at(npc->x, npc->y).daylight() < 20 &&
         Tile::at(npc->x, npc->y)->light < 20) {
         if (npc.try_spell(npc, SK_LIGHT)) {
             return 1;
@@ -822,7 +819,7 @@ int GenericBrain::protect_master(Npc npc)
     int co;
 
     // make sure protected character survives
-    if ((co = npc.data(CHD_MASTER)) != 0) {
+    if ((co = npc->master()) != 0) {
         if (Character(co)->a_hp < Character(co)->hp[ST_TOTAL] * 600) // he's hurt
         {
             if (npc.try_spell(Character(co), SK_HEAL)) {
@@ -840,7 +837,7 @@ int GenericBrain::help_friend(Npc npc)
     int co, cc;
 
     // help friend
-    if ((co = npc.data(NPD_FRIENDHURT)) != 0) {
+    if ((co = npc->friend_hurt()) != 0) {
         cc = Character(co)->attack_cn;
 
         // bless us first if we have enough mana - makes spells more powerful
@@ -873,7 +870,7 @@ int GenericBrain::help_friend(Npc npc)
                 return 1;
             }
         }
-        npc.set_data(NPD_FRIENDHURT, 0);
+        npc->friend_hurt() = 0;
     }
 
     return 0;
@@ -885,7 +882,7 @@ int GenericBrain::fight_magic(Npc npc)
     int co;
 
     // generic fight-magic managemant
-    if ((co = npc->attack_cn) != 0 || npc.data(NPD_INVISATTACK)) // we're fighting
+    if ((co = npc->attack_cn) != 0 || npc->invisible_attack()) // we're fighting
     {
         if (quaff_potion(npc, IT_GREENLINGESSENCE, IT_RATLINGEYE)) {
             return 1; // use greenling pot if available
@@ -912,7 +909,7 @@ int GenericBrain::fight_magic(Npc npc)
 int GenericBrain::panic_walk(Npc npc)
 {
     // did we panic?
-    if (npc.data(NPD_INVISATTACK) && !npc->attack_cn && !npc->goto_x) {
+    if (npc->invisible_attack() && !npc->attack_cn && !npc->goto_x) {
         npc->goto_x = npc->x + 5 - RANDOM(10);
         npc->goto_y = npc->y + 5 - RANDOM(10);
         return 1;
@@ -927,11 +924,11 @@ int GenericBrain::follow(Npc npc)
     int co;
 
     // are we on protect and want to follow our master?
-    if (!npc->attack_cn && (co = npc.data(NPD_FOLLOW)) != 0 && npc.follow_step(Character(npc.data(NPD_FOLLOW)))) {
+    if (!npc->attack_cn && (co = npc->follow_target()) != 0 && npc.follow_step(Character(npc->follow_target()))) {
         if (abs(npc->x - Character(co)->y) + abs(npc->y - Character(co)->y) > 6) {
-            npc.set_data(NPD_JOBPRIO, 2);
+            npc->job_priority() = 2;
         } else {
-            npc.set_data(NPD_JOBPRIO, 1);
+            npc->job_priority() = 1;
         }
         return 1;
     }
@@ -944,17 +941,17 @@ int GenericBrain::look_around(Npc npc)
 {
     int x, y, in, indoor1, indoor2, in2;
 
-    if (!npc.data(NPD_DAYLIGHT) && !npc.data(NPD_GARBAGE)) {
+    if (!npc->daylight() && !npc->garbage()) {
         return 0; // don't scan if we don't use the information anyway
     }
     // save some work. you need to check here if no other work needs to be done!
-    if (npc.data(NPD_DAYLIGHT) && npc->misc_action == DR_USE) {
+    if (npc->daylight() && npc->misc_action == DR_USE) {
         return 0;
     }
-    if (npc.data(NPD_GARBAGE) && npc->misc_action == DR_PICKUP) {
+    if (npc->garbage() && npc->misc_action == DR_PICKUP) {
         return 0;
     }
-    if (npc.data(NPD_GARBAGE) && npc->misc_action == DR_USE) {
+    if (npc->garbage() && npc->misc_action == DR_USE) {
         return 0;
     }
 
@@ -973,13 +970,13 @@ int GenericBrain::look_around(Npc npc)
                     indoor2 = 0;
                 }
 
-                if (Item(in)->temp == npc.data(NPD_DAYLIGHT)) {
+                if (Item(in)->temp == npc->daylight()) {
                     if (!Item(in)->active && (globals()->dlight < 200 || indoor2)) {
                         npc->misc_action = DR_USE;
                         npc->misc_target1 = x;
                         npc->misc_target2 = y;
                         npc->goto_x = 0; // cancel goto, which stems probably from patrol
-                        npc.set_data(NPD_JOBPRIO, 1);
+                        npc->job_priority() = 1;
                         return 1;
                     }
 
@@ -988,21 +985,21 @@ int GenericBrain::look_around(Npc npc)
                         npc->misc_target1 = x;
                         npc->misc_target2 = y;
                         npc->goto_x = 0; // cancel goto, which stems probably from patrol
-                        npc.set_data(NPD_JOBPRIO, 1);
+                        npc->job_priority() = 1;
                         return 1;
                     }
                 }
-                if (npc.data(NPD_GARBAGE) && indoor1 == indoor2 && Item(in).has(IF_TAKE) &&
+                if (npc->garbage() && indoor1 == indoor2 && Item(in).has(IF_TAKE) &&
                     game().visibility.can_go(npc->x, npc->y, Item(in)->x, Item(in)->y) && npc.sees(Item(in)) &&
                     Item(in)->temp != IT_REDFLOWER) {
                     npc->misc_action = DR_PICKUP;
                     npc->misc_target1 = x;
                     npc->misc_target2 = y;
                     npc->goto_x = 0;
-                    npc.set_data(NPD_JOBPRIO, 1);
+                    npc->job_priority() = 1;
                     return 1;
                 }
-                if (npc.data(NPD_GARBAGE) && indoor1 == indoor2 && (Item(in)->driver == IDR_TOMB) &&
+                if (npc->garbage() && indoor1 == indoor2 && (Item(in)->driver == IDR_TOMB) &&
                     game().visibility.can_go(npc->x, npc->y, Item(in)->x, Item(in)->y) && npc.sees(Item(in))) {
                     if (Tile(XY2M(x, y) + 1).can_enter() && !Tile(XY2M(x, y) + 1)->it) {
                         in2 = Item::create(IT_REDFLOWER).nr();
@@ -1013,7 +1010,7 @@ int GenericBrain::look_around(Npc npc)
                         npc->misc_target1 = x + 1;
                         npc->misc_target2 = y;
                         npc->goto_x = 0;
-                        npc.set_data(NPD_JOBPRIO, 1);
+                        npc->job_priority() = 1;
                         return 1;
                     }
                 }
@@ -1072,14 +1069,14 @@ int GenericBrain::relight_candle(Npc npc, int in)
     if (globals()->mdtime > 2000) {
         return 0;
     }
-    if (npc.data(0) >= globals()->mdday) {
+    if (npc->candle_day() >= globals()->mdday) {
         return 0;
     }
 
     chlog(npc.nr(), "Created new candle, time=%d, day=%d, last day=%d", globals()->mdtime, globals()->mdday,
-          npc.data(0));
+          npc->candle_day());
 
-    npc.set_data(0, globals()->mdday + 9);
+    npc->candle_day() = globals()->mdday + 9;
 
     candle->active = 0;
     if (candle->light[0] != candle->light[1] && candle->x > 0) {
@@ -1343,9 +1340,9 @@ int GenericBrain::find_grave(Npc npc)
 void GenericBrain::count_frustration(Npc npc)
 {
     if (npc->last_action == ERR_SUCCESS) {
-        npc.set_data(NPD_FRUST, 0); // reset frust with successful action
+        npc->frustration() = 0; // reset frust with successful action
     } else if (npc->last_action == ERR_FAILED) {
-        npc->data[NPD_FRUST]++; // increase frust with failed action
+        npc->frustration()++; // increase frust with failed action
     }
 }
 
@@ -1369,11 +1366,11 @@ int GenericBrain::answer_shout(Npc npc)
     int m;
 
     // did someone call help? - high prio
-    if (npc.data(NPD_SHOUTTIME) && npc.data(NPD_SHOUTTIME) + minutes(2) > globals()->ticker && npc.data(NPD_SHOUTPOS)) {
-        m = npc.data(NPD_SHOUTPOS);
+    if (npc->shout_time() && npc->shout_time() + minutes(2) > globals()->ticker && npc->shout_pos()) {
+        m = npc->shout_pos();
         npc->goto_x = m % MAPX + frust_x(globals()->ticker);
         npc->goto_y = m / MAPX + frust_y(globals()->ticker);
-        npc.set_data(NPD_JOBPRIO, 2);
+        npc->job_priority() = 2;
         return 1;
     }
 
@@ -1386,10 +1383,10 @@ int GenericBrain::seek_enemy(Npc npc)
     int m;
 
     // go to last known enemy position and stay there for up to 30 seconds
-    if (npc.data(NPD_ENEMYPOSTIME) && npc.data(NPD_ENEMYPOSTIME) + seconds(30) > globals()->ticker) {
-        m = npc.data(NPD_ENEMYPOS);
-        npc->goto_x = m % MAPX + frust_x(npc.data(NPD_FRUST));
-        npc->goto_y = m / MAPX + frust_y(npc.data(NPD_FRUST));
+    if (npc->enemy_pos_time() && npc->enemy_pos_time() + seconds(30) > globals()->ticker) {
+        m = npc->enemy_pos();
+        npc->goto_x = m % MAPX + frust_x(npc->frustration());
+        npc->goto_y = m / MAPX + frust_y(npc->frustration());
         return 1;
     }
 
@@ -1412,9 +1409,9 @@ int GenericBrain::close_doors(Npc npc)
 {
     int n, m, in;
 
-    for (n = NPD_DOOR1ST; n <= NPD_DOORLAST; n++) // close door, medium prio
+    for (n = 0; n < DOORS_TO_CLOSE; n++) // close door, medium prio
     {
-        if ((m = npc.data(n)) != 0) {
+        if ((m = npc->doors_to_close(n)) != 0) {
             // check if the door is free:
             if (!Tile(m)->ch && !Tile(m)->to_ch && !Tile(m + 1)->ch && !Tile(m + 1)->to_ch && !Tile(m - 1)->ch &&
                 !Tile(m - 1)->to_ch && !Tile(m + MAPX)->ch && !Tile(m + MAPX)->to_ch && !Tile(m - MAPX)->ch &&
@@ -1424,7 +1421,7 @@ int GenericBrain::close_doors(Npc npc)
                     npc->misc_action = DR_USE;
                     npc->misc_target1 = m % MAPX;
                     npc->misc_target2 = m / MAPX;
-                    npc.set_data(NPD_JOBPRIO, 1);
+                    npc->job_priority() = 1;
                     return 1;
                 }
             }
@@ -1439,15 +1436,15 @@ int GenericBrain::light_lamps(Npc npc)
 {
     int n, m, in;
 
-    for (n = NPD_LIGHT1ST; n <= NPD_LIGHTLAST; n++) // activate light, medium prio
+    for (n = 0; n < LIGHTS_TO_KEEP; n++) // activate light, medium prio
     {
-        if ((m = npc.data(n)) != 0 && m < MAPX * MAPY) {
+        if ((m = npc->lights_to_keep(n)) != 0 && m < MAPX * MAPY) {
             in = Tile(m)->it;
             if (in && !Item(in)->active) {
                 npc->misc_action = DR_USE;
                 npc->misc_target1 = m % MAPX;
                 npc->misc_target2 = m / MAPX;
-                npc.set_data(NPD_JOBPRIO, 1);
+                npc->job_priority() = 1;
                 return 1;
             }
         }
@@ -1461,24 +1458,24 @@ int GenericBrain::patrol(Npc npc)
 {
     int n, x, y, m;
 
-    if (npc.data(NPD_PATROL1ST)) // patrol, low
+    if (npc->patrol_stops(0)) // patrol, low
     {
-        n = npc.data(NPD_NEXTSTOP);
+        n = npc->next_stop();
         if (n < 10 || n > 18) {
-            npc.set_data(NPD_NEXTSTOP, n = 10);
+            npc->next_stop() = n = 10;
         }
 
-        if (npc.data(NPD_RESTTIME) > globals()->ticker) {
+        if (npc->rest_time() > globals()->ticker) {
             return 1;
         }
 
-        m = npc.data(n);
-        x = m % MAPX + frust_x(npc.data(NPD_FRUST));
-        y = m / MAPX + frust_y(npc.data(NPD_FRUST));
-        if (npc.data(NPD_FRUST) > 20 || abs(npc->x - x) + abs(npc->y - y) < 4) {
-            if (npc.data(NPD_FRUST) <= 20) {
-                if (npc.data(NPD_PATROLREST)) {
-                    npc.set_data(NPD_RESTTIME, globals()->ticker + npc.data(NPD_PATROLREST));
+        m = npc->patrol_stops(n - NPD_PATROL1ST); // next_stop holds the slot number for now
+        x = m % MAPX + frust_x(npc->frustration());
+        y = m / MAPX + frust_y(npc->frustration());
+        if (npc->frustration() > 20 || abs(npc->x - x) + abs(npc->y - y) < 4) {
+            if (npc->frustration() <= 20) {
+                if (npc->patrol_rest()) {
+                    npc->rest_time() = globals()->ticker + npc->patrol_rest();
                 }
             }
 
@@ -1486,18 +1483,18 @@ int GenericBrain::patrol(Npc npc)
             if (n > 18) {
                 n = 10;
             }
-            if (npc.data(n) == 0) {
+            if (npc->patrol_stops(n - NPD_PATROL1ST) == 0) {
                 n = 10;
             }
 
-            npc.set_data(NPD_NEXTSTOP, n);
-            npc.set_data(NPD_FRUST, 0);
+            npc->next_stop() = n;
+            npc->frustration() = 0;
 
             return 1;
         }
         npc->goto_x = x;
         npc->goto_y = y;
-        npc.set_data(NPD_JOBPRIO, 0);
+        npc->job_priority() = 0;
         return 1;
     }
 
@@ -1509,11 +1506,11 @@ int GenericBrain::random_walk(Npc npc)
 {
     int x, y, panic;
 
-    if (npc.data(NPD_RANDWALK)) //random walk, low
+    if (npc->random_walk()) //random walk, low
     {
-        npc.set_data(NPD_JOBPRIO, 0);
-        if (npc.data(NPD_ELAPSED) < 1) {
-            npc.set_data(NPD_ELAPSED, npc.data(NPD_RANDWALK));
+        npc->job_priority() = 0;
+        if (npc->elapsed() < 1) {
+            npc->elapsed() = npc->random_walk();
 
             for (panic = 0; panic < 5; panic++) {
                 x = npc->x - 5 + RANDOM(11);
@@ -1523,14 +1520,14 @@ int GenericBrain::random_walk(Npc npc)
                     continue;
                 }
 
-                if (npc.data(NPD_RANDWALKDIST)) // too far away from origin?
+                if (npc->random_walk_distance()) // too far away from origin?
                 {
                     int xo, yo;
 
-                    xo = npc.data(NPD_RESTPOS) % MAPX;
-                    yo = npc.data(NPD_RESTPOS) / MAPX;
+                    xo = npc->rest_pos() % MAPX;
+                    yo = npc->rest_pos() / MAPX;
 
-                    if (abs(x - xo) + abs(y - yo) > npc.data(NPD_RANDWALKDIST)) {
+                    if (abs(x - xo) + abs(y - yo) > npc->random_walk_distance()) {
                         if (Tile::at(xo, yo).can_enter()) {
                             npc->goto_x = xo;
                             npc->goto_y = yo;
@@ -1575,7 +1572,7 @@ int GenericBrain::random_walk(Npc npc)
             return 1;
 
         } else {
-            npc->data[NPD_ELAPSED]--;
+            npc->elapsed()--;
         }
 
         return 1;
@@ -1589,23 +1586,23 @@ int GenericBrain::go_to_rest(Npc npc)
 {
     int x, y, m;
 
-    if (npc.data(NPD_RESTPOS)) // resting position, lowest prio
+    if (npc->rest_pos()) // resting position, lowest prio
     {
-        m = npc.data(NPD_RESTPOS);
-        x = m % MAPX + frust_x(npc.data(NPD_FRUST));
-        y = m / MAPX + frust_y(npc.data(NPD_FRUST));
+        m = npc->rest_pos();
+        x = m % MAPX + frust_x(npc->frustration());
+        y = m / MAPX + frust_y(npc->frustration());
 
-        npc.set_data(NPD_JOBPRIO, 0);
+        npc->job_priority() = 0;
         if (npc->x != x || npc->y != y) {
             npc->goto_x = x;
             npc->goto_y = y;
             return 1;
         }
 
-        if (npc->dir != npc.data(NPD_RESTDIR)) {
+        if (npc->dir != npc->rest_dir()) {
             npc->misc_action = DR_TURN;
 
-            switch (npc.data(NPD_RESTDIR)) {
+            switch (npc->rest_dir()) {
             case DX_UP:
                 npc->misc_target1 = x;
                 npc->misc_target2 = y - 1;
@@ -1655,13 +1652,13 @@ void GenericBrain::forget_greetings(Npc npc)
     int n;
 
     // reset talked-to list
-    if (npc.data(NPD_GREETTIME) + minutes(5) < globals()->ticker) {
-        if (npc.data(NPD_TALK1ST)) {
-            for (n = NPD_TALK1ST; n <= NPD_TALKLAST; n++) {
-                npc.set_data(NPD_TALK1ST, 1); // hope we never have a character nr 1!
+    if (npc->greet_time() + minutes(5) < globals()->ticker) {
+        if (npc->talked_to(0)) {
+            for (n = 0; n < TALKED_TO; n++) {
+                npc->talked_to(0) = 1; // hope we never have a character nr 1!
             }
         }
-        npc.set_data(NPD_GREETTIME, globals()->ticker);
+        npc->greet_time() = globals()->ticker;
     }
 }
 
@@ -1671,7 +1668,7 @@ void GenericBrain::shiva_summons(Npc npc)
     int n, m, in, co;
 
     // special sub-proc for Shiva (black stronghold mage)
-    if (npc.data(NPD_SPECIALSUB) == NSS_SHIVA && npc->a_mana > npc->mana[ST_TOTAL] * 900) {
+    if (npc->special_sub() == NSS_SHIVA && npc->a_mana > npc->mana[ST_TOTAL] * 900) {
         for (n = 1, m = 0; n < MAXCHARS; n++) {
             if (Character(n)->used != USE_ACTIVE) {
                 continue;
@@ -1679,7 +1676,7 @@ void GenericBrain::shiva_summons(Npc npc)
             if (Character(n).has(CF_BODY | CF_RESPAWN)) {
                 continue;
             }
-            if (Character(n).data(CHD_GROUP) == 27) {
+            if (Character(n)->group() == 27) {
                 m++;
             }
         }

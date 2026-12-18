@@ -298,16 +298,16 @@ void shape_player(Rng &r, int other)
         ch.kindred = kin[r.next(11)] | (r.next(2) ? KIN_MALE : KIN_FEMALE);
     }
     if (r.next(2)) {
-        ch.data[CHD_GORGE] = r.range(0, 13);
+        ch.gorge_solved() = r.range(0, 13);
     }
     if (r.next(3) == 0) {
-        ch.data[CHD_SEYANSHRINES] = r.range(0, 1 << 20);
+        ch.seyan_shrines() = r.range(0, 1 << 20);
     }
     if (r.next(3) == 0) {
-        ch.data[CHD_FIREPOINTS] = r.range(0, 30);
+        ch.fire_points() = r.range(0, 30);
     }
     if (r.next(3) == 0) {
-        ch.data[CHD_PENTEXP] = r.range(0, 5000);
+        ch.pent_exp() = r.range(0, 5000);
     }
     for (int k = 0; k < 20; k++) {
         ch.spell[k] = 0;
@@ -647,7 +647,7 @@ struct Probe {
         if (r.next(4) == 0) { /* the other players' fire points */
             for (int co : players) {
                 if (co != pl) {
-                    world.chars[co].data[CHD_FIREPOINTS] = r.next(2) ? r.range(0, 30) : 0;
+                    world.chars[co].fire_points() = r.next(2) ? r.range(0, 30) : 0;
                 }
             }
         }

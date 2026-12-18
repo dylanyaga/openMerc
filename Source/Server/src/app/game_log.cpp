@@ -64,7 +64,7 @@ void chlog(int cn, const char *format, ...)
 
     name = Character(cn)->name;
 
-    if ((co = Character(cn)->data[CHD_USURP]) && Character(co).sane() && Character(co).is_player()) {
+    if ((co = Character(cn)->usurped_by()) && Character(co).sane() && Character(co).is_player()) {
         usurp = Character(co)->name;
     }
 

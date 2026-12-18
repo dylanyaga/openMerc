@@ -362,9 +362,9 @@ void Nest::tick(int in) const
             }
             Character(cn)->flags &= ~CF_RESPAWN;
             Character(cn)->data[0] = in;
-            Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
-            Character(cn)->data[NPD_RANDWALK] = minutes(2);
-            Character(cn)->data[NPD_RANDWALKDIST] = 8;
+            Character(cn)->rest_pos() = XY2M(Item(in)->x, Item(in)->y);
+            Character(cn)->random_walk() = minutes(2);
+            Character(cn)->random_walk_distance() = 8;
             Character(cn)->dir = 1;
             if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
                 Character(cn).destroy_items();

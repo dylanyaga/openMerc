@@ -168,7 +168,7 @@ void Character::leave_build_mode() const
     cn.log(3, "Now out of build mode.\n");
 
     /* Retrieve inventory from item holder */
-    co = cn->data[CHD_COMPANION];
+    co = cn->companion();
     if (!co) {
         cn.log(0, "Could not find your item holder!\n");
         return;
@@ -188,7 +188,7 @@ void Character::leave_build_mode() const
     /* Destroy item holder */
     game().map.remove(Character(co));
     Character(co)->used = USE_EMPTY;
-    cn->data[CHD_COMPANION] = 0;
+    cn->companion() = 0;
 
     cn.update();
 }

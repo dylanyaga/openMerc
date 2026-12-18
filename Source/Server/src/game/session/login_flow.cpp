@@ -288,17 +288,17 @@ void Player::add_net(unsigned int net) const
     Character cn = *this;
     int n, m;
 
-    for (n = 80; n < 89; n++) {
-        if ((cn->data[n] & 0x00ffffff) == (net & 0x00ffffff)) {
+    for (n = 0; n < LOGIN_NETS - 1; n++) {
+        if ((cn->login_nets(n) & 0x00ffffff) == (net & 0x00ffffff)) {
             break;
         }
     }
 
-    for (m = n; m > 80; m--) {
-        cn->data[m] = cn->data[m - 1];
+    for (m = n; m > 0; m--) {
+        cn->login_nets(m) = cn->login_nets(m - 1);
     }
 
-    cn->data[CHD_NET1ST] = net;
+    cn->login_nets(0) = net;
 }
 
 void LoginFlow::create_character(Connection &c) const
@@ -556,7 +556,7 @@ void Played::log_out(int nr, int reason) const
 
     if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
-        co = who->data[CHD_USURP];
+        co = who->usurped_by();
         if (Played body = Character(co).as_played()) { /* the usurping god's own body */
             body.log_out(0, LO_SHUTDOWN);
         }
@@ -633,14 +633,14 @@ void Played::log_out(int nr, int reason) const
         who->misc_action = 0;
         who->stunned = 0;
         who->retry = 0;
-        for (n = 0; n < 13; n++) // reset afk, group and follow
-        {
-            if (n == 11) {
-                continue; // leave fightback set
-            }
-            who->data[n] = 0;
+        // reset afk, group and follow (leave fightback set)
+        who->afk() = 0;
+        for (int g = 0; g < GROUP_MEMBERS; g++) {
+            who->group_members(g) = 0;
         }
-        who->data[CHD_QUEUEDSPELLS] = 0;
+        who->following() = 0;
+        who->follow_suspend() = 0;
+        who->queued_spells() = 0;
 
         who->used = USE_NONACTIVE;
         who->logout_date = merc_time();
@@ -838,7 +838,7 @@ int LoginFlow::queue_place(Character who, Connection &c) const
                 continue;
             }
 
-            if (co->data[CHD_CORPSEOWNER] == cn) {
+            if (co->corpse_owner() == cn) {
                 return 0; // always allow corpse retrieval
             }
         }

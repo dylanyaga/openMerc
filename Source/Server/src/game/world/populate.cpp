@@ -678,7 +678,7 @@ static bool remove_keeps(Character c)
         return false;
     }
     if (c.is_body()) {
-        return c.data(CHD_BODY_PLAYER) != 0;
+        return c->corpse_was_player() != 0;
     }
     return c.is_player();
 }
@@ -813,8 +813,8 @@ void Populator::remove(void)
         for (m = 0; m < 4; m++) {
             c->enemy[m] = remove_unlink(c->enemy[m], char_gone);
         }
-        if (c->data[CHD_COMPANION] > 0 && c->data[CHD_COMPANION] < MAXCHARS && char_gone[c->data[CHD_COMPANION]]) {
-            c->data[CHD_COMPANION] = 0;
+        if (c->companion() > 0 && c->companion() < MAXCHARS && char_gone[c->companion()]) {
+            c->companion() = 0;
         }
     }
 

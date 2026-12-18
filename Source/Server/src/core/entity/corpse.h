@@ -41,11 +41,11 @@ class Corpse : public Character {
 
     bool was_player() const
     {
-        return rec().data[CHD_BODY_PLAYER] != 0;
+        return rec().corpse_was_player() != 0;
     }
     int age() const
     {
-        return rec().data[CHD_BODY_AGE];
+        return rec().corpse_age();
     } /* ticks lying around */
 
   private:

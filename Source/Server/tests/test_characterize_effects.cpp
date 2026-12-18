@@ -145,7 +145,7 @@ TEST_CASE("characterize: the effects' tick")
             }
             case FX_TOMB: {
                 int co = npcs[next_npc++ % npcs.size()];
-                world.chars[co].data[CHD_BODY_PLAYER] = r.next(2);
+                world.chars[co].corpse_was_player() = r.next(2);
                 fn = fx_add_effect(type, r.range(20, 28), x, y, co);
                 world.effects[fn].data[FXD_KILLER] = r.next(2) ? players[r.next((int)players.size())] : 0;
                 world.globals->mdday = r.range(1, 6);
@@ -187,7 +187,7 @@ TEST_CASE("characterize: the effects' tick")
             }
             case FX_UNQUEUESPELL: {
                 int co = r.next(2) ? players[r.next((int)players.size())] : npcs[r.next((int)npcs.size())];
-                world.chars[co].data[CHD_QUEUEDSPELLS] = r.range(0, 0xffff);
+                world.chars[co].queued_spells() = r.range(0, 0xffff);
                 fn = fx_add_effect(type, r.range(0, 5), co, r.range(0, 0xffff), 0);
                 break;
             }

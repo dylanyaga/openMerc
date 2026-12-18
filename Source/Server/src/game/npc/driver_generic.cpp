@@ -31,7 +31,7 @@ int Character::follow_step(Character co) const
         return 0;
     }
 
-    if (!(cn.is_companion() && cn->data[CHD_MASTER] == co.nr()) && !cn.sees(co)) {
+    if (!(cn.is_companion() && cn->master() == co.nr()) && !cn.sees(co)) {
         return 0;
     }
 
@@ -153,11 +153,11 @@ static void player_driver_med(Character c)
 {
     int co; //,m,dir,x,y;
 
-    if (c.data(CHD_FOLLOWSUSPEND) + seconds(15) > globals()->ticker) {
+    if (c->follow_suspend() + seconds(15) > globals()->ticker) {
         return;
     }
 
-    if ((co = c.data(CHD_FOLLOWING)) != 0) {
+    if ((co = c->following()) != 0) {
         c.follow_step(Character(co));
     }
 }

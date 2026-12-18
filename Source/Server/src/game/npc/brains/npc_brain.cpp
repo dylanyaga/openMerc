@@ -161,5 +161,5 @@ const NpcBrain &npc_brain(int nr)
 
 const NpcBrain &npc_brain(Character npc)
 {
-    return npc_brain((int)npc->data[NPD_SPECIAL]);
+    return npc_brain((int)npc->special());
 }

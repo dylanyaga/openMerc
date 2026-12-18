@@ -290,9 +290,9 @@ TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")
             INFO("spell ", s.nr);
             npc->skill[s.nr][ST_BARE] = 100;
             npc->skill[s.nr][ST_TOTAL] = 100;
-            target->data[CHD_QUEUEDSPELLS] = 0;
+            target->queued_spells() = 0;
             CHECK(npc.as_npc().try_spell(target, s.nr) == 1);
-            CHECK((unsigned)target.data(CHD_QUEUEDSPELLS) == s.bit);
+            CHECK((unsigned)target->queued_spells() == s.bit);
         }
     });
 }

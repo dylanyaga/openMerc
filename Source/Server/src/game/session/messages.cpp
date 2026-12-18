@@ -139,7 +139,7 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
     switch (type) {
     case NT_GOTHIT:
     case NT_GOTMISS:
-        if (!rec().attack_cn && !rec().data[CHD_FIGHTBACK] && // fightback
+        if (!rec().attack_cn && !rec().dont_fight_back() && // fightback
             rec().misc_action != DR_GIVE) {
             rec().attack_cn = dat1;
         }
@@ -152,21 +152,21 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
    so that they can come to the shouter's rescue or something. */
 void Npc::call_for_help() const
 {
-    const int type = NT_SHOUT, dat1 = nr(), dat2 = data(NPD_SHOUTCODE), dat3 = x(), dat4 = y();
+    const int type = NT_SHOUT, dat1 = nr(), dat2 = rec().shout_code(), dat3 = x(), dat4 = y();
     int dist;
     int best[3] = {99, 99, 99};
     Character bestn[3];
     unsigned long long prof;
 
     prof = game().profiler.start();
-    if (data(NPD_SHOUTCODE) == 3) {
+    if (rec().shout_code() == 3) {
         for (int n = 1; n < MAXCHARS; n++) {
             Character co(n);
             if (!(co == *this) && co->used == USE_ACTIVE && !co.has(CF_BODY)) {
                 if (co.is_played()) {
                     continue;
                 }
-                if (co.data(NPD_HELPCODE) != data(NPD_SHOUTCODE)) {
+                if (co->help_code() != rec().shout_code()) {
                     continue;
                 }
                 dist = abs(x() - co.x()) + abs(y() - co.y());
@@ -205,7 +205,7 @@ void Npc::call_for_help() const
                 if (co.is_played()) {
                     continue;
                 }
-                if (co.data(NPD_HELPCODE) != data(NPD_SHOUTCODE)) {
+                if (co->help_code() != rec().shout_code()) {
                     continue;
                 }
                 co.notify(type, dat1, dat2, dat3, dat4);

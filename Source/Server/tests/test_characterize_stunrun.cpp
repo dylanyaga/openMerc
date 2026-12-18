@@ -65,9 +65,9 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
         if (world.char_templates[t].used == USE_EMPTY) {
             continue;
         }
-        if (world.char_templates[t].data[NPD_SPECIAL] == NSP_STUNRUN && !grolm_t) {
+        if (world.char_templates[t].special() == NSP_STUNRUN && !grolm_t) {
             grolm_t = t;
-        } else if (!world.char_templates[t].data[NPD_SPECIAL] && other_t.size() < 4 &&
+        } else if (!world.char_templates[t].special() && other_t.size() < 4 &&
                    world.char_templates[t].hp[ST_BARE] >= 20) {
             other_t.push_back(t);
         }
@@ -87,13 +87,13 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
         for (int t : other_t) {
             Npc f = Npc::spawn(t, 0);
             REQUIRE(f);
-            world.chars[f.nr()].data[CHD_GROUP] = world.chars[g.nr()].data[CHD_GROUP] + 5;
+            world.chars[f.nr()].group() = world.chars[g.nr()].group() + 5;
             foes.push_back(f.nr());
         }
         const int cn = g.nr();
-        const int home = world.chars[cn].data[CHD_GROUP];
+        const int home = world.chars[cn].group();
         for (int f : friends) {
-            world.chars[f].data[CHD_GROUP] = home;
+            world.chars[f].group() = home;
         }
         std::vector<int> all = friends;
         all.insert(all.end(), foes.begin(), foes.end());

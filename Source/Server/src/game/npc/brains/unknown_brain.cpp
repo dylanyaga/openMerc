@@ -21,17 +21,17 @@
 
 int UnknownBrain::high(Npc npc) const
 {
-    chlog(npc.nr(), "unknown special driver %d", npc->data[NPD_SPECIAL]);
+    chlog(npc.nr(), "unknown special driver %d", npc->special());
     return 0;
 }
 
 void UnknownBrain::low(Npc npc) const
 {
-    chlog(npc.nr(), "unknown special driver %d", npc->data[NPD_SPECIAL]);
+    chlog(npc.nr(), "unknown special driver %d", npc->special());
 }
 
 int UnknownBrain::msg(Npc npc, int, int, int, int, int) const
 {
-    chlog(npc.nr(), "unknown special driver %d", npc->data[NPD_SPECIAL]);
+    chlog(npc.nr(), "unknown special driver %d", npc->special());
     return 0;
 }

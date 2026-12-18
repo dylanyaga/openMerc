@@ -93,7 +93,7 @@ int SkullKind::use(Character c, Item it) const
     }
 
     for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n).data(CHD_GROUP) == group) {
+        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->group() == group) {
             cnt++;
         }
     }
@@ -335,7 +335,7 @@ static int use_crystal_sub(Item it)
     group = CrystalData(it).group();
 
     for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->data[CHD_GROUP] == group) {
+        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->group() == group) {
             base = Character(n)->data[0];
             if (base > 99) {
                 base = 99;
@@ -368,7 +368,7 @@ static int use_crystal_sub(Item it)
         return 0;
     }
 
-    monster->data[CHD_GROUP] = group;
+    monster->group() = group;
 
     do {
         m = RANDOM(64) + 128 + (RANDOM(64) + 64) * MAPX;
@@ -376,13 +376,13 @@ static int use_crystal_sub(Item it)
 
     monster->goto_x = m % MAPX;
     monster->goto_y = m / MAPX;
-    monster->data[NPD_RANDWALK] = 18 * 20;
-    monster->data[NPD_MAKELIGHT] = 1;
+    monster->random_walk() = 18 * 20;
+    monster->make_light() = 1;
 
     copy_text(monster->text[0], "Yes! Die, %s!");
     copy_text(monster->text[1], "Yahoo! An enemy! Prepare to die, %s!");
     copy_text(monster->text[3], "Thank you %s! Everything is better than being here.");
-    monster->data[NPD_DEATHTALK] = 33;
+    monster->death_talk() = 33;
 
     base = sbase * 5 + RANDOM(5);
     monster->data[0] = base;
@@ -467,12 +467,12 @@ static int call_statue(Character c, Item it, int creature, const char *name)
     c.release(it);
     it->used = USE_EMPTY;
 
-    monster.set_data(CHD_GROUP, 65536 + c.nr());     // set group
-    monster.set_data(NPD_HELPGROUP, 65536 + c.nr()); // protect all other members of this group
+    monster->group() = 65536 + c.nr();      // set group
+    monster->help_group() = 65536 + c.nr(); // protect all other members of this group
 
-    monster.set_data(CHD_MASTER, c.nr());                         // obey and protect char
-    monster.set_data(NPD_FOLLOW, c.nr());                         // follow char
-    monster.set_data(NPD_DIEAT, globals()->ticker + minutes(15)); // self destruction
+    monster->master() = c.nr();                          // obey and protect char
+    monster->follow_target() = c.nr();                   // follow char
+    monster->die_at() = globals()->ticker + minutes(15); // self destruction
 
     return 1;
 }

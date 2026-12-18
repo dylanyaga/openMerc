@@ -116,7 +116,7 @@ TEST_CASE("Character / Item handles agree with the records for the whole world")
         }
         CHECK(c.is_player() == ((world.chars[n].flags & CF_PLAYER) != 0));
         CHECK(c.is_body() == ((world.chars[n].flags & CF_BODY) != 0));
-        CHECK(c.group() == v(world.chars[n].data[CHD_GROUP]));
+        CHECK(c.group() == v(world.chars[n].group()));
         CHECK(c.pos() == world.chars[n].x + world.chars[n].y * MAPX);
         CHECK(c.active() == (world.chars[n].used == USE_ACTIVE));
         CHECK(c.is_companion() == (world.chars[n].temp == CT_COMPANION));
@@ -136,12 +136,12 @@ TEST_CASE("Character: data()/set_data() and the named slots")
 {
     OpenWorld w;
     Character c(1);
-    int old = c.data(CHD_BANK);
+    int old = c->bank();
 
-    c.set_data(CHD_BANK, old + 123);
-    CHECK(v(world.chars[1].data[CHD_BANK]) == old + 123);
-    CHECK(c.data(CHD_BANK) == old + 123);
-    c.set_data(CHD_BANK, old);
+    c->bank() = old + 123;
+    CHECK(v(world.chars[1].bank()) == old + 123);
+    CHECK(c->bank() == old + 123);
+    c->bank() = old;
     CHECK(v(c->x) == v(world.chars[1].x)); /* operator-> reaches the record */
     CHECK(std::string(c.he_she()) == (c.is_female() ? "she" : "he"));
     CHECK(std::string(Character(1).his_her()) == c.his_her());
@@ -334,8 +334,8 @@ TEST_CASE("Player / Npc / Corpse: every sane character is exactly one kind; the 
             npcs++;
         }
         if (b) {
-            CHECK(Corpse::from(c).was_player() == (world.chars[n].data[CHD_BODY_PLAYER] != 0));
-            CHECK(b.age() == v(world.chars[n].data[CHD_BODY_AGE]));
+            CHECK(Corpse::from(c).was_player() == (world.chars[n].corpse_was_player() != 0));
+            CHECK(b.age() == v(world.chars[n].corpse_age()));
             corpses++;
         }
     }
@@ -380,8 +380,8 @@ TEST_CASE("Corpse: a dead character's body says whether it was a player and how 
     REQUIRE(n);
     world.chars[n].used = USE_ACTIVE;
     world.chars[n].flags = CF_BODY;
-    world.chars[n].data[CHD_BODY_PLAYER] = 1;
-    world.chars[n].data[CHD_BODY_AGE] = 77;
+    world.chars[n].corpse_was_player() = 1;
+    world.chars[n].corpse_age() = 77;
 
     Corpse b = Character(n).as_corpse();
     REQUIRE(b);

@@ -564,7 +564,7 @@ TEST_CASE("characterize: populate's remove and populate")
     p.spell[2] = slot[2];
     p.depot[7] = slot[3];
     p.citem = slot[4];
-    p.data[CHD_COMPANION] = npc;
+    p.companion() = npc;
     p.attack_cn = npc;
     p.enemy[1] = npc;
     fx_add_effect(FX_DEATHMIST, 3, 300, 310, npc);
@@ -763,7 +763,7 @@ TEST_CASE("characterize: the daily jobs")
             world.items[in].carried = cn;
             c.depot[10 + i] = in;
         }
-        c.data[CHD_BANK] = (k % 2) ? r.range(0, 30) : r.range(100000, 2000000);
+        c.bank() = (k % 2) ? r.range(0, 30) : r.range(100000, 2000000);
         int uniques = k % 4;
         for (int i = 0; i < uniques; i++) {
             for (int n = 0; n < 40; n++) {

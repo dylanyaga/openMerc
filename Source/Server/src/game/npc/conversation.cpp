@@ -1301,10 +1301,10 @@ bool Conversation::row(int n, Row &row)
 
 int Conversation::obey(Npc npc, Character speaker)
 {
-    if (npc.data(CHD_MASTER) == speaker.nr()) {
+    if (npc->master() == speaker.nr()) {
         return 1;
     }
-    if ((npc.data(26) & speaker->kindred) && (npc.data(28) & 1)) {
+    if ((npc->special_sub() & speaker->kindred) && (npc->exp_earned() & 1) /* (sic) slots 26 and 28 */) {
         return 2;
     }
     return 0;
@@ -1329,7 +1329,7 @@ void Conversation::answer_transfer(Npc npc, Character speaker, const char *text,
 {
     if (obey(npc, speaker) == 1) {
         npc.speak("I'd prefer to die in battle, %s. But I shall obey my master.", speaker->name);
-        speaker.give_exp(npc.data(NPD_EXP), 1, -1);
+        speaker.give_exp(npc->exp_earned(), 1, -1);
         speaker.show_effect(FX_GOODMAGIC);
         npc.show_effect(FX_CASTERMAGIC);
         npc.die_as_companion();
@@ -1361,8 +1361,8 @@ void CompanionOrder::give(Npc npc, Character speaker, int obey) const
     int n;
 
     if (obeys(obey)) {
-        for (n = 80; n < 92; n++) {
-            npc.set_data(n, 0);
+        for (n = 0; n < ENEMIES; n++) {
+            npc->enemies(n) = 0;
         }
 
         npc->attack_cn = 0;
@@ -1376,23 +1376,23 @@ void CompanionOrder::give(Npc npc, Character speaker, int obey) const
 }
 
 const CompanionOrder follow_order{.apply = [](Npc npc, Character speaker) {
-    npc.set_data(NPD_FOLLOW, speaker.nr());
-    npc.set_data(NPD_RESTPOS, 0);
+    npc->follow_target() = speaker.nr();
+    npc->rest_pos() = 0;
 }};
 
 const CompanionOrder stop_order{.apply =
                                         [](Npc npc, Character) {
-                                            npc.set_data(NPD_INVISATTACK, 0);
-                                            npc.set_data(NPD_STOPTIME, globals()->ticker);
+                                            npc->invisible_attack() = 0;
+                                            npc->stop_time() = globals()->ticker;
                                         },
                                 .obeys = [](int obey) { return obey != 0; },
                                 .reply = "Yes master %s!"};
 
 const CompanionOrder wait_order{.apply = [](Npc npc, Character) {
-    npc.set_data(NPD_RESTPOS, XY2M(npc->x, npc->y));
-    npc.set_data(NPD_RESTDIR, npc->dir);
+    npc->rest_pos() = XY2M(npc->x, npc->y);
+    npc->rest_dir() = npc->dir;
 
-    npc.set_data(NPD_FOLLOW, 0);
+    npc->follow_target() = 0;
 }};
 
 } // namespace
@@ -1478,7 +1478,7 @@ void Conversation::answer_attack(Npc npc, Character speaker, const char *text, i
             }
             npc->attack_cn = bestn;
             idx = bestn | (Character(bestn).identity() << 16);
-            npc.set_data(CHD_ENEMY1ST, idx);
+            npc->enemies(0) = idx;
             npc.speak("Yes %s, I will kill %s!", speaker->name, Character(bestn)->reference);
             //                      Character(cn).speak(Character(cn)->text[1], Character(bestn)->name);
             Character(bestn).notice_got_miss(speaker);
@@ -1488,12 +1488,12 @@ void Conversation::answer_attack(Npc npc, Character speaker, const char *text, i
 
 void Conversation::answer_quiet(Npc npc, Character speaker, const char *text, int nr)
 {
-    if (!npc.data(CHD_TALKATIVE)) {
-        npc.set_data(CHD_TALKATIVE, CharTemplate(npc->temp)->data[CHD_TALKATIVE]);
+    if (!npc->talkative()) {
+        npc->talkative() = CharTemplate(npc->temp)->talkative();
         npc.speak("Thank you, %s, for letting me talk again!", speaker->name);
     } else {
         npc.speak("Yes %s, I will shut up now.", speaker->name);
-        npc.set_data(CHD_TALKATIVE, 0);
+        npc->talkative() = 0;
     }
 }
 
@@ -1553,11 +1553,11 @@ void Conversation::answer_time(Npc npc, Character speaker, const char *text, int
 
 int Conversation::stronghold_points(Character c)
 {
-    return c.data(CHD_BSKILLS_BELOW) / 25 + // kills below rank
-           c.data(CHD_BSKILLS_AT) +         // kills at rank
-           c.data(CHD_BSKILLS_ABOVE) * 2 +  // kills above rank
-           c.data(CHD_CANDLES) * 25 -       // candles
-           c.data(CHD_BSPOINTS);
+    return c->bskills_below() / 25 +    // kills below rank
+           c->bskills_at() +            // kills at rank
+           c->bskills_above() * 2 +     // kills above rank
+           c->candles_returned() * 25 - // candles
+           c->bs_points();
 }
 
 int Conversation::stronghold_exp_per_pt(Character c)
@@ -1587,7 +1587,7 @@ void Conversation::answer_buygold(Npc npc, Character speaker, const char *text, 
         return;
     }
 
-    speaker->data[CHD_BSPOINTS] += pts;
+    speaker->bs_points() += pts;
     speaker->gold += pts * 100;
 
     npc.speak("There you are, %s. %d gold coins. Thank you for your help!", speaker->name, pts);
@@ -1615,7 +1615,7 @@ void StrongholdPotion::sell(Npc npc, Character speaker, int points) const
         return;
     }
 
-    speaker->data[CHD_BSPOINTS] += price;
+    speaker->bs_points() += price;
     in = Item::create(potion).nr();
     speaker.take(Item(in));
 
@@ -1650,7 +1650,7 @@ void Conversation::answer_buyexp(Npc npc, Character speaker, const char *text, i
         return;
     }
 
-    speaker->data[CHD_BSPOINTS] += pts;
+    speaker->bs_points() += pts;
     speaker->points += pts * exp;
     speaker->points_tot += pts * exp;
     speaker.check_new_level();
@@ -1694,16 +1694,16 @@ bool Conversation::stop_keyword(Npc npc, const char *text)
 
     // got keyword meaning stop
     if (!strcasecmp(text, npc->text[6])) {
-        for (n = 80; n < 92; n++) {
-            npc.set_data(n, 0);
+        for (n = 0; n < ENEMIES; n++) {
+            npc->enemies(n) = 0;
         }
 
         npc->attack_cn = 0;
         npc->goto_x = npc->goto_y = 0;
         npc->misc_action = 0;
 
-        npc.set_data(NPD_INVISATTACK, 0);
-        npc.set_data(NPD_STOPTIME, globals()->ticker);
+        npc->invisible_attack() = 0;
+        npc->stop_time() = globals()->ticker;
         if (npc->text[7][0]) {
             npc.speak("%s", npc->text[7]);
         }
@@ -1719,8 +1719,8 @@ bool Conversation::refuses(Npc npc, Character speaker)
 
     // dont talk to enemies
     if (!obey(npc, speaker)) {
-        for (n = 80; n < 92; n++) {
-            if ((npc.data(n) & 0xffff) == speaker.nr()) {
+        for (n = 0; n < ENEMIES; n++) {
+            if ((npc->enemies(n) & 0xffff) == speaker.nr()) {
                 return true;
             }
         }
@@ -1810,9 +1810,8 @@ int Conversation::best_row(Npc npc, const Sentence &sentence, int &bestconf)
     int hit, miss, bestnr = -1, conf;
 
     for (n = 0; n < (int)(sizeof(know) / sizeof(know[0])); n++) {
-        if (npc.data(NPD_KNOWLEDGE) >= know[n].value &&
-            (npc.data(NPD_KNOWAREA) == know[n].area || npc.data(NPD_KNOWAREA) == AR_ALL ||
-             know[n].area == AR_GENERAL) &&
+        if (npc->knowledge() >= know[n].value &&
+            (npc->know_area() == know[n].area || npc->know_area() == AR_ALL || know[n].area == AR_GENERAL) &&
             (!know[n].temp || know[n].temp == npc->temp)) {
             hit = miss = 0;
 
@@ -1888,7 +1887,7 @@ void Conversation::reply(Npc npc, Character speaker, const char *text, int name,
 {
     int talk;
 
-    talk = npc.data(CHD_TALKATIVE) + name;
+    talk = npc->talkative() + name;
     if (obey(npc, speaker)) {
         talk += 20;
     }

@@ -132,7 +132,7 @@ TEST_CASE("characterize: the tick's checks of a character")
     for (int k = 0; k < 3; k++) {
         int cn = npc_copy(npc, 460, 400 + 3 * k);
         world.chars[cn].flags |= CF_STONED;
-        world.chars[cn].data[CHD_MASTER] = k == 0 ? 0 : k == 1 ? free_char_slot() : npc;
+        world.chars[cn].master() = k == 0 ? 0 : k == 1 ? free_char_slot() : npc;
         d.add(Character(cn).check_sanity());
         d.add((long long)world.chars[cn].flags);
     }
@@ -143,17 +143,17 @@ TEST_CASE("characterize: the tick's checks of a character")
         int pl = the_players()[0];
         for (int k = 0; k < 6; k++) {
             int comp = npc_copy(npc, 480, 400 + 3 * k);
-            world.chars[comp].data[CHD_MASTER] = k == 4 ? npc : pl;
+            world.chars[comp].master() = k == 4 ? npc : pl;
             if (k == 3) {
                 world.chars[comp].used = USE_NONACTIVE;
             }
             int who = k == 1 ? npc : pl;
-            world.chars[who].data[CHD_COMPANION] = k == 2 ? 0 : comp;
+            world.chars[who].companion() = k == 2 ? 0 : comp;
             for (int mode : {1, 0, 1}) {
                 Character(who).stone_companion(mode);
                 d.add((long long)world.chars[comp].flags);
             }
-            world.chars[who].data[CHD_COMPANION] = 0;
+            world.chars[who].companion() = 0;
         }
     }
 
@@ -193,9 +193,9 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     const int litan = 1344;
     stand(litan, 500, 500);
     struct character &me = world.chars[litan];
-    me.data[CHD_LAG] = 30;
-    me.data[CHD_BADWORDS] = 40;
-    me.data[CHD_SAYCOUNT] = 25;
+    me.lag_threshold() = 30;
+    me.bad_words() = 40;
+    me.say_count() = 25;
     int sv[2];
     REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
     fcntl(sv[0], F_SETFL, O_NONBLOCK);
@@ -212,8 +212,8 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
 
     /* his companion, and NPC bodies about to be old, a player's body */
     int comp = npc_copy(npc, 505, 500);
-    world.chars[comp].data[CHD_MASTER] = litan;
-    me.data[CHD_COMPANION] = comp;
+    world.chars[comp].master() = litan;
+    me.companion() = comp;
     std::vector<int> bodies;
     for (int k = 0; k < 3; k++) {
         int b = npc_copy(npc, 510, 500 + 3 * k);
@@ -222,15 +222,15 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
         if (k == 2) {
             world.chars[b].flags |= CF_PLAYER;
         }
-        world.chars[b].data[CHD_BODY_AGE] = TICKS * 60 * 30 - 5 + 3 * k;
+        world.chars[b].corpse_age() = TICKS * 60 * 30 - 5 + 3 * k;
         bodies.push_back(b);
     }
     /* a second player on a connection, lag control off: never stoned */
     int other = free_char_slot();
     world.chars[other] = me;
     world.chars[other].player = 0;
-    world.chars[other].data[CHD_LAG] = 0;
-    world.chars[other].data[CHD_COMPANION] = 0;
+    world.chars[other].lag_threshold() = 0;
+    world.chars[other].companion() = 0;
     memset(world.chars[other].item, 0, sizeof(world.chars[other].item));
     memset(world.chars[other].worn, 0, sizeof(world.chars[other].worn));
     memset(world.chars[other].spell, 0, sizeof(world.chars[other].spell));
@@ -278,7 +278,7 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
         if (t < 40 || t > 101) {
             c.rtick = c.ltick;
         } else if (t == 101) { /* exactly at the edge: still stoned */
-            c.rtick = c.ltick + 1 - (me.data[CHD_LAG] - TICKS);
+            c.rtick = c.ltick + 1 - (me.lag_threshold() - TICKS);
         }
         c.lasttick = c.lasttick2 = world.globals->ticker; /* not idle */
         c2.lasttick = c2.lasttick2 = world.globals->ticker;
@@ -299,11 +299,11 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
         d.add(t);
         d.add((long long)me.flags);
         d.add((long long)world.chars[comp].flags);
-        d.add(me.data[CHD_BADWORDS]);
-        d.add(me.data[CHD_SAYCOUNT]);
+        d.add(me.bad_words());
+        d.add(me.say_count());
         for (int b : bodies) {
             d.add(world.chars[b].used);
-            d.add(world.chars[b].data[CHD_BODY_AGE]);
+            d.add(world.chars[b].corpse_age());
         }
     }
     me.player = 0;

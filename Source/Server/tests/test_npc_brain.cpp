@@ -102,7 +102,7 @@ struct GraveLooting {
         for (int cn = first_npc(); cn < MAXCHARS && !body; cn++) {
             const struct character &c = world.chars[cn];
             if (c.used == USE_ACTIVE && !(c.flags & (CF_PLAYER | CF_BODY)) && c.temp != CT_COMPANION &&
-                c.data[NPD_SPECIAL] == NSP_NONE) {
+                c.special() == NSP_NONE) {
                 (npc ? body : npc) = cn;
             }
         }

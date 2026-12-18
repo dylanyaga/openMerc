@@ -181,19 +181,19 @@ TEST_CASE("npc notices: a dead NPC (its corpse during the death mist) reacts to 
     const int litan = 1344;
     Character npc;
     for (Character c : Character::all()) {
-        if (!c.is_player() && !c.is_body() && c.data(NPD_SPECIAL) == NSP_NONE && c->used == USE_ACTIVE) {
+        if (!c.is_player() && !c.is_body() && c->special() == NSP_NONE && c->used == USE_ACTIVE) {
             npc = c;
             break;
         }
     }
     REQUIRE(npc);
 
-    npc.set_data(NPD_NOSLEEP, 0);
+    npc->no_sleep() = 0;
     npc.notify(NT_SEE, litan, 0, 0, 0);
-    CHECK(npc.data(NPD_NOSLEEP) != 0); /* alive: it noticed the player */
+    CHECK(npc->no_sleep() != 0); /* alive: it noticed the player */
 
     npc->flags |= CF_BODY;
-    npc.set_data(NPD_NOSLEEP, 0);
+    npc->no_sleep() = 0;
     struct character before = npc.rec();
     npc.notify(NT_SEE, litan, 0, 0, 0);
     CHECK(memcmp(&before, &npc.rec(), sizeof(before)) == 0);

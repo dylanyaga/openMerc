@@ -115,9 +115,9 @@ int spawn_penta_enemy(int in)
     }
     Character(cn)->flags &= ~CF_RESPAWN;
     Character(cn)->data[0] = in;
-    Character(cn)->data[NPD_RESTPOS] = XY2M(Item(in)->x, Item(in)->y);
-    Character(cn)->data[NPD_RANDWALK] = minutes(2);
-    Character(cn)->data[NPD_RANDWALKDIST] = 8;
+    Character(cn)->rest_pos() = XY2M(Item(in)->x, Item(in)->y);
+    Character(cn)->random_walk() = minutes(2);
+    Character(cn)->random_walk_distance() = 8;
     Character(cn)->dir = 1;
 
     if (!RANDOM(25)) {
@@ -144,7 +144,7 @@ void solved_pentagram(Character cn, int in)
     int bonus;
 
     bonus = (PentagramData(Item(in)).number() * PentagramData(Item(in)).number() * 3) / 7 + 1;
-    cn->data[CHD_PENTEXP] += bonus;
+    cn->pent_exp() += bonus;
 
     cn.log(0, "You solved the pentagram quest. Congratulations! You will get %d bonus experience points.\n", bonus);
     chlog(cn.nr(), "Solved pentagram quest");
@@ -160,9 +160,9 @@ void solved_pentagram(Character cn, int in)
             }
         }
 
-        if (co->data[CHD_PENTEXP]) {
-            co.give_exp(co->data[CHD_PENTEXP], 0, -1);
-            co->data[CHD_PENTEXP] = 0;
+        if (co->pent_exp()) {
+            co.give_exp(co->pent_exp(), 0, -1);
+            co->pent_exp() = 0;
         }
     }
 

@@ -144,10 +144,11 @@ static int treasure_chest_use(Character c, Item it)
 static int tomb_use(Character c, Item it)
 {
     Character body(TombData(it).body());
-    int owner = body.data(CHD_CORPSEOWNER);
+    int owner = body->corpse_owner();
 
     // prevent graverobbing by the unauthorized
-    if (owner && owner != c.nr() && !c.may_attack(Character(owner), 0) && Character(owner).data(CHD_ALLOW) != c.nr()) {
+    if (owner && owner != c.nr() && !c.may_attack(Character(owner), 0) &&
+        Character(owner)->allowed_looter() != c.nr()) {
         c.log(0,
               "This is %s's grave, not yours. "
               "You may only search it with %s permission.\n",

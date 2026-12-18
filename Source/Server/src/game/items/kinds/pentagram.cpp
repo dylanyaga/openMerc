@@ -145,7 +145,7 @@ int PentagramKind::use(Character c, Item it) const
             exp += (bv[n] * bv[n]) / 7 + 1;
         }
     }
-    c.set_data(CHD_PENTEXP, exp);
+    c->pent_exp() = exp;
     c.log(1,
           "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 "
           "pentagrammas count towards your experience bonus.\n",

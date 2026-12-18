@@ -115,8 +115,8 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
     REQUIRE(ban_list().size() == 1);
     CHECK(game().bans.is_banned((int)(addr ^ (7u << 24))));
 
-    world.chars[cn].data[CHD_NET1ST] = (int)(192 | (168 << 8) | (5 << 16));
-    world.chars[cn].data[CHD_NET1ST + 1] = (int)addr; /* already banned */
+    world.chars[cn].login_nets(0) = (int)(192 | (168 << 8) | (5 << 16));
+    world.chars[cn].login_nets(1) = (int)addr; /* already banned */
     CHECK(ban_character("Test", cn, msg) == 1);
     CHECK(ban_list().size() == 2); /* (saved by the storage with the next snapshot: test_globals_db) */
 

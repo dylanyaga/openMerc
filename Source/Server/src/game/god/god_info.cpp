@@ -74,30 +74,28 @@ void god_info(Character cn, Character co)
     }
     cn.log(2, "HP=%d/%d, End=%d/%d, Mana=%d/%d.\n", co->a_hp / 1000, co->hp[ST_TOTAL], co->a_end / 1000,
            co->end[ST_TOTAL], co->a_mana / 1000, co->mana[ST_TOTAL]);
-    cn.log(2, "Speed=%d. Gold=%d.%02dG (%d.%02dG).\n", co->speed, co->gold / 100, co->gold % 100,
-           co->data[CHD_BANK] / 100, co->data[CHD_BANK] % 100);
-    if (co.is_player() && co.is_purple() && co->data[CHD_ATTACKTIME]) {
-        if (cn.is_imp() &&
-            (Character(co.data(CHD_ATTACKVICT)).sane() && Character(co.data(CHD_ATTACKVICT)).is_player())) {
-            cn.log(0, "Last PvP attack: %s, against %s.\n", ago_string(globals()->ticker - co->data[CHD_ATTACKTIME]),
-                   Character(co->data[CHD_ATTACKVICT])->name);
+    cn.log(2, "Speed=%d. Gold=%d.%02dG (%d.%02dG).\n", co->speed, co->gold / 100, co->gold % 100, co->bank() / 100,
+           co->bank() % 100);
+    if (co.is_player() && co.is_purple() && co->attack_time()) {
+        if (cn.is_imp() && (Character(co->attack_victim()).sane() && Character(co->attack_victim()).is_player())) {
+            cn.log(0, "Last PvP attack: %s, against %s.\n", ago_string(globals()->ticker - co->attack_time()),
+                   Character(co->attack_victim())->name);
         } else {
-            cn.log(0, "Last PvP attack: %s.\n", ago_string(globals()->ticker - co->data[CHD_ATTACKTIME]));
+            cn.log(0, "Last PvP attack: %s.\n", ago_string(globals()->ticker - co->attack_time()));
         }
     }
     if (cn.is_imp() || cn.is_usurp()) {
         if (co.is_player()) {
-            cn.log(3, "Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank.\n", co->data[CHD_KILLS_BELOW],
-                   co->data[CHD_KILLS_AT], co->data[CHD_KILLS_ABOVE]);
-            cn.log(3, "Killed %d players outside arena, killed %d shopkeepers.\n", co->data[CHD_PLAYERKILLS],
-                   co->data[CHD_SHOPKILLS]);
+            cn.log(3, "Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank.\n", co->kills_below(),
+                   co->kills_at(), co->kills_above());
+            cn.log(3, "Killed %d players outside arena, killed %d shopkeepers.\n", co->player_kills(),
+                   co->shop_kills());
             cn.log(3, "BS: Killed %d NPCs below rank, %d NPCs at rank, %d NPCs above rank, %d candles returned.\n",
-                   co->data[CHD_BSKILLS_BELOW], co->data[CHD_BSKILLS_AT], co->data[CHD_BSKILLS_ABOVE],
-                   co->data[CHD_CANDLES]);
+                   co->bskills_below(), co->bskills_at(), co->bskills_above(), co->candles_returned());
         }
         cn.log(3, "Armor=%d, Weapon=%d. Alignment=%d.\n", co->armor, co->weapon, co->alignment);
-        cn.log(3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", co->data[CHD_GROUP], co.group_active(),
-               co->data[CHD_AWAKE], co->data[CHD_QUEUEDSPELLS]);
+        cn.log(3, "Group=%d (%d), Single Awake=%d, Spells=%d.\n", co->group(), co.group_active(), co->awake(),
+               co->queued_spells());
         cn.log(3, "Luck=%d, Gethit_Dam=%d.\n", co->luck, co->gethit_dam);
         cn.log(3, "Current Online Time: %dd %dh %dm %ds, Total Online Time: %dd %dh %dm %ds.\n",
                co->current_online_time / hours(24), co->current_online_time / hours(1) % 24,
@@ -105,8 +103,8 @@ void god_info(Character cn, Character co)
                co->total_online_time / hours(24), co->total_online_time / hours(1) % 24,
                co->total_online_time / minutes(1) % 60, co->total_online_time / (TICKS) % 60);
 
-        if ((co.sane() && !co.is_player()) && co->data[NPD_DIEAT]) {
-            t = co->data[NPD_DIEAT] - globals()->ticker;
+        if ((co.sane() && !co.is_player()) && co->die_at()) {
+            t = co->die_at() - globals()->ticker;
             t /= TICKS;
             cn.log(3, "Will self destruct in %dm %ds.\n", t / 60, t % 60);
         }
@@ -253,7 +251,7 @@ void god_who(Character cn)
         if (Character(n).is_player()) {
             continue;
         }
-        if (Character(n)->data[CHD_MASTER] != cn.nr()) {
+        if (Character(n)->master() != cn.nr()) {
             continue;
         }
         cn.log(3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
@@ -325,7 +323,7 @@ void user_who(Character cn)
                Character(n).is_purple() ? '*' : ' ', Character(n).has(CF_POH) ? '+' : ' ',
                Character(n).has(CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : Character(n).area_name(0));
     }
-    if ((gc = cn->data[CHD_COMPANION]) && Character(gc).sane()) {
+    if ((gc = cn->companion()) && Character(gc).sane()) {
         cn.log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, Character(gc)->name, int2str(Character(gc)->points_tot),
                Character(gc).area_name(0));
     }

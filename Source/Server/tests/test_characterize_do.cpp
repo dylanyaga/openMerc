@@ -127,7 +127,7 @@ struct Scene {
         for (int cn : {dorun, litan, npc, other_npc}) {
             world.chars[cn].flags &= ~(CF_GOD | CF_IMP | CF_STAFF | CF_INVISIBLE | CF_SHUTUP | CF_NOSHOUT | CF_USURP |
                                        CF_CREATOR | CF_GREATERGOD);
-            world.chars[cn].data[CHD_SAYCOUNT] = 0;
+            world.chars[cn].say_count() = 0;
             for (int n = 30; n < 59; n++) {
                 world.chars[cn].data[n] = 0;
             }
@@ -267,9 +267,9 @@ TEST_CASE("characterize: saying things")
                         }
                         world.chars[cn].a_mana = world.chars[cn].mana[ST_TOTAL] * hp_fill[r.next(4)];
                         const int says[] = {0, MAXSAY - CNTSAY, MAXSAY - CNTSAY + 1, MAXSAY};
-                        world.chars[cn].data[CHD_SAYCOUNT] = says[r.next(4)];
+                        world.chars[cn].say_count() = says[r.next(4)];
                         const int bad[] = {0, TICKS * 25, TICKS * 40, TICKS * 75};
-                        world.chars[cn].data[CHD_BADWORDS] = bad[r.next(4)];
+                        world.chars[cn].bad_words() = bad[r.next(4)];
                         int moved_from = 0;
                         if (variant == 2) {
                             /* under water, maybe with a blue pill among the spells */

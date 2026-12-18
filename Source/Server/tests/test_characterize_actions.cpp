@@ -378,7 +378,7 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             c.use_nr = 0;
             c.goto_x = c.goto_y = 0;
             if (cn != pa) {
-                c.data[CHD_AWAKE] = 0;
+                c.awake() = 0;
                 c.flags &= ~CF_NOSLEEP;
             }
             if (r.next(3) == 0) {

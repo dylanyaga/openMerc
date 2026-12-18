@@ -161,8 +161,8 @@ void init_world(unsigned int seed, int write_pidfile)
             continue;
         }
 
-        x = CharTemplate(n)->data[NPD_RESTPOS] % MAPX;
-        y = CharTemplate(n)->data[NPD_RESTPOS] / MAPX;
+        x = CharTemplate(n)->rest_pos() % MAPX;
+        y = CharTemplate(n)->rest_pos() / MAPX;
 
         if (!x && !y) {
             continue;
@@ -171,7 +171,7 @@ void init_world(unsigned int seed, int write_pidfile)
         if (abs(x - CharTemplate(n)->x) + abs(y - CharTemplate(n)->y) > 200) {
             xlog("RESET %d (%s): %d %d -> %d %d", n, CharTemplate(n)->name, CharTemplate(n)->x, CharTemplate(n)->y, x,
                  y);
-            CharTemplate(n)->data[NPD_RESTPOS] = XY2M(CharTemplate(n)->x, CharTemplate(n)->y);
+            CharTemplate(n)->rest_pos() = XY2M(CharTemplate(n)->x, CharTemplate(n)->y);
         }
     }
 

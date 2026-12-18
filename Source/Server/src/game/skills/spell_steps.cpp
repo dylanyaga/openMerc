@@ -31,7 +31,7 @@ int Character::player_or_ghost(Character co) const
     if (co.is_player()) {
         return 1;
     }
-    if (co->data[CHD_MASTER] == cn.nr()) {
+    if (co->master() == cn.nr()) {
         return 1;
     }
 

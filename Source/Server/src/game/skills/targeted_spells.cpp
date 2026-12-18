@@ -143,8 +143,8 @@ int BuffSpell::fill(Item it, Character c, int power) const
 bool light_opening(Character c)
 {
     if (c.is_player()) {
-        c->data[CHD_SAYCOUNT] += CNTSAY;
-        if (c.data(CHD_SAYCOUNT) > MAXSAY) {
+        c->say_count() += CNTSAY;
+        if (c->say_count() > MAXSAY) {
             c.log(0, "Oops, you're a bit too fast for me!\n");
             return false;
         }

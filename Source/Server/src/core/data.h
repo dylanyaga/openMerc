@@ -206,6 +206,7 @@ CHAR_FLAG_LIST(X)
 
 /* ch.data[] slot names: chardata.h */
 #include "core/chardata.h"
+#include "core/char_slots.h"
 #include "core/itemdrivers.h"
 #include "core/effects.h"
 
@@ -388,6 +389,30 @@ struct character {
     // driver data
     int data[MAXCHDATA];
     char text[MAXCHTEXT][160];
+
+    // the slots of data[] by name (core/char_slots.h)
+#define CHAR_SLOT_ACCESSOR(name, slot)                                                                                 \
+    int &name()                                                                                                        \
+    {                                                                                                                  \
+        return data[slot];                                                                                             \
+    }                                                                                                                  \
+    const int &name() const                                                                                            \
+    {                                                                                                                  \
+        return data[slot];                                                                                             \
+    }
+    CHAR_SLOTS(CHAR_SLOT_ACCESSOR)
+#undef CHAR_SLOT_ACCESSOR
+#define CHAR_SLOT_ARRAY_ACCESSOR(name, first, count)                                                                   \
+    int &name(int i)                                                                                                   \
+    {                                                                                                                  \
+        return data[first + i];                                                                                        \
+    }                                                                                                                  \
+    const int &name(int i) const                                                                                       \
+    {                                                                                                                  \
+        return data[first + i];                                                                                        \
+    }
+    CHAR_SLOT_ARRAYS(CHAR_SLOT_ARRAY_ACCESSOR)
+#undef CHAR_SLOT_ARRAY_ACCESSOR
 };
 
 /*********/

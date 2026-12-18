@@ -194,7 +194,7 @@ TEST_CASE("characterize: logging in")
             }
             world.chars[body].used = USE_ACTIVE;
             world.chars[body].flags = CF_BODY;
-            world.chars[body].data[CHD_CORPSEOWNER] = cn;
+            world.chars[body].corpse_owner() = cn;
         }
 
         /* the login: a Hello with a unique id and a password sometimes, a new character or an

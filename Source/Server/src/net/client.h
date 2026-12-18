@@ -51,14 +51,7 @@ struct cplayer {
 
     int mode; // 0 = slow, 1 = medium, 2 = fast
 
-    // character stats
-    // [0]=bare value, 0=unknown
-    // [1]=preset modifier, is race/npc dependend
-    // [2]=race specific maximum
-    // [3]=race specific difficulty to raise (0=not raisable, 1=easy ... 10=hard)
-    // [4]=dynamic modifier, depends on equipment and spells
-    // [5]=total value
-
+    // character stats, by StatPart (Common/sizes.h)
     unsigned char attrib[MAXATTRIB][STAT_PARTS];
 
     unsigned short hp[STAT_PARTS];

@@ -65,7 +65,7 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     ImGui::TextDisabled("chunk %02d-%02d", x / CHUNK, y / CHUNK);
     ImGui::Separator();
     ImGui::Text("floor sprite   %d", t.sprite);
-    ImGui::Text("object sprite  %d", t.fsprite);
+    ImGui::Text("fsprite         %d", t.fsprite);
     ImGui::Text("flags          0x%08x", t.flags);
     ImGui::TextWrapped("%s", t.flags ? flag_names(t.flags).c_str() : "(none)");
     auto zone = map.zones.find(t.zone);
@@ -220,7 +220,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                         }
                     }
                     const bool can_replace =
-                            b.sprite != nr && b.sprite > 0 && (layer == Layer::Floor || layer == Layer::Object);
+                            b.sprite != nr && b.sprite > 0 && (layer == Layer::Floor || layer == Layer::Fsprite);
                     char label[96];
 
                     snprintf(label, sizeof(label), "Replace every use with the brush sprite (%d)", b.sprite);
@@ -247,7 +247,7 @@ void tile_tooltip(const MapData &map, int x, int y)
 
     ImGui::BeginTooltip();
     ImGui::Text("%d, %d%s%s", x, y, where.empty() ? "" : "  ", where.c_str());
-    ImGui::Text("floor %d   object %d", t.sprite, t.fsprite);
+    ImGui::Text("floor %d   fsprite %d", t.sprite, t.fsprite);
     ImGui::Text("flags: %s", t.flags ? flag_names(t.flags).c_str() : "none");
     if (t.zone) {
         ImGui::Text("zone %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
@@ -291,10 +291,12 @@ bool toolbar(Editor &ed)
 
 bool world_layers(WorldLayer &layer)
 {
-    static const char *const NAMES[] = {"Floor", "Wall/Object", "Items", "NPCs"};
-    static const char *const WHAT[] = {"paint and select ground tiles", "paint and select walls and other objects",
-                                       "place, select and edit placed items (shows them)",
-                                       "place, select and edit NPCs (shows them)"};
+    static const char *const NAMES[] = {"Floor", "fsprite", "Items", "NPCs"};
+    static const char *const WHAT[] = {
+            "paint and select ground tiles",
+            "paint and select the tile's fsprite: walls, trees, objects. Torches and signs that look wall-mounted are "
+            "placed items drawn with an offset: find them in Items",
+            "place, select and edit placed items (shows them)", "place, select and edit NPCs (shows them)"};
     const WorldLayer before = layer;
 
     for (int i = 0; i < 4; i++) {
@@ -327,8 +329,8 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         b.pool.clear();
     }
     b.sprite = std::clamp(b.sprite, 0, 65535);
-    if (b.layer == Layer::Object) {
-        ImGui::TextDisabled("0 removes the object");
+    if (b.layer == Layer::Fsprite) {
+        ImGui::TextDisabled("0 removes the fsprite");
     } else {
         const GroundFamily *family = ground_family_of(b.sprite);
         const bool base = family && family->base == b.sprite;
@@ -363,7 +365,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     std::vector<int> numbers;
 
     if (!state.every_sprite) {
-        for (const SpriteUse &u : b.layer == Layer::Floor ? state.floors : state.objects) {
+        for (const SpriteUse &u : b.layer == Layer::Floor ? state.floors : state.fsprites) {
             numbers.push_back(u.sprite);
         }
     }
@@ -961,20 +963,20 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
 void select_options(SelectUi &ui, bool layers)
 {
     if (layers) {
-        /* four layers, any of them together; Floor and Wall/Object are the two parts of a tile */
+        /* four layers, any of them together; Floor and fsprite are the two parts of a tile */
         bool floor = ui.mask.tiles && (ui.mask.parts & PART_FLOOR),
-             object = ui.mask.tiles && (ui.mask.parts & PART_OBJECT);
+             object = ui.mask.tiles && (ui.mask.parts & PART_FSPRITE);
 
         ImGui::TextDisabled("selects");
         ImGui::SameLine();
         const bool a = ImGui::Checkbox("Floor##sel", &floor);
 
         ImGui::SameLine();
-        const bool b = ImGui::Checkbox("Wall/Object##sel", &object);
+        const bool b = ImGui::Checkbox("fsprite##sel", &object);
 
         if (a || b) {
             ui.mask.tiles = floor || object;
-            ui.mask.parts = (floor ? PART_FLOOR : 0u) | (object ? PART_OBJECT : 0u);
+            ui.mask.parts = (floor ? PART_FLOOR : 0u) | (object ? PART_FSPRITE : 0u);
             if (!ui.mask.tiles) {
                 ui.mask.parts = PART_FLOOR;
             }
@@ -1067,7 +1069,7 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
         ImGui::InputInt("##sobj", &object, 0);
         ImGui::SameLine();
         if (ImGui::Button("Set object")) {
-            ed.set_layer(sel, Layer::Object, std::clamp(object, 0, 65535));
+            ed.set_layer(sel, Layer::Fsprite, std::clamp(object, 0, 65535));
         }
     }
     if (!sel.tiles.empty() && ws == Workspace::Zones) {

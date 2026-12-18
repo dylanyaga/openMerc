@@ -63,8 +63,7 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
             kv.second.x, kv.second.y);
     }
     for (const auto &kv : no_object) {
-        add("object sprite " + std::to_string(kv.first) + " has no picture (" + std::to_string(kv.second.tiles) +
-                    " tiles)",
+        add("fsprite " + std::to_string(kv.first) + " has no picture (" + std::to_string(kv.second.tiles) + " tiles)",
             kv.second.x, kv.second.y);
     }
     for (const auto &kv : no_hidden) {

@@ -40,7 +40,7 @@ struct WorkspaceInfo {
     std::array<Tool, 8> tools; /* the tools it offers, in the order shown */
     int tool_count;
     bool uses_map;    /* false: the middle is a table editor, not the map */
-    Layer layer;      /* the layer its brush paints (Terrain: Floor or Object, chosen in its panel) */
+    Layer layer;      /* the layer its brush paints (Terrain: Floor or Fsprite, chosen in its panel) */
     SelectMask mask;  /* the layers and flags a selection takes when the workspace is entered */
     ViewOptions view; /* the overlays it starts with */
 };
@@ -52,7 +52,7 @@ bool workspace_named(const std::string &name, Workspace &out);
 bool workspace_has_tool(Workspace w, Tool t);
 /* the tool to have after entering w: the current one if w offers it, else w's first */
 Tool workspace_tool(Workspace w, Tool current);
-/* the brush layer to have in w: w's own, but Terrain keeps a Floor or Object choice */
+/* the brush layer to have in w: w's own, but Terrain keeps a Floor or Fsprite choice */
 Layer workspace_layer(Workspace w, Layer current);
 /* the workspaces that paint or select map tiles: a tile selection stays when moving between them */
 bool workspace_works_on_tiles(Workspace w);

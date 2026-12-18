@@ -62,11 +62,11 @@ void Editor::change(int x, int y, Tile t)
 
 void Brush::use_layer(Layer to)
 {
-    if ((to != Layer::Floor && to != Layer::Object) || to == remembered) {
+    if ((to != Layer::Floor && to != Layer::Fsprite) || to == remembered) {
         return;
     }
-    Memory &from = remembered == Layer::Floor ? floor_memory : object_memory;
-    Memory &into = to == Layer::Floor ? floor_memory : object_memory;
+    Memory &from = remembered == Layer::Floor ? floor_memory : fsprite_memory;
+    Memory &into = to == Layer::Floor ? floor_memory : fsprite_memory;
 
     from.sprite = sprite;
     from.pool = pool;
@@ -97,7 +97,7 @@ void Editor::paint_tile(int x, int y)
                                                               [this](int n) { return (int)(rng() % (unsigned)n); })
                                              : chosen);
         break;
-    case Layer::Object:
+    case Layer::Fsprite:
         t.fsprite = (uint16_t)chosen;
         break;
     case Layer::Zone:
@@ -196,7 +196,7 @@ bool Editor::fill(int x, int y, std::string &err)
             return t.flags >> brush.flag_bit & 1;
         case Layer::Floor:
             return t.sprite;
-        case Layer::Object:
+        case Layer::Fsprite:
             return t.fsprite;
         case Layer::Zone:
             return t.zone;
@@ -250,7 +250,7 @@ void Editor::pick(int x, int y)
         brush.sprite = t.sprite;
         brush.pool.clear();
         break;
-    case Layer::Object:
+    case Layer::Fsprite:
         brush.sprite = t.fsprite;
         brush.pool.clear();
         break;

@@ -429,7 +429,7 @@ TEST_CASE("editing: the pencil's square is centred and cut at the map's edge")
     MapData map;
     Editor ed(map);
 
-    ed.brush.layer = Layer::Object;
+    ed.brush.layer = Layer::Fsprite;
     ed.brush.sprite = 9;
     ed.brush.size = 3;
     ed.begin_stroke();
@@ -528,8 +528,8 @@ TEST_CASE("editing: a brush with several sprites picks among them, and each laye
     }
     CHECK(seen == std::set<int>{10, 11, 12});
     /* the other layer has its own choice: the floor's sprite is not painted as an object */
-    ed.brush.layer = Layer::Object;
-    ed.brush.use_layer(Layer::Object);
+    ed.brush.layer = Layer::Fsprite;
+    ed.brush.use_layer(Layer::Fsprite);
     CHECK(ed.brush.sprite == 0);
     CHECK(ed.brush.pool.empty());
     ed.brush.sprite = 500;
@@ -550,7 +550,7 @@ TEST_CASE("editing: the eyedropper takes the value of the current layer")
     ed.brush.layer = Layer::Floor;
     ed.pick(5, 5);
     CHECK(ed.brush.sprite == 40);
-    ed.brush.layer = Layer::Object;
+    ed.brush.layer = Layer::Fsprite;
     ed.pick(5, 5);
     CHECK(ed.brush.sprite == 41);
     ed.brush.layer = Layer::Zone;
@@ -716,15 +716,15 @@ TEST_CASE("sprite usage lists the sprites by how often the map uses them")
     map.tiles[1].sprite = 7;
     map.tiles[2].sprite = 3;
     map.tiles[3].fsprite = 9;
-    std::vector<SpriteUse> floors, objects;
+    std::vector<SpriteUse> floors, fsprites;
 
-    sprite_usage(map, floors, objects);
+    sprite_usage(map, floors, fsprites);
     REQUIRE(floors.size() == 2);
     CHECK(floors[0].sprite == 7);
     CHECK(floors[0].count == 2);
     CHECK(floors[1].sprite == 3);
-    REQUIRE(objects.size() == 1);
-    CHECK(objects[0].sprite == 9);
+    REQUIRE(fsprites.size() == 1);
+    CHECK(fsprites[0].sprite == 9);
 }
 
 TEST_CASE("the camera may rest on every tile of the map and not far outside it")
@@ -1371,7 +1371,7 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
     SelectMask mask;
 
     mask.items = mask.npcs = false;
-    mask.parts = PART_OBJECT;
+    mask.parts = PART_FSPRITE;
     std::string err;
 
     REQUIRE(ed.move_selection(sel, 1, 0, err, mask));
@@ -1395,7 +1395,7 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
     CHECK(map.at(11, 10).sprite == 11);
 }
 
-TEST_CASE("a rectangle with only Wall/Object checked takes just the tiles that have one")
+TEST_CASE("a rectangle with only fsprite checked takes just the tiles that have one")
 {
     MapData map;
     std::string err;
@@ -1408,12 +1408,12 @@ TEST_CASE("a rectangle with only Wall/Object checked takes just the tiles that h
     SelectMask mask;
 
     mask.items = mask.npcs = false;
-    mask.parts = PART_OBJECT;
+    mask.parts = PART_FSPRITE;
     Selection s = ed.select_rect(20, 20, 21, 20, mask);
 
     CHECK(s.tiles.size() == 1);
     CHECK(s.tiles.count(21 + 20 * MAP_SIZE) == 1);
-    mask.parts = PART_FLOOR | PART_OBJECT; /* both checked: every tile */
+    mask.parts = PART_FLOOR | PART_FSPRITE; /* both checked: every tile */
     CHECK(ed.select_rect(20, 20, 21, 20, mask).tiles.size() == 2);
     mask.parts = PART_FLOOR;
     CHECK(ed.select_rect(20, 20, 21, 20, mask).tiles.size() == 2);
@@ -2263,7 +2263,7 @@ TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switchi
     /* the layer belongs to the workspace, but Terrain keeps a floor or object choice */
     CHECK(workspace_layer(Workspace::Flags, Layer::Floor) == Layer::Flags);
     CHECK(workspace_layer(Workspace::Zones, Layer::Flags) == Layer::Zone);
-    CHECK(workspace_layer(Workspace::Terrain, Layer::Object) == Layer::Object);
+    CHECK(workspace_layer(Workspace::Terrain, Layer::Fsprite) == Layer::Fsprite);
     CHECK(workspace_layer(Workspace::Terrain, Layer::Flags) == Layer::Floor);
     /* each shows what its work needs */
     CHECK(workspace_has_tool(Workspace::Areas, Tool::Area));

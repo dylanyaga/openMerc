@@ -35,7 +35,7 @@ std::string flag_names(uint32_t flags);
 /* a tree (it stays when the walls are hidden: it blocks sight, but is no wall) */
 bool is_tree_sprite(int sprite);
 
-/* the object sprite of a tile is a wall for hiding: it blocks sight and is no tree */
+/* the fsprite of a tile is a wall for hiding: it blocks sight and is no tree */
 bool is_wall(int object_sprite, uint32_t tile_flags);
 /* the low sprite the game draws for a wall when walls are hidden (F6): the sprite after it */
 inline int hidden_wall_sprite(int wall_sprite)

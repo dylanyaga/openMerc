@@ -142,6 +142,6 @@ struct SpriteUse {
     int sprite;
     int count;
 };
-void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &objects);
+void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &fsprites);
 
 #endif

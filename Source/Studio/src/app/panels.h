@@ -26,13 +26,13 @@
 #include "world/map_data.h"
 
 struct PanelState {
-    bool every_sprite = false;              /* the sprite grid shows every sprite, not the map's own */
-    std::vector<SpriteUse> floors, objects; /* the map's sprites by use */
-    std::vector<int> all;                   /* the sprites a tile or an item uses: what the map editor offers */
-    std::vector<int> item_sprites;          /* the sprites used or kept for new ones: the item editor */
-    std::vector<int> everything;            /* every sprite but the characters': on request */
-    int scroll_to = -1;                     /* a sprite the grid scrolls to (after the eyedropper) */
-    Selection *selection = nullptr;         /* where the picker's "select every tile that uses it" puts its answer */
+    bool every_sprite = false;               /* the sprite grid shows every sprite, not the map's own */
+    std::vector<SpriteUse> floors, fsprites; /* the map's sprites by use */
+    std::vector<int> all;                    /* the sprites a tile or an item uses: what the map editor offers */
+    std::vector<int> item_sprites;           /* the sprites used or kept for new ones: the item editor */
+    std::vector<int> everything;             /* every sprite but the characters': on request */
+    int scroll_to = -1;                      /* a sprite the grid scrolls to (after the eyedropper) */
+    Selection *selection = nullptr;          /* where the picker's "select every tile that uses it" puts its answer */
 };
 
 enum class Workspace;
@@ -72,7 +72,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
 /* what the World workspace works on: the ground, the walls and objects, the placed items, the NPCs */
 enum class WorldLayer {
     Floor,
-    Wall,
+    Fsprite,
     Items,
     Npcs
 };

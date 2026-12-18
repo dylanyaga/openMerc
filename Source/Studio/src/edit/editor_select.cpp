@@ -23,13 +23,13 @@ bool passes(const Tile &t, const SelectMask &mask)
     return !mask.flags || (t.flags & mask.flags) != 0;
 }
 
-/* whether the tile itself is taken: with only Wall/Object checked, a tile joins only when it has one */
+/* whether the tile itself is taken: with only fsprite checked, a tile joins only when it has one */
 bool takes_tile(const Tile &t, const SelectMask &mask)
 {
     if (!mask.tiles) {
         return false;
     }
-    return (mask.parts & PART_FLOOR) || !(mask.parts & PART_OBJECT) || t.fsprite != 0;
+    return (mask.parts & PART_FLOOR) || !(mask.parts & PART_FSPRITE) || t.fsprite != 0;
 }
 
 } // namespace
@@ -67,7 +67,7 @@ Selection Editor::select_sprite(int nr, Layer layer, const SelectMask &mask) con
 {
     Selection s;
 
-    if (nr <= 0 || (layer != Layer::Floor && layer != Layer::Object)) {
+    if (nr <= 0 || (layer != Layer::Floor && layer != Layer::Fsprite)) {
         return s;
     }
     for (int y = 0; y < MAP_SIZE; y++) {
@@ -209,7 +209,7 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
         case Layer::Floor:
             t.sprite = (uint16_t)value;
             break;
-        case Layer::Object:
+        case Layer::Fsprite:
             t.fsprite = (uint16_t)value;
             break;
         case Layer::Zone:

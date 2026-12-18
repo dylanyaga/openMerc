@@ -22,7 +22,7 @@ ViewOptions preset(bool floors, bool objects, bool items, bool npcs)
     ViewOptions o;
 
     o.show_floors = floors;
-    o.show_objects = objects;
+    o.show_fsprites = objects;
     o.show_items = items;
     o.show_npcs = npcs;
     return o;
@@ -147,7 +147,7 @@ Tool workspace_tool(Workspace w, Tool current)
 Layer workspace_layer(Workspace w, Layer current)
 {
     if (w == Workspace::Terrain) {
-        return current == Layer::Object ? Layer::Object : Layer::Floor;
+        return current == Layer::Fsprite ? Layer::Fsprite : Layer::Floor;
     }
     return workspace_info(w).layer;
 }

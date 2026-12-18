@@ -10,7 +10,7 @@ you changed.
 
 ## What you can edit
 
-- **Terrain and walls**: floor and object sprites, with pencil, rectangle, fill, pick and copy/paste of whole regions.
+- **Terrain and walls**: floor sprites and fsprites (the tile's second sprite: walls, trees, objects), with pencil, rectangle, fill, pick and copy/paste of whole regions.
 - **Flags**: the movement, sight, indoors and other flags of tiles, one flag across many tiles at once.
 - **Zones**: the weather zones painted on the map, their effects and each season's weather.
 - **Areas**: the named regions the game announces ("in the Temple of Skua").
@@ -167,7 +167,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | Rectangle | drag |
 | Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
 | Flags | sets or clears one flag bit on the tiles; that flag is tinted on the map while you paint |
-| Object with sprite 0 | removes the object |
+| fsprite 0 | removes the fsprite |
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (the rule of the game's build mode, `Common/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, recipes; a chunk that became empty loses its file) |
@@ -218,7 +218,7 @@ writes its template file.
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's object sprite and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Items workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's fsprite and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Items workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 A new picture becomes a sprite in the item form: "sprite 0..." (or the sprite button) opens the chooser, which starts with
 "Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
 34768 to 65535 are kept for sprites made later) and press "Import and use

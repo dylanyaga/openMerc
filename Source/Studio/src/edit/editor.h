@@ -38,7 +38,7 @@ enum class Tool {
 enum class Layer {
     Flags,
     Floor,
-    Object,
+    Fsprite,
     Zone
 };
 
@@ -48,7 +48,7 @@ struct Brush {
     int size = 1;        /* the pencil's square side, 1..9 */
     int flag_bit = 0;    /* the flag painted */
     bool flag_on = true; /* set the bit (false: clear it) */
-    int sprite = 0;      /* the value for Floor and Object (0 on Object removes it) */
+    int sprite = 0;      /* the value for Floor and Fsprite (0 on Fsprite removes it) */
     int zone = 0;
     bool variants =
             true; /* a ground sprite that has variants (grass, street...) puts down one of them, as build mode does */
@@ -61,7 +61,7 @@ struct Brush {
         int sprite = 0;
         std::vector<int> pool;
     };
-    Memory floor_memory, object_memory;
+    Memory floor_memory, fsprite_memory;
     Layer remembered = Layer::Floor; /* which of the two `sprite` and `pool` belong to now */
     void use_layer(Layer to);
 };
@@ -111,12 +111,12 @@ struct Step {
    make it block the way and the sight) and the rest (the other flags and the zone) */
 enum TilePart : unsigned {
     PART_FLOOR = 1,
-    PART_OBJECT = 2,
+    PART_FSPRITE = 2,
     PART_REST = 4,
     PART_ALL = 7
 };
 /* the flags a wall or object carries with it */
-constexpr uint32_t OBJECT_FLAGS = 3; /* MOVEBLOCK | SIGHTBLOCK */
+constexpr uint32_t FSPRITE_FLAGS = 3; /* MOVEBLOCK | SIGHTBLOCK */
 
 struct SelectMask {
     bool tiles = true, items = true, npcs = true;
@@ -213,7 +213,7 @@ class Editor {
     /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y) */
     int add_item(int tmpl, int x, int y, std::string &err);
     /* A template is a fixture (a wall, a tree, a table) when nobody can take, look at or use it: build mode makes it the
-       tile's object sprite and blocking flags and no item. */
+       tile's fsprite and blocking flags and no item. */
     static bool is_fixture(const ItemTemplate &t);
     /* Places template tmpl on tile (x, y) as build mode does: a fixture becomes the tile's object (with the template's
        blocking flags), anything else a placed item. `item` gets the new item's index, or -1 for a fixture. */
@@ -291,7 +291,7 @@ class Editor {
     Selection select_rect(int x0, int y0, int x1, int y1, const SelectMask &mask) const;
     /* the one tile, its first item and its NPC */
     Selection select_at(int x, int y, const SelectMask &mask) const;
-    /* every tile whose floor (Layer::Floor) or object (Layer::Object) is sprite `nr` */
+    /* every tile whose floor (Layer::Floor) or object (Layer::Fsprite) is sprite `nr` */
     Selection select_sprite(int nr, Layer layer, const SelectMask &mask) const;
     /* changes every floor or object `from` to `to`, as one undo step; the number of tiles changed */
     int replace_sprite(Layer layer, int from, int to);
@@ -300,7 +300,7 @@ class Editor {
     static void combine(Selection &into, const Selection &other, SelectMode mode);
     /* changes to everything selected, each one undo step; the number of tiles, items or NPCs changed */
     int edit_flags(const Selection &sel, uint32_t bits, FlagAction action);
-    int set_layer(const Selection &sel, Layer layer, int value); /* Floor, Object or Zone */
+    int set_layer(const Selection &sel, Layer layer, int value); /* Floor, Fsprite or Zone */
     int delete_selected_items(const Selection &sel);
     int take_off_selected_npcs(const Selection &sel);
 

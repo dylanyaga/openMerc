@@ -181,7 +181,7 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
         } else if (b.layer == Layer::Zone) {
             snprintf(buf, sizeof(buf), "  -  zone %d", b.zone);
         } else {
-            snprintf(buf, sizeof(buf), "  -  %s %d", b.layer == Layer::Floor ? "floor" : "object", b.sprite);
+            snprintf(buf, sizeof(buf), "  -  %s %d", b.layer == Layer::Floor ? "floor" : "fsprite", b.sprite);
         }
         s += buf;
         if (b.tool == Tool::Pencil && b.size > 1) {
@@ -219,7 +219,7 @@ void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, co
         ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", mode.c_str());
         toggle("Floors", o.show_floors, "draw the floors");
         ImGui::SameLine();
-        toggle("Wall/Object", o.show_objects, "draw the walls, trees and other objects (off: none of them)");
+        toggle("fsprite", o.show_fsprites, "draw the fsprites: walls, trees and other objects (off: none of them)");
         ImGui::SameLine();
         toggle("Items", o.show_items, "draw the placed items");
         ImGui::SameLine();

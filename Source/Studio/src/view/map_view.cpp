@@ -169,7 +169,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
             hover_x = cursor_x = tx;
             hover_y = cursor_y = ty;
             if (pointing != Pointing::Tile && pointing != Pointing::Pointer && !showing_overview()) {
-                find_object_under(mouse, mid);
+                find_fsprite_under(mouse, mid);
             }
             if (select_on_click && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
                 ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x == 0 && !dragging) {
@@ -182,7 +182,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
 
 /* the sprite the cursor is on, of the kind `pointing` asks for: of the tiles around the one under the cursor, those
    whose sprite covers the cursor with an opaque pixel; the one the map draws last (in front) wins */
-void MapView::find_object_under(Vec mouse, Vec mid)
+void MapView::find_fsprite_under(Vec mouse, Vec mid)
 {
     const double z = camera.zoom;
     int best_x = -1, best_y = -1;
@@ -197,8 +197,8 @@ void MapView::find_object_under(Vec mouse, Vec mid)
             const Tile &t = map.at(x, y);
             int nr = 0;
 
-            if (pointing == Pointing::Walls) {
-                nr = options.show_objects ? t.fsprite : 0;
+            if (pointing == Pointing::Fsprite) {
+                nr = options.show_fsprites ? t.fsprite : 0;
                 if (nr && options.hide_walls && is_wall(nr, t.flags)) {
                     nr = hidden_wall_sprite(nr);
                 }
@@ -336,7 +336,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 if (pass == 0) {
                     nr = options.show_floors ? nr : 0;
                 } else if (nr) { /* the tile's object, unless hidden; an item shows only where there is none */
-                    if (!options.show_objects) {
+                    if (!options.show_fsprites) {
                         nr = 0;
                     } else if (options.hide_walls && is_wall(nr, t.flags)) {
                         nr = hidden_wall_sprite(nr); /* the game draws object + 1 when it hides walls */

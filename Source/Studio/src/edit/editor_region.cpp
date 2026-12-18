@@ -80,12 +80,12 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
                     if (c.parts & PART_FLOOR) {
                         left.sprite = 0;
                     }
-                    if (c.parts & PART_OBJECT) {
+                    if (c.parts & PART_FSPRITE) {
                         left.fsprite = 0;
-                        left.flags &= ~OBJECT_FLAGS;
+                        left.flags &= ~FSPRITE_FLAGS;
                     }
                     if (c.parts & PART_REST) {
-                        left.flags &= OBJECT_FLAGS; /* a wall that stays keeps its blocking flags */
+                        left.flags &= FSPRITE_FLAGS; /* a wall that stays keeps its blocking flags */
                         left.zone = 0;
                     }
                 }
@@ -148,12 +148,12 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
                     if (clip.parts & PART_FLOOR) {
                         there.sprite = from.sprite;
                     }
-                    if (clip.parts & PART_OBJECT) {
+                    if (clip.parts & PART_FSPRITE) {
                         there.fsprite = from.fsprite;
-                        there.flags = (there.flags & ~OBJECT_FLAGS) | (from.flags & OBJECT_FLAGS);
+                        there.flags = (there.flags & ~FSPRITE_FLAGS) | (from.flags & FSPRITE_FLAGS);
                     }
                     if (clip.parts & PART_REST) {
-                        there.flags = (there.flags & OBJECT_FLAGS) | (from.flags & ~OBJECT_FLAGS);
+                        there.flags = (there.flags & FSPRITE_FLAGS) | (from.flags & ~FSPRITE_FLAGS);
                         there.zone = from.zone;
                     }
                     change(tx, ty, there);

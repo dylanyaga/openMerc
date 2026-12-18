@@ -306,7 +306,7 @@ int main(int argc, char **argv)
         const std::string icons_dir = find_folder("../../icons", "icons");
         icons.load(renderer, icons_dir);
         overview.start(map, files);
-        sprite_usage(map, panels.floors, panels.objects);
+        sprite_usage(map, panels.floors, panels.fsprites);
         SpriteKinds kinds;
 
         kinds.build(map);
@@ -350,9 +350,9 @@ int main(int argc, char **argv)
         if (!opt.tool.empty()) { /* --tool and --layer: for pictures */
             editor.brush.tool = opt.tool == "pencil" ? Tool::Pencil : opt.tool == "item" ? Tool::Item : Tool::Rect;
             editor.brush.zone = opt.zone;
-            editor.brush.layer = opt.layer == "floor"    ? Layer::Floor
-                                 : opt.layer == "object" ? Layer::Object
-                                                         : Layer::Flags;
+            editor.brush.layer = opt.layer == "floor"                              ? Layer::Floor
+                                 : opt.layer == "fsprite" || opt.layer == "object" ? Layer::Fsprite
+                                                                                   : Layer::Flags;
             editor.brush.tool = workspace_tool(workspace, editor.brush.tool);
             if (opt.brush_sprite >= 0) {
                 editor.brush.sprite = opt.brush_sprite;
@@ -377,13 +377,13 @@ int main(int argc, char **argv)
         std::string message;
         auto apply_world_mask = [&]() { /* what a selection takes in the World workspace follows its layer */
                                         sel_ui.mask.tiles =
-                                                world_layer == WorldLayer::Floor || world_layer == WorldLayer::Wall;
+                                                world_layer == WorldLayer::Floor || world_layer == WorldLayer::Fsprite;
                                         sel_ui.mask.items = world_layer == WorldLayer::Items;
                                         sel_ui.mask.npcs = world_layer == WorldLayer::Npcs;
                                         /* with a layer chosen, copy, cut, paste and a drag take that layer of the tile and leave the rest */
-                                        sel_ui.mask.parts = world_layer == WorldLayer::Floor  ? PART_FLOOR
-                                                            : world_layer == WorldLayer::Wall ? PART_OBJECT
-                                                                                              : PART_ALL;
+                                        sel_ui.mask.parts = world_layer == WorldLayer::Floor     ? PART_FLOOR
+                                                            : world_layer == WorldLayer::Fsprite ? PART_FSPRITE
+                                                                                                 : PART_ALL;
         };
         if (workspace == Workspace::Terrain) {
             apply_world_mask();
@@ -455,7 +455,7 @@ int main(int argc, char **argv)
                 npc_ui = NpcUi();
                 region = {};
                 overview.start(map, files);
-                sprite_usage(map, panels.floors, panels.objects);
+                sprite_usage(map, panels.floors, panels.fsprites);
                 kinds.build(map);
                 panels.all = kinds.used(files.all());
                 panels.item_sprites = kinds.usable(files.all());
@@ -585,7 +585,7 @@ int main(int argc, char **argv)
                     ImGui::MenuItem("Light radius", "O", &view.options.light_radius);
                     ImGui::MenuItem("NPCs", "C", &view.options.show_npcs);
                     ImGui::MenuItem("Floors", nullptr, &view.options.show_floors);
-                    ImGui::MenuItem("Wall/Object", nullptr, &view.options.show_objects);
+                    ImGui::MenuItem("fsprite", nullptr, &view.options.show_fsprites);
                     ImGui::MenuItem("Items", nullptr, &view.options.show_items);
                     if (ImGui::MenuItem("Flag colours", "L")) {
                         enter(Workspace::Flags);
@@ -678,8 +678,8 @@ int main(int argc, char **argv)
 
             if (workspace == Workspace::Terrain) {
                 /* the World layer decides what the brush paints, what a click selects and what is shown */
-                if (world_layer == WorldLayer::Floor || world_layer == WorldLayer::Wall) {
-                    brush.layer = world_layer == WorldLayer::Floor ? Layer::Floor : Layer::Object;
+                if (world_layer == WorldLayer::Floor || world_layer == WorldLayer::Fsprite) {
+                    brush.layer = world_layer == WorldLayer::Floor ? Layer::Floor : Layer::Fsprite;
                 } else {
                     brush.layer = workspace_layer(workspace, brush.layer);
                     if (brush.tool == Tool::Pencil || brush.tool == Tool::Rect || brush.tool == Tool::Fill ||
@@ -1259,13 +1259,13 @@ int main(int argc, char **argv)
                 dragging_something) { /* a grab shows its ghost and target, not a tile */
                 view.pointing = MapView::Pointing::Pointer;
             } else if ((select_tool || item_tool || region_tool || wand_tool) && !dragging_something) {
-                const bool walls = workspace == Workspace::Terrain && world_layer == WorldLayer::Wall;
+                const bool walls = workspace == Workspace::Terrain && world_layer == WorldLayer::Fsprite;
                 const bool items = workspace == Workspace::Items ||
                                    (workspace == Workspace::Terrain && world_layer == WorldLayer::Items);
                 const bool npcs = workspace == Workspace::Npcs ||
                                   (workspace == Workspace::Terrain && world_layer == WorldLayer::Npcs);
 
-                view.pointing = walls   ? MapView::Pointing::Walls
+                view.pointing = walls   ? MapView::Pointing::Fsprite
                                 : items ? MapView::Pointing::Items
                                 : npcs  ? MapView::Pointing::Npcs
                                         : MapView::Pointing::Tile;
@@ -1478,7 +1478,7 @@ int main(int argc, char **argv)
                     int shown = 0;
 
                     if (dx || dy) { /* the grabbed floor and objects, where they would land */
-                        for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_OBJECT}) {
+                        for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_FSPRITE}) {
                             int n = 0;
 
                             for (int t : tile_drag.sel.tiles) {
@@ -1803,7 +1803,7 @@ int main(int argc, char **argv)
                     if (region.moving && (dx || dy) && sel_ui.mask.tiles) { /* the rectangle's ground where it lands */
                         int n = 0;
 
-                        for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_OBJECT}) {
+                        for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_FSPRITE}) {
                             for (int y = std::min(region.y0, region.y1); y <= std::max(region.y0, region.y1); y++) {
                                 for (int x = std::min(region.x0, region.x1); x <= std::max(region.x0, region.x1); x++) {
                                     const Tile &from = map.at(x, y);

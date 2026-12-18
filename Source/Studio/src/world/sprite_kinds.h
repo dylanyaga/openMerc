@@ -41,6 +41,8 @@ class SpriteKinds {
     std::vector<int> used(const std::vector<int> &all) const;
     /* Used and Spare: what a new item may look like */
     std::vector<int> usable(const std::vector<int> &all) const;
+    /* only the Spare ones: the numbers kept for sprites made later that nothing uses yet */
+    std::vector<int> spare(const std::vector<int> &all) const;
     /* everything but the characters' sheets */
     std::vector<int> not_character(const std::vector<int> &all) const;
 

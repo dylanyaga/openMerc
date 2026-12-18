@@ -201,6 +201,9 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
 {
     int n = 0;
 
+    if (!sprite_fits(layer, value)) {
+        return 0;
+    }
     current = Step();
     for (int i : sel.tiles) {
         Tile t = map.tiles[(size_t)i];

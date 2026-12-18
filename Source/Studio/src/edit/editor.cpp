@@ -69,10 +69,7 @@ void Brush::use_layer(Layer to)
     Memory &into = to == Layer::Floor ? floor_memory : fsprite_memory;
 
     from.sprite = sprite;
-    from.pool = pool;
     sprite = into.sprite;
-    pool = into.pool;
-    pool_anchor = -1;
     remembered = to;
 }
 
@@ -82,7 +79,11 @@ void Editor::paint_tile(int x, int y)
         return;
     }
     Tile t = map.at(x, y);
-    const int chosen = brush.pool.size() > 1 ? brush.pool[rng() % brush.pool.size()] : brush.sprite;
+    const int chosen = brush.sprite;
+
+    if ((brush.layer == Layer::Floor || brush.layer == Layer::Fsprite) && !sprite_fits(brush.layer, chosen)) {
+        return; /* a wall is no floor and a floor is no wall */
+    }
 
     switch (brush.layer) {
     case Layer::Flags:
@@ -109,7 +110,7 @@ void Editor::paint_tile(int x, int y)
 
 void Editor::apply_brush(int x, int y)
 {
-    const int n = std::clamp(brush.size, 1, 9);
+    const int n = std::clamp(brush.size, 1, Brush::MAX_SIZE);
 
     for (int dy = -(n - 1) / 2; dy <= n / 2; dy++) {
         for (int dx = -(n - 1) / 2; dx <= n / 2; dx++) {
@@ -236,6 +237,23 @@ bool Editor::fill(int x, int y, std::string &err)
     return true;
 }
 
+bool Editor::sprite_fits(Layer layer, int sprite) const
+{
+    if (sprite <= 0 || sprite > 65535 || (layer != Layer::Floor && layer != Layer::Fsprite)) {
+        return true;
+    }
+    if (usage.empty()) {
+        usage.assign(65536, 0);
+        for (const Tile &t : map.tiles) {
+            usage[t.sprite] |= 1;
+            usage[t.fsprite] |= 2;
+        }
+    }
+    const unsigned char u = usage[(size_t)sprite];
+
+    return layer == Layer::Floor ? !(u & 2) || (u & 1) : !(u & 1) || (u & 2);
+}
+
 void Editor::pick(int x, int y)
 {
     if (!MapData::inside(x, y)) {
@@ -248,11 +266,9 @@ void Editor::pick(int x, int y)
         break; /* a flag is chosen by name */
     case Layer::Floor:
         brush.sprite = t.sprite;
-        brush.pool.clear();
         break;
     case Layer::Fsprite:
         brush.sprite = t.fsprite;
-        brush.pool.clear();
         break;
     case Layer::Zone:
         brush.zone = t.zone;
@@ -1340,6 +1356,7 @@ bool Editor::save(const std::string &dir, std::string &err, int &written)
 
 void Editor::reset()
 {
+    usage.clear();
     std::fill(dirty_chunk.begin(), dirty_chunk.end(), false);
     dirty_count = 0;
     dirty_items.clear();

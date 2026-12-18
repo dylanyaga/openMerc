@@ -30,6 +30,7 @@ struct PanelState {
     std::vector<SpriteUse> floors, fsprites; /* the map's sprites by use */
     std::vector<int> all;                    /* the sprites a tile or an item uses: what the map editor offers */
     std::vector<int> item_sprites;           /* the sprites used or kept for new ones: the item editor */
+    std::vector<int> spare;                  /* the new (imported) sprites nothing uses yet: they fit both tabs */
     std::vector<int> everything;             /* every sprite but the characters': on request */
     int scroll_to = -1;                      /* a sprite the grid scrolls to (after the eyedropper) */
     Selection *selection = nullptr;          /* where the picker's "select every tile that uses it" puts its answer */
@@ -74,8 +75,8 @@ enum class WorldLayer {
     Floor,
     Fsprite
 };
-/* the two buttons that choose it; true when the choice changed */
-bool world_layers(WorldLayer &layer);
+/* the Floors / fsprite tabs; `switch_tab` (the Tab key) goes to the other one. True when the choice changed */
+bool world_layers(WorldLayer &layer, bool switch_tab = false);
 
 /* the left panel of each workspace below its tools */
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);

@@ -267,7 +267,7 @@ int main(int argc, char **argv)
                                     store.forget(nr);
                                     overview.forget_sprite(nr);
                                     for (std::vector<int> *list :
-                                         {&panels.item_sprites, &panels.all, &panels.everything}) {
+                                         {&panels.item_sprites, &panels.all, &panels.everything, &panels.spare}) {
                                         list->insert(std::lower_bound(list->begin(), list->end(), nr), nr);
                                     }
                                 },
@@ -314,6 +314,7 @@ int main(int argc, char **argv)
         kinds.build(map);
         panels.all = kinds.used(files.all());
         panels.item_sprites = kinds.usable(files.all());
+        panels.spare = kinds.spare(files.all());
         panels.everything = kinds.not_character(files.all());
         home_tile(map, home_x, home_y);
         view.selected_tiles = &sel_ui.sel.tiles;
@@ -462,6 +463,7 @@ int main(int argc, char **argv)
                 kinds.build(map);
                 panels.all = kinds.used(files.all());
                 panels.item_sprites = kinds.usable(files.all());
+                panels.spare = kinds.spare(files.all());
                 panels.everything = kinds.not_character(files.all());
                 say("reloaded");
             } else {
@@ -530,6 +532,9 @@ int main(int argc, char **argv)
             const float menu_h = ImGui::GetFrameHeight(), bar_h = ImGui::GetFrameHeight() + 6;
             Brush &brush = editor.brush;
             const bool typing = io.WantTextInput;
+            /* Tab switches the Terrain Builder between its Floors and fsprite tabs */
+            const bool tab_key = !typing && !io.KeyCtrl && !io.KeyShift && workspace == Workspace::Terrain &&
+                                 ImGui::IsKeyPressed(ImGuiKey_Tab, false);
 
             if (quit_asked) {
                 request(Pending::Quit);
@@ -821,7 +826,7 @@ int main(int argc, char **argv)
 
                 switch (workspace) {
                 case Workspace::Terrain:
-                    world_layers(world_layer);
+                    world_layers(world_layer, tab_key);
                     ImGui::Separator();
                     if (selecting) { /* a click or a rectangle takes the tab's part of the tiles */
                         select_options(sel_ui, false);

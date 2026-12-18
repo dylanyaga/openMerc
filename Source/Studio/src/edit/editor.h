@@ -45,24 +45,22 @@ enum class Layer {
 struct Brush {
     Tool tool = Tool::Select;
     Layer layer = Layer::Flags;
-    int size = 1;        /* the pencil's square side, 1..9 */
+    int size = 1;        /* the pencil's square side, 1..5 */
     int flag_bit = 0;    /* the flag painted */
     bool flag_on = true; /* set the bit (false: clear it) */
     int sprite = 0;      /* the value for Floor and Fsprite (0 on Fsprite removes it) */
     int zone = 0;
     bool variants =
             true; /* a ground sprite that has variants (grass, street...) puts down one of them, as build mode does */
-    std::vector<int> pool; /* several sprites chosen with Ctrl or Shift: each tile gets one of them at random */
-    int pool_anchor = -1;  /* the sprite a Shift-click counts the range from */
 
-    /* the floor and the object layer each remember their own sprite choice, so changing the layer never paints the
+    /* the floor and the fsprite layer each remember their own sprite choice, so changing the layer never paints the
        other layer's sprite number */
     struct Memory {
         int sprite = 0;
-        std::vector<int> pool;
     };
     Memory floor_memory, fsprite_memory;
-    Layer remembered = Layer::Floor; /* which of the two `sprite` and `pool` belong to now */
+    Layer remembered = Layer::Floor; /* which of the two `sprite` belongs to now */
+    static constexpr int MAX_SIZE = 5;
     void use_layer(Layer to);
 };
 
@@ -301,6 +299,9 @@ class Editor {
     /* changes to everything selected, each one undo step; the number of tiles, items or NPCs changed */
     int edit_flags(const Selection &sel, uint32_t bits, FlagAction action);
     int set_layer(const Selection &sel, Layer layer, int value); /* Floor, Fsprite or Zone */
+    /* whether a sprite may go on the layer: one the map only ever uses as a floor is no fsprite and the other way round
+       (0 and sprites nothing uses yet, such as new imports, fit both); painting and filling refuse what does not fit */
+    bool sprite_fits(Layer layer, int sprite) const;
     int delete_selected_items(const Selection &sel);
     int take_off_selected_npcs(const Selection &sel);
 
@@ -367,6 +368,8 @@ class Editor {
     bool in_stroke = false;
     int last_x = -1, last_y = -1;
     std::mt19937 rng{1};
+    mutable std::vector<unsigned char>
+            usage; /* by sprite: bit 1 used as a floor, bit 2 as an fsprite; empty = not built */
 
     void change(int x, int y, Tile t);
     void apply_brush(int x, int y); /* the square around (x, y) */

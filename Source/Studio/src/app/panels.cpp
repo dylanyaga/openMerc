@@ -103,20 +103,6 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
     const int rows = ((int)list.size() + columns - 1) / columns;
     ImGuiListClipper clip;
 
-    if (b.pool.size() > 1) {
-        ImGui::Text("brush: %d sprites at random", (int)b.pool.size());
-    } else {
-        ImGui::Text("brush sprite %d", b.sprite);
-    }
-    {
-        ImGui::SameLine();
-        ImGui::TextDisabled("(?)");
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Ctrl+click adds or removes a sprite, Shift+click takes the range from the last click:\n"
-                              "the pencil, rectangle and fill then put down one of them at random on every tile");
-        }
-    }
-    ImGui::SameLine();
     sprite_zoom_slider();
     ImGui::BeginChild("##grid");
     const float row_height = sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y;
@@ -145,47 +131,10 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                     ImGui::SameLine();
                 }
                 ImGui::PushID(nr);
-                const bool chosen =
-                        b.layer == layer && (nr == b.sprite || std::count(b.pool.begin(), b.pool.end(), nr));
+                const bool chosen = b.layer == layer && nr == b.sprite;
 
                 if (sprite_cell(s, chosen)) {
-                    const ImGuiIO &io = ImGui::GetIO();
-
-                    if (b.layer != layer) {
-                        b.pool.clear();
-                    }
-                    if (io.KeyCtrl) { /* add to or take out of the set the brush draws from at random */
-                        if (b.pool.empty()) {
-                            b.pool.push_back(b.sprite);
-                        }
-                        const auto in = std::find(b.pool.begin(), b.pool.end(), nr);
-
-                        if (in != b.pool.end()) {
-                            b.pool.erase(in);
-                        } else {
-                            b.pool.push_back(nr);
-                        }
-                        b.sprite = nr;
-                        b.pool_anchor = nr;
-                    } else if (io.KeyShift && b.pool_anchor > 0) { /* the range from the last click */
-                        const auto a = std::find(list.begin(), list.end(), b.pool_anchor), z = list.begin() + i;
-
-                        if (a != list.end()) {
-                            b.pool.clear();
-                            for (auto k = std::min(a, z); k <= std::max(a, z); k++) {
-                                b.pool.push_back(*k);
-                            }
-                        }
-                        b.sprite = nr;
-                    } else {
-                        b.pool.clear();
-                        b.sprite = nr;
-                        b.pool_anchor = nr;
-                    }
-                    if (b.pool.size() == 1) {
-                        b.sprite = b.pool[0];
-                        b.pool.clear();
-                    }
+                    b.sprite = nr;
                     b.layer = layer;
                 }
                 if (layer == Layer::Floor) { /* the first sprite of a family of look-alikes */
@@ -204,7 +153,6 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                 if (ImGui::BeginPopupContextItem("##cellmenu")) {
                     ImGui::TextDisabled("Sprite %d", nr);
                     if (ImGui::MenuItem("Use as the brush")) {
-                        b.pool.clear();
                         b.sprite = nr;
                         b.layer = layer;
                     }
@@ -289,52 +237,119 @@ bool toolbar(Editor &ed)
     return save;
 }
 
-bool world_layers(WorldLayer &layer)
+bool world_layers(WorldLayer &layer, bool switch_tab)
 {
     static const char *const NAMES[] = {"Floors", "fsprite"};
     static const char *const WHAT[] = {
-            "paint and select ground tiles",
-            "paint and select the tile's fsprite: walls, trees, objects. Torches and signs that look wall-mounted are "
-            "placed items drawn with an offset: find them in Items"};
+            "paint and select ground tiles (Tab switches tabs)",
+            "paint and select the tile's fsprite: walls, trees, objects (Tab switches tabs). Torches and signs that "
+            "look wall-mounted are placed items drawn with an offset: find them in Items"};
     const WorldLayer before = layer;
 
-    for (int i = 0; i < 2; i++) {
-        if (i) {
+    static int shown = -1; /* the tab the bar last showed; when `layer` differs, the bar is told to follow it */
+
+    if (switch_tab) {
+        layer = layer == WorldLayer::Floor ? WorldLayer::Fsprite : WorldLayer::Floor;
+    }
+    const bool follow = shown != (int)layer;
+
+    if (ImGui::BeginTabBar("##layertabs")) {
+        for (int i = 0; i < 2; i++) {
+            const ImGuiTabItemFlags flags = follow && (int)layer == i ? ImGuiTabItemFlags_SetSelected : 0;
+            const bool open = ImGui::BeginTabItem(NAMES[i], nullptr, flags);
+
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", WHAT[i]);
+            }
+            if (open) {
+                if (!follow) {
+                    layer = (WorldLayer)i;
+                }
+                ImGui::EndTabItem();
+            }
+        }
+        ImGui::EndTabBar();
+    }
+    shown = (int)layer;
+    return layer != before;
+}
+
+/* the pencil's sizes as small isometric squares of 1x1 to 5x5 tiles */
+static void size_buttons(int &size)
+{
+    const ImVec2 box(46, 30);
+
+    for (int n = 1; n <= Brush::MAX_SIZE; n++) {
+        if (n > 1) {
             ImGui::SameLine();
         }
-        if (ImGui::RadioButton((std::string(NAMES[i]) + "##layer").c_str(), (int)layer == i)) {
-            layer = (WorldLayer)i;
+        ImGui::PushID(n);
+        const bool hit = ImGui::InvisibleButton("##size", box);
+        const ImVec2 p0 = ImGui::GetItemRectMin();
+        ImDrawList *d = ImGui::GetWindowDrawList();
+        const bool chosen = size == n;
+        const float hw = 20, hh = 10;
+        const ImVec2 c(p0.x + box.x / 2, p0.y + box.y / 2 - hh);
+        auto at = [&](int i, int j) { /* the corner (i, j) of the n x n grid */
+                                      return ImVec2(c.x + (float)(i - j) * hw / (float)n,
+                                                    c.y + (float)(i + j) * hh / (float)n);
+        };
+        const ImU32 line = chosen ? IM_COL32(255, 240, 200, 255) : IM_COL32(150, 150, 170, 255);
+
+        d->AddRectFilled(p0, ImVec2(p0.x + box.x, p0.y + box.y),
+                         chosen                   ? IM_COL32(150, 110, 20, 255)
+                         : ImGui::IsItemHovered() ? IM_COL32(60, 60, 80, 255)
+                                                  : IM_COL32(35, 35, 48, 255));
+        d->AddQuadFilled(at(0, 0), at(n, 0), at(n, n), at(0, n),
+                         chosen ? IM_COL32(200, 150, 40, 255) : IM_COL32(60, 60, 80, 255));
+        for (int k = 0; k <= n; k++) {
+            d->AddLine(at(k, 0), at(k, n), line);
+            d->AddLine(at(0, k), at(n, k), line);
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s", WHAT[i]);
+            ImGui::SetTooltip("brush %d x %d", n, n);
         }
+        if (hit) {
+            size = n;
+        }
+        ImGui::PopID();
     }
-    return layer != before;
 }
 
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
 {
     Brush &b = ed.brush;
-
+    const bool fsprite = b.layer == Layer::Fsprite;
     const Sprite *s = store.get(b.sprite);
+    const float box = 64;
 
+    /* the brush's picture with its number inside it */
     if (s) {
-        thumbnail(s, 64);
-        ImGui::SameLine();
-    }
-    ImGui::BeginGroup();
-    ImGui::SetNextItemWidth(110);
-    if (ImGui::InputInt("##sprite", &b.sprite, 1, 10)) {
-        b.pool.clear();
-    }
-    b.sprite = std::clamp(b.sprite, 0, 65535);
-    if (b.layer == Layer::Fsprite) {
-        ImGui::TextDisabled("0 removes the fsprite");
+        thumbnail(s, box);
     } else {
+        ImGui::Dummy(ImVec2(box, box));
+    }
+    {
+        const ImVec2 p0 = ImGui::GetItemRectMin();
+        char number[16];
+
+        snprintf(number, sizeof(number), "%d", b.sprite);
+        const ImVec2 t = ImGui::CalcTextSize(number);
+        ImDrawList *d = ImGui::GetWindowDrawList();
+
+        d->AddRectFilled(ImVec2(p0.x, p0.y), ImVec2(p0.x + t.x + 6, p0.y + t.y + 2), IM_COL32(0, 0, 0, 170));
+        d->AddText(ImVec2(p0.x + 3, p0.y + 1), IM_COL32(255, 255, 255, 255), number);
+    }
+    ImGui::SameLine();
+    ImGui::BeginGroup();
+    if (ImGui::SmallButton(fsprite ? "No fsprite (erase)" : "No floor (erase)")) {
+        b.sprite = 0;
+    }
+    if (!fsprite) {
         const GroundFamily *family = ground_family_of(b.sprite);
         const bool base = family && family->base == b.sprite;
 
-        ImGui::BeginDisabled(!base && b.pool.size() < 2);
+        ImGui::BeginDisabled(!base);
         ImGui::Checkbox("Variants", &b.variants);
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
@@ -342,9 +357,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
                               "game's build mode does. Only the first sprite of such a family does this (marked V in "
                               "the palette).");
         }
-        if (b.pool.size() > 1) {
-            ImGui::TextDisabled("a set of sprites: each that starts a family turns into one of its variants");
-        } else if (!family) {
+        if (!family) {
             ImGui::TextDisabled("this sprite has no variants");
         } else if (!base) {
             ImGui::TextDisabled("a variant of %s %d: paint with %d to get the family", family->name, family->base,
@@ -356,19 +369,25 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     }
     ImGui::EndGroup();
     if (b.tool == Tool::Pencil) {
-        ImGui::SetNextItemWidth(-1);
-        ImGui::SliderInt("##size", &b.size, 1, 9, "brush %d");
+        size_buttons(b.size);
     }
     ImGui::Separator();
     ImGui::Checkbox("Every sprite, not only those the game uses", &state.every_sprite);
     std::vector<int> numbers;
 
     if (!state.every_sprite) {
-        for (const SpriteUse &u : b.layer == Layer::Floor ? state.floors : state.fsprites) {
+        for (const SpriteUse &u : fsprite ? state.fsprites : state.floors) {
             numbers.push_back(u.sprite);
         }
+        numbers.insert(numbers.end(), state.spare.begin(), state.spare.end());
+    } else {
+        for (const int nr : state.everything) { /* not those that only the other tab uses */
+            if (ed.sprite_fits(b.layer, nr)) {
+                numbers.push_back(nr);
+            }
+        }
     }
-    sprite_grid(ed, store, state.every_sprite ? state.everything : numbers, b.layer, state.selection, &state.scroll_to);
+    sprite_grid(ed, store, numbers, b.layer, state.selection, &state.scroll_to);
 }
 
 void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)
@@ -384,8 +403,7 @@ void flags_panel(Editor &ed, SelectUi &sel, uint32_t &tint_mask)
         ImGui::RadioButton("Clear it", &on, 0);
         b.flag_on = on == 1;
         if (b.tool == Tool::Pencil) {
-            ImGui::SetNextItemWidth(-1);
-            ImGui::SliderInt("##size", &b.size, 1, 9, "brush %d");
+            size_buttons(b.size);
         }
     } else {
         select_options(sel, false);

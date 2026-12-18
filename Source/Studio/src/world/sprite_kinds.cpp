@@ -83,6 +83,18 @@ std::vector<int> SpriteKinds::used(const std::vector<int> &all) const
     return out;
 }
 
+std::vector<int> SpriteKinds::spare(const std::vector<int> &all) const
+{
+    std::vector<int> out;
+
+    for (int nr : all) {
+        if (of(nr) == SpriteKind::Spare) {
+            out.push_back(nr);
+        }
+    }
+    return out;
+}
+
 std::vector<int> SpriteKinds::usable(const std::vector<int> &all) const
 {
     std::vector<int> out;

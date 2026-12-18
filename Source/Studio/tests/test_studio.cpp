@@ -510,7 +510,7 @@ TEST_CASE("editing: a fill of too large a region is refused and changes nothing"
     CHECK_FALSE(ed.dirty());
 }
 
-TEST_CASE("editing: a brush with several sprites picks among them, and each layer keeps its own sprite")
+TEST_CASE("editing: each layer keeps its own brush sprite, and a sprite only the other layer uses is refused")
 {
     MapData map;
     Editor ed(map);
@@ -518,26 +518,63 @@ TEST_CASE("editing: a brush with several sprites picks among them, and each laye
     ed.brush.layer = Layer::Floor;
     ed.brush.variants = false;
     ed.brush.sprite = 10;
-    ed.brush.pool = {10, 11, 12};
     ed.paint_rect(16, 16, 24, 24);
-    std::set<int> seen;
-
     for (int y = 16; y <= 24; y++) {
         for (int x = 16; x <= 24; x++) {
-            seen.insert(map.at(x, y).sprite);
+            CHECK(map.at(x, y).sprite == 10);
         }
     }
-    CHECK(seen == std::set<int>{10, 11, 12});
-    /* the other layer has its own choice: the floor's sprite is not painted as an object */
+    /* the other layer has its own choice: the floor's sprite is not painted as an fsprite */
     ed.brush.layer = Layer::Fsprite;
     ed.brush.use_layer(Layer::Fsprite);
     CHECK(ed.brush.sprite == 0);
-    CHECK(ed.brush.pool.empty());
     ed.brush.sprite = 500;
     ed.brush.layer = Layer::Floor;
     ed.brush.use_layer(Layer::Floor);
     CHECK(ed.brush.sprite == 10);
-    CHECK(ed.brush.pool.size() == 3);
+}
+
+TEST_CASE("editing: a wall is no floor and a floor is no wall; new sprites fit both")
+{
+    MapData map;
+    Editor ed(map);
+
+    map.tiles[(size_t)(1 + 1 * MAP_SIZE)].sprite = 10;  /* only ever a floor */
+    map.tiles[(size_t)(2 + 2 * MAP_SIZE)].fsprite = 20; /* only ever a wall */
+    map.tiles[(size_t)(3 + 3 * MAP_SIZE)].sprite = 30;
+    map.tiles[(size_t)(4 + 4 * MAP_SIZE)].fsprite = 30; /* used as both */
+    CHECK(ed.sprite_fits(Layer::Floor, 10));
+    CHECK_FALSE(ed.sprite_fits(Layer::Fsprite, 10));
+    CHECK(ed.sprite_fits(Layer::Fsprite, 20));
+    CHECK_FALSE(ed.sprite_fits(Layer::Floor, 20));
+    CHECK(ed.sprite_fits(Layer::Floor, 30));
+    CHECK(ed.sprite_fits(Layer::Fsprite, 30));
+    CHECK(ed.sprite_fits(Layer::Floor, 40000)); /* nothing uses it yet: an import */
+    CHECK(ed.sprite_fits(Layer::Fsprite, 40000));
+    CHECK(ed.sprite_fits(Layer::Fsprite, 0));
+    ed.brush.variants = false;
+    ed.brush.layer = Layer::Floor;
+    ed.brush.sprite = 20; /* a wall as a floor: refused */
+    ed.paint_rect(8, 8, 9, 9);
+    CHECK(map.at(8, 8).sprite == 0);
+    ed.brush.layer = Layer::Fsprite;
+    ed.brush.sprite = 10; /* a floor as a wall: refused */
+    ed.paint_rect(8, 8, 9, 9);
+    CHECK(map.at(8, 8).fsprite == 0);
+    Selection sel;
+
+    sel.tiles.insert(8 + 8 * MAP_SIZE);
+    CHECK(ed.set_layer(sel, Layer::Fsprite, 10) == 0);
+    CHECK(map.at(8, 8).fsprite == 0);
+    /* painting a floor leaves the fsprite and the flags alone */
+    map.tiles[(size_t)(8 + 8 * MAP_SIZE)].fsprite = 20;
+    map.tiles[(size_t)(8 + 8 * MAP_SIZE)].flags = 3;
+    ed.brush.layer = Layer::Floor;
+    ed.brush.sprite = 10;
+    ed.paint_rect(8, 8, 8, 8);
+    CHECK(map.at(8, 8).sprite == 10);
+    CHECK(map.at(8, 8).fsprite == 20);
+    CHECK(map.at(8, 8).flags == 3);
 }
 
 TEST_CASE("editing: the eyedropper takes the value of the current layer")

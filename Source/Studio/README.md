@@ -10,7 +10,8 @@ you changed.
 
 ## What you can edit
 
-- **Terrain and walls**: floor sprites and fsprites (the tile's second sprite: walls, trees, objects), with pencil, rectangle, fill, pick and copy/paste of whole regions.
+- **Terrain Builder**: floor sprites and fsprites (the tile's second sprite: walls, trees, objects), with draw, rect fill, flood, eyedropper and selections.
+- **Move**: select floors, fsprites, items and NPCs by checkbox and move, copy, cut, paste or delete them, whole map sections at once.
 - **Flags**: the movement, sight, indoors and other flags of tiles, one flag across many tiles at once.
 - **Zones**: the weather zones painted on the map, their effects and each season's weather.
 - **Areas**: the named regions the game announces ("in the Temple of Skua").
@@ -47,9 +48,9 @@ and quits. `make test` runs the unit tests.
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the middle mouse button; zoom with
    Ctrl + the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain, Flags, Zones, Areas, Items, NPCs, Recipes). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, NPCs, Recipes). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
-3. In Terrain, choose the Pencil, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
+3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
 4. Click an item or an NPC to edit its fields in the right panel; **Apply** makes the change (one undo step).
 5. **Ctrl+S** saves. *File > Unsaved changes* lists what a save would write.
@@ -111,7 +112,7 @@ The full list of tools, keys and forms is in the reference below.
 
 ### Workspaces
 
-Studio has one screen per kind of work. The rail down the left side (or Ctrl+1 to 7, or the Workspace
+Studio has one screen per kind of work. The rail down the left side (or Ctrl+1 to 8, or the Workspace
 menu) switches between them. Each offers only its own tools, a list on the left to choose from and a
 form on the right for what is chosen; the strip over the map says in words what the next click does
 ("Flags - Pencil - set MOVEBLOCK") and holds the toggles of what the map draws. Each workspace starts with
@@ -120,7 +121,8 @@ are the row at the top of the left panel, the same everywhere.
 
 | Workspace | For | Tools | Left panel | Right panel |
 |---|---|---|---|---|
-| Terrain | the ground and what stands on it | Select, Pencil, Rectangle, Fill, Pick, Rectangle select | Floor or Wall/object, the sprite grid, brush size, Variants | the clicked tile, a selection, a clicked item or NPC |
+| Terrain Builder | the ground and what stands on it | Draw, Rect Fill, Flood, Eyedropper, Select, Region Select | the Floors / fsprite tabs, the sprite grid, brush size, Variants | the clicked tile, a selection |
+| Move | parts of the map | Select, Region Select | checkboxes: Floor, fsprite, Items, NPCs | the selection; right-click sends things to the Terrain Builder, Items or NPCs |
 | Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, floor, object, zone |
 | Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's name, effects and each season's weather (editable) |
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |

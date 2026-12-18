@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include <set>
 #include "app/context_menu.h"
 #include "imgui.h"
 #include "world/area_names.h"
@@ -31,7 +32,7 @@ MapMenu map_menu_at(const MapData &map, int x, int y)
 }
 
 std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map, Workspace ws, ItemUi &items,
-                     NpcUi &npcs, SelectUi &sel, AreaUi &areas, std::optional<Workspace> &go)
+                     NpcUi &npcs, SelectUi &sel, AreaUi &areas, MenuJump &jump)
 {
     std::string said;
 
@@ -39,23 +40,80 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
         return said;
     }
     std::string err;
-    /* what the menu offers follows the workspace: items in World and Items, NPCs in World and NPCs, areas in Areas,
-       tile commands in the workspaces that work on tiles */
-    const bool world = ws == Workspace::Terrain;
-    const bool with_items = world || ws == Workspace::Items, with_npcs = world || ws == Workspace::Npcs;
+    /* what the menu offers follows the workspace: Move only sends things on to the workspace that edits them; items
+       and NPCs are edited in Items and NPCs, areas in Areas, tile commands where tiles are painted */
+    const bool move = ws == Workspace::Move;
+    const bool with_items = ws == Workspace::Items, with_npcs = ws == Workspace::Npcs;
     const bool with_areas = ws == Workspace::Areas;
-    const bool offered = (with_items && m.item >= 0 && !map.items[(size_t)m.item].deleted) ||
-                         (with_npcs && m.npc >= 0 && map.npcs[(size_t)m.npc].on_map()) ||
-                         (with_areas && m.area >= 0 && m.area < (int)map.areas.size()) || workspace_works_on_tiles(ws);
+    const bool item_here = m.item >= 0 && !map.items[(size_t)m.item].deleted;
+    const bool npc_here = m.npc >= 0 && map.npcs[(size_t)m.npc].on_map();
+    bool offered = (with_items && item_here) || (with_npcs && npc_here) ||
+                   (with_areas && m.area >= 0 && m.area < (int)map.areas.size()) || workspace_works_on_tiles(ws);
 
-    if (with_items && m.item >= 0 && !map.items[(size_t)m.item].deleted) {
+    if (move) { /* what is highlighted or selected goes to the workspace that edits it, each kind on its own */
+        const Tile &t = map.at(m.x, m.y);
+
+        if (t.sprite && ImGui::MenuItem("Edit the floor in the Terrain Builder")) {
+            jump.go = Workspace::Terrain;
+            jump.terrain_tab = 0;
+            jump.terrain_sprite = t.sprite;
+        }
+        if (t.fsprite && ImGui::MenuItem("Edit the fsprite in the Terrain Builder")) {
+            jump.go = Workspace::Terrain;
+            jump.terrain_tab = 1;
+            jump.terrain_sprite = t.fsprite;
+        }
+        std::set<int> its = sel.sel.items, npc_set = sel.sel.npcs;
+
+        if (item_here && !its.count(m.item)) { /* the highlighted one is not part of the selection: it alone */
+            its = {m.item};
+        }
+        if (npc_here && !npc_set.count(m.npc)) {
+            npc_set = {m.npc};
+        }
+        auto live_items = [&](std::set<int> &v) {
+            for (auto i = v.begin(); i != v.end();) {
+                i = (*i >= (int)map.items.size() || map.items[(size_t)*i].deleted) ? v.erase(i) : std::next(i);
+            }
+        };
+        auto live_npcs = [&](std::set<int> &v) {
+            for (auto i = v.begin(); i != v.end();) {
+                i = (*i >= (int)map.npcs.size() || !map.npcs[(size_t)*i].on_map()) ? v.erase(i) : std::next(i);
+            }
+        };
+
+        live_items(its);
+        live_npcs(npc_set);
+        if (!its.empty() &&
+            ImGui::MenuItem(its.size() == 1 ? "Edit the item in Items"
+                                            : ("Edit " + std::to_string(its.size()) + " items in Items").c_str())) {
+            jump.go = Workspace::Items;
+            jump.route.items = its;
+            items.selected = *its.begin();
+            npcs.selected = -1;
+        }
+        if (!npc_set.empty() &&
+            ImGui::MenuItem(npc_set.size() == 1
+                                    ? "Edit the NPC in NPCs"
+                                    : ("Edit " + std::to_string(npc_set.size()) + " NPCs in NPCs").c_str())) {
+            jump.go = Workspace::Npcs;
+            jump.route.npcs = npc_set;
+            npcs.selected = *npc_set.begin();
+            items.selected = -1;
+        }
+        offered = offered || t.sprite || t.fsprite || !its.empty() || !npc_set.empty();
+        if (offered) {
+            ImGui::Separator();
+        }
+    }
+    if (with_items && item_here) {
         const PlacedItem &it = map.items[(size_t)m.item];
 
         ImGui::TextDisabled("Item %d: %s", it.number, it.name.c_str());
         if (ImGui::MenuItem("Edit item")) {
             items.selected = m.item;
             npcs.selected = -1;
-            go = Workspace::Items;
+            jump.go = Workspace::Items;
         }
         if (ImGui::MenuItem("Duplicate item")) {
             const int copy = ed.duplicate_item(m.item, err);
@@ -73,14 +131,14 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
         }
         ImGui::Separator();
     }
-    if (with_npcs && m.npc >= 0 && map.npcs[(size_t)m.npc].on_map()) {
+    if (with_npcs && npc_here) {
         const Npc &n = map.npcs[(size_t)m.npc];
 
         ImGui::TextDisabled("NPC %d: %s", n.number, n.name.c_str());
         if (ImGui::MenuItem("Edit NPC")) {
             npcs.selected = m.npc;
             items.selected = -1;
-            go = Workspace::Npcs;
+            jump.go = Workspace::Npcs;
         }
         if (ImGui::MenuItem("Duplicate NPC")) {
             const int copy = ed.duplicate_npc(m.npc, err);
@@ -105,7 +163,7 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
         ImGui::TextDisabled("Area: %s", map.areas[(size_t)m.area].name.c_str());
         if (ImGui::MenuItem("Edit area")) {
             areas.selected = m.area;
-            go = Workspace::Areas;
+            jump.go = Workspace::Areas;
         }
         if (ImGui::MenuItem("Delete area")) {
             ed.delete_area(m.area);
@@ -123,11 +181,12 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             ed.pick(m.x, m.y);
             ed.brush.tool = Tool::Pencil;
         }
-        if (world && ImGui::MenuItem("Clear tile")) {
-            SelectMask tile_only;
+        if (ws == Workspace::Terrain && ImGui::MenuItem("Clear this tile's sprite")) {
+            SelectMask part; /* only the tab's part of the tile */
 
-            tile_only.items = tile_only.npcs = false;
-            ed.cut(m.x, m.y, m.x, m.y, tile_only);
+            part.items = part.npcs = false;
+            part.parts = ed.brush.layer == Layer::Fsprite ? PART_FSPRITE : PART_FLOOR;
+            ed.cut(m.x, m.y, m.x, m.y, part);
         }
     }
     if (!offered) {

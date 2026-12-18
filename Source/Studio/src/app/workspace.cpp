@@ -40,15 +40,27 @@ SelectMask layers(bool tiles, bool items, bool npcs)
 
 const WorkspaceInfo TABLE[WORKSPACES] = {
         {Workspace::Terrain,
-         "World",
-         "The world's map: floors, walls, objects, items and NPCs, chosen by layer",
-         {Tool::Select, Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick, Tool::Region},
+         "Terrain Builder",
+         "Terrain",
+         "Paints and fills the map's floors and fsprites (walls, trees, objects), one tab at a time",
+         {Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick, Tool::Select, Tool::Region},
          6,
          true,
          Layer::Floor,
          layers(true, false, false),
          preset(true, true, true, true)},
+        {Workspace::Move,
+         "Move",
+         "Move",
+         "Moves, copies and deletes parts of the map: floors, fsprites, items and NPCs, chosen by checkboxes",
+         {Tool::Select, Tool::Region},
+         2,
+         true,
+         Layer::Flags,
+         layers(true, true, true),
+         preset(true, true, true, true)},
         {Workspace::Flags,
+         "Flags",
          "Flags",
          "Tile flags: paint one flag, or select tiles and set or clear their flags together",
          {Tool::Select, Tool::Wand, Tool::Region, Tool::Pencil, Tool::Rect, Tool::Fill},
@@ -59,6 +71,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          preset(true, true, true, true)},
         {Workspace::Zones,
          "Zones",
+         "Zones",
          "Weather zones: paint which zone each tile belongs to",
          {Tool::Select, Tool::Wand, Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick},
          6,
@@ -67,6 +80,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          layers(true, false, false),
          preset(true, true, true, true)},
         {Workspace::Areas,
+         "Areas",
          "Areas",
          "The named areas: choose one, drag its edges, rename it",
          {Tool::Select, Tool::Area},
@@ -77,6 +91,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          preset(true, true, true, true)},
         {Workspace::Items,
          "Items",
+         "Items",
          "Placed items: place from the templates, move, edit",
          {Tool::Select, Tool::Item, Tool::Region},
          3,
@@ -86,6 +101,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          preset(true, true, true, true)},
         {Workspace::Npcs,
          "NPCs",
+         "NPCs",
          "Characters on the map: place from the templates, move, edit",
          {Tool::Select, Tool::Item},
          2,
@@ -94,6 +110,7 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          layers(false, false, true),
          preset(true, true, true, true)},
         {Workspace::Recipes,
+         "Recipes",
          "Recipes",
          "Crafting: what two items make together, and what a soulstone can hold",
          {},
@@ -154,7 +171,7 @@ Layer workspace_layer(Workspace w, Layer current)
 
 bool workspace_works_on_tiles(Workspace w)
 {
-    return w == Workspace::Terrain || w == Workspace::Flags || w == Workspace::Zones;
+    return w == Workspace::Terrain || w == Workspace::Move || w == Workspace::Flags || w == Workspace::Zones;
 }
 
 const char *tool_name(Tool t)
@@ -163,17 +180,17 @@ const char *tool_name(Tool t)
     case Tool::Select:
         return "Select";
     case Tool::Pencil:
-        return "Pencil";
+        return "Draw";
     case Tool::Rect:
-        return "Rectangle";
+        return "Rect Fill";
     case Tool::Fill:
-        return "Fill";
+        return "Flood";
     case Tool::Pick:
-        return "Pick";
+        return "Eyedropper";
     case Tool::Item:
         return "Place";
     case Tool::Region:
-        return "Rectangle select";
+        return "Region Select";
     case Tool::Wand:
         return "Wand";
     case Tool::Area:

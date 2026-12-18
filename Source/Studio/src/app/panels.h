@@ -45,12 +45,12 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y);
 void tile_tooltip(const MapData &map, int x, int y);
 
 /* pictures for the icons: icons/<name>.png if the folder has it, else the icon is drawn with lines. The tools:
-   select, region, pencil, rect, fill, pick, item, wand, area; the workspaces on the rail: terrain, flags, zones, areas,
+   select, region, pencil, rect, fill, pick, item, wand, area; the workspaces on the rail: terrain, move, flags, zones, areas,
    items, npcs, recipes. Any size, white or light grey on transparent (they are tinted). load() can be called again to
    pick up changed files. */
 struct ToolIcons {
     static constexpr int TOOLS = 9;
-    SDL_Texture *texture[TOOLS + 7] = {}; /* the tools, then the workspaces in rail order */
+    SDL_Texture *texture[TOOLS + WORKSPACES] = {}; /* the tools, then the workspaces in rail order */
     SDL_Texture *workspace(int i) const
     {
         return texture[TOOLS + i];
@@ -69,14 +69,12 @@ bool toolbar(Editor &ed);
 void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
                  int *scroll_to = nullptr);
 
-/* what the World workspace works on: the ground, the walls and objects, the placed items, the NPCs */
+/* what the Terrain Builder works on: the floors or the fsprites (walls, trees, objects) */
 enum class WorldLayer {
     Floor,
-    Fsprite,
-    Items,
-    Npcs
+    Fsprite
 };
-/* four buttons that choose it; true when the choice changed */
+/* the two buttons that choose it; true when the choice changed */
 bool world_layers(WorldLayer &layer);
 
 /* the left panel of each workspace below its tools */

@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The editor's workspaces: one screen per kind of work (terrain, flags, zones, areas, items, NPCs). A workspace has its
+/* The editor's workspaces: one screen per kind of work (terrain builder, move, flags, zones, areas, items, NPCs). A workspace has its
    own tools, the layer its brush paints, the layers a selection takes and the map overlays it starts with; the left
    panel, the right panel and the map bar show only what its work needs. */
 #ifndef STUDIO_WORKSPACE_H
@@ -23,7 +23,8 @@
 #include "view/map_view.h"
 
 enum class Workspace {
-    Terrain,
+    Terrain, /* the Terrain Builder: paints and fills floors and fsprites */
+    Move,    /* moves, copies and deletes parts of the map: floors, fsprites, items and NPCs */
     Flags,
     Zones,
     Areas,
@@ -31,11 +32,12 @@ enum class Workspace {
     Npcs,
     Recipes
 };
-inline constexpr int WORKSPACES = 7;
+inline constexpr int WORKSPACES = 8;
 
 struct WorkspaceInfo {
     Workspace id;
-    const char *name;          /* on the rail */
+    const char *name;          /* the workspace's name */
+    const char *rail;          /* its label on the rail (short, it must fit under the icon) */
     const char *what;          /* what it is for, in the rail's tooltip */
     std::array<Tool, 8> tools; /* the tools it offers, in the order shown */
     int tool_count;

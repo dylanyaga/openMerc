@@ -14,6 +14,7 @@
 #include "edit/editor.h"
 
 #include <algorithm>
+#include <map>
 
 Clip Editor::copy(int x0, int y0, int x1, int y1, const SelectMask &mask) const
 {
@@ -242,11 +243,54 @@ bool Editor::move_region(int x0, int y0, int x1, int y1, int x, int y, std::stri
 
 bool Editor::move_selection(const Selection &sel, int dx, int dy, std::string &err, const SelectMask &mask)
 {
-    if (sel.tiles.empty() || (dx == 0 && dy == 0)) {
+    if (sel.empty() || (dx == 0 && dy == 0)) {
         return true;
     }
+    /* the places that move: the selected tiles (with what the mask takes from them), and the places of selected
+       items and NPCs on tiles that are not selected (only that item and that NPC go) */
+    struct Place {
+        int tile;
+        SelectMask mask;
+    };
+    std::vector<Place> places;
+
     for (int t : sel.tiles) {
-        if (!MapData::inside(t % MAP_SIZE + dx, t / MAP_SIZE + dy)) {
+        places.push_back({t, mask});
+    }
+    std::map<int, SelectMask> alone;
+
+    for (int i : sel.items) {
+        const PlacedItem &p = map.items[(size_t)i];
+        const int t = p.y * MAP_SIZE + p.x;
+
+        if (!p.deleted && !sel.tiles.count(t)) {
+            SelectMask &m = alone[t];
+
+            m.tiles = m.npcs = false;
+            m.items = true;
+        }
+    }
+    for (int i : sel.npcs) {
+        const Npc &n = map.npcs[(size_t)i];
+        const int t = n.y * MAP_SIZE + n.x;
+
+        if (n.on_map() && !sel.tiles.count(t)) {
+            auto at = alone.find(t);
+
+            if (at == alone.end()) {
+                SelectMask m;
+
+                m.tiles = m.items = false;
+                at = alone.emplace(t, m).first;
+            }
+            at->second.npcs = true;
+        }
+    }
+    for (const auto &a : alone) {
+        places.push_back({a.first, a.second});
+    }
+    for (const Place &pl : places) {
+        if (!MapData::inside(pl.tile % MAP_SIZE + dx, pl.tile / MAP_SIZE + dy)) {
             err = "that would move part of it off the map";
             return false;
         }
@@ -254,18 +298,20 @@ bool Editor::move_selection(const Selection &sel, int dx, int dy, std::string &e
     current = Step();
     std::vector<Clip> clips;
 
-    clips.reserve(sel.tiles.size());
-    for (int t : sel.tiles) { /* everything is lifted before anything is put down: the new place may be an old one */
-        clips.push_back(cut_in_step(t % MAP_SIZE, t / MAP_SIZE, t % MAP_SIZE, t / MAP_SIZE, mask));
+    clips.reserve(places.size());
+    for (const Place &pl :
+         places) { /* everything is lifted before anything is put down: the new place may be an old one */
+        clips.push_back(
+                cut_in_step(pl.tile % MAP_SIZE, pl.tile / MAP_SIZE, pl.tile % MAP_SIZE, pl.tile / MAP_SIZE, pl.mask));
     }
     bool ok = true;
     size_t i = 0;
 
-    for (int t : sel.tiles) {
+    for (const Place &pl : places) {
         const Clip &c = clips[i++];
 
         if (!c.empty()) {
-            ok = paste_in_step(c, t % MAP_SIZE + dx, t / MAP_SIZE + dy, err) && ok;
+            ok = paste_in_step(c, pl.tile % MAP_SIZE + dx, pl.tile / MAP_SIZE + dy, err) && ok;
         }
     }
     commit();

@@ -291,15 +291,14 @@ bool toolbar(Editor &ed)
 
 bool world_layers(WorldLayer &layer)
 {
-    static const char *const NAMES[] = {"Floor", "fsprite", "Items", "NPCs"};
+    static const char *const NAMES[] = {"Floors", "fsprite"};
     static const char *const WHAT[] = {
             "paint and select ground tiles",
             "paint and select the tile's fsprite: walls, trees, objects. Torches and signs that look wall-mounted are "
-            "placed items drawn with an offset: find them in Items",
-            "place, select and edit placed items (shows them)", "place, select and edit NPCs (shows them)"};
+            "placed items drawn with an offset: find them in Items"};
     const WorldLayer before = layer;
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 2; i++) {
         if (i) {
             ImGui::SameLine();
         }
@@ -729,11 +728,11 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
 
 void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
 {
-    static const char *const NAMES[TOOLS + 7] = {"select", "region", "pencil", "rect",    "fill",  "pick",
-                                                 "item",   "wand",   "area",   "terrain", "flags", "zones",
-                                                 "areas",  "items",  "npcs",   "recipes"};
+    static const char *const NAMES[TOOLS + WORKSPACES] = {"select", "region", "pencil", "rect",    "fill",   "pick",
+                                                          "item",   "wand",   "area",   "terrain", "move",   "flags",
+                                                          "zones",  "areas",  "items",  "npcs",    "recipes"};
 
-    for (int i = 0; i < TOOLS + 7; i++) {
+    for (int i = 0; i < TOOLS + WORKSPACES; i++) {
         SDL_Surface *s = SDL_LoadPNG((dir + "/" + NAMES[i] + ".png").c_str());
 
         if (texture[i]) {
@@ -765,12 +764,12 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
         const char *key;
     };
     static const Entry tools[] = {
-            {Tool::Select, 0, "Select: click a tile, an item or an NPC; drag items and NPCs to move them", "V"},
-            {Tool::Region, 1, "Select a rectangle: cut, copy, paste, move (Ctrl+X, C, V, drag inside)", "X"},
-            {Tool::Pencil, 2, "Pencil", "B"},
-            {Tool::Rect, 3, "Rectangle fill", "R"},
-            {Tool::Fill, 4, "Flood fill", "F"},
-            {Tool::Pick, 5, "Pick the tile's value into the brush", "I"},
+            {Tool::Select, 0, "Select: click a tile, an item or an NPC (Shift adds, Ctrl removes)", "V"},
+            {Tool::Region, 1, "Region Select: drag a rectangle (Shift adds, Ctrl removes)", "X"},
+            {Tool::Pencil, 2, "Draw", "B"},
+            {Tool::Rect, 3, "Rect Fill: drag a rectangle", "R"},
+            {Tool::Fill, 4, "Flood: the connected tiles that look the same", "F"},
+            {Tool::Pick, 5, "Eyedropper: take the tile's sprite into the brush", "I"},
             {Tool::Item, 6, "Place from the templates", "M"},
             {Tool::Wand, 7, "Select the connected tiles that hold what the clicked one holds (see the layers below)",
              "W"},
@@ -1056,20 +1055,15 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
         }
     }
     if (!sel.tiles.empty() && ws == Workspace::Terrain) {
-        ImGui::Separator();
-        static int floor = 0, object = 0;
+        const bool floor = ed.brush.layer == Layer::Floor;
 
-        ImGui::SetNextItemWidth(90);
-        ImGui::InputInt("##sfloor", &floor, 0);
-        ImGui::SameLine();
-        if (ImGui::Button("Set floor")) {
-            ed.set_layer(sel, Layer::Floor, std::clamp(floor, 0, 65535));
+        ImGui::Separator();
+        if (ImGui::Button(floor ? "Fill with the brush floor" : "Fill with the brush fsprite")) {
+            ed.set_layer(sel, ed.brush.layer, std::clamp(ed.brush.sprite, 0, 65535));
         }
-        ImGui::SetNextItemWidth(90);
-        ImGui::InputInt("##sobj", &object, 0);
         ImGui::SameLine();
-        if (ImGui::Button("Set object")) {
-            ed.set_layer(sel, Layer::Fsprite, std::clamp(object, 0, 65535));
+        if (ImGui::Button(floor ? "Clear the floors" : "Clear the fsprites")) {
+            ed.set_layer(sel, ed.brush.layer, 0);
         }
     }
     if (!sel.tiles.empty() && ws == Workspace::Zones) {
@@ -1087,7 +1081,7 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
             ed.set_layer(sel, Layer::Zone, 0);
         }
     }
-    const bool objects = ws == Workspace::Terrain || ws == Workspace::Items || ws == Workspace::Npcs;
+    const bool objects = ws == Workspace::Items || ws == Workspace::Npcs;
 
     if (objects && (!sel.items.empty() || !sel.npcs.empty())) {
         ImGui::Separator();

@@ -356,6 +356,8 @@ int main(int argc, char **argv)
                                  : opt.layer == "fsprite" || opt.layer == "object" ? Layer::Fsprite
                                                                                    : Layer::Flags;
             editor.brush.tool = workspace_tool(workspace, editor.brush.tool);
+            world_layer = editor.brush.layer == Layer::Fsprite ? WorldLayer::Fsprite : WorldLayer::Floor;
+            world_layer_seen = world_layer;
             if (opt.brush_sprite >= 0) {
                 editor.brush.sprite = opt.brush_sprite;
             }
@@ -377,15 +379,11 @@ int main(int argc, char **argv)
         Uint64 last = SDL_GetTicksNS();
         double fps = 0, message_until = 0;
         std::string message;
-        auto apply_world_mask = [&]() { /* what a selection takes in the World workspace follows its layer */
-                                        sel_ui.mask.tiles =
-                                                world_layer == WorldLayer::Floor || world_layer == WorldLayer::Fsprite;
-                                        sel_ui.mask.items = world_layer == WorldLayer::Items;
-                                        sel_ui.mask.npcs = world_layer == WorldLayer::Npcs;
-                                        /* with a layer chosen, copy, cut, paste and a drag take that layer of the tile and leave the rest */
-                                        sel_ui.mask.parts = world_layer == WorldLayer::Floor     ? PART_FLOOR
-                                                            : world_layer == WorldLayer::Fsprite ? PART_FSPRITE
-                                                                                                 : PART_ALL;
+        auto apply_world_mask = [&]() { /* what a selection takes in the Terrain Builder follows its tab */
+                                        sel_ui.mask.tiles = true;
+                                        sel_ui.mask.items = sel_ui.mask.npcs = false;
+                                        sel_ui.mask.parts =
+                                                world_layer == WorldLayer::Floor ? PART_FLOOR : PART_FSPRITE;
         };
         if (workspace == Workspace::Terrain) {
             apply_world_mask();
@@ -403,6 +401,9 @@ int main(int argc, char **argv)
             }
             if (!keep_tiles) {
                 sel_ui.sel.clear();
+            } else if (to != Workspace::Move) { /* only Move works on items and NPCs together with tiles */
+                sel_ui.sel.items.clear();
+                sel_ui.sel.npcs.clear();
             }
             region = {};
             if (to != Workspace::Items) {
@@ -679,36 +680,12 @@ int main(int argc, char **argv)
             }
 
             if (workspace == Workspace::Terrain) {
-                /* the World layer decides what the brush paints, what a click selects and what is shown */
-                if (world_layer == WorldLayer::Floor || world_layer == WorldLayer::Fsprite) {
-                    brush.layer = world_layer == WorldLayer::Floor ? Layer::Floor : Layer::Fsprite;
-                } else {
-                    brush.layer = workspace_layer(workspace, brush.layer);
-                    if (brush.tool == Tool::Pencil || brush.tool == Tool::Rect || brush.tool == Tool::Fill ||
-                        brush.tool == Tool::Pick || brush.tool == Tool::Wand) {
-                        brush.tool = Tool::Select; /* nothing to paint on the items' or NPCs' layer */
-                    }
-                }
+                /* the tab decides what the brush paints, what a click selects and what is highlighted */
+                brush.layer = world_layer == WorldLayer::Floor ? Layer::Floor : Layer::Fsprite;
                 brush.use_layer(brush.layer);
                 if (world_layer != world_layer_seen) {
                     world_layer_seen = world_layer; /* the selection stays: only what the next one takes changes */
                     apply_world_mask();
-                    /* a template picked on one layer is put down by that layer only */
-                    if (world_layer != WorldLayer::Items) {
-                        item_ui.armed = -1;
-                    }
-                    if (world_layer != WorldLayer::Npcs) {
-                        npc_ui.armed = -1;
-                    }
-                    if (brush.tool == Tool::Item && item_ui.armed < 0 && npc_ui.armed < 0) {
-                        brush.tool = Tool::Select;
-                    }
-                    if (world_layer == WorldLayer::Items) { /* choosing a layer shows it (it can be hidden again) */
-                        view.options.show_items = true;
-                    }
-                    if (world_layer == WorldLayer::Npcs) {
-                        view.options.show_npcs = true;
-                    }
                 }
             } else {
                 brush.layer = workspace_info(workspace).layer;
@@ -724,7 +701,9 @@ int main(int argc, char **argv)
             const bool wand_tool = brush.tool == Tool::Wand && !grab_key;
             const bool area_tool = brush.tool == Tool::Area;
             const bool paint_tool = !select_tool && !item_tool && !region_tool && !wand_tool && !area_tool;
-            const bool picks = select_tool || item_tool; /* a click selects an item or an NPC */
+            const bool picks =
+                    (select_tool || item_tool) && (workspace == Workspace::Items || workspace == Workspace::Npcs);
+            /* a click selects an item or an NPC to edit it (in Move they only join the selection) */
 
             if (!typing && picks && item_ui.selected >= 0) {
                 if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
@@ -783,7 +762,7 @@ int main(int argc, char **argv)
                 editor.move_npc(npc_ui.selected, 0, 0, err); /* off the map: a template is not deleted */
             }
             /* the clipboard keys: with a selection, or pasting into the rectangle tool */
-            if (!typing && io.KeyCtrl && workspace == Workspace::Terrain) {
+            if (!typing && io.KeyCtrl && workspace == Workspace::Move) {
                 if (ImGui::IsKeyPressed(ImGuiKey_C, false) && region.has) {
                     region.clip = editor.copy(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
                     say("copied " + std::to_string(region.clip.w) + " x " + std::to_string(region.clip.h) + " tiles");
@@ -798,8 +777,13 @@ int main(int argc, char **argv)
                 }
             }
             if (!typing && region.has && ImGui::IsKeyPressed(ImGuiKey_Delete, false) && region_tool &&
-                workspace == Workspace::Terrain) {
+                workspace == Workspace::Move) {
                 editor.cut(region.x0, region.y0, region.x1, region.y1, sel_ui.mask);
+            }
+            /* the Terrain Builder's Delete clears the tab's part of the selected tiles */
+            if (!typing && workspace == Workspace::Terrain && !sel_ui.sel.tiles.empty() &&
+                (select_tool || region_tool) && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+                editor.set_layer(sel_ui.sel, brush.layer, 0);
             }
             if (!stopped && !typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && (region.pasting || region.has)) {
                 region.pasting ? region.pasting = false : region.has = false;
@@ -830,9 +814,7 @@ int main(int argc, char **argv)
             if (ImGui::Begin("##left", nullptr, panel_flags)) {
                 save_pressed = toolbar(editor);
                 ImGui::Separator();
-                tool_icons(editor, icons, workspace,
-                           workspace == Workspace::Terrain &&
-                                   (world_layer == WorldLayer::Items || world_layer == WorldLayer::Npcs));
+                tool_icons(editor, icons, workspace);
                 ImGui::Separator();
                 const bool selecting =
                         brush.tool == Tool::Select || brush.tool == Tool::Region || brush.tool == Tool::Wand;
@@ -841,36 +823,24 @@ int main(int argc, char **argv)
                 case Workspace::Terrain:
                     world_layers(world_layer);
                     ImGui::Separator();
-                    if (selecting) { /* what a click or a rectangle takes: any layers together */
-                        select_options(sel_ui, true);
+                    if (selecting) { /* a click or a rectangle takes the tab's part of the tiles */
+                        select_options(sel_ui, false);
                         ImGui::Separator();
-                    }
-                    if (world_layer == WorldLayer::Items) {
-                        items_panel(editor, map, item_ui);
-                        break;
-                    }
-                    if (world_layer == WorldLayer::Npcs) {
-                        const int picked = npc_list(map, npc_ui);
-
-                        if (picked >= 0) {
-                            npc_ui.selected = picked;
-                            item_ui.selected = -1;
-                            if (map.npcs[(size_t)picked].on_map()) {
-                                view.centre_on(map.npcs[(size_t)picked].x, map.npcs[(size_t)picked].y);
-                            }
-                        }
-                        break;
                     }
                     if (!selecting && brush.tool != Tool::Pick) {
                         terrain_panel(editor, store, panels);
                     } else if (brush.tool == Tool::Pick) {
-                        ImGui::TextDisabled("Click a tile to take its floor or object into the brush.");
+                        ImGui::TextDisabled("Click a tile to take its sprite on this tab into the brush.");
                     } else {
-                        ImGui::TextDisabled(brush.tool == Tool::Region
-                                                    ? "Drag a rectangle; Ctrl+C, X, V copy, cut and paste it."
-                                                    : "Click to select; hold and drag to move.");
-                        ImGui::TextDisabled("Choose Pencil, Rectangle or Fill to paint.");
+                        ImGui::TextDisabled("Select tiles, then fill them with the brush or clear them (Delete).");
                     }
+                    break;
+                case Workspace::Move:
+                    select_options(sel_ui, true); /* what a click or a rectangle takes: any layers together */
+                    ImGui::Separator();
+                    ImGui::TextDisabled(brush.tool == Tool::Region
+                                                ? "Drag a rectangle; Ctrl+C, X, V copy, cut and paste it."
+                                                : "Click to select; hold and drag to move.");
                     break;
                 case Workspace::Flags:
                     flags_panel(editor, sel_ui, user_mask);
@@ -984,18 +954,14 @@ int main(int argc, char **argv)
                 switch (workspace) {
                 case Workspace::Terrain:
                     selection();
-                    if (sel_ui.sel.npcs.size() > 1) { /* several NPCs can be edited together on any layer */
-                        npc_form();
-                    } else if (world_layer == WorldLayer::Items) {
-                        item_form();
-                    } else if (world_layer == WorldLayer::Npcs) {
-                        if (npc_ui.selected >= 0 || sel_ui.sel.npcs.size() > 1) {
-                            npc_form();
-                        } else {
-                            ImGui::TextDisabled("Click an NPC on the map or in the list to edit it.");
-                        }
-                    } else {
-                        tile();
+                    tile();
+                    break;
+                case Workspace::Move:
+                    selection();
+                    if (sel_ui.sel.empty()) {
+                        ImGui::TextWrapped("Select floors, fsprites, items and NPCs (the checkboxes on the left say "
+                                           "which), then drag them or use Ctrl+C, X, V. Right-click for Edit in the "
+                                           "Terrain Builder, Items or NPCs.");
                     }
                     break;
                 case Workspace::Flags:
@@ -1269,11 +1235,14 @@ int main(int argc, char **argv)
                 dragging_something) { /* a grab shows its ghost and target, not a tile */
                 view.pointing = MapView::Pointing::Pointer;
             } else if ((select_tool || item_tool || region_tool || wand_tool) && !dragging_something) {
-                const bool walls = workspace == Workspace::Terrain && world_layer == WorldLayer::Fsprite;
+                const SelectMask &m = sel_ui.mask;
+                const bool only_fsprite = m.tiles && m.parts == PART_FSPRITE && !m.items && !m.npcs;
+                const bool walls = (workspace == Workspace::Terrain && world_layer == WorldLayer::Fsprite) ||
+                                   (workspace == Workspace::Move && only_fsprite);
                 const bool items = workspace == Workspace::Items ||
-                                   (workspace == Workspace::Terrain && world_layer == WorldLayer::Items);
+                                   (workspace == Workspace::Move && !m.tiles && m.items && !m.npcs);
                 const bool npcs = workspace == Workspace::Npcs ||
-                                  (workspace == Workspace::Terrain && world_layer == WorldLayer::Npcs);
+                                  (workspace == Workspace::Move && !m.tiles && !m.items && m.npcs);
 
                 view.pointing = walls   ? MapView::Pointing::Fsprite
                                 : items ? MapView::Pointing::Items
@@ -1459,17 +1428,22 @@ int main(int argc, char **argv)
                 /* a press inside the selection grabs all of it; elsewhere it selects the tile, which is grabbed too
                    unless an item or an NPC stands there (those are grabbed on their own) */
                 const bool modifier = io.KeyShift || io.KeyCtrl;
-                const bool in_selection = sel_ui.sel.tiles.count(view.hover_x + view.hover_y * MAP_SIZE) > 0;
+                const auto selected_here = [&]() { /* a selected tile, item or NPC is under the cursor */
+                                                   const int at = view.hover_x + view.hover_y * MAP_SIZE;
+                                                   const int item = map.item_at(view.hover_x, view.hover_y);
+
+                                                   return sel_ui.sel.tiles.count(at) > 0 ||
+                                                          (item >= 0 && sel_ui.sel.items.count(item) > 0) ||
+                                                          (map.npc_at[(size_t)at] >= 0 &&
+                                                           sel_ui.sel.npcs.count(map.npc_at[(size_t)at]) > 0);
+                };
+                const bool in_selection = selected_here();
 
                 if (!(in_selection && !modifier)) {
                     Editor::combine(sel_ui.sel, editor.select_at(view.hover_x, view.hover_y, sel_ui.mask),
                                     modifier_mode(io));
                 }
-                const bool occupied = map.item_at(view.hover_x, view.hover_y) >= 0 ||
-                                      map.npc_at[(size_t)view.hover_x + (size_t)view.hover_y * MAP_SIZE] >= 0;
-
-                if (!occupied && !modifier && workspace == Workspace::Terrain &&
-                    sel_ui.sel.tiles.count(view.hover_x + view.hover_y * MAP_SIZE) > 0) {
+                if (!modifier && workspace == Workspace::Move && selected_here()) {
                     tile_drag.on = true;
                     tile_drag.ax = view.cursor_x;
                     tile_drag.ay = view.cursor_y;
@@ -1496,6 +1470,33 @@ int main(int argc, char **argv)
                                 }
                             }
                         }
+                        for (int i : tile_drag.sel.items) {
+                            if (i < (int)map.items.size() && !map.items[(size_t)i].deleted) {
+                                view.ghosts.push_back({map.items[(size_t)i].x + dx, map.items[(size_t)i].y + dy,
+                                                       map.items[(size_t)i].sprite});
+                            }
+                        }
+                        for (int i : tile_drag.sel.npcs) {
+                            if (i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map()) {
+                                const Npc &n = map.npcs[(size_t)i];
+
+                                view.ghosts.push_back({n.x + dx, n.y + dy, n.sprite + idle_sprite_offset(n.dir)});
+                            }
+                        }
+                    }
+                    for (int i : tile_drag.sel.items) {
+                        if ((dx || dy) && i < (int)map.items.size() && !map.items[(size_t)i].deleted) {
+                            view.markers.push_back({map.items[(size_t)i].x + dx, map.items[(size_t)i].y + dy,
+                                                    map.items[(size_t)i].x + dx, map.items[(size_t)i].y + dy, 80, 255,
+                                                    80});
+                        }
+                    }
+                    for (int i : tile_drag.sel.npcs) {
+                        if ((dx || dy) && i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map()) {
+                            view.markers.push_back({map.npcs[(size_t)i].x + dx, map.npcs[(size_t)i].y + dy,
+                                                    map.npcs[(size_t)i].x + dx, map.npcs[(size_t)i].y + dy, 80, 255,
+                                                    80});
+                        }
                     }
                     for (int t : tile_drag.sel.tiles) {
                         if ((dx || dy) && shown++ < 3000) {
@@ -1505,11 +1506,34 @@ int main(int argc, char **argv)
                     }
                 } else { /* let go: they land there */
                     if (over_map && can_paint && (dx || dy)) {
+                        std::vector<std::pair<int, int>> item_to, npc_to; /* where the selected items and NPCs land */
+
+                        for (int i : tile_drag.sel.items) {
+                            if (i < (int)map.items.size() && !map.items[(size_t)i].deleted) {
+                                item_to.push_back({map.items[(size_t)i].x + dx, map.items[(size_t)i].y + dy});
+                            }
+                        }
+                        for (int i : tile_drag.sel.npcs) {
+                            if (i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map()) {
+                                npc_to.push_back({map.npcs[(size_t)i].x + dx, map.npcs[(size_t)i].y + dy});
+                            }
+                        }
                         if (editor.move_selection(tile_drag.sel, dx, dy, err, sel_ui.mask)) {
                             Selection moved;
 
                             for (int t : tile_drag.sel.tiles) {
                                 moved.tiles.insert((t % MAP_SIZE + dx) + (t / MAP_SIZE + dy) * MAP_SIZE);
+                            }
+                            for (const auto &to : item_to) {
+                                if (MapData::inside(to.first, to.second) && map.item_at(to.first, to.second) >= 0) {
+                                    moved.items.insert(map.item_at(to.first, to.second));
+                                }
+                            }
+                            for (const auto &to : npc_to) {
+                                if (MapData::inside(to.first, to.second) &&
+                                    map.npc_at[(size_t)to.first + (size_t)to.second * MAP_SIZE] >= 0) {
+                                    moved.npcs.insert(map.npc_at[(size_t)to.first + (size_t)to.second * MAP_SIZE]);
+                                }
                             }
                             sel_ui.sel = moved;
                         } else {
@@ -1597,15 +1621,26 @@ int main(int argc, char **argv)
                         area_ui.selected = found.index;
                     }
                 }
-                std::optional<Workspace> go;
+                MenuJump jump;
                 const std::string told =
-                        map_menu("map_menu", context, editor, map, workspace, item_ui, npc_ui, sel_ui, area_ui, go);
+                        map_menu("map_menu", context, editor, map, workspace, item_ui, npc_ui, sel_ui, area_ui, jump);
 
                 if (!told.empty()) {
                     say(told);
                 }
-                if (go && *go != workspace) {
-                    enter(*go);
+                if (jump.go && *jump.go != workspace) {
+                    enter(*jump.go);
+                    if (!jump.route.empty()) { /* only the kind of thing that workspace edits comes along */
+                        sel_ui.sel = jump.route;
+                    }
+                    if (*jump.go == Workspace::Terrain && jump.terrain_tab >= 0) {
+                        world_layer = jump.terrain_tab == 0 ? WorldLayer::Floor : WorldLayer::Fsprite;
+                        brush.layer = jump.terrain_tab == 0 ? Layer::Floor : Layer::Fsprite;
+                        brush.use_layer(brush.layer);
+                        brush.sprite = jump.terrain_sprite;
+                        brush.tool = Tool::Pencil;
+                        panels.scroll_to = jump.terrain_sprite;
+                    }
                 }
             }
             if (picks && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
@@ -1731,7 +1766,7 @@ int main(int argc, char **argv)
                         } else if (!note.empty()) {
                             say(note);
                         }
-                    } else if (inside && workspace == Workspace::Terrain && !io.KeyShift && !io.KeyCtrl) {
+                    } else if (inside && workspace == Workspace::Move && !io.KeyShift && !io.KeyCtrl) {
                         region.moving = true;
                         region.ax = view.hover_x;
                         region.ay = view.hover_y;

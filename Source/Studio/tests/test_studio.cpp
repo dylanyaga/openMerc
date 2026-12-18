@@ -1396,6 +1396,51 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
     CHECK(map.at(11, 10).sprite == 11);
 }
 
+TEST_CASE("moving a selection of only items and NPCs carries just those, in one step")
+{
+    MapData map;
+    std::string load_err, err;
+
+    REQUIRE(map.load(CONTENT, load_err));
+    Editor ed(map);
+    int item = -1, npc = -1;
+
+    for (size_t i = 0; i < map.items.size() && item < 0; i++) {
+        const PlacedItem &p = map.items[i];
+
+        if (!p.deleted && p.x > 0 && p.x < MAP_SIZE - 3 && ed.can_place((int)i, p.x + 2, p.y, err)) {
+            item = (int)i;
+        }
+    }
+    for (size_t i = 0; i < map.npcs.size() && npc < 0; i++) {
+        const Npc &n = map.npcs[i];
+
+        if (n.on_map() && n.x < MAP_SIZE - 3 && ed.can_place_npc((int)i, n.x + 2, n.y, err)) {
+            npc = (int)i;
+        }
+    }
+    REQUIRE(item >= 0);
+    REQUIRE(npc >= 0);
+    const int ix = map.items[(size_t)item].x, iy = map.items[(size_t)item].y;
+    const int nx = map.npcs[(size_t)npc].x, ny = map.npcs[(size_t)npc].y;
+    const int floor_i = map.at(ix, iy).sprite, floor_n = map.at(nx, ny).sprite;
+    Selection sel;
+    SelectMask mask;
+
+    sel.items.insert(item);
+    sel.npcs.insert(npc);
+    REQUIRE(ed.move_selection(sel, 2, 0, err, mask));
+    CHECK(map.item_at(ix, iy) < 0);
+    CHECK(map.item_at(ix + 2, iy) >= 0);
+    CHECK(map.npcs[(size_t)npc].x == nx + 2);
+    CHECK(map.npcs[(size_t)npc].y == ny);
+    CHECK(map.at(ix, iy).sprite == floor_i); /* the floors stay where they were */
+    CHECK(map.at(nx, ny).sprite == floor_n);
+    CHECK(ed.undo()); /* one step for both */
+    CHECK(map.item_at(ix, iy) >= 0);
+    CHECK(map.npcs[(size_t)npc].x == nx);
+}
+
 TEST_CASE("a rectangle with only fsprite checked takes just the tiles that have one")
 {
     MapData map;
@@ -2265,6 +2310,21 @@ TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switchi
     CHECK_FALSE(workspace_has_tool(Workspace::Terrain, Tool::Wand));
     CHECK(workspace_has_tool(Workspace::Flags, Tool::Wand));
     CHECK_FALSE(workspace_has_tool(Workspace::Npcs, Tool::Pencil));
+    /* the Move workflow only selects; the Terrain Builder only paints floors and fsprites and selects */
+    for (const Tool t : {Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick, Tool::Item, Tool::Wand, Tool::Area}) {
+        CHECK_FALSE(workspace_has_tool(Workspace::Move, t));
+    }
+    CHECK(workspace_info(Workspace::Move).tool_count == 2);
+    CHECK(workspace_has_tool(Workspace::Move, Tool::Select));
+    CHECK(workspace_has_tool(Workspace::Move, Tool::Region));
+    for (const Tool t : {Tool::Item, Tool::Wand, Tool::Area}) {
+        CHECK_FALSE(workspace_has_tool(Workspace::Terrain, t));
+    }
+    CHECK(workspace_has_tool(Workspace::Terrain, Tool::Pencil));
+    CHECK(workspace_info(Workspace::Move).mask.items);
+    CHECK(workspace_info(Workspace::Move).mask.npcs);
+    CHECK_FALSE(workspace_info(Workspace::Terrain).mask.items);
+    CHECK(workspace_works_on_tiles(Workspace::Move));
     /* the layer belongs to the workspace, but Terrain keeps a floor or object choice */
     CHECK(workspace_layer(Workspace::Flags, Layer::Floor) == Layer::Flags);
     CHECK(workspace_layer(Workspace::Zones, Layer::Flags) == Layer::Zone);

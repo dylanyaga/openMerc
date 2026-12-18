@@ -29,8 +29,17 @@ struct MapMenu {
 
 /* what is under the tile (x, y) */
 MapMenu map_menu_at(const MapData &map, int x, int y);
-/* draws the popup `id` if it is open; `go` is set to a workspace the choice wants to open; returns what to say */
+/* where a choice in the menu sends the user: a workspace, the things that go with them (only the kind that workspace
+   edits), and for the Terrain Builder the tab and sprite to have in the brush */
+struct MenuJump {
+    std::optional<Workspace> go;
+    Selection route;        /* the items or NPCs the target workspace gets as its selection */
+    int terrain_tab = -1;   /* the Terrain Builder's tab: 0 floors, 1 fsprite */
+    int terrain_sprite = 0; /* the brush sprite there */
+};
+
+/* draws the popup `id` if it is open; `jump` is set when a choice wants another workspace; returns what to say */
 std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map, Workspace ws, ItemUi &items,
-                     NpcUi &npcs, SelectUi &sel, AreaUi &areas, std::optional<Workspace> &go);
+                     NpcUi &npcs, SelectUi &sel, AreaUi &areas, MenuJump &jump);
 
 #endif

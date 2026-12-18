@@ -36,6 +36,14 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddLine(at(0.3f, 0.45f), at(0.3f, 0.2f), c, 2);
         d->AddLine(at(0.6f, 0.3f), at(0.6f, 0.08f), c, 2);
         break;
+    case Workspace::Move: /* four arrows */
+        d->AddLine(at(0.5f, 0.1f), at(0.5f, 0.9f), c, 2);
+        d->AddLine(at(0.1f, 0.5f), at(0.9f, 0.5f), c, 2);
+        d->AddTriangleFilled(at(0.5f, 0.05f), at(0.38f, 0.22f), at(0.62f, 0.22f), c);
+        d->AddTriangleFilled(at(0.5f, 0.95f), at(0.38f, 0.78f), at(0.62f, 0.78f), c);
+        d->AddTriangleFilled(at(0.05f, 0.5f), at(0.22f, 0.38f), at(0.22f, 0.62f), c);
+        d->AddTriangleFilled(at(0.95f, 0.5f), at(0.78f, 0.38f), at(0.78f, 0.62f), c);
+        break;
     case Workspace::Flags: /* a flag on a pole */
         d->AddLine(at(0.3f, 0.1f), at(0.3f, 0.9f), c, 3);
         d->AddTriangleFilled(at(0.3f, 0.12f), at(0.8f, 0.3f), at(0.3f, 0.5f), c);
@@ -131,9 +139,9 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
             } else {
                 draw_glyph(d, w.id, ImVec2(p0.x + 12, p0.y + 4), ImVec2(p1.x - 12, p1.y - 20), ink);
             }
-            const ImVec2 t = ImGui::CalcTextSize(w.name);
+            const ImVec2 t = ImGui::CalcTextSize(w.rail);
 
-            d->AddText(ImVec2(p0.x + (size - t.x) / 2, p1.y - 17), ink, w.name);
+            d->AddText(ImVec2(p0.x + (size - t.x) / 2, p1.y - 17), ink, w.rail);
             if (hot) {
                 ImGui::SetTooltip("%s (Ctrl+%d)\n%s", w.name, i + 1, w.what);
             }

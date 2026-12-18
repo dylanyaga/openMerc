@@ -29,6 +29,8 @@
 #include "view/minimap.h"
 #include "view/overview.h"
 #include "view/pick.h"
+#include "app/sprite_label.h"
+#include "world/sprite_names.h"
 #include "view/projection.h"
 #include "Common/area_text.h"
 #include "world/map_check.h"
@@ -2748,4 +2750,47 @@ TEST_CASE("picking: a click lands on the topmost target that is shown, and nothi
 
     no_floor.floor = false;
     CHECK(pick_under(Targets{false, false, false, true}, no_floor, everything_under) == Found::None);
+}
+
+TEST_CASE("sprite names: a sprite is called what the first template that uses it is called")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    SpriteNames names;
+
+    names.build(map);
+    int named = 0;
+
+    for (const ItemTemplate &t : map.item_templates) {
+        if (const TomlValue *sp = toml_find(t.table, "sprite"); sp && !sp->array.empty() && !t.name.empty()) {
+            const int nr = (int)sp->array[0].integer;
+
+            if (nr > 0) {
+                CHECK_FALSE(names.of(nr).empty());
+                named++;
+            }
+        }
+    }
+    CHECK(named > 100);
+    CHECK(names.of(0).empty());
+    CHECK(names.of(65535).empty());
+}
+
+TEST_CASE("the look of a record: alpha 0 is solid, a tint multiplies, none leaves the colours")
+{
+    float c[4];
+
+    look_colour(0, 0, c);
+    CHECK(c[0] == 1.f);
+    CHECK(c[3] == 1.f);
+    look_colour(128, 0xFF8000, c);
+    CHECK(c[0] == 1.f);
+    CHECK(c[1] == doctest::Approx(128.f / 255.f));
+    CHECK(c[2] == 0.f);
+    CHECK(c[3] == doctest::Approx(128.f / 255.f));
+    look_colour(255, 1, c); /* the nearest to black: a tint of 000001 */
+    CHECK(c[0] == 0.f);
+    CHECK(c[3] == 1.f);
 }

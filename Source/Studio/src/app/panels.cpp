@@ -20,6 +20,7 @@
 #include <cstdint>
 #include "imgui.h"
 #include "app/sprite_cell.h"
+#include "app/sprite_label.h"
 #include "app/workspace.h"
 #include "Common/zone_data.h"
 #include "view/map_view.h"
@@ -81,17 +82,12 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
         ImGui::Text("sprite %d", p.sprite);
     }
     ImGui::Separator();
-    const int shown[2] = {t.sprite, t.fsprite};
-
-    for (int nr : shown) {
-        const Sprite *s = store.get(nr);
-
-        if (s) {
-            thumbnail(s, 64);
-            ImGui::SameLine();
-        }
+    ImGui::TextDisabled("floor");
+    sprite_chip(store, t.sprite, "floor", 56);
+    if (t.fsprite) {
+        ImGui::TextDisabled("fsprite");
+        sprite_chip(store, t.fsprite, "fsprite", 56);
     }
-    ImGui::NewLine();
 }
 
 /* the sprites as a grid of pictures; a click takes one into the brush for the layer */

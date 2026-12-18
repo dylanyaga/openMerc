@@ -21,6 +21,7 @@
 #include "imgui.h"
 #include "app/pack_import.h"
 #include "app/sprite_cell.h"
+#include "app/sprite_label.h"
 #include "world/field_labels.h"
 #include "world/named_flags.h"
 #include "world/template_filter.h"
@@ -194,12 +195,9 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
         char label[32];
 
         snprintf(label, sizeof(label), "sprite %zu...", i);
-        if (s) {
-            const float k = std::min(48.f / (float)s->w, 48.f / (float)s->h);
-
-            ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
-            ImGui::SameLine();
-        }
+        (void)s;
+        sprite_chip(*choice.store, (int)arr.array[i].integer, "unnamed sprite", 48);
+        ImGui::SameLine();
         if (ImGui::Button(label)) {
             open_for = (int)i;
             ImGui::OpenPopup("Choose a sprite");
@@ -586,11 +584,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
-    if (const Sprite *s = store.get(it.sprite)) {
-        const float k = std::min({64.f / (float)s->w, 64.f / (float)s->h, 2.f});
-
-        ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
-    }
+    form_preview(store, ui.form, form_sprite(ui.form));
     if (const std::string driver = driver_title((int)table_int(ui.form, "driver")); !driver.empty()) {
         ImGui::TextWrapped("driver %s", driver.c_str());
     }
@@ -647,11 +641,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
             ed.move_npc(ui.selected, 0, 0, out.message);
         }
     }
-    if (const Sprite *s = store.get(n.sprite + idle_sprite_offset(n.dir))) {
-        const float k = std::min({64.f / (float)s->w, 64.f / (float)s->h, 2.f});
-
-        ImGui::Image((ImTextureID)(uintptr_t)s->texture, ImVec2((float)s->w * k, (float)s->h * k));
-    }
+    form_preview(store, ui.form, form_sprite(ui.form) + idle_sprite_offset(n.dir), form_sprite(ui.form));
     ImGui::Separator();
     if (record_form(ui.form, ui.base, map.npc_schema, &char_flag_table(), nullptr, RecordKind::Character) &&
         ed.replace_npc(ui.selected, ui.form, out.message)) {
@@ -839,6 +829,7 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
         ui.edit_template = -1;
         return out;
     }
+    form_preview(store, ui.template_form, form_sprite(ui.template_form));
     ImGui::Separator();
     if (record_form(ui.template_form, ui.template_base, map.item_schema, &item_flag_table(), &ui.choice,
                     RecordKind::Item) &&
@@ -846,7 +837,6 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
         ui.template_base = map.item_templates[(size_t)ui.edit_template].table;
         ui.template_form = ui.template_base;
     }
-    (void)store;
     return out;
 }
 

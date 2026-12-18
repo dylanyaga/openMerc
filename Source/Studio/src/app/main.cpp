@@ -27,6 +27,7 @@
 #include "app/goto_panel.h"
 #include "world/map_check.h"
 #include "app/panels.h"
+#include "app/sprite_label.h"
 #include "app/recipe_panel.h"
 #include "app/workspace.h"
 #include "view/minimap.h"
@@ -312,6 +313,7 @@ int main(int argc, char **argv)
         SpriteKinds kinds;
 
         kinds.build(map);
+        sprite_names().build(map);
         panels.all = kinds.used(files.all());
         panels.item_sprites = kinds.usable(files.all());
         panels.spare = kinds.spare(files.all());
@@ -461,6 +463,7 @@ int main(int argc, char **argv)
                 overview.start(map, files);
                 sprite_usage(map, panels.floors, panels.fsprites);
                 kinds.build(map);
+                sprite_names().build(map);
                 panels.all = kinds.used(files.all());
                 panels.item_sprites = kinds.usable(files.all());
                 panels.spare = kinds.spare(files.all());

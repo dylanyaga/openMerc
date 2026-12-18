@@ -21,15 +21,6 @@ namespace {
 
 constexpr int MAXTITEM = 4548; /* Server/src/core/gendefs.h: item templates are 1..MAXTITEM-1 */
 
-/* Server/src/game/items/kinds/create.cpp stone_pile_use: thirty finds for each level */
-const int FINDS[PILE_LEVELS][PILE_FINDS] = {{361, 361, 339, 342, 345, 339, 342, 345, 359, 359, 361, 361, 339, 342, 345,
-                                             339, 342, 345, 359, 359, 361, 361, 339, 342, 345, 339, 342, 345, 359, 359},
-                                            {361, 361, 361, 340, 343, 346, 371, 371, 371, 371, 361, 361, 361, 340, 343,
-                                             346, 371, 371, 371, 371, 361, 361, 361, 340, 343, 346, 371, 371, 371, 371},
-                                            {360, 341, 344, 347, 372, 372, 372, 487, 372, 372,
-                                             360, 341, 344, 347, 372, 372, 372, 488, 372, 372,
-                                             360, 341, 344, 347, 372, 372, 372, 489, 372, 372}};
-
 /* the helmets and armour a treasure chest makes with a random prefix or suffix (create_special_item) */
 const int SPECIAL[] = {57, 59, 63, 65, 69, 71, 75, 76, 94, 95, 981, 982};
 
@@ -43,8 +34,6 @@ const LootKind KINDS[] = {
          LootMode::Single, -1, 1, -1},
         {driver::ATTACKTRIGGER, "Silver candles", "hands out its item and calls the guards nearby", LootMode::Single,
          -1, -1, -1},
-        {driver::STONEPILE, "Stone piles",
-         "is searched once and gone; by its level it may hold a find (usually nothing)", LootMode::Pile, -1, -1, -1},
         {driver::WATERPOT, "Water pots", "hands out an item when the right item is used on it", LootMode::Single, 1, -1,
          -1},
         {driver::STONESWORD, "Sword stones", "hands out its item to someone with strength 100", LootMode::Single, -1,
@@ -80,11 +69,6 @@ std::vector<int> pool_templates(const TomlTable &item)
         out.push_back((int)item_slot(item, s));
     }
     return out;
-}
-
-const int *pile_finds(int level)
-{
-    return level >= 0 && level < PILE_LEVELS ? FINDS[level] : nullptr;
 }
 
 std::vector<std::pair<int, int>> loot_walls(const TomlTable &item)
@@ -182,20 +166,6 @@ std::vector<Prize> prizes(const TomlTable &item)
         out.push_back(p);
         break;
     }
-    case LootMode::Pile: {
-        const int *finds = pile_finds((int)item_slot(item, 2));
-
-        if (finds) {
-            for (int i = 0; i < PILE_FINDS; i++) {
-                add_item(finds[i], 1.0 / PILE_ODDS / PILE_FINDS, false);
-            }
-        }
-        Prize none;
-
-        none.chance = finds ? 1.0 - 1.0 / PILE_ODDS : 1.0;
-        out.push_back(none);
-        break;
-    }
     }
     std::stable_sort(out.begin(), out.end(), [](const Prize &a, const Prize &b) { return a.chance > b.chance; });
     return out;
@@ -232,12 +202,6 @@ std::vector<std::string> loot_problems(const MapData &map, const TomlTable &item
     case LootMode::Gold:
         if (item_slot(item, 0) <= 0) {
             out.push_back("it hands out no gold");
-        }
-        break;
-    case LootMode::Pile:
-        if (!pile_finds((int)item_slot(item, 2))) {
-            out.push_back("its level is " + std::to_string(item_slot(item, 2)) +
-                          ": only 0, 1 and 2 are known, so it never holds anything");
         }
         break;
     }

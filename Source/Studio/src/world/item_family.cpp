@@ -34,9 +34,9 @@ const Member MEMBERS[] = {
         {driver::GRAVE, ItemFamily::Spawner},          {driver::SPIDERWEB, ItemFamily::Spawner},
         {driver::PRISONER, ItemFamily::Spawner},       {driver::GREENBALL, ItemFamily::Spawner},
         {driver::CREATEITEM, ItemFamily::Loot},        {driver::STONESWORD, ItemFamily::Loot},
-        {driver::STONEPILE, ItemFamily::Loot},         {driver::WATERPOT, ItemFamily::Loot},
-        {driver::TREASURECHEST, ItemFamily::Loot},     {driver::PERSONALCHEST, ItemFamily::Loot},
-        {driver::ATTACKTRIGGER, ItemFamily::Loot},     {driver::GOLDCHEST, ItemFamily::Loot},
+        {driver::WATERPOT, ItemFamily::Loot},          {driver::TREASURECHEST, ItemFamily::Loot},
+        {driver::PERSONALCHEST, ItemFamily::Loot},     {driver::ATTACKTRIGGER, ItemFamily::Loot},
+        {driver::GOLDCHEST, ItemFamily::Loot},
 };
 
 } // namespace

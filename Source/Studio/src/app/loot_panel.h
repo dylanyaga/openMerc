@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* The Loot workflow's panels: the item givers by kind with what each can give, and the form of the selected one, built
-   from its kind (one item, a list to pick from, gold, a stone pile's level), with every prize and its chance. */
+   from its kind (one item, a list to pick from, gold), with every prize and its chance. */
 #ifndef STUDIO_LOOT_PANEL_H
 #define STUDIO_LOOT_PANEL_H
 

@@ -50,9 +50,6 @@ std::string summary(const MapData &map, const PlacedItem &p)
     if (k->mode == LootMode::Gold) {
         return std::to_string(item_slot(p.table, 0)) + " gold";
     }
-    if (k->mode == LootMode::Pile) {
-        return "level " + std::to_string(item_slot(p.table, 2));
-    }
     std::string s;
     size_t items = 0;
 
@@ -283,19 +280,6 @@ ItemPanelResult loot_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
             ImGui::InputInt("##gold", &v, 10, 100);
             if (ImGui::IsItemDeactivatedAfterEdit()) {
                 set_item_slot(ui.form, 0, std::max(v, 0));
-                apply();
-            }
-            break;
-        }
-        case LootMode::Pile: {
-            int v = (int)item_slot(ui.form, 2);
-            static const char *LEVELS[] = {"0: silver, small jewels, a skeleton", "1: silver, medium jewels, a golem",
-                                           "2: gold, big jewels, a gargoyle"};
-
-            ImGui::TextUnformatted("level: what can be found");
-            ImGui::SetNextItemWidth(-1);
-            if (ImGui::Combo("##level", &v, LEVELS, IM_ARRAYSIZE(LEVELS))) {
-                set_item_slot(ui.form, 2, v);
                 apply();
             }
             break;

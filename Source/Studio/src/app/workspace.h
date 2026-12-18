@@ -32,7 +32,7 @@ enum class Workspace {
     Pentagrams, /* the pentagram items: number and level */
     Portals,    /* everything that takes you somewhere: where it leads, which portals lead back */
     Spawners,   /* everything that calls creatures up: skulls, graves, crystals, webs */
-    Loot,       /* everything that hands out items: chests, flowers, stone piles */
+    Loot,       /* everything that hands out items: chests, flowers */
     Npcs,
     Recipes
 };

@@ -3395,7 +3395,7 @@ TEST_CASE("loot: each kind names how it hands out items; the families stay apart
     int count = 0;
     const LootKind *kinds = loot_kinds(count);
 
-    CHECK(count == 8);
+    CHECK(count == 7);
     for (int i = 0; i < count; i++) {
         CHECK(family_of_driver(kinds[i].driver) == ItemFamily::Loot);
     }
@@ -3434,25 +3434,6 @@ TEST_CASE("loot: prizes and chances")
     CHECK(prizes(gold).size() == 1);
     CHECK(prizes(gold)[0].type == Prize::Type::Gold);
     CHECK(prizes(gold)[0].gold == 50);
-
-    TomlTable pile;
-
-    table_set(pile, "driver", int_value(driver::STONEPILE));
-    set_item_slot(pile, 2, 1);
-    double sum = 0;
-    int nothing = 0;
-
-    for (const Prize &x : prizes(pile)) {
-        sum += x.chance;
-        nothing += x.type == Prize::Type::Nothing;
-        if (x.type == Prize::Type::Nothing) {
-            CHECK(x.chance == doctest::Approx(5.0 / 6));
-        }
-    }
-    CHECK(sum == doctest::Approx(1.0));
-    CHECK(nothing == 1);
-    set_item_slot(pile, 2, 7);
-    CHECK(prizes(pile).size() == 1); /* a level the server does not know: nothing */
 
     /* a treasure chest's slots 1..9 are items, not mine walls; a flower's are positions */
     CHECK(loot_walls(chest).empty());
@@ -3496,7 +3477,6 @@ TEST_CASE("loot on the real map: what it hands out exists")
     CHECK(by_driver[driver::GOLDCHEST] == 14);
     CHECK(by_driver[driver::PERSONALCHEST] == 6);
     CHECK(by_driver[driver::ATTACKTRIGGER] == 5);
-    CHECK(by_driver[driver::STONEPILE] == 0); /* the three that stood in the mine were mine walls */
     CHECK(by_driver[driver::WATERPOT] == 2);
     CHECK(by_driver[driver::STONESWORD] == 1);
     INFO("loot items with a problem: " << bad);

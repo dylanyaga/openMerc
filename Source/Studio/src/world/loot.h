@@ -26,8 +26,7 @@
 enum class LootMode {
     Single, /* one item template (slot 0) */
     Pool,   /* up to ten item templates in slots 0..9, one at random, the list ends at the first 0 */
-    Gold,   /* an amount of gold (slot 0) */
-    Pile    /* a stone pile: by level, what may be found among thirty finds, and mostly nothing */
+    Gold    /* an amount of gold (slot 0) */
 };
 
 struct LootKind {
@@ -60,11 +59,6 @@ struct Prize {
 
 /* the item template numbers a treasure chest picks from (slots 0..9 up to the first 0) */
 std::vector<int> pool_templates(const TomlTable &item);
-/* the stone pile's finds for a level (0..2): thirty template numbers, some repeated, as the server has them */
-const int *pile_finds(int level);
-inline constexpr int PILE_LEVELS = 3, PILE_FINDS = 30;
-/* a pile has something with chance 1 in this much (the server's own number at luck 0) */
-inline constexpr int PILE_ODDS = 6;
 /* the mine walls that must stand for it to come back (slots 1..9 of a plain item giver, up to the first 0) */
 std::vector<std::pair<int, int>> loot_walls(const TomlTable &item);
 /* the template with this number, or nullptr */

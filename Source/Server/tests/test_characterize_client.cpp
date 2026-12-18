@@ -178,8 +178,8 @@ TEST_CASE("characterize: client commands")
     Rng r(4242);
     Digest d;
     const int rounds = 6000;
-    static const unsigned long long checkpoints[] = {3981681275675188670ULL, 9190386035109596499ULL,
-                                                     9669700002590405158ULL, 11287183172329808836ULL};
+    static const unsigned long long checkpoints[] = {17361621856335760533ULL, 17341816444910133603ULL,
+                                                     16286379387648192802ULL, 17782919057893677950ULL};
 
     for (int round = 0; round < rounds; round++) {
         for (size_t k = 0; k < std::size(who); k++) {
@@ -505,7 +505,7 @@ TEST_CASE("characterize: client commands")
     }
     fold_log_lines(d, log.file);
     MESSAGE("client commands digest ", d.h);
-    CHECK(d.h == 17639704396670429763ULL);
+    CHECK(d.h == 13154320780441805945ULL);
 }
 
 TEST_CASE("client commands: the stat command raises the 50 skills and nothing past them")

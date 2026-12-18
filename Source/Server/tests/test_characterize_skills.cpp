@@ -352,7 +352,7 @@ TEST_CASE("characterize: using skills and spells")
     /* re-recorded for the warcry changes: 10 tiles right and down too (it
        stopped at 9), the warcrier not counted as a miss, its spell items
        named "Warcry Stun" and "Warcry Fear" */
-    CHECK(d.h == 2467861412492196875ULL);
+    CHECK(d.h == 18206153444834930087ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")

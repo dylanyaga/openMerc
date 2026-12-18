@@ -3,7 +3,6 @@ used                = 1
 name                = "Switch (group 4)"
 reference           = "switch"
 description         = "It looks like a switch. Attached near the bottom is a note that reads: Malte is a Corporal.\u000A"
-description_tail    = "ing him the Amulet of Resistance.\u000A\u0000ound.\u000A"
 flags               = 12584467
 temp                = 1084
 duration            = 4294967295

@@ -357,7 +357,7 @@ TEST_CASE("crafting: soulstones with everything that goes into one")
             k.fold_item(stone);
         }
     }
-    CHECK(k.d.h == 10733342263094846772ULL);
+    CHECK(k.d.h == 1315832080595385042ULL);
 }
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")

@@ -3,7 +3,6 @@ used                = 1
 name                = "Shining Crystal Helmet of Defence"
 reference           = "Shining Crystal Helmet of Defence"
 description         = "A Shining Crystal Helmet of Defence."
-description_tail    = "ry strong and extremely expensive."
 flags               = 276
 value               = 2000
 placement           = 1

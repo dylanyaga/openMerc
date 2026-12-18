@@ -1826,7 +1826,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
             c.tbuf = c.obuf = nullptr;
         }
     }
-    CHECK(d.h == 16980336799658029003ULL);
+    CHECK(d.h == 12285653640233149115ULL);
 }
 
 TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
@@ -1980,7 +1980,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 1854938671012518729ULL);
+    CHECK(d.h == 15040536158763024101ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2176,7 +2176,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 5941089720005939403ULL);
+    CHECK(d.h == 14183038000315431172ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")

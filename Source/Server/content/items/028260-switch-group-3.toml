@@ -3,7 +3,6 @@ used                = 1
 name                = "Switch (group 3)"
 reference           = "switch"
 description         = "It looks like a switch. Attached near the bottom is a note that reads: Jefferson is a Second Lieutenant.\u000A"
-description_tail    = "uby raises you Intuition by 24 if activated.\u000A"
 flags               = 12584467
 temp                = 1076
 duration            = 4294967295

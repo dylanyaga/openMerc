@@ -3,7 +3,6 @@ used                = 1
 name                = "Switch (group 4)"
 reference           = "switch"
 description         = "It looks like a switch. Attached near the bottom is a note that reads: The ghosts in the Haunted Castle praise Damor when they die.\u000A"
-description_tail    = "\u000A"
 flags               = 12584467
 temp                = 1084
 duration            = 4294967295

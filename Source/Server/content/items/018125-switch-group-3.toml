@@ -3,7 +3,6 @@ used                = 1
 name                = "Switch (group 3)"
 reference           = "switch"
 description         = "It looks like a switch. Attached near the bottom is a note that reads: Leopold wants you to bring him a Ratling Fighters Eye.\u000A"
-description_tail    = "ergeant.\u000A\u0000if activated.\u000A"
 flags               = 12584467
 temp                = 1076
 duration            = 4294967295

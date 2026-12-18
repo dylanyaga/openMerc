@@ -297,7 +297,21 @@ void stored_bytes(const unsigned char *rec, const Field *fs, size_t n, std::stri
         std::sort(o.begin(), o.end(), [fs](size_t a, size_t b) { return fs[a].offset < fs[b].offset; });
     }
     for (size_t i : o) {
-        out.append((const char *)rec + fs[i].offset, fs[i].size);
+        const Field &f = fs[i];
+        const char *p = (const char *)rec + f.offset;
+        /* a text counts up to its NUL: what lies after it is not data (a text field's rows are texts too) */
+        const size_t unit = f.kind == Kind::str ? f.size : (f.kind == Kind::raw && f.row_bytes ? f.row_bytes : 0);
+
+        if (!unit) {
+            out.append(p, f.size);
+            continue;
+        }
+        for (size_t at = 0; at < f.size; at += unit) {
+            const size_t len = strnlen(p + at, unit);
+
+            out.append(p + at, len);
+            out.append(unit - len, '\0');
+        }
     }
 }
 

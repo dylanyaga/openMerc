@@ -170,8 +170,8 @@ check("edit in world.db", (-1300, b"Grolm Boss\0"),
 last = admin.call("GET", "audit")[1]["rows"][0]
 check("audit", ("maker", "update", {"alignment": -1250, "name": "Grolm"}, {"alignment": -1300, "name": "Grolm Boss"}),
       (last["user"], last["action"], last["before"], last["after"]))
-# the bytes after a string's NUL stay, as strcpy left them
-check("leftover bytes kept", b"Grolm Boss\0e\0uard", tchar(364, "name", 17))
+# nothing is left after a string's end
+check("no leftover bytes", b"Grolm Boss\0\0\0\0\0\0\0", tchar(364, "name", 17))
 
 # bad edits change nothing
 check("unknown field", 400, builder.call("PUT", "char-templates/364", {"fields": {"nmae": "x"}})[0])

@@ -28,9 +28,11 @@ int Character::identity() const
 {
     int id = 0, n;
     unsigned int part;
+    char name[40] = {}; /* the name up to its end: what lies after it is not part of it */
 
+    memcpy(name, rec().name, strnlen(rec().name, sizeof name));
     for (n = 0; n < 40; n += sizeof(int)) {
-        memcpy(&part, &rec().name[n], sizeof part);
+        memcpy(&part, &name[n], sizeof part);
         id ^= part;
     }
 

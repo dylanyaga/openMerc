@@ -3,7 +3,6 @@ used                = 1
 name                = "Golden Helmet of Magic"
 reference           = "Golden Helmet of Magic"
 description         = "A Golden Helmet of Magic."
-description_tail    = "looks very valuable."
 flags               = 276
 value               = 300
 placement           = 1

@@ -3,7 +3,6 @@ used                = 1
 name                = "Switch (group 1) "
 reference           = "switch"
 description         = "It looks like a switch. Attached near the bottom is a note that reads: There is a purple flower growing under the tree beside the Magic Shop.\u000A"
-description_tail    = "ng.\u000A"
 flags               = 12584467
 temp                = 1047
 duration            = 4294967295

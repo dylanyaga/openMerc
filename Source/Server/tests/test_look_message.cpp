@@ -245,5 +245,5 @@ TEST_CASE("look: players, shops, bodies and the depot are shown from messages")
     CHECK(bodies > 5);
     CHECK(depots > 5);
     MESSAGE("looks digest ", d.h);
-    CHECK(d.h == 8707655430759083078ULL);
+    CHECK(d.h == 4199904620660485323ULL);
 }

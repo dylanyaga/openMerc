@@ -66,6 +66,10 @@ class MapView {
     int selected_x = -1, selected_y = -1;
     bool select_on_click = true; /* a click selects the tile (off while a paint tool uses the click) */
     bool grabbing = false;       /* the map is being dragged (the click is not a paint) */
+    /* a rectangle drag (Region Select, Rect Fill) is in progress: when the cursor leaves the map into the panels the
+       drag stays alive, the map scrolls slowly toward the cursor and the hover tile is the nearest tile on the map */
+    bool edge_drag = false;
+    bool edge_scrolling = false; /* ... and it is outside the map now (set by update) */
 
     /* a rectangle of tiles drawn as an outline over the map (the brush, a dragged rectangle) */
     struct Marker {

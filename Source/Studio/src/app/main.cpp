@@ -1267,6 +1267,7 @@ int main(int argc, char **argv)
                 }
                 view.targets = tg;
             }
+            view.edge_drag = region.making || rect_x >= 0;
             view.update(area, !io.WantCaptureMouse && on_map, dt);
             if (on_map) {
                 view.draw_area_names(area);
@@ -1339,7 +1340,7 @@ int main(int argc, char **argv)
                 area_ui.selected = -1;
             }
             const bool can_paint = on_map && overview.done() && !view.grabbing && !area_busy;
-            const bool over_map = !io.WantCaptureMouse && view.hover_x >= 0;
+            const bool over_map = (!io.WantCaptureMouse || view.edge_scrolling) && view.hover_x >= 0;
 
             if (editor.stroking() && (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || view.grabbing)) {
                 editor.end_stroke();

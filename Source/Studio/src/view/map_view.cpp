@@ -141,7 +141,25 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     hover_x = hover_y = cursor_x = cursor_y = -1;
     hover_object = false;
     found = Found::None;
-    if (mouse_free && inside) {
+    edge_scrolling = edge_drag && !inside && ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    if (edge_scrolling) {
+        /* past the map's edge the camera creeps toward the cursor: the farther out, the faster, up to 400 screen
+           pixels a second at 100 pixels out */
+        auto past = [](double v, double lo, double hi) {
+            return v < lo ? v - lo : v >= hi ? v - hi : 0.0;
+        };
+        const double ox = std::clamp(past(mouse.x, area.x, area.x + area.w) / 100, -1.0, 1.0);
+        const double oy = std::clamp(past(mouse.y, area.y, area.y + area.h) / 100, -1.0, 1.0);
+
+        camera.centre.x += ox * 400 * dt / camera.zoom;
+        camera.centre.y += oy * 400 * dt / camera.zoom;
+        clamp_camera(camera, MAP_SIZE);
+        int tx, ty;
+
+        world_to_tile(camera.to_world(mouse, mid), tx, ty);
+        hover_x = cursor_x = std::clamp(tx, 0, MAP_SIZE - 1);
+        hover_y = cursor_y = std::clamp(ty, 0, MAP_SIZE - 1);
+    } else if (mouse_free && inside) {
         int tx, ty;
 
         world_to_tile(camera.to_world(mouse, mid), tx, ty);

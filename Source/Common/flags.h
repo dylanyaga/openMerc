@@ -124,3 +124,10 @@
     X(GREATERGOD, 45, "greater god")                                                                                   \
     X(GREATERINV, 46, "no one sees me, ever")                                                                          \
     X(NOSHADOW, 47, "casts no shadow (ghosts and other things that float)")
+
+/* the bits each list names: a stored flags word holds no others */
+#define FLAG_LIST_BIT(name, bit, meaning) | (1ull << (bit))
+constexpr unsigned long long MAP_FLAGS_NAMED = 0ull MAP_FLAG_LIST(FLAG_LIST_BIT);
+constexpr unsigned long long ITEM_FLAGS_NAMED = 0ull ITEM_FLAG_LIST(FLAG_LIST_BIT);
+constexpr unsigned long long CHAR_FLAGS_NAMED = 0ull CHAR_FLAG_LIST(FLAG_LIST_BIT);
+#undef FLAG_LIST_BIT

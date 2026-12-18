@@ -716,7 +716,7 @@ TEST_CASE("saving writes only the changed chunks, and loading them again gives t
     Editor ed(map);
 
     ed.brush.layer = Layer::Flags;
-    ed.brush.flag_bit = 12;
+    ed.brush.flag_bit = 8;
     ed.paint_rect(3, 4, 5, 4);
     REQUIRE(ed.dirty_chunks() == 1);
     int written = 0;
@@ -731,8 +731,8 @@ TEST_CASE("saving writes only the changed chunks, and loading them again gives t
 
     REQUIRE(again.load(s.dir.string(), err));
     CHECK(again.at(3, 4).flags == (map.at(3, 4).flags));
-    CHECK((again.at(5, 4).flags >> 12 & 1) == 1);
-    CHECK((again.at(6, 4).flags >> 12 & 1) == (map.at(6, 4).flags >> 12 & 1));
+    CHECK((again.at(5, 4).flags >> 8 & 1) == 1);
+    CHECK((again.at(6, 4).flags >> 8 & 1) == (map.at(6, 4).flags >> 8 & 1));
 }
 
 TEST_CASE("saving a chunk that became empty removes its file")
@@ -1748,6 +1748,17 @@ TEST_CASE("the server's rules for a record file")
     CHECK(record_error("name = \"Bob\"\nname_tail = \"aaa\"\n", c, nc) ==
           "name_tail: the bytes after a text's end are not kept any more: remove the key");
     CHECK(record_error("used = 2\n", i, ni) == "");
+    /* what is kept out of the content: a flag no list names, a text with something after its end */
+    CHECK(record_error("flags = 4\n", c, nc) == "");
+    CHECK(record_error("flags = " + std::to_string(1ull << 50) + "\n", c, nc) ==
+          "flags: bits that have no name are set (" + std::to_string(1ull << 50) + ")");
+    CHECK(record_error("flags = " + std::to_string(1ull << 60) + "\n", i, ni) ==
+          "flags: bits that have no name are set (" + std::to_string(1ull << 60) + ")");
+    CHECK(record_error("name = \"Bob\\u0000Alice\"\n", c, nc) ==
+          "name: a text ends at its first NUL, nothing may follow");
+    CHECK(record_error("text_slots = [\"Hi\\u0000junk\"]\n", c, nc) ==
+          "text_slots: row 0: a text ends at its first NUL, nothing may follow");
+    CHECK(record_error("text_slots = [\"Hi\", \"\"]\n", c, nc) == "");
 }
 
 TEST_CASE("a chunk must hold the three layers and no other key")
@@ -1763,6 +1774,9 @@ TEST_CASE("a chunk must hold the three layers and no other key")
     REQUIRE(toml_parse(layer("sprite", 1) + layer("fsprite", 0) + layer("flags", 2) + "extra = 1\n", t, err));
     CHECK_FALSE(chunk_from_toml(t, tiles, err));
     CHECK(err == "only sprite, fsprite, flags and zone");
+    REQUIRE(toml_parse(layer("sprite", 1) + layer("fsprite", 0) + layer("flags", 1 << 20), t, err));
+    CHECK_FALSE(chunk_from_toml(t, tiles, err));
+    CHECK(err == "flags: tile 0: bits that have no name are set");
     int cx = 0, cy = 0;
     CHECK(parse_chunk_name("07-31.toml", cx, cy));
     CHECK(cx == 7);

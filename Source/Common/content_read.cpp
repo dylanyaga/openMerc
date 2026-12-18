@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "Common/content_read.h"
+#include "Common/flags.h"
 
 #include <cstdio>
 
@@ -58,6 +59,15 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
                 err = kv.first + ": expected a number";
                 return false;
             }
+            if (kv.first == "flags" && (fs == character_record || fs == item_record)) {
+                const unsigned long long named = fs == character_record ? CHAR_FLAGS_NAMED : ITEM_FLAGS_NAMED;
+
+                if ((unsigned long long)v.integer & ~named) {
+                    err = "flags: bits that have no name are set (" +
+                          std::to_string((unsigned long long)v.integer & ~named) + ")";
+                    return false;
+                }
+            }
             break;
         case Kind::arr: {
             std::vector<long long> all;
@@ -71,6 +81,10 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
         case Kind::str:
             if (v.type != TomlValue::Type::string || v.string.size() > bytes) {
                 err = kv.first + ": expected a string of at most " + std::to_string(bytes) + " bytes";
+                return false;
+            }
+            if (v.string.find('\0') != std::string::npos) {
+                err = kv.first + ": a text ends at its first NUL, nothing may follow";
                 return false;
             }
             break;
@@ -88,6 +102,13 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
                     if (row.type != TomlValue::Type::string || row.string.size() > f->row) {
                         err = kv.first + ": row " + std::to_string(r) + ": expected a string of at most " +
                               std::to_string(f->row) + " bytes";
+                        return false;
+                    }
+                    if (row.string.find_first_not_of('\0', row.string.find('\0') == std::string::npos
+                                                                   ? row.string.size()
+                                                                   : row.string.find('\0')) != std::string::npos) {
+                        err = kv.first + ": row " + std::to_string(r) +
+                              ": a text ends at its first NUL, nothing may follow";
                         return false;
                     }
                 }
@@ -127,6 +148,10 @@ bool chunk_from_toml(const TomlTable &t, std::vector<ChunkTile> &tiles, std::str
                                                 : tiles[k].zone;
 
             dest = (unsigned long long)all[k];
+            if (i == 2 && (dest & ~MAP_FLAGS_NAMED)) {
+                err = "flags: tile " + std::to_string(k) + ": bits that have no name are set";
+                return false;
+            }
         }
     }
     if (t.size() != layers) {

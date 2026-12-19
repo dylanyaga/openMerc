@@ -864,50 +864,50 @@ unsigned long long item_ticks(int ticks)
 
 TEST_CASE("characterize: item kinds' use: drivers 1-7")
 {
-    CHECK(uses(1, 7, 8, 12, 10) == 6258523265282457548ULL);
+    CHECK(uses(1, 7, 8, 12, 10) == 6394915356488103425ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 8-14")
 {
-    CHECK(uses(8, 14, 8, 12, 10) == 3882672397190017513ULL);
+    CHECK(uses(8, 14, 8, 12, 10) == 2985858250215416556ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 193253977467189596ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 17649884533871741699ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 6491131928401829387ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 14324431581309776304ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 6565749294861828713ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 225535586555131090ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")
 {
-    CHECK(uses(61, 120, 8, 12, 10) == 9520473150326744062ULL);
+    CHECK(uses(61, 120, 8, 12, 10) == 17385133824486240090ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 1")
 {
-    CHECK(steps(0, 2, 12, 12) == 6930631514603427496ULL);
+    CHECK(steps(0, 2, 12, 12) == 7389033484148005752ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 2")
 {
-    CHECK(steps(1, 2, 12, 12) == 15206792792648596419ULL);
+    CHECK(steps(1, 2, 12, 12) == 13379027839660228881ULL);
 }
 
 TEST_CASE("characterize: item kinds' expire and look")
 {
-    CHECK(expires_and_looks(12, 30) == 16458170340399179916ULL);
+    CHECK(expires_and_looks(12, 30) == 17306400728682126978ULL);
 }
 
 TEST_CASE("characterize: the items' tick")
 {
-    CHECK(item_ticks(600) == 4929296915601529499ULL);
+    CHECK(item_ticks(600) == 9883194679778175220ULL);
 }

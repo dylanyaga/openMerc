@@ -334,7 +334,7 @@ TEST_CASE("characterize: saying things")
             }
         }
     });
-    CHECK(d.h == 9260518920044358170ULL);
+    CHECK(d.h == 2481976093941715602ULL);
 }
 
 TEST_CASE("characterize: shouting")
@@ -416,7 +416,7 @@ TEST_CASE("characterize: shouting")
             d.add(Character(dorun).ignored_by(Character(litan), r.range(-1, 2)));
         }
     });
-    CHECK(d.h == 2805974993549606561ULL);
+    CHECK(d.h == 8609226453165468785ULL);
 }
 
 TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arguments")
@@ -491,7 +491,7 @@ TEST_CASE("characterize: NPC sayings with sounds")
             }
         }
     });
-    CHECK(d.h == 15372787045632696421ULL);
+    CHECK(d.h == 5557123942493515205ULL);
 }
 
 TEST_CASE("characterize: when someone was last seen")

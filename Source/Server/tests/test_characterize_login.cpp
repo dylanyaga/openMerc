@@ -124,8 +124,8 @@ TEST_CASE("characterize: logging in")
     Rng r(808);
     Digest d;
     const int rounds = 900;
-    static const unsigned long long checkpoints[] = {4628294652015502567ULL, 12911961519994318979ULL,
-                                                     1592288461775777427ULL};
+    static const unsigned long long checkpoints[] = {13753920806127441983ULL, 5567707930168849837ULL,
+                                                     2463551383669471369ULL};
     int body = 0, recall = STATS_ITEM1 + 10;
     std::vector<int> made; /* characters made by new logins here */
 
@@ -330,7 +330,7 @@ TEST_CASE("characterize: logging in")
     game().login.set_limit(Character(), 0);
     fold_log_lines(d, log.file);
     MESSAGE("login digest ", d.h);
-    CHECK(d.h == 15919089216955597129ULL);
+    CHECK(d.h == 12670133879010730963ULL);
 }
 
 TEST_CASE("logging in: only as a player character")

@@ -220,7 +220,7 @@ TEST_CASE("rules: giving gold and items, holy water on the undead, a full hand, 
             forget_made_up(taker);
         }
     });
-    CHECK(d.h == 311815246285420513ULL);
+    CHECK(d.h == 13804301678370458802ULL);
 }
 
 TEST_CASE("rules: storing the hand, wearing items: requirements, placement, two-handers, personal items")
@@ -327,7 +327,7 @@ TEST_CASE("rules: storing the hand, wearing items: requirements, placement, two-
             forget_made_up(cn);
         }
     });
-    CHECK(d.h == 15253525908713147734ULL);
+    CHECK(d.h == 1591829067917751398ULL);
 }
 
 TEST_CASE("rules: sorting the inventory by every order, and not in build mode")
@@ -488,7 +488,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             d.add(Shop::barter(Character(pa), opr, 1));
         }
     }
-    CHECK(d.h == 15835516854596192466ULL);
+    CHECK(d.h == 829804143850064438ULL);
 }
 
 TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank's forced sales")

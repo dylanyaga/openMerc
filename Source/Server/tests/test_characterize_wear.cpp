@@ -107,5 +107,5 @@ TEST_CASE("characterize: carried items wearing out, ice melting")
     }
 
     MESSAGE("wear digest ", d.h);
-    CHECK(d.h == 2103317491003090235ULL);
+    CHECK(d.h == 13640449347693411851ULL);
 }

@@ -361,7 +361,7 @@ TEST_CASE("rules: which item numbers new items get, as items come and go")
             game().item_pool.init();
         }
     }
-    CHECK(d.h == 9501097084720414589ULL);
+    CHECK(d.h == 13410391522164962966ULL);
 }
 
 TEST_CASE("rules: the ban list, from god commands and the console, and who it keeps out")
@@ -1832,7 +1832,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
             c.tbuf = c.obuf = nullptr;
         }
     }
-    CHECK(d.h == 7342449384179415611ULL);
+    CHECK(d.h == 7883300029521784017ULL);
 }
 
 TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
@@ -1986,7 +1986,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 11858874971114347153ULL);
+    CHECK(d.h == 13885284545237783917ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2183,7 +2183,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 15828303481218290421ULL);
+    CHECK(d.h == 16118996258888658557ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")

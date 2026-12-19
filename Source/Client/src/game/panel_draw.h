@@ -30,6 +30,6 @@ int points2rank(int v);
 extern const char *const rank[24]; /* rank names */
 
 extern const Panel stats_panel, inventory_panel, buttons_panel, info_panel, load_panel, vitals_panel, log_panel,
-        shop_panel, character_panel;
+        shop_panel, character_panel, minimap_panel;
 
 #endif

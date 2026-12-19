@@ -20,6 +20,9 @@
 #include "doctest.h"
 #include "interface_doubles.h"
 #include "game/mouse.h"
+#include "game/windows.h"
+#include "app/window_store.h"
+#include <unistd.h>
 #include "Common/legacy_codes.h"
 
 /* the pieces of the client these panels use but the test build leaves out */
@@ -73,23 +76,179 @@ TEST_CASE("layout: ui_inside takes the top left edge in and the bottom right edg
     CHECK(!ui_inside(UI_INV, 39, 60));
 }
 
-TEST_CASE("layout: over a panel means anywhere that is not the world")
+TEST_CASE("layout: over a panel means over a window or a panel, not the bare world")
 {
     modern();
     const struct ui_rect &w = client().layout.world;
-    CHECK(!ui_over_panel(w.x + 1, w.y + 1)); /* the middle of the world's corner */
-    CHECK(!ui_over_panel(w.x, w.y + 5));
-    CHECK(!ui_over_panel(w.x + 5, w.y));
-    CHECK(ui_over_panel(w.x - 1, w.y + 5));
-    CHECK(ui_over_panel(w.x + w.w, w.y + 5));
-    CHECK(ui_over_panel(w.x + 5, w.y + w.h));
-    CHECK(ui_over_panel(w.x + 5, w.y - 1));
+    CHECK(w.x == 0);
+    CHECK(w.w == 1920);
+    CHECK(!ui_over_panel(w.w / 2, w.h / 2)); /* the middle of the world */
+    CHECK(ui_over_panel(client().layout.windows[W_STATS].x + 3, client().layout.windows[W_STATS].y + 3)); /* a title */
+    CHECK(ui_over_panel(-1, 5)); /* outside the canvas */
     /* a panel inside the area counts, the shop and the purse's window do not */
-    client().layout.panels[UI_SHOP] = {w.x + 16, w.y + 16, 50, 50};
-    CHECK(!ui_over_panel(w.x + 20, w.y + 20));
-    client().layout.panels[UI_INV] = {w.x + 100, w.y + 100, 50, 50};
-    CHECK(ui_over_panel(w.x + 100, w.y + 100));
-    CHECK(!ui_over_panel(w.x + 99, w.y + 100));
+    client().layout.panels[UI_SHOP] = {w.w / 2, w.h / 2, 50, 50};
+    CHECK(!ui_over_panel(w.w / 2 + 5, w.h / 2 + 5));
+    client().layout.panels[UI_INV] = {w.w / 2 + 100, w.h / 2 + 100, 50, 50};
+    CHECK(ui_over_panel(w.w / 2 + 100, w.h / 2 + 100));
+    CHECK(!ui_over_panel(w.w / 2 + 99, w.h / 2 + 100));
+}
+
+TEST_CASE("windows: the default places are inside the canvas and a window holds its panels")
+{
+    for (auto size : {std::pair<int, int>{1920, 1080}, {1366, 768}, {1024, 768}}) {
+        modern(size.first, size.second);
+        const Layout &l = client().layout;
+        for (int n = 0; n < UI_WINDOWS; n++) {
+            const UiWindow &w = l.windows[n];
+            CHECK(w.x >= 0);
+            CHECK(w.y >= 0);
+            CHECK(w.x + w.w <= size.first);
+            CHECK(w.y + w.h <= size.second);
+            CHECK(w.locked);
+        }
+        for (int p = 0; p < UI_PANELS; p++) {
+            int id = ui_window_of(p);
+            const ui_rect &r = l.panels[p];
+            if (id < 0 || !r.w || p == UI_BUTTONS) { /* the buttons' rect reaches 2 pixels past its picture */
+                continue;
+            }
+            const UiWindow &w = l.windows[id];
+            CHECK(r.x >= w.x);
+            CHECK(r.y >= w.y);
+            CHECK(r.x + r.w <= w.x + w.w);
+            CHECK(r.y + r.h <= w.y + w.h);
+        }
+    }
+}
+
+TEST_CASE("windows: a locked window stays, an unlocked one follows its title bar, the padlock toggles")
+{
+    modern();
+    Layout &l = client().layout;
+    ui_rect t = ui_title_rect(W_HOTKEYS);
+    int x0 = l.windows[W_HOTKEYS].x, y0 = l.windows[W_HOTKEYS].y, bx = l.panels[UI_BUTTONS].x;
+
+    CHECK(windows_mouse(t.x + 10, t.y + 5, MS_LB_DOWN)); /* locked: only raised */
+    CHECK(windows_mouse(t.x + 60, t.y + 50, MS_MOVE) == 0);
+    CHECK(l.windows[W_HOTKEYS].x == x0);
+    CHECK(l.stack[UI_WINDOWS - 1] == W_HOTKEYS);
+
+    ui_rect lock = ui_padlock_rect(W_HOTKEYS);
+    CHECK(windows_mouse(lock.x + 2, lock.y + 2, MS_LB_DOWN));
+    CHECK(!l.windows[W_HOTKEYS].locked);
+    windows_mouse(lock.x + 2, lock.y + 2, MS_LB_UP);
+
+    CHECK(windows_mouse(t.x + 10, t.y + 5, MS_LB_DOWN));
+    CHECK(windows_mouse(t.x + 10 - 40, t.y + 5 - 30, MS_MOVE));
+    CHECK(windows_mouse(t.x + 10 - 40, t.y + 5 - 30, MS_LB_UP));
+    CHECK(l.windows[W_HOTKEYS].x == x0 - 40);
+    CHECK(l.windows[W_HOTKEYS].y == y0 - 30);
+    CHECK(l.panels[UI_BUTTONS].x == bx - 40); /* the members went along */
+    CHECK(l.windows[W_HOTKEYS].moved);
+    CHECK(l.dirty);
+
+    /* it keeps its distance to the corner when the canvas changes */
+    int right = 1920 - (l.windows[W_HOTKEYS].x + l.windows[W_HOTKEYS].w);
+    layout_modern(1366, 768);
+    CHECK(1366 - (l.windows[W_HOTKEYS].x + l.windows[W_HOTKEYS].w) == right);
+
+    /* a right click on the padlock puts it back */
+    lock = ui_padlock_rect(W_HOTKEYS);
+    windows_mouse(lock.x + 2, lock.y + 2, MS_RB_DOWN);
+    CHECK(!l.windows[W_HOTKEYS].moved);
+    CHECK(l.windows[W_HOTKEYS].x == 1366 - 330 + 134);
+}
+
+TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a damaged file means the defaults")
+{
+    char dir[] = "/tmp/merc-layout.XXXXXX";
+    REQUIRE(mkdtemp(dir) != nullptr);
+    char old[512];
+    REQUIRE(getcwd(old, sizeof old) != nullptr);
+    REQUIRE(chdir(dir) == 0);
+
+    modern();
+    Layout &l = client().layout;
+    l.windows[W_CHAT].locked = false;
+    ui_resize_to(W_CHAT, 900, 300);
+    l.windows[W_CHAT].x = 400;
+    l.windows[W_CHAT].y = 600;
+    ui_anchor(W_CHAT);
+    ui_raise(W_STATS);
+    l.windows[W_MAP].locked = false;
+    ui_resize_to(W_BACKPACK, 400, 300);
+    save_windows();
+
+    Layout saved = l;
+    client().layout = Layout{};
+    load_windows();
+    layout_modern(1920, 1080);
+    CHECK(l.windows[W_CHAT].x == 400);
+    CHECK(l.windows[W_CHAT].y == 600);
+    CHECK(l.windows[W_CHAT].w == saved.windows[W_CHAT].w);
+    CHECK(l.log_lines == saved.log_lines);
+    CHECK(!l.windows[W_CHAT].locked);
+    CHECK(!l.windows[W_MAP].locked);
+    CHECK(l.windows[W_STATS].locked);
+    CHECK(l.inv_cols == saved.inv_cols);
+    CHECK(l.inv_rows == saved.inv_rows);
+    CHECK(l.stack[UI_WINDOWS - 1] == W_STATS);
+    for (int n = 0; n < UI_WINDOWS; n++) {
+        CHECK(l.stack[n] == saved.stack[n]);
+    }
+
+    /* a damaged file, and a row for a window nobody knows */
+    FILE *f = fopen("layout.toml", "wb");
+    REQUIRE(f != nullptr);
+    fputs("windows = [[\"nowhere\", 1, 1, 1, 1, 1, 1, 1, 1], [\"chat\", 1]]\n", f);
+    fclose(f);
+    client().layout = Layout{};
+    load_windows();
+    layout_modern(1920, 1080);
+    CHECK(!l.windows[W_CHAT].moved);
+    f = fopen("layout.toml", "wb");
+    fputs("windows = [[", f);
+    fclose(f);
+    client().layout = Layout{};
+    load_windows();
+    layout_modern(1920, 1080);
+    CHECK(!l.windows[W_CHAT].moved);
+
+    remove("layout.toml");
+    REQUIRE(chdir(old) == 0);
+    rmdir(dir);
+}
+
+TEST_CASE("windows: the grips change the chat's size, the backpack's slots, the minimap and the skill rows")
+{
+    modern();
+    Layout &l = client().layout;
+    int lines = l.log_lines, w0 = l.windows[W_CHAT].w;
+
+    ui_resize_to(W_CHAT, w0 - 100, l.windows[W_CHAT].h + 50);
+    CHECK(l.windows[W_CHAT].w == w0 - 100);
+    CHECK(l.log_lines == lines + 5);
+    CHECK(l.log_cols == (w0 - 100 - 8 - 17) / 6);
+    CHECK(l.panels[UI_LOGSCROLL].x == l.panels[UI_LOG].x + l.panels[UI_LOG].w - 17);
+
+    ui_resize_to(W_BACKPACK, 0, 0); /* as small as it goes */
+    CHECK(l.inv_cols == 4);
+    CHECK(l.inv_rows == 1);
+    ui_resize_to(W_BACKPACK, 10000, 10000);
+    CHECK(l.inv_cols * l.inv_rows <= UI_INV_SLOTS);
+    CHECK(l.inv_cols >= 4);
+
+    ui_resize_to(W_MAP, 400 + 8, 0);
+    CHECK(l.map_size == 384);
+    CHECK(l.panels[UI_AUTOWALK].w == 384);
+    CHECK(ui_walk_square(1).x == 384 - 48);
+    ui_resize_to(W_MAP, 100, 0);
+    CHECK(l.map_size == 128);
+
+    int cap = l.skill_cap;
+    ui_resize_to(W_STATS, 0, 300);
+    CHECK(l.skill_cap < cap);
+    CHECK(l.skill_cap >= 3);
 }
 
 TEST_CASE("layout: the skill list is as wide as its scroll bar needs")
@@ -123,11 +282,11 @@ TEST_CASE("layout: the right column's panels, and the spells' rows move it down"
     int worn_y = l.panels[UI_WORN].y;
     ui_fit_spells(6); /* six per row: still one row */
     CHECK(l.right_spell_rows == 1);
-    CHECK(l.panels[UI_WORN].y == worn_y);
     ui_fit_spells(7);
     CHECK(l.right_spell_rows == 2);
     CHECK(l.panels[UI_SPELLS].h == 2 * 44 + 4);
-    CHECK(l.panels[UI_WORN].y == worn_y + 44);
+    CHECK(l.windows[W_SPELLS].h == 22 + 2 + 2 * 44 + 4);
+    CHECK(l.panels[UI_WORN].y == worn_y); /* the character's window is its own */
     ui_fit_spells(0);
     CHECK(l.right_spell_rows == 1);
     ui_fit_spells(1000); /* as many as fit above the compass */
@@ -482,7 +641,7 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
     CHECK(p.w == client().layout.panels[UI_MINIMAP].w);
     CHECK(p.h == client().layout.panels[UI_MINIMAP].h);
     for (int n = 0; n < 4; n++) { /* one square in each corner, inside the box */
-        const struct ui_rect &q = ui_walk_square[n];
+        const struct ui_rect &q = ui_walk_square(n);
         CHECK(q.x >= 0);
         CHECK(q.y >= 0);
         CHECK(q.x + q.w <= p.w);
@@ -491,7 +650,7 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
         CHECK((q.y < p.h / 2) == (n < 2));      /* north and east on top */
     }
     for (int n = 0; n < 4; n++) {
-        const struct ui_rect &q = ui_walk_square[n];
+        const struct ui_rect &q = ui_walk_square(n);
         client().input.xmove = 0;
         s.rr.fills.clear();
         CHECK(client().autowalk.mouse(p.x + q.x + q.w / 2, p.y + q.y + q.h / 2, MS_MOVE));
@@ -511,7 +670,7 @@ TEST_CASE("panels: the compass starts the walk and lights the arrow under the mo
         for (int x = 0; x < p.w; x++) {
             int want = 0;
             for (int n = 0; n < 4; n++) {
-                const struct ui_rect &q = ui_walk_square[n];
+                const struct ui_rect &q = ui_walk_square(n);
                 if (x >= q.x - 2 && x < q.x + q.w + 2 && y >= q.y - 2 && y < q.y + q.h + 2) {
                     want = dirs[n];
                 }

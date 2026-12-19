@@ -20,6 +20,7 @@
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
+#include "game/mouse.h"
 #include "app/client_root.h"
 
 /* equipment slot n (in wntab order) */
@@ -256,4 +257,4 @@ static void draw_character(void)
     }
 }
 
-const Panel character_panel = {UI_CHAR, nullptr, draw_character};
+const Panel character_panel = {UI_CHAR, mouse_worn, draw_character};

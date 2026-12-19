@@ -31,8 +31,9 @@ int Autowalk::mouse(int x, int y, int state)
     x -= client().layout.panels[UI_AUTOWALK].x;
     y -= client().layout.panels[UI_AUTOWALK].y;
     for (n = 0; n < 4; n++) {
-        if (x >= ui_walk_square[n].x - 2 && x < ui_walk_square[n].x + ui_walk_square[n].w + 2 &&
-            y >= ui_walk_square[n].y - 2 && y < ui_walk_square[n].y + ui_walk_square[n].h + 2) {
+        const struct ui_rect q = ui_walk_square(n);
+
+        if (x >= q.x - 2 && x < q.x + q.w + 2 && y >= q.y - 2 && y < q.y + q.h + 2) {
             hover = n;
             if (state == MS_LB_UP) {
                 client().input.xmove = dir[n];

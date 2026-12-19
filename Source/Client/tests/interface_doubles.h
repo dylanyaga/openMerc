@@ -263,7 +263,6 @@ struct WithSound final : Sound {
 {
     client().layout = Layout{};
     layout_modern(w, h);
-    client().layout.world = {300, 0, w - 330 - 300, h - 280}; /* the main loop sets this from the layout */
 }
 
 } // namespace

@@ -52,8 +52,8 @@ static void letter_art(int n)
 {
     static const struct ui_rect letter[4] = {
             {278, 566, 14, 13}, {319, 566, 11, 13}, {276, 582, 17, 13}, {320, 583, 10, 13}};
-    static const int letter_x[4] = {3, 242, 3, 243}, letter_y[4] = {3, 3, 240, 240}; /* in the panel: the corners */
     const struct ui_rect &p = client().layout.panels[UI_AUTOWALK];
+    const int letter_x[4] = {3, p.w - 14, 3, p.w - 13}, letter_y[4] = {3, 3, p.h - 16, p.h - 16}; /* the corners */
 
     app().renderer->sprite_rect(1, letter[n].x, letter[n].y, letter[n].w, letter[n].h, p.x + letter_x[n],
                                 p.y + letter_y[n], letter[n].w, letter[n].h);
@@ -78,8 +78,8 @@ static void draw_autowalk(void)
         } else {
             col = rgb565(28, 47, 11); /* the frame's gold */
         }
-        arrow(n, client().layout.panels[UI_AUTOWALK].x + ui_walk_square[n].x + 15,
-              client().layout.panels[UI_AUTOWALK].y + ui_walk_square[n].y + 8, col);
+        arrow(n, client().layout.panels[UI_AUTOWALK].x + ui_walk_square(n).x + 15,
+              client().layout.panels[UI_AUTOWALK].y + ui_walk_square(n).y + 8, col);
     }
 }
 

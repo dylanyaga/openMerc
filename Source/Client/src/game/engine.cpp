@@ -419,9 +419,8 @@ void eng_display(int init) // optimize me!!!!!
         }
     }
 
-    /* no frame hides the world's edges */
-    app().renderer->fillrect(client().layout.world.x, client().layout.world.y, client().layout.world.w,
-                             client().layout.world.h, 0);
+    /* the stone the world lies on, round the diamond of its tiles */
+    ui_draw_background();
 
     if (init) {
         if (client().settings.do_shadow) {
@@ -446,16 +445,10 @@ void eng_display(int init) // optimize me!!!!!
         client().input.selected_char = 0;
     }
 
-    ui_draw_frame();
-
     if (init) {
         if (mapx < 1024 && mapy < 1024) { /* the middle tile's position comes from the Origin message */
             client().world.xmap[mapy + mapx * 1024] = XMAP_PLAYER;
         }
-
-        /* the map as the world is seen, filling its box */
-        struct ui_rect &m = client().layout.panels[UI_MINIMAP];
-        app().renderer->show_iso_map(client().world.xmap, mapx, mapy, m.x, m.y, m.w, m.h, client().layout.map_iso_zoom);
     }
 
     eng_display_win(init);

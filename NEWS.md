@@ -1,5 +1,14 @@
 # openMerc Update News
 
+## 2026.12.19
+* The world view shows 50 x 50 tiles instead of 48 x 48.
+* The panels are windows now. Click the small padlock in a window's title bar to unlock it, then
+  drag its title bar to move it; the world fills the whole screen behind them. The chat, the
+  skills, the backpack and the map also have a grip in their corner to make them bigger or
+  smaller (the backpack then scrolls with the mouse wheel; the map has three sizes). Lock it
+  again so it stays put; a right click on the padlock puts that window back where it starts.
+  Where you put the windows is kept in layout.toml next to merc.toml (delete it to start over).
+
 ## 2026.12.18
 * The shrines of Kwai: the message now counts the shrines that exist ("You have visited 3 of
   the 20 shrines of Kwai") instead of always saying 20. The shrine hidden among the mine

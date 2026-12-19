@@ -22,6 +22,7 @@
 
 void button_help(int nr);                     /* a right click on button nr: what it says or assigns (buttons.cpp) */
 int mouse_inventory(int x, int y, int mode);  /* the backpack, the worn items, the character (inventory.cpp) */
+int mouse_worn(int x, int y, int mode);       /* the worn items (inventory.cpp) */
 int mouse_shop(int x, int y, int mode);       /* the shop window (shop.cpp) */
 int mouse_buttonbox(int x, int y, int state); /* the button box (buttons.cpp) */
 int mouse_stats(int x, int y, int state);     /* the attributes and skills (stats.cpp) */

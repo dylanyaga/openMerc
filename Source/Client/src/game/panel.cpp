@@ -13,6 +13,9 @@
 
 #include "core/compat.h"
 #include "game/panel.h"
+#include "game/layout.h"
+#include "game/windows.h"
+#include "app/client_root.h"
 #include "game/panel_draw.h"
 #include "game/purse.h"
 #include "game/autowalk.h"
@@ -20,9 +23,10 @@
 #include "game/spells.h"
 
 /* the order is the mouse's: the first panel that takes a click gets it */
-const Panel *const ui_panels[] = {&load_panel,   &vitals_panel,  &info_panel,     &log_panel,         &character_panel,
-                                  &spells_panel, &purse_panel,   &autowalk_panel, &log_scroll_panel,  &inventory_panel,
-                                  &shop_panel,   &buttons_panel, &stats_panel,    &purse_dialog_panel};
+const Panel *const ui_panels[] = {&load_panel,      &vitals_panel,     &info_panel,        &log_panel,
+                                  &character_panel, &spells_panel,     &purse_panel,       &minimap_panel,
+                                  &autowalk_panel,  &log_scroll_panel, &inventory_panel,   &shop_panel,
+                                  &buttons_panel,   &stats_panel,      &purse_dialog_panel};
 const int ui_panel_count = sizeof(ui_panels) / sizeof(ui_panels[0]);
 
 const Panel *modal_panel(void)
@@ -44,22 +48,42 @@ void draw_overlays(void)
     }
 }
 
+/* the panels that open over the world (the shop) first, then the panels of the window in front at the point: a
+   window hides what lies under it */
 int panels_mouse(int x, int y, int state)
 {
+    int front = ui_window_at(x, y);
+
+    client().autowalk.hover = -1; /* the compass lights up only under the pointer */
     for (int n = 0; n < ui_panel_count; n++) {
         const Panel &p = *ui_panels[n];
-        if (!p.overlay && p.mouse && p.mouse(x, y, state)) {
+        int window = ui_window_of(p.id);
+
+        if (!p.overlay && p.mouse && (window < 0 || window == front) && p.mouse(x, y, state)) {
             return 1;
         }
     }
     return 0;
 }
 
+/* each window from the back: its picture, its panels, its handles; then what opens over the world */
 void draw_panels(int game_started)
 {
-    for (int n = 0; n < ui_panel_count; n++) {
-        const Panel &p = *ui_panels[n];
-        if (!p.overlay && (game_started || p.always) && p.is_active()) {
+    for (int n = 0; n < UI_WINDOWS; n++) {
+        int id = client().layout.stack[n];
+
+        ui_draw_window(id);
+        for (int k = 0; k < ui_panel_count; k++) {
+            const Panel &p = *ui_panels[k];
+            if (!p.overlay && ui_window_of(p.id) == id && (game_started || p.always) && p.is_active()) {
+                p.draw();
+            }
+        }
+        draw_window_handles(id);
+    }
+    for (int k = 0; k < ui_panel_count; k++) {
+        const Panel &p = *ui_panels[k];
+        if (!p.overlay && ui_window_of(p.id) < 0 && (game_started || p.always) && p.is_active()) {
             p.draw();
         }
     }

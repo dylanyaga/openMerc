@@ -26,6 +26,7 @@
 #include "platform/keys.h"
 #include "platform/sound.h"
 #include "app/setup_screen.h"
+#include "app/window_store.h"
 #include "app/screen.h"
 #include "gfx/render.h"
 #include "gfx/smooth.h"
@@ -471,6 +472,16 @@ void GameScreen::wheel(int dir)
         client().layout.map_iso_zoom = max(1, min(8, client().layout.map_iso_zoom + dir)); /* wheel up: closer */
         return;
     }
+    if (ui_inside(UI_INV, client().input.mx, client().input.my)) { /* a backpack that shows fewer than its 40 slots */
+        const int shown = client().layout.inv_cols * client().layout.inv_rows;
+
+        if (shown < UI_INV_SLOTS) {
+            int pos = (int)client().screen.inv_pos - dir * client().layout.inv_cols; /* wheel up: back */
+
+            client().screen.inv_pos = (unsigned)max(0, min(UI_INV_SLOTS - shown, pos));
+        }
+        return;
+    }
     if (renderer_can_zoom() && ui_in_world(client().input.mx, client().input.my)) {
         client().layout.world_zoom = ui_next_zoom(client().layout.world_zoom, dir); /* wheel up: closer */
         return;
@@ -485,6 +496,10 @@ void GameScreen::wheel(int dir)
 void GameScreen::mouse(int x, int y, int state)
 {
     ::mouse(x, y, state);
+    if (client().layout.dirty && !client().layout.drag.mode) { /* a window was moved, sized or locked */
+        client().layout.dirty = false;
+        save_windows();
+    }
     if (state == MS_MOVE) {
         client().input.mx = x;
         client().input.my = y;
@@ -580,6 +595,7 @@ int game_main(char *cmdline)
     app().platform->window_create();
 
     client().settings.load();
+    load_windows();
     init_engine();
 
     /* the window and graphics come first: the setup screen is drawn in the

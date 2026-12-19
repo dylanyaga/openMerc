@@ -249,7 +249,20 @@ int mouse_inventory(int x, int y, int mode)
         return 1;
     }
 
-    // worn (the layout knows where its slots are)
+    return 0;
+}
+
+/* the worn items of the character's window (the layout knows where its slots are) */
+int mouse_worn(int x, int y, int mode)
+{
+    int tx, ty, keys = 0;
+
+    if (app().platform->key_down(VK_SHIFT)) {
+        keys |= 1;
+    }
+    if (app().platform->key_down(VK_CONTROL)) {
+        keys |= 2;
+    }
     if (ui_worn_slot(x, y, &tx, &ty)) {
         if (tx == 0 && ty == 2) // neck
         {

@@ -25,6 +25,7 @@
 
 #include "game/panel.h"
 #include "game/panel_draw.h"
+#include "game/windows.h"
 
 void mouse(int x, int y, int state)
 {
@@ -41,7 +42,9 @@ void mouse(int x, int y, int state)
         modal->mouse(x, y, state);
         return;
     }
-    if (panels_mouse(x, y, state)) {
+    if (windows_mouse(x, y, state)) {
+        ;
+    } else if (panels_mouse(x, y, state)) {
         ;
     } else if (!ui_over_panel(x, y)) {
         mouse_mapbox(x, y, state);

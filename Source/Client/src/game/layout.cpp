@@ -21,12 +21,25 @@
 #include "game/layout.h"
 #include "app/client_root.h"
 
-/* the autowalk squares in UI_AUTOWALK (the minimap's box, 256 x 256),
-   each in its direction on the view's diagonals: North (top left), East (top
-   right), West (bottom left), South (bottom right); its letter is in the
-   corner itself, the square a step along the isometric diagonal (2 across, 1
-   down) towards the middle (autowalk_view.cpp) */
-const struct ui_rect ui_walk_square[4] = {{19, 13, 30, 16}, {208, 13, 30, 16}, {20, 226, 30, 16}, {209, 226, 30, 16}};
+/* the autowalk squares in UI_AUTOWALK (the minimap's box, 256 x 256 at the usual size), each in its direction on
+   the view's diagonals: North (top left), East (top right), West (bottom left), South (bottom right); its letter
+   is in the corner itself, the square a step along the isometric diagonal (2 across, 1 down) towards the middle
+   (autowalk_view.cpp). A bigger or smaller box keeps them in its corners. */
+struct ui_rect ui_walk_square(int n)
+{
+    int s = client().layout.panels[UI_AUTOWALK].w;
+
+    switch (n) {
+    case 0:
+        return {19, 13, 30, 16};
+    case 1:
+        return {s - 48, 13, 30, 16};
+    case 2:
+        return {20, s - 30, 30, 16};
+    default:
+        return {s - 47, s - 30, 30, 16};
+    }
+}
 
 /* floor(a / b) for b > 0 */
 static int floor_div(int a, int b)
@@ -41,10 +54,11 @@ void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy)
 }
 
 /*
- * The interface for a w x h canvas: the world in the middle, all the
- * skills on the left, equipment, character, minimap, the whole backpack,
- * money, values and buttons on the right, a wide chat at the bottom.
- * Every panel's picture comes from the classic frame (ui_draw_frame).
+ * The interface for a w x h canvas: the world on the whole canvas, framed by the navy stone, and the windows
+ * (W_* in layout.h) on top of it. Their default places are the classic arrangement: the skills on the left, the
+ * minimap below them, equipment, character, backpack and buttons on the right, a wide chat at the bottom.
+ * A window the player moved or resized keeps that (its distance to the nearest corner, its size units).
+ * Every panel's picture comes from the classic frame (ui_draw_window).
  */
 
 #define RIGHT_W 330                    /* the right column */
@@ -52,64 +66,347 @@ void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy)
 #define STATS_W 207                    /* the frame's stats table, to its gold edge */
 #define WIDE    55                     /* the tables as wide as the minimap's frame (262) */
 #define MAP_BOX 262                    /* the minimap at 2x (256) in its frame */
-#define TITLE_H 22                     /* a section's title bar */
+#define TITLE_H UI_TITLE_H             /* a section's title bar */
 #define SECTION 34                     /* a table's closing line, a gap, a title bar (before skills, spells) */
 #define CHAR_W  (RIGHT_W - 8 - 2 * 37) /* the character between the two equipment columns */
 #define SPELL_W 53                     /* an active spell: icon, bar, time */
 #define SPELL_H 44
+#define SLOT    35 /* a backpack slot */
 
-static void place_right(int rows);
+const UiWindowInfo ui_window_info[UI_WINDOWS] = {{"stats", "ATTRIBUTES", Resize::Rows},
+                                                 {"map", "MAP", Resize::Steps},
+                                                 {"spells", "ACTIVE SPELLS", Resize::None},
+                                                 {"character", "CHARACTER", Resize::None},
+                                                 {"backpack", "BACKPACK", Resize::Grid},
+                                                 {"hotkeys", "HOTKEYS", Resize::None},
+                                                 {"chat", "CHAT", Resize::Free}};
+
+int ui_window_of(int panel)
+{
+    switch (panel) {
+    case UI_STATS:
+        return W_STATS;
+    case UI_MINIMAP:
+    case UI_AUTOWALK:
+        return W_MAP;
+    case UI_SPELLS:
+        return W_SPELLS;
+    case UI_WORN:
+    case UI_CHAR:
+    case UI_VITALS:
+    case UI_INFO:
+        return W_CHAR;
+    case UI_INV:
+    case UI_PURSE:
+    case UI_MONEY:
+        return W_BACKPACK;
+    case UI_BUTTONS:
+        return W_HOTKEYS;
+    case UI_LOG:
+    case UI_LOGSCROLL:
+        return W_CHAT;
+    default:
+        return -1; /* the shop and the purse's window open over the world */
+    }
+}
+
+/* the backpack's slots shown at once never need more than the 40 there are */
+static void fit_backpack(Layout &l)
+{
+    l.inv_cols = max(4, min(10, l.inv_cols));
+    l.inv_rows = max(1, min(UI_INV_SLOTS / l.inv_cols, l.inv_rows));
+    if (l.inv_cols * l.inv_rows >= UI_INV_SLOTS) {
+        client().screen.inv_pos = 0;
+    } else if (client().screen.inv_pos > (unsigned)(UI_INV_SLOTS - l.inv_cols * l.inv_rows)) {
+        client().screen.inv_pos = UI_INV_SLOTS - l.inv_cols * l.inv_rows;
+    }
+}
+
+/* a window's size and its members' places from its own place and units */
+void ui_place_window(int id)
+{
+    Layout &l = client().layout;
+    UiWindow &w = l.windows[id];
+    int x = w.x, y = w.y, body = y + TITLE_H;
+
+    switch (id) {
+    case W_STATS:
+        l.panels[UI_STATS].x = x + 1;
+        l.panels[UI_STATS].y = body + 2;
+        l.panels[UI_STATS].w = STATS_W + WIDE + (l.skill_rows < l.skill_count ? 12 : 0); /* with the scroll bar */
+        l.panels[UI_STATS].h = ui_row_top(8 + l.skill_rows) + 14;                        /* down to Update */
+        w.title_w = STATS_W + WIDE + 2;
+        w.w = l.panels[UI_STATS].w + 2;
+        w.h = TITLE_H + 2 + l.panels[UI_STATS].h + 2;
+        break;
+    case W_MAP:
+        l.map_size = max(UI_MAP_STEP, min(UI_MAP_MAX * UI_MAP_STEP, l.map_size / UI_MAP_STEP * UI_MAP_STEP));
+        l.panels[UI_MINIMAP] = (struct ui_rect){x + 4, body + 7, l.map_size, l.map_size};
+        l.panels[UI_AUTOWALK] = l.panels[UI_MINIMAP]; /* the compass is drawn over the map */
+        w.title_w = w.w = l.map_size + 8;
+        w.h = TITLE_H + 4 + l.map_size + 6;
+        break;
+    case W_SPELLS:
+        l.panels[UI_SPELLS] = (struct ui_rect){x + 2, body + 2, RIGHT_W - 8, l.right_spell_rows * SPELL_H + 4};
+        w.title_w = w.w = RIGHT_W - 4;
+        w.h = TITLE_H + 2 + l.panels[UI_SPELLS].h;
+        break;
+    case W_CHAR:
+        l.panels[UI_WORN] = (struct ui_rect){x + 2, body + 2, RIGHT_W - 8, 212};
+        l.panels[UI_CHAR] = (struct ui_rect){x + 2 + 37, body + 2, CHAR_W, 212};
+        l.panels[UI_VITALS] = (struct ui_rect){x + 2, body + 2 + 214, 158, 42};
+        l.panels[UI_INFO] = (struct ui_rect){x + 166, body + 2 + 215, 158, 45};
+        w.title_w = w.w = RIGHT_W - 4;
+        w.h = TITLE_H + 2 + 215 + 45 + 2;
+        break;
+    case W_BACKPACK: {
+        int box_w;
+
+        fit_backpack(l);
+        w.title_w = w.w = max(l.inv_cols * SLOT + 46, 210);
+        box_w = w.w - 4;
+        l.panels[UI_INV] = (struct ui_rect){x + 2 + (box_w - (l.inv_cols * SLOT + 3)) / 2 + 2, body + 4,
+                                            l.inv_cols * SLOT + 3, l.inv_rows * SLOT + 2};
+        l.panels[UI_PURSE] = (struct ui_rect){x + 2, body + 8 + l.inv_rows * SLOT, box_w, 32};
+        w.h = TITLE_H + l.inv_rows * SLOT + 8 + 32;
+        break;
+    }
+    case W_HOTKEYS:
+        l.panels[UI_BUTTONS] = (struct ui_rect){x - 2, body - 1, 196, 100};
+        w.title_w = w.w = 194;
+        w.h = TITLE_H + 2 + 96;
+        break;
+    case W_CHAT: {
+        int log_h;
+
+        l.log_lines = max(4, min(60, l.log_lines));
+        log_h = l.log_lines * 10 + 22;
+        w.w = max(200, min(l.canvas_w, w.w));
+        w.title_w = w.w;
+        l.panels[UI_LOG] = (struct ui_rect){x, body + 4, w.w, log_h};
+        l.log_cols = min(UI_LOG_WIDTH - 1, (l.panels[UI_LOG].w - 8 - 17) / 6); /* room for the scroll bar */
+        l.panels[UI_LOGSCROLL] = (struct ui_rect){x + w.w - 17, l.panels[UI_LOG].y + 2, 15, log_h - 16};
+        w.h = TITLE_H + 4 + log_h;
+        break;
+    }
+    }
+}
+
+/* the window's place when the player has not put it anywhere */
+static void default_place(int id, int w, int h, int *x, int *y)
+{
+    int x0 = w - RIGHT_W;
+    int reserve = h >= 900 ? 2 : 1; /* spell rows the character's window leaves room for */
+    int char_y = 4 + TITLE_H + 2 + reserve * SPELL_H + 4 + 8;
+
+    switch (id) {
+    case W_STATS:
+        *x = 6, *y = 6;
+        break;
+    case W_MAP:
+        *x = 6, *y = h - 292;
+        break;
+    case W_CHAT:
+        *x = LEFT_W, *y = h - 292;
+        break;
+    case W_SPELLS:
+        *x = x0 + 2, *y = 4;
+        break;
+    case W_CHAR:
+        *x = x0 + 2, *y = char_y;
+        break;
+    case W_BACKPACK:
+        *x = x0 + 2, *y = char_y + 288;
+        break;
+    default: /* W_HOTKEYS */
+        *x = x0 + 134, *y = h - 124;
+        break;
+    }
+}
+
+void ui_anchor(int id)
+{
+    Layout &l = client().layout;
+    UiWindow &w = l.windows[id];
+    int right = l.canvas_w - (w.x + w.w), bottom = l.canvas_h - (w.y + w.h);
+
+    w.corner = (right < w.x ? 1 : 0) | (bottom < w.y ? 2 : 0);
+    w.off_x = w.corner & 1 ? right : w.x;
+    w.off_y = w.corner & 2 ? bottom : w.y;
+    w.moved = true;
+}
+
+static void clamp_to_canvas(Layout &l, UiWindow &w)
+{
+    w.x = max(0, min(w.x, l.canvas_w - w.w));
+    w.y = max(0, min(w.y, l.canvas_h - w.h));
+}
+
+void ui_reset_window(int id)
+{
+    Layout &l = client().layout;
+
+    l.windows[id].moved = false;
+    l.windows[id].sized = false;
+    layout_modern(l.canvas_w, l.canvas_h);
+}
+
+int ui_window_at(int x, int y)
+{
+    const Layout &l = client().layout;
+
+    for (int n = UI_WINDOWS - 1; n >= 0; n--) { /* the stack runs back to front */
+        const UiWindow &w = l.windows[l.stack[n]];
+        if (w.w && x >= w.x && y >= w.y && x < w.x + w.w && y < w.y + w.h) {
+            return l.stack[n];
+        }
+    }
+    return -1;
+}
+
+void ui_raise(int id)
+{
+    Layout &l = client().layout;
+    int at = 0;
+
+    while (at < UI_WINDOWS - 1 && l.stack[at] != id) {
+        at++;
+    }
+    for (; at < UI_WINDOWS - 1; at++) {
+        l.stack[at] = l.stack[at + 1];
+    }
+    l.stack[UI_WINDOWS - 1] = id;
+}
+
+struct ui_rect ui_title_rect(int id)
+{
+    const UiWindow &w = client().layout.windows[id];
+
+    return {w.x, w.y, w.title_w, TITLE_H};
+}
+
+struct ui_rect ui_padlock_rect(int id)
+{
+    const UiWindow &w = client().layout.windows[id];
+
+    return {w.x + w.title_w - 17, w.y + 5, 12, 13};
+}
+
+struct ui_rect ui_grip_rect(int id)
+{
+    const UiWindow &w = client().layout.windows[id];
+
+    return {w.x + w.w - 12, w.y + w.h - 12, 12, 12};
+}
+
+/* the units the grip's size asks for: whole rows, slots, steps and lines */
+void ui_resize_to(int id, int want_w, int want_h)
+{
+    Layout &l = client().layout;
+    UiWindow &w = l.windows[id];
+
+    switch (ui_window_info[id].resize) {
+    case Resize::Rows: /* the worst case: both gaps (skills, spells) and Update */
+        l.skill_cap = max(3, min(UI_SKILLS, (want_h - TITLE_H - 4 - (2 + 8 * 14 + 2 * SECTION + 14)) / 14));
+        break;
+    case Resize::Grid:
+        l.inv_cols = (want_w - 46) / SLOT;
+        l.inv_rows = (want_h - TITLE_H - 40) / SLOT;
+        break;
+    case Resize::Steps:
+        l.map_size = (want_w - 8 + UI_MAP_STEP / 2) / UI_MAP_STEP * UI_MAP_STEP;
+        break;
+    case Resize::Free:
+        w.w = want_w;
+        l.log_lines = (want_h - TITLE_H - 4 - 22) / 10;
+        break;
+    case Resize::None:
+        return;
+    }
+    w.sized = true;
+    if (id == W_STATS) {
+        ui_fit_skills(l.skill_count, l.skill_count - l.skills_learned);
+    }
+    ui_place_window(id);
+    clamp_to_canvas(l, w);
+    ui_place_window(id);
+    if (w.moved) {
+        ui_anchor(id);
+    }
+}
+
+/* the sizes the units give when the player has not set them */
+static void default_units(Layout &l, int w, int h)
+{
+    if (!l.windows[W_STATS].sized) {
+        l.skill_cap = min(UI_SKILLS, max(1, (h - MAP_BOX - 266) / 14));
+    }
+    if (!l.windows[W_MAP].sized) {
+        l.map_size = 2 * UI_MAP_STEP;
+    }
+    if (!l.windows[W_BACKPACK].sized) {
+        l.inv_cols = 8;
+        l.inv_rows = 5;
+    }
+    if (!l.windows[W_CHAT].sized) {
+        l.log_lines = (MAP_BOX - 21) / 10;
+        l.windows[W_CHAT].w = w - RIGHT_W - LEFT_W;
+    }
+}
+
+static void ui_fit_skills_in(Layout &l)
+{
+    l.skill_rows = min(l.skill_count, l.skill_cap);
+}
 
 void layout_modern(int w, int h)
 {
     Layout &l = client().layout;
-    int x0 = w - RIGHT_W, log_h;
+    int n;
 
-    /* left: the learned skills, as many as the height allows above the
-       minimap, which sits in the bottom left corner as in the original */
+    l.canvas_w = w;
+    l.canvas_h = h;
     l.stat_wide = WIDE;
-    l.skill_cap = min(UI_SKILLS, max(1, (h - MAP_BOX - 266) / 14));
-    l.panels[UI_STATS] = (struct ui_rect){7, 6 + TITLE_H + 2, STATS_W + WIDE, 0};
-    ui_fit_skills(l.skill_cap, 0);
-    l.panels[UI_MINIMAP] = (struct ui_rect){10, h - MAP_BOX - 1, 128 * 2, 128 * 2};
 
-    /* right: the active spells on top, the character (equipment on both
-       sides of a larger portrait, the bars, the vitals and values), the
-       backpack with the purse; the autowalk compass and the buttons at the
-       bottom. The spells' rows move the rest down (place_right) */
+    /* the portrait, the bars and the equipment inside the character's window */
     l.cg = (struct ui_char_geo){{2, RIGHT_W - 8 - 37 + 2}, 2,   60, 16, 2,  0, CHAR_W, 4, 146, 157, CHAR_W - 34, 2,
                                 (CHAR_W - 200) / 2,        172, 12, 8,  200};
-    l.inv_cols = 8;
-    l.inv_rows = 5;
     /* the purse replaces the coin buttons and the money under the character */
     l.panels[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
-    l.right_x0 = x0;
-    /* the spell rows that fit above the compass's title: everything below
-       the spells takes 575 lines plus 44 per row of spells */
+    /* the spell rows that may show: the character's window gives way to them by sitting over them */
     l.right_spell_cap = max(1, (h - 100 - TITLE_H - 2 - 8 - 575) / SPELL_H);
-    place_right(1);
-    /* the compass and the buttons end where the chat does (h - 4) */
-    l.panels[UI_AUTOWALK] = l.panels[UI_MINIMAP]; /* the compass is drawn over the map */
-    /* the buttons' art (194 x 96, drawn at +2/+3, its own gold border)
-       beside the compass, under a title of the same width */
-    l.panels[UI_BUTTONS] = (struct ui_rect){x0 + 132, h - 100 - 3, 196, 100};
+    if (l.right_spell_rows < 1) {
+        l.right_spell_rows = 1;
+    }
+    default_units(l, w, h);
+    if (!l.skill_count) { /* before the first frame: a list as long as it may be */
+        l.skill_count = l.skills_learned = l.skill_cap;
+    }
+    ui_fit_skills_in(l);
 
-    /* bottom: the chat between the columns */
-    /* level with the minimap's frame and as tall (24 lines) */
-    l.log_lines = (MAP_BOX - 21) / 10;
-    log_h = MAP_BOX;
-    l.panels[UI_LOG] = (struct ui_rect){LEFT_W, l.panels[UI_MINIMAP].y - 3, x0 - LEFT_W, log_h};
-    l.log_cols = min(UI_LOG_WIDTH - 1, (l.panels[UI_LOG].w - 8 - 17) / 6); /* room for the scroll bar */
-    l.panels[UI_LOGSCROLL] = (struct ui_rect){l.panels[UI_LOG].x + l.panels[UI_LOG].w - 17, l.panels[UI_LOG].y + 2, 15,
-                                              l.panels[UI_LOG].h - 16};
+    /* sizes first (a window anchored to the right or bottom needs its own), then the places */
+    for (n = 0; n < UI_WINDOWS; n++) {
+        ui_place_window(n);
+    }
+    for (n = 0; n < UI_WINDOWS; n++) {
+        UiWindow &win = l.windows[n];
 
-    /* the world: the rest, the player in its middle (the classic frame
-       shows him 25 lines below the middle of its hole: sprites reach up) */
-    l.world =
-            (struct ui_rect){LEFT_W, 0, x0 - LEFT_W, l.panels[UI_LOG].y - 3 - TITLE_H - 4}; /* above the chat's title */
-    client().layout.view_x = l.world.x + l.world.w / 2 - MODEX / 2;
-    client().layout.view_y = l.world.y + l.world.h / 2 + 41;
-    client().layout.view_top = 0;
+        if (win.moved) {
+            win.x = win.corner & 1 ? w - win.w - win.off_x : win.off_x;
+            win.y = win.corner & 2 ? h - win.h - win.off_y : win.off_y;
+        } else {
+            default_place(n, w, h, &win.x, &win.y);
+        }
+        clamp_to_canvas(l, win);
+        ui_place_window(n);
+    }
+
+    /* the world: the whole canvas, the player in its middle (the classic frame shows him 25 lines below the
+       middle of its hole: sprites reach up) */
+    l.world = (struct ui_rect){0, 0, w, h};
+    l.view_x = w / 2 - MODEX / 2;
+    l.view_y = h / 2 + 41;
+    l.view_top = 0;
     l.map_x0 = VIEW_MARGIN + 1; /* the margin is not shown, so it takes no clicks */
     l.map_x1 = TILEX - VIEW_MARGIN - 2;
     l.map_y0 = VIEW_MARGIN + 1;
@@ -132,27 +429,8 @@ void ui_fit_skills(int learned, int spells)
 
     l.skill_count = learned;
     l.skills_learned = learned - spells;
-    l.skill_rows = min(learned, l.skill_cap);
-    l.panels[UI_STATS].h = ui_row_top(8 + l.skill_rows) + 14; /* down to Update (the vitals are on the right) */
-    l.panels[UI_STATS].w = STATS_W + WIDE + (l.skill_rows < l.skill_count ? 12 : 0); /* with the scroll bar */
-}
-
-/* the right column below the spells' title, for rows rows of spells */
-static void place_right(int rows)
-{
-    Layout &l = client().layout;
-    int x0 = l.right_x0, cy, inv_y;
-
-    l.right_spell_rows = rows;
-    l.panels[UI_SPELLS] = (struct ui_rect){x0 + 4, 4 + TITLE_H + 2, RIGHT_W - 8, rows * SPELL_H + 4};
-    cy = l.panels[UI_SPELLS].y + l.panels[UI_SPELLS].h + 8 + TITLE_H + 2;
-    l.panels[UI_WORN] = (struct ui_rect){x0 + 4, cy, RIGHT_W - 8, 212};
-    l.panels[UI_CHAR] = (struct ui_rect){x0 + 4 + 37, cy, CHAR_W, 212};
-    l.panels[UI_VITALS] = (struct ui_rect){x0 + 4, cy + 214, 158, 42};
-    l.panels[UI_INFO] = (struct ui_rect){x0 + 168, cy + 215, 158, 45};
-    inv_y = cy + 214 + 44 + 8 + TITLE_H + 2;
-    l.panels[UI_INV] = (struct ui_rect){x0 + (RIGHT_W - 282) / 2 + 1, inv_y, l.inv_cols * 35 + 3, l.inv_rows * 35 + 2};
-    l.panels[UI_PURSE] = (struct ui_rect){x0 + 4, inv_y + l.inv_rows * 35 + 4, RIGHT_W - 8, 32};
+    ui_fit_skills_in(l);
+    ui_place_window(W_STATS);
 }
 
 void ui_fit_spells(int active)
@@ -162,7 +440,8 @@ void ui_fit_spells(int active)
 
     rows = min(rows, l.right_spell_cap);
     if (rows != l.right_spell_rows) {
-        place_right(rows);
+        l.right_spell_rows = rows;
+        ui_place_window(W_SPELLS);
     }
 }
 
@@ -248,6 +527,9 @@ int ui_over_panel(int x, int y)
             return 1;
         }
     }
+    if (ui_window_at(x, y) >= 0) {
+        return 1;
+    }
     return !(x >= l.world.x && y >= l.world.y && x < l.world.x + l.world.w && y < l.world.y + l.world.h);
 }
 
@@ -296,10 +578,10 @@ void ui_title(int x, int y, int w, const char *text)
     app().renderer->xputtext(x + 8, y + 7, 1, (char *)"%s", text);
 }
 
-/* a title bar over the left column */
+/* a title bar over the stats' tables, at the window's left edge */
 static void title(int y, const char *text)
 {
-    ui_title(6, y, STATS_W + WIDE + 2, text);
+    ui_title(client().layout.windows[W_STATS].x, y, STATS_W + WIDE + 2, text);
 }
 
 /* attributes, skills, spells (titled tables), Update below the last */
@@ -332,8 +614,6 @@ static void stats_frame(void)
         piece(205, 112, 15, 42, x + 205 + WIDE, y + t);
         piece(205, 210, 15, 42, x + 205 + WIDE, y + t + l.skill_rows * 14 - 42);
     }
-
-    title(l.panels[UI_MINIMAP].y - 3 - TITLE_H - 4, "MAP");
 }
 
 /* the minimap's frame: gold lines around it, black inside */
@@ -408,7 +688,6 @@ static void character_frame(void)
     Layout &l = client().layout;
     int x = l.panels[UI_WORN].x, y = l.panels[UI_WORN].y;
 
-    ui_title(x - 2, y - TITLE_H - 2, RIGHT_W - 4, "CHARACTER");
     piece(301, 0, 37, 212, x, y);                            /* Head, Body, Neck, Right Hand, Right Ring, Legs */
     piece(336, 0, 37, 212, x + l.panels[UI_WORN].w - 37, y); /* Back, Arms, Belt, Left Hand, Left Ring, Feet */
     ui_draw_box(l.panels[UI_CHAR].x, y, l.panels[UI_CHAR].w, 212);
@@ -424,32 +703,45 @@ static void character_frame(void)
     piece(641, 239, 159, 44, l.panels[UI_INFO].x - 1, l.panels[UI_INFO].y - 1); /* weapon, armor, experience */
 }
 
-/* everything but the world: the panels on the dark blue of the frame */
-void ui_draw_frame(void)
+/* the stone behind the world (and under the windows) */
+void ui_draw_background(void)
+{
+    app().renderer->stone_rect(Stone::Navy, 0, 0, app().renderer->width(), app().renderer->height());
+}
+
+/* a window's picture, with its title bar */
+void ui_draw_window(int id)
 {
     Layout &l = client().layout;
-    int x0;
+    const UiWindow &w = l.windows[id];
 
-    x0 = l.panels[UI_WORN].x - 4;
-
-    app().renderer->stone_rect(Stone::Navy, 0, 0, LEFT_W, app().renderer->height()); /* left column */
-    app().renderer->stone_rect(Stone::Navy, x0, 0, app().renderer->width() - x0,
-                               app().renderer->height()); /* right column */
-    stats_frame();
-    minimap_frame();
-    character_frame();
-    ui_title(x0 + 2, l.panels[UI_INV].y - TITLE_H - 4, RIGHT_W - 4, "BACKPACK");
-    /* stone around the grid, so the backpack is as wide as the column */
-    ui_draw_box(x0 + 4, l.panels[UI_INV].y - 2, RIGHT_W - 8, l.inv_rows * 35 + 6);
-    inventory_frame();
-    purse_frame();
-    ui_title(x0 + 2, l.panels[UI_SPELLS].y - TITLE_H - 2, RIGHT_W - 4, "ACTIVE SPELLS");
-    ui_draw_box(l.panels[UI_SPELLS].x, l.panels[UI_SPELLS].y, l.panels[UI_SPELLS].w, l.panels[UI_SPELLS].h);
-    piece(606, 503, 194, 96, l.panels[UI_BUTTONS].x + 2, l.panels[UI_BUTTONS].y + 3); /* buttons */
-    log_frame();
-    /* the chat's and the buttons' titles, level with the map's and the compass's */
-    ui_title(l.panels[UI_LOG].x, l.panels[UI_LOG].y - TITLE_H - 4, l.panels[UI_LOG].w, "CHAT");
-    ui_title(l.panels[UI_BUTTONS].x + 2, l.panels[UI_BUTTONS].y + 3 - TITLE_H - 2, 194, "HOTKEYS");
+    switch (id) {
+    case W_STATS:
+        stats_frame(); /* its title and its tables' */
+        return;
+    case W_MAP:
+        minimap_frame();
+        break;
+    case W_SPELLS:
+        ui_draw_box(l.panels[UI_SPELLS].x, l.panels[UI_SPELLS].y, l.panels[UI_SPELLS].w, l.panels[UI_SPELLS].h);
+        break;
+    case W_CHAR:
+        character_frame();
+        break;
+    case W_BACKPACK:
+        /* stone around the grid, so the backpack is as wide as the window */
+        ui_draw_box(w.x + 2, l.panels[UI_INV].y - 2, w.w - 4, l.inv_rows * SLOT + 6);
+        inventory_frame();
+        purse_frame();
+        break;
+    case W_HOTKEYS:
+        piece(606, 503, 194, 96, l.panels[UI_BUTTONS].x + 2, l.panels[UI_BUTTONS].y + 3); /* buttons */
+        break;
+    case W_CHAT:
+        log_frame();
+        break;
+    }
+    ui_title(w.x, w.y, w.title_w, ui_window_info[id].title);
 }
 
 void ui_zoom_centre(int *cx, int *cy)

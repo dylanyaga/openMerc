@@ -46,6 +46,51 @@ struct ui_rect {
     int x, y, w, h;
 };
 
+/* The windows: groups of panels the player can move (and some resize). Each has a title bar with a padlock; a
+   locked window stays where it is. Their positions are the player's (layout.toml, app/window_store.h). */
+enum ui_window {
+    W_STATS,    /* attributes, skills, spells (UI_STATS) */
+    W_MAP,      /* the minimap and the compass (UI_MINIMAP, UI_AUTOWALK) */
+    W_SPELLS,   /* the active spells (UI_SPELLS) */
+    W_CHAR,     /* equipment, character, vitals, values (UI_WORN, UI_CHAR, UI_VITALS, UI_INFO) */
+    W_BACKPACK, /* the backpack and the purse (UI_INV, UI_PURSE) */
+    W_HOTKEYS,  /* the twelve user buttons (UI_BUTTONS) */
+    W_CHAT,     /* the chat (UI_LOG, UI_LOGSCROLL) */
+    UI_WINDOWS
+};
+
+struct UiWindow {
+    int x = 0, y = 0, w = 0, h = 0; /* the whole window, title bar included */
+    int title_w = 0;                /* the title bar's width (the stats' is narrower than the scroll bar's end) */
+    bool locked = true;             /* a locked window cannot be moved or resized */
+    bool moved = false;             /* put somewhere by the player: x/y follow the corner it is anchored to */
+    bool sized = false;             /* sized by the player: its size units are kept when the canvas changes */
+    int corner = 0;                 /* the canvas corner it keeps its distance to: 1 = right, 2 = bottom */
+    int off_x = 0, off_y = 0;       /* the distances to that corner's edges */
+};
+
+/* what a window's grip changes: nothing, the stats' rows, the backpack's columns and rows (together at most 40
+   slots), the minimap's size in steps, the chat's width and lines */
+enum class Resize {
+    None,
+    Rows,
+    Grid,
+    Steps,
+    Free
+};
+
+struct UiWindowInfo {
+    const char *name;  /* the key in layout.toml */
+    const char *title; /* the title bar's text */
+    Resize resize;
+};
+extern const UiWindowInfo ui_window_info[UI_WINDOWS];
+
+/* the minimap's sizes: its box is 128 * step pixels */
+#define UI_MAP_STEP 128
+#define UI_MAP_MAX  3
+#define UI_TITLE_H  22 /* a window's title bar */
+
 /* where the equipment and the character are drawn inside UI_WORN and
    UI_CHAR */
 struct ui_char_geo {
@@ -61,7 +106,8 @@ struct ui_char_geo {
    box's middle, a tile being 2 * zoom pixels wide and zoom high. */
 void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy);
 
-extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI_AUTOWALK */
+/* the autowalk square n (North, East, West, South) inside UI_AUTOWALK: the box's corners, whatever its size */
+struct ui_rect ui_walk_square(int n);
 
 #define UI_SKILLS    50  /* skill list entries (skill_order) */
 #define UI_INV_SLOTS 40  /* backpack slots (pl.item) */
@@ -70,6 +116,15 @@ extern const struct ui_rect ui_walk_square[4]; /* North, East, West, South in UI
 /* the layout in use: client().layout (app/client_root.h); layout_modern() sets it */
 struct Layout {
     struct ui_rect panels[UI_PANELS] = {};
+    UiWindow windows[UI_WINDOWS] = {};
+    int stack[UI_WINDOWS] = {W_STATS, W_MAP, W_CHAT, W_HOTKEYS, W_BACKPACK, W_CHAR, W_SPELLS}; /* back to front */
+    int canvas_w = 0, canvas_h = 0;
+    int map_size = 2 * UI_MAP_STEP; /* the minimap's box in pixels */
+    /* a window being moved (1) or resized (2) by the mouse: its place when the button went down */
+    struct {
+        int mode = 0, id = -1, grab_x = 0, grab_y = 0, w0 = 0, h0 = 0;
+    } drag;
+    bool dirty = false; /* the windows changed: the client writes layout.toml */
 
     /* where the world is drawn: view_x/view_y place the isometric map (the old
        XPOS/YPOS), view_top is the first line of the world (the frame covers the
@@ -95,9 +150,9 @@ struct Layout {
     int map_x0 = 0, map_x1 = 0, map_y0 = 0, map_y1 = 0;
 
     /* counts the layout works out (layout.cpp) */
-    int skills_learned = 0; /* learned skills that aren't spells (they sort first) */
-    int skill_cap = 0;      /* the skill rows that fit */
-    int right_x0 = 0, right_spell_cap = 0, right_spell_rows = 0; /* the right column */
+    int skills_learned = 0;                        /* learned skills that aren't spells (they sort first) */
+    int skill_cap = 0;                             /* the skill rows that fit */
+    int right_spell_cap = 0, right_spell_rows = 0; /* the spells' window: rows that may show, rows shown */
 };
 
 /* the smallest canvas the layout is made for */
@@ -105,6 +160,24 @@ struct Layout {
 #define UI_MIN_H 768
 
 void layout_modern(int w, int h);
+/* the window's members (panels) and size from its place and units; call after changing any of them */
+void ui_place_window(int id);
+/* the window that is frontmost at the point, -1 = none; the window a panel belongs to, -1 = none */
+int ui_window_at(int x, int y);
+int ui_window_of(int panel);
+void ui_raise(int id);
+/* back to its default place and size */
+void ui_reset_window(int id);
+/* keeps the window's distance to the nearest canvas corner (for when the canvas changes) */
+void ui_anchor(int id);
+/* what the grip may do: set the window's units from the size the pointer asks for */
+void ui_resize_to(int id, int want_w, int want_h);
+/* the padlock and the grip, in canvas pixels */
+struct ui_rect ui_padlock_rect(int id);
+struct ui_rect ui_grip_rect(int id);
+struct ui_rect ui_title_rect(int id);
+void ui_draw_background(void); /* the stone behind the world */
+void ui_draw_window(int id);   /* a window's picture, titled */
 void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);
 int ui_over_panel(int x, int y);
 /* the canvas point the world is zoomed about: the player's own tile, which stays where it is */
@@ -113,7 +186,6 @@ void ui_zoom_centre(int *cx, int *cy);
 int ui_in_world(int x, int y);
 /* the sizes the wheel steps through, smallest first; the next one up or down from `zoom` (dir 1 = closer) */
 float ui_next_zoom(float zoom, int dir);
-void ui_draw_frame(void);                     /* the panels' pictures */
 void ui_draw_box(int x, int y, int w, int h); /* stone with a gold border, from the frame */
 void ui_fit_skills(int learned, int spells);
 void ui_fit_spells(int active);                   /* the spell panel as tall as the active spells need */

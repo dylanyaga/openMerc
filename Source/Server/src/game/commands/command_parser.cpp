@@ -491,10 +491,21 @@ static Item describe_target(Character ch, const merc_Describe &d)
     }
 }
 
+/* a client asks about an item when its mouse rests on one: a few a second; more are dropped */
+constexpr int describe_per_second = 20;
+
 static void do_describe(Connection &c, const merc_Describe &d)
 {
     Character ch(c.usnr);
+    int now = (int)globals()->ticker;
 
+    if (now - c.describe_from >= TICKS || now < c.describe_from) {
+        c.describe_from = now;
+        c.describe_count = 0;
+    }
+    if (++c.describe_count > describe_per_second) {
+        return;
+    }
     if (ch.is_building()) { // the hand holds a marker; there is no item to tell about
         return;
     }

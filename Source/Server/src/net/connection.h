@@ -70,6 +70,8 @@ struct Connection {
     unsigned int challenge;
     LoginState state;
     unsigned int lasttick, lasttick2;
+    int describe_from = 0;  /* the tick the current second of Describe commands began */
+    int describe_count = 0; /* how many it has had since */
     unsigned int usnr;
     unsigned int pass1, pass2;
     unsigned int ltick, rtick;

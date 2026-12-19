@@ -55,6 +55,7 @@ bool Connection::open(int fd, unsigned int address)
     optr = 0;
     tptr = 0;
     challenge = 0;
+    describe_from = describe_count = 0;
     usnr = 0;
     pass1 = 0;
     pass2 = 0;

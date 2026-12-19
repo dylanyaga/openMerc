@@ -284,6 +284,33 @@ TEST_CASE("item info: the Describe command answers for the backpack and what is 
     CHECK(memcmp(&before, &sword.rec(), sizeof(before)) == 0); /* nothing was changed */
 }
 
+TEST_CASE("item info: a client may ask 20 times in a second, the rest are dropped")
+{
+    Hover h;
+    Item sword = h.make(IT_BRONZE_SWORD);
+    merc_Envelope e = merc_Envelope_init_zero;
+    unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+
+    world.chars[me].item[0] = sword.nr();
+    e.which_body = merc_Envelope_describe_tag;
+    e.body.describe.place = merc_Describe_Place_BACKPACK;
+    size_t n = envelope_encode(e, CL_PROTO, buf, sizeof(buf));
+    REQUIRE(n);
+
+    auto ask_times = [&](int times) {
+        for (int k = 0; k < times; k++) {
+            game().client_commands.run_message(h.ear.c, buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER);
+        }
+        return h.told().size();
+    };
+    globals()->ticker = 1000;
+    CHECK(ask_times(25) == 20);
+    globals()->ticker = 1000 + TICKS - 1; /* the same second */
+    CHECK(ask_times(5) == 0);
+    globals()->ticker = 1000 + TICKS; /* the next one */
+    CHECK(ask_times(25) == 20);
+}
+
 TEST_CASE("item info: the depot answers only to its owner at a bank, a shop only to someone who sees it")
 {
     Hover h;

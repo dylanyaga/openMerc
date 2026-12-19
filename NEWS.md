@@ -1,6 +1,10 @@
 # openMerc Update News
 
 ## 2026.12.19
+* The active spells show their exact time left from the moment they are cast (no waiting for the
+  client to work it out), under an icon that fades as the time runs out; the bar is gone and the
+  spells sit closer together, eight to a row. The spell window is always two rows tall. The client
+  and the server must be updated together for this.
 * Hover over an item to see what it is: the name, the description and a small table of what it
   needs (Required), what it gives (Modifier) and, in the +/- column, how that differs from what you
   wear in that place (a ring is compared with both rings, a two-handed weapon with both hands). It

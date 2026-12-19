@@ -2,10 +2,9 @@
 
 ## 2026.12.18
 * The shrines of Kwai: the message now counts the shrines that exist ("You have visited 3 of
-  the 21 shrines of Kwai") instead of always saying 20. The shrine hidden among the mine
+  the 20 shrines of Kwai") instead of always saying 20. The shrine hidden among the mine
   walls of Mine I was a second copy of the Grolm Gorge shrine, so visiting one counted as
-  visiting the other; it now has a shrine of its own, so there are 21. A Seyan'Du who has
-  been to Grolm Gorge finds it as a new shrine.
+  visiting the other; it is gone.
 
 ## 2026.12.11
 * A Rainbow Belt is now made for one class and only gives skills that class can have, asking

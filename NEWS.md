@@ -1,6 +1,13 @@
 # openMerc Update News
 
 ## 2026.12.19
+* Hover over an item to see what it is: the name, the description and a small table of what it
+  needs (Required), what it gives (Modifier) and, in the +/- column, how that differs from what you
+  wear in that place (a ring is compared with both rings, a two-handed weapon with both hands). It
+  works for items in your backpack, the ones you wear, on the ground, in a shop, in a body you are
+  looting and in your depot. You no longer need the Identify spell to read an item's stats;
+  clicking an item still writes its text to the chat as before. The client and the server must be
+  updated together for this.
 * The world view shows 50 x 50 tiles instead of 48 x 48.
 * The panels are windows now. Click the small padlock in a window's title bar to unlock it, then
   drag its title bar to move it; the world fills the whole screen behind them. The chat, the

@@ -128,8 +128,8 @@ TEST_CASE("characterize: what a client is shown")
 
     Rng r(2024);
     Digest d;
-    static const unsigned long long checkpoints[] = {5398367836509506825ULL, 6875006596028681402ULL,
-                                                     14591035018564450291ULL, 10653929898127575082ULL};
+    static const unsigned long long checkpoints[] = {4630595229747299166ULL, 13201978542006738485ULL,
+                                                     9483675182113977523ULL, 7026229928283074828ULL};
     const int rounds = 4000;
 
     for (int round = 0; round < rounds; round++) {
@@ -283,15 +283,15 @@ TEST_CASE("characterize: what a client is shown")
                 me.mode = r.range(0, 2);
                 break;
             case 4:
-                me.attrib[r.next(5)][r.next(6)] = r.range(0, 120);
+                me.attrib[r.next(5)][r.next(STAT_PARTS)] = r.range(0, 120);
                 break;
             case 5:
-                me.hp[r.next(6)] = r.range(0, 600);
-                me.end[r.next(6)] = r.range(0, 600);
-                me.mana[r.next(6)] = r.range(0, 600);
+                me.hp[r.next(STAT_PARTS)] = r.range(0, 600);
+                me.end[r.next(STAT_PARTS)] = r.range(0, 600);
+                me.mana[r.next(STAT_PARTS)] = r.range(0, 600);
                 break;
             case 6:
-                me.skill[r.next(50)][r.next(6)] = r.range(0, 120);
+                me.skill[r.next(50)][r.next(STAT_PARTS)] = r.range(0, 120);
                 break;
             case 7: { /* inventory: an item, nothing, or build-mode markers */
                 int n = r.next(40);
@@ -440,7 +440,7 @@ TEST_CASE("characterize: what a client is shown")
     ear_litan.fold(d);
     ear_dorun.fold(d);
     MESSAGE("view digest ", d.h);
-    CHECK(d.h == 10653929898127575082ULL);
+    CHECK(d.h == 7026229928283074828ULL);
 }
 
 int ch_base_status(int n); /* tick.cpp */

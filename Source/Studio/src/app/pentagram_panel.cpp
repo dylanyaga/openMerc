@@ -112,6 +112,14 @@ void placed_pentagrams(const MapData &map, ItemUi &ui)
         }
         shown.push_back((int)i);
     }
+    std::stable_sort(shown.begin(), shown.end(), [&](int a, int b) {
+        const PlacedItem &x = map.items[(size_t)a], &y = map.items[(size_t)b];
+        const PentaInfo px = info_of(x.table), py = info_of(y.table);
+
+        return px.number != py.number ? px.number < py.number
+               : px.level != py.level ? px.level < py.level
+                                      : x.number < y.number;
+    });
     int dup = 0;
 
     for (const auto &c : counts) {

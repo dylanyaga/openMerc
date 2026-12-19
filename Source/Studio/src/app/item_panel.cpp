@@ -23,6 +23,7 @@
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
 #include "world/field_labels.h"
+#include "world/list_order.h"
 #include "world/named_flags.h"
 #include "world/template_filter.h"
 #include "world/record_file.h"
@@ -858,6 +859,7 @@ void placed_item_list(const MapData &map, ItemUi &ui)
         }
         shown.push_back((int)i);
     }
+    sort_rows_by_number(map.items, shown);
     ImGui::TextDisabled("%zu items", shown.size());
     ImGui::BeginChild("##placed");
     ImGuiListClipper clip;
@@ -931,6 +933,7 @@ void template_list(const MapData &map, ItemUi &ui)
             shown.push_back((int)i);
         }
     }
+    sort_rows_by_number(map.item_templates, shown);
     ImGui::BeginDisabled(ui.armed < 0 || ui.armed >= (int)map.item_templates.size());
     if (ImGui::Button("Edit the selected template")) {
         ui.edit_template = ui.armed;
@@ -1009,6 +1012,7 @@ int npc_list(const MapData &map, NpcUi &ui)
             shown.push_back((int)i);
         }
     }
+    sort_rows_by_number(map.npcs, shown);
     ImGui::BeginChild("##npcs");
     ImGuiListClipper clip;
 

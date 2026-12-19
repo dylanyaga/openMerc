@@ -52,6 +52,7 @@
 #include "world/sprite_kinds.h"
 #include "world/template_filter.h"
 #include "world/item_family.h"
+#include "world/list_order.h"
 #include "world/portals.h"
 #include "world/loot.h"
 #include "world/spawners.h"
@@ -3913,4 +3914,26 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     if (other >= 0) {
         CHECK_FALSE(ed.rebuild_shrine_room(shrine, Facing::North, err));
     }
+}
+
+TEST_CASE("lists go by number, or by name and then number; the case of a name does not matter")
+{
+    std::vector<Npc> all(5);
+    const char *names[] = {"zed", "Bob", "bob", "Amy", "bob"};
+    const int numbers[] = {10, 7, 3, 99, 5};
+
+    for (size_t i = 0; i < all.size(); i++) {
+        all[i].name = names[i];
+        all[i].number = numbers[i];
+    }
+    std::vector<int> rows = {0, 1, 2, 3, 4};
+
+    sort_rows_by_number(all, rows);
+    CHECK(rows == std::vector<int>{2, 4, 1, 0, 3}); /* 3, 5, 7, 10, 99 */
+    rows = {0, 1, 2, 3, 4};
+    sort_rows_by_name(all, rows);
+    CHECK(rows == std::vector<int>{3, 2, 4, 1, 0}); /* Amy, bob 3, bob 5, Bob 7, zed */
+    rows = {};
+    sort_rows_by_name(all, rows);
+    CHECK(rows.empty());
 }

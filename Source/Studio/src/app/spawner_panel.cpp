@@ -19,6 +19,7 @@
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
+#include "world/list_order.h"
 
 namespace {
 
@@ -108,6 +109,7 @@ void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawner
         if (rows.empty()) {
             continue;
         }
+        sort_rows_by_name(map.items, rows);
         const std::string title = std::string(kinds[k].name) + " (" + std::to_string(rows.size()) + ")";
 
         ImGui::SetNextItemOpen(!want.empty() || rows.size() <= 12, ImGuiCond_Once);

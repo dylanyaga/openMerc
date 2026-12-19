@@ -18,6 +18,7 @@
 #include "imgui.h"
 #include "app/sprite_label.h"
 #include "world/area_names.h"
+#include "world/list_order.h"
 
 namespace {
 
@@ -122,6 +123,9 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
         if (rows.empty()) {
             continue;
         }
+        std::stable_sort(rows.begin(), rows.end(), [&](const Link *a, const Link *b) {
+            return name_first(map.items[(size_t)a->item], map.items[(size_t)b->item]);
+        });
         const std::string title = std::string(link_group_name((LinkGroup)g)) + " (" + std::to_string(rows.size()) + ")";
 
         ImGui::SetNextItemOpen(!want.empty() || (chosen && (int)chosen->group == g) || rows.size() <= 30,

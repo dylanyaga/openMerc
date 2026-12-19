@@ -32,92 +32,92 @@ class StunrunData {
     /* 0-19: whom we saw last turn */
     int seen(int i) const
     {
-        return h_->data[SR_SEEN1ST + i];
+        return h_->npc_state.stunrun.seen[i];
     }
     void set_seen(int i, int v) const
     {
-        h_->data[SR_SEEN1ST + i] = v;
+        h_->npc_state.stunrun.seen[i] = v;
     }
     /* the last one who attacked us */
     int attacker() const
     {
-        return h_->data[SR_ATTACKER];
+        return h_->npc_state.stunrun.attacker;
     }
     void set_attacker(int v) const
     {
-        h_->data[SR_ATTACKER] = v;
+        h_->npc_state.stunrun.attacker = v;
     }
     /* timer for SR_ATTACKER */
     int attacktime() const
     {
-        return h_->data[SR_ATTACKTIME];
+        return h_->npc_state.stunrun.attack_time;
     }
     void set_attacktime(int v) const
     {
-        h_->data[SR_ATTACKTIME] = v;
+        h_->npc_state.stunrun.attack_time = v;
     }
     /* 0 at home, 1 moving towards the entry, 2 moving home */
     int state() const
     {
-        return h_->data[SR_STATE];
+        return h_->npc_state.stunrun.state;
     }
     void set_state(int v) const
     {
-        h_->data[SR_STATE] = v;
+        h_->npc_state.stunrun.state = v;
     }
     /* timer for staying at home (state 0) */
     int hometime() const
     {
-        return h_->data[SR_HOMETIME];
+        return h_->npc_state.stunrun.home_time;
     }
     void set_hometime(int v) const
     {
-        h_->data[SR_HOMETIME] = v;
+        h_->npc_state.stunrun.home_time = v;
     }
     /* timer for moving slowly */
     int slowtime() const
     {
-        return h_->data[SR_SLOWTIME];
+        return h_->npc_state.stunrun.slow_time;
     }
     void set_slowtime(int v) const
     {
-        h_->data[SR_SLOWTIME] = v;
+        h_->npc_state.stunrun.slow_time = v;
     }
     /* 30-34: group members attacked last turn */
     int hurt(int i) const
     {
-        return h_->data[SR_HURT1ST + i];
+        return h_->npc_state.stunrun.hurt[i];
     }
     void set_hurt(int i, int v) const
     {
-        h_->data[SR_HURT1ST + i] = v;
+        h_->npc_state.stunrun.hurt[i] = v;
     }
     /* 35-39: timers for SR_HURT1ST */
     int hurttime(int i) const
     {
-        return h_->data[SR_HURTTIME1ST + i];
+        return h_->npc_state.stunrun.hurt_time[i];
     }
     void set_hurttime(int i, int v) const
     {
-        h_->data[SR_HURTTIME1ST + i] = v;
+        h_->npc_state.stunrun.hurt_time[i] = v;
     }
     /* number of runs survived */
     int runs() const
     {
-        return h_->data[SR_RUNS];
+        return h_->npc_state.stunrun.runs;
     }
     void set_runs(int v) const
     {
-        h_->data[SR_RUNS] = v;
+        h_->npc_state.stunrun.runs = v;
     }
     /* 50-69: timers for SR_SEEN1ST */
     int seentime(int i) const
     {
-        return h_->data[SR_SEENTIME1ST + i];
+        return h_->npc_state.stunrun.seen_time[i];
     }
     void set_seentime(int i, int v) const
     {
-        h_->data[SR_SEENTIME1ST + i] = v;
+        h_->npc_state.stunrun.seen_time[i] = v;
     }
 
   private:
@@ -132,28 +132,28 @@ class MalteData {
     /* the player who saved us */
     int saver() const
     {
-        return h_->data[MALTE_SAVER];
+        return h_->npc_state.malte.saver;
     }
     void set_saver(int v) const
     {
-        h_->data[MALTE_SAVER] = v;
+        h_->npc_state.malte.saver = v;
     }
     int state() const
     {
-        return h_->data[MALTE_STATE];
+        return h_->npc_state.malte.state;
     }
     void set_state(int v) const
     {
-        h_->data[MALTE_STATE] = v;
+        h_->npc_state.malte.state = v;
     }
     /* tick the next state starts */
     int timer() const
     {
-        return h_->data[MALTE_TIMER];
+        return h_->npc_state.malte.timer;
     }
     void set_timer(int v) const
     {
-        h_->data[MALTE_TIMER] = v;
+        h_->npc_state.malte.timer = v;
     }
 
   private:
@@ -167,20 +167,20 @@ class CityAttackData {
     {}
     int state() const
     {
-        return h_->data[CA_STATE];
+        return h_->npc_state.cityattack.state;
     }
     void set_state(int v) const
     {
-        h_->data[CA_STATE] = v;
+        h_->npc_state.cityattack.state = v;
     }
     /* failed movetos */
     int failedmoves() const
     {
-        return h_->data[CA_FAILEDMOVES];
+        return h_->npc_state.cityattack.failed_moves;
     }
     void set_failedmoves(int v) const
     {
-        h_->data[CA_FAILEDMOVES] = v;
+        h_->npc_state.cityattack.failed_moves = v;
     }
 
   private:

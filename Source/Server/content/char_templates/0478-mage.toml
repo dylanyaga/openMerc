@@ -75,16 +75,14 @@ y                   = 604
 dir                 = 1
 gold                = 1594
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 29, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 618564, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "I wish this hadn't been necessary. Why all this killing?",
-  "The rage! I must kill! Beware, %s.",
-  "Hello, %s. I know two nice poems about this place!",
-  "Mercy!",
-  "",
-  "This is my friend. Why do you hit him?",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 26
+npc_rest_pos        = 618564
+npc_rest_dir        = 3
+npc_death_talk      = 50
+npc_help_group      = 26
+npc_talkative       = -10
+npc_say_kill        = "I wish this hadn't been necessary. Why all this killing?"
+npc_say_enemy       = "The rage! I must kill! Beware, %s."
+npc_say_greeting    = "Hello, %s. I know two nice poems about this place!"
+npc_say_death       = "Mercy!"
+npc_say_rescue      = "This is my friend. Why do you hit him?"

@@ -76,16 +76,24 @@ dir                 = 1
 gold                = 10000
 item                = [27, 28, 29, 31, 32, 33, 35, 36, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 32, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [27, 28, 29, 31, 32, 33, 35, 36, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 500258, 0, 0, 0, 0, 0, 0, 0, 0, 492065, 4, 27, 499228, 491036, 491049, 499241, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "A robber! I'll kill you, %s.",
-  "Welcome to the great Weapon Shop, %s.",
-  "Avenge me, master!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [27, 28, 29, 31, 32, 33, 35, 36, 37, 0]
+npc_doors_to_close  = [500258, 0, 0, 0]
+npc_rest_pos        = 492065
+npc_rest_dir        = 4
+npc_protect_template = 27
+npc_lights_to_keep  = [499228, 491036, 491049, 499241]
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "A robber! I'll kill you, %s."
+npc_say_greeting    = "Welcome to the great Weapon Shop, %s."
+npc_say_death       = "Avenge me, master!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 27
+state_lab_number    = 28
+state_lab_exp       = 29
+state_spawned_by    = 27
+state_candle_day    = 27

@@ -142,13 +142,13 @@ TEST_CASE("# commands: a character number past the characters names nobody")
     ear.c.state = LoginState::normal;
     char line[64];
     for (const char *nr : {"8192", "99999", "2147483647"}) {
-        world.chars[litan].allowed_looter() = 5;
-        world.chars[litan].say_count() = 0;
+        world.chars[litan].player.allowed_looter = 5;
+        world.chars[litan].player.say_count = 0;
         snprintf(line, sizeof(line), "allow %s", nr);
         capture_stderr([&] { Character(litan).command(line); });
         Digest told;
         ear.fold(told);
-        CHECK(v(world.chars[litan].allowed_looter()) == 0); /* nobody, as for an unknown name */
+        CHECK(v(world.chars[litan].player.allowed_looter) == 0); /* nobody, as for an unknown name */
     }
     CHECK(dbatoi("8191") == 8191);
     CHECK(dbatoi("8192") == 0);
@@ -173,7 +173,7 @@ TEST_CASE("# commands: a character number past the characters names nobody")
     const char *gives[] = {"give 0", "give 99999", line};
     for (const char *cmd : gives) {
         world.chars[litan].citem = potion;
-        world.chars[litan].say_count() = 0;
+        world.chars[litan].player.say_count = 0;
         char text[64];
         snprintf(text, sizeof(text), "%s", cmd);
         capture_stderr([&] { Character(litan).command(text); });
@@ -201,11 +201,11 @@ TEST_CASE("#grolminfo: a state outside the three names says unknown")
             world.chars[cn].temp = 0;
         }
     }
-    world.chars[grolmy].data[SR_STATE] = 1;
+    world.chars[grolmy].npc_state.stunrun.state = 1;
     god_grolm_info(Character(god));
     CHECK(ear.text().find("state=moving_out") != std::string::npos);
     for (int state : {3, 5, -1, 100000}) {
-        world.chars[grolmy].data[SR_STATE] = state;
+        world.chars[grolmy].npc_state.stunrun.state = state;
         god_grolm_info(Character(god));
         CHECK(ear.text().find("state=unknown") != std::string::npos);
     }
@@ -300,10 +300,12 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
     const int dorun = 1, litan = 1344;
     for (int first : {(int)CHD_IGNORE1ST, (int)CHD_HARDIGNORE1ST}) {
         for (int k = 0; k < 10; k++) {
-            for (int n = CHD_IGNORE1ST; n <= CHD_HARDIGNORELAST; n++) {
-                world.chars[litan].data[n] = 0;
+            for (int n = 0; n < IGNORED; n++) {
+                world.chars[litan].player.ignored[n] = 0;
+                world.chars[litan].player.hard_ignored[n] = 0;
             }
-            world.chars[litan].data[first + k] = dorun;
+            (first == CHD_IGNORE1ST ? world.chars[litan].player.ignored : world.chars[litan].player.hard_ignored)[k] =
+                    dorun;
             int slot = first + k;
             INFO(slot);
             CHECK(Character(dorun).ignored_by(Character(litan), 0));
@@ -425,7 +427,7 @@ TEST_CASE("#noshout, #nostaff, #notell: each toggles its own flag and logs its o
         for (const char *cmd : {"noshout", "nostaff", "notell", "notell"}) {
             char line[16];
             snprintf(line, sizeof(line), "%s", cmd);
-            world.chars[litan].say_count() = 0;
+            world.chars[litan].player.say_count = 0;
             capture_stderr([&] { Character(litan).command(line); });
         }
         logged = read_file(log.file);
@@ -473,25 +475,26 @@ TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps th
         heard();
         game().map.area_say(Character(dorun), world.chars[dorun].x, world.chars[dorun].y, "hello");
         char emote[] = "emote waves";
-        world.chars[dorun].say_count() = 0;
+        world.chars[dorun].player.say_count = 0;
         capture_stderr([&] { Character(dorun).command(emote); });
         return heard();
     };
-    for (int n = CHD_IGNORE1ST; n <= CHD_HARDIGNORELAST; n++) {
-        world.chars[litan].data[n] = 0;
+    for (int n = 0; n < IGNORED; n++) {
+        world.chars[litan].player.ignored[n] = 0;
+        world.chars[litan].player.hard_ignored[n] = 0;
     }
 
     std::string t = talk();
     CHECK(t.find("hello") != std::string::npos);
     CHECK(t.find("waves.") != std::string::npos);
 
-    world.chars[litan].ignored(3) = dorun; /* #ignore: talk still heard */
+    world.chars[litan].player.ignored[3] = dorun; /* #ignore: talk still heard */
     t = talk();
     CHECK(t.find("hello") != std::string::npos);
     CHECK(t.find("waves.") != std::string::npos);
 
-    world.chars[litan].ignored(3) = 0;
-    world.chars[litan].data[CHD_HARDIGNORELAST] = dorun; /* #iignore: neither */
+    world.chars[litan].player.ignored[3] = 0;
+    world.chars[litan].player.hard_ignored[HARD_IGNORED - 1] = dorun; /* #iignore: neither */
     t = talk();
     CHECK(t.find("hello") == std::string::npos);
     CHECK(t.find("waves.") == std::string::npos);

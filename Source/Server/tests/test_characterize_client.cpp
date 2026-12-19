@@ -143,7 +143,7 @@ TEST_CASE("characterize: client commands")
     }
     world.chars[corpse] = world.chars[npc];
     world.chars[corpse].flags = CF_BODY;
-    world.chars[corpse].corpse_owner() = npc;
+    world.chars[corpse].corpse.owner = npc;
     const int who[] = {litan, dorun, merchant, npc, corpse};
     for (int cn : who) {
         lift(cn);
@@ -153,7 +153,11 @@ TEST_CASE("characterize: client commands")
     stand(merchant, x0, y0 + 1);
     stand(npc, x0 - 2, y0 + 1);
     stand(corpse, x0 - 1, y0); /* next to Litan: a look at it is the loot view */
-    memset(world.chars[litan].text, 0, sizeof(world.chars[litan].text));
+    memset(world.chars[litan].player.name_request, 0, sizeof(world.chars[litan].player.name_request));
+    memset(world.chars[litan].player.afk_text, 0, sizeof(world.chars[litan].player.afk_text));
+    memset(world.chars[litan].player.description_start, 0, sizeof(world.chars[litan].player.description_start));
+    memset(world.chars[litan].player.description_end, 0, sizeof(world.chars[litan].player.description_end));
+    memset(world.chars[litan].player.imp_mark, 0, sizeof(world.chars[litan].player.imp_mark));
 
     Listener ear(MAXPLAYER - 1), ear2(MAXPLAYER - 2);
     ear.attach(litan);
@@ -178,8 +182,8 @@ TEST_CASE("characterize: client commands")
     Rng r(4242);
     Digest d;
     const int rounds = 6000;
-    static const unsigned long long checkpoints[] = {2360557243779840061ULL, 1384660346100740195ULL,
-                                                     1700834921217174278ULL, 10810185149176695638ULL};
+    static const unsigned long long checkpoints[] = {4381080882620961689ULL, 14951223201725855563ULL,
+                                                     1586198038650019594ULL, 16371782053945676462ULL};
 
     for (int round = 0; round < rounds; round++) {
         for (size_t k = 0; k < std::size(who); k++) {
@@ -291,30 +295,31 @@ TEST_CASE("characterize: client commands")
                                                 "litan",   "self",  "a1",
                                                 "jamil",   "dorun", "ishtaron",
                                                 "Bertram", "ab1cd"};
-            snprintf(me.text[0], 40, "%.38s", names[r.next(11)]);
+            snprintf(me.player.name_request, 40, "%.38s", names[r.next(11)]);
             switch (r.next(8)) {
             case 0: /* the name of someone in the world */
-                snprintf(me.text[0], 40, "%.38s", world.chars[named].name);
-                me.text[0][0] = (char)tolower(me.text[0][0]);
+                snprintf(me.player.name_request, 40, "%.38s", world.chars[named].name);
+                me.player.name_request[0] = (char)tolower(me.player.name_request[0]);
                 break;
             case 1: /* the name of a monster nobody is now */
-                snprintf(me.text[0], 40, "%.38s", world.char_templates[tname].name);
+                snprintf(me.player.name_request, 40, "%.38s", world.char_templates[tname].name);
                 break;
             case 3: /* the first template's name */
-                snprintf(me.text[0], 40, "%.38s", world.char_templates[1].name);
+                snprintf(me.player.name_request, 40, "%.38s", world.char_templates[1].name);
                 break;
             case 2: /* just too long to be looked at */
-                memset(me.text[0], 'a', 38);
-                me.text[0][38] = 0;
+                memset(me.player.name_request, 'a', 38);
+                me.player.name_request[38] = 0;
                 break;
             default:
                 break;
             }
-            snprintf(me.text[1], 80, r.next(2) ? "%s is a tall %s" : "short", me.name, r.next(2) ? "man" : "\"x\"");
+            snprintf(me.player.description_start, 80, r.next(2) ? "%s is a tall %s" : "short", me.name,
+                     r.next(2) ? "man" : "\"x\"");
             if (r.next(3) == 0) {
-                memset(me.text[1], 'a', 78);
-                me.text[1][78] = 0;
-                snprintf(me.text[2], 40, "and %.30s", me.name);
+                memset(me.player.description_start, 'a', 78);
+                me.player.description_start[78] = 0;
+                snprintf(me.player.description_end, 40, "and %.30s", me.name);
             }
         }
 
@@ -493,7 +498,7 @@ TEST_CASE("characterize: client commands")
         ear.fold(d);
         ear2.fold(d);
         if (c.state != LoginState::normal) { /* logged out (F12): playing again */
-            world.chars[litan].player = ear.nr;
+            world.chars[litan].connection = ear.nr;
             c.usnr = litan;
         }
 
@@ -505,7 +510,7 @@ TEST_CASE("characterize: client commands")
     }
     fold_log_lines(d, log.file);
     MESSAGE("client commands digest ", d.h);
-    CHECK(d.h == 9804786905600502673ULL);
+    CHECK(d.h == 17589794382626553001ULL);
 }
 
 TEST_CASE("client commands: the stat command raises the 50 skills and nothing past them")

@@ -209,7 +209,7 @@ TEST_CASE("look: players, shops, bodies and the depot are shown from messages")
             {
                 ear.c.tptr = 0;
                 srandom(seed);
-                world.chars[pa].say_count() = 0;
+                world.chars[pa].player.say_count = 0;
                 if (kind == 3) {
                     for (int n = 0; n < MAXDEPOT; n++) {
                         world.chars[pa].depot[n] = n % 3 ? wares[n % wares.size()] : 0;

@@ -75,16 +75,18 @@ y                   = 470
 dir                 = 1
 gold                = 22452
 worn                = [63, 0, 65, 67, 0, 66, 68, 0, 29, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 481857, 4, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 100, 740, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 761, 0, 100, 0, 0, 1, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Die, scum!",
-  "",
-  "I'll be back!",
-  "Skeletons, Clara, kill %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_rest_pos        = 481857
+npc_rest_dir        = 4
+npc_protect_template = 71
+npc_death_talk      = 100
+npc_want_item       = 740
+npc_shout_code      = 2
+npc_give_item       = 761
+npc_knowledge       = 100
+npc_know_area       = 16
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Die, scum!"
+npc_say_death       = "I'll be back!"
+npc_say_guard_shout = "Skeletons, Clara, kill %s."

@@ -75,16 +75,23 @@ dir                 = 1
 gold                = 30000
 item                = [69, 70, 71, 72, 73, 74, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [75, 0, 76, 79, 0, 78, 80, 0, 38, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [69, 70, 71, 72, 73, 74, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 492048, 0, 0, 0, 0, 0, 0, 0, 0, 492040, 1, 0, 496143, 496135, 488967, 488975, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Haha! A robber! Die, %s.",
-  "Hello, %s. Welcome to the Golden Armor Shop!",
-  "Another one bites the dust. Silly try, %s.",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [69, 70, 71, 72, 73, 74, 0, 0, 0, 0]
+npc_doors_to_close  = [492048, 0, 0, 0]
+npc_rest_pos        = 492040
+npc_rest_dir        = 1
+npc_lights_to_keep  = [496143, 496135, 488967, 488975]
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Haha! A robber! Die, %s."
+npc_say_greeting    = "Hello, %s. Welcome to the Golden Armor Shop!"
+npc_say_death       = "Another one bites the dust. Silly try, %s."
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 69
+state_lab_number    = 70
+state_lab_exp       = 71
+state_spawned_by    = 69
+state_candle_day    = 69

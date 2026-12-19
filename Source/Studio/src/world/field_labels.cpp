@@ -77,10 +77,6 @@ std::vector<std::string> field_labels(RecordKind kind, const std::string &key, c
         }
     } else if (kind == RecordKind::Character && key == "worn") {
         fill(label_worn, MAXWORN);
-    } else if (kind == RecordKind::Character && key == "text") {
-        fill(label_npc_text, MAXCHTEXT);
-    } else if (kind == RecordKind::Character && key == "data") {
-        fill(label_npc_data, 100);
     } else if (kind == RecordKind::Item && key == "data") {
         const DriverInfo *d = find_driver((int)table_int(record, "driver"));
 

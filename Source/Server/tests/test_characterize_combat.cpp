@@ -228,7 +228,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
     CHECK(misses > 100);
     CHECK(deaths > 10);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 14598035022426888392ULL);
+    CHECK(d.h == 478982730474220231ULL);
 }
 
 TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
@@ -253,9 +253,9 @@ TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
 
     /* the companions: comp_a follows pa, comp_b follows pb */
     world.chars[comp_a].temp = CT_COMPANION;
-    world.chars[comp_a].master() = pa;
+    world.chars[comp_a].npc_state.master = pa;
     world.chars[comp_b].temp = CT_COMPANION;
-    world.chars[comp_b].master() = pb;
+    world.chars[comp_b].npc_state.master = pb;
 
     struct character save_pa = world.chars[pa], save_pb = world.chars[pb];
     int allowed = 0, refused = 0;
@@ -269,8 +269,8 @@ TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
                         for (int rd : {0, 3, 4, -4}) {
                             world.chars[pa] = save_pa;
                             world.chars[pb] = save_pb;
-                            world.chars[pa].player = la.nr;
-                            world.chars[pb].player = lb.nr;
+                            world.chars[pa].connection = la.nr;
+                            world.chars[pb].connection = lb.nr;
                             world.chars[pa].kindred =
                                     (world.chars[pa].kindred & ~KIN_PURPLE) | ((purple & 1) ? KIN_PURPLE : 0);
                             world.chars[pb].kindred = (world.chars[pb].kindred & ~(KIN_PURPLE | KIN_FEMALE)) |
@@ -278,8 +278,8 @@ TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
                             int ra = 8, rb = 8 + rd;
                             world.chars[pa].points_tot = Ranks::start[ra - 1];
                             world.chars[pb].points_tot = Ranks::start[rb - 1];
-                            world.chars[comp_a].die_at() = ak == 2 ? 1000 : 0;
-                            world.chars[comp_b].die_at() = vk == 2 ? 1000 : 0;
+                            world.chars[comp_a].npc.die_at = ak == 2 ? 1000 : 0;
+                            world.chars[comp_b].npc.die_at = vk == 2 ? 1000 : 0;
                             world.chars[god].flags = (world.chars[god].flags & ~(CF_GOD | CF_SAFE)) | CF_GOD;
                             /* 6: pa an unsafe god / pa itself as the victim */
                             int roles[7] = {pa, comp_a, comp_a, npc, god, 0, pa};
@@ -309,16 +309,16 @@ TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
                                 ok ? allowed++ : refused++;
                                 la.fold(d);
                             }
-                            world.chars[pa].attack_time() = 0;
-                            world.chars[pa].attack_victim() = 0;
+                            world.chars[pa].player.attack_time = 0;
+                            world.chars[pa].player.attack_victim = 0;
                             Character(cn).remember_pvp(Character(co));
                             Character(co).remember_pvp(Character(cn));
-                            d.add(world.chars[pa].attack_time());
-                            d.add(world.chars[pa].attack_victim());
-                            d.add(world.chars[pb].attack_time());
-                            d.add(world.chars[pb].attack_victim());
-                            world.chars[pb].attack_time() = 0;
-                            world.chars[pb].attack_victim() = 0;
+                            d.add(world.chars[pa].player.attack_time);
+                            d.add(world.chars[pa].player.attack_victim);
+                            d.add(world.chars[pb].player.attack_time);
+                            d.add(world.chars[pb].player.attack_victim);
+                            world.chars[pb].player.attack_time = 0;
+                            world.chars[pb].player.attack_victim = 0;
                             la.fold(d);
                             lb.fold(d);
                         }
@@ -349,17 +349,17 @@ TEST_CASE("rules: who may attack whom: a companion without a master, a purple NP
     const int plain = tile_with(0), nofight = tile_with(MF_NOFIGHT);
     REQUIRE(nofight);
     world.chars[comp].temp = CT_COMPANION;
-    world.chars[comp].die_at() = 0;
+    world.chars[comp].npc.die_at = 0;
     world.chars[purple_npc].kindred |= KIN_PURPLE;
     auto put = [&](int cn, int m) {
         world.chars[cn].x = m % MAPX;
         world.chars[cn].y = m / MAPX;
     };
     auto pvp = [&](int cn) {
-        d.add(world.chars[cn].attack_time());
-        d.add(world.chars[cn].attack_victim());
-        world.chars[cn].attack_time() = 0;
-        world.chars[cn].attack_victim() = 0;
+        d.add(world.chars[cn].player.attack_time);
+        d.add(world.chars[cn].player.attack_victim);
+        world.chars[cn].player.attack_time = 0;
+        world.chars[cn].player.attack_victim = 0;
     };
     capture_stderr([&] {
         for (int purple = 0; purple < 2; purple++) {
@@ -369,7 +369,7 @@ TEST_CASE("rules: who may attack whom: a companion without a master, a purple NP
             for (int tile : {plain, nofight}) {
                 for (int usurped = 0; usurped < 2; usurped++) {
                     for (int master : {0, pa}) {
-                        world.chars[comp].master() = master;
+                        world.chars[comp].npc_state.master = master;
                         world.chars[comp].flags =
                                 (world.chars[comp].flags & ~(unsigned long long)CF_USURP) | (usurped ? CF_USURP : 0);
                         for (int c : {pa, pb, comp, purple_npc}) {
@@ -410,8 +410,8 @@ TEST_CASE("rules: a companion a god plays is judged as an NPC, not as its master
         world.chars[c].y = plain / MAPX;
     }
     world.chars[comp].temp = CT_COMPANION;
-    world.chars[comp].die_at() = 0;
-    world.chars[comp].master() = pa;
+    world.chars[comp].npc.die_at = 0;
+    world.chars[comp].npc_state.master = pa;
     world.chars[comp].flags &= ~(unsigned long long)CF_USURP;
     CHECK(!Character(comp).may_attack(Character(pb), false)); /* its master may not */
     world.chars[comp].flags |= CF_USURP;
@@ -435,7 +435,7 @@ TEST_CASE("rules: hurting one's master earns nothing; a player never serves")
                 world.chars[c].x = plain % MAPX;
                 world.chars[c].y = plain / MAPX;
             }
-            world.chars[attacker].master() = master;
+            world.chars[attacker].npc_state.master = master;
             world.chars[master].flags &= ~(unsigned long long)(CF_IMMORTAL | CF_BODY);
             world.chars[master].armor = 0;
             world.chars[master].hp[ST_TOTAL] = 500;
@@ -443,7 +443,7 @@ TEST_CASE("rules: hurting one's master earns nothing; a player never serves")
             world.chars[master].luck = 0;
             world.chars[attacker].points = world.chars[attacker].points_tot = 0;
             if (attacker == stranger) {
-                world.chars[attacker].master() = 0;
+                world.chars[attacker].npc_state.master = 0;
             }
             d.add(Character(master).hurt(Character(attacker), 40, 0));
             d.add(world.chars[attacker].points);
@@ -557,7 +557,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     stand(pb, world.chars[npcs[6]].x, world.chars[npcs[6]].y);
     la.attach(pa);
     lb.attach(pb);
-    world.chars[follower].master() = pa;
+    world.chars[follower].npc_state.master = pa;
     int arena = tile_with(MF_ARENA);
     REQUIRE(arena);
     world.globals->mdyear = 3; /* the date of death */
@@ -588,25 +588,25 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
                 break;
             case 2:
                 v.temp = CT_COMPANION;
-                v.master() = pb;
-                world.chars[pb].companion() = co;
+                v.npc_state.master = pb;
+                world.chars[pb].player.companion = co;
                 break;
             case 3:
-                v.group() = 27;
+                v.any.group = 27;
                 break;
             case 4: /* usurped: the player goes back to their own body */
                 v.flags |= CF_USURP;
                 c2 = usurper_body;
                 world.chars[c2].flags |= CF_CCP;
-                v.usurped_by() = c2;
+                v.any.usurped_by = c2;
                 lu.attach(co);
                 break;
             case 5:
                 if (cn) {
                     v.flags |= CF_LABKEEPER;
-                    v.data[0] = r.next(2) ? cn : 0;
-                    v.data[1] = v.x;
-                    v.data[2] = v.y;
+                    v.npc_state.lab_player = r.next(2) ? cn : 0;
+                    v.npc_state.lab_number = v.x;
+                    v.npc_state.lab_exp = v.y;
                 }
                 break;
             default:
@@ -647,7 +647,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
                 fold_char(d, c2);
                 d.add(game().net.connection(lu.nr).usnr);
                 lu.c.usnr = 0;
-                world.chars[c2].player = 0;
+                world.chars[c2].connection = 0;
                 lu.cn = 0;
             }
             la.fold(d);
@@ -761,7 +761,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     CHECK(kept > 30);
     CHECK(dropped > 30);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 233459881136727385ULL);
+    CHECK(d.h == 4869765408645018087ULL);
 }
 
 TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in "
@@ -784,8 +784,8 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
     stand(pb, world.chars[npcs[6]].x, world.chars[npcs[6]].y);
     la.attach(pa);
     lb.attach(pb);
-    world.chars[follower].master() = pa;
-    world.chars[his_follower].master() = other_master;
+    world.chars[follower].npc_state.master = pa;
+    world.chars[his_follower].npc_state.master = other_master;
     size_t next = 10;
     auto victim = [&]() {
         while (next < npcs.size() && (world.chars[npcs[next]].used != USE_ACTIVE ||
@@ -834,13 +834,13 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
         for (int mode = 0; mode < 3; mode++) {
             int co = victim();
             world.chars[co].temp = CT_COMPANION;
-            world.chars[co].master() = mode == 2 ? 0 : pb;
-            world.chars[pb].companion() = mode == 0 ? co : another;
-            world.chars[0].companion() = co; /* no master: record 0 is no one's */
+            world.chars[co].npc_state.master = mode == 2 ? 0 : pb;
+            world.chars[pb].player.companion = mode == 0 ? co : another;
+            world.chars[0].player.companion = co; /* no master: record 0 is no one's */
             Character(co).die(Character());
             fold_all(co);
-            d.add(world.chars[0].companion());
-            world.chars[0].companion() = 0;
+            d.add(world.chars[0].player.companion);
+            world.chars[0].player.companion = 0;
         }
         /* a player killer's alignment at its limits */
         for (int a : {7499, 7500, 7501, 7502, -7499, -7500, -7501, -7502}) {
@@ -854,7 +854,7 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
             for (int s = 47; s <= 52; s++) {
                 int co = victim();
                 world.chars[co].alignment = 10000;
-                world.chars[pa].shop_kills() = s;
+                world.chars[pa].player.shop_kills = s;
                 world.chars[pa].luck = 0;
                 Character(co).die(Character(killer));
                 fold_all(co);
@@ -865,7 +865,7 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
             int co = victim();
             Character(co).die(Character(killer));
             fold_all(co);
-            d.add(world.chars[co].corpse_owner());
+            d.add(world.chars[co].corpse.owner);
         }
         /* an NPC's follower kills a shopkeeper: no one answers for it */
         {
@@ -913,7 +913,7 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
         world.items[in].used = USE_EMPTY;
     }
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 6989775694910962684ULL);
+    CHECK(d.h == 7742311495534453968ULL);
 }
 
 TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; "
@@ -937,7 +937,7 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
     stand(pb, world.chars[pa].x + 1, world.chars[pa].y);
     la.attach(pa);
     lb.attach(pb);
-    world.chars[follower].master() = pa;
+    world.chars[follower].npc_state.master = pa;
     const int kindreds[] = {KIN_TEMPLAR,  KIN_ARCHTEMPLAR, KIN_MERCENARY,
                             KIN_SORCERER, KIN_WARRIOR,     KIN_SEYAN_DU,
                             KIN_HARAKIM,  KIN_ARCHHARAKIM, 0};
@@ -946,13 +946,25 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
         for (int round = 0; round < 300; round++) {
             /* the group: pa and pb in each other's group, or not */
             for (int n = 1; n < 10; n++) {
-                world.chars[pa].data[n] = 0;
-                world.chars[pb].data[n] = 0;
+                {
+                    const int value = 0;
+                    set_old_slot(world.chars[pa], 'a', n, value);
+                }
+                {
+                    const int value = 0;
+                    set_old_slot(world.chars[pb], 'a', n, value);
+                }
             }
             if (r.next(3)) {
-                world.chars[pa].data[r.range(1, 9)] = pb;
+                {
+                    const int value = pb;
+                    set_old_slot(world.chars[pa], 'a', r.range(1, 9), value);
+                }
                 if (r.next(4)) {
-                    world.chars[pb].data[r.range(1, 9)] = pa;
+                    {
+                        const int value = pa;
+                        set_old_slot(world.chars[pb], 'a', r.range(1, 9), value);
+                    }
                 }
             }
             for (int who : {pa, pb}) {
@@ -960,10 +972,10 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
                 c.kindred = (c.kindred & KIN_FEMALE) | kindreds[r.next(9)] | (r.next(4) == 0 ? KIN_PURPLE : 0);
                 c.points_tot = r.next(3) == 0 ? Ranks::start[r.next(RANKS - 1)] - r.range(0, 30) : r.range(0, 8e7);
                 c.points = r.range(0, 1000);
-                c.rank_bonus() = r.next(2) ? Ranks::rank_of(c.points_tot) : r.range(0, 23);
+                c.player.rank_bonus = r.next(2) ? Ranks::rank_of(c.points_tot) : r.range(0, 23);
             }
             world.chars[follower].points_tot = r.range(0, 8e7);
-            world.chars[follower].exp_earned() = 0;
+            world.chars[follower].npc_state.exp_earned = 0;
             int cn = r.next(4) == 0 ? follower : r.next(2) ? pa : npcs[1 + r.next(100)];
             int p = r.next(20) == 0 ? -5 : r.range(0, 100000);
             int rank = r.range(-1, 25);
@@ -1046,5 +1058,5 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
     d.add((long long)std::hash<std::string>()(err));
     d.add(random());
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 12044132239468258384ULL);
+    CHECK(d.h == 15155358677925767044ULL);
 }

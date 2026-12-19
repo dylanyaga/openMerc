@@ -75,16 +75,15 @@ y                   = 518
 dir                 = 1
 gold                = 42
 worn                = [39, 0, 42, 44, 0, 43, 41, 0, 31, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 530991, 0, 0, 0, 0, 0, 0, 0, 0, 530987, 4, 63, 533038, 528938, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Die, %s.",
-  "",
-  "Arrrgh!",
-  "",
-  "I'm coming, %s.",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 9
+npc_doors_to_close  = [530991, 0, 0, 0]
+npc_rest_pos        = 530987
+npc_rest_dir        = 4
+npc_protect_template = 63
+npc_lights_to_keep  = [533038, 528938, 0, 0]
+npc_death_talk      = 50
+npc_help_code       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Die, %s."
+npc_say_death       = "Arrrgh!"
+npc_say_rescue      = "I'm coming, %s."

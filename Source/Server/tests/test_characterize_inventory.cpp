@@ -123,7 +123,7 @@ void say(int cn, const char *text)
 {
     char buf[128];
     snprintf(buf, sizeof(buf), "%s", text);
-    world.chars[cn].say_count() = 0;
+    world.chars[cn].player.say_count = 0;
     Character(cn).say(buf);
 }
 
@@ -564,11 +564,11 @@ TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank'
                 Depot(Character(r.next(10) == 0 ? pb : pa)).show(Character(pa));
             } else {
                 int b = r.next(4);
-                p.bank() = b == 0   ? r.range(0, 500)
-                           : b == 1 ? Depot(Character(pa)).rent() - r.next(2)
-                                    : r.range(0, 2000000);
+                p.player.bank = b == 0   ? r.range(0, 500)
+                                : b == 1 ? Depot(Character(pa)).rent() - r.next(2)
+                                         : r.range(0, 2000000);
                 Depot(Character(pa)).pay_rent();
-                d.add(p.bank());
+                d.add(p.player.bank);
                 d.add(p.depot_cost);
                 d.add(p.depot_sold);
                 if (r.next(3) == 0) {
@@ -596,9 +596,9 @@ TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank'
         for (int n = 0; n < 62; n++) {
             p.depot[n] = 0;
         }
-        p.bank() = 0;
+        p.player.bank = 0;
         Depot(Character(pa)).pay_rent();
-        d.add(p.bank());
+        d.add(p.player.bank);
         if (world.map[p.x + p.y * MAPX].ch == (unsigned)pa) {
             world.map[p.x + p.y * MAPX].ch = 0;
         }
@@ -640,9 +640,9 @@ TEST_CASE("rules: the bank: #deposit and #withdraw, amounts at the edges, outsid
                 stand(pa, bank % MAPX + 30, bank / MAPX);
             }
             p.gold = r.next(4) ? r.range(0, 5000) : r.range(0, 2000000);
-            p.bank() = r.next(4) ? r.range(0, 5000) : r.range(0, 2000000);
+            p.player.bank = r.next(4) ? r.range(0, 5000) : r.range(0, 2000000);
             /* the amount: exactly what is there, one more, one less, zero, negative, random, huge */
-            int have = r.next(2) ? (int)p.gold : (int)p.bank();
+            int have = r.next(2) ? (int)p.gold : (int)p.player.bank;
             int v;
             switch (r.next(7)) {
             case 0:
@@ -686,7 +686,7 @@ TEST_CASE("rules: the bank: #deposit and #withdraw, amounts at the edges, outsid
             snprintf(line, sizeof(line), "#%s %d %d", r.next(2) ? "deposit" : "withdraw", g, s);
             say(pa, line);
             d.add(p.gold);
-            d.add(p.bank());
+            d.add(p.player.bank);
             la.fold(d);
         }
     });
@@ -819,26 +819,28 @@ TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, me
             if (k == 0) {
                 co = pb;
                 struct character &b = world.chars[pb];
-                b.afk() = r.next(3) == 0;
+                b.player.afk = r.next(3) == 0;
                 if (r.next(2)) {
-                    snprintf(b.text[0], sizeof(b.text[0]), "back in %d", round);
+                    snprintf(b.player.afk_text, sizeof(b.player.afk_text), "back in %d", round);
                 } else {
-                    b.text[0][0] = 0;
+                    b.player.afk_text[0] = 0;
                 }
                 b.kindred = (b.kindred & ~KIN_PURPLE) | (r.next(4) == 0 ? KIN_PURPLE : 0);
-                b.deaths() = r.next(2) ? r.range(1, 50) : 0;
+                b.player.deaths = r.next(2) ? r.range(1, 50) : 0;
                 int kb = r.next(3);
-                b.killed_by() = kb == 0 ? 0 : kb == 1 ? (int)(0x10000 | npcs[r.next(300)]) : r.range(1, 500);
-                b.death_date() = r.range(0, 90000);
-                b.death_area() = r.range(0, MAPX * MAPY - 1);
-                b.times_saved() = r.next(3) == 0 ? r.range(1, 9) : 0;
+                const int killed_by = kb == 0 ? 0 : kb == 1 ? (int)(0x10000 | npcs[r.next(300)]) : r.range(1, 500);
+                b.player.killed_by_character = (killed_by & 0x10000) ? (killed_by & 0xffff) : 0;
+                b.player.killed_by_template = (killed_by & 0x10000) ? 0 : killed_by;
+                b.player.death_date = r.range(0, 90000);
+                b.player.death_area = r.range(0, MAPX * MAPY - 1);
+                b.player.times_saved = r.next(3) == 0 ? r.range(1, 9) : 0;
                 b.flags = (b.flags & ~(CF_POH | CF_POH_LEADER | CF_GOD | CF_INVISIBLE)) |
                           (r.next(4) == 0 ? CF_POH : 0) | (r.next(8) == 0 ? CF_POH_LEADER : 0) |
                           (r.next(10) == 0 ? CF_GOD : 0);
                 if (r.next(3) == 0) {
-                    snprintf(b.text[3], sizeof(b.text[3]), "motto %d", round);
+                    snprintf(b.player.imp_mark, sizeof(b.player.imp_mark), "motto %d", round);
                 } else {
-                    b.text[3][0] = 0;
+                    b.player.imp_mark[0] = 0;
                 }
                 if (r.next(3) == 0) {
                     move_next_to(pb, pa);
@@ -883,7 +885,7 @@ TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, me
             p.flags = (p.flags & ~(CF_GOD | CF_IMP | CF_INVISIBLE | CF_SHUTUP)) | (r.next(6) == 0 ? CF_GOD : 0) |
                       (r.next(8) == 0 ? CF_IMP : 0) | (r.next(6) == 0 ? CF_INVISIBLE : 0) |
                       (r.next(6) == 0 ? CF_SHUTUP : 0);
-            p.say_count() = r.next(10) == 0 ? MAXSAY - CNTSAY + r.next(2) : 0;
+            p.player.say_count = r.next(10) == 0 ? MAXSAY - CNTSAY + r.next(2) : 0;
             p.skill[SK_BARTER][ST_TOTAL] = r.range(0, 200);
             if (r.next(3) == 0) {
                 int in = STATS_ITEM1 + round % 100;
@@ -966,7 +968,7 @@ TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, 
                 d.add(world.chars[pb].depot[n]);
             }
             la.fold(d);
-            world.chars[god].say_count() = 0;
+            world.chars[god].player.say_count = 0;
         }
         world.chars[god].flags = flags;
         forget_made_up(god);
@@ -991,9 +993,9 @@ TEST_CASE("rules: a player looking too fast is stopped, an NPC never")
         ln.attach(npc);
         for (int viewer : {player, npc}) {
             for (int count : {MAXSAY - CNTSAY - 1, MAXSAY - CNTSAY, MAXSAY - CNTSAY + 1, MAXSAY + 50}) {
-                world.chars[viewer].say_count() = count;
+                world.chars[viewer].player.say_count = count;
                 Character(other).describe_to(Character(viewer), 10, 1, 0, 0);
-                d.add(world.chars[viewer].say_count());
+                d.add(world.chars[viewer].player.say_count);
                 lp.fold(d);
                 ln.fold(d);
             }

@@ -77,16 +77,20 @@ gold                = 694
 item                = [105, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 2
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 542234, 0, 0, 0, 0, 0, 0, 0, 0, 543265, 4, 0, 545307, 538139, 538148, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 75, 105, 12, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha. You were no match for me, %s. Die!",
-  "Argh, I don't have that Ruby Amulet anymore, those annoying thieves took it from me!",
-  "Hello, %s. Would you bring me the gold amulet from the Thieves House? I'd teach you bartering in exchange for it!",
-  "Argh, Dead again.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [542234, 0, 0, 0]
+npc_rest_pos        = 543265
+npc_rest_dir        = 4
+npc_lights_to_keep  = [545307, 538139, 538148, 0]
+npc_death_talk      = 75
+npc_want_item       = 105
+npc_teach_skill     = 12
+npc_teach_exp       = 68
+npc_knowledge       = 50
+npc_know_area       = 1
+npc_talkative       = 1
+npc_say_kill        = "Ha. You were no match for me, %s. Die!"
+npc_say_enemy       = "Argh, I don't have that Ruby Amulet anymore, those annoying thieves took it from me!"
+npc_say_greeting    = "Hello, %s. Would you bring me the gold amulet from the Thieves House? I'd teach you bartering in exchange for it!"
+npc_say_death       = "Argh, Dead again."
+state_talked_to     = [1, 0, 0, 0]

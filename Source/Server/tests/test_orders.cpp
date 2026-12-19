@@ -69,8 +69,8 @@ struct Scene {
         }
         stand(litan, 500, 500);
         struct character &me = world.chars[litan];
-        me.companion() = 0;
-        me.following() = 0;
+        me.player.companion = 0;
+        me.any.following = 0;
         me.dir = DX_RIGHT;
         me.status = 1;
         me.citem = 0;

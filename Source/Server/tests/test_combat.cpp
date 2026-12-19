@@ -56,7 +56,7 @@ TEST_CASE("combat: a player dying with money in the hand: it goes to the purse f
         int body = 0;
         for (int cn = 1; cn < MAXCHARS; cn++) {
             if (cn != litan && world.chars[cn].used != USE_EMPTY && (world.chars[cn].flags & CF_BODY) &&
-                world.chars[cn].corpse_owner() == litan) {
+                world.chars[cn].corpse.owner == litan) {
                 body = cn;
             }
         }

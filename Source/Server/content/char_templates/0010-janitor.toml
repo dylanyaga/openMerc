@@ -75,16 +75,18 @@ y                   = 547
 dir                 = 1
 gold                = 100
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 31, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 566806, 566848, 505408, 505366, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 560662, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 6, 1, 0, 0, 0, 0, 1, 75, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Die, %s.",
-  "Greetings %s! Please don't litter!",
-  "Avenge me, Skua!",
-  "Guards! Help! GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+following           = 566806
+follow_suspend      = 505408
+npc_patrol_stops    = [566806, 566848, 505408, 505366, 0, 0, 0, 0, 0]
+npc_rest_pos        = 560662
+npc_daylight        = 6
+npc_garbage         = 1
+npc_death_talk      = 75
+npc_shout_code      = 3
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Die, %s."
+npc_say_greeting    = "Greetings %s! Please don't litter!"
+npc_say_death       = "Avenge me, Skua!"
+npc_say_guard_shout = "Guards! Help! GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

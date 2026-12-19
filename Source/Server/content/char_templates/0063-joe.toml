@@ -76,16 +76,14 @@ dir                 = 1
 gold                = 42
 worn                = [57, 0, 118, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 speed_mod           = -3
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 530995, 0, 0, 0, 0, 0, 0, 0, 0, 529976, 1, 0, 528948, 533050, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 75, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Die, %s.",
-  "",
-  "Mother!",
-  "HELP! %s is attacking me. HELP!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 9
+npc_doors_to_close  = [530995, 0, 0, 0]
+npc_rest_pos        = 529976
+npc_rest_dir        = 1
+npc_lights_to_keep  = [528948, 533050, 0, 0]
+npc_death_talk      = 75
+npc_shout_code      = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Die, %s."
+npc_say_death       = "Mother!"
+npc_say_guard_shout = "HELP! %s is attacking me. HELP!"

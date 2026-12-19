@@ -77,16 +77,12 @@ dir                 = 1
 item                = [116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 6
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 494160, 484944, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1, 5, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Damor! DAMOR! Take this sacrifice! Damor! DAMOR! Take %s!",
-  "%s shall die, as thou commandst, Lord.",
-  "",
-  "Not again!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 5
+following           = 494160
+npc_patrol_stops    = [494160, 484944, 0, 0, 0, 0, 0, 0, 0]
+npc_attack_groups   = [1, 5, 0, 0]
+npc_death_talk      = 25
+npc_talkative       = -10
+npc_say_kill        = "Damor! DAMOR! Take this sacrifice! Damor! DAMOR! Take %s!"
+npc_say_enemy       = "%s shall die, as thou commandst, Lord."
+npc_say_death       = "Not again!"

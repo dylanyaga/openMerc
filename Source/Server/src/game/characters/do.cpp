@@ -47,14 +47,14 @@ int Character::ignored_by(Character other, int flag) const
 
     if (!flag) {
         for (n = 0; n < IGNORED; n++) {
-            if (other->ignored(n) == cn) {
+            if (other->player.ignored[n] == cn) {
                 return 1;
             }
         }
     }
 
     for (n = 0; n < HARD_IGNORED; n++) {
-        if (other->hard_ignored(n) == cn) {
+        if (other->player.hard_ignored[n] == cn) {
             return 1;
         }
     }
@@ -106,18 +106,18 @@ void Character::shout(char *text) const
 void Character::toggle_afk(char *msg) const
 {
     Character cn = *this;
-    if (cn->afk()) {
+    if (cn->player.afk) {
         cn.log(1, "Back.\n");
-        cn->afk() = 0;
+        cn->player.afk = 0;
     } else {
-        cn->afk() = 1;
+        cn->player.afk = 1;
         if (msg != NULL) {
             cn.log(1, "Away. Use #afk again to show you're back. Message:\n");
-            format_text(cn->afk_text(), "%-.48s", msg);
-            cn.log(3, "  \"%s\"\n", cn->afk_text());
+            format_text(cn->player.afk_text, "%-.48s", msg);
+            cn.log(3, "  \"%s\"\n", cn->player.afk_text);
         } else {
             cn.log(1, "Away. Use #afk again to show you're back.\n");
-            cn->afk_text()[0] = '\0';
+            cn->player.afk_text[0] = '\0';
         }
     }
 }
@@ -128,7 +128,7 @@ bool Character::has_in_group(Character co) const
     int n;
 
     for (n = 0; n < GROUP_MEMBERS; n++) {
-        if (cn->group_members(n) == co.nr()) {
+        if (cn->player.group_members[n] == co.nr()) {
             return true;
         }
     }
@@ -184,14 +184,14 @@ void Player::player_analyser(char *text) const
     }
 
     if (game().names.is_bad_word(text)) {
-        cn->bad_words() += seconds(50);
-        if (cn->bad_words() > minutes(2)) {
+        cn->player.bad_words += seconds(50);
+        if (cn->player.bad_words > minutes(2)) {
             cn.log(0, "Don't say I didn't warn you. Now I'll shut your mouth for you!\n");
             cn->flags |= CF_SHUTUP;
-            chlog(cn.nr(), "Auto-Shutup for \"%s\" (%d)", text, cn->bad_words() / TICKS);
-        } else if (cn->bad_words() > seconds(80)) {
+            chlog(cn.nr(), "Auto-Shutup for \"%s\" (%d)", text, cn->player.bad_words / TICKS);
+        } else if (cn->player.bad_words > seconds(80)) {
             cn.log(0, "My, what a filthy mouth you have. You'd better keep it closed for a while!\n");
-            chlog(cn.nr(), "Bad-Mouth warning for \"%s\" (%d)", text, cn->bad_words() / TICKS);
+            chlog(cn.nr(), "Bad-Mouth warning for \"%s\" (%d)", text, cn->player.bad_words / TICKS);
         }
     }
 }

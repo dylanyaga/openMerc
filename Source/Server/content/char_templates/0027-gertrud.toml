@@ -76,16 +76,19 @@ dir                 = 1
 gold                = 1200000
 item                = [30, 34, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [75, 0, 76, 79, 0, 78, 80, 0, 38, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [30, 34, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 492068, 4, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Haha! A robber! Die, %s.",
-  "Hello, %s.",
-  "Another one bites the dust. Silly try, %s.",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [30, 34, 38, 0, 0, 0, 0, 0, 0, 0]
+npc_rest_pos        = 492068
+npc_rest_dir        = 4
+npc_protect_template = 26
+npc_shout_code      = 3
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Haha! A robber! Die, %s."
+npc_say_greeting    = "Hello, %s."
+npc_say_death       = "Another one bites the dust. Silly try, %s."
+npc_say_guard_shout = "GUARDS!"
+state_lab_player    = 30
+state_lab_number    = 34
+state_lab_exp       = 38
+state_spawned_by    = 30
+state_candle_day    = 30

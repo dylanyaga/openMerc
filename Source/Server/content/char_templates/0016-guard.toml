@@ -75,16 +75,13 @@ y                   = 516
 dir                 = 1
 gold                = 1100
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 38, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 528881, 3, 0, 528884, 528878, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Another sacrifice for my God! I hope the death of %s pleases thee, Skua!",
-  "I shall teach thee to desecrate the Temple of Skua, %s!",
-  "Mayest thou pass the last gate, %s.",
-  "",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_fight_mode      = 1
+npc_rest_pos        = 528881
+npc_rest_dir        = 3
+npc_lights_to_keep  = [528884, 528878, 0, 0]
+npc_shout_code      = 3
+npc_say_kill        = "Another sacrifice for my God! I hope the death of %s pleases thee, Skua!"
+npc_say_enemy       = "I shall teach thee to desecrate the Temple of Skua, %s!"
+npc_say_greeting    = "Mayest thou pass the last gate, %s."
+npc_say_guard_shout = "GUARDS!"

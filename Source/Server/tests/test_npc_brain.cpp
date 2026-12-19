@@ -102,7 +102,7 @@ struct GraveLooting {
         for (int cn = first_npc(); cn < MAXCHARS && !body; cn++) {
             const struct character &c = world.chars[cn];
             if (c.used == USE_ACTIVE && !(c.flags & (CF_PLAYER | CF_BODY)) && c.temp != CT_COMPANION &&
-                c.special() == NSP_NONE) {
+                c.npc.special == NSP_NONE) {
                 (npc ? body : npc) = cn;
             }
         }
@@ -128,7 +128,7 @@ struct GraveLooting {
         c.citem = 0;
         memset(c.worn, 0, sizeof(c.worn));
         memset(c.item, 0, sizeof(c.item));
-        memset(c.text[9], 0, sizeof(c.text[9]));
+        memset(c.npc_state.graves_seen, 0, sizeof(c.npc_state.graves_seen));
         world.globals->flags |= GF_LOOTING;
 
         struct character &b = world.chars[body];

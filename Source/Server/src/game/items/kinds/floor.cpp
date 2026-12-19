@@ -49,12 +49,12 @@ static int arena_gate_step(Character c, Item it)
 
     if (flag) {
         c.log(1, "A winner! You gain one arena-rank!\n");
-        c->arena_monster()++;
-        c->arena_fight() = 1; // (sic) the slot is shared with the kills below the rank
+        c->player.arena_monster++;
+        c->player.arena_fight = 1; // (sic) the slot is shared with the kills below the rank
         return 1;
     }
 
-    nr = c->arena_monster();
+    nr = c->player.arena_monster;
     nr += CT_PENTA1ST;
     if (nr > CT_ARENALAST) {
         c.log(1, "Please tell the gods to add more potent monsters to the arena.\n");
@@ -86,11 +86,11 @@ static int arena_gate_step(Character c, Item it)
         return -1;
     }
 
-    monster->die_at() = globals()->ticker + minutes(5);
+    monster->npc.die_at = globals()->ticker + minutes(5);
 
     monster.take(Item::create(IT_ARENANOTE));
 
-    c->arena_fight() = 0; // (sic) see above
+    c->player.arena_fight = 0; // (sic) see above
 
     return 1;
 }

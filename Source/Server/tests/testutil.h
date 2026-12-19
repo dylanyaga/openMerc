@@ -110,4 +110,13 @@ int run_cli(const std::vector<std::string> &args, std::string *out = nullptr, st
 std::string read_file(const fs::path &p);
 void write_file(const fs::path &p, const std::string &text);
 
+/* A character's int fields by the slot of data[] they came from (core/char_layout.h): the tests that poke whole
+   ranges of the old slots keep working on the fields. `kind` is 'p' for a player (every character's and the
+   player's fields), 'n' for an NPC (every character's, its settings and its state), 'a' for all of them; a slot no
+   field has reads 0 and takes nothing. */
+int get_old_slot(struct character &c, char kind, int slot); /* 0 for a slot no field has */
+/* an NPC's speech text by its old text slot 0..9 (kill, enemy, greeting, death, guard shout, rescue, keyword, reply, warning, and the bytes of the graves list) */
+char *npc_text(struct character &c, int slot);
+void set_old_slot(struct character &c, char kind, int slot, int value); /* nothing for a slot no field has */
+
 #endif

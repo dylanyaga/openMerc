@@ -74,16 +74,14 @@ x                   = 854
 y                   = 452
 dir                 = 2
 monster_class       = 4
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 461658, 0, 0, 0, 0, 0, 0, 0, 0, 463702, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 100, 1208, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1209, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Hah! The masters will be pleased to hear the cries of death from you, %s!",
-  "You will not make it far in this tower, %s!",
-  "Welcome to the tower %s. Are you brave enough to continue?",
-  "May my masters make you suffer for this, %s! You won't live long!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [461658, 0, 0, 0]
+npc_rest_pos        = 463702
+npc_rest_dir        = 1
+npc_death_talk      = 100
+npc_want_item       = 1208
+npc_give_item       = 1209
+npc_say_kill        = "Hah! The masters will be pleased to hear the cries of death from you, %s!"
+npc_say_enemy       = "You will not make it far in this tower, %s!"
+npc_say_greeting    = "Welcome to the tower %s. Are you brave enough to continue?"
+npc_say_death       = "May my masters make you suffer for this, %s! You won't live long!"

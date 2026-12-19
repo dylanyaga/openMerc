@@ -76,16 +76,14 @@ y                   = 350
 dir                 = 3
 worn                = [0, 0, 0, 0, 0, 0, 0, 0, 813, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 58
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 359257, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 0, 0, 0, 0]
-text_slots          = [
-  "Die, %s.",
-  "YOU... WILL... DIE!",
-  "",
-  "",
-  "",
-  "",
-  "ishtar",
-  "A friend of Ishtar? In that case, we'd better not kill you. Feel free to pass.",
-  "Mwuahaha! Another adventurer to kill. You will not pass by us!",
-  "",
-]
+group               = 25
+npc_rest_pos        = 359257
+npc_rest_dir        = 3
+npc_attack_distance = 4
+npc_keyword         = 1
+npc_talkative       = -10
+npc_say_kill        = "Die, %s."
+npc_say_enemy       = "YOU... WILL... DIE!"
+npc_stop_keyword    = "ishtar"
+npc_stop_reply      = "A friend of Ishtar? In that case, we'd better not kill you. Feel free to pass."
+npc_say_warning     = "Mwuahaha! Another adventurer to kill. You will not pass by us!"

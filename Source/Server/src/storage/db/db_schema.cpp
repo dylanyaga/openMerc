@@ -18,6 +18,7 @@
 
 #include "storage/db/db.h"
 #include "storage/db/db_schema.h"
+#include "storage/db/slot_split.h"
 #include "core/server.h"
 #include "app/app.h"
 #include "app/game_log.h"
@@ -871,11 +872,21 @@ static const char *const migrations[] = {
         "json_extract(endurance, '$[2]'), json_extract(endurance, '$[3]'), json_extract(endurance, '$[5]'));"
         "UPDATE char_templates SET mana = json_array(json_extract(mana, '$[0]'), json_extract(mana, '$[1]'), "
         "json_extract(mana, '$[2]'), json_extract(mana, '$[3]'), json_extract(mana, '$[5]'));",
+
+        /* 22: a character's data[] and text slots are fields of their own (core/char_layout.h): the columns are
+	   added and filled by split_character_slots (storage/db/slot_split.cpp) right after this statement, since
+	   what a slot means depends on the kind of character; `data` and `text_slots` are dropped there */
+        "UPDATE meta SET value = value WHERE 0;",
 };
 
 int db_schema_version(void)
 {
     return (int)(sizeof(migrations) / sizeof(migrations[0]));
+}
+
+static bool split_slots_of_both_tables(Db &db)
+{
+    return split_character_slots(db, "char_templates") && split_character_slots(db, "characters");
 }
 
 bool db_migrate(Db &db, std::string &msg)
@@ -896,7 +907,8 @@ bool db_migrate(Db &db, std::string &msg)
     for (int v = have; v < want; v++) {
         Transaction tx(db);
 
-        if (!tx.ok() || !db.exec(migrations[v]) || !db.set_user_version(v + 1) || !tx.commit()) {
+        if (!tx.ok() || !db.exec(migrations[v]) || (v == 21 && !split_slots_of_both_tables(db)) ||
+            !db.set_user_version(v + 1) || !tx.commit()) {
             snprintf(buf, sizeof(buf), "migration %d failed: ", v + 1);
             msg = buf + db.error();
             return false;

@@ -123,6 +123,7 @@ template <class T, class F> inline void fold_stored(Digest &d, const T *p, size_
         fold_bytes(d, s.data(), s.size());
     }
 }
+
 inline void fold_bytes(Digest &d, const struct character *p, size_t n)
 {
     fold_stored(d, p, n, [](const struct character &r, std::string &s) {
@@ -260,7 +261,7 @@ struct Listener {
     {
         cn = who;
         c.usnr = who;
-        world.chars[who].player = nr;
+        world.chars[who].connection = nr;
     }
     /* what he was told, folded in and forgotten (legacy_bytes) */
     void fold(Digest &d)
@@ -303,7 +304,7 @@ struct Listener {
     ~Listener()
     {
         if (cn) {
-            world.chars[cn].player = 0;
+            world.chars[cn].connection = 0;
         }
         c.usnr = 0;
         c.sock = 0;

@@ -32,7 +32,7 @@ void Character::play_sound(int sound, int vol, int pan) const
     Character cn = *this;
     int nr;
 
-    nr = cn->player;
+    nr = cn->connection;
 
     if (!nr) {
         return;
@@ -53,13 +53,13 @@ void Character::stone_companion(int mode) const
     if (!cn.is_player()) {
         return;
     }
-    if (!(co = cn->companion())) {
+    if (!(co = cn->player.companion)) {
         return;
     }
     if (!Character(co).active()) {
         return;
     }
-    if (Character(co)->master() != cn.nr()) {
+    if (Character(co)->npc_state.master != cn.nr()) {
         return;
     }
     if (mode) {
@@ -79,12 +79,13 @@ static void connection_tick(Connection &c)
     if (c.state == LoginState::normal) {
         cn = c.usnr;
 
-        if (cn && Character(cn)->lag_threshold() && Character(cn).is_player()) {
-            if (c.ltick > c.rtick + Character(cn)->lag_threshold() && !Character(cn).has(CF_STONED)) {
+        if (cn && Character(cn)->player.lag_threshold && Character(cn).is_player()) {
+            if (c.ltick > c.rtick + Character(cn)->player.lag_threshold && !Character(cn).has(CF_STONED)) {
                 chlog(cn, "Turned to stone due to lag (%.2fs)", (c.ltick - c.rtick) / 18.0);
                 Character(cn)->flags |= CF_STONED;
                 Character(cn).stone_companion(1);
-            } else if (c.ltick < c.rtick + Character(cn)->lag_threshold() - TICKS && Character(cn).has(CF_STONED)) {
+            } else if (c.ltick < c.rtick + Character(cn)->player.lag_threshold - TICKS &&
+                       Character(cn).has(CF_STONED)) {
                 chlog(cn, "Unstoned, lag is gone");
                 Character(cn)->flags &= ~CF_STONED;
                 Character(cn).stone_companion(0);
@@ -155,7 +156,7 @@ int Character::check_sanity() const
     if (cn.has(CF_STONED) && !cn.is_player()) {
         int co;
 
-        if (!(co = cn->master()) || !Character(co).active()) {
+        if (!(co = cn->npc_state.master) || !Character(co).active()) {
             cn->flags &= ~CF_STONED;
             chlog(cn.nr(), "oops, stoned removed");
         }
@@ -206,7 +207,7 @@ int Character::group_active() const
         return 1;
     }
 
-    if (cn->awake()) {
+    if (cn->any.awake) {
         return 1;
     }
 
@@ -330,7 +331,7 @@ void Game::tick_characters()
     cnt = awake = plon = 0;
 
     if ((globals()->ticker & 63) == 0) {
-        Character(game().tick_counters.next_to_wake())->awake() = minutes(1);
+        Character(game().tick_counters.next_to_wake())->any.awake = minutes(1);
     }
 
     for (Character co : Character::all()) {
@@ -345,7 +346,7 @@ void Game::tick_characters()
             co.check_expiry();
         }
         if (co.is_body()) {
-            if (!co.is_player() && co->corpse_age()++ > minutes(30)) {
+            if (!co.is_player() && co->corpse.age++ > minutes(30)) {
                 chlog(co.nr(), "removing lost body");
                 co.destroy_items();
                 co->used = USE_EMPTY;
@@ -354,8 +355,8 @@ void Game::tick_characters()
             continue;
         }
 
-        if (co->awake() > 0) {
-            co->awake()--; // reduce single awake
+        if (co->any.awake > 0) {
+            co->any.awake--; // reduce single awake
         }
         if (co->status < 8 && !co.group_active()) {
             continue;
@@ -371,11 +372,11 @@ void Game::tick_characters()
             co->total_online_time++;
             if (co.is_played()) {
                 globals()->total_online_time++;
-                if (co.is_player() && co->say_count() > 0) {
-                    co->say_count()--;
+                if (co.is_player() && co->player.say_count > 0) {
+                    co->player.say_count--;
                 }
-                if (co.is_player() && co->bad_words() > 0) {
-                    co->bad_words()--;
+                if (co.is_player() && co->player.bad_words > 0) {
+                    co->player.bad_words--;
                 }
                 if (co.is_player() && !co.is_invisible()) {
                     plon++;

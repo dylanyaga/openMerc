@@ -47,8 +47,8 @@ int PentagramKind::use(Character c, Item it) const
             c.log(0, "This pentagram is already active.\n");
         } else {
             for (m = 1; m < 4; m++) {
-                if ((co = it.data(m)) == 0 || Character(co).data(0) != it.nr() || Character(co)->used == USE_EMPTY ||
-                    Character(co).is_body()) {
+                if ((co = it.data(m)) == 0 || Character(co)->npc_state.spawned_by != it.nr() ||
+                    Character(co)->used == USE_EMPTY || Character(co).is_body()) {
                     it.set_data(m, spawn_penta_enemy(it.nr()));
                 }
             }
@@ -145,7 +145,7 @@ int PentagramKind::use(Character c, Item it) const
             exp += (bv[n] * bv[n]) / 7 + 1;
         }
     }
-    c->pent_exp() = exp;
+    c->player.pent_exp = exp;
     c.log(1,
           "Your pentagrammas are worth a total of %d experience points. Note that only the highest 5 "
           "pentagrammas count towards your experience bonus.\n",
@@ -160,8 +160,8 @@ int PentagramKind::use(Character c, Item it) const
     }
 
     for (m = 1; m < 4; m++) {
-        if ((co = it.data(m)) == 0 || Character(co).data(0) != it.nr() || Character(co)->used == USE_EMPTY ||
-            Character(co).is_body()) {
+        if ((co = it.data(m)) == 0 || Character(co)->npc_state.spawned_by != it.nr() ||
+            Character(co)->used == USE_EMPTY || Character(co).is_body()) {
             it.set_data(m, spawn_penta_enemy(it.nr()));
         }
     }

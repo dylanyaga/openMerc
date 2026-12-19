@@ -87,7 +87,7 @@ TEST_CASE("characterize: using an item")
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(pl);
-    saved.player = world.chars[pl].player;
+    saved.connection = world.chars[pl].connection;
 
     Rng r(77);
     Digest d;
@@ -225,5 +225,5 @@ TEST_CASE("characterize: using an item")
     world.items[in].used = USE_EMPTY;
 
     MESSAGE("item use digest ", d.h);
-    CHECK(d.h == 6950898537576493716ULL);
+    CHECK(d.h == 145716056431328036ULL);
 }

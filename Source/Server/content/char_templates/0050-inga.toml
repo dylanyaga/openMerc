@@ -75,16 +75,22 @@ y                   = 529
 dir                 = 1
 gold                = 1050
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 28, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 541243, 0, 0, 0, 0, 0, 0, 0, 0, 542260, 1, 0, 544314, 538170, 544306, 538162, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 75, 115, 15, 548, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Charge!",
-  "Greetings, %s. I'll teach you Recall in exchange for a Ruby from the Cursed Tomb.",
-  "Skua!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [541243, 0, 0, 0]
+npc_rest_pos        = 542260
+npc_rest_dir        = 1
+npc_lights_to_keep  = [544314, 538170, 544306, 538162]
+npc_death_talk      = 75
+npc_want_item       = 115
+npc_teach_skill     = 15
+npc_teach_exp       = 548
+npc_shout_code      = 3
+npc_knowledge       = 50
+npc_know_area       = 6
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Charge!"
+npc_say_greeting    = "Greetings, %s. I'll teach you Recall in exchange for a Ruby from the Cursed Tomb."
+npc_say_death       = "Skua!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

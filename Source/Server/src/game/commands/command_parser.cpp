@@ -50,7 +50,7 @@ static void do_move(Connection &c, int arg_x, int arg_y)
     ch->goto_y = y;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 }
 
 static void do_reset(Connection &c)
@@ -67,7 +67,7 @@ static void do_reset(Connection &c)
     ch->goto_y = 0;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 }
 
 static void do_turn(Connection &c, int arg_x, int arg_y)
@@ -98,7 +98,7 @@ static void do_turn(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 }
 
 // inventory manipulation... moves the hand from/to item or worn - will be done at once
@@ -317,7 +317,7 @@ static void do_drop(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 }
 
 static void do_give(Connection &c, int arg_co)
@@ -338,7 +338,7 @@ static void do_give(Connection &c, int arg_co)
     ch->misc_action = DR_GIVE;
     ch->misc_target1 = co;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 }
 
 static void do_pickup(Connection &c, int arg_x, int arg_y)
@@ -363,7 +363,7 @@ static void do_pickup(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 }
 
 static void do_use(Connection &c, int arg_x, int arg_y)
@@ -383,7 +383,7 @@ static void do_use(Connection &c, int arg_x, int arg_y)
     ch->misc_target1 = x;
     ch->misc_target2 = y;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 }
 
 static void do_attack(Connection &c, int arg_co)
@@ -402,7 +402,7 @@ static void do_attack(Connection &c, int arg_co)
     ch->goto_x = 0;
     ch->misc_action = 0;
     ch->cerrno = 0;
-    ch->follow_suspend() = globals()->ticker;
+    ch->any.follow_suspend = globals()->ticker;
 
     plog(c.nr(), "Trying to attack %s (%d)", Character(co)->name, co);
     ch.remember_pvp(Character(co));
@@ -535,40 +535,40 @@ static void finish_user_data(Connection &c, Character ch)
     const char *reason = NULL;
     const char *race_name;
 
-    if (strlen(ch->player_name()) > 3 && strlen(ch->player_name()) < 38 && ch.has(CF_NEWUSER)) {
+    if (strlen(ch->player.name_request) > 3 && strlen(ch->player.name_request) < 38 && ch.has(CF_NEWUSER)) {
         flag = 0;
 
-        for (n = 0; ch->player_name()[n]; n++) {
-            if (!isalpha(ch->player_name()[n])) {
+        for (n = 0; ch->player.name_request[n]; n++) {
+            if (!isalpha(ch->player.name_request[n])) {
                 flag = 1;
                 break;
             }
-            ch->player_name()[n] = tolower(ch->player_name()[n]);
+            ch->player.name_request[n] = tolower(ch->player.name_request[n]);
         }
         if (flag == 1) {
             reason = "contains non-letters. Please choose a more normal-looking name.";
         }
 
         // check for bad names here when the string is all lowercase
-        if (game().names.is_bad_name(ch->player_name())) {
+        if (game().names.is_bad_name(ch->player.name_request)) {
             flag = 3;
         }
 
-        ch->player_name()[0] = toupper(ch->player_name()[0]);
+        ch->player.name_request[0] = toupper(ch->player.name_request[0]);
 
         /* CS, 991030: Reserve "Self" for self-reference. */
-        if (!strcmp(ch->player_name(), "Self")) {
+        if (!strcmp(ch->player.name_request, "Self")) {
             flag = 2;
         }
         for (n = 1; !flag && n < MAXCHARS; n++) {
-            if (Character(n)->used != USE_EMPTY && strcmp(ch->player_name(), Character(n)->name) == 0) {
+            if (Character(n)->used != USE_EMPTY && strcmp(ch->player.name_request, Character(n)->name) == 0) {
                 flag = 2;
                 break;
             }
         }
         /* CS, 000301: Check for names of mobs in templates */
         for (n = 1; !flag && n < MAXTCHARS; n++) {
-            if (!strcmp(ch->player_name(), CharTemplate(n)->name)) {
+            if (!strcmp(ch->player.name_request, CharTemplate(n)->name)) {
                 flag = 2;
                 break;
             }
@@ -581,10 +581,10 @@ static void finish_user_data(Connection &c, Character ch)
         }
 
         if (flag) {
-            ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->player_name(), reason);
+            ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->player.name_request, reason);
         } else {
-            copy_text(ch->name, ch->player_name());
-            copy_text(ch->reference, ch->player_name());
+            copy_text(ch->name, ch->player.name_request);
+            copy_text(ch->reference, ch->player.name_request);
             ch->flags &= ~CF_NEWUSER;
         }
     }
@@ -592,9 +592,10 @@ static void finish_user_data(Connection &c, Character ch)
        the description's 200 (a text that didn't end used to run on into
        the old bytes after it, past the description) */
     {
-        size_t len1 = strnlen(ch->description_start(), 78), len2 = len1 == 78 ? strnlen(ch->description_end(), 78) : 0;
-        memcpy(ch->description, ch->description_start(), len1);
-        memcpy(ch->description + len1, ch->description_end(), len2);
+        size_t len1 = strnlen(ch->player.description_start, 78),
+               len2 = len1 == 78 ? strnlen(ch->player.description_end, 78) : 0;
+        memcpy(ch->description, ch->player.description_start, len1);
+        memcpy(ch->description + len1, ch->player.description_end, len2);
         ch->description[len1 + len2] = 0;
     }
     reason = NULL;
@@ -653,13 +654,13 @@ static void do_user_data(Connection &c, const char *name, const char *descriptio
     Character ch(c.usnr);
     size_t len = strnlen(description, 156);
 
-    memset(ch->player_name(), 0, 79);
-    memcpy(ch->player_name(), name, strnlen(name, 78));
-    memset(ch->description_start(), 0, 79);
-    memcpy(ch->description_start(), description, min(len, (size_t)78));
-    memset(ch->description_end(), 0, 79);
+    memset(ch->player.name_request, 0, 79);
+    memcpy(ch->player.name_request, name, strnlen(name, 78));
+    memset(ch->player.description_start, 0, 79);
+    memcpy(ch->player.description_start, description, min(len, (size_t)78));
+    memset(ch->player.description_end, 0, 79);
     if (len > 78) {
-        memcpy(ch->description_end(), description + 78, len - 78);
+        memcpy(ch->player.description_end, description + 78, len - 78);
     }
     finish_user_data(c, ch);
 }

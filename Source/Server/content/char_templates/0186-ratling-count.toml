@@ -77,16 +77,14 @@ y                   = 65
 dir                 = 1
 item                = [259, 259, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 22
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 67415, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 12, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 540, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Me killed it.",
-  "Tsou will die!",
-  "",
-  "Tse great Rat will revenge my deats.",
-  "",
-  "Tsou will not kill my brotser.",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 12
+npc_rest_pos        = 67415
+npc_attack_groups   = [12, 0, 0, 0]
+npc_death_talk      = 33
+npc_random_walk     = 540
+npc_random_walk_distance = 10
+npc_talkative       = -10
+npc_say_kill        = "Me killed it."
+npc_say_enemy       = "Tsou will die!"
+npc_say_death       = "Tse great Rat will revenge my deats."
+npc_say_rescue      = "Tsou will not kill my brotser."

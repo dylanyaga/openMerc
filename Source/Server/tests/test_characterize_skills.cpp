@@ -106,8 +106,8 @@ TEST_CASE("characterize: using skills and spells")
     Listener ear_litan(MAXPLAYER - 1), ear_dorun(MAXPLAYER - 2);
     ear_litan.attach(litan);
     ear_dorun.attach(dorun);
-    saved[0].player = world.chars[litan].player;
-    saved[1].player = world.chars[dorun].player;
+    saved[0].connection = world.chars[litan].connection;
+    saved[1].connection = world.chars[dorun].connection;
 
     LogTo log("skills.log");
     Rng r(99);
@@ -205,7 +205,7 @@ TEST_CASE("characterize: using skills and spells")
                 ch.flags |= CF_NOMAGIC;
             }
             if (r.next(8) == 0) {
-                ch.master() = cn;
+                ch.npc_state.master = cn;
             }
             for (int n = 0; n < 20; n++) {
                 if (full || r.next(who == cn ? 10 : 4) == 0) {
@@ -254,8 +254,9 @@ TEST_CASE("characterize: using skills and spells")
                 if (r.next(5) == 0) {
                     world.chars[other].flags |= CF_IMMORTAL;
                 }
-                if (r.next(5) == 0) {                /* grouped with the caster */
-                    me.data[r.range(1, 10)] = other; /* 10: just past the group slots */
+                if (r.next(5) == 0) {                  /* grouped with the caster */
+                    const int member = r.range(1, 10); /* 10: just past the group slots */
+                    (member < 10 ? me.player.group_members[member - 1] : me.any.following) = other;
                 }
             }
         }
@@ -302,9 +303,9 @@ TEST_CASE("characterize: using skills and spells")
             }
         }
         if (r.next(6) == 0) {
-            me.say_count() = MAXSAY - r.range(0, 2 * CNTSAY);
+            set_old_slot(me, 'a', 71, MAXSAY - r.range(0, 2 * CNTSAY));
         } else if (nr == SK_LIGHT && r.next(2)) { /* at the flood limit */
-            me.say_count() = MAXSAY - CNTSAY + r.range(-1, 1);
+            set_old_slot(me, 'a', 71, MAXSAY - CNTSAY + r.range(-1, 1));
         }
         if (co && co != cn && r.next(6) == 0) { /* immunity at the power: the spell keeps 1 */
             int base = direct ? direct_power : me.skill[nr][ST_TOTAL];
@@ -352,7 +353,7 @@ TEST_CASE("characterize: using skills and spells")
     /* re-recorded for the warcry changes: 10 tiles right and down too (it
        stopped at 9), the warcrier not counted as a miss, its spell items
        named "Warcry Stun" and "Warcry Fear" */
-    CHECK(d.h == 5938923933157262571ULL);
+    CHECK(d.h == 14021772925652612855ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")

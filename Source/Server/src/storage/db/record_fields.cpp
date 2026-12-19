@@ -33,11 +33,15 @@
 #define CHARACTER_CHECK(...) SIZE_CHECK(character, __VA_ARGS__)
 #define ITEM_CHECK(...)      SIZE_CHECK(item, __VA_ARGS__)
 
+#define CHARACTER_LAYOUT_ROW CHARACTER_CHECK
 CHARACTER_FIELDS(CHARACTER_CHECK)
+#undef CHARACTER_LAYOUT_ROW
 ITEM_FIELDS(ITEM_CHECK)
 ITEM_STATE_FIELDS(ITEM_CHECK)
 
+#define CHARACTER_LAYOUT_ROW CHARACTER_FIELD
 const Field character_fields[] = {CHARACTER_FIELDS(CHARACTER_FIELD)};
+#undef CHARACTER_LAYOUT_ROW
 const size_t character_field_count = count(character_fields);
 
 /* the content's fields first, then the ones that are only state */

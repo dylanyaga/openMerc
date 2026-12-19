@@ -75,16 +75,22 @@ y                   = 502
 dir                 = 1
 gold                = 757
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 28, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 510511, 0, 0, 0, 0, 0, 0, 0, 0, 514607, 3, 0, 511539, 516659, 516651, 511531, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 75, 113, 18, 328, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Charge!",
-  "Hello, %s. I will teach you Enhance Weapon if you will bring me the golden belt from the Haunted Castle.",
-  "Skua!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [510511, 0, 0, 0]
+npc_rest_pos        = 514607
+npc_rest_dir        = 3
+npc_lights_to_keep  = [511539, 516659, 516651, 511531]
+npc_death_talk      = 75
+npc_want_item       = 113
+npc_teach_skill     = 18
+npc_teach_exp       = 328
+npc_shout_code      = 3
+npc_knowledge       = 50
+npc_know_area       = 2
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Charge!"
+npc_say_greeting    = "Hello, %s. I will teach you Enhance Weapon if you will bring me the golden belt from the Haunted Castle."
+npc_say_death       = "Skua!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

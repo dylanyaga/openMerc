@@ -1756,9 +1756,9 @@ TEST_CASE("the server's rules for a record file")
           "flags: bits that have no name are set (" + std::to_string(1ull << 60) + ")");
     CHECK(record_error("name = \"Bob\\u0000Alice\"\n", c, nc) ==
           "name: a text ends at its first NUL, nothing may follow");
-    CHECK(record_error("text_slots = [\"Hi\\u0000junk\"]\n", c, nc) ==
-          "text_slots: row 0: a text ends at its first NUL, nothing may follow");
-    CHECK(record_error("text_slots = [\"Hi\", \"\"]\n", c, nc) == "");
+    CHECK(record_error("player_afk_text = \"Hi\\u0000junk\"\n", c, nc) ==
+          "player_afk_text: a text ends at its first NUL, nothing may follow");
+    CHECK(record_error("player_afk_text = \"Hi\"\n", c, nc) == "");
 }
 
 TEST_CASE("a chunk must hold the three layers and no other key")
@@ -1975,13 +1975,11 @@ TEST_CASE("the numbers and texts of a record are named")
     REQUIRE(toml_parse("driver = 33\n", item, err));
     const std::vector<std::string> attrib = field_labels(RecordKind::Character, "attrib", item, 5);
     const std::vector<std::string> skill = field_labels(RecordKind::Item, "skill", item, 50);
-    const std::vector<std::string> text = field_labels(RecordKind::Character, "text", item, 10);
     const std::vector<std::string> data = field_labels(RecordKind::Item, "data", item, 10);
 
     CHECK(attrib[0] == "Braveness");
     CHECK(attrib[4] == "Strength");
     CHECK(skill[3] == "Sword");
-    CHECK(text[2].find("Greeting") != std::string::npos);
     CHECK(data[0].find("penta_number") != std::string::npos);
     CHECK(data[9].find("level") != std::string::npos);
     CHECK(field_labels(RecordKind::Item, "name", item, 1)[0].empty());

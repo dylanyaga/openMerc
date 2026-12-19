@@ -74,16 +74,11 @@ x                   = 530
 y                   = 459
 dir                 = 3
 worn                = [0, 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 470546, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "",
-  "",
-  "Hello, %s. Could you spare some silver coins?",
-  "%s knows no pity. Farewell, sad world.",
-  "GUARDS! Protect the innocent!",
-  "",
-  "I've heard that Damor sells strength potions.",
-  "",
-  "",
-  "",
-]
+npc_rest_pos        = 470546
+npc_rest_dir        = 1
+npc_shout_code      = 3
+npc_say_greeting    = "Hello, %s. Could you spare some silver coins?"
+npc_say_death       = "%s knows no pity. Farewell, sad world."
+npc_say_guard_shout = "GUARDS! Protect the innocent!"
+npc_stop_keyword    = "I've heard that Damor sells strength potions."
+state_talked_to     = [1, 0, 0, 0]

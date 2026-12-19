@@ -76,16 +76,12 @@ dir                 = 1
 gold                = 594
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 29, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 26
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 295982, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Plop!",
-  "Spellcaster's revenge!",
-  "",
-  "Plop!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 13
+npc_rest_pos        = 295982
+npc_rest_dir        = 3
+npc_death_talk      = 50
+npc_help_group      = 13
+npc_talkative       = -10
+npc_say_kill        = "Plop!"
+npc_say_enemy       = "Spellcaster's revenge!"
+npc_say_death       = "Plop!"

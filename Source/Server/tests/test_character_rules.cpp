@@ -60,8 +60,8 @@ struct Cast {
         plain = world.chars[cn];
         plain.flags &= ~(unsigned long long)(CF_PLAYER | CF_USURP | CF_LABKEEPER | CF_STONED | CF_UNDEAD);
         plain.temp = 1;
-        plain.master() = master;
-        plain.die_at() = 0;
+        plain.npc_state.master = master;
+        plain.npc.die_at = 0;
         plain.luck = -1000;
         plain.alignment = 10000;
         plain.used = USE_ACTIVE;
@@ -69,9 +69,9 @@ struct Cast {
     Character become(Sort s) const
     {
         struct character &c = world.chars[cn];
-        const int player = c.player;
+        const int player = c.connection;
         c = plain;
-        c.player = player;
+        c.connection = player;
         if (s == PLAYER) {
             c.flags |= CF_PLAYER;
         }
@@ -190,17 +190,17 @@ TEST_CASE("character rules: regeneration, a spell running out, speech and death,
 
         /* speech: logged for whoever plays */
         char line[] = "hello there";
-        c->say_count() = 0;
+        c->player.say_count = 0;
         const std::string said = logged([&] { c.say(line); });
         CHECK((said.find("Says") != std::string::npos) == played);
 
         /* death: a usurped NPC hands the connection back to the god's own body */
-        c->usurped_by() = s == USURPED || s == USURPED_COMPANION ? cast.god : 0;
-        world.chars[cast.god].player = 0;
+        c->any.usurped_by = s == USURPED || s == USURPED_COMPANION ? cast.god : 0;
+        world.chars[cast.god].connection = 0;
         world.chars[cast.god].used = USE_ACTIVE;
-        const int nr = c->player;
+        const int nr = c->connection;
         capture_stderr([&] { c.die(Character()); });
-        CHECK((int)world.chars[cast.god].player == (s == USURPED || s == USURPED_COMPANION ? nr : 0));
+        CHECK((int)world.chars[cast.god].connection == (s == USURPED || s == USURPED_COMPANION ? nr : 0));
         if (s == PLAYER) {
             CHECK(c.is_player()); /* alive again, at the temple */
         } else {

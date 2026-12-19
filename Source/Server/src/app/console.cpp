@@ -239,7 +239,7 @@ void Console::cmd_who(const char *)
         }
         cn = game().net.connection(n).usnr;
         a = game().net.connection(n).addr;
-        if (cn > 0 && cn < MAXCHARS && Character(cn)->player == n) {
+        if (cn > 0 && cn < MAXCHARS && Character(cn)->connection == n) {
             out("  %-20s cn %-5d at %4d,%-4d from %u.%u.%u.%u%s", Character(cn)->name, cn, Character(cn)->x,
                 Character(cn)->y, a & 255, (a >> 8) & 255, (a >> 16) & 255, a >> 24,
                 Character(cn).has(CF_GOD | CF_IMP) ? " (staff)" : "");
@@ -258,7 +258,7 @@ void Console::cmd_stats(const char *)
 
     for (n = 1; n < MAXPLAYER; n++) {
         cn = game().net.connection(n).usnr;
-        if (game().net.connection(n).sock && cn > 0 && cn < MAXCHARS && Character(cn)->player == n &&
+        if (game().net.connection(n).sock && cn > 0 && cn < MAXCHARS && Character(cn)->connection == n &&
             Character(cn)->used == USE_ACTIVE) {
             online++;
         }
@@ -301,11 +301,11 @@ void Console::cmd_kick(const char *name)
     if (!(co = find_player(name))) {
         return;
     }
-    if (Character(co)->used != USE_ACTIVE || !Character(co)->player) {
+    if (Character(co)->used != USE_ACTIVE || !Character(co)->connection) {
         out("%s is not online.", Character(co)->name);
         return;
     }
-    game().login.log_out(Character(co), Character(co)->player, LO_IDLE); /* like the god command #kick */
+    game().login.log_out(Character(co), Character(co)->connection, LO_IDLE); /* like the god command #kick */
     Character(co)->flags |= CF_KICKED;
     xlog("Console: kicked %s (%d)", Character(co)->name, co);
     out("Kicked %s.", Character(co)->name);
@@ -399,7 +399,7 @@ void Console::cmd_info(const char *what)
     }
     pts = Character(co)->points_tot;
     state = Character(co).is_body()             ? "a body"
-            : Character(co)->used == USE_ACTIVE ? (Character(co)->player ? "online" : "active")
+            : Character(co)->used == USE_ACTIVE ? (Character(co)->connection ? "online" : "active")
                                                 : "offline";
     if (Character(co).is_player()) {
         out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[Ranks::rank_of(pts)],
@@ -412,18 +412,18 @@ void Console::cmd_info(const char *what)
         Character(co)->hp[ST_TOTAL], Character(co)->a_end / 1000, Character(co)->end[ST_TOTAL],
         Character(co)->a_mana / 1000, Character(co)->mana[ST_TOTAL]);
     out("  Gold %d.%02dG, bank %d.%02dG. Armor %d, weapon %d, alignment %d.", Character(co)->gold / 100,
-        Character(co)->gold % 100, Character(co)->bank() / 100, Character(co)->bank() % 100, Character(co)->armor,
-        Character(co)->weapon, Character(co)->alignment);
+        Character(co)->gold % 100, Character(co)->player.bank / 100, Character(co)->player.bank % 100,
+        Character(co)->armor, Character(co)->weapon, Character(co)->alignment);
     if (Character(co).is_player()) {
         t = Character(co)->total_online_time;
-        out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", Character(co)->deaths(),
-            Character(co)->times_saved(), t / hours(24), t / hours(1) % 24, t / minutes(1) % 60,
+        out("  Deaths %d, saved by the gods %d. Online %ud %uh %um in all%s.", Character(co)->player.deaths,
+            Character(co)->player.times_saved, t / hours(24), t / hours(1) % 24, t / minutes(1) % 60,
             Character(co).is_god()   ? "; god"
             : Character(co).is_imp() ? "; imp"
                                      : "");
-        out("  Kills: %d below / %d at / %d above own rank; %d players, %d shopkeepers.", Character(co)->kills_below(),
-            Character(co)->kills_at(), Character(co)->kills_above(), Character(co)->player_kills(),
-            Character(co)->shop_kills());
+        out("  Kills: %d below / %d at / %d above own rank; %d players, %d shopkeepers.",
+            Character(co)->player.kills_below, Character(co)->player.kills_at, Character(co)->player.kills_above,
+            Character(co)->player.player_kills, Character(co)->player.shop_kills);
     }
 }
 
@@ -442,7 +442,7 @@ void Console::cmd_find(const char *text)
         }
         if (!co.is_body() && strcasestr(co->name, text)) {
             out("  char %5d  %-20s %s%s at %d,%d", co.nr(), co->name, co.is_player() ? "player" : "NPC",
-                co->used == USE_ACTIVE && co->player ? " (online)" : "", co->x, co->y);
+                co->used == USE_ACTIVE && co->connection ? " (online)" : "", co->x, co->y);
             found++;
         }
     }
@@ -494,8 +494,8 @@ void Console::cmd_ban(const char *what)
     ban_character("Console", co, msg);
     xlog("Console: ban %s (%d): %s", Character(co)->name, co, msg.c_str());
     out("%s", msg.c_str());
-    if (Character(co)->used == USE_ACTIVE && Character(co)->player) {
-        game().login.log_out(Character(co), Character(co)->player, LO_IDLE);
+    if (Character(co)->used == USE_ACTIVE && Character(co)->connection) {
+        game().login.log_out(Character(co), Character(co)->connection, LO_IDLE);
         Character(co)->flags |= CF_KICKED;
         out("Kicked %s.", Character(co)->name);
     }

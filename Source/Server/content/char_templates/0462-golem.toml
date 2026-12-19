@@ -77,16 +77,11 @@ y                   = 572
 dir                 = 3
 speed_mod           = -4
 monster_class       = 59
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 585775, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 1, 25, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "",
-  "Hehe, you have no idea how to get past the Ice Gargoyles, have you, %s? Even if you had, I'll kill you now!",
-  "",
-  "I really hope %s never finds out that the password is 'friend'!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 25
+npc_rest_pos        = 585775
+npc_rest_dir        = 3
+npc_attack_groups   = [1, 25, 0, 0]
+npc_death_talk      = 100
+npc_talkative       = -10
+npc_say_enemy       = "Hehe, you have no idea how to get past the Ice Gargoyles, have you, %s? Even if you had, I'll kill you now!"
+npc_say_death       = "I really hope %s never finds out that the password is 'friend'!"

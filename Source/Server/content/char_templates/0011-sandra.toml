@@ -76,16 +76,23 @@ dir                 = 1
 gold                = 1000
 item                = [51, 52, 53, 54, 55, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 31, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [51, 52, 53, 54, 55, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 542226, 0, 0, 0, 0, 0, 0, 0, 0, 546317, 3, 0, 547336, 537096, 537105, 547345, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Oh my. It seems he's dead. I'm sorry, %s.",
-  "Why do you do this to me, %s?",
-  "Welcome to my humble shop, %s.",
-  "I forgive you, %s. Don't let my death disturb your dreams.",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [51, 52, 53, 54, 55, 56, 0, 0, 0, 0]
+npc_doors_to_close  = [542226, 0, 0, 0]
+npc_rest_pos        = 546317
+npc_rest_dir        = 3
+npc_lights_to_keep  = [547336, 537096, 537105, 547345]
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Oh my. It seems he's dead. I'm sorry, %s."
+npc_say_enemy       = "Why do you do this to me, %s?"
+npc_say_greeting    = "Welcome to my humble shop, %s."
+npc_say_death       = "I forgive you, %s. Don't let my death disturb your dreams."
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 51
+state_lab_number    = 52
+state_lab_exp       = 53
+state_spawned_by    = 51
+state_candle_day    = 51

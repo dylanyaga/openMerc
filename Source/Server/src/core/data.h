@@ -207,6 +207,7 @@ CHAR_FLAG_LIST(X)
 /* ch.data[] slot names: chardata.h */
 #include "core/chardata.h"
 #include "core/char_slots.h"
+#include "core/char_layout.h"
 #include "core/itemdrivers.h"
 #include "core/effects.h"
 
@@ -250,7 +251,7 @@ struct character {
 
     int kindred; // 285
 
-    int player;                // 289
+    int connection;            // 289: the number of the connection that plays it
     unsigned int pass1, pass2; // 297
 
     unsigned short sprite; // 299, sprite base value, 1024 dist
@@ -386,44 +387,12 @@ struct character {
 
     int32_t logout_date;
 
-    // driver data
-    int data[MAXCHDATA];
-    char text[MAXCHTEXT][160];
-
-    // the slots of data[] by name (core/char_slots.h)
-#define CHAR_SLOT_ACCESSOR(name, slot)                                                                                 \
-    int &name()                                                                                                        \
-    {                                                                                                                  \
-        return data[slot];                                                                                             \
-    }                                                                                                                  \
-    const int &name() const                                                                                            \
-    {                                                                                                                  \
-        return data[slot];                                                                                             \
-    }
-    CHAR_SLOTS(CHAR_SLOT_ACCESSOR)
-#undef CHAR_SLOT_ACCESSOR
-#define CHAR_SLOT_ARRAY_ACCESSOR(name, first, count)                                                                   \
-    int &name(int i)                                                                                                   \
-    {                                                                                                                  \
-        return data[first + i];                                                                                        \
-    }                                                                                                                  \
-    const int &name(int i) const                                                                                       \
-    {                                                                                                                  \
-        return data[first + i];                                                                                        \
-    }
-    CHAR_SLOT_ARRAYS(CHAR_SLOT_ARRAY_ACCESSOR)
-#undef CHAR_SLOT_ARRAY_ACCESSOR
-#define CHAR_TEXT_ACCESSOR(name, slot)                                                                                 \
-    char (&name())[160]                                                                                                \
-    {                                                                                                                  \
-        return text[slot];                                                                                             \
-    }                                                                                                                  \
-    const char (&name() const)[160]                                                                                    \
-    {                                                                                                                  \
-        return text[slot];                                                                                             \
-    }
-    CHAR_TEXTS(CHAR_TEXT_ACCESSOR)
-#undef CHAR_TEXT_ACCESSOR
+    // what a character holds by who owns it (core/char_layout.h)
+    char_layout::Any any;
+    char_layout::Player player;
+    char_layout::Corpse corpse;
+    char_layout::Npc npc;
+    char_layout::NpcState npc_state;
 };
 
 /*********/

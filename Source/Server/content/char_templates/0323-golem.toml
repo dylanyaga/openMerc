@@ -75,16 +75,11 @@ points_tot          = 270530
 dir                 = 3
 speed_mod           = -5
 monster_class       = 28
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1080, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Die, %s!",
-  "Mortal! I shall break yer bones!",
-  "",
-  "Stones to stones.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 16
+npc_attack_groups   = [16, 0, 0, 0]
+npc_death_talk      = 25
+npc_random_walk     = 1080
+npc_talkative       = -10
+npc_say_kill        = "Die, %s!"
+npc_say_enemy       = "Mortal! I shall break yer bones!"
+npc_say_death       = "Stones to stones."

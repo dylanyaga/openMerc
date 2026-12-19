@@ -253,10 +253,11 @@ const Ranking pace_ranking{.value = [](const struct character &c) -> long long {
                            .field = "ppm"};
 
 /* dtop: by deaths and saves, the fewest first */
-const Ranking deaths_ranking{
-        .value = [](const struct character &c) -> long long { return (long long)c.deaths() + c.times_saved(); },
-        .lower_wins = true,
-        .field = "deaths_saves"};
+const Ranking deaths_ranking{.value = [](const struct character &c) -> long long {
+                                 return (long long)c.player.deaths + c.player.times_saved;
+                             },
+                             .lower_wins = true,
+                             .field = "deaths_saves"};
 
 ApiReply top(void)
 {
@@ -287,25 +288,25 @@ ApiReply char_page(int cn)
 
     if (!(c.flags & CF_GOD)) {
         const char *brave;
-        int money = (c.gold + c.bank()) / 100;
+        int money = (c.gold + c.player.bank) / 100;
         const char *wealth = money > 1000000  ? "extremely rich"
                              : money > 100000 ? "very rich"
                              : money > 10000  ? "rich"
                              : money > 1000   ? "fairly rich"
                                               : nullptr;
 
-        if (c.kills_above() > c.kills_at() + c.kills_below()) {
+        if (c.player.kills_above > c.player.kills_at + c.player.kills_below) {
             brave = "very brave";
-        } else if (c.kills_above() + c.kills_at() > c.kills_below()) {
+        } else if (c.player.kills_above + c.player.kills_at > c.player.kills_below) {
             brave = "brave";
         } else {
             brave = "cautious";
         }
-        out += ",\"deaths\":" + std::to_string(c.deaths()) + ",\"saves\":" + std::to_string(c.times_saved()) +
-               ",\"labyrinth\":" + std::to_string(c.gorge_solved()) + ",\"bravery\":" + jstr(brave, 16) +
+        out += ",\"deaths\":" + std::to_string(c.player.deaths) + ",\"saves\":" + std::to_string(c.player.times_saved) +
+               ",\"labyrinth\":" + std::to_string(c.player.gorge_solved) + ",\"bravery\":" + jstr(brave, 16) +
                ",\"wealth\":" + (wealth ? jstr(wealth, 20) : std::string("null"));
         if (c.kindred & KIN_PURPLE) {
-            out += ",\"purple_kills\":" + std::to_string(c.player_kills());
+            out += ",\"purple_kills\":" + std::to_string(c.player.player_kills);
         }
     }
     return ApiReply{200, out + "}"};
@@ -318,7 +319,9 @@ ApiReply hog(void)
 
     for (int n = 1; n < MAXCHARS; n++) {
         if (Character(n)->used != USE_EMPTY) {
-            insert_top(best, Character(n)->data[HOG_SLOT], n, false);
+            insert_top(best,
+                       Character(n).is_body() ? Character(n)->corpse.age : Character(n)->npc_state.no_see_master_time,
+                       n, false);
         }
     }
     for (auto &b : best) {

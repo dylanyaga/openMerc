@@ -74,16 +74,13 @@ y                   = 712
 dir                 = 2
 gold                = 2534
 worn                = [63, 0, 65, 67, 0, 66, 68, 0, 28, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 729106, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "You should not have picked a battle with me, poor %s.",
-  "Why are you attacking us, %s?",
-  "Please be quiet here, %s. ",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 26
+npc_rest_pos        = 729106
+npc_rest_dir        = 2
+npc_help_group      = 26
+npc_make_light      = 1
+npc_talkative       = -10
+npc_say_kill        = "You should not have picked a battle with me, poor %s."
+npc_say_enemy       = "Why are you attacking us, %s?"
+npc_say_greeting    = "Please be quiet here, %s. "
+state_talked_to     = [1, 0, 0, 0]

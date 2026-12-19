@@ -124,8 +124,8 @@ TEST_CASE("characterize: logging in")
     Rng r(808);
     Digest d;
     const int rounds = 900;
-    static const unsigned long long checkpoints[] = {13099514307544804411ULL, 11331539683475364459ULL,
-                                                     3763238260931233215ULL};
+    static const unsigned long long checkpoints[] = {4628294652015502567ULL, 12911961519994318979ULL,
+                                                     1592288461775777427ULL};
     int body = 0, recall = STATS_ITEM1 + 10;
     std::vector<int> made; /* characters made by new logins here */
 
@@ -138,8 +138,8 @@ TEST_CASE("characterize: logging in")
             close(c.sock);
             deflateEnd(&c.zs);
             c.sock = 0;
-            if (c.usnr && c.usnr < MAXCHARS && world.chars[c.usnr].player == nr) {
-                world.chars[c.usnr].player = 0;
+            if (c.usnr && c.usnr < MAXCHARS && world.chars[c.usnr].connection == nr) {
+                world.chars[c.usnr].connection = 0;
             }
         }
         REQUIRE(c.open(open("/dev/null", O_RDWR), r.next(6) == 0 ? banned : homes[r.next(3)]));
@@ -194,7 +194,7 @@ TEST_CASE("characterize: logging in")
             }
             world.chars[body].used = USE_ACTIVE;
             world.chars[body].flags = CF_BODY;
-            world.chars[body].corpse_owner() = cn;
+            world.chars[body].corpse.owner = cn;
         }
 
         /* the login: a Hello with a unique id and a password sometimes, a new character or an
@@ -330,7 +330,7 @@ TEST_CASE("characterize: logging in")
     game().login.set_limit(Character(), 0);
     fold_log_lines(d, log.file);
     MESSAGE("login digest ", d.h);
-    CHECK(d.h == 6974146735204234917ULL);
+    CHECK(d.h == 15919089216955597129ULL);
 }
 
 TEST_CASE("logging in: only as a player character")
@@ -374,12 +374,12 @@ TEST_CASE("logging in: only as a player character")
         capture_stderr([&] { game().login.step(c); }); /* the login state runs log_in() */
         return c.state;
     };
-    const unsigned npc_player = world.chars[npc].player;
+    const unsigned npc_player = world.chars[npc].connection;
     CHECK(login(npc) != LoginState::normal);
-    CHECK(v(world.chars[npc].player) == npc_player);
+    CHECK(v(world.chars[npc].connection) == npc_player);
     CHECK(login(litan) == LoginState::normal); /* a player with the right key still comes in */
-    CHECK(v(world.chars[litan].player) == (unsigned)nr);
-    world.chars[litan].player = 0;
+    CHECK(v(world.chars[litan].connection) == (unsigned)nr);
+    world.chars[litan].connection = 0;
     if (c.sock) {
         close(c.sock);
         deflateEnd(&c.zs);

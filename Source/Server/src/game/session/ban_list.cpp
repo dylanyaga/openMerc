@@ -114,8 +114,8 @@ void god_add_ban(Character cn, Character co)
     int n;
 
     for (n = 0; n < LOGIN_NETS; n++) {
-        if (co->login_nets(n)) {
-            if (!god_add_single_ban(cn, co, co->login_nets(n))) {
+        if (co->player.login_nets[n]) {
+            if (!god_add_single_ban(cn, co, co->player.login_nets[n])) {
                 break;
             }
         }
@@ -174,16 +174,16 @@ int ban_character(const char *creator, int co, std::string &msg)
 
     msg.clear();
     for (n = 0; n < LOGIN_NETS; n++) {
-        if (!Character(co)->login_nets(n)) {
+        if (!Character(co)->player.login_nets[n]) {
             continue;
         }
-        r = game().bans.add(creator, Character(co)->name, (unsigned int)Character(co)->login_nets(n));
+        r = game().bans.add(creator, Character(co)->name, (unsigned int)Character(co)->player.login_nets[n]);
         if (r < 0) {
             msg += "The ban list is full. ";
             break;
         }
         if (r > 0) {
-            msg += "Banned " + ban_addr_str((unsigned int)Character(co)->login_nets(n)) + " (class C). ";
+            msg += "Banned " + ban_addr_str((unsigned int)Character(co)->player.login_nets[n]) + " (class C). ";
             added++;
         }
     }

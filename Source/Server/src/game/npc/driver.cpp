@@ -125,12 +125,12 @@ int Npc::make_enemy(Character co, int always) const
     int n, idx, d1, d2, cc;
 
     // don't attack anyone of the same group. Never, never, never.
-    if (cn->group() == co->group()) {
+    if (cn->any.group == co->any.group) {
         return 0;
     }
     // Group 1 mobs shall not attack ghost companions.
     // Ishtar said 65536 to 65536+4096, I hope this is OK.
-    if (!always && (cn->group() == 1) && (co->group() & 0x10000)) {
+    if (!always && (cn->any.group == 1) && (co->any.group & 0x10000)) {
         return 0;
     }
 
@@ -138,8 +138,8 @@ int Npc::make_enemy(Character co, int always) const
         return 0;
     }
 
-    cn->enemy_pos() = XY2M(co->x, co->y);
-    cn->enemy_pos_time() = globals()->ticker;
+    cn->npc_state.enemy_pos = XY2M(co->x, co->y);
+    cn->npc_state.enemy_pos_time = globals()->ticker;
 
     cc = cn->attack_cn;
 
@@ -150,22 +150,22 @@ int Npc::make_enemy(Character co, int always) const
         (d1 == d2 && (!cc || Character(cc)->attack_cn != cn.nr()) && co->attack_cn == cn.nr())) {
         cn->attack_cn = co.nr();
         cn->goto_x = 0; // cancel goto (patrol) as well
-        cn->job_priority() = 2;
+        cn->npc_state.job_priority = 2;
     }
 
     idx = co.nr() | (co.identity() << 16);
 
     for (n = 0; n < ENEMIES; n++) {
-        if (cn->enemies(n) == idx) {
+        if (cn->npc_state.enemies[n] == idx) {
             return 0;
         }
     }
 
     for (n = ENEMIES - 1; n > 0; n--) {
-        cn->enemies(n) = cn->enemies(n - 1);
+        cn->npc_state.enemies[n] = cn->npc_state.enemies[n - 1];
     }
 
-    cn->enemies(0) = idx;
+    cn->npc_state.enemies[0] = idx;
 
     return 1;
 }
@@ -178,7 +178,7 @@ int Npc::has_enemy(Character co) const
     idx = co.nr() | (co.identity() << 16);
 
     for (n = 0; n < ENEMIES; n++) {
-        if (cn->enemies(n) == idx) {
+        if (cn->npc_state.enemies[n] == idx) {
             return 1;
         }
     }
@@ -195,7 +195,7 @@ int Npc::tell_enemies(Character cn) const
 
     cn.log(2, "Enemies of %s:\n", npc->name);
     for (n = 0; n < ENEMIES; n++) {
-        if ((cv = npc->enemies(n) & 0xFFFF)) {
+        if ((cv = npc->npc_state.enemies[n] & 0xFFFF)) {
             cn.log(2, "  %s\n", Character(cv)->name);
             none = 0;
         }
@@ -214,14 +214,14 @@ int Npc::remove_enemy(int enemy) const
     int n;
 
     for (n = 0; n < ENEMIES; n++) {
-        if ((npc->enemies(n) & 0xFFFF) == enemy) {
+        if ((npc->npc_state.enemies[n] & 0xFFFF) == enemy) {
             found = 1;
         }
         if (found) {
             if (n < ENEMIES - 1) {
-                npc->enemies(n) = npc->enemies(n + 1);
+                npc->npc_state.enemies[n] = npc->npc_state.enemies[n + 1];
             } else {
-                npc->enemies(n) = 0;
+                npc->npc_state.enemies[n] = 0;
             }
         }
     }
@@ -236,13 +236,39 @@ void Npc::say_text(int n, char *name) const
         return;
     }
 
-    if (npc->text[n][0]) {
+    const char *text = nullptr;
+    switch (n) {
+    case SAY_KILL:
+        text = npc->npc.say_kill;
+        break;
+    case SAY_ENEMY:
+        text = npc->npc.say_enemy;
+        break;
+    case SAY_GREETING:
+        text = npc->npc.say_greeting;
+        break;
+    case SAY_DEATH:
+        text = npc->npc.say_death;
+        break;
+    case SAY_GUARD_SHOUT:
+        text = npc->npc.say_guard_shout;
+        break;
+    case SAY_RESCUE:
+        text = npc->npc.say_rescue;
+        break;
+    case SAY_WARNING:
+        text = npc->npc.say_warning;
+        break;
+    default:
+        return;
+    }
+    if (text[0]) {
         if (npc->temp == CT_COMPANION) {
-            if (npc->talkative() == -10) {
-                npc.speak(npc->text[n], name);
+            if (npc->npc.talkative == -10) {
+                npc.speak(text, name);
             }
         } else {
-            npc.speak(npc->text[n], name);
+            npc.speak(text, name);
         }
     }
 }
@@ -389,10 +415,10 @@ int Npc::try_spell(Character co, int spell) const
     if (n == 20) {
         const Spell *s = ::spell(spell);
         tmp = s ? s->queue_flag() : 0;
-        if (mana >= Character(cn).spell_cost(spell) && !(co->queued_spells() & tmp)) {
+        if (mana >= Character(cn).spell_cost(spell) && !(co->any.queued_spells & tmp)) {
             cn->skill_nr = spell;
             cn->skill_target1 = co.nr();
-            co->queued_spells() |= tmp;
+            co->any.queued_spells |= tmp;
             fx_add_effect(FX_UNQUEUESPELL, 8, co.nr(), tmp, 0);
             return 1;
         }
@@ -423,7 +449,7 @@ void Npc::restock_shop() const
     int sale[10];
 
     for (n = 0; n < SALE; n++) {
-        sale[n] = cn->sale(n);
+        sale[n] = cn->npc.sale[n];
     }
 
     // check if we have free space (at least 10)

@@ -76,16 +76,23 @@ dir                 = 1
 gold                = 500
 item                = [331, 1144, 903, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [331, 1144, 903, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 500220, 0, 0, 0, 0, 0, 0, 0, 0, 495100, 4, 0, 499195, 499199, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Charge!",
-  "Enter the room to the right to leave the game, %s.",
-  "SKUA!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [331, 1144, 903, 0, 0, 0, 0, 0, 0, 0]
+npc_doors_to_close  = [500220, 0, 0, 0]
+npc_rest_pos        = 495100
+npc_rest_dir        = 4
+npc_lights_to_keep  = [499195, 499199, 0, 0]
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Charge!"
+npc_say_greeting    = "Enter the room to the right to leave the game, %s."
+npc_say_death       = "SKUA!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 331
+state_lab_number    = 1144
+state_lab_exp       = 903
+state_spawned_by    = 331
+state_candle_day    = 331

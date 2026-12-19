@@ -75,16 +75,11 @@ y                   = 254
 dir                 = 3
 gold                = 200
 worn                = [69, 0, 71, 72, 0, 73, 74, 0, 33, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 260738, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Oh no!",
-  "",
-  "Welcome, fellow adventurer. On one of my adventures I heard some Ice Gargoyles talking about Ishtar. Some fear him a lot. Saying his name may do wonders.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_fight_mode      = 1
+npc_rest_pos        = 260738
+npc_rest_dir        = 3
+npc_talkative       = 1
+npc_say_kill        = "Oh no!"
+npc_say_greeting    = "Welcome, fellow adventurer. On one of my adventures I heard some Ice Gargoyles talking about Ishtar. Some fear him a lot. Saying his name may do wonders."
+state_talked_to     = [1, 0, 0, 0]

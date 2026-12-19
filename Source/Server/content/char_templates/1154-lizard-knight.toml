@@ -76,16 +76,14 @@ dir                 = 1
 gold                = 93
 worn                = [75, 0, 76, 79, 0, 78, 80, 0, 34, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 54
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 833641, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1001, 1, 1001, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1001, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ssssssh!",
-  "A human! I ssshall kill it!",
-  "Greetingsss, %s. Turn back now, or thou ssshall be killed!",
-  "Isssh. Killed by an outsssider! What a shame!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1001
+npc_rest_pos        = 833641
+npc_rest_dir        = 4
+npc_attack_groups   = [1, 1001, 0, 0]
+npc_death_talk      = 25
+npc_help_group      = 1001
+npc_talkative       = -10
+npc_say_kill        = "Ssssssh!"
+npc_say_enemy       = "A human! I ssshall kill it!"
+npc_say_greeting    = "Greetingsss, %s. Turn back now, or thou ssshall be killed!"
+npc_say_death       = "Isssh. Killed by an outsssider! What a shame!"

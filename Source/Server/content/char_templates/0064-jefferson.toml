@@ -75,16 +75,22 @@ y                   = 522
 dir                 = 1
 gold                = 294
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 536133, 0, 0, 0, 0, 0, 0, 0, 0, 535114, 4, 0, 537158, 532043, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 75, 118, 13, 458, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "I wish that hadn't been necessary. Forgive me, %s.",
-  "If you insist on a fight, so be it.",
-  "Bring me the bronze armor Joe stole from me, %s and I'll teach you Repair.",
-  "I forgive you, %s.",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [536133, 0, 0, 0]
+npc_rest_pos        = 535114
+npc_rest_dir        = 4
+npc_lights_to_keep  = [537158, 532043, 0, 0]
+npc_death_talk      = 75
+npc_want_item       = 118
+npc_teach_skill     = 13
+npc_teach_exp       = 458
+npc_shout_code      = 3
+npc_knowledge       = 50
+npc_know_area       = 7
+npc_talkative       = 1
+npc_say_kill        = "I wish that hadn't been necessary. Forgive me, %s."
+npc_say_enemy       = "If you insist on a fight, so be it."
+npc_say_greeting    = "Bring me the bronze armor Joe stole from me, %s and I'll teach you Repair."
+npc_say_death       = "I forgive you, %s."
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

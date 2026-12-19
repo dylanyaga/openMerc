@@ -289,16 +289,16 @@ void Player::add_net(unsigned int net) const
     int n, m;
 
     for (n = 0; n < LOGIN_NETS - 1; n++) {
-        if ((cn->login_nets(n) & 0x00ffffff) == (net & 0x00ffffff)) {
+        if ((cn->player.login_nets[n] & 0x00ffffff) == (net & 0x00ffffff)) {
             break;
         }
     }
 
     for (m = n; m > 0; m--) {
-        cn->login_nets(m) = cn->login_nets(m - 1);
+        cn->player.login_nets[m] = cn->player.login_nets[m - 1];
     }
 
-    cn->login_nets(0) = net;
+    cn->player.login_nets[0] = net;
 }
 
 void LoginFlow::create_character(Connection &c) const
@@ -333,7 +333,7 @@ void LoginFlow::create_character(Connection &c) const
 
     cn = Character::create(temp, 1).nr();
     Character ch(cn);
-    ch->player = c.nr();
+    ch->connection = c.nr();
 
     ch->temple_x = ch->tavern_x = HOME_MERCENARY_X;
     ch->temple_y = ch->tavern_y = HOME_MERCENARY_Y;
@@ -437,7 +437,7 @@ void LoginFlow::log_in(Connection &c) const
 
     if (ch->used != USE_NONACTIVE && !ch.is_ccp()) {
         plog(c.nr(), "Login as %s who is already active", ch->name);
-        log_out(ch, ch->player, LO_IDLE);
+        log_out(ch, ch->connection, LO_IDLE);
     }
 
     if (ch.has(CF_KICKED)) {
@@ -463,7 +463,7 @@ void LoginFlow::log_in(Connection &c) const
         return;
     }
 
-    ch->player = c.nr();
+    ch->connection = c.nr();
 
     if (!ch.is_ccp() && ch.is_god()) {
         ch->flags |= CF_INVISIBLE;
@@ -554,15 +554,15 @@ void Played::log_out(int nr, int reason) const
     int cn = who.nr();
     int n, in, co;
 
-    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_usurp()) {
+    if (cn > 0 && cn < MAXCHARS && (who->connection == nr || nr == 0) && who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
-        co = who->usurped_by();
+        co = who->any.usurped_by;
         if (Played body = Character(co).as_played()) { /* the usurping god's own body */
             body.log_out(0, LO_SHUTDOWN);
         }
     }
 
-    if (cn > 0 && cn < MAXCHARS && (who->player == nr || nr == 0) && who.is_player() && !who.is_ccp()) {
+    if (cn > 0 && cn < MAXCHARS && (who->connection == nr || nr == 0) && who.is_player() && !who.is_ccp()) {
         if (reason == LO_EXIT) {
             chlog(cn, "Punished for leaving the game by means of F12");
 
@@ -618,7 +618,7 @@ void Played::log_out(int nr, int reason) const
 
         who->x = who->y = who->tox = who->toy = who->frx = who->fry = 0;
 
-        who->player = 0;
+        who->connection = 0;
         who->status = 0;
         who->status2 = 0;
         who->dir = 1;
@@ -634,13 +634,13 @@ void Played::log_out(int nr, int reason) const
         who->stunned = 0;
         who->retry = 0;
         // reset afk, group and follow (leave fightback set)
-        who->afk() = 0;
+        who->player.afk = 0;
         for (int g = 0; g < GROUP_MEMBERS; g++) {
-            who->group_members(g) = 0;
+            who->player.group_members[g] = 0;
         }
-        who->following() = 0;
-        who->follow_suspend() = 0;
-        who->queued_spells() = 0;
+        who->any.following = 0;
+        who->any.follow_suspend = 0;
+        who->any.queued_spells = 0;
 
         who->used = USE_NONACTIVE;
         who->logout_date = merc_time();
@@ -838,7 +838,7 @@ int LoginFlow::queue_place(Character who, Connection &c) const
                 continue;
             }
 
-            if (co->corpse_owner() == cn) {
+            if (co->corpse.owner == cn) {
                 return 0; // always allow corpse retrieval
             }
         }
@@ -894,7 +894,7 @@ void LoginFlow::leave(int nr) const
     game().net.connection(nr).lasttick = globals()->ticker;
 
     cn = game().net.connection(nr).usnr;
-    if (cn && cn > 0 && cn < MAXCHARS && Character(cn)->player == nr) {
-        Character(cn)->player = 0;
+    if (cn && cn > 0 && cn < MAXCHARS && Character(cn)->connection == nr) {
+        Character(cn)->connection = 0;
     }
 }

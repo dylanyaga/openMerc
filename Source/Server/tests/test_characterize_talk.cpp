@@ -68,7 +68,7 @@ void lift(int cn)
 bool knows(int cn, const Conversation::Row &row)
 {
     const struct character &c = world.chars[cn];
-    return c.knowledge() >= row.value && (c.know_area() == row.area || c.know_area() == 12345 || row.area == 0) &&
+    return c.npc.knowledge >= row.value && (c.npc.know_area == row.area || c.npc.know_area == 12345 || row.area == 0) &&
            (!row.temp || row.temp == (int)c.temp);
 }
 
@@ -281,8 +281,8 @@ unsigned long long every_row(void)
             bool made_up = who.empty();
             Saved p = save(probe);
             if (made_up) { /* nobody in the world knows it: the probe learns it */
-                world.chars[probe].knowledge() = row.value;
-                world.chars[probe].know_area() = row.area;
+                world.chars[probe].npc.knowledge = row.value;
+                world.chars[probe].npc.know_area = row.area;
                 if (row.temp) {
                     world.chars[probe].temp = row.temp;
                 }
@@ -414,33 +414,36 @@ unsigned long long special_rows(void)
                 stand_by(victim, npc, -2);
                 world.map[c.x + c.y * MAPX].light = 200;
 
-                c.knowledge() = row.value - (r.next(6) == 0);
-                c.know_area() = r.next(6) ? row.area : 12345;
+                c.npc.knowledge = row.value - (r.next(6) == 0);
+                c.npc.know_area = r.next(6) ? row.area : 12345;
                 if (row.temp && r.next(8)) {
                     c.temp = row.temp;
                 }
                 switch (r.next(4)) {
                 case 0:
-                    c.master() = dorun;
+                    c.npc_state.master = dorun;
                     break;
                 case 1:
-                    c.data[26] = p.kindred | (r.next(2) ? 0 : KIN_PURPLE);
-                    c.data[28] = r.next(3) ? 1 : 2;
+                    c.npc.special_sub = p.kindred | (r.next(2) ? 0 : KIN_PURPLE);
+                    c.npc_state.exp_earned = r.next(3) ? 1 : 2;
                     break;
                 default:
-                    c.master() = r.next(2) ? 0 : litan;
+                    c.npc_state.master = r.next(2) ? 0 : litan;
                     break;
                 }
                 if (r.next(5) == 0) {
-                    c.data[80 + r.next(12)] = dorun | (r.next(2) << 16);
+                    {
+                        const int value = dorun | (r.next(2) << 16);
+                        c.npc_state.enemies[r.next(12)] = value;
+                    }
                 }
                 if (r.next(3) == 0) {
-                    c.data[80] = r.next(2) ? dorun : 7;
+                    c.npc_state.enemies[0] = r.next(2) ? dorun : 7;
                 }
-                c.data[92] = r.next(3) == 0 ? dorun : 1 + r.next(1000);
+                c.any.awake = r.next(3) == 0 ? dorun : 1 + r.next(1000);
                 {
                     static const int talk[] = {0, 0, 10, 10, 10, -25, -1, -2, -20, -21};
-                    c.talkative() = talk[r.next(10)];
+                    c.npc.talkative = talk[r.next(10)];
                 }
                 c.flags = r.next(2) ? (c.flags | CF_MERCHANT) : (c.flags & ~CF_MERCHANT);
                 {
@@ -457,9 +460,10 @@ unsigned long long special_rows(void)
                     }
                 }
                 if (r.next(3) == 0) {
-                    snprintf(c.text[2], sizeof(c.text[2]), "%s", r.next(2) ? "#5Hello, %s, welcome!" : "Hi %s.");
+                    snprintf(c.npc.say_greeting, sizeof(c.npc.say_greeting), "%s",
+                             r.next(2) ? "#5Hello, %s, welcome!" : "Hi %s.");
                 } else if (r.next(2)) {
-                    c.text[2][0] = r.next(2) ? 0 : '#';
+                    c.npc.say_greeting[0] = r.next(2) ? 0 : '#';
                 }
                 if (r.next(4) == 0) {
                     c.temp = CT_PRIEST;
@@ -467,15 +471,15 @@ unsigned long long special_rows(void)
                 p.kindred = r.next(2) ? (p.kindred | KIN_PURPLE) : (p.kindred & ~KIN_PURPLE);
                 {
                     int pts = points[r.next(11)];
-                    p.bskills_below() = r.next(3) ? 0 : 25 * r.next(4) + r.next(25);
-                    p.bskills_at() = r.next(2) ? pts : 0;
-                    p.bskills_above() = r.next(4) == 0 ? r.next(60) : 0;
-                    p.candles_returned() = r.next(5) == 0 ? r.next(5) : 0;
-                    p.bs_points() = r.next(3) ? 0 : r.next(40);
+                    p.player.bskills_below = r.next(3) ? 0 : 25 * r.next(4) + r.next(25);
+                    p.player.bskills_at = r.next(2) ? pts : 0;
+                    p.player.bskills_above = r.next(4) == 0 ? r.next(60) : 0;
+                    p.player.candles_returned = r.next(5) == 0 ? r.next(5) : 0;
+                    p.player.bs_points = r.next(3) ? 0 : r.next(40);
                     if (r.next(3) == 0) { /* exactly pts */
-                        p.bskills_below() = p.bskills_above() = p.candles_returned() = 0;
-                        p.bs_points() = 0;
-                        p.bskills_at() = pts;
+                        p.player.bskills_below = p.player.bskills_above = p.player.candles_returned = 0;
+                        p.player.bs_points = 0;
+                        p.player.bskills_at = pts;
                     }
                     p.points_tot = totals[r.next(7)] + r.next(2);
                     p.points = r.next(1000);
@@ -484,8 +488,8 @@ unsigned long long special_rows(void)
                 world.globals->mdyear = 3 + r.next(4);
                 world.globals->mdtime = r.next(2) ? 3600 * r.next(24) + r.next(60) : r.next(24 * 3600);
                 if (r.next(3) == 0) {
-                    snprintf(c.text[6], sizeof(c.text[6]), "%s", "halt");
-                    snprintf(c.text[7], sizeof(c.text[7]), "%s", r.next(2) ? "Halting, %s." : "");
+                    snprintf(c.npc.stop_keyword, sizeof(c.npc.stop_keyword), "%s", "halt");
+                    snprintf(c.npc.stop_reply, sizeof(c.npc.stop_reply), "%s", r.next(2) ? "Halting, %s." : "");
                 }
 
                 std::string text;
@@ -533,9 +537,9 @@ unsigned long long special_rows(void)
             Saved sn = save(companion), sd = save(dorun), sl = save(litan);
             struct character &c = world.chars[companion];
             c.temp = CT_COMPANION;
-            c.master() = dorun;
-            c.talkative() = 10;
-            c.knowledge() = 100;
+            c.npc_state.master = dorun;
+            c.npc.talkative = 10;
+            c.npc.knowledge = 100;
             int m0 = 0;
             for (int m = 300 + 300 * MAPX; m < 700 * MAPX && !m0; m += 7) {
                 bool ok = true;
@@ -571,13 +575,13 @@ unsigned long long special_rows(void)
 TEST_CASE("characterize: NPC chat, every row of the keyword table")
 {
     unsigned long long got = every_row();
-    CHECK(got == 17732559524638589858ULL);
+    CHECK(got == 16543743412310115292ULL);
 }
 
 TEST_CASE("characterize: NPC chat, the special answers")
 {
     unsigned long long got = special_rows();
-    CHECK(got == 6076865239250835785ULL);
+    CHECK(got == 11451426602031423691ULL);
 }
 
 /* rows whose keywords once had a stray or missing marker (",?want", "sorceress", "powerful"):
@@ -593,9 +597,9 @@ TEST_CASE("NPC chat: the amulet, sorceress, powerful and bronze armor rows need 
     auto ask = [&](int temp, int area, int knowledge, const char *text) {
         Saved s = save(npc);
         world.chars[npc].temp = temp;
-        world.chars[npc].know_area() = area;
-        world.chars[npc].knowledge() = knowledge;
-        world.chars[npc].talkative() = 10;
+        world.chars[npc].npc.know_area = area;
+        world.chars[npc].npc.knowledge = knowledge;
+        world.chars[npc].npc.talkative = 10;
         stand_by(dorun, npc, 1);
         char buf[200];
         snprintf(buf, sizeof(buf), "%s", text);
@@ -631,9 +635,9 @@ TEST_CASE("NPC chat: a dead NPC (its corpse during the death mist) hears nothing
     LogTo log("talk.log");
     capture_stderr([&] {
         world.chars[npc].temp = 246;
-        world.chars[npc].know_area() = 13; /* AR_UNDER_I */
-        world.chars[npc].knowledge() = 100;
-        world.chars[npc].talkative() = 10;
+        world.chars[npc].npc.know_area = 13; /* AR_UNDER_I */
+        world.chars[npc].npc.knowledge = 100;
+        world.chars[npc].npc.talkative = 10;
         stand_by(dorun, npc, 1);
         for (int yy = -3; yy <= 3; yy++) {
             for (int xx = -3; xx <= 3; xx++) {

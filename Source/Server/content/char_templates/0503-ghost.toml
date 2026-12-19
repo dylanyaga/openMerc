@@ -76,16 +76,10 @@ x                   = 452
 y                   = 345
 dir                 = 1
 monster_class       = 60
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 353732, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "I shall kill %s, as thou commandst, Lord.",
-  "",
-  "Damor! I curse thee!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 27
+npc_special         = 2
+npc_rest_pos        = 353732
+npc_talkative       = -10
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "I shall kill %s, as thou commandst, Lord."
+npc_say_death       = "Damor! I curse thee!"

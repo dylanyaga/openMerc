@@ -159,7 +159,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 
     // ignore those we grouped with
     for (n = 0; n < GROUP_MEMBERS; n++) {
-        if (c->group_members(n) == target.nr()) {
+        if (c->player.group_members[n] == target.nr()) {
             return 0;
         }
     }

@@ -74,16 +74,13 @@ x                   = 817
 y                   = 818
 dir                 = 1
 worn                = [63, 0, 65, 67, 0, 66, 68, 0, 29, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 838449, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1234, 1234, 1, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "I wish this hadn't been necessary. Why all this killing?",
-  "The rage! I must kill! Beware, %s.",
-  "",
-  "Mercy!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1234
+npc_rest_pos        = 838449
+npc_rest_dir        = 1
+npc_attack_groups   = [1234, 1, 0, 0]
+npc_death_talk      = 50
+npc_help_group      = 1234
+npc_talkative       = -10
+npc_say_kill        = "I wish this hadn't been necessary. Why all this killing?"
+npc_say_enemy       = "The rage! I must kill! Beware, %s."
+npc_say_death       = "Mercy!"

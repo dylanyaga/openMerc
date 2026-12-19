@@ -66,7 +66,7 @@ extern "C" int LLVMFuzzerInitialize(int *, char ***)
     c.state = LoginState::normal;
     c.usnr = litan;
     stand(litan, 512, 512);
-    Character(litan)->player = slot;
+    Character(litan)->connection = slot;
     fuzz::saved.clear();
     for (RecordRegion *r : fuzz::parts) {
         const char *p = (const char *)r->data_ptr();

@@ -343,6 +343,77 @@ bool add_dropped_columns(Db &db)
             !db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN unused INTEGER NOT NULL DEFAULT 0").c_str())) {
             return false;
         }
+        if (character &&
+            (!db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN data TEXT NOT NULL DEFAULT '[]'").c_str()) ||
+             !db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN text_slots BLOB NOT NULL DEFAULT x''")
+                              .c_str()))) {
+            return false;
+        }
     }
     return true;
+}
+
+/* calls f on every int field of the kinds that has the slot: 'p' a player's, 'n' an NPC's, 'a' all of them */
+template <class F> static void each_old_slot(struct character &c, char kind, int slot, F f)
+{
+#define X(name, first)                                                                                                 \
+    if (slot == (first)) {                                                                                             \
+        f(OWNER.name);                                                                                                 \
+    }
+#define A(name, first, count)                                                                                          \
+    if (slot >= (first) && slot < (first) + (count)) {                                                                 \
+        f(OWNER.name[slot - (first)]);                                                                                 \
+    }
+#define S(name, bytes, slot)
+#define I(name, count, slot)
+#define OWNER c.any
+    CHAR_ANY_FIELDS(X, A, S, I)
+#undef OWNER
+    if (kind == 'p' || kind == 'a') {
+#define OWNER c.player
+        CHAR_PLAYER_FIELDS(X, A, S, I)
+#undef OWNER
+    }
+    if (kind == 'n' || kind == 'a') {
+#define OWNER c.npc
+        CHAR_NPC_FIELDS(X, A, S, I)
+#undef OWNER
+#define OWNER c.npc_state
+        CHAR_NPC_STATE_FIELDS(X, A, S, I)
+#undef OWNER
+    }
+#undef X
+#undef A
+#undef S
+#undef I
+}
+
+int get_old_slot(struct character &c, char kind, int slot)
+{
+    int value = 0;
+    bool found = false;
+
+    each_old_slot(c, kind, slot, [&](int &field) {
+        if (!found) {
+            value = field;
+            found = true;
+        }
+    });
+    return value;
+}
+
+void set_old_slot(struct character &c, char kind, int slot, int value)
+{
+    each_old_slot(c, kind, slot, [&](int &field) { field = value; });
+}
+
+char *npc_text(struct character &c, int slot)
+{
+    char *const texts[] = {c.npc.say_kill,        c.npc.say_enemy,
+                           c.npc.say_greeting,    c.npc.say_death,
+                           c.npc.say_guard_shout, c.npc.say_rescue,
+                           c.npc.stop_keyword,    c.npc.stop_reply,
+                           c.npc.say_warning,     (char *)c.npc_state.graves_seen};
+
+    return texts[slot];
 }

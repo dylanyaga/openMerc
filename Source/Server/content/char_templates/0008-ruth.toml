@@ -76,16 +76,21 @@ dir                 = 1
 gold                = 1000
 item                = [39, 40, 41, 42, 43, 44, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [39, 40, 41, 42, 43, 44, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 526884, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Die, robber!",
-  "Finest clothing in town! Come inside, %s.",
-  "Arrrgh!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [39, 40, 41, 42, 43, 44, 0, 0, 0, 0]
+npc_rest_pos        = 526884
+npc_rest_dir        = 2
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Die, robber!"
+npc_say_greeting    = "Finest clothing in town! Come inside, %s."
+npc_say_death       = "Arrrgh!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 39
+state_lab_number    = 40
+state_lab_exp       = 41
+state_spawned_by    = 39
+state_candle_day    = 39

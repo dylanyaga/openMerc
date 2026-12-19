@@ -249,7 +249,7 @@ TEST_CASE("skills: a spell scroll casts light, the buffs, curse and stun, and no
     std::set<int> all = used_on_self;
     all.insert(used_on_foe.begin(), used_on_foe.end());
     CHECK(all == std::set<int>{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD, SK_CURSE, SK_STUN});
-    CHECK(d.h == 6375750579318058355ULL);
+    CHECK(d.h == 2731054203010202187ULL);
 }
 
 TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")
@@ -290,9 +290,9 @@ TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")
             INFO("spell ", s.nr);
             npc->skill[s.nr][ST_BARE] = 100;
             npc->skill[s.nr][ST_TOTAL] = 100;
-            target->queued_spells() = 0;
+            target->any.queued_spells = 0;
             CHECK(npc.as_npc().try_spell(target, s.nr) == 1);
-            CHECK((unsigned)target->queued_spells() == s.bit);
+            CHECK((unsigned)target->any.queued_spells == s.bit);
         }
     });
 }
@@ -345,8 +345,8 @@ TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11, and doe
     c.skill[SK_WARCRY][ST_TOTAL] = 200;
     c.a_end = 1000 * 1000;
     c.attack_cn = 0;
-    for (int n = 1; n < 10; n++) {
-        c.data[n] = 0; /* nobody grouped with it */
+    for (int n = 0; n < GROUP_MEMBERS; n++) {
+        c.player.group_members[n] = 0; /* nobody grouped with it */
     }
     for (int i = 0; i < 12; i++) {
         int co = npcs[i + 1];
@@ -428,8 +428,8 @@ TEST_CASE("skills: a warcry at the map's edge reaches the last row and column in
         c.skill[SK_WARCRY][ST_TOTAL] = 200;
         c.a_end = 1000 * 1000;
         c.attack_cn = 0;
-        for (int n = 1; n < 10; n++) {
-            c.data[n] = 0;
+        for (int n = 0; n < GROUP_MEMBERS; n++) {
+            c.player.group_members[n] = 0;
         }
         world.chars[target].alignment = 0;
         world.chars[target].skill[SK_RESIST][ST_TOTAL] = 0;

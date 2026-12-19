@@ -182,26 +182,17 @@ class Character : public Handle<Character, CharId, struct character> {
         return CharTemplate((int)rec().temp);
     } /* the template it was made from */
 
-    /* data[] slots (chardata.h names); the records are packed, so no references */
-    int data(int slot) const
-    {
-        return rec().data[slot];
-    }
-    void set_data(int slot, int v) const
-    {
-        rec().data[slot] = v;
-    }
     int group() const
     {
-        return rec().group();
+        return rec().any.group;
     }
     Character master() const
     {
-        return Character(rec().master());
+        return Character(rec().npc_state.master);
     } /* NPCs */
     Character companion() const
     {
-        return Character(rec().companion());
+        return Character(rec().player.companion);
     } /* players */
 
     /* what the mouse cursor holds: an item, money or a builder's marker

@@ -75,16 +75,15 @@ y                   = 151
 dir                 = 2
 gold                = 10
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 28, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161570, 0, 0, 0, 0, 0, 0, 0, 0, 155422, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Poor little %s.",
-  "Don't do this.",
-  "Greetings, %s! Do you like my flowers? They are growing well.",
-  "I was but a simple gardens keeper...",
-  "",
-  "",
-  "mushroom",
-  "Mushrooms are a common delicacy among the underground dwellers.",
-  "",
-  "",
-]
+npc_doors_to_close  = [161570, 0, 0, 0]
+npc_rest_pos        = 155422
+npc_rest_dir        = 1
+npc_death_talk      = 75
+npc_talkative       = 1
+npc_say_kill        = "Poor little %s."
+npc_say_enemy       = "Don't do this."
+npc_say_greeting    = "Greetings, %s! Do you like my flowers? They are growing well."
+npc_say_death       = "I was but a simple gardens keeper..."
+npc_stop_keyword    = "mushroom"
+npc_stop_reply      = "Mushrooms are a common delicacy among the underground dwellers."
+state_talked_to     = [1, 0, 0, 0]

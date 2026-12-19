@@ -76,16 +76,21 @@ dir                 = 2
 gold                = 340
 item                = [331, 1118, 1141, 1142, 1143, 1144, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [331, 1118, 1141, 1142, 1143, 1144, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 167718, 0, 0, 0, 0, 0, 0, 0, 0, 161575, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "Die, robber!",
-  "Welcome to the Staffer's Corner, %s. Enter the backroom to leave the game. Enjoy your stay!",
-  "May Skua forgive thee, %s.",
-  "",
-  "",
-  "Elder",
-  "Yes, I am the Elder Staffer. Feel free to purchase a drink from me. They come from the Astonian Inn.",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [331, 1118, 1141, 1142, 1143, 1144, 0, 0, 0, 0]
+npc_doors_to_close  = [167718, 0, 0, 0]
+npc_rest_pos        = 161575
+npc_rest_dir        = 1
+npc_talkative       = 1
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "Die, robber!"
+npc_say_greeting    = "Welcome to the Staffer's Corner, %s. Enter the backroom to leave the game. Enjoy your stay!"
+npc_say_death       = "May Skua forgive thee, %s."
+npc_stop_keyword    = "Elder"
+npc_stop_reply      = "Yes, I am the Elder Staffer. Feel free to purchase a drink from me. They come from the Astonian Inn."
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 331
+state_lab_number    = 1118
+state_lab_exp       = 1141
+state_spawned_by    = 331
+state_candle_day    = 331

@@ -78,16 +78,14 @@ dir                 = 1
 gold                = 93
 worn                = [75, 0, 76, 79, 0, 78, 80, 0, 34, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 55
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 426839, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 666, 1, 666, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 666, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ssssssh!",
-  "Defend the tower!",
-  "Greetingsss, %s. You will die in this tower.",
-  "Isssh. Killed by an outsssider! What a shame!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 666
+npc_rest_pos        = 426839
+npc_rest_dir        = 1
+npc_attack_groups   = [1, 666, 0, 0]
+npc_death_talk      = 25
+npc_help_group      = 666
+npc_talkative       = -10
+npc_say_kill        = "Ssssssh!"
+npc_say_enemy       = "Defend the tower!"
+npc_say_greeting    = "Greetingsss, %s. You will die in this tower."
+npc_say_death       = "Isssh. Killed by an outsssider! What a shame!"

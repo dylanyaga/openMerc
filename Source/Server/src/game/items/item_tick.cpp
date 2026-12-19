@@ -354,17 +354,17 @@ void Nest::tick(int in) const
     }
 
     for (n = 1; n < 4; n++) {
-        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->data[0] != in || Character(cn)->used == USE_EMPTY ||
-            Character(cn).is_body()) {
+        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->npc_state.spawned_by != in ||
+            Character(cn)->used == USE_EMPTY || Character(cn).is_body()) {
             cn = Npc::spawn(creature(Item(in)), 0).nr();
             if (!cn) {
                 continue;
             }
             Character(cn)->flags &= ~CF_RESPAWN;
-            Character(cn)->data[0] = in;
-            Character(cn)->rest_pos() = XY2M(Item(in)->x, Item(in)->y);
-            Character(cn)->random_walk() = minutes(2);
-            Character(cn)->random_walk_distance() = 8;
+            Character(cn)->npc_state.spawned_by = in;
+            Character(cn)->npc.rest_pos = XY2M(Item(in)->x, Item(in)->y);
+            Character(cn)->npc.random_walk = minutes(2);
+            Character(cn)->npc.random_walk_distance = 8;
             Character(cn)->dir = 1;
             if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
                 Character(cn).destroy_items();

@@ -76,16 +76,10 @@ x                   = 452
 y                   = 345
 dir                 = 1
 monster_class       = 5
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 353732, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Damor! DAMOR! Take this sacrifice! Damor! DAMOR! Take %s!",
-  "%s shall die, as thou commandst, Lord.",
-  "",
-  "Not again!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 27
+npc_special         = 2
+npc_rest_pos        = 353732
+npc_talkative       = -10
+npc_say_kill        = "Damor! DAMOR! Take this sacrifice! Damor! DAMOR! Take %s!"
+npc_say_enemy       = "%s shall die, as thou commandst, Lord."
+npc_say_death       = "Not again!"

@@ -196,9 +196,9 @@ void size_up_the_seen(Npc npc, Situation &s)
     int n, co;
 
     for (n = 0; n < 20; n++) {
-        if ((co = npc.data(n)) && Character(co).sane()) {
+        if ((co = npc->npc_state.stunrun.seen[n]) && Character(co).sane()) {
             Seen &e = s.seen[s.count];
-            if (Character(co)->group() == npc->group()) {
+            if (Character(co)->any.group == npc->any.group) {
                 e.co = co;
                 e.dist = npc.distance_to(Character(co));
                 e.is_friend = 1;
@@ -241,11 +241,11 @@ void note_who_got_attacked(Npc npc, Situation &s)
 {
     int n, m, co;
 
-    for (n = 30; n < 35; n++) {
-        if ((co = npc.data(n)) && Character(co).sane()) {
+    for (n = 0; n < 5; n++) {
+        if ((co = npc->npc_state.stunrun.hurt[n]) && Character(co).sane()) {
             for (m = 0; m < s.count; m++) {
                 if (s.seen[m].co == co) {
-                    if (Character(co)->group() == npc->group()) {
+                    if (Character(co)->any.group == npc->any.group) {
                         s.seen[m].help++;
                         s.help = max(s.seen[m].help, s.help);
                     } else {
@@ -520,7 +520,7 @@ void stay_at_home(Npc npc)
 
             for (y = 322, tmp = 0; y <= 332 && !tmp; y++) {
                 for (x = 212; x <= 232 && !tmp; x++) {
-                    if ((co = Tile::at(x, y)->ch) && Character(co)->group() != npc->group()) {
+                    if ((co = Tile::at(x, y)->ch) && Character(co)->any.group != npc->any.group) {
                         tmp = 1;
                     }
                 }
@@ -588,13 +588,13 @@ void forget_the_old(Npc npc)
     int n;
 
     for (n = 0; n < 20; n++) {
-        if (npc.data(n + 50) + seconds(2) < globals()->ticker) {
-            npc.set_data(n, 0); // erase all chars we saw
+        if (npc->npc_state.stunrun.seen_time[n] + seconds(2) < globals()->ticker) {
+            npc->npc_state.stunrun.seen[n] = 0; // erase all chars we saw
         }
     }
-    for (n = 30; n < 35; n++) {
-        if (npc.data(n + 5) + seconds(2) < globals()->ticker) {
-            npc.set_data(n, 0); // erase all fellows that got hit
+    for (n = 0; n < 5; n++) {
+        if (npc->npc_state.stunrun.hurt_time[n] + seconds(2) < globals()->ticker) {
+            npc->npc_state.stunrun.hurt[n] = 0; // erase all fellows that got hit
         }
     }
     if (StunrunData(npc).attacktime() + seconds(2) < globals()->ticker) {
@@ -609,7 +609,7 @@ int StunrunBrain::high(Npc npc) const
     Situation s;
     int done = 0;
 
-    npc->no_sleep() = minutes(1);
+    npc->any.awake = minutes(1);
 
     size_up_the_seen(npc, s);
     note_who_got_attacked(npc, s);

@@ -77,16 +77,17 @@ y                   = 141
 dir                 = 1
 item                = [1295, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 3
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 144596, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 29, 0, 0, 0, 0, 0, 100, 1270, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 341, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May your soul rest in peace %s!",
-  "By the wisdom of Gorn! You shall die for attacking me!",
-  "Greetings %s. The Spider Queen wishes to kill me. I will offer you a reward if you bring me her head.",
-  "May Gorn have mercy on your soul %s!",
-  "",
-  "",
-  "spider queen",
-  "She swears to the strength of Kwai, that she will have me killed. As you can tell she misses the wisdom of Gorn.",
-  "",
-  "",
-]
+group               = 29
+npc_rest_pos        = 144596
+npc_rest_dir        = 3
+npc_death_talk      = 100
+npc_want_item       = 1270
+npc_give_item       = 341
+npc_talkative       = 1
+npc_say_kill        = "May your soul rest in peace %s!"
+npc_say_enemy       = "By the wisdom of Gorn! You shall die for attacking me!"
+npc_say_greeting    = "Greetings %s. The Spider Queen wishes to kill me. I will offer you a reward if you bring me her head."
+npc_say_death       = "May Gorn have mercy on your soul %s!"
+npc_stop_keyword    = "spider queen"
+npc_stop_reply      = "She swears to the strength of Kwai, that she will have me killed. As you can tell she misses the wisdom of Gorn."
+state_talked_to     = [1, 0, 0, 0]

@@ -75,16 +75,22 @@ y                   = 446
 dir                 = 1
 gold                = 757
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 28, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 452156, 0, 0, 0, 0, 0, 0, 0, 0, 457278, 4, 0, 459323, 453185, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 75, 131, 22, 968, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 1, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Charge!",
-  "Hello, %s. Bring me the potion from the Magic Maze and I'll teach you identify.",
-  "Skua!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [452156, 0, 0, 0]
+npc_rest_pos        = 457278
+npc_rest_dir        = 4
+npc_lights_to_keep  = [459323, 453185, 0, 0]
+npc_death_talk      = 75
+npc_want_item       = 131
+npc_teach_skill     = 22
+npc_teach_exp       = 968
+npc_shout_code      = 3
+npc_knowledge       = 50
+npc_know_area       = 11
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Charge!"
+npc_say_greeting    = "Hello, %s. Bring me the potion from the Magic Maze and I'll teach you identify."
+npc_say_death       = "Skua!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

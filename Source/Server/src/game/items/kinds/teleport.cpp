@@ -197,7 +197,7 @@ static int labyrinth_use(Character c, Item it)
         }
     }
 
-    switch (c->gorge_solved()) {
+    switch (c->player.gorge_solved) {
     case 0:
         c.show_effect(FX_GOODMAGIC);
         flag = c.transfer_to(64, 56);
@@ -335,12 +335,12 @@ static int explorer_point_use(Character c, Item it)
 {
     int exp;
 
-    if (!(c->explored(0) & ExploreData(it).flags(0)) && !(c->explored(1) & ExploreData(it).flags(1)) &&
-        !(c->explored(2) & ExploreData(it).flags(2)) && !(c->explored(3) & ExploreData(it).flags(3))) {
-        c->explored(0) |= ExploreData(it).flags(0);
-        c->explored(1) |= ExploreData(it).flags(1);
-        c->explored(2) |= ExploreData(it).flags(2);
-        c->explored(3) |= ExploreData(it).flags(3);
+    if (!(c->player.explored[0] & ExploreData(it).flags(0)) && !(c->player.explored[1] & ExploreData(it).flags(1)) &&
+        !(c->player.explored[2] & ExploreData(it).flags(2)) && !(c->player.explored[3] & ExploreData(it).flags(3))) {
+        c->player.explored[0] |= ExploreData(it).flags(0);
+        c->player.explored[1] |= ExploreData(it).flags(1);
+        c->player.explored[2] |= ExploreData(it).flags(2);
+        c->player.explored[3] |= ExploreData(it).flags(3);
 
         c.log(0, "You found a new exploration point!\n");
         c->luck += 10;

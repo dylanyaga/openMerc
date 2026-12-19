@@ -132,7 +132,7 @@ TEST_CASE("characterize: the tick's checks of a character")
     for (int k = 0; k < 3; k++) {
         int cn = npc_copy(npc, 460, 400 + 3 * k);
         world.chars[cn].flags |= CF_STONED;
-        world.chars[cn].master() = k == 0 ? 0 : k == 1 ? free_char_slot() : npc;
+        world.chars[cn].npc_state.master = k == 0 ? 0 : k == 1 ? free_char_slot() : npc;
         d.add(Character(cn).check_sanity());
         d.add((long long)world.chars[cn].flags);
     }
@@ -143,17 +143,17 @@ TEST_CASE("characterize: the tick's checks of a character")
         int pl = the_players()[0];
         for (int k = 0; k < 6; k++) {
             int comp = npc_copy(npc, 480, 400 + 3 * k);
-            world.chars[comp].master() = k == 4 ? npc : pl;
+            world.chars[comp].npc_state.master = k == 4 ? npc : pl;
             if (k == 3) {
                 world.chars[comp].used = USE_NONACTIVE;
             }
             int who = k == 1 ? npc : pl;
-            world.chars[who].companion() = k == 2 ? 0 : comp;
+            world.chars[who].player.companion = k == 2 ? 0 : comp;
             for (int mode : {1, 0, 1}) {
                 Character(who).stone_companion(mode);
                 d.add((long long)world.chars[comp].flags);
             }
-            world.chars[who].companion() = 0;
+            world.chars[who].player.companion = 0;
         }
     }
 
@@ -171,7 +171,7 @@ TEST_CASE("characterize: the tick's checks of a character")
         }
     }
     fold_log(d, file);
-    CHECK(d.h == 16080145418025876223ULL);
+    CHECK(d.h == 16782229207265982463ULL);
 }
 
 TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
@@ -193,9 +193,9 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     const int litan = 1344;
     stand(litan, 500, 500);
     struct character &me = world.chars[litan];
-    me.lag_threshold() = 30;
-    me.bad_words() = 40;
-    me.say_count() = 25;
+    me.player.lag_threshold = 30;
+    me.player.bad_words = 40;
+    me.player.say_count = 25;
     int sv[2];
     REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
     fcntl(sv[0], F_SETFL, O_NONBLOCK);
@@ -208,12 +208,12 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     REQUIRE(c.open(sv[0], 0x0100007f));
     c.state = LoginState::normal;
     c.usnr = litan;
-    me.player = nr;
+    me.connection = nr;
 
     /* his companion, and NPC bodies about to be old, a player's body */
     int comp = npc_copy(npc, 505, 500);
-    world.chars[comp].master() = litan;
-    me.companion() = comp;
+    world.chars[comp].npc_state.master = litan;
+    me.player.companion = comp;
     std::vector<int> bodies;
     for (int k = 0; k < 3; k++) {
         int b = npc_copy(npc, 510, 500 + 3 * k);
@@ -222,15 +222,15 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
         if (k == 2) {
             world.chars[b].flags |= CF_PLAYER;
         }
-        world.chars[b].corpse_age() = TICKS * 60 * 30 - 5 + 3 * k;
+        world.chars[b].corpse.age = TICKS * 60 * 30 - 5 + 3 * k;
         bodies.push_back(b);
     }
     /* a second player on a connection, lag control off: never stoned */
     int other = free_char_slot();
     world.chars[other] = me;
-    world.chars[other].player = 0;
-    world.chars[other].lag_threshold() = 0;
-    world.chars[other].companion() = 0;
+    world.chars[other].connection = 0;
+    world.chars[other].player.lag_threshold = 0;
+    world.chars[other].player.companion = 0;
     memset(world.chars[other].item, 0, sizeof(world.chars[other].item));
     memset(world.chars[other].worn, 0, sizeof(world.chars[other].worn));
     memset(world.chars[other].spell, 0, sizeof(world.chars[other].spell));
@@ -248,7 +248,7 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     REQUIRE(c2.open(sv2[0], 0x0200007f));
     c2.state = LoginState::normal;
     c2.usnr = other;
-    world.chars[other].player = nr - 1;
+    world.chars[other].connection = nr - 1;
 
     /* the sanity check of a character runs when ticker & 1023 matches its number */
     world.globals->ticker = (litan & 1023) - 20;
@@ -263,7 +263,7 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     REQUIRE(sleeper);
     world.chars[sleeper] = world.chars[other];
     world.chars[sleeper].used = USE_NONACTIVE;
-    world.chars[sleeper].player = 0;
+    world.chars[sleeper].connection = 0;
     world.chars[sleeper].x = world.chars[sleeper].y = 0;
     world.chars[sleeper].login_date = 1;
     /* an NPC with an item slot not its own, checked at another tick */
@@ -278,7 +278,7 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
         if (t < 40 || t > 101) {
             c.rtick = c.ltick;
         } else if (t == 101) { /* exactly at the edge: still stoned */
-            c.rtick = c.ltick + 1 - (me.lag_threshold() - TICKS);
+            c.rtick = c.ltick + 1 - (me.player.lag_threshold - TICKS);
         }
         c.lasttick = c.lasttick2 = world.globals->ticker; /* not idle */
         c2.lasttick = c2.lasttick2 = world.globals->ticker;
@@ -299,20 +299,20 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
         d.add(t);
         d.add((long long)me.flags);
         d.add((long long)world.chars[comp].flags);
-        d.add(me.bad_words());
-        d.add(me.say_count());
+        d.add(me.player.bad_words);
+        d.add(me.player.say_count);
         for (int b : bodies) {
             d.add(world.chars[b].used);
-            d.add(world.chars[b].corpse_age());
+            d.add(world.chars[b].corpse.age);
         }
     }
-    me.player = 0;
+    me.connection = 0;
     c.usnr = 0;
     close(c.sock);
     c.sock = 0;
     deflateEnd(&c.zs);
     close(sv[1]);
-    world.chars[other].player = 0;
+    world.chars[other].connection = 0;
     c2.usnr = 0;
     close(c2.sock);
     c2.sock = 0;
@@ -320,5 +320,5 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     close(sv2[1]);
     fold_records(d, world.chars);
     fold_log(d, file);
-    CHECK(d.h == 7371941196661800974ULL);
+    CHECK(d.h == 14411032643948941840ULL);
 }

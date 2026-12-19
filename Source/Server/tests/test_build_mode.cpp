@@ -51,7 +51,7 @@ int builder(int item)
     }
     stand(litan, 500, 500);
     struct character &me = world.chars[litan];
-    me.companion() = 0;
+    me.player.companion = 0;
     memset(me.item, 0, sizeof(me.item));
     Rng r(1);
     craft_item(item, r, 10, IF_TAKE);
@@ -112,7 +112,7 @@ TEST_CASE("build mode: dying ends it first; the god's items come back")
     int body = 0;
     for (int co = 1; co < MAXCHARS; co++) {
         if (co != cn && world.chars[co].used != USE_EMPTY && (world.chars[co].flags & CF_BODY) &&
-            world.chars[co].corpse_owner() == cn) {
+            world.chars[co].corpse.owner == cn) {
             body = co;
         }
     }
@@ -143,7 +143,7 @@ template <typename F> void ends_build_mode(F leave)
     ensure_see_map();
     const int item = STATS_ITEM1 + 1;
     int cn = builder(item);
-    int holder = world.chars[cn].companion();
+    int holder = world.chars[cn].player.companion;
     REQUIRE(holder);
 
     capture_stderr([&] { leave(cn); });
@@ -152,7 +152,7 @@ template <typename F> void ends_build_mode(F leave)
     CHECK(v(world.chars[cn].item[3]) == (unsigned)item);
     CHECK(v(world.items[item].carried) == (unsigned)cn);
     CHECK(v(world.chars[cn].citem) == 0u);
-    CHECK(v(world.chars[cn].companion()) == 0);
+    CHECK(v(world.chars[cn].player.companion) == 0);
     CHECK(v(world.chars[holder].used) == (unsigned)USE_EMPTY);
     for (int n = 0; n < MAXINV; n++) {
         if (n != 3) {
@@ -186,7 +186,7 @@ TEST_CASE("build mode: #tavern ends it first")
 TEST_CASE("build mode: logging out ends it")
 {
     ends_build_mode([](int cn) {
-        game().login.log_out(Character(cn), world.chars[cn].player, LO_TAVERN);
+        game().login.log_out(Character(cn), world.chars[cn].connection, LO_TAVERN);
         CHECK(v(world.chars[cn].used) == (unsigned)USE_NONACTIVE);
     });
 }
@@ -196,7 +196,7 @@ TEST_CASE("build mode: leaving it outside build mode changes nothing")
     OpenWorld w;
     const int litan = 1344;
     stand(litan, 500, 500);
-    world.chars[litan].companion() = 2; /* a holder-like link stays */
+    world.chars[litan].player.companion = 2; /* a holder-like link stays */
     struct character before = world.chars[litan];
     struct character holder = world.chars[2];
 

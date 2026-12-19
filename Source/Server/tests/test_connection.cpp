@@ -237,7 +237,7 @@ TEST_CASE("connection: a drop logs the line with the player's name, then logs th
     const int cn = 1; /* Dorun */
 
     stand(cn, world.chars[cn].temple_x, world.chars[cn].temple_y);
-    world.chars[cn].player = c.n;
+    world.chars[cn].connection = c.n;
     c->usnr = cn;
     {
         LogTo log("drop.log");
@@ -248,7 +248,7 @@ TEST_CASE("connection: a drop logs the line with the player's name, then logs th
     /* the line is written while the player still belongs to the connection */
     CHECK(text.find(std::string(world.chars[cn].name) + " (1 at ") != std::string::npos);
     CHECK(text.find("test drop") != std::string::npos);
-    CHECK(v(world.chars[cn].player) == 0);
+    CHECK(v(world.chars[cn].connection) == 0);
     CHECK(v(world.chars[cn].used) == USE_NONACTIVE);
     CHECK_FALSE(c->connected());
     CHECK(c->ltick == 0);

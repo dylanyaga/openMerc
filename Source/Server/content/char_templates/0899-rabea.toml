@@ -74,16 +74,15 @@ y                   = 720
 dir                 = 3
 gold                = 1702
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 737322, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 1061, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 1, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "You will regret this, %s.",
-  "Mayest thou pass the last gate, %s. If you bring me the Book of Wisdom, Volume 1, I will tell you a riddle.",
-  "May Skua forgive thee, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 26
+npc_rest_pos        = 737322
+npc_rest_dir        = 3
+npc_want_item       = 1061
+npc_knowledge       = 21
+npc_know_area       = 21
+npc_talkative       = 1
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "You will regret this, %s."
+npc_say_greeting    = "Mayest thou pass the last gate, %s. If you bring me the Book of Wisdom, Volume 1, I will tell you a riddle."
+npc_say_death       = "May Skua forgive thee, %s."
+state_talked_to     = [1, 0, 0, 0]

@@ -74,16 +74,19 @@ x                   = 549
 y                   = 418
 gold                = 200
 worn                = [63, 0, 65, 67, 0, 66, 68, 0, 36, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 431652, 0, 0, 0, 0, 0, 0, 0, 0, 428581, 4, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 740, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 1, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Die, enemy of Aston!",
-  "Defend the city!",
-  "Welcome to the Cityguard barracks, %s. We need HELP fighting against the monsters from the Black Stronghold.",
-  "Arrgh!",
-  "We're under attack! Alert!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [431652, 0, 0, 0]
+npc_rest_pos        = 428581
+npc_rest_dir        = 4
+npc_want_item       = 740
+npc_shout_code      = 3
+npc_help_group      = 1
+npc_knowledge       = 30
+npc_know_area       = 16
+npc_talkative       = 1
+npc_say_kill        = "Die, enemy of Aston!"
+npc_say_enemy       = "Defend the city!"
+npc_say_greeting    = "Welcome to the Cityguard barracks, %s. We need HELP fighting against the monsters from the Black Stronghold."
+npc_say_death       = "Arrgh!"
+npc_say_guard_shout = "We're under attack! Alert!"
+state_talked_to     = [1, 0, 0, 0]

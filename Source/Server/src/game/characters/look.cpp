@@ -200,7 +200,7 @@ void send_look_slots(int nr, const unsigned short *sprite, const unsigned *price
    order the packets did: the random differences come first) */
 static void describe_framed(Character cn, Character co, int p, int autoflag)
 {
-    int nr = cn->player, hp_diff = 0, end_diff = 0, mana_diff = 0, in, spr;
+    int nr = cn->connection, hp_diff = 0, end_diff = 0, mana_diff = 0, in, spr;
     merc_LookAt l = merc_LookAt_init_zero;
 
     l.worn_count = 14;

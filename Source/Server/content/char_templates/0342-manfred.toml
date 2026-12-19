@@ -75,16 +75,22 @@ y                   = 426
 dir                 = 1
 gold                = 294
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 441887, 0, 0, 0, 0, 0, 0, 0, 0, 436765, 4, 0, 440860, 440866, 435746, 435740, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 75, 348, 31, 618, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 1, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "I wish that hadn't been necessary. Forgive me, %s.",
-  "If you insist on a fight, so be it.",
-  "Hello, %s. If you bring me a silver ring adorned with a small ruby, I'll teach you Sense Magic.",
-  "I forgive you, %s.",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [441887, 0, 0, 0]
+npc_rest_pos        = 436765
+npc_rest_dir        = 4
+npc_lights_to_keep  = [440860, 440866, 435746, 435740]
+npc_death_talk      = 75
+npc_want_item       = 348
+npc_teach_skill     = 31
+npc_teach_exp       = 618
+npc_shout_code      = 3
+npc_knowledge       = 50
+npc_know_area       = 15
+npc_talkative       = 1
+npc_say_kill        = "I wish that hadn't been necessary. Forgive me, %s."
+npc_say_enemy       = "If you insist on a fight, so be it."
+npc_say_greeting    = "Hello, %s. If you bring me a silver ring adorned with a small ruby, I'll teach you Sense Magic."
+npc_say_death       = "I forgive you, %s."
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

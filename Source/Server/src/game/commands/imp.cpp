@@ -61,8 +61,8 @@ void do_list_net(Character cn, Character co)
     cn.log(1, "%s is know to log on from the following addresses:\n", co->name);
 
     for (n = 0; n < LOGIN_NETS; n++) {
-        cn.log(1, "%d.%d.%d.%d\n", co->login_nets(n) & 255, (co->login_nets(n) >> 8) & 255,
-               (co->login_nets(n) >> 16) & 255, (co->login_nets(n) >> 24) & 255);
+        cn.log(1, "%d.%d.%d.%d\n", co->player.login_nets[n] & 255, (co->player.login_nets[n] >> 8) & 255,
+               (co->player.login_nets[n] >> 16) & 255, (co->player.login_nets[n] >> 24) & 255);
     }
 }
 
@@ -80,7 +80,7 @@ void do_itell(Character cn, char *text)
         return;
     }
 
-    if (cn.is_usurp() && Character(co = cn->usurped_by()).sane()) {
+    if (cn.is_usurp() && Character(co = cn->any.usurped_by).sane()) {
         game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", cn->name, Character(co)->name, text);
     } else {
         game().announcer.imps(2, "%.30s imp-tells: \"%.200s\"\n", cn->name, text);
@@ -105,13 +105,13 @@ void do_mark(Character cn, Character co, char *msg)
     }
 
     if (!msg) {
-        cn.log(1, "Removed mark \"%s\" from %s\n", co->imp_mark(), co->name);
-        co->imp_mark()[0] = 0;
+        cn.log(1, "Removed mark \"%s\" from %s\n", co->player.imp_mark, co->name);
+        co->player.imp_mark[0] = 0;
         return;
     } else {
-        strncpy(co->imp_mark(), msg, 159);
-        co->imp_mark()[159] = 0;
-        cn.log(1, "Marked %s with \"%s\"\n", co->name, co->imp_mark());
+        strncpy(co->player.imp_mark, msg, 159);
+        co->player.imp_mark[159] = 0;
+        cn.log(1, "Marked %s with \"%s\"\n", co->name, co->player.imp_mark);
         return;
     }
 }

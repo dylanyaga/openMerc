@@ -75,16 +75,21 @@ y                   = 367
 dir                 = 1
 gold                = 1594
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 29, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 348196, 345148, 345156, 345164, 347236, 375858, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 348196, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 1, 0, 0, 0, 0, 0, 50, 0, 0, 1, 14, 0, 0, 0, 0, 0, 0, 720, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "I wish this hadn't been necessary. Why all this killing?",
-  "The rage! I must kill! Beware, %s.",
-  "Hello, %s. I know two nice poems about this place!",
-  "Mercy!",
-  "",
-  "This is my friend. Why do you hit him?",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 14
+following           = 348196
+follow_suspend      = 345156
+npc_patrol_stops    = [348196, 345148, 345156, 345164, 347236, 375858, 0, 0, 0]
+npc_rest_pos        = 348196
+npc_death_talk      = 50
+npc_help_group      = 14
+npc_make_light      = 1
+npc_knowledge       = 50
+npc_know_area       = 14
+npc_patrol_rest     = 720
+npc_talkative       = 1
+npc_say_kill        = "I wish this hadn't been necessary. Why all this killing?"
+npc_say_enemy       = "The rage! I must kill! Beware, %s."
+npc_say_greeting    = "Hello, %s. I know two nice poems about this place!"
+npc_say_death       = "Mercy!"
+npc_say_rescue      = "This is my friend. Why do you hit him?"
+state_talked_to     = [1, 0, 0, 0]

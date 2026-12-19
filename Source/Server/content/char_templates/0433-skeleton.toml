@@ -76,16 +76,14 @@ y                   = 527
 dir                 = 1
 worn                = [0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 5
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 539686, 2, 0, 540706, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 1, 24, 0, 0, 0, 25, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Another one bites the dust!",
-  "May the darkness engulf thee, %s.",
-  "",
-  "Once again, I'm dead... WHY ME?",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 24
+npc_rest_pos        = 539686
+npc_rest_dir        = 2
+npc_lights_to_keep  = [540706, 0, 0, 0]
+npc_attack_groups   = [1, 24, 0, 0]
+npc_death_talk      = 25
+npc_help_code       = 2
+npc_talkative       = -10
+npc_say_kill        = "Another one bites the dust!"
+npc_say_enemy       = "May the darkness engulf thee, %s."
+npc_say_death       = "Once again, I'm dead... WHY ME?"

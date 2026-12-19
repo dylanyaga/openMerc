@@ -146,7 +146,7 @@ void god_tavern(Character cn)
     cn->tavern_x = cn->x;
     cn->tavern_y = cn->y;
     chlog(cn.nr(), "Entered tavern");
-    game().login.log_out(cn, cn->player, LO_TAVERN);
+    game().login.log_out(cn, cn->connection, LO_TAVERN);
 }
 
 void ExpChange::apply(Character cn, Character co, int v) const
@@ -228,8 +228,8 @@ void god_erase(Character cn, Character co, int erase_player)
         return;
     }
     if (erase_player) {
-        if (co->player) {
-            game().login.log_out(co, co->player, LO_SHUTDOWN);
+        if (co->connection) {
+            game().login.log_out(co, co->connection, LO_SHUTDOWN);
         }
         co->used = USE_EMPTY;
         chlog(cn.nr(), "IMP: Erased player %d (%-.20s).", co.nr(), co->name);
@@ -249,7 +249,7 @@ void god_kick(Character cn, Character co)
         cn.log(0, "Character %d is not a player!\n", co.nr());
         return;
     }
-    game().login.log_out(co, co->player, LO_IDLE);
+    game().login.log_out(co, co->connection, LO_IDLE);
     cn.log(1, "Kicked %s.\n", co->name);
     chlog(cn.nr(), "IMP: kicked %s (%d)", co->name, co.nr());
     co->flags |= CF_KICKED;
@@ -490,8 +490,8 @@ void god_set_purple(Character cn, Character co)
     chlog(cn.nr(), "IMP: Set purple status of %s to %s.", co->name, co.is_purple() ? "on" : "off");
     /* CS, 000209: Reset last kill time and victim */
     if (!co.is_purple()) {
-        co->attack_time() = 0;
-        co->attack_victim() = 0;
+        co->player.attack_time = 0;
+        co->player.attack_victim = 0;
         co->temple_x = 512;
         co->temple_y = 512;
     } else {
@@ -556,7 +556,7 @@ void god_racechange(Character co, int temp)
 
     co->mode = old.mode;
     co->used = USE_ACTIVE;
-    co->player = old.player;
+    co->connection = old.connection;
     co->alignment = 0;
     co->luck = old.luck;
     co->light = old.light;
@@ -575,15 +575,17 @@ void god_racechange(Character co, int temp)
         co->spell[n] = 0;
     }
 
-    for (n = 0; n < MAXCHDATA; n++) {
-        co->data[n] = old.data[n];
-    }
+    co->any = old.any;
+    char_layout::assign_numbers(co->player, old.player);
+    co->corpse = old.corpse;
+    char_layout::assign_numbers(co->npc, old.npc);
+    char_layout::assign_numbers(co->npc_state, old.npc_state);
 
-    co->pent_exp() = 0;      // pentagram experience
-    co->gorge_solved() = 0;  // highest gorge solved
-    co->seyan_shrines() = 0; // seyan'du sword bits
-    co->arena_monster() = 0; // arena monster reset
-    co->rank_bonus() = 0;    // current rank
+    co->player.pent_exp = 0;      // pentagram experience
+    co->player.gorge_solved = 0;  // highest gorge solved
+    co->player.seyan_shrines = 0; // seyan'du sword bits
+    co->player.arena_monster = 0; // arena monster reset
+    co->player.rank_bonus = 0;    // current rank
 
     for (n = 0; n < MAXDEPOT; n++) {
         co->depot[n] = old.depot[n];
@@ -721,7 +723,7 @@ void god_set_name(Character cn, Character co, char *name)
 {
     if (!target_ok(cn, co)) {
         return;
-    } else if (!cn.is_god() && co->master() != cn.nr()) {
+    } else if (!cn.is_god() && co->npc_state.master != cn.nr()) {
         cn.log(0, "Character %d isn't one of your thralls.\n", co.nr());
         return;
     }

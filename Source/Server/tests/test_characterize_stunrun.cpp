@@ -65,9 +65,9 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
         if (world.char_templates[t].used == USE_EMPTY) {
             continue;
         }
-        if (world.char_templates[t].special() == NSP_STUNRUN && !grolm_t) {
+        if (world.char_templates[t].npc.special == NSP_STUNRUN && !grolm_t) {
             grolm_t = t;
-        } else if (!world.char_templates[t].special() && other_t.size() < 4 &&
+        } else if (!world.char_templates[t].npc.special && other_t.size() < 4 &&
                    world.char_templates[t].hp[ST_BARE] >= 20) {
             other_t.push_back(t);
         }
@@ -87,13 +87,13 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
         for (int t : other_t) {
             Npc f = Npc::spawn(t, 0);
             REQUIRE(f);
-            world.chars[f.nr()].group() = world.chars[g.nr()].group() + 5;
+            world.chars[f.nr()].any.group = world.chars[g.nr()].any.group + 5;
             foes.push_back(f.nr());
         }
         const int cn = g.nr();
-        const int home = world.chars[cn].group();
+        const int home = world.chars[cn].any.group;
         for (int f : friends) {
-            world.chars[f].group() = home;
+            world.chars[f].any.group = home;
         }
         std::vector<int> all = friends;
         all.insert(all.end(), foes.begin(), foes.end());
@@ -146,11 +146,11 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
             for (int i = 0; i < 20; i++) {
                 int who = r.next(3) ? all[r.next((int)all.size())] : 0;
                 s.set_seen(i, who);
-                world.chars[cn].data[50 + i] = ticker - r.range(0, 150);
+                world.chars[cn].npc_state.stunrun.seen_time[i] = ticker - r.range(0, 150);
             }
             for (int i = 0; i < 5; i++) {
-                world.chars[cn].data[30 + i] = r.next(2) ? all[r.next((int)all.size())] : 0;
-                world.chars[cn].data[35 + i] = ticker - r.range(0, 150);
+                world.chars[cn].npc_state.stunrun.hurt[i] = r.next(2) ? all[r.next((int)all.size())] : 0;
+                world.chars[cn].npc_state.stunrun.hurt_time[i] = ticker - r.range(0, 150);
             }
             s.set_attacker(r.next(3) ? 0 : all[r.next((int)all.size())]);
             s.set_attacktime(ticker - r.range(0, 150));
@@ -170,7 +170,7 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
                     s.set_seen(i, 0);
                 }
                 for (int i = 0; i < 5; i++) {
-                    world.chars[cn].data[30 + i] = 0;
+                    world.chars[cn].npc_state.stunrun.hurt[i] = 0;
                 }
                 s.set_attacker(0);
                 c.a_hp = c.hp[ST_TOTAL] * 1000;
@@ -222,5 +222,5 @@ TEST_CASE("characterize: Grolmy decides to flee, stun, help, or walk between hom
     CHECK(n.left_home > 5);
     CHECK(n.reached_entry > 5);
     CHECK(n.came_home > 5);
-    CHECK(d.h == 5014687586765413886ULL);
+    CHECK(d.h == 801255741490591410ULL);
 }

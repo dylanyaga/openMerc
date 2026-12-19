@@ -43,7 +43,7 @@ class Player : public Character {
     /* logged in: the connection's number (0 = none) */
     bool online() const
     {
-        return rec().player != 0;
+        return rec().connection != 0;
     }
     /* the connection, or nullptr when not logged in */
     Connection *session() const; /* (app/game_net.cpp) */

@@ -75,16 +75,16 @@ y                   = 469
 dir                 = 1
 gold                = 275
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 28, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 480834, 4, 72, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 75, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Charge!",
-  "Get out, %s. Damor doesn't want to see you!",
-  "Damor!",
-  "",
-  "I'm coming, %s. We'll have him killed in a blink.",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_rest_pos        = 480834
+npc_rest_dir        = 4
+npc_protect_template = 72
+npc_death_talk      = 75
+npc_help_code       = 2
+npc_talkative       = -10
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Charge!"
+npc_say_greeting    = "Get out, %s. Damor doesn't want to see you!"
+npc_say_death       = "Damor!"
+npc_say_rescue      = "I'm coming, %s. We'll have him killed in a blink."
+state_talked_to     = [1, 0, 0, 0]

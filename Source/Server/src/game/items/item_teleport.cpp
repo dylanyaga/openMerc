@@ -32,8 +32,8 @@ void Character::finish_labyrinth(int nr, int exp) const
     Character cn = *this;
     int in2;
 
-    if (cn->gorge_solved() < nr) {
-        cn->gorge_solved() = nr;
+    if (cn->player.gorge_solved < nr) {
+        cn->player.gorge_solved = nr;
         cn.log(0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
                nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
 
@@ -140,15 +140,15 @@ int Character::use_labtransfer(int nr, int exp) const
         return 0;
     }
 
-    Character(co)->die_at() = globals()->ticker + minutes(5); // die in two minutes if not otherwise
-    Character(co)->fight_mode() = 0;                          // do not interfere in fights
-    Character(co)->frustration() = 0;                         // no walking around
-    Character(co)->attack_groups(0) = 0;                      // don't attack anyone
-    Character(co)->enemies(0) = 0;                            // no enemies
+    Character(co)->npc.die_at = globals()->ticker + minutes(5); // die in two minutes if not otherwise
+    Character(co)->npc.fight_mode = 0;                          // do not interfere in fights
+    Character(co)->npc_state.frustration = 0;                   // no walking around
+    Character(co)->npc.attack_groups[0] = 0;                    // don't attack anyone
+    Character(co)->npc_state.enemies[0] = 0;                    // no enemies
 
-    Character(co)->data[0] = cn.nr(); // person to make solve
-    Character(co)->data[1] = nr;      // labnr
-    Character(co)->data[2] = exp;     // exp plr is supposed to get
+    Character(co)->npc_state.lab_player = cn.nr(); // person to make solve
+    Character(co)->npc_state.lab_number = nr;      // labnr
+    Character(co)->npc_state.lab_exp = exp;        // exp plr is supposed to get
     Character(co)->flags |= CF_LABKEEPER | CF_NOSLEEP;
     Character(co)->flags &= ~CF_RESPAWN;
 
@@ -173,22 +173,22 @@ void Character::use_labtransfer2(Character co) const
     Character cn = *this;
     int cc;
 
-    if (cn.is_companion() && (cc = cn->master()) == co->data[0]) {
+    if (cn.is_companion() && (cc = cn->npc_state.master) == co->npc_state.lab_player) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
-        Character(cc).finish_labyrinth(co->data[1], co->data[2]);
+        Character(cc).finish_labyrinth(co->npc_state.lab_number, co->npc_state.lab_exp);
         cn.transfer_to(512, 512);
         chlog(cc, "Labkeeper room solved by GC");
         return;
     }
-    if (co->data[0] != cn.nr()) {
+    if (co->npc_state.lab_player != cn.nr()) {
         cn.log(0, "Sorry, this killing does not count, as you're not the designated killer.\n");
         chlog(cn.nr(), "Sorry, this killing does not count, as you're not the designated killer");
         return;
     }
-    cn.finish_labyrinth(co->data[1], co->data[2]);
+    cn.finish_labyrinth(co->npc_state.lab_number, co->npc_state.lab_exp);
     chlog(cn.nr(), "Solved Labkeeper Room");
 
-    if ((cc = cn->companion()) && (Character(cc).sane() && !Character(cc).is_player()) &&
+    if ((cc = cn->player.companion) && (Character(cc).sane() && !Character(cc).is_player()) &&
         Character(cc).is_companion()) // transfer GC as well
     {
         Character(cc).transfer_to(512, 512);

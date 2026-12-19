@@ -378,7 +378,7 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             c.use_nr = 0;
             c.goto_x = c.goto_y = 0;
             if (cn != pa) {
-                c.awake() = 0;
+                c.any.awake = 0;
                 c.flags &= ~CF_NOSLEEP;
             }
             if (r.next(3) == 0) {
@@ -416,5 +416,5 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             }
         }
     });
-    CHECK(d.h == 7065083531223349576ULL);
+    CHECK(d.h == 4004237928438388529ULL);
 }

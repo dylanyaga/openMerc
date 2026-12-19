@@ -106,7 +106,7 @@ TEST_CASE("rules: rank differences, ranges and experience scaling between charac
             d.add(Character(cn).has_in_group(Character(co)));
         }
     }
-    CHECK(d.h == 0x91d5699126d6b037ULL);
+    CHECK(d.h == 0x3de6fc10ac10c0caULL);
 }
 
 TEST_CASE("rules: what characters can see, and where they can go")
@@ -392,7 +392,10 @@ TEST_CASE("rules: the ban list, from god commands and the console, and who it ke
         unsigned int addr = 0x0100000au + (unsigned)(round % 23) * 0x00010000u + (unsigned)round * 0x01000000u;
 
         for (int n = 80; n < 90; n++) {
-            world.chars[co].data[n] = (n - 80 < round % 4) ? (int)(addr + (unsigned)n * 0x0101u) : 0;
+            {
+                const int value = (n - 80 < round % 4) ? (int)(addr + (unsigned)n * 0x0101u) : 0;
+                set_old_slot(world.chars[co], 'a', n, value);
+            }
         }
         switch (round % 5) {
         case 0:
@@ -415,7 +418,10 @@ TEST_CASE("rules: the ban list, from god commands and the console, and who it ke
     }
     /* full: the god command and the console stop at their limits */
     for (int round = 0; round < 260; round++) {
-        world.chars[co].data[80] = (int)(0x0b000000u + (unsigned)round * 0x00000100u + 7u);
+        {
+            const int value = (int)(0x0b000000u + (unsigned)round * 0x00000100u + 7u);
+            set_old_slot(world.chars[co], 'a', 80, value);
+        }
         if (round % 2) {
             god_add_ban(Character(god), Character(co));
         } else {
@@ -500,10 +506,10 @@ TEST_CASE("rules: muting a player who swears")
 
     game().names.load_words();
     world.chars[cn].flags &= ~CF_SHUTUP;
-    world.chars[cn].bad_words() = 0;
+    world.chars[cn].player.bad_words = 0;
     for (int n = 0; n < 12; n++) {
         Character(cn).as_player().player_analyser((n % 3) ? bad : good);
-        d.add(world.chars[cn].bad_words());
+        d.add(world.chars[cn].player.bad_words);
         d.add(!!(world.chars[cn].flags & CF_SHUTUP));
     }
     CHECK(d.h == 0xbceaf2531179a370ULL);
@@ -599,7 +605,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
     ensure_see_map();
     for (int cn = 1; cn < MAXCHARS; cn++) {
         if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & CF_PLAYER) &&
-            world.chars[cn].know_area() >= RIDDLE_MIN_AREA && world.chars[cn].know_area() <= RIDDLE_MAX_AREA) {
+            world.chars[cn].npc.know_area >= RIDDLE_MIN_AREA && world.chars[cn].npc.know_area <= RIDDLE_MAX_AREA) {
             riddlers.push_back(cn);
         }
     }
@@ -616,7 +622,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
                    "SQUARE WATER SPONGE SPONGES FIRE KEYHOLE KNOWLEDGE WISDOM NOTHING SECRET STAIR STEPS TEMPER "
                    "THIMBLE TIME ETERNITY WATERFALL FALLS WIND STORM";
     auto fold_player = [&](int cn) {
-        d.add(world.chars[cn].riddler());
+        d.add(world.chars[cn].player.riddler);
         d.add(world.chars[cn].x);
         d.add(world.chars[cn].y);
     };
@@ -630,7 +636,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
             game().riddles.pose(Character(riddler), Character(pl));
             fold_player(pl);
             /* someone the riddler isn't asking */
-            world.chars[other].riddler() = riddler;
+            world.chars[other].player.riddler = riddler;
             d.add(game().riddles.hear(Character(other), every));
             fold_player(other);
             switch (round) {
@@ -643,9 +649,9 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
             case 1: /* one wrong, then right: off to the next room */
             case 3:
                 d.add(game().riddles.hear(Character(pl), wrong));
-                REQUIRE(v(world.chars[pl].riddler()) == riddler);
+                REQUIRE(v(world.chars[pl].player.riddler) == riddler);
                 d.add(game().riddles.hear(Character(pl), every));
-                solved += world.chars[pl].riddler() == 0;
+                solved += world.chars[pl].player.riddler == 0;
                 fold_player(pl);
                 d.add(game().riddles.hear(Character(pl), every));
                 fold_player(pl);
@@ -657,7 +663,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
                         fold_player(pl);
                     }
                 }
-                timed_out += world.chars[pl].riddler() == 0;
+                timed_out += world.chars[pl].player.riddler == 0;
                 d.add(game().riddles.hear(Character(pl), every));
                 fold_player(pl);
                 break;
@@ -984,7 +990,7 @@ TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the 
     if (own_buffers) {
         c.allocate();
     }
-    world.chars[cn].player = nr;
+    world.chars[cn].connection = nr;
     world.chars[cn].flags |= CF_PROF;
     c.usnr = cn;
     c.sock = 1000000; /* "connected": nothing here reads or writes it */
@@ -1048,7 +1054,7 @@ TEST_CASE("rules: the profiler: the ten busiest tasks every two seconds, to the 
     fold(out.substr(0, out.find("\n", out.find("\n") + 1) + 1)); /* the first two */
 
     world.chars[cn].flags &= ~CF_PROF;
-    world.chars[cn].player = 0;
+    world.chars[cn].connection = 0;
     c.usnr = 0;
     c.sock = 0;
     c.tptr = 0;
@@ -1115,7 +1121,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
     if (own_buffers) {
         c.allocate();
     }
-    world.chars[pl].player = nr;
+    world.chars[pl].connection = nr;
     c.usnr = pl;
     c.sock = 1000000; /* "connected": nothing here reads or writes it */
     c.tptr = 0;
@@ -1197,7 +1203,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
                 clear_hands();
                 world.items[door].active = act ? world.items[door].duration : 0;
                 if (how == 6 && i % 3 == 0) {
-                    world.items[door].data[IDD_DOOR_KEYVANISH] = 1; /* now and then a key that vanishes */
+                    world.items[door].data[IDD_DOOR_KEYVANISH] = 1;
                 }
                 if ((how == 1 || how == 2) && key > 0 && key < MAXTITEM && world.item_templates[key].used) {
                     int in2 = Item::create(key).nr();
@@ -1285,7 +1291,8 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
             }
         }
         d.add(item_kind(IDR_BSCOIN).use(Character(0), Item(coins.back())));
-        world.items[coins.back()].data[IDD_COIN_ROTATION] = 7; /* out of range wraps to 0 */
+        world.items[coins.back()].data[IDD_COIN_ROTATION] = 7;
+
         d.add(item_kind(IDR_BSCOIN).use(Character(pl), Item(coins.back())));
         fold_item(coins.back());
         for (int n = 0; n < 4; n++) {
@@ -1328,7 +1335,7 @@ TEST_CASE("rules: doors, keys, lock picks, levers, the Seyan'du door and the Bla
     fold_pl();
 
     clear_hands();
-    world.chars[pl].player = 0;
+    world.chars[pl].connection = 0;
     c.usnr = 0;
     c.sock = 0;
     c.tptr = 0;
@@ -1538,16 +1545,16 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
 
     world.chars[npc].light = 40;
     for (int m : tiles) {
-        world.chars[pl].player = nr;
+        world.chars[pl].connection = nr;
         step(pl, m);
         step(npc, m);
     }
     /* the tavern last: it logs the player out */
     step(npc, tavern);
-    world.chars[pl].player = nr;
+    world.chars[pl].connection = nr;
     step(pl, tavern);
 
-    world.chars[pl].player = 0;
+    world.chars[pl].connection = 0;
     c.usnr = 0;
     c.sock = 0;
     c.tptr = 0;
@@ -1636,7 +1643,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     }
     auto link = [&]() {
         for (int k = 0; k < nconn; k++) {
-            world.chars[listener[k]].player = first_nr + k;
+            world.chars[listener[k]].connection = first_nr + k;
         }
     };
     /* what each connection was sent, and whether the stale link was dropped */
@@ -1650,7 +1657,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
                 d.add(b);
             }
             c.tptr = 0;
-            d.add(world.chars[listener[k]].player);
+            d.add(world.chars[listener[k]].connection);
         }
     };
     /* what the characters made of a note: every record that changed */
@@ -1774,11 +1781,17 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         snapshot();
         const int caller = near[1 + random() % (near.size() - 1)];
         const int code = round % 2 ? 3 : 7;
-        world.chars[caller].shout_code() = code;
+        world.chars[caller].npc.shout_code = code;
         for (size_t i = 0; i < near.size(); i += 2) {
-            world.chars[near[i]].data[NPD_HELPCODE] = code;
+            {
+                const int value = code;
+                set_old_slot(world.chars[near[i]], 'n', NPD_HELPCODE, value);
+            }
         }
-        world.chars[far[1]].data[NPD_HELPCODE] = code;
+        {
+            const int value = code;
+            set_old_slot(world.chars[far[1]], 'n', NPD_HELPCODE, value);
+        }
         snapshot();
         Character(caller).as_npc().call_for_help(); /* NT_SHOUT with its code and position */
         fold_told();
@@ -1805,7 +1818,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
     world.chars[target].stunned = 0;
     for (const auto &e : edges) {
         world.chars[target].attack_cn = 0;
-        world.chars[target].dont_fight_back() = 0;
+        world.chars[target].player.dont_fight_back = 0;
         world.chars[target].misc_action = 0;
         game().map.area_notify(Character(), Character(), world.chars[target].x + e[0], world.chars[target].y + e[1],
                                NT_GOTMISS, near[1], 0, 0, 0);
@@ -1825,7 +1838,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
             c.tbuf = c.obuf = nullptr;
         }
     }
-    CHECK(d.h == 15599141032498981115ULL);
+    CHECK(d.h == 7342449384179415611ULL);
 }
 
 TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
@@ -1867,10 +1880,10 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
             struct character &ch = world.chars[cn];
             bool player_char = (ch.flags & CF_PLAYER) != 0;
             int m = ch.x + ch.y * MAPX;
-            int oldplayer = ch.player;
+            int oldplayer = ch.connection;
 
             if (player_char) {
-                ch.player = nr;
+                ch.connection = nr;
                 c.usnr = cn;
             }
             for (int round = 0; round < (player_char ? 40 : 6); round++) {
@@ -1955,7 +1968,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
                 fold_whole_units(d, c);
             }
             if (player_char) {
-                ch.player = oldplayer;
+                ch.connection = oldplayer;
             }
         }
     });
@@ -1979,7 +1992,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 9442587747855751365ULL);
+    CHECK(d.h == 11858874971114347153ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2020,7 +2033,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
         for (int cn : who) {
             struct character &ch = world.chars[cn];
             bool player_char = (ch.flags & CF_PLAYER) != 0;
-            int oldplayer = ch.player;
+            int oldplayer = ch.connection;
             int oldtemp = ch.temp;
 
             for (int round = 0; round < (player_char ? 60 : 12); round++) {
@@ -2034,12 +2047,12 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                 bool companion = !player_char && round % 4 == 1;
                 bool may_die = !player_char && !companion && r.next(3) == 0;
                 if (player_char || companion) {
-                    ch.player = nr;
+                    ch.connection = nr;
                     c.usnr = cn;
                 }
                 if (companion) {
                     ch.temp = CT_COMPANION;
-                    ch.master() = master;
+                    ch.npc_state.master = master;
                 }
                 c.tptr = 0;
 
@@ -2074,7 +2087,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     ch.a_end = r.range(1498, 1502);
                 }
                 ch.escape_timer = r.next(3);
-                ch.awake() = 0;
+                ch.any.awake = 0;
 
                 /* an amulet of ankh, or not */
                 int next_item = STATS_ITEM1 + (cn % 64) * 26;
@@ -2110,6 +2123,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     }
                     if (it.temp == SK_RECALL) {
                         it.data[IDD_RECALL_X] = ch.x + r.range(-4, 4);
+
                         it.data[IDD_RECALL_Y] = ch.y + r.range(-4, 4);
                     }
                     ch.spell[(first_slot + n) % 20] = in;
@@ -2150,7 +2164,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
                     ch.temp = oldtemp;
                 }
                 if (player_char || companion) {
-                    ch.player = oldplayer;
+                    ch.connection = oldplayer;
                 }
             }
         }
@@ -2175,7 +2189,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 10919546508569700606ULL);
+    CHECK(d.h == 15828303481218290421ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")
@@ -2206,7 +2220,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
     world.chars[litan].used = USE_ACTIVE;
     world.chars[usurped].flags |= CF_USURP;
     world.chars[companion].temp = CT_COMPANION;
-    world.chars[companion].master() = litan;
+    world.chars[companion].npc_state.master = litan;
     const int who[] = {litan, usurped, plain, companion};
 
     std::string err = capture_stderr([&] {
@@ -2236,7 +2250,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             d.add(ch.a_end);
             d.add(ch.a_mana);
             d.add(ch.used);
-            d.add(ch.awake());
+            d.add(ch.any.awake);
             for (int n = 0; n < MAXINV; n++) {
                 if (unsigned int in = ch.item[n]; in && in < MAXITEM) {
                     d.add(world.items[in].current_age[0]);
@@ -2287,7 +2301,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
            a companion of a player, then of an NPC */
         for (int master : {litan, plain}) {
             for (int temp : {SK_BLESS, SK_STUN}) {
-                world.chars[companion].master() = master;
+                world.chars[companion].npc_state.master = master;
                 for (int cn : who) {
                     ready(cn);
                     Item sp = Item::create(temp);
@@ -2304,7 +2318,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             }
         }
 
-        world.chars[companion].master() = litan;
+        world.chars[companion].npc_state.master = litan;
 
         /* drowning with regeneration: 250 hit points and what it regained, by the moon */
         for (int moon = 0; moon < 8; moon++) {

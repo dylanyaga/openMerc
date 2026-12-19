@@ -93,7 +93,7 @@ int SkullKind::use(Character c, Item it) const
     }
 
     for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->group() == group) {
+        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->any.group == group) {
             cnt++;
         }
     }
@@ -131,7 +131,7 @@ int GraveKind::use(Character c, Item it) const
     // get previously spawned character
     cc = GraveData(it).spawned();
     // still alive? then don't spawn new one
-    if (Character(cc).data(0) == it.nr() && !Character(cc).is_body() && Character(cc)->used) {
+    if (Character(cc)->npc_state.spawned_by == it.nr() && !Character(cc).is_body() && Character(cc)->used) {
         return 1;
     }
 
@@ -143,7 +143,7 @@ int GraveKind::use(Character c, Item it) const
     }
 
     // create link between item and character
-    Character(cc).set_data(0, it.nr());
+    Character(cc)->npc_state.spawned_by = it.nr();
     GraveData(it).set_spawned(cc);
 
     return 1;
@@ -335,8 +335,8 @@ static int use_crystal_sub(Item it)
     group = CrystalData(it).group();
 
     for (n = 1, cnt = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->group() == group) {
-            base = Character(n)->data[0];
+        if (Character(n)->used == USE_ACTIVE && !Character(n).is_body() && Character(n)->any.group == group) {
+            base = Character(n)->npc_state.spawned_by;
             if (base > 99) {
                 base = 99;
             }
@@ -368,7 +368,7 @@ static int use_crystal_sub(Item it)
         return 0;
     }
 
-    monster->group() = group;
+    monster->any.group = group;
 
     do {
         m = RANDOM(64) + 128 + (RANDOM(64) + 64) * MAPX;
@@ -376,16 +376,16 @@ static int use_crystal_sub(Item it)
 
     monster->goto_x = m % MAPX;
     monster->goto_y = m / MAPX;
-    monster->random_walk() = 18 * 20;
-    monster->make_light() = 1;
+    monster->npc.random_walk = 18 * 20;
+    monster->npc.make_light = 1;
 
-    copy_text(monster->say_kill(), "Yes! Die, %s!");
-    copy_text(monster->say_enemy(), "Yahoo! An enemy! Prepare to die, %s!");
-    copy_text(monster->say_death(), "Thank you %s! Everything is better than being here.");
-    monster->death_talk() = 33;
+    copy_text(monster->npc.say_kill, "Yes! Die, %s!");
+    copy_text(monster->npc.say_enemy, "Yahoo! An enemy! Prepare to die, %s!");
+    copy_text(monster->npc.say_death, "Thank you %s! Everything is better than being here.");
+    monster->npc.death_talk = 33;
 
     base = sbase * 5 + RANDOM(5);
-    monster->data[0] = base;
+    monster->npc_state.spawned_by = base;
 
     scale_to_base(monster, base);
 
@@ -443,7 +443,7 @@ static int prisoner_use(Character c, Item it)
         return 0;
     }
 
-    prisoner.set_data(0, c.nr());
+    prisoner->npc_state.spawned_by = c.nr();
 
     return 1;
 }
@@ -467,12 +467,12 @@ static int call_statue(Character c, Item it, int creature, const char *name)
     c.release(it);
     it->used = USE_EMPTY;
 
-    monster->group() = 65536 + c.nr();      // set group
-    monster->help_group() = 65536 + c.nr(); // protect all other members of this group
+    monster->any.group = 65536 + c.nr();      // set group
+    monster->npc.help_group = 65536 + c.nr(); // protect all other members of this group
 
-    monster->master() = c.nr();                          // obey and protect char
-    monster->follow_target() = c.nr();                   // follow char
-    monster->die_at() = globals()->ticker + minutes(15); // self destruction
+    monster->npc_state.master = c.nr();                    // obey and protect char
+    monster->npc_state.follow_target = c.nr();             // follow char
+    monster->npc.die_at = globals()->ticker + minutes(15); // self destruction
 
     return 1;
 }

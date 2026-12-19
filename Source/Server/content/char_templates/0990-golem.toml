@@ -77,16 +77,13 @@ y                   = 375
 dir                 = 5
 speed_mod           = -4
 monster_class       = 59
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 384865, 5, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 25, 25, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "",
-  "Mortal! I shall break yer bones!",
-  "Hello, %s. You'll never make it out of here alive.",
-  "Fool! You will surely die in here!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 25
+npc_rest_pos        = 384865
+npc_rest_dir        = 5
+npc_attack_groups   = [25, 0, 0, 0]
+npc_death_talk      = 100
+npc_talkative       = -10
+npc_say_enemy       = "Mortal! I shall break yer bones!"
+npc_say_greeting    = "Hello, %s. You'll never make it out of here alive."
+npc_say_death       = "Fool! You will surely die in here!"
+state_talked_to     = [1, 0, 0, 0]

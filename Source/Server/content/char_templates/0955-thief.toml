@@ -77,16 +77,11 @@ gold                = 15
 item                = [1110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [0, 0, 42, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 1
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 67610, 3, 0, 69656, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha. You were no match for me, %s. Die!",
-  "You have no business here, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 2
+npc_rest_pos        = 67610
+npc_rest_dir        = 3
+npc_lights_to_keep  = [69656, 0, 0, 0]
+npc_attack_groups   = [1, 2, 0, 0]
+npc_talkative       = -10
+npc_say_kill        = "Ha. You were no match for me, %s. Die!"
+npc_say_enemy       = "You have no business here, %s."

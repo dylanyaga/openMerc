@@ -91,7 +91,7 @@ TEST_CASE("#help: the list shows the commands one may use")
     auto said = [&](const char *line) {
         char buf[64];
         snprintf(buf, sizeof(buf), "%s", line);
-        c->say_count() = 0;
+        c->player.say_count = 0;
         capture_stderr([&] { c.command(buf); });
         return ear.text();
     };

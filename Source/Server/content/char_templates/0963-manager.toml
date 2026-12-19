@@ -75,16 +75,16 @@ y                   = 164
 dir                 = 2
 gold                = 3702
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 168734, 0, 0, 0, 0, 0, 0, 0, 0, 168731, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Me 1, Bank Robbers, 0!",
-  "Ahh, help, its a bank robbery!",
-  "Hello, %s. Use #deposit, #withdraw, #balance and #depot.",
-  "Noooo, %s just robbed the bank! Curse him!",
-  "Skeletor, hit 'em quick! Hit 'em with your beer tap!",
-  "",
-  "bank",
-  "Welcome to this small branch of the First Bank of Aston. Have a peachy day.",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [168734, 0, 0, 0]
+npc_rest_pos        = 168731
+npc_rest_dir        = 1
+npc_shout_code      = 3
+npc_say_kill        = "Me 1, Bank Robbers, 0!"
+npc_say_enemy       = "Ahh, help, its a bank robbery!"
+npc_say_greeting    = "Hello, %s. Use #deposit, #withdraw, #balance and #depot."
+npc_say_death       = "Noooo, %s just robbed the bank! Curse him!"
+npc_say_guard_shout = "Skeletor, hit 'em quick! Hit 'em with your beer tap!"
+npc_stop_keyword    = "bank"
+npc_stop_reply      = "Welcome to this small branch of the First Bank of Aston. Have a peachy day."
+state_talked_to     = [1, 0, 0, 0]

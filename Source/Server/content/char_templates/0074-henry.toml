@@ -76,16 +76,23 @@ dir                 = 1
 gold                = 14500
 item                = [63, 64, 65, 66, 67, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 32, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [63, 64, 65, 66, 67, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 524869, 0, 0, 0, 0, 0, 0, 0, 0, 525901, 2, 0, 526918, 522831, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "A robber! I'll kill you, %s.",
-  "The best steel armor in town! Come in, %s.",
-  "Skua!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [63, 64, 65, 66, 67, 68, 0, 0, 0, 0]
+npc_doors_to_close  = [524869, 0, 0, 0]
+npc_rest_pos        = 525901
+npc_rest_dir        = 2
+npc_lights_to_keep  = [526918, 522831, 0, 0]
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "A robber! I'll kill you, %s."
+npc_say_greeting    = "The best steel armor in town! Come in, %s."
+npc_say_death       = "Skua!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 63
+state_lab_number    = 64
+state_lab_exp       = 65
+state_spawned_by    = 63
+state_candle_day    = 63

@@ -160,8 +160,21 @@ Character Character::create(int temp, int withitems)
                 (c->kindred & KIN_MALE) ? "He" : "", (c->kindred & KIN_FEMALE) ? "She" : "",
                 (c->kindred & KIN_MONSTER) ? "It" : "");
 
-    for (m = 0; m < MAXCHDATA; m++) {
-        c->data[m] = 0;
+    /* the numbers start at 0; the texts (what an NPC says) stay as the template has them */
+    {
+        const char_layout::Player player = c->player;
+        const char_layout::Npc npc = c->npc;
+        int graves[40];
+
+        memcpy(graves, c->npc_state.graves_seen, sizeof(graves));
+        c->any = {};
+        c->player = {};
+        c->corpse = {};
+        c->npc = {};
+        c->npc_state = {};
+        char_layout::copy_texts(c->player, player);
+        char_layout::copy_texts(c->npc, npc);
+        memcpy(c->npc_state.graves_seen, graves, sizeof(graves));
     }
     c->attack_cn = 0;
     c->skill_nr = 0;
@@ -432,7 +445,7 @@ Npc Npc::spawn(int n, int drop)
         c->a_mana = RANDOM(8) * RANDOM(8) * RANDOM(8) * RANDOM(8) * 100;
     }
     c->dir = DX_DOWN;
-    c->awake() = minutes(1);
+    c->any.awake = minutes(1);
 
     chance = 25;
     if (!c->skill[SK_MEDIT][ST_BARE] && c->a_mana > 15 * 100) {

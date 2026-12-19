@@ -76,16 +76,14 @@ dir                 = 1
 gold                = 694
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 2
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 548349, 0, 0, 0, 0, 0, 0, 0, 0, 548343, 1, 0, 551420, 545276, 545267, 551411, 0, 0, 0, 0, 0, 0, 2, 1, 2, 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha. You were no match for me, %s. Die!",
-  "You have no business here, %s.",
-  "",
-  "Not me, %s. I don't have the ruby amulet!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 2
+npc_doors_to_close  = [548349, 0, 0, 0]
+npc_rest_pos        = 548343
+npc_rest_dir        = 1
+npc_lights_to_keep  = [551420, 545276, 545267, 551411]
+npc_attack_groups   = [1, 2, 0, 0]
+npc_death_talk      = 75
+npc_talkative       = -10
+npc_say_kill        = "Ha. You were no match for me, %s. Die!"
+npc_say_enemy       = "You have no business here, %s."
+npc_say_death       = "Not me, %s. I don't have the ruby amulet!"

@@ -106,7 +106,7 @@ void make_grave(int n, Rng &r)
     int body = free_char_slot();
     struct character &b = world.chars[body];
 
-    memset(&b, 0, sizeof(b));
+    b = {};
     b.used = USE_NONACTIVE;
     b.flags = CF_BODY;
     b.temp = n;
@@ -420,7 +420,7 @@ TEST_CASE("characterize: populate's character resets")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 4739291180640692659ULL);
+    CHECK(d.h == 15726314849493665571ULL);
 }
 
 TEST_CASE("characterize: populate's item resets")
@@ -458,7 +458,7 @@ TEST_CASE("characterize: populate's item resets")
     game().populator.reset_changed_items();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 16127875490413644309ULL);
+    CHECK(d.h == 3827425684478840413ULL);
 }
 
 TEST_CASE("characterize: populate's tick")
@@ -511,7 +511,7 @@ TEST_CASE("characterize: populate's tick")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 1318950185253347565ULL);
+    CHECK(d.h == 4138418711284693205ULL);
 }
 
 TEST_CASE("characterize: populate's reset of everything")
@@ -533,7 +533,7 @@ TEST_CASE("characterize: populate's reset of everything")
     game().populator.reset_all();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 3588695934799471266ULL);
+    CHECK(d.h == 11475417195540592338ULL);
 }
 
 TEST_CASE("characterize: populate's remove and populate")
@@ -564,7 +564,7 @@ TEST_CASE("characterize: populate's remove and populate")
     p.spell[2] = slot[2];
     p.depot[7] = slot[3];
     p.citem = slot[4];
-    p.companion() = npc;
+    p.player.companion = npc;
     p.attack_cn = npc;
     p.enemy[1] = npc;
     fx_add_effect(FX_DEATHMIST, 3, 300, 310, npc);
@@ -595,7 +595,7 @@ TEST_CASE("characterize: populate's remove and populate")
     game().populator.populate();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 17016918792597474726ULL);
+    CHECK(d.h == 5025847523864249078ULL);
 }
 
 TEST_CASE("characterize: populate's wipe")
@@ -607,7 +607,7 @@ TEST_CASE("characterize: populate's wipe")
     world.globals->uptime = 99;
     game().populator.wipe();
     fold_world(d);
-    CHECK(d.h == 4720289295260483529ULL);
+    CHECK(d.h == 143776793756731093ULL);
 }
 
 TEST_CASE("characterize: populate's skills and lights")
@@ -672,7 +672,7 @@ TEST_CASE("characterize: populate's skills and lights")
     game().populator.init_lights();
     fold_records(d, world.map);
     fold_log(d, file);
-    CHECK(d.h == 17196154138849931156ULL);
+    CHECK(d.h == 11300141991373538948ULL);
 }
 
 TEST_CASE("characterize: the time of day and the moon")
@@ -743,7 +743,7 @@ TEST_CASE("characterize: the daily jobs")
         memset(c.spell, 0, sizeof(c.spell));
         memset(c.depot, 0, sizeof(c.depot));
         c.citem = 0;
-        c.player = 0;
+        c.connection = 0;
         snprintf(c.name, sizeof(c.name), "Copy%d", cn);
         players.push_back(cn);
     }
@@ -763,7 +763,7 @@ TEST_CASE("characterize: the daily jobs")
             world.items[in].carried = cn;
             c.depot[10 + i] = in;
         }
-        c.bank() = (k % 2) ? r.range(0, 30) : r.range(100000, 2000000);
+        c.player.bank = (k % 2) ? r.range(0, 30) : r.range(100000, 2000000);
         int uniques = k % 4;
         for (int i = 0; i < uniques; i++) {
             for (int n = 0; n < 40; n++) {
@@ -812,5 +812,5 @@ TEST_CASE("characterize: the daily jobs")
     }
     fold_records(d, world.globals);
     fold_log(d, file);
-    CHECK(d.h == 12776457414834485680ULL);
+    CHECK(d.h == 7231051003619118928ULL);
 }

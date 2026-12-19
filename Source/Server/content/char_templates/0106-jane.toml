@@ -76,16 +76,13 @@ dir                 = 1
 gold                = 304
 item                = [131, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [51, 0, 53, 55, 0, 54, 56, 0, 28, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 476723, 2, 0, 485935, 485940, 467508, 467503, 0, 1, 0, 0, 0, 0, 7, 1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Simsalabim, you're dead.",
-  "Have you ever been spelled, %s?",
-  "How do you enjoy my labyrinth, little %s?",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 7
+npc_rest_pos        = 476723
+npc_rest_dir        = 2
+npc_lights_to_keep  = [485935, 485940, 467508, 467503]
+npc_attack_groups   = [1, 7, 0, 0]
+npc_talkative       = -10
+npc_say_kill        = "Simsalabim, you're dead."
+npc_say_enemy       = "Have you ever been spelled, %s?"
+npc_say_greeting    = "How do you enjoy my labyrinth, little %s?"
+state_talked_to     = [1, 0, 0, 0]

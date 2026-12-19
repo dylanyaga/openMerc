@@ -74,16 +74,15 @@ x                   = 542
 y                   = 509
 gold                = 1000
 worn                = [75, 0, 76, 79, 0, 78, 80, 0, 38, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 524828, 0, 0, 0, 0, 0, 0, 0, 0, 521758, 4, 5, 528925, 528933, 520741, 520733, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "I killed %s. He'll never attack you again, mistress",
-  "I'll teach you to attack my mistress, %s.",
-  "Welcome to the Cloth Armor Shop, %s.",
-  "",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [524828, 0, 0, 0]
+npc_rest_pos        = 521758
+npc_rest_dir        = 4
+npc_protect_template = 5
+npc_lights_to_keep  = [528925, 528933, 520741, 520733]
+npc_shout_code      = 3
+npc_say_kill        = "I killed %s. He'll never attack you again, mistress"
+npc_say_enemy       = "I'll teach you to attack my mistress, %s."
+npc_say_greeting    = "Welcome to the Cloth Armor Shop, %s."
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

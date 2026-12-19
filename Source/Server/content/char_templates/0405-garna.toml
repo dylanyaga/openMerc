@@ -76,16 +76,23 @@ dir                 = 1
 gold                = 2500
 item                = [91, 93, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 32, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [91, 93, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 424475, 0, 0, 0, 0, 0, 0, 0, 0, 423455, 2, 0, 426524, 422433, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "A robber! I'll kill you, %s.",
-  "Hello, %s! I pay good prices for spider's heads!",
-  "Avenge me, Skua!",
-  "GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [91, 93, 100, 0, 0, 0, 0, 0, 0, 0]
+npc_doors_to_close  = [424475, 0, 0, 0]
+npc_rest_pos        = 423455
+npc_rest_dir        = 2
+npc_lights_to_keep  = [426524, 422433, 0, 0]
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "A robber! I'll kill you, %s."
+npc_say_greeting    = "Hello, %s! I pay good prices for spider's heads!"
+npc_say_death       = "Avenge me, Skua!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 91
+state_lab_number    = 93
+state_lab_exp       = 100
+state_spawned_by    = 91
+state_candle_day    = 91

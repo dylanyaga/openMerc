@@ -76,16 +76,20 @@ dir                 = 1
 gold                = 9702
 item                = [63, 64, 65, 66, 67, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [63, 64, 65, 66, 67, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 56389, 0, 0, 0, 0, 0, 0, 0, 0, 56394, 2, 0, 59462, 59467, 53323, 53318, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "Die, robber!",
-  "May you pass the last gate, %s.",
-  "May Skua forgive thee, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [63, 64, 65, 66, 67, 68, 0, 0, 0, 0]
+npc_doors_to_close  = [56389, 0, 0, 0]
+npc_rest_pos        = 56394
+npc_rest_dir        = 2
+npc_lights_to_keep  = [59462, 59467, 53323, 53318]
+npc_talkative       = 1
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "Die, robber!"
+npc_say_greeting    = "May you pass the last gate, %s."
+npc_say_death       = "May Skua forgive thee, %s."
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 63
+state_lab_number    = 64
+state_lab_exp       = 65
+state_spawned_by    = 63
+state_candle_day    = 63

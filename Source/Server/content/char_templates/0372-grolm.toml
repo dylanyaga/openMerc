@@ -74,16 +74,14 @@ x                   = 802
 y                   = 800
 worn                = [0, 0, 0, 0, 0, 0, 0, 0, 502, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 41
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 820002, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1000, 1, 1000, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Urga! Har!",
-  "#16#Dusra gur. Hu-Har!",
-  "Uglar Gar!",
-  "Urrrgh!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1000
+npc_rest_pos        = 820002
+npc_rest_dir        = 1
+npc_attack_groups   = [1, 1000, 0, 0]
+npc_death_talk      = 25
+npc_help_group      = 1000
+npc_talkative       = -10
+npc_say_kill        = "Urga! Har!"
+npc_say_enemy       = "#16#Dusra gur. Hu-Har!"
+npc_say_greeting    = "Uglar Gar!"
+npc_say_death       = "Urrrgh!"

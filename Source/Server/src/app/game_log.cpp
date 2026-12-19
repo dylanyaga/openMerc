@@ -47,7 +47,7 @@ void chlog(int cn, const char *format, ...)
     char *usurp = NULL;
     unsigned long long unique;
 
-    nr = Character(cn)->player;
+    nr = Character(cn)->connection;
     if (nr < 1 || nr > MAXPLAYER) {
         nr = 0;
     }
@@ -64,7 +64,7 @@ void chlog(int cn, const char *format, ...)
 
     name = Character(cn)->name;
 
-    if ((co = Character(cn)->usurped_by()) && Character(co).sane() && Character(co).is_player()) {
+    if ((co = Character(cn)->any.usurped_by) && Character(co).sane() && Character(co).is_player()) {
         usurp = Character(co)->name;
     }
 
@@ -93,7 +93,7 @@ void plog(int nr, const char *format, ...)
     if (cn <= 0 || cn >= MAXCHARS) {
         cn = 0;
     }
-    if (Character(cn)->player != nr) {
+    if (Character(cn)->connection != nr) {
         cn = 0;
     }
     if (cn) {

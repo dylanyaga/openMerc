@@ -76,16 +76,11 @@ y                   = 378
 dir                 = 1
 worn                = [0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 5
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 387529, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "You'll be a nice skeleton!",
-  "Die, %s.",
-  "",
-  "Not again!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 27
+npc_rest_pos        = 387529
+npc_rest_dir        = 1
+npc_attack_groups   = [27, 0, 0, 0]
+npc_talkative       = -10
+npc_say_kill        = "You'll be a nice skeleton!"
+npc_say_enemy       = "Die, %s."
+npc_say_death       = "Not again!"

@@ -205,11 +205,11 @@ TEST_CASE("characterize: spider webs and green balls bring their guards back")
             int kind = r.next(4), co = npcs[r.next((int)npcs.size())];
             nest->data[n] = kind == 0 ? 0u : (unsigned int)co;
             if (kind == 1) {
-                world.chars[co].data[0] = nest.nr();
+                world.chars[co].npc_state.spawned_by = nest.nr();
             } else if (kind == 2) {
-                world.chars[co].data[0] = nest.nr() + 1;
+                world.chars[co].npc_state.spawned_by = nest.nr() + 1;
             } else if (kind == 3) {
-                world.chars[co].data[0] = nest.nr();
+                world.chars[co].npc_state.spawned_by = nest.nr();
                 world.chars[co].flags |= CF_BODY;
             }
         }
@@ -237,7 +237,7 @@ TEST_CASE("characterize: spider webs and green balls bring their guards back")
         if (world.chars[n].used != used_before[n]) {
             d.add(n);
             d.add(world.chars[n].temp);
-            d.add(world.chars[n].data[0]);
+            d.add(world.chars[n].npc_state.spawned_by);
             d.add(world.chars[n].x);
             d.add(world.chars[n].y);
         }

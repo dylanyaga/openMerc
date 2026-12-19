@@ -76,16 +76,14 @@ dir                 = 1
 gold                = 115
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 32, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 32
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 439860, 0, 0, 0, 0, 0, 0, 0, 0, 439862, 2, 0, 440885, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 1, 19, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Another one bites the dust. Yeah.",
-  "Gonna earn my pay now!",
-  "",
-  "Arrgh! May the Purple One curse you, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 19
+npc_doors_to_close  = [439860, 0, 0, 0]
+npc_rest_pos        = 439862
+npc_rest_dir        = 2
+npc_lights_to_keep  = [440885, 0, 0, 0]
+npc_attack_groups   = [1, 19, 0, 0]
+npc_death_talk      = 25
+npc_talkative       = -10
+npc_say_kill        = "Another one bites the dust. Yeah."
+npc_say_enemy       = "Gonna earn my pay now!"
+npc_say_death       = "Arrgh! May the Purple One curse you, %s."

@@ -42,8 +42,8 @@ void BankTransfer::run(Character cn, int g, int s) const
 
     cn.update();
 
-    cn.log(1, "You %s %dG %dS; your new balance is %dG %dS.\n", verb, v / 100, v % 100, cn->bank() / 100,
-           cn->bank() % 100);
+    cn.log(1, "You %s %dG %dS; your new balance is %dG %dS.\n", verb, v / 100, v % 100, cn->player.bank / 100,
+           cn->player.bank % 100);
 }
 
 void do_emote(Character cn, char *text)
@@ -75,7 +75,7 @@ void do_ignore(Character cn, char *name, int flag)
     int n, co;
 
     auto list = [&](int i) -> int & {
-        return flag ? cn->hard_ignored(i) : cn->ignored(i);
+        return flag ? cn->player.hard_ignored[i] : cn->player.ignored[i];
     };
 
     if (name[0] == 0) {

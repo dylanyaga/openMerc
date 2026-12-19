@@ -454,23 +454,23 @@ bool Riddles::hear(Character speaker, const char *text)
     }
 
     // does the riddler exist?
-    riddler = speaker->riddler();
+    riddler = speaker->player.riddler;
     if (!(Character(riddler).sane() && !Character(riddler).is_player())) {
-        speaker->riddler() = 0;
+        speaker->player.riddler = 0;
         return false;
     }
 
     // is the riddler a certified riddler?
-    ar = Character(riddler)->know_area(); // area of knowledge
+    ar = Character(riddler)->npc.know_area; // area of knowledge
     if ((ar < RIDDLE_MIN_AREA) || (ar > RIDDLE_MAX_AREA)) {
-        speaker->riddler() = 0;
+        speaker->player.riddler = 0;
         return false;
     }
 
     // does the riddler remember the guesser?
     idx = ar - RIDDLE_MIN_AREA;
     if (guesser_[idx] != speaker.nr()) {
-        speaker->riddler() = 0;
+        speaker->player.riddler = 0;
         return false;
     }
 
@@ -510,7 +510,7 @@ bool Riddles::hear(Character speaker, const char *text)
                                  speaker->name);
         if (speaker.transfer_to(destinations[idx].x, destinations[idx].y)) {
             guesser_[idx] = 0;
-            speaker->riddler() = 0;
+            speaker->player.riddler = 0;
         } else {
             Character(riddler).speak("Oops! Something went wrong. Please try again a bit later.\n");
         }
@@ -524,7 +524,7 @@ bool Riddles::hear(Character speaker, const char *text)
             Character(riddler).speak(
                     "Sorry, that's not right. Now you'll have to bring me the book again to start over!\n");
             guesser_[idx] = 0;
-            speaker->riddler() = 0;
+            speaker->player.riddler = 0;
         }
         return false;
     }
@@ -540,7 +540,7 @@ void Riddles::pose(Character riddler_ch, Character guesser_ch)
     const char *question;
     const char *p, *q;
 
-    idx = Character(riddler)->know_area() - RIDDLE_MIN_AREA;
+    idx = Character(riddler)->npc.know_area - RIDDLE_MIN_AREA;
     rno = 1 + RANDOM(MAX_RIDDLES);
     question = riddles[idx][rno - 1].question;
     guesser_[idx] = co;
@@ -556,17 +556,17 @@ void Riddles::pose(Character riddler_ch, Character guesser_ch)
         }
         Character(riddler).speak("%-.*s", (int)(q - p), p);
     }
-    Character(co)->riddler() = riddler;
+    Character(co)->player.riddler = riddler;
 }
 
 Character Riddles::guesser(Character riddler) const
 {
-    return Character(guesser_[riddler->know_area() - RIDDLE_MIN_AREA]);
+    return Character(guesser_[riddler->npc.know_area - RIDDLE_MIN_AREA]);
 }
 
 void Riddles::count_down(Character riddler)
 {
-    int area = riddler->know_area();
+    int area = riddler->npc.know_area;
 
     if (area < RIDDLE_MIN_AREA || area > RIDDLE_MAX_AREA) {
         return;
@@ -579,7 +579,7 @@ void Riddles::count_down(Character riddler)
             // Guesser forgets riddler
             Character guesser(guesser_[idx]);
             if (guesser.sane() && guesser.is_player()) {
-                guesser->riddler() = 0;
+                guesser->player.riddler = 0;
             }
             guesser_[idx] = 0;
             riddler.log(1, "%s tells you: Too late! Too late! Try again some time.\n", riddler->name);

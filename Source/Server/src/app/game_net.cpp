@@ -98,6 +98,6 @@ int csend(int nr, unsigned char *buf, int len)
 
 Connection *Player::session() const
 {
-    int nr = rec().player;
+    int nr = rec().connection;
     return nr > 0 && nr < MAXPLAYER ? &game().net.connection(nr) : nullptr;
 }

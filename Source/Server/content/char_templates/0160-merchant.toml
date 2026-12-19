@@ -76,16 +76,21 @@ dir                 = 1
 gold                = 96302
 item                = [28, 32, 36, 29, 33, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [28, 32, 36, 29, 33, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 208968, 0, 0, 0, 0, 0, 0, 0, 0, 213061, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 225, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "Die, robber!",
-  "Hello, %s! I will give you my key to the second door to Gorge III for a Potion of Superior Agility.",
-  "May Skua forgive thee, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [28, 32, 36, 29, 33, 37, 0, 0, 0, 0]
+npc_doors_to_close  = [208968, 0, 0, 0]
+npc_rest_pos        = 213061
+npc_rest_dir        = 3
+npc_want_item       = 224
+npc_give_item       = 225
+npc_talkative       = 1
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "Die, robber!"
+npc_say_greeting    = "Hello, %s! I will give you my key to the second door to Gorge III for a Potion of Superior Agility."
+npc_say_death       = "May Skua forgive thee, %s."
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 28
+state_lab_number    = 32
+state_lab_exp       = 36
+state_spawned_by    = 28
+state_candle_day    = 28

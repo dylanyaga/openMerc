@@ -81,13 +81,13 @@ void Character::log_text(int font, const char *text) const
 {
     int n, len, pnr;
 
-    pnr = rec().player;
+    pnr = rec().connection;
     if (pnr < 1 || pnr >= MAXPLAYER) {
         return;
     }
 
     if (game().net.connection(pnr).usnr != (unsigned int)nr()) {
-        rec().player = 0;
+        rec().connection = 0;
         return;
     }
 
@@ -110,7 +110,7 @@ void Character::log(int font, const char *format, ...) const
     va_list args;
     char buf[1024];
 
-    if (!rec().player && rec().temp != CT_LGUARD) {
+    if (!rec().connection && rec().temp != CT_LGUARD) {
         return;
     }
 
@@ -139,7 +139,7 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
     switch (type) {
     case NT_GOTHIT:
     case NT_GOTMISS:
-        if (!rec().attack_cn && !rec().dont_fight_back() && // fightback
+        if (!rec().attack_cn && !rec().player.dont_fight_back && // fightback
             rec().misc_action != DR_GIVE) {
             rec().attack_cn = dat1;
         }
@@ -152,21 +152,21 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
    so that they can come to the shouter's rescue or something. */
 void Npc::call_for_help() const
 {
-    const int type = NT_SHOUT, dat1 = nr(), dat2 = rec().shout_code(), dat3 = x(), dat4 = y();
+    const int type = NT_SHOUT, dat1 = nr(), dat2 = rec().npc.shout_code, dat3 = x(), dat4 = y();
     int dist;
     int best[3] = {99, 99, 99};
     Character bestn[3];
     unsigned long long prof;
 
     prof = game().profiler.start();
-    if (rec().shout_code() == 3) {
+    if (rec().npc.shout_code == 3) {
         for (int n = 1; n < MAXCHARS; n++) {
             Character co(n);
             if (!(co == *this) && co->used == USE_ACTIVE && !co.has(CF_BODY)) {
                 if (co.is_played()) {
                     continue;
                 }
-                if (co->help_code() != rec().shout_code()) {
+                if (co->npc.help_code != rec().npc.shout_code) {
                     continue;
                 }
                 dist = abs(x() - co.x()) + abs(y() - co.y());
@@ -205,7 +205,7 @@ void Npc::call_for_help() const
                 if (co.is_played()) {
                     continue;
                 }
-                if (co->help_code() != rec().shout_code()) {
+                if (co->npc.help_code != rec().npc.shout_code) {
                     continue;
                 }
                 co.notify(type, dat1, dat2, dat3, dat4);
@@ -236,7 +236,7 @@ void Map::area_log(Character skip1, Character skip2, int xs, int ys, int font, c
             Character cc = Tile(x + m).character();
             if (cc) {
                 if (!(cc == skip1) && !(cc == skip2)) {
-                    if (!cc->player && cc->temp != CT_LGUARD) {
+                    if (!cc->connection && cc->temp != CT_LGUARD) {
                         continue;
                     }
                     cc.log_text(font, buf);
@@ -262,7 +262,7 @@ void Map::area_emote(Character speaker, int xs, int ys, int font, const char *te
         m = y * MAPX;
         for (x = max(0, xs - 12); x < min(MAPX, xs + 13); x++) {
             Character cc = Tile(x + m).character();
-            if (!cc || (!cc->player && cc->temp != CT_LGUARD) || hard_ignored(speaker, cc)) {
+            if (!cc || (!cc->connection && cc->temp != CT_LGUARD) || hard_ignored(speaker, cc)) {
                 continue;
             }
             cc.log_text(font, text);
@@ -340,7 +340,7 @@ void Map::area_sound(Character skip1, Character skip2, int xs, int ys, int nr) c
             Character cc = Tile(x + m).character();
             if (cc) {
                 if (!(cc == skip1) && !(cc == skip2)) {
-                    if (!cc->player) {
+                    if (!cc->connection) {
                         continue;
                     }
                     s = ys - y + xs - x;
@@ -418,7 +418,7 @@ void tell_players(bool (*hears)(Character c), int font, const char *text)
 {
     for (int n = 1; n < MAXCHARS; n++) {
         Character c(n);
-        if (c->player && hears(c)) {
+        if (c->connection && hears(c)) {
             c.log_text(font, text);
         }
     }
@@ -473,7 +473,7 @@ void Announcer::admins(Character source, const char *format, ...) const
     for (int n = 1; n < MAXCHARS; n++) {
         Character c(n);
         /* various tests to exclude listeners */
-        if (!c->player) {
+        if (!c->connection) {
             continue; // not a player
         }
         if (!c.has(CF_STAFF | CF_IMP | CF_USURP)) {
@@ -507,7 +507,7 @@ static void to_players(Character source, Character author, int font, const char 
     for (int n = 1; n < MAXCHARS; n++) {
         Character c(n);
         /* various tests to exclude listeners */
-        if (!c->player && c->temp != CT_LGUARD) {
+        if (!c->connection && c->temp != CT_LGUARD) {
             continue; // not a player
         }
         if (source.has(CF_INVISIBLE | CF_NOWHO) && // privacy wanted

@@ -75,16 +75,22 @@ dir                 = 1
 gold                = 1200000
 item                = [76, 77, 80, 75, 79, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [75, 0, 76, 79, 0, 78, 80, 0, 38, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [80, 79, 78, 75, 76, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 510497, 0, 0, 0, 0, 0, 0, 0, 0, 512549, 2, 0, 515613, 515621, 511525, 511517, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha! Only a dead robber is a good robber!",
-  "Die, robber!",
-  "Greetings, %s.",
-  "Skua! Avenge me!",
-  "Guards! I'm under attack! GUARDS!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [80, 79, 78, 75, 76, 77, 0, 0, 0, 0]
+npc_doors_to_close  = [510497, 0, 0, 0]
+npc_rest_pos        = 512549
+npc_rest_dir        = 2
+npc_lights_to_keep  = [515613, 515621, 511525, 511517]
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha! Only a dead robber is a good robber!"
+npc_say_enemy       = "Die, robber!"
+npc_say_greeting    = "Greetings, %s."
+npc_say_death       = "Skua! Avenge me!"
+npc_say_guard_shout = "Guards! I'm under attack! GUARDS!"
+state_lab_player    = 80
+state_lab_number    = 79
+state_lab_exp       = 78
+state_spawned_by    = 80
+state_candle_day    = 80

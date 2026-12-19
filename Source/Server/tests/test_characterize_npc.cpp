@@ -98,7 +98,7 @@ void run_ticks(const std::vector<int> &who, int n)
                 continue;
             }
             if (!(world.chars[cn].flags & CF_PLAYER)) {
-                world.chars[cn].awake() = TICKS * 60;
+                world.chars[cn].any.awake = TICKS * 60;
             }
             Character(cn).act();
             Character(cn).regenerate();
@@ -119,7 +119,7 @@ std::vector<int> templates_with(int slot, int value)
 {
     std::vector<int> out;
     for (int t = 1; t < MAXTCHARS; t++) {
-        if (world.char_templates[t].used != USE_EMPTY && world.char_templates[t].data[slot] == value) {
+        if (world.char_templates[t].used != USE_EMPTY && get_old_slot(world.char_templates[t], 'n', slot) == value) {
             out.push_back(t);
         }
     }
@@ -188,38 +188,38 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
     /* what it says, made visible: most NPCs have no texts */
     if (r.next(4)) {
         for (int k = 0; k < 10; k++) {
-            if (!n.text[k][0]) {
-                snprintf(n.text[k], sizeof(n.text[k]), "Text %d to %%s.", k);
+            if (!npc_text(n, k)[0]) {
+                snprintf(npc_text(n, k), 160, "Text %d to %%s.", k);
             }
         }
     }
-    bool warns = n.special_sub() == NSS_UNIQUEWARN;
+    bool warns = n.npc.special_sub == NSS_UNIQUEWARN;
     if (warns || r.next(2)) { /* talks to whoever comes: the player hasn't been greeted yet */
-        n.talked_to(0) = other;
+        n.npc_state.talked_to[0] = other;
         for (int k = 1; k < 4; k++) {
-            n.talked_to(k) = 0;
+            n.npc_state.talked_to[k] = 0;
         }
     }
     n.flags = (n.flags & ~CF_SHUTUP) | (r.next(8) == 0 ? CF_SHUTUP : 0);
     if (r.next(3) == 0) { /* a kill list, maybe with the player on it */
         for (int k = CHD_ENEMY1ST; k <= CHD_ENEMYZZZ; k++) {
-            n.data[k] = r.next(3) ? 0 : r.range(1, MAXCHARS - 1) | (r.range(0, 3) << 16);
+            n.npc_state.enemies[k - CHD_ENEMY1ST] = r.next(3) ? 0 : r.range(1, MAXCHARS - 1) | (r.range(0, 3) << 16);
         }
         if (r.next(2)) {
-            n.data[CHD_ENEMY1ST + r.next(12)] = pa | (Character(pa).identity() << 16);
+            n.npc_state.enemies[r.next(12)] = pa | (Character(pa).identity() << 16);
         }
     }
 
     if (r.next(3) == 0) { /* shouts for help when hurt */
-        n.shout_code() = r.range(1, 3);
-        n.shout_time() = 0;
+        n.npc.shout_code = r.range(1, 3);
+        n.npc_state.shout_time = 0;
     }
     if (r.next(3) == 0) {
         n.a_hp = n.hp[ST_TOTAL] * r.range(200, 1000);
     }
     if (warns || r.next(2)) {
         carry_uniques(r, pa, uniques, warns ? 1 + r.next(3) : r.next(4));
-        n.greet_time2() = 0;
+        n.npc_state.greet_time2 = 0;
     }
 
     /* the player walks about near it */
@@ -231,7 +231,7 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
 
     for (int type : messages) {
         int dat1 = r.next(6) ? pa : other;
-        int dat2 = type == NT_SHOUT && r.next(2) ? (int)n.help_code() : r.range(0, 40);
+        int dat2 = type == NT_SHOUT && r.next(2) ? (int)n.npc.help_code : r.range(0, 40);
         if (type == NT_SEEHIT || type == NT_SEEMISS || type == NT_SEEKILL) {
             dat2 = r.next(2) ? npc : pa;
         }
@@ -248,7 +248,7 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
         if (world.chars[pa].citem) {
             break;
         }
-        int temp = k == 0 ? (int)n.want_item() : k == 1 ? 1 + r.next(200) : 0;
+        int temp = k == 0 ? (int)n.npc.want_item : k == 1 ? 1 + r.next(200) : 0;
         if (k < 2 && (temp <= 0 || temp >= MAXTITEM || world.item_templates[temp].used == USE_EMPTY)) {
             continue;
         }
@@ -307,11 +307,11 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
    them, close to npc or farther away */
 void group_scene(Digest &d, Rng &r, int npc, int pa, Listener &l)
 {
-    int group = world.chars[npc].group();
+    int group = world.chars[npc].any.group;
     std::vector<int> scene = {npc, pa};
     for (int cn = 1; cn < MAXCHARS && scene.size() < 6; cn++) {
-        if (cn != npc && world.chars[cn].used == USE_ACTIVE && is_npc(cn) && world.chars[cn].group() == group &&
-            !world.chars[cn].special()) {
+        if (cn != npc && world.chars[cn].used == USE_ACTIVE && is_npc(cn) && world.chars[cn].any.group == group &&
+            !world.chars[cn].npc.special) {
             scene.push_back(cn);
         }
     }
@@ -370,7 +370,7 @@ TEST_CASE("characterize: generic NPCs: ticks, messages, gifts, shouts and fights
             exercise(d, r, npcs[i], litan, dorun, l, uniques);
         }
     });
-    CHECK(d.h == 2545396043515876096ULL);
+    CHECK(d.h == 8135908046584880288ULL);
 }
 
 TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in a crowd")
@@ -405,7 +405,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
         l.attach(litan);
         std::vector<int> spawned;
         for (int t : temps) {
-            int copies = world.char_templates[t].special_sub() == NSS_UNIQUEWARN ? 5 : 2;
+            int copies = world.char_templates[t].npc.special_sub == NSS_UNIQUEWARN ? 5 : 2;
             for (int k = 0; k < copies; k++) {
                 Npc npc = Npc::spawn(t, 0);
                 if (!npc) {
@@ -420,7 +420,8 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
 
         /* the special brains among their own group */
         for (int cn : spawned) {
-            if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & CF_BODY) && world.chars[cn].special()) {
+            if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & CF_BODY) &&
+                world.chars[cn].npc.special) {
                 d.add(cn);
                 group_scene(d, r, cn, litan, l);
             }
@@ -433,9 +434,9 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             lift(litan);
             stand(litan, 300 + 20 * k, 300);
             stand(gc.nr(), 302 + 20 * k, 300);
-            gc->master() = litan;
-            gc->talkative() = k & 1 ? -10 : -11;
-            gc->no_see_master_time() = world.globals->ticker + TICKS * 60;
+            gc->npc_state.master = litan;
+            gc->npc.talkative = k & 1 ? -10 : -11;
+            gc->npc_state.no_see_master_time = world.globals->ticker + TICKS * 60;
             exercise(d, r, gc.nr(), litan, dorun, l, uniques);
             spawned.push_back(gc.nr());
         }
@@ -470,7 +471,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 11912269120151993060ULL);
+    CHECK(d.h == 3604564982469963276ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")
@@ -499,9 +500,9 @@ TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are l
                 stand(litan, world.chars[npc].x + 1, world.chars[npc].y);
                 light_around(world.chars[npc].x, world.chars[npc].y, 200);
                 if (k < 3) {
-                    world.chars[npc].special() = k == 0 ? 4 : k == 1 ? 99 : -1;
+                    world.chars[npc].npc.special = k == 0 ? 4 : k == 1 ? 99 : -1;
                 } else {
-                    world.chars[npc].special_sub() = k == 3 ? 6 : k == 4 ? 77 : -2;
+                    world.chars[npc].npc.special_sub = k == 3 ? 6 : k == 4 ? 77 : -2;
                 }
                 run_ticks(both, 20);
                 for (int type : messages) {
@@ -524,7 +525,7 @@ TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are l
     d.add(unknown_msg);
     CHECK(unknown_special == 224);
     CHECK(unknown_msg == 6);
-    CHECK(d.h == 2563074023481702496ULL);
+    CHECK(d.h == 18000446580743608500ULL);
 }
 
 /* ---- the brains branch by branch: each probe sets up one branch's state
@@ -617,15 +618,15 @@ void calm(int cn)
                      (int)CHD_MASTER, (int)NPD_FRIENDHURT, (int)NPD_FOLLOW, (int)NPD_DAYLIGHT, (int)NPD_SPECIALSUB,
                      (int)NPD_SHOUTTIME, (int)NPD_SHOUTPOS, (int)NPD_ENEMYPOSTIME, (int)NPD_PATROL1ST,
                      (int)NPD_RANDWALK, (int)NPD_RESTPOS, (int)CHD_QUEUEDSPELLS, (int)NPD_FRUST}) {
-        c.data[slot] = 0;
+        set_old_slot(c, 'n', slot, 0);
     }
-    for (int n = NPD_DOOR1ST; n <= NPD_DOORLAST; n++) {
-        c.data[n] = 0;
+    for (int n = 0; n < DOORS_TO_CLOSE; n++) {
+        c.npc.doors_to_close[n] = 0;
     }
-    for (int n = NPD_LIGHT1ST; n <= NPD_LIGHTLAST; n++) {
-        c.data[n] = 0;
+    for (int n = 0; n < LIGHTS_TO_KEEP; n++) {
+        c.npc.lights_to_keep[n] = 0;
     }
-    c.greet_time() = world.globals->ticker;
+    c.npc_state.greet_time = world.globals->ticker;
     c.attack_cn = 0;
     c.goto_x = c.goto_y = 0;
     c.misc_action = DR_IDLE;
@@ -689,7 +690,7 @@ void give_defense(Rng &r, int co)
     }
     c.armor = r.range(0, 80);
     c.flags = (c.flags & ~CF_STONED) | (r.next(10) == 0 ? CF_STONED : 0);
-    c.queued_spells() = r.next(3) ? 0 : r.next(512);
+    c.any.queued_spells = r.next(3) ? 0 : r.next(512);
     for (int k = r.next(4); k > 0; k--) {
         int in = new_item(r, r.next(8) ? npc_spells[r.next(10)] : 254, 0);
         world.items[in].power = r.range(0, 200);
@@ -748,16 +749,16 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
     int ticker = world.globals->ticker;
     switch (stage) {
     case 0: /* panic expiry, self-destruct */
-        c.invisible_attack() = r.next(3) == 0 ? 0 : r.next(2) ? ticker : ticker + r.range(-5, 5);
+        c.npc_state.invisible_attack = r.next(3) == 0 ? 0 : r.next(2) ? ticker : ticker + r.range(-5, 5);
         switch (r.next(4)) {
         case 0:
-            c.die_at() = ticker - r.range(1, 50);
+            c.npc.die_at = ticker - r.range(1, 50);
             break;
         case 1:
-            c.die_at() = r.range(1, TICKS * 60 * 15 - 1);
+            c.npc.die_at = r.range(1, TICKS * 60 * 15 - 1);
             break;
         case 2:
-            c.die_at() = ticker + r.range(1, 50);
+            c.npc.die_at = ticker + r.range(1, 50);
             break;
         default:
             break;
@@ -768,7 +769,7 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
         c.a_hp = c.hp[ST_TOTAL] * (r.next(3) ? r.range(100, 700) : 600);
         break;
     case 2: /* garbage in the hand and in the last backpack slot */
-        c.garbage() = r.range(1, 3);
+        c.npc.garbage = r.range(1, 3);
         for (int k = 0; k < 2; k++) {
             if (r.next(3)) {
                 int in = new_item(r, r.range(1, 3000),
@@ -792,21 +793,21 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
         }
         break;
     case 4: /* endurance and mode */
-        c.job_priority() = r.range(0, 3);
+        c.npc_state.job_priority = r.range(0, 3);
         c.a_end = r.next(2) ? r.range(9000, 11000) : r.range(0, 40000);
         c.mode = r.range(0, 2);
         break;
     case 5: /* make light in the dark */
         give_magic(r, cn, r.next(2));
-        c.make_light() = r.range(0, 3);
-        c.job_priority() = r.range(0, 2);
+        c.npc.make_light = r.range(0, 3);
+        c.npc_state.job_priority = r.range(0, 2);
         light_around(c.x, c.y, r.next(2) ? r.range(15, 25) : r.range(0, 200));
         world.globals->dlight = r.next(2) ? r.range(0, 30) : 255;
         break;
     case 6: /* our master is hurt */
         give_magic(r, cn, true);
         if (co) {
-            c.master() = co;
+            c.npc_state.master = co;
             world.chars[co].a_hp = world.chars[co].hp[ST_TOTAL] * (r.next(3) ? r.range(100, 800) : 600);
             give_defense(r, co);
         }
@@ -817,7 +818,7 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
             c.a_mana = r.range(100000, 300000);
         }
         if (co) {
-            c.friend_hurt() = co;
+            c.npc_state.friend_hurt = co;
             world.chars[co].attack_cn = r.next(4) ? cc : 0;
             world.chars[co].a_hp = world.chars[co].hp[ST_TOTAL] * (r.next(3)   ? r.range(300, 900)
                                                                    : r.next(2) ? 600
@@ -844,7 +845,7 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
         give_magic(r, cn, true);
         c.attack_cn = r.next(5) ? cc : 0;
         if (!c.attack_cn || r.next(4) == 0) {
-            c.invisible_attack() = ticker + r.range(1, 100);
+            c.npc_state.invisible_attack = ticker + r.range(1, 100);
         }
         for (int k = r.next(3); k > 0; k--) {
             Item pot = Item::create(r.next(2) ? IT_GREENLINGESSENCE : IT_RATLINGESSENCE);
@@ -853,8 +854,8 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
                 c.item[r.next(38)] = pot.nr();
             }
         }
-        c.stun_time() = ticker + r.range(-50, 50);
-        c.ghost_time() = ticker - r.range(0, TICKS * 20);
+        c.npc_state.stun_time = ticker + r.range(-50, 50);
+        c.npc_state.ghost_time = ticker - r.range(0, TICKS * 20);
         c.weapon = r.range(0, 80);
         c.a_hp = c.hp[ST_TOTAL] * (r.next(4) ? r.range(300, 1000) : 600);
         if (cc) {
@@ -862,7 +863,7 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
         }
         break;
     case 9: /* panic: walk somewhere */
-        c.invisible_attack() = ticker + r.range(1, 100);
+        c.npc_state.invisible_attack = ticker + r.range(1, 100);
         c.goto_x = r.next(3) ? 0 : c.x + 1;
         c.goto_y = c.y;
         break;
@@ -874,16 +875,16 @@ void set_high_stage(Rng &r, int stage, int cn, int co, int cc, int daylight_temp
                 lift(co);
                 stand(co, c.x + r.range(-2, 2), c.y + r.range(-4, 4));
             }
-            c.follow_target() = co;
+            c.npc_state.follow_target = co;
             c.attack_cn = r.next(6) ? 0 : cc;
         }
         break;
     case 11: /* lights by daylight */
     case 12: /* garbage on the ground, graves to put flowers on */
         if (stage == 11) {
-            c.daylight() = daylight_temp;
+            c.npc.daylight = daylight_temp;
         } else {
-            c.garbage() = r.range(1, 2);
+            c.npc.garbage = r.range(1, 2);
         }
         if (r.next(4) == 0) {
             c.misc_action = r.next(2) ? DR_USE : DR_PICKUP;
@@ -987,21 +988,22 @@ void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vecto
                 put_item(in, m);
                 c.dir = r.next(3) ? dirs[k][2] : r.range(1, 8);
                 if (r.next(5) == 0) {
-                    memmove(c.text[9] + sizeof(int), c.text[9], sizeof(c.text[9]) - sizeof(int));
-                    memcpy(c.text[9], &in, sizeof(int));
+                    memmove(c.npc_state.graves_seen + 1, c.npc_state.graves_seen,
+                            sizeof(c.npc_state.graves_seen) - sizeof(int));
+                    c.npc_state.graves_seen[0] = in;
                 }
             }
             light_around(c.x, c.y, 200);
         }
         break;
     case 1: /* someone shouted for help */
-        c.shout_time() = r.next(5) ? ticker - (r.next(3) ? r.range(0, TICKS * 130) : TICKS * 120) : 0;
-        c.shout_pos() = r.next(4) ? c.x + r.range(-10, 10) + (c.y + r.range(-10, 10)) * MAPX : 0;
+        c.npc_state.shout_time = r.next(5) ? ticker - (r.next(3) ? r.range(0, TICKS * 130) : TICKS * 120) : 0;
+        c.npc_state.shout_pos = r.next(4) ? c.x + r.range(-10, 10) + (c.y + r.range(-10, 10)) * MAPX : 0;
         break;
     case 2: /* the enemy's last known position */
-        c.enemy_pos_time() = r.next(5) ? ticker - r.range(0, TICKS * 35) : 0;
-        c.enemy_pos() = c.x + r.range(-10, 10) + (c.y + r.range(-10, 10)) * MAPX;
-        c.frustration() = r.range(0, 25);
+        c.npc_state.enemy_pos_time = r.next(5) ? ticker - r.range(0, TICKS * 35) : 0;
+        c.npc_state.enemy_pos = c.x + r.range(-10, 10) + (c.y + r.range(-10, 10)) * MAPX;
+        c.npc_state.frustration = r.range(0, 25);
         break;
     case 3: /* hurt: rest */
         c.a_hp = c.hp[ST_TOTAL] * r.range(500, 1000);
@@ -1013,7 +1015,7 @@ void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vecto
             if (stage == 5 && r.next(8) == 0) {
                 m = MAPX * MAPY + r.range(0, 5);
             }
-            c.data[(stage == 4 ? NPD_DOOR1ST : NPD_LIGHT1ST) + n] = m;
+            (stage == 4 ? c.npc.doors_to_close : c.npc.lights_to_keep)[n] = m;
             if (m && m < MAPX * MAPY && r.next(4)) {
                 int in = new_item(r, r.range(1, 3000), 0);
                 world.items[in].active = r.next(2) ? r.range(1, 100) : 0;
@@ -1035,24 +1037,25 @@ void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vecto
         break;
     case 6: /* patrol */
         for (int n = NPD_PATROL1ST; n <= NPD_PATROLLAST; n++) {
-            c.data[n] = n == NPD_PATROL1ST || r.next(3) ? c.x + r.range(-8, 8) + (c.y + r.range(-8, 8)) * MAPX : 0;
+            c.npc.patrol_stops[n - NPD_PATROL1ST] =
+                    n == NPD_PATROL1ST || r.next(3) ? c.x + r.range(-8, 8) + (c.y + r.range(-8, 8)) * MAPX : 0;
         }
-        c.next_stop() = r.range(8, 20);
-        c.rest_time() = ticker + r.range(-20, 20);
-        c.patrol_rest() = r.next(2) ? 0 : r.range(1, 100);
-        c.frustration() = r.range(0, 25);
+        c.npc_state.next_stop = r.range(-2, 10);
+        c.npc.rest_time = ticker + r.range(-20, 20);
+        c.npc.patrol_rest = r.next(2) ? 0 : r.range(1, 100);
+        c.npc_state.frustration = r.range(0, 25);
         if (r.next(3) == 0) { /* standing near the next stop */
-            int n = c.next_stop() >= 10 && c.next_stop() <= 18 ? c.next_stop() : 10;
-            c.data[n] = c.x + r.range(-3, 3) + (c.y + r.range(-2, 2)) * MAPX;
+            int n = c.npc_state.next_stop >= 0 && c.npc_state.next_stop < PATROL_STOPS ? c.npc_state.next_stop : 0;
+            c.npc.patrol_stops[n] = c.x + r.range(-3, 3) + (c.y + r.range(-2, 2)) * MAPX;
         }
         break;
     case 7: /* random walk */
-        c.random_walk() = r.range(1, 4);
-        c.elapsed() = r.range(-1, 2);
-        c.random_walk_distance() = r.next(2) ? 0 : r.range(1, 6);
-        c.rest_pos() = r.next(3) ? c.x + r.range(-12, 12) + (c.y + r.range(-12, 12)) * MAPX : 0;
+        c.npc.random_walk = r.range(1, 4);
+        c.npc_state.elapsed = r.range(-1, 2);
+        c.npc.random_walk_distance = r.next(2) ? 0 : r.range(1, 6);
+        c.npc.rest_pos = r.next(3) ? c.x + r.range(-12, 12) + (c.y + r.range(-12, 12)) * MAPX : 0;
         if (r.next(4) == 0) { /* the way back blocked */
-            int m = c.rest_pos();
+            int m = c.npc.rest_pos;
             for (int o : {0, 1, -1, MAPX, -MAPX}) {
                 if (m + o > 0 && m + o < MAPX * MAPY && r.next(2) && !world.map[m + o].it) {
                     put_item(new_item(r, r.range(1, 3000), IF_MOVEBLOCK), m + o);
@@ -1061,24 +1064,24 @@ void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vecto
         }
         break;
     case 8: /* the resting position and direction */
-        c.rest_pos() = r.next(4) ? c.x + c.y * MAPX : c.x + r.range(-3, 3) + (c.y + r.range(-3, 3)) * MAPX;
-        c.rest_dir() = r.range(0, 9);
+        c.npc.rest_pos = r.next(4) ? c.x + c.y * MAPX : c.x + r.range(-3, 3) + (c.y + r.range(-3, 3)) * MAPX;
+        c.npc.rest_dir = r.range(0, 9);
         c.dir = r.range(1, 8);
         break;
     case 9: /* greetings forgotten after five minutes */
-        c.greet_time() = ticker - (r.next(3) ? r.range(0, TICKS * 60 * 6) : TICKS * 60 * 5);
-        c.talked_to(0) = r.next(2) ? 0 : r.range(1, 3000);
+        c.npc_state.greet_time = ticker - (r.next(3) ? r.range(0, TICKS * 60 * 6) : TICKS * 60 * 5);
+        c.npc_state.talked_to[0] = r.next(2) ? 0 : r.range(1, 3000);
         for (int n = NPD_TALK1ST + 1; n <= NPD_TALKLAST; n++) {
-            c.data[n] = r.range(0, 3000);
+            c.npc_state.talked_to[n - NPD_TALK1ST] = r.range(0, 3000);
         }
         break;
     case 10: { /* Shiva's candles */
-        c.special_sub() = NSS_SHIVA;
+        c.npc.special_sub = NSS_SHIVA;
         c.mana[ST_TOTAL] = r.range(20, 120);
         c.a_mana = c.mana[ST_TOTAL] * (r.next(4) ? r.range(901, 1000) : r.range(500, 900));
         world.globals->mdtime = r.next(2) ? r.range(0, 2000) : r.range(2001, 28800);
         world.globals->mdday = r.range(1, 40);
-        c.data[0] = world.globals->mdday + r.range(-12, 3);
+        c.npc_state.candle_day = world.globals->mdday + r.range(-12, 3);
         static const int candles[][2] = {{446, 347}, {450, 351}, {457, 348}, {457, 340}, {449, 340}};
         for (const auto &p : candles) {
             int m = p[0] + p[1] * MAPX;
@@ -1096,19 +1099,19 @@ void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vecto
         /* how many of its monsters are about (respawning ones don't count): the world's are
            hidden for the probe, then up to 16 others join */
         for (int n = 1; n < MAXCHARS; n++) {
-            if (world.chars[n].used == USE_ACTIVE && world.chars[n].group() == 27 &&
+            if (world.chars[n].used == USE_ACTIVE && world.chars[n].any.group == 27 &&
                 !(world.chars[n].flags & (CF_BODY | CF_RESPAWN))) {
                 shiva_saved.push_back({n, 27});
-                world.chars[n].group() = 0;
+                world.chars[n].any.group = 0;
             }
         }
         int want = r.next(3) == 0 ? r.range(15, 16) : r.range(0, 14);
         for (int tries = 0; want > 0 && tries < 2000; tries++) {
             int x = pool[r.next((int)pool.size())];
             if (world.chars[x].used == USE_ACTIVE && x != cn &&
-                !(world.chars[x].flags & (CF_PLAYER | CF_BODY | CF_RESPAWN)) && world.chars[x].group() != 27) {
-                shiva_saved.push_back({x, (int)world.chars[x].group()});
-                world.chars[x].group() = 27;
+                !(world.chars[x].flags & (CF_PLAYER | CF_BODY | CF_RESPAWN)) && world.chars[x].any.group != 27) {
+                shiva_saved.push_back({x, (int)world.chars[x].any.group});
+                world.chars[x].any.group = 27;
                 want--;
             }
         }
@@ -1121,7 +1124,7 @@ std::vector<int> generic_npcs(void)
 {
     std::vector<int> out;
     for (int cn : chars_where(is_npc, 4000)) {
-        if (!world.chars[cn].special() && world.chars[cn].temp != CT_COMPANION && world.chars[cn].x > 20 &&
+        if (!world.chars[cn].npc.special && world.chars[cn].temp != CT_COMPANION && world.chars[cn].x > 20 &&
             world.chars[cn].y > 20 && world.chars[cn].x < MAPX - 20 && world.chars[cn].y < MAPY - 20) {
             out.push_back(cn);
         }
@@ -1153,8 +1156,8 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
     REQUIRE(npcs.size() > 300);
     int daylight_temp = 0;
     for (int cn = 1; cn < MAXCHARS && !daylight_temp; cn++) {
-        if (world.chars[cn].used == USE_ACTIVE && world.chars[cn].daylight()) {
-            daylight_temp = world.chars[cn].daylight();
+        if (world.chars[cn].used == USE_ACTIVE && world.chars[cn].npc.daylight) {
+            daylight_temp = world.chars[cn].npc.daylight;
         }
     }
     REQUIRE(daylight_temp);
@@ -1212,16 +1215,16 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             lift(litan);
             stand(litan, 300 + 6 * k, 320);
             stand(gc.nr(), 302 + 6 * k, 320);
-            gc->master() = k % 6 == 0 ? 0 : litan;
-            world.chars[litan].companion() = k % 3 == 1 ? 0 : gc.nr();
-            gc->no_see_master_time() = world.globals->ticker + r.range(-30, 30);
-            gc->die_at() = k % 4 == 3 ? world.globals->ticker + 100 : 0;
+            gc->npc_state.master = k % 6 == 0 ? 0 : litan;
+            world.chars[litan].player.companion = k % 3 == 1 ? 0 : gc.nr();
+            gc->npc_state.no_see_master_time = world.globals->ticker + r.range(-30, 30);
+            gc->npc.die_at = k % 4 == 3 ? world.globals->ticker + 100 : 0;
             d.add(npc_brain(0).high(gc.as_npc()));
             fold_probe(d, {gc.nr(), litan}, 302 + 6 * k, 320, l);
-            world.chars[litan].companion() = 0;
+            world.chars[litan].player.companion = 0;
         }
     });
-    CHECK(d.h == 18426942104128995072ULL);
+    CHECK(d.h == 5881138324023404463ULL);
 }
 
 TEST_CASE("characterize: the generic brain's low driver, branch by branch")
@@ -1262,7 +1265,7 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
             d.add(target);
             static const int actions[] = {ERR_SUCCESS, ERR_FAILED, 0};
             world.chars[cn].last_action = actions[r.next(3)];
-            world.chars[cn].frustration() = r.next(3) ? 0 : r.range(0, 25);
+            world.chars[cn].npc_state.frustration = r.next(3) ? 0 : r.range(0, 25);
             for (int stage = 0; stage < 11; stage++) {
                 if (stage == target || (stage > target && r.next(4) == 0)) {
                     set_low_stage(r, stage, cn, co, body, npcs);
@@ -1294,13 +1297,13 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
                 world.chars[cn].goto_x = 0;
             }
             for (auto it = shiva_saved.rbegin(); it != shiva_saved.rend(); ++it) {
-                world.chars[it->first].group() = it->second;
+                world.chars[it->first].any.group = it->second;
             }
             shiva_saved.clear();
         }
     });
     /* re-recorded when a full backpack stopped leaving a worn item in the hand as well */
-    CHECK(d.h == 16459848834683575911ULL);
+    CHECK(d.h == 16047703209369383758ULL);
 }
 
 TEST_CASE("characterize: the action drivers after the brain has decided")
@@ -1324,7 +1327,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
             if (as_player) { /* logged out in the test world: put him on the map first */
                 lift(dorun);
                 stand(dorun, world.chars[npcs[probe % npcs.size()]].x + 1, world.chars[npcs[probe % npcs.size()]].y);
-                world.chars[dorun].follow_suspend() =
+                world.chars[dorun].any.follow_suspend =
                         world.globals->ticker - (r.next(3) ? r.range(0, TICKS * 20) : TICKS * 15);
             }
             if (world.chars[cn].used != USE_ACTIVE || (world.chars[cn].flags & CF_BODY)) {
@@ -1340,7 +1343,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
             stand(litan, c.x + r.range(1, 2), c.y + r.range(-1, 1));
             int co = helper_near(r, npcs, cn, as_player ? r.range(2, 8) : r.range(1, 3));
             if (as_player) {
-                world.chars[dorun].following() = r.next(2) ? co : 0;
+                world.chars[dorun].any.following = r.next(2) ? co : 0;
             }
             static const int actions[] = {DR_IDLE, DR_DROP, DR_PICKUP,      DR_GIVE,       DR_USE,        DR_BOW,
                                           DR_WAVE, DR_TURN, DR_SINGLEBUILD, DR_AREABUILD1, DR_AREABUILD2, 99};
@@ -1407,9 +1410,9 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
                 world.chars[co].attack_cn = 0;
             }
         }
-        world.chars[dorun].following() = 0;
+        world.chars[dorun].any.following = 0;
     });
-    CHECK(d.h == 5094608334126292722ULL);
+    CHECK(d.h == 7682128227960916052ULL);
 }
 
 TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
@@ -1466,8 +1469,8 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             c.dir = r.range(1, 8);
             std::vector<int> who = {cn, litan};
             for (int n = 0; n < 20; n++) {
-                c.data[SR_SEEN1ST + n] = 0;
-                c.data[SR_SEENTIME1ST + n] = ticker - r.range(0, TICKS * 3);
+                c.npc_state.stunrun.seen[n] = 0;
+                c.npc_state.stunrun.seen_time[n] = ticker - r.range(0, TICKS * 3);
             }
             for (int k = r.next(6); k > 0; k--) {
                 int co;
@@ -1495,24 +1498,24 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
                     world.items[in].carried = co;
                     world.chars[co].spell[r.next(20)] = in;
                 }
-                c.data[SR_SEEN1ST + r.next(20)] = co;
+                c.npc_state.stunrun.seen[r.next(20)] = co;
                 if (r.next(3) == 0) {
                     int n = r.next(5);
-                    c.data[SR_HURT1ST + n] = co;
-                    c.data[SR_HURTTIME1ST + n] = ticker - r.range(0, TICKS * 3);
+                    c.npc_state.stunrun.hurt[n] = co;
+                    c.npc_state.stunrun.hurt_time[n] = ticker - r.range(0, TICKS * 3);
                 }
                 if (r.next(4) == 0) {
-                    c.data[SR_ATTACKER] = co;
-                    c.data[SR_ATTACKTIME] = ticker - r.range(0, TICKS * 3);
+                    c.npc_state.stunrun.attacker = co;
+                    c.npc_state.stunrun.attack_time = ticker - r.range(0, TICKS * 3);
                 }
                 who.push_back(co);
             }
             if (r.next(6) == 0) { /* attacked by someone it hasn't seen */
-                c.data[SR_ATTACKER] = litan;
+                c.npc_state.stunrun.attacker = litan;
             }
-            c.data[SR_STATE] = r.range(0, 2);
-            c.data[SR_HOMETIME] = r.next(4) == 0 ? 0 : ticker - r.range(0, TICKS * 60 * 70);
-            c.data[SR_SLOWTIME] = ticker - r.range(0, TICKS * 20);
+            c.npc_state.stunrun.state = r.range(0, 2);
+            c.npc_state.stunrun.home_time = r.next(4) == 0 ? 0 : ticker - r.range(0, TICKS * 60 * 70);
+            c.npc_state.stunrun.slow_time = ticker - r.range(0, TICKS * 20);
             if (r.next(3) == 0) {
                 c.citem = new_item(r, r.range(1, 3000), 0);
                 world.items[c.citem].carried = cn;
@@ -1550,8 +1553,8 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             lift(cn);
             stand(cn, p[0] + (r.next(2) ? r.range(-2, 2) : r.range(-10, 10)), p[1] + r.range(-2, 2));
             light_around(c.x, c.y, 200);
-            c.data[CA_STATE] = state;
-            c.data[CA_FAILEDMOVES] = r.range(0, 12);
+            c.npc_state.cityattack.state = state;
+            c.npc_state.cityattack.failed_moves = r.range(0, 12);
             world.globals->mdtime = r.next(2) ? 28800 * r.range(0, 2) + r.range(0, 25) : r.range(0, 28799);
             for (int n = 0; n < 20; n++) {
                 c.spell[n] = 0;
@@ -1564,8 +1567,8 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             int co = r.next(2) ? helper_near(r, npcs, cn, r.range(1, 3)) : 0;
             c.attack_cn = co;
             c.goto_x = 0;
-            c.stun_time() = world.globals->ticker + r.range(-50, 50);
-            c.ghost_time() = world.globals->ticker - r.range(0, TICKS * 20);
+            c.npc_state.stun_time = world.globals->ticker + r.range(-50, 50);
+            c.npc_state.ghost_time = world.globals->ticker - r.range(0, TICKS * 20);
             c.weapon = r.range(0, 80);
             std::vector<int> who = {cn, litan};
             if (co) {
@@ -1594,9 +1597,9 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             lift(litan);
             stand(litan, m.x() + 1, m.y());
             world.globals->ticker += r.range(1, 40);
-            m->data[MALTE_SAVER] = litan;
-            m->data[MALTE_STATE] = r.range(0, 7);
-            m->data[MALTE_TIMER] = world.globals->ticker + r.range(-20, 20);
+            m->npc_state.malte.saver = litan;
+            m->npc_state.malte.state = r.range(0, 7);
+            m->npc_state.malte.timer = world.globals->ticker + r.range(-20, 20);
             int x = m.x(), y = m.y();
             for (int k = 0; k < 3; k++) {
                 if (m->used != USE_ACTIVE) {
@@ -1629,8 +1632,8 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
                 int kind = full ? 1 + r.next(5) : r.next(6);
                 if (kind == 0) {
                     c.item[n] = 0;
-                } else if (kind == 1 && c.data[r.next(10)]) {
-                    int temp = c.data[r.next(10)];
+                } else if (kind == 1 && c.npc.sale[r.next(10)]) {
+                    int temp = c.npc.sale[r.next(10)];
                     if (temp > 0 && temp < MAXTITEM && world.item_templates[temp].used != USE_EMPTY) {
                         Item it = Item::create(temp);
                         if (it) {
@@ -1659,7 +1662,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
         }
     });
-    CHECK(d.h == 341560295448240212ULL);
+    CHECK(d.h == 238015128756557118ULL);
 }
 
 TEST_CASE("characterize: the generic brain's message handlers, case by case")
@@ -1676,7 +1679,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
     REQUIRE(npcs.size() > 300);
     std::vector<int> uniques = unique_templates();
     REQUIRE(uniques.size() > 10);
-    const int black_candle = world.char_templates[CT_CANDLEGUARD].want_item();
+    const int black_candle = world.char_templates[CT_CANDLEGUARD].npc.want_item;
     REQUIRE(black_candle);
     static const int types[] = {NT_GOTHIT, NT_GOTMISS, NT_DIDHIT, NT_DIDMISS, NT_DIDKILL, NT_GOTEXP, NT_SEEKILL,
                                 NT_SEEHIT, NT_SEEMISS, NT_GIVE,   NT_SEE,     NT_DIED,    NT_SHOUT,  NT_HITME};
@@ -1697,7 +1700,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             world.globals->ticker += r.range(1, 40);
             int ticker = world.globals->ticker;
             light_around(c.x, c.y, r.next(8) ? 200 : 0);
-            c.awake() = r.next(6) ? TICKS * 60 : 0;
+            c.any.awake = r.next(6) ? TICKS * 60 : 0;
             world.globals->flags = (world.globals->flags & ~GF_CLOSEENEMY) | (r.next(2) ? GF_CLOSEENEMY : 0);
 
             /* the other side: a player or another NPC, the third party another NPC */
@@ -1726,18 +1729,18 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             if (cc) {
                 world.chars[cc].alignment = world.chars[co].alignment + 50 + r.range(-2, 2);
             }
-            c.group() = r.next(6) == 0 ? (int)world.chars[co].group() : r.next(4) == 0 ? 1 : r.range(2, 40);
+            c.any.group = r.next(6) == 0 ? (int)world.chars[co].any.group : r.next(4) == 0 ? 1 : r.range(2, 40);
             if (r.next(6) == 0) {
-                world.chars[co].group() = r.next(2) ? 0x10000 + r.range(1, 100) : 27;
+                world.chars[co].any.group = r.next(2) ? 0x10000 + r.range(1, 100) : 27;
             }
             c.points_tot = r.range(0, 100000);
             world.chars[co].points_tot = r.next(2) ? r.range(0, 100000) : (c.points_tot + 500) * 25 + r.range(-2, 2);
             if (r.next(3) == 0) { /* a kill list, maybe with co on it */
                 for (int k = CHD_ENEMY1ST; k <= CHD_ENEMYZZZ; k++) {
-                    c.data[k] = r.next(2) ? 0 : r.range(1, MAXCHARS - 1);
+                    c.npc_state.enemies[k - CHD_ENEMY1ST] = r.next(2) ? 0 : r.range(1, MAXCHARS - 1);
                 }
                 if (r.next(2)) {
-                    c.data[CHD_ENEMY1ST + r.next(12)] = co | (Character(co).identity() << 16);
+                    c.npc_state.enemies[r.next(12)] = co | (Character(co).identity() << 16);
                 }
             }
             if (r.next(3) == 0) {
@@ -1751,8 +1754,8 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
             if (r.next(4) == 0) {
                 for (int k = 0; k < 10; k++) {
-                    if (!c.text[k][0]) {
-                        snprintf(c.text[k], sizeof(c.text[k]), "Text %d to %%s.", k);
+                    if (!npc_text(c, k)[0]) {
+                        snprintf(npc_text(c, k), 160, "Text %d to %%s.", k);
                     }
                 }
             }
@@ -1769,15 +1772,15 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
                 c.a_hp = c.hp[ST_TOTAL] * r.range(300, 1000);
                 c.mana[ST_TOTAL] = r.range(20, 120);
                 c.a_mana = c.mana[ST_TOTAL] * r.range(200, 500);
-                c.god_call_time() = ticker + r.range(-5, 5);
-                c.shout_code() = r.next(2) ? r.range(1, 3) : 0;
-                c.shout_time() = ticker - r.range(0, TICKS * 70);
+                c.npc_state.god_call_time = ticker + r.range(-5, 5);
+                c.npc.shout_code = r.next(2) ? r.range(1, 3) : 0;
+                c.npc_state.shout_time = ticker - r.range(0, TICKS * 70);
                 dat2 = r.range(0, 40);
                 break;
             case NT_DIDKILL:
             case NT_SEEKILL:
-                c.enemy_pos() = r.range(1, 1000);
-                c.enemy_pos_time() = ticker;
+                c.npc_state.enemy_pos = r.range(1, 1000);
+                c.npc_state.enemy_pos_time = ticker;
                 if (type == NT_SEEKILL) {
                     dat1 = r.next(3) ? cc : cn;
                     dat2 = co;
@@ -1790,38 +1793,38 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
                 if (!dat1 || !dat2) {
                     continue;
                 }
-                c.fight_mode() = r.next(2) ? 0 : r.next(2) ? 1 : -1;
-                c.protect_template() = r.next(4) ? 0 : (int)world.chars[r.next(2) ? dat1 : dat2].temp;
-                c.master() = r.next(4) ? 0 : r.next(2) ? dat1 : dat2;
-                c.help_group() = r.next(4) ? 0 : (int)world.chars[r.next(2) ? dat1 : dat2].group();
-                c.friend_hurt() = r.next(4) ? 0 : r.range(1, 3000);
+                c.npc.fight_mode = r.next(2) ? 0 : r.next(2) ? 1 : -1;
+                c.npc.protect_template = r.next(4) ? 0 : (int)world.chars[r.next(2) ? dat1 : dat2].temp;
+                c.npc_state.master = r.next(4) ? 0 : r.next(2) ? dat1 : dat2;
+                c.npc.help_group = r.next(4) ? 0 : (int)world.chars[r.next(2) ? dat1 : dat2].any.group;
+                c.npc_state.friend_hurt = r.next(4) ? 0 : r.range(1, 3000);
                 if (r.next(5) == 0) { /* one of them is my ghost companion */
                     int g = r.next(2) ? dat1 : dat2;
                     if (!(world.chars[g].flags & CF_PLAYER)) {
                         world.chars[g].temp = CT_COMPANION;
-                        world.chars[g].master() = cn;
+                        world.chars[g].npc_state.master = cn;
                     }
                 }
                 break;
             case NT_GIVE: {
                 if (r.next(2)) {
-                    c.want_item() = r.next(6) == 0 ? black_candle : r.range(1, 3000);
+                    c.npc.want_item = r.next(6) == 0 ? black_candle : r.range(1, 3000);
                     if (r.next(6) == 0) {
                         c.temp = CT_CANDLEGUARD;
                     }
                 }
-                c.teach_skill() = r.next(3) ? 0 : r.next(2) ? (r.next(2) ? SK_STUN : SK_CURSE) : r.range(1, 40);
-                c.teach_exp() = r.next(2) ? 0 : r.range(1, 5000);
-                c.give_item() = r.next(3) ? 0 : 1 + r.next(200);
-                if (c.give_item() && world.item_templates[c.give_item()].used == USE_EMPTY) {
-                    c.give_item() = 0;
+                c.npc.teach_skill = r.next(3) ? 0 : r.next(2) ? (r.next(2) ? SK_STUN : SK_CURSE) : r.range(1, 40);
+                c.npc.teach_exp = r.next(2) ? 0 : r.range(1, 5000);
+                c.npc.give_item = r.next(3) ? 0 : 1 + r.next(200);
+                if (c.npc.give_item && world.item_templates[c.npc.give_item].used == USE_EMPTY) {
+                    c.npc.give_item = 0;
                 }
-                c.know_area() = r.next(5) == 0 ? r.range(RIDDLE_MIN_AREA - 1, RIDDLE_MAX_AREA + 1) : 0;
+                c.npc.know_area = r.next(5) == 0 ? r.range(RIDDLE_MIN_AREA - 1, RIDDLE_MAX_AREA + 1) : 0;
                 if (r.next(5) == 0) {
                     dat3 = r.range(1, 5000); /* money */
                     c.gold = dat3;
                 } else {
-                    int in = new_item(r, r.next(2) ? (int)c.want_item() : r.range(1, 3000), IF_TAKE);
+                    int in = new_item(r, r.next(2) ? (int)c.npc.want_item : r.range(1, 3000), IF_TAKE);
                     world.items[in].carried = cn;
                     c.citem = in;
                     dat2 = in;
@@ -1831,60 +1834,63 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             case NT_SEE:
                 if (r.next(4) == 0) {
                     c.temp = CT_COMPANION;
-                    c.master() = r.next(2) ? co : 0;
+                    c.npc_state.master = r.next(2) ? co : 0;
                 } else if (r.next(4) == 0) {
                     c.temp = CT_PRIEST;
                 }
-                c.special_sub() = r.next(3) ? 0 : r.range(0, 6);
-                c.shout_time() = ticker - TICKS * 180 + r.range(-2, 2);
-                c.shout_code() = r.range(0, 3);
+                c.npc.special_sub = r.next(3) ? 0 : r.range(0, 6);
+                c.npc_state.shout_time = ticker - TICKS * 180 + r.range(-2, 2);
+                c.npc.shout_code = r.range(0, 3);
                 if (r.next(3) == 0) {
                     world.map[c.x + c.y * MAPX].flags ^= MF_INDOORS;
                 }
                 if (r.next(3) == 0) {
-                    c.attack_groups(0) = r.next(3) ? r.range(1, 40) : 65536;
+                    c.npc.attack_groups[0] = r.next(3) ? r.range(1, 40) : 65536;
                     for (int n = NPD_ATTACKGROUP1ST + 1; n <= NPD_ATTACKGROUPLAST; n++) {
-                        c.data[n] = r.next(2) ? 0 : r.next(3) ? r.range(1, 40) : 65536;
+                        c.npc.attack_groups[n - NPD_ATTACKGROUP1ST] = r.next(2)   ? 0
+                                                                      : r.next(3) ? r.range(1, 40)
+                                                                                  : 65536;
                     }
                     if (r.next(3) == 0) {
-                        c.data[NPD_ATTACKGROUP1ST + r.next(4)] = world.chars[co].group();
+                        c.npc.attack_groups[r.next(4)] = world.chars[co].any.group;
                     }
                 } else {
-                    c.attack_groups(0) = 0;
+                    c.npc.attack_groups[0] = 0;
                 }
-                c.keyword() = r.range(0, 2);
-                c.attack_distance() = r.next(3) ? r.range(1, 8) : 0;
-                c.rest_pos() = c.x + r.range(-3, 3) + (c.y + r.range(-3, 3)) * MAPX;
-                c.stop_time() = ticker - TICKS * 120 + r.range(-3, 3);
-                c.warn_time() = ticker - TICKS * 15 + r.range(-3, 3);
-                c.talked_to(0) = r.next(4) ? r.range(1, 3000) : 0;
+                c.npc.keyword = r.range(0, 2);
+                c.npc.attack_distance = r.next(3) ? r.range(1, 8) : 0;
+                c.npc.rest_pos = c.x + r.range(-3, 3) + (c.y + r.range(-3, 3)) * MAPX;
+                c.npc_state.stop_time = ticker - TICKS * 120 + r.range(-3, 3);
+                c.npc_state.warn_time = ticker - TICKS * 15 + r.range(-3, 3);
+                c.npc_state.talked_to[0] = r.next(4) ? r.range(1, 3000) : 0;
                 for (int n = NPD_TALK1ST + 1; n <= NPD_TALKLAST; n++) {
-                    c.data[n] = r.next(5) == 0 ? co : r.range(0, 3000);
+                    c.npc_state.talked_to[n - NPD_TALK1ST] = r.next(5) == 0 ? co : r.range(0, 3000);
                 }
-                c.greet_time2() = ticker + r.range(-3, 3);
+                c.npc_state.greet_time2 = ticker + r.range(-3, 3);
                 if (r.next(4) == 0) {
-                    snprintf(c.text[2], sizeof(c.text[2]), "%s", r.next(2) ? "#stunspec" : "#cursespec");
+                    snprintf(c.npc.special_command, sizeof(c.npc.special_command), "%s",
+                             r.next(2) ? "#stunspec" : "#cursespec");
                 }
                 if (r.next(4) == 0) {
-                    c.special_sub() = NSS_UNIQUEWARN;
+                    c.npc.special_sub = NSS_UNIQUEWARN;
                 }
                 if (to_player && r.next(2)) {
                     carry_uniques(r, co, uniques, r.next(4));
                 }
                 break;
             case NT_DIED:
-                c.death_talk() = r.next(3) ? r.range(1, 100) : 0;
+                c.npc.death_talk = r.next(3) ? r.range(1, 100) : 0;
                 dat1 = r.next(4) ? co : 0;
                 break;
             case NT_SHOUT:
-                c.help_code() = r.range(0, 3);
+                c.npc.help_code = r.range(0, 3);
                 dat1 = cc ? cc : co;
                 dat2 = r.range(0, 3);
                 dat3 = c.x + r.range(-5, 5);
                 dat4 = c.y + r.range(-5, 5);
                 break;
             case NT_HITME:
-                c.special_sub() = r.next(3) ? r.range(0, 5) : NSS_FLAME;
+                c.npc.special_sub = r.next(3) ? r.range(0, 5) : NSS_FLAME;
                 break;
             default:
                 dat2 = r.range(0, 40);
@@ -1914,7 +1920,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
         }
     });
-    CHECK(d.h == 18233606373251688897ULL);
+    CHECK(d.h == 861634941245052308ULL);
 }
 
 TEST_CASE("characterize: the fight steps at their edges, the attackers' script and the closer enemy")
@@ -1957,7 +1963,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             if (!city) {
                 calm(cn);
             } else { /* nothing queued or under way from an earlier probe */
-                c.queued_spells() = 0;
+                c.any.queued_spells = 0;
                 c.skill_nr = 0;
                 c.use_nr = 0;
             }
@@ -1983,9 +1989,9 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             c.a_mana = r.range(0, 200000);
             c.a_end = r.range(0, 30000);
             c.mode = r.range(0, 2);
-            c.job_priority() = r.range(0, 2);
-            c.stun_time() = world.globals->ticker + r.range(-50, 50);
-            c.ghost_time() = world.globals->ticker - r.range(0, TICKS * 20);
+            c.npc_state.job_priority = r.range(0, 2);
+            c.npc_state.stun_time = world.globals->ticker + r.range(-50, 50);
+            c.npc_state.ghost_time = world.globals->ticker - r.range(0, TICKS * 20);
             c.weapon = r.range(0, 80);
             int co = r.next(4) ? helper_near(r, npcs, cn, r.range(1, 3)) : 0;
             if (co) {
@@ -2014,25 +2020,25 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
                 c.a_end = 10000 + edge;
                 break;
             case 4: /* stun known, the target free of queued and active spells */
-                c.stun_time() = world.globals->ticker + edge;
+                c.npc_state.stun_time = world.globals->ticker + edge;
                 c.skill[SK_STUN][0] = r.range(50, 120);
                 c.a_hp = c.hp[ST_TOTAL] * 1000;
                 if (co) {
-                    world.chars[co].queued_spells() = 0;
+                    world.chars[co].any.queued_spells = 0;
                     for (int n = 0; n < 20; n++) {
                         world.chars[co].spell[n] = 0;
                     }
                 }
                 break;
             case 5: /* only ghost known, not losing: its timer decides */
-                c.ghost_time() = world.globals->ticker - seconds(10) + edge;
+                c.npc_state.ghost_time = world.globals->ticker - seconds(10) + edge;
                 for (int sp : npc_spells) {
                     c.skill[sp][0] = 0;
                 }
                 c.skill[SK_GHOST][0] = r.range(50, 120);
                 c.a_hp = c.hp[ST_TOTAL] * 1000;
                 if (co) {
-                    world.chars[co].queued_spells() = 0;
+                    world.chars[co].any.queued_spells = 0;
                 }
                 break;
             default: /* only blast known, not losing: the last step decides */
@@ -2043,7 +2049,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
                     }
                     c.skill[SK_BLAST][0] = r.range(50, 120);
                     c.a_hp = c.hp[ST_TOTAL] * 1000;
-                    world.chars[co].queued_spells() = 0;
+                    world.chars[co].any.queued_spells = 0;
                 }
                 break;
             }
@@ -2071,8 +2077,8 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             const int *p = stops[state];
             lift(cn);
             stand(cn, p[0] + r.range(4, 12), p[1] + r.range(-2, 2));
-            c.data[CA_STATE] = state;
-            c.data[CA_FAILEDMOVES] = 0;
+            c.npc_state.cityattack.state = state;
+            c.npc_state.cityattack.failed_moves = 0;
             world.globals->mdtime = 28800 * r.range(0, 2) + r.range(17, 23);
             /* some tiles around the stop taken */
             std::vector<int> blocked;
@@ -2088,8 +2094,8 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             for (int k = 0; k < 14; k++) {
                 c.goto_x = 0;
                 npc_brain(Character(cn)).low(Character(cn).as_npc());
-                d.add(c.data[CA_STATE]);
-                d.add(c.data[CA_FAILEDMOVES]);
+                d.add(c.npc_state.cityattack.state);
+                d.add(c.npc_state.cityattack.failed_moves);
                 d.add(c.goto_x);
                 d.add(c.goto_y);
             }
@@ -2121,7 +2127,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             }
             c.attack_cn = target;
             c.goto_x = 77;
-            world.chars[other].group() = r.next(4) ? c.group() + 1 : c.group();
+            world.chars[other].any.group = r.next(4) ? c.any.group + 1 : c.any.group;
             if (is_malte) {
                 d.add(npc_brain(Character(cn)).on_got_hit(Character(cn).as_npc(), Character(other), 5));
             } else {
@@ -2133,5 +2139,5 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             c.attack_cn = 0;
         }
     });
-    CHECK(d.h == 14172487206449029411ULL);
+    CHECK(d.h == 12020255279202386177ULL);
 }

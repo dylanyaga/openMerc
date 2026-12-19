@@ -21,7 +21,7 @@ static int god_build_start(Character cn)
 {
     int co, n, in;
 
-    if ((co = cn->companion())) {
+    if ((co = cn->player.companion)) {
         cn.log(0, "Get rid of %s first.\n", Character(co)->name);
         return 0;
     }
@@ -31,7 +31,7 @@ static int god_build_start(Character cn)
         cn.log(0, "Could not create item holder for you.\n");
         return 0;
     }
-    cn->companion() = co;
+    cn->player.companion = co;
 
     /* Transfer inventory */
     for (n = 0; n < MAXINV; n++) {

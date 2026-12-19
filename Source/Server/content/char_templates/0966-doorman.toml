@@ -77,16 +77,22 @@ dir                 = 1
 gold                = 500
 item                = [1124, 1125, 1126, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [1124, 1125, 1126, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 122937, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "Charge!",
-  "Hi %s, Feel free to buy a key from me and rent a room. Use the room to leave the game.",
-  "SKUA!",
-  "GUARDS!",
-  "",
-  "rent",
-  "Yes, We have a cheap compact room, An economy sized room for a bit more, and are best and most impressive one is the luxury room. Which would you like?",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [1124, 1125, 1126, 0, 0, 0, 0, 0, 0, 0]
+npc_rest_pos        = 122937
+npc_shout_code      = 3
+npc_know_area       = 4
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "Charge!"
+npc_say_greeting    = "Hi %s, Feel free to buy a key from me and rent a room. Use the room to leave the game."
+npc_say_death       = "SKUA!"
+npc_say_guard_shout = "GUARDS!"
+npc_stop_keyword    = "rent"
+npc_stop_reply      = "Yes, We have a cheap compact room, An economy sized room for a bit more, and are best and most impressive one is the luxury room. Which would you like?"
+state_talked_to     = [1, 0, 0, 0]
+state_lab_player    = 1124
+state_lab_number    = 1125
+state_lab_exp       = 1126
+state_spawned_by    = 1124
+state_candle_day    = 1124

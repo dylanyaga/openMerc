@@ -77,16 +77,10 @@ y                   = 817
 dir                 = 1
 worn                = [981, 0, 982, 985, 0, 984, 986, 0, 34, 983, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 1
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 837424, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1234, 1, 1234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha. You were no match for me, %s. Die!",
-  "Kneel before me, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1234
+npc_rest_pos        = 837424
+npc_rest_dir        = 1
+npc_attack_groups   = [1, 1234, 0, 0]
+npc_talkative       = -10
+npc_say_kill        = "Ha. You were no match for me, %s. Die!"
+npc_say_enemy       = "Kneel before me, %s."

@@ -281,7 +281,7 @@ void Map::place(Character c) // set character to map and remove target character
             c->tavern_x = c->x;
             c->tavern_y = c->y;
             chlog(c.nr(), "Entered tavern");
-            game().login.log_out(c, c->player, LO_TAVERN);
+            game().login.log_out(c, c->connection, LO_TAVERN);
             return;
         }
 

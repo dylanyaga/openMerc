@@ -78,16 +78,14 @@ dir                 = 5
 gold                = 93
 worn                = [75, 0, 76, 79, 0, 78, 80, 0, 34, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 55
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 843874, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 666, 1, 666, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 666, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ssssssh!",
-  "Abandon this place or die!",
-  "Greetingsss, %s. May the sun burn upon your dead body!",
-  "Isssh. Killed by an outsssider! What a shame!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 666
+npc_rest_pos        = 843874
+npc_rest_dir        = 5
+npc_attack_groups   = [1, 666, 0, 0]
+npc_death_talk      = 25
+npc_help_group      = 666
+npc_talkative       = -10
+npc_say_kill        = "Ssssssh!"
+npc_say_enemy       = "Abandon this place or die!"
+npc_say_greeting    = "Greetingsss, %s. May the sun burn upon your dead body!"
+npc_say_death       = "Isssh. Killed by an outsssider! What a shame!"

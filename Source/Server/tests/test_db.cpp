@@ -174,7 +174,7 @@ TEST_CASE("db: a world from before the stats had five parts loses the unused fif
             Stmt cols(db, (std::string("SELECT name, type FROM pragma_table_info('") + table + "')").c_str());
 
             while (cols.step()) {
-                names += (names.empty() ? "" : ",") + cols.text(0);
+                names += (names.empty() ? "\"" : ",\"") + cols.text(0) + "\"";
                 values += std::string(values.empty() ? "" : ",") + (cols.text(1) == "TEXT"   ? "''"
                                                                     : cols.text(1) == "BLOB" ? "X''"
                                                                                              : "0");

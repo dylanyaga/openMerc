@@ -21,6 +21,8 @@
 
 #include <cstddef>
 
+#include "Common/char_layout.h"
+
 enum class Kind {
     num, /* one number */
     arr, /* an array of numbers (rows when row is set) */
@@ -45,13 +47,63 @@ constexpr size_t elem_bytes(Elem e)
     return BYTES[(int)e];
 }
 
+/* The rows of the fields the layout (Common/char_layout.h) lists, written to a sink macro the user of
+   CHARACTER_FIELDS defines before it: CHARACTER_LAYOUT_ROW(column, member, kind, elem, count, row). A column is the
+   owner's prefix and the field's name; a field of every character has no prefix. */
+#define ROW_ANY_X(name, slot)               CHARACTER_LAYOUT_ROW(name, any.name, num, i32, 1, 0)
+#define ROW_ANY_A(name, first, count)       CHARACTER_LAYOUT_ROW(name, any.name, arr, i32, count, 0)
+#define ROW_ANY_S(name, bytes, slot)        CHARACTER_LAYOUT_ROW(name, any.name, str, i8, bytes, 0)
+#define ROW_ANY_I(name, count, slot)        CHARACTER_LAYOUT_ROW(name, any.name, arr, i32, count, 0)
+#define ROW_PLAYER_X(name, slot)            CHARACTER_LAYOUT_ROW(player_##name, player.name, num, i32, 1, 0)
+#define ROW_PLAYER_A(name, first, count)    CHARACTER_LAYOUT_ROW(player_##name, player.name, arr, i32, count, 0)
+#define ROW_PLAYER_S(name, bytes, slot)     CHARACTER_LAYOUT_ROW(player_##name, player.name, str, i8, bytes, 0)
+#define ROW_PLAYER_I(name, count, slot)     CHARACTER_LAYOUT_ROW(player_##name, player.name, arr, i32, count, 0)
+#define ROW_CORPSE_X(name, slot)            CHARACTER_LAYOUT_ROW(corpse_##name, corpse.name, num, i32, 1, 0)
+#define ROW_CORPSE_A(name, first, count)    CHARACTER_LAYOUT_ROW(corpse_##name, corpse.name, arr, i32, count, 0)
+#define ROW_CORPSE_S(name, bytes, slot)     CHARACTER_LAYOUT_ROW(corpse_##name, corpse.name, str, i8, bytes, 0)
+#define ROW_CORPSE_I(name, count, slot)     CHARACTER_LAYOUT_ROW(corpse_##name, corpse.name, arr, i32, count, 0)
+#define ROW_NPC_X(name, slot)               CHARACTER_LAYOUT_ROW(npc_##name, npc.name, num, i32, 1, 0)
+#define ROW_NPC_A(name, first, count)       CHARACTER_LAYOUT_ROW(npc_##name, npc.name, arr, i32, count, 0)
+#define ROW_NPC_S(name, bytes, slot)        CHARACTER_LAYOUT_ROW(npc_##name, npc.name, str, i8, bytes, 0)
+#define ROW_NPC_I(name, count, slot)        CHARACTER_LAYOUT_ROW(npc_##name, npc.name, arr, i32, count, 0)
+#define ROW_NPC_STATE_X(name, slot)         CHARACTER_LAYOUT_ROW(state_##name, npc_state.name, num, i32, 1, 0)
+#define ROW_NPC_STATE_A(name, first, count) CHARACTER_LAYOUT_ROW(state_##name, npc_state.name, arr, i32, count, 0)
+#define ROW_NPC_STATE_S(name, bytes, slot)  CHARACTER_LAYOUT_ROW(state_##name, npc_state.name, str, i8, bytes, 0)
+#define ROW_NPC_STATE_I(name, count, slot)  CHARACTER_LAYOUT_ROW(state_##name, npc_state.name, arr, i32, count, 0)
+#define ROW_STUNRUN_X(name, slot)           CHARACTER_LAYOUT_ROW(stunrun_##name, npc_state.stunrun.name, num, i32, 1, 0)
+#define ROW_STUNRUN_A(name, first, count)                                                                              \
+    CHARACTER_LAYOUT_ROW(stunrun_##name, npc_state.stunrun.name, arr, i32, count, 0)
+#define ROW_STUNRUN_S(name, bytes, slot) CHARACTER_LAYOUT_ROW(stunrun_##name, npc_state.stunrun.name, str, i8, bytes, 0)
+#define ROW_STUNRUN_I(name, count, slot)                                                                               \
+    CHARACTER_LAYOUT_ROW(stunrun_##name, npc_state.stunrun.name, arr, i32, count, 0)
+#define ROW_MALTE_X(name, slot)         CHARACTER_LAYOUT_ROW(malte_##name, npc_state.malte.name, num, i32, 1, 0)
+#define ROW_MALTE_A(name, first, count) CHARACTER_LAYOUT_ROW(malte_##name, npc_state.malte.name, arr, i32, count, 0)
+#define ROW_MALTE_S(name, bytes, slot)  CHARACTER_LAYOUT_ROW(malte_##name, npc_state.malte.name, str, i8, bytes, 0)
+#define ROW_MALTE_I(name, count, slot)  CHARACTER_LAYOUT_ROW(malte_##name, npc_state.malte.name, arr, i32, count, 0)
+#define ROW_CITYATTACK_X(name, slot)    CHARACTER_LAYOUT_ROW(cityattack_##name, npc_state.cityattack.name, num, i32, 1, 0)
+#define ROW_CITYATTACK_A(name, first, count)                                                                           \
+    CHARACTER_LAYOUT_ROW(cityattack_##name, npc_state.cityattack.name, arr, i32, count, 0)
+#define ROW_CITYATTACK_S(name, bytes, slot)                                                                            \
+    CHARACTER_LAYOUT_ROW(cityattack_##name, npc_state.cityattack.name, str, i8, bytes, 0)
+#define ROW_CITYATTACK_I(name, count, slot)                                                                            \
+    CHARACTER_LAYOUT_ROW(cityattack_##name, npc_state.cityattack.name, arr, i32, count, 0)
+#define CHARACTER_LAYOUT_ROWS                                                                                          \
+    CHAR_ANY_FIELDS(ROW_ANY_X, ROW_ANY_A, ROW_ANY_S, ROW_ANY_I)                                                        \
+    CHAR_PLAYER_FIELDS(ROW_PLAYER_X, ROW_PLAYER_A, ROW_PLAYER_S, ROW_PLAYER_I)                                         \
+    CHAR_CORPSE_FIELDS(ROW_CORPSE_X, ROW_CORPSE_A, ROW_CORPSE_S, ROW_CORPSE_I)                                         \
+    CHAR_NPC_FIELDS(ROW_NPC_X, ROW_NPC_A, ROW_NPC_S, ROW_NPC_I)                                                        \
+    CHAR_NPC_STATE_FIELDS(ROW_NPC_STATE_X, ROW_NPC_STATE_A, ROW_NPC_STATE_S, ROW_NPC_STATE_I)                          \
+    CHAR_STUNRUN_FIELDS(ROW_STUNRUN_X, ROW_STUNRUN_A, ROW_STUNRUN_S, ROW_STUNRUN_I)                                    \
+    CHAR_MALTE_FIELDS(ROW_MALTE_X, ROW_MALTE_A, ROW_MALTE_S, ROW_MALTE_I)                                              \
+    CHAR_CITYATTACK_FIELDS(ROW_CITYATTACK_X, ROW_CITYATTACK_A, ROW_CITYATTACK_S, ROW_CITYATTACK_I)
+
 #define CHARACTER_FIELDS(X)                                                                                            \
     X(used, used, num, u8, 1, 0)                                                                                       \
     X(name, name, str, i8, 40, 0)                                                                                      \
     X(reference, reference, str, i8, 40, 0)                                                                            \
     X(description, description, str, i8, 200, 0)                                                                       \
     X(kindred, kindred, num, i32, 1, 0)                                                                                \
-    X(player, player, num, i32, 1, 0)                                                                                  \
+    X(player, connection, num, i32, 1, 0)                                                                              \
     X(pass1, pass1, num, u32, 1, 0)                                                                                    \
     X(pass2, pass2, num, u32, 1, 0)                                                                                    \
     X(sprite, sprite, num, u16, 1, 0)                                                                                  \
@@ -137,8 +189,7 @@ constexpr size_t elem_bytes(Elem e)
     X(monster_class, monster_class, num, i32, 1, 0)                                                                    \
     X(tint, tint, num, u32, 1, 0)                                                                                      \
     X(logout_date, logout_date, num, i32, 1, 0)                                                                        \
-    X(data, data, arr, i32, 100, 0)                                                                                    \
-    X(text_slots, text, raw, i8, 1600, 160)
+    CHARACTER_LAYOUT_ROWS
 
 #define ITEM_FIELDS(X)                                                                                                 \
     X(used, used, num, u8, 1, 0)                                                                                       \
@@ -194,6 +245,8 @@ struct RecordField {
 };
 
 #define RECORD_FIELD(column, member, kind, elem, count, row) {#column, Kind::kind, Elem::elem, count, row},
+#define CHARACTER_LAYOUT_ROW                                 RECORD_FIELD
 inline const RecordField character_record[] = {CHARACTER_FIELDS(RECORD_FIELD)};
+#undef CHARACTER_LAYOUT_ROW
 inline const RecordField item_record[] = {ITEM_FIELDS(RECORD_FIELD)};
 #undef RECORD_FIELD

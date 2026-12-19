@@ -363,9 +363,9 @@ void GhostSpell::use(Character c) const
         return;
     }
 
-    if (c.is_player() && c->companion()) {
+    if (c.is_player() && c->player.companion) {
         Character old = c.companion();
-        if (old.sane() && old->master() == c.nr() && !old.is_body() && old->used != USE_EMPTY) {
+        if (old.sane() && old->npc_state.master == c.nr() && !old.is_body() && old->used != USE_EMPTY) {
             c.log(0, "You may not have more than one Ghost Companion (%d).\n", old.nr());
             return;
         }
@@ -425,37 +425,37 @@ void GhostSpell::use(Character c) const
     }
 
     if (c.is_player()) {
-        c->companion() = ghost.nr();
+        c->player.companion = ghost.nr();
     }
 
     base = (c->skill[SK_GHOST][ST_TOTAL] * 4) / 11;
 
     base = spell_race_mod(base, c->kindred);
 
-    ghost->rest_pos() = 0;           // "reset experience earned" (sic: that counter is NPD_EXP)
-    ghost->group() = 65536 + c.nr(); // set group
+    ghost->npc.rest_pos = 0;           // "reset experience earned" (sic: that counter is NPD_EXP)
+    ghost->any.group = 65536 + c.nr(); // set group
     ghost->kindred &= ~(KIN_MONSTER);
 
     if (target) {
         ghost->attack_cn = target.nr();
         idx = target.nr() | (target.identity() << 16);
-        ghost->enemies(0) = idx; // add enemy to kill list
+        ghost->npc_state.enemies[0] = idx; // add enemy to kill list
     }
-    ghost->master() = c.nr();
-    ghost->follow_target() = c.nr();
+    ghost->npc_state.master = c.nr();
+    ghost->npc_state.follow_target = c.nr();
     if (c.is_player()) {
-        ghost->companion() = 0; // player GCs stay forever
+        ghost->npc.die_at = 0; // player GCs stay forever
     } else {
-        ghost->companion() = globals()->ticker + minutes(5); // NPC GCs stay only for 5 minutes
+        ghost->npc.die_at = globals()->ticker + minutes(5); // NPC GCs stay only for 5 minutes
     }
-    ghost->no_see_master_time() = globals()->ticker + COMPANION_TIMEOUT;
+    ghost->npc_state.no_see_master_time = globals()->ticker + COMPANION_TIMEOUT;
 
-    copy_text(ghost->say_kill(), "#14#Yes! %s buys the farm!");
-    copy_text(ghost->say_enemy(), "#13#Yahoo! An enemy! Prepare to die, %s!");
-    copy_text(ghost->say_death(), "My successor will avenge me, %s!");
-    ghost->talkative() = CharTemplate(CT_COMPANION)->talkative();
+    copy_text(ghost->npc.say_kill, "#14#Yes! %s buys the farm!");
+    copy_text(ghost->npc.say_enemy, "#13#Yahoo! An enemy! Prepare to die, %s!");
+    copy_text(ghost->npc.say_death, "My successor will avenge me, %s!");
+    ghost->npc.talkative = CharTemplate(CT_COMPANION)->npc.talkative;
 
-    ghost->death_talk() = 33;
+    ghost->npc.death_talk = 33;
 
     for (n = 0; n < MAXATTRIB; n++) {
         tmp = base;
@@ -542,7 +542,7 @@ void GhostSpell::use(Character c) const
 
     /* CS, 000109: Less chatty GC */
     if (target) {
-        ghost.speak(ghost->say_enemy(), target->name);
+        ghost.speak(ghost->npc.say_enemy, target->name);
     } else if (ghost.rank() < 6) // GC not yet Master Sergeant
     {
         ghost.speak("I shall defend you and obey your commands, %s. "

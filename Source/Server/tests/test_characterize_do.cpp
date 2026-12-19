@@ -127,9 +127,9 @@ struct Scene {
         for (int cn : {dorun, litan, npc, other_npc}) {
             world.chars[cn].flags &= ~(CF_GOD | CF_IMP | CF_STAFF | CF_INVISIBLE | CF_SHUTUP | CF_NOSHOUT | CF_USURP |
                                        CF_CREATOR | CF_GREATERGOD);
-            world.chars[cn].say_count() = 0;
+            set_old_slot(world.chars[cn], 'a', 71, 0);
             for (int n = 30; n < 59; n++) {
-                world.chars[cn].data[n] = 0;
+                set_old_slot(world.chars[cn], 'a', n, 0);
             }
         }
         who[0] = dorun;
@@ -146,9 +146,9 @@ struct Scene {
             lift(who[k]);
         }
         for (int k = 0; k < 4; k++) {
-            int linked = world.chars[who[k]].player; /* a Listener's link stays */
+            int linked = world.chars[who[k]].connection; /* a Listener's link stays */
             world.chars[who[k]] = saved[k];
-            world.chars[who[k]].player = linked;
+            world.chars[who[k]].connection = linked;
             int m = world.chars[who[k]].x + world.chars[who[k]].y * MAPX;
             world.map[m].ch = who[k];
         }
@@ -267,9 +267,9 @@ TEST_CASE("characterize: saying things")
                         }
                         world.chars[cn].a_mana = world.chars[cn].mana[ST_TOTAL] * hp_fill[r.next(4)];
                         const int says[] = {0, MAXSAY - CNTSAY, MAXSAY - CNTSAY + 1, MAXSAY};
-                        world.chars[cn].say_count() = says[r.next(4)];
+                        set_old_slot(world.chars[cn], 'a', 71, says[r.next(4)]);
                         const int bad[] = {0, TICKS * 25, TICKS * 40, TICKS * 75};
-                        world.chars[cn].bad_words() = bad[r.next(4)];
+                        set_old_slot(world.chars[cn], 'a', 72, bad[r.next(4)]);
                         int moved_from = 0;
                         if (variant == 2) {
                             /* under water, maybe with a blue pill among the spells */
@@ -334,7 +334,7 @@ TEST_CASE("characterize: saying things")
             }
         }
     });
-    CHECK(d.h == 16309972748609621997ULL);
+    CHECK(d.h == 9260518920044358170ULL);
 }
 
 TEST_CASE("characterize: shouting")
@@ -366,10 +366,16 @@ TEST_CASE("characterize: shouting")
                     world.chars[co].flags |= CF_NOSHOUT;
                 }
                 if (r.next(4) == 0) {
-                    world.chars[co].data[r.range(29, 39)] = cn;
+                    {
+                        const int value = cn;
+                        set_old_slot(world.chars[co], 'a', r.range(29, 39), value);
+                    }
                 }
                 if (r.next(4) == 0) {
-                    world.chars[co].data[r.range(49, 59)] = cn;
+                    {
+                        const int value = cn;
+                        set_old_slot(world.chars[co], 'a', r.range(49, 59), value);
+                    }
                 }
                 if (co != litan) {
                     int k = r.next(4);
@@ -400,14 +406,17 @@ TEST_CASE("characterize: shouting")
         for (int round = 0; round < 300; round++) {
             s.restore();
             for (int n = 28; n < 61; n++) {
-                world.chars[litan].data[n] = r.next(6) ? r.range(0, 2000) : dorun;
+                {
+                    const int value = r.next(6) ? r.range(0, 2000) : dorun;
+                    set_old_slot(world.chars[litan], 'a', n, value);
+                }
             }
             d.add(Character(dorun).ignored_by(Character(litan), 0));
             d.add(Character(dorun).ignored_by(Character(litan), 1));
             d.add(Character(dorun).ignored_by(Character(litan), r.range(-1, 2)));
         }
     });
-    CHECK(d.h == 11149143415812256347ULL);
+    CHECK(d.h == 2805974993549606561ULL);
 }
 
 TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arguments")
@@ -440,7 +449,10 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
 
         for (int round = 0; round < 400; round++) {
             for (int n = 0; n < 12; n++) {
-                world.chars[dorun].data[n] = r.next(3) ? r.range(0, 30) : 0;
+                {
+                    const int value = r.next(3) ? r.range(0, 30) : 0;
+                    set_old_slot(world.chars[dorun], 'a', n, value);
+                }
             }
             int co = r.range(-1, 30);
             d.add(Character(dorun).has_in_group(Character(co)));
@@ -454,7 +466,7 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
             d.add(Character(s.npc).char_from_arg(a));
         }
     });
-    CHECK(d.h == 15299876584058808447ULL); /* "99999" is past the characters: nobody (0) */
+    CHECK(d.h == 14917961750785753887ULL); /* "99999" is past the characters: nobody (0) */
 }
 
 TEST_CASE("characterize: NPC sayings with sounds")
@@ -479,7 +491,7 @@ TEST_CASE("characterize: NPC sayings with sounds")
             }
         }
     });
-    CHECK(d.h == 6792190994518524453ULL);
+    CHECK(d.h == 15372787045632696421ULL);
 }
 
 TEST_CASE("characterize: when someone was last seen")

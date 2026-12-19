@@ -26,10 +26,6 @@ struct BitName {
 
 extern const char *const label_attrib[MAXATTRIB];
 extern const char *const label_worn[MAXWORN];
-extern const char *const label_npc_text[MAXCHTEXT];
-extern const char *const label_player_text[MAXCHTEXT];
-extern const char *const label_npc_data[100];
-extern const char *const label_player_data[100];
 
 extern const char *const label_generic_names[56];
 

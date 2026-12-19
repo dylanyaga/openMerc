@@ -76,16 +76,18 @@ dir                 = 3
 gold                = 340
 item                = [1141, 1142, 1143, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [1141, 1142, 1143, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 139107, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "Die, robber!",
-  "",
-  "May Skua forgive thee, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_sale            = [1141, 1142, 1143, 0, 0, 0, 0, 0, 0, 0]
+npc_rest_pos        = 139107
+npc_rest_dir        = 3
+npc_garbage         = 1
+npc_make_light      = 1
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "Die, robber!"
+npc_say_death       = "May Skua forgive thee, %s."
+state_follow_target = 1
+state_lab_player    = 1141
+state_lab_number    = 1142
+state_lab_exp       = 1143
+state_spawned_by    = 1141
+state_candle_day    = 1141

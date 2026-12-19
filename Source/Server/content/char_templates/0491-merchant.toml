@@ -76,16 +76,16 @@ dir                 = 1
 gold                = 96302
 item                = [75, 76, 77, 78, 79, 80, 65, 64, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [75, 76, 77, 78, 79, 80, 65, 64, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 620565, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "Die, robber!",
-  "May you pass the last gate, %s!",
-  "May Skua forgive thee, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+npc_sale            = [75, 76, 77, 78, 79, 80, 65, 64, 63, 0]
+npc_rest_pos        = 620565
+npc_rest_dir        = 3
+npc_talkative       = -10
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "Die, robber!"
+npc_say_greeting    = "May you pass the last gate, %s!"
+npc_say_death       = "May Skua forgive thee, %s."
+state_lab_player    = 75
+state_lab_number    = 76
+state_lab_exp       = 77
+state_spawned_by    = 75
+state_candle_day    = 75

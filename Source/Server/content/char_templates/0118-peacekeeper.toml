@@ -75,16 +75,16 @@ y                   = 553
 dir                 = 1
 gold                = 1702
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 566848, 566806, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 566848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "Thou shalt not fight in the city, %s!",
-  "",
-  "May Skua forgive thee, %s.",
-  "GUARDS!",
-  "To the rescue! Charge!",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+following           = 566848
+npc_patrol_stops    = [566848, 566806, 0, 0, 0, 0, 0, 0, 0]
+npc_fight_mode      = 1
+npc_rest_pos        = 566848
+npc_shout_code      = 3
+npc_help_code       = 3
+npc_talkative       = -10
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "Thou shalt not fight in the city, %s!"
+npc_say_death       = "May Skua forgive thee, %s."
+npc_say_guard_shout = "GUARDS!"
+npc_say_rescue      = "To the rescue! Charge!"

@@ -76,7 +76,7 @@ void Shop::trade(Character cn, int nr) const
             return;
         }
 
-        in2 = co->sale(0);
+        in2 = co->npc.sale[0];
         if ((Item(in)->flags & IF_ARMOR) && (ItemTemplate(in2)->flags & IF_ARMOR)) {
             flag = 1;
         }

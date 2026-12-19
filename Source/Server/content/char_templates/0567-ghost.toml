@@ -75,16 +75,16 @@ x                   = 503
 y                   = 562
 dir                 = 1
 monster_class       = 3
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 575991, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 1, 29, 0, 0, 0, 50, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 592, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Ha!",
-  "I shall kill %s, as thou commandst, Lord.",
-  "",
-  "Damor! I curse thee!",
-  "",
-  "",
-  "skeletor",
-  "Yes, I am Skeletor. Please bring me a Bone Sword, so I have something to remember my days as a skeleton instead of being an enslaved ghost of cursed Damor!",
-  "",
-  "",
-]
+group               = 29
+npc_rest_pos        = 575991
+npc_rest_dir        = 4
+npc_attack_groups   = [1, 29, 0, 0]
+npc_death_talk      = 50
+npc_want_item       = 116
+npc_give_item       = 592
+npc_talkative       = 1
+npc_say_kill        = "Ha!"
+npc_say_enemy       = "I shall kill %s, as thou commandst, Lord."
+npc_say_death       = "Damor! I curse thee!"
+npc_stop_keyword    = "skeletor"
+npc_stop_reply      = "Yes, I am Skeletor. Please bring me a Bone Sword, so I have something to remember my days as a skeleton instead of being an enslaved ghost of cursed Damor!"

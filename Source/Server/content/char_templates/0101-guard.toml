@@ -74,16 +74,12 @@ y                   = 547
 dir                 = 1
 gold                = 1100
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 38, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 560687, 3, 0, 561716, 561708, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Another sacrifice for the Purple One!",
-  "I shall teach thee to desecrate the Temple of the Purple One, %s!",
-  "Mayest thou pass the last gate, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_fight_mode      = -1
+npc_rest_pos        = 560687
+npc_rest_dir        = 3
+npc_lights_to_keep  = [561716, 561708, 0, 0]
+npc_say_kill        = "Another sacrifice for the Purple One!"
+npc_say_enemy       = "I shall teach thee to desecrate the Temple of the Purple One, %s!"
+npc_say_greeting    = "Mayest thou pass the last gate, %s."
+state_talked_to     = [1, 0, 0, 0]

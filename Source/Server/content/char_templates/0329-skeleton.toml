@@ -77,16 +77,12 @@ dir                 = 1
 item                = [471, 477, 116, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 worn                = [0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 monster_class       = 6
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 490537, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 18, 1, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "I am sorry.",
-  "%s shall die, as thou commandst, Lord.",
-  "",
-  "Please, kill the Lord. Release me! The third part is in a hidden room down here. Leave this room, then a bit east, then straight north through the wall.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 18
+npc_rest_pos        = 490537
+npc_rest_dir        = 1
+npc_attack_groups   = [18, 1, 0, 0]
+npc_death_talk      = 100
+npc_talkative       = -10
+npc_say_kill        = "I am sorry."
+npc_say_enemy       = "%s shall die, as thou commandst, Lord."
+npc_say_death       = "Please, kill the Lord. Release me! The third part is in a hidden room down here. Leave this room, then a bit east, then straight north through the wall."

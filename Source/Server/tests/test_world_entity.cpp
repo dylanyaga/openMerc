@@ -116,7 +116,7 @@ TEST_CASE("Character / Item handles agree with the records for the whole world")
         }
         CHECK(c.is_player() == ((world.chars[n].flags & CF_PLAYER) != 0));
         CHECK(c.is_body() == ((world.chars[n].flags & CF_BODY) != 0));
-        CHECK(c.group() == v(world.chars[n].group()));
+        CHECK(c.group() == v(world.chars[n].any.group));
         CHECK(c.pos() == world.chars[n].x + world.chars[n].y * MAPX);
         CHECK(c.active() == (world.chars[n].used == USE_ACTIVE));
         CHECK(c.is_companion() == (world.chars[n].temp == CT_COMPANION));
@@ -136,12 +136,12 @@ TEST_CASE("Character: data()/set_data() and the named slots")
 {
     OpenWorld w;
     Character c(1);
-    int old = c->bank();
+    int old = c->player.bank;
 
-    c->bank() = old + 123;
-    CHECK(v(world.chars[1].bank()) == old + 123);
-    CHECK(c->bank() == old + 123);
-    c->bank() = old;
+    c->player.bank = old + 123;
+    CHECK(v(world.chars[1].player.bank) == old + 123);
+    CHECK(c->player.bank == old + 123);
+    c->player.bank = old;
     CHECK(v(c->x) == v(world.chars[1].x)); /* operator-> reaches the record */
     CHECK(std::string(c.he_she()) == (c.is_female() ? "she" : "he"));
     CHECK(std::string(Character(1).his_her()) == c.his_her());
@@ -326,7 +326,7 @@ TEST_CASE("Player / Npc / Corpse: every sane character is exactly one kind; the 
         if (p) {
             CHECK(p == c);
             CHECK(Player::from(c).nr() == n);
-            CHECK(p.online() == (world.chars[n].player != 0));
+            CHECK(p.online() == (world.chars[n].connection != 0));
             players++;
         }
         if (np) {
@@ -334,8 +334,8 @@ TEST_CASE("Player / Npc / Corpse: every sane character is exactly one kind; the 
             npcs++;
         }
         if (b) {
-            CHECK(Corpse::from(c).was_player() == (world.chars[n].corpse_was_player() != 0));
-            CHECK(b.age() == v(world.chars[n].corpse_age()));
+            CHECK(Corpse::from(c).was_player() == (world.chars[n].corpse.was_player != 0));
+            CHECK(b.age() == v(world.chars[n].corpse.age));
             corpses++;
         }
     }
@@ -353,17 +353,17 @@ TEST_CASE("Player::session(): the connection while logged in, none otherwise")
     Player p = Character(1).as_player();
 
     REQUIRE(p);
-    unsigned int old = world.chars[1].player;
+    unsigned int old = world.chars[1].connection;
 
-    world.chars[1].player = 0;
+    world.chars[1].connection = 0;
     CHECK_FALSE(p.online());
     CHECK(p.session() == nullptr);
-    world.chars[1].player = MAXPLAYER - 1;
+    world.chars[1].connection = MAXPLAYER - 1;
     CHECK(p.online());
     CHECK(p.session() == &game().net.connection(MAXPLAYER - 1));
-    world.chars[1].player = MAXPLAYER; /* a bad number gives no connection */
+    world.chars[1].connection = MAXPLAYER; /* a bad number gives no connection */
     CHECK(p.session() == nullptr);
-    world.chars[1].player = old;
+    world.chars[1].connection = old;
 }
 
 TEST_CASE("Corpse: a dead character's body says whether it was a player and how long it lies")
@@ -380,8 +380,8 @@ TEST_CASE("Corpse: a dead character's body says whether it was a player and how 
     REQUIRE(n);
     world.chars[n].used = USE_ACTIVE;
     world.chars[n].flags = CF_BODY;
-    world.chars[n].corpse_was_player() = 1;
-    world.chars[n].corpse_age() = 77;
+    world.chars[n].corpse.was_player = 1;
+    world.chars[n].corpse.age = 77;
 
     Corpse b = Character(n).as_corpse();
     REQUIRE(b);

@@ -75,16 +75,16 @@ y                   = 54
 dir                 = 1
 gold                = 1702
 worn                = [94, 0, 95, 98, 0, 97, 99, 0, 125, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 57405, 0, 0, 0, 0, 0, 0, 0, 0, 55349, 1, 0, 58420, 58428, 53308, 53300, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "May Skua forgive thee, %s.",
-  "Die, robber!",
-  "May you pass the last gate, %s. Enter the backroom to leave the game.",
-  "May Skua forgive thee, %s.",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_doors_to_close  = [57405, 0, 0, 0]
+npc_rest_pos        = 55349
+npc_rest_dir        = 1
+npc_lights_to_keep  = [58420, 58428, 53308, 53300]
+npc_knowledge       = 200
+npc_know_area       = 3
+npc_talkative       = 1
+npc_say_kill        = "May Skua forgive thee, %s."
+npc_say_enemy       = "Die, robber!"
+npc_say_greeting    = "May you pass the last gate, %s. Enter the backroom to leave the game."
+npc_say_death       = "May Skua forgive thee, %s."
+state_talked_to     = [1, 0, 0, 0]

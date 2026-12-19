@@ -75,16 +75,18 @@ y                   = 542
 dir                 = 1
 gold                = 22
 worn                = [63, 0, 65, 67, 0, 66, 68, 0, 36, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 555558, 2, 0, 561708, 561716, 549428, 549420, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 100, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 0, 100, 0, 0, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-text_slots          = [
-  "Another sacrifice for my God! I hope the death of %s pleases thee, Purple One!",
-  "Thank you, Purple One! Another victim!",
-  "Welcome to the Temple of the Purple One, %s! Do you want to join our order?",
-  "Embrace your new god, %s. The Purple One will rule your life forever!",
-  "",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_rest_pos        = 555558
+npc_rest_dir        = 2
+npc_lights_to_keep  = [561708, 561716, 549428, 549420]
+npc_death_talk      = 100
+npc_want_item       = 18
+npc_give_item       = 46
+npc_knowledge       = 100
+npc_know_area       = 8
+npc_talkative       = 1
+npc_say_kill        = "Another sacrifice for my God! I hope the death of %s pleases thee, Purple One!"
+npc_say_enemy       = "Thank you, Purple One! Another victim!"
+npc_say_greeting    = "Welcome to the Temple of the Purple One, %s! Do you want to join our order?"
+npc_say_death       = "Embrace your new god, %s. The Purple One will rule your life forever!"
+state_talked_to     = [1, 0, 0, 0]

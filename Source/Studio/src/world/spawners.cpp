@@ -17,7 +17,6 @@
 
 namespace {
 
-constexpr int GROUP_SLOT = 42;
 constexpr int DRIVER_MINEWALLFAST = 26;
 
 const SpawnSlot SPAWN_SLOTS[] = {{1, "item it needs in the hand (none = 0)", SlotKind::ItemTemplate},
@@ -141,7 +140,7 @@ const Npc *char_template(const MapData &map, int number)
 
 int template_group(const Npc &n)
 {
-    return (int)item_slot(n.table, GROUP_SLOT);
+    return (int)table_int(n.table, "group");
 }
 
 bool spawn_place(const MapData &map, const TomlTable &item, int &x, int &y)

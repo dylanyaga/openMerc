@@ -83,7 +83,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
         if (world.chars[n].flags & CF_PLAYER) {
             players.push_back(n);
         }
-        if ((world.chars[n].flags & CF_PLAYER) || world.chars[n].corpse_was_player()) // players and their corpses
+        if ((world.chars[n].flags & CF_PLAYER) || world.chars[n].corpse.was_player) // players and their corpses
         {
             for (int in : items_of(n)) {
                 player_items.insert(in);
@@ -103,7 +103,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
     REQUIRE(!player_items.empty());
     REQUIRE(npc);
     REQUIRE(!built.empty());
-    world.chars[players[0]].data[CHD_COMPANION] = npc; // a link that must not survive
+    world.chars[players[0]].player.companion = npc; // a link that must not survive
     world.chars[players[0]].attack_cn = npc;
 
     game().populator.remove();
@@ -113,7 +113,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
             continue;
         }
         INFO("character ", n);
-        const bool player_or_corpse = (world.chars[n].flags & CF_PLAYER) || world.chars[n].corpse_was_player();
+        const bool player_or_corpse = (world.chars[n].flags & CF_PLAYER) || world.chars[n].corpse.was_player;
         CHECK(player_or_corpse);
     }
     for (int cn : players) {
@@ -127,7 +127,7 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
         INFO("built item ", in);
         CHECK(v(world.items[in].used) != USE_EMPTY);
     }
-    CHECK(v(world.chars[players[0]].data[CHD_COMPANION]) == 0);
+    CHECK(v(world.chars[players[0]].player.companion) == 0);
     CHECK(v(world.chars[players[0]].attack_cn) == 0);
     CHECK(count_effects(FX_RESPAWNTIMER) == 0);
     CHECK(count_effects(FX_RESPAWNMIST) == 0);

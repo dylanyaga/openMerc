@@ -74,16 +74,18 @@ x                   = 516
 y                   = 353
 gold                = 200
 worn                = [63, 0, 65, 67, 0, 66, 68, 0, 36, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-data                = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 361988, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 65536, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 2, 0, 0, 0, 0]
-text_slots          = [
-  "Die, enemy of Aston!",
-  "Defend the city!",
-  "Be careful here, %s. There are monsters on this path!",
-  "Arrgh!",
-  "We're under attack! Alert!",
-  "",
-  "",
-  "",
-  "",
-  "",
-]
+group               = 1
+npc_rest_pos        = 361988
+npc_rest_dir        = 1
+npc_attack_groups   = [1, 65536, 0, 0]
+npc_help_code       = 7
+npc_help_group      = 1
+npc_attack_distance = 4
+npc_keyword         = 2
+npc_talkative       = -10
+npc_say_kill        = "Die, enemy of Aston!"
+npc_say_enemy       = "Defend the city!"
+npc_say_greeting    = "Be careful here, %s. There are monsters on this path!"
+npc_say_death       = "Arrgh!"
+npc_say_guard_shout = "We're under attack! Alert!"
+state_talked_to     = [1, 0, 0, 0]

@@ -61,7 +61,7 @@ namespace {
 
 struct EditKind {
     const char *path, *roles;
-    bool writable, templates, player_labels;
+    bool writable, templates;
     const Field *fields;
     size_t nfields, size;
     int count;
@@ -86,14 +86,14 @@ unsigned char *itemp_base(void)
 }
 
 const EditKind kinds[] = {
-        {"char-templates", "builder", true, true, false, character_fields, character_field_count,
-         sizeof(struct character), MAXTCHARS, ctemp_base},
-        {"item-templates", "builder", true, true, false, item_record_fields, item_record_field_count,
-         sizeof(struct item), MAXTITEM, itemp_base},
-        {"players", "moderator", true, false, true, character_fields, character_field_count, sizeof(struct character),
+        {"char-templates", "builder", true, true, character_fields, character_field_count, sizeof(struct character),
+         MAXTCHARS, ctemp_base},
+        {"item-templates", "builder", true, true, item_record_fields, item_record_field_count, sizeof(struct item),
+         MAXTITEM, itemp_base},
+        {"players", "moderator", true, false, character_fields, character_field_count, sizeof(struct character),
          MAXCHARS, chars_base},
-        {"items", "builder moderator", false, false, false, item_record_fields, item_record_field_count,
-         sizeof(struct item), MAXITEM, items_base},
+        {"items", "builder moderator", false, false, item_record_fields, item_record_field_count, sizeof(struct item),
+         MAXITEM, items_base},
 };
 
 const EditKind *kind_of(const std::string &path)
@@ -439,10 +439,6 @@ std::string schema(const EditKind &k)
                  ",\"col_labels\":" + (ch ? strings(char_cols, 6) : strings(item_cols, 3));
         } else if (name == "hp" || name == "endurance" || name == "mana") {
             e += ",\"labels\":" + (ch ? strings(char_cols, 6) : strings(item_cols, 3));
-        } else if (ch && name == "data") {
-            e += ",\"labels\":" + strings(k.player_labels ? label_player_data : label_npc_data, 100);
-        } else if (ch && name == "text_slots") {
-            e += ",\"labels\":" + strings(k.player_labels ? label_player_text : label_npc_text, MAXCHTEXT);
         } else if (ch && name == "worn") {
             e += ",\"labels\":" + strings(label_worn, MAXWORN);
         } else if (!ch && f.kind == Kind::arr && f.size / es == 2) {

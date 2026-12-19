@@ -162,7 +162,7 @@ TEST_CASE("compat: borland_random(n) scales rand() like Borland's (0..n-1)")
     CHECK(borland_random(1) == 0);
 }
 
-TEST_CASE("merc.dat: defaults when there is none")
+TEST_CASE("merc.toml: defaults when there is none")
 {
     InTempDir t;
 
@@ -179,59 +179,104 @@ TEST_CASE("merc.dat: defaults when there is none")
     CHECK(client().settings.dosound == 1);
 }
 
-TEST_CASE("merc.dat: the Borland layout, and a save/load round trip")
+TEST_CASE("merc.toml: a save/load round trip")
 {
     InTempDir t;
 
     client().settings.load();
     strcpy(client().settings.okey.name, "Jokester");
     client().settings.okey.usnr = 2515;
-    client().settings.okey.pass1 = 0x11223344;
+    client().settings.okey.pass1 = 0xf1223344;
     client().settings.okey.pass2 = 0x55667788;
     client().settings.okey.race = 3;
     strcpy(client().settings.pdata.cname, "Jokester");
+    strcpy(client().settings.pdata.desc, "quote \" and \xe4 byte");
     client().settings.pdata.show_proz = 1;
+    strcpy(client().settings.pdata.xbutton[2].name, "Fire");
+    client().settings.pdata.xbutton[2].skill_nr = 17;
     strcpy(client().settings.history[3], "/who");
     client().settings.hist_len[3] = 4;
+    strcpy(client().settings.words[0], "hello");
+    strcpy(client().settings.words[1], "world");
     client().settings.domusic = 1;
     client().settings.do_shadow = 0;
     client().settings.save();
 
-    std::string f = slurp("merc.dat");
-    REQUIRE(f.size() == 85109);
-    CHECK(memcmp(f.data() + 84568, "Jokester", 8) == 0); /* pdata.cname */
-    CHECK(get_u32(f.data() + 85045) == 2515);            /* okey.usnr */
-    CHECK(get_u32(f.data() + 85049) == 0x11223344);      /* okey.pass1 */
-    CHECK(memcmp(f.data() + 85057, "Jokester", 8) == 0); /* okey.name */
+    std::string f = slurp("merc.toml");
+    CHECK(f.find("key_usnr = 2515\n") != std::string::npos);
+    CHECK(f.find("key_pass1 = " + std::to_string(0xf1223344u) + "\n") != std::string::npos);
+    CHECK(f.find("key_name = \"Jokester\"\n") != std::string::npos);
+    CHECK(!fs::exists("merc.toml.new"));
 
     memset(&client().settings.okey, 0, sizeof(client().settings.okey));
     memset(&client().settings.pdata, 0, sizeof(client().settings.pdata));
     memset(client().settings.history, 0, sizeof(client().settings.history));
+    memset(client().settings.words, 0, sizeof(client().settings.words));
     client().settings.domusic = 0;
     client().settings.do_shadow = 1;
     client().settings.load();
     CHECK(client().settings.okey.usnr == 2515);
+    CHECK(client().settings.okey.pass1 == 0xf1223344u);
     CHECK(client().settings.okey.pass2 == 0x55667788u);
     CHECK(client().settings.okey.race == 3);
     CHECK(std::string(client().settings.pdata.cname) == "Jokester");
+    CHECK(std::string(client().settings.pdata.desc) == "quote \" and \xe4 byte");
+    CHECK(std::string(client().settings.pdata.xbutton[2].name) == "Fire");
+    CHECK(v(client().settings.pdata.xbutton[2].skill_nr) == 17);
     CHECK(std::string(client().settings.history[3]) == "/who");
+    CHECK(std::string(client().settings.words[1]) == "world");
     CHECK(client().settings.domusic == 1);
     CHECK(client().settings.do_shadow == 0);
 }
 
-TEST_CASE("merc.dat: an older file without the last two options keeps the rest")
+TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file gives the defaults")
 {
     InTempDir t;
 
-    client().settings.load();
-    client().settings.okey.usnr = 77;
-    client().settings.save();
-    fs::resize_file("merc.dat", 85101); /* before do_alpha / do_shadow */
-    client().settings.okey.usnr = 0;
-    client().settings.do_alpha = 0;
+    FILE *f = fopen("merc.toml", "wb");
+    fputs("key_usnr = 77\nshadow = 0\n", f);
+    fclose(f);
     client().settings.load();
     CHECK(client().settings.okey.usnr == 77);
-    CHECK(client().settings.do_alpha == 2); /* default for the missing part */
+    CHECK(client().settings.do_shadow == 0);
+    CHECK(client().settings.do_alpha == 2);
+    CHECK(v(client().settings.pdata.show_names) == 1);
+    CHECK(std::string(client().settings.okey.name) == "New Account");
+
+    f = fopen("merc.toml", "wb");
+    fputs("key_usnr = = nonsense\n", f);
+    fclose(f);
+    client().settings.load();
+    CHECK(client().settings.okey.usnr == 0);
+    CHECK(client().settings.do_shadow == 1);
+}
+
+TEST_CASE("merc.toml: the old Borland merc.dat is read once and written as merc.toml")
+{
+    InTempDir t;
+    std::string dat(85109, '\0');
+
+    memcpy(dat.data() + 84568, "Jokester", 8);          /* pdata.cname */
+    memcpy(dat.data() + 85045, "\xd3\x09\x00\x00", 4);  /* okey.usnr 2515 */
+    memcpy(dat.data() + 85057, "Jokester", 8);          /* okey.name */
+    memcpy(dat.data(), "/who", 4);                      /* history[0] */
+    memcpy(dat.data() + 20 * 128 + 20 * 4, "hello", 5); /* words[0] */
+    FILE *f = fopen("merc.dat", "wb");
+    fwrite(dat.data(), 1, dat.size(), f);
+    fclose(f);
+
+    client().settings.load();
+    CHECK(client().settings.okey.usnr == 2515);
+    CHECK(std::string(client().settings.okey.name) == "Jokester");
+    CHECK(std::string(client().settings.pdata.cname) == "Jokester");
+    CHECK(std::string(client().settings.history[0]) == "/who");
+    CHECK(std::string(client().settings.words[0]) == "hello");
+    CHECK(fs::exists("merc.toml"));
+    CHECK(fs::exists("merc.dat")); /* left where it was */
+
+    client().settings.okey.usnr = 0;
+    client().settings.load(); /* now from merc.toml */
+    CHECK(client().settings.okey.usnr == 2515);
 }
 
 TEST_CASE(".moa: save and load an account")

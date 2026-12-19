@@ -28,12 +28,12 @@
 #   make PLATFORM=windows run    build, then run it under Wine
 #   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 #
-#   make clean      removes this platform's build, but keeps merc.dat and
+#   make clean      removes this platform's build, but keeps merc.toml (and an old merc.dat) and
 #                   *.moa in its game folder; deps/ is kept
 #   make test       the unit tests (native, whatever PLATFORM is), the code
 #                   style and the screen replay (tests/screens/)
 #   make dist       a package for players in dist/: the game folder without
-#                   your merc.dat/.moa files, PLAYERS.txt and the licences;
+#                   your merc.toml/.moa files, PLAYERS.txt and the licences;
 #                   Linux: .tar.gz with libSDL3 bundled, Windows: .zip.
 #                   Use it with SERVER=..., e.g.
 #                   make dist SERVER=play.example.org
@@ -140,7 +140,7 @@ $(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o toml.o quote.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(COMMON_OBJS) $(PLAT_OBJS)
 HEADERS  = $(wildcard src/*/*.h) $(wildcard src/*/*/*.h) $(wildcard ../Common/*.h) ../Common/proto/gen/merc.pb.h
 
@@ -186,6 +186,14 @@ $(BUILD)/merc.res.o: res/merc.rc res/merc.rh res/tlb.ico
 	$(WINDRES) -O coff -I res -o $@ res/merc.rc
 
 $(BUILD)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CFLAGS) -o $@ -c $<
+
+$(BUILD)/common/toml.o: ../Common/toml.cpp ../Common/toml.h ../Common/quote.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CFLAGS) -o $@ -c $<
+
+$(BUILD)/common/quote.o: ../Common/quote.cpp ../Common/quote.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(CFLAGS) -o $@ -c $<
 
@@ -260,7 +268,7 @@ dist: package
 	rm -rf dist/$(DIST_NAME) dist/$(DIST_NAME).tar.gz dist/$(DIST_NAME).zip
 	mkdir -p $(DIST_DIR)
 	@# the game folder, without the files that belong to you
-	tar -C $(PKG) --exclude=./merc.dat --exclude=./merc.dat.new --exclude='*.moa' -cf - . | tar -C $(DIST_DIR) -xf -
+	tar -C $(PKG) --exclude=./merc.toml --exclude=./merc.toml.new --exclude=./merc.dat --exclude='*.moa' -cf - . | tar -C $(DIST_DIR) -xf -
 	cp ../Server/LICENSE.MD $(DIST_DIR)/LICENSE.txt
 	sed -e 's|@SERVER@|$(DIST_SHOWN)|' -e 's|@START@|$(DIST_START)|' -e 's|@EXE@|$(DIST_EXE)|' \
 		-e 's|@LIBS@|$(DIST_LIBS)|' res/PLAYERS.txt.in > $(DIST_DIR)/PLAYERS.txt
@@ -287,7 +295,7 @@ run: package
 
 # install for the current user (no sudo): the game goes to GAMEDIR, which
 # is also where the machine ID is kept; a launcher and the icon go to the
-# desktop's per-user folders. The player's files (merc.dat, *.moa) are
+# desktop's per-user folders. The player's files (merc.toml, *.moa) are
 # never copied or overwritten; uninstall leaves them too.
 GAMEDIR  ?= $(HOME)/.local/share/openMerc
 APPDIR   ?= $(HOME)/.local/share/applications
@@ -305,7 +313,7 @@ install: package
 	done
 	-update-desktop-database $(APPDIR) 2>/dev/null
 	@echo "Installed to $(GAMEDIR); start it from the application menu (openMerc)."
-	@test -f $(GAMEDIR)/merc.dat || echo "No merc.dat in $(GAMEDIR) yet: copy yours there to keep your account."
+	@test -f $(GAMEDIR)/merc.toml || echo "No merc.toml in $(GAMEDIR) yet: copy yours there to keep your account."
 
 uninstall:
 	cd $(GAMEDIR) && rm -f $(GAMEFILES)
@@ -313,16 +321,16 @@ uninstall:
 	rm -f $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do rm -f $(ICONDIR)/$${s}x$${s}/apps/openmerc.png; done
 	-update-desktop-database $(APPDIR) 2>/dev/null
-	@echo "Removed the program; merc.dat, *.moa and machine_id in $(GAMEDIR) are kept."
+	@echo "Removed the program; merc.toml, *.moa and machine_id in $(GAMEDIR) are kept."
 else
 run: package
 	./run_wine.sh $(PKG)
 endif
 
-# the player's files in the game folder (merc.dat, *.moa) stay
+# the player's files in the game folder (merc.toml, *.moa) stay
 clean:
 	rm -rf $(BUILD)
-	cd $(PKG) 2>/dev/null && find . -mindepth 1 -maxdepth 1 ! -name merc.dat ! -name '*.moa' -exec rm -rf {} + || true
+	cd $(PKG) 2>/dev/null && find . -mindepth 1 -maxdepth 1 ! -name merc.toml ! -name merc.dat ! -name '*.moa' -exec rm -rf {} + || true
 
 # ---------------------------------------------------------------- coverage
 # make coverage: what the screen replay and the unit tests reach (tests/coverage.sh)

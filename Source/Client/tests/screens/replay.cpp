@@ -33,7 +33,7 @@
  *   XDG_DATA_HOME  required: a scratch folder; the client reads and writes its
  *                   machine ID there, never in the user's
  *   REPLAY_WORK     the scratch folder to work in (the client moves to its
- *                   program's folder at start; merc.dat, test.moa and the
+ *                   program's folder at start; merc.toml, test.moa and the
  *                   unique file must land in an empty one)
  *   REPLAY_GAME     the game folder with the graphics (gx00, pnglib, gfx/)
  *   REPLAY_CAPTURE  the capture file
@@ -45,7 +45,7 @@
  *                   "@screen x y" positions in the 800x600 window; the last
  *                   line clicks Start, which logs in through the capture).
  *                   Its Load/Save dialogs answer "test.moa", News/Help open
- *                   nothing (events). The merc.dat and test.moa it wrote are
+ *                   nothing (events). The merc.toml and test.moa it wrote are
  *                   hashed into the events.
  *   REPLAY_EVENTS   optional: what the client does besides drawing, one line
  *                   per event: "<frame> send <16 bytes in hex>" (a command
@@ -64,7 +64,7 @@
  *                   50) is also written there as frame-<n>.ppm, to look at;
  *   REPLAY_PICK     or just these frames: "265,273,300"
  *
- * Runs in a scratch folder: the login writes merc.dat and the unique file
+ * Runs in a scratch folder: the login writes merc.toml and the unique file
  * into the current folder.
  */
 #include "core/compat.h"
@@ -999,7 +999,7 @@ int game_main(char *cmdline)
                     client().net.status);
             return 1;
         }
-        fold_file("merc.dat");
+        fold_file("merc.toml");
         fold_file("test.moa");
         strcpy(frame_label, "-1");
     }

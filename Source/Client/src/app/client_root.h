@@ -14,7 +14,7 @@
 /*
  * The root of the client's game-side state: there is one (client()), as the
  * server has game(). The infrastructure is App (app/app.h). So far it holds
- * the settings merc.dat keeps, the login, the
+ * the settings merc.toml keeps, the login, the
  * connection, the world copy, the chat line, the input state, leaving
  * the game, the game screen, the frame counts and the layout.
  */

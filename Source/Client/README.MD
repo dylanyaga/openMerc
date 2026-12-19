@@ -6,12 +6,12 @@ Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag).
 
 ## Build folders
 * `build/linux/` and `build/windows/`: the runnable games. The program is linked
-  straight into them, next to the graphics, sounds and cursors; your `merc.dat` and
+  straight into them, next to the graphics, sounds and cursors; your `merc.toml` and
   `.moa` files live there too.
 * `build/obj/linux/`, `build/obj/windows/`, `build/obj/test/`: the compiled pieces
   and the unit tests. Nothing to start there.
 
-`make clean` removes the platform's build but keeps `merc.dat` and `*.moa` in its
+`make clean` removes the platform's build but keeps `merc.toml` and `*.moa` in its
 game folder.
 
 ## Building on Linux (the default)
@@ -24,9 +24,9 @@ it switches to its own folder. The machine ID is kept in `~/.local/share/openMer
 
 * `make install`: installs the game for the current user in
   `~/.local/share/openMerc/` with an application-menu launcher and icon (no sudo).
-  Copy your `merc.dat` there to keep your account; install never overwrites it.
+  Copy your `merc.toml` there to keep your account; install never overwrites it.
 * `make uninstall`: removes the program, launcher and icons, but keeps
-  `merc.dat`, `.moa` files and the machine ID.
+  `merc.toml`, `.moa` files and the machine ID.
 
 The icons in `res/icons/` are `tlb.ico` (32x32) scaled up 2x/4x/8x with nearest-neighbour.
 
@@ -42,8 +42,9 @@ players keep it. zlib and libpng are built from `third_party/` for both platform
 
 `compat.h` maps the Borland runtime functions the code uses (`random`, `filelength`, ...)
 onto standard ones. `struct pdata` is packed because Borland compiled with byte packing
-and `merc.dat` stores it raw; the `_Static_assert`s in `client.h` keep `merc.dat`
-compatible, and the same file works on both platforms.
+and the `.moa` account files store it raw; the `_Static_assert`s in `client.h` keep the
+`.moa` files compatible, and the same file works on both platforms. `merc.toml` is plain
+text; a `merc.toml` from the Borland client is read once when there is no `merc.toml`.
 
 ## Source layout
 The sources are in `src/`, one folder per part of the client; includes are written
@@ -52,7 +53,7 @@ from `src/` (`#include "gfx/render.h"`):
 | Folder | What is in it |
 |---|---|
 | `src/core/` | `common.h` (game constants and structs, the server address), `client.h` (the client-wide declarations: `pdata`, `key`, the shared state), `compat.h` (the Borland runtime) |
-| `src/app/` | `main.cpp` (start-up, input routing), `options.cpp` (`merc.dat`, `.moa` files), `setup_screen.cpp` (the setup screen) |
+| `src/app/` | `main.cpp` (start-up, input routing), `options.cpp` (`merc.toml`, `.moa` files), `setup_screen.cpp` (the setup screen) |
 | `src/game/` | `engine.cpp` (the game loop and game view, `eng_*`), `input.cpp` (mouse and commands in the game), `layout.cpp` (where each interface panel sits; engine.cpp and input.cpp place everything relative to these) |
 | `src/gfx/` | `render.cpp` (the software renderer, `render_*`: frames drawn in memory), `sprite_files.cpp` (loading `gx00`/`pnglib`, the sprite packer) |
 | `src/net/` | `protocol.cpp` (connecting, logging in, the server's packets `sv_*`), `packet.h` (packet fields) |
@@ -67,7 +68,7 @@ The game draws each frame in memory (RGB565) and presents it once per frame thro
 platform layer. The setup screen (800x600) starts in a window; the game goes borderless
 fullscreen after login; **Alt+Enter** toggles a resizable window.
 
-Two interfaces (setup screen option **Classic 800x600**, kept in `merc.dat`):
+Two interfaces (setup screen option **Classic 800x600**, kept in `merc.toml`):
 
 - **Modern** (the default): the frame is as big as the screen, shown at a whole-number scale
   so the pixel art stays sharp (1x on a 1080p or 1440p screen, 2x on 4K). The world fills
@@ -118,7 +119,7 @@ build the client for your server and pack it in `dist/`:
 * Windows: `openMerc-windows-<server>.zip` (with `SDL3.dll`).
 
 Both hold the game files, `PLAYERS.txt` (how to start it, the server, `-h`/`-p`) and the licences
-(Mercenaries of Astonia, SDL3), and never your own `merc.dat` or `.moa` files. Attach them to a
+(Mercenaries of Astonia, SDL3), and never your own `merc.toml` or `.moa` files. Attach them to a
 GitHub Release or share them however you like.
 
 Players can still pick another server when starting the client, without rebuilding:
@@ -128,7 +129,7 @@ shortcut). A second client at the same time is allowed only for a server on 127.
 
 ## Tests
 `make test` (any `PLATFORM`; builds natively) runs the unit tests in `tests/` (doctest from
-`../third_party/doctest`): packet field helpers, the Borland `random()`, `merc.dat` and `.moa`
+`../third_party/doctest`): packet field helpers, the Borland `random()`, `merc.toml` and `.moa`
 saving/loading (including the Borland byte layout), the setup screen's Name rule, and the
 server packet parser (`protocol.cpp`, linked as it is: what a broken server sends is rejected).
 It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`

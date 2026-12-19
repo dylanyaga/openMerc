@@ -44,3 +44,4 @@ Source/.tools/
 !/Source/third_party/sqlite/README.md
 !/docs/original-notes/README.md
 Source/Client/merc.dat
+Source/Client/merc.toml

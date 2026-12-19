@@ -12,14 +12,13 @@
  **************************************************************************/
 
 /*
- * What merc.dat keeps between runs: the chat's history and word list, the
+ * What merc.toml keeps between runs: the chat's history and word list, the
  * sound switches, the character's settings (pdata) and login key (okey),
  * and the display choices. A .moa file holds an account: the key and the
- * character's settings.
+ * character's settings, as the packed records (client.h pins their sizes).
  *
- * merc.dat is the Borland client's file: its fields are written one after
- * the other in this order, pdata and okey as their packed records
- * (client.h pins their sizes).
+ * A client from before merc.toml kept the Borland merc.dat: when there is no
+ * merc.toml, load() reads that once and writes the new file.
  */
 #ifndef OPENMERC_CLIENT_SETTINGS_H
 #define OPENMERC_CLIENT_SETTINGS_H
@@ -31,18 +30,17 @@
 class Settings {
   public:
     char history[20][128] = {}; /* the chat's last lines (main.cpp) */
-    int hist_len[20] = {};
+    int hist_len[20] = {};      /* how much of each line was typed (the rest of the 128 bytes is stale) */
     char words[MWORD][40] = {}; /* the words typed, for tab completion */
     int domusic = 0, dosound = 1;
     struct pdata pdata = {};
     struct key okey = {};
     int do_alpha = 2, do_shadow = 1;
 
-    /* reads merc.dat from the current folder; a missing or short file gives
-       the defaults (an older file without the display choices keeps the
-       rest) */
+    /* reads merc.toml from the current folder; a missing or damaged file
+       gives the defaults, a key the file lacks keeps its default */
     void load(void);
-    /* writes merc.dat: a new copy beside it, put in place only when every
+    /* writes merc.toml: a new copy beside it, put in place only when every
        byte was written, so a full disk never loses the old login key */
     void save(void);
 

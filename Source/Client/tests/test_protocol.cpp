@@ -87,7 +87,7 @@ void xlog(char level, const char *format, ...)
 namespace {
 
 /* the current folder is a fresh temporary one while it lives (SV_NEWPLAYER
-   saves merc.dat) */
+   saves merc.toml) */
 struct TempDir {
     std::filesystem::path old, dir;
     TempDir()
@@ -293,7 +293,7 @@ TEST_CASE("protocol: login, a Challenge is answered and shows the message of the
 
 TEST_CASE("protocol: login, a new character and an old one end the login")
 {
-    TempDir t; /* a new character saves its keys in merc.dat */
+    TempDir t; /* a new character saves its keys in merc.toml */
     TestSystem sys;
     merc_Envelope e = result(merc_LoginResult_Status_STATUS_NEW_CHARACTER);
     e.body.login_result.cn = 1234;
@@ -305,7 +305,7 @@ TEST_CASE("protocol: login, a new character and an old one end the login")
     CHECK(client().settings.okey.pass1 == 0xdeadbeef);
     CHECK(client().settings.okey.pass2 == 0xcafef00d);
     CHECK(client().net.ser_ver == 0x020e07);
-    CHECK(std::filesystem::exists("merc.dat"));
+    CHECK(std::filesystem::exists("merc.toml"));
 
     merc_Envelope ok = result(merc_LoginResult_Status_STATUS_OK);
     ok.body.login_result.server_version = 0x020e08;
@@ -974,7 +974,7 @@ TEST_CASE("protocol: the login result's tick cycle stays inside speedtab's 20 co
 
 TEST_CASE("protocol: the name message sets the name and the race")
 {
-    TempDir t; /* it saves merc.dat */
+    TempDir t; /* it saves merc.toml */
     memset(client().world.pl.name, 'Z', sizeof(client().world.pl.name));
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_char_name_tag;

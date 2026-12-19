@@ -8,8 +8,9 @@ Starting it
 @START@
 
 The first start creates a new character on the setup screen. Your login key
-is kept in merc.dat in this folder: back it up (or use Save on the setup
-screen), or you lose access to the character.
+is kept in merc.toml in this folder: back it up (or use Save on the setup
+screen), or you lose access to the character. A merc.dat from the old
+client is read once and written as merc.toml.
 
 Another server
 --------------

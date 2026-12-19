@@ -120,19 +120,22 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     const bool inside =
             mouse.x >= area.x && mouse.y >= area.y && mouse.x < area.x + area.w && mouse.y < area.y + area.h;
 
-    /* one way to move: the middle button drags the map, Ctrl+wheel zooms (a plain wheel does nothing here) */
-    grabbing = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+    /* the wheel zooms; the middle or the right button drags the map (a right click that hardly moved is the menu) */
+    const bool pan_buttons = ImGui::IsMouseDown(ImGuiMouseButton_Middle) || ImGui::IsMouseDown(ImGuiMouseButton_Right);
+
+    grabbing = pan_buttons && (ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) ||
+                               ImGui::IsMouseDragging(ImGuiMouseButton_Right, 4));
     if (mouse_free && inside) {
-        if (io.MouseWheel != 0 && io.KeyCtrl) {
+        if (io.MouseWheel != 0) {
             zoom_by(io.MouseWheel > 0 ? 1 : -1, mouse, mid);
         }
-        if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) {
-            camera.centre.x -= io.MouseDelta.x / camera.zoom;
-            camera.centre.y -= io.MouseDelta.y / camera.zoom;
-            dragging = true;
-        }
     }
-    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle)) {
+    if (grabbing && (mouse_free || dragging) && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) {
+        camera.centre.x -= io.MouseDelta.x / camera.zoom;
+        camera.centre.y -= io.MouseDelta.y / camera.zoom;
+        dragging = true;
+    }
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !pan_buttons) {
         dragging = false;
     }
     /* the map's corners bound the camera */

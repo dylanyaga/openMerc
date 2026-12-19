@@ -46,8 +46,8 @@ and quits. `make test` runs the unit tests.
 
 ## A first session
 
-1. Start Studio. The map opens on the town. Scroll by dragging with the middle mouse button; zoom with
-   Ctrl + the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
+1. Start Studio. The map opens on the town. Scroll by dragging with the right or middle mouse button; zoom with
+   the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
 2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Recipes). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
@@ -95,8 +95,8 @@ line art on a transparent background works best, since Studio tints it. An icon 
 
 | | |
 |---|---|
-| middle drag | scroll |
-| Ctrl + mouse wheel | zoom |
+| right or middle drag | scroll (a right click that does not move opens the menu) |
+| mouse wheel | zoom |
 | V, B, R, F, I, X, W, M, A | Select, Pencil, Rectangle, Fill, Pick, Rectangle select, Wand, Place, New area |
 | Ctrl+F | go to a place, area, item or NPC |
 | Ctrl+Z, Ctrl+Y | undo, redo |
@@ -140,8 +140,8 @@ are the row at the top of the left panel, the same everywhere.
 
 | | |
 |---|---|
-| middle mouse drag | scroll |
-| Ctrl + mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
+| right or middle mouse drag | scroll (a right click that does not move opens the menu) |
+| mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
 | hover a tile for half a second | a tooltip with its place, background, foreground, flags, zone and items |
 | click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; press and hold on a tile (floor, wall, flags), item or NPC and it follows the cursor, let go to drop it (a selected tile moves with the whole selection; one undo step) |
 | Esc | stops what is going on: a pencil stroke (taken back), a dragged rectangle, a grabbed tile, item, NPC or area edge (it stays where it was), a template on the cursor, a paste; with nothing going on it deselects |

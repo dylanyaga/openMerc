@@ -1176,7 +1176,7 @@ int main(int argc, char **argv)
             if (show_minimap && on_map && view.overview_picture()) {
                 /* the whole map with a yellow box around what the main view shows; click or drag to go there. Drawn
                    as the map is stored (x across, y down: "grid") or as the main view draws it (a diamond: "iso");
-                   zoomed 1, 2, 4 or 8 times around the camera (the +/- buttons or Ctrl + wheel) */
+                   zoomed 1, 2, 4 or 8 times around the camera (the +/- buttons or the wheel) */
                 const float mw = 256, mh = minimap_iso ? 128.f : 256.f;
                 const double last_tile = MAP_SIZE - 1;
                 MiniMap mm;
@@ -1207,7 +1207,7 @@ int main(int argc, char **argv)
                     ImGui::InvisibleButton("##minimapbutton", ImVec2(mw, mh));
                     const bool dragging_mini = ImGui::IsItemActive();
 
-                    if (ImGui::IsItemHovered() && io.KeyCtrl && io.MouseWheel != 0) {
+                    if (ImGui::IsItemHovered() && io.MouseWheel != 0) {
                         minimap_zoom = MiniMap::step(minimap_zoom, io.MouseWheel > 0 ? 1 : -1);
                     }
                     d->PushClipRect(p0, ImVec2(p0.x + mw, p0.y + mh), true);

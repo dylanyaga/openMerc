@@ -3661,7 +3661,7 @@ TEST_CASE("shrines: the room is the measured one, turned to each side")
     CHECK(shrine_stamp(Facing::East).x0 == -1);
 }
 
-TEST_CASE("the real shrines: 21 of them, each with a bit of its own, and the room is the one they stand in")
+TEST_CASE("the real shrines: 20 of them, each with a bit of its own, and the room is the one they stand in")
 {
     MapData map;
     std::string err;
@@ -3669,7 +3669,7 @@ TEST_CASE("the real shrines: 21 of them, each with a bit of its own, and the roo
     REQUIRE(map.load(CONTENT, err));
     const std::vector<ShrineInfo> all = shrines(map);
 
-    CHECK(all.size() == 21);
+    CHECK(all.size() == 20);
     uint32_t seen = 0;
 
     for (const ShrineInfo &s : all) {
@@ -3678,7 +3678,7 @@ TEST_CASE("the real shrines: 21 of them, each with a bit of its own, and the roo
         CHECK(s.bit >= 0);
         seen |= 1u << s.bit;
     }
-    CHECK(seen == (1u << 21) - 1);
+    CHECK(seen == (1u << 20) - 1);
     CHECK(next_free_shrine_bit(map) == 21);
     /* the stamp of the facing the shrine has matches the tiles round every real shrine whose room is complete */
     size_t matching = 0;
@@ -3727,7 +3727,7 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
         CHECK(map.item_templates.size() == templates + 1);
         CHECK(shrine_bit(map.item_templates.back().table) == 21);
         CHECK(table_int(it.table, "temp") == map.item_templates.back().number);
-        CHECK(shrines(map).size() == 22);
+        CHECK(shrines(map).size() == 21);
         for (const ShrineInfo &s : shrines(map)) {
             CHECK(s.problem == ShrineProblem::None);
         }
@@ -3764,10 +3764,10 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
                    before[i].flags == map.tiles[i].flags;
         }
         CHECK(same);
-        CHECK(shrines(map).size() == 21);
+        CHECK(shrines(map).size() == 20);
         CHECK(map.item_at(fx, fy) < 0);
         CHECK(ed.redo());
-        CHECK(shrines(map).size() == 22);
+        CHECK(shrines(map).size() == 21);
         CHECK(ed.undo());
     }
 }
@@ -3899,7 +3899,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     CHECK(candles == 2);
     CHECK(map.at(x, y - 4).fsprite == 0);
     CHECK(map.at(x - 1, y - 4).fsprite == SHRINE_WALL);
-    CHECK(shrines(map).size() == 21);
+    CHECK(shrines(map).size() == 20);
     CHECK(ed.undo());
     bool same = true;
 

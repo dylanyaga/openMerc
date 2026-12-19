@@ -76,6 +76,7 @@ all: $(PROGRAM)
 $(PROGRAM): $(APP_OBJS) $(CORE_OBJS) $(IMGUI_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS)
+	cp -u res/openmerc-studio-256.png $(dir $@)openmerc-studio.png
 ifeq ($(PLATFORM),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(dir $@)
 endif
@@ -121,6 +122,15 @@ run: $(PROGRAM)
 	$(PROGRAM)
 endif
 
+# ---- the desktop's launcher and icon (Linux; the dock takes the icon from here) ----
+APPDIR   ?= $(HOME)/.local/share/applications
+
+# the launcher names the picture by its path: a new name in the icon theme is not seen by a running GNOME
+install-desktop: $(PROGRAM)
+	mkdir -p $(APPDIR)
+	sed 's|@PROGRAM@|$(CURDIR)/$(PROGRAM)|g;s|@ICON@|$(CURDIR)/res/openmerc-studio-256.png|g' res/openmerc-studio.desktop.in > $(APPDIR)/openmerc-studio.desktop
+	-update-desktop-database $(APPDIR) 2>/dev/null
+
 # ---- tests ----
 TEST_SRCS = tests/test_studio.cpp
 TEST_OBJS = $(call obj,$(TEST_SRCS))
@@ -147,4 +157,4 @@ clean:
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all deps run test format check-format clean
+.PHONY: all deps run install-desktop test format check-format clean

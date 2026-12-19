@@ -222,12 +222,16 @@ int main(int argc, char **argv)
     printf("%d map chunks, %zu placed items, %zu zones in %.2f s; %d sprite files\n", map.chunk_files, map.items.size(),
            map.zones.size(), map.load_seconds, files.count());
 
+    /* before SDL_Init: the app id the desktop matches to openmerc-studio.desktop (its name and icon) */
+    SDL_SetAppMetadata("openMerc Studio", "0.1", "openmerc-studio");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    SDL_Window *window =
-            SDL_CreateWindow("openMerc Studio", 1600, 900, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    /* hidden until the renderer exists: making it rebuilds the window, and GNOME's dock drops the icon of a
+       launcher's app whose window is rebuilt on screen */
+    SDL_Window *window = SDL_CreateWindow("openMerc Studio", 1600, 900,
+                                          SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
 
     if (!renderer) {
@@ -235,7 +239,14 @@ int main(int argc, char **argv)
         return 1;
     }
     SDL_SetRenderVSync(renderer, 1);
-    SDL_SetAppMetadata("openMerc Studio", "0.1", "openmerc-studio");
+    SDL_ShowWindow(window);
+    /* the window icon: the copy the Makefile puts beside the program */
+    const char *program_dir = SDL_GetBasePath();
+    SDL_Surface *icon = program_dir ? SDL_LoadPNG((std::string(program_dir) + "openmerc-studio.png").c_str()) : nullptr;
+    if (icon) {
+        SDL_SetWindowIcon(window, icon);
+        SDL_DestroySurface(icon);
+    }
 
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;

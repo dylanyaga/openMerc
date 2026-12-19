@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=openMerc Studio
+GenericName=Game Content Editor
+Comment=Editor for the openMerc world
+Exec="@PROGRAM@"
+Icon=@ICON@
+Terminal=false
+Categories=Development;
+StartupWMClass=openmerc-studio

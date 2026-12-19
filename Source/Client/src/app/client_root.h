@@ -51,7 +51,6 @@ class Client {
     ScreenState screen; /* the game screen between frames */
     FrameStats frames;  /* the frame loop's counts */
     Layout layout;      /* display: where the panels are */
-    SpellTimers spells; /* the active spells' time left */
     Autowalk autowalk;  /* the compass: which square is hovered */
     Purse purse;        /* the purse's window: amounts typed, what is focused */
     Interp interp;      /* smooth movement between ticks (the GPU renderer's extra frames) */

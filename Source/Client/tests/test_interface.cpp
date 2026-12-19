@@ -278,19 +278,12 @@ TEST_CASE("layout: the right column's panels, and the spells' rows move it down"
     CHECK(l.panels[UI_INFO].x == x0 + 168);
     CHECK(l.panels[UI_VITALS].w == 158);
     CHECK(l.panels[UI_VITALS].h == 42);
-    CHECK(l.panels[UI_SPELLS].h == 44 + 4);
     int worn_y = l.panels[UI_WORN].y;
-    ui_fit_spells(6); /* six per row: still one row */
-    CHECK(l.right_spell_rows == 1);
-    ui_fit_spells(7);
-    CHECK(l.right_spell_rows == 2);
-    CHECK(l.panels[UI_SPELLS].h == 2 * 44 + 4);
-    CHECK(l.windows[W_SPELLS].h == 22 + 2 + 2 * 44 + 4);
+    /* two rows tall whatever is active: the panels do not jump about as spells come and go */
+    CHECK(l.right_spell_rows == UI_SPELL_ROWS);
+    CHECK(l.panels[UI_SPELLS].h == UI_SPELL_ROWS * UI_SPELL_H + 4);
+    CHECK(l.windows[W_SPELLS].h == 22 + 2 + UI_SPELL_ROWS * UI_SPELL_H + 4);
     CHECK(l.panels[UI_WORN].y == worn_y); /* the character's window is its own */
-    ui_fit_spells(0);
-    CHECK(l.right_spell_rows == 1);
-    ui_fit_spells(1000); /* as many as fit above the compass */
-    CHECK(l.right_spell_rows == l.right_spell_cap);
 }
 
 TEST_CASE("layout: the stats rows, with the section gaps")
@@ -587,46 +580,129 @@ TEST_CASE("purse: the window's buttons and fields")
 
 /* ---- the spells' timer ---- */
 
-TEST_CASE("panels: a spell's time left is learned from the sixteenth it takes to drop")
+/* a recorded text without its "x,y,font " prefix */
+static std::string shown(const std::string &t)
 {
-    PurseScene s(0);
-    client().world.pl.spell[0] = 5;
-    client().world.pl.active[0] = 16;
-    client().world.ticker = 100;
-    spells_panel.draw();
-    CHECK(client().spells.ticks_left(0) == -1); /* not seen a step yet */
-    client().world.pl.active[0] = 15;
-    client().world.ticker = 118; /* one sixteenth took 18 ticks */
-    spells_panel.draw();
-    CHECK(client().spells.ticks_left(0) == 16 * 18);
-    client().world.ticker = 118 + 10;
-    CHECK(client().spells.ticks_left(0) == 16 * 18 - 10);
-    client().world.ticker = 118 + 10000; /* long past: never negative */
-    CHECK(client().spells.ticks_left(0) == 0);
-    CHECK(client().spells.ticks_left(3) == -1); /* an empty slot */
-    /* cast again at 16: from its start, so the next drop teaches the step */
-    client().world.ticker = 500;
-    client().world.pl.active[0] = 16;
-    spells_panel.draw();
-    CHECK(client().spells.ticks_left(0) == -1); /* starts over */
+    return t.substr(t.find(' ') + 1);
 }
 
-TEST_CASE("panels: the spell icon fades as the sixteenths run out")
+/* a spell in slot n that the server sent: `left` of `duration` ticks to go, now */
+static void set_spell(int n, int sprite, int left, int duration, int perm = 0)
+{
+    client().world.pl.spell[n] = sprite;
+    client().world.pl.spell_end[n] = client().world.ticker + left;
+    client().world.pl.spell_duration[n] = duration;
+    client().world.pl.spell_perm[n] = perm;
+}
+
+TEST_CASE("panels: a spell shows its exact time left from the first packet and counts down by the ticker")
 {
     PurseScene s(0);
-    client().world.pl.spell[0] = 5;
-    for (int active : {16, 15, 8, 0}) {
-        client().world.pl.active[0] = active;
+    client().world.ticker = 100;
+    set_spell(0, 5, 90 * TICKS, 120 * TICKS);
+    CHECK(spell_ticks_left(0) == 90 * TICKS);
+    CHECK(spell_ticks_left(3) == -1); /* an empty slot */
+    s.rr.texts.clear();
+    spells_panel.draw();
+    REQUIRE(s.rr.texts.size() == 1);
+    CHECK(shown(s.rr.texts[0]) == "1:30");
+    client().world.ticker += 10 * TICKS + 1; /* 80 s and a tick left: a started second counts */
+    CHECK(spell_ticks_left(0) == 80 * TICKS - 1);
+    s.rr.texts.clear();
+    spells_panel.draw();
+    REQUIRE(s.rr.texts.size() == 1);
+    CHECK(shown(s.rr.texts[0]) == "1:20");
+    client().world.ticker += 10000 * TICKS; /* long past: never negative */
+    CHECK(spell_ticks_left(0) == 0);
+    s.rr.texts.clear();
+    spells_panel.draw();
+    REQUIRE(s.rr.texts.size() == 1);
+    CHECK(shown(s.rr.texts[0]) == "0:00");
+}
+
+TEST_CASE("panels: the time under a spell is minutes and seconds, hours and minutes from an hour on")
+{
+    char buf[16];
+    struct {
+        int ticks;
+        const char *text;
+    } cases[] = {{0, "0:00"},
+                 {1, "0:01"},
+                 {TICKS, "0:01"},
+                 {TICKS + 1, "0:02"},
+                 {59 * TICKS, "0:59"},
+                 {60 * TICKS, "1:00"},
+                 {(10 * 60 + 5) * TICKS, "10:05"},
+                 {(59 * 60 + 59) * TICKS, "59:59"},
+                 {3600 * TICKS, "1h00"},
+                 {(3600 + 65 * 60) * TICKS, "2h05"},
+                 {-5, "0:00"}};
+
+    for (auto &c : cases) {
+        spell_time_text(c.ticks, buf, sizeof(buf));
+        CHECK(std::string(buf) == c.text);
+    }
+}
+
+TEST_CASE("panels: a spell that does not run out shows no time and a whole icon")
+{
+    PurseScene s(0);
+    client().world.ticker = 100;
+    set_spell(2, 5, 0, 0, 1);
+    CHECK(spell_ticks_left(2) == -1);
+    CHECK(spell_sixteenths(2) == 16);
+    s.rr.sprites.clear();
+    s.rr.texts.clear();
+    spells_panel.draw();
+    REQUIRE(s.rr.sprites.size() == 1);
+    CHECK(s.rr.sprites[0][3] == 0);
+    CHECK(s.rr.texts.empty());
+}
+
+TEST_CASE("panels: the spell icon fades as its time runs out, and no bar is drawn")
+{
+    PurseScene s(0);
+    client().world.ticker = 100;
+    /* (ticks left of 1600, the sixteenths they are, the fade) */
+    struct {
+        int left, sixteenths, fade;
+    } cases[] = {{1600, 16, 0}, {1500, 15, 0}, {800, 8, 7}, {99, 0, 15}, {0, 0, 15}};
+
+    for (auto &c : cases) {
+        set_spell(0, 5, c.left, 1600);
+        CHECK(spell_sixteenths(0) == c.sixteenths);
         s.rr.sprites.clear();
+        s.rr.fills.clear();
         spells_panel.draw();
         REQUIRE(s.rr.sprites.size() == 1);
         CHECK(s.rr.sprites[0][0] == 5);
-        CHECK(s.rr.sprites[0][3] == 15 - std::min(15, active));
+        CHECK(s.rr.sprites[0][3] == c.fade);
+        CHECK(s.rr.fills.empty());
     }
+    set_spell(0, 5, 100, 0); /* no length: no division by zero */
+    CHECK(spell_sixteenths(0) == 16);
     client().world.pl.spell[0] = 0;
     s.rr.texts.clear();
     spells_panel.draw();
     CHECK(s.rr.texts.size() == 1); /* "No spells active." */
+}
+
+TEST_CASE("panels: active spells are packed in cells as wide as their time, as many to a row as fit")
+{
+    PurseScene s(0);
+    client().world.ticker = 100;
+    int per_row = client().layout.panels[UI_SPELLS].w / UI_SPELL_W;
+
+    REQUIRE(per_row >= 7);
+    for (int n = 0; n < 3; n++) {
+        set_spell(n, 5 + n, 60 * TICKS, 120 * TICKS);
+    }
+    s.rr.sprites.clear();
+    spells_panel.draw();
+    REQUIRE(s.rr.sprites.size() == 3);
+    CHECK(s.rr.sprites[1][1] - s.rr.sprites[0][1] == UI_SPELL_W); /* side by side, no gap beyond the cell */
+    CHECK(s.rr.sprites[2][1] - s.rr.sprites[1][1] == UI_SPELL_W);
+    CHECK(s.rr.sprites[1][2] == s.rr.sprites[0][2]);
 }
 
 TEST_CASE("panels: the compass starts the walk and lights the arrow under the mouse")
@@ -961,4 +1037,19 @@ TEST_CASE("minimap: a tile east is right and down, a tile north right and up, wh
         CHECK(dx == -1);
         CHECK(dy == -1);
     }
+}
+
+TEST_CASE("panels: a ninth spell starts a second row inside the window, which is two rows tall already")
+{
+    PurseScene s(0);
+    client().world.ticker = 100;
+    for (int n = 0; n < 9; n++) {
+        set_spell(n, 5 + n, 60 * TICKS, 120 * TICKS);
+    }
+    REQUIRE(client().layout.right_spell_rows == 2); /* the window was this tall before the ninth came */
+    s.rr.sprites.clear();
+    spells_panel.draw();
+    REQUIRE(s.rr.sprites.size() == 9);
+    CHECK(s.rr.sprites[8][1] == s.rr.sprites[0][1]); /* back at the left edge */
+    CHECK(s.rr.sprites[8][2] - s.rr.sprites[0][2] == UI_SPELL_H);
 }

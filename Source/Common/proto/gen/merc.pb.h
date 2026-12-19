@@ -14,7 +14,7 @@
  (Not the old 24-bit VERSION of the original wire.) */
 typedef enum _merc_Protocol {
     merc_Protocol_PROTOCOL_UNKNOWN = 0,
-    merc_Protocol_PROTOCOL_VERSION = 2
+    merc_Protocol_PROTOCOL_VERSION = 3
 } merc_Protocol;
 
 typedef enum _merc_LoginResult_Status {
@@ -331,13 +331,19 @@ typedef struct _merc_Stats {
 } merc_Stats;
 
 /* Slots that changed: the backpack, the worn places (`placement` says where the
- item fits: the PL_ bits) or the active spells (`remaining` is how much is
- left, 0..16). */
+ item fits: the PL_ bits) or the active spells. A spell's time is exact: it ends
+ `ticks_left` ticks after the tick this arrives in, and `duration` is the
+ length it was cast for (the client counts down by itself and fades the icon by
+ ticks_left / duration; it hears of the spell again only when that count no
+ longer holds: a new cast, a hit on a magic shield, a resource that ran out).
+ `permanent` marks a spell that does not run out (then ticks_left is 0). */
 typedef struct _merc_Slot {
     uint32_t index;
     int32_t sprite;
     uint32_t placement;
-    uint32_t remaining;
+    uint32_t ticks_left;
+    uint32_t duration;
+    bool permanent;
 } merc_Slot;
 
 typedef struct _merc_Slots {
@@ -689,7 +695,7 @@ extern "C" {
 #define merc_CharMode_init_default               {0}
 #define merc_StatValue_init_default              {0, 0, {0, 0, 0, 0, 0}}
 #define merc_Stats_init_default                  {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default, merc_StatValue_init_default}}
-#define merc_Slot_init_default                   {0, 0, 0, 0}
+#define merc_Slot_init_default                   {0, 0, 0, 0, 0, 0}
 #define merc_Slots_init_default                  {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default, merc_Slot_init_default}}
 #define merc_Hand_init_default                   {0, 0, 0}
 #define merc_Points_init_default                 {0, 0, 0}
@@ -743,7 +749,7 @@ extern "C" {
 #define merc_CharMode_init_zero                  {0}
 #define merc_StatValue_init_zero                 {0, 0, {0, 0, 0, 0, 0}}
 #define merc_Stats_init_zero                     {_merc_Stats_Kind_MIN, 0, {merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero, merc_StatValue_init_zero}}
-#define merc_Slot_init_zero                      {0, 0, 0, 0}
+#define merc_Slot_init_zero                      {0, 0, 0, 0, 0, 0}
 #define merc_Slots_init_zero                     {_merc_Slots_Kind_MIN, 0, {merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero, merc_Slot_init_zero}}
 #define merc_Hand_init_zero                      {0, 0, 0}
 #define merc_Points_init_zero                    {0, 0, 0}
@@ -873,7 +879,9 @@ extern "C" {
 #define merc_Slot_index_tag                      1
 #define merc_Slot_sprite_tag                     2
 #define merc_Slot_placement_tag                  4
-#define merc_Slot_remaining_tag                  5
+#define merc_Slot_ticks_left_tag                 6
+#define merc_Slot_duration_tag                   7
+#define merc_Slot_permanent_tag                  8
 #define merc_Slots_kind_tag                      1
 #define merc_Slots_slot_tag                      2
 #define merc_Hand_sprite_tag                     1
@@ -1245,7 +1253,9 @@ X(a, STATIC,   REPEATED, MESSAGE,  stat,              2)
 X(a, STATIC,   SINGULAR, UINT32,   index,             1) \
 X(a, STATIC,   SINGULAR, SINT32,   sprite,            2) \
 X(a, STATIC,   SINGULAR, UINT32,   placement,         4) \
-X(a, STATIC,   SINGULAR, UINT32,   remaining,         5)
+X(a, STATIC,   SINGULAR, UINT32,   ticks_left,        6) \
+X(a, STATIC,   SINGULAR, UINT32,   duration,          7) \
+X(a, STATIC,   SINGULAR, BOOL,     permanent,         8)
 #define merc_Slot_CALLBACK NULL
 #define merc_Slot_DEFAULT NULL
 
@@ -1624,8 +1634,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Scroll_size                         6
 #define merc_Shop_size                           14
 #define merc_Skill_size                          12
-#define merc_Slot_size                           24
-#define merc_Slots_size                          418
+#define merc_Slot_size                           32
+#define merc_Slots_size                          546
 #define merc_StatValue_size                      36
 #define merc_Stat_size                           12
 #define merc_Stats_size                          382

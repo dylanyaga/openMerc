@@ -851,7 +851,7 @@ TEST_CASE("protocol: a slot message writes only its own slots")
         auto second = [&](int n) -> int {
             return k.kind == merc_Slots_Kind_BACKPACK ? client().world.pl.item_p[n]
                    : k.kind == merc_Slots_Kind_WORN   ? client().world.pl.worn_p[n]
-                                                      : client().world.pl.active[n];
+                                                      : client().world.pl.spell_end[n] - client().world.ticker;
         };
         CHECK(first(0) == 1234);
         CHECK(first(k.slots - 1) == 1234);
@@ -886,23 +886,33 @@ TEST_CASE("protocol: an attribute or skill number at the end of its array is ref
     CHECK(client().world.pl.hp[ST_BARE] == 1);
 }
 
-TEST_CASE("protocol: a slot's placement and a spell's remaining time are separate fields, the hand has its gold")
+TEST_CASE("protocol: a slot's placement and a spell's time are separate fields, the hand has its gold")
 {
     memset(&client().world.pl, 0, sizeof(client().world.pl));
     merc_Envelope e = slots_message(merc_Slots_Kind_BACKPACK, 3, 100, 0);
     e.body.slots.slot[0].placement = PL_HEAD | PL_NECK;
-    e.body.slots.slot[0].remaining = 9; /* only a spell has this */
+    e.body.slots.slot[0].ticks_left = 9; /* only a spell has this */
     feed_message(e);
     CHECK(client().world.pl.item[3] == 100);
     CHECK(client().world.pl.item_p[3] == (PL_HEAD | PL_NECK));
-    CHECK(client().world.pl.active[3] == 0);
+    CHECK(client().world.pl.spell_end[3] == 0);
 
     e = slots_message(merc_Slots_Kind_SPELL, 2, 200, 0);
     e.body.slots.slot[0].placement = 5; /* only an item has this */
-    e.body.slots.slot[0].remaining = 12;
+    e.body.slots.slot[0].ticks_left = 12;
+    e.body.slots.slot[0].duration = 30;
+    client().world.ticker = 1000;
     feed_message(e);
     CHECK(client().world.pl.spell[2] == 200);
-    CHECK(client().world.pl.active[2] == 12);
+    CHECK(client().world.pl.spell_end[2] == 1012); /* counted from the tick it arrived in */
+    CHECK(client().world.pl.spell_duration[2] == 30);
+    CHECK(client().world.pl.spell_perm[2] == 0);
+    e.body.slots.slot[0].permanent = true;
+    feed_message(e);
+    CHECK(client().world.pl.spell_perm[2] == 1);
+    e.body.slots.slot[0].ticks_left = 0xffffffffu; /* absurd: cut, never wrapped negative */
+    feed_message(e);
+    CHECK(client().world.pl.spell_end[2] > 1000);
 
     merc_Envelope h = merc_Envelope_init_zero;
     h.which_body = merc_Envelope_hand_tag;
@@ -1295,7 +1305,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "e7f9ee67bfba6c5b");
+    CHECK(std::string(hex) == "3aedf0b5d4c7dcc9");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

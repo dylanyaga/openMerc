@@ -159,7 +159,9 @@ struct cplayer {
 
     // spells ready
     int spell[MAXSPELL];
-    int active[MAXSPELL];
+    int spell_end[MAXSPELL];      /* the tick (world.ticker) each spell runs out at */
+    int spell_duration[MAXSPELL]; /* the length each was cast for, in ticks */
+    int spell_perm[MAXSPELL];     /* 1 = it does not run out */
 
     int armor;
     int weapon;

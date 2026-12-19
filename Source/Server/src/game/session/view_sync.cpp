@@ -309,7 +309,8 @@ struct Delta {
             v.value[k] = values[k];
         }
     }
-    void add_slot(merc_Slots_Kind kind, int index, int sprite, int placement, int remaining)
+    void add_slot(merc_Slots_Kind kind, int index, int sprite, int placement, unsigned ticks_left = 0,
+                  unsigned duration = 0, bool permanent = false)
     {
         merc_Slots &s = slots_env.body.slots;
 
@@ -322,7 +323,9 @@ struct Delta {
         v.index = index;
         v.sprite = sprite;
         v.placement = placement;
-        v.remaining = remaining;
+        v.ticks_left = ticks_left;
+        v.duration = duration;
+        v.permanent = permanent;
     }
     merc_Envelope tiles_env = merc_Envelope_init_zero;
 
@@ -536,7 +539,7 @@ struct Delta {
                         Item(in)->flags &= ~IF_UPDATE;
                     }
                 }
-                add_slot(merc_Slots_Kind_BACKPACK, n, sprite, placement, 0);
+                add_slot(merc_Slots_Kind_BACKPACK, n, sprite, placement);
 
                 cpl->item[n] = in;
             }
@@ -555,7 +558,7 @@ struct Delta {
                     sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
                     placement = Item(in)->placement;
                 }
-                add_slot(merc_Slots_Kind_WORN, n, sprite, placement, 0);
+                add_slot(merc_Slots_Kind_WORN, n, sprite, placement);
 
                 cpl->worn[n] = in;
                 Item(in)->flags &= ~IF_UPDATE;
@@ -563,27 +566,31 @@ struct Delta {
         }
     }
 
-    /* the spells and how much of each is left */
+    /* the spells and their exact time: the tick each ends at moves only when something
+       other than time passing changes it (a new cast, a hit on a magic shield) */
     void spells()
     {
         int n, in;
         for (n = 0; n < MAXSPELL; n++) {
-            if (cpl->spell[n] != (in = ch->spell[n]) ||
-                ((unsigned int)cpl->active[n] != Item(in)->active * 16 / max(1u, Item(in)->duration)) ||
+            in = ch->spell[n];
+            bool permanent = in && (Item(in)->flags & IF_PERMSPELL);
+            int end = !in ? 0 : permanent ? -1 : (int)globals()->ticker + (int)Item(in)->active;
+            unsigned duration = in ? Item(in)->duration : 0;
+
+            if (cpl->spell[n] != in || cpl->spell_end[n] != end || cpl->spell_duration[n] != duration ||
                 (Item(in)->flags & IF_UPDATE)) {
-                short sprite = 0, remaining = 0;
+                short sprite = 0;
+                unsigned ticks_left = 0;
 
                 if (in) {
                     sprite = Item(in)->sprite[1];
-                    remaining = Item(in)->active * 16 / max(1u, Item(in)->duration);
-                    cpl->spell[n] = in;
-                    cpl->active[n] = (Item(in)->active * 16 / max(1u, Item(in)->duration));
+                    ticks_left = permanent ? 0 : Item(in)->active;
                     Item(in)->flags &= ~IF_UPDATE;
-                } else {
-                    cpl->spell[n] = 0;
-                    cpl->active[n] = 0;
                 }
-                add_slot(merc_Slots_Kind_SPELL, n, sprite, 0, remaining);
+                cpl->spell[n] = in;
+                cpl->spell_end[n] = end;
+                cpl->spell_duration[n] = duration;
+                add_slot(merc_Slots_Kind_SPELL, n, sprite, 0, ticks_left, duration, permanent);
             }
         }
     }

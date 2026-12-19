@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 2;
+    PROTOCOL_VERSION = 3;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -219,9 +219,21 @@ message Stats {
 }
 
 // Slots that changed: the backpack, the worn places (`placement` says where the
-// item fits: the PL_ bits) or the active spells (`remaining` is how much is
-// left, 0..16).
-message Slot { uint32 index = 1; sint32 sprite = 2; uint32 placement = 4; uint32 remaining = 5; reserved 3; }
+// item fits: the PL_ bits) or the active spells. A spell's time is exact: it ends
+// `ticks_left` ticks after the tick this arrives in, and `duration` is the
+// length it was cast for (the client counts down by itself and fades the icon by
+// ticks_left / duration; it hears of the spell again only when that count no
+// longer holds: a new cast, a hit on a magic shield, a resource that ran out).
+// `permanent` marks a spell that does not run out (then ticks_left is 0).
+message Slot {
+    uint32 index = 1;
+    sint32 sprite = 2;
+    uint32 placement = 4;
+    uint32 ticks_left = 6;
+    uint32 duration = 7;
+    bool permanent = 8;
+    reserved 3, 5;
+}
 message Slots {
     enum Kind { BACKPACK = 0; WORN = 1; SPELL = 2; }
     Kind kind = 1;

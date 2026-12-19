@@ -17,7 +17,7 @@ src/game/log_view.cpp draws 4
 src/game/minimap_view.cpp draws 1
 src/game/purse_view.cpp draws 16
 src/game/shop_view.cpp draws 5
-src/game/spells_view.cpp draws 5
+src/game/spells_view.cpp draws 3
 src/game/stats_view.cpp draws 24
 src/game/vitals_view.cpp draws 3
 src/game/windows_view.cpp draws 6

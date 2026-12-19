@@ -411,10 +411,6 @@ void eng_display(int init) // optimize me!!!!!
             spells += sorted_skill(m).sortkey == 'R'; /* spells sort last among the learned */
         }
         ui_fit_skills(m, spells);
-        for (m = spells = 0; m < MAXSPELL; m++) {
-            spells += client().world.pl.spell[m] != 0; /* active spells: their panel's rows move the right column */
-        }
-        ui_fit_spells(spells);
         if (client().screen.skill_pos > (unsigned)max(0, client().layout.skill_count - client().layout.skill_rows)) {
             client().screen.skill_pos = max(0, client().layout.skill_count - client().layout.skill_rows);
         }

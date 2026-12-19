@@ -87,9 +87,12 @@ struct UiWindowInfo {
 extern const UiWindowInfo ui_window_info[UI_WINDOWS];
 
 /* the minimap's sizes: its box is 128 * step pixels */
-#define UI_MAP_STEP 128
-#define UI_MAP_MAX  3
-#define UI_TITLE_H  22 /* a window's title bar */
+#define UI_MAP_STEP   128
+#define UI_MAP_MAX    3
+#define UI_TITLE_H    22 /* a window's title bar */
+#define UI_SPELL_W    38 /* an active spell's cell: the 32 pixel icon with the time under it ("12:34" is 30 wide) */
+#define UI_SPELL_H    44
+#define UI_SPELL_ROWS 2 /* the spell panel's height in rows, whatever is active (more rows: when buffs come) */
 
 /* where the equipment and the character are drawn inside UI_WORN and
    UI_CHAR */
@@ -152,7 +155,7 @@ struct Layout {
     /* counts the layout works out (layout.cpp) */
     int skills_learned = 0;                        /* learned skills that aren't spells (they sort first) */
     int skill_cap = 0;                             /* the skill rows that fit */
-    int right_spell_cap = 0, right_spell_rows = 0; /* the spells' window: rows that may show, rows shown */
+    int right_spell_cap = 0, right_spell_rows = 0; /* the spells' window: rows that fit, rows shown (UI_SPELL_ROWS) */
 };
 
 /* the smallest canvas the layout is made for */
@@ -189,7 +192,6 @@ float ui_next_zoom(float zoom, int dir);
 void ui_draw_box(int x, int y, int w, int h);      /* stone with a gold border, from the frame */
 void ui_draw_navy_box(int x, int y, int w, int h); /* the same on the navy stone (the item tooltip) */
 void ui_fit_skills(int learned, int spells);
-void ui_fit_spells(int active);                   /* the spell panel as tall as the active spells need */
 int ui_worn_slot(int x, int y, int *tx, int *ty); /* the equipment slot at x/y (column, row), 0 = none */
 void ui_title(int x, int y, int w, const char *text);
 /* a section's title bar */

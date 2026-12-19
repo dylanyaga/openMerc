@@ -364,7 +364,10 @@ static int sv_message(unsigned char *buf)
                 client().world.pl.worn_p[n] = (short)v.placement;
             } else if (sent_value(sl.kind) == merc_Slots_Kind_SPELL && n < (unsigned)MAXSPELL) {
                 client().world.pl.spell[n] = (short)v.sprite;
-                client().world.pl.active[n] = (short)v.remaining;
+                /* the server counts: this many ticks from now (a count too long for a day is cut) */
+                client().world.pl.spell_end[n] = client().world.ticker + (int)min(v.ticks_left, 24u * 3600u * TICKS);
+                client().world.pl.spell_duration[n] = (int)min(v.duration, 24u * 3600u * TICKS);
+                client().world.pl.spell_perm[n] = v.permanent;
             } else {
                 xlog(0, "Invalid slot in a message");
             }

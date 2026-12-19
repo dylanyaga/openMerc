@@ -923,8 +923,8 @@
 200 mouse @worn 18 50 move
 
 # a spell runs down: slot 7 (eight spells injected at frame 10, slot n at
-# n * 2 sixteenths) drops to 13 at frame 200 and to 12 at 236: one
-# sixteenth took 36 ticks, so the panel shows its time left from then on
+# n * 2 sixteenths of 16 * 36 ticks) is sent again at 13 sixteenths at frame 200 and
+# at 12 at 236, as the server does when something changes its time
 200 packet 2e07000000c4010d0000000000000000
 200 packet 15881300006b7f1e000000000000000000
 203 packet 15881300006c7f1e000000000000000000

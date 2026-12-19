@@ -69,8 +69,8 @@ void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy)
 #define TITLE_H UI_TITLE_H             /* a section's title bar */
 #define SECTION 34                     /* a table's closing line, a gap, a title bar (before skills, spells) */
 #define CHAR_W  (RIGHT_W - 8 - 2 * 37) /* the character between the two equipment columns */
-#define SPELL_W 53                     /* an active spell: icon, bar, time */
-#define SPELL_H 44
+#define SPELL_W UI_SPELL_W
+#define SPELL_H UI_SPELL_H
 #define SLOT    35 /* a backpack slot */
 
 const UiWindowInfo ui_window_info[UI_WINDOWS] = {{"stats", "ATTRIBUTES", Resize::Rows},
@@ -192,11 +192,17 @@ void ui_place_window(int id)
     }
 }
 
+/* the spell rows that may show on a canvas h high: the character's window gives way to them by sitting over them */
+static int spell_rows_cap(int h)
+{
+    return max(1, (h - 100 - TITLE_H - 2 - 8 - 575) / SPELL_H);
+}
+
 /* the window's place when the player has not put it anywhere */
 static void default_place(int id, int w, int h, int *x, int *y)
 {
     int x0 = w - RIGHT_W;
-    int reserve = h >= 900 ? 2 : 1; /* spell rows the character's window leaves room for */
+    int reserve = min(UI_SPELL_ROWS, spell_rows_cap(h)); /* spell rows the character's window leaves room for */
     int char_y = 4 + TITLE_H + 2 + reserve * SPELL_H + 4 + 8;
 
     switch (id) {
@@ -373,11 +379,9 @@ void layout_modern(int w, int h)
                                 (CHAR_W - 200) / 2,        172, 12, 8,  200};
     /* the purse replaces the coin buttons and the money under the character */
     l.panels[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
-    /* the spell rows that may show: the character's window gives way to them by sitting over them */
-    l.right_spell_cap = max(1, (h - 100 - TITLE_H - 2 - 8 - 575) / SPELL_H);
-    if (l.right_spell_rows < 1) {
-        l.right_spell_rows = 1;
-    }
+    /* the spells' window is always the same height (so the panels do not jump about as spells come and go) */
+    l.right_spell_cap = spell_rows_cap(h);
+    l.right_spell_rows = min(UI_SPELL_ROWS, l.right_spell_cap);
     default_units(l, w, h);
     if (!l.skill_count) { /* before the first frame: a list as long as it may be */
         l.skill_count = l.skills_learned = l.skill_cap;
@@ -431,18 +435,6 @@ void ui_fit_skills(int learned, int spells)
     l.skills_learned = learned - spells;
     ui_fit_skills_in(l);
     ui_place_window(W_STATS);
-}
-
-void ui_fit_spells(int active)
-{
-    Layout &l = client().layout;
-    int per_row = (RIGHT_W - 8) / SPELL_W, rows = max(1, (active + per_row - 1) / per_row);
-
-    rows = min(rows, l.right_spell_cap);
-    if (rows != l.right_spell_rows) {
-        l.right_spell_rows = rows;
-        ui_place_window(W_SPELLS);
-    }
 }
 
 int ui_worn_slot(int x, int y, int *tx, int *ty)

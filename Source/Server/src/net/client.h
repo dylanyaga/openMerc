@@ -81,7 +81,8 @@ struct cplayer {
     int worn_p[MAXWORN];
 
     int spell[MAXSPELL];
-    char active[MAXSPELL];
+    int spell_end[MAXSPELL];               /* the tick each spell ends at (-1 = never), as the client was told */
+    unsigned int spell_duration[MAXSPELL]; /* the length each was cast for, as the client was told */
 
     int weapon;
     int armor;

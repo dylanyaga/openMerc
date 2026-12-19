@@ -123,7 +123,9 @@ static void slot_message(merc_Slots_Kind kind, const unsigned char *b)
     e.body.slots.slot[0].index = get_u32(b + 1);
     e.body.slots.slot[0].sprite = get_s16(b + 5);
     if (kind == merc_Slots_Kind_SPELL) {
-        e.body.slots.slot[0].remaining = (uint32_t)get_s16(b + 7);
+        /* the old packet's sixteenths of a spell's length (the session's length: 16 * 36 ticks) */
+        e.body.slots.slot[0].duration = 16 * 36;
+        e.body.slots.slot[0].ticks_left = (uint32_t)get_s16(b + 7) * 36;
     } else {
         e.body.slots.slot[0].placement = (uint32_t)get_s16(b + 7);
     }

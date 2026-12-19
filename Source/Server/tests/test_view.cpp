@@ -596,3 +596,105 @@ TEST_CASE("view: the whole grid is sent, to its outermost row and column")
     CHECK(c.tptr > 0);
     CHECK(c.tptr < TBUFSIZE / 2);
 }
+
+TEST_CASE("view: a spell goes out with its exact time once, not again while it counts down")
+{
+    OpenWorld w;
+    ensure_see_map();
+    const int litan = 1344, x = 484, y = 320;
+
+    Listener ear(MAXPLAYER - 1);
+    ear.attach(litan);
+    Connection &c = ear.c;
+    memset(&c.cpl, 0, sizeof(c.cpl));
+    memset(c.cmap, 0, sizeof(c.cmap));
+    memset(c.smap, 0, sizeof(c.smap));
+    memset(c.xmap, 0, sizeof(c.xmap));
+    memset(c.visi, 0, sizeof(c.visi));
+    c.vx = c.vy = 0;
+    c.state = LoginState::normal;
+
+    world.chars[litan].used = USE_ACTIVE;
+    world.chars[litan].x = world.chars[litan].tox = x;
+    world.chars[litan].y = world.chars[litan].toy = y;
+    world.chars[litan].flags &= ~CF_BUILDMODE;
+    world.globals->load_avg = 0;
+    world.globals->dlight = 255;
+
+    Item spell = Item::create(IT_BLANK);
+    spell->sprite[1] = 777;
+    spell->flags &= ~IF_PERMSPELL;
+    spell->flags |= IF_SPELL;
+    spell->duration = 1000;
+    spell->active = 1000;
+    world.chars[litan].spell[2] = (unsigned)spell.nr();
+
+    /* the slots sent to the client since the last call */
+    auto sent = [&]() {
+        std::vector<merc_Slot> out;
+
+        for (const merc_Envelope &e : sent_messages(ear)) {
+            if (e.which_body == merc_Envelope_slots_tag && e.body.slots.kind == merc_Slots_Kind_SPELL) {
+                for (pb_size_t k = 0; k < e.body.slots.slot_count; k++) {
+                    out.push_back(e.body.slots.slot[k]);
+                }
+            }
+        }
+        return out;
+    };
+    /* the spells are looked at every 16th tick of a client, or when its character is flagged */
+    auto send = [&]() {
+        world.chars[litan].flags |= CF_UPDATE;
+        game().view.update(c);
+        game().view.send_changes(c);
+    };
+    auto tick = [&]() {
+        world.globals->ticker++;
+        spell->active--; /* the character's spells count down by one every tick */
+        send();
+    };
+
+    send();
+    std::vector<merc_Slot> first = sent();
+    REQUIRE(first.size() == 1);
+    CHECK(first[0].index == 2);
+    CHECK(first[0].sprite == 777);
+    CHECK(first[0].ticks_left == 1000);
+    CHECK(first[0].duration == 1000);
+    CHECK(!first[0].permanent);
+
+    for (int n = 0; n < 5; n++) {
+        tick();
+    }
+    CHECK(sent().empty()); /* the client counts it down itself */
+
+    spell->active = 3000; /* cast again */
+    spell->duration = 3000;
+    send();
+    std::vector<merc_Slot> again = sent();
+    REQUIRE(again.size() == 1);
+    CHECK(again[0].ticks_left == 3000);
+    CHECK(again[0].duration == 3000);
+
+    spell->active -= 700; /* a hit on a magic shield takes some of it */
+    send();
+    again = sent();
+    REQUIRE(again.size() == 1);
+    CHECK(again[0].ticks_left == 2300);
+
+    spell->flags |= IF_PERMSPELL; /* one that does not run out: no time, marked */
+    send();
+    again = sent();
+    REQUIRE(again.size() == 1);
+    CHECK(again[0].permanent);
+    CHECK(again[0].ticks_left == 0);
+    tick();
+    CHECK(sent().empty());
+
+    world.chars[litan].spell[2] = 0; /* gone */
+    send();
+    again = sent();
+    REQUIRE(again.size() == 1);
+    CHECK(again[0].sprite == 0);
+    CHECK(again[0].duration == 0);
+}

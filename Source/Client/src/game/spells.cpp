@@ -12,47 +12,37 @@
  **************************************************************************/
 
 #include "core/compat.h"
+#include <stdio.h>
 #include "core/common.h"
 #include "core/client.h"
 #include "game/spells.h"
 #include "app/client_root.h"
 
-void SpellTimers::track(void)
+int spell_ticks_left(int n)
 {
-    int n, v;
-
-    for (n = 0; n < MAXSPELL; n++) {
-        v = client().world.pl.active[n];
-        if (client().world.pl.spell[n] != est[n].sprite) {
-            est[n].sprite = client().world.pl.spell[n];
-            est[n].value = v;
-            est[n].since = client().world.ticker;
-            est[n].edge = v >= 16; /* seen from its start */
-            est[n].step = 0;
-        } else if (v < est[n].value) {
-            if (est[n].edge) {
-                est[n].step = (client().world.ticker - est[n].since) / (est[n].value - v);
-            }
-            est[n].value = v;
-            est[n].since = client().world.ticker;
-            est[n].edge = 1;
-        } else if (v > est[n].value) { /* cast again: starts over */
-            est[n].value = v;
-            est[n].since = client().world.ticker;
-            est[n].edge = v >= 16;
-            est[n].step = 0;
-        }
-    }
-}
-
-int SpellTimers::ticks_left(int n) const
-{
-    int left;
-
-    if (!client().world.pl.spell[n] || !est[n].step) {
+    if (!client().world.pl.spell[n] || client().world.pl.spell_perm[n]) {
         return -1;
     }
-    /* just after a drop to v, (v + 1) sixteenths are left; at 16 exactly 16 */
-    left = (est[n].value >= 16 ? 16 : est[n].value + 1) * est[n].step - (client().world.ticker - est[n].since);
-    return max(0, left);
+    return max(0, client().world.pl.spell_end[n] - client().world.ticker);
+}
+
+int spell_sixteenths(int n)
+{
+    int left = spell_ticks_left(n), duration = client().world.pl.spell_duration[n];
+
+    if (left < 0) {
+        return 16;
+    }
+    return min(16, (int)((long long)left * 16 / max(1, duration)));
+}
+
+void spell_time_text(int ticks, char *buf, size_t size)
+{
+    int seconds = (max(0, ticks) + TICKS - 1) / TICKS;
+
+    if (seconds >= 3600) {
+        snprintf(buf, size, "%dh%02d", seconds / 3600, seconds / 60 % 60);
+    } else {
+        snprintf(buf, size, "%d:%02d", seconds / 60, seconds % 60);
+    }
 }

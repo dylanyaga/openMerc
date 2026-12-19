@@ -644,14 +644,24 @@ static void inventory_frame(void)
     piece(288, 175, 2, 2, gx + l.inv_cols * 35, gy + l.inv_rows * 35);
 }
 
-/* a panel of the frame's stone with its gold border */
-void ui_draw_box(int x, int y, int w, int h)
+/* a box of the frame's stone with its gold border */
+static void stone_box(Stone stone, int x, int y, int w, int h)
 {
-    app().renderer->stone_rect(Stone::Red, x, y, w, h);   /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    app().renderer->stone_rect(stone, x, y, w, h);        /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
     app().renderer->border_rect(Border::Top, x, y, w, 2); /* top */
     app().renderer->border_rect(Border::Bottom, x, y + h - 2, w, 2); /* bottom */
     app().renderer->border_rect(Border::Left, x, y, 2, h);           /* left */
     app().renderer->border_rect(Border::Right, x + w - 2, y, 2, h);  /* right */
+}
+
+void ui_draw_box(int x, int y, int w, int h)
+{
+    stone_box(Stone::Red, x, y, w, h);
+}
+
+void ui_draw_navy_box(int x, int y, int w, int h)
+{
+    stone_box(Stone::Navy, x, y, w, h);
 }
 
 /* the purse: a pile of gold and a pile of silver (cut from the coin

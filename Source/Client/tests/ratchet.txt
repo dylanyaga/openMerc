@@ -10,7 +10,7 @@ src/game/character_view.cpp draws 29
 src/game/engine.cpp draws 5
 src/game/info_view.cpp draws 4
 src/game/inventory_view.cpp draws 3
-src/game/item_tip_view.cpp draws 3
+src/game/item_tip_view.cpp draws 1
 src/game/layout.cpp draws 22
 src/game/log_scroll_view.cpp draws 4
 src/game/log_view.cpp draws 4

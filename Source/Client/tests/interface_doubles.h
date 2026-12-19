@@ -60,6 +60,16 @@ struct RecRenderer : NullRenderer {
     {
         fills.push_back({x, y, w, h, (int)col});
     }
+    std::vector<std::vector<int>> stones;  /* stone_rect: stone, x, y, w, h */
+    std::vector<std::vector<int>> borders; /* border_rect: border, x, y, w, h */
+    void stone_rect(Stone stone, int x, int y, int w, int h) override
+    {
+        stones.push_back({(int)stone, x, y, w, h});
+    }
+    void border_rect(Border border, int x, int y, int w, int h) override
+    {
+        borders.push_back({(int)border, x, y, w, h});
+    }
     std::vector<std::vector<int>> sprites; /* copyspritex: sprite, x, y, effect */
     void copyspritex(int nr, int x, int y, int effect) override
     {

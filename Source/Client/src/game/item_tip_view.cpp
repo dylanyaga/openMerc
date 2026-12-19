@@ -34,8 +34,7 @@ void draw_item_tip(void)
     TipLayout box =
             tip_layout(*text, client().input.mx, client().input.my, client().layout.canvas_w, client().layout.canvas_h);
 
-    app().renderer->fillrect(box.x, box.y, box.w, box.h, rgb(14, 16, 32));
-    app().renderer->showbox(box.x, box.y, box.w, box.h, rgb(120, 130, 170));
+    ui_draw_navy_box(box.x, box.y, box.w, box.h); /* the navy stone and the gold lines, like the windows */
     for (const TipOp &op : box.ops) {
         app().renderer->puttext(op.x, op.y, op.font, op.text.c_str());
     }

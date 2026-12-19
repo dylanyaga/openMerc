@@ -340,9 +340,11 @@ TEST_CASE("item tip: drawn only once it is shown")
     s.clock.now = 200;
     draw_item_tip();
     CHECK(s.rr.texts.empty());
-    CHECK(s.rr.fills.empty());
+    CHECK(s.rr.stones.empty());
     s.clock.now = ItemTip::show_after;
     draw_item_tip();
-    CHECK(s.rr.fills.size() == 1);
+    REQUIRE(s.rr.stones.size() == 1); /* the navy stone, framed by the four gold lines */
+    CHECK(s.rr.stones[0][0] == (int)Stone::Navy);
+    CHECK(s.rr.borders.size() == 4);
     CHECK(!s.rr.texts.empty());
 }

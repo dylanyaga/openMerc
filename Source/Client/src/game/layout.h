@@ -186,7 +186,8 @@ void ui_zoom_centre(int *cx, int *cy);
 int ui_in_world(int x, int y);
 /* the sizes the wheel steps through, smallest first; the next one up or down from `zoom` (dir 1 = closer) */
 float ui_next_zoom(float zoom, int dir);
-void ui_draw_box(int x, int y, int w, int h); /* stone with a gold border, from the frame */
+void ui_draw_box(int x, int y, int w, int h);      /* stone with a gold border, from the frame */
+void ui_draw_navy_box(int x, int y, int w, int h); /* the same on the navy stone (the item tooltip) */
 void ui_fit_skills(int learned, int spells);
 void ui_fit_spells(int active);                   /* the spell panel as tall as the active spells need */
 int ui_worn_slot(int x, int y, int *tx, int *ty); /* the equipment slot at x/y (column, row), 0 = none */

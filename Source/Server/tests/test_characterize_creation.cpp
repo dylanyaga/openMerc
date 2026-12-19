@@ -154,7 +154,7 @@ TEST_CASE("rules: creating items from templates: unique items, unused templates,
         }
         game().item_pool.init();
     });
-    CHECK(d.h == 2808942572324981059ULL);
+    CHECK(d.h == 10035165693065905666ULL);
 }
 
 TEST_CASE("rules: creating characters from templates, with and without their items, names, a full table")

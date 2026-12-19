@@ -864,7 +864,7 @@ unsigned long long item_ticks(int ticks)
 
 TEST_CASE("characterize: item kinds' use: drivers 1-7")
 {
-    CHECK(uses(1, 7, 8, 12, 10) == 6394915356488103425ULL);
+    CHECK(uses(1, 7, 8, 12, 10) == 8500467037312544806ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 8-14")
@@ -879,7 +879,7 @@ TEST_CASE("characterize: item kinds' use: drivers 15-30")
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 14324431581309776304ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 8525959013033624818ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")

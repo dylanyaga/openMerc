@@ -254,3 +254,27 @@ TEST_CASE("item kind: the table with vase is decoration: using it does nothing, 
     CHECK(!table->active);
     table->used = USE_EMPTY;
 }
+
+TEST_CASE("item kind: a growing mushroom gives its one mushroom, like a flower gives its flower")
+{
+    OpenWorld w;
+    game().item_pool.init();
+
+    /* a list of one template needs no chance: the flower driver does what the chest driver would */
+    REQUIRE(world.item_templates[1133].driver == IDR_CREATEITEM);
+    REQUIRE(world.item_templates[1133].data[0] == 1113);
+    Item mushroom = Item::create(1133);
+    REQUIRE(mushroom);
+    Character dorun(1);
+    int before = 0;
+    for (auto [slot, it] : dorun.inventory()) {
+        before += it->temp == 1113;
+    }
+    CHECK(item_kind(mushroom->driver).use(dorun, mushroom) == 1);
+    int after = 0;
+    for (auto [slot, it] : dorun.inventory()) {
+        after += it->temp == 1113;
+    }
+    CHECK(after == before + 1);
+    mushroom->used = USE_EMPTY;
+}

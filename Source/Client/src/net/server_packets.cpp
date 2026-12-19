@@ -307,6 +307,7 @@ static int sv_message(unsigned char *buf)
     } else if (message.which_body == merc_Envelope_stats_tag) {
         const merc_Stats &st = message.body.stats;
 
+        client().item_tip.forget(); /* what an item asks of the player may be met now */
         for (unsigned k = 0; k < st.stat_count; k++) {
             const merc_StatValue &v = st.stat[k];
             unsigned n = v.index;
@@ -350,6 +351,7 @@ static int sv_message(unsigned char *buf)
     } else if (message.which_body == merc_Envelope_slots_tag) {
         const merc_Slots &sl = message.body.slots;
 
+        client().item_tip.forget();
         for (unsigned k = 0; k < sl.slot_count; k++) {
             const merc_Slot &v = sl.slot[k];
             unsigned n = v.index;
@@ -368,6 +370,7 @@ static int sv_message(unsigned char *buf)
             }
         }
     } else if (message.which_body == merc_Envelope_hand_tag) {
+        client().item_tip.forget();
         client().world.pl.citem = (short)message.body.hand.sprite;
         client().world.pl.citem_p = (short)message.body.hand.placement;
         client().world.pl.citem_money = message.body.hand.money;
@@ -440,11 +443,14 @@ static int sv_message(unsigned char *buf)
         const merc_LookSlots &l = message.body.look_slots;
         unsigned n = l.first;
 
+        client().item_tip.forget(); /* the shop, loot or depot window has new contents */
         for (unsigned k = 0; k < l.slot_count && n < (unsigned)MAXSHOP; k++, n++) {
             client().net.tmplook.item[n] = (unsigned short)l.slot[k].sprite;
             client().net.tmplook.price[n] = l.slot[k].price;
         }
         look_slots_done((int)n);
+    } else if (message.which_body == merc_Envelope_item_info_tag) {
+        client().item_tip.received(message.body.item_info);
     } else if (message.which_body == merc_Envelope_log_tag) {
         const merc_Log &log = message.body.log;
 

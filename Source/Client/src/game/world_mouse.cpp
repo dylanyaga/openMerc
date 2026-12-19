@@ -25,9 +25,10 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
-void mouse_mapbox(int x, int y, int state)
+/* the tile (tx, ty of the TILEX x TILEY grid) under the canvas point x, y; false outside the world's box */
+static bool tile_under(int x, int y, int *tile_x, int *tile_y)
 {
-    int tx, ty, m, keys;
+    int tx, ty;
 
     if (client().layout.world_zoom != 1.0f) { /* the world was drawn zoomed: ask where that point was unzoomed */
         int cx, cy;
@@ -45,11 +46,42 @@ void mouse_mapbox(int x, int y, int state)
 
     if (tx < client().layout.map_x0 * 32 + 12 || tx > client().layout.map_x1 * 32 + 20 ||
         ty < client().layout.map_y0 * 32 + 12 || ty > client().layout.map_y1 * 32 + 20) {
-        return;
+        return false;
     }
 
-    tx = tx / 32;
-    ty = ty / 32;
+    *tile_x = tx / 32;
+    *tile_y = ty / 32;
+    return true;
+}
+
+/* what lies at the point: the tile with an item on it, or the nearest of the tiles round it that
+   the shift-click also takes (an item is drawn above its tile); -1 for none */
+int world_item_under(int x, int y)
+{
+    static const int near[][2] = {{0, 0}, {1, -1}, {2, -2}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+    int tx, ty;
+
+    if (!tile_under(x, y, &tx, &ty) || tx < client().layout.map_x0 || tx > client().layout.map_x1 ||
+        ty < client().layout.map_y0 || ty > client().layout.map_y1) {
+        return -1;
+    }
+    for (const auto &d : near) {
+        int nx = tx + d[0], ny = ty + d[1];
+
+        if (nx >= 0 && nx < TILEX && ny >= 0 && ny < TILEY && (client().world.map[nx + ny * TILEX].flags & ISITEM)) {
+            return nx + ny * TILEX;
+        }
+    }
+    return -1;
+}
+
+void mouse_mapbox(int x, int y, int state)
+{
+    int tx, ty, m, keys;
+
+    if (!tile_under(x, y, &tx, &ty)) {
+        return;
+    }
 
     client().screen.tile_x = -1;
     client().screen.tile_y = -1;

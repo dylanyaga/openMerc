@@ -27,5 +27,6 @@ int mouse_shop(int x, int y, int mode);       /* the shop window (shop.cpp) */
 int mouse_buttonbox(int x, int y, int state); /* the button box (buttons.cpp) */
 int mouse_stats(int x, int y, int state);     /* the attributes and skills (stats.cpp) */
 void mouse_mapbox(int x, int y, int state);   /* the world (world_mouse.cpp) */
+int world_item_under(int x, int y);           /* the map index of the item at a canvas point, -1 for none */
 
 #endif

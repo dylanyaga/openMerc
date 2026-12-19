@@ -134,6 +134,22 @@ void Commands::look(int co)
     look_at(merc_Envelope_look_tag, co, true);
 }
 
+void Commands::describe(int place, int slot, int x, int y, int co, bool depot, unsigned request)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    merc_Describe &d = e.body.describe;
+
+    e.which_body = merc_Envelope_describe_tag;
+    d.place = (merc_Describe_Place)place;
+    d.slot = (uint32_t)slot;
+    d.x = (uint32_t)x;
+    d.y = (uint32_t)y;
+    d.cn = (uint32_t)co;
+    d.depot = depot;
+    d.request = request;
+    post(e, false);
+}
+
 void Commands::shop(int co, int slot)
 {
     merc_Envelope e = merc_Envelope_init_zero;

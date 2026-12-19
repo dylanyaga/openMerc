@@ -151,6 +151,37 @@ static void status_message(const unsigned char *b)
 }
 
 static merc_LookAt pending_look;
+static unsigned last_describe_request; /* the client's latest Describe, for the item-info line */
+
+/* the server's answer to that Describe: a bronze sword, worn against a steel axe (a fixed sample) */
+static void item_info_message(void)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    merc_ItemInfo &i = e.body.item_info;
+
+    e.which_body = merc_Envelope_item_info_tag;
+    i.request = last_describe_request;
+    i.found = true;
+    strcpy(i.name, "Bronze Sword");
+    strcpy(i.description, "A short sword of bronze, the kind a guard carries. It is well balanced.");
+    strcpy(i.condition, "It's showing signs of age.");
+    i.compare_with_count = 1;
+    strcpy(i.compare_with[0], "Steel Axe");
+    i.row_count = 3;
+    strcpy(i.row[0].label, "Strength");
+    i.row[0].required = 20;
+    i.row[0].unmet = true;
+    i.row[0].diff_count = 1;
+    strcpy(i.row[1].label, "Weapon");
+    i.row[1].modifier = 12;
+    i.row[1].diff_count = 1;
+    i.row[1].diff[0] = -3;
+    strcpy(i.row[2].label, "Hitpoints");
+    i.row[2].modifier = 5;
+    i.row[2].diff_count = 1;
+    i.row[2].diff[0] = 5;
+    send_message(e);
+}
 
 static void legacy_packet(const unsigned char *b)
 {
@@ -572,6 +603,13 @@ class ReplaySocket final : public Socket {
 
     int send(const void *buf, int len) override
     {
+        merc_Envelope sent;
+        const unsigned char *b = (const unsigned char *)buf;
+
+        if (len > (int)ENVELOPE_HEADER && envelope_decode(b + ENVELOPE_HEADER, len - ENVELOPE_HEADER, sent) &&
+            sent.which_body == merc_Envelope_describe_tag) {
+            last_describe_request = sent.body.describe.request; /* what "item-info" answers */
+        }
         if (events_fp) {
             const unsigned char *p = (const unsigned char *)buf;
             int i;
@@ -648,7 +686,8 @@ static int panel_pos(const char *name, int *x, int *y)
 /* ---- input script: "<frame> mouse @<panel> <x> <y> <move|ldown|lup|rdown|rup>",
    "<frame> key <vk>", "<frame> text <text>" (Enter: "<frame> key 13"),
    "<frame> packet <32 hex digits>" (a server packet, handled by sv_cmd()
-   as if it had arrived in a tick) ---- */
+   as if it had arrived in a tick), "<frame> item-info" (the answer to the
+   client's last Describe) ---- */
 
 struct ZoneEffectLine {
     int zone, kind, percent, x0, x1;
@@ -748,6 +787,8 @@ static int play_input(struct script *sc, int frame)
                 buf[i] = (unsigned char)b;
             }
             legacy_packet(buf);
+        } else if (!strcmp(what, "item-info")) {
+            item_info_message();
         } else if (!strcmp(what, "expect-tile")) {
             /* the last mouse position must be over a tile of the world
                (a click there moves; tile_x/tile_y come from mouse_mapbox) */

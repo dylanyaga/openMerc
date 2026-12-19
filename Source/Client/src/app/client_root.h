@@ -36,6 +36,7 @@
 #include "game/spells.h"
 #include "game/autowalk.h"
 #include "game/interp.h"
+#include "game/item_tip.h"
 
 class Client {
   public:
@@ -54,6 +55,7 @@ class Client {
     Autowalk autowalk;  /* the compass: which square is hovered */
     Purse purse;        /* the purse's window: amounts typed, what is focused */
     Interp interp;      /* smooth movement between ticks (the GPU renderer's extra frames) */
+    ItemTip item_tip;   /* the tooltip over an item: what was asked and answered */
 
     /* the one Client (client()) replaced by a new one, as at the start of
        the process (the unit tests start a case from it) */

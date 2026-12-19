@@ -52,6 +52,9 @@ class Commands {
     void skill(int skill, int co, int strength); /* cast or use a skill on a character */
     void inv(InvAction what, int slot, int co);
     void inv_look(int slot, int co); /* look at a backpack slot */
+    /* ask what an item is and does (the hover tooltip); place is a merc_Describe_Place; the answer
+       carries request (no click sound, not counted as activity by the server) */
+    void describe(int place, int slot, int x, int y, int co, bool depot, unsigned request);
 
     void move_quiet(int x, int y); /* the autowalk's step */
     void look_quiet(int co);       /* the open shop's refresh */

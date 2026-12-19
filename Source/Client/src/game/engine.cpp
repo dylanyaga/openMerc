@@ -397,6 +397,7 @@ void eng_display(int init) // optimize me!!!!!
 
     mouse(client().input.mx, client().input.my, 0);
     app().platform->set_cursor(client().input.cursor_type);
+    client().item_tip.hover(init ? tip_target() : TipTarget(), app().platform->ticks_ms());
 
     // *******
     // * map *
@@ -454,6 +455,7 @@ void eng_display(int init) // optimize me!!!!!
     eng_display_win(init);
     if (init) {
         draw_overlays();
+        draw_item_tip();
     }
 
     // ********************

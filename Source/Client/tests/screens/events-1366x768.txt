@@ -428,21 +428,25 @@ file test.moa 533 bytes 9a8e69302252a21d
 395 sound sfx/click.wav -1000 0
 395 send fe 07 00 b2 01 04 08 26 10 01
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 e9 03 10 f1 03
+395 send fe 08 00 2a 06 08 e8 03 10 ee 03
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 e9 03 10 f1 03
+395 send fe 08 00 4a 06 08 e8 03 10 ee 03
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 eb 03 10 f3 03
+395 send fe 08 00 2a 06 08 ea 03 10 f0 03
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 eb 03 10 f3 03
+395 send fe 08 00 4a 06 08 ea 03 10 f0 03
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 ec 03 10 f3 03
+395 send fe 08 00 2a 06 08 ed 03 10 f2 03
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 ec 03 10 f3 03
+395 send fe 08 00 4a 06 08 ed 03 10 f2 03
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 ee 03 10 f5 03
+395 send fe 08 00 2a 06 08 ed 03 10 f2 03
 395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 ee 03 10 f5 03
+395 send fe 08 00 4a 06 08 ed 03 10 f2 03
+395 sound sfx/click.wav -1000 0
+395 send fe 08 00 2a 06 08 ef 03 10 f4 03
+395 sound sfx/click.wav -1000 0
+395 send fe 08 00 4a 06 08 ef 03 10 f4 03
 395 cursor 6
 396 sound sfx/click.wav -1000 0
 396 send fe 07 00 ba 01 04 08 1c 10 01

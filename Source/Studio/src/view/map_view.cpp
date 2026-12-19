@@ -204,7 +204,7 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
 
             if (kind == Found::Fsprite) {
                 nr = options.show_fsprites ? t.fsprite : 0;
-                if (nr && options.hide_walls && is_wall(nr, t.flags)) {
+                if (nr && options.hide_walls && hides_with_walls(nr, t.flags)) {
                     nr = hidden_wall_sprite(nr);
                 }
             } else if (kind == Found::Item) {
@@ -348,7 +348,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 } else if (nr) { /* the tile's object, unless hidden; an item shows only where there is none */
                     if (!options.show_fsprites) {
                         nr = 0;
-                    } else if (options.hide_walls && is_wall(nr, t.flags)) {
+                    } else if (options.hide_walls && hides_with_walls(nr, t.flags)) {
                         nr = hidden_wall_sprite(nr); /* the game draws object + 1 when it hides walls */
                     } else if (options.transparent_walls && is_wall(nr, t.flags)) {
                         alpha = 0.3f;

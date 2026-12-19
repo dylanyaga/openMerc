@@ -1240,6 +1240,12 @@ TEST_CASE("walls are the objects that block sight, trees stay")
     CHECK_FALSE(is_wall(1156, 1)); /* blocks only walking: a fence, a rock */
     CHECK_FALSE(is_wall(320, 3));  /* a palm */
     CHECK_FALSE(is_wall(0, 3));
+    /* Hide walls draws the trees low too: the game draws every object as its sprite + 1 */
+    CHECK(hides_with_walls(1156, 3));
+    CHECK(hides_with_walls(1116, 0));
+    CHECK(hides_with_walls(320, 3));
+    CHECK_FALSE(hides_with_walls(1156, 1));
+    CHECK_FALSE(hides_with_walls(0, 3));
 }
 
 TEST_CASE("area names at a tile, the smallest area first")

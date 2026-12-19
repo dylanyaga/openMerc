@@ -33,7 +33,7 @@ struct ViewOptions {
     bool grid = false;
     uint32_t flag_mask = 0; /* the map flag bits tinted, each in its own colour */
     bool zone_overlay = false;
-    bool hide_walls = false; /* no object that blocks sight (trees stay) */
+    bool hide_walls = false; /* walls and trees are drawn as their low sprite */
     bool show_floors = true;
     bool show_fsprites = true;      /* the tiles' fsprites (walls, trees, objects) */
     bool show_items = true;         /* the placed items' sprites */

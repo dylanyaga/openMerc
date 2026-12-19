@@ -98,3 +98,8 @@ bool is_wall(int object_sprite, uint32_t tile_flags)
 {
     return object_sprite && (tile_flags & 2) && !is_tree_sprite(object_sprite);
 }
+
+bool hides_with_walls(int object_sprite, uint32_t tile_flags)
+{
+    return is_wall(object_sprite, tile_flags) || is_tree_sprite(object_sprite);
+}

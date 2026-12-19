@@ -149,7 +149,7 @@ are the row at the top of the left panel, the same everywhere.
 | Ctrl+F | Go to: a tile ("x,y"), or an area, item or NPC by name or number; the map centres there |
 | right click (no drag) | a menu for what is under the cursor: item (edit, duplicate, delete), NPC (edit, duplicate, take off), area (edit, delete), tile (select, use as brush, clear) |
 | Home | back to the town |
-| H | hide all walls (every object that blocks sight; trees stay) to see what is behind them |
+| H | hide all walls and trees (each drawn as its low sprite) to see what is behind them |
 | L | the Flags workspace: a coloured tint per map flag (indoors, death trap, ...), several at once |
 | N | the area names, written on the map where they fit (the status bar names the areas under the cursor) |
 | T | walls see-through instead of hidden |

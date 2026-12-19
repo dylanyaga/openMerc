@@ -287,7 +287,8 @@ void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, co
         ImGui::SameLine();
         toggle("NPCs", o.show_npcs, "draw the NPCs (C)");
         ImGui::SameLine(0, 16);
-        toggle("Hide walls", o.hide_walls, "draw each wall as its shorter hidden sprite, as the game does (H)");
+        toggle("Hide walls", o.hide_walls,
+               "draw each wall and tree as its shorter hidden sprite, as the game does (H)");
         ImGui::SameLine();
         toggle("See-through", o.transparent_walls, "draw walls see-through (T)");
         ImGui::SameLine();

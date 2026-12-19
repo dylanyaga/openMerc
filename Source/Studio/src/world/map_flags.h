@@ -32,11 +32,13 @@ const std::vector<FlagInfo> &map_flag_table();
 /* "MOVEBLOCK, INDOORS, bit 12": the set bits of a tile's flags */
 std::string flag_names(uint32_t flags);
 
-/* a tree (it stays when the walls are hidden: it blocks sight, but is no wall) */
+/* a tree (not a wall, but hidden with the walls: the game draws every object as its sprite + 1 then) */
 bool is_tree_sprite(int sprite);
 
 /* the fsprite of a tile is a wall for hiding: it blocks sight and is no tree */
 bool is_wall(int object_sprite, uint32_t tile_flags);
+/* what Hide walls draws as the sprite after it: a wall or a tree */
+bool hides_with_walls(int object_sprite, uint32_t tile_flags);
 /* the low sprite the game draws for a wall when walls are hidden (F6): the sprite after it */
 inline int hidden_wall_sprite(int wall_sprite)
 {

@@ -14,7 +14,7 @@
  (Not the old 24-bit VERSION of the original wire.) */
 typedef enum _merc_Protocol {
     merc_Protocol_PROTOCOL_UNKNOWN = 0,
-    merc_Protocol_PROTOCOL_VERSION = 1
+    merc_Protocol_PROTOCOL_VERSION = 2
 } merc_Protocol;
 
 typedef enum _merc_LoginResult_Status {
@@ -43,6 +43,13 @@ typedef enum _merc_LoginResult_ExitReason {
     merc_LoginResult_ExitReason_EXIT_USURP = 13, /* someone else took the character */
     merc_LoginResult_ExitReason_EXIT_KICKED = 14 /* a god kicked the character */
 } merc_LoginResult_ExitReason;
+
+typedef enum _merc_Describe_Place {
+    merc_Describe_Place_BACKPACK = 0, /* slot: the backpack slot */
+    merc_Describe_Place_WORN = 1, /* slot: the worn slot */
+    merc_Describe_Place_GROUND = 2, /* x, y: the tile */
+    merc_Describe_Place_TRADE = 3 /* cn, depot, slot: a slot of the shop, loot or depot window */
+} merc_Describe_Place;
 
 typedef enum _merc_Stats_Kind {
     merc_Stats_Kind_ATTRIBUTE = 0,
@@ -164,6 +171,18 @@ typedef struct _merc_InvLook {
     uint32_t slot;
 } merc_InvLook;
 
+/* Hovering an item: what it is and what it does, with no side effects (a look
+ that writes to the chat is LookItem/InvLook). The answer is one ItemInfo. */
+typedef struct _merc_Describe {
+    merc_Describe_Place place;
+    uint32_t slot;
+    uint32_t x;
+    uint32_t y;
+    uint32_t cn;
+    bool depot;
+    uint32_t request; /* echoed in the answer */
+} merc_Describe;
+
 /* Buy (slot < the shop's size) or sell (the size + a backpack slot) at a
  shop; `depot` makes the character's depot the shop. */
 typedef struct _merc_Shop {
@@ -257,8 +276,37 @@ typedef struct _merc_LookSlots {
     merc_LookSlot slot[12];
 } merc_LookSlots;
 
+/* One line of the stats table. required: the least needed to wear or use it;
+ modifier: what it adds while worn; active: what it adds while active; diff:
+ the item's modifier minus what is worn in the slot the column stands for
+ (one value per compare_with); unmet: the viewer does not have the required
+ value. For weapon, armor and light the modifier is the first value. */
+typedef struct _merc_InfoRow {
+    char label[21];
+    int32_t required;
+    int32_t modifier;
+    int32_t active;
+    pb_size_t diff_count;
+    int32_t diff[2];
+    bool unmet;
+} merc_InfoRow;
+
 /* Server to client: the player's own character, as it changes.
- The name (with the race it was made as) and the way it moves. */
+ The name (with the race it was made as) and the way it moves.
+ The answer to Describe. found = false: nothing is there, or the viewer may
+ not see it; only request and found are set then. */
+typedef struct _merc_ItemInfo {
+    uint32_t request;
+    bool found;
+    char name[41];
+    char description[201];
+    char condition[41]; /* how worn it is; empty when it does not age */
+    pb_size_t compare_with_count;
+    char compare_with[2][41]; /* what each diff column is measured against: a worn item's name, "" = an empty slot; none = no comparison */
+    pb_size_t row_count;
+    merc_InfoRow row[16]; /* the stats table (up to 16 rows) */
+} merc_ItemInfo;
+
 typedef struct _merc_CharName {
     char name[41];
     uint32_t race;
@@ -509,6 +557,8 @@ typedef struct _merc_Envelope {
         merc_Origin origin;
         merc_ZoneWeather zone_weather;
         merc_Wind wind;
+        merc_Describe describe;
+        merc_ItemInfo item_info;
     } body;
 } merc_Envelope;
 
@@ -529,6 +579,10 @@ extern "C" {
 #define _merc_LoginResult_ExitReason_MIN merc_LoginResult_ExitReason_EXIT_NONE
 #define _merc_LoginResult_ExitReason_MAX merc_LoginResult_ExitReason_EXIT_KICKED
 #define _merc_LoginResult_ExitReason_ARRAYSIZE ((merc_LoginResult_ExitReason)(merc_LoginResult_ExitReason_EXIT_KICKED+1))
+
+#define _merc_Describe_Place_MIN merc_Describe_Place_BACKPACK
+#define _merc_Describe_Place_MAX merc_Describe_Place_TRADE
+#define _merc_Describe_Place_ARRAYSIZE ((merc_Describe_Place)(merc_Describe_Place_TRADE+1))
 
 #define _merc_Stats_Kind_MIN merc_Stats_Kind_ATTRIBUTE
 #define _merc_Stats_Kind_MAX merc_Stats_Kind_MANA
@@ -553,6 +607,10 @@ extern "C" {
 
 
 
+
+
+
+#define merc_Describe_place_ENUMTYPE merc_Describe_Place
 
 
 
@@ -611,6 +669,7 @@ extern "C" {
 #define merc_AutoLook_init_default               {0, 0}
 #define merc_Inv_init_default                    {0, 0, 0}
 #define merc_InvLook_init_default                {0}
+#define merc_Describe_init_default               {_merc_Describe_Place_MIN, 0, 0, 0, 0, 0, 0}
 #define merc_Shop_init_default                   {0, 0, 0}
 #define merc_Stat_init_default                   {0, 0}
 #define merc_Skill_init_default                  {0, 0}
@@ -624,6 +683,8 @@ extern "C" {
 #define merc_LookAt_init_default                 {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_LookSlot_init_default               {0, 0}
 #define merc_LookSlots_init_default              {0, 0, {merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default, merc_LookSlot_init_default}}
+#define merc_ItemInfo_init_default               {0, 0, "", "", "", 0, {"", ""}, 0, {merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default, merc_InfoRow_init_default}}
+#define merc_InfoRow_init_default                {"", 0, 0, 0, 0, {0, 0}, 0}
 #define merc_CharName_init_default               {"", 0}
 #define merc_CharMode_init_default               {0}
 #define merc_StatValue_init_default              {0, 0, {0, 0, 0, 0, 0}}
@@ -662,6 +723,7 @@ extern "C" {
 #define merc_AutoLook_init_zero                  {0, 0}
 #define merc_Inv_init_zero                       {0, 0, 0}
 #define merc_InvLook_init_zero                   {0}
+#define merc_Describe_init_zero                  {_merc_Describe_Place_MIN, 0, 0, 0, 0, 0, 0}
 #define merc_Shop_init_zero                      {0, 0, 0}
 #define merc_Stat_init_zero                      {0, 0}
 #define merc_Skill_init_zero                     {0, 0}
@@ -675,6 +737,8 @@ extern "C" {
 #define merc_LookAt_init_zero                    {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", 0, 0, 0}
 #define merc_LookSlot_init_zero                  {0, 0}
 #define merc_LookSlots_init_zero                 {0, 0, {merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero, merc_LookSlot_init_zero}}
+#define merc_ItemInfo_init_zero                  {0, 0, "", "", "", 0, {"", ""}, 0, {merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero, merc_InfoRow_init_zero}}
+#define merc_InfoRow_init_zero                   {"", 0, 0, 0, 0, {0, 0}, 0}
 #define merc_CharName_init_zero                  {"", 0}
 #define merc_CharMode_init_zero                  {0}
 #define merc_StatValue_init_zero                 {0, 0, {0, 0, 0, 0, 0}}
@@ -744,6 +808,13 @@ extern "C" {
 #define merc_Inv_slot_tag                        2
 #define merc_Inv_cn_tag                          3
 #define merc_InvLook_slot_tag                    1
+#define merc_Describe_place_tag                  1
+#define merc_Describe_slot_tag                   2
+#define merc_Describe_x_tag                      3
+#define merc_Describe_y_tag                      4
+#define merc_Describe_cn_tag                     5
+#define merc_Describe_depot_tag                  6
+#define merc_Describe_request_tag                7
 #define merc_Shop_cn_tag                         1
 #define merc_Shop_depot_tag                      2
 #define merc_Shop_slot_tag                       3
@@ -779,6 +850,19 @@ extern "C" {
 #define merc_LookSlot_price_tag                  2
 #define merc_LookSlots_first_tag                 1
 #define merc_LookSlots_slot_tag                  2
+#define merc_InfoRow_label_tag                   1
+#define merc_InfoRow_required_tag                2
+#define merc_InfoRow_modifier_tag                3
+#define merc_InfoRow_active_tag                  4
+#define merc_InfoRow_diff_tag                    5
+#define merc_InfoRow_unmet_tag                   6
+#define merc_ItemInfo_request_tag                1
+#define merc_ItemInfo_found_tag                  2
+#define merc_ItemInfo_name_tag                   3
+#define merc_ItemInfo_description_tag            4
+#define merc_ItemInfo_condition_tag              5
+#define merc_ItemInfo_compare_with_tag           6
+#define merc_ItemInfo_row_tag                    7
 #define merc_CharName_name_tag                   1
 #define merc_CharName_race_tag                   2
 #define merc_CharMode_mode_tag                   1
@@ -897,6 +981,8 @@ extern "C" {
 #define merc_Envelope_origin_tag                 38
 #define merc_Envelope_zone_weather_tag           39
 #define merc_Envelope_wind_tag                   40
+#define merc_Envelope_describe_tag               41
+#define merc_Envelope_item_info_tag              42
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -1008,6 +1094,17 @@ X(a, STATIC,   SINGULAR, UINT32,   slot,              1)
 #define merc_InvLook_CALLBACK NULL
 #define merc_InvLook_DEFAULT NULL
 
+#define merc_Describe_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UENUM,    place,             1) \
+X(a, STATIC,   SINGULAR, UINT32,   slot,              2) \
+X(a, STATIC,   SINGULAR, UINT32,   x,                 3) \
+X(a, STATIC,   SINGULAR, UINT32,   y,                 4) \
+X(a, STATIC,   SINGULAR, UINT32,   cn,                5) \
+X(a, STATIC,   SINGULAR, BOOL,     depot,             6) \
+X(a, STATIC,   SINGULAR, UINT32,   request,           7)
+#define merc_Describe_CALLBACK NULL
+#define merc_Describe_DEFAULT NULL
+
 #define merc_Shop_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   cn,                1) \
 X(a, STATIC,   SINGULAR, BOOL,     depot,             2) \
@@ -1097,6 +1194,28 @@ X(a, STATIC,   REPEATED, MESSAGE,  slot,              2)
 #define merc_LookSlots_CALLBACK NULL
 #define merc_LookSlots_DEFAULT NULL
 #define merc_LookSlots_slot_MSGTYPE merc_LookSlot
+
+#define merc_ItemInfo_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, UINT32,   request,           1) \
+X(a, STATIC,   SINGULAR, BOOL,     found,             2) \
+X(a, STATIC,   SINGULAR, STRING,   name,              3) \
+X(a, STATIC,   SINGULAR, STRING,   description,       4) \
+X(a, STATIC,   SINGULAR, STRING,   condition,         5) \
+X(a, STATIC,   REPEATED, STRING,   compare_with,      6) \
+X(a, STATIC,   REPEATED, MESSAGE,  row,               7)
+#define merc_ItemInfo_CALLBACK NULL
+#define merc_ItemInfo_DEFAULT NULL
+#define merc_ItemInfo_row_MSGTYPE merc_InfoRow
+
+#define merc_InfoRow_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, STRING,   label,             1) \
+X(a, STATIC,   SINGULAR, SINT32,   required,          2) \
+X(a, STATIC,   SINGULAR, SINT32,   modifier,          3) \
+X(a, STATIC,   SINGULAR, SINT32,   active,            4) \
+X(a, STATIC,   REPEATED, SINT32,   diff,              5) \
+X(a, STATIC,   SINGULAR, BOOL,     unmet,             6)
+#define merc_InfoRow_CALLBACK NULL
+#define merc_InfoRow_DEFAULT NULL
 
 #define merc_CharName_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, STRING,   name,              1) \
@@ -1309,7 +1428,9 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,tiles,body.tiles),  36) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,scroll,body.scroll),  37) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,origin,body.origin),  38) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,zone_weather,body.zone_weather),  39) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,wind,body.wind),  40)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,wind,body.wind),  40) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,describe,body.describe),  41) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,item_info,body.item_info),  42)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -1352,6 +1473,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,wind,body.wind),  40)
 #define merc_Envelope_body_origin_MSGTYPE merc_Origin
 #define merc_Envelope_body_zone_weather_MSGTYPE merc_ZoneWeather
 #define merc_Envelope_body_wind_MSGTYPE merc_Wind
+#define merc_Envelope_body_describe_MSGTYPE merc_Describe
+#define merc_Envelope_body_item_info_MSGTYPE merc_ItemInfo
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -1369,6 +1492,7 @@ extern const pb_msgdesc_t merc_Look_msg;
 extern const pb_msgdesc_t merc_AutoLook_msg;
 extern const pb_msgdesc_t merc_Inv_msg;
 extern const pb_msgdesc_t merc_InvLook_msg;
+extern const pb_msgdesc_t merc_Describe_msg;
 extern const pb_msgdesc_t merc_Shop_msg;
 extern const pb_msgdesc_t merc_Stat_msg;
 extern const pb_msgdesc_t merc_Skill_msg;
@@ -1382,6 +1506,8 @@ extern const pb_msgdesc_t merc_Log_msg;
 extern const pb_msgdesc_t merc_LookAt_msg;
 extern const pb_msgdesc_t merc_LookSlot_msg;
 extern const pb_msgdesc_t merc_LookSlots_msg;
+extern const pb_msgdesc_t merc_ItemInfo_msg;
+extern const pb_msgdesc_t merc_InfoRow_msg;
 extern const pb_msgdesc_t merc_CharName_msg;
 extern const pb_msgdesc_t merc_CharMode_msg;
 extern const pb_msgdesc_t merc_StatValue_msg;
@@ -1422,6 +1548,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_AutoLook_fields &merc_AutoLook_msg
 #define merc_Inv_fields &merc_Inv_msg
 #define merc_InvLook_fields &merc_InvLook_msg
+#define merc_Describe_fields &merc_Describe_msg
 #define merc_Shop_fields &merc_Shop_msg
 #define merc_Stat_fields &merc_Stat_msg
 #define merc_Skill_fields &merc_Skill_msg
@@ -1435,6 +1562,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_LookAt_fields &merc_LookAt_msg
 #define merc_LookSlot_fields &merc_LookSlot_msg
 #define merc_LookSlots_fields &merc_LookSlots_msg
+#define merc_ItemInfo_fields &merc_ItemInfo_msg
+#define merc_InfoRow_fields &merc_InfoRow_msg
 #define merc_CharName_fields &merc_CharName_msg
 #define merc_CharMode_fields &merc_CharMode_msg
 #define merc_StatValue_fields &merc_StatValue_msg
@@ -1466,14 +1595,17 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Challenge_size                      128
 #define merc_CharMode_size                       6
 #define merc_CharName_size                       48
+#define merc_Describe_size                       34
 #define merc_Drop_size                           12
 #define merc_Envelope_size                       2152
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hand_size                           18
 #define merc_Hello_size                          66
+#define merc_InfoRow_size                        54
 #define merc_InvLook_size                        6
 #define merc_Inv_size                            18
+#define merc_ItemInfo_size                       1275
 #define merc_Log_size                            130
 #define merc_LoginResult_size                    138
 #define merc_LookAt_size                         174

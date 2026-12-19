@@ -54,7 +54,7 @@ def command(tag, body=b''):
 
 
 def client_messages():
-    """every client message (Common/proto/merc.proto's Envelope tags 5-25), plain and at the edges"""
+    """every client message (Common/proto/merc.proto's Envelope tags 5-25 and 41), plain and at the edges"""
     xy = lambda x, y: field(1, x) + field(2, y)
     return {
         'move': command(5, xy(588, 503)),
@@ -86,6 +86,9 @@ def client_messages():
         'say_long': command(24, field(1, b'a' * 120)),
         'user_data': command(25, field(1, b'Zorbazan') + field(2, b'Zorbazan is a person of some note.')),
         'user_data_long': command(25, field(1, b'n' * 78) + field(2, b'd' * 156)),
+        'describe_pack': command(41, field(1, 0) + field(2, 3) + field(7, 1)),
+        'describe_depot': command(41, field(1, 3) + field(2, 0) + field(5, 1) + field(6, 1) + field(7, 2)),
+        'describe_ground': command(41, field(1, 2) + field(3, 588) + field(4, 503) + field(7, 3)),
         'huge_numbers': command(5, xy(4000000000, 4000000000)),
         'huge_cn': command(11, field(1, 4000000000)) + command(13, field(1, 40000)),
         'unknown': command(60, field(1, 1)),

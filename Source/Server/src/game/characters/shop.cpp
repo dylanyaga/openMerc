@@ -51,6 +51,34 @@ constexpr int SLOT_GOLD = SLOT_HAND + 1;
 constexpr int SLOT_LOOK = MAXSHOP; /* 62, the slot after the gold */
 static_assert(SLOT_LOOK == SLOT_GOLD + 1);
 
+Item Shop::item_at(Character cn, int nr) const
+{
+    Character co = keeper_;
+
+    if (!co.sane() || nr < 0 || nr >= SLOT_GOLD) {
+        return Item();
+    }
+    if (!co.has(CF_MERCHANT) && !co.is_body()) {
+        return Item();
+    }
+    if (!co.is_body() && !cn.sees(co)) {
+        return Item();
+    }
+    if (co.is_body() && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
+        return Item();
+    }
+    if (nr < MAXINV) {
+        return Item(co->item[nr]);
+    }
+    if (!co.is_body()) {
+        return Item();
+    }
+    if (nr < SLOT_HAND) {
+        return Item(co->worn[nr - MAXINV]);
+    }
+    return nr == SLOT_HAND ? co.hand().item() : Item();
+}
+
 void Shop::trade(Character cn, int nr) const
 {
     Character co = keeper_;

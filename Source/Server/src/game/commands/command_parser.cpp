@@ -28,6 +28,7 @@
 #include "game/commands/command_parser.h"
 #include "game/characters/shop.h"
 #include "game/characters/depot.h"
+#include "game/items/item_info.h"
 #include "storage/storage.h"
 #include "app/game_log.h"
 #include "Common/envelope.h"
@@ -463,6 +464,43 @@ static void do_look_item(Connection &c, int arg_x, int arg_y)
     ch.look_at(Item(in));
 }
 
+/* the item a hover asks about, none when the viewer may not see it (the rules of the look and
+   shop commands); nothing is changed and nothing is said in the chat */
+static Item describe_target(Character ch, const merc_Describe &d)
+{
+    switch (sent_value(d.place)) {
+    case merc_Describe_Place_BACKPACK:
+        return d.slot < MAXINV ? Item(ch->item[d.slot]) : Item();
+    case merc_Describe_Place_WORN:
+        return d.slot < MAXWORN ? Item(ch->worn[d.slot]) : Item();
+    case merc_Describe_Place_GROUND: {
+        Item it;
+        if (d.x < (unsigned)MAPX && d.y < (unsigned)MAPY) {
+            it = Item(Tile::at(d.x, d.y)->it);
+        }
+        return it.sane() && ch.sees(it) ? it : Item();
+    }
+    case merc_Describe_Place_TRADE:
+        if (d.cn >= 0x8000 || d.slot > 0xffff) {
+            return Item();
+        }
+        return d.depot ? Depot(Character(d.cn)).item_at(ch, (int)d.slot)
+                       : Shop(Character(d.cn)).item_at(ch, (int)d.slot);
+    default:
+        return Item();
+    }
+}
+
+static void do_describe(Connection &c, const merc_Describe &d)
+{
+    Character ch(c.usnr);
+
+    if (ch.is_building()) { // the hand holds a marker; there is no item to tell about
+        return;
+    }
+    send_item_info(c.nr(), d.request, describe_item(ch, describe_target(ch, d)));
+}
+
 static void do_stat(Connection &c, int n, int v)
 {
     int cn;
@@ -795,6 +833,8 @@ const MessageRow message_rows[] = {
                  do_look_item(c, m.body.look_item.x, m.body.look_item.y);
              }
          }},
+        {merc_Envelope_describe_tag, CL_CMD_DESCRIBE, Stage::playing, false,
+         [](Connection &c, const merc_Envelope &m) { do_describe(c, m.body.describe); }},
         {merc_Envelope_give_tag, CL_CMD_GIVE, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_give(c, (int)m.body.give.cn); }},
         {merc_Envelope_turn_tag, CL_CMD_TURN, Stage::acting, true,

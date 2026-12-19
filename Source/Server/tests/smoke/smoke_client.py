@@ -143,7 +143,7 @@ def handshake(c, hello):
 
 
 def hello(**fields):
-    body = field(1, 1) + field(2, VERSION)  # protocol 1, the client's build
+    body = field(1, 2) + field(2, VERSION)  # protocol 2, the client's build
     for num, key in ((3, "new_character"), (4, "race"), (5, "cn"), (6, "pass1"), (7, "pass2")):
         if fields.get(key):
             body += field(num, int(fields[key]))

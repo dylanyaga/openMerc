@@ -35,6 +35,10 @@ class Shop {
        wears, 60 what it held, 61 its money; 62 and up describe slot nr-62.
        Then c sees the window again (was do_shop_char) */
     void trade(Character c, int nr) const;
+    /* the item slot nr (0..61, as trade names it) shows c, if c may see the
+       window at all (the checks trade makes first); none otherwise. Changes
+       nothing */
+    Item item_at(Character c, int nr) const;
 
   private:
     Character keeper_;

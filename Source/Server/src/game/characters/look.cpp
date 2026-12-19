@@ -33,6 +33,7 @@
 #include "Common/envelope.h"
 #include "game/world/area.h"
 #include "game/skills/skill_driver.h"
+#include "game/items/item_info.h"
 
 void Character::look_at(Item it) const
 {
@@ -75,16 +76,9 @@ void Item::describe_to(Character cn) const
     } else {
         cn.log(1, "%s\n", Item(in)->description);
         if (Item(in)->max_age[act] || Item(in)->max_damage) {
-            if (Item(in)->damage_state == 0) {
-                cn.log(1, "It's in perfect condition.\n");
-            } else if (Item(in)->damage_state == 1) {
-                cn.log(1, "It's showing signs of age.\n");
-            } else if (Item(in)->damage_state == 2) {
-                cn.log(1, "It's fairly old.\n");
-            } else if (Item(in)->damage_state == 3) {
-                cn.log(1, "It is old.\n");
-            } else if (Item(in)->damage_state == 4) {
-                cn.log(0, "It is very old and battered.\n");
+            const char *state = damage_text(Item(in)->damage_state);
+            if (*state) {
+                cn.log(Item(in)->damage_state == 4 ? 0 : 1, "%s\n", state);
             }
         }
         if (cn.is_building()) {

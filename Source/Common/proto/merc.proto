@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 1;
+    PROTOCOL_VERSION = 2;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -111,6 +111,24 @@ message AutoLook { uint32 cn = 1; bool depot = 2; } // the client's own, not cou
 // item, 7 look at a worn item); `slot` its backpack slot or worn place.
 message Inv { uint32 action = 1; uint32 slot = 2; uint32 cn = 3; }
 message InvLook { uint32 slot = 1; }
+
+// Hovering an item: what it is and what it does, with no side effects (a look
+// that writes to the chat is LookItem/InvLook). The answer is one ItemInfo.
+message Describe {
+    enum Place {
+        BACKPACK = 0; // slot: the backpack slot
+        WORN = 1;     // slot: the worn slot
+        GROUND = 2;   // x, y: the tile
+        TRADE = 3;    // cn, depot, slot: a slot of the shop, loot or depot window
+    }
+    Place place = 1;
+    uint32 slot = 2;
+    uint32 x = 3;
+    uint32 y = 4;
+    uint32 cn = 5;
+    bool depot = 6;
+    uint32 request = 7; // echoed in the answer
+}
 // Buy (slot < the shop's size) or sell (the size + a backpack slot) at a
 // shop; `depot` makes the character's depot the shop.
 message Shop { uint32 cn = 1; bool depot = 2; uint32 slot = 3; }
@@ -163,6 +181,31 @@ message LookSlots { uint32 first = 1; repeated LookSlot slot = 2; }
 
 // Server to client: the player's own character, as it changes.
 // The name (with the race it was made as) and the way it moves.
+// The answer to Describe. found = false: nothing is there, or the viewer may
+// not see it; only request and found are set then.
+message ItemInfo {
+    uint32 request = 1;
+    bool found = 2;
+    string name = 3;
+    string description = 4;
+    string condition = 5;             // how worn it is; empty when it does not age
+    repeated string compare_with = 6; // what each diff column is measured against: a worn item's name, "" = an empty slot; none = no comparison
+    repeated InfoRow row = 7;         // the stats table (up to 16 rows)
+}
+// One line of the stats table. required: the least needed to wear or use it;
+// modifier: what it adds while worn; active: what it adds while active; diff:
+// the item's modifier minus what is worn in the slot the column stands for
+// (one value per compare_with); unmet: the viewer does not have the required
+// value. For weapon, armor and light the modifier is the first value.
+message InfoRow {
+    string label = 1;
+    sint32 required = 2;
+    sint32 modifier = 3;
+    sint32 active = 4;
+    repeated sint32 diff = 5;
+    bool unmet = 6;
+}
+
 message CharName { string name = 1; uint32 race = 2; }
 message CharMode { uint32 mode = 1; }
 
@@ -316,5 +359,7 @@ message Envelope {
         Origin origin = 38;
         ZoneWeather zone_weather = 39;
         Wind wind = 40;
+        Describe describe = 41;
+        ItemInfo item_info = 42;
     }
 }

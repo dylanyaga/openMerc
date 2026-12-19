@@ -54,6 +54,9 @@ PB_BIND(merc_Inv, merc_Inv, AUTO)
 PB_BIND(merc_InvLook, merc_InvLook, AUTO)
 
 
+PB_BIND(merc_Describe, merc_Describe, AUTO)
+
+
 PB_BIND(merc_Shop, merc_Shop, AUTO)
 
 
@@ -91,6 +94,12 @@ PB_BIND(merc_LookSlot, merc_LookSlot, AUTO)
 
 
 PB_BIND(merc_LookSlots, merc_LookSlots, AUTO)
+
+
+PB_BIND(merc_ItemInfo, merc_ItemInfo, 2)
+
+
+PB_BIND(merc_InfoRow, merc_InfoRow, AUTO)
 
 
 PB_BIND(merc_CharName, merc_CharName, AUTO)
@@ -157,6 +166,8 @@ PB_BIND(merc_ZoneWeather, merc_ZoneWeather, AUTO)
 
 
 PB_BIND(merc_Envelope, merc_Envelope, 2)
+
+
 
 
 

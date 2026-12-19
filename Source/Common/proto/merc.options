@@ -14,3 +14,10 @@ merc.Stats.stat max_count:10
 merc.Slots.slot max_count:16
 merc.Tiles.tile max_count:12
 merc.ZoneWeather.effect max_count:8
+merc.ItemInfo.name max_size:41
+merc.ItemInfo.condition max_size:41
+merc.ItemInfo.compare_with max_count:2 max_size:41
+merc.ItemInfo.description max_size:201
+merc.InfoRow.label max_size:21
+merc.InfoRow.diff max_count:2
+merc.ItemInfo.row max_count:16

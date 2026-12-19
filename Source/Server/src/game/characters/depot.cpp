@@ -117,6 +117,19 @@ void Depot::pay_rent() const
     }
 }
 
+Item Depot::item_at(Character cn, int nr) const
+{
+    Character co = owner_;
+
+    if (!co.sane() || nr < 0 || nr >= MAXDEPOT || cn != co) {
+        return Item();
+    }
+    if (!(Tile::at(cn->x, cn->y).has(MF_BANK)) && !cn.is_god()) {
+        return Item();
+    }
+    return Item(co->depot[nr]);
+}
+
 void Depot::use(Character cn, int nr) const
 {
     Character co = owner_;

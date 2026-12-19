@@ -63,6 +63,7 @@ enum ClientCode : uint8_t {
     CL_CMD_EXIT = 31,
     CL_CMD_UNIQUE = 32,
     CL_PASSWD = 33,
+    CL_CMD_DESCRIBE = 34,
 
     CL_CMD_CTICK = 255,
 };

@@ -42,6 +42,9 @@ class Depot {
        hand, deposit it; else 0..61 take the item out, 62 and up describe
        slot nr-62 (was do_depot_char) */
     void use(Character c, int nr) const;
+    /* the item in slot nr, if c may open the depot (as use checks); none
+       otherwise. Changes nothing */
+    Item item_at(Character c, int nr) const;
     /* send c (the owner, in a bank or a god) the depot window (was
        do_look_depot) */
     void show(Character c) const;

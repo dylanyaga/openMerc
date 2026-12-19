@@ -30,6 +30,33 @@ int WeatherLayer::cover(const ZoneWeather &zones, int zone) const
     return rain > 0 && rain + 30 > v ? (rain + 30 > 100 ? 100 : rain + 30) : v;
 }
 
+/* The fog is one sheet drawn over everything, so a wall's picture, which rises over the ground of the tiles behind
+   it on the screen, would be misted over. The wall is a roofed tile with a picture of its own (a pillar or a
+   fence indoors counts too); the tiles it rises over, one step towards the screen's bottom (x+1, y-1) and its two
+   sides (x+1, y), (x, y-1), are kept clear of fog like a roofed tile, so the fog lies behind the wall. */
+void WeatherLayer::shelter_behind_walls(const ClientMap &map)
+{
+    static const int near_x[] = {1, 0, 1}, near_y[] = {0, -1, -1};
+
+    for (int y = 0; y < TILEY; y++) {
+        for (int x = 0; x < TILEX; x++) {
+            for (int k = 0; k < 3; k++) {
+                const int xx = x + near_x[k], yy = y + near_y[k];
+
+                if (xx < 0 || xx >= TILEX || yy < 0 || yy >= TILEY) {
+                    continue;
+                }
+                const struct cmap &w = map[xx + yy * TILEX];
+
+                if ((w.flags & ROOFED) && w.obj1 && w.ba_sprite != SPR_EMPTY) {
+                    sheltered_[x + y * TILEX] = 255;
+                    break;
+                }
+            }
+        }
+    }
+}
+
 void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
 {
     int percent[TILEX * TILEY]; /* the zone's fog per seen tile, -1 for one not seen */
@@ -44,6 +71,9 @@ void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
         sheltered_[n] = (t.flags & ROOFED) ? 255 : 0;
         light_[n] = percent[n] < 0 ? 0 : (unsigned char)(t.light & 15);
         fog = fog || percent[n] > 0;
+    }
+    if (kind_ == ZE_FOG) {
+        shelter_behind_walls(map);
     }
     if (daylight_only_) {
         /* the light of the open ground that most of the view has: the 70th percentile of the seen, unroofed

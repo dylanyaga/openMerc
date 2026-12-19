@@ -32,9 +32,13 @@
 /* needs server.h (data.h, client.h, zlib) before it */
 
 #include "net/netserver.h"
+#include "Common/envelope.h"
 #include "game/world/visibility.h"
 
 #define MAXPLAYER 250
+
+/* what a connection keeps of the client's input: one framed message (the 16-byte old commands fit too) */
+constexpr int INBUFSIZE = (int)(ENVELOPE_HEADER + ENVELOPE_MAX);
 
 /* where a connection is in the login sequence (the values are the old
    ST_* numbers, which only the server uses) */
@@ -57,7 +61,7 @@ struct Connection {
     int version;
     int race;
 
-    unsigned char inbuf[256]; // the framed messages that have arrived (Common/envelope.h)
+    unsigned char inbuf[INBUFSIZE]; // the framed messages that have arrived (Common/envelope.h)
     int in_len;
     unsigned char *tbuf; // this tick's packets, before compression
     unsigned char *obuf; // ring of frames waiting to be sent

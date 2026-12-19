@@ -135,6 +135,37 @@ TEST_CASE("envelope: a message that does not fit is not written")
     CHECK(envelope_encode(in, CL_PROTO, buf, full) == full);
 }
 
+TEST_CASE("envelope: a payload of more than 253 bytes travels")
+{
+    merc_Envelope in = merc_Envelope_init_zero;
+    merc_Envelope out;
+    uint8_t buf[ENVELOPE_HEADER + ENVELOPE_MAX];
+
+    in.which_body = merc_Envelope_tiles_tag;
+    in.body.tiles.tile_count = 12;
+    for (int k = 0; k < 12; k++) {
+        merc_Tile &t = in.body.tiles.tile[k];
+
+        t.index = 3000 + (unsigned)k;
+        t.has_ba_sprite = t.has_it_sprite = t.has_flags = t.has_light = true;
+        t.has_build_flags = t.has_it_alpha = t.has_it_tint = true;
+        t.ba_sprite = 60000 + (unsigned)k;
+        t.it_sprite = 59000 + (unsigned)k;
+        t.flags = 0x7fffffff;
+        t.light = 200;
+        t.build_flags = ~0ULL;
+        t.it_alpha = t.it_tint = 0xfffffff;
+    }
+    size_t n = envelope_encode(in, SV_PROTO, buf, sizeof(buf));
+    REQUIRE(n);
+    CHECK(n - ENVELOPE_HEADER > 253);
+    CHECK(envelope_frame_size(buf, ENVELOPE_HEADER) == (int)n);
+    REQUIRE(envelope_decode(buf + ENVELOPE_HEADER, n - ENVELOPE_HEADER, out));
+    CHECK(out.body.tiles.tile_count == 12);
+    CHECK(out.body.tiles.tile[11].ba_sprite == 60011);
+    CHECK(envelope_encode(in, SV_PROTO, buf, ENVELOPE_HEADER + 253) == 0); /* a smaller buffer still refuses it */
+}
+
 TEST_CASE("envelope: the frame size needs the header and refuses an absurd length")
 {
     uint8_t buf[4] = {CL_PROTO, 0, 0, 0};

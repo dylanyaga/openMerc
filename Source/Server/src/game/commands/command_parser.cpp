@@ -889,7 +889,7 @@ void CommandParser::read_input(Connection &c) const
             }
             run_message(c, c.inbuf + ENVELOPE_HEADER, size - ENVELOPE_HEADER);
             c.in_len -= size;
-            memmove(c.inbuf, c.inbuf + size, 256 - size);
+            memmove(c.inbuf, c.inbuf + size, INBUFSIZE - size);
         } else {
             if (c.in_len > 0) { /* a client that does not frame its messages */
                 plog(c.nr(), "Sent a packet that is not a message");

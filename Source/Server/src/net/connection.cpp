@@ -215,7 +215,7 @@ void Connection::receive(void)
     int len;
     char why[128];
 
-    len = recv(sock, (char *)inbuf + in_len, 256 - in_len, 0);
+    len = recv(sock, (char *)inbuf + in_len, INBUFSIZE - in_len, 0);
 
     if (len == 0) { // the other side closed (recv sets no errno then)
         drop("Connection closed (recv, closed by the client)");

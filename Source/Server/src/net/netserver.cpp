@@ -162,7 +162,7 @@ void Server::io(int max_rounds)
             if (!conns_[n].sock) {
                 continue;
             }
-            if (conns_[n].in_len < 256) {
+            if (conns_[n].in_len < INBUFSIZE) {
                 events |= POLLIN;
             }
             if (conns_[n].iptr != conns_[n].optr) {

@@ -351,7 +351,10 @@ struct Delta {
     /* the tile just filled is complete: when the batch does not fit a message, it goes without it */
     void tile_done()
     {
-        unsigned char frame[ENVELOPE_HEADER + ENVELOPE_MAX];
+        /* a batch of tiles stays within the payload the protocol had before the limit was raised, so
+           the messages (and their pinned digests) are the same; a larger value packs more tiles in one */
+        constexpr size_t tiles_payload_max = 253;
+        unsigned char frame[ENVELOPE_HEADER + tiles_payload_max];
         merc_Tiles &t = tiles_env.body.tiles;
 
         if (!envelope_encode(tiles_env, SV_PROTO, frame, sizeof(frame)) && t.tile_count > 1) {

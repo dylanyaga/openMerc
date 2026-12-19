@@ -26,7 +26,8 @@
 #include "Common/proto/gen/merc.pb.h"
 
 constexpr size_t ENVELOPE_HEADER = 3; // marker + u16 length
-constexpr size_t ENVELOPE_MAX = 253;  // the longest payload: the server's input buffer holds 256 bytes
+constexpr size_t ENVELOPE_MAX =
+        1024; // the longest payload, in both directions: the server's input buffer holds a header and one payload
 
 // Writes marker, length and the encoded message into out (cap bytes). Returns
 // the number of bytes written, or 0 when the message does not fit

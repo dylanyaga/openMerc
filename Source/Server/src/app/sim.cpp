@@ -313,7 +313,7 @@ void Simulation::input_message(int slot, const merc_Envelope &message)
         xlog("simulate: slot %d is not connected", slot);
         return;
     }
-    if (!n || game().net.connection(nr).in_len + n > 256) {
+    if (!n || game().net.connection(nr).in_len + n > INBUFSIZE) {
         xlog("simulate: input buffer of slot %d full", slot);
         return;
     }
@@ -537,7 +537,7 @@ int Simulation::run(const SimOptions &opt)
         for (slot = 1; slot < SIM_SLOTS; slot++) {
             n = slot_nr[slot];
             if (n && game().net.connection(n).sock && game().net.connection(n).ticker_started &&
-                game().net.connection(n).in_len <= 256 - 16) {
+                game().net.connection(n).in_len <= INBUFSIZE - 16) {
                 merc_Envelope e = merc_Envelope_init_zero;
 
                 e.which_body = merc_Envelope_tick_reply_tag;

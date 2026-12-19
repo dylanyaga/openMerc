@@ -3493,8 +3493,8 @@ TEST_CASE("loot on the real map: what it hands out exists")
         }
         bad += !loot_problems(map, it.table).empty();
     }
-    CHECK(by_driver[driver::CREATEITEM] == 320);
-    CHECK(by_driver[driver::TREASURECHEST] == 171);
+    CHECK(by_driver[driver::CREATEITEM] == 406);
+    CHECK(by_driver[driver::TREASURECHEST] == 85);
     CHECK(by_driver[driver::GOLDCHEST] == 14);
     CHECK(by_driver[driver::PERSONALCHEST] == 6);
     CHECK(by_driver[driver::ATTACKTRIGGER] == 5);

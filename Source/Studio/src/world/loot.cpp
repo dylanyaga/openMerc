@@ -25,10 +25,11 @@ constexpr int MAXTITEM = 4548; /* Server/src/core/gendefs.h: item templates are 
 const int SPECIAL[] = {57, 59, 63, 65, 69, 71, 75, 76, 94, 95, 981, 982};
 
 const LootKind KINDS[] = {
-        {driver::CREATEITEM, "Chests and flowers", "hands out its item each time it is used", LootMode::Single, -1, -1,
-         1},
-        {driver::TREASURECHEST, "Treasure chests", "hands out one item picked at random from its list", LootMode::Pool,
-         -1, -1, -1},
+        {driver::CREATEITEM, "Gives one item",
+         "flowers, mushrooms and some chests: hands out its item each time it is used (driver 1)", LootMode::Single, -1,
+         -1, 1},
+        {driver::TREASURECHEST, "Gives one at random",
+         "treasure chests: hands out one item picked at random from its list (driver 42)", LootMode::Pool, -1, -1, -1},
         {driver::GOLDCHEST, "Gold chests", "hands out gold", LootMode::Gold, -1, -1, -1},
         {driver::PERSONALCHEST, "Personal chests", "hands out an item that is bound to whoever takes it",
          LootMode::Single, -1, 1, -1},

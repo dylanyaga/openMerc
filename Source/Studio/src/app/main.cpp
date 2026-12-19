@@ -23,6 +23,7 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 #include "app/item_panel.h"
+#include "app/studio_settings.h"
 #include "app/context_menu.h"
 #include "app/goto_panel.h"
 #include "world/map_check.h"
@@ -305,7 +306,21 @@ int main(int argc, char **argv)
             bool making = false;
             int x = 0, y = 0; /* where the new area's rectangle was started */
         } area_draw;
-        const float rail_w = 68, left_w = 300, right_w = 330; /* the workspace rail and the side panels */
+        const float rail_w = 68; /* the workspace rail */
+        /* the side panels' widths: dragged at their inner edges, kept between runs (pictures and demo clicks always
+           start from the defaults and never write the file) */
+        const bool keep_settings = opt.screenshot.empty() && opt.click_x < 0;
+        std::string settings_file;
+        if (keep_settings) {
+            if (char *pref = SDL_GetPrefPath("openMerc", "Studio")) {
+                settings_file = std::string(pref) + "settings.toml";
+                SDL_free(pref);
+            }
+        }
+        const StudioSettings saved_settings = keep_settings ? load_settings(settings_file) : StudioSettings{};
+        StudioSettings last_saved = saved_settings;
+        float left_w = saved_settings.left_panel, right_w = saved_settings.right_panel;
+        const float MIN_MAP = 320; /* the map keeps at least this much between the panels */
         /* the rectangle tool: the selection, a drag that makes or moves it, the clipboard */
         struct {
             bool has = false, making = false, moving = false, pasting = false;
@@ -568,6 +583,14 @@ int main(int argc, char **argv)
 
             ImGuiIO &io = ImGui::GetIO();
             const float menu_h = ImGui::GetFrameHeight(), bar_h = ImGui::GetFrameHeight() + 6;
+            { /* the panels fit the window: each between its smallest and 45% of it, the map keeps its room */
+                const float dw = io.DisplaySize.x, room = dw - rail_w - MIN_MAP;
+
+                left_w = std::clamp(left_w, MIN_LEFT_PANEL,
+                                    std::max(MIN_LEFT_PANEL, std::min(0.45f * dw, room - MIN_RIGHT_PANEL)));
+                right_w = std::clamp(right_w, MIN_RIGHT_PANEL,
+                                     std::max(MIN_RIGHT_PANEL, std::min(0.45f * dw, room - left_w)));
+            }
             Brush &brush = editor.brush;
             const bool typing = io.WantTextInput;
             /* Tab switches the Terrain Builder between its Floors and fsprite tabs */
@@ -1172,6 +1195,61 @@ int main(int argc, char **argv)
                 }
             }
             ImGui::End();
+
+            /* the panels' inner edges are grips: drag to resize, double-click for the default width */
+            {
+                const float grip = 6;
+                bool any_active = false;
+                struct Edge {
+                    const char *id;
+                    float x; /* where the panel's inner edge is */
+                    float &width;
+                    bool left;
+                    float def;
+                };
+                const Edge edges[] = {
+                        {"##grip_left", rail_w + left_w, left_w, true, DEFAULT_LEFT_PANEL},
+                        {"##grip_right", io.DisplaySize.x - right_w, right_w, false, DEFAULT_RIGHT_PANEL}};
+
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1, 1));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+                for (const Edge &edge : edges) {
+                    ImGui::SetNextWindowPos(ImVec2(edge.x - grip / 2, menu_h));
+                    ImGui::SetNextWindowSize(ImVec2(grip, area.h));
+                    if (ImGui::Begin(edge.id, nullptr,
+                                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
+                                             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                             ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav)) {
+                        ImGui::InvisibleButton("##grip", ImVec2(grip, area.h));
+                        const bool active = ImGui::IsItemActive();
+                        const bool hot = ImGui::IsItemHovered() || active;
+
+                        if (hot) {
+                            ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+                            ImGui::GetWindowDrawList()->AddRect(
+                                    ImVec2(edge.x - 1, menu_h), ImVec2(edge.x + 1, menu_h + area.h),
+                                    active ? IM_COL32(120, 180, 255, 255) : IM_COL32(120, 180, 255, 130));
+                        }
+                        if (active) {
+                            edge.width = edge.left ? io.MousePos.x - rail_w : io.DisplaySize.x - io.MousePos.x;
+                            any_active = true;
+                        }
+                        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                            edge.width = edge.def;
+                        }
+                    }
+                    ImGui::End();
+                }
+                ImGui::PopStyleVar(3);
+                if (keep_settings && !any_active && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                    const StudioSettings current{left_w, right_w};
+
+                    if (current != last_saved && save_settings(settings_file, current)) {
+                        last_saved = current;
+                    }
+                }
+            }
 
             if (show_minimap && on_map && view.overview_picture()) {
                 /* the whole map with a yellow box around what the main view shows; click or drag to go there. Drawn

@@ -53,6 +53,7 @@
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/list_order.h"
+#include "app/studio_settings.h"
 #include "world/portals.h"
 #include "world/loot.h"
 #include "world/spawners.h"
@@ -3936,4 +3937,34 @@ TEST_CASE("lists go by number, or by name and then number; the case of a name do
     rows = {};
     sort_rows_by_name(all, rows);
     CHECK(rows.empty());
+}
+
+TEST_CASE("Studio's settings: defaults without a file, the saved widths back, a bad file or value made safe")
+{
+    Scratch d("studio-settings-test");
+    const std::string file = (d.dir / "settings.toml").string();
+
+    CHECK(load_settings(file) == StudioSettings{});
+    CHECK(load_settings("") == StudioSettings{});
+
+    StudioSettings s;
+
+    s.left_panel = 400;
+    s.right_panel = 512;
+    REQUIRE(save_settings(file, s));
+    CHECK(load_settings(file) == s);
+    CHECK_FALSE(fs::exists(file + ".tmp"));
+    CHECK_FALSE(save_settings("", s));
+    CHECK_FALSE(save_settings((d.dir / "nowhere" / "settings.toml").string(), s));
+
+    d.write("settings.toml", "left_panel = 5\nright_panel = 999999\n"); /* too small, too big */
+    s = load_settings(file);
+    CHECK(s.left_panel == MIN_LEFT_PANEL);
+    CHECK(s.right_panel == MAX_PANEL);
+    d.write("settings.toml", "left_panel = \"wide\"\nright_panel = 300\n"); /* one that is no number */
+    s = load_settings(file);
+    CHECK(s.left_panel == DEFAULT_LEFT_PANEL);
+    CHECK(s.right_panel == 300);
+    d.write("settings.toml", "this is = = not toml [\n");
+    CHECK(load_settings(file) == StudioSettings{});
 }

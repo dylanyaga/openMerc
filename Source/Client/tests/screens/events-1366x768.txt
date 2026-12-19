@@ -16,11 +16,12 @@ file test.moa 533 bytes 9a8e69302252a21d
 150 send fe 10 00 c2 01 0d 0a 0b 68 65 6c 6c 6f 20 77 6f 72 6c 64
 162 cursor 1
 200 cursor 4
-208 send fe 09 00 ca 02 06 08 01 10 02 38 01
+203 send fe 09 00 ca 02 06 08 01 10 02 38 01
 220 send fe 09 00 ca 02 06 08 01 10 02 38 02
 230 cursor 2
-238 send fe 0b 00 ca 02 08 08 03 10 0a 28 06 38 03
-248 send fe 0b 00 ca 02 08 08 03 10 0d 28 06 38 04
+233 send fe 0b 00 ca 02 08 08 03 10 0a 28 06 38 03
+236 send fe 0b 00 ca 02 08 08 03 10 0a 28 06 38 04
+243 send fe 0b 00 ca 02 08 08 03 10 0d 28 06 38 05
 251 cursor 6
 260 cursor 1
 274 cursor 6

@@ -478,6 +478,7 @@ static struct script game_script, setup_script;
 /* ---- the setup screen: its OS calls are replaced the same way ---- */
 
 static int in_setup, setup_frame, setup_delivered = -1;
+static int game_frame; /* the game's frame, for its clock */
 static FILE *setup_fp;
 static void (*pending_thread)(void *);
 static void *pending_arg;
@@ -534,10 +535,11 @@ void ReplayPlatform::present(const uint16_t *fb, int w, int h)
     snprintf(frame_label, sizeof(frame_label), "s%d", setup_frame);
 }
 
-/* the caret blinks by the clock: a frame is 15 ms, as the loop's sleep makes it */
+/* the caret blinks by the clock: a frame is 15 ms, as the loop's sleep makes it; in the game a frame is
+   a tick (1000 / 18 ms), so the item tooltip's delays fall on the same frames in every run */
 unsigned int ReplayPlatform::ticks_ms(void)
 {
-    return in_setup ? (unsigned int)setup_frame * 15 : SdlPlatform::ticks_ms();
+    return (unsigned int)(in_setup ? setup_frame * 15 : game_frame * 1000 / 18);
 }
 
 void ReplayPlatform::sleep(int ms)
@@ -1086,6 +1088,7 @@ int game_main(char *cmdline)
     /* engine()'s frame: read, process a tick, draw; until the session ends
 	   (SV_EXIT) or the capture runs dry */
     for (nr = 0; !client().logout.do_exit && idle < 2; nr++) {
+        game_frame = nr;
         snprintf(frame_label, sizeof(frame_label), "%d", nr);
         client().net.receive();
         if (client().net.apply_tick()) {

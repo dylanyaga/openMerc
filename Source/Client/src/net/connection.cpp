@@ -150,15 +150,18 @@ int Connection::login_message(const merc_Envelope &message)
         client().net.ser_ver = (int)result.server_version;
         setup_status("STATUS: Login OK");
         return 1;
-    case merc_LoginResult_Status_STATUS_REFUSED:
-        if (result.exit_reason < merc_LoginResult_ExitReason_EXIT_CHALLENGE ||
-            result.exit_reason > merc_LoginResult_ExitReason_EXIT_KICKED) { /* logout_reason[] has 15 */
+    case merc_LoginResult_Status_STATUS_REFUSED: {
+        const unsigned reason = (unsigned)sent_value(result.exit_reason); /* whatever number the message held */
+
+        if (reason < (unsigned)merc_LoginResult_ExitReason_EXIT_CHALLENGE ||
+            reason > (unsigned)merc_LoginResult_ExitReason_EXIT_KICKED) { /* logout_reason[] has 15 */
             sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
         } else {
-            sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[result.exit_reason]);
+            sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[reason]);
         }
         setup_status(xbuf);
         return -1;
+    }
     case merc_LoginResult_Status_STATUS_QUEUED:
         client().net.capcnt++;
         sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d",

@@ -55,6 +55,7 @@
 #include "world/item_family.h"
 #include "world/list_order.h"
 #include "world/field_groups.h"
+#include "world/field_refs.h"
 #include "Common/record_fields.h"
 #include "app/studio_settings.h"
 #include "world/portals.h"
@@ -4004,4 +4005,48 @@ TEST_CASE("every character and item field is in a group of its own kind's form, 
         CHECK(seen.size() == order.size());
         CHECK(order.back() == FieldGroup::Other);
     }
+}
+
+TEST_CASE("fields that hold template numbers or skills say what they point to")
+{
+    CHECK(field_ref(RecordKind::Character, "item") == RefKind::ItemTemplate);
+    CHECK(field_ref(RecordKind::Character, "worn") == RefKind::ItemTemplate);
+    CHECK(field_ref(RecordKind::Character, "npc_sale") == RefKind::ItemTemplate);
+    CHECK(field_ref(RecordKind::Character, "npc_protect_template") == RefKind::CharTemplate);
+    CHECK(field_ref(RecordKind::Character, "npc_teach_skill") == RefKind::Skill);
+    CHECK(field_ref(RecordKind::Item, "temp") == RefKind::ItemTemplate);
+    CHECK(field_ref(RecordKind::Item, "data") == RefKind::None);
+    CHECK(field_ref(RecordKind::Character, "hp") == RefKind::None);
+
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    /* Geoffrey's worn list and what he sells are item templates */
+    const Npc *geoffrey = nullptr;
+
+    for (const Npc &n : map.npcs) {
+        if (n.number == 5) {
+            geoffrey = &n;
+        }
+    }
+    REQUIRE(geoffrey);
+    const TomlValue *worn = toml_find(geoffrey->table, "worn");
+
+    REQUIRE(worn);
+    int named = 0;
+
+    for (const TomlValue &e : worn->array) {
+        if (e.integer > 0) {
+            CHECK_FALSE(ref_name(map, RefKind::ItemTemplate, (int)e.integer).empty());
+            named++;
+        }
+    }
+    CHECK(named > 0);
+    CHECK(ref_name(map, RefKind::ItemTemplate, 0).empty());
+    CHECK(ref_name(map, RefKind::ItemTemplate, 99999999).empty());
+    CHECK(ref_name(map, RefKind::CharTemplate, 5) == "Geoffrey");
+    CHECK(ref_name(map, RefKind::Skill, 0) == "Hand to Hand");
+    CHECK(ref_name(map, RefKind::Skill, -1).empty());
+    CHECK(ref_name(map, RefKind::Skill, MAXSKILL).empty());
 }

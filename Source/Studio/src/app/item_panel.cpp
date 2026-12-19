@@ -22,8 +22,11 @@
 #include "app/pack_import.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
+#include "app/template_picker.h"
+#include "Common/skill_table.h"
 #include "world/field_groups.h"
 #include "world/field_labels.h"
+#include "world/field_refs.h"
 #include "world/list_order.h"
 #include "world/named_flags.h"
 #include "world/template_filter.h"
@@ -306,11 +309,106 @@ bool int_row(TomlValue &arr)
     return changed;
 }
 
-/* one field's widget; true when the user changed it */
-bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedFlag> *flags, const SpriteChoice *choice,
-                  RecordKind kind, const TomlTable &record)
+/* the lists a number that points to a template, or a skill, is chosen from; each made when a form first needs it */
+struct RefLists {
+    const MapData *map = nullptr;
+    std::vector<PickEntry> items, chars, skills;
+    std::vector<std::string> skill_names;
+    bool items_made = false, chars_made = false, skills_made = false;
+
+    const std::vector<PickEntry> &of(RefKind k)
+    {
+        if (k == RefKind::ItemTemplate) {
+            if (!items_made) {
+                items = item_entries(*map);
+                items_made = true;
+            }
+            return items;
+        }
+        if (k == RefKind::CharTemplate) {
+            if (!chars_made) {
+                chars = char_entries(*map);
+                chars_made = true;
+            }
+            return chars;
+        }
+        if (!skills_made) {
+            for (int i = 0; i < MAXSKILL; i++) {
+                skill_names.push_back(skill_table[i].name);
+            }
+            for (int i = 0; i < MAXSKILL; i++) {
+                skills.push_back({i, &skill_names[(size_t)i]});
+            }
+            skills_made = true;
+        }
+        return skills;
+    }
+};
+
+/* a number that points to something: a combo that names it (and chooses another by name or number) */
+bool ref_pick(RefLists &refs, RefKind k, const char *id, long long &n, const char *none)
+{
+    int v = (int)n;
+
+    if (!pick_template(id, refs.of(k), v, none)) {
+        return false;
+    }
+    n = v;
+    return true;
+}
+
+/* an array of numbers that point to something: named slots are all shown (a worn item has its place), the others
+   only the filled ones and a way to add one */
+bool ref_array(RefLists &refs, RefKind k, TomlValue &arr, const std::vector<std::string> &names)
 {
     bool changed = false;
+    const bool named = std::any_of(names.begin(), names.end(), [](const std::string &s) { return !s.empty(); });
+
+    for (size_t i = 0; i < arr.array.size(); i++) {
+        long long n = (long long)arr.array[i].integer;
+
+        if (!named && n == 0) {
+            continue;
+        }
+        ImGui::PushID((int)i);
+        ImGui::AlignTextToFramePadding();
+        if (named) {
+            ImGui::TextDisabled("%s", names[i].empty() ? ("[" + std::to_string(i) + "]").c_str() : names[i].c_str());
+            ImGui::SameLine(90);
+        } else {
+            ImGui::TextDisabled("[%zu]", i);
+            ImGui::SameLine(40);
+        }
+        if (ref_pick(refs, k, "##ref", n, "(none)")) {
+            arr.array[i].integer = n;
+            changed = true;
+        }
+        ImGui::PopID();
+    }
+    if (!named) {
+        long long add = 0;
+
+        ImGui::PushID("add");
+        if (ref_pick(refs, k, "##ref", add, "add one...") && add > 0) {
+            for (TomlValue &e : arr.array) {
+                if (e.integer == 0) {
+                    e.integer = add;
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        ImGui::PopID();
+    }
+    return changed;
+}
+
+/* one field's widget; true when the user changed it */
+bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedFlag> *flags, const SpriteChoice *choice,
+                  RecordKind kind, const TomlTable &record, RefLists *refs = nullptr)
+{
+    bool changed = false;
+    const RefKind ref = refs ? field_ref(kind, key) : RefKind::None;
 
     ImGui::PushID(key.c_str());
     ImGui::SetNextItemWidth(-1);
@@ -320,6 +418,13 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
 
         if (key == "flags" && flags) {
             changed = flag_checkboxes(v, flags);
+            break;
+        }
+        if (ref != RefKind::None) {
+            changed = ref_pick(*refs, ref, "##ref", n, ref == RefKind::Skill ? "(no skill)" : "(none)");
+            if (changed) {
+                v.integer = n;
+            }
             break;
         }
 
@@ -382,7 +487,10 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
         const std::vector<std::string> names = field_labels(kind, key, record, v.array.size());
         const bool named = std::any_of(names.begin(), names.end(), [](const std::string &n) { return !n.empty(); });
 
-        if (all_of(v, TomlValue::Type::integer) && named) { /* one line per slot; the slots nobody named are folded */
+        if (ref != RefKind::None && all_of(v, TomlValue::Type::integer)) { /* each number named by what it points to */
+            changed = ref_array(*refs, ref, v, names);
+        } else if (all_of(v, TomlValue::Type::integer) &&
+                   named) { /* one line per slot; the slots nobody named are folded */
             ImGui::BeginGroup();
             for (int pass = 0; pass < 2; pass++) {
                 if (pass == 1 && !ImGui::TreeNode("##other", "other slots")) {
@@ -460,9 +568,12 @@ namespace {
 
 /* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
    `form` is what is edited, `base` what it was made from. */
-bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const std::vector<NamedFlag> *flags,
-                 const SpriteChoice *choice, RecordKind kind)
+bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const MapData &map,
+                 const std::vector<NamedFlag> *flags, const SpriteChoice *choice, RecordKind kind)
 {
+    RefLists refs;
+
+    refs.map = &map;
     bool apply = false;
     const bool edited = !same_fields(form, base);
 
@@ -526,7 +637,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const s
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted(it->first.c_str());
                 ImGui::TableNextColumn();
-                field_widget(it->first, it->second, flags, choice, kind, form);
+                field_widget(it->first, it->second, flags, choice, kind, form, &refs);
             }
             ImGui::EndTable();
         }
@@ -572,7 +683,7 @@ void follow_item(ItemUi &ui, const PlacedItem &it)
 
 bool item_fields(MapData &map, ItemUi &ui)
 {
-    return record_form(ui.form, ui.base, map.item_schema, &item_flag_table(), &ui.choice, RecordKind::Item);
+    return record_form(ui.form, ui.base, map.item_schema, map, &item_flag_table(), &ui.choice, RecordKind::Item);
 }
 
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
@@ -672,7 +783,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
     }
     form_preview(store, ui.form, form_sprite(ui.form) + idle_sprite_offset(n.dir), form_sprite(ui.form));
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.npc_schema, &char_flag_table(), nullptr, RecordKind::Character) &&
+    if (record_form(ui.form, ui.base, map.npc_schema, map, &char_flag_table(), nullptr, RecordKind::Character) &&
         ed.replace_npc(ui.selected, ui.form, out.message)) {
         ui.base = map.npcs[(size_t)ui.selected].table;
         ui.form = ui.base;
@@ -860,7 +971,7 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
     }
     form_preview(store, ui.template_form, form_sprite(ui.template_form));
     ImGui::Separator();
-    if (record_form(ui.template_form, ui.template_base, map.item_schema, &item_flag_table(), &ui.choice,
+    if (record_form(ui.template_form, ui.template_base, map.item_schema, map, &item_flag_table(), &ui.choice,
                     RecordKind::Item) &&
         ed.replace_item_template(ui.edit_template, ui.template_form, out.message)) {
         ui.template_base = map.item_templates[(size_t)ui.edit_template].table;

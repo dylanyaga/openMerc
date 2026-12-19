@@ -8,7 +8,7 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-# A short fuzz run of each target for make check-deep (tests/README.md):
+# A short fuzz run of each target for make test-deep (tests/README.md):
 #
 #   tests/fuzz/check_fuzz.sh SECONDS TARGET...
 #
@@ -27,16 +27,16 @@ for target in "$@"; do
 	mkdir -p "$dir/crash"
 	before=$(ls "$dir/crash" | wc -l)
 	if ! make fuzz FUZZ_TARGET="$target" FUZZ_TIME="$secs" > "$dir/deep.log" 2>&1; then
-		echo "check-deep: fuzz $target failed:" >&2
+		echo "test-deep: fuzz $target failed:" >&2
 		tail -20 "$dir/deep.log" >&2
 		exit 1
 	fi
 	after=$(ls "$dir/crash" | wc -l)
 	if [ "$after" -ne "$before" ]; then
-		echo "check-deep: fuzz $target: $((after - before)) new crash file(s) in $dir/crash" >&2
+		echo "test-deep: fuzz $target: $((after - before)) new crash file(s) in $dir/crash" >&2
 		status=1
 	else
-		echo "check-deep: fuzz $target: $secs s, no crash ($(grep -E '^#' "$dir/deep.log" | tail -1 | cut -d' ' -f1-4))"
+		echo "test-deep: fuzz $target: $secs s, no crash ($(grep -E '^#' "$dir/deep.log" | tail -1 | cut -d' ' -f1-4))"
 	fi
 done
 exit $status

@@ -483,7 +483,7 @@ endif
 
 # ---------------------------------------------------------------- test-deep
 # make test-deep: before a push or a milestone (like the server's
-# check-deep). The unit tests and the screen replay (all three layouts,
+# test-deep). The unit tests and the screen replay (all three layouts,
 # compared with the references) built with ASan + UBSan into build/obj/san*
 # and build/san (never build/linux), halting at the first report; then
 # DEEP_FUZZ seconds of make fuzz, which fails on a new file in

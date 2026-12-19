@@ -125,7 +125,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 	gfx/back4.gif gfx/barsmall.gif gfx/bullet.gif gfx/garg3.gif gfx/god.png gfx/logo.gif
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
-.PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz check-deep run deps install install-data test test-serial test-asan check seed testworld \
+.PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep run deps install install-data test test-serial test-asan check seed testworld \
 	check-unit check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
 	site coverage
 
@@ -324,7 +324,7 @@ include $(wildcard $(DEPFILES))
 
 # the memory-safety builds (tests/README.md): ASan + UBSan (incl. array bounds
 # inside records) + the checked build's index asserts, zero-initialised locals
-# san-bin the server (check-deep runs the unit tests under it), test-san the
+# san-bin the server (test-deep runs the unit tests under it), test-san the
 # unit tests.
 SAN_CXXFLAGS = -fsanitize=address,undefined -fsanitize=bounds-strict -fsanitize-recover=undefined,bounds-strict \
 	-fno-omit-frame-pointer -DMERC_CHECKED -ftrivial-auto-var-init=zero
@@ -375,11 +375,11 @@ fuzz: fuzz-bin
 # no new crash file (tests/fuzz/check_fuzz.sh)
 FUZZ_DEEP ?= 120
 DEEP_ENV   = UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0
-check-deep: san-bin $(TESTWORLD) $(SEED)
+test-deep: san-bin $(TESTWORLD) $(SEED)
 	$(MAKE) $(OBJDIR)/san/tests/run-tests OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
 	$(DEEP_ENV) tests/run_unit.py -j 6 $(OBJDIR)/san/tests/run-tests
 	tests/fuzz/check_fuzz.sh $(FUZZ_DEEP) $(FUZZ_TARGETS)
-	@echo "check-deep: all passed"
+	@echo "test-deep: all passed"
 
 # AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:

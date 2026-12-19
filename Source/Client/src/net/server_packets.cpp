@@ -182,7 +182,7 @@ static int sv_message(unsigned char *buf)
     }
     if (message.which_body == merc_Envelope_login_result_tag &&
         sent_value(message.body.login_result.status) == merc_LoginResult_Status_STATUS_REFUSED) {
-        exit_for((int)message.body.login_result.exit_reason);
+        exit_for(sent_value(message.body.login_result.exit_reason));
     } else if (message.which_body == merc_Envelope_tiles_tag) {
         const merc_Tiles &ts = message.body.tiles;
 

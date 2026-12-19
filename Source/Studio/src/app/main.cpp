@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <string>
 #include "imgui.h"
+#include "imgui_internal.h" // closing the top popup on Escape (no public call)
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 #include "app/item_panel.h"
@@ -801,12 +802,20 @@ int main(int argc, char **argv)
                     }
                 }
             }
-            /* Escape stops what is going on, the innermost thing first: a stroke, a dragged rectangle, an item, NPC,
+            /* Escape stops what is going on, the innermost thing first: an open menu, list or question, a stroke, a dragged rectangle, an item, NPC,
                tile or area on the cursor (it stays or goes back where it was), a template on the cursor, a paste.
                Only when nothing was going on does it deselect. */
             bool stopped = false;
 
-            if (!typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+            const int popups = ImGui::GetCurrentContext()->OpenPopupStack.Size;
+            if (!typing && popups > 0 && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                if (ImGui::GetTopMostPopupModal()) {
+                    pending = Pending::None; /* the unsaved-changes question: the same as Cancel */
+                }
+                ImGui::ClosePopupToLevel(popups - 1, true);
+                stopped = true;
+            }
+            if (!stopped && !typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 const bool doing = editor.stroking() || rect_x >= 0 || area_draw.making || area_ui.dragging ||
                                    region.making || region.moving || tile_drag.on || drag_item >= 0 || drag_npc >= 0;
 
@@ -849,6 +858,9 @@ int main(int argc, char **argv)
             if (!stopped && !typing && portal_ui.second && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 portal_ui.second = false; /* the first click is taken back: nothing was placed yet */
                 stopped = true;
+            }
+            if (!stopped && !typing && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                view.selected_x = view.selected_y = -1; /* the clicked tile (yellow outline, the Tile panel) */
             }
             if (!stopped && !typing && picks && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 item_ui.armed = -1;
@@ -910,6 +922,7 @@ int main(int argc, char **argv)
             ImGui::SetNextWindowPos(ImVec2(rail_w, menu_h));
             ImGui::SetNextWindowSize(ImVec2(left_w, area.h));
             if (ImGui::Begin("##left", nullptr, panel_flags)) {
+                ImGui::PushTextWrapPos(0.0f); /* long sentences wrap instead of running off the panel */
                 save_pressed = toolbar(editor);
                 ImGui::Separator();
                 tool_icons(editor, icons, workspace);
@@ -1002,6 +1015,7 @@ int main(int argc, char **argv)
                     break;
                 }
                 }
+                ImGui::PopTextWrapPos();
             }
             ImGui::End();
             if (save_pressed) {
@@ -1019,6 +1033,7 @@ int main(int argc, char **argv)
             ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - right_w, menu_h));
             ImGui::SetNextWindowSize(ImVec2(right_w, area.h));
             if (ImGui::Begin("##right", nullptr, panel_flags)) {
+                ImGui::PushTextWrapPos(0.0f); /* long sentences wrap instead of running off the panel */
                 auto selection = [&]() {
                     if (!sel_ui.sel.empty() && ImGui::CollapsingHeader("Selection", ImGuiTreeNodeFlags_DefaultOpen)) {
                         const std::string note = selection_panel(editor, map, sel_ui, workspace);
@@ -1204,6 +1219,7 @@ int main(int argc, char **argv)
                     }
                     break;
                 }
+                ImGui::PopTextWrapPos();
             }
             ImGui::End();
 
@@ -1416,11 +1432,13 @@ int main(int argc, char **argv)
                 ImGui::SetNextWindowPos(ImVec2(area.x, area.y));
                 ImGui::SetNextWindowSize(ImVec2(area.w, area.h));
                 if (ImGui::Begin("##tables", nullptr, panel_flags)) {
+                    ImGui::PushTextWrapPos(0.0f); /* long sentences wrap instead of running off the panel */
                     const std::string note = recipe_editor(editor, map, recipe_ui);
 
                     if (!note.empty()) {
                         say(note);
                     }
+                    ImGui::PopTextWrapPos();
                 }
                 ImGui::End();
             }

@@ -337,6 +337,15 @@ void SpriteCache::render_load_sprite(int nr)
     {
         optr = (unsigned short *)files.gx00(nr, &xs, &ys);
     }
+    if (!optr) // try the full-colour sprites the GPU renderer uses (the setup screen's backdrop is only there)
+    {
+        snprintf(buf, sizeof(buf), "%sgfx32/%05d.png", app().data_dir, nr);
+        fp = fopen(buf, "rb");
+        if (fp) {
+            optr = render_load_png(fp, &xs, &ys, &alpha, &alphacnt);
+            fclose(fp);
+        }
+    }
     if (!optr) // not found!
     {
         xlog(0, "Sprite %d is missing", nr);

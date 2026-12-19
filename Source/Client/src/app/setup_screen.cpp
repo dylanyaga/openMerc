@@ -315,8 +315,8 @@ static void draw(void)
     char buf[256], st[256], md[256];
     int n;
 
-    /* backdrop: a 128x128 seamless tile (Resources/Graphics/00005.png, shipped as
-	   gfx/00005.png: the client loads a sprite from gfx/<nr>.png first) */
+    /* backdrop: a 128x128 seamless tile (Resources/Graphics/00005.png, shipped in
+	   gfx32/ like every sprite: the software renderer falls back to it) */
     app().renderer->tile_sprite(SPR_SETUP_BACK, 0, 0, 128, 128, 0);
     app().renderer->stone_rect(Stone::Navy, 100, 40, 600, 520); /* the game's navy stone */
     app().renderer->showbox(100, 40, 600, 520, COL_FRAME);

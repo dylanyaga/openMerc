@@ -228,17 +228,16 @@ $(LIBPNG): $(PNG_OBJS)
 # gfx32/ holds the full-colour sprites (straight-alpha RGBA PNGs, one
 # NNNNN.png per sprite, and the interface's stone and border pictures) for the
 # GPU renderer, copied from the one folder Resources/Graphics/ (a packaging
-# format comes later; not in gfx/, whose files the software renderer loads
-# first). Sprite 5, the setup screen's backdrop, is also copied into gfx/.
+# format comes later). The software renderer reads them too, after its own
+# sprites (the setup screen's backdrop, sprite 5, is only there).
 package: $(EXE)
-	mkdir -p $(PKG)/gfx $(PKG)/gfx32 $(PKG)/sfx $(PKG)/cursors
+	mkdir -p $(PKG)/gfx32 $(PKG)/sfx $(PKG)/cursors
 	cp -u $(RES)/Graphics/*.png $(PKG)/gfx32/
 	cp -u "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
 	for f in $(RES)/Sound/sfx/*; do \
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
 	cp -u res/mouse.cur res/cursor*.cur $(PKG)/cursors/
-	cp -u $(RES)/Graphics/00005.png $(PKG)/gfx/00005.png
 ifeq ($(PLAT),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(PKG)/
 	cp -u $(SDL_ROOT)/LICENSE.txt $(PKG)/SDL3-LICENSE.txt
@@ -305,7 +304,7 @@ GAMEFILES = openmerc openmerc.png gx00.dat gx00.idx pnglib.dat pnglib.idx
 install: package
 	mkdir -p $(GAMEDIR) $(APPDIR)
 	cd $(PKG) && cp -f $(GAMEFILES) $(GAMEDIR)/
-	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx $(PKG)/gfx32 $(GAMEDIR)/
+	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx32 $(GAMEDIR)/
 	sed 's|@GAMEDIR@|$(GAMEDIR)|g' res/openmerc.desktop.in > $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do \
 		mkdir -p $(ICONDIR)/$${s}x$${s}/apps; \

@@ -28,7 +28,7 @@
 #   make PLATFORM=windows run    build, then run it under Wine
 #   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 #
-#   make clean      removes this platform's build, but keeps merc.toml (and an old merc.dat) and
+#   make clean      removes this platform's build, but keeps merc.toml, layout.toml (and an old merc.dat) and
 #                   *.moa in its game folder; deps/ is kept
 #   make test       the unit tests (native, whatever PLATFORM is), the code
 #                   style and the screen replay (tests/screens/)
@@ -267,7 +267,7 @@ dist: package
 	rm -rf dist/$(DIST_NAME) dist/$(DIST_NAME).tar.gz dist/$(DIST_NAME).zip
 	mkdir -p $(DIST_DIR)
 	@# the game folder, without the files that belong to you
-	tar -C $(PKG) --exclude=./merc.toml --exclude=./merc.toml.new --exclude=./merc.dat --exclude='*.moa' -cf - . | tar -C $(DIST_DIR) -xf -
+	tar -C $(PKG) --exclude=./merc.toml --exclude=./merc.toml.new --exclude=./layout.toml --exclude=./layout.toml.new --exclude=./merc.dat --exclude='*.moa' -cf - . | tar -C $(DIST_DIR) -xf -
 	cp ../Server/LICENSE.MD $(DIST_DIR)/LICENSE.txt
 	sed -e 's|@SERVER@|$(DIST_SHOWN)|' -e 's|@START@|$(DIST_START)|' -e 's|@EXE@|$(DIST_EXE)|' \
 		-e 's|@LIBS@|$(DIST_LIBS)|' res/PLAYERS.txt.in > $(DIST_DIR)/PLAYERS.txt
@@ -329,7 +329,7 @@ endif
 # the player's files in the game folder (merc.toml, *.moa) stay
 clean:
 	rm -rf $(BUILD)
-	cd $(PKG) 2>/dev/null && find . -mindepth 1 -maxdepth 1 ! -name merc.toml ! -name merc.dat ! -name '*.moa' -exec rm -rf {} + || true
+	cd $(PKG) 2>/dev/null && find . -mindepth 1 -maxdepth 1 ! -name merc.toml ! -name layout.toml ! -name merc.dat ! -name '*.moa' -exec rm -rf {} + || true
 
 # ---------------------------------------------------------------- coverage
 # make coverage: what the screen replay and the unit tests reach (tests/coverage.sh)

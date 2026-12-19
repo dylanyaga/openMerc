@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <regex>
 #include "app/workspace.h"
@@ -53,6 +54,8 @@
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/list_order.h"
+#include "world/field_groups.h"
+#include "Common/record_fields.h"
 #include "app/studio_settings.h"
 #include "world/portals.h"
 #include "world/loot.h"
@@ -3967,4 +3970,38 @@ TEST_CASE("Studio's settings: defaults without a file, the saved widths back, a 
     CHECK(s.right_panel == 300);
     d.write("settings.toml", "this is = = not toml [\n");
     CHECK(load_settings(file) == StudioSettings{});
+}
+
+TEST_CASE("every character and item field is in a group of its own kind's form, none falls into Other")
+{
+    for (const RecordField &f : character_record) {
+        INFO("character field ", f.column);
+        const FieldGroup g = field_group(RecordKind::Character, f.column);
+        const auto &order = group_order(RecordKind::Character);
+
+        CHECK(g != FieldGroup::Other);
+        CHECK(std::find(order.begin(), order.end(), g) != order.end());
+    }
+    for (const RecordField &f : item_record) {
+        INFO("item field ", f.column);
+        const FieldGroup g = field_group(RecordKind::Item, f.column);
+        const auto &order = group_order(RecordKind::Item);
+
+        CHECK(g != FieldGroup::Other);
+        CHECK(std::find(order.begin(), order.end(), g) != order.end());
+    }
+    CHECK(field_group(RecordKind::Item, "something_new") == FieldGroup::Other); /* an unknown field is not lost */
+    CHECK(field_group(RecordKind::Character, "npc_say_something") == FieldGroup::Speech);
+    CHECK(field_group(RecordKind::Character, "state_talked_to") == FieldGroup::State);
+    CHECK(std::string(group_title(FieldGroup::Identity)) == "Identity");
+    CHECK(group_starts_open(FieldGroup::Identity));
+    CHECK_FALSE(group_starts_open(FieldGroup::Stats));
+    /* each form lists every group once, Other last */
+    for (RecordKind k : {RecordKind::Item, RecordKind::Character}) {
+        const auto &order = group_order(k);
+        std::set<FieldGroup> seen(order.begin(), order.end());
+
+        CHECK(seen.size() == order.size());
+        CHECK(order.back() == FieldGroup::Other);
+    }
 }

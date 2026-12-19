@@ -22,6 +22,7 @@
 #include "app/pack_import.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
+#include "world/field_groups.h"
 #include "world/field_labels.h"
 #include "world/list_order.h"
 #include "world/named_flags.h"
@@ -489,18 +490,47 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const s
         }
         ImGui::EndCombo();
     }
-    if (ImGui::BeginTable("##fields", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY,
-                          ImVec2(0, std::max(240.f, ImGui::GetContentRegionAvail().y)))) {
-        ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 110);
-        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
-        for (auto &kv : form) {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(kv.first.c_str());
-            ImGui::TableNextColumn();
-            field_widget(kv.first, kv.second, flags, choice, kind, form);
+    /* the fields in groups, each folded under its heading (the id is the title alone: the count in the label
+       changes, the open or closed heading stays as it is from one record to the next) */
+    const std::vector<FieldGroup> &order = group_order(kind);
+
+    for (FieldGroup g : order) {
+        std::vector<TomlTable::iterator> mine;
+
+        for (auto it = form.begin(); it != form.end(); ++it) {
+            FieldGroup of = field_group(kind, it->first);
+
+            if (std::find(order.begin(), order.end(), of) == order.end()) {
+                of = FieldGroup::Other;
+            }
+            if (of == g) {
+                mine.push_back(it);
+            }
         }
-        ImGui::EndTable();
+        if (mine.empty()) {
+            continue;
+        }
+        const std::string label =
+                std::string(group_title(g)) + " (" + std::to_string(mine.size()) + ")###" + group_title(g);
+
+        ImGui::SetNextItemOpen(group_starts_open(g), ImGuiCond_Once);
+        if (!ImGui::CollapsingHeader(label.c_str())) {
+            continue;
+        }
+        ImGui::PushID(group_title(g));
+        if (ImGui::BeginTable("##fields", 2, ImGuiTableFlags_SizingFixedFit)) {
+            ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 110);
+            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
+            for (auto it : mine) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(it->first.c_str());
+                ImGui::TableNextColumn();
+                field_widget(it->first, it->second, flags, choice, kind, form);
+            }
+            ImGui::EndTable();
+        }
+        ImGui::PopID();
     }
     return apply;
 }

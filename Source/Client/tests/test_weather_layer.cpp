@@ -304,23 +304,3 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
     CHECK(clouds.light_data()[10 + 10 * TILEX] == 15); /* well lit: no shade over it */
     CHECK(clouds.light_data()[11 + 10 * TILEX] == 11); /* a little lit: less shade */
 }
-
-TEST_CASE("fog: the tiles a wall's picture rises over are kept clear, so the fog lies behind the wall")
-{
-    cmap *t = tiles_of_zone(1);
-    WeatherLayer f;
-
-    fog_strength(1, 60);
-    t[10 + 10 * TILEX].flags |= ROOFED;
-    t[10 + 10 * TILEX].obj1 = 1210;     /* a wall: roofed, with a picture of its own */
-    t[20 + 20 * TILEX].flags |= ROOFED; /* a roofed floor, no wall */
-    f.update(client().world.map, client().world.zones);
-
-    CHECK(f.sheltered_data()[10 + 10 * TILEX] == 255);
-    CHECK(f.sheltered_data()[9 + 10 * TILEX] == 255); /* x - 1: the wall is at x + 1 of it */
-    CHECK(f.sheltered_data()[10 + 11 * TILEX] == 255);
-    CHECK(f.sheltered_data()[9 + 11 * TILEX] == 255);
-    CHECK(f.sheltered_data()[11 + 10 * TILEX] == 0);
-    CHECK(f.sheltered_data()[19 + 20 * TILEX] == 0);
-    CHECK(f.sheltered_data()[20 + 21 * TILEX] == 0);
-}

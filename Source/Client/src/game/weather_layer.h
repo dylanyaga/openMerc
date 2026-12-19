@@ -65,7 +65,6 @@ class WeatherLayer {
     }
 
   private:
-    void shelter_behind_walls(const ClientMap &map);
     int cover(const ZoneWeather &zones, int zone) const;
     int kind_, radius_;
     bool rain_covers_;   /* rain over a zone also means heavy cloud cover over it */

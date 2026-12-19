@@ -30,7 +30,7 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/chardata.h"
+#include "core/npc_special.h"
 #include "app/game.h"
 #include "app/app.h"
 

@@ -12,17 +12,17 @@
  **************************************************************************/
 
 /*
- * Views of the special NPC brains' data slots (struct character's data[];
- * the slot names SR_, MALTE_ and CA_ are in core/chardata.h): one class
+ * Views of the special NPC brains' state (struct character's npc_state.stunrun,
+ * malte and cityattack members): one class
  * per brain with a getter and a setter per slot (StunrunData(npc).state(),
  * StunrunData(npc).set_state(v)), used by the brain's own file. A new
- * slot gets its name in chardata.h and its getter/setter here.
+ * slot gets its getter/setter here.
  */
 #ifndef OPENMERC_BRAIN_DATA_H
 #define OPENMERC_BRAIN_DATA_H
 
 #include "core/entity/character.h"
-#include "core/chardata.h"
+#include "core/npc_special.h"
 
 /* stunrun.cpp (Grolmy, template 498; also read by god_creatures.cpp) */
 class StunrunData {

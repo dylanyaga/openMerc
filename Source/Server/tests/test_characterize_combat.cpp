@@ -420,7 +420,7 @@ TEST_CASE("rules: a companion a god plays is judged as an NPC, not as its master
 
 TEST_CASE("rules: hurting one's master earns nothing; a player never serves")
 {
-    /* an NPC hurting the NPC it serves (data CHD_MASTER) earns no experience; a player
+    /* an NPC hurting the NPC it serves (data master) earns no experience; a player
        whose same data slot holds the victim's number earns it as usual */
     OpenWorld w;
     ensure_see_map();

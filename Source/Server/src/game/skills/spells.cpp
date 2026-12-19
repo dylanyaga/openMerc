@@ -432,7 +432,7 @@ void GhostSpell::use(Character c) const
 
     base = spell_race_mod(base, c->kindred);
 
-    ghost->npc.rest_pos = 0;           // "reset experience earned" (sic: that counter is NPD_EXP)
+    ghost->npc.rest_pos = 0;           // "reset experience earned" (sic: that counter is exp_earned)
     ghost->any.group = 65536 + c.nr(); // set group
     ghost->kindred &= ~(KIN_MONSTER);
 

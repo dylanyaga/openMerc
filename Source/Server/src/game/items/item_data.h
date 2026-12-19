@@ -761,7 +761,7 @@ class SeyanShrineData {
   public:
     constexpr explicit SeyanShrineData(Item h) : h_(h)
     {}
-    /* its bit in CHD_SEYANSHRINES */
+    /* its bit in seyan_shrines */
     unsigned int bit() const
     {
         return h_->data[IDD_SEYANSHRINE_BIT];
@@ -1071,7 +1071,7 @@ class ExploreData {
   public:
     constexpr explicit ExploreData(Item h) : h_(h)
     {}
-    /* 0-3: bits set in CHD_EXPLORE1ST..+3 */
+    /* 0-3: bits set in explored..+3 */
     unsigned int flags(int i) const
     {
         return h_->data[IDD_EXPLORE_FLAGS1ST + i];

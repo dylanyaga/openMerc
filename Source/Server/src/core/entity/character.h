@@ -370,7 +370,7 @@ class Character : public Handle<Character, CharId, struct character> {
        disabled) (was check_expire) */
     void check_expiry() const;
     /* whether it keeps its NPC group awake: an active player, usurper or
-       no-sleeper, or CHD_AWAKE (was group_active) */
+       no-sleeper, or awake (was group_active) */
     int group_active() const;
 
     /* sight (game/world/sight.cpp) */
@@ -516,7 +516,7 @@ class Character : public Handle<Character, CharId, struct character> {
     /* start the next action from its orders; an NPC's brain adds orders
        first (game/npc/driver_generic.cpp, was driver) */
     void follow_orders() const;
-    /* a step after co (#follow, NPD_FOLLOW): to the tile behind it, or a
+    /* a step after co (#follow, follow_target): to the tile behind it, or a
        turn its way when already there; 0 = co can't be followed (was
        follow_driver; game/npc/driver_generic.cpp) */
     int follow_step(Character co) const;

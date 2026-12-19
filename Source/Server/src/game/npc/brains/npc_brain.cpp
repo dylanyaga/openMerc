@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * The NPC brains by NPD_SPECIAL number, and NpcBrain's message dispatch and
+ * The NPC brains by npc.special number, and NpcBrain's message dispatch and
  * default handlers (game/npc/brains/npc_brain.h).
  */
 #include "core/server.h"

@@ -1783,15 +1783,9 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
         const int code = round % 2 ? 3 : 7;
         world.chars[caller].npc.shout_code = code;
         for (size_t i = 0; i < near.size(); i += 2) {
-            {
-                const int value = code;
-                set_old_slot(world.chars[near[i]], 'n', NPD_HELPCODE, value);
-            }
+            world.chars[near[i]].npc.help_code = code;
         }
-        {
-            const int value = code;
-            set_old_slot(world.chars[far[1]], 'n', NPD_HELPCODE, value);
-        }
+        world.chars[far[1]].npc.help_code = code;
         snapshot();
         Character(caller).as_npc().call_for_help(); /* NT_SHOUT with its code and position */
         fold_told();

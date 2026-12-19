@@ -13,13 +13,13 @@
 
 /*
  * How an NPC thinks: every NPC has one NpcBrain, a stateless object chosen
- * by its NPD_SPECIAL slot (chardata.h): the generic AI (generic_brain.*)
+ * by its npc.special slot (core/npc_special.h): the generic AI (generic_brain.*)
  * for 0, a special brain (stunrun_brain.*, city_attack_brain.*,
  * malte_brain.*) for an NSP_ number, and for an unknown number one that
  * logs it and does nothing (unknown_brain.*). npc_brain(c) finds it
  * (npc_brain.cpp's table). The brain's state is the NPC's data[] slots (the
  * layout at the top of game/npc/driver.cpp). Independently, an NPC whose
- * NPD_SPECIALSUB slot is set may have an NpcSight (game/npc/sights/).
+ * npc.special_sub slot is set may have an NpcSight (game/npc/sights/).
  *
  * Adding a brain: a class in its own files here, derived from the brain
  * whose behaviour it extends, and its NSP_ number's row in npc_brain.cpp.
@@ -77,7 +77,7 @@ class NpcBrain {
     ~NpcBrain() = default;
 };
 
-/* the brain for npc's NPD_SPECIAL slot */
+/* the brain for npc's npc.special slot */
 const NpcBrain &npc_brain(Character npc);
 /* by number: the generic brain for NSP_NONE, one that logs for an unknown number */
 const NpcBrain &npc_brain(int nr);

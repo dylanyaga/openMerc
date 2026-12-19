@@ -188,7 +188,7 @@ enum {
     IDD_PENTA_ACTIVATOR = 8, /* who activated it (cn) */
     IDD_PENTA_LEVEL = 9,     /* difficulty level (picks the enemies) */
     /* IDR_SEYANSHRINE */
-    IDD_SEYANSHRINE_BIT = 0, /* its bit in CHD_SEYANSHRINES */
+    IDD_SEYANSHRINE_BIT = 0, /* its bit in seyan_shrines */
     /* IDR_SEYANSWORD */
     IDD_SEYANSWORD_OWNER = 0, /* owner (cn), 0 = none */
     /* IDR_SPELLSCROLL */
@@ -222,7 +222,7 @@ enum {
     IDD_LAB9DOOR_CLOSED = 1,
     IDD_LAB9DOOR_BANK = 3, /* switch bank that opens it */
     /* IDR_EXPLORERPOINT */
-    IDD_EXPLORE_FLAGS1ST = 0, /* 0-3: bits set in CHD_EXPLORE1ST..+3 */
+    IDD_EXPLORE_FLAGS1ST = 0, /* 0-3: bits set in explored..+3 */
     IDD_EXPLORE_EXP = 4,      /* experience (average) */
     /* IDR_GREENBALL */
     IDD_GREENBALL_KIND = 0, /* greenling spawned: template CT_GREENLING1ST + this */

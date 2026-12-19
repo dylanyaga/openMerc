@@ -114,12 +114,13 @@ void fold_all(Digest &d, const std::vector<int> &who, Listener &l)
     l.fold(d);
 }
 
-/* the templates whose data slot is value, in number order */
-std::vector<int> templates_with(int slot, int value)
+/* the templates whose special driver (or sub-driver) is value, in number order */
+std::vector<int> templates_with(bool sub, int value)
 {
     std::vector<int> out;
     for (int t = 1; t < MAXTCHARS; t++) {
-        if (world.char_templates[t].used != USE_EMPTY && get_old_slot(world.char_templates[t], 'n', slot) == value) {
+        const struct character &c = world.char_templates[t];
+        if (c.used != USE_EMPTY && (sub ? c.npc.special_sub : c.npc.special) == value) {
             out.push_back(t);
         }
     }
@@ -202,8 +203,8 @@ void exercise(Digest &d, Rng &r, int npc, int pa, int other, Listener &l, const 
     }
     n.flags = (n.flags & ~CF_SHUTUP) | (r.next(8) == 0 ? CF_SHUTUP : 0);
     if (r.next(3) == 0) { /* a kill list, maybe with the player on it */
-        for (int k = CHD_ENEMY1ST; k <= CHD_ENEMYZZZ; k++) {
-            n.npc_state.enemies[k - CHD_ENEMY1ST] = r.next(3) ? 0 : r.range(1, MAXCHARS - 1) | (r.range(0, 3) << 16);
+        for (int k = 0; k < ENEMIES; k++) {
+            n.npc_state.enemies[k] = r.next(3) ? 0 : r.range(1, MAXCHARS - 1) | (r.range(0, 3) << 16);
         }
         if (r.next(2)) {
             n.npc_state.enemies[r.next(12)] = pa | (Character(pa).identity() << 16);
@@ -387,12 +388,12 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
     const int litan = 1344, dorun = 1;
     std::vector<int> temps;
     for (int sp : {NSP_STUNRUN, NSP_CITYATTACK, NSP_MALTE}) {
-        for (int t : templates_with(NPD_SPECIAL, sp)) {
+        for (int t : templates_with(false, sp)) {
             temps.push_back(t);
         }
     }
     for (int sub : {NSS_OUTPOSTGUARD, NSS_SHIVA, NSS_CITYGUARD, NSS_FLAME, NSS_UNIQUEWARN}) {
-        for (int t : templates_with(NPD_SPECIALSUB, sub)) {
+        for (int t : templates_with(true, sub)) {
             temps.push_back(t);
         }
     }
@@ -614,12 +615,11 @@ void fold_probe(Digest &d, const std::vector<int> &who, int x, int y, Listener &
 void calm(int cn)
 {
     struct character &c = world.chars[cn];
-    for (int slot : {(int)NPD_INVISATTACK, (int)NPD_DIEAT, (int)NPD_GARBAGE, (int)NPD_JOBPRIO, (int)NPD_MAKELIGHT,
-                     (int)CHD_MASTER, (int)NPD_FRIENDHURT, (int)NPD_FOLLOW, (int)NPD_DAYLIGHT, (int)NPD_SPECIALSUB,
-                     (int)NPD_SHOUTTIME, (int)NPD_SHOUTPOS, (int)NPD_ENEMYPOSTIME, (int)NPD_PATROL1ST,
-                     (int)NPD_RANDWALK, (int)NPD_RESTPOS, (int)CHD_QUEUEDSPELLS, (int)NPD_FRUST}) {
-        set_old_slot(c, 'n', slot, 0);
-    }
+    c.npc_state.invisible_attack = c.npc.die_at = c.npc.garbage = c.npc_state.job_priority = c.npc.make_light = 0;
+    c.npc_state.master = c.npc_state.friend_hurt = c.npc_state.follow_target = c.npc.daylight = c.npc.special_sub = 0;
+    c.npc_state.shout_time = c.npc_state.shout_pos = c.npc_state.enemy_pos_time = c.npc.patrol_stops[0] =
+            c.any.following = 0;
+    c.npc.random_walk = c.npc.rest_pos = c.any.queued_spells = c.npc_state.frustration = 0;
     for (int n = 0; n < DOORS_TO_CLOSE; n++) {
         c.npc.doors_to_close[n] = 0;
     }
@@ -1036,9 +1036,8 @@ void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vecto
         }
         break;
     case 6: /* patrol */
-        for (int n = NPD_PATROL1ST; n <= NPD_PATROLLAST; n++) {
-            c.npc.patrol_stops[n - NPD_PATROL1ST] =
-                    n == NPD_PATROL1ST || r.next(3) ? c.x + r.range(-8, 8) + (c.y + r.range(-8, 8)) * MAPX : 0;
+        for (int n = 0; n < PATROL_STOPS; n++) {
+            c.npc.patrol_stops[n] = n == 0 || r.next(3) ? c.x + r.range(-8, 8) + (c.y + r.range(-8, 8)) * MAPX : 0;
         }
         c.npc_state.next_stop = r.range(-2, 10);
         c.npc.rest_time = ticker + r.range(-20, 20);
@@ -1071,8 +1070,8 @@ void set_low_stage(Rng &r, int stage, int cn, int co, int body, const std::vecto
     case 9: /* greetings forgotten after five minutes */
         c.npc_state.greet_time = ticker - (r.next(3) ? r.range(0, TICKS * 60 * 6) : TICKS * 60 * 5);
         c.npc_state.talked_to[0] = r.next(2) ? 0 : r.range(1, 3000);
-        for (int n = NPD_TALK1ST + 1; n <= NPD_TALKLAST; n++) {
-            c.npc_state.talked_to[n - NPD_TALK1ST] = r.range(0, 3000);
+        for (int n = 1; n < TALKED_TO; n++) {
+            c.npc_state.talked_to[n] = r.range(0, 3000);
         }
         break;
     case 10: { /* Shiva's candles */
@@ -1433,7 +1432,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
 
         /* Grolmy: whom it saw, who got hurt, who attacked it, where it is on its run */
         std::vector<int> grolms;
-        for (int t : templates_with(NPD_SPECIAL, NSP_STUNRUN)) {
+        for (int t : templates_with(false, NSP_STUNRUN)) {
             for (int k = 0; k < 4; k++) {
                 Npc g = Npc::spawn(t, 0);
                 if (g) {
@@ -1530,7 +1529,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
 
         /* the city attackers: on their way, waiting for midnight */
         std::vector<int> attackers;
-        for (int t : templates_with(NPD_SPECIAL, NSP_CITYATTACK)) {
+        for (int t : templates_with(false, NSP_CITYATTACK)) {
             for (int k = 0; k < 3; k++) {
                 Npc a = Npc::spawn(t, 0);
                 if (a) {
@@ -1587,7 +1586,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
         }
 
         /* Malte's farewell, line by line */
-        std::vector<int> maltes = templates_with(NPD_SPECIAL, NSP_MALTE);
+        std::vector<int> maltes = templates_with(false, NSP_MALTE);
         REQUIRE(!maltes.empty());
         for (int probe = 0; probe < 40; probe++) {
             Npc m = Npc::spawn(maltes[r.next((int)maltes.size())], 0);
@@ -1736,8 +1735,8 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             c.points_tot = r.range(0, 100000);
             world.chars[co].points_tot = r.next(2) ? r.range(0, 100000) : (c.points_tot + 500) * 25 + r.range(-2, 2);
             if (r.next(3) == 0) { /* a kill list, maybe with co on it */
-                for (int k = CHD_ENEMY1ST; k <= CHD_ENEMYZZZ; k++) {
-                    c.npc_state.enemies[k - CHD_ENEMY1ST] = r.next(2) ? 0 : r.range(1, MAXCHARS - 1);
+                for (int k = 0; k < ENEMIES; k++) {
+                    c.npc_state.enemies[k] = r.next(2) ? 0 : r.range(1, MAXCHARS - 1);
                 }
                 if (r.next(2)) {
                     c.npc_state.enemies[r.next(12)] = co | (Character(co).identity() << 16);
@@ -1846,10 +1845,8 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
                 }
                 if (r.next(3) == 0) {
                     c.npc.attack_groups[0] = r.next(3) ? r.range(1, 40) : 65536;
-                    for (int n = NPD_ATTACKGROUP1ST + 1; n <= NPD_ATTACKGROUPLAST; n++) {
-                        c.npc.attack_groups[n - NPD_ATTACKGROUP1ST] = r.next(2)   ? 0
-                                                                      : r.next(3) ? r.range(1, 40)
-                                                                                  : 65536;
+                    for (int n = 1; n < ATTACK_GROUPS; n++) {
+                        c.npc.attack_groups[n] = r.next(2) ? 0 : r.next(3) ? r.range(1, 40) : 65536;
                     }
                     if (r.next(3) == 0) {
                         c.npc.attack_groups[r.next(4)] = world.chars[co].any.group;
@@ -1863,8 +1860,8 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
                 c.npc_state.stop_time = ticker - TICKS * 120 + r.range(-3, 3);
                 c.npc_state.warn_time = ticker - TICKS * 15 + r.range(-3, 3);
                 c.npc_state.talked_to[0] = r.next(4) ? r.range(1, 3000) : 0;
-                for (int n = NPD_TALK1ST + 1; n <= NPD_TALKLAST; n++) {
-                    c.npc_state.talked_to[n - NPD_TALK1ST] = r.next(5) == 0 ? co : r.range(0, 3000);
+                for (int n = 1; n < TALKED_TO; n++) {
+                    c.npc_state.talked_to[n] = r.next(5) == 0 ? co : r.range(0, 3000);
                 }
                 c.npc_state.greet_time2 = ticker + r.range(-3, 3);
                 if (r.next(4) == 0) {
@@ -1943,7 +1940,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
         l.attach(litan);
 
         std::vector<int> attackers;
-        for (int t : templates_with(NPD_SPECIAL, NSP_CITYATTACK)) {
+        for (int t : templates_with(false, NSP_CITYATTACK)) {
             for (int k = 0; k < 3; k++) {
                 Npc a = Npc::spawn(t, 0);
                 if (a) {
@@ -2105,7 +2102,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
         }
 
         /* the closer enemy: Malte when attacked, the attackers when they see someone; ties */
-        std::vector<int> maltes = templates_with(NPD_SPECIAL, NSP_MALTE);
+        std::vector<int> maltes = templates_with(false, NSP_MALTE);
         REQUIRE(!maltes.empty());
         Npc malte = Npc::spawn(maltes[0], 0);
         REQUIRE(malte);

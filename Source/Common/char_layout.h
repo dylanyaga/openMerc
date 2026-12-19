@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* What a character holds besides the common record fields, by who owns it: the layout that replaces data[100] and
-   text[10][160] (the numeric slots of chardata.h, named in char_slots.h). Each list has X(field, old slot) for one
+   text[10][160] (the old numeric slots). Each list has X(field, old slot) for one
    int, A(field, first old slot, count) for a list of ints, S(field, bytes, old text slot) for a text and
    I(field, count, old text slot) for ints kept in a text slot. The server's structs (core/char_layout.h) and the
    field tables (record_fields.h) are generated from the lists, so a field is written down once. The old slot is where the value lives in a world from before the split: the

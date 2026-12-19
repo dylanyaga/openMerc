@@ -33,7 +33,7 @@ static int make_player(const char *name)
 {
     for (int n = 1; n < MAXCHARS; n++) {
         if (world.chars[n].used == USE_EMPTY) {
-            memset(&world.chars[n], 0, sizeof(world.chars[n]));
+            memset((void *)&world.chars[n], 0, sizeof(world.chars[n]));
             world.chars[n].used = USE_NONACTIVE;
             world.chars[n].flags = CF_PLAYER;
             snprintf(world.chars[n].name, sizeof(world.chars[n].name), "%s", name);

@@ -31,7 +31,7 @@
 namespace {
 
 /* info.cgi's "Top CPU Usage" ranks every character by this slot (what each
-   kind of character keeps there today differs: see chardata.h, slot 98) */
+   kind of character keeps there today differs: old slot 98) */
 const int HOG_SLOT = 98;
 const int MAX_LISTED = 50, TOP = 25;
 

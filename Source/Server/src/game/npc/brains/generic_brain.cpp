@@ -698,7 +698,7 @@ void GenericBrain::end_panic(Npc npc)
     }
 }
 
-/* a summoned NPC (NPD_DIEAT) vanishes at its time */
+/* a summoned NPC (die_at) vanishes at its time */
 int GenericBrain::self_destruct(Npc npc)
 {
     // self destruct

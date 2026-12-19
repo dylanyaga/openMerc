@@ -69,15 +69,15 @@
    60:     random walk, time between walks
    61:     time elapsed
    62:     create light: 0=never, 1=when dark, 2=when dark and not resting, 3=when dark and fighting
-   63:     obey and protect character X (CHD_MASTER)
-   64:     self destruct in X ticks (CHD_COMPANION??)
+   63:     obey and protect character X (master)
+   64:     self destruct in X ticks (companion??)
    65:     friend is under attack - help by magic etc.
    66:     gives item X in exchange for item from 49
    67:     timeout for greeting
-   68:     value of knowledge (CHD_ATTACKTIME??)
-   69:     follow character X (CHD_ATTACKVICT??)
+   68:     value of knowledge (attack_time??)
+   69:     follow character X (attack_victim??)
    70:     last time we called our god for help
-   71:     talkativity (CHD_TALKATIVE)
+   71:     talkativity (talkative)
    72:     area of knowledge
    73:     random walk: max distance to origin
    74:     last time we created a ghost

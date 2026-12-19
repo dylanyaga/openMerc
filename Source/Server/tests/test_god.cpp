@@ -298,18 +298,16 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
        either list was listed but not ignored */
     OpenWorld w;
     const int dorun = 1, litan = 1344;
-    for (int first : {(int)CHD_IGNORE1ST, (int)CHD_HARDIGNORE1ST}) {
+    for (bool hard : {false, true}) {
         for (int k = 0; k < 10; k++) {
             for (int n = 0; n < IGNORED; n++) {
                 world.chars[litan].player.ignored[n] = 0;
                 world.chars[litan].player.hard_ignored[n] = 0;
             }
-            (first == CHD_IGNORE1ST ? world.chars[litan].player.ignored : world.chars[litan].player.hard_ignored)[k] =
-                    dorun;
-            int slot = first + k;
-            INFO(slot);
+            (hard ? world.chars[litan].player.hard_ignored : world.chars[litan].player.ignored)[k] = dorun;
+            INFO(k);
             CHECK(Character(dorun).ignored_by(Character(litan), 0));
-            CHECK(Character(dorun).ignored_by(Character(litan), 1) == (first == CHD_HARDIGNORE1ST));
+            CHECK(Character(dorun).ignored_by(Character(litan), 1) == hard);
         }
     }
 }

@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * NpcSight: what an NPC with an NPD_SPECIALSUB slot does first when it sees
+ * NpcSight: what an NPC with an npc.special_sub slot does first when it sees
  * someone; npc_sight(nr) finds it (npc_sight.cpp's table).
  */
 #ifndef OPENMERC_NPC_SIGHTS_NPC_SIGHT_H
@@ -21,7 +21,7 @@
 class Character;
 class Npc;
 
-/* NPD_SPECIALSUB: when the NPC sees co; 1 = handled (the generic reaction
+/* npc.special_sub: when the NPC sees co; 1 = handled (the generic reaction
    is skipped). Sub-drivers that are only checked as a property elsewhere
    (NSS_SHIVA, NSS_FLAME, NSS_UNIQUEWARN) have none. */
 class NpcSight {

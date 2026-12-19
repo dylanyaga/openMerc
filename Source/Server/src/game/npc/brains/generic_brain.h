@@ -12,17 +12,17 @@
  **************************************************************************/
 
 /*
- * GenericBrain: the generic AI (NPD_SPECIAL 0).
+ * GenericBrain: the generic AI (npc.special 0).
  */
 #ifndef OPENMERC_NPC_BRAINS_BASE_GENERIC_GENERIC_BRAIN_H
 #define OPENMERC_NPC_BRAINS_BASE_GENERIC_GENERIC_BRAIN_H
 
 #include "game/npc/brains/brain_base.h"
 
-/* NPD_SPECIAL 0: driver.cpp (was npc_driver_high, npc_driver_low, npc_msg).
-   Its state is the NPC's data[] slots named NPD_ in core/chardata.h
+/* npc.special 0: driver.cpp (was npc_driver_high, npc_driver_low, npc_msg).
+   Its state is the NPC's npc and npc_state fields
    (patrol stops, doors, lights, talk list, shout and help codes, the
-   kill list CHD_ENEMY1ST..ZZZ, timers); text[9] holds the graves it has
+   kill list enemies, timers); text[9] holds the graves it has
    searched (ints, newest first). */
 class GenericBrain final : public BrainBase {
   public:

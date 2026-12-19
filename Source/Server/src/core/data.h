@@ -204,8 +204,8 @@ CHAR_FLAG_LIST(X)
 /* the spell item an item gives (spell_from_item) when it names no spell of its own: one at a time */
 #define SK_ITEMSPELL 101
 
-/* ch.data[] slot names: chardata.h */
-#include "core/chardata.h"
+/* the values of an NPC's special driver and sub-driver */
+#include "core/npc_special.h"
 #include "core/char_slots.h"
 #include "core/char_layout.h"
 #include "core/itemdrivers.h"

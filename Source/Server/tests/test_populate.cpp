@@ -22,7 +22,7 @@
 #include "core/server.h"
 #include "core/itemdrivers.h"
 #include "core/effects.h"
-#include "core/chardata.h"
+#include "core/npc_special.h"
 #include "app/game.h"
 
 /* every item a character carries, wears, casts or keeps in a depot */

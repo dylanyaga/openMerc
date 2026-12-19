@@ -34,7 +34,7 @@ inline constexpr int TILEY = VIEWY + 2 * VIEW_MARGIN;
 inline constexpr int MAX_TICK_BYTES = 256 * 1024;
 
 inline constexpr int MAXSKILL = 50;   /* skill[] */
-inline constexpr int MAXCHDATA = 100; /* data[]: the CHD_* slots (chardata.h) */
+inline constexpr int MAXCHDATA = 100; /* data[]: the old slots, migration only */
 inline constexpr int MAXCHTEXT = 10;  /* text[]: phrase slots (NPC texts, a player's AFK message) */
 inline constexpr int MAXATTRIB = 5;   /* attrib[]: braveness .. strength */
 inline constexpr int MAXINV = 40;     /* item[]: the backpack */

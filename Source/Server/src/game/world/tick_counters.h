@@ -22,7 +22,7 @@
  * from one tick to the next:
  *  - cycle(): 0..19, one step a tick: which column of act.cpp's speed
  *    tables applies this tick; players get it in the login result.
- *  - next_to_wake(): every 64 ticks one character is woken (CHD_AWAKE),
+ *  - next_to_wake(): every 64 ticks one character is woken (awake),
  *    in number order 1..MAXCHARS-1 and round again.
  *  - advance(), at the end of every tick: the cycle moves on, and every 18
  *    ticks the CPU time used since the last time becomes the server load

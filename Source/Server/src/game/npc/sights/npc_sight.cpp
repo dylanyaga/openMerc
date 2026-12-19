@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * The NPC sights by NPD_SPECIALSUB number (game/npc/sights/npc_sight.h).
+ * The NPC sights by npc.special_sub number (game/npc/sights/npc_sight.h).
  */
 #include "core/server.h"
 #include "core/entity.h"

@@ -126,7 +126,7 @@ TEST_CASE("RecordTable: random characters, items and effects survive byte for by
     for (auto &e : test_effects) {
         randomise(e, rng);
     }
-    memset(&test_chars[2], 0, sizeof(struct character)); /* an empty slot: no row */
+    memset((void *)&test_chars[2], 0, sizeof(struct character)); /* an empty slot: no row */
     std::vector<struct character> c0 = test_chars;
     std::vector<struct item> i0 = test_items;
     std::vector<struct effect> e0 = test_effects;
@@ -136,7 +136,7 @@ TEST_CASE("RecordTable: random characters, items and effects survive byte for by
     REQUIRE(effects.save_all(t.db));
     CHECK(rows(t.db, "characters") == test_chars.size() - 1);
 
-    memset(test_chars.data(), 0x33, test_chars.size() * sizeof(struct character));
+    memset((void *)test_chars.data(), 0x33, test_chars.size() * sizeof(struct character));
     memset(test_items.data(), 0x33, test_items.size() * sizeof(struct item));
     memset(test_effects.data(), 0x33, test_effects.size() * sizeof(struct effect));
     size_t n = 0;
@@ -212,10 +212,10 @@ TEST_CASE("world_db: the whole world round-trips byte for byte")
     game().bans.clear(); /* other tests leave bans behind */
     REQUIRE(world_db_save_all(t.db, tables, msg));
 
-    memset(world.chars.data(), 0x11, sizeof(struct character) * MAXCHARS);
+    memset((void *)world.chars.data(), 0x11, sizeof(struct character) * MAXCHARS);
     memset(world.items.data(), 0x22, sizeof(struct item) * MAXITEM);
     memset(world.effects.data(), 0x33, sizeof(struct effect) * MAXEFFECT);
-    memset(world.char_templates.data(), 0x44, sizeof(struct character) * MAXTCHARS);
+    memset((void *)world.char_templates.data(), 0x44, sizeof(struct character) * MAXTCHARS);
     memset(world.item_templates.data(), 0x55, sizeof(struct item) * MAXTITEM);
     memset(world.map.data(), 0x66, MAPSIZE);
     world.globals->ticker = -1;

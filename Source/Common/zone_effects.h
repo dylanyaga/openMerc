@@ -27,6 +27,7 @@ enum ZoneEffectKind {
     ZE_WET = 4,       /* how wet the ground is (puddles): a state the server works out, not content */
     ZE_SNOW = 5,      /* snow falling */
     ZE_SNOWCOVER = 6, /* how deep the snow lies (white ground, caps on things): a state, not content */
+    ZE_ASH = 7,       /* burning ash rising: glowing embers that cool to grey as they climb */
     ZE_KINDS          /* one past the last: the size of a table by kind */
 };
 

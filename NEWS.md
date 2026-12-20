@@ -19,6 +19,10 @@
   the world's light has been recalculated.
 * Skulls piled up, skeletons in chains and a fire bowl decorate the maps, and the growing mushrooms
   can be walked through.
+* A new kind of weather, rising ash: glowing cinders drift up from the ground, cooling from yellow to
+  red as they climb and flaring up now and then. The Gargoyle Pents have it (with the default
+  graphics, not the software mode). The weather of an area can now reach indoors as well.
+* Snow falls in more shapes: small pixel-art flakes (crosses, stars, rings, diamonds) join the old ones.
 
 ## 2026.12.19
 * The spells have their own pictures (with the default graphics, not the software mode).

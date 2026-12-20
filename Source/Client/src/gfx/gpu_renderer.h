@@ -81,6 +81,8 @@ class GpuRenderer final : public Renderer {
     void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet) override;
     void snow(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
               int yoff) override;
+    void embers(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
+                int yoff) override;
     void snow_ground(const unsigned char *depth, const unsigned char *light, const unsigned char *sheltered, int xoff,
                      int yoff) override;
     void rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
@@ -172,6 +174,7 @@ class GpuRenderer final : public Renderer {
     float ground_zoom_[3] = {1, 0, 0}; /* the world zoom and its centre when the weather was drawn */
     WindDrift wind_drift_;             /* the wind as drawn: eased, and the clouds' offset */
     Uint64 wind_ticks_ = 0;            /* when it was last stepped */
+    Sprite ash_map;                    /* the rising embers' strength */
     Sprite snow_map;                   /* the snow's strength */
     Sprite snow_ground_map;            /* how deep the snow lies */
     Sprite rain_map;                   /* the rain's strength */

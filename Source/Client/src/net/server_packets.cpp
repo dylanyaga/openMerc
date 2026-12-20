@@ -310,7 +310,7 @@ static int sv_message(unsigned char *buf)
             }
         }
         if (w.zone >= 1 && w.zone <= 0xffff) {
-            client().world.zones.set((int)w.zone, strengths);
+            client().world.zones.set((int)w.zone, strengths, w.indoors);
         }
     } else if (message.which_body == merc_Envelope_wind_tag) {
         client().world.wind.direction = (int)(message.body.wind.direction % 360);

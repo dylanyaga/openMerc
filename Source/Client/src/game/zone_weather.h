@@ -27,13 +27,15 @@
 class ZoneWeather {
   public:
     /* the server's word for this zone replaces what was known; strengths are percent (more is 100) */
-    void set(int zone, const std::array<unsigned char, ZE_KINDS> &strengths)
+    void set(int zone, const std::array<unsigned char, ZE_KINDS> &strengths, bool indoors = false)
     {
         zones_[zone] = strengths;
+        indoors_[zone] = indoors;
     }
     void clear()
     {
         zones_.clear();
+        indoors_.clear();
     }
     /* the strength of an effect over a zone, 0..100 (0 for a zone or kind not known) */
     int strength(int zone, int kind) const
@@ -42,6 +44,13 @@ class ZoneWeather {
 
         return it == zones_.end() || kind <= 0 || kind >= ZE_KINDS ? 0 : it->second[(size_t)kind];
     }
+    /* whether the zone's weather also reaches roofed tiles */
+    bool indoors(int zone) const
+    {
+        auto it = indoors_.find(zone);
+
+        return it != indoors_.end() && it->second;
+    }
     size_t size() const
     {
         return zones_.size();
@@ -49,6 +58,7 @@ class ZoneWeather {
 
   private:
     std::map<int, std::array<unsigned char, ZE_KINDS>> zones_;
+    std::map<int, bool> indoors_;
 };
 
 #endif

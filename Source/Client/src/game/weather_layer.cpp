@@ -34,14 +34,18 @@ void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
 {
     int percent[TILEX * TILEY]; /* the zone's fog per seen tile, -1 for one not seen */
     bool fog = false;
+    bool roofed[TILEX * TILEY]; /* the tile has a roof the weather does not reach */
 
     any_ = false;
     for (int n = 0; n < TILEX * TILEY; n++) {
         const struct cmap &t = map[n];
 
+        /* roofed: indoors, unless the tile's zone lets its weather in */
+        roofed[n] = (t.flags & ROOFED) && !zones.indoors(t.zone);
+
         /* a roofed tile is seen but has no fog, and thins the fog of its neighbours */
-        percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : (t.flags & ROOFED) ? 0 : cover(zones, t.zone);
-        sheltered_[n] = (t.flags & ROOFED) ? 255 : 0;
+        percent[n] = t.ba_sprite == SPR_EMPTY ? -1 : roofed[n] ? 0 : cover(zones, t.zone);
+        sheltered_[n] = roofed[n] ? 255 : 0;
         light_[n] = percent[n] < 0 ? 0 : (unsigned char)(t.light & 15);
         fog = fog || percent[n] > 0;
     }
@@ -100,7 +104,7 @@ void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
             /* percent 0..100 to 0..255, rounded */
             int value = (sum * 255 + weights * 50) / (weights * 100);
 
-            if (map[x + y * TILEX].flags & ROOFED) {
+            if (roofed[x + y * TILEX]) {
                 value = 0; /* none inside or out of sight, however near the fog */
             }
 

@@ -44,10 +44,7 @@ struct ZoneEffectName {
 };
 
 inline constexpr ZoneEffectName zone_effect_names[] = {
-        {ZE_FOG, "fog"},
-        {ZE_CLOUDS, "clouds"},
-        {ZE_RAIN, "rain"},
-        {ZE_SNOW, "snow"},
+        {ZE_FOG, "fog"}, {ZE_CLOUDS, "clouds"}, {ZE_RAIN, "rain"}, {ZE_SNOW, "snow"}, {ZE_ASH, "ash"},
 };
 
 /* the name of a kind ("" when there is none) and the kind of a name (0 when there is none) */
@@ -101,6 +98,7 @@ struct Zone {
     std::vector<ZoneEffect> effects; /* always there, by kind, one of each */
     /* the weather the zone picks from, by Season: no entry = no weather of its own */
     std::array<std::vector<WeatherSpell>, SEASONS> climate;
+    bool indoors = false; /* its weather also reaches roofed (indoor) tiles: a dungeon with falling ash */
 
     /* the effect of this kind, or nullptr */
     const ZoneEffect *effect(int kind) const

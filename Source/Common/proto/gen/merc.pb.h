@@ -520,6 +520,8 @@ typedef struct _merc_ZoneWeather {
     uint32_t zone;
     pb_size_t effect_count;
     merc_ZoneEffect effect[8];
+    /* the zone's weather also reaches roofed (indoor) tiles */
+    bool indoors;
 } merc_ZoneWeather;
 
 /* Every message on the wire is one Envelope. */
@@ -714,7 +716,7 @@ extern "C" {
 #define merc_Origin_init_default                 {0, 0}
 #define merc_ZoneEffect_init_default             {0, 0}
 #define merc_Wind_init_default                   {0, 0}
-#define merc_ZoneWeather_init_default            {0, 0, {merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default}}
+#define merc_ZoneWeather_init_default            {0, 0, {merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default}, 0}
 #define merc_Envelope_init_default               {0, {merc_Hello_init_default}}
 #define merc_Hello_init_zero                     {0, 0, 0, 0, 0, 0, 0, "", 0}
 #define merc_Challenge_init_zero                 {0, ""}
@@ -768,7 +770,7 @@ extern "C" {
 #define merc_Origin_init_zero                    {0, 0}
 #define merc_ZoneEffect_init_zero                {0, 0}
 #define merc_Wind_init_zero                      {0, 0}
-#define merc_ZoneWeather_init_zero               {0, 0, {merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero}}
+#define merc_ZoneWeather_init_zero               {0, 0, {merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero}, 0}
 #define merc_Envelope_init_zero                  {0, {merc_Hello_init_zero}}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -953,6 +955,7 @@ extern "C" {
 #define merc_Wind_strength_tag                   2
 #define merc_ZoneWeather_zone_tag                1
 #define merc_ZoneWeather_effect_tag              2
+#define merc_ZoneWeather_indoors_tag             3
 #define merc_Envelope_hello_tag                  1
 #define merc_Envelope_challenge_tag              2
 #define merc_Envelope_challenge_answer_tag       3
@@ -1398,7 +1401,8 @@ X(a, STATIC,   SINGULAR, UINT32,   strength,          2)
 
 #define merc_ZoneWeather_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   zone,              1) \
-X(a, STATIC,   REPEATED, MESSAGE,  effect,            2)
+X(a, STATIC,   REPEATED, MESSAGE,  effect,            2) \
+X(a, STATIC,   SINGULAR, BOOL,     indoors,           3)
 #define merc_ZoneWeather_CALLBACK NULL
 #define merc_ZoneWeather_DEFAULT NULL
 #define merc_ZoneWeather_effect_MSGTYPE merc_ZoneEffect
@@ -1657,7 +1661,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_Wealth_size                         18
 #define merc_Wind_size                           12
 #define merc_ZoneEffect_size                     12
-#define merc_ZoneWeather_size                    118
+#define merc_ZoneWeather_size                    120
 
 #ifdef __cplusplus
 } /* extern "C" */

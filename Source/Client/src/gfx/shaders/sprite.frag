@@ -383,6 +383,26 @@ float flake_shape(vec2 p, float kind, float size)
     return v;
 }
 
+// Small pixel-art flakes: whole pixels, never turned, 1 to 5 pixels across (the bits of each shape are row after row,
+// dims its width and height). Each pixel is white or a pale blue, fixed by a hash of the pixel.
+const int PIXEL_FLAKES = 16;
+const uint pixel_flake_bits[16] = uint[16](1u, 15u, 186u, 170u, 341u, 495u, 38505u, 18295249u, 4353156u, 4543812u, 15587182u, 11188906u, 15255086u, 11184810u, 22506965u, 11375466u);
+const int pixel_flake_dim[16] = int[16](1, 2, 3, 3, 3, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5);
+
+// The flake of shape s whose middle pixel is the one containing c, at the world pixel pw: 0 outside it.
+float pixel_flake(vec2 pw, vec2 c, int s)
+{
+    int n = pixel_flake_dim[s];
+    ivec2 g = ivec2(floor(pw) - (floor(c) - floor(float(n) * 0.5)));
+    if (g.x < 0 || g.y < 0 || g.x >= n || g.y >= n) {
+        return 0.0;
+    }
+    if (((pixel_flake_bits[s] >> uint(g.y * n + g.x)) & 1u) == 0u) {
+        return 0.0;
+    }
+    return 0.72 + 0.28 * step(0.5, hash(vec2(g) + float(s) * 7.0));
+}
+
 // Falling snow (GpuRenderer::snow): green holds how hard it snows, blue the shelter, alpha the light level. The
 // flakes are laid out on the world's pixels in cells; each cell's flake has a landing point in it and falls the last
 // stretch to it, slowly, swaying and turning, then melts and starts over (the period divides the 100 s the time
@@ -423,6 +443,12 @@ float flakes(vec2 pw, vec2 size_tiles)
                 if (dot(p, p) > 64.0) {
                     continue;
                 }
+                if (hash(cell + 53.0) < 0.5) { // a pixel-art flake: the small ones fall far away, all of them near
+                    int shape = int(hash(cell + 59.0) * (layer == 0 ? 10.0 : 16.0));
+                    float fade = smoothstep(0.0, 0.1, life) * (1.0 - smoothstep(0.85, 1.0, life));
+                    best = max(best, pixel_flake(pw, c, shape) * 0.95 * fade);
+                    continue;
+                }
                 float pick = hash(cell + 29.0);
                 float kind = pick < 0.35 ? 0.0 : pick < 0.6 ? 1.0 : pick < 0.88 ? 2.0 : 3.0;
                 float size = (layer == 0 ? 1.3 : 2.2) * (0.6 + 0.9 * hash(cell + 31.0)); // 0.8 .. 3.3 pixels of radius
@@ -459,6 +485,114 @@ vec4 snowfall()
     float a = flakes(pw, size) * smoothstep(0.0, 0.25, amount) * max(bright, 0.7);
     a *= 1.0 - smoothstep(0.35, 0.65, t.b);
     return vec4(vec3(0.95, 0.97, 1.0) * max(bright, 0.65), a);
+}
+
+// Rising embers (GpuRenderer::embers): green holds how thick the ash lies over each tile, blue the shelter, alpha the
+// light level. Laid out like the flakes, on the world's pixels in cells: each cell's ember has a source in it, rises
+// from there swaying and leaning with the wind, cools and fades out (the period divides the 100 s the time wraps at).
+// It is shown only if the tile it rises from is under open sky and has ash. Each is a soft teardrop: a bright
+// yellow-white core, a body of orange and a thin red tail that trails behind its way; sizes differ and a few are big
+// and glow. Embers do not dim at night.
+vec4 ember_at(vec2 pw, vec2 size_tiles)
+{
+    const vec2 cell_size = vec2(26.0, 20.0);
+    const float period = 5.0;
+    const float rise_time = 4.4;
+    vec4 best = vec4(0.0);
+    for (int layer = 0; layer < 2; layer++) {
+        float rise = layer == 0 ? 90.0 : 120.0;
+        vec2 base = floor(pw / cell_size);
+        for (int row = 0; row <= 7; row++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                vec2 cell = base + vec2(float(dx), float(row)) + float(layer) * 101.0;
+                vec2 src = (base + vec2(float(dx), float(row)) + 0.15 + 0.7 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * cell_size;
+                float age = fract(g.time / period + hash(cell + 5.0)) * period;
+                if (age >= rise_time) {
+                    continue;
+                }
+                vec2 a2 = vec2((src.x / 16.0 + src.y / 8.0) * 0.5, (src.x / 16.0 - src.y / 8.0) * 0.5);
+                vec2 lt = a2 - vec2(g.world_x, g.world_y);
+                if (lt.x < 0.0 || lt.y < 0.0 || lt.x >= size_tiles.x || lt.y >= size_tiles.y) {
+                    continue;
+                }
+                vec4 d = texelFetch(tex, ivec2(floor(lt)), 0);
+                if (hash(cell + 3.0) >= 0.6 * pow(d.g, 1.2) || d.b > 0.5) {
+                    continue;
+                }
+                float life = age / rise_time;
+                float phase = hash(cell + 7.0) * 6.28;
+                float amp = 1.6 + 2.4 * life;
+                float speed = mix(0.6, 1.4, hash(cell + 43.0));           // some rise fast, some lazily
+                float tilt = (hash(cell + 47.0) - 0.5) * 0.4;             // up to about 11 degrees off straight up
+                float wander = sin(life * 7.0 + phase) * amp + sin(life * 2.3 + phase * 1.7) * amp * 0.8;
+                vec2 c = src + vec2(wander + tilt * rise * life + g.slant * rise * life * 0.8,
+                                    -rise * speed * life * (1.0 - 0.4 * life));
+                vec2 p = pw - c;
+                if (dot(p, p) > 600.0) {
+                    continue;
+                }
+                // the way it moves (per unit of life), and so which way the tail trails
+                vec2 vel = vec2(7.0 * cos(life * 7.0 + phase) * amp + 1.84 * cos(life * 2.3 + phase * 1.7) * amp * 0.8 +
+                                        tilt * rise + g.slant * rise * 0.8,
+                                -rise * speed * (1.0 - 0.8 * life));
+                vec2 fwd = normalize(vel);
+                float along = -dot(p, fwd);  // > 0 behind the head
+                float across = dot(p, vec2(-fwd.y, fwd.x));
+                float big = step(0.93, hash(cell + 23.0));
+                float w = mix(0.9, 2.1, hash(cell + 31.0) * hash(cell + 31.0)) * (layer == 0 ? 0.8 : 1.0) * (1.0 + 1.0 * big);
+                // an odd chunk, not a drop: the radius wanders with the angle (two lumps of its own), a little longer
+                // along its way
+                float ang = atan(along, across);
+                float lump_a = hash(cell + 71.0) * 6.28, lump_b = hash(cell + 73.0) * 6.28;
+                float lump = 1.0 + 0.32 * sin(2.0 * ang + lump_a) + 0.22 * sin(3.0 * ang + lump_b);
+                float rr = length(vec2(across, along / 1.3)) / (w * lump);
+                float head = exp(-rr * rr * 1.6);
+                float core = exp(-rr * rr * 7.0);
+                // a short smear behind it, as wide as the ember and fading, its edges wavering
+                float tl = w * mix(1.4, 2.8, hash(cell + 37.0));
+                float tail = step(0.0, along) * exp(-along / tl * 2.2) *
+                             exp(-(across * across) / (w * w * (0.9 + 0.4 * sin(along * 1.7 + lump_a)))) * 0.55;
+                float glow = exp(-dot(p, p) / (w * w * 14.0)) * (0.16 + 0.16 * big) + exp(-dot(p, p) / (w * w * 70.0)) * (0.04 + 0.04 * big);
+                float flicker = 0.8 + 0.2 * sin(g.time * 19.0 + hash(cell + 13.0) * 6.28);
+                float i = max(max(head, tail), glow) * flicker;
+                // yellow-white at the core, orange through the body, deep red in the tail; it cools as it climbs
+                vec3 col = mix(vec3(0.7, 0.1, 0.03), mix(vec3(1.0, 0.45, 0.07), vec3(1.0, 0.93, 0.6), smoothstep(0.45, 1.0, core)),
+                               smoothstep(0.08, 0.55, i));
+                // it flares up again now and then on its way: a flash of yellow-white, then back to red
+                float flare = pow(0.5 + 0.5 * sin(life * 13.0 + hash(cell + 61.0) * 6.28), 4.0) * (1.0 - smoothstep(0.5, 0.95, life));
+                col = mix(col, vec3(1.0, 0.85, 0.45), flare * smoothstep(0.1, 0.5, i) * 0.8);
+                i = min(1.0, i * (1.0 + 0.6 * flare));
+                col = mix(col, vec3(0.55, 0.12, 0.05), smoothstep(0.5, 1.0, life) * 0.6);
+                float fade = smoothstep(0.0, 0.08, life) * (1.0 - smoothstep(0.7, 1.0, life));
+                float al = clamp(i * 1.5, 0.0, 1.0) * fade;
+                if (al > best.a) {
+                    best = vec4(col, al);
+                }
+            }
+        }
+    }
+    return best;
+}
+
+vec4 embers()
+{
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 tiles = v_uv * size;
+    vec2 p = tiles - 0.5;
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 hi = size - 1.0;
+    vec4 t00 = texelFetch(tex, ivec2(clamp(i, vec2(0.0), hi)), 0);
+    vec4 t10 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 0.0), vec2(0.0), hi)), 0);
+    vec4 t01 = texelFetch(tex, ivec2(clamp(i + vec2(0.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t11 = texelFetch(tex, ivec2(clamp(i + vec2(1.0, 1.0), vec2(0.0), hi)), 0);
+    vec4 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
+    vec2 a2 = tiles + vec2(g.world_x, g.world_y);
+    vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
+    vec4 e = ember_at(pw, size);
+    e.a *= smoothstep(0.0, 0.25, t.g) * (1.0 - smoothstep(0.35, 0.65, t.b));
+    return e;
 }
 
 // Snow lying on the ground (GpuRenderer::snow_ground): green holds how deep it lies. It starts as patches where a
@@ -666,6 +800,10 @@ void main()
     }
     if ((v_fx & 524288u) != 0u && (v_fx & 16777216u) != 0u) { // bits 19 and 24: snow falling
         out_col = snowfall();
+        return;
+    }
+    if ((v_fx & 524288u) != 0u && (v_fx & 67108864u) != 0u && (v_fx & 65536u) == 0u) { // bits 19 and 26: rising embers
+        out_col = embers();
         return;
     }
     if ((v_fx & 524288u) != 0u && (v_fx & 33554432u) != 0u) { // bits 19 and 25: snow on the ground

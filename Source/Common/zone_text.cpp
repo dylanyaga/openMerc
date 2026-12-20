@@ -70,6 +70,10 @@ std::string zone_toml(const Zone &z)
                        "effects is clear skies)\nname = " +
                        toml_quote((const unsigned char *)z.name.data(), z.name.size()) + "\n";
 
+    if (z.indoors) {
+        text += "indoors = 1\n";
+    }
+
     if (!z.effects.empty()) {
         text += "effects = [\n";
         for (const ZoneEffect &e : z.effects) {
@@ -101,7 +105,7 @@ std::string zone_toml(const Zone &z)
 bool zone_from_toml(const TomlTable &t, int id, Zone &z, std::string &err)
 {
     const char *why = nullptr;
-    const TomlValue *name = nullptr, *effects = nullptr;
+    const TomlValue *name = nullptr, *effects = nullptr, *indoors = nullptr;
 
     z = Zone();
     z.id = id;
@@ -110,17 +114,21 @@ bool zone_from_toml(const TomlTable &t, int id, Zone &z, std::string &err)
     } else {
         name = toml_find(t, "name");
         effects = toml_find(t, "effects");
-        size_t known = (name ? 1u : 0u) + (effects ? 1u : 0u);
+        indoors = toml_find(t, "indoors");
+        size_t known = (name ? 1u : 0u) + (effects ? 1u : 0u) + (indoors ? 1u : 0u);
 
         for (int sn = 0; sn < SEASONS; sn++) {
             known += toml_find(t, season_name((Season)sn)) ? 1u : 0u;
         }
         if (t.size() != known) {
-            why = "only name, effects and the seasons' weather (spring, summer, autumn, winter)";
+            why = "only name, indoors, effects and the seasons' weather (spring, summer, autumn, winter)";
         } else if (!name || name->type != TomlValue::Type::string || name->string.empty()) {
             why = "name: a text is needed";
         } else if (effects && effects->type != TomlValue::Type::array) {
             why = "effects: a list of [kind, strength]";
+        } else if (indoors &&
+                   (indoors->type != TomlValue::Type::integer || indoors->integer < 0 || indoors->integer > 1)) {
+            why = "indoors: 0 or 1";
         }
     }
     for (size_t i = 0; !why && effects && i < effects->array.size(); i++) {
@@ -131,7 +139,7 @@ bool zone_from_toml(const TomlTable &t, int id, Zone &z, std::string &err)
                            : 0;
 
         if (!kind) {
-            why = "effects: each is [\"kind\", strength] with a known kind (fog)";
+            why = "effects: each is [\"kind\", strength] with a known kind (fog, clouds, rain, snow, ash)";
         } else if (row.array[1].type != TomlValue::Type::integer || row.array[1].integer < 0 ||
                    row.array[1].integer > 100) {
             why = "effects: the strength is a number from 0 to 100";
@@ -155,6 +163,7 @@ bool zone_from_toml(const TomlTable &t, int id, Zone &z, std::string &err)
     std::sort(z.effects.begin(), z.effects.end(),
               [](const ZoneEffect &a, const ZoneEffect &b) { return a.kind < b.kind; });
     z.name = name->string;
+    z.indoors = indoors && indoors->integer == 1;
     return true;
 }
 

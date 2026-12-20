@@ -47,6 +47,7 @@ std::vector<unsigned char> encode(const Zones &zones)
         put_int(b, z.id);
         put_int(b, (int64_t)z.name.size());
         b.insert(b.end(), z.name.begin(), z.name.end());
+        put_int(b, z.indoors ? 1 : 0);
         put_int(b, (int64_t)z.effects.size());
         for (const ZoneEffect &e : z.effects) {
             put_int(b, e.kind);
@@ -85,7 +86,7 @@ bool write_zones(Db &db, const std::vector<unsigned char> &bytes)
                  "zones")) {
         return false;
     }
-    Stmt ins(db, "INSERT INTO zones (id, name) VALUES (?, ?)");
+    Stmt ins(db, "INSERT INTO zones (id, name, indoors) VALUES (?, ?, ?)");
     Stmt eff(db, "INSERT INTO zone_effects (zone, kind, strength) VALUES (?, ?, ?)");
     Stmt clim(db,
               "INSERT INTO zone_climate (zone, season, entry, weight, hours_lo, hours_hi) VALUES (?, ?, ?, ?, ?, ?)");
@@ -96,8 +97,10 @@ bool write_zones(Db &db, const std::vector<unsigned char> &bytes)
         std::string name((const char *)bytes.data() + p, (size_t)len);
 
         p += (size_t)len;
+        int64_t indoors = integer();
+
         ins.reset();
-        ins.bind(1, id).bind(2, name);
+        ins.bind(1, id).bind(2, name).bind(3, indoors);
         if (!ins.run()) {
             return false;
         }
@@ -259,13 +262,14 @@ bool ZonesTable::save_all(Db &db)
 int ZonesTable::load_all(Db &db, size_t *rows)
 {
     Zones loaded;
-    Stmt st(db, "SELECT id, name FROM zones ORDER BY id");
+    Stmt st(db, "SELECT id, name, indoors FROM zones ORDER BY id");
 
     while (st.step()) {
         Zone z;
 
         z.id = st.integer(0);
         z.name = st.text(1);
+        z.indoors = st.integer(2) != 0;
         loaded.list.push_back(std::move(z));
     }
     if (st.failed()) {

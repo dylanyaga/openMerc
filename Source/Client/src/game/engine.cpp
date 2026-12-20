@@ -550,6 +550,7 @@ void engine_tick(void)
     client().world.fog.update(client().world.map, client().world.zones);
     client().world.clouds.update(client().world.map, client().world.zones);
     client().world.rain.update(client().world.map, client().world.zones);
+    client().world.ash.update(client().world.map, client().world.zones);
     client().world.snow.update(client().world.map, client().world.zones);
     client().world.snowcover.update(client().world.map, client().world.zones);
     client().world.snow_depth.update(client().world.map, client().world.snowcover);

@@ -193,6 +193,28 @@ TEST_CASE("fog: a roofed tile has none, and the fog thins out at its wall")
     CHECK(at(f, 33, 0) == 0);
 }
 
+TEST_CASE("fog: a zone that lets its weather indoors has it on roofed tiles too")
+{
+    cmap *t = tiles_of_zone(1);
+    WeatherLayer f;
+    std::array<unsigned char, ZE_KINDS> s = {};
+
+    s[ZE_FOG] = 60;
+    client().world.zones.set(1, s, true);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].flags |= ROOFED;
+    }
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 17, 17) == 153);
+    CHECK(at(f, 25, 17) == 153);
+    CHECK(f.sheltered_data()[25 + 17 * TILEX] == 0);
+
+    client().world.zones.set(1, s, false); /* the same zone, not indoors: none */
+    f.update(client().world.map, client().world.zones);
+    CHECK(at(f, 25, 17) == 0);
+    CHECK(f.sheltered_data()[25 + 17 * TILEX] == 255);
+}
+
 TEST_CASE("fog: a tile out of the character's line of sight has fog like any other")
 {
     cmap *t = tiles_of_zone(1);

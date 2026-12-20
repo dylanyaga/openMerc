@@ -99,6 +99,7 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
 
     zones.list.push_back({40, "Quote \" and,\nnewline", {{ZE_FOG, 100}}});
     zones.list.push_back({65535, "Last", {}});
+    zones.list.back().indoors = true;
     zones.list[zones.list.size() - 2].climate[(size_t)Season::winter].push_back(
             {3, 2, 9, {{ZE_CLOUDS, 10, 20}, {ZE_SNOW, 30, 90}}});
     zones.list[zones.list.size() - 2].climate[(size_t)Season::winter].push_back({1, 1, 1, {}});
@@ -120,6 +121,8 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     CHECK(back.find(40)->climate[(size_t)Season::winter].size() == 2);
     CHECK(back.find(40)->climate[(size_t)Season::winter][0].effects[1].hi == 90);
     CHECK(back.find(65535)->effects.empty());
+    CHECK(back.find(65535)->indoors);
+    CHECK_FALSE(back.find(40)->indoors);
 
     zones.list.erase(zones.list.begin()); /* the forest goes: the rows follow */
     changes.clear();
@@ -172,7 +175,8 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
         REQUIRE(t.db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN alpha").c_str()));
         REQUIRE(t.db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN tint").c_str()));
     }
-    REQUIRE(add_dropped_columns(t.db)); /* schema 17: leftover bytes after texts */
+    REQUIRE(add_dropped_columns(t.db));                          /* schema 17: leftover bytes after texts */
+    REQUIRE(t.db.exec("ALTER TABLE zones DROP COLUMN indoors")); /* schema 23 */
     REQUIRE(t.db.set_user_version(10));
     std::string msg;
     REQUIRE(db_migrate(t.db, msg));

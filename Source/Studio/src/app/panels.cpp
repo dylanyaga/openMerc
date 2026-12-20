@@ -522,6 +522,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     ImGui::Text("Zone %d", zone);
     ImGui::TextDisabled("name");
     text_edit("##zname", z.name, -1);
+    ImGui::Checkbox("Weather also falls indoors", &z.indoors);
     ImGui::Separator();
     ImGui::TextDisabled("always there");
     int remove = -1;

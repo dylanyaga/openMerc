@@ -449,6 +449,9 @@ void gather_world(DrawList &list, int init, bool with_margin)
     if (client().world.rain.any()) {
         g.add(DrawItem::Rain, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
+    if (with_margin && client().world.ash.any()) {
+        g.add(DrawItem::Ash, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    }
     if (with_margin && client().world.snow.any()) {
         g.add(DrawItem::Snow, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
     }
@@ -508,6 +511,11 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             renderer.wind(client().world.wind.direction, client().world.wind.strength);
             renderer.snow(client().world.snow.data(), client().world.snow.light_data(),
                           client().world.snow.sheltered_data(), it.xoff, it.yoff);
+            break;
+        case DrawItem::Ash:
+            renderer.wind(client().world.wind.direction, client().world.wind.strength);
+            renderer.embers(client().world.ash.data(), client().world.ash.light_data(),
+                            client().world.ash.sheltered_data(), it.xoff, it.yoff);
             break;
         case DrawItem::SnowGround:
             renderer.snow_ground(client().world.snowcover.data(), client().world.snowcover.light_data(),

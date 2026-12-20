@@ -133,6 +133,7 @@ TEST_CASE("db: a world from before the dropped columns loses them: the text left
     REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
     REQUIRE(db_migrate(db, msg));
     REQUIRE(add_dropped_columns(db));
+    REQUIRE(db.exec("ALTER TABLE zones DROP COLUMN indoors")); /* schema 23 */
     REQUIRE(db.set_user_version(
             17)); /* before the _tail columns (18), the future fields (19) and the dead globals (20) went */
 
@@ -187,6 +188,7 @@ TEST_CASE("db: a world from before the stats had five parts loses the unused fif
                          " skill = '[[26,27,28,29,0,30]]'")
                                 .c_str()));
     }
+    REQUIRE(db.exec("ALTER TABLE zones DROP COLUMN indoors")); /* schema 23 */
     REQUIRE(db.set_user_version(20));
     REQUIRE(db_migrate(db, msg));
     CHECK(db.user_version() == db_schema_version());

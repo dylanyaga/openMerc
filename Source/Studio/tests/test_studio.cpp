@@ -1847,7 +1847,14 @@ TEST_CASE("a zone file reads into a zone and writes back byte for byte")
 
     REQUIRE(toml_parse("name = \"x\"\neffects = [[\"hail\", 5]]\n", bad, err));
     CHECK_FALSE(zone_from_toml(bad, 3, z, err));
-    CHECK(err == "effects: each is [\"kind\", strength] with a known kind (fog)");
+    CHECK(err == "effects: each is [\"kind\", strength] with a known kind (fog, clouds, rain, snow, ash)");
+    REQUIRE(toml_parse("name = \"x\"\nindoors = 1\n", bad, err));
+    REQUIRE(zone_from_toml(bad, 3, z, err));
+    CHECK(z.indoors);
+    CHECK(zone_toml(z).find("indoors = 1\n") != std::string::npos);
+    REQUIRE(toml_parse("name = \"x\"\nindoors = 2\n", bad, err));
+    CHECK_FALSE(zone_from_toml(bad, 3, z, err));
+    CHECK(err == "indoors: 0 or 1");
     CHECK_FALSE(zone_from_toml(bad, 0, z, err));
     CHECK(err == "number out of range (1..65535)");
 }

@@ -877,6 +877,9 @@ static const char *const migrations[] = {
 	   added and filled by split_character_slots (storage/db/slot_split.cpp) right after this statement, since
 	   what a slot means depends on the kind of character; `data` and `text_slots` are dropped there */
         "UPDATE meta SET value = value WHERE 0;",
+
+        /* 23: a zone's weather may reach indoor tiles (game/world/zones.h Zone::indoors) */
+        "ALTER TABLE zones ADD COLUMN indoors INTEGER NOT NULL DEFAULT 0;",
 };
 
 int db_schema_version(void)

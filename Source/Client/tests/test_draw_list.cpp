@@ -444,6 +444,29 @@ TEST_CASE("draw list: the world is zoomed while it is drawn, and only then")
     CHECK(r.zooms[1] == 1.0f);
 }
 
+TEST_CASE("draw list: rising ash is drawn last over a zone with ash, indoors only where the zone allows it")
+{
+    DrawList l, none;
+    cmap *t = fresh_map();
+    std::array<unsigned char, ZE_KINDS> ash = {};
+
+    ash[ZE_ASH] = 70;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 5;
+        t[n].flags |= ROOFED;
+    }
+    client().world.zones.set(5, ash); /* a zone that keeps its weather outdoors: nothing falls inside */
+    client().world.ash.update(client().world.map, client().world.zones);
+    gather_world(none, 1);
+    CHECK(count(none, DrawItem::Ash) == 0);
+
+    client().world.zones.set(5, ash, true);
+    client().world.ash.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+    CHECK(count(l, DrawItem::Ash) == 1);
+}
+
 TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoors, and spares roofs and warm things")
 {
     DrawList l, plain;

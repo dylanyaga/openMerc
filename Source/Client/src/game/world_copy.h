@@ -46,6 +46,7 @@ struct WorldCopy {
         int direction = 30; /* degrees, 0 = toward +x of the map; what the server last told (Wind message) */
         int strength = 40;  /* 0..100 */
     } wind;
+    WeatherLayer ash{ZE_ASH, 3};             /* how thick the rising embers are over each tile */
     WeatherLayer snow{ZE_SNOW, 3};           /* how hard it snows over each tile */
     WeatherLayer snowcover{ZE_SNOWCOVER, 2}; /* how deep the snow lies over each tile */
     SnowDepth snow_depth;                    /* how deep the snow lies on what stands on each tile (caps on things) */

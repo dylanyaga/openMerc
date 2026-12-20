@@ -328,6 +328,8 @@ message Wind { uint32 direction = 1; uint32 strength = 2; }
 message ZoneWeather {
     uint32 zone = 1;
     repeated ZoneEffect effect = 2;
+    // the zone's weather also reaches roofed (indoor) tiles
+    bool indoors = 3;
 }
 
 // Every message on the wire is one Envelope.

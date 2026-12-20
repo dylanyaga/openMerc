@@ -394,6 +394,7 @@ struct Delta {
 
             e.which_body = merc_Envelope_zone_weather_tag;
             w.zone = (uint32_t)z.id;
+            w.indoors = z.indoors;
             for (const ZoneEffectName &k : zone_effect_names) {
                 const int strength = game().zone_strength(z, k.kind);
 

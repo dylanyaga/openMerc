@@ -824,6 +824,38 @@ int Editor::add_npc(int source, int x, int y, std::string &err)
     return made;
 }
 
+int Editor::add_char_template(const TomlTable &fields, std::string &err)
+{
+    int top = 0;
+
+    for (const Npc &o : map.npcs) {
+        top = std::max(top, o.number);
+    }
+    if (top + 1 > MAX_TCHAR_NUMBER) {
+        err = "no character template number is free";
+        return -1;
+    }
+    Npc n;
+
+    n.number = top + 1;
+    n.comment = "# character template " + std::to_string(n.number);
+    n.table = fields;
+    table_set(n.table, "used", int_value(1));
+    std::erase_if(n.table, [](const auto &kv) { return kv.first == "x" || kv.first == "y"; });
+    table_set(n.table, "flags", int_value(table_int(n.table, "flags") & ~(int64_t)16)); /* CF_RESPAWN */
+    map.npc_schema.sort(n.table);
+    n.sync();
+    Npc placeholder;
+
+    placeholder.number = n.number;
+    placeholder.deleted = true;
+    current = Step();
+    map.npcs.push_back(placeholder);
+    change_npc((int)map.npcs.size() - 1, n);
+    commit();
+    return (int)map.npcs.size() - 1;
+}
+
 int Editor::duplicate_npc(int index, std::string &err)
 {
     const Npc n = map.npcs[(size_t)index];

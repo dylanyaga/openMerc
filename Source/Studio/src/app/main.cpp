@@ -24,6 +24,7 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 #include "app/item_panel.h"
+#include "app/npc_wizard.h"
 #include "app/studio_settings.h"
 #include "app/context_menu.h"
 #include "app/goto_panel.h"
@@ -263,6 +264,7 @@ int main(int argc, char **argv)
         PanelState panels;
         ItemUi item_ui;
         ItemWizard item_wizard_ui;
+        NpcWizard npc_wizard_ui;
         PortalUi portal_ui;
         SpawnerUi spawner_ui;
         LootUi loot_ui;
@@ -1004,6 +1006,10 @@ int main(int argc, char **argv)
                     recipe_list(editor, map, recipe_ui);
                     break;
                 case Workspace::Npcs: {
+                    if (ImGui::Button("Add a new NPC...", ImVec2(-1, 0))) {
+                        npc_wizard_ui.frame.start();
+                    }
+                    npc_wizard(editor, map, npc_ui, item_ui.choice, npc_wizard_ui);
                     const int picked = npc_list(map, npc_ui);
 
                     if (picked >= 0) {

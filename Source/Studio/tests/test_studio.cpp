@@ -55,6 +55,7 @@
 #include "world/item_family.h"
 #include "world/item_draft.h"
 #include "world/item_types.h"
+#include "world/npc_draft.h"
 #include "world/list_order.h"
 #include "world/field_groups.h"
 #include "world/field_refs.h"
@@ -3489,6 +3490,86 @@ TEST_CASE("add a new item: what a draft leaves behind, and a door with a key tha
     table_set(used, "current_damage", int_value(5));
     map.item_templates[(size_t)bases[0][0]].table = used;
     CHECK_FALSE(table_find(plain_draft(map, bases[0][0]), "current_damage"));
+}
+
+TEST_CASE("add a new NPC: every role has characters to start from, and the strength scales them")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    const std::vector<std::vector<int>> bases = npc_role_bases(map);
+
+    REQUIRE(bases.size() == npc_roles().size());
+    for (size_t k = 0; k < bases.size(); k++) {
+        const NpcRole &role = npc_roles()[k];
+
+        CAPTURE(role.name);
+        REQUIRE_FALSE(bases[k].empty());
+        for (const TypeField &f : role.fields) {
+            CHECK(map.npc_schema.index_of(f.key) >= 0);
+        }
+        const TomlTable draft = npc_draft(map, bases[k][0]);
+
+        CHECK_FALSE(table_find(draft, "x"));
+        CHECK((table_int(draft, "flags") & 16) == 0);
+        const int own = npc_level(draft);
+
+        /* at its own level nothing changes */
+        RecordFile unchanged, original;
+
+        unchanged.table = scale_npc(draft, own);
+        original.table = draft;
+        CHECK(record_text(unchanged) == record_text(original));
+        const TomlTable strong = scale_npc(draft, std::min(own * 2, MAX_NPC_LEVEL));
+
+        CHECK(npc_level(strong) > own);
+        CHECK(table_int(strong, "points_tot") >= table_int(draft, "points_tot"));
+        const TomlValue *skills = table_find(draft, "skill"), *raised = table_find(strong, "skill");
+
+        REQUIRE(skills);
+        REQUIRE(raised);
+        for (size_t s = 0; s < skills->array.size(); s++) {
+            const long long was = (long long)skills->array[s].array[0].integer;
+            const long long is = (long long)raised->array[s].array[0].integer;
+
+            CHECK(is <= 250);
+            CHECK((was == 0) == (is == 0));
+        }
+    }
+}
+
+TEST_CASE("add a new NPC: the template is off the map, placing it makes an NPC, undo takes both back")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    TomlTable draft = npc_draft(map, npc_role_bases(map)[0][0]);
+
+    set_npc_text(draft, "Odd Beast", "A beast.");
+    CHECK(npc_problems(npc_roles()[0], draft).empty());
+    const int made = ed.add_char_template(draft, err);
+
+    REQUIRE(made >= 0);
+    CHECK(map.npcs[(size_t)made].name == "Odd Beast");
+    CHECK_FALSE(map.npcs[(size_t)made].on_map());
+    CHECK((map.npcs[(size_t)made].flags() & 16) == 0);
+    const int number = map.npcs[(size_t)made].number;
+    const int placed = ed.add_npc(made, 560, 560, err);
+
+    REQUIRE(placed >= 0);
+    CHECK(map.npcs[(size_t)placed].number == number + 1);
+    CHECK(map.npcs[(size_t)placed].on_map());
+    Scratch s("studio_npc_wizard");
+    int written = 0;
+
+    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK(fs::exists(s.dir / "char_templates" / content_file_name(4, number, "Odd Beast")));
+    CHECK(ed.undo());
+    CHECK(ed.undo());
+    CHECK(map.npcs[(size_t)made].deleted);
 }
 
 TEST_CASE("guided portals: a bad request changes nothing and says why")

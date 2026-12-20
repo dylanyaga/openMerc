@@ -260,6 +260,9 @@ class Editor {
     bool can_place_npc(int index, int x, int y, std::string &err) const;
     /* a new NPC: a copy of template (or NPC) `source` with the next free template number, respawning on tile (x, y) */
     int add_npc(int source, int x, int y, std::string &err);
+    /* a new character template off the map (no respawn, no place) with the fields given and the next free number; one
+       undo step. Its index into map.npcs, or -1. */
+    int add_char_template(const TomlTable &fields, std::string &err);
     /* a copy of an NPC on a free tile near it */
     int duplicate_npc(int index, std::string &err);
     /* item templates (item_templates/NNNN-slug.toml); one undo step each. A new template is a copy of the fields given

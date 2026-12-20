@@ -229,7 +229,8 @@ TEST_CASE("item info: a requirement is unmet exactly when swap_worn refuses it")
     Item rank = h.make(IT_BRONZE_SWORD);
     for (int need : {max(1, Character(me).rank()), Character(me).rank() + 1}) { /* 0 means no requirement */
         rank->min_rank = (char)need;
-        const ItemInfoRow *r = row(describe_item(Character(me), rank), "Min. Rank");
+        ItemInfoData d = describe_item(Character(me), rank); /* the row points into it */
+        const ItemInfoRow *r = row(d, "Min. Rank");
         REQUIRE(r);
         CHECK(r->required == need);
         CHECK(r->unmet == (need > Character(me).rank()));

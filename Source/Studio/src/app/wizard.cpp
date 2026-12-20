@@ -15,7 +15,7 @@
 
 #include "imgui.h"
 
-bool wizard_begin(Wizard &w, const char *title, const char *const *steps, int count)
+bool wizard_begin(Wizard &w, const char *title, const char *const *steps, int count, float width, float height)
 {
     if (w.opening) {
         ImGui::OpenPopup(title);
@@ -28,7 +28,7 @@ bool wizard_begin(Wizard &w, const char *title, const char *const *steps, int co
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
 
     ImGui::SetNextWindowPos(ImVec2(screen.x / 2, screen.y / 2), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(600, 520), ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(ImVec2(width, height), ImGuiCond_Appearing);
     if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings)) {
         w.open = false;
         return false;

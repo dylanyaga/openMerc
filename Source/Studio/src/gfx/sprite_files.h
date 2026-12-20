@@ -56,6 +56,10 @@ class SpriteFiles {
     }
     /* the first number in from..to that has no file and is not held, or -1 */
     int next_free(int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
+    /* the first of `count` numbers in a row from `from` that are all free, or -1 */
+    int next_run(int count, int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
+    /* sprite nr's file is gone: the number is free again */
+    void forget(int nr);
     bool has_file(int nr) const
     {
         return nr > 0 && nr < MAX_SPRITE && has[(size_t)nr];

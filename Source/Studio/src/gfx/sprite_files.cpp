@@ -77,6 +77,30 @@ int SpriteFiles::next_free(int from, int to) const
     return -1;
 }
 
+int SpriteFiles::next_run(int count, int from, int to) const
+{
+    int run = 0;
+
+    for (int nr = std::max(from, 1); nr <= to && nr < MAX_SPRITE; nr++) {
+        run = has[(size_t)nr] || is_held(nr) ? 0 : run + 1;
+        if (run == count) {
+            return nr - count + 1;
+        }
+    }
+    return -1;
+}
+
+void SpriteFiles::forget(int nr)
+{
+    if (nr > 0 && nr < MAX_SPRITE && !has.empty()) {
+        if (has[(size_t)nr]) {
+            has[(size_t)nr] = false;
+            found--;
+        }
+        held[(size_t)nr] = false;
+    }
+}
+
 namespace {
 
 /* saves each picture to NNNNN.png.tmp, then renames them all; on any failure no picture file is left or changed */

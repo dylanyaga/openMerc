@@ -43,5 +43,6 @@ Source/.tools/
 !/Source/third_party/httplib/README.md
 !/Source/third_party/sqlite/README.md
 !/docs/original-notes/README.md
+Resources/Graphics/.removed/
 Source/Client/merc.dat
 Source/Client/merc.toml

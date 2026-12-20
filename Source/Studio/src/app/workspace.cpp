@@ -208,6 +208,18 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          preset(true, true, true, true),
          ItemFamily::Plain,
          8},
+        {Workspace::Art,
+         "Art",
+         "Art",
+         "New pictures for the game: add them, fit them, see them move",
+         {},
+         0,
+         false,
+         Layer::Flags,
+         layers(false, false, false),
+         preset(true, true, true, true),
+         ItemFamily::Plain,
+         -1},
 };
 
 } // namespace

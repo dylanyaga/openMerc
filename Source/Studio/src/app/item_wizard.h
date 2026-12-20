@@ -19,12 +19,15 @@
 #include <vector>
 #include "app/wizard.h"
 #include "app/wizard_steps.h"
+#include "world/art_library.h"
 
 struct ItemWizard {
     Wizard frame;
     int type = -1; /* index into item_types, -1 = not chosen */
     LookDraft draft;
     std::vector<std::vector<int>> bases; /* each type's, found when the window opens */
+    Art next; /* added art the next opening starts with (the Art workspace's "Use it"); first 0 = none */
+    Art art;  /* the one this window was opened with */
 };
 
 /* draws the window while it is up; on Finish the template is made and armed */

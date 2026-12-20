@@ -57,6 +57,7 @@
 #include "world/anim.h"
 #include "world/art_library.h"
 #include "gfx/art_fit.h"
+#include "gfx/art_import.h"
 #include "world/item_types.h"
 #include "world/npc_draft.h"
 #include "world/list_order.h"
@@ -2438,6 +2439,89 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     REQUIRE(files.scan(s.dir.string(), err));
     files.hold(FIRST_NEW_SPRITE, 8);
     CHECK(files.next_free() == FIRST_NEW_SPRITE + 8);
+}
+
+TEST_CASE("art is added as a run of numbers and can be taken out again")
+{
+    namespace fs = std::filesystem;
+    Scratch s("studio-test-art-add");
+    SpriteFiles files;
+    ArtLibrary library;
+    std::string err;
+
+    write_test_png(s.dir / "00001.png", 32, 32, 10);
+    write_test_png(s.dir / "sheet.png", 64, 32, 90); /* two 32 x 32 cells */
+    REQUIRE(files.scan(s.dir.string(), err));
+    files.hold(FIRST_NEW_SPRITE + 1, 1); /* a gap of one number is too small for two pictures */
+    std::vector<SDL_Surface *> pics = read_sheet((s.dir / "sheet.png").string(), 2, 1, err);
+
+    REQUIRE(pics.size() == 2);
+    Art art;
+
+    art.name = "Lamp";
+    art.status = ART_PAIR;
+    REQUIRE(add_art(files, library, s.dir.string(), art, pics, err) == FIRST_NEW_SPRITE + 2);
+    free_frames(pics);
+    CHECK(files.has_file(FIRST_NEW_SPRITE + 3));
+    REQUIRE(library.entries.size() == 1);
+    CHECK(library.entries[0].count == 2);
+    CHECK(files.next_run(2) == FIRST_NEW_SPRITE + 4);
+    CHECK(folder_pictures(s.dir.string()).size() == 4);
+    ArtLibrary again;
+
+    REQUIRE(again.load(s.dir.string(), err));
+    CHECK(again.entries.size() == 1);
+    REQUIRE(remove_art(files, library, s.dir.string(), 0, err));
+    CHECK(library.entries.empty());
+    CHECK_FALSE(files.has_file(FIRST_NEW_SPRITE + 2));
+    CHECK(files.next_run(2) == FIRST_NEW_SPRITE + 2);
+    CHECK(fs::exists(s.dir / ".removed" / (std::to_string(FIRST_NEW_SPRITE + 2) + ".png")));
+    CHECK(add_art(files, library, s.dir.string(), art, {}, err) == -1);
+}
+
+TEST_CASE("added art on an item: the picture, the second one and the animation status")
+{
+    const auto numbers = [](const TomlTable &t, const char *key) {
+        std::vector<int64_t> out;
+
+        for (const TomlValue &v : toml_find(t, key)->array) {
+            out.push_back(v.integer);
+        }
+        return out;
+    };
+    TomlTable fields;
+    Art art;
+
+    art.first = 40000;
+    apply_art(fields, art);
+    CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 0});
+    CHECK(numbers(fields, "status") == std::vector<int64_t>{0, 0});
+    art.status = 8;
+    apply_art(fields, art); /* the draft's second picture stays empty */
+    CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 0});
+    CHECK(numbers(fields, "status") == std::vector<int64_t>{8, 8});
+    art.status = ART_PAIR;
+    apply_art(fields, art);
+    CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 40001});
+    CHECK(numbers(fields, "status") == std::vector<int64_t>{0, 0});
+    art.status = 0;
+    apply_art(fields, art); /* a second picture the draft had follows the first */
+    CHECK(numbers(fields, "sprite") == std::vector<int64_t>{40000, 40000});
+}
+
+TEST_CASE("what uses added art")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Art art;
+
+    art.first = FIRST_NEW_SPRITE;
+    art.count = 1;
+    CHECK(art_uses(map, art).empty());
+    art.first = map.at(0, 0).sprite;
+    CHECK_FALSE(art_uses(map, art).empty());
 }
 
 TEST_CASE("a PNG is imported as the next free sprite, refused when the number or the picture is wrong")

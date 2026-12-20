@@ -36,9 +36,10 @@ enum class Workspace {
     Poles,      /* the experience poles: where they stand, their bit and their experience; new ones */
     Shrines,    /* the shrines of Kwai: where they stand, their bit; new ones come with their room */
     Npcs,
-    Recipes
+    Recipes,
+    Art /* the pictures added to the game, and adding new ones */
 };
-inline constexpr int WORKSPACES = 14;
+inline constexpr int WORKSPACES = 15;
 
 struct WorkspaceInfo {
     Workspace id;

@@ -119,6 +119,11 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddLine(at(0.42f, 0.4f), at(0.18f, 0.85f), c, 2.f);
         d->AddLine(at(0.18f, 0.85f), at(0.82f, 0.85f), c, 2.f);
         break;
+    case Workspace::Art: /* a framed picture: a hill and a sun */
+        d->AddRect(at(0.1f, 0.15f), at(0.9f, 0.85f), c, 0.f, 0, 2.f);
+        d->AddTriangleFilled(at(0.2f, 0.75f), at(0.45f, 0.4f), at(0.7f, 0.75f), c);
+        d->AddCircleFilled(at(0.7f, 0.35f), sx * 0.08f, c);
+        break;
     }
 }
 
@@ -206,6 +211,9 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
 
     if (ws == Workspace::Recipes) {
         return std::string(workspace_info(ws).name) + "  -  choose a book, edit its rows";
+    }
+    if (ws == Workspace::Art) {
+        return std::string(workspace_info(ws).name) + "  -  add new pictures, or look at the ones added";
     }
     if (ws == Workspace::Areas) {
         return s + "  -  click an area's name, then drag its handles";

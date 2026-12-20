@@ -1,0 +1,187 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+#include "app/art_panel.h"
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include "gfx/art_import.h"
+#include "world/anim.h"
+
+namespace {
+
+const Art *chosen(const ArtUi &ui, const ArtEnv &env)
+{
+    const std::vector<Art> &all = env.wizard.library->entries;
+
+    return ui.selected >= 0 && ui.selected < (int)all.size() ? &all[(size_t)ui.selected] : nullptr;
+}
+
+/* what the art is, in words */
+std::string what_it_is(const Art &a)
+{
+    if (a.status == ART_PAIR) {
+        return "object with two states";
+    }
+    if (const ObjectAnim *anim = a.status > 0 ? object_anim(a.status) : nullptr) {
+        return std::string("animated object, ") + anim->name;
+    }
+    return "still object";
+}
+
+} // namespace
+
+void art_list(ArtUi &ui, const ArtEnv &env)
+{
+    std::vector<Art> &all = env.wizard.library->entries;
+
+    if (ImGui::Button("Add new art...", ImVec2(-1, 0))) {
+        ui.wizard.frame.start();
+    }
+    if (const int first = art_wizard(ui.wizard, env.wizard); first > 0) {
+        ui.selected = (int)all.size() - 1;
+        ui.name_for = -1;
+        for (int nr = first; nr < first + all.back().count; nr++) {
+            env.added(nr);
+        }
+    }
+    ImGui::Separator();
+    if (all.empty()) {
+        ImGui::TextDisabled("Nothing has been added yet.");
+    }
+    for (int i = (int)all.size() - 1; i >= 0; i--) { /* the newest first */
+        const Art &a = all[(size_t)i];
+
+        ImGui::PushID(i);
+        if (ImGui::Selectable((a.name + "  (" + std::to_string(a.first) + ")").c_str(), ui.selected == i)) {
+            ui.selected = i;
+            ui.name_for = -1;
+            ui.note.clear();
+        }
+        ImGui::PopID();
+    }
+}
+
+void art_preview(ArtUi &ui, const ArtEnv &env)
+{
+    const Art *a = chosen(ui, env);
+    StageScene scene = env.wizard.scene;
+
+    if (!a) {
+        ImGui::TextDisabled("Choose a piece of art on the left to see it in the game's view.");
+        return;
+    }
+    const ObjectAnim *anim = a->status > 0 ? object_anim(a->status) : nullptr;
+    int nr = a->first;
+
+    if (a->status == ART_PAIR) {
+        ImGui::Checkbox("In use", &ui.in_use);
+        ImGui::SameLine();
+        nr += ui.in_use;
+    } else if (anim) {
+        nr += (int)(SDL_GetTicks() / 100) % anim->frames * anim->step;
+        if (anim->step == 2) {
+            ImGui::Checkbox("Walls hidden", &ui.hidden);
+            ImGui::SameLine();
+            nr += ui.hidden;
+        }
+    }
+    ImGui::SetNextItemWidth(200);
+    ImGui::SliderFloat("zoom", &ui.zoom, 1, 6, "%.0fx");
+    scene.thing = env.store->get(nr);
+    art_stage(scene, ImGui::GetContentRegionAvail(), ui.zoom);
+}
+
+const Art *art_details(ArtUi &ui, const ArtEnv &env)
+{
+    const Art *a = chosen(ui, env);
+    const Art *use = nullptr;
+
+    if (!a) {
+        ImGui::TextDisabled("New pictures are added with the button on the left.");
+        return nullptr;
+    }
+    if (ui.name_for != ui.selected) {
+        snprintf(ui.name, sizeof(ui.name), "%s", a->name.c_str());
+        ui.name_for = ui.selected;
+    }
+    ImGui::TextUnformatted("Name");
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputText("##name", ui.name, sizeof(ui.name));
+    if (ImGui::IsItemDeactivatedAfterEdit() && ui.name[0]) {
+        env.wizard.library->entries[(size_t)ui.selected].name = ui.name;
+        env.wizard.library->save(env.wizard.gfx, ui.note);
+    }
+    ImGui::TextUnformatted(what_it_is(*a).c_str());
+    if (const Sprite *s = env.store->get(a->first)) {
+        ImGui::Text("%d x %d pixels", s->w, s->h);
+    }
+    if (a->count == 1) {
+        ImGui::Text("Sprite number %d", a->first);
+    } else {
+        ImGui::Text("Sprite numbers %d to %d", a->first, a->first + a->count - 1);
+    }
+    ImGui::Spacing();
+    if (ImGui::Button("Use it in a new item...", ImVec2(-1, 0))) {
+        use = a;
+    }
+    ImGui::Spacing();
+    ImGui::SeparatorText("Used by");
+    if (ui.uses_for != a->first || SDL_GetTicks() - ui.uses_at > 500) {
+        ui.uses = art_uses(*env.map, *a);
+        ui.uses_for = a->first;
+        ui.uses_at = SDL_GetTicks();
+    }
+    const std::vector<std::string> &uses = ui.uses;
+
+    if (uses.empty()) {
+        ImGui::TextDisabled("Nothing yet.");
+    }
+    for (size_t i = 0; i < uses.size() && i < 20; i++) {
+        ImGui::BulletText("%s", uses[i].c_str());
+    }
+    ImGui::Spacing();
+    ImGui::BeginDisabled(!uses.empty() || env.unsaved);
+    if (ImGui::Button("Remove")) {
+        ImGui::OpenPopup("Remove this art?");
+    }
+    ImGui::EndDisabled();
+    if (!uses.empty()) {
+        ImGui::TextDisabled("It cannot be removed while something uses it.");
+    } else if (env.unsaved) {
+        ImGui::TextDisabled("Save your changes before removing art.");
+    }
+    if (!ui.note.empty()) {
+        ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", ui.note.c_str());
+    }
+    if (ImGui::BeginPopupModal("Remove this art?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Its pictures are moved to the graphics folder's .removed folder.");
+        if (ImGui::Button("Remove it")) {
+            const Art gone = *a;
+
+            if (remove_art(*env.wizard.files, *env.wizard.library, env.wizard.gfx, (size_t)ui.selected, ui.note)) {
+                for (int nr = gone.first; nr < gone.first + gone.count; nr++) {
+                    env.removed(nr);
+                }
+                ui.selected = ui.name_for = -1;
+                use = nullptr;
+            }
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Keep it")) {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+    return use;
+}

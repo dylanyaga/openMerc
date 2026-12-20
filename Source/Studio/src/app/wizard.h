@@ -34,7 +34,8 @@ enum class WizardEnd {
 };
 
 /* true while the window is up: then draw step `w.step` and call wizard_end */
-bool wizard_begin(Wizard &w, const char *title, const char *const *steps, int count);
+bool wizard_begin(Wizard &w, const char *title, const char *const *steps, int count, float width = 600,
+                  float height = 520);
 /* the buttons. `blocker` is why Next (or Finish) cannot be pressed yet, or nullptr */
 WizardEnd wizard_end(Wizard &w, int count, const char *finish, const char *blocker);
 

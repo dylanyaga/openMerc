@@ -31,7 +31,12 @@ constexpr int64_t TAKE_BIT = 1 << 2; /* IF_TAKE: something that can be picked up
 
 void take_item_base(const MapData &map, ItemWizard &w, int base)
 {
-    take_base(w.draft, base, plain_draft(map, base));
+    TomlTable fields = plain_draft(map, base);
+
+    if (w.art.first) {
+        apply_art(fields, w.art);
+    }
+    take_base(w.draft, base, std::move(fields));
 }
 
 void choose_item_type(const MapData &map, ItemWizard &w)
@@ -194,6 +199,8 @@ void item_wizard(Editor &ed, const MapData &map, ItemUi &ui, ItemWizard &w)
     if (w.frame.opening) {
         w.type = w.draft.base = -1;
         w.bases = item_type_bases(map);
+        w.art = w.next;
+        w.next = Art();
     }
     if (!wizard_begin(w.frame, "Add a new item", STEPS, STEP_COUNT)) {
         return;

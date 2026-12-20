@@ -28,6 +28,8 @@ enum class ArtKind {
 
 const char *art_kind_name(ArtKind k);
 
+constexpr int ART_PAIR = -1; /* an object's two pictures: at rest and in use (item sprite[0] and [1]) */
+
 struct Art {
     std::string name;
     ArtKind kind = ArtKind::Object;
@@ -46,5 +48,9 @@ struct ArtLibrary {
     /* the asset holding sprite nr, else nullptr */
     const Art *at(int nr) const;
 };
+
+struct MapData;
+/* what draws one of the asset's pictures: tiles, placed items, item templates, characters; empty = nothing does */
+std::vector<std::string> art_uses(const MapData &map, const Art &art);
 
 #endif

@@ -17,6 +17,7 @@
 #include <fstream>
 #include <sstream>
 #include "Common/toml.h"
+#include "world/map_data.h"
 
 namespace {
 
@@ -118,4 +119,55 @@ const Art *ArtLibrary::at(int nr) const
         }
     }
     return nullptr;
+}
+
+std::vector<std::string> art_uses(const MapData &map, const Art &art)
+{
+    std::vector<std::string> out;
+    const auto ours = [&art](int64_t nr) {
+        return nr >= art.first && nr < art.first + art.count;
+    };
+    const auto draws = [&ours](const TomlTable &t) {
+        const TomlValue *s = toml_find(t, "sprite");
+
+        if (!s) {
+            return false;
+        }
+        if (s->type != TomlValue::Type::array) {
+            return ours(s->integer);
+        }
+        for (const TomlValue &v : s->array) {
+            if (ours(v.integer)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    int tiles = 0, items = 0;
+
+    for (int y = 0; y < MAP_SIZE; y++) {
+        for (int x = 0; x < MAP_SIZE; x++) {
+            tiles += ours(map.at(x, y).sprite) || ours(map.at(x, y).fsprite);
+        }
+    }
+    if (tiles) {
+        out.push_back(std::to_string(tiles) + " map tiles");
+    }
+    for (const PlacedItem &it : map.items) {
+        items += draws(it.table);
+    }
+    if (items) {
+        out.push_back(std::to_string(items) + " placed items");
+    }
+    for (const ItemTemplate &t : map.item_templates) {
+        if (draws(t.table)) {
+            out.push_back("item template " + std::to_string(t.number) + "  " + t.name);
+        }
+    }
+    for (const Npc &n : map.npcs) {
+        if (draws(n.table)) {
+            out.push_back("character " + std::to_string(n.number) + "  " + n.name);
+        }
+    }
+    return out;
 }

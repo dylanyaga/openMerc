@@ -1,0 +1,56 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The Art workspace: the list of added art, the preview of the chosen one, and what can be done with it. */
+#ifndef STUDIO_ART_PANEL_H
+#define STUDIO_ART_PANEL_H
+
+#include <functional>
+#include <string>
+#include <vector>
+#include "app/art_wizard.h"
+#include "gfx/sprite_store.h"
+#include "world/map_data.h"
+
+struct ArtUi {
+    ArtWizard wizard;
+    int selected = -1; /* index into the library */
+    char name[40] = {};
+    int name_for = -1;
+    bool in_use = false, hidden = false; /* the preview shows a pair's second picture, an animation's lowered ones */
+    float zoom = 3;
+    std::string note; /* why the last action was refused */
+    /* what uses the chosen one: looking goes over the whole map, so it is done twice a second */
+    std::vector<std::string> uses;
+    int uses_for = -1;
+    unsigned long long uses_at = 0;
+};
+
+/* what the workspace works with */
+struct ArtEnv {
+    ArtWizardEnv wizard;
+    SpriteStore *store = nullptr;
+    const MapData *map = nullptr;
+    bool unsaved = false;             /* the content has edits that are not saved */
+    std::function<void(int)> added;   /* a picture number that now has a file */
+    std::function<void(int)> removed; /* one that no longer has */
+};
+
+/* the left panel: "Add new art..." with its window, and the list */
+void art_list(ArtUi &ui, const ArtEnv &env);
+/* the middle: the preview */
+void art_preview(ArtUi &ui, const ArtEnv &env);
+/* the right panel; the art to make an item of when "Use it" was pressed, else nullptr */
+const Art *art_details(ArtUi &ui, const ArtEnv &env);
+
+#endif

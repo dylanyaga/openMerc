@@ -83,6 +83,22 @@ Finishing makes a reusable template; then you click the map to place one (Esc st
   server does not see the change until you stop it and run `load-content`.
 - Quitting or reloading with unsaved changes asks first.
 
+## Adding new art
+
+The **Art** workspace takes new pictures into the game. *Add new art...* asks four things:
+
+1. **What it is**: a still object, an object with two states (off and on), or an animation of 2, 4, 5, 8 or 64 frames.
+2. **The pictures**: PNG files (several at once, taken in the order of their names), a folder, one sheet cut into
+   equal cells, or another client's graphics pack and the number of the first picture.
+3. **How they fit**: remove a flat background colour, cut off the empty edges and stand it on the tile, scale it to a
+   height, nudge it. The preview shows it on the ground beside a character. All frames of an animation are fitted
+   together, so it does not jitter. Sizes are rounded up to whole 32 pixel blocks, which the game needs.
+4. **A name**, used in Studio.
+
+*Use it in a new item...* opens the item wizard with the picture (and the animation) already set. The pictures are
+written to `Resources/Graphics` at once, with `art.toml` there naming them. Art that nothing uses can be removed: its
+pictures move to `Resources/Graphics/.removed/`. Build the client again to see new pictures in the game.
+
 ## Bringing in graphics
 
 Open the sprite chooser in an item form ("sprite 0...") and use the import section at the top:

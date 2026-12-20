@@ -17,6 +17,7 @@
 
 #include <string>
 #include <vector>
+#include "world/art_library.h"
 #include "world/map_data.h"
 
 /* the item templates (indices into map.item_templates) of an item driver, by number: what a new one can start from */
@@ -26,6 +27,8 @@ void set_draft_text(TomlTable &fields, const std::string &name, const std::strin
 /* whether a character can walk over it */
 bool draft_blocks(const TomlTable &fields);
 void set_draft_blocks(TomlTable &fields, bool blocks);
+/* gives the draft the added art's picture: a pair goes to the two pictures, an animation also sets the status */
+void apply_art(TomlTable &fields, const Art &art);
 /* adds what every new item needs and lacks: a name, a picture */
 void add_look_problems(const TomlTable &fields, std::vector<std::string> &out);
 

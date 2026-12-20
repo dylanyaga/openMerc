@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/item_draft.h"
+#include "world/anim.h"
 
 #include <cctype>
 #include "world/record_file.h"
@@ -68,4 +69,18 @@ void add_look_problems(const TomlTable &fields, std::vector<std::string> &out)
     if (table_first(fields, "sprite") <= 0) {
         out.push_back("it needs a picture");
     }
+}
+
+void apply_art(TomlTable &fields, const Art &art)
+{
+    const TomlValue *old = toml_find(fields, "sprite");
+    const bool two = old && old->type == TomlValue::Type::array && old->array.size() > 1 && old->array[1].integer;
+    const int anim = art.status > 0 && object_anim(art.status) ? art.status : 0;
+    TomlValue sprite, status;
+
+    sprite.type = status.type = TomlValue::Type::array;
+    sprite.array = {int_value(art.first), int_value(art.status == ART_PAIR ? art.first + 1 : two ? art.first : 0)};
+    status.array = {int_value(anim), int_value(anim)};
+    table_set(fields, "sprite", sprite);
+    table_set(fields, "status", status);
 }

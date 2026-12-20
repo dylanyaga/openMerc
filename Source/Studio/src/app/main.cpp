@@ -26,6 +26,7 @@
 #include "app/item_panel.h"
 #include "app/npc_wizard.h"
 #include "app/studio_settings.h"
+#include "app/art_panel.h"
 #include "app/context_menu.h"
 #include "world/art_library.h"
 #include "app/goto_panel.h"
@@ -382,6 +383,32 @@ int main(int argc, char **argv)
         panels.spare = kinds.spare(files.all());
         panels.everything = kinds.not_character(files.all());
         home_tile(map, home_x, home_y);
+        ArtUi art_ui;
+        /* what the Art workspace works with: the ground and the character its preview shows come from the game */
+        auto art_env = [&]() {
+            ArtEnv env;
+
+            env.wizard = {&files, &art, opt.gfx, window, renderer, {}};
+            env.wizard.scene.ground = store.get(map.at(home_x, home_y).sprite);
+            for (const Npc &n : map.npcs) {
+                if (n.sprite && files.has_file(n.sprite + 8)) { /* standing, facing down */
+                    env.wizard.scene.person = store.get(n.sprite + 8);
+                    break;
+                }
+            }
+            env.store = &store;
+            env.map = &map;
+            env.unsaved = editor.dirty();
+            env.added = sprite_choice().imported;
+            env.removed = [&](int nr) {
+                store.forget(nr);
+                overview.forget_sprite(nr);
+                for (std::vector<int> *list : {&panels.item_sprites, &panels.all, &panels.everything, &panels.spare}) {
+                    list->erase(std::remove(list->begin(), list->end(), nr), list->end());
+                }
+            };
+            return env;
+        };
         view.selected_tiles = &sel_ui.sel.tiles;
         area_ui.selected = opt.area;
         /* the workspace: --workspace, else the one the picture options belong to */
@@ -930,6 +957,7 @@ int main(int argc, char **argv)
                                                  ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings |
                                                  ImGuiWindowFlags_NoBringToFrontOnFocus;
             bool save_pressed = false;
+            bool use_it = false; /* the Art workspace asked for an item with its picture */
             const int armed_before = item_ui.armed, npc_armed_before = npc_ui.armed;
 
             /* the workspace rail */
@@ -1028,6 +1056,9 @@ int main(int argc, char **argv)
                     break;
                 case Workspace::Recipes:
                     recipe_list(editor, map, recipe_ui);
+                    break;
+                case Workspace::Art:
+                    art_list(art_ui, art_env());
                     break;
                 case Workspace::Npcs: {
                     if (ImGui::Button("Add a new NPC...", ImVec2(-1, 0))) {
@@ -1173,6 +1204,13 @@ int main(int argc, char **argv)
                     item_ui.go_to = false;
                     break;
                 }
+                case Workspace::Art:
+                    if (const Art *use = art_details(art_ui, art_env())) { /* the item wizard, with this picture */
+                        item_wizard_ui.next = *use;
+                        item_wizard_ui.frame.start();
+                        use_it = true;
+                    }
+                    break;
                 case Workspace::Recipes:
                     recipe_help(map, recipe_ui);
                     break;
@@ -1253,6 +1291,9 @@ int main(int argc, char **argv)
                 ImGui::PopTextWrapPos();
             }
             ImGui::End();
+            if (use_it) {
+                enter(Workspace::Items);
+            }
 
             /* the panels' inner edges are grips: drag to resize, double-click for the default width */
             {
@@ -1464,10 +1505,14 @@ int main(int argc, char **argv)
                 ImGui::SetNextWindowSize(ImVec2(area.w, area.h));
                 if (ImGui::Begin("##tables", nullptr, panel_flags)) {
                     ImGui::PushTextWrapPos(0.0f); /* long sentences wrap instead of running off the panel */
-                    const std::string note = recipe_editor(editor, map, recipe_ui);
+                    if (workspace == Workspace::Art) {
+                        art_preview(art_ui, art_env());
+                    } else {
+                        const std::string note = recipe_editor(editor, map, recipe_ui);
 
-                    if (!note.empty()) {
-                        say(note);
+                        if (!note.empty()) {
+                            say(note);
+                        }
                     }
                     ImGui::PopTextWrapPos();
                 }

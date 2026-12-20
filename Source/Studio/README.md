@@ -56,6 +56,20 @@ and quits. `make test` runs the unit tests.
 5. **Ctrl+S** saves. *File > Unsaved changes* lists what a save would write.
 6. Stop the server and load the changes into a world: `merc-server load-content`. There is no live reload.
 
+## Adding something new
+
+Five workspaces have an "Add new" button at the top of their list. Each walks you through it: what kind, what it
+starts from (an existing one of that kind), its look and name, the settings that matter for it, and a summary.
+Finishing makes a reusable template; then you click the map to place one (Esc stops).
+
+| Workspace | Kinds |
+|---|---|
+| Items | weapon, armour or jewellery, potion or food, skill, attribute and point scrolls, key, door, light, decoration |
+| Loot | gives one item, gives one at random, gold chest, personal chest, silver candle, water pot, sword stone |
+| Spawners | skull, grave, crystal, spider web, green ball, and the others |
+| Portals | the recipes (hole and ladder, portal pair, one way, ...); each end an existing portal or one with its own look. Click once for the first end, again for the second |
+| NPCs | monster, guard, merchant, trainer, townsperson, with a strength level that scales attributes, pools and skills |
+
 ## Keeping your work safe
 
 - **Backups**: before a save overwrites or deletes anything, Studio copies those files to
@@ -128,7 +142,7 @@ are the row at the top of the left panel, the same everywhere.
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
 | Items | placed items (not pentagrams) | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
 | Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the templates or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
-| Portals | holes, ladders, portals, floor traps | Select, Place, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it). The map draws the selected portal's line ("Also draw the way back" adds the return). A portal counts as leading back when the way goes round through further rooms; the form lists the steps. Place: a recipe (hole and ladder, magic portal pair, disguised floor tile and ladder, object pair, floor trap and wall portal, one way) with a template for each end | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back. Place: click for the first end, click again for where it leads; both ends are made leading to each other in one undo step |
+| Portals | holes, ladders, portals, floor traps | Select, Place, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it). The map draws the selected portal's line ("Also draw the way back" adds the return). A portal counts as leading back when the way goes round through further rooms; the form lists the steps. "Add a new portal..." picks the recipe (hole and ladder, magic portal pair, disguised floor tile and ladder, object pair, floor trap and wall portal, one way) and each end; Place then puts them down | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back. Place: click for the first end, click again for where it leads; both ends are made leading to each other in one undo step |
 | Spawners | skulls, graves, crystals, spider webs, green balls, the prisoner | Select, Place, Rectangle select | the spawners by kind, what each calls up (by name), filter, only the ones with a problem; templates | the kind's own fields: character template picked by name, group, most alive, mine walls that must stand (type or "Pick" on the map; red where none stands), the item a huge skull needs. "Add a new spawner..." walks through type, look (existing or new sprite) and name, what it spawns and settings, then makes a template to place. A new mine skull starts with no walls and a new crystal with a group of its own. Graves, webs, green balls and crystals can name what they spawn; webs and green balls also their guard count and pace. On the map: where a huge skull's creature appears, the mine walls of a skull |
 | Loot | flowers, mushrooms and chests that give one item, chests that pick one at random, gold and personal chests, silver candles, water pots, the sword stone | Select, Place, Rectangle select | the item givers by kind, what each gives (by name), filter, only the ones with a problem; templates | the kind's own fields: the item it gives, a treasure chest's list to pick from, gold, the item a water pot needs, mine walls that must stand for a flower or chest to come back (type or "Pick"); below it every prize with its chance |
 | Poles | the experience poles | Select, Place | the poles by bit with their experience and place, filter, only the ones with a problem; New pole | name, average experience, the bit it is remembered by (and "Give it a free bit" when another pole shares it), what a player gets. New pole: click the map, it gets the next free bit and a name made from it |

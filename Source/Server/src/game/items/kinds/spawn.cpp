@@ -36,6 +36,21 @@ class SpawnKind final : public ItemKind {
 
 } // namespace
 
+int chosen_spawn_template(Item it)
+{
+    int picks[IDD_CHOICE_LAST - IDD_CHOICE1ST + 1];
+    int count = 0;
+
+    for (int n = IDD_CHOICE1ST; n <= IDD_CHOICE_LAST; n++) {
+        const int t = (int)it->data[n];
+
+        if (t > 0 && t < MAXTCHARS && CharTemplate(t)->used != USE_EMPTY) {
+            picks[count++] = t;
+        }
+    }
+    return count ? picks[RANDOM(count)] : 0;
+}
+
 int SpawnKind::use(Character c, Item it) const
 {
     int in2, temp;
@@ -135,7 +150,8 @@ int GraveKind::use(Character c, Item it) const
         return 1;
     }
 
-    cc = Npc::spawn(CT_UNDEAD, 0).nr();
+    const int chosen = chosen_spawn_template(it);
+    cc = Npc::spawn(chosen ? chosen : CT_UNDEAD, 0).nr();
     if (!Character(cc).place_near(it->x, it->y)) {
         Character(cc).destroy_items();
         Character(cc)->used = USE_EMPTY;
@@ -359,7 +375,8 @@ static int use_crystal_sub(Item it)
 
     xlog("Randoms: smallest base is %d with %d (miss=%d)", sbase, tmp, miss);
 
-    tmp = temps[RANDOM(6)];
+    const int chosen = chosen_spawn_template(it);
+    tmp = chosen ? chosen : temps[RANDOM(6)];
 
     Character monster = Character::create(tmp, 0);
     if (!monster.place_near(it->x, it->y)) {

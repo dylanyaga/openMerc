@@ -3385,6 +3385,14 @@ TEST_CASE("spawners: each kind names its slots as the server uses them; position
     CHECK(spawned_templates(web) == std::vector<int>{CT_SPIDER1ST, CT_SPIDER1ST + 1, CT_SPIDER1ST + 2});
     CHECK(spawned_templates(ball) == std::vector<int>{CT_GREENLING1ST + 2});
     CHECK(spawned_templates(skull) == std::vector<int>{324});
+    /* named templates replace the built-in ones, on the kinds where the server has built-in ones */
+    set_chosen_templates(web, {7, 9});
+    CHECK(chosen_templates(web) == std::vector<int>{7, 9});
+    CHECK(spawned_templates(web) == std::vector<int>{7, 9});
+    set_chosen_templates(web, {});
+    CHECK(spawned_templates(web).front() == CT_SPIDER1ST);
+    set_item_slot(skull, CHOICE_FIRST_SLOT, 9); /* a mine skull's slot 4 is a mine wall, not a template */
+    CHECK(chosen_templates(skull).empty());
     CHECK(mine_wall_tiles(skull).size() == 2);
     CHECK(mine_wall_tiles(grave).empty());
 }

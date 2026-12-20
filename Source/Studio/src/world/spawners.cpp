@@ -39,20 +39,20 @@ const SpawnSlot BALL_SLOTS[] = {{0, "kind: which greenling", SlotKind::Kind},
 
 const SpawnerKind KINDS[] = {
         {driver::SPAWN, "Skulls and candles", "calls up a character when it is used (it may ask for an item)",
-         Appears::AtTemplate, SLOTS(SPAWN_SLOTS), -1},
+         Appears::AtTemplate, SLOTS(SPAWN_SLOTS), -1, false},
         {driver::SKULL, "Mine skulls",
          "keeps a group of characters alive next to it while its mine walls stand, up to a number", Appears::NextToItem,
-         SLOTS(SKULL_SLOTS), 3},
+         SLOTS(SKULL_SLOTS), 3, false},
         {driver::GRAVE, "Graves", "spawns an undead next to it, and another once that one is dead", Appears::NextToItem,
-         SLOTS(GRAVE_SLOTS), -1},
+         SLOTS(GRAVE_SLOTS), -1, true},
         {driver::CRYSTAL, "Green crystals", "keeps a number of random dungeon monsters of its group alive",
-         Appears::NextToItem, SLOTS(CRYSTAL_SLOTS), -1},
+         Appears::NextToItem, SLOTS(CRYSTAL_SLOTS), -1, true},
         {driver::PRISONER, "Prisoners", "creates a character when it is used", Appears::NextToItem,
-         SLOTS(PRISONER_SLOTS), -1},
+         SLOTS(PRISONER_SLOTS), -1, false},
         {driver::SPIDERWEB, "Spider webs", "keeps up to three spiders around it", Appears::NextToItem, SLOTS(WEB_SLOTS),
-         -1},
+         -1, true},
         {driver::GREENBALL, "Green balls", "keeps up to three greenlings of its kind around it", Appears::NextToItem,
-         SLOTS(BALL_SLOTS), -1},
+         SLOTS(BALL_SLOTS), -1, true},
 };
 
 } // namespace
@@ -83,8 +83,36 @@ std::pair<int, int> decode_position(int stored)
     return {stored % MAP_SIZE, stored / MAP_SIZE};
 }
 
+std::vector<int> chosen_templates(const TomlTable &item)
+{
+    const SpawnerKind *k = spawner_kind((int)table_int(item, "driver"));
+    std::vector<int> out;
+
+    if (!k || !k->choices) {
+        return out;
+    }
+    for (int i = 0; i < CHOICE_SLOTS; i++) {
+        const int v = (int)item_slot(item, (size_t)(CHOICE_FIRST_SLOT + i));
+
+        if (v > 0) {
+            out.push_back(v);
+        }
+    }
+    return out;
+}
+
+void set_chosen_templates(TomlTable &item, const std::vector<int> &numbers)
+{
+    for (int i = 0; i < CHOICE_SLOTS; i++) {
+        set_item_slot(item, (size_t)(CHOICE_FIRST_SLOT + i), i < (int)numbers.size() ? numbers[(size_t)i] : 0);
+    }
+}
+
 std::vector<int> spawned_templates(const TomlTable &item)
 {
+    if (const std::vector<int> chosen = chosen_templates(item); !chosen.empty()) {
+        return chosen;
+    }
     switch (table_int(item, "driver")) {
     case driver::SPAWN:
         return {(int)item_slot(item, 2)};
@@ -185,6 +213,11 @@ std::vector<std::string> spawner_problems(const MapData &map, const TomlTable &i
             if (!found) {
                 out.push_back("no item template " + std::to_string(item_slot(item, (size_t)s.slot)));
             }
+        }
+    }
+    for (int nr : chosen_templates(item)) {
+        if (!char_template(map, nr)) {
+            out.push_back("no character template " + std::to_string(nr));
         }
     }
     if (k->driver == driver::SKULL) {

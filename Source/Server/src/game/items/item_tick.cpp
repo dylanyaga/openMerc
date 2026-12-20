@@ -379,9 +379,14 @@ void Nest::tick(int in) const
     }
 }
 
-const Nest spider_web{.odds = 60, .creature = [](Item) -> int { return CT_SPIDER1ST + RANDOM(3); }};
-const Nest green_ball{.odds = 20,
-                      .creature = [](Item nest) -> int { return CT_GREENLING1ST + GreenBallData(nest).kind(); }};
+const Nest spider_web{.odds = 60, .creature = [](Item nest) -> int {
+                          const int chosen = chosen_spawn_template(nest);
+                          return chosen ? chosen : CT_SPIDER1ST + RANDOM(3);
+                      }};
+const Nest green_ball{.odds = 20, .creature = [](Item nest) -> int {
+                          const int chosen = chosen_spawn_template(nest);
+                          return chosen ? chosen : CT_GREENLING1ST + GreenBallData(nest).kind();
+                      }};
 
 } // namespace
 

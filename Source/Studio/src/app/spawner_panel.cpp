@@ -247,6 +247,48 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
             }
             ImGui::PopID();
         }
+        if (kind->choices) {
+            std::vector<int> picks = chosen_templates(ui.form);
+            int remove = -1;
+
+            ImGui::Spacing();
+            ImGui::TextUnformatted("What it spawns (one of these, at random)");
+            if (picks.empty()) {
+                ImGui::TextDisabled("built in:");
+                for (int nr : spawned_templates(ui.form)) {
+                    const Npc *n = char_template(map, nr);
+
+                    ImGui::TextDisabled("  %s (%d)", n ? n->name.c_str() : "?", nr);
+                }
+                if (spawned_templates(ui.form).empty()) {
+                    ImGui::TextDisabled("  the server's own random monsters");
+                }
+            }
+            for (size_t c = 0; c < picks.size(); c++) {
+                ImGui::PushID(2000 + (int)c);
+                if (pick_template("##choice", char_entries(map), picks[c], "")) {
+                    set_chosen_templates(ui.form, picks);
+                    apply();
+                }
+                if (ImGui::SmallButton("Remove")) {
+                    remove = (int)c;
+                }
+                ImGui::PopID();
+            }
+            if (remove >= 0) {
+                picks.erase(picks.begin() + remove);
+                set_chosen_templates(ui.form, picks);
+                apply();
+            }
+            int added = 0;
+
+            if ((int)picks.size() < CHOICE_SLOTS &&
+                pick_template("##addchoice", char_entries(map), added, "add a template...") && added) {
+                picks.push_back(added);
+                set_chosen_templates(ui.form, picks);
+                apply();
+            }
+        }
         if (kind->position_slot >= 0) {
             std::vector<std::pair<int, int>> walls = mine_wall_tiles(ui.form);
             int remove = -1;

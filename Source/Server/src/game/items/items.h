@@ -32,5 +32,7 @@ int create_special_item(int temp);
 
 /* (from the old funcs.h) */
 int sub_door_driver(Item door);
+/* one of the character templates a spawner was given in its choice slots, or 0: it keeps the built-in ones */
+int chosen_spawn_template(Item spawner);
 
 #endif

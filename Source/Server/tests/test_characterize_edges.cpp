@@ -28,6 +28,9 @@
 #include "app/game.h"
 
 #include "characterize.h"
+#include "game/items/item_data.h"
+#include "game/items/items.h"
+#include "game/items/kinds/item_kind.h"
 
 namespace {
 
@@ -282,4 +285,34 @@ TEST_CASE("wear: a worn item that steps down updates the character, a held one d
             it->used = USE_EMPTY;
         }
     }
+}
+
+TEST_CASE("spawners: the templates named in the choice slots replace the built-in ones")
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+    Item grave = Item::create(IT_BLANK);
+    REQUIRE(grave);
+    grave->driver = IDR_GRAVE;
+    CHECK(chosen_spawn_template(grave) == 0);
+    grave->data[IDD_CHOICE1ST] = MAXTCHARS; /* no such template: left out */
+    CHECK(chosen_spawn_template(grave) == 0);
+    grave->data[IDD_CHOICE_LAST] = CT_SPIDER1ST;
+    CHECK(chosen_spawn_template(grave) == CT_SPIDER1ST);
+
+    int m = 0;
+    for (int x = 100; x < MAPX - 100 && !m; x++) {
+        if (free_tile(x + 300 * MAPX)) {
+            m = x + 300 * MAPX;
+        }
+    }
+    REQUIRE(m);
+    grave->x = (short)(m % MAPX);
+    grave->y = (short)(m / MAPX);
+    world.map[m].it = grave.nr();
+    item_kind(IDR_GRAVE).use(Character(0), grave);
+    const int made = (int)GraveData(grave).spawned();
+    REQUIRE(made);
+    CHECK(world.chars[made].temp == CT_SPIDER1ST);
 }

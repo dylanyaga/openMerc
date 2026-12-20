@@ -50,7 +50,11 @@ struct SpawnerKind {
     const SpawnSlot *slots;
     int slot_count;
     int position_slot; /* first of the slots that hold mine wall positions (to slot 9), -1 = none */
+    bool choices;      /* the server picks what appears by itself unless the choice slots name templates */
 };
+
+/* the slots that name the templates a kind with `choices` picks from (the server's IDD_CHOICE1ST to IDD_CHOICE_LAST) */
+inline constexpr int CHOICE_FIRST_SLOT = 4, CHOICE_SLOTS = 5;
 
 /* every kind, in the order the list shows them */
 const SpawnerKind *spawner_kinds(int &count);
@@ -60,6 +64,9 @@ const SpawnerKind *spawner_kind(int driver);
 int encode_position(int x, int y);
 std::pair<int, int> decode_position(int stored);
 
+/* the templates named in the choice slots (empty: the built-in ones, or a kind without them) */
+std::vector<int> chosen_templates(const TomlTable &item);
+void set_chosen_templates(TomlTable &item, const std::vector<int> &numbers);
 /* the character template numbers the spawner calls up (it picks one of them at random when there are several) */
 std::vector<int> spawned_templates(const TomlTable &item);
 /* the mine wall tiles a skull needs standing, from its position slots (up to the first 0) */

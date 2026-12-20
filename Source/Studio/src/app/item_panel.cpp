@@ -624,7 +624,6 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const M
         const std::string label =
                 std::string(group_title(g)) + " (" + std::to_string(mine.size()) + ")###" + group_title(g);
 
-        ImGui::SetNextItemOpen(group_starts_open(g), ImGuiCond_Once);
         if (!ImGui::CollapsingHeader(label.c_str())) {
             continue;
         }

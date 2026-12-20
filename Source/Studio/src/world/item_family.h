@@ -34,7 +34,7 @@ enum class ItemFamily {
 
 /* the item drivers (Server/src/core/itemdrivers.h) the families are made of */
 namespace driver {
-inline constexpr int CREATEITEM = 1, STONESWORD = 5, WATERPOT = 30, TREASURECHEST = 42, PERSONALCHEST = 53,
+inline constexpr int CREATEITEM = 1, DOOR = 2, STONESWORD = 5, WATERPOT = 30, TREASURECHEST = 42, PERSONALCHEST = 53,
                      ATTACKTRIGGER = 54, GOLDCHEST = 59, CRYSTAL = 9, TELEPORT = 6, LABYRINTH = 15, LADDER = 16,
                      SPAWN = 21, SKULL = 27, GRAVE = 29, PENTAGRAM = 33, LAB13GATE1 = 36, LAB13GATE2 = 38,
                      SPIDERWEB = 43, SEYANPORTAL = 45, TELEPORT3 = 46, ARENAGATE = 47, PRISONER = 50, GREENBALL = 56,

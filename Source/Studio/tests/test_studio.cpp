@@ -3127,6 +3127,31 @@ TEST_CASE("portals on the real map: holes find their ladders, floor tiles their 
     }
 }
 
+TEST_CASE("portals on the real map: a way back round through further rooms counts")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    const std::vector<Link> links = portal_links(map);
+    bool seen = false;
+
+    for (const Link &l : links) {
+        const PlacedItem &p = map.items[(size_t)l.item];
+
+        const bool one_kind = l.returns.empty() || l.round.empty();
+
+        CHECK(one_kind);
+        if (p.x == 368 && p.y == 233) { /* Gargoyle's Nest: nothing where it lands leads straight back */
+            seen = true;
+            CHECK(l.returns.empty());
+            CHECK_FALSE(l.round.empty());
+            CHECK(l.problem == LinkProblem::None);
+        }
+    }
+    CHECK(seen);
+}
+
 TEST_CASE("portals: a landing tile is free, next to the place asked for, and never the place itself")
 {
     MapData map;
@@ -4009,8 +4034,6 @@ TEST_CASE("every character and item field is in a group of its own kind's form, 
     CHECK(field_group(RecordKind::Character, "npc_say_something") == FieldGroup::Speech);
     CHECK(field_group(RecordKind::Character, "state_talked_to") == FieldGroup::State);
     CHECK(std::string(group_title(FieldGroup::Identity)) == "Identity");
-    CHECK(group_starts_open(FieldGroup::Identity));
-    CHECK_FALSE(group_starts_open(FieldGroup::Stats));
     /* each form lists every group once, Other last */
     for (RecordKind k : {RecordKind::Item, RecordKind::Character}) {
         const auto &order = group_order(k);

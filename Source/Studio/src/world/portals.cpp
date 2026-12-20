@@ -117,6 +117,108 @@ bool tile_blocks(const MapData &map, int x, int y)
     return it >= 0 && (table_int(map.items[(size_t)it].table, "flags") & IF_MOVEBLOCK_BIT);
 }
 
+namespace {
+
+/* the links whose portal can be walked to from (x, y): a fill over free tiles and doors, within WALK_RADIUS */
+std::vector<int> in_walking_reach(const MapData &map, const std::vector<int> &link_of_item, int x, int y)
+{
+    constexpr int side = 2 * WALK_RADIUS + 1;
+    std::vector<char> seen(side * side, 0), found;
+    std::vector<std::pair<int, int>> todo = {{x, y}};
+    std::vector<int> out;
+
+    seen[WALK_RADIUS * side + WALK_RADIUS] = 1;
+    while (!todo.empty()) {
+        const auto [cx, cy] = todo.back();
+
+        todo.pop_back();
+        /* a portal is used from the tile next to it, diagonals too */
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                const int item = MapData::inside(cx + dx, cy + dy) ? map.item_at(cx + dx, cy + dy) : -1;
+                const int link = item >= 0 ? link_of_item[(size_t)item] : -1;
+
+                if (link >= 0 && std::find(out.begin(), out.end(), link) == out.end()) {
+                    out.push_back(link);
+                }
+            }
+        }
+        for (const auto &[dx, dy] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            const int nx = cx + dx, ny = cy + dy;
+
+            if (std::abs(nx - x) > WALK_RADIUS || std::abs(ny - y) > WALK_RADIUS || !MapData::inside(nx, ny)) {
+                continue;
+            }
+            char &was = seen[(size_t)((ny - y + WALK_RADIUS) * side + nx - x + WALK_RADIUS)];
+            const int item = map.item_at(nx, ny);
+            const bool door = item >= 0 && table_int(map.items[(size_t)item].table, "driver") == driver::DOOR;
+
+            if (!was && !(map.at(nx, ny).flags & 1u) && (door || !tile_blocks(map, nx, ny))) {
+                was = 1;
+                todo.push_back({nx, ny});
+            }
+        }
+    }
+    return out;
+}
+
+/* fills `round` for every link without a portal that leads straight back: the shortest chain of portals, each
+   walked to from where the one before landed, that ends where the link's own portal can be walked to */
+void find_ways_round(const MapData &map, std::vector<Link> &links)
+{
+    std::vector<int> link_of_item(map.items.size(), -1);
+    std::vector<std::vector<int>> reach(links.size());
+    std::vector<char> known(links.size(), 0);
+
+    for (size_t i = 0; i < links.size(); i++) {
+        link_of_item[(size_t)links[i].item] = (int)i;
+    }
+    auto reach_of = [&](int i) -> const std::vector<int> & {
+        if (!known[(size_t)i]) {
+            const Destination &d = links[(size_t)i].dest;
+
+            known[(size_t)i] = 1;
+            if (d.editable() && MapData::inside(d.x, d.y)) {
+                reach[(size_t)i] = in_walking_reach(map, link_of_item, d.x, d.y);
+            }
+        }
+        return reach[(size_t)i];
+    };
+    for (size_t start = 0; start < links.size(); start++) {
+        Link &l = links[start];
+
+        if (!l.returns.empty() || !l.dest.editable() || l.problem != LinkProblem::None) {
+            continue;
+        }
+        std::vector<int> from(links.size(), -1), queue = {(int)start};
+        int last = -1;
+
+        from[start] = (int)start;
+        for (size_t q = 0; q < queue.size() && last < 0; q++) {
+            const int at = queue[q];
+
+            for (int next : reach_of(at)) {
+                if (from[(size_t)next] >= 0) {
+                    continue;
+                }
+                from[(size_t)next] = at;
+                queue.push_back(next);
+                const std::vector<int> &there = reach_of(next);
+
+                if (std::find(there.begin(), there.end(), (int)start) != there.end()) {
+                    last = next;
+                    break;
+                }
+            }
+        }
+        for (int at = last; at >= 0 && at != (int)start; at = from[(size_t)at]) {
+            l.round.insert(l.round.begin(), links[(size_t)at].item);
+        }
+    }
+}
+
+} // namespace
+
 std::vector<Link> portal_links(const MapData &map)
 {
     std::vector<Link> out;
@@ -159,6 +261,7 @@ std::vector<Link> portal_links(const MapData &map)
             }
         }
     }
+    find_ways_round(map, out);
     for (Link &l : out) {
         const TomlTable &t = map.items[(size_t)l.item].table;
         const int64_t drv = table_int(t, "driver");
@@ -186,7 +289,7 @@ std::vector<Link> portal_links(const MapData &map)
         } else {
             l.group = LinkGroup::Portal;
         }
-        if (l.problem == LinkProblem::None && l.returns.empty() && !l.partners.empty()) {
+        if (l.problem == LinkProblem::None && l.returns.empty() && l.round.empty() && !l.partners.empty()) {
             l.problem = LinkProblem::NoReturn;
         }
     }

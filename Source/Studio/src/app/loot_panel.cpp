@@ -135,8 +135,10 @@ void loot_list(Editor &ed, const MapData &map, ItemUi &ui, LootUi &loot)
         sort_rows_by_name(map.items, rows);
         const std::string title = std::string(kinds[k].name) + " (" + std::to_string(rows.size()) + ")";
 
-        ImGui::SetNextItemOpen(!want.empty() || rows.size() <= 12, ImGuiCond_Once);
-        if (!ImGui::CollapsingHeader(title.c_str())) {
+        if (!want.empty()) {
+            ImGui::SetNextItemOpen(true);
+        }
+        if (!ImGui::CollapsingHeader((title + "###" + kinds[k].name).c_str())) {
             continue;
         }
         if (ImGui::IsItemHovered()) {

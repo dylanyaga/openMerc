@@ -93,6 +93,7 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
     ImGui::InputTextWithHint("##portalfilter", "filter by name, number, place or destination", ui.filter,
                              sizeof(ui.filter));
     ImGui::Checkbox("Only links with a problem", &portals.problems_only);
+    ImGui::Checkbox("Also draw the way back", &portals.show_back);
     ImGui::TextDisabled("Alt+click a portal: go to where it leads. Alt+click where it leads: go to the portal.");
     const std::string want = lower_text(ui.filter);
     int problems = 0;
@@ -128,9 +129,10 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
         });
         const std::string title = std::string(link_group_name((LinkGroup)g)) + " (" + std::to_string(rows.size()) + ")";
 
-        ImGui::SetNextItemOpen(!want.empty() || (chosen && (int)chosen->group == g) || rows.size() <= 30,
-                               ImGuiCond_Once);
-        if (!ImGui::CollapsingHeader(title.c_str())) {
+        if (!want.empty() || (chosen && (int)chosen->group == g && portals.opened_for != chosen->item)) {
+            ImGui::SetNextItemOpen(true);
+        }
+        if (!ImGui::CollapsingHeader((title + "###group" + std::to_string(g)).c_str())) {
             continue;
         }
         for (const Link *l : rows) {
@@ -158,6 +160,7 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
             ImGui::PopID();
         }
     }
+    portals.opened_for = chosen ? chosen->item : -1;
     ImGui::EndChild();
 }
 
@@ -359,9 +362,23 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
             char label[200];
 
             snprintf(label, sizeof(label), "%s  (%d,%d)  %s##p%d", o.name.c_str(), o.x, o.y,
-                     back ? "leads back" : "no way back", partner);
+                     back ? "leads back" : "does not lead back", partner);
             if (ImGui::Selectable(label)) {
                 ui.selected = partner;
+                ui.go_to = true;
+            }
+        }
+    }
+    if (link && !link->round.empty()) {
+        ImGui::Spacing();
+        ImGui::TextUnformatted("The way back, taken in turn");
+        for (int step : link->round) {
+            const PlacedItem &o = map.items[(size_t)step];
+            char label[200];
+
+            snprintf(label, sizeof(label), "%s  (%d,%d)##r%d", o.name.c_str(), o.x, o.y, step);
+            if (ImGui::Selectable(label)) {
+                ui.selected = step;
                 ui.go_to = true;
             }
         }
@@ -378,7 +395,8 @@ void portal_overlay(const MapData &map, const PortalUi &portals, int selected_it
 {
     view.wires.clear();
     view.rings.clear();
-    /* only the selected portal draws its line (and the ones that lead back to it): every link at once is a tangle */
+    /* only the selected portal draws its line (and, when asked, those of its way back): every link at once is a tangle */
+    const Link *picked = selected_item >= 0 ? link_of(portals, selected_item) : nullptr;
     for (const Link &l : portals.links) {
         const PlacedItem &p = map.items[(size_t)l.item];
         const bool chosen = l.item == selected_item;
@@ -395,13 +413,11 @@ void portal_overlay(const MapData &map, const PortalUi &portals, int selected_it
             continue;
         }
         view.tags.push_back({p.x, p.y, p.name, 230, 230, 230});
-        bool back = false; /* it leads back to the selected portal */
+        const auto holds = [&](const std::vector<int> &v) {
+            return std::find(v.begin(), v.end(), l.item) != v.end();
+        };
+        const bool back = portals.show_back && picked && (holds(picked->returns) || holds(picked->round));
 
-        if (selected_item >= 0 && !chosen) {
-            const PlacedItem &s = map.items[(size_t)selected_item];
-
-            back = std::abs(l.dest.x - s.x) <= PAIR_RADIUS && std::abs(l.dest.y - s.y) <= PAIR_RADIUS;
-        }
         if (!chosen && !back) {
             continue;
         }

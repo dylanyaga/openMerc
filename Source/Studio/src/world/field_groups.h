@@ -43,7 +43,5 @@ FieldGroup field_group(RecordKind kind, const std::string &key);
 /* the groups a kind's form shows, in order (Other last) */
 const std::vector<FieldGroup> &group_order(RecordKind kind);
 const char *group_title(FieldGroup g);
-/* whether the form starts with the group open */
-bool group_starts_open(FieldGroup g);
 
 #endif

@@ -59,7 +59,7 @@ enum class LinkProblem {
     None,
     OffMap,  /* leads to 0,0 or off the map */
     Blocked, /* the tile it leads to blocks the way and so does everything round it: nobody can arrive */
-    NoReturn /* another portal stands there, but it does not lead back (several tiles may share one way back) */
+    NoReturn /* another portal stands there, but none leads back, neither straight away nor round through further rooms */
 };
 
 struct Link {
@@ -67,12 +67,15 @@ struct Link {
     Destination dest;
     std::vector<int> partners; /* the portals standing near where it leads */
     std::vector<int> returns;  /* ... of those, the ones that lead back near it */
+    std::vector<int> round;    /* with no `returns`: the portals to take in turn after arriving to get back */
     LinkGroup group = LinkGroup::OneWay;
     LinkProblem problem = LinkProblem::None;
 };
 
 /* how near, in tiles, a portal's destination has to be to another portal for the two to be a pair */
 inline constexpr int PAIR_RADIUS = 3;
+/* how far, in tiles, a player is followed on foot from where a portal lands to the next portal of a way round */
+inline constexpr int WALK_RADIUS = 24;
 
 /* every portal on the map with where it leads (in item order) */
 std::vector<Link> portal_links(const MapData &map);

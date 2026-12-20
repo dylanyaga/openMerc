@@ -271,8 +271,3 @@ const char *group_title(FieldGroup g)
     }
     return "Other";
 }
-
-bool group_starts_open(FieldGroup g)
-{
-    return g == FieldGroup::Identity;
-}

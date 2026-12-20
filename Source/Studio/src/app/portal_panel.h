@@ -26,6 +26,8 @@ struct PortalUi {
     bool problems_only = false;  /* the list shows only links with something wrong */
     bool picking = false;        /* the next click on the map sets where the selected portal leads */
     int jump_cycle = 0;          /* Alt+click on a place several portals lead to: which of them is next */
+    bool show_back = false;      /* draw the way back of the selected portal too */
+    int opened_for = -1;         /* the selected portal whose group the list has opened */
     bool go_destination = false; /* the form asked for the camera to go to where the selected portal leads */
     /* the guided creation (the Place tool): the recipe, a template for each end (indices into map.item_templates) and
        whether the first click is made (the first end stands at first_x, first_y until the second click says where

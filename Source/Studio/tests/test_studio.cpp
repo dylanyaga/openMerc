@@ -1847,7 +1847,7 @@ TEST_CASE("a zone file reads into a zone and writes back byte for byte")
 
     REQUIRE(toml_parse("name = \"x\"\neffects = [[\"hail\", 5]]\n", bad, err));
     CHECK_FALSE(zone_from_toml(bad, 3, z, err));
-    CHECK(err == "effects: each is [\"kind\", strength] with a known kind (fog, clouds, rain, snow, ash)");
+    CHECK(err == "effects: each is [\"kind\", strength] with a known kind (fog, clouds, rain, snow, ash, dust)");
     REQUIRE(toml_parse("name = \"x\"\nindoors = 1\n", bad, err));
     REQUIRE(zone_from_toml(bad, 3, z, err));
     CHECK(z.indoors);

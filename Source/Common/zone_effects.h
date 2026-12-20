@@ -28,6 +28,7 @@ enum ZoneEffectKind {
     ZE_SNOW = 5,      /* snow falling */
     ZE_SNOWCOVER = 6, /* how deep the snow lies (white ground, caps on things): a state, not content */
     ZE_ASH = 7,       /* burning ash rising: glowing embers that cool to grey as they climb */
+    ZE_DUST = 8,      /* diamond dust: tiny ice crystals glinting in still air */
     ZE_KINDS          /* one past the last: the size of a table by kind */
 };
 

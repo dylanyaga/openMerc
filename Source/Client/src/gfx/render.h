@@ -218,6 +218,17 @@ class Renderer {
         (void)xoff;
         (void)yoff;
     }
+    /* diamond dust glinting in the air over the world drawn so far: strength is how thick it hangs over each tile
+       (0..255; the other arguments as fog's). Only the GPU renderer draws it. */
+    virtual void glints(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
+                        int xoff, int yoff)
+    {
+        (void)strength;
+        (void)light;
+        (void)sheltered;
+        (void)xoff;
+        (void)yoff;
+    }
     /* snow lying on the ground drawn so far: depth is how deep it lies at each tile (0..255; the other arguments
        as fog's); patches at first, then a white blanket. Only the GPU renderer draws it. */
     virtual void snow_ground(const unsigned char *depth, const unsigned char *light, const unsigned char *sheltered,

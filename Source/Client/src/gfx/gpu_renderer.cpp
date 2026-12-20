@@ -1704,6 +1704,12 @@ void GpuRenderer::embers(const unsigned char *strength, const unsigned char *lig
     weather_grid(ash_map, strength, light, sheltered, xoff, yoff, (1u << 19) | (1u << 26));
 }
 
+void GpuRenderer::glints(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
+                         int xoff, int yoff)
+{
+    weather_grid(dust_map, strength, light, sheltered, xoff, yoff, (1u << 19) | (1u << 27));
+}
+
 void GpuRenderer::snow_ground(const unsigned char *depth, const unsigned char *light, const unsigned char *sheltered,
                               int xoff, int yoff)
 {

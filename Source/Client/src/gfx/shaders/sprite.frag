@@ -595,6 +595,62 @@ vec4 embers()
     return e;
 }
 
+// Diamond dust (GpuRenderer::glints): green holds how thick it hangs over each tile, blue the shelter. Ice crystals
+// hang in still air: each is one pixel in a cell of the world's pixels that drifts a pixel or two and glints now and
+// then, the flash growing a little cross of light that fades again. The wind does not move it.
+vec4 dust_at(vec2 pw, vec2 size_tiles)
+{
+    const vec2 cell_size = vec2(15.0, 11.0);
+    vec2 pp = floor(pw);
+    vec4 best = vec4(0.0);
+    for (int layer = 0; layer < 2; layer++) {
+        vec2 base = floor(pw / cell_size) + float(layer) * 101.0;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                vec2 cell = base + vec2(float(dx), float(dy));
+                vec2 src = (cell - float(layer) * 101.0 + 0.1 + 0.8 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * cell_size;
+                vec2 a2 = vec2((src.x / 16.0 + src.y / 8.0) * 0.5, (src.x / 16.0 - src.y / 8.0) * 0.5);
+                vec2 lt = a2 - vec2(g.world_x, g.world_y);
+                if (lt.x < 0.0 || lt.y < 0.0 || lt.x >= size_tiles.x || lt.y >= size_tiles.y) {
+                    continue;
+                }
+                vec4 d = texelFetch(tex, ivec2(floor(lt)), 0);
+                if (hash(cell + 3.0) >= 0.7 * d.g || d.b > 0.5) {
+                    continue;
+                }
+                float ph = hash(cell + 7.0) * 6.28;
+                float slow = 0.15 + 0.25 * hash(cell + 19.0);
+                vec2 drift = 2.0 * vec2(sin(g.time * slow + ph), cos(g.time * slow * 0.8 + ph * 1.3));
+                vec2 sp = floor(src + drift);
+                // a glint: a short bright flash now and then, each crystal at its own pace
+                float rate = 0.5 + 0.7 * hash(cell + 23.0);
+                float flash = pow(max(sin(g.time * rate + ph * 3.0), 0.0), 14.0);
+                float arm = floor(flash * 3.0);
+                vec2 o = abs(pp - sp);
+                float a = 0.0;
+                if (o.x < 0.5 && o.y < 0.5) {
+                    a = 0.3 + 0.7 * flash;
+                } else if (arm >= 1.0 && ((o.y < 0.5 && o.x <= arm) || (o.x < 0.5 && o.y <= arm))) {
+                    a = flash * (1.0 - (max(o.x, o.y) - 1.0) / (arm + 1.0)) * 0.8;
+                }
+                if (a > best.a) {
+                    best = vec4(mix(vec3(0.72, 0.86, 1.0), vec3(1.0), flash), a);
+                }
+            }
+        }
+    }
+    return best;
+}
+
+vec4 glints()
+{
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 tiles = v_uv * size;
+    vec2 a2 = tiles + vec2(g.world_x, g.world_y);
+    vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
+    return dust_at(pw, size);
+}
+
 // Snow lying on the ground (GpuRenderer::snow_ground): green holds how deep it lies. It starts as patches where a
 // noise over the ground is high (the north sides first, if you like), spreads and joins as the cover grows and ends as
 // an even white blanket; a little blue shadow where it is thin, speckled so it does not look flat.
@@ -800,6 +856,10 @@ void main()
     }
     if ((v_fx & 524288u) != 0u && (v_fx & 16777216u) != 0u) { // bits 19 and 24: snow falling
         out_col = snowfall();
+        return;
+    }
+    if ((v_fx & 524288u) != 0u && (v_fx & 134217728u) != 0u) { // bits 19 and 27: diamond dust
+        out_col = glints();
         return;
     }
     if ((v_fx & 524288u) != 0u && (v_fx & 67108864u) != 0u && (v_fx & 65536u) == 0u) { // bits 19 and 26: rising embers

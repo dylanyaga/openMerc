@@ -1,6 +1,8 @@
 # openMerc Update News
 
 ## 2026.12.20
+* A new weather effect, diamond dust: tiny ice crystals hang in the still air of a zone and glint now and
+  then (with the default graphics, not the software mode). Zones list it as "dust".
 * Every spell has its own picture now (with the default graphics, not the software mode), and the old
   coloured glow is gone from the default graphics altogether. Protect, Bless, Enhance, Magic Shield,
   Light and Guardian Angel surround whoever receives them with a glowing outline in their own colour

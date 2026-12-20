@@ -41,6 +41,7 @@ struct DrawItem {
         Splash,     /* the rings where the rain lands (xoff, yoff): after the floors, before the objects */
         Puddles,    /* puddles(the world's wetness, xoff, yoff): on the ground, before the rings and the objects */
         Snow,       /* snow(the world's snow, xoff, yoff): last, the flakes falling over everything */
+        Dust,       /* glints(the world's dust, xoff, yoff): last, the ice crystals glinting in the air */
         Ash,        /* embers(the world's ash, xoff, yoff): last, the embers rising over everything */
         SnowGround, /* snow_ground(the world's snow cover, xoff, yoff): on the ground, before the objects */
         Mask, /* view_mask(xoff, yoff, the world's area): the margin tiles' picture cut away; not moved between ticks */

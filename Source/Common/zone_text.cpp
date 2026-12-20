@@ -139,7 +139,7 @@ bool zone_from_toml(const TomlTable &t, int id, Zone &z, std::string &err)
                            : 0;
 
         if (!kind) {
-            why = "effects: each is [\"kind\", strength] with a known kind (fog, clouds, rain, snow, ash)";
+            why = "effects: each is [\"kind\", strength] with a known kind (fog, clouds, rain, snow, ash, dust)";
         } else if (row.array[1].type != TomlValue::Type::integer || row.array[1].integer < 0 ||
                    row.array[1].integer > 100) {
             why = "effects: the strength is a number from 0 to 100";

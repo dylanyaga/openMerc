@@ -444,6 +444,29 @@ TEST_CASE("draw list: the world is zoomed while it is drawn, and only then")
     CHECK(r.zooms[1] == 1.0f);
 }
 
+TEST_CASE("draw list: diamond dust is drawn over a zone with dust, only outdoors unless the zone allows it")
+{
+    DrawList l, none;
+    cmap *t = fresh_map();
+    std::array<unsigned char, ZE_KINDS> dust = {};
+
+    dust[ZE_DUST] = 70;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 5;
+        t[n].flags |= ROOFED;
+    }
+    client().world.zones.set(5, dust);
+    client().world.dust.update(client().world.map, client().world.zones);
+    gather_world(none, 1);
+    CHECK(count(none, DrawItem::Dust) == 0);
+
+    client().world.zones.set(5, dust, true);
+    client().world.dust.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+    CHECK(count(l, DrawItem::Dust) == 1);
+}
+
 TEST_CASE("draw list: rising ash is drawn last over a zone with ash, indoors only where the zone allows it")
 {
     DrawList l, none;

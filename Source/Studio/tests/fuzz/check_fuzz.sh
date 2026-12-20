@@ -13,6 +13,11 @@
 set -u
 secs=$1 bin=$2 dir=$3
 status=0
+# the fuzzers' scratch folders: here, not in /tmp, and gone afterwards
+export TMPDIR="$PWD/$dir/tmp"
+case $dir in /*) TMPDIR="$dir/tmp" ;; esac
+rm -rf "$TMPDIR"
+mkdir -p "$TMPDIR"
 for target in pack content; do
 	mkdir -p "$dir/corpus/$target"
 	seeds="$dir/seeds/$target"
@@ -25,4 +30,5 @@ for target in pack content; do
 		status=1
 	fi
 done
+rm -rf "$TMPDIR"
 exit $status

@@ -672,7 +672,7 @@ TEST_CASE("characterize: populate's skills and lights")
     game().populator.init_lights();
     fold_records(d, world.map);
     fold_log(d, file);
-    CHECK(d.h == 1205180616247867526ULL);
+    CHECK(d.h == 3784471125775918408ULL);
 }
 
 TEST_CASE("characterize: the time of day and the moon")

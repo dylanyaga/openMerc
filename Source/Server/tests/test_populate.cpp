@@ -168,3 +168,21 @@ TEST_CASE("remove: the players and their items stay, the NPCs and loose items go
         CHECK(timers.count(t) == 1);
     }
 }
+
+TEST_CASE("init_lights: the light of who stands on the map is in it, as items' light is")
+{
+    OpenWorld w;
+    const int cn = first_npc();
+
+    REQUIRE(cn != 0);
+    const int x = world.chars[cn].x, y = world.chars[cn].y, m = x + y * MAPX;
+
+    world.map[m].ch = cn;
+    world.chars[cn].light = 0;
+    game().populator.init_lights();
+    const int dark = world.map[m].light;
+
+    world.chars[cn].light = 200;
+    game().populator.init_lights();
+    CHECK(world.map[m].light == dark + 200);
+}

@@ -12,6 +12,8 @@
 #   make        builds build/linux/openmerc-studio
 #   make run    builds and starts it
 #   make test   unit tests (doctest) and check-format
+#   make test-deep   the tests and every workspace under ASan + UBSan, then the
+#                    fuzzers (needs clang; before a push or a milestone)
 # Windows: MinGW-w64 g++ cross-compile (64-bit)
 #   make PLATFORM=windows        builds build/windows/openmerc-studio.exe and
 #                                SDL3.dll beside it; the first run downloads
@@ -75,7 +77,7 @@ all: $(PROGRAM)
 
 $(PROGRAM): $(APP_OBJS) $(CORE_OBJS) $(IMGUI_OBJS)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS)
+	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 	cp -u res/openmerc-studio-256.png $(dir $@)openmerc-studio.png
 ifeq ($(PLATFORM),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(dir $@)
@@ -98,7 +100,7 @@ $(SDL_STAMP): $(SDL_TGZ)
 
 $(BUILD)/imgui/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
-	$(CXX) -std=gnu++20 -O2 -g -w -I$(IMGUI) $(SDL_CFLAGS) -c -o $@ $<
+	$(CXX) -std=gnu++20 -O2 -g -w -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS) -c -o $@ $<
 
 # the item drivers' names and data slot meanings, from the server's itemdrivers.h (as the server's admin app gets them)
 $(BUILD)/gen/driver_info.inc: ../Server/src/core/itemdrivers.h ../Common/driver_info.py
@@ -141,10 +143,32 @@ $(BUILD)/tests/%.o: tests/%.cpp | $(PLAT_DEPS)
 
 $(TESTBIN): $(TEST_OBJS) $(CORE_OBJS)
 	@mkdir -p $(dir $@)
-	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS)
+	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 
 test: $(TESTBIN) check-format
 	$(TESTBIN)
+
+# ---- the deep tests (Linux): sanitizer builds in folders of their own, never in build/linux ----
+SAN_FLAGS  = -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+SAN_ENV    = UBSAN_OPTIONS=print_stacktrace=1
+SAN_DIR    = build/san
+FUZZ_DIR   = build/fuzz
+DEEP_FUZZ ?= 120
+
+test-deep:
+	$(MAKE) PLATFORM=linux BUILD=$(SAN_DIR)/obj PROGRAM=$(SAN_DIR)/openmerc-studio \
+		EXTRA_CXXFLAGS="$(SAN_FLAGS)" EXTRA_LDFLAGS="$(SAN_FLAGS)" $(SAN_DIR)/openmerc-studio $(SAN_DIR)/obj/run-tests
+	$(SAN_ENV) $(SAN_DIR)/obj/run-tests
+	$(SAN_ENV) ASAN_OPTIONS=detect_leaks=0 tests/screens.sh $(SAN_DIR)/openmerc-studio $(SAN_DIR)/screens
+	$(MAKE) PLATFORM=linux CXX=clang++ BUILD=$(FUZZ_DIR)/obj EXTRA_CXXFLAGS="-fsanitize=fuzzer-no-link $(SAN_FLAGS)" \
+		$(FUZZ_DIR)/fuzz_pack $(FUZZ_DIR)/fuzz_content
+	python3 -I tests/fuzz/make_seeds.py $(FUZZ_DIR)/seeds/pack ../Server/content
+	$(SAN_ENV) tests/fuzz/check_fuzz.sh $(DEEP_FUZZ) $(FUZZ_DIR) $(FUZZ_DIR)
+	@echo "test-deep: all passed"
+
+$(FUZZ_DIR)/fuzz_%: tests/fuzz/fuzz_%.cpp $(CORE_OBJS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -fsanitize=fuzzer -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS)
 
 FORMAT_FILES = $(shell find src tests -name '*.cpp' -o -name '*.h' | sort)
 format:
@@ -157,4 +181,4 @@ clean:
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all deps run install-desktop test format check-format clean
+.PHONY: all deps run install-desktop test test-deep format check-format clean

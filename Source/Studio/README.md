@@ -43,6 +43,9 @@ Windows (built on Linux with MinGW; the first build downloads the SDL3 files):
 
 `--content DIR` and `--gfx DIR` point it at other folders. `--at X,Y --zoom Z --screenshot FILE.png` draws one picture
 and quits. `make test` runs the unit tests.
+`make test-deep` runs them and opens every workspace with AddressSanitizer and
+UndefinedBehaviorSanitizer, then fuzzes the file readers (needs clang; about
+ten minutes; without a display the screens are skipped).
 
 ## A first session
 

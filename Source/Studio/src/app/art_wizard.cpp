@@ -48,7 +48,7 @@ void SDLCALL dialog_done(void *, const char *const *list, int)
 
 const ObjectAnim *wizard_anim(int kind)
 {
-    return kind >= 2 && kind != WIZARD_CHARACTER ? &object_anims()[(size_t)(kind - 1)] : nullptr;
+    return kind >= 2 && kind < WIZARD_CHARACTER ? &object_anims()[(size_t)(kind - 1)] : nullptr;
 }
 
 /* how many pictures the kind needs; an animation with lowered pictures may also be given them all */
@@ -61,6 +61,12 @@ int frames_needed(int kind)
 
 std::string needed_text(int kind)
 {
+    if (kind == WIZARD_GROUND) {
+        return "one picture for each tile, 32 x 32 (a wider one is scaled down)";
+    }
+    if (kind == WIZARD_WALL) {
+        return "one picture for each wall or tree";
+    }
     const ObjectAnim *a = wizard_anim(kind);
     const int n = frames_needed(kind);
 
@@ -89,7 +95,10 @@ bool character(const ArtWizard &w)
 /* whether enough was read to go on: a character may lack pictures until the check */
 bool have_pictures(const ArtWizard &w)
 {
-    return character(w) ? !w.read.empty() : right_count(w.kind, w.read.size());
+    if (w.kind == WIZARD_WALL) {
+        return !w.read.empty() && (!w.paired || w.read.size() % 2 == 0);
+    }
+    return character(w) || w.kind == WIZARD_GROUND ? !w.read.empty() : right_count(w.kind, w.read.size());
 }
 
 void drop_read(ArtWizard &w)
@@ -158,7 +167,10 @@ void read_source(ArtWizard &w)
         w.read = read_sheet(w.path, w.cols, w.rows, err);
         break;
     case ArtSource::Pack:
-        w.read = read_pack(w.path, w.pack_first, frames_needed(w.kind), err);
+        w.read = read_pack(w.path, w.pack_first,
+                           w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL ? std::clamp(w.pack_count, 1, 400)
+                                                                            : frames_needed(w.kind),
+                           err);
         break;
     }
     w.note = err;
@@ -186,7 +198,20 @@ void refit(ArtWizard &w, SDL_Renderer *renderer)
         nudge.push_back(at == w.nudges.end() ? SDL_Point{0, 0} : at->second);
     }
     w.note.clear();
-    w.fitted = fit_frames(w.read, w.fit, NEW_SPRITE_SIZE_MAX, w.note, &nudge);
+    if (w.kind == WIZARD_GROUND) {
+        w.fitted = floor_tiles(w.read, w.fit, w.note);
+    } else {
+        w.fitted = fit_frames(w.read, w.fit, NEW_SPRITE_SIZE_MAX, w.note, &nudge);
+    }
+    if (w.kind == WIZARD_WALL && !w.paired) { /* each wall is followed by its lowered picture, cut from it */
+        std::vector<SDL_Surface *> both;
+
+        for (SDL_Surface *s : w.fitted) {
+            both.push_back(s);
+            both.push_back(lowered(s, w.keep));
+        }
+        w.fitted = both;
+    }
     if (a && a->step == 2 && w.fitted.size() == (size_t)a->frames) {
         std::vector<SDL_Surface *> both;
 
@@ -227,9 +252,13 @@ void kind_step(ArtWizard &w)
 
         choice((int)i + 1, name.c_str(), needed_text((int)i + 1).c_str());
     }
+    choice(WIZARD_GROUND, "Ground tiles",
+           "The map's background: grass, floors, paths. One tile or many, cut to the game's diamond.");
+    choice(WIZARD_WALL, "Walls and trees",
+           "The map's foreground: each with a lowered picture, shown when walls are hidden.");
     choice(WIZARD_CHARACTER, "A character",
            "A person or monster with all its animations: 392 pictures, named by their number after the first.");
-    if (w.kind == WIZARD_CHARACTER) {
+    if (w.kind == WIZARD_CHARACTER || w.kind == WIZARD_WALL) {
         w.fit.trim = false; /* each picture keeps its own place, or a swung sword would move the body */
     } else if (w.kind >= 0) {
         w.fit.trim = true;
@@ -330,6 +359,10 @@ void source_step(ArtWizard &w, SDL_Window *window)
         ImGui::SetNextItemWidth(110);
         ImGui::InputInt(character(w) ? "the character's first picture number" : "first picture number in the pack",
                         &w.pack_first, 0);
+        if (w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL) {
+            ImGui::SetNextItemWidth(110);
+            ImGui::InputInt("how many pictures", &w.pack_count, 0);
+        }
         break;
     }
     if (w.source == ArtSource::Sheet || w.source == ArtSource::Pack) {
@@ -338,6 +371,10 @@ void source_step(ArtWizard &w, SDL_Window *window)
             read_source(w);
         }
         ImGui::EndDisabled();
+    }
+    if (w.kind == WIZARD_WALL &&
+        ImGui::Checkbox("Every second picture is the lowered one of the picture before", &w.paired)) {
+        w.stale = true;
     }
     if (character(w) && !w.read.empty()) {
         ImGui::Spacing();
@@ -380,8 +417,40 @@ const Sprite *playing(const ArtWizard &w)
     return &w.shown[std::min(at, w.shown.size() - 1)];
 }
 
+/* ground tiles only need their background taken out: the diamond is the game's */
+void ground_step(ArtWizard &w, const ArtWizardEnv &env)
+{
+    bool changed = ImGui::Checkbox("Remove a flat background colour", &w.fit.key);
+
+    if (w.fit.key) {
+        ImGui::SetNextItemWidth(200);
+        changed |= ImGui::SliderInt("how close a colour counts", &w.fit.tolerance, 0, 128);
+        ImGui::TextDisabled("The background is magenta.");
+    }
+    if (changed || w.stale) {
+        refit(w, env.renderer);
+    }
+    ImGui::TextWrapped("The ground is covered with the new tile%s, to show where the edges meet.",
+                       w.shown.size() == 1 ? "" : "s");
+    StageScene scene = env.scene;
+
+    for (const Sprite &s : w.shown) {
+        scene.mix.push_back(&s);
+    }
+    ImGui::SetNextItemWidth(200);
+    ImGui::SliderFloat("zoom", &w.zoom, 1, 4, "%.0fx");
+    art_stage(scene, ImVec2(ImGui::GetContentRegionAvail().x, 360), w.zoom);
+    if (!w.shown.empty()) {
+        ImGui::TextDisabled("%d tile%s", (int)w.shown.size(), w.shown.size() == 1 ? "" : "s");
+    }
+}
+
 void fit_step(ArtWizard &w, const ArtWizardEnv &env)
 {
+    if (w.kind == WIZARD_GROUND) {
+        ground_step(w, env);
+        return;
+    }
     const ObjectAnim *a = wizard_anim(w.kind);
     bool changed = false;
 
@@ -417,6 +486,10 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
         ImGui::SetNextItemWidth(200);
         changed |= ImGui::SliderInt("height when walls are hidden", &w.keep, 4, 64);
     }
+    if (w.kind == WIZARD_WALL && !w.paired) {
+        ImGui::SetNextItemWidth(200);
+        changed |= ImGui::SliderInt("height when walls are hidden", &w.keep, 4, 64);
+    }
     /* 392 pictures are too many to fit again at every step of a slider */
     if (changed && character(w)) {
         w.stale = true;
@@ -428,6 +501,19 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
     StageScene scene = env.scene;
 
     scene.thing = playing(w);
+    if (w.kind == WIZARD_WALL && !w.shown.empty()) {
+        const int walls = (int)w.shown.size() / 2;
+
+        ImGui::Checkbox("Walls hidden", &w.hidden);
+        if (walls > 1) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(200);
+            ImGui::SliderInt("which wall", &w.shown_one, 0, walls - 1);
+        }
+        w.shown_one = std::clamp(w.shown_one, 0, walls - 1);
+        scene.thing = &w.shown[(size_t)(w.shown_one * 2 + w.hidden)];
+        scene.row = true;
+    }
     ImGui::SetNextItemWidth(200);
     ImGui::SliderFloat("zoom", &w.zoom, 1, 4, "%.0fx");
     art_stage(scene, ImVec2(ImGui::GetContentRegionAvail().x, 300), w.zoom);
@@ -605,7 +691,10 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         ImGui::Spacing();
         ImGui::TextWrapped("\"Add\" writes %d picture%s to the game's graphics folder. After that, \"Use it\" makes %s "
                            "out of it.",
-                           (int)w.fitted.size(), w.fitted.size() == 1 ? "" : "s", is_character ? "an NPC" : "an item");
+                           (int)w.fitted.size(), w.fitted.size() == 1 ? "" : "s",
+                           is_character                                       ? "an NPC"
+                           : w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL ? "a brush"
+                                                                              : "an item");
         if (is_character && w.offsets.size() < character_offsets().size()) {
             ImGui::TextColored(ImVec4(1, 0.6f, 0.4f, 1), "%d of the 392 pictures are missing.",
                                (int)(character_offsets().size() - w.offsets.size()));
@@ -634,6 +723,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
 
         art.name = w.name;
         art.status = a ? a->status : w.kind == 1 ? ART_PAIR : 0;
+        art.kind = w.kind == WIZARD_GROUND ? ArtKind::Floor : w.kind == WIZARD_WALL ? ArtKind::Wall : ArtKind::Object;
         std::map<int, SDL_Surface *> by_offset;
 
         for (size_t i = 0; i < w.offsets.size() && i < w.fitted.size(); i++) {

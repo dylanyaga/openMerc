@@ -87,13 +87,24 @@ Finishing makes a reusable template; then you click the map to place one (Esc st
 
 The **Art** workspace takes new pictures into the game. *Add new art...* asks four things:
 
-1. **What it is**: a still object, an object with two states (off and on), or an animation of 2, 4, 5, 8 or 64 frames.
+1. **What it is**: a still object, an object with two states (off and on), or an animation of 2, 4, 5, 8 or 64 frames; ground tiles; walls and trees; or a character.
 2. **The pictures**: PNG files (several at once, taken in the order of their names), a folder, one sheet cut into
    equal cells, or another client's graphics pack and the number of the first picture.
 3. **How they fit**: remove a flat background colour, cut off the empty edges and stand it on the tile, scale it to a
    height, nudge it. The preview shows it on the ground beside a character. All frames of an animation are fitted
    together, so it does not jitter. Sizes are rounded up to whole 32 pixel blocks, which the game needs.
 4. **A name**, used in Studio.
+
+**Ground tiles** (the Background) are 32 x 32, or 32 x 16 for the diamond alone; a wider picture is scaled down.
+Everything outside the game's diamond is cut away. Add one or many at once (a sheet is handy); the preview covers the
+ground with them so you can see where the edges meet.
+
+**Walls and trees** (the Foreground) each come with a lowered picture, drawn when walls are hidden: cut from the
+picture at the height you choose, or your own (tick *every second picture is the lowered one*). New walls keep their
+placing unless you ask for the edges to be cut off. A wall only blocks, and is only lowered, on tiles with the sight
+and move flags: paint those in the Flags workspace.
+
+*Paint with it in the Terrain Builder* takes a new tile or wall into the brush; they also lead that tab's sprite grid.
 
 **A character** is a person or monster with every animation: 392 pictures. In file names the last number says which
 picture it is, counted from the character's first: 0 to 447, with gaps (`000.png`, `walk_066.png`). Names numbered as

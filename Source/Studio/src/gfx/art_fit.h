@@ -44,6 +44,9 @@ SDL_Surface *pad_to_blocks(SDL_Surface *pic);
 /* a ground tile: 32 x 32 with everything outside the game's diamond in the lower half made clear (a new surface;
    nullptr with err when the picture is not 32 x 32 or 32 x 16) */
 SDL_Surface *floor_tile(SDL_Surface *pic, std::string &err);
+/* ground tiles from the pictures: the background made clear (opt.key), a picture that is not 32 wide scaled to it,
+   then floor_tile. New surfaces; empty with err. */
+std::vector<SDL_Surface *> floor_tiles(const std::vector<SDL_Surface *> &pics, const FitOptions &opt, std::string &err);
 /* the lower `keep` pixels of a picture on the same canvas width: a wall's lowered picture (a new surface) */
 SDL_Surface *lowered(SDL_Surface *pic, int keep);
 /* frees every surface and empties the list */

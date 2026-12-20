@@ -16,6 +16,7 @@
 #ifndef STUDIO_ART_STAGE_H
 #define STUDIO_ART_STAGE_H
 
+#include <vector>
 #include "gfx/sprite_store.h"
 #include "imgui.h"
 
@@ -23,6 +24,8 @@ struct StageScene {
     const Sprite *ground = nullptr; /* a background tile's picture */
     const Sprite *person = nullptr; /* drawn one tile beside the thing */
     const Sprite *thing = nullptr;
+    std::vector<const Sprite *> mix; /* new ground tiles: they cover the ground instead, mixed */
+    bool row = false;                /* the thing three times in a line, to see how walls join */
 };
 
 /* draws the scene into a box of this size at the cursor, `zoom` times the game's size */

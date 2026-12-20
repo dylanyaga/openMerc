@@ -391,6 +391,7 @@ int main(int argc, char **argv)
         panels.everything = kinds.not_character(files.all());
         home_tile(map, home_x, home_y);
         npc_wizard_ui.library = &art;
+        panels.art = &art;
         ArtUi art_ui;
         /* what the Art workspace works with: the ground and the character its preview shows come from the game */
         auto art_env = [&]() {
@@ -967,6 +968,7 @@ int main(int argc, char **argv)
             bool save_pressed = false;
             /* the Art workspace asked for a new item or NPC with its picture: where to go (Art = nowhere) */
             Workspace use_it = Workspace::Art;
+            Art brush_art; /* ... and the ground or wall the Terrain Builder's brush takes */
             const int armed_before = item_ui.armed, npc_armed_before = npc_ui.armed;
 
             /* the workspace rail */
@@ -1215,7 +1217,10 @@ int main(int argc, char **argv)
                 }
                 case Workspace::Art:
                     if (const Art *use = art_details(art_ui, art_env())) { /* the item wizard, with this picture */
-                        if (use->kind == ArtKind::Character) {
+                        if (use->kind == ArtKind::Floor || use->kind == ArtKind::Wall) {
+                            brush_art = *use;
+                            use_it = Workspace::Terrain;
+                        } else if (use->kind == ArtKind::Character) {
                             npc_wizard_ui.next = use->first;
                             npc_wizard_ui.frame.start();
                             use_it = Workspace::Npcs;
@@ -1308,6 +1313,16 @@ int main(int argc, char **argv)
             ImGui::End();
             if (use_it != Workspace::Art) {
                 enter(use_it);
+            }
+            if (use_it == Workspace::Terrain) {
+                const bool wall = brush_art.kind == ArtKind::Wall;
+
+                world_layer = wall ? WorldLayer::Fsprite : WorldLayer::Floor;
+                brush.layer = wall ? Layer::Fsprite : Layer::Floor;
+                brush.use_layer(brush.layer);
+                brush.sprite = brush_art.first;
+                brush.tool = Tool::Pencil;
+                panels.scroll_to = brush_art.first;
             }
 
             /* the panels' inner edges are grips: drag to resize, double-click for the default width */

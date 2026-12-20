@@ -244,6 +244,37 @@ SDL_Surface *floor_tile(SDL_Surface *pic, std::string &err)
     return out;
 }
 
+std::vector<SDL_Surface *> floor_tiles(const std::vector<SDL_Surface *> &pics, const FitOptions &opt, std::string &err)
+{
+    std::vector<SDL_Surface *> out;
+
+    for (SDL_Surface *p : pics) {
+        SDL_Surface *c = SDL_ConvertSurface(p, SDL_PIXELFORMAT_RGBA32);
+
+        if (c && opt.key) {
+            key_out(c, opt);
+        }
+        if (c && c->w != ART_BLOCK) {
+            SDL_Surface *sized = scaled(c, (double)ART_BLOCK / c->w);
+
+            SDL_DestroySurface(c);
+            c = sized;
+        }
+        SDL_Surface *tile = c ? floor_tile(c, err) : nullptr;
+
+        SDL_DestroySurface(c);
+        if (!tile) {
+            if (err.empty()) {
+                err = SDL_GetError();
+            }
+            free_frames(out);
+            break;
+        }
+        out.push_back(tile);
+    }
+    return out;
+}
+
 SDL_Surface *lowered(SDL_Surface *pic, int keep)
 {
     SDL_Surface *c = SDL_ConvertSurface(pic, SDL_PIXELFORMAT_RGBA32);

@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/art_library.h"
+#include <algorithm>
 
 #include <filesystem>
 #include <fstream>
@@ -167,6 +168,36 @@ std::vector<std::string> art_uses(const MapData &map, const Art &art)
     for (const Npc &n : map.npcs) {
         if (draws(n.table)) {
             out.push_back("character " + std::to_string(n.number) + "  " + n.name);
+        }
+    }
+    return out;
+}
+
+std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const std::vector<int> &used,
+                                 const std::vector<int> &spare)
+{
+    std::vector<int> out;
+    const ArtKind mine = foreground ? ArtKind::Wall : ArtKind::Floor;
+
+    for (size_t i = art.entries.size(); i-- > 0;) {
+        const Art &a = art.entries[i];
+
+        for (int k = 0; a.kind == mine && k < a.count; k += foreground ? 2 : 1) {
+            out.push_back(a.first + k);
+        }
+    }
+    const std::vector<int> added = out;
+
+    for (const int nr : used) {
+        if (std::find(added.begin(), added.end(), nr) == added.end()) {
+            out.push_back(nr);
+        }
+    }
+    for (const int nr : spare) {
+        const Art *a = art.at(nr);
+
+        if (!a || (a->kind != ArtKind::Floor && a->kind != ArtKind::Wall)) {
+            out.push_back(nr);
         }
     }
     return out;

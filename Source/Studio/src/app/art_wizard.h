@@ -32,14 +32,19 @@ enum class ArtSource {
 };
 
 constexpr int WIZARD_CHARACTER = 100; /* ArtWizard::kind */
+constexpr int WIZARD_GROUND = 101;
+constexpr int WIZARD_WALL = 102;
 
 struct ArtWizard {
     Wizard frame;
-    int kind = -1; /* 0 still, 1 pair, 2 + n = object_anims()[1 + n], or WIZARD_CHARACTER */
+    int kind = -1; /* 0 still, 1 pair, 2 + n = object_anims()[1 + n], or one of the above */
     ArtSource source = ArtSource::Files;
     std::vector<std::string> files; /* chosen PNGs */
     char path[512] = {};            /* the folder, sheet or pack */
-    int cols = 4, rows = 1, pack_first = 1;
+    int cols = 4, rows = 1, pack_first = 1, pack_count = 1;
+    bool paired = false;                     /* walls: every second picture is the lowered one */
+    int shown_one = 0;                       /* walls: which one the preview shows */
+    bool hidden = false;                     /* walls: the preview shows the lowered picture */
     std::vector<SDL_Surface *> read, fitted; /* the pictures as read, and as they will be saved */
     std::vector<Sprite> shown;               /* textures of `fitted` */
     FitOptions fit;

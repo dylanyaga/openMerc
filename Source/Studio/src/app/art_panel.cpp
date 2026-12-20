@@ -115,6 +115,12 @@ std::string what_it_is(const Art &a)
     if (a.kind == ArtKind::Character) {
         return "character";
     }
+    if (a.kind == ArtKind::Floor) {
+        return a.count == 1 ? "ground tile" : std::to_string(a.count) + " ground tiles";
+    }
+    if (a.kind == ArtKind::Wall) {
+        return a.count == 2 ? "wall or tree" : std::to_string(a.count / 2) + " walls or trees";
+    }
     if (a.status == ART_PAIR) {
         return "object with two states";
     }
@@ -182,7 +188,25 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
     const ObjectAnim *anim = a->status > 0 ? object_anim(a->status) : nullptr;
     int nr = a->first;
 
-    if (a->status == ART_PAIR) {
+    if (a->kind == ArtKind::Floor) {
+        for (int i = 0; i < a->count; i++) {
+            if (const Sprite *s = env.store->get(a->first + i)) {
+                scene.mix.push_back(s);
+            }
+        }
+        nr = 0;
+    } else if (a->kind == ArtKind::Wall) {
+        ImGui::Checkbox("Walls hidden", &ui.hidden);
+        ImGui::SameLine();
+        if (a->count > 2) {
+            ImGui::SetNextItemWidth(160);
+            ImGui::SliderInt("which wall", &ui.wall, 0, a->count / 2 - 1);
+            ImGui::SameLine();
+        }
+        ui.wall = std::clamp(ui.wall, 0, std::max(a->count / 2 - 1, 0));
+        nr += ui.wall * 2 + ui.hidden;
+        scene.row = true;
+    } else if (a->status == ART_PAIR) {
         ImGui::Checkbox("In use", &ui.in_use);
         ImGui::SameLine();
         nr += ui.in_use;
@@ -196,7 +220,7 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
     }
     ImGui::SetNextItemWidth(200);
     ImGui::SliderFloat("zoom", &ui.zoom, 1, 6, "%.0fx");
-    scene.thing = env.store->get(nr);
+    scene.thing = nr ? env.store->get(nr) : nullptr;
     art_stage(scene, ImGui::GetContentRegionAvail(), ui.zoom);
 }
 
@@ -232,9 +256,15 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::Text("Sprite numbers %d to %d", a->first, a->first + a->count - 1);
     }
     ImGui::Spacing();
-    if (ImGui::Button(a->kind == ArtKind::Character ? "Use it for a new NPC..." : "Use it in a new item...",
+    if (ImGui::Button(a->kind == ArtKind::Character ? "Use it for a new NPC..."
+                      : a->kind == ArtKind::Object  ? "Use it in a new item..."
+                                                    : "Paint with it in the Terrain Builder",
                       ImVec2(-1, 0))) {
         use = a;
+    }
+    if (a->kind == ArtKind::Wall) {
+        ImGui::TextWrapped("A wall is lowered by Hide walls, and blocks, only on tiles with the sight and move flags: "
+                           "paint those in the Flags workspace.");
     }
     ImGui::Spacing();
     ImGui::SeparatorText("Used by");

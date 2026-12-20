@@ -2545,6 +2545,42 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     CHECK(files.next_block(CHARACTER_BLOCK) == 64464);
 }
 
+TEST_CASE("ground tiles from pictures of any width, keyed and cut to the diamond")
+{
+    std::string err;
+    SDL_Surface *big = blank(64, 64), *odd = blank(32, 40);
+    FitOptions opt;
+
+    paint(big, 0, 0, 64, 64, 255, 0, 255);
+    paint(big, 0, 32, 64, 32, 40, 120, 40);
+    opt.key = true;
+    std::vector<SDL_Surface *> out = floor_tiles({big, big}, opt, err);
+
+    REQUIRE(out.size() == 2);
+    CHECK(out[0]->w == 32);
+    CHECK(out[0]->h == 32);
+    CHECK(alpha_at(out[0], 16, 24));
+    CHECK_FALSE(alpha_at(out[0], 0, 17));
+    free_frames(out);
+    CHECK(floor_tiles({big, odd}, opt, err).empty()); /* all or none */
+    CHECK_FALSE(err.empty());
+    SDL_DestroySurface(big);
+    SDL_DestroySurface(odd);
+}
+
+TEST_CASE("the Terrain Builder's grid leads with the added ground or walls")
+{
+    ArtLibrary art;
+
+    art.entries.push_back({"Moss", ArtKind::Floor, 40000, 2, 0});
+    art.entries.push_back({"Brick", ArtKind::Wall, 40010, 4, 0});
+    art.entries.push_back({"Lamp", ArtKind::Object, 40020, 1, 0});
+    const std::vector<int> spare = {40000, 40001, 40010, 40011, 40012, 40013, 40020};
+
+    CHECK(terrain_sprites(art, false, {1008, 40001}, spare) == std::vector<int>{40000, 40001, 1008, 40020});
+    CHECK(terrain_sprites(art, true, {500}, spare) == std::vector<int>{40010, 40012, 500, 40020});
+}
+
 TEST_CASE("a character's files are matched by the last number in their names")
 {
     std::string err;

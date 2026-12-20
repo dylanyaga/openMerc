@@ -49,6 +49,11 @@ struct ArtLibrary {
     const Art *at(int nr) const;
 };
 
+/* the Terrain Builder's grid for one tab: the added ground tiles (or walls) first, newest first, then what the map
+   uses, then the unused numbers. Lowered pictures and the other tab's art are not offered as unused. */
+std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const std::vector<int> &used,
+                                 const std::vector<int> &spare);
+
 struct MapData;
 /* what draws one of the asset's pictures: tiles, placed items, item templates, characters; empty = nothing does */
 std::vector<std::string> art_uses(const MapData &map, const Art &art);

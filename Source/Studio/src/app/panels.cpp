@@ -373,10 +373,13 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     std::vector<int> numbers;
 
     if (!state.every_sprite) {
+        static const ArtLibrary none;
+        std::vector<int> used;
+
         for (const SpriteUse &u : fsprite ? state.fsprites : state.floors) {
-            numbers.push_back(u.sprite);
+            used.push_back(u.sprite);
         }
-        numbers.insert(numbers.end(), state.spare.begin(), state.spare.end());
+        numbers = terrain_sprites(state.art ? *state.art : none, fsprite, used, state.spare);
     } else {
         for (const int nr : state.everything) { /* not those that only the other tab uses */
             if (ed.sprite_fits(b.layer, nr)) {

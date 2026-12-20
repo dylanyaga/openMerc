@@ -22,6 +22,7 @@
 #include "app/item_panel.h"
 #include "app/item_wizard.h"
 #include "app/workspace.h"
+#include "world/art_library.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
@@ -34,6 +35,7 @@ struct PanelState {
     std::vector<int> spare;                  /* the new (imported) sprites nothing uses yet: they fit both tabs */
     std::vector<int> everything;             /* every sprite but the characters': on request */
     int scroll_to = -1;                      /* a sprite the grid scrolls to (after the eyedropper) */
+    const ArtLibrary *art = nullptr;         /* added ground tiles and walls lead their tab's grid */
     Selection *selection = nullptr;          /* where the picker's "select every tile that uses it" puts its answer */
 };
 

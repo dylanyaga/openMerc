@@ -19,6 +19,7 @@
 #include "testutil.h"
 
 #include <cstring>
+#include <fstream>
 #include <vector>
 
 #include "storage/db/db.h"
@@ -30,6 +31,8 @@
 #include "core/world.h"
 #include "game/world/area.h"
 #include "app/app.h"
+#include "game/items/item_data.h"
+#include "game/items/item_pool.h"
 
 TEST_CASE("toml: the subset we write and read")
 {
@@ -182,6 +185,107 @@ TEST_CASE("content: loading again keeps a spawner's guards")
             }
         }
     });
+}
+
+TEST_CASE("content: tombstones are the world's, not content")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    /* three tombstones made after the dump: one on open ground, one that has taken a content item's number, one
+       that lies where a content item belongs */
+    int plain = 0, number = 0, tile = 0, in_number = 0, in_tile = 0;
+    unsigned int number_at = 0, tile_at = 0;
+    with_world([&] {
+        game().item_pool.init();
+        auto placed = [](Item it) {
+            return it->used == USE_ACTIVE && !it->carried && (it->x || it->y) && it->driver == 0;
+        };
+        for (Item it : Item::all()) {
+            if (placed(it)) {
+                if (!in_number) {
+                    in_number = it.nr();
+                } else {
+                    in_tile = it.nr();
+                    break;
+                }
+            }
+        }
+        REQUIRE(in_tile != 0);
+        auto tomb = [](unsigned int body) {
+            Item t = Item::create(IT_TOMBSTONE);
+            REQUIRE(t);
+            REQUIRE(t->driver == IDR_TOMB);
+            TombData(t).set_body(body);
+            return t;
+        };
+        Item a = tomb(1001);
+        REQUIRE(a.drop_near(512, 512));
+        plain = a.nr();
+
+        /* the content item of this number is gone and a tombstone got the number */
+        const int nx = Item(in_number)->x, ny = Item(in_number)->y;
+        Tile(XY2M(nx, ny))->it = 0;
+        Item(in_number)->used = USE_EMPTY;
+        Item b = tomb(1002);
+        REQUIRE(b.drop_near(600, 600));
+        Item(in_number).rec() = b.rec();
+        Tile(XY2M(b->x, b->y))->it = (unsigned)in_number;
+        number_at = (unsigned)XY2M(b->x, b->y);
+        b->used = USE_EMPTY;
+        number = in_number;
+
+        /* a tombstone lies where the content item was */
+        const int tx = Item(in_tile)->x, ty = Item(in_tile)->y;
+        Tile(XY2M(tx, ty))->it = 0;
+        Item(in_tile)->used = USE_EMPTY;
+        Item c = tomb(1003);
+        REQUIRE(c.drop_at(tx, ty));
+        tile = c.nr();
+        tile_at = (unsigned)XY2M(tx, ty);
+        REQUIRE(tile != number);
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        /* every body's tombstone is still there, on the map */
+        int found[3] = {0, 0, 0};
+        for (Item it : Item::all()) {
+            if (it->used != USE_EMPTY && it->driver == IDR_TOMB) {
+                const unsigned int body = TombData(it).body();
+                if (body >= 1001 && body <= 1003) {
+                    found[body - 1001] = it.nr();
+                    CHECK(Tile(XY2M(it->x, it->y))->it == (unsigned)it.nr());
+                }
+            }
+        }
+        CHECK(found[0] == plain);
+        CHECK(found[1] != 0);
+        CHECK(found[1] != number); /* it gave the number back */
+        CHECK(found[2] == tile);
+        /* and the content items are back in their places */
+        CHECK(Item(in_number)->driver == 0);
+        CHECK(Item(in_number)->used != USE_EMPTY);
+        CHECK(Tile(tile_at)->it == (unsigned)in_tile);
+        CHECK(Tile(number_at)->it == (unsigned)found[1]);
+    });
+    /* a dump writes none of them */
+    REQUIRE(dump() == 0);
+    int tombs = 0;
+    for (const auto &e : fs::directory_iterator("content/items")) {
+        std::ifstream in(e.path());
+        std::string line;
+        while (std::getline(in, line)) {
+            tombs += line == "driver              = 7";
+        }
+    }
+    CHECK(tombs == 0);
+    /* and a file that holds one is refused */
+    std::ofstream("content/items/009999-grave.toml") << "used = 1\ndriver = 7\nx = 700\ny = 700\n";
+    std::string err;
+    CHECK(load(&err) != 0);
+    CHECK(err.find("tombstone is not content") != std::string::npos);
 }
 
 TEST_CASE("content: a carried item in a content file's number moves out of the way")

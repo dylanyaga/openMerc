@@ -39,6 +39,7 @@
 #include "app/app.h"
 #include "storage/storage.h"
 #include "game/world/recipes.h"
+#include "game/items/item_data.h"
 
 namespace fs = std::filesystem;
 
@@ -293,13 +294,27 @@ bool is_placed(int in)
 {
     const struct item &x = game().world.items[in];
 
-    return x.used != USE_EMPTY && x.carried == 0 && (x.x || x.y);
+    /* a tombstone holds a dead character's belongings: it is the world's, never content */
+    return x.used != USE_EMPTY && x.carried == 0 && (x.x || x.y) && x.driver != IDR_TOMB;
 }
 
-/* Item `in` is held by a character: give it a free number that no content file
-   claims and point the holder at the new number. False when it has no holder or
-   no number is free. */
-bool move_carried_item(int in, const std::map<size_t, struct item> &claimed)
+/* A tombstone takes the number `to`: the map points to it there. */
+void renumber_tomb(int in, int to)
+{
+    const struct item &x = game().world.items[in];
+    unsigned int &on_map = game().world.map[(size_t)x.x + (size_t)x.y * MAPX].it;
+
+    if (on_map == (unsigned int)in) {
+        on_map = (unsigned int)to;
+    }
+    Item(to).rec() = Item(in).rec();
+    Item(in).rec() = {};
+}
+
+/* Item `in` is held by a character or is a tombstone: give it a free number
+   that no content file claims and point the holder (the map) at the new number.
+   False when it is neither or no number is free. */
+bool move_world_item(int in, const std::map<size_t, struct item> &claimed)
 {
     int to = 0;
 
@@ -311,6 +326,10 @@ bool move_carried_item(int in, const std::map<size_t, struct item> &claimed)
     }
     if (!to) {
         return false;
+    }
+    if (Item(in)->driver == IDR_TOMB && !Item(in)->carried) {
+        renumber_tomb(in, to);
+        return true;
     }
     for (Character c : Character::all()) {
         unsigned int *slot = nullptr;
@@ -558,6 +577,8 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
             why = err.c_str();
         } else if (x.used == USE_EMPTY || x.carried || (!x.x && !x.y) || x.x >= MAPX || x.y >= MAPY) {
             why = "a placed item must be in use, not carried, and on the map";
+        } else if (x.driver == IDR_TOMB) {
+            why = "a tombstone is not content (delete the file)";
         } else if (tile_of.count((size_t)x.x + (size_t)x.y * MAPX)) {
             why = "another placed item is on the same tile";
         }
@@ -644,11 +665,11 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         return 1;
     }
     /* a content file's number may be taken by something a character carries
-       (new items fill the free numbers): the carried item moves to a free
-       number outside the files' */
+       (new items fill the free numbers), or by a tombstone: that one moves to a
+       free number outside the files' */
     for (auto &kv : placed) {
         if (Item((int)kv.first)->used != USE_EMPTY && !is_placed((int)kv.first)) {
-            if (!move_carried_item((int)kv.first, placed)) {
+            if (!move_world_item((int)kv.first, placed)) {
                 fprintf(stderr,
                         "merc-server: %s: item %zu is in use elsewhere (not carried by a character); give the file a "
                         "free number\n",
@@ -755,6 +776,24 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         x = kv.second;
         game().world.map[to].it = (unsigned int)kv.first;
         i_changed++;
+    }
+    /* a tombstone where a content item now lies moves to a free spot beside it, and its body with it */
+    for (Item it : Item::all()) {
+        if (it->used == USE_EMPTY || it->driver != IDR_TOMB || it->carried || (!it->x && !it->y)) {
+            continue;
+        }
+        const size_t m = (size_t)it->x + (size_t)it->y * MAPX;
+        if (game().world.map[m].it == (unsigned int)it.nr()) {
+            continue;
+        }
+        if (!it.drop_near(it->x, it->y)) { /* too late to refuse the load: it is nearly done */
+            fprintf(stderr, "merc-server: warning: no free spot beside the tombstone at %d,%d; it stays covered\n",
+                    it->x, it->y);
+            continue;
+        }
+        Character body(TombData(it).body());
+        body->x = it->x;
+        body->y = it->y;
     }
     /* the recipes: the files are the recipes */
     int r_changed = 0;

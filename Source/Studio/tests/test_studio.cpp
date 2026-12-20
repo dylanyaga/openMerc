@@ -54,6 +54,7 @@
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/item_draft.h"
+#include "world/item_types.h"
 #include "world/list_order.h"
 #include "world/field_groups.h"
 #include "world/field_refs.h"
@@ -3427,6 +3428,67 @@ TEST_CASE("add new loot: a draft of every kind, and a treasure chest with its ow
     REQUIRE(placed >= 0);
     CHECK(table_string(map.items[(size_t)placed].table, "name") == "Odd Chest");
     CHECK(pool_templates(map.items[(size_t)placed].table) == std::vector<int>{57});
+}
+
+TEST_CASE("add a new item: every type has templates to start from, and a draft of each can be placed")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const std::vector<std::vector<int>> bases = item_type_bases(map);
+
+    REQUIRE(bases.size() == item_types().size());
+    for (size_t k = 0; k < bases.size(); k++) {
+        const ItemType &type = item_types()[k];
+
+        CAPTURE(type.name);
+        REQUIRE_FALSE(bases[k].empty());
+        for (int i : bases[k]) {
+            CHECK(family_of(map.item_templates[(size_t)i].table) == ItemFamily::Plain);
+        }
+        for (const TypeField &f : type.fields) {
+            CHECK(map.item_schema.index_of(f.key) >= 0);
+        }
+        TomlTable draft = plain_draft(map, bases[k][0]);
+
+        set_draft_text(draft, "Odd Thing", "A thing.");
+        CHECK(plain_problems(map, type, draft).empty());
+        const int made = ed.add_item_template(draft, err);
+
+        REQUIRE(made >= 0);
+        CHECK(ed.add_item(made, 700 + (int)k, 700, err) >= 0);
+    }
+}
+
+TEST_CASE("add a new item: what a draft leaves behind, and a door with a key that is not there")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    const std::vector<std::vector<int>> bases = item_type_bases(map);
+
+    for (size_t k = 0; k < bases.size(); k++) {
+        const ItemType &type = item_types()[k];
+
+        if (std::string(type.name) != "Door") {
+            continue;
+        }
+        TomlTable door = plain_draft(map, bases[k][0]);
+
+        table_set(door, "current_damage", int_value(5));
+        set_item_slot(door, 0, 4000000);
+        CHECK(plain_problems(map, type, door).empty()); /* 65500 and above: no key opens it */
+        set_item_slot(door, 0, 4540);
+        CHECK(plain_problems(map, type, door).size() == 1);
+    }
+    TomlTable used = map.item_templates[(size_t)bases[0][0]].table;
+
+    table_set(used, "current_damage", int_value(5));
+    map.item_templates[(size_t)bases[0][0]].table = used;
+    CHECK_FALSE(table_find(plain_draft(map, bases[0][0]), "current_damage"));
 }
 
 TEST_CASE("guided portals: a bad request changes nothing and says why")

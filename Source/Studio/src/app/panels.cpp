@@ -652,8 +652,12 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     return said;
 }
 
-void items_panel(Editor &ed, const MapData &map, ItemUi &items)
+void items_panel(Editor &ed, const MapData &map, ItemUi &items, ItemWizard &wizard)
 {
+    if (ImGui::Button("Add a new item...", ImVec2(-1, 0))) {
+        wizard.frame.start();
+    }
+    item_wizard(ed, map, items, wizard);
     if (ImGui::RadioButton("Templates", !items.placed)) {
         items.placed = false;
     }

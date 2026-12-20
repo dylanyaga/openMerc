@@ -657,6 +657,26 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const M
 
 } // namespace
 
+bool record_field(const MapData &map, RecordKind kind, const std::string &key, TomlTable &fields,
+                  const SpriteChoice *choice)
+{
+    const Schema &schema = kind == RecordKind::Item ? map.item_schema : map.npc_schema;
+    RefLists refs;
+
+    refs.map = &map;
+    if (!table_find(fields, key)) {
+        table_set(fields, key, schema.zero_for(key));
+        schema.sort(fields);
+    }
+    for (auto &[name, value] : fields) {
+        if (name == key) {
+            return field_widget(key, value, kind == RecordKind::Item ? &item_flag_table() : &char_flag_table(), choice,
+                                kind, fields, &refs);
+        }
+    }
+    return false;
+}
+
 int import_window(const SpriteChoice &choice, bool &open)
 {
     int made = 0;

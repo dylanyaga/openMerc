@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 #include "app/item_panel.h"
+#include "app/item_wizard.h"
 #include "app/workspace.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
@@ -97,7 +98,7 @@ struct ZoneUi {
 };
 /* the chosen zone's form: name, always-on effects, the weather of each season; Apply, Revert, Delete. Returns what to say. */
 std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone);
-void items_panel(Editor &ed, const MapData &map, ItemUi &items);
+void items_panel(Editor &ed, const MapData &map, ItemUi &items, ItemWizard &wizard);
 /* the selected tiles' flags (set or clear for all of them), floor, object, zone, and the items and NPCs; returns what to say */
 std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws);
 

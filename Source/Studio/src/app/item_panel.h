@@ -21,6 +21,7 @@
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
+#include "world/field_labels.h"
 #include "world/template_filter.h"
 
 /* where an item's sprite is chosen from: every sprite but the interface's and the characters' */
@@ -37,6 +38,11 @@ struct SpriteChoice {
 /* a button that opens the sprite chooser (existing sprites, or a new one from a PNG or a graphics pack) for each
    number of the array; true when one changed */
 bool sprite_field(TomlValue &arr, const SpriteChoice &choice);
+
+/* one field of a record with its widget, added (empty) when the table has not got it; true when the user changed
+   it */
+bool record_field(const MapData &map, RecordKind kind, const std::string &key, TomlTable &fields,
+                  const SpriteChoice *choice);
 
 struct ItemUi {
     SpriteChoice choice;

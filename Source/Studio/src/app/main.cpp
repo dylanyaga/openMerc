@@ -262,6 +262,7 @@ int main(int argc, char **argv)
         Editor editor(map);
         PanelState panels;
         ItemUi item_ui;
+        ItemWizard item_wizard_ui;
         PortalUi portal_ui;
         SpawnerUi spawner_ui;
         LootUi loot_ui;
@@ -975,7 +976,7 @@ int main(int argc, char **argv)
                     break;
                 }
                 case Workspace::Items:
-                    items_panel(editor, map, item_ui);
+                    items_panel(editor, map, item_ui, item_wizard_ui);
                     break;
                 case Workspace::Pentagrams:
                     pentagram_list(editor, map, item_ui);

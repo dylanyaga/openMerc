@@ -80,8 +80,108 @@ void set_walls(TomlTable &item, size_t first, const std::vector<std::pair<int, i
 
 } // namespace
 
+bool loot_give_fields(const MapData &map, const LootKind &kind, TomlTable &fields)
+{
+    const std::vector<PickEntry> items = item_entries(map);
+    bool changed = false;
+
+    switch (kind.mode) {
+    case LootMode::Single: {
+        int v = (int)item_slot(fields, 0);
+
+        ImGui::TextUnformatted("gives");
+        if (pick_template("##gives", items, v, "")) {
+            set_item_slot(fields, 0, v);
+            changed = true;
+        }
+        break;
+    }
+    case LootMode::Pool: {
+        std::vector<int> pool = pool_templates(fields);
+        int remove = -1;
+        const auto write = [&]() {
+            for (size_t s = 0; s < ITEM_SLOTS; s++) {
+                set_item_slot(fields, s, s < pool.size() ? pool[s] : 0);
+            }
+            changed = true;
+        };
+
+        ImGui::TextUnformatted("one of these, at random");
+        for (size_t i = 0; i < pool.size(); i++) {
+            ImGui::PushID((int)i);
+            ImGui::SetNextItemWidth(-70);
+            int v = pool[i];
+
+            ImGui::BeginGroup();
+            if (pick_template("##entry", items, v, "")) {
+                pool[i] = v;
+                write();
+            }
+            ImGui::EndGroup();
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Remove")) {
+                remove = (int)i;
+            }
+            ImGui::PopID();
+        }
+        if (remove >= 0) {
+            pool.erase(pool.begin() + remove);
+            write();
+        }
+        if (pool.size() < ITEM_SLOTS && ImGui::SmallButton("Add an item")) {
+            set_item_slot(fields, pool.size(), items.empty() ? 0 : items[0].number);
+            changed = true;
+        }
+        break;
+    }
+    case LootMode::Gold: {
+        int v = (int)item_slot(fields, 0);
+
+        ImGui::TextUnformatted("gold it hands out");
+        ImGui::SetNextItemWidth(110);
+        if (ImGui::InputInt("##gold", &v, 10, 100)) {
+            set_item_slot(fields, 0, std::max(v, 0));
+        }
+        changed = ImGui::IsItemDeactivatedAfterEdit();
+        break;
+    }
+    }
+    return changed;
+}
+
+bool loot_option_fields(const MapData &map, const LootKind &kind, TomlTable &fields)
+{
+    bool changed = false;
+
+    if (kind.needs_slot >= 0) {
+        const std::vector<PickEntry> items = item_entries(map);
+        int v = (int)item_slot(fields, (size_t)kind.needs_slot);
+
+        ImGui::Spacing();
+        ImGui::TextUnformatted("it needs this item in the hand");
+        if (pick_template("##needs", items, v, "none")) {
+            set_item_slot(fields, (size_t)kind.needs_slot, v);
+            changed = true;
+        }
+    }
+    if (kind.personal_slot >= 0) {
+        bool v = item_slot(fields, (size_t)kind.personal_slot) != 0;
+
+        ImGui::Spacing();
+        if (ImGui::Checkbox("The item is bound to whoever takes it", &v)) {
+            set_item_slot(fields, (size_t)kind.personal_slot, v);
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 void loot_list(Editor &ed, const MapData &map, ItemUi &ui, LootUi &loot)
 {
+    if (ImGui::Button("Add new loot...", ImVec2(-1, 0))) {
+        loot.wizard.frame.start();
+    }
+    loot_wizard(ed, map, ui, loot.wizard);
     if (ImGui::RadioButton("Templates", !ui.placed)) {
         ui.placed = false;
     }
@@ -223,90 +323,11 @@ ItemPanelResult loot_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
         ImGui::TextWrapped("%s.", kind->what);
         ImGui::PopStyleColor();
         ImGui::Spacing();
-        const std::vector<PickEntry> items = item_entries(map);
-
-        switch (kind->mode) {
-        case LootMode::Single: {
-            int v = (int)item_slot(ui.form, 0);
-
-            ImGui::TextUnformatted("gives");
-            if (pick_template("##gives", items, v, "")) {
-                set_item_slot(ui.form, 0, v);
-                apply();
-            }
-            break;
+        if (loot_give_fields(map, *kind, ui.form)) {
+            apply();
         }
-        case LootMode::Pool: {
-            std::vector<int> pool = pool_templates(ui.form);
-            int remove = -1;
-
-            ImGui::TextUnformatted("one of these, at random");
-            for (size_t i = 0; i < pool.size(); i++) {
-                ImGui::PushID((int)i);
-                ImGui::SetNextItemWidth(-70);
-                int v = pool[i];
-
-                ImGui::BeginGroup();
-                if (pick_template("##entry", items, v, "")) {
-                    pool[i] = v;
-                    for (size_t s = 0; s < ITEM_SLOTS; s++) {
-                        set_item_slot(ui.form, s, s < pool.size() ? pool[s] : 0);
-                    }
-                    apply();
-                }
-                ImGui::EndGroup();
-                ImGui::SameLine();
-                if (ImGui::SmallButton("Remove")) {
-                    remove = (int)i;
-                }
-                ImGui::PopID();
-            }
-            if (remove >= 0) {
-                pool.erase(pool.begin() + remove);
-                for (size_t s = 0; s < ITEM_SLOTS; s++) {
-                    set_item_slot(ui.form, s, s < pool.size() ? pool[s] : 0);
-                }
-                apply();
-            }
-            if (pool.size() < ITEM_SLOTS && ImGui::SmallButton("Add an item")) {
-                const int first = items.empty() ? 0 : items[0].number;
-
-                set_item_slot(ui.form, pool.size(), first);
-                apply();
-            }
-            break;
-        }
-        case LootMode::Gold: {
-            int v = (int)item_slot(ui.form, 0);
-
-            ImGui::TextUnformatted("gold it hands out");
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputInt("##gold", &v, 10, 100);
-            if (ImGui::IsItemDeactivatedAfterEdit()) {
-                set_item_slot(ui.form, 0, std::max(v, 0));
-                apply();
-            }
-            break;
-        }
-        }
-        if (kind->needs_slot >= 0) {
-            int v = (int)item_slot(ui.form, (size_t)kind->needs_slot);
-
-            ImGui::Spacing();
-            ImGui::TextUnformatted("it needs this item in the hand");
-            if (pick_template("##needs", items, v, "none")) {
-                set_item_slot(ui.form, (size_t)kind->needs_slot, v);
-                apply();
-            }
-        }
-        if (kind->personal_slot >= 0) {
-            bool v = item_slot(ui.form, (size_t)kind->personal_slot) != 0;
-
-            ImGui::Spacing();
-            if (ImGui::Checkbox("The item is bound to whoever takes it", &v)) {
-                set_item_slot(ui.form, (size_t)kind->personal_slot, v);
-                apply();
-            }
+        if (loot_option_fields(map, *kind, ui.form)) {
+            apply();
         }
         if (kind->walls_slot >= 0) {
             std::vector<std::pair<int, int>> walls = loot_walls(ui.form);

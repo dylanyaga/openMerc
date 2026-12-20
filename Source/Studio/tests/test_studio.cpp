@@ -61,6 +61,7 @@
 #include "app/studio_settings.h"
 #include "world/portals.h"
 #include "world/loot.h"
+#include "world/loot_draft.h"
 #include "world/spawners.h"
 #include "world/spawner_draft.h"
 #include "world/spawn_templates.h"
@@ -3388,6 +3389,44 @@ TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spaw
     const TomlTable skull = spawner_draft(map, bases_of_driver(map, driver::SKULL)[0]);
 
     CHECK(mine_wall_tiles(skull).empty());
+}
+
+TEST_CASE("add new loot: a draft of every kind, and a treasure chest with its own list")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    int count = 0;
+    const LootKind *kinds = loot_kinds(count);
+
+    for (int k = 0; k < count; k++) {
+        CAPTURE(kinds[k].name);
+        const std::vector<int> bases = bases_of_driver(map, kinds[k].driver);
+
+        REQUIRE_FALSE(bases.empty());
+        CHECK(loot_walls(loot_draft(map, bases[0])).empty());
+    }
+    TomlTable chest = loot_draft(map, bases_of_driver(map, driver::TREASURECHEST)[0]);
+
+    set_draft_text(chest, "Odd Chest", "A chest. It ticks.");
+    set_item_slot(chest, 0, 57);
+    for (size_t s = 1; s < ITEM_SLOTS; s++) {
+        set_item_slot(chest, s, 0);
+    }
+    CHECK(loot_draft_problems(map, chest).empty());
+    set_draft_text(chest, "", "");
+    CHECK(loot_draft_problems(map, chest).size() == 1); /* it needs a name */
+    set_draft_text(chest, "Odd Chest", "A chest. It ticks.");
+    const int made = ed.add_item_template(chest, err);
+
+    REQUIRE(made >= 0);
+    const int placed = ed.add_item(made, 700, 700, err);
+
+    REQUIRE(placed >= 0);
+    CHECK(table_string(map.items[(size_t)placed].table, "name") == "Odd Chest");
+    CHECK(pool_templates(map.items[(size_t)placed].table) == std::vector<int>{57});
 }
 
 TEST_CASE("guided portals: a bad request changes nothing and says why")

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include "imgui.h"
 #include "app/spawner_panel.h"
+#include "world/item_draft.h"
 #include "world/spawner_draft.h"
 
 namespace {
@@ -23,96 +24,40 @@ namespace {
 const char *const STEPS[] = {"Type", "Look and name", "What it spawns", "Settings", "Finish"};
 constexpr int STEP_COUNT = (int)(sizeof(STEPS) / sizeof(STEPS[0]));
 
-/* starts the new template over from template `base`: its look and texts too */
-void take_base(const MapData &map, SpawnerWizard &w, int base)
+void take_spawner_base(const MapData &map, SpawnerWizard &w, int base)
 {
-    w.base = base;
-    w.fields = spawner_draft(map, base);
-    snprintf(w.name, sizeof(w.name), "%s", table_string(w.fields, "name").c_str());
-    snprintf(w.description, sizeof(w.description), "%s", table_string(w.fields, "description").c_str());
+    take_base(w.draft, base, spawner_draft(map, base));
 }
 
-void choose_type(const MapData &map, SpawnerWizard &w)
+void choose_spawner_type(const MapData &map, SpawnerWizard &w)
 {
     int count = 0;
     const SpawnerKind *kinds = spawner_kinds(count);
+    std::vector<TypeChoice> types;
 
-    ImGui::TextUnformatted("What should it do?");
     for (int k = 0; k < count; k++) {
-        const std::vector<int> bases = spawner_bases(map, kinds[k].driver);
-
-        ImGui::PushID(k);
-        ImGui::BeginDisabled(bases.empty()); /* nothing to take the rest of its fields from */
-        if (ImGui::RadioButton(kinds[k].name, w.kind == k)) {
-            w.kind = k;
-            take_base(map, w, bases[0]);
-        }
-        ImGui::Indent();
-        ImGui::TextDisabled("%s", kinds[k].what);
-        ImGui::Unindent();
-        ImGui::EndDisabled();
-        ImGui::PopID();
+        types.push_back({kinds[k].name, kinds[k].what, !bases_of_driver(map, kinds[k].driver).empty()});
     }
-}
+    const int picked = choose_type(types, w.kind);
 
-void choose_look(const MapData &map, const ItemUi &ui, SpawnerWizard &w)
-{
-    const ItemTemplate &now = map.item_templates[(size_t)w.base];
-
-    ImGui::TextUnformatted("Start from");
-    ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##base", (std::to_string(now.number) + "  " + now.name).c_str())) {
-        for (int i : spawner_bases(map, (int)table_int(w.fields, "driver"))) {
-            const ItemTemplate &t = map.item_templates[(size_t)i];
-
-            if (ImGui::Selectable((std::to_string(t.number) + "  " + t.name).c_str(), i == w.base)) {
-                take_base(map, w, i);
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::Spacing();
-    ImGui::TextUnformatted("Picture: keep it, pick another, or import a new one");
-    if (const TomlValue *sprite = toml_find(w.fields, "sprite");
-        sprite && sprite->type == TomlValue::Type::array && !sprite->array.empty()) {
-        TomlValue all = *sprite, first = *sprite;
-
-        first.array.resize(1);
-        if (sprite_field(first, ui.choice)) {
-            all.array[0] = first.array[0];
-            if (all.array.size() > 1 && all.array[1].integer) { /* the picture while it is in use */
-                all.array[1] = first.array[0];
-            }
-            table_set(w.fields, "sprite", all);
-        }
-    }
-    ImGui::Spacing();
-    ImGui::TextUnformatted("Name");
-    ImGui::SetNextItemWidth(-1);
-    ImGui::InputText("##name", w.name, sizeof(w.name));
-    ImGui::TextUnformatted("Description, as a player reads it");
-    ImGui::SetNextItemWidth(-1);
-    ImGui::InputText("##description", w.description, sizeof(w.description));
-    set_draft_text(w.fields, w.name, w.description);
-    bool blocks = draft_blocks(w.fields);
-
-    if (ImGui::Checkbox("Blocks the way", &blocks)) {
-        set_draft_blocks(w.fields, blocks);
+    if (picked >= 0) {
+        w.kind = picked;
+        take_spawner_base(map, w, bases_of_driver(map, kinds[picked].driver)[0]);
     }
 }
 
 void summary_step(const MapData &map, const SpawnerWizard &w, const SpawnerKind &kind)
 {
-    ImGui::Text("%s  (%s)", w.name, kind.name);
-    ImGui::TextDisabled("%s", w.description);
+    ImGui::Text("%s  (%s)", w.draft.name, kind.name);
+    ImGui::TextDisabled("%s", w.draft.description);
     ImGui::Spacing();
     ImGui::TextUnformatted("Spawns:");
-    for (int nr : spawned_templates(w.fields)) {
+    for (int nr : spawned_templates(w.draft.fields)) {
         const Npc *n = char_template(map, nr);
 
         ImGui::BulletText("%s (%d)", n ? n->name.c_str() : "?", nr);
     }
-    if (spawned_templates(w.fields).empty()) {
+    if (spawned_templates(w.draft.fields).empty()) {
         ImGui::BulletText("the server's own random monsters");
     }
     ImGui::Spacing();
@@ -131,7 +76,7 @@ void summary_step(const MapData &map, const SpawnerWizard &w, const SpawnerKind 
 void spawner_wizard(Editor &ed, const MapData &map, ItemUi &ui, SpawnerWizard &w)
 {
     if (w.frame.opening) {
-        w.kind = w.base = -1;
+        w.kind = w.draft.base = -1;
     }
     if (!wizard_begin(w.frame, "Add a new spawner", STEPS, STEP_COUNT)) {
         return;
@@ -141,18 +86,20 @@ void spawner_wizard(Editor &ed, const MapData &map, ItemUi &ui, SpawnerWizard &w
     const int step = w.frame.step;
 
     if (step == 0 || !kind) {
-        choose_type(map, w);
+        choose_spawner_type(map, w);
     } else if (step == 1) {
-        choose_look(map, ui, w);
+        choose_item_look(
+                map, ui, w.draft, bases_of_driver(map, kind->driver),
+                [&](int base) { take_spawner_base(map, w, base); }, true);
     } else if (step == 2) {
         ImGui::TextDisabled("%s.", kind->what);
-        spawner_spawn_fields(map, *kind, w.fields);
+        spawner_spawn_fields(map, *kind, w.draft.fields);
         if (kind->choices) {
             ImGui::Spacing();
             ImGui::TextDisabled("Leave the list empty to keep the built-in creatures.");
         }
     } else if (step == 3) {
-        spawner_option_fields(map, *kind, w.fields, false);
+        spawner_option_fields(map, *kind, w.draft.fields, false);
     } else {
         summary_step(map, w, *kind);
     }
@@ -161,10 +108,10 @@ void spawner_wizard(Editor &ed, const MapData &map, ItemUi &ui, SpawnerWizard &w
 
     if (w.kind < 0) {
         why = "choose a type";
-    } else if (step == 1 && !w.name[0]) {
+    } else if (step == 1 && !w.draft.name[0]) {
         why = "it needs a name";
     } else if (step >= 2) {
-        const std::vector<std::string> problems = draft_problems(map, w.fields);
+        const std::vector<std::string> problems = draft_problems(map, w.draft.fields);
 
         if (!problems.empty()) {
             why = problems[0];
@@ -172,14 +119,6 @@ void spawner_wizard(Editor &ed, const MapData &map, ItemUi &ui, SpawnerWizard &w
     }
     if (wizard_end(w.frame, STEP_COUNT, "Create and place", why.empty() ? nullptr : why.c_str()) ==
         WizardEnd::Finished) {
-        std::string err;
-        const int made = ed.add_item_template(w.fields, err);
-
-        if (made >= 0) {
-            ui.armed = made;
-            ui.placed = false;
-            ui.selected = -1;
-            ed.brush.tool = Tool::Item;
-        }
+        create_and_arm(ed, ui, w.draft.fields);
     }
 }

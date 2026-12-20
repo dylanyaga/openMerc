@@ -53,6 +53,7 @@
 #include "world/sprite_kinds.h"
 #include "world/template_filter.h"
 #include "world/item_family.h"
+#include "world/item_draft.h"
 #include "world/list_order.h"
 #include "world/field_groups.h"
 #include "world/field_refs.h"
@@ -3355,9 +3356,9 @@ TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spaw
     const SpawnerKind *kinds = spawner_kinds(count);
 
     for (int k = 0; k < count; k++) {
-        CHECK_FALSE(spawner_bases(map, kinds[k].driver).empty());
+        CHECK_FALSE(bases_of_driver(map, kinds[k].driver).empty());
     }
-    TomlTable rock = spawner_draft(map, spawner_bases(map, driver::GREENBALL)[0]);
+    TomlTable rock = spawner_draft(map, bases_of_driver(map, driver::GREENBALL)[0]);
 
     CHECK(draft_problems(map, rock).empty());
     set_draft_text(rock, "", "");
@@ -3384,7 +3385,7 @@ TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spaw
     CHECK(item_slot(t, 7) == 2);
     CHECK(item_slot(t, 8) == 60);
     /* what only a spawner in use holds is not taken over */
-    const TomlTable skull = spawner_draft(map, spawner_bases(map, driver::SKULL)[0]);
+    const TomlTable skull = spawner_draft(map, bases_of_driver(map, driver::SKULL)[0]);
 
     CHECK(mine_wall_tiles(skull).empty());
 }

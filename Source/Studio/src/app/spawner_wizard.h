@@ -18,14 +18,12 @@
 
 #include "app/item_panel.h"
 #include "app/wizard.h"
+#include "app/wizard_steps.h"
 
 struct SpawnerWizard {
     Wizard frame;
-    int kind = -1;    /* index into spawner_kinds, -1 = not chosen */
-    int base = -1;    /* the template it starts from, index into map.item_templates */
-    TomlTable fields; /* the new template as it stands */
-    char name[40] = {};
-    char description[200] = {};
+    int kind = -1; /* index into spawner_kinds, -1 = not chosen */
+    LookDraft draft;
 };
 
 /* draws the window while it is up; on Finish the template is made and armed */

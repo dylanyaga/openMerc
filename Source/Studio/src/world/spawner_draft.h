@@ -20,16 +20,9 @@
 #include <vector>
 #include "world/spawners.h"
 
-/* the item templates (indices into map.item_templates) of a kind, by number: what a new one can start from */
-std::vector<int> spawner_bases(const MapData &map, int driver);
 /* a new spawner's fields, taken from template `base` without what only a spawner in use holds (its guards, the mine
    walls of the one it was made from) */
 TomlTable spawner_draft(const MapData &map, int base);
-/* the name, the name in running text (the name in lower case) and the description */
-void set_draft_text(TomlTable &fields, const std::string &name, const std::string &description);
-/* whether a character can walk over it */
-bool draft_blocks(const TomlTable &fields);
-void set_draft_blocks(TomlTable &fields, bool blocks);
 /* what is missing or wrong, in words (empty: it can be made) */
 std::vector<std::string> draft_problems(const MapData &map, const TomlTable &fields);
 

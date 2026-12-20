@@ -1640,8 +1640,8 @@ TEST_CASE("sprites are told apart: world sprites in use, interface sprites, char
     CHECK(kinds.of(410) == SpriteKind::Interface); /* a rank badge */
     CHECK(kinds.of(2000) == SpriteKind::Character);
     CHECK(kinds.of(2000 + 800) == SpriteKind::Character);
-    CHECK(kinds.of(936) == SpriteKind::Used); /* an arch of the walls: not an interface picture */
-    CHECK(kinds.of(FIRST_NEW_SPRITE) == SpriteKind::Spare);
+    CHECK(kinds.of(936) == SpriteKind::Used);                      /* an arch of the walls: not an interface picture */
+    CHECK(kinds.of(FIRST_NEW_SPRITE + 1000) == SpriteKind::Spare); /* past any art added with Studio */
     CHECK(kinds.of(FIRST_NEW_SPRITE - 1) == SpriteKind::Interface);
     SpriteFiles files;
 
@@ -2654,7 +2654,7 @@ TEST_CASE("what uses added art")
     REQUIRE(map.load(CONTENT, err));
     Art art;
 
-    art.first = FIRST_NEW_SPRITE;
+    art.first = FIRST_NEW_SPRITE + 1000; /* past any art added with Studio */
     art.count = 1;
     CHECK(art_uses(map, art).empty());
     art.first = map.at(0, 0).sprite;

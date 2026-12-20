@@ -154,7 +154,7 @@ TEST_CASE("rules: creating items from templates: unique items, unused templates,
         }
         game().item_pool.init();
     });
-    CHECK(d.h == 11350358771344768136ULL);
+    CHECK(d.h == 7783913535240699130ULL);
 }
 
 TEST_CASE("rules: creating characters from templates, with and without their items, names, a full table")
@@ -247,7 +247,7 @@ TEST_CASE("rules: creating characters from templates, with and without their ite
             world.chars[c].used = USE_EMPTY;
         }
     });
-    CHECK(d.h == 4639495337062434064ULL);
+    CHECK(d.h == 1571765275082415112ULL);
 }
 
 TEST_CASE("rules: NPCs from templates: rare weapons for the evil, bonus items, belts, mana, dropping them")
@@ -327,7 +327,7 @@ TEST_CASE("rules: NPCs from templates: rare weapons for the evil, bonus items, b
             }
         }
     });
-    CHECK(d.h == 7251841307310268800ULL);
+    CHECK(d.h == 2599994525973549045ULL);
 }
 
 TEST_CASE("rules: an evil character's weapon can become the Gorn, Kwai, Purple or Skua version of itself")
@@ -543,7 +543,7 @@ TEST_CASE("rules: dropping items and characters: on a tile, near it, near it as 
             }
         }
     });
-    CHECK(d.h == 8830489967881375683ULL);
+    CHECK(d.h == 16499231678722102627ULL);
 }
 
 TEST_CASE("rules: giving items to characters, taking them back, taking worn items off, destroying all they have")
@@ -648,5 +648,5 @@ TEST_CASE("rules: giving items to characters, taking them back, taking worn item
             }
         }
     });
-    CHECK(d.h == 13878692394086355587ULL);
+    CHECK(d.h == 2804541650988250619ULL);
 }

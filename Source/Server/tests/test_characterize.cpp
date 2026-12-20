@@ -1567,7 +1567,7 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     CHECK(deathtrap);
     CHECK(moved[1] > 0);
     CHECK(moved[2] > 0);
-    CHECK(d.h == 9704555441444101545ULL);
+    CHECK(d.h == 6583396324422206768ULL);
 }
 
 TEST_CASE("rules: messages: to one character, around a place, to staff, imps and admins, announcements, notes "

@@ -1,0 +1,4 @@
+# the art added with Studio: name, kind, first sprite number, numbers held, animation
+art = [
+  ["Pile of Skulls", "object", 34768, 1, 0],
+]

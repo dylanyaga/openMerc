@@ -1,0 +1,7 @@
+# item template 1313
+used                = 1
+name                = "Pile of Skulls"
+reference           = "pile of skulls"
+description         = "A pile of skulls lays here."
+flags               = 16
+sprite              = [34768, 0]

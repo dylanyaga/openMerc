@@ -576,7 +576,7 @@ unsigned long long special_rows(void)
 TEST_CASE("characterize: NPC chat, every row of the keyword table")
 {
     unsigned long long got = every_row();
-    CHECK(got == 150419921829233189ULL);
+    CHECK(got == 3975536508652502253ULL);
 }
 
 TEST_CASE("characterize: NPC chat, the special answers")

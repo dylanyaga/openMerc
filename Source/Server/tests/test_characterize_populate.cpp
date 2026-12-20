@@ -420,7 +420,7 @@ TEST_CASE("characterize: populate's character resets")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 17522893610264340336ULL);
+    CHECK(d.h == 2461511665062383082ULL);
 }
 
 TEST_CASE("characterize: populate's item resets")
@@ -458,7 +458,7 @@ TEST_CASE("characterize: populate's item resets")
     game().populator.reset_changed_items();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 9038506651445057692ULL);
+    CHECK(d.h == 10779188362995508162ULL);
 }
 
 TEST_CASE("characterize: populate's tick")
@@ -511,7 +511,7 @@ TEST_CASE("characterize: populate's tick")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 3685905250291529642ULL);
+    CHECK(d.h == 8877461489137283724ULL);
 }
 
 TEST_CASE("characterize: populate's reset of everything")
@@ -533,7 +533,7 @@ TEST_CASE("characterize: populate's reset of everything")
     game().populator.reset_all();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 16461013319225566400ULL);
+    CHECK(d.h == 8814133056132467804ULL);
 }
 
 TEST_CASE("characterize: populate's remove and populate")
@@ -595,7 +595,7 @@ TEST_CASE("characterize: populate's remove and populate")
     game().populator.populate();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 7605459400367855054ULL);
+    CHECK(d.h == 10778908806503359500ULL);
 }
 
 TEST_CASE("characterize: populate's wipe")
@@ -607,7 +607,7 @@ TEST_CASE("characterize: populate's wipe")
     world.globals->uptime = 99;
     game().populator.wipe();
     fold_world(d);
-    CHECK(d.h == 16608026109317013977ULL);
+    CHECK(d.h == 1545678533543712838ULL);
 }
 
 TEST_CASE("characterize: populate's skills and lights")
@@ -672,7 +672,7 @@ TEST_CASE("characterize: populate's skills and lights")
     game().populator.init_lights();
     fold_records(d, world.map);
     fold_log(d, file);
-    CHECK(d.h == 15909451525721830405ULL);
+    CHECK(d.h == 1205180616247867526ULL);
 }
 
 TEST_CASE("characterize: the time of day and the moon")
@@ -812,5 +812,5 @@ TEST_CASE("characterize: the daily jobs")
     }
     fold_records(d, world.globals);
     fold_log(d, file);
-    CHECK(d.h == 12879047780643123209ULL);
+    CHECK(d.h == 601650411734302836ULL);
 }

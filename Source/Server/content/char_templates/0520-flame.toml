@@ -71,6 +71,7 @@ skill               = [
 ]
 weapon_bonus        = 60
 armor_bonus         = 60
+light               = 200
 points_tot          = 4343916
 x                   = 433
 y                   = 336

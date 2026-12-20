@@ -411,10 +411,10 @@ void layout_modern(int w, int h)
     l.view_x = w / 2 - MODEX / 2;
     l.view_y = 8 * VIEWX + 8;
     l.view_top = 0;
-    l.map_x0 = VIEW_MARGIN + 1; /* the margin is not shown, so it takes no clicks */
-    l.map_x1 = TILEX - VIEW_MARGIN - 2;
-    l.map_y0 = VIEW_MARGIN + 1;
-    l.map_y1 = TILEY - VIEW_MARGIN - 2;
+    l.map_x0 = VIEW_MARGIN; /* the whole window takes clicks, first and last tile; the margin is not shown */
+    l.map_x1 = TILEX - VIEW_MARGIN - 1;
+    l.map_y0 = VIEW_MARGIN;
+    l.map_y1 = TILEY - VIEW_MARGIN - 1;
 
     /* a window (the purse's) in the middle of the world */
     l.panels[UI_DIALOG] =

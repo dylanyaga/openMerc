@@ -44,8 +44,8 @@ static bool tile_under(int x, int y, int *tile_x, int *tile_y)
     ty = x - 2 * y + (client().layout.view_y * 2) - client().layout.view_x + ((TILEX - 34) / 2 * 32);
     ;
 
-    if (tx < client().layout.map_x0 * 32 + 12 || tx > client().layout.map_x1 * 32 + 20 ||
-        ty < client().layout.map_y0 * 32 + 12 || ty > client().layout.map_y1 * 32 + 20) {
+    if (tx < client().layout.map_x0 * 32 || tx >= (client().layout.map_x1 + 1) * 32 ||
+        ty < client().layout.map_y0 * 32 || ty >= (client().layout.map_y1 + 1) * 32) {
         return false;
     }
 

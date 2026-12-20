@@ -178,7 +178,7 @@ TEST_CASE("npc notices: a dead NPC (its corpse during the death mist) reacts to 
     /* the corpse lies on its tile for the death mist's first 9 ticks; seeing a player
        there marked it awake and could make it add enemies or speak */
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Character npc;
     for (Character c : Character::all()) {
         if (!c.is_player() && !c.is_body() && c->npc.special == NSP_NONE && c->used == USE_ACTIVE) {

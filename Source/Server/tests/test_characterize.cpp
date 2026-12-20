@@ -106,7 +106,7 @@ TEST_CASE("rules: rank differences, ranges and experience scaling between charac
             d.add(Character(cn).has_in_group(Character(co)));
         }
     }
-    CHECK(d.h == 0x3de6fc10ac10c0caULL);
+    CHECK(d.h == 11893079414427060386ULL);
 }
 
 TEST_CASE("rules: what characters can see, and where they can go")
@@ -131,7 +131,7 @@ TEST_CASE("rules: what characters can see, and where they can go")
         d.add(Character(cn).fight_skill());
         d.add(Character(cn).score());
     }
-    CHECK(d.h == 0x0523c63aeae2199bULL);
+    CHECK(d.h == 6466818969608276586ULL);
 }
 
 TEST_CASE("rules: the shared sight and walking map: reused per spot, range edges, no monster rule")
@@ -205,7 +205,7 @@ TEST_CASE("rules: item values, depot costs and ageing")
         d.add(world.items[in].current_age[1]);
         d.add(world.items[in].damage_state);
     }
-    CHECK(d.h == 17022527632203782438ULL);
+    CHECK(d.h == 3230541336035622610ULL);
 }
 
 TEST_CASE("rules: hurting characters, and the experience for it")
@@ -235,7 +235,7 @@ TEST_CASE("rules: hurting characters, and the experience for it")
         }
     });
     d.add(random());
-    CHECK(d.h == 0x6a4b9efdfbcee22bULL);
+    CHECK(d.h == 10207196952206368017ULL);
 }
 
 TEST_CASE("rules: raising and lowering a player's values")
@@ -301,7 +301,7 @@ TEST_CASE("rules: the pathfinder's first steps, one search after another (stale 
             world.globals->ticker++; /* bad targets expire */
         }
     }
-    CHECK(d.h == 0x25afd1850f7bf8ffULL);
+    CHECK(d.h == 14597681561778318716ULL);
 }
 
 TEST_CASE("pathfinder: a target no path was found to stays bad until the next tick")
@@ -361,7 +361,7 @@ TEST_CASE("rules: which item numbers new items get, as items come and go")
             game().item_pool.init();
         }
     }
-    CHECK(d.h == 13410391522164962966ULL);
+    CHECK(d.h == 9125925629821139279ULL);
 }
 
 TEST_CASE("rules: the ban list, from god commands and the console, and who it keeps out")
@@ -501,7 +501,7 @@ TEST_CASE("rules: muting a player who swears")
 {
     OpenWorld w;
     Digest d;
-    int cn = 1344; /* Litan, a player in the test world: only players' lines are checked */
+    int cn = 1352; /* Tomtane, a player in the test world: only players' lines are checked */
     char good[] = "nice weather today", bad[] = "you asshole";
 
     game().names.load_words();
@@ -512,7 +512,7 @@ TEST_CASE("rules: muting a player who swears")
         d.add(world.chars[cn].player.bad_words);
         d.add(!!(world.chars[cn].flags & CF_SHUTUP));
     }
-    CHECK(d.h == 0xbceaf2531179a370ULL);
+    CHECK(d.h == 13612959262270137200ULL);
 }
 
 namespace {
@@ -599,7 +599,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
 {
     OpenWorld w;
     Digest d;
-    int pl = 1, other = 1344;
+    int pl = 1, other = 1352;
     std::vector<int> riddlers;
 
     ensure_see_map();
@@ -672,7 +672,7 @@ TEST_CASE("rules: lab 9's riddlers: riddles, answers, attempts and the time limi
     }
     CHECK(solved == 10);
     CHECK(timed_out == 5);
-    CHECK(d.h == 0x39d498353c696e90ULL);
+    CHECK(d.h == 12226611754169537695ULL);
 }
 
 TEST_CASE("rules: the sight and movement caches, in mixed sequences")
@@ -768,7 +768,7 @@ TEST_CASE("rules: the sight and movement caches, in mixed sequences")
     }
     d.add(vis.hits() - hit0);
     d.add(vis.misses() - miss0);
-    CHECK(d.h == 0xe53c7d28afbcac28ULL);
+    CHECK(d.h == 5856072443403397365ULL);
 }
 
 /* the log lines f() wrote, wherever an earlier test left the log */
@@ -871,6 +871,7 @@ TEST_CASE("rules: build mode: the level new pentagrams get, as set by #diffi")
 TEST_CASE("rules: the pentagram quest: how many active pentagrams solve it, round after round")
 {
     OpenWorld w;
+    ensure_see_map(); /* the quest spawns guards, and those who see them look */
     Digest d;
     int cn = 0;
     std::vector<int> pentas;
@@ -923,7 +924,7 @@ TEST_CASE("rules: the pentagram quest: how many active pentagrams solve it, roun
         }
         d.add(solved_at);
     }
-    CHECK(d.h == 10091335260451422071ULL);
+    CHECK(d.h == 1108495212074911335ULL);
 }
 
 TEST_CASE("rules: the bytes sent per packet type, and the god command that lists them")
@@ -1566,7 +1567,7 @@ TEST_CASE("rules: the map: lights, daylight, and characters stepping on and off 
     CHECK(deathtrap);
     CHECK(moved[1] > 0);
     CHECK(moved[2] > 0);
-    CHECK(d.h == 10133366176707854324ULL);
+    CHECK(d.h == 9704555441444101545ULL);
 }
 
 TEST_CASE("rules: messages: to one character, around a place, to staff, imps and admins, announcements, notes "
@@ -1832,7 +1833,7 @@ TEST_CASE("rules: messages: to one character, around a place, to staff, imps and
             c.tbuf = c.obuf = nullptr;
         }
     }
-    CHECK(d.h == 7883300029521784017ULL);
+    CHECK(d.h == 17672700443538902773ULL);
 }
 
 TEST_CASE("rules: recomputing a character's values from base, worn items and spells")
@@ -1986,7 +1987,7 @@ TEST_CASE("rules: recomputing a character's values from base, worn items and spe
     CHECK(infra_off > 3);
     CHECK(lights > 50);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 13885284545237783917ULL);
+    CHECK(d.h == 8146607282555882334ULL);
 }
 
 TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
@@ -2183,7 +2184,7 @@ TEST_CASE("rules: regenerating, tiring and spells running out, tick by tick")
     CHECK(warnings > 50);
     CHECK(err.size() > 100);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 16118996258888658557ULL);
+    CHECK(d.h == 5347630141033404007ULL);
 }
 
 TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and a companion")
@@ -2197,7 +2198,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
     game().item_pool.init();
     srandom(29);
 
-    const int litan = 1344;
+    const int litan = 1352;
     std::vector<int> npcs = chars_where(is_npc, 40);
     REQUIRE(npcs.size() >= 3);
     const int usurped = npcs[0], plain = npcs[1], companion = npcs[2];
@@ -2347,7 +2348,7 @@ TEST_CASE("rules: what regenerating does for a player, a usurped NPC, an NPC and
             }
         }
     });
-    CHECK(d.h == 9367390040466738688ULL);
+    CHECK(d.h == 15727069844724397654ULL);
 }
 
 TEST_CASE("rules: who sees whom and which items: invisibility, stealth, perception, light, hidden items")
@@ -2488,7 +2489,7 @@ TEST_CASE("rules: who sees whom and which items: invisibility, stealth, percepti
     CHECK(items_seen > 300);
     CHECK(items_unseen > 300);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 12551290838974846436ULL);
+    CHECK(d.h == 18398340904349825234ULL);
 }
 
 TEST_CASE("rules: finding a character by name: prefixes, exact names, players before NPCs, \"self\"")
@@ -2558,7 +2559,7 @@ TEST_CASE("rules: finding a character by name: prefixes, exact names, players be
     d.add(Character::find("Qwertzba").nr());
     d.add(Character::find("Qwertz").nr());
     MESSAGE("names ", names.size(), ", digest ", d.h);
-    CHECK(d.h == 12640339547519785268ULL);
+    CHECK(d.h == 11521531756062820988ULL);
 }
 
 /* relighting around light sources the world has none of: strength 1, and
@@ -2612,7 +2613,7 @@ TEST_CASE("rules: the map: relighting around weak lights and at the edges")
     }
 
     MESSAGE("edge lights digest ", d.h);
-    CHECK(d.h == 14826249592966779045ULL);
+    CHECK(d.h == 3221671917082424689ULL);
 }
 
 /* raising and lowering at their edges: a value of 0, just under, at and

@@ -850,6 +850,10 @@ struct Delta {
                 t.has_cmagic = any = true;
                 t.cmagic = smap[n].cmagic;
             }
+            if (cmap[n].spell != smap[n].spell) {
+                t.has_spell = any = true;
+                t.spell = smap[n].spell;
+            }
             if (cmap[n].zone != smap[n].zone) {
                 t.has_zone = any = true;
                 t.zone = smap[n].zone;
@@ -993,7 +997,7 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].flags = 0;
     smap[n].build_flags = 0;
     smap[n].injured = smap[n].tomb = smap[n].death = 0;
-    smap[n].emagic = smap[n].gmagic = smap[n].cmagic = 0;
+    smap[n].emagic = smap[n].gmagic = smap[n].cmagic = smap[n].spell = 0;
     smap[n].zone = 0;
     smap[n].light = 0;
     smap[n].lamp = 15;
@@ -1221,10 +1225,10 @@ void ViewArea::update(Connection &c) const
             // --- Begin of Flags -----
             smap[n].flags = 0;
             smap[n].injured = smap[n].tomb = smap[n].death = 0;
-            smap[n].emagic = smap[n].gmagic = smap[n].cmagic = 0;
+            smap[n].emagic = smap[n].gmagic = smap[n].cmagic = smap[n].spell = 0;
 
             if (Tile(m)->flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
-                                  MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_UWATER)) {
+                                  MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_GFX_SPELL | MF_UWATER)) {
                 /* how hurt the ground is: the three bits 1, 3, 5, 7 mean the levels 1..4 (the others show nothing) */
                 const unsigned hurt = (Tile(m)->flags & MF_GFX_INJURED ? 1u : 0u) |
                                       (Tile(m)->flags & MF_GFX_INJURED1 ? 2u : 0u) |
@@ -1236,6 +1240,7 @@ void ViewArea::update(Connection &c) const
                 smap[n].emagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_EMAGIC);
                 smap[n].gmagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_GMAGIC);
                 smap[n].cmagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_CMAGIC);
+                smap[n].spell = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_SPELL);
 
                 if (Tile(m)->flags & MF_UWATER) {
                     smap[n].flags |= UWATER;

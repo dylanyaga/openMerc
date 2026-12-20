@@ -67,7 +67,7 @@ TEST_CASE("view: fields above the map are drawn empty, in both variants")
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 500, y = 3;
+    const int litan = 1352, x = 500, y = 3;
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -138,7 +138,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 484, y = 320; /* the forest's western edge is x 480 */
+    const int litan = 1352, x = 484, y = 320; /* the forest's western edge is x 480 */
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -225,7 +225,7 @@ TEST_CASE("view: a zone's wetness is told with its weather, and again when it ch
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 484, y = 320;
+    const int litan = 1352, x = 484, y = 320;
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -293,7 +293,7 @@ TEST_CASE("view: the wind goes out once after login and again when it has change
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 484, y = 320;
+    const int litan = 1352, x = 484, y = 320;
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -350,7 +350,7 @@ TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors witho
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 500, y = 500;
+    const int litan = 1352, x = 500, y = 500;
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -386,7 +386,7 @@ TEST_CASE("view: an item that gives light is sent with the warm flag, one that d
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 500, y = 500;
+    const int litan = 1352, x = 500, y = 500;
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -445,6 +445,11 @@ TEST_CASE("view: an item that gives light is sent with the warm flag, one that d
     CHECK(c.smap[nl].emagic == 5);
     CHECK(c.smap[nl].gmagic == 6);
     CHECK(c.smap[nl].cmagic == 2);
+    CHECK(c.smap[nl].spell == 0);
+    world.map[lamp_at].flags |= 1ULL << 54;
+    game().view.update(c);
+    CHECK(c.smap[nl].spell == 1);
+    world.map[lamp_at].flags &= ~MF_GFX_SPELL;
     CHECK((c.smap[nl].flags & ~(WARM | INFRARED)) == 0);
     world.map[lamp_at].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED2 | MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC |
                                   MF_GFX_GMAGIC | MF_GFX_CMAGIC);
@@ -464,7 +469,7 @@ TEST_CASE("view: what the character cannot see is not sent")
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 550, y = 320; /* open forest */
+    const int litan = 1352, x = 550, y = 320; /* open forest */
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -546,7 +551,7 @@ TEST_CASE("view: the whole grid is sent, to its outermost row and column")
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 550, y = 320; /* open forest */
+    const int litan = 1352, x = 550, y = 320; /* open forest */
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
@@ -601,7 +606,7 @@ TEST_CASE("view: a spell goes out with its exact time once, not again while it c
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344, x = 484, y = 320;
+    const int litan = 1352, x = 484, y = 320;
 
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);

@@ -38,6 +38,7 @@ const EffectChainEntry effect_chain[] = {
         {FX_RESPAWNITEM, &respawn_item_effect},
         {FX_UNQUEUESPELL, &unqueue_spell_effect},
         {FX_TELEPORTMIST, &teleport_mist_effect},
+        {FX_SPELLVISUAL, &spell_visual_effect},
 };
 const int effect_chain_len = sizeof(effect_chain) / sizeof(effect_chain[0]);
 

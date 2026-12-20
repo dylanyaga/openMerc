@@ -34,7 +34,7 @@
 
 namespace {
 
-const int litan = 1344; /* a player: no brain, nobody followed */
+const int litan = 1352; /* a player: no brain, nobody followed */
 const int dorun = 1;
 
 /* a free item record made into something to carry */
@@ -50,7 +50,7 @@ int new_item(Rng &r)
     return 0;
 }
 
-/* Litan on the map facing right, light all around; the order's spot is
+/* Tomtane on the map facing right, light all around; the order's spot is
    the tile to the right; what each order needs is there */
 struct Scene {
     OpenWorld w;

@@ -192,15 +192,29 @@ TEST_CASE("the server's content loads whole, with the values the files hold")
         }
     }
     CHECK(found);
-    /* what players left lying about (items that can be picked up) is not loaded, and its numbers stay taken */
-    CHECK(map.loose_items > 0);
+    /* the content holds nothing that can be picked up: what lies about in a world is not dumped into it */
+    CHECK(map.loose_items == 0);
     for (const PlacedItem &it : map.items) {
         CHECK((table_int(it.table, "flags") & IF_TAKE_BIT) == 0);
     }
-    CHECK(map.loose_top > 0);
     CHECK(map.zones.size() >= 2);
     CHECK(map.zones.at(1).name == "Strange Forest");
     CHECK(map.at(15 * 32 + 5, 7 * 32 + 5).zone != 65535); /* the zone layer is read without damage */
+}
+
+TEST_CASE("an item that can be picked up is not loaded, and its number stays taken")
+{
+    Scratch s("studio-test-loose-item");
+
+    fs::create_directories(s.dir / "items");
+    s.write("items/000007-loot.toml", "used = 1\nflags = " + std::to_string(IF_TAKE_BIT) + "\nx = 3\ny = 4\n");
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(s.dir.string(), err));
+    CHECK(map.loose_items == 1);
+    CHECK(map.loose_top == 7);
+    CHECK(map.item_at(3, 4) < 0);
 }
 
 TEST_CASE("a chunk with a short row is refused with its file name and the row")

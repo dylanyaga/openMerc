@@ -30,7 +30,7 @@ TEST_CASE("combat: a player dying with money in the hand: it goes to the purse f
     OpenWorld w;
     game().item_pool.init();
     ensure_see_map();
-    const int litan = 1344;
+    const int litan = 1352;
 
     int kept = 0, dropped = 0;
     for (int seed = 1; seed <= 40; seed++) { /* the purse goes to the grave or (guardian angel) stays */

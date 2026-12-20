@@ -228,7 +228,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
     CHECK(misses > 100);
     CHECK(deaths > 10);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 13734795024488601828ULL);
+    CHECK(d.h == 7051379205163854915ULL);
 }
 
 TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
@@ -333,7 +333,7 @@ TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
     CHECK(allowed > 1000);
     CHECK(refused > 1000);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 14352551383474652101ULL);
+    CHECK(d.h == 18074433804543351093ULL);
 }
 
 TEST_CASE("rules: who may attack whom: a companion without a master, a purple NPC, a usurped companion")
@@ -389,7 +389,7 @@ TEST_CASE("rules: who may attack whom: a companion without a master, a purple NP
             }
         }
     });
-    CHECK(d.h == 428285728237788485ULL);
+    CHECK(d.h == 12516492919490107717ULL);
 }
 
 TEST_CASE("rules: a companion a god plays is judged as an NPC, not as its master")
@@ -761,7 +761,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     CHECK(kept > 30);
     CHECK(dropped > 30);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 18125673932488478320ULL);
+    CHECK(d.h == 11495788344378323551ULL);
 }
 
 TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in "
@@ -913,7 +913,7 @@ TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment a
         world.items[in].used = USE_EMPTY;
     }
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 2258485183684273142ULL);
+    CHECK(d.h == 3075322222099922757ULL);
 }
 
 TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; "
@@ -1058,5 +1058,5 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
     d.add((long long)std::hash<std::string>()(err));
     d.add(random());
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 11649635779060573477ULL);
+    CHECK(d.h == 3939209176403179862ULL);
 }

@@ -212,7 +212,7 @@ TEST_CASE("rules: starting actions: moving, turning, attacking, giving, using, a
             }
         }
     });
-    CHECK(d.h == 2870971423950999485ULL);
+    CHECK(d.h == 6547884085520293516ULL);
 }
 
 TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking, picking up, dropping, using, giving")
@@ -416,5 +416,5 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             }
         }
     });
-    CHECK(d.h == 9588440585850028310ULL);
+    CHECK(d.h == 6225644397907922333ULL);
 }

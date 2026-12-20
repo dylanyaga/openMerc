@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 3;
+    PROTOCOL_VERSION = 4;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -306,6 +306,8 @@ message Tile {
     optional uint32 emagic = 22;
     optional uint32 gmagic = 23;
     optional uint32 cmagic = 24;
+    // the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..15; 0 = none)
+    optional uint32 spell = 25;
     reserved 4;
 }
 message Tiles { repeated Tile tile = 1; }

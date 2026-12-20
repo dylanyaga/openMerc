@@ -59,6 +59,8 @@ struct Targeted {
     /* the caster's chlog line casting on another, and on himself (players only) */
     const char *chlog_on;
     const char *chlog_self;
+    /* the picture the target is shown (SPELL_VISUAL_*, none = the plain glow) */
+    int visual = 0;
 
     /* c uses spell s, which has these parts */
     void use(const Spell &s, Character c) const;
@@ -87,6 +89,7 @@ template <class Give> int Targeted::tell_good(Character c, Character target, int
         c.hear_sound(c.sound_of(SND_CAST));
         chlog(c.nr(), chlog_on, target->name);
         target.show_effect(FX_GOODMAGIC);
+        target.show_spell_visual(visual);
     } else {
         if (!give(c)) {
             return 0;
@@ -97,6 +100,7 @@ template <class Give> int Targeted::tell_good(Character c, Character target, int
             chlog(c.nr(), "%s", chlog_self);
         }
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(visual);
     }
 
     c.show_effect(FX_CASTERMAGIC);

@@ -46,7 +46,7 @@
 
 namespace {
 
-const int dorun = 1, litan = 1344;
+const int dorun = 1, litan = 1352;
 
 void lift(int cn)
 {
@@ -89,7 +89,7 @@ int quiet_spot(void)
     return 0;
 }
 
-/* the test's people: the speaker Dorun, the listener Litan, an NPC who
+/* the test's people: the speaker Dorun, the listener Tomtane, an NPC who
    listens (through a fake connection, as a usurped body or a guard would)
    and one who doesn't */
 struct Scene {
@@ -204,8 +204,8 @@ TEST_CASE("characterize: saying things")
                 "|",
                 "#afk gone fishing",
                 "/spellignore",
-                "#seen Litan",
-                "Litan: \"I am a fake",
+                "#seen Tomtane",
+                "Tomtane: \"I am a fake",
                 "Ab: \"x",
                 "Ab:\"x",
                 "Ab: x\"",
@@ -334,7 +334,7 @@ TEST_CASE("characterize: saying things")
             }
         }
     });
-    CHECK(d.h == 2481976093941715602ULL);
+    CHECK(d.h == 10839371084530496718ULL);
 }
 
 TEST_CASE("characterize: shouting")
@@ -416,7 +416,7 @@ TEST_CASE("characterize: shouting")
             d.add(Character(dorun).ignored_by(Character(litan), r.range(-1, 2)));
         }
     });
-    CHECK(d.h == 8609226453165468785ULL);
+    CHECK(d.h == 3548446628843568308ULL);
 }
 
 TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arguments")
@@ -458,15 +458,15 @@ TEST_CASE("characterize: away, group, spell ignoring and numbers or names as arg
             d.add(Character(dorun).has_in_group(Character(co)));
         }
 
-        const char *const args[] = {nullptr, "",    "0",    "1",    "1344",  "17x",    "-5",     "Litan",
-                                    "litan", "lit", "self", "SELF", "Dorun", "nobody", "Litan ", "99999"};
+        const char *const args[] = {nullptr, "",    "0",    "1",    "1352",  "17x",    "-5",       "Tomtane",
+                                    "litan", "lit", "self", "SELF", "Dorun", "nobody", "Tomtane ", "99999"};
         for (const char *a : args) {
             d.add(dbatoi(a));
             d.add(Character(dorun).char_from_arg(a));
             d.add(Character(s.npc).char_from_arg(a));
         }
     });
-    CHECK(d.h == 14917961750785753887ULL); /* "99999" is past the characters: nobody (0) */
+    CHECK(d.h == 5739736004596632751ULL); /* "99999" is past the characters: nobody (0) */
 }
 
 TEST_CASE("characterize: NPC sayings with sounds")
@@ -491,7 +491,7 @@ TEST_CASE("characterize: NPC sayings with sounds")
             }
         }
     });
-    CHECK(d.h == 5557123942493515205ULL);
+    CHECK(d.h == 8416177252078549573ULL);
 }
 
 TEST_CASE("characterize: when someone was last seen")
@@ -563,5 +563,5 @@ TEST_CASE("characterize: when someone was last seen")
         }
         tzset();
     });
-    CHECK(d.h == 18186056833859633962ULL);
+    CHECK(d.h == 13354883521443658616ULL);
 }

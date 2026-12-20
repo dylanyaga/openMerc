@@ -25,7 +25,9 @@
 #include "core/server.h"
 #include "net/connection.h"
 #include "game/skills/ability.h"
+#include "game/world/effect_ticker.h"
 #include "game/skills/spell.h"
+#include "Common/spell_visuals.h"
 #include "game/skills/skill.h"
 #include "app/game.h"
 #include "game/items/item_data.h"
@@ -84,7 +86,7 @@ TEST_CASE("skills: dispelling one's own spell updates the caster at once")
     game().item_pool.init();
     ensure_see_map();
 
-    const int litan = 1344, in = STATS_ITEM1 + 300;
+    const int litan = 1352, in = STATS_ITEM1 + 300;
     int m0 = 0; /* a free tile well inside the map, lit */
     for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
         if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && free_tile(m)) {
@@ -131,13 +133,129 @@ TEST_CASE("skills: dispelling one's own spell updates the caster at once")
     }
 }
 
+TEST_CASE("skills: Protect, Bless and Enhance each show their own picture on the target's tile")
+{
+    OpenWorld w;
+    srandom(5);
+    game().item_pool.init();
+    ensure_see_map();
+
+    const int litan = 1352;
+    int m0 = 0; /* a free tile well inside the map */
+    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
+        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && free_tile(m)) {
+            m0 = m;
+        }
+    }
+    REQUIRE(m0);
+    stand(litan, m0 % MAPX, m0 / MAPX);
+    const struct character saved = world.chars[litan];
+
+    for (int skill : {SK_BLESS, SK_PROTECT, SK_ENHANCE}) {
+        INFO("spell ", skill);
+        bool cast = false;
+        for (int tries = 0; tries < 50 && !cast; tries++) { /* a cast fails one time in 20 */
+            world.chars[litan] = saved;
+            struct character &me = world.chars[litan];
+            memset(me.spell, 0, sizeof(me.spell));
+            me.skill[skill][0] = 100;
+            me.skill[skill][ST_TOTAL] = 100;
+            me.a_mana = 200 * 1000;
+            me.skill_target1 = 0;
+            world.map[m0].flags &= ~MF_GFX_SPELL;
+            for (int n = 0; n < MAXEFFECT; n++) {
+                world.effects[n].used = USE_EMPTY;
+            }
+            Character(litan).use_skill(skill);
+            for (int n = 0; n < MAXEFFECT; n++) {
+                if (world.effects[n].used == USE_ACTIVE && world.effects[n].type == FX_GOODMAGIC) {
+                    cast = true;
+                }
+            }
+        }
+        REQUIRE(cast);
+        game().effect_ticker.tick();
+        const unsigned long long shown = (world.map[m0].flags & MF_GFX_SPELL) / MF_GFX_SPELL1;
+        CHECK(shown == (skill == SK_PROTECT ? 1u : skill == SK_BLESS ? 2u : 3u));
+        /* the plain glow is there as before */
+        CHECK((world.map[m0].flags & MF_GFX_GMAGIC) != 0);
+    }
+}
+
+TEST_CASE("skills: Curse, Stun and Blast each show their own picture on the target's tile")
+{
+    OpenWorld w;
+    game().item_pool.init();
+    ensure_see_map();
+    srandom(23);
+
+    /* a god (may_attack never refuses) with an NPC next to him, as in the scroll test */
+    Character c(1);
+    Character foe(0);
+    for (int cn : chars_where(is_npc, 400)) {
+        if (!(world.chars[cn].flags & CF_IMMORTAL)) {
+            foe = Character(cn);
+            break;
+        }
+    }
+    REQUIRE(foe);
+    c->flags |= CF_GOD;
+    c->used = USE_ACTIVE;
+    REQUIRE(c.place_near(foe->x, foe->y));
+    foe->skill[SK_RESIST][ST_TOTAL] = 0;
+    foe->skill[SK_IMMUN][ST_TOTAL] = 0;
+    const struct character caster = world.chars[c.nr()], other = world.chars[foe.nr()];
+    const int m_foe = foe->x + foe->y * MAPX;
+
+    const struct {
+        int skill, kind, caster_kind;
+    } spells[] = {{SK_CURSE, SPELL_VISUAL_CURSE, SPELL_VISUAL_CURSE_CAST},
+                  {SK_STUN, SPELL_VISUAL_STUN, SPELL_VISUAL_NONE},
+                  {SK_BLAST, SPELL_VISUAL_BLAST, SPELL_VISUAL_NONE}};
+    capture_stderr([&] {
+        for (auto &sp : spells) {
+            INFO("spell ", sp.skill);
+            bool cast = false;
+            for (int tries = 0; tries < 400 && !cast; tries++) { /* a cast can fail or be resisted */
+                world.chars[c.nr()] = caster;
+                world.chars[foe.nr()] = other;
+                world.chars[c.nr()].skill[sp.skill][ST_TOTAL] = 100;
+                world.chars[c.nr()].a_mana = 500 * 1000;
+                world.chars[c.nr()].skill_target1 = foe.nr();
+                world.chars[foe.nr()].hp[ST_TOTAL] = 30000; /* Blast does not kill it */
+                world.chars[foe.nr()].a_hp = 30000 * 1000;
+                for (auto [slot, it] : foe.spells()) {
+                    it->used = USE_EMPTY;
+                }
+                world.map[m_foe].flags &= ~(MF_GFX_SPELL | MF_GFX_EMAGIC);
+                world.map[caster.x + caster.y * MAPX].flags &= ~MF_GFX_SPELL;
+                for (int n = 0; n < MAXEFFECT; n++) {
+                    world.effects[n].used = USE_EMPTY;
+                }
+                ability(sp.skill)->use(c);
+                for (int n = 0; n < MAXEFFECT; n++) {
+                    if (world.effects[n].used == USE_ACTIVE && world.effects[n].type == FX_EVILMAGIC) {
+                        cast = true;
+                    }
+                }
+            }
+            REQUIRE(cast);
+            game().effect_ticker.tick();
+            CHECK((world.map[m_foe].flags & MF_GFX_SPELL) / MF_GFX_SPELL1 == (unsigned long long)sp.kind);
+            CHECK((world.map[m_foe].flags & MF_GFX_EMAGIC) != 0); /* and the plain red glow is there as before */
+            const int m_c = world.chars[c.nr()].x + world.chars[c.nr()].y * MAPX;
+            CHECK((world.map[m_c].flags & MF_GFX_SPELL) / MF_GFX_SPELL1 == (unsigned long long)sp.caster_kind);
+        }
+    });
+}
+
 TEST_CASE("skills: Repair with money or a build marker in the hand repairs nothing")
 {
     /* the hand holds 0x80000000 | amount for money (and 0x40000000 /
        0x20000000 markers in build mode); Repair took that for an item
        number and read far outside the items */
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;
@@ -162,7 +280,7 @@ TEST_CASE("skills: the mana an NPC expects each spell to cost")
        and Dispel none here until each spell said its cost once; no NPC
        casts either); Blast goes by the caster's skill */
     OpenWorld w;
-    Character c(1344);
+    Character c(1352);
     struct {
         int nr, cost;
     } fixed[] = {{SK_IDENT, 25}, {SK_CURSE, 35},  {SK_BLESS, 35}, {SK_ENHANCE, 15}, {SK_PROTECT, 15}, {SK_LIGHT, 5},
@@ -176,7 +294,7 @@ TEST_CASE("skills: the mana an NPC expects each spell to cost")
         CHECK(c.spell_cost(nr) == 9999);
     }
     for (int total : {0, 4, 5, 123, 250}) {
-        world.chars[1344].skill[SK_BLAST][ST_TOTAL] = total;
+        world.chars[1352].skill[SK_BLAST][ST_TOTAL] = total;
         CHECK(c.spell_cost(SK_BLAST) == total / 5);
     }
 }
@@ -249,7 +367,7 @@ TEST_CASE("skills: a spell scroll casts light, the buffs, curse and stun, and no
     std::set<int> all = used_on_self;
     all.insert(used_on_foe.begin(), used_on_foe.end());
     CHECK(all == std::set<int>{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD, SK_CURSE, SK_STUN});
-    CHECK(d.h == 4084061415822028970ULL);
+    CHECK(d.h == 17736584453416422072ULL);
 }
 
 TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")
@@ -312,7 +430,7 @@ TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11, and doe
         }
     }
     REQUIRE(npcs.size() == 13);
-    npcs[0] = 1344; /* Litan warcries: a player, so he is told how many he affected */
+    npcs[0] = 1352; /* Tomtane warcries: a player, so he is told how many he affected */
     const int offsets[][2] = {{10, 0},   {-10, 0},  {0, 10}, {0, -10}, {10, 10}, {-10, -10},
                               {10, -10}, {-10, 10}, {11, 0}, {-11, 0}, {0, 11},  {0, -11}};
     auto all_free = [&](int m) {
@@ -367,7 +485,7 @@ TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11, and doe
     std::erase(said, '\0');
     /* the 8 within 10 tiles, of the 8 in range: those 11 away aren't counted, nor the warcrier himself */
     CHECK(said.find("You cry out loud and clear. You affected 8 of 8 creatures in range.\n") != std::string::npos);
-    CHECK(said.find("You hear Litan's warcry.") == std::string::npos);
+    CHECK(said.find("You hear Tomtane's warcry.") == std::string::npos);
 
     for (int i = 0; i < 12; i++) {
         INFO("offset ", offsets[i][0], ",", offsets[i][1]);

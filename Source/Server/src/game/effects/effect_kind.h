@@ -39,7 +39,7 @@ struct EffectKind {
 
 extern const EffectKind injured_effect, respawn_timer_effect, death_mist_effect, tomb_rise_effect, evil_magic_effect,
         good_magic_effect, caster_magic_effect, respawn_mist_effect, item_anim_effect, respawn_item_effect,
-        unqueue_spell_effect, teleport_mist_effect;
+        unqueue_spell_effect, teleport_mist_effect, spell_visual_effect;
 
 struct EffectChainEntry {
     int type; /* FX_* */
@@ -60,6 +60,14 @@ int fx_add_effect(int type, int duration, int d1, int d2, int d3);
 inline void Character::show_effect(int type) const
 {
     fx_add_effect(type, 0, rec().x, rec().y, 0);
+}
+
+/* a spell's picture (SPELL_VISUAL_*) round the character; none for 0 */
+inline void Character::show_spell_visual(int kind) const
+{
+    if (kind != 0) {
+        fx_add_effect(FX_SPELLVISUAL, 0, rec().x, rec().y, kind);
+    }
 }
 
 #endif

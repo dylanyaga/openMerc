@@ -153,7 +153,7 @@ TEST_CASE("item kind: a ring part with money in the hand works as with an empty 
 {
     OpenWorld w;
     game().item_pool.init();
-    const int pl = 1344; /* Litan */
+    const int pl = 1352; /* Tomtane */
     Character c(pl);
     const unsigned int money = 0x80000000u | 1234;
 

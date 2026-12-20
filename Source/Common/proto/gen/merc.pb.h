@@ -14,7 +14,7 @@
  (Not the old 24-bit VERSION of the original wire.) */
 typedef enum _merc_Protocol {
     merc_Protocol_PROTOCOL_UNKNOWN = 0,
-    merc_Protocol_PROTOCOL_VERSION = 3
+    merc_Protocol_PROTOCOL_VERSION = 4
 } merc_Protocol;
 
 typedef enum _merc_LoginResult_Status {
@@ -477,6 +477,9 @@ typedef struct _merc_Tile {
     uint32_t gmagic;
     bool has_cmagic;
     uint32_t cmagic;
+    /* the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..15; 0 = none) */
+    bool has_spell;
+    uint32_t spell;
 } merc_Tile;
 
 typedef struct _merc_Tiles {
@@ -705,7 +708,7 @@ extern "C" {
 #define merc_PlaySound_init_default              {0, 0, 0}
 #define merc_TileCharacter_init_default          {0, 0, 0}
 #define merc_TileWho_init_default                {0, 0, 0}
-#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
+#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_default                  {0, {merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default}}
 #define merc_Scroll_init_default                 {0}
 #define merc_Origin_init_default                 {0, 0}
@@ -759,7 +762,7 @@ extern "C" {
 #define merc_PlaySound_init_zero                 {0, 0, 0}
 #define merc_TileCharacter_init_zero             {0, 0, 0}
 #define merc_TileWho_init_zero                   {0, 0, 0}
-#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
+#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define merc_Tiles_init_zero                     {0, {merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero}}
 #define merc_Scroll_init_zero                    {0}
 #define merc_Origin_init_zero                    {0, 0}
@@ -939,6 +942,7 @@ extern "C" {
 #define merc_Tile_emagic_tag                     22
 #define merc_Tile_gmagic_tag                     23
 #define merc_Tile_cmagic_tag                     24
+#define merc_Tile_spell_tag                      25
 #define merc_Tiles_tile_tag                      1
 #define merc_Scroll_direction_tag                1
 #define merc_Origin_x_tag                        1
@@ -1356,7 +1360,8 @@ X(a, STATIC,   OPTIONAL, UINT32,   tomb,             20) \
 X(a, STATIC,   OPTIONAL, UINT32,   death,            21) \
 X(a, STATIC,   OPTIONAL, UINT32,   emagic,           22) \
 X(a, STATIC,   OPTIONAL, UINT32,   gmagic,           23) \
-X(a, STATIC,   OPTIONAL, UINT32,   cmagic,           24)
+X(a, STATIC,   OPTIONAL, UINT32,   cmagic,           24) \
+X(a, STATIC,   OPTIONAL, UINT32,   spell,            25)
 #define merc_Tile_CALLBACK NULL
 #define merc_Tile_DEFAULT NULL
 #define merc_Tile_character_MSGTYPE merc_TileCharacter
@@ -1607,7 +1612,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_CharName_size                       48
 #define merc_Describe_size                       34
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       2152
+#define merc_Envelope_size                       2236
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hand_size                           18
@@ -1644,8 +1649,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_TickReply_size                      6
 #define merc_TileCharacter_size                  18
 #define merc_TileWho_size                        18
-#define merc_Tile_size                           176
-#define merc_Tiles_size                          2148
+#define merc_Tile_size                           183
+#define merc_Tiles_size                          2232
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239

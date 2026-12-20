@@ -102,7 +102,7 @@ TEST_CASE("characterize: logging in")
         }
     } clock;
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     const int known[] = {litan, dorun};
     for (int cn : known) {
         REQUIRE(v(world.chars[cn].used) == USE_NONACTIVE);
@@ -124,8 +124,8 @@ TEST_CASE("characterize: logging in")
     Rng r(808);
     Digest d;
     const int rounds = 900;
-    static const unsigned long long checkpoints[] = {13753920806127441983ULL, 5567707930168849837ULL,
-                                                     2463551383669471369ULL};
+    static const unsigned long long checkpoints[] = {6374660211978613216ULL, 9496126726882435478ULL,
+                                                     9312169821246792691ULL};
     int body = 0, recall = STATS_ITEM1 + 10;
     std::vector<int> made; /* characters made by new logins here */
 
@@ -330,7 +330,7 @@ TEST_CASE("characterize: logging in")
     game().login.set_limit(Character(), 0);
     fold_log_lines(d, log.file);
     MESSAGE("login digest ", d.h);
-    CHECK(d.h == 12670133879010730963ULL);
+    CHECK(d.h == 4078507925549368478ULL);
 }
 
 TEST_CASE("logging in: only as a player character")
@@ -342,7 +342,7 @@ TEST_CASE("logging in: only as a player character")
     game().item_pool.init();
     ensure_see_map();
     game().clock.set_mode(Clock::Mode::simulated);
-    const int litan = 1344;
+    const int litan = 1352;
     int npc = 0;
     for (int cn = 2; cn < MAXCHARS && !npc; cn++) {
         if (world.chars[cn].used == USE_ACTIVE && !(world.chars[cn].flags & (CF_PLAYER | CF_BODY))) {

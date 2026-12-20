@@ -359,6 +359,7 @@ class Character : public Handle<Character, CharId, struct character> {
     /* a magic effect FX_* of no duration where it stands (game/effect_kind.h;
        was fx_add_effect(type, 0, c->x, c->y, 0)) */
     void show_effect(int type) const;
+    void show_spell_visual(int kind) const;
     /* a player's companion is stoned (mode 1) or freed (0) with it, for lag
        (was stone_gc) */
     void stone_companion(int mode) const;

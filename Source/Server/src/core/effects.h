@@ -35,6 +35,7 @@ enum {
     FX_RESPAWNITEM = 10,  /* recreates an item (e.g. a mine wall) */
     FX_UNQUEUESPELL = 11, /* clears queued spell flags of a character */
     FX_TELEPORTMIST = 12, /* mist where a character teleported from / to */
+    FX_SPELLVISUAL = 13,  /* a spell's picture on a tile (Common/spell_visuals.h), kept 8 ticks */
 };
 
 /* data[] slots */
@@ -48,6 +49,7 @@ enum {
     FXD_ANIM_MONSTER = 1, /* FX_ITEMANIM: character template created, 0 = none */
     FXD_SPELL_CHAR = 0,   /* FX_UNQUEUESPELL: the character */
     FXD_SPELL_BITS = 1,   /* FX_UNQUEUESPELL: the flags to clear */
+    FXD_VISUAL = 2,       /* FX_SPELLVISUAL: the kind, SPELL_VISUAL_* */
 };
 
 #endif

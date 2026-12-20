@@ -54,7 +54,7 @@ struct Cast {
         const std::vector<int> npcs = chars_where(is_npc, 3);
         cn = npcs.at(0);
         god = npcs.at(1);
-        master = 1344;
+        master = 1352;
         stand(master, 400, 400);
         stand(cn, 400, 400);
         plain = world.chars[cn];

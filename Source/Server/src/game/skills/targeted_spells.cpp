@@ -19,6 +19,7 @@
 #include "core/server.h"
 #include "game/skills/abilities.h"
 #include "game/skills/targeted.h"
+#include "Common/spell_visuals.h"
 #include "game/effects/effect_kind.h"
 #include "core/helper.h"
 #include "app/game_log.h"
@@ -180,7 +181,8 @@ const BuffSpell protect{{
                      .felt = "You feel protected.\n",
                      .seen = "%s is now protected.\n",
                      .chlog_on = "Cast Protect on %s",
-                     .chlog_self = "Cast Protect"},
+                     .chlog_self = "Cast Protect",
+                     .visual = SPELL_VISUAL_PROTECT},
         .queue_flag = SP_PROTECT,
         .item = {.name = "Protection", .sprite = 86, .where = "skill_protect"},
         .apply = [](Item it, int power) { it->armor[1] = power / 4 + 4; },
@@ -195,7 +197,8 @@ const BuffSpell enhance{{
                      .felt = "Your weapon feels stronger.\n",
                      .seen = "%s's weapon is now stronger.\n",
                      .chlog_on = "Cast Enhance on %s",
-                     .chlog_self = "Cast Enhance"},
+                     .chlog_self = "Cast Enhance",
+                     .visual = SPELL_VISUAL_ENHANCE},
         .queue_flag = SP_ENHANCE,
         .item = {.name = "Enhance Weapon", .sprite = 87, .where = "skill_enhance"},
         .apply = [](Item it, int power) { it->weapon[1] = power / 4 + 4; },
@@ -210,7 +213,8 @@ const BuffSpell bless{{
                      .felt = "You have been blessed.\n",
                      .seen = "%s was blessed.\n",
                      .chlog_on = "Cast Bless on %s",
-                     .chlog_self = "Cast Bless"},
+                     .chlog_self = "Cast Bless",
+                     .visual = SPELL_VISUAL_BLESS},
         .queue_flag = SP_BLESS,
         .item = {.name = "Bless", .sprite = 88, .where = "skill_bless"},
         .apply =

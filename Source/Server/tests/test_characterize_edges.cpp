@@ -103,7 +103,7 @@ TEST_CASE("characterize: worn and held items wearing down a step")
     ear.fold(d);
 
     MESSAGE("wear steps digest ", d.h);
-    CHECK(d.h == 61050527554165560ULL);
+    CHECK(d.h == 15606301112494747697ULL);
 }
 
 TEST_CASE("characterize: an NPC fetching and using at a spot, from each side")
@@ -244,7 +244,7 @@ TEST_CASE("characterize: spider webs and green balls bring their guards back")
     }
 
     MESSAGE("nests digest ", d.h);
-    CHECK(d.h == 7253757076494023879ULL);
+    CHECK(d.h == 4644343386922035821ULL);
 }
 
 /* the digest above folds the flags as an int, which cuts CF_UPDATE off */

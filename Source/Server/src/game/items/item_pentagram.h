@@ -23,5 +23,8 @@ class Item;
 
 void solved_pentagram(Character cn, int in);
 int spawn_penta_enemy(int in);
+/* a spawner (pentagram, spider web, green ball) is about to spawn: log every guard of its own that lives but is
+   in none of its three slots, since nothing replaces or removes such a guard any more */
+void report_lost_guards(int in);
 
 #endif

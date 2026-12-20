@@ -19,6 +19,7 @@
 
 #include "core/server.h"
 #include "game/items/item_data.h"
+#include "game/items/item_pentagram.h"
 #include "game/items/items.h"
 #include "game/items/kinds/item_kind.h"
 #include "app/game.h"
@@ -356,6 +357,7 @@ void Nest::tick(int in) const
     for (n = 1; n < 4; n++) {
         if ((cn = Item(in)->data[n]) == 0 || Character(cn)->npc_state.spawned_by != in ||
             Character(cn)->used == USE_EMPTY || Character(cn).is_body()) {
+            report_lost_guards(in);
             cn = Npc::spawn(creature(Item(in)), 0).nr();
             if (!cn) {
                 continue;

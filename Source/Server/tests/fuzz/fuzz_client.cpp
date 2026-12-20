@@ -15,13 +15,13 @@
  * libFuzzer target: the client's messages, the server's main
  * untrusted input (tests/README.md, "Fuzzing"; make fuzz).
  *
- * Once: the test world is loaded (fuzz_world.h), Litan stands on the map,
+ * Once: the test world is loaded (fuzz_world.h), Tomtane stands on the map,
  * logged in on a socketpair connection, and every record array is saved.
- * Per input: the arrays are put back; the first byte picks what Litan is (a
+ * Per input: the arrays are put back; the first byte picks what Tomtane is (a
  * plain player, a god, a builder, staff, shut up, dead); the rest is cut
  * into pieces (a length byte and an encoded Envelope), each run by the command
  * parser as the tick does,
- * followed by Litan's own part of a tick twice (act, recompute, regenerate);
+ * followed by Tomtane's own part of a tick twice (act, recompute, regenerate);
  * one whole world tick at the end. What the server sends is read off the
  * other end and dropped. Nothing is saved (a storage that does nothing).
  */
@@ -32,7 +32,7 @@
 
 namespace {
 
-const int litan = 1344, slot = MAXPLAYER - 1;
+const int litan = 1352, slot = MAXPLAYER - 1;
 
 void stand(int cn, int x, int y)
 {
@@ -59,7 +59,7 @@ void stand(int cn, int x, int y)
 
 extern "C" int LLVMFuzzerInitialize(int *, char ***)
 {
-    /* the login and Litan's place first: they are part of what gets saved */
+    /* the login and Tomtane's place first: they are part of what gets saved */
     srandom(1);
     fuzz::load_world();
     Connection &c = fuzz::open_connection(slot, 0x0100007f);
@@ -100,7 +100,7 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     data++;
     size--;
 
-    /* each message as the tick reads it, then Litan's own part of a tick
+    /* each message as the tick reads it, then Tomtane's own part of a tick
        (act, recompute, regenerate) twice; one whole world tick at the end */
     while (size > 0 && c.sock) {
         size_t n = std::min<size_t>(data[0], size - 1);

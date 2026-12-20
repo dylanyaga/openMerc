@@ -358,7 +358,7 @@ TEST_CASE("characterize: generic NPCs: ticks, messages, gifts, shouts and fights
     Digest d;
     Rng r(0x4e9c);
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     std::vector<int> npcs = chars_where(is_npc, 2000);
     REQUIRE(npcs.size() > 300);
 
@@ -371,7 +371,7 @@ TEST_CASE("characterize: generic NPCs: ticks, messages, gifts, shouts and fights
             exercise(d, r, npcs[i], litan, dorun, l, uniques);
         }
     });
-    CHECK(d.h == 9863774763370553847ULL);
+    CHECK(d.h == 7535374715218015205ULL);
 }
 
 TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in a crowd")
@@ -385,7 +385,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
     Digest d;
     Rng r(0x5ec1);
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     std::vector<int> temps;
     for (int sp : {NSP_STUNRUN, NSP_CITYATTACK, NSP_MALTE}) {
         for (int t : templates_with(false, sp)) {
@@ -472,7 +472,7 @@ TEST_CASE("characterize: the special NPC brains and see-subdrivers, alone and in
             fold_all(d, crowd, l);
         }
     });
-    CHECK(d.h == 4186813299685088879ULL);
+    CHECK(d.h == 1409124697965173314ULL);
 }
 
 TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are logged")
@@ -485,7 +485,7 @@ TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are l
     cycle_to_zero();
     Digest d;
 
-    const int litan = 1344;
+    const int litan = 1352;
     std::vector<int> npcs = chars_where(is_npc, 40);
     REQUIRE(npcs.size() >= 40);
     TempDir dir;
@@ -524,9 +524,9 @@ TEST_CASE("characterize: unknown special drivers, sub-drivers and messages are l
     }
     d.add(unknown_special);
     d.add(unknown_msg);
-    CHECK(unknown_special == 224);
+    CHECK(unknown_special == 196);
     CHECK(unknown_msg == 6);
-    CHECK(d.h == 6714153830861195021ULL);
+    CHECK(d.h == 2978754452254662968ULL);
 }
 
 /* ---- the brains branch by branch: each probe sets up one branch's state
@@ -1150,7 +1150,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
     Digest d;
     Rng r(0x61b4);
 
-    const int litan = 1344;
+    const int litan = 1352;
     std::vector<int> npcs = generic_npcs();
     REQUIRE(npcs.size() > 300);
     int daylight_temp = 0;
@@ -1223,7 +1223,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             world.chars[litan].player.companion = 0;
         }
     });
-    CHECK(d.h == 2859230257108447917ULL);
+    CHECK(d.h == 11225063996562565466ULL);
 }
 
 TEST_CASE("characterize: the generic brain's low driver, branch by branch")
@@ -1234,7 +1234,7 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
     Digest d;
     Rng r(0x10e7);
 
-    const int litan = 1344;
+    const int litan = 1352;
     std::vector<int> npcs = generic_npcs();
     REQUIRE(npcs.size() > 300);
 
@@ -1302,7 +1302,7 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
         }
     });
     /* re-recorded when a full backpack stopped leaving a worn item in the hand as well */
-    CHECK(d.h == 14642606434214628202ULL);
+    CHECK(d.h == 13755287990980499572ULL);
 }
 
 TEST_CASE("characterize: the action drivers after the brain has decided")
@@ -1313,7 +1313,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
     Digest d;
     Rng r(0xac71);
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     std::vector<int> npcs = generic_npcs();
     REQUIRE(npcs.size() > 300);
 
@@ -1411,7 +1411,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
         }
         world.chars[dorun].any.following = 0;
     });
-    CHECK(d.h == 6708962205366156527ULL);
+    CHECK(d.h == 13730441533627922978ULL);
 }
 
 TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
@@ -1422,7 +1422,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
     Digest d;
     Rng r(0x9a3d);
 
-    const int litan = 1344;
+    const int litan = 1352;
     std::vector<int> npcs = generic_npcs();
     REQUIRE(npcs.size() > 300);
 
@@ -1661,7 +1661,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
         }
     });
-    CHECK(d.h == 18379919215526452462ULL);
+    CHECK(d.h == 3158768130793085444ULL);
 }
 
 TEST_CASE("characterize: the generic brain's message handlers, case by case")
@@ -1673,7 +1673,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
     Digest d;
     Rng r(0x3e55);
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     std::vector<int> npcs = generic_npcs();
     REQUIRE(npcs.size() > 300);
     std::vector<int> uniques = unique_templates();
@@ -1917,7 +1917,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
         }
     });
-    CHECK(d.h == 7645772546457420126ULL);
+    CHECK(d.h == 3944384947083256223ULL);
 }
 
 TEST_CASE("characterize: the fight steps at their edges, the attackers' script and the closer enemy")
@@ -1931,7 +1931,7 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
     Digest d;
     Rng r(0xed9e);
 
-    const int litan = 1344;
+    const int litan = 1352;
     std::vector<int> npcs = generic_npcs();
     REQUIRE(npcs.size() > 300);
 
@@ -2136,5 +2136,5 @@ TEST_CASE("characterize: the fight steps at their edges, the attackers' script a
             c.attack_cn = 0;
         }
     });
-    CHECK(d.h == 9336142299701210862ULL);
+    CHECK(d.h == 6906631864962306965ULL);
 }

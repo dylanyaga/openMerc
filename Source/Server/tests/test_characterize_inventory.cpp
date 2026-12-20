@@ -220,7 +220,7 @@ TEST_CASE("rules: giving gold and items, holy water on the undead, a full hand, 
             forget_made_up(taker);
         }
     });
-    CHECK(d.h == 13804301678370458802ULL);
+    CHECK(d.h == 17276367979925368045ULL);
 }
 
 TEST_CASE("rules: storing the hand, wearing items: requirements, placement, two-handers, personal items")
@@ -327,7 +327,7 @@ TEST_CASE("rules: storing the hand, wearing items: requirements, placement, two-
             forget_made_up(cn);
         }
     });
-    CHECK(d.h == 1591829067917751398ULL);
+    CHECK(d.h == 15856334361081614708ULL);
 }
 
 TEST_CASE("rules: sorting the inventory by every order, and not in build mode")
@@ -488,7 +488,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             d.add(Shop::barter(Character(pa), opr, 1));
         }
     }
-    CHECK(d.h == 829804143850064438ULL);
+    CHECK(d.h == 14638532531191134219ULL);
 }
 
 TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank's forced sales")
@@ -787,7 +787,7 @@ TEST_CASE("rules: looking at items: condition, comparing, build mode, gods, tomb
         }
         world.chars[pa].flags &= ~(CF_GOD | CF_BUILDMODE);
     });
-    CHECK(d.h == 15703232243405095545ULL);
+    CHECK(d.h == 12707724508048121876ULL);
 }
 
 TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, merchants' wares, bodies, gods")
@@ -905,7 +905,7 @@ TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, me
         world.chars[pa].flags &= ~(CF_GOD | CF_IMP | CF_INVISIBLE | CF_SHUTUP);
         world.chars[pb].flags &= ~(CF_POH | CF_POH_LEADER | CF_GOD | CF_INVISIBLE);
     });
-    CHECK(d.h == 399648614454337157ULL);
+    CHECK(d.h == 15489666268324037056ULL);
 }
 
 TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, and stealing from them")
@@ -974,7 +974,7 @@ TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, 
         forget_made_up(god);
         forget_made_up(pb);
     });
-    CHECK(d.h == 746161286352742484ULL);
+    CHECK(d.h == 3751132978155102680ULL);
 }
 
 TEST_CASE("rules: a player looking too fast is stopped, an NPC never")
@@ -1001,7 +1001,7 @@ TEST_CASE("rules: a player looking too fast is stopped, an NPC never")
             }
         }
     });
-    CHECK(d.h == 6150949227170033985ULL);
+    CHECK(d.h == 1851740185217690113ULL);
 }
 
 TEST_CASE("rules: looking at a corpse's hand slot describes what it holds")
@@ -1010,7 +1010,7 @@ TEST_CASE("rules: looking at a corpse's hand slot describes what it holds")
        worn-slots branch and described worn[20], which is spell[0] */
     OpenWorld w;
     game().item_pool.init();
-    const int litan = 1344, corpse = 100;
+    const int litan = 1352, corpse = 100;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;

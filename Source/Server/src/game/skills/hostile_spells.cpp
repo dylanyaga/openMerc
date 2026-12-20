@@ -19,6 +19,7 @@
 #include "core/server.h"
 #include "game/skills/abilities.h"
 #include "game/skills/hostile.h"
+#include "Common/spell_visuals.h"
 #include "game/skills/spell.h"
 #include "game/effects/effect_kind.h"
 #include "core/helper.h"
@@ -65,6 +66,10 @@ class AfflictionSpell final : public Spell {
         bool seen_by_reference = false;
         /* the caster's chlog line */
         const char *chlog_on;
+        /* the picture the target is shown on top of the evil glow (SPELL_VISUAL_*, none = the glow alone) */
+        int visual = 0;
+        /* the picture the caster is shown, the same way */
+        int cast_visual = 0;
     };
 
     constexpr explicit AfflictionSpell(const Parts &p) : p_(p)
@@ -147,6 +152,7 @@ void AfflictionSpell::use(Character c) const
     });
 
     c.show_effect(FX_CASTERMAGIC);
+    c.show_spell_visual(p_.cast_visual);
 
     add_exhaust(c, p_.exhaust);
 }
@@ -201,6 +207,7 @@ int AfflictionSpell::cast(Character c, Character target, int power) const
     }
 
     target.show_effect(FX_EVILMAGIC);
+    target.show_spell_visual(p_.visual);
 
     return 1;
 }
@@ -229,6 +236,8 @@ const AfflictionSpell curse{{
         .felt = "You have been cursed.\n",
         .seen = "%s was cursed.\n",
         .chlog_on = "Cast Curse on %s",
+        .visual = SPELL_VISUAL_CURSE,
+        .cast_visual = SPELL_VISUAL_CURSE_CAST,
 }};
 
 const AfflictionSpell stun{{
@@ -250,6 +259,7 @@ const AfflictionSpell stun{{
         .seen = "%s was stunned.\n",
         .seen_by_reference = true,
         .chlog_on = "Cast Stun on %s",
+        .visual = SPELL_VISUAL_STUN,
 }};
 
 constexpr Hostile blast_hostile{
@@ -356,6 +366,7 @@ void BlastSpell::hit(Character c, Character co, int dam) const
     }
 
     co.show_effect(FX_EVILMAGIC);
+    co.show_spell_visual(SPELL_VISUAL_BLAST);
 }
 
 const BlastSpell blast{};

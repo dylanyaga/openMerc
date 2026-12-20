@@ -45,7 +45,7 @@
 
 namespace {
 
-const int dorun = 1, litan = 1344;
+const int dorun = 1, litan = 1352;
 
 std::vector<Conversation::Row> the_rows(void)
 {
@@ -382,7 +382,8 @@ unsigned long long special_rows(void)
         }
     }
 
-    const char *targets[] = {"Litan", "litan", "Dorun", "", "Nobody", "Litan Litan", "Litanx", "Litan", "LITAN"};
+    const char *targets[] = {"Tomtane",         "litan",  "Dorun",   "",     "Nobody",
+                             "Tomtane Tomtane", "Litanx", "Tomtane", "LITAN"};
     const int points[] = {0, 1, 5, 6, 8, 9, 99, 100, 101, 400, -3};
     const int totals[] = {0, 45122, 45123, 45123 * 2 + 1, 45123 * 125, 45123 * 126, 45123 * 500};
 
@@ -559,7 +560,7 @@ unsigned long long special_rows(void)
                 stand_on(litan, m0 + off);
                 REQUIRE(v(world.chars[litan].x) == (m0 + off) % MAPX);
                 d.add(off);
-                chat.say(companion, "attack Litan");
+                chat.say(companion, "attack Tomtane");
             }
             restore(sl);
             restore(sd);
@@ -575,13 +576,13 @@ unsigned long long special_rows(void)
 TEST_CASE("characterize: NPC chat, every row of the keyword table")
 {
     unsigned long long got = every_row();
-    CHECK(got == 14635198103721739218ULL);
+    CHECK(got == 150419921829233189ULL);
 }
 
 TEST_CASE("characterize: NPC chat, the special answers")
 {
     unsigned long long got = special_rows();
-    CHECK(got == 11102966445908233584ULL);
+    CHECK(got == 6129655604178663676ULL);
 }
 
 /* rows whose keywords once had a stray or missing marker (",?want", "sorceress", "powerful"):

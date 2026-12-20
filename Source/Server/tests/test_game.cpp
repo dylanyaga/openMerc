@@ -86,7 +86,7 @@ TEST_CASE("map: taking the lights away and putting them back are timed as their 
 {
     OpenWorld w;
     ensure_see_map();
-    const int litan = 1344;
+    const int litan = 1352;
     stand(litan, 500, 500);
     Listener told(MAXPLAYER - 1);
     told.attach(litan);

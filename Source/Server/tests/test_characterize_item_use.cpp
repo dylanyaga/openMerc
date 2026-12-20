@@ -70,7 +70,7 @@ TEST_CASE("characterize: using an item")
     game().item_pool.init();
     ensure_see_map();
 
-    int pl = 1344; /* Litan */
+    int pl = 1352; /* Tomtane */
     REQUIRE(world.chars[pl].used != USE_EMPTY);
     int other = 0;
     for (int cn = 2; cn < MAXCHARS && !other; cn++) {
@@ -225,5 +225,5 @@ TEST_CASE("characterize: using an item")
     world.items[in].used = USE_EMPTY;
 
     MESSAGE("item use digest ", d.h);
-    CHECK(d.h == 5780460813573556465ULL);
+    CHECK(d.h == 14408014456464556595ULL);
 }

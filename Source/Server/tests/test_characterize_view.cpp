@@ -72,7 +72,7 @@ TEST_CASE("characterize: what a client is shown")
     game().item_pool.init();
     ensure_see_map();
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     std::vector<int> npcs = chars_where(is_npc, 400);
     REQUIRE(npcs.size() >= 40);
     std::vector<int> pool(npcs.begin() + 20, npcs.begin() + 36);
@@ -128,8 +128,8 @@ TEST_CASE("characterize: what a client is shown")
 
     Rng r(2024);
     Digest d;
-    static const unsigned long long checkpoints[] = {6902581272359139088ULL, 1427101101400536535ULL,
-                                                     13543174858157109464ULL, 8053923188682240702ULL};
+    static const unsigned long long checkpoints[] = {6257731215335405020ULL, 11793780293654630557ULL,
+                                                     94402981272944351ULL, 1830343440358528602ULL};
     const int rounds = 4000;
 
     for (int round = 0; round < rounds; round++) {
@@ -277,7 +277,7 @@ TEST_CASE("characterize: what a client is shown")
                 break;
             case 3:
                 if (r.next(5) == 0) {
-                    snprintf(me.name, sizeof(me.name), "%s%d", r.next(2) ? "Litan" : "Somebody with a long name ",
+                    snprintf(me.name, sizeof(me.name), "%s%d", r.next(2) ? "Tomtane" : "Somebody with a long name ",
                              r.range(0, 99));
                 }
                 me.mode = r.range(0, 2);
@@ -440,7 +440,7 @@ TEST_CASE("characterize: what a client is shown")
     ear_litan.fold(d);
     ear_dorun.fold(d);
     MESSAGE("view digest ", d.h);
-    CHECK(d.h == 8053923188682240702ULL);
+    CHECK(d.h == 4721533260779475802ULL);
 }
 
 int ch_base_status(int n); /* tick.cpp */

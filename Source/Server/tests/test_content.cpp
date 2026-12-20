@@ -288,6 +288,71 @@ TEST_CASE("content: tombstones are the world's, not content")
     CHECK(err.find("tombstone is not content") != std::string::npos);
 }
 
+TEST_CASE("content: what lies in a no-despawn place is the world's")
+{
+    TempDir d;
+    Cwd cwd(d.path);
+
+    copy_world(d.path);
+    REQUIRE(dump() == 0);
+    int templ = 0, kept = 0, gone = 0, spot = 0, open = 0;
+    with_world([&] {
+        game().item_pool.init();
+        for (int n = 1; n < MAXTITEM && !templ; n++) {
+            const struct item &t = world.item_templates[n];
+            if (t.used != USE_EMPTY && (t.flags & IF_TAKE) && t.driver == 0) {
+                templ = n;
+            }
+        }
+        REQUIRE(templ != 0);
+        auto drop = [&](bool no_despawn) {
+            for (int y = 400; y < 600; y++) {
+                for (int x = 400; x < 600; x++) {
+                    if (((Tile::at(x, y)->flags & MF_NOEXPIRE) != 0) != no_despawn) {
+                        continue;
+                    }
+                    Item it = Item::create(templ);
+                    if (it.drop_at(x, y)) {
+                        return it.nr();
+                    }
+                    it->used = USE_EMPTY;
+                }
+            }
+            return 0;
+        };
+        kept = drop(true);
+        gone = drop(false);
+        REQUIRE(kept != 0);
+        REQUIRE(gone != 0);
+        spot = XY2M(Item(kept)->x, Item(kept)->y);
+        open = XY2M(Item(gone)->x, Item(gone)->y);
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        CHECK(Item(kept)->used != USE_EMPTY);
+        CHECK(Tile(spot)->it == (unsigned)kept);
+        /* on ordinary ground the files still are all there is */
+        CHECK(Item(gone)->used == USE_EMPTY);
+        CHECK(Tile(open)->it == 0);
+    });
+    /* a dump does not write it, and a file that holds one is refused */
+    REQUIRE(dump() == 0);
+    const std::string at = "\nx                   = " + std::to_string(spot % MAPX) +
+                           "\ny                   = " + std::to_string(spot / MAPX) + "\n";
+    int written = 0;
+    for (const auto &e : fs::directory_iterator("content/items")) {
+        std::ifstream in(e.path());
+        const std::string text(std::istreambuf_iterator<char>(in), {});
+        written += text.find(at) != std::string::npos;
+    }
+    CHECK(written == 0);
+    std::ofstream("content/items/009999-loot.toml") << "used = 1\nflags = " << (unsigned long long)IF_TAKE
+                                                    << "\nx = " << spot % MAPX << "\ny = " << spot / MAPX << "\n";
+    std::string err;
+    CHECK(load(&err) != 0);
+    CHECK(err.find("no-despawn") != std::string::npos);
+}
+
 TEST_CASE("content: a carried item in a content file's number moves out of the way")
 {
     TempDir d;

@@ -12,15 +12,15 @@
   "saves": 0,
   "wealth": null
  },
- "char/1344": {
+ "char/1352": {
   "bravery": "cautious",
-  "cn": 1344,
+  "cn": 1352,
   "deaths": 0,
-  "description": "Litan is a Mercenary. He looks somewhat nondescript.",
+  "description": "Tomtane is a Mercenary. He looks somewhat nondescript.",
   "gender": "he",
   "god": false,
   "labyrinth": 0,
-  "name": "Litan",
+  "name": "Tomtane",
   "rank": "Private",
   "saves": 0,
   "wealth": null
@@ -29,9 +29,9 @@
   "players": [
    {
     "active": false,
-    "cn": 1344,
+    "cn": 1352,
     "deaths_saves": 0,
-    "name": "Litan",
+    "name": "Tomtane",
     "race": "Mercenary",
     "rank": "Private"
    },
@@ -55,73 +55,83 @@
   "effects": [
    {
     "data": [
-     2179,
-     4,
-     0
-    ],
-    "duration": 2,
-    "nr": 1,
-    "type": 11
-   },
-   {
-    "data": [
-     2198,
-     8,
-     0
-    ],
-    "duration": 3,
-    "nr": 2,
-    "type": 11
-   },
-   {
-    "data": [
      534,
      547,
      10
     ],
     "duration": 154,
+    "nr": 1,
+    "type": 2
+   },
+   {
+    "data": [
+     2203,
+     8,
+     0
+    ],
+    "duration": 2,
+    "nr": 2,
+    "type": 11
+   },
+   {
+    "data": [
+     984,
+     232,
+     0
+    ],
+    "duration": 2,
     "nr": 3,
-    "type": 2
+    "type": 6
    },
    {
     "data": [
-     2200,
-     8,
+     989,
+     213,
      0
     ],
-    "duration": 5,
-    "nr": 4,
-    "type": 11
-   },
-   {
-    "data": [
-     2199,
-     8,
-     0
-    ],
-    "duration": 4,
-    "nr": 5,
-    "type": 11
-   },
-   {
-    "data": [
-     2201,
-     8,
-     0
-    ],
-    "duration": 6,
+    "duration": 7,
     "nr": 6,
-    "type": 11
+    "type": 6
    },
    {
     "data": [
-     606,
-     539,
-     204
+     989,
+     213,
+     2
     ],
-    "duration": 171,
-    "nr": 182,
-    "type": 2
+    "duration": 7,
+    "nr": 7,
+    "type": 13
+   },
+   {
+    "data": [
+     989,
+     213,
+     0
+    ],
+    "duration": 7,
+    "nr": 8,
+    "type": 7
+   },
+   {
+    "data": [
+     984,
+     232,
+     2
+    ],
+    "duration": 2,
+    "nr": 9,
+    "type": 13
+   },
+   {
+    "data": [
+     984,
+     232,
+     0
+    ],
+    "duration": 2,
+    "nr": 10,
+    "type": 7
    },
    {
     "data": [
@@ -151,7 +161,7 @@
  "hog": {
   "characters": [
    {
-    "cn": 1264,
+    "cn": 1274,
     "name": "Dorun",
     "time": 9425
    },
@@ -281,18 +291,18 @@
   "players": []
  },
  "status": {
-  "awake": 175,
-  "awake_percent": 7.9509,
-  "characters": 2201,
-  "characters_percent": 26.8677,
+  "awake": 174,
+  "awake_percent": 7.8983,
+  "characters": 2203,
+  "characters_percent": 26.8921,
   "cpu_average": 0.0,
   "cpu_current": 0,
   "day": 0,
-  "effects": 9,
-  "effects_percent": 0.2197,
+  "effects": 10,
+  "effects_percent": 0.2441,
   "free_slots": 0,
-  "items": 22478,
-  "items_percent": 22.8658,
+  "items": 22377,
+  "items_percent": 22.7631,
   "moon": "new",
   "players_average": 0.1195,
   "players_online": 0,
@@ -314,8 +324,8 @@
    },
    {
     "active": false,
-    "cn": 1344,
-    "name": "Litan",
+    "cn": 1352,
+    "name": "Tomtane",
     "race": "Mercenary",
     "rank": "Private"
    }
@@ -336,8 +346,8 @@
    },
    {
     "active": false,
-    "cn": 1344,
-    "name": "Litan",
+    "cn": 1352,
+    "name": "Tomtane",
     "ppm": 1,
     "race": "Mercenary",
     "rank": "Private"

@@ -56,7 +56,7 @@ TEST_CASE("#help: every command but the guards has its help, fitting 48 columns"
 TEST_CASE("#help <command>: found the way the command is, for who asks")
 {
     OpenWorld w;
-    Character player(1344);
+    Character player(1352);
     player->flags = (player->flags & ~(CF_GOD | CF_IMP | CF_STAFF | CF_USURP | CF_GREATERGOD | CF_CREATOR)) | CF_PLAYER;
 
     const ChatCommand *h = help_for(player, "gt");
@@ -81,7 +81,7 @@ TEST_CASE("#help <command>: found the way the command is, for who asks")
 TEST_CASE("#help: the list shows the commands one may use")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;

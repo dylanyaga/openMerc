@@ -100,8 +100,8 @@ TEST_CASE("#shutup: a number past the characters changes nothing and reads no re
     god_shutup(Character(speaker), Character(-5));
     CHECK(memcmp(&before, &world.chars[speaker], sizeof(before)) == 0);
 
-    god_shutup(Character(speaker), Character(1344));
-    CHECK((world.chars[1344].flags & CF_SHUTUP) != 0);
+    god_shutup(Character(speaker), Character(1352));
+    CHECK((world.chars[1352].flags & CF_SHUTUP) != 0);
 }
 
 TEST_CASE("special items: a long template name is cut to fit, the description keeps it whole")
@@ -136,7 +136,7 @@ TEST_CASE("# commands: a character number past the characters names nobody")
        number: "#allow 99999" (any player) read the name of a character far
        past the array, "#give 99999" (staff) put the held item there */
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1); /* connected: what he is told gets formatted */
     ear.attach(litan);
     ear.c.state = LoginState::normal;
@@ -221,7 +221,7 @@ TEST_CASE("#mirror: the mirror gets the boosted skill and the god's values, the 
     game().item_pool.init();
     game().pathfinder.init();
     ensure_see_map();
-    const int god = 1, litan = 1344;
+    const int god = 1, litan = 1352;
     world.chars[god].flags |= CF_GOD;
     stand(god, 400, 400);
     stand(litan, 404, 400);
@@ -244,7 +244,7 @@ TEST_CASE("#mirror: the mirror gets the boosted skill and the god's values, the 
     };
     std::vector<int> free_before = empty_slots();
 
-    char who[] = "Litan", bonus[] = "20";
+    char who[] = "Tomtane", bonus[] = "20";
     capture_stderr([&] { god_mirror(Character(god), who, bonus); });
 
     int mirror = 0;
@@ -255,7 +255,7 @@ TEST_CASE("#mirror: the mirror gets the boosted skill and the god's values, the 
     }
     REQUIRE(mirror);
     const struct character &m = world.chars[mirror];
-    CHECK(std::string(m.name) == "Litan");
+    CHECK(std::string(m.name) == "Tomtane");
     CHECK(v(m.skill[SK_HAND][0]) == 100); /* sword 80 + bonus 20 */
     CHECK(v(m.weapon_bonus) == 37);
     CHECK(v(m.armor_bonus) == 45);
@@ -297,7 +297,7 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
     /* ignored_by() checked slots 30-38 and 50-58, so the tenth name of
        either list was listed but not ignored */
     OpenWorld w;
-    const int dorun = 1, litan = 1344;
+    const int dorun = 1, litan = 1352;
     for (bool hard : {false, true}) {
         for (int k = 0; k < 10; k++) {
             for (int n = 0; n < IGNORED; n++) {
@@ -333,7 +333,7 @@ TEST_CASE("#steal and #sort in build mode end their answer with a line break")
     /* both answers lacked "\n", so the next message ran on in the same line */
     OpenWorld w;
     game().item_pool.init();
-    const int god = 1, litan = 1344;
+    const int god = 1, litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(god);
     ear.c.state = LoginState::normal;
@@ -357,7 +357,7 @@ TEST_CASE("#steal and #sort in build mode end their answer with a line break")
     said();
     char nr[16];
     snprintf(nr, sizeof(nr), "%d", potion);
-    god_steal(Character(god), "1344", nr);
+    god_steal(Character(god), "1352", nr);
     std::string t = said();
     CHECK(t.find("You stole") == 0);
     CHECK(t.back() == '\n');
@@ -373,7 +373,7 @@ TEST_CASE("#lower: a negative amount changes nothing")
     /* it warned "Lowering by a negative amount??" and then raised the
        character by that much */
     OpenWorld w;
-    const int god = 1, litan = 1344;
+    const int god = 1, litan = 1352;
     struct character before = world.chars[litan];
     capture_stderr([&] { exp_lower.apply(Character(god), Character(litan), -50); });
     CHECK(memcmp(&before, &world.chars[litan], sizeof(before)) == 0);
@@ -386,7 +386,7 @@ TEST_CASE("#lookdepot: lists the first and the last depot slot")
 {
     OpenWorld w;
     game().item_pool.init();
-    const int god = 1, litan = 1344;
+    const int god = 1, litan = 1352;
     struct character &p = world.chars[litan];
     for (int n = 0; n < MAXDEPOT; n++) {
         p.depot[n] = 0;
@@ -399,7 +399,7 @@ TEST_CASE("#lookdepot: lists the first and the last depot slot")
     Listener ear(MAXPLAYER - 1);
     ear.attach(god);
     ear.c.state = LoginState::normal;
-    depot_look.show(Character(god), "1344");
+    depot_look.show(Character(god), "1352");
     std::string t;
     for (char ch : ear.text()) {
         if (ch) {
@@ -417,7 +417,7 @@ TEST_CASE("#lookdepot: lists the first and the last depot slot")
 TEST_CASE("#noshout, #nostaff, #notell: each toggles its own flag and logs its own name")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     std::string logged;
     {
         LogTo log("toggles.log");
@@ -453,7 +453,7 @@ TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps th
     OpenWorld w;
     game().pathfinder.init();
     ensure_see_map();
-    const int dorun = 1, litan = 1344;
+    const int dorun = 1, litan = 1352;
     stand(dorun, 400, 400);
     stand(litan, 402, 400);
     world.chars[dorun].flags &= ~(CF_GOD | CF_INVISIBLE);

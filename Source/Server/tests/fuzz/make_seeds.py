@@ -14,7 +14,7 @@
 
 An input is one set-up byte followed by pieces: a length byte and an encoded
 Envelope (Common/proto/merc.proto).
-client: the set-up byte picks Litan's role (0..5); one piece of every client
+client: the set-up byte picks Tomtane's role (0..5); one piece of every client
         message, and all of them in a row, per role.
 login:  the set-up byte's bits turn on the player cap and the ban; the
         messages a real client sends (new character, login of an existing
@@ -65,8 +65,8 @@ def client_messages():
         'look_item': command(10, xy(588, 502)),
         'attack': command(11, field(1, 1)),
         'give': command(12, field(1, 1)),
-        'look': command(13, field(1, 1344)),
-        'look_depot': command(13, field(1, 1344) + field(2, 1)),
+        'look': command(13, field(1, 1352)),
+        'look_depot': command(13, field(1, 1352) + field(2, 1)),
         'auto_look': command(14, field(1, 1) + field(2, 1)),
         'mode': command(15, field(1, 2)),
         'reset': command(16),
@@ -77,7 +77,7 @@ def client_messages():
         'inv_use': command(19, field(1, 6) + field(2, 3) + field(3, 1)),
         'inv_look': command(20, field(1, 4)),
         'shop': command(21, field(1, 1) + field(3, 5)),
-        'shop_depot': command(21, field(1, 1344) + field(2, 1) + field(3, 7)),
+        'shop_depot': command(21, field(1, 1352) + field(2, 1) + field(3, 7)),
         'stat': command(22, field(1, 3) + field(2, 2)),
         'stat_skill': command(22, field(1, 12) + field(2, 99)),
         'skill': command(23, field(1, 5) + field(2, 1)),

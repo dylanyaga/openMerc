@@ -21,6 +21,9 @@
 
 #include "core/server.h"
 #include "game/effects/effect_kind.h"
+#include "app/game.h"
+#include "game/world/effect_ticker.h"
+#include "Common/spell_visuals.h"
 #include "net/connection.h"
 
 #include "characterize.h"
@@ -39,7 +42,7 @@ TEST_CASE("effects: every type once, with a kind")
 {
     std::set<int> seen;
 
-    CHECK(effect_chain_len == 12);
+    CHECK(effect_chain_len == 13);
     for (int i = 0; i < effect_chain_len; i++) {
         CHECK(effect_chain[i].kind != nullptr);
         CHECK(seen.insert(effect_chain[i].type).second);
@@ -52,13 +55,42 @@ TEST_CASE("effects: a respawn timer that turns into a mist runs the mist the sam
     CHECK(position(FX_RESPAWNTIMER) >= 0);
     CHECK(position(FX_RESPAWNTIMER) < position(FX_RESPAWNMIST));
     CHECK(position(FX_INJURED) == 0);
-    CHECK(position(FX_TELEPORTMIST) == effect_chain_len - 1);
+    CHECK(position(FX_SPELLVISUAL) == effect_chain_len - 1);
+}
+
+TEST_CASE("effects: a spell visual puts its kind on the tile for 8 ticks")
+{
+    OpenWorld w;
+    const int x = 100, y = 100, m = x + y * MAPX;
+    world.map[m].flags &= ~MF_GFX_SPELL;
+    for (int n = 0; n < MAXEFFECT; n++) {
+        world.effects[n].used = USE_EMPTY;
+    }
+
+    /* kind 0 is no picture */
+    Character litan(1352);
+    litan->x = x;
+    litan->y = y;
+    litan.show_spell_visual(SPELL_VISUAL_NONE);
+    game().effect_ticker.tick();
+    CHECK((world.map[m].flags & MF_GFX_SPELL) == 0);
+
+    litan.show_spell_visual(SPELL_VISUAL_PROTECT);
+    for (int tick = 1; tick < 8; tick++) {
+        game().effect_ticker.tick();
+        CHECK(((world.map[m].flags & MF_GFX_SPELL) / MF_GFX_SPELL1) == SPELL_VISUAL_PROTECT);
+    }
+    game().effect_ticker.tick();
+    CHECK((world.map[m].flags & MF_GFX_SPELL) == 0);
+    for (int n = 0; n < MAXEFFECT; n++) {
+        CHECK(world.effects[n].used != USE_ACTIVE);
+    }
 }
 
 TEST_CASE("effects: #effect lists every active effect by its type's name")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;
@@ -66,7 +98,7 @@ TEST_CASE("effects: #effect lists every active effect by its type's name")
         world.effects[n].used = USE_EMPTY;
     }
     /* every type, an unknown one on each side, and an empty slot between */
-    const int types[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13};
+    const int types[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 14};
     int n = 1;
     for (int type : types) {
         if (n == 5) {
@@ -95,6 +127,7 @@ TEST_CASE("effects: #effect lists every active effect by its type's name")
                   " 11: RSOBJT \n"
                   " 12: RQUEUE \n"
                   " 13: TRMIST \n"
-                  " 14: ?????? \n"
-                  " 15: ?????? \n");
+                  " 14: SPELLV \n"
+                  " 15: ?????? \n"
+                  " 16: ?????? \n");
 }

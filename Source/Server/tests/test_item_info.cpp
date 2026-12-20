@@ -327,9 +327,9 @@ TEST_CASE("item info: the depot answers only to its owner at a bank, a shop only
     CHECK(std::string(got.name) == stored->name);
     CHECK(!h.ask(merc_Describe_Place_TRADE, 1, me, true).found);        /* an empty slot */
     CHECK(!h.ask(merc_Describe_Place_TRADE, MAXDEPOT, me, true).found); /* off the end */
-    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, 1344, true).found);      /* someone else's depot */
+    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, 1352, true).found);      /* someone else's depot */
 
     /* a character that is neither a merchant nor a body shows nothing */
-    world.chars[1344].item[0] = stored.nr();
-    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, 1344, false).found);
+    world.chars[1352].item[0] = stored.nr();
+    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, 1352, false).found);
 }

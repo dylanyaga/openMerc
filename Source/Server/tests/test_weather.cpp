@@ -300,7 +300,7 @@ TEST_CASE("weather: the wind is harder under a storm")
 TEST_CASE("weather: #weather as a god sets a zone's weather")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;

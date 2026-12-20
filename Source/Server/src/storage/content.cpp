@@ -290,28 +290,39 @@ bool open_world(void)
     return true;
 }
 
-bool is_placed(int in)
+/* What lies on the ground but is the world's, never content: a tombstone (it holds a dead character's
+   belongings), and whatever can be taken and lies in a no-despawn place (it is where players leave things) */
+bool is_loose(const struct item &x, unsigned long long tile_flags)
 {
-    const struct item &x = game().world.items[in];
-
-    /* a tombstone holds a dead character's belongings: it is the world's, never content */
-    return x.used != USE_EMPTY && x.carried == 0 && (x.x || x.y) && x.driver != IDR_TOMB;
+    return x.driver == IDR_TOMB || ((x.flags & IF_TAKE) && (tile_flags & MF_NOEXPIRE));
 }
 
-/* A tombstone takes the number `to`: the map points to it there. */
-void renumber_tomb(int in, int to)
+/* an item lying on the map, loose or not */
+bool on_ground(const struct item &x)
 {
-    const struct item &x = game().world.items[in];
-    unsigned int &on_map = game().world.map[(size_t)x.x + (size_t)x.y * MAPX].it;
+    return x.used != USE_EMPTY && x.carried == 0 && (x.x || x.y);
+}
 
-    if (on_map == (unsigned int)in) {
-        on_map = (unsigned int)to;
+bool is_placed(int in)
+{
+    const struct item &x = Item(in).rec();
+
+    return on_ground(x) && !is_loose(x, Tile(XY2M(x.x, x.y))->flags);
+}
+
+/* Loose item `in` takes the number `to`: the map points to it there. */
+void renumber_loose(int in, int to)
+{
+    const Tile at(XY2M(Item(in)->x, Item(in)->y));
+
+    if (at->it == (unsigned int)in) {
+        at->it = (unsigned int)to;
     }
     Item(to).rec() = Item(in).rec();
     Item(in).rec() = {};
 }
 
-/* Item `in` is held by a character or is a tombstone: give it a free number
+/* Item `in` is held by a character or lies loose: give it a free number
    that no content file claims and point the holder (the map) at the new number.
    False when it is neither or no number is free. */
 bool move_world_item(int in, const std::map<size_t, struct item> &claimed)
@@ -327,8 +338,8 @@ bool move_world_item(int in, const std::map<size_t, struct item> &claimed)
     if (!to) {
         return false;
     }
-    if (Item(in)->driver == IDR_TOMB && !Item(in)->carried) {
-        renumber_tomb(in, to);
+    if (on_ground(Item(in).rec())) {
+        renumber_loose(in, to);
         return true;
     }
     for (Character c : Character::all()) {
@@ -599,6 +610,18 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         }
         chunks[kv.first] = std::move(l);
     }
+    for (auto &kv : placed) {
+        const struct item &x = kv.second;
+        const auto chunk = chunks.find((size_t)(x.y / CHUNK * CHUNKS_X + x.x / CHUNK));
+
+        if (chunk != chunks.end() && is_loose(x, chunk->second[(size_t)(x.y % CHUNK * CHUNK + x.x % CHUNK)].flags)) {
+            fprintf(stderr,
+                    "merc-server: %s: something that can be taken in a no-despawn place is not content (delete the "
+                    "file)\n",
+                    files[2][kv.first].c_str());
+            return 1;
+        }
+    }
     /* the weather zones: a file each; the number in its name is the zone's */
     Zones zones;
     for (auto &kv : zone_files) {
@@ -665,7 +688,7 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         return 1;
     }
     /* a content file's number may be taken by something a character carries
-       (new items fill the free numbers), or by a tombstone: that one moves to a
+       (new items fill the free numbers), or by something loose: that one moves to a
        free number outside the files' */
     for (auto &kv : placed) {
         if (Item((int)kv.first)->used != USE_EMPTY && !is_placed((int)kv.first)) {
@@ -754,13 +777,13 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
 
         /* the characters a spawner made are the world's state, not content (the file has none, or the ones of
            the day it was dumped): forgetting them would leave them alive and make new ones with every load */
-        if (x.used != USE_EMPTY && x.driver == kv.second.driver) {
-            if (x.driver == IDR_PENTAGRAM || x.driver == IDR_SPIDERWEB || x.driver == IDR_GREENBALL) {
-                for (int g = 1; g < 4; g++) {
-                    kv.second.data[g] = x.data[g];
-                }
-            } else if (x.driver == IDR_GRAVE) {
-                kv.second.data[IDD_GRAVE_SPAWNED] = x.data[IDD_GRAVE_SPAWNED];
+        const bool grave = x.driver == IDR_GRAVE;
+        if (x.used != USE_EMPTY && x.driver == kv.second.driver &&
+            (grave || x.driver == IDR_PENTAGRAM || x.driver == IDR_SPIDERWEB || x.driver == IDR_GREENBALL)) {
+            /* a grave holds the one it made last, the others three each from their second slot on */
+            const int first = grave ? IDD_GRAVE_SPAWNED : 1, last = grave ? IDD_GRAVE_SPAWNED : 3;
+            for (int g = first; g <= last; g++) {
+                kv.second.data[g] = x.data[g];
             }
         }
         if (memcmp(&x, &kv.second, sizeof(x)) == 0) {
@@ -777,23 +800,26 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         game().world.map[to].it = (unsigned int)kv.first;
         i_changed++;
     }
-    /* a tombstone where a content item now lies moves to a free spot beside it, and its body with it */
+    /* something loose where a content item now lies moves to a free spot beside it (a tombstone's body with it) */
     for (Item it : Item::all()) {
-        if (it->used == USE_EMPTY || it->driver != IDR_TOMB || it->carried || (!it->x && !it->y)) {
+        if (!on_ground(it.rec())) {
             continue;
         }
-        const size_t m = (size_t)it->x + (size_t)it->y * MAPX;
-        if (game().world.map[m].it == (unsigned int)it.nr()) {
+        const Tile at(XY2M(it->x, it->y));
+        if (at->it == (unsigned int)it.nr() || !is_loose(it.rec(), at->flags)) {
             continue;
         }
+        const bool tomb = it->driver == IDR_TOMB;
         if (!it.drop_near(it->x, it->y)) { /* too late to refuse the load: it is nearly done */
-            fprintf(stderr, "merc-server: warning: no free spot beside the tombstone at %d,%d; it stays covered\n",
-                    it->x, it->y);
+            fprintf(stderr, "merc-server: warning: no free spot beside the item at %d,%d; it stays covered\n", it->x,
+                    it->y);
             continue;
         }
-        Character body(TombData(it).body());
-        body->x = it->x;
-        body->y = it->y;
+        if (tomb) {
+            Character body(TombData(it).body());
+            body->x = it->x;
+            body->y = it->y;
+        }
     }
     /* the recipes: the files are the recipes */
     int r_changed = 0;

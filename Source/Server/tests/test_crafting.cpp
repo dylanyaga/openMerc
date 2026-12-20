@@ -14,7 +14,7 @@
 /*
  * The crafting item kinds (game/items/kinds/user/: potion, necklace, ring
  * part, amulet part, lab 8 key, eye collector, soulstone): every crafting
- * template, used by Litan with every item that might go with it in his
+ * template, used by Tomtane with every item that might go with it in his
  * hand (and with nothing, money, or from the ground), pinned as a digest
  * of what happened: the answer, what he was told, and the templates and
  * records of what he holds afterwards (templates, not item numbers).
@@ -45,7 +45,7 @@
 
 namespace {
 
-const int litan = 1344;
+const int litan = 1352;
 const unsigned int money = 0x80000000u | 1234;
 
 /* the templates with this driver */
@@ -126,7 +126,7 @@ struct Crafting {
         c.citem = 0;
         memset(c.item, 0, sizeof(c.item));
     }
-    /* everything Litan has: gone again */
+    /* everything Tomtane has: gone again */
     void clear()
     {
         struct character &c = world.chars[litan];
@@ -158,7 +158,7 @@ struct Crafting {
         r.carried = r.carried == (unsigned)litan; /* not who, just whether */
         fold_bytes(d, &r, sizeof(r));
     }
-    /* Litan uses template t (in his backpack, or on the ground) with held in
+    /* Tomtane uses template t (in his backpack, or on the ground) with held in
        his hand: hold is 0 (nothing), -1 (money) or a template */
     void use(int t, int hold, bool carried)
     {
@@ -505,7 +505,7 @@ TEST_CASE("crafting: a soulstone whose user has no room left puts all of it into
 }
 
 /* a soulstone of rank <stone> (and <stone_exp>, if given) used on a <held> template by
-   Litan at rank <user> */
+   Tomtane at rank <user> */
 static void enhance(Crafting &k, int stone_rank, int user_rank, int held_t, Item &stone, Item &held, int stone_exp = 0)
 {
     struct character &c = world.chars[litan];
@@ -648,7 +648,7 @@ static std::vector<std::string> craft_lines(const std::string &out)
         size_t end = out.find('\n', at);
         std::string line = out.substr(at, end == std::string::npos ? std::string::npos : end - at);
         size_t p = line.find("): ");
-        if (p != std::string::npos && line.find("Litan") != std::string::npos) {
+        if (p != std::string::npos && line.find("Tomtane") != std::string::npos) {
             v.push_back(line.substr(p + 3));
         }
         if (end == std::string::npos) {
@@ -820,7 +820,7 @@ TEST_CASE("crafting: the pairs and the soulstone's equipment are what the recipe
 {
     Crafting k;
     Recipes &r = game().recipes;
-    /* Litan uses base with held in his hand: the use's answer, and what he got */
+    /* Tomtane uses base with held in his hand: the use's answer, and what he got */
     auto use = [&](int base, int held) {
         k.clear();
         struct character &c = world.chars[litan];

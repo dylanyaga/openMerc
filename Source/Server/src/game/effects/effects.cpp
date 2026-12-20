@@ -369,6 +369,20 @@ void tick_teleport_mist(Effect fx)
     }
 }
 
+/* a spell's picture: its kind in the tile's bits for 8 ticks (the client
+   starts the picture when the kind appears, and times it itself) */
+void tick_spell_visual(Effect fx)
+{
+    fx->duration++;
+    Tile t = fx_tile(fx);
+    t->flags &= ~MF_GFX_SPELL;
+    if (fx->duration == 8) {
+        fx->used = USE_EMPTY;
+    } else {
+        t->flags |= ((unsigned long long)(fx.data(FXD_VISUAL) & 15)) * MF_GFX_SPELL1;
+    }
+}
+
 /* the magic sparkles (evil, good, the caster's): 8 ticks, the stage in
    the tile's bits from shift on */
 template <unsigned long long Gfx, int Shift> void tick_magic(Effect fx)
@@ -398,3 +412,4 @@ const EffectKind item_anim_effect{.name = "MCREAT", .tick = tick_item_anim};
 const EffectKind respawn_item_effect{.name = "RSOBJT", .tick = tick_respawn_item};
 const EffectKind unqueue_spell_effect{.name = "RQUEUE", .tick = tick_unqueue_spell};
 const EffectKind teleport_mist_effect{.name = "TRMIST", .tick = tick_teleport_mist};
+const EffectKind spell_visual_effect{.name = "SPELLV", .tick = tick_spell_visual};

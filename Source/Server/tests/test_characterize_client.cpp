@@ -58,7 +58,8 @@ const unsigned char commands[] = {
         CL_CMD_TURN,   CL_CMD_AUTOLOOK, CL_CMD_INPUT3, CL_CMD_INPUT4, CL_CMD_RESET,    CL_CMD_SHOP,      CL_CMD_SKILL,
         CL_CMD_INPUT5, CL_CMD_INPUT6,   CL_CMD_INPUT7, CL_CMD_INPUT8, CL_CMD_EXIT,     CL_CMD_CTICK};
 
-const char *const words[] = {"hello", "Litan", "buy", "Hi there ", "what", "is", "a", "!", "\"q\"", "x1", "Self", "b"};
+const char *const words[] = {"hello", "Tomtane", "buy",   "Hi there ", "what", "is",
+                             "a",     "!",       "\"q\"", "x1",        "Self", "b"};
 
 } // namespace
 
@@ -80,7 +81,7 @@ TEST_CASE("characterize: client commands")
         }
     } clock;
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     std::vector<int> npcs = chars_where(is_npc, 400);
     REQUIRE(npcs.size() >= 20);
     int merchant = 0;
@@ -152,7 +153,7 @@ TEST_CASE("characterize: client commands")
     stand(dorun, x0 + 2, y0);
     stand(merchant, x0, y0 + 1);
     stand(npc, x0 - 2, y0 + 1);
-    stand(corpse, x0 - 1, y0); /* next to Litan: a look at it is the loot view */
+    stand(corpse, x0 - 1, y0); /* next to Tomtane: a look at it is the loot view */
     memset(world.chars[litan].player.name_request, 0, sizeof(world.chars[litan].player.name_request));
     memset(world.chars[litan].player.afk_text, 0, sizeof(world.chars[litan].player.afk_text));
     memset(world.chars[litan].player.description_start, 0, sizeof(world.chars[litan].player.description_start));
@@ -182,8 +183,8 @@ TEST_CASE("characterize: client commands")
     Rng r(4242);
     Digest d;
     const int rounds = 6000;
-    static const unsigned long long checkpoints[] = {1735703599539476061ULL, 3476941966728948228ULL,
-                                                     17621950919395517140ULL, 8212196320665749810ULL};
+    static const unsigned long long checkpoints[] = {5262160054252672091ULL, 8460747710984009707ULL,
+                                                     2100076251439086745ULL, 9672181050926567725ULL};
 
     for (int round = 0; round < rounds; round++) {
         for (size_t k = 0; k < std::size(who); k++) {
@@ -510,13 +511,13 @@ TEST_CASE("characterize: client commands")
     }
     fold_log_lines(d, log.file);
     MESSAGE("client commands digest ", d.h);
-    CHECK(d.h == 9404653703960943029ULL);
+    CHECK(d.h == 8590605366057403089ULL);
 }
 
 TEST_CASE("client commands: the stat command raises the 50 skills and nothing past them")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     Connection &c = ear.c;
@@ -561,7 +562,7 @@ TEST_CASE("client commands: the stat command raises the 50 skills and nothing pa
 TEST_CASE("client commands: the skill command takes only the 50 skills")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     Connection &c = ear.c;
@@ -605,7 +606,7 @@ TEST_CASE("client commands: the settings message sets the name and the descripti
     game().item_pool.init();
     LogTo log("userdata.log");
 
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;

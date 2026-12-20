@@ -42,7 +42,7 @@
 
 namespace {
 
-const int pl = 1344; /* Litan */
+const int pl = 1352; /* Tomtane */
 
 /* fold the records of one array that differ from the snapshot, and put them back */
 template <typename T> void fold_restore(Digest &d, int tag, T *live, const std::vector<T> &snap)
@@ -864,50 +864,50 @@ unsigned long long item_ticks(int ticks)
 
 TEST_CASE("characterize: item kinds' use: drivers 1-7")
 {
-    CHECK(uses(1, 7, 8, 12, 10) == 8500467037312544806ULL);
+    CHECK(uses(1, 7, 8, 12, 10) == 3319387279425189444ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 8-14")
 {
-    CHECK(uses(8, 14, 8, 12, 10) == 2985858250215416556ULL);
+    CHECK(uses(8, 14, 8, 12, 10) == 11150787606285485305ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 15-30")
 {
-    CHECK(uses(15, 30, 8, 12, 10) == 17649884533871741699ULL);
+    CHECK(uses(15, 30, 8, 12, 10) == 8230038272946645888ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 31-45")
 {
-    CHECK(uses(31, 45, 8, 12, 10) == 8525959013033624818ULL);
+    CHECK(uses(31, 45, 8, 12, 10) == 3566744543524173313ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 46-60")
 {
-    CHECK(uses(46, 60, 8, 12, 10) == 225535586555131090ULL);
+    CHECK(uses(46, 60, 8, 12, 10) == 12443412246172381209ULL);
 }
 
 TEST_CASE("characterize: item kinds' use: drivers 61-120")
 {
-    CHECK(uses(61, 120, 8, 12, 10) == 17385133824486240090ULL);
+    CHECK(uses(61, 120, 8, 12, 10) == 561613270900947200ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 1")
 {
-    CHECK(steps(0, 2, 12, 12) == 7389033484148005752ULL);
+    CHECK(steps(0, 2, 12, 12) == 8288898613234583454ULL);
 }
 
 TEST_CASE("characterize: item kinds' step: part 2")
 {
-    CHECK(steps(1, 2, 12, 12) == 13379027839660228881ULL);
+    CHECK(steps(1, 2, 12, 12) == 6166560482708158227ULL);
 }
 
 TEST_CASE("characterize: item kinds' expire and look")
 {
-    CHECK(expires_and_looks(12, 30) == 17306400728682126978ULL);
+    CHECK(expires_and_looks(12, 30) == 5351224236800489369ULL);
 }
 
 TEST_CASE("characterize: the items' tick")
 {
-    CHECK(item_ticks(600) == 9883194679778175220ULL);
+    CHECK(item_ticks(600) == 13008949495612371641ULL);
 }

@@ -58,7 +58,7 @@ std::string told(Listener &ear, std::vector<bool> &more, int &font)
 TEST_CASE("log: a player gets the line as messages, a long one in pieces")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);
     ear.c.state = LoginState::normal;

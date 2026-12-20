@@ -73,7 +73,7 @@ TEST_CASE("characterize: using skills and spells")
     game().item_pool.init();
     ensure_see_map();
 
-    const int litan = 1344, dorun = 1;
+    const int litan = 1352, dorun = 1;
     std::vector<int> npcs = chars_where(is_npc, 200);
     REQUIRE(npcs.size() >= 10);
     const int cast[] = {litan, dorun, npcs[3], npcs[7]};
@@ -353,7 +353,7 @@ TEST_CASE("characterize: using skills and spells")
     /* re-recorded for the warcry changes: 10 tiles right and down too (it
        stopped at 9), the warcrier not counted as a miss, its spell items
        named "Warcry Stun" and "Warcry Fear" */
-    CHECK(d.h == 1663112939136350390ULL);
+    CHECK(d.h == 1599908438917687520ULL);
 }
 
 TEST_CASE("skills: Protect with the skill but a total of 0 is cast like the other buffs")

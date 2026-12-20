@@ -189,8 +189,8 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     int npc = first_npc();
     Rng r(4);
 
-    /* Litan playing on a connection whose other end the test reads */
-    const int litan = 1344;
+    /* Tomtane playing on a connection whose other end the test reads */
+    const int litan = 1352;
     stand(litan, 500, 500);
     struct character &me = world.chars[litan];
     me.player.lag_threshold = 30;
@@ -320,5 +320,5 @@ TEST_CASE("characterize: the tick's upkeep: lag, old bodies, counters")
     close(sv2[1]);
     fold_records(d, world.chars);
     fold_log(d, file);
-    CHECK(d.h == 11583191090525869019ULL);
+    CHECK(d.h == 10489332091364152290ULL);
 }

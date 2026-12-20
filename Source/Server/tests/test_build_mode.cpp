@@ -40,10 +40,10 @@
 
 namespace {
 
-/* Litan standing on the map in build mode, with one real item put away */
+/* Tomtane standing on the map in build mode, with one real item put away */
 int builder(int item)
 {
-    const int litan = 1344;
+    const int litan = 1352;
     for (int y = 490; y <= 510; y++) { /* light to see by */
         for (int x = 490; x <= 510; x++) {
             world.map[x + y * MAPX].light = 200;
@@ -194,7 +194,7 @@ TEST_CASE("build mode: logging out ends it")
 TEST_CASE("build mode: leaving it outside build mode changes nothing")
 {
     OpenWorld w;
-    const int litan = 1344;
+    const int litan = 1352;
     stand(litan, 500, 500);
     world.chars[litan].player.companion = 2; /* a holder-like link stays */
     struct character before = world.chars[litan];

@@ -29,6 +29,9 @@ constexpr int ITEM_SPRITE_MAX = 65535;
 constexpr int CLIENT_SPRITE_MAX = 65535;
 constexpr int NEW_SPRITE_SIZE_MAX = 512; /* the longest side of an imported picture */
 
+/* a character's pictures start at CHARACTER_SET_FIRST + n * the block's size: the server tells sets apart by that */
+constexpr int CHARACTER_SET_FIRST = 2000;
+
 struct SpriteInfo {
     bool ok = false;
     int w = 0, h = 0;
@@ -58,6 +61,8 @@ class SpriteFiles {
     int next_free(int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
     /* the first of `count` numbers in a row from `from` that are all free, or -1 */
     int next_run(int count, int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
+    /* the highest free character set of `size` numbers for a new character, counting down from the top; -1 = none */
+    int next_block(int size) const;
     /* sprite nr's file is gone: the number is free again */
     void forget(int nr);
     bool has_file(int nr) const

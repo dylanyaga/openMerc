@@ -90,6 +90,18 @@ int SpriteFiles::next_run(int count, int from, int to) const
     return -1;
 }
 
+int SpriteFiles::next_block(int size) const
+{
+    const int sets = (CLIENT_SPRITE_MAX + 1 - CHARACTER_SET_FIRST) / size;
+
+    for (int base = CHARACTER_SET_FIRST + (sets - 1) * size; base >= FIRST_NEW_SPRITE; base -= size) {
+        if (next_run(size, base, base + size - 1) == base) {
+            return base;
+        }
+    }
+    return -1;
+}
+
 void SpriteFiles::forget(int nr)
 {
     if (nr > 0 && nr < MAX_SPRITE && !has.empty()) {

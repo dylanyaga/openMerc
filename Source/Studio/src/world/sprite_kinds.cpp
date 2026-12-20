@@ -21,7 +21,7 @@ const int CHARACTER_SHEET = 1024; /* sprites a character's base number reaches *
 
 } // namespace
 
-void SpriteKinds::build(const MapData &map)
+void SpriteKinds::build(const MapData &map, const ArtLibrary *art)
 {
     kind.assign(KINDS, (unsigned char)SpriteKind::Interface);
     for (const Npc &n : map.npcs) {
@@ -32,6 +32,11 @@ void SpriteKinds::build(const MapData &map)
     /* the numbers kept for new sprites lie above every file and every character's sheet */
     for (int nr = FIRST_NEW_SPRITE; nr <= ITEM_SPRITE_MAX; nr++) {
         kind[(size_t)nr] = (unsigned char)SpriteKind::Spare;
+    }
+    for (const Art &a : art ? art->entries : std::vector<Art>()) { /* added characters, worn yet or not */
+        for (int nr = a.first; a.kind == ArtKind::Character && nr < a.first + a.count && nr < KINDS; nr++) {
+            kind[(size_t)nr] = (unsigned char)SpriteKind::Character;
+        }
     }
     /* whatever a tile or an item uses is a world sprite, whatever its number */
     auto use = [&](int nr) {

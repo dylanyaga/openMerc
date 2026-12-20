@@ -95,7 +95,24 @@ The **Art** workspace takes new pictures into the game. *Add new art...* asks fo
    together, so it does not jitter. Sizes are rounded up to whole 32 pixel blocks, which the game needs.
 4. **A name**, used in Studio.
 
-*Use it in a new item...* opens the item wizard with the picture (and the animation) already set. The pictures are
+**A character** is a person or monster with every animation: 392 pictures. In file names the last number says which
+picture it is, counted from the character's first: 0 to 447, with gaps (`000.png`, `walk_066.png`). Names numbered as
+sprites (`14288.png` onwards, for example a recoloured copy of a game character) work too and get new numbers, and so does a graphics pack with the character's first picture number.
+
+| numbers | what |
+|---|---|
+| 0, 8, 16 ... 56 | standing, one picture for each of the 8 ways |
+| 64 to 127 | walking, 8 pictures each way |
+| 128 to 191 | the 16 turns, 4 pictures each |
+| 192 to 447 | 8 actions (attack, pick up or drop, surround attack, other attack, bow, wave, give or use, skill), each 4 ways of 8 pictures |
+
+After fitting, the **Check** step plays every animation at once. Missing pictures are marked red. Click an animation to
+see it picture by picture: replace one, read the files again after repainting them, or nudge the animation (or a single
+picture) left, right, up or down. A set may be incomplete (the spiders have only 168 pictures: they never
+bow or wave); the game draws nothing where a picture is missing. To start from an existing character, use
+*Export a character's pictures...*: it writes them with the names the wizard reads.
+
+*Use it for a new NPC...* opens the NPC wizard with the new character. *Use it in a new item...* opens the item wizard with the picture (and the animation) already set. The pictures are
 written to `Resources/Graphics` at once, with `art.toml` there naming them. Art that nothing uses can be removed: its
 pictures move to `Resources/Graphics/.removed/`. Build the client again to see new pictures in the game.
 

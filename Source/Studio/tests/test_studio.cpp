@@ -2479,6 +2479,107 @@ TEST_CASE("art is added as a run of numbers and can be taken out again")
     CHECK(add_art(files, library, s.dir.string(), art, {}, err) == -1);
 }
 
+TEST_CASE("a character: exported, added back into a block of its own, the same pictures")
+{
+    namespace fs = std::filesystem;
+    Scratch s("studio-test-art-character");
+    SpriteFiles real, files;
+    ArtLibrary library;
+    std::string err;
+
+    REQUIRE(real.scan(REPO + "/../Resources/Graphics", err));
+    REQUIRE(export_character(real, 14288, (s.dir / "set").string(), err) == 392);
+    CHECK(export_character(real, 14288, (s.dir / "set").string(), err) == -1); /* nothing is replaced */
+
+    write_test_png(s.dir / "00001.png", 32, 32, 10);
+    REQUIRE(files.scan(s.dir.string(), err));
+    CHECK(files.next_block(CHARACTER_BLOCK) == 64464); /* a set of the game's: 2000 + n * 1024 */
+    const std::map<int, std::string> at = offset_files(folder_pictures((s.dir / "set").string()), err);
+
+    REQUIRE(at.size() == 392);
+    std::map<int, SDL_Surface *> pics;
+
+    for (const auto &[offset, file] : at) {
+        const std::vector<SDL_Surface *> one = read_pictures({file}, err);
+
+        REQUIRE(one.size() == 1);
+        pics[offset] = one[0];
+    }
+    std::map<int, SDL_Surface *> none;
+
+    CHECK(add_character(files, library, s.dir.string(), "Rat", none, err) == -1);
+    SDL_DestroySurface(pics[447]); /* a set with one picture left out is taken as it is */
+    pics.erase(447);
+    REQUIRE(add_character(files, library, s.dir.string(), "Rat", pics, err) == 64464);
+    CHECK_FALSE(files.has_file(64464 + 447));
+    CHECK(files.count() == 392);
+    CHECK(library.entries[0].count == CHARACTER_BLOCK);
+    CHECK(files.next_block(CHARACTER_BLOCK) == 63440);
+    for (const int offset : {0, 66, 446}) {
+        const std::vector<SDL_Surface *> back = read_pictures({files.path(64464 + offset)}, err);
+
+        REQUIRE(back.size() == 1);
+        REQUIRE(back[0]->w == pics[offset]->w);
+        REQUIRE(back[0]->h == pics[offset]->h);
+        bool same = true;
+
+        for (int y = 0; y < back[0]->h; y++) {
+            same = same && !SDL_memcmp((const Uint8 *)back[0]->pixels + (size_t)y * (size_t)back[0]->pitch,
+                                       (const Uint8 *)pics[offset]->pixels + (size_t)y * (size_t)pics[offset]->pitch,
+                                       (size_t)back[0]->w * 4);
+        }
+        CHECK(same);
+        SDL_DestroySurface(back[0]);
+    }
+    for (auto &[offset, surface] : pics) {
+        SDL_DestroySurface(surface);
+    }
+    MapData map;
+    SpriteKinds kinds;
+
+    REQUIRE(map.load(CONTENT, err));
+    kinds.build(map, &library);
+    CHECK(kinds.of(64464) == SpriteKind::Character);
+    REQUIRE(remove_art(files, library, s.dir.string(), 0, err));
+    CHECK(files.count() == 1);
+    CHECK(files.next_block(CHARACTER_BLOCK) == 64464);
+}
+
+TEST_CASE("a character's files are matched by the last number in their names")
+{
+    std::string err;
+    std::map<int, std::string> at = offset_files({"a/walk_000.png", "a/v2_066.png", "a/notes.png", "a/x500.png"}, err);
+
+    CHECK(at.size() == 2); /* 500 is no picture of a character, notes has no number */
+    CHECK(at[66] == "a/v2_066.png");
+    at = offset_files({"14288.png", "14354.png"}, err); /* sprite numbers: counted from the smallest */
+    CHECK(at[0] == "14288.png");
+    CHECK(at[66] == "14354.png");
+    at = offset_files({"14296.png", "14354.png"}, err); /* the set's first picture left out: nothing shifts */
+    CHECK(at[8] == "14296.png");
+    CHECK(at[66] == "14354.png");
+    CHECK(offset_files({"8.png", "008.png"}, err).empty());
+    CHECK(err.find("two files") != std::string::npos);
+    CHECK(offset_name(66) == "walk down-left, frame 3 (66)");
+}
+
+TEST_CASE("fitting moves a picture by its own nudge")
+{
+    std::string err;
+    SDL_Surface *one = blank(32, 32);
+
+    paint(one, 16, 20, 1, 1, 9, 9, 9);
+    const std::vector<SDL_Point> nudge = {{0, 0}, {3, -2}};
+    std::vector<SDL_Surface *> out = fit_frames({one, one}, FitOptions(), 512, err, &nudge);
+
+    REQUIRE(out.size() == 2);
+    CHECK(alpha_at(out[0], 16, 20));
+    CHECK(alpha_at(out[1], 19, 18));
+    CHECK_FALSE(alpha_at(out[1], 16, 20));
+    free_frames(out);
+    SDL_DestroySurface(one);
+}
+
 TEST_CASE("added art on an item: the picture, the second one and the animation status")
 {
     const auto numbers = [](const TomlTable &t, const char *key) {

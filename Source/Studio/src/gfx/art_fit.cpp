@@ -70,15 +70,15 @@ struct Box {
     }
 };
 
-void grow(Box &box, SDL_Surface *s)
+void grow(Box &box, SDL_Surface *s, SDL_Point by)
 {
     for (int y = 0; y < s->h; y++) {
         for (int x = 0; x < s->w; x++) {
             if (pixel(s, x, y)[3]) {
-                box.left = std::min(box.left, x - s->w / 2);
-                box.right = std::max(box.right, x - s->w / 2 + 1);
-                box.top = std::min(box.top, y - s->h);
-                box.bottom = std::max(box.bottom, y - s->h + 1);
+                box.left = std::min(box.left, x - s->w / 2 + by.x);
+                box.right = std::max(box.right, x - s->w / 2 + 1 + by.x);
+                box.top = std::min(box.top, y - s->h + by.y);
+                box.bottom = std::max(box.bottom, y - s->h + 1 + by.y);
             }
         }
     }
@@ -146,10 +146,13 @@ void free_frames(std::vector<SDL_Surface *> &pics)
 }
 
 std::vector<SDL_Surface *> fit_frames(const std::vector<SDL_Surface *> &pics, const FitOptions &opt, int most,
-                                      std::string &err)
+                                      std::string &err, const std::vector<SDL_Point> *nudge)
 {
     std::vector<SDL_Surface *> work, out;
     Box box;
+    const auto by = [nudge](size_t i) {
+        return nudge && i < nudge->size() ? (*nudge)[i] : SDL_Point{0, 0};
+    };
 
     for (SDL_Surface *s : pics) {
         SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
@@ -162,7 +165,7 @@ std::vector<SDL_Surface *> fit_frames(const std::vector<SDL_Surface *> &pics, co
         if (opt.key) {
             key_out(c, opt);
         }
-        grow(box, c);
+        grow(box, c, by(work.size()));
         work.push_back(c);
     }
     if (box.empty()) {
@@ -176,12 +179,12 @@ std::vector<SDL_Surface *> fit_frames(const std::vector<SDL_Surface *> &pics, co
         factor = (double)opt.height / (box.bottom - box.top);
         Box again;
 
-        for (SDL_Surface *&s : work) {
-            SDL_Surface *smaller = scaled(s, factor);
+        for (size_t i = 0; i < work.size(); i++) {
+            SDL_Surface *smaller = scaled(work[i], factor);
 
-            SDL_DestroySurface(s);
-            s = smaller;
-            grow(again, s);
+            SDL_DestroySurface(work[i]);
+            work[i] = smaller;
+            grow(again, smaller, by(i));
         }
         box = again;
     }
@@ -197,8 +200,8 @@ std::vector<SDL_Surface *> fit_frames(const std::vector<SDL_Surface *> &pics, co
         free_frames(work);
         return out;
     }
-    for (SDL_Surface *s : work) {
-        out.push_back(placed(s, cw, ch, dx, dy));
+    for (size_t i = 0; i < work.size(); i++) {
+        out.push_back(placed(work[i], cw, ch, dx + by(i).x, dy + by(i).y));
     }
     free_frames(work);
     return out;

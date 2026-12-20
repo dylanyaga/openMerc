@@ -29,7 +29,12 @@ constexpr int SOUTH = 4; /* the direction the pictures face */
 
 void take_npc_base(const MapData &map, NpcWizard &w, int base)
 {
-    take_base(w.draft, base, npc_draft(map, base));
+    TomlTable fields = npc_draft(map, base);
+
+    if (w.picture) {
+        table_set(fields, "sprite", int_value(w.picture));
+    }
+    take_base(w.draft, base, std::move(fields));
     w.level = npc_level(w.draft.fields);
 }
 
@@ -49,9 +54,17 @@ void choose_role(const MapData &map, NpcWizard &w)
 }
 
 /* every character picture in use, with who wears it */
-void picture_grid(const MapData &map, const SpriteChoice &choice, TomlTable &fields)
+void picture_grid(const MapData &map, const SpriteChoice &choice, const ArtLibrary *library, TomlTable &fields)
 {
     std::map<int, const std::string *> pictures;
+
+    static const std::vector<Art> none;
+
+    for (const Art &a : library ? library->entries : none) {
+        if (a.kind == ArtKind::Character) {
+            pictures.emplace(a.first, &a.name);
+        }
+    }
 
     for (const Npc &n : map.npcs) {
         if (!n.deleted && n.sprite > 0) {
@@ -70,6 +83,9 @@ void picture_grid(const MapData &map, const SpriteChoice &choice, TomlTable &fie
         }
         if (sprite_cell(choice.store->get(sprite + idle_sprite_offset(SOUTH)), sprite == now)) {
             table_set(fields, "sprite", int_value(sprite));
+        }
+        if (sprite == now && ImGui::IsWindowAppearing()) {
+            ImGui::SetScrollHereY(); /* an added character is at the far end */
         }
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("%s  (%d)", name->c_str(), sprite);
@@ -108,7 +124,7 @@ void choose_look(const MapData &map, const SpriteChoice &choice, NpcWizard &w)
     set_npc_text(w.draft.fields, w.draft.name, w.draft.description);
     ImGui::Spacing();
     ImGui::TextUnformatted("Picture: keep it or pick another");
-    picture_grid(map, choice, w.draft.fields);
+    picture_grid(map, choice, w.library, w.draft.fields);
 }
 
 /* one line of the before and after table */
@@ -198,6 +214,8 @@ void npc_wizard(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &c
     if (w.frame.opening) {
         w.role = w.draft.base = -1;
         w.bases = npc_role_bases(map);
+        w.picture = w.next;
+        w.next = 0;
     }
     if (!wizard_begin(w.frame, "Add a new NPC", STEPS, STEP_COUNT)) {
         return;

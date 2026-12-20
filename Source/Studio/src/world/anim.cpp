@@ -24,13 +24,14 @@ const std::vector<ObjectAnim> ANIMS = {
 
 std::vector<FrameRun> make_runs()
 {
-    static const char *const EIGHT[8] = {"up",      "down",      "left",     "right",
-                                         "up left", "down left", "up right", "down right"};
+    /* as they look on screen, in the order of the client's numbers (its "up" walks down and to the left) */
+    static const char *const EIGHT[8] = {"down-left", "up-right", "up-left", "down-right",
+                                         "left",      "up",       "down",    "right"};
     static const char *const TURNS[16] = {
-            "up to up left",     "up left to left",   "up to up right",      "up right to right",
-            "down to down left", "down left to left", "down to down right",  "down right to right",
-            "left to up left",   "up left to up",     "left to down left",   "down left to down",
-            "right to up right", "up right to up",    "right to down right", "down right to down"};
+            "down-left to left",  "left to up-left",   "down-left to down",   "down to down-right",
+            "up-right to up",     "up to up-left",     "up-right to right",   "right to down-right",
+            "up-left to left",    "left to down-left", "up-left to up",       "up to up-right",
+            "down-right to down", "down to down-left", "down-right to right", "right to up-right"};
     /* by the client's stattab: the kinds of action */
     static const char *const ACTIONS[8] = {
             "attack", "pick up or drop", "surround attack", "other attack", "bow", "wave", "give or use", "skill"};
@@ -93,6 +94,18 @@ const std::vector<FrameRun> &character_runs()
     static const std::vector<FrameRun> runs = make_runs();
 
     return runs;
+}
+
+std::string offset_name(int offset)
+{
+    for (const FrameRun &r : character_runs()) {
+        if (offset >= r.offset && offset < r.offset + r.count) {
+            return std::string(r.action) + " " + r.direction +
+                   (r.count > 1 ? ", frame " + std::to_string(offset - r.offset + 1) : std::string()) + " (" +
+                   std::to_string(offset) + ")";
+        }
+    }
+    return std::to_string(offset);
 }
 
 const std::vector<int> &character_offsets()

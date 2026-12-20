@@ -14,6 +14,9 @@
 #include "app/art_panel.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <map>
+#include <mutex>
+#include "app/char_grid.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
 
@@ -26,9 +29,92 @@ const Art *chosen(const ArtUi &ui, const ArtEnv &env)
     return ui.selected >= 0 && ui.selected < (int)all.size() ? &all[(size_t)ui.selected] : nullptr;
 }
 
+/* the folder a dialog picked for the export (it may answer from another thread) */
+struct {
+    std::mutex lock;
+    std::string path;
+} export_to;
+
+void SDLCALL export_folder_done(void *, const char *const *list, int)
+{
+    std::lock_guard<std::mutex> guard(export_to.lock);
+
+    if (list && list[0]) {
+        export_to.path = list[0];
+    }
+}
+
+/* any character of the game as a set of files to repaint, named as the wizard reads them */
+void export_window(ArtUi &ui, const ArtEnv &env)
+{
+    if (!ImGui::BeginPopupModal("Export a character's pictures", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        return;
+    }
+    std::map<int, std::string> characters;
+
+    for (const Npc &n : env.map->npcs) {
+        if (!n.deleted && n.sprite > 0) {
+            characters.emplace(n.sprite, n.name);
+        }
+    }
+    for (const Art &a : env.wizard.library->entries) {
+        if (a.kind == ArtKind::Character) {
+            characters[a.first] = a.name;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> guard(export_to.lock);
+
+        if (!export_to.path.empty()) {
+            snprintf(ui.export_folder, sizeof(ui.export_folder), "%s", export_to.path.c_str());
+            export_to.path.clear();
+        }
+    }
+    const auto label = [&characters](int sprite) {
+        const auto at = characters.find(sprite);
+
+        return at == characters.end() ? std::string("choose...") : at->second + "  (" + std::to_string(sprite) + ")";
+    };
+
+    ImGui::TextUnformatted("Which character");
+    ImGui::SetNextItemWidth(420);
+    if (ImGui::BeginCombo("##who", label(ui.export_sprite).c_str())) {
+        for (const auto &c : characters) {
+            if (ImGui::Selectable(label(c.first).c_str(), c.first == ui.export_sprite)) {
+                ui.export_sprite = c.first;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::TextUnformatted("Into which folder");
+    ImGui::SetNextItemWidth(320);
+    ImGui::InputText("##folder", ui.export_folder, sizeof(ui.export_folder));
+    ImGui::SameLine();
+    if (ImGui::Button("Browse...")) {
+        SDL_ShowOpenFolderDialog(export_folder_done, nullptr, env.wizard.window, nullptr, false);
+    }
+    ImGui::BeginDisabled(!ui.export_sprite || !ui.export_folder[0]);
+    if (ImGui::Button("Export")) {
+        std::string err;
+        const int n = export_character(*env.wizard.files, ui.export_sprite, ui.export_folder, err);
+
+        ui.export_note = n < 0 ? err : "wrote " + std::to_string(n) + " pictures";
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Close")) {
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::TextUnformatted(ui.export_note.c_str());
+    ImGui::EndPopup();
+}
+
 /* what the art is, in words */
 std::string what_it_is(const Art &a)
 {
+    if (a.kind == ArtKind::Character) {
+        return "character";
+    }
     if (a.status == ART_PAIR) {
         return "object with two states";
     }
@@ -51,9 +137,16 @@ void art_list(ArtUi &ui, const ArtEnv &env)
         ui.selected = (int)all.size() - 1;
         ui.name_for = -1;
         for (int nr = first; nr < first + all.back().count; nr++) {
-            env.added(nr);
+            if (env.wizard.files->has_file(nr)) {
+                env.added(nr);
+            }
         }
     }
+    if (ImGui::Button("Export a character's pictures...", ImVec2(-1, 0))) {
+        ui.export_note.clear();
+        ImGui::OpenPopup("Export a character's pictures");
+    }
+    export_window(ui, env);
     ImGui::Separator();
     if (all.empty()) {
         ImGui::TextDisabled("Nothing has been added yet.");
@@ -78,6 +171,12 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
 
     if (!a) {
         ImGui::TextDisabled("Choose a piece of art on the left to see it in the game's view.");
+        return;
+    }
+    if (a->kind == ArtKind::Character) {
+        const int first = a->first;
+
+        char_grid([&env, first](int offset) { return env.store->get(first + offset); }, ui.run);
         return;
     }
     const ObjectAnim *anim = a->status > 0 ? object_anim(a->status) : nullptr;
@@ -125,13 +224,16 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     if (const Sprite *s = env.store->get(a->first)) {
         ImGui::Text("%d x %d pixels", s->w, s->h);
     }
-    if (a->count == 1) {
+    if (a->kind == ArtKind::Character) {
+        ImGui::Text("First sprite number %d", a->first);
+    } else if (a->count == 1) {
         ImGui::Text("Sprite number %d", a->first);
     } else {
         ImGui::Text("Sprite numbers %d to %d", a->first, a->first + a->count - 1);
     }
     ImGui::Spacing();
-    if (ImGui::Button("Use it in a new item...", ImVec2(-1, 0))) {
+    if (ImGui::Button(a->kind == ArtKind::Character ? "Use it for a new NPC..." : "Use it in a new item...",
+                      ImVec2(-1, 0))) {
         use = a;
     }
     ImGui::Spacing();
@@ -172,6 +274,7 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
                 for (int nr = gone.first; nr < gone.first + gone.count; nr++) {
                     env.removed(nr);
                 }
+                ui.run = -1;
                 ui.selected = ui.name_for = -1;
                 use = nullptr;
             }

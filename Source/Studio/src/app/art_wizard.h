@@ -15,6 +15,7 @@
 #ifndef STUDIO_ART_WIZARD_H
 #define STUDIO_ART_WIZARD_H
 
+#include <map>
 #include <string>
 #include <vector>
 #include "app/art_stage.h"
@@ -30,9 +31,11 @@ enum class ArtSource {
     Pack
 };
 
+constexpr int WIZARD_CHARACTER = 100; /* ArtWizard::kind */
+
 struct ArtWizard {
     Wizard frame;
-    int kind = -1; /* 0 still, 1 pair, 2 + n = object_anims()[1 + n] */
+    int kind = -1; /* 0 still, 1 pair, 2 + n = object_anims()[1 + n], or WIZARD_CHARACTER */
     ArtSource source = ArtSource::Files;
     std::vector<std::string> files; /* chosen PNGs */
     char path[512] = {};            /* the folder, sheet or pack */
@@ -42,7 +45,14 @@ struct ArtWizard {
     FitOptions fit;
     int keep = 16; /* the height of a lowered picture made by cutting */
     char name[40] = {};
-    std::string note; /* why the pictures could not be read or fitted */
+    /* a character: which offset each picture of `read` is, what was put right, and what the check shows */
+    std::vector<int> offsets;
+    std::map<int, std::string> replaced; /* offset -> the file to use instead */
+    std::map<int, SDL_Point> nudges;     /* offset -> moved by */
+    int run = -1;                        /* the chosen animation */
+    int picture = 0;                     /* the chosen frame in it */
+    bool one_picture = false;            /* the arrows move only that frame */
+    std::string note;                    /* why the pictures could not be read or fitted */
     float zoom = 3;
     bool stale = true; /* `fitted` does not match the settings */
     ~ArtWizard();

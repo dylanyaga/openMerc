@@ -18,6 +18,7 @@
 #ifndef STUDIO_ART_FIT_H
 #define STUDIO_ART_FIT_H
 
+#include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_surface.h>
 #include <string>
 #include <vector>
@@ -34,10 +35,10 @@ struct FitOptions {
     int lift = 0;       /* and up, in pixels */
 };
 
-/* every picture fitted, as new surfaces the caller frees; empty with err when nothing is visible or the result would
+/* every picture fitted (`nudge`: a further shift for each, x right and y down), as new surfaces the caller frees; empty with err when nothing is visible or the result would
    be larger than `most` on a side */
 std::vector<SDL_Surface *> fit_frames(const std::vector<SDL_Surface *> &pics, const FitOptions &opt, int most,
-                                      std::string &err);
+                                      std::string &err, const std::vector<SDL_Point> *nudge = nullptr);
 /* the picture on a canvas of whole 32 pixel blocks, standing on its bottom middle (a new surface) */
 SDL_Surface *pad_to_blocks(SDL_Surface *pic);
 /* a ground tile: 32 x 32 with everything outside the game's diamond in the lower half made clear (a new surface;

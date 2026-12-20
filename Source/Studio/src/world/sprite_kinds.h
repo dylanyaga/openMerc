@@ -22,6 +22,7 @@
 #define STUDIO_SPRITE_KINDS_H
 
 #include <vector>
+#include "world/art_library.h"
 #include "world/map_data.h"
 
 enum class SpriteKind {
@@ -34,7 +35,7 @@ enum class SpriteKind {
 class SpriteKinds {
   public:
     /* works out the kinds from what the map, the items and the character templates use */
-    void build(const MapData &map);
+    void build(const MapData &map, const ArtLibrary *art = nullptr);
     SpriteKind of(int sprite) const;
 
     /* the given sprites (numbers with files) that have the kind(s) */

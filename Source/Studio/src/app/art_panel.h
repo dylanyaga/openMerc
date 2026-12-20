@@ -29,6 +29,11 @@ struct ArtUi {
     int name_for = -1;
     bool in_use = false, hidden = false; /* the preview shows a pair's second picture, an animation's lowered ones */
     float zoom = 3;
+    int run = -1; /* the animation chosen in a character's grid */
+    /* "Export a character's pictures" */
+    int export_sprite = 0;
+    char export_folder[512] = {};
+    std::string export_note;
     std::string note; /* why the last action was refused */
     /* what uses the chosen one: looking goes over the whole map, so it is done twice a second */
     std::vector<std::string> uses;

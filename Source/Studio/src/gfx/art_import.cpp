@@ -17,6 +17,7 @@
 #include <filesystem>
 #include "gfx/art_fit.h"
 #include "gfx/legacy_pack.h"
+#include "world/anim.h"
 
 namespace fs = std::filesystem;
 
@@ -181,6 +182,162 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, Art
         return -1;
     }
     return art.first;
+}
+
+std::map<int, std::string> offset_files(const std::vector<std::string> &files, std::string &err)
+{
+    const std::vector<int> &offsets = character_offsets();
+    std::vector<std::pair<int, std::string>> numbered;
+    std::map<int, std::string> out;
+
+    for (const std::string &f : files) {
+        const std::string stem = fs::path(f).stem().string();
+        size_t end = stem.size();
+
+        while (end && !std::isdigit((unsigned char)stem[end - 1])) {
+            end--;
+        }
+        size_t at = end;
+
+        while (at && std::isdigit((unsigned char)stem[at - 1])) {
+            at--;
+        }
+        if (at < end && end - at <= 6) {
+            numbered.push_back({std::stoi(stem.substr(at, end - at)), f});
+        }
+    }
+    int least = 1000000;
+
+    for (const auto &n : numbered) {
+        least = std::min(least, n.first);
+    }
+    int base = 0;
+
+    if (least > offsets.back()) {
+        const int set = least - (least - CHARACTER_SET_FIRST) % CHARACTER_BLOCK;
+
+        base = least >= CHARACTER_SET_FIRST && least - set <= offsets.back() ? set : least;
+    }
+
+    for (const auto &n : numbered) {
+        const int offset = n.first - base;
+
+        if (!std::binary_search(offsets.begin(), offsets.end(), offset)) {
+            continue;
+        }
+        if (!out.insert({offset, n.second}).second) {
+            err = "two files are picture " + std::to_string(offset) + ": " + out[offset] + " and " + n.second;
+            return {};
+        }
+    }
+    if (out.empty()) {
+        err = "no file is named by a picture's number";
+    }
+    return out;
+}
+
+std::map<int, SDL_Surface *> read_pack_character(const std::string &folder, int first, std::string &err)
+{
+    std::map<int, SDL_Surface *> out;
+    LegacyPack pack;
+
+    if (!pack.open(folder, err)) {
+        return out;
+    }
+    const std::vector<int> &offsets = character_offsets();
+
+    for (const PackEntry &e : pack.entries()) {
+        const int offset = e.number - first;
+
+        if (!std::binary_search(offsets.begin(), offsets.end(), offset) || out.count(offset)) {
+            continue;
+        }
+        if (SDL_Surface *s = pack.load(e, err)) {
+            out[offset] = s;
+        }
+    }
+    if (out.empty() && err.empty()) {
+        err = "the pack has no character at " + std::to_string(first);
+    }
+    return out;
+}
+
+int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, const std::string &name,
+                  const std::map<int, SDL_Surface *> &pics, std::string &err)
+{
+    Art art;
+    std::vector<SDL_Surface *> list;
+    std::vector<int> wanted, made;
+
+    for (int offset : character_offsets()) {
+        if (pics.count(offset)) {
+            list.push_back(pics.at(offset));
+        }
+    }
+    if (list.empty()) {
+        err = "there are no pictures";
+        return -1;
+    }
+    art.name = name;
+    art.kind = ArtKind::Character;
+    art.count = CHARACTER_BLOCK;
+    art.first = files.next_block(CHARACTER_BLOCK);
+    if (name.empty() || art.first < 0) {
+        err = name.empty() ? "it needs a name" : "there is no free block of numbers for another character";
+        return -1;
+    }
+    for (int offset : character_offsets()) {
+        if (pics.count(offset)) {
+            wanted.push_back(art.first + offset);
+        }
+    }
+    if (!files.import_surfaces(list, wanted, made, err)) {
+        return -1;
+    }
+    library.entries.push_back(art);
+    files.hold(art.first, art.count);
+    if (!library.save(gfx, err)) {
+        std::error_code ec;
+
+        library.entries.pop_back();
+        for (int nr : made) {
+            fs::remove(files.path(nr), ec);
+            files.forget(nr);
+        }
+        return -1;
+    }
+    return art.first;
+}
+
+int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err)
+{
+    std::vector<std::pair<std::string, fs::path>> copies;
+    std::error_code ec;
+
+    for (int offset : character_offsets()) {
+        if (files.has_file(first + offset)) {
+            char name[16];
+
+            snprintf(name, sizeof(name), "%03d.png", offset);
+            copies.push_back({files.path(first + offset), fs::path(folder) / name});
+            if (fs::exists(copies.back().second, ec)) {
+                err = copies.back().second.string() + ": already exists";
+                return -1;
+            }
+        }
+    }
+    if (copies.empty()) {
+        err = "there are no pictures of that character";
+        return -1;
+    }
+    fs::create_directories(folder, ec);
+    for (const auto &c : copies) {
+        if (!fs::copy_file(c.first, c.second, ec)) {
+            err = c.second.string() + ": " + ec.message();
+            return -1;
+        }
+    }
+    return (int)copies.size();
 }
 
 bool remove_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, size_t index, std::string &err)

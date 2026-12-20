@@ -305,6 +305,13 @@ int main(int argc, char **argv)
                                 &files,
                                 window,
                                 [&](int nr) {
+                                    const Art *has = art.at(nr);
+
+                                    /* a character's pictures are not offered for items or tiles */
+                                    if (has && has->kind == ArtKind::Character) {
+                                        store.forget(nr);
+                                        return;
+                                    }
                                     /* a new picture goes into the art library, unless it is part of an asset */
                                     if (nr >= FIRST_NEW_SPRITE && !art.at(nr)) {
                                         std::string why;
@@ -376,13 +383,14 @@ int main(int argc, char **argv)
         sprite_usage(map, panels.floors, panels.fsprites);
         SpriteKinds kinds;
 
-        kinds.build(map);
+        kinds.build(map, &art);
         sprite_names().build(map);
         panels.all = kinds.used(files.all());
         panels.item_sprites = kinds.usable(files.all());
         panels.spare = kinds.spare(files.all());
         panels.everything = kinds.not_character(files.all());
         home_tile(map, home_x, home_y);
+        npc_wizard_ui.library = &art;
         ArtUi art_ui;
         /* what the Art workspace works with: the ground and the character its preview shows come from the game */
         auto art_env = [&]() {
@@ -574,7 +582,7 @@ int main(int argc, char **argv)
                 region = {};
                 overview.start(map, files);
                 sprite_usage(map, panels.floors, panels.fsprites);
-                kinds.build(map);
+                kinds.build(map, &art);
                 sprite_names().build(map);
                 panels.all = kinds.used(files.all());
                 panels.item_sprites = kinds.usable(files.all());
@@ -957,7 +965,8 @@ int main(int argc, char **argv)
                                                  ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings |
                                                  ImGuiWindowFlags_NoBringToFrontOnFocus;
             bool save_pressed = false;
-            bool use_it = false; /* the Art workspace asked for an item with its picture */
+            /* the Art workspace asked for a new item or NPC with its picture: where to go (Art = nowhere) */
+            Workspace use_it = Workspace::Art;
             const int armed_before = item_ui.armed, npc_armed_before = npc_ui.armed;
 
             /* the workspace rail */
@@ -1206,9 +1215,15 @@ int main(int argc, char **argv)
                 }
                 case Workspace::Art:
                     if (const Art *use = art_details(art_ui, art_env())) { /* the item wizard, with this picture */
-                        item_wizard_ui.next = *use;
-                        item_wizard_ui.frame.start();
-                        use_it = true;
+                        if (use->kind == ArtKind::Character) {
+                            npc_wizard_ui.next = use->first;
+                            npc_wizard_ui.frame.start();
+                            use_it = Workspace::Npcs;
+                        } else {
+                            item_wizard_ui.next = *use;
+                            item_wizard_ui.frame.start();
+                            use_it = Workspace::Items;
+                        }
                     }
                     break;
                 case Workspace::Recipes:
@@ -1291,8 +1306,8 @@ int main(int argc, char **argv)
                 ImGui::PopTextWrapPos();
             }
             ImGui::End();
-            if (use_it) {
-                enter(Workspace::Items);
+            if (use_it != Workspace::Art) {
+                enter(use_it);
             }
 
             /* the panels' inner edges are grips: drag to resize, double-click for the default width */

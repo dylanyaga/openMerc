@@ -145,30 +145,41 @@ TEST_CASE("content: dump then load changes nothing, byte for byte")
     }
 }
 
-TEST_CASE("content: loading again keeps a nest's guards")
+TEST_CASE("content: loading again keeps a spawner's guards")
 {
+    /* the data slots in which a spawner holds the characters it made: they are the world's state, so a load
+       must not take them from the files (the guards would live on and the spawner would make new ones) */
+    const struct {
+        int driver, first, last;
+    } spawners[] = {{IDR_GREENBALL, 1, 3}, {IDR_SPIDERWEB, 1, 3}, {IDR_PENTAGRAM, 1, 3}, {IDR_GRAVE, 0, 0}};
     TempDir d;
     Cwd cwd(d.path);
-    int nest = 0;
+    int found[4] = {0, 0, 0, 0};
 
     copy_world(d.path);
     REQUIRE(dump() == 0);
     with_world([&] {
-        for (Item it : Item::all()) {
-            if (it->used == USE_ACTIVE && it->driver == IDR_GREENBALL && !it->carried && (it->x || it->y)) {
-                nest = it.nr();
-                break;
+        for (int k = 0; k < 4; k++) {
+            for (Item it : Item::all()) {
+                if (it->used == USE_ACTIVE && it->driver == spawners[k].driver && !it->carried && (it->x || it->y)) {
+                    found[k] = it.nr();
+                    break;
+                }
             }
-        }
-        REQUIRE(nest != 0);
-        for (int g = 1; g < 4; g++) {
-            Item(nest)->data[g] = (unsigned)(100 + g);
+            INFO("driver ", spawners[k].driver);
+            REQUIRE(found[k] != 0);
+            for (int g = spawners[k].first; g <= spawners[k].last; g++) {
+                Item(found[k])->data[g] = (unsigned)(100 + g);
+            }
         }
     });
     REQUIRE(load() == 0);
     with_world([&] {
-        for (int g = 1; g < 4; g++) {
-            CHECK(Item(nest)->data[g] == (unsigned)(100 + g));
+        for (int k = 0; k < 4; k++) {
+            INFO("driver ", spawners[k].driver);
+            for (int g = spawners[k].first; g <= spawners[k].last; g++) {
+                CHECK(Item(found[k])->data[g] == (unsigned)(100 + g));
+            }
         }
     });
 }

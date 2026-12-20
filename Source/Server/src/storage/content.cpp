@@ -731,12 +731,15 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         struct item &x = game().world.items[kv.first];
         size_t to = (size_t)kv.second.x + (size_t)kv.second.y * MAPX;
 
-        /* a spider web's or green ball's guards are the world's state, not content: the file has none, and
-           forgetting the guards would leave them alive and make three new ones with every load */
-        if (x.used != USE_EMPTY && x.driver == kv.second.driver &&
-            (x.driver == IDR_SPIDERWEB || x.driver == IDR_GREENBALL)) {
-            for (int g = 1; g < 4; g++) {
-                kv.second.data[g] = x.data[g];
+        /* the characters a spawner made are the world's state, not content (the file has none, or the ones of
+           the day it was dumped): forgetting them would leave them alive and make new ones with every load */
+        if (x.used != USE_EMPTY && x.driver == kv.second.driver) {
+            if (x.driver == IDR_PENTAGRAM || x.driver == IDR_SPIDERWEB || x.driver == IDR_GREENBALL) {
+                for (int g = 1; g < 4; g++) {
+                    kv.second.data[g] = x.data[g];
+                }
+            } else if (x.driver == IDR_GRAVE) {
+                kv.second.data[IDD_GRAVE_SPAWNED] = x.data[IDD_GRAVE_SPAWNED];
             }
         }
         if (memcmp(&x, &kv.second, sizeof(x)) == 0) {

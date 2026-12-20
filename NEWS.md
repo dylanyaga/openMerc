@@ -1,6 +1,13 @@
 # openMerc Update News
 
 ## 2026.12.19
+* The spells have their own pictures (with the default graphics, not the software mode).
+  Bless, Protect and Enhance Weapon turn a circle of runes under whoever receives them while
+  sparks rise around them, in gold, steel blue and orange. Curse hangs a red circle over its
+  victim with sparks falling from it, and its caster stands on a red one. Stun is bolts of
+  lightning that meet on the chest, and Blast a burst of fire.
+* The mouse reaches every tile in view, the outermost row on each side included.
+  The client and the server must be updated together for this.
 * The active spells show their exact time left from the moment they are cast (no waiting for the
   client to work it out), under an icon that fades as the time runs out; the bar is gone and the
   spells sit closer together, eight to a row. The spell window is always two rows tall. The client

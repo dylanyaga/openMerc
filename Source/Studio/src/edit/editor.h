@@ -422,6 +422,8 @@ class Editor {
     bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
     int next_item_number() const;
     void number_pentagram(TomlTable &fields) const;
+    /* what a new mine skull or crystal must not take over from its template: the mine walls, the group */
+    void fresh_spawner(TomlTable &fields) const;
     int new_npc(Npc n, int x, int y, std::string &err); /* in `current`; the index, or -1 */
     void place_npc(Npc &n, int x, int y) const;         /* its place, and whether it respawns there */
     int new_item(PlacedItem it);                        /* a placeholder, then the item in `current`; its index */

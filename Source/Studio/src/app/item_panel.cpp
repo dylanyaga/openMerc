@@ -31,6 +31,7 @@
 #include "world/named_flags.h"
 #include "world/template_filter.h"
 #include "world/record_file.h"
+#include "world/spawners.h"
 
 namespace {
 
@@ -1090,6 +1091,14 @@ void template_list(const MapData &map, ItemUi &ui)
             char label[160];
 
             snprintf(label, sizeof(label), "%4d  %s", t.number, t.name.c_str());
+            if (table_int(t.table, "driver") == driver::GREENBALL) { /* all named alike: say which greenling */
+                const std::vector<int> made = spawned_templates(t.table);
+                const Npc *n = made.empty() ? nullptr : char_template(map, made[0]);
+
+                if (n) {
+                    snprintf(label, sizeof(label), "%4d  %s: %s", t.number, t.name.c_str(), n->name.c_str());
+                }
+            }
             ImGui::PushID(t.number); /* a popup per row: its id must differ from the other rows' */
             if (ImGui::Selectable(label, ui.armed == shown[(size_t)row])) {
                 ui.armed = shown[(size_t)row];

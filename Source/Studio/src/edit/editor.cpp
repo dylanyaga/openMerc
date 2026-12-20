@@ -998,6 +998,36 @@ void Editor::number_pentagram(TomlTable &fields) const
     table_set(fields, "temp", int_value(0));
 }
 
+void Editor::fresh_spawner(TomlTable &fields) const
+{
+    const int64_t d = table_int(fields, "driver");
+
+    if (d == driver::SKULL) { /* a template's walls are those of the skull it was made from */
+        for (size_t slot = 3; slot < ITEM_SLOTS; slot++) {
+            set_item_slot(fields, slot, 0);
+        }
+    }
+    if (d != driver::CRYSTAL) {
+        return;
+    }
+    /* a group of its own: a crystal counts every living character of its group as one it made */
+    int64_t most = 0;
+
+    for (const PlacedItem &p : map.items) {
+        const int64_t other = table_int(p.table, "driver");
+
+        if (!p.deleted && (other == driver::CRYSTAL || other == driver::SKULL)) {
+            most = std::max(most, item_slot(p.table, 0));
+        }
+    }
+    for (const Npc &n : map.npcs) {
+        if (!n.deleted) {
+            most = std::max(most, table_int(n.table, "group"));
+        }
+    }
+    set_item_slot(fields, 0, most + 1);
+}
+
 bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
 {
     item = -1;
@@ -1062,6 +1092,7 @@ int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std
     if (table_int(it.table, "driver") == driver::PENTAGRAM) {
         number_pentagram(it.table);
     }
+    fresh_spawner(it.table);
     table_set(it.table, "x", int_value(x));
     table_set(it.table, "y", int_value(y));
     if (table_int(it.table, "used") == 0) {

@@ -3313,6 +3313,34 @@ TEST_CASE("guided portals: two ends lead to each other in one undo step; one way
     (void)items_before;
 }
 
+TEST_CASE("spawners: a new mine skull has no walls and a new crystal a group of its own")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const int skull = template_index(map, 443), crystal = template_index(map, 174);
+
+    REQUIRE(skull >= 0);
+    REQUIRE(crystal >= 0);
+    const int a = ed.add_item(skull, 700, 700, err);
+
+    REQUIRE(a >= 0);
+    CHECK(mine_wall_tiles(map.items[(size_t)a].table).empty());
+    CHECK(item_slot(map.items[(size_t)a].table, 0) == item_slot(map.item_templates[(size_t)skull].table, 0));
+    const int b = ed.add_item(crystal, 702, 700, err), c = ed.add_item(crystal, 704, 700, err);
+
+    REQUIRE(b >= 0);
+    REQUIRE(c >= 0);
+    const int64_t group = item_slot(map.items[(size_t)b].table, 0);
+
+    CHECK(item_slot(map.items[(size_t)c].table, 0) == group + 1);
+    for (const Npc &n : map.npcs) {
+        CHECK(table_int(n.table, "group") != group);
+    }
+}
+
 TEST_CASE("guided portals: a bad request changes nothing and says why")
 {
     MapData map;

@@ -4772,3 +4772,14 @@ TEST_CASE("fields that hold template numbers or skills say what they point to")
     CHECK(ref_name(map, RefKind::Skill, -1).empty());
     CHECK(ref_name(map, RefKind::Skill, MAXSKILL).empty());
 }
+
+TEST_CASE("toml: arrays nested past the limit are refused, not followed until the stack ends")
+{
+    TomlTable t;
+    std::string err;
+
+    CHECK(toml_parse("x = " + std::string(32, '[') + std::string(32, ']') + "\ny = [[1], [2]]", t, err));
+    CHECK_FALSE(toml_parse("x = " + std::string(33, '[') + std::string(33, ']'), t, err));
+    CHECK(err.find("nested") != std::string::npos);
+    CHECK_FALSE(toml_parse("x = " + std::string(1000000, '['), t, err));
+}

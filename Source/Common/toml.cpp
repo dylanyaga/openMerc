@@ -30,9 +30,12 @@ std::string toml_quote(const unsigned char *bytes, size_t n)
 namespace {
 
 struct Parser {
+    static constexpr int MAX_DEPTH = 32; /* the content needs 2 */
+
     const std::string &s;
     size_t p = 0;
     int line = 1;
+    int depth = 0; /* of arrays inside arrays */
     std::string err;
 
     explicit Parser(const std::string &text) : s(text)
@@ -148,10 +151,14 @@ struct Parser {
         if (s[p] == '[') {
             v.type = TomlValue::Type::array;
             p++;
+            if (++depth > MAX_DEPTH) { /* value() calls itself per level: a damaged file must not end the stack */
+                return fail("arrays are nested too deeply");
+            }
             for (;;) {
                 skip(true);
                 if (p < s.size() && s[p] == ']') {
                     p++;
+                    depth--;
                     return true;
                 }
                 TomlValue e;

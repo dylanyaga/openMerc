@@ -86,6 +86,21 @@ const Link *link_of(const PortalUi &ui, int item)
     return nullptr;
 }
 
+void refresh_links(const MapData &map, PortalUi &portals, int selected_item)
+{
+    const bool clicked = ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseReleased(ImGuiMouseButton_Left);
+    const double now = ImGui::GetTime();
+
+    if (!clicked && portals.links_at >= 0 && now - portals.links_at < 0.5 && portals.links_for == selected_item &&
+        portals.links_items == map.items.size()) {
+        return;
+    }
+    portals.links = portal_links(map, selected_item);
+    portals.links_for = selected_item;
+    portals.links_items = map.items.size();
+    portals.links_at = now;
+}
+
 void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
 {
     (void)ed;

@@ -3142,7 +3142,8 @@ TEST_CASE("portals on the real map: a way back round through further rooms count
         const bool one_kind = l.returns.empty() || l.round.empty();
 
         CHECK(one_kind);
-        if (p.x == 368 && p.y == 233) { /* Gargoyle's Nest: nothing where it lands leads straight back */
+        CHECK(l.problem != LinkProblem::NoReturn); /* every one on the map was followed home, or to a lab's exam */
+        if (p.x == 368 && p.y == 233) {            /* Gargoyle's Nest: nothing where it lands leads straight back */
             seen = true;
             CHECK(l.returns.empty());
             CHECK_FALSE(l.round.empty());

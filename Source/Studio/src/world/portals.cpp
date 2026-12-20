@@ -120,10 +120,11 @@ bool tile_blocks(const MapData &map, int x, int y)
 namespace {
 
 /* the links whose portal can be walked to from (x, y): a fill over free tiles and doors, within WALK_RADIUS */
-std::vector<int> in_walking_reach(const MapData &map, const std::vector<int> &link_of_item, int x, int y)
+std::vector<int> in_walking_reach(const MapData &map, const std::vector<Link> &links, std::vector<signed char> &stops,
+                                  int x, int y)
 {
     constexpr int side = 2 * WALK_RADIUS + 1;
-    std::vector<char> seen(side * side, 0), found;
+    std::vector<char> seen(side * side, 0);
     std::vector<std::pair<int, int>> todo = {{x, y}};
     std::vector<int> out;
 
@@ -132,17 +133,6 @@ std::vector<int> in_walking_reach(const MapData &map, const std::vector<int> &li
         const auto [cx, cy] = todo.back();
 
         todo.pop_back();
-        /* a portal is used from the tile next to it, diagonals too */
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                const int item = MapData::inside(cx + dx, cy + dy) ? map.item_at(cx + dx, cy + dy) : -1;
-                const int link = item >= 0 ? link_of_item[(size_t)item] : -1;
-
-                if (link >= 0 && std::find(out.begin(), out.end(), link) == out.end()) {
-                    out.push_back(link);
-                }
-            }
-        }
         for (const auto &[dx, dy] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
             const int nx = cx + dx, ny = cy + dy;
 
@@ -151,12 +141,36 @@ std::vector<int> in_walking_reach(const MapData &map, const std::vector<int> &li
             }
             char &was = seen[(size_t)((ny - y + WALK_RADIUS) * side + nx - x + WALK_RADIUS)];
             const int item = map.item_at(nx, ny);
-            const bool door = item >= 0 && table_int(map.items[(size_t)item].table, "driver") == driver::DOOR;
 
-            if (!was && !(map.at(nx, ny).flags & 1u) && (door || !tile_blocks(map, nx, ny))) {
+            if (was || (map.at(nx, ny).flags & 1u)) {
+                continue;
+            }
+            if (item >= 0 && stops[(size_t)item] < 0) { /* looked up once: an item's table is slow to read */
+                const TomlTable &t = map.items[(size_t)item].table;
+
+                stops[(size_t)item] =
+                        (table_int(t, "flags") & IF_MOVEBLOCK_BIT) && table_int(t, "driver") != driver::DOOR;
+            }
+            if (item < 0 || !stops[(size_t)item]) {
                 was = 1;
                 todo.push_back({nx, ny});
             }
+        }
+    }
+    /* a portal is used from the tile next to it, diagonals too */
+    for (size_t i = 0; i < links.size(); i++) {
+        const PlacedItem &p = map.items[(size_t)links[i].item];
+        bool near = false;
+
+        for (int dy = -1; dy <= 1 && !near; dy++) {
+            for (int dx = -1; dx <= 1 && !near; dx++) {
+                const int sx = p.x + dx - x + WALK_RADIUS, sy = p.y + dy - y + WALK_RADIUS;
+
+                near = sx >= 0 && sy >= 0 && sx < side && sy < side && seen[(size_t)(sy * side + sx)];
+            }
+        }
+        if (near) {
+            out.push_back((int)i);
         }
     }
     return out;
@@ -164,22 +178,19 @@ std::vector<int> in_walking_reach(const MapData &map, const std::vector<int> &li
 
 /* fills `round` for every link without a portal that leads straight back: the shortest chain of portals, each
    walked to from where the one before landed, that ends where the link's own portal can be walked to */
-void find_ways_round(const MapData &map, std::vector<Link> &links)
+void find_ways_round(const MapData &map, std::vector<Link> &links, int asked)
 {
-    std::vector<int> link_of_item(map.items.size(), -1);
     std::vector<std::vector<int>> reach(links.size());
     std::vector<char> known(links.size(), 0);
+    std::vector<signed char> stops(map.items.size(), -1); /* whether an item is in the way; -1: not looked up */
 
-    for (size_t i = 0; i < links.size(); i++) {
-        link_of_item[(size_t)links[i].item] = (int)i;
-    }
     auto reach_of = [&](int i) -> const std::vector<int> & {
         if (!known[(size_t)i]) {
             const Destination &d = links[(size_t)i].dest;
 
             known[(size_t)i] = 1;
             if (d.editable() && MapData::inside(d.x, d.y)) {
-                reach[(size_t)i] = in_walking_reach(map, link_of_item, d.x, d.y);
+                reach[(size_t)i] = in_walking_reach(map, links, stops, d.x, d.y);
             }
         }
         return reach[(size_t)i];
@@ -187,8 +198,12 @@ void find_ways_round(const MapData &map, std::vector<Link> &links)
     for (size_t start = 0; start < links.size(); start++) {
         Link &l = links[start];
 
-        if (!l.returns.empty() || !l.dest.editable() || l.problem != LinkProblem::None) {
+        if (!l.returns.empty() || !l.dest.editable() || l.problem != LinkProblem::None ||
+            (l.partners.empty() && l.item != asked)) {
             continue;
+        }
+        for (int next : reach_of((int)start)) {
+            l.exam_exit |= links[(size_t)next].dest.kind == DestKind::LabExam;
         }
         std::vector<int> from(links.size(), -1), queue = {(int)start};
         int last = -1;
@@ -219,7 +234,7 @@ void find_ways_round(const MapData &map, std::vector<Link> &links)
 
 } // namespace
 
-std::vector<Link> portal_links(const MapData &map)
+std::vector<Link> portal_links(const MapData &map, int asked)
 {
     std::vector<Link> out;
 
@@ -261,7 +276,7 @@ std::vector<Link> portal_links(const MapData &map)
             }
         }
     }
-    find_ways_round(map, out);
+    find_ways_round(map, out, asked);
     for (Link &l : out) {
         const TomlTable &t = map.items[(size_t)l.item].table;
         const int64_t drv = table_int(t, "driver");
@@ -289,7 +304,8 @@ std::vector<Link> portal_links(const MapData &map)
         } else {
             l.group = LinkGroup::Portal;
         }
-        if (l.problem == LinkProblem::None && l.returns.empty() && l.round.empty() && !l.partners.empty()) {
+        if (l.problem == LinkProblem::None && l.returns.empty() && l.round.empty() && !l.exam_exit &&
+            !l.partners.empty()) {
             l.problem = LinkProblem::NoReturn;
         }
     }

@@ -1546,7 +1546,7 @@ int main(int argc, char **argv)
             view.wires.clear();
             view.rings.clear();
             if (workspace == Workspace::Portals) {
-                portal_ui.links = portal_links(map);
+                refresh_links(map, portal_ui, item_ui.selected);
                 portal_overlay(map, portal_ui, item_ui.selected, view);
             }
             if (workspace == Workspace::Spawners) {

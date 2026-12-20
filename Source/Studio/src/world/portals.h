@@ -68,6 +68,7 @@ struct Link {
     std::vector<int> partners; /* the portals standing near where it leads */
     std::vector<int> returns;  /* ... of those, the ones that lead back near it */
     std::vector<int> round;    /* with no `returns`: the portals to take in turn after arriving to get back */
+    bool exam_exit = false;    /* it lands by a portal that solves a lab: the server takes the player on from there */
     LinkGroup group = LinkGroup::OneWay;
     LinkProblem problem = LinkProblem::None;
 };
@@ -75,10 +76,11 @@ struct Link {
 /* how near, in tiles, a portal's destination has to be to another portal for the two to be a pair */
 inline constexpr int PAIR_RADIUS = 3;
 /* how far, in tiles, a player is followed on foot from where a portal lands to the next portal of a way round */
-inline constexpr int WALK_RADIUS = 24;
+inline constexpr int WALK_RADIUS = 64;
 
-/* every portal on the map with where it leads (in item order) */
-std::vector<Link> portal_links(const MapData &map);
+/* every portal on the map with where it leads (in item order). The walk for a way round is slow enough to matter
+   every frame, so only the links that would be flagged without one get it, and the portal on item `asked` */
+std::vector<Link> portal_links(const MapData &map, int asked = -1);
 /* the links whose destination is within `radius` tiles of (x, y) */
 std::vector<int> links_leading_to(const std::vector<Link> &links, int x, int y, int radius = 0);
 /* the free tile nearest to (x, y) (not its own tile) that does not block the way, within 2 tiles; false when none.

@@ -22,7 +22,10 @@
 #include "world/portals.h"
 
 struct PortalUi {
-    std::vector<Link> links;     /* every portal and where it leads, made again each frame */
+    std::vector<Link> links; /* every portal and where it leads (refresh_links) */
+    int links_for = -1;      /* the selected item `links` was made for, the map's item count then, and the time */
+    size_t links_items = 0;
+    double links_at = -1;
     bool problems_only = false;  /* the list shows only links with something wrong */
     bool picking = false;        /* the next click on the map sets where the selected portal leads */
     int jump_cycle = 0;          /* Alt+click on a place several portals lead to: which of them is next */
@@ -40,6 +43,10 @@ struct PortalUi {
 
 /* the link of placed item `item`, or nullptr */
 const Link *link_of(const PortalUi &ui, int item);
+
+/* makes `links` again when something may have changed: a click, another selection or item count, or half a second
+   gone by (making it walks the rooms, too slow for every frame) */
+void refresh_links(const MapData &map, PortalUi &portals, int selected_item);
 
 /* the left panel: the filter and the portals by group */
 void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals);

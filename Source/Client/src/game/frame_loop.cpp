@@ -163,6 +163,7 @@ void FrameLoop::receive(void)
     if (tmp) {
         init = 1;
         client().interp.advance(client().world.map);
+        client().world.spell_fx.expire(client().world.ticker);
     }
     if (client().logout.do_exit) {
         init = 0;

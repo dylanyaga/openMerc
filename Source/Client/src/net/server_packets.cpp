@@ -194,6 +194,7 @@ static int sv_message(unsigned char *buf)
                 continue;
             }
             struct cmap &m = client().world.map[t.index];
+            int starts = 0;
 
             if (t.has_ba_sprite) {
                 m.ba_sprite = (unsigned short)t.ba_sprite;
@@ -221,6 +222,13 @@ static int sv_message(unsigned char *buf)
             }
             if (t.has_cmagic) {
                 m.cmagic = (unsigned char)(t.cmagic & 7);
+            }
+            if (t.has_spell) {
+                const unsigned char kind = (unsigned char)(t.spell & 15);
+                if (kind && !m.spell) { /* a kind appears: the picture starts on whoever stands there */
+                    starts = kind;
+                }
+                m.spell = kind;
             }
             if (t.has_zone && t.zone <= 0xffff) {
                 m.zone = (unsigned short)t.zone;
@@ -270,6 +278,9 @@ static int sv_message(unsigned char *buf)
             }
             if (t.has_lamp) {
                 m.lamp = (unsigned char)(t.lamp & 15);
+            }
+            if (starts && m.ch_nr) {
+                client().world.spell_fx.start(m.ch_nr, starts, client().world.ticker);
             }
         }
     } else if (message.which_body == merc_Envelope_scroll_tag) {

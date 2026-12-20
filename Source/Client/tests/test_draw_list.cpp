@@ -651,3 +651,107 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls and a
     gather_world(plain, 1, false);
     CHECK(group_of(plain, 1238) == 0);
 }
+
+namespace {
+struct SpellRenderer : CallRenderer {
+    bool spell_visuals(void) const override
+    {
+        return true;
+    }
+    void spell_visual(int kind, int age16, bool front, int, int, int, int) override
+    {
+        calls.push_back({'v', kind, age16, front, 0, 0, 0, ""});
+    }
+};
+} // namespace
+
+TEST_CASE("draw list: a spell picture is drawn behind and in front of its character and replaces the plain glows")
+{
+    SpellRenderer r;
+    Renderer *saved = app().renderer;
+    cmap *t = fresh_map();
+    const int m = 5 + 7 * MAPX;
+
+    app().renderer = &r;
+    client().settings.do_shadow = 0;
+    t[m].obj2 = 300;
+    t[m].ch_nr = 77;
+    t[m].gmagic = 4;
+    t[m].cmagic = 2;
+    t[m].spell = 1;
+    client().world.ticker = 100;
+    client().world.spell_fx.start(77, 1, 98);
+    client().screen.interp_f = 0.5f;
+
+    DrawList l;
+    gather_world(l, 1);
+    std::vector<DrawItem> mine;
+    for (const DrawItem &it : l.items) {
+        if (it.x == 5 * 32 && it.y == 7 * 32) {
+            mine.push_back(it);
+        }
+    }
+    app().renderer = saved;
+    /* the picture twice (behind, in front of the character's sprite) and no plain glow: not the green one, nor
+       the blue one a self-cast puts on the same tile */
+    std::vector<DrawItem> pics, others;
+    for (const DrawItem &it : mine) {
+        (it.kind == DrawItem::SpellFx ? pics : others).push_back(it);
+    }
+    REQUIRE(pics.size() == 2);
+    CHECK(pics[0].wet == 0);
+    CHECK(pics[0].nr == 1);
+    CHECK(pics[0].effect == 40); /* 2.5 ticks old */
+    CHECK(pics[1].wet == 1);
+    size_t back = 0, front = 0, sprite = 0, n = 0;
+    int glows = 0;
+    for (const DrawItem &it : mine) {
+        back = it.kind == DrawItem::SpellFx && it.wet == 0 ? n : back;
+        front = it.kind == DrawItem::SpellFx && it.wet == 1 ? n : front;
+        sprite = it.kind == DrawItem::Sprite && it.nr == 300 ? n : sprite;
+        glows += it.kind == DrawItem::Alpha;
+        n++;
+    }
+    CHECK(back < sprite);
+    CHECK(sprite < front);
+    CHECK(glows == 0);
+}
+
+TEST_CASE("draw list: a renderer without spell pictures keeps the plain glow")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    const int m = 5 + 7 * MAPX;
+
+    t[m].ch_nr = 77;
+    t[m].gmagic = 4;
+    t[m].spell = 1;
+    client().world.spell_fx.start(77, 1, 0);
+    gather_world(l, 1);
+    CHECK(count(l, DrawItem::SpellFx) == 0);
+    int glow = 0;
+    for (const DrawItem &it : l.items) {
+        glow += it.kind == DrawItem::Alpha && it.nr == 2;
+    }
+    CHECK(glow == 1);
+}
+
+TEST_CASE("spell fx: a cast starts, restarts and runs out after two seconds")
+{
+    SpellFx fx;
+
+    CHECK(fx.kind_of(5) == -1);
+    fx.start(5, 1, 10);
+    fx.start(6, 1, 20);
+    CHECK(fx.kind_of(5) == 1);
+    CHECK(fx.age16(5, 14, 0.5f) == 72);
+    fx.start(5, 1, 30); /* again: the picture starts over */
+    CHECK(fx.list.size() == 2);
+    CHECK(fx.age16(5, 30, 0.0f) == 0);
+    fx.expire(10 + SpellFx::LIFETIME - 1);
+    CHECK(fx.list.size() == 2);
+    fx.expire(20 + SpellFx::LIFETIME);
+    REQUIRE(fx.list.size() == 1);
+    CHECK(fx.kind_of(5) == 1);
+    CHECK(fx.kind_of(6) == -1);
+}

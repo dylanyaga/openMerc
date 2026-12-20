@@ -25,6 +25,7 @@
 #include "game/zone_weather.h"
 #include "game/weather_layer.h"
 #include "game/snow_depth.h"
+#include "game/spell_fx.h"
 #include "gfx/render.h"
 
 /* the minimap's marker for the player's own tile (white) */
@@ -52,6 +53,7 @@ struct WorldCopy {
     WeatherLayer clouds{ZE_CLOUDS, 6, true,
                         true}; /* the cloud cover over each tile: a wide tent, clouds blend slowly; their
                                            shade follows the daylight, not a lamp's light */
+    SpellFx spell_fx;          /* the spell pictures running on characters (game/spell_fx.h) */
     WeatherLayer fog;          /* the fog over each tile of the view, from the zones (engine_tick) */
     struct cplayer pl = {};    /* the player's character */
     struct look look = {};     /* the character or item looked at */

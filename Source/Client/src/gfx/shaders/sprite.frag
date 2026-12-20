@@ -51,6 +51,41 @@ vec4 glow(uint fx)
     return vec4(v_col.rgb * 2.0 * e / 32.0, 1.0);
 }
 
+// Light of the spell pictures (GpuRenderer::spell_visual): bits 16 and 26 set, drawn additively. Bit 28 = a soft
+// blob (Enhance's glow); bit 29 = the beam presses down (Curse). Bless: bit 27 = the halo (an ellipse ring
+// that glints as it turns), else the beam of light (a column that comes down from the top, soft at the sides,
+// with a pool of light at its foot). Bits 20..25 (0..63) = how far the beam has come down; the colour and
+// the strength come from the vertex.
+vec4 bless_light(uint fx)
+{
+    vec2 e = vec2(v_uv.x * 2.0 - 1.0, v_uv.y * 2.0 - 1.0);
+    float k = 0.0;
+    if ((fx & 1073741824u) != 0u) { // bit 30: Blast's ball of fire bursting open; bits 20-25 are the progress
+        float p = float((fx >> 20) & 63u) / 63.0;
+        float r = length(e);
+        float ang = atan(e.y, e.x);
+        float wob = 0.5 + 0.5 * sin(ang * 5.0 + p * 6.0) * sin(ang * 3.0 - p * 4.0 + 1.0); // ragged flames
+        float big = 0.15 + 0.85 * (1.0 - pow(1.0 - p, 2.5));                                // the ball slows as it grows
+        float rr = r / max(big, 0.01) + (wob - 0.5) * 0.3;
+        float body = (1.0 - smoothstep(0.5, 1.0, rr)) * pow(1.0 - p, 1.2);
+        float heat = clamp(1.0 - rr, 0.0, 1.0);                                              // white-hot inside, red outside
+        float ring = exp(-pow((rr - 0.97) / 0.13, 2.0)) * (1.0 - p);
+        float flash = exp(-r * r / 0.06) * pow(max(1.0 - p * 5.0, 0.0), 2.0) * 2.0;
+        // drawn over the ground (alpha blended), not added to it: fire added to a pale floor only turns it white
+        float cover = clamp(body * 1.5 + ring * 0.9 + flash, 0.0, 1.0);
+        vec3 col = mix(mix(vec3(0.75, 0.10, 0.02), vec3(1.0, 0.45, 0.06), clamp(heat * 2.0, 0.0, 1.0)),
+                       vec3(1.0, 0.92, 0.55), clamp(heat * 2.0 - 1.0, 0.0, 1.0));
+        col = mix(col, vec3(1.0, 0.97, 0.85), clamp(flash, 0.0, 1.0));
+        return vec4(col, cover * (1.0 - smoothstep(0.85, 1.0, r)) * v_col.a);
+    }
+    if ((fx & 268435456u) != 0u) { // bit 28: a soft blob of light with a longer tail below (a glow that is rising)
+        float tail = e.y > 0.0 ? 0.9 : 0.3;
+        k = exp(-(e.x * e.x / 0.3 + e.y * e.y / tail)) * (1.0 - smoothstep(0.55, 1.0, abs(e.x))) *
+            (1.0 - smoothstep(0.55, 1.0, abs(e.y)));
+    }
+    return vec4(v_col.rgb * k * v_col.a, 1.0);
+}
+
 // The fog over the view (GpuRenderer::fog): v_uv is the position in tiles / the grid's size, the texture holds
 // each tile's density in green. The density is read between the tile centres (bilinear by hand: the texture is
 // nearest-filtered), a slow drifting noise in tile coordinates thins and thickens it so it reads as a bank of
@@ -637,6 +672,10 @@ void main()
     }
     if ((v_fx & 524288u) != 0u) {
         out_col = clouds();
+        return;
+    }
+    if ((v_fx & 67174400u) == 67174400u && (v_fx & 262144u) == 0u) { // bits 16 and 26: Bless's halo and beam
+        out_col = bless_light(v_fx);
         return;
     }
     if ((v_fx & 131072u) != 0u) {

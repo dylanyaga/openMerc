@@ -822,6 +822,22 @@ static int play_input(struct script *sc, int frame)
             client().world.map[poked[npoked].index].it_sprite = item;
             client().world.map[poked[npoked].index].it_status = item_status;
             npoked++;
+        } else if (!strcmp(what, "spell-fx")) {
+            /* spell-fx <kind>: the spell kind (0 = none) appears on the tile the mouse is over, as the server
+               sends it, and starts its picture on the character standing there (only the GPU draws it) */
+            int kind;
+
+            if (sscanf(sc->line + n, "%d", &kind) != 1 || kind < 0 || kind > 15 || client().screen.tile_x < 0 ||
+                client().screen.tile_y < 0) {
+                fprintf(stderr, "replay: frame %d: bad spell-fx (the mouse must be over a tile): %s", frame, sc->line);
+                exit(1);
+            }
+            struct cmap &tile = client().world.map[client().screen.tile_x + client().screen.tile_y * TILEX];
+
+            if (kind && !tile.spell && tile.ch_nr) {
+                client().world.spell_fx.start(tile.ch_nr, kind, client().world.ticker);
+            }
+            tile.spell = (unsigned char)kind;
         } else if (!strcmp(what, "tile-restore")) {
             while (npoked > 0) {
                 npoked--;

@@ -56,6 +56,11 @@ class GpuRenderer final : public Renderer {
     void copyspritex(int nr, int xpos, int ypos, int effect) override;
     void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) override;
     void alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff) override;
+    bool spell_visuals(void) const override
+    {
+        return true;
+    }
+    void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff) override;
     void shadow_clear(void) override;
     void shadow(int nr, int xpos, int ypos, int xoff, int yoff) override;
     void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) override;
@@ -123,6 +128,9 @@ class GpuRenderer final : public Renderer {
     SDL_GPUTexture *make_texture(int w, int h, SDL_GPUTextureUsageFlags usage);
     void quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
               color_t col, int alpha);
+    void rune_circle(float cx, float cy, float angle, float alpha, color_t core, color_t edge);
+    void quad_turned(SDL_GPUTexture *tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t col,
+                     int alpha);
     void rect(int x, int y, int w, int h, color_t col, int alpha);
     void sprite_part(const Sprite *sp, int sx, int sy, int sw, int sh, float x, float y, float w, float h,
                      color_t tint);

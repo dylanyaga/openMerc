@@ -108,6 +108,17 @@ class Renderer {
     virtual void copyspritex(int nr, int xpos, int ypos, int effect) = 0;
     virtual void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) = 0;
     virtual void alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff) = 0;
+    /* the pictures spells draw round a character (Common/spell_visuals.h): only the renderers that say so get
+       them (the others keep the plain glow); the kind, its age in sixteenths of a tick, behind (front false) or
+       in front of the character */
+    virtual bool spell_visuals(void) const
+    {
+        return false;
+    }
+    virtual void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff)
+    {
+        (void)kind, (void)age16, (void)front, (void)xpos, (void)ypos, (void)xoff, (void)yoff;
+    }
     virtual void shadow_clear(void) = 0;
     virtual void shadow(int nr, int xpos, int ypos, int xoff, int yoff) = 0;
     /* the minimap in the isometric view of the world: the w x h box at sx/sy shows the 1024x1024

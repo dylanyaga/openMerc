@@ -689,6 +689,53 @@ TEST_CASE("protocol: the zones' weather is kept per zone and replaced by the nex
     CHECK(client().world.zones.size() == 1);
 }
 
+TEST_CASE("protocol: a spell kind that appears on a tile with a character starts its picture once")
+{
+    client().net = Connection{};
+    client().world = WorldCopy{};
+    static struct cmap tiles[TILEX * TILEY];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    client().world.ticker = 40;
+    auto feed = [&](const merc_Envelope &e) {
+        std::string m = framed(e);
+        Packet p(0);
+        memcpy(p.b, m.data(), m.size());
+        CHECK(sv_cmd(p.b) == (int)m.size());
+    };
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_tiles_tag;
+    merc_Tile &a = e.body.tiles.tile[0];
+    a.index = 9;
+    a.has_who = true;
+    a.who = {1344, 1, 0};
+    a.has_spell = true;
+    a.spell = 1;
+    e.body.tiles.tile_count = 1;
+    feed(e);
+    CHECK(client().world.map[9].spell == 1);
+    REQUIRE(client().world.spell_fx.list.size() == 1);
+    CHECK(client().world.spell_fx.kind_of(1344) == 1);
+    CHECK(client().world.spell_fx.list[0].start == 40);
+
+    /* the same kind again (a resend) does not restart it; gone and back does */
+    client().world.ticker = 45;
+    feed(e);
+    CHECK(client().world.spell_fx.list[0].start == 40);
+    a.spell = 0;
+    feed(e);
+    a.spell = 1;
+    feed(e);
+    CHECK(client().world.spell_fx.list[0].start == 45);
+
+    /* a tile without a character starts nothing */
+    client().world.spell_fx = SpellFx{};
+    a.index = 10;
+    a.has_who = false;
+    feed(e);
+    CHECK(client().world.spell_fx.list.empty());
+}
+
 TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and origin move the window")
 {
     client().net = Connection{};
@@ -721,7 +768,8 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     b.lamp = 4;
     b.has_build_flags = true;
     b.build_flags = 0x1234567890ull;
-    b.has_injured = b.has_tomb = b.has_death = b.has_emagic = b.has_gmagic = b.has_cmagic = true;
+    b.has_injured = b.has_tomb = b.has_death = b.has_emagic = b.has_gmagic = b.has_cmagic = b.has_spell = true;
+    b.spell = 17;  /* the low 4 bits */
     b.injured = 9; /* past the 4 levels */
     b.tomb = 33;   /* the low 5 bits */
     b.death = 31;
@@ -749,6 +797,7 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[6].emagic == 5);
     CHECK(m[6].gmagic == 7);
     CHECK(m[6].cmagic == 2);
+    CHECK(m[6].spell == 1);
     CHECK(m[6].ba_sprite == 0);
 
     merc_Envelope wd = merc_Envelope_init_zero;
@@ -1305,7 +1354,7 @@ TEST_CASE("protocol: every server message maps its fields to the same state (dig
     client().world.map = nullptr;
     char hex[32];
     snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "3aedf0b5d4c7dcc9");
+    CHECK(std::string(hex) == "ced8ed695275ac91");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")

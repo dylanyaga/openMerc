@@ -39,6 +39,12 @@ inline bool renderer_clips_view(void)
     return app().renderer->clips_view();
 }
 
+/* whether the renderer draws the pictures spells have (render.h spell_visuals) */
+inline bool renderer_spell_visuals(void)
+{
+    return app().renderer->spell_visuals();
+}
+
 inline void renderer_show(void)
 {
     app().renderer->flip();

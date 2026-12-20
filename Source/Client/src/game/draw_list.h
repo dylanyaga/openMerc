@@ -33,6 +33,7 @@ struct DrawItem {
         Sprite,     /* copysprite(nr, effect, x, y, xoff, yoff) */
         Shadow,     /* shadow(nr, x, y, xoff, yoff) */
         Alpha,      /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
+        SpellFx,    /* spell_visual(nr = kind, effect = age in 1/16 ticks, x, y, xoff, yoff, front = wet != 0) */
         Name,       /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
         Clouds,     /* clouds(the world's cloud cover, xoff, yoff): their shadows on the ground, under the fog */
         Fog,        /* fog(the world's fog, xoff, yoff): over everything the world drew */

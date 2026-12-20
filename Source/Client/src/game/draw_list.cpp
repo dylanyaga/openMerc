@@ -15,6 +15,7 @@
 #include <string.h>
 #include <algorithm>
 #include "gfx/render.h"
+#include "gfx/smooth.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "game/draw_list.h"
@@ -287,6 +288,15 @@ void Gatherer::object(int x, int y)
         tmp |= 512;
     }
 
+    /* a spell's picture round the character (a renderer that has none keeps the plain glow) */
+    const int spell_kind = t.ch_nr && renderer_spell_visuals() ? client().world.spell_fx.kind_of(t.ch_nr) : -1;
+    const int spell_age =
+            spell_kind >= 0 ? client().world.spell_fx.age16(t.ch_nr, client().world.ticker, client().screen.interp_f)
+                            : 0;
+    if (spell_kind >= 0) {
+        cadd(DrawItem::SpellFx, spell_kind, spell_age, x, y, cxo, cyo);
+    }
+
     if (client().settings.do_shadow && !t.ch_noshadow) {
         cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
@@ -296,6 +306,11 @@ void Gatherer::object(int x, int y)
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
         cadd(DrawItem::Reflect, t.obj2, t.light | tmp, x, y, cxo, cyo);
         list.items.back().wet = client().world.puddles.at(m);
+    }
+
+    if (spell_kind >= 0) {
+        cadd(DrawItem::SpellFx, spell_kind, spell_age, x, y, cxo, cyo);
+        list.items.back().wet = 1; /* in front */
     }
 
     if (client().world.pl.attack_cn && client().world.pl.attack_cn == t.ch_nr) {
@@ -355,15 +370,16 @@ void Gatherer::object(int x, int y)
 
     int alpha = 0, alphastr = 0;
 
-    if (t.emagic) {
+    if (t.emagic && !(spell_kind >= 0 && t.spell)) { /* a spell's own picture replaces the plain glow */
         alpha |= 1;
         alphastr = max(alphastr, (int)t.emagic);
     }
-    if (t.gmagic) {
+    if (t.gmagic && !(spell_kind >= 0 && t.spell)) { /* a spell's own picture replaces the green glow */
         alpha |= 2;
         alphastr = max(alphastr, (int)t.gmagic);
     }
-    if (t.cmagic) {
+    /* on the picture's own tile the blue glow goes too: after a self-cast it would bloom under the picture */
+    if (t.cmagic && !(spell_kind >= 0 && t.spell)) {
         alpha |= 4;
         alphastr = max(alphastr, (int)t.cmagic);
     }
@@ -455,6 +471,9 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             break;
         case DrawItem::Alpha:
             renderer.alphaeffect_magic(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
+            break;
+        case DrawItem::SpellFx:
+            renderer.spell_visual(it.nr, it.effect, it.wet != 0, it.x, it.y, it.xoff, it.yoff);
             break;
         case DrawItem::Name:
             renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);

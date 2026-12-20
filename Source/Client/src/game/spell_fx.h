@@ -1,0 +1,79 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * The spell visuals running in the world (Common/spell_visuals.h): the server puts a kind on a tile for a few
+ * ticks, the client starts a picture on the character standing there and times it itself, so it lasts its
+ * own two seconds. Kept per character number; a new cast restarts the picture.
+ */
+#ifndef OPENMERC_SPELL_FX_H
+#define OPENMERC_SPELL_FX_H
+
+#include <vector>
+
+struct SpellFx {
+    /* how long a picture lasts, in ticks (2 s) */
+    static constexpr int LIFETIME = 36;
+
+    struct Entry {
+        int ch = 0, kind = 0, start = 0;
+    };
+    std::vector<Entry> list;
+
+    /* the picture of kind on character ch starts at tick now (again, if one runs) */
+    void start(int ch, int kind, int now)
+    {
+        for (Entry &e : list) {
+            if (e.ch == ch) {
+                e.kind = kind;
+                e.start = now;
+                return;
+            }
+        }
+        list.push_back({ch, kind, now});
+    }
+    /* the kind running on ch, -1: none */
+    int kind_of(int ch) const
+    {
+        for (const Entry &e : list) {
+            if (e.ch == ch) {
+                return e.kind;
+            }
+        }
+        return -1;
+    }
+    /* its age in sixteenths of a tick (frac: how far into the tick the picture is), 0 if none */
+    int age16(int ch, int now, float frac) const
+    {
+        for (const Entry &e : list) {
+            if (e.ch == ch) {
+                const int a = (int)(((float)(now - e.start) + frac) * 16.0f);
+                return a < 0 ? 0 : a;
+            }
+        }
+        return 0;
+    }
+    /* drop what has run out */
+    void expire(int now)
+    {
+        for (size_t i = 0; i < list.size();) {
+            if (now - list[i].start >= LIFETIME) {
+                list.erase(list.begin() + (long)i);
+            } else {
+                i++;
+            }
+        }
+    }
+};
+
+#endif

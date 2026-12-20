@@ -350,11 +350,17 @@ void Nest::tick(int in) const
     if (Item(in)->active) {
         return;
     }
-    if (RANDOM(odds)) {
+    /* every item is visited once in MAPY / 4 ticks, so a wanted time is so many visits */
+    const int seconds_wanted = (int)NestData(Item(in)).seconds();
+    const int sweep = MAPY / 4;
+
+    if (RANDOM(seconds_wanted ? max(1, (seconds_wanted * TICKS + sweep / 2) / sweep) : odds)) {
         return;
     }
 
-    for (n = 1; n < 4; n++) {
+    const int wanted = (int)NestData(Item(in)).guards();
+
+    for (n = 1; n <= (wanted ? min(wanted, 3) : 3); n++) {
         if ((cn = Item(in)->data[n]) == 0 || Character(cn)->npc_state.spawned_by != in ||
             Character(cn)->used == USE_EMPTY || Character(cn).is_body()) {
             report_lost_guards(in);

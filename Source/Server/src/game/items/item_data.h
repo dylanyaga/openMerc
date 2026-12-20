@@ -627,6 +627,26 @@ class StonePileData {
     Item h_;
 };
 
+/* IDR_SPIDERWEB, IDR_GREENBALL: the items that keep guards */
+class NestData {
+  public:
+    constexpr explicit NestData(Item h) : h_(h)
+    {}
+    /* guards it keeps, 0 = the built-in 3 */
+    unsigned int guards() const
+    {
+        return h_->data[IDD_NEST_GUARDS];
+    }
+    /* average seconds until a missing guard is made anew, 0 = the built-in pace */
+    unsigned int seconds() const
+    {
+        return h_->data[IDD_NEST_SECONDS];
+    }
+
+  private:
+    Item h_;
+};
+
 /* IDR_GRAVE */
 class GraveData {
   public:

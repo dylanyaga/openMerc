@@ -176,8 +176,12 @@ enum {
     /* IDR_GRAVE */
     IDD_GRAVE_SPAWNED = 0, /* the character it spawned last */
     /* IDR_GRAVE, IDR_SPIDERWEB, IDR_GREENBALL, IDR_CRYSTAL */
-    IDD_CHOICE1ST = 4, /* 4-8: character templates it picks from; all 0 = the built-in ones */
+    IDD_CHOICE1ST = 4, /* 4-8: character templates it picks from; all 0 = the built-in ones (nests: 4-6 only) */
     IDD_CHOICE_LAST = 8,
+    /* IDR_SPIDERWEB, IDR_GREENBALL */
+    IDD_NEST_CHOICE_LAST = 6,
+    IDD_NEST_GUARDS = 7,  /* guards it keeps, 1-3; 0 = 3 */
+    IDD_NEST_SECONDS = 8, /* average seconds until a missing guard is made anew; 0 = the built-in pace */
     /* IDR_MINEWALL, IDR_MINEWALLFAST */
     IDD_MINE_NEXT = 0,    /* template it turns into when broken */
     IDD_MINE_HP = 1,      /* strength left */

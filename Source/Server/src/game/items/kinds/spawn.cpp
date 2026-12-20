@@ -41,7 +41,10 @@ int chosen_spawn_template(Item it)
     int picks[IDD_CHOICE_LAST - IDD_CHOICE1ST + 1];
     int count = 0;
 
-    for (int n = IDD_CHOICE1ST; n <= IDD_CHOICE_LAST; n++) {
+    const bool nest = it->driver == IDR_SPIDERWEB || it->driver == IDR_GREENBALL;
+    const int last = nest ? IDD_NEST_CHOICE_LAST : IDD_CHOICE_LAST;
+
+    for (int n = IDD_CHOICE1ST; n <= last; n++) {
         const int t = (int)it->data[n];
 
         if (t > 0 && t < MAXTCHARS && CharTemplate(t)->used != USE_EMPTY) {

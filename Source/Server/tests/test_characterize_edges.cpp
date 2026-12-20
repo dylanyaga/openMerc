@@ -300,6 +300,9 @@ TEST_CASE("spawners: the templates named in the choice slots replace the built-i
     CHECK(chosen_spawn_template(grave) == 0);
     grave->data[IDD_CHOICE_LAST] = CT_SPIDER1ST;
     CHECK(chosen_spawn_template(grave) == CT_SPIDER1ST);
+    grave->driver = IDR_SPIDERWEB; /* a nest keeps its settings in slots 7 and 8: no choices there */
+    CHECK(chosen_spawn_template(grave) == 0);
+    grave->driver = IDR_GRAVE;
 
     int m = 0;
     for (int x = 100; x < MAPX - 100 && !m; x++) {
@@ -315,4 +318,39 @@ TEST_CASE("spawners: the templates named in the choice slots replace the built-i
     const int made = (int)GraveData(grave).spawned();
     REQUIRE(made);
     CHECK(world.chars[made].temp == CT_SPIDER1ST);
+}
+
+TEST_CASE("nests: the guard count and pace set on the item are kept to")
+{
+    OpenWorld w;
+    srandom(7);
+    game().item_pool.init();
+    ensure_see_map();
+    int m = 0;
+    for (int x = 100; x < MAPX - 100 && !m; x++) {
+        if (free_tile(x + 300 * MAPX)) {
+            m = x + 300 * MAPX;
+        }
+    }
+    REQUIRE(m);
+    Item web = Item::create(IT_BLANK);
+    REQUIRE(web);
+    web->driver = IDR_SPIDERWEB;
+    web->flags |= IF_TAKE;
+    web->carried = 0;
+    web->x = (short)(m % MAPX);
+    web->y = (short)(m / MAPX);
+    web->active = 0;
+    web->duration = 0;
+    web->data[IDD_NEST_GUARDS] = 2;
+    web->data[IDD_NEST_SECONDS] = 1; /* every visit */
+    world.map[m].it = web.nr();
+    for (int sweep = 0; sweep < 6; sweep++) {
+        for (int t = 0; t < MAPY / 4; t++) {
+            game().item_ticker.tick();
+        }
+    }
+    CHECK(web->data[1] != 0);
+    CHECK(web->data[2] != 0);
+    CHECK(web->data[3] == 0);
 }

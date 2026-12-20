@@ -101,7 +101,8 @@ bool is_light(const ItemTemplate &t, const std::set<int> &)
 
 bool is_decoration(const ItemTemplate &t, const std::set<int> &)
 {
-    return !driver_of(t) && !shines(t) && is_fixture(t);
+    /* scenery, with or without a look text (a skeleton in chains): not taken, not used */
+    return !driver_of(t) && !shines(t) && !(flags_of(t) & (IF_TAKE | IF_USE | IF_USESPECIAL));
 }
 
 const std::vector<ItemType> TYPES = {
@@ -168,7 +169,7 @@ const std::vector<ItemType> TYPES = {
          is_light,
          {{"light", "light"}, {"duration", "lasts (ticks)"}, {"max_age", "burns for"}, {"value", "value"}},
          {}},
-        {"Decoration", "walls, trees, furniture: nothing can be done with it", is_decoration, {}, {}},
+        {"Decoration", "walls, trees, furniture, skeletons: can at most be looked at", is_decoration, {}, {}},
 };
 
 const std::vector<Placement> PLACEMENTS = {

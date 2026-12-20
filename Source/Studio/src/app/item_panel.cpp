@@ -59,7 +59,7 @@ bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
     uint64_t bits = (uint64_t)v.integer;
 
     ImGui::Text("0x%llx", (unsigned long long)bits);
-    const int columns = 2;
+    const int columns = ImGui::GetContentRegionAvail().x < 280 ? 1 : 2; /* one, where two would not fit */
     const float x0 = ImGui::GetCursorPosX(), column = ImGui::GetContentRegionAvail().x / columns;
     int n = 0;
 
@@ -67,7 +67,9 @@ bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
         bool on = bits >> f.bit & 1;
 
         if (n++ % columns) {
-            ImGui::SameLine(x0 + column);
+            /* not SameLine(x): inside the form's table it would add the cell's own offset again */
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(x0 + column);
         }
         if (ImGui::Checkbox(f.name, &on)) {
             bits = on ? bits | (1ull << f.bit) : bits & ~(1ull << f.bit);
@@ -295,18 +297,38 @@ bool sprite_field(TomlValue &arr, const SpriteChoice &choice)
 
 namespace {
 
+/* how wide each box of a row of `n` is */
+float box_width(size_t n)
+{
+    return std::max(40.f, (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * (float)n) /
+                                  (float)std::max<size_t>(1, n));
+}
+
+/* the headings over the boxes of int_row */
+void column_headings(const std::vector<std::string> &names)
+{
+    const float x0 = ImGui::GetCursorPosX(), step = box_width(names.size()) + ImGui::GetStyle().ItemSpacing.x;
+
+    for (size_t i = 0; i < names.size(); i++) {
+        if (i) {
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(x0 + step * (float)i); /* the same place as int_row's box, in a table too */
+        }
+        ImGui::TextDisabled("%s", names[i].c_str());
+    }
+}
+
 /* an array of numbers as a row of boxes */
 bool int_row(TomlValue &arr)
 {
     bool changed = false;
-    const float w = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * (float)arr.array.size()) /
-                    (float)std::max<size_t>(1, arr.array.size());
+    const float w = box_width(arr.array.size());
 
     for (size_t i = 0; i < arr.array.size(); i++) {
         long long n = (long long)arr.array[i].integer;
 
         ImGui::PushID((int)i);
-        ImGui::SetNextItemWidth(std::max(40.f, w));
+        ImGui::SetNextItemWidth(w);
         if (ImGui::InputScalar("##e", ImGuiDataType_S64, &n)) {
             arr.array[i].integer = n;
             changed = true;
@@ -380,14 +402,18 @@ bool ref_array(RefLists &refs, RefKind k, TomlValue &arr, const std::vector<std:
         if (!named && n == 0) {
             continue;
         }
+        const float x0 = ImGui::GetCursorPosX();
+
         ImGui::PushID((int)i);
         ImGui::AlignTextToFramePadding();
         if (named) {
             ImGui::TextDisabled("%s", names[i].empty() ? ("[" + std::to_string(i) + "]").c_str() : names[i].c_str());
-            ImGui::SameLine(90);
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(x0 + 90);
         } else {
             ImGui::TextDisabled("[%zu]", i);
-            ImGui::SameLine(40);
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(x0 + 40);
         }
         if (ref_pick(refs, k, "##ref", n, "(none)")) {
             arr.array[i].integer = n;
@@ -494,7 +520,18 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             return std::all_of(arr.array.begin(), arr.array.end(), [&](const TomlValue &e) { return e.type == type; });
         };
 
-        const std::vector<std::string> names = field_labels(kind, key, record, v.array.size());
+        std::vector<std::string> names = field_labels(kind, key, record, v.array.size());
+
+        /* no row of boxes without saying what each is: one with no names and no column headings is listed, one
+           numbered line a box */
+        if (ref == RefKind::None && all_of(v, TomlValue::Type::integer) &&
+            field_columns(kind, key, v.array.size()).empty() &&
+            std::all_of(names.begin(), names.end(), [](const std::string &n) { return n.empty(); })) {
+            names.resize(v.array.size());
+            for (size_t i = 0; i < names.size(); i++) {
+                names[i] = slot_noun(key) + " " + std::to_string(i + 1);
+            }
+        }
         const bool named = std::any_of(names.begin(), names.end(), [](const std::string &n) { return !n.empty(); });
 
         if (ref != RefKind::None && all_of(v, TomlValue::Type::integer)) { /* each number named by what it points to */
@@ -528,11 +565,15 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             }
             ImGui::EndGroup();
         } else if (all_of(v, TomlValue::Type::integer)) {
+            column_headings(field_columns(kind, key, v.array.size()));
             changed = int_row(v);
             if (key == "sprite" && choice && choice->store && choice->sprites) {
                 changed |= sprite_buttons(v, *choice);
             }
         } else if (all_of(v, TomlValue::Type::array)) { /* rows of numbers: the attributes, the skills */
+            if (!v.array.empty()) {
+                column_headings(field_columns(kind, key, v.array[0].array.size()));
+            }
             for (size_t r = 0; r < v.array.size(); r++) {
                 if (!all_of(v.array[r], TomlValue::Type::integer)) {
                     ImGui::TextDisabled("(not editable here)");
@@ -730,9 +771,18 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
         }
+        form_preview(store, t.table, form_sprite(t.table));
+        if (ImGui::Button("Edit this template")) {
+            ui.edit_template = ui.armed;
+            ui.edit_selected_seen = ui.selected;
+        }
     }
     if (ui.selected < 0) {
         return out;
+    }
+    if (ui.armed >= 0) {
+        ImGui::Separator();
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.4f, 1), "Below: one item on the map, not the template");
     }
     PlacedItem &it = map.items[(size_t)ui.selected];
 
@@ -1131,6 +1181,7 @@ void template_list(const MapData &map, ItemUi &ui)
             ImGui::PushID(t.number); /* a popup per row: its id must differ from the other rows' */
             if (ImGui::Selectable(label, ui.armed == shown[(size_t)row])) {
                 ui.armed = shown[(size_t)row];
+                ui.selected = -1; /* the map item's form would look like the picked template's */
             }
             if (ImGui::BeginPopupContextItem("##templatemenu")) {
                 ImGui::TextDisabled("Template %d: %s", t.number, t.name.c_str());

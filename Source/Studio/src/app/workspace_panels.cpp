@@ -157,7 +157,7 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
                              ImGuiWindowFlags_NoScrollbar)) {
         for (int i = 0; i < WORKSPACES; i++) {
-            const WorkspaceInfo &w = workspace_info((Workspace)i);
+            const WorkspaceInfo &w = workspace_info(workspace_at(i));
             const bool active = current == w.id;
 
             ImGui::PushID(i);
@@ -178,8 +178,8 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
             d->AddRect(p0, p1, active ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
             const ImU32 ink = active ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255);
 
-            if (icons.workspace(i)) { /* a picture from the icons folder, tinted like the drawn ones */
-                d->AddImage((ImTextureID)(uintptr_t)icons.workspace(i), ImVec2(p0.x + 10, p0.y + 3),
+            if (icons.workspace((int)w.id)) { /* a picture from the icons folder, tinted like the drawn ones */
+                d->AddImage((ImTextureID)(uintptr_t)icons.workspace((int)w.id), ImVec2(p0.x + 10, p0.y + 3),
                             ImVec2(p1.x - 10, p1.y - 19), ImVec2(0, 0), ImVec2(1, 1), ink);
             } else {
                 draw_glyph(d, w.id, ImVec2(p0.x + 12, p0.y + 4), ImVec2(p1.x - 12, p1.y - 20), ink);

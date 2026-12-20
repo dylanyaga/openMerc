@@ -2018,6 +2018,14 @@ TEST_CASE("the numbers and texts of a record are named")
     CHECK(data[0].find("penta_number") != std::string::npos);
     CHECK(data[9].find("level") != std::string::npos);
     CHECK(field_labels(RecordKind::Item, "name", item, 1)[0].empty());
+    CHECK(field_columns(RecordKind::Item, "skill", 3) == std::vector<std::string>{"worn", "active", "needed"});
+    CHECK(field_columns(RecordKind::Character, "hp", 5).size() == 5);
+    CHECK(field_columns(RecordKind::Item, "sprite", 3).empty());
+    CHECK(field_columns(RecordKind::Item, "hp", 2).empty());
+    CHECK(field_columns(RecordKind::Item, "endurance", 3).size() == 3);
+    CHECK(field_columns(RecordKind::Item, "light", 2) == std::vector<std::string>{"inactive", "active"});
+    CHECK(slot_noun("npc_patrol_stops") == "patrol stop");
+    CHECK(slot_noun("anything else") == "value");
     CHECK(driver_title(33).find("pentagram") != std::string::npos);
     CHECK(driver_title(250).empty());
 }
@@ -3856,6 +3864,26 @@ TEST_CASE("add a new item: every type has templates to start from, and a draft o
     }
 }
 
+TEST_CASE("add a new item: scenery with a look text is a decoration")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    const std::vector<std::vector<int>> bases = item_type_bases(map);
+    bool found = false;
+
+    for (size_t k = 0; k < bases.size(); k++) {
+        if (std::string(item_types()[k].name) != "Decoration") {
+            continue;
+        }
+        for (int i : bases[k]) {
+            found |= map.item_templates[(size_t)i].number == 484; /* Skeleton in Chains */
+        }
+    }
+    CHECK(found);
+}
+
 TEST_CASE("add a new item: what a draft leaves behind, and a door with a key that is not there")
 {
     MapData map;
@@ -4805,4 +4833,15 @@ TEST_CASE("graphics pack: a picture whose header claims a huge size is refused, 
         CHECK(lp.load(e, err) == nullptr);
         CHECK(err.find("pixels a side") != std::string::npos);
     }
+}
+
+TEST_CASE("workspaces: the rail has each once, NPCs under Items")
+{
+    std::set<int> seen;
+
+    for (int i = 0; i < WORKSPACES; i++) {
+        seen.insert((int)workspace_at(i));
+    }
+    CHECK(seen.size() == (size_t)WORKSPACES);
+    CHECK(workspace_at((int)Workspace::Items + 1) == Workspace::Npcs);
 }

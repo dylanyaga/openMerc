@@ -229,6 +229,16 @@ const WorkspaceInfo &workspace_info(Workspace w)
     return TABLE[(int)w];
 }
 
+Workspace workspace_at(int i)
+{
+    const int npcs = (int)Workspace::Npcs, after = (int)Workspace::Items + 1;
+
+    if (i == after) {
+        return Workspace::Npcs;
+    }
+    return (Workspace)(i > after && i <= npcs ? i - 1 : i);
+}
+
 bool workspace_named(const std::string &name, Workspace &out)
 {
     std::string n;

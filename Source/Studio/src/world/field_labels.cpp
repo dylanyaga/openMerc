@@ -99,3 +99,41 @@ std::vector<std::string> field_labels(RecordKind kind, const std::string &key, c
     }
     return out;
 }
+
+std::vector<std::string> field_columns(RecordKind kind, const std::string &key, size_t count)
+{
+    const bool stat = key == "attrib" || key == "skill" || key == "hp" || key == "endurance" || key == "mana";
+    /* an item's pairs: by whether it is active (torch lit, door open), Server/src/core/data.h struct item */
+    const bool pair = key == "light" || key == "sprite" || key == "status" || key == "max_age" || key == "armor" ||
+                      key == "weapon" || key == "gethit_dam";
+    std::vector<std::string> columns;
+
+    if (stat && kind == RecordKind::Item) {
+        columns = {"worn", "active", "needed"}; /* IB_* */
+    } else if (stat) {
+        columns = {"bare", "preset", "max", "diff.", "total"}; /* Common/sizes.h ST_* */
+    } else if (pair && kind == RecordKind::Item) {
+        columns = {"inactive", "active"};
+    }
+    return count == columns.size() ? columns : std::vector<std::string>{};
+}
+
+std::string slot_noun(const std::string &key)
+{
+    static const std::pair<const char *, const char *> NOUNS[] = {
+            {"npc_attack_groups", "attack group"},
+            {"npc_lights_to_keep", "light to keep lit"},
+            {"npc_doors_to_close", "door to close"},
+            {"npc_patrol_stops", "patrol stop"},
+            {"state_talked_to", "talked to"},
+            {"stunrun_hurt", "hurt by"},
+            {"data", "slot"},
+    };
+
+    for (const auto &[k, noun] : NOUNS) {
+        if (key == k) {
+            return noun;
+        }
+    }
+    return "value";
+}

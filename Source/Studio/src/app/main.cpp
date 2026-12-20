@@ -739,12 +739,12 @@ int main(int argc, char **argv)
                     for (int i = 0; i < WORKSPACES; i++) {
                         char key[16] = "";
 
-                        if (workspace_key_digit((Workspace)i) >= 0) {
-                            snprintf(key, sizeof(key), "Ctrl+%d", workspace_key_digit((Workspace)i));
+                        if (workspace_key_digit(workspace_at(i)) >= 0) {
+                            snprintf(key, sizeof(key), "Ctrl+%d", workspace_key_digit(workspace_at(i)));
                         }
-                        if (ImGui::MenuItem(workspace_info((Workspace)i).name, key, workspace == (Workspace)i) &&
-                            workspace != (Workspace)i) {
-                            enter((Workspace)i);
+                        if (ImGui::MenuItem(workspace_info(workspace_at(i)).name, key, workspace == workspace_at(i)) &&
+                            workspace != workspace_at(i)) {
+                            enter(workspace_at(i));
                         }
                     }
                     ImGui::EndMenu();
@@ -1133,13 +1133,18 @@ int main(int argc, char **argv)
                         view.centre_on(map.npcs[(size_t)npc_ui.selected].x, map.npcs[(size_t)npc_ui.selected].y);
                     }
                 };
-                auto item_form = [&]() {
+                /* the form of the template being edited, from any workspace whose list has "Edit the template": true
+                   when it is shown, in place of the workspace's own form */
+                auto edited_template = [&]() {
                     const ItemPanelResult t = template_panel(editor, map, store, item_ui);
 
                     if (!t.message.empty()) {
                         say(t.message);
                     }
-                    if (item_ui.edit_template >= 0) { /* a template is being edited: its form instead of the item's */
+                    return item_ui.edit_template >= 0;
+                };
+                auto item_form = [&]() {
+                    if (edited_template()) {
                         return;
                     }
                     const ItemPanelResult r = item_panel(editor, map, store, item_ui);
@@ -1204,6 +1209,9 @@ int main(int argc, char **argv)
                     item_form();
                     break;
                 case Workspace::Pentagrams: {
+                    if (edited_template()) {
+                        break;
+                    }
                     const ItemPanelResult r = pentagram_form(editor, map, store, item_ui, sel_ui.sel.items);
 
                     if (!r.message.empty()) {
@@ -1235,6 +1243,9 @@ int main(int argc, char **argv)
                     recipe_help(map, recipe_ui);
                     break;
                 case Workspace::Loot: {
+                    if (edited_template()) {
+                        break;
+                    }
                     const ItemPanelResult r = loot_form(editor, map, store, item_ui, loot_ui);
 
                     if (!r.message.empty()) {
@@ -1271,6 +1282,9 @@ int main(int argc, char **argv)
                     break;
                 }
                 case Workspace::Spawners: {
+                    if (edited_template()) {
+                        break;
+                    }
                     const ItemPanelResult r = spawner_form(editor, map, store, item_ui, spawner_ui);
 
                     if (!r.message.empty()) {

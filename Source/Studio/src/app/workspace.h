@@ -57,6 +57,9 @@ struct WorkspaceInfo {
 };
 
 const WorkspaceInfo &workspace_info(Workspace w);
+/* the workspace at place i (0..WORKSPACES-1) of the rail and the menu: NPCs stand under Items, the rest in the
+   enum's order (which the icons and the glyphs keep) */
+Workspace workspace_at(int i);
 /* the workspace named `name` (case ignored, a prefix will do), for --workspace */
 bool workspace_named(const std::string &name, Workspace &out);
 /* whether the workspace offers the tool */

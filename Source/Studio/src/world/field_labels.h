@@ -29,5 +29,12 @@ enum class RecordKind {
    All empty (or an empty vector) when the field has no labels. */
 std::vector<std::string> field_labels(RecordKind kind, const std::string &key, const TomlTable &record, size_t count);
 
+/* The headings of a row of `count` boxes: a stat's (attrib, skill, hp, endurance, mana: an item's three, a
+   character's five) or an item's pair (light, sprite, armor...). Empty for any other field. */
+std::vector<std::string> field_columns(RecordKind kind, const std::string &key, size_t count);
+
+/* what one of a list's numbered slots is, for the lists without names of their own ("patrol stop") */
+std::string slot_noun(const std::string &key);
+
 /* the item driver's name and what it does, or "" */
 std::string driver_title(int driver);

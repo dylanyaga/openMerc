@@ -179,8 +179,6 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
     ImGui::EndChild();
 }
 
-namespace {
-
 /* the templates (indices) of the portal family that have this driver and a destination that can be set */
 std::vector<int> portal_templates(const MapData &map, int driver_nr)
 {
@@ -233,8 +231,6 @@ bool template_combo(const char *label, const MapData &map, int driver_nr, int &c
     return changed;
 }
 
-} // namespace
-
 int template_sprite(const MapData &map, int tmpl)
 {
     if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
@@ -247,36 +243,24 @@ int template_sprite(const MapData &map, int tmpl)
 
 void portal_place_panel(const MapData &map, PortalUi &portals)
 {
-    const PortalRecipe &r = PORTAL_RECIPES[portals.recipe];
-    bool reset = portals.tmpl_a < 0;
-
-    ImGui::TextUnformatted("What to make");
-    ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##recipe", r.name)) {
-        for (int i = 0; i < PORTAL_RECIPE_COUNT; i++) {
-            if (ImGui::Selectable(PORTAL_RECIPES[i].name, portals.recipe == i)) {
-                portals.recipe = i;
-                portals.second = false;
-                reset = true;
-            }
-        }
-        ImGui::EndCombo();
-    }
     const PortalRecipe &now = PORTAL_RECIPES[portals.recipe];
 
-    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("%s", now.what);
-    ImGui::PopStyleColor();
-    if (reset) {
+    /* the Place tool picked without the wizard: the recipe's own portals */
+    if (portals.tmpl_a < 0) {
         portals.tmpl_a = default_template(map, now.driver_a, now.default_a);
         portals.tmpl_b = now.driver_b ? default_template(map, now.driver_b, now.default_b) : -1;
     }
-    ImGui::Spacing();
-    ImGui::TextUnformatted(now.driver_b ? "First end" : "The portal");
-    template_combo("##enda", map, now.driver_a, portals.tmpl_a);
+    const auto name = [&map](int t) {
+        return t >= 0 && t < (int)map.item_templates.size() ? map.item_templates[(size_t)t].name.c_str() : "?";
+    };
+
+    ImGui::TextUnformatted(now.name);
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", now.what);
+    ImGui::PopStyleColor();
+    ImGui::BulletText("%s: %s", now.driver_b ? "first end" : "portal", name(portals.tmpl_a));
     if (now.driver_b) {
-        ImGui::TextUnformatted("Second end");
-        template_combo("##endb", map, now.driver_b, portals.tmpl_b);
+        ImGui::BulletText("second end: %s", name(portals.tmpl_b));
     }
     ImGui::Separator();
     if (!portals.second) {

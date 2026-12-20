@@ -3572,6 +3572,30 @@ TEST_CASE("add a new NPC: the template is off the map, placing it makes an NPC, 
     CHECK(map.npcs[(size_t)made].deleted);
 }
 
+TEST_CASE("add a new portal: an end with a look of its own is still a portal that can be placed as a pair")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+    const int magic = template_index(map, 179);
+
+    REQUIRE(magic >= 0);
+    TomlTable own = map.item_templates[(size_t)magic].table;
+
+    set_draft_text(own, "Odd Portal", "A portal. It leans.");
+    const int made = ed.add_item_template(own, err);
+
+    REQUIRE(made >= 0);
+    REQUIRE(free_tile(map, 700, 700));
+    REQUIRE(free_tile(map, 712, 703));
+    const int first = ed.add_portal(made, 700, 700, magic, 712, 703, err);
+
+    REQUIRE(first >= 0);
+    CHECK(map.items[(size_t)first].name == "Odd Portal");
+}
+
 TEST_CASE("guided portals: a bad request changes nothing and says why")
 {
     MapData map;

@@ -996,6 +996,10 @@ int main(int argc, char **argv)
                     shrine_list(editor, map, item_ui, shrine_ui);
                     break;
                 case Workspace::Portals:
+                    if (ImGui::Button("Add a new portal...", ImVec2(-1, 0))) {
+                        portal_ui.wizard.frame.start();
+                    }
+                    portal_wizard(editor, map, item_ui, portal_ui, portal_ui.wizard);
                     if (brush.tool == Tool::Item) {
                         portal_place_panel(map, portal_ui);
                     } else {

@@ -18,6 +18,7 @@
 
 #include <vector>
 #include "app/item_panel.h"
+#include "app/portal_wizard.h"
 #include "view/map_view.h"
 #include "world/portals.h"
 
@@ -39,7 +40,15 @@ struct PortalUi {
     int tmpl_a = -1, tmpl_b = -1;
     bool second = false;
     int first_x = 0, first_y = 0;
+    PortalWizard wizard;
 };
+
+/* the templates (indices) of the portal family that have this driver and a destination that can be set */
+std::vector<int> portal_templates(const MapData &map, int driver_nr);
+/* the recipe's own template number if it exists, else the first with the driver, else -1 */
+int default_template(const MapData &map, int driver_nr, int number);
+/* a combo of those templates; true when another was picked */
+bool template_combo(const char *label, const MapData &map, int driver_nr, int &chosen);
 
 /* the link of placed item `item`, or nullptr */
 const Link *link_of(const PortalUi &ui, int item);

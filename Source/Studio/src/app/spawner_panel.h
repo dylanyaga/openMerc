@@ -17,13 +17,20 @@
 #define STUDIO_SPAWNER_PANEL_H
 
 #include "app/item_panel.h"
+#include "app/spawner_wizard.h"
 #include "view/map_view.h"
 #include "world/spawners.h"
 
 struct SpawnerUi {
     bool problems_only = false;
     int picking_slot = -1; /* a mine wall slot (3..9) whose tile the next click on the map sets, -1 = none */
+    SpawnerWizard wizard;
 };
+
+/* a spawner's slot widgets, for the selected spawner and for the wizard: what appears, and the rest. True: a
+   field changed */
+bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields);
+bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields, bool runtime);
 
 /* the left panel: the templates, or the spawners on the map by kind */
 void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawners);

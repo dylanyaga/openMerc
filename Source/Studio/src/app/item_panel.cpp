@@ -286,6 +286,15 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
     return changed;
 }
 
+} // namespace
+
+bool sprite_field(TomlValue &arr, const SpriteChoice &choice)
+{
+    return choice.store && choice.sprites && sprite_buttons(arr, choice);
+}
+
+namespace {
+
 /* an array of numbers as a row of boxes */
 bool int_row(TomlValue &arr)
 {

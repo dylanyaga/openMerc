@@ -27,8 +27,10 @@ enum class SlotKind {
     ItemTemplate, /* an item template number, 0 = none */
     Group,        /* an NPC group number (data slot 42 of the characters) */
     Count,
-    Kind,   /* which one (a green ball's kind picks the greenling) */
-    Runtime /* the server keeps it while it runs: shown, never edited */
+    Kind,    /* which one (a green ball's kind picks the greenling) */
+    Guards,  /* how many guards a nest keeps, 1-3; 0 = 3 */
+    Seconds, /* a nest's average time until a missing guard is made anew; 0 = the built-in pace */
+    Runtime  /* the server keeps it while it runs: shown, never edited */
 };
 
 struct SpawnSlot {
@@ -50,11 +52,12 @@ struct SpawnerKind {
     const SpawnSlot *slots;
     int slot_count;
     int position_slot; /* first of the slots that hold mine wall positions (to slot 9), -1 = none */
-    bool choices;      /* the server picks what appears by itself unless the choice slots name templates */
+    int choices;       /* the server picks what appears by itself unless these choice slots (this many) name
+                          templates; 0 = the kind has no choice slots */
 };
 
-/* the slots that name the templates a kind with `choices` picks from (the server's IDD_CHOICE1ST to IDD_CHOICE_LAST) */
-inline constexpr int CHOICE_FIRST_SLOT = 4, CHOICE_SLOTS = 5;
+/* the first of the slots that name the templates a kind with `choices` picks from (the server's IDD_CHOICE1ST) */
+inline constexpr int CHOICE_FIRST_SLOT = 4;
 
 /* every kind, in the order the list shows them */
 const SpawnerKind *spawner_kinds(int &count);

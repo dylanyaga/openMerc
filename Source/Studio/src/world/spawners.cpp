@@ -29,30 +29,34 @@ const SpawnSlot CRYSTAL_SLOTS[] = {{0, "group", SlotKind::Group}, {1, "how many 
 const SpawnSlot PRISONER_SLOTS[] = {{0, "character it creates", SlotKind::CharTemplate}};
 const SpawnSlot WEB_SLOTS[] = {{1, "guard 1 (the server's)", SlotKind::Runtime},
                                {2, "guard 2 (the server's)", SlotKind::Runtime},
-                               {3, "guard 3 (the server's)", SlotKind::Runtime}};
-const SpawnSlot BALL_SLOTS[] = {{0, "kind: which greenling", SlotKind::Kind},
+                               {3, "guard 3 (the server's)", SlotKind::Runtime},
+                               {7, "guards it keeps", SlotKind::Guards},
+                               {8, "seconds until a missing one is replaced", SlotKind::Seconds}};
+const SpawnSlot BALL_SLOTS[] = {{0, "greenling 0-6, if the spawn list is empty", SlotKind::Kind},
                                 {1, "guard 1 (the server's)", SlotKind::Runtime},
                                 {2, "guard 2 (the server's)", SlotKind::Runtime},
-                                {3, "guard 3 (the server's)", SlotKind::Runtime}};
+                                {3, "guard 3 (the server's)", SlotKind::Runtime},
+                                {7, "guards it keeps", SlotKind::Guards},
+                                {8, "seconds until a missing one is replaced", SlotKind::Seconds}};
 
 #define SLOTS(a) a, (int)(sizeof(a) / sizeof(a[0]))
 
 const SpawnerKind KINDS[] = {
         {driver::SPAWN, "Skulls and candles", "calls up a character when it is used (it may ask for an item)",
-         Appears::AtTemplate, SLOTS(SPAWN_SLOTS), -1, false},
+         Appears::AtTemplate, SLOTS(SPAWN_SLOTS), -1, 0},
         {driver::SKULL, "Mine skulls",
          "keeps a group of characters alive next to it while its mine walls stand, up to a number", Appears::NextToItem,
-         SLOTS(SKULL_SLOTS), 3, false},
+         SLOTS(SKULL_SLOTS), 3, 0},
         {driver::GRAVE, "Graves", "spawns an undead next to it, and another once that one is dead", Appears::NextToItem,
-         SLOTS(GRAVE_SLOTS), -1, true},
+         SLOTS(GRAVE_SLOTS), -1, 5},
         {driver::CRYSTAL, "Green crystals", "keeps a number of random dungeon monsters of its group alive",
-         Appears::NextToItem, SLOTS(CRYSTAL_SLOTS), -1, true},
+         Appears::NextToItem, SLOTS(CRYSTAL_SLOTS), -1, 5},
         {driver::PRISONER, "Prisoners", "creates a character when it is used", Appears::NextToItem,
-         SLOTS(PRISONER_SLOTS), -1, false},
+         SLOTS(PRISONER_SLOTS), -1, 0},
         {driver::SPIDERWEB, "Spider webs", "keeps up to three spiders around it", Appears::NextToItem, SLOTS(WEB_SLOTS),
-         -1, true},
+         -1, 3},
         {driver::GREENBALL, "Green balls", "keeps up to three greenlings of its kind around it", Appears::NextToItem,
-         SLOTS(BALL_SLOTS), -1, true},
+         SLOTS(BALL_SLOTS), -1, 3},
 };
 
 } // namespace
@@ -91,7 +95,7 @@ std::vector<int> chosen_templates(const TomlTable &item)
     if (!k || !k->choices) {
         return out;
     }
-    for (int i = 0; i < CHOICE_SLOTS; i++) {
+    for (int i = 0; i < k->choices; i++) {
         const int v = (int)item_slot(item, (size_t)(CHOICE_FIRST_SLOT + i));
 
         if (v > 0) {
@@ -103,7 +107,9 @@ std::vector<int> chosen_templates(const TomlTable &item)
 
 void set_chosen_templates(TomlTable &item, const std::vector<int> &numbers)
 {
-    for (int i = 0; i < CHOICE_SLOTS; i++) {
+    const SpawnerKind *k = spawner_kind((int)table_int(item, "driver"));
+
+    for (int i = 0; k && i < k->choices; i++) {
         set_item_slot(item, (size_t)(CHOICE_FIRST_SLOT + i), i < (int)numbers.size() ? numbers[(size_t)i] : 0);
     }
 }

@@ -57,8 +57,153 @@ void set_walls(TomlTable &item, const std::vector<std::pair<int, int>> &walls)
 
 } // namespace
 
+/* the slots that say what appears */
+bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields)
+{
+    bool changed = false;
+
+    for (int i = 0; i < kind.slot_count; i++) {
+        const SpawnSlot &s = kind.slots[i];
+        int v = (int)item_slot(fields, (size_t)s.slot);
+
+        if (s.kind != SlotKind::CharTemplate) {
+            continue;
+        }
+        ImGui::PushID(s.slot);
+        ImGui::TextUnformatted(s.label);
+        if (pick_template("##char", char_entries(map), v, "")) {
+            set_item_slot(fields, (size_t)s.slot, v);
+            /* a mine skull counts its group: take the one of what it spawns */
+            if (const Npc *n = char_template(map, v); n && kind.driver == driver::SKULL) {
+                set_item_slot(fields, 0, template_group(*n));
+            }
+            changed = true;
+        }
+        if (const Npc *n = char_template(map, v)) {
+            ImGui::TextDisabled("group %d%s", template_group(*n),
+                                n->on_map() ? "  (it also stands on the map and respawns)" : "");
+        }
+        ImGui::PopID();
+    }
+    if (!kind.choices) {
+        return changed;
+    }
+    std::vector<int> picks = chosen_templates(fields);
+    int remove = -1, added = 0;
+
+    ImGui::Spacing();
+    ImGui::TextUnformatted("What it spawns (one of these, at random)");
+    if (picks.empty()) {
+        ImGui::TextDisabled("built in:");
+        for (int nr : spawned_templates(fields)) {
+            const Npc *n = char_template(map, nr);
+
+            ImGui::TextDisabled("  %s (%d)", n ? n->name.c_str() : "?", nr);
+        }
+        if (spawned_templates(fields).empty()) {
+            ImGui::TextDisabled("  the server's own random monsters");
+        }
+    }
+    for (size_t c = 0; c < picks.size(); c++) {
+        ImGui::PushID(2000 + (int)c);
+        if (pick_template("##choice", char_entries(map), picks[c], "")) {
+            set_chosen_templates(fields, picks);
+            changed = true;
+        }
+        if (ImGui::SmallButton("Remove")) {
+            remove = (int)c;
+        }
+        ImGui::PopID();
+    }
+    if (remove >= 0) {
+        picks.erase(picks.begin() + remove);
+        set_chosen_templates(fields, picks);
+        changed = true;
+    }
+    if ((int)picks.size() < kind.choices &&
+        pick_template("##addchoice", char_entries(map), added, "add a template...") && added) {
+        picks.push_back(added);
+        set_chosen_templates(fields, picks);
+        changed = true;
+    }
+    return changed;
+}
+
+/* the other slots; `runtime`: the server's own too, as a placed spawner shows them */
+bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields, bool runtime)
+{
+    bool changed = false;
+
+    for (int i = 0; i < kind.slot_count; i++) {
+        const SpawnSlot &s = kind.slots[i];
+        int v = (int)item_slot(fields, (size_t)s.slot);
+
+        if (s.kind == SlotKind::CharTemplate || (s.kind == SlotKind::Runtime && !runtime)) {
+            continue;
+        }
+        ImGui::PushID(s.slot);
+        ImGui::TextUnformatted(s.label);
+        switch (s.kind) {
+        case SlotKind::ItemTemplate:
+            if (pick_template("##item", item_entries(map), v, "none")) {
+                set_item_slot(fields, (size_t)s.slot, v);
+                changed = true;
+            }
+            break;
+        case SlotKind::Guards: {
+            int guards = v ? std::min(v, 3) : 3;
+
+            ImGui::SetNextItemWidth(110);
+            if (ImGui::SliderInt("##guards", &guards, 1, 3)) {
+                set_item_slot(fields, (size_t)s.slot, guards);
+            }
+            changed |= ImGui::IsItemDeactivatedAfterEdit();
+            break;
+        }
+        case SlotKind::Group:
+        case SlotKind::Count:
+        case SlotKind::Kind:
+        case SlotKind::Seconds:
+            ImGui::SetNextItemWidth(110);
+            ImGui::InputInt("##n", &v, 1, 10);
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                set_item_slot(fields, (size_t)s.slot, std::max(v, 0));
+                changed = true;
+            }
+            if (s.kind == SlotKind::Group) {
+                int members = 0;
+
+                for (const Npc &n : map.npcs) {
+                    members += !n.deleted && template_group(n) == v && v != 0;
+                }
+                ImGui::TextDisabled("%d character templates are in group %d", members, v);
+            }
+            if (s.kind == SlotKind::Seconds) {
+                if (v) {
+                    ImGui::TextDisabled("about %.1f minutes each, on average", v / 60.0);
+                } else {
+                    ImGui::TextDisabled("0: the built-in pace, about %d minutes",
+                                        kind.driver == driver::SPIDERWEB ? 14 : 5);
+                }
+            }
+            break;
+        case SlotKind::Runtime:
+            ImGui::TextDisabled("%d", v);
+            break;
+        case SlotKind::CharTemplate:
+            break;
+        }
+        ImGui::PopID();
+    }
+    return changed;
+}
+
 void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawners)
 {
+    if (ImGui::Button("Add a new spawner...", ImVec2(-1, 0))) {
+        spawners.wizard.frame.start();
+    }
+    spawner_wizard(ed, map, ui, spawners.wizard);
     if (ImGui::RadioButton("Templates", !ui.placed)) {
         ui.placed = false;
     }
@@ -200,94 +345,11 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
         ImGui::TextWrapped("%s.", kind->what);
         ImGui::PopStyleColor();
         ImGui::Spacing();
-        for (int i = 0; i < kind->slot_count; i++) {
-            const SpawnSlot &s = kind->slots[i];
-            int v = (int)item_slot(ui.form, (size_t)s.slot);
+        bool edited = spawner_spawn_fields(map, *kind, ui.form);
 
-            ImGui::PushID(s.slot);
-            ImGui::TextUnformatted(s.label);
-            switch (s.kind) {
-            case SlotKind::CharTemplate:
-                if (pick_template("##char", char_entries(map), v, "")) {
-                    set_item_slot(ui.form, (size_t)s.slot, v);
-                    apply();
-                }
-                if (const Npc *n = char_template(map, v)) {
-                    ImGui::TextDisabled("group %d%s", template_group(*n),
-                                        n->on_map() ? "  (it also stands on the map and respawns)" : "");
-                }
-                break;
-            case SlotKind::ItemTemplate:
-                if (pick_template("##item", item_entries(map), v, "none")) {
-                    set_item_slot(ui.form, (size_t)s.slot, v);
-                    apply();
-                }
-                break;
-            case SlotKind::Group:
-            case SlotKind::Count:
-            case SlotKind::Kind:
-                ImGui::SetNextItemWidth(110);
-                ImGui::InputInt("##n", &v, 1, 10);
-                if (ImGui::IsItemDeactivatedAfterEdit()) {
-                    set_item_slot(ui.form, (size_t)s.slot, std::max(v, 0));
-                    apply();
-                }
-                if (s.kind == SlotKind::Group) {
-                    int members = 0;
-
-                    for (const Npc &n : map.npcs) {
-                        members += !n.deleted && template_group(n) == v && v != 0;
-                    }
-                    ImGui::TextDisabled("%d character templates are in group %d", members, v);
-                }
-                break;
-            case SlotKind::Runtime:
-                ImGui::TextDisabled("%d", v);
-                break;
-            }
-            ImGui::PopID();
-        }
-        if (kind->choices) {
-            std::vector<int> picks = chosen_templates(ui.form);
-            int remove = -1;
-
-            ImGui::Spacing();
-            ImGui::TextUnformatted("What it spawns (one of these, at random)");
-            if (picks.empty()) {
-                ImGui::TextDisabled("built in:");
-                for (int nr : spawned_templates(ui.form)) {
-                    const Npc *n = char_template(map, nr);
-
-                    ImGui::TextDisabled("  %s (%d)", n ? n->name.c_str() : "?", nr);
-                }
-                if (spawned_templates(ui.form).empty()) {
-                    ImGui::TextDisabled("  the server's own random monsters");
-                }
-            }
-            for (size_t c = 0; c < picks.size(); c++) {
-                ImGui::PushID(2000 + (int)c);
-                if (pick_template("##choice", char_entries(map), picks[c], "")) {
-                    set_chosen_templates(ui.form, picks);
-                    apply();
-                }
-                if (ImGui::SmallButton("Remove")) {
-                    remove = (int)c;
-                }
-                ImGui::PopID();
-            }
-            if (remove >= 0) {
-                picks.erase(picks.begin() + remove);
-                set_chosen_templates(ui.form, picks);
-                apply();
-            }
-            int added = 0;
-
-            if ((int)picks.size() < CHOICE_SLOTS &&
-                pick_template("##addchoice", char_entries(map), added, "add a template...") && added) {
-                picks.push_back(added);
-                set_chosen_templates(ui.form, picks);
-                apply();
-            }
+        edited |= spawner_option_fields(map, *kind, ui.form, true);
+        if (edited) {
+            apply();
         }
         if (kind->position_slot >= 0) {
             std::vector<std::pair<int, int>> walls = mine_wall_tiles(ui.form);

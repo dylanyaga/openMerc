@@ -34,6 +34,10 @@ struct SpriteChoice {
     SDL_Renderer *renderer = nullptr;             /* for the previews of the graphics pack import */
 };
 
+/* a button that opens the sprite chooser (existing sprites, or a new one from a PNG or a graphics pack) for each
+   number of the array; true when one changed */
+bool sprite_field(TomlValue &arr, const SpriteChoice &choice);
+
 struct ItemUi {
     SpriteChoice choice;
     int selected = -1; /* index into map.items */

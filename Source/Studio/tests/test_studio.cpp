@@ -61,6 +61,7 @@
 #include "world/portals.h"
 #include "world/loot.h"
 #include "world/spawners.h"
+#include "world/spawner_draft.h"
 #include "world/spawn_templates.h"
 #include "world/poles.h"
 #include "world/shrines.h"
@@ -3339,6 +3340,53 @@ TEST_CASE("spawners: a new mine skull has no walls and a new crystal a group of 
     for (const Npc &n : map.npcs) {
         CHECK(table_int(n.table, "group") != group);
     }
+}
+
+TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spawns golems")
+{
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    Editor ed(map);
+
+    /* every kind has a template to start from */
+    int count = 0;
+    const SpawnerKind *kinds = spawner_kinds(count);
+
+    for (int k = 0; k < count; k++) {
+        CHECK_FALSE(spawner_bases(map, kinds[k].driver).empty());
+    }
+    TomlTable rock = spawner_draft(map, spawner_bases(map, driver::GREENBALL)[0]);
+
+    CHECK(draft_problems(map, rock).empty());
+    set_draft_text(rock, "", "");
+    CHECK(draft_problems(map, rock).size() == 1); /* it needs a name */
+    set_draft_text(rock, "Odd Rock", "A rock. It hums.");
+    CHECK(table_string(rock, "reference") == "odd rock");
+    CHECK(draft_blocks(rock));
+    set_draft_blocks(rock, false);
+    CHECK_FALSE(draft_blocks(rock));
+    set_chosen_templates(rock, {323, 460, 461, 462});
+    CHECK(chosen_templates(rock) == std::vector<int>{323, 460, 461}); /* a nest has three choice slots */
+    set_item_slot(rock, 7, 2);
+    set_item_slot(rock, 8, 60);
+    const int made = ed.add_item_template(rock, err);
+
+    REQUIRE(made >= 0);
+    const int placed = ed.add_item(made, 700, 700, err);
+
+    REQUIRE(placed >= 0);
+    const TomlTable &t = map.items[(size_t)placed].table;
+
+    CHECK(table_string(t, "name") == "Odd Rock");
+    CHECK(item_slot(t, 4) == 323);
+    CHECK(item_slot(t, 7) == 2);
+    CHECK(item_slot(t, 8) == 60);
+    /* what only a spawner in use holds is not taken over */
+    const TomlTable skull = spawner_draft(map, spawner_bases(map, driver::SKULL)[0]);
+
+    CHECK(mine_wall_tiles(skull).empty());
 }
 
 TEST_CASE("guided portals: a bad request changes nothing and says why")

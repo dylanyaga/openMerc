@@ -14,6 +14,7 @@
 /*
  * Item kinds (game/items/kinds/item_kind.h): shrines and the staff of kill undead.
  */
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/items/kinds/kinds.h"
 #include "game/items/items.h"
@@ -130,6 +131,7 @@ static int shrine_use(Character c, Item it)
             c->a_mana = to_milli(c->mana[ST_TOTAL]);
             c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
             c.show_effect(FX_GOODMAGIC);
+            c.show_spell_visual(SPELL_VISUAL_MANA);
         }
 
         if (val >= rank * 64) {
@@ -423,11 +425,15 @@ static int lab8_money_shrine_use(Character c, Item it)
     chlog(c.nr(), "offered %dG at %s", offer / 100, it->reference);
 
     c.hand().clear();
+    c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
     c.transfer_to(MoneyShrineData(it).x(), MoneyShrineData(it).y());
     if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
         c->a_mana = to_milli(c->mana[ST_TOTAL]);
         c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_MANA);
+    } else {
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE); /* one picture a character: the refill's takes its place */
     }
     return 1;
 }
@@ -440,6 +446,7 @@ static int kill_undead_use(Character c, Item it)
     }
 
     c.show_effect(FX_CASTERMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_UNDEAD_CAST);
 
     for (y = c->y - 8; y < c->y + 8; y++) {
         if (y < 1 || y >= MAPY) {
@@ -451,8 +458,16 @@ static int kill_undead_use(Character c, Item it)
             }
             if ((co = Tile::at(x, y)->ch) != 0) {
                 if (Character(co).has(CF_UNDEAD)) {
-                    Character(co).hurt(c, 500, 2);
-                    Character(co).show_effect(FX_EVILMAGIC);
+                    const Character undead(co);
+                    const int ux = undead->x, uy = undead->y;
+                    undead.hurt(c, 500, 2);
+                    undead.show_effect(FX_EVILMAGIC);
+                    /* one it killed is gone from the tile: the picture stays where it stood */
+                    if (undead.has(CF_BODY) || undead->used != USE_ACTIVE || undead->x != ux || undead->y != uy) {
+                        fx_add_effect(FX_SPELLVISUAL, 0, ux, uy, SPELL_VISUAL_UNDEAD_KILL);
+                    } else {
+                        undead.show_spell_visual(SPELL_VISUAL_UNDEAD_HIT);
+                    }
                 }
             }
         }

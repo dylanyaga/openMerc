@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/characters/character_rules.h"
 #include "game/npc/driver.h"
@@ -523,8 +524,10 @@ int Character::hurt(Character cn, int dam, int type) const
         game().map.area_log(co, Character(), co->x, co->y, 0,
                             "A god reached down and saved %s from the killing blow.\n", co->reference);
         co.show_effect(FX_GOODMAGIC);
+        co.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         co.transfer_to(co->temple_x, co->temple_y);
         co.show_effect(FX_GOODMAGIC);
+        co.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
 
         chlog(co.nr(), "Saved by the Gods (new luck=%d)", co->luck);
         co->player.times_saved++;

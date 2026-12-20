@@ -166,7 +166,8 @@ const BuffSpell light{{
                      .seen = "%s starts to emit light.\n",
                      .seen_by_area = true,
                      .chlog_on = "Cast Light on %s",
-                     .chlog_self = "Cast Light"},
+                     .chlog_self = "Cast Light",
+                     .visual = SPELL_VISUAL_LIGHT},
         .queue_flag = SP_LIGHT,
         .item = {.name = "Light", .sprite = 85, .where = "skill_light", .capped = false, .duration = minutes(30)},
         .apply = [](Item it, int power) { it->light[1] = min(250, power * 4); },
@@ -236,7 +237,8 @@ const BuffSpell magic_shield{{
                      .felt = "Magic Shield active!\n",
                      .seen = "%s's Magic Shield activated.\n",
                      .chlog_on = "Cast Magic Shield on %s",
-                     .chlog_self = "Cast Magic Shield"},
+                     .chlog_self = "Cast Magic Shield",
+                     .visual = SPELL_VISUAL_MSHIELD},
         .item = {.name = "Magic Shield", .sprite = 95, .where = "skill_mshield", .capped = false},
         .fill =
                 [](Item it, Character c, int power) {
@@ -293,6 +295,7 @@ const HealSpell heal{{
         .seen = "%s was healed.\n",
         .chlog_on = "Cast Heal on %s",
         .chlog_self = "Cast Heal",
+        .visual = SPELL_VISUAL_HEAL,
 }};
 
 } // namespace

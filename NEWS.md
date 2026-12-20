@@ -1,5 +1,25 @@
 # openMerc Update News
 
+## 2026.12.20
+* Every spell has its own picture now (with the default graphics, not the software mode), and the old
+  coloured glow is gone from the default graphics altogether. Protect, Bless, Enhance, Magic Shield,
+  Light and Guardian Angel surround whoever receives them with a glowing outline in their own colour
+  (silver, light blue, red orange, copper, pale yellow, gold), Heal and Identify have their own circle,
+  and Dispel Magic is indigo on yourself or on a harmful spell, and acid green when it takes a good
+  spell off an enemy. Curse, Stun, Blast and Warcry hang their circle over the victim. Casting a good
+  spell on someone else shows you the circle and sparks only, and Curse and Stun scrolls show you the
+  caster's circle too.
+* Recall shows its picture while you wait and again where you arrive; teleport items and spots, the
+  labyrinth shrine and Malte's recall use the same.
+* Ghost companions are drawn see-through (a quarter), their summoning and transfer have pictures of
+  their own, and a ghost that goes away rises as wisps. Shiva's monsters come the same way.
+* The Staff of Kill Undead, a priest's killer, turning purple, returning to Skua, the Goddess of
+  Magic's shrines, the Peacekeepers' calls on Skua and Shiva's candles have their own pictures too.
+* The flames of the Black Stronghold, and any other NPC that stands still, give light again after
+  the world's light has been recalculated.
+* Skulls piled up, skeletons in chains and a fire bowl decorate the maps, and the growing mushrooms
+  can be walked through.
+
 ## 2026.12.19
 * The spells have their own pictures (with the default graphics, not the software mode).
   Bless, Protect and Enhance Weapon turn a circle of runes under whoever receives them while

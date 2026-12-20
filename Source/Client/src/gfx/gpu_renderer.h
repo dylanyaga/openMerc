@@ -60,7 +60,7 @@ class GpuRenderer final : public Renderer {
     {
         return true;
     }
-    void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff) override;
+    void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body) override;
     void shadow_clear(void) override;
     void shadow(int nr, int xpos, int ypos, int xoff, int yoff) override;
     void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) override;
@@ -128,6 +128,11 @@ class GpuRenderer final : public Renderer {
     SDL_GPUTexture *make_texture(int w, int h, SDL_GPUTextureUsageFlags usage);
     void quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
               color_t col, int alpha);
+    /* what a kind has on top of the circle and sparks (spell_visual); top left of the character's tile sprite in
+       rx, ry, t in seconds */
+    /* a glowing edge round the character's sprite (drawn behind it), for the tile at xpos, ypos */
+    void spell_outline(int body, int xpos, int ypos, int xoff, int yoff, float alpha, color_t inner, color_t outer);
+    void spell_extra(int kind, bool front, float rx, float ry, float t, color_t glow, color_t head);
     void rune_circle(float cx, float cy, float angle, float alpha, color_t core, color_t edge);
     void quad_turned(SDL_GPUTexture *tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t col,
                      int alpha);

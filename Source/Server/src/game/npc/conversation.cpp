@@ -16,6 +16,7 @@
 #include <ctype.h>
 #include <string.h>
 
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/npc/conversation.h"
 #include "app/game_log.h"
@@ -1332,6 +1333,7 @@ void Conversation::answer_transfer(Npc npc, Character speaker, const char *text,
         speaker.give_exp(npc->npc_state.exp_earned, 1, -1);
         speaker.show_effect(FX_GOODMAGIC);
         npc.show_effect(FX_CASTERMAGIC);
+        speaker.show_spell_visual(SPELL_VISUAL_TRANSFER);
         npc.die_as_companion();
         speaker->luck--;
     }

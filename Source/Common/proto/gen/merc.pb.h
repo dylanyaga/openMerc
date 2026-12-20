@@ -477,7 +477,7 @@ typedef struct _merc_Tile {
     uint32_t gmagic;
     bool has_cmagic;
     uint32_t cmagic;
-    /* the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..15; 0 = none) */
+    /* the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..255; 0 = none) */
     bool has_spell;
     uint32_t spell;
 } merc_Tile;

@@ -658,7 +658,7 @@ struct SpellRenderer : CallRenderer {
     {
         return true;
     }
-    void spell_visual(int kind, int age16, bool front, int, int, int, int) override
+    void spell_visual(int kind, int age16, bool front, int, int, int, int, int) override
     {
         calls.push_back({'v', kind, age16, front, 0, 0, 0, ""});
     }
@@ -715,6 +715,24 @@ TEST_CASE("draw list: a spell picture is drawn behind and in front of its charac
     CHECK(back < sprite);
     CHECK(sprite < front);
     CHECK(glows == 0);
+}
+
+TEST_CASE("draw list: a renderer with spell pictures draws no plain glow, picture or not")
+{
+    SpellRenderer r;
+    Renderer *saved = app().renderer;
+    cmap *t = fresh_map();
+    const int m = 5 + 7 * MAPX;
+
+    app().renderer = &r;
+    t[m].emagic = 3;
+    t[m].gmagic = 3;
+    t[m].cmagic = 3;
+
+    DrawList l;
+    gather_world(l, 1);
+    app().renderer = saved;
+    CHECK(count(l, DrawItem::Alpha) == 0);
 }
 
 TEST_CASE("draw list: a renderer without spell pictures keeps the plain glow")

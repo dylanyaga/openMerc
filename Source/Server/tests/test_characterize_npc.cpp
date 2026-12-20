@@ -1223,7 +1223,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             world.chars[litan].player.companion = 0;
         }
     });
-    CHECK(d.h == 399313336550423868ULL);
+    CHECK(d.h == 4404981559953098743ULL);
 }
 
 TEST_CASE("characterize: the generic brain's low driver, branch by branch")
@@ -1302,7 +1302,7 @@ TEST_CASE("characterize: the generic brain's low driver, branch by branch")
         }
     });
     /* re-recorded when a full backpack stopped leaving a worn item in the hand as well */
-    CHECK(d.h == 17908905659256508079ULL);
+    CHECK(d.h == 6411651924558832645ULL);
 }
 
 TEST_CASE("characterize: the action drivers after the brain has decided")
@@ -1411,7 +1411,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
         }
         world.chars[dorun].any.following = 0;
     });
-    CHECK(d.h == 7331993167115911402ULL);
+    CHECK(d.h == 13812464296011521061ULL);
 }
 
 TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
@@ -1661,7 +1661,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
         }
     });
-    CHECK(d.h == 13991433949913491525ULL);
+    CHECK(d.h == 16381440322520236595ULL);
 }
 
 TEST_CASE("characterize: the generic brain's message handlers, case by case")
@@ -1917,7 +1917,7 @@ TEST_CASE("characterize: the generic brain's message handlers, case by case")
             }
         }
     });
-    CHECK(d.h == 1460717667667673185ULL);
+    CHECK(d.h == 1021154501023138585ULL);
 }
 
 TEST_CASE("characterize: the fight steps at their edges, the attackers' script and the closer enemy")

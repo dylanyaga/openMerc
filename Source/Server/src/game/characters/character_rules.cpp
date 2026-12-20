@@ -24,6 +24,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/characters/character_rules.h"
+#include "Common/spell_visuals.h"
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
 #include "core/raise_cost.h"
@@ -239,6 +240,7 @@ bool spells_take_effect(Character c, Regen &r)
                     if (!c.is_invisible()) {
                         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                         c.show_effect(FX_TELEPORTMIST);
+                        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
                     }
                 }
                 c->status = 0;

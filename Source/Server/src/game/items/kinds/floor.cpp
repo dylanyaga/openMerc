@@ -15,6 +15,7 @@
  * Item kinds (game/items/kinds/item_kind.h): what is stepped on (FloorKind): traps,
  * portals and gates in the floor.
  */
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/items/kinds/kinds.h"
 #include "game/items/items.h"
@@ -178,6 +179,7 @@ static int floor_portal_step(Character c, Item it)
         return -1;
     }
     c.show_effect(FX_GOODMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
     game().map.remove(c);
 
     /* mostly copied from game().map.place(Character()) */
@@ -194,6 +196,7 @@ static int floor_portal_step(Character c, Item it)
     game().map.notice_see(c);
 
     c.show_effect(FX_GOODMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
     return 2; // TELEPORT_SUCCESS
 }
 

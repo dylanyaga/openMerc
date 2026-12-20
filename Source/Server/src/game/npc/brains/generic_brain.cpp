@@ -22,6 +22,7 @@
 #include <time.h>
 #include <string.h>
 
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
@@ -46,6 +47,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         npc->npc_state.god_call_time < globals()->ticker) {
         npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");
         npc.show_effect(FX_GOODMAGIC);
+        npc.show_spell_visual(SPELL_VISUAL_SKUA_GRACE);
         npc->npc_state.god_call_time = globals()->ticker + minutes(1);
 
         Character keeper = Character::create(CT_PEACEKEEPER, 1);
@@ -70,6 +72,8 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         if (!keeper.place_near(attacker->x, attacker->y)) {
             keeper.destroy_items();
             keeper->used = 0;
+        } else {
+            keeper.show_spell_visual(SPELL_VISUAL_SKUA_SUMMON);
         }
     }
 
@@ -79,6 +83,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         npc->npc_state.god_call_time = globals()->ticker + minutes(2);
         npc->a_mana = to_milli(npc->mana[ST_TOTAL]);
         npc.show_effect(FX_GOODMAGIC);
+        npc.show_spell_visual(SPELL_VISUAL_SKUA_GRACE);
     }
 
     if (npc->npc.shout_code &&
@@ -1087,7 +1092,9 @@ int GenericBrain::relight_candle(Npc npc, int in)
     }
 
     fx_add_effect(FX_GOODMAGIC, 0, candle->x, candle->y, 0);
+    fx_add_effect(FX_SPELLVISUAL, 0, candle->x, candle->y, SPELL_VISUAL_CANDLE);
     npc.show_effect(FX_CASTERMAGIC);
+    npc.show_spell_visual(SPELL_VISUAL_PROTECT | SPELL_VISUAL_CASTER); /* silver, the circle and sparks alone */
 
     npc.speak("Shirak ishagur gorweran dulak!");
 
@@ -1750,8 +1757,10 @@ void GenericBrain::shiva_summons(Npc npc)
                         break;
                     }
                     Character(co).show_effect(FX_GOODMAGIC);
+                    Character(co).show_spell_visual(SPELL_VISUAL_GHOST); /* as a new ghost companion */
                 }
                 npc.show_effect(FX_CASTERMAGIC);
+                npc.show_spell_visual(SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER);
                 npc.speak("Khuzak gurawin duskar!");
                 npc->a_mana -= n * 100 * 1000;
                 chlog(npc.nr(), "created %d new monsters", n);

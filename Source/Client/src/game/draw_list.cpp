@@ -289,12 +289,21 @@ void Gatherer::object(int x, int y)
     }
 
     /* a spell's picture round the character (a renderer that has none keeps the plain glow) */
-    const int spell_kind = t.ch_nr && renderer_spell_visuals() ? client().world.spell_fx.kind_of(t.ch_nr) : -1;
-    const int spell_age =
-            spell_kind >= 0 ? client().world.spell_fx.age16(t.ch_nr, client().world.ticker, client().screen.interp_f)
-                            : 0;
+    int spell_kind = -1, spell_age = 0;
+    if (renderer_spell_visuals()) {
+        const SpellFx &fx = client().world.spell_fx;
+        const int now = client().world.ticker;
+        if (const SpellFx::Entry *here = fx.at(t.x, t.y)) { /* one that stays on the tile */
+            spell_kind = here->kind;
+            spell_age = SpellFx::age_of(*here, now, client().screen.interp_f);
+        } else if (t.ch_nr) {
+            spell_kind = fx.kind_of(t.ch_nr);
+            spell_age = spell_kind >= 0 ? fx.age16(t.ch_nr, now, client().screen.interp_f) : 0;
+        }
+    }
     if (spell_kind >= 0) {
         cadd(DrawItem::SpellFx, spell_kind, spell_age, x, y, cxo, cyo);
+        list.items.back().body = t.obj2;
     }
 
     if (client().settings.do_shadow && !t.ch_noshadow) {
@@ -311,6 +320,7 @@ void Gatherer::object(int x, int y)
     if (spell_kind >= 0) {
         cadd(DrawItem::SpellFx, spell_kind, spell_age, x, y, cxo, cyo);
         list.items.back().wet = 1; /* in front */
+        list.items.back().body = t.obj2;
     }
 
     if (client().world.pl.attack_cn && client().world.pl.attack_cn == t.ch_nr) {
@@ -370,18 +380,20 @@ void Gatherer::object(int x, int y)
 
     int alpha = 0, alphastr = 0;
 
-    if (t.emagic && !(spell_kind >= 0 && t.spell)) { /* a spell's own picture replaces the plain glow */
-        alpha |= 1;
-        alphastr = max(alphastr, (int)t.emagic);
-    }
-    if (t.gmagic && !(spell_kind >= 0 && t.spell)) { /* a spell's own picture replaces the green glow */
-        alpha |= 2;
-        alphastr = max(alphastr, (int)t.gmagic);
-    }
-    /* on the picture's own tile the blue glow goes too: after a self-cast it would bloom under the picture */
-    if (t.cmagic && !(spell_kind >= 0 && t.spell)) {
-        alpha |= 4;
-        alphastr = max(alphastr, (int)t.cmagic);
+    /* the three plain glows: only for a renderer without the spells' own pictures, which replace them entirely */
+    if (!renderer_spell_visuals()) {
+        if (t.emagic) {
+            alpha |= 1;
+            alphastr = max(alphastr, (int)t.emagic);
+        }
+        if (t.gmagic) {
+            alpha |= 2;
+            alphastr = max(alphastr, (int)t.gmagic);
+        }
+        if (t.cmagic) {
+            alpha |= 4;
+            alphastr = max(alphastr, (int)t.cmagic);
+        }
     }
     if (alpha) {
         cadd(DrawItem::Alpha, alpha, alphastr, x, y, cxo, cyo);
@@ -473,7 +485,7 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             renderer.alphaeffect_magic(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
             break;
         case DrawItem::SpellFx:
-            renderer.spell_visual(it.nr, it.effect, it.wet != 0, it.x, it.y, it.xoff, it.yoff);
+            renderer.spell_visual(it.nr, it.effect, it.wet != 0, it.x, it.y, it.xoff, it.yoff, it.body);
             break;
         case DrawItem::Name:
             renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);

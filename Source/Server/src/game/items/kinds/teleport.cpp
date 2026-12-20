@@ -14,6 +14,7 @@
 /*
  * Item kinds (game/items/kinds/item_kind.h): portals, teleports and ladders.
  */
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/items/kinds/kinds.h"
 #include "game/items/items.h"
@@ -61,8 +62,10 @@ static int teleport_use(Character c, Item it)
         return c.use_labtransfer(TeleportData(it).lab(), TeleportData(it).labexp());
     } else {
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
     }
 
     return 1;
@@ -101,6 +104,7 @@ static int teleport_scroll_use(Character c, Item it)
         return 0;
     }
     c.show_effect(FX_CASTERMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_RECALL);
 
     return 1;
 }
@@ -135,8 +139,10 @@ static int magic_portal_use(Character c, Item it)
     }
 
     c.show_effect(FX_GOODMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
     c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
     c.show_effect(FX_GOODMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
 
     if ((in2 = c.hand().item().nr()) && (Item(in2)->flags & IF_LABYDESTROY)) {
         c.hand().clear();
@@ -200,58 +206,80 @@ static int labyrinth_use(Character c, Item it)
     switch (c->player.gorge_solved) {
     case 0:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(64, 56);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 1:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(95, 207);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 2:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(74, 240);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 3:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(37, 370);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 4:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(114, 390);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 5:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(28, 493);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 6:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(24, 534);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 7:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(118, 667);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 8:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(63, 720);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 9:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(53, 838);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     case 10:
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
         flag = c.transfer_to(33, 597);
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
         break;
     default:
         c.log(0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
@@ -312,8 +340,10 @@ static int seyan_portal_use(Character c, Item it)
     }
 
     c.show_effect(FX_GOODMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
     c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
     c.show_effect(FX_GOODMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
 
     return 1;
 }

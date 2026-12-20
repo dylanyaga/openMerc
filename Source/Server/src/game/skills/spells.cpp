@@ -15,6 +15,7 @@
  * Spell's own members and the one-off spells (game/skills/ability.h), each with
  * its own use().
  */
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/skills/abilities.h"
 #include "game/skills/spell.h"
@@ -84,6 +85,13 @@ class GhostSpell final : public Spell {
 
 } // namespace
 
+/* a spell that hurts who carries it (temp = the spell item's), so taking it off helps them; SK_BLAST is the
+   spell exhaustion's (add_exhaust) */
+static bool harmful_spell(int temp)
+{
+    return temp == SK_CURSE || temp == SK_STUN || temp == SK_WARCRY_STUN || temp == SK_WARCRY_FEAR || temp == SK_BLAST;
+}
+
 void IdentifySpell::use(Character c) const
 {
     int power;
@@ -123,9 +131,14 @@ void IdentifySpell::use(Character c) const
         if (!it.has(IF_IDENTIFIED)) {
             c.log(1, "Identify data removed from item.\n");
         }
+        c.show_spell_visual(SPELL_VISUAL_IDENTIFY);
     } else {
         target.identify_to(c);
         target.show_effect(FX_GOODMAGIC);
+        target.show_spell_visual(SPELL_VISUAL_IDENTIFY);
+        if (target != c) {
+            c.show_spell_visual(SPELL_VISUAL_IDENTIFY | SPELL_VISUAL_CASTER);
+        }
     }
 
     add_exhaust(c, seconds(2));
@@ -170,6 +183,7 @@ void RecallSpell::use(Character c) const
     add_exhaust(c, TICKS);
 
     c.show_effect(FX_CASTERMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_RECALL);
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -284,6 +298,16 @@ void DispelSpell::use(Character c) const
         c.hear_sound(c.sound_of(SND_CAST));
         chlog(c.nr(), "Cast Dispel on %s", other->name);
         other.show_effect(FX_GOODMAGIC);
+        /* taking a good spell off someone else harms them: the pictures of a harmful spell */
+        if (other == c || harmful_spell(gone->temp)) {
+            other.show_spell_visual(SPELL_VISUAL_DISPEL);
+            if (other != c) {
+                c.show_spell_visual(SPELL_VISUAL_DISPEL | SPELL_VISUAL_CASTER);
+            }
+        } else {
+            other.show_spell_visual(SPELL_VISUAL_DISPEL_HARM);
+            c.show_spell_visual(SPELL_VISUAL_DISPEL_HARM_CAST);
+        }
     } else {
         Item gone((int)c->spell[nr]);
         gone->used = USE_EMPTY;
@@ -294,6 +318,7 @@ void DispelSpell::use(Character c) const
         c.hear_sound(c.sound_of(SND_CAST));
         chlog(c.nr(), "Cast Dispel");
         c.show_effect(FX_GOODMAGIC);
+        c.show_spell_visual(SPELL_VISUAL_DISPEL);
     }
 
     add_exhaust(c, seconds(2));
@@ -350,6 +375,7 @@ void WimpySpell::use(Character c) const
 
     c.show_effect(FX_CASTERMAGIC);
     c.show_effect(FX_GOODMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_GUARDIAN);
 
     //      Character(cn)->errno=ERR_SUCCESS;
 }
@@ -507,6 +533,8 @@ void GhostSpell::use(Character c) const
     ghost->a_mana = 999999;
 
     ghost->alignment = c->alignment / 2;
+    ghost->alpha = 191; /* a quarter see-through: it is a ghost */
+    ghost.show_spell_visual(SPELL_VISUAL_GHOST);
 
     if (ghost->attrib[AT_AGIL][ST_BARE] >= 90 && ghost->attrib[AT_STREN][ST_BARE] >= 90) // titanium
     {
@@ -559,6 +587,7 @@ void GhostSpell::use(Character c) const
 
     ghost.show_effect(FX_GOODMAGIC);
     c.show_effect(FX_CASTERMAGIC);
+    c.show_spell_visual(SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER);
 
     return;
 }

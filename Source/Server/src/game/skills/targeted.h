@@ -20,6 +20,7 @@
 #ifndef OPENMERC_SKILLS_TARGETED_H
 #define OPENMERC_SKILLS_TARGETED_H
 
+#include "Common/spell_visuals.h"
 #include "core/entity.h"
 #include "app/game_log.h"
 #include "game/skills/spell.h"
@@ -90,6 +91,9 @@ template <class Give> int Targeted::tell_good(Character c, Character target, int
         chlog(c.nr(), chlog_on, target->name);
         target.show_effect(FX_GOODMAGIC);
         target.show_spell_visual(visual);
+        if (visual != 0) {
+            c.show_spell_visual(visual | SPELL_VISUAL_CASTER);
+        }
     } else {
         if (!give(c)) {
             return 0;

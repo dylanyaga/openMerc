@@ -27,6 +27,7 @@ struct SpellFx {
 
     struct Entry {
         int ch = 0, kind = 0, start = 0;
+        int x = 0, y = 0; /* ch 0: the map tile the picture stays on */
     };
     std::vector<Entry> list;
 
@@ -41,6 +42,34 @@ struct SpellFx {
             }
         }
         list.push_back({ch, kind, now});
+    }
+    /* the picture of kind on map tile x,y starts at tick now, whoever stands there or nobody */
+    void start_at(int x, int y, int kind, int now)
+    {
+        for (Entry &e : list) {
+            if (!e.ch && e.x == x && e.y == y) {
+                e.kind = kind;
+                e.start = now;
+                return;
+            }
+        }
+        list.push_back({0, kind, now, x, y});
+    }
+    /* the picture staying on map tile x,y, nullptr: none */
+    const Entry *at(int x, int y) const
+    {
+        for (const Entry &e : list) {
+            if (!e.ch && e.x == x && e.y == y) {
+                return &e;
+            }
+        }
+        return nullptr;
+    }
+    /* an entry's age in sixteenths of a tick */
+    static int age_of(const Entry &e, int now, float frac)
+    {
+        const int a = (int)(((float)(now - e.start) + frac) * 16.0f);
+        return a < 0 ? 0 : a;
     }
     /* the kind running on ch, -1: none */
     int kind_of(int ch) const
@@ -57,8 +86,7 @@ struct SpellFx {
     {
         for (const Entry &e : list) {
             if (e.ch == ch) {
-                const int a = (int)(((float)(now - e.start) + frac) * 16.0f);
-                return a < 0 ? 0 : a;
+                return age_of(e, now, frac);
             }
         }
         return 0;

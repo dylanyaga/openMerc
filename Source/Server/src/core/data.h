@@ -114,8 +114,8 @@ MAP_FLAG_LIST(X)
 #define MF_GFX_CMAGIC  ((1ULL << 51) | (1ULL << 52) | (1ULL << 53))
 #define MF_GFX_CMAGIC1 (1ULL << 51)
 
-/* the spell visual on the tile (Common/spell_visuals.h), 0..15 */
-#define MF_GFX_SPELL  ((1ULL << 54) | (1ULL << 55) | (1ULL << 56) | (1ULL << 57))
+/* the spell visual on the tile (Common/spell_visuals.h), 0..255 */
+#define MF_GFX_SPELL  (255ULL << 54) /* bits 54..61 */
 #define MF_GFX_SPELL1 (1ULL << 54)
 
 /* CS, 991113: SIZEs in one header */

@@ -17,6 +17,7 @@
  */
 #include <stdio.h>
 
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/characters/character_rules.h"
@@ -136,6 +137,7 @@ void credit_kill(Character cn, Character co, unsigned long long mf)
             cn.log(0, "To join the purple one and be a killer, type #purple now.\n");
             cn.show_effect(FX_GOODMAGIC);
         }
+        cn.show_spell_visual(SPELL_VISUAL_PURPLE);
     }
 
     if (co.rules().death.angers_gods(co)) // shopkeepers & questgivers

@@ -379,7 +379,7 @@ void tick_spell_visual(Effect fx)
     if (fx->duration == 8) {
         fx->used = USE_EMPTY;
     } else {
-        t->flags |= ((unsigned long long)(fx.data(FXD_VISUAL) & 15)) * MF_GFX_SPELL1;
+        t->flags |= ((unsigned long long)(fx.data(FXD_VISUAL) & 255)) * MF_GFX_SPELL1;
     }
 }
 

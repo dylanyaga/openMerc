@@ -827,7 +827,7 @@ static int play_input(struct script *sc, int frame)
                sends it, and starts its picture on the character standing there (only the GPU draws it) */
             int kind;
 
-            if (sscanf(sc->line + n, "%d", &kind) != 1 || kind < 0 || kind > 15 || client().screen.tile_x < 0 ||
+            if (sscanf(sc->line + n, "%d", &kind) != 1 || kind < 0 || kind > 255 || client().screen.tile_x < 0 ||
                 client().screen.tile_y < 0) {
                 fprintf(stderr, "replay: frame %d: bad spell-fx (the mouse must be over a tile): %s", frame, sc->line);
                 exit(1);

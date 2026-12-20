@@ -582,7 +582,7 @@ TEST_CASE("characterize: NPC chat, every row of the keyword table")
 TEST_CASE("characterize: NPC chat, the special answers")
 {
     unsigned long long got = special_rows();
-    CHECK(got == 6129655604178663676ULL);
+    CHECK(got == 5161903335099424431ULL);
 }
 
 /* rows whose keywords once had a stray or missing marker (",?want", "sorceress", "powerful"):

@@ -416,5 +416,5 @@ TEST_CASE("rules: carrying out actions tick by tick: walking, turning, attacking
             }
         }
     });
-    CHECK(d.h == 789361289096010453ULL);
+    CHECK(d.h == 7321739413606416137ULL);
 }

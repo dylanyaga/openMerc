@@ -15,6 +15,7 @@
  * The skills that aren't magic (game/skills/skill.h): repair, warcry and the
  * ones that work by themselves.
  */
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/skills/abilities.h"
 #include "game/skills/skill.h"
@@ -135,6 +136,7 @@ void WarcrySkill::use(Character c) const
             }
         }
     }
+    c.show_spell_visual(SPELL_VISUAL_WARCRY);
     c.log(1, "You cry out loud and clear. You affected %d of %d creatures in range.\n", hit, hit + miss);
 }
 
@@ -207,6 +209,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     chlog(c.nr(), "Cast Warcry on %s", target->name);
 
     target.show_effect(FX_EVILMAGIC);
+    target.show_spell_visual(SPELL_VISUAL_WARCRY_HIT);
 
     return 1;
 }

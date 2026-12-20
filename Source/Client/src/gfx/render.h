@@ -115,7 +115,7 @@ class Renderer {
     {
         return false;
     }
-    virtual void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff)
+    virtual void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body)
     {
         (void)kind, (void)age16, (void)front, (void)xpos, (void)ypos, (void)xoff, (void)yoff;
     }

@@ -306,7 +306,7 @@ message Tile {
     optional uint32 emagic = 22;
     optional uint32 gmagic = 23;
     optional uint32 cmagic = 24;
-    // the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..15; 0 = none)
+    // the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..255; 0 = none)
     optional uint32 spell = 25;
     reserved 4;
 }

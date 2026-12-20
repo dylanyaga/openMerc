@@ -16,6 +16,7 @@
 #include <time.h>
 #include <string.h>
 
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
@@ -431,6 +432,7 @@ void Npc::die_as_companion() const
 {
     Character cn = *this;
     cn.show_effect(FX_CASTERMAGIC);
+    cn.show_spell_visual(SPELL_VISUAL_GHOST_LEAVE);
     cn.destroy_items();
     cn->gold = 0;
     cn.die(Character());

@@ -14,6 +14,7 @@
 /*
  * The # commands #help lists for this section: everyone's commands (game/commands/chat_command.h).
  */
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/commands/chat_command.h"
 #include "app/game_log.h"
@@ -337,6 +338,7 @@ void do_become_purple(Character cn)
         chlog(cn.nr(), "Converted to purple.");
 
         cn.show_effect(FX_EVILMAGIC);
+        cn.show_spell_visual(SPELL_VISUAL_PURPLE);
     } else {
         cn.log(0, "Hmm. Nothing happened.\n");
     }
@@ -371,6 +373,7 @@ void do_become_skua(Character cn)
         cn->temple_y = 512;
         chlog(cn.nr(), "Converted to skua. (%u days elapsed)", days);
         cn.show_effect(FX_EVILMAGIC);
+        cn.show_spell_visual(SPELL_VISUAL_SKUA);
     }
 }
 

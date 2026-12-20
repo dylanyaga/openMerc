@@ -52,7 +52,7 @@ vec4 glow(uint fx)
 }
 
 // Light of the spell pictures (GpuRenderer::spell_visual): bits 16 and 26 set, drawn additively. Bit 28 = a soft
-// blob (Enhance's glow); bit 29 = the beam presses down (Curse). Bless: bit 27 = the halo (an ellipse ring
+// blob (Enhance's glow); bit 29 = a sprite silhouette. Bless: bit 27 = the halo (an ellipse ring
 // that glints as it turns), else the beam of light (a column that comes down from the top, soft at the sides,
 // with a pool of light at its foot). Bits 20..25 (0..63) = how far the beam has come down; the colour and
 // the strength come from the vertex.
@@ -60,6 +60,9 @@ vec4 bless_light(uint fx)
 {
     vec2 e = vec2(v_uv.x * 2.0 - 1.0, v_uv.y * 2.0 - 1.0);
     float k = 0.0;
+    if ((fx & 536870912u) != 0u) { // bit 29: the sprite's shape in the vertex colour (the glowing outline)
+        return vec4(v_col.rgb, texture(tex, v_uv).a * v_col.a);
+    }
     if ((fx & 1073741824u) != 0u) { // bit 30: Blast's ball of fire bursting open; bits 20-25 are the progress
         float p = float((fx >> 20) & 63u) / 63.0;
         float r = length(e);
@@ -76,6 +79,9 @@ vec4 bless_light(uint fx)
         vec3 col = mix(mix(vec3(0.75, 0.10, 0.02), vec3(1.0, 0.45, 0.06), clamp(heat * 2.0, 0.0, 1.0)),
                        vec3(1.0, 0.92, 0.55), clamp(heat * 2.0 - 1.0, 0.0, 1.0));
         col = mix(col, vec3(1.0, 0.97, 0.85), clamp(flash, 0.0, 1.0));
+        if (v_col.r < 0.5) { // asked for in green: the same fire turned sickly
+            col = vec3(col.g * 0.7, col.r * 0.72, col.b * 0.6);
+        }
         return vec4(col, cover * (1.0 - smoothstep(0.85, 1.0, r)) * v_col.a);
     }
     if ((fx & 268435456u) != 0u) { // bit 28: a soft blob of light with a longer tail below (a glow that is rising)

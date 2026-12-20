@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "Common/spell_visuals.h"
 #include "core/compat.h"
 #include "platform/system.h"
 #include "app/app.h"
@@ -224,7 +225,7 @@ static int sv_message(unsigned char *buf)
                 m.cmagic = (unsigned char)(t.cmagic & 7);
             }
             if (t.has_spell) {
-                const unsigned char kind = (unsigned char)(t.spell & 15);
+                const unsigned char kind = (unsigned char)(t.spell & 255);
                 if (kind && !m.spell) { /* a kind appears: the picture starts on whoever stands there */
                     starts = kind;
                 }
@@ -279,7 +280,18 @@ static int sv_message(unsigned char *buf)
             if (t.has_lamp) {
                 m.lamp = (unsigned char)(t.lamp & 15);
             }
-            if (starts && m.ch_nr) {
+            if (starts == SPELL_VISUAL_BLAST_KILL) {
+                client().world.spell_fx.start_at(m.x, m.y, SPELL_VISUAL_BLAST, client().world.ticker);
+            } else if (starts == SPELL_VISUAL_CANDLE) {
+                client().world.spell_fx.start_at(m.x, m.y, SPELL_VISUAL_PROTECT | SPELL_VISUAL_CASTER,
+                                                 client().world.ticker);
+            } else if (starts == SPELL_VISUAL_UNDEAD_KILL) {
+                client().world.spell_fx.start_at(m.x, m.y, SPELL_VISUAL_UNDEAD_HIT, client().world.ticker);
+            } else if (starts == SPELL_VISUAL_TELEPORT_LEAVE) {
+                client().world.spell_fx.start_at(m.x, m.y, SPELL_VISUAL_RECALL, client().world.ticker);
+            } else if (starts == SPELL_VISUAL_GHOST_LEAVE) {
+                client().world.spell_fx.start_at(m.x, m.y, starts, client().world.ticker);
+            } else if (starts && m.ch_nr) {
                 client().world.spell_fx.start(m.ch_nr, starts, client().world.ticker);
             }
         }

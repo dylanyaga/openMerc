@@ -1031,15 +1031,56 @@ void GpuRenderer::rune_circle(float cx, float cy, float angle, float alpha, colo
 
 /* a spell's picture round the character (Common/spell_visuals.h), two seconds in all. It is drawn in two passes,
    behind the character (front == false) and in front of it.
-   Bless (gold), Protect (steel blue) and Enhance (orange): a circle of runes with a pentagram turns on the floor
-   under the character, and sparks of light with tails rise straight up all round it in a soft glow.
-   Curse (red): the same circle hangs above the character's head and the sparks fall from it; who casts it has the circle
-   underfoot and red sparks rising. */
-void GpuRenderer::spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff)
+   A circle of runes with a pentagram turns on the floor under the character, and sparks of light with tails rise
+   straight up all round it in a soft glow. On who a harmful spell hits, the circle hangs above the character's head
+   and the sparks fall from it. Each kind has its colours in the table below. Stun also has thin electricity round the
+   body, Blast a small ball of fire bursting on the chest. */
+void GpuRenderer::spell_outline(int body, int xpos, int ypos, int xoff, int yoff, float alpha, color_t inner,
+                                color_t outer)
 {
-    if (kind != SPELL_VISUAL_PROTECT && kind != SPELL_VISUAL_BLESS && kind != SPELL_VISUAL_ENHANCE &&
-        kind != SPELL_VISUAL_CURSE && kind != SPELL_VISUAL_STUN && kind != SPELL_VISUAL_BLAST &&
-        kind != SPELL_VISUAL_CURSE_CAST) {
+    const Sprite *sp = sprite(body);
+    if (!sp || alpha <= 0.0f) {
+        return;
+    }
+    /* where copysprite puts the sprite */
+    const int xs = sp->w / 32, ys = sp->h / 32;
+    int rx = (xpos / 2) + (ypos / 2) - (xs * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
+    int ry = (xpos / 4) - (ypos / 4) + client().layout.view_y - ys * 32;
+    if (xpos < 0 && (xpos & 1)) {
+        rx--;
+    }
+    if (ypos < 0 && (ypos & 1)) {
+        rx--;
+    }
+    if (xpos < 0 && (xpos & 3)) {
+        ry--;
+    }
+    if (ypos < 0 && (ypos & 3)) {
+        ry++;
+    }
+    rx += xoff;
+    ry += yoff;
+    /* its shape in one colour, pushed a few pixels out all round: a faint wide edge, then a bright thin one */
+    mode_now = 0;
+    fx_now = 65536u | (1u << 26) | (1u << 29);
+    for (int ring = 3; ring >= 1; ring--) {
+        const int steps = ring == 1 ? 8 : 16;
+        const int a = (int)(alpha * (ring == 1 ? 150.0f : ring == 2 ? 50.0f : 22.0f));
+        for (int i = 0; i < steps; i++) {
+            const float p = 6.2831853f * (float)i / (float)steps;
+            quad(sp->texture, (float)rx + (float)ring * cosf(p), (float)ry + (float)ring * sinf(p), (float)sp->w,
+                 (float)sp->h, 0, 0, 1, 1, ring == 1 ? inner : outer, a);
+        }
+    }
+    fx_now = 0;
+}
+
+void GpuRenderer::spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body)
+{
+    /* a good spell's caster: the circle and sparks in its colour, nothing else */
+    const bool casting = (kind & SPELL_VISUAL_CASTER) != 0;
+    kind &= ~SPELL_VISUAL_CASTER;
+    if (kind <= SPELL_VISUAL_NONE || kind > SPELL_VISUAL_SKUA_SUMMON || kind == SPELL_VISUAL_BLAST_KILL) {
         return;
     }
     int rx = (xpos / 2) + (ypos / 2) - (2 * 16) + 32 + client().layout.view_x - ((TILEX - 34) / 2 * 32);
@@ -1065,151 +1106,82 @@ void GpuRenderer::spell_visual(int kind, int age16, bool front, int xpos, int yp
     };
     const float cx = (float)rx + 32.0f;
 
-    /* Bless, Protect, Enhance and Curse are built alike, each in its own colour (gold, steel blue, orange, red): a
-       circle of runes, a soft glow round the character and sparks. Curse is turned over: its circle hangs above the
-       head and the sparks fall from it, while the others' lie on the floor and the sparks rise. The colours: the
-       circle's lines and their under-lines, the glow, the sparks' tails, light and heads */
-    const bool falls = kind == SPELL_VISUAL_CURSE;
-    const bool red = falls || kind == SPELL_VISUAL_CURSE_CAST; /* who casts Curse: red, but on the floor and rising */
+    /* a ghost's transfer has no circle and no sparks, only its wisps */
+    if (kind == SPELL_VISUAL_TRANSFER || kind == SPELL_VISUAL_GHOST_LEAVE) {
+        const color_t pale = 0x90E8D8, white_pale = 0xF4FFFC;
+        if (kind == SPELL_VISUAL_TRANSFER && !front) {
+            const float lit = ramp(0.7f, 1.1f, t) * (1.0f - ramp(1.5f, 2.0f, t));
+            spell_outline(body, xpos, ypos, xoff, yoff, lit, white_pale, pale);
+        }
+        spell_extra(kind, front, (float)rx, (float)ry, t, pale, white_pale);
+        return;
+    }
+
+    /* All are built alike, each kind in its own colour: a circle of runes, a soft glow round the character and
+       sparks. On who a harmful spell hits they are turned over: the circle hangs above the head and the sparks fall
+       from it, while the others' lie on the floor and the sparks rise. */
+    const bool falls = kind == SPELL_VISUAL_CURSE || kind == SPELL_VISUAL_STUN || kind == SPELL_VISUAL_BLAST ||
+                       kind == SPELL_VISUAL_DISPEL_HARM || kind == SPELL_VISUAL_WARCRY_HIT ||
+                       kind == SPELL_VISUAL_UNDEAD_HIT || kind == SPELL_VISUAL_PURPLE || kind == SPELL_VISUAL_SKUA;
+    /* the circle's lines and their under-lines, the glow, the sparks' tails, light and heads; shade is taken out of
+       the ground under the glow first, so a harmful spell's colour holds on grass and a pale floor (0 = none) */
     struct Look {
-        color_t core, edge, glow, tail, light, head;
+        color_t core, edge, glow, tail, light, head, shade;
     };
-    const Look look = kind == SPELL_VISUAL_PROTECT   ? Look{0xA8C8F0, 0x102A80, 0x2868FF, 0x4088F8, 0x3878FF, 0xE4F2FF}
-                      : kind == SPELL_VISUAL_ENHANCE ? Look{0xFF9050, 0x801C04, 0xFF6A28, 0xF86820, 0xFF5A20, 0xFFEAD0}
-                      : red                          ? Look{0xFF4838, 0x500000, 0xFF2418, 0xD81808, 0xFF3018, 0xFFC0B0}
-                                                     : Look{0xFFE9A8, 0x7A5008, 0xFFC850, 0xF0B030, 0xFFD860, 0xFFFCE8};
+    /* by kind */
+    static constexpr Look looks[] = {
+            {},
+            {0xC0C8D0, 0x384048, 0x8890A0, 0x9098A8, 0xA8B0C0, 0xF0F4F8, 0},        /* Protect: silver */
+            {0xB0E4FF, 0x085888, 0x50C0FF, 0x40B0F0, 0x60C8FF, 0xECF8FF, 0},        /* Bless: light blue */
+            {0xFF6834, 0x740C00, 0xFF3C10, 0xF03408, 0xFF4414, 0xFFD8C4, 0},        /* Enhance: red orange */
+            {0xFF4838, 0x500000, 0xFF2418, 0xD81808, 0xFF3018, 0xFFC0B0, 0x509090}, /* Curse: red */
+            {0x60F8F0, 0x004850, 0x18D8D8, 0x10C0C8, 0x20E8E8, 0xE0FFFF, 0x905050}, /* Stun: teal */
+            {0xFFA828, 0x602800, 0xFF8800, 0xF07800, 0xFF9408, 0xFFE8B0, 0x406090}, /* Blast: fiery orange */
+            {0xFF4838, 0x500000, 0xFF2418, 0xD81808, 0xFF3018, 0xFFC0B0, 0x509090}, /* who casts Curse */
+            {0xFFF8A8, 0x686028, 0xFFF280, 0xF0E270, 0xFFF690, 0xFFFDE8, 0},        /* Light: pale yellow */
+            {0xB86034, 0x341004, 0x8C3C14, 0x803410, 0x944418, 0xE8AC88, 0},        /* Magic Shield: dark copper */
+            {0xC890FF, 0x34087C, 0x8830FF, 0x9040F0, 0x9848FF, 0xF0E0FF, 0},        /* Identify: violet */
+            {0xFF80E0, 0x6C0458, 0xFF20C0, 0xE818B0, 0xFF30C8, 0xFFE0F6, 0},        /* Recall: magenta */
+            {0xFFC828, 0x684400, 0xF0A810, 0xE09808, 0xFFB418, 0xFFF0B8, 0},        /* Guardian Angel: gold */
+            {0x80FF90, 0x046018, 0x20E048, 0x18C840, 0x30F058, 0xE4FFE8, 0},        /* Heal: green */
+            {0x8C90FF, 0x10106C, 0x2830E0, 0x3038D8, 0x3840F0, 0xD8DCFF, 0},        /* Dispel Magic: indigo */
+            {0x60F8F0, 0x004850, 0x18D8D8, 0x10C0C8, 0x20E8E8, 0xE0FFFF, 0x905050}, /* who casts Stun */
+            {0xFFA828, 0x602800, 0xFF8800, 0xF07800, 0xFF9408, 0xFFE8B0, 0x406090}, /* who casts Blast */
+            {0xB8F020, 0x304800, 0x80C808, 0x70B000, 0x90D810, 0xECFFC0, 0x704090}, /* a Dispel that harms: acid lime */
+            {0xB8F020, 0x304800, 0x80C808, 0x70B000, 0x90D810, 0xECFFC0, 0x704090}, /* who casts it */
+            {0xFF80E0, 0x6C0458, 0xFF20C0, 0xE818B0, 0xFF30C8, 0xFFE0F6, 0},        /* Recall's arrival: magenta */
+            {0xD8FFF4, 0x385850, 0x90D8C8, 0x98D0C0, 0xB0F0E0, 0xF4FFFC, 0x403028}, /* a new ghost: pale */
+            {0xF0D098, 0x584018, 0xD0A050, 0xC09048, 0xD8A858, 0xFFF0D0, 0x304060}, /* Warcry: brass */
+            {}, /* Blast's kill, the transfer and the ghost's leaving: no circle */
+            {},
+            {},
+            {0xFF6080, 0x500018, 0xE81848, 0xC81038, 0xF02050, 0xFFC8D4, 0x508080}, /* a warcry's victim: crimson */
+            {}, /* where a teleport left: drawn as Recall */
+            {0xB0C850, 0x283000, 0x789018, 0x6C8410, 0x86A020, 0xE0EAA8, 0x804880}, /* who uses the staff */
+            {0xB0C850, 0x283000, 0x789018, 0x6C8410, 0x86A020, 0xE0EAA8, 0x804880}, /* an undead it hits */
+            {}, /* the staff's kill: drawn as its hit */
+            {0x9848C8, 0x180028, 0x580C90, 0x500880, 0x6814A0, 0xC8A0E8,
+             0x60A060}, /* a priest's killer, turning purple: dark purple */
+            {0xD8B8FF, 0x483070, 0xB080F0, 0xA878E8, 0xBC90F8, 0xF4ECFF, 0},        /* a shrine's mana: light purple */
+            {0x5080FF, 0x081860, 0x2048D8, 0x1C40C8, 0x2854E8, 0xB8CCFF, 0x606030}, /* back to Skua: royal blue */
+            {0x5080FF, 0x081860, 0x2048D8, 0x1C40C8, 0x2854E8, 0xB8CCFF, 0},        /* calling on Skua */
+            {0x5080FF, 0x081860, 0x2048D8, 0x1C40C8, 0x2854E8, 0xB8CCFF, 0x403010}, /* a Shadow of Peace comes */
+    };
+    static_assert(sizeof looks / sizeof looks[0] == SPELL_VISUAL_SKUA_SUMMON + 1);
+    const Look &look = looks[kind];
     const float circle = ramp(0.0f, 0.3f, t) * (1.0f - ramp(1.5f, 2.0f, t));
-    if (!front && (kind == SPELL_VISUAL_BLESS || kind == SPELL_VISUAL_PROTECT || kind == SPELL_VISUAL_ENHANCE ||
-                   kind == SPELL_VISUAL_CURSE_CAST)) {
+    if (!front && !falls) {
         rune_circle(cx, (float)ry + 56.0f, 0.9f * t, circle, look.core, look.edge);
     }
 
-    if (kind == SPELL_VISUAL_BLAST) {
-        if (!front) {
-            return;
-        }
-        const float p = ramp(0.0f, 1.1f, t); /* the burst's progress */
-        if (p >= 1.0f) {
-            return;
-        }
-        const float chest = (float)ry + 34.0f;
-        /* the scorch: the ground under the character darkens and glows orange, then dies down */
-        const float scorch = ramp(0.0f, 0.08f, t) * (1.0f - ramp(0.2f, 1.4f, t));
-        if (scorch > 0.0f) {
-            fx_now = 65536u | (1u << 26) | (1u << 28);
-            mode_now = 2;
-            quad(white, cx - 22.0f, (float)ry + 44.0f, 44, 20, 0, 0, 1, 1, 0x305060, (int)(scorch * 220.0f));
-            mode_now = 1;
-            quad(white, cx - 22.0f, (float)ry + 44.0f, 44, 20, 0, 0, 1, 1, 0xFF5010, (int)(scorch * 90.0f));
-        }
-        mode_now = 0; /* the ball is drawn over the ground, not added to it, so it stays fire on a pale floor */
-        fx_now = 65536u | (1u << 26) | (1u << 30) | ((unsigned int)(p * 63.0f) << 20);
-        quad(white, cx - 32.0f, chest - 32.0f, 64, 64, 0, 0, 1, 1, 0xFFFFFF, 255);
-        /* sparks thrown outward that fall back */
-        fx_now = 0;
-        mode_now = 0;
-        auto rnd = [](unsigned int a, unsigned int b) {
-            unsigned int h = a * 73856093u ^ b * 19349663u;
-            h ^= h >> 13;
-            h *= 0x5bd1e995u;
-            h ^= h >> 15;
-            return (float)(h & 1023u) / 1023.0f;
-        };
-        for (int i = 0; i < 14; i++) {
-            const float ang = 6.2831853f * rnd((unsigned)i, 1u), speed = 34.0f + 40.0f * rnd((unsigned)i, 2u);
-            const float life = 0.5f + 0.4f * rnd((unsigned)i, 3u);
-            const float u = t - 0.03f;
-            if (u <= 0.0f || u >= life) {
-                continue;
-            }
-            const float vx = cosf(ang) * speed, vy = sinf(ang) * speed * 0.7f - 22.0f;
-            const float x = cx + vx * u, y = chest + vy * u + 60.0f * u * u; /* gravity */
-            const float fade = 1.0f - ramp(0.5f * life, life, u);
-            const float sx = vx, sy = vy + 120.0f * u, sl = sqrtf(sx * sx + sy * sy) + 0.01f;
-            quad_turned(white, x, y, 1.6f, 4.5f, sx / sl, -sy / sl, 0xFF8A1C, (int)(fade * 255.0f));
-        }
-        mode_now = 0;
-        return;
-    }
-
-    if (kind == SPELL_VISUAL_STUN) {
-        const float grow = ramp(0.0f, 0.6f, t);                                 /* how far the bolts have come */
-        const float tight = ramp(0.6f, 0.9f, t);                                /* they pull in as they lock */
-        const float shown = ramp(0.0f, 0.1f, t) * (1.0f - ramp(1.6f, 2.0f, t)); /* opacity */
-        const float feet = (float)ry + 58.0f;
-        const int chains = 4, parts = 9;
-        const unsigned int tick = (unsigned int)age16 >> 4; /* the bolts jump to a new shape every tick */
-        /* a pseudo-random number 0..1 from three small integers (the shape of a bolt is the same on every client) */
-        auto noise = [](unsigned int a, unsigned int b, unsigned int c) {
-            unsigned int h = a * 73856093u ^ b * 19349663u ^ c * 83492791u;
-            h ^= h >> 13;
-            h *= 0x5bd1e995u;
-            h ^= h >> 15;
-            return (float)(h & 1023u) / 1023.0f;
-        };
-        auto bar = [&](float xa, float ya, float xb, float yb, float wd, color_t col, float alpha) {
-            const float dx = xb - xa, dy = yb - ya, len = sqrtf(dx * dx + dy * dy);
-            if (len > 0.01f) {
-                quad_turned(white, (xa + xb) / 2, (ya + yb) / 2, wd, len + wd * 0.5f, dx / len, -dy / len, col,
-                            (int)alpha);
-            }
-        };
-        for (int c = 0; c < chains; c++) {
-            const float ang = 6.2831853f * ((float)c / (float)chains) + 0.35f;
-            const float depth = sinf(ang);
-            if ((depth > 0.0f) != front) {
-                continue;
-            }
-            /* a bolt from a spot on the ground 20 px out (17 once tight) to one point on the chest, where all meet */
-            const float r = 20.0f - 3.0f * tight;
-            const float x0 = cx + r * cosf(ang), y0 = feet + 0.45f * r * depth;
-            const float x1 = cx, y1 = (float)ry + 26.0f;
-            const float len = sqrtf((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
-            const float nx = -(y1 - y0) / len, ny = (x1 - x0) / len; /* across the bolt */
-            const float lit = (depth > 0 ? 1.0f : 0.7f) * shown * (0.65f + 0.35f * noise(tick, (unsigned)c, 99u));
-            float px = x0, py = y0;
-            for (int k = 1; k <= parts; k++) {
-                float sk = (float)k / (float)parts;
-                if (sk > grow) {
-                    sk = grow; /* the tip is partway along */
-                }
-                const float jag =
-                        (k == parts && grow >= 1.0f) ? 0.0f : (noise(tick, (unsigned)c, (unsigned)k) - 0.5f) * 7.0f;
-                const float amp = jag * sinf(3.14159f * sk);
-                const float qx = x0 + (x1 - x0) * sk + nx * amp, qy = y0 + (y1 - y0) * sk + ny * amp;
-                mode_now = 1;
-                bar(px, py, qx, qy, 6.0f, 0x2858FF, lit * 40.0f); /* a faint glow */
-                mode_now = 0; /* the bolt is drawn over the ground, not added to it, so it shows on pale floors too */
-                bar(px, py, qx, qy, 3.0f, 0x1C3CC8, lit * 235.0f); /* its dark blue edge */
-                bar(px, py, qx, qy, 1.4f, 0xBCE0FF, lit * 255.0f); /* its bright core */
-                px = qx;
-                py = qy;
-                if (sk >= grow) {
-                    break;
-                }
-            }
-        }
-        if (front) { /* the crack as they meet */
-            const float lock = ramp(0.55f, 0.65f, t) * (1.0f - ramp(0.65f, 1.2f, t));
-            if (lock > 0.0f) {
-                mode_now = 1;
-                fx_now = 65536u | (1u << 26) | (1u << 28);
-                quad(white, cx - 14.0f, (float)ry + 12.0f, 28, 30, 0, 0, 1, 1, 0x5078E0, (int)(lock * 110.0f));
-            }
-        }
-        mode_now = 0;
-        fx_now = 0;
-        return;
-    }
-
-    /* Bless, Protect, Enhance, Curse */
+    /* the circle's glow and the sparks */
     const float shown = ramp(0.0f, 0.3f, t) * (1.0f - ramp(1.5f, 2.0f, t));
     if (shown > 0.0f) { /* the glow the sparks move in */
         const int al = (int)(shown * (front ? 0.12f : 0.4f) * 255.0f);
         fx_now = 65536u | (1u << 26) | (1u << 28);
-        if (red) { /* take the green and blue out of what it lies on first, so it stays red on grass */
+        if (look.shade) {
             mode_now = 2;
-            quad(white, cx - 22.0f, (float)ry - 8.0f, 44, 76, 0, 0, 1, 1, 0x509090, al);
+            quad(white, cx - 22.0f, (float)ry - 8.0f, 44, 76, 0, 0, 1, 1, look.shade, al);
         }
         mode_now = 1;
         quad(white, cx - 22.0f, (float)ry - 8.0f, 44, 76, 0, 0, 1, 1, look.glow, al);
@@ -1260,6 +1232,355 @@ void GpuRenderer::spell_visual(int kind, int age16, bool front, int xpos, int yp
     if (falls && front) {
         rune_circle(cx, (float)ry + 2.0f, 0.9f * t, circle, look.core, look.edge);
     }
+
+    /* a pseudo-random number 0..1 from three small integers (the same on every client) */
+    auto noise = [](unsigned int a, unsigned int b, unsigned int c) {
+        unsigned int h = a * 73856093u ^ b * 19349663u ^ c * 83492791u;
+        h ^= h >> 13;
+        h *= 0x5bd1e995u;
+        h ^= h >> 15;
+        return (float)(h & 1023u) / 1023.0f;
+    };
+    if (kind == SPELL_VISUAL_STUN) { /* thin electricity crackling round the body */
+        const float alive = ramp(0.0f, 0.1f, t) * (1.0f - ramp(1.6f, 2.0f, t));
+        const unsigned int beat = (unsigned int)age16 >> 4; /* the arcs jump to a new shape every tick */
+        const int arcs = 4, parts = 10;
+        for (int a = 0; a < arcs; a++) {
+            /* a broken ring round the body at its own height, starting somewhere new each tick */
+            const float height = (float)ry + 16.0f + 12.0f * (float)a + 6.0f * (noise(beat, (unsigned)a, 1u) - 0.5f);
+            const float from = 6.2831853f * noise(beat, (unsigned)a, 2u);
+            const float span = 2.0f + 2.2f * noise(beat, (unsigned)a, 3u);
+            const float tilt = 8.0f * (noise(beat, (unsigned)a, 4u) - 0.5f);
+            float px = 0.0f, py = 0.0f, pd = 0.0f;
+            for (int k = 0; k <= parts; k++) {
+                const float ang = from + span * (float)k / (float)parts;
+                const float jag = noise(beat, (unsigned)a, 10u + (unsigned)k) - 0.5f;
+                const float x = cx + (14.0f + 5.0f * jag) * cosf(ang);
+                const float y = height + 5.0f * sinf(ang) + tilt * cosf(ang) +
+                                6.0f * (noise(beat, (unsigned)a, 30u + (unsigned)k) - 0.5f);
+                const float depth = sinf(ang);
+                if (k > 0 && ((depth + pd) > 0.0f) == front) {
+                    const float dx = x - px, dy = y - py, len = sqrtf(dx * dx + dy * dy);
+                    if (len > 0.01f) {
+                        const float lit = alive * (front ? 1.0f : 0.6f);
+                        quad_turned(white, (px + x) / 2, (py + y) / 2, 2.6f, len + 1.0f, dx / len, -dy / len, look.glow,
+                                    (int)(lit * 40.0f));
+                        quad_turned(white, (px + x) / 2, (py + y) / 2, 1.0f, len + 0.5f, dx / len, -dy / len, look.head,
+                                    (int)(lit * 120.0f));
+                    }
+                }
+                px = x;
+                py = y;
+                pd = depth;
+            }
+        }
+    }
+    if ((kind == SPELL_VISUAL_BLAST || kind == SPELL_VISUAL_UNDEAD_HIT) && front) {
+        /* a small ball of fire bursts open on the chest; the Staff of Kill Undead's is sickly green */
+        const bool sickly = kind == SPELL_VISUAL_UNDEAD_HIT;
+        const float p = ramp(0.0f, 1.1f, t); /* the burst's progress */
+        const float chest = (float)ry + 34.0f;
+        /* the scorch: the ground under the character darkens and glows orange, then dies down */
+        const float scorch = ramp(0.0f, 0.08f, t) * (1.0f - ramp(0.2f, 1.4f, t));
+        if (scorch > 0.0f) {
+            fx_now = 65536u | (1u << 26) | (1u << 28);
+            mode_now = 2;
+            quad(white, cx - 14.0f, (float)ry + 48.0f, 28, 13, 0, 0, 1, 1, 0x305060, (int)(scorch * 200.0f));
+            mode_now = 1;
+            quad(white, cx - 14.0f, (float)ry + 48.0f, 28, 13, 0, 0, 1, 1, sickly ? 0x689010 : 0xFF5010,
+                 (int)(scorch * 90.0f));
+        }
+        mode_now = 0; /* the ball is drawn over the ground, not added to it, so it stays fire on a pale floor */
+        if (p < 1.0f) {
+            fx_now = 65536u | (1u << 26) | (1u << 30) | ((unsigned int)(p * 63.0f) << 20);
+            quad(white, cx - 20.0f, chest - 20.0f, 40, 40, 0, 0, 1, 1, sickly ? 0x00FF00 : 0xFFFFFF, 255);
+        }
+        /* sparks thrown outward that fall back */
+        fx_now = 0;
+        for (int i = 0; i < 10; i++) {
+            const float ang = 6.2831853f * noise((unsigned)i, 1u, 0u),
+                        speed = 22.0f + 26.0f * noise((unsigned)i, 2u, 0u);
+            const float life = 0.45f + 0.35f * noise((unsigned)i, 3u, 0u);
+            const float u = t - 0.03f;
+            if (u <= 0.0f || u >= life) {
+                continue;
+            }
+            const float vx = cosf(ang) * speed, vy = sinf(ang) * speed * 0.7f - 16.0f;
+            const float x = cx + vx * u, y = chest + vy * u + 45.0f * u * u; /* gravity */
+            const float fade = 1.0f - ramp(0.5f * life, life, u);
+            const float sx = vx, sy = vy + 90.0f * u, sl = sqrtf(sx * sx + sy * sy) + 0.01f;
+            quad_turned(white, x, y, 1.2f, 3.5f, sx / sl, -sy / sl, sickly ? 0x98C020 : 0xFF8A1C, (int)(fade * 255.0f));
+        }
+    }
+    mode_now = 0;
+    fx_now = 0;
+    if (!front && !casting &&
+        (kind == SPELL_VISUAL_PROTECT || kind == SPELL_VISUAL_ENHANCE || kind == SPELL_VISUAL_MSHIELD ||
+         kind == SPELL_VISUAL_GUARDIAN || kind == SPELL_VISUAL_LIGHT || kind == SPELL_VISUAL_BLESS)) {
+        const float alive = ramp(0.0f, 0.2f, t) * (1.0f - ramp(1.5f, 2.0f, t));
+        spell_outline(body, xpos, ypos, xoff, yoff, alive * (0.85f + 0.15f * sinf(7.0f * t)), look.core, look.glow);
+    }
+    if (!casting) {
+        spell_extra(kind, front, (float)rx, (float)ry, t, look.glow, look.head);
+    }
+}
+
+void GpuRenderer::spell_extra(int kind, bool front, float rx, float ry, float t, color_t glow, color_t head)
+{
+    const float cx = rx + 32.0f, feet = ry + 56.0f, chest = ry + 32.0f, tau = 6.2831853f;
+    auto ramp = [](float a, float b, float x) {
+        return x <= a ? 0.0f : x >= b ? 1.0f : (x - a) / (b - a);
+    };
+    auto noise = [](unsigned int a, unsigned int b) {
+        unsigned int h = a * 73856093u ^ b * 19349663u;
+        h ^= h >> 13;
+        h *= 0x5bd1e995u;
+        h ^= h >> 15;
+        return (float)(h & 1023u) / 1023.0f;
+    };
+    const float alive = ramp(0.0f, 0.15f, t) * (1.0f - ramp(1.7f, 2.0f, t));
+    auto bar = [&](float xa, float ya, float xb, float yb, float wd, color_t col, float al) {
+        const float dx = xb - xa, dy = yb - ya, len = sqrtf(dx * dx + dy * dy);
+        if (len > 0.01f && al > 0.0f) {
+            quad_turned(white, (xa + xb) / 2, (ya + yb) / 2, wd, len + 0.5f, dx / len, -dy / len, col,
+                        (int)(std::min(al, 1.0f) * 255.0f));
+        }
+    };
+    /* a thin bright line in a faint wide one */
+    auto line = [&](float xa, float ya, float xb, float yb, float al) {
+        bar(xa, ya, xb, yb, 2.8f, glow, al * 0.4f);
+        bar(xa, ya, xb, yb, 1.1f, head, al);
+    };
+    auto dot = [&](float x, float y, float w, float h, color_t col, float al) {
+        if (al > 0.0f) {
+            quad(white, x - w / 2, y - h / 2, w, h, 0, 0, 1, 1, col, (int)(std::min(al, 1.0f) * 255.0f));
+        }
+    };
+    auto blob = [&](float x, float y, float w, float h, color_t col, float al) {
+        mode_now = 1;
+        fx_now = 65536u | (1u << 26) | (1u << 28);
+        dot(x, y, w, h, col, al);
+        mode_now = 0;
+        fx_now = 0;
+    };
+    /* a level ring round the middle (x, y); only the half of this pass */
+    auto ring = [&](float x, float y, float radx, float rady, float al) {
+        const int sides = 28;
+        for (int i = 0; i < sides; i++) {
+            const float p = tau * (float)i / (float)sides, q = tau * (float)(i + 1) / (float)sides;
+            if ((sinf((p + q) / 2) > 0.0f) == front) {
+                line(x + radx * cosf(p), y + rady * sinf(p), x + radx * cosf(q), y + rady * sinf(q), al);
+            }
+        }
+    };
+
+    switch (kind) {
+    case SPELL_VISUAL_IDENTIFY: { /* a ring scans head to feet and back */
+        const float down = ramp(0.0f, 0.55f, t) - ramp(0.55f, 1.1f, t);
+        if (t < 1.15f) {
+            const float y = ry + 6.0f + 50.0f * down;
+            ring(cx, y, 15.0f, 5.0f, 1.0f);
+            blob(cx, y, 34, 8, glow, 0.35f);
+        }
+        break;
+    }
+    case SPELL_VISUAL_RECALL: { /* streaks spiral in and up into a column */
+        for (int s = 0; s < 3; s++) {
+            float px = 0, py = 0, pd = 0;
+            for (int k = 0; k <= 12; k++) {
+                const float u = std::max(0.0f, ramp(0.0f, 1.2f, t) - 0.03f * (float)(12 - k));
+                const float a = 9.0f * u + tau * (float)s / 3.0f + 3.0f * t;
+                const float r = 24.0f * (1.0f - u) + 4.0f;
+                const float x = cx + r * cosf(a), y = feet - 52.0f * u + 0.4f * r * sinf(a), d = sinf(a);
+                if (k > 0 && (d + pd > 0.0f) == front) {
+                    line(px, py, x, y, alive * (float)k / 12.0f);
+                }
+                px = x;
+                py = y;
+                pd = d;
+            }
+        }
+        const float column = ramp(1.0f, 1.3f, t) * (1.0f - ramp(1.6f, 2.0f, t));
+        if (front) {
+            blob(cx, ry + 16.0f, 16, 96, glow, column);
+            blob(cx, ry + 16.0f, 5, 90, head, column);
+        }
+        break;
+    }
+    case SPELL_VISUAL_RECALL_ARRIVE: { /* a column of light closes up and a ring spreads over the floor */
+        const float out = ramp(0.0f, 0.8f, t);
+        ring(cx, feet, 4.0f + 30.0f * out, 2.0f + 15.0f * out, 1.0f - ramp(0.4f, 0.9f, t));
+        const float column = 1.0f - ramp(0.1f, 0.7f, t);
+        if (front) {
+            blob(cx, ry + 10.0f, 4 + 36 * column, 110, glow, column);
+            blob(cx, ry + 10.0f, 2 + 10 * column, 100, head, column);
+        }
+        break;
+    }
+    case SPELL_VISUAL_HEAL: /* one pulse from the chest */
+        if (front) {
+            const float pulse = ramp(0.0f, 0.5f, t);
+            blob(cx, chest, 8 + 44 * pulse, 8 + 44 * pulse, glow, (1.0f - pulse) * 0.9f);
+        }
+        break;
+    case SPELL_VISUAL_DISPEL:
+    case SPELL_VISUAL_DISPEL_HARM: { /* a ring bursts outward and breaks apart */
+        const float out = ramp(0.1f, 1.3f, t), apart = ramp(0.3f, 1.2f, t);
+        const float al = ramp(0.0f, 0.1f, t) * (1.0f - ramp(1.0f, 1.6f, t));
+        const int pieces = 18;
+        for (int i = 0; i < pieces; i++) {
+            /* each piece drifts its own way off the ring and shortens, so gaps open between them */
+            const float mid = tau * ((float)i + 0.5f) / (float)pieces;
+            if ((sinf(mid) > 0.0f) != front) {
+                continue;
+            }
+            const float half = tau / (float)pieces * 0.5f * (1.0f - 0.65f * apart);
+            const float r = 6.0f + 30.0f * out + 9.0f * apart * (noise((unsigned)i, 11u) - 0.5f);
+            const float lift = 12.0f * apart * (noise((unsigned)i, 12u) - 0.5f);
+            const float turn = 0.7f * apart * (noise((unsigned)i, 13u) - 0.5f);
+            const float mx = cx + r * cosf(mid), my = chest + lift + 0.4f * r * sinf(mid);
+            float px = 0, py = 0;
+            for (int k = 0; k <= 2; k++) {
+                const float a = mid + half * (float)(k - 1);
+                const float ox = cx + r * cosf(a) - mx, oy = chest + lift + 0.4f * r * sinf(a) - my;
+                const float x = mx + ox * cosf(turn) - oy * sinf(turn), y = my + ox * sinf(turn) + oy * cosf(turn);
+                if (k > 0) {
+                    bar(px, py, x, y, 3.4f, glow, al * 0.55f);
+                    bar(px, py, x, y, 1.4f, head, al);
+                }
+                px = x;
+                py = y;
+            }
+        }
+        break;
+    }
+    case SPELL_VISUAL_CURSE: /* dark tendrils climb from the floor and coil round the legs */
+        for (int s = 0; s < 4; s++) {
+            float px = 0, py = 0, pd = 0;
+            const int parts = 16;
+            const float grow = ramp(0.1f, 1.0f, t) * (1.0f - ramp(1.6f, 2.0f, t));
+            for (int k = 0; k <= parts; k++) {
+                const float u = grow * (float)k / (float)parts;
+                const float a = tau * (float)s / 4.0f + 4.5f * u + 0.3f * sinf(5.0f * t + 7.0f * u);
+                const float r = 20.0f - 11.0f * u;
+                const float x = cx + r * cosf(a), y = feet + 3.0f - 30.0f * u + 0.4f * r * sinf(a), d = sinf(a);
+                if (k > 0 && (d + pd > 0.0f) == front) {
+                    const float thick = 3.6f - 2.4f * (float)k / (float)parts;
+                    bar(px, py, x, y, thick + 1.2f, 0xC01008, 0.3f);
+                    bar(px, py, x, y, thick, 0x180004, 0.45f);
+                }
+                px = x;
+                py = y;
+                pd = d;
+            }
+        }
+        break;
+    case SPELL_VISUAL_GHOST: /* pale wisps spiral up into the new ghost */
+    case SPELL_VISUAL_SKUA_SUMMON:
+        for (int i = 0; i < 9; i++) {
+            const float born = 0.13f * (float)i, u = (t - born) / 0.8f;
+            if (u <= 0.0f || u >= 1.0f) {
+                continue;
+            }
+            float px = 0, py = 0, pd = 0;
+            for (int k = 0; k <= 7; k++) {
+                const float v = std::max(0.0f, u - 0.035f * (float)(7 - k));
+                const float a = tau * (float)(i % 3) / 3.0f + 8.0f * v + 0.2f * (float)i;
+                const float r = 24.0f * (1.0f - v) + 3.0f;
+                const float x = cx + r * cosf(a), y = feet - 46.0f * v + 0.4f * r * sinf(a), d = sinf(a);
+                if (k > 0 && (d + pd > 0.0f) == front) {
+                    const float al = (1.0f - ramp(0.8f, 1.0f, u)) * (float)k / 7.0f;
+                    bar(px, py, x, y, 0.6f + 0.5f * (float)k, 0x286058, al * 0.55f);
+                    bar(px, py, x, y, 0.2f + 0.3f * (float)k, head, al * 0.9f);
+                }
+                px = x;
+                py = y;
+                pd = d;
+            }
+        }
+        break;
+    case SPELL_VISUAL_TRANSFER: /* wisps stream in from all round to the chest, then a pulse */
+        for (int i = 0; i < 22; i++) {
+            const float a = tau * noise((unsigned)i, 31u);
+            const float u = (t - 0.04f * (float)i) / 0.6f;
+            if (u <= 0.0f || u >= 1.0f || (sinf(a) > 0.0f) != front) {
+                continue;
+            }
+            const float far = 34.0f + 20.0f * noise((unsigned)i, 32u);
+            const float sx = cx + far * cosf(a), sy = chest - 34.0f * noise((unsigned)i, 33u) + 0.4f * far * sinf(a);
+            float px = 0, py = 0;
+            for (int k = 0; k <= 5; k++) {
+                const float v = std::max(0.0f, u - 0.05f * (float)(5 - k));
+                const float in = v * v; /* faster as it nears */
+                const float x = sx + (cx - sx) * in + 9.0f * sinf(3.14159f * in) * sinf(a);
+                const float y = sy + (chest - sy) * in;
+                if (k > 0) {
+                    const float al = ramp(0.0f, 0.25f, u) * (float)k / 5.0f;
+                    bar(px, py, x, y, 0.8f + 0.6f * (float)k, 0x286058, al * 0.35f);
+                    bar(px, py, x, y, 0.3f + 0.3f * (float)k, head, al * 0.75f);
+                }
+                px = x;
+                py = y;
+            }
+        }
+        if (front) {
+            const float pulse = ramp(0.9f, 1.4f, t);
+            if (pulse > 0.0f && pulse < 1.0f) {
+                blob(cx, chest, 10 + 46 * pulse, 14 + 50 * pulse, glow, 1.0f - pulse);
+            }
+        }
+        break;
+    case SPELL_VISUAL_GHOST_LEAVE: /* the ghost goes up and away in wisps */
+        if (front) {
+            blob(cx, chest, 28, 56, glow, 0.7f * (1.0f - ramp(0.1f, 1.0f, t)));
+        }
+        for (int i = 0; i < 16; i++) {
+            const float u = (t - 0.06f * (float)i) / 0.9f;
+            const float a = tau * noise((unsigned)i, 41u) + 5.0f * u;
+            if (u <= 0.0f || u >= 1.0f || (sinf(a) > 0.0f) != front) {
+                continue;
+            }
+            const float base = feet - 30.0f * noise((unsigned)i, 42u);
+            float px = 0, py = 0;
+            for (int k = 0; k <= 6; k++) {
+                const float v = std::max(0.0f, u - 0.04f * (float)(6 - k));
+                const float x = cx + (6.0f + 12.0f * v) * cosf(a - 5.0f * (u - v));
+                const float y = base - 80.0f * v;
+                if (k > 0) {
+                    const float al = (1.0f - ramp(0.6f, 1.0f, u)) * (float)k / 6.0f;
+                    bar(px, py, x, y, 0.8f + 0.5f * (float)k, 0x286058, al * 0.35f);
+                    bar(px, py, x, y, 0.3f + 0.3f * (float)k, head, al * 0.75f);
+                }
+                px = x;
+                py = y;
+            }
+        }
+        break;
+    case SPELL_VISUAL_WARCRY:     /* rings of sound spread out at shoulder height */
+    case SPELL_VISUAL_WARCRY_HIT: /* on who is frightened they close in */
+        for (int i = 0; i < 3; i++) {
+            const float u = (t - 0.22f * (float)i) / 0.9f;
+            if (u > 0.0f && u < 1.0f) {
+                const bool in = kind == SPELL_VISUAL_WARCRY_HIT;
+                const float rad = in ? 8.0f + 16.0f * (1.0f - u) : 8.0f + 70.0f * u, /* a victim's stay on its tile */
+                        al = in ? ramp(0.0f, 0.5f, u) : 1.0f - ramp(0.4f, 1.0f, u);
+                for (int k = 0; k < 40; k++) {
+                    const float p = tau * (float)k / 40.0f, q = tau * (float)(k + 1) / 40.0f;
+                    if ((sinf((p + q) / 2) > 0.0f) == front) {
+                        const float xa = cx + rad * cosf(p), ya = ry + 28.0f + 0.4f * rad * sinf(p);
+                        const float xb = cx + rad * cosf(q), yb = ry + 28.0f + 0.4f * rad * sinf(q);
+                        bar(xa, ya, xb, yb, in ? 2.4f : 3.6f, in ? 0x500018 : 0x503008, al * 0.7f);
+                        bar(xa, ya, xb, yb, in ? 1.0f : 1.6f, glow, al);
+                    }
+                }
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    mode_now = 0;
+    fx_now = 0;
 }
 
 void GpuRenderer::shadow_clear(void)

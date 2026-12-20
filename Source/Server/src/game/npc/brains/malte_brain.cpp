@@ -16,6 +16,7 @@
 #include <time.h>
 #include <string.h>
 
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/npc/brain_data.h"
 #include "game/npc/driver.h"
@@ -116,6 +117,7 @@ bool MalteBrain::step(Npc npc, int state) const
         npc.speak("I will recall now. I have enough of this prison!");
         malte_wait(malte, 6);
         fx_add_effect(FX_CASTERMAGIC, 0, malte.x(), malte.y(), 0);
+        fx_add_effect(FX_SPELLVISUAL, 0, malte.x(), malte.y(), SPELL_VISUAL_RECALL);
         return true;
     case 6:
         npc.speak("Good luck my friend. And thank you for freeing me!");

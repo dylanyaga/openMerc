@@ -33,7 +33,7 @@ struct DrawItem {
         Sprite,     /* copysprite(nr, effect, x, y, xoff, yoff) */
         Shadow,     /* shadow(nr, x, y, xoff, yoff) */
         Alpha,      /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
-        SpellFx,    /* spell_visual(nr = kind, effect = age in 1/16 ticks, x, y, xoff, yoff, front = wet != 0) */
+        SpellFx,    /* spell_visual(nr = kind, effect = age in 1/16 ticks, x, y, xoff, yoff, front = wet != 0, body) */
         Name,       /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
         Clouds,     /* clouds(the world's cloud cover, xoff, yoff): their shadows on the ground, under the fog */
         Fog,        /* fog(the world's fog, xoff, yoff): over everything the world drew */
@@ -56,6 +56,7 @@ struct DrawItem {
     int wet = 0;                  /* Reflect: the wetness of the tile, 1..255 */
     unsigned char alpha = 0;      /* Sprite: how opaque (1..255, 0 = fully) */
     unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none (GPU renderer only) */
+    int body = 0;                 /* SpellFx: the sprite of the character the picture is round, 0 = nobody */
     int ch = 0; /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
 };
 

@@ -210,8 +210,8 @@ TEST_CASE("skills: Curse, Stun and Blast each show their own picture on the targ
     const struct {
         int skill, kind, caster_kind;
     } spells[] = {{SK_CURSE, SPELL_VISUAL_CURSE, SPELL_VISUAL_CURSE_CAST},
-                  {SK_STUN, SPELL_VISUAL_STUN, SPELL_VISUAL_NONE},
-                  {SK_BLAST, SPELL_VISUAL_BLAST, SPELL_VISUAL_NONE}};
+                  {SK_STUN, SPELL_VISUAL_STUN, SPELL_VISUAL_STUN_CAST},
+                  {SK_BLAST, SPELL_VISUAL_BLAST, SPELL_VISUAL_BLAST_CAST}};
     capture_stderr([&] {
         for (auto &sp : spells) {
             INFO("spell ", sp.skill);
@@ -246,6 +246,28 @@ TEST_CASE("skills: Curse, Stun and Blast each show their own picture on the targ
             const int m_c = world.chars[c.nr()].x + world.chars[c.nr()].y * MAPX;
             CHECK((world.map[m_c].flags & MF_GFX_SPELL) / MF_GFX_SPELL1 == (unsigned long long)sp.caster_kind);
         }
+
+        /* a Blast that kills leaves its picture on the spot, as a kind of its own */
+        bool killed = false;
+        for (int tries = 0; tries < 400 && !killed; tries++) {
+            world.chars[c.nr()] = caster;
+            world.chars[foe.nr()] = other;
+            world.chars[c.nr()].skill[SK_BLAST][ST_TOTAL] = 100;
+            world.chars[c.nr()].a_mana = 500 * 1000;
+            world.chars[c.nr()].skill_target1 = foe.nr();
+            world.chars[foe.nr()].a_hp = 1000;
+            world.map[m_foe].flags &= ~MF_GFX_SPELL;
+            for (int n = 0; n < MAXEFFECT; n++) {
+                world.effects[n].used = USE_EMPTY;
+            }
+            ability(SK_BLAST)->use(c);
+            for (int n = 0; n < MAXEFFECT; n++) {
+                killed = killed || (world.effects[n].used == USE_ACTIVE && world.effects[n].type == FX_DEATHMIST);
+            }
+        }
+        REQUIRE(killed);
+        game().effect_ticker.tick();
+        CHECK((world.map[m_foe].flags & MF_GFX_SPELL) / MF_GFX_SPELL1 == SPELL_VISUAL_BLAST_KILL);
     });
 }
 

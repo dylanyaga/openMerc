@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "game/items/items.h"
@@ -67,8 +68,10 @@ void Character::finish_labyrinth(int nr, int exp) const
     }
 
     cn.show_effect(FX_GOODMAGIC);
+    cn.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
     cn.transfer_to(512, 512);
     cn.show_effect(FX_GOODMAGIC);
+    cn.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
 
     cn->temple_x = cn->tavern_x = cn->x;
     cn->temple_y = cn->tavern_y = cn->y;

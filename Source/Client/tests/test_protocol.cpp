@@ -728,9 +728,50 @@ TEST_CASE("protocol: a spell kind that appears on a tile with a character starts
     feed(e);
     CHECK(client().world.spell_fx.list[0].start == 45);
 
+    /* a kind above 15 arrives whole */
+    a.spell = 0;
+    feed(e);
+    a.spell = 18;
+    feed(e);
+    CHECK(client().world.map[9].spell == 18);
+    CHECK(client().world.spell_fx.kind_of(1344) == 18);
+
+    /* a killing Blast stays on its tile, with nobody there */
+    client().world.map[9].x = 100;
+    client().world.map[9].y = 200;
+    a.spell = 0;
+    feed(e);
+    a.spell = 22;
+    feed(e);
+    REQUIRE(client().world.spell_fx.at(100, 200));
+    CHECK(client().world.spell_fx.at(100, 200)->kind == 6);
+    CHECK(client().world.spell_fx.kind_of(1344) == 18);
+
+    /* where a teleport left is drawn as Recall, again with nobody there */
+    a.spell = 0;
+    feed(e);
+    a.spell = 26;
+    feed(e);
+    CHECK(client().world.spell_fx.at(100, 200)->kind == 11);
+
+    /* so is an undead the staff killed, as its hit */
+    a.spell = 0;
+    feed(e);
+    a.spell = 29;
+    feed(e);
+    CHECK(client().world.spell_fx.at(100, 200)->kind == 28);
+
+    /* and a candle worked from afar, as a silver circle */
+    a.spell = 0;
+    feed(e);
+    a.spell = 35;
+    feed(e);
+    CHECK(client().world.spell_fx.at(100, 200)->kind == 129);
+
     /* a tile without a character starts nothing */
     client().world.spell_fx = SpellFx{};
     a.index = 10;
+    a.spell = 1;
     a.has_who = false;
     feed(e);
     CHECK(client().world.spell_fx.list.empty());
@@ -769,7 +810,7 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     b.has_build_flags = true;
     b.build_flags = 0x1234567890ull;
     b.has_injured = b.has_tomb = b.has_death = b.has_emagic = b.has_gmagic = b.has_cmagic = b.has_spell = true;
-    b.spell = 17;  /* the low 4 bits */
+    b.spell = 273; /* the low 8 bits */
     b.injured = 9; /* past the 4 levels */
     b.tomb = 33;   /* the low 5 bits */
     b.death = 31;
@@ -797,7 +838,7 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[6].emagic == 5);
     CHECK(m[6].gmagic == 7);
     CHECK(m[6].cmagic == 2);
-    CHECK(m[6].spell == 1);
+    CHECK(m[6].spell == 17);
     CHECK(m[6].ba_sprite == 0);
 
     merc_Envelope wd = merc_Envelope_init_zero;

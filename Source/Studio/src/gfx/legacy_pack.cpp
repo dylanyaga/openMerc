@@ -16,7 +16,9 @@
 #include <SDL3/SDL_iostream.h>
 #include <algorithm>
 #include <cctype>
+#include <climits>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 
@@ -55,6 +57,42 @@ bool png_size(const unsigned char *b, int &w, int &h)
     w = (int)((unsigned)b[16] << 24 | (unsigned)b[17] << 16 | (unsigned)b[18] << 8 | b[19]);
     h = (int)((unsigned)b[20] << 24 | (unsigned)b[21] << 16 | (unsigned)b[22] << 8 | b[23]);
     return w > 0 && h > 0 && w < 20000 && h < 20000;
+}
+
+constexpr int MAX_SIDE = 4096; /* a picture that says it is bigger is not decoded (pack sprites stay far below) */
+
+/* the width and height a BMP's header gives; false when it gives none */
+bool bmp_size(const unsigned char *b, int &w, int &h)
+{
+    uint32_t header;
+
+    if (b[0] != 'B' || b[1] != 'M') {
+        return false;
+    }
+    memcpy(&header, b + 14, 4);
+    if (header == 12) { /* the oldest form: 16 bits each */
+        w = b[18] | b[19] << 8;
+        h = b[20] | b[21] << 8;
+    } else {
+        int32_t wide, high;
+
+        memcpy(&wide, b + 18, 4);
+        memcpy(&high, b + 22, 4);
+        w = wide;
+        h = (int)std::min<int64_t>(std::llabs((long long)high), INT32_MAX); /* negative: the top row comes first */
+    }
+    return w > 0 && h > 0;
+}
+
+/* may the picture that starts with these bytes be decoded? the decoders allocate what the header asks for */
+bool decodable(const std::filesystem::path &file, bool is_png)
+{
+    std::ifstream f(file, std::ios::binary);
+    unsigned char b[33] = {};
+    int w = 0, h = 0;
+
+    f.read((char *)b, sizeof(b));
+    return (is_png ? png_size(b, w, h) : bmp_size(b, w, h)) && w <= MAX_SIDE && h <= MAX_SIDE;
 }
 
 std::vector<unsigned char> slurp(const fs::path &path)
@@ -310,13 +348,8 @@ bool LegacyPack::open(const std::string &folder, std::string &err)
             f.read((char *)h, 33);
             if (kind == PackKind::LoosePng) {
                 png_size(h, e.w, e.h);
-            } else if (h[0] == 'B' && h[1] == 'M') {
-                int32_t w, hh;
-
-                memcpy(&w, h + 18, 4);
-                memcpy(&hh, h + 22, 4);
-                e.w = w;
-                e.h = hh < 0 ? -hh : hh;
+            } else {
+                bmp_size(h, e.w, e.h);
             }
             offer(e, kind == PackKind::LoosePng ? 0 : 2);
         }
@@ -357,8 +390,14 @@ SDL_Surface *LegacyPack::load(const PackEntry &e, std::string &err)
         return s;
     }
     SDL_Surface *s = nullptr;
+    const std::string too_big =
+            "sprite " + std::to_string(e.number) + ": no picture up to " + std::to_string(MAX_SIDE) + " pixels a side";
 
     if (e.kind == PackKind::PngLib) {
+        if (e.w > MAX_SIDE || e.h > MAX_SIDE) { /* open() read the size from the PNG itself */
+            err = too_big;
+            return nullptr;
+        }
         std::error_code ec;
         size_t len = 0;
 
@@ -373,6 +412,9 @@ SDL_Surface *LegacyPack::load(const PackEntry &e, std::string &err)
             return nullptr;
         }
         s = SDL_LoadPNG_IO(SDL_IOFromConstMem(buf.data(), len), true);
+    } else if (!decodable(e.file, e.kind == PackKind::LoosePng)) {
+        err = too_big;
+        return nullptr;
     } else if (e.kind == PackKind::LoosePng) {
         s = SDL_LoadPNG(e.file.string().c_str());
     } else {

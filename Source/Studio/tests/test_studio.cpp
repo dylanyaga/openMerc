@@ -4783,3 +4783,26 @@ TEST_CASE("toml: arrays nested past the limit are refused, not followed until th
     CHECK(err.find("nested") != std::string::npos);
     CHECK_FALSE(toml_parse("x = " + std::string(1000000, '['), t, err));
 }
+
+TEST_CASE("graphics pack: a picture whose header claims a huge size is refused, not allocated")
+{
+    Scratch s("studio_pack_huge_test");
+    std::string err;
+    LegacyPack lp;
+    unsigned char bmp[54] = {'B', 'M', 54, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, 40, 0, 0, 0};
+    const int wide = 26884, high = -65536;
+
+    memcpy(bmp + 18, &wide, 4);
+    memcpy(bmp + 22, &high, 4);
+    bmp[26] = 1, bmp[28] = 24;
+    std::ofstream(s.dir / "00001.bmp", std::ios::binary).write((const char *)bmp, sizeof(bmp));
+    std::ofstream(s.dir / "00002.png", std::ios::binary) << "no png at all";
+    REQUIRE(lp.open(s.dir.string(), err));
+    REQUIRE(lp.entries().size() == 2);
+    CHECK(lp.entries()[0].w == 26884);
+    CHECK(lp.entries()[0].h == 65536);
+    for (const PackEntry &e : lp.entries()) {
+        CHECK(lp.load(e, err) == nullptr);
+        CHECK(err.find("pixels a side") != std::string::npos);
+    }
+}

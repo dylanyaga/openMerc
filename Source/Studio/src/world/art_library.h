@@ -1,0 +1,50 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The art added with Studio: <graphics>/art.toml names each asset and the sprite numbers it holds, so the numbers
+   are not given out twice and the pickers know what a new picture is for. */
+#ifndef STUDIO_ART_LIBRARY_H
+#define STUDIO_ART_LIBRARY_H
+
+#include <string>
+#include <vector>
+
+enum class ArtKind {
+    Object,   /* an item or a thing standing on a tile */
+    Floor,    /* a ground picture */
+    Wall,     /* a wall or a tree: the full picture, then the lowered one */
+    Character /* an animation set: a block of CHARACTER_BLOCK numbers */
+};
+
+const char *art_kind_name(ArtKind k);
+
+struct Art {
+    std::string name;
+    ArtKind kind = ArtKind::Object;
+    int first = 0;  /* the first sprite number */
+    int count = 1;  /* the numbers it holds from there */
+    int status = 0; /* an object's animation: the item status that plays it */
+};
+
+struct ArtLibrary {
+    std::vector<Art> entries;
+
+    /* reads <dir>/art.toml; no file is an empty library. False with err when it cannot be understood. */
+    bool load(const std::string &dir, std::string &err);
+    /* writes it (through a .tmp file) */
+    bool save(const std::string &dir, std::string &err) const;
+    /* the asset holding sprite nr, else nullptr */
+    const Art *at(int nr) const;
+};
+
+#endif

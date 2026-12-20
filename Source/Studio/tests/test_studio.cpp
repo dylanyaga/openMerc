@@ -54,6 +54,9 @@
 #include "world/template_filter.h"
 #include "world/item_family.h"
 #include "world/item_draft.h"
+#include "world/anim.h"
+#include "world/art_library.h"
+#include "gfx/art_fit.h"
 #include "world/item_types.h"
 #include "world/npc_draft.h"
 #include "world/list_order.h"
@@ -2268,6 +2271,175 @@ void write_test_png(const fs::path &file, int w, int h, Uint8 r)
 }
 } // namespace
 
+namespace {
+
+SDL_Surface *blank(int w, int h)
+{
+    SDL_Surface *s = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32);
+
+    REQUIRE(s);
+    SDL_FillSurfaceRect(s, nullptr, 0);
+    return s;
+}
+
+void paint(SDL_Surface *s, int x, int y, int w, int h, Uint8 r, Uint8 g, Uint8 b)
+{
+    const SDL_Rect box = {x, y, w, h};
+
+    SDL_FillSurfaceRect(s, &box, SDL_MapSurfaceRGBA(s, r, g, b, 255));
+}
+
+int alpha_at(SDL_Surface *s, int x, int y)
+{
+    Uint8 r, g, b, a = 0;
+
+    SDL_ReadSurfacePixel(s, x, y, &r, &g, &b, &a);
+    return a;
+}
+
+} // namespace
+
+TEST_CASE("fitting art: whole blocks, a keyed background, one offset for every frame")
+{
+    std::string err;
+    SDL_Surface *one = blank(100, 80), *two = blank(100, 80);
+
+    for (SDL_Surface *s : {one, two}) {
+        paint(s, 0, 0, 100, 80, 255, 0, 255); /* a flat background */
+    }
+    paint(one, 40, 20, 10, 40, 200, 10, 10);
+    paint(two, 45, 20, 10, 40, 10, 200, 10); /* the second frame has moved 5 to the right */
+    FitOptions opt;
+
+    opt.key = true;
+    opt.trim = true;
+    std::vector<SDL_Surface *> out = fit_frames({one, two}, opt, 512, err);
+
+    REQUIRE(out.size() == 2);
+    CHECK(out[0]->w == 32);
+    CHECK(out[0]->h == 64);
+    CHECK(out[1]->w == out[0]->w);
+    /* together they are 15 wide and stand on the bottom middle; the step between them stays */
+    CHECK(alpha_at(out[0], 8, 63) == 255);
+    CHECK(alpha_at(out[0], 7, 63) == 0);
+    CHECK(alpha_at(out[1], 13, 63) == 255);
+    CHECK(alpha_at(out[1], 12, 63) == 0);
+    free_frames(out);
+
+    opt.height = 20; /* half as high */
+    out = fit_frames({one, two}, opt, 512, err);
+    REQUIRE(out.size() == 2);
+    CHECK(out[0]->h == 32);
+    CHECK(alpha_at(out[0], 16, 31 - 19) + alpha_at(out[0], 13, 31 - 19) > 0);
+    CHECK(alpha_at(out[0], 16, 31 - 21) == 0);
+    free_frames(out);
+
+    opt = FitOptions();
+    opt.key = true;
+    out = fit_frames({one}, opt, 512, err); /* not trimmed: it keeps its place from the bottom middle */
+    REQUIRE(out.size() == 1);
+    CHECK(out[0]->w == 32);
+    CHECK(out[0]->h == 64);
+    CHECK(alpha_at(out[0], 16 - 10, 64 - 80 + 20) == 255);
+    free_frames(out);
+    opt.tolerance = 255;
+    CHECK(fit_frames({one}, opt, 512, err).empty()); /* everything is background */
+    CHECK_FALSE(err.empty());
+    SDL_DestroySurface(one);
+    SDL_DestroySurface(two);
+}
+
+TEST_CASE("a floor tile keeps the game's diamond; a lowered wall keeps its foot")
+{
+    std::string err;
+    SDL_Surface *square = blank(32, 32);
+
+    paint(square, 0, 0, 32, 32, 90, 90, 90);
+    SDL_Surface *floor = floor_tile(square, err);
+
+    REQUIRE(floor);
+    int lit = 0;
+
+    for (int y = 0; y < 32; y++) {
+        for (int x = 0; x < 32; x++) {
+            lit += alpha_at(floor, x, y) != 0;
+        }
+    }
+    CHECK(lit == 256); /* 4, 8 .. 32 .. 4 over rows 17 to 31 */
+    CHECK(alpha_at(floor, 14, 17));
+    CHECK_FALSE(alpha_at(floor, 13, 17));
+    CHECK(alpha_at(floor, 0, 24));
+    CHECK_FALSE(alpha_at(floor, 16, 16));
+    SDL_Surface *wrong = blank(64, 64);
+
+    CHECK_FALSE(floor_tile(wrong, err));
+    SDL_Surface *wall = blank(64, 96);
+
+    paint(wall, 0, 0, 64, 96, 1, 2, 3);
+    SDL_Surface *low = lowered(wall, 20);
+
+    REQUIRE(low);
+    CHECK(low->w == 64);
+    CHECK(low->h == 32);
+    CHECK(alpha_at(low, 0, 31));
+    CHECK(alpha_at(low, 0, 12));
+    CHECK_FALSE(alpha_at(low, 0, 11));
+    for (SDL_Surface *s : {square, floor, wrong, wall, low}) {
+        SDL_DestroySurface(s);
+    }
+}
+
+TEST_CASE("a character's frames: 392 pictures at the offsets the client draws")
+{
+    const std::vector<int> &offsets = character_offsets();
+
+    REQUIRE(offsets.size() == 392);
+    CHECK(offsets.back() == 447);
+    CHECK(std::adjacent_find(offsets.begin(), offsets.end()) == offsets.end());
+    /* the ratling warrior's pictures in the game are exactly these */
+    SpriteFiles files;
+    std::string err;
+
+    REQUIRE(files.scan(REPO + "/../Resources/Graphics", err));
+    std::vector<int> have;
+
+    for (int k = 0; k < CHARACTER_BLOCK; k++) {
+        if (files.has_file(14288 + k)) {
+            have.push_back(k);
+        }
+    }
+    CHECK(have == offsets);
+}
+
+TEST_CASE("the art library is written and read back; its numbers are not given out")
+{
+    Scratch s("studio-test-art");
+    ArtLibrary art;
+    std::string err;
+
+    CHECK(art.load(s.dir.string(), err));
+    CHECK(art.entries.empty());
+    art.entries.push_back({"A \"quoted\" lamp", ArtKind::Object, FIRST_NEW_SPRITE, 8, 2});
+    art.entries.push_back({"Golem", ArtKind::Character, 64512, CHARACTER_BLOCK, 0});
+    REQUIRE(art.save(s.dir.string(), err));
+    ArtLibrary again;
+
+    REQUIRE(again.load(s.dir.string(), err));
+    REQUIRE(again.entries.size() == 2);
+    CHECK(again.entries[0].name == "A \"quoted\" lamp");
+    CHECK(again.entries[1].kind == ArtKind::Character);
+    CHECK(again.at(FIRST_NEW_SPRITE + 7) == &again.entries[0]);
+    CHECK_FALSE(again.at(FIRST_NEW_SPRITE + 8));
+    s.write("art.toml", "art = [ [\"x\", \"nothing\", 1, 1, 0] ]\n");
+    CHECK_FALSE(again.load(s.dir.string(), err));
+    write_test_png(s.dir / "00001.png", 32, 32, 10);
+    SpriteFiles files;
+
+    REQUIRE(files.scan(s.dir.string(), err));
+    files.hold(FIRST_NEW_SPRITE, 8);
+    CHECK(files.next_free() == FIRST_NEW_SPRITE + 8);
+}
+
 TEST_CASE("a PNG is imported as the next free sprite, refused when the number or the picture is wrong")
 {
     Scratch s("studio-test-import");
@@ -2288,8 +2460,8 @@ TEST_CASE("a PNG is imported as the next free sprite, refused when the number or
     const SpriteInfo info = read_sprite_info(files.path(FIRST_NEW_SPRITE + 1));
 
     CHECK(info.ok);
-    CHECK(info.w == 20);
-    CHECK(info.h == 30);
+    CHECK(info.w == 32); /* padded to whole 32 pixel blocks */
+    CHECK(info.h == 32);
     CHECK(info.r == 200);
     /* the folder only holds the picture; scanning again finds it */
     SpriteFiles again;
@@ -2337,8 +2509,8 @@ TEST_CASE("a sheet is cut into equal cells, one sprite each, refused when it doe
         const SpriteInfo info = read_sprite_info(files.path(nr));
 
         CHECK(info.ok);
-        CHECK(info.w == 4);
-        CHECK(info.h == 4);
+        CHECK(info.w == 32); /* each cell is padded to a whole block */
+        CHECK(info.h == 32);
         CHECK(info.r == 90);
     }
     REQUIRE(files.import_sheet((s.dir / "sheet.png").string(), 1, 1, FIRST_NEW_SPRITE, made,

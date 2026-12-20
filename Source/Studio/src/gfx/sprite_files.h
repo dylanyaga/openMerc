@@ -48,7 +48,13 @@ class SpriteFiles {
     }
     /* the numbers of all sprites that have a file, ascending */
     std::vector<int> all() const;
-    /* the first number in from..to that has no file, or -1 */
+    /* numbers that are not given out although they have no file (the art library's assets) */
+    void hold(int first, int count);
+    bool is_held(int nr) const
+    {
+        return nr > 0 && nr < MAX_SPRITE && !held.empty() && held[(size_t)nr];
+    }
+    /* the first number in from..to that has no file and is not held, or -1 */
     int next_free(int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
     bool has_file(int nr) const
     {
@@ -59,7 +65,7 @@ class SpriteFiles {
        written, when the picture does not divide evenly, a cell is over NEW_SPRITE_SIZE_MAX, or the numbers run out. */
     bool import_sheet(const std::string &source, int cols, int rows, int first, std::vector<int> &made,
                       std::string &err);
-    /* copies the PNG `source` into the folder as sprite nr (written as 8-bit RGBA). nr must be free and, for an item's
+    /* copies the PNG `source` into the folder as sprite nr (written as 8-bit RGBA, padded to whole 32 pixel blocks). nr must be free and, for an item's
        sprite, at most ITEM_SPRITE_MAX; the picture at most NEW_SPRITE_SIZE_MAX on a side. */
     bool import_png(const std::string &source, int nr, bool for_item, std::string &err);
     /* saves the pictures as new sprites, all or none. wanted[i] > 0 asks for that number (kept when it is free and in
@@ -71,6 +77,7 @@ class SpriteFiles {
   private:
     std::string root;
     std::vector<bool> has; /* per sprite number: there is a file */
+    std::vector<bool> held;
     int found = 0;
 };
 

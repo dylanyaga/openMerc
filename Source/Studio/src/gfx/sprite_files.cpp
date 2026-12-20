@@ -16,6 +16,7 @@
 #include <SDL3/SDL_surface.h>
 #include <algorithm>
 #include <filesystem>
+#include "gfx/art_fit.h"
 
 bool SpriteFiles::scan(const std::string &gfx, std::string &err)
 {
@@ -23,6 +24,7 @@ bool SpriteFiles::scan(const std::string &gfx, std::string &err)
 
     root = gfx;
     has.assign(MAX_SPRITE, false);
+    held.assign(MAX_SPRITE, false);
     found = 0;
     std::error_code ec;
 
@@ -58,10 +60,17 @@ std::vector<int> SpriteFiles::all() const
     return out;
 }
 
+void SpriteFiles::hold(int first, int count)
+{
+    for (int nr = std::max(first, 1); nr < first + count && nr < MAX_SPRITE && !held.empty(); nr++) {
+        held[(size_t)nr] = true;
+    }
+}
+
 int SpriteFiles::next_free(int from, int to) const
 {
     for (int nr = std::max(from, 1); nr <= to && nr < MAX_SPRITE; nr++) {
-        if (!has[(size_t)nr]) {
+        if (!has[(size_t)nr] && !is_held(nr)) {
             return nr;
         }
     }
@@ -94,7 +103,11 @@ bool save_pngs(const std::string &root, const std::vector<SDL_Surface *> &pics, 
             drop(0);
             return false;
         }
-        if (!SDL_SavePNG(pics[i], temps.back().string().c_str())) {
+        SDL_Surface *whole = pad_to_blocks(pics[i]);
+        const bool written = whole && SDL_SavePNG(whole, temps.back().string().c_str());
+
+        SDL_DestroySurface(whole);
+        if (!written) {
             err = targets.back().string() + ": " + SDL_GetError();
             drop(0);
             return false;
@@ -172,8 +185,8 @@ bool SpriteFiles::import_surfaces(const std::vector<SDL_Surface *> &pics, const 
                   std::to_string(NEW_SPRITE_SIZE_MAX) + " on a side";
             return false;
         }
-        if (nr < 1 || nr > ITEM_SPRITE_MAX || taken[(size_t)nr]) {
-            while (at <= ITEM_SPRITE_MAX && taken[(size_t)at]) {
+        if (nr < 1 || nr > ITEM_SPRITE_MAX || taken[(size_t)nr] || is_held(nr)) {
+            while (at <= ITEM_SPRITE_MAX && (taken[(size_t)at] || is_held(at))) {
                 at++;
             }
             if (at > ITEM_SPRITE_MAX) {

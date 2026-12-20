@@ -27,6 +27,7 @@
 #include "app/npc_wizard.h"
 #include "app/studio_settings.h"
 #include "app/context_menu.h"
+#include "world/art_library.h"
 #include "app/goto_panel.h"
 #include "world/map_check.h"
 #include "app/panels.h"
@@ -205,6 +206,15 @@ int main(int argc, char **argv)
         fprintf(stderr, "%s\n", err.c_str());
         return 1;
     }
+    ArtLibrary art; /* the art added with Studio: its numbers are not given out again */
+
+    if (!art.load(opt.gfx, err)) {
+        fprintf(stderr, "%s\n", err.c_str());
+        return 1;
+    }
+    for (const Art &a : art.entries) {
+        files.hold(a.first, a.count);
+    }
     const ContentCheck folder = check_content_folder(opt.content);
 
     for (const std::string &w : folder.warnings) {
@@ -294,6 +304,16 @@ int main(int argc, char **argv)
                                 &files,
                                 window,
                                 [&](int nr) {
+                                    /* a new picture goes into the art library, unless it is part of an asset */
+                                    if (nr >= FIRST_NEW_SPRITE && !art.at(nr)) {
+                                        std::string why;
+
+                                        art.entries.push_back({"Imported", ArtKind::Object, nr, 1, 0});
+                                        files.hold(nr, 1);
+                                        if (!art.save(opt.gfx, why)) {
+                                            fprintf(stderr, "%s\n", why.c_str());
+                                        }
+                                    }
                                     store.forget(nr);
                                     overview.forget_sprite(nr);
                                     for (std::vector<int> *list :

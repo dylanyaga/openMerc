@@ -405,11 +405,11 @@ void layout_modern(int w, int h)
         ui_place_window(n);
     }
 
-    /* the world: the whole canvas, its diamond of tiles in the middle across and its top tip at the top edge: the
-       tip is 8 * VIEWX + 8 pixels above view_y (view_mask in gpu_renderer.cpp places the diamond's corners) */
+    /* the world: the whole canvas, its diamond of tiles in the middle both ways: the diamond's middle (the player's
+       tile) is 8 pixels above view_y (view_mask in gpu_renderer.cpp places the diamond's corners) */
     l.world = (struct ui_rect){0, 0, w, h};
     l.view_x = w / 2 - MODEX / 2;
-    l.view_y = 8 * VIEWX + 8;
+    l.view_y = h / 2 + 8;
     l.view_top = 0;
     l.map_x0 = VIEW_MARGIN; /* the whole window takes clicks, first and last tile; the margin is not shown */
     l.map_x1 = TILEX - VIEW_MARGIN - 1;

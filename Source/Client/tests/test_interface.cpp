@@ -159,6 +159,20 @@ TEST_CASE("windows: a locked window stays, an unlocked one follows its title bar
     CHECK(l.windows[W_HOTKEYS].x == 1366 - 330 + 134);
 }
 
+TEST_CASE("layout: the world's diamond is centred on the canvas both ways")
+{
+    for (auto size : {std::pair<int, int>{1920, 1080}, {1366, 768}, {1024, 768}}) {
+        modern(size.first, size.second);
+        const Layout &l = client().layout;
+        int cx, cy;
+
+        ui_zoom_centre(&cx, &cy); /* the player's tile, the diamond's middle */
+        CHECK(cx == size.first / 2);
+        CHECK(cy == size.second / 2);
+        CHECK(l.view_y - 8 == size.second / 2);
+    }
+}
+
 TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a damaged file means the defaults")
 {
     char dir[] = "/tmp/merc-layout.XXXXXX";

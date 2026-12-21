@@ -25,17 +25,8 @@ characterize: item kinds' use: drivers 46-60
 characterize: item kinds' use: drivers 61-120
 characterize: item kinds' use: drivers 8-14
 characterize: logging in
-characterize: populate's bonus items
-characterize: populate's character resets
-characterize: populate's item resets
-characterize: populate's remove and populate
-characterize: populate's reset of everything
-characterize: populate's skills and lights
-characterize: populate's tick
-characterize: populate's wipe
 characterize: spider webs and green balls bring their guards back
 characterize: the action drivers after the brain has decided
-characterize: the daily jobs
 characterize: the effects' tick
 characterize: the fight steps at their edges, the attackers' script and the closer enemy
 characterize: the generic brain's high driver, branch by branch

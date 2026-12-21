@@ -62,6 +62,7 @@
 #include "world/npc_draft.h"
 #include "world/list_order.h"
 #include "world/field_groups.h"
+#include "world/field_help.h"
 #include "world/field_refs.h"
 #include "Common/record_fields.h"
 #include "app/studio_settings.h"
@@ -4730,6 +4731,36 @@ TEST_CASE("Studio's settings: defaults without a file, the saved widths back, a 
     CHECK(s.right_panel == 300);
     d.write("settings.toml", "this is = = not toml [\n");
     CHECK(load_settings(file) == StudioSettings{});
+}
+
+TEST_CASE("every field a form shows has a readable label and an explanation")
+{
+    for (const RecordField &f : character_record) {
+        const FieldGroup g = field_group(RecordKind::Character, f.column);
+        const bool content = g != FieldGroup::Runtime && g != FieldGroup::Player && g != FieldGroup::State;
+
+        INFO("character field ", f.column);
+        if (content) {
+            const FieldHelp *h = field_help(RecordKind::Character, f.column);
+
+            REQUIRE(h != nullptr);
+            CHECK(std::string(h->label).size() > 2);
+            CHECK(std::string(h->help).size() > 10);
+            CHECK(field_title(RecordKind::Character, f.column) == h->label);
+        }
+        CHECK(field_tooltip(RecordKind::Character, f.column).find(f.column) != std::string::npos);
+    }
+    for (const RecordField &f : item_record) {
+        INFO("item field ", f.column);
+        const FieldHelp *h = field_help(RecordKind::Item, f.column);
+
+        REQUIRE(h != nullptr);
+        CHECK(std::string(h->label).size() > 2);
+        CHECK(std::string(h->help).size() > 10);
+    }
+    /* what has no entry still gets a readable title, without the engine's prefix */
+    CHECK(field_title(RecordKind::Character, "state_talked_to") == "Talked to");
+    CHECK(field_title(RecordKind::Item, "something_new") == "Something new");
 }
 
 TEST_CASE("every character and item field is in a group of its own kind's form, none falls into Other")

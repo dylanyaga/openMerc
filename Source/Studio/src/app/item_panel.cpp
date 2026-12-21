@@ -19,6 +19,7 @@
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
+#include "app/help_marker.h"
 #include "app/label_above.h"
 #include "app/list_table.h"
 #include "app/pack_import.h"
@@ -27,6 +28,7 @@
 #include "app/template_picker.h"
 #include "Common/skill_table.h"
 #include "world/field_groups.h"
+#include "world/field_help.h"
 #include "world/field_labels.h"
 #include "world/field_refs.h"
 #include "world/list_order.h"
@@ -689,7 +691,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const M
         }
         ImGui::PushID(group_title(g));
         for (auto it : mine) { /* the name above its box: a narrow panel keeps the box whole */
-            ImGui::TextWrapped("%s", it->first.c_str());
+            caption_with_help(field_title(kind, it->first).c_str(), field_tooltip(kind, it->first).c_str());
             field_widget(it->first, it->second, flags, choice, kind, form, &refs);
         }
         ImGui::PopID();

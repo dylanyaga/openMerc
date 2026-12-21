@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include "imgui.h"
+#include "app/help_marker.h"
 #include "app/label_above.h"
 #include "app/list_table.h"
 #include "app/sprite_label.h"
@@ -25,6 +26,9 @@
 namespace {
 
 const ImVec4 WARN(1, 0.55f, 0.3f, 1);
+
+const char *const EXP_HELP = "Roughly the experience a player gets the first time they find it. The real amount "
+                             "varies around this, and is never more than a tenth of their total experience.";
 
 std::string bit_text(int bit)
 {
@@ -38,7 +42,7 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
     if (ed.brush.tool == Tool::Item) { /* making a new pole */
         ImGui::TextWrapped("Click the map to put a new pole there. It gets the next free bit and a name made from "
                            "it.");
-        ImGui::InputInt(label_above("average experience", 130), &state.exp, 500, 5000);
+        ImGui::InputInt(label_above("average experience", 130, EXP_HELP), &state.exp, 500, 5000);
         state.exp = std::clamp(state.exp, 1, 2000000000);
         const int bit = next_free_pole_bit(map);
 
@@ -179,12 +183,14 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
     }
     int exp = (int)pole_exp(ui.form);
 
-    ImGui::InputInt(label_above("average experience", 130), &exp, 500, 5000);
+    ImGui::InputInt(label_above("average experience", 130, EXP_HELP), &exp, 500, 5000);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         set_item_slot(ui.form, POLE_EXP, std::max(exp, 1));
         apply();
     }
     ImGui::Text("%s", bit_text(bit).c_str());
+    help_marker("Every pole owns one of 128 bits in a player's record of the poles found. Two poles that share a "
+                "bit count as one find for the player.");
     if (bit >= 0) {
         ImGui::SameLine();
         ImGui::TextDisabled("(word %d, mask %u)", bit / 32, 1u << (bit % 32));

@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <map>
 #include "imgui.h"
+#include "app/help_marker.h"
 #include "app/label_above.h"
 #include "app/list_table.h"
 #include "app/sprite_label.h"
@@ -190,7 +191,9 @@ std::vector<PentagramLabel> pentagram_labels(const MapData &map)
 
 void pentagram_list(Editor &ed, const MapData &map, ItemUi &ui)
 {
-    ImGui::InputInt(label_above("level of a new pentagram", 110), &ed.pentagram_level, 1, 10);
+    ImGui::InputInt(label_above("level of a new pentagram", 110,
+                                "How tough the monsters it calls up are. A higher level calls up stronger ones."),
+                    &ed.pentagram_level, 1, 10);
     ed.pentagram_level = std::clamp(ed.pentagram_level, 0, 255);
     if (ImGui::RadioButton("Templates", !ui.placed)) {
         ui.placed = false;

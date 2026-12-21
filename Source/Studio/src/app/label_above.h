@@ -21,14 +21,19 @@
 #include <cstdio>
 
 #include "imgui.h"
+#include "app/help_marker.h"
 
 /* Draws `label` (wrapped) and sets the next widget's width: `width` or what is left of the line, whichever is
    smaller (0 = all of it). Returns the hidden id the widget takes; valid until the next call. */
-inline const char *label_above(const char *label, float width = 0)
+inline const char *label_above(const char *label, float width = 0, const char *help = nullptr)
 {
     static char id[256];
 
-    ImGui::TextWrapped("%s", label);
+    if (help) {
+        caption_with_help(label, help);
+    } else {
+        ImGui::TextWrapped("%s", label);
+    }
     snprintf(id, sizeof(id), "##%s", label);
     const float room = ImGui::GetContentRegionAvail().x;
 

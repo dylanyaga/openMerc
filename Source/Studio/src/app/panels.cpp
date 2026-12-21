@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstdint>
 #include "imgui.h"
+#include "app/help_marker.h"
 #include "app/label_above.h"
 #include "app/list_table.h"
 #include "app/sprite_cell.h"
@@ -525,8 +526,12 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     ImGui::TextDisabled("name");
     text_edit("##zname", z.name, -1);
     ImGui::Checkbox("Weather also falls indoors", &z.indoors);
+    help_marker("Weather normally stays off roofed tiles. Tick this when the whole zone is indoors (a cave, a "
+                "dungeon) but should still have its weather.");
     ImGui::Separator();
     ImGui::TextDisabled("always there");
+    help_marker("Effects this zone has in every season: fog, rain, snow, ash... Strength is how dense, in percent. "
+                "The seasons below add their own weather on top.");
     int remove = -1;
     const bool open_effects =
             !z.effects.empty() && begin_list("##effects", {{"Effect", 0}, {"Strength", 0}, {"", 22}}, false);

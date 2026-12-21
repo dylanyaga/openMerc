@@ -871,7 +871,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
             ed.move_npc(ui.selected, 0, 0, out.message);
         }
     }
-    form_preview(store, ui.form, form_sprite(ui.form) + idle_sprite_offset(n.dir), form_sprite(ui.form));
+    form_preview(store, ui.form, form_sprite(ui.form), form_sprite(ui.form));
     ImGui::Separator();
     if (record_form(ui.form, ui.base, map.npc_schema, map, &char_flag_table(), nullptr, RecordKind::Character) &&
         ed.replace_npc(ui.selected, ui.form, out.message)) {

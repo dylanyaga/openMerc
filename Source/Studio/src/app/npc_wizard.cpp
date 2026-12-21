@@ -27,7 +27,6 @@ namespace {
 
 const char *const STEPS[] = {"Role", "Look and name", "Strength", "What it does", "Finish"};
 constexpr int STEP_COUNT = (int)(sizeof(STEPS) / sizeof(STEPS[0]));
-constexpr int SOUTH = 4; /* the direction the pictures face */
 
 void take_npc_base(const MapData &map, NpcWizard &w, int base)
 {
@@ -83,7 +82,7 @@ void picture_grid(const MapData &map, const SpriteChoice &choice, const ArtLibra
         if (column) {
             ImGui::SameLine();
         }
-        if (sprite_cell(choice.store->get(sprite + idle_sprite_offset(SOUTH)), sprite == now)) {
+        if (sprite_cell(choice.store->get(sprite), sprite == now)) {
             table_set(fields, "sprite", int_value(sprite));
         }
         if (sprite == now && ImGui::IsWindowAppearing()) {

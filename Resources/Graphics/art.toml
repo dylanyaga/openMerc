@@ -1,4 +1,7 @@
 # the art added with Studio: name, kind, first sprite number, numbers held, animation
 art = [
   ["Pile of Skulls", "object", 34768, 1, 0],
+  ["Golden Arch Templar (M)", "character", 64464, 1024, 0],
+  ["Golden Arch Templar (F)", "character", 63440, 1024, 0],
+  ["Purple Priest (M)", "character", 62416, 1024, 0],
 ]

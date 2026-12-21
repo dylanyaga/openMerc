@@ -1317,8 +1317,8 @@ TEST_CASE("panels: a ninth spell starts a second row inside the window, which is
 
 TEST_CASE("the Menu: its buttons are on top of every other window on every canvas size")
 {
-    for (const auto &size :
-         {std::pair{1024, 768}, std::pair{1366, 768}, std::pair{1920, 1080}, std::pair{2560, 1440}}) {
+    for (const auto &size : {std::pair{1024, 768}, std::pair{1366, 768}, std::pair{1920, 1080}, std::pair{2560, 1440},
+                             std::pair{2560, 1080}, std::pair{3440, 1440}, std::pair{1280, 720}}) {
         modern(size.first, size.second);
         for (int i = 0; i < menu_button_count(); i++) {
             const MenuButton &m = menu_button(i);
@@ -1393,4 +1393,22 @@ TEST_CASE("mouse: a press on a window belongs to the window, even when its butto
     mouse(wx, wy, MS_LB_DOWN);
     mouse(wx, wy, MS_LB_UP);
     CHECK(client().input.cursor_type == CT_WALK);
+}
+
+TEST_CASE("buttons: a toggle that holds a stray number (a damaged merc.toml: 1 << 24) still turns off and on")
+{
+    PurseScene s(0);
+    auto &pd = client().settings.pdata;
+
+    pd.show_names = 1 << 24;
+    pd.hide = -7;
+    pd.show_proz = 2;
+    button_command(6);
+    button_command(5);
+    button_command(3);
+    CHECK(int(pd.show_names) == 0);
+    CHECK(int(pd.hide) == 0);
+    CHECK(int(pd.show_proz) == 0);
+    button_command(6);
+    CHECK(int(pd.show_names) == 1);
 }

@@ -198,7 +198,7 @@ void GameScreen::key_down(int vk)
         if (keys) {
             button_command(19);
         } else {
-            client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
+            client().settings.pdata.show_proz = !client().settings.pdata.show_proz;
         }
         break; //F4
     case 't':
@@ -216,14 +216,14 @@ void GameScreen::key_down(int vk)
         if (keys) {
             button_command(21);
         } else {
-            client().settings.pdata.hide = 1 - client().settings.pdata.hide;
+            client().settings.pdata.hide = !client().settings.pdata.hide;
         }
         break; //F6
     case 'v':
         if (keys) {
             button_command(22);
         } else {
-            client().settings.pdata.show_names = 1 - client().settings.pdata.show_names;
+            client().settings.pdata.show_names = !client().settings.pdata.show_names;
         }
         break; //F7
     case 'w':

@@ -58,17 +58,17 @@ static void cmd_slow(int)
 
 static void cmd_health(int)
 {
-    client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
+    client().settings.pdata.show_proz = !client().settings.pdata.show_proz;
 }
 
 static void cmd_hide(int)
 {
-    client().settings.pdata.hide = 1 - client().settings.pdata.hide;
+    client().settings.pdata.hide = !client().settings.pdata.hide;
 }
 
 static void cmd_names(int)
 {
-    client().settings.pdata.show_names = 1 - client().settings.pdata.show_names;
+    client().settings.pdata.show_names = !client().settings.pdata.show_names;
 }
 
 static void cmd_exit_game(int)

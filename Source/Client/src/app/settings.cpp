@@ -134,6 +134,9 @@ void Settings::load(void)
     pdata.show_names = (decltype(pdata.show_names))r.number("show_names", pdata.show_names);
     pdata.show_proz = (decltype(pdata.show_proz))r.number("show_percent", pdata.show_proz);
     pdata.changed = (decltype(pdata.changed))r.number("changed", pdata.changed);
+    pdata.hide = pdata.hide != 0; /* an old merc.dat read at the wrong offset left numbers like 1 << 24 in these */
+    pdata.show_names = pdata.show_names != 0;
+    pdata.show_proz = pdata.show_proz != 0;
     r.text("name", pdata.cname, sizeof(pdata.cname));
     r.text("reference", pdata.ref, sizeof(pdata.ref));
     r.text("description", pdata.desc, sizeof(pdata.desc));

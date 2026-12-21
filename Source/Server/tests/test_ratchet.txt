@@ -41,10 +41,6 @@ tests/test_characterize_item_use.cpp player 1
 tests/test_characterize_login.cpp digest 3
 tests/test_characterize_login.cpp world 2
 tests/test_characterize_login.cpp player 6
-tests/test_characterize_npc.cpp digest 9
-tests/test_characterize_npc.cpp world 9
-tests/test_characterize_npc.cpp player 71
-tests/test_characterize_npc.cpp pick 3
 tests/test_characterize_skills.cpp digest 2
 tests/test_characterize_skills.cpp world 4
 tests/test_characterize_skills.cpp player 6
@@ -106,8 +102,6 @@ tests/test_map_db.cpp world 3
 tests/test_motions.cpp world 4
 tests/test_motions.cpp player 2
 tests/test_netserver.cpp world 3
-tests/test_npc_brain.cpp world 1
-tests/test_npc_brain.cpp pick 1
 tests/test_npc_notices.cpp world 3
 tests/test_npc_notices.cpp player 3
 tests/test_npc_notices.cpp pick 2

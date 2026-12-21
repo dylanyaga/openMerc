@@ -10,12 +10,10 @@ characterize: # commands said by an imp
 characterize: # commands said by staff
 characterize: # commands said by the Purple of Honour leader
 characterize: Grolmy decides to flee, stun, help, or walk between home and the entry
-characterize: Grolmy, the city attackers, Malte and the shops, state by state
 characterize: NPC chat, every row of the keyword table
 characterize: NPC chat, the special answers
 characterize: carried items wearing out, ice melting
 characterize: client commands
-characterize: generic NPCs: ticks, messages, gifts, shouts and fights
 characterize: item kinds' step: part 1
 characterize: item kinds' step: part 2
 characterize: item kinds' use: drivers 1-7
@@ -26,16 +24,9 @@ characterize: item kinds' use: drivers 61-120
 characterize: item kinds' use: drivers 8-14
 characterize: logging in
 characterize: spider webs and green balls bring their guards back
-characterize: the action drivers after the brain has decided
 characterize: the effects' tick
-characterize: the fight steps at their edges, the attackers' script and the closer enemy
-characterize: the generic brain's high driver, branch by branch
-characterize: the generic brain's low driver, branch by branch
-characterize: the generic brain's message handlers, case by case
 characterize: the items' tick
-characterize: the special NPC brains and see-subdrivers, alone and in a crowd
 characterize: the tick's upkeep: lag, old bodies, counters
-characterize: unknown special drivers, sub-drivers and messages are logged
 characterize: using an item
 characterize: using skills and spells
 characterize: worn and held items wearing down a step

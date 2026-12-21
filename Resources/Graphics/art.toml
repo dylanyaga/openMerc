@@ -4,4 +4,5 @@ art = [
   ["Golden Arch Templar (M)", "character", 64464, 1024, 0],
   ["Golden Arch Templar (F)", "character", 63440, 1024, 0],
   ["Purple Priest (M)", "character", 62416, 1024, 0],
+  ["Cross of The Purple One", "object", 34769, 1, 0],
 ]

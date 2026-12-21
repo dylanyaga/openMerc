@@ -138,6 +138,23 @@ Item make_item(const ItemSpec &spec)
     return it;
 }
 
+Item carry_item(Character c, Carried where, int slot, const ItemSpec &spec)
+{
+    define_item_template(FIXTURE_ITEM_TEMPLATE, spec);
+    Item it = Item::create(FIXTURE_ITEM_TEMPLATE);
+
+    REQUIRE(it);
+    it->carried = (unsigned)c.nr();
+    if (where == Carried::pack) {
+        c->item[slot] = (unsigned)it.nr();
+    } else if (where == Carried::worn) {
+        c->worn[slot] = (unsigned)it.nr();
+    } else {
+        c.hand().hold(it);
+    }
+    return it;
+}
+
 void tick(int n)
 {
     for (int i = 0; i < n; i++) {

@@ -85,6 +85,17 @@ struct ItemSpec {
 /* an item made from a template of the test's own, on the ground or carried */
 Item make_item(const ItemSpec &spec);
 
+/* where a carried item sits: a backpack slot, a worn slot (WN_*) or the hand under the mouse cursor */
+enum class Carried {
+    pack,
+    worn,
+    hand
+};
+
+/* an item made from a template of the test's own and put exactly there (the slot is not checked: a test may put
+   a ring in the head slot to see what the code says) */
+Item carry_item(Character c, Carried where, int slot = 0, const ItemSpec &spec = {});
+
 /* a template written for the code under test to make by its own number (IT_*, CT_*) */
 void define_item_template(int temp, const ItemSpec &spec);
 void define_char_template(int temp, const CharSpec &spec);

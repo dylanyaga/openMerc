@@ -58,17 +58,12 @@ crafting: soulstones with everything that goes into one
 look: players, shops, bodies and the depot are shown from messages
 rules: carrying out actions tick by tick: walking, turning, attacking, picking up, dropping, using, giving
 rules: doors, keys, lock picks, levers, the Seyan'du door and the Black Stronghold coins
-rules: giving gold and items, holy water on the undead, a full hand, the lag scroll
 rules: hurting characters, and the experience for it
 rules: item values, depot costs and ageing
-rules: looking at characters: descriptions, deaths, away messages, merchants' wares, bodies, gods
-rules: looking at items: condition, comparing, build mode, gods, tombstones, explorer poles
 rules: messages: to one character, around a place, to staff, imps and admins, announcements, notes to NPCs
 rules: rank differences, ranges and experience scaling between characters
 rules: recomputing a character's values from base, worn items and spells
 rules: regenerating, tiring and spells running out, tick by tick
-rules: shops: selling, buying, barter prices, merchants' gold, a full inventory, looting bodies
-rules: storing the hand, wearing items: requirements, placement, two-handers, personal items
 rules: the map: lights, daylight, and characters stepping on and off tiles
 rules: the pathfinder's first steps, one search after another (stale nodes included)
 rules: the pentagram quest: how many active pentagrams solve it, round after round

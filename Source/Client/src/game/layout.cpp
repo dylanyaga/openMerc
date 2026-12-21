@@ -597,8 +597,9 @@ static void stats_frame(void)
         varied_rows(3, x, y + t, spells);
     }
     t = ui_row_top(8 + l.skill_rows) - 2;
-    wide_rows(0, 252, STATS_W, 14, 182, x, y + t, 1);       /* Update */
-    wide_rows(108, 266, 99, 2, 14, x + 108, y + t + 14, 1); /* the line under its cells */
+    wide_rows(0, 252, STATS_W, 2, 182, x, y + t, 1);                    /* the line above Update, whole width */
+    wide_rows(108, 254, STATS_W - 108, 12, 184, x + 108, y + t + 2, 1); /* Update's cells; left of them nothing */
+    wide_rows(108, 266, 99, 2, 14, x + 108, y + t + 14, 1);             /* the line under its cells */
 
     if (l.skill_rows < l.skill_count) { /* the scroll bar: arrows and the track between */
         t = ui_row_top(8) - 2;

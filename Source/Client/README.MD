@@ -139,7 +139,7 @@ server packet parser (`protocol.cpp`, linked as it is: what a broken server send
 It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`
 fixes it.
 
-`make test` also runs the screen replay (`make check-screens`, `tests/screens/README.md`): a
+`make test` also runs the screen replay (`make check-screens`, `tests/screens/README.MD`): a
 recorded server session plus scripted mouse and keyboard input played through the Linux client
 at 1920x1080 and 1366x768, with every drawn frame
 compared to a reference. Renderer and layout changes that must not change

@@ -13,7 +13,7 @@
 
 /*
  * libFuzzer target: the client's messages, the server's main
- * untrusted input (tests/README.md, "Fuzzing"; make fuzz).
+ * untrusted input (tests/README.MD, "Fuzzing"; make fuzz).
  *
  * Once: the test world is loaded (fuzz_world.h), Tomtane stands on the map,
  * logged in on a socketpair connection, and every record array is saved.

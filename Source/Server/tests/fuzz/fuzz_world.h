@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * What the server fuzz targets share (tests/README.md, "Fuzzing"): the test
+ * What the server fuzz targets share (tests/README.MD, "Fuzzing"): the test
  * world loaded into memory once with the subsystems serve sets up, a storage
  * that saves nothing, every record array saved and put back before each
  * input, and a connection on a socketpair whose far end is read and dropped.

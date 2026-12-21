@@ -149,7 +149,7 @@ sprite behind and never replaces an existing one.
 ## Changing the icons
 
 Every icon, the tools and the workspace rail, can be replaced by a PNG of your own: put `pencil.png`, `terrain.png` and so
-on in the `icons/` folder (the names are in `icons/README.md`) and choose *View > Reload the icons*. White or light grey
+on in the `icons/` folder (the names are in `icons/README.MD`) and choose *View > Reload the icons*. White or light grey
 line art on a transparent background works best, since Studio tints it. An icon without a file keeps its drawn picture.
 
 ## Everyday keys

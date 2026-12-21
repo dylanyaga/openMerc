@@ -11,7 +11,7 @@
 # Re-creates tests/screens/capture.bin: what the server sends to a scripted
 # player in a short session (session.sim), from the server's fresh world.
 # Only needed when the protocol or the session should change; afterwards
-# run make record-screens and look at the frames (README.md).
+# run make record-screens and look at the frames (README.MD).
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)

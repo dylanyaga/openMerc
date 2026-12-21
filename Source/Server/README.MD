@@ -181,7 +181,7 @@ AddressSanitizer. The client has its own `make test` (Source/Client).
 alone, then in shuffled groups), the web API, site and admin app against recorded
 answers, a real login over the network (also under AddressSanitizer), the code style and the
 ratchet (no new raw record access). It needs gdb and python3. See
-[tests/README.md](tests/README.md).
+[tests/README.MD](tests/README.MD).
 
 The code style (K&R braces, 4 spaces, 120 columns) is in `Source/.clang-format`. `make format`
 formats everything; it uses a pinned clang-format that `Source/tools/clang-format` installs into

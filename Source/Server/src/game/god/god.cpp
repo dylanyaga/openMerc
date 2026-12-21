@@ -663,7 +663,7 @@ void god_spritechange(Character cn, Character co, int sprite)
         return;
     } else if (sprite == 14) {
         // set 14's image block (16336-17359) is world graphics (mine walls,
-        // doors, furniture), not a character: docs/original-notes/README.md
+        // doors, furniture), not a character: docs/original-notes/README.MD
         cn.log(0, "Sprite base 14 is not a character (world graphics).\n");
         return;
     } else if (co.is_player() && !cn.is_god()) {

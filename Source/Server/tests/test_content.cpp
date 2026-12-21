@@ -773,7 +773,7 @@ TEST_CASE("content: the fresh world made from content/ dumps back to exactly con
     }
     size_t m = 0;
     for (const auto &e : fs::recursive_directory_iterator(committed)) {
-        m += e.is_regular_file() && e.path().extension() == ".toml" /* not README.md */ &&
+        m += e.is_regular_file() && e.path().extension() == ".toml" /* not README.MD */ &&
              fs::relative(e.path(), committed).string().rfind(".studio-backup", 0) != 0;
     }
     CHECK(m == n);

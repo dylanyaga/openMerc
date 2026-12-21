@@ -16,7 +16,7 @@
 #   make asan            AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 #   make test            build and run the unit tests (tests/, doctest)
 #   make test-asan       the same under AddressSanitizer
-#   make check           all checks before a commit (tests/README.md)
+#   make check           all checks before a commit (tests/README.MD)
 #   make coverage        what the unit tests reach (.obj/coverage/report.txt)
 #   make format          format the code (../.clang-format; make check fails on
 #                        unformatted code: check-format)
@@ -329,7 +329,7 @@ DEPFILES = $(SERVER_OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 $(DEPFILES):
 include $(wildcard $(DEPFILES))
 
-# the memory-safety builds (tests/README.md): ASan + UBSan (incl. array bounds
+# the memory-safety builds (tests/README.MD): ASan + UBSan (incl. array bounds
 # inside records) + the checked build's index asserts, zero-initialised locals
 # san-bin the server (test-deep runs the unit tests under it), test-san the
 # unit tests.
@@ -342,7 +342,7 @@ san-bin:
 test-san:
 	$(MAKE) test OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
 
-# libFuzzer over what clients send (tests/README.md, "Fuzzing"): the server's
+# libFuzzer over what clients send (tests/README.MD, "Fuzzing"): the server's
 # objects built with clang, ASan + UBSan and the checked build into .obj/fuzz,
 # one target per kind of input (FUZZ_TARGET): client = the command packets of
 # a logged-in player (tests/fuzz/fuzz_client.cpp), login = a connection from
@@ -375,7 +375,7 @@ fuzz: fuzz-bin
 		../fuzz_$(FUZZ_TARGET) -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=1024 -rss_limit_mb=4096 \
 		-max_total_time=$(FUZZ_TIME) -timeout=30 -artifact_prefix=crash/ corpus seeds
 
-# the memory-safety checks too slow for make check (tests/README.md, user's
+# the memory-safety checks too slow for make check (tests/README.MD, user's
 # choice 2026-12-04: run before a push or a milestone): the san build over
 # every unit test, stopping at the first sanitizer
 # report, then a FUZZ_DEEP-second run of each fuzz target, which must leave

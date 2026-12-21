@@ -19,4 +19,4 @@ rules: `content.h`, `toml.h`.
   run `merc-server dump-content` to update these files.
 - `make test` checks that a world made from these files dumps back to
   exactly these files (tests/test_content.cpp). After changing them,
-  re-record the golden and web references (tests/README.md).
+  re-record the golden and web references (tests/README.MD).

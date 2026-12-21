@@ -13,7 +13,7 @@
 
 /*
  * libFuzzer target: a connection from its first packet, before anyone has
- * logged in (tests/README.md, "Fuzzing"; make fuzz FUZZ_TARGET=login). Anyone
+ * logged in (tests/README.MD, "Fuzzing"; make fuzz FUZZ_TARGET=login). Anyone
  * who can reach the port can send these.
  *
  * Once: the test world is loaded (fuzz_world.h). Per input: the records are

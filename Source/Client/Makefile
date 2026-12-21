@@ -50,7 +50,7 @@
 # there); build/obj/<platform>/ holds the compiled pieces, build/obj/test/
 # the unit tests. `make package` is the same as `make`.
 #
-# zlib and libpng are built from third_party/ (see third_party/README.md).
+# zlib and libpng are built from third_party/ (see third_party/README.MD).
 
 PLATFORM ?= linux
 RES      = ../../Resources
@@ -411,7 +411,7 @@ $(TEST_DIR)/settings.o: src/app/settings.cpp $(HEADERS)
 # make check-screens: plays a recorded server session (tests/screens/) through
 # the Linux client and compares a hash of every drawn frame with the
 # reference: layout and renderer changes that must not change the picture
-# are proven with it. tests/screens/README.md has the details.
+# are proven with it. tests/screens/README.MD has the details.
 SCREENS_DIR  = build/obj/screens
 SCREENS_OBJS = $(filter-out $(BUILD)/app/main.o,$(OBJS))
 .PHONY: check-screens record-screens

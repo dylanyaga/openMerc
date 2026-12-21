@@ -40,11 +40,11 @@ What the third step changed, in short:
 - **Weather and areas as content.** Weather zones (rain, snow, fog, clouds, ash, diamond dust, with
   a climate per season and a world wind), named areas and the crafting recipes are text files in
   `content/` like the map.
-- **Studio**, an editor for all of that content, in [`Source/Studio`](Source/Studio/README.md).
+- **Studio**, an editor for all of that content, in [`Source/Studio`](Source/Studio/README.MD).
 - **Tests that test the code.** Mechanism tests build their own small world and assert named rules
   instead of hashing the shipped world, so editing the content does not break them; only the
   content tests read it, and a check makes sure of that (see
-  [`Source/Server/tests/README.md`](Source/Server/tests/README.md)).
+  [`Source/Server/tests/README.MD`](Source/Server/tests/README.MD)).
 
 ## What's new (the 2026 modernization)
 
@@ -180,12 +180,12 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 |---|---|
 | [`Source/Server`](Source/Server/README.MD) | the game server: `src/` (by part: `core`, `game`, `net`, `storage`, `web`, `app`), `content/` (the world as text), `site/` (the web site), `tests/` |
 | [`Source/Client`](Source/Client/README.MD) | the game client: `src/` (by part: `core`, `app`, `game`, `gfx`, `net`, `platform`), `res/`, `tests/` |
-| [`Source/Studio`](Source/Studio/README.md) | Studio, the content editor (SDL3 and Dear ImGui, Linux) |
+| [`Source/Studio`](Source/Studio/README.MD) | Studio, the content editor (SDL3 and Dear ImGui, Linux) |
 | `Source/Common` | the headers the server and the client share: packet codes, field helpers, array sizes, the skill table |
 | `Source/third_party`, `Source/Client/third_party` | vendored libraries: SQLite, cpp-httplib, doctest; zlib and libpng for the client |
 | `Resources` | the game's graphics and sounds, and the original archives |
-| [`Resources/Graphics`](Resources/Graphics/README.md) | tools that extract the original sprites from the source archive and convert them to RGBA PNGs |
-| [`docs/original-notes`](docs/original-notes/README.md) | the original developers' notes: animations, sprite sets, NPC groups, item use, equipment |
+| [`Resources/Graphics`](Resources/Graphics/README.MD) | tools that extract the original sprites from the source archive and convert them to RGBA PNGs |
+| [`docs/original-notes`](docs/original-notes/README.MD) | the original developers' notes: animations, sprite sets, NPC groups, item use, equipment |
 | [`NEWS.md`](NEWS.md) | what changed, by date |
 
 ## Tags

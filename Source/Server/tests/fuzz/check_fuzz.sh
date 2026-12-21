@@ -8,7 +8,7 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-# A short fuzz run of each target for make test-deep (tests/README.md):
+# A short fuzz run of each target for make test-deep (tests/README.MD):
 #
 #   tests/fuzz/check_fuzz.sh SECONDS TARGET...
 #

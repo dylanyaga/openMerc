@@ -492,7 +492,6 @@ bool effect_kind_combo(const char *id, int &kind)
 {
     bool changed = false;
 
-    ImGui::SetNextItemWidth(90);
     if (ImGui::BeginCombo(id, zone_effect_name(kind))) {
         for (const ZoneEffectName &e : zone_effect_names) {
             if (ImGui::Selectable(e.name, e.kind == kind)) {
@@ -529,20 +528,26 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     ImGui::Separator();
     ImGui::TextDisabled("always there");
     int remove = -1;
+    const bool open_effects =
+            !z.effects.empty() && begin_list("##effects", {{"Effect", 0}, {"Strength", 0}, {"", 22}}, false);
 
-    for (size_t i = 0; i < z.effects.size(); i++) {
+    for (size_t i = 0; i < z.effects.size() && open_effects; i++) {
         ZoneEffect &e = z.effects[i];
 
         ImGui::PushID((int)i);
+        ImGui::TableNextRow();
+        box_cell();
         effect_kind_combo("##kind", e.kind);
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
+        box_cell();
         ImGui::SliderInt("##strength", &e.strength, 0, 100, "%d%%");
-        same_line_if_fits("x");
+        ImGui::TableNextColumn();
         if (ImGui::SmallButton("x")) {
             remove = (int)i;
         }
         ImGui::PopID();
+    }
+    if (open_effects) {
+        end_list();
     }
     if (remove >= 0) {
         z.effects.erase(z.effects.begin() + remove);
@@ -572,12 +577,16 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
 
             ImGui::PushID((int)i);
             ImGui::Separator();
-            ImGui::SetNextItemWidth(70);
-            ImGui::InputInt("chance", &w.weight, 0);
-            ImGui::SetNextItemWidth(70);
-            ImGui::InputInt("hours from", &w.hours_lo, 0);
-            ImGui::SetNextItemWidth(70);
-            ImGui::InputInt("to", &w.hours_hi, 0);
+            if (begin_list("##when", {{"chance", 0}, {"from (h)", 0}, {"to (h)", 0}}, false)) {
+                ImGui::TableNextRow();
+                box_cell();
+                ImGui::InputInt("##chance", &w.weight, 0);
+                box_cell();
+                ImGui::InputInt("##from", &w.hours_lo, 0);
+                box_cell();
+                ImGui::InputInt("##to", &w.hours_hi, 0);
+                end_list();
+            }
             w.weight = std::max(w.weight, 1);
             w.hours_lo = std::max(w.hours_lo, 1);
             w.hours_hi = std::max(w.hours_hi, w.hours_lo);
@@ -586,19 +595,26 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
             }
             int off = -1;
 
-            for (size_t k = 0; k < w.effects.size(); k++) {
+            const bool open_fx =
+                    !w.effects.empty() && begin_list("##fx", {{"Effect", 0}, {"Strength", 0}, {"", 22}}, false);
+
+            for (size_t k = 0; k < w.effects.size() && open_fx; k++) {
                 SpellEffect &e = w.effects[k];
 
                 ImGui::PushID((int)k);
+                ImGui::TableNextRow();
+                box_cell();
                 effect_kind_combo("##k", e.kind);
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(60);
+                box_cell();
                 ImGui::DragIntRange2("##r", &e.lo, &e.hi, 1, 0, 100, "%d%%", "%d%%");
-                same_line_if_fits("x");
+                ImGui::TableNextColumn();
                 if (ImGui::SmallButton("x")) {
                     off = (int)k;
                 }
                 ImGui::PopID();
+            }
+            if (open_fx) {
+                end_list();
             }
             if (off >= 0) {
                 w.effects.erase(w.effects.begin() + off);
@@ -934,21 +950,26 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip("how a character is told where it is: \"in Aston\", \"in the Temple\", \"on Temple Street\"");
     }
-    ImGui::TextDisabled("Corners (x, y)");
-    ImGui::SetNextItemWidth(60);
-    ImGui::InputInt("##ax1", &ui.form.x1, 0);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(60);
-    ImGui::InputInt("##ay1", &ui.form.y1, 0);
-    ImGui::SameLine();
-    ImGui::TextUnformatted("from");
-    ImGui::SetNextItemWidth(60);
-    ImGui::InputInt("##ax2", &ui.form.x2, 0);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(60);
-    ImGui::InputInt("##ay2", &ui.form.y2, 0);
-    ImGui::SameLine();
-    ImGui::TextUnformatted("to");
+    ImGui::TextDisabled("Corners");
+    if (begin_list("##corners", {{"", 40}, {"x", 0}, {"y", 0}}, false)) {
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("from");
+        box_cell();
+        ImGui::InputInt("##ax1", &ui.form.x1, 0);
+        box_cell();
+        ImGui::InputInt("##ay1", &ui.form.y1, 0);
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("to");
+        box_cell();
+        ImGui::InputInt("##ax2", &ui.form.x2, 0);
+        box_cell();
+        ImGui::InputInt("##ay2", &ui.form.y2, 0);
+        end_list();
+    }
     const bool edited = !(ui.form == ui.base);
 
     ImGui::BeginDisabled(!edited);

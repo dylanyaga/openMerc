@@ -19,6 +19,7 @@
 #ifndef STUDIO_LIST_TABLE_H
 #define STUDIO_LIST_TABLE_H
 
+#include <cfloat>
 #include <initializer_list>
 
 #include "imgui.h"
@@ -68,6 +69,13 @@ inline void list_cell(const char *text)
 {
     ImGui::TableNextColumn();
     ImGui::TextUnformatted(text);
+}
+
+/* the next cell of a row of boxes (begin_list(.., false), ImGui::TableNextRow()): the box fills its cell */
+inline void box_cell()
+{
+    ImGui::TableNextColumn();
+    ImGui::SetNextItemWidth(-FLT_MIN);
 }
 
 inline void end_list()

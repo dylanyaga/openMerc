@@ -160,12 +160,14 @@ int import_sprite(const SpriteChoice &choice)
     static int sheet_cols = 4, sheet_rows = 1;
 
     ImGui::TextDisabled("or cut that picture into a sheet of equal cells (empty cells are skipped):");
-    ImGui::SetNextItemWidth(70);
-    ImGui::InputInt("columns", &sheet_cols, 0);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(70);
-    ImGui::InputInt("rows", &sheet_rows, 0);
-    ImGui::SameLine();
+    if (begin_list("##sheet", {{"columns", 0}, {"rows", 0}}, false)) {
+        ImGui::TableNextRow();
+        box_cell();
+        ImGui::InputInt("##cols", &sheet_cols, 0);
+        box_cell();
+        ImGui::InputInt("##rows", &sheet_rows, 0);
+        end_list();
+    }
     ImGui::BeginDisabled(!path[0]);
     if (ImGui::Button("Cut into sprites")) {
         std::vector<int> cut;
@@ -207,7 +209,6 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
         snprintf(label, sizeof(label), "sprite %zu...", i);
         (void)s;
         sprite_chip(*choice.store, (int)arr.array[i].integer, "unnamed sprite", 48);
-        same_line_if_fits(label);
         if (ImGui::Button(label)) {
             open_for = (int)i;
             ImGui::OpenPopup("Choose a sprite");
@@ -298,50 +299,6 @@ bool sprite_field(TomlValue &arr, const SpriteChoice &choice)
 }
 
 namespace {
-
-/* how wide each box of a row of `n` is */
-float box_width(size_t n)
-{
-    return std::max(40.f, (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * (float)n) /
-                                  (float)std::max<size_t>(1, n));
-}
-
-/* the headings over the boxes of int_row */
-void column_headings(const std::vector<std::string> &names)
-{
-    const float x0 = ImGui::GetCursorPosX(), step = box_width(names.size()) + ImGui::GetStyle().ItemSpacing.x;
-
-    for (size_t i = 0; i < names.size(); i++) {
-        if (i) {
-            ImGui::SameLine();
-            ImGui::SetCursorPosX(x0 + step * (float)i); /* the same place as int_row's box, in a table too */
-        }
-        ImGui::TextDisabled("%s", names[i].c_str());
-    }
-}
-
-/* an array of numbers as a row of boxes */
-bool int_row(TomlValue &arr)
-{
-    bool changed = false;
-    const float w = box_width(arr.array.size());
-
-    for (size_t i = 0; i < arr.array.size(); i++) {
-        long long n = (long long)arr.array[i].integer;
-
-        ImGui::PushID((int)i);
-        ImGui::SetNextItemWidth(w);
-        if (ImGui::InputScalar("##e", ImGuiDataType_S64, &n)) {
-            arr.array[i].integer = n;
-            changed = true;
-        }
-        ImGui::PopID();
-        if (i + 1 < arr.array.size()) {
-            ImGui::SameLine();
-        }
-    }
-    return changed;
-}
 
 /* the lists a number that points to a template, or a skill, is chosen from; each made when a form first needs it */
 struct RefLists {
@@ -438,6 +395,53 @@ bool ref_array(RefLists &refs, RefKind k, TomlValue &arr, const std::vector<std:
         }
         ImGui::PopID();
     }
+    return changed;
+}
+
+/* rows of numbers as a table: the row's name (when it has one), then one box a column under its heading. `rows` are
+   arrays of `n` integers. True when a box was changed. */
+bool int_table(RecordKind kind, const std::string &key, TomlValue *rows, size_t count, size_t n,
+               const std::vector<std::string> *names)
+{
+    bool changed = false;
+    const std::vector<std::string> heads = field_columns(kind, key, n);
+    const int cols = (names ? 1 : 0) + (int)n;
+
+    if (!ImGui::BeginTable("##rows", cols, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoSavedSettings)) {
+        return false;
+    }
+    if (names) {
+        ImGui::TableSetupColumn(" ", ImGuiTableColumnFlags_WidthStretch, 1.4f);
+    }
+    for (size_t c = 0; c < n; c++) {
+        ImGui::TableSetupColumn(c < heads.size() ? heads[c].c_str() : "", ImGuiTableColumnFlags_WidthStretch);
+    }
+    if (!heads.empty()) {
+        ImGui::TableHeadersRow();
+    }
+    for (size_t r = 0; r < count; r++) {
+        ImGui::PushID((int)r);
+        ImGui::TableNextRow();
+        if (names) {
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextWrapped("%s", (*names)[r].c_str());
+        }
+        for (size_t c = 0; c < n; c++) {
+            long long x = (long long)rows[r].array[c].integer;
+
+            ImGui::TableNextColumn();
+            ImGui::PushID((int)c);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::InputScalar("##e", ImGuiDataType_S64, &x)) {
+                rows[r].array[c].integer = x;
+                changed = true;
+            }
+            ImGui::PopID();
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
     return changed;
 }
 
@@ -576,27 +580,21 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             }
             ImGui::EndGroup();
         } else if (all_of(v, TomlValue::Type::integer)) {
-            column_headings(field_columns(kind, key, v.array.size()));
-            changed = int_row(v);
+            changed = int_table(kind, key, &v, 1, v.array.size(), nullptr);
             if (key == "sprite" && choice && choice->store && choice->sprites) {
                 changed |= sprite_buttons(v, *choice);
             }
         } else if (all_of(v, TomlValue::Type::array)) { /* rows of numbers: the attributes, the skills */
-            if (!v.array.empty()) {
-                column_headings(field_columns(kind, key, v.array[0].array.size()));
-            }
-            for (size_t r = 0; r < v.array.size(); r++) {
-                if (!all_of(v.array[r], TomlValue::Type::integer)) {
-                    ImGui::TextDisabled("(not editable here)");
-                    break;
-                }
-                ImGui::PushID((int)r);
-                if (named && !names[r].empty()) {
-                    ImGui::TextUnformatted(names[r].c_str());
-                    ImGui::SetNextItemWidth(-1);
-                }
-                changed |= int_row(v.array[r]);
-                ImGui::PopID();
+            const size_t n = v.array.empty() ? 0 : v.array[0].array.size();
+            const bool plain =
+                    !v.array.empty() && n > 0 && std::all_of(v.array.begin(), v.array.end(), [&](const TomlValue &row) {
+                        return row.array.size() == n && all_of(row, TomlValue::Type::integer);
+                    });
+
+            if (!plain) {
+                ImGui::TextDisabled("(not editable here)");
+            } else {
+                changed = int_table(kind, key, v.array.data(), v.array.size(), n, named ? &names : nullptr);
             }
         } else if (all_of(v, TomlValue::Type::string) && !v.array.empty()) { /* texts, such as an NPC's phrases */
             for (size_t r = 0; r < v.array.size(); r++) {

@@ -324,13 +324,16 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
         bool edited = false;
 
         ImGui::TextUnformatted("Leads to");
-        ImGui::SetNextItemWidth(90);
-        ImGui::InputInt("x", &dx, 0);
-        edited |= ImGui::IsItemDeactivatedAfterEdit();
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(90);
-        ImGui::InputInt("y", &dy, 0);
-        edited |= ImGui::IsItemDeactivatedAfterEdit();
+        if (begin_list("##dest", {{"x", 0}, {"y", 0}}, false)) {
+            ImGui::TableNextRow();
+            box_cell();
+            ImGui::InputInt("##x", &dx, 0);
+            edited |= ImGui::IsItemDeactivatedAfterEdit();
+            box_cell();
+            ImGui::InputInt("##y", &dy, 0);
+            edited |= ImGui::IsItemDeactivatedAfterEdit();
+            end_list();
+        }
         if (edited) {
             set_destination(ui.form, it.x, it.y, dx, dy);
             apply();

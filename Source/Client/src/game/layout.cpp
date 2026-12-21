@@ -61,25 +61,32 @@ void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy)
  * Every panel's picture comes from the classic frame (ui_draw_window).
  */
 
-#define RIGHT_W 330                    /* the right column */
-#define LEFT_W  276                    /* attributes, skills, spells, the minimap below them */
-#define STATS_W 207                    /* the frame's stats table, to its gold edge */
-#define WIDE    55                     /* the tables as wide as the minimap's frame (262) */
-#define MAP_BOX 262                    /* the minimap at 2x (256) in its frame */
-#define TITLE_H UI_TITLE_H             /* a section's title bar */
-#define SECTION 34                     /* a table's closing line, a gap, a title bar (before skills, spells) */
-#define CHAR_W  (RIGHT_W - 8 - 2 * 37) /* the character between the two equipment columns */
-#define SPELL_W UI_SPELL_W
-#define SPELL_H UI_SPELL_H
-#define SLOT    35 /* a backpack slot */
+#define RIGHT_W 330        /* the right column */
+#define LEFT_W  276        /* attributes, skills, spells, the minimap below them */
+#define STATS_W 207        /* the frame's stats table, to its gold edge */
+#define WIDE    55         /* the tables as wide as the minimap's frame (262) */
+#define BASEW   36         /* the extra cell for the base value "(40)" */
+#define MAP_BOX 262        /* the minimap at 2x (256) in its frame */
+#define TITLE_H UI_TITLE_H /* a section's title bar */
+#define SECTION 34         /* a table's closing line, a gap, a title bar (before skills, spells) */
+#define CHAR_W                                                                                                         \
+    (RIGHT_W - 4 - 2 * 37 -                                                                                            \
+     2) /* 1 px of space on each side of it */ /* the character between the two equipment columns */
+#define SPELL_W       UI_SPELL_W
+#define SPELL_H       UI_SPELL_H
+#define SLOT          35  /* a backpack slot */
+#define HOTKEYS_MIN_W 115 /* the hotkeys window: room for its title and three title buttons */
+#define MENU_W        215 /* four 49 pixel buttons a row, 3 apart, 5 in from each edge: 2 of border, 3 of stone */
+#define MENU_H        74  /* the menu panel: two rows of window buttons, two of speed and option buttons */
 
 const UiWindowInfo ui_window_info[UI_WINDOWS] = {{"stats", "ATTRIBUTES", Resize::Rows},
                                                  {"map", "MAP", Resize::Steps},
                                                  {"spells", "ACTIVE SPELLS", Resize::None},
                                                  {"character", "CHARACTER", Resize::None},
                                                  {"backpack", "BACKPACK", Resize::Grid},
-                                                 {"hotkeys", "HOTKEYS", Resize::None},
-                                                 {"chat", "CHAT", Resize::Free}};
+                                                 {"hotkeys", "HOTKEYS", Resize::Flow},
+                                                 {"chat", "CHAT", Resize::Free},
+                                                 {"menu", "MENU", Resize::None}};
 
 int ui_window_of(int panel)
 {
@@ -100,8 +107,10 @@ int ui_window_of(int panel)
     case UI_PURSE:
     case UI_MONEY:
         return W_BACKPACK;
-    case UI_BUTTONS:
+    case UI_HOTKEYS:
         return W_HOTKEYS;
+    case UI_MENU:
+        return W_MENU;
     case UI_LOG:
     case UI_LOGSCROLL:
         return W_CHAT;
@@ -131,12 +140,13 @@ void ui_place_window(int id)
 
     switch (id) {
     case W_STATS:
-        l.panels[UI_STATS].x = x + 1;
+        l.panels[UI_STATS].x = x; /* the tables and the title bars are equally wide */
         l.panels[UI_STATS].y = body + 2;
-        l.panels[UI_STATS].w = STATS_W + WIDE + (l.skill_rows < l.skill_count ? 12 : 0); /* with the scroll bar */
-        l.panels[UI_STATS].h = ui_row_top(8 + l.skill_rows) + 14;                        /* down to Update */
-        w.title_w = STATS_W + WIDE + 2;
-        w.w = l.panels[UI_STATS].w + 2;
+        l.panels[UI_STATS].w =
+                STATS_W + WIDE + BASEW + (l.skill_rows < l.skill_count ? 13 : 0); /* with the scroll bar */
+        l.panels[UI_STATS].h = ui_row_top(8 + l.skill_rows) + 14;                 /* down to Update */
+        w.title_w = STATS_W + WIDE + BASEW;
+        w.w = l.panels[UI_STATS].w;
         w.h = TITLE_H + 2 + l.panels[UI_STATS].h + 2;
         break;
     case W_MAP:
@@ -147,14 +157,15 @@ void ui_place_window(int id)
         w.h = TITLE_H + 4 + l.map_size + 6;
         break;
     case W_SPELLS:
-        l.panels[UI_SPELLS] = (struct ui_rect){x + 2, body + 2, RIGHT_W - 8, l.right_spell_rows * SPELL_H + 4};
+        l.panels[UI_SPELLS] = (struct ui_rect){x, body + 2, RIGHT_W - 4,
+                                               l.right_spell_rows * SPELL_H + 4}; /* as wide as its title bar */
         w.title_w = w.w = RIGHT_W - 4;
         w.h = TITLE_H + 2 + l.panels[UI_SPELLS].h;
         break;
     case W_CHAR:
-        l.panels[UI_WORN] = (struct ui_rect){x + 2, body + 2, RIGHT_W - 8, 212};
-        l.panels[UI_CHAR] = (struct ui_rect){x + 2 + 37, body + 2, CHAR_W, 212};
-        l.panels[UI_VITALS] = (struct ui_rect){x + 2, body + 2 + 214, 158, 42};
+        l.panels[UI_WORN] = (struct ui_rect){x, body + 2, RIGHT_W - 4, 212}; /* as wide as the title bar */
+        l.panels[UI_CHAR] = (struct ui_rect){x + 38, body + 2, CHAR_W, 212};
+        l.panels[UI_VITALS] = (struct ui_rect){x, body + 2 + 214, 158, 42};
         l.panels[UI_INFO] = (struct ui_rect){x + 166, body + 2 + 215, 158, 45};
         w.title_w = w.w = RIGHT_W - 4;
         w.h = TITLE_H + 2 + 215 + 45 + 2;
@@ -164,17 +175,33 @@ void ui_place_window(int id)
 
         fit_backpack(l);
         w.title_w = w.w = max(l.inv_cols * SLOT + 46, 210);
-        box_w = w.w - 4;
-        l.panels[UI_INV] = (struct ui_rect){x + 2 + (box_w - (l.inv_cols * SLOT + 3)) / 2 + 2, body + 4,
-                                            l.inv_cols * SLOT + 3, l.inv_rows * SLOT + 2};
-        l.panels[UI_PURSE] = (struct ui_rect){x + 2, body + 8 + l.inv_rows * SLOT, box_w, 32};
+        box_w = w.w; /* the box is as wide as the title bar */
+        l.panels[UI_INV] =
+                (struct ui_rect){x + (box_w - (l.inv_cols * SLOT + 3)) / 2 + 2, body + 5, l.inv_cols * SLOT + 3,
+                                 l.inv_rows * SLOT + 2}; /* a row of stone round the grid */
+        l.panels[UI_PURSE] = (struct ui_rect){x, body + 8 + l.inv_rows * SLOT, box_w, 32};
         w.h = TITLE_H + l.inv_rows * SLOT + 8 + 32;
         break;
     }
-    case W_HOTKEYS:
-        l.panels[UI_BUTTONS] = (struct ui_rect){x - 2, body - 1, 196, 100};
-        w.title_w = w.w = 194;
-        w.h = TITLE_H + 2 + 96;
+    case W_HOTKEYS: {
+        int cols, rows, pw, ph;
+
+        l.hotkey_cols = max(1, min(UI_HOTKEY_COUNT, l.hotkey_cols));
+        cols = l.hotkey_cols;
+        rows = (UI_HOTKEY_COUNT + cols - 1) / cols;
+        pw = cols * UI_HOTKEY_W + 8;  /* 2 of border and 4 of stone, the gap between two slots, either side */
+        ph = rows * UI_HOTKEY_H + 6;  /* 2 of border and 2 of stone, the gap between two rows, above and below */
+        w.w = max(pw, HOTKEYS_MIN_W); /* the title bar holds three buttons */
+        w.w += (w.w - (cols * UI_HOTKEY_W - 4)) % 2; /* the same stone left and right of the slots */
+        w.title_w = w.w;
+        l.panels[UI_HOTKEYS] = (struct ui_rect){x, body + 2, w.w, ph}; /* as wide as its title bar */
+        w.h = TITLE_H + 2 + ph;
+        break;
+    }
+    case W_MENU:
+        l.panels[UI_MENU] = (struct ui_rect){x, body + 2, MENU_W, MENU_H}; /* as wide as its title bar */
+        w.title_w = w.w = MENU_W;
+        w.h = TITLE_H + 2 + MENU_H;
         break;
     case W_CHAT: {
         int log_h;
@@ -190,8 +217,10 @@ void ui_place_window(int id)
         break;
     }
     }
-    if (w.minimized) { /* only the title bar is left: no panel of the window takes a click */
+    if (w.minimized) { /* only the title bar is left */
         w.h = TITLE_H;
+    }
+    if (w.minimized || w.closed) { /* no panel of the window takes a click */
         for (int p = 0; p < UI_PANELS; p++) {
             if (ui_window_of(p) == id) {
                 l.panels[p] = (struct ui_rect){0, 0, 0, 0};
@@ -232,8 +261,11 @@ static void default_place(int id, int w, int h, int *x, int *y)
     case W_BACKPACK:
         *x = x0 + 2, *y = char_y + 288;
         break;
-    default: /* W_HOTKEYS */
-        *x = x0 + 134, *y = h - 124;
+    case W_MENU:
+        *x = w - client().layout.windows[W_MENU].w - 6, *y = h - 6 - client().layout.windows[W_MENU].h;
+        break;
+    default: /* W_HOTKEYS: above the chat's right end, over the world */
+        *x = x0 - client().layout.windows[W_HOTKEYS].w - 6, *y = h - 292 - client().layout.windows[W_HOTKEYS].h - 6;
         break;
     }
 }
@@ -272,7 +304,7 @@ int ui_window_at(int x, int y)
 
     for (int n = UI_WINDOWS - 1; n >= 0; n--) { /* the stack runs back to front */
         const UiWindow &w = l.windows[l.stack[n]];
-        if (w.w && x >= w.x && y >= w.y && x < w.x + w.w && y < w.y + w.h) {
+        if (w.w && !w.closed && x >= w.x && y >= w.y && x < w.x + w.w && y < w.y + w.h) {
             return l.stack[n];
         }
     }
@@ -307,11 +339,81 @@ struct ui_rect ui_padlock_rect(int id)
     return {w.x + w.title_w - 17, w.y + 5, 12, 13};
 }
 
+bool ui_can_close(int id)
+{
+    return id != W_MENU;
+}
+
 struct ui_rect ui_minimize_rect(int id)
 {
     const UiWindow &w = client().layout.windows[id];
 
+    return {w.x + w.title_w - (ui_can_close(id) ? 49 : 33), w.y + 5, 12, 13};
+}
+
+struct ui_rect ui_close_rect(int id)
+{
+    const UiWindow &w = client().layout.windows[id];
+
     return {w.x + w.title_w - 33, w.y + 5, 12, 13};
+}
+
+/* shows or hides a window: it keeps its place, size and rolled-up state; shown, it comes to the front */
+void ui_set_closed(int id, bool closed)
+{
+    Layout &l = client().layout;
+    UiWindow &w = l.windows[id];
+
+    if (closed && !ui_can_close(id)) {
+        return;
+    }
+    w.closed = closed;
+    ui_place_window(id);
+    if (!closed) {
+        ui_raise(id);
+    }
+    ui_anchor(id); /* a window the player has touched keeps its place from now on */
+    l.dirty = true;
+}
+
+struct ui_rect ui_hotkey_rect(int n)
+{
+    const Layout &l = client().layout;
+    const int cols = max(1, l.hotkey_cols);
+
+    const ui_rect &p = l.panels[UI_HOTKEYS];
+    const int grid_w = cols * UI_HOTKEY_W - 4; /* the slots' own width, the same stone either side of them */
+
+    return {p.x + (p.w - grid_w) / 2 + (n % cols) * UI_HOTKEY_W, p.y + 4 + (n / cols) * UI_HOTKEY_H, 45, 14};
+}
+
+int ui_hotkey_at(int x, int y)
+{
+    if (!client().layout.panels[UI_HOTKEYS].w) {
+        return -1;
+    }
+    for (int n = 0; n < UI_HOTKEY_COUNT; n++) {
+        const ui_rect r = ui_hotkey_rect(n);
+
+        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) {
+            return n;
+        }
+    }
+    return -1;
+}
+
+struct ui_rect ui_menu_button_rect(int n)
+{
+    return ui_menu_cell(n % 4, n / 4);
+}
+
+struct ui_rect ui_menu_cell(int col, int row)
+{
+    const ui_rect &p = client().layout.panels[UI_MENU];
+
+    /* 2 of border and 2 of stone above (3 beside: the gap between two buttons) and a gap of 4 more before the speed
+       and option buttons */
+    return {p.x + 5 + col * 52, p.y + 4 + row * 16 + (row >= 2 ? 4 : 0), 49, 14};
 }
 
 struct ui_rect ui_grip_rect(int id)
@@ -329,7 +431,7 @@ void ui_resize_to(int id, int want_w, int want_h)
 
     switch (ui_window_info[id].resize) {
     case Resize::Rows: /* the worst case: both gaps (skills, spells) and Update */
-        l.skill_cap = max(3, min(UI_SKILLS, (want_h - TITLE_H - 4 - (2 + 8 * 14 + 2 * SECTION + 14)) / 14));
+        l.skill_cap = max(4, min(UI_SKILLS, (want_h - TITLE_H - 4 - (2 + 8 * 14 + 2 * SECTION + 14)) / 14));
         break;
     case Resize::Grid:
         l.inv_cols = (want_w - 46) / SLOT;
@@ -341,6 +443,9 @@ void ui_resize_to(int id, int want_w, int want_h)
     case Resize::Free:
         w.w = want_w;
         l.log_lines = (want_h - TITLE_H - 4 - 22) / 10;
+        break;
+    case Resize::Flow:
+        l.hotkey_cols = max(1, min(UI_HOTKEY_COUNT, (want_w - 7) / UI_HOTKEY_W));
         break;
     case Resize::None:
         return;
@@ -370,6 +475,9 @@ static void default_units(Layout &l, int w, int h)
         l.inv_cols = 8;
         l.inv_rows = 5;
     }
+    if (!l.windows[W_HOTKEYS].sized) {
+        l.hotkey_cols = 4;
+    }
     if (!l.windows[W_CHAT].sized) {
         l.log_lines = (MAP_BOX - 21) / 10;
         l.windows[W_CHAT].w = w - RIGHT_W - LEFT_W;
@@ -389,9 +497,10 @@ void layout_modern(int w, int h)
     l.canvas_w = w;
     l.canvas_h = h;
     l.stat_wide = WIDE;
+    l.stat_base = BASEW;
 
     /* the portrait, the bars and the equipment inside the character's window */
-    l.cg = (struct ui_char_geo){{2, RIGHT_W - 8 - 37 + 2}, 2,   60, 16, 2,  0, CHAR_W, 4, 146, 157, CHAR_W - 34, 2,
+    l.cg = (struct ui_char_geo){{2, RIGHT_W - 4 - 37 + 2}, 2,   60, 16, 2,  0, CHAR_W, 4, 146, 157, CHAR_W - 34, 2,
                                 (CHAR_W - 200) / 2,        172, 12, 8,  200};
     /* the purse replaces the coin buttons and the money under the character */
     l.panels[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
@@ -490,6 +599,19 @@ int ui_row_top(int row)
     return top;
 }
 
+/* the skill list's scroll bar: from the first skill table's top line to the line above Update, so as tall as the
+   tables (and their gaps) */
+int ui_stats_bar_h(void)
+{
+    return ui_row_top(8 + client().layout.skill_rows) - ui_row_top(8) + 2;
+}
+
+/* the bar's arrow buttons: 36 high, less in a short list so the track keeps room for the slider */
+int ui_stats_bar_button(void)
+{
+    return max(20, min(36, (ui_stats_bar_h() - 13) / 2));
+}
+
 int ui_row_at(int y)
 {
     int row;
@@ -541,55 +663,108 @@ int ui_over_panel(int x, int y)
     return !(x >= l.world.x && y >= l.world.y && x < l.world.x + l.world.w && y < l.world.y + l.world.h);
 }
 
-/* ---- the panels' pictures, cut from the classic frame (sprite 1) ---- */
+/* ---- the panels' pictures, drawn from the stone and the gold lines ---- */
 
-#define FRAME 1
-
-/* a piece of the frame, once */
-static void piece(int sx, int sy, int sw, int sh, int dx, int dy)
+/* the interface's gold lines and its stone: the one place that asks for them */
+static void gold(Border edge, int x, int y, int w, int h)
 {
-    app().renderer->sprite_rect(FRAME, sx, sy, sw, sh, dx, dy, sw, sh);
+    app().renderer->border_rect(edge, x, y, w, h);
 }
 
-/* frame rows sx..sx+sw, sy..sy+h at dx/dy, widened by WIDE inside the cost
-   column (x 170 of the frame), so the numbers keep their places. The added
-   part is one piece of row msy of the frame (x 40.., inside the name column,
-   which has no dividers): one stretch of line and stone, not a repeated
-   slice (that made the gold line jagged) */
-static void wide_rows(int sx, int sy, int sw, int h, int msy, int dx, int dy, int rows)
+static void fill_stone(Stone kind, int x, int y, int w, int h)
 {
-    int r;
-
-    for (r = 0; r < rows; r++, dy += h) {
-        piece(sx, sy, 170 - sx, h, dx, dy);
-        piece(40, msy, WIDE, h, dx + 170 - sx, dy);
-        piece(170, sy, sx + sw - 170, h, dx + 170 - sx + WIDE, dy);
-    }
+    app().renderer->stone_rect(kind, x, y, w, h);
 }
 
-/* table rows at dx/dy, each a different row of the frame's stats table (its
-   18 rows of 14, y 0-251, have the same columns), starting at frame row
-   first: one row repeated showed its pattern over and over */
-static void varied_rows(int first, int dx, int dy, int rows)
+/* the interface's text: a line in a style (colour, size, opacity: gfx/render.h) */
+void ui_text(int x, int y, int font, const TextStyle &style, const char *text)
 {
-    int r, sy;
+    app().renderer->styled_text(x, y, font, style, text);
+}
 
-    for (r = 0; r < rows; r++) {
-        sy = 14 * ((first + r) % 18);
-        wide_rows(0, sy, STATS_W, 14, sy, dx, dy + r * 14, 1);
-    }
+static void fill(int x, int y, int w, int h, color_t col)
+{
+    app().renderer->fillrect(x, y, w, h, col);
 }
 
 void ui_title(int x, int y, int w, const char *text)
 {
     ui_draw_box(x, y, w, TITLE_H);
-    app().renderer->xputtext(x + 8, y + 7, 1, (char *)"%s", text);
+    ui_text(x + 8, y + 7, 1, TextStyle(), text);
 }
 
 /* a title bar over the stats' tables, at the window's left edge */
 static void title(int y, const char *text)
 {
-    ui_title(client().layout.windows[W_STATS].x, y, STATS_W + WIDE + 2, text);
+    char head[48];
+
+    snprintf(head, sizeof head, "%-17sBase Mod", text); /* the headings sit over the two number columns */
+    ui_title(client().layout.windows[W_STATS].x, y, STATS_W + WIDE + BASEW, head);
+}
+
+/* the stats tables' columns (panel x of each 2 px divider): names | base |
+   modified | + | - | cost */
+static const int STATS_DIVIDERS[5] = {106, 132, 168, 181, 194};
+#define STATS_TOTAL_W (STATS_W + WIDE + BASEW)
+
+/* the empty slots' names: the frame's old muted gold, centred in the box x/y/w/h, dy lower than its middle */
+static void label(int x, int y, int w, int h, int dy, const char *text)
+{
+    TextStyle gold_text;
+
+    gold_text.color = rgb(180, 160, 62);
+    ui_text(x + (w - 6 * (int)strlen(text)) / 2, y + (h - 8) / 2 + dy, 1, gold_text, text);
+}
+
+/* a table of rows h high, w wide, at x/y: red stone, a gold line above each
+   row and one under the last, 2 px dividers at the given x (relative to the
+   table) and the edges. The tables of the stats and the character window are
+   these. */
+static void table(int x, int y, int w, int rows, int h, const int *dividers, int count)
+{
+    int r, c, total = rows * h + 2;
+
+    fill_stone(Stone::Red, x, y, w, total);
+    for (r = 0; r <= rows; r++) {
+        gold(Border::Top, x, y + r * h, w, 2);
+    }
+    for (c = 0; c < count; c++) {
+        gold(Border::Left, x + dividers[c], y, 2, total);
+    }
+    gold(Border::Left, x, y, 2, total);
+    gold(Border::Right, x + w - 2, y, 2, total);
+}
+
+/* a scroll bar w wide, h high at x/y: an arrow button of button_h at each end and the track between (the
+   slider is drawn by its window); the left line is its own; framed = a bar of its own (all four lines),
+   else it sits inside a box that has the other three */
+void ui_draw_scrollbar(int x, int y, int w, int h, int button_h, bool framed)
+{
+    int cx = x + 2 + (w - 2 - (framed ? 2 : 0)) / 2, b, r;
+
+    fill_stone(Stone::Red, x, y, w, h);
+    gold(Border::Left, x, y, 2, h);
+    if (framed) {
+        gold(Border::Right, x + w - 2, y, 2, h);
+        gold(Border::Top, x, y, w, 2);
+        gold(Border::Top, x, y + h - 2, w, 2);
+    }
+    gold(Border::Top, x, y + button_h - 2, w, 2); /* under the up button */
+    gold(Border::Top, x, y + h - button_h, w, 2); /* over the down button */
+    for (b = 0; b < 2; b++) {                     /* the arrows: a head of four rows on a shaft, 14 rows in all */
+        int top = b ? y + h - button_h + 2 + (button_h - 2 - 14) / 2 : y + (button_h - 2 - 14) / 2;
+
+        for (r = 0; r < 14; r++) {
+            int row = b ? 13 - r : r, width = row < 4 ? 2 * (row + 1) : 2;
+
+            fill(cx - width / 2, top + r, width, 1, rgb(186, 165, 62)); /* the title bars' gold, a little lighter */
+        }
+    }
+}
+
+static void stats_table(int x, int y, int rows)
+{
+    table(x, y, STATS_TOTAL_W, rows, 14, STATS_DIVIDERS, 5);
 }
 
 /* attributes, skills, spells (titled tables), Update below the last */
@@ -600,28 +775,29 @@ static void stats_frame(void)
         t;
 
     title(y - TITLE_H - 2, "ATTRIBUTES");
-    wide_rows(0, 0, STATS_W, 112, 0, x, y, 1); /* attributes, hitpoints, endurance, mana */
-    wide_rows(0, 14, STATS_W, 2, 14, x, y + 112, 1);
+    stats_table(x, y, 8); /* attributes, hitpoints, endurance, mana */
 
     t = ui_row_top(8) - 2; /* the skills' first row line */
     title(y + t - TITLE_H - 2, "SKILLS");
-    varied_rows(8, x, y + t, skills);
+    if (skills) {
+        stats_table(x, y + t, skills);
+    }
     if (spells) {
-        wide_rows(0, 14, STATS_W, 2, 14, x, y + t + skills * 14, 1);
         t = ui_row_top(8 + skills) - 2;
         title(y + t - TITLE_H - 2, "SPELLS");
-        varied_rows(3, x, y + t, spells);
+        stats_table(x, y + t, spells);
     }
-    t = ui_row_top(8 + l.skill_rows) - 2;
-    wide_rows(0, 252, STATS_W, 2, 182, x, y + t, 1);                    /* the line above Update, whole width */
-    wide_rows(108, 254, STATS_W - 108, 12, 184, x + 108, y + t + 2, 1); /* Update's cells; left of them nothing */
-    wide_rows(108, 266, 99, 2, 14, x + 108, y + t + 14, 1);             /* the line under its cells */
+    t = ui_row_top(8 + l.skill_rows) - 2; /* the last table's closing line: Update's top */
+    fill_stone(Stone::Red, x + STATS_DIVIDERS[0], y + t, STATS_TOTAL_W - STATS_DIVIDERS[0], 16);
+    gold(Border::Top, x + STATS_DIVIDERS[0], y + t, STATS_TOTAL_W - STATS_DIVIDERS[0], 2);
+    gold(Border::Top, x + STATS_DIVIDERS[0], y + t + 14, STATS_TOTAL_W - STATS_DIVIDERS[0], 2);
+    gold(Border::Left, x + STATS_DIVIDERS[0], y + t, 2, 16); /* left of Update */
+    gold(Border::Left, x + STATS_DIVIDERS[4], y + t, 2, 16); /* Update | points */
+    gold(Border::Right, x + STATS_TOTAL_W - 2, y + t, 2, 16);
 
     if (l.skill_rows < l.skill_count) { /* the scroll bar: arrows and the track between */
         t = ui_row_top(8) - 2;
-        app().renderer->sprite_rect(FRAME, 205, 182, 15, 14, x + 205 + WIDE, y + t, 15, l.skill_rows * 14);
-        piece(205, 112, 15, 42, x + 205 + WIDE, y + t);
-        piece(205, 210, 15, 42, x + 205 + WIDE, y + t + l.skill_rows * 14 - 42);
+        ui_draw_scrollbar(x + STATS_TOTAL_W - 2, y + t, 15, ui_stats_bar_h(), ui_stats_bar_button(), true);
     }
 }
 
@@ -632,35 +808,33 @@ static void minimap_frame(void)
     int x = l.panels[UI_MINIMAP].x - 3, y = l.panels[UI_MINIMAP].y - 3, s = l.panels[UI_MINIMAP].w + 6;
 
     app().renderer->fillrect(x, y, s, s, 0);
-    app().renderer->border_rect(Border::Top, x, y, s, 2);            /* top */
-    app().renderer->border_rect(Border::Bottom, x, y + s - 2, s, 2); /* bottom */
-    app().renderer->border_rect(Border::Left, x, y, 2, s);           /* left */
-    app().renderer->border_rect(Border::Right, x + s - 2, y, 2, s);  /* right */
+    gold(Border::Top, x, y, s, 2);            /* top */
+    gold(Border::Bottom, x, y + s - 2, s, 2); /* bottom */
+    gold(Border::Left, x, y, 2, s);           /* left */
+    gold(Border::Right, x + s - 2, y, 2, s);  /* right */
 }
 
+/* the backpack's slots: a table of 35 px cells, as tall and wide as the frame's were */
 static void inventory_frame(void)
 {
     Layout &l = client().layout;
-    int gx = l.panels[UI_INV].x - 1, gy = l.panels[UI_INV].y, c, r;
+    int dividers[MAXINV], c;
 
-    for (r = 0; r < l.inv_rows; r++) {
-        app().renderer->sprite_rect(FRAME, 218, 0, 35, 35, gx, gy + r * 35, l.inv_cols * 35, 35); /* the slots */
-        piece(288, 0, 2, 35, gx + l.inv_cols * 35, gy + r * 35);                                  /* right edge */
+    for (c = 1; c < l.inv_cols && c < MAXINV; c++) {
+        dividers[c - 1] = c * 35;
     }
-    for (c = 0; c < l.inv_cols; c++) {
-        piece(218, 175, 35, 2, gx + c * 35, gy + l.inv_rows * 35); /* bottom edge */
-    }
-    piece(288, 175, 2, 2, gx + l.inv_cols * 35, gy + l.inv_rows * 35);
+    table(l.panels[UI_INV].x - 1, l.panels[UI_INV].y, l.inv_cols * 35 + 2, l.inv_rows, 35, dividers,
+          max(0, min(l.inv_cols, MAXINV) - 1));
 }
 
 /* a box of the frame's stone with its gold border */
 static void stone_box(Stone stone, int x, int y, int w, int h)
 {
-    app().renderer->stone_rect(stone, x, y, w, h);        /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
-    app().renderer->border_rect(Border::Top, x, y, w, 2); /* top */
-    app().renderer->border_rect(Border::Bottom, x, y + h - 2, w, 2); /* bottom */
-    app().renderer->border_rect(Border::Left, x, y, 2, h);           /* left */
-    app().renderer->border_rect(Border::Right, x + w - 2, y, 2, h);  /* right */
+    fill_stone(stone, x, y, w, h);            /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    gold(Border::Top, x, y, w, 2);            /* top */
+    gold(Border::Bottom, x, y + h - 2, w, 2); /* bottom */
+    gold(Border::Left, x, y, 2, h);           /* left */
+    gold(Border::Right, x + w - 2, y, 2, h);  /* right */
 }
 
 void ui_draw_box(int x, int y, int w, int h)
@@ -681,9 +855,7 @@ static void purse_frame(void)
     int x = l.panels[UI_PURSE].x, y = l.panels[UI_PURSE].y, w = l.panels[UI_PURSE].w;
 
     ui_draw_box(x, y, w, l.panels[UI_PURSE].h);
-    piece(274, 203, 29, 30, x, y + 1);                                                    /* the 1,000 gold pile */
-    piece(246, 175, 30, 30, x + w / 2, y + 1);                                            /* the 10 silver pile */
-    app().renderer->border_rect(Border::Left, x + w / 2 - 2, y, 2, l.panels[UI_PURSE].h); /* between them */
+    gold(Border::Left, x + w / 2 - 2, y, 2, l.panels[UI_PURSE].h); /* between them */
 }
 
 static void log_frame(void)
@@ -691,12 +863,12 @@ static void log_frame(void)
     Layout &l = client().layout;
     int x = l.panels[UI_LOG].x, y = l.panels[UI_LOG].y, w = l.panels[UI_LOG].w, h = l.panels[UI_LOG].h;
 
-    app().renderer->stone_rect(Stone::Red, x, y, w, h);   /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
-    app().renderer->border_rect(Border::Top, x, y, w, 2); /* top */
-    app().renderer->border_rect(Border::Bottom, x, y + h - 2, w, 2);   /* bottom */
-    app().renderer->border_rect(Border::Divider, x, y + h - 14, w, 1); /* above the input line */
-    app().renderer->border_rect(Border::Left, x, y, 2, h);             /* left */
-    app().renderer->border_rect(Border::Right, x + w - 2, y, 2, h);    /* right */
+    fill_stone(Stone::Red, x, y, w, h);         /* the stone: 3 x 2 of its 90 x 102 repeat: no seams */
+    gold(Border::Top, x, y, w, 2);              /* top */
+    gold(Border::Bottom, x, y + h - 2, w, 2);   /* bottom */
+    gold(Border::Divider, x, y + h - 14, w, 1); /* above the input line */
+    gold(Border::Left, x, y, 2, h);             /* left */
+    gold(Border::Right, x + w - 2, y, 2, h);    /* right */
 }
 
 /* the character panel: its title, the frame's two equipment columns on
@@ -705,27 +877,42 @@ static void log_frame(void)
 static void character_frame(void)
 {
     Layout &l = client().layout;
-    int x = l.panels[UI_WORN].x, y = l.panels[UI_WORN].y;
+    static const int VITALS_DIVIDERS[2] = {106, 132}; /* names | now | most */
+    static const int INFO_DIVIDERS[1] = {90};         /* names | values */
+    static const char *const caption[2][6][2] = {
+            {{"Head", 0}, {"Body", 0}, {"Neck", 0}, {"Right", "Hand"}, {"Right", "Ring"}, {"Legs", 0}},
+            {{"Back", 0}, {"Arms", 0}, {"Belt", 0}, {"Left", "Hand"}, {"Left", "Ring"}, {"Feet", 0}}};
+    static const int worn_nr[12] = {
+            WN_HEAD,  WN_CLOAK, WN_BODY,  WN_ARMS,  WN_NECK, WN_BELT,
+            WN_RHAND, WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET}; /* slot n: column n % 2, row n / 2 */
+    int x = l.panels[UI_WORN].x, y = l.panels[UI_WORN].y, c, r, k;
 
-    piece(301, 0, 37, 212, x, y);                            /* Head, Body, Neck, Right Hand, Right Ring, Legs */
-    piece(336, 0, 37, 212, x + l.panels[UI_WORN].w - 37, y); /* Back, Arms, Belt, Left Hand, Left Ring, Feet */
+    for (c = 0; c < 2; c++) { /* the equipment: a column of six slots on each side, named while empty */
+        int cx = c ? x + l.panels[UI_WORN].w - 37 : x;
+
+        table(cx, y, 37, 6, 35, nullptr, 0);
+        for (r = 0; r < 6; r++) {
+            int worn = client().world.show_look ? client().world.look.worn[worn_nr[r * 2 + c]]
+                                                : client().world.pl.worn[worn_nr[r * 2 + c]];
+
+            for (k = 0; k < 2 && !worn && caption[c][r][k]; k++) { /* a slot with something in it needs no name */
+                int lines = caption[c][r][1] ? 2 : 1;
+
+                label(cx + 2, y + r * 35 + 2, 33, 33, (k * 2 + 1 - lines) * 5, caption[c][r][k]);
+            }
+        }
+    }
     ui_draw_box(l.panels[UI_CHAR].x, y, l.panels[UI_CHAR].w, 212);
-    /* vitals: hitpoints, endurance, mana; their table is 2 narrower than the
-       values' in the frame: a slice of a row widens it, then its edge */
-    piece(0, 266, 155, 42, l.panels[UI_VITALS].x, l.panels[UI_VITALS].y);
-    piece(150, 266, 2, 42, l.panels[UI_VITALS].x + 155, l.panels[UI_VITALS].y);
-    piece(155, 266, 2, 42, l.panels[UI_VITALS].x + 157, l.panels[UI_VITALS].y);
-    /* the line under Mana (the frame's own there is faint: a row line) */
-    piece(0, 294, 155, 2, l.panels[UI_VITALS].x, l.panels[UI_VITALS].y + 42);
-    piece(150, 294, 2, 2, l.panels[UI_VITALS].x + 155, l.panels[UI_VITALS].y + 42);
-    piece(155, 294, 2, 2, l.panels[UI_VITALS].x + 157, l.panels[UI_VITALS].y + 42);
-    piece(641, 239, 159, 44, l.panels[UI_INFO].x - 1, l.panels[UI_INFO].y - 1); /* weapon, armor, experience */
+    table(l.panels[UI_VITALS].x, l.panels[UI_VITALS].y, 161, 3, 14, VITALS_DIVIDERS,
+          2); /* hitpoints, endurance, mana */
+    table(l.panels[UI_INFO].x - 1, l.panels[UI_INFO].y - 1, 161, 3, 14, INFO_DIVIDERS,
+          1); /* weapon, armor, experience */
 }
 
 /* the stone behind the world (and under the windows) */
 void ui_draw_background(void)
 {
-    app().renderer->stone_rect(Stone::Navy, 0, 0, app().renderer->width(), app().renderer->height());
+    fill_stone(Stone::Navy, 0, 0, app().renderer->width(), app().renderer->height());
 }
 
 /* a window's picture, with its title bar */
@@ -748,13 +935,16 @@ void ui_draw_window(int id)
         character_frame();
         break;
     case W_BACKPACK:
-        /* stone around the grid, so the backpack is as wide as the window */
-        ui_draw_box(w.x + 2, l.panels[UI_INV].y - 2, w.w - 4, l.inv_rows * SLOT + 6);
+        /* stone around the grid, so the backpack is as wide as the window; the purse below shares the box's bottom line */
+        ui_draw_box(w.x, l.panels[UI_INV].y - 3, w.w, l.inv_rows * SLOT + 8);
         inventory_frame();
         purse_frame();
         break;
     case W_HOTKEYS:
-        piece(606, 503, 194, 96, l.panels[UI_BUTTONS].x + 2, l.panels[UI_BUTTONS].y + 3); /* buttons */
+        ui_draw_box(l.panels[UI_HOTKEYS].x, l.panels[UI_HOTKEYS].y, l.panels[UI_HOTKEYS].w, l.panels[UI_HOTKEYS].h);
+        break;
+    case W_MENU:
+        ui_draw_box(l.panels[UI_MENU].x, l.panels[UI_MENU].y, l.panels[UI_MENU].w, l.panels[UI_MENU].h);
         break;
     case W_CHAT:
         log_frame();

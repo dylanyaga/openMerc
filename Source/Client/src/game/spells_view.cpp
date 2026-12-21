@@ -46,7 +46,8 @@ static void draw_spells(void)
         if (k / per_row * UI_SPELL_H + UI_SPELL_H > client().layout.panels[UI_SPELLS].h) {
             break; /* no room for more rows */
         }
-        x = client().layout.panels[UI_SPELLS].x + 2 + (k % per_row) * UI_SPELL_W;
+        x = client().layout.panels[UI_SPELLS].x + (client().layout.panels[UI_SPELLS].w - per_row * UI_SPELL_W) / 2 +
+            (k % per_row) * UI_SPELL_W; /* the icons centred in the box */
         y = client().layout.panels[UI_SPELLS].y + 2 + (k / per_row) * UI_SPELL_H;
         k++;
         /* the icon fades as the time runs out, the time stands under it (none for a spell that stays) */

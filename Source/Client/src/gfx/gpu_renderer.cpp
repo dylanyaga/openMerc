@@ -339,7 +339,7 @@ const GpuRenderer::Sprite *GpuRenderer::sprite(int nr)
 }
 
 /* sp's texture from the PNG at path, once (a missing file is not looked for again) */
-const GpuRenderer::Sprite *GpuRenderer::load_sprite(Sprite &sp, const char *path)
+const GpuRenderer::Sprite *GpuRenderer::load_sprite(Sprite &sp, const char *path, bool grey)
 {
     SDL_Surface *s, *c;
 
@@ -378,6 +378,13 @@ const GpuRenderer::Sprite *GpuRenderer::load_sprite(Sprite &sp, const char *path
             }
             if (n) {
                 sp.avg = rgb((int)(r / n), (int)(g / n), (int)(b / n));
+            }
+            if (grey) { /* only the shading: the brightest channel of each pixel, in all three */
+                for (size_t i = 0; i < (size_t)sp.w * sp.h; i++) {
+                    unsigned char m = max(flat[i * 4], max(flat[i * 4 + 1], flat[i * 4 + 2]));
+
+                    flat[i * 4] = flat[i * 4 + 1] = flat[i * 4 + 2] = m;
+                }
             }
             upload_pixels(device, sp.texture, flat, sp.w, sp.h, swapchain_is_bgra(device, window));
             free(flat);
@@ -657,6 +664,32 @@ void GpuRenderer::put_char(int xpos, int ypos, char font, int c)
         return;
     }
     sprite_part(sprite(700 + font), (c - 32) * 6, 1, 6, 9, (float)xpos, (float)ypos, 6, 9, 0xFFFFFF);
+}
+
+/* the fonts again, in a style: a quad of the glyph, as big as asked, tinted and made see-through */
+void GpuRenderer::styled_char(int xpos, int ypos, int font, int c, const TextStyle &style)
+{
+    const Sprite *sp;
+    int scale = style.scale < 1 ? 1 : min(style.scale, 8), alpha = max(0, min(255, style.alpha));
+
+    if (c < 32 || c > 127 || font < 0 || font > 3 || !alpha) {
+        return;
+    }
+    if (style.color == COL_FONT) {
+        sp = sprite(700 + font);
+    } else {
+        char path[256 + 32];
+
+        snprintf(path, sizeof(path), "%sgfx32/%05d.png", app().data_dir, 700 + font);
+        sp = load_sprite(font_grey[font], path, true);
+    }
+    if (!sp) {
+        return;
+    }
+    const float u0 = (float)((c - 32) * 6) / (float)sp->w, u1 = (float)((c - 32) * 6 + 6) / (float)sp->w;
+
+    quad(sp->texture, (float)xpos, (float)ypos, (float)(6 * scale), (float)(9 * scale), u0, 1.0f / (float)sp->h, u1,
+         10.0f / (float)sp->h, style.color == COL_FONT ? 0xFFFFFF : style.color, alpha);
 }
 
 void GpuRenderer::gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)

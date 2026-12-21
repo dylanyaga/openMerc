@@ -55,6 +55,7 @@ class SoftwareRenderer final : public Renderer {
     void put_char(int xpos, int ypos, char font, int c) override;
     void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
     void puttext(int x, int y, int font, const char *text) override;
+    void styled_char(int x, int y, int font, int c, const TextStyle &style) override;
     int width(void) override;
     int height(void) override;
     void cycle_gamma(void) override;

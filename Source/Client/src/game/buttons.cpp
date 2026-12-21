@@ -25,20 +25,21 @@
 #include "platform/sound.h"
 
 /*
- * The buttons: the speed and option buttons, the exit button, the twelve
- * user buttons (F5.. with Shift) and the four scroll arrows. Each is a row of
- * Buttons: where it is (inside UI_BUTTONS; the arrows are hit-tested with
- * their panels), which part of the box is highlighted, what a right click
- * explains and what a click does.
+ * The buttons: in the Menu the window buttons, the speed and option buttons and the exit button; in the Hotkeys
+ * the twelve user buttons (F1.. with Shift); and the four scroll arrows. Each of the Menu's is a row of Buttons:
+ * where it is (inside UI_MENU), which part of the box is highlighted, what a right click explains and what a click
+ * does. The hotkeys' places follow the window's columns (ui_hotkey_rect), the arrows are hit-tested with their
+ * panels.
  */
 struct Button {
-    int nr;
-    int x, y;                /* top left inside UI_BUTTONS, x = -1: hit-tested by trans_button */
-    int sub;                 /* the highlighted part (HL_BUTTONBOX), -1 none */
+    MenuButton at;           /* nr, and the Menu cell and label (col -1: not drawn in the Menu) */
     const char *help;        /* what a right click says, null = nothing */
     void (*command)(int nr); /* what a click does, null = nothing */
     void (*explain)(int nr); /* a right click's own code (instead of help) */
 };
+
+#define BTN_HOTKEY 16                /* the user buttons 16..27 (Shift-F1..F12) */
+#define BTN_WINDOW UI_MENU_WINDOW_NR /* the Menu's window buttons, one per window but the Menu */
 
 static void cmd_fast(int)
 {
@@ -58,12 +59,6 @@ static void cmd_slow(int)
 static void cmd_health(int)
 {
     client().settings.pdata.show_proz = 1 - client().settings.pdata.show_proz;
-}
-
-static void cmd_alpha(int)
-{
-    client().settings.do_alpha = 1 - client().settings.do_alpha;
-    app().renderer->invalidate_alpha();
 }
 
 static void cmd_hide(int)
@@ -115,7 +110,7 @@ static void cmd_user_button(int nr)
 {
     int sk;
 
-    if ((sk = client().settings.pdata.xbutton[nr - 16].skill_nr) != -1) {
+    if ((sk = client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr) != -1) {
         client().commands.skill(sk, client().input.selected_char, 1);
     } else {
         xlog(1, "This button is unassigned. Right click on a skill/spell, then right click on the button to assign "
@@ -127,17 +122,18 @@ static void cmd_user_button(int nr)
 static void help_user_button(int nr)
 {
     if (client().input.last_skill != -1) {
-        if (sorted_skill(client().input.last_skill).nr == client().settings.pdata.xbutton[nr - 16].skill_nr) {
-            client().settings.pdata.xbutton[nr - 16].skill_nr = -1;
-            strcpy(client().settings.pdata.xbutton[nr - 16].name, "-");
-            xlog(1, "Shift-F%d, now unassigned.", nr - 15);
+        if (sorted_skill(client().input.last_skill).nr == client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr) {
+            client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr = -1;
+            strcpy(client().settings.pdata.xbutton[nr - BTN_HOTKEY].name, "-");
+            xlog(1, "Shift-F%d, now unassigned.", nr - BTN_HOTKEY + 1);
         } else {
-            client().settings.pdata.xbutton[nr - 16].skill_nr = sorted_skill(client().input.last_skill).nr;
+            client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr = sorted_skill(client().input.last_skill).nr;
 
-            xlog(1, "Shift-F%d, now %s.", nr - 15, sorted_skill(client().input.last_skill).name);
+            xlog(1, "Shift-F%d, now %s.", nr - BTN_HOTKEY + 1, sorted_skill(client().input.last_skill).name);
             /* the first 7 letters, zero-padded to the end (as strncpy did) */
-            memset(client().settings.pdata.xbutton[nr - 16].name, 0, sizeof(client().settings.pdata.xbutton[0].name));
-            memcpy(client().settings.pdata.xbutton[nr - 16].name, sorted_skill(client().input.last_skill).name,
+            memset(client().settings.pdata.xbutton[nr - BTN_HOTKEY].name, 0,
+                   sizeof(client().settings.pdata.xbutton[0].name));
+            memcpy(client().settings.pdata.xbutton[nr - BTN_HOTKEY].name, sorted_skill(client().input.last_skill).name,
                    min(strlen(sorted_skill(client().input.last_skill).name),
                        sizeof(client().settings.pdata.xbutton[0].name) - 1));
         }
@@ -146,54 +142,75 @@ static void help_user_button(int nr)
     }
 }
 
-/* in the order they are looked for under the mouse (the arrows are not looked for here) */
+/* a window button of the Menu: opens the window or closes it */
+static void cmd_toggle_window(int nr)
+{
+    const int id = nr - BTN_WINDOW;
+
+    ui_set_closed(id, !client().layout.windows[id].closed);
+}
+
+static void help_window_button(int nr)
+{
+    xlog(1, "Open or close the %s window.", ui_window_info[nr - BTN_WINDOW].title);
+}
+
+/* the Menu's buttons in the order they are looked for under the mouse, then the arrows (not in the Menu): the
+   window buttons first (cells 0..6 of the first two rows), the speed and option buttons below them */
 static const Button buttons[] = {
-        {0, 0, 52, 0,
-         "F1/FAST: Makes you move faster, but takes a lot more endurance. You will also be seen more easily.", cmd_fast,
+        {{BTN_WINDOW + 0, 0, 0, "Stats"}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 1, 1, 0, "Map"}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 2, 2, 0, "Spells"}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 3, 3, 0, "Char"}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 4, 0, 1, "Pack"}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 5, 1, 1, "Hotkeys"}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 6, 2, 1, "Chat"}, nullptr, cmd_toggle_window, help_window_button},
+        {{0, 0, 2, "Fast"},
+         "F1/FAST: Makes you move faster, but takes a lot more endurance. You will also be seen more easily.",
+         cmd_fast,
          nullptr},
-        {1, 49, 52, 1, "F2/NORMAL: Move at normal speed. Takes no endurance when not fighting.", cmd_normal, nullptr},
-        {2, 98, 52, 2,
+        {{1, 1, 2, "Normal"},
+         "F2/NORMAL: Move at normal speed. Takes no endurance when not fighting.",
+         cmd_normal,
+         nullptr},
+        {{2, 2, 2, "Slow"},
          "F3/SLOW: Makes you move slower. You regain endurance while not fighting. Decreases chances of being seen.",
-         cmd_slow, nullptr},
-        {3, 147, 52, 3, "F4/HEALTH: Toggle whether the current health of all characters is displayed.", cmd_health,
+         cmd_slow,
          nullptr},
-        {4, 0, 68, 4, nullptr, cmd_alpha, nullptr},
-        {5, 49, 68, 5, "F6/HIDE: Toggle whether walls and other high objects are displayed.", cmd_hide, nullptr},
-        {6, 98, 68, 6, "F7/NAMES: Toggle whether the name of all characters is displayed.", cmd_names, nullptr},
-        {7, 147, 68, 7, nullptr, nullptr, nullptr},
-        {8, 0, 84, 8, nullptr, nullptr, nullptr},
-        {9, 49, 84, 9, nullptr, nullptr, nullptr},
-        {10, 98, 84, 10, nullptr, nullptr, nullptr},
-        {11, 147, 84, 11, "F12/EXIT: Leave the game. Will cost you 50% health and 10% gold.", cmd_exit_game, nullptr},
-        {16, 0, 4, 0, nullptr, cmd_user_button, help_user_button},
-        {17, 49, 4, 1, nullptr, cmd_user_button, help_user_button},
-        {18, 98, 4, 2, nullptr, cmd_user_button, help_user_button},
-        {19, 147, 4, 3, nullptr, cmd_user_button, help_user_button},
-        {20, 0, 19, 4, nullptr, cmd_user_button, help_user_button},
-        {21, 49, 19, 5, nullptr, cmd_user_button, help_user_button},
-        {22, 98, 19, 6, nullptr, cmd_user_button, help_user_button},
-        {23, 147, 19, 7, nullptr, cmd_user_button, help_user_button},
-        {24, 0, 34, 8, nullptr, cmd_user_button, help_user_button},
-        {25, 49, 34, 9, nullptr, cmd_user_button, help_user_button},
-        {26, 98, 34, 10, nullptr, cmd_user_button, help_user_button},
-        {27, 147, 34, 11, nullptr, cmd_user_button, help_user_button},
-        {12, -1, -1, -1, "Scroll inventory contents up.", cmd_inv_up, nullptr},
-        {13, -1, -1, -1, "Scroll inventory contents down", cmd_inv_down, nullptr},
-        {14, -1, -1, -1, "Scroll skill list up", cmd_skills_up, nullptr},
-        {15, -1, -1, -1, "Scroll skill list down", cmd_skills_down, nullptr},
+        {{3, 3, 2, "Health"},
+         "F4/HEALTH: Toggle whether the current health of all characters is displayed.",
+         cmd_health,
+         nullptr},
+        {{5, 0, 3, "Hide"}, "F6/HIDE: Toggle whether walls and other high objects are displayed.", cmd_hide, nullptr},
+        {{6, 1, 3, "Names"}, "F7/NAMES: Toggle whether the name of all characters is displayed.", cmd_names, nullptr},
+        {{11, 3, 3, "Exit"},
+         "F12/EXIT: Leave the game. Will cost you 50% health and 10% gold.",
+         cmd_exit_game,
+         nullptr},
+        {{12, -1, -1, nullptr}, "Scroll inventory contents up.", cmd_inv_up, nullptr},
+        {{13, -1, -1, nullptr}, "Scroll inventory contents down", cmd_inv_down, nullptr},
+        {{14, -1, -1, nullptr}, "Scroll skill list up", cmd_skills_up, nullptr},
+        {{15, -1, -1, nullptr}, "Scroll skill list down", cmd_skills_down, nullptr},
 };
+
+/* the hotkeys' buttons are not in the table: their places depend on the window's columns */
+static const Button hotkey_button = {{BTN_HOTKEY, -1, -1, nullptr}, nullptr, cmd_user_button, help_user_button};
 
 static const Button *find_button(int nr)
 {
+    if (nr >= BTN_HOTKEY && nr < BTN_HOTKEY + UI_HOTKEY_COUNT) {
+        return &hotkey_button;
+    }
     for (const Button &b : buttons) {
-        if (b.nr == nr) {
+        if (b.at.nr == nr) {
             return &b;
         }
     }
     return nullptr;
 }
 
-int trans_button(int x, int y)
+/* the scroll arrows of the backpack and the skill list (12..15), -1 for none */
+static int scroll_arrow(int x, int y)
 {
     int px, py;
 
@@ -214,31 +231,58 @@ int trans_button(int x, int y)
     px = x - client().layout.panels[UI_STATS].x;
     py = y - client().layout.panels[UI_STATS].y;
     if (client().layout.skill_rows < client().layout.skill_count) {
-        py -= ui_row_top(8) - 114; /* where the skill rows start */
-        px -= client().layout.stat_wide;
-        if (px > 206 && py > 113 && px < 218 && py < 148) {
+        py -= ui_row_top(8) - 2; /* from the bar's top */
+        px -= client().layout.stat_wide + client().layout.stat_base;
+        if (px > 206 && px < 218 && py >= 2 && py < ui_stats_bar_button() - 2) {
             return 14;
         }
-        if (px > 206 && py > 78 + client().layout.skill_rows * 14 && px < 218 &&
-            py < 112 + client().layout.skill_rows * 14) {
+        if (px > 206 && px < 218 && py >= ui_stats_bar_h() - ui_stats_bar_button() + 2 && py < ui_stats_bar_h() - 2) {
             return 15;
         }
     }
+    return -1;
+}
 
-    px = x - client().layout.panels[UI_BUTTONS].x;
-    py = y - client().layout.panels[UI_BUTTONS].y;
+/* the Menu's button under the point, -1 for none */
+static int menu_button_at(int x, int y)
+{
+    if (!client().layout.panels[UI_MENU].w) {
+        return -1;
+    }
     for (const Button &b : buttons) {
-        int tx = px - b.x, ty = py - b.y;
+        if (b.at.col < 0) {
+            continue;
+        }
+        const ui_rect r = ui_menu_cell(b.at.col, b.at.row);
 
-        if (b.x >= 0 && tx >= 0 && tx <= 41 && ty >= 0 && ty <= 14) {
+        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) {
             client().input.hightlight = HL_BUTTONBOX;
-            client().input.hightlight_sub = b.sub;
+            client().input.hightlight_sub = b.at.nr;
             client().input.cursor_type = CT_NONE;
-            return b.nr;
+            return b.at.nr;
         }
     }
-
     return -1;
+}
+
+int menu_button_count(void)
+{
+    int n = 0;
+
+    for (const Button &b : buttons) {
+        n += b.at.col >= 0;
+    }
+    return n;
+}
+
+const MenuButton &menu_button(int i)
+{
+    for (const Button &b : buttons) {
+        if (b.at.col >= 0 && i-- == 0) {
+            return b.at;
+        }
+    }
+    return buttons[0].at;
 }
 
 void button_command(int nr)
@@ -264,21 +308,34 @@ void button_help(int nr)
     }
 }
 
-int mouse_buttonbox(int x, int y, int state)
+static int click_button(int nr, int state)
 {
-    int nr;
-
-    nr = trans_button(x, y);
     if (nr == -1) {
         return 0;
     }
-
     if (state == MS_LB_UP) {
         button_command(nr);
     }
     if (state == MS_RB_UP) {
         button_help(nr);
     }
-
     return 1;
+}
+
+int mouse_hotkeys(int x, int y, int state)
+{
+    int slot = ui_hotkey_at(x, y), nr = scroll_arrow(x, y);
+
+    if (nr == -1 && slot >= 0) {
+        client().input.hightlight = HL_BUTTONBOX;
+        client().input.hightlight_sub = slot;
+        client().input.cursor_type = CT_NONE;
+        nr = BTN_HOTKEY + slot;
+    }
+    return click_button(nr, state);
+}
+
+int mouse_menu(int x, int y, int state)
+{
+    return click_button(menu_button_at(x, y), state);
 }

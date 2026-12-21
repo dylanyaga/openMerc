@@ -55,6 +55,19 @@ static void draw_minimize(const struct ui_rect &r, bool minimized, bool locked)
     fill_parts(r.x, r.y, minimized ? std::span<const Part>(rolled) : std::span<const Part>(open));
 }
 
+/* the close button: a cross (two diagonals of 2x2 blocks), in the padlock's gold */
+static void draw_close(const struct ui_rect &r, bool locked)
+{
+    const color_t gold = locked ? rgb565(24, 40, 9) : rgb565(31, 63, 12);
+    Part cross[8];
+
+    for (int i = 0; i < 4; i++) {
+        cross[i] = {1 + 2 * i, 2 + 2 * i, 2, 2, gold};
+        cross[4 + i] = {1 + 2 * (3 - i), 2 + 2 * i, 2, 2, gold};
+    }
+    fill_parts(r.x, r.y + 1, cross);
+}
+
 /* three short diagonals in the corner, as a window's grip is usually drawn */
 static void draw_grip(const struct ui_rect &r)
 {
@@ -73,6 +86,9 @@ void draw_window_handles(int id)
 
     draw_padlock(ui_padlock_rect(id), w.locked);
     draw_minimize(ui_minimize_rect(id), w.minimized, w.locked);
+    if (ui_can_close(id)) {
+        draw_close(ui_close_rect(id), w.locked);
+    }
     if (!w.locked && !w.minimized && ui_window_info[id].resize != Resize::None) {
         draw_grip(ui_grip_rect(id));
     }

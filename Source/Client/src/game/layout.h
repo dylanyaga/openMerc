@@ -31,7 +31,7 @@ enum ui_panel {
     UI_CHAR,      /* portrait, name, rank, bars, spells, money */
     UI_LOG,       /* the chat/log lines and the input line */
     UI_INFO,      /* weapon value, armor value, experience */
-    UI_BUTTONS,   /* speed/option buttons and the twelve user buttons */
+    UI_HOTKEYS,   /* the twelve user buttons (skills and spells) */
     UI_MINIMAP,   /* the 128x128 map */
     UI_SHOP,      /* a shop or depot, when open */
     UI_PURSE,     /* gold and silver */
@@ -39,6 +39,7 @@ enum ui_panel {
     UI_SPELLS,    /* the active spells with their time left */
     UI_AUTOWALK,  /* the compass that starts walking in a direction */
     UI_LOGSCROLL, /* the chat's scroll bar, at its right edge */
+    UI_MENU,      /* the buttons that open and close the windows, the speed/option buttons and Exit */
     UI_PANELS
 };
 
@@ -54,8 +55,9 @@ enum ui_window {
     W_SPELLS,   /* the active spells (UI_SPELLS) */
     W_CHAR,     /* equipment, character, vitals, values (UI_WORN, UI_CHAR, UI_VITALS, UI_INFO) */
     W_BACKPACK, /* the backpack and the purse (UI_INV, UI_PURSE) */
-    W_HOTKEYS,  /* the twelve user buttons (UI_BUTTONS) */
+    W_HOTKEYS,  /* the twelve user buttons (UI_HOTKEYS) */
     W_CHAT,     /* the chat (UI_LOG, UI_LOGSCROLL) */
+    W_MENU,     /* open/close buttons, speed and option buttons, Exit (UI_MENU); never closes */
     UI_WINDOWS
 };
 
@@ -66,18 +68,20 @@ struct UiWindow {
     bool moved = false;             /* put somewhere by the player: x/y follow the corner it is anchored to */
     bool sized = false;             /* sized by the player: its size units are kept when the canvas changes */
     bool minimized = false;         /* rolled up to its title bar (its panels take no clicks and are not drawn) */
+    bool closed = false;            /* not shown at all until the Menu opens it again (it keeps its place and size) */
     int corner = 0;                 /* the canvas corner it keeps its distance to: 1 = right, 2 = bottom */
     int off_x = 0, off_y = 0;       /* the distances to that corner's edges */
 };
 
 /* what a window's grip changes: nothing, the stats' rows, the backpack's columns and rows (together at most 40
-   slots), the minimap's size in steps, the chat's width and lines */
+   slots), the minimap's size in steps, the chat's width and lines, the hotkeys' columns */
 enum class Resize {
     None,
     Rows,
     Grid,
     Steps,
-    Free
+    Free,
+    Flow /* the hotkeys: as many columns as the width holds */
 };
 
 struct UiWindowInfo {
@@ -88,12 +92,15 @@ struct UiWindowInfo {
 extern const UiWindowInfo ui_window_info[UI_WINDOWS];
 
 /* the minimap's sizes: its box is 128 * step pixels */
-#define UI_MAP_STEP   128
-#define UI_MAP_MAX    3
-#define UI_TITLE_H    22 /* a window's title bar */
-#define UI_SPELL_W    38 /* an active spell's cell: the 32 pixel icon with the time under it ("12:34" is 30 wide) */
-#define UI_SPELL_H    44
-#define UI_SPELL_ROWS 2 /* the spell panel's height in rows, whatever is active (more rows: when buffs come) */
+#define UI_MAP_STEP     128
+#define UI_MAP_MAX      3
+#define UI_TITLE_H      22 /* a window's title bar */
+#define UI_SPELL_W      38 /* an active spell's cell: the 32 pixel icon with the time under it ("12:34" is 30 wide) */
+#define UI_SPELL_H      44
+#define UI_SPELL_ROWS   2  /* the spell panel's height in rows, whatever is active (more rows: when buffs come) */
+#define UI_HOTKEY_COUNT 12 /* the user buttons */
+#define UI_HOTKEY_W     49 /* a hotkey's cell */
+#define UI_HOTKEY_H     16
 
 /* where the equipment and the character are drawn inside UI_WORN and
    UI_CHAR */
@@ -111,6 +118,8 @@ struct ui_char_geo {
 void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy);
 
 /* the autowalk square n (North, East, West, South) inside UI_AUTOWALK: the box's corners, whatever its size */
+struct TextStyle;
+void ui_text(int x, int y, int font, const TextStyle &style, const char *text); /* a line of the interface's text */
 struct ui_rect ui_walk_square(int n);
 
 #define UI_SKILLS    50  /* skill list entries (skill_order) */
@@ -121,7 +130,8 @@ struct ui_rect ui_walk_square(int n);
 struct Layout {
     struct ui_rect panels[UI_PANELS] = {};
     UiWindow windows[UI_WINDOWS] = {};
-    int stack[UI_WINDOWS] = {W_STATS, W_MAP, W_CHAT, W_HOTKEYS, W_BACKPACK, W_CHAR, W_SPELLS}; /* back to front */
+    int stack[UI_WINDOWS] = {W_STATS, W_MAP,      W_CHAT, W_HOTKEYS,
+                             W_MENU,  W_BACKPACK, W_CHAR, W_SPELLS}; /* back to front */
     int canvas_w = 0, canvas_h = 0;
     int map_size = 2 * UI_MAP_STEP; /* the minimap's box in pixels */
     /* a window being moved (1) or resized (2) by the mouse: its place when the button went down */
@@ -144,8 +154,10 @@ struct Layout {
     int inv_cols = 0, inv_rows = 0;  /* backpack slots shown (of 40) */
     int log_lines = 0, log_cols = 0; /* chat lines shown, characters per line */
     int map_iso_zoom = 2;            /* the minimap (isometric): the tile's height in pixels; the wheel changes it */
+    int hotkey_cols = 4;             /* the hotkeys' columns (1..UI_HOTKEY_COUNT); the window's width sets it */
 
     struct ui_char_geo cg = {};
+    int stat_base = 0; /* the tables have a cell this wide for the base value (after the total) */
     int stat_wide = 0; /* the tables are this much wider (in the cost column) */
 
     /* the world's area */
@@ -170,6 +182,8 @@ void ui_place_window(int id);
 int ui_window_at(int x, int y);
 int ui_window_of(int panel);
 void ui_raise(int id);
+/* closes or reopens a window (the Menu never closes); a reopened one comes to the front */
+void ui_set_closed(int id, bool closed);
 /* back to its default place and size */
 void ui_reset_window(int id);
 /* keeps the window's distance to the nearest canvas corner (for when the canvas changes) */
@@ -178,7 +192,17 @@ void ui_anchor(int id);
 void ui_resize_to(int id, int want_w, int want_h);
 /* the padlock and the grip, in canvas pixels */
 struct ui_rect ui_padlock_rect(int id);
-struct ui_rect ui_minimize_rect(int id); /* left of the padlock */
+struct ui_rect ui_minimize_rect(int id); /* left of the close button (or of the padlock where there is none) */
+struct ui_rect ui_close_rect(int id);    /* between the minimize button and the padlock */
+bool ui_can_close(int id);               /* every window but the Menu, which brings the others back */
+/* the hotkey slot n (0..11) inside UI_HOTKEYS, and the slot at a canvas point (-1 = none) */
+struct ui_rect ui_hotkey_rect(int n);
+int ui_hotkey_at(int x, int y);
+/* the Menu's window buttons: button n (0..UI_WINDOWS-2) opens or closes window n (the Menu has none); its place
+   inside UI_MENU */
+struct ui_rect ui_menu_button_rect(int n);
+/* a Menu cell (4 columns; rows 0-1 the window buttons, rows 2-3 below them the speed and option buttons) */
+struct ui_rect ui_menu_cell(int col, int row);
 struct ui_rect ui_grip_rect(int id);
 struct ui_rect ui_title_rect(int id);
 void ui_draw_background(void); /* the stone behind the world */
@@ -194,6 +218,7 @@ float ui_next_zoom(float zoom, int dir);
 void ui_draw_box(int x, int y, int w, int h);      /* stone with a gold border, from the frame */
 void ui_draw_navy_box(int x, int y, int w, int h); /* the same on the navy stone (the item tooltip) */
 void ui_fit_skills(int learned, int spells);
+void ui_draw_scrollbar(int x, int y, int w, int h, int button_h, bool framed); /* the stats' and the chat's */
 int ui_worn_slot(int x, int y, int *tx, int *ty); /* the equipment slot at x/y (column, row), 0 = none */
 void ui_title(int x, int y, int w, const char *text);
 /* a section's title bar */
@@ -201,8 +226,10 @@ void ui_title(int x, int y, int w, const char *text);
 /* the stats panel's rows: 0-4 attributes, 5-7 hitpoints/endurance/mana,
    8.. the skill rows shown, then Update, with titled gaps before the skills
    and the spells. */
-int ui_row_top(int row); /* the row's top inside UI_STATS */
-int ui_row_at(int y);    /* the row at y inside UI_STATS, -1 between the sections */
+int ui_row_top(int row);       /* the row's top inside UI_STATS */
+int ui_stats_bar_h(void);      /* the skill list's scroll bar */
+int ui_stats_bar_button(void); /* its arrow buttons' height */
+int ui_row_at(int y);          /* the row at y inside UI_STATS, -1 between the sections */
 
 /* is (x,y) inside panel p? */
 int ui_inside(int p, int x, int y);

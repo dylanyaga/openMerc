@@ -109,7 +109,7 @@ TEST_CASE("windows: the default places are inside the canvas and a window holds 
         for (int p = 0; p < UI_PANELS; p++) {
             int id = ui_window_of(p);
             const ui_rect &r = l.panels[p];
-            if (id < 0 || !r.w || p == UI_BUTTONS) { /* the buttons' rect reaches 2 pixels past its picture */
+            if (id < 0 || !r.w || p == UI_HOTKEYS) { /* the buttons' rect reaches 2 pixels past its picture */
                 continue;
             }
             const UiWindow &w = l.windows[id];
@@ -126,7 +126,7 @@ TEST_CASE("windows: a locked window stays, an unlocked one follows its title bar
     modern();
     Layout &l = client().layout;
     ui_rect t = ui_title_rect(W_HOTKEYS);
-    int x0 = l.windows[W_HOTKEYS].x, y0 = l.windows[W_HOTKEYS].y, bx = l.panels[UI_BUTTONS].x;
+    int x0 = l.windows[W_HOTKEYS].x, y0 = l.windows[W_HOTKEYS].y, bx = l.panels[UI_HOTKEYS].x;
 
     CHECK(windows_mouse(t.x + 10, t.y + 5, MS_LB_DOWN)); /* locked: only raised */
     CHECK(windows_mouse(t.x + 60, t.y + 50, MS_MOVE) == 0);
@@ -143,7 +143,7 @@ TEST_CASE("windows: a locked window stays, an unlocked one follows its title bar
     CHECK(windows_mouse(t.x + 10 - 40, t.y + 5 - 30, MS_LB_UP));
     CHECK(l.windows[W_HOTKEYS].x == x0 - 40);
     CHECK(l.windows[W_HOTKEYS].y == y0 - 30);
-    CHECK(l.panels[UI_BUTTONS].x == bx - 40); /* the members went along */
+    CHECK(l.panels[UI_HOTKEYS].x == bx - 40); /* the members went along */
     CHECK(l.windows[W_HOTKEYS].moved);
     CHECK(l.dirty);
 
@@ -156,7 +156,7 @@ TEST_CASE("windows: a locked window stays, an unlocked one follows its title bar
     lock = ui_padlock_rect(W_HOTKEYS);
     windows_mouse(lock.x + 2, lock.y + 2, MS_RB_DOWN);
     CHECK(!l.windows[W_HOTKEYS].moved);
-    CHECK(l.windows[W_HOTKEYS].x == 1366 - 330 + 134);
+    CHECK(l.windows[W_HOTKEYS].x == 1366 - 330 - l.windows[W_HOTKEYS].w - 6); /* above the chat's right end */
 }
 
 TEST_CASE("layout: the world's diamond is centred on the canvas both ways")
@@ -221,6 +221,116 @@ TEST_CASE("windows: a right click on the padlock opens a minimized window again"
     CHECK(!l.windows[W_HOTKEYS].minimized);
 }
 
+TEST_CASE("windows: the close button hides a window, keeps its place and size, and the Menu has none")
+{
+    for (int id = 0; id < UI_WINDOWS; id++) {
+        modern();
+        Layout &l = client().layout;
+        const UiWindow before = l.windows[id];
+        const ui_rect lock = ui_padlock_rect(id), mini = ui_minimize_rect(id), close = ui_close_rect(id);
+
+        if (id == W_MENU) {
+            CHECK(!ui_can_close(id));
+            CHECK(mini.x + mini.w <= lock.x); /* the minimize button takes the close button's place */
+            CHECK(windows_mouse(mini.x + 2, mini.y + 2, MS_LB_DOWN));
+            CHECK(!l.windows[id].closed);
+            ui_set_closed(id, true); /* refused */
+            CHECK(!l.windows[id].closed);
+            continue;
+        }
+        CHECK(ui_can_close(id));
+        CHECK(mini.x + mini.w <= close.x);
+        CHECK(close.x + close.w <= lock.x);
+        CHECK(windows_mouse(close.x + 2, close.y + 2, MS_LB_DOWN));
+        CHECK(l.windows[id].closed);
+        CHECK(l.dirty);
+        CHECK(l.windows[id].x == before.x);
+        CHECK(l.windows[id].y == before.y);
+        CHECK(l.windows[id].w == before.w);
+        CHECK(l.windows[id].h == before.h);
+        for (int p = 0; p < UI_PANELS; p++) {
+            if (ui_window_of(p) == id) {
+                CHECK(l.panels[p].w == 0);
+            }
+        }
+        CHECK(ui_window_at(before.x + 3, before.y + 3) != id);
+    }
+}
+
+TEST_CASE("windows: the Menu's buttons close and reopen every other window, keeping a rolled-up one rolled up")
+{
+    modern();
+    Layout &l = client().layout;
+
+    for (int id = 0; id < UI_WINDOWS - 1; id++) {
+        const ui_rect r = ui_menu_button_rect(id);
+        const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+
+        CHECK(r.x >= l.panels[UI_MENU].x);
+        CHECK(r.x + r.w <= l.panels[UI_MENU].x + l.panels[UI_MENU].w);
+        CHECK(r.y + r.h <= l.panels[UI_MENU].y + l.panels[UI_MENU].h);
+        for (int other = 0; other < id; other++) {
+            const ui_rect o = ui_menu_button_rect(other);
+            const bool apart = o.x + o.w <= r.x || r.x + r.w <= o.x || o.y + o.h <= r.y || r.y + r.h <= o.y;
+            CHECK(apart);
+        }
+        l.windows[id].minimized = (id % 2) == 1;
+        ui_place_window(id);
+        CHECK(mouse_menu(cx, cy, MS_LB_UP));
+        CHECK(l.windows[id].closed);
+        CHECK(l.windows[id].minimized == ((id % 2) == 1));
+        CHECK(mouse_menu(cx, cy, MS_LB_UP));
+        CHECK(!l.windows[id].closed);
+        CHECK(l.windows[id].minimized == ((id % 2) == 1));
+        CHECK(l.stack[UI_WINDOWS - 1] == id); /* reopened: in front */
+        CHECK(l.windows[id].moved);           /* and it keeps this place from now on */
+    }
+    CHECK(!mouse_menu(l.panels[UI_MENU].x - 3, l.panels[UI_MENU].y - 3,
+                      MS_LB_UP)); /* beside the buttons: not the Menu's */
+}
+
+TEST_CASE("windows: the hotkeys flow into as many columns as the window is wide")
+{
+    modern();
+    Layout &l = client().layout;
+
+    for (int want = 40; want <= 700; want += 7) {
+        const int cols = max(1, min(UI_HOTKEY_COUNT, (want - 7) / UI_HOTKEY_W));
+        const UiWindow &w = l.windows[W_HOTKEYS];
+
+        ui_resize_to(W_HOTKEYS, want, 100);
+        CHECK(l.hotkey_cols == cols);
+        CHECK(w.sized);
+        const ui_rect &p = l.panels[UI_HOTKEYS];
+        CHECK(p.x >= w.x);
+        CHECK(p.x + p.w <= w.x + w.w);
+        CHECK(p.y + p.h <= w.y + w.h);
+        CHECK(p.w == w.w); /* the button area is as wide as the title bar */
+        CHECK(p.h == ((UI_HOTKEY_COUNT + cols - 1) / cols) * UI_HOTKEY_H + 6);
+        const ui_rect first = ui_hotkey_rect(0), last = ui_hotkey_rect(cols - 1);
+        CHECK(first.x - p.x == p.x + p.w - (last.x + last.w)); /* the same stone either side of the slots */
+        CHECK(first.x - p.x >= 6);                             /* at least a border and the gap between two slots */
+        for (int n = 0; n < UI_HOTKEY_COUNT; n++) {
+            const ui_rect r = ui_hotkey_rect(n);
+
+            CHECK(r.x >= p.x);
+            CHECK(r.y >= p.y);
+            CHECK(r.x + r.w <= p.x + p.w);
+            CHECK(r.y + r.h <= p.y + p.h);
+            CHECK(ui_hotkey_at(r.x + 1, r.y + 1) == n);
+            CHECK(ui_hotkey_at(r.x + r.w - 1, r.y + r.h - 1) == n);
+            CHECK(mouse_hotkeys(r.x + 3, r.y + 3, MS_MOVE) == 1);
+        }
+        CHECK(ui_hotkey_at(p.x - 1, p.y - 1) == -1);
+    }
+    ui_resize_to(W_HOTKEYS, 10000, 100); /* one row */
+    CHECK(l.hotkey_cols == UI_HOTKEY_COUNT);
+    CHECK(l.panels[UI_HOTKEYS].h == UI_HOTKEY_H + 6);
+    ui_resize_to(W_HOTKEYS, 1, 100); /* a stack */
+    CHECK(l.hotkey_cols == 1);
+    CHECK(l.panels[UI_HOTKEYS].h == UI_HOTKEY_COUNT * UI_HOTKEY_H + 6);
+}
+
 TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a damaged file means the defaults")
 {
     char dir[] = "/tmp/merc-layout.XXXXXX";
@@ -240,6 +350,9 @@ TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a d
     l.windows[W_MAP].locked = false;
     ui_resize_to(W_BACKPACK, 400, 300);
     l.windows[W_SPELLS].minimized = true;
+    l.windows[W_CHAR].closed = true;
+    l.windows[W_MENU].closed = true; /* the Menu never closes */
+    ui_resize_to(W_HOTKEYS, 7 * UI_HOTKEY_W + 7, 100);
     save_windows();
 
     Layout saved = l;
@@ -256,6 +369,11 @@ TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a d
     CHECK(l.windows[W_SPELLS].minimized);
     CHECK(l.windows[W_SPELLS].h == UI_TITLE_H);
     CHECK(!l.windows[W_CHAT].minimized);
+    CHECK(l.windows[W_CHAR].closed);
+    CHECK(l.panels[UI_WORN].w == 0);
+    CHECK(!l.windows[W_SPELLS].closed);
+    CHECK(!l.windows[W_MENU].closed);
+    CHECK(l.hotkey_cols == 7);
     CHECK(l.inv_cols == saved.inv_cols);
     CHECK(l.inv_rows == saved.inv_rows);
     CHECK(l.stack[UI_WINDOWS - 1] == W_STATS);
@@ -272,6 +390,20 @@ TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a d
     load_windows();
     layout_modern(1920, 1080);
     CHECK(!l.windows[W_SPELLS].minimized);
+    CHECK(!l.windows[W_SPELLS].closed);
+    CHECK(l.hotkey_cols == 4);
+
+    /* a file from before the closed column: ten numbers, every window shown */
+    old9 = fopen("layout.toml", "wb");
+    REQUIRE(old9 != nullptr);
+    fputs("windows = [[\"spells\", 0, 0, 0, 0, 0, 0, 0, 1, 1], [\"hotkeys\", 0, 0, 0, 0, 1, 0, 0, 1, 0]]\n", old9);
+    fclose(old9);
+    client().layout = Layout{};
+    load_windows();
+    layout_modern(1920, 1080);
+    CHECK(l.windows[W_SPELLS].minimized);
+    CHECK(!l.windows[W_SPELLS].closed);
+    CHECK(l.hotkey_cols == 4); /* a stored 0 means the default */
 
     /* a damaged file, and a row for a window nobody knows */
     FILE *f = fopen("layout.toml", "wb");
@@ -334,14 +466,67 @@ TEST_CASE("layout: the skill list is as wide as its scroll bar needs")
     int cap = l.skill_cap;
     REQUIRE(cap > 5);
     ui_fit_skills(cap, 0);
-    CHECK(l.panels[UI_STATS].w == 207 + 55);
+    CHECK(l.panels[UI_STATS].w == 207 + 55 + 36);
     ui_fit_skills(cap + 1, 0);
     CHECK(l.skill_rows == cap);
-    CHECK(l.panels[UI_STATS].w == 207 + 55 + 12);
+    CHECK(l.panels[UI_STATS].w == 207 + 55 + 36 + 13);
     ui_fit_skills(3, 1);
     CHECK(l.skills_learned == 2);
     CHECK(l.skill_rows == 3);
     CHECK(l.panels[UI_STATS].h == ui_row_top(11) + 14);
+}
+
+namespace {
+struct StyleRecorder : NullRenderer {
+    std::vector<std::vector<int>> glyphs; /* x, y, font, char, colour, scale, alpha */
+    void styled_char(int x, int y, int font, int c, const TextStyle &st) override
+    {
+        glyphs.push_back({x, y, font, c, (int)st.color, st.scale, st.alpha});
+    }
+};
+} // namespace
+
+TEST_CASE("text style: a line steps by the glyph width times the scale, and the default is the font's own look")
+{
+    StyleRecorder r;
+    TextStyle plain, big;
+
+    big.color = rgb(10, 20, 30);
+    big.scale = 3;
+    big.alpha = 100;
+    r.styled_text(5, 7, 1, plain, "ab");
+    r.xstyled_text(50, 60, 2, big, "%d.%s", 4, "z");
+    REQUIRE(r.glyphs.size() == 5);
+    CHECK(r.glyphs[0] == std::vector<int>{5, 7, 1, 'a', (int)COL_FONT, 1, 255});
+    CHECK(r.glyphs[1][0] == 11);
+    CHECK(r.glyphs[2] == std::vector<int>{50, 60, 2, '4', (int)rgb(10, 20, 30), 3, 100});
+    CHECK(r.glyphs[3][0] == 68); /* 50 + 6 * 3 */
+    CHECK(r.glyphs[4][0] == 86);
+    CHECK(r.glyphs[4][3] == 'z');
+    TextStyle zero;
+    zero.scale = 0; /* never a zero step: the glyphs would pile up */
+    r.glyphs.clear();
+    r.styled_text(0, 0, 1, zero, "ab");
+    CHECK(r.glyphs[1][0] == 6);
+}
+
+TEST_CASE("layout: the skill list's scroll bar is as tall as its tables, at every height")
+{
+    modern();
+    Layout &l = client().layout;
+
+    for (int rows = 4; rows <= 20; rows++) {
+        ui_fit_skills(rows + 3, 3);
+        l.skill_rows = rows;
+        ui_place_window(W_STATS);
+        int h = ui_stats_bar_h(), b = ui_stats_bar_button();
+
+        CHECK(h == ui_row_top(8 + rows) - ui_row_top(8) + 2);
+        CHECK(l.panels[UI_STATS].y + ui_row_top(8) - 2 + h <= l.panels[UI_STATS].y + l.panels[UI_STATS].h);
+        CHECK(b >= 20);
+        CHECK(b <= 36);
+        CHECK(h - 2 * b - 13 >= 0); /* the slider has a track to travel */
+    }
 }
 
 TEST_CASE("layout: the right column's panels, and the spells' rows move it down")

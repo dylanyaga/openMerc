@@ -87,6 +87,8 @@ class NullRenderer : public Renderer {
     {}
     void puttext(int, int, int, const char *) override
     {}
+    void styled_char(int, int, int, int, const TextStyle &) override
+    {}
     int width(void) override
     {
         return 800;

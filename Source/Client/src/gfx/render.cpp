@@ -887,6 +887,72 @@ void SoftwareRenderer::put_char(int xpos, int ypos, char font, int c)
     return;
 }
 
+/* put_char in a style (TextStyle): each dot of the glyph is scale x scale pixels, in the font's colour or the
+   glyph's shading (its brightest channel) in the chosen one, blended over what is there by alpha */
+void SoftwareRenderer::styled_char(int xpos, int ypos, int font, int c, const TextStyle &style)
+{
+    unsigned short *fptr, *tptr;
+    int x, y, sx, sy, nr, scale = style.scale < 1 ? 1 : min(style.scale, 8), alpha = max(0, min(255, style.alpha));
+
+    if (c < 32 || c > 127 || font < 0 || font > 3 || !alpha) {
+        return;
+    }
+    c -= 32;
+    nr = 700 + font;
+    if (!cache.sprtab[nr].image) {
+        cache.render_load_sprite(nr);
+    }
+    if (!cache.sprtab[nr].image) {
+        return;
+    }
+    tptr = render_get_ptr(sur2);
+    if (!tptr) {
+        return;
+    }
+    fptr = cache.sprtab[nr].image + c * 6 + 576;
+    cache.sprtab[nr].ticker = current_tick;
+
+    for (y = 0; y < 9; y++, fptr += 576 - 6) {
+        for (x = 0; x < 6; x++, fptr++) {
+            unsigned short src = *fptr;
+            int r, g, b;
+
+            if (src == cache.background) {
+                continue;
+            }
+            r = (src >> 11) & 31, g = (src >> 5) & 63, b = src & 31;
+            if (style.color != COL_FONT) { /* the shading, in the chosen colour (5/6/5 bits a channel) */
+                int shade = max((r * 255) / 31, max((g * 255) / 63, (b * 255) / 31));
+
+                r = ((int)((style.color >> 16) & 255) * shade / 255) >> 3;
+                g = ((int)((style.color >> 8) & 255) * shade / 255) >> 2;
+                b = ((int)(style.color & 255) * shade / 255) >> 3;
+            }
+            for (sy = 0; sy < scale; sy++) {
+                for (sx = 0; sx < scale; sx++) {
+                    int dx = xpos + x * scale + sx, dy = ypos + y * scale + sy;
+                    unsigned short *d;
+
+                    if (dx < 0 || dy < 0 || dx >= MAXX || dy >= MAXY) {
+                        continue;
+                    }
+                    d = tptr + dx + dy * MAXX;
+                    if (alpha < 255) {
+                        int dr = (*d >> 11) & 31, dg = (*d >> 5) & 63, db = *d & 31;
+
+                        *d = (unsigned short)((((dr * (255 - alpha) + r * alpha) / 255) << 11) |
+                                              (((dg * (255 - alpha) + g * alpha) / 255) << 5) |
+                                              ((db * (255 - alpha) + b * alpha) / 255));
+                    } else {
+                        *d = (unsigned short)((r << 11) | (g << 5) | b);
+                    }
+                }
+            }
+        }
+    }
+    render_release_ptr(sur2);
+}
+
 void SoftwareRenderer::puttext(int x, int y, int font, const char *text)
 {
     while (*text) {

@@ -23,22 +23,30 @@
 
 #define GOLD_COL rgb565(25, 40, 8) /* the frame's gold lines */
 
+/* a pile of coins: the game's own picture of the gold and of the silver that lie on the ground (sprites 40 and 38:
+   32 x 32 with a 16 x 8 pile in the middle), as it is, with the pile 10 in from x and centred up and down in the
+   purse's 32 */
+static void pile(int nr, int x, int y)
+{
+    app().renderer->copyspritex(nr, x + 2, y - 3, 0);
+}
+
 /* the table */
 static void draw_table(void)
 {
-    int x = client().layout.panels[UI_PURSE].x, y = client().layout.panels[UI_PURSE].y;
+    int x = client().layout.panels[UI_PURSE].x, y = client().layout.panels[UI_PURSE].y,
+        w = client().layout.panels[UI_PURSE].w;
+    bool row = w > 2 * client().layout.panels[UI_PURSE].h; /* one row: gold, then silver */
 
-    if (!client().layout.panels[UI_PURSE].w) {
+    if (!w) {
         return;
     }
-    if (client().layout.panels[UI_PURSE].w > 2 * client().layout.panels[UI_PURSE].h) { /* one row: gold, then silver */
-        app().renderer->xputtext(x + 34, y + 11, 1, "Gold %7d", client().world.pl.gold / 100);
-        app().renderer->xputtext(x + client().layout.panels[UI_PURSE].w / 2 + 34, y + 11, 1, "Silver %3d",
-                                 client().world.pl.gold % 100);
-        return;
-    }
-    app().renderer->xputtext(x + 36, y + 10, 1, "Gold   %7d", client().world.pl.gold / 100);
-    app().renderer->xputtext(x + 36, y + 40, 1, "Silver %7d", client().world.pl.gold % 100);
+    pile(40, x, y);         /* the gold */
+    pile(38, x + w / 2, y); /* the silver */
+    app().renderer->xputtext(row ? x + 34 : x + 36, row ? y + 11 : y + 10, 1, "Gold %*d", row ? 7 : 9,
+                             client().world.pl.gold / 100);
+    app().renderer->xputtext(row ? x + w / 2 + 34 : x + 36, row ? y + 11 : y + 40, 1, "Silver %*d", row ? 3 : 7,
+                             client().world.pl.gold % 100);
 }
 
 static int table_mouse(int x, int y, int state)

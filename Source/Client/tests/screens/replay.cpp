@@ -659,10 +659,10 @@ class ReplaySocket final : public Socket {
 static int panel_pos(const char *name, int *x, int *y)
 {
     /* in enum ui_panel's order (layout.h) */
-    static const char *names[UI_PANELS] = {"stats",  "vitals", "inv",      "money",    "worn", "char",
-                                           "log",    "info",   "buttons",  "minimap",  "shop", "purse",
-                                           "dialog", "spells", "autowalk", "logscroll"};
-    static_assert(UI_PANELS == 16 && UI_VITALS == 1 && UI_SHOP == 10 && UI_LOGSCROLL == 15,
+    static const char *names[UI_PANELS] = {"stats",  "vitals", "inv",      "money",     "worn", "char",
+                                           "log",    "info",   "hotkeys",  "minimap",   "shop", "purse",
+                                           "dialog", "spells", "autowalk", "logscroll", "menu"};
+    static_assert(UI_PANELS == 17 && UI_VITALS == 1 && UI_SHOP == 10 && UI_LOGSCROLL == 15 && UI_MENU == 16,
                   "names[] follows enum ui_panel");
     int p;
 

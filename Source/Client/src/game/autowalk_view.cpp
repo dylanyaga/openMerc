@@ -20,6 +20,13 @@
 #include "game/autowalk.h"
 #include "app/client_root.h"
 
+static const color_t GOLD = rgb(186, 165, 62); /* the gold of the title bars' buttons, a little lighter */
+
+static void block(int x, int y, int w, int h, color_t col)
+{
+    app().renderer->fillrect(x, y, w, h, col);
+}
+
 /* the point of an arrow (a filled triangle) in the frame's gold, in the
    middle of square n, pointing out of it along the view's diagonal (2
    across, 1 up or down); worked out for top right, mirrored for the rest */
@@ -39,24 +46,24 @@ static void arrow(int n, int cx, int cy, color_t col)
             long d3 = (long)(px - bx) * (ay - by) - (long)(ax - bx) * (py - by);
 
             if ((d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0)) {
-                app().renderer->fillrect(cx + x * fx, cy + y * fy, 1, 1, col);
+                block(cx + x * fx, cy + y * fy, 1, 1, col);
             }
         }
     }
 }
 
-/* each direction's letter from the frame picture (sprite 1), in the box's
-   corner; its arrow (draw_autowalk) lies a step along the isometric diagonal
-   towards the middle */
+/* each direction's letter in the box's corner, in the game's font at double size; its arrow (draw_autowalk) lies
+   a step along the isometric diagonal towards the middle */
 static void letter_art(int n)
 {
-    static const struct ui_rect letter[4] = {
-            {278, 566, 14, 13}, {319, 566, 11, 13}, {276, 582, 17, 13}, {320, 583, 10, 13}};
+    static const char *const letter[4] = {"N", "E", "W", "S"};
     const struct ui_rect &p = client().layout.panels[UI_AUTOWALK];
-    const int letter_x[4] = {3, p.w - 14, 3, p.w - 13}, letter_y[4] = {3, 3, p.h - 16, p.h - 16}; /* the corners */
+    const int x0 = (n == 0 || n == 2) ? 4 : p.w - 16, y0 = n < 2 ? 4 : p.h - 22; /* the corners */
+    TextStyle style;
 
-    app().renderer->sprite_rect(1, letter[n].x, letter[n].y, letter[n].w, letter[n].h, p.x + letter_x[n],
-                                p.y + letter_y[n], letter[n].w, letter[n].h);
+    style.color = GOLD;
+    style.scale = 2;
+    ui_text(p.x + x0, p.y + y0, 1, style, letter[n]);
 }
 
 static void draw_autowalk(void)

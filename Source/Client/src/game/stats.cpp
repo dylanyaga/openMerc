@@ -29,10 +29,11 @@ int _mouse_statbox(int x, int y, int state)
 
     x -= client().layout.panels[UI_STATS].x;
     y -= client().layout.panels[UI_STATS].y;
+    x -= client().layout.stat_base; /* right of the names the columns are the frame's own */
 
     // update:
-    if (x > 109 && y > ui_row_top(8 + client().layout.skill_rows) && x < 158 + client().layout.stat_wide &&
-        y < ui_row_top(8 + client().layout.skill_rows) + 12) {
+    if (x > 109 - client().layout.stat_base && y > ui_row_top(8 + client().layout.skill_rows) &&
+        x < 158 + client().layout.stat_wide && y < ui_row_top(8 + client().layout.skill_rows) + 12) {
         client().input.hightlight = HL_STATBOX;
         client().input.hightlight_sub = 0;
         if (state == MS_RB_UP) {

@@ -68,6 +68,7 @@ class GpuRenderer final : public Renderer {
     void put_char(int xpos, int ypos, char font, int c) override;
     void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
     void puttext(int x, int y, int font, const char *text) override;
+    void styled_char(int x, int y, int font, int c, const TextStyle &style) override;
     bool can_zoom() const override
     {
         return true;
@@ -128,7 +129,8 @@ class GpuRenderer final : public Renderer {
     };
 
     const Sprite *sprite(int nr);
-    const Sprite *load_sprite(Sprite &sp, const char *path);
+    const Sprite *load_sprite(Sprite &sp, const char *path, bool grey = false);
+    Sprite font_grey[4]; /* the fonts as shading only (grey), for the text drawn in a chosen colour */
     SDL_GPUTexture *make_texture(int w, int h, SDL_GPUTextureUsageFlags usage);
     void quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
               color_t col, int alpha);

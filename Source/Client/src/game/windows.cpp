@@ -69,6 +69,10 @@ int windows_mouse(int x, int y, int state)
         l.dirty = true;
         return 1;
     }
+    if (state == MS_LB_DOWN && ui_can_close(id) && inside(ui_close_rect(id), x, y)) { /* gone until the Menu opens it */
+        ui_set_closed(id, true);
+        return 1;
+    }
     if (inside(ui_padlock_rect(id), x, y)) {
         if (state == MS_LB_DOWN) {
             w.locked = !w.locked;

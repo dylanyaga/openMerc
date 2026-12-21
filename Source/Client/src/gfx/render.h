@@ -22,6 +22,8 @@
 #define OPENMERC_RENDER_H
 
 #include <stdint.h>
+#include <stdarg.h>
+#include <stdio.h>
 
 /* a colour the game asks for: 0xRRGGBB, 8 bits a channel (opaque). The renderer
    turns it into its own pixel format. */
@@ -63,6 +65,16 @@ enum class Border {
     Left,
     Right,
     Divider
+};
+
+/* how text is drawn by styled_text: the colour (COL_FONT = the font's own), the size (a whole number: each dot of
+   the 6 x 9 glyphs becomes scale x scale) and the opacity (0 = nothing, 255 = solid). A chosen colour is the glyph's
+   shading in that colour: the font's black outline stays black. */
+constexpr color_t COL_FONT = 0x1000000;
+struct TextStyle {
+    color_t color = COL_FONT;
+    int scale = 1;
+    int alpha = 255;
 };
 
 class Renderer {
@@ -128,6 +140,26 @@ class Renderer {
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
     virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;
     virtual void puttext(int x, int y, int font, const char *text) = 0;
+    /* a glyph (and a line of them) in a style; font as for put_char */
+    virtual void styled_char(int x, int y, int font, int c, const TextStyle &style) = 0;
+    void styled_text(int x, int y, int font, const TextStyle &style, const char *text)
+    {
+        for (; *text; text++) {
+            styled_char(x, y, font, *text, style);
+            x += 6 * (style.scale < 1 ? 1 : style.scale);
+        }
+    }
+    void xstyled_text(int x, int y, int font, const TextStyle &style, const char *format, ...)
+            __attribute__((format(printf, 6, 7)))
+    {
+        va_list args;
+        char buf[1024];
+
+        va_start(args, format);
+        vsnprintf(buf, sizeof buf, format, args);
+        va_end(args);
+        styled_text(x, y, font, style, buf);
+    }
     /* the world drawn from here on is scaled by zoom about the canvas point cx,cy (until the next call; 1 = as
        is). Only the GPU renderer does it: can_zoom() says whether a renderer does. */
     virtual bool can_zoom() const

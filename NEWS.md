@@ -5,6 +5,15 @@
 * Every window has a minimize button next to its padlock: it rolls the window up to its title bar and
   back, and the game remembers which windows are rolled up.
 * The empty stone left of the Update button in the skills window is gone; the world shows through.
+* The Stats window shows two number columns, Base and Mod: Base is what your character really has (the value
+  items ask for), Mod adds what you wear and what is cast on you. The Update row and the tables are drawn
+  from the game's stone and gold lines like the rest of the interface, and so are the Character, Backpack
+  and Spells windows, the scroll bars, the compass letters and the purse.
+* Every window but the Menu has a close button between the minimize button and the padlock. The new Menu
+  window (it takes the place of the old button box) has a button for each window to bring it back, next to
+  the speed, health, hide, names and exit buttons. Pressing Enter with the Chat window closed opens it again.
+* The twelve skill and spell hotkey buttons have a window of their own. Drag its corner to make it as wide
+  or as tall as you like: the buttons flow into one row, a grid or one column.
 * A new weather effect, diamond dust: tiny ice crystals hang in the still air of a zone and glint now and
   then (with the default graphics, not the software mode). Zones list it as "dust".
 * Every spell has its own picture now (with the default graphics, not the software mode), and the old

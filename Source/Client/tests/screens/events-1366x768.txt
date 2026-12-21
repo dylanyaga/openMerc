@@ -193,6 +193,7 @@ file test.moa 533 bytes 9a8e69302252a21d
 387 send fe 04 00 6a 02 08 01
 388 sound sfx/click.wav -1000 0
 388 send fe 02 00 6a 00
+388 cursor 1
 389 sound sfx/click.wav -1000 0
 389 send fe 08 00 32 06 08 fe 03 10 82 04
 389 sound sfx/click.wav -1000 0
@@ -247,7 +248,6 @@ file test.moa 533 bytes 9a8e69302252a21d
 389 send fe 09 00 9a 01 06 08 05 10 05 18 01
 389 sound sfx/click.wav -1000 0
 389 send fe 09 00 9a 01 06 08 07 10 05 18 01
-389 cursor 1
 390 sound sfx/click.wav -1000 0
 390 send fe 07 00 9a 01 04 08 06 18 01
 390 sound sfx/click.wav -1000 0
@@ -392,67 +392,6 @@ file test.moa 533 bytes 9a8e69302252a21d
 392 send fe 09 00 9a 01 06 08 01 10 05 18 01
 392 sound sfx/click.wav -1000 0
 392 send fe 09 00 9a 01 06 08 07 10 05 18 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 1e 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 1e 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 1c 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 1c 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 02 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 02 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 05 00 ba 01 02 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 05 00 ba 01 02 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 03 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 03 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 09 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 09 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 08 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 08 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 0e 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 0e 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 11 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 ba 01 04 08 11 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 05 00 b2 01 02 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 07 00 b2 01 04 08 26 10 01
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 e9 03 10 ed 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 e9 03 10 ed 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 eb 03 10 ef 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 eb 03 10 ef 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 ee 03 10 f1 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 ee 03 10 f1 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 ee 03 10 f1 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 ee 03 10 f1 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 2a 06 08 f0 03 10 f3 03
-395 sound sfx/click.wav -1000 0
-395 send fe 08 00 4a 06 08 f0 03 10 f3 03
-395 cursor 6
 396 sound sfx/click.wav -1000 0
 396 send fe 07 00 ba 01 04 08 1c 10 01
 396 sound sfx/click.wav -1000 0
@@ -469,7 +408,6 @@ file test.moa 533 bytes 9a8e69302252a21d
 396 send fe 07 00 ba 01 04 08 0e 10 01
 396 sound sfx/click.wav -1000 0
 396 send fe 07 00 ba 01 04 08 0e 10 01
-396 cursor 1
 397 sound sfx/click.wav -1000 0
 397 send fe 07 00 ba 01 04 08 1c 10 01
 397 sound sfx/click.wav -1000 0
@@ -539,11 +477,15 @@ file test.moa 533 bytes 9a8e69302252a21d
 397 sound sfx/click.wav -1000 0
 397 send fe 04 00 7a 02 08 02
 397 sound sfx/click.wav -1000 0
-397 send fe 04 00 7a 02 08 01
+397 send fe 04 00 7a 02 08 02
 397 sound sfx/click.wav -1000 0
 397 send fe 04 00 7a 02 08 01
 397 sound sfx/click.wav -1000 0
 397 send fe 04 00 7a 02 08 01
+397 sound sfx/click.wav -1000 0
+397 send fe 04 00 7a 02 08 01
+397 sound sfx/click.wav -1000 0
+397 send fe 02 00 7a 00
 397 sound sfx/click.wav -1000 0
 397 send fe 02 00 7a 00
 397 sound sfx/click.wav -1000 0
@@ -557,11 +499,15 @@ file test.moa 533 bytes 9a8e69302252a21d
 397 sound sfx/click.wav -1000 0
 397 send fe 04 00 7a 02 08 02
 397 sound sfx/click.wav -1000 0
-397 send fe 04 00 7a 02 08 01
+397 send fe 04 00 7a 02 08 02
 397 sound sfx/click.wav -1000 0
 397 send fe 04 00 7a 02 08 01
 397 sound sfx/click.wav -1000 0
 397 send fe 04 00 7a 02 08 01
+397 sound sfx/click.wav -1000 0
+397 send fe 04 00 7a 02 08 01
+397 sound sfx/click.wav -1000 0
+397 send fe 02 00 7a 00
 397 sound sfx/click.wav -1000 0
 397 send fe 02 00 7a 00
 397 sound sfx/click.wav -1000 0

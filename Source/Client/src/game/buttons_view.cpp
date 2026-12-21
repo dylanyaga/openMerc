@@ -23,31 +23,51 @@
 #include "game/mouse.h"
 #include "app/client_root.h"
 
-static void draw_buttons(void)
+/* a button's text, centred in its box */
+static void label(const struct ui_rect &r, const char *text)
 {
-    int n;
-    if (client().world.pl.mode == 2) {
-        app().renderer->showbox(PX(UI_BUTTONS, 4), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
-    } else if (client().world.pl.mode == 1) {
-        app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
-    } else if (client().world.pl.mode == 0) {
-        app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
-    }
-    if (client().settings.pdata.show_proz) {
-        app().renderer->showbox(PX(UI_BUTTONS, 149), PY(UI_BUTTONS, 54), 45, 12, COL_RED);
-    }
-    if (client().settings.pdata.show_names) {
-        app().renderer->showbox(PX(UI_BUTTONS, 100), PY(UI_BUTTONS, 69), 45, 12, COL_RED);
-    }
-    if (client().settings.pdata.hide) {
-        app().renderer->showbox(PX(UI_BUTTONS, 52), PY(UI_BUTTONS, 69), 45, 12, COL_RED);
-    }
+    app().renderer->xputtext(r.x + (r.w - 6 * (int)strlen(text)) / 2, r.y + 3, 1, "%s", text);
+}
 
-    // display buttons
-    for (n = 0; n < 12; n++) {
-        app().renderer->xputtext(PX(UI_BUTTONS, 6 + (n % 4) * 49), PY(UI_BUTTONS, 8 + (n / 4) * 15), 1, "%s",
-                                 client().settings.pdata.xbutton[n].name);
+/* the Menu: every button drawn as a stone box with its label, red inside while it is on (a window that is open, the
+   speed in use, health, names, hide) */
+static void draw_menu(void)
+{
+    const Layout &l = client().layout;
+    const int mode = client().world.pl.mode;
+    ui_rect lit[16];
+    int n = 0;
+
+    for (int i = 0; i < menu_button_count(); i++) {
+        const MenuButton &m = menu_button(i);
+        const ui_rect r = ui_menu_cell(m.col, m.row);
+        const bool on = m.nr >= UI_MENU_WINDOW_NR ? !l.windows[m.nr - UI_MENU_WINDOW_NR].closed
+                        : m.nr <= 2               ? mode == 2 - m.nr
+                        : m.nr == 3               ? client().settings.pdata.show_proz != 0
+                        : m.nr == 5               ? client().settings.pdata.hide != 0
+                                                  : m.nr == 6 && client().settings.pdata.show_names != 0;
+
+        ui_draw_box(r.x, r.y, r.w, r.h);
+        label(r, m.label);
+        if (on) {
+            lit[n++] = {r.x + 2, r.y + 2, r.w - 4, r.h - 4};
+        }
+    }
+    for (int k = 0; k < n; k++) {
+        app().renderer->showbox(lit[k].x, lit[k].y, lit[k].w, lit[k].h, COL_RED);
     }
 }
 
-const Panel buttons_panel = {UI_BUTTONS, mouse_buttonbox, draw_buttons};
+/* the twelve user buttons, each with the name of its skill or spell (icons later) */
+static void draw_hotkeys(void)
+{
+    for (int n = 0; n < UI_HOTKEY_COUNT; n++) {
+        const ui_rect r = ui_hotkey_rect(n);
+
+        ui_draw_navy_box(r.x, r.y, r.w, r.h);
+        label(r, client().settings.pdata.xbutton[n].name);
+    }
+}
+
+const Panel hotkeys_panel = {UI_HOTKEYS, mouse_hotkeys, draw_hotkeys};
+const Panel menu_panel = {UI_MENU, mouse_menu, draw_menu};

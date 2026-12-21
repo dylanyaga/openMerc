@@ -23,10 +23,10 @@
 #include "game/spells.h"
 
 /* the order is the mouse's: the first panel that takes a click gets it */
-const Panel *const ui_panels[] = {&load_panel,      &vitals_panel,     &info_panel,        &log_panel,
-                                  &character_panel, &spells_panel,     &purse_panel,       &minimap_panel,
-                                  &autowalk_panel,  &log_scroll_panel, &inventory_panel,   &shop_panel,
-                                  &buttons_panel,   &stats_panel,      &purse_dialog_panel};
+const Panel *const ui_panels[] = {&load_panel,      &vitals_panel,     &info_panel,      &log_panel,
+                                  &character_panel, &spells_panel,     &purse_panel,     &minimap_panel,
+                                  &autowalk_panel,  &log_scroll_panel, &inventory_panel, &shop_panel,
+                                  &hotkeys_panel,   &menu_panel,       &stats_panel,     &purse_dialog_panel};
 const int ui_panel_count = sizeof(ui_panels) / sizeof(ui_panels[0]);
 
 const Panel *modal_panel(void)
@@ -72,6 +72,9 @@ void draw_panels(int game_started)
     for (int n = 0; n < UI_WINDOWS; n++) {
         int id = client().layout.stack[n];
 
+        if (client().layout.windows[id].closed) {
+            continue;
+        }
         if (client().layout.windows[id].minimized) {
             const UiWindow &w = client().layout.windows[id];
 

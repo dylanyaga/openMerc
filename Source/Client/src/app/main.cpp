@@ -405,6 +405,9 @@ void GameScreen::character(int c)
     }
     if (!client().chat.chat_open) { /* Enter opens the chat line first */
         if (c == 13) {
+            if (client().layout.windows[W_CHAT].closed) { /* a closed Chat window comes back: typing must be seen */
+                ui_set_closed(W_CHAT, false);
+            }
             client().chat.chat_open = 1;
         }
         return;

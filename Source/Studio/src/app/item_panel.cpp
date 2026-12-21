@@ -207,7 +207,7 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
         snprintf(label, sizeof(label), "sprite %zu...", i);
         (void)s;
         sprite_chip(*choice.store, (int)arr.array[i].integer, "unnamed sprite", 48);
-        ImGui::SameLine();
+        same_line_if_fits(label);
         if (ImGui::Button(label)) {
             open_for = (int)i;
             ImGui::OpenPopup("Choose a sprite");
@@ -545,21 +545,30 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
                 if (pass == 1 && !ImGui::TreeNode("##other", "other slots")) {
                     break;
                 }
-                for (size_t i = 0; i < v.array.size(); i++) {
-                    if (names[i].empty() != (pass == 1)) {
-                        continue;
-                    }
-                    long long n = (long long)v.array[i].integer;
+                if (ImGui::BeginTable("##slots", 2, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoSavedSettings)) {
+                    ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthFixed, 90);
+                    ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthStretch);
+                    ImGui::TableHeadersRow();
+                    for (size_t i = 0; i < v.array.size(); i++) {
+                        if (names[i].empty() != (pass == 1)) {
+                            continue;
+                        }
+                        long long n = (long long)v.array[i].integer;
 
-                    ImGui::PushID((int)i);
-                    ImGui::SetNextItemWidth(90);
-                    if (ImGui::InputScalar("##e", ImGuiDataType_S64, &n)) {
-                        v.array[i].integer = n;
-                        changed = true;
+                        ImGui::PushID((int)i);
+                        ImGui::TableNextRow();
+                        ImGui::TableNextColumn();
+                        ImGui::SetNextItemWidth(-1);
+                        if (ImGui::InputScalar("##e", ImGuiDataType_S64, &n)) {
+                            v.array[i].integer = n;
+                            changed = true;
+                        }
+                        ImGui::TableNextColumn();
+                        ImGui::AlignTextToFramePadding();
+                        ImGui::TextWrapped("[%zu] %s", i, names[i].c_str());
+                        ImGui::PopID();
                     }
-                    ImGui::SameLine();
-                    ImGui::TextWrapped("[%zu] %s", i, names[i].c_str());
-                    ImGui::PopID();
+                    ImGui::EndTable();
                 }
                 if (pass == 1) {
                     ImGui::TreePop();
@@ -681,17 +690,9 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const M
             continue;
         }
         ImGui::PushID(group_title(g));
-        if (ImGui::BeginTable("##fields", 2, ImGuiTableFlags_SizingFixedFit)) {
-            ImGui::TableSetupColumn("key", ImGuiTableColumnFlags_WidthFixed, 110);
-            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
-            for (auto it : mine) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted(it->first.c_str());
-                ImGui::TableNextColumn();
-                field_widget(it->first, it->second, flags, choice, kind, form, &refs);
-            }
-            ImGui::EndTable();
+        for (auto it : mine) { /* the name above its box: a narrow panel keeps the box whole */
+            ImGui::TextWrapped("%s", it->first.c_str());
+            field_widget(it->first, it->second, flags, choice, kind, form, &refs);
         }
         ImGui::PopID();
     }

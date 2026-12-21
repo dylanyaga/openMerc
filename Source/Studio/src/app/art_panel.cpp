@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "app/art_panel.h"
+#include "app/label_above.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <map>
@@ -89,7 +90,7 @@ void export_window(ArtUi &ui, const ArtEnv &env)
     ImGui::TextUnformatted("Into which folder");
     ImGui::SetNextItemWidth(320);
     ImGui::InputText("##folder", ui.export_folder, sizeof(ui.export_folder));
-    ImGui::SameLine();
+    same_line_if_fits("Browse...");
     if (ImGui::Button("Browse...")) {
         SDL_ShowOpenFolderDialog(export_folder_done, nullptr, env.wizard.window, nullptr, false);
     }
@@ -101,7 +102,7 @@ void export_window(ArtUi &ui, const ArtEnv &env)
         ui.export_note = n < 0 ? err : "wrote " + std::to_string(n) + " pictures";
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    same_line_if_fits("Close");
     if (ImGui::Button("Close")) {
         ImGui::CloseCurrentPopup();
     }
@@ -310,7 +311,7 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
             }
             ImGui::CloseCurrentPopup();
         }
-        ImGui::SameLine();
+        same_line_if_fits("Keep it");
         if (ImGui::Button("Keep it")) {
             ImGui::CloseCurrentPopup();
         }

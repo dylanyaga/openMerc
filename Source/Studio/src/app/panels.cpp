@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstdint>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
 #include "app/workspace.h"
@@ -535,7 +536,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110);
         ImGui::SliderInt("##strength", &e.strength, 0, 100, "%d%%");
-        ImGui::SameLine();
+        same_line_if_fits("x");
         if (ImGui::SmallButton("x")) {
             remove = (int)i;
         }
@@ -591,7 +592,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(60);
                 ImGui::DragIntRange2("##r", &e.lo, &e.hi, 1, 0, 100, "%d%%", "%d%%");
-                ImGui::SameLine();
+                same_line_if_fits("x");
                 if (ImGui::SmallButton("x")) {
                     off = (int)k;
                 }
@@ -613,7 +614,7 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
                     }
                 }
             }
-            ImGui::SameLine();
+            same_line_if_fits("Remove this weather");
             if (ImGui::SmallButton("Remove this weather")) {
                 gone = (int)i;
             }
@@ -643,11 +644,11 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
             }
         }
     }
-    ImGui::SameLine();
+    same_line_if_fits("Revert");
     if (ImGui::Button("Revert")) {
         ui.form = ui.base;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Delete zone");
     if (ImGui::Button("Delete zone")) {
         if (ed.delete_zone(zone, said)) {
             ui.form_for = -1;
@@ -793,6 +794,7 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
             {Tool::Area, 8, "Drag a rectangle to make a new named area", "A"}};
     const WorkspaceInfo &info = workspace_info(ws);
     const float size = 36;
+    int drawn = 0;
 
     for (int n = 0; n < info.tool_count; n++) {
         const Entry *e = nullptr;
@@ -810,6 +812,10 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
         const bool off = tiles_only_off && (e->tool == Tool::Pencil || e->tool == Tool::Rect || e->tool == Tool::Fill ||
                                             e->tool == Tool::Pick || e->tool == Tool::Wand);
 
+        if (drawn++ &&
+            ImGui::GetItemRectMax().x + 4 + size <= ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x) {
+            ImGui::SameLine(0, 4); /* a narrow panel wraps the row */
+        }
         ImGui::PushID(n);
         ImGui::BeginDisabled(off);
         if (ImGui::InvisibleButton("##tool", ImVec2(size, size)) && !off) {
@@ -843,9 +849,6 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
             }
         }
         ImGui::PopID();
-        if (n + 1 < info.tool_count) {
-            ImGui::SameLine(0, 4);
-        }
     }
 }
 
@@ -956,12 +959,12 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
             said = err;
         }
     }
-    ImGui::SameLine();
+    same_line_if_fits("Revert");
     if (ImGui::Button("Revert")) {
         ui.form = ui.base;
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    same_line_if_fits("Delete");
     if (ImGui::Button("Delete")) {
         ed.delete_area(ui.selected);
         ui.selected = -1;
@@ -1089,11 +1092,11 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
 
         ImGui::SetNextItemWidth(90);
         ImGui::InputInt("##szone", &zone, 0);
-        ImGui::SameLine();
+        same_line_if_fits("Set zone");
         if (ImGui::Button("Set zone")) {
             ed.set_layer(sel, Layer::Zone, std::clamp(zone, 0, 65535));
         }
-        ImGui::SameLine();
+        same_line_if_fits("Remove the zone");
         if (ImGui::Button("Remove the zone")) {
             ed.set_layer(sel, Layer::Zone, 0);
         }

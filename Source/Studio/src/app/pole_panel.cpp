@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
@@ -36,8 +37,7 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
     if (ed.brush.tool == Tool::Item) { /* making a new pole */
         ImGui::TextWrapped("Click the map to put a new pole there. It gets the next free bit and a name made from "
                            "it.");
-        ImGui::SetNextItemWidth(130);
-        ImGui::InputInt("average experience", &state.exp, 500, 5000);
+        ImGui::InputInt(label_above("average experience", 130), &state.exp, 500, 5000);
         state.exp = std::clamp(state.exp, 1, 2000000000);
         const int bit = next_free_pole_bit(map);
 
@@ -151,7 +151,7 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
         ed.delete_item(ui.selected);
         return out;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
@@ -165,8 +165,7 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
     char name[160];
 
     snprintf(name, sizeof(name), "%s", table_string(ui.form, "name").c_str());
-    ImGui::SetNextItemWidth(-60);
-    if (ImGui::InputText("name", name, sizeof(name))) {
+    if (ImGui::InputText(label_above("name"), name, sizeof(name))) {
         table_set(ui.form, "name", string_value(name));
     }
     if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -174,8 +173,7 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
     }
     int exp = (int)pole_exp(ui.form);
 
-    ImGui::SetNextItemWidth(130);
-    ImGui::InputInt("average experience", &exp, 500, 5000);
+    ImGui::InputInt(label_above("average experience", 130), &exp, 500, 5000);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         set_item_slot(ui.form, POLE_EXP, std::max(exp, 1));
         apply();

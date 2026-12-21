@@ -17,6 +17,7 @@
 #include <map>
 #include <string>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_cell.h"
 #include "world/npc_draft.h"
 #include "world/record_file.h"
@@ -158,7 +159,7 @@ void strength_step(NpcWizard &w)
     ImGui::SetNextItemWidth(-1);
     ImGui::SliderInt("##level", &w.level, 1, MAX_NPC_LEVEL, "level %d");
     ImGui::TextDisabled("the one it starts from is level %d", own);
-    ImGui::SameLine();
+    same_line_if_fits("Set it back");
     if (ImGui::SmallButton("Set it back")) {
         w.level = own;
     }

@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "app/art_wizard.h"
+#include "app/label_above.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include "app/char_grid.h"
@@ -272,7 +273,7 @@ void path_row(ArtWizard &w, const char *hint, bool folder, SDL_Window *window)
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         drop_read(w);
     }
-    ImGui::SameLine();
+    same_line_if_fits("Browse...");
     if (ImGui::Button("Browse...")) {
         static const SDL_DialogFileFilter png[] = {{"PNG pictures", "png"}};
 
@@ -465,7 +466,7 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
             w.fit.key_b = (unsigned char)(rgb[2] * 255 + 0.5f);
             changed = true;
         }
-        ImGui::SameLine();
+        same_line_if_fits("Take the corner's");
         if (ImGui::SmallButton("Take the corner's") && !w.read.empty()) {
             Uint8 alpha = 0;
 
@@ -572,7 +573,7 @@ void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
         }
         SDL_ShowOpenFileDialog(dialog_done, nullptr, env.window, png, 1, nullptr, false);
     }
-    ImGui::SameLine();
+    same_line_if_fits("Read the pictures again");
     if (ImGui::Button("Read the pictures again")) {
         read_source(w);
     }

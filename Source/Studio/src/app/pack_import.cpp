@@ -18,6 +18,7 @@
 #include <mutex>
 #include <set>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_cell.h"
 #include "gfx/legacy_pack.h"
 
@@ -151,7 +152,7 @@ int pack_import(const SpriteChoice &choice)
     ImGui::SetNextItemWidth(-170);
     ImGui::InputTextWithHint("##packpath", "folder with gx00.idx/.dat, pnglib.idx/.dat or NNNNN.png/.bmp", ui.path,
                              sizeof(ui.path));
-    ImGui::SameLine();
+    same_line_if_fits("Browse...##pack");
     if (ImGui::Button("Browse...##pack")) {
         SDL_ShowOpenFolderDialog(folder_done, nullptr, choice.window, nullptr, false);
     }
@@ -177,7 +178,7 @@ int pack_import(const SpriteChoice &choice)
         ImGui::Text("%zu pictures in %s", ui.pack.entries().size(), ui.pack.where().c_str());
         ImGui::SetNextItemWidth(130);
         ImGui::InputTextWithHint("##packfilter", "number, 100-200, gx00...", ui.filter, sizeof(ui.filter));
-        ImGui::SameLine();
+        same_line_if_fits("Tick shown");
         if (ImGui::Button("Tick shown")) {
             for (int i : ui.shown) {
                 const PackEntry &e = ui.pack.entries()[(size_t)i];
@@ -187,7 +188,7 @@ int pack_import(const SpriteChoice &choice)
                 }
             }
         }
-        ImGui::SameLine();
+        same_line_if_fits("Clear ticks");
         if (ImGui::Button("Clear ticks")) {
             ui.picked.clear();
         }

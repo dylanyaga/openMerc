@@ -14,6 +14,7 @@
 #include "app/wizard.h"
 
 #include "imgui.h"
+#include "app/label_above.h"
 
 bool wizard_begin(Wizard &w, const char *title, const char *const *steps, int count, float width, float height)
 {
@@ -75,7 +76,7 @@ WizardEnd wizard_end(Wizard &w, int count, const char *finish, const char *block
         }
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    same_line_if_fits("Cancel");
     if (ImGui::Button("Cancel")) {
         out = WizardEnd::Cancelled;
     }

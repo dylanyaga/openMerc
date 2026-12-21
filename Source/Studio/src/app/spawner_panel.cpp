@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cctype>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
@@ -306,7 +307,7 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
         ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to place: %s (%d)", t.name.c_str(), t.number);
-        ImGui::SameLine();
+        same_line_if_fits("Stop");
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
         }
@@ -329,7 +330,7 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
         ed.delete_item(ui.selected);
         return out;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
@@ -368,7 +369,7 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
                 if (ImGui::SmallButton(spawners.picking_slot == slot ? "click the map..." : "Pick")) {
                     spawners.picking_slot = spawners.picking_slot == slot ? -1 : slot;
                 }
-                ImGui::SameLine();
+                same_line_if_fits("Remove");
                 if (ImGui::SmallButton("Remove")) {
                     remove = (int)w;
                 }

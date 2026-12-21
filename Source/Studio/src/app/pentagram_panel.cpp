@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <map>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_label.h"
 #include "world/area_names.h"
 #include "world/spawn_templates.h"
@@ -183,11 +184,8 @@ std::vector<PentagramLabel> pentagram_labels(const MapData &map)
 
 void pentagram_list(Editor &ed, const MapData &map, ItemUi &ui)
 {
-    ImGui::SetNextItemWidth(110);
-    ImGui::InputInt("##level", &ed.pentagram_level, 1, 10);
+    ImGui::InputInt(label_above("level of a new pentagram", 110), &ed.pentagram_level, 1, 10);
     ed.pentagram_level = std::clamp(ed.pentagram_level, 0, 255);
-    ImGui::SameLine();
-    ImGui::TextDisabled("level of a new pentagram");
     if (ImGui::RadioButton("Templates", !ui.placed)) {
         ui.placed = false;
     }
@@ -224,7 +222,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
 
         ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to place: %s (%d), level %d", t.name.c_str(),
                            t.number, ed.pentagram_level);
-        ImGui::SameLine();
+        same_line_if_fits("Stop");
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
         }
@@ -236,7 +234,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         ImGui::SetNextItemWidth(110);
         ImGui::InputInt("##bulklevel", &level, 1, 10);
         level = std::clamp(level, 0, 255);
-        ImGui::SameLine();
+        same_line_if_fits("Set the level of all");
         if (ImGui::Button("Set the level of all")) {
             out.message = "set the level of " + std::to_string(ed.set_item_slots(many, PENTA_LEVEL, level)) +
                           " pentagrams to " + std::to_string(level);
@@ -259,7 +257,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         ed.delete_item(ui.selected);
         return out;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
@@ -270,14 +268,12 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         }
     };
     ImGui::Separator();
-    ImGui::SetNextItemWidth(110);
-    ImGui::InputInt("number", &pi.number, 1, 10);
+    ImGui::InputInt(label_above("number", 110), &pi.number, 1, 10);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         set_item_slot(ui.form, PENTA_NUMBER, std::max(pi.number, 1));
         apply();
     }
-    ImGui::SetNextItemWidth(110);
-    ImGui::InputInt("level", &pi.level, 1, 10);
+    ImGui::InputInt(label_above("level", 110), &pi.level, 1, 10);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         set_item_slot(ui.form, PENTA_LEVEL, std::clamp(pi.level, 0, 255));
         apply();

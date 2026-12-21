@@ -19,6 +19,7 @@
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/pack_import.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
@@ -130,7 +131,7 @@ int import_sprite(const SpriteChoice &choice)
     ImGui::TextUnformatted("Import a new sprite from a PNG file");
     ImGui::SetNextItemWidth(-110);
     ImGui::InputTextWithHint("##importpath", "path of the PNG file", path, sizeof(path));
-    ImGui::SameLine();
+    same_line_if_fits("Browse...");
     if (ImGui::Button("Browse...")) {
         static const SDL_DialogFileFilter filters[] = {{"PNG pictures", "png"}};
 
@@ -220,13 +221,13 @@ bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
         }
         ImGui::SetNextItemWidth(120);
         ImGui::InputTextWithHint("##sf", "number", filter, sizeof(filter));
-        ImGui::SameLine();
+        same_line_if_fits("None (0)");
         if (ImGui::Button("None (0)") && open_for >= 0 && (size_t)open_for < arr.array.size()) {
             arr.array[(size_t)open_for].integer = 0;
             changed = true;
             ImGui::CloseCurrentPopup();
         }
-        ImGui::SameLine();
+        same_line_if_fits("Cancel");
         if (ImGui::Button("Cancel")) {
             ImGui::CloseCurrentPopup();
         }
@@ -489,7 +490,7 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
                 v.integer = out ? out : 1; /* black is not a tint (0 = none): the nearest is 000001 */
                 changed = true;
             }
-            ImGui::SameLine();
+            same_line_if_fits("none");
             if (ImGui::Button("none")) {
                 v.integer = 0;
                 changed = true;
@@ -632,7 +633,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const M
     if (ImGui::Button("Apply")) {
         apply = true;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Revert");
     if (ImGui::Button("Revert")) {
         form = base;
     }
@@ -767,7 +768,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
         ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to place: %s (%d)", t.name.c_str(), t.number);
-        ImGui::SameLine();
+        same_line_if_fits("Stop");
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
         }
@@ -792,7 +793,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     if (ImGui::Button("Delete")) {
         ed.delete_item(ui.selected);
     }
-    ImGui::SameLine();
+    same_line_if_fits("Duplicate");
     if (ImGui::Button("Duplicate")) {
         const int copy = ed.duplicate_item(ui.selected, out.message);
 
@@ -800,7 +801,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
             ui.selected = copy;
         }
     }
-    ImGui::SameLine();
+    same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
@@ -847,7 +848,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         if (ImGui::Button("Go to")) {
             out.centre = true;
         }
-        ImGui::SameLine();
+        same_line_if_fits("Duplicate");
         if (ImGui::Button("Duplicate")) {
             const int copy = ed.duplicate_npc(ui.selected, out.message);
 
@@ -855,7 +856,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
                 ui.selected = copy;
             }
         }
-        ImGui::SameLine();
+        same_line_if_fits("Take off the map");
         if (ImGui::Button("Take off the map")) {
             ed.move_npc(ui.selected, 0, 0, out.message);
         }
@@ -934,7 +935,7 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
             ui.bulk_touched.clear();
         }
     }
-    ImGui::SameLine();
+    same_line_if_fits("Revert");
     if (ImGui::Button("Revert")) {
         ui.bulk_form.clear();
         ui.bulk_touched.clear();
@@ -988,7 +989,7 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
                 ImGui::PushID(key.c_str());
                 ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), count < (int)npcs.size() ? "only %d have it" : "different",
                                    count);
-                ImGui::SameLine();
+                same_line_if_fits("set for all");
                 if (ImGui::SmallButton("set for all")) {
                     table_set(ui.bulk_form, key, *table_find(map.npcs[(size_t)npcs[0]].table, key));
                     ui.bulk_touched.insert(key);
@@ -1043,7 +1044,7 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
         }
         return out;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Close");
     if (ImGui::Button("Close")) {
         ui.edit_template = -1;
         return out;

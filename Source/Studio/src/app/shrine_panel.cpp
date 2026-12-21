@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
@@ -217,7 +218,7 @@ ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
         ed.delete_item(ui.selected);
         return out;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
@@ -231,8 +232,7 @@ ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
     char name[160];
 
     snprintf(name, sizeof(name), "%s", table_string(ui.form, "name").c_str());
-    ImGui::SetNextItemWidth(-60);
-    if (ImGui::InputText("name", name, sizeof(name))) {
+    if (ImGui::InputText(label_above("name"), name, sizeof(name))) {
         table_set(ui.form, "name", string_value(name));
     }
     if (ImGui::IsItemDeactivatedAfterEdit()) {

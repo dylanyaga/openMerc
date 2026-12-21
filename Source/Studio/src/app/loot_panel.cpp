@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
@@ -118,7 +119,7 @@ bool loot_give_fields(const MapData &map, const LootKind &kind, TomlTable &field
                 write();
             }
             ImGui::EndGroup();
-            ImGui::SameLine();
+            same_line_if_fits("Remove");
             if (ImGui::SmallButton("Remove")) {
                 remove = (int)i;
             }
@@ -284,7 +285,7 @@ ItemPanelResult loot_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
         ImGui::TextColored(GOOD, "Click the map to place: %s (%d)", t.name.c_str(), t.number);
-        ImGui::SameLine();
+        same_line_if_fits("Stop");
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
         }
@@ -307,7 +308,7 @@ ItemPanelResult loot_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
         ed.delete_item(ui.selected);
         return out;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
@@ -347,7 +348,7 @@ ItemPanelResult loot_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
                 if (ImGui::SmallButton(loot.picking_slot == slot ? "click the map..." : "Pick")) {
                     loot.picking_slot = loot.picking_slot == slot ? -1 : slot;
                 }
-                ImGui::SameLine();
+                same_line_if_fits("Remove");
                 if (ImGui::SmallButton("Remove")) {
                     remove = (int)w;
                 }

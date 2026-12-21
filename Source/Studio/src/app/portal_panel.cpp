@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cctype>
 #include "imgui.h"
+#include "app/label_above.h"
 #include "app/sprite_label.h"
 #include "world/area_names.h"
 #include "world/list_order.h"
@@ -300,7 +301,7 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
         ed.delete_item(ui.selected);
         return out;
     }
-    ImGui::SameLine();
+    same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
         out.centre = true;
     }
@@ -334,7 +335,7 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
         if (ImGui::Button(portals.picking ? "Click the map... (Esc cancels)" : "Pick on the map")) {
             portals.picking = !portals.picking;
         }
-        ImGui::SameLine();
+        same_line_if_fits("Go to where it leads");
         if (ImGui::Button("Go to where it leads")) {
             portals.go_destination = true;
         }
@@ -360,12 +361,12 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
             const bool back = std::find(link->returns.begin(), link->returns.end(), partner) != link->returns.end();
             char label[200];
 
-            snprintf(label, sizeof(label), "%s  (%d,%d)  %s##p%d", o.name.c_str(), o.x, o.y,
-                     back ? "leads back" : "does not lead back", partner);
+            snprintf(label, sizeof(label), "%s  (%d,%d)##p%d", o.name.c_str(), o.x, o.y, partner);
             if (ImGui::Selectable(label)) {
                 ui.selected = partner;
                 ui.go_to = true;
             }
+            ImGui::TextDisabled("    %s", back ? "leads back" : "does not lead back");
         }
     }
     if (link && !link->round.empty()) {

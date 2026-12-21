@@ -130,10 +130,12 @@ creates `server.conf` from it if there is none. Currently:
   private (`chmod 600`).
 
 ## Code
-The server is C++20 (`g++`). The game works on the world in memory (the original record layout);
-it is stored in `world.db` (SQLite), and the world's content (templates, map, placed items)
-is also kept as text in `content/`. The network protocol stays byte-identical to the
-original, so existing clients keep working.
+The server is C++20 (`g++`). The game works on the world in memory (records laid out as the
+compiler does it); it is stored in `world.db` (SQLite), and the world's content (templates, map,
+placed items, weather zones, areas, recipes) is also kept as text in `content/`, which
+`merc-server load-content` and `reload-content` bring into a world and Studio edits. The network
+protocol is Protocol Buffers (`Source/Common/proto/merc.proto`); it is no longer the original's,
+so only a client built from the same sources connects.
 
 The sources are in `src/`, one folder per part of the program; includes are written from
 `src/` (`#include "storage/db/db.h"`):
@@ -176,7 +178,7 @@ from `content/` after ten simulated minutes). `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
 `make check` runs everything to do before a commit, side by side: the unit tests (each case
-alone, then in shuffled groups), the on-disk layout check, the web API, site and admin app against recorded
+alone, then in shuffled groups), the web API, site and admin app against recorded
 answers, a real login over the network (also under AddressSanitizer), the code style and the
 ratchet (no new raw record access). It needs gdb and python3. See
 [tests/README.md](tests/README.md).

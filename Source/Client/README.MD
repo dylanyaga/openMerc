@@ -2,7 +2,10 @@
 
 The client runs natively on Linux and Windows. Both builds use the same code
 and an SDL3 backend. It previously built as a 32-bit Windows program with
-Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag).
+Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag). It draws on the GPU by default
+(SDL_GPU, Vulkan; `-s` asks for the software renderer, which is also the fallback when no GPU
+can be used) and talks to the server in Protocol Buffers, so it needs a server built from the
+same sources.
 
 ## Build folders
 * `build/linux/` and `build/windows/`: the runnable games. The program is linked
@@ -53,10 +56,10 @@ from `src/` (`#include "gfx/render.h"`):
 | Folder | What is in it |
 |---|---|
 | `src/core/` | `common.h` (game constants and structs, the server address), `client.h` (the client-wide declarations: `pdata`, `key`, the shared state), `compat.h` (the Borland runtime) |
-| `src/app/` | `main.cpp` (start-up, input routing), `options.cpp` (`merc.toml`, `.moa` files), `setup_screen.cpp` (the setup screen) |
-| `src/game/` | `engine.cpp` (the game loop and game view, `eng_*`), `input.cpp` (mouse and commands in the game), `layout.cpp` (where each interface panel sits; engine.cpp and input.cpp place everything relative to these) |
-| `src/gfx/` | `render.cpp` (the software renderer, `render_*`: frames drawn in memory), `sprite_files.cpp` (loading `gx00`/`pnglib`, the sprite packer) |
-| `src/net/` | `protocol.cpp` (connecting, logging in, the server's packets `sv_*`), `packet.h` (packet fields) |
+| `src/app/` | `main.cpp` (start-up, the screens), `options.cpp`, `settings.cpp` (`merc.toml`, `.moa` files), `window_store.cpp` (`layout.toml`), `setup_screen.cpp` (the setup screen) |
+| `src/game/` | the game: `engine.cpp` and `draw_list.cpp` (the world view), `frame_loop.cpp` (a frame's steps), `layout.cpp` (where each window and panel sits), `windows.cpp` (moving, closing and locking windows), the panels (`stats`, `inventory`, `spells`, `shop`, `purse`, `autowalk`, `buttons`, each with its `*_view.cpp` drawing), `world_mouse.cpp` (clicks on the world), weather and spell pictures (`weather_layer`, `zone_weather.h`, `spell_fx.h`) |
+| `src/gfx/` | the renderers: `gpu_renderer.cpp` (SDL_GPU, the default, shaders in `shaders/`) and `render.cpp` (the software renderer), `sprite_cache.cpp`, `sprite_files.cpp` (loading the graphics) |
+| `src/net/` | `connection.cpp` (connecting and logging in), `server_packets.cpp` (applying the server's messages to the world copy), `commands.cpp` (what the client sends) |
 | `src/platform/` | the OS layer (below) and `keys.h` (key codes) |
 
 `res/` holds the files that go into the game folder or the Windows exe: cursors, icons,
@@ -64,30 +67,31 @@ the setup screen background, `merc.rc`/`merc.rh`/`tlb.ico` (the exe's icon and v
 and the Linux `.desktop` template.
 
 ## Display
-The game draws each frame in memory (RGB565) and presents it once per frame through the
-platform layer. The setup screen (800x600) starts in a window; the game goes borderless
-fullscreen after login; **Alt+Enter** toggles a resizable window.
+The game draws a frame into a canvas that is as big as the window divided by a whole-number
+scale (so the pixel art stays sharp: 1x on a 1080p or 1440p screen, 2x on 4K; the smallest canvas
+is 1024x700) and presents it once per frame. The setup screen (800x600) starts in a window; the
+game goes borderless fullscreen after login; **Alt+Enter** toggles a resizable window.
 
-Two interfaces (setup screen option **Classic 800x600**, kept in `merc.toml`):
+The world fills the whole canvas and shows everything the server sends. The interface is a set of
+floating windows drawn from the original frame's stone and gold lines:
 
-- **Modern** (the default): the frame is as big as the screen, shown at a whole-number scale
-  so the pixel art stays sharp (1x on a 1080p or 1440p screen, 2x on 4K). The world fills
-  the middle and shows everything the server sends; around it the panels of the original
-  interface, cut from its frame picture: on the left titled sections of one width: Attributes,
-  Skills and Spells (only the learned ones; the lists grow as they are learned), Update, and
-  the minimap at twice the size at the bottom; on the right Active Spells at the top (each with a bar
-  and, once the client has timed a sixteenth of it, the time left), a Character panel (the equipment in a
-  column on each side of a larger portrait, red/orange/purple bars, the vitals and values
-  below), the Backpack (all 40 slots, the purse along its bottom: a pile of gold and one of
-  silver with the amounts; clicking one opens a window to take an amount onto the cursor,
-  never more than you have), the Autowalk compass (the original's four brown squares
-  around its centre, each with an arrow point and its letter: click one to walk that way)
-  and the buttons; a wide chat at the
-  bottom. The skill list scrolls only when the learned skills don't fit (down to 1024x768).
-- **Classic**: the original 800x600 interface, stretched to fit with black bars.
+- **Stats** (Attributes, Skills and Spells with a Base and a Mod column; the lists grow as skills are
+  learned), **Map** (the isometric minimap at twice the size, with the Autowalk compass in its
+  corners), **Spells** (the active spells, each with a bar and the time left), **Character** (the
+  equipment in a column on each side of a larger portrait, the vitals and values), **Backpack** (all
+  40 slots and the purse: a pile of gold and one of silver; clicking one opens a window to take an
+  amount onto the cursor), **Hotkeys** (the twelve skill and spell buttons, flowing into one row, a
+  grid or one column as wide as you make the window) and **Chat**.
+- The **Menu** window has a button for each of them, the speed buttons, Health, Hide, Names and
+  Exit; a window that is open is lit.
+- Every window but the Menu can be closed, rolled up to its title bar, locked and dragged by its
+  title; the corner resizes it. Where windows are, and which are closed or rolled up, is kept in
+  `layout.toml`. Delete that file to put every window back.
+- A click that starts on a window or panel never walks the character, even if the button moves or
+  closes the window before you let go.
 
-`src/game/layout.cpp` places the panels (`layout_classic`, `layout_modern`); engine.cpp draws
-and input.cpp hit-tests everything relative to them.
+`src/game/layout.cpp` places the windows (`layout_modern`); the draw code and the hit tests work
+relative to them.
 
 ## Platform layer
 Everything OS-specific goes through `src/platform/platform.h`: window, display, input, timing,
@@ -137,7 +141,7 @@ fixes it.
 
 `make test` also runs the screen replay (`make check-screens`, `tests/screens/README.md`): a
 recorded server session plus scripted mouse and keyboard input played through the Linux client
-in the classic layout and the modern one at 1920x1080 and 1366x768, with every drawn frame
+at 1920x1080 and 1366x768, with every drawn frame
 compared to a reference. Renderer and layout changes that must not change
 the picture are proven with it; `make record-screens` records a deliberate change.
 

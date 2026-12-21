@@ -10,14 +10,52 @@ The game itself plays as it always did, minus a handful of long-standing bugs th
 (see [Bugs fixed along the way](#bugs-fixed-along-the-way)). Everything around it has been rebuilt:
 how it is built, run, saved, administered and tested.
 
+## From the original to now
+
+The code has three states, each with a tag or a branch:
+
+| State | What it is |
+|---|---|
+| `v2-legacy` (tag) | the original release: 32-bit, Borland C++ and DirectDraw for the client, a memory-mapped `.dat` world, a custom binary protocol, CGI programs for the web |
+| `modernized-wirecompatible` (tag) | the first modernization: 64-bit Linux and Windows, C++20, SDL3, a SQLite world, the web site, and the **wire protocol and file formats left exactly as they were**, proven by a golden run after every step |
+| `modernization` (branch, now) | the same game without that promise: backwards compatibility was dropped on purpose (2026-12-12) so the code could be cleaned up properly |
+
+What the third step changed, in short:
+- **A new protocol.** Client and server talk Protocol Buffers (one schema,
+  [`Source/Common/proto/merc.proto`](Source/Common/proto/merc.proto), with a version number the login
+  checks). The original client and the original packet layout are no longer supported.
+- **Records in the layout the compiler wants.** The packed 32-bit record layout (and with it
+  `import-dat`) is gone; the world lives in `world.db` and its field tables, and the `.dat` files
+  of an old server can only be brought in with the `modernized-wirecompatible` tag.
+- **A character's data has names.** The anonymous `data[]` and `text[]` slots became named fields
+  by kind (a player's bank, an NPC's resting place, a corpse's age).
+- **Settings are text.** The client keeps its settings in `merc.toml` and its window layout in
+  `layout.toml`; an old `merc.dat` is read once when there is no `merc.toml`. The `.moa` account
+  files keep their format.
+- **A GPU renderer** (SDL_GPU, Vulkan) is the client's default, with the old software renderer as a
+  fallback (`-s`). It draws light, shadows, weather, spell pictures, an isometric minimap and
+  smooth movement between the game's 18 ticks a second.
+- **Floating windows.** The interface is a set of windows you can move, resize, roll up, lock and
+  close, and a Menu window brings them back. The original 800x600 interface is gone.
+- **Weather and areas as content.** Weather zones (rain, snow, fog, clouds, ash, diamond dust, with
+  a climate per season and a world wind), named areas and the crafting recipes are text files in
+  `content/` like the map.
+- **Studio**, an editor for all of that content, in [`Source/Studio`](Source/Studio/README.md).
+- **Tests that test the code.** Mechanism tests build their own small world and assert named rules
+  instead of hashing the shipped world, so editing the content does not break them; only the
+  content tests read it, and a check makes sure of that (see
+  [`Source/Server/tests/README.md`](Source/Server/tests/README.md)).
+
 ## What's new (the 2026 modernization)
 
 ### The client
 - **Native 64-bit Linux and Windows** from one code base, on [SDL3](https://www.libsdl.org/).
   It no longer needs DirectDraw, the old Borland compiler or the DLL workarounds that kept the
   original running on Windows 10.
-- **A modern interface layout**: panels docked around the world view, which fills
-  the window and scales in whole-number steps. The original 800x600 interface is gone.
+- **A modern interface layout**: the world view fills the window and scales in whole-number
+  steps, and the panels (stats, character, backpack, spells, map, hotkeys, chat) are floating
+  windows you can move, resize, lock, roll up and close; the Menu window opens them again. The
+  original 800x600 interface is gone.
 - **An in-game setup screen** replaces the old Win32 dialog. It starts in a window and goes
   fullscreen after login; **Alt+Enter** switches between the two.
 - **Linux desktop install:** `make install` adds the game to your application menu, with its icon.
@@ -26,15 +64,16 @@ how it is built, run, saved, administered and tested.
   interfaces behind one place each, so a new platform or renderer can be added without
   rewriting the game. The packets the server sends are one table of named kinds, and what the
   client sends are typed commands.
-- **Your account files still work:** `merc.dat` and `.moa` files from the original client load
-  unchanged, byte for byte.
+- **Your account files still work:** `.moa` files from the original client load unchanged. The
+  settings moved to a text file, `merc.toml`; an old `merc.dat` is read once.
 
 ### The server
 - **Modern C++20**, refactored step by step from the original C. The game logic is now split
   into clear parts (NPCs, items, skills, spells, storage, network, web), with named constants
   where there were magic numbers. A player, an NPC and a companion follow the same rules built
   from small named parts instead of scattered special cases.
-- **The original protocol, byte for byte:** existing clients still connect.
+- **A new network protocol** (Protocol Buffers, versioned). Clients and servers must be built
+  from the same version; the original client no longer connects.
 - **One `merc-server` command** replaces the old programs and scripts:
   - `serve` runs the server with a live console: line editing, history, Tab completion.
   - `attach`, `status` and `stop` reach a running server from another terminal.
@@ -49,10 +88,13 @@ how it is built, run, saved, administered and tested.
 - **Each save is one consistent moment**, so a crash never leaves a half-written world. After a
   crash the server simply starts again from the last save.
 - **Checkpoints:** automatic database backups you can go back to (`merc-server restore`).
-- **Old worlds come along:** an existing server's `.dat` files are imported once
-  (`merc-server import-dat`).
-- **The world's content is readable text:** the templates, the map and the placed items are
-  TOML files in [`Source/Server/content/`](Source/Server/content). A fresh world is built from them.
+- **The world's content is readable text:** the templates, the map, the placed items, the weather
+  zones, the areas and the crafting recipes are TOML files in
+  [`Source/Server/content/`](Source/Server/content). A fresh world is built from them,
+  `merc-server load-content` brings an edited folder into a world, and
+  `merc-server reload-content` also removes and populates the NPCs again in one go.
+- **Old `.dat` worlds** can only be imported with the `modernized-wirecompatible` tag, which
+  still has `import-dat`.
 
 ### Web site and admin app
 - **A new public web site**, served by the game server itself behind
@@ -87,15 +129,18 @@ the ones players notice:
   `modernized-wirecompatible` still has it): a scripted, deterministic ten-minute game session
   (`merc-server simulate`) reproduced the original's world and every byte sent to the players
   after every refactoring step.
-- **Unit tests** cover both the server and the client: hundreds of server cases, many of them
-  characterisation tests that record what the original code does before it is touched. The
+- **Unit tests** cover both the server and the client: hundreds of server cases. The first ones
+  were characterisation tests that recorded what the original code does before it was touched;
+  these are being replaced by tests that state their own rules on a small world they build
+  themselves. The
   client replays a recorded server session with scripted mouse and keys at two window sizes and
   compares every drawn frame, every sound and every command it sends.
 - **Memory safety:** a deeper check runs the tests under AddressSanitizer and UBSan and fuzzes the
   login and the packets of both programs. Mutation testing (a changed line must break a test)
   was used to find gaps in the tests themselves. An audit found and fixed 27 problems.
-- **Other checks:** the original on-disk record layout, a real network login (also under
-  AddressSanitizer), and the web API and admin app against recorded answers. All of these run
+- **Other checks:** a real network login (also under AddressSanitizer), the web API and admin app
+  against recorded answers, and a content shake that edits a copy of the content and runs the tests
+  again to find any that still depend on it. All of these run
   with one `make check`.
 - **Clean builds:** no compiler warnings, a consistent code style (clang-format), and a clean
   server build in about 20 seconds.
@@ -135,6 +180,7 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 |---|---|
 | [`Source/Server`](Source/Server/README.MD) | the game server: `src/` (by part: `core`, `game`, `net`, `storage`, `web`, `app`), `content/` (the world as text), `site/` (the web site), `tests/` |
 | [`Source/Client`](Source/Client/README.MD) | the game client: `src/` (by part: `core`, `app`, `game`, `gfx`, `net`, `platform`), `res/`, `tests/` |
+| [`Source/Studio`](Source/Studio/README.md) | Studio, the content editor (SDL3 and Dear ImGui, Linux) |
 | `Source/Common` | the headers the server and the client share: packet codes, field helpers, array sizes, the skill table |
 | `Source/third_party`, `Source/Client/third_party` | vendored libraries: SQLite, cpp-httplib, doctest; zlib and libpng for the client |
 | `Resources` | the game's graphics and sounds, and the original archives |
@@ -144,12 +190,14 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 
 ## Tags
 
+The two tags are described in [From the original to now](#from-the-original-to-now):
+
 | Tag | What it is |
 |---|---|
 | [`v2-legacy`](https://github.com/dylanyaga/openMerc/tree/v2-legacy) | the original code, untouched: 32-bit, Borland C++ and DirectDraw for the client, as released |
 | [`modernized-wirecompatible`](https://github.com/dylanyaga/openMerc/tree/modernized-wirecompatible) | the modernization described above (64-bit Linux and Windows, C++20, SDL3, the modern interface) with the **wire protocol left exactly as it was**: the packet codes, their layouts and the `merc.dat` format did not change, and the tests pin them. In principle this client can talk to a running server that has not changed the protocol, and this server to an original client. In practice only this client and this server have been played together; neither has been tried against the original program or another operator's server. |
 
-Later work that changes the protocol (bigger view, a longer backpack, 64-bit data on the wire) will not be wire-compatible and will get its own tag.
+The work after that tag changed the protocol and the file formats (see above), so a client and a server of the two states do not talk to each other.
 
 ## Credits and licence
 

@@ -149,7 +149,7 @@ void art_list(ArtUi &ui, const ArtEnv &env)
             }
         }
     }
-    if (ImGui::Button("Export a character's pictures...", ImVec2(-1, 0))) {
+    if (ImGui::Button("Export a character...", ImVec2(-1, 0))) {
         ui.export_note.clear();
         ImGui::OpenPopup("Export a character's pictures");
     }
@@ -280,7 +280,9 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextDisabled("Nothing yet.");
     }
     for (size_t i = 0; i < uses.size() && i < 20; i++) {
-        ImGui::BulletText("%s", uses[i].c_str());
+        ImGui::Bullet();
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", uses[i].c_str());
     }
     ImGui::Spacing();
     ImGui::BeginDisabled(!uses.empty() || env.unsaved);

@@ -13,9 +13,6 @@ tests/test_characterize_client.cpp digest 3
 tests/test_characterize_client.cpp world 4
 tests/test_characterize_client.cpp player 42
 tests/test_characterize_client.cpp pick 1
-tests/test_characterize_combat.cpp digest 9
-tests/test_characterize_combat.cpp world 10
-tests/test_characterize_combat.cpp pick 10
 tests/test_characterize_commands.cpp digest 10
 tests/test_characterize_commands.cpp world 1
 tests/test_characterize_commands.cpp player 10

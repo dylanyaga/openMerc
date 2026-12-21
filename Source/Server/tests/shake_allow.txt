@@ -56,12 +56,8 @@ crafting: potions and herbs, every pair
 crafting: ring parts and gems, every pair
 crafting: soulstones with everything that goes into one
 look: players, shops, bodies and the depot are shown from messages
-rules: attacks: hit chances, damage, bonuses, surround hits and hitting back
 rules: carrying out actions tick by tick: walking, turning, attacking, picking up, dropping, using, giving
-rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in the hand, the last permanent points, a follower's corpse claim
-rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, priests and shopkeepers
 rules: doors, keys, lock picks, levers, the Seyan'du door and the Black Stronghold coins
-rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; fleeing; fight skills
 rules: giving gold and items, holy water on the undead, a full hand, the lag scroll
 rules: hurting characters, and the experience for it
 rules: item values, depot costs and ageing

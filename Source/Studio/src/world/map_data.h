@@ -88,6 +88,13 @@ struct Npc {
     {
         return table_int(table, "flags");
     }
+    /* the direction the NPC is seen standing in game: the server starts every character facing down and an idle one
+       turns to its npc_rest_dir (the template's `dir` is overwritten at spawn); none set = it stays facing down */
+    int standing_dir() const
+    {
+        const int64_t d = table_int(table, "npc_rest_dir");
+        return d >= 1 && d <= 8 ? (int)d : 4;
+    }
     static constexpr int64_t CF_RESPAWN_BIT = 1 << 4;
 };
 

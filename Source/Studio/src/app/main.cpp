@@ -2032,7 +2032,8 @@ int main(int argc, char **argv)
                             if (i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map()) {
                                 const Npc &n = map.npcs[(size_t)i];
 
-                                view.ghosts.push_back({n.x + dx, n.y + dy, n.sprite + idle_sprite_offset(n.dir)});
+                                view.ghosts.push_back(
+                                        {n.x + dx, n.y + dy, n.sprite + idle_sprite_offset(n.standing_dir())});
                             }
                         }
                     }
@@ -2276,7 +2277,7 @@ int main(int argc, char **argv)
                 if (over_map && drag_npc >= 0) {
                     const Npc &g = map.npcs[(size_t)drag_npc];
 
-                    view.ghosts.push_back({drag_tx, drag_ty, g.sprite + idle_sprite_offset(g.dir)});
+                    view.ghosts.push_back({drag_tx, drag_ty, g.sprite + idle_sprite_offset(g.standing_dir())});
                 }
                 if (over_map && item_ui.armed >= 0 && item_ui.armed < (int)map.item_templates.size()) {
                     const TomlValue *sp = toml_find(map.item_templates[(size_t)item_ui.armed].table, "sprite");
@@ -2288,7 +2289,8 @@ int main(int argc, char **argv)
                 if (over_map && npc_ui.armed >= 0 && npc_ui.armed < (int)map.npcs.size()) {
                     const Npc &g = map.npcs[(size_t)npc_ui.armed];
 
-                    view.ghosts.push_back({view.hover_x, view.hover_y, g.sprite + idle_sprite_offset(g.dir)});
+                    view.ghosts.push_back(
+                            {view.hover_x, view.hover_y, g.sprite + idle_sprite_offset(g.standing_dir())});
                 }
                 if (over_map && (drag_item >= 0 || item_ui.armed >= 0)) {
                     const int px = drag_item >= 0 ? drag_tx : view.hover_x,

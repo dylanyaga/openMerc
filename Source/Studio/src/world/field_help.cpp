@@ -131,7 +131,10 @@ const Table &character_help()
             {"alpha", {"See-through", "How opaque it is drawn, 1 to 255; 0 = not set, drawn solid."}},
             {"tint", {"Colour tint", "A colour the picture is multiplied by; none = unchanged."}},
             {"light", {"Light it carries", "Light it gives off (a torch it holds, for example)."}},
-            {"dir", {"Facing", "Which way it looks: 1 to 8, turning round the compass."}},
+            {"dir",
+             {"Facing",
+              "Which way it looks: 1 to 8, turning round the compass. The server overwrites this when the character is "
+              "made (it starts facing down), so it changes nothing in the game; see Facing at home."}},
             {"x", {"Map x", "Where it stands on the map."}},
             {"y", {"Map y", "Where it stands on the map."}},
             {"temple_x", {"Temple x", "Where it returns when it dies (the temple)."}},
@@ -219,7 +222,10 @@ const Table &character_help()
             {"npc_rest_pos",
              {"Home post", "Where it stands when it has nothing to do (the map position, x plus y "
                            "times 1024)."}},
-            {"npc_rest_dir", {"Facing at home", "Which way it looks at its post."}},
+            {"npc_rest_dir",
+             {"Facing at home",
+              "Which way it looks at its post, 1 to 8. An idle character turns to this when it is back at its post, so "
+              "this is how it is seen in the game; the map in Studio draws it this way."}},
             {"npc_rest_time", {"Rest until", "The game's clock time until which it rests."}},
             {"npc_patrol_stops",
              {"Patrol route", "The places it walks between, in order (map positions, x plus y "

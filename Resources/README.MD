@@ -1,16 +1,14 @@
-* Original Server Source Code
-  * `merc2.tgz`
-* Original Client Source Code
-  * `merc2.zip`
-* Original Graphics Data
-  * `merc2gfxdat.zip`
-* Original Graphics Assets
-  * `merc2gfxsrc.zip`
-* Original Sound Effects Data
-  * `merc2sfx.zip`
+# Resources
 
-The Borland compiler and the DirectDraw DLL workaround that used to be here
-were only needed by the original Borland/DirectDraw client; that build lives
-in the `v2-legacy` tag (and in git history). The current client builds with
-gcc/MinGW and SDL3 (Source/Client/README.MD).
+The game's assets and the original archives.
 
+| What | Where |
+|---|---|
+| [`Graphics`](Graphics/README.MD) | the pictures, one PNG per sprite number, and `art.toml`; the tools that made them are described there |
+| `Packaged Graphics` | the same sprites packed for the client: `gx00.dat` and `pnglib.dat` with their `.idx` indexes, and the `GFX` folder; the client's Makefile copies them into the game folder |
+| `Sound/sfx` | the sound effects, numbered WAV files the client plays |
+| the original archives | `merc2.tgz` (the original server source), `merc2.zip` (the original client source), `merc2gfxdat.zip` (the original graphics data), `merc2gfxsrc.zip` (the original graphics assets), `merc2sfx.zip` (the original sound effects) |
+
+The Borland compiler and the DirectDraw DLL workaround that used to be here were only needed by the
+original Borland/DirectDraw client; that build lives in the `v2-legacy` tag (and in git history). The
+current client builds with gcc/MinGW and SDL3 ([Source/Client](../Source/Client/README.MD)).

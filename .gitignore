@@ -30,6 +30,8 @@ Source/.tools/
 !/NEWS.md
 !/README.MD
 !/Resources/README.MD
+!/Source/Common/README.MD
+!/Source/third_party/README.MD
 !/Source/Client/README.MD
 !/Source/Client/res/textures/README.MD
 !/Source/Client/tests/screens/README.MD

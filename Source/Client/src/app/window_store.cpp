@@ -85,7 +85,7 @@ void load_windows(void)
     for (const TomlValue &row : rows->array) {
         int id = -1;
 
-        if (row.array.size() != 9 || row.array[0].type != TomlValue::Type::string) {
+        if ((row.array.size() != 9 && row.array.size() != 10) || row.array[0].type != TomlValue::Type::string) {
             continue;
         }
         for (int k = 0; k < UI_WINDOWS; k++) {
@@ -93,7 +93,7 @@ void load_windows(void)
                 id = k;
             }
         }
-        for (size_t k = 1; k < 9 && id >= 0; k++) {
+        for (size_t k = 1; k < row.array.size() && id >= 0; k++) {
             if (row.array[k].type != TomlValue::Type::integer) {
                 id = -1;
             }
@@ -113,6 +113,7 @@ void load_windows(void)
         w.sized = num(5) != 0;
         set_units(l, id, num(6), num(7));
         w.locked = num(8) != 0;
+        w.minimized = row.array.size() > 9 && num(9) != 0; /* an older file has no such column: open */
         order[seen++] = id;
     }
     /* the stack: the windows the file named in its order, the rest in front of them as they were */
@@ -151,15 +152,16 @@ void save_windows(void)
     if (!f) {
         return;
     }
-    fprintf(f, "# openMerc client windows: name, moved, corner, distance x, distance y, sized, size units, locked\n");
+    fprintf(f, "# openMerc client windows: name, moved, corner, distance x, distance y, sized, size units, locked, "
+               "minimized\n");
     fprintf(f, "# (back to front; delete this file to put every window back where it starts)\nwindows = [\n");
     for (int k = 0; k < UI_WINDOWS; k++) {
         int id = l.stack[k], a, b;
         const UiWindow &w = l.windows[id];
 
         units_of(l, id, &a, &b);
-        fprintf(f, "  [\"%s\", %d, %d, %d, %d, %d, %d, %d, %d],\n", ui_window_info[id].name, w.moved ? 1 : 0, w.corner,
-                w.off_x, w.off_y, w.sized ? 1 : 0, a, b, w.locked ? 1 : 0);
+        fprintf(f, "  [\"%s\", %d, %d, %d, %d, %d, %d, %d, %d, %d],\n", ui_window_info[id].name, w.moved ? 1 : 0,
+                w.corner, w.off_x, w.off_y, w.sized ? 1 : 0, a, b, w.locked ? 1 : 0, w.minimized ? 1 : 0);
     }
     fprintf(f, "]\n");
     bool ok = !ferror(f);

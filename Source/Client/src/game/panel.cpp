@@ -72,6 +72,13 @@ void draw_panels(int game_started)
     for (int n = 0; n < UI_WINDOWS; n++) {
         int id = client().layout.stack[n];
 
+        if (client().layout.windows[id].minimized) {
+            const UiWindow &w = client().layout.windows[id];
+
+            ui_title(w.x, w.y, w.title_w, ui_window_info[id].title);
+            draw_window_handles(id);
+            continue;
+        }
         ui_draw_window(id);
         for (int k = 0; k < ui_panel_count; k++) {
             const Panel &p = *ui_panels[k];

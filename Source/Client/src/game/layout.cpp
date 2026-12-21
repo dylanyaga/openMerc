@@ -190,6 +190,14 @@ void ui_place_window(int id)
         break;
     }
     }
+    if (w.minimized) { /* only the title bar is left: no panel of the window takes a click */
+        w.h = TITLE_H;
+        for (int p = 0; p < UI_PANELS; p++) {
+            if (ui_window_of(p) == id) {
+                l.panels[p] = (struct ui_rect){0, 0, 0, 0};
+            }
+        }
+    }
 }
 
 /* the spell rows that may show on a canvas h high: the character's window gives way to them by sitting over them */
@@ -254,6 +262,7 @@ void ui_reset_window(int id)
 
     l.windows[id].moved = false;
     l.windows[id].sized = false;
+    l.windows[id].minimized = false;
     layout_modern(l.canvas_w, l.canvas_h);
 }
 
@@ -296,6 +305,13 @@ struct ui_rect ui_padlock_rect(int id)
     const UiWindow &w = client().layout.windows[id];
 
     return {w.x + w.title_w - 17, w.y + 5, 12, 13};
+}
+
+struct ui_rect ui_minimize_rect(int id)
+{
+    const UiWindow &w = client().layout.windows[id];
+
+    return {w.x + w.title_w - 33, w.y + 5, 12, 13};
 }
 
 struct ui_rect ui_grip_rect(int id)

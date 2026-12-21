@@ -173,6 +173,54 @@ TEST_CASE("layout: the world's diamond is centred on the canvas both ways")
     }
 }
 
+TEST_CASE("windows: the minimize button rolls a window up to its title bar and back")
+{
+    for (int id = 0; id < UI_WINDOWS; id++) {
+        modern();
+        Layout &l = client().layout;
+        const int x = l.windows[id].x, y = l.windows[id].y, w = l.windows[id].w, h = l.windows[id].h;
+        ui_rect b = ui_minimize_rect(id);
+        ui_rect lock = ui_padlock_rect(id);
+
+        CHECK(b.x + b.w <= lock.x); /* beside the padlock, not over it */
+        CHECK(b.x >= x);
+        CHECK(windows_mouse(b.x + 2, b.y + 2, MS_LB_DOWN));
+        CHECK(l.windows[id].minimized);
+        CHECK(l.windows[id].h == UI_TITLE_H);
+        CHECK(l.windows[id].y == y);
+        CHECK(l.windows[id].x == x);
+        CHECK(l.windows[id].w == w);
+        for (int p = 0; p < UI_PANELS; p++) {
+            if (ui_window_of(p) == id) {
+                CHECK(l.panels[p].w == 0);
+            }
+        }
+        CHECK(l.dirty);
+        if (id != W_CHAT) { /* the body's place no longer belongs to the window (the chat's lies under none either) */
+            CHECK(ui_window_at(x + 3, y + UI_TITLE_H + 3) != id);
+        }
+        CHECK(ui_window_at(x + 3, y + 3) == id);
+
+        CHECK(windows_mouse(b.x + 2, b.y + 2, MS_LB_DOWN)); /* the same place: the button stays */
+        CHECK(!l.windows[id].minimized);
+        CHECK(l.windows[id].h == h);
+        CHECK(l.windows[id].y == y);
+    }
+}
+
+TEST_CASE("windows: a right click on the padlock opens a minimized window again")
+{
+    modern();
+    Layout &l = client().layout;
+    ui_rect b = ui_minimize_rect(W_HOTKEYS);
+
+    windows_mouse(b.x + 2, b.y + 2, MS_LB_DOWN);
+    CHECK(l.windows[W_HOTKEYS].minimized);
+    ui_rect lock = ui_padlock_rect(W_HOTKEYS);
+    windows_mouse(lock.x + 2, lock.y + 2, MS_RB_DOWN);
+    CHECK(!l.windows[W_HOTKEYS].minimized);
+}
+
 TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a damaged file means the defaults")
 {
     char dir[] = "/tmp/merc-layout.XXXXXX";
@@ -191,6 +239,7 @@ TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a d
     ui_raise(W_STATS);
     l.windows[W_MAP].locked = false;
     ui_resize_to(W_BACKPACK, 400, 300);
+    l.windows[W_SPELLS].minimized = true;
     save_windows();
 
     Layout saved = l;
@@ -204,12 +253,25 @@ TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a d
     CHECK(!l.windows[W_CHAT].locked);
     CHECK(!l.windows[W_MAP].locked);
     CHECK(l.windows[W_STATS].locked);
+    CHECK(l.windows[W_SPELLS].minimized);
+    CHECK(l.windows[W_SPELLS].h == UI_TITLE_H);
+    CHECK(!l.windows[W_CHAT].minimized);
     CHECK(l.inv_cols == saved.inv_cols);
     CHECK(l.inv_rows == saved.inv_rows);
     CHECK(l.stack[UI_WINDOWS - 1] == W_STATS);
     for (int n = 0; n < UI_WINDOWS; n++) {
         CHECK(l.stack[n] == saved.stack[n]);
     }
+
+    /* a file from before the minimize column: nine numbers, every window open */
+    FILE *old9 = fopen("layout.toml", "wb");
+    REQUIRE(old9 != nullptr);
+    fputs("windows = [[\"spells\", 0, 0, 0, 0, 0, 0, 0, 1]]\n", old9);
+    fclose(old9);
+    client().layout = Layout{};
+    load_windows();
+    layout_modern(1920, 1080);
+    CHECK(!l.windows[W_SPELLS].minimized);
 
     /* a damaged file, and a row for a window nobody knows */
     FILE *f = fopen("layout.toml", "wb");

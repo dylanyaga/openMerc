@@ -20,5 +20,5 @@ src/game/shop_view.cpp draws 5
 src/game/spells_view.cpp draws 3
 src/game/stats_view.cpp draws 24
 src/game/vitals_view.cpp draws 3
-src/game/windows_view.cpp draws 6
+src/game/windows_view.cpp draws 2
 src/net/connection.cpp draws 1

@@ -65,6 +65,7 @@ struct UiWindow {
     bool locked = true;             /* a locked window cannot be moved or resized */
     bool moved = false;             /* put somewhere by the player: x/y follow the corner it is anchored to */
     bool sized = false;             /* sized by the player: its size units are kept when the canvas changes */
+    bool minimized = false;         /* rolled up to its title bar (its panels take no clicks and are not drawn) */
     int corner = 0;                 /* the canvas corner it keeps its distance to: 1 = right, 2 = bottom */
     int off_x = 0, off_y = 0;       /* the distances to that corner's edges */
 };
@@ -177,6 +178,7 @@ void ui_anchor(int id);
 void ui_resize_to(int id, int want_w, int want_h);
 /* the padlock and the grip, in canvas pixels */
 struct ui_rect ui_padlock_rect(int id);
+struct ui_rect ui_minimize_rect(int id); /* left of the padlock */
 struct ui_rect ui_grip_rect(int id);
 struct ui_rect ui_title_rect(int id);
 void ui_draw_background(void); /* the stone behind the world */

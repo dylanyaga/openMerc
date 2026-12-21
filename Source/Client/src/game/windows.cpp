@@ -59,6 +59,16 @@ int windows_mouse(int x, int y, int state)
     UiWindow &w = l.windows[id];
 
     ui_raise(id);
+    if (state == MS_LB_DOWN && inside(ui_minimize_rect(id), x, y)) { /* rolls up to its title bar, and back down */
+        w.minimized = !w.minimized;
+        ui_place_window(id);
+        w.x = max(0, min(w.x, l.canvas_w - w.w));
+        w.y = max(0, min(w.y, l.canvas_h - w.h));
+        ui_place_window(id);
+        ui_anchor(id);
+        l.dirty = true;
+        return 1;
+    }
     if (inside(ui_padlock_rect(id), x, y)) {
         if (state == MS_LB_DOWN) {
             w.locked = !w.locked;
@@ -73,7 +83,7 @@ int windows_mouse(int x, int y, int state)
     if (w.locked || state != MS_LB_DOWN) {
         return inside(ui_title_rect(id), x, y); /* a click on a title bar only raises the window */
     }
-    if (ui_window_info[id].resize != Resize::None && inside(ui_grip_rect(id), x, y)) {
+    if (!w.minimized && ui_window_info[id].resize != Resize::None && inside(ui_grip_rect(id), x, y)) {
         l.drag = {2, id, x, y, w.w, w.h};
         return 1;
     }

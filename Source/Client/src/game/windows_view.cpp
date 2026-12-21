@@ -12,26 +12,47 @@
  **************************************************************************/
 
 #include "core/compat.h"
+#include <span>
 #include "app/app.h"
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/windows.h"
 #include "app/client_root.h"
 
+/* a handle drawn as rectangles of the frame's gold (and dark), offsets from its corner */
+struct Part {
+    int dx, dy, w, h;
+    color_t color;
+};
+
+static void fill_parts(int x, int y, std::span<const Part> parts)
+{
+    for (const Part &p : parts) {
+        app().renderer->fillrect(x + p.dx, y + p.dy, p.w, p.h, p.color);
+    }
+}
+
 /* a padlock of the frame's gold: closed when the window is locked, its shackle lifted on one side when not */
 static void draw_padlock(const struct ui_rect &r, bool locked)
 {
     const color_t gold = locked ? rgb565(24, 40, 9) : rgb565(31, 63, 12);
     const color_t dark = rgb565(4, 6, 2);
-    int x = r.x + 1, y = r.y; /* 10 wide, 13 high */
+    const Part closed[] = {
+            {3, 0, 6, 1, gold}, {3, 1, 1, 4, gold}, {8, 1, 1, 4, gold}, {1, 5, 10, 8, gold}, {5, 7, 2, 3, dark}};
+    const Part open[] = {{3, -1, 6, 1, gold}, {3, 0, 1, 4, gold}, {1, 5, 10, 8, gold}, {5, 7, 2, 3, dark}};
 
-    app().renderer->fillrect(x + 2, y + (locked ? 0 : -1), 6, 1, gold); /* the shackle: top, */
-    app().renderer->fillrect(x + 2, y + (locked ? 1 : 0), 1, 4, gold);  /* the left side */
-    if (locked) {
-        app().renderer->fillrect(x + 7, y + 1, 1, 4, gold); /* and the right side, or lifted off it */
-    }
-    app().renderer->fillrect(x, y + 5, 10, 8, gold);    /* the body */
-    app().renderer->fillrect(x + 4, y + 7, 2, 3, dark); /* the keyhole */
+    fill_parts(r.x, r.y, locked ? std::span<const Part>(closed) : std::span<const Part>(open));
+}
+
+/* the minimize button: a bar while the window is open, a small box while it is rolled up */
+static void draw_minimize(const struct ui_rect &r, bool minimized, bool locked)
+{
+    const color_t gold = locked ? rgb565(24, 40, 9) : rgb565(31, 63, 12); /* the padlock's gold */
+    const color_t dark = rgb565(4, 6, 2);
+    const Part open[] = {{1, 8, 10, 3, gold}};
+    const Part rolled[] = {{1, 2, 10, 9, gold}, {3, 5, 6, 4, dark}};
+
+    fill_parts(r.x, r.y, minimized ? std::span<const Part>(rolled) : std::span<const Part>(open));
 }
 
 /* three short diagonals in the corner, as a window's grip is usually drawn */
@@ -51,7 +72,8 @@ void draw_window_handles(int id)
     const UiWindow &w = client().layout.windows[id];
 
     draw_padlock(ui_padlock_rect(id), w.locked);
-    if (!w.locked && ui_window_info[id].resize != Resize::None) {
+    draw_minimize(ui_minimize_rect(id), w.minimized, w.locked);
+    if (!w.locked && !w.minimized && ui_window_info[id].resize != Resize::None) {
         draw_grip(ui_grip_rect(id));
     }
 }

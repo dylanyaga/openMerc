@@ -129,6 +129,9 @@ template <typename F> void with_world(F f)
 
 } // namespace
 
+/* the tests that read the shipped content: the content shake (tests/content_shake.py) leaves them out */
+TEST_SUITE_BEGIN("content");
+
 TEST_CASE("content: dump then load changes nothing, byte for byte")
 {
     TempDir d;
@@ -481,7 +484,7 @@ TEST_CASE("content: an edit lands in world.db")
     CHECK(st.integer(0) == -1300);
 }
 
-TEST_CASE("content: the zone layer paints the Strange Forest; a chunk without one has none; an edit arrives")
+TEST_CASE("content: the zone layer paints tiles; a chunk without one has none; an edit arrives")
 {
     TempDir d;
     Cwd cwd(d.path);
@@ -492,44 +495,74 @@ TEST_CASE("content: the zone layer paints the Strange Forest; a chunk without on
     copy_world(d.path);
     REQUIRE(dump() == 0);
     REQUIRE(storage().open());
-    /* the area table's rectangle 480,234 .. 634,405, edges included */
-    CHECK(zone(480, 234) == 1);
-    CHECK(zone(634, 405) == 1);
-    CHECK(zone(557, 300) == 1);
-    CHECK(zone(479, 300) == 0);
-    CHECK(zone(635, 300) == 0);
-    CHECK(zone(557, 233) == 0);
-    CHECK(zone(557, 406) == 0);
-    CHECK(zone(557, 407) == 2); /* Aston (the area table's rectangle 481,407 .. 633,596) is its own zone */
-    CHECK(zone(10, 10) == 0);
-    CHECK(read_file("content/map/00-00.toml").find("zone") == std::string::npos);
-    CHECK(read_file("content/map/17-09.toml").find("zone = [") != std::string::npos);
+    /* a chunk's file has a zone layer exactly where some tile of it has a zone; any painted tile will do */
+    int px = -1, py = -1, painted = 0;
+    for (int y = 0; y < MAPY && px < 0; y++) {
+        for (int x = 0; x < MAPX && px < 0; x++) {
+            if (zone(x, y)) {
+                px = x;
+                py = y;
+                painted = zone(x, y);
+            }
+        }
+    }
+    REQUIRE(px >= 0);
+    char name[64];
+    snprintf(name, sizeof(name), "content/map/%02d-%02d.toml", px / 32, py / 32);
+    const fs::path file = name;
+    int with_layer = 0, without_layer = 0, wrong = 0;
+    for (const auto &entry : fs::directory_iterator("content/map")) {
+        if (entry.path().extension() != ".toml") {
+            continue;
+        }
+        const std::string text = read_file(entry.path());
+        const bool has = text.find("zone = [") != std::string::npos;
+        int cx = 0, cy = 0;
+        REQUIRE(sscanf(entry.path().filename().c_str(), "%d-%d", &cx, &cy) == 2);
+        bool any = false;
+        for (int y = cy * 32; y < cy * 32 + 32; y++) {
+            for (int x = cx * 32; x < cx * 32 + 32; x++) {
+                any = any || zone(x, y) != 0;
+            }
+        }
+        (has ? with_layer : without_layer)++;
+        wrong += has != any;
+    }
+    CHECK(with_layer > 0);
+    CHECK(without_layer > 0);
+    CHECK(wrong == 0);
     storage().close();
 
     /* moving the zone to another number in one chunk lands in the world; a file without
        the layer clears it again */
-    fs::path file = "content/map/17-09.toml";
+    const int other = painted == 7 ? 8 : 7;
     std::string text = read_file(file);
     size_t at = text.find("zone = [");
     REQUIRE(at != std::string::npos);
-    std::string edited = text;
-    for (size_t i = at; i < edited.size(); i++) {
-        if (edited[i] == '1') {
-            edited[i] = '7';
+    std::string edited = text.substr(0, at);
+    for (size_t i = at; i < text.size();) { /* each whole number of the layer that is the painted zone */
+        if (isdigit((unsigned char)text[i])) {
+            size_t j = i;
+
+            while (j < text.size() && isdigit((unsigned char)text[j])) {
+                j++;
+            }
+            edited += atoi(text.substr(i, j - i).c_str()) == painted ? std::to_string(other) : text.substr(i, j - i);
+            i = j;
+        } else {
+            edited += text[i++];
         }
     }
     write_file(file, edited);
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    CHECK(zone(557, 300) == 7);
-    CHECK(zone(480, 300) == 1);
+    CHECK(zone(px, py) == other);
     storage().close();
 
     write_file(file, text.substr(0, at));
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    CHECK(zone(557, 300) == 0);
-    CHECK(zone(480, 300) == 1);
+    CHECK(zone(px, py) == 0);
     storage().close();
 
     /* a zone layer of the wrong size is refused */
@@ -544,24 +577,35 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
 
     copy_world(d.path);
     REQUIRE(dump() == 0);
-    CHECK(fs::exists("content/zones/00001-strange-forest.toml"));
+    size_t files = 0;
+    std::string first_file;
+    for (const auto &entry : fs::directory_iterator("content/zones")) {
+        files++;
+        if (first_file.empty() || entry.path().string() < first_file) {
+            first_file = entry.path().string();
+        }
+    }
+    REQUIRE(files > 0);
+    const int first_id = atoi(fs::path(first_file).filename().c_str());
 
     /* an edit, a new zone with no effects, a zone with two kinds' worth (one kind is all there is) */
-    write_file("content/zones/00001-strange-forest.toml", "name = \"Strange Forest\"\neffects = [[\"fog\", 25]]\n");
-    write_file("content/zones/00007-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
+    write_file(first_file, "name = \"Edited\"\neffects = [[\"fog\", 25]]\n");
+    write_file("content/zones/00777-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    REQUIRE(game().zones.list.size() == 5); /* the forest, Aston, the two pents and the moor */
-    CHECK(game().zones.find(1)->effect(ZE_FOG)->strength == 25);
-    CHECK(game().zones.find(7)->name == "The \"Moor\"");
-    CHECK(game().zones.find(7)->effects.empty());
+    REQUIRE(game().zones.list.size() == files + 1);
+    CHECK(game().zones.find(first_id)->name == "Edited");
+    CHECK(game().zones.find(first_id)->effect(ZE_FOG)->strength == 25);
+    CHECK(game().zones.find(777)->name == "The \"Moor\"");
+    CHECK(game().zones.find(777)->effects.empty());
     storage().close();
 
     /* a zone without a file is gone */
-    fs::remove("content/zones/00007-the-moor.toml");
+    fs::remove("content/zones/00777-the-moor.toml");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    CHECK(game().zones.list.size() == 4);
+    CHECK(game().zones.list.size() == files);
+    CHECK(game().zones.find(777) == nullptr);
     storage().close();
 
     /* bad files change nothing */
@@ -592,7 +636,7 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     fs::remove("content/zones/65536-high.toml");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    CHECK(game().zones.find(1)->effect(ZE_FOG)->strength == 25);
+    CHECK(game().zones.find(first_id)->effect(ZE_FOG)->strength == 25);
     storage().close();
 }
 
@@ -780,3 +824,5 @@ TEST_CASE("content: a moved lamp's light moves with it")
         CHECK(v(world.map[from].light) < from_light);
     });
 }
+
+TEST_SUITE_END();

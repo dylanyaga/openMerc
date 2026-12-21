@@ -80,6 +80,9 @@ Cwd::~Cwd()
 
 fs::path test_world_db(void)
 {
+    if (const char *shaken = getenv("MERC_TEST_WORLD"); shaken && *shaken) { /* tests/content_shake.py */
+        return shaken;
+    }
     return source_dir() / ".obj" / "testworld" / "world.db";
 }
 

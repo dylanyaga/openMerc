@@ -19,6 +19,7 @@
  */
 #include "testutil.h"
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -46,48 +47,43 @@ struct TestDb {
 
 } // namespace
 
-TEST_CASE("zones: the world made from content/ has the Strange Forest")
+TEST_SUITE_BEGIN("content");
+
+TEST_CASE("zones: the zones of content/ are well formed, and every painted tile has its zone")
 {
     OpenWorld w;
-    const Zone *z = game().zones.find(1);
+    std::set<int> ids;
 
-    REQUIRE(z);
-    CHECK(z->name == "Strange Forest");
-    REQUIRE(z->effects.size() == 1);
-    CHECK(z->effects[0].kind == ZE_FOG);
-    CHECK(z->effects[0].strength == 60);
-    CHECK(z->effect(ZE_FOG) == &z->effects[0]);
-    CHECK(z->effect(0) == nullptr);
-    CHECK(game().zones.list.size() == 4); /* the forest, Aston and the two pents */
-    REQUIRE(game().zones.find(2));
-    CHECK(game().zones.find(2)->name == "Aston");
-    CHECK(game().zones.find(2)->effects.empty()); /* its weather comes and goes with the seasons */
-    bool snows = false;
-    for (const WeatherSpell &spell : game().zones.find(2)->climate[(size_t)Season::winter]) {
-        for (const SpellEffect &e : spell.effects) {
-            snows = snows || e.kind == ZE_SNOW;
+    CHECK(game().zones.list.size() > 0);
+    CHECK(game().zones.find(0) == nullptr);
+    for (const Zone &z : game().zones.list) {
+        INFO("zone ", z.id, " ", z.name);
+        CHECK(z.id >= 1);
+        CHECK(z.id <= 65535);
+        CHECK(ids.insert(z.id).second); /* once */
+        CHECK_FALSE(z.name.empty());
+        CHECK(game().zones.find(z.id) == &z);
+        std::set<int> kinds;
+        for (const ZoneEffect &e : z.effects) {
+            const bool content_kind = e.kind > 0 && e.kind < ZE_KINDS && e.kind != ZE_WET && e.kind != ZE_SNOWCOVER;
+
+            CHECK(content_kind); /* wet and snow cover are states the server works out */
+            CHECK(e.strength >= 0);
+            CHECK(e.strength <= 100);
+            CHECK(kinds.insert(e.kind).second);
+            CHECK(z.effect(e.kind) != nullptr);
         }
     }
-    CHECK(snows);
-    CHECK(game().zones.find(2)->climate[(size_t)Season::summer].size() == 3);
-    CHECK(game().zones.find(1)->climate[(size_t)Season::winter].size() == 3); /* the forest has its own */
-    const Zone *gargoyle = game().zones.find(3), *ice = game().zones.find(4);
+    bool unknown = false;
+    for (size_t m = 0; m < (size_t)MAPX * MAPY; m++) {
+        const unsigned z = world.map[m].zone;
 
-    REQUIRE(gargoyle);
-    CHECK(gargoyle->name == "Gargoyle Pents");
-    CHECK(gargoyle->indoors);
-    REQUIRE(gargoyle->effects.size() == 1);
-    CHECK(gargoyle->effects[0].kind == ZE_ASH);
-    CHECK(gargoyle->effects[0].strength == 20);
-    REQUIRE(ice);
-    CHECK(ice->name == "Ice Pents");
-    CHECK(ice->indoors);
-    REQUIRE(ice->effects.size() == 2);
-    CHECK(ice->effect(ZE_FOG)->strength == 30);
-    CHECK(ice->effect(ZE_DUST)->strength == 20);
-    CHECK(game().zones.find(5) == nullptr);
-    CHECK(game().zones.find(0) == nullptr);
+        unknown = unknown || (z != 0 && !game().zones.find((int)z));
+    }
+    CHECK_FALSE(unknown);
 }
+
+TEST_SUITE_END();
 
 TEST_CASE("zones: a database with no zone rows leaves the zones as they are")
 {

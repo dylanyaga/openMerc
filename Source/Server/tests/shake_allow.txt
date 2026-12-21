@@ -1,0 +1,90 @@
+# tests/content_shake.py --update: test cases that still depend on content/ (only goes down)
+characterize: # commands said by a creator
+characterize: # commands said by a god
+characterize: # commands said by a greater god
+characterize: # commands said by a plain NPC
+characterize: # commands said by a player
+characterize: # commands said by a shut-up player
+characterize: # commands said by a usurped NPC
+characterize: # commands said by an imp
+characterize: # commands said by staff
+characterize: # commands said by the Purple of Honour leader
+characterize: Grolmy decides to flee, stun, help, or walk between home and the entry
+characterize: Grolmy, the city attackers, Malte and the shops, state by state
+characterize: NPC chat, every row of the keyword table
+characterize: NPC chat, the special answers
+characterize: carried items wearing out, ice melting
+characterize: client commands
+characterize: generic NPCs: ticks, messages, gifts, shouts and fights
+characterize: item kinds' step: part 1
+characterize: item kinds' step: part 2
+characterize: item kinds' use: drivers 1-7
+characterize: item kinds' use: drivers 15-30
+characterize: item kinds' use: drivers 31-45
+characterize: item kinds' use: drivers 46-60
+characterize: item kinds' use: drivers 61-120
+characterize: item kinds' use: drivers 8-14
+characterize: logging in
+characterize: populate's bonus items
+characterize: populate's character resets
+characterize: populate's item resets
+characterize: populate's remove and populate
+characterize: populate's reset of everything
+characterize: populate's skills and lights
+characterize: populate's tick
+characterize: populate's wipe
+characterize: spider webs and green balls bring their guards back
+characterize: the action drivers after the brain has decided
+characterize: the daily jobs
+characterize: the effects' tick
+characterize: the fight steps at their edges, the attackers' script and the closer enemy
+characterize: the generic brain's high driver, branch by branch
+characterize: the generic brain's low driver, branch by branch
+characterize: the generic brain's message handlers, case by case
+characterize: the items' tick
+characterize: the special NPC brains and see-subdrivers, alone and in a crowd
+characterize: the tick's upkeep: lag, old bodies, counters
+characterize: unknown special drivers, sub-drivers and messages are logged
+characterize: using an item
+characterize: using skills and spells
+characterize: what a client is shown
+characterize: worn and held items wearing down a step
+crafting: amulet parts, every pair
+crafting: eye collectors, every eye, and filled up
+crafting: lab 8 key parts, every pair
+crafting: necklaces and lizard's teeth, every pair
+crafting: potions and herbs, every pair
+crafting: ring parts and gems, every pair
+crafting: soulstones with everything that goes into one
+look: players, shops, bodies and the depot are shown from messages
+rules: NPCs from templates: rare weapons for the evil, bonus items, belts, mana, dropping them
+rules: attacks: hit chances, damage, bonuses, surround hits and hitting back
+rules: carrying out actions tick by tick: walking, turning, attacking, picking up, dropping, using, giving
+rules: creating characters from templates, with and without their items, names, a full table
+rules: creating items from templates: unique items, unused templates, a full item pool
+rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in the hand, the last permanent points, a follower's corpse claim
+rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, priests and shopkeepers
+rules: doors, keys, lock picks, levers, the Seyan'du door and the Black Stronghold coins
+rules: dropping items and characters: on a tile, near it, near it as seen from another, moving
+rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; fleeing; fight skills
+rules: giving gold and items, holy water on the undead, a full hand, the lag scroll
+rules: giving items to characters, taking them back, taking worn items off, destroying all they have
+rules: hurting characters, and the experience for it
+rules: item values, depot costs and ageing
+rules: looking at characters: descriptions, deaths, away messages, merchants' wares, bodies, gods
+rules: looking at items: condition, comparing, build mode, gods, tombstones, explorer poles
+rules: messages: to one character, around a place, to staff, imps and admins, announcements, notes to NPCs
+rules: rank differences, ranges and experience scaling between characters
+rules: recomputing a character's values from base, worn items and spells
+rules: regenerating, tiring and spells running out, tick by tick
+rules: shops: selling, buying, barter prices, merchants' gold, a full inventory, looting bodies
+rules: storing the hand, wearing items: requirements, placement, two-handers, personal items
+rules: the map: lights, daylight, and characters stepping on and off tiles
+rules: the pathfinder's first steps, one search after another (stale nodes included)
+rules: the pentagram quest: how many active pentagrams solve it, round after round
+rules: the sight and movement caches, in mixed sequences
+rules: what characters can see, and where they can go
+rules: which item numbers new items get, as items come and go
+rules: who sees whom and which items: invisibility, stealth, perception, light, hidden items
+skills: a spell scroll casts light, the buffs, curse and stun, and no other spell
+zones: what changes is seen once and survives world.db byte for byte

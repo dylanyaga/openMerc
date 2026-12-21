@@ -147,8 +147,8 @@ tests/test_skills.cpp world 9
 tests/test_skills.cpp player 29
 tests/test_skills.cpp pick 5
 tests/test_storage.cpp world 3
-tests/test_view.cpp world 9
-tests/test_view.cpp player 59
+tests/test_view.cpp world 8
+tests/test_view.cpp player 53
 tests/test_weather.cpp world 4
 tests/test_weather.cpp player 3
 tests/test_web.cpp world 3

@@ -12,9 +12,13 @@ Non-commercial use only, as the original licence asks.
  **************************************************************************/
 
 /* The builders of fixture.h: a blank world, and characters and items made through the game's own creation. */
-#include "fixture.h"
+#include "testutil.h"
 
 #include <string.h>
+
+#include "core/server.h"
+#include "app/game.h"
+#include "fixture.h"
 
 #include "core/world.h"
 #include "core/helper.h"

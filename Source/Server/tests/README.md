@@ -29,6 +29,27 @@ from `content/`:
   makes the server send, and would change every test that folds whole
   character records.
 
+Tests do not depend on what `content/` holds (a map paint, a template's
+values, a zone, where a character stands):
+- A test of a mechanism starts from `BlankWorld` (`tests/fixture.h`): plain
+  ground with nothing on it, and `make_player`, `make_npc`, `make_item`,
+  `define_item_template`/`define_char_template` (where the code under test
+  makes something by its number), `tick()` and `told()` build what it needs.
+  It asserts named results, not a hash of records or of a whole run.
+- Only the tests of the `content` suite (`TEST_SUITE_BEGIN("content")`) read
+  the shipped world; they check invariants over it (every zone loads, every
+  painted tile has its zone), never counts or ids.
+- `tests/content_shake.py` (`make check-shake`, last in `make check`): copies
+  `content/`, makes harmless edits (rewords descriptions, changes values,
+  moves items, adds a zone with a painted patch and two templates), builds a
+  world from the copy and runs the unit tests outside the content suite on it
+  (`MERC_TEST_WORLD`). A test that fails there leans on content: it may fail
+  only while `tests/shake_allow.txt` lists it, and that list may only shrink
+  (`--update` after a fix).
+- `tests/test_ratchet.sh` counts per test file the pinned digests, uses of the
+  shipped world, scripted players and subjects picked out of the world; the
+  counts may only fall.
+
 | What | Run | Checks |
 |---|---|---|
 | Unit tests (`*.cpp`, doctest) | `make test` (every test case in its own process, side by side: `tests/run_unit.py`, ~35 s instead of ~2 min; so every case must pass alone), `make test-serial [ARGS=...]` (one process, file order; `ARGS=--order-by=rand --rand-seed=N` for another order), `make test-asan`. Every case starts from the state of a fresh process (testutil.cpp's FreshState listener: a new Game and App, no world open, the real clock, random() unseeded), so a case passes the same alone, in file order and in any order; `make check-unit` checks it after running the cases alone (not beside them: memory): the cases shuffled into 12 groups, each group in one process in a random order (`tests/run_unit.py --groups 12 [--seed S]`; the seed is printed, a failure names it and the group's order) | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |

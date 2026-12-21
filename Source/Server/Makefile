@@ -126,7 +126,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep run deps install install-data test test-serial test-asan check seed testworld \
-	check-unit check-api check-site check-admin check-smoke check-smoke-asan check-ratchet \
+	check-unit check-api check-site check-admin check-smoke check-smoke-asan check-ratchet check-shake \
 	site coverage
 
 all: $(SERVER_BIN)
@@ -259,6 +259,7 @@ check:
 	$(MAKE) $(TESTWORLD)
 	$(MAKE) --output-sync=target check-unit check-api check-site check-admin check-smoke \
 		check-smoke-asan check-format check-headers check-proto check-ratchet
+	$(MAKE) check-shake
 	@echo "check: all passed"
 
 # the code style (../.clang-format), with the pinned clang-format
@@ -298,6 +299,11 @@ check-smoke: $(SERVER_BIN) $(SEED)
 	SMOKE_PORT=15555 tests/smoke/smoke_test.sh ./$(SERVER_BIN)
 check-smoke-asan: asan $(SEED)
 	SMOKE_PORT=15556 tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
+# the unit tests outside the content suite on a world made from slightly edited content/ (tests/content_shake.py);
+# after the other checks: two sets of unit tests at once do not fit in memory
+check-shake: $(TEST_BIN) $(SERVER_BIN)
+	python3 -I tests/content_shake.py
+
 check-ratchet:
 	tests/oo_ratchet.sh
 	tests/test_ratchet.sh

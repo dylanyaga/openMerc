@@ -31,6 +31,7 @@
 #include "Common/envelope.h"
 
 #include "characterize.h"
+#include "fixture.h"
 
 namespace {
 
@@ -136,12 +137,13 @@ std::vector<merc_Envelope> sent_messages(Listener &ear)
 
 TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the tiles that have one")
 {
-    OpenWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 484, y = 320; /* the forest's western edge is x 480 */
+    BlankWorld w;
+    const int x = ARENA_X - 4, y = ARENA_Y;
+    Character me = make_player({.x = x, .y = y});
+    const int west = ARENA_X - 30, east = ARENA_X, north = ARENA_Y - 40, south = ARENA_Y + 40; /* painted 1 */
 
     Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
+    ear.attach(me.nr());
     Connection &c = ear.c;
     memset(&c.cpl, 0, sizeof(c.cpl));
     memset(c.cmap, 0, sizeof(c.cmap));
@@ -152,15 +154,14 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     c.state = LoginState::normal;
     c.zones_sent = false;
 
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
-    game().zones.list.push_back({9, "Second", {}}); /* a zone with no effects is told too */
-    game().wetness.clear(); /* the test world kept the ground it had: only the zones' own effects here */
-    game().snow_cover.clear();
+    game().zones.list = {{.id = 1, .name = "Fog", .effects = {{ZE_FOG, 60}}},
+                         {.id = 2, .name = "Plain"}, /* a zone with no effects is told too */
+                         {.id = 3, .name = "Ash", .effects = {{ZE_ASH, 20}}, .indoors = true}};
+    for (int my = north; my <= south; my++) {
+        for (int mx = west; mx <= east; mx++) {
+            world.map[mx + my * MAPX].zone = 1;
+        }
+    }
 
     game().view.update(c);
     game().view.send_changes(c);
@@ -175,21 +176,15 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
                 REQUIRE(z.effect_count == 1);
                 CHECK(z.effect[0].kind == ZE_FOG);
                 CHECK(z.effect[0].strength == 60);
-            } else if (z.zone == 2) { /* Aston: no weather at the start of a test */
+                CHECK_FALSE(z.indoors);
+            } else if (z.zone == 2) {
                 CHECK(z.effect_count == 0);
-            } else if (z.zone == 3) { /* the Gargoyle Pents */
+            } else {
+                CHECK(z.zone == 3);
                 REQUIRE(z.effect_count == 1);
                 CHECK(z.effect[0].kind == ZE_ASH);
                 CHECK(z.effect[0].strength == 20);
                 CHECK(z.indoors);
-            } else if (z.zone == 4) { /* the Ice Pents */
-                REQUIRE(z.effect_count == 2);
-                CHECK(z.effect[0].kind == ZE_FOG);
-                CHECK(z.effect[1].kind == ZE_DUST);
-                CHECK(z.indoors);
-            } else {
-                CHECK(z.zone == 9);
-                CHECK(z.effect_count == 0);
             }
         } else if (e.which_body == merc_Envelope_tiles_tag) {
             for (unsigned k = 0; k < e.body.tiles.tile_count; k++) {
@@ -201,12 +196,12 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
                 int mx = x - TILEX / 2 + (int)t.index % TILEX, my = y - TILEY / 2 + (int)t.index / TILEX;
 
                 with_zone++;
-                bad += t.zone != 1 || mx < 480 || mx > 634 || my < 234 || my > 405;
+                bad += t.zone != 1 || mx < west || mx > east || my < north || my > south;
             }
         }
     }
-    CHECK(weather == 5);    /* the forest, Aston, the two pents and the added one */
-    CHECK(with_zone > 100); /* the forest's half of the window */
+    CHECK(weather == 3);    /* every zone, seen or not */
+    CHECK(with_zone > 100); /* the painted half of the window */
     CHECK(bad == 0);
 
     /* nothing changed: neither the weather nor the zones are sent again */
@@ -228,7 +223,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     for (const merc_Envelope &e : sent_messages(ear)) {
         weather += e.which_body == merc_Envelope_zone_weather_tag;
     }
-    CHECK(weather == 5); /* the forest, Aston, the two pents and the added one */
+    CHECK(weather == 3);
 }
 
 TEST_CASE("view: a zone's wetness is told with its weather, and again when it changes")

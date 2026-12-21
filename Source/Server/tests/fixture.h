@@ -16,6 +16,7 @@ Non-commercial use only, as the original licence asks.
  * the test builds, so a change to content/ (a map paint, a template's
  * values, a zone) cannot reach it. Tests of a mechanism start here; only
  * the content tests read the shipped world (OpenWorld, testutil.h).
+ * Include after testutil.h and core/server.h (which has no include guard).
  *
  *     BlankWorld w;
  *     Character a = make_player({.name = "Ann", .x = ARENA_X, .y = ARENA_Y});
@@ -32,9 +33,6 @@ Non-commercial use only, as the original licence asks.
 #include <string>
 #include <vector>
 
-#include "testutil.h"
-#include "core/server.h"
-#include "app/game.h"
 #include "characterize.h"
 
 /* the middle of the map: the tiles around it are plain ground */

@@ -42,8 +42,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 
-def case_names(binary):
-    out = subprocess.run([binary, '-ltc'], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True).stdout
+def case_names(binary, exclude_suite=None):
+    extra = ['-tse=' + exclude_suite] if exclude_suite else []
+    out = subprocess.run([binary, '-ltc'] + extra, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True).stdout
     names = []
     for line in out.splitlines():
         if line.startswith('[doctest]') or not line.strip() or set(line) == {'='}:
@@ -59,7 +60,7 @@ def pattern(name):
 
 
 def run_groups(args):
-    names = case_names(args.binary)
+    names = case_names(args.binary, args.exclude_suite)
     last = {}
     try:
         for line in open(os.path.join(os.path.dirname(args.binary), 'unit-times.txt')):
@@ -110,6 +111,7 @@ def main():
     ap = argparse.ArgumentParser(description='Run the unit test cases in parallel processes.')
     ap.add_argument('binary')
     ap.add_argument('-j', type=int, default=os.cpu_count() or 4, help='processes at a time (default: the CPUs)')
+    ap.add_argument('--exclude-suite', default=None, help='leave out the cases of this doctest test suite')
     ap.add_argument('--groups', type=int, default=0, help='check the order: N shuffled groups, one process each')
     ap.add_argument('--seed', type=int, default=None, help='--groups: the shuffle seed (default: a new one)')
     ap.add_argument('extra', nargs=argparse.REMAINDER, help='more doctest options for every case')
@@ -117,7 +119,7 @@ def main():
     if args.groups:
         return run_groups(args)
 
-    names = case_names(args.binary)
+    names = case_names(args.binary, args.exclude_suite)
     times_file = os.path.join(os.path.dirname(args.binary), 'unit-times.txt')
     last = {}
     try:
@@ -148,7 +150,7 @@ def main():
     wall = time.time() - t0
 
     try:
-        with open(times_file, 'w') as f:
+        with open(os.devnull if args.exclude_suite else times_file, 'w') as f:
             for name in names:
                 f.write('%.3f %s\n' % (times[name], name))
     except OSError:

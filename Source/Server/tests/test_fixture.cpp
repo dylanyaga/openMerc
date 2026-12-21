@@ -12,6 +12,10 @@ Non-commercial use only, as the original licence asks.
  **************************************************************************/
 
 /* The test fixture (fixture.h): a blank world and what its builders make. */
+#include "testutil.h"
+
+#include "core/server.h"
+#include "app/game.h"
 #include "fixture.h"
 
 TEST_CASE("fixture: a blank world has plain ground and nobody on it")

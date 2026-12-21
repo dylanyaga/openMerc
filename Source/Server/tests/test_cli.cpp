@@ -155,7 +155,7 @@ TEST_CASE("cli: world-changing commands need a confirmation")
     }
     copy_world(d.path);
     std::string before = read_file(d.path / "world.db");
-    for (const char *cmd : {"wipe", "remove", "populate", "load-content", "restore"}) {
+    for (const char *cmd : {"wipe", "remove", "populate", "load-content", "reload-content", "restore"}) {
         CHECK(run_cli({"--data-dir", d.path.string(), cmd}, nullptr, &err) == 2);
         CHECK(has(err, "confirm it with --yes"));
     }

@@ -98,6 +98,7 @@ enum class Cmd {
     migrate,
     dump_content,
     load_content,
+    reload_content,
     api,
     admin_user,
     attach,
@@ -241,6 +242,17 @@ const Command commands[] = {
          "load the templates, placed items and map back from text files (default content/)",
          true,
          "load"},
+        {"reload-content",
+         Cmd::reload_content,
+         {},
+         O_YES | O_LOG,
+         0,
+         1,
+         "[dir]",
+         "load-content, then remove and populate: the NPCs and loose items are made again from the loaded templates "
+         "(default content/)",
+         true,
+         "reload"},
         {"api",
          Cmd::api,
          {},
@@ -664,6 +676,17 @@ static int run_command(const Command *c, const CommandLine &cl, const char *log_
         return cmd_dump_content(args.size() > 1 ? args[1].c_str() : nullptr);
     case Cmd::load_content:
         return cmd_load_content(args.size() > 1 ? args[1].c_str() : nullptr);
+    case Cmd::reload_content: {
+        int status = cmd_load_content(args.size() > 1 ? args[1].c_str() : nullptr);
+
+        if (!status) {
+            status = cmd_maintenance(MaintJob::remove, log_file);
+        }
+        if (!status) {
+            status = cmd_maintenance(MaintJob::populate, log_file);
+        }
+        return status;
+    }
     case Cmd::admin_user:
         return cmd_admin_user(args);
     case Cmd::api:

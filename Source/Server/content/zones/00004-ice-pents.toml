@@ -1,0 +1,9 @@
+# weather zone 4; effects = [kind, strength in percent] are always there; kinds: fog, clouds, rain, snow;
+# spring/summer/autumn/winter = [weight, hours from, hours to, [kind, from, to]...] per weather the zone may have
+# (a game hour is 200 real seconds; a weather with no effects is clear skies)
+name = "Ice Pents"
+indoors = 1
+effects = [
+  ["fog", 30],
+  ["dust", 20],
+]

@@ -195,8 +195,6 @@ file test.moa 533 bytes 9a8e69302252a21d
 388 send fe 02 00 6a 00
 388 cursor 1
 389 sound sfx/click.wav -1000 0
-389 send fe 08 00 32 06 08 fe 03 10 82 04
-389 sound sfx/click.wav -1000 0
 389 send fe 08 00 3a 06 08 fe 03 10 82 04
 389 sound sfx/click.wav -1000 0
 389 send fe 08 00 32 06 08 fe 03 10 82 04

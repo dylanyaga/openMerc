@@ -1314,3 +1314,83 @@ TEST_CASE("panels: a ninth spell starts a second row inside the window, which is
     CHECK(s.rr.sprites[8][1] == s.rr.sprites[0][1]); /* back at the left edge */
     CHECK(s.rr.sprites[8][2] - s.rr.sprites[0][2] == UI_SPELL_H);
 }
+
+TEST_CASE("the Menu: its buttons are on top of every other window on every canvas size")
+{
+    for (const auto &size :
+         {std::pair{1024, 768}, std::pair{1366, 768}, std::pair{1920, 1080}, std::pair{2560, 1440}}) {
+        modern(size.first, size.second);
+        for (int i = 0; i < menu_button_count(); i++) {
+            const MenuButton &m = menu_button(i);
+            const ui_rect r = ui_menu_cell(m.col, m.row);
+
+            INFO("canvas ", size.first, "x", size.second, " button ", m.label);
+            CHECK(ui_window_at(r.x + r.w / 2, r.y + r.h / 2) == W_MENU);
+            CHECK(ui_window_at(r.x + 1, r.y + 1) == W_MENU);
+            CHECK(ui_window_at(r.x + r.w - 2, r.y + r.h - 2) == W_MENU);
+        }
+    }
+}
+
+TEST_CASE("the Menu: a click on Names, Hide and Health toggles them, through the whole mouse path")
+{
+    modern();
+    app().init_done = 1;
+    auto &pd = client().settings.pdata;
+    struct {
+        int col, row;
+        int (*get)();
+    } const rows[] = {{1, 3, [] { return (int)client().settings.pdata.show_names; }},
+                      {0, 3, [] { return (int)client().settings.pdata.hide; }},
+                      {3, 2, [] { return (int)client().settings.pdata.show_proz; }}};
+
+    (void)pd;
+    for (const auto &b : rows) {
+        const ui_rect r = ui_menu_cell(b.col, b.row);
+        const int x = r.x + r.w / 2, y = r.y + r.h / 2, before = b.get();
+
+        mouse(x, y, MS_LB_DOWN);
+        mouse(x, y, MS_LB_UP);
+        CHECK(b.get() == 1 - before);
+    }
+}
+
+TEST_CASE("mouse: a press on a window belongs to the window, even when its button takes the window away")
+{
+    PurseScene s(0);
+    Layout &l = client().layout;
+    const int id = W_STATS;
+    const int wx = l.world.x + l.world.w / 2, wy = l.world.y + l.world.h / 2;
+
+    app().init_done = 1;
+    for (int n = 0; n < UI_WINDOWS; n++) {
+        if (n != id) {
+            ui_set_closed(n, true); /* nothing else over the middle of the world */
+        }
+    }
+    ui_set_closed(id, false);
+    l.windows[id].x = 0;
+    l.windows[id].y = 0;
+    ui_place_window(id);
+
+    /* a click on the world reaches it: the cursor is the walking one */
+    mouse(wx, wy, MS_LB_DOWN);
+    mouse(wx, wy, MS_LB_UP);
+    REQUIRE(client().input.cursor_type == CT_WALK);
+
+    /* the window moves under the pointer; its close button takes it away and the release lands on the world */
+    l.windows[id].x = wx - 3;
+    l.windows[id].y = wy - 3;
+    ui_place_window(id);
+    const ui_rect c = ui_close_rect(id);
+    REQUIRE(ui_can_close(id));
+    mouse(c.x + c.w / 2, c.y + c.h / 2, MS_LB_DOWN);
+    CHECK(l.windows[id].closed);
+    mouse(c.x + c.w / 2, c.y + c.h / 2, MS_LB_UP);
+    CHECK(client().input.cursor_type != CT_WALK);
+
+    /* the next press that starts on the world walks again */
+    mouse(wx, wy, MS_LB_DOWN);
+    mouse(wx, wy, MS_LB_UP);
+    CHECK(client().input.cursor_type == CT_WALK);
+}

@@ -42,11 +42,22 @@ void mouse(int x, int y, int state)
         modal->mouse(x, y, state);
         return;
     }
+    if (state == MS_LB_DOWN || state == MS_RB_DOWN) {
+        client().input.ui_press = ui_over_panel(x, y) != 0;
+    }
+    const bool released = state == MS_LB_UP || state == MS_RB_UP;
+    const bool pressed_on_ui = client().input.ui_press;
+
+    if (released) {
+        client().input.ui_press = false;
+    }
     if (windows_mouse(x, y, state)) {
         ;
     } else if (panels_mouse(x, y, state)) {
         ;
-    } else if (!ui_over_panel(x, y)) {
+    } else if (!ui_over_panel(x, y) && !(released && pressed_on_ui)) {
+        /* a press that began on a window or panel is theirs to the end: a button that closes or moves its window
+           lets the release land on the world, which must not walk */
         mouse_mapbox(x, y, state);
     }
 }

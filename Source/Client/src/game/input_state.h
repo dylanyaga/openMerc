@@ -28,9 +28,10 @@ struct InputState {
     int cursor_type = CT_NONE;    /* the cursor's kind (CT_*) */
     int hightlight = 0;           /* the panel part under the mouse (HL_*) */
     int hightlight_sub = 0;       /* which one of it */
-    int selected_char = 0;        /* the character selected (its number), 0 = none */
-    int last_skill = -1;          /* the skill list's place last right-clicked, for Shift-F */
-    int xmove = 0;                /* autowalk: 0 off, 1 N, 4 E, 2 W, 3 S */
+    bool ui_press = false; /* the left or right button went down on the interface: the release is not the world's */
+    int selected_char = 0; /* the character selected (its number), 0 = none */
+    int last_skill = -1;   /* the skill list's place last right-clicked, for Shift-F */
+    int xmove = 0;         /* autowalk: 0 off, 1 N, 4 E, 2 W, 3 S */
 };
 
 #endif

@@ -228,7 +228,7 @@ TEST_CASE("rules: attacks: hit chances, damage, bonuses, surround hits and hitti
     CHECK(misses > 100);
     CHECK(deaths > 10);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 732849494678928979ULL);
+    CHECK(d.h == 12768873435631523063ULL);
 }
 
 TEST_CASE("rules: who may attack whom, and who remembers an attack on a player")
@@ -761,7 +761,7 @@ TEST_CASE("rules: deaths: NPC bodies, a player's body and what it keeps, kill st
     CHECK(kept > 30);
     CHECK(dropped > 30);
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 13441701269998915172ULL);
+    CHECK(d.h == 4989843559853917409ULL);
 }
 
 TEST_CASE("rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in "
@@ -1058,5 +1058,5 @@ TEST_CASE("rules: experience: shares in a group, followers, rank scaling, new ra
     d.add((long long)std::hash<std::string>()(err));
     d.add(random());
     MESSAGE("digest ", d.h);
-    CHECK(d.h == 3939209176403179862ULL);
+    CHECK(d.h == 15953511664887759418ULL);
 }

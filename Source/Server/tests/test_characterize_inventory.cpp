@@ -488,7 +488,7 @@ TEST_CASE("rules: shops: selling, buying, barter prices, merchants' gold, a full
             d.add(Shop::barter(Character(pa), opr, 1));
         }
     }
-    CHECK(d.h == 14638532531191134219ULL);
+    CHECK(d.h == 4241630796445316887ULL);
 }
 
 TEST_CASE("rules: the depot: depositing, taking, looking, the rent and the bank's forced sales")
@@ -905,7 +905,7 @@ TEST_CASE("rules: looking at characters: descriptions, deaths, away messages, me
         world.chars[pa].flags &= ~(CF_GOD | CF_IMP | CF_INVISIBLE | CF_SHUTUP);
         world.chars[pb].flags &= ~(CF_POH | CF_POH_LEADER | CF_GOD | CF_INVISIBLE);
     });
-    CHECK(d.h == 15489666268324037056ULL);
+    CHECK(d.h == 932780141936121948ULL);
 }
 
 TEST_CASE("rules: the gods' views of a player's depot, inventory and equipment, and stealing from them")

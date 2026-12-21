@@ -274,15 +274,25 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         }
     };
     ImGui::Separator();
-    ImGui::InputInt(label_above("number", 110), &pi.number, 1, 10);
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-        set_item_slot(ui.form, PENTA_NUMBER, std::max(pi.number, 1));
-        apply();
-    }
-    ImGui::InputInt(label_above("level", 110), &pi.level, 1, 10);
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-        set_item_slot(ui.form, PENTA_LEVEL, std::clamp(pi.level, 0, 255));
-        apply();
+    if (begin_list("##penta", {{"number", 0}, {"level", 0}}, false)) {
+        bool set_number = false, set_level = false;
+
+        ImGui::TableNextRow();
+        box_cell();
+        ImGui::InputInt("##number", &pi.number, 0);
+        set_number = ImGui::IsItemDeactivatedAfterEdit();
+        box_cell();
+        ImGui::InputInt("##level", &pi.level, 0);
+        set_level = ImGui::IsItemDeactivatedAfterEdit();
+        end_list();
+        if (set_number) {
+            set_item_slot(ui.form, PENTA_NUMBER, std::max(pi.number, 1));
+            apply();
+        }
+        if (set_level) {
+            set_item_slot(ui.form, PENTA_LEVEL, std::clamp(pi.level, 0, 255));
+            apply();
+        }
     }
     if (number_counts(map)[(int)item_slot(it.table, PENTA_NUMBER)] > 1) {
         ImGui::TextColored(ImVec4(1, 0.55f, 0.3f, 1), "another pentagram has this number");

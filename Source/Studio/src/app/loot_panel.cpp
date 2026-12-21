@@ -108,23 +108,28 @@ bool loot_give_fields(const MapData &map, const LootKind &kind, TomlTable &field
             changed = true;
         };
 
-        ImGui::TextUnformatted("one of these, at random");
-        for (size_t i = 0; i < pool.size(); i++) {
+        const bool rows = !pool.empty() && begin_list("##pool", {{"One of these, at random", 0}, {"", 58}}, false);
+
+        for (size_t i = 0; i < pool.size() && rows; i++) {
             ImGui::PushID((int)i);
-            ImGui::SetNextItemWidth(-70);
             int v = pool[i];
 
-            ImGui::BeginGroup();
+            ImGui::TableNextRow();
+            box_cell();
             if (pick_template("##entry", items, v, "")) {
                 pool[i] = v;
                 write();
             }
-            ImGui::EndGroup();
-            same_line_if_fits("Remove");
+            ImGui::TableNextColumn();
             if (ImGui::SmallButton("Remove")) {
                 remove = (int)i;
             }
             ImGui::PopID();
+        }
+        if (rows) {
+            end_list();
+        } else if (pool.empty()) {
+            ImGui::TextDisabled("one of these, at random: nothing yet");
         }
         if (remove >= 0) {
             pool.erase(pool.begin() + remove);

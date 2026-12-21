@@ -106,16 +106,24 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
             ImGui::TextDisabled("  the server's own random monsters");
         }
     }
-    for (size_t c = 0; c < picks.size(); c++) {
+    const bool rows = !picks.empty() && begin_list("##choices", {{"Template", 0}, {"", 58}}, false);
+
+    for (size_t c = 0; c < picks.size() && rows; c++) {
         ImGui::PushID(2000 + (int)c);
+        ImGui::TableNextRow();
+        box_cell();
         if (pick_template("##choice", char_entries(map), picks[c], "")) {
             set_chosen_templates(fields, picks);
             changed = true;
         }
+        ImGui::TableNextColumn();
         if (ImGui::SmallButton("Remove")) {
             remove = (int)c;
         }
         ImGui::PopID();
+    }
+    if (rows) {
+        end_list();
     }
     if (remove >= 0) {
         picks.erase(picks.begin() + remove);
@@ -135,6 +143,7 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
 bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields, bool runtime)
 {
     bool changed = false;
+    bool any = false;
 
     for (int i = 0; i < kind.slot_count; i++) {
         const SpawnSlot &s = kind.slots[i];
@@ -143,8 +152,12 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
         if (s.kind == SlotKind::CharTemplate || (s.kind == SlotKind::Runtime && !runtime)) {
             continue;
         }
+        if (!any && !begin_settings("##options")) {
+            return changed;
+        }
+        any = true;
         ImGui::PushID(s.slot);
-        ImGui::TextUnformatted(s.label);
+        setting_row(s.label);
         switch (s.kind) {
         case SlotKind::ItemTemplate:
             if (pick_template("##item", item_entries(map), v, "none")) {
@@ -155,7 +168,6 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
         case SlotKind::Guards: {
             int guards = v ? std::min(v, 3) : 3;
 
-            ImGui::SetNextItemWidth(110);
             if (ImGui::SliderInt("##guards", &guards, 1, 3)) {
                 set_item_slot(fields, (size_t)s.slot, guards);
             }
@@ -166,7 +178,6 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
         case SlotKind::Count:
         case SlotKind::Kind:
         case SlotKind::Seconds:
-            ImGui::SetNextItemWidth(110);
             ImGui::InputInt("##n", &v, 1, 10);
             if (ImGui::IsItemDeactivatedAfterEdit()) {
                 set_item_slot(fields, (size_t)s.slot, std::max(v, 0));
@@ -178,15 +189,21 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
                 for (const Npc &n : map.npcs) {
                     members += !n.deleted && template_group(n) == v && v != 0;
                 }
-                ImGui::TextDisabled("%d character templates are in group %d", members, v);
+                char hint[96];
+
+                snprintf(hint, sizeof(hint), "%d character templates are in group %d", members, v);
+                cell_hint(hint);
             }
             if (s.kind == SlotKind::Seconds) {
+                char hint[96];
+
                 if (v) {
-                    ImGui::TextDisabled("about %.1f minutes each, on average", v / 60.0);
+                    snprintf(hint, sizeof(hint), "about %.1f minutes each, on average", v / 60.0);
                 } else {
-                    ImGui::TextDisabled("0: the built-in pace, about %d minutes",
-                                        kind.driver == driver::SPIDERWEB ? 14 : 5);
+                    snprintf(hint, sizeof(hint), "0: the built-in pace, about %d minutes",
+                             kind.driver == driver::SPIDERWEB ? 14 : 5);
                 }
+                cell_hint(hint);
             }
             break;
         case SlotKind::Runtime:
@@ -196,6 +213,9 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
             break;
         }
         ImGui::PopID();
+    }
+    if (any) {
+        end_list();
     }
     return changed;
 }

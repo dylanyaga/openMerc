@@ -14,7 +14,9 @@
 #include "app/item_wizard.h"
 
 #include <string>
+#include <algorithm>
 #include "imgui.h"
+#include "app/list_table.h"
 #include "app/template_picker.h"
 #include "Common/flags.h"
 #include "Common/labels.h"
@@ -92,7 +94,7 @@ void door_key_widget(const MapData &map, TomlTable &fields, int slot)
 void slot_widget(const MapData &map, TomlTable &fields, const TypeSlot &s)
 {
     ImGui::PushID(s.slot);
-    ImGui::TextUnformatted(s.label);
+    setting_row(s.label);
     switch (s.kind) {
     case TypeSlotKind::Skill: {
         std::vector<const char *> names;
@@ -109,7 +111,6 @@ void slot_widget(const MapData &map, TomlTable &fields, const TypeSlot &s)
     case TypeSlotKind::Number: {
         int v = (int)item_slot(fields, (size_t)s.slot);
 
-        ImGui::SetNextItemWidth(110);
         if (ImGui::InputInt("##v", &v)) {
             set_item_slot(fields, (size_t)s.slot, v < 0 ? 0 : v);
         }
@@ -153,27 +154,36 @@ void placement_widget(TomlTable &fields)
 
 void settings_step(const MapData &map, const ItemUi &ui, ItemWizard &w, const ItemType &type)
 {
-    for (const TypeSlot &s : type.slots) {
-        slot_widget(map, w.draft.fields, s);
-        ImGui::Spacing();
-    }
-    for (const TypeField &f : type.fields) {
-        const std::string key = f.key;
+    const auto bonus = [](const std::string &key) {
+        return key == "attrib" || key == "skill";
+    };
+    const bool plain =
+            std::any_of(type.fields.begin(), type.fields.end(), [&](const TypeField &f) { return !bonus(f.key); });
 
-        /* the bonuses are long tables: closed until asked for */
-        if (key == "attrib" || key == "skill") {
-            if (ImGui::CollapsingHeader(f.label)) {
+    if ((!type.slots.empty() || plain) && begin_settings("##settings")) {
+        for (const TypeSlot &s : type.slots) {
+            slot_widget(map, w.draft.fields, s);
+        }
+        for (const TypeField &f : type.fields) {
+            const std::string key = f.key;
+
+            if (bonus(key)) {
+                continue;
+            }
+            setting_row(f.label);
+            if (key == "placement") {
+                placement_widget(w.draft.fields);
+            } else {
                 record_field(map, RecordKind::Item, key, w.draft.fields, &ui.choice);
             }
-            continue;
         }
-        ImGui::TextUnformatted(f.label);
-        if (key == "placement") {
-            placement_widget(w.draft.fields);
-        } else {
-            record_field(map, RecordKind::Item, key, w.draft.fields, &ui.choice);
+        end_list();
+    }
+    for (const TypeField &f : type.fields) {
+        /* the bonuses are long tables: closed until asked for */
+        if (bonus(f.key) && ImGui::CollapsingHeader(f.label)) {
+            record_field(map, RecordKind::Item, f.key, w.draft.fields, &ui.choice);
         }
-        ImGui::Spacing();
     }
     if (std::string(type.name) == "Key") {
         ImGui::TextDisabled("A new key opens nothing until a door names it: set that on the door.");

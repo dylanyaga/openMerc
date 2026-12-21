@@ -18,6 +18,7 @@
 #include <string>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/sprite_cell.h"
 #include "world/npc_draft.h"
 #include "world/record_file.h"
@@ -188,12 +189,14 @@ void strength_step(NpcWizard &w)
 
 void behaviour_step(const MapData &map, const SpriteChoice &choice, NpcWizard &w, const NpcRole &role)
 {
-    for (const TypeField &f : role.fields) {
-        ImGui::TextUnformatted(f.label);
-        ImGui::PushID(f.key);
-        record_field(map, RecordKind::Character, f.key, w.draft.fields, &choice);
-        ImGui::PopID();
-        ImGui::Spacing();
+    if (!role.fields.empty() && begin_settings("##behaviour")) {
+        for (const TypeField &f : role.fields) {
+            setting_row(f.label);
+            ImGui::PushID(f.key);
+            record_field(map, RecordKind::Character, f.key, w.draft.fields, &choice);
+            ImGui::PopID();
+        }
+        end_list();
     }
     ImGui::TextDisabled("Where it walks and which doors it looks after are set on each one placed.");
 }

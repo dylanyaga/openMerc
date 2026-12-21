@@ -23,6 +23,7 @@
 #include <initializer_list>
 
 #include "imgui.h"
+#include "app/list_table.h"
 
 struct ListColumn {
     const char *title;
@@ -76,6 +77,31 @@ inline void box_cell()
 {
     ImGui::TableNextColumn();
     ImGui::SetNextItemWidth(-FLT_MIN);
+}
+
+/* Several settings of one thing (a name for each box): a table of the setting's name, wrapped in its column, and
+   its value. begin_settings, then setting_row("name") before each box (the cell takes the box's width; hints go
+   in the same cell), then end_list(). */
+inline bool begin_settings(const char *id)
+{
+    return begin_list(id, {{"Setting", -1}, {"Value", -2}}, false);
+}
+
+inline void setting_row(const char *label)
+{
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextWrapped("%s", label);
+    box_cell();
+}
+
+/* a grey hint under a box, wrapped to the cell */
+inline void cell_hint(const char *text)
+{
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", text);
+    ImGui::PopTextWrapPos();
 }
 
 inline void end_list()

@@ -20,6 +20,7 @@
 #include <cstdint>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
 #include "app/workspace.h"
@@ -456,19 +457,20 @@ void zones_panel(Editor &ed, const MapData &map)
             b.zone = id;
         }
     }
-    ImGui::BeginChild("##zonelist");
-    if (ImGui::Selectable("Eraser  (no zone)", b.zone == 0)) {
+    if (!begin_list("##zonelist", {{"No.", 46}, {"Name", 0}}, true)) {
+        return;
+    }
+    if (list_row("-", b.zone == 0)) {
         b.zone = 0;
     }
+    list_cell("Eraser (no zone)");
     for (const auto &kv : map.zones) {
-        char label[128];
-
-        snprintf(label, sizeof(label), "%d  %s", kv.first, kv.second.name.c_str());
-        if (ImGui::Selectable(label, b.zone == kv.first)) {
+        if (list_row(std::to_string(kv.first).c_str(), b.zone == kv.first)) {
             b.zone = kv.first;
         }
+        list_cell(kv.second.name.c_str());
     }
-    ImGui::EndChild();
+    end_list();
 }
 
 namespace {

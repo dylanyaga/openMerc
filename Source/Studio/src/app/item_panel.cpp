@@ -20,6 +20,7 @@
 #include <cstdint>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/pack_import.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
@@ -1082,18 +1083,20 @@ void placed_item_list(const MapData &map, ItemUi &ui)
     }
     sort_rows_by_number(map.items, shown);
     ImGui::TextDisabled("%zu items", shown.size());
-    ImGui::BeginChild("##placed");
+    if (!begin_list("##placed", {{"No.", 52}, {"Name", 0}, {"At", 78}}, true)) {
+        return;
+    }
     ImGuiListClipper clip;
 
     clip.Begin((int)shown.size());
     while (clip.Step()) {
         for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
             const PlacedItem &it = map.items[(size_t)shown[(size_t)row]];
-            char label[200];
+            char at[32];
 
-            snprintf(label, sizeof(label), "%6d  %s  (%d,%d)", it.number, it.name.c_str(), it.x, it.y);
+            snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
             ImGui::PushID(it.number);
-            if (ImGui::Selectable(label, ui.selected == shown[(size_t)row])) {
+            if (list_row(std::to_string(it.number).c_str(), ui.selected == shown[(size_t)row])) {
                 ui.selected = shown[(size_t)row];
                 ui.armed = -1;
                 ui.go_to = true;
@@ -1105,10 +1108,12 @@ void placed_item_list(const MapData &map, ItemUi &ui)
                     ImGui::SetTooltip("%s", text.c_str());
                 }
             }
+            list_cell(it.name.c_str());
+            list_cell(at);
             ImGui::PopID();
         }
     }
-    ImGui::EndChild();
+    end_list();
 }
 
 void template_list(const MapData &map, ItemUi &ui)
@@ -1161,7 +1166,9 @@ void template_list(const MapData &map, ItemUi &ui)
         ui.edit_selected_seen = ui.selected;
     }
     ImGui::EndDisabled();
-    ImGui::BeginChild("##templates");
+    if (!begin_list("##templates", {{"No.", 46}, {"Name", 0}}, true)) {
+        return;
+    }
     ImGuiListClipper clip;
 
     clip.Begin((int)shown.size());
@@ -1170,17 +1177,17 @@ void template_list(const MapData &map, ItemUi &ui)
             const ItemTemplate &t = map.item_templates[(size_t)shown[(size_t)row]];
             char label[160];
 
-            snprintf(label, sizeof(label), "%4d  %s", t.number, t.name.c_str());
+            snprintf(label, sizeof(label), "%s", t.name.c_str());
             if (table_int(t.table, "driver") == driver::GREENBALL) { /* all named alike: say which greenling */
                 const std::vector<int> made = spawned_templates(t.table);
                 const Npc *n = made.empty() ? nullptr : char_template(map, made[0]);
 
                 if (n) {
-                    snprintf(label, sizeof(label), "%4d  %s: %s", t.number, t.name.c_str(), n->name.c_str());
+                    snprintf(label, sizeof(label), "%s: %s", t.name.c_str(), n->name.c_str());
                 }
             }
             ImGui::PushID(t.number); /* a popup per row: its id must differ from the other rows' */
-            if (ImGui::Selectable(label, ui.armed == shown[(size_t)row])) {
+            if (list_row(std::to_string(t.number).c_str(), ui.armed == shown[(size_t)row])) {
                 ui.armed = shown[(size_t)row];
                 ui.selected = -1; /* the map item's form would look like the picked template's */
             }
@@ -1198,10 +1205,11 @@ void template_list(const MapData &map, ItemUi &ui)
                 }
                 ImGui::EndPopup();
             }
+            list_cell(label);
             ImGui::PopID();
         }
     }
-    ImGui::EndChild();
+    end_list();
 }
 
 int npc_list(const MapData &map, NpcUi &ui)
@@ -1243,19 +1251,18 @@ int npc_list(const MapData &map, NpcUi &ui)
         }
     }
     sort_rows_by_number(map.npcs, shown);
-    ImGui::BeginChild("##npcs");
+    if (!begin_list("##npcs", {{"No.", 46}, {"Name", 0}}, true)) {
+        return picked;
+    }
     ImGuiListClipper clip;
 
     clip.Begin((int)shown.size());
     while (clip.Step()) {
         for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
             const Npc &n = map.npcs[(size_t)shown[(size_t)row]];
-            char label[160];
-
-            snprintf(label, sizeof(label), "%4d  %s", n.number, n.name.c_str());
             ImGui::PushID(n.number); /* a popup per row: its id must differ from the other rows' */
-            if (ImGui::Selectable(label,
-                                  ui.templates ? ui.armed == shown[(size_t)row] : ui.selected == shown[(size_t)row])) {
+            if (list_row(std::to_string(n.number).c_str(),
+                         ui.templates ? ui.armed == shown[(size_t)row] : ui.selected == shown[(size_t)row])) {
                 if (ui.templates) {
                     ui.armed = shown[(size_t)row];
                 } else {
@@ -1276,9 +1283,10 @@ int npc_list(const MapData &map, NpcUi &ui)
                 }
                 ImGui::EndPopup();
             }
+            list_cell(n.name.c_str());
             ImGui::PopID();
         }
     }
-    ImGui::EndChild();
+    end_list();
     return picked;
 }

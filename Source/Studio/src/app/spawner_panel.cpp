@@ -17,6 +17,7 @@
 #include <cctype>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
@@ -267,6 +268,9 @@ void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawner
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("%s", kinds[k].what);
         }
+        if (!begin_list("##rows", {{"Name", -2}, {"At", 70}, {"Makes", 0}}, false)) {
+            continue;
+        }
         ImGuiListClipper clip;
 
         clip.Begin((int)rows.size());
@@ -274,24 +278,27 @@ void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawner
             for (int r = clip.DisplayStart; r < clip.DisplayEnd; r++) {
                 const PlacedItem &p = map.items[(size_t)rows[(size_t)r]];
                 const bool bad = !spawner_problems(map, p.table).empty();
-                char label[220];
+                char label[220], at[32];
 
-                snprintf(label, sizeof(label), "%s%s  (%d,%d)  %s", bad ? "! " : "", p.name.c_str(), p.x, p.y,
-                         summary(map, p).c_str());
+                snprintf(label, sizeof(label), "%s%s", bad ? "! " : "", p.name.c_str());
+                snprintf(at, sizeof(at), "(%d,%d)", p.x, p.y);
                 ImGui::PushID(p.number);
                 if (bad) {
                     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.4f, 0.3f, 1));
                 }
-                if (ImGui::Selectable(label, ui.selected == rows[(size_t)r])) {
+                if (list_row(label, ui.selected == rows[(size_t)r])) {
                     ui.selected = rows[(size_t)r];
                     ui.go_to = true;
                 }
+                list_cell(at);
+                list_cell(summary(map, p).c_str());
                 if (bad) {
                     ImGui::PopStyleColor();
                 }
                 ImGui::PopID();
             }
         }
+        end_list();
     }
     ImGui::EndChild();
 }

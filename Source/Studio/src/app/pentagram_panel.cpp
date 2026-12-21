@@ -17,6 +17,7 @@
 #include <map>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "world/area_names.h"
 #include "world/spawn_templates.h"
@@ -131,7 +132,9 @@ void placed_pentagrams(const MapData &map, ItemUi &ui)
         ImGui::SameLine();
         ImGui::TextColored(ImVec4(1, 0.5f, 0.3f, 1), "%d numbers used twice", dup);
     }
-    ImGui::BeginChild("##pentagrams");
+    if (!begin_list("##pentagrams", {{"No.", 44}, {"Level", 44}, {"At", 78}, {"Area", 0}}, true)) {
+        return;
+    }
     ImGuiListClipper clip;
 
     clip.Begin((int)shown.size());
@@ -140,29 +143,32 @@ void placed_pentagrams(const MapData &map, ItemUi &ui)
             const PlacedItem &it = map.items[(size_t)shown[(size_t)row]];
             const PentaInfo pi = info_of(it.table);
             const bool twice = counts.at(pi.number) > 1;
-            char label[200];
+            char level[16], at[32];
 
-            snprintf(label, sizeof(label), "#%-3d  level %-2d  (%d,%d)  %s", pi.number, pi.level, it.x, it.y,
-                     area_names_at(map.areas, it.x, it.y).c_str());
+            snprintf(level, sizeof(level), "%d", pi.level);
+            snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
             ImGui::PushID(it.number);
             if (twice) {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.55f, 0.3f, 1));
             }
-            if (ImGui::Selectable(label, ui.selected == shown[(size_t)row])) {
+            if (list_row(("#" + std::to_string(pi.number)).c_str(), ui.selected == shown[(size_t)row])) {
                 ui.selected = shown[(size_t)row];
                 ui.armed = -1;
                 ui.go_to = true;
             }
+            if (twice && ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("another pentagram has the number %d", pi.number);
+            }
+            list_cell(level);
+            list_cell(at);
+            list_cell(area_names_at(map.areas, it.x, it.y).c_str());
             if (twice) {
                 ImGui::PopStyleColor();
-                if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("another pentagram has the number %d", pi.number);
-                }
             }
             ImGui::PopID();
         }
     }
-    ImGui::EndChild();
+    end_list();
 }
 
 } // namespace

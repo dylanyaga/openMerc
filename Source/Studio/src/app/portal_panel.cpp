@@ -17,6 +17,7 @@
 #include <cctype>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "world/area_names.h"
 #include "world/list_order.h"
@@ -151,30 +152,36 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
         if (!ImGui::CollapsingHeader((title + "###group" + std::to_string(g)).c_str())) {
             continue;
         }
+        if (!begin_list("##rows", {{"Name", -2}, {"At", 70}, {"Leads to", 0}}, false)) {
+            continue;
+        }
         for (const Link *l : rows) {
             const PlacedItem &p = map.items[(size_t)l->item];
-            char label[220];
+            char label[220], at[32];
 
-            snprintf(label, sizeof(label), "%s%s  (%d,%d) -> %s", l->problem != LinkProblem::None ? "! " : "",
-                     p.name.c_str(), p.x, p.y, where_text(*l).c_str());
+            snprintf(label, sizeof(label), "%s%s", l->problem != LinkProblem::None ? "! " : "", p.name.c_str());
+            snprintf(at, sizeof(at), "(%d,%d)", p.x, p.y);
             ImGui::PushID(p.number);
             if (l->problem != LinkProblem::None) {
                 const Colour c = colour_of(*l);
 
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(c.r / 255.f, c.g / 255.f, c.b / 255.f, 1));
             }
-            if (ImGui::Selectable(label, ui.selected == l->item)) {
+            if (list_row(label, ui.selected == l->item)) {
                 ui.selected = l->item;
                 ui.go_to = true;
             }
+            if (l->problem != LinkProblem::None && ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", problem_text(l->problem));
+            }
+            list_cell(at);
+            list_cell(where_text(*l).c_str());
             if (l->problem != LinkProblem::None) {
                 ImGui::PopStyleColor();
-                if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", problem_text(l->problem));
-                }
             }
             ImGui::PopID();
         }
+        end_list();
     }
     portals.opened_for = chosen ? chosen->item : -1;
     ImGui::EndChild();

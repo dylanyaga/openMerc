@@ -16,6 +16,7 @@
 #include <algorithm>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
@@ -154,7 +155,9 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         ImGui::SameLine();
         ImGui::TextColored(WARN, "%zu with a problem", bad);
     }
-    ImGui::BeginChild("##shrines");
+    if (!begin_list("##shrines", {{"Bit", 56}, {"At", 78}, {"Name", 0}}, true)) {
+        return;
+    }
     ImGuiListClipper clip;
 
     clip.Begin((int)shown.size());
@@ -162,28 +165,30 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
             const ShrineInfo &s = *shown[(size_t)row];
             const PlacedItem &it = map.items[(size_t)s.item];
-            char label[220];
+            char at[32];
 
-            snprintf(label, sizeof(label), "%-9s (%d,%d)  %s", bit_text(s.bit).c_str(), it.x, it.y, it.name.c_str());
+            snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
             ImGui::PushID(it.number);
             if (s.problem != ShrineProblem::None) {
                 ImGui::PushStyleColor(ImGuiCol_Text, WARN);
             }
-            if (ImGui::Selectable(label, ui.selected == s.item)) {
+            if (list_row(bit_text(s.bit).c_str(), ui.selected == s.item)) {
                 ui.selected = s.item;
                 ui.armed = -1;
                 ui.go_to = true;
             }
+            if (s.problem != ShrineProblem::None && ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", shrine_problem_text(s.problem));
+            }
+            list_cell(at);
+            list_cell(it.name.c_str());
             if (s.problem != ShrineProblem::None) {
                 ImGui::PopStyleColor();
-                if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", shrine_problem_text(s.problem));
-                }
             }
             ImGui::PopID();
         }
     }
-    ImGui::EndChild();
+    end_list();
 }
 
 ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, ShrineUi &state)

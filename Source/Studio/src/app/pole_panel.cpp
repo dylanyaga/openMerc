@@ -16,6 +16,7 @@
 #include <algorithm>
 #include "imgui.h"
 #include "app/label_above.h"
+#include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "world/area_names.h"
@@ -86,7 +87,9 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
         ImGui::SameLine();
         ImGui::TextColored(WARN, "%zu with a problem", bad);
     }
-    ImGui::BeginChild("##poles");
+    if (!begin_list("##poles", {{"Bit", 56}, {"Exp.", 64}, {"At", 78}, {"Area", 0}}, true)) {
+        return;
+    }
     ImGuiListClipper clip;
 
     clip.Begin((int)shown.size());
@@ -94,29 +97,32 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
         for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
             const PoleInfo &p = *shown[(size_t)row];
             const PlacedItem &it = map.items[(size_t)p.item];
-            char label[220];
+            char exp[32], at[32];
 
-            snprintf(label, sizeof(label), "%-9s %8lld xp  (%d,%d)  %s", bit_text(p.bit).c_str(), (long long)p.exp,
-                     it.x, it.y, area_names_at(map.areas, it.x, it.y).c_str());
+            snprintf(exp, sizeof(exp), "%lld", (long long)p.exp);
+            snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
             ImGui::PushID(it.number);
             if (p.problem != PoleProblem::None) {
                 ImGui::PushStyleColor(ImGuiCol_Text, WARN);
             }
-            if (ImGui::Selectable(label, ui.selected == p.item)) {
+            if (list_row(bit_text(p.bit).c_str(), ui.selected == p.item)) {
                 ui.selected = p.item;
                 ui.armed = -1;
                 ui.go_to = true;
             }
+            if (p.problem != PoleProblem::None && ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", pole_problem_text(p.problem));
+            }
+            list_cell(exp);
+            list_cell(at);
+            list_cell(area_names_at(map.areas, it.x, it.y).c_str());
             if (p.problem != PoleProblem::None) {
                 ImGui::PopStyleColor();
-                if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", pole_problem_text(p.problem));
-                }
             }
             ImGui::PopID();
         }
     }
-    ImGui::EndChild();
+    end_list();
 }
 
 ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PoleUi &state)

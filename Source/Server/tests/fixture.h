@@ -1,0 +1,97 @@
+/**************************************************************************
+
+This file is part of 'Mercenaries of Astonia v2'
+Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+All rights reserved.
+
+openMerc, the 2026 modernization: Dylan Yaga.
+If you use this version, please credit both: "based on the Mercenaries
+of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * A world made by the test: plain ground, and only the characters and items
+ * the test builds, so a change to content/ (a map paint, a template's
+ * values, a zone) cannot reach it. Tests of a mechanism start here; only
+ * the content tests read the shipped world (OpenWorld, testutil.h).
+ *
+ *     BlankWorld w;
+ *     Character a = make_player({.name = "Ann", .x = ARENA_X, .y = ARENA_Y});
+ *     Character b = make_npc({.name = "Rat", .x = ARENA_X + 2, .y = ARENA_Y});
+ *     ...
+ *     tick(3);
+ *
+ * A spec names only what the test cares about; every other field is zero or
+ * the plain default noted below. Include after testutil.h.
+ */
+#ifndef OPENMERC_TESTS_FIXTURE_H
+#define OPENMERC_TESTS_FIXTURE_H
+
+#include <string>
+#include <vector>
+
+#include "testutil.h"
+#include "core/server.h"
+#include "app/game.h"
+#include "characterize.h"
+
+/* the middle of the map: the tiles around it are plain ground */
+constexpr int ARENA_X = 500;
+constexpr int ARENA_Y = 500;
+
+/* the templates the builders write: numbers no test or the code under test names */
+constexpr int FIXTURE_CHAR_TEMPLATE = MAXTCHARS - 1;
+constexpr int FIXTURE_ITEM_TEMPLATE = MAXTITEM - 1;
+
+/* a private empty world as the current directory, closed and deleted afterwards */
+struct BlankWorld {
+    TempDir dir;
+    Cwd cwd;
+
+    BlankWorld();
+    ~BlankWorld();
+};
+
+struct CharSpec {
+    const char *name = "Tester";
+    unsigned long long flags = 0;                    /* CF_*, besides what make_player/make_npc add */
+    unsigned int kindred = KIN_MERCENARY | KIN_MALE; /* KIN_* */
+    int alignment = 0;
+    int attrib = 10;                     /* every attribute's bare value */
+    int skill = 0;                       /* every skill's bare value */
+    int hp = 100, end = 100, mana = 100; /* the bare maximums; the character starts full */
+    int special = 0;                     /* an NPC's NSP_* brain */
+    int x = ARENA_X, y = ARENA_Y;
+};
+
+/* a character with CF_PLAYER on the map, its values worked out; no connection (see Listener) */
+Character make_player(const CharSpec &spec);
+/* an NPC, made from a template of the test's own; CF_RESPAWN is off, so nothing makes another */
+Character make_npc(const CharSpec &spec);
+
+struct ItemSpec {
+    const char *name = "thing";
+    unsigned long long flags = IF_TAKE;
+    int driver = 0; /* IDR_* */
+    unsigned int value = 0;
+    unsigned short placement = 0; /* PL_* */
+    int x = 0, y = 0;             /* on the ground there, when carrier is not set */
+    Character carrier;            /* in its inventory instead */
+};
+
+/* an item made from a template of the test's own, on the ground or carried */
+Item make_item(const ItemSpec &spec);
+
+/* a template written for the code under test to make by its own number (IT_*, CT_*) */
+void define_item_template(int temp, const ItemSpec &spec);
+void define_char_template(int temp, const CharSpec &spec);
+
+/* n ticks of the game (Game::step) */
+void tick(int n = 1);
+
+/* what the Listener's player was told since the last call, one log line per entry */
+std::vector<std::string> told(Listener &l);
+
+#endif

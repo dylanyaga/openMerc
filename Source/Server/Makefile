@@ -300,6 +300,7 @@ check-smoke-asan: asan $(SEED)
 	SMOKE_PORT=15556 tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
 check-ratchet:
 	tests/oo_ratchet.sh
+	tests/test_ratchet.sh
 
 # what the unit tests reach (tests/coverage.sh)
 coverage:

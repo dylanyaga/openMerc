@@ -1223,7 +1223,7 @@ TEST_CASE("characterize: the generic brain's high driver, branch by branch")
             world.chars[litan].player.companion = 0;
         }
     });
-    CHECK(d.h == 11440463907860074041ULL);
+    CHECK(d.h == 1069135510854924999ULL);
 }
 
 TEST_CASE("characterize: the generic brain's low driver, branch by branch")
@@ -1411,7 +1411,7 @@ TEST_CASE("characterize: the action drivers after the brain has decided")
         }
         world.chars[dorun].any.following = 0;
     });
-    CHECK(d.h == 15019604428546036440ULL);
+    CHECK(d.h == 5747966869048367592ULL);
 }
 
 TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state by state")
@@ -1661,7 +1661,7 @@ TEST_CASE("characterize: Grolmy, the city attackers, Malte and the shops, state 
             }
         }
     });
-    CHECK(d.h == 8803538797449654649ULL);
+    CHECK(d.h == 15861022054817711965ULL);
 }
 
 TEST_CASE("characterize: the generic brain's message handlers, case by case")

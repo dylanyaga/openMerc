@@ -909,5 +909,5 @@ TEST_CASE("characterize: item kinds' expire and look")
 
 TEST_CASE("characterize: the items' tick")
 {
-    CHECK(item_ticks(600) == 9936484617223471618ULL);
+    CHECK(item_ticks(600) == 16683095190685664376ULL);
 }

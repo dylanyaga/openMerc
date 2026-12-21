@@ -1,6 +1,10 @@
 # openMerc Update News
 
 ## 2026.12.20
+* The world is centred on the screen both ways, so your character stays in the middle.
+* Every window has a minimize button next to its padlock: it rolls the window up to its title bar and
+  back, and the game remembers which windows are rolled up.
+* The empty stone left of the Update button in the skills window is gone; the world shows through.
 * A new weather effect, diamond dust: tiny ice crystals hang in the still air of a zone and glint now and
   then (with the default graphics, not the software mode). Zones list it as "dust".
 * Every spell has its own picture now (with the default graphics, not the software mode), and the old

@@ -275,6 +275,41 @@ const char *skip_prefix(const std::string &key)
 
 } // namespace
 
+const char *column_help(RecordKind kind, const std::string &heading)
+{
+    if (kind == RecordKind::Item) {
+        if (heading == "worn") {
+            return "Added while the item is worn (or wielded).";
+        }
+        if (heading == "active") {
+            return "Added (or used) while the item is active: a lit torch, a drunk potion, a spell on you.";
+        }
+        if (heading == "needed") {
+            return "The least the wearer must have of it to wear or use the item.";
+        }
+        if (heading == "inactive") {
+            return "Used while the item is not in use: lying about, unlit, closed.";
+        }
+        return nullptr;
+    }
+    if (heading == "bare") {
+        return "The value it has been raised to, before anything is added.";
+    }
+    if (heading == "preset") {
+        return "A modifier set by its race or kind of NPC.";
+    }
+    if (heading == "max") {
+        return "The most its race allows.";
+    }
+    if (heading == "diff.") {
+        return "How hard it is to raise: 0 = cannot be raised, 1 = easy ... 10 = hard.";
+    }
+    if (heading == "total") {
+        return "The value that counts in play: bare plus modifiers.";
+    }
+    return nullptr;
+}
+
 const FieldHelp *field_help(RecordKind kind, const std::string &key)
 {
     const Table &t = kind == RecordKind::Item ? item_help() : character_help();

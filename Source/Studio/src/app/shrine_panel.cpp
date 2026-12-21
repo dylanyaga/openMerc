@@ -155,7 +155,13 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         ImGui::SameLine();
         ImGui::TextColored(WARN, "%zu with a problem", bad);
     }
-    if (!begin_list("##shrines", {{"Bit", 56}, {"At", 78}, {"Name", 0}}, true)) {
+    if (!begin_list("##shrines",
+                    {{"Bit", 56,
+                      "Every shrine owns one of 32 bits in a player's record of the shrines visited. Two shrines that "
+                      "share a bit count as one visit."},
+                     {"At", 78},
+                     {"Name", 0}},
+                    true)) {
         return;
     }
     ImGuiListClipper clip;

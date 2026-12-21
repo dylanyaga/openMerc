@@ -476,6 +476,9 @@ void zones_panel(Editor &ed, const MapData &map)
 
 namespace {
 
+const char *const STRENGTH_HELP = "How dense the effect is, in percent. A weather spell has two numbers: each time "
+                                  "it starts, the strength is picked between them.";
+
 /* a text field that changes `s` as it is typed */
 void text_edit(const char *id, std::string &s, float width)
 {
@@ -533,8 +536,8 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
     help_marker("Effects this zone has in every season: fog, rain, snow, ash... Strength is how dense, in percent. "
                 "The seasons below add their own weather on top.");
     int remove = -1;
-    const bool open_effects =
-            !z.effects.empty() && begin_list("##effects", {{"Effect", 0}, {"Strength", 0}, {"", 22}}, false);
+    const bool open_effects = !z.effects.empty() &&
+                              begin_list("##effects", {{"Effect", 0}, {"Strength", 0, STRENGTH_HELP}, {"", 22}}, false);
 
     for (size_t i = 0; i < z.effects.size() && open_effects; i++) {
         ZoneEffect &e = z.effects[i];
@@ -582,7 +585,13 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
 
             ImGui::PushID((int)i);
             ImGui::Separator();
-            if (begin_list("##when", {{"chance", 0}, {"from (h)", 0}, {"to (h)", 0}}, false)) {
+            if (begin_list("##when",
+                           {{"chance", 0,
+                             "How likely this weather is compared with the season's other weather. 2 is twice as "
+                             "likely as 1."},
+                            {"from (h)", 0, "The shortest it lasts, in game hours."},
+                            {"to (h)", 0, "The longest it lasts, in game hours."}},
+                           false)) {
                 ImGui::TableNextRow();
                 box_cell();
                 ImGui::InputInt("##chance", &w.weight, 0);
@@ -600,8 +609,8 @@ std::string zone_form(Editor &ed, MapData &map, ZoneUi &ui, int zone)
             }
             int off = -1;
 
-            const bool open_fx =
-                    !w.effects.empty() && begin_list("##fx", {{"Effect", 0}, {"Strength", 0}, {"", 22}}, false);
+            const bool open_fx = !w.effects.empty() &&
+                                 begin_list("##fx", {{"Effect", 0}, {"Strength", 0, STRENGTH_HELP}, {"", 22}}, false);
 
             for (size_t k = 0; k < w.effects.size() && open_fx; k++) {
                 SpellEffect &e = w.effects[k];

@@ -30,6 +30,9 @@ const ImVec4 WARN(1, 0.55f, 0.3f, 1);
 const char *const EXP_HELP = "Roughly the experience a player gets the first time they find it. The real amount "
                              "varies around this, and is never more than a tenth of their total experience.";
 
+const char *const BIT_HELP = "Every pole owns one of 128 bits in a player's record of the poles found. Two poles "
+                             "that share a bit count as one find for the player.";
+
 std::string bit_text(int bit)
 {
     return bit >= 0 ? "bit " + std::to_string(bit) : bit == -1 ? "no bit" : "several bits";
@@ -91,7 +94,7 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
         ImGui::SameLine();
         ImGui::TextColored(WARN, "%zu with a problem", bad);
     }
-    if (!begin_list("##poles", {{"Bit", 56}, {"Exp.", 64}, {"At", 78}, {"Area", 0}}, true)) {
+    if (!begin_list("##poles", {{"Bit", 56, BIT_HELP}, {"Exp.", 64, EXP_HELP}, {"At", 78}, {"Area", 0}}, true)) {
         return;
     }
     ImGuiListClipper clip;

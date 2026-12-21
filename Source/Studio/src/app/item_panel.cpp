@@ -419,7 +419,15 @@ bool int_table(RecordKind kind, const std::string &key, TomlValue *rows, size_t 
         ImGui::TableSetupColumn(c < heads.size() ? heads[c].c_str() : "", ImGuiTableColumnFlags_WidthStretch);
     }
     if (!heads.empty()) {
-        ImGui::TableHeadersRow();
+        std::vector<const char *> helps;
+
+        if (names) {
+            helps.push_back(nullptr);
+        }
+        for (size_t c = 0; c < n; c++) {
+            helps.push_back(c < heads.size() ? column_help(kind, heads[c]) : nullptr);
+        }
+        headers_row(helps.data(), (int)helps.size());
     }
     for (size_t r = 0; r < count; r++) {
         ImGui::PushID((int)r);

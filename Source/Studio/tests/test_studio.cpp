@@ -4758,6 +4758,18 @@ TEST_CASE("every field a form shows has a readable label and an explanation")
         CHECK(std::string(h->label).size() > 2);
         CHECK(std::string(h->help).size() > 10);
     }
+    /* every heading field_columns can give has an explanation */
+    for (const char *key : {"attrib", "skill", "hp", "endurance", "mana"}) {
+        for (const std::string &h : field_columns(RecordKind::Item, key, 3)) {
+            CHECK(column_help(RecordKind::Item, h) != nullptr);
+        }
+        for (const std::string &h : field_columns(RecordKind::Character, key, 5)) {
+            CHECK(column_help(RecordKind::Character, h) != nullptr);
+        }
+    }
+    for (const std::string &h : field_columns(RecordKind::Item, "armor", 2)) {
+        CHECK(column_help(RecordKind::Item, h) != nullptr);
+    }
     /* what has no entry still gets a readable title, without the engine's prefix */
     CHECK(field_title(RecordKind::Character, "state_talked_to") == "Talked to");
     CHECK(field_title(RecordKind::Item, "something_new") == "Something new");

@@ -23,12 +23,54 @@
 #include <initializer_list>
 
 #include "imgui.h"
-#include "app/list_table.h"
+#include "app/help_marker.h"
 
 struct ListColumn {
     const char *title;
     float width; /* > 0 fixed; 0 = takes what is left (shares it equally); -n = takes n shares of what is left */
+    const char *help = nullptr; /* the heading gets a "?" with this explanation */
 };
+
+/* The heading row of the table being set up. `helps[c]` (null = none) is the explanation a "?" after column c's
+   heading shows. Use instead of TableHeadersRow when a heading needs a "?". */
+inline void headers_row(const char *const *helps, int count)
+{
+    bool any = false;
+
+    for (int c = 0; c < count; c++) {
+        any |= helps[c] != nullptr;
+    }
+    if (!any) {
+        ImGui::TableHeadersRow();
+        return;
+    }
+    ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
+    for (int c = 0; c < count; c++) {
+        ImGui::TableSetColumnIndex(c);
+        const char *name = ImGui::TableGetColumnName(c);
+
+        ImGui::PushID(c);
+        ImGui::TableHeader(name);
+        ImGui::PopID();
+        if (!helps[c]) {
+            continue;
+        }
+        const ImVec2 lo = ImGui::GetItemRectMin();
+        const float size = ImGui::GetFontSize() * 0.72f;
+        const float x = lo.x + ImGui::GetStyle().CellPadding.x + ImGui::CalcTextSize(name).x + 3;
+        const ImVec2 at(x, lo.y + ImGui::GetStyle().CellPadding.y - size * 0.25f);
+        const bool hot = ImGui::IsMouseHoveringRect(ImVec2(x - 2, lo.y), ImVec2(x + size, lo.y + size * 1.5f));
+
+        ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), size, at,
+                                            hot ? IM_COL32(255, 220, 120, 255) : IM_COL32(150, 160, 190, 255), "?");
+        if (hot && ImGui::BeginTooltip()) {
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24);
+            ImGui::TextUnformatted(helps[c]);
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+    }
+}
 
 /* `scroll`: the table scrolls by itself under a frozen header and fills the panel's remaining height; false = it is
    as tall as its rows (a section inside a scrolling child). Call end_list() only when this returned true. */
@@ -53,7 +95,15 @@ inline bool begin_list(const char *id, std::initializer_list<ListColumn> columns
     if (scroll) {
         ImGui::TableSetupScrollFreeze(0, 1);
     }
-    ImGui::TableHeadersRow();
+    const char *helps[16] = {};
+    int n = 0;
+
+    for (const ListColumn &c : columns) {
+        if (n < 16) {
+            helps[n++] = c.help;
+        }
+    }
+    headers_row(helps, n);
     return true;
 }
 

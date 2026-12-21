@@ -133,7 +133,14 @@ void placed_pentagrams(const MapData &map, ItemUi &ui)
         ImGui::SameLine();
         ImGui::TextColored(ImVec4(1, 0.5f, 0.3f, 1), "%d numbers used twice", dup);
     }
-    if (!begin_list("##pentagrams", {{"No.", 44}, {"Level", 44}, {"At", 78}, {"Area", 0}}, true)) {
+    if (!begin_list("##pentagrams",
+                    {{"No.", 44,
+                      "The pentagram's number in the quest. Each should be used once: a number used twice is shown in "
+                      "orange."},
+                     {"Level", 44, "How tough the monsters it calls up are."},
+                     {"At", 78},
+                     {"Area", 0}},
+                    true)) {
         return;
     }
     ImGuiListClipper clip;

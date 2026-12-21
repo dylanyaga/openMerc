@@ -56,18 +56,13 @@ crafting: potions and herbs, every pair
 crafting: ring parts and gems, every pair
 crafting: soulstones with everything that goes into one
 look: players, shops, bodies and the depot are shown from messages
-rules: NPCs from templates: rare weapons for the evil, bonus items, belts, mana, dropping them
 rules: attacks: hit chances, damage, bonuses, surround hits and hitting back
 rules: carrying out actions tick by tick: walking, turning, attacking, picking up, dropping, using, giving
-rules: creating characters from templates, with and without their items, names, a full table
-rules: creating items from templates: unique items, unused templates, a full item pool
 rules: deaths at their edges: a ghost companion's master, alignment and shop-kill limits, money in the hand, the last permanent points, a follower's corpse claim
 rules: deaths: NPC bodies, a player's body and what it keeps, kill statistics, first kills, priests and shopkeepers
 rules: doors, keys, lock picks, levers, the Seyan'du door and the Black Stronghold coins
-rules: dropping items and characters: on a tile, near it, near it as seen from another, moving
 rules: experience: shares in a group, followers, rank scaling, new ranks and their announcement; fleeing; fight skills
 rules: giving gold and items, holy water on the undead, a full hand, the lag scroll
-rules: giving items to characters, taking them back, taking worn items off, destroying all they have
 rules: hurting characters, and the experience for it
 rules: item values, depot costs and ageing
 rules: looking at characters: descriptions, deaths, away messages, merchants' wares, bodies, gods

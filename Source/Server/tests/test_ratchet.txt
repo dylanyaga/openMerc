@@ -24,9 +24,6 @@ tests/test_characterize.cpp digest 31
 tests/test_characterize.cpp world 28
 tests/test_characterize.cpp player 12
 tests/test_characterize.cpp pick 21
-tests/test_characterize_creation.cpp digest 5
-tests/test_characterize_creation.cpp world 6
-tests/test_characterize_creation.cpp pick 4
 tests/test_characterize_do.cpp digest 5
 tests/test_characterize_do.cpp world 1
 tests/test_characterize_do.cpp player 22

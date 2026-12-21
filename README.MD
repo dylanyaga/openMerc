@@ -12,13 +12,13 @@ how it is built, run, saved, administered and tested.
 
 ## From the original to now
 
-The code has three states, each with a tag or a branch:
+The code has three states: two are tags, and the current one is the main branch:
 
 | State | What it is |
 |---|---|
 | `v2-legacy` (tag) | the original release: 32-bit, Borland C++ and DirectDraw for the client, a memory-mapped `.dat` world, a custom binary protocol, CGI programs for the web |
 | `modernized-wirecompatible` (tag) | the first modernization: 64-bit Linux and Windows, C++20, SDL3, a SQLite world, the web site, and the **wire protocol and file formats left exactly as they were**, proven by a golden run after every step |
-| `modernization` (branch, now) | the same game without that promise: backwards compatibility was dropped on purpose (2026-12-12) so the code could be cleaned up properly |
+| the main branch (now) | the same game without that promise: backwards compatibility was dropped on purpose (2026-12-12) so the code could be cleaned up properly. This is the code you are reading; the tags above are the older states |
 
 What the third step changed, in short:
 - **A new protocol.** Client and server talk Protocol Buffers (one schema,
@@ -197,7 +197,7 @@ The two tags are described in [From the original to now](#from-the-original-to-n
 | [`v2-legacy`](https://github.com/dylanyaga/openMerc/tree/v2-legacy) | the original code, untouched: 32-bit, Borland C++ and DirectDraw for the client, as released |
 | [`modernized-wirecompatible`](https://github.com/dylanyaga/openMerc/tree/modernized-wirecompatible) | the modernization described above (64-bit Linux and Windows, C++20, SDL3, the modern interface) with the **wire protocol left exactly as it was**: the packet codes, their layouts and the `merc.dat` format did not change, and the tests pin them. In principle this client can talk to a running server that has not changed the protocol, and this server to an original client. In practice only this client and this server have been played together; neither has been tried against the original program or another operator's server. |
 
-The work after that tag changed the protocol and the file formats (see above), so a client and a server of the two states do not talk to each other.
+The main branch continues from that tag. Its work changed the protocol and the file formats (see above), so a client and a server of the two states do not talk to each other.
 
 ## Credits and licence
 

@@ -177,6 +177,16 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
                 CHECK(z.effect[0].strength == 60);
             } else if (z.zone == 2) { /* Aston: no weather at the start of a test */
                 CHECK(z.effect_count == 0);
+            } else if (z.zone == 3) { /* the Gargoyle Pents */
+                REQUIRE(z.effect_count == 1);
+                CHECK(z.effect[0].kind == ZE_ASH);
+                CHECK(z.effect[0].strength == 20);
+                CHECK(z.indoors);
+            } else if (z.zone == 4) { /* the Ice Pents */
+                REQUIRE(z.effect_count == 2);
+                CHECK(z.effect[0].kind == ZE_FOG);
+                CHECK(z.effect[1].kind == ZE_DUST);
+                CHECK(z.indoors);
             } else {
                 CHECK(z.zone == 9);
                 CHECK(z.effect_count == 0);
@@ -195,7 +205,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
             }
         }
     }
-    CHECK(weather == 3);    /* the forest, Aston and the added one */
+    CHECK(weather == 5);    /* the forest, Aston, the two pents and the added one */
     CHECK(with_zone > 100); /* the forest's half of the window */
     CHECK(bad == 0);
 
@@ -218,7 +228,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     for (const merc_Envelope &e : sent_messages(ear)) {
         weather += e.which_body == merc_Envelope_zone_weather_tag;
     }
-    CHECK(weather == 3); /* the forest, Aston and the added one */
+    CHECK(weather == 5); /* the forest, Aston, the two pents and the added one */
 }
 
 TEST_CASE("view: a zone's wetness is told with its weather, and again when it changes")

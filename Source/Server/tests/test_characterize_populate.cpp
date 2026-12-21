@@ -420,7 +420,7 @@ TEST_CASE("characterize: populate's character resets")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 8855037642412519525ULL);
+    CHECK(d.h == 5760907814762230888ULL);
 }
 
 TEST_CASE("characterize: populate's item resets")
@@ -458,7 +458,7 @@ TEST_CASE("characterize: populate's item resets")
     game().populator.reset_changed_items();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 14945597190495676911ULL);
+    CHECK(d.h == 1956899023423800758ULL);
 }
 
 TEST_CASE("characterize: populate's tick")
@@ -511,7 +511,7 @@ TEST_CASE("characterize: populate's tick")
     }
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 12855250066979945259ULL);
+    CHECK(d.h == 9431292519105956710ULL);
 }
 
 TEST_CASE("characterize: populate's reset of everything")
@@ -533,7 +533,7 @@ TEST_CASE("characterize: populate's reset of everything")
     game().populator.reset_all();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 12925082263494644805ULL);
+    CHECK(d.h == 6279285368396257596ULL);
 }
 
 TEST_CASE("characterize: populate's remove and populate")
@@ -595,7 +595,7 @@ TEST_CASE("characterize: populate's remove and populate")
     game().populator.populate();
     fold_world(d);
     fold_log(d, file);
-    CHECK(d.h == 4156439963001842305ULL);
+    CHECK(d.h == 10147722599549850056ULL);
 }
 
 TEST_CASE("characterize: populate's wipe")
@@ -607,7 +607,7 @@ TEST_CASE("characterize: populate's wipe")
     world.globals->uptime = 99;
     game().populator.wipe();
     fold_world(d);
-    CHECK(d.h == 13306752235207157219ULL);
+    CHECK(d.h == 4873205238845542326ULL);
 }
 
 TEST_CASE("characterize: populate's skills and lights")
@@ -672,7 +672,7 @@ TEST_CASE("characterize: populate's skills and lights")
     game().populator.init_lights();
     fold_records(d, world.map);
     fold_log(d, file);
-    CHECK(d.h == 3784471125775918408ULL);
+    CHECK(d.h == 938477319652613537ULL);
 }
 
 TEST_CASE("characterize: the time of day and the moon")

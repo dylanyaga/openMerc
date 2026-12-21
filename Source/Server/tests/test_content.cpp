@@ -551,7 +551,7 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     write_file("content/zones/00007-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    REQUIRE(game().zones.list.size() == 3);
+    REQUIRE(game().zones.list.size() == 5); /* the forest, Aston, the two pents and the moor */
     CHECK(game().zones.find(1)->effect(ZE_FOG)->strength == 25);
     CHECK(game().zones.find(7)->name == "The \"Moor\"");
     CHECK(game().zones.find(7)->effects.empty());
@@ -561,7 +561,7 @@ TEST_CASE("content: the zone files are the zones; bad ones are refused before an
     fs::remove("content/zones/00007-the-moor.toml");
     REQUIRE(load() == 0);
     REQUIRE(storage().open());
-    CHECK(game().zones.list.size() == 2);
+    CHECK(game().zones.list.size() == 4);
     storage().close();
 
     /* bad files change nothing */

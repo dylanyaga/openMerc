@@ -58,7 +58,7 @@ TEST_CASE("zones: the world made from content/ has the Strange Forest")
     CHECK(z->effects[0].strength == 60);
     CHECK(z->effect(ZE_FOG) == &z->effects[0]);
     CHECK(z->effect(0) == nullptr);
-    CHECK(game().zones.list.size() == 2);
+    CHECK(game().zones.list.size() == 4); /* the forest, Aston and the two pents */
     REQUIRE(game().zones.find(2));
     CHECK(game().zones.find(2)->name == "Aston");
     CHECK(game().zones.find(2)->effects.empty()); /* its weather comes and goes with the seasons */
@@ -71,7 +71,21 @@ TEST_CASE("zones: the world made from content/ has the Strange Forest")
     CHECK(snows);
     CHECK(game().zones.find(2)->climate[(size_t)Season::summer].size() == 3);
     CHECK(game().zones.find(1)->climate[(size_t)Season::winter].size() == 3); /* the forest has its own */
-    CHECK(game().zones.find(3) == nullptr);
+    const Zone *gargoyle = game().zones.find(3), *ice = game().zones.find(4);
+
+    REQUIRE(gargoyle);
+    CHECK(gargoyle->name == "Gargoyle Pents");
+    CHECK(gargoyle->indoors);
+    REQUIRE(gargoyle->effects.size() == 1);
+    CHECK(gargoyle->effects[0].kind == ZE_ASH);
+    CHECK(gargoyle->effects[0].strength == 20);
+    REQUIRE(ice);
+    CHECK(ice->name == "Ice Pents");
+    CHECK(ice->indoors);
+    REQUIRE(ice->effects.size() == 2);
+    CHECK(ice->effect(ZE_FOG)->strength == 30);
+    CHECK(ice->effect(ZE_DUST)->strength == 20);
+    CHECK(game().zones.find(5) == nullptr);
     CHECK(game().zones.find(0) == nullptr);
 }
 

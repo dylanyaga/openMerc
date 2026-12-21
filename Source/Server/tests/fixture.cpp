@@ -89,7 +89,9 @@ void write_item_template(struct item &t, const ItemSpec &s)
     t.driver = (unsigned char)s.driver;
     t.value = s.value;
     t.placement = s.placement;
-    t.sprite[0] = 1;
+    t.sprite[0] = (unsigned short)s.sprite;
+    t.sprite[1] = (unsigned short)s.sprite_active;
+    t.status[0] = (unsigned char)s.status;
 }
 
 } // namespace
@@ -141,6 +143,29 @@ void tick(int n)
     for (int i = 0; i < n; i++) {
         game().step();
     }
+}
+
+std::vector<merc_Envelope> messages(Listener &l)
+{
+    std::vector<merc_Envelope> all;
+    Connection &c = l.c;
+    int p = 0;
+
+    while (p < c.tptr) {
+        int size = c.tbuf[p] == SV_PROTO ? envelope_frame_size(c.tbuf + p, c.tptr - p) : 0;
+        merc_Envelope e;
+
+        if (size <= 0) {
+            break;
+        }
+        if (envelope_decode(c.tbuf + p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, e)) {
+            all.push_back(e);
+        }
+        p += size;
+    }
+    c.tptr = 0;
+    c.iptr = c.optr = 0;
+    return all;
 }
 
 std::vector<std::string> told(Listener &l)

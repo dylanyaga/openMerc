@@ -73,10 +73,6 @@ tests/test_characterize_tick.cpp digest 2
 tests/test_characterize_tick.cpp world 2
 tests/test_characterize_tick.cpp player 8
 tests/test_characterize_tick.cpp pick 2
-tests/test_characterize_view.cpp digest 4
-tests/test_characterize_view.cpp world 1
-tests/test_characterize_view.cpp player 6
-tests/test_characterize_view.cpp pick 1
 tests/test_characterize_wear.cpp digest 1
 tests/test_characterize_wear.cpp world 1
 tests/test_character_rules.cpp world 2

@@ -75,8 +75,11 @@ struct ItemSpec {
     int driver = 0; /* IDR_* */
     unsigned int value = 0;
     unsigned short placement = 0; /* PL_* */
-    int x = 0, y = 0;             /* on the ground there, when carrier is not set */
-    Character carrier;            /* in its inventory instead */
+    int sprite = 1;               /* what is drawn; sprite_active when it is switched on (active) */
+    int sprite_active = 0;
+    int status = 0;    /* its animation frame */
+    int x = 0, y = 0;  /* on the ground there, when carrier is not set */
+    Character carrier; /* in its inventory instead */
 };
 
 /* an item made from a template of the test's own, on the ground or carried */
@@ -88,6 +91,9 @@ void define_char_template(int temp, const CharSpec &spec);
 
 /* n ticks of the game (Game::step) */
 void tick(int n = 1);
+
+/* every message a client was sent since the last call, decoded, in order */
+std::vector<merc_Envelope> messages(Listener &l);
 
 /* what the Listener's player was told since the last call, one log line per entry */
 std::vector<std::string> told(Listener &l);

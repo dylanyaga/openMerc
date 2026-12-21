@@ -47,7 +47,6 @@ characterize: the tick's upkeep: lag, old bodies, counters
 characterize: unknown special drivers, sub-drivers and messages are logged
 characterize: using an item
 characterize: using skills and spells
-characterize: what a client is shown
 characterize: worn and held items wearing down a step
 crafting: amulet parts, every pair
 crafting: eye collectors, every eye, and filled up

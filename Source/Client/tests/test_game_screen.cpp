@@ -77,6 +77,17 @@ TEST_CASE("keys: F1 to F3 set the speed, F4, F6 and F7 what is shown, with Shift
     CHECK(s.sent() == "skill 7 on 0");
 }
 
+TEST_CASE("keys: there are twelve function keys, the thirteenth is none, with Shift neither")
+{
+    KeyScene s;
+
+    s.keys.held = VK_SHIFT;
+    client().layout.windows[W_STATS].closed = false;
+    s.key(VK_F1 + 12); /* (the number after the user buttons is the Menu's first) */
+    CHECK(!client().layout.windows[W_STATS].closed);
+    CHECK(s.sent() == "");
+}
+
 TEST_CASE("keys: F9 writes the picture, F10 changes the brightness, F11 tells the versions")
 {
     KeyScene s;

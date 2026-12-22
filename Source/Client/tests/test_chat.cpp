@@ -224,6 +224,24 @@ TEST_CASE("chat line: a word said again moves to the front and is kept once")
     CHECK(std::string(client().settings.words[2]) == "");
 }
 
+TEST_CASE("chat line: when the list of words is full, the one said longest ago makes room")
+{
+    ChatScene s;
+    auto &words = client().settings.words;
+
+    for (int n = 0; n < MWORD; n++) {
+        snprintf(words[n], sizeof words[n], "%c%c%c", 'a' + n / 676, 'a' + n / 26 % 26, 'a' + n % 26);
+    }
+    const std::string last_but_one = words[MWORD - 2];
+    s.say("Fresh");
+    CHECK(std::string(words[0]) == "Fresh");
+    CHECK(std::string(words[1]) == "aaa");
+    CHECK(std::string(words[MWORD - 1]) == last_but_one);
+    s.say(last_but_one.c_str()); /* the last of the list is known too: nothing else is lost */
+    CHECK(std::string(words[0]) == last_but_one);
+    CHECK(std::string(words[1]) == "Fresh");
+}
+
 TEST_CASE("chat line: Escape forgets the line and shows the log's newest lines")
 {
     ChatScene s;

@@ -54,6 +54,37 @@ TEST_CASE("world: a click walks to the tile, a right click turns that way, eithe
     CHECK(s.sent() == "turn " + std::to_string(100 + MX) + "," + std::to_string(200 + MY + 1));
 }
 
+TEST_CASE("world: the window's first and last tiles take clicks, the hidden ones round it do not")
+{
+    GameScene s;
+    const int first = VIEW_MARGIN, last = TILEX - VIEW_MARGIN - 1;
+    const std::vector<std::pair<int, int>> in = {{first, first}, {last, first}, {last, last}, {first, last}},
+                                           out = {{first - 1, first},
+                                                  {last, first - 1},
+                                                  {last + 1, last},
+                                                  {first, last + 1}};
+    auto walked = [&](const std::pair<int, int> &tile) {
+        int x, y;
+
+        s.point_of(tile.first, tile.second, &x, &y);
+        for (UiWindow &w : client().layout.windows) { /* nothing over the world */
+            w.closed = true;
+        }
+        layout_modern(client().layout.canvas_w, client().layout.canvas_h);
+        client().input.ui_press = false;
+        mouse(x, y, MS_LB_UP);
+        return s.sent();
+    };
+
+    modern(3000, 2000); /* large enough to see all of them */
+    for (const auto &t : in) {
+        CHECK(walked(t) == "move " + std::to_string(100 + t.first) + "," + std::to_string(200 + t.second));
+    }
+    for (const auto &t : out) {
+        CHECK(walked(t) == "");
+    }
+}
+
 TEST_CASE("world: Shift takes an item or uses it, a right click looks at it")
 {
     GameScene s;

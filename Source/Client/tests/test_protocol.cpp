@@ -865,6 +865,19 @@ TEST_CASE("protocol: an attribute or skill number at the end of its array is ref
     CHECK(client().world.pl.hp[ST_BARE] == 1);
 }
 
+TEST_CASE("protocol: attributes and skills are cut to a byte, the pools to 16 bits")
+{
+    memset(&client().world.pl, 0, sizeof(client().world.pl));
+    for (merc_Stats_Kind kind : {merc_Stats_Kind_ATTRIBUTE, merc_Stats_Kind_SKILL, merc_Stats_Kind_HP}) {
+        merc_Envelope e = stat_message(kind, 0);
+        e.body.stats.stat[0].value[ST_BARE] = 0x12345;
+        feed_message(e);
+    }
+    CHECK(client().world.pl.attrib[0][ST_BARE] == 0x45);
+    CHECK(client().world.pl.skill[0][ST_BARE] == 0x45);
+    CHECK(client().world.pl.hp[ST_BARE] == 0x2345);
+}
+
 TEST_CASE("protocol: a slot's placement and a spell's time are separate fields, the hand has its gold")
 {
     memset(&client().world.pl, 0, sizeof(client().world.pl));

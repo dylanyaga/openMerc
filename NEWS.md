@@ -1,5 +1,9 @@
 # openMerc Update News
 
+## 2026.12.22
+* Joe's victim now also answers "What bronze armor?" and "Tell me about the bronze armor?". The same missing
+  comma as in the "why" question had kept those two locked away.
+
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.
 * Every window has a minimize button next to its padlock: it rolls the window up to its title bar and

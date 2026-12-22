@@ -252,18 +252,6 @@ std::string heard(const Conversation::Row &row)
     return "Bob: \"" + std::string(buf).substr(0, 300) + "\"\n";
 }
 
-/* "!armor" "?" run together: no sentence has such a word */
-bool misspelt(const Conversation::Row &row)
-{
-    for (int k = 0; row.words[k]; k++) {
-        const std::string word = row.words[k];
-        if (word.size() > 1 && word.back() == '?') {
-            return true;
-        }
-    }
-    return false;
-}
-
 } // namespace
 
 TEST_CASE("NPC chat: every row of the table is answered with its text by an NPC who knows it, when its words are said")
@@ -272,7 +260,7 @@ TEST_CASE("NPC chat: every row of the table is answered with its text by an NPC 
     int texts = 0;
 
     for (const Conversation::Row &row : table()) {
-        if (row.special || misspelt(row)) {
+        if (row.special) {
             continue;
         }
         INFO(spoken(row));
@@ -306,7 +294,7 @@ TEST_CASE("NPC chat: capitals, fill words, dashes and words that mean the same m
     Chat t;
 
     for (const Conversation::Row &row : table()) {
-        if (row.special || misspelt(row)) {
+        if (row.special) {
             continue;
         }
         learn(t, row);

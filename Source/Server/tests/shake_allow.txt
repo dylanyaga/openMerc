@@ -1,14 +1,4 @@
 # tests/content_shake.py --update: test cases that still depend on content/ (only goes down)
-characterize: # commands said by a creator
-characterize: # commands said by a god
-characterize: # commands said by a greater god
-characterize: # commands said by a plain NPC
-characterize: # commands said by a player
-characterize: # commands said by a shut-up player
-characterize: # commands said by a usurped NPC
-characterize: # commands said by an imp
-characterize: # commands said by staff
-characterize: # commands said by the Purple of Honour leader
 characterize: Grolmy decides to flee, stun, help, or walk between home and the entry
 characterize: NPC chat, every row of the keyword table
 characterize: NPC chat, the special answers

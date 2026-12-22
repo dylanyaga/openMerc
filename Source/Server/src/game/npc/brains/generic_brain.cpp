@@ -1524,7 +1524,7 @@ int GenericBrain::random_walk(Npc npc)
                 x = npc->x - 5 + RANDOM(11);
                 y = npc->y - 5 + RANDOM(11);
 
-                if (x < 1 || x >= MAPX || y < 1 || y > MAPX) {
+                if (x < 1 || x >= MAPX || y < 1 || y >= MAPY) {
                     continue;
                 }
 

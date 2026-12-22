@@ -1370,6 +1370,32 @@ TEST_CASE("low driver: a random walker goes only where it can stand and get to; 
     CHECK(stayed > 0);
 }
 
+TEST_CASE("low driver: a random walker at the map's edge stays on the map")
+{
+    for (auto [x, y] : {std::pair{ARENA_X, MAPY - 2}, {MAPX - 2, ARENA_Y}, {ARENA_X, 1}, {1, ARENA_Y}}) {
+        INFO("at ", x, ",", y);
+        BlankWorld w;
+        Character c = caster({}, {.x = x, .y = y});
+        int last_row = 0, last_column = 0, outside = 0;
+
+        c->npc.random_walk = 3;
+        for (int seed = 1; seed <= 2000; seed++) {
+            srandom(seed);
+            c->goto_x = c->goto_y = 0;
+            c->npc_state.elapsed = 0;
+            low(c);
+            if (c->goto_x || c->goto_y) { /* (it may find nothing) */
+                outside += c->goto_x < 1 || c->goto_x >= MAPX || c->goto_y < 1 || c->goto_y >= MAPY;
+                last_row += c->goto_y == MAPY - 1;
+                last_column += c->goto_x == MAPX - 1;
+            }
+        }
+        CHECK(outside == 0);
+        CHECK((last_row > 0) == (y == MAPY - 2)); /* the outermost row and column are as good as any */
+        CHECK((last_column > 0) == (x == MAPX - 2));
+    }
+}
+
 TEST_CASE("low driver: a random walker too far from its place goes back there, or to a free tile beside it")
 {
     BlankWorld w;

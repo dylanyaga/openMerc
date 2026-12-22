@@ -232,6 +232,9 @@ int skill_lookup(char *name)
     }
     // try alpha
     for (j = 0; j < MAXSKILL; j++) {
+        if (skill_table[j].name[0] == '\0') {
+            continue; // an unused number: its empty name would match any word
+        }
         for (p = name, q = skill_table[j].name; 1; p++, q++) {
             if (*p == '\0' || *q == '\0' || *q == ' ') {
                 return j;

@@ -507,9 +507,8 @@ TEST_CASE("skills: looking one up by name takes a beginning of its first word or
     CHECK(lookup("5000") == -1);
     CHECK(lookup("bless") == SK_BLESS);
     CHECK(lookup("BLE") == SK_BLESS);
-    const int unknown = lookup("xyzzy"); /* a quirk: any other word is the first number without a skill */
-    REQUIRE(unknown > 0);
-    CHECK(std::string(skill_table[unknown].name).empty());
+    CHECK(lookup("xyzzy") == -1); /* not one of the numbers without a skill, whose name is empty */
+    CHECK(lookup("Swrod") == -1);
 }
 
 /* ---- repair ---- */

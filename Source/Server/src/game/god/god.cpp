@@ -257,8 +257,9 @@ void god_kick(Character cn, Character co)
 
 void god_skill(Character cn, Character co, int n, int val)
 {
-    if (n == -1) // bad skill number
+    if (n == -1) // no skill of that name or number
     {
+        cn.log(0, "No such skill.\n");
         return;
     } else if (!target_ok(cn, co)) {
         return;

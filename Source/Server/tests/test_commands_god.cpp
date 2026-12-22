@@ -223,6 +223,13 @@ TEST_CASE("#skill: sets a bare skill value within bounds; unknown skills and val
     CHECK(has(god.say("skill " + num(pat) + " Sword 200"), "Skill amount 200 out of range."));
     CHECK(pat->skill[SK_SWORD][ST_BARE] == 50);
     CHECK(has(god.say("skill 0 Sword 5"), "No such character."));
+    for (const char *unknown : {"Swrod", "-1", "5000"}) {
+        INFO(unknown);
+        CHECK(has(god.say("skill " + num(pat) + " " + unknown + " 60"), "No such skill."));
+    }
+    for (int n = 0; n < MAXSKILL; n++) {
+        CHECK(pat->skill[n][ST_BARE] == (n == SK_SWORD ? 50 : 0));
+    }
 }
 
 TEST_CASE("#send: moves a character to another character, or to coordinates")

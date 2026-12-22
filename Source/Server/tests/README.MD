@@ -36,6 +36,12 @@ values, a zone, where a character stands):
   `define_item_template`/`define_char_template` (where the code under test
   makes something by its number), `tick()` and `told()` build what it needs.
   It asserts named results, not a hash of records or of a whole run.
+- What makes such a test worth having: every check can fail (`told()` and
+  `messages()` empty the list, so read them once; count the messages a loop
+  checks; listen at the character who should be told), the case checks all its
+  name says, a refusal is shown beside the same set-up working, and a chance is
+  checked for each roll of the die (`next_roll(n)`: the next `RANDOM(20)` is n),
+  not as a rate over many rounds.
 - Only the tests of the `content` suite (`TEST_SUITE_BEGIN("content")`) read
   the shipped world; they check invariants over it (every zone loads, every
   painted tile has its zone), never counts or ids.

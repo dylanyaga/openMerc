@@ -28,46 +28,7 @@
 #include "game/commands/chat_command.h"
 
 #include "fixture.h"
-
-namespace {
-
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line + "\n";
-    }
-    return all;
-}
-
-bool has(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
-/* a player, who can be told things, and who says lines */
-struct Speaker {
-    Listener ear;
-    Character c;
-
-    explicit Speaker(const CharSpec &spec = {}, int slot = MAXPLAYER - 1) : ear(slot), c(make_player(spec))
-    {
-        ear.attach(c.nr());
-        told(ear);
-    }
-    /* the line as typed after the #; what he is told */
-    std::string say(const std::string &line)
-    {
-        char buf[300];
-
-        snprintf(buf, sizeof(buf), "%s", line.c_str());
-        c.command(buf);
-        return all_told(ear);
-    }
-};
-
-} // namespace
+#include "command_speaker.h"
 
 TEST_CASE("commands: an unknown word is told back in lower case, and a rank the word needs makes it unknown")
 {

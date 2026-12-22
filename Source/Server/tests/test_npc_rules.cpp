@@ -2397,16 +2397,19 @@ struct Fight {
 
 TEST_CASE("seeing a fight: an NPC that cannot see one of them does nothing about it, but the fight has been dealt with")
 {
-    Fight f;
+    for (bool attacker_gone : {true, false}) {
+        INFO("the attacker is the unseen one ", attacker_gone);
+        Fight f;
+        Character gone = attacker_gone ? f.attacker : f.victim;
 
-    f.watcher->npc.fight_mode = 1;
-    f.attacker.destroy_items();
-    game().map.remove(f.attacker);
-    REQUIRE(f.attacker.place_at(ARENA_X + 90, ARENA_Y));
-    CHECK(f.see_attack());
-    CHECK_FALSE(is_enemy(f.watcher, f.attacker));
-    CHECK_FALSE(is_enemy(f.watcher, f.victim));
-    CHECK(f.watcher->any.awake == minutes(1));
+        f.watcher->npc.fight_mode = 1;
+        game().map.remove(gone);
+        REQUIRE(gone.place_at(ARENA_X + 90, ARENA_Y));
+        CHECK(f.see_attack());
+        CHECK_FALSE(is_enemy(f.watcher, f.attacker));
+        CHECK_FALSE(is_enemy(f.watcher, f.victim));
+        CHECK(f.watcher->any.awake == minutes(1));
+    }
 }
 
 TEST_CASE("seeing a fight: one that stops fights takes the side of the better, by alignment: against the aggressor "
@@ -3494,6 +3497,254 @@ TEST_CASE("Grolmy: she helps a friend of her group who is hurt, with a heal firs
     CHECK(cast(g).skill == 0);
 }
 
+namespace {
+
+/* Grolmy in the middle of a field, who knows of this one now */
+struct OpenField {
+    BlankWorld w;
+    Character g;
+    static constexpr int X = ARENA_X + 10, Y = ARENA_Y + 10;
+
+    explicit OpenField(std::initializer_list<int> known = {}) : g(grolmy(known, {.x = X, .y = Y}))
+    {
+        globals()->ticker = 5000;
+        g->dir = DX_LEFTUP; /* none of the four ways she runs */
+    }
+    void knows(int place, Character c)
+    {
+        StunrunData(g).set_seen(place, c.nr());
+        g->npc_state.stunrun.seen_time[place] = 5000;
+    }
+    void saw_hurt(int place, Character c)
+    {
+        StunrunData(g).set_hurt(place, c.nr());
+        g->npc_state.stunrun.hurt_time[place] = 5000;
+    }
+    void attacked_by(Character c)
+    {
+        StunrunData(g).set_attacker(c.nr());
+        StunrunData(g).set_attacktime(5000);
+    }
+    Character foe(int dx, int dy, int resist = 0)
+    {
+        Character c = make_player({.name = "Foe", .x = X + dx, .y = Y + dy});
+        c->skill[SK_RESIST][ST_TOTAL] = (unsigned char)resist;
+        return c;
+    }
+    Character ally(int dx, int dy)
+    {
+        Character c = make_npc({.name = "Ally", .x = X + dx, .y = Y + dy});
+        c->any.group = 9;
+        return c;
+    }
+    /* where she goes this turn */
+    std::pair<int, int> runs()
+    {
+        stunrun_high(g);
+        return g->goto_x ? std::pair{g->goto_x - X, g->goto_y - Y} : std::pair{0, 0};
+    }
+};
+
+using Way = std::pair<int, int>;
+
+} // namespace
+
+TEST_CASE("Grolmy: she runs straight away from an enemy near her, whatever side he comes from")
+{
+    for (auto [dx, dy] : {Way{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) {
+        INFO("enemy at ", dx, ",", dy);
+        OpenField f;
+        f.knows(0, f.foe(dx, dy));
+        /* on open ground every way but his is as good: a friend on the other side decides */
+        f.knows(1, f.ally(-3 * dx, -3 * dy));
+        CHECK(f.runs() == Way{-dx / 3, -dy / 3});
+        CHECK(f.g->mode == 2);
+    }
+}
+
+TEST_CASE("Grolmy: between two ways as good she takes the one she faces")
+{
+    const struct {
+        int face, from_x, from_y;
+        Way way;
+    } rows[] = {
+            {DX_UP, 7, 7, {0, -1}}, {DX_LEFT, 7, 7, {-1, 0}}, {DX_DOWN, -7, -7, {0, 1}}, {DX_RIGHT, -7, -7, {1, 0}}};
+
+    for (const auto &r : rows) {
+        INFO("facing ", r.face);
+        OpenField f;
+        f.attacked_by(f.foe(r.from_x, r.from_y, 250)); /* she cannot stun him */
+        f.g->dir = (unsigned char)r.face;
+        const Way to = f.runs();
+        INFO("to ", to.first, ",", to.second);
+        CHECK(to == r.way);
+    }
+}
+
+TEST_CASE("Grolmy: with the tile ahead taken she goes past it, first to one side, then to the other")
+{
+    const struct {
+        int dx, dy; /* the enemy's side */
+        Way ahead, first, second;
+    } rows[] = {{0, 3, {0, -1}, {1, -1}, {-1, -1}},
+                {0, -3, {0, 1}, {1, 1}, {-1, 1}},
+                {3, 0, {-1, 0}, {-1, 1}, {-1, -1}},
+                {-3, 0, {1, 0}, {1, 1}, {1, -1}}};
+
+    for (const auto &r : rows) {
+        INFO("enemy at ", r.dx, ",", r.dy);
+        OpenField f;
+        f.knows(0, f.foe(r.dx, r.dy));
+        for (int k = 1; k <= 3; k++) { /* she wants to go there all the same */
+            f.knows(k, f.ally(-r.dx / 3 * (4 + k), -r.dy / 3 * (4 + k)));
+        }
+        auto shut = [&](Way way) {
+            Tile::at(OpenField::X + way.first, OpenField::Y + way.second)->flags |= MF_MOVEBLOCK;
+        };
+        CHECK(f.runs() == r.ahead);
+        shut(r.ahead);
+        CHECK(f.runs() == r.first);
+        shut(r.first);
+        const Way to = f.runs();
+        INFO("to ", to.first, ",", to.second);
+        CHECK(to == r.second);
+    }
+}
+
+TEST_CASE("Grolmy: an attacker she cannot stun makes her run, one she can she stuns")
+{
+    for (bool seen : {true, false}) {
+        for (int resist : {0, 250}) {
+            INFO("seen ", seen, " resistance ", resist);
+            OpenField f({SK_STUN});
+            Character foe = f.foe(7, 0, resist);
+            f.g->skill[SK_STUN][ST_TOTAL] = 100;
+            for (int place = 0; place < 20; place++) { /* she saw him come */
+                StunrunData(f.g).set_seen(place, 0);
+            }
+            if (seen) {
+                f.knows(0, foe);
+            }
+            f.attacked_by(foe);
+            f.runs();
+            CHECK(cast(f.g).skill == (resist ? 0 : SK_STUN));
+            CHECK((f.g->goto_x != 0) == (resist != 0));
+        }
+    }
+}
+
+TEST_CASE("Grolmy: an enemy right beside her she stuns when she can, else she runs")
+{
+    for (int resist : {0, 250}) {
+        INFO("resistance ", resist);
+        OpenField f({SK_STUN});
+        Character foe = f.foe(1, 0, resist);
+        f.g->skill[SK_STUN][ST_TOTAL] = 100;
+        f.knows(0, foe);
+        f.runs();
+        CHECK(cast(f.g).skill == (resist ? 0 : SK_STUN));
+        CHECK((f.g->goto_x != 0) == (resist != 0));
+    }
+}
+
+TEST_CASE("Grolmy: one stunned already is not stunned again")
+{
+    OpenField f({SK_STUN});
+    Character foe = f.foe(7, 0);
+
+    f.g->skill[SK_STUN][ST_TOTAL] = 100;
+    f.knows(0, foe);
+    f.saw_hurt(0, foe);
+    spell_on(foe, SK_STUN);
+    f.runs();
+    CHECK(cast(f.g).skill == 0);
+}
+
+TEST_CASE("Grolmy: of two enemies she stuns the one she saw fighting, else the nearer; when stunning fails she curses")
+{
+    for (int fought : {-1, 0, 1}) {
+        INFO("fought ", fought);
+        OpenField f({SK_STUN});
+        Character a = f.foe(9, 0), b = f.foe(0, 8);
+        f.g->skill[SK_STUN][ST_TOTAL] = 100;
+        f.knows(0, a);
+        f.knows(1, b);
+        if (fought >= 0) {
+            f.saw_hurt(4, fought ? b : a);
+        }
+        f.runs();
+        if (fought < 0) {
+            CHECK(cast(f.g).skill == 0); /* no reason to stun anybody yet */
+        } else {
+            CHECK(cast(f.g).skill == SK_STUN);
+            CHECK(cast(f.g).target == (fought ? b : a).nr());
+        }
+    }
+    OpenField f({SK_CURSE});
+    Character a = f.foe(9, 0), b = f.foe(0, 8);
+    f.g->skill[SK_STUN][ST_TOTAL] = 100;
+    f.knows(0, a);
+    f.knows(1, b);
+    f.saw_hurt(0, a);
+    f.saw_hurt(1, b);
+    f.runs();
+    CHECK(cast(f.g).skill == SK_CURSE);
+    CHECK(cast(f.g).target == b.nr());
+}
+
+TEST_CASE("Grolmy: a friend who was attacked she heals when he is hurt, else blesses, protects or enhances, as she can")
+{
+    const struct {
+        const char *name;
+        std::initializer_list<int> known;
+        int life, spell; /* of a thousand */
+    } rows[] = {{"heals the hurt", {SK_HEAL, SK_BLESS}, 399, SK_HEAL},
+                {"blesses the healthy", {SK_HEAL, SK_BLESS}, 400, SK_BLESS},
+                {"cannot heal", {SK_BLESS, SK_PROTECT}, 399, SK_BLESS},
+                {"protects", {SK_PROTECT, SK_ENHANCE}, 1000, SK_PROTECT},
+                {"enhances", {SK_ENHANCE}, 1000, SK_ENHANCE},
+                {"cannot do anything", {}, 1000, 0}};
+
+    for (const auto &r : rows) {
+        INFO(r.name);
+        OpenField f(r.known);
+        Character friend_ = f.ally(4, 0);
+        for (int sk : r.known) { /* she has them herself already */
+            if (sk != SK_HEAL) {
+                spell_on(f.g, sk);
+                f.g->spell[sk % MAXSPELL] = f.g->spell[0];
+            }
+        }
+        friend_->a_hp = friend_->hp[ST_TOTAL] * r.life;
+        f.knows(0, friend_);
+        f.saw_hurt(0, friend_);
+        f.runs();
+        CHECK(cast(f.g).skill == r.spell);
+        if (r.spell) {
+            CHECK(cast(f.g).target == friend_.nr());
+        }
+        CHECK(StunrunData(f.g).slowtime() == 5000);
+    }
+}
+
+TEST_CASE("Grolmy: without mana she thinks of running before anything else")
+{
+    for (bool tired : {false, true}) {
+        INFO("tired ", tired);
+        OpenField f({SK_STUN});
+        Character foe = f.foe(5, 0);
+        f.g->skill[SK_STUN][ST_TOTAL] = 100;
+        f.knows(0, foe);
+        f.saw_hurt(0, foe); /* she wants to stun him with three points, and to run with one */
+        if (tired) {
+            f.g->a_mana = f.g->mana[ST_TOTAL] * 124;
+        }
+        f.runs();
+        CHECK((f.g->goto_x != 0) == tired);
+        CHECK((cast(f.g).skill == SK_STUN) == !tired);
+    }
+}
+
 TEST_CASE("Grolmy: forgotten after two seconds: what she saw, who was hurt and who attacked her")
 {
     BlankWorld w;
@@ -4523,7 +4774,8 @@ Character full_shopkeeper(int *last_slot)
         c->item[n] = 0;
     }
     for (int n = 0; n < MAXINV; n++) {
-        Item it = carry_item(c, Carried::pack, n, {.name = "junk", .flags = IF_TAKE | IF_DONATE, .value = 10 + n});
+        Item it = carry_item(c, Carried::pack, n,
+                             {.name = "junk", .flags = IF_TAKE | IF_DONATE, .value = (unsigned)(10 + n)});
 
         (void)it;
     }
@@ -4573,7 +4825,7 @@ TEST_CASE("restocking: with a full pack one unsold item is thrown out, donated o
             junk.push_back(it.nr());
         }
         for (int n = 0; n < round; n++) {
-            RANDOM(2); /* another roll of the dice for each round */
+            (void)RANDOM(2); /* another roll of the dice for each round */
         }
         c.as_npc().restock_shop();
         CHECK(count_ware(c) == 1);
@@ -4768,7 +5020,8 @@ TEST_CASE("NPC texts: a ghost companion speaks them only at its most talkative, 
         c->temp = (unsigned short)temp;
         c->npc.talkative = talkative;
         all_told(ear);
-        c.as_npc().say_text(SAY_KILL, "Rat");
+        char rat[] = "Rat";
+        c.as_npc().say_text(SAY_KILL, rat);
         return has(all_told(ear), "So long, Rat!");
     };
 

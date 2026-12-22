@@ -442,3 +442,48 @@ TEST_CASE("blood pentagrams: wiping starts the blood coming back, a step of its 
     CHECK(BloodPentagramData(p).state() == 0u);
     CHECK(p->sprite[0] == 5000);
 }
+
+TEST_CASE("pentagrams: solving the quest lights only pentagrams, and pays only those somebody plays")
+{
+    BlankWorld w;
+    define_guards();
+    Seeker s({.name = "Solver"});
+    Character npc = make_npc({.name = "Rat", .x = ARENA_X + 5});
+    Character away = make_player({.name = "Away", .x = ARENA_X + 7});
+    Item lamp = make_item({.name = "lamp", .x = ARENA_X + 9, .y = ARENA_Y});
+    Item dark = make_pentagram(1, 0, 200);
+    const int before = Tile::at(220, 20)->light;
+
+    dark->light[1] = 50;
+    away->used = USE_NONACTIVE;
+    npc->player.pent_exp = away->player.pent_exp = 50;
+    Item last = make_pentagram(7, 0, 0);
+    CHECK(use(s.c, last) != 0); /* one of the 54 it needs; the lamp is none of them */
+    CHECK(has(s.heard(), "Pentagram   7"));
+    logged([&] { solved_pentagram(s.c, last.nr()); });
+    CHECK(npc->points_tot == 0);
+    CHECK(npc->player.pent_exp == 50);
+    CHECK(away->points_tot == 50); /* he is paid though he is away */
+    CHECK(away->player.pent_exp == 0);
+    CHECK(lamp->active == 0u);
+    CHECK(dark->active != 0u);
+    CHECK(Tile::at(220, 20)->light == before + 50);
+}
+
+TEST_CASE("pentagrams: the next round needs as many as there are players and three dice of twenty, 54 at the start")
+{
+    BlankWorld w;
+    PentagramQuest quest;
+
+    CHECK(quest.needed() == 54);
+    for (int seed = 1; seed <= 50; seed++) {
+        srandom(seed);
+        int dice = 0;
+        for (int n = 0; n < 3; n++) {
+            dice += RANDOM(20);
+        }
+        srandom(seed);
+        logged([&] { quest.new_round(7); });
+        CHECK(quest.needed() == 7 + dice);
+    }
+}

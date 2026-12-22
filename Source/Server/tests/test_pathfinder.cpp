@@ -25,6 +25,9 @@
 #include "core/server.h"
 #include "game/world/path.h"
 #include "characterize.h"
+#include "fixture.h"
+#include "core/itemdrivers.h"
+#include "game/npc/driver.h"
 #include "app/app.h"
 
 TEST_CASE("pathfinder: every search answers as a fresh pathfinder would")
@@ -138,4 +141,223 @@ TEST_CASE("sight: sight_scale 2 sees characters twice as far")
     }
     CHECK(seen[1] == 0);
     CHECK(seen[2] > 0);
+}
+
+/* ---- what it finds, on a map of the test's own ---- */
+
+namespace {
+
+constexpr int X = ARENA_X, Y = ARENA_Y;
+
+/* the first step c takes to x1, y1 */
+int first_step(Character c, int x1, int y1, int mode = 0, int x2 = 0, int y2 = 0)
+{
+    globals()->ticker += 2; /* what was out of reach before may be tried again */
+    return game().pathfinder.find(c, x1, y1, mode, x2, y2);
+}
+
+/* a closed ring of walls around x, y */
+void fence(int x, int y, int away, unsigned long long flags = MF_MOVEBLOCK)
+{
+    for (int d = -away; d <= away; d++) {
+        for (auto [dx, dy] : {std::pair{d, -away}, {d, away}, {-away, d}, {away, d}}) {
+            Tile::at(x + dx, y + dy)->flags = flags;
+        }
+    }
+}
+
+struct Direction {
+    int dx, dy, dir;
+};
+const Direction eight[] = {{1, 0, DX_RIGHT},     {-1, 0, DX_LEFT},    {0, 1, DX_DOWN},      {0, -1, DX_UP},
+                           {1, 1, DX_RIGHTDOWN}, {1, -1, DX_RIGHTUP}, {-1, 1, DX_LEFTDOWN}, {-1, -1, DX_LEFTUP}};
+
+} // namespace
+
+TEST_CASE("pathfinder: on open ground straight there, in each of the eight ways, and nowhere when one is there")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Rat"});
+
+    for (const Direction &d : eight) {
+        INFO("way ", d.dir);
+        for (int away : {1, 2, 9}) {
+            CHECK(first_step(c, X + away * d.dx, Y + away * d.dy) == d.dir);
+        }
+    }
+    CHECK(first_step(c, X, Y, 1) != 0); /* to stand beside his own tile he has to move */
+    for (int n = 0; n < 4; n++) {
+        CHECK(first_step(c, X + eight[n].dx, Y + eight[n].dy, 1) == 0); /* beside it already */
+    }
+}
+
+TEST_CASE("pathfinder: a wall is gone round, a shut place cannot be reached, and a taken tile is no goal")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Rat"});
+
+    for (int y = Y - 3; y <= Y + 1; y++) { /* open below */
+        Tile::at(X + 2, y)->flags = MF_MOVEBLOCK;
+    }
+    const int step = first_step(c, X + 4, Y);
+    const bool down = step == DX_DOWN || step == DX_RIGHTDOWN;
+    CHECK(down);
+    fence(X + 20, Y, 2);
+    CHECK(first_step(c, X + 20, Y) == -1);
+    CHECK(first_step(c, X + 20, Y, 1) == -1);
+    CHECK(first_step(c, X + 18, Y) == -1);    /* the wall itself */
+    CHECK(first_step(c, X + 18, Y, 1) != -1); /* but one can go beside it */
+    make_player({.x = X, .y = Y + 5});
+    CHECK(first_step(c, X, Y + 5) == -1);
+    CHECK(first_step(c, X, Y + 5, 1) == DX_DOWN);
+    Tile::at(X, Y - 5)->to_ch = 4711;
+    CHECK(first_step(c, X, Y - 5) == -1);
+}
+
+TEST_CASE("pathfinder: a corner is not cut: both tiles beside a diagonal step must be free")
+{
+    for (const Direction &d : eight) {
+        if (!d.dx || !d.dy) {
+            continue;
+        }
+        for (int side = 0; side < 2; side++) {
+            INFO("way ", d.dir, " side ", side);
+            BlankWorld w;
+            Character c = make_npc({.name = "Rat"});
+            CHECK(first_step(c, X + d.dx, Y + d.dy) == d.dir);
+            Tile::at(X + (side ? d.dx : 0), Y + (side ? 0 : d.dy))->flags = MF_MOVEBLOCK;
+            const int step = first_step(c, X + d.dx, Y + d.dy);
+            CHECK(step != d.dir);
+            CHECK(step != -1);
+        }
+    }
+}
+
+TEST_CASE("pathfinder: doors are walked at, other things in the way are not")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Rat"});
+
+    fence(X, Y, 2);
+    Tile::at(X + 2, Y)->flags = 0;
+    Item it = make_item({.flags = IF_MOVEBLOCK, .x = X + 2, .y = Y});
+    CHECK(first_step(c, X + 6, Y) == -1);
+    it->driver = IDR_DOOR;
+    CHECK(first_step(c, X + 6, Y) == DX_RIGHT);
+    it->driver = 0;
+    it->flags = 0;
+    CHECK(first_step(c, X + 6, Y) == DX_RIGHT);
+}
+
+TEST_CASE("pathfinder: monsters keep out of places not for them, NPCs out of death traps; players go anywhere")
+{
+    BlankWorld w;
+    const struct {
+        const char *name;
+        int kindred;
+        unsigned long long flags;
+        bool no_monsters, trap; /* it goes through */
+    } rows[] = {{"a player", KIN_MERCENARY, CF_PLAYER, true, true},
+                {"a monster", KIN_MONSTER, 0, false, false},
+                {"another NPC", KIN_MERCENARY, 0, true, false},
+                {"a usurped monster", KIN_MONSTER, CF_USURP, true, true},
+                {"a thrall", KIN_MONSTER, CF_THRALL, true, false}};
+    Character c = make_npc({.name = "Rat"});
+
+    for (const auto &r : rows) {
+        INFO(r.name);
+        c->kindred = r.kindred;
+        c->flags = r.flags;
+        fence(X, Y, 3, MF_NOMONST);
+        CHECK((first_step(c, X + 6, Y) != -1) == r.no_monsters);
+        fence(X, Y, 3, MF_DEATHTRAP);
+        CHECK((first_step(c, X + 6, Y) != -1) == r.trap);
+        fence(X, Y, 3, 0);
+    }
+}
+
+TEST_CASE("pathfinder: of two goals it goes beside the one it reaches sooner, the second being where the first will be")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Rat"});
+
+    CHECK(first_step(c, X + 9, Y, 2, X, Y + 3) == DX_DOWN);
+    CHECK(first_step(c, X + 3, Y, 2, X, Y + 30) == DX_RIGHT);
+    CHECK(first_step(c, X + 9, Y, 2, X, Y + 1) == 0);
+    fence(X + 9, Y, 2); /* one of them out of reach: the other */
+    CHECK(first_step(c, X + 9, Y, 2, X, Y + 9) == DX_DOWN);
+}
+
+TEST_CASE("pathfinder: a turn costs: of two ways as long it keeps the one it faces")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Rat"});
+
+    for (auto [face, step] : {std::pair{DX_RIGHT, DX_RIGHT}, {DX_RIGHTDOWN, DX_RIGHTDOWN}}) {
+        c->dir = (unsigned char)face;
+        CHECK(first_step(c, X + 6, Y + 3) == step);
+    }
+}
+
+TEST_CASE("pathfinder: it looks further when it does not fight, much further for a player, and not without end")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Rat"});
+    /* behind a wall `half` tiles long each way, twelve tiles away */
+    auto passes = [&](int half, int goal = X + 12) {
+        for (int y = Y - half; y <= Y + half; y++) {
+            Tile::at(X + 1, y)->flags = MF_MOVEBLOCK;
+        }
+        const bool found = first_step(c, goal, Y) != -1;
+        for (int y = Y - half; y <= Y + half; y++) {
+            Tile::at(X + 1, y)->flags = 0;
+        }
+        return found;
+    };
+    auto longest = [&] {
+        int half = 0;
+        while (half < 100 && passes(half + 1)) {
+            half++;
+        }
+        return half;
+    };
+
+    const int calm = longest();
+    c->attack_cn = 4711;
+    const int fights = longest();
+    c->attack_cn = 0;
+    c->npc_state.invisible_attack = 1;
+    CHECK(longest() == fights);
+    c->npc_state.invisible_attack = 0;
+    c->flags |= CF_PLAYER;
+    const int plays = longest();
+    CHECK(fights > 0);
+    CHECK(calm > fights);
+    CHECK(plays > calm);
+    CHECK(plays < 100);
+    c->flags &= ~(unsigned long long)CF_PLAYER;
+    CHECK(longest() == calm);
+    /* the further the goal the more an NPC looks at, but never more than 4096 tiles */
+    CHECK(passes(calm + 1, X + 100));
+    CHECK(passes(1, X + 510));
+    CHECK_FALSE(passes(90, X + 510));
+    c->flags |= CF_PLAYER;
+    CHECK(passes(90, X + 510));
+}
+
+TEST_CASE("pathfinder: nothing beyond the map is a goal")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Rat", .x = 5, .y = 5});
+
+    for (auto [x, y] : {std::pair{0, 5}, {5, 0}, {MAPX, 5}, {5, MAPY}, {-1, 5}}) {
+        INFO(x, ",", y);
+        CHECK(first_step(c, x, y) == -1);
+        CHECK(first_step(c, x, y, 1) == -1);
+    }
+    CHECK(first_step(c, 7, 5, 2, -1, 5) == -1);
+    CHECK(first_step(c, 7, 5, 2, 5, MAPY) == -1);
+    CHECK(first_step(c, 1, 5) == DX_LEFT);
+    c->x = 0;
+    CHECK(first_step(c, 7, 5) == -1);
 }

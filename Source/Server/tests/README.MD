@@ -49,9 +49,9 @@ values, a zone, where a character stands):
   `content/`, makes harmless edits (rewords descriptions, changes values,
   moves items, adds a zone with a painted patch and two templates), builds a
   world from the copy and runs the unit tests outside the content suite on it
-  (`MERC_TEST_WORLD`). A test that fails there leans on content: it may fail
-  only while `tests/shake_allow.txt` lists it, and that list may only shrink
-  (`--update` after a fix).
+  (`MERC_TEST_WORLD`). A test that fails there leans on content, which is
+  a bug in the test: `tests/shake_allow.txt`, the list of those allowed to, has
+  been empty since 2026-12-22 and stays so.
 - Player `#` commands are tested by typing them: `tests/command_speaker.h`
   (`Speaker`: a player on the blank world who `say`s a line and returns what he
   was told) and `test_commands_*.cpp`.
@@ -91,8 +91,10 @@ values, a zone, where a character stands):
   The server's golden runs (recorded hashes of the world and of everything
   sent to the players, proving the original's behaviour) were removed on
   2026-12-12 when backwards compatibility was dropped; `git log` before that
-  date has them. The characterisation tests (`test_characterize_*`), digests of
-  what the rules did, are being replaced by named tests on a blank world.
+  date has them. The digests of what the
+  rules did were replaced by named tests on a blank world; the few left
+  (`test_characterize*.cpp`, `tests/test_ratchet.txt` counts them) do not
+  depend on what `content/` holds.
 - `tests/world/testworld.sim` builds the test world (`make testworld`). Its
   re-login uses the keys the server hands out to the first new character with
   seed 1 in the fresh world (Dorun, 1); see the top of `src/app/sim.cpp` for

@@ -2236,3 +2236,86 @@ TEST_CASE("experience: a master with the same points as the follower does not ch
     pet.give_exp(4000, 0, 5);
     CHECK(pet->points_tot == Ranks::start[5] + pet.scale_exp(5, 4000));
 }
+
+/* ---- ranks, groups and skills between two characters ---- */
+
+TEST_CASE("ranks: how far apart two are, and who may fight or go in a group with whom: three ranks at most")
+{
+    BlankWorld w;
+    Character a = make_player({.name = "A"}), b = make_player({.name = "B", .x = ARENA_X + 2});
+
+    for (int own = 0; own < RANKS; own += 2) {
+        for (int other = 0; other < RANKS; other++) {
+            INFO("rank ", own, " and ", other);
+            a->points_tot = own ? Ranks::start[own - 1] : 0;
+            b->points_tot = other ? Ranks::start[other - 1] : 0;
+            REQUIRE(a.rank() == own);
+            REQUIRE(b.rank() == other);
+            CHECK(a.rank_diff(b) == other - own);
+            CHECK(a.abs_rank_diff(b) == abs(other - own));
+            CHECK(a.in_attack_range(b) == (abs(other - own) <= 3));
+            CHECK(a.in_group_range(b) == (abs(other - own) <= 3));
+            CHECK(a.scale_exp(b, 1000) == a.scale_exp(other, 1000));
+        }
+    }
+}
+
+TEST_CASE("ranks: experience from somebody of the same rank is whole, from one below less, from one above up to four "
+          "times")
+{
+    const struct {
+        int own, other, percent;
+    } rows[] = {{5, 5, 100}, {5, 4, 90},  {5, 3, 80},   {5, 2, 70},   {5, 1, 50}, {5, 0, 33},
+                {5, 6, 102}, {5, 9, 116}, {5, 13, 200}, {5, 21, 400}, {23, 0, 1}, {0, 23, 400}};
+
+    for (const auto &r : rows) {
+        INFO("rank ", r.own, " from ", r.other);
+        CHECK(abs(Ranks::scale_exp(r.own, r.other, 100000) - r.percent * 1000) <= 1);
+    }
+    CHECK(Ranks::scale_exp(0, 99, 100) == 400);
+    CHECK(Ranks::scale_exp(99, 0, 100) == Ranks::scale_exp(24, 0, 100));
+}
+
+TEST_CASE("groups: who is on whose list, from its first place to its last")
+{
+    BlankWorld w;
+    Character a = make_player({.name = "A"}), b = make_player({.name = "B", .x = ARENA_X + 2});
+
+    CHECK_FALSE(a.has_in_group(b));
+    for (int n : {0, GROUP_MEMBERS - 1}) {
+        a->player.group_members[n] = b.nr();
+        CHECK(a.has_in_group(b));
+        CHECK_FALSE(b.has_in_group(a));
+        a->player.group_members[n] = 0;
+    }
+}
+
+TEST_CASE("fighting skill: the one for the weapon in the right hand, bare hands the better of two")
+{
+    BlankWorld w;
+    Character c = make_player({});
+    const struct {
+        const char *name;
+        unsigned long long flag;
+        int skill;
+    } rows[] = {{"sword", IF_WP_SWORD, SK_SWORD},
+                {"dagger", IF_WP_DAGGER, SK_DAGGER},
+                {"axe", IF_WP_AXE, SK_AXE},
+                {"staff", IF_WP_STAFF, SK_STAFF},
+                {"two-hander", IF_WP_TWOHAND, SK_TWOHAND}};
+
+    for (int k = 0; k < MAXSKILL; k++) {
+        c->skill[k][ST_TOTAL] = (unsigned char)(100 + k);
+    }
+    for (const auto &r : rows) {
+        INFO(r.name);
+        carry_item(c, Carried::worn, WN_RHAND, {.name = r.name, .flags = r.flag});
+        CHECK(c.fight_skill() == 100 + r.skill);
+    }
+    c->worn[WN_RHAND] = 0;
+    for (auto [hand, karate] : {std::pair{30, 20}, {20, 30}}) {
+        c->skill[SK_HAND][ST_TOTAL] = (unsigned char)hand;
+        c->skill[SK_KARATE][ST_TOTAL] = (unsigned char)karate;
+        CHECK(c.fight_skill() == 30);
+    }
+}

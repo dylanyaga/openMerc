@@ -946,3 +946,31 @@ TEST_CASE("transferring characters: not for a number that is no place, and what 
     REQUIRE(c.transfer_to(ARENA_X + 5, ARENA_Y));
     CHECK(c->skill_nr == 0);
 }
+
+TEST_CASE(
+        "creating items: new numbers come from a list of the lowest free ones, which is made anew only when it is used "
+        "up")
+{
+    BlankWorld w;
+    constexpr int LIST = 32; /* how many numbers it holds */
+    auto next = [] {
+        return Item::create(FIXTURE_ITEM_TEMPLATE).nr();
+    };
+
+    define_item_template(FIXTURE_ITEM_TEMPLATE, {.name = "thing"});
+    Item(3)->used = Item(5)->used = USE_ACTIVE; /* taken already */
+    game().item_pool.init();
+    CHECK(next() == 1);
+    CHECK(next() == 2);
+    CHECK(next() == 4);
+    Item(1)->used = USE_EMPTY;  /* free again, but not on the list */
+    Item(6)->used = USE_ACTIVE; /* on the list, but taken by somebody else */
+    CHECK(next() == 7);
+    for (int n = 8; n <= LIST + 2; n++) {
+        CHECK(next() == n);
+    }
+    /* the list of 32 is used up: a new one is made, and (legacy) its last number is given out first */
+    CHECK(next() == LIST + 2 + LIST - 1);
+    CHECK(next() == 1);
+    CHECK(next() == LIST + 3);
+}

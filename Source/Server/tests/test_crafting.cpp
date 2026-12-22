@@ -12,12 +12,10 @@
  **************************************************************************/
 
 /*
- * The crafting item kinds (game/items/kinds/user/: potion, necklace, ring
- * part, amulet part, lab 8 key, eye collector, soulstone): every crafting
- * template, used by Tomtane with every item that might go with it in his
- * hand (and with nothing, money, or from the ground), pinned as a digest
- * of what happened: the answer, what he was told, and the templates and
- * records of what he holds afterwards (templates, not item numbers).
+ * The crafting item kinds with the game's own items (game/items/kinds/
+ * crafting.cpp): what a soulstone does to equipment, who pays for it, the
+ * log, a full item store, and that the recipes decide. How each kind works
+ * by itself, with a test's own templates, is in test_crafting_rules.cpp.
  */
 #include "testutil.h"
 
@@ -60,57 +58,9 @@ std::vector<int> templates_of(int driver)
     return t;
 }
 
-/* what might be in the hand: every crafting template, the herbs, gems,
-   teeth, eyes and key parts they take, the soulstone's equipment and a
-   few that fit nothing */
-std::vector<int> hand_candidates(void)
-{
-    std::set<int> s;
-    for (int d :
-         {IDR_POTION, IDR_NECKLACE, IDR_RINGPART, IDR_AMULETPART, IDR_LAB8KEY, IDR_EYECOLLECTOR, IDR_SOULSTONE}) {
-        for (int t : templates_of(d)) {
-            s.insert(t);
-            const struct item &r = world.item_templates[t];
-            if (d == IDR_EYECOLLECTOR) {
-                for (int n = 0; n < 10; n++) { /* the eyes and the result */
-                    if (r.data[n]) {
-                        s.insert(r.data[n]);
-                    }
-                }
-            }
-            if (d == IDR_LAB8KEY) {
-                for (int n = 0; n < 4; n++) {
-                    if (r.data[n]) {
-                        s.insert(r.data[n]);
-                    }
-                }
-            }
-        }
-    }
-    for (int t : {IT_REDFLOWER,      IT_PURPLEFLOWER,    IT_YELLOWFLOWER,    IT_BLUEFLOWER,    IT_GREENFLOWER,
-                  IT_JUNGLEFLOWER1,  IT_JUNGLEFLOWER2,   IT_JUNGLEFLOWER3,   IT_YELLOWTULIP,   IT_LIZARDTOOTH,
-                  IT_SMALL_RUBY,     IT_MEDIUM_RUBY,     IT_BIG_RUBY,        IT_SMALL_EMERALD, IT_MEDIUM_EMERALD,
-                  IT_BIG_EMERALD,    IT_SMALL_SAPPHIRE,  IT_MEDIUM_SAPPHIRE, IT_BIG_SAPPHIRE,  IT_HUGE_RUBY,
-                  IT_HUGE_EMERALD,   IT_HUGE_SAPPHIRE,   IT_SIGN_CASTLEWAY,  IT_TORCH,         IT_FLASK,
-                  IT_HEALPOTION,     IT_MANAPOTION,      IT_BRONZE_DAGGER,   IT_BRONZE_SWORD,  IT_STEEL_AXE,
-                  IT_BONE_SWORD,     IT_ICE_TWOHANDER,   IT_CLOTH_HELMET,    IT_LEATHER_ARMOR, IT_BRONZE_BOOTS,
-                  IT_TITANIUM_CLOAK, IT_EMERALD_SLEEVES, IT_GOLDEN_LEGGINGS, IT_CRYSTAL_ARMOR, IT_SOULSTONE,
-                  IT_TOMBSTONE,      IT_PARCHMENT}) {
-        s.insert(t);
-    }
-    std::vector<int> v;
-    for (int t : s) {
-        if (t > 0 && t < MAXTITEM && world.item_templates[t].used) {
-            v.push_back(t);
-        }
-    }
-    return v;
-}
-
 struct Crafting {
     OpenWorld w;
     Listener ear{MAXPLAYER - 1};
-    Digest d;
 
     Crafting()
     {
@@ -152,213 +102,9 @@ struct Crafting {
         }
         return it;
     }
-    void fold_item(Item it)
-    {
-        struct item r = it.rec();
-        r.carried = r.carried == (unsigned)litan; /* not who, just whether */
-        fold_bytes(d, &r, sizeof(r));
-    }
-    /* Tomtane uses template t (in his backpack, or on the ground) with held in
-       his hand: hold is 0 (nothing), -1 (money) or a template */
-    void use(int t, int hold, bool carried)
-    {
-        clear();
-        struct character &c = world.chars[litan];
-        Item it = make(t);
-        Item held;
-        if (hold > 0) {
-            held = make(hold);
-            held->carried = litan;
-            c.citem = held.nr();
-        } else if (hold < 0) {
-            c.citem = money;
-        }
-        if (carried) {
-            it->carried = litan;
-            c.item[0] = it.nr();
-        } else {
-            it->carried = 0;
-        }
-
-        d.add(t);
-        d.add(hold);
-        d.add(carried);
-        d.add(item_kind(it->driver).use(Character(litan), it));
-        ear.fold(d); /* what he was told, with its log level */
-        d.add(it.used());
-        d.add(held ? held.used() : -1);
-        d.add(c.citem == money);
-        if (c.citem && !(c.citem & 0x80000000)) {
-            fold_item(Item((int)c.citem));
-        }
-        for (int n = 0; n < MAXINV; n++) {
-            d.add(n);
-            if (c.item[n]) {
-                fold_item(Item((int)c.item[n]));
-            }
-        }
-        if (!carried && it.used()) { /* still on the ground (or changed there) */
-            fold_item(it);
-        }
-        if (!carried) {
-            it->used = USE_EMPTY;
-        }
-        if (held && held.used() && !(c.citem == (unsigned)held.nr())) {
-            bool kept = false;
-            for (int n = 0; n < MAXINV; n++) {
-                kept |= c.item[n] == (unsigned)held.nr();
-            }
-            if (!kept) {
-                held->used = USE_EMPTY;
-            }
-        }
-        clear();
-    }
-    /* every template of the driver with every hand, carried; and with a
-       few hands from the ground */
-    void all(int driver)
-    {
-        std::vector<int> hands = hand_candidates();
-        std::vector<int> ts = templates_of(driver);
-        REQUIRE(!ts.empty());
-        for (int t : ts) {
-            use(t, 0, true);
-            use(t, -1, true);
-            for (int h : hands) {
-                use(t, h, true);
-            }
-            use(t, 0, false);
-            use(t, hands[hands.size() / 2], false);
-            for (int h : hands) {
-                if (world.item_templates[h].driver == (unsigned)driver) {
-                    use(t, h, false);
-                }
-            }
-        }
-    }
 };
 
 } // namespace
-
-TEST_CASE("crafting: potions and herbs, every pair")
-{
-    Crafting k;
-    k.all(IDR_POTION);
-    CHECK(k.d.h == 2509671550439024017ULL);
-}
-
-TEST_CASE("crafting: necklaces and lizard's teeth, every pair")
-{
-    Crafting k;
-    k.all(IDR_NECKLACE);
-    CHECK(k.d.h == 15744048092626010001ULL);
-}
-
-TEST_CASE("crafting: ring parts and gems, every pair")
-{
-    Crafting k;
-    k.all(IDR_RINGPART);
-    CHECK(k.d.h == 12627573025406430548ULL);
-}
-
-TEST_CASE("crafting: amulet parts, every pair")
-{
-    Crafting k;
-    k.all(IDR_AMULETPART);
-    CHECK(k.d.h == 8461836769066468545ULL);
-}
-
-TEST_CASE("crafting: lab 8 key parts, every pair")
-{
-    Crafting k;
-    k.all(IDR_LAB8KEY);
-    CHECK(k.d.h == 18421464492590295839ULL);
-}
-
-TEST_CASE("crafting: eye collectors, every eye, and filled up")
-{
-    Crafting k;
-    k.all(IDR_EYECOLLECTOR);
-    /* looking at one lists its free slots */
-    for (int t : templates_of(IDR_EYECOLLECTOR)) {
-        k.clear();
-        Item it = Crafting::make(t);
-        it->carried = litan;
-        item_kind(IDR_EYECOLLECTOR).look(Character(litan), it);
-        k.ear.fold(k.d);
-    }
-    /* filled eye by eye until it makes its result */
-    for (int t : templates_of(IDR_EYECOLLECTOR)) {
-        k.clear();
-        Item it = Crafting::make(t);
-        it->carried = litan;
-        world.chars[litan].item[0] = it.nr();
-        for (int n = 0; n < 9; n++) {
-            int eye = world.item_templates[t].data[n];
-            if (!eye) {
-                continue;
-            }
-            Item held = Crafting::make(eye);
-            held->carried = litan;
-            world.chars[litan].citem = held.nr();
-            int slot = 0;
-            for (int m = 0; m < MAXINV; m++) {
-                if (world.chars[litan].item[m] && Item((int)world.chars[litan].item[m])->driver == IDR_EYECOLLECTOR) {
-                    slot = m;
-                }
-            }
-            Item now((int)world.chars[litan].item[slot]);
-            k.d.add(item_kind(IDR_EYECOLLECTOR).use(Character(litan), now));
-            k.ear.fold(k.d);
-            for (int m = 0; m < MAXINV; m++) {
-                if (world.chars[litan].item[m]) {
-                    k.fold_item(Item((int)world.chars[litan].item[m]));
-                }
-            }
-            k.d.add(world.chars[litan].citem);
-        }
-    }
-    CHECK(k.d.h == 2805913654039918004ULL);
-}
-
-TEST_CASE("crafting: soulstones with everything that goes into one")
-{
-    Crafting k;
-    k.all(IDR_SOULSTONE);
-    /* stronger stones on equipment, many times: every random enhancement */
-    for (int t : templates_of(IDR_SOULSTONE)) {
-        for (int rank : {12, 20}) {
-            for (int eq : {IT_BRONZE_SWORD, IT_STEEL_AXE, IT_CRYSTAL_ARMOR, IT_TITANIUM_CLOAK, IT_CLOTH_HELMET}) {
-                for (int roll = 0; roll < 40; roll++) {
-                    k.clear();
-                    Item stone = Crafting::make(t, rank);
-                    stone->carried = litan;
-                    world.chars[litan].item[0] = stone.nr();
-                    Item held = Crafting::make(eq);
-                    held->carried = litan;
-                    world.chars[litan].citem = held.nr();
-                    k.d.add(item_kind(IDR_SOULSTONE).use(Character(litan), stone));
-                    k.ear.fold(k.d);
-                    k.fold_item(held);
-                }
-            }
-        }
-        /* two strong stones merged: past rank 20 "as high as they go" */
-        for (int rank : {19, 20, 21}) {
-            k.clear();
-            Item stone = Crafting::make(t, rank);
-            stone->carried = litan;
-            world.chars[litan].item[0] = stone.nr();
-            Item other = Crafting::make(t, 23);
-            other->carried = litan;
-            world.chars[litan].citem = other.nr();
-            k.d.add(item_kind(IDR_SOULSTONE).use(Character(litan), stone));
-            k.ear.fold(k.d);
-            k.fold_item(stone);
-        }
-    }
-    CHECK(k.d.h == 4480255701866336300ULL);
-}
 
 TEST_CASE("crafting: a soulstone may add weapon value to a weapon, never to armor")
 {
@@ -857,3 +603,53 @@ TEST_CASE("crafting: the pairs and the soulstone's equipment are what the recipe
     r.soulstone_equipment.erase(IT_BRONZE_SWORD);
     CHECK(use(IT_SOULSTONE, IT_BRONZE_SWORD).first == 0);
 }
+
+TEST_SUITE_BEGIN("content");
+
+TEST_CASE("crafting: what the templates say goes together and comes of it exists")
+{
+    OpenWorld w;
+    auto exists = [](unsigned temp) {
+        return temp < (unsigned)MAXTITEM && world.item_templates[temp].used;
+    };
+    int kinds = 0;
+
+    for (int t = 1; t < MAXTITEM; t++) {
+        const struct item &r = world.item_templates[t];
+        if (!r.used) {
+            continue;
+        }
+        INFO("template ", t, " ", r.name);
+        if (r.driver == IDR_LAB8KEY) {
+            kinds++;
+            for (int n = 0; n < 4; n += 2) { /* a part it fits, and what they make */
+                CHECK((r.data[n] == 0) == (r.data[n + 1] == 0));
+                const bool both = !r.data[n] || (exists(r.data[n]) && exists(r.data[n + 1]));
+                CHECK(both);
+            }
+        } else if (r.driver == IDR_EYECOLLECTOR) {
+            kinds++;
+            int eyes = 0;
+            for (int n = 0; n < 9; n++) {
+                eyes += r.data[n] != 0;
+                const bool known = !r.data[n] || exists(r.data[n]);
+                CHECK(known);
+            }
+            CHECK(eyes > 0);
+            CHECK(exists(r.data[IDD_EYES_RESULT]));
+        } else if (r.driver == IDR_NECKLACE) {
+            kinds++;
+            for (unsigned n = (unsigned)t; n <= r.data[IDD_NECKLACE_MAXTEMP];
+                 n++) { /* one more tooth is the next template */
+                CHECK(exists(n));
+            }
+        }
+    }
+    CHECK(kinds > 0);
+    for (int t : {IT_HEALPOTION, IT_MANAPOTION, IT_GREATERHEAL, IT_GREATERMANA, IT_LIZARDTOOTH}) {
+        INFO("template ", t);
+        CHECK(exists((unsigned)t));
+    }
+}
+
+TEST_SUITE_END();

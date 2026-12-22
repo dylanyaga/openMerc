@@ -18,6 +18,9 @@
  */
 #include "testutil.h"
 
+#include <algorithm>
+#include <functional>
+
 #include <set>
 #include <string>
 
@@ -572,4 +575,211 @@ TEST_CASE("crystals: a creature that meditates is made with its mana full")
     REQUIRE(m);
     CHECK(m->skill[SK_MEDIT][ST_BARE] > 0);
     CHECK(m->a_mana == 1000000);
+}
+
+/* ---- nests ---- */
+
+namespace {
+
+/* a spider web or a green ball that makes a guard each time it is looked at, if one is missing */
+Item nest(int driver)
+{
+    Item it = make_item({.name = "nest", .flags = IF_TAKE, .driver = driver, .x = ARENA_X + 5, .y = ARENA_Y});
+
+    it->data[IDD_NEST_SECONDS] = 1;
+    return it;
+}
+
+/* the ticker goes over the whole map once, a few rows a tick; before the tick that comes to the nest: at_nest */
+void look_at_nests(const std::function<void()> &at_nest = [] {})
+{
+    const int rows = 4; /* a tick */
+
+    for (int t = 0; t < MAPY / rows; t++) {
+        if (t == ARENA_Y / rows) {
+            at_nest();
+        }
+        game().item_ticker.tick();
+    }
+}
+
+int guards_of(Item it)
+{
+    int n = 0;
+
+    for (Character c : Character::all()) {
+        n += !c.is_body() && c->npc_state.spawned_by == it.nr();
+    }
+    return n;
+}
+
+} // namespace
+
+TEST_CASE("nests: a guard at a time, up to three, bound to the nest and wandering near it")
+{
+    for (int driver : {(int)IDR_SPIDERWEB, (int)IDR_GREENBALL}) {
+        INFO("kind ", driver);
+        BlankWorld w;
+        define_monster(MONSTER);
+        Item it = nest(driver);
+        it->data[IDD_NEST_CHOICE_LAST] = MONSTER;
+
+        for (int made = 1; made <= 4; made++) {
+            look_at_nests();
+            CHECK(guards_of(it) == std::min(made, 3));
+        }
+        for (int n = 1; n <= 3; n++) {
+            Character c((int)it->data[n]);
+            REQUIRE(c);
+            CHECK(c->temp == MONSTER);
+            CHECK(c->npc_state.spawned_by == it.nr());
+            CHECK_FALSE(c.has(CF_RESPAWN));
+            CHECK(c->npc.rest_pos == XY2M(ARENA_X + 5, ARENA_Y));
+            CHECK(c->npc.random_walk == minutes(2));
+            CHECK(c->npc.random_walk_distance == 8);
+            CHECK(c->dir == 1);
+            CHECK(abs(c->x - (ARENA_X + 5)) + abs(c->y - ARENA_Y) <= 2);
+        }
+    }
+}
+
+TEST_CASE("nests: a guard that is dead, gone or somebody else's by now is replaced, the others stay")
+{
+    for (int why = 0; why < 3; why++) {
+        INFO("why ", why);
+        BlankWorld w;
+        define_monster(MONSTER);
+        Item it = nest(IDR_SPIDERWEB);
+        it->data[IDD_NEST_CHOICE_LAST] = MONSTER;
+        for (int n = 0; n < 3; n++) {
+            look_at_nests();
+        }
+        const unsigned first = it->data[1], second = it->data[2], third = it->data[3];
+        Character lost((int)second);
+        if (why == 0) {
+            lost->flags |= CF_BODY;
+        } else if (why == 1) {
+            game().map.remove(lost);
+            lost->used = USE_EMPTY;
+        } else {
+            lost->npc_state.spawned_by = it.nr() + 1;
+        }
+        logged([] { look_at_nests(); });
+        CHECK(it->data[1] == first);
+        CHECK(it->data[3] == third);
+        CHECK(guards_of(it) == 3);
+    }
+}
+
+TEST_CASE("nests: a switched-on one makes nobody, nor one with no room around it; the item says how many it wants")
+{
+    BlankWorld w;
+    define_monster(MONSTER);
+    Item it = nest(IDR_GREENBALL);
+
+    it->data[IDD_NEST_CHOICE_LAST] = MONSTER;
+    it->data[IDD_NEST_GUARDS] = 2;
+    it->active = 100000;
+    look_at_nests();
+    CHECK(guards_of(it) == 0);
+    it->active = 0;
+    for (int dy = -3; dy <= 3; dy++) {
+        for (int dx = -3; dx <= 3; dx++) {
+            Tile::at(ARENA_X + 5 + dx, ARENA_Y + dy)->flags |= MF_MOVEBLOCK;
+        }
+    }
+    look_at_nests();
+    CHECK(guards_of(it) == 0);
+    CHECK(it->data[1] == 0u);
+    for (int dy = -3; dy <= 3; dy++) {
+        for (int dx = -3; dx <= 3; dx++) {
+            Tile::at(ARENA_X + 5 + dx, ARENA_Y + dy)->flags = 0;
+        }
+    }
+    for (int n = 0; n < 4; n++) {
+        look_at_nests();
+    }
+    CHECK(guards_of(it) == 2);
+}
+
+TEST_CASE("nests: how often: a web in one of sixty looks, a green ball in one of twenty, or the seconds it asks for")
+{
+    const struct {
+        int driver, seconds, odds;
+    } rows[] = {{IDR_SPIDERWEB, 0, 60}, {IDR_GREENBALL, 0, 20}, {IDR_SPIDERWEB, 143, 10}, {IDR_SPIDERWEB, 1, 1}};
+
+    for (const auto &r : rows) {
+        INFO("kind ", r.driver, " seconds ", r.seconds);
+        BlankWorld w;
+        define_monster(MONSTER);
+        Item it = nest(r.driver);
+        it->data[IDD_NEST_SECONDS] = (unsigned)r.seconds;
+        it->data[IDD_NEST_CHOICE_LAST] = MONSTER;
+        for (int seed = 1; seed <= 100; seed++) {
+            srandom(seed);
+            const bool makes = RANDOM(r.odds) == 0;
+            srandom(seed);
+            const int before = guards_of(it);
+            look_at_nests([&] { srandom(seed); });
+            if ((guards_of(it) == before + 1) != makes) {
+                INFO("seed ", seed);
+                CHECK((guards_of(it) == before + 1) == makes);
+            }
+            for (int n = 1; n <= 3; n++) { /* room for the next */
+                if (it->data[n]) {
+                    game().map.remove(Character((int)it->data[n]));
+                    Character((int)it->data[n])->used = USE_EMPTY;
+                    it->data[n] = 0;
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("nests: without a choice of its own a web makes one of three spiders, a green ball the greenling of its kind")
+{
+    BlankWorld w;
+    std::set<int> spiders;
+
+    for (int n = 0; n < 3; n++) {
+        define_monster(CT_SPIDER1ST + n);
+        define_monster(CT_GREENLING1ST + n);
+    }
+    for (int seed = 1; seed <= 60; seed++) {
+        srandom(seed);
+        Item web = nest(IDR_SPIDERWEB);
+        look_at_nests([&] { srandom(seed); });
+        Character c((int)web->data[1]);
+        REQUIRE(c);
+        spiders.insert(c->temp);
+        game().map.remove(c);
+        c->used = USE_EMPTY;
+        web->used = USE_EMPTY;
+        Tile::at(ARENA_X + 5, ARENA_Y)->it = 0;
+    }
+    CHECK(spiders == std::set<int>{CT_SPIDER1ST, CT_SPIDER1ST + 1, CT_SPIDER1ST + 2});
+    for (int kind = 0; kind < 3; kind++) {
+        Item ball = nest(IDR_GREENBALL);
+        GreenBallData(ball).set_kind((unsigned)kind);
+        look_at_nests();
+        Character c((int)ball->data[1]);
+        REQUIRE(c);
+        CHECK(c->temp == CT_GREENLING1ST + kind);
+        game().map.remove(c);
+        c->used = USE_EMPTY;
+        ball->used = USE_EMPTY;
+        Tile::at(ARENA_X + 5, ARENA_Y)->it = 0;
+    }
+}
+
+TEST_CASE("crystals: a creature somebody else called up, with whatever number, counts like the others")
+{
+    BlankWorld w;
+    Character c = make_player({});
+
+    define_dungeon_monster();
+    Item cr = crystal(9, 1);
+    member(9, 5000, 0);
+    CHECK(use(c, cr) == 1);
+    CHECK(made_from(MONSTER) == 0);
 }

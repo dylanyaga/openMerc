@@ -12,11 +12,10 @@
  **************************************************************************/
 
 /*
- * Characterisation tests for edges the broad tests reach too rarely, found
- * by mutation checks before merging near-identical functions: worn and held
- * items wearing down a step, an NPC fetching or using at a spot from each
- * side, spider webs and green balls bringing their guards back. Recorded on
- * the code before the merges; see test_characterize.cpp for the idea.
+ * Edges the broad tests reach too rarely, found by mutation checks before
+ * merging near-identical functions: an NPC fetching or using at a spot from
+ * each side (a digest, recorded on the code before the merge), worn and held
+ * items that step down, the templates and settings of spawners and nests.
  */
 #include "testutil.h"
 
@@ -50,64 +49,6 @@ void lift(int cn)
 }
 
 } // namespace
-
-TEST_CASE("characterize: worn and held items wearing down a step")
-{
-    OpenWorld w;
-    srandom(3);
-    game().item_pool.init();
-
-    const int dorun = 1;
-    struct character &ch = world.chars[dorun];
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(dorun);
-    Digest d;
-    Rng r(5);
-
-    for (int held = 0; held < 2; held++) {
-        for (int state = 0; state < 5; state++) {
-            for (int dam : {0, 40, 60, 150}) {
-                for (int max_damage : {0, 100}) {
-                    Item it = Item::create(IT_BLANK);
-                    REQUIRE(it);
-                    it->carried = dorun;
-                    it->max_damage = (unsigned int)max_damage;
-                    it->current_damage = 50;
-                    it->damage_state = (unsigned char)state;
-                    it->max_age[0] = it->max_age[1] = 0;
-                    ch.worn[WN_BODY] = 0;
-                    ch.citem = 0;
-                    if (held) {
-                        ch.citem = it.nr();
-                        Character(dorun).damage_held(dam);
-                    } else {
-                        ch.worn[WN_BODY] = it.nr();
-                        Character(dorun).damage_worn(WN_BODY, dam);
-                    }
-                    d.add(held);
-                    d.add((int)it->current_damage);
-                    d.add(it->damage_state);
-                    d.add(it->used);
-                    d.add((int)ch.worn[WN_BODY]);
-                    d.add((int)ch.citem);
-                    d.add((int)(ch.flags & CF_UPDATE));
-                    ch.flags &= ~(unsigned long long)CF_UPDATE;
-                    ear.fold(d);
-                    it->used = USE_EMPTY;
-                }
-            }
-        }
-    }
-    /* money in the hand: nothing to wear down */
-    ch.citem = 0x80000000u | 500;
-    Character(dorun).damage_held(150);
-    d.add((int)ch.citem);
-    ch.citem = 0;
-    ear.fold(d);
-
-    MESSAGE("wear steps digest ", d.h);
-    CHECK(d.h == 15606301112494747697ULL);
-}
 
 TEST_CASE("characterize: an NPC fetching and using at a spot, from each side")
 {
@@ -174,83 +115,6 @@ TEST_CASE("characterize: an NPC fetching and using at a spot, from each side")
     CHECK(d.h == 6202680506804387317ULL);
 }
 
-TEST_CASE("characterize: spider webs and green balls bring their guards back")
-{
-    OpenWorld w;
-    srandom(13);
-    game().item_pool.init();
-    ensure_see_map();
-
-    std::vector<int> npcs = chars_where(is_npc, 50);
-    REQUIRE(npcs.size() > 10);
-    const int y = 300; /* one row of nests well inside the map */
-    std::vector<int> nests;
-    Rng r(17);
-    for (int x = 100; x < MAPX - 100 && nests.size() < 60; x += 7) {
-        int m = x + y * MAPX;
-        if (!free_tile(m)) {
-            continue;
-        }
-        Item nest = Item::create(IT_BLANK);
-        REQUIRE(nest);
-        bool web = nests.size() % 2 == 0;
-        nest->driver = web ? IDR_SPIDERWEB : IDR_GREENBALL;
-        nest->flags |= IF_TAKE;
-        nest->carried = 0;
-        nest->x = (short)x;
-        nest->y = (short)y;
-        nest->active = 0;
-        nest->duration = 0;
-        if (!web) {
-            nest->data[IDD_GREENBALL_KIND] = (unsigned int)r.next(3);
-        }
-        for (int n = 1; n < 4; n++) { /* its guards: none, its own, another's, gone */
-            int kind = r.next(4), co = npcs[r.next((int)npcs.size())];
-            nest->data[n] = kind == 0 ? 0u : (unsigned int)co;
-            if (kind == 1) {
-                world.chars[co].npc_state.spawned_by = nest.nr();
-            } else if (kind == 2) {
-                world.chars[co].npc_state.spawned_by = nest.nr() + 1;
-            } else if (kind == 3) {
-                world.chars[co].npc_state.spawned_by = nest.nr();
-                world.chars[co].flags |= CF_BODY;
-            }
-        }
-        world.map[m].it = nest.nr();
-        nests.push_back(nest.nr());
-    }
-    REQUIRE(nests.size() > 30);
-
-    std::vector<unsigned char> used_before(MAXCHARS);
-    for (int n = 0; n < MAXCHARS; n++) {
-        used_before[n] = world.chars[n].used;
-    }
-    Digest d;
-    for (int sweep = 0; sweep < 25; sweep++) {
-        for (int t = 0; t < MAPY / 4; t++) {
-            game().item_ticker.tick();
-        }
-        for (int in : nests) {
-            for (int n = 1; n < 4; n++) {
-                d.add((int)world.items[in].data[n]);
-            }
-        }
-    }
-    for (int n = 1; n < MAXCHARS; n++) { /* the guards they made */
-        if (world.chars[n].used != used_before[n]) {
-            d.add(n);
-            d.add(world.chars[n].temp);
-            d.add(world.chars[n].npc_state.spawned_by);
-            d.add(world.chars[n].x);
-            d.add(world.chars[n].y);
-        }
-    }
-
-    MESSAGE("nests digest ", d.h);
-    CHECK(d.h == 4644343386922035821ULL);
-}
-
-/* the digest above folds the flags as an int, which cuts CF_UPDATE off */
 TEST_CASE("wear: a worn item that steps down updates the character, a held one does not")
 {
     OpenWorld w;

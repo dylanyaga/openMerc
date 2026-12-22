@@ -99,13 +99,17 @@ TEST_CASE("zones: a database with no zone rows leaves the zones as they are")
 
 TEST_CASE("zones: what changes is seen once and survives world.db byte for byte")
 {
-    OpenWorld w;
+    TempDir d;
+    Cwd cwd(d.path);
     TestDb t;
-    Zones &zones = game().zones;
+    Zones zones;
     ZonesTable table(zones);
     std::vector<Change> changes;
 
-    CHECK(table.diff(changes) == 0); /* as loaded */
+    zones.list.push_back({1, "Forest", {{ZE_FOG, 40}}});
+    table.diff(changes);
+    changes.clear();
+    CHECK(table.diff(changes) == 0); /* nothing has changed since */
 
     zones.list.push_back({40, "Quote \" and,\nnewline", {{ZE_FOG, 100}}});
     zones.list.push_back({65535, "Last", {}});
@@ -134,7 +138,7 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     CHECK(back.find(65535)->indoors);
     CHECK_FALSE(back.find(40)->indoors);
 
-    zones.list.erase(zones.list.begin()); /* the forest goes: the rows follow */
+    zones.list.erase(zones.list.begin()); /* the first goes: its rows follow */
     changes.clear();
     REQUIRE(table.diff(changes) == 1);
     {

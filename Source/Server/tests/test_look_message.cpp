@@ -12,238 +12,283 @@
  **************************************************************************/
 
 /*
- * A look as framed messages: 400 looks (a player, a shop's owner, a body, the
- * depot) are made from a fixed state and what a client would make of them (the
- * look window, the shop window, the log lines) is folded into a digest.
+ * What a look sends (game/characters/look.cpp, depot.cpp): the look window's
+ * values, and the slots of a shop, a body or the depot with their prices.
+ * Who may look at whom and what the chat says is in test_inventory_rules.cpp.
  */
 #include "testutil.h"
 
+#include <stdlib.h>
+#include <string.h>
+
+#include <set>
 #include <string>
+#include <vector>
 
 #include "core/server.h"
-#include "net/connection.h"
-#include "Common/envelope.h"
-#include "Common/packet.h"
+#include "core/helper.h"
 #include "app/game.h"
 #include "game/characters/depot.h"
+#include "game/characters/shop.h"
 
-#include "characterize.h"
-#include "Common/legacy_codes.h"
+#include "fixture.h"
+#include "client_player.h"
 
 namespace {
 
-/* the client's view: what it keeps from the look packets (its struct look) */
-struct SeenLook {
-    unsigned char autoflag = 0, extended = 0;
-    unsigned short worn[20] = {}, sprite = 0, nr = 0, id = 0, item[MAXSHOP] = {};
-    unsigned points = 0, hp = 0, end = 0, mana = 0, a_hp = 0, a_end = 0, a_mana = 0, pl_price = 0, price[MAXSHOP] = {};
-    char name[16] = {};
-
-    std::string text() const
-    {
-        std::string s = std::to_string(autoflag) + "/" + std::to_string(extended) + " " + name + " nr" +
-                        std::to_string(nr) + " id" + std::to_string(id) + " spr" + std::to_string(sprite) + " pts" +
-                        std::to_string(points) + " hp" + std::to_string(hp) + "/" + std::to_string(a_hp) + " end" +
-                        std::to_string(end) + "/" + std::to_string(a_end) + " mana" + std::to_string(mana) + "/" +
-                        std::to_string(a_mana) + " pl" + std::to_string(extended ? pl_price : 0) + " worn";
-        for (int n = 0; n < 14; n++) {
-            s += " " + std::to_string(worn[n]);
-        }
-        s += " items";
-        for (int n = 0; n < MAXSHOP; n++) {
-            s += " " + std::to_string(item[n]) + ":" + std::to_string(price[n]);
-        }
-        return s;
-    }
+/* what one look sent: the window and the slots, if any */
+struct Look {
+    int windows = 0;
+    merc_LookAt at = merc_LookAt_init_zero;
+    std::vector<merc_LookSlot> slots;
 };
 
-/* everything the client would show from what the connection was told: the log lines and the windows */
-struct Seen {
-    std::vector<std::string> events;
-    SeenLook tmp;
-    std::string line;
-
-    void log_piece(const char *piece, int size, int font, bool end)
-    {
-        line.append(piece, size);
-        size_t nl = line.find('\n');
-        if (nl != std::string::npos) {
-            events.push_back("log" + std::to_string(font) + " " + line.substr(0, nl));
-            line.clear();
-        } else if (end) {
-            events.push_back("log" + std::to_string(font) + " " + line);
-            line.clear();
-        }
-    }
-    void look_shown()
-    {
-        if (!tmp.extended && !tmp.autoflag) {
-            events.push_back("look " + tmp.text());
-        }
-        if (!tmp.extended) {
-            events.push_back("name " + std::to_string(tmp.nr) + " " + tmp.name + " " + std::to_string(tmp.id));
-        }
-    }
-    void slots_done(int end)
-    {
-        if (end == MAXSHOP) {
-            events.push_back("shop " + tmp.text());
-        }
-    }
-};
-
-/* the framed messages: what the client's sv_message does */
-Seen from_messages(Connection &c)
+Look read_look(Listener &ear)
 {
-    Seen s;
-    int p = 0;
-    while (p < c.tptr) {
-        REQUIRE(c.tbuf[p] == SV_PROTO);
-        int size = envelope_frame_size(c.tbuf + p, c.tptr - p);
-        REQUIRE(size > 0);
-        merc_Envelope e;
-        REQUIRE(envelope_decode(c.tbuf + p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, e));
-        p += size;
-        SeenLook &t = s.tmp;
-        if (e.which_body == merc_Envelope_log_tag) {
-            s.log_piece(e.body.log.text, (int)strlen(e.body.log.text), (int)e.body.log.font, !e.body.log.more);
-        } else if (e.which_body == merc_Envelope_look_at_tag) {
-            const merc_LookAt &l = e.body.look_at;
-            for (unsigned w = 0; w < l.worn_count; w++) {
-                t.worn[w] = (unsigned short)l.worn[w];
-            }
-            t.autoflag = l.quiet;
-            t.sprite = (unsigned short)l.sprite;
-            t.points = l.points;
-            t.hp = l.hp;
-            t.end = (unsigned short)l.end;
-            t.a_hp = (unsigned short)l.a_hp;
-            t.a_end = (unsigned short)l.a_end;
-            t.nr = (unsigned short)(l.cn | (l.depot ? 0x8000 : 0));
-            t.id = (unsigned short)l.id;
-            t.mana = (unsigned short)l.mana;
-            t.a_mana = (unsigned short)l.a_mana;
-            t.extended = l.extended;
-            t.pl_price = l.pl_price;
-            memset(t.name, 0, sizeof(t.name));
-            memcpy(t.name, l.name, strnlen(l.name, 15));
-            s.look_shown();
+    Look l;
+
+    for (const merc_Envelope &e : messages(ear)) {
+        if (e.which_body == merc_Envelope_look_at_tag) {
+            l.windows++;
+            l.at = e.body.look_at;
         } else if (e.which_body == merc_Envelope_look_slots_tag) {
-            const merc_LookSlots &l = e.body.look_slots;
-            unsigned n = l.first;
-            for (unsigned k = 0; k < l.slot_count; k++, n++) {
-                t.item[n] = (unsigned short)l.slot[k].sprite;
-                t.price[n] = l.slot[k].price;
+            CHECK(e.body.look_slots.first == l.slots.size()); /* one part after the other */
+            for (unsigned k = 0; k < e.body.look_slots.slot_count; k++) {
+                l.slots.push_back(e.body.look_slots.slot[k]);
             }
-            s.slots_done((int)n);
-        } else {
-            FAIL("unexpected message ", (int)e.which_body);
         }
     }
-    c.tptr = 0;
-    return s;
+    return l;
 }
 
-bool is_merchant(int cn)
-{
-    return (world.chars[cn].flags & CF_MERCHANT) && !(world.chars[cn].flags & CF_PLAYER);
-}
+/* a player who looks at somebody beside him */
+struct Viewing {
+    BlankWorld w;
+    ClientPlayer me{{.name = "Ann"}};
+    Character c = me.c, co;
+
+    explicit Viewing(const CharSpec &spec) : co(make_npc(spec))
+    {
+        co->sprite = 4321;
+        co->points_tot = 98765;
+        co->hp[ST_TOTAL] = 200;
+        co->end[ST_TOTAL] = 150;
+        co->mana[ST_TOTAL] = 120;
+        co->a_hp = 199999;
+        co->a_end = 50000;
+        co->a_mana = 70500;
+        for (int k = 0; k < 14; k++) {
+            carry_item(co, Carried::worn, k, {.sprite = 100 + k});
+        }
+        co->worn[5] = 0;
+    }
+    Look look(bool quiet = false, bool loot = false)
+    {
+        c.look_at(co, 0, quiet, loot);
+        return read_look(me.ear);
+    }
+};
+
+const CharSpec beside = {.name = "A name of twenty let", .x = ARENA_X + 1, .y = ARENA_Y};
 
 } // namespace
 
-TEST_CASE("look: players, shops, bodies and the depot are shown from messages")
+TEST_CASE("a look: the window shows who it is, what he wears and how he is")
 {
-    OpenWorld w;
-    Rng r(0x7007);
+    Viewing v(beside);
 
-    ensure_see_map();
-    game().item_pool.init();
-    srandom(5);
-    std::vector<int> pl = the_players();
-    REQUIRE(pl.size() >= 2);
-    int pa = pl[0], pb = pl[1];
-    std::vector<int> npcs = chars_where(is_npc, 300);
-    std::vector<int> merchants = chars_where(is_merchant, 10);
-    REQUIRE(!merchants.empty());
-    std::vector<unsigned> wares; /* real items: what the merchants sell */
-    for (int m : merchants) {
-        for (int n = 0; n < MAXINV; n++) {
-            if (world.chars[m].item[n]) {
-                wares.push_back(world.chars[m].item[n]);
-            }
+    for (bool quiet : {false, true}) {
+        INFO("quiet ", quiet);
+        const Look l = v.look(quiet);
+        CHECK(l.windows == 1);
+        CHECK(l.slots.empty());
+        CHECK(l.at.cn == (unsigned)v.co.nr());
+        CHECK(l.at.id == (unsigned)(unsigned short)v.co.identity());
+        CHECK(std::string(l.at.name) == "A name of twent"); /* 15 letters */
+        CHECK(l.at.sprite == 4321u);
+        CHECK(l.at.points == 98765u);
+        CHECK(l.at.hp == 200u);
+        CHECK(l.at.end == 150u);
+        CHECK(l.at.mana == 120u);
+        CHECK(l.at.a_hp == (unsigned)from_milli(199999));
+        CHECK(l.at.a_end == 50u);
+        CHECK(l.at.a_mana == (unsigned)from_milli(70500));
+        CHECK(l.at.quiet == quiet);
+        CHECK_FALSE(l.at.depot);
+        CHECK_FALSE(l.at.extended);
+        CHECK(l.at.pl_price == 0u);
+        REQUIRE(l.at.worn_count == 14);
+        for (int k = 0; k < 14; k++) {
+            CHECK(l.at.worn[k] == (k == 5 ? 0u : 100u + (unsigned)k));
         }
     }
-    REQUIRE(wares.size() > 10);
-    int shown = 0, shops = 0, depots = 0, bodies = 0;
-    Digest d;
+}
 
-    capture_stderr([&] {
-        Listener ear(MAXPLAYER - 1);
-        ear.attach(pa);
-        ear.c.state = LoginState::normal;
-        stand(pa, world.chars[npcs[5]].x, world.chars[npcs[5]].y);
-        stand(pb, world.chars[npcs[5]].x, world.chars[npcs[5]].y);
-        for (int round = 0; round < 400; round++) {
-            int kind = r.next(4), co = pb;
-            bool body = false;
-            struct character &p = world.chars[pa];
-            p.flags = (p.flags & ~(CF_GOD | CF_IMP | CF_INVISIBLE)) | (r.next(5) == 0 ? CF_GOD : 0);
-            if (kind == 1) {
-                co = merchants[r.next((int)merchants.size())];
-                move_next_to(pa, co);
-            } else if (kind == 2) {
-                co = npcs[r.next(300)];
-                move_next_to(pa, co);
-                world.chars[co].flags |= CF_BODY;
-                for (int n = 0; n < 6; n++) {
-                    world.chars[co].item[r.next(MAXINV)] = wares[r.next((int)wares.size())];
-                }
-                world.chars[co].gold = r.range(0, 2000000);
-                body = true;
-            } else if (kind == 0 && r.next(2)) {
-                move_next_to(pb, pa);
-            }
-            int seed = r.range(1, 100000);
-            int god = r.next(5) == 0, autoflag = r.next(4) == 0, loot = r.next(2);
-            std::string a;
-            {
-                ear.c.tptr = 0;
-                srandom(seed);
-                world.chars[pa].player.say_count = 0;
-                if (kind == 3) {
-                    for (int n = 0; n < MAXDEPOT; n++) {
-                        world.chars[pa].depot[n] = n % 3 ? wares[n % wares.size()] : 0;
-                    }
-                    world.chars[pa].flags |= CF_GOD;
-                    Depot(Character(pa)).show(Character(pa));
-                } else {
-                    Character(pa).look_at(Character(co), god, autoflag, loot);
-                }
-                Seen s = from_messages(ear.c);
-                std::string all;
-                for (const std::string &e : s.events) {
-                    all += e + "\n";
-                }
-                a = all;
-            }
-            for (char ch : a) {
-                d.add(ch);
-            }
-            if (a.find("look ") != std::string::npos) {
-                shown++;
-            }
-            shops += a.find("shop ") != std::string::npos && kind == 1;
-            bodies += a.find("shop ") != std::string::npos && body;
-            depots += a.find("shop ") != std::string::npos && kind == 3;
-            if (body) {
-                world.chars[co].flags &= ~CF_BODY;
-            }
+TEST_CASE("a look: of one made out badly the clothes are not told and the values only about, by up to half")
+{
+    Viewing v({.name = "Far", .x = ARENA_X + 12, .y = ARENA_Y});
+
+    v.c->skill[SK_PERCEPT][ST_TOTAL] = 10;
+    REQUIRE(v.c.sees(v.co) > 75);
+    for (int seed = 1; seed <= 40; seed++) {
+        INFO("seed ", seed);
+        srandom(seed);
+        const int hp = 100 - RANDOM(201), end = 75 - RANDOM(151), mana = 60 - RANDOM(121);
+        srandom(seed);
+        const Look l = v.look(true);
+        REQUIRE(l.windows == 1);
+        for (int k = 0; k < 14; k++) {
+            CHECK(l.at.worn[k] == 35u);
         }
-    });
-    CHECK(shown > 20);
-    CHECK(shops > 5);
-    CHECK(bodies > 5);
-    CHECK(depots > 5);
-    MESSAGE("looks digest ", d.h);
-    CHECK(d.h == 6302072458413776201ULL);
+        CHECK((int)l.at.hp == 200 + hp);
+        CHECK((int)l.at.end == 150 + end);
+        CHECK((int)l.at.mana == 120 + mana);
+        CHECK((unsigned short)l.at.a_hp == (unsigned short)(from_milli(199999) + hp));
+        CHECK((unsigned short)l.at.a_end == (unsigned short)(50 + end));
+        CHECK((unsigned short)l.at.a_mana == (unsigned short)(from_milli(70500) + mana));
+    }
+    /* two tiles make the difference: from 76 on he is made out badly */
+    v.c->skill[SK_PERCEPT][ST_TOTAL] = 34;
+    v.co->mode = 0;
+    v.co->skill[SK_STEALTH][ST_TOTAL] = 0;
+    for (auto [away, clear] : {std::pair{11, true}, {12, false}}) { /* 121 - 68 = 53, 144 - 68 = 76 */
+        game().map.remove(v.co);
+        v.co->x = v.co->tox = (short)(ARENA_X + away);
+        Tile::at(v.co->x, ARENA_Y)->ch = (unsigned)v.co.nr();
+        std::set<unsigned> hps;
+        for (int look = 0; look < 20; look++) {
+            const Look l = v.look(true);
+            CHECK((l.at.worn[0] != 35u) == clear);
+            hps.insert(l.at.hp);
+        }
+        CHECK((hps == std::set<unsigned>{200u}) == clear);
+    }
+}
+
+TEST_CASE("a look: a merchant's wares come with what he asks for them, and what he pays for the thing in one's hand")
+{
+    CharSpec spec = beside;
+    spec.flags = CF_MERCHANT;
+    Viewing v(spec);
+
+    v.c->skill[SK_BARTER][ST_TOTAL] = 50;
+    Item first = carry_item(v.co, Carried::pack, 0, {.value = 1000, .sprite = 11});
+    Item last = carry_item(v.co, Carried::pack, MAXINV - 1, {.value = 50, .sprite = 12});
+    v.co->gold = 5000;
+    carry_item(v.co, Carried::hand, 0, {.sprite = 13});
+    Look l = v.look();
+    CHECK(l.windows == 1);
+    CHECK(l.at.extended);
+    CHECK(l.at.pl_price == 0u);
+    REQUIRE(l.slots.size() == (size_t)MAXSHOP);
+    for (int n = 0; n < MAXSHOP; n++) {
+        INFO("slot ", n);
+        const unsigned sprite = n == 0            ? 11
+                                : n == MAXINV - 1 ? 12
+                                                  : 0; /* what he wears, holds and owns is not for sale */
+        const unsigned price = n == 0 ? Shop::barter(v.c, 1000, 1) : n == MAXINV - 1 ? Shop::barter(v.c, 50, 1) : 0;
+        CHECK(l.slots[(size_t)n].sprite == sprite);
+        CHECK(l.slots[(size_t)n].price == price);
+    }
+    carry_item(v.c, Carried::hand, 0, {.value = 700});
+    CHECK(v.look().at.pl_price == (unsigned)Shop::barter(v.c, 700, 0));
+    CHECK_FALSE(v.look(true).at.extended); /* the client's own look opens no shop */
+    CHECK(first->value + last->value == 1050u);
+}
+
+TEST_CASE("a look: into a body: all it carries, wears and holds, for nothing, and its gold as a heap")
+{
+    const struct {
+        int gold;
+        unsigned sprite;
+    } heaps[] = {{0, 0},     {1, 37},    {9, 37},     {10, 38},    {99, 38},      {100, 39},     {999, 39},
+                 {1000, 40}, {9999, 40}, {10000, 41}, {99999, 41}, {100000, 120}, {999999, 120}, {1000000, 121}};
+    CharSpec spec = beside;
+    spec.flags = CF_BODY;
+    Viewing v(spec);
+
+    carry_item(v.co, Carried::pack, 7, {.value = 1000, .sprite = 11});
+    carry_item(v.co, Carried::worn, MAXWORN - 1, {.sprite = 12});
+    carry_item(v.co, Carried::hand, 0, {.sprite = 13});
+    carry_item(v.c, Carried::hand, 0, {.value = 700});
+    CHECK(v.look(false, false).windows == 0); /* only to loot it */
+    for (const auto &h : heaps) {
+        INFO("gold ", h.gold);
+        v.co->gold = h.gold;
+        const Look l = v.look(false, true);
+        REQUIRE(l.windows == 1);
+        CHECK(l.at.extended);
+        CHECK(l.at.pl_price == 0u);
+        REQUIRE(l.slots.size() == (size_t)MAXSHOP);
+        for (int n = 0; n < MAXSHOP; n++) {
+            unsigned want = 0;
+            if (n == 7) {
+                want = 11;
+            } else if (n >= MAXINV && n < MAXINV + 14 && n != MAXINV + 5) {
+                want = 100 + (unsigned)(n - MAXINV);
+            } else if (n == MAXINV + MAXWORN - 1) {
+                want = 12;
+            } else if (n == MAXINV + MAXWORN) {
+                want = 13;
+            } else if (n == MAXINV + MAXWORN + 1) {
+                want = h.sprite;
+            }
+            INFO("slot ", n);
+            CHECK(l.slots[(size_t)n].sprite == want);
+            CHECK(l.slots[(size_t)n].price == 0u);
+        }
+    }
+}
+
+TEST_CASE("the depot's window: the owner's own values, each thing with its rent for a second, and the rent of what he "
+          "holds")
+{
+    BlankWorld w;
+    ClientPlayer me({.name = "Ann", .hp = 80, .end = 70, .mana = 60});
+    Character c = me.c;
+    Item first = carry_item(c, Carried::pack, 0, {.value = 16000, .sprite = 11});
+    Item last = carry_item(c, Carried::pack, 1, {.value = 3200, .sprite = 12});
+
+    c->item[0] = c->item[1] = 0;
+    c->depot[0] = (unsigned)first.nr();
+    c->depot[MAXDEPOT - 1] = (unsigned)last.nr();
+    c->sprite = 4321;
+    c->points_tot = 55;
+    c->a_hp = 40000;
+    c->a_end = 30000;
+    c->a_mana = 20000;
+    Tile::at(c->x, c->y)->flags = MF_BANK;
+    for (bool holds : {false, true}) {
+        INFO("holds something ", holds);
+        if (holds) {
+            carry_item(c, Carried::hand, 0, {.value = 32000});
+        }
+        Depot(c).show(c);
+        const Look l = read_look(me.ear);
+        CHECK(l.windows == 1);
+        CHECK(l.at.depot);
+        CHECK(l.at.extended);
+        CHECK(l.at.cn == (unsigned)c.nr());
+        CHECK(l.at.id == (unsigned)(unsigned short)c.identity());
+        CHECK(std::string(l.at.name) == "Ann");
+        CHECK(l.at.sprite == 4321u);
+        CHECK(l.at.points == 55u);
+        CHECK(l.at.hp == (unsigned)c->hp[ST_TOTAL]);
+        CHECK(l.at.end == (unsigned)c->end[ST_TOTAL]);
+        CHECK(l.at.mana == (unsigned)c->mana[ST_TOTAL]);
+        CHECK(l.at.a_hp == 40u);
+        CHECK(l.at.a_end == 30u);
+        CHECK(l.at.a_mana == 20u);
+        REQUIRE(l.at.worn_count == 14);
+        for (int k = 0; k < 14; k++) {
+            CHECK(l.at.worn[k] == 35u);
+        }
+        CHECK(l.at.pl_price == (holds ? (unsigned)TICKS * 21 : 0u));
+        REQUIRE(l.slots.size() == (size_t)MAXDEPOT);
+        for (int n = 0; n < MAXDEPOT; n++) {
+            INFO("slot ", n);
+            CHECK(l.slots[(size_t)n].sprite == (n == 0 ? 11u : n == MAXDEPOT - 1 ? 12u : 0u));
+            CHECK(l.slots[(size_t)n].price == (n == 0 ? TICKS * 11u : n == MAXDEPOT - 1 ? TICKS * 3u : 0u));
+        }
+    }
 }

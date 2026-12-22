@@ -60,7 +60,7 @@ static int simulate_in(const fs::path &dir, long ticks, unsigned int seed)
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
-TEST_CASE("simulate: a scripted session is deterministic")
+TEST_CASE("simulate: a scripted session is the same every time, and its shutdown leaves the world clean")
 {
     TempDir a, b;
 
@@ -82,20 +82,9 @@ TEST_CASE("simulate: a scripted session is deterministic")
     CHECK(log.find("Created new character") != std::string::npos);
     CHECK(log.find("Simulation done") != std::string::npos);
     CHECK(log.find("Says \"hello there\"") != std::string::npos);
-}
 
-TEST_CASE("simulate: the world changes, and the shutdown leaves it clean")
-{
-    TempDir a;
-    std::string before;
-
-    copy_world(a.path);
-    REQUIRE(simulate_in(a.path, 0, 7) == 0); /* just start and shut down */
-    before = read_file(a.path / "image/char.dat");
-    REQUIRE(simulate_in(a.path, 400, 7) == 0);
-    CHECK(read_file(a.path / "image/char.dat") != before); /* a character was created */
-
-    std::string g = read_file(a.path / "image/global.dat");
+    /* and the shutdown left the world clean */
+    const std::string g = read_file(a.path / "image/global.dat");
     REQUIRE(g.size() == sizeof(struct global));
     CHECK((((const struct global *)g.data())->flags & GF_DIRTY) == 0);
 }

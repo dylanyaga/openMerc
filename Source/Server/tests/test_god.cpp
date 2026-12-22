@@ -17,6 +17,7 @@
 #include "testutil.h"
 
 #include "core/server.h"
+#include "fixture.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -90,7 +91,7 @@ TEST_CASE("#create: a number past the item templates is refused")
 
 TEST_CASE("#shutup: a number past the characters changes nothing and reads no record")
 {
-    OpenWorld w;
+    BlankWorld w;
     const int speaker = 1;
     world.chars[speaker].flags &= ~(CF_IMP | CF_GOD);
     struct character before = world.chars[speaker];
@@ -187,7 +188,7 @@ TEST_CASE("#grolminfo: a state outside the three names says unknown")
 {
     /* the range check read "state >= 0 || state <= 2", always true, so any
        other state indexed states[] outside its three names */
-    OpenWorld w;
+    BlankWorld w;
     const int god = 1, grolmy = 100;
     Listener ear(MAXPLAYER - 1);
     ear.attach(god);
@@ -295,7 +296,7 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
 {
     /* ignored_by() checked slots 30-38 and 50-58, so the tenth name of
        either list was listed but not ignored */
-    OpenWorld w;
+    BlankWorld w;
     const int dorun = 1, litan = 1352;
     for (bool hard : {false, true}) {
         for (int k = 0; k < 10; k++) {
@@ -314,7 +315,7 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
 TEST_CASE("#closenemey: says what it set")
 {
     /* god_set_gflag had no name for GF_CLOSEENEMY: "Set unknown to on." */
-    OpenWorld w;
+    BlankWorld w;
     const int god = 1;
     Listener ear(MAXPLAYER - 1);
     ear.attach(god);
@@ -371,7 +372,7 @@ TEST_CASE("#lower: a negative amount changes nothing")
 {
     /* it warned "Lowering by a negative amount??" and then raised the
        character by that much */
-    OpenWorld w;
+    BlankWorld w;
     const int god = 1, litan = 1352;
     struct character before = world.chars[litan];
     capture_stderr([&] { exp_lower.apply(Character(god), Character(litan), -50); });

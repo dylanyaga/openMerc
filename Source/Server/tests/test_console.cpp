@@ -25,6 +25,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "fixture.h"
 #include "app/app.h"
 #include "app/console.h"
 #include "core/world.h"
@@ -42,7 +43,7 @@ static bool has(const std::string &out, const char *text)
 
 TEST_CASE("console: help, unknown commands, in-game prefixes")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     CHECK(has(run("help"), "Console commands:"));
     CHECK(has(run("?"), "Console commands:"));
@@ -54,7 +55,7 @@ TEST_CASE("console: help, unknown commands, in-game prefixes")
 
 TEST_CASE("console: only commands that change nothing may be shortened")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     CHECK(has(run("st"), "Up "));               /* stats */
     CHECK(has(run("he"), "Console commands:")); /* help */
@@ -134,7 +135,7 @@ TEST_CASE("console: ban / bans / unban")
 
 TEST_CASE("console: planned shutdown, cancel, usage")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     CHECK(has(run("shutdown cancel"), "No shutdown is planned."));
     CHECK(has(run("shutdown 0"), "Usage: shutdown"));
@@ -150,7 +151,7 @@ TEST_CASE("console: planned shutdown, cancel, usage")
 
 TEST_CASE("console: detach, log, config reload, save")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     CHECK(has(run("detach"), "Detached")); /* a client session leaves */
     CHECK(has(run("exit"), "Detached"));
@@ -233,7 +234,7 @@ int count(const std::string &s, const std::string &part)
 
 TEST_CASE("console: sessions on server.sock: @once, follow, warnings, echo, detach, the cap, finish")
 {
-    OpenWorld w;
+    BlankWorld w;
     LogEcho before = app().log.echo();
     std::string out;
     bool closed = false;

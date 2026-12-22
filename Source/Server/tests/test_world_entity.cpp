@@ -19,6 +19,7 @@
 #include <type_traits>
 
 #include "core/server.h"
+#include "fixture.h"
 #include "net/connection.h"
 #include "app/game.h"
 #include "core/world.h"
@@ -53,7 +54,7 @@ TEST_CASE("Records: allocated zeroed or filled with a record, released")
 
 TEST_CASE("World: create makes all seven arrays, the map plain ground")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     world.close();
     CHECK_FALSE(world.is_open());
@@ -74,7 +75,7 @@ TEST_CASE("World: create makes all seven arrays, the map plain ground")
 
 TEST_CASE("World: write_image writes one raw file per table")
 {
-    OpenWorld w;
+    BlankWorld w;
     TempDir d;
     std::string dir = (d.path / "img").string();
 
@@ -368,7 +369,7 @@ TEST_CASE("Player::session(): the connection while logged in, none otherwise")
 
 TEST_CASE("Corpse: a dead character's body says whether it was a player and how long it lies")
 {
-    OpenWorld w;
+    BlankWorld w;
     int n = 0;
 
     for (int i = 1; i < MAXCHARS; i++) {
@@ -397,7 +398,7 @@ TEST_CASE("Corpse: a dead character's body says whether it was a player and how 
 
 TEST_CASE("Hand: an item, money or nothing under the cursor, each only as itself")
 {
-    OpenWorld w;
+    BlankWorld w;
     Character c(1), d(2);
     unsigned int old = c->citem, old_d = d->citem;
 

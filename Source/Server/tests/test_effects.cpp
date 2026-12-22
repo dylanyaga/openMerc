@@ -648,10 +648,11 @@ TEST_CASE("an item comes back: with somebody in the way it is tried again after 
 
 TEST_CASE("an item comes back: not while a support beam is up within two tiles; it is tried again in fifteen minutes")
 {
+    BlankWorld w;
+
     for (int dy = -3; dy <= 3; dy++) {
         for (int dx = -3; dx <= 3; dx++) {
             INFO("beam at ", dx, ",", dy);
-            BlankWorld w;
             Item beam = make_item({.name = "beam", .x = X + dx, .y = Y + dy});
             const bool near = abs(dx) <= 2 && abs(dy) <= 2;
 
@@ -665,17 +666,24 @@ TEST_CASE("an item comes back: not while a support beam is up within two tiles; 
             if (!dx && !dy) {
                 CHECK(Tile::at(X, Y)->it == (unsigned)beam.nr());
             }
+            fx->used = USE_EMPTY; /* clean ground for the next */
+            for (Tile t : {Tile::at(X, Y), Tile::at(X + dx, Y + dy)}) {
+                if (Item there = t.item()) {
+                    there->used = USE_EMPTY;
+                    t->it = 0;
+                }
+            }
         }
     }
 
     for (bool is_beam : {true, false}) { /* one that is not up, and something else that is */
-        BlankWorld w;
-        Item it = make_item({.x = X + 1, .y = Y});
+        const int x = X + (is_beam ? 0 : 20);
+        Item it = make_item({.x = x + 1, .y = Y});
 
         define_item_template(THING, {.name = "wall"});
         it->temp = is_beam ? IT_SUPPORTBEAM : THING;
         it->active = !is_beam;
-        fx_add_effect(FX_RESPAWNITEM, 0, X, Y, THING);
+        fx_add_effect(FX_RESPAWNITEM, 0, x, Y, THING);
         run();
         CHECK(effects_of(FX_RESPAWNITEM) == 0);
     }

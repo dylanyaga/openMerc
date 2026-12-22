@@ -26,7 +26,7 @@ case failed. The plain single-process run is `make test-serial`.
     tests/run_unit.py --groups N [--seed S] .obj/tests/run-tests
 
 checks instead that no case depends on what ran before it (make
-check-order): the cases shuffled (seed S, a new one each run when not
+check-shake does it, on edited content): the cases shuffled (seed S, a new one each run when not
 given; printed, so a failure can be rerun with it) and dealt into N groups
 of about equal time, each group in one process in a random order. Every
 case starts from a fresh state (testutil.cpp), so the order must not

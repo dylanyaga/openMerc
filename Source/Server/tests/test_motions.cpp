@@ -21,6 +21,7 @@
 #include "testutil.h"
 
 #include "core/server.h"
+#include "fixture.h"
 #include "app/game.h"
 #include "game/actions/action.h"
 #include "game/npc/driver.h"
@@ -30,7 +31,7 @@
 
 TEST_CASE("motions: after a motion's last frame the status is the idle frame")
 {
-    OpenWorld w;
+    BlankWorld w;
     srandom(1);
     game().item_pool.init();
     ensure_see_map();
@@ -105,7 +106,7 @@ int open_spot(void)
 
 TEST_CASE("motions: every frame of a motion, and what its last one does")
 {
-    OpenWorld w;
+    BlankWorld w;
     srandom(1);
     game().item_pool.init();
     ensure_see_map();
@@ -174,7 +175,7 @@ TEST_CASE("motions: every frame of a motion, and what its last one does")
 
 TEST_CASE("motions: a walk starts at its direction's first frame, towards the next tile")
 {
-    OpenWorld w;
+    BlankWorld w;
     srandom(1);
     game().item_pool.init();
     struct Expect {
@@ -209,7 +210,7 @@ TEST_CASE("motions: a walk starts at its direction's first frame, towards the ne
 
 TEST_CASE("motions: a turn starts with the eighth that leads towards the new facing")
 {
-    OpenWorld w;
+    BlankWorld w;
     /* the first frame act_turn_step(to) starts, by the facing now: 0 and 9
        are no real direction; facing the target already starts the same
        turn as no real direction */

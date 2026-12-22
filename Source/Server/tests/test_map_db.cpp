@@ -26,6 +26,7 @@
 #include "storage/db/db_schema.h"
 #include "storage/db/map_db.h"
 #include "core/server.h"
+#include "fixture.h"
 
 namespace {
 
@@ -63,7 +64,7 @@ const size_t CHUNKS = (size_t)(MAPX / MAP_CHUNK) * (MAPY / MAP_CHUNK);
 
 TEST_CASE("map_db: a random map survives byte for byte; columns are little-endian per field")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestDb t;
     MapTable table;
     std::mt19937 rng(3);
@@ -111,7 +112,7 @@ TEST_CASE("map_db: a random map survives byte for byte; columns are little-endia
 
 TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere and keeps its tiles")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestDb t;
     MapTable table;
     size_t chunks = 0;
@@ -149,7 +150,7 @@ TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere an
 
 TEST_CASE("map_db: diff finds the changed chunks once; an emptied chunk loses its row")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestDb t;
     MapTable table;
     size_t n = 0;

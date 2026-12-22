@@ -23,6 +23,7 @@
 
 #include "app/game.h"
 #include "core/server.h"
+#include "fixture.h"
 #include "app/cli.h"
 #include "app/console.h"
 #include "core/world.h"
@@ -101,7 +102,7 @@ TEST_CASE("admin_respawn: number, name search, and the refusals")
 
 TEST_CASE("ban list: add by address and by player, duplicates, remove")
 {
-    OpenWorld w;
+    BlankWorld w;
     std::string msg;
     unsigned int addr = 10 | (1 << 8) | (2 << 16) | (3u << 24); /* 10.1.2.3 */
     int cn = make_player("Banme");
@@ -178,7 +179,7 @@ TEST_CASE("prefix(): the god-command abbreviation rule")
 
 TEST_CASE("Character::find: exact names and unique prefixes")
 {
-    OpenWorld w;
+    BlankWorld w;
     int a = make_player("Zyxwvutest");
     int b = make_player("Zyxwvuother");
 

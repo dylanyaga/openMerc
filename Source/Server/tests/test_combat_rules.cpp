@@ -846,14 +846,23 @@ TEST_CASE("a player's death: a guardian angel keeps what he has and the loss of 
     pl->temple_x = ARENA_X - 20;
     pl->temple_y = ARENA_Y;
     pl->gold = 500;
-    Item kept = carry(pl, 0, 0);
+    Item kept = carry(pl, 0, 0), worn = carry(pl, 1, WN_BODY), held = carry(pl, 2, 0);
     Item angel = give_spell(pl, SK_WIMPY, 0);
 
     angel->power = 400; /* wimp 200: higher than any roll */
     pl->hp[ST_BARE] = 200;
     pl.die(p.cn);
-    CHECK(kept->carried == (unsigned)pl.nr());
+    Character body = body_of(pl);
+    REQUIRE(body);
+    for (Item it : {kept, worn, held}) {
+        CHECK(it->carried == (unsigned)pl.nr());
+    }
     CHECK(pl->item[0] == (unsigned)kept.nr());
+    CHECK(pl->worn[WN_BODY] == (unsigned)worn.nr());
+    CHECK(pl.hand().holds(held));
+    CHECK(body->item[0] == 0u); /* and the body, a copy of him, does not have them too */
+    CHECK(body->worn[WN_BODY] == 0u);
+    CHECK(body.hand().empty());
     CHECK(pl->gold == 500);
     CHECK(pl->hp[ST_BARE] == 200);
     CHECK(has(all_told(ear), "Guardian Angel is really helpful"));
@@ -867,6 +876,31 @@ TEST_CASE("a player's death: a guardian angel keeps what he has and the loss of 
     q.co.die(q.cn);
     CHECK(q.co->hp[ST_BARE] == 200);
     CHECK_FALSE(has(all_told(ear2), "permanently"));
+}
+
+TEST_CASE("a player's death: money in his hand goes to his purse first, which he keeps or loses as a whole")
+{
+    for (bool angel : {false, true}) {
+        INFO("with an angel: ", angel);
+        BlankWorld w;
+        Pair p(true);
+        Character pl = p.co;
+
+        pl->temple_x = ARENA_X - 20;
+        pl->temple_y = ARENA_Y;
+        pl->gold = 500;
+        pl.hand().hold_money(1234);
+        if (angel) {
+            give_spell(pl, SK_WIMPY, 0)->power = 400; /* higher than any roll */
+        }
+        pl.die(p.cn);
+        Character body = body_of(pl);
+        REQUIRE(body);
+        CHECK(pl.hand().empty());
+        CHECK(body.hand().empty());
+        CHECK(pl->gold == (angel ? 1734 : 0));
+        CHECK(body->gold == (angel ? 0 : 1734));
+    }
 }
 
 TEST_CASE("a player's death in the arena: nothing is lost and no angel is mentioned")

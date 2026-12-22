@@ -23,6 +23,7 @@
 #include "storage/db/db_schema.h"
 #include "storage/db/globals_db.h"
 #include "core/server.h"
+#include "fixture.h"
 #include "game/session/ban_list.h"
 #include "app/game.h"
 #include "storage/storage.h"
@@ -55,7 +56,7 @@ bool write_diff(Db &db, SlotTable &t, size_t *n)
 
 TEST_CASE("globals: every field survives, the dirty bit too")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestDb t;
     GlobalsTable globals;
     std::mt19937 rng(99);

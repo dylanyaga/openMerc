@@ -228,7 +228,7 @@ TEST_CASE("build mode: the shop and depot commands are ignored")
 
 TEST_CASE("build mode: a turn shows the tile's values only for a tile on the map")
 {
-    OpenWorld w;
+    BlankWorld w;
     game().item_pool.init();
     ensure_see_map();
     int cn = builder(STATS_ITEM1 + 1);
@@ -315,7 +315,7 @@ TEST_CASE("build mode: giving or using with a marker in the hand does nothing")
 
 TEST_CASE("build mode: swapping the hand with a worn slot is ignored")
 {
-    OpenWorld w;
+    BlankWorld w;
     game().item_pool.init();
     ensure_see_map();
     int cn = builder(STATS_ITEM1 + 1);
@@ -350,7 +350,7 @@ TEST_CASE("build mode: swapping the hand with a worn slot is ignored")
 TEST_CASE("build mode: a builder takes no items: a gift stays with the giver, gold arrives")
 {
     for (bool empty_hand : {false, true}) {
-        OpenWorld w;
+        BlankWorld w;
         game().item_pool.init();
         ensure_see_map();
         int cn = builder(STATS_ITEM1 + 1);
@@ -398,7 +398,7 @@ TEST_CASE("build mode: an area reaching past the map builds only its part on the
     /* the area's corners come from the client (0..65535); the drop loop
        went over all of it, one refused off-map tile at a time: about 4e9
        calls in one tick for this one */
-    OpenWorld w;
+    BlankWorld w;
     game().item_pool.init();
     ensure_see_map();
     int cn = builder(STATS_ITEM1 + 1);

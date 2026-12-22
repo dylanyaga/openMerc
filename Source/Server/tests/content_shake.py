@@ -7,21 +7,18 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-"""The content shake: tests of a mechanism must not depend on what content/ holds.
+"""The content shake: tests of a mechanism must not depend on what content/ holds, nor on the tests before them.
 
 Copies content/ to .obj/shake, makes a few harmless edits (rewords descriptions,
 changes template values, moves a placed item one tile, adds a zone with a painted
 patch, adds a character and an item template), builds a seed and a test world
 from the copy (init + tests/world/testworld.sim, as the Makefile does) and runs
-the unit tests outside the "content" suite on it (MERC_TEST_WORLD). A test that
-fails there leans on content.
+the unit tests outside the "content" suite on it (MERC_TEST_WORLD), shuffled into
+12 groups, each group in one process (tests/run_unit.py --groups).
 
-  tests/content_shake.py            compare with tests/shake_allow.txt (make check)
-  tests/content_shake.py --update   write the failing tests to tests/shake_allow.txt
-  tests/content_shake.py --seed N   other edits (default 1)
-
-A test may fail only if shake_allow.txt names it, and the list may only shrink:
-a listed test that passes again fails the check until --update removes it.
+  tests/content_shake.py                 make check runs this
+  tests/content_shake.py --seed N        other edits (default 1)
+  tests/content_shake.py --order-seed N  the order of an earlier run (it is printed)
 """
 import argparse
 import os
@@ -34,7 +31,6 @@ import sys
 SERVER = './merc-server'
 TESTS = '.obj/tests/run-tests'
 WORK = '.obj/shake'
-ALLOW = 'tests/shake_allow.txt'
 
 
 def edit_descriptions(rng, root, n):
@@ -134,38 +130,23 @@ def build(root, seed):
         sys.exit('content shake: the test world script failed on the edited content')
 
 
-def failing():
-    env = dict(os.environ, MERC_TEST_WORLD=os.path.abspath(WORK + '/testworld/world.db'))
-    p = subprocess.run([sys.executable, '-I', 'tests/run_unit.py', '--exclude-suite=content', TESTS], env=env,
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
-    names = sorted(set(re.findall(r'^unit: FAILED: (.*)$', p.stdout, flags=re.M)))
-    if p.returncode and not names:
-        print(p.stdout[-3000:])
-        sys.exit('content shake: the unit tests failed without naming a case')
-    return names
-
-
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--update', action='store_true')
-    ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--seed', type=int, default=1, help='other edits')
+    ap.add_argument('--order-seed', type=int, default=None, help='the order of the cases (default: a new one)')
     args = ap.parse_args()
     build(WORK, args.seed)
-    names = failing()
-    if args.update:
-        with open(ALLOW, 'w') as f:
-            f.write('# tests/content_shake.py --update: test cases that still depend on content/ (only goes down)\n')
-            f.writelines(n + '\n' for n in names)
-        print('content shake: %d cases listed in %s' % (len(names), ALLOW))
-        return 0
-    allowed = set(l.rstrip('\n') for l in open(ALLOW) if not l.startswith('#')) if os.path.exists(ALLOW) else set()
-    new = [n for n in names if n not in allowed]
-    fixed = sorted(allowed - set(names))
-    for n in new:
-        print('content shake: depends on content/: %s' % n)
-    for n in fixed:
-        print('content shake: passes now, remove it from %s (--update): %s' % (ALLOW, n))
-    return 1 if new or fixed else 0
+    run = [sys.executable, '-I', 'tests/run_unit.py', '--exclude-suite=content', '--groups', '12']
+    if args.order_seed is not None:
+        run += ['--seed', str(args.order_seed)]
+    env = dict(os.environ, MERC_TEST_WORLD=os.path.abspath(WORK + '/testworld/world.db'))
+    p = subprocess.run(run + [TESTS], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                       errors='replace')
+    print(p.stdout, end='')
+    if p.returncode:
+        print('content shake: a test above depends on what content/ holds, or on the cases before it. The last line '
+              'names the command that\nruns the same order on the ordinary world: if it fails too, it is the order.')
+    return 1 if p.returncode else 0
 
 
 if __name__ == '__main__':

@@ -66,7 +66,7 @@ void scribble_above(Connection &c, int cy)
 
 TEST_CASE("view: fields above the map are drawn empty, in both variants")
 {
-    OpenWorld w;
+    BlankWorld w;
     ensure_see_map();
     const int litan = 1352, x = 500, y = 3;
 
@@ -296,7 +296,7 @@ TEST_CASE("view: a zone's wetness is told with its weather, and again when it ch
 
 TEST_CASE("view: the wind goes out once after login and again when it has changed")
 {
-    OpenWorld w;
+    BlankWorld w;
     ensure_see_map();
     const int litan = 1352, x = 484, y = 320;
 

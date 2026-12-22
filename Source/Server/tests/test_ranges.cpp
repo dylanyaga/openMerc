@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "fixture.h"
 
 TEST_CASE("ranges: Character::all is every used character from 1, in order")
 {
@@ -59,7 +60,7 @@ TEST_CASE("ranges: Item::all is every used item from 1, in order")
 
 TEST_CASE("ranges: a character's slots, filled ones only, as slot and item")
 {
-    OpenWorld w;
+    BlankWorld w;
     Character c(1);
     std::vector<std::pair<int, int>> got;
 

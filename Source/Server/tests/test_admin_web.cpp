@@ -26,6 +26,7 @@
 #include "storage/db/db_schema.h"
 #include "web/admin/admin_users.h"
 #include "core/server.h"
+#include "fixture.h"
 #include "app/app.h"
 #include "web/web.h"
 
@@ -108,7 +109,7 @@ std::string cookie_of(const httplib::Result &r)
 
 TEST_CASE("admin logins: session cookie, me, CSRF on logout, audit")
 {
-    OpenWorld w;
+    BlankWorld w;
     Web web;
     httplib::Client c("127.0.0.1", web.port);
 
@@ -162,7 +163,7 @@ TEST_CASE("admin logins: session cookie, me, CSRF on logout, audit")
 
 TEST_CASE("admin logins: five failures block the account and the address for a while")
 {
-    OpenWorld w;
+    BlankWorld w;
     Web web;
     httplib::Client c("127.0.0.1", web.port);
 
@@ -177,7 +178,7 @@ TEST_CASE("admin logins: five failures block the account and the address for a w
 
 TEST_CASE("admin logins: behind the local proxy the forwarded address counts")
 {
-    OpenWorld w;
+    BlankWorld w;
     Web web;
     httplib::Client c("127.0.0.1", web.port);
     auto as = [&](const char *addr, const char *pw) {

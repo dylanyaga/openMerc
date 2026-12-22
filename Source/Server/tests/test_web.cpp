@@ -25,6 +25,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "fixture.h"
 #include "app/app.h"
 #include "web/web.h"
 #include "web/json.h"
@@ -97,7 +98,7 @@ TEST_CASE("web: the API through the game loop's queue, files, 503 and 404")
 
 TEST_CASE("web: web_port = 0 is off; a taken port is a warning, not a failure to start")
 {
-    OpenWorld w;
+    BlankWorld w;
     int port = 20000 + (int)(getpid() % 2000);
 
     write_file("server.conf", "web_port = 0\n");
@@ -123,7 +124,7 @@ TEST_CASE("web: web_port = 0 is off; a taken port is a warning, not a failure to
 
 TEST_CASE("web: destroying a WebServer that still listens stops it")
 {
-    OpenWorld w;
+    BlankWorld w;
     int port = 24000 + (int)(getpid() % 2000);
 
     write_file("server.conf", "web_port = " + std::to_string(port) + "\n");

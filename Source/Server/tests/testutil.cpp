@@ -105,7 +105,9 @@ void copy_world(const fs::path &dir)
 
 namespace {
 
-/* the test world's seven arrays, loaded from world.db once per run */
+/* the test world's seven arrays: kept (225 MB) from the second time a process opens it, so a case that runs alone does
+   not pay for the copy */
+int worlds_opened = 0;
 std::vector<std::vector<char>> world_cache;
 Recipes recipes_cache; /* and its recipes and zones (Game::reset() empties them) */
 Zones zones_cache;
@@ -138,6 +140,9 @@ OpenWorld::OpenWorld() : cwd((copy_world(dir.path), dir.path))
         for (int cn = 0; cn < MAXCHARS; cn++) {
             world.chars[cn].comp_volume = 0;
             world.chars[cn].raw_volume = 0;
+        }
+        if (++worlds_opened < 2) {
+            return;
         }
         for (RecordRegion *r : world_parts()) {
             const char *p = (const char *)r->data_ptr();

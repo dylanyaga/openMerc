@@ -26,6 +26,7 @@
 #include <cerrno>
 
 #include "core/server.h"
+#include "fixture.h"
 #include "net/connection.h"
 #include "app/game.h"
 #include "characterize.h"
@@ -78,7 +79,7 @@ static std::string take_all(Connection &c)
 
 TEST_CASE("connection: open resets the slot")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestConnection c;
 
     CHECK(c->connected());
@@ -94,7 +95,7 @@ TEST_CASE("connection: open resets the slot")
 
 TEST_CASE("connection: a small tick is one plain frame")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestConnection c;
     unsigned char pkt[5] = {SV_TICK, 1, 2, 3, 4};
     static unsigned char scratch[OBUFSIZE];
@@ -115,7 +116,7 @@ TEST_CASE("connection: a small tick is one plain frame")
 
 TEST_CASE("connection: a larger tick is compressed")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestConnection c;
     unsigned char pkt[16];
     static unsigned char scratch[OBUFSIZE];
@@ -151,7 +152,7 @@ TEST_CASE("connection: a larger tick is compressed")
 
 TEST_CASE("connection: the outgoing ring wraps around")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestConnection c;
     unsigned char *data;
     unsigned char bytes[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
@@ -171,7 +172,7 @@ TEST_CASE("connection: the outgoing ring wraps around")
 
 TEST_CASE("connection: a full ring drops the connection")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestConnection c;
     unsigned char b = 0;
 
@@ -184,7 +185,7 @@ TEST_CASE("connection: a full ring drops the connection")
 
 TEST_CASE("connection: the old entry points check the slot")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestConnection c;
     unsigned char pkt[3] = {SV_TICK, 0, 0};
 
@@ -203,7 +204,7 @@ TEST_CASE("connection: a closed peer is dropped at once, whatever errno held bef
     /* recv() returns 0 when the other side has closed and leaves errno as
        it was; the check looked at errno only, so an EWOULDBLOCK left over
        from an earlier call kept the dead connection until the idle timeout */
-    OpenWorld w;
+    BlankWorld w;
     int sv[2];
     REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
     fcntl(sv[0], F_SETFL, O_NONBLOCK);
@@ -256,7 +257,7 @@ TEST_CASE("connection: a drop logs the line with the player's name, then logs th
 
 TEST_CASE("connection: packets, frames and socket bytes are counted")
 {
-    OpenWorld w;
+    BlankWorld w;
     int sv[2];
     REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
     fcntl(sv[0], F_SETFL, O_NONBLOCK);

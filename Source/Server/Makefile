@@ -282,13 +282,10 @@ check-format:
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
 		{ echo "check-format: run make format"; exit 1; }
 
-# then no case may depend on the ones before it: shuffled groups, one
-# process each (after the cases alone, never beside them: each test
-# process holds a world of ~450 MB, and two sets of 12 at once filled the
-# memory)
+# every case alone in its process; that none depends on the ones before it
+# is check-shake's part
 check-unit: $(TEST_BIN) $(TESTWORLD)
 	tests/run_unit.py $(TEST_BIN)
-	tests/run_unit.py --groups 12 $(TEST_BIN)
 check-api: $(SERVER_BIN) $(TESTWORLD)
 	tests/web/api_reference.sh ./$(SERVER_BIN)
 check-admin: $(SERVER_BIN) $(TESTWORLD)
@@ -299,8 +296,9 @@ check-smoke: $(SERVER_BIN) $(SEED)
 	SMOKE_PORT=15555 tests/smoke/smoke_test.sh ./$(SERVER_BIN)
 check-smoke-asan: asan $(SEED)
 	SMOKE_PORT=15556 tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
-# the unit tests outside the content suite on a world made from slightly edited content/ (tests/content_shake.py);
-# after the other checks: two sets of unit tests at once do not fit in memory
+# the unit tests outside the content suite once more, shuffled, on a world made from slightly edited content/: none may
+# depend on content/ or on the cases before it (tests/content_shake.py); after the other checks: two sets of unit tests
+# at once do not fit in memory
 check-shake: $(TEST_BIN) $(SERVER_BIN)
 	python3 -I tests/content_shake.py
 

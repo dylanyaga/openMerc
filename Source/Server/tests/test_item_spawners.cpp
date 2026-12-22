@@ -715,10 +715,13 @@ TEST_CASE("nests: how often: a web in one of sixty looks, a green ball in one of
         Item it = nest(r.driver);
         it->data[IDD_NEST_SECONDS] = (unsigned)r.seconds;
         it->data[IDD_NEST_CHOICE_LAST] = MONSTER;
-        for (int seed = 1; seed <= 100; seed++) {
+        int made = 0, idle = 0;
+        for (int seed = 1; seed <= 200; seed++) { /* some dice of each kind: each goes over the whole map */
             srandom(seed);
             const bool makes = RANDOM(r.odds) == 0;
-            srandom(seed);
+            if (++(makes ? made : idle) > 4) {
+                continue;
+            }
             const int before = guards_of(it);
             look_at_nests([&] { srandom(seed); });
             if ((guards_of(it) == before + 1) != makes) {
@@ -733,6 +736,8 @@ TEST_CASE("nests: how often: a web in one of sixty looks, a green ball in one of
                 }
             }
         }
+        CHECK(made > 0);
+        CHECK((idle > 0) == (r.odds > 1));
     }
 }
 

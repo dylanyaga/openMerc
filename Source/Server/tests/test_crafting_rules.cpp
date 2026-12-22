@@ -368,17 +368,20 @@ TEST_CASE("a soulstone: a torch is as new and burns four times as long")
 
 TEST_CASE("a soulstone: two of them become one, with some of the second's experience, up to all of it")
 {
-    int least = 1000, most = 0;
-
-    for (int seed = 1; seed <= 200; seed++) {
+    for (int part = 0; part <= 10; part++) { /* each way the die can fall */
+        INFO("part ", part);
         Stone t(0, IDR_SOULSTONE);
         const int start = Ranks::start[4] - 5;
         SoulstoneData(t.it).set_exp((unsigned)start);
         SoulstoneData(t.it).set_rank(4);
         SoulstoneData(t.held).set_exp(10);
-        srandom(seed);
-        const int part = RANDOM(11);
-        srandom(seed);
+        for (unsigned seed = 1;; seed++) {
+            srandom(seed);
+            if (RANDOM(11) == part) {
+                srandom(seed);
+                break;
+            }
+        }
         CHECK(t.use());
         const int rank = part >= 5 ? 5 : 4;
         CHECK(SoulstoneData(t.it).exp() == (unsigned)(start + part));
@@ -389,13 +392,7 @@ TEST_CASE("a soulstone: two of them become one, with some of the second's experi
         CHECK(t.held->used == USE_EMPTY);
         CHECK(t.c.hand().empty());
         CHECK(t.heard().empty());
-        least = std::min(least, part);
-        most = std::max(most, part);
-        if (seed == 20 && least == 0 && most == 10) {
-            break;
-        }
     }
-    CHECK(most == 10);
 
     for (int rank : {20, 21}) {
         Stone t(0, IDR_SOULSTONE);

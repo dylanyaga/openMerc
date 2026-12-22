@@ -19,6 +19,7 @@
 #include "testutil.h"
 
 #include "core/server.h"
+#include "fixture.h"
 #include "net/connection.h"
 #include "app/app.h"
 #include "app/game_log.h"
@@ -275,7 +276,7 @@ std::vector<Heard> heard;
 
 TEST_CASE("log: what the listener gets: stamped lines, the warning flag of xlog/chlog/plog, the echo mode")
 {
-    OpenWorld w;
+    BlankWorld w;
     LogTo log(w.dir.path / "server.log");
     LogEcho before = app().log.echo();
 

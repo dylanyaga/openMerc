@@ -26,6 +26,7 @@
 
 #include "net/netserver.h"
 #include "core/server.h"
+#include "fixture.h"
 #include "net/connection.h"
 #include "Common/legacy_codes.h"
 
@@ -81,7 +82,7 @@ template <typename F> static bool io_until(Server &net, F cond)
 
 TEST_CASE("netserver: accept, receive, send, and a client hanging up")
 {
-    OpenWorld w;
+    BlankWorld w;
     Server net;
     Slots slots(net);
 
@@ -113,7 +114,7 @@ TEST_CASE("netserver: accept, receive, send, and a client hanging up")
 
 TEST_CASE("netserver: several clients get separate slots")
 {
-    OpenWorld w;
+    BlankWorld w;
     Server net;
     Slots slots(net);
     std::vector<int> fds;
@@ -138,7 +139,7 @@ TEST_CASE("netserver: several clients get separate slots")
 
 TEST_CASE("netserver: a port in use is refused")
 {
-    OpenWorld w;
+    BlankWorld w;
     Server a, b;
 
     REQUIRE(a.listen(0));

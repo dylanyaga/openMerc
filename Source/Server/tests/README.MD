@@ -49,9 +49,15 @@ values, a zone, where a character stands):
   `content/`, makes harmless edits (rewords descriptions, changes values,
   moves items, adds a zone with a painted patch and two templates), builds a
   world from the copy and runs the unit tests outside the content suite on it
-  (`MERC_TEST_WORLD`). A test that fails there leans on content, which is
-  a bug in the test: `tests/shake_allow.txt`, the list of those allowed to, has
-  been empty since 2026-12-22 and stays so.
+  (`MERC_TEST_WORLD`), shuffled into 12 groups with one process each. A test
+  that fails there leans on content, or on the tests before it; the command it
+  prints runs the same order on the ordinary world, which tells which.
+- A test of loading content files builds a small world of its own
+  (`SmallWorld`, `test_content.cpp`): the shipped content is 15,000 files, a
+  second for each load.
+- What a test costs: a case on `BlankWorld` 0.02 s, one on `OpenWorld` 0.6 s,
+  a load of the shipped content 1.2 s. Do not make a world for each row of a
+  table when one will do, and go over the dice, not over many seeds.
 - Player `#` commands are tested by typing them: `tests/command_speaker.h`
   (`Speaker`: a player on the blank world who `say`s a line and returns what he
   was told) and `test_commands_*.cpp`.
@@ -70,7 +76,7 @@ values, a zone, where a character stands):
 
 | What | Run | Checks |
 |---|---|---|
-| Unit tests (`*.cpp`, doctest) | `make test` (every test case in its own process, side by side: `tests/run_unit.py`, ~35 s instead of ~2 min; so every case must pass alone), `make test-serial [ARGS=...]` (one process, file order; `ARGS=--order-by=rand --rand-seed=N` for another order), `make test-asan`. Every case starts from the state of a fresh process (testutil.cpp's FreshState listener: a new Game and App, no world open, the real clock, random() unseeded), so a case passes the same alone, in file order and in any order; `make check-unit` checks it after running the cases alone (not beside them: memory): the cases shuffled into 12 groups, each group in one process in a random order (`tests/run_unit.py --groups 12 [--seed S]`; the seed is printed, a failure names it and the group's order) | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
+| Unit tests (`*.cpp`, doctest) | `make test` (every test case in its own process, side by side: `tests/run_unit.py`, ~30 s instead of ~2 min; so every case must pass alone), `make test-serial [ARGS=...]` (one process, file order; `ARGS=--order-by=rand --rand-seed=N` for another order), `make test-asan`. Every case starts from the state of a fresh process (testutil.cpp's FreshState listener: a new Game and App, no world open, the real clock, random() unseeded), so a case passes the same alone, in file order and in any order; `make check-shake` checks it: the cases shuffled into 12 groups, each group in one process in a random order (`tests/run_unit.py --groups 12 [--seed S]`; the seed is printed, a failure names it and the group's order) | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
 | Coverage | `make coverage` (`tests/coverage.sh`) | builds with `--coverage` and runs the unit tests; `.obj/coverage/report.txt` (lines per file) and `unrun.txt` (the game functions nothing runs): look here before changing code |
 | Ratchet (`oo_ratchet.sh`) | `tests/oo_ratchet.sh [--update\|--summary]` | the move to classes: per file the raw record accesses (`world.chars[` ...), `player[`, `(int cn` parameters and non-const globals must not rise above `oo_ratchet.txt`; when they fall, `--update` locks the new numbers in (the check fails until then) |
 | Web API (`web/`) | `tests/web/api_reference.sh [merc-server] [--record]` | `merc-server api` on a copy of the test world must answer every page (status, who, gods, staff, top, xtop/dtop by rank, hog, effects, each listed player, a non-player) as recorded in `api_reference.json`. Re-record only on a deliberate API or world-data change |

@@ -20,6 +20,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "fixture.h"
 #include "net/connection.h"
 #include "Common/envelope.h"
 #include "Common/packet.h"
@@ -57,7 +58,7 @@ std::string told(Listener &ear, std::vector<bool> &more, int &font)
 
 TEST_CASE("log: a player gets the line as messages, a long one in pieces")
 {
-    OpenWorld w;
+    BlankWorld w;
     const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);

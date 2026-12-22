@@ -19,13 +19,17 @@
 #include "testutil.h"
 
 #include <cstring>
-#include <fstream>
+#include <functional>
 #include <vector>
 
 #include "storage/db/db.h"
 #include "Common/toml.h"
 #include "storage/content.h"
 #include "app/content_commands.h"
+#include "Common/area_text.h"
+#include "Common/zone_text.h"
+#include "storage/db/db_schema.h"
+#include "storage/db/world_db.h"
 #include "core/server.h"
 #include "storage/storage.h"
 #include "core/world.h"
@@ -33,6 +37,12 @@
 #include "app/app.h"
 #include "game/items/item_data.h"
 #include "game/items/item_pool.h"
+#include "core/helper.h"
+#include "core/itemdrivers.h"
+#include "core/numbers.h"
+#include "app/game.h"
+#include "game/world/populator.h"
+#include "fixture.h"
 
 TEST_CASE("toml: the subset we write and read")
 {
@@ -108,11 +118,14 @@ int dump(void)
     return rc;
 }
 
-int load(std::string *err = nullptr)
+int load(std::string *err = nullptr, std::string *out = nullptr)
 {
     int rc = 0;
-    std::string e = capture_stderr([&] { capture_stdout([&] { rc = cmd_load_content(nullptr); }); });
+    std::string o, e = capture_stderr([&] { o = capture_stdout([&] { rc = cmd_load_content(nullptr); }); });
 
+    if (out) {
+        *out = o;
+    }
     if (err) {
         *err = e;
     }
@@ -128,6 +141,583 @@ template <typename F> void with_world(F f)
 }
 
 } // namespace
+
+/* ---- loading content files into a small world of the test's own ---- */
+
+namespace {
+
+constexpr int GROUND = 1001; /* any ground sprite */
+constexpr int RAT = 100, SWORD = 200;
+
+/* a directory with a world.db that holds what build() makes and nothing else, dumped to content/ (bare ground has no
+   map file, so there are only a few files to read) */
+struct SmallWorld {
+    TempDir dir;
+    Cwd cwd;
+
+    explicit SmallWorld(const std::function<void()> &build = [] {}) : cwd(dir.path)
+    {
+        REQUIRE(world.create());
+        game().item_pool.init();
+        for (int m = 0; m < MAPX * MAPY; m++) {
+            world.map[m].sprite = 0;
+        }
+        world.map[MAPX * MAPY - 1].sprite = GROUND; /* (a world.db with no map at all gets plain ground everywhere) */
+        define_char_template(RAT, {.name = "Rat", .alignment = -10});
+        define_item_template(SWORD, {.name = "Sword", .value = 50});
+        build();
+        {
+            Db db;
+            std::string msg;
+            WorldTables tables = world_tables();
+
+            REQUIRE(db.open("world.db", true));
+            REQUIRE(db_migrate(db, msg));
+            REQUIRE(world_db_save_all(db, tables, msg));
+        }
+        world.close();
+        REQUIRE(dump() == 0);
+    }
+};
+
+/* a thing that belongs to the world as it is built: it cannot be taken */
+Item fixture_at(int x, int y, const char *name = "stone", int driver = 0)
+{
+    return make_item({.name = name, .flags = IF_LOOK, .driver = driver, .x = x, .y = y});
+}
+
+/* `was` in the file becomes `now` */
+void edit(const fs::path &file, const std::string &was, const std::string &now)
+{
+    std::string text = read_file(file);
+    const size_t at = text.find(was);
+
+    INFO(file.string(), " has: ", was);
+    REQUIRE(at != std::string::npos);
+    write_file(file, text.replace(at, was.size(), now));
+}
+
+fs::path item_file(int in)
+{
+    char prefix[16];
+
+    snprintf(prefix, sizeof(prefix), "%06d-", in);
+    return file_for("content/items", prefix);
+}
+
+/* a field's line as a dump writes it */
+std::string line_of(const char *field, int value)
+{
+    char buf[60];
+
+    snprintf(buf, sizeof(buf), "\n%-19s = %d\n", field, value);
+    return buf;
+}
+
+/* a file that is refused, with the reason (part of it), and the world as it was */
+void refuses(const fs::path &file, const std::string &text, const std::string &why)
+{
+    std::string err;
+
+    INFO(file.string(), ": ", text);
+    write_file(file, text);
+    CHECK(load(&err) == 1);
+    INFO("it says ", err);
+    CHECK(err.find(why) != std::string::npos);
+    CHECK(err.find(file.filename().string()) != std::string::npos);
+}
+
+} // namespace
+
+TEST_CASE("loading: what the files say of templates and placed things is the world then, and what has no file is gone")
+{
+    int moved = 0, removed = 0;
+    SmallWorld w([&] {
+        define_char_template(RAT + 1, {.name = "Mouse"});
+        moved = fixture_at(40, 41).nr();
+        removed = fixture_at(50, 51).nr();
+    });
+    const int added = MAXITEM - 1;
+
+    REQUIRE(fs::exists("content/char_templates/0100-rat.toml"));
+    edit("content/char_templates/0100-rat.toml", "\"Rat\"", "\"Big Rat\"");
+    edit("content/char_templates/0100-rat.toml", line_of("alignment", -10), line_of("alignment", -20));
+    fs::remove(file_for("content/item_templates", "0200-"));
+    fs::remove(file_for("content/char_templates", "0101-"));
+    write_file("content/item_templates/0201-axe.toml", "used = 1\nname = \"Axe\"\n");
+    edit(item_file(moved), line_of("x", 40), line_of("x", 42));
+    fs::remove(item_file(removed));
+    write_file("content/items/" + std::to_string(added) + "-sign.toml", "used = 1\nname = \"Sign\"\nx = 10\ny = 11\n");
+    write_file("content/zones/00005-fen.toml", "name = \"Fen\"\n");
+    std::string said;
+    REQUIRE(load(nullptr, &said) == 0);
+    INFO("it says ", said);
+    CHECK(has(said, "2 templates changed or added, 2 deleted; 0 map chunks changed; 2 placed items changed or added, 1 "
+                    "removed; 0 recipe files changed; 1 zones changed"));
+    REQUIRE(load(nullptr, &said) == 0); /* once more: nothing is new */
+    CHECK(has(said, "0 templates changed or added, 0 deleted; 0 map chunks changed; 0 placed items changed or added, 0 "
+                    "removed; 0 recipe files changed; 0 zones changed"));
+    with_world([&] {
+        CHECK(std::string(world.char_templates[RAT].name) == "Big Rat");
+        CHECK(world.char_templates[RAT].alignment == -20);
+        CHECK(world.item_templates[SWORD].used == USE_EMPTY);
+        CHECK(world.char_templates[RAT + 1].used == USE_EMPTY);
+        CHECK(std::string(world.item_templates[SWORD + 1].name) == "Axe");
+        CHECK(Item(moved)->x == 42);
+        CHECK(Tile::at(40, 41)->it == 0u);
+        CHECK(Tile::at(42, 41).item() == Item(moved));
+        CHECK(Item(removed)->used == USE_EMPTY);
+        CHECK(Tile::at(50, 51)->it == 0u);
+        CHECK(std::string(Item(added)->name) == "Sign");
+        CHECK(Tile::at(10, 11).item() == Item(added));
+    });
+}
+
+TEST_CASE("loading: one bad file is refused by its name, and nothing of the others arrives")
+{
+    int stone = 0;
+    SmallWorld w([&] { stone = fixture_at(40, 41).nr(); });
+
+    edit("content/char_templates/0100-rat.toml", "\"Rat\"", "\"Big Rat\"");
+    const auto before = dat_files(w.dir.path);
+    const struct {
+        const char *file, *text, *why;
+    } rows[] = {{"content/item_templates/0001-x.toml", "used = 1\nnmae = \"typo\"\n", "unknown key nmae"},
+                {"content/item_templates/0001-x.toml", "used = 0\n", "used is 0"},
+                {"content/item_templates/9999-x.toml", "used = 1\n", "number out of range"},
+                {"content/char_templates/0001-x.toml", "used = \n", "line 1"},
+                {"content/items/000900-x.toml", "used = 1\nx = 40\ny = 41\n", "on the same tile"},
+                {"content/items/000900-x.toml", "used = 1\n", "on the map"},
+                {"content/items/000900-x.toml", "used = 1\nx = 1024\ny = 9\n", "on the map"},
+                {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 1024\n", "on the map"},
+                {"content/items/000000-x.toml", "used = 1\nx = 9\ny = 9\n", "number out of range"},
+                {"content/zones/00000-x.toml", "name = \"x\"\n", "out of range"},
+                {"content/zones/65536-x.toml", "name = \"x\"\n", "out of range"},
+                {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ncarried = 3\n", "not carried"},
+                {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ndriver = 7\n", "a tombstone is not content"},
+                {"content/map/00-00.toml", "zone = [[1, 2]]\n", "32"}};
+
+    for (const auto &r : rows) {
+        refuses(r.file, r.text, r.why);
+        fs::remove(r.file);
+    }
+    CHECK(dat_files(w.dir.path) == before);
+    REQUIRE(load() == 0);
+    with_world([&] { CHECK(std::string(world.char_templates[RAT].name) == "Big Rat"); });
+    fs::rename("content", "elsewhere");
+    std::string err;
+    CHECK(load(&err) == 1);
+    CHECK(has(err, "no content directory"));
+}
+
+TEST_CASE("loading: a spawner keeps the characters it made")
+{
+    /* they are the world's state: from the files they would come back as of the day of the dump, and the spawner would
+       make new ones beside the old */
+    const struct {
+        int driver, first, last;
+    } rows[] = {{IDR_GREENBALL, 1, 3}, {IDR_SPIDERWEB, 1, 3}, {IDR_PENTAGRAM, 1, 3}, {IDR_GRAVE, 0, 0}, {0, 1, 0}};
+    std::vector<int> made;
+    SmallWorld w([&] {
+        for (const auto &r : rows) {
+            made.push_back(fixture_at(40 + 2 * (int)made.size(), 40, "spawner", r.driver).nr());
+        }
+    });
+
+    with_world([&] {
+        for (int in : made) {
+            for (unsigned g = 0; g < 4; g++) {
+                Item(in)->data[g] = 100 + g;
+            }
+        }
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        for (size_t k = 0; k < made.size(); k++) {
+            for (int g = 0; g < 4; g++) {
+                INFO("kind ", rows[k].driver, " slot ", g);
+                const bool keeps = g >= rows[k].first && g <= rows[k].last;
+                CHECK(Item(made[k])->data[g] == (keeps ? 100u + (unsigned)g : 0u)); /* the rest is content */
+            }
+        }
+    });
+}
+
+TEST_CASE("loading: tombstones are the world's: they stay, make room for the files' things, and are never dumped")
+{
+    int in_number = 0, in_tile = 0;
+    SmallWorld w([&] {
+        define_item_template(IT_TOMBSTONE, {.name = "Tombstone", .flags = IF_LOOK, .driver = IDR_TOMB});
+        in_number = fixture_at(40, 40).nr();
+        in_tile = fixture_at(44, 40).nr();
+    });
+    int plain = 0, tile = 0;
+
+    with_world([&] {
+        game().item_pool.init();
+        auto tomb = [](unsigned body, int x, int y) {
+            Item t = Item::create(IT_TOMBSTONE);
+            REQUIRE(t);
+            TombData(t).set_body(body);
+            REQUIRE(t.drop_at(x, y));
+            return t;
+        };
+        auto vanish = [](int in) {
+            Tile::at(Item(in)->x, Item(in)->y)->it = 0;
+            Item(in)->used = USE_EMPTY;
+        };
+        plain = tomb(1001, 60, 60).nr();
+        vanish(in_number); /* its number goes to a tombstone, */
+        Item b = tomb(1002, 70, 60);
+        Item(in_number).rec() = b.rec();
+        Tile::at(70, 60)->it = (unsigned)in_number;
+        b->used = USE_EMPTY;
+        vanish(in_tile); /* and on the other's place lies one */
+        Item c = tomb(1003, 44, 40);
+        if (c.nr() == in_tile) { /* (with a number of its own) */
+            Item(MAXITEM - 5).rec() = c.rec();
+            c->used = USE_EMPTY;
+            c = Item(MAXITEM - 5);
+            Tile::at(44, 40)->it = (unsigned)c.nr();
+        }
+        tile = c.nr();
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        int found[3] = {0, 0, 0};
+        for (Item it : Item::all()) {
+            if (it->driver == IDR_TOMB) {
+                const unsigned body = TombData(it).body();
+                REQUIRE(body >= 1001);
+                REQUIRE(body <= 1003);
+                found[body - 1001] = it.nr();
+                CHECK(Tile::at(it->x, it->y)->it == (unsigned)it.nr());
+            }
+        }
+        CHECK(found[0] == plain);
+        CHECK(found[1] != 0);
+        CHECK(found[1] != in_number); /* it gave the number back */
+        CHECK(Tile::at(70, 60)->it == (unsigned)found[1]);
+        CHECK(found[2] == tile);
+        CHECK(std::string(Item(in_number)->name) == "stone");
+        CHECK(Tile::at(40, 40).item() == Item(in_number));
+        CHECK(Tile::at(44, 40).item() == Item(in_tile));
+    });
+    REQUIRE(dump() == 0);
+    int files = 0;
+    for (const auto &e : fs::directory_iterator("content/items")) {
+        files++;
+        CHECK(read_file(e.path()).find(line_of("driver", IDR_TOMB)) == std::string::npos);
+    }
+    CHECK(files == 2);
+}
+
+TEST_CASE(
+        "loading: what can be taken in a place where nothing despawns is the world's, elsewhere the files' word counts")
+{
+    SmallWorld w([] {
+        for (int x = 60; x < 64; x++) {
+            Tile::at(x, 60)->flags |= MF_NOEXPIRE;
+        }
+        fixture_at(62, 60); /* cannot be taken: content even there */
+    });
+    int kept = 0, gone = 0;
+
+    with_world([&] {
+        game().item_pool.init();
+        kept = make_item({.name = "loot", .x = 60, .y = 60}).nr();
+        gone = make_item({.name = "loot", .x = 70, .y = 60}).nr();
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        CHECK(Tile::at(60, 60).item() == Item(kept));
+        CHECK(Item(kept)->used == USE_ACTIVE);
+        CHECK(Item(gone)->used == USE_EMPTY);
+        CHECK(Tile::at(70, 60)->it == 0u);
+        CHECK(Tile::at(62, 60).item());
+    });
+    REQUIRE(dump() == 0);
+    int files = 0;
+    for (const auto &e : fs::directory_iterator("content/items")) {
+        files++;
+        CHECK(read_file(e.path()).find("loot") == std::string::npos);
+    }
+    CHECK(files == 1);
+    refuses("content/items/000900-loot.toml",
+            "used = 1\nflags = " + std::to_string((unsigned long long)IF_TAKE) + "\nx = 61\ny = 60\n", "no-despawn");
+}
+
+TEST_CASE("loading: a thing somebody carries under a file's number gets another number, wherever he has it")
+{
+    const char *const places[] = {"backpack", "worn", "spell", "depot", "hand"};
+    constexpr int N = 5;
+    int slot[N] = {}, holder[N] = {};
+    SmallWorld w([&] {
+        for (int k = 0; k < N; k++) {
+            slot[k] = fixture_at(40 + 2 * k, 40).nr();
+            holder[k] = make_player({.name = "Ann", .x = 50 + 2 * k, .y = 50}).nr();
+        }
+    });
+    auto place = [&](int k) -> unsigned & {
+        Character c(holder[k]);
+
+        return k == 0   ? c->item[MAXINV - 1]
+               : k == 1 ? c->worn[MAXWORN - 1]
+               : k == 2 ? c->spell[MAXSPELL - 1]
+               : k == 3 ? c->depot[MAXDEPOT - 1]
+                        : c.rec().citem;
+    };
+
+    with_world([&] {
+        for (int k = 0; k < N; k++) {
+            Tile::at(40 + 2 * k, 40)->it = 0;
+            Item(slot[k])->carried = (unsigned short)holder[k];
+            Item(slot[k])->x = Item(slot[k])->y = 0;
+            copy_text(Item(slot[k])->name, places[k]);
+            place(k) = (unsigned)slot[k];
+        }
+    });
+    REQUIRE(load() == 0);
+    with_world([&] {
+        for (int k = 0; k < N; k++) {
+            INFO("in his ", places[k]);
+            const int now = (int)place(k);
+            CHECK(now != slot[k]);
+            CHECK(std::string(Item(now)->name) == places[k]);
+            CHECK(Item(now)->carried == holder[k]);
+            CHECK(std::string(Item(slot[k])->name) == "stone");
+            CHECK(Item(slot[k])->carried == 0);
+            CHECK(Tile::at(40 + 2 * k, 40).item() == Item(slot[k]));
+        }
+    });
+}
+
+TEST_CASE("loading: the light of a moved lamp goes with it")
+{
+    int lamp = 0;
+    SmallWorld w([&] {
+        Item it = fixture_at(40, 40, "lamp");
+        it->light[0] = 50;
+        game().populator.init_lights();
+        lamp = it.nr();
+    });
+
+    with_world([] { CHECK(Tile::at(40, 40)->light == 50); });
+    edit(item_file(lamp), line_of("x", 40), line_of("x", 80));
+    REQUIRE(load() == 0);
+    with_world([] {
+        CHECK(Tile::at(40, 40)->light == 0);
+        CHECK(Tile::at(80, 40)->light == 50);
+    });
+}
+
+TEST_CASE("loading: the map's zones are a layer of a chunk's file, which only a chunk with a zone has")
+{
+    SmallWorld w([] {
+        Tile::at(5, 5)->sprite = Tile::at(100, 5)->sprite = GROUND;
+        Tile::at(6, 5)->zone = 7;
+        Tile::at(7, 5)->zone = 9;
+    });
+    auto zone = [](int x) {
+        return (int)Tile::at(x, 5)->zone;
+    };
+    const fs::path file = "content/map/00-00.toml", other = "content/map/03-00.toml";
+    std::string text = read_file(file);
+    const size_t layer = text.find("zone = [");
+
+    REQUIRE(layer != std::string::npos);
+    CHECK(read_file(other).find("zone = [") == std::string::npos);
+    size_t maps = 0;
+    for (const auto &e : fs::directory_iterator("content/map")) {
+        maps += e.is_regular_file();
+    }
+    CHECK(maps == 3); /* these and the far corner's; a chunk with nothing on it has no file */
+
+    const size_t seven = text.find('7', layer);
+    REQUIRE(seven != std::string::npos);
+    write_file(file, std::string(text).replace(seven, 1, "8"));
+    REQUIRE(load() == 0);
+    with_world([&] {
+        CHECK(zone(5) == 0);
+        CHECK(zone(6) == 8);
+        CHECK(zone(7) == 9);
+    });
+    write_file(file, text.substr(0, layer)); /* without the layer there is no zone */
+    REQUIRE(load() == 0);
+    with_world([&] {
+        CHECK(zone(6) == 0);
+        CHECK(Tile::at(5, 5)->sprite == GROUND);
+    });
+    fs::remove(file); /* and without the file it is bare ground */
+    REQUIRE(load() == 0);
+    with_world([] {
+        CHECK(Tile::at(5, 5)->sprite == 0);
+        CHECK(Tile::at(100, 5)->sprite == GROUND);
+    });
+}
+
+TEST_CASE("loading: a zone for each file, by the number in its name")
+{
+    SmallWorld w([] { game().zones.list = {{3, "Fen", {{ZE_FOG, 60}}}}; });
+
+    write_file(file_for("content/zones", "00003-"), "name = \"Edited\"\neffects = [[\"fog\", 25]]\n");
+    write_file("content/zones/00777-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
+    REQUIRE(load() == 0);
+    with_world([] {
+        REQUIRE(game().zones.list.size() == 2);
+        CHECK(game().zones.find(3)->name == "Edited");
+        CHECK(game().zones.find(3)->effect(ZE_FOG)->strength == 25);
+        CHECK(game().zones.find(777)->name == "The \"Moor\"");
+        CHECK(game().zones.find(777)->effects.empty());
+    });
+    fs::remove("content/zones/00777-the-moor.toml");
+    REQUIRE(load() == 0);
+    refuses("content/zones/00009-bad.toml", "name = \"x\"\neffects = [[\"lava\", 5]]\n", "effects");
+    with_world([] {
+        CHECK(game().zones.list.size() == 1);
+        CHECK(game().zones.find(3)->name == "Edited");
+    });
+}
+
+TEST_CASE("loading: areas.toml holds the areas; without it they stay as they are")
+{
+    SmallWorld w([] { game().areas.list.clear(); });
+
+    write_file("content/areas.toml",
+               "areas = [\n  [10, 20, 30, 40, \"The Moor\", 1],\n  [0, 0, 1023, 1023, \"Everywhere\", 0],\n]\n");
+    REQUIRE(load() == 0);
+    with_world([] {
+        REQUIRE(game().areas.list.size() == 2);
+        CHECK(game().areas.list[0].name == "The Moor");
+        CHECK(game().areas.list[0].x2 == 30);
+        CHECK(std::string(get_area_m(15, 25, 0)) == "The Moor, Everywhere");
+    });
+    REQUIRE(dump() == 0); /* world.db keeps them: a dump writes them again */
+    CHECK(read_file("content/areas.toml").find("Everywhere") != std::string::npos);
+    refuses("content/areas.toml", "areas = [[5, 5, 4, 9, \"x\", 0]]\n", "areas.toml");
+    fs::remove("content/areas.toml");
+    REQUIRE(load() == 0);
+    with_world([] { CHECK(game().areas.list.size() == 2); });
+}
+
+/* ---- the zone and area files by themselves ---- */
+
+namespace {
+
+/* what is wrong with a zone's file, "" when nothing is; the zone goes to z */
+std::string read_zone(const std::string &text, int id, Zone &z)
+{
+    TomlTable t;
+    std::string err;
+
+    if (!toml_parse(text, t, err)) {
+        return "toml: " + err;
+    }
+    z = Zone{};
+    return zone_from_toml(t, id, z, err) ? "" : err.empty() ? "?" : err;
+}
+
+} // namespace
+
+TEST_CASE("a zone's file: name, effects and the weather of the seasons, and the same again when it is written")
+{
+    Zone z, again;
+
+    REQUIRE(read_zone("name = \"The Moor\"\neffects = [[\"fog\", 20]]\nwinter = [\n  [4, 2, 8, [\"snow\", 30, 90], "
+                      "[\"clouds\", 60, 90]],\n  [2, 3, 3],\n]\nspring = [\n  [1, 1, 240, [\"rain\", 0, 100]],\n]\n",
+                      7, z)
+                    .empty());
+    CHECK(z.name == "The Moor");
+    CHECK(z.effect(ZE_FOG)->strength == 20);
+    CHECK(z.climate[(size_t)Season::summer].empty());
+    CHECK(z.climate[(size_t)Season::spring].size() == 1);
+    REQUIRE(z.climate[(size_t)Season::winter].size() == 2);
+    const WeatherSpell &w = z.climate[(size_t)Season::winter][0];
+    CHECK(w.weight == 4);
+    CHECK(w.hours_lo == 2);
+    CHECK(w.hours_hi == 8);
+    REQUIRE(w.effects.size() == 2);
+    CHECK(w.effects[0].kind == ZE_CLOUDS); /* by kind */
+    CHECK(w.effects[1].kind == ZE_SNOW);
+    CHECK(w.effects[1].lo == 30);
+    CHECK(w.effects[1].hi == 90);
+    CHECK(z.climate[(size_t)Season::winter][1].effects.empty());
+    REQUIRE(read_zone(zone_toml(z), 7, again).empty());
+    CHECK(again == z);
+}
+
+TEST_CASE("a zone's file: what is wrong is refused")
+{
+    const char *bad[] = {
+            "name = \"x\"\neffects = [[\"fog\", 101]]\n",
+            "name = \"x\"\neffects = [[\"fog\", -1]]\n",
+            "name = \"x\"\neffects = [[\"fog\", \"thick\"]]\n",
+            "name = \"x\"\neffects = [[\"lava\", 5]]\n",
+            "name = \"x\"\neffects = [[\"fog\", 5], [\"fog\", 6]]\n",
+            "name = \"x\"\neffects = [[\"fog\"]]\n",
+            "name = \"x\"\neffects = [5]\n",
+            "name = \"x\"\neffects = 5\n",
+            "effects = []\n",
+            "name = \"\"\n",
+            "name = \"x\"\nfog = 5\n",
+            "name = \"x\"\nwinter = 5\n",
+            "name = \"x\"\nwinter = [5]\n",
+            "name = \"x\"\nwinter = [[0, 1, 2]]\n",
+            "name = \"x\"\nwinter = [[1, 0, 2]]\n",
+            "name = \"x\"\nwinter = [[1, 5, 2]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 241]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"lava\", 1, 2]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 2]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 101]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5]]]\n",
+            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 6], [\"snow\", 1, 2]]]\n",
+            "name = \"x\"\nmonsoon = [[1, 1, 2]]\n",
+    };
+    Zone z;
+
+    for (const char *text : bad) {
+        INFO("the file ", text);
+        const std::string why = read_zone(text, 7, z);
+        CHECK(why != "");
+        CHECK(why.rfind("toml: ", 0) != 0); /* a well-formed file, refused for what it says */
+    }
+    for (auto [id, good] : {std::pair{0, false}, {1, true}, {65535, true}, {65536, false}}) {
+        INFO("number ", id);
+        CHECK(read_zone("name = \"x\"\n", id, z).empty() == good);
+    }
+}
+
+TEST_CASE("the areas' file: a row for each, with corners on the map and a name; anything else is refused")
+{
+    auto read = [](const std::string &text, std::vector<Area> &out) {
+        TomlTable t;
+        std::string err;
+
+        REQUIRE(toml_parse(text, t, err));
+        return areas_from_toml(t, MAPX, out, err);
+    };
+    std::vector<Area> areas, again;
+
+    REQUIRE(read("areas = [[0, 0, 1023, 1023, \"All\", 3], [5, 5, 5, 5, \"x\", 0]]\n", areas));
+    REQUIRE(areas.size() == 2);
+    REQUIRE(read(areas_toml(areas), again));
+    REQUIRE(again.size() == 2);
+    CHECK(again[0].name == "All");
+    CHECK(again[0].x2 == 1023);
+    CHECK(again[1].x1 == 5);
+    for (const char *text : {
+                 "areas = [[5, 5, 4, 9, \"x\", 0]]\n",    /* corners the wrong way round */
+                 "areas = [[0, 0, 1024, 9, \"x\", 0]]\n", /* off the map */
+                 "areas = [[0, 0, 5, 9, \"\", 0]]\n",     /* no name */
+                 "areas = [[0, 0, 5, 9, \"x\", 4]]\n",    /* how */
+                 "areas = [[0, 0, 5, 9, \"x\"]]\n",       /* a value short */
+                 "areas = 5\n",
+                 "name = \"x\"\n",
+         }) {
+        INFO("the file ", text);
+        CHECK_FALSE(read(text, again));
+    }
+}
 
 /* the tests that read the shipped content: the content shake (tests/content_shake.py) leaves them out */
 TEST_SUITE_BEGIN("content");
@@ -148,600 +738,6 @@ TEST_CASE("content: dump then load changes nothing, byte for byte")
     for (size_t i = 0; i < before.size(); i++) {
         INFO(FILES[i]);
         CHECK(before[i] == after[i]);
-    }
-}
-
-TEST_CASE("content: loading again keeps a spawner's guards")
-{
-    /* the data slots in which a spawner holds the characters it made: they are the world's state, so a load
-       must not take them from the files (the guards would live on and the spawner would make new ones) */
-    const struct {
-        int driver, first, last;
-    } spawners[] = {{IDR_GREENBALL, 1, 3}, {IDR_SPIDERWEB, 1, 3}, {IDR_PENTAGRAM, 1, 3}, {IDR_GRAVE, 0, 0}};
-    TempDir d;
-    Cwd cwd(d.path);
-    int found[4] = {0, 0, 0, 0};
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    with_world([&] {
-        for (int k = 0; k < 4; k++) {
-            for (Item it : Item::all()) {
-                if (it->used == USE_ACTIVE && it->driver == spawners[k].driver && !it->carried && (it->x || it->y)) {
-                    found[k] = it.nr();
-                    break;
-                }
-            }
-            INFO("driver ", spawners[k].driver);
-            REQUIRE(found[k] != 0);
-            for (int g = spawners[k].first; g <= spawners[k].last; g++) {
-                Item(found[k])->data[g] = (unsigned)(100 + g);
-            }
-        }
-    });
-    REQUIRE(load() == 0);
-    with_world([&] {
-        for (int k = 0; k < 4; k++) {
-            INFO("driver ", spawners[k].driver);
-            for (int g = spawners[k].first; g <= spawners[k].last; g++) {
-                CHECK(Item(found[k])->data[g] == (unsigned)(100 + g));
-            }
-        }
-    });
-}
-
-TEST_CASE("content: tombstones are the world's, not content")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    /* three tombstones made after the dump: one on open ground, one that has taken a content item's number, one
-       that lies where a content item belongs */
-    int plain = 0, number = 0, tile = 0, in_number = 0, in_tile = 0;
-    unsigned int number_at = 0, tile_at = 0;
-    with_world([&] {
-        game().item_pool.init();
-        auto placed = [](Item it) {
-            return it->used == USE_ACTIVE && !it->carried && (it->x || it->y) && it->driver == 0;
-        };
-        for (Item it : Item::all()) {
-            if (placed(it)) {
-                if (!in_number) {
-                    in_number = it.nr();
-                } else {
-                    in_tile = it.nr();
-                    break;
-                }
-            }
-        }
-        REQUIRE(in_tile != 0);
-        auto tomb = [](unsigned int body) {
-            Item t = Item::create(IT_TOMBSTONE);
-            REQUIRE(t);
-            REQUIRE(t->driver == IDR_TOMB);
-            TombData(t).set_body(body);
-            return t;
-        };
-        Item a = tomb(1001);
-        REQUIRE(a.drop_near(512, 512));
-        plain = a.nr();
-
-        /* the content item of this number is gone and a tombstone got the number */
-        const int nx = Item(in_number)->x, ny = Item(in_number)->y;
-        Tile(XY2M(nx, ny))->it = 0;
-        Item(in_number)->used = USE_EMPTY;
-        Item b = tomb(1002);
-        REQUIRE(b.drop_near(600, 600));
-        Item(in_number).rec() = b.rec();
-        Tile(XY2M(b->x, b->y))->it = (unsigned)in_number;
-        number_at = (unsigned)XY2M(b->x, b->y);
-        b->used = USE_EMPTY;
-        number = in_number;
-
-        /* a tombstone lies where the content item was */
-        const int tx = Item(in_tile)->x, ty = Item(in_tile)->y;
-        Tile(XY2M(tx, ty))->it = 0;
-        Item(in_tile)->used = USE_EMPTY;
-        Item c = tomb(1003);
-        REQUIRE(c.drop_at(tx, ty));
-        tile = c.nr();
-        tile_at = (unsigned)XY2M(tx, ty);
-        REQUIRE(tile != number);
-    });
-    REQUIRE(load() == 0);
-    with_world([&] {
-        /* every body's tombstone is still there, on the map */
-        int found[3] = {0, 0, 0};
-        for (Item it : Item::all()) {
-            if (it->used != USE_EMPTY && it->driver == IDR_TOMB) {
-                const unsigned int body = TombData(it).body();
-                if (body >= 1001 && body <= 1003) {
-                    found[body - 1001] = it.nr();
-                    CHECK(Tile(XY2M(it->x, it->y))->it == (unsigned)it.nr());
-                }
-            }
-        }
-        CHECK(found[0] == plain);
-        CHECK(found[1] != 0);
-        CHECK(found[1] != number); /* it gave the number back */
-        CHECK(found[2] == tile);
-        /* and the content items are back in their places */
-        CHECK(Item(in_number)->driver == 0);
-        CHECK(Item(in_number)->used != USE_EMPTY);
-        CHECK(Tile(tile_at)->it == (unsigned)in_tile);
-        CHECK(Tile(number_at)->it == (unsigned)found[1]);
-    });
-    /* a dump writes none of them */
-    REQUIRE(dump() == 0);
-    int tombs = 0;
-    for (const auto &e : fs::directory_iterator("content/items")) {
-        std::ifstream in(e.path());
-        std::string line;
-        while (std::getline(in, line)) {
-            tombs += line == "driver              = 7";
-        }
-    }
-    CHECK(tombs == 0);
-    /* and a file that holds one is refused */
-    std::ofstream("content/items/009999-grave.toml") << "used = 1\ndriver = 7\nx = 700\ny = 700\n";
-    std::string err;
-    CHECK(load(&err) != 0);
-    CHECK(err.find("tombstone is not content") != std::string::npos);
-}
-
-TEST_CASE("content: what lies in a no-despawn place is the world's")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    int templ = 0, kept = 0, gone = 0, spot = 0, open = 0;
-    with_world([&] {
-        game().item_pool.init();
-        for (int n = 1; n < MAXTITEM && !templ; n++) {
-            const struct item &t = world.item_templates[n];
-            if (t.used != USE_EMPTY && (t.flags & IF_TAKE) && t.driver == 0) {
-                templ = n;
-            }
-        }
-        REQUIRE(templ != 0);
-        auto drop = [&](bool no_despawn) {
-            for (int y = 400; y < 600; y++) {
-                for (int x = 400; x < 600; x++) {
-                    if (((Tile::at(x, y)->flags & MF_NOEXPIRE) != 0) != no_despawn) {
-                        continue;
-                    }
-                    Item it = Item::create(templ);
-                    if (it.drop_at(x, y)) {
-                        return it.nr();
-                    }
-                    it->used = USE_EMPTY;
-                }
-            }
-            return 0;
-        };
-        kept = drop(true);
-        gone = drop(false);
-        REQUIRE(kept != 0);
-        REQUIRE(gone != 0);
-        spot = XY2M(Item(kept)->x, Item(kept)->y);
-        open = XY2M(Item(gone)->x, Item(gone)->y);
-    });
-    REQUIRE(load() == 0);
-    with_world([&] {
-        CHECK(Item(kept)->used != USE_EMPTY);
-        CHECK(Tile(spot)->it == (unsigned)kept);
-        /* on ordinary ground the files still are all there is */
-        CHECK(Item(gone)->used == USE_EMPTY);
-        CHECK(Tile(open)->it == 0);
-    });
-    /* a dump does not write it, and a file that holds one is refused */
-    REQUIRE(dump() == 0);
-    const std::string at = "\nx                   = " + std::to_string(spot % MAPX) +
-                           "\ny                   = " + std::to_string(spot / MAPX) + "\n";
-    int written = 0;
-    for (const auto &e : fs::directory_iterator("content/items")) {
-        std::ifstream in(e.path());
-        const std::string text(std::istreambuf_iterator<char>(in), {});
-        written += text.find(at) != std::string::npos;
-    }
-    CHECK(written == 0);
-    std::ofstream("content/items/009999-loot.toml") << "used = 1\nflags = " << (unsigned long long)IF_TAKE
-                                                    << "\nx = " << spot % MAPX << "\ny = " << spot / MAPX << "\n";
-    std::string err;
-    CHECK(load(&err) != 0);
-    CHECK(err.find("no-despawn") != std::string::npos);
-}
-
-TEST_CASE("content: a carried item in a content file's number moves out of the way")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-    int slot = 0, holder = 0, moved = 0;
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    with_world([&] {
-        for (Item it : Item::all()) {
-            if (it->used == USE_ACTIVE && !it->carried && (it->x || it->y)) {
-                slot = it.nr();
-                break;
-            }
-        }
-        REQUIRE(slot != 0);
-        /* the placed item is gone from the map and a character's item has its number */
-        Tile(XY2M(Item(slot)->x, Item(slot)->y))->it = 0;
-        for (Character c : Character::all()) {
-            if (c.is_player()) {
-                holder = c.nr();
-                break;
-            }
-        }
-        REQUIRE(holder != 0);
-        Item(slot)->carried = (unsigned short)holder;
-        Item(slot)->x = Item(slot)->y = 0;
-        Character(holder)->item[MAXINV - 1] = (unsigned)slot;
-    });
-    REQUIRE(load() == 0);
-    with_world([&] {
-        moved = (int)Character(holder)->item[MAXINV - 1];
-        CHECK(moved != slot);
-        CHECK(Item(moved)->carried == holder);
-        CHECK(Item(slot)->carried == 0);
-        CHECK(Item(slot)->used != USE_EMPTY);
-        bool on_map = Item(slot)->x || Item(slot)->y;
-        CHECK(on_map);
-    });
-}
-
-TEST_CASE("content: edits arrive; bad files are refused before anything changes")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-    std::string err;
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-
-    /* a template renamed, another deleted */
-    fs::path grolm = file_for("content/char_templates", "0364-");
-    std::string text = read_file(grolm);
-    size_t at = text.find("name                = \"Grolm\"");
-    REQUIRE(at != std::string::npos);
-    text.replace(at, strlen("name                = \"Grolm\""), "name                = \"Big Grolm\"");
-    write_file(grolm, text);
-    fs::path gone = file_for("content/char_templates", "0002-");
-    fs::remove(gone);
-
-    /* a placed item moved, one removed, a new one added on an empty tile */
-    fs::path door = file_for("content/items", "000008-");
-    text = read_file(door);
-    at = text.find("x                   = 449");
-    REQUIRE(at != std::string::npos);
-    text.replace(at, strlen("x                   = 449"), "x                   = 450");
-    write_file(door, text);
-    fs::path removed = file_for("content/items", "000003-");
-    fs::remove(removed);
-    int newnr = 0;
-    with_world([&] {
-        for (int n = MAXITEM - 1; n > 0 && !newnr; n--) {
-            if (world.items[n].used == USE_EMPTY) {
-                newnr = n;
-            }
-        }
-        CHECK(v(world.map[449 + 369 * MAPX].it) == 8u);
-        CHECK(v(world.map[450 + 369 * MAPX].it) == 0u);
-        CHECK(v(world.map[10 + 10 * MAPX].it) == 0u);
-    });
-    char name[64];
-    snprintf(name, sizeof(name), "content/items/%06d-sign.toml", newnr);
-    write_file(name, "used = 1\nname = \"Sign\"\nx = 10\ny = 10\n");
-
-    /* first a bad file: an unknown key; nothing may change */
-    auto before = dat_files(d.path);
-    write_file("content/item_templates/0001-blank-template.toml", "used = 1\nnmae = \"typo\"\n");
-    CHECK(load(&err) == 1);
-    CHECK(err.find("unknown key nmae") != std::string::npos);
-    CHECK(dat_files(d.path) == before);
-    fs::remove("content/item_templates/0001-blank-template.toml");
-
-    REQUIRE(load(&err) == 0);
-    with_world([&] {
-        CHECK(std::string(world.char_templates[364].name) == "Big Grolm");
-        CHECK(world.char_templates[2].used == USE_EMPTY);
-        CHECK(v(world.item_templates[1].used) == USE_EMPTY); /* its file was removed too */
-        CHECK(v(world.items[8].x) == 450);
-        CHECK(v(world.map[449 + 369 * MAPX].it) == 0u);
-        CHECK(v(world.map[450 + 369 * MAPX].it) == 8u);
-        CHECK(world.items[3].used == USE_EMPTY);
-        CHECK(std::string(world.items[newnr].name) == "Sign");
-        CHECK(v(world.map[10 + 10 * MAPX].it) == (unsigned int)newnr);
-    });
-}
-
-TEST_CASE("content: an edit lands in world.db")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    fs::path grolm = file_for("content/char_templates", "0364-");
-    std::string text = read_file(grolm);
-    size_t at = text.find("alignment           = -1250");
-    REQUIRE(at != std::string::npos);
-    text.replace(at, strlen("alignment           = -1250"), "alignment           = -1300");
-    write_file(grolm, text);
-    REQUIRE(load() == 0);
-
-    Db db;
-    REQUIRE(db.open("world.db", false));
-    Stmt st(db, "SELECT alignment FROM char_templates WHERE id=364");
-    REQUIRE(st.step());
-    CHECK(st.integer(0) == -1300);
-}
-
-TEST_CASE("content: the zone layer paints tiles; a chunk without one has none; an edit arrives")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-    auto zone = [](int x, int y) {
-        return (int)game().world.map[(size_t)x + (size_t)y * MAPX].zone;
-    };
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    REQUIRE(storage().open());
-    /* a chunk's file has a zone layer exactly where some tile of it has a zone; any painted tile will do */
-    int px = -1, py = -1, painted = 0;
-    for (int y = 0; y < MAPY && px < 0; y++) {
-        for (int x = 0; x < MAPX && px < 0; x++) {
-            if (zone(x, y)) {
-                px = x;
-                py = y;
-                painted = zone(x, y);
-            }
-        }
-    }
-    REQUIRE(px >= 0);
-    char name[64];
-    snprintf(name, sizeof(name), "content/map/%02d-%02d.toml", px / 32, py / 32);
-    const fs::path file = name;
-    int with_layer = 0, without_layer = 0, wrong = 0;
-    for (const auto &entry : fs::directory_iterator("content/map")) {
-        if (entry.path().extension() != ".toml") {
-            continue;
-        }
-        const std::string text = read_file(entry.path());
-        const bool has = text.find("zone = [") != std::string::npos;
-        int cx = 0, cy = 0;
-        REQUIRE(sscanf(entry.path().filename().c_str(), "%d-%d", &cx, &cy) == 2);
-        bool any = false;
-        for (int y = cy * 32; y < cy * 32 + 32; y++) {
-            for (int x = cx * 32; x < cx * 32 + 32; x++) {
-                any = any || zone(x, y) != 0;
-            }
-        }
-        (has ? with_layer : without_layer)++;
-        wrong += has != any;
-    }
-    CHECK(with_layer > 0);
-    CHECK(without_layer > 0);
-    CHECK(wrong == 0);
-    storage().close();
-
-    /* moving the zone to another number in one chunk lands in the world; a file without
-       the layer clears it again */
-    const int other = painted == 7 ? 8 : 7;
-    std::string text = read_file(file);
-    size_t at = text.find("zone = [");
-    REQUIRE(at != std::string::npos);
-    std::string edited = text.substr(0, at);
-    for (size_t i = at; i < text.size();) { /* each whole number of the layer that is the painted zone */
-        if (isdigit((unsigned char)text[i])) {
-            size_t j = i;
-
-            while (j < text.size() && isdigit((unsigned char)text[j])) {
-                j++;
-            }
-            edited += atoi(text.substr(i, j - i).c_str()) == painted ? std::to_string(other) : text.substr(i, j - i);
-            i = j;
-        } else {
-            edited += text[i++];
-        }
-    }
-    write_file(file, edited);
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    CHECK(zone(px, py) == other);
-    storage().close();
-
-    write_file(file, text.substr(0, at));
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    CHECK(zone(px, py) == 0);
-    storage().close();
-
-    /* a zone layer of the wrong size is refused */
-    write_file(file, text.substr(0, at) + "zone = [[1, 2]]\n");
-    CHECK(load() != 0);
-}
-
-TEST_CASE("content: the zone files are the zones; bad ones are refused before anything changes")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    size_t files = 0;
-    std::string first_file;
-    for (const auto &entry : fs::directory_iterator("content/zones")) {
-        files++;
-        if (first_file.empty() || entry.path().string() < first_file) {
-            first_file = entry.path().string();
-        }
-    }
-    REQUIRE(files > 0);
-    const int first_id = atoi(fs::path(first_file).filename().c_str());
-
-    /* an edit, a new zone with no effects, a zone with two kinds' worth (one kind is all there is) */
-    write_file(first_file, "name = \"Edited\"\neffects = [[\"fog\", 25]]\n");
-    write_file("content/zones/00777-the-moor.toml", "# a comment\nname = \"The \\\"Moor\\\"\"\n");
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    REQUIRE(game().zones.list.size() == files + 1);
-    CHECK(game().zones.find(first_id)->name == "Edited");
-    CHECK(game().zones.find(first_id)->effect(ZE_FOG)->strength == 25);
-    CHECK(game().zones.find(777)->name == "The \"Moor\"");
-    CHECK(game().zones.find(777)->effects.empty());
-    storage().close();
-
-    /* a zone without a file is gone */
-    fs::remove("content/zones/00777-the-moor.toml");
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    CHECK(game().zones.list.size() == files);
-    CHECK(game().zones.find(777) == nullptr);
-    storage().close();
-
-    /* bad files change nothing */
-    const char *bad[] = {
-            "name = \"x\"\neffects = [[\"fog\", 101]]\n",
-            "name = \"x\"\neffects = [[\"fog\", -1]]\n",
-            "name = \"x\"\neffects = [[\"fog\", \"thick\"]]\n",
-            "name = \"x\"\neffects = [[\"lava\", 5]]\n",
-            "name = \"x\"\neffects = [[\"fog\", 5], [\"fog\", 6]]\n",
-            "name = \"x\"\neffects = [[\"fog\"]]\n",
-            "name = \"x\"\neffects = [5]\n",
-            "name = \"x\"\neffects = 5\n",
-            "effects = []\n",
-            "name = \"\"\n",
-            "name = \"x\"\nfog = 5\n",
-    };
-    for (const char *text : bad) {
-        INFO(text);
-        write_file("content/zones/00009-bad.toml", text);
-        CHECK(load() != 0);
-    }
-    write_file("content/zones/00000-zero.toml", "name = \"x\"\n");
-    fs::remove("content/zones/00009-bad.toml");
-    CHECK(load() != 0);
-    write_file("content/zones/65536-high.toml", "name = \"x\"\n");
-    fs::remove("content/zones/00000-zero.toml");
-    CHECK(load() != 0);
-    fs::remove("content/zones/65536-high.toml");
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    CHECK(game().zones.find(first_id)->effect(ZE_FOG)->strength == 25);
-    storage().close();
-}
-
-TEST_CASE("content: areas.toml holds the areas; a bad one is refused, a missing one changes nothing")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    REQUIRE(fs::exists("content/areas.toml"));
-
-    write_file("content/areas.toml",
-               "areas = [\n  [10, 20, 30, 40, \"The Moor\", 1],\n  [0, 0, 1023, 1023, \"Everywhere\", 0],\n]\n");
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    REQUIRE(game().areas.list.size() == 2);
-    CHECK(game().areas.list[0].name == "The Moor");
-    CHECK(game().areas.list[0].x2 == 30);
-    CHECK(std::string(get_area_m(15, 25, 0)) == "The Moor, Everywhere");
-    storage().close();
-
-    /* world.db keeps them: a dump writes the same text back */
-    REQUIRE(dump() == 0);
-    CHECK(read_file("content/areas.toml").find("Everywhere") != std::string::npos);
-
-    const char *bad[] = {
-            "areas = [[5, 5, 4, 9, \"x\", 0]]\n",    /* corners the wrong way round */
-            "areas = [[0, 0, 1024, 9, \"x\", 0]]\n", /* off the map */
-            "areas = [[0, 0, 5, 9, \"\", 0]]\n",     /* no name */
-            "areas = [[0, 0, 5, 9, \"x\", 4]]\n",    /* how */
-            "areas = [[0, 0, 5, 9, \"x\"]]\n",       /* a value short */
-            "areas = 5\n",
-            "name = \"x\"\n",
-    };
-    for (const char *text : bad) {
-        INFO(text);
-        write_file("content/areas.toml", text);
-        CHECK(load() != 0);
-    }
-    fs::remove("content/areas.toml");
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    CHECK(game().areas.list.size() == 2); /* no file: the areas stay as they were */
-    storage().close();
-}
-
-TEST_CASE("content: a zone's weather per season loads, dumps back and refuses what is wrong")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-
-    copy_world(d.path);
-    REQUIRE(dump() == 0);
-    write_file("content/zones/00007-the-moor.toml",
-               "name = \"The Moor\"\neffects = [[\"fog\", 20]]\nwinter = [\n  [4, 2, 8, [\"snow\", 30, 90], "
-               "[\"clouds\", 60, 90]],\n"
-               "  [2, 3, 3],\n]\nspring = [\n  [1, 1, 240, [\"rain\", 0, 100]],\n]\n");
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    const Zone *z = game().zones.find(7);
-    REQUIRE(z);
-    CHECK(z->climate[(size_t)Season::summer].empty());
-    CHECK(z->climate[(size_t)Season::spring].size() == 1);
-    REQUIRE(z->climate[(size_t)Season::winter].size() == 2);
-    const WeatherSpell &w = z->climate[(size_t)Season::winter][0];
-    CHECK(w.weight == 4);
-    CHECK(w.hours_lo == 2);
-    CHECK(w.hours_hi == 8);
-    REQUIRE(w.effects.size() == 2);
-    CHECK(w.effects[0].kind == ZE_CLOUDS); /* by kind */
-    CHECK(w.effects[1].kind == ZE_SNOW);
-    CHECK(w.effects[1].lo == 30);
-    CHECK(w.effects[1].hi == 90);
-    CHECK(z->climate[(size_t)Season::winter][1].effects.empty());
-    storage().close();
-
-    /* dumped and loaded again it is the same */
-    REQUIRE(storage().open());
-    Zones before = game().zones;
-    storage().close();
-    REQUIRE(dump() == 0);
-    REQUIRE(load() == 0);
-    REQUIRE(storage().open());
-    CHECK(game().zones == before);
-    storage().close();
-
-    const char *bad[] = {
-            "name = \"x\"\nwinter = 5\n",
-            "name = \"x\"\nwinter = [5]\n",
-            "name = \"x\"\nwinter = [[0, 1, 2]]\n",
-            "name = \"x\"\nwinter = [[1, 0, 2]]\n",
-            "name = \"x\"\nwinter = [[1, 5, 2]]\n",
-            "name = \"x\"\nwinter = [[1, 1, 241]]\n",
-            "name = \"x\"\nwinter = [[1, 1, 2, [\"lava\", 1, 2]]]\n",
-            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 2]]]\n",
-            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 101]]]\n",
-            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5]]]\n",
-            "name = \"x\"\nwinter = [[1, 1, 2, [\"snow\", 5, 6], [\"snow\", 1, 2]]]\n",
-            "name = \"x\"\nmonsoon = [[1, 1, 2]]\n",
-    };
-    for (const char *text : bad) {
-        INFO(text);
-        write_file("content/zones/00009-bad.toml", text);
-        CHECK(load() != 0);
     }
 }
 
@@ -777,52 +773,6 @@ TEST_CASE("content: the fresh world made from content/ dumps back to exactly con
              fs::relative(e.path(), committed).string().rfind(".studio-backup", 0) != 0;
     }
     CHECK(m == n);
-}
-
-TEST_CASE("content: a moved lamp's light moves with it")
-{
-    TempDir d;
-    Cwd cwd(d.path);
-    int lamp = 0, from = 0, to = 10 + 10 * MAPX;
-    int from_light = 0, to_light = 0;
-
-    copy_world(d.path);
-    with_world([&] {
-        for (int n = 1; n < MAXITEM && !lamp; n++) {
-            const struct item &x = world.items[n];
-            if (x.used != USE_EMPTY && !x.carried && (x.x || x.y) && x.light[x.active ? 1 : 0] > 0) {
-                lamp = n;
-                from = x.x + x.y * MAPX;
-            }
-        }
-        REQUIRE(lamp > 0);
-        from_light = world.map[from].light;
-        to_light = world.map[to].light;
-        CHECK(v(world.map[to].it) == 0u);
-    });
-    REQUIRE(dump() == 0);
-
-    char prefix[16];
-    snprintf(prefix, sizeof(prefix), "%06d-", lamp);
-    fs::path f = file_for("content/items", prefix);
-    std::string text = read_file(f);
-    char was[64];
-    for (const char *key : {"x", "y"}) {
-        int value = std::string(key) == "x" ? from % MAPX : from / MAPX;
-        snprintf(was, sizeof(was), "%-19s = %d\n", key, value);
-        size_t at = text.find(was);
-        REQUIRE(at != std::string::npos);
-        text.replace(at, strlen(was), std::string(key) + " = 10\n");
-    }
-    write_file(f, text);
-    REQUIRE(load() == 0);
-
-    with_world([&] {
-        CHECK(v(world.map[to].it) == (unsigned int)lamp);
-        /* item lights and daylight are recomputed from the new state */
-        CHECK(v(world.map[to].light) > to_light);
-        CHECK(v(world.map[from].light) < from_light);
-    });
 }
 
 TEST_SUITE_END();

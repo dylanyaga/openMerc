@@ -19,6 +19,7 @@
 #include <time.h>
 
 #include "core/server.h"
+#include "fixture.h"
 #include "app/game.h"
 #include "app/profiler.h"
 #include "game/npc/driver.h"
@@ -84,7 +85,7 @@ TEST_CASE("tick counters: the speed table column cycles 0..19, characters are wo
 
 TEST_CASE("map: taking the lights away and putting them back are timed as their own profiler tasks")
 {
-    OpenWorld w;
+    BlankWorld w;
     ensure_see_map();
     const int litan = 1352;
     stand(litan, 500, 500);

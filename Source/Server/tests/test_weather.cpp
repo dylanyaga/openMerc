@@ -28,6 +28,7 @@
 #include "game/world/weather.h"
 #include "app/game.h"
 #include "core/server.h"
+#include "fixture.h"
 #include "net/connection.h"
 #include "game/commands/commands.h"
 #include "characterize.h"
@@ -161,7 +162,7 @@ TEST_CASE("weather: a god's weather starts now and the version moves with each w
 
 TEST_CASE("weather: a zone has the stronger of its own effect and the weather's")
 {
-    OpenWorld w;
+    BlankWorld w;
     Zone z;
 
     z.id = 9;
@@ -182,7 +183,7 @@ TEST_CASE("weather: a zone has the stronger of its own effect and the weather's"
 
 TEST_CASE("weather: rain from the weather wets the ground like a zone's own rain")
 {
-    OpenWorld w;
+    BlankWorld w;
     Zone z;
 
     z.id = 9;
@@ -204,7 +205,7 @@ TEST_CASE("weather: rain from the weather wets the ground like a zone's own rain
 
 TEST_CASE("weather: the weather is saved with the world and comes back")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestDb t;
     Weather a;
     WeatherTable table(a);
@@ -299,7 +300,7 @@ TEST_CASE("weather: the wind is harder under a storm")
 
 TEST_CASE("weather: #weather as a god sets a zone's weather")
 {
-    OpenWorld w;
+    BlankWorld w;
     const int litan = 1352;
     Listener ear(MAXPLAYER - 1);
     ear.attach(litan);

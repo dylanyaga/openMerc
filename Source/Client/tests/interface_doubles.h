@@ -19,18 +19,21 @@
 #ifndef OPENMERC_INTERFACE_DOUBLES_H
 #define OPENMERC_INTERFACE_DOUBLES_H
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
 
+#include "doctest.h"
 #include "core/compat.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "Common/packet.h"
 #include "Common/protocol_codes.h"
 #include "Common/envelope.h"
+#include "net/commands.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
 #include "platform/sound.h"
@@ -44,7 +47,6 @@
 #include "game/panel.h"
 #include "app/app.h"
 #include "app/client_root.h"
-#include "Common/legacy_codes.h"
 
 namespace {
 
@@ -80,6 +82,53 @@ struct RecRenderer : NullRenderer {
     {
         sprites.push_back({nr, x, y, effect});
     }
+    struct Styled {
+        int x, y, next;
+        std::string text;
+        TextStyle style;
+    };
+    std::vector<Styled> styled; /* styled_text, put together again from its glyphs */
+    void styled_char(int x, int y, int, int c, const TextStyle &style) override
+    {
+        if (styled.empty() || styled.back().y != y || styled.back().next != x) {
+            styled.push_back({x, y, x, "", style});
+        }
+        styled.back().text += (char)c;
+        styled.back().next = x + 6 * style.scale;
+    }
+    std::vector<std::vector<int>> bars, boxes; /* showbar, showbox: x, y, w, h, colour */
+    void showbar(int x, int y, int w, int h, color_t col) override
+    {
+        bars.push_back({x, y, w, h, (int)col});
+    }
+    void showbox(int x, int y, int w, int h, color_t col) override
+    {
+        boxes.push_back({x, y, w, h, (int)col});
+    }
+    std::vector<std::vector<int>> portraits; /* copyspritex_scaled: sprite, x, y, scale */
+    void copyspritex_scaled(int nr, int x, int y, int, int scale) override
+    {
+        portraits.push_back({nr, x, y, scale});
+    }
+    void forget()
+    {
+        static_cast<RecRenderer &>(*this) = RecRenderer();
+    }
+    /* the text is somewhere on the screen, in either kind of writing */
+    bool shows(const std::string &text) const
+    {
+        for (const std::string &t : texts) {
+            if (t.substr(t.find(' ') + 1) == text) {
+                return true;
+            }
+        }
+        for (const Styled &t : styled) {
+            if (t.text == text) {
+                return true;
+            }
+        }
+        return false;
+    }
     bool filled_with(int col) const
     {
         for (const auto &f : fills) {
@@ -113,99 +162,106 @@ struct WithRenderer : RecRenderer {
     }
 };
 
-/* a framed message as the 16-byte packet it replaced (the commands' tests
-   read what the client asked for, whatever the wire form); other bytes stay */
-inline std::vector<unsigned char> legacy_form(const unsigned char *b, int len)
+/* a message the client sent, decoded; the frame's header is checked too */
+inline merc_Envelope opened(const std::vector<unsigned char> &frame)
 {
-    std::vector<unsigned char> out(b, b + len);
-    merc_Envelope e;
+    merc_Envelope e = merc_Envelope_init_zero;
 
-    if (len < (int)ENVELOPE_HEADER || b[0] != CL_PROTO ||
-        !envelope_decode(b + ENVELOPE_HEADER, len - ENVELOPE_HEADER, e)) {
-        return out;
-    }
-    out.assign(16, 0);
-    auto at = [&](int code, uint32_t x, uint32_t y) {
-        out[0] = (unsigned char)code;
-        put_u16(out.data() + 1, (short)x);
-        put_u32(out.data() + 3, y);
-    };
-    auto one = [&](int code, uint32_t v) {
-        out[0] = (unsigned char)code;
-        put_u32(out.data() + 1, v);
-    };
-    switch (e.which_body) {
-    case merc_Envelope_move_tag:
-        at(CL_CMD_MOVE, e.body.move.x, e.body.move.y);
-        break;
-    case merc_Envelope_pickup_tag:
-        at(CL_CMD_PICKUP, e.body.pickup.x, e.body.pickup.y);
-        break;
-    case merc_Envelope_drop_tag:
-        at(CL_CMD_DROP, e.body.drop.x, e.body.drop.y);
-        break;
-    case merc_Envelope_use_tag:
-        at(CL_CMD_USE, e.body.use.x, e.body.use.y);
-        break;
-    case merc_Envelope_turn_tag:
-        at(CL_CMD_TURN, e.body.turn.x, e.body.turn.y);
-        break;
-    case merc_Envelope_look_item_tag:
-        at(CL_CMD_LOOK_ITEM, e.body.look_item.x, e.body.look_item.y);
-        break;
-    case merc_Envelope_attack_tag:
-        one(CL_CMD_ATTACK, e.body.attack.cn);
-        break;
-    case merc_Envelope_give_tag:
-        one(CL_CMD_GIVE, e.body.give.cn);
-        break;
-    case merc_Envelope_look_tag:
-        one(CL_CMD_LOOK, e.body.look.cn | (e.body.look.depot ? 0x8000 : 0));
-        break;
-    case merc_Envelope_auto_look_tag:
-        one(CL_CMD_AUTOLOOK, e.body.auto_look.cn | (e.body.auto_look.depot ? 0x8000 : 0));
-        break;
-    case merc_Envelope_inv_tag:
-        out[0] = CL_CMD_INV;
-        put_u32(out.data() + 1, e.body.inv.action);
-        put_u32(out.data() + 5, e.body.inv.slot);
-        put_u32(out.data() + 9, e.body.inv.cn);
-        break;
-    case merc_Envelope_inv_look_tag:
-        at(CL_CMD_INV_LOOK, e.body.inv_look.slot, 0);
-        break;
-    case merc_Envelope_shop_tag:
-        at(CL_CMD_SHOP, e.body.shop.cn | (e.body.shop.depot ? 0x8000 : 0), e.body.shop.slot);
-        break;
-    case merc_Envelope_stat_tag:
-        at(CL_CMD_STAT, e.body.stat.which, e.body.stat.times);
-        break;
-    case merc_Envelope_skill_tag:
-        out[0] = CL_CMD_SKILL;
-        put_u32(out.data() + 1, e.body.skill.skill);
-        put_u32(out.data() + 5, e.body.skill.cn);
-        break;
-    case merc_Envelope_mode_tag:
-        at(CL_CMD_MODE, e.body.mode.speed, 0);
-        break;
-    case merc_Envelope_reset_tag:
-        at(CL_CMD_RESET, 0, 0);
-        break;
-    case merc_Envelope_exit_tag:
-        one(CL_CMD_EXIT, 0);
-        break;
-    case merc_Envelope_tick_reply_tag:
-        one(CL_CMD_CTICK, e.body.tick_reply.ticker);
-        break;
-    default:
-        return std::vector<unsigned char>(b, b + len);
-    }
-    return out;
+    REQUIRE(frame.size() > ENVELOPE_HEADER);
+    CHECK(frame[0] == CL_PROTO);
+    CHECK(envelope_frame_size(frame.data(), (int)frame.size()) == (int)frame.size());
+    REQUIRE(envelope_decode(frame.data() + ENVELOPE_HEADER, frame.size() - ENVELOPE_HEADER, e));
+    return e;
 }
 
+/* what a message asks for, in words: "move 1010,2017" */
+inline std::string in_words(const merc_Envelope &e)
+{
+    auto numbers = [](std::initializer_list<unsigned> list) {
+        std::string all;
+        for (unsigned n : list) {
+            all += (all.empty() ? "" : ",") + std::to_string(n);
+        }
+        return all;
+    };
+    auto who = [](unsigned cn, bool depot) {
+        return (depot ? "depot of " : "") + std::to_string(cn);
+    };
+    const auto &b = e.body;
+
+    switch (e.which_body) {
+    case merc_Envelope_move_tag:
+        return "move " + numbers({b.move.x, b.move.y});
+    case merc_Envelope_turn_tag:
+        return "turn " + numbers({b.turn.x, b.turn.y});
+    case merc_Envelope_pickup_tag:
+        return "take " + numbers({b.pickup.x, b.pickup.y});
+    case merc_Envelope_drop_tag:
+        return "drop " + numbers({b.drop.x, b.drop.y});
+    case merc_Envelope_use_tag:
+        return "use " + numbers({b.use.x, b.use.y});
+    case merc_Envelope_look_item_tag:
+        return "look at " + numbers({b.look_item.x, b.look_item.y});
+    case merc_Envelope_attack_tag:
+        return "attack " + numbers({b.attack.cn});
+    case merc_Envelope_give_tag:
+        return "give " + numbers({b.give.cn});
+    case merc_Envelope_look_tag:
+        return "look " + who(b.look.cn, b.look.depot);
+    case merc_Envelope_auto_look_tag:
+        return "ask the name of " + who(b.auto_look.cn, b.auto_look.depot);
+    case merc_Envelope_shop_tag:
+        return "shop " + who(b.shop.cn, b.shop.depot) + " slot " + numbers({b.shop.slot});
+    case merc_Envelope_inv_look_tag:
+        return "look in slot " + numbers({b.inv_look.slot});
+    case merc_Envelope_inv_tag: {
+        const std::string rest = numbers({b.inv.slot}) + " for " + numbers({b.inv.cn});
+        switch ((InvAction)b.inv.action) {
+        case InvAction::BackpackUse:
+            return "use slot " + rest;
+        case InvAction::BackpackSwap:
+            return "swap slot " + rest;
+        case InvAction::WornUse:
+            return "use worn " + rest;
+        case InvAction::WornSwap:
+            return "swap worn " + rest;
+        case InvAction::WornLook:
+            return "look at worn " + rest;
+        case InvAction::TakeMoney:
+            return "take money " + numbers({b.inv.slot});
+        }
+        break;
+    }
+    case merc_Envelope_stat_tag:
+        return "raise " + numbers({b.stat.which}) + " x " + numbers({b.stat.times});
+    case merc_Envelope_skill_tag:
+        return "skill " + numbers({b.skill.skill}) + " on " + numbers({b.skill.cn});
+    case merc_Envelope_mode_tag:
+        return "speed " + numbers({b.mode.speed});
+    case merc_Envelope_reset_tag:
+        return "stop";
+    case merc_Envelope_exit_tag:
+        return "leave";
+    case merc_Envelope_tick_reply_tag:
+        return "tick " + numbers({b.tick_reply.ticker});
+    case merc_Envelope_say_tag:
+        return std::string("say ") + b.say.text;
+    case merc_Envelope_user_data_tag:
+        return std::string("I am ") + b.user_data.name + ": " + b.user_data.description;
+    default:
+        break;
+    }
+    return "message " + std::to_string(e.which_body);
+}
+
+/* the connection while it lives: keeps what the client sends, hands out what the test has the server say */
 struct WithSocket final : Socket {
-    std::vector<std::vector<unsigned char>> raw;  /* the bytes as sent */
-    std::vector<std::vector<unsigned char>> sent; /* each send, a framed command as its 16-byte form */
+    std::vector<std::vector<unsigned char>> raw; /* the bytes as sent */
+    std::string inbound;                         /* what recv hands out, in order */
+    size_t inbound_at = 0;
+    bool closes = false; /* the server closes the connection after inbound */
+    bool reached = true; /* connect finds the server */
+    int close_count = 0;
     WithSocket()
     {
         app().socket = this;
@@ -213,6 +269,27 @@ struct WithSocket final : Socket {
     ~WithSocket() override
     {
         app().socket = nullptr;
+    }
+    /* the messages sent since the last call */
+    std::vector<merc_Envelope> messages()
+    {
+        std::vector<merc_Envelope> all;
+
+        for (const auto &frame : raw) {
+            all.push_back(opened(frame));
+        }
+        raw.clear();
+        return all;
+    }
+    /* the same in words, one a line; "" for none */
+    std::string sent()
+    {
+        std::string all;
+
+        for (const merc_Envelope &e : messages()) {
+            all += (all.empty() ? "" : "\n") + in_words(e);
+        }
+        return all;
     }
     int init(void) override
     {
@@ -230,18 +307,24 @@ struct WithSocket final : Socket {
     }
     int connect(uint32_t, int) override
     {
-        return 0;
+        return reached ? 0 : -1;
     }
     int send(const void *buf, int len) override
     {
         const unsigned char *b = (const unsigned char *)buf;
         raw.emplace_back(b, b + len);
-        sent.push_back(legacy_form(b, len));
         return len;
     }
-    int recv(void *, int) override
+    int recv(void *buf, int len) override
     {
-        return again;
+        if (inbound_at >= inbound.size()) {
+            return closes ? 0 : again;
+        }
+        const size_t n = std::min((size_t)len, inbound.size() - inbound_at);
+
+        memcpy(buf, inbound.data() + inbound_at, n);
+        inbound_at += n;
+        return (int)n;
     }
     int last_error(void) override
     {
@@ -250,7 +333,9 @@ struct WithSocket final : Socket {
     void set_nonblocking(void) override
     {}
     void close(void) override
-    {}
+    {
+        close_count++;
+    }
 };
 
 struct WithSound final : Sound {

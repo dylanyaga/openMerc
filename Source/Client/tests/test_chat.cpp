@@ -58,16 +58,13 @@ struct ChatScene {
     /* what was said since the last call, "(nothing)" for nothing */
     std::string said()
     {
-        merc_Envelope e;
-        std::string text = "(nothing)";
+        const std::string sent = net.sent();
 
-        for (const auto &b : net.raw) {
-            REQUIRE(envelope_decode(b.data() + ENVELOPE_HEADER, b.size() - ENVELOPE_HEADER, e));
-            REQUIRE(e.which_body == merc_Envelope_say_tag);
-            text = e.body.say.text;
+        if (sent.empty()) {
+            return "(nothing)";
         }
-        net.raw.clear();
-        return text;
+        REQUIRE(sent.starts_with("say "));
+        return sent.substr(4);
     }
     void say(const char *text)
     {
@@ -199,6 +196,7 @@ TEST_CASE("chat line: Tab offers nothing for no word or an unknown one, Backspac
     ChatScene s;
 
     s.say("#weather");
+    CHECK(s.said() == "#weather");
     s.chat.open();
     s.keys({VK_TAB}); /* no word before the caret */
     CHECK(s.line() == "|");

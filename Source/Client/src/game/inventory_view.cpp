@@ -13,8 +13,6 @@
 
 #include "core/compat.h"
 #include "app/app.h"
-#include <stdio.h>
-#include <string.h>
 #include "core/common.h"
 #include "core/client.h"
 #include "gfx/render.h"
@@ -25,29 +23,26 @@
 
 static void draw_inventory(void)
 {
-    int n;
-    // inventory
-    for (n = 0; n < client().layout.inv_cols * client().layout.inv_rows; n++) {
-        if (client().world.pl.item[n + client().screen.inv_pos]) {
-            if (client().input.hightlight == HL_BACKPACK &&
-                client().input.hightlight_sub == n + (signed)client().screen.inv_pos) {
-                app().renderer->copyspritex(client().world.pl.item[n + client().screen.inv_pos],
-                                            PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
-                                            PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 16);
-            } else {
-                app().renderer->copyspritex(client().world.pl.item[n + client().screen.inv_pos],
-                                            PX(UI_INV, 1 + (n % client().layout.inv_cols) * 35),
-                                            PY(UI_INV, 2 + (n / client().layout.inv_cols) * 35), 0);
-            }
+    const Layout &l = client().layout;
+    const InputState &in = client().input;
+    const int shown = l.inv_cols * l.inv_rows, first = (int)client().screen.inv_pos;
+
+    for (int n = 0; n < shown && first + n < UI_INV_SLOTS; n++) {
+        const int slot = first + n;
+        const bool lit = in.hightlight == HL_BACKPACK && in.hightlight_sub == slot;
+
+        if (client().world.pl.item[slot]) {
+            app().renderer->copyspritex(client().world.pl.item[slot], PX(UI_INV, 1 + n % l.inv_cols * UI_SLOT),
+                                        PY(UI_INV, 2 + n / l.inv_cols * UI_SLOT), lit ? 16 : 0);
         }
     }
 
-    if (client().layout.inv_cols * client().layout.inv_rows < UI_INV_SLOTS) {
-        app().renderer->showbar(
-                PX(UI_INV, client().layout.inv_cols * 35 + 1),
-                PY(UI_INV, 36 + (client().screen.inv_pos * (client().layout.inv_rows * 35 - 81)) /
-                                           (UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)),
-                11, 11, COL_GREEN);
+    /* where the list stands: a slider between the two arrows (a window of one or two rows has no room for it) */
+    const int track = l.inv_rows * UI_SLOT - 81;
+
+    if (shown < UI_INV_SLOTS && track > 0) {
+        app().renderer->showbar(PX(UI_INV, l.inv_cols * UI_SLOT + 1),
+                                PY(UI_INV, 36 + first * track / (UI_INV_SLOTS - shown)), 11, 11, COL_GREEN);
     }
 }
 

@@ -24,7 +24,6 @@
 #include "game/windows.h"
 #include "app/window_store.h"
 #include <unistd.h>
-#include "Common/legacy_codes.h"
 
 /* the pieces of the client these panels use but the test build leaves out */
 void Renderer::xputtext(int x, int y, int font, const char *format, ...)
@@ -609,16 +608,16 @@ struct PurseScene {
         client().input.selected_char = 0;
         client().purse.key(27); /* closed, whatever an earlier case left */
     }
-    /* the amount the last take asked for, -1 = nothing was sent */
+    /* the amount asked for since the last call, -1 = nothing was sent */
     int taken()
     {
-        if (net.sent.empty()) {
+        const std::string sent = net.sent(), take = "take money ";
+
+        if (sent.empty()) {
             return -1;
         }
-        const std::vector<unsigned char> &b = net.sent.back();
-        REQUIRE(b[0] == CL_CMD_INV);
-        CHECK(get_u32(b.data() + 1) == (unsigned)InvAction::TakeMoney);
-        return (int)get_u32(b.data() + 5);
+        REQUIRE(sent.starts_with(take));
+        return std::stoi(sent.substr(take.size()));
     }
 };
 } // namespace
@@ -721,12 +720,10 @@ TEST_CASE("purse: typed amounts never exceed the purse, and Take needs something
     client().purse.character('9');
     client().purse.character('9');
     client().purse.character('9');
-    s.net.sent.clear();
     client().purse.character(13);
     CHECK(s.taken() == 25050);
     /* nothing typed: nothing is taken and the window stays */
     client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
-    s.net.sent.clear();
     client().purse.character(13);
     CHECK(s.taken() == -1);
     CHECK(client().purse.active());
@@ -1063,15 +1060,6 @@ TEST_CASE("panels: an open window is the modal panel and takes keys, characters 
 TEST_CASE("commands: the world actions go out as framed messages")
 {
     PurseScene s(0);
-    auto decode = [&](size_t n, merc_Envelope &e) {
-        REQUIRE(s.net.raw.size() > n);
-        const std::vector<unsigned char> &b = s.net.raw[n];
-        REQUIRE(b.size() > ENVELOPE_HEADER);
-        CHECK(b[0] == CL_PROTO);
-        CHECK(envelope_frame_size(b.data(), (int)b.size()) == (int)b.size());
-        REQUIRE(envelope_decode(b.data() + ENVELOPE_HEADER, b.size() - ENVELOPE_HEADER, e));
-    };
-    merc_Envelope e;
 
     client().commands.move(1010, 2017);
     client().commands.pickup(3, 4);
@@ -1082,36 +1070,21 @@ TEST_CASE("commands: the world actions go out as framed messages")
     client().commands.exit_game();
     client().commands.ctick(4800);
     client().commands.say("Hello, there!");
-    REQUIRE(s.net.raw.size() == 9);
-
-    decode(0, e);
-    CHECK(e.which_body == merc_Envelope_move_tag);
-    CHECK(e.body.move.x == 1010);
-    CHECK(e.body.move.y == 2017);
-    decode(1, e);
-    CHECK(e.which_body == merc_Envelope_pickup_tag);
-    decode(2, e);
-    CHECK(e.which_body == merc_Envelope_look_tag);
-    CHECK(e.body.look.cn == 5);
-    CHECK(e.body.look.depot);
-    decode(3, e);
-    CHECK(e.which_body == merc_Envelope_auto_look_tag);
-    CHECK(e.body.auto_look.cn == 77);
-    CHECK(!e.body.auto_look.depot);
-    decode(4, e);
-    CHECK(e.which_body == merc_Envelope_attack_tag);
-    CHECK(e.body.attack.cn == 1344);
-    decode(5, e);
-    CHECK(e.which_body == merc_Envelope_mode_tag);
-    CHECK(e.body.mode.speed == 2);
-    decode(6, e);
-    CHECK(e.which_body == merc_Envelope_exit_tag);
-    decode(7, e);
-    CHECK(e.which_body == merc_Envelope_tick_reply_tag);
-    CHECK(e.body.tick_reply.ticker == 4800);
-    decode(8, e);
-    CHECK(e.which_body == merc_Envelope_say_tag);
-    CHECK(std::string(e.body.say.text) == "Hello, there!");
+    client().commands.reset();
+    client().commands.shop(0x8009, 70);
+    client().commands.give(5);
+    CHECK(s.net.sent() == "move 1010,2017\n"
+                          "take 3,4\n"
+                          "look depot of 5\n"
+                          "ask the name of 77\n"
+                          "attack 1344\n"
+                          "speed 2\n"
+                          "leave\n"
+                          "tick 4800\n"
+                          "say Hello, there!\n"
+                          "stop\n"
+                          "shop depot of 9 slot 70\n"
+                          "give 5");
 }
 
 TEST_CASE("buttons: the toggles and the user buttons")
@@ -1128,29 +1101,22 @@ TEST_CASE("buttons: the toggles and the user buttons")
     button_command(7); /* nothing */
     button_command(99);
     CHECK(int(pd.show_proz) == 1 - h);
+    CHECK(s.net.sent() == "");
     /* the modes go to the server */
-    s.net.sent.clear();
     button_command(0);
     button_command(1);
     button_command(2);
-    REQUIRE(s.net.sent.size() == 3);
-    CHECK(s.net.sent[0][0] == CL_CMD_MODE);
-    CHECK(get_u32(s.net.sent[0].data() + 1) == 2);
-    CHECK(get_u32(s.net.sent[1].data() + 1) == 1);
-    CHECK(get_u32(s.net.sent[2].data() + 1) == 0);
+    CHECK(s.net.sent() == "speed 2\nspeed 1\nspeed 0");
     /* a user button: unassigned says so, a right click assigns the last right-clicked skill, again clears it */
     pd.xbutton[2].skill_nr = -1;
-    s.net.sent.clear();
     button_command(18);
-    CHECK(s.net.sent.empty());
+    CHECK(s.net.sent() == "");
     client().input.last_skill = 7;
     button_help(18);
     CHECK(int(pd.xbutton[2].skill_nr) == 7);
     CHECK(std::string(pd.xbutton[2].name) == "Lock-Pi"); /* seven letters of Lock-Picking */
     button_command(18);
-    REQUIRE(s.net.sent.size() == 1);
-    CHECK(s.net.sent[0][0] == CL_CMD_SKILL);
-    CHECK(get_u32(s.net.sent[0].data() + 1) == 7);
+    CHECK(s.net.sent() == "skill 7 on 0");
     button_help(18);
     CHECK(int(pd.xbutton[2].skill_nr) == -1);
     CHECK(std::string(pd.xbutton[2].name) == "-");
@@ -1220,7 +1186,7 @@ TEST_CASE("skills: a click on the drawn arrows scrolls the list, to its ends and
     CHECK((int)client().screen.skill_pos == last);
     down();
     CHECK((int)client().screen.skill_pos == last);
-    CHECK(t.s.net.sent.empty()); /* and no skill was used or raised */
+    CHECK(t.s.net.sent() == ""); /* and no skill was used or raised */
 
     ui_fit_skills(ScrollScene::rows, 2); /* everything fits: there is no bar */
     client().screen.skill_pos = 0;
@@ -1244,7 +1210,7 @@ TEST_CASE("backpack: a click on the arrows scrolls it by a row, to its ends and 
     client().screen.inv_pos = UI_INV_SLOTS - 16;
     t.click(x, down);
     CHECK(client().screen.inv_pos == UI_INV_SLOTS - 16);
-    CHECK(t.s.net.sent.empty());
+    CHECK(t.s.net.sent() == "");
 }
 
 TEST_CASE("shop: a click on the grid's cells past the 62 slots does nothing")
@@ -1255,23 +1221,21 @@ TEST_CASE("shop: a click on the grid's cells past the 62 slots does nothing")
     client().world.shop.nr = 9;
     memset(client().world.shop.item, 0, sizeof(client().world.shop.item));
     auto click = [&](int tx, int ty, int state) {
-        s.net.sent.clear();
         client().input.hightlight = 0;
         return mouse_shop(p.x + tx * 35 + 5, p.y + 1 + ty * 35 + 5, state);
     };
     CHECK(click(5, 7, MS_LB_UP) == 1); /* slot 61: the last one */
-    REQUIRE(s.net.sent.size() == 1);
-    CHECK(get_u32(s.net.sent[0].data() + 3) == 61);
+    CHECK(s.net.sent() == "shop 9 slot 61");
     CHECK(client().input.hightlight == HL_SHOP);
     CHECK(click(6, 7, MS_LB_UP) == 1); /* 62 and 63 do not exist */
-    CHECK(s.net.sent.empty());
+    CHECK(s.net.sent() == "");
     CHECK(client().input.hightlight == 0);
     CHECK(click(7, 7, MS_RB_UP) == 1);
-    CHECK(s.net.sent.empty());
+    CHECK(s.net.sent() == "");
     CHECK(click(0, 8, MS_LB_UP) == 1); /* the row below the grid */
-    CHECK(s.net.sent.empty());
+    CHECK(s.net.sent() == "");
     CHECK(click(3, 8, MS_RB_UP) == 1);
-    CHECK(s.net.sent.empty());
+    CHECK(s.net.sent() == "");
     client().world.show_shop = 0;
 }
 

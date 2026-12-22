@@ -31,7 +31,7 @@
 #include "Common/challenge.h"
 #include "Common/packet.h"
 #include "platform/platform.h"
-#include "platform/socket.h"
+#include "interface_doubles.h"
 #include "platform/sound.h"
 #include "net/server_packets.h"
 #include "platform/system.h"
@@ -39,7 +39,6 @@
 #include "app/client_root.h"
 #include "Common/envelope.h"
 #include "net/connection.h"
-#include "Common/legacy_codes.h"
 
 int sv_cmd(unsigned char *buf);
 
@@ -97,74 +96,6 @@ struct Packet {
     explicit Packet(int kind)
     {
         b[0] = (unsigned char)kind;
-    }
-};
-
-/* the connection while it lives: records the first 16-byte packets sent */
-struct TestSocket final : Socket {
-    unsigned char sent[4][16] = {}; /* what the client sends back, in order (16-byte sends) */
-    int sent_count = 0;
-    std::string everything; /* every byte sent, whatever the sends' sizes */
-    std::string inbound;    /* what recv hands out, in order */
-    size_t inbound_at = 0;
-    bool closes = false; /* the server closes the connection after inbound */
-    bool reached = true; /* connect finds the server */
-    int close_count = 0;
-
-    TestSocket()
-    {
-        app().socket = this;
-    }
-    ~TestSocket() override
-    {
-        app().socket = nullptr;
-    }
-    int init(void) override
-    {
-        return 0;
-    }
-    int parse_ip(const char *, uint32_t *addr) override
-    {
-        *addr = 0;
-        return 0;
-    }
-    int lookup(const char *, uint32_t *addr) override
-    {
-        *addr = 0;
-        return 0;
-    }
-    int connect(uint32_t, int) override
-    {
-        return reached ? 0 : -1;
-    }
-    int send(const void *buf, int len) override
-    {
-        everything.append((const char *)buf, len);
-        if (sent_count < 4 && len == 16) {
-            memcpy(sent[sent_count], buf, 16);
-        }
-        sent_count++;
-        return len;
-    }
-    int recv(void *buf, int len) override
-    {
-        if (inbound_at >= inbound.size()) {
-            return closes ? 0 : again;
-        }
-        int n = (int)std::min<size_t>(len, inbound.size() - inbound_at);
-        memcpy(buf, inbound.data() + inbound_at, n);
-        inbound_at += n;
-        return n;
-    }
-    void set_nonblocking(void) override
-    {}
-    void close(void) override
-    {
-        close_count++;
-    }
-    int last_error(void) override
-    {
-        return 0;
     }
 };
 
@@ -259,16 +190,14 @@ TEST_CASE("protocol: login, a Challenge is answered and shows the message of the
     e.which_body = merc_Envelope_challenge_tag;
     e.body.challenge.challenge = 0x12345678;
     memset(e.body.challenge.motd, 'a', 120);
-    TestSocket net;
+    WithSocket net;
     TestSystem sys;
     CHECK(client().net.login_message(e) == 0);
 
     CHECK(last_motd() == std::string(120, 'a'));
-    REQUIRE(net.everything.size() > ENVELOPE_HEADER);
-    CHECK((unsigned char)net.everything[0] == CL_PROTO);
-    merc_Envelope answer;
-    REQUIRE(envelope_decode((const unsigned char *)net.everything.data() + ENVELOPE_HEADER,
-                            net.everything.size() - ENVELOPE_HEADER, answer));
+    const std::vector<merc_Envelope> sent = net.messages();
+    REQUIRE(sent.size() == 1);
+    const merc_Envelope &answer = sent[0];
     CHECK(answer.which_body == merc_Envelope_challenge_answer_tag);
     CHECK(answer.body.challenge_answer.answer == xcrypt(0x12345678));
 
@@ -367,7 +296,7 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
 {
     TempDir t;
     TestSystem sys;
-    TestSocket net;
+    WithSocket net;
     merc_Envelope challenge = merc_Envelope_init_zero;
     challenge.which_body = merc_Envelope_challenge_tag;
     challenge.body.challenge.challenge = 777;
@@ -385,12 +314,9 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     Connection::connect_thread(nullptr);
 
     /* a Hello, then the answer to the challenge */
-    const unsigned char *p = (const unsigned char *)net.everything.data();
-    size_t have = net.everything.size();
-    int size = envelope_frame_size(p, have);
-    REQUIRE(size > 0);
-    merc_Envelope hello;
-    REQUIRE(envelope_decode(p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, hello));
+    std::vector<merc_Envelope> sent = net.messages();
+    REQUIRE(sent.size() == 2);
+    const merc_Envelope hello = sent[0], answer = sent[1];
     CHECK(hello.which_body == merc_Envelope_hello_tag);
     CHECK(hello.body.hello.protocol_version == (unsigned)merc_Protocol_PROTOCOL_VERSION);
     CHECK(hello.body.hello.client_build == VERSION);
@@ -402,9 +328,7 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     CHECK(std::string(hello.body.hello.password) == "secret");
     CHECK(hello.body.hello.unique_id == 0);
 
-    merc_Envelope answer;
-    REQUIRE(have > (size_t)size + ENVELOPE_HEADER);
-    REQUIRE(envelope_decode(p + size + ENVELOPE_HEADER, have - size - ENVELOPE_HEADER, answer));
+    REQUIRE(answer.which_body == merc_Envelope_challenge_answer_tag);
     CHECK(answer.body.challenge_answer.answer == xcrypt(777));
     CHECK(client().net.status == 1);
     CHECK(last_motd() == "Live long!");
@@ -412,17 +336,16 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     /* no old character: a new one is asked for */
     client().net = Connection{};
     client().settings.okey.usnr = 0;
-    net.everything.clear();
     net.inbound = framed(ok);
     net.inbound_at = 0;
     Connection::connect_thread(nullptr);
-    REQUIRE(envelope_decode((const unsigned char *)net.everything.data() + ENVELOPE_HEADER,
-                            net.everything.size() - ENVELOPE_HEADER, hello));
-    CHECK(hello.body.hello.new_character == true);
+    sent = net.messages();
+    REQUIRE(sent.size() == 1);
+    REQUIRE(sent[0].which_body == merc_Envelope_hello_tag);
+    CHECK(sent[0].body.hello.new_character == true);
 
     /* a server that closes the connection or sends something else ends the login at once */
     client().net = Connection{};
-    net.everything.clear();
     net.inbound = "not a message at all";
     net.inbound_at = 0;
     Connection::connect_thread(nullptr);
@@ -1365,7 +1288,7 @@ std::string plain_tick(const std::string &messages)
 
 TEST_CASE("connection: when the server closes, its last tick is applied, then the player is told once and may leave")
 {
-    TestSocket net;
+    WithSocket net;
     client().net = Connection{};
     client().logout = Logout{};
     client().world.pl.citem = 0;
@@ -1389,15 +1312,15 @@ TEST_CASE("connection: when the server closes, its last tick is applied, then th
     CHECK(said() == "0  \n0 The server has closed the connection. Press F12 or the Exit button to leave.\n");
     CHECK(client().logout.do_exit == 1); /* the next exit click quits */
 
-    net.everything.clear(); /* nothing is written to a connection that is gone: the error would end the program */
+    CHECK(net.sent() == ""); /* nothing is written to a connection that is gone: the error would end the program */
     client().net.post(hand);
-    CHECK(net.everything == "");
+    CHECK(net.sent() == "");
     client().logout = Logout{};
 }
 
 TEST_CASE("connection: a session the server ended with its reason gets no second message when it closes")
 {
-    TestSocket net;
+    WithSocket net;
     client().net = Connection{};
     client().logout = Logout{};
     client().logout.do_exit = 1;
@@ -1411,7 +1334,7 @@ TEST_CASE("connection: a session the server ended with its reason gets no second
 
 TEST_CASE("connection: a quiet server is not a closed one")
 {
-    TestSocket net;
+    WithSocket net;
     client().net = Connection{};
     client().logout = Logout{};
     client().net.receive();
@@ -1429,7 +1352,7 @@ TEST_CASE("connection: a login that fails closes its socket and lets Start be pr
 {
     TempDir t;
     TestSystem sys;
-    TestSocket net;
+    WithSocket net;
     snprintf(app().server.host, sizeof(app().server.host), "127.0.0.1");
 
     client().net = Connection{};
@@ -1437,7 +1360,7 @@ TEST_CASE("connection: a login that fails closes its socket and lets Start be pr
     Connection::connect_thread(nullptr);
     CHECK(last_status() == "STATUS: ERROR: Could not establish connection");
     CHECK(net.close_count == 1);
-    CHECK(net.everything == ""); /* no Hello to nobody */
+    CHECK(net.sent() == ""); /* no Hello to nobody */
     CHECK(client().net.status == 0);
 
     net.reached = true; /* the server is there now but closes before it answers */

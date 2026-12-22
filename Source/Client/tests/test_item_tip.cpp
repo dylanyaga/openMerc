@@ -58,15 +58,11 @@ struct TipScene {
     {
         std::vector<merc_Describe> out;
 
-        for (const auto &raw : net.raw) {
-            merc_Envelope e;
-            if (envelope_decode(raw.data() + ENVELOPE_HEADER, raw.size() - ENVELOPE_HEADER, e) &&
-                e.which_body == merc_Envelope_describe_tag) {
+        for (const merc_Envelope &e : net.messages()) {
+            if (e.which_body == merc_Envelope_describe_tag) {
                 out.push_back(e.body.describe);
             }
         }
-        net.raw.clear();
-        net.sent.clear();
         return out;
     }
 };

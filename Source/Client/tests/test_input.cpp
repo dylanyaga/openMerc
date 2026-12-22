@@ -16,8 +16,7 @@
  * it, on a zoomed world, and beside everything.
  */
 #include "doctest.h"
-#include "interface_doubles.h"
-#include "null_platform.h"
+#include "game_scene.h"
 
 #include <cmath>
 #include <cstdint>
@@ -32,153 +31,13 @@
 
 namespace {
 
-struct HeldPlatform : NullPlatform {
-    int held = 0; /* one VK_ code */
-    int key_down(int vk) override
-    {
-        return vk == held;
-    }
-};
-
-/* an empty world whose tile (x, y) of the window lies at (100 + x, 200 + y) of the map, the default windows */
-struct ClickScene {
-    WithRenderer rr;
-    WithSocket net;
-    WithSound sound;
-    HeldPlatform keys;
-    Platform *old = app().platform;
-    cmap *tiles;
-
-    ClickScene()
-    {
-        static cmap map[TILEX * TILEY];
-
-        tiles = map;
-        app().platform = &keys;
-        app().init_done = 1;
-        client().settings = Settings{};
-        client().world = WorldCopy{};
-        client().chat = Chat{};
-        client().screen = ScreenState{};
-        client().input = InputState{};
-        client().purse.key(VK_ESCAPE);
-        client().autowalk.mouse(-1, -1, MS_MOVE);
-        for (int n = 0; n < TILEX * TILEY; n++) {
-            map[n] = cmap{};
-            map[n].x = (unsigned short)(100 + n % TILEX);
-            map[n].y = (unsigned short)(200 + n / TILEX);
-        }
-        client().world.map = map;
-        modern();
-    }
-    ~ClickScene()
-    {
-        client().world.map = nullptr;
-        app().platform = old;
-    }
-    cmap &tile(int x, int y)
-    {
-        return tiles[x + y * TILEX];
-    }
-    /* the canvas point in the middle of a tile's floor */
-    static void point_of(int x, int y, int *cx, int *cy)
-    {
-        const Layout &l = client().layout;
-
-        *cx = 16 * (x + y) + l.view_x - (TILEX - 34) / 2 * 32 + 32 - 176; /* (draw_frame draws the world 176 left) */
-        *cy = 8 * (x - y) + l.view_y - 8;
-    }
-    void click_tile(int x, int y, int state = MS_LB_UP)
-    {
-        int cx, cy;
-
-        point_of(x, y, &cx, &cy);
-        mouse(cx, cy, state);
-        REQUIRE(ui_window_at(cx, cy) == -1);
-    }
-    /* the one command sent since the last call, "" for none: its name and its numbers */
-    std::string sent()
-    {
-        std::string all;
-
-        for (const auto &b : net.raw) {
-            merc_Envelope e;
-            REQUIRE(envelope_decode(b.data() + ENVELOPE_HEADER, b.size() - ENVELOPE_HEADER, e));
-            auto place = [&](const char *name) {
-                return std::string(name) + " " + std::to_string(e.body.move.x) + "," + std::to_string(e.body.move.y);
-            };
-            auto person = [&](const char *name) {
-                return std::string(name) + " " + std::to_string(e.body.attack.cn);
-            };
-            switch (e.which_body) {
-            case merc_Envelope_move_tag:
-                all += place("move");
-                break;
-            case merc_Envelope_turn_tag:
-                all += place("turn");
-                break;
-            case merc_Envelope_pickup_tag:
-                all += place("take");
-                break;
-            case merc_Envelope_drop_tag:
-                all += place("drop");
-                break;
-            case merc_Envelope_use_tag:
-                all += place("use");
-                break;
-            case merc_Envelope_look_item_tag:
-                all += place("look at");
-                break;
-            case merc_Envelope_attack_tag:
-                all += person("attack");
-                break;
-            case merc_Envelope_give_tag:
-                all += person("give");
-                break;
-            case merc_Envelope_look_tag:
-                all += person("look");
-                break;
-            case merc_Envelope_inv_look_tag:
-                all += "look in slot " + std::to_string(e.body.inv_look.slot);
-                break;
-            case merc_Envelope_inv_tag:
-                switch ((InvAction)e.body.inv.action) {
-                case InvAction::BackpackUse:
-                    all += "use slot ";
-                    break;
-                case InvAction::BackpackSwap:
-                    all += "swap slot ";
-                    break;
-                case InvAction::WornUse:
-                    all += "use worn ";
-                    break;
-                case InvAction::WornSwap:
-                    all += "swap worn ";
-                    break;
-                case InvAction::WornLook:
-                    all += "look at worn ";
-                    break;
-                default:
-                    all += "? ";
-                }
-                all += std::to_string(e.body.inv.slot) + " for " + std::to_string(e.body.inv.cn);
-                break;
-            default:
-                all += "message " + std::to_string(e.which_body);
-            }
-        }
-        net.raw.clear();
-        return all;
-    }
-};
-
 constexpr int MX = TILEX / 2, MY = TILEY / 2; /* the player's own tile */
 
 } // namespace
 
 TEST_CASE("world: a click walks to the tile, a right click turns that way, either ends the autowalk")
 {
-    ClickScene s;
+    GameScene s;
 
     client().input.xmove = 3;
     s.click_tile(MX + 3, MY - 2, MS_MOVE);
@@ -197,7 +56,7 @@ TEST_CASE("world: a click walks to the tile, a right click turns that way, eithe
 
 TEST_CASE("world: Shift takes an item or uses it, a right click looks at it")
 {
-    ClickScene s;
+    GameScene s;
     const std::string there = std::to_string(100 + MX) + "," + std::to_string(200 + MY);
 
     s.keys.held = VK_SHIFT;
@@ -219,7 +78,7 @@ TEST_CASE("world: Shift takes an item or uses it, a right click looks at it")
 
 TEST_CASE("world: a click takes the nearest item within two tiles, those in front of the point first")
 {
-    ClickScene s;
+    GameScene s;
 
     s.keys.held = VK_SHIFT;
     s.tile(MX - 2, MY - 2).flags = ISITEM;
@@ -238,7 +97,7 @@ TEST_CASE("world: a click takes the nearest item within two tiles, those in fron
 
 TEST_CASE("world: what the player holds is put down with Shift where the mouse is, or used with what lies there")
 {
-    ClickScene s;
+    GameScene s;
     const std::string there = std::to_string(100 + MX) + "," + std::to_string(200 + MY);
 
     s.keys.held = VK_SHIFT;
@@ -258,7 +117,7 @@ TEST_CASE("world: what the player holds is put down with Shift where the mouse i
 
 TEST_CASE("world: Ctrl attacks the character near the point, or gives him what the player holds")
 {
-    ClickScene s;
+    GameScene s;
 
     s.keys.held = VK_CONTROL;
     s.tile(MX, MY + 2).flags = ISCHAR;
@@ -281,7 +140,7 @@ TEST_CASE("world: Ctrl attacks the character near the point, or gives him what t
 
 TEST_CASE("world: Alt selects a character, a second click or one on nobody ends it")
 {
-    ClickScene s;
+    GameScene s;
 
     s.keys.held = VK_MENU;
     s.tile(MX, MY).flags = ISCHAR;
@@ -301,7 +160,7 @@ TEST_CASE("world: Alt selects a character, a second click or one on nobody ends 
 
 TEST_CASE("world: two keys at once mean nothing, and a god who builds needs none")
 {
-    ClickScene s;
+    GameScene s;
     const std::string there = std::to_string(100 + MX) + "," + std::to_string(200 + MY);
     struct BothPlatform : HeldPlatform {
         int key_down(int vk) override
@@ -324,10 +183,10 @@ TEST_CASE("world: two keys at once mean nothing, and a god who builds needs none
 
 TEST_CASE("world: the tooltip finds the item under the mouse and the one drawn over the tile, not those further off")
 {
-    ClickScene s;
+    GameScene s;
     int x, y;
 
-    ClickScene::point_of(MX, MY, &x, &y);
+    GameScene::point_of(MX, MY, &x, &y);
     CHECK(world_item_under(x, y) == -1);
     s.tile(MX + 1, MY + 1).flags = ISITEM; /* a click would take this one */
     CHECK(world_item_under(x, y) == -1);
@@ -339,7 +198,7 @@ TEST_CASE("world: the tooltip finds the item under the mouse and the one drawn o
 
 TEST_CASE("backpack: a click uses the slot's item, with Shift it is taken, swapped or put down")
 {
-    ClickScene s;
+    GameScene s;
     const ui_rect p = client().layout.panels[UI_INV];
     const int cols = client().layout.inv_cols, slot = cols + 2, x = p.x + 2 * 35 + 10, y = p.y + 35 + 10;
     const std::string on = "slot " + std::to_string(slot) + " for 1344";
@@ -373,7 +232,7 @@ TEST_CASE("backpack: a click uses the slot's item, with Shift it is taken, swapp
 
 TEST_CASE("equipment: each of the twelve places is its own worn slot, for a click, the cursor and the tooltip")
 {
-    ClickScene s;
+    GameScene s;
 
     for (int n = 0; n < EQUIP_PLACES; n++) {
         const ui_rect r = ui_equip_rect(n);
@@ -399,7 +258,7 @@ TEST_CASE("equipment: each of the twelve places is its own worn slot, for a clic
 
 TEST_CASE("equipment: a place is blocked for what does not go there, and the left hand by a two-handed weapon")
 {
-    ClickScene s;
+    GameScene s;
     cplayer &pl = client().world.pl;
     auto open_places = [] {
         std::vector<int> open;
@@ -425,7 +284,7 @@ TEST_CASE("equipment: a place is blocked for what does not go there, and the lef
 
 TEST_CASE("character: another one's rings are shown whatever else he wears, and nothing where he wears nothing")
 {
-    ClickScene s;
+    GameScene s;
     look &who = client().world.look;
 
     client().world.show_look = 1;
@@ -446,7 +305,7 @@ TEST_CASE("character: another one's rings are shown whatever else he wears, and 
 
 TEST_CASE("input: a zoomed world is clicked where it is drawn")
 {
-    ClickScene s;
+    GameScene s;
     int cx, cy, checked = 0;
 
     ui_zoom_centre(&cx, &cy);
@@ -498,7 +357,7 @@ TEST_CASE("layout: the wheel's zoom steps are whole sizes and stop at both ends"
 
 TEST_CASE("input: no point of the canvas outside the compass starts an autowalk")
 {
-    ClickScene s;
+    GameScene s;
     int started = 0, tried = 0;
 
     for (int y = 0; y < 1080; y += 3) {

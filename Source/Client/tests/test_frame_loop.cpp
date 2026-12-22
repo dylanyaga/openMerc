@@ -21,7 +21,6 @@
 #include "interface_doubles.h"
 #include "null_platform.h"
 #include "game/frame_loop.h"
-#include "Common/legacy_codes.h"
 
 namespace {
 
@@ -87,15 +86,9 @@ struct LoopScene {
     {
         app().platform = old;
     }
-    /* the codes of what was sent since the last call */
-    std::vector<int> sent()
+    std::string sent()
     {
-        std::vector<int> codes;
-        for (const auto &p : net.sent) {
-            codes.push_back(p[0]);
-        }
-        net.sent.clear();
-        return codes;
+        return net.sent();
     }
 };
 
@@ -142,7 +135,7 @@ TEST_CASE("frame loop: the tick count goes to the server on every 16th tick")
     for (int ticker : {0, 1, 15, 16, 17, 32}) {
         client().world.ticker = ticker;
         s.loop.heartbeat();
-        CHECK(s.sent() == (ticker % 16 ? std::vector<int>{} : std::vector<int>{CL_CMD_CTICK}));
+        CHECK(s.sent() == (ticker % 16 ? "" : "tick " + std::to_string(ticker)));
     }
 }
 
@@ -152,14 +145,14 @@ TEST_CASE("frame loop: the autowalk moves towards its edge once in four frames")
     client().frames.xtime = 1; /* the loop has been running */
     client().input.xmove = 1;
     s.loop.autowalk();
-    CHECK(s.sent() == std::vector<int>{CL_CMD_MOVE});
+    CHECK(s.sent().starts_with("move "));
     CHECK(s.loop.xtimer == 4);
     for (int i = 0; i < 3; i++) {
         s.loop.autowalk();
         CHECK(s.sent().empty());
     }
     s.loop.autowalk(); /* xtimer ran down to 0 */
-    CHECK(s.sent() == std::vector<int>{CL_CMD_MOVE});
+    CHECK(s.sent().starts_with("move "));
     client().input.xmove = 0;
     for (int i = 0; i < 5; i++) {
         s.loop.autowalk();
@@ -167,7 +160,7 @@ TEST_CASE("frame loop: the autowalk moves towards its edge once in four frames")
     CHECK(s.sent().empty());
 }
 
-TEST_CASE("frame loop: changed settings go out in three pieces, one every fifth frame")
+TEST_CASE("frame loop: changed settings go out once, with the fifth frame")
 {
     LoopScene s;
     for (int i = 0; i < 20; i++) {
@@ -176,18 +169,15 @@ TEST_CASE("frame loop: changed settings go out in three pieces, one every fifth 
     CHECK(s.sent().empty()); /* nothing changed */
     client().settings.pdata.changed = 1;
     s.loop.optstep = 0;
-    std::vector<int> codes;
     for (int i = 0; i < 4; i++) { /* the first four frames wait */
         s.loop.user_data();
         CHECK(s.sent().empty());
     }
     for (int i = 0; i < 11; i++) {
         s.loop.user_data();
-        for (int c : s.sent()) {
-            codes.push_back(c);
-        }
     }
-    CHECK(codes == std::vector<int>{CL_PROTO}); /* once: the whole user data in one message */
+    REQUIRE(s.net.raw.size() == 1);
+    CHECK(s.sent().starts_with("I am "));
 }
 
 TEST_CASE("frame loop: the shop stays shut while noshop counts down, the look text goes when its timer ends")
@@ -250,7 +240,7 @@ TEST_CASE("exit button: a warning, then the server's leave, then quit")
     CHECK(client().logout.firstquit == 1);
     CHECK(s.sent().empty());
     client().logout.request_exit();
-    CHECK(s.sent() == std::vector<int>{CL_CMD_EXIT});
+    CHECK(s.sent() == "leave");
     CHECK(client().logout.wantquit == 1);
     client().logout.request_exit(); /* asked already: nothing more */
     CHECK(s.sent().empty());
@@ -281,16 +271,13 @@ TEST_CASE("frame loop: each autowalk direction moves to its own tile at the view
         client().input.xmove = dir;
         s.loop.xtimer = 0;
         s.loop.autowalk();
-        REQUIRE(s.net.sent.size() == 1);
-        CHECK(s.net.sent[0][0] == CL_CMD_MOVE);
-        CHECK(get_u16(s.net.sent[0].data() + 1) == (unsigned)client().world.map[tile[dir]].x);
-        CHECK(get_u32(s.net.sent[0].data() + 3) == (unsigned)client().world.map[tile[dir]].y);
-        s.net.sent.clear();
+        const cmap &there = client().world.map[tile[dir]];
+        CHECK(s.sent() == "move " + std::to_string(there.x) + "," + std::to_string(there.y));
     }
     client().input.xmove = 5; /* no such direction */
     s.loop.xtimer = 0;
     s.loop.autowalk();
-    CHECK(s.net.sent.empty());
+    CHECK(s.sent().empty());
     client().input.xmove = 0;
 }
 
@@ -303,18 +290,11 @@ TEST_CASE("frame loop: the user data goes out as one message with the name and t
     client().settings.pdata.cname[40] = 0;
     snprintf(client().settings.pdata.desc, sizeof(client().settings.pdata.desc), "Name is a person.");
     client().settings.pdata.changed = 1;
-    s.net.raw.clear();
     s.loop.optstep = 4;
     s.loop.user_data(); /* the fifth frame sends and starts counting again */
     CHECK(s.loop.optstep == 0);
     CHECK(client().settings.pdata.changed == 0);
-    REQUIRE(s.net.raw.size() == 1);
-    const std::vector<unsigned char> &b = s.net.raw[0];
-    merc_Envelope e;
-    REQUIRE(envelope_decode(b.data() + ENVELOPE_HEADER, b.size() - ENVELOPE_HEADER, e));
-    REQUIRE(e.which_body == merc_Envelope_user_data_tag);
-    CHECK(std::string(e.body.user_data.name) == std::string(client().settings.pdata.cname));
-    CHECK(std::string(e.body.user_data.description) == "Name is a person.");
+    CHECK(s.sent() == std::string("I am ") + client().settings.pdata.cname + ": Name is a person.");
 }
 
 TEST_CASE("frame loop: the look request waits 24 frames, is skipped for a name already known, then starts over")
@@ -329,7 +309,7 @@ TEST_CASE("frame loop: the look request waits 24 frames, is skipped for a name a
     CHECK(s.sent().empty());
     CHECK(names.wanted == 5);
     s.loop.look_timers(); /* the 25th frame: the name is not known yet */
-    CHECK(s.sent() == std::vector<int>{CL_CMD_AUTOLOOK});
+    CHECK(s.sent() == "ask the name of 5");
     CHECK(names.wanted == 0);
     CHECK(s.loop.lookstep == 0);
 
@@ -352,7 +332,7 @@ TEST_CASE("frame loop: an open shop is looked at again every 9th frame")
     }
     CHECK(s.sent().empty());
     s.loop.look_timers();
-    CHECK(s.sent() == std::vector<int>{CL_CMD_LOOK});
+    CHECK(s.sent() == "look 7");
     CHECK(s.loop.lookstep == 0);
     client().world.show_shop = 0;
 }

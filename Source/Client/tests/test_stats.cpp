@@ -111,20 +111,9 @@ struct StatScene {
 
         return mouse_stats(p.x + 130, p.y + ui_row_top(8 + client().layout.skill_rows) + 6, state);
     }
-    /* the Stat commands sent since the last call: "stat x times" each */
     std::string sent()
     {
-        std::string all;
-
-        for (const auto &b : net.raw) {
-            merc_Envelope e;
-            REQUIRE(envelope_decode(b.data() + ENVELOPE_HEADER, b.size() - ENVELOPE_HEADER, e));
-            if (e.which_body == merc_Envelope_stat_tag) {
-                all += std::to_string(e.body.stat.which) + " x " + std::to_string(e.body.stat.times) + "\n";
-            }
-        }
-        net.raw.clear();
-        return all;
+        return net.sent();
     }
     /* what a row shows, its pieces from left to right */
     std::string shown(int row)
@@ -233,8 +222,8 @@ TEST_CASE("stats: Update sends every stat's points once, the skills in the list'
     s.click(8 + 0, StatScene::PLUS); /* Sword */
     s.click(8 + 0, StatScene::PLUS);
     CHECK(s.update() == 1);
-    CHECK(s.sent() == std::to_string(AT_AGIL) + " x 1\n" + std::to_string(STAT_SKILL + SWORD) + " x 2\n" +
-                              std::to_string(STAT_SKILL + BARTERING) + " x 1\n");
+    CHECK(s.sent() == "raise " + std::to_string(AT_AGIL) + " x 1\nraise " + std::to_string(STAT_SKILL + SWORD) +
+                              " x 2\nraise " + std::to_string(STAT_SKILL + BARTERING) + " x 1");
     CHECK(s.stats.points_left() == 1000);
     s.update();
     CHECK(s.sent() == "");
@@ -250,7 +239,7 @@ TEST_CASE("stats: points stay with their skill when one is learned before Update
     s.fit();
     REQUIRE(s.stats.skill(2).nr == BARTERING);
     s.update();
-    CHECK(s.sent() == std::to_string(STAT_SKILL + BARTERING) + " x 1\n");
+    CHECK(s.sent() == "raise " + std::to_string(STAT_SKILL + BARTERING) + " x 1");
 }
 
 TEST_CASE("stats: the rows of a scrolled list are the skills they show")
@@ -269,15 +258,10 @@ TEST_CASE("stats: the rows of a scrolled list are the skills they show")
 TEST_CASE("stats: a skill's name uses it on the selected character, a right click explains and remembers it")
 {
     StatScene s;
-    merc_Envelope e;
 
     client().input.selected_char = 77;
     CHECK(s.click(8 + 2, StatScene::NAME) == 1);
-    REQUIRE(s.net.raw.size() == 1);
-    REQUIRE(envelope_decode(s.net.raw[0].data() + ENVELOPE_HEADER, s.net.raw[0].size() - ENVELOPE_HEADER, e));
-    REQUIRE(e.which_body == merc_Envelope_skill_tag);
-    CHECK(e.body.skill.skill == (unsigned)LIGHT);
-    CHECK(e.body.skill.cn == 77);
+    CHECK(s.sent() == "skill " + std::to_string(LIGHT) + " on 77");
     s.click(8 + 0, StatScene::NAME, MS_RB_UP);
     CHECK(client().input.last_skill == SWORD);
     CHECK(std::string(client().chat.logtext[0]) == skill_table[SWORD].desc);

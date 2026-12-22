@@ -138,6 +138,8 @@ class MapView {
     bool showing_overview() const;
 
   private:
+    /* where sprite `s` standing on tile (x, y) lies on the screen; mid = the middle of the view */
+    SDL_FRect sprite_box(const Sprite &s, int x, int y, Vec mid) const;
     struct AreaLabel {
         float x, y, w, h;
         int index;

@@ -14,6 +14,7 @@
 #include "view/map_view.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include "Common/areas.h"
 #include "imgui.h"
@@ -70,7 +71,72 @@ struct Batch {
     }
 };
 
+/* a tile's diamond on the screen: its middle and half its sides */
+struct Diamond {
+    float x, y, hw, hh;
+
+    Diamond(Vec middle, double zoom)
+        : x((float)middle.x), y((float)middle.y), hw((float)(DIAMOND_HALF_W * zoom)), hh((float)(DIAMOND_HALF_H * zoom))
+    {}
+    /* top, right, bottom, left; k = how much of its size */
+    std::array<SDL_FPoint, 4> corners(float k = 1) const
+    {
+        return {{{x, y - hh * k}, {x + hw * k, y}, {x, y + hh * k}, {x - hw * k, y}}};
+    }
+    void outline(SDL_Renderer *r) const /* in the renderer's draw colour */
+    {
+        const std::array<SDL_FPoint, 4> c = corners();
+        const SDL_FPoint p[5] = {c[0], c[1], c[2], c[3], c[0]};
+
+        SDL_RenderLines(r, p, 5);
+    }
+};
+
+/* filled diamonds, gathered and drawn together */
+struct Diamonds {
+    SDL_Renderer *renderer;
+    std::vector<SDL_Vertex> verts;
+    std::vector<int> indices;
+
+    explicit Diamonds(SDL_Renderer *r) : renderer(r)
+    {}
+    ~Diamonds()
+    {
+        flush();
+    }
+    void add(const Diamond &d, SDL_FColor c, float k = 1)
+    {
+        const int base = (int)verts.size();
+
+        for (const SDL_FPoint &p : d.corners(k)) {
+            verts.push_back({p, c, {0, 0}});
+        }
+        for (int i : {0, 1, 2, 0, 2, 3}) {
+            indices.push_back(base + i);
+        }
+        if (verts.size() > 60000) {
+            flush();
+        }
+    }
+    void flush()
+    {
+        if (!verts.empty()) {
+            SDL_RenderGeometry(renderer, nullptr, verts.data(), (int)verts.size(), indices.data(), (int)indices.size());
+        }
+        verts.clear();
+        indices.clear();
+    }
+};
+
 } // namespace
+
+SDL_FRect MapView::sprite_box(const Sprite &s, int x, int y, Vec mid) const
+{
+    const Vec at = camera.to_screen(tile_anchor(x, y), mid);
+    const float w = (float)(s.w * camera.zoom), h = (float)(s.h * camera.zoom);
+
+    return {(float)at.x - w / 2, (float)at.y - h, w, h};
+}
 
 void MapView::centre_on(int x, int y)
 {
@@ -230,19 +296,17 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
             if (!s) {
                 continue;
             }
-            const Vec an = camera.to_screen(tile_anchor(x, y), mid);
-            const float w = (float)(s->w * z), h = (float)(s->h * z);
-            const float sx = (float)an.x - w / 2, sy = (float)an.y - h;
+            const SDL_FRect box = sprite_box(*s, x, y, mid);
 
-            if (mouse.x < sx || mouse.y < sy || mouse.x >= sx + w || mouse.y >= sy + h ||
-                !s->opaque_at((int)((mouse.x - sx) / z), (int)((mouse.y - sy) / z))) {
+            if (mouse.x < box.x || mouse.y < box.y || mouse.x >= box.x + box.w || mouse.y >= box.y + box.h ||
+                !s->opaque_at((int)((mouse.x - box.x) / z), (int)((mouse.y - box.y) / z))) {
                 continue;
             }
             /* later in the draw order = nearer: lower y, then higher x */
             if (best_x < 0 || y < best_y || (y == best_y && x > best_x)) {
                 best_x = x;
                 best_y = y;
-                best_box = {sx, sy, w, h};
+                best_box = box;
                 best_sprite = nr;
             }
         }
@@ -375,16 +439,15 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                     if (!s) {
                         return;
                     }
-                    const Vec an = camera.to_screen(tile_anchor(x, y), mid);
-                    const float w = (float)(s->w * z), h = (float)(s->h * z);
-                    const float sx = (float)an.x - w / 2, sy = (float)an.y - h;
+                    const SDL_FRect box = sprite_box(*s, x, y, mid);
 
-                    if (sx > area.x + area.w || sy > area.y + area.h || sx + w < area.x || sy + h < area.y) {
+                    if (box.x > area.x + area.w || box.y > area.y + area.h || box.x + box.w < area.x ||
+                        box.y + box.h < area.y) {
                         return;
                     }
                     SDL_SetTextureScaleMode(s->texture, z >= 1 ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
                     SDL_SetTextureBlendMode(s->texture, SDL_BLENDMODE_BLEND);
-                    batch.quad(s->texture, sx, sy, w, h, a, look_tint);
+                    batch.quad(s->texture, box.x, box.y, box.w, box.h, a, look_tint);
                 };
 
                 put(nr, alpha);
@@ -413,20 +476,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
     /* tints per tile: the flags (each its colour, several as nested diamonds) and the zones */
     if (options.flag_mask || options.zone_overlay) {
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        std::vector<SDL_Vertex> verts;
-        std::vector<int> idx;
-        const double hw = DIAMOND_HALF_W * z, hh = DIAMOND_HALF_H * z;
-        auto diamond = [&](const Vec &m, double k, SDL_FColor c) {
-            const int base = (int)verts.size();
-
-            verts.push_back({{(float)m.x, (float)(m.y - hh * k)}, c, {0, 0}});
-            verts.push_back({{(float)(m.x + hw * k), (float)m.y}, c, {0, 0}});
-            verts.push_back({{(float)m.x, (float)(m.y + hh * k)}, c, {0, 0}});
-            verts.push_back({{(float)(m.x - hw * k), (float)m.y}, c, {0, 0}});
-            for (int i : {0, 1, 2, 0, 2, 3}) {
-                idx.push_back(base + i);
-            }
-        };
+        Diamonds diamonds(r);
 
         for (int y = y0; y <= y1; y++) {
             for (int x = x0; x <= x1; x++) {
@@ -436,14 +486,13 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                 if (!shown && !(options.zone_overlay && t.zone)) {
                     continue;
                 }
-                const Vec m = camera.to_screen(tile_centre(x, y), mid);
+                const Diamond d(camera.to_screen(tile_centre(x, y), mid), z);
 
                 if (!shown) {
                     const float h = (float)((t.zone * 47) % 360) / 60.f;
 
-                    diamond(m, 1,
-                            {0.5f + 0.5f * std::sin(h), 0.5f + 0.5f * std::sin(h + 2.1f),
-                             0.5f + 0.5f * std::sin(h + 4.2f), 0.4f});
+                    diamonds.add(d, {0.5f + 0.5f * std::sin(h), 0.5f + 0.5f * std::sin(h + 2.1f),
+                                     0.5f + 0.5f * std::sin(h + 4.2f), 0.4f});
                 } else {
                     /* the shown flags, the first as the outer diamond, each next one smaller on top */
                     int count = 0;
@@ -455,45 +504,27 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
 
                     for (const FlagInfo &f : map_flag_table()) {
                         if (shown >> f.bit & 1) {
-                            diamond(m, 1.0 - (double)i++ / (double)count,
-                                    {f.r / 255.f, f.g / 255.f, f.b / 255.f, 0.55f});
+                            diamonds.add(d, {f.r / 255.f, f.g / 255.f, f.b / 255.f, 0.55f},
+                                         (float)(1.0 - (double)i++ / (double)count));
                         }
                     }
                 }
-                if (verts.size() > 60000) {
-                    SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
-                    verts.clear();
-                    idx.clear();
-                }
             }
-        }
-        if (!verts.empty()) {
-            SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
         }
     }
 
     if (selected_tiles && !selected_tiles->empty()) { /* the selected tiles: a pale diamond with an outline */
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
-
         for (int y = y0; y <= y1; y++) {
             for (int x = x0; x <= x1; x++) {
                 if (!selected_tiles->count(y * MAP_SIZE + x)) {
                     continue;
                 }
-                const Vec m = camera.to_screen(tile_centre(x, y), mid);
-                const SDL_FColor c = {0.4f, 0.9f, 1.f, 0.3f};
-                const SDL_Vertex v[4] = {{{(float)m.x, (float)m.y - hh}, c, {0, 0}},
-                                         {{(float)m.x + hw, (float)m.y}, c, {0, 0}},
-                                         {{(float)m.x, (float)m.y + hh}, c, {0, 0}},
-                                         {{(float)m.x - hw, (float)m.y}, c, {0, 0}}};
-                const int idx[6] = {0, 1, 2, 0, 2, 3};
-                const SDL_FPoint p[5] = {
-                        {v[0].position}, {v[1].position}, {v[2].position}, {v[3].position}, {v[0].position}};
+                const Diamond d(camera.to_screen(tile_centre(x, y), mid), z);
 
-                SDL_RenderGeometry(r, nullptr, v, 4, idx, 6);
+                Diamonds(r).add(d, {0.4f, 0.9f, 1.f, 0.3f});
                 SDL_SetRenderDrawColor(r, 90, 230, 255, 200);
-                SDL_RenderLines(r, p, 5);
+                d.outline(r);
             }
         }
     }
@@ -502,15 +533,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
         SDL_SetRenderDrawColor(r, 255, 255, 255, 40);
         for (int y = y0; y <= y1; y++) {
             for (int x = x0; x <= x1; x++) {
-                const Vec m = camera.to_screen(tile_centre(x, y), mid);
-                const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
-                const SDL_FPoint p[5] = {{(float)m.x, (float)m.y - hh},
-                                         {(float)m.x + hw, (float)m.y},
-                                         {(float)m.x, (float)m.y + hh},
-                                         {(float)m.x - hw, (float)m.y},
-                                         {(float)m.x, (float)m.y - hh}};
-
-                SDL_RenderLines(r, p, 5);
+                Diamond(camera.to_screen(tile_centre(x, y), mid), z).outline(r);
             }
         }
     }
@@ -520,9 +543,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
 void MapView::draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1)
 {
     light.compute(map, x0, y0, x1, y1);
-    std::vector<SDL_Vertex> verts;
-    std::vector<int> idx;
-    const double z = camera.zoom, hw = DIAMOND_HALF_W * z, hh = DIAMOND_HALF_H * z;
+    Diamonds diamonds(r);
 
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     for (int y = light.y0; y < light.y0 + light.h; y++) {
@@ -532,26 +553,9 @@ void MapView::draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y
             if (v <= 0) {
                 continue;
             }
-            const SDL_FColor c = {1.f, 0.9f, 0.35f, std::min(0.6f, 0.15f + (float)v / 160.f)};
-            const Vec m = camera.to_screen(tile_centre(x, y), mid);
-            const int base = (int)verts.size();
-
-            verts.push_back({{(float)m.x, (float)(m.y - hh)}, c, {0, 0}});
-            verts.push_back({{(float)(m.x + hw), (float)m.y}, c, {0, 0}});
-            verts.push_back({{(float)m.x, (float)(m.y + hh)}, c, {0, 0}});
-            verts.push_back({{(float)(m.x - hw), (float)m.y}, c, {0, 0}});
-            for (int i : {0, 1, 2, 0, 2, 3}) {
-                idx.push_back(base + i);
-            }
-            if (verts.size() > 60000) {
-                SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
-                verts.clear();
-                idx.clear();
-            }
+            diamonds.add(Diamond(camera.to_screen(tile_centre(x, y), mid), camera.zoom),
+                         {1.f, 0.9f, 0.35f, std::min(0.6f, 0.15f + (float)v / 160.f)});
         }
-    }
-    if (!verts.empty()) {
-        SDL_RenderGeometry(r, nullptr, verts.data(), (int)verts.size(), idx.data(), (int)idx.size());
     }
 }
 
@@ -799,17 +803,8 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
         if (!MapData::inside(x, y)) {
             return;
         }
-        const double z = std::max(camera.zoom, 0.25);
-        const Vec m = camera.to_screen(tile_centre(x, y), mid);
-        const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
-        const SDL_FPoint p[5] = {{(float)m.x, (float)m.y - hh},
-                                 {(float)m.x + hw, (float)m.y},
-                                 {(float)m.x, (float)m.y + hh},
-                                 {(float)m.x - hw, (float)m.y},
-                                 {(float)m.x, (float)m.y - hh}};
-
         SDL_SetRenderDrawColor(r, cr, cg, cb, 255);
-        SDL_RenderLines(r, p, 5);
+        Diamond(camera.to_screen(tile_centre(x, y), mid), std::max(camera.zoom, 0.25)).outline(r);
     };
 
     outline(selected_x, selected_y, 255, 220, 0);
@@ -839,18 +834,9 @@ void MapView::draw_marks(SDL_Renderer *r, SDL_FRect area)
         }
     } else if (found == Found::Floor) { /* the floor under the cursor is what a click takes: the tile is lightened */
         if (MapData::inside(hover_x, hover_y)) { /* the tile is lightened, as a sprite is */
-            const double z = std::max(camera.zoom, 0.25);
-            const Vec m = camera.to_screen(tile_centre(hover_x, hover_y), mid);
-            const float hw = (float)(DIAMOND_HALF_W * z), hh = (float)(DIAMOND_HALF_H * z);
-            const SDL_FColor c = {1, 1, 1, 0.22f};
-            const SDL_Vertex v[4] = {{{(float)m.x, (float)m.y - hh}, c, {0, 0}},
-                                     {{(float)m.x + hw, (float)m.y}, c, {0, 0}},
-                                     {{(float)m.x, (float)m.y + hh}, c, {0, 0}},
-                                     {{(float)m.x - hw, (float)m.y}, c, {0, 0}}};
-            const int idx[6] = {0, 1, 2, 0, 2, 3};
-
             SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-            SDL_RenderGeometry(r, nullptr, v, 4, idx, 6);
+            Diamonds(r).add(Diamond(camera.to_screen(tile_centre(hover_x, hover_y), mid), std::max(camera.zoom, 0.25)),
+                            {1, 1, 1, 0.22f});
         }
         outline(hover_x, hover_y, 255, 255, 255);
     }

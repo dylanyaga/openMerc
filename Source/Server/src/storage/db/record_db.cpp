@@ -333,12 +333,7 @@ bool read_fields(Db &db, Stmt &st, int first, unsigned char *rec, const Field *f
 
 static bool all_zero(const unsigned char *p, size_t n)
 {
-    for (size_t i = 0; i < n; i++) {
-        if (p[i]) {
-            return false;
-        }
-    }
-    return true;
+    return n == 0 || (p[0] == 0 && memcmp(p, p + 1, n - 1) == 0); /* each byte is as the one before it */
 }
 
 RecordTable::RecordTable(const char *table, const Field *fs, size_t nfields, size_t record_size, size_t count,

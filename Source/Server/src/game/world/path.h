@@ -23,7 +23,7 @@
 #ifndef OPENMERC_PATH_H
 #define OPENMERC_PATH_H
 
-#include <vector>
+#include "core/world.h"
 
 class Character; /* core/entity.h */
 
@@ -58,11 +58,11 @@ class Pathfinder {
         Node *prev, *next;
     };
 
-    std::vector<Node *> nmap_;      /* per tile: its node in this search */
-    std::vector<Node> nodes_;       /* the pool */
-    std::vector<unsigned int> bad_; /* per tile: bad target until this tick */
-    Node *ngo_ = nullptr;           /* the open list, sorted by tcost */
-    int maxnode_ = 0;               /* nodes used in this search */
+    Records<Node *> nmap_;      /* per tile: its node in this search */
+    Records<Node> nodes_;       /* the pool */
+    Records<unsigned int> bad_; /* per tile: bad target until this tick */
+    Node *ngo_ = nullptr;       /* the open list, sorted by tcost */
+    int maxnode_ = 0;           /* nodes used in this search */
 
     /* this search */
     int step_ = 0;

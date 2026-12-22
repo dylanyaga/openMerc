@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <new>
 
 #include "core/server.h"
 #include "core/entity.h"
@@ -26,7 +27,9 @@
 
 void Visibility::init(void)
 {
-    views_.assign(MAXCHARS, View{});
+    if (!views_.allocate(MAXCHARS)) { /* zeroed memory: only the characters who look take room */
+        throw std::bad_alloc();
+    }
     memset(shared_, 0, sizeof(shared_));
     visi_ = nullptr;
     ox_ = oy_ = 0;

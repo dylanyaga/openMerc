@@ -15,6 +15,8 @@
 #include <string.h>
 #include <time.h>
 
+#include <new>
+
 #include "game/world/path.h"
 #include "core/server.h"
 #include "game/npc/driver.h"
@@ -52,13 +54,11 @@ int Pathfinder::cost(int fx, int fy, int cdir) const
 
 void Pathfinder::init(void)
 {
-    nmap_.assign(MAPX * MAPY, nullptr);
-
-    // astar() sets every field of a node it takes, so a search never sees
-    // the previous one's links
-    nodes_.assign(MAXNODE, Node{});
-
-    bad_.assign(MAPX * MAPY, 0);
+    // zeroed memory: only what searches reach takes room. astar() sets every
+    // field of a node it takes, so a search never sees the previous one's links
+    if (!nmap_.allocate(MAPX * MAPY) || !nodes_.allocate(MAXNODE) || !bad_.allocate(MAPX * MAPY)) {
+        throw std::bad_alloc();
+    }
 
     ngo_ = nullptr;
     maxnode_ = 0;

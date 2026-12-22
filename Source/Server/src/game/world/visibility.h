@@ -35,7 +35,7 @@
 #ifndef OPENMERC_VISIBILITY_H
 #define OPENMERC_VISIBILITY_H
 
-#include <vector>
+#include "core/world.h"
 
 #include "Common/sizes.h"
 
@@ -109,7 +109,7 @@ class Visibility {
     }
 
   private:
-    std::vector<View> views_; /* per character number */
+    Records<View> views_; /* per character number */
     char shared_[SIZE * SIZE] = {};
 
     /* the map being worked on (a character's or the shared one), and its spot */

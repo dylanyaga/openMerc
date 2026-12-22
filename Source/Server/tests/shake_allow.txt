@@ -17,7 +17,6 @@ crafting: potions and herbs, every pair
 crafting: ring parts and gems, every pair
 crafting: soulstones with everything that goes into one
 look: players, shops, bodies and the depot are shown from messages
-rules: carrying out actions tick by tick: walking, turning, attacking, picking up, dropping, using, giving
 rules: doors, keys, lock picks, levers, the Seyan'du door and the Black Stronghold coins
 rules: hurting characters, and the experience for it
 rules: item values, depot costs and ageing

@@ -134,7 +134,7 @@ install-desktop: $(PROGRAM)
 	-update-desktop-database $(APPDIR) 2>/dev/null
 
 # ---- tests ----
-TEST_SRCS = tests/test_studio.cpp
+TEST_SRCS = $(sort $(wildcard tests/*.cpp))
 TEST_OBJS = $(call obj,$(TEST_SRCS))
 
 $(BUILD)/tests/%.o: tests/%.cpp | $(PLAT_DEPS)

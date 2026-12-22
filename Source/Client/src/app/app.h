@@ -42,8 +42,7 @@ class App {
   public:
     ServerAddress server;
 
-    int gpu = 0;    /* -g / -s as parsed (main() picks the renderer from the arguments itself) */
-    int tricky = 0; /* -t, the original's "tricky" display flag (nothing reads it) */
+    int gpu = 0; /* -g / -s as parsed (main() picks the renderer from the arguments itself) */
 
     /* the OS services, installed by the program's entry (platform_sdl.cpp's
        main) or by a test double before game_main */

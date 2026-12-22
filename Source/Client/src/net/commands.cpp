@@ -171,7 +171,7 @@ void Commands::stat(int which, int times)
     post(e, true);
 }
 
-void Commands::skill(int skill, int co, int)
+void Commands::skill(int skill, int co)
 {
     merc_Envelope e = merc_Envelope_init_zero;
 
@@ -192,7 +192,7 @@ void Commands::inv(InvAction what, int slot, int co)
     post(e, true);
 }
 
-void Commands::inv_look(int slot, int)
+void Commands::inv_look(int slot)
 {
     merc_Envelope e = merc_Envelope_init_zero;
 

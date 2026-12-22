@@ -17,7 +17,6 @@
 #include <stdio.h>
 #include <math.h>
 #include <algorithm>
-#pragma hdrstop
 #include "platform/platform.h"
 #include "gfx/render.h"
 #include "core/common.h"
@@ -31,8 +30,6 @@
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/sound.h"
-
-// from render.cpp
 
 void do_msg(void);
 
@@ -51,20 +48,13 @@ void reset_skill_order(void)
 }
 
 /* the skill list's order: the learned skills first, by sort key, then by
-   name (number 99 sorting last is the original's rule; no row has it) */
+   name */
 static int skill_cmp(const SkillRow *c, const SkillRow *d)
 {
     int m1, m2;
 
     m1 = c->nr;
     m2 = d->nr;
-
-    if (m1 == 99 && m2 != 99) {
-        return 1;
-    }
-    if (m2 == 99 && m1 != 99) {
-        return -1;
-    }
 
     if (client().world.pl.skill[m1][ST_BARE] == 0 && client().world.pl.skill[m2][ST_BARE] != 0) {
         return 1;
@@ -91,8 +81,6 @@ void sort_skills(void)
     std::stable_sort(client().screen.skill_order, client().screen.skill_order + MAXSKILL,
                      [](int a, int b) { return skill_cmp(&skill_table[a], &skill_table[b]) < 0; });
 }
-
-// from main.cpp
 
 // ************* CHARACTER ****************
 
@@ -262,12 +250,6 @@ void eng_init_player(void)
 
 // ************* DISPLAY ******************
 
-/* a position inside a panel (game/layout.h) */
-
-extern int inv_object; // object carried with the mouse cursor
-
-#define LL client().layout.log_lines /* lines shown */
-
 void eng_display_win(int init)
 {
     if (init) {
@@ -378,7 +360,7 @@ void set_look_proz(unsigned short nr, unsigned short id, int proz)
     client().world.looks[nr].proz = (unsigned char)proz;
 }
 
-void eng_display(int init) // optimize me!!!!!
+void eng_display(int init)
 {
     int m, selected_visible = 0;
     int mapx = 0, mapy = 0; /* set and used only when init */

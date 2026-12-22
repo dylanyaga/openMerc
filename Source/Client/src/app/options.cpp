@@ -22,7 +22,6 @@
 #include "platform/platform.h"
 #include "app/setup_screen.h"
 #include <time.h>
-#pragma hdrstop
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"

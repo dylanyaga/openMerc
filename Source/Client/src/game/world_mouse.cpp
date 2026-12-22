@@ -42,7 +42,6 @@ static bool tile_under(int x, int y, int *tile_x, int *tile_y)
 
     tx = 2 * y + x - (client().layout.view_y * 2) - client().layout.view_x + ((TILEX - 34) / 2 * 32);
     ty = x - 2 * y + (client().layout.view_y * 2) - client().layout.view_x + ((TILEX - 34) / 2 * 32);
-    ;
 
     if (tx < client().layout.map_x0 * 32 || tx >= (client().layout.map_x1 + 1) * 32 ||
         ty < client().layout.map_y0 * 32 || ty >= (client().layout.map_y1 + 1) * 32) {
@@ -94,9 +93,6 @@ void mouse_mapbox(int x, int y, int state)
     }
 
     m = tx + ty * TILEX;
-
-    //  xlog("light=%d",map[m].light);
-    //  xlog("ch_sprite=%d, nr=%d, id=%d",map[m].ch_sprite,map[m].ch_nr,map[m].ch_id);
 
     if (client().world.pl.citem == 46) // build
     {

@@ -105,7 +105,6 @@ int ui_window_of(int panel)
         return W_CHAR;
     case UI_INV:
     case UI_PURSE:
-    case UI_MONEY:
         return W_BACKPACK;
     case UI_HOTKEYS:
         return W_HOTKEYS;
@@ -502,8 +501,6 @@ void layout_modern(int w, int h)
     /* the portrait, the bars and the equipment inside the character's window */
     l.cg = (struct ui_char_geo){{2, RIGHT_W - 4 - 37 + 2}, 2,   60, 16, 2,  0, CHAR_W, 4, 146, 157, CHAR_W - 34, 2,
                                 (CHAR_W - 200) / 2,        172, 12, 8,  200};
-    /* the purse replaces the coin buttons and the money under the character */
-    l.panels[UI_MONEY] = (struct ui_rect){0, 0, 0, 0};
     /* the spells' window is always the same height (so the panels do not jump about as spells come and go) */
     l.right_spell_cap = spell_rows_cap(h);
     l.right_spell_rows = min(UI_SPELL_ROWS, l.right_spell_cap);

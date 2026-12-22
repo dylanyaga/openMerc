@@ -69,9 +69,6 @@ int parse_cmd(const char *s)
         case 's': /* chosen by main(), which scans the arguments first */
             app().gpu = 0;
             break;
-        case 't':
-            app().tricky = 1;
-            break;
         case 'd': {
             /* the graphics folder, with a '/' at the end (app().data_dir holds 256) */
             char dir[150];

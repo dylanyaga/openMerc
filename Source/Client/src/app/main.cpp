@@ -20,7 +20,6 @@
 #include <string.h>
 #include <ctype.h>
 #include <signal.h>
-#pragma hdrstop
 #include "platform/platform.h"
 #include "app/app.h"
 #include "platform/keys.h"
@@ -41,9 +40,6 @@
 #include "game/panel.h"
 #include "app/cmdline.h"
 #include "app/client_root.h"
-//#include "minilzo.h"
-
-void engine(void);
 
 #define xisalpha(a) (((a) == '#') || (isalpha(a)))
 
@@ -387,8 +383,6 @@ void GameScreen::key_down(int vk)
             client().chat.tabstart = 0;
         }
         break;
-        /*           default:          xlog(3,"key=%d",vk);
-               break;*/
     }
 }
 
@@ -501,8 +495,6 @@ void GameScreen::mouse(int x, int y, int state)
         client().input.my = y;
     }
 }
-
-/* window close button: same as leaving from the game (tavern rules apply) */
 
 /* the layout follows the window's size (whole-number scale); the setup
    screen is always 800x600 */

@@ -27,19 +27,11 @@
 #include "app/setup_screen.h"
 #include "app/app.h"
 
-#pragma hdrstop
 #include "core/common.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
 #include "app/client_root.h"
-//#include "minilzo.h"
-
-#define DEBUG(a)
-//printf("%d: %s\n",__cnt++,a); fflush(stdout)
-//static int __cnt=0;
-#define DEBUG2(a)
-//xlog(1,a)
 
 #include "net/server_packets.h"
 
@@ -128,8 +120,6 @@ constexpr Scroll scrolls[] = {
 
 void sv_scroll(int dir)
 {
-    DEBUG("SV SCROLL");
-
     const Scroll &s = scrolls[dir];
     memmove(&client().world.map[s.to], &client().world.map[s.from], sizeof(struct cmap) * s.count);
 }

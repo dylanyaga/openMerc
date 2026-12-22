@@ -118,7 +118,7 @@ static void cmd_user_button(int nr)
     int sk;
 
     if ((sk = client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr) != -1) {
-        client().commands.skill(sk, client().input.selected_char, 1);
+        client().commands.skill(sk, client().input.selected_char);
     } else {
         xlog(1, "This button is unassigned. Right click on a skill/spell, then right click on the button to assign "
                 "it.");

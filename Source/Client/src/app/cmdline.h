@@ -21,7 +21,6 @@
  *   -d <dir>    folder with the graphics files (gx00, pnglib)
  *   -g          draw on the GPU (the default when gfx32/ is there and the GPU starts)
  *   -s          draw in software (RGB565 in memory, the old picture)
- *   -t          the old "tricky" display flag
  */
 #ifndef OPENMERC_CMDLINE_H
 #define OPENMERC_CMDLINE_H

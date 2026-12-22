@@ -223,7 +223,6 @@ void FrameLoop::clock(void)
 
     tick_ms = tick;
     t += tick;
-    client().frames.ttime += tick;
     client().frames.xtime += tick;
 }
 

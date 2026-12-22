@@ -25,19 +25,11 @@
 #include "app/setup_screen.h"
 #include "app/app.h"
 
-#pragma hdrstop
 #include "core/common.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
 #include "app/client_root.h"
-//#include "minilzo.h"
-
-#define DEBUG(a)
-//printf("%d: %s\n",__cnt++,a); fflush(stdout)
-//static int __cnt=0;
-#define DEBUG2(a)
-//xlog(1,a)
 
 #include "net/server_packets.h"
 #include "Common/envelope.h"
@@ -424,7 +416,6 @@ int Connection::apply_tick(void)
         ret = sv_cmd(client().net.inflated + idx);
         if (ret == -1) {
             xlog(1, "Warning: syntax error in server data");
-            DEBUG("Warning: syntax error in server data");
             app().system->exit(1);
         }
         idx += ret;

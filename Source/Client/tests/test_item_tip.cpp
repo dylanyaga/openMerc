@@ -244,7 +244,7 @@ TEST_CASE("item tip: what the highlight means")
     client().world.show_shop = 0;
     CHECK(!tip_target().valid());
 
-    client().input.hightlight = HL_SPELLBOX;
+    client().input.hightlight = HL_BUTTONBOX;
     CHECK(!tip_target().valid());
 }
 

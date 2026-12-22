@@ -106,101 +106,6 @@ int mouse_inventory(int x, int y, int mode)
         keys |= 2;
     }
 
-    // money (the classic coin buttons; the modern layout has the purse)
-    px = x - client().layout.panels[UI_MONEY].x;
-    py = y - client().layout.panels[UI_MONEY].y;
-    if (!client().layout.panels[UI_MONEY].w) {
-        py = -1; /* none of the rows below */
-    }
-    if (py > 0 && py < 27) {
-        if (px > 0 && px < 27) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::TakeMoney, 1, client().input.selected_char);
-            }
-            if (mode == MS_RB_UP) {
-                xlog(1, "1 silver coin.");
-            }
-            client().input.hightlight = HL_MONEY;
-            client().input.hightlight_sub = 1;
-            client().input.cursor_type = CT_TAKE;
-            return 1;
-        }
-        if (px > 28 && px < 55) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::TakeMoney, 10, client().input.selected_char);
-            }
-            if (mode == MS_RB_UP) {
-                xlog(1, "10 silver coins.");
-            }
-            client().input.hightlight = HL_MONEY;
-            client().input.hightlight_sub = 2;
-            client().input.cursor_type = CT_TAKE;
-            return 1;
-        }
-        if (px > 56 && px < 82) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::TakeMoney, 100, client().input.selected_char);
-            }
-            if (mode == MS_RB_UP) {
-                xlog(1, "1 gold coin.");
-            }
-            client().input.hightlight = HL_MONEY;
-            client().input.hightlight_sub = 3;
-            client().input.cursor_type = CT_TAKE;
-            return 1;
-        }
-    }
-    if (py > 29 && py < 55) {
-        if (px > 0 && px < 27) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::TakeMoney, 1000, client().input.selected_char);
-            }
-            if (mode == MS_RB_UP) {
-                xlog(1, "10 gold coins.");
-            }
-            client().input.hightlight = HL_MONEY;
-            client().input.hightlight_sub = 4;
-            client().input.cursor_type = CT_TAKE;
-            return 1;
-        }
-        if (px > 28 && px < 55) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::TakeMoney, 10000, client().input.selected_char);
-            }
-            if (mode == MS_RB_UP) {
-                xlog(1, "100 gold coins.");
-            }
-            client().input.hightlight = HL_MONEY;
-            client().input.hightlight_sub = 5;
-            client().input.cursor_type = CT_TAKE;
-            return 1;
-        }
-        if (px > 56 && px < 82) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::TakeMoney, 100000, client().input.selected_char);
-            }
-            if (mode == MS_RB_UP) {
-                xlog(1, "1,000 gold coins.");
-            }
-            client().input.hightlight = HL_MONEY;
-            client().input.hightlight_sub = 1;
-            client().input.cursor_type = CT_TAKE;
-            return 1;
-        }
-    }
-    if (py > 56 && py < 83 && px > 0 && px < 27) {
-        if (mode == MS_LB_UP) {
-            client().commands.inv(InvAction::TakeMoney, 1000000, client().input.selected_char);
-        }
-        if (mode == MS_RB_UP) {
-            xlog(1, "10,000 gold coins.");
-        }
-        client().input.hightlight = HL_MONEY;
-        client().input.hightlight_sub = 2;
-        client().input.cursor_type = CT_TAKE;
-        return 1;
-    }
-
     if (mouse_backpack_arrows(x, y, mode)) {
         return 1;
     }
@@ -218,7 +123,7 @@ int mouse_inventory(int x, int y, int mode)
                 client().commands.inv(InvAction::BackpackSwap, nr + client().screen.inv_pos,
                                       client().input.selected_char);
             } else if (mode == MS_RB_UP) {
-                client().commands.inv_look(nr + client().screen.inv_pos, client().input.selected_char);
+                client().commands.inv_look(nr + client().screen.inv_pos);
             }
             if (client().world.pl.item[nr + client().screen.inv_pos]) {
                 if (client().world.pl.citem) {
@@ -238,7 +143,7 @@ int mouse_inventory(int x, int y, int mode)
                 client().commands.inv(InvAction::BackpackUse, nr + client().screen.inv_pos,
                                       client().input.selected_char);
             } else if (mode == MS_RB_UP) {
-                client().commands.inv_look(nr + client().screen.inv_pos, client().input.selected_char);
+                client().commands.inv_look(nr + client().screen.inv_pos);
             }
             if (client().world.pl.item[nr + client().screen.inv_pos]) {
                 client().input.cursor_type = CT_USE;

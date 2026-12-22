@@ -13,9 +13,8 @@
 
 /*
  * System services for Windows (see platform/system.h): the single-instance check,
- * the machine ID and the system details reported to the server. Moved
- * unchanged from the old Win32 backend, so Windows players keep their
- * machine ID and the server log looks as before.
+ * and the machine ID, kept where the old Win32 backend kept it, so Windows
+ * players keep theirs.
  */
 #include "core/compat.h"
 #include <stdio.h>

@@ -92,7 +92,7 @@ TEST_CASE("frame loop: the clock goes on by a tick, or by the tick's share of wh
     LoopScene s;
     s.loop.clock();
     CHECK(s.loop.t == (unsigned)TICK);
-    CHECK(client().frames.ttime == TICK);
+    CHECK(client().frames.xtime == TICK);
     CHECK(client().frames.xtime == TICK);
     client().net.t_size = 4; /* four ticks queued: each frame is a quarter shorter... */
     s.loop.clock();

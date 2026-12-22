@@ -47,11 +47,11 @@ class Commands {
     void attack(int co);
     void give(int co); /* give what is in the hand */
     void look(int co);
-    void shop(int co, int slot);                 /* buy (slot < MAXSHOP) or sell (MAXSHOP + backpack slot) */
-    void stat(int which, int times);             /* raise an attribute, hp, endurance, mana or skill */
-    void skill(int skill, int co, int strength); /* cast or use a skill on a character */
+    void shop(int co, int slot);     /* buy (slot < MAXSHOP) or sell (MAXSHOP + backpack slot) */
+    void stat(int which, int times); /* raise an attribute, hp, endurance, mana or skill */
+    void skill(int skill, int co);   /* cast or use a skill on a character */
     void inv(InvAction what, int slot, int co);
-    void inv_look(int slot, int co); /* look at a backpack slot */
+    void inv_look(int slot); /* look at a backpack slot */
     /* ask what an item is and does (the hover tooltip); place is a merc_Describe_Place; the answer
        carries request (no click sound, not counted as activity by the server) */
     void describe(int place, int slot, int x, int y, int co, bool depot, unsigned request);

@@ -34,8 +34,6 @@ struct ScreenState {
     unsigned char inv_block[MAXWORN] = {}; /* worn slots blocked by a two-handed weapon */
     int noshop = 0;                        /* the shop window was closed by the player */
 
-    unsigned int look_nr = 0;    /* the character or item asked to look at */
-    unsigned int look_type = 0;  /* 1 = character, 2 = item */
     unsigned int look_timer = 0; /* frames left to show the look */
 
     int tile_x = -1, tile_y = -1, tile_type = -1; /* the world tile under the mouse */

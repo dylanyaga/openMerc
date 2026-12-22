@@ -29,8 +29,6 @@
 #define MODEX 800
 #define MODEY 600
 
-//#define DB_WINDOWED
-
 #define MAPX TILEX
 #define MAPY TILEY
 
@@ -49,7 +47,6 @@
 struct xbutton {
     char name[8];
     int skill_nr;
-    //   int skill_strength;
 };
 
 struct pdata {
@@ -121,9 +118,6 @@ struct look {
 #define HL_STATBOX   2
 #define HL_BACKPACK  3
 #define HL_EQUIPMENT 4
-#define HL_SPELLBOX  5
-#define HL_CITEM     6
-#define HL_MONEY     7
 #define HL_MAP       8
 #define HL_SHOP      9
 #define HL_STATBOX2  10

@@ -312,7 +312,7 @@ static void draw_button(int b)
 
 static void draw(void)
 {
-    char buf[256], st[256], md[256];
+    char st[256], md[256];
     int n;
 
     /* backdrop: a 128x128 seamless tile (Resources/Graphics/00005.png, shipped in
@@ -320,14 +320,6 @@ static void draw(void)
     app().renderer->tile_sprite(SPR_SETUP_BACK, 0, 0, 128, 128, 0);
     app().renderer->stone_rect(Stone::Navy, 100, 40, 600, 520); /* the game's navy stone */
     app().renderer->showbox(100, 40, 600, 520, COL_FRAME);
-
-    sprintf(buf, MNAME " v%d.%02d.%02d  --  Game Options", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
-    // text(400 - strlen(buf) * CW / 2, 55, FONT_TITLE, buf);
-
-    // {
-    //     static const char credit[] = "Based on the Mercenaries of Astonia engine by Daniel Brockhaus - brockhaus.org";
-    //     text(400 - (sizeof credit - 1) * CW / 2, 540, FONT_TEXT, credit);
-    // }
 
     text(130, 92, FONT_TEXT, "Account:");
     text(240, 92, FONT_TITLE, client().settings.okey.name);

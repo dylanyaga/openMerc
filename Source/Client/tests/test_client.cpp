@@ -415,7 +415,7 @@ TEST_CASE("setup screen: which races can be chosen")
     CHECK_FALSE(race_choosable(3, 2515)); /* existing character: none */
 }
 
-TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
+TEST_CASE("command line: the built-in server and -h/-p/-d")
 {
     /* the built-in server (make SERVER=..., default 127.0.0.1:5555) */
     CHECK(std::string(app().server.host) == MHOST);
@@ -439,10 +439,6 @@ TEST_CASE("command line: the built-in server and -h/-p/-d/-t")
     CHECK(std::string(app().data_dir) == "gfx/");
     CHECK(parse_cmd("-d gfx/") == 1); /* no second '/' */
     CHECK(std::string(app().data_dir) == "gfx/");
-
-    app().tricky = 0;
-    CHECK(parse_cmd("-t") == 1);
-    CHECK(app().tricky == 1);
 
     app().gpu = 0;
     CHECK(parse_cmd("-g") == 1);

@@ -280,9 +280,7 @@ int mouse_statbox2(int x, int y, int state)
             client().input.last_skill = n + client().screen.skill_pos;
         }
     } else if (state == MS_LB_UP) {
-        /* the last field is the spell level of the original's level picker,
-           which it had disabled: always 1 */
-        client().commands.skill(sorted_skill(n + client().screen.skill_pos).nr, client().input.selected_char, 1);
+        client().commands.skill(sorted_skill(n + client().screen.skill_pos).nr, client().input.selected_char);
     }
     return 1;
 }

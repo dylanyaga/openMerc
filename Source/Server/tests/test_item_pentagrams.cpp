@@ -108,9 +108,9 @@ TEST_CASE("pentagrams: the rank allowed rises with the level, and a higher rank 
 
         INFO(r.level);
         s.c->points_tot = 0;
-        while (s.c.rank() <= r.reserved && s.c->points_tot < 2000000000u) {
+        while (s.c.rank() <= r.reserved && s.c->points_tot < 2000000000) {
             s.c->points_tot += 1000;
-            if (s.c->points_tot > 100000000u) {
+            if (s.c->points_tot > 100000000) {
                 s.c->points_tot += 10000000;
             }
         }
@@ -324,8 +324,11 @@ TEST_CASE("pentagram guards: each is bound to its pentagram and wanders near it,
 {
     BlankWorld w;
     define_guards();
+    for (int n = 0; n < 23; n++) {
+        define_char_template(CT_PENTA1ST + n, {.name = "Penta", .attrib = 40, .skill = 5});
+    }
     Item p = make_pentagram(1, 4, 0);
-    int strong = 0, normal = 0;
+    int strong = 0, normal = 0, most = 0;
 
     for (int n = 0; n < 200; n++) {
         const int guard = spawn_penta_enemy(p.nr());
@@ -347,13 +350,21 @@ TEST_CASE("pentagram guards: each is bound to its pentagram and wanders near it,
                 soulstone = soulstone || it->driver == IDR_SOULSTONE;
             }
             CHECK(soulstone);
+            for (const auto &attrib : g->attrib) { /* up to a fifth more */
+                CHECK(attrib[ST_BARE] >= 40);
+                CHECK(attrib[ST_BARE] < 40 + 40 / 5);
+                most = max(most, attrib[ST_BARE]);
+            }
+            CHECK(g->skill[SK_REST][ST_BARE] == 5); /* what is this small stays */
         } else {
             normal++;
+            CHECK(g->attrib[0][ST_BARE] == 40);
         }
         g->used = USE_EMPTY;
         Tile::at(g->x, g->y)->ch = 0;
     }
     CHECK(strong > 0);
+    CHECK(most > 40);
     CHECK(normal > strong); /* about one in twenty-five */
 }
 

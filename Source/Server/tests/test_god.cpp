@@ -146,8 +146,7 @@ TEST_CASE("# commands: a character number past the characters names nobody")
         world.chars[litan].player.say_count = 0;
         snprintf(line, sizeof(line), "allow %s", nr);
         capture_stderr([&] { Character(litan).command(line); });
-        Digest told;
-        ear.fold(told);
+        ear.text();
         CHECK(v(world.chars[litan].player.allowed_looter) == 0); /* nobody, as for an unknown name */
     }
     CHECK(dbatoi("8191") == 8191);

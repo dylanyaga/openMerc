@@ -91,7 +91,7 @@ int first_npc(void);
 std::string capture_stdout(const std::function<void()> &f);
 std::string capture_stderr(const std::function<void()> &f);
 
-/* the log lines f() wrote, wherever an earlier test left the log (test_characterize.cpp) */
+/* the log lines f() wrote, wherever an earlier test left the log */
 std::string logged(const std::function<void()> &f);
 
 /* the log (app().log) on <file> for a test, then back on the test

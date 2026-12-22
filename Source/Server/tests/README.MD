@@ -26,7 +26,7 @@ from `content/`:
   The unit tests (`OpenWorld`, `copy_world`) and the web tests start from it.
   `OpenWorld` zeroes every character's sent-byte counters (`comp_volume`,
   `raw_volume`) when it loads it: they grow with any text the script
-  makes the server send, and would change every test that folds whole
+  makes the server send, and would differ in every comparison of whole
   character records.
 
 Tests do not depend on what `content/` holds (a map paint, a template's
@@ -64,7 +64,7 @@ values, a zone, where a character stands):
   player who `cast`s with the focus roll the test chose, `next_roll`; the
   pictures, glows, sounds and spells a cast leaves), `test_spells*.cpp` and
   `test_skills.cpp`.
-- `tests/test_ratchet.sh` counts per test file the pinned digests, uses of the
+- `tests/test_ratchet.sh` counts per test file the hashes of what happened (none left), uses of the
   shipped world, scripted players and subjects picked out of the world; the
   counts may only fall.
 
@@ -91,10 +91,8 @@ values, a zone, where a character stands):
   The server's golden runs (recorded hashes of the world and of everything
   sent to the players, proving the original's behaviour) were removed on
   2026-12-12 when backwards compatibility was dropped; `git log` before that
-  date has them. The digests of what the
-  rules did were replaced by named tests on a blank world; the few left
-  (`test_characterize*.cpp`, `tests/test_ratchet.txt` counts them) do not
-  depend on what `content/` holds.
+  date has them. The pinned hashes of what the rules did, which came after
+  them, were replaced by named tests on a blank world until 2026-12-22.
 - `tests/world/testworld.sim` builds the test world (`make testworld`). Its
   re-login uses the keys the server hands out to the first new character with
   seed 1 in the fresh world (Dorun, 1); see the top of `src/app/sim.cpp` for

@@ -1116,7 +1116,7 @@ TEST_CASE("hostile spells: those who fight the caster from the four tiles beside
         }
         f.mage.cast(h.skill, f.co);
         for (Side &s : sides) {
-            INFO(s.name);
+            INFO("row: ", s.name);
             if (h.skill == SK_BLAST) { /* three quarters of the 200 the target gets: 150, so 112.5 hit points */
                 CHECK(s.npc->a_hp == 500 * 1000 - (s.hit ? 112500 : 0));
             } else {

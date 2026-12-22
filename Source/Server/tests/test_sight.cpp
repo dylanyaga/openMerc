@@ -103,7 +103,7 @@ TEST_CASE("sight and ways: a wall is seen but not what is behind it; walls to th
                 {"no place for monsters", MF_NOMONST, 0, false, false}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         std::vector<Item> things;
         for (int y = Y - 20; y <= Y + 20; y++) { /* from one end to the other, three tiles away */
             Tile::at(X + 3, y)->flags = r.tile;

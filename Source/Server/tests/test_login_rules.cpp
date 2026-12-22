@@ -554,7 +554,7 @@ TEST_CASE("an old character: who may not come in, and what the client is told")
     };
 
     for (const Row &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         Lobby w;
         Character ch = sleeper();
         Guest g;
@@ -979,7 +979,7 @@ TEST_CASE("leaving: a lag scroll to come back is given to who drops out further 
                 {"kicked", LO_KICKED, 11, 0, false}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         BlankWorld w;
         ClientPlayer me;
 

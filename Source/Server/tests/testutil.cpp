@@ -207,6 +207,17 @@ std::string capture_stderr(const std::function<void()> &f)
     return capture_fd(2, stderr, f);
 }
 
+std::string logged(const std::function<void()> &f)
+{
+    static std::string lines;
+
+    lines.clear();
+    app().log.set_listener([](const char *line, bool, LogEcho) { lines += std::string(line) + "\n"; });
+    std::string err = capture_stderr(f);
+    app().log.set_listener(nullptr);
+    return lines + err;
+}
+
 int run_cli(const std::vector<std::string> &args, std::string *out, std::string *err)
 {
     std::vector<std::string> argv_s = {"merc-server"};

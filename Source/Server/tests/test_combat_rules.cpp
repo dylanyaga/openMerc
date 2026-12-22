@@ -194,7 +194,7 @@ TEST_CASE(
     Duel duel(60, 60);
 
     for (const Case &c : cases) {
-        INFO(c.what);
+        INFO("row: ", c.what);
         duel.d->dir = (unsigned char)c.dir;
         duel.d->stunned = (decltype(duel.d->stunned))c.stunned;
         duel.d->attack_cn = c.fights_back ? (unsigned short)duel.a.nr() : 0;
@@ -1942,7 +1942,7 @@ TEST_CASE("a labyrinth keeper's death: a part solved before gives nothing again,
         keeper->npc_state.lab_exp = 100;
         killer->player.gorge_solved = 0;
         keeper.die(killer);
-        INFO(r.name);
+        INFO("row: ", r.name);
         CHECK(has(all_told(ear), (std::string("You have solved the ") + r.name).c_str()));
         CHECK(killer->x == 512);
     }
@@ -2308,7 +2308,7 @@ TEST_CASE("fighting skill: the one for the weapon in the right hand, bare hands 
         c->skill[k][ST_TOTAL] = (unsigned char)(100 + k);
     }
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         carry_item(c, Carried::worn, WN_RHAND, {.name = r.name, .flags = r.flag});
         CHECK(c.fight_skill() == 100 + r.skill);
     }

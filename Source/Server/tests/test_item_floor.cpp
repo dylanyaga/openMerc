@@ -208,7 +208,8 @@ TEST_CASE("campfires: stepping on one burns the walker with a fire spell, and st
     int left = 0;
 
     for (auto [slot, it] : v.c.spells()) {
-        left++;
+        (void)slot;
+        left += it ? 1 : 0;
     }
     CHECK(left == 0);
     item_kind(IDR_CAMPFIRE).step_off(v.c, fire); /* nothing burns: nothing happens */

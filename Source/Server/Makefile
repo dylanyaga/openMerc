@@ -218,7 +218,7 @@ test: $(TEST_BIN) $(TESTWORLD)
 	tests/run_unit.py $(TEST_BIN)
 
 # the same cases one after another in one process (doctest's own runner;
-# options in ARGS, e.g. ARGS='-tc="characterize: *"')
+# options in ARGS, e.g. ARGS='-tc="saying: *"')
 test-serial: $(TEST_BIN) $(TESTWORLD)
 	$(TEST_BIN) $(ARGS) </dev/null
 

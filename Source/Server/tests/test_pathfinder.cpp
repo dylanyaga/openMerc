@@ -265,7 +265,7 @@ TEST_CASE("pathfinder: monsters keep out of places not for them, NPCs out of dea
     Character c = make_npc({.name = "Rat"});
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         c->kindred = r.kindred;
         c->flags = r.flags;
         fence(X, Y, 3, MF_NOMONST);
@@ -343,6 +343,37 @@ TEST_CASE("pathfinder: it looks further when it does not fight, much further for
     CHECK_FALSE(passes(90, X + 510));
     c->flags |= CF_PLAYER;
     CHECK(passes(90, X + 510));
+}
+
+TEST_CASE("pathfinder: a goal it searched for in vain it does not look for again until the next tick")
+{
+    BlankWorld w;
+    Pathfinder &pf = game().pathfinder;
+    Character c = make_npc({});
+    const int x = ARENA_X + 5, y = ARENA_Y;
+    auto shut = [&](bool walls) { /* all around the goal */
+                                  for (int dy = -1; dy <= 1; dy++) {
+                                      for (int dx = -1; dx <= 1; dx++) {
+                                          Tile::at(x + dx, y + dy)->flags = walls && (dx || dy) ? MF_MOVEBLOCK : 0;
+                                      }
+                                  }
+    };
+
+    Tile::at(x, y)->flags = MF_MOVEBLOCK;
+    CHECK(pf.find(c, x, y, 0, 0, 0) == -1); /* no goal at all: no search */
+    CHECK_FALSE(pf.is_bad_target(x, y));
+    shut(true);
+    CHECK(pf.find(c, x, y, 0, 0, 0) == -1);
+    CHECK(pf.is_bad_target(x, y));
+    CHECK_FALSE(pf.is_bad_target(x + 1, y));
+    CHECK_FALSE(pf.is_bad_target(x, y + 1));
+    shut(false);
+    CHECK(pf.find(c, x, y, 0, 0, 0) == -1); /* refused at once */
+    globals()->ticker++;
+    CHECK_FALSE(pf.is_bad_target(x, y));
+    CHECK(pf.find(c, x, y, 0, 0, 0) == DX_RIGHT);
+    CHECK(pf.find(c, 0, y, 0, 0, 0) == -1); /* beyond the map: not worth remembering */
+    CHECK_FALSE(pf.is_bad_target(0, y));
 }
 
 TEST_CASE("pathfinder: nothing beyond the map is a goal")

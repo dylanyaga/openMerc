@@ -33,6 +33,7 @@
 #include "core/itemdrivers.h"
 #include "core/numbers.h"
 #include "app/game.h"
+#include "app/profiler.h"
 #include "game/actions/action.h"
 #include "game/items/item_data.h"
 #include "game/npc/driver.h"
@@ -290,7 +291,7 @@ TEST_CASE("starting an action: it plays towards the tile in front, and only faci
     Character c = make_player({});
 
     for (const Start &s : starts) {
-        INFO(s.name);
+        INFO("row: ", s.name);
         for (const Facing &f : straight) {
             INFO("facing ", f.dir);
             c->dir = (unsigned char)f.dir;
@@ -312,7 +313,7 @@ TEST_CASE("starting an action: not towards the outside of the map; a skill needs
     Character c = make_player({});
 
     for (const Start &s : starts) {
-        INFO(s.name);
+        INFO("row: ", s.name);
         for (const Facing &f : straight) {
             INFO("facing ", f.dir);
             c->dir = (unsigned char)f.dir;
@@ -337,7 +338,7 @@ TEST_CASE("starting an action: a simple character only attacks; one held in a fi
 
     c->dir = DX_RIGHT;
     for (const Start &s : starts) {
-        INFO(s.name);
+        INFO("row: ", s.name);
         c->flags |= CF_SIMPLE;
         CHECK(begins(c, s, 184) == s.simple_may);
         c->flags &= ~CF_SIMPLE;
@@ -1207,6 +1208,60 @@ TEST_CASE("orders: a gesture needs a straight facing; he turns there first")
     }
 }
 
+TEST_CASE("orders: the time each takes is counted as a task of its own")
+{
+    const struct {
+        int order;
+        const char *task;
+    } timed[] = {{DR_DROP, "drv_dropto"}, {DR_PICKUP, "drv_pickup"}, {DR_GIVE, "drv_give"}, {DR_USE, "drv_use"},
+                 {DR_BOW, "drv_bow"},     {DR_WAVE, "drv_wave"},     {DR_TURN, "drv_turn"}};
+    Doer t;
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(t.c.nr());
+    t.c->flags |= CF_PROF;
+    for (const auto &r : timed) {
+        INFO("order ", r.order);
+        game().profiler.clear();
+        thinks(t.c, r.order, r.order == DR_GIVE ? t.c.nr() : Doer::fx, Doer::fy);
+        all_told(ear);
+        for (int n = 0; n < TICKS * Profiler::PROF_FREQ; n++) {
+            game().profiler.tick();
+        }
+        const std::string report = all_told(ear);
+        for (const auto &other : timed) {
+            INFO("task ", other.task);
+            CHECK(has(report, other.task) == (other.order == r.order));
+        }
+    }
+}
+
+TEST_CASE("orders: he turns until he faces the spot; his own tile is no way to turn")
+{
+    Doer t;
+
+    CHECK(thinks(t.c, DR_TURN, ARENA_X, ARENA_Y + 1) == Outcome{DR_TURN, 0});
+    CHECK(t.c->status != 0); /* it began */
+    CHECK(thinks(t.c, DR_TURN, ARENA_X + 7, ARENA_Y) == done);
+    CHECK(t.c->status == 0);
+    CHECK(thinks(t.c, DR_TURN, ARENA_X, ARENA_Y) == Outcome{DR_TURN, ERR_FAILED});
+    CHECK(t.c->status == 0);
+}
+
+TEST_CASE("orders: what a builder's clicks mean is no order; a code that is none is logged and forgotten")
+{
+    Doer t;
+
+    for (int order : {DR_SINGLEBUILD, DR_AREABUILD1, DR_AREABUILD2}) {
+        INFO("order ", order);
+        CHECK(thinks(t.c, order, 0, 0) == Outcome{order, 0});
+        CHECK(t.c->status == 0);
+    }
+    Outcome left{};
+    CHECK(has(logged([&] { left = thinks(t.c, DR_AREABUILD2 + 1, 0, 0); }), "unknown misc_action 11"));
+    CHECK(left.order == DR_IDLE);
+}
+
 TEST_CASE("orders: a skill asked for is used facing straight, once")
 {
     Doer t;
@@ -1415,7 +1470,7 @@ TEST_CASE("stepping onto something: a gate lets him through to the tile behind i
                 {"not for him", KIN_SEYAN_DU | KIN_MALE, false, ARENA_X}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         Doer t;
 
         t.c->kindred = (int)r.kindred;

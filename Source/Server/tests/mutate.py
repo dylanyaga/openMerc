@@ -12,7 +12,7 @@
 
 The tool is shared with the client (its docstring says how it works). Run
 from Source/Server, files relative to it:
-  tests/mutate.py --tc 'characterize: generic NPCs*' src/game/npc/driver.cpp
+  tests/mutate.py --tc 'saying: *' src/game/characters/character_rules.cpp
   tests/mutate.py --tc '...' --function 'GenericBrain::high' --per-function 30 src/game/npc/driver.cpp
   tests/mutate.py --tc '...' --only src/game/foo.cpp:120:8,... src/game/foo.cpp   (rerun some)
 """

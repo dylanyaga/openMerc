@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "core/server.h"
+#include "core/effects.h"
 #include "core/helper.h"
 #include "core/itemdrivers.h"
 #include "core/numbers.h"
@@ -335,7 +336,7 @@ TEST_CASE("wearing down: one step when its age or its damage goes beyond the lim
                 {"past its damage", 0, {0, 0}, {0, 0}, 100, 101, true}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         Item it = make_item(
                 {.name = "thing", .value = 1001, .sprite = 10, .sprite_active = 20, .x = ARENA_X + 1, .y = ARENA_Y});
         it->active = (unsigned)r.active;
@@ -628,4 +629,258 @@ TEST_CASE("getting old: ice melts four times as slowly in the backpack")
         a.age(40);
         CHECK(a.it->current_age[0] == (where == Carried::pack ? 10u : 40u));
     }
+}
+
+/* ---- what lies on the ground (the item ticker) ---- */
+
+namespace {
+
+/* once round the whole map, which is what an item waits for between two visits */
+void one_round()
+{
+    const int rows = 4; /* a tick */
+
+    for (int t = 0; t < MAPY / rows; t++) {
+        game().item_ticker.tick();
+    }
+}
+const int round_ticks = MAPY / 4;
+
+} // namespace
+
+TEST_CASE("on the ground: what is on goes off when its time is over, and its light with it")
+{
+    User u;
+    Item it = u.ground(IF_USE);
+    const int dark = light_there();
+
+    it->light[1] = 60;
+    it->active = (unsigned)(2 * round_ticks + 1);
+    game().map.add_light(User::X, User::Y, 60);
+    one_round();
+    CHECK(it->active == (unsigned)round_ticks + 1);
+    one_round();
+    CHECK(it->active == 1u);
+    CHECK(light_there() == dark + 60);
+    one_round();
+    CHECK(it->active == 0u);
+    CHECK(light_there() == dark);
+    it->active = 0xffffffff; /* for ever */
+    one_round();
+    CHECK(it->active == 0xffffffff);
+}
+
+TEST_CASE("on the ground: nothing goes off or on by itself while somebody stands there or comes")
+{
+    for (bool coming : {false, true}) {
+        INFO("somebody ", coming ? "comes" : "stands");
+        User u;
+        Item it = u.ground(IF_USE);
+        Character other = make_player({.name = "Bob", .x = User::X + 1, .y = User::Y});
+        auto there = [&](bool yes) {
+            Tile t = Tile::at(User::X, User::Y);
+            Tile::at(other->x, other->y)->ch = 0;
+            other->x = other->tox = (short)(yes && !coming ? User::X : User::X + 1);
+            other->tox = (short)(yes ? User::X : User::X + 1);
+            Tile::at(other->x, other->y)->ch = (unsigned)other.nr();
+            t->to_ch = yes && coming ? (unsigned)other.nr() : 0;
+        };
+
+        it->duration = 5000;
+        it->active = 1;
+        there(true);
+        one_round();
+        CHECK(it->active == 1u);
+        there(false);
+        one_round();
+        CHECK(it->active == 0u);
+        it->flags |= IF_REACTIVATE; /* goes on by itself when it is off */
+        there(true);
+        one_round();
+        CHECK(it->active == 0u);
+        there(false);
+        one_round();
+        CHECK(it->active == 5000u - (unsigned)round_ticks);
+    }
+}
+
+TEST_CASE("on the ground: what goes on again by itself lights up again")
+{
+    User u;
+    Item it = u.ground(IF_USE | IF_REACTIVATE);
+    const int dark = light_there();
+
+    it->light[0] = 10;
+    it->light[1] = 60;
+    it->duration = 5000;
+    game().map.add_light(User::X, User::Y, 10);
+    one_round();
+    CHECK(it->active != 0u);
+    CHECK(light_there() == dark + 60);
+}
+
+TEST_CASE("on the ground: a skull goes off only when the walls it depends on stand again, as the fast kind")
+{
+    User u;
+    Item it = u.ground(IF_USE, IDR_CREATEITEM);
+    Item wall = make_item({.name = "wall", .flags = IF_USE, .driver = IDR_MINEWALLFAST, .x = 300, .y = 300});
+    auto goes_off = [&] {
+        it->active = 1;
+        one_round();
+        return it->active == 0u;
+    };
+
+    CHECK(goes_off()); /* it depends on none */
+    it->data[1] = (unsigned)XY2M(300, 300);
+    CHECK(goes_off());
+    wall->driver = IDR_MINEWALL;
+    CHECK_FALSE(goes_off());
+    Tile::at(300, 300)->it = 0;
+    CHECK_FALSE(goes_off());
+    it->driver = 0; /* any other thing does not care */
+    CHECK(goes_off());
+}
+
+TEST_CASE("on the ground: what can be taken gets old, but not where nothing despawns, nor what is marked not to, nor "
+          "traps")
+{
+    const struct {
+        const char *what;
+        unsigned long long flags;
+        int driver;
+        unsigned long long tile;
+        bool ages;
+    } rows[] = {{"a thing", IF_TAKE, 0, 0, true},
+                {"a fixture", 0, 0, 0, false},
+                {"where nothing despawns", IF_TAKE, 0, MF_NOEXPIRE, false},
+                {"marked", IF_TAKE | IF_NOEXPIRE, 0, 0, false},
+                {"a trap", IF_TAKE, IDR_TRAP, 0, false},
+                {"a tombstone", 0, IDR_TOMB, MF_NOEXPIRE, true}};
+    User u;
+
+    for (const auto &r : rows) {
+        for (int on : {0, 1}) {
+            INFO(r.what, ", switched on ", on);
+            Item it = u.ground(r.flags, r.driver);
+            Tile t = Tile::at(User::X, User::Y);
+            t->flags = r.tile;
+            it->max_age[0] = it->max_age[1] = 1000000;
+            it->active = on ? 0xffffffff : 0;
+            one_round();
+            CHECK(it->current_age[on] == (r.ages ? (unsigned)round_ticks : 0u));
+            CHECK(it->current_age[1 - on] == 0u);
+            t->it = 0;
+            it->used = USE_EMPTY;
+        }
+    }
+}
+
+TEST_CASE("on the ground: a thing at the end of its last age is gone, and its light with it")
+{
+    for (int on : {0, 1}) {
+        INFO("switched on ", on);
+        User u;
+        Item it = u.ground(IF_TAKE);
+        const int dark = light_there();
+
+        it->max_age[0] = it->max_age[1] = 1;
+        it->light[0] = 20;
+        it->light[1] = 60;
+        it->active = on ? 0xffffffff : 0;
+        it->damage_state = 3;
+        game().map.add_light(User::X, User::Y, on ? 60 : 20);
+        one_round();
+        CHECK(it->damage_state == 4);
+        CHECK(it->used == USE_ACTIVE);
+        CHECK(light_there() == dark + (on ? 60 : 20));
+        one_round();
+        CHECK(it->used == USE_EMPTY);
+        CHECK_FALSE(Tile::at(User::X, User::Y).item());
+        CHECK(light_there() == dark);
+    }
+}
+
+TEST_CASE("on the ground: with a tombstone goes the body and what it held, and a monster comes back after a time")
+{
+    constexpr int MONSTER = 100;
+    const struct {
+        const char *what;
+        int temp;
+        bool respawns;
+        int least, most; /* the time until then */
+    } rows[] = {{"a monster", MONSTER, true, minutes(1), minutes(2)},
+                {"one that does not come back", MONSTER, false, 0, 0},
+                {"nobody's kind", 0, true, 0, 0},
+                {"the ratling king", CT_RATLINGKING, true, minutes(20), minutes(25)},
+                {"the greenling king", CT_GREENLINGKING, true, minutes(20), minutes(25)}};
+
+    for (const auto &r : rows) {
+        INFO("row: ", r.what);
+        User u;
+        define_char_template(r.temp ? r.temp : MONSTER, {.name = "Rat"});
+        game().world.char_templates[r.temp ? r.temp : MONSTER].x = 300;
+        game().world.char_templates[r.temp ? r.temp : MONSTER].y = 310;
+        Character body = make_npc({.name = "Rat", .x = 200, .y = 200});
+        Item held = carry_item(body, Carried::pack), stone = u.ground(0, IDR_TOMB);
+        body->temp = (unsigned short)r.temp;
+        body->flags |= CF_BODY | (r.respawns ? CF_RESPAWN : 0);
+        TombData(stone).set_body((unsigned)body.nr());
+        stone->max_age[0] = 1;
+        stone->damage_state = 4;
+        const std::string log = logged(one_round);
+        CHECK(stone->used == USE_EMPTY);
+        CHECK(body->used == USE_EMPTY);
+        CHECK(held->used == USE_EMPTY);
+        const bool again = r.most != 0;
+        CHECK(has(log, again ? "(Rat): YES" : "(Rat): NO"));
+        REQUIRE(effects_of(FX_RESPAWNTIMER) == (again ? 1 : 0));
+        for (int fx = 1; again && fx < MAXEFFECT; fx++) {
+            Effect timer(fx);
+            if (timer->used != USE_EMPTY && timer->type == FX_RESPAWNTIMER) {
+                CHECK((int)timer->duration >= r.least);
+                CHECK((int)timer->duration < r.most);
+                CHECK((int)timer->data[FXD_X] == 300);
+                CHECK((int)timer->data[FXD_Y] == 310);
+                CHECK((int)timer->data[FXD_TEMPLATE] == r.temp);
+            }
+        }
+    }
+}
+
+TEST_CASE("the map is put right: a tile forgets who or what is not there, comes elsewhere or is gone, and it is logged")
+{
+    BlankWorld w;
+    Character ann = make_player({.name = "Ann", .x = 200, .y = 200});
+    Item thing = make_item({.name = "thing", .flags = 0, .x = 210, .y = 200});
+    Tile there = Tile::at(200, 200), next = Tile::at(201, 200), item_there = Tile::at(210, 200);
+
+    ann->tox = 201;
+    next->to_ch = (unsigned)ann.nr();
+    CHECK(logged(one_round).empty()); /* all is as it should be */
+    CHECK(there.character() == ann);
+    CHECK((int)next->to_ch == ann.nr());
+    CHECK(item_there.item() == thing);
+
+    for (auto [dx, dy] : {std::pair{1, 0}, {0, 1}}) { /* another column, another row */
+        INFO("beside: ", dx, ",", dy);
+        Tile ch = Tile::at(200 + dx * 5, 200 + dy * 5), to = Tile::at(201 + dx * 5, 200 + dy * 5),
+             it = Tile::at(210 + dx * 5, 200 + dy * 5);
+        ch->ch = (unsigned)ann.nr();
+        to->to_ch = (unsigned)ann.nr();
+        it->it = (unsigned)thing.nr();
+        const std::string log = logged(one_round);
+        CHECK(ch->ch == 0u);
+        CHECK(to->to_ch == 0u);
+        CHECK(it->it == 0u);
+        CHECK(has(log, "].ch reset from"));
+        CHECK(has(log, "].to_ch reset from"));
+        CHECK(has(log, "].it reset from"));
+    }
+    CHECK(there.character() == ann);
+    ann->used = USE_NONACTIVE;
+    thing->used = USE_EMPTY;
+    logged(one_round);
+    CHECK(there->ch == 0u);
+    CHECK(next->to_ch == 0u);
+    CHECK(item_there->it == 0u);
 }

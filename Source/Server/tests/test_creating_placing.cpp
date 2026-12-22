@@ -592,7 +592,7 @@ TEST_CASE("transferring characters: to the tile or beside it, else three tiles a
     auto take_around = [](int cx, int cy) {
         for (int dy = -2; dy <= 2; dy++) {
             for (int dx = -2; dx <= 2; dx++) {
-                world.map[(cx + dx) + (cy + dy) * MAPX].ch = 9999;
+                world.map[(cx + dx) + (cy + dy) * MAPX].ch = MAXCHARS - 1; /* nobody, but the tile is taken */
             }
         }
     };
@@ -613,7 +613,7 @@ TEST_CASE("transferring characters: to the tile or beside it, else three tiles a
     const int tx = ARENA_X, ty = ARENA_Y + 60;
     for (int dy = -8; dy <= 8; dy++) {
         for (int dx = -8; dx <= 8; dx++) {
-            world.map[(tx + dx) + (ty + dy) * MAPX].ch = 9999;
+            world.map[(tx + dx) + (ty + dy) * MAPX].ch = MAXCHARS - 1; /* nobody, but the tile is taken */
         }
     }
     const int ox = c->x, oy = c->y;

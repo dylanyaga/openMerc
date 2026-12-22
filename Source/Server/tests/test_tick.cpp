@@ -339,7 +339,7 @@ TEST_CASE("the tick: an NPC acts while it is awake, never sleeps, or is in the m
                 {"a player", true, 0, 1, 0, true}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         BlankWorld w;
         const CharSpec spec = {.name = "Rat", .flags = r.flags};
         Character c = r.player ? make_player(spec) : make_npc(spec);

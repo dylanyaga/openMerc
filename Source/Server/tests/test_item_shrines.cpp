@@ -394,6 +394,54 @@ TEST_CASE("the shrine of change: a potion of life makes a templar or harakim arc
     }
 }
 
+TEST_CASE("the shrine of change: the new class brings its limits, looks and skills; what one had of a skill is kept")
+{
+    BlankWorld w;
+
+    define_classes();
+    struct character &arch = game().world.char_templates[CT_ARCHTEMPLAR_M];
+    for (int part : {ST_PRESET, ST_MAX, ST_DIFFICULTY}) {
+        arch.hp[part] = (unsigned short)(100 + part);
+        arch.end[part] = (unsigned short)(110 + part);
+        arch.mana[part] = (unsigned short)(120 + part);
+        arch.attrib[AT_BRAVE][part] = (unsigned char)(130 + part);
+    }
+    arch.sprite = 777;
+    arch.weapon_bonus = 3;
+    arch.armor_bonus = 4;
+    arch.gethit_bonus = 5;
+    arch.skill[SK_REST][ST_BARE] = arch.skill[SK_REGEN][ST_BARE] = 1;
+    arch.skill[SK_REST][ST_MAX] = 90;
+    arch.skill[SK_REST][ST_PRESET] = 2;
+
+    Worshipper v({.kindred = KIN_TEMPLAR | KIN_MALE | KIN_PURPLE});
+    v.c->attrib[AT_AGIL][ST_BARE] = v.c->attrib[AT_STREN][ST_BARE] = 90;
+    v.c->skill[SK_REST][ST_BARE] = 0;
+    v.c->skill[SK_REGEN][ST_BARE] = 33;
+    const int brave = v.c->attrib[AT_BRAVE][ST_BARE], hp = v.c->hp[ST_BARE];
+    potion(v.c, IT_LIFEPOTION);
+    use(v.c, shrine_item(IDR_SHRINEOFCHANGE));
+    REQUIRE(v.c->temp == CT_ARCHTEMPLAR_M);
+    for (int part : {ST_PRESET, ST_MAX, ST_DIFFICULTY}) {
+        INFO("part ", part);
+        CHECK(v.c->hp[part] == 100 + part);
+        CHECK(v.c->end[part] == 110 + part);
+        CHECK(v.c->mana[part] == 120 + part);
+        CHECK(v.c->attrib[AT_BRAVE][part] == 130 + part);
+    }
+    CHECK(v.c->attrib[AT_BRAVE][ST_BARE] == brave);
+    CHECK(v.c->hp[ST_BARE] == hp);
+    CHECK(v.c->sprite == 777);
+    CHECK(v.c->weapon_bonus == 3);
+    CHECK(v.c->armor_bonus == 4);
+    CHECK(v.c->gethit_bonus == 5);
+    CHECK((v.c->kindred & KIN_PURPLE) != 0u);
+    CHECK(v.c->skill[SK_REST][ST_BARE] == 1); /* a skill he lacked */
+    CHECK(v.c->skill[SK_REST][ST_MAX] == 90);
+    CHECK(v.c->skill[SK_REST][ST_PRESET] == 2);
+    CHECK(v.c->skill[SK_REGEN][ST_BARE] == 33);
+}
+
 TEST_CASE("the shrine of change: a greater potion makes a mercenary a warrior or a sorcerer at 60, and others are "
           "refused")
 {

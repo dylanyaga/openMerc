@@ -20,8 +20,8 @@
 #   tests/test_ratchet.sh --summary  the totals per kind
 #
 # Kinds:
-#   digest   a pinned 64-bit digest ("1234567890123456789ULL"): a hash of whole
-#            records or worlds, which any field or content change moves
+#   digest   a hash of what happened, compared with a pinned 64-bit number: any
+#            field or content change moves it, and it does not say what is wrong
 #   world    the shipped test world: OpenWorld, copy_world (use BlankWorld)
 #   player   a scripted player of that world by name or slot: Dorun, Tomtane, 1352, litan
 #   pick     a subject taken out of the world: chars_where, items_in_world, first_npc, items_with
@@ -41,7 +41,7 @@ current() {
 	for f in tests/test_*.cpp; do
 		for kind in digest world player pick; do
 			case $kind in
-			digest) re='[0-9]{15,}[uU][lL][lL]' ;;
+			digest) re='\bDigest\b|\.h == *(0x[0-9a-fA-F]{12,}|[0-9]{15,})[uU][lL][lL]' ;;
 			world) re='\b(OpenWorld|copy_world)\b' ;;
 			player) re='\b(Dorun|Tomtane|1352|litan)\b' ;;
 			pick) re='\b(chars_where|items_in_world|first_npc|items_with)\b' ;;

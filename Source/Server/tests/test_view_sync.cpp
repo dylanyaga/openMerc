@@ -919,7 +919,7 @@ TEST_CASE("view sync: when a character leaves a tile, the tile is told to have n
 TEST_CASE("view sync: when an item leaves a tile, the tile is told to have none")
 {
     Rig rig;
-    Item gem = make_item({.name = "gem", .flags = IF_USE, .sprite = 60, .status = 3, .x = ARENA_X + 2, .y = ARENA_Y});
+    make_item({.name = "gem", .flags = IF_USE, .sprite = 60, .status = 3, .x = ARENA_X + 2, .y = ARENA_Y});
 
     std::optional<merc_Tile> t = rig.tile(rig.step(), ARENA_X + 2, ARENA_Y);
     REQUIRE(t);
@@ -984,13 +984,13 @@ TEST_CASE("view sync: in the dark a character still sees its own tile and nothin
 
 TEST_CASE("view sync: what an item on the ground says of itself: warm, worth a look, usable")
 {
-    struct Kind {
+    struct Row {
         unsigned long long flags;
         bool active;
         int light_off, light_on;
         unsigned must, must_not;
     };
-    static const Kind kinds[] = {
+    static const Row kinds[] = {
             {IF_USE, false, 0, 0, ISUSABLE, WARM | ISITEM},            /* a fixture one uses */
             {IF_USE | IF_TAKE, false, 0, 0, 0, ISUSABLE | ISITEM},     /* what one takes is not "usable" */
             {IF_TAKE, false, 0, 0, 0, ISUSABLE | ISITEM | WARM},       /* a plain thing */
@@ -1003,7 +1003,7 @@ TEST_CASE("view sync: what an item on the ground says of itself: warm, worth a l
             {IF_USE, true, 40, 0, 0, WARM},                            /* and its off light is not its on light */
     };
 
-    for (const Kind &k : kinds) {
+    for (const Row &k : kinds) {
         Rig rig;
         INFO("flags ", k.flags, " active ", k.active, " light ", k.light_off, "/", k.light_on);
         Item it = make_item({.name = "thing", .flags = k.flags, .x = ARENA_X + 2, .y = ARENA_Y});

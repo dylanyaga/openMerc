@@ -212,7 +212,7 @@ TEST_CASE(
                 {"teleport", FX_TELEPORTMIST, MF_GFX_DEATH, 18}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         BlankWorld w;
         const unsigned long long others = ~r.bits & (MF_GFX_INJURED | MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC |
                                                      MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_GFX_SPELL | MF_BANK);
@@ -380,7 +380,7 @@ TEST_CASE("the death mist: who had nothing on him is gone, and comes back in fou
                 {"one of no template", 0, 0, 1, false}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         Dead d;
 
         if (r.temp) {

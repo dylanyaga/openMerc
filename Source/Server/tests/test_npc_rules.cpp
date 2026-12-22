@@ -3706,7 +3706,7 @@ TEST_CASE("Grolmy: a friend who was attacked she heals when he is hurt, else ble
                 {"cannot do anything", {}, 1000, 0}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         OpenField f(r.known);
         Character friend_ = f.ally(4, 0);
         for (int sk : r.known) { /* she has them herself already */

@@ -43,7 +43,7 @@ namespace {
 
 void write_char_template(struct character &t, const CharSpec &s)
 {
-    memset(&t, 0, sizeof(t));
+    t = {};
     t.used = USE_ACTIVE;
     copy_text(t.name, s.name);
     copy_text(t.reference, s.name);
@@ -81,7 +81,7 @@ Character place(Character c, const CharSpec &s)
 
 void write_item_template(struct item &t, const ItemSpec &s)
 {
-    memset(&t, 0, sizeof(t));
+    t = {};
     t.used = USE_ACTIVE;
     copy_text(t.name, s.name);
     copy_text(t.reference, s.name);

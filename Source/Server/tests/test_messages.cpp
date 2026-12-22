@@ -506,7 +506,7 @@ TEST_CASE("being hit: who is not fighting turns on the attacker, unless he does 
                 {"only sees", NT_SEE, 0, 0, 0, 0, 0}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         c->attack_cn = (unsigned short)r.attacks;
         c->player.dont_fight_back = r.peaceful;
         c->misc_action = (unsigned)r.order;

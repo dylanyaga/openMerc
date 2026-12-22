@@ -170,7 +170,7 @@ TEST_CASE("client messages: a player in the game is obeyed, and nothing is done 
 
     REQUIRE(t.all.size() == 21);
     for (const Messages::Message &m : t.all) {
-        INFO(m.name);
+        INFO("row: ", m.name);
         t.me.ear.c.state = LoginState::normal;
         t.arrives(m, false);
         CHECK(m.done());
@@ -196,7 +196,7 @@ TEST_CASE(
     Messages t;
 
     for (const Messages::Message &m : t.all) {
-        INFO(m.name);
+        INFO("row: ", m.name);
         t.arrives(m, true);
         CHECK(m.done() == (m.stunned != Messages::never));
         CHECK(has(t.text, stunned_text) == (m.stunned != Messages::always));
@@ -208,7 +208,7 @@ TEST_CASE("client messages: what the client sends by itself (tick replies, hover
     Messages t;
 
     for (const Messages::Message &m : t.all) {
-        INFO(m.name);
+        INFO("row: ", m.name);
         t.arrives(m, false);
         CHECK(t.me.ear.c.lasttick2 == (m.activity ? 1000u : 5u));
         /* only the reply to a tick shows that the connection is alive */
@@ -297,7 +297,7 @@ TEST_CASE("orders: each one takes the place of what the player was doing, and st
     };
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         be_busy(me.c);
         me.send(r.m);
         const Doing got = doing(me.c);
@@ -1452,7 +1452,7 @@ TEST_CASE("idling: a minute without a sign of the connection, or a quarter of an
     };
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         BlankWorld w;
         ClientPlayer me;
 

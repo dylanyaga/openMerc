@@ -192,7 +192,7 @@ TEST_CASE("doors: a locked one wants its key, in the hand or anywhere in the bac
                 {"another key in the backpack", KEY + 1, Carried::pack, 0, false}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         Doorway d;
         Item key = d.gets(r.temp, r.where, r.slot);
 

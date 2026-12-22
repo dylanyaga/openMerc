@@ -27,13 +27,15 @@
 #include <string.h>
 
 #include <string>
+#include <vector>
 
 #include "core/server.h"
 #include "game/characters/character_rules.h"
 #include "Common/packet.h"
 #include "app/game.h"
 
-#include "characterize.h"
+#include "command_speaker.h"
+#include "game/items/item_data.h"
 #include "game/god/god.h"
 #include "game/items/kinds/item_kind.h"
 #include "Common/legacy_codes.h"
@@ -82,17 +84,6 @@ void send(Listener &ear, unsigned char cmd, int a, int b)
     put_u16(ear.c.inbuf + 1, (unsigned short)a);
     put_u16(ear.c.inbuf + 3, (unsigned short)b);
     run_legacy_packet(ear.c);
-}
-
-std::string told(Listener &ear)
-{
-    std::string s;
-    for (char ch : ear.text()) {
-        if (ch >= 32 && ch < 127) {
-            s += ch;
-        }
-    }
-    return s;
 }
 
 } // namespace
@@ -232,7 +223,7 @@ TEST_CASE("build mode: the shop and depot commands are ignored")
     }
     CHECK(memcmp(&me, &world.chars[cn], sizeof(me)) == 0);
     CHECK(memcmp(&keeper, &world.chars[merchant], sizeof(keeper)) == 0);
-    CHECK(told(ear).empty());
+    CHECK(all_told(ear).empty());
 }
 
 TEST_CASE("build mode: a turn shows the tile's values only for a tile on the map")
@@ -246,14 +237,14 @@ TEST_CASE("build mode: a turn shows the tile's values only for a tile on the map
     ear.c.state = LoginState::normal;
 
     send(ear, CL_CMD_TURN, 501, 502);
-    CHECK(told(ear).find("x=501, y=502") != std::string::npos);
+    CHECK(all_told(ear).find("x=501, y=502") != std::string::npos);
     CHECK(v(world.chars[cn].misc_action) == DR_TURN);
 
     for (auto [x, y] : {std::pair{65535, 65535}, {MAPX, 10}, {10, MAPY}, {MAPX - 1, MAPY}}) {
         world.chars[cn].misc_action = 0;
         send(ear, CL_CMD_TURN, x, y);
         INFO(x, ",", y);
-        CHECK(told(ear).find("x=") == std::string::npos);
+        CHECK(all_told(ear).find("x=") == std::string::npos);
         CHECK(v(world.chars[cn].misc_action) == DR_TURN); /* he still turns */
         CHECK(v(world.chars[cn].misc_target1) == (unsigned)x);
     }
@@ -473,33 +464,223 @@ TEST_CASE("build mode: a template marker in the hand is no item to throw away or
         CHECK(memcmp(&before, &world.items[other], sizeof(before)) == 0);
         CHECK(v(world.chars[cn].citem) == (unsigned)other);
         CHECK(int(world.chars[cn].luck) == luck);
-        std::string said = told(ear);
+        std::string said = all_told(ear);
         CHECK(said.find("disposed") == std::string::npos);
         ear.c.tptr = 0;
     }
 }
 
-TEST_CASE("build mode: what the builder's inventory holds in each build mode")
+namespace {
+
+constexpr unsigned FLAG_PICK = 0x40000000, SPRITE_PICK = 0x20000000;
+
+/* what a god's backpack holds in build mode x */
+std::vector<unsigned> picks(Character god, int x)
 {
-    OpenWorld w;
-    game().item_pool.init();
-    ensure_see_map();
-    const int litan = builder(STATS_ITEM1 + 1);
-    Digest d;
-    int nonempty = 0;
-    for (int x : {0,   1,   2,   3,   4,   5,   6,    331,  332,  699,  700,  701,  702,  703,  704,
-                  705, 706, 819, 900, 901, 999, 1000, 1001, 1002, 1003, 1004, 1140, 1141, 3000, -4}) {
-        if (x == 0) { /* from build mode 0 stops it: start afresh */
-            Character(litan).leave_build_mode();
-        }
-        god_build(Character(litan), x);
-        REQUIRE(Character(litan).is_building());
-        d.add(x);
-        for (int i = 0; i < MAXINV; i++) {
-            d.add(v(world.chars[litan].item[i]));
-            nonempty += world.chars[litan].item[i] != 0;
-        }
+    god_build(god, x);
+    REQUIRE(god.is_building());
+    return {god->item, god->item + MAXINV};
+}
+
+/* first, first + 1, ...: n of them */
+std::vector<unsigned> run_of(unsigned first, int n)
+{
+    std::vector<unsigned> v;
+
+    for (int i = 0; i < n; i++) {
+        v.push_back(first + (unsigned)i);
     }
-    CHECK(nonempty > 600);
-    CHECK(d.h == 7288802281377445338ULL);
+    return v;
+}
+
+} // namespace
+
+TEST_CASE("build mode: each mode's own flags, sprites and templates come first in the backpack, then things to build")
+{
+    BlankWorld w;
+    Character god = make_player({.name = "Zeus", .flags = CF_GOD});
+
+    for (int temp = 1; temp < 1200; temp++) { /* all of them things to build */
+        define_item_template(temp, {.name = "wall", .flags = 0});
+    }
+    /* mode 0 starts and ends it: flags, then grounds, and no room for more */
+    std::vector<unsigned> held = picks(god, 0);
+    CHECK(held[0] == (FLAG_PICK | MF_MOVEBLOCK));
+    int flags = 0, sprites = 0;
+    for (unsigned pick : held) {
+        flags += (pick & FLAG_PICK) != 0;
+        sprites += (pick & SPRITE_PICK) != 0;
+    }
+    CHECK(flags + sprites >= 35);
+    for (int n = flags + sprites; n < MAXINV; n++) {
+        CHECK(held[(size_t)n] == (unsigned)(n - flags - sprites + 1)); /* what is left, from template 1 on */
+    }
+
+    const struct {
+        int mode;
+        std::vector<unsigned> own;
+    } rows[] = {{1, run_of(SPRITE_PICK | 520, 22)},
+                {4, run_of(SPRITE_PICK | 170, 6)},
+                {5, {}},
+                {701, run_of(SPRITE_PICK | 16430, 40)},
+                {1000, [] {
+                     std::vector<unsigned> v = {FLAG_PICK | MF_INDOORS, SPRITE_PICK | 1014, SPRITE_PICK | 704};
+                     for (unsigned temp : run_of(508, 12)) {
+                         v.push_back(temp);
+                     }
+                     v.push_back(522);
+                     return v;
+                 }()}};
+    for (const auto &r : rows) {
+        INFO("mode ", r.mode);
+        std::vector<unsigned> want = r.own;
+        for (unsigned temp = (unsigned)r.mode; want.size() < (size_t)MAXINV; temp++) {
+            want.push_back(temp); /* the rest: the templates from the mode's number on */
+        }
+        CHECK(picks(god, r.mode) == want);
+    }
+    CHECK(picks(god, -4) == run_of(1, 40)); /* no mode: from the first */
+}
+
+TEST_CASE("build mode: what can be taken, fallen rock and walls that do not grow again are not offered to build")
+{
+    BlankWorld w;
+    Character god = make_player({.name = "Zeus", .flags = CF_GOD});
+
+    define_item_template(20, {.name = "wall", .flags = 0});
+    define_item_template(21, {.name = "sword", .flags = IF_TAKE});
+    define_item_template(22, {.name = "rubble", .flags = 0, .driver = IDR_STONEPILE});
+    define_item_template(23, {.name = "rock", .flags = 0, .driver = IDR_MINEWALL});
+    define_item_template(24, {.name = "growing rock", .flags = 0, .driver = IDR_MINEWALL});
+    game().world.item_templates[24].data[IDD_MINE_REBUILD] = 1;
+    define_item_template(FIXTURE_ITEM_TEMPLATE, {.name = "last", .flags = 0});
+    std::vector<unsigned> held = picks(god, 20);
+    held.resize(3);
+    CHECK(held == std::vector<unsigned>{20, 24, FIXTURE_ITEM_TEMPLATE}); /* nor numbers without a template */
+}
+
+TEST_CASE("building a pentagram: it gets the next number and the level a god has set")
+{
+    constexpr int PENTAGRAM = 100, WALL = 101;
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD}), other({.name = "Bob", .x = ARENA_X + 2}, MAXPLAYER - 2);
+    int x = ARENA_X - 6;
+    auto drop = [&](int temp) {
+        all_told(god.ear);
+        game().builder.drop(++x, ARENA_Y + 1, temp);
+        return Tile::at(x, ARENA_Y + 1).item();
+    };
+
+    define_item_template(PENTAGRAM, {.name = "pentagram", .flags = IF_USE, .driver = IDR_PENTAGRAM});
+    define_item_template(WALL, {.name = "wall", .flags = IF_USE});
+    Item first = drop(PENTAGRAM);
+    REQUIRE(first);
+    CHECK(PentagramData(first).number() == 1u);
+    CHECK(PentagramData(first).level() == 21u);
+    CHECK(first->temp == 0); /* #reset leaves it alone */
+    CHECK(has(all_told(god.ear), "Respawn point 1, Level 21."));
+    PentagramData(first).set_number(7);
+    CHECK(drop(WALL)->temp == WALL); /* any other thing is just what it is */
+
+    unsigned number = 7;
+    const struct {
+        const char *said;
+        unsigned level;
+    } rows[] = {{"diffi 5", 5}, {"diffi 120", 120}, {"diffi 7x", 7}, {"diffi", 0}, {"diffi 9", 9}, {"diffi -3", 0}};
+    for (const auto &r : rows) {
+        INFO("#", r.said);
+        god.say(r.said);
+        Item it = drop(PENTAGRAM);
+        REQUIRE(it);
+        CHECK(PentagramData(it).number() == ++number);
+        CHECK(PentagramData(it).level() == r.level);
+    }
+    god.say("diffi 5");
+    other.say("diffi 9"); /* only gods */
+    CHECK(PentagramData(drop(PENTAGRAM)).level() == 5u);
+}
+
+TEST_CASE("building a lamp: it lights the place with what it gives as it is, on or off, until it is taken away")
+{
+    constexpr int LAMP = 100;
+    BlankWorld w;
+    const int x = ARENA_X + 3, y = ARENA_Y;
+    const int dark = Tile::at(x, y)->light;
+
+    define_item_template(LAMP, {.name = "lamp", .flags = IF_USE});
+    struct item &lamp = game().world.item_templates[LAMP];
+    lamp.light[0] = 20;
+    lamp.light[1] = 70;
+    for (int on : {0, 1}) {
+        INFO("it is ", on ? "on" : "off");
+        lamp.active = (unsigned)on;
+        game().builder.drop(x, y, LAMP);
+        REQUIRE(Tile::at(x, y).item());
+        CHECK(Tile::at(x, y)->light == dark + (on ? 70 : 20));
+        game().builder.remove(x, y);
+        CHECK_FALSE(Tile::at(x, y).item());
+        CHECK(Tile::at(x, y)->light == dark);
+    }
+}
+
+TEST_CASE("building a wall: only a picture on the tile, which blocks as it does; not where a thing lies")
+{
+    constexpr int WALL = 100, FENCE = 101, CHAIR = 102;
+    BlankWorld w;
+    const int x = ARENA_X + 3, y = ARENA_Y;
+    Tile t = Tile::at(x, y);
+
+    define_item_template(WALL, {.name = "wall", .flags = IF_MOVEBLOCK | IF_SIGHTBLOCK, .sprite = 500});
+    define_item_template(FENCE, {.name = "fence", .flags = IF_MOVEBLOCK, .sprite = 501});
+    define_item_template(CHAIR, {.name = "chair", .flags = IF_LOOK, .sprite = 502});
+    game().builder.drop(x, y, FENCE);
+    CHECK(t->fsprite == 501);
+    CHECK(t.has(MF_MOVEBLOCK));
+    CHECK_FALSE(t.has(MF_SIGHTBLOCK));
+    CHECK_FALSE(t.item());
+    game().builder.drop(x, y, WALL);
+    CHECK(t->fsprite == 500);
+    CHECK(t.has(MF_SIGHTBLOCK));
+    game().builder.drop(x, y, CHAIR); /* a thing takes the picture's place */
+    CHECK(t->fsprite == 0);
+    REQUIRE(t.item());
+    CHECK(t.item()->temp == CHAIR);
+    game().builder.drop(x, y, WALL); /* the tile is taken */
+    CHECK(t->fsprite == 0);
+    CHECK(t.item()->temp == CHAIR);
+    game().builder.remove(x, y);
+    CHECK_FALSE(t.item());
+    CHECK_FALSE(t.has(MF_MOVEBLOCK | MF_SIGHTBLOCK));
+}
+
+TEST_CASE("building: on the outermost tiles too, and beyond the map nothing")
+{
+    constexpr int WALL = 100;
+    BlankWorld w;
+
+    define_item_template(WALL, {.name = "wall", .flags = 0, .sprite = 500});
+    for (auto [x, y] : {std::pair{0, 0}, {0, 5}, {5, 0}, {MAPX - 1, MAPY - 1}}) {
+        INFO("at ", x, ",", y);
+        game().builder.drop(x, y, WALL);
+        CHECK(Tile::at(x, y)->fsprite == 500);
+        game().builder.drop(x, y, (int)(FLAG_PICK | MF_INDOORS));
+        CHECK(Tile::at(x, y).has(MF_INDOORS));
+        game().builder.drop(x, y, (int)(FLAG_PICK | MF_INDOORS)); /* again: taken away */
+        CHECK_FALSE(Tile::at(x, y).has(MF_INDOORS));
+        game().builder.remove(x, y);
+        CHECK(Tile::at(x, y)->fsprite == 0);
+    }
+    /* (MAPX, 5) would be the number of the tile (0, 6), and (-1, 5) that of the last one in row 4 */
+    Tile::at(0, 7)->fsprite = Tile::at(MAPX - 1, 4)->fsprite = 77;
+    for (auto [x, y] : {std::pair{MAPX, 5}, {MAPX, 6}, {-1, 5}, {5, -1}, {5, MAPY}}) {
+        INFO("at ", x, ",", y);
+        game().builder.drop(x, y, WALL);
+        game().builder.drop(x, y, (int)(FLAG_PICK | MF_INDOORS));
+        game().builder.remove(x, y);
+    }
+    CHECK(Tile::at(0, 6)->fsprite == 0);
+    CHECK(Tile::at(0, 7)->fsprite == 77);
+    CHECK(Tile::at(MAPX - 1, 4)->fsprite == 77);
+    CHECK_FALSE(Tile::at(0, 6).has(MF_INDOORS));
+    CHECK_FALSE(Tile::at(MAPX - 1, 4).has(MF_INDOORS));
 }

@@ -36,18 +36,6 @@
 #include "net/connection.h"
 #include "Common/legacy_codes.h"
 
-/* FNV-1a over ints */
-struct Digest {
-    unsigned long long h = 0xcbf29ce484222325ULL;
-
-    void add(long long x)
-    {
-        for (int i = 0; i < 8; i++) {
-            h = (h ^ ((unsigned long long)x >> (8 * i) & 0xff)) * 0x100000001b3ULL;
-        }
-    }
-};
-
 /* the characters of a kind in the test world, in number order */
 inline std::vector<int> chars_where(bool (*pred)(int cn), size_t limit)
 {
@@ -103,54 +91,6 @@ struct Rng {
     }
 };
 
-inline void fold_bytes(Digest &d, const void *p, size_t n)
-{
-    const unsigned char *b = (const unsigned char *)p;
-
-    for (size_t i = 0; i < n; i++) {
-        d.h = (d.h ^ b[i]) * 0x100000001b3ULL;
-    }
-}
-
-/* a record (or a run of them: n bytes) as its stored fields, in table order: the
-   digest does not depend on how the records are laid out in memory */
-template <class T, class F> inline void fold_stored(Digest &d, const T *p, size_t n, F stored)
-{
-    for (size_t k = 0; k < n / sizeof(T); k++) {
-        std::string s;
-
-        stored(p[k], s);
-        fold_bytes(d, s.data(), s.size());
-    }
-}
-
-inline void fold_bytes(Digest &d, const struct character *p, size_t n)
-{
-    fold_stored(d, p, n, [](const struct character &r, std::string &s) {
-        stored_bytes((const unsigned char *)&r, character_fields, character_field_count, s);
-    });
-}
-inline void fold_bytes(Digest &d, const struct item *p, size_t n)
-{
-    fold_stored(d, p, n, [](const struct item &r, std::string &s) {
-        stored_bytes((const unsigned char *)&r, item_record_fields, item_record_field_count, s);
-    });
-}
-inline void fold_bytes(Digest &d, const struct effect *p, size_t n)
-{
-    fold_stored(d, p, n, [](const struct effect &r, std::string &s) {
-        stored_bytes((const unsigned char *)&r, effect_record_fields, effect_record_field_count, s);
-    });
-}
-inline void fold_bytes(Digest &d, const struct global *p, size_t n)
-{
-    fold_stored(d, p, n, [](const struct global &r, std::string &s) { global_stored_bytes(r, s); });
-}
-inline void fold_bytes(Digest &d, const struct map *p, size_t n)
-{
-    fold_stored(d, p, n, [](const struct map &r, std::string &s) { map_stored_bytes(r, s); });
-}
-
 /* a made-up item in slot in: a worn item or a spell, with random modifiers */
 inline void craft_item(int in, Rng &r, int temp, unsigned long long flags)
 {
@@ -189,59 +129,7 @@ constexpr int STATS_ITEM1 = MAXITEM - 2000;
 
 /* ---- characters on the map, and what they are told ---- */
 
-/* What a connection was told this tick (c.tbuf) in the form the old 16-byte side sent the parts that
-   kept their meaning: each log line as log packets (a kind byte and 15 characters each, the last
-   padded with zeros), each sound as its 13-byte packet; every other message as its own bytes. */
-inline std::string legacy_bytes(const Connection &c)
-{
-    std::string out, line;
-    int p = 0;
-
-    while (p < c.tptr) {
-        int size = c.tbuf[p] == SV_PROTO ? envelope_frame_size(c.tbuf + p, c.tptr - p) : 0;
-        merc_Envelope e;
-        bool decoded = size > 0 && envelope_decode(c.tbuf + p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, e);
-
-        if (decoded && e.which_body == merc_Envelope_log_tag) {
-            line += e.body.log.text;
-            if (!e.body.log.more) {
-                for (size_t n = 0; n < line.size(); n += 15) {
-                    out += (char)(SV_LOG + e.body.log.font);
-                    for (size_t k = 0; k < 15; k++) {
-                        out += n + k < line.size() ? line[n + k] : '\0';
-                    }
-                }
-                line.clear();
-            }
-        } else if (decoded && e.which_body == merc_Envelope_play_sound_tag) {
-            unsigned char old[13] = {SV_PLAYSOUND};
-            put_s32(old + 1, e.body.play_sound.sample);
-            put_s32(old + 5, e.body.play_sound.volume);
-            put_s32(old + 9, e.body.play_sound.pan);
-            out.append((const char *)old, sizeof(old));
-        } else {
-            if (size <= 0) {
-                size = c.tptr - p;
-            }
-            out.append((const char *)c.tbuf + p, size);
-        }
-        p += size;
-    }
-    return out;
-}
-
 /* a fake connection on game().net.connection(nr) that collects what its character is told */
-/* the whole 16-byte units of legacy_bytes (the old tests hashed what was told in units of 16
-   bytes and ignored a rest) */
-inline void fold_whole_units(Digest &d, const Connection &c)
-{
-    std::string s = legacy_bytes(c);
-
-    for (size_t i = 0; i < s.size() / 16 * 16; i++) {
-        d.add((unsigned char)s[i]);
-    }
-}
-
 struct Listener {
     int nr;
     Connection &c;
@@ -262,15 +150,6 @@ struct Listener {
         cn = who;
         c.usnr = who;
         world.chars[who].connection = nr;
-    }
-    /* what he was told, folded in and forgotten (legacy_bytes) */
-    void fold(Digest &d)
-    {
-        for (unsigned char b : legacy_bytes(c)) {
-            d.add(b);
-        }
-        c.tptr = 0;
-        c.iptr = c.optr = 0;
     }
     /* the text he was told (each log line, padded with zeros to a multiple of 15 characters),
        then forgotten */
@@ -406,42 +285,6 @@ inline std::vector<int> the_players(void)
     return out;
 }
 
-inline void fold_char(Digest &d, int cn)
-{
-    fold_bytes(d, &world.chars[cn], sizeof(world.chars[cn]));
-}
-
-/* the log lines in file, each without its time (up to the first ": ");
-   returns how many there were */
-inline int fold_log_lines(Digest &d, const std::string &file)
-{
-    std::string text = read_file(file);
-    size_t pos = 0;
-    int lines = 0;
-    while (pos < text.size()) {
-        size_t end = text.find('\n', pos);
-        if (end == std::string::npos) {
-            end = text.size();
-        }
-        std::string line = text.substr(pos, end - pos);
-        size_t cut = line.find(": "); /* after the time */
-        line = cut == std::string::npos ? line : line.substr(cut + 2);
-        for (char ch : line) {
-            d.add(ch);
-        }
-        d.add('\n');
-        lines++;
-        pos = end + 1;
-    }
-    return lines;
-}
-
-/* the same, then the number of lines */
-inline void fold_log(Digest &d, const std::string &file)
-{
-    d.add(fold_log_lines(d, file));
-}
-
 /* a message from the client, framed and handed to the parser as if it arrived */
 inline void run_envelope(Connection &c, const merc_Envelope &e)
 {
@@ -454,7 +297,7 @@ inline void run_envelope(Connection &c, const merc_Envelope &e)
 
 /* A test's command written the way the old client sent it (a 16-byte packet
    in c.inbuf, the CL_ code first), run as the framed message it is now: the
-   tests' random sweeps and recorded digests stay in this form. The line's
+   older tests write them this way. The line's
    pieces (CL_CMD_INPUT1..7) are stored in c.input as the old server did, the
    last one (INPUT8) runs the whole line as a Say. false: the code has no
    message. */

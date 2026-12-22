@@ -66,6 +66,14 @@ struct Crafter {
     {
         return item_kind(it->driver).use(c, it) != 0;
     }
+    /* what the log says of a use that works; nothing when it does not */
+    std::string use_and_log()
+    {
+        bool used = false;
+        const std::string log = logged([&] { used = use(); });
+
+        return used ? log : "";
+    }
     std::string heard()
     {
         return all_told(me.ear);
@@ -104,7 +112,7 @@ TEST_CASE("crafting: two things a recipe puts together are used up and make its 
         book_of(driver).miss = "no\n";
         book_of(driver).rows = {{BASE, HERB, MADE, ""}, {OTHER, HERB, OTHER, ""}};
         t.holds(HERB);
-        CHECK(has(logged([&] { CHECK(t.use()); }), "Added ingredient to base"));
+        CHECK(has(t.use_and_log(), "Added ingredient to base"));
         CHECK(t.it->used == USE_EMPTY);
         CHECK(t.held->used == USE_EMPTY);
         CHECK(t.c.hand().empty());
@@ -204,7 +212,7 @@ TEST_CASE("crafting: a piece of gold or silver is polished into a ring with the 
     CHECK(t.heard() == "Too difficult to do on the ground.\n");
     t.it->carried = (unsigned)t.c.nr();
     t.c.hand().hold_money(500);
-    CHECK(has(logged([&] { CHECK(t.use()); }), "Polished base"));
+    CHECK(has(t.use_and_log(), "Polished base"));
     CHECK(t.made()->temp == MADE);
     CHECK(t.it->used == USE_EMPTY);
     CHECK(t.c.hand().money() == 500);
@@ -275,7 +283,7 @@ TEST_CASE(
 
     t.holds(OTHER);
     t.it->flags &= ~IF_UPDATE;
-    CHECK(has(logged([&] { CHECK(t.use()); }), "Added ingredient to base"));
+    CHECK(has(t.use_and_log(), "Added ingredient to base"));
     CHECK(t.held->used == USE_EMPTY);
     CHECK(t.c.hand().empty());
     CHECK(t.it->used == USE_ACTIVE);
@@ -328,9 +336,9 @@ TEST_CASE("a soulstone: flowers and flasks become potions, potions greater ones;
                 {"a mana potion", IT_MANAPOTION, IT_GREATERMANA, 0, 0}};
 
     for (const auto &r : rows) {
-        INFO(r.name);
+        INFO("row: ", r.name);
         Stone t(r.temp);
-        CHECK(has(logged([&] { CHECK(t.use()); }), "Added ingredient to base"));
+        CHECK(has(t.use_and_log(), "Added ingredient to base"));
         CHECK(t.it->used == USE_EMPTY);
         CHECK(t.held->used == USE_EMPTY);
         CHECK(t.c.hand().empty());

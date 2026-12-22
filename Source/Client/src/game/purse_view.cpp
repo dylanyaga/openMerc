@@ -18,6 +18,7 @@
 #include "core/client.h"
 #include "gfx/render.h"
 #include "game/layout.h"
+#include "game/panel_draw.h"
 #include "game/purse.h"
 #include "app/client_root.h"
 

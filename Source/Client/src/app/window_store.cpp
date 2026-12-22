@@ -19,50 +19,6 @@
 #include "app/client_root.h"
 #include "app/window_store.h"
 
-/* the two size units of a window, as the file keeps them */
-static void units_of(const Layout &l, int id, int *a, int *b)
-{
-    *a = *b = 0;
-    switch (id) {
-    case W_STATS:
-        *a = l.skill_cap;
-        break;
-    case W_MAP:
-        *a = l.map_size;
-        break;
-    case W_BACKPACK:
-        *a = l.inv_cols, *b = l.inv_rows;
-        break;
-    case W_CHAT:
-        *a = l.windows[W_CHAT].w, *b = l.log_lines;
-        break;
-    case W_HOTKEYS:
-        *a = l.hotkey_cols;
-        break;
-    }
-}
-
-static void set_units(Layout &l, int id, int a, int b)
-{
-    switch (id) {
-    case W_STATS:
-        l.skill_cap = max(3, min(UI_SKILLS, a));
-        break;
-    case W_MAP:
-        l.map_size = a;
-        break;
-    case W_BACKPACK:
-        l.inv_cols = a, l.inv_rows = b;
-        break;
-    case W_CHAT:
-        l.windows[W_CHAT].w = a, l.log_lines = b;
-        break;
-    case W_HOTKEYS:
-        l.hotkey_cols = a > 0 ? a : 4; /* a missing number means the default */
-        break;
-    }
-}
-
 void load_windows(void)
 {
     Layout &l = client().layout;
@@ -95,7 +51,7 @@ void load_windows(void)
             continue;
         }
         for (int k = 0; k < UI_WINDOWS; k++) {
-            if (row.array[0].string == ui_window_info[k].name) {
+            if (row.array[0].string == ui_window_name(k)) {
                 id = k;
             }
         }
@@ -117,7 +73,13 @@ void load_windows(void)
         w.off_x = num(3);
         w.off_y = num(4);
         w.sized = num(5) != 0;
-        set_units(l, id, num(6), num(7));
+        for (int which = 0; which < 2; which++) {
+            int *unit = ui_window_unit(l, id, which);
+
+            if (unit && num(6 + (size_t)which) > 0) { /* a missing number: the window's own beginning */
+                *unit = num(6 + (size_t)which);
+            }
+        }
         w.locked = num(8) != 0;
         w.minimized = row.array.size() > 9 && num(9) != 0; /* an older file has no such columns: open */
         w.closed = row.array.size() > 10 && num(10) != 0 && ui_can_close(id);
@@ -153,7 +115,7 @@ void load_windows(void)
 
 void save_windows(void)
 {
-    const Layout &l = client().layout;
+    Layout &l = client().layout;
     FILE *f = fopen("layout.toml.new", "wb");
 
     if (!f) {
@@ -163,13 +125,13 @@ void save_windows(void)
                "minimized, closed\n");
     fprintf(f, "# (back to front; delete this file to put every window back where it starts)\nwindows = [\n");
     for (int k = 0; k < UI_WINDOWS; k++) {
-        int id = l.stack[k], a, b;
+        const int id = l.stack[k];
         const UiWindow &w = l.windows[id];
+        const int *a = ui_window_unit(l, id, 0), *b = ui_window_unit(l, id, 1);
 
-        units_of(l, id, &a, &b);
-        fprintf(f, "  [\"%s\", %d, %d, %d, %d, %d, %d, %d, %d, %d, %d],\n", ui_window_info[id].name, w.moved ? 1 : 0,
-                w.corner, w.off_x, w.off_y, w.sized ? 1 : 0, a, b, w.locked ? 1 : 0, w.minimized ? 1 : 0,
-                w.closed ? 1 : 0);
+        fprintf(f, "  [\"%s\", %d, %d, %d, %d, %d, %d, %d, %d, %d, %d],\n", ui_window_name(id), w.moved ? 1 : 0,
+                w.corner, w.off_x, w.off_y, w.sized ? 1 : 0, a ? *a : 0, b ? *b : 0, w.locked ? 1 : 0,
+                w.minimized ? 1 : 0, w.closed ? 1 : 0);
     }
     fprintf(f, "]\n");
     bool ok = !ferror(f);

@@ -89,7 +89,7 @@ void draw_window_handles(int id)
     if (ui_can_close(id)) {
         draw_close(ui_close_rect(id), w.locked);
     }
-    if (!w.locked && !w.minimized && ui_window_info[id].resize != Resize::None) {
+    if (!w.locked && !w.minimized && ui_can_resize(id)) {
         draw_grip(ui_grip_rect(id));
     }
 }

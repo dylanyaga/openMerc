@@ -23,9 +23,9 @@
 #   global   writable variables visible to other files (nm B/D)
 #   static   writable file statics and function-local statics (nm b/d)
 #   draws    calls into the renderer (app().renderer->, but not the canvas size
-#            width()/height()) outside src/gfx/, read
-#            from the source: game, protocol and input logic draw nothing, so
-#            only the display code that still shares a file with logic has
+#            width()/height()) outside src/gfx/ and the *_view.cpp files,
+#            read from the source: game, protocol and input logic draw nothing,
+#            so only the display code that still shares a file with logic has
 #            some, and those counts fall as the files are split
 # Constants (nm R/r, and the .data.rel.ro tables that hold addresses), the two roots (the_app, the_client: app/app.h,
 # app/client_root.h), zlib and libpng are not counted.
@@ -53,7 +53,7 @@ count() {
 				if (s) print f, "static", s
 			}'
 	done
-	find src -name '*.cpp' -not -path 'src/gfx/*' | sort | while read -r f; do
+	find src -name '*.cpp' -not -path 'src/gfx/*' -not -name '*_view.cpp' | sort | while read -r f; do
 		n=$({ grep -oE 'renderer->[a-z_]+' "$f" || true; } | grep -cvE '>(width|height)$' || true)
 		if [ "$n" -gt 0 ]; then echo "$f draws $n"; fi
 	done

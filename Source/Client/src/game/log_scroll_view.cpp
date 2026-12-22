@@ -17,6 +17,7 @@
 #include "core/client.h"
 #include "gfx/render.h"
 #include "game/layout.h"
+#include "game/panel_draw.h"
 #include "game/log_scroll.h"
 #include "app/client_root.h"
 

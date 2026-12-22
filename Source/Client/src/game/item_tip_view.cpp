@@ -19,6 +19,7 @@
 #include "core/common.h"
 #include "game/item_tip.h"
 #include "game/layout.h"
+#include "game/panel_draw.h"
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/platform.h"

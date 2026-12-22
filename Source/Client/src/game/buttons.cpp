@@ -158,7 +158,7 @@ static void cmd_toggle_window(int nr)
 
 static void help_window_button(int nr)
 {
-    xlog(1, "Open or close the %s window.", ui_window_info[nr - BTN_WINDOW].title);
+    xlog(1, "Open or close the %s window.", ui_window_title(nr - BTN_WINDOW));
 }
 
 /* the Menu's buttons in the order they are looked for under the mouse, then the arrows (not in the Menu): the

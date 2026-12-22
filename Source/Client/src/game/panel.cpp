@@ -78,7 +78,7 @@ void draw_panels(int game_started)
         if (client().layout.windows[id].minimized) {
             const UiWindow &w = client().layout.windows[id];
 
-            ui_title(w.x, w.y, w.title_w, ui_window_info[id].title);
+            ui_title(w.x, w.y, w.title_w, ui_window_title(id));
             draw_window_handles(id);
             continue;
         }

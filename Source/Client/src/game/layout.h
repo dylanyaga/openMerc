@@ -72,34 +72,30 @@ struct UiWindow {
     int off_x = 0, off_y = 0;       /* the distances to that corner's edges */
 };
 
-/* what a window's grip changes: nothing, the stats' rows, the backpack's columns and rows (together at most 40
-   slots), the minimap's size in steps, the chat's width and lines, the hotkeys' columns */
-enum class Resize {
-    None,
-    Rows,
-    Grid,
-    Steps,
-    Free,
-    Flow /* the hotkeys: as many columns as the width holds */
+struct ui_point {
+    int x, y;
 };
 
-struct UiWindowInfo {
-    const char *name;  /* the key in layout.toml */
-    const char *title; /* the title bar's text */
-    Resize resize;
-};
-extern const UiWindowInfo ui_window_info[UI_WINDOWS];
+/* a window's name in layout.toml, its title, whether it has a grip, and the numbers its size comes from (which 0 or
+   1; nullptr where there is none): what layout.toml keeps of its size */
+struct Layout;
+const char *ui_window_name(int id);
+const char *ui_window_title(int id);
+bool ui_can_resize(int id);
+int *ui_window_unit(Layout &l, int id, int which);
 
 /* the minimap's sizes: its box is 128 * step pixels */
-#define UI_MAP_STEP     128
-#define UI_MAP_MAX      3
-#define UI_TITLE_H      22 /* a window's title bar */
-#define UI_SPELL_W      38 /* an active spell's cell: the 32 pixel icon with the time under it ("12:34" is 30 wide) */
-#define UI_SPELL_H      44
-#define UI_SPELL_ROWS   2  /* the spell panel's height in rows, whatever is active (more rows: when buffs come) */
-#define UI_HOTKEY_COUNT 12 /* the user buttons */
-#define UI_HOTKEY_W     49 /* a hotkey's cell */
-#define UI_HOTKEY_H     16
+#define UI_MAP_STEP      128
+#define UI_MAP_MAX       3
+#define UI_TITLE_H       22  /* a window's title bar */
+#define UI_SLOT          35  /* a slot of the backpack or the equipment, with its line */
+#define UI_STATS_TABLE_W 298 /* the tables of the Stats window, without their scroll bar */
+#define UI_SPELL_W       38  /* an active spell's cell: the 32 pixel icon with the time under it ("12:34" is 30 wide) */
+#define UI_SPELL_H       44
+#define UI_SPELL_ROWS    2  /* the spell panel's height in rows, whatever is active (more rows: when buffs come) */
+#define UI_HOTKEY_COUNT  12 /* the user buttons */
+#define UI_HOTKEY_W      49 /* a hotkey's cell */
+#define UI_HOTKEY_H      16
 
 /* where the equipment and the character are drawn inside UI_WORN and
    UI_CHAR */
@@ -117,8 +113,6 @@ struct ui_char_geo {
 void ui_iso_tile(int X, int Y, int zoom, int *dx, int *dy);
 
 /* the autowalk square n (North, East, West, South) inside UI_AUTOWALK: the box's corners, whatever its size */
-struct TextStyle;
-void ui_text(int x, int y, int font, const TextStyle &style, const char *text); /* a line of the interface's text */
 struct ui_rect ui_walk_square(int n);
 
 #define UI_SKILLS    50  /* skill list entries (skill_order) */
@@ -152,6 +146,7 @@ struct Layout {
     int skill_count = 0;             /* skills in the list (the learned ones) */
     int inv_cols = 0, inv_rows = 0;  /* backpack slots shown (of 40) */
     int log_lines = 0, log_cols = 0; /* chat lines shown, characters per line */
+    int chat_w = 0;                  /* the chat window's width */
     int map_iso_zoom = 2;            /* the minimap (isometric): the tile's height in pixels; the wheel changes it */
     int hotkey_cols = 4;             /* the hotkeys' columns (1..UI_HOTKEY_COUNT); the window's width sets it */
 
@@ -187,7 +182,9 @@ void ui_set_closed(int id, bool closed);
 void ui_reset_window(int id);
 /* keeps the window's distance to the nearest canvas corner (for when the canvas changes) */
 void ui_anchor(int id);
-/* what the grip may do: set the window's units from the size the pointer asks for */
+/* puts a window there, or as near as the canvas lets it */
+void ui_move_window(int id, int x, int y);
+/* what the grip does: the window's numbers from the size the pointer asks for */
 void ui_resize_to(int id, int want_w, int want_h);
 /* the padlock and the grip, in canvas pixels */
 struct ui_rect ui_padlock_rect(int id);
@@ -204,8 +201,6 @@ struct ui_rect ui_menu_button_rect(int n);
 struct ui_rect ui_menu_cell(int col, int row);
 struct ui_rect ui_grip_rect(int id);
 struct ui_rect ui_title_rect(int id);
-void ui_draw_background(void); /* the stone behind the world */
-void ui_draw_window(int id);   /* a window's picture, titled */
 void ui_canvas_for_window(int ww, int wh, int *cw, int *ch);
 int ui_over_panel(int x, int y);
 /* the canvas point the world is zoomed about: the player's own tile, which stays where it is */
@@ -214,18 +209,14 @@ void ui_zoom_centre(int *cx, int *cy);
 int ui_in_world(int x, int y);
 /* the sizes the wheel steps through, smallest first; the next one up or down from `zoom` (dir 1 = closer) */
 float ui_next_zoom(float zoom, int dir);
-void ui_draw_box(int x, int y, int w, int h);      /* stone with a gold border, from the frame */
-void ui_draw_navy_box(int x, int y, int w, int h); /* the same on the navy stone (the item tooltip) */
 void ui_fit_skills(int learned, int spells);
-void ui_draw_scrollbar(int x, int y, int w, int h, int button_h, bool framed); /* the stats' and the chat's */
 struct ui_rect ui_equip_rect(int n); /* where the item in place n of the equipment is drawn (game/equipment.h) */
 int ui_equip_place(int x, int y);    /* the place under the point, -1 for none */
-void ui_title(int x, int y, int w, const char *text);
-/* a section's title bar */
 
 /* the stats panel's rows: 0-4 attributes, 5-7 hitpoints/endurance/mana,
    8.. the skill rows shown, then Update, with titled gaps before the skills
    and the spells. */
+int ui_skill_rows_shown(void); /* the rows of the list that are skills now (the rest are spells) */
 int ui_row_top(int row);       /* the row's top inside UI_STATS */
 int ui_stats_bar_h(void);      /* the skill list's scroll bar */
 int ui_stats_bar_button(void); /* its arrow buttons' height */

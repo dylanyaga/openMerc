@@ -27,7 +27,6 @@ namespace {
 class Win32System final : public System {
   public:
     int instance_check(void) override;
-    void system_info(void (*say_line)(char *line)) override;
     void load_unique(unsigned int *u1, unsigned int *u2) override;
     void save_unique(unsigned int u1, unsigned int u2) override;
 };
@@ -40,34 +39,6 @@ int Win32System::instance_check(void)
         return -1;
     }
     return GetLastError() == ERROR_ALREADY_EXISTS ? 1 : 0;
-}
-
-void Win32System::system_info(void (*say_line)(char *line))
-{
-    char buf[512];
-    DWORD size = 80;
-    char systemdir[256], windir[256], cdir[256], user[256], computer[256];
-
-    sprintf(buf, "|langid=%u, lcid=%u", (unsigned)GetSystemDefaultLangID(), (unsigned)GetSystemDefaultLCID());
-    say_line(buf);
-
-    GetSystemDirectory(systemdir, 80);
-    GetWindowsDirectory(windir, 80);
-    GetCurrentDirectory(80, cdir);
-    GetUserName(user, &size);
-    size = 80;
-    GetComputerName(computer, &size);
-
-    sprintf(buf, "|systemdir=\"%s\"", systemdir);
-    say_line(buf);
-    sprintf(buf, "|windowsdir=\"%s\"", windir);
-    say_line(buf);
-    sprintf(buf, "|currentdir=\"%s\"", cdir);
-    say_line(buf);
-    sprintf(buf, "|username=\"%s\"", user);
-    say_line(buf);
-    sprintf(buf, "|computername=\"%s\"", computer);
-    say_line(buf);
 }
 
 /* the original stored the machine ID under a deliberately misleading key;

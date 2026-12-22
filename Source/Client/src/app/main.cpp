@@ -126,12 +126,6 @@ void add_words(void)
     }
 }
 
-/* the system information goes to the chat as lines */
-static void say_line(char *text)
-{
-    client().commands.say(text);
-}
-
 /* ---- input handlers, called by the platform layer (platform.h) ---- */
 
 /* the chat line's editing keys (Backspace, arrows, history, Tab...) work when
@@ -620,17 +614,6 @@ int game_main(char *cmdline)
     apply_layout();
 
     app().sound->init();
-
-    /* reported to the server once logged in, as before */
-    sprintf(buf, "|R=%04X, G=%04X, B=%04X, RGBM=%d", RED, GREEN, BLUE, RGBM);
-    client().commands.say(buf);
-
-    if (RGBM == -1) {
-        sprintf(buf, "|unknown card: R=%04X G=%04X B=%04X", RED, GREEN, BLUE);
-        client().commands.say(buf);
-    }
-
-    app().system->system_info(say_line);
 
     FrameLoop().run();
 

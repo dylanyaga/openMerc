@@ -198,8 +198,6 @@ struct TestSystem final : System {
     {
         return 0;
     }
-    void system_info(void (*)(char *)) override
-    {}
     void load_unique(unsigned int *u1, unsigned int *u2) override
     {
         *u1 = *u2 = 0;
@@ -335,8 +333,6 @@ TEST_CASE("protocol: login, the machine ID the server assigns is kept once")
         {
             return 0;
         }
-        void system_info(void (*)(char *)) override
-        {}
         void load_unique(unsigned int *u1, unsigned int *u2) override
         {
             *u1 = *u2 = 0;

@@ -100,7 +100,7 @@ networking, threads, message boxes, file dialogs and the machine ID.
   game logic uses), cursors (the original `.cur` files), dialogs, clipboard
 * `sound_sdl.cpp`: sound effects
 * `net_win32.cpp`, `sys_win32.cpp` (Windows) / `net_posix.cpp`, `sys_posix.cpp` (Linux):
-  networking, single-instance check, machine ID, system info
+  networking, single-instance check, machine ID
 
 Only the `*_win32.cpp` files include `<windows.h>`. Packet fields are read and written
 with the helpers in `packet.h` (little-endian, unaligned), never by pointer casts.

@@ -18,7 +18,6 @@
 #include "core/compat.h"
 #include <stdio.h>
 #include <errno.h>
-#include <pwd.h>
 #include <sys/file.h>
 #include <SDL3/SDL.h>
 #include "platform/system.h"
@@ -28,7 +27,6 @@ namespace {
 class PosixSystem final : public System {
   public:
     int instance_check(void) override;
-    void system_info(void (*say_line)(char *line)) override;
     void load_unique(unsigned int *u1, unsigned int *u2) override;
     void save_unique(unsigned int u1, unsigned int u2) override;
 
@@ -57,35 +55,6 @@ int PosixSystem::instance_check(void)
         return errno == EWOULDBLOCK ? 1 : -1;
     }
     return 0;
-}
-
-/* the same "|key=value" lines the Win32 build sends, where they apply */
-void PosixSystem::system_info(void (*say_line)(char *line))
-{
-    char buf[512], cdir[256], computer[256];
-    const char *lang = getenv("LC_ALL");
-    struct passwd *pw = getpwuid(getuid());
-
-    if (!lang || !*lang) {
-        lang = getenv("LANG");
-    }
-    snprintf(buf, sizeof(buf), "|langid=\"%s\"", lang ? lang : "");
-    say_line(buf);
-
-    if (!getcwd(cdir, sizeof(cdir))) {
-        cdir[0] = 0;
-    }
-    if (gethostname(computer, sizeof(computer))) {
-        computer[0] = 0;
-    }
-    computer[sizeof(computer) - 1] = 0;
-
-    snprintf(buf, sizeof(buf), "|currentdir=\"%s\"", cdir);
-    say_line(buf);
-    snprintf(buf, sizeof(buf), "|username=\"%s\"", pw ? pw->pw_name : "");
-    say_line(buf);
-    snprintf(buf, sizeof(buf), "|computername=\"%s\"", computer);
-    say_line(buf);
 }
 
 /* machine ID: two hex numbers in <pref path>/machine_id

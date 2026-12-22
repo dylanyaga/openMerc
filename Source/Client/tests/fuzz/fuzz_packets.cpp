@@ -27,7 +27,7 @@
  * exit jumps back here instead. main_sdl.cpp is left out: libFuzzer brings its
  * own main, and this installs the platform itself (the real SdlPlatform).
  * The socket (FuzzSocket) and the system services (FuzzSystem: the machine
- * ID, the system info) are stubbed below, so nothing is sent and
+ * ID) are stubbed below, so nothing is sent and
  * ~/.local/share/openMerc/machine_id is never touched.
  */
 #include "core/compat.h"
@@ -110,8 +110,6 @@ class FuzzSystem final : public System {
     {
         return 0;
     }
-    void system_info(void (*)(char *)) override
-    {}
     void load_unique(unsigned int *u1, unsigned int *u2) override
     {
         *u1 = *u2 = 0;

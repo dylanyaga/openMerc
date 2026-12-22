@@ -13,7 +13,7 @@
 
 /*
  * The system services that differ per OS: the single-instance check, the
- * details reported to the server, the machine ID, and ending the program.
+ * machine ID, and ending the program.
  * PosixSystem (sys_posix.cpp) and Win32System (sys_win32.cpp), made by
  * make_os_system(); the program's entry installs one as app().system. The
  * fuzzer installs its own (its exit jumps back to the harness).
@@ -30,10 +30,6 @@ class System {
 
     /* 0 = first client instance, 1 = another one is running, -1 = error */
     virtual int instance_check(void) = 0;
-
-    /* report system details to the server, one "|key=value" line per call
-       of say_line (the server logs these exactly as the original sent them) */
-    virtual void system_info(void (*say_line)(char *line)) = 0;
 
     /* per-machine ID the server uses to recognise a computer (0/0 = none yet) */
     virtual void load_unique(unsigned int *u1, unsigned int *u2) = 0;

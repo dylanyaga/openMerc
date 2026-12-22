@@ -173,6 +173,13 @@ int Connection::login_message(const merc_Envelope &message)
     }
 }
 
+void Connection::give_up(const char *status_text)
+{
+    setup_status(status_text);
+    app().socket->close();
+    status = 0;
+}
+
 void Connection::connect_thread(void *unused)
 {
     uint32_t haddr;
@@ -182,12 +189,13 @@ void Connection::connect_thread(void *unused)
         return;
     }
     client().net.status = 1;
+    client().net.closed = false;
 
     if (!client().net.net_ready) {
         setup_status("STATUS: Windows Sockets");
         if (app().socket->init()) {
-            setup_status("STATUS: ERROR: Could not init Windows Sockets");
-            client().net.status = 0;
+            client().net.give_up("STATUS: ERROR: Could not init Windows Sockets");
+            return;
         }
         client().net.net_ready = true;
     }
@@ -196,23 +204,20 @@ void Connection::connect_thread(void *unused)
 
     if (isdigit(app().server.host[0])) {
         if (app().socket->parse_ip(app().server.host, &haddr)) {
-            setup_status("STATUS: ERROR: Illegal IP Address");
-            client().net.status = 0;
+            client().net.give_up("STATUS: ERROR: Illegal IP Address");
             return;
         }
     } else {
         setup_status("STATUS: Getting server address");
         if (app().socket->lookup(app().server.host, &haddr)) {
-            setup_status("STATUS: ERROR: Server unknown");
-            client().net.status = 0;
+            client().net.give_up("STATUS: ERROR: Server unknown");
             return;
         }
     }
 
     setup_status("STATUS: Connecting to server");
     if (app().socket->connect(haddr, app().server.port)) {
-        setup_status("STATUS: ERROR: Could not establish connection");
-        client().net.status = 0;
+        client().net.give_up("STATUS: ERROR: Could not establish connection");
         return;
     }
 
@@ -233,8 +238,7 @@ void Connection::connect_thread(void *unused)
 
     setup_status("STATUS: Sending Login Info");
     if (!client().net.send_message(hello)) {
-        setup_status("STATUS: ERROR: Server closed connection (1).");
-        client().net.status = 0;
+        client().net.give_up("STATUS: ERROR: Server closed connection (1).");
         return;
     }
     setup_status("STATUS: Waiting for reply");
@@ -243,8 +247,7 @@ void Connection::connect_thread(void *unused)
         merc_Envelope message;
 
         if (!client().net.recv_message(message)) {
-            setup_status("STATUS: ERROR: Server closed connection (2).");
-            client().net.status = 0;
+            client().net.give_up("STATUS: ERROR: Server closed connection (2).");
             return;
         }
         tmp = client().net.login_message(message);
@@ -263,8 +266,7 @@ void Connection::connect_thread(void *unused)
     client().net.zs.zfree = Z_NULL;
     client().net.zs.opaque = Z_NULL;
     if (inflateInit(&client().net.zs)) {
-        setup_status("STATUS: ERROR: Compressor failure.");
-        client().net.status = 0;
+        client().net.give_up("STATUS: ERROR: Compressor failure.");
         return;
     }
 
@@ -300,6 +302,9 @@ void Connection::send_bytes(const unsigned char *buf, int total)
 {
     int len = 0, ret;
 
+    if (closed) {
+        return;
+    }
     while (len < total) {
         ret = app().socket->send(buf + len, total - len);
         if (ret < 0) {
@@ -326,57 +331,44 @@ void Connection::post(const merc_Envelope &message)
     }
 }
 
-//#define TRANS 1024
-
-#ifdef TRANS
-int tmptime = 0, tmpsize = 0;
-#endif
-
 int Connection::receive(void)
 {
-    int ret, tmp;
-
-#ifdef TRANS
-    if (tmptime != (tmp = time(NULL))) {
-        xlog(2, "tmpsize=%d", tmpsize);
-        tmptime = tmp;
-        tmpsize = 0;
-    }
-#endif
-
     while (1) {
-#ifdef TRANS
-        ret = app().socket->recv(client().net.tickbuf + client().net.ticksize,
-                                 min(TRANS - tmpsize, TSIZE - client().net.ticksize));
-#else
-        ret = app().socket->recv(client().net.tickbuf + client().net.ticksize, TSIZE - client().net.ticksize);
-#endif
-        if (ret < 0) {
+        const int room = TSIZE - ticksize;
+
+        if (room > 0 && !closed) { /* (recv's 0 means closed, but also "no room asked for") */
+            int ret = app().socket->recv(tickbuf + ticksize, room);
+
             if (ret == Socket::error) {
                 fail("receive error");
             }
-            ret = 0;
+            closed = ret == 0;
+            ticksize += max(0, ret);
         }
-#ifdef TRANS
-        tmpsize += ret;
-#endif
-        client().net.ticksize += ret;
 
-        if (client().net.ticksize >= client().net.tickstart + 2) {
-            tmp = get_u16(client().net.tickbuf + client().net.tickstart);
-            tmp &= 0x7fff;
-            if (tmp < 2) {
-                fail("transmission corrupt");
-            }
-            client().net.tickstart += tmp;
-            client().net.t_size++;
-        } else {
+        if (ticksize < tickstart + 2) {
             break;
         }
+        int len = get_u16(tickbuf + tickstart) & 0x7fff;
+
+        if (len < 2) {
+            fail("transmission corrupt");
+        }
+        tickstart += len;
+        t_size++;
         do_msg();
     }
 
     return 0; // no more work
+}
+
+void Connection::session_over(void)
+{
+    if (!client().logout.do_exit) { /* else the server said why */
+        xlog(0, " ");
+        xlog(0, "The server has closed the connection. Press F12 or the Exit button to leave.");
+        client().logout.do_exit = 1;
+    }
 }
 
 int Connection::apply_tick(void)
@@ -384,12 +376,18 @@ int Connection::apply_tick(void)
     int len, idx = 0, ret, csize, comp;
 
     if (client().net.ticksize < 2) { /* not even the tick's length is here yet */
+        if (closed) {
+            session_over();
+        }
         return 0;
     }
     len = get_u16(client().net.tickbuf);
     comp = len & 0x8000;
     len &= 0x7fff;
     if (len > client().net.ticksize) {
+        if (closed) { /* the rest of this tick never comes */
+            session_over();
+        }
         return 0;
     }
 

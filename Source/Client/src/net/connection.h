@@ -40,6 +40,7 @@ struct Connection {
     int ticksize = 0;                            /* bytes in tickbuf */
     int tickstart = 0;                           /* where the next tick starts in tickbuf */
     int t_size = 0;                              /* complete ticks in tickbuf */
+    bool closed = false;                         /* the server closed the connection: nothing more comes or goes */
     unsigned char inflated[MAX_TICK_BYTES] = {}; /* one tick, uncompressed */
 
     /* what packet handlers keep between packets */
@@ -68,6 +69,8 @@ struct Connection {
     void load_unique(void);
 
     int recv_exact(unsigned char *buf, int len); /* len bytes, however many reads they take */
+    void give_up(const char *status);            /* the login failed: say why, close, Start may be pressed again */
+    void session_over(void);                     /* the server closed and its last tick is applied */
     void fail(const char *err);                  /* an error the player is told, then the end */
 };
 

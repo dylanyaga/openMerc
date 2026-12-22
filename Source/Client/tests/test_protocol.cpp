@@ -123,6 +123,9 @@ struct TestSocket final : Socket {
     std::string everything; /* every byte sent, whatever the sends' sizes */
     std::string inbound;    /* what recv hands out, in order */
     size_t inbound_at = 0;
+    bool closes = false; /* the server closes the connection after inbound */
+    bool reached = true; /* connect finds the server */
+    int close_count = 0;
 
     TestSocket()
     {
@@ -148,7 +151,7 @@ struct TestSocket final : Socket {
     }
     int connect(uint32_t, int) override
     {
-        return 0;
+        return reached ? 0 : -1;
     }
     int send(const void *buf, int len) override
     {
@@ -162,7 +165,7 @@ struct TestSocket final : Socket {
     int recv(void *buf, int len) override
     {
         if (inbound_at >= inbound.size()) {
-            return again;
+            return closes ? 0 : again;
         }
         int n = (int)std::min<size_t>(len, inbound.size() - inbound_at);
         memcpy(buf, inbound.data() + inbound_at, n);
@@ -172,7 +175,9 @@ struct TestSocket final : Socket {
     void set_nonblocking(void) override
     {}
     void close(void) override
-    {}
+    {
+        close_count++;
+    }
     int last_error(void) override
     {
         return 0;
@@ -1445,4 +1450,102 @@ TEST_CASE("connection: a tick whose length has not arrived is waited for")
     CHECK(client().net.apply_tick() == 1);
     CHECK(client().net.ticksize == 0);
     CHECK(client().net.t_size == 0);
+}
+
+namespace {
+
+/* a tick as the server frames it when it does not compress: its length, then its messages */
+std::string plain_tick(const std::string &messages)
+{
+    unsigned char len[2];
+    put_u16(len, (unsigned short)(messages.size() + 2));
+    return std::string((const char *)len, 2) + messages;
+}
+
+} // namespace
+
+TEST_CASE("connection: when the server closes, its last tick is applied, then the player is told once and may leave")
+{
+    TestSocket net;
+    client().net = Connection{};
+    client().logout = Logout{};
+    client().world.pl.citem = 0;
+    merc_Envelope hand = merc_Envelope_init_zero;
+    hand.which_body = merc_Envelope_hand_tag;
+    hand.body.hand.sprite = 77;
+    net.inbound = plain_tick(framed(hand));
+    net.closes = true;
+    recorded.clear();
+
+    client().net.receive();
+    CHECK(client().logout.do_exit == 0); /* there is a tick to show first */
+    CHECK(client().net.apply_tick() == 1);
+    CHECK(client().world.pl.citem == 77);
+    CHECK(recorded == "");
+
+    for (int n = 0; n < 3; n++) { /* the frame loop goes on */
+        client().net.receive();
+        CHECK(client().net.apply_tick() == 0);
+    }
+    CHECK(recorded ==
+          "xlog 0  \nxlog 0 The server has closed the connection. Press F12 or the Exit button to leave.\n");
+    CHECK(client().logout.do_exit == 1); /* the next exit click quits */
+
+    net.everything.clear(); /* nothing is written to a connection that is gone: the error would end the program */
+    client().net.post(hand);
+    CHECK(net.everything == "");
+    client().logout = Logout{};
+}
+
+TEST_CASE("connection: a session the server ended with its reason gets no second message when it closes")
+{
+    TestSocket net;
+    client().net = Connection{};
+    client().logout = Logout{};
+    client().logout.do_exit = 1;
+    net.closes = true;
+    recorded.clear();
+    client().net.receive();
+    client().net.apply_tick();
+    CHECK(recorded == "");
+    client().logout = Logout{};
+}
+
+TEST_CASE("connection: a quiet server is not a closed one")
+{
+    TestSocket net;
+    client().net = Connection{};
+    client().logout = Logout{};
+    client().net.receive();
+    client().net.apply_tick();
+    CHECK(client().logout.do_exit == 0);
+    CHECK(!client().net.closed);
+
+    client().net.ticksize = TSIZE; /* a full buffer asks for nothing: that is no answer of the server's */
+    client().net.tickstart = TSIZE;
+    client().net.receive();
+    CHECK(!client().net.closed);
+}
+
+TEST_CASE("connection: a login that fails closes its socket and lets Start be pressed again")
+{
+    TempDir t;
+    TestSystem sys;
+    TestSocket net;
+    snprintf(app().server.host, sizeof(app().server.host), "127.0.0.1");
+
+    client().net = Connection{};
+    net.reached = false;
+    Connection::connect_thread(nullptr);
+    CHECK(std::string(last_status) == "STATUS: ERROR: Could not establish connection");
+    CHECK(net.close_count == 1);
+    CHECK(net.everything == ""); /* no Hello to nobody */
+    CHECK(client().net.status == 0);
+
+    net.reached = true; /* the server is there now but closes before it answers */
+    net.closes = true;
+    Connection::connect_thread(nullptr);
+    CHECK(std::string(last_status) == "STATUS: ERROR: Server closed connection (2).");
+    CHECK(net.close_count == 2);
+    CHECK(client().net.status == 0);
 }

@@ -15,19 +15,16 @@
  * libFuzzer target: what the server sends, the client's untrusted input
  * (make fuzz; README.MD "Tests").
  *
- * Once: the client is set up as game_main() does it (SDL's dummy
- * video and audio drivers, the graphics from the game folder: FUZZ_GAME, or
- * build/linux). Per input: the world copy (map, pl, look, shop) is cleared,
- * the input becomes one uncompressed tick in tickbuf, client().net.apply_tick() parses it
- * packet by packet (sv_cmd) and runs the world's tick, and draw_frame() draws
- * the result.
+ * Per input: the world copy (map, pl, look, shop) is cleared, the input becomes
+ * one uncompressed tick in tickbuf, client().net.apply_tick() parses it packet
+ * by packet (sv_cmd) and runs the world's tick, and draw_frame() draws the
+ * result on a renderer that reads every text and grid it is handed.
  *
  * An unknown packet byte makes client().net.apply_tick() end the program through
  * app().system->exit (a legitimate end, not a memory error); FuzzSystem's
  * exit jumps back here instead. main_sdl.cpp is left out: libFuzzer brings its
- * own main, and this installs the platform itself (the real SdlPlatform).
- * The socket (FuzzSocket) and the system services (FuzzSystem: the machine
- * ID) are stubbed below, so nothing is sent and
+ * own main. The socket (FuzzSocket) and the system services (FuzzSystem: the
+ * machine ID) are stubbed below, so nothing is sent and
  * ~/.local/share/openMerc/machine_id is never touched.
  */
 #include "core/compat.h"
@@ -38,9 +35,9 @@
 #include <string.h>
 #include "core/common.h"
 #include "core/client.h"
-#include "gfx/software_renderer.h"
 #include "Common/packet.h"
-#include "platform/platform_sdl.h"
+#include "../null_platform.h"
+#include "../null_renderer.h"
 #include "game/layout.h"
 #include "app/client_root.h"
 #include "app/app.h"
@@ -123,37 +120,62 @@ class FuzzSystem final : public System {
 
 static FuzzSystem fuzz_system;
 
+/* reads what it is asked to draw, as the real one does */
+class FuzzRenderer final : public NullRenderer {
+  public:
+    int isvisible(void) override
+    {
+        return 1;
+    }
+    int width(void) override
+    {
+        return UI_MIN_W;
+    }
+    int height(void) override
+    {
+        return UI_MIN_H;
+    }
+    void puttext(int, int, int, const char *text) override
+    {
+        read += strlen(text);
+    }
+    void gputtext(int, int, int, const char *text, int, int) override
+    {
+        read += strlen(text);
+    }
+    void copysprite_lit(int, int, int, int, int, int, const unsigned char corner[4]) override
+    {
+        read += corner[0] + corner[3];
+    }
+    void show_iso_map(const color_t *src, int, int, int, int, int, int, int) override
+    {
+        read += src[0] + src[1024 * 1024 - 1];
+    }
+    void weather(Weather, const WeatherGrid &grid, int, int) override
+    {
+        for (const unsigned char *list : {grid.amount, grid.light, grid.sheltered}) {
+            read += list[0] + list[TILEX * TILEY - 1];
+        }
+    }
+
+  private:
+    volatile size_t read = 0;
+};
+
+static FuzzRenderer fuzz_renderer;
+static NullPlatform fuzz_platform;
+
 extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 {
-    const char *game = getenv("FUZZ_GAME");
-
     (void)argc;
     (void)argv;
-    setenv("SDL_VIDEODRIVER", "dummy", 1);
-    setenv("SDL_AUDIODRIVER", "dummy", 1);
-    snprintf(app().data_dir, sizeof(app().data_dir), "%s/", game ? game : MERC_CLIENT_DIR "/build/linux");
     app().socket = &fuzz_socket;
     app().system = &fuzz_system;
     static std::unique_ptr<Sound> sound = make_sdl_sound(); /* never initialised: plays nothing */
     app().sound = sound.get();
-    static SdlPlatform platform;
-    app().platform = &platform;
-    static SoftwareRenderer renderer;
-    app().renderer = &renderer;
-
-    app().platform->window_create();
-    client().settings.load();
+    app().platform = &fuzz_platform;
+    app().renderer = &fuzz_renderer;
     client().world.start();
-    if (app().renderer->init(MODEX, MODEY)) {
-        fprintf(stderr, "fuzz_packets: render_init failed\n");
-        abort();
-    }
-    app().renderer->init_sprites();
-    if (app().renderer->resize(UI_MIN_W, UI_MIN_H,
-                               1)) { /* the game's canvas and layout, as apply_layout() makes them */
-        fprintf(stderr, "fuzz_packets: resize failed\n");
-        abort();
-    }
     layout_modern(UI_MIN_W, UI_MIN_H);
 
     /* what engine() sets up before its loop */

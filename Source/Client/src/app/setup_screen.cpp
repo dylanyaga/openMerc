@@ -192,8 +192,6 @@ bool SetupScreen::chosen(const SetupChoice &c) const
         return client().login.race == c.value;
     case GROUP_SEX:
         return client().login.sex == c.value;
-    case GROUP_ALPHA:
-        return client().settings.do_alpha == c.value;
     case GROUP_SOUND:
         return sound_;
     default:
@@ -220,9 +218,6 @@ void SetupScreen::choose(const SetupChoice &c)
         break;
     case GROUP_SEX:
         client().login.sex = c.value;
-        break;
-    case GROUP_ALPHA:
-        client().settings.do_alpha = c.value;
         break;
     case GROUP_SOUND:
         sound_ = !sound_;

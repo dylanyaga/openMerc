@@ -130,7 +130,7 @@ void draw_setup(const SetupScreen &s)
     const Login &login = client().login;
     const std::string status = s.status();
 
-    app().renderer->tile_sprite(BACKDROP, 0, 0, 128, 128, 0);
+    app().renderer->tile_sprite(BACKDROP, 128, 128);
     app().renderer->stone_rect(Stone::Navy, 100, 40, 600, 520); /* the game's navy stone */
     app().renderer->showbox(100, 40, 600, 520, FRAME);
 
@@ -145,7 +145,6 @@ void draw_setup(const SetupScreen &s)
 
     text(130, 220, FONT_TITLE, "Race");
     text(330, 220, FONT_TITLE, "Gender");
-    text(330, 274, FONT_TITLE, "Alpha");
     text(520, 220, FONT_TITLE, "Options");
     for (const SetupChoice &c : setup_choices) {
         draw_choice(s, c);

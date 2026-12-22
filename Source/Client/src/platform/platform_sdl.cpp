@@ -17,12 +17,6 @@
  * is in net_*.cpp, the per-OS services in sys_*.cpp, the program's entry in
  * main_sdl.cpp.
  *
- * The game draws each 800x600 RGB565 frame in memory (render.cpp). present()
- * uploads it to one streaming texture; SDL's logical presentation scales it
- * to the window with the aspect ratio kept (black bars) and maps the mouse
- * back to game coordinates. Nearest-neighbour scaling, like the old GDI
- * backend's StretchDIBits with COLORONCOLOR.
- *
  * Fullscreen is borderless desktop fullscreen (no display mode change).
  * Alt+Enter toggles a normal resizable window.
  *
@@ -304,20 +298,6 @@ static int to_vk(const SDL_KeyboardEvent *k)
 
 /* ---- window and display ---- */
 
-void SdlPlatform::draw(const uint16_t *fb)
-{
-    if (!ren) {
-        return;
-    }
-    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
-    SDL_RenderClear(ren);
-    if (fb && tex) {
-        SDL_UpdateTexture(tex, NULL, fb, game_w * 2);
-        SDL_RenderTexture(ren, tex, NULL, NULL);
-    }
-    SDL_RenderPresent(ren);
-}
-
 void SdlPlatform::switch_fullscreen(int on)
 {
     SDL_SetWindowFullscreen(win, on ? true : false);
@@ -352,50 +332,14 @@ void *SdlPlatform::window_create(void)
     return win;
 }
 
-int SdlPlatform::video_init(int w, int h)
-{
-    if (!win) {
-        return -1;
-    }
-
-    game_w = w;
-    game_h = h;
-
-    ren = SDL_CreateRenderer(win, NULL);
-    if (!ren) {
-        return -1;
-    }
-    SDL_SetRenderVSync(ren, 0); /* the game paces its own frames */
-    SDL_SetRenderLogicalPresentation(ren, w, h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-
-    tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
-    if (!tex) {
-        return -1;
-    }
-    SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
-
-    /* start windowed (the setup screen); the game goes fullscreen with
-	   set_fullscreen() after login */
-    SDL_SetWindowSize(win, w, h);
-    SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-    SDL_ShowWindow(win);
-    SDL_RaiseWindow(win);
-    SDL_StartTextInput(win);
-    draw(NULL);
-
-    video_ready = 1;
-    fullscreen = 0;
-    return 0;
-}
-
-void *SdlPlatform::video_init_gpu(int w, int h)
+/* the setup screen's window; the game goes fullscreen with set_fullscreen() after login */
+void *SdlPlatform::video_init(int w, int h)
 {
     if (!win) {
         return NULL;
     }
     game_w = w;
     game_h = h;
-    gpu_mode = 1;
     SDL_SetWindowSize(win, w, h);
     SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     SDL_ShowWindow(win);
@@ -404,6 +348,18 @@ void *SdlPlatform::video_init_gpu(int w, int h)
     video_ready = 1;
     fullscreen = 0;
     return win;
+}
+
+void SdlPlatform::video_deinit(void)
+{
+    video_ready = 0;
+}
+
+void SdlPlatform::frame_size(int w, int h, int integer_scale)
+{
+    integer = integer_scale;
+    game_w = w;
+    game_h = h;
 }
 
 void SdlPlatform::present_rect(int *x, int *y, int *w, int *h)
@@ -424,40 +380,6 @@ void SdlPlatform::present_rect(int *x, int *y, int *w, int *h)
     }
     *x = (ww - *w) / 2;
     *y = (wh - *h) / 2;
-}
-
-int SdlPlatform::video_resize(int w, int h, int integer_scale)
-{
-    SDL_Texture *t;
-
-    integer = integer_scale;
-    if (gpu_mode) {
-        if (w != game_w || h != game_h) {
-            game_w = w;
-            game_h = h;
-        }
-        return 0;
-    }
-    if (!ren) {
-        return -1;
-    }
-    if (w != game_w || h != game_h || !tex) {
-        t = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
-        if (!t) {
-            return -1;
-        }
-        SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
-        if (tex) {
-            SDL_DestroyTexture(tex);
-        }
-        tex = t;
-        game_w = w;
-        game_h = h;
-        last_fb = NULL; /* the old frame no longer fits */
-    }
-    SDL_SetRenderLogicalPresentation(
-            ren, w, h, integer_scale ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE : SDL_LOGICAL_PRESENTATION_LETTERBOX);
-    return 0;
 }
 
 void SdlPlatform::window_pixels(int *w, int *h)
@@ -482,29 +404,6 @@ void SdlPlatform::set_fullscreen(int on)
     }
 }
 
-void SdlPlatform::video_deinit(void)
-{
-    video_ready = 0;
-    gpu_mode = 0;
-    last_fb = NULL;
-    if (tex) {
-        SDL_DestroyTexture(tex);
-        tex = NULL;
-    }
-    if (ren) {
-        SDL_DestroyRenderer(ren);
-        ren = NULL;
-    }
-}
-
-void SdlPlatform::present(const uint16_t *fb, int w, int h)
-{
-    (void)w;
-    (void)h;
-    last_fb = fb;
-    draw(fb);
-}
-
 int SdlPlatform::window_visible(void)
 {
     return win && !(SDL_GetWindowFlags(win) & SDL_WINDOW_MINIMIZED);
@@ -514,27 +413,13 @@ int SdlPlatform::window_visible(void)
 
 void SdlPlatform::mouse_event(SDL_Event *ev, int state)
 {
-    int x, y;
+    const bool move = ev->type == SDL_EVENT_MOUSE_MOTION;
+    const float d = SDL_GetWindowPixelDensity(win);
+    int rx, ry, rw, rh, x, y;
 
-    if (gpu_mode) { /* no SDL renderer to map the position: the frame's rectangle does it */
-        int rx, ry, rw, rh;
-        float d = SDL_GetWindowPixelDensity(win);
-        float fx = ev->type == SDL_EVENT_MOUSE_MOTION ? ev->motion.x : ev->button.x;
-        float fy = ev->type == SDL_EVENT_MOUSE_MOTION ? ev->motion.y : ev->button.y;
-
-        present_rect(&rx, &ry, &rw, &rh);
-        x = (int)SDL_floorf((fx * d - (float)rx) * (float)game_w / (float)rw);
-        y = (int)SDL_floorf((fy * d - (float)ry) * (float)game_h / (float)rh);
-    } else {
-        SDL_ConvertEventToRenderCoordinates(ren, ev);
-        if (ev->type == SDL_EVENT_MOUSE_MOTION) {
-            x = (int)SDL_floorf(ev->motion.x);
-            y = (int)SDL_floorf(ev->motion.y);
-        } else {
-            x = (int)SDL_floorf(ev->button.x);
-            y = (int)SDL_floorf(ev->button.y);
-        }
-    }
+    present_rect(&rx, &ry, &rw, &rh);
+    x = (int)SDL_floorf(((move ? ev->motion.x : ev->button.x) * d - (float)rx) * (float)game_w / (float)rw);
+    y = (int)SDL_floorf(((move ? ev->motion.y : ev->button.y) * d - (float)ry) * (float)game_h / (float)rh);
     if (x < 0) {
         x = 0;
     }
@@ -586,14 +471,14 @@ void SdlPlatform::handle_event(SDL_Event *ev)
         break;
 
     case SDL_EVENT_MOUSE_MOTION:
-        if (ren || gpu_mode) {
+        if (video_ready) {
             mouse_event(ev, MS_MOVE);
         }
         break;
 
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
-        if ((ren || gpu_mode) && (ev->button.button == SDL_BUTTON_LEFT || ev->button.button == SDL_BUTTON_RIGHT)) {
+        if (video_ready && (ev->button.button == SDL_BUTTON_LEFT || ev->button.button == SDL_BUTTON_RIGHT)) {
             int down = (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
 
             if (ev->button.button == SDL_BUTTON_LEFT) {
@@ -601,12 +486,6 @@ void SdlPlatform::handle_event(SDL_Event *ev)
             } else {
                 mouse_event(ev, down ? MS_RB_DOWN : MS_RB_UP);
             }
-        }
-        break;
-
-    case SDL_EVENT_WINDOW_EXPOSED:
-        if (video_ready) {
-            draw(last_fb);
         }
         break;
 
@@ -685,107 +564,6 @@ void SdlPlatform::set_cursor(int n)
     }
     SDL_SetCursor(cursors[n]);
     SDL_ShowCursor();
-}
-
-unsigned long long SdlPlatform::total_ram(void)
-{
-    return (unsigned long long)SDL_GetSystemRAM() * 1024ULL * 1024ULL;
-}
-
-/* ---- clipboard screenshot: offered as PNG and BMP ---- */
-
-const void *SDLCALL SdlPlatform::clip_data(void *self, const char *mime, size_t *size)
-{
-    SdlPlatform *p = static_cast<SdlPlatform *>(self);
-
-    if (mime && !strcmp(mime, "image/png") && p->clip_png) {
-        *size = p->clip_png_len;
-        return p->clip_png;
-    }
-    if (mime && !strcmp(mime, "image/bmp") && p->clip_bmp) {
-        *size = p->clip_bmp_len;
-        return p->clip_bmp;
-    }
-    *size = 0;
-    return NULL;
-}
-
-void SDLCALL SdlPlatform::clip_cleanup(void *self)
-{
-    SdlPlatform *p = static_cast<SdlPlatform *>(self);
-
-    SDL_free(p->clip_png);
-    SDL_free(p->clip_bmp);
-    p->clip_png = p->clip_bmp = NULL;
-    p->clip_png_len = p->clip_bmp_len = 0;
-}
-
-/* a screenshot still on the clipboard is taken off: SDL's cleanup call gets
-   this object (at SDL_Quit that is too late for one that is gone) */
-SdlPlatform::~SdlPlatform()
-{
-    if (clip_png || clip_bmp) {
-        SDL_ClearClipboardData();
-    }
-}
-
-/* encode with save() into memory; returns an SDL_malloc'ed buffer */
-static void *encode(SDL_Surface *s, bool (*save)(SDL_Surface *, SDL_IOStream *, bool), size_t *len)
-{
-    SDL_IOStream *io = SDL_IOFromDynamicMem();
-    Sint64 n;
-    void *buf = NULL;
-
-    *len = 0;
-    if (!io) {
-        return NULL;
-    }
-    if (save(s, io, false) && (n = SDL_TellIO(io)) > 0 && SDL_SeekIO(io, 0, SDL_IO_SEEK_SET) == 0) {
-        buf = SDL_malloc((size_t)n);
-        if (buf && SDL_ReadIO(io, buf, (size_t)n) != (size_t)n) {
-            SDL_free(buf);
-            buf = NULL;
-        } else if (buf) {
-            *len = (size_t)n;
-        }
-    }
-    SDL_CloseIO(io);
-    return buf;
-}
-
-int SdlPlatform::copy_screenshot(const uint16_t *fb, int w, int h)
-{
-    static const char *mimes[] = {"image/png", "image/bmp"};
-    SDL_Surface *src, *rgb;
-    void *png, *bmp;
-    size_t png_len, bmp_len;
-
-    src = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGB565, (void *)fb, w * 2);
-    if (!src) {
-        return -1;
-    }
-    rgb = SDL_ConvertSurface(src, SDL_PIXELFORMAT_RGB24);
-    SDL_DestroySurface(src);
-    if (!rgb) {
-        return -1;
-    }
-    png = encode(rgb, SDL_SavePNG_IO, &png_len);
-    bmp = encode(rgb, SDL_SaveBMP_IO, &bmp_len);
-    SDL_DestroySurface(rgb);
-    if (!png && !bmp) {
-        return -1;
-    }
-
-    SDL_ClearClipboardData(); /* frees the previous screenshot */
-    clip_png = png;
-    clip_png_len = png_len;
-    clip_bmp = bmp;
-    clip_bmp_len = bmp_len;
-    if (!SDL_SetClipboardData(clip_data, clip_cleanup, this, mimes, 2)) {
-        clip_cleanup(this);
-        return -1;
-    }
-    return 0;
 }
 
 /* ---- messages, threads, system ---- */
@@ -914,11 +692,7 @@ int SdlPlatform::file_dialog(int save, char *name, int len)
     }
 
     while (!dlg_done) {
-        if (SDL_WaitEventTimeout(&ev, 20)) {
-            if (ev.type == SDL_EVENT_WINDOW_EXPOSED && video_ready) {
-                draw(last_fb);
-            }
-        }
+        SDL_WaitEventTimeout(&ev, 20); /* what happens to the window meanwhile is dropped */
     }
 
     if (!dlg_chosen) {

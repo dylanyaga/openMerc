@@ -8,8 +8,8 @@
 # Non-commercial use only, as the original licence asks.
 
 # openMerc client build (replaces Borland C++ 5.5). Both platforms use the
-# SDL3 backend (platform_sdl.cpp, sound_sdl.cpp). The client is C++20; zlib and
-# libpng (third_party/) stay C.
+# SDL3 backend (platform_sdl.cpp, sound_sdl.cpp). The client is C++20; zlib
+# (third_party/) stays C.
 #
 # Linux (default): native g++
 #   make            build the runnable client in build/linux/
@@ -50,7 +50,7 @@
 # there); build/obj/<platform>/ holds the compiled pieces, build/obj/test/
 # the unit tests. `make package` is the same as `make`.
 #
-# zlib and libpng are built from third_party/ (see third_party/README.MD).
+# zlib is built from third_party/ (see third_party/README.MD).
 
 PLATFORM ?= linux
 RES      = ../../Resources
@@ -93,7 +93,7 @@ PLAT_OBJS   = $(BUILD)/merc.res.o       # icon and version info
 PLAT_CFLAGS = -I$(SDL_DIR)/include -DNOMINMAX # <windows.h> must not define min/max macros
 PLAT_DEPS   = $(SDL_STAMP)
 ZLIB_DEFS   =
-# SDL3 is a DLL; everything else (libgcc, libstdc++, zlib, libpng) is linked statically
+# SDL3 is a DLL; everything else (libgcc, libstdc++, zlib) is linked statically
 LDFLAGS  = -mwindows -static-libstdc++ -static-libgcc -Wl,--stack,1048576
 LIBS     = -L$(SDL_DIR)/lib -lSDL3 -lws2_32 -ladvapi32
 else
@@ -110,12 +110,12 @@ EXE      = $(PKG)/$(EXE_NAME)
 # EXTRA_CFLAGS, the variant builds' extra flags, stayed from the C client).
 LEGACY   = -std=gnu++20 -fwrapv -fno-strict-aliasing
 CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragmas \
-           -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib -Ithird_party/libpng $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
+           -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
-SRCS     = src/app/main.cpp src/app/events.cpp src/app/races.cpp src/app/setup_view.cpp src/game/game_screen.cpp src/gfx/render.cpp src/game/frame_view.cpp src/game/chat.cpp src/game/known_names.cpp src/game/world_copy.cpp src/game/draw_list.cpp src/game/interp.cpp src/game/weather_layer.cpp src/game/tile_animation.cpp src/game/frame_loop.cpp src/game/logout.cpp src/game/input.cpp src/game/buttons.cpp src/game/inventory.cpp src/game/stats.cpp src/game/stat_sheet.cpp src/game/world_mouse.cpp src/game/shop.cpp src/game/layout.cpp src/game/layout_view.cpp src/game/purse.cpp src/game/purse_view.cpp src/game/panel.cpp \
-           src/game/spells.cpp src/game/spells_view.cpp src/game/autowalk.cpp src/game/autowalk_view.cpp src/game/log_scroll.cpp src/game/log_scroll_view.cpp src/game/item_tip.cpp src/game/item_tip_view.cpp src/game/stats_view.cpp src/game/inventory_view.cpp src/game/buttons_view.cpp src/game/info_view.cpp src/game/vitals_view.cpp src/game/log_view.cpp src/game/shop_view.cpp src/game/character_view.cpp src/game/windows.cpp src/game/windows_view.cpp src/game/minimap_view.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp src/gfx/sprite_files.cpp src/gfx/sprite_cache.cpp src/gfx/gpu_renderer.cpp src/gfx/gpu_textures.cpp src/gfx/quad_batch.cpp src/gfx/spell_pictures.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp src/app/window_store.cpp $(PLAT_SRCS)
+SRCS     = src/app/main.cpp src/app/events.cpp src/app/races.cpp src/app/setup_view.cpp src/game/game_screen.cpp  src/game/frame_view.cpp src/game/chat.cpp src/game/known_names.cpp src/game/world_copy.cpp src/game/draw_list.cpp src/game/interp.cpp src/game/weather_layer.cpp src/game/tile_animation.cpp src/game/frame_loop.cpp src/game/logout.cpp src/game/input.cpp src/game/buttons.cpp src/game/inventory.cpp src/game/stats.cpp src/game/stat_sheet.cpp src/game/world_mouse.cpp src/game/shop.cpp src/game/layout.cpp src/game/layout_view.cpp src/game/purse.cpp src/game/purse_view.cpp src/game/panel.cpp \
+           src/game/spells.cpp src/game/spells_view.cpp src/game/autowalk.cpp src/game/autowalk_view.cpp src/game/log_scroll.cpp src/game/log_scroll_view.cpp src/game/item_tip.cpp src/game/item_tip_view.cpp src/game/stats_view.cpp src/game/inventory_view.cpp src/game/buttons_view.cpp src/game/info_view.cpp src/game/vitals_view.cpp src/game/log_view.cpp src/game/shop_view.cpp src/game/character_view.cpp src/game/windows.cpp src/game/windows_view.cpp src/game/minimap_view.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp  src/gfx/gpu_renderer.cpp src/gfx/gpu_textures.cpp src/gfx/quad_batch.cpp src/gfx/spell_pictures.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp src/app/window_store.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
 
@@ -146,21 +146,17 @@ HEADERS  = $(wildcard src/*/*.h) $(wildcard src/*/*/*.h) $(wildcard ../Common/*.
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
             gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c
-PNG_SRCS  = png.c pngerror.c pngget.c pngmem.c pngpread.c pngread.c pngrio.c \
-            pngrtran.c pngrutil.c pngset.c pngtrans.c pngwio.c pngwrite.c pngwtran.c pngwutil.c
 ZLIB_OBJS = $(ZLIB_SRCS:%.c=$(BUILD)/zlib/%.o)
-PNG_OBJS  = $(PNG_SRCS:%.c=$(BUILD)/libpng/%.o)
 LIBZ      = $(BUILD)/libz.a
-LIBPNG    = $(BUILD)/libpng.a
 
 .PHONY: all deps package run install uninstall clean test
 
 all: package
 
 # relinked when the Makefile (the link flags) changes
-$(EXE): $(OBJS) $(LIBPNG) $(LIBZ) Makefile
+$(EXE): $(OBJS) $(LIBZ) Makefile
 	@mkdir -p $(dir $@)
-	$(CXX) $(LDFLAGS) -o $@ $(OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJS) $(LIBZ) $(LIBS)
 
 $(BUILD)/%.o: src/%.cpp $(HEADERS) | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
@@ -210,14 +206,7 @@ $(BUILD)/zlib/%.o: third_party/zlib/%.c
 	@mkdir -p $(dir $@)
 	$(CC) -O2 -g -w $(ZLIB_DEFS) -Ithird_party/zlib -c -o $@ $<
 
-$(BUILD)/libpng/%.o: third_party/libpng/%.c
-	@mkdir -p $(dir $@)
-	$(CC) -O2 -g -w -Ithird_party/zlib -Ithird_party/libpng -DPNG_ARM_NEON_OPT=0 -c -o $@ $<
-
 $(LIBZ): $(ZLIB_OBJS)
-	$(AR) rcs $@ $^
-
-$(LIBPNG): $(PNG_OBJS)
 	$(AR) rcs $@ $^
 
 # the runnable client folder, like the old make.bat produced: the program
@@ -225,15 +214,13 @@ $(LIBPNG): $(PNG_OBJS)
 # files are lower-cased (11.WAV -> 11.wav): the game asks for lower case
 # and Linux file names are case-sensitive. The cursors are the original
 # .cur files, read by platform_sdl.cpp.
-# gfx32/ holds the full-colour sprites (straight-alpha RGBA PNGs, one
-# NNNNN.png per sprite, and the interface's stone and border pictures) for the
-# GPU renderer, copied from the one folder Resources/Graphics/ (a packaging
-# format comes later). The software renderer reads them too, after its own
-# sprites (the setup screen's backdrop, sprite 5, is only there).
+# gfx32/ holds the sprites (straight-alpha RGBA PNGs, one NNNNN.png per
+# sprite, and the interface's stone and border pictures), copied from the one
+# folder Resources/Graphics/ (a packaging format comes later).
 package: $(EXE)
 	mkdir -p $(PKG)/gfx32 $(PKG)/sfx $(PKG)/cursors
 	cp -u $(RES)/Graphics/*.png $(PKG)/gfx32/
-	cp -u "$(RES)/Packaged Graphics/"*.dat "$(RES)/Packaged Graphics/"*.idx $(PKG)/
+	@cd $(PKG) && rm -f gx00.dat gx00.idx pnglib.dat pnglib.idx # (the graphics up to 2026)
 	for f in $(RES)/Sound/sfx/*; do \
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
 	done
@@ -299,11 +286,12 @@ run: package
 GAMEDIR  ?= $(HOME)/.local/share/openMerc
 APPDIR   ?= $(HOME)/.local/share/applications
 ICONDIR  ?= $(HOME)/.local/share/icons/hicolor
-GAMEFILES = openmerc openmerc.png gx00.dat gx00.idx pnglib.dat pnglib.idx
+GAMEFILES = openmerc openmerc.png
 
 install: package
 	mkdir -p $(GAMEDIR) $(APPDIR)
 	cd $(PKG) && cp -f $(GAMEFILES) $(GAMEDIR)/
+	cd $(GAMEDIR) && rm -f gx00.dat gx00.idx pnglib.dat pnglib.idx # (the graphics up to 2026)
 	cp -rf $(PKG)/sfx $(PKG)/cursors $(PKG)/gfx32 $(GAMEDIR)/
 	sed 's|@GAMEDIR@|$(GAMEDIR)|g' res/openmerc.desktop.in > $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do \
@@ -315,7 +303,7 @@ install: package
 	@test -f $(GAMEDIR)/merc.toml || echo "No merc.toml in $(GAMEDIR) yet: copy yours there to keep your account."
 
 uninstall:
-	cd $(GAMEDIR) && rm -f $(GAMEFILES)
+	cd $(GAMEDIR) && rm -f $(GAMEFILES) gx00.dat gx00.idx pnglib.dat pnglib.idx
 	cd $(GAMEDIR) && rm -rf sfx cursors gfx gfx32
 	rm -f $(APPDIR)/openmerc.desktop
 	for s in 32 64 128 256; do rm -f $(ICONDIR)/$${s}x$${s}/apps/openmerc.png; done
@@ -350,11 +338,9 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-ratchet check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-bans check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
-# the variables left outside an object may only fall (tests/ratchet.sh; the
-# Linux objects, whatever PLATFORM is)
 .PHONY: check-headers
 check-headers:
 	@python3 -I ../tools/headers.py --check && echo "check-headers: OK"
@@ -367,10 +353,11 @@ proto:
 check-proto:
 	@../Common/proto/generate.sh --check && echo "check-proto: OK"
 
-.PHONY: check-ratchet
-check-ratchet:
+# no variable outside an object, no drawing outside the views (the Linux objects, whatever PLATFORM is)
+.PHONY: check-bans
+check-bans:
 	@$(MAKE) -s PLATFORM=linux package
-	@tests/ratchet.sh
+	@tests/bans.sh
 .PHONY: fuzz-check-skipped windows-check windows-check-skipped
 fuzz-check-skipped:
 	@echo "make test: no clang, so the fuzz regressions (make fuzz-check) were skipped"
@@ -413,8 +400,8 @@ ifeq ($(PLATFORM),linux)
 fuzz-bin: package
 	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang CXX=clang++ FUZZ_BUILD=1 \
 		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN)"
-$(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.cpp $(FUZZ_OBJS) $(LIBPNG) $(LIBZ)
-	$(CXX) $(CFLAGS) -fsanitize=fuzzer -DMERC_CLIENT_DIR='"$(CURDIR)"' -o $@ $< $(FUZZ_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
+$(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.cpp $(FUZZ_OBJS) $(LIBZ)
+	$(CXX) $(CFLAGS) -fsanitize=fuzzer -DMERC_CLIENT_DIR='"$(CURDIR)"' -o $@ $< $(FUZZ_OBJS) $(LIBZ) $(LIBS)
 fuzz: fuzz-bin
 	@mkdir -p $(FUZZ_DIR)/corpus $(FUZZ_DIR)/crash
 	python3 tests/fuzz/make_seeds.py $(FUZZ_CAPTURE) $(FUZZ_DIR)/seeds
@@ -424,15 +411,9 @@ fuzz: fuzz-bin
 # make fuzz-check: every input in tests/fuzz/regressions/ (one per bug the
 # fuzzer found, named after it) once through the fuzz build: none may crash
 # or hang
-# (twice: the second time the graphics come through a symlink with a long
-# name, as from a deep install folder: the sprite file names must fit)
-FUZZ_LONG_GAME = $(FUZZ_DIR)/a-game-folder-with-a-long-name-as-players-unpack-it-into-their-downloads
 fuzz-check: fuzz-bin
 	cd $(FUZZ_DIR) && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0 \
 		./fuzz_packets -timeout=30 $(CURDIR)/tests/fuzz/regressions/*
-	ln -sfn $(CURDIR)/$(PKG) $(FUZZ_LONG_GAME)
-	cd $(FUZZ_DIR) && FUZZ_GAME=$(CURDIR)/$(FUZZ_LONG_GAME) UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
-		ASAN_OPTIONS=detect_leaks=0 ./fuzz_packets -timeout=30 $(CURDIR)/tests/fuzz/regressions/*
 else
 fuzz fuzz-bin fuzz-check:
 	$(MAKE) PLATFORM=linux $@
@@ -472,7 +453,7 @@ endif
 
 # the unit tests: every tests/test_*.cpp with every source file but these: they start the program or draw on a real
 # screen (what a test needs of them moves into a file of its own)
-NOT_UNIT   = src/app/main.cpp src/gfx/render.cpp src/gfx/sprite_%.cpp src/gfx/gpu_%.cpp
+NOT_UNIT   = src/app/main.cpp src/gfx/gpu_%.cpp
 UNIT_SRCS  = $(filter-out $(NOT_UNIT) $(PLAT_SRCS),$(SRCS))
 UNIT_OBJS  = $(UNIT_SRCS:src/%.cpp=$(TEST_DIR)/src/%.o)
 UNIT_TESTS = $(sort $(wildcard tests/test_*.cpp))

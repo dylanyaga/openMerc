@@ -2,9 +2,8 @@
 
 The client runs natively on Linux and Windows. Both builds use the same code
 and an SDL3 backend. It previously built as a 32-bit Windows program with
-Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag). It draws on the GPU by default
-(SDL_GPU, Vulkan; `-s` asks for the software renderer, which is also the fallback when no GPU
-can be used) and talks to the server in Protocol Buffers, so it needs a server built from the
+Borland C++ 5.5 and DirectDraw (see the `v2-legacy` tag). It draws on the graphics card (SDL_GPU,
+which needs Vulkan) and talks to the server in Protocol Buffers, so it needs a server built from the
 same sources.
 
 ## Build folders
@@ -41,7 +40,7 @@ The icons in `res/icons/` are `tlb.ico` (32x32) scaled up 2x/4x/8x with nearest-
 * `make PLATFORM=windows run`: builds and starts it under Wine (`./run_wine.sh [client-dir]`, own Wine prefix)
 
 The Windows build keeps the original's machine ID in the registry, so existing
-players keep it. zlib and libpng are built from `third_party/` for both platforms.
+players keep it. zlib is built from `third_party/` for both platforms.
 
 `compat.h` maps the Borland runtime functions the code uses (`random`, `filelength`, ...)
 onto standard ones. `struct pdata` is packed because Borland compiled with byte packing
@@ -58,7 +57,7 @@ from `src/` (`#include "gfx/render.h"`):
 | `src/core/` | `common.h` (game constants and structs, the server address), `client.h` (the client-wide declarations: `pdata`, `key`, the shared state), `compat.h` (the Borland runtime) |
 | `src/app/` | `main.cpp` (start-up), `settings.cpp` (`merc.toml`, `.moa` files), `window_store.cpp` (`layout.toml`), `setup_screen.cpp`, `setup_form.h` and `setup_view.cpp` (the setup screen: what it does, where things are, its picture), `races.cpp` |
 | `src/game/` | the game: `frame_loop.cpp` (a frame's steps), `frame_view.cpp` and `draw_list.cpp` (what it shows), `game_screen.cpp` (keys and the wheel), `chat.cpp`, `known_names.cpp`, `stat_sheet.cpp`, `layout.cpp` (where each window and panel sits) and `layout_view.cpp` (their pictures), `windows.cpp` (moving, closing and locking windows), the panels (`stats`, `inventory`, `spells`, `shop`, `purse`, `autowalk`, `buttons`, each with its `*_view.cpp` drawing), `world_mouse.cpp` (clicks on the world), weather and spell pictures (`weather_layer`, `zone_weather.h`, `spell_fx.h`) |
-| `src/gfx/` | the renderers: `gpu_renderer.cpp` (SDL_GPU, the default, shaders in `shaders/`) and `render.cpp` (the software renderer), `sprite_cache.cpp`, `sprite_files.cpp` (loading the graphics) |
+| `src/gfx/` | `render.h` (what the game draws through), `gpu_renderer.cpp` (the renderer: SDL_GPU, shaders in `shaders/`) and its parts: `gpu_textures.cpp` (loading the graphics), `quad_batch.cpp`, `spell_pictures.cpp` |
 | `src/net/` | `connection.cpp` (connecting and logging in), `server_packets.cpp` (applying the server's messages to the world copy), `commands.cpp` (what the client sends) |
 | `src/platform/` | the OS layer (below) and `keys.h` (key codes) |
 

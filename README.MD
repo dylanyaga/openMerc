@@ -32,8 +32,7 @@ What the third step changed, in short:
 - **Settings are text.** The client keeps its settings in `merc.toml` and its window layout in
   `layout.toml`; an old `merc.dat` is read once when there is no `merc.toml`. The `.moa` account
   files keep their format.
-- **A GPU renderer** (SDL_GPU, Vulkan) is the client's default, with the old software renderer as a
-  fallback (`-s`). It draws light, shadows, weather, spell pictures, an isometric minimap and
+- **A GPU renderer** (SDL_GPU, Vulkan) took the place of the software one. It draws light, shadows, weather, spell pictures, an isometric minimap and
   smooth movement between the game's 18 ticks a second.
 - **Floating windows.** The interface is a set of windows you can move, resize, roll up, lock and
   close, and a Menu window brings them back. The original 800x600 interface is gone.

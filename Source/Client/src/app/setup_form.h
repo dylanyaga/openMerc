@@ -60,7 +60,6 @@ inline constexpr struct {
 enum SetupGroup {
     GROUP_RACE,   /* value 1..8 */
     GROUP_SEX,    /* 1 male, 2 female */
-    GROUP_ALPHA,  /* Settings::do_alpha */
     GROUP_SOUND,  /* a switch */
     GROUP_SHADOWS /* a switch */
 };
@@ -83,9 +82,6 @@ inline constexpr SetupChoice setup_choices[] = {
         {GROUP_RACE, 8, 130, 347, "Sorcerer"},
         {GROUP_SEX, 1, 330, 236, "Male"},
         {GROUP_SEX, 2, 330, 251, "Female"},
-        {GROUP_ALPHA, 2, 330, 290, "Full Alpha"},
-        {GROUP_ALPHA, 1, 330, 305, "Partial Alpha"},
-        {GROUP_ALPHA, 0, 330, 320, "No Alpha"},
         {GROUP_SOUND, 0, 520, 236, "Sound Effects"},
         {GROUP_SHADOWS, 0, 520, 251, "Shadows"},
 };

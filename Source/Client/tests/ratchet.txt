@@ -1,7 +1,0 @@
-# tests/ratchet.sh --update: per file, the variables left to move into objects and the drawing calls outside the renderer (only goes down)
-src/platform/platform_sdl.cpp static 1
-src/app/events.cpp draws 2
-src/app/main.cpp draws 2
-src/app/setup_screen.cpp draws 2
-src/game/game_screen.cpp draws 4
-src/net/connection.cpp draws 1

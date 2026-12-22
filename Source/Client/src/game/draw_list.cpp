@@ -15,7 +15,6 @@
 #include <string.h>
 #include <algorithm>
 #include "gfx/render.h"
-#include "gfx/smooth.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "game/draw_list.h"
@@ -133,9 +132,8 @@ bool weather_moves(Weather what)
 
 struct Gatherer {
     DrawList &list;
-    bool swaying = false; /* plants move in the wind (GPU only: the sprites carry how in their effect) */
-    bool snowy = false;   /* snow lies somewhere in the view (GPU only: the sprites carry how much in their effect) */
-    int ch_now = 0;       /* (add() leaves items to the tile) the character number of the tile object() is gathering */
+    bool snowy = false; /* snow lies somewhere in the view: the sprites carry how much in their effect */
+    int ch_now = 0;     /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
     void add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
     {
@@ -271,9 +269,7 @@ void Gatherer::object(int x, int y)
         tmp |= FX_SNOWY | (client().world.snow_depth.at(m) << 20);
     }
 
-    if (swaying) {
-        tmp |= (int)sway_bits(t.obj1, t.x, t.y);
-    }
+    tmp |= (int)sway_bits(t.obj1, t.x, t.y); /* plants move in the wind */
 
     // object
     const size_t first_object = list.items.size();
@@ -324,18 +320,16 @@ void Gatherer::object(int x, int y)
         tmp |= FX_UNDERWATER;
     }
 
-    /* a spell's picture round the character (a renderer that has none keeps the plain glow) */
+    /* a spell's picture round the character */
     int spell_kind = -1, spell_age = 0;
-    if (renderer_spell_visuals()) {
-        const SpellFx &fx = client().world.spell_fx;
-        const int now = client().world.ticker;
-        if (const SpellFx::Entry *here = fx.at(t.x, t.y)) { /* one that stays on the tile */
-            spell_kind = here->kind;
-            spell_age = SpellFx::age_of(*here, now, client().screen.interp_f);
-        } else if (t.ch_nr) {
-            spell_kind = fx.kind_of(t.ch_nr);
-            spell_age = spell_kind >= 0 ? fx.age16(t.ch_nr, now, client().screen.interp_f) : 0;
-        }
+    const SpellFx &fx = client().world.spell_fx;
+    const int now = client().world.ticker;
+    if (const SpellFx::Entry *here = fx.at(t.x, t.y)) { /* one that stays on the tile */
+        spell_kind = here->kind;
+        spell_age = SpellFx::age_of(*here, now, client().screen.interp_f);
+    } else if (t.ch_nr) {
+        spell_kind = fx.kind_of(t.ch_nr);
+        spell_age = spell_kind >= 0 ? fx.age16(t.ch_nr, now, client().screen.interp_f) : 0;
     }
     if (spell_kind >= 0) {
         cadd(DrawItem::SpellFx, spell_kind, spell_age, x, y, cxo, cyo);
@@ -414,52 +408,29 @@ void Gatherer::object(int x, int y)
     if (t.tomb) {
         sprite(240 + t.tomb - 1, t.light, x, y, xo, yo);
     }
-
-    int alpha = 0, alphastr = 0;
-
-    /* the three plain glows: only for a renderer without the spells' own pictures, which replace them entirely */
-    if (!renderer_spell_visuals()) {
-        if (t.emagic) {
-            alpha |= 1;
-            alphastr = max(alphastr, (int)t.emagic);
-        }
-        if (t.gmagic) {
-            alpha |= 2;
-            alphastr = max(alphastr, (int)t.gmagic);
-        }
-        if (t.cmagic) {
-            alpha |= 4;
-            alphastr = max(alphastr, (int)t.cmagic);
-        }
-    }
-    if (alpha) {
-        cadd(DrawItem::Alpha, alpha, alphastr, x, y, cxo, cyo);
-    }
 }
 
 } // namespace
 
-void gather_world(DrawList &list, int init, bool with_margin)
+void gather_world(DrawList &list, int init)
 {
     Gatherer g{list};
 
-    g.swaying = with_margin;
-    g.snowy = with_margin && client().world.snowcover.any();
+    g.snowy = client().world.snowcover.any();
     int x, y;
-    const int lo = with_margin ? 0 : VIEW_MARGIN, hix = TILEX - lo, hiy = TILEY - lo;
 
     list.clear();
     if (!init) {
-        for (y = hiy - 1; y >= lo; y--) {
-            for (x = lo; x < hix; x++) {
+        for (y = TILEY - 1; y >= 0; y--) {
+            for (x = 0; x < TILEX; x++) {
                 g.sprite(SPR_EMPTY, 0, x, y, WORLD_XOFF, 0);
             }
         }
         return;
     }
 
-    for (y = hiy - 1; y >= lo; y--) {
-        for (x = lo; x < hix; x++) {
+    for (y = TILEY - 1; y >= 0; y--) {
+        for (x = 0; x < TILEX; x++) {
             g.floor(x, y);
         }
     }
@@ -467,8 +438,8 @@ void gather_world(DrawList &list, int init, bool with_margin)
     g.weather(Weather::Puddles);
     g.weather(Weather::SnowGround);
     g.weather(Weather::RainRings);
-    for (y = hiy - 1; y >= lo; y--) {
-        for (x = lo; x < hix; x++) {
+    for (y = TILEY - 1; y >= 0; y--) {
+        for (x = 0; x < TILEX; x++) {
             g.object(x, y);
         }
     }
@@ -476,13 +447,11 @@ void gather_world(DrawList &list, int init, bool with_margin)
          {Weather::Clouds, Weather::Fog, Weather::Rain, Weather::Embers, Weather::Glints, Weather::Snow}) {
         g.weather(what);
     }
-    if (with_margin) {
-        /* the window stays where the player is on the screen: the world's offset follows the player's step within
-           his tile (screen.xoff has it taken off), so it is put back, and the window does not move with the world */
-        const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
+    /* the window stays where the player is on the screen: the world's offset follows the player's step within
+       his tile (screen.xoff has it taken off), so it is put back, and the window does not move with the world */
+    const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
 
-        g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff + me.obj_xoff, client().screen.yoff + me.obj_yoff);
-    }
+    g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff + me.obj_xoff, client().screen.yoff + me.obj_yoff);
 }
 
 void submit_draw_list(const DrawList &list, Renderer &renderer)
@@ -504,9 +473,6 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             break;
         case DrawItem::Shadow:
             renderer.shadow(it.nr, it.x, it.y, it.xoff, it.yoff);
-            break;
-        case DrawItem::Alpha:
-            renderer.alphaeffect_magic(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
             break;
         case DrawItem::SpellFx:
             renderer.spell_visual(it.nr, it.effect, it.wet != 0, it.x, it.y, it.xoff, it.yoff, it.body);

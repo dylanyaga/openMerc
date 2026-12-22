@@ -42,16 +42,13 @@ class App {
   public:
     ServerAddress server;
 
-    int gpu = 0; /* -g / -s as parsed (main() picks the renderer from the arguments itself) */
-
     /* the OS services, installed by the program's entry (platform_sdl.cpp's
        main) or by a test double before game_main */
     Socket *socket = nullptr;
     System *system = nullptr;
     Sound *sound = nullptr;
     Platform *platform = nullptr;
-    Renderer *renderer = nullptr;          /* what the game draws through */
-    Renderer *fallback_renderer = nullptr; /* used when the GPU renderer cannot start (software) */
+    Renderer *renderer = nullptr; /* what the game draws through */
 
     SetupScreen setup_screen;
     GameScreen game_screen;

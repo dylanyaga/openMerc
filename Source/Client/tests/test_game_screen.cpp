@@ -77,7 +77,7 @@ TEST_CASE("keys: F1 to F3 set the speed, F4, F6 and F7 what is shown, with Shift
     CHECK(s.sent() == "skill 7 on 0");
 }
 
-TEST_CASE("keys: F9 to F11 are the renderer's: a picture, the brightness, the numbers in the chat")
+TEST_CASE("keys: F9 writes the picture, F10 changes the brightness, F11 tells the versions")
 {
     KeyScene s;
     struct Asked : NullRenderer {
@@ -91,10 +91,6 @@ TEST_CASE("keys: F9 to F11 are the renderer's: a picture, the brightness, the nu
             what += "brightness ";
             return 1.05f;
         }
-        void log_stats(void) override
-        {
-            what += "numbers ";
-        }
     } asked;
     app().renderer = &asked;
 
@@ -103,7 +99,7 @@ TEST_CASE("keys: F9 to F11 are the renderer's: a picture, the brightness, the nu
     CHECK(std::string(client().chat.logtext[0]) == "Set gamma correction to 1.05");
     client().net.ser_ver = 0x020e07;
     s.key(VK_F1 + 10);
-    CHECK(asked.what == "picture brightness numbers ");
+    CHECK(asked.what == "picture brightness ");
     CHECK(std::string(client().chat.logtext[1]) == "Server Version 2.14.07");
     app().renderer = &s.rr;
 }

@@ -6,8 +6,7 @@ layout(location = 0) out vec4 out_col;
 layout(set = 2, binding = 0) uniform sampler2D tex;
 layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; float zoom; float zoom_x; float zoom_y; float ground_x; float ground_y; float cloud_x; float cloud_y; float slant; float lean; float force; float pad3; } g;
 
-// The software renderer's effect (SpriteCache::do_rgb8_effect) on 0..1 channels.
-// fx: light level in the low four bits, flags above: 16 red, 32 green, 64 invisible,
+// What a sprite's effect word does to its colours. fx: light level in the low four bits, flags above: 16 red, 32 green, 64 invisible,
 // 128 grey, 256 infravision, 512 underwater.
 vec3 effect(vec3 c, uint fx, float light)
 {
@@ -37,7 +36,7 @@ vec3 effect(vec3 c, uint fx, float light)
     return c;
 }
 
-// the spell glow (SoftwareRenderer::alphaeffect_magic): a 64 x 64 tent, strength in bits 20.., the tint
+// a glow (FX_TENT): a 64 x 64 tent, strength in bits 20.., the tint
 // holds the weights of the three channels (half of them, so 1.5 fits); drawn additively or subtractively
 vec4 glow(uint fx)
 {

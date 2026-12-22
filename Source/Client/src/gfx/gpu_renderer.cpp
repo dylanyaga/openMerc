@@ -69,7 +69,7 @@ int GpuRenderer::init(int x, int y)
         dump_at = atoi(getenv("OPENMERC_GPU_DUMP"));
     }
 
-    window = (SDL_Window *)app().platform->video_init_gpu(x, y);
+    window = (SDL_Window *)app().platform->video_init(x, y);
     if (!window) {
         snprintf(error, sizeof(error), "could not create the game window");
         return -2;
@@ -184,7 +184,8 @@ int GpuRenderer::resize(int w, int h, int integer_scale)
         canvas_h = h;
         make_canvas();
     }
-    return app().platform->video_resize(w, h, integer_scale);
+    app().platform->frame_size(w, h, integer_scale);
+    return 0;
 }
 
 void GpuRenderer::deinit(void)
@@ -235,8 +236,8 @@ int GpuRenderer::isvisible(void)
 
 color_t GpuRenderer::get_avgcol(int nr)
 {
-    if (nr == SPR_EMPTY) { /* the unseen floor has no colour (in software it is all colour key): the minimap's
-                              floors are only set where nothing is yet, so a colour here would block the real floor */
+    if (nr == SPR_EMPTY) { /* the unseen floor has no colour: the minimap's floors are only set where nothing is yet,
+                              so a colour here would block the real floor */
         return 0;
     }
     return textures.sprite(nr).average;
@@ -257,26 +258,25 @@ void GpuRenderer::rect(int x, int y, int w, int h, color_t col, int alpha)
 }
 
 /* the part sx, sy, sw, sh (pixels) of a picture at x, y */
-void GpuRenderer::picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y, color_t tint)
+void GpuRenderer::picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y)
 {
     const float w = (float)t.w, h = (float)t.h;
 
     if (t.gpu && sw > 0 && sh > 0) {
         quads.quad(t.gpu, (float)x, (float)y, (float)sw, (float)sh, (float)sx / w, (float)sy / h, (float)(sx + sw) / w,
-                   (float)(sy + sh) / h, tint, 255);
+                   (float)(sy + sh) / h, 0xFFFFFF, 255);
     }
 }
 
 /* the part repeated over the box, the last repeats cut off */
-void GpuRenderer::picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h,
-                                 color_t tint)
+void GpuRenderer::picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
 {
     if (sw < 1 || sh < 1) {
         return;
     }
     for (int y = 0; y < h; y += sh) {
         for (int x = 0; x < w; x += sw) {
-            picture_part(t, sx, sy, min(sw, w - x), min(sh, h - y), dx + x, dy + y, tint);
+            picture_part(t, sx, sy, min(sw, w - x), min(sh, h - y), dx + x, dy + y);
         }
     }
 }
@@ -311,18 +311,13 @@ void GpuRenderer::showbar(int xf, int yf, int xs, int ys, color_t col)
     quads.blend = Blend::Normal;
 }
 
-void GpuRenderer::sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
-{
-    picture_repeat(textures.sprite(nr), sx, sy, sw, sh, dx, dy, w, h, 0xFFFFFF);
-}
-
 /* the interface's lines and stone are pictures of their own: one repeat each */
 void GpuRenderer::border_rect(Border border, int dx, int dy, int w, int h)
 {
     static const char *const name[] = {"border_top", "border_bottom", "border_left", "border_right", "divider"};
     const Texture &t = textures.named(name[(int)border]);
 
-    picture_repeat(t, 0, 0, t.w, t.h, dx, dy, w, h, 0xFFFFFF);
+    picture_repeat(t, 0, 0, t.w, t.h, dx, dy, w, h);
 }
 
 static const char *stone_name(Stone stone)
@@ -334,14 +329,12 @@ void GpuRenderer::stone_rect(Stone stone, int dx, int dy, int w, int h)
 {
     const Texture &t = textures.named(stone_name(stone));
 
-    picture_repeat(t, 0, 0, t.w, t.h, dx, dy, w, h, 0xFFFFFF);
+    picture_repeat(t, 0, 0, t.w, t.h, dx, dy, w, h);
 }
 
-void GpuRenderer::tile_sprite(int nr, int sx, int sy, int w, int h, int shade)
+void GpuRenderer::tile_sprite(int nr, int w, int h)
 {
-    const int grey = shade == 1 ? 191 : shade == 2 ? 128 : 255;
-
-    picture_repeat(textures.sprite(nr), sx, sy, w, h, 0, 0, canvas_w, canvas_h, rgb(grey, grey, grey));
+    picture_repeat(textures.sprite(nr), 0, 0, w, h, 0, 0, canvas_w, canvas_h);
 }
 
 /* where the draw list's tile (its place * 32) has its foot */
@@ -420,7 +413,7 @@ void GpuRenderer::put_char(int xpos, int ypos, char font, int c)
     if (c < 32 || c > 127 || font < 0 || font > 3) {
         return;
     }
-    picture_part(textures.sprite(700 + font), (c - 32) * 6, 1, 6, 9, xpos, ypos, 0xFFFFFF);
+    picture_part(textures.sprite(700 + font), (c - 32) * 6, 1, 6, 9, xpos, ypos);
 }
 
 /* the fonts again, in a style: a quad of the glyph, as big as asked, tinted and made see-through */
@@ -665,8 +658,10 @@ void GpuRenderer::dump_canvas(void)
 
 void GpuRenderer::init_failure_text(int code, char *buf, int len)
 {
-    snprintf(buf, len, "GPU display init failed with code %d.\n%s\nTry without -g (the software renderer).\n", -code,
-             error);
+    snprintf(buf, (size_t)len,
+             "The game draws with Vulkan, and that could not be started (%d):\n%s\n\n"
+             "Installing the newest driver of your graphics card usually helps.",
+             -code, error);
 }
 
 int GpuRenderer::width(void)
@@ -679,30 +674,16 @@ int GpuRenderer::height(void)
     return canvas_h;
 }
 
-/* ---- not drawn yet ---- */
-
-void GpuRenderer::init_sprites(void)
-{}
-void GpuRenderer::invalidate_cache(void)
-{}
-void GpuRenderer::invalidate_alpha(void)
-{}
 void GpuRenderer::savescreen(void)
 {
     want_dump = 1;
 }
-void GpuRenderer::alphaeffect_magic(int, int, int, int, int, int)
-{}
-
 void GpuRenderer::spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body)
 {
     const Texture &t = textures.sprite(body);
 
     spells.draw(kind, age16, front, foot_of(xpos, ypos, xoff, yoff), {t.gpu, t.w, t.h});
 }
-
-void GpuRenderer::shadow_clear(void)
-{}
 
 /* the character's sprite squashed to a quarter of its height, upside down, half black */
 void GpuRenderer::shadow(int nr, int xpos, int ypos, int xoff, int yoff)
@@ -899,24 +880,4 @@ float GpuRenderer::cycle_gamma(void)
         gamma_level = 5000;
     }
     return (float)gamma_level / 5000.0f;
-}
-void GpuRenderer::log_stats(void)
-{}
-
-int start_renderer(int x, int y, char *buf, int len)
-{
-    int code = app().renderer->init(x, y);
-
-    if (code != 0 && app().fallback_renderer) {
-        app().renderer->init_failure_text(code, buf, len);
-        fprintf(stderr, "%s", buf);
-        app().renderer->deinit();
-        app().renderer = app().fallback_renderer;
-        app().fallback_renderer = nullptr;
-        code = app().renderer->init(x, y);
-    }
-    if (code != 0) {
-        app().renderer->init_failure_text(code, buf, len);
-    }
-    return code;
 }

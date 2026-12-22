@@ -9,6 +9,9 @@
   It had done so after every login since the original client.
 * In the chat line the Delete key at the end of the text no longer eats the last letter, and the Right arrow
   stops there.
+* The client always draws on the graphics card now. The old software drawing (`-s`) is gone, and with it the
+  Alpha choice in the setup screen and on F5, which had no effect any more. Your graphics card needs Vulkan;
+  if it cannot be started the client says so. Installing it takes less room too.
 * A backpack made one or two rows high no longer draws its green slider far away from its window.
 * F10 (the brightness) works on the whole world again and says what it has set. Whatever stood in full light
   stayed as it was.

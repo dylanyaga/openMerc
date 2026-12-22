@@ -137,8 +137,8 @@ struct Layout {
        XPOS/YPOS), view_top is the first line of the world (the frame covers the
        lines above it); the renderer reads them */
     int view_x = 0, view_y = 440, view_top = 200;
-    /* the world is drawn this many times larger about the middle of `world` (the wheel changes it; GPU renderer
-       only, 1 otherwise); the wheel steps through whole sizes (ui_next_zoom) */
+    /* the world is drawn this many times larger about the middle of `world` (the wheel steps through whole
+       sizes: ui_next_zoom) */
     float world_zoom = 1.0f;
 
     /* the panels' sizes in rows and columns */

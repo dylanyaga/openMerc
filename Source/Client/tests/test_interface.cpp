@@ -483,7 +483,7 @@ TEST_CASE("text style: a line steps by the glyph width times the scale, and the 
     big.scale = 3;
     big.alpha = 100;
     r.styled_text(5, 7, 1, plain, "ab");
-    r.xstyled_text(50, 60, 2, big, "%d.%s", 4, "z");
+    r.styled_text(50, 60, 2, big, "4.z");
     REQUIRE(r.glyphs.size() == 5);
     CHECK(r.glyphs[0] == std::vector<int>{5, 7, 1, 'a', (int)COL_FONT, 1, 255});
     CHECK(r.glyphs[1][0] == 11);

@@ -27,7 +27,7 @@
 namespace {
 
 struct Call {
-    char what; /* s sprite, h shadow, a alpha, t text, c avgcol, w weather */
+    char what; /* s sprite, h shadow, t text, c avgcol, w weather */
     int a, b, c, d, e, f;
     std::string text;
 };
@@ -46,10 +46,6 @@ struct CallRenderer : NullRenderer {
     void shadow(int nr, int x, int y, int xoff, int yoff) override
     {
         calls.push_back({'h', nr, x, y, xoff, yoff, 0, ""});
-    }
-    void alphaeffect_magic(int nr, int str, int x, int y, int xoff, int yoff) override
-    {
-        calls.push_back({'a', nr, str, x, y, xoff, yoff, ""});
     }
     void gputtext(int x, int y, int font, const char *text, int xoff, int yoff) override
     {
@@ -158,7 +154,6 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     t[m].obj_xoff = 4;
     t[m].obj_yoff = 6;
     t[m].ch_nr = 12345;
-    t[m].emagic = 5;
     gather_world(l, 1);
 
     std::vector<DrawItem> mine;
@@ -167,8 +162,8 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
             mine.push_back(it);
         }
     }
-    /* floor, object, shadow, character, magic */
-    REQUIRE(mine.size() == 5);
+    /* floor, object, shadow, character */
+    REQUIRE(mine.size() == 4);
     CHECK(mine[0].kind == DrawItem::Sprite);
     CHECK(mine[0].nr == 100);
     CHECK(mine[0].effect == 3);
@@ -182,9 +177,6 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     CHECK(mine[3].nr == 300);
     CHECK((mine[3].effect & 32) == 32); /* the selected character */
     CHECK(mine[3].yoff == 26);
-    CHECK(mine[4].kind == DrawItem::Alpha);
-    CHECK(mine[4].nr == 1);
-    CHECK(mine[4].effect == 5);
     CHECK(l.selected_visible);
 
     /* the minimap colours: the floor where nothing is yet, then the object */
@@ -805,32 +797,18 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     for (const DrawItem &it : plain.items) {
         CHECK((it.effect & (1 << 10)) == 0);
     }
-
-    /* a renderer that cannot clip the world (no margin) is not given snow either: its sprites are cached by effect */
-    snow[ZE_SNOW] = snow[ZE_SNOWCOVER] = 100;
-    client().world.zones.set(5, snow);
-    client().world.snow.update(client().world.map, client().world.zones);
-    client().world.snowcover.update(client().world.map, client().world.zones);
-    client().world.snow_depth.update(client().world.map, client().world.snowcover);
-    gather_world(plain, 1, false);
-    for (const DrawItem &it : plain.items) {
-        CHECK((it.effect & (1 << 10)) == 0);
-    }
 }
 
-TEST_CASE("draw list: the margin around the window is drawn and masked, or left out where nothing can mask it")
+TEST_CASE("draw list: the tiles around the window are drawn too, and the last item masks them")
 {
-    DrawList l, bare;
+    DrawList l;
 
     fresh_map();
     client().settings.do_shadow = 0;
-    gather_world(l, 1, true);
-    gather_world(bare, 1, false);
+    gather_world(l, 1);
     CHECK(l.items.back().kind == DrawItem::Mask);
     CHECK(count(l, DrawItem::Mask) == 1);
-    CHECK(count(bare, DrawItem::Mask) == 0);
-    /* the window's tiles only: floor, object and character of each */
-    CHECK(bare.items.size() == (size_t)VIEWX * VIEWY * 3);
+    CHECK(l.items.size() == (size_t)TILEX * TILEY * 3 + 1); /* floor, object and character of each tile */
 }
 
 TEST_CASE("draw list: the mask stays put while the player steps within his tile and the world's offset follows")
@@ -841,12 +819,12 @@ TEST_CASE("draw list: the mask stays put while the player steps within his tile 
 
     client().screen.xoff = -176;
     client().screen.yoff = 0;
-    gather_world(a, 1, true);
+    gather_world(a, 1);
     t[mid].obj_xoff = 6; /* a step later: the world is drawn 6 pixels back, the window is not */
     t[mid].obj_yoff = -3;
     client().screen.xoff = -176 - 6;
     client().screen.yoff = 3;
-    gather_world(b, 1, true);
+    gather_world(b, 1);
     REQUIRE(a.items.back().kind == DrawItem::Mask);
     REQUIRE(b.items.back().kind == DrawItem::Mask);
     CHECK(a.items.back().xoff == b.items.back().xoff);
@@ -904,9 +882,9 @@ TEST_CASE("snow depth: the snow on a tile follows the zone's, melts under a warm
     CHECK(client().world.snow_depth.at(m) == 0);
 }
 
-TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls and a renderer without margin do not")
+TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do not")
 {
-    DrawList l, plain;
+    DrawList l;
     cmap *t = fresh_map();
     const int tree_at = 6 + 6 * MAPX, bush_at = 7 + 6 * MAPX, flower_at = 8 + 6 * MAPX, wall_at = 9 + 6 * MAPX;
 
@@ -934,37 +912,16 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls and a
     CHECK(group_of(l, 1112) == SWAY_TREE); /* a round tree with a trunk, once taken for a bush */
     CHECK(group_of(l, 336) == SWAY_PLANT);
     CHECK(group_of(l, 20000) == 0);
-
-    gather_world(plain, 1, false);
-    CHECK(group_of(plain, 1238) == 0);
 }
 
-namespace {
-struct SpellRenderer : CallRenderer {
-    bool spell_visuals(void) const override
-    {
-        return true;
-    }
-    void spell_visual(int kind, int age16, bool front, int, int, int, int, int) override
-    {
-        calls.push_back({'v', kind, age16, front, 0, 0, 0, ""});
-    }
-};
-} // namespace
-
-TEST_CASE("draw list: a spell picture is drawn behind and in front of its character and replaces the plain glows")
+TEST_CASE("draw list: a spell picture is drawn behind and in front of its character")
 {
-    SpellRenderer r;
-    Renderer *saved = app().renderer;
     cmap *t = fresh_map();
     const int m = 5 + 7 * MAPX;
 
-    app().renderer = &r;
     client().settings.do_shadow = 0;
     t[m].obj2 = 300;
     t[m].ch_nr = 77;
-    t[m].gmagic = 4;
-    t[m].cmagic = 2;
     t[m].spell = 1;
     client().world.ticker = 100;
     client().world.spell_fx.start(77, 1, 98);
@@ -978,12 +935,12 @@ TEST_CASE("draw list: a spell picture is drawn behind and in front of its charac
             mine.push_back(it);
         }
     }
-    app().renderer = saved;
-    /* the picture twice (behind, in front of the character's sprite) and no plain glow: not the green one, nor
-       the blue one a self-cast puts on the same tile */
-    std::vector<DrawItem> pics, others;
+    /* the picture twice: behind and in front of the character's sprite */
+    std::vector<DrawItem> pics;
     for (const DrawItem &it : mine) {
-        (it.kind == DrawItem::SpellFx ? pics : others).push_back(it);
+        if (it.kind == DrawItem::SpellFx) {
+            pics.push_back(it);
+        }
     }
     REQUIRE(pics.size() == 2);
     CHECK(pics[0].wet == 0);
@@ -991,54 +948,14 @@ TEST_CASE("draw list: a spell picture is drawn behind and in front of its charac
     CHECK(pics[0].effect == 40); /* 2.5 ticks old */
     CHECK(pics[1].wet == 1);
     size_t back = 0, front = 0, sprite = 0, n = 0;
-    int glows = 0;
     for (const DrawItem &it : mine) {
         back = it.kind == DrawItem::SpellFx && it.wet == 0 ? n : back;
         front = it.kind == DrawItem::SpellFx && it.wet == 1 ? n : front;
         sprite = it.kind == DrawItem::Sprite && it.nr == 300 ? n : sprite;
-        glows += it.kind == DrawItem::Alpha;
         n++;
     }
     CHECK(back < sprite);
     CHECK(sprite < front);
-    CHECK(glows == 0);
-}
-
-TEST_CASE("draw list: a renderer with spell pictures draws no plain glow, picture or not")
-{
-    SpellRenderer r;
-    Renderer *saved = app().renderer;
-    cmap *t = fresh_map();
-    const int m = 5 + 7 * MAPX;
-
-    app().renderer = &r;
-    t[m].emagic = 3;
-    t[m].gmagic = 3;
-    t[m].cmagic = 3;
-
-    DrawList l;
-    gather_world(l, 1);
-    app().renderer = saved;
-    CHECK(count(l, DrawItem::Alpha) == 0);
-}
-
-TEST_CASE("draw list: a renderer without spell pictures keeps the plain glow")
-{
-    DrawList l;
-    cmap *t = fresh_map();
-    const int m = 5 + 7 * MAPX;
-
-    t[m].ch_nr = 77;
-    t[m].gmagic = 4;
-    t[m].spell = 1;
-    client().world.spell_fx.start(77, 1, 0);
-    gather_world(l, 1);
-    CHECK(count(l, DrawItem::SpellFx) == 0);
-    int glow = 0;
-    for (const DrawItem &it : l.items) {
-        glow += it.kind == DrawItem::Alpha && it.nr == 2;
-    }
-    CHECK(glow == 1);
 }
 
 TEST_CASE("spell fx: a cast starts, restarts and runs out after two seconds")

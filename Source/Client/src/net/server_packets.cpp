@@ -112,9 +112,6 @@ void apply_tile(cmap &m, const merc_Tile &t)
     set_if(t.has_injured, m.injured, std::min<uint32_t>(t.injured, 4));
     set_if(t.has_tomb, m.tomb, t.tomb & 31);
     set_if(t.has_death, m.death, t.death & 31);
-    set_if(t.has_emagic, m.emagic, t.emagic & 7);
-    set_if(t.has_gmagic, m.gmagic, t.gmagic & 7);
-    set_if(t.has_cmagic, m.cmagic, t.cmagic & 7);
     set_if(t.has_spell, m.spell, t.spell & 255);
     set_if(t.has_zone && t.zone <= 0xffff, m.zone, t.zone);
     set_if(t.has_light, m.light, t.light & 15);

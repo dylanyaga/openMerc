@@ -15,8 +15,7 @@
  * What the world view shows this frame, as data: gather_world() reads the
  * game's state (the map, the settings, the highlight, the player's pending
  * action) and fills a DrawList in drawing order; submit_draw_list() hands it
- * to the Renderer. Gathering touches no Renderer, so a GPU renderer batches
- * the same list the software one walks. The minimap's colours the world
+ * to the Renderer. Gathering touches no Renderer. The minimap's colours the world
  * pass used to write while drawing are recorded as MapColour and applied by
  * apply_map_colours(), in the order the old loop wrote them.
  */
@@ -32,7 +31,6 @@ struct DrawItem {
     enum Kind : unsigned char {
         Sprite,  /* copysprite(nr, effect, x, y, xoff, yoff) */
         Shadow,  /* shadow(nr, x, y, xoff, yoff) */
-        Alpha,   /* alphaeffect_magic(nr = kinds, effect = strength, x, y, xoff, yoff) */
         SpellFx, /* spell_visual(nr = kind, effect = age in 1/16 ticks, x, y, xoff, yoff, front = wet != 0, body) */
         Name,    /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
         Weather, /* weather(nr = which, its grid, xoff, yoff) */
@@ -49,7 +47,7 @@ struct DrawItem {
     unsigned char corner[4] = {}; /* left, top, bottom, right (render.h copysprite_lit) */
     int wet = 0;                  /* Reflect: the wetness of the tile, 1..255 */
     unsigned char alpha = 0;      /* Sprite: how opaque (1..255, 0 = fully) */
-    unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none (GPU renderer only) */
+    unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
     int body = 0;                 /* SpellFx: the sprite of the character the picture is round, 0 = nobody */
     int ch = 0; /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
 };
@@ -70,8 +68,7 @@ struct DrawList {
 };
 
 /* init = 0: the empty world (no map yet); otherwise the map from client().world and client().screen's offset */
-/* with_margin false (the software renderer cannot clip the picture to the window): the tiles around the window are left out */
-void gather_world(DrawList &list, int init, bool with_margin = true);
+void gather_world(DrawList &list, int init);
 void submit_draw_list(const DrawList &list, Renderer &renderer);
 void apply_map_colours(const DrawList &list, Renderer &renderer);
 

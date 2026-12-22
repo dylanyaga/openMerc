@@ -18,7 +18,6 @@
 #include "core/client.h"
 #include "Common/protocol_codes.h"
 #include "game/frame_loop.h"
-#include "gfx/smooth.h"
 #include "app/client_root.h"
 
 void FrameLoop::start(void)
@@ -184,7 +183,7 @@ void FrameLoop::shop_timer(void)
 void FrameLoop::draw(void)
 {
     if (t > app().platform->ticks_ms() || skipinrow > 100) { // display frame only if we've got enough time
-        if (init && renderer_smooth()) {
+        if (init && app().renderer->smooth()) {
             /* the tick's picture is reached over its time: extra frames, the display's rate, with the characters
                and the camera part of the way; the last one (the tick's own) is shown at t as before */
             const unsigned int start = t - (unsigned int)tick_ms;
@@ -194,7 +193,7 @@ void FrameLoop::draw(void)
             while ((now = app().platform->ticks_ms()) + 2 < t) {
                 client().screen.interp_f = now > start ? (float)(now - start) / (float)tick_ms : 0.0f;
                 draw_frame(init);
-                renderer_show();
+                app().renderer->flip();
                 while (app().platform->pump_events()) { /* all of them: the mouse reports faster than frames */
                 }
             }

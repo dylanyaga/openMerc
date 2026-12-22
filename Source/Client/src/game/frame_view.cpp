@@ -18,7 +18,6 @@
 #include "core/compat.h"
 #include "platform/platform.h"
 #include "gfx/render.h"
-#include "gfx/smooth.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "game/draw_list.h"
@@ -53,13 +52,10 @@ static void draw_world(bool playing)
     const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
 
     if (playing) {
-        if (client().settings.do_shadow) {
-            app().renderer->shadow_clear();
-        }
         screen.xoff = WORLD_XOFF - me.obj_xoff; /* the world moves under the player, who stays in the middle */
         screen.yoff = -me.obj_yoff;
     }
-    gather_world(screen.draw_list, playing, renderer_clips_view());
+    gather_world(screen.draw_list, playing);
     if (playing && screen.interp_f < 1.0f) {
         client().interp.apply(screen.draw_list, screen.interp_f);
     }

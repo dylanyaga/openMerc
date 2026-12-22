@@ -123,14 +123,12 @@ TEST_CASE("merc.toml: defaults when there is none")
     InTempDir t;
 
     memset(&client().settings.okey, 0x55, sizeof(client().settings.okey));
-    client().settings.do_alpha = 9;
     client().settings.load();
     CHECK(std::string(client().settings.okey.name) == "New Account");
     CHECK(client().settings.okey.usnr == 0);
     CHECK(v(client().settings.pdata.show_names) == 1);
     CHECK(v(client().settings.pdata.xbutton[0].skill_nr) == -1);
     CHECK(std::string(client().settings.pdata.xbutton[11].name) == "-");
-    CHECK(client().settings.do_alpha == 2);
     CHECK(client().settings.do_shadow == 1);
     CHECK(client().settings.dosound == 1);
 }
@@ -195,7 +193,6 @@ TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file giv
     client().settings.load();
     CHECK(client().settings.okey.usnr == 77);
     CHECK(client().settings.do_shadow == 0);
-    CHECK(client().settings.do_alpha == 2);
     CHECK(v(client().settings.pdata.show_names) == 1);
     CHECK(std::string(client().settings.okey.name) == "New Account");
 
@@ -259,12 +256,6 @@ TEST_CASE("command line: the built-in server and -h/-p/-d")
     CHECK(std::string(app().data_dir) == "gfx/");
     CHECK(parse_cmd("-d gfx/") == 1); /* no second '/' */
     CHECK(std::string(app().data_dir) == "gfx/");
-
-    app().gpu = 0;
-    CHECK(parse_cmd("-g") == 1);
-    CHECK(app().gpu == 1);
-    CHECK(parse_cmd("-s") == 1);
-    CHECK(app().gpu == 0);
 
     CHECK(parse_cmd("-x") == -1);   /* unknown option */
     CHECK(parse_cmd("-h") == -1);   /* missing value */

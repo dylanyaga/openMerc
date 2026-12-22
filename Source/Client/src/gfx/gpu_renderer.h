@@ -12,15 +12,13 @@
  **************************************************************************/
 
 /*
- * GpuRenderer: the Renderer that draws on the GPU (SDL3's SDL_GPU API,
- * SPIR-V shaders, so Vulkan on every OS), started with -g. It owns the
- * device and presents its own frames; the window comes from the platform
- * (video_init_gpu). The frame is collected as coloured, textured quads
- * (sprites are RGBA textures made from the PNGs in gfx32/, loaded when first
- * drawn), drawn by flip() into a canvas-sized texture, which is then put
- * on the window (the whole-number scale or the largest fit, nearest filter).
- * Not drawn yet: light and colour effects, the shadow, the spell glow and the
- * minimap.
+ * GpuRenderer: the Renderer, on SDL3's SDL_GPU with SPIR-V shaders, so Vulkan
+ * on every OS. It owns the device and presents its own frames; the window
+ * comes from the platform. The frame is collected as coloured, textured quads
+ * (QuadBatch), drawn by flip() into a texture as big as the canvas, which is
+ * then put on the window (the whole-number scale or the largest fit, nearest
+ * filter). Its parts: the textures (GpuTextures), the spells' pictures
+ * (SpellPictures), the wind as it is drawn (WindDrift).
  */
 #ifndef OPENMERC_GPU_RENDERER_H
 #define OPENMERC_GPU_RENDERER_H
@@ -38,9 +36,6 @@ class GpuRenderer final : public Renderer {
     int init(int x, int y) override;
     int resize(int w, int h, int integer_scale) override;
     void deinit(void) override;
-    void init_sprites(void) override;
-    void invalidate_cache(void) override;
-    void invalidate_alpha(void) override;
     void sprite_look(int alpha, unsigned int tint) override;
     int isvisible(void) override;
     void flip(void) override;
@@ -49,22 +44,15 @@ class GpuRenderer final : public Renderer {
     void dimrect(int xf, int yf, int xs, int ys, color_t bg) override;
     void showbox(int xf, int yf, int xs, int ys, color_t col) override;
     void showbar(int xf, int yf, int xs, int ys, color_t col) override;
-    void sprite_rect(int nr, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h) override;
     void border_rect(Border border, int dx, int dy, int w, int h) override;
     void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
-    void tile_sprite(int nr, int sx, int sy, int w, int h, int shade) override;
+    void tile_sprite(int nr, int w, int h) override;
     void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) override;
     void copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
                         const unsigned char corner[4]) override;
     void copyspritex(int nr, int xpos, int ypos, int effect) override;
     void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) override;
-    void alphaeffect_magic(int nr, int str, int xpos, int ypos, int xoff, int yoff) override;
-    bool spell_visuals(void) const override
-    {
-        return true;
-    }
     void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body) override;
-    void shadow_clear(void) override;
     void shadow(int nr, int xpos, int ypos, int xoff, int yoff) override;
     void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) override;
     color_t get_avgcol(int nr) override;
@@ -72,23 +60,14 @@ class GpuRenderer final : public Renderer {
     void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
     void puttext(int x, int y, int font, const char *text) override;
     void styled_char(int x, int y, int font, int c, const TextStyle &style) override;
-    bool can_zoom() const override
-    {
-        return true;
-    }
     void world_zoom(float zoom, int cx, int cy) override;
     void wind(int direction, int strength) override;
     void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet) override;
     void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff) override;
-    bool clips_view(void) override
-    {
-        return true;
-    }
     void view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh) override;
     int width(void) override;
     int height(void) override;
     float cycle_gamma(void) override;
-    void log_stats(void) override;
     void init_failure_text(int code, char *buf, int len) override;
     bool smooth(void) override
     {
@@ -99,8 +78,8 @@ class GpuRenderer final : public Renderer {
 
   private:
     void rect(int x, int y, int w, int h, color_t col, int alpha);
-    void picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y, color_t tint);
-    void picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h, color_t tint);
+    void picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y);
+    void picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
     void dump_canvas(void);
     void make_canvas(void);
 
@@ -137,9 +116,5 @@ class GpuRenderer final : public Renderer {
     bool vsync = false; /* the window is paced by the display: the game draws between ticks */
     int frames = 0, dump_at = -1, want_dump = 0;
 };
-
-/* starts app().renderer; when that is the GPU renderer and it cannot start (no Vulkan, say), says why on stderr
-   and starts app().fallback_renderer (software) instead. 0 = fine, else the failure code, with its text in buf */
-int start_renderer(int x, int y, char *buf, int len);
 
 #endif

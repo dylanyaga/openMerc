@@ -35,7 +35,7 @@ class Settings {
     int domusic = 0, dosound = 1;
     struct pdata pdata = {};
     struct key okey = {};
-    int do_alpha = 2, do_shadow = 1;
+    int do_shadow = 1;
 
     /* reads merc.toml from the current folder; a missing or damaged file
        gives the defaults, a key the file lacks keeps its default */

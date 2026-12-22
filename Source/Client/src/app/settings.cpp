@@ -28,7 +28,6 @@ void set_defaults(Settings &s)
     memset(s.words, 0, sizeof(s.words));
     s.domusic = 0;
     s.dosound = 1;
-    s.do_alpha = 2;
     s.do_shadow = 1;
     memset(&s.pdata, 0, sizeof(s.pdata));
     s.pdata.show_names = 1;
@@ -84,10 +83,10 @@ bool load_legacy(Settings &s)
          read(handle, &s.pdata, sizeof(s.pdata)) == sizeof(s.pdata) &&
          read(handle, &s.okey, sizeof(s.okey)) == sizeof(s.okey);
     if (ok) {
-        if (read(handle, &s.do_alpha, sizeof(s.do_alpha)) != sizeof(s.do_alpha)) {
-            s.do_alpha = 2;
-        }
-        if (read(handle, &s.do_shadow, sizeof(s.do_shadow)) != sizeof(s.do_shadow)) {
+        int alpha; /* (how see-through the spells' glow was: there is none any more) */
+
+        if (read(handle, &alpha, sizeof(alpha)) != sizeof(alpha) ||
+            read(handle, &s.do_shadow, sizeof(s.do_shadow)) != sizeof(s.do_shadow)) {
             s.do_shadow = 1;
         }
     }
@@ -128,7 +127,6 @@ void Settings::load(void)
     }
     domusic = (decltype(domusic))r.number("music", domusic);
     dosound = (decltype(dosound))r.number("sound", dosound);
-    do_alpha = (decltype(do_alpha))r.number("alpha", do_alpha);
     do_shadow = (decltype(do_shadow))r.number("shadow", do_shadow);
     pdata.hide = (decltype(pdata.hide))r.number("hide", pdata.hide);
     pdata.show_names = (decltype(pdata.show_names))r.number("show_names", pdata.show_names);
@@ -181,8 +179,7 @@ void Settings::save(void)
     if (!f) {
         return;
     }
-    fprintf(f, "# openMerc client settings\nmusic = %d\nsound = %d\nalpha = %d\nshadow = %d\n", domusic, dosound,
-            do_alpha, do_shadow);
+    fprintf(f, "# openMerc client settings\nmusic = %d\nsound = %d\nshadow = %d\n", domusic, dosound, do_shadow);
     fprintf(f, "hide = %d\nshow_names = %d\nshow_percent = %d\nchanged = %d\n", pdata.hide, pdata.show_names,
             pdata.show_proz, (int)pdata.changed);
     put_text(f, "name", pdata.cname, sizeof(pdata.cname));

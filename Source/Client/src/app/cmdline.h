@@ -18,9 +18,7 @@
  * 127.0.0.1:5555 by default) and can be overridden at start:
  *   -h <host>   server name or IPv4 address
  *   -p <port>   server port
- *   -d <dir>    folder with the graphics files (gx00, pnglib)
- *   -g          draw on the GPU (the default when gfx32/ is there and the GPU starts)
- *   -s          draw in software (RGB565 in memory, the old picture)
+ *   -d <dir>    folder that holds the graphics (gfx32/)
  */
 #ifndef OPENMERC_CMDLINE_H
 #define OPENMERC_CMDLINE_H

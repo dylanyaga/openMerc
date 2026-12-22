@@ -27,25 +27,19 @@ class NullPlatform : public Platform {
     {
         return nullptr;
     }
-    int video_init(int, int) override
-    {
-        return -1;
-    }
-    void video_deinit(void) override
-    {}
-    void *video_init_gpu(int, int) override
+    void *video_init(int, int) override
     {
         return nullptr;
     }
+    void video_deinit(void) override
+    {}
+    void frame_size(int, int, int) override
+    {}
     void present_rect(int *x, int *y, int *w, int *h) override
     {
         *x = *y = 0;
         *w = 800;
         *h = 600;
-    }
-    int video_resize(int, int, int) override
-    {
-        return -1;
     }
     void window_pixels(int *w, int *h) override
     {
@@ -55,8 +49,6 @@ class NullPlatform : public Platform {
     void window_min_size(int, int) override
     {}
     void set_fullscreen(int) override
-    {}
-    void present(const uint16_t *, int, int) override
     {}
     int window_visible(void) override
     {
@@ -78,14 +70,6 @@ class NullPlatform : public Platform {
     {}
     void set_cursor(int) override
     {}
-    unsigned long long total_ram(void) override
-    {
-        return 0;
-    }
-    int copy_screenshot(const uint16_t *, int, int) override
-    {
-        return -1;
-    }
     void message(const char *, const char *, int) override
     {}
     int confirm(const char *, const char *) override

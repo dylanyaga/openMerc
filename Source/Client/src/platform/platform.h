@@ -13,8 +13,8 @@
 
 /*
  * Platform layer: everything the game needs from the OS for its window,
- * display, input and timing. The game draws each frame into an 800x600
- * RGB565 buffer in memory (render.cpp) and hands it to present() once.
+ * display, input and timing. The renderer (gfx/render.h) draws on the window
+ * by itself; where the frame lies in it is the platform's to say.
  *
  * The OS's side is four interfaces, installed in app() by the program's
  * entry (main_sdl.cpp): Platform (here; SdlPlatform on every OS), Sound
@@ -28,8 +28,6 @@
 #ifndef OPENMERC_PLATFORM_H
 #define OPENMERC_PLATFORM_H
 
-#include <stdint.h>
-
 /* the OS's window, display, input, clock, dialogs and threads; SdlPlatform
    (platform_sdl.h) on every OS, installed as app().platform */
 class Platform {
@@ -39,30 +37,20 @@ class Platform {
     /* create the (still hidden) game window; returns the backend's handle */
     virtual void *window_create(void) = 0;
 
-    /* show the w x h game window, starting as a normal window (the setup screen);
-       the frame is scaled to fit with black bars. 0 = ok */
-    virtual int video_init(int w, int h) = 0;
+    /* shows the window, w x h large, as a normal window (the setup screen); returns what the renderer draws on (an
+       SDL_Window *), NULL = there is none */
+    virtual void *video_init(int w, int h) = 0;
     virtual void video_deinit(void) = 0;
-    /* for a renderer that presents by itself (the GPU one): show the window
-       like video_init, but without the SDL renderer and texture; returns the
-       window (an SDL_Window *) or NULL. Mouse positions are mapped to the
-       frame by present_rect() */
-    virtual void *video_init_gpu(int w, int h) = 0;
-    /* where the frame lies in the window, in window pixels: the largest
-       whole-number scale that fits (video_resize's integer_scale) or the
-       largest size of the same shape, centred */
+    /* the frame's size from now on; integer_scale = shown at the largest whole-number scale that fits (sharp pixels),
+       else as large as fits */
+    virtual void frame_size(int w, int h, int integer_scale) = 0;
+    /* where the frame lies in the window, in window pixels: centred, black round it. Mouse positions are mapped by it */
     virtual void present_rect(int *x, int *y, int *w, int *h) = 0;
-    /* a new frame size: integer_scale = shown at the largest whole-number
-       scale that fits (sharp pixels), else stretched with black bars */
-    virtual int video_resize(int w, int h, int integer_scale) = 0;
     virtual void window_pixels(int *w, int *h) = 0; /* the window's size in pixels */
     virtual void window_min_size(int w, int h) = 0; /* the smallest window (0, 0: none) */
 
     /* switch between borderless fullscreen and a window (also Alt+Enter) */
     virtual void set_fullscreen(int on) = 0;
-
-    /* present one finished w x h RGB565 frame */
-    virtual void present(const uint16_t *fb, int w, int h) = 0;
 
     /* 0 while the window is minimised (nothing needs to be drawn) */
     virtual int window_visible(void) = 0;
@@ -78,12 +66,6 @@ class Platform {
 
     /* mouse cursor n (resource cursors 1..9, 0 = none) */
     virtual void set_cursor(int n) = 0;
-
-    /* total physical RAM in bytes */
-    virtual unsigned long long total_ram(void) = 0;
-
-    /* put a w x h RGB565 frame on the clipboard as an image; 0 = ok */
-    virtual int copy_screenshot(const uint16_t *fb, int w, int h) = 0;
 
     /* message box; error!=0 shows it as an error */
     virtual void message(const char *title, const char *text, int error) = 0;

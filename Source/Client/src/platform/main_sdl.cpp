@@ -14,9 +14,7 @@
 /*
  * The program's entry on SDL3, for every OS: SDL set up, the OS services
  * made and installed in app() (SdlPlatform, the socket, the system services,
- * the sound, the SoftwareRenderer), then the game (game_main). The screen replay links this too
- * and installs its doubles over them in its own game_main; the fuzzer leaves
- * it out (libFuzzer has its own main).
+ * the sound, the renderer), then the game (game_main).
  */
 #include "core/compat.h"
 #include <stdio.h>
@@ -28,7 +26,6 @@
 #include "platform/system.h"
 #include "platform/sound.h"
 #include "app/app.h"
-#include "gfx/software_renderer.h"
 #include "gfx/gpu_renderer.h"
 #include "core/common.h" /* MNAME */
 
@@ -81,30 +78,13 @@ int main(int argc, char *argv[])
     std::unique_ptr<System> system = make_os_system();
     std::unique_ptr<Sound> sound = make_sdl_sound();
     SdlPlatform platform;
-    SoftwareRenderer software;
-    GpuRenderer gpu;
-    /* the GPU renderer is the default when the full-colour sprites are there (gfx32/) and falls back to the
-       software one if it cannot start (game_main); -s asks for software, -g insists on the GPU */
-    int use_gpu = SDL_GetPathInfo("gfx32", NULL);
-
-    for (n = 1; n < argc; n++) {
-        if (!strcmp(argv[n], "-s")) {
-            use_gpu = 0;
-        } else if (!strcmp(argv[n], "-g")) {
-            use_gpu = 1;
-        }
-    }
+    GpuRenderer renderer;
 
     app().socket = socket.get();
     app().system = system.get();
     app().sound = sound.get();
     app().platform = &platform;
-    if (use_gpu) {
-        app().renderer = &gpu;
-        app().fallback_renderer = &software;
-    } else {
-        app().renderer = &software;
-    }
+    app().renderer = &renderer;
     ret = game_main(cmdline);
     SDL_Quit();
     return ret;

@@ -55,7 +55,7 @@ class Client {
     Layout layout;      /* display: where the panels are */
     Autowalk autowalk;  /* the compass: which square is hovered */
     Purse purse;        /* the purse's window: amounts typed, what is focused */
-    Interp interp;      /* smooth movement between ticks (the GPU renderer's extra frames) */
+    Interp interp;      /* smooth movement between ticks (the extra frames) */
     ItemTip item_tip;   /* the tooltip over an item: what was asked and answered */
 
     /* the one Client (client()) replaced by a new one, as at the start of

@@ -412,7 +412,6 @@ TEST_CASE("picture: the stone and the gold lines repeat over their box and end w
     const Picture p = shot([](Renderer &r) {
         r.stone_rect(Stone::Red, 100, 50, 20, 10);
         r.border_rect(Border::Top, 200, 50, 10, 2);
-        r.sprite_rect(QUARTERS, 0, 0, 16, 16, 300, 50, 40, 8);
     });
 
     for (int x : {100, 108, 116}) {
@@ -424,9 +423,12 @@ TEST_CASE("picture: the stone and the gold lines repeat over their box and end w
     CHECK(p.at(209, 50) == 0xC0A000);
     CHECK(p.at(209, 51) == 0x605000);
     CHECK(p.at(210, 50) == 0);
-    CHECK(p.at(339, 57) == TOP_LEFT);
-    CHECK(p.at(340, 57) == 0);
-    CHECK(p.at(339, 58) == 0);
+
+    const Picture tiled = shot([](Renderer &r) { r.tile_sprite(QUARTERS, 24, 16); });
+    CHECK(tiled.at(15, 0) == TOP_LEFT);
+    CHECK(tiled.at(16, 0) == TOP_RIGHT);
+    CHECK(tiled.at(24, 16) == TOP_LEFT); /* the next one */
+    CHECK(tiled.at(W - 1, H - 1) == (((W - 1) % 24) < 16 ? TOP_LEFT : TOP_RIGHT));
 }
 
 TEST_CASE("picture: the world is cut to the window's diamond, with stone round it")

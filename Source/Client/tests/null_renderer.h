@@ -33,12 +33,6 @@ class NullRenderer : public Renderer {
     }
     void deinit(void) override
     {}
-    void init_sprites(void) override
-    {}
-    void invalidate_cache(void) override
-    {}
-    void invalidate_alpha(void) override
-    {}
     int isvisible(void) override
     {
         return 0;
@@ -55,23 +49,40 @@ class NullRenderer : public Renderer {
     {}
     void showbar(int, int, int, int, color_t) override
     {}
-    void sprite_rect(int, int, int, int, int, int, int, int, int) override
-    {}
     void border_rect(Border, int, int, int, int) override
     {}
     void stone_rect(Stone, int, int, int, int) override
     {}
-    void tile_sprite(int, int, int, int, int, int) override
+    void tile_sprite(int, int, int) override
+    {}
+    void world_zoom(float, int, int) override
     {}
     void copysprite(int, int, int, int, int, int) override
     {}
+    /* (a double that keeps the sprites need not know the light) */
+    void copysprite_lit(int nr, int effect, int x, int y, int xoff, int yoff, const unsigned char[4]) override
+    {
+        copysprite(nr, effect, x, y, xoff, yoff);
+    }
+    void sprite_look(int, unsigned int) override
+    {}
+    void spell_visual(int, int, bool, int, int, int, int, int) override
+    {}
+    void reflect(int, int, int, int, int, int, int) override
+    {}
+    void wind(int, int) override
+    {}
+    void weather(Weather, const WeatherGrid &, int, int) override
+    {}
+    void view_mask(int, int, int, int, int, int) override
+    {}
+    bool smooth(void) override
+    {
+        return false;
+    }
     void copyspritex(int, int, int, int) override
     {}
     void copyspritex_scaled(int, int, int, int, int) override
-    {}
-    void alphaeffect_magic(int, int, int, int, int, int) override
-    {}
-    void shadow_clear(void) override
     {}
     void shadow(int, int, int, int, int) override
     {}
@@ -101,8 +112,6 @@ class NullRenderer : public Renderer {
     {
         return 1.0f;
     }
-    void log_stats(void) override
-    {}
     void init_failure_text(int, char *buf, int len) override
     {
         snprintf(buf, len, "NullRenderer");

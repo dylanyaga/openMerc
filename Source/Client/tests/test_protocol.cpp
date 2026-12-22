@@ -704,14 +704,11 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     b.lamp = 4;
     b.has_build_flags = true;
     b.build_flags = 0x1234567890ull;
-    b.has_injured = b.has_tomb = b.has_death = b.has_emagic = b.has_gmagic = b.has_cmagic = b.has_spell = true;
+    b.has_injured = b.has_tomb = b.has_death = b.has_spell = true;
     b.spell = 273; /* the low 8 bits */
     b.injured = 9; /* past the 4 levels */
     b.tomb = 33;   /* the low 5 bits */
     b.death = 31;
-    b.emagic = 5;
-    b.gmagic = 15; /* the low 3 bits */
-    b.cmagic = 2;
     e.body.tiles.tile_count = 2;
     feed(e);
     struct cmap *m = client().world.map.data();
@@ -730,9 +727,6 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[6].injured == 4);
     CHECK(m[6].tomb == 1);
     CHECK(m[6].death == 31);
-    CHECK(m[6].emagic == 5);
-    CHECK(m[6].gmagic == 7);
-    CHECK(m[6].cmagic == 2);
     CHECK(m[6].spell == 17);
     CHECK(m[6].ba_sprite == 0);
 

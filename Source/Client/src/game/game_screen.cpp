@@ -18,7 +18,6 @@
 #include "platform/keys.h"
 #include "platform/platform.h"
 #include "gfx/render.h"
-#include "gfx/smooth.h"
 #include "core/common.h"
 #include "core/client.h"
 #include "app/app.h"
@@ -48,10 +47,6 @@ static void function_key(int n)
     case 4:
         set.pdata.show_proz = !set.pdata.show_proz;
         break;
-    case 5:
-        set.do_alpha = (set.do_alpha + 1) % 3;
-        app().renderer->invalidate_alpha();
-        break;
     case 6:
         set.pdata.hide = !set.pdata.hide;
         break;
@@ -70,7 +65,6 @@ static void function_key(int n)
         xlog(2, "Server Version %d.%02d.%02d", client().net.ser_ver >> 16, (client().net.ser_ver >> 8) & 255,
              client().net.ser_ver & 255);
         xlog(2, "Skip=%d%% Idle=%d%%", client().frames.pskip, client().frames.pidle);
-        app().renderer->log_stats();
         break;
     case 12:
         client().logout.request_exit();
@@ -158,7 +152,7 @@ void GameScreen::wheel(int dir)
         scroll_skills(-dir);
         return;
     }
-    if (renderer_can_zoom() && ui_in_world(client().input.mx, client().input.my)) {
+    if (ui_in_world(client().input.mx, client().input.my)) {
         client().layout.world_zoom = ui_next_zoom(client().layout.world_zoom, dir); /* wheel up: closer */
         return;
     }

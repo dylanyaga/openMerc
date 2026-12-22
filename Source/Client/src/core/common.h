@@ -43,8 +43,8 @@ struct cmap {
     unsigned char lamp; // the level the tile's own light makes (no day), 15 = none; see Tile.light
     unsigned int flags;
     unsigned long long build_flags;
-    unsigned char injured, tomb, death, emagic, gmagic, cmagic, spell; // the graphics (see Tile in the protocol)
-    unsigned short zone;                                               // weather zone of the tile (0 = none)
+    unsigned char injured, tomb, death, spell; // the graphics (see Tile in the protocol)
+    unsigned short zone;                       // weather zone of the tile (0 = none)
 
     // for character
     unsigned short ch_sprite; // basic sprite of character

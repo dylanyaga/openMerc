@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* Plants that sway in the wind (GPU only). The map's object sprite numbers that move, by how they move; every other
+/* Plants that sway in the wind. The map's object sprite numbers that move, by how they move; every other
    sprite stays still. The group and a per-tile phase travel in the sprite's effect word (bits 12..13, and the tile's place in the travelling wave in bits 14..15 and 28..31); sprite.frag moves clumps of the
    picture by whole pixels. */
 #pragma once

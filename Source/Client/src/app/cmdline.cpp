@@ -63,12 +63,6 @@ int parse_cmd(const char *s)
         }
         s++;
         switch (tolower((unsigned char)*s++)) {
-        case 'g':
-            app().gpu = 1;
-            break;
-        case 's': /* chosen by main(), which scans the arguments first */
-            app().gpu = 0;
-            break;
         case 'd': {
             /* the graphics folder, with a '/' at the end (app().data_dir holds 256) */
             char dir[150];

@@ -13,7 +13,7 @@
 
 /*
  * System services for POSIX systems (see platform/system.h): the single-instance
- * check, the machine ID and the system details reported to the server.
+ * check and the machine ID.
  */
 #include "core/compat.h"
 #include <stdio.h>

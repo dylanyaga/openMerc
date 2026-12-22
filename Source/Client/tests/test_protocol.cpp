@@ -1428,3 +1428,21 @@ TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update
     CHECK(client().net.apply_tick() != 0); /* and the program was not ended by a message it could not read */
     inflateEnd(&client().net.zs);
 }
+
+TEST_CASE("connection: a tick whose length has not arrived is waited for")
+{
+    client().net = Connection{};
+    CHECK(client().net.apply_tick() == 0); /* nothing received at all */
+
+    client().net.tickbuf[0] = 2; /* the first byte of a length of 2: the second one is still on its way */
+    client().net.ticksize = 1;
+    CHECK(client().net.apply_tick() == 0);
+    CHECK(client().net.ticksize == 1);
+
+    client().net.ticksize = 2; /* there it is: an empty tick */
+    client().net.tickstart = 2;
+    client().net.t_size = 1;
+    CHECK(client().net.apply_tick() == 1);
+    CHECK(client().net.ticksize == 0);
+    CHECK(client().net.t_size == 0);
+}

@@ -383,6 +383,9 @@ int Connection::apply_tick(void)
 {
     int len, idx = 0, ret, csize, comp;
 
+    if (client().net.ticksize < 2) { /* not even the tick's length is here yet */
+        return 0;
+    }
     len = get_u16(client().net.tickbuf);
     comp = len & 0x8000;
     len &= 0x7fff;

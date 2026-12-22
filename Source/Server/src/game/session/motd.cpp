@@ -24,14 +24,16 @@
 
 void MessageOfTheDay::load(void)
 {
-    int handle, len;
+    int handle, len = -1;
 
     handle = open("mod.txt", O_RDONLY);
     if (handle != -1) {
         len = read(handle, text, 130);
-        text[len] = 0;
         close(handle);
-    } else {
+    }
+    if (len < 0) { /* no file, or one that cannot be read */
         strcpy(text, "Live long and prosper!");
+    } else {
+        text[len] = 0;
     }
 }

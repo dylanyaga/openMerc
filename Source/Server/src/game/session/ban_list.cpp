@@ -130,7 +130,7 @@ void god_del_ban(Character cn, int nr)
 {
     BanList &bans = game().bans;
 
-    if (nr > bans.size() || !bans.at(nr).addr) {
+    if (nr < 0 || nr >= bans.size() || !bans.at(nr).addr) {
         cn.log(2, "Number out of bounds.\n");
         return;
     }

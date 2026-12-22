@@ -49,6 +49,11 @@ values, a zone, where a character stands):
 - Player `#` commands are tested by typing them: `tests/command_speaker.h`
   (`Speaker`: a player on the blank world who `say`s a line and returns what he
   was told) and `test_commands_*.cpp`.
+- Skills and spells are tested by using them: `tests/spellcaster.h`
+  (`SpellWorld`: the blank world lit and able to make spell items; `Mage`: a
+  player who `cast`s with the focus roll the test chose, `next_roll`; the
+  pictures, glows, sounds and spells a cast leaves), `test_spells*.cpp` and
+  `test_skills.cpp`.
 - `tests/test_ratchet.sh` counts per test file the pinned digests, uses of the
   shipped world, scripted players and subjects picked out of the world; the
   counts may only fall.

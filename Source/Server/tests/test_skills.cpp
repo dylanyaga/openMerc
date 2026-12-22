@@ -12,29 +12,32 @@
  **************************************************************************/
 
 /*
- * The abilities (game/skills/ability.h) and the table mapping skill
- * numbers to them (skill_driver.cpp).
+ * Skills: the table mapping skill numbers to abilities and using them (game/skills/skill_driver.cpp), the steps spells
+ * share (spell_steps.cpp: focus, immunity, race and moon, mana, exhaustion), the spells a character carries
+ * (Character::add_spell), and the skills that aren't magic (skills.cpp: repair, warcry), on a blank world. The spells
+ * themselves: test_spells.cpp and test_spells_utility.cpp.
  */
 #include "testutil.h"
 
-#include <string.h>
-
-#include <set>
 #include <string>
+#include <vector>
 
 #include "core/server.h"
-#include "net/connection.h"
-#include "game/skills/ability.h"
-#include "game/world/effect_ticker.h"
-#include "game/skills/spell.h"
-#include "Common/spell_visuals.h"
-#include "game/skills/skill.h"
 #include "app/game.h"
-#include "game/items/item_data.h"
-#include "game/items/kinds/kinds.h"
-
-#include "characterize.h"
+#include "game/skills/ability.h"
+#include "game/skills/skill.h"
 #include "game/skills/skill_driver.h"
+#include "game/skills/spell.h"
+
+#include "spellcaster.h"
+
+namespace {
+
+using Ints = std::vector<int>;
+
+} // namespace
+
+/* ---- which skills can be used ---- */
 
 TEST_CASE("skills: spells need magic, repair and warcry don't")
 {
@@ -79,230 +82,54 @@ TEST_CASE("skills: passive skills explain themselves; others can't be used")
     CHECK(spell(SK_HAND) == nullptr);
 }
 
-TEST_CASE("skills: dispelling one's own spell updates the caster at once")
+TEST_CASE("skills: using one that isn't known, doesn't exist or has no use of its own is refused")
 {
-    OpenWorld w;
-    srandom(5);
-    game().item_pool.init();
-    ensure_see_map();
+    SpellWorld w;
+    Mage mage;
+    const std::string refused = "You cannot use this skill/spell.\n";
 
-    const int litan = 1352, in = STATS_ITEM1 + 300;
-    int m0 = 0; /* a free tile well inside the map, lit */
-    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
-        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && free_tile(m)) {
-            m0 = m;
-        }
-    }
-    REQUIRE(m0);
-    for (int y = m0 / MAPX - 3; y <= m0 / MAPX + 3; y++) {
-        for (int x = m0 % MAPX - 3; x <= m0 % MAPX + 3; x++) {
-            world.map[x + y * MAPX].light = 200;
-        }
-    }
-    stand(litan, m0 % MAPX, m0 / MAPX);
-    Rng r(1);
-    craft_item(in, r, SK_BLESS, IF_SPELL);
-    world.items[in].power = 1;
-    world.items[in].carried = litan;
-    const struct character saved = world.chars[litan];
+    CHECK(mage.cast(SK_BLESS).text == refused);
+    mage.c->skill[SK_BLESS][ST_TOTAL] = 100; /* a bonus alone does not teach it */
+    CHECK(mage.cast(SK_BLESS).text == refused);
+    CHECK(mage.cast(-1).text == refused);
+    CHECK(mage.cast(MAXSKILL).text == refused);
+    set_skill(mage.c, SK_HAND, 100);
+    CHECK(mage.cast(SK_HAND).text == refused);
+    CHECK(mage.mana_spent() == 0);
 
-    bool removed = false;
-    for (int tries = 0; tries < 50 && !removed; tries++) { /* a cast fails one time in 20 */
-        world.chars[litan] = saved;
-        struct character &me = world.chars[litan];
-        memset(me.spell, 0, sizeof(me.spell));
-        me.spell[0] = in;
-        me.skill[SK_DISPEL][0] = 100;
-        me.skill[SK_DISPEL][ST_TOTAL] = 250;
-        me.a_mana = 200 * 1000;
-        me.skill_target1 = 0;
-        me.flags &= ~CF_UPDATE;
-        world.chars[0].flags &= ~CF_UPDATE;
-        world.items[in].used = USE_ACTIVE;
-
-        Character(litan).use_skill(SK_DISPEL);
-        removed = world.items[in].used == USE_EMPTY; /* the exhaustion spell then takes its slot */
-    }
-    REQUIRE(removed);
-    bool caster_updated = world.chars[litan].flags & CF_UPDATE;
-    bool nobody_updated = world.chars[0].flags & CF_UPDATE;
-    CHECK(caster_updated);
-    CHECK_FALSE(nobody_updated);
-    for (int n = 0; n < 20; n++) {
-        CHECK(v(world.chars[litan].spell[n]) != in);
-    }
+    set_skill(mage.c, SK_BLESS, 100);
+    mage.c->skill[SK_BLESS][ST_TOTAL] = 0; /* known, whatever its total is */
+    CHECK(mage.cast(SK_BLESS).text == "You have been blessed.\n");
 }
 
-TEST_CASE("skills: Protect, Bless and Enhance each show their own picture on the target's tile")
+TEST_CASE("skills: who cannot do magic casts no spell, but can still repair")
 {
-    OpenWorld w;
-    srandom(5);
-    game().item_pool.init();
-    ensure_see_map();
+    SpellWorld w;
+    Mage mage;
 
-    const int litan = 1352;
-    int m0 = 0; /* a free tile well inside the map */
-    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
-        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && free_tile(m)) {
-            m0 = m;
-        }
-    }
-    REQUIRE(m0);
-    stand(litan, m0 % MAPX, m0 / MAPX);
-    const struct character saved = world.chars[litan];
-
-    for (int skill : {SK_BLESS, SK_PROTECT, SK_ENHANCE}) {
-        INFO("spell ", skill);
-        bool cast = false;
-        for (int tries = 0; tries < 50 && !cast; tries++) { /* a cast fails one time in 20 */
-            world.chars[litan] = saved;
-            struct character &me = world.chars[litan];
-            memset(me.spell, 0, sizeof(me.spell));
-            me.skill[skill][0] = 100;
-            me.skill[skill][ST_TOTAL] = 100;
-            me.a_mana = 200 * 1000;
-            me.skill_target1 = 0;
-            world.map[m0].flags &= ~MF_GFX_SPELL;
-            for (int n = 0; n < MAXEFFECT; n++) {
-                world.effects[n].used = USE_EMPTY;
-            }
-            Character(litan).use_skill(skill);
-            for (int n = 0; n < MAXEFFECT; n++) {
-                if (world.effects[n].used == USE_ACTIVE && world.effects[n].type == FX_GOODMAGIC) {
-                    cast = true;
-                }
-            }
-        }
-        REQUIRE(cast);
-        game().effect_ticker.tick();
-        const unsigned long long shown = (world.map[m0].flags & MF_GFX_SPELL) / MF_GFX_SPELL1;
-        CHECK(shown == (skill == SK_PROTECT ? 1u : skill == SK_BLESS ? 2u : 3u));
-        /* the plain glow is there as before */
-        CHECK((world.map[m0].flags & MF_GFX_GMAGIC) != 0);
-    }
+    mage.c->flags |= CF_NOMAGIC;
+    set_skill(mage.c, SK_BLESS, 100);
+    set_skill(mage.c, SK_REPAIR, 100);
+    CHECK(mage.cast(SK_BLESS).text == "Your magic fails. You seem to be unable to cast spells.\n");
+    CHECK(mage.mana_spent() == 0);
+    CHECK(mage.cast(SK_REPAIR).text == "Repair. Repair what?\n");
 }
 
-TEST_CASE("skills: Curse, Stun and Blast each show their own picture on the target's tile")
+TEST_CASE("skills: using a passive skill says when it works")
 {
-    OpenWorld w;
-    game().item_pool.init();
-    ensure_see_map();
-    srandom(23);
+    SpellWorld w;
+    Mage mage;
 
-    /* a god (may_attack never refuses) with an NPC next to him, as in the scroll test */
-    Character c(1);
-    Character foe(0);
-    for (int cn : chars_where(is_npc, 400)) {
-        if (!(world.chars[cn].flags & CF_IMMORTAL)) {
-            foe = Character(cn);
-            break;
-        }
-    }
-    REQUIRE(foe);
-    c->flags |= CF_GOD;
-    c->used = USE_ACTIVE;
-    REQUIRE(c.place_near(foe->x, foe->y));
-    foe->skill[SK_RESIST][ST_TOTAL] = 0;
-    foe->skill[SK_IMMUN][ST_TOTAL] = 0;
-    const struct character caster = world.chars[c.nr()], other = world.chars[foe.nr()];
-    const int m_foe = foe->x + foe->y * MAPX;
-
-    const struct {
-        int skill, kind, caster_kind;
-    } spells[] = {{SK_CURSE, SPELL_VISUAL_CURSE, SPELL_VISUAL_CURSE_CAST},
-                  {SK_STUN, SPELL_VISUAL_STUN, SPELL_VISUAL_STUN_CAST},
-                  {SK_BLAST, SPELL_VISUAL_BLAST, SPELL_VISUAL_BLAST_CAST}};
-    capture_stderr([&] {
-        for (auto &sp : spells) {
-            INFO("spell ", sp.skill);
-            bool cast = false;
-            for (int tries = 0; tries < 400 && !cast; tries++) { /* a cast can fail or be resisted */
-                world.chars[c.nr()] = caster;
-                world.chars[foe.nr()] = other;
-                world.chars[c.nr()].skill[sp.skill][ST_TOTAL] = 100;
-                world.chars[c.nr()].a_mana = 500 * 1000;
-                world.chars[c.nr()].skill_target1 = foe.nr();
-                world.chars[foe.nr()].hp[ST_TOTAL] = 30000; /* Blast does not kill it */
-                world.chars[foe.nr()].a_hp = 30000 * 1000;
-                for (auto [slot, it] : foe.spells()) {
-                    it->used = USE_EMPTY;
-                }
-                world.map[m_foe].flags &= ~(MF_GFX_SPELL | MF_GFX_EMAGIC);
-                world.map[caster.x + caster.y * MAPX].flags &= ~MF_GFX_SPELL;
-                for (int n = 0; n < MAXEFFECT; n++) {
-                    world.effects[n].used = USE_EMPTY;
-                }
-                ability(sp.skill)->use(c);
-                for (int n = 0; n < MAXEFFECT; n++) {
-                    if (world.effects[n].used == USE_ACTIVE && world.effects[n].type == FX_EVILMAGIC) {
-                        cast = true;
-                    }
-                }
-            }
-            REQUIRE(cast);
-            game().effect_ticker.tick();
-            CHECK((world.map[m_foe].flags & MF_GFX_SPELL) / MF_GFX_SPELL1 == (unsigned long long)sp.kind);
-            CHECK((world.map[m_foe].flags & MF_GFX_EMAGIC) != 0); /* and the plain red glow is there as before */
-            const int m_c = world.chars[c.nr()].x + world.chars[c.nr()].y * MAPX;
-            CHECK((world.map[m_c].flags & MF_GFX_SPELL) / MF_GFX_SPELL1 == (unsigned long long)sp.caster_kind);
-        }
-
-        /* a Blast that kills leaves its picture on the spot, as a kind of its own */
-        bool killed = false;
-        for (int tries = 0; tries < 400 && !killed; tries++) {
-            world.chars[c.nr()] = caster;
-            world.chars[foe.nr()] = other;
-            world.chars[c.nr()].skill[SK_BLAST][ST_TOTAL] = 100;
-            world.chars[c.nr()].a_mana = 500 * 1000;
-            world.chars[c.nr()].skill_target1 = foe.nr();
-            world.chars[foe.nr()].a_hp = 1000;
-            world.map[m_foe].flags &= ~MF_GFX_SPELL;
-            for (int n = 0; n < MAXEFFECT; n++) {
-                world.effects[n].used = USE_EMPTY;
-            }
-            ability(SK_BLAST)->use(c);
-            for (int n = 0; n < MAXEFFECT; n++) {
-                killed = killed || (world.effects[n].used == USE_ACTIVE && world.effects[n].type == FX_DEATHMIST);
-            }
-        }
-        REQUIRE(killed);
-        game().effect_ticker.tick();
-        CHECK((world.map[m_foe].flags & MF_GFX_SPELL) / MF_GFX_SPELL1 == SPELL_VISUAL_BLAST_KILL);
-    });
-}
-
-TEST_CASE("skills: Repair with money or a build marker in the hand repairs nothing")
-{
-    /* the hand holds 0x80000000 | amount for money (and 0x40000000 /
-       0x20000000 markers in build mode); Repair took that for an item
-       number and read far outside the items */
-    OpenWorld w;
-    const int litan = 1352;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    ear.c.state = LoginState::normal;
-    world.chars[litan].skill[SK_REPAIR][0] = 10;
-    world.chars[litan].skill[SK_REPAIR][ST_TOTAL] = 100;
-    world.chars[litan].a_end = 100 * 1000;
-    const struct character before = world.chars[litan];
-
-    for (unsigned hand : {0x80000000u | 500, 0x80000000u, 0x40000000u | 1, 0x20000000u | 16430}) {
-        world.chars[litan].citem = hand;
-        Character(litan).use_skill(SK_REPAIR);
-        CHECK(ear.text().find("Repair. Repair what?") != std::string::npos);
-        CHECK(v(world.chars[litan].citem) == hand);
-        CHECK(v(world.chars[litan].a_end) == v(before.a_end));
-    }
+    set_skill(mage.c, SK_MEDIT, 1);
+    CHECK(mage.cast(SK_MEDIT).text == "You use this skill automatically when you stand still.\n");
 }
 
 TEST_CASE("skills: the mana an NPC expects each spell to cost")
 {
-    /* what NPC brains weigh before trying a spell (try_spell, can_spell,
-       help_friend's bless budget): each spell's own cost (Identify was 50
-       and Dispel none here until each spell said its cost once; no NPC
-       casts either); Blast goes by the caster's skill */
-    OpenWorld w;
-    Character c(1352);
+    /* what NPC brains weigh before trying a spell (try_spell, can_spell, help_friend's bless budget): each spell's own
+       cost; Blast goes by the caster's skill */
+    SpellWorld w;
+    Character c = plain_npc("Priest");
     struct {
         int nr, cost;
     } fixed[] = {{SK_IDENT, 25}, {SK_CURSE, 35},  {SK_BLESS, 35}, {SK_ENHANCE, 15}, {SK_PROTECT, 15}, {SK_LIGHT, 5},
@@ -316,88 +143,15 @@ TEST_CASE("skills: the mana an NPC expects each spell to cost")
         CHECK(c.spell_cost(nr) == 9999);
     }
     for (int total : {0, 4, 5, 123, 250}) {
-        world.chars[1352].skill[SK_BLAST][ST_TOTAL] = total;
+        c->skill[SK_BLAST][ST_TOTAL] = (unsigned char)total;
         CHECK(c.spell_cost(SK_BLAST) == total / 5);
     }
 }
 
-TEST_CASE("skills: a spell scroll casts light, the buffs, curse and stun, and no other spell")
-{
-    OpenWorld w;
-    Digest d;
-    game().item_pool.init();
-    ensure_see_map();
-    srandom(19);
-
-    /* a god, so may_attack never refuses the enemy; an NPC next to him */
-    Character c(1);
-    Character foe(0);
-    for (int cn : chars_where(is_npc, 400)) {
-        if (!(world.chars[cn].flags & CF_IMMORTAL)) {
-            foe = Character(cn);
-            break;
-        }
-    }
-    REQUIRE(foe);
-    c->flags |= CF_GOD;
-    c->used = USE_ACTIVE;
-    REQUIRE(c.place_near(foe->x, foe->y));
-    /* Resist as high as the scroll's power: the focus rolls' die then decides */
-    foe->skill[SK_RESIST][ST_TOTAL] = 60;
-    const struct character caster = world.chars[c.nr()], other = world.chars[foe.nr()];
-
-    std::set<int> used_on_self, used_on_foe;
-    capture_stderr([&] {
-        for (int nr = 0; nr < MAXSKILL; nr++) {
-            for (bool at_foe : {false, true}) {
-                /* many rounds for the two with a focus roll */
-                for (int round = 0; round < (nr == SK_CURSE || nr == SK_STUN ? 200 : 4); round++) {
-                    world.chars[c.nr()] = caster;
-                    world.chars[foe.nr()] = other;
-                    c->skill_target1 = at_foe ? foe.nr() : 0;
-                    Item scroll = Item::create(1);
-                    REQUIRE(scroll);
-                    SpellData(scroll).set_spell(nr);
-                    SpellData(scroll).set_power(60);
-                    SpellData(scroll).set_charges(3);
-                    d.add(spell_scroll_kind.use(c, scroll));
-                    d.add(SpellData(scroll).charges());
-                    if (SpellData(scroll).charges() < 3) {
-                        (at_foe ? used_on_foe : used_on_self).insert(nr);
-                    }
-                    for (Character who : {c, foe}) {
-                        fold_char(d, who.nr());
-                        for (auto [slot, it] : who.spells()) {
-                            fold_bytes(d, &world.items[it.nr()], sizeof(struct item));
-                            it->used = USE_EMPTY;
-                        }
-                    }
-                    scroll->used = USE_EMPTY;
-                }
-            }
-        }
-    });
-    const std::set<int> buffs{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD};
-    for (int nr : buffs) {
-        INFO("spell ", nr);
-        CHECK(used_on_self.count(nr) == 1);
-    }
-    for (int nr : {SK_CURSE, SK_STUN}) {
-        INFO("spell ", nr);
-        CHECK(used_on_foe.count(nr) == 1);
-    }
-    std::set<int> all = used_on_self;
-    all.insert(used_on_foe.begin(), used_on_foe.end());
-    CHECK(all == std::set<int>{SK_LIGHT, SK_PROTECT, SK_ENHANCE, SK_BLESS, SK_MSHIELD, SK_CURSE, SK_STUN});
-    CHECK(d.h == 17736584453416422072ULL);
-}
-
 TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")
 {
-    OpenWorld w;
-    game().item_pool.init();
-    const std::vector<int> npcs = chars_where(is_npc, 2);
-    Character npc(npcs.at(0)), target(npcs.at(1));
+    SpellWorld w;
+    Character npc = plain_npc("Priest"), target = plain_npc("Target", ARENA_X + 2);
     struct {
         int nr;
         unsigned bit;
@@ -412,175 +166,713 @@ TEST_CASE("skills: an NPC marks its target with the queued spell's own bit")
                   {SK_MSHIELD, 0},
                   {SK_GHOST, 0},
                   {SK_BLAST, 0}};
-    npc->flags &= ~(unsigned long long)CF_NOMAGIC;
-    npc->a_mana = 1000000;
-    target->flags &= ~(unsigned long long)(CF_STONED | CF_BODY);
-    target->armor = 0;
-    target->skill[SK_RESIST][ST_TOTAL] = 1;
-    for (auto [slot, it] : npc.spells()) {
-        it->used = USE_EMPTY;
-        npc->spell[slot] = 0;
+    for (auto s : spells) {
+        INFO("spell ", s.nr);
+        set_skill(npc, s.nr, 100);
+        target->any.queued_spells = 0;
+        CHECK(npc.as_npc().try_spell(target, s.nr) == 1);
+        CHECK((unsigned)target->any.queued_spells == s.bit);
     }
-    for (auto [slot, it] : target.spells()) {
-        it->used = USE_EMPTY;
-        target->spell[slot] = 0;
-    }
-    capture_stderr([&] {
-        for (auto s : spells) {
-            INFO("spell ", s.nr);
-            npc->skill[s.nr][ST_BARE] = 100;
-            npc->skill[s.nr][ST_TOTAL] = 100;
-            target->any.queued_spells = 0;
-            CHECK(npc.as_npc().try_spell(target, s.nr) == 1);
-            CHECK((unsigned)target->any.queued_spells == s.bit);
-        }
-    });
 }
 
-TEST_CASE("skills: a warcry reaches 10 tiles in every direction, not 11, and doesn't count the warcrier")
-{
-    OpenWorld w;
-    game().item_pool.init();
-    ensure_see_map(); /* those frightened look for the one who cried */
+/* ---- the steps spells share ---- */
 
-    /* the warcrier and the creatures around it: NPCs he may frighten */
-    std::vector<int> npcs;
-    for (int cn = first_npc(); cn < MAXCHARS && npcs.size() < 13; cn++) {
-        const struct character &c = world.chars[cn];
-        if (c.used == USE_ACTIVE && !(c.flags & (CF_PLAYER | CF_BODY | CF_IMMORTAL))) {
-            npcs.push_back(cn);
+TEST_CASE("the focus roll: up to the chance it holds, 18 at most and a roll of 0 always")
+{
+    SpellWorld w;
+    Mage mage;
+    auto holds = [&](int d20, int roll) {
+        next_roll(roll);
+        const int r = chance(mage.c, d20);
+        CHECK(mage.hear().text == (r ? "You lost your focus!\n" : ""));
+        const bool known_answer = r == 0 || r == -1;
+        CHECK(known_answer);
+        return r == 0;
+    };
+
+    CHECK(holds(10, 10));
+    CHECK_FALSE(holds(10, 11));
+    CHECK(holds(18, 18));
+    CHECK_FALSE(holds(18, 19));
+    CHECK_FALSE(holds(19, 19));
+    CHECK_FALSE(holds(25, 19));
+    CHECK(holds(0, 0));
+    CHECK_FALSE(holds(0, 1));
+    CHECK(holds(-5, 0));
+}
+
+TEST_CASE("the focus roll: bad luck costs a player a point, and another for each 500, an NPC nothing; good luck gives "
+          "nothing")
+{
+    SpellWorld w;
+    Mage mage;
+    Character npc = plain_npc("Npc", ARENA_X + 2);
+    /* the highest roll that holds */
+    auto most = [](Character c, auto roll) {
+        for (int n = 19; n >= 0; n--) {
+            next_roll(n);
+            if (roll(c) == 0) {
+                return n;
+            }
+        }
+        return -1;
+    };
+    auto plain = [&](Character c) {
+        return most(c, [](Character who) { return chance(who, 12); });
+    };
+    auto against = [&](Character c) {
+        return most(c, [](Character who) { return who.chance_base(100, 12, 100); });
+    };
+    struct {
+        int luck, most;
+    } rows[] = {{0, 12},    {5000, 12}, {-1, 11},   {-499, 11}, {-500, 10}, {-999, 10},
+                {-1000, 9}, {-5000, 1}, {-5500, 0}, {-6000, 0}, {-50000, 0}};
+
+    for (auto &r : rows) {
+        INFO("luck ", r.luck);
+        mage.c->luck = npc->luck = r.luck;
+        CHECK(plain(mage.c) == r.most);
+        CHECK(against(mage.c) == r.most);
+        CHECK(plain(npc) == 12);
+        CHECK(against(npc) == 12);
+    }
+}
+
+TEST_CASE("the focus roll against a power: the die times the skill over the power; a power more than half above the "
+          "skill is never overcome")
+{
+    SpellWorld w;
+    Mage mage;
+    auto holds = [&](int skill, int d20, int power, int roll) {
+        next_roll(roll);
+        const int r = mage.c.chance_base(skill, d20, power);
+        CHECK(mage.hear().text == (r ? "You lost your focus!\n" : ""));
+        return r == 0;
+    };
+
+    CHECK(holds(50, 10, 100, 5) == false); /* 100 is more than 75 */
+    CHECK(holds(100, 10, 125, 8));
+    CHECK_FALSE(holds(100, 10, 125, 9));
+    CHECK(holds(100, 10, 150, 6));
+    CHECK_FALSE(holds(100, 10, 150, 7));
+    CHECK_FALSE(holds(100, 10, 151, 0));
+    CHECK(holds(100, 10, 10, 18)); /* 100, but 18 at most */
+    CHECK_FALSE(holds(100, 10, 10, 19));
+    CHECK_FALSE(holds(19, 10, 10, 19)); /* 19 is too much already */
+    CHECK(holds(1, 10, 0, 10));         /* a power of 0 counts as 1 */
+    CHECK_FALSE(holds(1, 10, 0, 11));
+    CHECK(holds(0, 10, 0, 0));
+    CHECK_FALSE(holds(0, 10, 1, 0));
+    CHECK(holds(151, 12, 226, 8)); /* half of an odd skill is rounded down */
+    CHECK_FALSE(holds(151, 12, 227, 0));
+}
+
+TEST_CASE("immunity: half of it is taken from the power, which never falls below one")
+{
+    CHECK(spell_immunity(100, 0) == 100);
+    CHECK(spell_immunity(100, 1) == 100);
+    CHECK(spell_immunity(100, 2) == 99);
+    CHECK(spell_immunity(100, 197) == 2);
+    CHECK(spell_immunity(100, 198) == 1);
+    CHECK(spell_immunity(100, 200) == 1);
+    CHECK(spell_immunity(100, 255) == 1);
+    CHECK(spell_immunity(0, 0) == 1);
+}
+
+TEST_CASE("race and moon: what is left of a power of 1000 for each kindred, and 150 more or less by the moon")
+{
+    SpellWorld w;
+    struct {
+        int kindred, power;
+    } rows[] = {{KIN_ARCHHARAKIM, 1050}, {KIN_ARCHTEMPLAR, 950},
+                {KIN_SORCERER, 1100},    {KIN_WARRIOR, 1100},
+                {KIN_SEYAN_DU, 950},     {KIN_HARAKIM, 1000},
+                {KIN_MERCENARY, 1050},   {KIN_TEMPLAR, 900},
+                {KIN_MONSTER, 1000},     {0, 1000}};
+
+    for (auto &r : rows) {
+        INFO("kindred ", r.kindred);
+        globals()->newmoon = globals()->fullmoon = 0;
+        CHECK(spell_race_mod(1000, r.kindred | KIN_MALE) == r.power);
+        CHECK(spell_race_mod(1000, r.kindred | KIN_FEMALE | KIN_PURPLE) == r.power);
+        globals()->newmoon = 1;
+        CHECK(abs(spell_race_mod(1000, r.kindred) - (r.power - 150)) <= 1); /* (a double, rounded down) */
+        globals()->newmoon = 0;
+        globals()->fullmoon = 1;
+        CHECK(abs(spell_race_mod(1000, r.kindred) - (r.power + 150)) <= 1);
+    }
+}
+
+TEST_CASE("mana: Concentrate takes off a third of the cost for each 100 of it, if the skill is known")
+{
+    SpellWorld w;
+    Mage mage;
+    auto paid = [&](int cost) {
+        mage.rest();
+        CHECK(spellcost(mage.c, cost) == 0);
+        return mage.mana_spent();
+    };
+
+    CHECK(paid(30) == 30);
+    mage.c->skill[SK_CONCEN][ST_TOTAL] = 100;
+    CHECK(paid(30) == 30);
+    mage.c->skill[SK_CONCEN][ST_BARE] = 1;
+    CHECK(paid(30) == 20);
+    CHECK(paid(35) == 24);
+    mage.c->skill[SK_CONCEN][ST_TOTAL] = 255; /* the most a skill can be: 85 of 100 */
+    CHECK(paid(100) == 15);
+
+    mage.c->a_mana = 15 * 1000 - 1; /* the lower cost is what he must have */
+    CHECK(spellcost(mage.c, 100) == -1);
+    CHECK(mage.hear().text == "You don't have enough mana.\n");
+    CHECK(mage.c->a_mana == 15 * 1000 - 1);
+    mage.c->a_mana = 15 * 1000;
+    CHECK(spellcost(mage.c, 100) == 0);
+    CHECK(mage.c->a_mana == 0);
+}
+
+TEST_CASE("exhaustion: a spell of the strongest power that hinders the next cast")
+{
+    SpellWorld w;
+    Mage mage;
+
+    CHECK(is_exhausted(mage.c) == 0);
+    CHECK(mage.hear().text.empty());
+    add_exhaust(mage.c, 50);
+    Item it = spell_on(mage.c, SK_BLAST);
+    REQUIRE(it);
+    CHECK(std::string(it->name) == "Spell Exhaustion");
+    CHECK(it.has(IF_SPELL));
+    CHECK(it->sprite[1] == 97);
+    CHECK(it->duration == 50);
+    CHECK(it->active == 50);
+    CHECK(it->power == 255);
+    CHECK(is_exhausted(mage.c) == 1);
+    CHECK(mage.hear().text == "You are still exhausted from your last spell!\n");
+
+    end_spells(mage.c);
+    world.item_templates[IT_BLANK].used = USE_EMPTY;
+    capture_stderr([&] { add_exhaust(mage.c, 50); });
+    CHECK(spell_count(mage.c) == 0);
+}
+
+TEST_CASE("the strength a buff may have is the sum of the bare attributes")
+{
+    SpellWorld w;
+    Mage mage;
+
+    for (int n = 0; n < MAXATTRIB; n++) {
+        mage.c->attrib[n][ST_BARE] = (unsigned char)(1 << (n + 3));
+        mage.c->attrib[n][ST_TOTAL] = 200;
+    }
+    CHECK(spellpower(mage.c) == 8 + 16 + 32 + 64 + 128);
+}
+
+/* ---- the spells on a character ---- */
+
+namespace {
+
+/* a spell that is on nobody yet */
+Item loose_spell(int temp, int power, int active = minutes(10))
+{
+    Item it = Item::create(IT_BLANK);
+
+    REQUIRE(it);
+    it->flags |= IF_SPELL;
+    it->temp = (unsigned short)temp;
+    it->power = (unsigned)power;
+    it->duration = it->active = (unsigned)active;
+    return it;
+}
+
+} // namespace
+
+TEST_CASE("adding a spell: one of the same kind is replaced, unless it is stronger and lasts more than a minute")
+{
+    SpellWorld w;
+    Character c = plain_player("Mage");
+    struct {
+        int old_power, old_active, power;
+        bool replaced;
+    } rows[] = {{50, minutes(10), 60, true},
+                {50, minutes(10), 50, true},
+                {50, minutes(10), 49, false},
+                {50, minutes(1) + 1, 49, false},
+                {50, minutes(1), 49, true}};
+
+    for (auto &r : rows) {
+        INFO("power ", r.power, " over ", r.old_power, " with ", r.old_active, " left");
+        end_spells(c);
+        put_spell(c, SK_LIGHT);
+        Item old = put_spell(c, SK_BLESS, r.old_power, r.old_active);
+        Item it = loose_spell(SK_BLESS, r.power);
+        c->flags &= ~CF_UPDATE;
+
+        CHECK(c.add_spell(it) == (r.replaced ? 1 : 0));
+        CHECK(c->spell[1] == (unsigned)(r.replaced ? it : old).nr());
+        CHECK(spell_count(c) == 2);
+        CHECK((old->used == USE_EMPTY) == r.replaced);
+        CHECK((it->used == USE_EMPTY) == !r.replaced);
+        CHECK(c.has(CF_UPDATE) == r.replaced);
+        if (r.replaced) {
+            CHECK(it->carried == c.nr());
         }
     }
-    REQUIRE(npcs.size() == 13);
-    npcs[0] = 1352; /* Tomtane warcries: a player, so he is told how many he affected */
+}
+
+TEST_CASE("adding a spell: it takes the first free slot; with all 20 taken the weakest gives way to a stronger one")
+{
+    SpellWorld w;
+    Character c = plain_player("Mage");
+
+    fill_spells(c, 100);
+    c->spell[7] = 0;
+    c->spell[9] = 0;
+    Item it = loose_spell(SK_BLESS, 1);
+    CHECK(c.add_spell(it) == 1);
+    CHECK(c->spell[7] == (unsigned)it.nr());
+
+    fill_spells(c, 100);
+    Item weakest((int)c->spell[12]), as_weak((int)c->spell[13]);
+    weakest->power = as_weak->power = 40;
+    it = loose_spell(SK_BLESS, 40);
+    CHECK(c.add_spell(it) == 0); /* as weak as they are: not strong enough */
+    CHECK(it->used == USE_EMPTY);
+    CHECK(c->spell[12] == (unsigned)weakest.nr());
+
+    it = loose_spell(SK_BLESS, 41);
+    CHECK(c.add_spell(it) == 1);
+    CHECK(c->spell[12] == (unsigned)it.nr()); /* the first of the two */
+    CHECK(weakest->used == USE_EMPTY);
+    CHECK(as_weak->used == USE_ACTIVE);
+}
+
+TEST_CASE("adding a spell: 20 spells of a power of 999 or more give way to nothing (a quirk)")
+{
+    SpellWorld w;
+    Character c = plain_player("Mage");
+
+    fill_spells(c, 999);
+    CHECK(c.add_spell(loose_spell(SK_BLESS, 2000)) == 0);
+    fill_spells(c, 998);
+    CHECK(c.add_spell(loose_spell(SK_BLESS, 2000)) == 1);
+}
+
+TEST_CASE("the spell an item gives: twenty stronger spells keep it off, and the wearer hears of it")
+{
+    SpellWorld w;
+    Mage mage;
+    Item ring = carry_item(mage.c, Carried::pack, 0, {.name = "Ring"});
+
+    ring->power = 100;
+    ring->duration = 500;
+    ring->attrib[AT_BRAVE][IB_ACTIVE] = 4;
+    ring->attrib[AT_STREN][IB_ACTIVE] = 5;
+    ring->skill[SK_HAND][IB_ACTIVE] = 6;
+    ring->skill[MAXSKILL - 1][IB_ACTIVE] = 7;
+    fill_spells(mage.c, 200);
+    mage.c.spell_from_item(ring);
+    CHECK(mage.hear().text == "Magical interference neutralised the Ring's effect.\n");
+    CHECK_FALSE(spell_on(mage.c, SK_ITEMSPELL));
+
+    fill_spells(mage.c, 50);
+    mage.c.spell_from_item(ring);
+    CHECK(mage.hear().text == "You feel changed.\n");
+    Item given = spell_on(mage.c, SK_ITEMSPELL);
+    REQUIRE(given);
+    CHECK(given->active == 500);
+    CHECK(given->sprite[1] == 93);
+    CHECK(given->attrib[AT_BRAVE][IB_ACTIVE] == 4);
+    CHECK(given->attrib[AT_STREN][IB_ACTIVE] == 5);
+    CHECK(given->skill[SK_HAND][IB_ACTIVE] == 6);
+    CHECK(given->skill[MAXSKILL - 1][IB_ACTIVE] == 7);
+}
+
+TEST_CASE("skills: looking one up by name takes a beginning of its first word or a number")
+{
+    auto lookup = [](const char *text) {
+        char buf[40];
+
+        snprintf(buf, sizeof(buf), "%s", text);
+        return skill_lookup(buf);
+    };
+
+    CHECK(lookup("") == -1);
+    CHECK(lookup("0") == 0);
+    CHECK(lookup("1") == 1);
+    CHECK(lookup("5") == 5);
+    CHECK(lookup("21") == 21);
+    CHECK(lookup("hand") == SK_HAND);
+    CHECK(lookup("-1") == -1);
+    CHECK(lookup("5000") == -1);
+    CHECK(lookup("bless") == SK_BLESS);
+    CHECK(lookup("BLE") == SK_BLESS);
+    const int unknown = lookup("xyzzy"); /* a quirk: any other word is the first number without a skill */
+    REQUIRE(unknown > 0);
+    CHECK(std::string(skill_table[unknown].name).empty());
+}
+
+/* ---- repair ---- */
+
+namespace {
+
+/* a damaged item in the mage's hand, made from a template of its own that has 3 armor; it wears down a step with
+   every 1000000 of damage */
+constexpr int HELMET_TEMPLATE = MAXTITEM - 5;
+
+Item damaged_helmet(Mage &mage, int power, int state = 1)
+{
+    define_item_template(HELMET_TEMPLATE, {.name = "helmet"});
+    world.item_templates[HELMET_TEMPLATE].armor[0] = 3;
+    world.item_templates[HELMET_TEMPLATE].max_damage = 1000;
+    world.item_templates[HELMET_TEMPLATE].power = (unsigned)power;
+    Item it = Item::create(HELMET_TEMPLATE);
+    REQUIRE(it);
+    it->damage_state = (unsigned char)state;
+    it->armor[0] = 1;
+    it->carried = (unsigned short)mage.c.nr();
+    mage.c->citem = (unsigned)it.nr();
+    mage.rest();
+    mage.hear();
+    return it;
+}
+
+} // namespace
+
+TEST_CASE("repair: a success leaves the item as new in the hand, for as much endurance as the item has power")
+{
+    SpellWorld w;
+    Mage mage;
+
+    set_skill(mage.c, SK_REPAIR, 100);
+    damaged_helmet(mage, 60, 3);
+    Heard h;
+    const std::string log = logged([&] { h = mage.cast(SK_REPAIR); });
+
+    CHECK(h.text == "Success!\n");
+    Item fresh = mage.c.hand().item();
+    REQUIRE(fresh);
+    CHECK(fresh->temp == HELMET_TEMPLATE);
+    CHECK(fresh->damage_state == 0);
+    CHECK(fresh->armor[0] == 3);
+    CHECK(fresh->carried == mage.c.nr());
+    int helmets = 0;
+    for (Item other : Item::all()) {
+        helmets += other->temp == HELMET_TEMPLATE;
+    }
+    CHECK(helmets == 1); /* the damaged one is gone */
+    CHECK(mage.end_spent() == 60);
+    CHECK(mage.mana_spent() == 0);
+    CHECK(log.find("Cast Repair") != std::string::npos);
+}
+
+TEST_CASE("repair: the chance is 15 times the skill over the item's power, 18 at most, and 18 for an item without")
+{
+    SpellWorld w;
+    Mage mage;
+    auto works = [&](int power, int roll) {
+        damaged_helmet(mage, power);
+        return mage.cast(SK_REPAIR, {}, roll).has("Success!");
+    };
+
+    set_skill(mage.c, SK_REPAIR, 100);
+    CHECK(works(100, 15));
+    CHECK_FALSE(works(100, 16));
+    CHECK(works(90, 16));
+    CHECK_FALSE(works(90, 17));
+    CHECK(works(20, 18));
+    CHECK_FALSE(works(20, 19));
+    CHECK(works(0, 18));
+    CHECK_FALSE(works(0, 19));
+}
+
+TEST_CASE("repair: a failure damages the item a step further, two if the roll missed by more than three")
+{
+    /* (three steps for a miss by more than six: never, a skill as high as the item's power fails by four at most) */
+    SpellWorld w;
+    Mage mage;
+
+    set_skill(mage.c, SK_REPAIR, 100);
+    Item it = damaged_helmet(mage, 100);
+    CHECK(mage.cast(SK_REPAIR, {}, 18).text == "You failed.\nThe helmet you are using was slightly damaged.\n");
+    CHECK(it->damage_state == 2);
+    CHECK(mage.c.hand().item() == it);
+    CHECK(mage.end_spent() == 100);
+
+    it = damaged_helmet(mage, 100);
+    it->armor[0] = it->armor[1] = 3; /* damaged, it protects less */
+    CHECK(mage.cast(SK_REPAIR, {}, 19).text ==
+          "You failed.\nThe helmet you are using was slightly damaged.\nThe helmet you are using was damaged.\n");
+    CHECK(it->damage_state == 3);
+    CHECK(it->armor[0] == 1);
+    CHECK(it->armor[1] == 1);
+
+    it = damaged_helmet(mage, 0, 4); /* and the last step destroys it */
+    CHECK(mage.cast(SK_REPAIR, {}, 19).text == "You failed.\nThe helmet you were using was destroyed.\n");
+    CHECK(it->used == USE_EMPTY);
+    CHECK(mage.c.hand().empty());
+}
+
+TEST_CASE("repair: nothing in the hand, money or a build marker, a whole item, one too hard or beyond repair")
+{
+    SpellWorld w;
+    Mage mage;
+
+    set_skill(mage.c, SK_REPAIR, 100);
+    /* the hand holds 0x80000000 | amount for money, and 0x40000000 / 0x20000000 markers in build mode */
+    for (unsigned hand : {0u, 0x80000000u | 500, 0x80000000u, 0x40000000u | 1, 0x20000000u | 16430}) {
+        INFO("hand ", hand);
+        mage.c->citem = hand;
+        CHECK(mage.cast(SK_REPAIR).text == "Repair. Repair what?\n");
+        CHECK(mage.c->citem == hand);
+    }
+    Item it = damaged_helmet(mage, 60, 0);
+    CHECK(mage.cast(SK_REPAIR).text == "That isn't damaged.\n");
+    it = damaged_helmet(mage, 101);
+    CHECK(mage.cast(SK_REPAIR).text == "That's too difficult for you.\n");
+    it = damaged_helmet(mage, 60);
+    it->flags |= IF_NOREPAIR;
+    CHECK(mage.cast(SK_REPAIR).text == "That's too difficult for you.\n");
+    CHECK(mage.end_spent() == 0);
+    CHECK(mage.c.hand().item() == it);
+    CHECK(it->damage_state == 1);
+}
+
+TEST_CASE("repair: too little endurance, also below 0, stops it; exactly enough does not")
+{
+    SpellWorld w;
+    Mage mage;
+
+    set_skill(mage.c, SK_REPAIR, 100);
+    Item it = damaged_helmet(mage, 60);
+    for (int end : {60 * 1000 - 1, 0, -5000}) { /* hits and running can take it below 0 */
+        mage.c->a_end = end;
+        CHECK(mage.cast(SK_REPAIR).text == "You're too exhausted to repair that.\n");
+        CHECK(mage.c->a_end == end);
+        CHECK(it->damage_state == 1);
+    }
+    mage.c->a_end = 60 * 1000;
+    CHECK(mage.cast(SK_REPAIR).text == "Success!\n");
+    CHECK(mage.c->a_end == 0);
+}
+
+TEST_CASE("repair: an item whose template is gone cannot be made new, but is not damaged further")
+{
+    SpellWorld w;
+    Mage mage;
+
+    set_skill(mage.c, SK_REPAIR, 100);
+    Item it = damaged_helmet(mage, 60);
+    it->temp = MAXTITEM + 5; /* no such template */
+    CHECK(mage.cast(SK_REPAIR).text == "You failed.\n");
+    CHECK(mage.c.hand().item() == it);
+    CHECK(it->damage_state == 1);
+}
+
+/* ---- warcry ---- */
+
+namespace {
+
+/* a warcrier with a cry of 100, who hears what comes of it */
+struct Warcrier : Mage {
+    Warcrier()
+    {
+        set_skill(c, SK_WARCRY, 100);
+    }
+    /* "affected of in range" */
+    std::string cry()
+    {
+        rest();
+        const std::string text = cast(SK_WARCRY).text, before = "You cry out loud and clear. You affected ",
+                          after = " creatures in range.\n";
+        const size_t at = text.find(before);
+        REQUIRE(at == 0); /* nothing else is said */
+        const std::string rest = text.substr(at + before.size());
+        REQUIRE(rest.size() > after.size());
+        CHECK(rest.substr(rest.size() - after.size()) == after);
+        return rest.substr(0, rest.size() - after.size());
+    }
+};
+
+} // namespace
+
+TEST_CASE("warcry: stuns those around for three seconds and frightens them for a minute")
+{
+    SpellWorld w;
+    Warcrier crier;
+    Witness foe(plain_npc("Foe", ARENA_X + 2), MAXPLAYER - 2);
+
+    std::string counted;
+    const std::string log = logged([&] { counted = crier.cry(); });
+    CHECK(counted == "1 of 1");
+    CHECK(foe.hear().text == "You hear Mage's warcry. You feel frightened and immobilized.\n");
+    Item stun = spell_on(foe.c, SK_WARCRY_STUN), fear = spell_on(foe.c, SK_WARCRY_FEAR);
+
+    REQUIRE(stun);
+    CHECK(std::string(stun->name) == "Warcry Stun");
+    CHECK(stun.has(IF_SPELL));
+    CHECK(stun->sprite[1] == 91);
+    CHECK(stun->duration == (unsigned)seconds(3));
+    CHECK(stun->active == (unsigned)seconds(3));
+    CHECK(stun->power == 100);
+    REQUIRE(fear);
+    CHECK(std::string(fear->name) == "Warcry Fear");
+    CHECK(fear.has(IF_SPELL));
+    CHECK(fear->sprite[1] == 89);
+    CHECK(fear->duration == (unsigned)minutes(1));
+    CHECK(fear->active == (unsigned)minutes(1));
+    CHECK(fear->power == 50);
+    for (int n = 0; n < MAXATTRIB; n++) {
+        CHECK(fear->attrib[n][IB_ACTIVE] == -15);
+    }
+    CHECK(is_enemy(foe.c, crier.c));
+    CHECK(crier.end_spent() == 150);
+    CHECK(crier.mana_spent() == 0);
+    CHECK(exhausted_for(crier.c) == 0);
+    CHECK(pictures(foe.c) == Ints{SPELL_VISUAL_WARCRY_HIT});
+    CHECK(pictures(crier.c) == Ints{SPELL_VISUAL_WARCRY});
+    CHECK(glows(foe.c) == std::set<int>{FX_EVILMAGIC});
+    CHECK(glows(crier.c).empty());
+    CHECK(log.find("Cast Warcry on Foe") != std::string::npos);
+}
+
+TEST_CASE("warcry: it takes 150 endurance")
+{
+    SpellWorld w;
+    Warcrier crier;
+    Character foe = plain_npc("Foe", ARENA_X + 2);
+
+    crier.c->a_end = 150 * 1000 - 1;
+    CHECK(crier.cast(SK_WARCRY).text == "You're too exhausted!\n");
+    CHECK(crier.c->a_end == 150 * 1000 - 1);
+    CHECK(spell_count(foe) == 0);
+    CHECK(pictures(crier.c).empty());
+    crier.c->a_end = 150 * 1000;
+    CHECK(crier.cast(SK_WARCRY).has("You affected 1 of 1 creatures in range."));
+    CHECK(crier.c->a_end == 0);
+}
+
+TEST_CASE("warcry: it reaches 10 tiles in every direction, not 11, and doesn't count the warcrier")
+{
+    SpellWorld w;
+    Warcrier crier;
     const int offsets[][2] = {{10, 0},   {-10, 0},  {0, 10}, {0, -10}, {10, 10}, {-10, -10},
                               {10, -10}, {-10, 10}, {11, 0}, {-11, 0}, {0, 11},  {0, -11}};
-    auto all_free = [&](int m) {
-        if (!free_tile(m)) {
-            return false;
-        }
-        for (auto &o : offsets) {
-            if (!free_tile(m + o[0] + o[1] * MAPX)) {
-                return false;
-            }
-        }
-        return true;
-    };
-    int m0 = 0;
-    for (int m = 80 * MAPX; m < (MAPY - 80) * MAPX && !m0; m++) {
-        if (m % MAPX >= 80 && m % MAPX < MAPX - 80 && all_free(m)) {
-            m0 = m;
-        }
-    }
-    REQUIRE(m0);
-    for (int cn : npcs) { /* off their own tiles */
-        int m = world.chars[cn].x + world.chars[cn].y * MAPX;
-        if (world.map[m].ch == (unsigned)cn) {
-            world.map[m].ch = 0;
-        }
-    }
-    const int caster = npcs[0];
-    struct character &c = world.chars[caster];
-    stand_on(caster, m0);
-    c.skill[SK_WARCRY][ST_TOTAL] = 200;
-    c.a_end = 1000 * 1000;
-    c.attack_cn = 0;
-    for (int n = 0; n < GROUP_MEMBERS; n++) {
-        c.player.group_members[n] = 0; /* nobody grouped with it */
-    }
-    for (int i = 0; i < 12; i++) {
-        int co = npcs[i + 1];
-        stand_on(co, m0 + offsets[i][0] + offsets[i][1] * MAPX);
-        REQUIRE(v(world.chars[co].x) == v(c.x) + offsets[i][0]);
-        REQUIRE(v(world.chars[co].y) == v(c.y) + offsets[i][1]);
-        world.chars[co].alignment = 0;
-        world.chars[co].skill[SK_RESIST][ST_TOTAL] = 0;
-        world.chars[co].flags &= ~CF_IMMORTAL;
-        memset(world.chars[co].spell, 0, sizeof(world.chars[co].spell));
-    }
+    std::vector<Character> around;
 
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(caster);
-    ear.c.state = LoginState::normal;
-    ability(SK_WARCRY)->use(Character(caster));
-    std::string said = ear.text();
-    std::erase(said, '\0');
-    /* the 8 within 10 tiles, of the 8 in range: those 11 away aren't counted, nor the warcrier himself */
-    CHECK(said.find("You cry out loud and clear. You affected 8 of 8 creatures in range.\n") != std::string::npos);
-    CHECK(said.find("You hear Tomtane's warcry.") == std::string::npos);
-
-    for (int i = 0; i < 12; i++) {
-        INFO("offset ", offsets[i][0], ",", offsets[i][1]);
-        bool stunned = false, afraid = false;
-        for (auto [slot, it] : Character(npcs[i + 1]).spells()) {
-            if (it->temp == SK_WARCRY_STUN) {
-                stunned = true;
-                CHECK(std::string(it->name) == "Warcry Stun");
-            }
-            if (it->temp == SK_WARCRY_FEAR) {
-                afraid = true;
-                CHECK(std::string(it->name) == "Warcry Fear");
-            }
-        }
-        bool in_range = abs(offsets[i][0]) <= 10 && abs(offsets[i][1]) <= 10;
-        CHECK(stunned == in_range);
-        CHECK(afraid == in_range);
+    for (auto &o : offsets) {
+        around.push_back(plain_npc("Creature", ARENA_X + o[0], ARENA_Y + o[1]));
+    }
+    CHECK(crier.cry() == "8 of 8");
+    CHECK(spell_count(crier.c) == 0);
+    for (size_t n = 0; n < around.size(); n++) {
+        INFO("offset ", offsets[n][0], ",", offsets[n][1]);
+        const bool in_range = abs(offsets[n][0]) <= 10 && abs(offsets[n][1]) <= 10;
+        CHECK((bool)spell_on(around[n], SK_WARCRY_STUN) == in_range);
+        CHECK((bool)spell_on(around[n], SK_WARCRY_FEAR) == in_range);
     }
 }
 
-TEST_CASE("skills: a warcry at the map's edge reaches the last row and column inside it")
+TEST_CASE("warcry: at the map's edge it reaches the last row and column inside it")
 {
-    OpenWorld w;
-    game().item_pool.init();
-    ensure_see_map(); /* those frightened look for the one who cried */
-
-    std::vector<int> npcs;
-    for (int cn = first_npc(); cn < MAXCHARS && npcs.size() < 2; cn++) {
-        const struct character &c = world.chars[cn];
-        if (c.used == USE_ACTIVE && !(c.flags & (CF_PLAYER | CF_BODY | CF_IMMORTAL))) {
-            npcs.push_back(cn);
-        }
-    }
-    REQUIRE(npcs.size() == 2);
-    const int caster = npcs[0], target = npcs[1];
-    /* (caster, target): the target on the map's first or last row or column
-       inside the edge, 4 tiles away; the caster 1 past it, to be within 10 */
+    SpellWorld w;
+    Warcrier crier;
+    Character target = plain_npc("Target", ARENA_X + 2);
+    /* the warcrier, and the target on the map's first or last row or column inside the edge */
     const int spots[][4] = {
             {5, 300, 1, 300}, {MAPX - 6, 300, MAPX - 2, 300}, {300, 5, 300, 1}, {300, MAPY - 6, 300, MAPY - 2}};
+
     for (auto &s : spots) {
-        INFO("caster ", s[0], ",", s[1], " target ", s[2], ",", s[3]);
-        for (int cn : {caster, target}) {
-            int m = world.chars[cn].x + world.chars[cn].y * MAPX;
-            if (world.map[m].ch == (unsigned)cn) {
-                world.map[m].ch = 0;
-            }
-        }
-        for (int k : {0, 2}) {
-            int m = s[k] + s[k + 1] * MAPX;
-            world.map[m].flags &= ~(MF_MOVEBLOCK | MF_NOFIGHT);
-            world.map[m].ch = world.map[m].to_ch = 0;
-        }
-        stand_on(caster, s[0] + s[1] * MAPX);
-        stand_on(target, s[2] + s[3] * MAPX);
-        REQUIRE(v(world.chars[target].x) == (unsigned)s[2]);
-        REQUIRE(v(world.chars[target].y) == (unsigned)s[3]);
-        struct character &c = world.chars[caster];
-        c.skill[SK_WARCRY][ST_TOTAL] = 200;
-        c.a_end = 1000 * 1000;
-        c.attack_cn = 0;
-        for (int n = 0; n < GROUP_MEMBERS; n++) {
-            c.player.group_members[n] = 0;
-        }
-        world.chars[target].alignment = 0;
-        world.chars[target].skill[SK_RESIST][ST_TOTAL] = 0;
-        memset(world.chars[target].spell, 0, sizeof(world.chars[target].spell));
-
-        ability(SK_WARCRY)->use(Character(caster));
-
-        bool stunned = false;
-        for (auto [slot, it] : Character(target).spells()) {
-            stunned |= it->temp == SK_WARCRY_STUN;
-        }
-        CHECK(stunned);
+        INFO("warcrier ", s[0], ",", s[1], " target ", s[2], ",", s[3]);
+        game().map.remove(crier.c);
+        game().map.remove(target);
+        REQUIRE(crier.c.place_at(s[0], s[1]));
+        REQUIRE(target.place_at(s[2], s[3]));
+        end_spells(target);
+        CHECK(crier.cry() == "1 of 1");
+        CHECK(spell_on(target, SK_WARCRY_STUN));
     }
+}
+
+TEST_CASE("warcry: the good unless fought, those one may not attack, the resistant, the group and the immortal only "
+          "hear it")
+{
+    SpellWorld w;
+    Warcrier crier;
+    Character c = crier.c;
+    Witness foe(plain_npc("Foe", ARENA_X + 2), MAXPLAYER - 2);
+    auto frightened = [&] {
+        end_spells(foe.c);
+        foe.hear();
+        const std::string counted = crier.cry(), heard = foe.hear().text;
+        const bool yes = (bool)spell_on(foe.c, SK_WARCRY_STUN);
+        CHECK(counted == (yes ? "1 of 1" : "0 of 1"));
+        CHECK(heard ==
+              (yes ? "You hear Mage's warcry. You feel frightened and immobilized.\n" : "You hear Mage's warcry.\n"));
+        return yes;
+    };
+
+    CHECK(frightened());
+
+    foe.c->npc_state.god_call_time =
+            globals()->ticker + 1; /* (the good call their god for help, but not at once again) */
+    foe.c->alignment = 10000;
+    CHECK_FALSE(frightened());
+    c->attack_cn = (unsigned short)foe.c.nr();
+    CHECK(frightened());
+    c->attack_cn = 0;
+    foe.c->alignment = 9999;
+    CHECK(frightened());
+
+    foe.c->skill[SK_RESIST][ST_TOTAL] = 101;
+    CHECK_FALSE(frightened());
+    foe.c->skill[SK_RESIST][ST_TOTAL] = 100;
+    CHECK(frightened());
+
+    c->player.group_members[0] = foe.c.nr();
+    CHECK_FALSE(frightened());
+    c->player.group_members[0] = 0;
+    c->player.group_members[GROUP_MEMBERS - 1] = foe.c.nr();
+    CHECK_FALSE(frightened());
+    c->player.group_members[GROUP_MEMBERS - 1] = 0;
+
+    foe.c->flags |= CF_IMMORTAL;
+    CHECK_FALSE(frightened());
+    foe.c->flags &= ~CF_IMMORTAL;
+
+    Tile::at(foe.c->x, foe.c->y)->flags |= MF_NOFIGHT;
+    CHECK_FALSE(frightened());
+    Tile::at(foe.c->x, foe.c->y)->flags &= ~MF_NOFIGHT;
+
+    forget_enemies(foe.c);
+    foe.c->flags |= CF_SPELLIGNORE; /* he is frightened, but does not turn on the warcrier */
+    CHECK(frightened());
+    CHECK_FALSE(is_enemy(foe.c, c));
+}
+
+TEST_CASE("warcry: a purple player's attack on another is remembered, one he may not frighten is not")
+{
+    SpellWorld w;
+    Warcrier crier;
+    Character victim = plain_player("Victim", ARENA_X + 2);
+
+    globals()->ticker = 5000;
+    crier.c->kindred |= KIN_PURPLE;
+    CHECK(crier.cry() == "0 of 1");
+    CHECK(crier.c->player.attack_time == 0);
+    victim->kindred |= KIN_PURPLE;
+    CHECK(crier.cry() == "1 of 1");
+    CHECK(crier.c->player.attack_time == 5000);
+    CHECK(crier.c->player.attack_victim == victim.nr());
+}
+
+TEST_CASE("warcry: without a template for spell items nobody is frightened")
+{
+    SpellWorld w;
+    Warcrier crier;
+    Character foe = plain_npc("Foe", ARENA_X + 2);
+
+    world.item_templates[IT_BLANK].used = USE_EMPTY;
+    capture_stderr([&] { CHECK(crier.cry() == "0 of 1"); });
+    CHECK(spell_count(foe) == 0);
 }

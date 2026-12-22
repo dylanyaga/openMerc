@@ -24,7 +24,7 @@
 #include "core/server.h"
 #include "net/connection.h"
 #include "app/game.h"
-#include "characterize.h"
+#include "fixture.h"
 
 namespace {
 
@@ -59,7 +59,7 @@ void close_it()
 
 TEST_CASE("login steps: a right answer moves on only from a challenge")
 {
-    OpenWorld w;
+    BlankWorld w;
     struct {
         unsigned int state, after;
         bool unexpected;
@@ -86,7 +86,7 @@ TEST_CASE("login steps: a right answer moves on only from a challenge")
 
 TEST_CASE("login steps: a tick waits in the queue, and logs a state that has no step")
 {
-    OpenWorld w;
+    BlankWorld w;
     struct {
         unsigned int state, after;
         int waited; /* ticks since the last activity */

@@ -20,9 +20,6 @@ tests/test_characterize_edges.cpp pick 2
 tests/test_characterize_item_use.cpp digest 1
 tests/test_characterize_item_use.cpp world 1
 tests/test_characterize_item_use.cpp player 1
-tests/test_characterize_login.cpp digest 3
-tests/test_characterize_login.cpp world 2
-tests/test_characterize_login.cpp player 6
 tests/test_characterize_stunrun.cpp digest 1
 tests/test_characterize_stunrun.cpp world 1
 tests/test_characterize_wear.cpp digest 1
@@ -59,8 +56,6 @@ tests/test_item_info.cpp world 1
 tests/test_item_info.cpp player 3
 tests/test_item_kind.cpp world 7
 tests/test_item_kind.cpp player 1
-tests/test_login_message.cpp world 3
-tests/test_login_steps.cpp world 2
 tests/test_log_message.cpp world 1
 tests/test_log_message.cpp player 4
 tests/test_look_message.cpp digest 1

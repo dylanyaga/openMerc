@@ -13,10 +13,8 @@
 
 /*
  * Client unit tests (make test): packet field helpers (packet.h), the
- * Borland-style borland_random() (compat.h), merc.dat and .moa files (options.cpp), and
- * the setup screen's Name rule. options.cpp is linked as it is; the few
- * globals and functions it uses from the rest of the client are stubbed
- * here.
+ * Borland-style borland_random() (compat.h), merc.toml and merc.dat
+ * (settings.cpp) and the command line.
  */
 #define DOCTEST_CONFIG_IMPLEMENT
 #include "doctest.h"
@@ -36,53 +34,11 @@
 #include "null_renderer.h"
 #include "Common/packet.h"
 #include "core/client.h"
-#include "app/setup_screen.h"
 #include "app/screen.h"
 #include "app/cmdline.h"
 #include "app/app.h"
 #include "core/common.h"
 #include "app/client_root.h"
-
-/* the client's globals options.cpp reads and writes */
-void load_char(char *name);
-void save_char(char *name);
-
-/* the platform calls it makes: record them */
-static int confirm_answer = 1, messages = 0;
-static char last_message[256];
-int setup_confirm(const char *, const char *)
-{
-    return confirm_answer;
-}
-void setup_message(const char *, const char *text, int)
-{
-    messages++;
-    snprintf(last_message, sizeof(last_message), "%s", text);
-}
-void setup_screen_run(void)
-{}
-
-/* the screens' events: nothing runs them in the unit tests */
-void SetupScreen::key_down(int)
-{}
-void SetupScreen::character(int)
-{}
-void SetupScreen::mouse(int, int, int)
-{}
-void SetupScreen::close_request(void)
-{}
-void GameScreen::key_down(int)
-{}
-void GameScreen::character(int)
-{}
-void GameScreen::mouse(int, int, int)
-{}
-void GameScreen::wheel(int)
-{}
-void GameScreen::close_request(void)
-{}
-
-/* so_connect is protocol.cpp's (test_protocol.cpp links it); NullPlatform's thread never runs it */
 
 namespace fs = std::filesystem;
 
@@ -277,142 +233,6 @@ TEST_CASE("merc.toml: the old Borland merc.dat is read once and written as merc.
     client().settings.okey.usnr = 0;
     client().settings.load(); /* now from merc.toml */
     CHECK(client().settings.okey.usnr == 2515);
-}
-
-TEST_CASE(".moa: save and load an account")
-{
-    InTempDir t;
-    char name[] = "acct.moa";
-
-    client().settings.load();
-    client().settings.okey.usnr = 42;
-    strcpy(client().settings.okey.name, "Saved");
-    strcpy(client().settings.pdata.desc, "a description");
-    messages = 0;
-    save_char(name);
-    CHECK(messages == 1);
-    CHECK(fs::file_size(name) == sizeof(struct key) + sizeof(struct pdata));
-
-    memset(&client().settings.okey, 0, sizeof(client().settings.okey));
-    memset(&client().settings.pdata, 0, sizeof(client().settings.pdata));
-    confirm_answer = 1;
-    load_char(name);
-    CHECK(client().settings.okey.usnr == 42);
-    CHECK(std::string(client().settings.okey.name) == "Saved");
-    CHECK(std::string(client().settings.pdata.desc) == "a description");
-    CHECK(client().settings.pdata.changed == 1);
-
-    confirm_answer = 0; /* "Are you sure?" -> no */
-    client().settings.okey.usnr = 1;
-    load_char(name);
-    CHECK(client().settings.okey.usnr == 1);
-    confirm_answer = 1;
-
-    char missing[] = "nosuch.moa";
-    messages = 0;
-    load_char(missing);
-    CHECK(messages == 1);
-    CHECK(std::string(last_message).find("Could not open") != std::string::npos);
-}
-
-TEST_CASE(".moa: a key-only or oversized file resets the character settings")
-{
-    InTempDir t;
-    char name[] = "odd.moa";
-
-    client().settings.load();
-    client().settings.okey.usnr = 9;
-    save_char(name);
-    fs::resize_file(name, sizeof(struct key) + sizeof(struct pdata) + 10);
-    strcpy(client().settings.pdata.cname, "Old");
-    load_char(name);
-    CHECK(client().settings.okey.usnr == 9);
-    CHECK(client().settings.pdata.cname[0] == 0);
-    CHECK(v(client().settings.pdata.show_names) == 1);
-    CHECK(v(client().settings.pdata.xbutton[5].skill_nr) == -1);
-}
-
-TEST_CASE("setup screen: when the Name field is final")
-{
-    CHECK(name_is_final("Jokester", "Jokester", 2515));
-    CHECK(name_is_final("jokester", "Jokester", 2515)); /* the server re-capitalises */
-    CHECK_FALSE(name_is_final("Joke", "Jokester", 2515));
-    CHECK_FALSE(name_is_final("Jokesters", "Jokester", 2515));
-    CHECK_FALSE(name_is_final("", "Jokester", 2515));        /* nothing typed */
-    CHECK_FALSE(name_is_final("Jokester", "Jokester", 0));   /* new account */
-    CHECK_FALSE(name_is_final("Relrune", "Jokester", 2515)); /* rejected or server-made */
-}
-
-TEST_CASE("setup screen: race and gender to the template a new character asks for")
-{
-    CHECK(race_template(1, 1) == 3);  /* Templar M */
-    CHECK(race_template(2, 1) == 2);  /* Mercenary M */
-    CHECK(race_template(3, 1) == 4);  /* Harakim M */
-    CHECK(race_template(4, 1) == 13); /* Seyan'Du M (the server refuses it) */
-    CHECK(race_template(1, 2) == 77);
-    CHECK(race_template(2, 2) == 76);
-    CHECK(race_template(3, 2) == 78);
-    CHECK(race_template(7, 1) == 13); /* earned races: as the old dialog did */
-}
-
-TEST_CASE("setup screen: Start leaves the race shown on the screen alone")
-{
-    InTempDir t; /* setup_start saves merc.dat */
-
-    client().login.race = 3; /* Harakim, male */
-    client().login.sex = 1;
-    setup_start();
-    CHECK(client().login.race_template == 4);
-    CHECK(client().login.race == 3);          /* was overwritten with 4 = "Seyan'Du" */
-    setup_start();                            /* Start again after a failed connection */
-    CHECK(client().login.race_template == 4); /* was 13, which the server turns into a Mercenary */
-}
-
-TEST_CASE("setup screen: the race and gender shown for each server template")
-{
-    struct {
-        int temp, race, sex;
-    } cases[] = {
-            {2, 2, 1},   {3, 1, 1},   {4, 3, 1},   {13, 4, 1},  {76, 2, 2},  {77, 1, 2},
-            {78, 3, 2},  {79, 4, 2},                            /* females used to show Mercenary */
-            {544, 5, 1}, {545, 6, 1}, {546, 8, 1}, {547, 7, 1}, /* 546 Sorcerer, 547 Warrior */
-            {549, 5, 2}, {550, 6, 2}, {551, 8, 2}, {552, 7, 2}, {543, 0, 1}, {548, 0, 2}, /* God */
-            {0, 0, 1},   {999, 0, 1},                                                     /* new account, unknown */
-    };
-
-    for (const auto &c : cases) {
-        int r = -1, s = -1;
-
-        INFO("template ", c.temp);
-        client().settings.okey.race = c.temp;
-        translate_okey2race(&r, &s);
-        CHECK(r == c.race);
-        CHECK(s == c.sex);
-    }
-    client().settings.okey.race = 0;
-}
-
-TEST_CASE("setup screen: the character sprite next to the race")
-{
-    CHECK(race_sprite(1, 1) == 2048); /* male Templar, facing the viewer */
-    CHECK(race_sprite(1, 2) == 8192);
-    CHECK(race_sprite(3, 1) == 4096);  /* Harakim */
-    CHECK(race_sprite(7, 1) == 25600); /* Warrior */
-    CHECK(race_sprite(8, 2) == 27648); /* Sorcerer F */
-    CHECK(race_sprite(2, 0) == 5120);  /* no gender chosen yet: male */
-    CHECK(race_sprite(0, 1) == 0);     /* no race (new account, God): nothing */
-    CHECK(race_sprite(9, 1) == 0);
-}
-
-TEST_CASE("setup screen: which races can be chosen")
-{
-    CHECK(race_choosable(1, 0)); /* new character: Templar, Mercenary, Harakim */
-    CHECK(race_choosable(2, 0));
-    CHECK(race_choosable(3, 0));
-    CHECK_FALSE(race_choosable(4, 0)); /* Seyan'Du and the others are earned */
-    CHECK_FALSE(race_choosable(8, 0));
-    CHECK_FALSE(race_choosable(0, 0));
-    CHECK_FALSE(race_choosable(3, 2515)); /* existing character: none */
 }
 
 TEST_CASE("command line: the built-in server and -h/-p/-d")

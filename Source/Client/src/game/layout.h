@@ -13,8 +13,8 @@
 
 /*
  * The interface's panels: where each part of the game screen is drawn and
- * where it takes clicks. Every position in engine.cpp (drawing) and input.cpp
- * (mouse) is relative to its panel's corner, so a layout only sets these.
+ * where it takes clicks. Every position in the drawing and the
+ * mouse code is relative to its panel's corner, so a layout only sets these.
  *
  * layout_modern() docks them around the world for the window's size; the
  * panels' pictures are cut from the original frame picture (sprite 1).

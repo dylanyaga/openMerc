@@ -30,12 +30,6 @@
 #include "app/settings.h"
 #include "game/world_copy.h"
 
-/* what input.cpp calls in the rest of the client */
-void cmd_exit(void)
-{
-    client().logout.request_exit();
-}
-
 namespace {
 
 struct HeldPlatform : NullPlatform {
@@ -91,7 +85,7 @@ struct ClickScene {
     {
         const Layout &l = client().layout;
 
-        *cx = 16 * (x + y) + l.view_x - (TILEX - 34) / 2 * 32 + 32 - 176; /* (eng_display draws the world 176 left) */
+        *cx = 16 * (x + y) + l.view_x - (TILEX - 34) / 2 * 32 + 32 - 176; /* (draw_frame draws the world 176 left) */
         *cy = 8 * (x - y) + l.view_y - 8;
     }
     void click_tile(int x, int y, int state = MS_LB_UP)

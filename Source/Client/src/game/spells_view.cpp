@@ -31,7 +31,7 @@ static void draw_spells(void)
         return;
     }
     for (n = 0; n < MAXSPELL; n++) {
-        active += client().world.pl.spell[n] != 0; /* (the panel's height: engine.cpp, before the frame) */
+        active += client().world.pl.spell[n] != 0;
     }
     per_row = client().layout.panels[UI_SPELLS].w / UI_SPELL_W;
     if (!active) {

@@ -19,7 +19,7 @@
  * video and audio drivers, the graphics from the game folder: FUZZ_GAME, or
  * build/linux). Per input: the world copy (map, pl, look, shop) is cleared,
  * the input becomes one uncompressed tick in tickbuf, client().net.apply_tick() parses it
- * packet by packet (sv_cmd) and runs the world's tick, and eng_display() draws
+ * packet by packet (sv_cmd) and runs the world's tick, and draw_frame() draws
  * the result.
  *
  * An unknown packet byte makes client().net.apply_tick() end the program through
@@ -47,8 +47,6 @@
 #include "platform/socket.h"
 #include "platform/system.h"
 #include "platform/sound.h"
-
-void eng_display(int init);
 
 static jmp_buf back;
 static int exits;
@@ -145,7 +143,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
 
     app().platform->window_create();
     client().settings.load();
-    init_engine();
+    client().world.start();
     if (app().renderer->init(MODEX, MODEY)) {
         fprintf(stderr, "fuzz_packets: render_init failed\n");
         abort();
@@ -182,7 +180,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         return 0; /* client().net.apply_tick() ended the program: an unknown packet */
     }
     if (client().net.apply_tick()) {
-        eng_display(1);
+        draw_frame(1);
     }
     return 0;
 }

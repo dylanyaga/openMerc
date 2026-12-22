@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * The frame loop's counts (engine.cpp engine()): frames drawn and skipped,
+ * The frame loop's counts: frames drawn and skipped,
  * time idle, the percentages shown by the debug keys (main.cpp).
  */
 #ifndef OPENMERC_CLIENT_FRAME_STATS_H

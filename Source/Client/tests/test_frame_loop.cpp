@@ -23,25 +23,41 @@
 #include "game/frame_loop.h"
 #include "Common/legacy_codes.h"
 
-/* what the loop calls in engine.cpp */
-static int drawn, flipped;
-void eng_display(int)
-{
-    drawn++;
-}
-void eng_flip(unsigned int)
-{
-    flipped++;
-}
-
 namespace {
 
-/* a platform whose clock is the test's */
+/* a platform whose clock is the test's: it stands still but for the waiting */
 struct ClockPlatform : NullPlatform {
     unsigned int now = 0;
+    void sleep(int ms) override
+    {
+        now += (unsigned)ms;
+    }
     unsigned int ticks_ms(void) override
     {
         return now;
+    }
+};
+
+/* counts the frames begun and shown; nothing is drawn (the window is not visible) */
+struct CountRenderer : NullRenderer {
+    int drawn = 0, flipped = 0;
+    Renderer *old = app().renderer;
+    CountRenderer()
+    {
+        app().renderer = this;
+    }
+    ~CountRenderer() override
+    {
+        app().renderer = old;
+    }
+    int isvisible(void) override
+    {
+        drawn++;
+        return 0;
+    }
+    void flip(void) override
+    {
+        flipped++;
     }
 };
 
@@ -49,6 +65,7 @@ struct ClockPlatform : NullPlatform {
 struct LoopScene {
     ClockPlatform clock;
     Platform *old = app().platform;
+    CountRenderer shows;
     WithSocket net;
     WithSound sound;
     FrameLoop loop;
@@ -65,7 +82,6 @@ struct LoopScene {
         client().settings.pdata.changed = 0;
         client().net.t_size = 0;
         app().quit = 0;
-        drawn = flipped = 0;
     }
     ~LoopScene()
     {
@@ -104,17 +120,19 @@ TEST_CASE("frame loop: a frame is drawn while the clock is ahead, skipped when i
     s.loop.t = 100;
     s.clock.now = 50; /* time to spare */
     s.loop.draw();
-    CHECK(drawn == 1);
-    CHECK(flipped == 1);
+    CHECK(s.shows.drawn == 1);
+    CHECK(s.shows.flipped == 1);
+    CHECK(s.clock.now == 100); /* shown when its time had come */
+    CHECK(client().frames.idle == 50);
     s.clock.now = 200; /* behind */
     for (int i = 0; i < 101; i++) {
         s.loop.draw();
     }
-    CHECK(drawn == 1);
+    CHECK(s.shows.drawn == 1);
     CHECK(s.loop.skip == 101);
     CHECK(s.loop.skipinrow == 101);
     s.loop.draw(); /* more than 100 in a row: draw anyway */
-    CHECK(drawn == 2);
+    CHECK(s.shows.drawn == 2);
     CHECK(s.loop.skipinrow == 0);
 }
 

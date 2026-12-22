@@ -89,15 +89,20 @@ bool Connection::recv_message(merc_Envelope &message)
     return envelope_decode(buf + ENVELOPE_HEADER, size - ENVELOPE_HEADER, message);
 }
 
+/* what the setup screen shows of the login */
+static void status_text(const char *text)
+{
+    app().setup_screen.set_status(text);
+}
+
 int Connection::login_message(const merc_Envelope &message)
 {
     char xbuf[128];
 
     if (message.which_body == merc_Envelope_challenge_tag) { // answer challenges at once
-        setup_status("STATUS: Login Part I");
+        status_text("STATUS: Login Part I");
 
-        strncpy(client().net.mod, message.body.challenge.motd, sizeof(client().net.mod) - 1);
-        setup_motd(client().net.mod);
+        app().setup_screen.set_motd(message.body.challenge.motd);
 
         merc_Envelope answer = merc_Envelope_init_zero;
         answer.which_body = merc_Envelope_challenge_answer_tag;
@@ -120,48 +125,52 @@ int Connection::login_message(const merc_Envelope &message)
         client().net.save_unique();
     }
 
-    if (sent_value(result.status) == merc_LoginResult_Status_STATUS_NEW_CHARACTER ||
-        sent_value(result.status) == merc_LoginResult_Status_STATUS_OK) {
-        /* where the server is in its 20-tick cycle (the column of the speed table); the first tick
-           frame moves it on by one before it is used */
-        client().world.ctick = result.tick_cycle > 19 ? 19 : (int)(result.tick_cycle + 19) % 20;
-        client().world.zones.clear(); /* the server tells every zone again */
-    }
-
     switch (sent_value(result.status)) {
-    case merc_LoginResult_Status_STATUS_NEW_CHARACTER: // answer newplayer at once
-        setup_status("STATUS: Login as New Player OK");
-        client().settings.okey.usnr = result.cn;
-        client().settings.okey.pass1 = result.pass1;
-        client().settings.okey.pass2 = result.pass2;
-        client().net.ser_ver = (int)result.server_version;
-        client().settings.save();
+    case merc_LoginResult_Status_STATUS_NEW_CHARACTER:
+        status_text("STATUS: Login as New Player OK");
+        accepted = result;
         return 1;
     case merc_LoginResult_Status_STATUS_OK:
-        client().net.ser_ver = (int)result.server_version;
-        setup_status("STATUS: Login OK");
+        status_text("STATUS: Login OK");
+        accepted = result;
         return 1;
     case merc_LoginResult_Status_STATUS_REFUSED: {
         const char *reason = exit_reason((unsigned)sent_value(result.exit_reason));
 
         snprintf(xbuf, sizeof(xbuf), "STATUS: Server demands exit:\n%s", reason ? reason : "unknown reason");
-        setup_status(xbuf);
+        status_text(xbuf);
         return -1;
     }
     case merc_LoginResult_Status_STATUS_QUEUED:
         client().net.capcnt++;
         snprintf(xbuf, sizeof(xbuf), "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d",
                  (int)result.queue_place, (int)result.queue_priority, client().net.capcnt);
-        setup_status(xbuf);
+        status_text(xbuf);
         return 0;
     default:
         return 0;
     }
 }
 
-void Connection::give_up(const char *status_text)
+void Connection::begin_game(void)
 {
-    setup_status(status_text);
+    key &okey = client().settings.okey;
+
+    if (sent_value(accepted.status) == merc_LoginResult_Status_STATUS_NEW_CHARACTER) { /* the key to it, for good */
+        okey.usnr = accepted.cn;
+        okey.pass1 = accepted.pass1;
+        okey.pass2 = accepted.pass2;
+        client().settings.save();
+    }
+    ser_ver = (int)accepted.server_version;
+    /* where the server is in the speed table's cycle; the first tick moves it on by one before it is used */
+    client().world.ctick = accepted.tick_cycle > 19 ? 19 : (int)(accepted.tick_cycle + 19) % 20;
+    client().world.zones.clear(); /* the server tells every zone again */
+}
+
+void Connection::give_up(const char *why)
+{
+    status_text(why);
     app().socket->close();
     status = 0;
 }
@@ -178,7 +187,7 @@ void Connection::connect_thread(void *unused)
     client().net.closed = false;
 
     if (!client().net.net_ready) {
-        setup_status("STATUS: Windows Sockets");
+        status_text("STATUS: Windows Sockets");
         if (app().socket->init()) {
             client().net.give_up("STATUS: ERROR: Could not init Windows Sockets");
             return;
@@ -186,7 +195,14 @@ void Connection::connect_thread(void *unused)
         client().net.net_ready = true;
     }
 
-    setup_status("STATUS: Initialising socket");
+    inflateEnd(&client().net.zs); /* (of an attempt before this one) */
+    client().net.zs = {};
+    if (inflateInit(&client().net.zs)) {
+        client().net.give_up("STATUS: ERROR: Compressor failure.");
+        return;
+    }
+
+    status_text("STATUS: Initialising socket");
 
     if (isdigit(app().server.host[0])) {
         if (app().socket->parse_ip(app().server.host, &haddr)) {
@@ -194,14 +210,14 @@ void Connection::connect_thread(void *unused)
             return;
         }
     } else {
-        setup_status("STATUS: Getting server address");
+        status_text("STATUS: Getting server address");
         if (app().socket->lookup(app().server.host, &haddr)) {
             client().net.give_up("STATUS: ERROR: Server unknown");
             return;
         }
     }
 
-    setup_status("STATUS: Connecting to server");
+    status_text("STATUS: Connecting to server");
     if (app().socket->connect(haddr, app().server.port)) {
         client().net.give_up("STATUS: ERROR: Could not establish connection");
         return;
@@ -222,12 +238,12 @@ void Connection::connect_thread(void *unused)
     hello.body.hello.unique_id =
             (uint64_t)(unsigned int)client().net.unique1 | (uint64_t)(unsigned int)client().net.unique2 << 32;
 
-    setup_status("STATUS: Sending Login Info");
+    status_text("STATUS: Sending Login Info");
     if (!client().net.send_message(hello)) {
         client().net.give_up("STATUS: ERROR: Server closed connection (1).");
         return;
     }
-    setup_status("STATUS: Waiting for reply");
+    status_text("STATUS: Waiting for reply");
 
     do {
         merc_Envelope message;
@@ -248,17 +264,7 @@ void Connection::connect_thread(void *unused)
 
     app().socket->set_nonblocking();
 
-    client().net.zs.zalloc = Z_NULL;
-    client().net.zs.zfree = Z_NULL;
-    client().net.zs.opaque = Z_NULL;
-    if (inflateInit(&client().net.zs)) {
-        client().net.give_up("STATUS: ERROR: Compressor failure.");
-        return;
-    }
-
-    setup_close();
-
-    return;
+    app().setup_screen.set_logged_in();
 }
 
 // ---------------------------------

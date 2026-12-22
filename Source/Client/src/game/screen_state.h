@@ -12,8 +12,8 @@
  **************************************************************************/
 
 /*
- * The game screen's own state between frames (engine.cpp draws it,
- * input.cpp changes it): the lists' scroll positions and the skill list's
+ * The game screen's own state between frames (the views draw it,
+ * the mouse and the keys change it): the lists' scroll positions and the skill list's
  * order, the attribute and skill points being raised, the worn slots a
  * two-handed weapon blocks, the look the player asked for, the tile under
  * the mouse and the world's drawing offset.

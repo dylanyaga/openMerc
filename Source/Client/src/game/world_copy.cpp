@@ -11,6 +11,8 @@
 
  **************************************************************************/
 #include "core/compat.h"
+#include <stdlib.h>
+#include "core/common.h"
 #include "game/world_copy.h"
 
 void WorldCopy::tick(void)
@@ -24,4 +26,12 @@ void WorldCopy::tick(void)
         layer->update(map, zones);
     }
     snow_depth.update(map, snowcover);
+}
+
+void WorldCopy::start(void)
+{
+    map = (struct cmap *)calloc(TILEX * TILEY, sizeof(struct cmap));
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        map[n].ba_sprite = SPR_EMPTY;
+    }
 }

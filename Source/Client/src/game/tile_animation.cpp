@@ -12,9 +12,9 @@
  **************************************************************************/
 
 /*
- * What each tile of the client's map shows (was engine.cpp): the sprite of its
+ * What each tile of the client's map shows: the sprite of its
  * item and its character from their state (status, speed, the tick), and the
- * offsets of the animation step. No drawing here: eng_display reads the
+ * offsets of the animation step. No drawing here: the draw list reads the
  * results (back, obj1, obj2, obj_xoff...) from the tiles.
  */
 #include "core/compat.h"

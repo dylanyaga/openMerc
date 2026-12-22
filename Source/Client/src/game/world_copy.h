@@ -14,7 +14,7 @@
 /*
  * The client's copy of the world: what the server has told it, kept for
  * drawing and for the commands it sends. server_packets.cpp's
- * message handlers write it, engine.cpp ticks the map between server ticks.
+ * message handlers write it, tick() moves it on with each of the server's ticks.
  */
 #ifndef OPENMERC_CLIENT_WORLD_COPY_H
 #define OPENMERC_CLIENT_WORLD_COPY_H
@@ -33,7 +33,7 @@
 inline constexpr color_t XMAP_PLAYER = 0xFFFFFF;
 
 struct WorldCopy {
-    ClientMap map;                   /* TILEX * TILEY tiles around the player (eng_init_map) */
+    ClientMap map;                   /* TILEX * TILEY tiles around the player (start()) */
     ZoneWeather zones;               /* the effects over each weather zone (ZoneWeather messages) */
     WeatherLayer puddles{ZE_WET, 2}; /* how wet the ground is over each tile (puddles) */
     struct Wind {
@@ -62,10 +62,11 @@ struct WorldCopy {
     int ctick = 0;  /* the server's tick within its second, 0..19 (the speed table's tick) */
     int load = 0;   /* the server's load in percent (the Status message) */
 
-    /* the map seen so far, for the minimap (engine.cpp eng_display) */
+    /* the map seen so far, for the minimap */
     color_t xmap[1024 * 1024] = {}; /* the minimap: a colour per tile, 0 = unknown */
-    int xm_flag = 1;                /* xmap is cleared at the first frame */
 
+    /* an empty map, before the first message */
+    void start(void);
     /* one of the server's ticks has been applied: the animations and the weather go on by one */
     void tick(void);
 };

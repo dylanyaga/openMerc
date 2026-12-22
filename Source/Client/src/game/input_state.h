@@ -13,7 +13,7 @@
 
 /*
  * What the mouse is over and what the player has picked (main.cpp,
- * input.cpp; engine.cpp draws it): the mouse on the canvas, the cursor's
+ * input.cpp): the mouse on the canvas, the cursor's
  * kind, the highlighted part of a panel, the selected character, the last
  * skill right-clicked and the autowalk direction.
  */

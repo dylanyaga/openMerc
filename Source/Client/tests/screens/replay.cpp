@@ -88,7 +88,6 @@
 #include "app/app.h"
 #include "Common/legacy_codes.h"
 
-void eng_display(int init);
 void game_mouse(int x, int y, int state);
 void game_char(int c);
 void game_key_down(int vk);
@@ -1027,7 +1026,7 @@ int game_main(char *cmdline)
 
     app().platform->window_create();
     client().settings.load();
-    init_engine();
+    client().world.start();
     if (app().renderer->init(MODEX, MODEY)) {
         fprintf(stderr, "replay: render_init failed\n");
         return 1;
@@ -1049,7 +1048,7 @@ int game_main(char *cmdline)
         watch_open(2, setup_fp, getenv("REPLAY_SETUP"), "REPLAY_REF_SETUP");
         in_setup = 1;
         snprintf(frame_label, sizeof(frame_label), "s0");
-        options();
+        app().setup_screen.run();
         in_setup = 0;
         if (setup_fp) {
             watch_close(setup_fp);
@@ -1114,7 +1113,7 @@ int game_main(char *cmdline)
             idle++;
         }
         play_input(&game_script, nr);
-        eng_display(init);
+        draw_frame(init);
         const bool pick = frames && (getenv("REPLAY_PICK") ? picked(getenv("REPLAY_PICK"), nr) : nr % each == 0);
 
         if (use_gpu) {

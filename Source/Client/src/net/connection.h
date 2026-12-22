@@ -33,7 +33,6 @@ struct Connection {
     int ser_ver = 0;              /* the server's version (LoginResult) */
     int unique1 = 0, unique2 = 0; /* the machine ID (Hello, LoginResult) */
     int capcnt = 0;               /* queued answers this login */
-    char mod[256] = {};           /* the message of the day (up to 120 characters) */
 
     z_stream zs = {};                            /* the session's compressed stream */
     unsigned char tickbuf[TSIZE] = {};           /* received bytes */
@@ -56,6 +55,11 @@ struct Connection {
     int login_message(const merc_Envelope &message);
     bool send_message(const merc_Envelope &message);
     bool recv_message(merc_Envelope &message);
+
+    /* the login has succeeded: what the server told with it becomes the game's (on the main thread; the login's only
+       talks to the server and the setup screen) */
+    merc_LoginResult accepted = merc_LoginResult_init_zero;
+    void begin_game(void);
 
     /* the game: send puts one 16-byte packet on the wire; receive reads what the server has
        sent and counts the ticks complete in tickbuf; apply_tick inflates one and applies its

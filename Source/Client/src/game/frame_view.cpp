@@ -1,0 +1,117 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+/*
+ * One frame of the game: the world, the windows over it, what opens over
+ * those, and the thing in the player's hand at the mouse; and showing it when
+ * its time has come.
+ */
+#include "core/compat.h"
+#include "platform/platform.h"
+#include "gfx/render.h"
+#include "gfx/smooth.h"
+#include "core/common.h"
+#include "core/client.h"
+#include "game/draw_list.h"
+#include "game/layout.h"
+#include "game/mouse.h"
+#include "game/panel.h"
+#include "game/panel_draw.h"
+#include "app/app.h"
+#include "app/client_root.h"
+
+/* what the frame shows is brought up to date: what lies under the mouse, the skill list's length */
+static void before_the_picture(bool playing)
+{
+    int spells;
+    const int learned = client().stats.learned(&spells);
+
+    mouse(client().input.mx, client().input.my, MS_MOVE);
+    app().platform->set_cursor(client().input.cursor_type);
+    client().item_tip.hover(playing ? tip_target() : TipTarget(), app().platform->ticks_ms());
+
+    ui_fit_skills(learned, spells);
+    scroll_skills(0); /* within the list, if it has become shorter */
+    if (playing && client().world.show_shop) {
+        client().world.show_look = 0;
+    }
+}
+
+static void draw_world(bool playing)
+{
+    ScreenState &screen = client().screen;
+    const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
+
+    if (playing) {
+        if (client().settings.do_shadow) {
+            app().renderer->shadow_clear();
+        }
+        screen.xoff = -me.obj_xoff - 176; /* the world moves under the player, who stays in the middle */
+        screen.yoff = -me.obj_yoff;
+    }
+    gather_world(screen.draw_list, playing, renderer_clips_view());
+    if (playing && screen.interp_f < 1.0f) {
+        client().interp.apply(screen.draw_list, screen.interp_f);
+    }
+    submit_draw_list(screen.draw_list, *app().renderer);
+    apply_map_colours(screen.draw_list, *app().renderer);
+    if (!screen.draw_list.selected_visible) { /* gone from sight */
+        client().input.selected_char = 0;
+    }
+    if (playing && me.x < 1024 && me.y < 1024) { /* (the tile's position comes with the Origin message) */
+        client().world.xmap[me.y + me.x * 1024] = XMAP_PLAYER;
+    }
+}
+
+/* the thing the player holds, lit where a click would do something with it */
+static void draw_hand(void)
+{
+    const InputState &in = client().input;
+    const bool lit = in.cursor_type == CT_DROP || in.cursor_type == CT_SWAP || in.cursor_type == CT_USE;
+
+    if (client().world.pl.citem) {
+        app().renderer->copyspritex(client().world.pl.citem, in.mouse_x - 16, in.mouse_y - 16, lit ? 16 : 0);
+    }
+}
+
+void draw_frame(bool playing)
+{
+    if (!app().renderer->isvisible()) {
+        return;
+    }
+    before_the_picture(playing);
+    ui_draw_background(); /* the stone the world lies on, round the diamond of its tiles */
+    draw_world(playing);
+    draw_panels(playing);
+    if (playing) {
+        draw_overlays();
+        draw_item_tip();
+        draw_hand();
+    }
+}
+
+void show_frame(unsigned int at)
+{
+    const int early = (int)(at - app().platform->ticks_ms());
+
+    if (early > 0) {
+        client().frames.idle += early;
+    }
+    do {
+        if (!app().platform->pump_events()) {
+            app().platform->sleep(1);
+        }
+    } while (at > app().platform->ticks_ms());
+
+    app().renderer->flip();
+    client().frames.frame++;
+}

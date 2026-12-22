@@ -233,7 +233,7 @@ static void log_frame(void)
 }
 
 /* the character panel: its title, the frame's two equipment columns on
-   either side, stone between them (portrait, names, bars: engine.cpp), the
+   either side, stone between them (portrait, names, bars: character_view.cpp), the
    vitals and the values side by side below */
 static void character_frame(void)
 {

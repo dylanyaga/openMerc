@@ -1194,7 +1194,7 @@ TEST_CASE("skills: a click on the drawn arrows scrolls the list, to its ends and
     const int x = p.x + 207 + client().layout.stat_wide + client().layout.stat_base + 5;
     const int last = ScrollScene::skills - ScrollScene::rows;
     /* the window and its bar grow as the spell rows come into view: they are fitted before every click, as every
-       frame does (eng_display) */
+       frame does (draw_frame) */
     auto top = [&] {
         ui_fit_skills(ScrollScene::skills, 10);
         return p.y + ui_row_top(8) - 2;

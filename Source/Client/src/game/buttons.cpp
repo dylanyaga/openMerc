@@ -74,7 +74,7 @@ static void cmd_names(int)
 static void cmd_exit_game(int)
 {
     client().input.xmove = 0;
-    cmd_exit();
+    client().logout.request_exit();
 }
 
 void scroll_backpack(int rows)

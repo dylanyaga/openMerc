@@ -43,21 +43,15 @@
 
 int sv_cmd(unsigned char *buf);
 
-/* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
-
-/* what protocol.cpp calls; nothing here is about drawing or the network */
-static char last_motd[256];
-void setup_motd(const char *text)
+/* what the setup screen shows of the login */
+static std::string last_motd()
 {
-    snprintf(last_motd, sizeof(last_motd), "%s", text);
+    return app().setup_screen.motd();
 }
-static char last_status[256];
-void setup_status(const char *text)
+static std::string last_status()
 {
-    snprintf(last_status, sizeof(last_status), "%s", text);
+    return app().setup_screen.status();
 }
-void setup_close(void)
-{}
 
 /* the sounds asked for since the last call, and the lines the chat has got: "<font> <text>" each, oldest first */
 static std::string sounds;
@@ -228,14 +222,14 @@ TEST_CASE("protocol: a refusal at login with an unknown reason says so")
     for (unsigned reason : bad) {
         merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
         e.body.login_result.exit_reason = (merc_LoginResult_ExitReason)reason;
-        last_status[0] = 0;
+        app().setup_screen.set_status("");
         CHECK(client().net.login_message(e) == -1);
-        CHECK(std::string(last_status) == "STATUS: Server demands exit:\nunknown reason");
+        CHECK(last_status() == "STATUS: Server demands exit:\nunknown reason");
     }
     merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
     e.body.login_result.exit_reason = merc_LoginResult_ExitReason_EXIT_SHUTDOWN;
     CHECK(client().net.login_message(e) == -1);
-    CHECK(std::string(last_status) == "STATUS: Server demands exit:\nServer is being shutdown.");
+    CHECK(last_status() == "STATUS: Server demands exit:\nServer is being shutdown.");
 }
 
 TEST_CASE("protocol: a refusal while playing ends the game with its reason")
@@ -269,7 +263,7 @@ TEST_CASE("protocol: login, a Challenge is answered and shows the message of the
     TestSystem sys;
     CHECK(client().net.login_message(e) == 0);
 
-    CHECK(strlen(last_motd) == 120);
+    CHECK(last_motd() == std::string(120, 'a'));
     REQUIRE(net.everything.size() > ENVELOPE_HEADER);
     CHECK((unsigned char)net.everything[0] == CL_PROTO);
     merc_Envelope answer;
@@ -293,7 +287,12 @@ TEST_CASE("protocol: login, a new character and an old one end the login")
     e.body.login_result.pass1 = 0xdeadbeef;
     e.body.login_result.pass2 = 0xcafef00d;
     e.body.login_result.server_version = 0x020e07;
+    client().settings.okey = key{};
+    client().world.zones.set(3, {}, true);
     CHECK(client().net.login_message(e) == 1);
+    CHECK(client().settings.okey.usnr == 0); /* the login's thread leaves the game's state alone */
+    client().net.begin_game();
+    CHECK(client().world.zones.size() == 0); /* the server tells every zone again */
     CHECK(client().settings.okey.usnr == 1234);
     CHECK(client().settings.okey.pass1 == 0xdeadbeef);
     CHECK(client().settings.okey.pass2 == 0xcafef00d);
@@ -303,7 +302,9 @@ TEST_CASE("protocol: login, a new character and an old one end the login")
     merc_Envelope ok = result(merc_LoginResult_Status_STATUS_OK);
     ok.body.login_result.server_version = 0x020e08;
     CHECK(client().net.login_message(ok) == 1);
+    client().net.begin_game();
     CHECK(client().net.ser_ver == 0x020e08);
+    CHECK(client().settings.okey.usnr == 1234); /* an old character keeps its key */
 }
 
 TEST_CASE("protocol: login, the machine ID the server assigns is kept once")
@@ -358,7 +359,7 @@ TEST_CASE("protocol: login, a full server shows the queue place, any numbers fit
         CHECK(client().net.login_message(e) == 0);
         char want[64];
         snprintf(want, sizeof(want), "Your place in queue: %d. Priority: %d.", (int)q[0], (int)q[1]);
-        CHECK(std::string(last_status).find(want) != std::string::npos);
+        CHECK(last_status().find(want) != std::string::npos);
     }
 }
 
@@ -406,7 +407,7 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     REQUIRE(envelope_decode(p + size + ENVELOPE_HEADER, have - size - ENVELOPE_HEADER, answer));
     CHECK(answer.body.challenge_answer.answer == xcrypt(777));
     CHECK(client().net.status == 1);
-    CHECK(std::string(last_motd) == "Live long!");
+    CHECK(last_motd() == "Live long!");
 
     /* no old character: a new one is asked for */
     client().net = Connection{};
@@ -426,7 +427,7 @@ TEST_CASE("protocol: login, connect_thread sends one Hello and follows the serve
     net.inbound_at = 0;
     Connection::connect_thread(nullptr);
     CHECK(client().net.status == 0);
-    CHECK(std::string(last_status).find("ERROR") != std::string::npos);
+    CHECK(last_status().find("ERROR") != std::string::npos);
 }
 
 namespace {
@@ -1039,6 +1040,7 @@ TEST_CASE("protocol: the login result's tick cycle stays inside the speed table'
         merc_Envelope e = result(merc_LoginResult_Status_STATUS_OK);
         e.body.login_result.tick_cycle = (unsigned)c[0];
         CHECK(client().net.login_message(e) == 1);
+        client().net.begin_game();
         CHECK(client().world.ctick == c[1]);
     }
 }
@@ -1433,7 +1435,7 @@ TEST_CASE("connection: a login that fails closes its socket and lets Start be pr
     client().net = Connection{};
     net.reached = false;
     Connection::connect_thread(nullptr);
-    CHECK(std::string(last_status) == "STATUS: ERROR: Could not establish connection");
+    CHECK(last_status() == "STATUS: ERROR: Could not establish connection");
     CHECK(net.close_count == 1);
     CHECK(net.everything == ""); /* no Hello to nobody */
     CHECK(client().net.status == 0);
@@ -1441,7 +1443,7 @@ TEST_CASE("connection: a login that fails closes its socket and lets Start be pr
     net.reached = true; /* the server is there now but closes before it answers */
     net.closes = true;
     Connection::connect_thread(nullptr);
-    CHECK(std::string(last_status) == "STATUS: ERROR: Server closed connection (2).");
+    CHECK(last_status() == "STATUS: ERROR: Server closed connection (2).");
     CHECK(net.close_count == 2);
     CHECK(client().net.status == 0);
 }

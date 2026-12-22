@@ -24,7 +24,7 @@
 
 class ClientMap {
   public:
-    ClientMap &operator=(struct cmap *tiles_) /* the storage (eng_init_map); tests point it at their own */
+    ClientMap &operator=(struct cmap *tiles_) /* the storage (WorldCopy::start); tests point it at their own */
     {
         tiles = tiles_;
         return *this;

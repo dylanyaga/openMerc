@@ -193,7 +193,7 @@ void FrameLoop::draw(void)
             client().screen.subframe = true;
             while ((now = app().platform->ticks_ms()) + 2 < t) {
                 client().screen.interp_f = now > start ? (float)(now - start) / (float)tick_ms : 0.0f;
-                eng_display(init);
+                draw_frame(init);
                 renderer_show();
                 while (app().platform->pump_events()) { /* all of them: the mouse reports faster than frames */
                 }
@@ -201,8 +201,8 @@ void FrameLoop::draw(void)
             client().screen.subframe = false;
             client().screen.interp_f = 1.0f;
         }
-        eng_display(init);
-        eng_flip(t);
+        draw_frame(init);
+        show_frame(t);
         skipinrow = 0;
     } else {
         skip++;

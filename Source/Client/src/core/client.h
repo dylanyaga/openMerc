@@ -25,7 +25,7 @@
      1024) /* sprite numbers 0..65535: what a tile or an item can hold (the numbers 34768 and up are kept for new sprites) */
 
 /* the classic interface's size (the frame sprite 1 and every position in
-   engine.cpp/input.cpp); the canvas is MAXX x MAXY (render.h) */
+   the game's first layout); the canvas is MAXX x MAXY (render.h) */
 #define MODEX 800
 #define MODEY 600
 
@@ -62,14 +62,10 @@ struct pdata {
 
 void mouse(int x, int y, int state);
 
-void options(void);
-
-void eng_display(int init);    /* draw the world and the panels (engine.cpp) */
-void eng_flip(unsigned int t); /* wait for time t, show the frame (engine.cpp) */
-void init_engine(void);
+void draw_frame(bool playing);    /* the world and the windows; not playing: before the first tick, and after the end */
+void show_frame(unsigned int at); /* waits for that time, then shows what was drawn (frame_view.cpp) */
 
 void button_command(int nr);
-void cmd_exit(void);
 
 struct key {
     unsigned int usnr;

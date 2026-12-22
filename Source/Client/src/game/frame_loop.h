@@ -12,10 +12,10 @@
  **************************************************************************/
 
 /*
- * The client's frame loop (was engine() in engine.cpp): one frame = the named
+ * The client's frame loop: one frame = the named
  * steps below in this order. Everything but `draw` is logic: timers, the
  * commands that are due, the packets received and applied to the world copy.
- * `draw` is the only step that touches the renderer (eng_display, eng_flip),
+ * `draw` is the only step that touches the renderer (draw_frame, show_frame),
  * so a second renderer changes that step alone. The counters are members, so a
  * test can run single frames on a fake clock (tests/test_frame_loop.cpp).
  */

@@ -19,8 +19,8 @@
 #ifndef OPENMERC_CLIENT_APP_H
 #define OPENMERC_CLIENT_APP_H
 
-#include "app/setup_state.h"
 #include "app/screen.h"
+#include "app/setup_screen.h"
 
 /* the server to connect to: built in (make SERVER=host[:port], set by the
    constructor in cmdline.cpp, the one file the Makefile passes it to),
@@ -53,7 +53,6 @@ class App {
     Renderer *renderer = nullptr;          /* what the game draws through */
     Renderer *fallback_renderer = nullptr; /* used when the GPU renderer cannot start (software) */
 
-    SetupState setup; /* the setup screen's own state */
     SetupScreen setup_screen;
     GameScreen game_screen;
 

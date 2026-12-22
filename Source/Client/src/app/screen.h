@@ -30,18 +30,7 @@ class Screen {
     virtual void close_request(void) = 0;            /* the window's close button */
 };
 
-/* the account, options and Start/Quit screen (setup_screen.cpp) */
-class SetupScreen final : public Screen {
-  public:
-    void key_down(int vk) override;
-    void character(int c) override;
-    void mouse(int x, int y, int state) override;
-    void wheel(int) override
-    {}
-    void close_request(void) override;
-};
-
-/* the game itself: the panels, the chat line, the keys (main.cpp) */
+/* the game itself: the panels, the chat line, the keys (game/game_screen.cpp) */
 class GameScreen final : public Screen {
   public:
     void key_down(int vk) override;

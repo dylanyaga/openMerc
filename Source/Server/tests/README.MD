@@ -55,6 +55,10 @@ values, a zone, where a character stands):
 - Player `#` commands are tested by typing them: `tests/command_speaker.h`
   (`Speaker`: a player on the blank world who `say`s a line and returns what he
   was told) and `test_commands_*.cpp`.
+- What a playing client asks for is tested by sending its messages:
+  `tests/client_player.h` (`ClientPlayer`: a player whose connection is in the
+  game; `send(ask_move(x, y))` returns what he was told, `answers()` every
+  message he was sent) and `test_client_commands.cpp`.
 - Skills and spells are tested by using them: `tests/spellcaster.h`
   (`SpellWorld`: the blank world lit and able to make spell items; `Mage`: a
   player who `cast`s with the focus roll the test chose, `next_roll`; the

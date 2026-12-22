@@ -3,7 +3,6 @@ characterize: Grolmy decides to flee, stun, help, or walk between home and the e
 characterize: NPC chat, every row of the keyword table
 characterize: NPC chat, the special answers
 characterize: carried items wearing out, ice melting
-characterize: client commands
 characterize: logging in
 characterize: spider webs and green balls bring their guards back
 characterize: the effects' tick

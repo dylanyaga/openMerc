@@ -31,10 +31,6 @@ tests/test_characterize_edges.cpp pick 2
 tests/test_characterize_effects.cpp digest 1
 tests/test_characterize_effects.cpp world 1
 tests/test_characterize_effects.cpp pick 1
-tests/test_characterize_item_kinds.cpp digest 10
-tests/test_characterize_item_kinds.cpp world 1
-tests/test_characterize_item_kinds.cpp player 1
-tests/test_characterize_item_kinds.cpp pick 4
 tests/test_characterize_item_use.cpp digest 1
 tests/test_characterize_item_use.cpp world 1
 tests/test_characterize_item_use.cpp player 1

@@ -14,18 +14,9 @@ characterize: NPC chat, every row of the keyword table
 characterize: NPC chat, the special answers
 characterize: carried items wearing out, ice melting
 characterize: client commands
-characterize: item kinds' step: part 1
-characterize: item kinds' step: part 2
-characterize: item kinds' use: drivers 1-7
-characterize: item kinds' use: drivers 15-30
-characterize: item kinds' use: drivers 31-45
-characterize: item kinds' use: drivers 46-60
-characterize: item kinds' use: drivers 61-120
-characterize: item kinds' use: drivers 8-14
 characterize: logging in
 characterize: spider webs and green balls bring their guards back
 characterize: the effects' tick
-characterize: the items' tick
 characterize: the tick's upkeep: lag, old bodies, counters
 characterize: using an item
 characterize: using skills and spells

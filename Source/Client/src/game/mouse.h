@@ -32,8 +32,12 @@ struct MenuButton {
 };
 #define UI_MENU_WINDOW_NR 28 /* the Menu's window buttons are 28..34: 28 + the window's number */
 int menu_button_count(void);
-const MenuButton &menu_button(int i);       /* the i-th button drawn in the Menu */
-int mouse_hotkeys(int x, int y, int state); /* the twelve user buttons (buttons.cpp) */
+const MenuButton &menu_button(int i);               /* the i-th button drawn in the Menu */
+int mouse_hotkeys(int x, int y, int state);         /* the twelve user buttons (buttons.cpp) */
+int mouse_backpack_arrows(int x, int y, int state); /* the backpack's scroll arrows (buttons.cpp) */
+int mouse_skill_arrows(int x, int y, int state);    /* the skill list's scroll arrows (buttons.cpp) */
+void scroll_backpack(int rows);                     /* the backpack by so many rows (down > 0), within its slots */
+void scroll_skills(int rows);                       /* the skill list by so many rows (down > 0), within the list */
 int mouse_menu(int x, int y, int state);    /* the Menu: window buttons, speed and option buttons (buttons.cpp) */
 int mouse_stats(int x, int y, int state);   /* the attributes and skills (stats.cpp) */
 void mouse_mapbox(int x, int y, int state); /* the world (world_mouse.cpp) */

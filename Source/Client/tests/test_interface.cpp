@@ -1112,7 +1112,7 @@ TEST_CASE("commands: the world actions go out as framed messages")
     CHECK(std::string(e.body.say.text) == "Hello, there!");
 }
 
-TEST_CASE("buttons: the toggles, the user buttons and the scroll arrows")
+TEST_CASE("buttons: the toggles and the user buttons")
 {
     PurseScene s(0);
     auto &pd = client().settings.pdata;
@@ -1152,32 +1152,97 @@ TEST_CASE("buttons: the toggles, the user buttons and the scroll arrows")
     button_help(18);
     CHECK(int(pd.xbutton[2].skill_nr) == -1);
     CHECK(std::string(pd.xbutton[2].name) == "-");
-    /* the arrows */
-    client().layout.inv_cols = 8;
-    client().layout.inv_rows = 3;
-    client().screen.inv_pos = 8;
-    button_command(12);
-    CHECK(client().screen.inv_pos == 0);
-    button_command(12);
-    CHECK(client().screen.inv_pos == 0);
-    button_command(13);
-    CHECK(client().screen.inv_pos == 8);
-    client().screen.inv_pos = UI_INV_SLOTS - 24;
-    button_command(13);
-    CHECK(client().screen.inv_pos == UI_INV_SLOTS - 24);
-    client().layout.skill_count = 10;
-    client().layout.skill_rows = 5;
-    client().screen.skill_pos = 4;
-    button_command(14);
+}
+
+namespace {
+
+/* the windows at 1920 x 1080 with a skill list and a backpack too long for theirs, clicked through mouse() */
+struct ScrollScene {
+    PurseScene s{0};
+    static constexpr int skills = 30, rows = 8;
+    ScrollScene()
+    {
+        static cmap tiles[TILEX * TILEY];
+        Layout &l = client().layout;
+
+        client().world.map = tiles;
+        client().input = InputState{};
+        client().screen = ScreenState{};
+        app().init_done = 1;
+        l.skill_cap = rows;
+        l.windows[W_STATS].sized = l.windows[W_BACKPACK].sized = true;
+        ui_fit_skills(skills, 10);
+        l.inv_cols = 8;
+        l.inv_rows = 2;
+        ui_place_window(W_BACKPACK);
+    }
+    void click(int x, int y, int state = MS_LB_UP)
+    {
+        mouse(x, y, state);
+    }
+};
+
+} // namespace
+
+TEST_CASE("skills: a click on the drawn arrows scrolls the list, to its ends and no further")
+{
+    ScrollScene t;
+    const ui_rect p = client().layout.panels[UI_STATS];
+    /* the bar as stats_frame draws it: 15 wide at the tables' right end, an arrow button at each end */
+    const int x = p.x + 207 + client().layout.stat_wide + client().layout.stat_base + 5;
+    const int last = ScrollScene::skills - ScrollScene::rows;
+    /* the window and its bar grow as the spell rows come into view: they are fitted before every click, as every
+       frame does (eng_display) */
+    auto top = [&] {
+        ui_fit_skills(ScrollScene::skills, 10);
+        return p.y + ui_row_top(8) - 2;
+    };
+    auto up = [&] {
+        t.click(x, top() + ui_stats_bar_button() / 2);
+    };
+    auto down = [&] {
+        t.click(x, top() + ui_stats_bar_h() - ui_stats_bar_button() / 2);
+    };
+
+    down();
     CHECK(client().screen.skill_pos == 2);
-    button_command(14);
-    button_command(14);
+    up();
     CHECK(client().screen.skill_pos == 0);
-    button_command(15);
-    CHECK(client().screen.skill_pos == 2);
-    client().screen.skill_pos = 5;
-    button_command(15);
-    CHECK(client().screen.skill_pos == 5);
+    up();
+    CHECK(client().screen.skill_pos == 0);
+    client().screen.skill_pos = 1; /* half a step from the end is still scrolled */
+    up();
+    CHECK(client().screen.skill_pos == 0);
+    client().screen.skill_pos = last - 1;
+    down();
+    CHECK((int)client().screen.skill_pos == last);
+    down();
+    CHECK((int)client().screen.skill_pos == last);
+    CHECK(t.s.net.sent.empty()); /* and no skill was used or raised */
+
+    ui_fit_skills(ScrollScene::rows, 2); /* everything fits: there is no bar */
+    client().screen.skill_pos = 0;
+    for (int y = p.y; y < p.y + client().layout.panels[UI_STATS].h; y++) {
+        t.click(x, y);
+    }
+    CHECK(client().screen.skill_pos == 0);
+}
+
+TEST_CASE("backpack: a click on the arrows scrolls it by a row, to its ends and no further")
+{
+    ScrollScene t;
+    const ui_rect p = client().layout.panels[UI_INV];
+    const int x = p.x + 8 * 35 + 6, up = p.y + 17, down = p.y + 2 * 35 - 17;
+
+    t.click(x, down);
+    CHECK(client().screen.inv_pos == 8);
+    t.click(x, up);
+    t.click(x, up);
+    CHECK(client().screen.inv_pos == 0);
+    client().screen.inv_pos = UI_INV_SLOTS - 16;
+    t.click(x, down);
+    CHECK(client().screen.inv_pos == UI_INV_SLOTS - 16);
+    CHECK(t.s.net.sent.empty());
 }
 
 TEST_CASE("shop: a click on the grid's cells past the 62 slots does nothing")

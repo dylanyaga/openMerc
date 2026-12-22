@@ -28,8 +28,8 @@
  * The buttons: in the Menu the window buttons, the speed and option buttons and the exit button; in the Hotkeys
  * the twelve user buttons (F1.. with Shift); and the four scroll arrows. Each of the Menu's is a row of Buttons:
  * where it is (inside UI_MENU), which part of the box is highlighted, what a right click explains and what a click
- * does. The hotkeys' places follow the window's columns (ui_hotkey_rect), the arrows are hit-tested with their
- * panels.
+ * does. The hotkeys' places follow the window's columns (ui_hotkey_rect), the arrows are asked for
+ * by the panels they scroll (mouse_inventory, mouse_stats).
  */
 struct Button {
     MenuButton at;           /* nr, and the Menu cell and label (col -1: not drawn in the Menu) */
@@ -77,32 +77,39 @@ static void cmd_exit_game(int)
     cmd_exit();
 }
 
+void scroll_backpack(int rows)
+{
+    const Layout &l = client().layout;
+    const int last = max(0, UI_INV_SLOTS - l.inv_cols * l.inv_rows);
+
+    client().screen.inv_pos = (unsigned)max(0, min(last, (int)client().screen.inv_pos + rows * l.inv_cols));
+}
+
+void scroll_skills(int rows)
+{
+    const int last = max(0, client().layout.skill_count - client().layout.skill_rows);
+
+    client().screen.skill_pos = (unsigned)max(0, min(last, (int)client().screen.skill_pos + rows));
+}
+
 static void cmd_inv_up(int)
 {
-    if (client().screen.inv_pos > (unsigned)client().layout.inv_cols - 1) {
-        client().screen.inv_pos -= client().layout.inv_cols;
-    }
+    scroll_backpack(-1);
 }
 
 static void cmd_inv_down(int)
 {
-    if (client().screen.inv_pos < (unsigned)(UI_INV_SLOTS - client().layout.inv_cols * client().layout.inv_rows)) {
-        client().screen.inv_pos += client().layout.inv_cols;
-    }
+    scroll_backpack(1);
 }
 
 static void cmd_skills_up(int)
 {
-    if (client().screen.skill_pos > 1) {
-        client().screen.skill_pos -= 2;
-    }
+    scroll_skills(-2);
 }
 
 static void cmd_skills_down(int)
 {
-    if (client().screen.skill_pos < (unsigned)(client().layout.skill_count - client().layout.skill_rows)) {
-        client().screen.skill_pos += 2;
-    }
+    scroll_skills(2);
 }
 
 /* a user button: cast its skill or spell on the selected character */
@@ -209,38 +216,35 @@ static const Button *find_button(int nr)
     return nullptr;
 }
 
-/* the scroll arrows of the backpack and the skill list (12..15), -1 for none */
-static int scroll_arrow(int x, int y)
+/* the backpack's scroll arrow at the point (12 up, 13 down), -1 for none */
+static int backpack_arrow(int x, int y)
 {
-    int px, py;
+    const Layout &l = client().layout;
+    const int px = x - l.panels[UI_INV].x - l.inv_cols * 35, py = y - l.panels[UI_INV].y;
 
-    // backpack scroll arrows
-    px = x - client().layout.panels[UI_INV].x;
-    py = y - client().layout.panels[UI_INV].y;
-    if (client().layout.inv_cols * client().layout.inv_rows < UI_INV_SLOTS) {
-        if (px > client().layout.inv_cols * 35 + 1 && py > 1 && px < client().layout.inv_cols * 35 + 11 && py < 34) {
-            return 12;
-        }
-        if (px > client().layout.inv_cols * 35 + 1 && py > client().layout.inv_rows * 35 - 34 &&
-            px < client().layout.inv_cols * 35 + 11 && py < client().layout.inv_rows * 35 - 1) {
-            return 13;
-        }
+    if (l.inv_cols * l.inv_rows >= UI_INV_SLOTS || px <= 1 || px >= 11) {
+        return -1;
     }
+    if (py > 1 && py < 34) {
+        return 12;
+    }
+    return py > l.inv_rows * 35 - 34 && py < l.inv_rows * 35 - 1 ? 13 : -1;
+}
 
-    // skill scroll arrows
-    px = x - client().layout.panels[UI_STATS].x;
-    py = y - client().layout.panels[UI_STATS].y;
-    if (client().layout.skill_rows < client().layout.skill_count) {
-        py -= ui_row_top(8) - 2; /* from the bar's top */
-        px -= client().layout.stat_wide + client().layout.stat_base;
-        if (px > 206 && px < 218 && py >= 2 && py < ui_stats_bar_button() - 2) {
-            return 14;
-        }
-        if (px > 206 && px < 218 && py >= ui_stats_bar_h() - ui_stats_bar_button() + 2 && py < ui_stats_bar_h() - 2) {
-            return 15;
-        }
+/* the skill list's scroll arrow at the point (14 up, 15 down), -1 for none */
+static int skill_arrow(int x, int y)
+{
+    const Layout &l = client().layout;
+    const int px = x - l.panels[UI_STATS].x - l.stat_wide - l.stat_base;
+    const int py = y - l.panels[UI_STATS].y - (ui_row_top(8) - 2); /* from the bar's top */
+
+    if (l.skill_rows >= l.skill_count || px <= 206 || px >= 218) {
+        return -1;
     }
-    return -1;
+    if (py >= 2 && py < ui_stats_bar_button() - 2) {
+        return 14;
+    }
+    return py >= ui_stats_bar_h() - ui_stats_bar_button() + 2 && py < ui_stats_bar_h() - 2 ? 15 : -1;
 }
 
 /* the Menu's button under the point, -1 for none */
@@ -324,15 +328,25 @@ static int click_button(int nr, int state)
 
 int mouse_hotkeys(int x, int y, int state)
 {
-    int slot = ui_hotkey_at(x, y), nr = scroll_arrow(x, y);
+    int slot = ui_hotkey_at(x, y);
 
-    if (nr == -1 && slot >= 0) {
-        client().input.hightlight = HL_BUTTONBOX;
-        client().input.hightlight_sub = slot;
-        client().input.cursor_type = CT_NONE;
-        nr = BTN_HOTKEY + slot;
+    if (slot < 0) {
+        return 0;
     }
-    return click_button(nr, state);
+    client().input.hightlight = HL_BUTTONBOX;
+    client().input.hightlight_sub = slot;
+    client().input.cursor_type = CT_NONE;
+    return click_button(BTN_HOTKEY + slot, state);
+}
+
+int mouse_backpack_arrows(int x, int y, int state)
+{
+    return click_button(backpack_arrow(x, y), state);
+}
+
+int mouse_skill_arrows(int x, int y, int state)
+{
+    return click_button(skill_arrow(x, y), state);
 }
 
 int mouse_menu(int x, int y, int state)

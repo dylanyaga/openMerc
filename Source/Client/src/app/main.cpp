@@ -37,6 +37,7 @@
 #include "game/purse.h"
 #include "game/frame_loop.h"
 #include "game/log_scroll.h"
+#include "game/mouse.h"
 #include "game/panel.h"
 #include "app/cmdline.h"
 #include "app/client_root.h"
@@ -467,7 +468,7 @@ void GameScreen::character(int c)
     }
 }
 
-/* the mouse wheel: over the minimap it zooms; over the chat it scrolls the chat's history (as Page
+/* the mouse wheel: over the minimap it zooms; over the backpack and the skills it scrolls them; over the chat it scrolls the chat's history (as Page
    Up/Down), dir 1 = back */
 void GameScreen::wheel(int dir)
 {
@@ -476,13 +477,11 @@ void GameScreen::wheel(int dir)
         return;
     }
     if (ui_inside(UI_INV, client().input.mx, client().input.my)) { /* a backpack that shows fewer than its 40 slots */
-        const int shown = client().layout.inv_cols * client().layout.inv_rows;
-
-        if (shown < UI_INV_SLOTS) {
-            int pos = (int)client().screen.inv_pos - dir * client().layout.inv_cols; /* wheel up: back */
-
-            client().screen.inv_pos = (unsigned)max(0, min(UI_INV_SLOTS - shown, pos));
-        }
+        scroll_backpack(-dir);
+        return;
+    }
+    if (ui_inside(UI_STATS, client().input.mx, client().input.my)) { /* a skill list longer than its window */
+        scroll_skills(-dir);
         return;
     }
     if (renderer_can_zoom() && ui_in_world(client().input.mx, client().input.my)) {

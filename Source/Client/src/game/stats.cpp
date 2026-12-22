@@ -289,6 +289,9 @@ int mouse_statbox2(int x, int y, int state)
 
 int mouse_stats(int x, int y, int state)
 {
+    if (mouse_skill_arrows(x, y, state)) {
+        return 1;
+    }
     if (mouse_statbox(x, y, state)) {
         return 1;
     }

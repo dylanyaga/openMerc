@@ -201,6 +201,10 @@ int mouse_inventory(int x, int y, int mode)
         return 1;
     }
 
+    if (mouse_backpack_arrows(x, y, mode)) {
+        return 1;
+    }
+
     // backpack
     px = x - client().layout.panels[UI_INV].x;
     py = y - client().layout.panels[UI_INV].y;

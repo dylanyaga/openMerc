@@ -3,6 +3,8 @@
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to
   freeze without a word.
+* The arrows beside the skill list and the backpack scroll them again, and so does the mouse wheel over the
+  skill list. They had stopped working when the windows came.
 * Joe's victim now also answers "What bronze armor?" and "Tell me about the bronze armor?". The same missing
   comma as in the "why" question had kept those two locked away.
 * The riddler who asks what goes up and down but never moves now also takes "stairs" for an answer, not only

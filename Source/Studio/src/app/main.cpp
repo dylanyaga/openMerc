@@ -278,8 +278,8 @@ int main(int argc, char **argv)
         ItemWizard item_wizard_ui;
         NpcWizard npc_wizard_ui;
         PortalUi portal_ui;
-        SpawnerUi spawner_ui;
-        LootUi loot_ui;
+        KindUi spawner_ui, loot_ui;
+        PentagramUi pentagram_ui;
         PoleUi pole_ui;
         ShrineUi shrine_ui;
         ToolIcons icons;
@@ -514,6 +514,7 @@ int main(int argc, char **argv)
             const bool keep_tiles = workspace_works_on_tiles(workspace) && workspace_works_on_tiles(to);
 
             workspace = to;
+            item_ui.pick = {};
             editor.brush.tool = workspace_tool(to, editor.brush.tool);
             if ((to == Workspace::Poles || to == Workspace::Shrines) && editor.brush.tool == Tool::Item) {
                 editor.brush.tool = Tool::Select; /* a new pole or shrine is started on purpose */
@@ -903,16 +904,8 @@ int main(int argc, char **argv)
                     stopped = true;
                 }
             }
-            if (!stopped && !typing && portal_ui.picking && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-                portal_ui.picking = false;
-                stopped = true;
-            }
-            if (!stopped && !typing && loot_ui.picking_slot >= 0 && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-                loot_ui.picking_slot = -1;
-                stopped = true;
-            }
-            if (!stopped && !typing && spawner_ui.picking_slot >= 0 && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-                spawner_ui.picking_slot = -1;
+            if (!stopped && !typing && item_ui.pick.active() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+                item_ui.pick = {};
                 stopped = true;
             }
             if (!stopped && !typing && portal_ui.second && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
@@ -1041,13 +1034,13 @@ int main(int argc, char **argv)
                     items_panel(editor, map, item_ui, item_wizard_ui);
                     break;
                 case Workspace::Pentagrams:
-                    pentagram_list(editor, map, item_ui);
+                    pentagram_list(editor, map, item_ui, pentagram_ui);
                     break;
                 case Workspace::Spawners:
-                    spawner_list(editor, map, item_ui, spawner_ui);
+                    kind_list(SPAWNER_FAMILY, editor, map, item_ui, spawner_ui);
                     break;
                 case Workspace::Loot:
-                    loot_list(editor, map, item_ui, loot_ui);
+                    kind_list(LOOT_FAMILY, editor, map, item_ui, loot_ui);
                     break;
                 case Workspace::Poles:
                     pole_list(editor, map, item_ui, pole_ui);
@@ -1063,7 +1056,7 @@ int main(int argc, char **argv)
                     if (brush.tool == Tool::Item) {
                         portal_place_panel(map, portal_ui);
                     } else {
-                        portal_list(editor, map, item_ui, portal_ui);
+                        portal_list(map, item_ui, portal_ui);
                     }
                     break;
                 case Workspace::Recipes:
@@ -1144,22 +1137,21 @@ int main(int argc, char **argv)
                     }
                     return item_ui.edit_template >= 0;
                 };
+                /* what an item form asks for: a message, the camera on the item */
+                auto show_item_form = [&](const ItemPanelResult &r) {
+                    if (!r.message.empty()) {
+                        say(r.message);
+                    }
+                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
+                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
+                    }
+                    item_ui.go_to = false;
+                };
                 auto item_form = [&]() {
                     if (edited_template()) {
                         return;
                     }
-                    const ItemPanelResult r = item_panel(editor, map, store, item_ui);
-                    if (item_ui.go_to && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
-                    item_ui.go_to = false;
-
-                    if (!r.message.empty()) {
-                        say(r.message);
-                    }
-                    if (r.centre && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
+                    show_item_form(item_panel(editor, map, store, item_ui));
                     if (item_ui.selected < 0 && item_ui.armed < 0) {
                         ImGui::TextDisabled("Click an item on the map to edit it.");
                     }
@@ -1213,15 +1205,7 @@ int main(int argc, char **argv)
                     if (edited_template()) {
                         break;
                     }
-                    const ItemPanelResult r = pentagram_form(editor, map, store, item_ui, sel_ui.sel.items);
-
-                    if (!r.message.empty()) {
-                        say(r.message);
-                    }
-                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
-                    item_ui.go_to = false;
+                    show_item_form(pentagram_form(editor, map, store, item_ui, pentagram_ui, sel_ui.sel.items));
                     break;
                 }
                 case Workspace::Art:
@@ -1247,66 +1231,26 @@ int main(int argc, char **argv)
                     if (edited_template()) {
                         break;
                     }
-                    const ItemPanelResult r = loot_form(editor, map, store, item_ui, loot_ui);
-
-                    if (!r.message.empty()) {
-                        say(r.message);
-                    }
-                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
-                    item_ui.go_to = false;
+                    show_item_form(loot_form(editor, map, store, item_ui));
                     break;
                 }
                 case Workspace::Poles: {
-                    const ItemPanelResult r = pole_form(editor, map, store, item_ui, pole_ui);
-
-                    if (!r.message.empty()) {
-                        say(r.message);
-                    }
-                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
-                    item_ui.go_to = false;
+                    show_item_form(pole_form(editor, map, store, item_ui));
                     break;
                 }
                 case Workspace::Shrines: {
-                    const ItemPanelResult r = shrine_form(editor, map, store, item_ui, shrine_ui);
-
-                    if (!r.message.empty()) {
-                        say(r.message);
-                    }
-                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
-                    item_ui.go_to = false;
+                    show_item_form(shrine_form(editor, map, store, item_ui));
                     break;
                 }
                 case Workspace::Spawners: {
                     if (edited_template()) {
                         break;
                     }
-                    const ItemPanelResult r = spawner_form(editor, map, store, item_ui, spawner_ui);
-
-                    if (!r.message.empty()) {
-                        say(r.message);
-                    }
-                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
-                    item_ui.go_to = false;
+                    show_item_form(spawner_form(editor, map, store, item_ui));
                     break;
                 }
                 case Workspace::Portals: {
-                    const ItemPanelResult r = portal_form(editor, map, store, item_ui, portal_ui);
-
-                    if (!r.message.empty()) {
-                        say(r.message);
-                    }
-                    if ((r.centre || item_ui.go_to) && item_ui.selected >= 0) {
-                        view.centre_on(map.items[(size_t)item_ui.selected].x, map.items[(size_t)item_ui.selected].y);
-                    }
-                    item_ui.go_to = false;
+                    show_item_form(portal_form(editor, map, store, item_ui, portal_ui));
                     if (portal_ui.go_destination && item_ui.selected >= 0) {
                         if (const Link *l = link_of(portal_ui, item_ui.selected); l && l->dest.editable()) {
                             view.centre_on(l->dest.x, l->dest.y);
@@ -1765,9 +1709,8 @@ int main(int argc, char **argv)
             const bool over_map = (!io.WantCaptureMouse || view.edge_scrolling) && view.hover_x >= 0;
             /* Portals: Alt+click goes to where a portal leads (or back to a portal), and while a destination is being
                picked the click belongs to that; neither selects, drags or paints */
-            const bool alt_jump = workspace == Workspace::Portals && io.KeyAlt && !portal_ui.picking;
-            const bool clicks_free =
-                    !alt_jump && !portal_ui.picking && spawner_ui.picking_slot < 0 && loot_ui.picking_slot < 0;
+            const bool alt_jump = workspace == Workspace::Portals && io.KeyAlt && !item_ui.pick.active();
+            const bool clicks_free = !alt_jump && !item_ui.pick.active();
 
             if (editor.stroking() && (!ImGui::IsMouseDown(ImGuiMouseButton_Left) || view.grabbing)) {
                 editor.end_stroke();
@@ -1870,31 +1813,6 @@ int main(int argc, char **argv)
                     say("nothing there matches the layers and the flag filter");
                 }
             }
-            if (spawner_ui.picking_slot >= 0 && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                if (item_ui.selected >= 0 && !map.items[(size_t)item_ui.selected].deleted) {
-                    TomlTable fields = map.items[(size_t)item_ui.selected].table;
-
-                    set_item_slot(fields, (size_t)spawner_ui.picking_slot,
-                                  encode_position(view.cursor_x, view.cursor_y));
-                    editor.replace_item(item_ui.selected, fields, err);
-                    if (!err.empty()) {
-                        say(err);
-                    }
-                }
-                spawner_ui.picking_slot = -1;
-            }
-            if (loot_ui.picking_slot >= 0 && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                if (item_ui.selected >= 0 && !map.items[(size_t)item_ui.selected].deleted) {
-                    TomlTable fields = map.items[(size_t)item_ui.selected].table;
-
-                    set_item_slot(fields, (size_t)loot_ui.picking_slot, encode_position(view.cursor_x, view.cursor_y));
-                    editor.replace_item(item_ui.selected, fields, err);
-                    if (!err.empty()) {
-                        say(err);
-                    }
-                }
-                loot_ui.picking_slot = -1;
-            }
             if (alt_jump && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 int jx = 0, jy = 0;
 
@@ -1904,19 +1822,12 @@ int main(int argc, char **argv)
                     say("no portal here, and nothing leads to this tile");
                 }
             }
-            if (portal_ui.picking && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                if (item_ui.selected >= 0 && !map.items[(size_t)item_ui.selected].deleted) {
-                    const PlacedItem &sel = map.items[(size_t)item_ui.selected];
-                    TomlTable fields = sel.table;
+            if (item_ui.pick.active() && can_paint && over_map && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                std::string why;
 
-                    if (set_destination(fields, sel.x, sel.y, view.cursor_x, view.cursor_y)) {
-                        editor.replace_item(item_ui.selected, fields, err);
-                        if (!err.empty()) {
-                            say(err);
-                        }
-                    }
+                if (!finish_pick(editor, map, item_ui, view.cursor_x, view.cursor_y, why)) {
+                    say(why);
                 }
-                portal_ui.picking = false;
             }
             const bool portal_place = workspace == Workspace::Portals && item_tool;
 
@@ -2479,10 +2390,7 @@ int main(int argc, char **argv)
                 view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y,
                                         (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
             }
-            if (over_map && (spawner_ui.picking_slot >= 0 || loot_ui.picking_slot >= 0)) {
-                view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y, 255, 255, 0});
-            }
-            if (over_map && portal_ui.picking) { /* where the portal would lead */
+            if (over_map && item_ui.pick.active()) { /* the tile the click will take */
                 view.markers.push_back({view.cursor_x, view.cursor_y, view.cursor_x, view.cursor_y, 255, 255, 0});
             }
             if (over_map && alt_jump) { /* Alt+click jumps: an arrow next to the cursor says so */

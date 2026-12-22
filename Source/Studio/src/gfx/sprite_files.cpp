@@ -62,7 +62,7 @@ std::vector<int> SpriteFiles::all() const
 
 void SpriteFiles::hold(int first, int count)
 {
-    for (int nr = std::max(first, 1); nr < first + count && nr < MAX_SPRITE && !held.empty(); nr++) {
+    for (int nr = std::max(first, 1); nr < first + count && nr < MAX_SPRITE; nr++) {
         held[(size_t)nr] = true;
     }
 }
@@ -104,7 +104,7 @@ int SpriteFiles::next_block(int size) const
 
 void SpriteFiles::forget(int nr)
 {
-    if (nr > 0 && nr < MAX_SPRITE && !has.empty()) {
+    if (nr > 0 && nr < MAX_SPRITE) {
         if (has[(size_t)nr]) {
             has[(size_t)nr] = false;
             found--;

@@ -28,7 +28,6 @@ struct PortalUi {
     size_t links_items = 0;
     double links_at = -1;
     bool problems_only = false;  /* the list shows only links with something wrong */
-    bool picking = false;        /* the next click on the map sets where the selected portal leads */
     int jump_cycle = 0;          /* Alt+click on a place several portals lead to: which of them is next */
     bool show_back = false;      /* draw the way back of the selected portal too */
     int opened_for = -1;         /* the selected portal whose group the list has opened */
@@ -58,7 +57,7 @@ const Link *link_of(const PortalUi &ui, int item);
 void refresh_links(const MapData &map, PortalUi &portals, int selected_item);
 
 /* the left panel: the filter and the portals by group */
-void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals);
+void portal_list(const MapData &map, ItemUi &ui, PortalUi &portals);
 /* the left panel with the Place tool: the recipe, a template for each end, and what the next click does */
 void portal_place_panel(const MapData &map, PortalUi &portals);
 /* the sprite of item template `tmpl` (an index), or 0 */

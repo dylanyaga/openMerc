@@ -15,7 +15,6 @@
 
 #include <algorithm>
 #include <map>
-#include "world/spawners.h"
 
 namespace {
 
@@ -68,24 +67,6 @@ std::vector<int> pool_templates(const TomlTable &item)
             break;
         }
         out.push_back((int)item_slot(item, s));
-    }
-    return out;
-}
-
-std::vector<std::pair<int, int>> loot_walls(const TomlTable &item)
-{
-    std::vector<std::pair<int, int>> out;
-    const LootKind *k = loot_kind((int)table_int(item, "driver"));
-
-    /* only the kinds that keep positions there: a treasure chest's slots 1..9 are items to pick from */
-    if (!k || k->walls_slot < 0) {
-        return out;
-    }
-    for (size_t s = (size_t)k->walls_slot; s < ITEM_SLOTS; s++) {
-        if (!item_slot(item, s)) {
-            break;
-        }
-        out.push_back(decode_position((int)item_slot(item, s)));
     }
     return out;
 }

@@ -17,7 +17,6 @@
 #define STUDIO_SPAWNERS_H
 
 #include <string>
-#include <utility>
 #include <vector>
 #include "world/item_family.h"
 #include "world/map_data.h"
@@ -63,19 +62,11 @@ inline constexpr int CHOICE_FIRST_SLOT = 4;
 const SpawnerKind *spawner_kinds(int &count);
 const SpawnerKind *spawner_kind(int driver);
 
-/* a tile as the server keeps it in one number: x + y * MAP_SIZE */
-int encode_position(int x, int y);
-std::pair<int, int> decode_position(int stored);
-
 /* the templates named in the choice slots (empty: the built-in ones, or a kind without them) */
 std::vector<int> chosen_templates(const TomlTable &item);
 void set_chosen_templates(TomlTable &item, const std::vector<int> &numbers);
 /* the character template numbers the spawner calls up (it picks one of them at random when there are several) */
 std::vector<int> spawned_templates(const TomlTable &item);
-/* the mine wall tiles a skull needs standing, from its position slots (up to the first 0) */
-std::vector<std::pair<int, int>> mine_wall_tiles(const TomlTable &item);
-/* whether a fast mine wall item stands on the tile (the saved content may hold a wall that was mined away) */
-bool mine_wall_stands(const MapData &map, int x, int y);
 /* the character template with this number, or nullptr */
 const Npc *char_template(const MapData &map, int number);
 /* the number of the group the character template belongs to (data slot 42) */

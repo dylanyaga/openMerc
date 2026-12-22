@@ -19,10 +19,10 @@
 #include "imgui.h"
 #include "app/help_marker.h"
 #include "app/label_above.h"
-#include "app/list_table.h"
-#include "app/sprite_label.h"
-#include "app/template_picker.h"
+#include "app/item_form.h"
+#include "app/item_list.h"
 #include "world/area_names.h"
+#include "world/bit_owners.h"
 #include "world/poles.h"
 
 namespace {
@@ -32,11 +32,6 @@ const char *const EXP_HELP = "Roughly the experience a player gets the first tim
 
 const char *const BIT_HELP = "Every pole owns one of 128 bits in a player's record of the poles found. Two poles "
                              "that share a bit count as one find for the player.";
-
-std::string bit_text(int bit)
-{
-    return bit >= 0 ? "bit " + std::to_string(bit) : bit == -1 ? "no bit" : "several bits";
-}
 
 } // namespace
 
@@ -77,14 +72,11 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
         const PlacedItem &it = map.items[(size_t)p.item];
 
         bad += p.problem != PoleProblem::None;
-        if (state.problems_only && p.problem == PoleProblem::None) {
-            continue;
+        if ((!state.problems_only || p.problem != PoleProblem::None) &&
+            (want.empty() ||
+             filter_passes(want, it, {it.name, area_names_at(map.areas, it.x, it.y)}, {std::to_string(p.exp)}))) {
+            shown.push_back(&p);
         }
-        if (!want.empty() && !has_text(it.name, want) && !has_text(area_names_at(map.areas, it.x, it.y), want) &&
-            std::to_string(p.exp) != want && (std::to_string(it.x) + "," + std::to_string(it.y)) != want) {
-            continue;
-        }
-        shown.push_back(&p);
     }
     std::stable_sort(shown.begin(), shown.end(), [](const PoleInfo *a, const PoleInfo *b) { return a->bit < b->bit; });
     ImGui::TextDisabled("%zu of %zu poles, %d of 128 bits used", shown.size(), all.size(),
@@ -93,62 +85,35 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
         ImGui::SameLine();
         ImGui::TextColored(WARN, "%zu with a problem", bad);
     }
-    if (!begin_list("##poles", {{"Bit", 56, BIT_HELP}, {"Exp.", 64, EXP_HELP}, {"At", 78}, {"Area", 0}}, true)) {
-        return;
-    }
-    ImGuiListClipper clip;
+    item_rows("##poles", {{"Bit", 56, BIT_HELP}, {"Exp.", 64, EXP_HELP}, {"At", 78}, {"Area", 0}}, true, map, ui,
+              shown.size(), [&](size_t n) {
+                  const PoleInfo &p = *shown[n];
+                  const PlacedItem &it = map.items[(size_t)p.item];
+                  ItemRow row = {p.item,
+                                 {bit_text(p.bit), std::to_string(p.exp), place_text(it),
+                                  area_names_at(map.areas, it.x, it.y)},
+                                 "",
+                                 {}};
 
-    clip.Begin((int)shown.size());
-    while (clip.Step()) {
-        for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
-            const PoleInfo &p = *shown[(size_t)row];
-            const PlacedItem &it = map.items[(size_t)p.item];
-            char exp[32], at[32];
-
-            snprintf(exp, sizeof(exp), "%lld", (long long)p.exp);
-            snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
-            ImGui::PushID(it.number);
-            if (p.problem != PoleProblem::None) {
-                ImGui::PushStyleColor(ImGuiCol_Text, WARN);
-            }
-            if (list_row(bit_text(p.bit).c_str(), ui.selected == p.item)) {
-                ui.selected = p.item;
-                ui.armed = -1;
-                ui.go_to = true;
-            }
-            if (p.problem != PoleProblem::None && ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", pole_problem_text(p.problem));
-            }
-            list_cell(exp);
-            list_cell(at);
-            list_cell(area_names_at(map.areas, it.x, it.y).c_str());
-            if (p.problem != PoleProblem::None) {
-                ImGui::PopStyleColor();
-            }
-            ImGui::PopID();
-        }
-    }
-    end_list();
+                  if (p.problem != PoleProblem::None) {
+                      row.tip = pole_problem_text(p.problem);
+                      row.colour = WARN;
+                  }
+                  return row;
+              });
 }
 
-ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PoleUi &state)
+ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
 {
-    ItemPanelResult out;
-
-    (void)state;
     if (ed.brush.tool == Tool::Item) {
-        return out;
+        return {};
     }
-    if (ui.selected >= (int)map.items.size() || (ui.selected >= 0 && map.items[(size_t)ui.selected].deleted)) {
-        ui.selected = -1;
-    }
-    if (ui.selected < 0) {
-        ImGui::TextWrapped("Click a pole on the map or in the list to edit it, or press New pole.");
-        return out;
-    }
-    PlacedItem &it = map.items[(size_t)ui.selected];
+    ItemForm form(ed, map, store, ui);
 
-    follow_item(ui, it);
+    if (!form.selected("Click a pole on the map or in the list to edit it, or press New pole.") || !form.heading()) {
+        return form.out;
+    }
+    const PlacedItem &it = form.item();
     const int bit = pole_bit(it.table);
     PoleProblem problem = PoleProblem::None;
 
@@ -157,42 +122,16 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
             problem = p.problem;
         }
     }
-    ImGui::Text("%s", it.name.c_str());
-    ImGui::TextDisabled("item %d at %d, %d  %s", it.number, it.x, it.y, area_names_at(map.areas, it.x, it.y).c_str());
-    if (ImGui::Button("Delete")) {
-        ed.delete_item(ui.selected);
-        return out;
-    }
-    same_line_if_fits("Go to");
-    if (ImGui::Button("Go to")) {
-        out.centre = true;
-    }
-    auto apply = [&]() {
-        if (ed.replace_item(ui.selected, ui.form, out.message)) {
-            ui.base = map.items[(size_t)ui.selected].table;
-            ui.form = ui.base;
-        }
-    };
-    ImGui::Separator();
-    char name[160];
-
-    snprintf(name, sizeof(name), "%s", table_string(ui.form, "name").c_str());
-    if (ImGui::InputText(label_above("name"), name, sizeof(name))) {
-        table_set(ui.form, "name", string_value(name));
-    }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-        apply();
-    }
+    form.name();
     int exp = (int)pole_exp(ui.form);
 
     ImGui::InputInt(label_above("average experience", 130, EXP_HELP), &exp, 500, 5000);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         set_item_slot(ui.form, POLE_EXP, std::max(exp, 1));
-        apply();
+        form.apply();
     }
     ImGui::Text("%s", bit_text(bit).c_str());
-    help_marker("Every pole owns one of 128 bits in a player's record of the poles found. Two poles that share a "
-                "bit count as one find for the player.");
+    help_marker(BIT_HELP);
     if (bit >= 0) {
         ImGui::SameLine();
         ImGui::TextDisabled("(word %d, mask %u)", bit / 32, 1u << (bit % 32));
@@ -200,33 +139,17 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
     if (problem != PoleProblem::None) {
         ImGui::TextColored(WARN, "%s", pole_problem_text(problem));
         if (problem != PoleProblem::NoExp) {
-            const int free_bit = next_free_pole_bit(map);
-
-            if (free_bit < 0) {
-                ImGui::TextDisabled("all 128 bits are in use");
-            } else if (ImGui::Button(("Give it a free bit (" + std::to_string(free_bit) + ")").c_str())) {
-                if (ed.give_free_bit(ui.selected, out.message)) {
-                    out.message = "gave it bit " + std::to_string(free_bit) +
-                                  ": players who used it before will find it new again";
-                }
-            }
-            if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("Makes a template of its own with the bit. A character that already used the pole "
-                                  "keeps the old bit, so it counts as new for them.");
-            }
+            form.free_bit(next_free_pole_bit(map), "all 128 bits are in use",
+                          "players who used it before will find it new again",
+                          "Makes a template of its own with the bit. A character that already used the pole keeps the "
+                          "old bit, so it counts as new for them.");
         }
     }
-    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("A player gets %lld to %lld experience the first time (never more than a tenth of their total "
-                       "experience).",
-                       (long long)pole_least(pole_exp(it.table)), (long long)pole_most(pole_exp(it.table)));
-    ImGui::PopStyleColor();
-    ImGui::Spacing();
-    form_preview(store, ui.form, form_sprite(ui.form));
-    if (ImGui::CollapsingHeader("All fields") && item_fields(map, ui)) {
-        apply();
-    }
-    return out;
+    dim_text("A player gets " + std::to_string(pole_least(pole_exp(it.table))) + " to " +
+             std::to_string(pole_most(pole_exp(it.table))) +
+             " experience the first time (never more than a tenth of their total experience).");
+    form.look_and_fields();
+    return form.out;
 }
 
 void pole_overlay(const MapData &map, MapView &view)

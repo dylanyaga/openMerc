@@ -1,0 +1,286 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The item workflows' panels, used through their widgets: the lists on the left and the form on the right. */
+#include "village.h"
+
+#include "app/item_form.h"
+#include "app/item_list.h"
+#include "app/loot_panel.h"
+#include "app/pentagram_panel.h"
+#include "app/pole_panel.h"
+#include "app/portal_panel.h"
+#include "app/shrine_panel.h"
+#include "app/spawner_panel.h"
+#include "gfx/sprite_store.h"
+#include "ui_screen.h"
+
+namespace {
+
+/* the village, an editor on it, and the state the item panels share */
+struct Bench {
+    MapData map;
+    Editor ed{map};
+    SpriteFiles files;
+    SpriteStore store{nullptr, files};
+    ItemUi ui;
+    ItemPanelResult last; /* what the form asked for: the message stays until the next one */
+
+    Bench()
+    {
+        village(map);
+    }
+    void select(int number)
+    {
+        ui.selected = -1;
+        for (size_t i = 0; i < map.items.size(); i++) {
+            if (map.items[i].number == number && !map.items[i].deleted) {
+                ui.selected = (int)i;
+            }
+        }
+        REQUIRE(ui.selected >= 0);
+    }
+    const PlacedItem &item() const
+    {
+        return map.items[(size_t)ui.selected];
+    }
+    void heard(const ItemPanelResult &r)
+    {
+        last.centre |= r.centre;
+        if (!r.message.empty()) {
+            last.message = r.message;
+        }
+    }
+};
+
+std::string text_of(const TomlTable &t)
+{
+    RecordFile r;
+
+    r.table = t;
+    return record_text(r);
+}
+
+} // namespace
+
+TEST_CASE("a mine wall is added in the form and placed by a click on the map")
+{
+    Bench b;
+
+    b.select(70); /* the skull */
+    UiScreen screen([&] { b.heard(spawner_form(b.ed, b.map, b.store, b.ui)); });
+
+    CHECK(screen.shows("Mine walls that must stand for it to spawn"));
+    CHECK_FALSE(screen.has("Pick"));
+    screen.click("Add a mine wall");
+    CHECK(mine_walls(b.item().table) == std::vector<std::pair<int, int>>{{640, 665}}); /* its own place, until */
+    CHECK(b.ui.pick.of_wall(0));
+    CHECK(screen.has("click the map..."));
+
+    std::string why;
+
+    CHECK(finish_pick(b.ed, b.map, b.ui, 700, 30, why));
+    CHECK(mine_walls(b.item().table) == std::vector<std::pair<int, int>>{{700, 30}});
+    CHECK_FALSE(b.ui.pick.active());
+    screen.frame();
+    CHECK(screen.shows("700, 30  (gone)")); /* no mine wall stands there */
+    screen.click("Remove");
+    CHECK(mine_walls(b.item().table).empty());
+}
+
+TEST_CASE("a pick ends when another item is selected")
+{
+    Bench b;
+
+    b.select(70);
+    UiScreen screen([&] { b.heard(spawner_form(b.ed, b.map, b.store, b.ui)); });
+
+    screen.click("Add a mine wall");
+    REQUIRE(b.ui.pick.active());
+    b.select(21); /* a candle */
+    const std::string before = text_of(b.item().table);
+    screen.frame();
+    CHECK_FALSE(b.ui.pick.active());
+    /* and a click that comes before the form is drawn again finds no wall to set in it */
+    std::string why;
+
+    b.ui.pick = {MapPick::What::MineWall, 0};
+    CHECK(finish_pick(b.ed, b.map, b.ui, 700, 30, why));
+    CHECK(text_of(b.item().table) == before);
+}
+
+TEST_CASE("where a portal leads is picked on the map")
+{
+    Bench b;
+    PortalUi portals;
+
+    b.select(84); /* leads to 900,900 */
+    UiScreen screen([&] {
+        portals.links = portal_links(b.map, b.ui.selected);
+        b.heard(portal_form(b.ed, b.map, b.store, b.ui, portals));
+    });
+
+    screen.click("Pick on the map");
+    CHECK(b.ui.pick.what == MapPick::What::Destination);
+    screen.click("Click the map... (Esc cancels)");
+    CHECK_FALSE(b.ui.pick.active());
+    screen.click("Pick on the map");
+    std::string why;
+
+    CHECK(finish_pick(b.ed, b.map, b.ui, 512, 512, why));
+    const Destination d = destination_of(b.item().table, b.item().x, b.item().y);
+
+    CHECK(d.x == 512);
+    CHECK(d.y == 512);
+}
+
+TEST_CASE("every item form names its item, goes to it and deletes it")
+{
+    Bench b;
+    PortalUi portals;
+    PentagramUi pentagrams;
+    const std::vector<std::pair<int, std::function<ItemPanelResult()>>> forms = {
+            {70, [&] { return spawner_form(b.ed, b.map, b.store, b.ui); }},
+            {80, [&] { return portal_form(b.ed, b.map, b.store, b.ui, portals); }},
+            {50, [&] { return pole_form(b.ed, b.map, b.store, b.ui); }},
+            {60, [&] { return shrine_form(b.ed, b.map, b.store, b.ui); }},
+            {40, [&] { return pentagram_form(b.ed, b.map, b.store, b.ui, pentagrams, {}); }},
+            {3, [&] { return item_panel(b.ed, b.map, b.store, b.ui); }},
+    };
+
+    for (const auto &[number, form] : forms) {
+        CAPTURE(number);
+        b.select(number);
+        b.last = {};
+        const int item = b.ui.selected;
+        const PlacedItem &it = b.item();
+        UiScreen screen([&, f = form] { b.heard(f()); });
+
+        CHECK(screen.shows("tem " + std::to_string(number) + " at " + std::to_string(it.x) + ", " +
+                           std::to_string(it.y)));
+        screen.click("Go to");
+        CHECK(b.last.centre);
+        screen.click("Delete");
+        CHECK(b.map.items[(size_t)item].deleted);
+        CHECK(b.ui.selected == -1);
+        CHECK(b.ed.undo());
+        CHECK_FALSE(b.map.items[(size_t)item].deleted);
+    }
+}
+
+TEST_CASE("a pole gets a new name, and a bit of its own when it shares one")
+{
+    Bench b;
+
+    b.select(51);
+    TomlTable same = b.item().table;
+    std::string err;
+
+    set_item_slot(same, 0, 1); /* the first pole's bit */
+    REQUIRE(b.ed.replace_item(b.ui.selected, same, err));
+    UiScreen screen([&] { b.heard(pole_form(b.ed, b.map, b.store, b.ui)); });
+
+    screen.type("##name", "Lucky Point");
+    CHECK(b.item().name == "Lucky Point");
+    CHECK(screen.shows("bit 0"));
+    screen.click("Give it a free bit (1)");
+    CHECK(pole_bit(b.item().table) == 1);
+    CHECK(b.last.message.find("gave it bit 1") == 0);
+    screen.frame();
+    CHECK_FALSE(screen.has("Give it a free bit (1)")); /* nothing is wrong any more */
+}
+
+TEST_CASE("the lists show what the filter lets through, and a click on a row selects the item")
+{
+    Bench b;
+    PoleUi poles_ui;
+
+    snprintf(poles_ui.filter, sizeof(poles_ui.filter), "653,635");
+    UiScreen screen([&] { pole_list(b.ed, b.map, b.ui, poles_ui); });
+
+    CHECK(screen.shows("1 of 2 poles"));
+    CHECK_FALSE(screen.has("bit 0"));
+    b.ui.armed = 3;
+    screen.click("bit 1");
+    CHECK(b.item().number == 51);
+    CHECK(b.ui.go_to);
+    CHECK(b.ui.armed == -1);
+}
+
+TEST_CASE("a list by kind opens the kinds the filter finds something in")
+{
+    Bench b;
+    KindUi state;
+
+    b.ui.placed = true;
+    b.ui.family = ItemFamily::Spawner;
+    UiScreen screen([&] { kind_list(SPAWNER_FAMILY, b.ed, b.map, b.ui, state); });
+
+    CHECK(screen.shows("1 spawners"));
+    CHECK(screen.has("Mine skulls (1)"));
+    CHECK_FALSE(screen.has("Graves (0)"));
+    screen.type("##kindfilter", "guard"); /* what it spawns */
+    screen.click("Skull");
+    CHECK(b.item().number == 70);
+    screen.type("##kindfilter", "gargoyle");
+    CHECK_FALSE(screen.has("Mine skulls (1)"));
+}
+
+TEST_CASE("the wizard makes a spawner's template and arms it")
+{
+    Bench b;
+    KindUi state;
+    const size_t before = b.map.item_templates.size();
+    UiScreen screen([&] { kind_list(SPAWNER_FAMILY, b.ed, b.map, b.ui, state); }, 700);
+
+    screen.click("Add a new spawner...");
+    screen.click("Next"); /* no type yet: the button is dead */
+    CHECK(state.frame.step == 0);
+    screen.click("Mine skulls");
+    screen.click("Next");
+    screen.type("##name", "Grinning Skull");
+    screen.click("Next");
+    CHECK(state.frame.step == KIND_STEP_CONTENT);
+    screen.click("Next");
+    screen.click("Next");
+    CHECK(screen.shows("Grinning Skull  (Mine skulls)"));
+    CHECK(screen.shows("Guard (6)"));
+    CHECK(screen.shows("Mine walls it needs are set on each placed one"));
+    screen.click("Create and place");
+    REQUIRE(b.map.item_templates.size() == before + 1);
+    CHECK(b.map.item_templates.back().name == "Grinning Skull");
+    CHECK(mine_walls(b.map.item_templates.back().table).empty()); /* the one it was made from has two */
+    CHECK(b.ui.armed == (int)before);
+    CHECK(b.ed.brush.tool == Tool::Item);
+}
+
+TEST_CASE("the wizard does not go on while the spawner calls up nothing")
+{
+    Bench b;
+    KindUi state;
+
+    village_template(b.map, 444, "name = \"Dull Skull\"\nsprite = [402, 0]\ndriver = " + std::to_string(driver::SPAWN));
+    UiScreen screen([&] { kind_list(SPAWNER_FAMILY, b.ed, b.map, b.ui, state); }, 700);
+
+    screen.click("Add a new spawner...");
+    screen.click("Skulls and candles");
+    screen.click("Next");
+    screen.click("Next");
+    REQUIRE(state.frame.step == KIND_STEP_CONTENT);
+    screen.click("Next");
+    CHECK(state.frame.step == KIND_STEP_CONTENT);
+    set_item_slot(state.draft.fields, 2, 6); /* the guard */
+    screen.frame();
+    screen.click("Next");
+    CHECK(state.frame.step == KIND_STEP_SETTINGS);
+}

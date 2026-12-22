@@ -17,7 +17,6 @@
 #define STUDIO_LOOT_H
 
 #include <string>
-#include <utility>
 #include <vector>
 #include "world/item_family.h"
 #include "world/map_data.h"
@@ -59,8 +58,6 @@ struct Prize {
 
 /* the item template numbers a treasure chest picks from (slots 0..9 up to the first 0) */
 std::vector<int> pool_templates(const TomlTable &item);
-/* the mine walls that must stand for it to come back (slots 1..9 of a plain item giver, up to the first 0) */
-std::vector<std::pair<int, int>> loot_walls(const TomlTable &item);
 /* the template with this number, or nullptr */
 const ItemTemplate *item_template_of(const MapData &map, int number);
 /* every prize, equal ones added together, most likely first */

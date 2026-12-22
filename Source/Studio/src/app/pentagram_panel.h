@@ -19,10 +19,16 @@
 #include <set>
 #include "app/item_panel.h"
 
+struct PentagramUi {
+    int shown_level = -1; /* the list shows only pentagrams of this level, -1 = any */
+    int bulk_level = 21;  /* the level to give several at once */
+};
+
 /* the left panel: the level of a new pentagram, then the templates or the pentagrams on the map */
-void pentagram_list(Editor &ed, const MapData &map, ItemUi &ui);
+void pentagram_list(Editor &ed, const MapData &map, ItemUi &ui, PentagramUi &state);
 /* the right panel: the selected pentagram, or `picked` (a selection of items) when it holds several */
-ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, const std::set<int> &picked);
+ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PentagramUi &state,
+                               const std::set<int> &picked);
 /* the number and level of the pentagrams that stand on the map, to label them */
 struct PentagramLabel {
     int x, y, number, level;

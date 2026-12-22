@@ -486,7 +486,7 @@ TEST_CASE("spawners: a new mine skull has no walls and a new crystal a group of 
     const int a = ed.add_item(skull, 700, 700, err);
 
     REQUIRE(a >= 0);
-    CHECK(mine_wall_tiles(map.items[(size_t)a].table).empty());
+    CHECK(mine_walls(map.items[(size_t)a].table).empty());
     CHECK(item_slot(map.items[(size_t)a].table, 0) == item_slot(map.item_templates[(size_t)skull].table, 0));
     const int b = ed.add_item(crystal, 702, 700, err), c = ed.add_item(crystal, 704, 700, err);
 
@@ -580,8 +580,8 @@ TEST_CASE("spawners: each kind names its slots as the server uses them; position
     CHECK(spawned_templates(web).front() == CT_SPIDER1ST);
     set_item_slot(skull, CHOICE_FIRST_SLOT, 9); /* a mine skull's slot 4 is a mine wall, not a template */
     CHECK(chosen_templates(skull).empty());
-    CHECK(mine_wall_tiles(skull).size() == 2);
-    CHECK(mine_wall_tiles(grave).empty());
+    CHECK(mine_walls(skull).size() == 2);
+    CHECK(mine_walls(grave).empty());
 }
 
 TEST_CASE("spawners on the real map: what they call up exists, a skull's group is its character's group")
@@ -606,7 +606,7 @@ TEST_CASE("spawners on the real map: what they call up exists, a skull's group i
             CHECK_MESSAGE(false, p.name << " at " << p.x << "," << p.y << ": " << why);
         }
         if (d == 27) {
-            const auto walls = mine_wall_tiles(p.table);
+            const auto walls = mine_walls(p.table);
 
             skulls_with_walls += !walls.empty();
             for (const auto &w : walls) {
@@ -678,13 +678,13 @@ TEST_CASE("loot: prizes and chances")
     CHECK(prizes(gold)[0].gold == 50);
 
     /* a treasure chest's slots 1..9 are items, not mine walls; a flower's are positions */
-    CHECK(loot_walls(chest).empty());
+    CHECK(mine_walls(chest).empty());
     TomlTable flower;
 
     table_set(flower, "driver", int_value(driver::CREATEITEM));
     set_item_slot(flower, 0, 449);
     set_item_slot(flower, 1, 74553);
-    CHECK(loot_walls(flower).size() == 1);
+    CHECK(mine_walls(flower).size() == 1);
 }
 
 TEST_CASE("loot on the real map: what it hands out exists")

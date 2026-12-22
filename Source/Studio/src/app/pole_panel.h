@@ -28,7 +28,7 @@ struct PoleUi {
 /* the left panel: the poles on the map, or (with the Place tool) the new pole's panel */
 void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state);
 /* the right panel: the selected pole */
-ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PoleUi &state);
+ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* a short label on every pole: its experience */
 void pole_overlay(const MapData &map, MapView &view);
 

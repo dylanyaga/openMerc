@@ -60,22 +60,20 @@ TESTBIN  := $(BUILD)/run-tests
 
 CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O2 -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(BUILD)/gen -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
 
-# what the editor and the tests share (no window)
-CORE_SRCS = src/world/map_data.cpp src/world/map_flags.cpp src/world/named_flags.cpp src/world/light.cpp src/world/sprite_kinds.cpp src/world/place_search.cpp src/world/map_check.cpp src/world/area_names.cpp src/gfx/sprite_files.cpp src/gfx/art_fit.cpp src/gfx/art_import.cpp src/gfx/legacy_pack.cpp src/view/overview.cpp src/world/chunk_writer.cpp src/world/content_check.cpp src/world/record_file.cpp src/world/field_labels.cpp src/world/field_help.cpp src/world/field_groups.cpp src/world/field_refs.cpp src/world/template_filter.cpp src/world/sprite_names.cpp src/world/item_family.cpp src/world/portals.cpp src/world/spawners.cpp src/world/item_draft.cpp src/world/anim.cpp src/world/art_library.cpp src/world/item_types.cpp src/world/npc_draft.cpp src/world/spawner_draft.cpp src/world/loot.cpp src/world/loot_draft.cpp src/world/poles.cpp src/world/shrines.cpp src/world/spawn_templates.cpp src/edit/editor.cpp src/edit/editor_rooms.cpp src/edit/save_plan.cpp src/edit/editor_region.cpp src/edit/editor_select.cpp src/app/workspace.cpp src/app/studio_settings.cpp
-# the editor itself
-APP_SRCS  = src/app/main.cpp src/app/panels.cpp src/app/workspace_panels.cpp src/app/recipe_panel.cpp src/app/context_menu.cpp src/app/goto_panel.cpp src/app/sprite_cell.cpp src/app/sprite_label.cpp src/app/item_panel.cpp src/app/pentagram_panel.cpp src/app/portal_panel.cpp src/app/spawner_panel.cpp src/app/spawner_wizard.cpp src/app/wizard.cpp src/app/wizard_steps.cpp src/app/loot_panel.cpp src/app/loot_wizard.cpp src/app/item_wizard.cpp src/app/npc_wizard.cpp src/app/portal_wizard.cpp src/app/pole_panel.cpp src/app/shrine_panel.cpp src/app/template_picker.cpp src/app/pack_import.cpp src/app/art_panel.cpp src/app/art_stage.cpp src/app/art_wizard.cpp src/app/char_grid.cpp src/gfx/sprite_store.cpp src/view/map_view.cpp
+# everything but main(): the tests link it too
+STUDIO_SRCS = $(sort $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp)))
 COMMON_SRCS = ../Common/toml.cpp ../Common/quote.cpp ../Common/content_text.cpp ../Common/content_read.cpp ../Common/zone_text.cpp ../Common/recipe_text.cpp ../Common/labels.cpp ../Common/area_text.cpp
 IMGUI_SRCS = $(IMGUI)/imgui.cpp $(IMGUI)/imgui_draw.cpp $(IMGUI)/imgui_tables.cpp $(IMGUI)/imgui_widgets.cpp \
 	$(IMGUI)/imgui_impl_sdl3.cpp $(IMGUI)/imgui_impl_sdlrenderer3.cpp
 
 obj = $(addprefix $(BUILD)/,$(patsubst ../%,%,$(1:%.cpp=%.o)))
-CORE_OBJS   = $(call obj,$(CORE_SRCS) $(COMMON_SRCS))
-APP_OBJS    = $(call obj,$(APP_SRCS))
+STUDIO_OBJS = $(call obj,$(STUDIO_SRCS) $(COMMON_SRCS))
+MAIN_OBJ    = $(call obj,src/app/main.cpp)
 IMGUI_OBJS  = $(patsubst $(IMGUI)/%.cpp,$(BUILD)/imgui/%.o,$(IMGUI_SRCS))
 
 all: $(PROGRAM)
 
-$(PROGRAM): $(APP_OBJS) $(CORE_OBJS) $(IMGUI_OBJS)
+$(PROGRAM): $(MAIN_OBJ) $(STUDIO_OBJS) $(IMGUI_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 	cp -u res/openmerc-studio-256.png $(dir $@)openmerc-studio.png
@@ -141,7 +139,15 @@ $(BUILD)/tests/%.o: tests/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -I../third_party/doctest -DSTUDIO_SOURCE_DIR='"$(CURDIR)"' -MMD -MP -c -o $@ $<
 
-$(TESTBIN): $(TEST_OBJS) $(CORE_OBJS)
+# ImGui with its test hooks, by which the tests find a widget by the words on it (tests/ui_screen.h)
+TEST_IMGUI_OBJS = $(IMGUI_OBJS:$(BUILD)/imgui/%=$(BUILD)/imgui-hooks/%)
+
+$(BUILD)/imgui-hooks/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++20 -O2 -g -w -DIMGUI_ENABLE_TEST_ENGINE -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS) -c -o $@ $<
+$(BUILD)/tests/ui_screen.o: CXXFLAGS += -DIMGUI_ENABLE_TEST_ENGINE
+
+$(TESTBIN): $(TEST_OBJS) $(STUDIO_OBJS) $(TEST_IMGUI_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 
@@ -166,13 +172,13 @@ test-deep:
 	$(SAN_ENV) tests/fuzz/check_fuzz.sh $(DEEP_FUZZ) $(FUZZ_DIR) $(FUZZ_DIR)
 	@echo "test-deep: all passed"
 
-$(FUZZ_DIR)/fuzz_%: tests/fuzz/fuzz_%.cpp $(CORE_OBJS)
+$(FUZZ_DIR)/fuzz_%: tests/fuzz/fuzz_%.cpp $(STUDIO_OBJS) $(IMGUI_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -fsanitize=fuzzer -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS)
 
 FORMAT_FILES = $(shell find src tests -name '*.cpp' -o -name '*.h' | sort)
 format:
-	../tools/clang-format -i $(FORMAT_FILES)
+	@../tools/clang-format -i $(FORMAT_FILES)
 check-format:
 	@../tools/clang-format --dry-run -Werror $(FORMAT_FILES) && echo "check-format: OK"
 

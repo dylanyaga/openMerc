@@ -17,9 +17,15 @@
 #define STUDIO_BIT_OWNERS_H
 
 #include <map>
+#include <string>
 #include <vector>
 #include "world/item_family.h"
 #include "world/map_data.h"
+
+inline std::string bit_text(int bit)
+{
+    return bit >= 0 ? "bit " + std::to_string(bit) : bit == -1 ? "no bit" : "several bits";
+}
 
 /* every placed item of the family as an Info {item, bit, problem}, its bit read by bit_of (-1 none, -2 several) */
 template <class Info>

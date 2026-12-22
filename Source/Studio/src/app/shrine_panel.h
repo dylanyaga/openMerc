@@ -34,7 +34,7 @@ struct ShrineUi {
 /* the left panel: the shrines on the map, or (with the Place tool) the new shrine's panel */
 void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state);
 /* the right panel: the selected shrine */
-ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, ShrineUi &state);
+ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* a label on every shrine: its bit */
 void shrine_overlay(const MapData &map, MapView &view);
 /* the room as it would stand with the shrine on (x, y): the ghosts, floors first, then what stands up from the back */

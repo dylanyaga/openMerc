@@ -11,18 +11,18 @@
 
  **************************************************************************/
 
-/* The "add new loot" wizard's model, without a window: the fields of the item template it is making, starting from
-   an existing template of the chosen kind, and what still stops it from being made. */
-#ifndef STUDIO_LOOT_DRAFT_H
-#define STUDIO_LOOT_DRAFT_H
+/* The "add new" wizard of the spawners and of the loot, without a window: the fields of the item template it is making,
+   starting from an existing template of the chosen kind, and what still stops it from being made. */
+#ifndef STUDIO_KIND_DRAFT_H
+#define STUDIO_KIND_DRAFT_H
 
 #include <string>
 #include <vector>
-#include "world/loot.h"
+#include "world/map_data.h"
 
-/* a new item giver's fields, taken from template `base` without the mine walls of the one it was made from */
-TomlTable loot_draft(const MapData &map, int base);
+/* the fields of template `base` without what only a placed item holds: a spawner's guards, the mine walls */
+TomlTable kind_draft(const MapData &map, int base);
 /* what is missing or wrong, in words (empty: it can be made) */
-std::vector<std::string> loot_draft_problems(const MapData &map, const TomlTable &fields);
+std::vector<std::string> kind_draft_problems(const MapData &map, const TomlTable &fields);
 
 #endif

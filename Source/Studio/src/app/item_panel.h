@@ -44,10 +44,31 @@ bool sprite_field(TomlValue &arr, const SpriteChoice &choice);
 bool record_field(const MapData &map, RecordKind kind, const std::string &key, TomlTable &fields,
                   const SpriteChoice *choice);
 
+/* "Pick on the map": what of the selected item the next click on the map sets */
+struct MapPick {
+    enum class What {
+        Nothing,
+        Destination, /* where the portal leads */
+        MineWall     /* the tile of mine wall number `wall` */
+    };
+    What what = What::Nothing;
+    int wall = 0;
+
+    bool active() const
+    {
+        return what != What::Nothing;
+    }
+    bool of_wall(int n) const
+    {
+        return what == What::MineWall && wall == n;
+    }
+};
+
 struct ItemUi {
     SpriteChoice choice;
     int selected = -1; /* index into map.items */
     int armed = -1;    /* the template (index into map.item_templates) the next click places */
+    MapPick pick;      /* ends when another item is selected */
     bool picker_open = false;
     char filter[64] = {};
     ItemGroup group = ItemGroup::All;
@@ -85,6 +106,8 @@ struct NpcUi {
 
 /* the form of ui.selected follows the item: made again when the item changed under it (undo, a move) */
 void follow_item(ItemUi &ui, const PlacedItem &it);
+/* the click a pick waited for: sets the selected item's destination or mine wall to (x, y); false: `err` says why not */
+bool finish_pick(Editor &ed, const MapData &map, ItemUi &ui, int x, int y, std::string &err);
 /* every field of the item form (ui.form against ui.base, the item schema and flag names); true when one changed */
 bool item_fields(MapData &map, ItemUi &ui);
 /* the selected item's form and its buttons */

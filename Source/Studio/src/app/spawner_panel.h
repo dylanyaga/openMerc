@@ -17,25 +17,15 @@
 #define STUDIO_SPAWNER_PANEL_H
 
 #include "app/item_panel.h"
-#include "app/spawner_wizard.h"
+#include "app/kind_family.h"
 #include "view/map_view.h"
 #include "world/spawners.h"
 
-struct SpawnerUi {
-    bool problems_only = false;
-    int picking_slot = -1; /* a mine wall slot (3..9) whose tile the next click on the map sets, -1 = none */
-    SpawnerWizard wizard;
-};
+/* the left panel's list and the "add a new spawner" wizard: see kind_list */
+extern const KindFamily SPAWNER_FAMILY;
 
-/* a spawner's slot widgets, for the selected spawner and for the wizard: what appears, and the rest. True: a
-   field changed */
-bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields);
-bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields, bool runtime);
-
-/* the left panel: the templates, or the spawners on the map by kind */
-void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawners);
 /* the right panel: the selected spawner */
-ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, SpawnerUi &spawners);
+ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* tags, the line from a huge skull to where its creature appears, the mine walls of the selected skull */
 void spawner_overlay(const MapData &map, int selected_item, MapView &view);
 

@@ -11,27 +11,32 @@
 
  **************************************************************************/
 
-#include "world/loot_draft.h"
+#include "world/kind_draft.h"
 
 #include "world/item_draft.h"
+#include "world/loot.h"
+#include "world/mine_walls.h"
 #include "world/record_file.h"
+#include "world/spawners.h"
 
-TomlTable loot_draft(const MapData &map, int base)
+TomlTable kind_draft(const MapData &map, int base)
 {
     TomlTable out = map.item_templates[(size_t)base].table;
-    const LootKind *k = loot_kind((int)table_int(out, "driver"));
+    const SpawnerKind *k = spawner_kind((int)table_int(out, "driver"));
 
-    if (k && k->walls_slot >= 0) {
-        for (size_t slot = (size_t)k->walls_slot; slot < ITEM_SLOTS; slot++) {
-            set_item_slot(out, slot, 0);
+    for (int i = 0; k && i < k->slot_count; i++) {
+        if (k->slots[i].kind == SlotKind::Runtime) {
+            set_item_slot(out, (size_t)k->slots[i].slot, 0);
         }
     }
+    set_mine_walls(out, {});
     return out;
 }
 
-std::vector<std::string> loot_draft_problems(const MapData &map, const TomlTable &fields)
+std::vector<std::string> kind_draft_problems(const MapData &map, const TomlTable &fields)
 {
-    std::vector<std::string> out = loot_problems(map, fields);
+    const bool spawner = spawner_kind((int)table_int(fields, "driver")) != nullptr;
+    std::vector<std::string> out = spawner ? spawner_problems(map, fields) : loot_problems(map, fields);
 
     add_look_problems(fields, out);
     return out;

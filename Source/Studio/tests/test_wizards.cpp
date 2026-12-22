@@ -33,7 +33,7 @@ TEST_CASE("the wizards on the game's content: every kind of spawner and of loot 
 
         INFO(std::string(loot[k].name));
         REQUIRE_FALSE(bases.empty());
-        CHECK(loot_walls(loot_draft(map, bases[0])).empty()); /* what only a placed one holds stays behind */
+        CHECK(mine_walls(kind_draft(map, bases[0])).empty()); /* what only a placed one holds stays behind */
     }
 }
 
@@ -45,11 +45,11 @@ TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spaw
     village(map);
     Editor ed(map);
 
-    TomlTable rock = spawner_draft(map, bases_of_driver(map, driver::GREENBALL)[0]);
+    TomlTable rock = kind_draft(map, bases_of_driver(map, driver::GREENBALL)[0]);
 
-    CHECK(draft_problems(map, rock).empty());
+    CHECK(kind_draft_problems(map, rock).empty());
     set_draft_text(rock, "", "");
-    CHECK(draft_problems(map, rock).size() == 1); /* it needs a name */
+    CHECK(kind_draft_problems(map, rock).size() == 1); /* it needs a name */
     set_draft_text(rock, "Odd Rock", "A rock. It hums.");
     CHECK(table_string(rock, "reference") == "odd rock");
     CHECK(draft_blocks(rock));
@@ -72,9 +72,9 @@ TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spaw
     CHECK(item_slot(t, 7) == 2);
     CHECK(item_slot(t, 8) == 60);
     /* what only a spawner in use holds is not taken over */
-    const TomlTable skull = spawner_draft(map, bases_of_driver(map, driver::SKULL)[0]);
+    const TomlTable skull = kind_draft(map, bases_of_driver(map, driver::SKULL)[0]);
 
-    CHECK(mine_wall_tiles(skull).empty());
+    CHECK(mine_walls(skull).empty());
 }
 
 TEST_CASE("add new loot: a draft of every kind, and a treasure chest with its own list")
@@ -84,16 +84,16 @@ TEST_CASE("add new loot: a draft of every kind, and a treasure chest with its ow
 
     village(map);
     Editor ed(map);
-    TomlTable chest = loot_draft(map, bases_of_driver(map, driver::TREASURECHEST)[0]);
+    TomlTable chest = kind_draft(map, bases_of_driver(map, driver::TREASURECHEST)[0]);
 
     set_draft_text(chest, "Odd Chest", "A chest. It ticks.");
     set_item_slot(chest, 0, 57);
     for (size_t s = 1; s < ITEM_SLOTS; s++) {
         set_item_slot(chest, s, 0);
     }
-    CHECK(loot_draft_problems(map, chest).empty());
+    CHECK(kind_draft_problems(map, chest).empty());
     set_draft_text(chest, "", "");
-    CHECK(loot_draft_problems(map, chest).size() == 1); /* it needs a name */
+    CHECK(kind_draft_problems(map, chest).size() == 1); /* it needs a name */
     set_draft_text(chest, "Odd Chest", "A chest. It ticks.");
     const int made = ed.add_item_template(chest, err);
 

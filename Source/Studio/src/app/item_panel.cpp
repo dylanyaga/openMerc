@@ -23,6 +23,8 @@
 #include "imgui.h"
 #include "app/help_marker.h"
 #include "app/label_above.h"
+#include "app/item_form.h"
+#include "app/item_list.h"
 #include "app/list_table.h"
 #include "app/pack_import.h"
 #include "app/sprite_cell.h"
@@ -34,7 +36,9 @@
 #include "world/field_labels.h"
 #include "world/field_refs.h"
 #include "world/list_order.h"
+#include "world/mine_walls.h"
 #include "world/named_flags.h"
+#include "world/portals.h"
 #include "world/template_filter.h"
 #include "world/record_file.h"
 #include "world/spawners.h"
@@ -749,11 +753,39 @@ int import_window(const SpriteChoice &choice, bool &open)
 
 void follow_item(ItemUi &ui, const PlacedItem &it)
 {
+    if (ui.form_for != ui.selected) {
+        ui.pick = {};
+    }
     if (ui.form_for != ui.selected || !same_fields(ui.base, it.table)) {
         ui.form = it.table;
         ui.base = it.table;
         ui.form_for = ui.selected;
     }
+}
+
+bool finish_pick(Editor &ed, const MapData &map, ItemUi &ui, int x, int y, std::string &err)
+{
+    const MapPick pick = ui.pick;
+
+    ui.pick = {};
+    if (ui.selected < 0 || ui.selected >= (int)map.items.size() || map.items[(size_t)ui.selected].deleted) {
+        return true; /* the item is gone: there is nothing to set */
+    }
+    const PlacedItem &it = map.items[(size_t)ui.selected];
+    TomlTable fields = it.table;
+
+    if (pick.what == MapPick::What::Destination) {
+        set_destination(fields, it.x, it.y, x, y);
+    } else if (pick.what == MapPick::What::MineWall) {
+        std::vector<std::pair<int, int>> walls = mine_walls(fields);
+
+        if (pick.wall >= (int)walls.size()) {
+            return true;
+        }
+        walls[(size_t)pick.wall] = {x, y};
+        set_mine_walls(fields, walls);
+    }
+    return ed.replace_item(ui.selected, fields, err);
 }
 
 bool item_fields(MapData &map, ItemUi &ui)
@@ -763,19 +795,11 @@ bool item_fields(MapData &map, ItemUi &ui)
 
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
 {
-    ItemPanelResult out;
+    ItemForm form(ed, map, store, ui);
 
-    if (ui.selected >= (int)map.items.size() || (ui.selected >= 0 && map.items[(size_t)ui.selected].deleted)) {
-        ui.selected = -1;
-    }
-    if (ui.armed >= 0 && ui.armed < (int)map.item_templates.size()) {
+    if (armed_template(map, ui)) {
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
-        ImGui::TextColored(GOOD, "Click the map to place: %s (%d)", t.name.c_str(), t.number);
-        same_line_if_fits("Stop");
-        if (ImGui::SmallButton("Stop")) {
-            ui.armed = -1;
-        }
         form_preview(store, t.table, form_sprite(t.table));
         if (ImGui::Button("Edit this template")) {
             ui.edit_template = ui.armed;
@@ -783,15 +807,14 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         }
     }
     if (ui.selected < 0) {
-        return out;
+        return form.out;
     }
     if (ui.armed >= 0) {
         ImGui::Separator();
         ImGui::TextColored(NOTE, "Below: one item on the map, not the template");
     }
-    PlacedItem &it = map.items[(size_t)ui.selected];
+    const PlacedItem &it = form.item();
 
-    follow_item(ui, it);
     ImGui::Text("Item %d at %d, %d", it.number, it.x, it.y);
     ImGui::TextDisabled("%s", it.file.empty() ? "(not saved yet)" : it.file.c_str());
     if (ImGui::Button("Delete")) {
@@ -799,7 +822,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     }
     same_line_if_fits("Duplicate");
     if (ImGui::Button("Duplicate")) {
-        const int copy = ed.duplicate_item(ui.selected, out.message);
+        const int copy = ed.duplicate_item(ui.selected, form.out.message);
 
         if (copy >= 0) {
             ui.selected = copy;
@@ -807,18 +830,17 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     }
     same_line_if_fits("Go to");
     if (ImGui::Button("Go to")) {
-        out.centre = true;
+        form.out.centre = true;
     }
     form_preview(store, ui.form, form_sprite(ui.form));
     if (const std::string driver = driver_title((int)table_int(ui.form, "driver")); !driver.empty()) {
         ImGui::TextWrapped("driver %s", driver.c_str());
     }
     ImGui::Separator();
-    if (item_fields(map, ui) && ed.replace_item(ui.selected, ui.form, out.message)) {
-        ui.base = map.items[(size_t)ui.selected].table;
-        ui.form = ui.base;
+    if (item_fields(map, ui)) {
+        form.apply();
     }
-    return out;
+    return form.out;
 }
 
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui)
@@ -1076,46 +1098,22 @@ void placed_item_list(const MapData &map, ItemUi &ui)
         if (it.deleted || family_of(it.table) != ui.family) {
             continue;
         }
-        if (!want.empty() && std::to_string(it.number) != want && !has_text(it.name, want) &&
-            (std::to_string(it.x) + "," + std::to_string(it.y)) != want &&
-            !has_text(table_string(it.table, "description"), want)) {
+        if (!want.empty() &&
+            !filter_passes(want, it, {it.name, table_string(it.table, "description")}, {std::to_string(it.number)})) {
             continue;
         }
         shown.push_back((int)i);
     }
     sort_rows_by_number(map.items, shown);
     ImGui::TextDisabled("%zu items", shown.size());
-    if (!begin_list("##placed", {{"No.", 52}, {"Name", 0}, {"At", 78}}, true)) {
-        return;
-    }
-    ImGuiListClipper clip;
+    item_rows("##placed", {{"No.", 52}, {"Name", 0}, {"At", 78}}, true, map, ui, shown.size(), [&](size_t n) {
+        const PlacedItem &it = map.items[(size_t)shown[n]];
 
-    clip.Begin((int)shown.size());
-    while (clip.Step()) {
-        for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
-            const PlacedItem &it = map.items[(size_t)shown[(size_t)row]];
-            char at[32];
-
-            snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
-            ImGui::PushID(it.number);
-            if (list_row(std::to_string(it.number).c_str(), ui.selected == shown[(size_t)row])) {
-                ui.selected = shown[(size_t)row];
-                ui.armed = -1;
-                ui.go_to = true;
-            }
-            if (ImGui::IsItemHovered()) {
-                const std::string text = table_string(it.table, "description");
-
-                if (!text.empty()) {
-                    ImGui::SetTooltip("%s", text.c_str());
-                }
-            }
-            list_cell(it.name.c_str());
-            list_cell(at);
-            ImGui::PopID();
-        }
-    }
-    end_list();
+        return ItemRow{shown[n],
+                       {std::to_string(it.number), it.name, place_text(it)},
+                       table_string(it.table, "description"),
+                       {}};
+    });
 }
 
 void template_list(const MapData &map, ItemUi &ui)

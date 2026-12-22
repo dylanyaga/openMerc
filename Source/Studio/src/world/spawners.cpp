@@ -17,8 +17,6 @@
 
 namespace {
 
-constexpr int DRIVER_MINEWALLFAST = 26;
-
 const SpawnSlot SPAWN_SLOTS[] = {{1, "item it needs in the hand (none = 0)", SlotKind::ItemTemplate},
                                  {2, "character it calls up", SlotKind::CharTemplate}};
 const SpawnSlot SKULL_SLOTS[] = {{0, "group", SlotKind::Group},
@@ -77,16 +75,6 @@ const SpawnerKind *spawner_kind(int d)
     return nullptr;
 }
 
-int encode_position(int x, int y)
-{
-    return x + y * MAP_SIZE;
-}
-
-std::pair<int, int> decode_position(int stored)
-{
-    return {stored % MAP_SIZE, stored / MAP_SIZE};
-}
-
 std::vector<int> chosen_templates(const TomlTable &item)
 {
     const SpawnerKind *k = spawner_kind((int)table_int(item, "driver"));
@@ -135,31 +123,6 @@ std::vector<int> spawned_templates(const TomlTable &item)
     default:
         return {};
     }
-}
-
-std::vector<std::pair<int, int>> mine_wall_tiles(const TomlTable &item)
-{
-    std::vector<std::pair<int, int>> out;
-
-    if (table_int(item, "driver") != driver::SKULL) {
-        return out;
-    }
-    for (size_t slot = 3; slot < ITEM_SLOTS; slot++) {
-        const int v = (int)item_slot(item, slot);
-
-        if (v == 0) {
-            break;
-        }
-        out.push_back(decode_position(v));
-    }
-    return out;
-}
-
-bool mine_wall_stands(const MapData &map, int x, int y)
-{
-    const int it = MapData::inside(x, y) ? map.item_at(x, y) : -1;
-
-    return it >= 0 && table_int(map.items[(size_t)it].table, "driver") == DRIVER_MINEWALLFAST;
 }
 
 const Npc *char_template(const MapData &map, int number)

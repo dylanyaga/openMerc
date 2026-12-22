@@ -17,18 +17,12 @@
 
 #include <algorithm>
 #include "imgui.h"
-#include "app/label_above.h"
-#include "app/list_table.h"
-#include "app/sprite_label.h"
-#include "app/template_picker.h"
+#include "app/item_form.h"
+#include "app/item_list.h"
 #include "world/area_names.h"
+#include "world/bit_owners.h"
 
 namespace {
-
-std::string bit_text(int bit)
-{
-    return bit >= 0 ? "bit " + std::to_string(bit) : bit == -1 ? "no bit" : "several bits";
-}
 
 /* the room drawn small and seen from above in the map's own turn: x goes right and down, y right and up */
 void plan(Facing facing)
@@ -89,10 +83,8 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
                 state.facing = (Facing)f;
             }
         }
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-        ImGui::TextWrapped("North is toward smaller y, East toward larger x. In the plan: gold = the shrine, blue = "
-                           "the door, orange = candles, grey = walls.");
-        ImGui::PopStyleColor();
+        dim_text("North is toward smaller y, East toward larger x. In the plan: gold = the shrine, blue = "
+                 "the door, orange = candles, grey = walls.");
         plan(state.facing);
         if (!state.custom_name) {
             snprintf(state.name, sizeof(state.name), "%s",
@@ -137,14 +129,10 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         const PlacedItem &it = map.items[(size_t)s.item];
 
         bad += s.problem != ShrineProblem::None;
-        if (state.problems_only && s.problem == ShrineProblem::None) {
-            continue;
+        if ((!state.problems_only || s.problem != ShrineProblem::None) &&
+            (want.empty() || filter_passes(want, it, {it.name, area_names_at(map.areas, it.x, it.y)}))) {
+            shown.push_back(&s);
         }
-        if (!want.empty() && !has_text(it.name, want) && !has_text(area_names_at(map.areas, it.x, it.y), want) &&
-            (std::to_string(it.x) + "," + std::to_string(it.y)) != want) {
-            continue;
-        }
-        shown.push_back(&s);
     }
     std::stable_sort(shown.begin(), shown.end(),
                      [](const ShrineInfo *a, const ShrineInfo *b) { return a->bit < b->bit; });
@@ -154,67 +142,36 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         ImGui::SameLine();
         ImGui::TextColored(WARN, "%zu with a problem", bad);
     }
-    if (!begin_list("##shrines",
-                    {{"Bit", 56,
-                      "Every shrine owns one of 32 bits in a player's record of the shrines visited. Two shrines that "
-                      "share a bit count as one visit."},
-                     {"At", 78},
-                     {"Name", 0}},
-                    true)) {
-        return;
-    }
-    ImGuiListClipper clip;
+    item_rows("##shrines",
+              {{"Bit", 56,
+                "Every shrine owns one of 32 bits in a player's record of the shrines visited. Two shrines that "
+                "share a bit count as one visit."},
+               {"At", 78},
+               {"Name", 0}},
+              true, map, ui, shown.size(), [&](size_t n) {
+                  const ShrineInfo &s = *shown[n];
+                  const PlacedItem &it = map.items[(size_t)s.item];
+                  ItemRow row = {s.item, {bit_text(s.bit), place_text(it), it.name}, "", {}};
 
-    clip.Begin((int)shown.size());
-    while (clip.Step()) {
-        for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
-            const ShrineInfo &s = *shown[(size_t)row];
-            const PlacedItem &it = map.items[(size_t)s.item];
-            char at[32];
-
-            snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
-            ImGui::PushID(it.number);
-            if (s.problem != ShrineProblem::None) {
-                ImGui::PushStyleColor(ImGuiCol_Text, WARN);
-            }
-            if (list_row(bit_text(s.bit).c_str(), ui.selected == s.item)) {
-                ui.selected = s.item;
-                ui.armed = -1;
-                ui.go_to = true;
-            }
-            if (s.problem != ShrineProblem::None && ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", shrine_problem_text(s.problem));
-            }
-            list_cell(at);
-            list_cell(it.name.c_str());
-            if (s.problem != ShrineProblem::None) {
-                ImGui::PopStyleColor();
-            }
-            ImGui::PopID();
-        }
-    }
-    end_list();
+                  if (s.problem != ShrineProblem::None) {
+                      row.tip = shrine_problem_text(s.problem);
+                      row.colour = WARN;
+                  }
+                  return row;
+              });
 }
 
-ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, ShrineUi &state)
+ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
 {
-    ItemPanelResult out;
-
-    (void)state;
     if (ed.brush.tool == Tool::Item) {
-        return out;
+        return {};
     }
-    if (ui.selected >= (int)map.items.size() || (ui.selected >= 0 && map.items[(size_t)ui.selected].deleted)) {
-        ui.selected = -1;
-    }
-    if (ui.selected < 0) {
-        ImGui::TextWrapped("Click a shrine on the map or in the list to edit it, or press New shrine to build one.");
-        return out;
-    }
-    PlacedItem &it = map.items[(size_t)ui.selected];
+    ItemForm form(ed, map, store, ui);
 
-    follow_item(ui, it);
-    const int bit = shrine_bit(it.table);
+    if (!form.selected("Click a shrine on the map or in the list to edit it, or press New shrine to build one.") ||
+        !form.heading()) {
+        return form.out;
+    }
     ShrineProblem problem = ShrineProblem::None;
 
     for (const ShrineInfo &s : shrines(map)) {
@@ -222,55 +179,16 @@ ItemPanelResult shrine_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
             problem = s.problem;
         }
     }
-    ImGui::Text("%s", it.name.c_str());
-    ImGui::TextDisabled("item %d at %d, %d  %s", it.number, it.x, it.y, area_names_at(map.areas, it.x, it.y).c_str());
-    if (ImGui::Button("Delete")) {
-        ed.delete_item(ui.selected);
-        return out;
-    }
-    same_line_if_fits("Go to");
-    if (ImGui::Button("Go to")) {
-        out.centre = true;
-    }
-    auto apply = [&]() {
-        if (ed.replace_item(ui.selected, ui.form, out.message)) {
-            ui.base = map.items[(size_t)ui.selected].table;
-            ui.form = ui.base;
-        }
-    };
-    ImGui::Separator();
-    char name[160];
-
-    snprintf(name, sizeof(name), "%s", table_string(ui.form, "name").c_str());
-    if (ImGui::InputText(label_above("name"), name, sizeof(name))) {
-        table_set(ui.form, "name", string_value(name));
-    }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-        apply();
-    }
-    ImGui::Text("%s", bit_text(bit).c_str());
+    form.name();
+    ImGui::Text("%s", bit_text(shrine_bit(form.item().table)).c_str());
     if (problem != ShrineProblem::None) {
         ImGui::TextColored(WARN, "%s", shrine_problem_text(problem));
-        const int free_bit = next_free_shrine_bit(map);
-
-        if (free_bit < 0) {
-            ImGui::TextDisabled("all 32 bits are in use");
-        } else if (ImGui::Button(("Give it a free bit (" + std::to_string(free_bit) + ")").c_str())) {
-            if (ed.give_free_bit(ui.selected, out.message)) {
-                out.message = "gave it bit " + std::to_string(free_bit) +
-                              ": a Seyan'Du who visited it before will find it new again";
-            }
-        }
+        form.free_bit(next_free_shrine_bit(map), "all 32 bits are in use",
+                      "a Seyan'Du who visited it before will find it new again");
     }
-    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("Visiting it for the first time gives a Seyan'Du 10 luck and makes their sword 4 stronger.");
-    ImGui::PopStyleColor();
-    ImGui::Spacing();
-    form_preview(store, ui.form, form_sprite(ui.form));
-    if (ImGui::CollapsingHeader("All fields") && item_fields(map, ui)) {
-        apply();
-    }
-    return out;
+    dim_text("Visiting it for the first time gives a Seyan'Du 10 luck and makes their sword 4 stronger.");
+    form.look_and_fields();
+    return form.out;
 }
 
 void shrine_overlay(const MapData &map, MapView &view)

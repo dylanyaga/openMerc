@@ -13,17 +13,13 @@
 
 #include "app/colours.h"
 #include "app/spawner_panel.h"
-#include "world/text_search.h"
 
 #include <algorithm>
-#include <cctype>
 #include "imgui.h"
-#include "app/label_above.h"
+#include "app/item_form.h"
 #include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
-#include "world/area_names.h"
-#include "world/list_order.h"
 
 namespace {
 
@@ -48,18 +44,6 @@ std::string summary(const MapData &map, const PlacedItem &p)
     }
     return s;
 }
-
-/* the mine walls written back into slots 3..9, the list closed by a 0 */
-void set_walls(TomlTable &item, const std::vector<std::pair<int, int>> &walls)
-{
-    for (size_t slot = 3; slot < ITEM_SLOTS; slot++) {
-        const size_t i = slot - 3;
-
-        set_item_slot(item, slot, i < walls.size() ? encode_position(walls[i].first, walls[i].second) : 0);
-    }
-}
-
-} // namespace
 
 /* the slots that say what appears */
 bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable &fields)
@@ -222,205 +206,102 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
     return changed;
 }
 
-void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawners)
+std::vector<KindName> kind_names()
 {
-    if (ImGui::Button("Add a new spawner...", ImVec2(-1, 0))) {
-        spawners.wizard.frame.start();
-    }
-    spawner_wizard(ed, map, ui, spawners.wizard);
-    if (ImGui::RadioButton("Templates", !ui.placed)) {
-        ui.placed = false;
-    }
-    ImGui::SameLine();
-    if (ImGui::RadioButton("On the map", ui.placed)) {
-        ui.placed = true;
-    }
-    if (!ui.placed) {
-        template_list(map, ui);
-        if (ui.armed >= 0) {
-            ed.brush.tool = Tool::Item;
-        }
-        return;
-    }
-    ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##spawnfilter", "filter by name, number, place or what it spawns", ui.filter,
-                             sizeof(ui.filter));
-    ImGui::Checkbox("Only spawners with a problem", &spawners.problems_only);
-    const std::string want = lower_text(ui.filter);
     int count = 0;
     const SpawnerKind *kinds = spawner_kinds(count);
-    size_t total = 0;
+    std::vector<KindName> out;
 
-    for (const PlacedItem &p : map.items) {
-        total += !p.deleted && family_of(p.table) == ItemFamily::Spawner;
-    }
-    ImGui::TextDisabled("%zu spawners", total);
-    ImGui::BeginChild("##spawners");
     for (int k = 0; k < count; k++) {
-        std::vector<int> rows;
-
-        for (size_t i = 0; i < map.items.size(); i++) {
-            const PlacedItem &p = map.items[i];
-
-            if (p.deleted || table_int(p.table, "driver") != kinds[k].driver) {
-                continue;
-            }
-            if (spawners.problems_only && spawner_problems(map, p.table).empty()) {
-                continue;
-            }
-            if (!want.empty() && !has_text(p.name, want) && !has_text(summary(map, p), want) &&
-                std::to_string(p.number) != want && (std::to_string(p.x) + "," + std::to_string(p.y)) != want) {
-                continue;
-            }
-            rows.push_back((int)i);
-        }
-        if (rows.empty()) {
-            continue;
-        }
-        sort_rows_by_name(map.items, rows);
-        const std::string title = std::string(kinds[k].name) + " (" + std::to_string(rows.size()) + ")";
-
-        if (!want.empty()) {
-            ImGui::SetNextItemOpen(true);
-        }
-        if (!ImGui::CollapsingHeader((title + "###" + kinds[k].name).c_str())) {
-            continue;
-        }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s", kinds[k].what);
-        }
-        if (!begin_list("##rows", {{"Name", -2}, {"At", 70}, {"Makes", 0}}, false)) {
-            continue;
-        }
-        ImGuiListClipper clip;
-
-        clip.Begin((int)rows.size());
-        while (clip.Step()) {
-            for (int r = clip.DisplayStart; r < clip.DisplayEnd; r++) {
-                const PlacedItem &p = map.items[(size_t)rows[(size_t)r]];
-                const bool bad = !spawner_problems(map, p.table).empty();
-                char label[220], at[32];
-
-                snprintf(label, sizeof(label), "%s%s", bad ? "! " : "", p.name.c_str());
-                snprintf(at, sizeof(at), "(%d,%d)", p.x, p.y);
-                ImGui::PushID(p.number);
-                if (bad) {
-                    ImGui::PushStyleColor(ImGuiCol_Text, BAD);
-                }
-                if (list_row(label, ui.selected == rows[(size_t)r])) {
-                    ui.selected = rows[(size_t)r];
-                    ui.go_to = true;
-                }
-                list_cell(at);
-                list_cell(summary(map, p).c_str());
-                if (bad) {
-                    ImGui::PopStyleColor();
-                }
-                ImGui::PopID();
-            }
-        }
-        end_list();
+        out.push_back({kinds[k].driver, kinds[k].name, kinds[k].what});
     }
-    ImGui::EndChild();
+    return out;
 }
 
-ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, SpawnerUi &spawners)
+void content_step(const MapData &map, int driver, TomlTable &fields)
 {
-    ItemPanelResult out;
+    const SpawnerKind &kind = *spawner_kind(driver);
 
-    if (ui.selected >= (int)map.items.size() || (ui.selected >= 0 && map.items[(size_t)ui.selected].deleted)) {
-        ui.selected = -1;
+    spawner_spawn_fields(map, kind, fields);
+    if (kind.choices) {
+        ImGui::Spacing();
+        ImGui::TextDisabled("Leave the list empty to keep the built-in creatures.");
     }
-    if (ui.armed >= 0 && ui.armed < (int)map.item_templates.size()) {
-        const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
+}
 
-        ImGui::TextColored(GOOD, "Click the map to place: %s (%d)", t.name.c_str(), t.number);
-        same_line_if_fits("Stop");
-        if (ImGui::SmallButton("Stop")) {
-            ui.armed = -1;
-        }
+void settings_step(const MapData &map, int driver, TomlTable &fields)
+{
+    spawner_option_fields(map, *spawner_kind(driver), fields, false);
+}
+
+std::vector<std::string> contents(const MapData &map, const TomlTable &fields)
+{
+    std::vector<std::string> out;
+
+    for (int nr : spawned_templates(fields)) {
+        const Npc *n = char_template(map, nr);
+
+        out.push_back((n ? n->name : "?") + " (" + std::to_string(nr) + ")");
     }
-    if (ui.selected < 0) {
-        spawners.picking_slot = -1;
-        ImGui::TextWrapped("Click a spawner on the map or in the list.");
-        return out;
+    if (out.empty()) {
+        out.push_back("the server's own random monsters");
     }
-    PlacedItem &it = map.items[(size_t)ui.selected];
+    return out;
+}
+
+const char *note(int nr)
+{
+    return nr == driver::CRYSTAL ? "Each placed crystal gets a group of its own." : nullptr;
+}
+
+} // namespace
+
+const KindFamily SPAWNER_FAMILY = {
+        .kinds = kind_names(),
+        .summary = summary,
+        .problems = spawner_problems,
+        .add = "Add a new spawner...",
+        .filter_hint = "filter by name, number, place or what it spawns",
+        .problems_only = "Only spawners with a problem",
+        .plural = "spawners",
+        .summary_title = "Makes",
+        .wizard_title = "Add a new spawner",
+        .content_step = "What it spawns",
+        .content = content_step,
+        .settings = settings_step,
+        .contents_title = "Spawns:",
+        .contents = contents,
+        .note = note,
+        .checked_from = KIND_STEP_CONTENT,
+};
+
+ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui)
+{
+    ItemForm form(ed, map, store, ui);
+
+    armed_template(map, ui);
+    if (!form.selected("Click a spawner on the map or in the list.")) {
+        return form.out;
+    }
+    const PlacedItem &it = form.item();
     const SpawnerKind *kind = spawner_kind((int)table_int(it.table, "driver"));
 
-    follow_item(ui, it);
-    ImGui::Text("%s", it.name.c_str());
-    ImGui::TextDisabled("item %d at %d, %d  %s", it.number, it.x, it.y, area_names_at(map.areas, it.x, it.y).c_str());
+    if (!form.heading(kind ? kind->name : "")) {
+        return form.out;
+    }
     if (kind) {
-        ImGui::TextDisabled("%s", kind->name);
-    }
-    if (ImGui::Button("Delete")) {
-        ed.delete_item(ui.selected);
-        return out;
-    }
-    same_line_if_fits("Go to");
-    if (ImGui::Button("Go to")) {
-        out.centre = true;
-    }
-    auto apply = [&]() {
-        if (ed.replace_item(ui.selected, ui.form, out.message)) {
-            ui.base = map.items[(size_t)ui.selected].table;
-            ui.form = ui.base;
-        }
-    };
-    ImGui::Separator();
-    if (kind) {
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-        ImGui::TextWrapped("%s.", kind->what);
-        ImGui::PopStyleColor();
+        dim_text(std::string(kind->what) + ".");
         ImGui::Spacing();
         bool edited = spawner_spawn_fields(map, *kind, ui.form);
 
         edited |= spawner_option_fields(map, *kind, ui.form, true);
         if (edited) {
-            apply();
+            form.apply();
         }
-        if (kind->position_slot >= 0) {
-            std::vector<std::pair<int, int>> walls = mine_wall_tiles(ui.form);
-            int remove = -1;
-
-            ImGui::Spacing();
-            ImGui::TextUnformatted("Mine walls that must stand for it to spawn");
-            for (size_t w = 0; w < walls.size(); w++) {
-                const bool stands = mine_wall_stands(map, walls[w].first, walls[w].second);
-                const int slot = (int)w + kind->position_slot;
-
-                ImGui::PushID(1000 + slot);
-                ImGui::TextColored(stands ? GOOD : BAD, "%d, %d%s", walls[w].first, walls[w].second,
-                                   stands ? "" : "  (gone)");
-                ImGui::SameLine();
-                if (ImGui::SmallButton(spawners.picking_slot == slot ? "click the map..." : "Pick")) {
-                    spawners.picking_slot = spawners.picking_slot == slot ? -1 : slot;
-                }
-                same_line_if_fits("Remove");
-                if (ImGui::SmallButton("Remove")) {
-                    remove = (int)w;
-                }
-                ImGui::PopID();
-            }
-            if (remove >= 0) {
-                walls.erase(walls.begin() + remove);
-                set_walls(ui.form, walls);
-                spawners.picking_slot = -1;
-                apply();
-            }
-            if (walls.size() < ITEM_SLOTS - (size_t)kind->position_slot && ImGui::SmallButton("Add a mine wall")) {
-                walls.push_back({it.x, it.y}); /* a place holder until the click says where */
-                set_walls(ui.form, walls);
-                spawners.picking_slot = (int)walls.size() - 1 + kind->position_slot;
-                apply();
-            }
-        }
+        form.walls("Mine walls that must stand for it to spawn");
     }
     for (const std::string &why : spawner_problems(map, it.table)) {
-        ImGui::PushStyleColor(ImGuiCol_Text, BAD);
-        ImGui::TextWrapped("%s", why.c_str());
-        ImGui::PopStyleColor();
+        coloured_text(BAD, why);
     }
     int px, py;
 
@@ -428,12 +309,8 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
         ImGui::Spacing();
         ImGui::TextDisabled("It appears at %d, %d (the character's own place).", px, py);
     }
-    ImGui::Spacing();
-    form_preview(store, ui.form, form_sprite(ui.form));
-    if (ImGui::CollapsingHeader("All fields") && item_fields(map, ui)) {
-        apply();
-    }
-    return out;
+    form.look_and_fields();
+    return form.out;
 }
 
 void spawner_overlay(const MapData &map, int selected_item, MapView &view)
@@ -460,12 +337,6 @@ void spawner_overlay(const MapData &map, int selected_item, MapView &view)
             view.wires.push_back({p.x, p.y, x, y, 255, 170, 90, true});
             view.rings.push_back({x, y, 255, 170, 90});
         }
-        for (const auto &w : mine_wall_tiles(p.table)) {
-            const bool stands = mine_wall_stands(map, w.first, w.second);
-            const Uint8 r = stands ? 120 : 255, g = stands ? 220 : 90, b = stands ? 120 : 80;
-
-            view.wires.push_back({p.x, p.y, w.first, w.second, r, g, b, true});
-            view.rings.push_back({w.first, w.second, r, g, b});
-        }
+        mine_wall_wires(map, p, view);
     }
 }

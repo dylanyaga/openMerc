@@ -55,7 +55,7 @@ class SpriteFiles {
     void hold(int first, int count);
     bool is_held(int nr) const
     {
-        return nr > 0 && nr < MAX_SPRITE && !held.empty() && held[(size_t)nr];
+        return nr > 0 && nr < MAX_SPRITE && held[(size_t)nr];
     }
     /* the first number in from..to that has no file and is not held, or -1 */
     int next_free(int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX) const;
@@ -85,8 +85,8 @@ class SpriteFiles {
 
   private:
     std::string root;
-    std::vector<bool> has; /* per sprite number: there is a file */
-    std::vector<bool> held;
+    std::vector<bool> has = std::vector<bool>(MAX_SPRITE); /* per sprite number: there is a file */
+    std::vector<bool> held = std::vector<bool>(MAX_SPRITE);
     int found = 0;
 };
 

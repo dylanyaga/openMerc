@@ -16,11 +16,10 @@
 #include "world/text_search.h"
 
 #include <algorithm>
-#include <cctype>
 #include "imgui.h"
 #include "app/label_above.h"
-#include "app/list_table.h"
-#include "app/sprite_label.h"
+#include "app/item_form.h"
+#include "app/item_list.h"
 #include "world/area_names.h"
 #include "world/list_order.h"
 
@@ -28,6 +27,11 @@ namespace {
 
 struct Colour {
     Uint8 r, g, b;
+
+    ImVec4 text() const
+    {
+        return ImVec4(r / 255.f, g / 255.f, b / 255.f, 1);
+    }
 };
 
 Colour colour_of(const Link &l)
@@ -97,9 +101,8 @@ void refresh_links(const MapData &map, PortalUi &portals, int selected_item)
     portals.links_at = now;
 }
 
-void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
+void portal_list(const MapData &map, ItemUi &ui, PortalUi &portals)
 {
-    (void)ed;
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##portalfilter", "filter by name, number, place or destination", ui.filter,
                              sizeof(ui.filter));
@@ -125,8 +128,7 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
             if ((int)l.group != g || (portals.problems_only && l.problem == LinkProblem::None)) {
                 continue;
             }
-            if (!want.empty() && !has_text(p.name, want) && std::to_string(p.number) != want &&
-                (std::to_string(p.x) + "," + std::to_string(p.y)) != want && where_text(l) != want) {
+            if (!want.empty() && !filter_passes(want, p, {p.name}, {std::to_string(p.number), where_text(l)})) {
                 continue;
             }
             rows.push_back(&l);
@@ -145,36 +147,20 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
         if (!ImGui::CollapsingHeader((title + "###group" + std::to_string(g)).c_str())) {
             continue;
         }
-        if (!begin_list("##rows", {{"Name", -2}, {"At", 70}, {"Leads to", 0}}, false)) {
-            continue;
-        }
-        for (const Link *l : rows) {
-            const PlacedItem &p = map.items[(size_t)l->item];
-            char label[220], at[32];
+        ImGui::PushID(g);
+        item_rows("##rows", {{"Name", -2}, {"At", 70}, {"Leads to", 0}}, false, map, ui, rows.size(), [&](size_t n) {
+            const Link &l = *rows[n];
+            const PlacedItem &p = map.items[(size_t)l.item];
+            ItemRow row = {l.item, {p.name, place_text(p), where_text(l)}, "", {}};
 
-            snprintf(label, sizeof(label), "%s%s", l->problem != LinkProblem::None ? "! " : "", p.name.c_str());
-            snprintf(at, sizeof(at), "(%d,%d)", p.x, p.y);
-            ImGui::PushID(p.number);
-            if (l->problem != LinkProblem::None) {
-                const Colour c = colour_of(*l);
-
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(c.r / 255.f, c.g / 255.f, c.b / 255.f, 1));
+            if (l.problem != LinkProblem::None) {
+                row.cells[0] = "! " + p.name;
+                row.tip = problem_text(l.problem);
+                row.colour = colour_of(l).text();
             }
-            if (list_row(label, ui.selected == l->item)) {
-                ui.selected = l->item;
-                ui.go_to = true;
-            }
-            if (l->problem != LinkProblem::None && ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", problem_text(l->problem));
-            }
-            list_cell(at);
-            list_cell(where_text(*l).c_str());
-            if (l->problem != LinkProblem::None) {
-                ImGui::PopStyleColor();
-            }
-            ImGui::PopID();
-        }
-        end_list();
+            return row;
+        });
+        ImGui::PopID();
     }
     portals.opened_for = chosen ? chosen->item : -1;
     ImGui::EndChild();
@@ -256,9 +242,7 @@ void portal_place_panel(const MapData &map, PortalUi &portals)
     };
 
     ImGui::TextUnformatted(now.name);
-    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("%s", now.what);
-    ImGui::PopStyleColor();
+    dim_text(now.what);
     ImGui::BulletText("%s: %s", now.driver_b ? "first end" : "portal", name(portals.tmpl_a));
     if (now.driver_b) {
         ImGui::BulletText("second end: %s", name(portals.tmpl_b));
@@ -278,40 +262,17 @@ void portal_place_panel(const MapData &map, PortalUi &portals)
 
 ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PortalUi &portals)
 {
-    ItemPanelResult out;
+    ItemForm form(ed, map, store, ui);
 
-    if (ui.selected >= (int)map.items.size() || (ui.selected >= 0 && map.items[(size_t)ui.selected].deleted)) {
-        ui.selected = -1;
+    if (!form.selected("Click a portal on the map or in the list. Alt+click jumps to where it leads.")) {
+        return form.out;
     }
-    if (ui.selected < 0) {
-        portals.picking = false;
-        ImGui::TextWrapped("Click a portal on the map or in the list. Alt+click jumps to where it leads.");
-        return out;
-    }
-    PlacedItem &it = map.items[(size_t)ui.selected];
+    const PlacedItem &it = form.item();
     const Link *link = link_of(portals, ui.selected);
 
-    follow_item(ui, it);
-    ImGui::Text("%s", it.name.c_str());
-    ImGui::TextDisabled("item %d at %d, %d  %s", it.number, it.x, it.y, area_names_at(map.areas, it.x, it.y).c_str());
-    if (link) {
-        ImGui::TextDisabled("%s", link_group_name(link->group));
+    if (!form.heading(link ? link_group_name(link->group) : "")) {
+        return form.out;
     }
-    if (ImGui::Button("Delete")) {
-        ed.delete_item(ui.selected);
-        return out;
-    }
-    same_line_if_fits("Go to");
-    if (ImGui::Button("Go to")) {
-        out.centre = true;
-    }
-    auto apply = [&]() {
-        if (ed.replace_item(ui.selected, ui.form, out.message)) {
-            ui.base = map.items[(size_t)ui.selected].table;
-            ui.form = ui.base;
-        }
-    };
-    ImGui::Separator();
     if (link && link->dest.editable()) {
         int dx = link->dest.x, dy = link->dest.y;
         bool edited = false;
@@ -329,25 +290,23 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
         }
         if (edited) {
             set_destination(ui.form, it.x, it.y, dx, dy);
-            apply();
+            form.apply();
         }
         ImGui::TextDisabled("%s", area_names_at(map.areas, link->dest.x, link->dest.y).c_str());
         if (link->dest.kind == DestKind::Relative) {
             ImGui::TextDisabled("(a ladder keeps it as a step from itself)");
         }
-        if (ImGui::Button(portals.picking ? "Click the map... (Esc cancels)" : "Pick on the map")) {
-            portals.picking = !portals.picking;
+        const bool picking = ui.pick.what == MapPick::What::Destination;
+
+        if (ImGui::Button(picking ? "Click the map... (Esc cancels)" : "Pick on the map")) {
+            ui.pick = picking ? MapPick{} : MapPick{MapPick::What::Destination};
         }
         same_line_if_fits("Go to where it leads");
         if (ImGui::Button("Go to where it leads")) {
             portals.go_destination = true;
         }
         if (link->problem != LinkProblem::None) {
-            const Colour c = colour_of(*link);
-
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(c.r / 255.f, c.g / 255.f, c.b / 255.f, 1));
-            ImGui::TextWrapped("%s", problem_text(link->problem));
-            ImGui::PopStyleColor();
+            coloured_text(colour_of(*link).text(), problem_text(link->problem));
         }
     } else if (link && link->dest.kind == DestKind::LabExam) {
         ImGui::TextWrapped("This portal solves a lab when taken: the server sends the player to the lab's exam "
@@ -386,12 +345,8 @@ ItemPanelResult portal_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi
             }
         }
     }
-    ImGui::Spacing();
-    form_preview(store, ui.form, form_sprite(ui.form));
-    if (ImGui::CollapsingHeader("All fields") && item_fields(map, ui)) {
-        apply();
-    }
-    return out;
+    form.look_and_fields();
+    return form.out;
 }
 
 void portal_overlay(const MapData &map, const PortalUi &portals, int selected_item, MapView &view)

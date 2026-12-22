@@ -55,10 +55,6 @@ int skill_needed(int n, int v)
 {
     return 500 + n + v;
 }
-const char *lookup(int, unsigned short)
-{
-    return "";
-}
 static int exits;
 void cmd_exit(void)
 {
@@ -143,6 +139,7 @@ uint64_t sweep(int w, int h, int held, int step)
     client().world = WorldCopy{};
     fill_world(held);
     client().screen = ScreenState{};
+    client().chat = Chat{};
     exits = 0;
     app().init_done = 1;
     for (int state : {MS_MOVE, MS_LB_UP, MS_RB_UP}) {

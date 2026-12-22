@@ -46,17 +46,6 @@ int sv_cmd(unsigned char *buf);
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
 
 /* what protocol.cpp calls; nothing here is about drawing or the network */
-static std::string recorded; /* what the stubs below were asked, in order */
-void add_look(unsigned short nr, char *name, unsigned short id)
-{
-    recorded += "look " + std::to_string(nr) + " " + name + " " + std::to_string(id) + "\n";
-}
-void do_msg(void)
-{}
-void engine_tick(void)
-{}
-void setup_close(void)
-{}
 static char last_motd[256];
 void setup_motd(const char *text)
 {
@@ -67,23 +56,26 @@ void setup_status(const char *text)
 {
     snprintf(last_status, sizeof(last_status), "%s", text);
 }
+void setup_close(void)
+{}
 void sort_skills(void)
 {}
-void tlog(char *text, char font)
+
+/* the sounds asked for since the last call, and the lines the chat has got: "<font> <text>" each, oldest first */
+static std::string sounds;
+static std::string said()
 {
-    recorded += "tlog " + std::to_string(font) + " " + text + "\n";
+    std::string all;
+
+    for (int n = XLL - 1; n >= 0; n--) {
+        if (client().chat.logtext[n][0]) {
+            all += std::to_string((int)client().chat.logfont[n]) + " " + client().chat.logtext[n] + "\n";
+        }
+    }
+    client().chat = Chat{};
+    return all;
 }
-static const char *last_xlog_format;
-void xlog(char level, const char *format, ...)
-{
-    last_xlog_format = format;
-    char text[1024];
-    va_list args;
-    va_start(args, format);
-    vsnprintf(text, sizeof(text), format, args);
-    va_end(args);
-    recorded += "xlog " + std::to_string(level) + " " + text + "\n";
-}
+
 namespace {
 
 /* the current folder is a fresh temporary one while it lives (SV_NEWPLAYER
@@ -232,7 +224,7 @@ std::string framed(const merc_Envelope &e)
 
 TEST_CASE("protocol: a refusal at login with an unknown reason says so")
 {
-    /* the unknown-reason text was overwritten by logout_reason[reason],
+    /* the unknown-reason text was overwritten by the reason's,
        read with any number the message held */
     const unsigned bad[] = {0, 15, 100, 0x7fffffff, 0xffffffff};
     for (unsigned reason : bad) {
@@ -457,46 +449,26 @@ struct TestSound final : Sound {
     }
     int play(const char *file, int vol, int pan) override
     {
-        recorded += std::string("sound ") + file + " " + std::to_string(vol) + " " + std::to_string(pan) + "\n";
+        sounds += std::string(file) + " " + std::to_string(vol) + " " + std::to_string(pan) + "\n";
         return 0;
-    }
-};
-
-struct Digest {
-    uint64_t h = 1469598103934665603ull;
-    void bytes(const void *p, size_t n)
-    {
-        for (size_t i = 0; i < n; i++) {
-            h = (h ^ ((const unsigned char *)p)[i]) * 1099511628211ull;
-        }
-    }
-    template <class T> void value(const T &v)
-    {
-        bytes(&v, sizeof(v));
     }
 };
 
 } // namespace
 
-TEST_CASE("protocol: xcrypt answers the challenge with these values")
+TEST_CASE("protocol: the challenge's answer takes a character of the key for each byte of the number")
 {
-    /* the challenge's answer: the server computes the same from its table;
-       every byte of the value picks a table entry */
-    Digest d;
-    uint32_t v = 0x9e3779b9;
-    for (int i = 0; i < 64; i++) {
-        v = v * 1664525u + 1013904223u;
-        d.value(xcrypt(v));
-    }
-    char hex[32];
-    snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "330a0330fecae961");
+    REQUIRE(CHALLENGE_KEY[0] == 'I');
+    REQUIRE(CHALLENGE_KEY[1] == 'f');
+    CHECK((xcrypt(0) ^ 0x5a7ce52eu) == 0x49494949u); /* four times 'I' */
+    CHECK((xcrypt(0x00000001) ^ 0x5a7ce52eu) == 0x49494966u);
+    CHECK((xcrypt(0x01000000) ^ 0x5a7ce52eu) == 0x66494949u);
 }
 
 TEST_CASE("protocol: a framed Log message is a chat line, a long one comes in pieces")
 {
     client().net = Connection{};
-    recorded.clear();
+    said();
     auto send = [&](const std::string &text, int font, bool more) {
         merc_Envelope e = merc_Envelope_init_zero;
         e.which_body = merc_Envelope_log_tag;
@@ -509,15 +481,15 @@ TEST_CASE("protocol: a framed Log message is a chat line, a long one comes in pi
         CHECK(sv_cmd(p.b) == (int)m.size());
     };
     send("Hello there.\n", 2, false);
-    CHECK(recorded == "tlog 2 Hello there.\n"); /* the text up to the newline */
-    recorded.clear();
+    CHECK(said() == "2 Hello there.\n"); /* the text up to the newline */
+    said();
     send(std::string(120, 'a'), 1, true);
-    CHECK(recorded.empty());
+    CHECK(said() == "");
     send(std::string(30, 'b') + "\n", 1, false);
-    CHECK(recorded == "tlog 1 " + std::string(120, 'a') + std::string(30, 'b') + "\n");
-    recorded.clear();
+    CHECK(said() == "1 " + std::string(120, 'a') + std::string(30, 'b') + "\n");
+    said();
     send("no newline", 3, false); /* the end of the message ends the line */
-    CHECK(recorded == "tlog 3 no newline\n");
+    CHECK(said() == "3 no newline\n");
 }
 
 TEST_CASE("protocol: framed look messages show the character's window and open the shop with the last slots")
@@ -1033,9 +1005,9 @@ TEST_CASE("protocol: a tile number at the end of the map is refused")
     e.body.tiles.tile[1].index = TILEX * TILEY - 1;
     e.body.tiles.tile[1].has_ba_sprite = true;
     e.body.tiles.tile[1].ba_sprite = 4321;
-    recorded.clear();
+    said();
     feed_message(e);
-    CHECK(recorded == "xlog 0 corrupt tile!\n");
+    CHECK(said() == "0 corrupt tile!\n");
     CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
     CHECK(tiles[TILEX * TILEY - 1].ba_sprite == 4321);
 
@@ -1097,7 +1069,7 @@ TEST_CASE("protocol: a long chat line is logged as text, never as a format")
     /* after pieces that never end the client logs what it has; the text must never be the format
        ("%s" or "%n" in it read or wrote through whatever lay on the stack) */
     client().net = Connection{};
-    recorded.clear();
+    said();
     for (int n = 0; n < 5; n++) {
         merc_Envelope e = merc_Envelope_init_zero;
         e.which_body = merc_Envelope_log_tag;
@@ -1107,15 +1079,15 @@ TEST_CASE("protocol: a long chat line is logged as text, never as a format")
         }
         feed_message(e);
     }
-    REQUIRE(last_xlog_format != nullptr);
-    CHECK(std::string(last_xlog_format) == "%s");
-    CHECK(recorded.find("xlog 0 sv_log(): client().net.log_cnt too big!\nxlog 1 ") == 0);
+    const std::string got = said(), whole = "%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%s%n%"
+                                            "s%n%s%n%s%n%s%n%s%n%s%n%s%n%";
+    CHECK(got == "0 The server sent a line without an end:\n1 " + whole + whole + whole + whole + whole + "\n");
 }
 
 TEST_CASE("protocol: a long chat line that never ends is logged whole, then the next line starts clean")
 {
     client().net = Connection{};
-    recorded.clear();
+    said();
     for (int n = 0; n < 5; n++) {
         merc_Envelope e = merc_Envelope_init_zero;
         e.which_body = merc_Envelope_log_tag;
@@ -1123,38 +1095,202 @@ TEST_CASE("protocol: a long chat line that never ends is logged whole, then the 
         memset(e.body.log.text, 'a', 101);
         feed_message(e);
     }
-    CHECK(recorded == "xlog 0 sv_log(): client().net.log_cnt too big!\nxlog 1 " + std::string(505, 'a') + "\n");
-    recorded.clear();
+    CHECK(said() == "0 The server sent a line without an end:\n1 " + std::string(505, 'a') + "\n");
+    said();
     merc_Envelope line = merc_Envelope_init_zero;
     line.which_body = merc_Envelope_log_tag;
     line.body.log.font = 1;
     snprintf(line.body.log.text, sizeof(line.body.log.text), "hi\n");
     feed_message(line);
-    CHECK(recorded == "tlog 1 hi\n");
+    CHECK(said() == "1 hi\n");
 }
 
-TEST_CASE("protocol: a refusal names reasons 1..12 and calls any other unknown")
+TEST_CASE("protocol: the end of the session names its reason, and calls a number that is none unknown")
 {
-    for (unsigned reason = 0; reason < 16; reason++) {
+    auto ended_for = [](unsigned reason) {
         merc_Envelope e = result(merc_LoginResult_Status_STATUS_REFUSED);
+
         e.body.login_result.exit_reason = (merc_LoginResult_ExitReason)reason;
-        recorded.clear();
+        said();
+        client().logout = Logout{};
         feed_message(e);
-        const std::string want = reason >= 1 && reason <= 12 ? std::string("xlog 1 EXIT: ") + logout_reason[reason]
-                                                             : std::string("xlog 1 EXIT: Reason unknown.");
-        CHECK(recorded == "xlog 1  \n" + want + "\n");
+        CHECK(client().logout.do_exit == 1);
+        return said();
+    };
+
+    CHECK(ended_for(merc_LoginResult_ExitReason_EXIT_CHALLENGE) == "1  \n1 EXIT: Client failed challenge.\n");
+    CHECK(ended_for(merc_LoginResult_ExitReason_EXIT_TAVERN) == "1  \n1 EXIT: You entered a Tavern.\n");
+    CHECK(ended_for(merc_LoginResult_ExitReason_EXIT_KICKED).find("banned for an hour") != std::string::npos);
+    for (unsigned reason : {0u, 15u, 0xffffffffu}) {
+        CHECK(ended_for(reason) == "1  \n1 EXIT: Reason unknown.\n");
     }
+    client().logout = Logout{};
+}
+
+TEST_CASE("protocol: a login result that is no refusal ends nothing while playing")
+{
+    client().logout = Logout{};
+    said();
+    feed_message(result(merc_LoginResult_Status_STATUS_OK));
+    CHECK(client().logout.do_exit == 0);
+    CHECK(said() == "");
+}
+
+TEST_CASE("protocol: hitpoints, endurance, mana, attributes and skills go to their own places")
+{
+    auto &pl = client().world.pl;
+    struct {
+        merc_Stats_Kind kind;
+        const int *parts;
+    } const places[] = {{merc_Stats_Kind_HP, pl.hp},
+                        {merc_Stats_Kind_ENDURANCE, pl.end},
+                        {merc_Stats_Kind_MANA, pl.mana},
+                        {merc_Stats_Kind_ATTRIBUTE, pl.attrib[2]},
+                        {merc_Stats_Kind_SKILL, pl.skill[2]}};
+
+    for (const auto &place : places) {
+        pl = cplayer{};
+        feed_message(stat_message(place.kind, 2));
+        for (const auto &p : places) {
+            CHECK(p.parts[ST_BARE] == (&p == &place ? 1 : 0));
+            CHECK(p.parts[ST_TOTAL] == (&p == &place ? STAT_PARTS : 0));
+        }
+    }
+}
+
+TEST_CASE("protocol: a status message changes only what it carries")
+{
+    auto &pl = client().world.pl;
+    merc_Envelope e = merc_Envelope_init_zero;
+    merc_Status &st = e.body.status;
+
+    pl = cplayer{};
+    pl.a_end = 11;
+    pl.gold = 12;
+    pl.goto_x = 13;
+    client().world.load = 14;
+    e.which_body = merc_Envelope_status_tag;
+    st.has_a_hp = st.has_a_mana = st.has_dir = st.has_points = true;
+    st.a_hp = 21;
+    st.a_mana = 22;
+    st.dir = DX_LEFTUP;
+    st.points = {23, 24, 25};
+    feed_message(e);
+    CHECK(pl.a_hp == 21);
+    CHECK(pl.a_mana == 22);
+    CHECK(pl.dir == DX_LEFTUP);
+    CHECK(pl.points == 23);
+    CHECK(pl.points_tot == 24);
+    CHECK(pl.kindred == 25);
+    CHECK(pl.a_end == 11);
+    CHECK(pl.gold == 12);
+    CHECK(pl.goto_x == 13);
+    CHECK(client().world.load == 14);
+
+    st = merc_Status merc_Status_init_zero;
+    st.has_a_end = st.has_load = st.has_wealth = st.has_target = true;
+    st.a_end = 31;
+    st.load = 32;
+    st.wealth = {33, 34, 35};
+    st.target.attack_cn = 36;
+    st.target.goto_x = 37;
+    st.target.goto_y = 38;
+    st.target.misc_action = DR_GIVE;
+    st.target.misc_target1 = 39;
+    st.target.misc_target2 = 40;
+    feed_message(e);
+    CHECK(pl.a_end == 31);
+    CHECK(client().world.load == 32);
+    CHECK(pl.gold == 33);
+    CHECK(pl.armor == 34);
+    CHECK(pl.weapon == 35);
+    CHECK(pl.attack_cn == 36);
+    CHECK(pl.goto_x == 37);
+    CHECK(pl.goto_y == 38);
+    CHECK(pl.misc_action == DR_GIVE);
+    CHECK(pl.misc_target1 == 39);
+    CHECK(pl.misc_target2 == 40);
+    CHECK(pl.a_hp == 21);
+    CHECK(pl.points == 23);
+}
+
+TEST_CASE("protocol: the speed mode is kept; an item on a tile has its own fields; a scroll past the eight is none")
+{
+    static struct cmap tiles[TILEX * TILEY];
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    e.which_body = merc_Envelope_char_mode_tag;
+    e.body.char_mode.mode = 2;
+    feed_message(e);
+    CHECK(client().world.pl.mode == 2);
+
+    e = merc_Envelope merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_tiles_tag;
+    e.body.tiles.tile_count = 1;
+    e.body.tiles.tile[0].index = 3;
+    e.body.tiles.tile[0].has_it_sprite = e.body.tiles.tile[0].has_it_status = e.body.tiles.tile[0].has_ch_proz = true;
+    e.body.tiles.tile[0].it_sprite = 20001;
+    e.body.tiles.tile[0].it_status = 6;
+    e.body.tiles.tile[0].ch_proz = 55;
+    feed_message(e);
+    CHECK(tiles[3].it_sprite == 20001);
+    CHECK(tiles[3].it_status == 6);
+    CHECK(tiles[3].ch_proz == 55);
+    CHECK(tiles[3].ch_sprite == 0);
+
+    e = merc_Envelope merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_scroll_tag;
+    e.body.scroll.direction = 8;
+    feed_message(e);
+    CHECK(tiles[3].it_sprite == 20001);
+    client().world.map = nullptr;
+}
+
+TEST_CASE("protocol: a plain look gives the character's name away, a quiet one shows no window")
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    client().world.names = KnownNames{};
+    client().world.show_look = 0;
+    e.which_body = merc_Envelope_look_at_tag;
+    e.body.look_at.cn = 1344;
+    e.body.look_at.id = 9;
+    e.body.look_at.quiet = true;
+    snprintf(e.body.look_at.name, sizeof(e.body.look_at.name), "Litan");
+    feed_message(e);
+    CHECK(client().world.show_look == 0);
+    CHECK(client().world.names.of(1344) == "Litan");
+    e.body.look_at.quiet = false;
+    feed_message(e);
+    CHECK(client().world.show_look == 1);
+    CHECK(client().screen.look_timer == 10 * TICKS);
+}
+
+TEST_CASE("protocol: a message cut short is refused")
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+    Packet p(0);
+
+    e.which_body = merc_Envelope_char_name_tag;
+    snprintf(e.body.char_name.name, sizeof(e.body.char_name.name), "Somebody");
+    const std::string m = framed(e);
+    memcpy(p.b, m.data(), m.size());
+    REQUIRE(sv_cmd(p.b) == (int)m.size());
+    p.b[1] = p.b[2] = 0xff; /* a length no message has */
+    CHECK(sv_cmd(p.b) == -1);
 }
 
 TEST_CASE("protocol: a sound message plays its sample")
 {
     TestSound sound;
-    recorded.clear();
+    sounds.clear();
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_play_sound_tag;
     e.body.play_sound = {12, -150, 40};
     feed_message(e);
-    CHECK(recorded == "sound sfx/12.wav -150 -40\n");
+    CHECK(sounds == "sfx/12.wav -150 -40\n");
 }
 
 TEST_CASE("protocol: bytes that are no server message end the tick")
@@ -1164,239 +1300,6 @@ TEST_CASE("protocol: bytes that are no server message end the tick")
         p.b[0] = (unsigned char)kind;
         CHECK(sv_cmd(p.b) == -1);
     }
-}
-
-TEST_CASE("protocol: every server message maps its fields to the same state (digest)")
-{
-    /* each kind of message is made 64 times from mostly-zero, small and a few full-range numbers, so
-       slot numbers, flags and counts reach their valid branches as well as their rejected ones; the
-       state every one leaves is folded (the player, the map, the looks, the connection's
-       between-message state, what the stubs were asked) */
-    TempDir t;
-    TestSystem sys;
-    TestSocket net;
-    TestSound sound;
-    static struct cmap tiles[TILEX * TILEY];
-    memset(tiles, 0, sizeof(tiles));
-    client().world.map = tiles;
-    memset(&client().world.pl, 0, sizeof(client().world.pl));
-    memset(&client().world.look, 0, sizeof(client().world.look));
-    memset(&client().world.shop, 0, sizeof(client().world.shop));
-    client().net = Connection{};
-    client().world.show_look = client().world.show_shop = 0;
-    client().world.ctick = client().world.load = 0;
-    client().screen.look_timer = 0;
-    client().logout.do_exit = 0;
-    recorded.clear();
-
-    uint32_t seed = 12345;
-    auto next = [&seed]() {
-        seed = seed * 1664525u + 1013904223u;
-        return seed >> 16;
-    };
-    auto number = [&]() -> uint32_t {
-        unsigned r = next() % 100;
-        return r < 40 ? 0 : r < 85 ? 1 + next() % 70 : r < 92 ? 0xffffffffu : r < 96 ? next() % 20000 : next();
-    };
-    Digest d;
-    const pb_size_t kinds[] = {
-            merc_Envelope_login_result_tag, merc_Envelope_char_name_tag,  merc_Envelope_char_mode_tag,
-            merc_Envelope_stats_tag,        merc_Envelope_slots_tag,      merc_Envelope_hand_tag,
-            merc_Envelope_status_tag,       merc_Envelope_play_sound_tag, merc_Envelope_tiles_tag,
-            merc_Envelope_scroll_tag,       merc_Envelope_origin_tag,     merc_Envelope_look_at_tag,
-            merc_Envelope_look_slots_tag,   merc_Envelope_log_tag};
-    for (pb_size_t kind : kinds) {
-        for (int round = 0; round < 64; round++) {
-            merc_Envelope e = merc_Envelope_init_zero;
-            e.which_body = kind;
-            switch (kind) {
-            case merc_Envelope_login_result_tag:
-                e.body.login_result.status = merc_LoginResult_Status_STATUS_REFUSED;
-                e.body.login_result.exit_reason = (merc_LoginResult_ExitReason)number();
-                break;
-            case merc_Envelope_char_name_tag:
-                for (int k = 0; k < 39; k++) {
-                    e.body.char_name.name[k] = next() % 5 ? (char)('a' + next() % 26) : 0;
-                }
-                e.body.char_name.race = number();
-                break;
-            case merc_Envelope_char_mode_tag:
-                e.body.char_mode.mode = number();
-                break;
-            case merc_Envelope_stats_tag:
-                e.body.stats.kind = (merc_Stats_Kind)(1 + next() % 5);
-                e.body.stats.stat_count = (pb_size_t)(1 + next() % 3);
-                for (unsigned k = 0; k < e.body.stats.stat_count; k++) {
-                    e.body.stats.stat[k].index = number() % (MAXSKILL + 3);
-                    e.body.stats.stat[k].value_count = next() % 8 == 0 ? 3 : STAT_PARTS;
-                    for (unsigned m = 0; m < e.body.stats.stat[k].value_count; m++) {
-                        e.body.stats.stat[k].value[m] = number();
-                    }
-                }
-                break;
-            case merc_Envelope_slots_tag:
-                e.body.slots.kind = (merc_Slots_Kind)(1 + next() % 4);
-                e.body.slots.slot_count = (pb_size_t)(1 + next() % 4);
-                for (unsigned k = 0; k < e.body.slots.slot_count; k++) {
-                    e.body.slots.slot[k] = {number() % (MAXINV + 3), (int32_t)number(), number(), number()};
-                }
-                break;
-            case merc_Envelope_hand_tag:
-                e.body.hand = {(int32_t)number(), number(), number()};
-                break;
-            case merc_Envelope_status_tag: {
-                merc_Status &st = e.body.status;
-                st.has_a_hp = next() % 2;
-                st.a_hp = number();
-                st.has_a_end = next() % 2;
-                st.a_end = number();
-                st.has_a_mana = next() % 2;
-                st.a_mana = number();
-                st.has_dir = next() % 2;
-                st.dir = number();
-                st.has_load = next() % 2;
-                st.load = number();
-                st.has_points = next() % 2;
-                st.points = {number(), number(), number()};
-                st.has_wealth = next() % 2;
-                st.wealth = {number(), number(), number()};
-                st.has_target = next() % 2;
-                st.target.attack_cn = number();
-                st.target.goto_x = number();
-                st.target.goto_y = number();
-                st.target.misc_action = number();
-                st.target.misc_target1 = number();
-                st.target.misc_target2 = number();
-                break;
-            }
-            case merc_Envelope_play_sound_tag:
-                e.body.play_sound = {(int32_t)(number() % 100), (int32_t)number() - 100, (int32_t)number() % 50};
-                break;
-            case merc_Envelope_tiles_tag:
-                e.body.tiles.tile_count = (pb_size_t)(1 + next() % 3);
-                for (unsigned k = 0; k < e.body.tiles.tile_count; k++) {
-                    merc_Tile &tl = e.body.tiles.tile[k];
-                    tl.index = next() % 4 ? number() % (TILEX * TILEY + 2) : number();
-                    tl.has_ba_sprite = next() % 2;
-                    tl.ba_sprite = number();
-                    tl.has_flags = next() % 2;
-                    tl.flags = number();
-                    tl.has_build_flags = next() % 2;
-                    tl.build_flags = (uint64_t)number() << 20 | number();
-                    tl.has_lamp = next() % 2;
-                    tl.lamp = number();
-                    tl.has_ch_noshadow = next() % 2;
-                    tl.ch_noshadow = next() % 2;
-                    tl.has_injured = next() % 2;
-                    tl.injured = number();
-                    tl.has_tomb = next() % 2;
-                    tl.tomb = number();
-                    tl.has_death = next() % 2;
-                    tl.death = number();
-                    tl.has_emagic = next() % 2;
-                    tl.emagic = number();
-                    tl.has_gmagic = next() % 2;
-                    tl.gmagic = number();
-                    tl.has_cmagic = next() % 2;
-                    tl.cmagic = number();
-                    tl.has_it_sprite = next() % 2;
-                    tl.it_sprite = number();
-                    tl.has_it_status = next() % 2;
-                    tl.it_status = number();
-                    tl.has_character = next() % 2;
-                    tl.character = {number(), number(), number()};
-                    tl.has_who = next() % 2;
-                    tl.who = {number(), number(), number()};
-                    tl.has_ch_proz = next() % 2;
-                    tl.ch_proz = number();
-                    tl.has_light = next() % 2;
-                    tl.light = number();
-                    tl.has_zone = next() % 2;
-                    tl.zone = number();
-                    tl.has_it_alpha = next() % 2;
-                    tl.it_alpha = number();
-                    tl.has_it_tint = next() % 2;
-                    tl.it_tint = number();
-                    tl.has_ch_alpha = next() % 2;
-                    tl.ch_alpha = number();
-                    tl.has_ch_tint = next() % 2;
-                    tl.ch_tint = number();
-                }
-                break;
-            case merc_Envelope_scroll_tag:
-                e.body.scroll.direction = number() % 10;
-                break;
-            case merc_Envelope_origin_tag:
-                e.body.origin = {(int32_t)number(), (int32_t)number()};
-                break;
-            case merc_Envelope_look_at_tag: {
-                merc_LookAt &l = e.body.look_at;
-                l.worn_count = (pb_size_t)(next() % 15);
-                for (unsigned k = 0; k < l.worn_count; k++) {
-                    l.worn[k] = number();
-                }
-                l.sprite = number();
-                l.points = number();
-                l.hp = number();
-                l.end = number();
-                l.a_hp = number();
-                l.a_end = number();
-                l.cn = number();
-                l.depot = next() % 2;
-                l.id = number();
-                l.mana = number();
-                l.a_mana = number();
-                l.quiet = next() % 2;
-                l.extended = next() % 2;
-                l.pl_price = number();
-                for (int k = 0; k < 15; k++) {
-                    l.name[k] = next() % 4 ? (char)('a' + next() % 26) : 0;
-                }
-                break;
-            }
-            case merc_Envelope_look_slots_tag:
-                e.body.look_slots.first = number() % (MAXSHOP + 4);
-                e.body.look_slots.slot_count = (pb_size_t)(1 + next() % 12);
-                for (unsigned k = 0; k < e.body.look_slots.slot_count; k++) {
-                    e.body.look_slots.slot[k] = {number(), number()};
-                }
-                break;
-            case merc_Envelope_log_tag:
-                e.body.log.font = number();
-                e.body.log.more = next() % 3 == 0;
-                for (int k = 0, n = (int)(next() % 40); k < n; k++) {
-                    e.body.log.text[k] = next() % 12 ? (char)('a' + next() % 26) : '\n';
-                }
-                break;
-            }
-            unsigned char buf[ENVELOPE_HEADER + ENVELOPE_MAX + 8] = {};
-            size_t n = envelope_encode(e, SV_PROTO, buf, sizeof(buf));
-            if (!n) {
-                continue;
-            }
-            const int ret = sv_cmd(buf);
-            d.value(ret);
-            d.bytes(&client().world.pl, sizeof(client().world.pl));
-            d.bytes(tiles, sizeof(tiles));
-            d.bytes(&client().world.look, sizeof(client().world.look));
-            d.bytes(&client().world.shop, sizeof(client().world.shop));
-            d.value(client().world.show_look);
-            d.value(client().world.show_shop);
-            d.value(client().world.ctick);
-            d.value(client().world.load);
-            d.value(client().screen.look_timer);
-            d.value(client().logout.do_exit);
-            d.bytes(&client().net.tmplook, sizeof(client().net.tmplook));
-            d.value(client().net.log_cnt);
-            d.bytes(client().net.log_text, sizeof(client().net.log_text));
-            d.bytes(recorded.data(), recorded.size());
-            recorded.clear();
-        }
-    }
-    client().world.map = nullptr;
-    char hex[32];
-    snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)d.h);
-    CHECK(std::string(hex) == "ced8ed695275ac91");
 }
 
 TEST_CASE("protocol: a tick of more than 64 KB (the whole grid on a first update) is applied")
@@ -1471,20 +1374,19 @@ TEST_CASE("connection: when the server closes, its last tick is applied, then th
     hand.body.hand.sprite = 77;
     net.inbound = plain_tick(framed(hand));
     net.closes = true;
-    recorded.clear();
+    said();
 
     client().net.receive();
     CHECK(client().logout.do_exit == 0); /* there is a tick to show first */
     CHECK(client().net.apply_tick() == 1);
     CHECK(client().world.pl.citem == 77);
-    CHECK(recorded == "");
+    CHECK(said() == "");
 
     for (int n = 0; n < 3; n++) { /* the frame loop goes on */
         client().net.receive();
         CHECK(client().net.apply_tick() == 0);
     }
-    CHECK(recorded ==
-          "xlog 0  \nxlog 0 The server has closed the connection. Press F12 or the Exit button to leave.\n");
+    CHECK(said() == "0  \n0 The server has closed the connection. Press F12 or the Exit button to leave.\n");
     CHECK(client().logout.do_exit == 1); /* the next exit click quits */
 
     net.everything.clear(); /* nothing is written to a connection that is gone: the error would end the program */
@@ -1500,10 +1402,10 @@ TEST_CASE("connection: a session the server ended with its reason gets no second
     client().logout = Logout{};
     client().logout.do_exit = 1;
     net.closes = true;
-    recorded.clear();
+    said();
     client().net.receive();
     client().net.apply_tick();
-    CHECK(recorded == "");
+    CHECK(said() == "");
     client().logout = Logout{};
 }
 

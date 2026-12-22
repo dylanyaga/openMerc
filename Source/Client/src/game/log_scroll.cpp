@@ -70,13 +70,12 @@ int log_scroll_mouse(int x, int y, int state)
     if (state == MS_LB_UP) {
         y -= client().layout.panels[UI_LOGSCROLL].y;
         if (y < 42) {
-            client().chat.logstart = min(top, client().chat.logstart + 3);
+            client().chat.scroll(3);
         } else if (y >= h - 42) {
-            client().chat.logstart = max(0, client().chat.logstart - 3);
+            client().chat.scroll(-3);
         } else { /* the track: jump there (top = the oldest) */
-            client().chat.logstart = top - min(top, max(0, (y - 42) * top / max(1, h - 84 - 11)));
+            client().chat.scroll(top - (y - 42) * top / max(1, h - 84 - 11) - client().chat.logstart);
         }
-        client().chat.logtimer = TICKS * 30;
         app().sound->play("sfx/click.wav", -1000, 0);
     }
     return 1;

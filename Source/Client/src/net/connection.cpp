@@ -59,7 +59,7 @@ void Connection::fail(const char *err)
     client().settings.save();
 
     if (!client().logout.do_exit) {
-        sprintf(buf, "Error: %s (%d)", err, app().socket->last_error());
+        snprintf(buf, sizeof(buf), "Error: %s (%d)", err, app().socket->last_error());
         app().platform->message("Irregular Exit", buf, 1);
     }
 
@@ -142,21 +142,16 @@ int Connection::login_message(const merc_Envelope &message)
         setup_status("STATUS: Login OK");
         return 1;
     case merc_LoginResult_Status_STATUS_REFUSED: {
-        const unsigned reason = (unsigned)sent_value(result.exit_reason); /* whatever number the message held */
+        const char *reason = exit_reason((unsigned)sent_value(result.exit_reason));
 
-        if (reason < (unsigned)merc_LoginResult_ExitReason_EXIT_CHALLENGE ||
-            reason > (unsigned)merc_LoginResult_ExitReason_EXIT_KICKED) { /* logout_reason[] has 15 */
-            sprintf(xbuf, "STATUS: Server demands exit:\nunknown reason");
-        } else {
-            sprintf(xbuf, "STATUS: Server demands exit:\n%s", logout_reason[reason]);
-        }
+        snprintf(xbuf, sizeof(xbuf), "STATUS: Server demands exit:\n%s", reason ? reason : "unknown reason");
         setup_status(xbuf);
         return -1;
     }
     case merc_LoginResult_Status_STATUS_QUEUED:
         client().net.capcnt++;
-        sprintf(xbuf, "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d",
-                (int)result.queue_place, (int)result.queue_priority, client().net.capcnt);
+        snprintf(xbuf, sizeof(xbuf), "STATUS: Player limit reached. Your place in queue: %d. Priority: %d. Try: %d",
+                 (int)result.queue_place, (int)result.queue_priority, client().net.capcnt);
         setup_status(xbuf);
         return 0;
     default:
@@ -281,12 +276,12 @@ void Connection::send_bytes(const unsigned char *buf, int total)
             if (ret == Socket::error) {
                 fail("transmit buffer overflow");
             }
-            do_msg();
+            app().platform->pump_events();
             continue;
         }
         len += ret;
         if (len < total) {
-            do_msg();
+            app().platform->pump_events();
         }
     }
 }
@@ -326,7 +321,7 @@ int Connection::receive(void)
         }
         tickstart += len;
         t_size++;
-        do_msg();
+        app().platform->pump_events();
     }
 
     return 0; // no more work
@@ -406,7 +401,7 @@ int Connection::apply_tick(void)
         memmove(client().net.tickbuf, client().net.tickbuf + len, client().net.ticksize);
     }
 
-    engine_tick();
+    client().world.tick();
 
     return 1;
 }

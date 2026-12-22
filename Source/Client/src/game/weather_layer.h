@@ -31,7 +31,7 @@
 class WeatherLayer {
   public:
     /* the zone effect it spreads and how many tiles its tent reaches each way */
-    explicit WeatherLayer(int kind = ZE_FOG, int radius = 2, bool rain_covers = false, bool daylight_only = false)
+    WeatherLayer(int kind, int radius, bool rain_covers = false, bool daylight_only = false)
         : kind_(kind), radius_(radius), rain_covers_(rain_covers), daylight_only_(daylight_only)
     {}
 

@@ -1,0 +1,27 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+#include "core/compat.h"
+#include "game/world_copy.h"
+
+void WorldCopy::tick(void)
+{
+    ticker++;
+    if (!map) {
+        return;
+    }
+    map.tick();
+    for (WeatherLayer *layer : {&fog, &clouds, &rain, &ash, &dust, &snow, &snowcover, &puddles}) {
+        layer->update(map, zones);
+    }
+    snow_depth.update(map, snowcover);
+}

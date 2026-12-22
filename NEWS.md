@@ -7,6 +7,8 @@
   skill list. They had stopped working when the windows came.
 * The client no longer tells the server your computer's name, your user name there and the folder it runs in.
   It had done so after every login since the original client.
+* In the chat line the Delete key at the end of the text no longer eats the last letter, and the Right arrow
+  stops there.
 * Joe's victim now also answers "What bronze armor?" and "Tell me about the bronze armor?". The same missing
   comma as in the "why" question had kept those two locked away.
 * The riddler who asks what goes up and down but never moves now also takes "stairs" for an answer, not only

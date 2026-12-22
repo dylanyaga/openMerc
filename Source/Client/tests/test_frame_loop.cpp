@@ -304,33 +304,25 @@ TEST_CASE("frame loop: the user data goes out as one message with the name and t
 TEST_CASE("frame loop: the look request waits 24 frames, is skipped for a name already known, then starts over")
 {
     LoopScene s;
-    static struct looks table[10];
-    client().world.looks = table;
-    client().world.lookmax = 10;
-    client().world.lookat = 5;
+    KnownNames &names = client().world.names;
+
+    names.wanted = 5;
     for (int i = 0; i < 24; i++) {
         s.loop.look_timers();
     }
     CHECK(s.sent().empty());
-    CHECK(client().world.lookat == 5);
+    CHECK(names.wanted == 5);
     s.loop.look_timers(); /* the 25th frame: the name is not known yet */
     CHECK(s.sent() == std::vector<int>{CL_CMD_AUTOLOOK});
-    CHECK(client().world.lookat == 0);
+    CHECK(names.wanted == 0);
     CHECK(s.loop.lookstep == 0);
 
-    table[5].known = 1; /* a known name needs no request */
-    client().world.lookat = 5;
+    names.wanted = 5;
+    names.told(5, "Joe", 1); /* the answer to another question has come meanwhile: no need to ask */
     s.loop.lookstep = 24;
     s.loop.look_timers();
     CHECK(s.sent().empty());
-    CHECK(client().world.lookat == 0);
-
-    client().world.lookat = 12; /* past the table: unknown */
-    s.loop.lookstep = 24;
-    s.loop.look_timers();
-    CHECK(s.sent() == std::vector<int>{CL_CMD_AUTOLOOK});
-    client().world.looks = nullptr;
-    client().world.lookmax = 0;
+    CHECK(names.wanted == 0);
 }
 
 TEST_CASE("frame loop: an open shop is looked at again every 9th frame")

@@ -21,7 +21,7 @@
 
 int sv_cmd(unsigned char *buf);
 
-/* why the server refused the client, by reason number */
-extern const char *const logout_reason[15];
+/* why the server refused the client or ended its session; nullptr for a number that is no reason */
+const char *exit_reason(unsigned reason);
 
 #endif

@@ -64,18 +64,15 @@ struct pdata {
 
 void mouse(int x, int y, int state);
 
-void add_look(unsigned short nr, char *name, unsigned short id);
 int attrib_needed(int n, int v);
 int hp_needed(int v);
 int end_needed(int v);
 int mana_needed(int v);
 int skill_needed(int n, int v);
-void xlog(char font, const char *format, ...) __attribute__((format(printf, 2, 3)));
 void reset_block(void);
 
 void options(void);
 
-void engine_tick(void);
 void eng_display(int init);    /* draw the world and the panels (engine.cpp) */
 void eng_flip(unsigned int t); /* wait for time t, show the frame (engine.cpp) */
 void init_engine(void);
@@ -137,8 +134,5 @@ struct look {
 void reset_skill_order(void);
 void sort_skills(void);
 const SkillRow &sorted_skill(int pos);
-
-void tlog(char *text, char font);
-void do_msg(void);
 
 #endif

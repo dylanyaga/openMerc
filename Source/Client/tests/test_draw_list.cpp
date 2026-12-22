@@ -24,13 +24,6 @@
 #include "game/sway.h"
 #include "game/world_copy.h"
 
-/* the look table lives in engine.cpp; the tests link stubs (lookup() is test_input.cpp's, always "") */
-static std::vector<int> proz_set; /* nr, id, proz of each set_look_proz call */
-void set_look_proz(unsigned short nr, unsigned short id, int proz)
-{
-    proz_set.insert(proz_set.end(), {nr, id, proz});
-}
-
 namespace {
 
 struct Call {
@@ -191,30 +184,41 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     CHECK(objects == 1);
 }
 
-TEST_CASE("draw list: a character's name is gathered with its hitpoint percentage set first")
+TEST_CASE("draw list: a character's name and health stand over it, as the player has chosen")
 {
     DrawList l;
     cmap *t = fresh_map();
     const int m = 3 + 3 * MAPX;
+    auto &pd = client().settings.pdata;
+    auto shown = [&] {
+        std::string text = "(none)";
 
-    client().settings.pdata.show_names = 1;
+        gather_world(l, 1);
+        for (const DrawItem &it : l.items) {
+            if (it.kind == DrawItem::Name) {
+                text = l.names[(size_t)it.nr];
+                CHECK(it.x == 96);
+                CHECK(it.y == 96);
+            }
+        }
+        return text;
+    };
+
     t[m].ch_nr = 7;
     t[m].ch_id = 9;
     t[m].ch_proz = 40;
-    proz_set.clear();
-    gather_world(l, 1);
-    REQUIRE(proz_set.size() == 3);
-    CHECK(proz_set[0] == 7);
-    CHECK(proz_set[1] == 9);
-    CHECK(proz_set[2] == 40);
-    REQUIRE(count(l, DrawItem::Name) == 1);
-    for (const DrawItem &it : l.items) {
-        if (it.kind == DrawItem::Name) {
-            CHECK(l.names[(size_t)it.nr] == ""); /* the stub names nobody */
-            CHECK(it.x == 96);
-            CHECK(it.y == 96);
-        }
-    }
+    client().world.names.told(7, "Joe", 9);
+    pd.show_names = 1;
+    pd.show_proz = 1;
+    CHECK(shown() == "Joe 40%");
+    CHECK(count(l, DrawItem::Name) == 1);
+    pd.show_names = 0;
+    CHECK(shown() == "40%");
+    pd.show_names = 1;
+    pd.show_proz = 0;
+    CHECK(shown() == "Joe");
+    pd.show_names = 0;
+    CHECK(shown() == "(none)");
 }
 
 TEST_CASE("draw list: a tile the server marks unseen is drawn like any other")

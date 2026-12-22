@@ -22,6 +22,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/client_map.h"
+#include "game/known_names.h"
 #include "game/zone_weather.h"
 #include "game/weather_layer.h"
 #include "game/snow_depth.h"
@@ -30,13 +31,6 @@
 
 /* the minimap's marker for the player's own tile (white) */
 inline constexpr color_t XMAP_PLAYER = 0xFFFFFF;
-
-struct looks { /* a known character's name (lookup() in engine.cpp) */
-    char known;
-    char name[21];
-    char proz;
-    unsigned short id;
-};
 
 struct WorldCopy {
     ClientMap map;                   /* TILEX * TILEY tiles around the player (eng_init_map) */
@@ -53,27 +47,27 @@ struct WorldCopy {
     SnowDepth snow_depth;                    /* how deep the snow lies on what stands on each tile (caps on things) */
     WeatherLayer rain{ZE_RAIN, 3};           /* how hard it rains over each tile */
     WeatherLayer clouds{ZE_CLOUDS, 6, true,
-                        true}; /* the cloud cover over each tile: a wide tent, clouds blend slowly; their
+                        true};   /* the cloud cover over each tile: a wide tent, clouds blend slowly; their
                                            shade follows the daylight, not a lamp's light */
-    SpellFx spell_fx;          /* the spell pictures running on characters (game/spell_fx.h) */
-    WeatherLayer fog;          /* the fog over each tile of the view, from the zones (engine_tick) */
-    struct cplayer pl = {};    /* the player's character */
-    struct look look = {};     /* the character or item looked at */
-    struct look shop = {};     /* the shop, depot or corpse open */
+    SpellFx spell_fx;            /* the spell pictures running on characters (game/spell_fx.h) */
+    WeatherLayer fog{ZE_FOG, 2}; /* the fog over each tile of the view, from the zones (tick()) */
+    struct cplayer pl = {};      /* the player's character */
+    struct look look = {};       /* the character or item looked at */
+    struct look shop = {};       /* the shop, depot or corpse open */
     unsigned int show_look = 0, show_shop = 0;
 
-    /* the names the server told (engine.cpp lookup/add_look) */
-    struct looks *looks = nullptr;
-    int lookmax = 0; /* entries allocated */
-    int lookat = 0;  /* the last name asked for */
+    KnownNames names; /* the characters' names the server told */
 
-    int ticker = 0; /* ticks applied (engine_tick): animations, the tick reply */
+    int ticker = 0; /* ticks applied (tick()): animations, the tick reply */
     int ctick = 0;  /* the server's tick within its second, 0..19 (the speed table's tick) */
     int load = 0;   /* the server's load in percent (the Status message) */
 
     /* the map seen so far, for the minimap (engine.cpp eng_display) */
     color_t xmap[1024 * 1024] = {}; /* the minimap: a colour per tile, 0 = unknown */
     int xm_flag = 1;                /* xmap is cleared at the first frame */
+
+    /* one of the server's ticks has been applied: the animations and the weather go on by one */
+    void tick(void);
 };
 
 #endif

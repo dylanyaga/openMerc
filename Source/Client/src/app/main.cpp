@@ -41,346 +41,95 @@
 #include "app/cmdline.h"
 #include "app/client_root.h"
 
-#define xisalpha(a) (((a) == '#') || (isalpha(a)))
-
-void complete_word(void)
-{
-    int n = 0, z, pos;
-    char buf[40];
-
-    if (client().chat.cur_pos < 1) {
-        return;
-    }
-
-    for (z = client().chat.cur_pos - 1; z >= 0; z--) {
-        if (!xisalpha(client().chat.input[z])) {
-            z++;
-            break;
-        }
-    }
-    if (z < 0) {
-        z = 0;
-    }
-    while (z < client().chat.cur_pos && n < 39) {
-        buf[n++] = client().chat.input[z++];
-    }
-    buf[n] = 0;
-
-    if (n < 1) {
-        return;
-    }
-
-    for (z = client().chat.tabstart; z < MWORD; z++) {
-        if (!strncmp(buf, client().settings.words[z], n) && strlen(client().settings.words[z]) > (unsigned)n) {
-            pos = client().chat.cur_pos;
-            while (pos < 115 && client().settings.words[z][n]) {
-                client().chat.input[pos++] = client().settings.words[z][n++];
-            }
-            if (pos < 115) {
-                client().chat.input[pos++] = ' ';
-            }
-            client().chat.in_len = pos;
-            client().chat.tabmode = 1;
-            client().chat.tabstart = z + 1;
-            return;
-        }
-    }
-    client().chat.tabmode = 0;
-    client().chat.tabstart = 0;
-    client().chat.in_len = client().chat.cur_pos;
-}
-
-void add_word(char *buf)
-{
-    int n;
-
-    for (n = 0; n < MWORD - 1; n++) {
-        if (!strcmp(client().settings.words[n], buf)) {
-            break;
-        }
-    }
-
-    memmove(client().settings.words[1], client().settings.words[0], n * 40);
-    memcpy(client().settings.words[0], buf, 40);
-}
-
-void add_words(void)
-{
-    char buf[40];
-    int z1 = 0, z2;
-
-    while (client().chat.input[z1]) {
-        z2 = 0;
-        while (xisalpha(client().chat.input[z1]) && z2 < 39) {
-            buf[z2++] = client().chat.input[z1++];
-        }
-        buf[z2] = 0;
-        add_word(buf);
-        while (client().chat.input[z1] && !xisalpha(client().chat.input[z1])) {
-            z1++;
-        }
-    }
-}
-
 /* ---- input handlers, called by the platform layer (platform.h) ---- */
 
-/* the chat line's editing keys (Backspace, arrows, history, Tab...) work when
-   the line takes typing: after Enter */
-static bool chat_line_open(void)
+/* F1..F12: with Shift or Ctrl the user buttons, alone the game's switches */
+static void function_key(int n)
 {
-    return client().chat.chat_open;
+    Settings &set = client().settings;
+
+    switch (n) {
+    case 1:
+        client().commands.mode(2);
+        break;
+    case 2:
+        client().commands.mode(1);
+        break;
+    case 3:
+        client().commands.mode(0);
+        break;
+    case 4:
+        set.pdata.show_proz = !set.pdata.show_proz;
+        break;
+    case 5:
+        set.do_alpha = (set.do_alpha + 1) % 3;
+        app().renderer->invalidate_alpha();
+        break;
+    case 6:
+        set.pdata.hide = !set.pdata.hide;
+        break;
+    case 7:
+        set.pdata.show_names = !set.pdata.show_names;
+        break;
+    case 9:
+        app().renderer->savescreen();
+        break;
+    case 10:
+        app().renderer->cycle_gamma();
+        break;
+    case 11:
+        xlog(2, " ");
+        xlog(2, "Client Version %d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
+        xlog(2, "Server Version %d.%02d.%02d", client().net.ser_ver >> 16, (client().net.ser_ver >> 8) & 255,
+             client().net.ser_ver & 255);
+        xlog(2, "Skip=%d%% Idle=%d%%", client().frames.pskip, client().frames.pidle);
+        app().renderer->log_stats();
+        break;
+    case 12:
+        cmd_exit();
+        break;
+    }
 }
 
 void GameScreen::key_down(int vk)
 {
-    int keys;
+    Chat &chat = client().chat;
 
     if (const Panel *modal = modal_panel()) {
         modal->key(vk);
-        if (vk != 27) {
+        if (vk != VK_ESCAPE) {
             return;
         }
     }
+    if (vk >= VK_F1 && vk < VK_F1 + 12) {
+        const int n = vk - VK_F1 + 1;
 
-    keys = 0;
-    if (app().platform->key_down(VK_SHIFT)) {
-        keys |= 1;
+        if (app().platform->key_down(VK_SHIFT) || app().platform->key_down(VK_CONTROL)) {
+            button_command(15 + n); /* the user buttons are 16..27 */
+        } else {
+            function_key(n);
+        }
+        return;
     }
-    if (app().platform->key_down(VK_CONTROL)) {
-        keys |= 2;
+    if (chat.edit_key(vk)) {
+        return;
     }
-
     switch (vk) {
-    case 27: /* ESC: the panic key: whatever keeps the player from the character stops */
+    case VK_ESCAPE: /* the panic key: whatever keeps the player from the character stops */
         client().commands.reset();
         client().world.show_shop = 0;
         client().screen.noshop = QSIZE * 12;
         client().input.xmove = 0;
-        client().chat.chat_open = 0; /* the chat line closes and forgets what was typed */
-        client().chat.in_len = client().chat.cur_pos = client().chat.view_pos = 0;
-        client().chat.input[0] = 0;
-        client().chat.hist_nr = 0;
-        client().chat.tabmode = client().chat.tabstart = 0;
-        client().chat.logstart = 0; /* the chat shows its newest lines again */
-        client().chat.logtimer = 0;
-        break; //ESC
-    case 'p':
-        if (keys) {
-            button_command(16);
-        } else {
-            client().commands.mode(2);
-        }
-        break; //F1
-    case 'q':
-        if (keys) {
-            button_command(17);
-        } else {
-            client().commands.mode(1);
-        }
-        break; //F2
-    case 'r':
-        if (keys) {
-            button_command(18);
-        } else {
-            client().commands.mode(0);
-        }
-        break; //F3
-    case 's':
-        if (keys) {
-            button_command(19);
-        } else {
-            client().settings.pdata.show_proz = !client().settings.pdata.show_proz;
-        }
-        break; //F4
-    case 't':
-        if (keys) {
-            button_command(20); //F5
-        } else {
-            client().settings.do_alpha++;
-        }
-        if (client().settings.do_alpha == 3) {
-            client().settings.do_alpha = 0;
-        }
-        app().renderer->invalidate_alpha();
+        chat.close();
         break;
-    case 'u':
-        if (keys) {
-            button_command(21);
-        } else {
-            client().settings.pdata.hide = !client().settings.pdata.hide;
-        }
-        break; //F6
-    case 'v':
-        if (keys) {
-            button_command(22);
-        } else {
-            client().settings.pdata.show_names = !client().settings.pdata.show_names;
-        }
-        break; //F7
-    case 'w':
-        if (keys) {
-            button_command(23);
-        }
-        break; //F8
-    case 'x':
-        if (keys) {
-            button_command(24);
-        } else {
-            app().renderer->savescreen();
-        }
-        break; //F9
-    case 'y':
-        if (keys) {
-            button_command(25);
-        } else {
-            app().renderer->cycle_gamma();
-        }
-        break; // F10
-    case 'z':
-        if (keys) {
-            button_command(26);
-        } else {
-            xlog(2, " "); //F11
-            xlog(2, "Client Version %d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
-            xlog(2, "Server Version %d.%02d.%02d", client().net.ser_ver >> 16, (client().net.ser_ver >> 8) & 255,
-                 client().net.ser_ver & 255);
-            xlog(2, "Skip=%d%% Idle=%d%%", client().frames.pskip, client().frames.pidle);
-            app().renderer->log_stats();
+    case VK_PRIOR: /* up to the oldest line kept */
+        if (chat.logstart < log_scroll_max()) {
+            chat.scroll(client().layout.log_lines / 2);
         }
         break;
-
-    case '{':
-        if (keys) {
-            button_command(27);
-        } else {
-            cmd_exit();
-        }
-        break; //F12
-
-    // text editor: the chat line takes these only once Enter has opened it
-    case 9:
-        if (!chat_line_open()) {
-            break;
-        }
-        complete_word();
-        break;
-
-    case 8:
-        if (!chat_line_open()) {
-            break;
-        }
-        if (client().chat.cur_pos && client().chat.in_len) //BACKSPACE
-        {
-            if (client().chat.tabmode) {
-                client().chat.in_len = client().chat.cur_pos;
-                client().chat.tabmode = 0;
-                client().chat.tabstart = 0;
-            }
-            if (client().chat.cur_pos > client().chat.in_len) {
-                client().chat.cur_pos = client().chat.in_len;
-            }
-            memmove(client().chat.input + client().chat.cur_pos - 1, client().chat.input + client().chat.cur_pos,
-                    120 - client().chat.cur_pos);
-            client().chat.in_len--;
-            client().chat.cur_pos--;
-        }
-        break;
-    case 46:
-        if (!chat_line_open()) {
-            break;
-        }
-        if (client().chat.in_len) // DEL
-        {
-            if (client().chat.tabmode) {
-                client().chat.in_len = client().chat.cur_pos;
-                client().chat.tabmode = 0;
-                client().chat.tabstart = 0;
-            } else {
-                memmove(client().chat.input + client().chat.cur_pos, client().chat.input + client().chat.cur_pos + 1,
-                        120 - client().chat.cur_pos);
-                client().chat.in_len--;
-            }
-        }
-        break;
-    case 33:
-        if (client().chat.logstart < log_scroll_max()) { /* up to the oldest line kept */
-            client().chat.logstart = min(log_scroll_max(), client().chat.logstart + client().layout.log_lines / 2);
-            client().chat.logtimer = TICKS * 30;
-        }
-        break;
-    case 34:
-        if (client().chat.logstart > 0) {
-            client().chat.logstart -= client().layout.log_lines / 2;
-            client().chat.logtimer = TICKS * 30;
-        }
-        break;
-    case 36:
-        if (!chat_line_open()) {
-            break;
-        }
-        client().chat.cur_pos = 0;
-        client().chat.tabmode = 0;
-        client().chat.tabstart = 0;
-        break; // HOME
-    case 35:
-        if (!chat_line_open()) {
-            break;
-        }
-        client().chat.cur_pos = client().chat.in_len;
-        client().chat.tabmode = 0;
-        client().chat.tabstart = 0;
-        break; // END
-    case 37:
-        if (!chat_line_open()) {
-            break;
-        }
-        if (client().chat.cur_pos) {
-            client().chat.cur_pos--;
-        }
-        client().chat.tabmode = 0;
-        client().chat.tabstart = 0;
-        break;
-    case 39:
-        if (!chat_line_open()) {
-            break;
-        }
-        if (client().chat.cur_pos < 115) {
-            client().chat.cur_pos++;
-        }
-        client().chat.tabmode = 0;
-        client().chat.tabstart = 0;
-        break;
-    case 38:
-        if (!chat_line_open()) {
-            break;
-        }
-        if (client().chat.hist_nr < 19) {
-            memcpy(client().settings.history[client().chat.hist_nr], client().chat.input, 128);
-            client().settings.hist_len[client().chat.hist_nr] = client().chat.in_len;
-            client().chat.hist_nr++;
-
-            memcpy(client().chat.input, client().settings.history[client().chat.hist_nr], 128);
-            client().chat.in_len = client().chat.cur_pos = client().settings.hist_len[client().chat.hist_nr];
-
-            client().chat.tabmode = 0;
-            client().chat.tabstart = 0;
-        }
-        break;
-    case 40:
-        if (!chat_line_open()) {
-            break;
-        }
-        if (client().chat.hist_nr > 0) {
-            memcpy(client().settings.history[client().chat.hist_nr], client().chat.input, 128);
-            client().settings.hist_len[client().chat.hist_nr] = client().chat.in_len;
-
-            client().chat.hist_nr--;
-
-            memcpy(client().chat.input, client().settings.history[client().chat.hist_nr], 128);
-            client().chat.in_len = client().chat.cur_pos = client().settings.hist_len[client().chat.hist_nr];
-
-            client().chat.tabmode = 0;
-            client().chat.tabstart = 0;
+    case VK_NEXT:
+        if (chat.logstart > 0) {
+            chat.scroll(-(client().layout.log_lines / 2));
         }
         break;
     }
@@ -388,71 +137,21 @@ void GameScreen::key_down(int vk)
 
 void GameScreen::character(int c)
 {
+    Chat &chat = client().chat;
+
     if (const Panel *modal = modal_panel()) {
         modal->character(c);
-        return;
-    }
-    if (!client().chat.chat_open) { /* Enter opens the chat line first */
-        if (c == 13) {
-            if (client().layout.windows[W_CHAT].closed) { /* a closed Chat window comes back: typing must be seen */
-                ui_set_closed(W_CHAT, false);
-            }
-            client().chat.chat_open = 1;
+    } else if (c != VK_RETURN) {
+        if (chat.chat_open) {
+            chat.type(c);
         }
-        return;
-    }
-
-    switch (c) {
-    case 13:
-        client().chat.chat_open = 0; /* sent (or nothing to send): the next Enter opens it again */
-        if (client().chat.in_len == 0) {
-            break;
+    } else if (chat.chat_open) {
+        chat.send();
+    } else {
+        if (client().layout.windows[W_CHAT].closed) { /* a closed Chat window comes back: typing must be seen */
+            ui_set_closed(W_CHAT, false);
         }
-
-        if (client().chat.tabmode) {
-            client().chat.tabmode = 0;
-            client().chat.tabstart = 0;
-            client().chat.in_len--;
-        }
-
-        memmove(client().settings.history[2], client().settings.history[1], 18 * 128);
-        memmove(&client().settings.hist_len[2], &client().settings.hist_len[1], sizeof(int) * 18);
-
-        memcpy(client().settings.history[1], client().chat.input, 128);
-        client().settings.hist_len[1] = client().chat.in_len;
-
-        client().chat.input[client().chat.in_len] = 0;
-        client().chat.in_len = 0;
-        client().chat.cur_pos = 0;
-        client().chat.view_pos = 0;
-        client().chat.hist_nr = 0;
-
-        add_words();
-
-        client().commands.say(client().chat.input);
-
-        break;
-
-    default:
-        if (c > 31 && c < 128 && client().chat.in_len < 115) {
-            if (client().chat.tabmode) {
-                if (!isalnum((char)c)) {
-                    client().chat.in_len--;
-                }
-                client().chat.cur_pos = client().chat.in_len;
-                client().chat.tabmode = 0;
-                client().chat.tabstart = 0;
-            }
-            if (client().chat.cur_pos > client().chat.in_len) {
-                client().chat.cur_pos = client().chat.in_len;
-            }
-            memmove(client().chat.input + client().chat.cur_pos + 1, client().chat.input + client().chat.cur_pos,
-                    120 - client().chat.cur_pos);
-            client().chat.input[client().chat.cur_pos] = (char)c;
-            client().chat.in_len++;
-            client().chat.cur_pos++;
-        }
-        break;
+        chat.open();
     }
 }
 
@@ -479,8 +178,7 @@ void GameScreen::wheel(int dir)
     if (!ui_inside(UI_LOG, client().input.mx, client().input.my)) {
         return;
     }
-    client().chat.logstart = max(0, min(log_scroll_max(), client().chat.logstart + dir * 3));
-    client().chat.logtimer = TICKS * 30;
+    client().chat.scroll(dir * 3);
 }
 
 void GameScreen::mouse(int x, int y, int state)

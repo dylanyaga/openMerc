@@ -24,8 +24,6 @@
 #include "game/panel_draw.h"
 #include "app/client_root.h"
 
-void set_look_proz(unsigned short nr, unsigned short id, int proz);
-
 void DrawList::clear(void)
 {
     items.clear();
@@ -332,8 +330,9 @@ void Gatherer::object(int x, int y)
     }
 
     if ((client().settings.pdata.show_names | client().settings.pdata.show_proz) && t.ch_nr) {
-        set_look_proz(t.ch_nr, t.ch_id, t.ch_proz);
-        list.names.push_back(lookup(t.ch_nr, t.ch_id));
+        list.names.push_back(client().world.names.label(t.ch_nr, t.ch_id, t.ch_proz,
+                                                        client().settings.pdata.show_names != 0,
+                                                        client().settings.pdata.show_proz != 0));
         cadd(DrawItem::Name, (int)list.names.size() - 1, 0, x, y, cxo, cyo);
     }
 

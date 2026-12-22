@@ -43,8 +43,6 @@ struct ScreenState {
     bool subframe = false; /* an extra draw between ticks: no timers or counters may run in it */
 
     DrawList draw_list; /* what the world view shows this frame (gather_world) */
-
-    char name_label[40] = {}; /* lookup(): a name with its hitpoint percentage */
 };
 
 #endif

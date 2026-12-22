@@ -70,7 +70,7 @@ static void draw_character(void)
         }
 
         if (client().input.selected_char) {
-            tmp = lookup(client().input.selected_char, 0);
+            tmp = client().world.names.of(client().input.selected_char).c_str();
         } else {
             tmp = client().world.pl.name;
         }

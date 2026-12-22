@@ -32,8 +32,6 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
-void do_msg(void);
-
 const SkillRow &sorted_skill(int pos)
 {
     return skill_table[client().screen.skill_order[pos]];
@@ -149,105 +147,6 @@ void eng_display_win(int init)
     draw_panels(init);
 }
 
-const char *lookup(int nr, unsigned short id)
-{
-    int n;
-
-    if (nr >= client().world.lookmax) {
-        client().world.looks = (struct looks *)realloc(client().world.looks, sizeof(struct looks) * (nr + 10));
-        for (n = client().world.lookmax; n < nr + 10; n++) {
-            strcpy(client().world.looks[n].name, "");
-            client().world.looks[n].known = 0;
-            client().world.looks[n].proz = 0;
-        }
-        client().world.lookmax = nr + 10;
-    }
-
-    if (id && id != client().world.looks[nr].id) {
-        client().world.looks[nr].known = 0;
-        client().world.looks[nr].name[0] = 0;
-        client().world.looks[nr].proz = 0;
-        client().world.looks[nr].id = id;
-    }
-
-    if (!client().world.looks[nr].known) {
-        client().world.lookat = nr;
-    }
-
-    if (!id) {
-        return client().world.looks[nr].name;
-    }
-
-    if (client().settings.pdata.show_names && client().settings.pdata.show_proz) {
-        if (client().world.looks[nr].proz) {
-            sprintf(client().screen.name_label, "%s %d%%", client().world.looks[nr].name,
-                    client().world.looks[nr].proz);
-            return client().screen.name_label;
-        } else {
-            return client().world.looks[nr].name;
-        }
-    } else if (client().settings.pdata.show_names) {
-        return client().world.looks[nr].name;
-    } else if (client().settings.pdata.show_proz) {
-        if (client().world.looks[nr].proz) {
-            sprintf(client().screen.name_label, "%d%%", client().world.looks[nr].proz);
-            return client().screen.name_label;
-        } else {
-            return "";
-        }
-    } else {
-        return "";
-    }
-}
-
-void add_look(unsigned short nr, char *name, unsigned short id)
-{
-    int n;
-
-    if (nr >= client().world.lookmax) {
-        client().world.looks = (struct looks *)realloc(client().world.looks, sizeof(struct looks) * (nr + 10));
-        for (n = client().world.lookmax; n < nr + 10; n++) {
-            strcpy(client().world.looks[n].name, "");
-            client().world.looks[n].known = 0;
-            client().world.looks[n].proz = 0;
-        }
-        client().world.lookmax = nr + 10;
-    }
-
-    if (id != client().world.looks[nr].id) {
-        client().world.looks[nr].known = 0;
-        client().world.looks[nr].name[0] = 0;
-        client().world.looks[nr].proz = 0;
-    }
-
-    strncpy(client().world.looks[nr].name, name, 16);
-    client().world.looks[nr].name[16] = 0;
-    client().world.looks[nr].known = 1;
-    client().world.looks[nr].proz = 0;
-    client().world.looks[nr].id = id;
-}
-
-void set_look_proz(unsigned short nr, unsigned short id, int proz)
-{
-    int n;
-
-    if (nr >= client().world.lookmax) {
-        client().world.looks = (struct looks *)realloc(client().world.looks, sizeof(struct looks) * (nr + 10));
-        for (n = client().world.lookmax; n < nr + 10; n++) {
-            strcpy(client().world.looks[n].name, "");
-            client().world.looks[n].known = 0;
-        }
-        client().world.lookmax = nr + 10;
-    }
-    if (id != client().world.looks[nr].id) {
-        client().world.looks[nr].known = 0;
-        client().world.looks[nr].name[0] = 0;
-        client().world.looks[nr].proz = 0;
-        client().world.looks[nr].id = id;
-    }
-    client().world.looks[nr].proz = (unsigned char)proz;
-}
-
 void eng_display(int init)
 {
     int m, selected_visible = 0;
@@ -340,58 +239,12 @@ void eng_display(int init)
     }
 }
 
-// DISPLAY: TEXT OUTPUT
-
-/* one chat entry: the text as the server sent it (up to UI_LOG_WIDTH - 1
-   characters); the lines are cut to the chat's width when drawn (log_wrap), so
-   a resized window re-wraps the old text */
-void tlog(char *text, char font)
-{
-    int n;
-    if (!client().chat.log_ready) {
-        // was a flattened loop over logtext[0][n] for n < XLL*width (out of bounds
-        // of row 0 by the letter of C, so gcc may shorten it); same effect:
-        memset(client().chat.logtext, 0, sizeof(client().chat.logtext));
-        for (n = 0; n < XLL; n++) {
-            client().chat.logfont[n] = 0;
-        }
-        client().chat.log_ready = 1;
-    }
-
-    if (strlen(text) < 1) {
-        return;
-    }
-
-    do_msg();
-    memmove(client().chat.logtext[1], client().chat.logtext[0], XLL * UI_LOG_WIDTH - UI_LOG_WIDTH);
-    memmove(&client().chat.logfont[1], &client().chat.logfont[0], XLL - 1);
-    memcpy(client().chat.logtext[0], text, min((size_t)UI_LOG_WIDTH - 1, strlen(text) + 1));
-    client().chat.logfont[0] = font;
-    client().chat.logtext[0][UI_LOG_WIDTH - 1] = 0;
-}
-
-void xlog(char font, const char *format, ...)
-{
-    va_list args;
-    char buf[1024];
-
-    va_start(args, format);
-    vsprintf(buf, format, args);
-    tlog(buf, font);
-    va_end(args);
-}
-
 // ************* MAIN *********************
 
 void init_engine(void)
 {
     eng_init_map();
     eng_init_player();
-}
-
-void do_msg(void)
-{
-    app().platform->pump_events();
 }
 
 void eng_flip(unsigned int t)
@@ -411,21 +264,6 @@ void eng_flip(unsigned int t)
     app().renderer->flip();
 
     client().frames.frame++;
-}
-
-void engine_tick(void)
-{
-    client().world.ticker++;
-    client().world.map.tick();
-    client().world.fog.update(client().world.map, client().world.zones);
-    client().world.clouds.update(client().world.map, client().world.zones);
-    client().world.rain.update(client().world.map, client().world.zones);
-    client().world.ash.update(client().world.map, client().world.zones);
-    client().world.dust.update(client().world.map, client().world.zones);
-    client().world.snow.update(client().world.map, client().world.zones);
-    client().world.snowcover.update(client().world.map, client().world.zones);
-    client().world.snow_depth.update(client().world.map, client().world.snowcover);
-    client().world.puddles.update(client().world.map, client().world.zones);
 }
 
 void cmd_exit(void)

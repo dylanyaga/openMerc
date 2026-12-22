@@ -52,7 +52,7 @@ void FrameLoop::frame(void)
 
 void FrameLoop::pump(void)
 {
-    do_msg();
+    app().platform->pump_events();
     if (client().logout.wantquit && client().logout.maynotquit) {
         client().logout.maynotquit--;
     }
@@ -81,11 +81,13 @@ void FrameLoop::statistics(void)
 void FrameLoop::look_timers(void)
 {
     lookstep++;
-    if (client().world.lookat && lookstep > QSIZE * 3) {
-        if (client().world.lookat >= client().world.lookmax || client().world.looks[client().world.lookat].known == 0) {
-            client().commands.autolook(client().world.lookat);
+    KnownNames &names = client().world.names;
+
+    if (names.wanted && lookstep > QSIZE * 3) {
+        if (!names.knows(names.wanted)) {
+            client().commands.autolook(names.wanted);
         }
-        client().world.lookat = 0;
+        names.wanted = 0;
         lookstep = 0;
     }
 
@@ -154,7 +156,7 @@ void FrameLoop::receive(void)
     int tmp, panic = 0;
 
     do {
-        do_msg();
+        app().platform->pump_events();
         tmp = client().net.receive();
         panic++;
     } while (tmp && panic < 8192);
@@ -169,7 +171,7 @@ void FrameLoop::receive(void)
         init = 0;
     }
 
-    do_msg();
+    app().platform->pump_events();
 }
 
 void FrameLoop::shop_timer(void)
@@ -208,7 +210,7 @@ void FrameLoop::draw(void)
         skipinrow++;
     }
 
-    do_msg();
+    app().platform->pump_events();
 }
 
 void FrameLoop::clock(void)

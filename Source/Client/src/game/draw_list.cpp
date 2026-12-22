@@ -19,6 +19,8 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/draw_list.h"
+#include "game/iso.h"
+#include "gfx/fx_bits.h"
 #include "game/layout.h"
 #include "game/sway.h"
 #include "game/panel_draw.h"
@@ -76,6 +78,38 @@ int mapxy_rand(int x, int y, int dur)
     }
 }
 
+/* the layer a weather is drawn from */
+const WeatherLayer &layer_of(Weather what)
+{
+    const WorldCopy &w = client().world;
+
+    switch (what) {
+    case Weather::Fog:
+        return w.fog;
+    case Weather::Clouds:
+        return w.clouds;
+    case Weather::Puddles:
+        return w.puddles;
+    case Weather::Rain:
+    case Weather::RainRings:
+        return w.rain;
+    case Weather::Snow:
+        return w.snow;
+    case Weather::SnowGround:
+        return w.snowcover;
+    case Weather::Embers:
+        return w.ash;
+    default:
+        return w.dust;
+    }
+}
+
+/* the wind carries it */
+bool weather_moves(Weather what)
+{
+    return what == Weather::Clouds || what == Weather::Rain || what == Weather::Snow || what == Weather::Embers;
+}
+
 struct Gatherer {
     DrawList &list;
     bool swaying = false; /* plants move in the wind (GPU only: the sprites carry how in their effect) */
@@ -94,6 +128,14 @@ struct Gatherer {
         it.xoff = xoff;
         it.yoff = yoff;
         list.items.push_back(it);
+    }
+
+    /* a weather over the whole view, where there is some */
+    void weather(Weather what)
+    {
+        if (layer_of(what).any()) {
+            add(DrawItem::Weather, (int)what, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+        }
     }
 
     /* the character standing on the tile being gathered: what it draws moves with it (interp.h) */
@@ -125,15 +167,15 @@ void Gatherer::floor(int x, int y)
 
     if (client().input.hightlight == HL_MAP && client().screen.tile_type == 0 && client().screen.tile_x == x &&
         client().screen.tile_y == y) {
-        tmp = 16;
+        tmp = FX_LIT;
     } else {
         tmp = 0;
     }
     if (t.flags & INFRARED) {
-        tmp |= 256;
+        tmp |= FX_INFRARED;
     }
     if (t.flags & UWATER) {
-        tmp |= 512;
+        tmp |= FX_UNDERWATER;
     }
 
     tile = t.back;
@@ -196,16 +238,16 @@ void Gatherer::object(int x, int y)
 
     tmp = 0;
     if (t.flags & INFRARED) {
-        tmp |= 256;
+        tmp |= FX_INFRARED;
     }
     if (t.flags & UWATER) {
-        tmp |= 512;
+        tmp |= FX_UNDERWATER;
     }
 
     /* snow settles on what stands outdoors and is cold: not under a roof, not on what gives light. The effect word
        carries a flag (bit 10) and how deep the snow lies (bits 20..27); sprite.frag whitens the sprite's top. */
     if (snowy && !(t.flags & (ROOFED | WARM)) && client().world.snow_depth.at(m) >= 10) {
-        tmp |= (1 << 10) | (client().world.snow_depth.at(m) << 20);
+        tmp |= FX_SNOWY | (client().world.snow_depth.at(m) << 20);
     }
 
     if (swaying) {
@@ -217,7 +259,7 @@ void Gatherer::object(int x, int y)
     if (client().settings.pdata.hide == 0 || (t.flags & ISITEM) || autohide(x, y)) {
         const int hl = (client().input.hightlight == HL_MAP && client().screen.tile_type == 1 &&
                         client().screen.tile_x == x && client().screen.tile_y == y)
-                               ? 16
+                               ? FX_LIT
                                : 0;
 
         if (t.obj1 > 16335 && t.obj1 < 16422 && t.obj1 != 16357 && t.obj1 != 16365 && t.obj1 != 16373 &&
@@ -265,25 +307,25 @@ void Gatherer::object(int x, int y)
     // character
     ch_now = t.ch_nr;
     if (client().screen.tile_type == 2 && client().screen.tile_x == x && client().screen.tile_y == y) {
-        tmp = 16;
+        tmp = FX_LIT;
     } else {
         tmp = 0;
     }
     if (t.ch_nr == client().input.selected_char) {
-        tmp |= 32;
+        tmp |= FX_SELECTED;
         list.selected_visible = true;
     }
     if (t.flags & INVIS) {
-        tmp |= 64;
+        tmp |= FX_HIDDEN;
     }
     if (t.flags & STONED) {
-        tmp |= 128;
+        tmp |= FX_STONED;
     }
     if (t.flags & INFRARED) {
-        tmp |= 256;
+        tmp |= FX_INFRARED;
     }
     if (t.flags & UWATER) {
-        tmp |= 512;
+        tmp |= FX_UNDERWATER;
     }
 
     /* a spell's picture round the character (a renderer that has none keeps the plain glow) */
@@ -414,7 +456,7 @@ void gather_world(DrawList &list, int init, bool with_margin)
     if (!init) {
         for (y = hiy - 1; y >= lo; y--) {
             for (x = lo; x < hix; x++) {
-                g.sprite(SPR_EMPTY, 0, x, y, -176, 0);
+                g.sprite(SPR_EMPTY, 0, x, y, WORLD_XOFF, 0);
             }
         }
         return;
@@ -425,37 +467,18 @@ void gather_world(DrawList &list, int init, bool with_margin)
             g.floor(x, y);
         }
     }
-    if (client().world.puddles.any()) { /* puddles lie on the ground, the rings of the rain on them */
-        g.add(DrawItem::Puddles, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
-    if (with_margin && client().world.snowcover.any()) { /* snow lies on the ground, under what stands on it */
-        g.add(DrawItem::SnowGround, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
-    if (client().world.rain.any()) { /* the rings where the rain lands lie on the ground, under what stands on it */
-        g.add(DrawItem::Splash, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
+    /* what lies on the ground, under what stands on it */
+    g.weather(Weather::Puddles);
+    g.weather(Weather::SnowGround);
+    g.weather(Weather::RainRings);
     for (y = hiy - 1; y >= lo; y--) {
         for (x = lo; x < hix; x++) {
             g.object(x, y);
         }
     }
-    if (client().world.clouds.any()) {
-        g.add(DrawItem::Clouds, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
-    if (client().world.fog.any()) {
-        g.add(DrawItem::Fog, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
-    if (client().world.rain.any()) {
-        g.add(DrawItem::Rain, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
-    if (with_margin && client().world.ash.any()) {
-        g.add(DrawItem::Ash, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
-    if (with_margin && client().world.dust.any()) {
-        g.add(DrawItem::Dust, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
-    }
-    if (with_margin && client().world.snow.any()) {
-        g.add(DrawItem::Snow, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+    for (Weather what :
+         {Weather::Clouds, Weather::Fog, Weather::Rain, Weather::Embers, Weather::Glints, Weather::Snow}) {
+        g.weather(what);
     }
     if (with_margin) {
         /* the window stays where the player is on the screen: the world's offset follows the player's step within
@@ -495,52 +518,18 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
         case DrawItem::Name:
             renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);
             break;
-        case DrawItem::Clouds:
-            renderer.wind(client().world.wind.direction, client().world.wind.strength);
-            renderer.clouds(client().world.clouds.data(), client().world.clouds.light_data(),
-                            client().world.clouds.sheltered_data(), it.xoff, it.yoff);
-            break;
-        case DrawItem::Rain:
-            renderer.wind(client().world.wind.direction, client().world.wind.strength);
-            renderer.rain(client().world.rain.data(), client().world.rain.light_data(),
-                          client().world.rain.sheltered_data(), it.xoff, it.yoff, false);
-            break;
-        case DrawItem::Puddles:
-            renderer.puddles(client().world.puddles.data(), client().world.puddles.light_data(),
-                             client().world.puddles.sheltered_data(), it.xoff, it.yoff);
-            break;
-        case DrawItem::Snow:
-            renderer.wind(client().world.wind.direction, client().world.wind.strength);
-            renderer.snow(client().world.snow.data(), client().world.snow.light_data(),
-                          client().world.snow.sheltered_data(), it.xoff, it.yoff);
-            break;
-        case DrawItem::Dust:
-            renderer.glints(client().world.dust.data(), client().world.dust.light_data(),
-                            client().world.dust.sheltered_data(), it.xoff, it.yoff);
-            break;
-        case DrawItem::Ash:
-            renderer.wind(client().world.wind.direction, client().world.wind.strength);
-            renderer.embers(client().world.ash.data(), client().world.ash.light_data(),
-                            client().world.ash.sheltered_data(), it.xoff, it.yoff);
-            break;
-        case DrawItem::SnowGround:
-            renderer.snow_ground(client().world.snowcover.data(), client().world.snowcover.light_data(),
-                                 client().world.snowcover.sheltered_data(), it.xoff, it.yoff);
+        case DrawItem::Weather:
+            if (weather_moves((Weather)it.nr)) {
+                renderer.wind(client().world.wind.direction, client().world.wind.strength);
+            }
+            renderer.weather((Weather)it.nr, layer_of((Weather)it.nr).grid(), it.xoff, it.yoff);
             break;
         case DrawItem::Reflect:
             renderer.reflect(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.wet);
             break;
-        case DrawItem::Splash:
-            renderer.rain(client().world.rain.data(), client().world.rain.light_data(),
-                          client().world.rain.sheltered_data(), it.xoff, it.yoff, true);
-            break;
         case DrawItem::Mask:
             renderer.view_mask(it.xoff, it.yoff, client().layout.world.x, client().layout.world.y,
                                client().layout.world.w, client().layout.world.h);
-            break;
-        case DrawItem::Fog:
-            renderer.fog(client().world.fog.data(), client().world.fog.light_data(),
-                         client().world.fog.sheltered_data(), it.xoff, it.yoff);
             break;
         }
     }

@@ -77,6 +77,25 @@ struct TextStyle {
     int alpha = 255;
 };
 
+/* the weathers over the world */
+enum class Weather {
+    Fog,
+    Clouds,     /* their shadows on the ground */
+    Puddles,    /* on the ground: more wetness makes larger ones that join */
+    Rain,       /* the falling drops */
+    RainRings,  /* where they land: on the ground */
+    Snow,       /* the falling flakes */
+    SnowGround, /* on the ground: patches at first, then a white blanket */
+    Embers,     /* burning ash rising */
+    Glints      /* diamond dust in the air */
+};
+/* each TILEX * TILEY values, row after row */
+struct WeatherGrid {
+    const unsigned char *amount;    /* 0..255 of it over the tile */
+    const unsigned char *light;     /* the tile's light level, 0 bright .. 15 dark: it is as dark as what it lies on */
+    const unsigned char *sheltered; /* 255 = it does not reach this tile (indoors, out of sight), else 0 */
+};
+
 class Renderer {
   public:
     virtual ~Renderer() = default;
@@ -179,26 +198,13 @@ class Renderer {
         (void)direction;
         (void)strength;
     }
-    /* the shadows of clouds on the ground drawn so far: cover is the cloud cover of each tile (0..255; the
-       other arguments as fog's). Only the GPU renderer draws it. */
-    virtual void clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered,
-                        int xoff, int yoff)
+    /* a weather over what is drawn so far (the ones that lie on the ground before the objects, the others last): how
+       much of it there is over each tile of the window, as a grid. xoff, yoff: the world's offset as copysprite's.
+       Only the GPU renderer draws it. */
+    virtual void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff)
     {
-        (void)cover;
-        (void)light;
-        (void)sheltered;
-        (void)xoff;
-        (void)yoff;
-    }
-    /* puddles on the ground drawn so far: wetness is how wet the ground is at each tile (0..255; the other
-       arguments as fog's). The shape of the puddles comes from a noise on the world: more wetness makes more and
-       larger puddles that join. Only the GPU renderer draws it. */
-    virtual void puddles(const unsigned char *wetness, const unsigned char *light, const unsigned char *sheltered,
-                         int xoff, int yoff)
-    {
-        (void)wetness;
-        (void)light;
-        (void)sheltered;
+        (void)what;
+        (void)grid;
         (void)xoff;
         (void)yoff;
     }
@@ -215,78 +221,6 @@ class Renderer {
         (void)yoff;
         (void)wet;
     }
-    /* rain over the world drawn so far: strength is how hard it rains over each tile (0..255; the other
-       arguments as fog's). ground false draws the falling drops, true the rings where they land (drawn on the
-       ground, before the objects). Only the GPU renderer draws it. */
-    virtual void rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
-                      int xoff, int yoff, bool ground)
-    {
-        (void)ground;
-        (void)strength;
-        (void)light;
-        (void)sheltered;
-        (void)xoff;
-        (void)yoff;
-    }
-    /* snow falling over the world drawn so far: strength is how hard it snows over each tile (0..255; the other
-       arguments as fog's). Only the GPU renderer draws it. */
-    virtual void snow(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
-                      int xoff, int yoff)
-    {
-        (void)strength;
-        (void)light;
-        (void)sheltered;
-        (void)xoff;
-        (void)yoff;
-    }
-    /* burning ash rising over the world drawn so far: strength is how thick it lies over each tile (0..255; the
-       other arguments as fog's). Only the GPU renderer draws it. */
-    virtual void embers(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
-                        int xoff, int yoff)
-    {
-        (void)strength;
-        (void)light;
-        (void)sheltered;
-        (void)xoff;
-        (void)yoff;
-    }
-    /* diamond dust glinting in the air over the world drawn so far: strength is how thick it hangs over each tile
-       (0..255; the other arguments as fog's). Only the GPU renderer draws it. */
-    virtual void glints(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered,
-                        int xoff, int yoff)
-    {
-        (void)strength;
-        (void)light;
-        (void)sheltered;
-        (void)xoff;
-        (void)yoff;
-    }
-    /* snow lying on the ground drawn so far: depth is how deep it lies at each tile (0..255; the other arguments
-       as fog's); patches at first, then a white blanket. Only the GPU renderer draws it. */
-    virtual void snow_ground(const unsigned char *depth, const unsigned char *light, const unsigned char *sheltered,
-                             int xoff, int yoff)
-    {
-        (void)depth;
-        (void)light;
-        (void)sheltered;
-        (void)xoff;
-        (void)yoff;
-    }
-    /* fog over the world drawn so far: density is the fog of each tile of the view (0..255, row after row of
-       TILEX x TILEY), smoothed between the tile centres, light each tile's light level (1 bright .. 15 dark, the
-       sprites' light effect, so the fog is as dark as the ground it lies on), sheltered 255 for a tile the fog must
-       not touch at all (indoors, or out of sight) and 0 for the rest; xoff/yoff are the world's offset as
-       copysprite's. Only the GPU renderer draws it. */
-    virtual void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
-                     int yoff)
-    {
-        (void)density;
-        (void)light;
-        (void)sheltered;
-        (void)xoff;
-        (void)yoff;
-    }
-
     /* true: the renderer clips the world's picture to the window (view_mask), so the tiles around it (VIEW_MARGIN)
        are drawn and only the window shows; false: the picture shows what is drawn */
     virtual bool clips_view(void)

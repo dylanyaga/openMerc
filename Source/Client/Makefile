@@ -115,7 +115,7 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragma
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
 SRCS     = src/app/main.cpp src/app/races.cpp src/app/setup_view.cpp src/game/game_screen.cpp src/gfx/render.cpp src/game/frame_view.cpp src/game/chat.cpp src/game/known_names.cpp src/game/world_copy.cpp src/game/draw_list.cpp src/game/interp.cpp src/game/weather_layer.cpp src/game/tile_animation.cpp src/game/frame_loop.cpp src/game/logout.cpp src/game/input.cpp src/game/buttons.cpp src/game/inventory.cpp src/game/stats.cpp src/game/stat_sheet.cpp src/game/world_mouse.cpp src/game/shop.cpp src/game/layout.cpp src/game/layout_view.cpp src/game/purse.cpp src/game/purse_view.cpp src/game/panel.cpp \
-           src/game/spells.cpp src/game/spells_view.cpp src/game/autowalk.cpp src/game/autowalk_view.cpp src/game/log_scroll.cpp src/game/log_scroll_view.cpp src/game/item_tip.cpp src/game/item_tip_view.cpp src/game/stats_view.cpp src/game/inventory_view.cpp src/game/buttons_view.cpp src/game/info_view.cpp src/game/vitals_view.cpp src/game/log_view.cpp src/game/shop_view.cpp src/game/character_view.cpp src/game/windows.cpp src/game/windows_view.cpp src/game/minimap_view.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp src/gfx/sprite_files.cpp src/gfx/sprite_cache.cpp src/gfx/gpu_renderer.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp src/app/window_store.cpp $(PLAT_SRCS)
+           src/game/spells.cpp src/game/spells_view.cpp src/game/autowalk.cpp src/game/autowalk_view.cpp src/game/log_scroll.cpp src/game/log_scroll_view.cpp src/game/item_tip.cpp src/game/item_tip_view.cpp src/game/stats_view.cpp src/game/inventory_view.cpp src/game/buttons_view.cpp src/game/info_view.cpp src/game/vitals_view.cpp src/game/log_view.cpp src/game/shop_view.cpp src/game/character_view.cpp src/game/windows.cpp src/game/windows_view.cpp src/game/minimap_view.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp src/gfx/sprite_files.cpp src/gfx/sprite_cache.cpp src/gfx/gpu_renderer.cpp src/gfx/gpu_textures.cpp src/gfx/quad_batch.cpp src/gfx/spell_pictures.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp src/app/window_store.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
 
@@ -499,7 +499,7 @@ endif
 
 # the unit tests: every tests/test_*.cpp with every source file but these: they start the program or draw on a real
 # screen (what a test needs of them moves into a file of its own)
-NOT_UNIT   = src/app/main.cpp src/gfx/%
+NOT_UNIT   = src/app/main.cpp src/gfx/render.cpp src/gfx/sprite_%.cpp src/gfx/gpu_%.cpp
 UNIT_SRCS  = $(filter-out $(NOT_UNIT) $(PLAT_SRCS),$(SRCS))
 UNIT_OBJS  = $(UNIT_SRCS:src/%.cpp=$(TEST_DIR)/src/%.o)
 UNIT_TESTS = $(sort $(wildcard tests/test_*.cpp))

@@ -22,6 +22,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/draw_list.h"
+#include "game/iso.h"
 #include "game/layout.h"
 #include "game/mouse.h"
 #include "game/panel.h"
@@ -55,7 +56,7 @@ static void draw_world(bool playing)
         if (client().settings.do_shadow) {
             app().renderer->shadow_clear();
         }
-        screen.xoff = -me.obj_xoff - 176; /* the world moves under the player, who stays in the middle */
+        screen.xoff = WORLD_XOFF - me.obj_xoff; /* the world moves under the player, who stays in the middle */
         screen.yoff = -me.obj_yoff;
     }
     gather_world(screen.draw_list, playing, renderer_clips_view());

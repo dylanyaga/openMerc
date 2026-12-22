@@ -1,0 +1,72 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+#include "core/compat.h"
+#include "gfx/quad_batch.h"
+
+void QuadBatch::clear(void)
+{
+    vertices_.clear();
+    batches_.clear();
+}
+
+void QuadBatch::triangles(SDL_GPUTexture *tex, std::span<const Vertex> corners)
+{
+    if (vertices_.size() + corners.size() > MOST) {
+        return;
+    }
+    if (batches_.empty() || batches_.back().texture != tex || batches_.back().blend != blend) {
+        batches_.push_back({tex, (int)vertices_.size(), 0, blend});
+    }
+    vertices_.insert(vertices_.end(), corners.begin(), corners.end());
+    batches_.back().count += (int)corners.size();
+}
+
+void QuadBatch::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
+                     color_t tint, int alpha)
+{
+    const unsigned char r = (unsigned char)(tint >> 16), g = (unsigned char)(tint >> 8), b = (unsigned char)tint;
+    const unsigned char a = (unsigned char)alpha;
+
+    if (zoom != 1.0f) {
+        zoomed(&x, &y);
+        w *= zoom;
+        h *= zoom;
+    }
+    const Vertex tl = {x, y, u0, v0, r, g, b, a, fx}, tr = {x + w, y, u1, v0, r, g, b, a, fx},
+                 bl = {x, y + h, u0, v1, r, g, b, a, fx}, br = {x + w, y + h, u1, v1, r, g, b, a, fx};
+    const Vertex corners[6] = {tl, tr, bl, tr, br, bl};
+
+    triangles(tex, corners);
+}
+
+void QuadBatch::turned(SDL_GPUTexture *tex, float mx, float my, float w, float h, float sin_a, float cos_a,
+                       color_t tint, int alpha)
+{
+    const unsigned char r = (unsigned char)(tint >> 16), g = (unsigned char)(tint >> 8), b = (unsigned char)tint;
+    const unsigned char a = (unsigned char)alpha;
+
+    if (zoom != 1.0f) {
+        zoomed(&mx, &my);
+        w *= zoom;
+        h *= zoom;
+    }
+    auto corner = [&](float lx, float ly, float u, float v) {
+        lx *= w / 2;
+        ly *= h / 2;
+        return Vertex{mx + lx * cos_a - ly * sin_a, my + lx * sin_a + ly * cos_a, u, v, r, g, b, a, fx};
+    };
+    const Vertex tl = corner(-1, -1, 0, 0), tr = corner(1, -1, 1, 0), bl = corner(-1, 1, 0, 1), br = corner(1, 1, 1, 1);
+    const Vertex corners[6] = {tl, tr, bl, tr, br, bl};
+
+    triangles(tex, corners);
+}

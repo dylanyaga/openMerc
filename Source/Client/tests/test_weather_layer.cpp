@@ -166,11 +166,11 @@ TEST_CASE("fog: each tile keeps its light level, 0 for one not seen")
     t[6 + 4 * TILEX].ba_sprite = SPR_EMPTY;
     t[6 + 4 * TILEX].light = 7;
     f.update(client().world.map, client().world.zones);
-    CHECK(f.light_data()[3 + 4 * TILEX] == 9);
-    CHECK(f.light_data()[5 + 4 * TILEX] == 15);
-    CHECK(f.light_data()[6 + 4 * TILEX] == 0);
-    CHECK(f.light_data()[4 + 4 * TILEX] == 0);
-    CHECK(f.data()[3 + 4 * TILEX] == f.at(3 + 4 * TILEX));
+    CHECK(f.grid().light[3 + 4 * TILEX] == 9);
+    CHECK(f.grid().light[5 + 4 * TILEX] == 15);
+    CHECK(f.grid().light[6 + 4 * TILEX] == 0);
+    CHECK(f.grid().light[4 + 4 * TILEX] == 0);
+    CHECK(f.grid().amount[3 + 4 * TILEX] == f.at(3 + 4 * TILEX));
 }
 
 TEST_CASE("fog: a roofed tile has none, and the fog thins out at its wall")
@@ -207,12 +207,12 @@ TEST_CASE("fog: a zone that lets its weather indoors has it on roofed tiles too"
     f.update(client().world.map, client().world.zones);
     CHECK(at(f, 17, 17) == 153);
     CHECK(at(f, 25, 17) == 153);
-    CHECK(f.sheltered_data()[25 + 17 * TILEX] == 0);
+    CHECK(f.grid().sheltered[25 + 17 * TILEX] == 0);
 
     client().world.zones.set(1, s, false); /* the same zone, not indoors: none */
     f.update(client().world.map, client().world.zones);
     CHECK(at(f, 25, 17) == 0);
-    CHECK(f.sheltered_data()[25 + 17 * TILEX] == 255);
+    CHECK(f.grid().sheltered[25 + 17 * TILEX] == 255);
 }
 
 TEST_CASE("fog: a tile out of the character's line of sight has fog like any other")
@@ -242,10 +242,10 @@ TEST_CASE("fog: the renderer is told which tiles the fog must not touch")
     t[5 + 4 * TILEX].flags |= INVIS;  /* out of sight is not sheltered */
     t[6 + 4 * TILEX].flags |= STONED; /* another flag: not sheltered */
     f.update(client().world.map, client().world.zones);
-    CHECK(f.sheltered_data()[3 + 4 * TILEX] == 255);
-    CHECK(f.sheltered_data()[5 + 4 * TILEX] == 0);
-    CHECK(f.sheltered_data()[6 + 4 * TILEX] == 0);
-    CHECK(f.sheltered_data()[4 + 4 * TILEX] == 0);
+    CHECK(f.grid().sheltered[3 + 4 * TILEX] == 255);
+    CHECK(f.grid().sheltered[5 + 4 * TILEX] == 0);
+    CHECK(f.grid().sheltered[6 + 4 * TILEX] == 0);
+    CHECK(f.grid().sheltered[4 + 4 * TILEX] == 0);
 }
 
 TEST_CASE("clouds: a zone's cloud cover spreads over a wide tent, and rain makes it heavy cover")
@@ -302,9 +302,9 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
     t[10 + 11 * TILEX].light = 3;
     clouds.update(client().world.map, client().world.zones);
     fog.update(client().world.map, client().world.zones);
-    CHECK(clouds.light_data()[10 + 10 * TILEX] == 15); /* under the clouds it is as dark as the night around it */
-    CHECK(clouds.light_data()[20 + 20 * TILEX] == 15);
-    CHECK(fog.light_data()[10 + 10 * TILEX] == 3); /* the fog is lit by the lamp as before */
+    CHECK(clouds.grid().light[10 + 10 * TILEX] == 15); /* under the clouds it is as dark as the night around it */
+    CHECK(clouds.grid().light[20 + 20 * TILEX] == 15);
+    CHECK(fog.grid().light[10 + 10 * TILEX] == 3); /* the fog is lit by the lamp as before */
 
     for (int n = 0; n < TILEX * TILEY; n++) {
         t[n].light = 1; /* day */
@@ -313,7 +313,7 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
     t[5 + 5 * TILEX].flags |= ROOFED;
     t[5 + 5 * TILEX].light = 15; /* a dark room does not make it night */
     clouds.update(client().world.map, client().world.zones);
-    CHECK(clouds.light_data()[20 + 20 * TILEX] == 1);
+    CHECK(clouds.grid().light[20 + 20 * TILEX] == 1);
 
     for (int n = 0; n < TILEX * TILEY; n++) {
         t[n].light = 8; /* a dull day */
@@ -322,7 +322,7 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
     t[10 + 10 * TILEX].lamp = 2; /* a lantern lit in it */
     t[11 + 10 * TILEX].lamp = 12;
     clouds.update(client().world.map, client().world.zones);
-    CHECK(clouds.light_data()[20 + 20 * TILEX] == 8);
-    CHECK(clouds.light_data()[10 + 10 * TILEX] == 15); /* well lit: no shade over it */
-    CHECK(clouds.light_data()[11 + 10 * TILEX] == 11); /* a little lit: less shade */
+    CHECK(clouds.grid().light[20 + 20 * TILEX] == 8);
+    CHECK(clouds.grid().light[10 + 10 * TILEX] == 15); /* well lit: no shade over it */
+    CHECK(clouds.grid().light[11 + 10 * TILEX] == 11); /* a little lit: less shade */
 }

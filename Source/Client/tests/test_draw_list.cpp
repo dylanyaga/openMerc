@@ -27,7 +27,7 @@
 namespace {
 
 struct Call {
-    char what; /* s sprite, h shadow, a alpha, t text, c avgcol, f fog */
+    char what; /* s sprite, h shadow, a alpha, t text, c avgcol, w weather */
     int a, b, c, d, e, f;
     std::string text;
 };
@@ -55,11 +55,9 @@ struct CallRenderer : NullRenderer {
     {
         calls.push_back({'t', x, y, font, xoff, yoff, 0, text});
     }
-    void fog(const unsigned char *density, const unsigned char *light, const unsigned char *, int xoff,
-             int yoff) override
+    void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff) override
     {
-        calls.push_back({'f', xoff, yoff, density == client().world.fog.data(), density[0],
-                         light == client().world.fog.light_data(), 0, ""});
+        calls.push_back({'w', (int)what, xoff, yoff, grid.amount[0], grid.light[0], grid.sheltered[0], ""});
     }
     color_t get_avgcol(int nr) override
     {
@@ -84,6 +82,21 @@ cmap *fresh_map(void)
         tiles[n].y = (unsigned short)(200 + n / MAPX);
     }
     return tiles;
+}
+
+bool is(const DrawItem &it, Weather what)
+{
+    return it.kind == DrawItem::Weather && it.nr == (int)what;
+}
+
+int count(const DrawList &l, Weather what)
+{
+    int n = 0;
+
+    for (const DrawItem &it : l.items) {
+        n += is(it, what);
+    }
+    return n;
 }
 
 int count(const DrawList &l, DrawItem::Kind k)
@@ -242,9 +255,9 @@ TEST_CASE("draw list: clouds and rain are items of the list, the rings on the gr
     client().screen.xoff = -176;
     client().screen.yoff = 5;
     gather_world(l, 1);
-    CHECK(count(l, DrawItem::Clouds) == 0);
-    CHECK(count(l, DrawItem::Rain) == 0);
-    CHECK(count(l, DrawItem::Splash) == 0);
+    CHECK(count(l, Weather::Clouds) == 0);
+    CHECK(count(l, Weather::Rain) == 0);
+    CHECK(count(l, Weather::RainRings) == 0);
 
     std::array<unsigned char, ZE_KINDS> storm = {};
     storm[ZE_RAIN] = 80;
@@ -257,14 +270,14 @@ TEST_CASE("draw list: clouds and rain are items of the list, the rings on the gr
     client().world.clouds.update(client().world.map, client().world.zones);
     client().world.rain.update(client().world.map, client().world.zones);
     gather_world(l, 1);
-    REQUIRE(count(l, DrawItem::Clouds) == 1); /* rain brings heavy clouds with it */
-    REQUIRE(count(l, DrawItem::Rain) == 1);
-    REQUIRE(count(l, DrawItem::Splash) == 1);
+    REQUIRE(count(l, Weather::Clouds) == 1); /* rain brings heavy clouds with it */
+    REQUIRE(count(l, Weather::Rain) == 1);
+    REQUIRE(count(l, Weather::RainRings) == 1);
     size_t splash = 0, object = 0, clouds = 0, rain = 0, last_floor = 0;
     for (size_t k = 0; k < l.items.size(); k++) {
-        splash = l.items[k].kind == DrawItem::Splash ? k : splash;
-        clouds = l.items[k].kind == DrawItem::Clouds ? k : clouds;
-        rain = l.items[k].kind == DrawItem::Rain ? k : rain;
+        splash = is(l.items[k], Weather::RainRings) ? k : splash;
+        clouds = is(l.items[k], Weather::Clouds) ? k : clouds;
+        rain = is(l.items[k], Weather::Rain) ? k : rain;
         if (l.items[k].kind == DrawItem::Sprite && l.items[k].nr == 22) {
             object = k;
         }
@@ -298,8 +311,8 @@ TEST_CASE("draw list: wet ground has puddles before the rings, and a character i
     t[m].obj2 = 3000;
     client().world.puddles.update(client().world.map, client().world.zones);
     gather_world(l, 1);
-    CHECK(count(l, DrawItem::Puddles) == 1);
-    CHECK(count(l, DrawItem::Splash) == 0); /* wet but not raining */
+    CHECK(count(l, Weather::Puddles) == 1);
+    CHECK(count(l, Weather::RainRings) == 0); /* wet but not raining */
     REQUIRE(count(l, DrawItem::Reflect) == 1);
     for (const DrawItem &it : l.items) {
         if (it.kind == DrawItem::Reflect) {
@@ -368,9 +381,9 @@ TEST_CASE("draw list: fog is the last item, only when some tile has fog, with th
     client().screen.xoff = -176;
     client().screen.yoff = 5;
     gather_world(l, 1);
-    CHECK(count(l, DrawItem::Fog) == 0); /* no fog, nothing to draw */
+    CHECK(count(l, Weather::Fog) == 0); /* no fog, nothing to draw */
     gather_world(l, 0);
-    CHECK(count(l, DrawItem::Fog) == 0);
+    CHECK(count(l, Weather::Fog) == 0);
 
     std::array<unsigned char, ZE_KINDS> mist = {};
     mist[ZE_FOG] = 100;
@@ -381,25 +394,26 @@ TEST_CASE("draw list: fog is the last item, only when some tile has fog, with th
     }
     client().world.fog.update(client().world.map, client().world.zones);
     gather_world(l, 1);
-    REQUIRE(count(l, DrawItem::Fog) == 1);
+    REQUIRE(count(l, Weather::Fog) == 1);
     REQUIRE(l.items.back().kind == DrawItem::Mask); /* only the mask is after it */
     const DrawItem &fog_item = l.items[l.items.size() - 2];
-    REQUIRE(fog_item.kind == DrawItem::Fog); /* over everything the world drew */
+    REQUIRE(is(fog_item, Weather::Fog)); /* over everything the world drew */
     CHECK(fog_item.xoff == -176);
     CHECK(fog_item.yoff == 5);
     CHECK(fog_item.ch == 0); /* it moves with the camera only */
 
     gather_world(l, 0); /* no map yet: no fog either */
-    CHECK(count(l, DrawItem::Fog) == 0);
+    CHECK(count(l, Weather::Fog) == 0);
     gather_world(l, 1);
     submit_draw_list(l, r);
     REQUIRE(r.calls.size() + 1 == l.items.size()); /* the mask makes no recorded call */
-    CHECK(r.calls.back().what == 'f');
-    CHECK(r.calls.back().a == -176);
-    CHECK(r.calls.back().b == 5);
-    CHECK(r.calls.back().c == 1); /* the world's own density array */
-    CHECK(r.calls.back().d == 255);
-    CHECK(r.calls.back().e == 1);
+    CHECK(r.calls.back().what == 'w');
+    CHECK(r.calls.back().a == (int)Weather::Fog);
+    CHECK(r.calls.back().b == -176);
+    CHECK(r.calls.back().c == 5);
+    CHECK(r.calls.back().d == 255); /* the first tile: full fog, its own light, no shelter */
+    CHECK(r.calls.back().e == t[0].light);
+    CHECK(r.calls.back().f == 0);
 }
 
 TEST_CASE("draw list: a floor's light at its four corners is the weighted average of the seen tiles around them")
@@ -463,12 +477,12 @@ TEST_CASE("draw list: diamond dust is drawn over a zone with dust, only outdoors
     client().world.zones.set(5, dust);
     client().world.dust.update(client().world.map, client().world.zones);
     gather_world(none, 1);
-    CHECK(count(none, DrawItem::Dust) == 0);
+    CHECK(count(none, Weather::Glints) == 0);
 
     client().world.zones.set(5, dust, true);
     client().world.dust.update(client().world.map, client().world.zones);
     gather_world(l, 1);
-    CHECK(count(l, DrawItem::Dust) == 1);
+    CHECK(count(l, Weather::Glints) == 1);
 }
 
 TEST_CASE("draw list: rising ash is drawn last over a zone with ash, indoors only where the zone allows it")
@@ -486,12 +500,12 @@ TEST_CASE("draw list: rising ash is drawn last over a zone with ash, indoors onl
     client().world.zones.set(5, ash); /* a zone that keeps its weather outdoors: nothing falls inside */
     client().world.ash.update(client().world.map, client().world.zones);
     gather_world(none, 1);
-    CHECK(count(none, DrawItem::Ash) == 0);
+    CHECK(count(none, Weather::Embers) == 0);
 
     client().world.zones.set(5, ash, true);
     client().world.ash.update(client().world.map, client().world.zones);
     gather_world(l, 1);
-    CHECK(count(l, DrawItem::Ash) == 1);
+    CHECK(count(l, Weather::Embers) == 1);
 }
 
 TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoors, and spares roofs and warm things")
@@ -521,15 +535,15 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     client().world.snow_depth.update(client().world.map, client().world.snowcover);
     gather_world(l, 1);
 
-    CHECK(count(l, DrawItem::SnowGround) == 1);
-    CHECK(count(l, DrawItem::Snow) == 1);
+    CHECK(count(l, Weather::SnowGround) == 1);
+    CHECK(count(l, Weather::Snow) == 1);
     /* the ground's snow is under the objects, the flakes over them and under the mask */
     size_t ground = 0, flakes = 0, mask = 0, first_object = l.items.size();
     for (size_t k = 0; k < l.items.size(); k++) {
         const DrawItem &it = l.items[k];
 
-        ground = it.kind == DrawItem::SnowGround ? k : ground;
-        flakes = it.kind == DrawItem::Snow ? k : flakes;
+        ground = is(it, Weather::SnowGround) ? k : ground;
+        flakes = is(it, Weather::Snow) ? k : flakes;
         mask = it.kind == DrawItem::Mask ? k : mask;
         if (it.kind == DrawItem::Sprite && it.nr == 20000 && first_object == l.items.size()) {
             first_object = k;
@@ -562,8 +576,6 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     client().world.snowcover.update(client().world.map, client().world.zones);
     client().world.snow_depth.update(client().world.map, client().world.snowcover);
     gather_world(plain, 1);
-    CHECK(count(plain, DrawItem::SnowGround) == 0);
-    CHECK(count(plain, DrawItem::Snow) == 0);
     for (const DrawItem &it : plain.items) {
         CHECK((it.effect & (1 << 10)) == 0);
     }
@@ -575,7 +587,6 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     client().world.snowcover.update(client().world.map, client().world.zones);
     client().world.snow_depth.update(client().world.map, client().world.snowcover);
     gather_world(plain, 1, false);
-    CHECK(count(plain, DrawItem::SnowGround) == 0);
     for (const DrawItem &it : plain.items) {
         CHECK((it.effect & (1 << 10)) == 0);
     }

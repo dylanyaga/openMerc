@@ -195,7 +195,7 @@ TEST_CASE("interp: the fog moves with the camera, as the floor does")
     DrawItem fog;
 
     (void)t;
-    fog.kind = DrawItem::Fog;
+    fog.kind = DrawItem::Weather;
     fog.xoff = -176;
     fog.yoff = 0;
     l.items.push_back(fog);

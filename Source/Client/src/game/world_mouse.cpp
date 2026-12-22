@@ -19,6 +19,7 @@
 #include "core/common.h"
 #include "Common/packet.h"
 #include "core/client.h"
+#include "game/iso.h"
 #include "game/layout.h"
 #include "game/mouse.h"
 #include "app/client_root.h"
@@ -37,12 +38,10 @@ static bool tile_under(int x, int y, int *tile_x, int *tile_y)
         x = cx + (int)std::lround((float)(x - cx) / client().layout.world_zoom);
         y = cy + (int)std::lround((float)(y - cy) / client().layout.world_zoom);
     }
-    x += 176 - 16;
-    y += 8;
+    const ui_point at = iso_tile32(client().layout, x, y);
 
-    tx = 2 * y + x - (client().layout.view_y * 2) - client().layout.view_x + ((TILEX - 34) / 2 * 32);
-    ty = x - 2 * y + (client().layout.view_y * 2) - client().layout.view_x + ((TILEX - 34) / 2 * 32);
-
+    tx = at.x;
+    ty = at.y;
     if (tx < client().layout.map_x0 * 32 || tx >= (client().layout.map_x1 + 1) * 32 ||
         ty < client().layout.map_y0 * 32 || ty >= (client().layout.map_y1 + 1) * 32) {
         return false;

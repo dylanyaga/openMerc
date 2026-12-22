@@ -28,6 +28,9 @@
 #include <SDL3/SDL.h>
 #include <vector>
 #include "gfx/render.h"
+#include "gfx/gpu_textures.h"
+#include "gfx/quad_batch.h"
+#include "gfx/spell_pictures.h"
 #include "gfx/wind_drift.h"
 
 class GpuRenderer final : public Renderer {
@@ -75,23 +78,8 @@ class GpuRenderer final : public Renderer {
     }
     void world_zoom(float zoom, int cx, int cy) override;
     void wind(int direction, int strength) override;
-    void clouds(const unsigned char *cover, const unsigned char *light, const unsigned char *sheltered, int xoff,
-                int yoff) override;
-    void puddles(const unsigned char *wetness, const unsigned char *light, const unsigned char *sheltered, int xoff,
-                 int yoff) override;
     void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet) override;
-    void snow(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
-              int yoff) override;
-    void embers(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
-                int yoff) override;
-    void glints(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
-                int yoff) override;
-    void snow_ground(const unsigned char *depth, const unsigned char *light, const unsigned char *sheltered, int xoff,
-                     int yoff) override;
-    void rain(const unsigned char *strength, const unsigned char *light, const unsigned char *sheltered, int xoff,
-              int yoff, bool ground) override;
-    void fog(const unsigned char *density, const unsigned char *light, const unsigned char *sheltered, int xoff,
-             int yoff) override;
+    void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff) override;
     bool clips_view(void) override
     {
         return true;
@@ -110,42 +98,9 @@ class GpuRenderer final : public Renderer {
     bool read_canvas(std::vector<unsigned char> &rgb);
 
   private:
-    struct Vertex {
-        float x, y, u, v;         /* canvas pixels, texture position 0..1 */
-        unsigned char r, g, b, a; /* tint, multiplies the texture */
-        unsigned int fx;          /* the sprite effect (light level and flags), see sprite.frag */
-    };
-    struct Batch { /* consecutive quads with one texture */
-        SDL_GPUTexture *texture;
-        int first, count;
-        int mode; /* 0 blended, 1 added, 2 subtracted (the spell glow), 3 multiplied (showbar), 4 blended with the
-                 texture repeating (the stone behind the world) */
-    };
-    struct Sprite {
-        SDL_GPUTexture *texture = nullptr;
-        int w = 0, h = 0; /* pixels */
-        color_t avg = 0;
-        bool tried = false;
-    };
-
-    const Sprite *sprite(int nr);
-    const Sprite *load_sprite(Sprite &sp, const char *path, bool grey = false);
-    Sprite font_grey[4]; /* the fonts as shading only (grey), for the text drawn in a chosen colour */
-    SDL_GPUTexture *make_texture(int w, int h, SDL_GPUTextureUsageFlags usage);
-    void quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
-              color_t col, int alpha);
-    /* what a kind has on top of the circle and sparks (spell_visual); top left of the character's tile sprite in
-       rx, ry, t in seconds */
-    /* a glowing edge round the character's sprite (drawn behind it), for the tile at xpos, ypos */
-    void spell_outline(int body, int xpos, int ypos, int xoff, int yoff, float alpha, color_t inner, color_t outer);
-    void spell_extra(int kind, bool front, float rx, float ry, float t, color_t glow, color_t head);
-    void rune_circle(float cx, float cy, float angle, float alpha, color_t core, color_t edge);
-    void quad_turned(SDL_GPUTexture *tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t col,
-                     int alpha);
     void rect(int x, int y, int w, int h, color_t col, int alpha);
-    void sprite_part(const Sprite *sp, int sx, int sy, int sw, int sh, float x, float y, float w, float h,
-                     color_t tint);
-    void sprite_repeat(const Sprite *sp, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h, color_t tint);
+    void picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y, color_t tint);
+    void picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h, color_t tint);
     void dump_canvas(void);
     void make_canvas(void);
 
@@ -161,38 +116,25 @@ class GpuRenderer final : public Renderer {
     int canvas_w = 0, canvas_h = 0;
     char error[256] = "";
 
-    std::vector<Vertex> vertices;
-    std::vector<Batch> batches;
-    std::vector<Sprite> sprites;
-    Sprite borders[5];      /* Border: gfx32/border_top.png, ..., divider.png */
-    Sprite iso_map;         /* the minimap's picture, remade every frame it is drawn */
-    float zoom_ = 1.0f;     /* the world's scale (world_zoom) about zoom_cx_/zoom_cy_ */
-    float zoom_now_ = 1.0f; /* what quad() applies: zoom_, or 1 while text is put on the world */
-    float zoom_cx_ = 0, zoom_cy_ = 0;
-    float fog_world[2] = {0, 0};       /* the map position of the view's first tile, for the fog's noise */
-    Sprite puddle_map;                 /* the ground's wetness per tile */
-    int look_alpha_ = 0;               /* sprite_look: alpha 1..255 (0 = opaque) of the sprites being drawn */
-    unsigned int look_tint_ = 0;       /* sprite_look: the colour they are multiplied by (0 = none) */
-    int reflect_wet_ = 0;              /* a reflection is being drawn (copysprite): the wetness at its tile */
-    float ground_c_[2] = {0, 0};       /* what the shader adds to a screen pixel (at zoom 1) to get the world pixel */
-    float ground_zoom_[3] = {1, 0, 0}; /* the world zoom and its centre when the weather was drawn */
+    GpuTextures textures;
+    QuadBatch quads; /* the frame so far */
+    SpellPictures spells{quads};
+
+    /* what the next copysprite()s are drawn like */
+    int look_alpha_ = 0;                    /* 1..255, 0 = opaque */
+    unsigned int look_tint_ = 0;            /* the colour they are multiplied by, 0 = none */
+    int reflect_wet_ = 0;                   /* a reflection: the wetness at its tile */
+    const unsigned char *lit_now = nullptr; /* a floor tile: the light at its corners */
+
+    /* what the shader is told with every frame */
+    float fog_world[2] = {0, 0};       /* the map position of the view's first tile, for the weather's noise */
+    float ground_c_[2] = {0, 0};       /* what it adds to a screen pixel (at zoom 1) to get the world pixel */
+    float ground_zoom_[3] = {1, 0, 0}; /* the world's zoom and its centre when the weather was drawn */
     WindDrift wind_drift_;             /* the wind as drawn: eased, and the clouds' offset */
-    Uint64 wind_ticks_ = 0;            /* when it was last stepped */
-    Sprite dust_map;                   /* the diamond dust's strength */
-    Sprite ash_map;                    /* the rising embers' strength */
-    Sprite snow_map;                   /* the snow's strength */
-    Sprite snow_ground_map;            /* how deep the snow lies */
-    Sprite rain_map;                   /* the rain's strength */
-    Sprite cloud_map;                  /* the same for the clouds' cover */
-    void weather_grid(Sprite &map, const unsigned char *density, const unsigned char *light,
-                      const unsigned char *sheltered, int xoff, int yoff, unsigned int fx);
-    Sprite fog_map;     /* the fog's density per tile of the view, remade every frame it is drawn */
-    Sprite stones[2];   /* Stone::Red, Stone::Navy: gfx32/stone_red.png, stone_navy.png */
-    bool vsync = false; /* the window is paced by the display: the game draws between ticks */
-    int mode_now = 0;
-    const unsigned char *lit_now = nullptr; /* the corner light of the sprite being drawn (copysprite_lit) */
-    unsigned int fx_now = 0;                /* the effect of the quads being added */
+    unsigned int wind_ticks_ = 0;      /* when it was last stepped */
     int gamma_level = 5000;
+
+    bool vsync = false; /* the window is paced by the display: the game draws between ticks */
     int frames = 0, dump_at = -1, want_dump = 0;
 };
 

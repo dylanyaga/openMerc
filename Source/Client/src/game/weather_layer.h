@@ -21,12 +21,13 @@
  * see are left out of the averages and have none themselves. Logic only: the
  * renderer reads `at()`, it is not called from here.
  */
-#ifndef OPENMERC_CLIENT_FOG_H
-#define OPENMERC_CLIENT_FOG_H
+#ifndef OPENMERC_CLIENT_WEATHER_LAYER_H
+#define OPENMERC_CLIENT_WEATHER_LAYER_H
 
 #include "core/common.h"
 #include "game/client_map.h"
 #include "game/zone_weather.h"
+#include "gfx/render.h" /* WeatherGrid */
 
 class WeatherLayer {
   public:
@@ -43,20 +44,11 @@ class WeatherLayer {
     {
         return density_[n];
     }
-    /* all densities, TILEX * TILEY of them, row after row (what the renderer takes) */
-    const unsigned char *data() const
+    /* what the renderer takes: the densities, every tile's light level (0 for one not seen) and which tiles it must not
+       touch (roofed, or out of the character's sight) */
+    WeatherGrid grid() const
     {
-        return density_;
-    }
-    /* every tile's light level 0..15 (0 for one not seen), the same way */
-    const unsigned char *light_data() const
-    {
-        return light_;
-    }
-    /* 255 for every tile the fog must not touch (roofed, or out of the character's sight), 0 for the rest */
-    const unsigned char *sheltered_data() const
-    {
-        return sheltered_;
+        return {density_, light_, sheltered_};
     }
     /* whether any tile has fog (a frame without it needs no fog drawing) */
     bool any() const

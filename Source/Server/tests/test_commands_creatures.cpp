@@ -28,15 +28,6 @@
 #include "fixture.h"
 #include "command_speaker.h"
 
-namespace {
-
-std::string num(Character c)
-{
-    return std::to_string(c.nr());
-}
-
-} // namespace
-
 TEST_CASE("#mirror: makes a fighter with a player's name and bare skills, who is the player's enemy")
 {
     BlankWorld w;
@@ -111,7 +102,7 @@ TEST_CASE("#thrall and #summon: a name and a rank, or a name and part of a name,
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP | CF_GOD});
     Character a = make_npc({.name = "Giant Rat", .x = ARENA_X + 6});
-    Character b = make_npc({.name = "Giant Bat", .x = ARENA_X + 9});
+    make_npc({.name = "Giant Bat", .x = ARENA_X + 9});
 
     CHECK(has(imp.say("summon Giant Rat"), "Giant Rat was summoned."));
     CHECK(abs(a->x - imp.c->x) <= 2);
@@ -120,22 +111,46 @@ TEST_CASE("#thrall and #summon: a name and a rank, or a name and part of a name,
     CHECK(has(imp.say("thrall Giant Zzz"), "Couldn't find a Giant Zzz."));
     CHECK(has(imp.say("thrall Giant 99"), "No such rank: 99"));
     CHECK(has(imp.say("thrall Giant Bat"), "Giant Bat was enthralled."));
-    (void)b;
 }
 
-TEST_CASE("#gargoyle and #grolm: an imp starts playing a new gargoyle or grolm")
+TEST_CASE("#gargoyle and #grolm: an imp starts playing a new gargoyle or grolm, and gets back with #exit")
 {
-    BlankWorld w;
-    Speaker imp({.name = "Ivy", .flags = CF_IMP, .x = ARENA_X + 10});
+    struct Row {
+        const char *command, *name;
+        int temp;
+    };
+    for (const Row &r : {Row{"gargoyle", "Gargoyle", CT_GARGOYLE}, Row{"grolm", "Grolm", CT_GROLM}}) {
+        BlankWorld w;
+        Speaker imp({.name = "Ivy", .flags = CF_IMP, .x = ARENA_X + 10});
 
-    define_char_template(CT_GARGOYLE, {.name = "Gargoyle", .flags = CF_RESPAWN});
-    define_char_template(CT_GROLM, {.name = "Grolm", .flags = CF_RESPAWN});
-    /* the template has no place of its own to appear at, so the new body cannot be put on the map */
-    CHECK(imp.say("gargoyle").find("Unknown command") == std::string::npos);
-    CHECK(imp.say("grolm").find("Unknown command") == std::string::npos);
+        INFO(std::string(r.command));
+        define_char_template(r.temp, {.name = r.name});
+        world.char_templates[r.temp].x = ARENA_X; /* where it appears */
+        world.char_templates[r.temp].y = ARENA_Y;
+        imp.say(r.command);
+
+        Character body;
+
+        for (Character c : Character::all()) {
+            if (c->temp == r.temp) {
+                body = c;
+            }
+        }
+        REQUIRE(body);
+        CHECK(body.has(CF_USURP));
+        CHECK(body->any.usurped_by == imp.c.nr());
+        CHECK(body->connection == imp.ear.nr);
+        CHECK(imp.c.has(CF_CCP));
+
+        char line[] = "exit";
+
+        body.command(line);
+        CHECK_FALSE(imp.c.has(CF_CCP));
+        CHECK(imp.c->connection == imp.ear.nr);
+    }
 }
 
-TEST_CASE("#recall and #temple: an imp goes to the temple square or to the staff's hall")
+TEST_CASE("#temple and #recall: an imp goes to the imps' temple or to the temple square")
 {
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP});
@@ -148,13 +163,17 @@ TEST_CASE("#recall and #temple: an imp goes to the temple square or to the staff
     CHECK(abs(imp.c->y - 512) <= 2);
 }
 
-TEST_CASE("#light: a creator has every light of the map recomputed")
+TEST_CASE("#light: a creator has every light of the map recomputed from the lamps that shine")
 {
     BlankWorld w;
     Speaker c({.name = "Cleo", .flags = CF_GOD | CF_CREATOR});
+    Item lamp = make_item({.name = "lamp", .x = ARENA_X + 20, .y = ARENA_Y});
 
-    c.c->x = ARENA_X;
+    lamp->light[0] = 100; /* nobody told the map */
+    Tile::at(ARENA_X - 20, ARENA_Y)->light = 77;
     CHECK(c.say("light").empty());
+    CHECK(Tile::at(ARENA_X + 20, ARENA_Y)->light >= 100);
+    CHECK(Tile::at(ARENA_X - 20, ARENA_Y)->light == 0);
 }
 
 TEST_CASE("#build: a creator starts build mode with the pack kept by a holder, and #build 0 ends it")

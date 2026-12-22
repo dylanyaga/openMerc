@@ -31,16 +31,6 @@ namespace {
 
 const int FAR_X = 600, FAR_Y = 600; /* plain ground, far from the arena */
 
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
 bool said(Listener &l, const char *text)
 {
     return all_told(l).find(text) != std::string::npos;
@@ -364,38 +354,6 @@ TEST_CASE("explorer points: a point that shares any bit with the explored ones i
     CHECK(v.c->player.explored[3] == 0x2u);
 }
 
-TEST_CASE("explorer points: a look warns a character whose experience is far below the point's")
-{
-    struct Row {
-        unsigned points;
-        const char *warning;
-    };
-    const Row rows[] = {
-            {4000, "too early in your career"},   /* 400 of 1000: 40 percent */
-            {6000, "a bit early in your career"}, /* 60 percent */
-            {8000, nullptr},                      /* 80 percent: no warning */
-    };
-
-    for (const Row &r : rows) {
-        BlankWorld w;
-        Visitor v;
-        Item it = make_item(
-                {.name = "pole", .flags = IF_USE | IF_USESPECIAL, .driver = IDR_EXPLORERPOINT, .x = 10, .y = 10});
-
-        ExploreData(it).set_exp(999);
-        v.c->points_tot = r.points;
-        it.describe_to(v.c);
-        std::string text = all_told(v.ear);
-
-        INFO(r.points);
-        if (r.warning) {
-            CHECK(text.find(r.warning) != std::string::npos);
-        } else {
-            CHECK(text.find("career") == std::string::npos);
-        }
-    }
-}
-
 TEST_CASE("teleport scrolls: reading one gives a recall spell to its place, for three minutes")
 {
     BlankWorld w;
@@ -530,10 +488,8 @@ TEST_CASE("lab keepers: a keeper that cannot be placed is thrown away and the us
 
     define_char_template(CT_GROLMWARRIOR, {.name = "Keeper"});
     Visitor v;
-    Character squatter = make_npc({.name = "Squatter", .x = 174, .y = 172});
+    make_npc({.name = "Squatter", .x = 174, .y = 172});
     Item it = portal(IDR_TELEPORT, 0, 0);
-
-    (void)squatter;
     TeleportData(it).set_lab(1);
     use(v.c, it);
     CHECK(v.c->x == ARENA_X);
@@ -718,43 +674,37 @@ TEST_CASE("explorer points: each of the four flag words marks only its own explo
 }
 
 TEST_CASE("explorer points: the experience is half the point's plus a roll, at most a tenth of the finder's, and a "
-          "little more")
+          "little "
+          "more")
 {
-    for (int round = 0; round < 30; round++) {
+    struct Row {
+        unsigned exp, points, least, most;
+    };
+    /* half of 10 and a roll below 10 is 5 to 14, and with 10 or more another roll of up to a tenth; one who has 1000
+       gets no more than 100 and up to a tenth of that */
+    for (const Row &r : {Row{10, 1000000, 5, 15}, Row{1000, 1000, 100, 110}}) {
         BlankWorld w;
         Visitor v;
         Item it = make_item(
                 {.name = "pole", .flags = IF_USE | IF_USESPECIAL, .driver = IDR_EXPLORERPOINT, .x = 10, .y = 10});
+        unsigned least = ~0u, most = 0;
 
+        INFO("a point of ", r.exp);
         ExploreData(it).set_flags(0, 1);
-        ExploreData(it).set_exp(1000);
-        v.c->points_tot = 1000000;
-        for (int n = 0; n < round; n++) {
-            RANDOM(7);
+        ExploreData(it).set_exp(r.exp);
+        for (unsigned seed = 1; seed <= 500; seed++) {
+            v.c->player.explored[0] = 0;
+            v.c->points_tot = r.points;
+            srandom(seed);
+            use(v.c, it);
+            const unsigned gain = v.c->points_tot - r.points;
+
+            least = std::min(least, gain);
+            most = std::max(most, gain);
         }
-        const unsigned before = v.c->points_tot;
-
-        use(v.c, it);
-        const unsigned gain = v.c->points_tot - before;
-
-        CHECK(gain >= 500u);         /* half of 1000, at least */
-        CHECK(gain <= 1499u + 149u); /* the roll below 1000, then a tenth of that more */
-    }
-    for (int round = 0; round < 30; round++) { /* a poor finder is held to a tenth of what he has */
-        BlankWorld w;
-        Visitor v;
-        Item it = make_item(
-                {.name = "pole", .flags = IF_USE | IF_USESPECIAL, .driver = IDR_EXPLORERPOINT, .x = 10, .y = 10});
-
-        ExploreData(it).set_flags(0, 1);
-        ExploreData(it).set_exp(1000);
-        v.c->points_tot = 1000;
-        for (int n = 0; n < round; n++) {
-            RANDOM(7);
-        }
-        use(v.c, it);
-        CHECK(v.c->points_tot >= 1100u);
-        CHECK(v.c->points_tot <= 1110u); /* 100 + RANDOM(11) */
+        all_told(v.ear);
+        CHECK(least == r.least);
+        CHECK(most == r.most);
     }
 }
 

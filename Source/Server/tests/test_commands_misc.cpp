@@ -28,15 +28,6 @@
 #include "fixture.h"
 #include "command_speaker.h"
 
-namespace {
-
-std::string num(Character c)
-{
-    return std::to_string(c.nr());
-}
-
-} // namespace
-
 TEST_CASE("commands: a word that stops the search is unknown, whoever says it")
 {
     BlankWorld w;
@@ -77,6 +68,8 @@ TEST_CASE("#weather: lists each zone with what lies over it, and gives a zone we
     CHECK(has(god.say("weather 3 fog 90 rain 10"), "Zone 3: new weather for three game hours."));
     CHECK(has(god.say("weather"), "min left"));
     CHECK(has(god.say("weather 3 clear"), "Zone 3: new weather"));
+    CHECK(has(god.say("weather 3 fog 100 rain 0"), "Zone 3: new weather")); /* the weakest and the strongest */
+    CHECK(has(god.say("weather 3 fog 101"), "a strength outside 0..100."));
 }
 
 TEST_CASE("#diffi, #pktcl, #pktcnt and #init: a god's debugging commands")
@@ -85,8 +78,11 @@ TEST_CASE("#diffi, #pktcl, #pktcnt and #init: a god's debugging commands")
     Speaker god({.name = "Zeus", .flags = CF_GOD});
 
     CHECK(god.say("diffi 30").empty());
-    CHECK(god.say("pktcl").empty());
-    CHECK(god.say("pktcnt").empty());
+    CHECK(game().builder.level() == 30);
+    game().command_stats.count(CL_CMD_MOVE);
+    game().packet_stats.count(200, 5000);
+    CHECK(has(logged([&] { god.say("pktcl"); }), "cl type "));
+    CHECK(has(logged([&] { god.say("pktcnt"); }), "pkt type 200:  5000"));
     CHECK(has(god.say("init"), "Done."));
 }
 
@@ -161,7 +157,10 @@ TEST_CASE("#kick: a connected player is logged out, flagged and reported")
     Speaker god({.name = "Zeus", .flags = CF_GOD});
     Speaker pat({.name = "Pat", .x = ARENA_X + 3}, MAXPLAYER - 2);
 
+    REQUIRE(pat.c->connection != 0);
     CHECK(has(god.say("kick " + num(pat.c)), "Kicked Pat."));
+    CHECK(pat.c->connection == 0);
+    CHECK(pat.c->used == USE_NONACTIVE);
     CHECK(pat.c.has(CF_KICKED));
 }
 
@@ -171,9 +170,9 @@ TEST_CASE("#who (god and imp): usurped monsters, invisible players below, purple
     Speaker god({.name = "Zeus", .flags = CF_GOD});
     Speaker imp({.name = "Ivy", .flags = CF_IMP, .x = ARENA_X + 2}, MAXPLAYER - 2);
     Speaker st({.name = "Sam", .flags = CF_STAFF, .x = ARENA_X + 4}, MAXPLAYER - 3);
-    Character body = make_npc({.name = "Puppet", .flags = CF_USURP, .x = ARENA_X + 6});
-    Character hidden = make_player({.name = "Hidden", .flags = CF_GREATERINV | CF_INVISIBLE, .x = ARENA_X + 8});
-    Character purple = make_player({.name = "Purp", .kindred = KIN_MERCENARY | KIN_PURPLE, .x = ARENA_X + 10});
+    make_npc({.name = "Puppet", .flags = CF_USURP, .x = ARENA_X + 6});
+    make_player({.name = "Hidden", .flags = CF_GREATERINV | CF_INVISIBLE, .x = ARENA_X + 8});
+    make_player({.name = "Purp", .kindred = KIN_MERCENARY | KIN_PURPLE, .x = ARENA_X + 10});
     Character slave = make_npc({.name = "Slave", .x = ARENA_X + 12});
 
     slave->npc_state.master = god.c.nr();
@@ -188,9 +187,6 @@ TEST_CASE("#who (god and imp): usurped monsters, invisible players below, purple
     CHECK_FALSE(has(staff, "Puppet"));
     CHECK(has(staff, "--------")); /* a purple player's whereabouts are not told to staff */
     CHECK(has(imp.say("who"), "Puppet"));
-    (void)body;
-    (void)hidden;
-    (void)purple;
 }
 
 TEST_CASE("#unique: lists the unique items with who carries each")

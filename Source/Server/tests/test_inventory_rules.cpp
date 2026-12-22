@@ -40,21 +40,6 @@ Non-commercial use only, as the original licence asks.
 
 namespace {
 
-bool has(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
-std::string joined(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line + "\n";
-    }
-    return all;
-}
-
 /* a pair of characters standing next to each other: giver with a listener, taker with another */
 struct Two {
     Character a, b;
@@ -111,8 +96,8 @@ TEST_CASE("giving: money moves to the taker, both are told in gold and silver, t
     CHECK(t.a->cerrno == ERR_SUCCESS);
     CHECK(t.b->gold == 12395);
     CHECK(t.a.hand().empty());
-    CHECK(has(joined(t.la), "You give the gold to Taker."));
-    CHECK(has(joined(t.lb), "You got 123G 45S from Giver."));
+    CHECK(has(all_told(t.la), "You give the gold to Taker."));
+    CHECK(has(all_told(t.lb), "You got 123G 45S from Giver."));
 }
 
 TEST_CASE("giving: a lag scroll cannot be given, and the giver is told so and stops giving")
@@ -124,7 +109,7 @@ TEST_CASE("giving: a lag scroll cannot be given, and the giver is told so and st
     scroll->temp = IT_LAGSCROLL;
     t.a->misc_action = DR_GIVE;
     t.a.give_held_to(t.b);
-    CHECK(has(joined(t.la), "You're not allowed to do that!"));
+    CHECK(has(all_told(t.la), "You're not allowed to do that!"));
     CHECK(t.a->misc_action == DR_IDLE);
     CHECK(t.a.hand().holds(scroll));
     CHECK(t.b.hand().empty());
@@ -148,7 +133,7 @@ TEST_CASE("giving: holy water hurts the undead and is used up; one who cannot do
     t.a->flags |= CF_NOMAGIC;
     t.a->misc_action = DR_GIVE;
     t.a.give_held_to(t.b);
-    CHECK(has(joined(t.la), "It doesn't work! An evil aura is present."));
+    CHECK(has(all_told(t.la), "It doesn't work! An evil aura is present."));
     CHECK(t.a->misc_action == DR_IDLE);
     CHECK(t.a.hand().holds(water));
     CHECK(water->used == USE_ACTIVE);
@@ -185,7 +170,7 @@ TEST_CASE("giving: an item into an empty hand is held by the taker, who is the n
     CHECK(t.a.hand().empty());
     CHECK(t.b.hand().holds(it));
     CHECK(it->carried == (unsigned)t.b.nr());
-    CHECK(has(joined(t.la), "You give coin purse to Taker."));
+    CHECK(has(all_told(t.la), "You give coin purse to Taker."));
 }
 
 TEST_CASE("giving: to a taker whose hand is full the item goes to the first free slot of the backpack")
@@ -201,7 +186,7 @@ TEST_CASE("giving: to a taker whose hand is full the item goes to the first free
     CHECK(t.b.hand().holds(busy));
     CHECK(t.b->item[0] == (unsigned)first.nr());
     CHECK(t.b->item[1] == (unsigned)it.nr());
-    CHECK(has(joined(t.la), "You give thing to Taker."));
+    CHECK(has(all_told(t.la), "You give thing to Taker."));
 }
 
 TEST_CASE("giving: to a taker with a full backpack and a full hand fails, the giver keeps it and stops giving")
@@ -218,7 +203,7 @@ TEST_CASE("giving: to a taker with a full backpack and a full hand fails, the gi
     t.a.give_held_to(t.b);
     CHECK(t.a.hand().holds(it));
     CHECK(t.a->misc_action == DR_IDLE);
-    CHECK_FALSE(has(joined(t.la), "You give"));
+    CHECK_FALSE(has(all_told(t.la), "You give"));
 }
 
 TEST_CASE("giving: a builder's hand takes no items, so what is given goes nowhere")
@@ -242,7 +227,7 @@ TEST_CASE("giving: an item the gods would take away from a player is given with 
 
     it->flags |= IF_SHOPDESTROY;
     t.a.give_held_to(t.b);
-    CHECK(has(joined(t.la), "Beware! The gods see what you're doing."));
+    CHECK(has(all_told(t.la), "Beware! The gods see what you're doing."));
     CHECK(t.b.hand().holds(it));
 
     Two u(true, false, 4); /* an NPC taker earns no warning */
@@ -250,7 +235,7 @@ TEST_CASE("giving: an item the gods would take away from a player is given with 
 
     other->flags |= IF_SHOPDESTROY;
     u.a.give_held_to(u.b);
-    CHECK_FALSE(has(joined(u.la), "Beware!"));
+    CHECK_FALSE(has(all_told(u.la), "Beware!"));
 }
 
 TEST_CASE("storing: the held item goes to the first free backpack slot; money and a full backpack say no")
@@ -355,7 +340,7 @@ TEST_CASE("wearing: an item that asks for more of an attribute than the wearer h
 
         it->attrib[m][IB_REQUIRED] = 21;
         CHECK(c.swap_worn(WN_HEAD) == -1);
-        CHECK(has(joined(ear), (std::string("You're ") + words[m] + " to use that.").c_str()));
+        CHECK(has(all_told(ear), (std::string("You're ") + words[m] + " to use that.").c_str()));
         it->attrib[m][IB_REQUIRED] = 20; /* exactly what he has is enough */
         CHECK(c.swap_worn(WN_HEAD) == WN_HEAD);
         c.swap_worn(WN_HEAD);
@@ -377,7 +362,7 @@ TEST_CASE("wearing: a skill the item asks for must be known, and known well enou
 
     it->skill[SK_SWORD][IB_REQUIRED] = 31;
     CHECK(c.swap_worn(WN_HEAD) == -1);
-    CHECK(has(joined(ear), "You don't know how to use that."));
+    CHECK(has(all_told(ear), "You don't know how to use that."));
     it->skill[SK_SWORD][IB_REQUIRED] = 30;
     CHECK(c.swap_worn(WN_HEAD) == WN_HEAD);
     c.swap_worn(WN_HEAD);
@@ -385,20 +370,20 @@ TEST_CASE("wearing: a skill the item asks for must be known, and known well enou
     it->skill[SK_SWORD][IB_REQUIRED] = 0;
     it->skill[SK_DAGGER][IB_REQUIRED] = 1; /* a skill he has none of at all */
     CHECK(c.swap_worn(WN_HEAD) == -1);
-    CHECK(has(joined(ear), "You don't know how to use that."));
+    CHECK(has(all_told(ear), "You don't know how to use that."));
     it->skill[SK_DAGGER][IB_REQUIRED] = 0;
 
     it->hp[IB_REQUIRED] = 51;
     CHECK(c.swap_worn(WN_HEAD) == -1);
-    CHECK(has(joined(ear), "You don't have enough life force to use that."));
+    CHECK(has(all_told(ear), "You don't have enough life force to use that."));
     it->hp[IB_REQUIRED] = 50;
     it->end[IB_REQUIRED] = 61;
     CHECK(c.swap_worn(WN_HEAD) == -1);
-    CHECK(has(joined(ear), "You don't have enough endurance to use that."));
+    CHECK(has(all_told(ear), "You don't have enough endurance to use that."));
     it->end[IB_REQUIRED] = 60;
     it->mana[IB_REQUIRED] = 71;
     CHECK(c.swap_worn(WN_HEAD) == -1);
-    CHECK(has(joined(ear), "You don't have enough mana to use that."));
+    CHECK(has(all_told(ear), "You don't have enough mana to use that."));
     it->mana[IB_REQUIRED] = 70;
     CHECK(c.swap_worn(WN_HEAD) == WN_HEAD);
 }
@@ -431,7 +416,7 @@ TEST_CASE("wearing: the weapons of one kindred hurt the wearer of another")
 
         INFO("driver ", r.driver, " kindred ", r.kindred_flags);
         CHECK((c.swap_worn(WN_RHAND) == WN_RHAND) == r.ok);
-        CHECK(has(joined(ear), "Ouch. That hurt.") == !r.ok);
+        CHECK(has(all_told(ear), "Ouch. That hurt.") == !r.ok);
         c.hand().clear();
         ear.c.state = LoginState::normal;
     }
@@ -452,7 +437,7 @@ TEST_CASE("wearing: an item that asks for a rank is for those of that rank or hi
     REQUIRE(rank > 0);
     it->min_rank = (decltype(it->min_rank))(rank + 1);
     CHECK(c.swap_worn(WN_HEAD) == -1);
-    CHECK(has(joined(ear), "You're not experienced enough to use that."));
+    CHECK(has(all_told(ear), "You're not experienced enough to use that."));
     it->min_rank = (decltype(it->min_rank))rank;
     CHECK(c.swap_worn(WN_HEAD) == WN_HEAD);
 }
@@ -504,7 +489,7 @@ TEST_CASE("wearing: a personal item binds to the first to wear it, engraves his 
     c->worn[WN_LRING] = 0;
     other.hand().hold(ring);
     CHECK(other.swap_worn(WN_LRING) == -1);
-    CHECK(has(joined(ear2), "The gods frown at your attempt to wear another ones family ring."));
+    CHECK(has(all_told(ear2), "The gods frown at your attempt to wear another ones family ring."));
     CHECK(PersonalData(ring).owner() == (unsigned)c.nr());
 }
 
@@ -620,7 +605,7 @@ TEST_CASE(
     c->flags |= CF_BUILDMODE;
     c.sort_inventory("w");
     CHECK(order()[0] == strong_armor);
-    CHECK(has(joined(ear), "Not in build-mode, dude."));
+    CHECK(has(all_told(ear), "Not in build-mode, dude."));
 }
 
 namespace {
@@ -700,7 +685,7 @@ TEST_CASE("shop: a merchant buys what is of the kind he sells and pays by the sk
     CHECK(s.shopper.hand().empty());
     CHECK(sword->carried == (unsigned)s.keeper.nr());
     CHECK(world.item_templates[temp].t_sold == sold_before + 1);
-    CHECK(has(joined(s.ear), "You sold a sword for 7G 50S."));
+    CHECK(has(all_told(s.ear), "You sold a sword for 7G 50S."));
 }
 
 TEST_CASE("shop: a merchant buys armor, magic and miscellany only when his own wares are of that kind")
@@ -719,7 +704,7 @@ TEST_CASE("shop: a merchant buys armor, magic and miscellany only when his own w
             s.trade(0);
             INFO("sells ", sells, " brought ", brought);
             CHECK(s.shopper.hand().empty() == (sells == brought));
-            CHECK(has(joined(s.ear), "Keeper doesn't buy those.") == (sells != brought));
+            CHECK(has(all_told(s.ear), "Keeper doesn't buy those.") == (sells != brought));
             for (int slot = 0; slot < MAXINV; slot++) { /* what he bought is not stock to keep */
                 s.keeper->item[slot] = 0;
             }
@@ -734,7 +719,7 @@ TEST_CASE("shop: money cannot be sold, and a merchant without the gold says he c
 
     s.shopper.hand().hold_money(300);
     s.trade(0);
-    CHECK(has(joined(s.ear), "You want to sell money? Weird!"));
+    CHECK(has(all_told(s.ear), "You want to sell money? Weird!"));
     CHECK(s.shopper.hand().money() == 300);
 
     s.shopper.hand().clear();
@@ -744,7 +729,7 @@ TEST_CASE("shop: money cannot be sold, and a merchant without the gold says he c
 
     s.keeper->gold = price - 1;
     s.trade(0);
-    CHECK(has(joined(s.ear), "Keeper cannot afford that."));
+    CHECK(has(all_told(s.ear), "Keeper cannot afford that."));
     CHECK(s.shopper.hand().holds(sword));
     s.keeper->gold = price;
     s.trade(0);
@@ -763,7 +748,7 @@ TEST_CASE("shop: buying takes the price in gold, moves the ware to the buyer and
     s.shopper->skill[SK_BARTER][ST_TOTAL] = 100; /* he asks 2000 */
     s.shopper->gold = 1999;
     s.trade(5);
-    CHECK(has(joined(s.ear), "You cannot afford that."));
+    CHECK(has(all_told(s.ear), "You cannot afford that."));
     CHECK(s.keeper->item[5] == (unsigned)ware.nr());
     CHECK(s.shopper->gold == 1999);
 
@@ -774,7 +759,7 @@ TEST_CASE("shop: buying takes the price in gold, moves the ware to the buyer and
     CHECK(s.shopper->item[0] == (unsigned)ware.nr());
     CHECK(ware->carried == (unsigned)s.shopper.nr());
     CHECK(world.item_templates[temp].t_bought == bought_before + 1);
-    CHECK(has(joined(s.ear), "You bought a ware for 20G 0S."));
+    CHECK(has(all_told(s.ear), "You bought a ware for 20G 0S."));
 
     s.trade(6); /* an empty slot: nothing happens */
     CHECK(s.shopper->gold == 5);
@@ -793,7 +778,7 @@ TEST_CASE("shop: a buyer with a full backpack keeps his gold and the merchant ke
     s.trade(0);
     CHECK(s.shopper->gold == 100000);
     CHECK(s.keeper->item[0] == (unsigned)ware.nr());
-    CHECK(has(joined(s.ear), "You cannot buy the ware because your inventory is full."));
+    CHECK(has(all_told(s.ear), "You cannot buy the ware because your inventory is full."));
 }
 
 TEST_CASE("shop: nothing is traded with one who is out of sight, is no merchant or body, or at a slot that does not "
@@ -839,7 +824,7 @@ TEST_CASE("shop: looking at a ware shows its name and description and costs noth
     copy_text(ware->description, "It is sharp.");
     s.shopper->gold = 5000;
     s.trade(62 + 3);
-    const std::string said = joined(s.ear);
+    const std::string said = all_told(s.ear);
 
     CHECK(has(said, "fine blade:"));
     CHECK(has(said, "It is sharp."));
@@ -848,7 +833,7 @@ TEST_CASE("shop: looking at a ware shows its name and description and costs noth
     CHECK(backpack_count(s.shopper) == 0);
     s.trade(62 + 4);  /* nothing there */
     s.trade(62 + 40); /* a worn slot of a merchant: nothing */
-    CHECK_FALSE(has(joined(s.ear), "fine blade:"));
+    CHECK_FALSE(has(all_told(s.ear), "fine blade:"));
 }
 
 TEST_CASE("looting: from a body next to him a player takes any item for nothing, the gold, and what is in its hand")
@@ -864,19 +849,19 @@ TEST_CASE("looting: from a body next to him a player takes any item for nothing,
     s.trade(2);
     CHECK(s.shopper->item[0] == (unsigned)pack.nr());
     CHECK(s.keeper->item[2] == 0);
-    CHECK(has(joined(s.ear), "You took a ware."));
+    CHECK(has(all_told(s.ear), "You took a ware."));
     s.trade(MAXINV + WN_HEAD);
     CHECK(s.shopper->item[1] == (unsigned)worn.nr());
     CHECK(s.keeper->worn[WN_HEAD] == 0);
-    CHECK(has(joined(s.ear), "You took a helm."));
+    CHECK(has(all_told(s.ear), "You took a helm."));
     s.trade(60);
     CHECK(s.shopper->item[2] == (unsigned)held.nr());
     CHECK(s.keeper.hand().empty());
-    CHECK(has(joined(s.ear), "You took a torch."));
+    CHECK(has(all_told(s.ear), "You took a torch."));
     s.trade(61);
     CHECK(s.shopper->gold == 778);
     CHECK(s.keeper->gold == 0);
-    CHECK(has(joined(s.ear), "You took 7G 77S."));
+    CHECK(has(all_told(s.ear), "You took 7G 77S."));
     s.trade(61); /* nothing left to take */
     CHECK(s.shopper->gold == 778);
 }
@@ -896,7 +881,7 @@ TEST_CASE("looting: a full backpack and a full hand leave everything on the body
     for (int nr : {0, MAXINV + WN_HEAD, 60}) {
         s.trade(nr);
     }
-    const std::string said = joined(s.ear);
+    const std::string said = all_told(s.ear);
 
     CHECK(has(said, "You cannot take the ware because your inventory is full."));
     CHECK(has(said, "You cannot take the helm because your inventory is full."));
@@ -942,13 +927,14 @@ TEST_CASE("looting: looking at what is on a body, in the backpack, worn or in th
     copy_text(held->description, "A held thing.");
     s.keeper->spell[0] = (unsigned)Item::create(SALE_TEMPLATE).nr(); /* beyond the worn slots: never described */
     copy_text(Item(s.keeper->spell[0])->name, "hidden spell");
+    copy_text(Item(s.keeper->spell[0])->description, "A hidden spell.");
 
     s.trade(62 + 1);
-    CHECK(has(joined(s.ear), "A pack thing."));
+    CHECK(has(all_told(s.ear), "A pack thing."));
     s.trade(62 + MAXINV + WN_HEAD);
-    CHECK(has(joined(s.ear), "A worn thing."));
+    CHECK(has(all_told(s.ear), "A worn thing."));
     s.trade(62 + 60);
-    const std::string said = joined(s.ear);
+    const std::string said = all_told(s.ear);
 
     CHECK(has(said, "A held thing."));
     CHECK_FALSE(has(said, "hidden spell"));
@@ -981,19 +967,6 @@ TEST_CASE("shop slots: the ware at a slot of a merchant or body, seen only from 
 
     s.keeper->flags &= ~(unsigned long long)CF_MERCHANT; /* neither */
     CHECK(shop.item_at(s.shopper, 1).nr() == 0);
-}
-
-TEST_CASE(
-        "looting: what was in the hand of a body at the loot window's hand slot is described, not the spell behind it")
-{
-    BlankWorld w;
-    Shopping s(IF_WEAPON, true);
-    Item held = carry_item(s.keeper, Carried::hand, 0, {.name = "healing potion"});
-
-    copy_text(held->description, "A red potion.");
-    s.keeper->spell[0] = (unsigned)carry_item(s.keeper, Carried::pack, 7, {.name = "mana potion"}).nr();
-    s.trade(62 + 60);
-    CHECK(has(joined(s.ear), "healing potion"));
 }
 
 namespace {
@@ -1168,7 +1141,7 @@ TEST_CASE("depot: it cannot be used outside a bank, by another, or at a slot tha
     ear.attach(c.nr());
     Depot(c).add(it);
     Depot(c).use(c, 0);
-    CHECK(has(joined(ear), "You cannot access your depot outside a bank."));
+    CHECK(has(all_told(ear), "You cannot access your depot outside a bank."));
     CHECK(c->depot[0] == (unsigned)it.nr());
 
     in_a_bank(c);
@@ -1177,7 +1150,7 @@ TEST_CASE("depot: it cannot be used outside a bank, by another, or at a slot tha
     Depot(c).use(c, -1);
     Depot(c).use(c, 2 * MAXDEPOT);
     Depot(Character()).use(c, 0);
-    CHECK(joined(ear).empty());
+    CHECK(all_told(ear).empty());
     CHECK(c->depot[0] == (unsigned)it.nr());
     CHECK(c->item[0] == (unsigned)it.nr()); /* (the test left it in the backpack too) */
 }
@@ -1194,20 +1167,20 @@ TEST_CASE("depot: what is in the hand is deposited with its rent told; money, a 
 
     c.hand().hold_money(100);
     Depot(c).use(c, 5);
-    CHECK(has(joined(ear), "Use #deposit to put money in the bank!"));
+    CHECK(has(all_told(ear), "Use #deposit to put money in the bank!"));
     CHECK(c.hand().money() == 100);
 
     Item scroll = carry_item(c, Carried::hand);
 
     scroll->temp = IT_LAGSCROLL;
     Depot(c).use(c, 5);
-    CHECK(has(joined(ear), "You are not allowed to do that!"));
+    CHECK(has(all_told(ear), "You are not allowed to do that!"));
     CHECK(c.hand().holds(scroll));
 
     Item nodepot = carry_item(c, Carried::hand, 0, {.flags = IF_TAKE | IF_NODEPOT});
 
     Depot(c).use(c, 5);
-    CHECK(has(joined(ear), "You are not allowed to do that!"));
+    CHECK(has(all_told(ear), "You are not allowed to do that!"));
     CHECK(c.hand().holds(nodepot));
 
     Item gem = carry_item(c, Carried::hand, 0, {.name = "gem", .value = 16000});
@@ -1215,7 +1188,7 @@ TEST_CASE("depot: what is in the hand is deposited with its rent told; money, a 
     Depot(c).use(c, 5); /* the slot asked for is not looked at when depositing */
     CHECK(c.hand().empty());
     CHECK(c->depot[0] == (unsigned)gem.nr());
-    CHECK(has(joined(ear), "You deposited gem. The rent is 0G 11S per Astonian day or 1G 98S per Earth day."));
+    CHECK(has(all_told(ear), "You deposited gem. The rent is 0G 11S per Astonian day or 1G 98S per Earth day."));
 }
 
 TEST_CASE("depot: a deposit into a full depot is silently not made")
@@ -1233,7 +1206,7 @@ TEST_CASE("depot: a deposit into a full depot is silently not made")
 
     Depot(c).use(c, 0);
     CHECK(c.hand().holds(more));
-    CHECK(joined(ear).empty());
+    CHECK(all_told(ear).empty());
 }
 
 TEST_CASE("depot: with an empty hand a slot is taken into the backpack, or looked at, or refused when the backpack is "
@@ -1251,24 +1224,24 @@ TEST_CASE("depot: with an empty hand a slot is taken into the backpack, or looke
     c->item[0] = 0;
 
     Depot(c).use(c, MAXDEPOT + 0); /* look */
-    CHECK(has(joined(ear), "ruby:"));
+    CHECK(has(all_told(ear), "ruby:"));
     CHECK(c->depot[0] == (unsigned)it.nr());
     Depot(c).use(c, MAXDEPOT + 3); /* nothing there */
-    CHECK(joined(ear).empty());
+    CHECK(all_told(ear).empty());
 
     Depot(c).use(c, 3); /* an empty slot */
-    CHECK(joined(ear).empty());
+    CHECK(all_told(ear).empty());
 
     for (int slot = 0; slot < MAXINV; slot++) {
         carry_item(c, Carried::pack, slot);
     }
     Depot(c).use(c, 0);
-    CHECK(has(joined(ear), "You cannot take the ruby because your inventory is full."));
+    CHECK(has(all_told(ear), "You cannot take the ruby because your inventory is full."));
     CHECK(c->depot[0] == (unsigned)it.nr());
 
     c->item[9] = 0;
     Depot(c).use(c, 0);
-    CHECK(has(joined(ear), "You took the ruby from your depot."));
+    CHECK(has(all_told(ear), "You took the ruby from your depot."));
     CHECK(c->depot[0] == 0);
     CHECK(c->item[9] == (unsigned)it.nr());
 }
@@ -1283,8 +1256,11 @@ TEST_CASE("depot: the window shows the owner's depot with the rent of each item,
     ear.attach(c.nr());
     Depot(c).add(it);
     Depot(c).show(c);
-    CHECK(has(joined(ear), "You cannot access your depot outside a bank."));
-    CHECK(messages(ear).empty());
+    const std::vector<merc_Envelope> outside = messages(ear);
+
+    REQUIRE(outside.size() == 1); /* a word, no window */
+    CHECK(outside[0].which_body == merc_Envelope_log_tag);
+    CHECK(has(outside[0].body.log.text, "You cannot access your depot outside a bank."));
 
     in_a_bank(c);
     c.hand().hold(carry_item(c, Carried::hand, 0, {.value = 16000}));
@@ -1313,10 +1289,17 @@ TEST_CASE("depot: the window shows the owner's depot with the rent of each item,
     CHECK(slots[1].sprite == 0u);
 
     Character other = make_player({.name = "Other", .x = ARENA_X + 2, .y = ARENA_Y});
+    Listener other_ear(MAXPLAYER - 2);
 
+    other_ear.attach(other.nr());
+    messages(ear);
+    messages(other_ear);
     in_a_bank(other);
     Depot(c).show(other); /* not his */
+    CHECK(messages(other_ear).empty());
     CHECK(messages(ear).empty());
+    Depot(other).show(other); /* his own */
+    CHECK_FALSE(messages(other_ear).empty());
 }
 
 TEST_CASE("the bank: #deposit and #withdraw move money between the purse and the account, only in a bank and only what "
@@ -1331,21 +1314,21 @@ TEST_CASE("the bank: #deposit and #withdraw move money between the purse and the
     c->player.bank = 500;
 
     say_as(c, "#deposit 1 0");
-    CHECK(has(joined(ear), "Sorry, deposit works only in banks."));
+    CHECK(has(all_told(ear), "Sorry, deposit works only in banks."));
     say_as(c, "#withdraw 1 0");
-    CHECK(has(joined(ear), "Sorry, withdraw works only in banks."));
+    CHECK(has(all_told(ear), "Sorry, withdraw works only in banks."));
     CHECK(c->gold == 10000);
 
     in_a_bank(c);
     say_as(c, "#deposit 12 34");
     CHECK(c->gold == 10000 - 1234);
     CHECK(c->player.bank == 500 + 1234);
-    CHECK(has(joined(ear), "You deposited 12G 34S; your new balance is 17G 34S."));
+    CHECK(has(all_told(ear), "You deposited 12G 34S; your new balance is 17G 34S."));
 
     say_as(c, "#withdraw 5 5");
     CHECK(c->gold == 10000 - 1234 + 505);
     CHECK(c->player.bank == 500 + 1234 - 505);
-    CHECK(has(joined(ear), "You withdraw 5G 5S; your new balance is 12G 29S."));
+    CHECK(has(all_told(ear), "You withdraw 5G 5S; your new balance is 12G 29S."));
 
     say_as(c, "#withdraw 0 150"); /* silver past 99 counts */
     CHECK(c->player.bank == 500 + 1234 - 505 - 150);
@@ -1355,18 +1338,18 @@ TEST_CASE("the bank: #deposit and #withdraw move money between the purse and the
     say_as(c, "#deposit 3 0");
     CHECK(c->gold == 0);
     say_as(c, "#deposit 0 1");
-    CHECK(has(joined(ear), "Sorry, you don't have that much money."));
+    CHECK(has(all_told(ear), "Sorry, you don't have that much money."));
     CHECK(c->gold == 0);
     const int bank = c->player.bank;
 
     say_as(c, ("#withdraw 0 " + std::to_string(bank + 1)).c_str());
-    CHECK(has(joined(ear), "Sorry, you don't have that much money in the bank."));
+    CHECK(has(all_told(ear), "Sorry, you don't have that much money in the bank."));
     CHECK(c->player.bank == bank);
 
     say_as(c, "#deposit 30000000 0"); /* so many gold it wraps to a negative amount of silver */
-    CHECK(has(joined(ear), "If you want to withdraw money, then say so!"));
+    CHECK(has(all_told(ear), "If you want to withdraw money, then say so!"));
     say_as(c, "#withdraw 30000000 0");
-    CHECK(has(joined(ear), "If you want to deposit money, then say so!"));
+    CHECK(has(all_told(ear), "If you want to deposit money, then say so!"));
     CHECK(c->player.bank == bank);
 }
 
@@ -1379,11 +1362,11 @@ TEST_CASE("the bank: #balance tells the account, the rent per day, and once what
     ear.attach(c.nr());
     c->player.bank = 1234;
     say_as(c, "#balance");
-    CHECK(has(joined(ear), "Sorry, balance works only in banks."));
+    CHECK(has(all_told(ear), "Sorry, balance works only in banks."));
 
     in_a_bank(c);
     say_as(c, "#balance");
-    std::string said = joined(ear);
+    std::string said = all_told(ear);
 
     CHECK(has(said, "Your balance is 12G 34S."));
     CHECK_FALSE(has(said, "The rent for your depot"));
@@ -1392,14 +1375,14 @@ TEST_CASE("the bank: #balance tells the account, the rent per day, and once what
     c->depot_sold = 2;
     c->depot_cost = 456;
     say_as(c, "#balance");
-    said = joined(ear);
+    said = all_told(ear);
     CHECK(has(said, "The rent for your depot is 0G 11S per Astonian day or 1G 98S per Earth day."));
     CHECK(has(said, "The bank sold 2 items from your depot to cover the costs."));
     CHECK(has(said, "4G 56S were deducted from your bank account as rent for your depot."));
     CHECK(c->depot_sold == 0);
     CHECK(c->depot_cost == 0);
     say_as(c, "#balance"); /* told once */
-    said = joined(ear);
+    said = all_told(ear);
     CHECK_FALSE(has(said, "The bank sold"));
     CHECK_FALSE(has(said, "were deducted"));
 }
@@ -1413,7 +1396,7 @@ TEST_CASE("the bank: #depot says what the depot is and shows it")
     ear.attach(c.nr());
     in_a_bank(c);
     say_as(c, "#depot");
-    CHECK(has(joined(ear), "This is your bank depot. You can store up to 62 items here."));
+    CHECK(has(all_told(ear), "This is your bank depot. You can store up to 62 items here."));
 }
 
 namespace {
@@ -1457,7 +1440,7 @@ TEST_CASE("looking at an item: one in the backpack or worn is always seen, one o
     c.look_at(packed);
     c.look_at(worn);
 
-    const std::string said = joined(ear);
+    const std::string said = all_told(ear);
 
     CHECK(has(said, "It is near."));
     CHECK_FALSE(has(said, "It is far."));
@@ -1481,24 +1464,24 @@ TEST_CASE("looking at an item: its condition is told when it can age or break, i
         it->max_age[0] = it->max_age[1] = 0;
         told(ear);
         c.look_at(it);
-        CHECK_FALSE(has(joined(ear), states[state])); /* nothing wears out: no word on it */
+        CHECK_FALSE(has(all_told(ear), states[state])); /* nothing wears out: no word on it */
 
         it->max_damage = 100; /* breaks */
         c.look_at(it);
-        CHECK(has(joined(ear), states[state]));
+        CHECK(has(all_told(ear), states[state]));
 
         it->max_damage = 0;
         it->max_age[0] = 100; /* ages, while inactive */
         c.look_at(it);
-        CHECK(has(joined(ear), states[state]));
+        CHECK(has(all_told(ear), states[state]));
 
         it->max_age[0] = 0;
         it->max_age[1] = 100; /* ages only when active: not told while it is not */
         c.look_at(it);
-        CHECK_FALSE(has(joined(ear), states[state]));
+        CHECK_FALSE(has(all_told(ear), states[state]));
         it->active = 5;
         c.look_at(it);
-        CHECK(has(joined(ear), states[state]));
+        CHECK(has(all_told(ear), states[state]));
         it->active = 0;
     }
     it->damage_state = 9; /* no such state: no word */
@@ -1516,14 +1499,14 @@ TEST_CASE("looking at an item: a builder sees its numbers, a god its identity an
 
     ear.attach(c.nr());
     c.look_at(it);
-    std::string said = joined(ear);
+    std::string said = all_told(ear);
 
     CHECK_FALSE(has(said, "Temp:"));
     CHECK_FALSE(has(said, "ID="));
 
     c->flags |= CF_BUILDMODE;
     c.look_at(it);
-    said = joined(ear);
+    said = all_told(ear);
     CHECK(has(said, "Temp: "));
     CHECK(has(said, "In-Active Age "));
     CHECK(has(said, "Active Age "));
@@ -1533,7 +1516,7 @@ TEST_CASE("looking at an item: a builder sees its numbers, a god its identity an
 
     c->flags = (c->flags & ~(unsigned long long)CF_BUILDMODE) | CF_GOD;
     c.look_at(it);
-    said = joined(ear);
+    said = all_told(ear);
     CHECK(has(said, ("ID=" + std::to_string(it.nr())).c_str()));
     CHECK(has(said, "Value: 12G 34S."));
     CHECK(has(said, "max_age="));
@@ -1566,7 +1549,7 @@ TEST_CASE("looking at an item while holding another: the weapon and the armor ar
         it->armor[0] = (decltype(it->armor[0]))r.armor_it;
         held->armor[0] = (decltype(held->armor[0]))r.armor_held;
         c.look_at(it);
-        const std::string said = joined(ear);
+        const std::string said = all_told(ear);
 
         CHECK(has(said, "You compare it with a held:"));
         CHECK(has(said, r.weapon));
@@ -1575,7 +1558,7 @@ TEST_CASE("looking at an item while holding another: the weapon and the armor ar
 
     c.hand().hold_money(5); /* money in the hand is nothing to compare with */
     c.look_at(it);
-    CHECK_FALSE(has(joined(ear), "You compare"));
+    CHECK_FALSE(has(all_told(ear), "You compare"));
 }
 
 TEST_CASE("looking at an item: an identified one tells its numbers when nothing is held, an unidentified one does not")
@@ -1589,11 +1572,11 @@ TEST_CASE("looking at an item: an identified one tells its numbers when nothing 
     it->hp[IB_WORN] = 7;
     it->attrib[AT_STREN][IB_REQUIRED] = 12;
     c.look_at(it);
-    CHECK_FALSE(has(joined(ear), "Stat "));
+    CHECK_FALSE(has(all_told(ear), "Stat "));
 
     it->flags |= IF_IDENTIFIED;
     c.look_at(it);
-    std::string said = joined(ear);
+    std::string said = all_told(ear);
 
     CHECK(has(said, "Stat         Mod0 Mod1 Min"));
     CHECK(has(said, "Hitpoints"));
@@ -1601,7 +1584,7 @@ TEST_CASE("looking at an item: an identified one tells its numbers when nothing 
 
     carry_item(c, Carried::hand); /* holding something: compared instead */
     c.look_at(it);
-    said = joined(ear);
+    said = all_told(ear);
     CHECK_FALSE(has(said, "Stat "));
     CHECK(has(said, "You compare it with"));
 }
@@ -1633,7 +1616,7 @@ TEST_CASE(
         c->points_tot = r.points;
         told(ear);
         c.look_at(pole);
-        const std::string said = joined(ear);
+        const std::string said = all_told(ear);
 
         INFO("points ", r.points);
         CHECK(has(said, "too early in your career") == (r.words && has(r.words, "too early")));
@@ -1649,11 +1632,11 @@ TEST_CASE("looking at a character: his own description, or that he is seen; noth
 
     copy_text(g.target->description, "A tall mercenary.");
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.ear), "A tall mercenary."));
+    CHECK(has(all_told(g.ear), "A tall mercenary."));
 
     g.target->description[0] = 0;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.ear), "You see Target."));
+    CHECK(has(all_told(g.ear), "You see Target."));
 
     g.viewer.look_at(far, 0, 0, 0);
     CHECK(told(g.ear).empty());
@@ -1670,22 +1653,22 @@ TEST_CASE("looking at a character: the one looked at is told, unless it is a god
     Gaze g;
 
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.target_ear), "Viewer looks at you."));
+    CHECK(has(all_told(g.target_ear), "Viewer looks at you."));
 
     g.viewer.look_at(g.target, 1, 0, 0);
-    CHECK_FALSE(has(joined(g.target_ear), "looks at you"));
+    CHECK_FALSE(has(all_told(g.target_ear), "looks at you"));
 
     g.viewer.look_at(g.viewer, 0, 0, 0);
-    CHECK_FALSE(has(joined(g.target_ear), "looks at you"));
+    CHECK_FALSE(has(all_told(g.target_ear), "looks at you"));
 
     g.viewer->flags |= CF_INVISIBLE;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK_FALSE(has(joined(g.target_ear), "looks at you"));
+    CHECK_FALSE(has(all_told(g.target_ear), "looks at you"));
     g.viewer->flags &= ~(unsigned long long)CF_INVISIBLE;
 
     g.viewer->flags |= CF_SHUTUP;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK_FALSE(has(joined(g.target_ear), "looks at you"));
+    CHECK_FALSE(has(all_told(g.target_ear), "looks at you"));
     g.viewer->flags &= ~(unsigned long long)CF_SHUTUP;
 
     g.viewer.look_at(g.target, 0, 1, 0); /* an automatic look says nothing at all */
@@ -1693,7 +1676,7 @@ TEST_CASE("looking at a character: the one looked at is told, unless it is a god
     told(g.ear);
     g.viewer.look_at(g.target, 0, 1, 0);
     CHECK(told(g.ear).empty());
-    CHECK_FALSE(has(joined(g.target_ear), "looks at you"));
+    CHECK_FALSE(has(all_told(g.target_ear), "looks at you"));
 }
 
 TEST_CASE("looking at a character: an NPC is described but never told of the look, and a player who is away says so")
@@ -1703,17 +1686,19 @@ TEST_CASE("looking at a character: an NPC is described but never told of the loo
 
     copy_text(g.target->description, "A rat.");
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.ear), "A rat."));
-    CHECK_FALSE(has(joined(g.ear), "away from keyboard"));
+    const std::string rat = all_told(g.ear);
+
+    CHECK(has(rat, "A rat."));
+    CHECK_FALSE(has(rat, "away from keyboard"));
 
     Character other = make_player({.name = "Sleeper", .x = ARENA_X, .y = ARENA_Y + 2});
 
     other->player.afk = 1;
     g.viewer.look_at(other, 0, 0, 0);
-    CHECK(has(joined(g.ear), "Sleeper is away from keyboard."));
+    CHECK(has(all_told(g.ear), "Sleeper is away from keyboard."));
     copy_text(other->player.afk_text, "back soon");
     g.viewer.look_at(other, 0, 0, 0);
-    const std::string said = joined(g.ear);
+    const std::string said = all_told(g.ear);
 
     CHECK(has(said, "Sleeper is away from keyboard; Message:"));
     CHECK(has(said, "\"back soon\""));
@@ -1727,14 +1712,14 @@ TEST_CASE("looking at a character: a follower of the Purple One, a Purple of Hon
     g.target->flags |= CF_POH;
     g.target->kindred |= KIN_PURPLE;
     g.viewer.look_at(g.target, 0, 0, 0);
-    std::string said = joined(g.ear);
+    std::string said = all_told(g.ear);
 
     CHECK(has(said, "Target is a follower of the Purple One."));
     CHECK(has(said, "Target is a Purple of Honor."));
     CHECK_FALSE(has(said, "Leader among"));
     g.target->flags |= CF_POH_LEADER;
     g.viewer.look_at(g.target, 0, 0, 0);
-    said = joined(g.ear);
+    said = all_told(g.ear);
     CHECK(has(said, "Target is a Leader among the Purples of Honor."));
     CHECK_FALSE(has(said, "Target is a Purple of Honor."));
 }
@@ -1749,31 +1734,31 @@ TEST_CASE("looking at a character: his deaths, by whom and where, the times he w
     g.target->player.death_date = 300 * 7 + 41;
     g.target->player.killed_by_character = (unsigned)killer.nr();
     g.viewer.look_at(g.target, 0, 0, 0);
-    std::string said = joined(g.ear);
+    std::string said = all_told(g.ear);
 
     CHECK(has(said, "Target died 3 times, the last time on the day 41 of the year 7, killed by Ogre "));
 
     g.target->player.killed_by_character = 0;
     g.target->player.killed_by_template = 0;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.ear), "killed by unknown causes "));
+    CHECK(has(all_told(g.ear), "killed by unknown causes "));
 
     define_char_template(77, {.name = "Wolf"});
     g.target->player.killed_by_template = 77;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.ear), "killed by Wolf "));
+    CHECK(has(all_told(g.ear), "killed by Wolf "));
 
     g.target->player.times_saved = 2;
     g.target->player.imp_mark[0] = 0;
     copy_text(g.target->player.imp_mark, "Hero of the realm");
     g.viewer.look_at(g.target, 0, 0, 0);
-    said = joined(g.ear);
+    said = all_told(g.ear);
     CHECK(has(said, "Target was saved from death 2 times."));
     CHECK(has(said, "Hero of the realm"));
 
     g.target->flags |= CF_GOD; /* gods have no past worth telling */
     g.viewer.look_at(g.target, 0, 0, 0);
-    said = joined(g.ear);
+    said = all_told(g.ear);
     CHECK_FALSE(has(said, "died 3 times"));
     CHECK_FALSE(has(said, "saved from death"));
     CHECK(has(said, "Hero of the realm"));
@@ -1783,7 +1768,7 @@ TEST_CASE("looking at a character: his deaths, by whom and where, the times he w
     g.target->player.times_saved = 0;
     g.target->player.imp_mark[0] = 0;
     g.viewer.look_at(g.target, 0, 0, 0);
-    said = joined(g.ear);
+    said = all_told(g.ear);
     CHECK_FALSE(has(said, "died"));
     CHECK_FALSE(has(said, "saved"));
 }
@@ -1799,7 +1784,7 @@ TEST_CASE("looking at a character: a player who looks too fast is stopped, an NP
         g.viewer->player.say_count = count[k];
         g.target.describe_to(g.viewer, 10, 1, 0, 0);
         INFO("count ", count[k]);
-        CHECK(has(joined(g.ear), "Oops, you're a bit too fast for me!") == stopped[k]);
+        CHECK(has(all_told(g.ear), "Oops, you're a bit too fast for me!") == stopped[k]);
         CHECK(g.viewer->player.say_count == count[k] + CNTSAY);
     }
 
@@ -1818,17 +1803,17 @@ TEST_CASE("looking at a character: a god, an imp or a possessor is told his numb
 
     g.target->temp = 42;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK_FALSE(has(joined(g.ear), "This is char"));
+    CHECK_FALSE(has(all_told(g.ear), "This is char"));
 
     g.viewer->flags |= CF_IMP;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.ear), ("This is char " + std::to_string(g.target.nr()) + ", created from template 42, pos " +
-                              std::to_string(ARENA_X + 1) + "," + std::to_string(ARENA_Y))
-                                     .c_str()));
+    CHECK(has(all_told(g.ear), ("This is char " + std::to_string(g.target.nr()) + ", created from template 42, pos " +
+                                std::to_string(ARENA_X + 1) + "," + std::to_string(ARENA_Y))
+                                       .c_str()));
 
     g.target->flags |= CF_GOLDEN | CF_BLACK;
     g.viewer.look_at(g.target, 0, 0, 0);
-    std::string said = joined(g.ear);
+    std::string said = all_told(g.ear);
 
     CHECK(has(said, "Golden List."));
     CHECK(has(said, "Black List."));
@@ -1837,13 +1822,13 @@ TEST_CASE("looking at a character: a god, an imp or a possessor is told his numb
 
     g.viewer->flags = (g.viewer->flags & ~(unsigned long long)CF_IMP) | CF_USURP;
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK(has(joined(g.ear), "This is char"));
+    CHECK(has(all_told(g.ear), "This is char"));
     g.viewer->flags &= ~(unsigned long long)CF_USURP;
 
     g.viewer->flags |= CF_GOD;
     g.target->flags |= CF_GOD; /* but not of a god */
     g.viewer.look_at(g.target, 0, 0, 0);
-    CHECK_FALSE(has(joined(g.ear), "This is char"));
+    CHECK_FALSE(has(all_told(g.ear), "This is char"));
 }
 
 TEST_CASE("looking at a body: only from next to it and only when looting, whoever is looking")
@@ -1898,11 +1883,14 @@ TEST_CASE("the look window: what is worn is shown as it is, and the numbers of o
     CHECK(l.hp == (unsigned)g.target->hp[ST_TOTAL]);
 
     g.viewer.look_at(g.target, 0, 1, 0);
+    looks.clear();
     for (const merc_Envelope &e : messages(g.ear)) {
         if (e.which_body == merc_Envelope_look_at_tag) {
-            CHECK(e.body.look_at.quiet); /* an automatic look: sent, but nothing is shown */
+            looks.push_back(e.body.look_at);
         }
     }
+    REQUIRE(looks.size() == 1);
+    CHECK(looks[0].quiet); /* an automatic look: sent, but nothing is shown */
 }
 
 TEST_CASE("the look window of a merchant: his wares with their prices for the viewer, and what he would pay for the "
@@ -1939,16 +1927,24 @@ TEST_CASE("the look window of a merchant: his wares with their prices for the vi
 
     s.shopper.hand().clear();
     s.shopper.look_at(s.keeper, 0, 0, 1);
+    int looks = 0, wares = 0;
+
     for (const merc_Envelope &e : messages(s.ear)) {
         if (e.which_body == merc_Envelope_look_at_tag) {
+            looks++;
             CHECK(e.body.look_at.pl_price == 0u);
         }
     }
+    CHECK(looks == 1);
 
     s.shopper.look_at(s.keeper, 0, 1, 1); /* an automatic look sends no wares */
+    looks = 0;
     for (const merc_Envelope &e : messages(s.ear)) {
-        CHECK(e.which_body != merc_Envelope_look_slots_tag);
+        looks += e.which_body == merc_Envelope_look_at_tag;
+        wares += e.which_body == merc_Envelope_look_slots_tag;
     }
+    CHECK(looks == 1);
+    CHECK(wares == 0);
 }
 
 TEST_CASE(
@@ -1957,8 +1953,8 @@ TEST_CASE(
     BlankWorld w;
     Shopping s(IF_WEAPON, true);
     Item pack = s.stock(1, 100);
-    Item worn = carry_item(s.keeper, Carried::worn, WN_HEAD, {.sprite = 11});
-    Item held = carry_item(s.keeper, Carried::hand, 0, {.sprite = 12});
+    carry_item(s.keeper, Carried::worn, WN_HEAD, {.sprite = 11});
+    carry_item(s.keeper, Carried::hand, 0, {.sprite = 12});
     struct Row {
         int gold, sprite;
     };
@@ -1966,8 +1962,6 @@ TEST_CASE(
                         {1000, 40}, {9999, 40}, {10000, 41}, {99999, 41}, {100000, 120}, {999999, 120}, {1000000, 121}};
 
     pack->sprite[0] = 10;
-    (void)worn;
-    (void)held;
     for (const Row &r : rows) {
         s.keeper->gold = r.gold;
         s.shopper.look_at(s.keeper, 0, 0, 1);
@@ -2006,7 +2000,7 @@ TEST_CASE("the gods' commands: #lookinv, #lookequip and #lookdepot list a player
     pl->depot[3] = (unsigned)d.nr();
 
     say_as(god, "#lookinv Subject");
-    std::string said = joined(ear);
+    std::string said = all_told(ear);
 
     CHECK(has(said, "Inventory contents for : Subject"));
     CHECK(has(said, (std::to_string(a.nr()) + ": apple").c_str()));
@@ -2014,21 +2008,21 @@ TEST_CASE("the gods' commands: #lookinv, #lookequip and #lookdepot list a player
     CHECK(has(said, "Total : 2 items."));
 
     say_as(god, "#lookequip Subject");
-    said = joined(ear);
+    said = all_told(ear);
     CHECK(has(said, "Equipment for : Subject"));
     CHECK(has(said, (std::to_string(h.nr()) + ": helm").c_str()));
     CHECK(has(said, "Total : 1 items."));
 
     say_as(god, "#lookdepot Subject");
-    said = joined(ear);
+    said = all_told(ear);
     CHECK(has(said, "Depot contents for : Subject"));
     CHECK(has(said, (std::to_string(d.nr()) + ": deed").c_str()));
     CHECK(has(said, "Total : 1 items."));
 
     say_as(god, "#lookinv Nobody");
-    CHECK(has(joined(ear), "Bad character: Nobody!"));
+    CHECK(has(all_told(ear), "Bad character: Nobody!"));
     say_as(god, ("#lookinv " + std::to_string(MAXCHARS + 5)).c_str());
-    CHECK(has(joined(ear), "Bad character"));
+    CHECK(has(all_told(ear), "Bad character"));
 }
 
 TEST_CASE("the gods' commands: #steal takes an item of a player's backpack, depot or equipment into the god's own "
@@ -2047,7 +2041,7 @@ TEST_CASE("the gods' commands: #steal takes an item of a player's backpack, depo
     pl->depot[7] = (unsigned)d.nr();
 
     say_as(god, ("#steal Subject " + std::to_string(a.nr())).c_str());
-    CHECK(has(joined(ear), "You stole apple from Subject."));
+    CHECK(has(all_told(ear), "You stole apple from Subject."));
     CHECK(pl->item[4] == 0);
     CHECK(god->item[0] == (unsigned)a.nr());
 
@@ -2060,11 +2054,11 @@ TEST_CASE("the gods' commands: #steal takes an item of a player's backpack, depo
     CHECK(god->item[2] == (unsigned)h.nr());
 
     say_as(god, "#steal Subject 999999");
-    CHECK(has(joined(ear), "Item not found."));
+    CHECK(has(all_told(ear), "Item not found."));
     say_as(god, "#steal Nobody 5");
-    CHECK(has(joined(ear), "Bad character: Nobody!"));
+    CHECK(has(all_told(ear), "Bad character: Nobody!"));
     say_as(god, "#steal Subject 0");
-    CHECK(joined(ear).empty());
+    CHECK(all_told(ear).empty());
 
     Item more = carry_item(pl, Carried::pack, 8, {.name = "pear"});
 
@@ -2074,7 +2068,7 @@ TEST_CASE("the gods' commands: #steal takes an item of a player's backpack, depo
         }
     }
     say_as(god, ("#steal Subject " + std::to_string(more.nr())).c_str());
-    CHECK(has(joined(ear), "You cannot take the pear because your inventory is full."));
+    CHECK(has(all_told(ear), "You cannot take the pear because your inventory is full."));
     CHECK(pl->item[8] == (unsigned)more.nr());
 }
 
@@ -2089,7 +2083,7 @@ TEST_CASE("wearing: a negative requirement of a skill the wearer has not at all 
     ear.attach(c.nr());
     it->skill[SK_SWORD][IB_REQUIRED] = -2; /* legacy: any requirement at all asks that the skill be learned */
     CHECK(c.swap_worn(WN_HEAD) == -1);
-    CHECK(has(joined(ear), "You don't know how to use that."));
+    CHECK(has(all_told(ear), "You don't know how to use that."));
     c->skill[SK_SWORD][ST_BARE] = 1;
     CHECK(c.swap_worn(WN_HEAD) == WN_HEAD);
 }
@@ -2175,13 +2169,13 @@ TEST_CASE("looking at an item with a look of its own: the item's kind decides wh
     copy_text(scroll->description, "An old scroll.");
     SpellData(scroll).set_charges(3);
     c.look_at(scroll);
-    std::string said = joined(ear);
+    std::string said = all_told(ear);
 
     CHECK(has(said, "An old scroll."));
     CHECK(has(said, "There are 3 charge left.")); /* legacy: the s is at one charge, not at more */
     SpellData(scroll).set_charges(1);
     c.look_at(scroll);
-    CHECK(has(joined(ear), "There are 1 charges left."));
+    CHECK(has(all_told(ear), "There are 1 charges left."));
 }
 
 TEST_CASE("looking at a tombstone: someone who senses magic is told of the rare things in the grave")
@@ -2200,15 +2194,15 @@ TEST_CASE("looking at a tombstone: someone who senses magic is told of the rare 
 
     c->skill[SK_SENSE][ST_TOTAL] = 0;
     c.look_at(stone);
-    CHECK_FALSE(has(joined(ear), "In the tombstone you notice"));
+    CHECK_FALSE(has(all_told(ear), "In the tombstone you notice"));
 
     c->skill[SK_SENSE][ST_TOTAL] = 250;
     c.look_at(stone);
-    CHECK(has(joined(ear), "In the tombstone you notice a rare weapon!"));
+    CHECK(has(all_told(ear), "In the tombstone you notice a rare weapon!"));
 
     TombData(stone).set_body(0); /* a stone with nobody under it */
     c.look_at(stone);
-    CHECK_FALSE(has(joined(ear), "In the tombstone"));
+    CHECK_FALSE(has(all_told(ear), "In the tombstone"));
 }
 
 TEST_CASE("storing: the first free slot is slot 0 when it is free")
@@ -2280,7 +2274,7 @@ TEST_CASE("looting: what is taken from a body costs nothing, whatever it is wort
     b.trade(3);
     CHECK(b.shopper->gold == 0);
     CHECK(loot->carried == (unsigned)b.shopper.nr());
-    CHECK(has(joined(b.ear), "You took a gem."));
+    CHECK(has(all_told(b.ear), "You took a gem."));
 }
 
 TEST_CASE("looting: an empty worn slot of a body gives nothing and tells nothing")
@@ -2294,7 +2288,7 @@ TEST_CASE("looting: an empty worn slot of a body gives nothing and tells nothing
     }
     s.trade(60);
     s.trade(62 + 60);
-    CHECK_FALSE(has(joined(s.ear), "You took"));
+    CHECK_FALSE(has(all_told(s.ear), "You took"));
     CHECK(backpack_count(s.shopper) == 0);
 }
 
@@ -2303,10 +2297,9 @@ TEST_CASE("shop slots: slot 0 is the first of the backpack, and the slot after t
     BlankWorld w;
     Shopping s;
     Item first = s.stock(0, 100);
-    Item worn = carry_item(s.keeper, Carried::worn, WN_HEAD, {.name = "helm"});
+    carry_item(s.keeper, Carried::worn, WN_HEAD, {.name = "helm"});
 
     CHECK(Shop(s.keeper).item_at(s.shopper, 0).nr() == first.nr());
     CHECK(Shop(s.keeper).item_at(s.shopper, MAXINV).nr() == 0); /* the worn slots are a body's only */
     CHECK(Shop(s.keeper).item_at(s.shopper, MAXINV - 1).nr() == 0);
-    (void)worn;
 }

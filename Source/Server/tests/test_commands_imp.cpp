@@ -28,15 +28,6 @@
 #include "fixture.h"
 #include "command_speaker.h"
 
-namespace {
-
-std::string num(Character c)
-{
-    return std::to_string(c.nr());
-}
-
-} // namespace
-
 TEST_CASE("imp commands: a plain player and a staff member do not know them")
 {
     BlankWorld w;
@@ -67,7 +58,7 @@ TEST_CASE("#luck and #noluck: set a player's luck to a value or its negative; a 
     CHECK(has(imp.say("luck 99999 7"), "No such character."));
 }
 
-TEST_CASE("#slap: takes five hundredths off a character's pools and tells everyone near")
+TEST_CASE("#slap: takes five points off each of a character's pools above ten and tells everyone near")
 {
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP});
@@ -125,6 +116,16 @@ TEST_CASE("#name: a god renames anyone, an imp only his own thralls, and the nam
     CHECK(has(imp.say("name " + num(rat) + " " + std::string(36, 'x')), "Name too short or long."));
     CHECK(has(imp.say("name " + num(rat)), "Name too short or long."));
     CHECK(std::string(rat->name) == "Fido");
+    CHECK(has(imp.say("name " + num(rat) + " Rex"), "Done.")); /* three letters, and thirty-five, are enough */
+    CHECK(std::string(rat->name) == "Rex");
+    CHECK(has(imp.say("name " + num(rat) + " " + std::string(35, 'x')), "Done."));
+    CHECK(std::string(rat->name) == std::string(35, 'x'));
+
+    Character other = make_npc({.name = "Cat", .x = ARENA_X + 5});
+
+    imp.c->flags |= CF_GOD;
+    CHECK(has(imp.say("name " + num(other) + " Tom"), "Done.")); /* not his thrall, but he is a god now */
+    CHECK(std::string(other->name) == "Tom");
 }
 
 TEST_CASE("#nodesc: removes a player's description once, and the next use gives the right back")
@@ -161,7 +162,7 @@ TEST_CASE("#mark: marks a player with a text up to 159 characters, and removes t
     CHECK(has(imp.say("mark " + num(rat) + " x"), "That's not a player"));
 }
 
-TEST_CASE("#invisible, #infrared, #nowho, #nolist, #immortal, #ccp: each toggles its flag and says which way")
+TEST_CASE("#invisible, #infrared, #nowho, #nolist, #ccp: each toggles its flag and says which way")
 {
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP | CF_USURP});
@@ -219,6 +220,13 @@ TEST_CASE("#itell: imps and usurpers hear it; a usurper is named with his imp; a
     imp.say("itell hello");
     CHECK(has(all_told(other.ear), "Ivy imp-tells: \"hello\""));
     CHECK(all_told(staff.ear).empty());
+    Speaker body({.name = "Puppet", .flags = CF_USURP, .x = ARENA_X + 7}, MAXPLAYER - 4);
+
+    body.c->any.usurped_by = imp.c.nr();
+    body.say("itell boo");
+    CHECK(has(all_told(other.ear), "Puppet (Ivy) imp-tells: \"boo\""));
+    imp.say("itell again");
+    CHECK(has(all_told(body.ear), "Ivy imp-tells: \"again\""));
     imp.c->flags |= CF_SHUTUP;
     CHECK(has(imp.say("itell hush"), "you only produce a croaking sound."));
 }
@@ -289,6 +297,8 @@ TEST_CASE("#npclist: names the monsters and templates containing a text of three
     CHECK(has(text, "1 characters, "));
     CHECK(has(text, " templates by that name"));
     CHECK(has(imp.say("npclist Zzzz"), "0 characters, 0 templates by that name"));
+    CHECK(has(imp.say("npclist " + std::string(35, 'z')), "0 characters, 0 templates by that name"));
+    CHECK(has(imp.say("npclist " + std::string(36, 'z')), "What kind of name is that, dude?"));
 }
 
 TEST_CASE("#respawn: sets the template to respawn, within the template numbers")
@@ -298,9 +308,12 @@ TEST_CASE("#respawn: sets the template to respawn, within the template numbers")
 
     CHECK(has(imp.say("respawn 0"), "That template number is a bit strange"));
     CHECK(has(imp.say("respawn 99999"), "That template number is a bit strange"));
+    CHECK(has(imp.say("respawn " + std::to_string(MAXTCHARS)), "That template number is a bit strange"));
     CHECK(globals()->reset_char == 0);
     imp.say("respawn 12");
     CHECK(globals()->reset_char == 12);
+    imp.say("respawn 1");
+    CHECK(globals()->reset_char == 1);
 }
 
 TEST_CASE("#raise: adds experience to a character and checks for a new level; a negative amount is refused")
@@ -320,7 +333,7 @@ TEST_CASE("#raise: adds experience to a character and checks for a new level; a 
     CHECK(pat.c->points == 110);
 }
 
-TEST_CASE("#goto, #recall and #temple: an imp moves to a character, to coordinates or by a step in a direction")
+TEST_CASE("#goto: an imp moves to a character, to coordinates or by some steps in a direction")
 {
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP});
@@ -337,6 +350,12 @@ TEST_CASE("#goto, #recall and #temple: an imp moves to a character, to coordinat
     CHECK(imp.c->x == x0 + 3);
     imp.say("goto n 1");
     CHECK(imp.c->x == x0 + 2);
+    CHECK(imp.c->y == ARENA_Y);
+    imp.say("goto e 4"); /* (north and south are x, east and west y) */
+    CHECK(imp.c->y == ARENA_Y + 4);
+    imp.say("goto w 6");
+    CHECK(imp.c->y == ARENA_Y - 2);
+    CHECK(imp.c->x == x0 + 2);
     CHECK(has(imp.say("goto 5000 5000"), "Bad coordinates(5000 5000)"));
     CHECK(has(imp.say("goto 99999"), "Bad character: 99999!"));
 }
@@ -351,7 +370,7 @@ TEST_CASE("#goto: a character who is a god cannot be gone to by an imp")
     CHECK(imp.c->x == ARENA_X);
 }
 
-TEST_CASE("#kick: a player is logged out and flagged; a monster is not a player")
+TEST_CASE("#kick: a monster is not a player, and nobody is no character")
 {
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP});

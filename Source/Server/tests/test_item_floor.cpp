@@ -33,21 +33,6 @@ namespace {
 
 const int FAR_X_PLACE = 650, FAR_Y_PLACE = 650;
 
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
-bool has(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
 struct Walker {
     Listener ear{MAXPLAYER - 1};
     Character c;

@@ -52,18 +52,7 @@ struct SpellWorld : BlankWorld {
     }
 };
 
-/* the next roll of RANDOM(20) is n: for a cast, whose first roll is the focus roll (it holds up to the chance, at
-   most 18) */
-inline void next_roll(int n)
-{
-    for (unsigned seed = 1;; seed++) {
-        srandom(seed);
-        if (RANDOM(20) == n) {
-            srandom(seed);
-            return;
-        }
-    }
-}
+/* the focus roll of a cast (next_roll): it holds up to the chance, at most 18 */
 constexpr int GOOD_ROLL = 0, BAD_ROLL = 19;
 
 /* a skill at this level: known, and its total the same */

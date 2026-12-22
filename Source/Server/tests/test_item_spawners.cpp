@@ -35,26 +35,6 @@ namespace {
 const int MONSTER = FIXTURE_CHAR_TEMPLATE - 1; /* what the spawners call up */
 const int SPARE = FIXTURE_CHAR_TEMPLATE - 2;
 
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
-int effects_of(int type)
-{
-    int n = 0;
-
-    for (int i = 1; i < MAXEFFECT; i++) {
-        n += Effect(i)->used != USE_EMPTY && Effect(i)->type == type;
-    }
-    return n;
-}
-
 int use(Character c, Item it)
 {
     return item_kind(it->driver).use(c, it);

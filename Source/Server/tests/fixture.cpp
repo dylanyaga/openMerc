@@ -163,6 +163,17 @@ void tick(int n)
     }
 }
 
+void next_roll(int n)
+{
+    for (unsigned seed = 1;; seed++) {
+        srandom(seed);
+        if (RANDOM(20) == n) {
+            srandom(seed);
+            return;
+        }
+    }
+}
+
 std::vector<merc_Envelope> messages(Listener &l)
 {
     std::vector<merc_Envelope> all;
@@ -213,4 +224,34 @@ std::vector<std::string> told(Listener &l)
     c.tptr = 0;
     c.iptr = c.optr = 0;
     return out;
+}
+
+std::string all_told(Listener &l)
+{
+    std::string all;
+
+    for (const std::string &line : told(l)) {
+        all += line;
+    }
+    return all;
+}
+
+bool has(const std::string &text, const std::string &part)
+{
+    return text.find(part) != std::string::npos;
+}
+
+std::string num(Character c)
+{
+    return std::to_string(c.nr());
+}
+
+int effects_of(int type)
+{
+    int n = 0;
+
+    for (int i = 1; i < MAXEFFECT; i++) {
+        n += Effect(i)->used != USE_EMPTY && Effect(i)->type == type;
+    }
+    return n;
 }

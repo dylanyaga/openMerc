@@ -489,7 +489,7 @@ TEST_CASE("dropping items near a tile: the tile itself, else the first free one 
 {
     BlankWorld w;
     const int x = ARENA_X + 5, y = ARENA_Y + 5;
-    Item a = make_item({.name = "a", .x = x, .y = y});
+    make_item({.name = "a", .x = x, .y = y});
     Item b = make_item({.name = "b", .x = ARENA_X, .y = ARENA_Y});
 
     world.map[b->x + b->y * MAPX].it = 0;
@@ -514,7 +514,6 @@ TEST_CASE("dropping items near a tile: the tile itself, else the first free one 
         }
     }
     CHECK_FALSE(d.drop_near(x, y));
-    (void)a;
 }
 
 TEST_CASE("placing characters: onto a free tile of the map's inside, not onto what blocks or is taken")
@@ -539,24 +538,22 @@ TEST_CASE("placing characters: onto a free tile of the map's inside, not onto wh
     world.map[m].to_ch = 7;
     CHECK_FALSE(c.place_at(x, y));
     world.map[m].to_ch = 0;
-    Item wall = make_item({.name = "wall", .flags = IF_MOVEBLOCK, .x = x, .y = y});
+    make_item({.name = "wall", .flags = IF_MOVEBLOCK, .x = x, .y = y});
     CHECK_FALSE(c.place_at(x, y));
     world.map[m].it = 0;
-    Item stone = make_item({.name = "stone", .x = x, .y = y}); /* an item that does not block does not matter */
+    make_item({.name = "stone", .x = x, .y = y}); /* an item that does not block does not matter */
     REQUIRE(c.place_at(x, y));
     CHECK(c->x == x);
     CHECK(c->y == y);
     CHECK(c->tox == x);
     CHECK(c->toy == y);
     CHECK(world.map[m].ch == (unsigned)c.nr());
-    (void)wall;
-    (void)stone;
 }
 
 TEST_CASE("placing characters near a tile: the tile, else the first free one around it, seen from where it is")
 {
     BlankWorld w;
-    Character a = make_npc({.name = "A", .x = ARENA_X, .y = ARENA_Y});
+    make_npc({.name = "A", .x = ARENA_X, .y = ARENA_Y});
     Character b = make_npc({.name = "B", .x = ARENA_X + 10, .y = ARENA_Y});
 
     world.map[ARENA_X + ARENA_Y * MAPX].ch = 0; /* b is put by hand where a stood: lift a */
@@ -572,7 +569,6 @@ TEST_CASE("placing characters near a tile: the tile, else the first free one aro
 
     REQUIRE(d.place_near(ARENA_X, ARENA_Y, ARENA_X, ARENA_Y)); /* the same, as reached from the tile itself */
     CHECK(d->x == ARENA_X - 1);
-    (void)a;
 }
 
 TEST_CASE("transferring characters: to the tile or beside it, else three tiles away, and back where it was if none")

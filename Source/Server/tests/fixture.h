@@ -103,10 +103,24 @@ void define_char_template(int temp, const CharSpec &spec);
 /* n ticks of the game (Game::step) */
 void tick(int n = 1);
 
+/* the next RANDOM(20) rolls n (the rolls after it are what they are) */
+void next_roll(int n);
+
 /* every message a client was sent since the last call, decoded, in order */
 std::vector<merc_Envelope> messages(Listener &l);
 
 /* what the Listener's player was told since the last call, one log line per entry */
 std::vector<std::string> told(Listener &l);
+/* the same as one text */
+std::string all_told(Listener &l);
+
+/* text has part in it */
+bool has(const std::string &text, const std::string &part);
+
+/* a character's number, as a command takes it */
+std::string num(Character c);
+
+/* how many effects of this type (FX_*) there are */
+int effects_of(int type);
 
 #endif

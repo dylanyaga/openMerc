@@ -512,16 +512,6 @@ int timers(int temp)
     return n;
 }
 
-int effects_of(int type)
-{
-    int n = 0;
-
-    for (int m = 1; m < MAXEFFECT; m++) {
-        n += Effect(m)->used == USE_ACTIVE && Effect(m)->type == type;
-    }
-    return n;
-}
-
 } // namespace
 
 TEST_CASE("resetting a character template: its points are what its attributes, pools and skills would cost, but not "

@@ -23,21 +23,6 @@
 
 #include "fixture.h"
 
-inline std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line + "\n";
-    }
-    return all;
-}
-
-inline bool has(const std::string &text, const std::string &part)
-{
-    return text.find(part) != std::string::npos;
-}
-
 /* a player, who can be told things, and who says lines */
 struct Speaker {
     Listener ear;

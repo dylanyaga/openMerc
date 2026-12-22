@@ -47,11 +47,27 @@ TEST_CASE("#announce and #caution: every player reads it, in green or in red, wi
     BlankWorld w;
     Speaker st({.name = "Sam", .flags = CF_STAFF});
     Speaker p({.name = "Pat", .x = ARENA_X + 3}, MAXPLAYER - 2);
+    Speaker imp({.name = "Ivy", .flags = CF_IMP, .x = ARENA_X + 5}, MAXPLAYER - 3);
+    /* the one line he was told, after its colour's number */
+    auto line = [](Speaker &who) {
+        std::string all;
 
+        for (const merc_Envelope &e : messages(who.ear)) {
+            if (e.which_body == merc_Envelope_log_tag) {
+                all += std::to_string(e.body.log.font) + e.body.log.text;
+            }
+        }
+        return all;
+    };
+
+    line(p); /* what the arrivals said */
+    line(imp);
     st.say("announce Hello all");
-    CHECK(has(all_told(p.ear), "Hello all"));
+    CHECK(line(p) == "2Hello all\n");
+    CHECK(line(imp) == "2[Sam] Hello all\n");
     st.say("caution Careful");
-    CHECK(has(all_told(p.ear), "Careful"));
+    CHECK(line(p) == "0Careful\n");
+    CHECK(line(imp) == "0[Sam] Careful\n");
 }
 
 TEST_CASE("#announce: an invisible staff member's text reaches only those who see as far, and with the name for equals")
@@ -151,8 +167,8 @@ TEST_CASE("#who (staff): lists players with their numbers and hides what the spe
 {
     BlankWorld w;
     Speaker st({.name = "Sam", .flags = CF_STAFF});
-    Character pat = make_player({.name = "Pat", .x = ARENA_X + 3});
-    Character hid = make_player({.name = "Hid", .flags = CF_NOWHO, .x = ARENA_X + 5});
+    make_player({.name = "Pat", .x = ARENA_X + 3});
+    make_player({.name = "Hid", .flags = CF_NOWHO, .x = ARENA_X + 5});
 
     const std::string text = st.say("who");
 
@@ -160,18 +176,15 @@ TEST_CASE("#who (staff): lists players with their numbers and hides what the spe
     CHECK(has(text, "Pat"));
     CHECK_FALSE(has(text, "Hid"));
     CHECK(has(text, "2 players online."));
-    (void)pat;
-    (void)hid;
 }
 
 TEST_CASE("#who (imp): also shows who asked not to be listed")
 {
     BlankWorld w;
     Speaker imp({.name = "Ivy", .flags = CF_IMP});
-    Character hid = make_player({.name = "Hid", .flags = CF_NOWHO, .x = ARENA_X + 5});
+    make_player({.name = "Hid", .flags = CF_NOWHO, .x = ARENA_X + 5});
 
     CHECK(has(imp.say("who"), "Hid"));
-    (void)hid;
 }
 
 TEST_CASE("#look: a staff member looks at a character from anywhere")

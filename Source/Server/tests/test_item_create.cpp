@@ -38,21 +38,6 @@ namespace {
 
 const int GOODS = FIXTURE_ITEM_TEMPLATE - 1; /* what a chest hands out */
 
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
-bool has(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
 struct Finder {
     Listener ear{MAXPLAYER - 1};
     Character c;

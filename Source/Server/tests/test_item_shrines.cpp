@@ -34,21 +34,6 @@ namespace {
 
 const int FAR_PLACE_X = 600, FAR_PLACE_Y = 600;
 
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
-bool has(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
 struct Worshipper {
     Listener ear{MAXPLAYER - 1};
     Character c;
@@ -263,12 +248,11 @@ TEST_CASE("shrines: a fire point is counted and the shrine tells the ranking, wi
     Character top = make_player({.name = "Top", .x = ARENA_X + 5});
     Character same = make_player({.name = "Same", .x = ARENA_X + 6});
     Character low = make_player({.name = "Low", .x = ARENA_X + 7});
-    Character idle = make_player({.name = "Idle", .x = ARENA_X + 8}); /* no points: not in the ranking */
-    Character monster = make_npc({.name = "Rat", .x = ARENA_X + 9});  /* not a player */
+    make_player({.name = "Idle", .x = ARENA_X + 8});                 /* no points: not in the ranking */
+    Character monster = make_npc({.name = "Rat", .x = ARENA_X + 9}); /* not a player */
     Item it = shrine_item(IDR_SHRINE);
 
     monster->player.fire_points = 99;
-    (void)idle;
 
     top->player.fire_points = 9;
     same->player.fire_points = 4;
@@ -374,7 +358,6 @@ TEST_CASE("the shrine of change: a potion of life makes a templar or harakim arc
         int want_temp; /* 0: no change */
         const char *words;
     };
-    BlankWorld w0;
     const Row rows[] = {
             {"templar man", KIN_TEMPLAR | KIN_MALE, 90, 90, CT_ARCHTEMPLAR_M, "become a Archtemplar. Congratulations"},
             {"templar woman", KIN_TEMPLAR | KIN_FEMALE, 90, 90, CT_ARCHTEMPLAR_F, "become a Archtemplar."},
@@ -398,15 +381,16 @@ TEST_CASE("the shrine of change: a potion of life makes a templar or harakim arc
         INFO(std::string(r.who));
         v.c->attrib[harakim ? AT_WILL : AT_AGIL][ST_BARE] = (unsigned char)r.a0;
         v.c->attrib[harakim ? AT_INT : AT_STREN][ST_BARE] = (unsigned char)r.a1;
-        potion(v.c, IT_LIFEPOTION);
+        const Item drink = potion(v.c, IT_LIFEPOTION);
+
         CHECK(use(v.c, it) == 0);
         CHECK(has(v.heard(), r.words));
         if (r.want_temp) {
             CHECK(v.c->temp == r.want_temp);
         } else {
-            CHECK(v.c->temp != CT_ARCHTEMPLAR_M);
-            CHECK(v.c->temp != CT_ARCHHARAKIM_M);
+            CHECK(v.c->temp == FIXTURE_CHAR_TEMPLATE);
         }
+        CHECK(v.c.hand().holds(drink)); /* a quirk: the shrine never takes the potion, not even for a change */
     }
 }
 
@@ -443,12 +427,16 @@ TEST_CASE("the shrine of change: a greater potion makes a mercenary a warrior or
         INFO(std::string(r.who));
         v.c->attrib[mana ? AT_WILL : AT_AGIL][ST_BARE] = (unsigned char)r.a0;
         v.c->attrib[mana ? AT_INT : AT_STREN][ST_BARE] = (unsigned char)r.a1;
-        potion(v.c, r.temp);
+        const Item drink = potion(v.c, r.temp);
+
         CHECK(use(v.c, it) == 0);
         CHECK(has(v.heard(), r.words));
         if (r.want_temp) {
             CHECK(v.c->temp == r.want_temp);
+        } else {
+            CHECK(v.c->temp == FIXTURE_CHAR_TEMPLATE);
         }
+        CHECK(v.c.hand().holds(drink)); /* a quirk: the shrine never takes the potion, not even for a change */
     }
 }
 
@@ -699,8 +687,6 @@ TEST_CASE("the staff of kill undead: an undead that dies of it is left as a body
     Worshipper v;
     Item staff = carry_item(v.c, Carried::worn, WN_RHAND, {.name = "staff", .driver = IDR_KILLUNDEAD});
     Character weak = make_npc({.name = "Ghoul", .flags = CF_UNDEAD, .hp = 5, .x = ARENA_X + 2});
-
-    (void)staff;
     weak->a_hp = 1000;
     use(v.c, staff);
     CHECK(weak.is_body());

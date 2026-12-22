@@ -33,26 +33,6 @@ namespace {
 const int RUBBLE = FIXTURE_ITEM_TEMPLATE - 1; /* what a broken wall turns into */
 const int WALL_X = ARENA_X + 1, WALL_Y = ARENA_Y;
 
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
-int effects_of(int type)
-{
-    int n = 0;
-
-    for (int i = 1; i < MAXEFFECT; i++) {
-        n += Effect(i)->used != USE_EMPTY && Effect(i)->type == type;
-    }
-    return n;
-}
-
 struct Miner {
     Listener ear{MAXPLAYER - 1};
     Character c;

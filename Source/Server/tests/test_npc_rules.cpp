@@ -97,17 +97,6 @@ void spell_on(Character c, int sk)
     c->spell[0] = (unsigned)it.nr();
 }
 
-/* how many effects of a type are running */
-int effects_of(int type)
-{
-    int n = 0;
-
-    for (int i = 1; i < MAXEFFECT; i++) {
-        n += Effect(i)->used != USE_EMPTY && Effect(i)->type == type;
-    }
-    return n;
-}
-
 /* what the NPC has chosen to cast at whom */
 struct Cast {
     int skill, target;
@@ -440,6 +429,9 @@ TEST_CASE("high driver: without the skill of meditation, no spells on itself how
 
     c->a_mana = 190000;
     CHECK_FALSE(high(c));
+    c->skill[SK_MEDIT][ST_BARE] = 1;
+    CHECK(high(c));
+    CHECK(cast(c).skill == SK_BLESS);
 }
 
 TEST_CASE("high driver: the pace: a job of priority above one runs, one of exactly one walks fast, anything else "
@@ -994,16 +986,18 @@ TEST_CASE(
 
 TEST_CASE("high driver: a garbage collector does not go for what it cannot walk to or cannot see")
 {
-    BlankWorld w;
-    Character c = caster({});
-    Item stuff = make_item({.name = "stuff", .x = ARENA_X + 4, .y = ARENA_Y});
+    for (unsigned long long wall : {0ull, (unsigned long long)MF_MOVEBLOCK, (unsigned long long)MF_SIGHTBLOCK}) {
+        BlankWorld w;
+        Character c = caster({});
 
-    c->npc.garbage = 1;
-    for (int y = ARENA_Y - 3; y <= ARENA_Y + 3; y++) {
-        Tile::at(ARENA_X + 2, y)->flags |= MF_MOVEBLOCK | MF_SIGHTBLOCK;
+        INFO("wall of ", wall);
+        make_item({.name = "stuff", .x = ARENA_X + 4, .y = ARENA_Y});
+        c->npc.garbage = 1;
+        for (int y = ARENA_Y - 12; y <= ARENA_Y + 12; y++) {
+            Tile::at(ARENA_X + 2, y)->flags |= wall;
+        }
+        CHECK(high(c) == (wall == 0));
     }
-    CHECK_FALSE(high(c));
-    REQUIRE(stuff);
 }
 
 TEST_CASE("high driver: a garbage collector puts a red flower on a grave when the tile beside it is free")
@@ -2321,17 +2315,6 @@ TEST_CASE("got hit: a guard below two thirds of its health shouts for help once 
 
 namespace {
 
-/* a player standing by whom the NPC's words are heard */
-std::string heard(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
 /* a watcher, two fighters of its sight and the call */
 struct Fight {
     BlankWorld w;
@@ -2468,13 +2451,12 @@ TEST_CASE("seeing a fight: the ghost companions of the watcher are friends to he
     f.victim->temp = 0;
     f.victim->npc_state.master = 0;
     f.watcher->npc_state.friend_hurt = 0;
-    Fight &g = f;
 
-    g.watcher->npc_state.friend_hurt = 0;
-    g.attacker->temp = CT_COMPANION;
-    g.attacker->npc_state.master = (unsigned short)g.watcher.nr();
-    g.see_attack();
-    CHECK(g.watcher->npc_state.friend_hurt == g.attacker.nr());
+    f.watcher->npc_state.friend_hurt = 0;
+    f.attacker->temp = CT_COMPANION;
+    f.attacker->npc_state.master = (unsigned short)f.watcher.nr();
+    f.see_attack();
+    CHECK(f.watcher->npc_state.friend_hurt == f.attacker.nr());
 }
 
 TEST_CASE("seeing a fight with no side to take: it goes on to look at both fighters")
@@ -2513,12 +2495,12 @@ TEST_CASE("kills: the NPC forgets a dead enemy, and its target, enemy place and 
     CHECK(npc->npc_state.enemy_pos == 0);
     CHECK(npc->npc_state.enemy_pos_time == 0);
     CHECK(npc->npc_state.invisible_attack == 0);
-    CHECK(heard(ear).find("Gotcha, Foe!") != std::string::npos);
+    CHECK(all_told(ear).find("Gotcha, Foe!") != std::string::npos);
 
     /* another's kill: forgotten, said nothing */
     CHECK(npc_brain(NSP_NONE).on_see_kill(npc.as_npc(), foe, other));
     CHECK_FALSE(is_enemy(npc, other));
-    CHECK(heard(ear).find("Gotcha, Other!") == std::string::npos);
+    CHECK(all_told(ear).find("Gotcha, Other!") == std::string::npos);
 
     /* nobody it knew */
     CHECK_FALSE(npc_brain(NSP_NONE).on_did_kill(npc.as_npc(), foe));
@@ -2559,7 +2541,7 @@ TEST_CASE("death: an NPC with something to say when killed says it by chance, on
     copy_text(npc->npc.say_death, "Argh, %s!");
     npc->npc.death_talk = 100;
     CHECK(npc_brain(NSP_NONE).on_died(npc.as_npc(), killer));
-    CHECK(heard(ear).find("Argh, Killer!") != std::string::npos);
+    CHECK(all_told(ear).find("Argh, Killer!") != std::string::npos);
     npc->npc.death_talk = 0;
     CHECK_FALSE(npc_brain(NSP_NONE).on_died(npc.as_npc(), killer));
     npc->npc.death_talk = 100;
@@ -2676,7 +2658,7 @@ TEST_CASE("seeing someone: one who is in none of the groups it attacks is made a
     m.npc->npc.attack_groups[1] = 98;
     CHECK(m.see() == 1);
     CHECK(is_enemy(m.npc, m.pl));
-    CHECK(heard(m.ear).find("Die, Visitor!") != std::string::npos);
+    CHECK(all_told(m.ear).find("Die, Visitor!") != std::string::npos);
 }
 
 TEST_CASE("seeing someone: one in a group it attacks is left alone")
@@ -2741,12 +2723,12 @@ TEST_CASE("seeing someone: a guard that warns: inside the distance it attacks, u
     m.npc->npc_state.stop_time = 0;
     /* the player is five from the post: more than three, less than six: a warning */
     CHECK(m.see() == 1);
-    CHECK(heard(m.ear).find("Halt!") != std::string::npos);
+    CHECK(all_told(m.ear).find("Halt!") != std::string::npos);
     CHECK(m.npc->npc_state.warn_time == globals()->ticker);
 
     /* again at once: nothing said */
     CHECK(m.see() == 0);
-    CHECK(heard(m.ear).find("Halt!") == std::string::npos);
+    CHECK(all_told(m.ear).find("Halt!") == std::string::npos);
     globals()->ticker += seconds(15) + 1;
     CHECK(m.see() == 1);
 
@@ -2782,7 +2764,7 @@ TEST_CASE("seeing someone: a greeter says its greeting to a player it has not ta
 
     copy_text(m.npc->npc.say_greeting, "Hello, %s.");
     CHECK(m.see() == 0);
-    CHECK(heard(m.ear).find("Hello, Visitor.") != std::string::npos);
+    CHECK(all_told(m.ear).find("Hello, Visitor.") != std::string::npos);
     CHECK(m.npc->npc_state.talked_to[0] == m.pl.nr());
     CHECK(m.npc->npc_state.talked_to[1] == 1);
     CHECK(m.npc->npc_state.greet_time2 == globals()->ticker + seconds(30));
@@ -2790,7 +2772,7 @@ TEST_CASE("seeing someone: a greeter says its greeting to a player it has not ta
     /* not twice */
     globals()->ticker += seconds(31);
     m.see();
-    CHECK(heard(m.ear).find("Hello") == std::string::npos);
+    CHECK(all_told(m.ear).find("Hello") == std::string::npos);
 }
 
 TEST_CASE("seeing someone: no greeting for one it fights, to a character that is not a player, or across a wall of "
@@ -2802,7 +2784,7 @@ TEST_CASE("seeing someone: no greeting for one it fights, to a character that is
         copy_text(m.npc->npc.say_greeting, "Hello.");
         m.npc->attack_cn = (unsigned short)m.pl.nr();
         m.see();
-        CHECK(heard(m.ear).find("Hello") == std::string::npos);
+        CHECK(all_told(m.ear).find("Hello") == std::string::npos);
     }
     {
         Meeting m;
@@ -2811,7 +2793,7 @@ TEST_CASE("seeing someone: no greeting for one it fights, to a character that is
         Tile::at(ARENA_X + 2, ARENA_Y)->flags |= MF_INDOORS;
         game().map.add_light(ARENA_X + 2, ARENA_Y, 100);
         m.see();
-        CHECK(heard(m.ear).find("Hello") == std::string::npos);
+        CHECK(all_told(m.ear).find("Hello") == std::string::npos);
     }
     {
         Meeting m;
@@ -2819,7 +2801,7 @@ TEST_CASE("seeing someone: no greeting for one it fights, to a character that is
         copy_text(m.npc->npc.say_greeting, "Hello.");
         m.npc->npc_state.greet_time2 = globals()->ticker; /* not before: it is not yet later */
         m.see();
-        CHECK(heard(m.ear).find("Hello") == std::string::npos);
+        CHECK(all_told(m.ear).find("Hello") == std::string::npos);
     }
     {
         Meeting m;
@@ -2827,7 +2809,7 @@ TEST_CASE("seeing someone: no greeting for one it fights, to a character that is
         copy_text(m.npc->npc.say_greeting, "Hello.");
         m.npc->npc_state.talked_to[0] = 0; /* it has never met anyone: legacy, it does not greet */
         m.see();
-        CHECK(heard(m.ear).find("Hello") == std::string::npos);
+        CHECK(all_told(m.ear).find("Hello") == std::string::npos);
     }
 }
 
@@ -2852,7 +2834,7 @@ TEST_CASE("seeing someone: the teachers of stun and curse greet with what they w
         copy_text(m.npc->npc.special_command, r.command);
         m.pl->kindred = r.kindred;
         m.see();
-        CHECK(heard(m.ear).find(r.words) != std::string::npos);
+        CHECK(all_told(m.ear).find(r.words) != std::string::npos);
     }
 }
 
@@ -2866,7 +2848,7 @@ TEST_CASE("seeing someone: the priest greets a purple player by a name of its ow
         copy_text(m.npc->npc.say_greeting, "Welcome, %s.");
         m.pl->kindred |= KIN_PURPLE;
         m.see();
-        CHECK(heard(m.ear).find("Greetings, Visitor!") != std::string::npos);
+        CHECK(all_told(m.ear).find("Greetings, Visitor!") != std::string::npos);
     }
     Meeting n;
 
@@ -2874,7 +2856,7 @@ TEST_CASE("seeing someone: the priest greets a purple player by a name of its ow
     n.npc->temp = CT_PRIEST;
     copy_text(n.npc->npc.say_greeting, "Welcome, %s.");
     n.see();
-    CHECK(heard(n.ear).find("Welcome, Visitor.") != std::string::npos);
+    CHECK(all_told(n.ear).find("Welcome, Visitor.") != std::string::npos);
 }
 
 TEST_CASE("seeing someone: the keeper of the swords says what it thinks of the number of unique items the visitor "
@@ -2895,7 +2877,7 @@ TEST_CASE("seeing someone: the keeper of the swords says what it thinks of the n
             carry_item(m.pl, Carried::pack, u)->temp = (decltype(Item(1)->temp))(280 + u);
         }
         m.see();
-        const std::string said = heard(m.ear);
+        const std::string said = all_told(m.ear);
 
         if (r.uniques) {
             CHECK(said.find(r.words) != std::string::npos);
@@ -2967,7 +2949,7 @@ TEST_CASE("given an item: the NPC thanks the giver for the item it wanted")
     Gift g;
 
     g.give();
-    CHECK(heard(g.ear).find("Thank you Giver. That's the token I wanted.") != std::string::npos);
+    CHECK(all_told(g.ear).find("Thank you Giver. That's the token I wanted.") != std::string::npos);
 }
 
 TEST_CASE(
@@ -2985,7 +2967,7 @@ TEST_CASE(
     CHECK(g.pl->player.candles_returned == 5);
     CHECK(g.item->used == USE_EMPTY);
     CHECK(g.npc.hand().empty());
-    const std::string said = heard(g.ear);
+    const std::string said = all_told(g.ear);
 
     CHECK(said.find("Ah, a black candle! Great work, Giver!") != std::string::npos);
     CHECK(said.find("The Cityguard is impressed by Giver's deed.") != std::string::npos);
@@ -3001,7 +2983,7 @@ TEST_CASE("given an item: someone who is not the candle guard just thanks the gi
     g.pl->player.candles_returned = 4;
     g.give();
     CHECK(g.pl->player.candles_returned == 4);
-    CHECK(heard(g.ear).find("Thank you Giver.") != std::string::npos);
+    CHECK(all_told(g.ear).find("Thank you Giver.") != std::string::npos);
 }
 
 TEST_CASE("given an item: a teacher teaches its skill for it, once, and destroys the item")
@@ -3014,7 +2996,7 @@ TEST_CASE("given an item: a teacher teaches its skill for it, once, and destroys
     g.give();
     CHECK(g.pl->skill[SK_SWORD][ST_BARE] == 1);
     CHECK(g.item->used == USE_EMPTY);
-    const std::string said = heard(g.ear);
+    const std::string said = all_told(g.ear);
 
     CHECK(said.find("Now I'll teach you") != std::string::npos);
     CHECK(said.find("You learned") != std::string::npos);
@@ -3029,7 +3011,7 @@ TEST_CASE("given an item: a teacher with a lesson of life gives experience too")
     g.pl->points = 0;
     g.give();
     CHECK(g.pl->points_tot >= 500);
-    CHECK(heard(g.ear).find("a bit about life") != std::string::npos);
+    CHECK(all_told(g.ear).find("a bit about life") != std::string::npos);
 }
 
 TEST_CASE("given an item: someone who knows the skill already gets the item back, told it was not taken")
@@ -3042,7 +3024,7 @@ TEST_CASE("given an item: someone who knows the skill already gets the item back
     CHECK(g.pl->skill[SK_SWORD][ST_BARE] == 9);
     CHECK(g.item->used == USE_ACTIVE);
     CHECK(carries(g.pl, g.item));
-    const std::string said = heard(g.ear);
+    const std::string said = all_told(g.ear);
 
     CHECK(said.find("But you already know") != std::string::npos);
     CHECK(said.find("did not accept the token") != std::string::npos);
@@ -3074,7 +3056,7 @@ TEST_CASE("given an item: a teacher of stun teaches templars immunity instead, a
         g.pl->skill[SK_CURSE][ST_BARE] = (unsigned char)r.bare_curse;
         g.give();
         CHECK(g.pl->skill[r.learned][ST_BARE] >= 1);
-        const std::string said = heard(g.ear);
+        const std::string said = all_told(g.ear);
 
         if (r.teach == SK_STUN && (r.kindred & KIN_SEYAN_DU) && !r.bare_stun) {
             CHECK(said.find("Bring me the item again to learn Immunity") != std::string::npos);
@@ -3099,7 +3081,7 @@ TEST_CASE("given an item: a trader of one thing for another gives its return gif
         got = got || it->temp == 500;
     }
     CHECK(got);
-    CHECK(heard(g.ear).find("Here is your reward in exchange.") != std::string::npos);
+    CHECK(all_told(g.ear).find("Here is your reward in exchange.") != std::string::npos);
 }
 
 TEST_CASE("given an item: something not wanted is handed back, with a word")
@@ -3111,7 +3093,7 @@ TEST_CASE("given an item: something not wanted is handed back, with a word")
     CHECK(g.item->used == USE_ACTIVE);
     CHECK(g.npc.hand().empty());
     CHECK(carries(g.pl, g.item));
-    CHECK(heard(g.ear).find("Taker did not accept the token.") != std::string::npos);
+    CHECK(all_told(g.ear).find("Taker did not accept the token.") != std::string::npos);
 }
 
 TEST_CASE("given money: the NPC does not take it and gives it back")
@@ -3124,7 +3106,7 @@ TEST_CASE("given money: the NPC does not take it and gives it back")
     g.npc->gold = 700;
     g.pl->gold = 0;
     g.give(300);
-    CHECK(heard(g.ear).find("I don't take money from you!") != std::string::npos);
+    CHECK(all_told(g.ear).find("I don't take money from you!") != std::string::npos);
     CHECK(g.pl->gold == 300);
     CHECK(g.npc->gold == 400);
 }
@@ -3750,7 +3732,7 @@ TEST_CASE(
     CHECK(MalteData(m).timer() == 1000 + TICKS * 8);
     CHECK(m->misc_action == DR_TURN);
     CHECK(m->misc_target1 == DX_DOWN);
-    CHECK(heard(ear).find("Thank you so much for saving me, Saver!") != std::string::npos);
+    CHECK(all_told(ear).find("Thank you so much for saving me, Saver!") != std::string::npos);
 
     /* not before the timer */
     globals()->ticker = 1000 + TICKS * 8 - 1;
@@ -3777,7 +3759,7 @@ TEST_CASE(
     globals()->ticker = MalteData(m).timer();
     npc_brain(NSP_MALTE).low(m.as_npc());
     CHECK(m->used == USE_EMPTY);
-    const std::string said = heard(ear);
+    const std::string said = all_told(ear);
 
     CHECK(said.find("Good luck my friend. And thank you for freeing me!") != std::string::npos);
 }
@@ -3816,20 +3798,20 @@ TEST_CASE("the city guards' eye: a monster of group 27 in sight is shouted about
     CHECK(npc_sight(NSS_CITYGUARD)->see(guard.as_npc(), monster) == 0);
     CHECK(guard->npc_state.shout_time == 9000);
     CHECK(helper->npc_state.shout_time == 9000);
-    CHECK(heard(ear).find("The monsters are approaching the city! Alert!") != std::string::npos);
+    CHECK(all_told(ear).find("The monsters are approaching the city! Alert!") != std::string::npos);
 
     /* again soon: quiet */
     globals()->ticker = 9000 + minutes(3);
     CHECK(npc_sight(NSS_CITYGUARD)->see(guard.as_npc(), monster) == 0);
-    CHECK(heard(ear).find("Alert") == std::string::npos);
+    CHECK(all_told(ear).find("Alert") == std::string::npos);
     globals()->ticker++;
     CHECK(npc_sight(NSS_CITYGUARD)->see(guard.as_npc(), monster) == 0);
-    CHECK(heard(ear).find("Alert") != std::string::npos);
+    CHECK(all_told(ear).find("Alert") != std::string::npos);
 
     /* the outpost's guard has other words; others than group 27 are not shouted at */
     guard->npc_state.shout_time = 0;
     CHECK(npc_sight(NSS_OUTPOSTGUARD)->see(guard.as_npc(), monster) == 0);
-    CHECK(heard(ear).find("approaching the outpost! Alert!") != std::string::npos);
+    CHECK(all_told(ear).find("approaching the outpost! Alert!") != std::string::npos);
     guard->npc_state.shout_time = 0;
     monster->any.group = 4;
     npc_sight(NSS_CITYGUARD)->see(guard.as_npc(), monster);
@@ -4206,7 +4188,7 @@ TEST_CASE("riddlers: a book given to a riddler starts a riddle for the giver, wh
     npc_brain(NSP_NONE).on_give(npc.as_npc(), a, first.nr(), 0);
     CHECK(first->used == USE_EMPTY); /* the book is taken */
     CHECK(game().riddles.guesser(npc).nr() == a.nr());
-    CHECK(heard(ear_a).find("Here is a riddle.") != std::string::npos);
+    CHECK(all_told(ear_a).find("Here is a riddle.") != std::string::npos);
 
     Item second = Item::create(FIXTURE_ITEM_TEMPLATE);
 
@@ -4215,7 +4197,7 @@ TEST_CASE("riddlers: a book given to a riddler starts a riddle for the giver, wh
     npc_brain(NSP_NONE).on_give(npc.as_npc(), b, second.nr(), 0);
     CHECK(second->used == USE_ACTIVE);
     CHECK(carries(b, second));
-    CHECK(heard(ear_b).find("I'm still riddling A; please come back later!") != std::string::npos);
+    CHECK(all_told(ear_b).find("I'm still riddling A; please come back later!") != std::string::npos);
     CHECK(game().riddles.guesser(npc).nr() == a.nr());
 }
 
@@ -4230,7 +4212,7 @@ TEST_CASE("riddlers: three minutes later the riddler forgets the guesser and say
     npc->npc.know_area = RIDDLE_MIN_AREA + 2;
     game().riddles.pose(npc, a);
     CHECK(a->player.riddler == npc.nr());
-    heard(ear);
+    all_told(ear);
     for (int tick = 1; tick < RIDDLE_TIMEOUT; tick++) {
         game().riddles.count_down(npc);
     }
@@ -4299,7 +4281,7 @@ TEST_CASE("fighting with potions: an NPC with a greenling or ratling essence dri
     green->carried = (unsigned)c.nr();
     c->attack_cn = (unsigned short)foe.nr();
     CHECK(high(c));
-    CHECK(heard(ear).find("The Drinker uses a green essence.") != std::string::npos);
+    CHECK(all_told(ear).find("The Drinker uses a green essence.") != std::string::npos);
 
     /* the same effect already on it: it does not drink another */
     c->item[5] = 0;
@@ -4311,7 +4293,7 @@ TEST_CASE("fighting with potions: an NPC with a greenling or ratling essence dri
     /* no effect and a ratling essence: drunk */
     c->spell[0] = 0;
     CHECK(high(c));
-    CHECK(heard(ear).find("The Drinker uses a rat essence.") != std::string::npos);
+    CHECK(all_told(ear).find("The Drinker uses a rat essence.") != std::string::npos);
 }
 
 TEST_CASE("a garbage collector's last slot: a damaged item there is destroyed, and (legacy, kept) the hand is emptied "
@@ -4411,7 +4393,7 @@ TEST_CASE("spells: a target that is not in use or is a body is not a target; a b
     foe->armor = 1000;
     CHECK_FALSE(c.as_npc().try_spell(foe, SK_BLAST));
     foe->armor = 0;
-    foe->skill[SK_RESIST][ST_TOTAL] = 1000;
+    foe->skill[SK_RESIST][ST_TOTAL] = 250;
     CHECK_FALSE(c.as_npc().try_spell(foe, SK_CURSE));
     CHECK_FALSE(c.as_npc().try_spell(foe, SK_STUN));
     foe->skill[SK_RESIST][ST_TOTAL] = 1;
@@ -4547,4 +4529,268 @@ TEST_CASE("donating: an item given up with a bad place number goes to one of the
     int at_second = Tile::at(560, 542)->it == (unsigned)it.nr();
 
     CHECK((at_first + at_second) == 1);
+}
+
+/* ---- edges the cases above leave open ---- */
+
+TEST_CASE("dropping, attacking and giving: only from the four tiles beside the spot, whichever way one faces")
+{
+    BlankWorld w;
+    Character c = walker(ARENA_X + 10);
+    Character foe = make_player({.name = "Foe", .x = ARENA_X, .y = ARENA_Y});
+
+    carry_item(c, Carried::hand);
+    for (int dx = -2; dx <= 2; dx++) {
+        for (int dy = -2; dy <= 2; dy++) {
+            if (dx == 0 && dy == 0) {
+                continue;
+            }
+            const bool beside = abs(dx) + abs(dy) == 1;
+
+            INFO("from ", dx, ",", dy);
+            for (int act : {ACT_DROP, ACT_ATTACK, ACT_GIVE}) {
+                int acted = 0;
+
+                for (int dir : {DX_LEFT, DX_RIGHT, DX_UP, DX_DOWN}) {
+                    game().map.remove(c);
+                    REQUIRE(c.place_at(ARENA_X + dx, ARENA_Y + dy));
+                    c->status = 0;
+                    c->status2 = 99; /* no action */
+                    c->cerrno = ERR_NONE;
+                    c->dir = (unsigned char)dir;
+                    if (act == ACT_DROP) {
+                        c.go_drop(ARENA_X, ARENA_Y);
+                    } else if (act == ACT_ATTACK) {
+                        acted += c.go_attack(foe) == 1; /* (which of the attack's pictures is shown is random) */
+                        continue;
+                    } else {
+                        c.go_give(foe);
+                    }
+                    acted += started_action(c) == act;
+                }
+                INFO("action ", act);
+                CHECK(acted == (beside ? 1 : 0)); /* and facing it */
+            }
+        }
+    }
+}
+
+TEST_CASE("following: nobody is followed to within five tiles of the map's edge")
+{
+    BlankWorld w;
+    Character c = walker(20, 20);
+    Character leader = make_player({.name = "Leader", .x = 22, .y = 20});
+    struct Row {
+        int x, y, near_x, near_y;
+        bool follows;
+    };
+    const int right = MAPX - 6, low = MAPY - 6;
+    const Row rows[] = {{5, 100, 9, 100, true},
+                        {4, 100, 9, 100, false},
+                        {right, 100, right - 4, 100, true},
+                        {right + 1, 100, right - 4, 100, false},
+                        {100, 5, 100, 9, true},
+                        {100, 4, 100, 9, false},
+                        {100, low, 100, low - 4, true},
+                        {100, low + 1, 100, low - 4, false}};
+
+    for (const Row &r : rows) {
+        INFO("leader at ", r.x, ",", r.y);
+        game().map.remove(leader);
+        game().map.remove(c);
+        REQUIRE(leader.place_at(r.x, r.y));
+        REQUIRE(c.place_at(r.near_x, r.near_y));
+        CHECK((c.follow_step(leader) != 0) == r.follows);
+    }
+}
+
+TEST_CASE("following: a player's own step suspends it for fifteen seconds")
+{
+    BlankWorld w;
+    Character pl = make_player({.name = "Pl"});
+    Character leader = make_player({.name = "Leader", .x = ARENA_X + 6});
+
+    pl->any.following = leader.nr();
+    pl->any.follow_suspend = 1000;
+    globals()->ticker = 1000 + seconds(15) - 1;
+    pl.follow_orders();
+    CHECK(pl->goto_x == 0);
+    globals()->ticker = 1000 + seconds(15);
+    pl.follow_orders();
+    CHECK(pl->goto_x != 0);
+}
+
+TEST_CASE("making an enemy: one of more than twenty-five times its experience and 500 is left alone unless he attacked")
+{
+    BlankWorld w;
+    Character c = walker();
+    Character foe = make_player({.name = "Foe", .x = ARENA_X + 3});
+
+    c->any.group = 5;
+    c->points_tot = 100;
+    foe->points_tot = 600 * 25 + 1;
+    CHECK(c.as_npc().make_enemy(foe, 0) == 0);
+    foe->points_tot = 600 * 25;
+    CHECK(c.as_npc().make_enemy(foe, 0) != 0);
+}
+
+TEST_CASE("making an enemy: whom it already fights it leaves only for one as near who attacks it while the other does "
+          "not, or for a nearer one when #closenemey is on")
+{
+    struct Row {
+        const char *what;
+        int distance; /* of the new enemy; the old one is four tiles off */
+        bool close_enemy, old_attacks, new_attacks, changes;
+    };
+    const Row rows[] = {{"nearer", 2, false, false, false, false},
+                        {"nearer, close enemy", 2, true, true, false, true},
+                        {"farther, close enemy", 6, true, false, true, false},
+                        {"as near, attacking", 4, false, false, true, true},
+                        {"as near, both attacking", 4, false, true, true, false},
+                        {"as near, idle", 4, false, false, false, false},
+                        {"farther, attacking", 6, false, false, true, false}};
+
+    for (const Row &r : rows) {
+        BlankWorld w;
+        Character c = walker();
+        Character old_foe = make_player({.name = "Old", .x = ARENA_X + 4});
+        Character new_foe = make_player({.name = "New", .x = ARENA_X - r.distance});
+
+        INFO(std::string(r.what));
+        c->any.group = 5;
+        if (r.close_enemy) {
+            globals()->flags |= GF_CLOSEENEMY;
+        }
+        c->attack_cn = (unsigned short)old_foe.nr();
+        old_foe->attack_cn = r.old_attacks ? (unsigned short)c.nr() : 0;
+        new_foe->attack_cn = r.new_attacks ? (unsigned short)c.nr() : 0;
+        c.as_npc().make_enemy(new_foe, 1);
+        CHECK(is_enemy(c, new_foe));
+        CHECK(c->attack_cn == (r.changes ? new_foe : old_foe).nr());
+    }
+}
+
+TEST_CASE("NPC texts: a ghost companion speaks them only at its most talkative, anyone else always")
+{
+    BlankWorld w;
+    Character c = walker();
+    Character near_by = make_player({.name = "Pl", .x = ARENA_X + 2});
+    Listener ear(MAXPLAYER - 1);
+    auto says = [&](int temp, int talkative) {
+        c->temp = (unsigned short)temp;
+        c->npc.talkative = talkative;
+        all_told(ear);
+        c.as_npc().say_text(SAY_KILL, "Rat");
+        return has(all_told(ear), "So long, Rat!");
+    };
+
+    define_char_template(CT_COMPANION, {.name = "Ghost"});
+    ear.attach(near_by.nr());
+    copy_text(c->npc.say_kill, "So long, %s!");
+    CHECK(says(CT_COMPANION, -10));
+    CHECK_FALSE(says(CT_COMPANION, -9));
+    CHECK_FALSE(says(CT_COMPANION, -11));
+    CHECK_FALSE(says(CT_COMPANION, 0));
+    CHECK(says(0, 0));
+}
+
+TEST_CASE("which items are potions, scrolls and unique weapons: exactly these templates")
+{
+    BlankWorld w;
+    Item it = make_item({.name = "thing", .x = ARENA_X, .y = ARENA_Y});
+    std::set<int> potions, scrolls, uniques, want_scrolls, want_uniques;
+    auto range = [](std::set<int> &s, int from, int to) {
+        for (int n = from; n <= to; n++) {
+            s.insert(n);
+        }
+    };
+
+    for (int temp = 0; temp < MAXTITEM; temp++) {
+        it->temp = (unsigned short)temp;
+        if (is_potion(it.nr())) {
+            potions.insert(temp);
+        }
+        if (is_scroll(it.nr())) {
+            scrolls.insert(temp);
+        }
+        if (is_unique(it.nr())) {
+            uniques.insert(temp);
+        }
+    }
+    range(want_scrolls, 175, 178);
+    range(want_scrolls, 181, 189);
+    range(want_scrolls, 699, 716);
+    range(want_uniques, 280, 292);
+    range(want_uniques, 525, 556);
+    range(want_uniques, 572, 586);
+    CHECK(potions == std::set<int>{101, 102, 127, 131, 135, 148, 224, 273, 274, 449});
+    CHECK(scrolls == want_scrolls);
+    CHECK(uniques == want_uniques);
+}
+
+TEST_CASE("unique items: those in the hand, the pack, worn and in every place of the depot are counted")
+{
+    BlankWorld w;
+    Character pl = make_player({.name = "Pl"});
+    auto give = [&](Carried where, int slot, int temp) {
+        Item it = carry_item(pl, where, slot);
+
+        it->temp = (unsigned short)temp;
+        return it;
+    };
+
+    give(Carried::hand, 0, 100);
+    give(Carried::pack, 0, 100);
+    CHECK(pl.count_uniques() == 0);
+    give(Carried::hand, 0, 280);
+    CHECK(pl.count_uniques() == 1);
+    give(Carried::pack, MAXINV - 1, 281);
+    CHECK(pl.count_uniques() == 2);
+    give(Carried::worn, WN_RHAND, 282);
+    CHECK(pl.count_uniques() == 3);
+    for (int slot : {0, MAXDEPOT - 1}) {
+        Item it = give(Carried::pack, 1, 283);
+
+        pl->item[1] = 0;
+        pl->depot[slot] = (unsigned)it.nr();
+    }
+    CHECK(pl.count_uniques() == 5);
+}
+
+TEST_CASE("spells: one still on the target is cast again from the half of its time on, and the mark on the target goes "
+          "after eight ticks")
+{
+    BlankWorld w;
+    Character c = caster({SK_BLESS}, {.mana = 200});
+    Character target = make_npc({.name = "Target", .x = ARENA_X + 2});
+
+    spell_on(target, SK_BLESS);
+    Item((int)target->spell[0])->active = 501;
+    CHECK(c.as_npc().try_spell(target, SK_BLESS) == 0);
+    Item((int)target->spell[0])->active = 500;
+    CHECK(c.as_npc().try_spell(target, SK_BLESS) == 1);
+    CHECK((unsigned)target->any.queued_spells == SP_BLESS);
+    int ticks = 0;
+
+    while (target->any.queued_spells && ticks < 50) {
+        game().effect_ticker.tick();
+        ticks++;
+    }
+    CHECK(ticks == 8);
+}
+
+TEST_CASE("a ghost companion that goes takes its gold and its things with it")
+{
+    BlankWorld w;
+    define_char_template(CT_COMPANION, {.name = "Ghost"});
+    Character c = walker();
+    Item thing = carry_item(c, Carried::pack, 3);
+
+    c->temp = CT_COMPANION;
+    c->gold = 500;
+    c.as_npc().die_as_companion();
+    CHECK(thing->used == USE_EMPTY);
+    for (Character body : Character::all()) {
+        CHECK(body->gold == 0);
+    }
 }

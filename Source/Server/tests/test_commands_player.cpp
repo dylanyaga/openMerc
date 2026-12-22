@@ -26,6 +26,7 @@
 #include "app/game.h"
 #include "core/helper.h"
 #include "game/commands/chat_command.h"
+#include "game/world/calendar.h"
 
 #include "fixture.h"
 #include "command_speaker.h"
@@ -82,67 +83,6 @@ TEST_CASE("#allow: one player at a time may loot the grave; none again with no n
     CHECK(s.c->player.allowed_looter == other.nr());
     CHECK(has(s.say("allow"), "Nobody may now access your grave."));
     CHECK(s.c->player.allowed_looter == 0);
-}
-
-TEST_CASE("#balance, #deposit and #withdraw: only in a bank, with the amounts checked")
-{
-    BlankWorld w;
-    Speaker s;
-
-    CHECK(has(s.say("balance"), "Sorry, balance works only in banks."));
-    CHECK(has(s.say("deposit 5"), "Sorry, deposit works only in banks."));
-    CHECK(has(s.say("withdraw 5"), "Sorry, withdraw works only in banks."));
-
-    Tile::at(s.c->x, s.c->y)->flags |= MF_BANK;
-    s.c->gold = 12345;
-    s.c->player.bank = 700;
-    CHECK(has(s.say("deposit 20 5"), "You deposited 20G 5S; your new balance is 27G 5S."));
-    CHECK(s.c->gold == 12345 - 2005);
-    CHECK(s.c->player.bank == 700 + 2005);
-    CHECK(has(s.say("deposit 1000"), "Sorry, you don't have that much money."));
-    CHECK(has(s.say("withdraw 5"), "You withdraw 5G 0S; your new balance is 22G 5S."));
-    CHECK(s.c->player.bank == 2705 - 500);
-    CHECK(has(s.say("withdraw 5000"), "Sorry, you don't have that much money in the bank."));
-    CHECK(has(s.say("balance"), "Your balance is 22G 5S."));
-}
-
-TEST_CASE("#balance: the rent, what the bank sold and what it charged are told once, and then cleared")
-{
-    BlankWorld w;
-    Speaker s;
-
-    Tile::at(s.c->x, s.c->y)->flags |= MF_BANK;
-    s.c->depot_sold = 3;
-    s.c->depot_cost = 1234;
-    const std::string text = s.say("balance");
-
-    CHECK(has(text, "The bank sold 3 items from your depot to cover the costs."));
-    CHECK(has(text, "12G 34S were deducted from your bank account as rent for your depot."));
-    CHECK(s.c->depot_sold == 0);
-    CHECK(s.c->depot_cost == 0);
-    const std::string again = s.say("balance");
-
-    CHECK_FALSE(has(again, "The bank sold"));
-    CHECK_FALSE(has(again, "deducted"));
-}
-
-TEST_CASE("#deposit and #withdraw: a negative amount is sent the other way")
-{
-    BlankWorld w;
-    Speaker s;
-
-    Tile::at(s.c->x, s.c->y)->flags |= MF_BANK;
-    s.c->gold = 100;
-    CHECK(has(s.say("deposit 30000000"), "If you want to withdraw money, then say so!"));
-    CHECK(has(s.say("withdraw 30000000"), "If you want to deposit money, then say so!"));
-}
-
-TEST_CASE("#depot: the depot is opened where a bank is, and a first line tells what it holds")
-{
-    BlankWorld w;
-    Speaker s;
-
-    CHECK(has(s.say("depot"), "This is your bank depot. You can store up to 62 items here."));
 }
 
 TEST_CASE("#bow and #wave: the character does the gesture, unless the gods keep him quiet")
@@ -217,6 +157,13 @@ TEST_CASE("#follow: whom one follows, how to stop, and who cannot be found")
     leader->flags |= CF_INVISIBLE | CF_STAFF; /* invisibility level 2, above the follower's 1 */
     CHECK(has(s.say("follow Bob"), "Sorry, I cannot find Bob."));
     CHECK(s.c->any.following == 0);
+
+    s.c->flags |= CF_STAFF; /* one who sees as far finds him */
+    CHECK(has(s.say("follow Bob"), "Now following Bob."));
+    s.c->flags &= ~CF_STAFF;
+    s.say("follow self");
+    leader->flags = (leader->flags & ~(unsigned long long)CF_INVISIBLE) | CF_NOWHO; /* off the #who list is as good */
+    CHECK(has(s.say("follow Bob"), "Sorry, I cannot find Bob."));
 }
 
 TEST_CASE("#gold: takes coins from the purse to the hand when the hand is free, and complains otherwise")
@@ -233,6 +180,10 @@ TEST_CASE("#gold: takes coins from the purse to the hand when the hand is free, 
     CHECK(s.c.hand().money() == 1000);
     CHECK(has(s.say("gold 1"), "Please remove the item from your mouse cursor first."));
     CHECK(s.c->gold == 50);
+    s.c.hand().clear();
+    s.c->gold = 300;
+    CHECK(has(s.say("gold 3"), "You take 3G from your purse.")); /* all of it */
+    CHECK(s.c->gold == 0);
 }
 
 TEST_CASE("#group: adding, a two-way group, removing, and who cannot be grouped")
@@ -262,7 +213,7 @@ TEST_CASE("#group: a monster is not a player, a far-away rank is refused, a logg
 {
     BlankWorld w;
     Speaker a({.name = "Ann"});
-    Character rat = make_npc({.name = "Rat", .x = ARENA_X + 3});
+    make_npc({.name = "Rat", .x = ARENA_X + 3});
     Character mighty = make_player({.name = "Mighty", .x = ARENA_X + 5});
     Character gone = make_player({.name = "Gone", .x = ARENA_X + 7});
 
@@ -279,22 +230,27 @@ TEST_CASE("#group: a monster is not a player, a far-away rank is refused, a logg
     CHECK(has(off, "Sorry, Gone seems not to be online."));
     CHECK(has(off, "Inactive player removed from your group."));
     CHECK(a.c->player.group_members[0] == 0);
+
+    Character hidden = make_player({.name = "Hidden", .flags = CF_STAFF | CF_INVISIBLE, .x = ARENA_X + 9});
+
+    CHECK(has(a.say("group Hidden"), "Sorry, Hidden seems not to be online."));
+    a.c->flags |= CF_STAFF; /* one who sees as far may group with him */
+    CHECK(has(a.say("group Hidden"), "Hidden added to your group."));
+    CHECK(a.c->player.group_members[0] == hidden.nr());
 }
 
-TEST_CASE("#group: only ten others fit")
+TEST_CASE("#group: only nine others fit (the refusal counts oneself: ten)")
 {
     BlankWorld w;
     Speaker a({.name = "Ann"});
 
     for (int k = 0; k < GROUP_MEMBERS; k++) {
         std::string name = "P" + std::to_string(k);
-        Character other = make_player({.name = name.c_str(), .x = ARENA_X + 2 + k});
+        make_player({.name = name.c_str(), .x = ARENA_X + 2 + k});
 
         CHECK(has(a.say("group " + name), "added to your group."));
     }
-    Character extra = make_player({.name = "Extra", .x = ARENA_X + 20});
-
-    (void)extra;
+    make_player({.name = "Extra", .x = ARENA_X + 20});
     CHECK(has(a.say("group Extra"), "Sorry, I can only handle ten group members."));
 }
 
@@ -351,7 +307,7 @@ TEST_CASE("#ignore and #iignore: add, list and remove, on lists of their own")
     BlankWorld w;
     Speaker a({.name = "Ann"});
     Character bob = make_player({.name = "Bob", .x = ARENA_X + 3});
-    Character rat = make_npc({.name = "Rat", .x = ARENA_X + 5});
+    make_npc({.name = "Rat", .x = ARENA_X + 5});
 
     CHECK(has(a.say("ignore Nobody"), "Sorry, I cannot find \"Nobody\"."));
     CHECK(has(a.say("ignore Ann"), "Ignoring yourself won't do you much good."));
@@ -368,7 +324,6 @@ TEST_CASE("#ignore and #iignore: add, list and remove, on lists of their own")
     CHECK(has(a.say("ignore Bob"), "Bob removed from your ignore group."));
     CHECK(a.c->player.ignored[0] == 0);
     CHECK(has(a.say("iignore Bob"), "Bob removed from your ignore group."));
-    (void)rat;
 }
 
 TEST_CASE("#ignore: the list shows its names, and only ten fit")
@@ -378,13 +333,11 @@ TEST_CASE("#ignore: the list shows its names, and only ten fit")
 
     for (int k = 0; k < IGNORED; k++) {
         std::string name = "P" + std::to_string(k);
-        Character other = make_player({.name = name.c_str(), .x = ARENA_X + 2 + k});
+        make_player({.name = name.c_str(), .x = ARENA_X + 2 + k});
 
         a.say("ignore " + name);
     }
-    Character extra = make_player({.name = "Extra", .x = ARENA_X + 20});
-
-    (void)extra;
+    make_player({.name = "Extra", .x = ARENA_X + 20});
     CHECK(has(a.say("ignore Extra"), "Sorry, I can only handle ten ignore group members."));
     const std::string list = a.say("ignore");
 
@@ -432,8 +385,12 @@ TEST_CASE("#password: sets the password, up to fifteen characters, and none remo
 
     s.say("password secret");
     CHECK(std::string(s.c->passwd) == "secret");
-    s.say("password");
+    CHECK(s.c.has(CF_PASSWD));
+    s.say("password abcdefghijklmnopqrst");
+    CHECK(std::string(s.c->passwd) == "abcdefghijklmno");
+    CHECK(has(s.say("password"), "Removed password."));
     CHECK(std::string(s.c->passwd) == "");
+    CHECK_FALSE(s.c.has(CF_PASSWD));
 }
 
 TEST_CASE("#shout: every player hears it, at fifty endurance, unless he turned shouts off or ignores the shouter")
@@ -521,8 +478,8 @@ TEST_CASE("#seen: how long ago a player was last on, in days, and who one may no
     BlankWorld w;
     Speaker a({.name = "Ann"});
     Character bob = make_player({.name = "Bob", .x = ARENA_X + 3});
-    Character rat = make_npc({.name = "Rat", .x = ARENA_X + 5});
-    Character god = make_player({.name = "Zeus", .flags = CF_GOD, .x = ARENA_X + 7});
+    make_npc({.name = "Rat", .x = ARENA_X + 5});
+    make_player({.name = "Zeus", .flags = CF_GOD, .x = ARENA_X + 7});
 
     game().clock.set_mode(Clock::Mode::simulated);
     const int now = (int)merc_time();
@@ -540,32 +497,32 @@ TEST_CASE("#seen: how long ago a player was last on, in days, and who one may no
     bob->logout_date = now - 9 * 24 * 3600;
     CHECK(has(a.say("seen Bob"), "Bob was last seen 9 days ago."));
     CHECK(has(a.say("seen " + std::to_string(bob.nr())), "I've never heard of"));
-    (void)rat;
-    (void)god;
     game().clock.set_mode(Clock::Mode::real);
 }
 
 TEST_CASE("#time: the Astonian date with its ordinal endings and the season")
 {
     struct Row {
-        int day; /* mdday % 28 + 1 */
-        const char *ending;
+        int day; /* of the year, from 0 */
+        const char *date;
     };
-    const Row rows[] = {{1, "1st"},   {2, "2nd"},   {3, "3rd"},   {4, "4th"},  {20, "20th"},
-                        {21, "21st"}, {22, "22nd"}, {23, "23rd"}, {24, "24th"}};
+    const Row rows[] = {{0, "1st of the 1st"},   {1, "2nd of the 1st"},    {2, "3rd of the 1st"},
+                        {3, "4th of the 1st"},   {19, "20th of the 1st"},  {20, "21st of the 1st"},
+                        {21, "22nd of the 1st"}, {22, "23rd of the 1st"},  {23, "24th of the 1st"},
+                        {27, "28th of the 1st"}, {28, "1st of the 2nd"},   {56, "1st of the 3rd"},
+                        {84, "1st of the 4th"},  {299, "20th of the 11th"}};
+    BlankWorld w;
+    Speaker s;
 
+    globals()->mdtime = 13 * 3600 + 5 * 60;
+    globals()->mdyear = 77;
     for (const Row &r : rows) {
-        BlankWorld w;
-        Speaker s;
-
-        globals()->mdday = r.day - 1;
-        globals()->mdtime = 13 * 3600 + 5 * 60;
-        globals()->mdyear = 77;
+        INFO("day ", r.day);
+        globals()->mdday = r.day;
         const std::string text = s.say("time");
 
-        INFO(r.day);
-        CHECK(has(text, (std::string("It's 13:05 on the ") + r.ending + " of the 1st month of the year 77.").c_str()));
-        CHECK(has(text, "It is "));
+        CHECK(has(text, std::string("It's 13:05 on the ") + r.date + " month of the year 77.\n"));
+        CHECK(has(text, std::string("It is ") + season_name(season_of(r.day)) + ".\n"));
     }
 }
 
@@ -573,9 +530,7 @@ TEST_CASE("#who: lists the players online")
 {
     BlankWorld w;
     Speaker a({.name = "Ann"});
-    Character bob = make_player({.name = "Bob", .x = ARENA_X + 3});
-
-    (void)bob;
+    make_player({.name = "Bob", .x = ARENA_X + 3});
     const std::string text = a.say("who");
 
     CHECK(has(text, "Ann"));

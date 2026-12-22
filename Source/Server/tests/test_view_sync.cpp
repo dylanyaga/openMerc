@@ -602,11 +602,12 @@ TEST_CASE("view sync: an item's frame groups: 0, 1, 2-5, 6-7, 8-15 and 16-20 eac
                                      {6, 7, false},   {7, 8, true},   {8, 15, false}, {15, 16, true},
                                      {16, 20, false}, {20, 21, true}, {21, 22, true}, {22, 22, false}};
 
-    for (const Frames &f : changes) {
-        Rig rig;
-        INFO("frame ", f.from, " to ", f.to);
-        Item lamp = make_item({.name = "lamp", .flags = IF_USE, .status = f.from, .x = ARENA_X + 2, .y = ARENA_Y});
+    Rig rig;
+    Item lamp = make_item({.name = "lamp", .flags = IF_USE, .x = ARENA_X + 2, .y = ARENA_Y});
 
+    for (const Frames &f : changes) {
+        INFO("frame ", f.from, " to ", f.to);
+        lamp->status[0] = (unsigned char)f.from;
         rig.step();
         lamp->status[0] = (unsigned char)f.to;
         std::optional<merc_Tile> t = rig.tile(rig.step(), ARENA_X + 2, ARENA_Y);
@@ -756,30 +757,26 @@ TEST_CASE("view sync: a character's slots are looked at when asked to or on its 
 TEST_CASE("view sync: how bright a tile is told to be: sixteen levels at fixed thresholds")
 {
     static const int above[] = {64, 52, 40, 32, 28, 24, 20, 16, 14, 12, 10, 8, 6, 4, 2};
-
-    for (int level = 0; level < 15; level++) {
-        for (int offset : {1, 0}) { /* one above the threshold is its level, the threshold itself the next */
-            Rig rig({.skill = 10});
-            world.globals->dlight = 0;
-            const int mx = ARENA_X + 1, my = ARENA_Y;
-
-            rig.step();
-            world.map[mx + my * MAPX].light = (unsigned char)(above[level] + offset);
-            std::optional<merc_Tile> t = rig.tile(rig.step(), mx, my);
-
-            INFO("light ", above[level] + offset);
-            REQUIRE(t);
-            REQUIRE(t->has_light);
-            CHECK(t->light == (unsigned)(level + (offset ? 0 : 1)));
-        }
-    }
     Rig rig({.skill = 10});
+    const int mx = ARENA_X + 1, my = ARENA_Y;
+    auto level_of = [&](int light) {
+        world.map[mx + my * MAPX].light = light > 20 ? 1 : 200; /* first something else, so that the change is told */
+        rig.step();
+        world.map[mx + my * MAPX].light = (unsigned char)light;
+        std::optional<merc_Tile> t = rig.tile(rig.step(), mx, my);
+
+        INFO("light ", light);
+        REQUIRE(t);
+        REQUIRE(t->has_light);
+        return (int)t->light;
+    };
+
     world.globals->dlight = 0;
-    rig.step();
-    world.map[(ARENA_X + 1) + ARENA_Y * MAPX].light = 1;
-    std::optional<merc_Tile> t = rig.tile(rig.step(), ARENA_X + 1, ARENA_Y);
-    REQUIRE(t);
-    CHECK(t->light == 15); /* the faintest, 1 and 2, is the dimmest level */
+    for (int level = 0; level < 15; level++) { /* one above the threshold is its level, the threshold itself the next */
+        CHECK(level_of(above[level] + 1) == level);
+        CHECK(level_of(above[level]) == level + 1);
+    }
+    CHECK(level_of(1) == 15); /* the faintest, 1 and 2, is the dimmest level */
 }
 
 TEST_CASE("view sync: forgetting what every client was shown clears each one's window and origin")

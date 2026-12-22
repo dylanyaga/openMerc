@@ -54,64 +54,103 @@ struct Duel {
     {
         d->a_hp = HUGE_HP;
     }
-    /* n attacks: how many hit, and the smallest, largest and total damage (in whole points) of the hits */
-    struct Result {
-        int hits = 0, least = 1 << 30, most = 0;
-        double total = 0;
-    };
-    Result fight(int n)
-    {
-        Result r;
-
-        for (int i = 0; i < n; i++) {
-            refill();
-            const int before = d->a_hp;
-
-            a->attack_cn = d.nr();
-            a.attack(d, 0);
-            if (d->a_hp < before) {
-                const int dam = (before - d->a_hp) / 250;
-
-                r.hits++;
-                r.least = std::min(r.least, dam);
-                r.most = std::max(r.most, dam);
-                r.total += dam;
-            }
-        }
-        return r;
-    }
 };
+
+/* one blow of a at d, who has all his hit points again, with this roll of the die (0..19): the damage before it is
+   quartered, 0 for a miss */
+int blow(Character a, Character d, int roll)
+{
+    const int fought = d->attack_cn;
+
+    d->a_hp = HUGE_HP;
+    a->attack_cn = (unsigned short)d.nr();
+    next_roll(roll);
+    a.attack(d, 0);
+    d->attack_cn = (unsigned short)fought; /* (a blow makes him fight back) */
+    return (HUGE_HP - d->a_hp) / 250;
+}
+
+/* the chance of a to hit d, in twentieths: every roll below it hits, none from it on */
+int chance_to_hit(Character a, Character d)
+{
+    int hits = 0;
+
+    while (hits < 20 && blow(a, d, hits)) {
+        hits++;
+    }
+    for (int roll = hits; roll < 20; roll++) {
+        CHECK(blow(a, d, roll) == 0);
+    }
+    return hits;
+}
 
 } // namespace
 
 TEST_CASE("attacking: the chance to hit and the damage bonus follow the difference of the skills, band by band")
 {
     struct Band {
-        int diff, chance, bonus;
+        int from, chance, bonus;
     };
-    /* from the table in Character::attack: the lowest difference of each band is one of its members */
-    const Band bands[] = {{-45, 1, -16}, {-38, 2, -8}, {-34, 3, -4}, {-30, 4, -2}, {-26, 5, -1}, {-22, 6, 0},
-                          {-18, 7, 0},   {-14, 8, 0},  {-10, 9, 0},  {-6, 10, 0},  {-2, 11, 0},  {0, 12, 0},
-                          {2, 13, 0},    {6, 14, 0},   {10, 15, 0},  {14, 16, 1},  {18, 17, 2},  {22, 18, 3},
-                          {26, 19, 4},   {30, 19, 5},  {34, 19, 10}, {38, 19, 15}, {45, 19, 20}};
+    /* the lowest difference of each band */
+    const Band bands[] = {{-1000, 1, -16}, {-40, 2, -8}, {-36, 3, -4}, {-32, 4, -2}, {-28, 5, -1}, {-24, 6, 0},
+                          {-20, 7, 0},     {-16, 8, 0},  {-12, 9, 0},  {-8, 10, 0},  {-4, 11, 0},  {0, 12, 0},
+                          {1, 13, 0},      {4, 14, 0},   {8, 15, 0},   {12, 16, 1},  {16, 17, 2},  {20, 18, 3},
+                          {24, 19, 4},     {28, 19, 5},  {32, 19, 10}, {36, 19, 15}, {40, 19, 20}};
+    BlankWorld w;
+    Duel duel(0, 0);
 
-    srandom(11);
-    for (const Band &b : bands) {
-        BlankWorld w;
-        Duel duel(60 + b.diff, 60);
-        const int n = 2500;
-        Duel::Result r = duel.fight(n);
-        const double rate = (double)r.hits / n, want = b.chance / 20.0;
+    duel.a->skill[SK_KARATE][ST_TOTAL] = duel.d->skill[SK_KARATE][ST_TOTAL] = 0;
+    duel.a->skill[SK_HAND][ST_TOTAL] = duel.d->skill[SK_HAND][ST_TOTAL] = 100;
+    const int even = blow(duel.a, duel.d, 0); /* the same dice every time: only the bonus differs */
 
-        INFO("difference ", b.diff, ": chance ", b.chance, " of 20");
-        CHECK(std::abs(rate - want) < 0.045);
-        REQUIRE(r.hits > 0);
-        /* the extra dice (a roll of 1 or 2) add to the damage; the rest is the weapon, a die and the strength */
-        const double extra = (b.chance >= 2 ? 3.5 / b.chance : 0) + 7.0 / b.chance;
-        const double mean = 30 + 3.5 + 2 + b.bonus + extra;
-        INFO("mean damage ", r.total / r.hits, " expected about ", mean);
-        CHECK(std::abs(r.total / r.hits - mean) < 1.6);
-        CHECK(r.least >= 31 + b.bonus);
+    for (int diff = -60; diff <= 60; diff++) {
+        Band want = bands[0];
+
+        for (const Band &b : bands) {
+            if (diff >= b.from) {
+                want = b;
+            }
+        }
+        INFO("difference ", diff);
+        duel.a->skill[SK_HAND][ST_TOTAL] = (unsigned char)(100 + diff);
+        CHECK(chance_to_hit(duel.a, duel.d) == want.chance);
+        CHECK(blow(duel.a, duel.d, 0) - even == want.bonus);
+    }
+}
+
+TEST_CASE("attacking: the damage is the weapon's and a die, up to half the strength more, and one or two dice more for "
+          "the two best rolls")
+{
+    BlankWorld w;
+    Duel duel(60, 60);
+    struct Row {
+        int strength, roll, least, most;
+    };
+    /* a weapon of 30; a strength of 3 or less adds nothing */
+    const Row rows[] = {{3, 0, 33, 48},  {3, 1, 32, 42},   {3, 2, 31, 36},
+                        {3, 11, 31, 36}, {20, 11, 31, 45}, {4, 11, 31, 37}};
+
+    for (const Row &r : rows) {
+        int least = 1 << 30, most = 0;
+
+        INFO("strength ", r.strength, " roll ", r.roll);
+        duel.a->attrib[AT_STREN][ST_TOTAL] = (unsigned char)r.strength;
+        for (unsigned seed = 1; seed < 30000; seed++) {
+            srandom(seed);
+            if (RANDOM(20) != r.roll) {
+                continue;
+            }
+            srandom(seed);
+            duel.refill();
+            duel.a->attack_cn = (unsigned short)duel.d.nr();
+            duel.a.attack(duel.d, 0);
+            const int dam = (HUGE_HP - duel.d->a_hp) / 250;
+
+            least = std::min(least, dam);
+            most = std::max(most, dam);
+        }
+        CHECK(least == r.least);
+        CHECK(most == r.most);
     }
 }
 
@@ -141,88 +180,58 @@ TEST_CASE(
         int dir;
         bool fights_back;
         int stunned;
-        double rate;
+        int chance;
     };
     /* equal skills: 12 of 20 to hit; each ten points of skill the defender loses move it up (15, 18; 19 at the top) */
-    const Case cases[] = {{"facing and fighting", DX_LEFT, true, 0, 12 / 20.0},
-                          {"not fighting back", DX_LEFT, false, 0, 15 / 20.0},
-                          {"stunned", DX_LEFT, true, 1, 15 / 20.0},
-                          {"looking another way", DX_UP, true, 0, 15 / 20.0},
-                          {"back turned", DX_RIGHT, true, 0, 18 / 20.0},
-                          {"back turned and stunned", DX_RIGHT, true, 1, 19 / 20.0}};
+    const Case cases[] = {{"facing and fighting", DX_LEFT, true, 0, 12},
+                          {"not fighting back", DX_LEFT, false, 0, 15},
+                          {"stunned", DX_LEFT, true, 1, 15},
+                          {"stunned and not fighting back", DX_LEFT, false, 1, 15},
+                          {"looking another way", DX_UP, true, 0, 15},
+                          {"back turned", DX_RIGHT, true, 0, 18},
+                          {"back turned and stunned", DX_RIGHT, true, 1, 19}};
+    BlankWorld w;
+    Duel duel(60, 60);
 
-    srandom(5);
     for (const Case &c : cases) {
-        BlankWorld w;
-        Duel duel(60, 60);
-
+        INFO(c.what);
         duel.d->dir = (unsigned char)c.dir;
         duel.d->stunned = (decltype(duel.d->stunned))c.stunned;
-        const int fights = c.fights_back;
-        const int sd = duel.d.nr();
-        const double r = [&] {
-            double hits = 0;
-            const int n = 3000;
-
-            for (int i = 0; i < n; i++) {
-                duel.refill();
-                duel.d->attack_cn = fights ? duel.a.nr() : 0;
-                const int before = duel.d->a_hp;
-
-                duel.a->attack_cn = sd;
-                duel.a.attack(duel.d, 0);
-                hits += duel.d->a_hp < before;
-            }
-            return hits / n;
-        }();
-
-        INFO(c.what);
-        CHECK(std::abs(r - c.rate) < 0.045);
+        duel.d->attack_cn = c.fights_back ? (unsigned short)duel.a.nr() : 0;
+        CHECK(chance_to_hit(duel.a, duel.d) == c.chance);
     }
 }
 
 TEST_CASE(
-        "attacking: the war-time bonus is ten for an NPC and nothing for a player, bad luck costs a point of skill for "
-        "each 250")
+        "attacking: the war-time bonus is ten for an NPC and nothing for a player, bad luck costs a player a point of "
+        "skill and another for each 250")
 {
-    srandom(6);
-    {
-        BlankWorld w;
-        Character pl = make_player({.name = "P", .skill = 60, .x = ARENA_X, .y = ARENA_Y});
-        Character npc = make_npc({.name = "N", .skill = 60, .x = ARENA_X + 1, .y = ARENA_Y});
-        auto rate = [&](Character a, Character d) {
-            int hits = 0;
-            const int n = 3000;
+    BlankWorld w;
+    Character pl = make_player({.name = "P", .skill = 60, .x = ARENA_X, .y = ARENA_Y});
+    Character npc = make_npc({.name = "N", .skill = 60, .x = ARENA_X + 1, .y = ARENA_Y});
 
-            a->weapon = 30;
-            d->dir = a.nr() == pl.nr() ? DX_LEFT : DX_RIGHT;
-            a->dir = a.nr() == pl.nr() ? DX_RIGHT : DX_LEFT;
-            d->attack_cn = a.nr();
-            for (int i = 0; i < n; i++) {
-                d->a_hp = HUGE_HP;
-                a->attack_cn = d.nr();
-                a.attack(d, 0);
-                hits += d->a_hp < HUGE_HP;
-            }
-            return (double)hits / n;
-        };
-        const double calm_player = rate(pl, npc), calm_npc = rate(npc, pl);
+    pl->weapon = npc->weapon = 30;
+    pl->dir = DX_RIGHT;
+    npc->dir = DX_LEFT;
+    pl->attack_cn = (unsigned short)npc.nr();
+    npc->attack_cn = (unsigned short)pl.nr();
+    CHECK(chance_to_hit(pl, npc) == 12);
+    CHECK(chance_to_hit(npc, pl) == 12);
+    globals()->flags |= GF_MAYHEM;
+    CHECK(chance_to_hit(pl, npc) == 9);  /* the player is 10 behind */
+    CHECK(chance_to_hit(npc, pl) == 15); /* the NPC is 10 ahead */
+    globals()->flags &= ~GF_MAYHEM;
 
-        globals()->flags |= GF_MAYHEM;
-        const double mayhem_player = rate(pl, npc), mayhem_npc = rate(npc, pl);
-        globals()->flags &= ~GF_MAYHEM;
-        CHECK(std::abs(calm_player - 12 / 20.0) < 0.045);
-        CHECK(std::abs(calm_npc - 12 / 20.0) < 0.045);
-        CHECK(std::abs(mayhem_player - 9 / 20.0) < 0.045); /* the player is 10 behind: 9 of 20 */
-        CHECK(std::abs(mayhem_npc - 15 / 20.0) < 0.045);   /* the NPC is 10 ahead: 15 of 20 */
-
-        pl->luck = -1000; /* -1000 / 250 - 1 = 5 off */
-        const double unlucky = rate(pl, npc);
-        CHECK(std::abs(unlucky - 10 / 20.0) < 0.045);
-        pl->luck = -100; /* a little bad luck: 100 / 250 rounds to 0, one off */
-        CHECK(std::abs(rate(pl, npc) - 11 / 20.0) < 0.045);
-        pl->luck = 5000; /* good luck changes nothing */
-        CHECK(std::abs(rate(pl, npc) - 12 / 20.0) < 0.045);
+    struct Row {
+        int luck, hitting, hit; /* the player's chance, and the NPC's to hit him */
+    };
+    /* off his skill: 5000 none, -1 and -249 one, -250 two, -749 three, -750 four, -1000 five */
+    for (const Row &r :
+         {Row{5000, 12, 12}, Row{-1, 11, 13}, Row{-749, 11, 13}, Row{-750, 11, 14}, Row{-1000, 10, 14}}) {
+        INFO("luck ", r.luck);
+        pl->luck = npc->luck = r.luck; /* an NPC's counts for nothing */
+        CHECK(chance_to_hit(pl, npc) == r.hitting);
+        CHECK(chance_to_hit(npc, pl) == r.hit);
     }
 }
 
@@ -401,11 +410,11 @@ TEST_CASE("hurting: an immortal or a body takes nothing; a blow leaves its mark 
         unsigned long long want; /* what the tile is marked with, in addition to nothing before */
     };
     const unsigned long long hurt1 = MF_GFX_INJURED1, hurt2 = MF_GFX_INJURED2;
-    const Mark marks[] = {{0, 20, MF_GFX_INJURED},                  /* 5000 */
+    const Mark marks[] = {{0, 20, MF_GFX_INJURED},                  /* 5000 thousandths */
                           {0, 60, MF_GFX_INJURED | hurt1},          /* 15000 */
                           {0, 140, MF_GFX_INJURED | hurt2},         /* 35000 */
                           {0, 300, MF_GFX_INJURED | hurt1 | hurt2}, /* 75000 */
-                          {3, 5, MF_GFX_INJURED | hurt1},           /* retaliation: 5000 stays under 10000 */
+                          {3, 5, MF_GFX_INJURED},                   /* retaliation: 5000 */
                           {1, 100, 0}};                             /* a blast shows nothing */
     for (const Mark &k : marks) {
         const unsigned long long all = MF_GFX_INJURED | hurt1 | hurt2;
@@ -413,11 +422,7 @@ TEST_CASE("hurting: an immortal or a body takes nothing; a blow leaves its mark 
         INFO("type ", k.type, " damage ", k.dam);
         Tile(m)->flags &= ~all;
         p.co.hurt(p.cn, k.dam, k.type);
-        if (k.type == 3) {
-            CHECK((Tile(m)->flags & all) == (unsigned long long)MF_GFX_INJURED);
-        } else {
-            CHECK((Tile(m)->flags & all) == k.want);
-        }
+        CHECK((Tile(m)->flags & all) == k.want);
     }
 }
 
@@ -558,26 +563,6 @@ TEST_CASE("hurting: the thing hit with a gethit value hits back with a retaliati
     CHECK(p.cn->a_hp == HUGE_HP);
 }
 
-namespace {
-
-/* what the killer was told, as one string */
-std::string joined(Listener &ear)
-{
-    std::string all;
-
-    for (const std::string &l : told(ear)) {
-        all += l + "\n";
-    }
-    return all;
-}
-
-bool has(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
-} // namespace
-
 TEST_CASE("a kill by a player: alignment moves by a fiftieth of the victim's, kept between -7500 and 7500")
 {
     BlankWorld w;
@@ -611,7 +596,7 @@ TEST_CASE("a kill by a player: the Purple One's priest offers the way to the pur
     p.co->temp = CT_PRIEST;
     globals()->ticker = 4321;
     p.co.die(p.cn);
-    std::string said = joined(ear);
+    std::string said = all_told(ear);
     CHECK(has(said, "So, you want to be a player killer"));
     CHECK(has(said, "type #purple now"));
     CHECK(p.cn->player.purple_asked == 4321);
@@ -623,7 +608,7 @@ TEST_CASE("a kill by a player: the Purple One's priest offers the way to the pur
     q.cn->kindred |= KIN_PURPLE;
     q.co->temp = CT_PRIEST;
     q.co.die(q.cn);
-    said = joined(ear2);
+    said = all_told(ear2);
     CHECK(has(said, "that felt good"));
     CHECK_FALSE(has(said, "player killer"));
     CHECK(q.cn->player.purple_asked == 0);
@@ -639,7 +624,7 @@ TEST_CASE("a kill by a player: killing a shopkeeper angers the gods more each ti
     p.cn->luck = 0;
     p.co->alignment = 10000; /* a shopkeeper or quest giver */
     p.co.die(p.cn);
-    CHECK(has(joined(ear), "a god look into your soul"));
+    CHECK(has(all_told(ear), "a god look into your soul"));
     CHECK(p.cn->player.shop_kills == 1);
     CHECK(p.cn->luck == -100);
 
@@ -821,7 +806,7 @@ TEST_CASE("a player's death: what he carried goes into a body, the player is bac
     /* a tenth of the bare hit points and mana is lost for good (but never below 50) */
     CHECK(pl->hp[ST_BARE] == 180);
     CHECK(pl->mana[ST_BARE] == 90);
-    const std::string said = joined(ear);
+    const std::string said = all_told(ear);
     CHECK(has(said, "You lost 20 hitpoints permanently"));
     CHECK(has(said, "You lost 10 mana permanently"));
 }
@@ -841,7 +826,7 @@ TEST_CASE("a player's death: the minimum of hit points and mana is kept, and a p
     const int x = pl->x, y = pl->y;
 
     pl.die(p.cn);
-    const std::string said = joined(ear);
+    const std::string said = all_told(ear);
 
     CHECK(has(said, "already at the minimum"));
     CHECK(pl->hp[ST_BARE] == 50);
@@ -871,7 +856,7 @@ TEST_CASE("a player's death: a guardian angel keeps what he has and the loss of 
     CHECK(pl->item[0] == (unsigned)kept.nr());
     CHECK(pl->gold == 500);
     CHECK(pl->hp[ST_BARE] == 200);
-    CHECK(has(joined(ear), "Guardian Angel is really helpful"));
+    CHECK(has(all_told(ear), "Guardian Angel is really helpful"));
 
     Pair q(true, false, 1);
     Listener ear2(MAXPLAYER - 2);
@@ -881,7 +866,7 @@ TEST_CASE("a player's death: a guardian angel keeps what he has and the loss of 
     q.co->hp[ST_BARE] = 200;
     q.co.die(q.cn);
     CHECK(q.co->hp[ST_BARE] == 200);
-    CHECK_FALSE(has(joined(ear2), "permanently"));
+    CHECK_FALSE(has(all_told(ear2), "permanently"));
 }
 
 TEST_CASE("a player's death in the arena: nothing is lost and no angel is mentioned")
@@ -904,7 +889,7 @@ TEST_CASE("a player's death in the arena: nothing is lost and no angel is mentio
     CHECK(kept->carried == (unsigned)pl.nr());
     CHECK(pl->gold == 500);
     CHECK(pl->hp[ST_BARE] == 200);
-    CHECK_FALSE(has(joined(ear), "Guardian Angel"));
+    CHECK_FALSE(has(all_told(ear), "Guardian Angel"));
     CHECK(p.cn->player.player_kills == 0); /* arena kills are not counted */
     CHECK(p.cn->alignment == 0);
 }
@@ -984,7 +969,7 @@ TEST_CASE("an NPC's death: a killer who senses magic is told of rare weapons, sc
 
     p.cn->skill[SK_SENSE][ST_TOTAL] = 0;
     npc.die(p.cn);
-    CHECK_FALSE(has(joined(ear), "tumble into the grave"));
+    CHECK_FALSE(has(all_told(ear), "tumble into the grave"));
 
     Pair q(false, true, 1);
     Listener ear2(MAXPLAYER - 2);
@@ -1000,7 +985,7 @@ TEST_CASE("an NPC's death: a killer who senses magic is told of rare weapons, sc
     (void)mundane2;
     q.cn->skill[SK_SENSE][ST_TOTAL] = 250; /* above any roll of 200 */
     q.co.die(q.cn);
-    const std::string said = joined(ear2);
+    const std::string said = all_told(ear2);
     auto count = [&](const char *part) {
         int n = 0;
 
@@ -1046,7 +1031,7 @@ TEST_CASE("a kill by a player: the first of each monster class earns twenty-five
     victim->points_tot = Ranks::start[8];
     killer->points_tot = killer->points = 0;
     victim.die(killer);
-    const std::string said = joined(ear);
+    const std::string said = all_told(ear);
     CHECK(has(said, "You just killed your first Private Grolm. Good job."));
     CHECK(killer->points_tot > 0);
     const int after_first = killer->points_tot;
@@ -1054,7 +1039,7 @@ TEST_CASE("a kill by a player: the first of each monster class earns twenty-five
     Character again = make_npc({.name = "Victim", .x = ARENA_X + 4, .y = ARENA_Y});
     again->monster_class = 33;
     again.die(killer);
-    CHECK_FALSE(has(joined(ear), "first"));
+    CHECK_FALSE(has(all_told(ear), "first"));
     CHECK(killer->points_tot >= after_first); /* the kill itself still counts, the bonus doesn't */
 }
 
@@ -1106,48 +1091,45 @@ TEST_CASE(
     struct Row {
         int stealth, chance;
     };
-    foe->skill[SK_PERCEPT][ST_TOTAL] = 100;
-    srandom(8);
-    for (const Row &r : {Row{0, 0}, Row{20, 3}, Row{40, 6}, Row{200, 18}}) {
-        int escaped = 0;
-        const int tries = 1200;
-
-        runner->skill[SK_STEALTH][ST_TOTAL] = (decltype(runner->skill[0][0]))r.stealth;
-        for (int n = 0; n < tries; n++) {
-            runner->escape_timer = 0;
-            runner->enemy[0] = foe.nr();
-            foe->current_enemy = runner.nr();
-            foe->attack_cn = runner.nr();
-            escaped += runner.can_flee();
-        }
-        INFO("stealth ", r.stealth);
-        CHECK(std::abs((double)escaped / tries - (r.chance + 1) / 20.0) < 0.05);
-    }
-
-    /* escaping tells and ends the chase; failing tells, and no second try for a second */
-    runner->skill[SK_STEALTH][ST_TOTAL] = 0;
-    told(ear);
-    for (int n = 0; n < 200; n++) {
+    auto chased = [&] {
         runner->escape_timer = 0;
         runner->enemy[0] = foe.nr();
         foe->current_enemy = runner.nr();
         foe->attack_cn = runner.nr();
         foe->enemy[0] = runner.nr();
-        if (runner.can_flee()) {
-            CHECK(has(joined(ear), "You manage to escape!"));
-            CHECK(runner->enemy[0] == 0);
-            CHECK(foe->enemy[0] == 0);
-            CHECK(runner->escape_timer == 0);
-        } else {
-            CHECK(has(joined(ear), "You cannot escape!"));
-            CHECK(runner->escape_timer == TICKS);
-            CHECK(runner->enemy[0] == foe.nr());
-            runner->enemy[0] = foe.nr();
-            CHECK_FALSE(runner.can_flee()); /* held: no roll at all */
-            CHECK(told(ear).empty());
-            break;
+    };
+
+    foe->skill[SK_PERCEPT][ST_TOTAL] = 100;
+    for (const Row &r : {Row{0, 0}, Row{20, 3}, Row{40, 6}, Row{200, 18}}) {
+        INFO("stealth ", r.stealth);
+        runner->skill[SK_STEALTH][ST_TOTAL] = (decltype(runner->skill[0][0]))r.stealth;
+        for (int roll = 0; roll < 20; roll++) {
+            chased();
+            next_roll(roll);
+            CHECK((runner.can_flee() != 0) == (roll <= r.chance));
         }
     }
+
+    /* escaping tells and ends the chase; failing tells, and no second try for a second */
+    runner->skill[SK_STEALTH][ST_TOTAL] = 0;
+    told(ear);
+    chased();
+    next_roll(0);
+    CHECK(runner.can_flee());
+    CHECK(has(all_told(ear), "You manage to escape!"));
+    CHECK(runner->enemy[0] == 0);
+    CHECK(foe->enemy[0] == 0);
+    CHECK(runner->escape_timer == 0);
+
+    chased();
+    next_roll(1);
+    CHECK_FALSE(runner.can_flee());
+    CHECK(has(all_told(ear), "You cannot escape!"));
+    CHECK(runner->escape_timer == TICKS);
+    CHECK(runner->enemy[0] == foe.nr());
+    next_roll(0);
+    CHECK_FALSE(runner.can_flee()); /* held: no roll at all */
+    CHECK(told(ear).empty());
 }
 
 TEST_CASE("experience: points are added and told, scaled by rank unless the rank is -1, and nothing for nothing")
@@ -1167,7 +1149,7 @@ TEST_CASE("experience: points are added and told, scaled by rank unless the rank
     c.give_exp(100, 0, -1);
     CHECK(c->points_tot == 1100);
     CHECK(c->points == 1100);
-    std::string said = joined(ear);
+    std::string said = all_told(ear);
     CHECK(has(said, "You get 100 experience points."));
     CHECK(has(said, "Experience until next rank: 3800")); /* 4900 - 1100 */
 
@@ -1293,7 +1275,7 @@ TEST_CASE("ranks: reaching a rank gives the class its points and the guards anno
         pl->points_tot = Ranks::start[3]; /* rank 4 */
         pl.check_new_level();
         const int rank = pl.rank();
-        const std::string said = joined(ear);
+        const std::string said = all_told(ear);
 
         INFO("kindred ", r.kindred);
         CHECK(pl->player.rank_bonus == rank);
@@ -1303,7 +1285,7 @@ TEST_CASE("ranks: reaching a rank gives the class its points and the guards anno
         CHECK(has(said, "You rose 4 levels!"));
         CHECK(has(said, ("You received " + std::to_string(r.hp * rank) + " hitpoints").c_str()));
         pl.check_new_level(); /* the same rank twice gives nothing more */
-        CHECK(joined(ear).empty());
+        CHECK(all_told(ear).empty());
     }
 }
 
@@ -1325,13 +1307,13 @@ TEST_CASE("ranks: one level at a time says so; an NPC or a kindred without a cla
     pl->player.rank_bonus = 2;
     pl->points_tot = Ranks::start[2]; /* rank 3: one above */
     pl.check_new_level();
-    CHECK(has(joined(ear), "You rose a level!"));
-    CHECK(has(joined(heard), "Hear ye, hear ye! Riser has attained the rank of"));
+    CHECK(has(all_told(ear), "You rose a level!"));
+    CHECK(has(all_told(heard), "Hear ye, hear ye! Riser has attained the rank of"));
 
     pl->kindred |= KIN_PURPLE; /* a purple player's rank is shouted by a priest */
     pl->player.rank_bonus = 2;
     pl.check_new_level();
-    CHECK(has(joined(heard), "Hear ye, hear ye! Riser has attained the rank of"));
+    CHECK(has(all_told(heard), "Hear ye, hear ye! Riser has attained the rank of"));
 
     Character nobody = make_player({.name = "Classless", .kindred = KIN_MALE, .x = ARENA_X, .y = ARENA_Y + 3});
 
@@ -1352,7 +1334,7 @@ TEST_CASE("ranks: one level at a time says so; an NPC or a kindred without a cla
     pl->player.rank_bonus = 0;
     pl->points_tot = Ranks::start[8];
     pl.check_new_level();
-    CHECK(has(joined(ear), "You rose"));
+    CHECK(has(all_told(ear), "You rose"));
 }
 
 TEST_CASE("a god's slap: five thousand off hit points, endurance and mana that have more than ten thousand")
@@ -1371,13 +1353,13 @@ TEST_CASE("a god's slap: five thousand off hit points, endurance and mana that h
     CHECK(victim->a_hp == 35000);
     CHECK(victim->a_end == 10000);
     CHECK(victim->a_mana == 5001);
-    CHECK(has(joined(gear), "Slapped "));
-    CHECK(has(joined(vear), "A god reaches down and slaps you in the face."));
+    CHECK(has(all_told(gear), "Slapped "));
+    CHECK(has(all_told(vear), "A god reaches down and slaps you in the face."));
 
     victim.slap(Character()); /* the punishment of a fake line: nobody is told */
     CHECK(victim->a_hp == 30000);
-    CHECK_FALSE(has(joined(gear), "Slapped "));
-    CHECK(has(joined(vear), "slaps you"));
+    CHECK_FALSE(has(all_told(gear), "Slapped "));
+    CHECK(has(all_told(vear), "slaps you"));
 }
 
 TEST_CASE("score: the experience a kill is worth grows with the square root of the victim's points")
@@ -1425,7 +1407,7 @@ TEST_CASE("may attack: purple players of near rank may fight each other, and not
     CHECK(p.a.may_attack(p.b, true));
     p.b->points_tot = Ranks::start[7 + 4]; /* four: too many, both ways */
     CHECK_FALSE(p.a.may_attack(p.b, true));
-    CHECK(has(joined(p.ear), "The rank difference is too large."));
+    CHECK(has(all_told(p.ear), "The rank difference is too large."));
     CHECK_FALSE(p.b.may_attack(p.a, false));
     CHECK(told(p.ear).empty()); /* asked without a message: none */
 }
@@ -1437,18 +1419,18 @@ TEST_CASE("may attack: a player who does not serve the Purple One may not attack
 
     p.a->kindred &= ~KIN_PURPLE;
     CHECK_FALSE(p.a.may_attack(p.b, true));
-    CHECK(has(joined(p.ear), "You're not a follower of the Purple One."));
+    CHECK(has(all_told(p.ear), "You're not a follower of the Purple One."));
     CHECK_FALSE(p.a.may_attack(p.b, false));
     CHECK(told(p.ear).empty());
 
     p.a->kindred |= KIN_PURPLE;
     p.b->kindred &= ~KIN_PURPLE;
     CHECK_FALSE(p.a.may_attack(p.b, true));
-    CHECK(has(joined(p.ear), "You can't attack Bob! He's not a follower of the Purple One."));
+    CHECK(has(all_told(p.ear), "You can't attack Bob! He's not a follower of the Purple One."));
     p.a->kindred &= ~KIN_FEMALE;
     p.b->kindred |= KIN_FEMALE;
     CHECK_FALSE(p.a.may_attack(p.b, true));
-    CHECK(has(joined(p.ear), "She's not a follower of the Purple One."));
+    CHECK(has(all_told(p.ear), "She's not a follower of the Purple One."));
     CHECK_FALSE(p.a.may_attack(p.b, false));
     CHECK(told(p.ear).empty());
 }
@@ -1473,11 +1455,11 @@ TEST_CASE("may attack: no fighting where it is forbidden, either one standing on
 
     Tile(ma)->flags |= MF_NOFIGHT;
     CHECK_FALSE(p.a.may_attack(p.b, true)); /* no fighting wins over the arena */
-    CHECK(has(joined(p.ear), "You can't attack anyone here!"));
+    CHECK(has(all_told(p.ear), "You can't attack anyone here!"));
     Tile(ma)->flags &= ~MF_NOFIGHT;
     Tile(mb)->flags |= MF_NOFIGHT; /* the victim's ground counts too */
     CHECK_FALSE(p.a.may_attack(p.b, true));
-    CHECK(has(joined(p.ear), "You can't attack anyone here!"));
+    CHECK(has(all_told(p.ear), "You can't attack anyone here!"));
     CHECK_FALSE(p.a.may_attack(p.b, false));
     CHECK(told(p.ear).empty());
 }
@@ -1533,13 +1515,13 @@ TEST_CASE("may attack: a ghost companion fights as its master, and a master gone
     CHECK(ghost.may_attack(ghost_b, false));
     p.a->kindred &= ~KIN_PURPLE;
     CHECK_FALSE(ghost.may_attack(p.b, true));
-    CHECK(has(joined(p.ear), "You're not a follower of the Purple One."));
+    CHECK(has(all_told(p.ear), "You're not a follower of the Purple One."));
     CHECK_FALSE(ghost.may_attack(ghost_b, false));
     p.a->kindred |= KIN_PURPLE;
     p.b->kindred &= ~KIN_PURPLE;
-    CHECK_FALSE(p.a.may_attack(ghost_b, true));                             /* a victim's ghost is its master */
-    CHECK(has(joined(p.ear), "You can't attack Bob! He's not a follower")); /* the master is named, not the ghost */
-    ghost_b->npc_state.master = 0;                                          /* no master: nothing to answer to */
+    CHECK_FALSE(p.a.may_attack(ghost_b, true));                               /* a victim's ghost is its master */
+    CHECK(has(all_told(p.ear), "You can't attack Bob! He's not a follower")); /* the master is named, not the ghost */
+    ghost_b->npc_state.master = 0;                                            /* no master: nothing to answer to */
     CHECK(p.a.may_attack(ghost_b, true));
     ghost->npc_state.master = 0;
     CHECK(ghost.may_attack(p.b, true));
@@ -1615,14 +1597,11 @@ TEST_CASE("a kill: the killer earns the victim's score, a fifth more for each of
     };
     /* 10000 points: score 21; each spell adds a fifth of what there is: 25, 30, 36 */
     const Row rows[] = {{0, false, 21}, {1, false, 25}, {2, false, 30}, {3, false, 36}, {3, true, 21}};
-    int n = 0;
-
     for (const Row &r : rows) {
         BlankWorld w;
         Pair p(false, true);
         Listener ear(MAXPLAYER - 1);
 
-        n++;
         ear.attach(p.cn.nr());
         p.cn->points_tot = p.cn->points = 20000;
         p.co->points_tot = 10000;
@@ -1640,9 +1619,8 @@ TEST_CASE("a kill: the killer earns the victim's score, a fifth more for each of
         p.co.hurt(p.cn, 4, 0); /* 1000 thousandths: not enough for blow experience, enough to kill */
         INFO("spells ", r.spells, " meditating ", r.medit);
         CHECK(p.cn->points_tot - before == gain);
-        CHECK(has(joined(ear), ("You get " + std::to_string(gain) + " experience points.").c_str()));
+        CHECK(has(all_told(ear), ("You get " + std::to_string(gain) + " experience points.").c_str()));
     }
-    (void)n;
 }
 
 TEST_CASE("a kill: no experience in the arena, for holy water, for a master, or when the victim was a player")
@@ -1702,7 +1680,7 @@ TEST_CASE("a killing blow on a lucky player: the gods may save him, halve his lu
     CHECK(pl->y == ARENA_Y);
     CHECK(pl->player.times_saved == 1);
     CHECK(pl->gold == 5); /* nothing was lost: he did not die */
-    CHECK(has(joined(ear), "A god reached down and saved you from the killing blow."));
+    CHECK(has(all_told(ear), "A god reached down and saved you from the killing blow."));
     CHECK_FALSE(pl.has(CF_BODY));
     CHECK(p.cn->points_tot == 1000); /* the killer earned nothing */
 }
@@ -1782,7 +1760,7 @@ TEST_CASE("a follower's kill: a shopkeeper's death by a player's follower angers
     CHECK(master->luck == 0);
     CHECK(master->player.shop_kills == 0);
     shop.die(pet);
-    CHECK(has(joined(ear), "turn your follower into a frog"));
+    CHECK(has(all_told(ear), "turn your follower into a frog"));
     CHECK(master->player.shop_kills == 1);
     CHECK(master->luck == -100);
 
@@ -1808,7 +1786,6 @@ TEST_CASE("a follower's kill: a shopkeeper's death by a player's follower angers
 TEST_CASE("surround hits: a fighter with the skill also strikes whoever stands beside it and fights it")
 {
     BlankWorld w;
-    srandom(4);
     Character a = make_npc({.name = "Surrounded", .skill = 60, .x = ARENA_X, .y = ARENA_Y});
     Character right = make_npc({.name = "Right", .skill = 10, .x = ARENA_X + 1, .y = ARENA_Y});
     Character left = make_npc({.name = "Left", .skill = 10, .x = ARENA_X - 1, .y = ARENA_Y});
@@ -1820,63 +1797,46 @@ TEST_CASE("surround hits: a fighter with the skill also strikes whoever stands b
     a->weapon = 20;
     a->skill[SK_SURROUND][ST_BARE] = 1;
     a->skill[SK_SURROUND][ST_TOTAL] = 200; /* beats the roll against anyone's fighting skill */
-    for (Character f : foes) {
-        f->attack_cn = a.nr();
-        f->a_hp = HUGE_HP;
-    }
-    int hurt_by_surround[4] = {};
+    a->dir = DX_RIGHT;
+    right->dir = DX_LEFT;
+    /* one blow at the one on the right that hits: the damage each of the four takes */
+    auto strike = [&](int surround) {
+        std::vector<int> taken;
 
-    for (int round = 0; round < 60; round++) {
         for (Character f : foes) {
             f->a_hp = HUGE_HP;
+            if (f->attack_cn != idle.nr()) {
+                f->attack_cn = a.nr();
+            }
         }
         a->attack_cn = right.nr();
-        a.attack(right, 1);
-        for (int n = 1; n < 4; n++) {
-            hurt_by_surround[n] += foes[n]->a_hp < HUGE_HP;
-        }
-    }
-    for (int n = 1; n < 4; n++) {
-        INFO("neighbour ", n);
-        CHECK(hurt_by_surround[n] > 0);
-    }
-
-    /* without the skill's use (surround 0), or without the skill, only the target is struck */
-    int hurt_without = 0;
-
-    for (int round = 0; round < 60; round++) {
+        next_roll(5);
+        a.attack(right, surround);
         for (Character f : foes) {
-            f->a_hp = HUGE_HP;
+            taken.push_back((HUGE_HP - f->a_hp) / 250);
         }
-        a.attack(right, 0);
-        for (int n = 1; n < 4; n++) {
-            hurt_without += foes[n]->a_hp < HUGE_HP;
-        }
-    }
-    CHECK(hurt_without == 0);
-    a->skill[SK_SURROUND][ST_BARE] = 0;
-    for (int round = 0; round < 60; round++) {
-        for (Character f : foes) {
-            f->a_hp = HUGE_HP;
-        }
-        a.attack(right, 1);
-        for (int n = 1; n < 4; n++) {
-            hurt_without += foes[n]->a_hp < HUGE_HP;
-        }
-    }
-    CHECK(hurt_without == 0);
+        return taken;
+    };
+    /* without the skill's use (surround 0) only the target is struck */
+    const std::vector<int> alone = strike(0);
+    const int plain = alone[0] - 20; /* fifty points better: 20 more for the one aimed at */
+
+    REQUIRE(plain > 0);
+    CHECK(alone == std::vector<int>{plain + 20, 0, 0, 0});
+
+    /* with it everyone beside takes three quarters, without the bonus; the target, beside him too, on top of his own
+       blow (a quirk) */
+    const int side = plain - plain / 4;
+
+    CHECK(strike(1) == std::vector<int>{plain + 20 + side, side, side, side});
+    a->skill[SK_SURROUND][ST_BARE] = 0; /* a bonus to the skill alone is not the skill */
+    CHECK(strike(1) == alone);
 
     /* a neighbour who fights somebody else is left alone; one who is too good for the skill too */
     a->skill[SK_SURROUND][ST_BARE] = 1;
     left->attack_cn = idle.nr();
-    int touched = 0;
-
-    for (int round = 0; round < 60; round++) {
-        left->a_hp = below->a_hp = HUGE_HP;
-        a.attack(right, 1);
-        touched += left->a_hp < HUGE_HP;
-    }
-    CHECK(touched == 0);
+    below->skill[SK_HAND][ST_TOTAL] = 219; /* 200 and at most 19 */
+    CHECK(strike(1) == std::vector<int>{plain + 20 + side, 0, 0, side});
 }
 
 TEST_CASE("a player's weapon wears when he hits, his armor when he is hit; an NPC's gear does not")
@@ -1935,7 +1895,7 @@ TEST_CASE("a labyrinth keeper's death: the designated killer finishes the part, 
     killer->player.gorge_solved = 1;
     killer->temple_x = killer->temple_y = 10;
     keeper.die(killer);
-    const std::string said = joined(ear);
+    const std::string said = all_told(ear);
 
     CHECK(has(said, "You have solved the 2nd part of the Labyrinth."));
     CHECK(killer->player.gorge_solved == 2);
@@ -1983,7 +1943,7 @@ TEST_CASE("a labyrinth keeper's death: a part solved before gives nothing again,
         killer->player.gorge_solved = 0;
         keeper.die(killer);
         INFO(r.name);
-        CHECK(has(joined(ear), (std::string("You have solved the ") + r.name).c_str()));
+        CHECK(has(all_told(ear), (std::string("You have solved the ") + r.name).c_str()));
         CHECK(killer->x == 512);
     }
 
@@ -2000,7 +1960,7 @@ TEST_CASE("a labyrinth keeper's death: a part solved before gives nothing again,
     killer->player.gorge_solved = 2;
     killer->points_tot = 0;
     keeper.die(killer);
-    CHECK_FALSE(has(joined(ear), "You have solved"));
+    CHECK_FALSE(has(all_told(ear), "You have solved"));
     CHECK(killer->points_tot == 0);
     CHECK(killer->x == 512); /* but he is sent out all the same */
 }
@@ -2022,7 +1982,7 @@ TEST_CASE(
     keeper->npc_state.lab_number = 1;
     keeper->npc_state.lab_exp = 100;
     keeper.die(other);
-    CHECK(has(joined(ear), "this killing does not count, as you're not the designated killer"));
+    CHECK(has(all_told(ear), "this killing does not count, as you're not the designated killer"));
     CHECK(other->x == ARENA_X + 3);
     CHECK(designated->player.gorge_solved == 0);
 
@@ -2036,7 +1996,7 @@ TEST_CASE(
     keeper2->npc_state.lab_number = 1;
     keeper2->npc_state.lab_exp = 100;
     keeper2.die(ghost);
-    CHECK(has(joined(chosen_ear), "Your Companion killed your enemy."));
+    CHECK(has(all_told(chosen_ear), "Your Companion killed your enemy."));
     CHECK(designated->player.gorge_solved == 1);
     CHECK(designated->x == 512);
     CHECK(std::abs(ghost->x - 512) <= 4); /* the ghost comes along */
@@ -2049,8 +2009,8 @@ TEST_CASE(
     ghost_of_other->npc_state.master = other.nr();
     keeper3->flags |= CF_LABKEEPER;
     keeper3->npc_state.lab_player = designated.nr();
-    keeper3.die(ghost_of_other);                                   /* somebody else's ghost does not count either */
-    CHECK(has(joined(ear), "not the designated killer") == false); /* ghosts cannot be told */
+    keeper3.die(ghost_of_other);                                     /* somebody else's ghost does not count either */
+    CHECK(has(all_told(ear), "not the designated killer") == false); /* ghosts cannot be told */
     CHECK(other->x == ARENA_X + 3);
 }
 
@@ -2152,7 +2112,7 @@ TEST_CASE("an NPC speaks its canned lines: the right one by kind, with the name 
         told(ear);
         npc.as_npc().say_text(r.code, victim);
         INFO("code ", r.code);
-        CHECK(has(joined(ear), r.text));
+        CHECK(has(all_told(ear), r.text));
     }
     told(ear);
     npc.as_npc().say_text(77, victim); /* no such line */
@@ -2173,7 +2133,7 @@ TEST_CASE("an NPC speaks its canned lines: the right one by kind, with the name 
     CHECK(told(ear).empty());
     npc->npc.talkative = -10;
     npc.as_npc().say_text(SAY_GREETING, victim);
-    CHECK(has(joined(ear), "hello Victim"));
+    CHECK(has(all_told(ear), "hello Victim"));
 }
 
 TEST_CASE("a god's slap: a stat at exactly ten thousand is left, one above loses five thousand, each on its own")
@@ -2245,29 +2205,22 @@ TEST_CASE("fleeing: every pursuer's perception counts, in any of the four places
     /* perception 100 each: stealth 200 against one is the cap of 18 (19 in 20), against two 15 (16 in 20) */
     a->skill[SK_PERCEPT][ST_TOTAL] = 100;
     b->skill[SK_PERCEPT][ST_TOTAL] = 100;
+    runner->skill[SK_STEALTH][ST_TOTAL] = 200;
     for (int pursuers = 1; pursuers <= 2; pursuers++) {
-        int escaped = 0;
-        const int tries = 2000;
-
-        srandom(5);
-        runner->skill[SK_STEALTH][ST_TOTAL] = 200;
-        for (int n = 0; n < tries; n++) {
+        INFO("pursuers ", pursuers);
+        for (int roll = 0; roll < 20; roll++) {
             runner->escape_timer = 0;
             runner->enemy[0] = 0;
-            runner->enemy[1] = 0;
+            runner->enemy[1] = pursuers == 2 ? b.nr() : 0;
             runner->enemy[2] = 0;
             runner->enemy[3] = a.nr();
-            a->current_enemy = runner.nr();
-            a->attack_cn = runner.nr();
-            if (pursuers == 2) {
-                runner->enemy[1] = b.nr();
-                b->current_enemy = runner.nr();
-                b->attack_cn = runner.nr();
+            for (Character pursuer : {a, b}) {
+                pursuer->current_enemy = runner.nr();
+                pursuer->attack_cn = runner.nr();
             }
-            escaped += runner.can_flee();
+            next_roll(roll);
+            CHECK((runner.can_flee() != 0) == (roll <= (pursuers == 1 ? 18 : 15)));
         }
-        INFO("pursuers ", pursuers);
-        CHECK(std::abs((double)escaped / tries - (pursuers == 1 ? 19.0 : 16.0) / 20.0) < 0.03);
     }
 }
 

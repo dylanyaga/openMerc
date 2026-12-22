@@ -35,21 +35,6 @@
 
 namespace {
 
-std::string all_told(Listener &l)
-{
-    std::string all;
-
-    for (const std::string &line : told(l)) {
-        all += line;
-    }
-    return all;
-}
-
-bool has(const std::string &text, const char *part)
-{
-    return text.find(part) != std::string::npos;
-}
-
 struct Seeker {
     Listener ear{MAXPLAYER - 1};
     Character c;
@@ -424,7 +409,11 @@ TEST_CASE("pentagram guards: a guard of its own that is in none of the slots is 
     kept->npc_state.spawned_by = p.nr();
     lost->npc_state.spawned_by = p.nr();
     p->data[1] = (unsigned)kept.nr();
-    report_lost_guards(p.nr()); /* only logs: it must not change either */
+    const std::string log = logged([&] { report_lost_guards(p.nr()); });
+
+    CHECK(has(log, "lost guard: Lost (" + num(lost)));
+    CHECK_FALSE(has(log, "lost guard: Kept"));
+    /* it only logs: neither is changed */
     CHECK(kept->used == USE_ACTIVE);
     CHECK(lost->used == USE_ACTIVE);
 }

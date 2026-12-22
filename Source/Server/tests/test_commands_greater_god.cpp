@@ -26,15 +26,6 @@
 #include "fixture.h"
 #include "command_speaker.h"
 
-namespace {
-
-std::string num(Character c)
-{
-    return std::to_string(c.nr());
-}
-
-} // namespace
-
 TEST_CASE("greater god commands: a god who is no greater god does not know them")
 {
     BlankWorld w;
@@ -110,6 +101,15 @@ TEST_CASE("#steal: moves an item from a player's backpack, worn items or depot i
     CHECK(pat->item[2] == 0u);
     CHECK(has(gg.say("steal " + num(pat) + " " + std::to_string(sword.nr())), "You stole"));
     CHECK(pat->worn[0] == 0u);
+    Item stored = make_item({.name = "ring", .x = ARENA_X + 10, .y = ARENA_Y});
+
+    pat->depot[4] = (unsigned)stored.nr();
+    CHECK(has(gg.say("steal " + num(pat) + " " + std::to_string(stored.nr())), "You stole"));
+    CHECK(pat->depot[4] == 0u);
+    for (Item it : {bag, sword, stored}) {
+        CHECK(it->carried == (unsigned)gg.c.nr());
+    }
+
     bool has_gem = false;
 
     for (auto [slot, it] : gg.c.inventory()) {

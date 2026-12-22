@@ -28,15 +28,6 @@
 #include "fixture.h"
 #include "command_speaker.h"
 
-namespace {
-
-std::string num(Character c)
-{
-    return std::to_string(c.nr());
-}
-
-} // namespace
-
 TEST_CASE(
         "#addban, #listban and #delban: an imp bans the networks a player logged in from, and lifts the ban by number")
 {

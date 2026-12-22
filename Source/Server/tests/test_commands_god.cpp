@@ -25,16 +25,12 @@
 #include "app/game.h"
 #include "core/helper.h"
 #include "game/commands/chat_command.h"
+#include "game/items/item_data.h"
 
 #include "fixture.h"
 #include "command_speaker.h"
 
 namespace {
-
-std::string num(Character c)
-{
-    return std::to_string(c.nr());
-}
 
 constexpr int GEM = 100; /* a template number of the test's own */
 
@@ -61,6 +57,7 @@ TEST_CASE("#black, #golden, #god, #imp, #safe, #immortal: a god toggles each fla
     CHECK(has(god.say("black " + num(pat)), "Set black list on Pat to on."));
     CHECK(pat.has(CF_BLACK));
     CHECK(has(god.say("black " + num(pat)), "Set black list on Pat to off."));
+    CHECK_FALSE(pat.has(CF_BLACK));
     CHECK(has(god.say("golden " + num(pat)), "Set golden list on Pat to on."));
     CHECK(pat.has(CF_GOLDEN));
     CHECK(has(god.say("god " + num(pat)), "Set god on Pat to on."));
@@ -243,6 +240,13 @@ TEST_CASE("#send: moves a character to another character, or to coordinates")
     CHECK(pat->x == x);
     CHECK(pat->y == ARENA_Y);
     CHECK(has(god.say("send " + num(pat) + " 5000 5000"), "Bad coordinates(5000 5000)"));
+
+    Character bob = make_player({.name = "Bob", .x = ARENA_X, .y = ARENA_Y + 20});
+
+    god.say("send " + num(pat) + " " + num(bob));
+    CHECK(abs(pat->x - bob->x) <= 1);
+    CHECK(abs(pat->y - bob->y) <= 1);
+    CHECK(god.c->x == ARENA_X);
 }
 
 TEST_CASE("#soulstone: makes a soulstone holding experience, with its rank, into the backpack")
@@ -259,6 +263,9 @@ TEST_CASE("#soulstone: makes a soulstone holding experience, with its rank, into
     CHECK(std::string(it->description)
                   .find("Level " + std::to_string(Ranks::rank_of(1000)) + " soulstone, holding 1000 exp.") == 0u);
     CHECK(it->driver == IDR_SOULSTONE);
+    CHECK(it->temp == 0); /* no longer the template's: it is not made anew */
+    CHECK(SoulstoneData(it).exp() == 1000);
+    CHECK(SoulstoneData(it).rank() == (unsigned)Ranks::rank_of(1000));
 }
 
 TEST_CASE("#summon: brings a character, or the n-th of a name and rank, in front of the god")

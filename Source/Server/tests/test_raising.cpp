@@ -13,7 +13,7 @@
 
 /*
  * What a character's points buy (game/characters/stat.cpp,
- * core/raise_cost.h): the cost of one more in a value, when raising and
+ * Common/raise_cost.h): the cost of one more in a value, when raising and
  * lowering is possible and what it does; and how immunity weakens a spell.
  * What the client may ask to raise is in test_client_commands.cpp, the
  * ranks are in test_admin.cpp.
@@ -25,7 +25,7 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "game/skills/spell_steps.h"
 
 #include "fixture.h"

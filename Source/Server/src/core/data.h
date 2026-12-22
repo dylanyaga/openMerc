@@ -91,9 +91,7 @@ struct global {
 /*******/
 
 // 32 bits for flag (static)
-#define X(name, bit, meaning) constexpr unsigned long long MF_##name = 1ull << (bit);
-MAP_FLAG_LIST(X)
-#undef X
+/* MF_*: Common/flags.h */
 
 /* CS, 991204: NOFIGHT */
 
@@ -214,8 +212,6 @@ CHAR_FLAG_LIST(X)
 #include "core/char_layout.h"
 #include "core/itemdrivers.h"
 #include "core/effects.h"
-
-#define RANKS 24
 
 /* level differences permitted for attack / group */
 #define ATTACK_RANGE 3

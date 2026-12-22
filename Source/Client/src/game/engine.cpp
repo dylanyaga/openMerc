@@ -20,6 +20,7 @@
 #include "platform/platform.h"
 #include "gfx/render.h"
 #include "core/common.h"
+#include "Common/raise_cost.h"
 #include "core/client.h"
 #include "game/layout.h"
 #include "game/purse.h"
@@ -32,8 +33,6 @@
 #include "platform/sound.h"
 
 void do_msg(void);
-
-const char *const at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 
 const SkillRow &sorted_skill(int pos)
 {
@@ -84,150 +83,39 @@ void sort_skills(void)
 
 // ************* CHARACTER ****************
 
-const char *const rank[24] = {"Private",
-                              "Private First Class",
-                              "Lance Corporal",
-                              "Corporal",
-                              "Sergeant",
-                              "Staff Sergeant",
-                              "Master Sergeant",
-                              "First Sergeant",
-                              "Sergeant Major",
-                              "Second Lieutenant",
-                              "First Lieutenant",
-                              "Captain",
-                              "Major",
-                              "Lieutenant Colonel",
-                              "Colonel",
-                              "Brigadier General",
-                              "Major General",
-                              "Lieutenant General",
-                              "General",
-                              "Field Marshal",
-                              "Knight of openMerc",
-                              "Baron of openMerc",
-                              "Earl of openMerc",
-                              "Warlord of openMerc"};
-
-int points2rank(int v)
-{
-    if (v < 50) {
-        return 0;
-    }
-    if (v < 850) {
-        return 1;
-    }
-    if (v < 4900) {
-        return 2;
-    }
-    if (v < 17700) {
-        return 3;
-    }
-    if (v < 48950) {
-        return 4;
-    }
-    if (v < 113750) {
-        return 5;
-    }
-    if (v < 233800) {
-        return 6;
-    }
-    if (v < 438600) {
-        return 7;
-    }
-    if (v < 766650) {
-        return 8;
-    }
-    if (v < 1266650) {
-        return 9;
-    }
-    if (v < 1998700) {
-        return 10;
-    }
-    if (v < 3035500) {
-        return 11;
-    }
-    if (v < 4463550) {
-        return 12;
-    }
-    if (v < 6384350) {
-        return 13;
-    }
-    if (v < 8915600) {
-        return 14;
-    }
-    if (v < 12192400) {
-        return 15;
-    }
-    if (v < 16368450) {
-        return 16;
-    }
-    if (v < 21617250) {
-        return 17;
-    }
-    if (v < 28133300) {
-        return 18;
-    }
-    if (v < 36133300) {
-        return 19;
-    }
-
-    if (v < 49014500) {
-        return 20;
-    }
-    if (v < 63000600) {
-        return 21;
-    }
-    if (v < 80977100) {
-        return 22;
-    }
-
-    return 23;
-}
-
 int attrib_needed(int n, int v)
 {
-    if (v >= client().world.pl.attrib[n][ST_MAX]) {
-        return HIGH_VAL;
-    }
+    const int *stat = client().world.pl.attrib[n];
 
-    return v * v * v * client().world.pl.attrib[n][ST_DIFFICULTY] / 20;
+    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::attrib(v, stat[ST_DIFFICULTY]);
 }
 
 int hp_needed(int v)
 {
-    if (v >= client().world.pl.hp[ST_MAX]) {
-        return HIGH_VAL;
-    }
+    const int *stat = client().world.pl.hp;
 
-    return v * client().world.pl.hp[ST_DIFFICULTY];
+    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::hp(v, stat[ST_DIFFICULTY]);
 }
 
 int end_needed(int v)
 {
-    if (v >= client().world.pl.end[ST_MAX]) {
-        return HIGH_VAL;
-    }
+    const int *stat = client().world.pl.end;
 
-    return v * client().world.pl.end[ST_DIFFICULTY] / 2;
+    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::end(v, stat[ST_DIFFICULTY]);
 }
 
 int mana_needed(int v)
 {
-    if (v >= client().world.pl.mana[ST_MAX]) {
-        return HIGH_VAL;
-    }
+    const int *stat = client().world.pl.mana;
 
-    return v * client().world.pl.mana[ST_DIFFICULTY];
+    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::mana(v, stat[ST_DIFFICULTY]);
 }
 
 int skill_needed(int n, int v)
 {
-    if (v >= client().world.pl.skill[n][ST_MAX]) {
-        return HIGH_VAL;
-    }
+    const int *stat = client().world.pl.skill[n];
 
-    return max(v, v * v * v * client().world.pl.skill[n][ST_DIFFICULTY] / 40);
+    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::skill(v, stat[ST_DIFFICULTY]);
 }
 
 // ************* MAP **********************

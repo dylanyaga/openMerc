@@ -27,6 +27,7 @@
 #include <string>
 #include <vector>
 
+#include "Common/challenge.h"
 #include "core/server.h"
 #include "core/helper.h"
 #include "core/numbers.h"

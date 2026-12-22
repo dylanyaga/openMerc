@@ -34,6 +34,7 @@
  */
 #include "fuzz_world.h"
 
+#include "Common/challenge.h"
 #include "Common/envelope.h"
 #include "game/session/login_flow.h"
 #include "Common/legacy_codes.h"

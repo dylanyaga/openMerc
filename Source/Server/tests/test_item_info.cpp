@@ -218,7 +218,7 @@ TEST_CASE("item info: a requirement is unmet exactly when swap_worn refuses it")
         c.worn[WN_RHAND] = 0;
         Character(me).hand().hold(sword);
         ItemInfoData d = describe_item(Character(me), sword);
-        const ItemInfoRow *r = row(d, at_name[AT_STREN]);
+        const ItemInfoRow *r = row(d, attrib_name[AT_STREN]);
         REQUIRE(r);
         CHECK(r->required == need);
         CHECK(r->unmet == (need > base));

@@ -432,7 +432,7 @@ std::string schema(const EditKind &k)
         }
         /* labels */
         if (name == "attrib") {
-            e += ",\"row_labels\":" + strings(label_attrib, MAXATTRIB) +
+            e += ",\"row_labels\":" + strings(attrib_name, MAXATTRIB) +
                  ",\"col_labels\":" + (ch ? strings(char_cols, 6) : strings(item_cols, 3));
         } else if (name == "skill") {
             e += ",\"row_labels\":" + skill_names() +

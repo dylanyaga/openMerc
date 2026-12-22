@@ -84,7 +84,7 @@ int _mouse_statbox(int x, int y, int state)
     {
         if (state == MS_RB_UP) {
             if (n < 5) {
-                xlog(1, "Raise %s.", at_name[n]);
+                xlog(1, "Raise %s.", attrib_name[n]);
             } else if (n == 5) {
                 xlog(1, "Raise Hitpoints.");
             } else if (n == 6) {
@@ -153,7 +153,7 @@ int _mouse_statbox(int x, int y, int state)
     {
         if (state == MS_RB_UP) {
             if (n < 5) {
-                xlog(1, "Lower %s.", at_name[n]);
+                xlog(1, "Lower %s.", attrib_name[n]);
             } else if (n == 5) {
                 xlog(1, "Lower Hitpoints.");
             } else if (n == 6) {

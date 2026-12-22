@@ -12,9 +12,8 @@
  **************************************************************************/
 
 /*
- * Ranks: the 24 military ranks (RANKS, data.h; names in rank_name[])
- * that a character's total experience (points_tot) earns, and how
- * experience is scaled between characters of different rank.
+ * How experience is scaled between characters of different rank (the ranks
+ * themselves are in Common/ranks.h).
  *
  * For one character: Character::rank(), rank_diff(), in_attack_range(),
  * in_group_range(), scale_exp() (core/entity/character.h).
@@ -22,41 +21,9 @@
 #ifndef OPENMERC_RANKS_H
 #define OPENMERC_RANKS_H
 
-#include "core/gendefs.h"
-#include "core/data.h"
+#include "Common/ranks.h"
 
 namespace Ranks {
-
-/* the points each rank starts at: rank r+1 from start[r] on (rank 0
-   below 50); RANKS-1 (23) is the highest */
-inline constexpr int start[RANKS - 1] = {50,       850,      4900,     17700,    48950,    113750,   233800,  438600,
-                                         766650,   1266650,  1998700,  3035500,  4463550,  6384350,  8915600, 12192400,
-                                         16368450, 21617250, 28133300, 36133300, 49014500, 63000600, 80977100};
-
-/* the rank <points> earn (was points2rank) */
-constexpr int rank_of(int points)
-{
-    for (int r = 0; r < RANKS - 1; r++) {
-        if (points < start[r]) {
-            return r;
-        }
-    }
-    return RANKS - 1;
-}
-
-/* experience until the next rank (the smallest number of points that
-   reaches it); 0 at the highest rank (was points_tolevel). (The original
-   searched for it with a binary search that was off by up to 2 and gave 0
-   at 0 points.) */
-constexpr int to_next(int points)
-{
-    int r = rank_of(points);
-
-    if (r >= RANKS - 1) {
-        return 0;
-    }
-    return start[r] - points;
-}
 
 /* the factor for experience earned from someone <diff> ranks above
    (negative: below), from diff -24 to +24 */

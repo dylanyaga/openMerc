@@ -22,7 +22,7 @@
 #include <string.h>
 #include "game/items/item_data.h"
 #include "core/helper.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "app/game_log.h"
 #include "game/effects/effect_kind.h"
 

@@ -22,6 +22,7 @@
 #include <ctype.h>
 #include <zlib.h>
 #include "Common/envelope.h"
+#include "Common/speed_table.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
 #include "app/setup_screen.h"
@@ -242,7 +243,7 @@ static int sv_message(unsigned char *buf)
                 m.ch_nr = (unsigned short)t.who.cn;
                 m.ch_id = (unsigned short)t.who.id;
                 m.ch_speed = (unsigned char)t.who.speed;
-                if (m.ch_speed > 19) { /* engine.cpp's speedtab has 20 rows (the server sends 0..19) */
+                if (m.ch_speed >= SPEEDS) { /* the server sends 0..19 */
                     m.ch_speed = 0;
                 }
             }

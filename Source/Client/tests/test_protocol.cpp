@@ -28,6 +28,7 @@
 #include "core/compat.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "Common/challenge.h"
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "platform/socket.h"
@@ -41,7 +42,6 @@
 #include "Common/legacy_codes.h"
 
 int sv_cmd(unsigned char *buf);
-unsigned int xcrypt(unsigned int val);
 
 /* the client's state protocol.cpp reads and writes (engine.cpp, input.cpp, main.cpp) */
 
@@ -1059,9 +1059,9 @@ TEST_CASE("protocol: a tile number at the end of the map is refused")
     client().world.map = nullptr;
 }
 
-TEST_CASE("protocol: the login result's tick cycle stays inside speedtab's 20 columns")
+TEST_CASE("protocol: the login result's tick cycle stays inside the speed table's 20 ticks")
 {
-    /* ctick indexes speedtab[speed][ctick]; the server counts 0..19; the first tick frame steps it on */
+    /* ctick is the speed table's tick; the server counts 0..19; the first tick frame steps it on */
     TempDir t;
     TestSystem sys;
     const int cases[][2] = {{0, 19}, {1, 0}, {19, 18}, {20, 19}, {255, 19}};

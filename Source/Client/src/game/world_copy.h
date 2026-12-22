@@ -68,7 +68,7 @@ struct WorldCopy {
     int lookat = 0;  /* the last name asked for */
 
     int ticker = 0; /* ticks applied (engine_tick): animations, the tick reply */
-    int ctick = 0;  /* the server's tick within its second, 0..19 (speedtab's column) */
+    int ctick = 0;  /* the server's tick within its second, 0..19 (the speed table's tick) */
     int load = 0;   /* the server's load in percent (the Status message) */
 
     /* the map seen so far, for the minimap (engine.cpp eng_display) */

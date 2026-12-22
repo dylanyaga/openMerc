@@ -21,6 +21,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#include "Common/challenge.h"
 #include "core/server.h"
 #include "net/connection.h"
 #include "app/game.h"

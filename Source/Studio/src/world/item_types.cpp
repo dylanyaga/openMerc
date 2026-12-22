@@ -14,6 +14,7 @@
 #include "world/item_types.h"
 
 #include <algorithm>
+#include "Common/character_codes.h"
 #include "Common/flags.h"
 #include "world/item_draft.h"
 #include "world/item_family.h"
@@ -27,7 +28,6 @@ namespace {
 ITEM_FLAG_LIST(ITEM_FLAG_BIT)
 #undef ITEM_FLAG_BIT
 
-constexpr int PL_WEAPON = 256; /* Server/src/core/gendefs.h: the weapon hand */
 constexpr int IDR_DOOR = 2, IDR_SKILLSCROLL = 8, IDR_ATTRIBSCROLL = 10, IDR_HPSCROLL = 11, IDR_MANASCROLL = 13,
               IDR_LOCKEDDOOR = 20;
 constexpr int DOOR_KEY_SPECIAL = 65500; /* this and above: no key opens it */

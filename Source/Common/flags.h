@@ -131,3 +131,8 @@ constexpr unsigned long long MAP_FLAGS_NAMED = 0ull MAP_FLAG_LIST(FLAG_LIST_BIT)
 constexpr unsigned long long ITEM_FLAGS_NAMED = 0ull ITEM_FLAG_LIST(FLAG_LIST_BIT);
 constexpr unsigned long long CHAR_FLAGS_NAMED = 0ull CHAR_FLAG_LIST(FLAG_LIST_BIT);
 #undef FLAG_LIST_BIT
+
+/* the map's flags as the server and the client test them: MF_MOVEBLOCK ... */
+#define MAP_FLAG_CONSTANT(name, bit, meaning) constexpr unsigned long long MF_##name = 1ull << (bit);
+MAP_FLAG_LIST(MAP_FLAG_CONSTANT)
+#undef MAP_FLAG_CONSTANT

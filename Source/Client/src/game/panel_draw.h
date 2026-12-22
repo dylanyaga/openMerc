@@ -13,7 +13,7 @@
 
 /*
  * What the panels' drawing files share: a position inside a panel's
- * rectangle, and the engine's name and rank helpers.
+ * rectangle, and the engine's name helper.
  */
 #ifndef OPENMERC_PANEL_DRAW_H
 #define OPENMERC_PANEL_DRAW_H
@@ -26,8 +26,6 @@
 #define MAXTS 20 /* the load percentage sits this far below the info panel's top */
 
 const char *lookup(int nr, unsigned short id); /* the name of character nr (engine.cpp) */
-int points2rank(int v);
-extern const char *const rank[24]; /* rank names */
 
 extern const Panel stats_panel, inventory_panel, hotkeys_panel, menu_panel, info_panel, load_panel, vitals_panel,
         log_panel, shop_panel, character_panel, minimap_panel;

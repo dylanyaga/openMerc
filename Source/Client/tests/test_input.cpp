@@ -30,7 +30,6 @@
 #include "game/world_copy.h"
 
 /* what input.cpp uses from engine.cpp, and what the rest of the client does for it */
-const char *const at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 static SkillRow test_skill = {7, 'C', "name", "desc", {0, 1, 2}};
 const SkillRow &sorted_skill(int)
 {
@@ -55,12 +54,6 @@ int mana_needed(int v)
 int skill_needed(int n, int v)
 {
     return 500 + n + v;
-}
-extern const char *const rank[24];
-const char *const rank[24] = {};
-int points2rank(int)
-{
-    return 0;
 }
 const char *lookup(int, unsigned short)
 {

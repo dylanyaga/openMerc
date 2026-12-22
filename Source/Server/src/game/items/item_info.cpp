@@ -65,7 +65,7 @@ int stat_value(Item it, int s, int part)
 const char *stat_label(int s)
 {
     if (s < S_HP) {
-        return at_name[s - S_ATTRIB];
+        return attrib_name[s - S_ATTRIB];
     }
     switch (s) {
     case S_HP:

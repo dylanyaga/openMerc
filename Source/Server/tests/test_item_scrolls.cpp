@@ -23,7 +23,7 @@
 #include "core/server.h"
 #include "app/game.h"
 #include "core/helper.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/item_kind.h"
 #include "game/items/kinds/kinds.h"

@@ -16,12 +16,10 @@
  * from its current value v and its difficulty (the [3] entry of an
  * attribute, hitpoints, endurance, mana or skill: 1 = easy .. 4 = hard).
  * Character::raise_* and lower_* (game/characters/stats.cpp) pay or take back these;
- * the item and NPC code adds them up to rate characters.
+ * the item and NPC code adds them up to rate characters; the client shows them.
  */
-#ifndef OPENMERC_RAISE_COST_H
-#define OPENMERC_RAISE_COST_H
-
-#include "core/gendefs.h"
+#ifndef OPENMERC_COMMON_RAISE_COST_H
+#define OPENMERC_COMMON_RAISE_COST_H
 
 namespace RaiseCost {
 
@@ -47,7 +45,9 @@ constexpr int mana(int v, int diff)
 
 constexpr int skill(int v, int diff)
 {
-    return max(v, v * v * v * diff / 40);
+    const int cost = v * v * v * diff / 40;
+
+    return cost > v ? cost : v;
 }
 
 } // namespace RaiseCost

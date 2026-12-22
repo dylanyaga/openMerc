@@ -72,6 +72,7 @@
 #include "core/world.h"
 #include "app/game_log.h"
 #include "app/serve.h"
+#include "Common/challenge.h"
 #include "Common/envelope.h"
 
 namespace {

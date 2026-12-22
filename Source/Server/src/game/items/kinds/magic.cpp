@@ -23,7 +23,7 @@
 #include "game/skills/spell.h"
 #include "game/items/item_data.h"
 #include "game/skills/ability.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "app/game_log.h"
 #include "game/skills/skill_driver.h"
 #include "game/characters/stat.h"
@@ -102,11 +102,11 @@ static bool attrib_scroll_raise(Character c, Item it)
 
     v = c->attrib[nr][ST_BARE];
     if (v >= c->attrib[nr][ST_MAX]) {
-        c.log(0, "You cannot raise %s any higher.\n", at_name[nr]);
+        c.log(0, "You cannot raise %s any higher.\n", attrib_name[nr]);
         return false;
     }
-    c.log(1, "Raised %s by one.\n", at_name[nr]);
-    chlog(c.nr(), "Used scroll to raise %s by one", at_name[nr]);
+    c.log(1, "Raised %s by one.\n", attrib_name[nr]);
+    chlog(c.nr(), "Used scroll to raise %s by one", attrib_name[nr]);
 
     pts = RaiseCost::attrib(v, c->attrib[nr][ST_DIFFICULTY]);
     c->points_tot += pts;

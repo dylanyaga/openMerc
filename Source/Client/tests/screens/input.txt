@@ -607,7 +607,6 @@
 94 mouse @world 432 -24 move
 94 tile-set 100 0 0 0 16360 19
 94 mouse @world 400 -40 move
-95  mouse @screen 11 14 move
 95 tile-restore
 95 mouse @world 400 -40 move
 95 tile-set c00200 77 91 5072 0
@@ -1059,20 +1058,6 @@
 
 # right clicks that answer in the log: every coin button, a skill name, a
 # speed button and a user button of each row
-320 mouse @screen 13 14 rdown
-321 mouse @screen 13 14 rup
-324 mouse @screen 41 14 rdown
-325 mouse @screen 41 14 rup
-328 mouse @screen 69 14 rdown
-329 mouse @screen 69 14 rup
-332 mouse @screen 13 42 rdown
-333 mouse @screen 13 42 rup
-336 mouse @screen 41 42 rdown
-337 mouse @screen 41 42 rup
-340 mouse @screen 69 42 rdown
-341 mouse @screen 69 42 rup
-344 mouse @screen 13 69 rdown
-345 mouse @screen 13 69 rup
 348 mouse @stats 50 120 rdown
 349 mouse @stats 50 120 rup
 352 mouse @stats 50 190 rdown
@@ -1760,30 +1745,6 @@
 389 mouse @worn 227 194 move
 389 mouse @worn 227 194 lup
 389 mouse @worn 227 194 rup
-389 mouse @screen 13 13 move
-389 mouse @screen 13 13 lup
-389 mouse @screen 13 13 rup
-389 mouse @screen 41 13 move
-389 mouse @screen 41 13 lup
-389 mouse @screen 41 13 rup
-389 mouse @screen 69 13 move
-389 mouse @screen 69 13 lup
-389 mouse @screen 69 13 rup
-389 mouse @screen 13 42 move
-389 mouse @screen 13 42 lup
-389 mouse @screen 13 42 rup
-389 mouse @screen 41 42 move
-389 mouse @screen 41 42 lup
-389 mouse @screen 41 42 rup
-389 mouse @screen 69 42 move
-389 mouse @screen 69 42 lup
-389 mouse @screen 69 42 rup
-389 mouse @screen 13 69 move
-389 mouse @screen 13 69 lup
-389 mouse @screen 13 69 rup
-389 mouse @screen 13 90 move
-389 mouse @screen 13 90 lup
-389 mouse @screen 13 90 rup
 389  mouse @menu 20 8 lup
 # no key, carrying an item
 390 packet 19dc0500000000000000000000000000
@@ -1931,30 +1892,6 @@
 390 mouse @worn 227 194 move
 390 mouse @worn 227 194 lup
 390 mouse @worn 227 194 rup
-390 mouse @screen 13 13 move
-390 mouse @screen 13 13 lup
-390 mouse @screen 13 13 rup
-390 mouse @screen 41 13 move
-390 mouse @screen 41 13 lup
-390 mouse @screen 41 13 rup
-390 mouse @screen 69 13 move
-390 mouse @screen 69 13 lup
-390 mouse @screen 69 13 rup
-390 mouse @screen 13 42 move
-390 mouse @screen 13 42 lup
-390 mouse @screen 13 42 rup
-390 mouse @screen 41 42 move
-390 mouse @screen 41 42 lup
-390 mouse @screen 41 42 rup
-390 mouse @screen 69 42 move
-390 mouse @screen 69 42 lup
-390 mouse @screen 69 42 rup
-390 mouse @screen 13 69 move
-390 mouse @screen 13 69 lup
-390 mouse @screen 13 69 rup
-390 mouse @screen 13 90 move
-390 mouse @screen 13 90 lup
-390 mouse @screen 13 90 rup
 390 packet 19000000000000000000000000000000
 # shift
 391 hold 16
@@ -2102,30 +2039,6 @@
 391 mouse @worn 227 194 move
 391 mouse @worn 227 194 lup
 391 mouse @worn 227 194 rup
-391 mouse @screen 13 13 move
-391 mouse @screen 13 13 lup
-391 mouse @screen 13 13 rup
-391 mouse @screen 41 13 move
-391 mouse @screen 41 13 lup
-391 mouse @screen 41 13 rup
-391 mouse @screen 69 13 move
-391 mouse @screen 69 13 lup
-391 mouse @screen 69 13 rup
-391 mouse @screen 13 42 move
-391 mouse @screen 13 42 lup
-391 mouse @screen 13 42 rup
-391 mouse @screen 41 42 move
-391 mouse @screen 41 42 lup
-391 mouse @screen 41 42 rup
-391 mouse @screen 69 42 move
-391 mouse @screen 69 42 lup
-391 mouse @screen 69 42 rup
-391 mouse @screen 13 69 move
-391 mouse @screen 13 69 lup
-391 mouse @screen 13 69 rup
-391 mouse @screen 13 90 move
-391 mouse @screen 13 90 lup
-391 mouse @screen 13 90 rup
 391 release 16
 # shift, carrying an item
 392 packet 19dc0500000000000000000000000000
@@ -2274,30 +2187,6 @@
 392 mouse @worn 227 194 move
 392 mouse @worn 227 194 lup
 392 mouse @worn 227 194 rup
-392 mouse @screen 13 13 move
-392 mouse @screen 13 13 lup
-392 mouse @screen 13 13 rup
-392 mouse @screen 41 13 move
-392 mouse @screen 41 13 lup
-392 mouse @screen 41 13 rup
-392 mouse @screen 69 13 move
-392 mouse @screen 69 13 lup
-392 mouse @screen 69 13 rup
-392 mouse @screen 13 42 move
-392 mouse @screen 13 42 lup
-392 mouse @screen 13 42 rup
-392 mouse @screen 41 42 move
-392 mouse @screen 41 42 lup
-392 mouse @screen 41 42 rup
-392 mouse @screen 69 42 move
-392 mouse @screen 69 42 lup
-392 mouse @screen 69 42 rup
-392 mouse @screen 13 69 move
-392 mouse @screen 13 69 lup
-392 mouse @screen 13 69 rup
-392 mouse @screen 13 90 move
-392 mouse @screen 13 90 lup
-392 mouse @screen 13 90 rup
 392 release 16
 392 packet 19000000000000000000000000000000
 # ctrl
@@ -2446,30 +2335,6 @@
 393 mouse @worn 227 194 move
 393 mouse @worn 227 194 lup
 393 mouse @worn 227 194 rup
-393 mouse @screen 13 13 move
-393 mouse @screen 13 13 lup
-393 mouse @screen 13 13 rup
-393 mouse @screen 41 13 move
-393 mouse @screen 41 13 lup
-393 mouse @screen 41 13 rup
-393 mouse @screen 69 13 move
-393 mouse @screen 69 13 lup
-393 mouse @screen 69 13 rup
-393 mouse @screen 13 42 move
-393 mouse @screen 13 42 lup
-393 mouse @screen 13 42 rup
-393 mouse @screen 41 42 move
-393 mouse @screen 41 42 lup
-393 mouse @screen 41 42 rup
-393 mouse @screen 69 42 move
-393 mouse @screen 69 42 lup
-393 mouse @screen 69 42 rup
-393 mouse @screen 13 69 move
-393 mouse @screen 13 69 lup
-393 mouse @screen 13 69 rup
-393 mouse @screen 13 90 move
-393 mouse @screen 13 90 lup
-393 mouse @screen 13 90 rup
 393 release 17
 # ctrl, carrying an item
 394 packet 19dc0500000000000000000000000000
@@ -2618,30 +2483,6 @@
 394 mouse @worn 227 194 move
 394 mouse @worn 227 194 lup
 394 mouse @worn 227 194 rup
-394 mouse @screen 13 13 move
-394 mouse @screen 13 13 lup
-394 mouse @screen 13 13 rup
-394 mouse @screen 41 13 move
-394 mouse @screen 41 13 lup
-394 mouse @screen 41 13 rup
-394 mouse @screen 69 13 move
-394 mouse @screen 69 13 lup
-394 mouse @screen 69 13 rup
-394 mouse @screen 13 42 move
-394 mouse @screen 13 42 lup
-394 mouse @screen 13 42 rup
-394 mouse @screen 41 42 move
-394 mouse @screen 41 42 lup
-394 mouse @screen 41 42 rup
-394 mouse @screen 69 42 move
-394 mouse @screen 69 42 lup
-394 mouse @screen 69 42 rup
-394 mouse @screen 13 69 move
-394 mouse @screen 13 69 lup
-394 mouse @screen 13 69 rup
-394 mouse @screen 13 90 move
-394 mouse @screen 13 90 lup
-394 mouse @screen 13 90 rup
 394 release 17
 394 packet 19000000000000000000000000000000
 394  mouse @menu 20 8 move

@@ -14,6 +14,7 @@
 #ifndef OPENMERC_GENDEFS_H
 #define OPENMERC_GENDEFS_H
 
+#include "Common/character_codes.h"
 #include "Common/sizes.h" // the character arrays shared with the client: MAXSKILL, MAXINV, ...
 
 /* min/max of two numbers. Functions, not macros (macros named min and max
@@ -34,8 +35,7 @@ template <typename A, typename B> constexpr auto min(A a, B b)
 #define VERSION    0x021000
 #define MINVERSION 0x021000
 
-#define TICKS 18
-#define TICK  (1000000 / TICKS)
+#define TICK (1000000 / TICKS)
 
 /* durations in ticks */
 constexpr int seconds(int n)
@@ -86,56 +86,6 @@ constexpr int from_milli(int milli)
 #define CNTSAY (TICKS)
 #define MAXSAY (TICKS * 7)
 
-// wear positions
-#define WN_HEAD  0
-#define WN_NECK  1
-#define WN_BODY  2
-#define WN_ARMS  3
-#define WN_BELT  4
-#define WN_LEGS  5
-#define WN_FEET  6
-#define WN_LHAND 7 // shield
-#define WN_RHAND 8 // weapon
-#define WN_CLOAK 9
-#define WN_LRING 10
-#define WN_RRING 11
-
-// placement bits
-#define PL_HEAD    1
-#define PL_NECK    2
-#define PL_BODY    4
-#define PL_ARMS    8
-#define PL_BELT    32
-#define PL_LEGS    64
-#define PL_FEET    128
-#define PL_WEAPON  256
-#define PL_SHIELD  512 // not usable with two-handed weapons
-#define PL_CLOAK   1024
-#define PL_TWOHAND 2048
-#define PL_RING    4096
-
-#define DX_RIGHT     1
-#define DX_LEFT      2
-#define DX_UP        3
-#define DX_DOWN      4
-#define DX_LEFTUP    5
-#define DX_LEFTDOWN  6
-#define DX_RIGHTUP   7
-#define DX_RIGHTDOWN 8
-
-// driver stuff
-#define DR_IDLE        0
-#define DR_DROP        1
-#define DR_PICKUP      2
-#define DR_GIVE        3
-#define DR_USE         4
-#define DR_BOW         5
-#define DR_WAVE        6
-#define DR_TURN        7
-#define DR_SINGLEBUILD 8
-#define DR_AREABUILD1  9
-#define DR_AREABUILD2  10
-
 #define NT_NONE    0
 #define NT_GOTHIT  1
 #define NT_GOTMISS 2
@@ -160,7 +110,5 @@ constexpr int from_milli(int milli)
 #define SP_CURSE   (1u << 5)
 #define SP_STUN    (1u << 6)
 #define SP_DISPEL  (1u << 7)
-
-extern const char *at_name[];
 
 #endif

@@ -106,7 +106,7 @@ void slot_widget(const MapData &map, TomlTable &fields, const TypeSlot &s)
         break;
     }
     case TypeSlotKind::Attrib:
-        name_combo(fields, s.slot, std::vector<const char *>(label_attrib, label_attrib + MAXATTRIB));
+        name_combo(fields, s.slot, std::vector<const char *>(attrib_name, attrib_name + MAXATTRIB));
         break;
     case TypeSlotKind::Number: {
         int v = (int)item_slot(fields, (size_t)s.slot);

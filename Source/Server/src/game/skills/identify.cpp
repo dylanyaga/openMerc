@@ -18,12 +18,10 @@
 #include "core/server.h"
 #include "game/effects/effect_kind.h"
 #include "core/helper.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "game/items/item_data.h"
 #include "app/game_log.h"
 #include "game/skills/spell_steps.h"
-
-const char *at_name[5] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 
 void Item::identify_to(Character cn, int look) const
 {
@@ -38,7 +36,7 @@ void Item::identify_to(Character cn, int look) const
         if (!in->attrib[n][IB_WORN] && !in->attrib[n][IB_ACTIVE] && !in->attrib[n][IB_REQUIRED]) {
             continue;
         }
-        cn.log(1, "%-12.12s %+4d %+4d %3d\n", at_name[n], in->attrib[n][IB_WORN], in->attrib[n][IB_ACTIVE],
+        cn.log(1, "%-12.12s %+4d %+4d %3d\n", attrib_name[n], in->attrib[n][IB_WORN], in->attrib[n][IB_ACTIVE],
                in->attrib[n][IB_REQUIRED]);
     }
 
@@ -116,11 +114,11 @@ void Character::identify_to(Character cn) const
         cn.log(1, "%-12.12s %3d/%3d\n", skill_table[n1].name, co->skill[n1][ST_BARE], co->skill[n1][ST_TOTAL]);
     }
 
-    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", at_name[0], co->attrib[0][ST_BARE], co->attrib[0][ST_TOTAL],
-           at_name[1], co->attrib[1][ST_BARE], co->attrib[1][ST_TOTAL]);
-    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", at_name[2], co->attrib[2][ST_BARE], co->attrib[2][ST_TOTAL],
-           at_name[3], co->attrib[3][ST_BARE], co->attrib[3][ST_TOTAL]);
-    cn.log(1, "%-12.12s %3d/%3d\n", at_name[4], co->attrib[4][ST_BARE], co->attrib[4][ST_TOTAL]);
+    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", attrib_name[0], co->attrib[0][ST_BARE],
+           co->attrib[0][ST_TOTAL], attrib_name[1], co->attrib[1][ST_BARE], co->attrib[1][ST_TOTAL]);
+    cn.log(1, "%-12.12s %3d/%3d  !  %-12.12s %3d/%3d\n", attrib_name[2], co->attrib[2][ST_BARE],
+           co->attrib[2][ST_TOTAL], attrib_name[3], co->attrib[3][ST_BARE], co->attrib[3][ST_TOTAL]);
+    cn.log(1, "%-12.12s %3d/%3d\n", attrib_name[4], co->attrib[4][ST_BARE], co->attrib[4][ST_TOTAL]);
 
     cn.log(1, " \n");
 }

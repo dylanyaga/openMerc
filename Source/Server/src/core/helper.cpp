@@ -42,35 +42,6 @@ int Character::identity() const
     return id;
 }
 
-/* CS, 991128: Ranks rearranged for clarity */
-const char *rank_name[RANKS] = {
-        "Private",
-        "Private First Class",
-        "Lance Corporal", // 0 1 2
-        "Corporal",
-        "Sergeant",
-        "Staff Sergeant", // 3 4 5
-        "Master Sergeant",
-        "First Sergeant",
-        "Sergeant Major", // 6 7 8
-        "Second Lieutenant",
-        "First Lieutenant",
-        "Captain", // 9 10 11
-
-        "Major",
-        "Lieutenant Colonel",
-        "Colonel", // 12 13 14
-        "Brigadier General",
-        "Major General",
-        "Lieutenant General", // 15 16 17
-        "General",
-        "Field Marshal",
-        "Knight of openMerc", // 18 19 20
-        "Baron of openMerc",
-        "Earl of openMerc",
-        "Warlord of openMerc" // 21 22 23
-};
-
 const char *who_rank_name[RANKS] = {
         " Pvt ",
         " PFC ",

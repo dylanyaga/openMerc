@@ -33,6 +33,8 @@ inline constexpr int TILEY = VIEWY + 2 * VIEW_MARGIN;
    inflate buffer (the first update of the whole TILEX x TILEY grid is about 50 KB; the buffers were 64 KB) */
 inline constexpr int MAX_TICK_BYTES = 256 * 1024;
 
+inline constexpr int TICKS = 18; /* game ticks in a second */
+
 inline constexpr int MAXSKILL = 50;   /* skill[] */
 inline constexpr int MAXCHDATA = 100; /* data[]: the old slots, migration only */
 inline constexpr int MAXCHTEXT = 10;  /* text[]: phrase slots (NPC texts, a player's AFK message) */
@@ -47,6 +49,8 @@ inline constexpr int AT_WILL = 1;
 inline constexpr int AT_INT = 2;
 inline constexpr int AT_AGIL = 3;
 inline constexpr int AT_STREN = 4;
+
+inline constexpr const char *attrib_name[MAXATTRIB] = {"Braveness", "Willpower", "Intuition", "Agility", "Strength"};
 
 /* the parts of a character's stat (attrib[AT_][], skill[SK_][], hp[], end[], mana[]); a stat is STAT_PARTS numbers,
    stored and on the wire */

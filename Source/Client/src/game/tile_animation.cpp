@@ -19,37 +19,14 @@
  */
 #include "core/compat.h"
 #include "core/common.h"
+#include "Common/speed_table.h"
 #include "core/client.h"
 #include "game/client_map.h"
 #include "app/client_root.h"
 
-static const unsigned char speedtab[20][20] = {
-        //  1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0
-        {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, //20
-        {1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, //19
-        {1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1}, //18
-        {1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1}, //17
-        {1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1}, //16
-        {1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1}, //15
-        {1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1}, //14
-        {1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0}, //13
-        {0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1}, //12
-        {0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1}, //11
-        {1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0}, //10
-        {1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0}, //9
-        {1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0}, //8
-        {0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1}, //7
-        {0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0}, //6
-        {0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0}, //5
-        {0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0}, //4
-        {0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0}, //3
-        {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0}, //2
-        {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}  //1
-};
-
 static int speedo(const cmap &t)
 {
-    return speedtab[t.ch_speed][client().world.ctick];
+    return speed_step(t.ch_speed, client().world.ctick);
 }
 
 static int speedstep(const cmap &t, int d, int s, int update)
@@ -78,7 +55,7 @@ static int speedstep(const cmap &t, int d, int s, int update)
             z = 19;
         }
         soft_step++;
-        if (speedtab[speed][z]) {
+        if (speed_step(speed, z)) {
             m--;
         }
     }
@@ -87,7 +64,7 @@ static int speedstep(const cmap &t, int d, int s, int update)
         if (z < 0) {
             z = 19;
         }
-        if (speedtab[speed][z]) {
+        if (speed_step(speed, z)) {
             break;
         }
         soft_step++;
@@ -98,7 +75,7 @@ static int speedstep(const cmap &t, int d, int s, int update)
     m = s - hard_step;
 
     while (1) {
-        if (speedtab[speed][z]) {
+        if (speed_step(speed, z)) {
             m--;
         }
         if (m < 1) {
@@ -840,118 +817,118 @@ int animate_item(cmap &t)
 
     // four sprite animation, 2-step
     case 2:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite;
 
     case 3:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 2;
 
     case 4:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 4;
 
     case 5:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status = 2;
         }
         return t.it_sprite + 6;
 
     // two sprite animation, 1-step
     case 6:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite;
 
     case 7:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status = 6;
         }
         return t.it_sprite + 1;
 
     // eight sprite animation, 1-step
     case 8:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite;
 
     case 9:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 1;
 
     case 10:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 2;
 
     case 11:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 3;
 
     case 12:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 4;
 
     case 13:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 5;
 
     case 14:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 6;
 
     case 15:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status = 8;
         }
         return t.it_sprite + 7;
 
     // five sprite animation, 1-step, random
     case 16:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite;
 
     case 17:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 1;
 
     case 18:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 2;
 
     case 19:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status++;
         }
         return t.it_sprite + 3;
 
     case 20:
-        if (speedtab[10][client().world.ctick]) {
+        if (speed_step(10, client().world.ctick)) {
             t.it_status = 16;
         }
         return t.it_sprite + 4;

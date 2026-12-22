@@ -33,7 +33,7 @@ Non-commercial use only, as the original licence asks.
 #include "core/effects.h"
 #include "core/itemdrivers.h"
 #include "core/ranks.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "core/helper.h"
 #include "app/game.h"
 #include "game/effects/effect_kind.h"

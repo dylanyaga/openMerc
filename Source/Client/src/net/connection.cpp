@@ -26,6 +26,7 @@
 #include "app/app.h"
 
 #include "core/common.h"
+#include "Common/challenge.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "gfx/render.h"
@@ -33,8 +34,6 @@
 
 #include "net/server_packets.h"
 #include "Common/envelope.h"
-
-unsigned int xcrypt(unsigned int val);
 
 int Connection::recv_exact(unsigned char *buf, int len)
 {
@@ -123,7 +122,7 @@ int Connection::login_message(const merc_Envelope &message)
 
     if (sent_value(result.status) == merc_LoginResult_Status_STATUS_NEW_CHARACTER ||
         sent_value(result.status) == merc_LoginResult_Status_STATUS_OK) {
-        /* where the server is in its 20-tick cycle (the column of engine.cpp's speedtab); the first tick
+        /* where the server is in its 20-tick cycle (the column of the speed table); the first tick
            frame moves it on by one before it is used */
         client().world.ctick = result.tick_cycle > 19 ? 19 : (int)(result.tick_cycle + 19) % 20;
         client().world.zones.clear(); /* the server tells every zone again */
@@ -268,27 +267,6 @@ void Connection::connect_thread(void *unused)
 }
 
 // ---------------------------------
-
-/* 256 characters (and the terminator C++ needs room for); xcrypt() reads secret[0..255] */
-static const char secret[257] = {"\
-Ifhjf64hH8sa,-#39ddj843tvxcv0434dvsdc40G#34Trefc349534Y5#34trecerr943\
-5#erZt#eA534#5erFtw#Trwec,9345mwrxm gerte-534lMIZDN(/dn8sfn8&DBDB/D&s\
-8efnsd897)DDzD'D'D''Dofs,t0943-rg-gdfg-gdf.t,e95.34u.5retfrh.wretv.56\
-9v4#asf.59m(D)/ND/DDLD;gd+dsa,fw9r,x  OD(98snfsfa"};
-
-unsigned int xcrypt(unsigned int val)
-{
-    unsigned int res = 0;
-
-    res += (unsigned int)(secret[val & 255]);
-    res += (unsigned int)(secret[(val >> 8) & 255]) << 8;
-    res += (unsigned int)(secret[(val >> 16) & 255]) << 16;
-    res += (unsigned int)(secret[(val >> 24) & 255]) << 24;
-
-    res ^= 0x5a7ce52e;
-
-    return res;
-}
 
 void Connection::send_bytes(const unsigned char *buf, int total)
 {

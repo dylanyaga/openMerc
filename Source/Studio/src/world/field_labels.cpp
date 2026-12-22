@@ -70,7 +70,7 @@ std::vector<std::string> field_labels(RecordKind kind, const std::string &key, c
     };
 
     if (key == "attrib") { /* rows: braveness .. strength */
-        fill(label_attrib, MAXATTRIB);
+        fill(attrib_name, MAXATTRIB);
     } else if (key == "skill") { /* rows: the 50 skills */
         for (size_t i = 0; i < count && i < (size_t)MAXSKILL; i++) {
             out[i] = skill_table[i].name;

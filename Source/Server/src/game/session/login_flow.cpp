@@ -27,6 +27,7 @@
 #include "storage/storage.h"
 #include "app/game_log.h"
 #include "game/god/god.h"
+#include "Common/challenge.h"
 #include "Common/envelope.h"
 #include "app/game_net.h"
 
@@ -36,27 +37,6 @@ static const char intro_msg2[] = {"May your visit here be... interesting.\n"};
 
 static const char intro_msg3[] = {"\n"};
 static const char intro_msg4[] = {"Use #help (or /help) to get a listing of the text commands.\n"};
-//static char intro_msg4[]={"WARNING: Lag scrolls will only work if used not later than four minutes after lagging out!\n"};
-
-static char secret[257] = {"\
-Ifhjf64hH8sa,-#39ddj843tvxcv0434dvsdc40G#34Trefc349534Y5#34trecerr943\
-5#erZt#eA534#5erFtw#Trwec,9345mwrxm gerte-534lMIZDN(/dn8sfn8&DBDB/D&s\
-8efnsd897)DDzD'D'D''Dofs,t0943-rg-gdfg-gdf.t,e95.34u.5retfrh.wretv.56\
-9v4#asf.59m(D)/ND/DDLD;gd+dsa,fw9r,x  OD(98snfsfa"};
-
-unsigned int xcrypt(unsigned int val)
-{
-    unsigned int res = 0;
-
-    res += (unsigned int)(secret[val & 255]);
-    res += (unsigned int)(secret[(val >> 8) & 255]) << 8;
-    res += (unsigned int)(secret[(val >> 16) & 255]) << 16;
-    res += (unsigned int)(secret[(val >> 24) & 255]) << 24;
-
-    res ^= 0x5a7ce52e;
-
-    return res;
-}
 
 namespace {
 

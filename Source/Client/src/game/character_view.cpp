@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "core/common.h"
+#include "Common/ranks.h"
 #include "core/client.h"
 #include "gfx/render.h"
 #include "game/layout.h"
@@ -119,7 +120,7 @@ static void draw_character(void)
         vital_bar(2, n, COL_GREEN);
 
         if (!client().world.show_shop) {
-            app().renderer->copyspritex(10 + min(20, points2rank(client().world.pl.points_tot)),
+            app().renderer->copyspritex(10 + min(20, Ranks::rank_of(client().world.pl.points_tot)),
                                         PX(UI_CHAR, client().layout.cg.rank_x),
                                         PY(UI_CHAR, client().layout.cg.rank_spr_y), 0);
             app().renderer->copyspritex_scaled(plr_sprite, PX(UI_CHAR, client().layout.cg.sprite_x),
@@ -129,12 +130,13 @@ static void draw_character(void)
                     PX(UI_CHAR, client().layout.cg.text_x +
                                         (client().layout.cg.text_w - strlen(client().world.pl.name) * 6) / 2),
                     PY(UI_CHAR, client().layout.cg.name_y), 1, "%s", client().world.pl.name);
-            app().renderer->xputtext(PX(UI_CHAR, client().layout.cg.text_x +
-                                                         (client().layout.cg.text_w -
-                                                          strlen(rank[points2rank(client().world.pl.points_tot)]) * 6) /
-                                                                 2),
-                                     PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
-                                     rank[points2rank(client().world.pl.points_tot)]);
+            app().renderer->xputtext(
+                    PX(UI_CHAR, client().layout.cg.text_x +
+                                        (client().layout.cg.text_w -
+                                         strlen(rank_name[Ranks::rank_of(client().world.pl.points_tot)]) * 6) /
+                                                2),
+                    PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s",
+                    rank_name[Ranks::rank_of(client().world.pl.points_tot)]);
         }
 
     } else {
@@ -183,9 +185,10 @@ static void draw_character(void)
 
         app().renderer->xputtext(
                 PX(UI_CHAR,
-                   client().layout.cg.text_x +
-                           (client().layout.cg.text_w - strlen(rank[points2rank(client().world.look.points)]) * 6) / 2),
-                PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(client().world.look.points)]);
+                   client().layout.cg.text_x + (client().layout.cg.text_w -
+                                                strlen(rank_name[Ranks::rank_of(client().world.look.points)]) * 6) /
+                                                       2),
+                PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank_name[Ranks::rank_of(client().world.look.points)]);
         app().renderer->xputtext(
                 PX(UI_CHAR,
                    client().layout.cg.text_x + (client().layout.cg.text_w - strlen(client().world.look.name) * 6) / 2),
@@ -231,7 +234,7 @@ static void draw_character(void)
         }
         vital_bar(2, n, COL_RED);
 
-        app().renderer->copyspritex(10 + min(20, points2rank(client().world.look.points)),
+        app().renderer->copyspritex(10 + min(20, Ranks::rank_of(client().world.look.points)),
                                     PX(UI_CHAR, client().layout.cg.rank_x), PY(UI_CHAR, client().layout.cg.rank_spr_y),
                                     0);
     }
@@ -242,14 +245,15 @@ static void draw_character(void)
                                                PY(UI_CHAR, client().layout.cg.sprite_y), 0,
                                                client().layout.cg.sprite_scale);
         }
-        app().renderer->copyspritex(10 + min(20, points2rank(client().world.shop.points)),
+        app().renderer->copyspritex(10 + min(20, Ranks::rank_of(client().world.shop.points)),
                                     PX(UI_CHAR, client().layout.cg.rank_x), PY(UI_CHAR, client().layout.cg.rank_spr_y),
                                     0);
         app().renderer->xputtext(
                 PX(UI_CHAR,
-                   client().layout.cg.text_x +
-                           (client().layout.cg.text_w - strlen(rank[points2rank(client().world.shop.points)]) * 6) / 2),
-                PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank[points2rank(client().world.shop.points)]);
+                   client().layout.cg.text_x + (client().layout.cg.text_w -
+                                                strlen(rank_name[Ranks::rank_of(client().world.shop.points)]) * 6) /
+                                                       2),
+                PY(UI_CHAR, client().layout.cg.rank_y), 1, "%s", rank_name[Ranks::rank_of(client().world.shop.points)]);
         app().renderer->xputtext(
                 PX(UI_CHAR,
                    client().layout.cg.text_x + (client().layout.cg.text_w - strlen(client().world.shop.name) * 6) / 2),

@@ -67,7 +67,7 @@ static void draw_stats(void)
     }
 
     for (n = 0; n < MAXATTRIB; n++) {
-        app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", at_name[n],
+        app().renderer->xputtext(PX(UI_STATS, 5), PY(UI_STATS, 4 + n * 14), 1, "%-16.16s  %3d", attrib_name[n],
                                  client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]);
         mod_cell(4 + n * 14, client().world.pl.attrib[n][ST_TOTAL] + client().screen.stat_raised[n]);
         if (attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]) <=

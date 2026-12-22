@@ -137,7 +137,6 @@ struct look {
 void reset_skill_order(void);
 void sort_skills(void);
 const SkillRow &sorted_skill(int pos);
-extern const char *const at_name[];
 
 void tlog(char *text, char font);
 void do_msg(void);

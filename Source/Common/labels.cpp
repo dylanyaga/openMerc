@@ -19,10 +19,6 @@
  */
 #include "Common/labels.h"
 
-const char *const label_attrib[MAXATTRIB] = {
-        "Braveness", "Willpower", "Intuition", "Agility", "Strength",
-};
-
 const char *const label_worn[MAXWORN] = {
         "Head",      "Neck",       "Body", "Arms", "Belt", "Legs", "Feet", "Left Hand", "Right Hand", "Cloak",
         "Left Ring", "Right Ring", "",     "",     "",     "",     "",     "",          "",           "",

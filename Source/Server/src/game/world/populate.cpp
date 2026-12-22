@@ -23,7 +23,7 @@
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
 #include "game/world/populator.h"

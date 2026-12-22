@@ -24,7 +24,6 @@ struct BitName {
     const char *name, *note;
 };
 
-extern const char *const label_attrib[MAXATTRIB];
 extern const char *const label_worn[MAXWORN];
 
 extern const char *const label_generic_names[56];

@@ -15,7 +15,7 @@
  * A character's values that experience raises (stat.h).
  */
 #include "core/server.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "game/characters/stat.h"
 
 bool Stat::raise(Character c) const

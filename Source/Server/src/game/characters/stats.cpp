@@ -15,7 +15,7 @@
  * A character's values: recomputed from its base values, worn items and
  * spells (recompute), regenerated and used up every tick (regenerate), and
  * raised with experience points or lowered on death (raise_*, lower_*;
- * the costs are core/raise_cost.h). Declared in core/entity/character.h.
+ * the costs are Common/raise_cost.h). Declared in core/entity/character.h.
  */
 #include <stdio.h>
 
@@ -24,7 +24,7 @@
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
 #include "core/entity.h"
-#include "core/raise_cost.h"
+#include "Common/raise_cost.h"
 #include "app/game.h"
 #include "app/game_log.h"
 #include "game/effects/effect_kind.h"

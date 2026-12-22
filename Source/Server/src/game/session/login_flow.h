@@ -101,6 +101,5 @@ class LoginStep {
 const LoginStep *login_step(LoginState state);
 
 /* (from the old funcs.h) */
-unsigned int xcrypt(unsigned int val);
 
 #endif

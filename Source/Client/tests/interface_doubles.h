@@ -23,6 +23,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -366,6 +367,12 @@ struct WithSound final : Sound {
         return 0;
     }
 };
+
+/* the world as before the first message (4 MB: made on the heap, not on a sanitizer build's stack) */
+[[maybe_unused]] void fresh_world()
+{
+    client().world = *std::make_unique<WorldCopy>();
+}
 
 [[maybe_unused]] void modern(int w = 1920, int h = 1080)
 {

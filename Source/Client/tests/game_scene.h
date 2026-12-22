@@ -59,7 +59,7 @@ struct GameScene {
         app().platform = &keys;
         app().init_done = 1;
         client().settings = Settings{};
-        client().world = WorldCopy{};
+        fresh_world();
         client().chat = Chat{};
         client().screen = ScreenState{};
         client().input = InputState{};

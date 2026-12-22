@@ -587,7 +587,7 @@ TEST_CASE("protocol: the zones' weather is kept per zone and replaced by the nex
 TEST_CASE("protocol: a spell kind that appears on a tile with a character starts its picture once")
 {
     client().net = Connection{};
-    client().world = WorldCopy{};
+    fresh_world();
     static struct cmap tiles[TILEX * TILEY];
     memset(tiles, 0, sizeof(tiles));
     client().world.map = tiles;

@@ -29,7 +29,7 @@ cmap *map(void)
 {
     static cmap tiles[TILEX * TILEY];
 
-    client().world = WorldCopy{};
+    fresh_world();
     client().world.map = tiles;
     memset(tiles, 0, sizeof(tiles));
     for (int n = 0; n < TILEX * TILEY; n++) {

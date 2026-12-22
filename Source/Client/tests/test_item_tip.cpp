@@ -42,7 +42,7 @@ struct TipScene {
     {
         app().platform = &clock;
         client().item_tip = ItemTip{};
-        client().world = WorldCopy{};
+        fresh_world();
         client().input = InputState{};
         client().layout.canvas_w = 800;
         client().layout.canvas_h = 600;

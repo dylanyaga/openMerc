@@ -85,7 +85,7 @@ struct LoopScene {
     {
         app().platform = &clock;
         static struct cmap tiles[TILEX * TILEY];
-        client().world = WorldCopy{};
+        fresh_world();
         client().world.map = tiles;
         client().frames = FrameStats{};
         client().logout = Logout{};

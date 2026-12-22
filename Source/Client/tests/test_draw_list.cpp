@@ -66,7 +66,7 @@ cmap *fresh_map(void)
 {
     static cmap tiles[TILEX * TILEY];
 
-    client().world = WorldCopy{};
+    fresh_world();
     client().world.map = tiles;
     client().settings = Settings{};
     client().screen = ScreenState{};

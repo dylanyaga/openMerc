@@ -28,7 +28,7 @@ cmap *tiles_of_zone(int zone)
 {
     static cmap tiles[TILEX * TILEY];
 
-    client().world = WorldCopy{};
+    fresh_world();
     client().world.map = tiles;
     memset(tiles, 0, sizeof(tiles));
     for (int n = 0; n < TILEX * TILEY; n++) {
@@ -329,7 +329,7 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
 
 TEST_CASE("world: starts without a tile, and each tick moves the count, the animations and the weather on")
 {
-    client().world = WorldCopy{};
+    fresh_world();
     client().world.tick(); /* before there is a map */
     CHECK(client().world.ticker == 1);
 
@@ -350,5 +350,5 @@ TEST_CASE("world: starts without a tile, and each tick moves the count, the anim
     CHECK(client().world.fog.any());
     CHECK(client().world.map[5].back == 500); /* the picture that is drawn */
     free(&client().world.map[0]);
-    client().world = WorldCopy{};
+    fresh_world();
 }

@@ -220,7 +220,7 @@ TEST_CASE("animation: a tile shows its floor, its item and its character, and no
 {
     static cmap tiles[TILEX * TILEY];
 
-    client().world = WorldCopy{};
+    fresh_world();
     client().world.map = tiles;
     for (cmap &t : tiles) {
         t = cmap{};

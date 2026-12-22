@@ -700,6 +700,48 @@ TEST_CASE("platform: a click on a window of another size lands on the same place
     CHECK(in.my == 767);
 }
 
+/* no test: SHOW_SPELL=KIND SHOW_OUT=FILE.png SHOW_GAME=FOLDER (show_spell.sh) draws that spell with the game's own
+   graphics on a character, at eight ages from left to right, twice as large */
+TEST_CASE("show a spell" * doctest::skip())
+{
+    constexpr int FLOOR = 1002, SOMEBODY = 5072, AGES = 8;
+    static cmap tiles[TILEX * TILEY];
+    static const unsigned char bright[4] = {0, 0, 0, 0};
+    const int kind = atoi(getenv("SHOW_SPELL"));
+
+    snprintf(app().data_dir, sizeof(app().data_dir), "%s/", getenv("SHOW_GAME"));
+    client().layout = Layout{};
+    layout_modern(1920, 1080);
+    client().world.map = tiles;
+    screen->resize(1920, 1080, 1);
+    const Picture p = shot([&](Renderer &r) {
+        for (int n = 0; n < AGES; n++) {
+            /* (x + 1, y + 1) is 32 pixels to the right */
+            const int at = TILEX / 2 - AGES * 3 / 2 + n * 3 + 1, age16 = (n * 36 / AGES + 2) * 16;
+            const int x = at * 32, y = at * 32;
+
+            for (int dy = 1; dy >= -1; dy--) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    r.copysprite_lit(FLOOR, 0, x + dx * 32, y + dy * 32, WORLD_XOFF, 0, bright);
+                }
+            }
+            r.spell_visual(kind, age16, false, x, y, WORLD_XOFF, 0, SOMEBODY);
+            r.copysprite(SOMEBODY, 0, x, y, WORLD_XOFF, 0);
+            r.spell_visual(kind, age16, true, x, y, WORLD_XOFF, 0, SOMEBODY);
+        }
+    });
+    const ui_point mid = iso_foot(client().layout, TILEX / 2, TILEY / 2, WORLD_XOFF, 0);
+    const SDL_Rect part = {mid.x - 420, mid.y - 130, 840, 160};
+    SDL_Surface *all = SDL_CreateSurfaceFrom(p.w, p.h, SDL_PIXELFORMAT_RGB24, (void *)p.rgb.data(), p.w * 3);
+    SDL_Surface *row = SDL_CreateSurface(part.w * 2, part.h * 2, SDL_PIXELFORMAT_RGB24);
+
+    CHECK(SDL_BlitSurfaceScaled(all, &part, row, NULL, SDL_SCALEMODE_NEAREST));
+    CHECK(SDL_SavePNG(row, getenv("SHOW_OUT")));
+    SDL_DestroySurface(row);
+    SDL_DestroySurface(all);
+    client().world.map = nullptr;
+}
+
 int main(int argc, char **argv)
 {
     doctest::Context context(argc, argv);
@@ -727,6 +769,10 @@ int main(int argc, char **argv)
             screen->init_failure_text(code, buf, sizeof buf);
             fprintf(stderr, "picture tests: %s\n", buf);
         } else {
+            if (getenv("SHOW_SPELL")) {
+                context.addFilter("test-case", "show a spell");
+                context.setOption("no-skip", true);
+            }
             result = context.run();
             screen->deinit();
         }

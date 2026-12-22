@@ -205,6 +205,25 @@ TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file giv
     CHECK(client().settings.do_shadow == 1);
 }
 
+TEST_CASE("merc.toml: more hotkeys than there are buttons are left out, and nothing behind them is touched")
+{
+    InTempDir tmp;
+    std::ofstream f("merc.toml");
+
+    f << "buttons = [\n";
+    for (int n = 0; n < 20; n++) {
+        f << "  [\"K" << n << "\", " << 30 + n << "],\n";
+    }
+    f << "]\n";
+    f.close();
+    client().settings = Settings{};
+    client().settings.okey.usnr = 0;
+    client().settings.load();
+    CHECK(v(client().settings.pdata.xbutton[11].skill_nr) == 41);
+    CHECK(client().settings.okey.usnr == 0); /* (the key lies right behind the buttons) */
+    CHECK(client().settings.domusic == 0);
+}
+
 TEST_CASE("merc.toml: the old Borland merc.dat is read once and written as merc.toml")
 {
     InTempDir t;
@@ -258,8 +277,9 @@ TEST_CASE("command line: the built-in server and -h/-p/-d")
     CHECK(parse_cmd("-d gfx/") == 1); /* no second '/' */
     CHECK(std::string(app().data_dir) == "gfx/");
 
-    CHECK(parse_cmd("-x") == -1);   /* unknown option */
-    CHECK(parse_cmd("-h") == -1);   /* missing value */
+    CHECK(parse_cmd("-x") == -1); /* unknown option */
+    CHECK(parse_cmd("-h") == -1); /* missing value */
+    CHECK(parse_cmd("-d") == -1);
     CHECK(parse_cmd("-p 0") == -1); /* not a port */
     CHECK(parse_cmd("-p 70000") == -1);
     CHECK(parse_cmd("server") == -2); /* not an option */

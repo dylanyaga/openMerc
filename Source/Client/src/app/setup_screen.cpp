@@ -253,7 +253,6 @@ void SetupScreen::start(void)
     }
     /* what is not chosen is drawn by lot; the screen goes on showing the player's choice: Start may be pressed again
        after a failed connection */
-    srand((unsigned)time(NULL));
     const int sex = login.sex ? login.sex : borland_random(2) + 1;
     const int race = login.race ? login.race : borland_random(4) + 1;
 

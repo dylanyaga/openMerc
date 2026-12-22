@@ -242,7 +242,8 @@ def main():
         missing = only - {m[0] for m in muts}
         if missing:
             sys.exit('mutate: no such mutant: ' + ', '.join(sorted(missing)))
-    if args.sample:
+    if args.sample:  # from all over the files, not the first ones
+        random.Random(args.seed).shuffle(muts)
         muts = muts[:args.sample]
     if args.list or not muts:
         for m in muts:

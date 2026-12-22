@@ -15,7 +15,9 @@
 #include "platform/system.h"
 #include "app/app.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "platform/platform.h"
 #include "platform/sound.h"
 #include "app/setup_screen.h"
@@ -39,6 +41,8 @@ int game_main(char *cmdline)
         app().platform->message("Error", buf, 1);
         return 0;
     }
+
+    srand((unsigned)time(NULL)); /* (the lot that draws a race, the flicker of the tiles) */
 
     /* one client at a time, except when playing on a local server */
     tmp = app().system->instance_check();

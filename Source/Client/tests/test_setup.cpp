@@ -20,6 +20,7 @@
 
 #include <filesystem>
 #include <functional>
+#include <set>
 #include <unistd.h>
 
 #include "platform/keys.h"
@@ -37,6 +38,7 @@ struct ScriptPlatform : NullPlatform {
     bool shift = false;
     std::string file;               /* what the file dialogs answer, "" = cancelled */
     std::string asked;              /* the name the save dialog was offered */
+    std::vector<bool> dialogs;      /* the file dialogs opened: to save or not */
     std::string page;               /* the last page opened */
     std::vector<std::string> boxes; /* the system's own boxes */
     int connects = 0;               /* connect threads started */
@@ -61,6 +63,7 @@ struct ScriptPlatform : NullPlatform {
     }
     int file_dialog(int save, char *name, int len) override
     {
+        dialogs.push_back(save == 1);
         if (save) {
             asked = name;
         }
@@ -434,7 +437,9 @@ TEST_CASE("setup screen: what is not chosen is drawn by lot among what the serve
 {
     SetupScene s;
 
-    for (int n = 0; n < 50; n++) {
+    std::set<int> drawn;
+
+    for (int n = 0; n < 200; n++) {
         client().login = Login{};
         s.screen.start();
         const int t = client().login.race_template;
@@ -444,7 +449,9 @@ TEST_CASE("setup screen: what is not chosen is drawn by lot among what the serve
         }
         CHECK(known);
         CHECK(client().login.race == 0); /* the screen goes on showing that nothing is chosen */
+        drawn.insert(t);
     }
+    CHECK(drawn.size() == 8); /* four races, two genders: each comes up */
 }
 
 TEST_CASE("setup screen: the status and the server's message are shown, an error in red, long lines cut")
@@ -593,6 +600,7 @@ TEST_CASE("setup screen: Save writes an account and says so, Load brings it back
         CHECK(client().settings.pdata.changed == 1);
     });
     s.run();
+    CHECK(s.os.dialogs == std::vector<bool>{true, false, false}); /* one to save, two to load */
 }
 
 TEST_CASE("setup screen: a file that is missing or no account is said, and changes nothing")

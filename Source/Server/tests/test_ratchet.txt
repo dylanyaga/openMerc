@@ -28,10 +28,6 @@ tests/test_characterize_login.cpp world 2
 tests/test_characterize_login.cpp player 6
 tests/test_characterize_stunrun.cpp digest 1
 tests/test_characterize_stunrun.cpp world 1
-tests/test_characterize_talk.cpp digest 2
-tests/test_characterize_talk.cpp world 4
-tests/test_characterize_talk.cpp player 15
-tests/test_characterize_talk.cpp pick 4
 tests/test_characterize_tick.cpp digest 2
 tests/test_characterize_tick.cpp world 2
 tests/test_characterize_tick.cpp player 8

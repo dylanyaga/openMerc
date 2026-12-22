@@ -197,6 +197,179 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     CHECK(objects == 1);
 }
 
+namespace {
+
+/* what gather_world draws at a tile, "sprite:effect" each, without the empty sprites */
+std::string at_tile(int x, int y)
+{
+    DrawList l;
+    std::string all;
+
+    gather_world(l, 1);
+    for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Sprite && it.nr && it.x == x * 32 && it.y == y * 32) {
+            all += (all.empty() ? "" : " ") + std::to_string(it.nr) +
+                   (it.effect ? ":" + std::to_string(it.effect) : "");
+        }
+    }
+    return all;
+}
+
+} // namespace
+
+TEST_CASE("draw list: what the player is about to do is marked where he does it")
+{
+    cmap *t = fresh_map();
+    const int x = 5, y = 7;
+    cmap &here = t[x + y * MAPX];
+    cplayer &pl = client().world.pl;
+
+    here.ch_nr = 77;
+    here.ch_id = 9;
+    CHECK(at_tile(x, y) == "");
+    pl.goto_x = here.x, pl.goto_y = here.y;
+    CHECK(at_tile(x, y) == "31");
+    pl.goto_x = pl.goto_y = 0;
+    pl.attack_cn = 77;
+    CHECK(at_tile(x, y) == "34");
+    pl.attack_cn = 0;
+    pl.misc_action = DR_GIVE, pl.misc_target1 = 9;
+    CHECK(at_tile(x, y) == "45");
+    pl.misc_target1 = here.x, pl.misc_target2 = here.y;
+    pl.misc_action = DR_DROP;
+    CHECK(at_tile(x, y) == "32");
+    pl.misc_action = DR_PICKUP;
+    CHECK(at_tile(x, y) == "33");
+    pl.misc_action = DR_USE;
+    CHECK(at_tile(x, y) == "45");
+    CHECK(at_tile(x + 1, y) == "");
+}
+
+TEST_CASE("draw list: wounds, death and a tomb lie over the character, a death without one on the tile")
+{
+    cmap *t = fresh_map();
+    const int x = 5, y = 7;
+    cmap &here = t[x + y * MAPX];
+
+    here.injured = 2;
+    CHECK(at_tile(x, y) == "1080");
+    here.injured = 0;
+    here.death = 3;
+    CHECK(at_tile(x, y) == "282");
+    here.obj2 = 300;
+    CHECK(at_tile(x, y) == "300 282");
+    here.death = 0;
+    here.tomb = 1;
+    here.light = 4;
+    CHECK(at_tile(x, y) == "300:4 240:4");
+}
+
+TEST_CASE("draw list: a god who builds sees what each tile is")
+{
+    cmap *t = fresh_map();
+
+    t[5 + 7 * MAPX].build_flags = MF_MOVEBLOCK | MF_TAVERN;
+    CHECK(at_tile(5, 7) == "55 61");
+    t[5 + 7 * MAPX].build_flags = 0x80000000u;
+    CHECK(at_tile(5, 7) == "72");
+}
+
+TEST_CASE("draw list: the tile's floor, thing or character under the mouse is lit, and what is seen in the dark tinted")
+{
+    cmap *t = fresh_map();
+    const int x = 5, y = 7;
+    cmap &here = t[x + y * MAPX];
+    ScreenState &screen = client().screen;
+
+    here.back = 100, here.obj1 = 200, here.obj2 = 300;
+    client().input.hightlight = HL_MAP;
+    screen.tile_x = x, screen.tile_y = y;
+    screen.tile_type = 0;
+    CHECK(at_tile(x, y) == "100:16 200 300");
+    screen.tile_type = 1;
+    CHECK(at_tile(x, y) == "100 200:16 300");
+    screen.tile_type = 2;
+    CHECK(at_tile(x, y) == "100 200 300:16");
+    screen.tile_type = 0;
+    client().input.hightlight = 0;
+
+    here.flags = INFRARED;
+    CHECK(at_tile(x, y) == "100:256 200:256 300:256");
+    here.flags = UWATER;
+    CHECK(at_tile(x, y) == "100:512 200:512 300:512");
+    here.flags = STONED;
+    CHECK(at_tile(x, y) == "100 200 300:128");
+    here.flags = INVIS;
+    CHECK(at_tile(x, y) == "100 200 300:64");
+}
+
+TEST_CASE("draw list: Hide takes the walls that stand before the player, lowers the rock of a mine and keeps items")
+{
+    cmap *t = fresh_map();
+    const int mx = TILEX / 2, my = TILEY / 2;
+    auto put = [&](int x, int y, int sprite, unsigned flags = 0) {
+        t[x + y * MAPX].obj1 = (unsigned short)sprite;
+        t[x + y * MAPX].flags = flags;
+    };
+
+    put(mx + 3, my, 200);
+    put(mx - 3, my + 3, 200);       /* behind him */
+    put(mx + 4, my, 200, ISITEM);   /* a thing */
+    put(mx + 5, my, 16340, ISITEM); /* rock to dig */
+    put(mx + 6, my, 16357, ISITEM); /* low already */
+    put(mx + 7, my, 16400, ISITEM); /* another kind of rock */
+    put(mx + 8, my, 16422, ISITEM); /* no rock */
+    put(mx + 1, my, 16340, ISITEM); /* the rock he faces */
+    put(mx, my + 1, 16340, ISITEM); /* and the ones beside him */
+    client().world.pl.dir = 1;
+    CHECK(at_tile(mx + 3, my) == "200");
+    CHECK(at_tile(mx + 5, my) == "16340");
+
+    client().settings.pdata.hide = 1;
+    CHECK(at_tile(mx + 3, my) == "201"); /* the picture after it is the low one */
+    CHECK(at_tile(mx - 3, my + 3) == "200");
+    CHECK(at_tile(mx + 4, my) == "200");
+    CHECK(at_tile(mx + 5, my) == "457");
+    CHECK(at_tile(mx + 6, my) == "16357");
+    CHECK(at_tile(mx + 7, my) == "468");
+    CHECK(at_tile(mx + 8, my) == "16422");
+    CHECK(at_tile(mx + 1, my) == "16340");
+    CHECK(at_tile(mx, my + 1) == "457");
+    client().world.pl.dir = 4;
+    CHECK(at_tile(mx, my + 1) == "16340");
+    CHECK(at_tile(mx + 1, my) == "457");
+    put(mx - 1, my, 16340, ISITEM);
+    put(mx, my - 1, 16340, ISITEM);
+    client().world.pl.dir = 2;
+    CHECK(at_tile(mx - 1, my) == "16340");
+    client().world.pl.dir = 3;
+    CHECK(at_tile(mx, my - 1) == "16340");
+}
+
+TEST_CASE("draw list: a few floor tiles twinkle for a moment, each in its own time")
+{
+    cmap *t = fresh_map();
+    cmap &here = t[5 + 7 * MAPX];
+    int seen = 0;
+
+    here.back = 16980;
+    for (int ticker = 0; ticker < 6660; ticker++) { /* once in the whole round */
+        client().world.ticker = ticker;
+        DrawList l;
+        if (ticker % 10 != 5) {
+            continue;
+        }
+        gather_world(l, 1);
+        for (const DrawItem &it : l.items) {
+            if (it.nr > 16980 && it.nr < 16985) {
+                CHECK(it.nr == 16982);
+                seen++;
+            }
+        }
+    }
+    CHECK(seen == 1);
+}
+
 TEST_CASE("draw list: a character's name and health stand over it, as the player has chosen")
 {
     DrawList l;

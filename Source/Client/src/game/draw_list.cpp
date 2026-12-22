@@ -45,21 +45,42 @@ int autohide(int x, int y)
     return 1;
 }
 
-int facing(int x, int y, int dir)
+/* the tile the player looks at */
+bool facing(int x, int y, int dir)
 {
-    if (dir == 1 && x == TILEX / 2 + 1 && y == TILEY / 2) {
-        return 1;
-    }
-    if (dir == 2 && x == TILEX / 2 - 1 && y == TILEY / 2) {
-        return 1;
-    }
-    if (dir == 4 && x == TILEX / 2 && y == TILEY / 2 + 1) {
-        return 1;
-    }
-    if (dir == 3 && x == TILEX / 2 && y == TILEY / 2 - 1) {
-        return 1;
-    }
+    const int dx = x - TILEX / 2, dy = y - TILEY / 2;
 
+    switch (dir) {
+    case 1:
+        return dx == 1 && dy == 0;
+    case 2:
+        return dx == -1 && dy == 0;
+    case 3:
+        return dx == 0 && dy == -1;
+    case 4:
+        return dx == 0 && dy == 1;
+    default:
+        return false;
+    }
+}
+
+/* the rock of a mine that can be dug away is an item, so Hide does not take it: it is drawn as low rubble instead.
+   Its pictures come in eights, one for each side it is seen from; the last of each is low already. 0 = no such rock */
+int low_rock(int sprite)
+{
+    static const struct {
+        int last, low;
+    } kinds[] = {{16357, 457}, {16365, 456}, {16373, 455}, {16381, 466}, {16389, 459},
+                 {16397, 458}, {16405, 468}, {16413, 467}, {16421, 467}};
+
+    if (sprite < 16336) {
+        return 0;
+    }
+    for (const auto &kind : kinds) {
+        if (sprite <= kind.last) {
+            return sprite == kind.last ? 0 : kind.low;
+        }
+    }
     return 0;
 }
 
@@ -159,6 +180,34 @@ struct Gatherer {
     void object(int x, int y);
 };
 
+/* the light at the grid corner cx, cy: the average of the seen tiles among the 4 x 4 around it, the middle ones
+   weighing most, so that it runs smoothly from one tile to the next (over about three tiles: the server's whole steps
+   do not show); own = where none is seen */
+unsigned char corner_light(int cx, int cy, int own)
+{
+    static const int weight[4] = {1, 2, 2, 1};
+    int sum = 0, n = 0;
+
+    for (int dy = -2; dy <= 1; dy++) {
+        for (int dx = -2; dx <= 1; dx++) {
+            const int tx = cx + dx, ty = cy + dy;
+
+            if (tx < 0 || ty < 0 || tx >= TILEX || ty >= TILEY) {
+                continue;
+            }
+            const cmap &o = client().world.map[tx + ty * MAPX];
+
+            if (o.ba_sprite != SPR_EMPTY) {
+                const int w = weight[dx + 2] * weight[dy + 2];
+
+                sum += (o.light & 15) * w;
+                n += w;
+            }
+        }
+    }
+    return (unsigned char)(n ? (sum * 2 + n) / (n * 2) : own);
+}
+
 void Gatherer::floor(int x, int y)
 {
     const int m = x + y * MAPX;
@@ -183,41 +232,13 @@ void Gatherer::floor(int x, int y)
         tile += mapxy_rand(t.x, t.y, 10) / 2;
     }
     sprite(tile, t.light | tmp, x, y, client().screen.xoff, client().screen.yoff);
-    {
-        /* the light at each corner of the tile is the average of the seen tiles that meet there, so the light runs
-           smoothly from one tile to the next (over about three tiles, so the server's whole steps do not show) (GPU renderer; the others draw the tile's own level) */
-        DrawItem &it = list.items.back();
-        const int own = t.light & 15;
-        auto corner = [&](int cx,
-                          int cy) { /* the grid corner cx,cy: the 4 x 4 tiles around it, the middle ones weigh most */
-                                    static const int weight[4] = {1, 2, 2, 1};
-                                    int sum = 0, n = 0;
+    DrawItem &it = list.items.back();
 
-                                    for (int dy = -2; dy <= 1; dy++) {
-                                        for (int dx = -2; dx <= 1; dx++) {
-                                            const int tx = cx + dx, ty = cy + dy;
-
-                                            if (tx < 0 || ty < 0 || tx >= TILEX || ty >= TILEY) {
-                                                continue;
-                                            }
-                                            const cmap &o = client().world.map[tx + ty * MAPX];
-
-                                            if (o.ba_sprite != SPR_EMPTY) {
-                                                const int w = weight[dx + 2] * weight[dy + 2];
-
-                                                sum += (o.light & 15) * w;
-                                                n += w;
-                                            }
-                                        }
-                                    }
-                                    return (unsigned char)(n ? (sum * 2 + n) / (n * 2) : own);
-        };
-        it.lit = true;
-        it.corner[0] = corner(x, y);
-        it.corner[1] = corner(x, y + 1);
-        it.corner[2] = corner(x + 1, y);
-        it.corner[3] = corner(x + 1, y + 1);
-    }
+    it.lit = true;
+    it.corner[0] = corner_light(x, y, t.light & 15);
+    it.corner[1] = corner_light(x, y + 1, t.light & 15);
+    it.corner[2] = corner_light(x + 1, y, t.light & 15);
+    it.corner[3] = corner_light(x + 1, y + 1, t.light & 15);
 
     if (t.x < 1024 && t.y < 1024) {
         list.colours.push_back({t.y + t.x * 1024, t.back, true});
@@ -262,36 +283,11 @@ void Gatherer::object(int x, int y)
                                ? FX_LIT
                                : 0;
 
-        if (t.obj1 > 16335 && t.obj1 < 16422 && t.obj1 != 16357 && t.obj1 != 16365 && t.obj1 != 16373 &&
-            t.obj1 != 16381 && t.obj1 != 16357 && t.obj1 != 16389 && t.obj1 != 16397 && t.obj1 != 16405 &&
-            t.obj1 != 16413 && t.obj1 != 16421 && !facing(x, y, client().world.pl.dir) && !autohide(x, y) &&
-            client().settings.pdata.hide) // mine hack
-        {
-            int tmp2;
+        const int low = client().settings.pdata.hide && !facing(x, y, client().world.pl.dir) && !autohide(x, y)
+                                ? low_rock(t.obj1)
+                                : 0;
 
-            if (t.obj1 < 16358) {
-                tmp2 = 457;
-            } else if (t.obj1 < 16366) {
-                tmp2 = 456;
-            } else if (t.obj1 < 16374) {
-                tmp2 = 455;
-            } else if (t.obj1 < 16382) {
-                tmp2 = 466;
-            } else if (t.obj1 < 16390) {
-                tmp2 = 459;
-            } else if (t.obj1 < 16398) {
-                tmp2 = 458;
-            } else if (t.obj1 < 16398) {
-                tmp2 = 449;
-            } else if (t.obj1 < 16406) {
-                tmp2 = 468;
-            } else {
-                tmp2 = 467;
-            }
-            sprite(tmp2, t.light | hl | tmp, x, y, xo, yo);
-        } else {
-            sprite(t.obj1, t.light | hl | tmp, x, y, xo, yo);
-        }
+        sprite(low ? low : t.obj1, t.light | hl | tmp, x, y, xo, yo);
     } else if (t.obj1) {
         sprite(t.obj1 + 1, t.light | tmp, x, y, xo, yo);
     }

@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "gfx/legacy_pack.h"
+#include "world/text_search.h"
 
 #include <SDL3/SDL_iostream.h>
 #include <algorithm>
@@ -26,16 +27,10 @@ namespace fs = std::filesystem;
 
 namespace {
 
-std::string lower(std::string s)
-{
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-    return s;
-}
-
 /* "00123.PNG" -> 123 with kind; 0 when the name is no sprite file */
 int sprite_file_number(const fs::path &p, PackKind &kind)
 {
-    const std::string name = lower(p.filename().string()), ext = lower(p.extension().string());
+    const std::string name = lower_text(p.filename().string()), ext = lower_text(p.extension().string());
     const std::string stem = name.substr(0, name.size() - ext.size());
 
     if ((ext != ".png" && ext != ".bmp") || stem.empty() || stem.size() > 5 ||
@@ -257,7 +252,7 @@ bool LegacyPack::open(const std::string &folder, std::string &err)
 
     for (const auto &e : fs::directory_iterator(dir, ec)) {
         if (e.is_regular_file(ec)) {
-            names[lower(e.path().filename().string())] = e.path();
+            names[lower_text(e.path().filename().string())] = e.path();
         }
     }
     std::map<int, PackEntry> best; /* by number; lower rank wins */
@@ -325,7 +320,7 @@ bool LegacyPack::open(const std::string &folder, std::string &err)
     }
     {
         for (const auto &d : fs::directory_iterator(dir, ec)) {
-            if (d.is_directory(ec) && lower(d.path().filename().string()) == "gfx") {
+            if (d.is_directory(ec) && lower_text(d.path().filename().string()) == "gfx") {
                 for (const auto &e : fs::directory_iterator(d.path(), ec)) {
                     loose.push_back(e.path());
                 }

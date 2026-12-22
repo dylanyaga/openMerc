@@ -11,7 +11,9 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/pentagram_panel.h"
+#include "world/text_search.h"
 
 #include <algorithm>
 #include <map>
@@ -24,14 +26,6 @@
 #include "world/spawn_templates.h"
 
 namespace {
-
-std::string lower_text(std::string s)
-{
-    for (char &c : s) {
-        c = (char)std::tolower((unsigned char)c);
-    }
-    return s;
-}
 
 /* the name of character template `number`, or "" */
 std::string char_template_name(const MapData &map, int number)
@@ -109,7 +103,7 @@ void placed_pentagrams(const MapData &map, ItemUi &ui)
             continue;
         }
         if (!want.empty() && std::to_string(pi.number) != want &&
-            lower_text(area_names_at(map.areas, it.x, it.y)).find(want) == std::string::npos &&
+            !has_text(area_names_at(map.areas, it.x, it.y), want) &&
             (std::to_string(it.x) + "," + std::to_string(it.y)) != want) {
             continue;
         }
@@ -131,7 +125,7 @@ void placed_pentagrams(const MapData &map, ItemUi &ui)
     ImGui::TextDisabled("%zu pentagrams", shown.size());
     if (dup) {
         ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1, 0.5f, 0.3f, 1), "%d numbers used twice", dup);
+        ImGui::TextColored(WARN, "%d numbers used twice", dup);
     }
     if (!begin_list("##pentagrams",
                     {{"No.", 44,
@@ -157,7 +151,7 @@ void placed_pentagrams(const MapData &map, ItemUi &ui)
             snprintf(at, sizeof(at), "(%d,%d)", it.x, it.y);
             ImGui::PushID(it.number);
             if (twice) {
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.55f, 0.3f, 1));
+                ImGui::PushStyleColor(ImGuiCol_Text, WARN);
             }
             if (list_row(("#" + std::to_string(pi.number)).c_str(), ui.selected == shown[(size_t)row])) {
                 ui.selected = shown[(size_t)row];
@@ -236,8 +230,8 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
     if (ui.armed >= 0 && ui.armed < (int)map.item_templates.size()) {
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
-        ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to place: %s (%d), level %d", t.name.c_str(),
-                           t.number, ed.pentagram_level);
+        ImGui::TextColored(GOOD, "Click the map to place: %s (%d), level %d", t.name.c_str(), t.number,
+                           ed.pentagram_level);
         same_line_if_fits("Stop");
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
@@ -305,7 +299,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         }
     }
     if (number_counts(map)[(int)item_slot(it.table, PENTA_NUMBER)] > 1) {
-        ImGui::TextColored(ImVec4(1, 0.55f, 0.3f, 1), "another pentagram has this number");
+        ImGui::TextColored(WARN, "another pentagram has this number");
     }
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextWrapped("Solving the quest from this one gives %d experience.",

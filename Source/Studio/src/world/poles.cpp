@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/poles.h"
+#include "world/bit_owners.h"
 
 #include <algorithm>
 #include <map>
@@ -86,33 +87,11 @@ const char *pole_problem_text(PoleProblem p)
 
 std::vector<PoleInfo> poles(const MapData &map)
 {
-    std::vector<PoleInfo> out;
-    std::map<int, int> uses;
+    std::vector<PoleInfo> out = bit_owners<PoleInfo>(map, ItemFamily::Pole, pole_bit);
 
-    for (size_t i = 0; i < map.items.size(); i++) {
-        const PlacedItem &it = map.items[i];
-
-        if (it.deleted || family_of(it.table) != ItemFamily::Pole) {
-            continue;
-        }
-        PoleInfo p;
-
-        p.item = (int)i;
-        p.bit = pole_bit(it.table);
-        p.exp = pole_exp(it.table);
-        if (p.bit >= 0) {
-            uses[p.bit]++;
-        }
-        out.push_back(p);
-    }
     for (PoleInfo &p : out) {
-        if (p.bit == -1) {
-            p.problem = PoleProblem::NoBit;
-        } else if (p.bit == -2) {
-            p.problem = PoleProblem::ManyBits;
-        } else if (uses[p.bit] > 1) {
-            p.problem = PoleProblem::SharedBit;
-        } else if (p.exp <= 0) {
+        p.exp = pole_exp(map.items[(size_t)p.item].table);
+        if (p.problem == PoleProblem::None && p.exp <= 0) {
             p.problem = PoleProblem::NoExp;
         }
     }

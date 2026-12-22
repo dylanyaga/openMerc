@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/panels.h"
 #include "Common/ground.h"
 
@@ -21,7 +22,9 @@
 #include "imgui.h"
 #include "app/help_marker.h"
 #include "app/label_above.h"
+#include "app/icon_button.h"
 #include "app/list_table.h"
+#include "world/text_search.h"
 #include "app/sprite_cell.h"
 #include "app/sprite_label.h"
 #include "app/workspace.h"
@@ -43,16 +46,6 @@ void thumbnail(const Sprite *s, float box)
     const float k = std::min({box / (float)s->w, box / (float)s->h, 2.f});
 
     ImGui::Image(texture_id(s), ImVec2((float)s->w * k, (float)s->h * k));
-}
-
-bool contains_ignoring_case(const std::string &text, const char *what)
-{
-    auto low = [](std::string v) {
-        std::transform(v.begin(), v.end(), v.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-        return v;
-    };
-
-    return low(text).find(low(what)) != std::string::npos;
 }
 
 } // namespace
@@ -227,7 +220,7 @@ bool toolbar(Editor &ed)
     }
     ImGui::EndDisabled();
     if (ed.dirty()) {
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "unsaved: %d chunk, %d item, %d NPC files%s%s", ed.dirty_chunks(),
+        ImGui::TextColored(NOTE, "unsaved: %d chunk, %d item, %d NPC files%s%s", ed.dirty_chunks(),
                            ed.dirty_item_files(), ed.dirty_npc_files(), ed.areas_changed() ? ", areas" : "",
                            ed.zones_changed() ? ", zones" : "");
     } else {
@@ -766,9 +759,7 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddLine(at(0.63f, 0.25f), at(0.93f, 0.25f), c, 3);
         break;
     case Tool::Item: /* a crate */
-        d->AddRect(at(0.22f, 0.25f), at(0.78f, 0.78f), c, 0.f, 0, 2.f);
-        d->AddLine(at(0.22f, 0.45f), at(0.78f, 0.45f), c, 2);
-        d->AddLine(at(0.5f, 0.45f), at(0.5f, 0.78f), c, 2);
+        draw_crate(d, p0, p1, c);
         break;
     }
 }
@@ -856,16 +847,7 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
         ImGui::EndDisabled();
         const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
         ImDrawList *d = ImGui::GetWindowDrawList();
-        const bool hot = ImGui::IsItemHovered();
-
-        d->AddRectFilled(p0, p1,
-                         active ? IM_COL32(150, 110, 20, 255)
-                         : hot  ? IM_COL32(60, 60, 80, 255)
-                                : IM_COL32(35, 35, 48, 255));
-        d->AddRect(p0, p1, active ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
-        const ImU32 ink = off      ? IM_COL32(95, 95, 105, 255)
-                          : active ? IM_COL32(255, 240, 200, 255)
-                                   : IM_COL32(210, 210, 225, 255);
+        const ImU32 ink = icon_button_frame(active, off);
 
         if (icons.texture[e->icon]) { /* a picture from the icons folder, tinted like the drawn ones */
             d->AddImage((ImTextureID)(uintptr_t)icons.texture[e->icon], ImVec2(p0.x + 4, p0.y + 4),
@@ -906,7 +888,7 @@ std::string area_list(Editor &ed, MapData &map, AreaUi &ui, int centre_x, int ce
     for (int i = 0; i < (int)map.areas.size(); i++) {
         const std::string &name = map.areas[(size_t)i].name;
 
-        if (ui.find[0] && !contains_ignoring_case(name, ui.find)) {
+        if (ui.find[0] && !has_text(name, lower_text(ui.find))) {
             continue;
         }
         char label[128];
@@ -1008,7 +990,7 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
     }
     if (edited) {
         ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "not applied");
+        ImGui::TextColored(NOTE, "not applied");
     }
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextWrapped("Drag the eight handles on the map to change the corners.");

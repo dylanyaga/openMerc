@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/pack_import.h"
 
 #include <algorithm>
@@ -288,7 +289,7 @@ int pack_import(const SpriteChoice &choice)
         ImGui::EndDisabled();
     }
     if (!ui.note.empty()) {
-        ImGui::TextColored(ui.note_bad ? ImVec4(1, 0.5f, 0.4f, 1) : ImVec4(0.5f, 1, 0.5f, 1), "%s", ui.note.c_str());
+        ImGui::TextColored(ui.note_bad ? BAD : GOOD, "%s", ui.note.c_str());
     }
     ImGui::Separator();
     return first;

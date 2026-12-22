@@ -24,7 +24,6 @@ struct PickEntry {
     const std::string *name;
 };
 
-std::string lower_text(std::string s);
 /* a combo that lists `all` by name, with a filter; `number` is what is chosen (the empty `none` = 0 cannot be chosen) */
 bool pick_template(const char *id, const std::vector<PickEntry> &all, int &number, const char *none);
 std::vector<PickEntry> char_entries(const MapData &map);

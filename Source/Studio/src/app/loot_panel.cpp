@@ -11,7 +11,9 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/loot_panel.h"
+#include "world/text_search.h"
 
 #include <algorithm>
 #include "imgui.h"
@@ -24,8 +26,6 @@
 #include "world/spawners.h"
 
 namespace {
-
-const ImVec4 GOOD(0.5f, 1, 0.5f, 1), BAD(1, 0.5f, 0.4f, 1);
 
 int sprite_of(const ItemTemplate *t)
 {
@@ -229,9 +229,8 @@ void loot_list(Editor &ed, const MapData &map, ItemUi &ui, LootUi &loot)
             if (loot.problems_only && loot_problems(map, p.table).empty()) {
                 continue;
             }
-            if (!want.empty() && lower_text(p.name).find(want) == std::string::npos &&
-                lower_text(summary(map, p)).find(want) == std::string::npos && std::to_string(p.number) != want &&
-                (std::to_string(p.x) + "," + std::to_string(p.y)) != want) {
+            if (!want.empty() && !has_text(p.name, want) && !has_text(summary(map, p), want) &&
+                std::to_string(p.number) != want && (std::to_string(p.x) + "," + std::to_string(p.y)) != want) {
                 continue;
             }
             rows.push_back((int)i);

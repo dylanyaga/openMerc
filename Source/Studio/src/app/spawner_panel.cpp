@@ -11,7 +11,9 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/spawner_panel.h"
+#include "world/text_search.h"
 
 #include <algorithm>
 #include <cctype>
@@ -266,9 +268,8 @@ void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawner
             if (spawners.problems_only && spawner_problems(map, p.table).empty()) {
                 continue;
             }
-            if (!want.empty() && lower_text(p.name).find(want) == std::string::npos &&
-                lower_text(summary(map, p)).find(want) == std::string::npos && std::to_string(p.number) != want &&
-                (std::to_string(p.x) + "," + std::to_string(p.y)) != want) {
+            if (!want.empty() && !has_text(p.name, want) && !has_text(summary(map, p), want) &&
+                std::to_string(p.number) != want && (std::to_string(p.x) + "," + std::to_string(p.y)) != want) {
                 continue;
             }
             rows.push_back((int)i);
@@ -304,7 +305,7 @@ void spawner_list(Editor &ed, const MapData &map, ItemUi &ui, SpawnerUi &spawner
                 snprintf(at, sizeof(at), "(%d,%d)", p.x, p.y);
                 ImGui::PushID(p.number);
                 if (bad) {
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.4f, 0.3f, 1));
+                    ImGui::PushStyleColor(ImGuiCol_Text, BAD);
                 }
                 if (list_row(label, ui.selected == rows[(size_t)r])) {
                     ui.selected = rows[(size_t)r];
@@ -333,7 +334,7 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
     if (ui.armed >= 0 && ui.armed < (int)map.item_templates.size()) {
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
-        ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to place: %s (%d)", t.name.c_str(), t.number);
+        ImGui::TextColored(GOOD, "Click the map to place: %s (%d)", t.name.c_str(), t.number);
         same_line_if_fits("Stop");
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
@@ -390,8 +391,8 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
                 const int slot = (int)w + kind->position_slot;
 
                 ImGui::PushID(1000 + slot);
-                ImGui::TextColored(stands ? ImVec4(0.5f, 1, 0.5f, 1) : ImVec4(1, 0.5f, 0.4f, 1), "%d, %d%s",
-                                   walls[w].first, walls[w].second, stands ? "" : "  (gone)");
+                ImGui::TextColored(stands ? GOOD : BAD, "%d, %d%s", walls[w].first, walls[w].second,
+                                   stands ? "" : "  (gone)");
                 ImGui::SameLine();
                 if (ImGui::SmallButton(spawners.picking_slot == slot ? "click the map..." : "Pick")) {
                     spawners.picking_slot = spawners.picking_slot == slot ? -1 : slot;
@@ -417,7 +418,7 @@ ItemPanelResult spawner_form(Editor &ed, MapData &map, SpriteStore &store, ItemU
         }
     }
     for (const std::string &why : spawner_problems(map, it.table)) {
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.5f, 0.4f, 1));
+        ImGui::PushStyleColor(ImGuiCol_Text, BAD);
         ImGui::TextWrapped("%s", why.c_str());
         ImGui::PopStyleColor();
     }

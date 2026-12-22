@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/wizard.h"
 
 #include "imgui.h"
@@ -41,7 +42,7 @@ bool wizard_begin(Wizard &w, const char *title, const char *const *steps, int co
             ImGui::SameLine();
         }
         if (i == w.step) {
-            ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", steps[i]);
+            ImGui::TextColored(NOTE, "%s", steps[i]);
         } else {
             ImGui::TextDisabled("%s", steps[i]);
         }
@@ -60,7 +61,7 @@ WizardEnd wizard_end(Wizard &w, int count, const char *finish, const char *block
     ImGui::PopTextWrapPos();
     ImGui::EndChild();
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", blocker ? blocker : "");
+    ImGui::TextColored(BAD, "%s", blocker ? blocker : "");
     ImGui::BeginDisabled(w.step == 0);
     if (ImGui::Button("Back")) {
         w.step--;

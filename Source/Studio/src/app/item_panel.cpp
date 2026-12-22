@@ -11,7 +11,9 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/item_panel.h"
+#include "world/text_search.h"
 
 #include <algorithm>
 #include <map>
@@ -38,14 +40,6 @@
 #include "world/spawners.h"
 
 namespace {
-
-std::string lower(const std::string &s)
-{
-    std::string r = s;
-
-    std::transform(r.begin(), r.end(), r.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-    return r;
-}
 
 bool same_fields(const TomlTable &a, const TomlTable &b)
 {
@@ -188,7 +182,7 @@ int import_sprite(const SpriteChoice &choice)
     }
     ImGui::EndDisabled();
     if (!note.empty()) {
-        ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", note.c_str());
+        ImGui::TextColored(BAD, "%s", note.c_str());
     }
     ImGui::Separator();
     if (const int from_pack = pack_import(choice); from_pack > 0 && made == 0) {
@@ -658,7 +652,7 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const M
     ImGui::EndDisabled();
     if (edited) {
         ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "not applied");
+        ImGui::TextColored(NOTE, "not applied");
     }
     /* a field the record does not have yet */
     ImGui::SetNextItemWidth(-1);
@@ -744,7 +738,7 @@ int import_window(const SpriteChoice &choice, bool &open)
             made = last = now;
         }
         if (last > 0) {
-            ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Imported as sprite %d", last);
+            ImGui::TextColored(GOOD, "Imported as sprite %d", last);
         }
         ImGui::TextWrapped("A new sprite gets the next free number from %d up. Pick it in an item's sprite chooser.",
                            FIRST_NEW_SPRITE);
@@ -777,7 +771,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     if (ui.armed >= 0 && ui.armed < (int)map.item_templates.size()) {
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
-        ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to place: %s (%d)", t.name.c_str(), t.number);
+        ImGui::TextColored(GOOD, "Click the map to place: %s (%d)", t.name.c_str(), t.number);
         same_line_if_fits("Stop");
         if (ImGui::SmallButton("Stop")) {
             ui.armed = -1;
@@ -793,7 +787,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     }
     if (ui.armed >= 0) {
         ImGui::Separator();
-        ImGui::TextColored(ImVec4(1, 0.8f, 0.4f, 1), "Below: one item on the map, not the template");
+        ImGui::TextColored(NOTE, "Below: one item on the map, not the template");
     }
     PlacedItem &it = map.items[(size_t)ui.selected];
 
@@ -846,8 +840,8 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
     }
     ImGui::Text("%s %d: %s", n.on_map() ? "NPC" : "Template", n.number, n.name.c_str());
     if (ui.armed >= 0 && ui.armed < (int)map.npcs.size()) {
-        ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "Click the map to add: %s (%d)",
-                           map.npcs[(size_t)ui.armed].name.c_str(), map.npcs[(size_t)ui.armed].number);
+        ImGui::TextColored(GOOD, "Click the map to add: %s (%d)", map.npcs[(size_t)ui.armed].name.c_str(),
+                           map.npcs[(size_t)ui.armed].number);
     }
     if (n.on_map()) {
         ImGui::TextDisabled("at %d, %d - %s", n.x, n.y, n.file.c_str());
@@ -997,8 +991,7 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
                 }
             } else { /* they differ (or only some have it) */
                 ImGui::PushID(key.c_str());
-                ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), count < (int)npcs.size() ? "only %d have it" : "different",
-                                   count);
+                ImGui::TextColored(NOTE, count < (int)npcs.size() ? "only %d have it" : "different", count);
                 same_line_if_fits("set for all");
                 if (ImGui::SmallButton("set for all")) {
                     table_set(ui.bulk_form, key, *table_find(map.npcs[(size_t)npcs[0]].table, key));
@@ -1074,7 +1067,7 @@ void placed_item_list(const MapData &map, ItemUi &ui)
 {
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##placedfilter", "filter by name, number, x,y or text", ui.filter, sizeof(ui.filter));
-    const std::string want = lower(ui.filter);
+    const std::string want = lower_text(ui.filter);
     std::vector<int> shown;
 
     for (size_t i = 0; i < map.items.size(); i++) {
@@ -1083,9 +1076,9 @@ void placed_item_list(const MapData &map, ItemUi &ui)
         if (it.deleted || family_of(it.table) != ui.family) {
             continue;
         }
-        if (!want.empty() && std::to_string(it.number) != want && lower(it.name).find(want) == std::string::npos &&
+        if (!want.empty() && std::to_string(it.number) != want && !has_text(it.name, want) &&
             (std::to_string(it.x) + "," + std::to_string(it.y)) != want &&
-            lower(table_string(it.table, "description")).find(want) == std::string::npos) {
+            !has_text(table_string(it.table, "description"), want)) {
             continue;
         }
         shown.push_back((int)i);
@@ -1129,7 +1122,7 @@ void template_list(const MapData &map, ItemUi &ui)
 {
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##filter", "filter by name or number", ui.filter, sizeof(ui.filter));
-    const std::string want = lower(ui.filter);
+    const std::string want = lower_text(ui.filter);
     std::vector<int> shown;
 
     ImGui::SetNextItemWidth(-1);
@@ -1164,7 +1157,7 @@ void template_list(const MapData &map, ItemUi &ui)
         if (t.deleted || family_of(t.table) != ui.family || !in_item_group(t, ui.group, ui.driver)) {
             continue;
         }
-        if (want.empty() || lower(t.name).find(want) != std::string::npos || std::to_string(t.number) == want) {
+        if (want.empty() || has_text(t.name, want) || std::to_string(t.number) == want) {
             shown.push_back((int)i);
         }
     }
@@ -1227,7 +1220,7 @@ int npc_list(const MapData &map, NpcUi &ui)
 
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##npcfilter", "filter by name or number", ui.filter, sizeof(ui.filter));
-    const std::string want = lower(ui.filter);
+    const std::string want = lower_text(ui.filter);
     std::vector<int> shown;
 
     if (ImGui::RadioButton("On the map", !ui.templates)) {
@@ -1255,7 +1248,7 @@ int npc_list(const MapData &map, NpcUi &ui)
         if (n.deleted || n.on_map() == ui.templates || (ui.templates && !in_char_group(n, ui.group))) {
             continue;
         }
-        if (want.empty() || lower(n.name).find(want) != std::string::npos || std::to_string(n.number) == want) {
+        if (want.empty() || has_text(n.name, want) || std::to_string(n.number) == want) {
             shown.push_back((int)i);
         }
     }

@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "app/recipe_panel.h"
+#include "world/text_search.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -26,14 +27,6 @@ const char *const BOOK_HELP[] = {"A flask or potion in the hand of a mixing stat
                                  "A piece of gold or silver with nothing in the hand: what polishing makes.",
                                  "Two parts of an amulet put together."};
 
-std::string lower(const std::string &s)
-{
-    std::string r = s;
-
-    std::transform(r.begin(), r.end(), r.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-    return r;
-}
-
 void build_templates(const MapData &map, RecipeUi &ui)
 {
     if (ui.templates.size() == map.item_templates.size() && !ui.templates.empty()) {
@@ -46,7 +39,7 @@ void build_templates(const MapData &map, RecipeUi &ui)
             continue;
         }
         ui.at[t.number] = ui.templates.size();
-        ui.templates.push_back({t.number, t.name, lower(t.name)});
+        ui.templates.push_back({t.number, t.name, lower_text(t.name)});
     }
 }
 
@@ -77,7 +70,7 @@ bool pick_template(const char *id, int &number, RecipeUi &ui, bool allow_zero, c
         }
         ImGui::SetNextItemWidth(320);
         ImGui::InputTextWithHint("##filter", "filter by name or number", ui.filter, sizeof(ui.filter));
-        const std::string want = lower(ui.filter);
+        const std::string want = lower_text(ui.filter);
 
         if (allow_zero && ImGui::Selectable(zero)) {
             number = 0;

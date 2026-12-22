@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/shrines.h"
+#include "world/bit_owners.h"
 
 #include <algorithm>
 #include <map>
@@ -56,31 +57,7 @@ const char *shrine_problem_text(ShrineProblem p)
 
 std::vector<ShrineInfo> shrines(const MapData &map)
 {
-    std::vector<ShrineInfo> out;
-    std::map<int, int> uses;
-
-    for (size_t i = 0; i < map.items.size(); i++) {
-        const PlacedItem &it = map.items[i];
-
-        if (it.deleted || family_of(it.table) != ItemFamily::Shrine) {
-            continue;
-        }
-        ShrineInfo s;
-
-        s.item = (int)i;
-        s.bit = shrine_bit(it.table);
-        if (s.bit >= 0) {
-            uses[s.bit]++;
-        }
-        out.push_back(s);
-    }
-    for (ShrineInfo &s : out) {
-        s.problem = s.bit == -1       ? ShrineProblem::NoBit
-                    : s.bit == -2     ? ShrineProblem::ManyBits
-                    : uses[s.bit] > 1 ? ShrineProblem::SharedBit
-                                      : ShrineProblem::None;
-    }
-    return out;
+    return bit_owners<ShrineInfo>(map, ItemFamily::Shrine, shrine_bit);
 }
 
 int next_free_shrine_bit(const MapData &map)

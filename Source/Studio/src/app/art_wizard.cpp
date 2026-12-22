@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/art_wizard.h"
 #include "app/label_above.h"
 #include <SDL3/SDL.h>
@@ -381,7 +382,7 @@ void source_step(ArtWizard &w, SDL_Window *window)
         ImGui::Spacing();
         ImGui::Text("Read %d of 392 pictures.", (int)w.read.size());
         if (w.read.size() < character_offsets().size()) {
-            ImGui::TextColored(ImVec4(1, 0.6f, 0.4f, 1), "The check step shows which are missing.");
+            ImGui::TextColored(WARN, "The check step shows which are missing.");
         }
     } else if (!w.read.empty()) {
         ImGui::Spacing();
@@ -628,8 +629,7 @@ void check_step(ArtWizard &w, const ArtWizardEnv &env)
 
     if (missing) {
         ImGui::TextColored(
-                ImVec4(1, 0.5f, 0.4f, 1),
-                "%d pictures are missing (red). You can still add it: the game draws nothing in their place.",
+                BAD, "%d pictures are missing (red). You can still add it: the game draws nothing in their place.",
                 (int)missing);
     } else {
         ImGui::TextUnformatted("All 392 pictures are there. Look through every animation.");
@@ -697,11 +697,11 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
                            : w.kind == WIZARD_GROUND || w.kind == WIZARD_WALL ? "a brush"
                                                                               : "an item");
         if (is_character && w.offsets.size() < character_offsets().size()) {
-            ImGui::TextColored(ImVec4(1, 0.6f, 0.4f, 1), "%d of the 392 pictures are missing.",
+            ImGui::TextColored(WARN, "%d of the 392 pictures are missing.",
                                (int)(character_offsets().size() - w.offsets.size()));
         }
         if (!w.note.empty()) {
-            ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", w.note.c_str());
+            ImGui::TextColored(BAD, "%s", w.note.c_str());
         }
     }
     std::string why;

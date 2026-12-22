@@ -12,17 +12,10 @@
  **************************************************************************/
 
 #include "app/template_picker.h"
+#include "world/text_search.h"
 
 #include <cctype>
 #include "imgui.h"
-
-std::string lower_text(std::string s)
-{
-    for (char &c : s) {
-        c = (char)std::tolower((unsigned char)c);
-    }
-    return s;
-}
 
 /* a combo that lists `all` by name, with a filter; `number` is what is chosen (0 may mean none) */
 bool pick_template(const char *id, const std::vector<PickEntry> &all, int &number, const char *none)
@@ -55,8 +48,7 @@ bool pick_template(const char *id, const std::vector<PickEntry> &all, int &numbe
             changed = true;
         }
         for (const PickEntry &e : all) {
-            if (want.empty() || lower_text(*e.name).find(want) != std::string::npos ||
-                std::to_string(e.number) == want) {
+            if (want.empty() || has_text(*e.name, want) || std::to_string(e.number) == want) {
                 rows.push_back(&e);
             }
         }

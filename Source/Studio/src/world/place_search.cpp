@@ -12,19 +12,10 @@
  **************************************************************************/
 
 #include "world/place_search.h"
+#include "world/text_search.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
-
-namespace {
-
-std::string lower(std::string s)
-{
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-    return s;
-}
-
-} // namespace
 
 std::vector<GotoHit> goto_find(const MapData &map, const std::string &query, size_t limit)
 {
@@ -44,7 +35,7 @@ std::vector<GotoHit> goto_find(const MapData &map, const std::string &query, siz
         hits.push_back(h);
         return hits;
     }
-    const std::string want = lower(query);
+    const std::string want = lower_text(query);
 
     if (want.empty()) {
         return hits;
@@ -52,7 +43,7 @@ std::vector<GotoHit> goto_find(const MapData &map, const std::string &query, siz
     for (size_t i = 0; i < map.areas.size() && hits.size() < limit; i++) {
         const Area &a = map.areas[i];
 
-        if (lower(a.name).find(want) != std::string::npos) {
+        if (has_text(a.name, want)) {
             GotoHit h;
 
             h.kind = GotoHit::Kind::Area;
@@ -66,8 +57,7 @@ std::vector<GotoHit> goto_find(const MapData &map, const std::string &query, siz
     for (size_t i = 0; i < map.npcs.size() && hits.size() < limit; i++) {
         const Npc &n = map.npcs[i];
 
-        if (!n.deleted && n.on_map() &&
-            (lower(n.name).find(want) != std::string::npos || std::to_string(n.number) == want)) {
+        if (!n.deleted && n.on_map() && (has_text(n.name, want) || std::to_string(n.number) == want)) {
             GotoHit h;
 
             h.kind = GotoHit::Kind::Npc;
@@ -82,7 +72,7 @@ std::vector<GotoHit> goto_find(const MapData &map, const std::string &query, siz
     for (size_t i = 0; i < map.items.size() && hits.size() < limit; i++) {
         const PlacedItem &it = map.items[i];
 
-        if (!it.deleted && (lower(it.name).find(want) != std::string::npos || std::to_string(it.number) == want)) {
+        if (!it.deleted && (has_text(it.name, want) || std::to_string(it.number) == want)) {
             GotoHit h;
 
             h.kind = GotoHit::Kind::Item;

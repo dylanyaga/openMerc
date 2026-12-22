@@ -12,8 +12,8 @@
  **************************************************************************/
 
 #include "app/workspace.h"
+#include "world/text_search.h"
 #include <algorithm>
-#include <cctype>
 
 namespace {
 
@@ -241,18 +241,8 @@ Workspace workspace_at(int i)
 
 bool workspace_named(const std::string &name, Workspace &out)
 {
-    std::string n;
-
-    for (char c : name) {
-        n += (char)std::tolower((unsigned char)c);
-    }
     for (const WorkspaceInfo &w : TABLE) {
-        std::string full;
-
-        for (const char *p = w.name; *p; p++) {
-            full += (char)std::tolower((unsigned char)*p);
-        }
-        if (!n.empty() && full.compare(0, n.size(), n) == 0) {
+        if (!name.empty() && lower_text(w.name).starts_with(lower_text(name))) {
             out = w.id;
             return true;
         }

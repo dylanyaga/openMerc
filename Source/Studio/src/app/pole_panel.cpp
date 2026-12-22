@@ -11,7 +11,9 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/pole_panel.h"
+#include "world/text_search.h"
 
 #include <algorithm>
 #include "imgui.h"
@@ -24,8 +26,6 @@
 #include "world/poles.h"
 
 namespace {
-
-const ImVec4 WARN(1, 0.55f, 0.3f, 1);
 
 const char *const EXP_HELP = "Roughly the experience a player gets the first time they find it. The real amount "
                              "varies around this, and is never more than a tenth of their total experience.";
@@ -80,8 +80,7 @@ void pole_list(Editor &ed, const MapData &map, ItemUi &ui, PoleUi &state)
         if (state.problems_only && p.problem == PoleProblem::None) {
             continue;
         }
-        if (!want.empty() && lower_text(it.name).find(want) == std::string::npos &&
-            lower_text(area_names_at(map.areas, it.x, it.y)).find(want) == std::string::npos &&
+        if (!want.empty() && !has_text(it.name, want) && !has_text(area_names_at(map.areas, it.x, it.y), want) &&
             std::to_string(p.exp) != want && (std::to_string(it.x) + "," + std::to_string(it.y)) != want) {
             continue;
         }

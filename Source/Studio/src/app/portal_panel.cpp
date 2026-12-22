@@ -11,7 +11,9 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/portal_panel.h"
+#include "world/text_search.h"
 
 #include <algorithm>
 #include <cctype>
@@ -23,14 +25,6 @@
 #include "world/list_order.h"
 
 namespace {
-
-std::string lower_text(std::string s)
-{
-    for (char &c : s) {
-        c = (char)std::tolower((unsigned char)c);
-    }
-    return s;
-}
 
 struct Colour {
     Uint8 r, g, b;
@@ -131,9 +125,8 @@ void portal_list(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals)
             if ((int)l.group != g || (portals.problems_only && l.problem == LinkProblem::None)) {
                 continue;
             }
-            if (!want.empty() && lower_text(p.name).find(want) == std::string::npos &&
-                std::to_string(p.number) != want && (std::to_string(p.x) + "," + std::to_string(p.y)) != want &&
-                where_text(l) != want) {
+            if (!want.empty() && !has_text(p.name, want) && std::to_string(p.number) != want &&
+                (std::to_string(p.x) + "," + std::to_string(p.y)) != want && where_text(l) != want) {
                 continue;
             }
             rows.push_back(&l);
@@ -274,7 +267,7 @@ void portal_place_panel(const MapData &map, PortalUi &portals)
     if (!portals.second) {
         ImGui::TextWrapped("Click the map where the %s goes.", now.driver_b ? "first end" : "portal");
     } else {
-        ImGui::TextColored(ImVec4(0.5f, 1, 0.5f, 1), "The first end is at %d, %d.", portals.first_x, portals.first_y);
+        ImGui::TextColored(GOOD, "The first end is at %d, %d.", portals.first_x, portals.first_y);
         ImGui::TextWrapped(now.driver_b ? "Now click where the second end goes: they will lead to each other."
                                         : "Now click where it leads.");
         if (ImGui::SmallButton("Start again (Esc)")) {

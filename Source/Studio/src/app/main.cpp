@@ -19,6 +19,7 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
+#include "app/colours.h"
 #include "imgui.h"
 #include "imgui_internal.h" // closing the top popup on Escape (no public call)
 #include "imgui_impl_sdl3.h"
@@ -1526,7 +1527,7 @@ int main(int argc, char **argv)
                 ImGui::Text("%.0f fps", fps);
                 if (!message.empty() && (double)SDL_GetTicks() / 1000 < message_until) {
                     ImGui::SameLine(0, 24);
-                    ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", message.c_str());
+                    ImGui::TextColored(NOTE, "%s", message.c_str());
                 }
             }
             ImGui::End();

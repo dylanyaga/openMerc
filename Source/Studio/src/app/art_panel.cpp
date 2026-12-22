@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/art_panel.h"
 #include "app/label_above.h"
 #include <SDL3/SDL.h>
@@ -296,7 +297,7 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextDisabled("Save your changes before removing art.");
     }
     if (!ui.note.empty()) {
-        ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", ui.note.c_str());
+        ImGui::TextColored(BAD, "%s", ui.note.c_str());
     }
     if (ImGui::BeginPopupModal("Remove this art?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text("Its pictures are moved to the graphics folder's .removed folder.");

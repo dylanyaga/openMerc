@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/item_draft.h"
+#include "world/text_search.h"
 #include "world/anim.h"
 
 #include <cctype>
@@ -39,13 +40,8 @@ std::vector<int> bases_of_driver(const MapData &map, int driver_nr)
 
 void set_draft_text(TomlTable &fields, const std::string &name, const std::string &description)
 {
-    std::string reference = name;
-
-    for (char &c : reference) {
-        c = (char)std::tolower((unsigned char)c);
-    }
     table_set(fields, "name", string_value(name));
-    table_set(fields, "reference", string_value(reference));
+    table_set(fields, "reference", string_value(lower_text(name)));
     table_set(fields, "description", string_value(description));
 }
 

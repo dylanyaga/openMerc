@@ -14,6 +14,8 @@
 /* The workspace rail and the strip over the map. */
 #include <cmath>
 #include <cstdio>
+#include "app/icon_button.h"
+#include "app/colours.h"
 #include "imgui.h"
 #include "app/panels.h"
 #include "app/workspace.h"
@@ -66,9 +68,7 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         }
         break;
     case Workspace::Items: /* a crate */
-        d->AddRect(at(0.22f, 0.25f), at(0.78f, 0.78f), c, 0.f, 0, 2.f);
-        d->AddLine(at(0.22f, 0.45f), at(0.78f, 0.45f), c, 2);
-        d->AddLine(at(0.5f, 0.45f), at(0.5f, 0.78f), c, 2);
+        draw_crate(d, p0, p1, c);
         break;
     case Workspace::Pentagrams: /* a five-pointed star */
         for (int i = 0; i < 5; i++) {
@@ -170,13 +170,7 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
             const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
             ImDrawList *d = ImGui::GetWindowDrawList();
             const bool hot = ImGui::IsItemHovered();
-
-            d->AddRectFilled(p0, p1,
-                             active ? IM_COL32(150, 110, 20, 255)
-                             : hot  ? IM_COL32(60, 60, 80, 255)
-                                    : IM_COL32(35, 35, 48, 255));
-            d->AddRect(p0, p1, active ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
-            const ImU32 ink = active ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255);
+            const ImU32 ink = icon_button_frame(active);
 
             if (icons.workspace((int)w.id)) { /* a picture from the icons folder, tinted like the drawn ones */
                 d->AddImage((ImTextureID)(uintptr_t)icons.workspace((int)w.id), ImVec2(p0.x + 10, p0.y + 3),
@@ -285,7 +279,7 @@ void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, co
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
                              ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus)) {
-        ImGui::TextColored(ImVec4(1, 0.85f, 0.4f, 1), "%s", mode.c_str());
+        ImGui::TextColored(NOTE, "%s", mode.c_str());
         toggle("Background", o.show_floors, "draw the background: the ground tiles (a tile's sprite)");
         ImGui::SameLine();
         toggle("Foreground", o.show_fsprites,

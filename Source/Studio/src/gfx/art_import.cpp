@@ -148,24 +148,12 @@ std::vector<SDL_Surface *> read_pack(const std::string &folder, int first, int c
     return out;
 }
 
-int add_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, Art art,
-            const std::vector<SDL_Surface *> &pics, std::string &err)
+/* the pictures under the wanted numbers and `art` in the library, all or nothing; its first number, or -1 */
+static int add_entry(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, const Art &art,
+                     const std::vector<SDL_Surface *> &pics, const std::vector<int> &wanted, std::string &err)
 {
-    if (pics.empty() || art.name.empty()) {
-        err = pics.empty() ? "there are no pictures" : "it needs a name";
-        return -1;
-    }
-    art.count = (int)pics.size();
-    art.first = files.next_run(art.count);
-    if (art.first < 0) {
-        err = "there is no run of " + std::to_string(art.count) + " free sprite numbers left";
-        return -1;
-    }
-    std::vector<int> wanted, made;
+    std::vector<int> made;
 
-    for (int i = 0; i < art.count; i++) {
-        wanted.push_back(art.first + i);
-    }
     if (!files.import_surfaces(pics, wanted, made, err)) {
         return -1;
     }
@@ -182,6 +170,27 @@ int add_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, Art
         return -1;
     }
     return art.first;
+}
+
+int add_art(SpriteFiles &files, ArtLibrary &library, const std::string &gfx, Art art,
+            const std::vector<SDL_Surface *> &pics, std::string &err)
+{
+    if (pics.empty() || art.name.empty()) {
+        err = pics.empty() ? "there are no pictures" : "it needs a name";
+        return -1;
+    }
+    art.count = (int)pics.size();
+    art.first = files.next_run(art.count);
+    if (art.first < 0) {
+        err = "there is no run of " + std::to_string(art.count) + " free sprite numbers left";
+        return -1;
+    }
+    std::vector<int> wanted;
+
+    for (int i = 0; i < art.count; i++) {
+        wanted.push_back(art.first + i);
+    }
+    return add_entry(files, library, gfx, art, pics, wanted, err);
 }
 
 std::map<int, std::string> offset_files(const std::vector<std::string> &files, std::string &err)
@@ -267,7 +276,7 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gf
 {
     Art art;
     std::vector<SDL_Surface *> list;
-    std::vector<int> wanted, made;
+    std::vector<int> wanted;
 
     for (int offset : character_offsets()) {
         if (pics.count(offset)) {
@@ -291,22 +300,7 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gf
             wanted.push_back(art.first + offset);
         }
     }
-    if (!files.import_surfaces(list, wanted, made, err)) {
-        return -1;
-    }
-    library.entries.push_back(art);
-    files.hold(art.first, art.count);
-    if (!library.save(gfx, err)) {
-        std::error_code ec;
-
-        library.entries.pop_back();
-        for (int nr : made) {
-            fs::remove(files.path(nr), ec);
-            files.forget(nr);
-        }
-        return -1;
-    }
-    return art.first;
+    return add_entry(files, library, gfx, art, list, wanted, err);
 }
 
 int export_character(const SpriteFiles &files, int first, const std::string &folder, std::string &err)

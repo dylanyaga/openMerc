@@ -11,7 +11,9 @@
 
  **************************************************************************/
 
+#include "app/colours.h"
 #include "app/shrine_panel.h"
+#include "world/text_search.h"
 
 #include <algorithm>
 #include "imgui.h"
@@ -22,8 +24,6 @@
 #include "world/area_names.h"
 
 namespace {
-
-const ImVec4 WARN(1, 0.55f, 0.3f, 1);
 
 std::string bit_text(int bit)
 {
@@ -140,8 +140,7 @@ void shrine_list(Editor &ed, const MapData &map, ItemUi &ui, ShrineUi &state)
         if (state.problems_only && s.problem == ShrineProblem::None) {
             continue;
         }
-        if (!want.empty() && lower_text(it.name).find(want) == std::string::npos &&
-            lower_text(area_names_at(map.areas, it.x, it.y)).find(want) == std::string::npos &&
+        if (!want.empty() && !has_text(it.name, want) && !has_text(area_names_at(map.areas, it.x, it.y), want) &&
             (std::to_string(it.x) + "," + std::to_string(it.y)) != want) {
             continue;
         }

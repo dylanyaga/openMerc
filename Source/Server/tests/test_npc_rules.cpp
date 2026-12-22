@@ -1338,6 +1338,38 @@ TEST_CASE("low driver: a random walker picks a spot near itself, then waits its 
     CHECK(c->goto_x == 0);
 }
 
+TEST_CASE("low driver: a random walker goes only where it can stand and get to; finding nothing in five tries it stays")
+{
+    BlankWorld w;
+    Character c = caster({});
+    int went = 0, stayed = 0;
+
+    /* a room of three by three, free tiles outside it too: one side of the wall is as near as the other */
+    for (int d = -2; d <= 2; d++) {
+        for (auto [dx, dy] : {std::pair{d, -2}, {d, 2}, {-2, d}, {2, d}}) {
+            Tile::at(ARENA_X + dx, ARENA_Y + dy)->flags |= MF_MOVEBLOCK;
+        }
+    }
+    c->npc.random_walk = 3;
+    for (int seed = 1; seed <= 200; seed++) {
+        srandom(seed);
+        c->goto_x = c->goto_y = 0;
+        c->npc_state.elapsed = 0;
+        low(c);
+        if (c->goto_x) {
+            went++;
+            CHECK(abs(c->goto_x - c->x) <= 1);
+            CHECK(abs(c->goto_y - c->y) <= 1);
+            const bool own = c->goto_x == c->x && c->goto_y == c->y;
+            CHECK_FALSE(own);
+        } else {
+            stayed++;
+        }
+    }
+    CHECK(went > 0);
+    CHECK(stayed > 0);
+}
+
 TEST_CASE("low driver: a random walker too far from its place goes back there, or to a free tile beside it")
 {
     BlankWorld w;
@@ -3241,6 +3273,17 @@ TEST_CASE("Grolmy: tiles she may step to are in the map, not blocked, not for mo
     REQUIRE(other);
 }
 
+TEST_CASE("Grolmy: all she does is decided in her high driver; the low one adds nothing")
+{
+    BlankWorld w;
+    Character g = make_npc({.name = "Grolmy", .special = NSP_STUNRUN});
+
+    g->npc.random_walk = 3; /* what any other NPC would do with this */
+    npc_brain(NSP_STUNRUN).low(g.as_npc());
+    CHECK(g->goto_x == 0);
+    CHECK(g->misc_action == 0);
+}
+
 TEST_CASE("Grolmy: every turn she is awake and her old orders are cleared")
 {
     BlankWorld w;
@@ -3679,6 +3722,25 @@ TEST_CASE("city attackers: a stop that is blocked is tried again at the tiles ro
     CHECK(c->goto_x == 447); /* the nearest free tile: one row down */
     CHECK(c->goto_y == 357);
     CHECK(CityAttackData(c).failedmoves() == 1);
+
+    /* with that one blocked too the next: beside it in y, then in x, then askew, further and further */
+    const int around[][2] = {{0, 1},  {0, -1},  {0, 2},  {0, -2},  {1, 0},  {-1, 0},  {1, 1},  {-1, 1},
+                             {1, -1}, {-1, -1}, {1, 2},  {-1, 2},  {1, -2}, {-1, -2}, {2, 0},  {-2, 0},
+                             {2, 1},  {-2, 1},  {2, -1}, {-2, -1}, {2, 2},  {-2, 2},  {2, -2}, {-2, -2}};
+
+    for (const auto &t : around) {
+        INFO("tile ", t[0], ",", t[1]);
+        CityAttackData(c).set_failedmoves(0);
+        npc_brain(NSP_CITYATTACK).low(c.as_npc());
+        CHECK(c->goto_x == 447 + t[0]);
+        CHECK(c->goto_y == 356 + t[1]);
+        Tile::at(447 + t[0], 356 + t[1])->flags |= MF_MOVEBLOCK;
+    }
+    c->goto_x = 0;
+    CityAttackData(c).set_failedmoves(3);
+    npc_brain(NSP_CITYATTACK).low(c.as_npc());
+    CHECK(c->goto_x == 0); /* none is free: it begins anew */
+    CHECK(CityAttackData(c).failedmoves() == 0);
 }
 
 TEST_CASE("city attackers: they wait at the fifth state for the first twenty ticks of each eight hours")

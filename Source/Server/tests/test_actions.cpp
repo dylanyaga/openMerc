@@ -1189,12 +1189,18 @@ TEST_CASE("orders: giving goes on until the hand is empty, and fails when the ta
 TEST_CASE("orders: a gesture needs a straight facing; he turns there first")
 {
     Doer t;
+    const struct {
+        int facing, turn; /* the first frame of the turn to left, down, up and right */
+    } askew[] = {{DX_LEFTUP, 100}, {DX_LEFTDOWN, 140}, {DX_RIGHTUP, 148}, {DX_RIGHTDOWN, 124}};
 
     for (int order : {DR_BOW, DR_WAVE}) {
         INFO("order ", order);
-        t.c->dir = DX_LEFTUP;
-        CHECK(thinks(t.c, order, 0, 0) == Outcome{order, 0});
-        CHECK(t.c->status == 100); /* the turn from left-up to left */
+        for (const auto &a : askew) {
+            INFO("facing ", a.facing);
+            t.c->dir = (unsigned char)a.facing;
+            CHECK(thinks(t.c, order, 0, 0) == Outcome{order, 0});
+            CHECK(t.c->status == a.turn);
+        }
         t.c->dir = DX_LEFT;
         CHECK(thinks(t.c, order, 0, 0) == done);
         CHECK(t.c->status2 == (order == DR_BOW ? ACT_BOW : ACT_WAVE));
@@ -1215,6 +1221,31 @@ TEST_CASE("orders: a skill asked for is used facing straight, once")
     CHECK(t.c->skill_nr == 0);
     CHECK(t.c->skill_target2 == SK_LIGHT);
     CHECK(t.c->status2 == ACT_SKILL);
+}
+
+TEST_CASE("orders: he goes where he was sent, and gives it up when there is no way")
+{
+    Doer t;
+
+    t.c->goto_x = ARENA_X + 5;
+    t.c->goto_y = ARENA_Y;
+    CHECK(thinks(t.c, DR_IDLE, 0, 0) == Outcome{DR_IDLE, 0});
+    CHECK(t.c->goto_x == ARENA_X + 5);
+    CHECK(t.c->status != 0);
+    Tile::at(t.c->tox, t.c->toy)->to_ch = 0;
+
+    t.c->goto_x = ARENA_X;
+    CHECK(thinks(t.c, DR_IDLE, 0, 0) == done); /* he is there */
+    CHECK(t.c->goto_x == 0);
+
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            Tile::at(ARENA_X + dx, ARENA_Y + dy)->flags |= MF_MOVEBLOCK;
+        }
+    }
+    t.c->goto_x = ARENA_X + 5;
+    CHECK(thinks(t.c, DR_IDLE, 0, 0) == failed);
+    CHECK(t.c->goto_x == 0);
 }
 
 TEST_CASE("orders: he goes on attacking until he cannot any more")

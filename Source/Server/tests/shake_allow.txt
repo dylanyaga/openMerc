@@ -3,7 +3,6 @@ characterize: Grolmy decides to flee, stun, help, or walk between home and the e
 characterize: carried items wearing out, ice melting
 characterize: logging in
 characterize: spider webs and green balls bring their guards back
-characterize: the tick's upkeep: lag, old bodies, counters
 characterize: using an item
 characterize: worn and held items wearing down a step
 crafting: amulet parts, every pair

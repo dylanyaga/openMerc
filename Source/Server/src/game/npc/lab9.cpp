@@ -330,9 +330,8 @@ static const struct riddle {
           "SECRET"},
 
          {"Up and down they go but never move\n"
-          "What are they?\n"
-          "STAIRS",
-          "STAIR", "STEPS"},
+          "What are they?\n",
+          "STAIRS", "STAIR", "STEPS"},
 
          {"You must keep this thing \n"
           "Its loss will affect your brothers\n"

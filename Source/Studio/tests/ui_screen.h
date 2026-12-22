@@ -26,6 +26,10 @@ class UiScreen {
   public:
     /* `panel` draws the contents of a window of `width` x `height` */
     explicit UiScreen(std::function<void()> panel, float width = 420, float height = 900);
+    /* `program` makes its own windows, on a screen of `width` x `height` */
+    static constexpr struct Whole {
+    } WHOLE = {};
+    UiScreen(Whole, std::function<void()> program, float width, float height);
     ~UiScreen();
     UiScreen(const UiScreen &) = delete;
     UiScreen &operator=(const UiScreen &) = delete;
@@ -40,6 +44,12 @@ class UiScreen {
     /* clicks a box, writes `text` in place of what is in it, and presses Enter */
     void type(const std::string &label, const std::string &text, int nth = 0);
     void press(ImGuiKey key);
+    /* the key while Ctrl, Shift or Alt (ImGuiMod_...) is held */
+    void press(ImGuiKey mod, ImGuiKey key);
+    /* the mouse anywhere on the screen; held() for the left button */
+    void move_to(double x, double y);
+    void hold(bool down, int button = 0);
+    void hold_key(ImGuiKey key, bool down);
 
     /* told by ImGui's test hooks while a frame is drawn */
     void saw(ImGuiID id, ImVec2 from, ImVec2 to);
@@ -51,10 +61,15 @@ class UiScreen {
     };
     ImVec2 middle(const std::string &label, int nth) const;
 
+    void begin(float width, float height);
+    void match_names();
+
     std::function<void()> panel;
     ImVec2 size;
+    bool whole = false;
     ImGuiContext *context;
     std::map<ImGuiID, Widget> places;
+    std::vector<std::pair<ImGuiID, std::string>> names;
     std::map<std::string, std::vector<Widget>> widgets;
     std::string text;
 };

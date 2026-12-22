@@ -438,3 +438,8 @@ int idle_sprite_offset(int dir)
 
     return offset[dir >= 1 && dir <= 8 ? dir : 4];
 }
+
+int npc_sprite(const Npc &n)
+{
+    return n.sprite ? n.sprite + idle_sprite_offset(n.standing_dir()) : 0;
+}

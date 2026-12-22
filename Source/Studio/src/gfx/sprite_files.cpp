@@ -357,7 +357,7 @@ std::string SpriteFiles::path(int nr) const
 SpriteInfo read_sprite_info(const std::string &path)
 {
     SpriteInfo info;
-    SDL_Surface *s = SDL_LoadPNG(path.c_str());
+    SDL_Surface *s = path.empty() ? nullptr : SDL_LoadPNG(path.c_str()); /* empty: a sprite without a file */
 
     if (!s) {
         return info;

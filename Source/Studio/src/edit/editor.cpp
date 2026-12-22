@@ -141,6 +141,7 @@ void Editor::begin_step()
 void Editor::begin_stroke()
 {
     begin_step();
+    chunks_before_stroke = dirty_chunk;
     in_stroke = true;
     last_x = last_y = -1;
 }
@@ -182,6 +183,8 @@ void Editor::cancel_stroke()
     end_stroke();
     if (undo_stack.size() > before && undo()) {
         redo_stack.pop_back();
+        dirty_chunk = chunks_before_stroke; /* the files hold what the map holds again */
+        dirty_count = (int)std::count(dirty_chunk.begin(), dirty_chunk.end(), true);
     }
 }
 

@@ -392,7 +392,7 @@ class Editor {
 
   private:
     MapData &map;
-    std::vector<bool> dirty_chunk;
+    std::vector<bool> dirty_chunk, chunks_before_stroke;
     int dirty_count = 0;
     std::vector<Step> undo_stack, redo_stack;
     Step current; /* the step being made */

@@ -229,7 +229,7 @@ bool toolbar(Editor &ed)
     return save;
 }
 
-bool world_layers(WorldLayer &layer, bool switch_tab)
+bool world_layers(WorldLayer &layer, int &tab_shown)
 {
     static const char *const NAMES[] = {"Background", "Foreground"};
     static const char *const WHAT[] = {
@@ -239,12 +239,7 @@ bool world_layers(WorldLayer &layer, bool switch_tab)
             "look wall-mounted are placed items drawn with an offset: find them in Items"};
     const WorldLayer before = layer;
 
-    static int shown = -1; /* the tab the bar last showed; when `layer` differs, the bar is told to follow it */
-
-    if (switch_tab) {
-        layer = layer == WorldLayer::Floor ? WorldLayer::Fsprite : WorldLayer::Floor;
-    }
-    const bool follow = shown != (int)layer;
+    const bool follow = tab_shown != (int)layer; /* chosen elsewhere: the bar is told */
 
     if (ImGui::BeginTabBar("##layertabs")) {
         for (int i = 0; i < 2; i++) {
@@ -263,7 +258,7 @@ bool world_layers(WorldLayer &layer, bool switch_tab)
         }
         ImGui::EndTabBar();
     }
-    shown = (int)layer;
+    tab_shown = (int)layer;
     return layer != before;
 }
 
@@ -773,6 +768,7 @@ void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
             "area",    "terrain",  "move",   "flags", "zones",   "areas", "items",   "pentagrams",
             "portals", "spawners", "loot",   "poles", "shrines", "npcs",  "recipes", "art"};
 
+    folder = dir;
     for (int i = 0; i < TOOLS + WORKSPACES; i++) {
         SDL_Surface *s = SDL_LoadPNG((dir + "/" + NAMES[i] + ".png").c_str());
 

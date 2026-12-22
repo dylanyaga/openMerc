@@ -150,19 +150,19 @@ void placed_pentagrams(const MapData &map, ItemUi &ui, PentagramUi &state)
 
 } // namespace
 
-std::vector<PentagramLabel> pentagram_labels(const MapData &map)
+void pentagram_overlay(const MapData &map, MapView &view)
 {
     const std::map<int, int> counts = number_counts(map);
-    std::vector<PentagramLabel> out;
 
     for (const PlacedItem &p : map.items) {
         if (!p.deleted && family_of(p.table) == ItemFamily::Pentagram) {
             const PentaInfo pi = info_of(p.table);
+            const bool twice = counts.at(pi.number) > 1;
 
-            out.push_back({p.x, p.y, pi.number, pi.level, counts.at(pi.number) > 1});
+            view.tags.push_back({p.x, p.y, "#" + std::to_string(pi.number) + " L" + std::to_string(pi.level), 255,
+                                 (Uint8)(twice ? 130 : 230), (Uint8)(twice ? 80 : 255)});
         }
     }
-    return out;
 }
 
 void pentagram_list(Editor &ed, const MapData &map, ItemUi &ui, PentagramUi &state)

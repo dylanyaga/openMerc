@@ -100,6 +100,8 @@ struct Npc {
 
 /* the sprite offset of a character standing still, by the server's direction (DX_*) */
 int idle_sprite_offset(int dir);
+/* the picture of an NPC standing still, facing its way; 0 = it has none */
+int npc_sprite(const Npc &n);
 
 struct MapData {
     std::vector<Tile> tiles;       /* MAP_SIZE * MAP_SIZE, index x + y * MAP_SIZE */

@@ -47,11 +47,22 @@ const char *ImGuiTestEngine_FindItemDebugLabel(ImGuiContext *, ImGuiID)
 UiScreen::UiScreen(std::function<void()> contents, float width, float height)
     : panel(std::move(contents)), size(width, height), context(ImGui::CreateContext())
 {
+    begin(width + 400, height); /* room beside the panel for what opens over it */
+}
+
+UiScreen::UiScreen(Whole, std::function<void()> program, float width, float height)
+    : panel(std::move(program)), whole(true), context(ImGui::CreateContext())
+{
+    begin(width, height);
+}
+
+void UiScreen::begin(float width, float height)
+{
     ImGui::SetCurrentContext(context);
     ImGuiIO &io = ImGui::GetIO();
 
     io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(width + 400, height); /* room beside the panel for what opens over it */
+    io.DisplaySize = ImVec2(width, height);
     io.DeltaTime = 1.f / 60;
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.ConfigInputTrickleEventQueue = false;
@@ -72,19 +83,25 @@ UiScreen::~UiScreen()
 void UiScreen::frame()
 {
     places.clear();
+    names.clear();
     widgets.clear();
     drawing = this;
     ImGui::NewFrame();
-    ImGui::SetNextWindowPos(ImVec2(0, 0));
-    ImGui::SetNextWindowSize(size);
     ImGui::LogToBuffer(0);
-    ImGui::Begin("panel", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
-    panel();
-    ImGui::End();
+    if (whole) {
+        panel();
+    } else {
+        ImGui::SetNextWindowPos(ImVec2(0, 0));
+        ImGui::SetNextWindowSize(size);
+        ImGui::Begin("panel", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
+        panel();
+        ImGui::End();
+    }
     text = context->LogBuffer.c_str();
     ImGui::LogFinish();
     ImGui::Render();
     drawing = nullptr;
+    match_names();
     for (ImTextureData *t : ImGui::GetPlatformIO().Textures) { /* a renderer that draws nothing */
         if (t->Status == ImTextureStatus_WantCreate) {
             t->SetTexID((ImTextureID)1);
@@ -105,12 +122,19 @@ void UiScreen::saw(ImGuiID id, ImVec2 from, ImVec2 to)
 
 void UiScreen::named(ImGuiID id, const char *label)
 {
-    const std::string whole = label;
-    const size_t cut = whole.find("##");
+    names.push_back({id, label});
+}
 
-    if (places.count(id)) {
-        /* a box named only by its id ("##filter") keeps it */
-        widgets[cut == 0 ? whole : whole.substr(0, cut)].push_back(places[id]);
+/* some widgets say their name before their place */
+void UiScreen::match_names()
+{
+    for (const auto &[id, label] : names) {
+        const size_t cut = label.find("##");
+
+        if (places.count(id)) {
+            /* a box named only by its id ("##filter") keeps it */
+            widgets[cut == 0 ? label : label.substr(0, cut)].push_back(places[id]);
+        }
     }
 }
 
@@ -141,36 +165,49 @@ ImVec2 UiScreen::middle(const std::string &label, int nth) const
 void UiScreen::click(const std::string &label, int nth)
 {
     const ImVec2 at = middle(label, nth);
-    ImGuiIO &io = ImGui::GetIO();
 
-    io.AddMousePosEvent(at.x, at.y);
-    frame();
-    io.AddMouseButtonEvent(0, true);
-    frame();
-    io.AddMouseButtonEvent(0, false);
-    frame();
+    move_to(at.x, at.y);
+    hold(true);
+    hold(false);
     frame(); /* what the click changed is drawn */
+}
+
+void UiScreen::move_to(double x, double y)
+{
+    ImGui::GetIO().AddMousePosEvent((float)x, (float)y);
+    frame();
+}
+
+void UiScreen::hold(bool down, int button)
+{
+    ImGui::GetIO().AddMouseButtonEvent(button, down);
+    frame();
+}
+
+void UiScreen::hold_key(ImGuiKey key, bool down)
+{
+    ImGui::GetIO().AddKeyEvent(key, down);
+    frame();
 }
 
 void UiScreen::press(ImGuiKey key)
 {
-    ImGuiIO &io = ImGui::GetIO();
+    hold_key(key, true);
+    hold_key(key, false);
+}
 
-    io.AddKeyEvent(key, true);
-    frame();
-    io.AddKeyEvent(key, false);
-    frame();
+void UiScreen::press(ImGuiKey mod, ImGuiKey key)
+{
+    hold_key(mod, true);
+    press(key);
+    hold_key(mod, false);
 }
 
 void UiScreen::type(const std::string &label, const std::string &what, int nth)
 {
-    ImGuiIO &io = ImGui::GetIO();
-
     click(label, nth);
-    io.AddKeyEvent(ImGuiMod_Ctrl, true);
-    press(ImGuiKey_A);
-    io.AddKeyEvent(ImGuiMod_Ctrl, false);
-    io.AddInputCharactersUTF8(what.c_str());
+    press(ImGuiMod_Ctrl, ImGuiKey_A);
+    ImGui::GetIO().AddInputCharactersUTF8(what.c_str());
     frame();
     press(ImGuiKey_Enter);
     frame();

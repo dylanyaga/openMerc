@@ -18,6 +18,7 @@
 
 #include <set>
 #include "app/item_panel.h"
+#include "view/map_view.h"
 
 struct PentagramUi {
     int shown_level = -1; /* the list shows only pentagrams of this level, -1 = any */
@@ -29,11 +30,7 @@ void pentagram_list(Editor &ed, const MapData &map, ItemUi &ui, PentagramUi &sta
 /* the right panel: the selected pentagram, or `picked` (a selection of items) when it holds several */
 ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui, PentagramUi &state,
                                const std::set<int> &picked);
-/* the number and level of the pentagrams that stand on the map, to label them */
-struct PentagramLabel {
-    int x, y, number, level;
-    bool duplicate; /* another pentagram has the same number */
-};
-std::vector<PentagramLabel> pentagram_labels(const MapData &map);
+/* a label on every pentagram: its number and level, in orange when another has the number too */
+void pentagram_overlay(const MapData &map, MapView &view);
 
 #endif

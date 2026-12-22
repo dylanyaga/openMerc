@@ -34,6 +34,7 @@ struct PanelState {
     std::vector<int> item_sprites;           /* the sprites used or kept for new ones: the item editor */
     std::vector<int> spare;                  /* the new (imported) sprites nothing uses yet: they fit both tabs */
     std::vector<int> everything;             /* every sprite but the characters': on request */
+    int tab_shown = -1;                      /* the Terrain Builder's tab as its bar last showed it */
     int scroll_to = -1;                      /* a sprite the grid scrolls to (after the eyedropper) */
     const ArtLibrary *art = nullptr;         /* added ground tiles and walls lead their tab's grid */
     Selection *selection = nullptr;          /* where the picker's "select every tile that uses it" puts its answer */
@@ -54,6 +55,7 @@ void tile_tooltip(const MapData &map, int x, int y);
    pick up changed files. */
 struct ToolIcons {
     static constexpr int TOOLS = 9;
+    std::string folder;                            /* where they were read from */
     SDL_Texture *texture[TOOLS + WORKSPACES] = {}; /* the tools, then the workspaces in rail order */
     SDL_Texture *workspace(int i) const
     {
@@ -78,8 +80,8 @@ enum class WorldLayer {
     Floor,
     Fsprite
 };
-/* the Floors / fsprite tabs; `switch_tab` (the Tab key) goes to the other one. True when the choice changed */
-bool world_layers(WorldLayer &layer, bool switch_tab = false);
+/* the Floors / fsprite tabs; `tab_shown` is the one the bar last showed. True when the choice changed */
+bool world_layers(WorldLayer &layer, int &tab_shown);
 
 /* the left panel of each workspace below its tools */
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);

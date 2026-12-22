@@ -20,6 +20,7 @@
 #include "app/label_above.h"
 #include "app/item_form.h"
 #include "app/item_list.h"
+#include "app/sprite_label.h"
 #include "world/area_names.h"
 #include "world/list_order.h"
 
@@ -220,12 +221,7 @@ bool template_combo(const char *label, const MapData &map, int driver_nr, int &c
 
 int template_sprite(const MapData &map, int tmpl)
 {
-    if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
-        return 0;
-    }
-    const TomlValue *sp = table_find(map.item_templates[(size_t)tmpl].table, "sprite");
-
-    return sp && !sp->array.empty() ? (int)sp->array[0].integer : 0;
+    return tmpl >= 0 && tmpl < (int)map.item_templates.size() ? form_sprite(map.item_templates[(size_t)tmpl].table) : 0;
 }
 
 void portal_place_panel(const MapData &map, PortalUi &portals)

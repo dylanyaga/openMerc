@@ -287,9 +287,7 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
             } else if (options.show_npcs && !map.npc_at.empty()) {
                 const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
-                nr = n >= 0 && map.npcs[(size_t)n].sprite
-                             ? map.npcs[(size_t)n].sprite + idle_sprite_offset(map.npcs[(size_t)n].standing_dir())
-                             : 0;
+                nr = n >= 0 ? npc_sprite(map.npcs[(size_t)n]) : 0;
             }
             const Sprite *s = nr ? store.get(nr) : nullptr;
 
@@ -460,8 +458,7 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                         const int64_t av = table_int(tb, "alpha");
 
                         look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
-                        put(map.npcs[(size_t)n].sprite + idle_sprite_offset(map.npcs[(size_t)n].standing_dir()),
-                            av > 0 && av < 255 ? (float)av / 255.f : 1.f);
+                        put(npc_sprite(map.npcs[(size_t)n]), av > 0 && av < 255 ? (float)av / 255.f : 1.f);
                     }
                 }
             }

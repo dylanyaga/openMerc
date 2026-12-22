@@ -24,13 +24,6 @@
 
 namespace {
 
-int sprite_of(const ItemTemplate *t)
-{
-    const TomlValue *sp = t ? table_find(t->table, "sprite") : nullptr;
-
-    return sp && !sp->array.empty() ? (int)sp->array[0].integer : 0;
-}
-
 std::string name_of(const MapData &map, int number)
 {
     const ItemTemplate *t = item_template_of(map, number);
@@ -284,7 +277,7 @@ ItemPanelResult loot_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
         if (p.type == Prize::Type::Item) {
             const ItemTemplate *t = item_template_of(map, p.item);
 
-            sprite_chip(store, sprite_of(t), t ? t->name.c_str() : "?", 28);
+            sprite_chip(store, t ? form_sprite(t->table) : 0, t ? t->name.c_str() : "?", 28);
             ImGui::SameLine();
             ImGui::Text("%s%s", chance, p.random_stats ? "  random stats" : "");
         } else if (p.type == Prize::Type::Gold) {

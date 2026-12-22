@@ -102,7 +102,7 @@ networking, threads, message boxes, file dialogs and the machine ID.
 * `net_win32.cpp`, `sys_win32.cpp` (Windows) / `net_posix.cpp`, `sys_posix.cpp` (Linux):
   networking, single-instance check, machine ID, system info
 
-Only the `*_win32.c` files include `<windows.h>`. Packet fields are read and written
+Only the `*_win32.cpp` files include `<windows.h>`. Packet fields are read and written
 with the helpers in `packet.h` (little-endian, unaligned), never by pointer casts.
 
 ## The server it connects to
@@ -135,7 +135,7 @@ shortcut). A second client at the same time is allowed only for a server on 127.
 `make test` (any `PLATFORM`; builds natively) runs the unit tests in `tests/` (doctest from
 `../third_party/doctest`): packet field helpers, the Borland `random()`, `merc.toml` and `.moa`
 saving/loading (including the Borland byte layout), the setup screen's Name rule, and the
-server packet parser (`protocol.cpp`, linked as it is: what a broken server sends is rejected).
+server packet parser (`server_packets.cpp`, linked as it is: what a broken server sends is rejected).
 It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`
 fixes it.
 

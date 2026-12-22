@@ -528,6 +528,59 @@ TEST_CASE("draw list: submit calls the renderer in the list's order, colours go 
     CHECK(client().world.xmap[idx] == 1022);
 }
 
+TEST_CASE("draw list: a spell's picture, a reflection and a look go to the renderer with all they need")
+{
+    struct Told : NullRenderer {
+        std::string all;
+        void spell_visual(int kind, int age16, bool front, int x, int y, int xoff, int yoff, int body) override
+        {
+            say({kind, age16, front, x, y, xoff, yoff, body});
+        }
+        void reflect(int nr, int effect, int x, int y, int xoff, int yoff, int wet) override
+        {
+            say({nr, effect, x, y, xoff, yoff, wet});
+        }
+        void sprite_look(int alpha, unsigned int tint) override
+        {
+            say({alpha, (int)tint});
+        }
+        void copysprite(int nr, int, int, int, int, int) override
+        {
+            say({nr});
+        }
+        void wind(int direction, int strength) override
+        {
+            say({direction, strength});
+        }
+        void say(std::initializer_list<int> numbers)
+        {
+            for (int n : numbers) {
+                all += std::to_string(n) + " ";
+            }
+            all += "| ";
+        }
+    } told;
+    DrawList l;
+    DrawItem it;
+
+    fresh_map();
+    it.x = 1, it.y = 2, it.xoff = 3, it.yoff = 4;
+    it.kind = DrawItem::SpellFx, it.nr = 7, it.effect = 40, it.wet = 1, it.body = 300;
+    l.items.push_back(it);
+    it.kind = DrawItem::Reflect, it.nr = 300, it.effect = 5, it.wet = 200;
+    l.items.push_back(it);
+    it.kind = DrawItem::Sprite, it.nr = 400, it.alpha = 128, it.tint = 0x102030;
+    l.items.push_back(it);
+    client().world.wind.direction = 90;
+    client().world.wind.strength = 60;
+    it.kind = DrawItem::Weather, it.nr = (int)Weather::Rain; /* the wind carries it */
+    l.items.push_back(it);
+    it.nr = (int)Weather::Fog;
+    l.items.push_back(it);
+    submit_draw_list(l, told);
+    CHECK(told.all == "7 40 1 1 2 3 4 300 | 300 5 1 2 3 4 200 | 128 1056816 | 400 | 0 0 | 90 60 | ");
+}
+
 TEST_CASE("draw list: a floor colour is kept when the cell already holds one")
 {
     DrawList l;

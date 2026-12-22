@@ -158,6 +158,19 @@ TEST_CASE("world: Alt selects a character, a second click or one on nobody ends 
     CHECK(s.sent() == "");
 }
 
+TEST_CASE("world: with Alt a right click looks at the character")
+{
+    GameScene s;
+
+    s.keys.held = VK_MENU;
+    s.tile(MX + 2, MY).ch_nr = 1344;
+    s.tile(MX + 2, MY).flags = ISCHAR;
+    s.click_tile(MX + 2, MY, MS_RB_UP);
+    CHECK(s.sent() == "look 1344");
+    CHECK(client().input.selected_char == 0);
+    CHECK(client().input.cursor_type == CT_SEL);
+}
+
 TEST_CASE("world: two keys at once mean nothing, and a god who builds needs none")
 {
     GameScene s;

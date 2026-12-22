@@ -1426,6 +1426,21 @@ TEST_CASE("mouse: a press on a window belongs to the window, even when its butto
     CHECK(client().input.cursor_type == CT_WALK);
 }
 
+TEST_CASE("the Menu: a right click says what a button does")
+{
+    PurseScene s(0);
+
+    client().chat = Chat{};
+    for (int i = 0; i < menu_button_count(); i++) {
+        client().chat.logtext[0][0] = 0;
+        button_help(menu_button(i).nr);
+        CHECK_MESSAGE(client().chat.logtext[0][0] != 0, menu_button(i).label);
+    }
+    client().chat.logtext[0][0] = 0;
+    button_help(99); /* there is none */
+    CHECK(client().chat.logtext[0][0] == 0);
+}
+
 TEST_CASE("buttons: a toggle that holds a stray number (a damaged merc.toml: 1 << 24) still turns off and on")
 {
     PurseScene s(0);

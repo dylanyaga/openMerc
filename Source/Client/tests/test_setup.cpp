@@ -323,10 +323,42 @@ TEST_CASE("setup screen: sound and shadows are switches, kept when the screen is
         CHECK(s.shown("[ ] Sound Effects"));
         CHECK(s.shown("[x] Shadows"));
     });
+    s.click(GROUP_SOUND, 0);
+    s.click(GROUP_SHADOWS, 0);
+    s.check([&] {
+        CHECK(s.shown("[x] Sound Effects"));
+        CHECK(s.shown("[ ] Shadows"));
+    });
     s.run();
-    CHECK(client().settings.dosound == 0);
-    CHECK(client().settings.do_shadow == 1);
+    CHECK(client().settings.dosound == 1);
+    CHECK(client().settings.do_shadow == 0);
     CHECK(fs::exists("merc.toml"));
+}
+
+TEST_CASE("setup screen: a click on a field moves there, and its caret blinks twice in two seconds")
+{
+    SetupScene s;
+    auto caret = [&](unsigned now) {
+        s.os.now = now;
+        return s.shown("abc_");
+    };
+
+    s.click(setup_fields[FIELD_PASSWORD].at.x + 5, setup_fields[FIELD_PASSWORD].at.y + 5);
+    s.type("abc");
+    s.check([&] {
+        CHECK(s.screen.focus() == FIELD_PASSWORD);
+        CHECK(std::string(client().login.passwd) == "abc");
+        CHECK(s.shown("***"));
+    });
+    s.click(setup_fields[FIELD_NAME].at.x + 5, setup_fields[FIELD_NAME].at.y + 5);
+    s.type("abc");
+    s.check([&] {
+        CHECK(!caret(0));
+        CHECK(caret(500));
+        CHECK(!caret(1000));
+        CHECK(caret(1700));
+    });
+    s.run();
 }
 
 /* ---- the buttons ---- */

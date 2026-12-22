@@ -13,13 +13,20 @@
 
 /*
  * What the keys, the typed characters and the wheel do while the game runs
- * (game/game_screen.cpp).
+ * (game/game_screen.cpp), and what the platform's events do
+ * (app/events.cpp).
  */
 #include "doctest.h"
 #include "game_scene.h"
 
 #include "app/screen.h"
+#include "app/setup_screen.h"
 #include "game/log_scroll.h"
+
+#include <filesystem>
+#include <unistd.h>
+
+namespace fs = std::filesystem;
 
 namespace {
 
@@ -235,4 +242,129 @@ TEST_CASE("mouse: the last place it moved to is remembered, a press alone is not
     CHECK(client().input.my == y);
     s.screen.mouse(x + 50, y, MS_LB_DOWN);
     CHECK(client().input.mx == x);
+}
+
+TEST_CASE("mouse: a moved window is written to layout.toml when it is let go, not on the way")
+{
+    KeyScene s;
+    const fs::path old = fs::current_path(),
+                   dir = fs::temp_directory_path() / ("merc-client-" + std::to_string(getpid()));
+    bool on_the_way, at_the_end;
+
+    client().layout.windows[W_HOTKEYS].locked = false;
+    client().layout.dirty = false;
+    fs::create_directory(dir);
+    fs::current_path(dir);
+    const ui_rect t = ui_title_rect(W_HOTKEYS);
+    s.screen.mouse(t.x + 10, t.y + 5, MS_LB_DOWN);
+    s.screen.mouse(t.x + 60, t.y + 55, MS_MOVE);
+    on_the_way = fs::exists("layout.toml");
+    s.screen.mouse(t.x + 60, t.y + 55, MS_LB_UP);
+    at_the_end = fs::exists("layout.toml");
+    fs::current_path(old);
+    fs::remove_all(dir);
+    CHECK(!on_the_way);
+    CHECK(at_the_end);
+    CHECK(!client().layout.dirty);
+}
+
+TEST_CASE("mouse: an open purse window takes the clicks from what lies under it")
+{
+    KeyScene s;
+    const ui_rect &p = client().layout.panels[UI_PURSE], &d = client().layout.panels[UI_DIALOG];
+
+    client().world.pl.gold = 50000;
+    client().world.pl.item[0] = 500;
+    client().purse.mouse(p.x + 5, p.y + 5, MS_LB_UP);
+    const ui_rect &inv = client().layout.panels[UI_INV];
+    s.screen.mouse(inv.x + 5, inv.y + 5, MS_LB_UP);
+    CHECK(s.sent() == "");
+    CHECK(client().purse.active());
+    const PursePart &cancel = Purse::parts[Purse::B_CANCEL];
+    s.screen.mouse(d.x + cancel.x + 5, d.y + cancel.y + 5, MS_LB_UP);
+    CHECK(!client().purse.active());
+}
+
+TEST_CASE("events: they go to the setup screen while it is shown, then to the game's")
+{
+    KeyScene s;
+
+    CHECK(&current_screen() == &app().game_screen);
+    game_char(VK_RETURN);
+    CHECK(client().chat.chat_open);
+    game_key_down(VK_ESCAPE);
+    CHECK(!client().chat.chat_open);
+    CHECK(s.sent() == "stop");
+    game_mouse(33, 44, MS_MOVE);
+    CHECK(client().input.mx == 33);
+    const float before = client().layout.world_zoom;
+    game_mouse(client().layout.world.w / 2, client().layout.world.h / 2, MS_MOVE);
+    game_mouse_wheel(1);
+    CHECK(client().layout.world_zoom >= before);
+    client().layout.world_zoom = 1.0f;
+    client().logout = Logout{};
+    game_close_request();
+    CHECK(client().logout.firstquit == 1);
+    client().logout = Logout{};
+}
+
+TEST_CASE("events: the window's size sets the canvas and the layout, once the game has started")
+{
+    GameScene s;
+    struct Sized : NullRenderer {
+        int w = 800, h = 600, asked = 0, answer = 0;
+        int width(void) override
+        {
+            return w;
+        }
+        int height(void) override
+        {
+            return h;
+        }
+        int resize(int nw, int nh, int) override
+        {
+            asked++;
+            if (answer == 0) {
+                w = nw;
+                h = nh;
+            }
+            return answer;
+        }
+    } canvas;
+    struct Window : NullPlatform {
+        int w = 3840, h = 2160, least = 0;
+        void window_pixels(int *pw, int *ph) override
+        {
+            *pw = w;
+            *ph = h;
+        }
+        void window_min_size(int mw, int) override
+        {
+            least = mw;
+        }
+    } window;
+    app().renderer = &canvas;
+    app().platform = &window;
+    client().screen.inv_pos = client().screen.skill_pos = 8;
+
+    app().game_started = 0;
+    game_window_resized();
+    CHECK(canvas.asked == 0);
+    app().game_started = 1;
+    game_window_resized();
+    CHECK(canvas.w == 1920); /* shown twice as large */
+    CHECK(client().layout.canvas_w == 1920);
+    CHECK(client().layout.canvas_h == 1080);
+    CHECK(client().screen.inv_pos == 0);
+    CHECK(client().screen.skill_pos == 0);
+    CHECK(window.least == UI_MIN_W);
+    game_window_resized(); /* nothing new */
+    CHECK(canvas.asked == 1);
+
+    window.w = 1366, window.h = 768;
+    canvas.answer = -1; /* the renderer cannot: the layout stays with the canvas there is */
+    game_window_resized();
+    CHECK(canvas.asked == 2);
+    CHECK(client().layout.canvas_w == 1920);
+    app().game_started = 0;
 }

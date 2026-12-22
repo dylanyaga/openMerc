@@ -593,7 +593,9 @@ TEST_CASE("frame: the player's own tile is marked on the minimap, and a selected
     CHECK(client().world.xmap[mine] == XMAP_PLAYER);
     CHECK(client().input.selected_char == 77);
     s.tile(30, 20).ch_nr = 0;
+    client().world.show_shop = client().world.show_look = 1; /* a shop takes the place of the one looked at */
     draw_frame(true);
+    CHECK(client().world.show_look == 0);
     CHECK(client().input.selected_char == 0);
     app().renderer = &s.rr;
 }

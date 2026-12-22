@@ -18,8 +18,7 @@
  * text and place for a given answer.
  */
 #include "doctest.h"
-#include "interface_doubles.h"
-#include "null_platform.h"
+#include "game_scene.h"
 #include "game/item_tip.h"
 #include "net/commands.h"
 
@@ -241,6 +240,28 @@ TEST_CASE("item tip: what the highlight means")
     CHECK(!tip_target().valid());
 
     client().input.hightlight = HL_BUTTONBOX;
+    CHECK(!tip_target().valid());
+}
+
+TEST_CASE("item tip: a thing on the ground is asked for by its place, but not by a god who builds")
+{
+    GameScene s;
+    int x, y;
+    cmap &there = s.tile(TILEX / 2 + 3, TILEY / 2);
+
+    there.it_sprite = 900;
+    there.obj1 = 900;
+    there.flags = ISITEM;
+    s.point_of(TILEX / 2 + 3, TILEY / 2, &x, &y);
+    client().input.mx = x;
+    client().input.my = y;
+    client().input.hightlight = HL_MAP;
+    const TipTarget t = tip_target();
+    CHECK(t.place == merc_Describe_Place_GROUND);
+    CHECK(t.x == there.x);
+    CHECK(t.y == there.y);
+    CHECK(t.sprite == 900);
+    client().world.pl.citem = CITEM_BUILDING;
     CHECK(!tip_target().valid());
 }
 

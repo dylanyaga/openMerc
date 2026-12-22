@@ -1318,6 +1318,26 @@ TEST_CASE("connection: when the server closes, its last tick is applied, then th
     client().logout = Logout{};
 }
 
+TEST_CASE("connection: ticks that come together are applied one at a time, in order")
+{
+    WithSocket net;
+    client().net = Connection{};
+    client().logout = Logout{};
+    merc_Envelope hand = merc_Envelope_init_zero;
+    hand.which_body = merc_Envelope_hand_tag;
+    for (int sprite : {77, 78, 79}) {
+        hand.body.hand.sprite = sprite;
+        net.inbound += plain_tick(framed(hand));
+    }
+    client().net.receive();
+    CHECK(client().net.t_size == 3);
+    for (int sprite : {77, 78, 79}) {
+        CHECK(client().net.apply_tick() == 1);
+        CHECK(client().world.pl.citem == sprite);
+    }
+    CHECK(client().net.apply_tick() == 0);
+}
+
 TEST_CASE("connection: a session the server ended with its reason gets no second message when it closes")
 {
     WithSocket net;

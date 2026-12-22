@@ -15,13 +15,8 @@
 #include "platform/system.h"
 #include "app/app.h"
 #include <stdio.h>
-#include <fcntl.h>
-#include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
-#include <signal.h>
 #include "platform/platform.h"
-#include "app/app.h"
 #include "platform/sound.h"
 #include "app/setup_screen.h"
 #include "app/window_store.h"
@@ -33,66 +28,6 @@
 #include "game/frame_loop.h"
 #include "app/cmdline.h"
 #include "app/client_root.h"
-
-/* the layout follows the window's size (whole-number scale); the setup
-   screen is always 800x600 */
-static void apply_layout(void)
-{
-    int ww, wh, cw, ch;
-
-    if (!app().game_started) {
-        return;
-    }
-    if (app().setup_screen.active()) {
-        app().platform->window_min_size(0, 0);
-        if (app().renderer->width() != MODEX || app().renderer->height() != MODEY) {
-            app().renderer->resize(MODEX, MODEY, 0);
-            client().screen.inv_pos = client().screen.skill_pos = 0;
-        }
-        return;
-    }
-    app().platform->window_min_size(UI_MIN_W, UI_MIN_H);
-    app().platform->window_pixels(&ww, &wh);
-    ui_canvas_for_window(ww, wh, &cw, &ch);
-    if (cw == app().renderer->width() && ch == app().renderer->height()) {
-        return;
-    }
-    if (app().renderer->resize(cw, ch, 1) == 0) {
-        layout_modern(cw, ch);
-        client().screen.inv_pos = client().screen.skill_pos = 0;
-    }
-}
-
-void game_window_resized(void)
-{
-    apply_layout();
-}
-
-/* the platform's events go to the screen that has the input */
-void game_key_down(int vk)
-{
-    current_screen().key_down(vk);
-}
-
-void game_char(int c)
-{
-    current_screen().character(c);
-}
-
-void game_mouse_wheel(int dir)
-{
-    current_screen().wheel(dir);
-}
-
-void game_mouse(int x, int y, int state)
-{
-    current_screen().mouse(x, y, state);
-}
-
-void game_close_request(void)
-{
-    current_screen().close_request();
-}
 
 /* program entry, called by the platform backend */
 int game_main(char *cmdline)
@@ -136,7 +71,7 @@ int game_main(char *cmdline)
     /* setup screen in a window, the game fullscreen (Alt+Enter toggles) */
     app().platform->set_fullscreen(1);
     app().game_started = 1;
-    apply_layout();
+    game_window_resized(); /* the game's layout, for the window as it is now */
 
     app().sound->init();
 

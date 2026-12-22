@@ -326,3 +326,29 @@ TEST_CASE("clouds: their shade follows the view's daylight, not the light a lamp
     CHECK(clouds.grid().light[10 + 10 * TILEX] == 15); /* well lit: no shade over it */
     CHECK(clouds.grid().light[11 + 10 * TILEX] == 11); /* a little lit: less shade */
 }
+
+TEST_CASE("world: starts without a tile, and each tick moves the count, the animations and the weather on")
+{
+    client().world = WorldCopy{};
+    client().world.tick(); /* before there is a map */
+    CHECK(client().world.ticker == 1);
+
+    client().world.start();
+    CHECK(client().world.map[0].ba_sprite == SPR_EMPTY);
+    CHECK(client().world.map[TILEX * TILEY - 1].ba_sprite == SPR_EMPTY);
+    std::array<unsigned char, ZE_KINDS> foggy = {};
+    foggy[ZE_FOG] = 100;
+    client().world.zones.set(3, foggy);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        client().world.map[n].ba_sprite = 500;
+        client().world.map[n].zone = 3;
+        client().world.map[n].x = client().world.map[n].y = (unsigned short)n;
+    }
+    CHECK(!client().world.fog.any());
+    client().world.tick();
+    CHECK(client().world.ticker == 2);
+    CHECK(client().world.fog.any());
+    CHECK(client().world.map[5].back == 500); /* the picture that is drawn */
+    free(&client().world.map[0]);
+    client().world = WorldCopy{};
+}

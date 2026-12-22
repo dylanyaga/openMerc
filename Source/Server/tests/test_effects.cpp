@@ -12,23 +12,35 @@
  **************************************************************************/
 
 /*
- * The effect chain (effect_kind.cpp).
+ * The effects (game/effects/effects.cpp, effect_kind.cpp): what each kind
+ * does tick by tick to its tile, its character or its item: injuries, the
+ * sparkles of magic and the spells' pictures, mists, graves, respawning
+ * characters and items; the chain they are run in, and their list.
  */
 #include "testutil.h"
 
 #include <set>
 #include <string>
+#include <vector>
 
 #include "core/server.h"
+#include "core/helper.h"
+#include "core/numbers.h"
 #include "game/effects/effect_kind.h"
+#include "game/items/item_data.h"
 #include "app/game.h"
 #include "game/world/effect_ticker.h"
 #include "Common/spell_visuals.h"
-#include "net/connection.h"
 
-#include "characterize.h"
+#include "fixture.h"
+#include "command_speaker.h"
 
-static int position(int type)
+namespace {
+
+constexpr int MONSTER = 900, THING = 901; /* templates of the tests' own */
+constexpr int X = ARENA_X, Y = ARENA_Y;
+
+int position(int type)
 {
     for (int i = 0; i < effect_chain_len; i++) {
         if (effect_chain[i].type == type) {
@@ -37,6 +49,61 @@ static int position(int type)
     }
     return -1;
 }
+
+/* n ticks of the effects alone */
+void run(int n = 1)
+{
+    for (int i = 0; i < n; i++) {
+        game().effect_ticker.tick();
+    }
+}
+
+/* the number a tile holds in these bits */
+int stage(unsigned long long bits, int x = X, int y = Y)
+{
+    return (int)((Tile::at(x, y)->flags & bits) / (bits & -bits));
+}
+
+/* the only effect of the type */
+Effect the_effect(int type)
+{
+    REQUIRE(effects_of(type) == 1);
+    for (int n = 1; n < MAXEFFECT; n++) {
+        if (Effect(n)->used != USE_EMPTY && Effect(n)->type == type) {
+            return Effect(n);
+        }
+    }
+    return Effect();
+}
+
+/* the monster's template, that comes back at a place */
+void define_monster(int temp, int x, int y, unsigned long long flags = CF_RESPAWN)
+{
+    define_char_template(temp, {.name = "Monster", .flags = flags});
+    world.char_templates[temp].x = (short)x;
+    world.char_templates[temp].y = (short)y;
+}
+
+int items()
+{
+    int n = 0;
+
+    for (int in = 1; in < MAXITEM; in++) {
+        n += Item(in)->used != USE_EMPTY;
+    }
+    return n;
+}
+
+/* the tiles within two of one, in the order a grave tries them */
+const struct {
+    int dx, dy;
+} near_tiles[] = {{0, 0},  {1, 0},  {-1, 0},  {0, 1},  {0, -1}, {1, 1},  {1, -1}, {-1, 1},  {-1, -1},
+                  {2, 0},  {-2, 0}, {0, 2},   {0, -2}, {2, 1},  {2, -1}, {-2, 1}, {-2, -1}, {1, 2},
+                  {1, -2}, {-1, 2}, {-1, -2}, {2, 2},  {2, -2}, {-2, 2}, {-2, -2}};
+
+} // namespace
+
+/* ---- the chain ---- */
 
 TEST_CASE("effects: every type once, with a kind")
 {
@@ -49,7 +116,7 @@ TEST_CASE("effects: every type once, with a kind")
     }
 }
 
-TEST_CASE("effects: a respawn timer that turns into a mist runs the mist the same tick")
+TEST_CASE("effects: a respawn timer comes before the mist it turns into, so the mist runs in the same tick")
 {
     /* the order the original chain of ifs had (see effect_kind.h) */
     CHECK(position(FX_RESPAWNTIMER) >= 0);
@@ -58,76 +125,577 @@ TEST_CASE("effects: a respawn timer that turns into a mist runs the mist the sam
     CHECK(position(FX_SPELLVISUAL) == effect_chain_len - 1);
 }
 
-TEST_CASE("effects: a spell visual puts its kind on the tile for 8 ticks")
+TEST_CASE("effects: a tick counts all that are in use, and runs only the active ones")
 {
-    OpenWorld w;
-    const int x = 100, y = 100, m = x + y * MAPX;
-    world.map[m].flags &= ~MF_GFX_SPELL;
-    for (int n = 0; n < MAXEFFECT; n++) {
-        world.effects[n].used = USE_EMPTY;
-    }
+    BlankWorld w;
+    Effect a(fx_add_effect(FX_INJURED, 9, X, Y, 0)), b(fx_add_effect(FX_INJURED, 9, X, Y, 0));
 
-    /* kind 0 is no picture */
-    Character litan(1352);
-    litan->x = x;
-    litan->y = y;
-    litan.show_spell_visual(SPELL_VISUAL_NONE);
-    game().effect_ticker.tick();
-    CHECK((world.map[m].flags & MF_GFX_SPELL) == 0);
-
-    litan.show_spell_visual(SPELL_VISUAL_PROTECT);
-    for (int tick = 1; tick < 8; tick++) {
-        game().effect_ticker.tick();
-        CHECK(((world.map[m].flags & MF_GFX_SPELL) / MF_GFX_SPELL1) == SPELL_VISUAL_PROTECT);
-    }
-    game().effect_ticker.tick();
-    CHECK((world.map[m].flags & MF_GFX_SPELL) == 0);
-    for (int n = 0; n < MAXEFFECT; n++) {
-        CHECK(world.effects[n].used != USE_ACTIVE);
-    }
+    b->used = USE_NONACTIVE;
+    globals()->effect_cnt = 77;
+    run();
+    CHECK(globals()->effect_cnt == 2);
+    CHECK(a->duration == 8);
+    CHECK(b->duration == 9);
+    a->used = b->used = USE_EMPTY;
+    run();
+    CHECK(globals()->effect_cnt == 0);
 }
 
-TEST_CASE("effects: #effect lists every active effect by its type's name")
+TEST_CASE("effects: a new one takes the first free number; with none free there is none")
 {
-    OpenWorld w;
-    const int litan = 1352;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    ear.c.state = LoginState::normal;
-    for (int n = 0; n < MAXEFFECT; n++) {
-        world.effects[n].used = USE_EMPTY;
+    BlankWorld w;
+
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 1);
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 2);
+    CHECK(Effect(2)->data[0] == 2u);
+    CHECK(Effect(2)->data[1] == 3u);
+    CHECK(Effect(2)->data[2] == 4u);
+    Effect(1)->used = USE_EMPTY;
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 1);
+    for (int n = 1; n < MAXEFFECT; n++) {
+        Effect(n)->used = USE_ACTIVE;
     }
+    CHECK(fx_add_effect(FX_INJURED, 1, 2, 3, 4) == 0);
+}
+
+TEST_CASE("effects: #effect lists every effect in use by its type's name")
+{
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
     /* every type, an unknown one on each side, and an empty slot between */
     const int types[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 14};
     int n = 1;
+
     for (int type : types) {
         if (n == 5) {
             n++; /* left empty */
         }
-        world.effects[n].used = type == 3 ? USE_NONACTIVE : USE_ACTIVE;
-        world.effects[n].type = type;
-        world.effects[n].data[FXD_X] = 100 + n;
-        world.effects[n].data[FXD_Y] = 200 + n;
-        world.effects[n].data[FXD_TEMPLATE] = 300 + n;
+        Effect(n)->used = type == 3 ? USE_NONACTIVE : USE_ACTIVE;
+        Effect(n)->type = (unsigned char)type;
+        Effect(n)->data[FXD_X] = 100 + n;
+        Effect(n)->data[FXD_Y] = 200 + n;
+        Effect(n)->data[FXD_TEMPLATE] = 300 + n;
         n++;
     }
 
-    Character(litan).effectlist();
-    std::string said = ear.text();
-    std::erase(said, '\0'); /* each line's last packet is padded */
-    CHECK(said == "  1: REMINJ \n"
-                  "  2: RSPAWN (102,202 t=302)\n"
-                  "  3: DTMIST \n"
-                  "  4: TSTONE \n"
-                  "  6: IMAGIC \n"
-                  "  7: GMAGIC \n"
-                  "  8: CMAGIC \n"
-                  "  9: RSMIST \n"
-                  " 10: MCREAT \n"
-                  " 11: RSOBJT \n"
-                  " 12: RQUEUE \n"
-                  " 13: TRMIST \n"
-                  " 14: SPELLV \n"
-                  " 15: ?????? \n"
-                  " 16: ?????? \n");
+    god.c.effectlist();
+    CHECK(all_told(god.ear) == "  1: REMINJ \n"
+                               "  2: RSPAWN (102,202 t=302)\n"
+                               "  3: DTMIST \n"
+                               "  4: TSTONE \n"
+                               "  6: IMAGIC \n"
+                               "  7: GMAGIC \n"
+                               "  8: CMAGIC \n"
+                               "  9: RSMIST \n"
+                               " 10: MCREAT \n"
+                               " 11: RSOBJT \n"
+                               " 12: RQUEUE \n"
+                               " 13: TRMIST \n"
+                               " 14: SPELLV \n"
+                               " 15: ?????? \n"
+                               " 16: ?????? \n");
+}
+
+/* ---- pictures on a tile ---- */
+
+TEST_CASE(
+        "effects: sparkles and the teleport's mist go through their stages on the tile and leave its other marks alone")
+{
+    const struct {
+        const char *name;
+        int type;
+        unsigned long long bits;
+        int stages;
+    } rows[] = {{"evil", FX_EVILMAGIC, MF_GFX_EMAGIC, 7},
+                {"good", FX_GOODMAGIC, MF_GFX_GMAGIC, 7},
+                {"caster", FX_CASTERMAGIC, MF_GFX_CMAGIC, 7},
+                {"teleport", FX_TELEPORTMIST, MF_GFX_DEATH, 18}};
+
+    for (const auto &r : rows) {
+        INFO(r.name);
+        BlankWorld w;
+        const unsigned long long others = ~r.bits & (MF_GFX_INJURED | MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC |
+                                                     MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_GFX_SPELL | MF_BANK);
+
+        Tile::at(X, Y)->flags = others;
+        fx_add_effect(r.type, 0, X, Y, 0);
+        for (int n = 1; n <= r.stages; n++) {
+            run();
+            CHECK(stage(r.bits) == n);
+            CHECK(effects_of(r.type) == 1);
+        }
+        run();
+        CHECK(Tile::at(X, Y)->flags == others);
+        CHECK(effects_of(r.type) == 0);
+    }
+}
+
+TEST_CASE("effects: an injury's marks go when its time is over")
+{
+    BlankWorld w;
+    const unsigned long long marks = MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
+
+    Tile::at(X, Y)->flags = marks | MF_BANK;
+    fx_add_effect(FX_INJURED, 3, X, Y, 0);
+    run(2);
+    CHECK(Tile::at(X, Y)->flags == (marks | MF_BANK));
+    run();
+    CHECK(Tile::at(X, Y)->flags == MF_BANK);
+    CHECK(effects_of(FX_INJURED) == 0);
+}
+
+TEST_CASE("effects: a spell visual puts its kind on the tile for 8 ticks; no picture is no effect to see")
+{
+    BlankWorld w;
+    Character c = make_player({});
+
+    c.show_spell_visual(SPELL_VISUAL_NONE);
+    run();
+    CHECK(stage(MF_GFX_SPELL) == 0);
+
+    for (int n = 1; n < MAXEFFECT; n++) {
+        Effect(n)->used = USE_EMPTY;
+    }
+    c.show_spell_visual(SPELL_VISUAL_PROTECT);
+    for (int tick = 1; tick < 8; tick++) {
+        run();
+        CHECK(stage(MF_GFX_SPELL) == SPELL_VISUAL_PROTECT);
+    }
+    run();
+    CHECK(stage(MF_GFX_SPELL) == 0);
+    CHECK(effects_of(FX_SPELLVISUAL) == 0);
+}
+
+/* ---- a character comes back ---- */
+
+TEST_CASE("respawning: the timer runs out, a mist rises, and in the middle of it the character stands there")
+{
+    BlankWorld w;
+
+    define_monster(MONSTER, X, Y);
+    Effect fx(fx_add_effect(FX_RESPAWNTIMER, 3, X, Y, MONSTER));
+    run(2);
+    CHECK(fx->type == FX_RESPAWNTIMER);
+    CHECK_FALSE(Tile::at(X, Y).has(MF_MOVEBLOCK));
+    run(); /* the mist's first tick is the timer's last */
+    CHECK(fx->type == FX_RESPAWNMIST);
+    CHECK(Tile::at(X, Y).has(MF_MOVEBLOCK)); /* nobody steps in */
+    CHECK(stage(MF_GFX_DEATH) == 1);
+    run(7);
+    CHECK(stage(MF_GFX_DEATH) == 8);
+    CHECK(Tile::at(X, Y)->ch == 0);
+    run();
+    CHECK(stage(MF_GFX_DEATH) == 9);
+    CHECK_FALSE(Tile::at(X, Y).has(MF_MOVEBLOCK));
+    Character c(Tile::at(X, Y)->ch);
+    REQUIRE(c);
+    CHECK(c->temp == MONSTER);
+    run(9);
+    CHECK(stage(MF_GFX_DEATH) == 18);
+    run();
+    CHECK(stage(MF_GFX_DEATH) == 0);
+    CHECK(effects_of(FX_RESPAWNMIST) == 0);
+}
+
+TEST_CASE("respawning: the timer waits while somebody is in the way")
+{
+    BlankWorld w;
+    Character other = make_player({});
+
+    define_monster(MONSTER, X, Y);
+    Effect fx(fx_add_effect(FX_RESPAWNTIMER, 1, X, Y, MONSTER));
+    run(5);
+    CHECK(fx->type == FX_RESPAWNTIMER);
+    CHECK(fx->duration == 0);
+    game().map.remove(other);
+    run();
+    CHECK(fx->type == FX_RESPAWNMIST);
+}
+
+TEST_CASE("respawning: when it fails it is tried again in five minutes, if the character comes back at all")
+{
+    for (bool comes_back : {true, false}) {
+        INFO("comes back ", comes_back);
+        BlankWorld w;
+
+        define_monster(MONSTER, X, Y, comes_back ? CF_RESPAWN : 0);
+        world.char_templates[MONSTER].item[0] = THING; /* a thing that cannot be made */
+        Effect fx(fx_add_effect(FX_RESPAWNMIST, 8, X, Y, MONSTER));
+        run();
+        CHECK(Tile::at(X, Y)->ch == 0);
+        CHECK(fx->type == (comes_back ? FX_RESPAWNTIMER : FX_RESPAWNMIST));
+        CHECK(fx->duration == (comes_back ? minutes(5) : 9));
+        CHECK(stage(MF_GFX_DEATH) == (comes_back ? 0 : 9));
+    }
+}
+
+/* ---- a character dies ---- */
+
+namespace {
+
+/* an NPC that died where it stands: its body in the mist */
+struct Dead {
+    BlankWorld w;
+    Character c;
+    int mist = 0;
+
+    Dead()
+    {
+        define_monster(MONSTER, X + 20, Y + 30);
+        c = make_npc({.name = "Rat"});
+        c->temp = MONSTER;
+        c->flags |= CF_BODY | CF_RESPAWN;
+        mist = fx_add_effect(FX_DEATHMIST, 0, X, Y, c.nr());
+    }
+};
+
+} // namespace
+
+TEST_CASE("the death mist: the body lies in it for nine ticks, and it is gone after nineteen")
+{
+    Dead d;
+
+    for (int n = 1; n <= 18; n++) {
+        INFO("tick ", n);
+        run();
+        CHECK(stage(MF_GFX_DEATH) == n);
+        CHECK((Tile::at(X, Y)->ch == (unsigned)d.c.nr()) == (n < 9));
+    }
+    run();
+    CHECK(stage(MF_GFX_DEATH) == 0);
+    CHECK(effects_of(FX_DEATHMIST) == 0);
+}
+
+TEST_CASE("the death mist: who had nothing on him is gone, and comes back in four to five minutes, a king in twenty to "
+          "twenty-five; or never")
+{
+    const struct {
+        const char *name;
+        int temp, wait, more;
+        bool comes_back;
+    } rows[] = {{"a monster", MONSTER, minutes(4), minutes(1), true},
+                {"the ratling king", CT_RATLINGKING, minutes(20), minutes(5), true},
+                {"the greenling king", CT_GREENLINGKING, minutes(20), minutes(5), true},
+                {"one that does not come back", MONSTER, 0, 1, false},
+                {"one of no template", 0, 0, 1, false}};
+
+    for (const auto &r : rows) {
+        INFO(r.name);
+        Dead d;
+
+        if (r.temp) {
+            define_monster(r.temp, X + 20, Y + 30);
+        }
+        d.c->temp = (unsigned short)r.temp;
+        d.c->flags &= ~(unsigned long long)CF_RESPAWN;
+        d.c->flags |= r.comes_back || !r.temp ? CF_RESPAWN : 0;
+        run(8);
+        CHECK(d.c->used == USE_ACTIVE);
+        srandom(9);
+        const int roll = RANDOM(r.more);
+        srandom(9);
+        run();
+        CHECK(d.c->used == USE_EMPTY);
+        CHECK(effects_of(FX_TOMB) == 0);
+        CHECK(effects_of(FX_RESPAWNTIMER) == r.comes_back);
+        if (r.comes_back) {
+            Effect timer = the_effect(FX_RESPAWNTIMER);
+            CHECK(timer->duration == r.wait + roll - 1); /* its first tick was this one */
+            CHECK(timer->data[FXD_X] == (unsigned)(X + 20));
+            CHECK(timer->data[FXD_Y] == (unsigned)(Y + 30));
+            CHECK(timer->data[FXD_TEMPLATE] == (unsigned)r.temp);
+        }
+    }
+}
+
+TEST_CASE("the death mist: anything he had, in the pack, worn, in the hand or gold, goes into a grave")
+{
+    for (int what = 0; what < 6; what++) {
+        INFO("what ", what);
+        Dead d;
+
+        Effect(d.mist)->data[FXD_KILLER] = 4711;
+        if (what == 0) {
+            carry_item(d.c, Carried::pack, 0);
+        } else if (what == 1) {
+            carry_item(d.c, Carried::pack, MAXINV - 1);
+        } else if (what == 2) {
+            carry_item(d.c, Carried::worn, 0);
+        } else if (what == 3) {
+            carry_item(d.c, Carried::worn, MAXWORN - 1);
+        } else if (what == 4) {
+            carry_item(d.c, Carried::hand);
+        } else {
+            d.c->gold = 1;
+        }
+        run(9);
+        CHECK(d.c->used == USE_ACTIVE); /* he lies in it */
+        CHECK(effects_of(FX_RESPAWNTIMER) == 0);
+        Effect tomb = the_effect(FX_TOMB);
+        CHECK(tomb->duration == 1);
+        CHECK(tomb->data[FXD_X] == (unsigned)X);
+        CHECK(tomb->data[FXD_Y] == (unsigned)Y);
+        CHECK(tomb->data[FXD_CHAR] == (unsigned)d.c.nr());
+        CHECK(tomb->data[FXD_KILLER] == 4711u);
+        CHECK(Tile::at(X, Y).has(MF_MOVEBLOCK));
+    }
+}
+
+TEST_CASE("the grave: on the first free tile of the twenty-five around, the nearest first")
+{
+    for (size_t n = 0; n < std::size(near_tiles); n++) {
+        INFO("free from place ", n);
+        Dead d;
+
+        d.c->gold = 1;
+        for (size_t k = 0; k < n; k++) {
+            Tile::at(X + near_tiles[k].dx, Y + near_tiles[k].dy)->flags |= MF_MOVEBLOCK;
+        }
+        run(9);
+        Effect tomb = the_effect(FX_TOMB);
+        CHECK(tomb->data[FXD_X] == (unsigned)(X + near_tiles[n].dx));
+        CHECK(tomb->data[FXD_Y] == (unsigned)(Y + near_tiles[n].dy));
+    }
+}
+
+TEST_CASE("the grave: not where somebody is or comes to, where an item lies, on a wall, a death trap or a painted tile")
+{
+    for (int what = 0; what < 6; what++) {
+        INFO("what ", what);
+        Dead d;
+        Tile t = Tile::at(X, Y);
+
+        d.c->gold = 1;
+        run(8);
+        if (what == 0) {
+            t = Tile::at(X + 1, Y); /* (the body itself stood on the first) */
+            Tile::at(X, Y)->flags |= MF_MOVEBLOCK;
+            t->ch = 4711;
+        } else if (what == 1) {
+            t->to_ch = 4711;
+            d.c->tox = X + 5; /* somebody else's step: he does not take it away with him */
+        } else if (what == 2) {
+            t->it = 4711;
+        } else if (what == 3) {
+            t->flags |= MF_MOVEBLOCK;
+        } else if (what == 4) {
+            t->flags |= MF_DEATHTRAP;
+        } else {
+            t->fsprite = 1;
+        }
+        run();
+        CHECK(the_effect(FX_TOMB)->data[FXD_X] == (unsigned)(what == 0 ? X - 1 : X + 1));
+    }
+}
+
+TEST_CASE("the grave: with no room for it all he had is lost, and he comes back in five to fifteen minutes, or never")
+{
+    for (bool comes_back : {true, false}) {
+        INFO("comes back ", comes_back);
+        Dead d;
+        Item it = carry_item(d.c, Carried::pack, 0);
+
+        if (!comes_back) {
+            d.c->flags &= ~(unsigned long long)CF_RESPAWN;
+        }
+        for (const auto &t : near_tiles) {
+            Tile::at(X + t.dx, Y + t.dy)->flags |= MF_MOVEBLOCK;
+        }
+        run(8);
+        srandom(9);
+        const int roll = RANDOM(minutes(10));
+        srandom(9);
+        CHECK(has(logged([] { run(); }), "could not drop grave"));
+        CHECK(it->used == USE_EMPTY);
+        CHECK(d.c->used == USE_EMPTY);
+        CHECK(effects_of(FX_TOMB) == 0);
+        CHECK(effects_of(FX_RESPAWNTIMER) == comes_back);
+        if (comes_back) {
+            Effect timer = the_effect(FX_RESPAWNTIMER);
+            CHECK(timer->duration == minutes(5) + roll - 1);
+            CHECK(timer->data[FXD_X] == (unsigned)(X + 20));
+            CHECK(timer->data[FXD_Y] == (unsigned)(Y + 30));
+            CHECK(timer->data[FXD_TEMPLATE] == (unsigned)MONSTER);
+        }
+    }
+}
+
+TEST_CASE("the tomb: it rises through its stages, then the stone stands there with the body and says who, by whom and "
+          "when")
+{
+    const struct {
+        int day;
+        const char *text;
+    } days[] = {{1, "1st"}, {2, "2nd"}, {3, "3rd"}, {4, "4th"}};
+
+    for (const auto &r : days) {
+        for (bool killed : {false, true}) {
+            INFO("day ", r.day, " killed ", killed);
+            BlankWorld w;
+            Character dead = make_npc({.name = "Rat", .x = X + 9, .y = Y + 9});
+            Character killer = make_npc({.name = "Cat", .x = X + 12, .y = Y});
+
+            define_item_template(IT_TOMBSTONE, {.name = "Tombstone", .driver = IDR_TOMB});
+            world.item_templates[IT_TOMBSTONE].max_age[0] = 100;
+            dead->corpse.was_player = killed;
+            globals()->mdday = r.day;
+            globals()->mdyear = 12;
+            Tile::at(X, Y)->flags = MF_MOVEBLOCK | MF_BANK;
+            Effect fx(fx_add_effect(FX_TOMB, 0, X, Y, dead.nr()));
+            fx->data[FXD_KILLER] = killed ? (unsigned)killer.nr() : 0;
+            for (int n = 1; n <= 28; n++) {
+                run();
+                CHECK(stage(MF_GFX_TOMB) == n);
+            }
+            CHECK(Tile::at(X, Y)->it == 0);
+            CHECK(has(logged([] { run(); }), "grave done"));
+            CHECK(effects_of(FX_TOMB) == 0);
+            CHECK(Tile::at(X, Y)->flags == MF_BANK);
+            Item stone(Tile::at(X, Y)->it);
+            REQUIRE(stone);
+            CHECK(stone->temp == IT_TOMBSTONE);
+            CHECK(TombData(stone).body() == (unsigned)dead.nr());
+            CHECK(stone->max_age[0] == (killed ? 400u : 100u)); /* a player's stays longer */
+            CHECK(std::string(stone->description) == std::string("Here rests Rat, killed by ") +
+                                                             (killed ? "Cat" : "unknown causes") + " on the " + r.text +
+                                                             " day of the Year 12.");
+            CHECK(dead->x == X);
+            CHECK(dead->y == Y);
+        }
+    }
+}
+
+/* ---- items ---- */
+
+TEST_CASE("an item's animation: a frame every second tick, then the item is gone, and a monster may come of it")
+{
+    for (bool monster : {false, true}) {
+        INFO("monster ", monster);
+        BlankWorld w;
+        Item it = make_item({.x = X, .y = Y});
+
+        define_monster(MONSTER, 0, 0);
+        it->status[1] = 10;
+        fx_add_effect(FX_ITEMANIM, 6, it.nr(), monster ? MONSTER : 0, 0);
+        const int frames[] = {10, 11, 11, 12, 12};
+        for (int frame : frames) {
+            run();
+            CHECK(it->status[1] == frame);
+            CHECK(Tile::at(X, Y)->it == (unsigned)it.nr());
+        }
+        run();
+        CHECK(it->used == USE_EMPTY);
+        CHECK(Tile::at(X, Y)->it == 0);
+        CHECK(effects_of(FX_ITEMANIM) == 0);
+        Character c(Tile::at(X, Y)->ch);
+        CHECK((c.nr() != 0) == monster);
+        if (monster) {
+            CHECK(c->temp == MONSTER);
+            CHECK(c->dir == DX_RIGHTUP);
+            CHECK(c->status == 6);
+        }
+    }
+}
+
+TEST_CASE("an item comes back: when its time is over, in place of what lies there")
+{
+    for (bool old_there : {false, true}) {
+        INFO("something lies there ", old_there);
+        BlankWorld w;
+        Item old;
+
+        if (old_there) {
+            old = make_item({.name = "old", .x = X, .y = Y});
+        }
+        define_item_template(THING, {.name = "wall", .flags = IF_MOVEBLOCK});
+        for (int x = X - 3; x <= X + 3; x++) { /* a corridor */
+            Tile::at(x, Y - 1)->flags = Tile::at(x, Y + 1)->flags = MF_MOVEBLOCK;
+        }
+        REQUIRE(game().visibility.can_go(X - 1, Y, X + 1, Y) != 0);
+        fx_add_effect(FX_RESPAWNITEM, 2, X, Y, THING);
+        run(2);
+        CHECK(Tile::at(X, Y)->it == (unsigned)old.nr());
+        run();
+        Item it(Tile::at(X, Y)->it);
+        REQUIRE(it);
+        CHECK(it->temp == THING);
+        CHECK(it->x == X);
+        CHECK(it->y == Y);
+        CHECK(items() == 1);
+        CHECK(effects_of(FX_RESPAWNITEM) == 0);
+        CHECK(game().visibility.can_go(X - 1, Y, X + 1, Y) == 0); /* it blocks the way at once */
+    }
+}
+
+TEST_CASE("an item comes back: with somebody in the way it is tried again after a minute, and what lay there stays")
+{
+    BlankWorld w;
+    Item old = make_item({.name = "old", .x = X, .y = Y});
+    Character c = make_player({});
+
+    define_item_template(THING, {.name = "wall"});
+    Effect fx(fx_add_effect(FX_RESPAWNITEM, 0, X, Y, THING));
+    run();
+    CHECK(fx->duration == minutes(1));
+    CHECK(Tile::at(X, Y)->it == (unsigned)old.nr());
+    CHECK(old->used == USE_ACTIVE);
+    CHECK(items() == 1);
+    game().map.remove(c);
+    fx->duration = 0;
+    run();
+    CHECK(Item(Tile::at(X, Y)->it)->temp == THING);
+}
+
+TEST_CASE("an item comes back: not while a support beam is up within two tiles; it is tried again in fifteen minutes")
+{
+    for (int dy = -3; dy <= 3; dy++) {
+        for (int dx = -3; dx <= 3; dx++) {
+            INFO("beam at ", dx, ",", dy);
+            BlankWorld w;
+            Item beam = make_item({.name = "beam", .x = X + dx, .y = Y + dy});
+            const bool near = abs(dx) <= 2 && abs(dy) <= 2;
+
+            define_item_template(THING, {.name = "wall"});
+            beam->temp = IT_SUPPORTBEAM;
+            beam->active = 1;
+            Effect fx(fx_add_effect(FX_RESPAWNITEM, 0, X, Y, THING));
+            run();
+            CHECK((fx->duration == minutes(15)) == near);
+            CHECK(effects_of(FX_RESPAWNITEM) == near);
+            if (!dx && !dy) {
+                CHECK(Tile::at(X, Y)->it == (unsigned)beam.nr());
+            }
+        }
+    }
+
+    for (bool is_beam : {true, false}) { /* one that is not up, and something else that is */
+        BlankWorld w;
+        Item it = make_item({.x = X + 1, .y = Y});
+
+        define_item_template(THING, {.name = "wall"});
+        it->temp = is_beam ? IT_SUPPORTBEAM : THING;
+        it->active = !is_beam;
+        fx_add_effect(FX_RESPAWNITEM, 0, X, Y, THING);
+        run();
+        CHECK(effects_of(FX_RESPAWNITEM) == 0);
+    }
+}
+
+TEST_CASE("queued spells: the effect takes its marks from the character when its time is over, and no others")
+{
+    BlankWorld w;
+    Character c = make_player({});
+
+    for (int duration : {2, 1}) {
+        INFO("duration ", duration);
+        c->any.queued_spells = 0x0f;
+        fx_add_effect(FX_UNQUEUESPELL, duration, c.nr(), 0x35, 0);
+        if (duration == 2) {
+            run();
+            CHECK(c->any.queued_spells == 0x0f);
+        }
+        run();
+        CHECK(c->any.queued_spells == 0x0a);
+        CHECK(effects_of(FX_UNQUEUESPELL) == 0);
+    }
 }

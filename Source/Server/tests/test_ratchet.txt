@@ -17,9 +17,6 @@ tests/test_characterize_do.cpp pick 1
 tests/test_characterize_edges.cpp digest 3
 tests/test_characterize_edges.cpp world 6
 tests/test_characterize_edges.cpp pick 2
-tests/test_characterize_effects.cpp digest 1
-tests/test_characterize_effects.cpp world 1
-tests/test_characterize_effects.cpp pick 1
 tests/test_characterize_item_use.cpp digest 1
 tests/test_characterize_item_use.cpp world 1
 tests/test_characterize_item_use.cpp player 1
@@ -55,8 +52,6 @@ tests/test_crafting.cpp digest 7
 tests/test_crafting.cpp world 1
 tests/test_crafting.cpp player 86
 tests/test_creation.cpp world 1
-tests/test_effects.cpp world 2
-tests/test_effects.cpp player 8
 tests/test_envelope.cpp digest 2
 tests/test_game.cpp world 1
 tests/test_game.cpp player 4

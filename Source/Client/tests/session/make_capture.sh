@@ -8,10 +8,10 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-# Re-creates tests/screens/capture.bin: what the server sends to a scripted
+# Re-creates tests/session/capture.bin: what the server sends to a scripted
 # player in a short session (session.sim), from the server's fresh world.
-# Only needed when the protocol or the session should change; afterwards
-# run make record-screens and look at the frames (README.MD).
+# Only needed when a change of the protocol makes the old one unreadable:
+# test_session.cpp takes it in, and make fuzz starts from its ticks.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)

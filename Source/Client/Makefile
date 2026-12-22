@@ -30,8 +30,8 @@
 #
 #   make clean      removes this platform's build, but keeps merc.toml, layout.toml (and an old merc.dat) and
 #                   *.moa in its game folder; deps/ is kept
-#   make test       the unit tests (native, whatever PLATFORM is), the code
-#                   style and the screen replay (tests/screens/)
+#   make test       the unit tests (native, whatever PLATFORM is), the picture
+#                   tests (tests/picture/) and the code style
 #   make dist       a package for players in dist/: the game folder without
 #                   your merc.toml/.moa files, PLAYERS.txt and the licences;
 #                   Linux: .tar.gz with libSDL3 bundled, Windows: .zip.
@@ -332,7 +332,7 @@ clean:
 	cd $(PKG) 2>/dev/null && find . -mindepth 1 -maxdepth 1 ! -name merc.toml ! -name layout.toml ! -name merc.dat ! -name '*.moa' -exec rm -rf {} + || true
 
 # ---------------------------------------------------------------- coverage
-# make coverage: what the screen replay and the unit tests reach (tests/coverage.sh)
+# make coverage: what the unit tests and the picture tests reach (tests/coverage.sh)
 .PHONY: coverage
 coverage:
 	tests/coverage.sh
@@ -350,7 +350,7 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-ratchet check-screens check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-ratchet check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
 # the variables left outside an object may only fall (tests/ratchet.sh; the
@@ -391,39 +391,13 @@ check-format:
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES) && echo "check-format: OK" || \
 		{ echo "check-format: run make format"; exit 1; }
 
-# ---------------------------------------------------------------- screen replay
-# make check-screens: plays a recorded server session (tests/screens/) through
-# the Linux client and compares a hash of every drawn frame with the
-# reference: layout and renderer changes that must not change the picture
-# are proven with it. tests/screens/README.MD has the details.
-SCREENS_DIR  = build/obj/screens
-SCREENS_OBJS = $(filter-out $(BUILD)/app/main.o,$(OBJS))
-.PHONY: check-screens record-screens
-ifeq ($(PLATFORM),linux)
-check-screens: $(SCREENS_DIR)/replay package
-	tests/screens/check.sh $(SCREENS_DIR)/replay $(PKG)
-record-screens: $(SCREENS_DIR)/replay package
-	tests/screens/check.sh --record $(SCREENS_DIR)/replay $(PKG)
-
-# main.cpp with its game_main renamed: replay.cpp is the entry point
-$(SCREENS_DIR)/main.o: src/app/main.cpp $(HEADERS)
-	@mkdir -p $(SCREENS_DIR)
-	$(CXX) $(CFLAGS) -Dgame_main=client_game_main -c -o $@ $<
-
-$(SCREENS_DIR)/replay: tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ)
-	$(CXX) $(CFLAGS) $(LDFLAGS) -o $@ tests/screens/replay.cpp $(SCREENS_DIR)/main.o $(SCREENS_OBJS) $(LIBPNG) $(LIBZ) $(LIBS)
-else
-check-screens record-screens:
-	$(MAKE) PLATFORM=linux $@
-endif
-
 # ---------------------------------------------------------------- fuzzing
 # make fuzz: libFuzzer over what the server sends (tests/fuzz/fuzz_packets.cpp):
 # the client built with clang, ASan + UBSan into build/obj/fuzz (never into
 # build/linux), its FuzzSystem's exit a jump back to the harness, main_sdl.o
 # left out (libFuzzer has its own main); the graphics come from build/linux.
 # Runs FUZZ_TIME seconds on FUZZ_JOBS processes; seeds from the ticks of
-# FUZZ_CAPTURE (default the screen replay's session); the corpus grows in
+# FUZZ_CAPTURE (default the recorded session, tests/session/); the corpus grows in
 # build/obj/fuzz/corpus, crashes land in build/obj/fuzz/crash/ (replay one:
 # build/obj/fuzz/fuzz_packets FILE, from build/obj/fuzz: that prints the
 # file:line; the run itself doesn't symbolize: a job symbolizing a report
@@ -433,7 +407,7 @@ FUZZ_SAN      = -fsanitize=address,undefined -fno-omit-frame-pointer
 FUZZ_OBJS     = $(filter-out $(BUILD)/platform/main_sdl.o,$(OBJS))
 FUZZ_TIME    ?= 600
 FUZZ_JOBS    ?= 8
-FUZZ_CAPTURE ?= tests/screens/capture.bin
+FUZZ_CAPTURE ?= tests/session/capture.bin
 .PHONY: fuzz fuzz-bin fuzz-check
 ifeq ($(PLATFORM),linux)
 fuzz-bin: package
@@ -466,8 +440,7 @@ endif
 
 # ---------------------------------------------------------------- test-deep
 # make test-deep: before a push or a milestone (like the server's
-# test-deep). The unit tests and the screen replay (all three layouts,
-# compared with the references) built with ASan + UBSan into build/obj/san*
+# test-deep). The unit tests and the picture tests built with ASan + UBSan into build/obj/san*
 # and build/san (never build/linux), halting at the first report; then
 # DEEP_FUZZ seconds of make fuzz, which fails on a new file in
 # build/obj/fuzz/crash/ (its output: build/obj/fuzz/deep.log).
@@ -478,11 +451,11 @@ DEEP_FUZZ ?= 120
 .PHONY: test-deep
 ifeq ($(PLATFORM),linux)
 test-deep:
-	$(MAKE) BUILD=$(SAN_DIR) PKG=build/san SCREENS_DIR=$(SAN_DIR)-screens TEST_DIR=$(SAN_DIR)-test \
+	$(MAKE) BUILD=$(SAN_DIR) PKG=build/san TEST_DIR=$(SAN_DIR)-test \
 		EXTRA_CFLAGS="$(SAN_FLAGS)" LDFLAGS="-Wl,-rpath,'\$$ORIGIN' $(SAN_FLAGS)" \
-		$(SAN_DIR)-screens/replay package $(SAN_DIR)-test/run-tests
+		package $(SAN_DIR)-test/run-tests $(SAN_DIR)-test/picture-tests
 	$(SAN_ENV) $(SAN_DIR)-test/run-tests
-	$(SAN_ENV) tests/screens/check.sh $(SAN_DIR)-screens/replay build/san
+	$(SAN_ENV) tests/picture/run.sh $(SAN_DIR)-test/picture-tests build/san
 	@mkdir -p $(FUZZ_DIR)/crash
 	@before=$$(ls $(FUZZ_DIR)/crash | wc -l); \
 	$(MAKE) fuzz FUZZ_TIME=$(DEEP_FUZZ) > $(FUZZ_DIR)/deep.log 2>&1 || \
@@ -503,7 +476,7 @@ NOT_UNIT   = src/app/main.cpp src/gfx/render.cpp src/gfx/sprite_%.cpp src/gfx/gp
 UNIT_SRCS  = $(filter-out $(NOT_UNIT) $(PLAT_SRCS),$(SRCS))
 UNIT_OBJS  = $(UNIT_SRCS:src/%.cpp=$(TEST_DIR)/src/%.o)
 UNIT_TESTS = $(sort $(wildcard tests/test_*.cpp))
-UNIT_FLAGS = -g $(LEGACY) -Wall -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib
+UNIT_FLAGS = -g $(LEGACY) -DMERC_CLIENT_DIR='"$(CURDIR)"' -Wall -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib
 
 $(TEST_DIR)/src/%.o: src/%.cpp $(HEADERS)
 	@mkdir -p $(dir $@)

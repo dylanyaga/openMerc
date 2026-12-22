@@ -69,7 +69,7 @@ and the Linux `.desktop` template.
 ## Display
 The game draws a frame into a canvas that is as big as the window divided by a whole-number
 scale (so the pixel art stays sharp: 1x on a 1080p or 1440p screen, 2x on 4K; the smallest canvas
-is 1024x700) and presents it once per frame. The setup screen (800x600) starts in a window; the
+is 1024x768) and presents it once per frame. The setup screen (800x600) starts in a window; the
 game goes borderless fullscreen after login; **Alt+Enter** toggles a resizable window.
 
 The world fills the whole canvas and shows everything the server sends. The interface is a set of
@@ -139,18 +139,20 @@ server packet parser (`server_packets.cpp`, linked as it is: what a broken serve
 It also checks the code style (`Source/.clang-format`, the same as the server's); `make format`
 fixes it.
 
-`make test` also runs the screen replay (`make check-screens`, `tests/screens/README.MD`): a
-recorded server session plus scripted mouse and keyboard input played through the Linux client
-at 1920x1080 and 1366x768, with every drawn frame
-compared to a reference. Renderer and layout changes that must not change
-the picture are proven with it; `make record-screens` records a deliberate change.
+`make test` also runs the picture tests (`make check-picture`, `tests/picture/`): the client's own
+renderer and SDL platform on a screen that isn't there, with Mesa's software Vulkan (package
+`mesa-vulkan-drivers`), so neither a display nor a graphics card is needed. Each case draws small
+pictures of its own, reads the result back and says what must be where. The finished program is
+started once the same way.
 
+A whole session recorded from a real server (`tests/session/`) is taken in from the login to the
+goodbye by one of the unit tests.
 
 `make fuzz` (Linux, needs clang; not part of `make test`) runs libFuzzer over what the server
 sends (`tests/fuzz/fuzz_packets.cpp`): each input is parsed as one tick by the client's own
 packet code and drawn, in a build with AddressSanitizer and UndefinedBehaviorSanitizer
 (`build/obj/fuzz`, never `build/linux`). `FUZZ_TIME` (seconds, default 600) and `FUZZ_JOBS`
-(default 8) set the run; the seeds are the ticks of the screen replay's session
+(default 8) set the run; the seeds are the ticks of the recorded session
 (`tests/fuzz/make_seeds.py`; `FUZZ_CAPTURE=` takes another capture) plus one packet per command
 byte. Crashes and hangs land in `build/obj/fuzz/crash/`; `cd build/obj/fuzz && ./fuzz_packets FILE`
 replays one. The harness stubs the network and the machine ID, so a run touches nothing outside

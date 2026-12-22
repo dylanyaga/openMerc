@@ -13,9 +13,9 @@
 
 /*
  * libFuzzer target: what the server sends, the client's untrusted input
- * (make fuzz; README.MD "Tests"; tests/screens/replay.cpp is what this borrows from).
+ * (make fuzz; README.MD "Tests").
  *
- * Once: the client is set up as tests/screens/replay.cpp does it (SDL's dummy
+ * Once: the client is set up as game_main() does it (SDL's dummy
  * video and audio drivers, the graphics from the game folder: FUZZ_GAME, or
  * build/linux). Per input: the world copy (map, pl, look, shop) is cleared,
  * the input becomes one uncompressed tick in tickbuf, client().net.apply_tick() parses it

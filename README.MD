@@ -133,8 +133,7 @@ the ones players notice:
   were characterisation tests that recorded what the original code does before it was touched;
   these are being replaced by tests that state their own rules on a small world they build
   themselves. The
-  client replays a recorded server session with scripted mouse and keys at two window sizes and
-  compares every drawn frame, every sound and every command it sends.
+  client's own renderer is tested too, without a display or a graphics card.
 - **Memory safety:** a deeper check runs the tests under AddressSanitizer and UBSan and fuzzes the
   login and the packets of both programs. Mutation testing (a changed line must break a test)
   was used to find gaps in the tests themselves. An audit found and fixed 27 problems.

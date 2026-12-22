@@ -18,22 +18,20 @@ tests, unless it is equivalent (changes nothing a test could see).
 One tool for both programs (--program):
   server  the doctest cases named by --tc (Source/Server; also run through
           Source/Server/tests/mutate.py)
-  client  the unit tests, then the screen replay in all three layouts
-          (tests/screens/check.sh --stop: the first frame hash or event that
-          differs from the references ends the run)
+  client  the unit tests, then the picture tests (tests/picture/)
 
 Fast by design: the tests are built at -O1, each run stops at its first
-difference (doctest --abort-after=1, the replay's REPLAY_STOP), and several
+difference (doctest --abort-after=1), and several
 git worktrees work in parallel from one queue. The worktrees start from
 HEAD plus the uncommitted changes under the program's folder (so a test
 being written is the one checked); they are made under $TMPDIR (default
-/tmp) and removed at the end. A client worktree builds into build/obj/mut*
-and build/mut, never build/linux.
+/tmp) and removed at the end. A client worktree builds into build/obj/mut*,
+never build/linux.
 
 Run from anywhere; files are relative to the program's folder:
   Source/tools/mutate.py --program server --tc 'characterize: generic NPCs*' src/game/npc/driver.cpp
   Source/tools/mutate.py --program server --tc '...' --function 'GenericBrain::high' --per-function 30 src/...
-  Source/tools/mutate.py --program client src/game/input.cpp src/game/engine.cpp
+  Source/tools/mutate.py --program client src/game/input.cpp src/game/chat.cpp
   Source/tools/mutate.py --program client --only src/game/input.cpp:120:8,... src/game/input.cpp   (rerun some)
 
 Prints one line per finished worker and a summary (counts, then every
@@ -92,9 +90,8 @@ class Program:
 
 
 def client_build(jobs):
-    return ('make -s -j%d PLATFORM=linux BUILD=build/obj/mut PKG=build/mut SCREENS_DIR=build/obj/mut-screens '
-            'TEST_DIR=build/obj/mut-test EXTRA_CFLAGS=-O1 build/obj/mut-screens/replay package build/obj/mut-test/run-tests'
-            % jobs)
+    return ('make -s -j%d PLATFORM=linux BUILD=build/obj/mut TEST_DIR=build/obj/mut-test EXTRA_CFLAGS=-O1 '
+            'build/obj/mut-test/run-tests build/obj/mut-test/picture-tests' % jobs)
 
 
 PROGRAMS = {
@@ -106,7 +103,7 @@ PROGRAMS = {
     'client': Program(
         'client', 'Client', C_FUNCTION, ('"', 'xlog', 'tlog'), client_build,
         lambda args: [['build/obj/mut-test/run-tests', '--abort-after=1'],
-                      ['tests/screens/check.sh', '--stop', 'build/obj/mut-screens/replay', 'build/mut']],
+                      ['tests/picture/run.sh', 'build/obj/mut-test/picture-tests']],
         120),
 }
 

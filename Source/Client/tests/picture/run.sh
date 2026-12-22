@@ -12,13 +12,13 @@
 # on SDL's "offscreen" screen with Mesa's software Vulkan (lavapipe): no display
 # and no graphics card are needed.
 #
-#   tests/picture/run.sh <picture-tests> <game folder>       (make check-picture)
+#   tests/picture/run.sh <picture-tests> [<game folder>]     (make check-picture; without the folder only the tests)
 #
 # Without lavapipe (package mesa-vulkan-drivers) they are skipped, and said so.
 set -euo pipefail
 
 tests=$(realpath "$1")
-game=$(realpath "$2")
+game=${2:+$(realpath "$2")}
 icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json /etc/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1 || true)
 if [ -z "$icd" ]; then
 	echo "check-picture: SKIPPED, no software Vulkan here (install mesa-vulkan-drivers)"
@@ -27,6 +27,8 @@ fi
 export VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy
 
 "$tests" --minimal </dev/null || { echo "check-picture: FAILED: $tests" >&2; exit 1; }
+
+[ -n "$game" ] || exit 0
 
 # the program itself, in a folder of links so that nobody's settings are touched: it saves its 5th frame, the setup
 # screen's

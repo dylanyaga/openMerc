@@ -12,7 +12,7 @@
 
   make_seeds.py CAPTURE OUTDIR [MAX]
 
-Writes one seed per tick of the recorded session (tests/screens/capture.bin:
+Writes one seed per tick of the recorded session (tests/session/capture.bin:
 records "#<slot> <len>\\n" + bytes, what the server sent to each scripted
 player), decompressed: the bytes tick_do() parses, and one filled-in framed message of every kind. The login before
 the ticks (framed messages up to the LoginResult, or 16-byte packets ending with

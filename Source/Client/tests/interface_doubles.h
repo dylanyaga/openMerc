@@ -52,6 +52,11 @@ namespace {
 
 /* a renderer that remembers the text and the filled rectangles */
 struct RecRenderer : NullRenderer {
+    bool visible = false; /* draw_frame draws only on a visible window */
+    int isvisible(void) override
+    {
+        return visible;
+    }
     std::vector<std::string> texts;
     std::vector<std::vector<int>> fills; /* x, y, w, h, colour */
     void puttext(int x, int y, int font, const char *text) override
@@ -112,7 +117,10 @@ struct RecRenderer : NullRenderer {
     }
     void forget()
     {
+        const bool was_visible = visible;
+
         static_cast<RecRenderer &>(*this) = RecRenderer();
+        visible = was_visible;
     }
     /* the text is somewhere on the screen, in either kind of writing */
     bool shows(const std::string &text) const

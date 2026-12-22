@@ -1,4 +1,4 @@
-# The session tests/screens/make_capture.sh records for the screen replay
+# The session make_capture.sh records for test_session.cpp and the fuzzer
 # (it was session 1 of the server's old golden script): a new character in the fresh
 # world walks, talks and leaves. Format: the top of Server/src/app/sim.cpp.
 

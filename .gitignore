@@ -34,7 +34,6 @@ Source/.tools/
 !/Source/third_party/README.MD
 !/Source/Client/README.MD
 !/Source/Client/res/textures/README.MD
-!/Source/Client/tests/screens/README.MD
 !/Source/Client/third_party/README.MD
 !/Resources/Graphics/README.MD
 !/Source/Server/LICENSE.MD

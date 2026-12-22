@@ -8,35 +8,37 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-# What the tests reach: builds the client's pieces and the unit tests with
-# --coverage (build/obj/coverage*), runs the screen replay (all three
-# layouts) and the unit tests, and writes a report per source file (gcov):
+# What the tests reach: builds the unit tests and the picture tests with
+# --coverage (build/obj/coverage), runs both and writes a report per source
+# file (gcov):
 #
-#   build/obj/coverage-report.txt   per file: lines run by the replay, by the
-#                                   unit tests, and by both
+#   build/obj/coverage-report.txt   per file: lines run by the unit tests, by
+#                                   the picture tests, and by either
 #   build/obj/coverage-unrun.txt    the lines and functions nothing runs
 #
 #   tests/coverage.sh          (run from anywhere; also: make coverage)
 #
-# Variant builds never link into build/linux (they use build/coverage).
+# The program's start (main.cpp, main_sdl.cpp), the sound and the network of the
+# OS are in no test program, so they are not in the report either.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-OBJ=build/obj
-rm -rf $OBJ/coverage $OBJ/coverage-screens $OBJ/coverage-test
+OBJ=build/obj/coverage
+rm -rf $OBJ
 echo "coverage: building"
-FLAGS=(PLATFORM=linux BUILD=$OBJ/coverage PKG=build/coverage SCREENS_DIR=$OBJ/coverage-screens
-	TEST_DIR=$OBJ/coverage-test EXTRA_CFLAGS="--coverage -O0"
-	LDFLAGS="-Wl,-rpath,'\$\$ORIGIN' --coverage")
-make -s "${FLAGS[@]}" $OBJ/coverage-screens/replay package $OBJ/coverage-test/run-tests > $OBJ/coverage-build.log 2>&1 || {
-	echo "coverage: the build failed:" >&2; tail -20 $OBJ/coverage-build.log >&2; exit 1; }
-# only runs the replay (the references are for the normal build)
-tests/screens/check.sh --run-only $OBJ/coverage-screens/replay build/coverage | sed 's/^/coverage: /'
+make -s -j"$(nproc)" PLATFORM=linux BUILD=$OBJ/build TEST_DIR=$OBJ/test EXTRA_CFLAGS="--coverage -O0" \
+	$OBJ/test/run-tests $OBJ/test/picture-tests > build/obj/coverage-build.log 2>&1 || {
+	echo "coverage: the build failed:" >&2; tail -20 build/obj/coverage-build.log >&2; exit 1; }
+# each set's counts go into a folder of their own
+mkdir -p $OBJ/unit $OBJ/picture
 echo "coverage: unit tests"
-# the replay's main.o is built apart (game_main renamed): its counts belong to src/app/main.cpp
-$OBJ/coverage-test/run-tests > $OBJ/coverage-unit.log 2>&1 || { echo "coverage: unit tests failed" >&2; tail $OBJ/coverage-unit.log >&2; exit 1; }
+$OBJ/test/run-tests > build/obj/coverage-unit.log 2>&1 || { echo "coverage: unit tests failed" >&2; tail build/obj/coverage-unit.log >&2; exit 1; }
+cp -r $OBJ/test $OBJ/unit/
+find $OBJ/test -name '*.gcda' -delete
+echo "coverage: picture tests"
+tests/picture/run.sh $OBJ/test/picture-tests
+cp -r $OBJ/test $OBJ/picture/
 
-SRCS=$(ls src/*/*.cpp)
-python3 -I tests/coverage_report.py $OBJ/coverage-report.txt $OBJ/coverage-unrun.txt \
-	replay=$OBJ/coverage:$OBJ/coverage-screens unit=$OBJ/coverage-test -- $SRCS
+python3 -I tests/coverage_report.py build/obj/coverage-report.txt build/obj/coverage-unrun.txt \
+	unit=$OBJ/unit picture=$OBJ/picture -- $(ls src/*/*.cpp)
 echo "coverage: build/obj/coverage-report.txt, build/obj/coverage-unrun.txt"

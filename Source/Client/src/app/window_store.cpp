@@ -12,30 +12,19 @@
  **************************************************************************/
 
 #include "core/compat.h"
-#include <stdio.h>
-#include <string>
 #include "Common/toml.h"
 #include "game/layout.h"
 #include "app/client_root.h"
+#include "app/text_file.h"
 #include "app/window_store.h"
 
 void load_windows(void)
 {
     Layout &l = client().layout;
-    FILE *f = fopen("layout.toml", "rb");
     std::string text, err;
-    char buf[4096];
-    size_t n;
     TomlTable t;
 
-    if (!f) {
-        return;
-    }
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) {
-        text.append(buf, n);
-    }
-    fclose(f);
-    if (!toml_parse(text, t, err)) {
+    if (!read_text_file("layout.toml", text) || !toml_parse(text, t, err)) {
         return;
     }
     const TomlValue *rows = toml_find(t, "windows");
@@ -113,14 +102,10 @@ void load_windows(void)
     }
 }
 
-void save_windows(void)
+static void write_windows(FILE *f)
 {
     Layout &l = client().layout;
-    FILE *f = fopen("layout.toml.new", "wb");
 
-    if (!f) {
-        return;
-    }
     fprintf(f, "# openMerc client windows: name, moved, corner, distance x, distance y, sized, size units, locked, "
                "minimized, closed\n");
     fprintf(f, "# (back to front; delete this file to put every window back where it starts)\nwindows = [\n");
@@ -134,17 +119,9 @@ void save_windows(void)
                 w.minimized ? 1 : 0, w.closed ? 1 : 0);
     }
     fprintf(f, "]\n");
-    bool ok = !ferror(f);
+}
 
-    if (fclose(f) != 0) {
-        ok = false;
-    }
-    if (!ok) { /* a full disk never loses the old file */
-        remove("layout.toml.new");
-        return;
-    }
-#ifdef _WIN32
-    remove("layout.toml"); /* MSVCRT rename() does not replace a file */
-#endif
-    rename("layout.toml.new", "layout.toml");
+void save_windows(void)
+{
+    replace_text_file("layout.toml", write_windows);
 }

@@ -277,6 +277,22 @@ TEST_CASE("chat log: it scrolls back to its oldest line and forward to its newes
     CHECK(s.chat.logstart == 0);
 }
 
+TEST_CASE("chat log: scrolled back, it returns to its newest lines after half a minute")
+{
+    ChatScene s;
+
+    for (int n = 0; n < 100; n++) {
+        s.chat.add("line", 0);
+    }
+    s.chat.scroll(3);
+    for (int n = 0; n < 30 * TICKS; n++) {
+        s.chat.tick();
+    }
+    CHECK(s.chat.logstart == 3);
+    s.chat.tick();
+    CHECK(s.chat.logstart == 0);
+}
+
 TEST_CASE("known names: a name not known is wanted, a number that changes hands is asked for again")
 {
     KnownNames names;

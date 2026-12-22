@@ -18,6 +18,7 @@
 #include <string>
 #include "Common/toml.h"
 #include "app/settings.h"
+#include "app/text_file.h"
 
 namespace {
 
@@ -98,11 +99,11 @@ bool load_legacy(Settings &s)
 
 void Settings::load(void)
 {
+    std::string text;
+
     set_defaults(*this);
-
-    FILE *f = fopen("merc.toml", "rb");
-
-    if (!f) { /* a client from before the text file: read its merc.dat once and write the new file */
+    if (!read_text_file("merc.toml", text)) {
+        /* a client from before the text file: read its merc.dat once and write the new file */
         if (load_legacy(*this)) {
             save();
         } else {
@@ -110,15 +111,6 @@ void Settings::load(void)
         }
         return;
     }
-    std::string text;
-    char buf[4096];
-    size_t n;
-
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) {
-        text.append(buf, n);
-    }
-    fclose(f);
-
     Reader r;
     std::string err;
 
@@ -172,13 +164,8 @@ void Settings::load(void)
     }
 }
 
-void Settings::save(void)
+void Settings::write(FILE *f) const
 {
-    FILE *f = fopen("merc.toml.new", "wb");
-
-    if (!f) {
-        return;
-    }
     fprintf(f, "# openMerc client settings\nmusic = %d\nsound = %d\nshadow = %d\n", domusic, dosound, do_shadow);
     fprintf(f, "hide = %d\nshow_names = %d\nshow_percent = %d\nchanged = %d\n", pdata.hide, pdata.show_names,
             pdata.show_proz, (int)pdata.changed);
@@ -211,19 +198,11 @@ void Settings::save(void)
         }
     }
     fprintf(f, "]\n");
-    bool ok = !ferror(f);
+}
 
-    if (fclose(f) != 0) {
-        ok = false;
-    }
-    if (!ok) { /* a full disk never loses the old file */
-        remove("merc.toml.new");
-        return;
-    }
-#ifdef _WIN32
-    remove("merc.toml"); /* MSVCRT rename() does not replace a file */
-#endif
-    rename("merc.toml.new", "merc.toml");
+void Settings::save(void)
+{
+    replace_text_file("merc.toml", [this](FILE *f) { write(f); });
 }
 
 Settings::Moa Settings::load_account(const char *name)

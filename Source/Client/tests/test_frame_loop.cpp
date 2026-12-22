@@ -22,6 +22,8 @@
 #include "null_platform.h"
 #include "game/frame_loop.h"
 
+#include <functional>
+
 namespace {
 
 /* a platform whose clock is the test's: it stands still but for the waiting */
@@ -40,6 +42,9 @@ struct ClockPlatform : NullPlatform {
 /* counts the frames begun and shown; nothing is drawn (the window is not visible) */
 struct CountRenderer : NullRenderer {
     int drawn = 0, flipped = 0;
+    bool paced = false;            /* by the display */
+    std::vector<float> between;    /* how far between the ticks each frame shown was */
+    std::function<void()> on_flip; /* time goes by */
     Renderer *old = app().renderer;
     CountRenderer()
     {
@@ -57,6 +62,14 @@ struct CountRenderer : NullRenderer {
     void flip(void) override
     {
         flipped++;
+        between.push_back(client().screen.interp_f);
+        if (on_flip) {
+            on_flip();
+        }
+    }
+    bool smooth(void) override
+    {
+        return paced;
     }
 };
 
@@ -127,6 +140,32 @@ TEST_CASE("frame loop: a frame is drawn while the clock is ahead, skipped when i
     s.loop.draw(); /* more than 100 in a row: draw anyway */
     CHECK(s.shows.drawn == 2);
     CHECK(s.loop.skipinrow == 0);
+}
+
+TEST_CASE("frame loop: a display with a pace of its own gets frames between the ticks, ever nearer to the next")
+{
+    LoopScene s;
+
+    s.shows.on_flip = [&] {
+        s.clock.now += 10;
+    };
+    s.loop.init = 1;
+    s.loop.tick_ms = TICK;
+    s.clock.now = 1000;
+    s.loop.t = 1000 + TICK;
+    s.loop.draw(); /* not such a display: the tick's own frame */
+    CHECK(s.shows.between == std::vector<float>{1.0f});
+
+    s.shows.paced = true;
+    s.shows.between.clear();
+    s.clock.now = 1000;
+    s.loop.draw();
+    REQUIRE(s.shows.between.size() >= 4);
+    CHECK(s.shows.between.front() == 0.0f);
+    CHECK(s.shows.between.back() == 1.0f);
+    for (size_t n = 1; n < s.shows.between.size(); n++) {
+        CHECK(s.shows.between[n] > s.shows.between[n - 1]);
+    }
 }
 
 TEST_CASE("frame loop: the tick count goes to the server on every 16th tick")

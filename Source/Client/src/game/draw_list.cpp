@@ -178,6 +178,12 @@ struct Gatherer {
     void object(int x, int y);
 };
 
+/* the colour everything on the tile has: seen with infravision, or under water */
+int tile_tint(const cmap &t)
+{
+    return (int)((t.flags & INFRARED ? FX_INFRARED : 0) | (t.flags & UWATER ? FX_UNDERWATER : 0));
+}
+
 /* the light at the grid corner cx, cy: the average of the seen tiles among the 4 x 4 around it, the middle ones
    weighing most, so that it runs smoothly from one tile to the next (over about three tiles: the server's whole steps
    do not show); own = where none is seen */
@@ -218,12 +224,7 @@ void Gatherer::floor(int x, int y)
     } else {
         tmp = 0;
     }
-    if (t.flags & INFRARED) {
-        tmp |= FX_INFRARED;
-    }
-    if (t.flags & UWATER) {
-        tmp |= FX_UNDERWATER;
-    }
+    tmp |= tile_tint(t);
 
     tile = t.back;
     if (tile == 16980) {
@@ -253,15 +254,7 @@ void Gatherer::object(int x, int y)
     cmap &t = client().world.map[m];
     const int xo = client().screen.xoff, yo = client().screen.yoff;
     const int cxo = xo + t.obj_xoff, cyo = yo + t.obj_yoff; /* where the character stands */
-    int tmp;
-
-    tmp = 0;
-    if (t.flags & INFRARED) {
-        tmp |= FX_INFRARED;
-    }
-    if (t.flags & UWATER) {
-        tmp |= FX_UNDERWATER;
-    }
+    int tmp = tile_tint(t);
 
     /* snow settles on what stands outdoors and is cold: not under a roof, not on what gives light. The effect word
        carries a flag (bit 10) and how deep the snow lies (bits 20..27); sprite.frag whitens the sprite's top. */
@@ -313,12 +306,7 @@ void Gatherer::object(int x, int y)
     if (t.flags & STONED) {
         tmp |= FX_STONED;
     }
-    if (t.flags & INFRARED) {
-        tmp |= FX_INFRARED;
-    }
-    if (t.flags & UWATER) {
-        tmp |= FX_UNDERWATER;
-    }
+    tmp |= tile_tint(t);
 
     /* a spell's picture round the character */
     int spell_kind = -1, spell_age = 0;

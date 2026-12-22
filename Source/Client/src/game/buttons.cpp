@@ -256,9 +256,7 @@ static int menu_button_at(int x, int y)
         if (b.at.col < 0) {
             continue;
         }
-        const ui_rect r = ui_menu_cell(b.at.col, b.at.row);
-
-        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) {
+        if (ui_menu_cell(b.at.col, b.at.row).has(x, y)) {
             client().input.hightlight = HL_BUTTONBOX;
             client().input.hightlight_sub = b.at.nr;
             client().input.cursor_type = CT_NONE;

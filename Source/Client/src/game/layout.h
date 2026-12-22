@@ -44,6 +44,12 @@ enum ui_panel {
 
 struct ui_rect {
     int x, y, w, h;
+
+    /* the left and top edges belong to it, the right and bottom ones do not */
+    constexpr bool has(int px, int py) const
+    {
+        return px >= x && px < x + w && py >= y && py < y + h;
+    }
 };
 
 /* The windows: groups of panels the player can move (and some resize). Each has a title bar with a padlock; a

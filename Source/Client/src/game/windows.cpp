@@ -17,11 +17,6 @@
 #include "game/windows.h"
 #include "app/client_root.h"
 
-static bool inside(const struct ui_rect &r, int x, int y)
-{
-    return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
-}
-
 /* the window under the pointer is brought to the front; its padlock locks and unlocks it (a right click puts the
    window back to where it starts); an unlocked window's title bar moves it and its grip resizes it */
 int windows_mouse(int x, int y, int state)
@@ -53,7 +48,7 @@ int windows_mouse(int x, int y, int state)
     UiWindow &w = l.windows[id];
 
     ui_raise(id);
-    if (state == MS_LB_DOWN && inside(ui_minimize_rect(id), x, y)) { /* rolls up to its title bar, and back down */
+    if (state == MS_LB_DOWN && ui_minimize_rect(id).has(x, y)) { /* rolls up to its title bar, and back down */
         w.minimized = !w.minimized;
         ui_place_window(id);
         ui_move_window(id, w.x, w.y); /* open again, it may reach past the canvas */
@@ -61,11 +56,11 @@ int windows_mouse(int x, int y, int state)
         l.dirty = true;
         return 1;
     }
-    if (state == MS_LB_DOWN && ui_can_close(id) && inside(ui_close_rect(id), x, y)) { /* gone until the Menu opens it */
+    if (state == MS_LB_DOWN && ui_can_close(id) && ui_close_rect(id).has(x, y)) { /* gone until the Menu opens it */
         ui_set_closed(id, true);
         return 1;
     }
-    if (inside(ui_padlock_rect(id), x, y)) {
+    if (ui_padlock_rect(id).has(x, y)) {
         if (state == MS_LB_DOWN) {
             w.locked = !w.locked;
             ui_anchor(id); /* a window the player has touched keeps its place from now on */
@@ -77,13 +72,13 @@ int windows_mouse(int x, int y, int state)
         return 1;
     }
     if (w.locked || state != MS_LB_DOWN) {
-        return inside(ui_title_rect(id), x, y); /* a click on a title bar only raises the window */
+        return ui_title_rect(id).has(x, y); /* a click on a title bar only raises the window */
     }
-    if (!w.minimized && ui_can_resize(id) && inside(ui_grip_rect(id), x, y)) {
+    if (!w.minimized && ui_can_resize(id) && ui_grip_rect(id).has(x, y)) {
         l.drag = {2, id, x, y, w.w, w.h};
         return 1;
     }
-    if (inside(ui_title_rect(id), x, y)) {
+    if (ui_title_rect(id).has(x, y)) {
         l.drag = {1, id, x - w.x, y - w.y, w.w, w.h};
         return 1;
     }

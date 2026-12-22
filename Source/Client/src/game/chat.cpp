@@ -52,6 +52,15 @@ void Chat::scroll(int lines)
     logtimer = TICKS * 30;
 }
 
+void Chat::tick(void)
+{
+    if (logtimer) {
+        logtimer--;
+    } else {
+        logstart = 0;
+    }
+}
+
 /* ---- the words typed so far, the newest first (Tab completes with them) ---- */
 
 /* #commands are words too */

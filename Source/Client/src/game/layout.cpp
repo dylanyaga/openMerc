@@ -392,7 +392,7 @@ int ui_window_at(int x, int y)
 
     for (int n = UI_WINDOWS - 1; n >= 0; n--) { /* the stack runs back to front */
         const UiWindow &w = l.windows[l.stack[n]];
-        if (w.w && !w.closed && x >= w.x && y >= w.y && x < w.x + w.w && y < w.y + w.h) {
+        if (w.w && !w.closed && ui_rect{w.x, w.y, w.w, w.h}.has(x, y)) {
             return l.stack[n];
         }
     }
@@ -481,9 +481,7 @@ int ui_hotkey_at(int x, int y)
         return -1;
     }
     for (int n = 0; n < UI_HOTKEY_COUNT; n++) {
-        const ui_rect r = ui_hotkey_rect(n);
-
-        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) {
+        if (ui_hotkey_rect(n).has(x, y)) {
             return n;
         }
     }
@@ -664,9 +662,7 @@ void ui_canvas_for_window(int ww, int wh, int *cw, int *ch)
 
 int ui_inside(int p, int x, int y)
 {
-    Layout &l = client().layout;
-    return x >= l.panels[p].x && y >= l.panels[p].y && x < l.panels[p].x + l.panels[p].w &&
-           y < l.panels[p].y + l.panels[p].h;
+    return client().layout.panels[p].has(x, y);
 }
 
 /* over a panel's picture (the world is everything else) */
@@ -685,7 +681,7 @@ int ui_over_panel(int x, int y)
     if (ui_window_at(x, y) >= 0) {
         return 1;
     }
-    return !(x >= l.world.x && y >= l.world.y && x < l.world.x + l.world.w && y < l.world.y + l.world.h);
+    return !l.world.has(x, y);
 }
 
 void ui_zoom_centre(int *cx, int *cy)
@@ -713,7 +709,5 @@ float ui_next_zoom(float zoom, int dir)
 
 int ui_in_world(int x, int y)
 {
-    const ui_rect &w = client().layout.world;
-
-    return x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h && !ui_over_panel(x, y);
+    return client().layout.world.has(x, y) && !ui_over_panel(x, y);
 }

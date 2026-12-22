@@ -180,7 +180,7 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 | [`Source/Client`](Source/Client/README.MD) | the game client: `src/` (by part: `core`, `app`, `game`, `gfx`, `net`, `platform`), `res/`, `tests/` |
 | [`Source/Studio`](Source/Studio/README.MD) | Studio, the content editor (SDL3 and Dear ImGui, Linux) |
 | [`Source/Common`](Source/Common/README.MD) | what the server, the client and Studio share: the protocol schema and framing, array sizes, the skill table, flags, and the reading and writing of the content files |
-| [`Source/third_party`](Source/third_party/README.MD), [`Source/Client/third_party`](Source/Client/third_party/README.MD) | vendored libraries: SQLite, cpp-httplib, doctest and Dear ImGui; zlib and libpng for the client (and nanopb in `Source/Common/third_party`) |
+| [`Source/third_party`](Source/third_party/README.MD), [`Source/Client/third_party`](Source/Client/third_party/README.MD) | vendored libraries: SQLite, cpp-httplib, doctest and Dear ImGui; zlib for the client (and nanopb in `Source/Common/third_party`) |
 | [`Resources`](Resources/README.MD) | the game's graphics and sounds, and the original archives |
 | [`Resources/Graphics`](Resources/Graphics/README.MD) | tools that extract the original sprites from the source archive and convert them to RGBA PNGs |
 | [`docs/original-notes`](docs/original-notes/README.MD) | the original developers' notes: animations, sprite sets, NPC groups, item use, equipment |

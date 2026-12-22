@@ -46,6 +46,8 @@ struct Chat {
     void add(const char *text, char font);
     /* the log so many lines back (towards the newest: < 0), within what there is; it returns by itself after a while */
     void scroll(int lines);
+    /* a frame has gone by: the log goes back to its newest lines when its time is over */
+    void tick(void);
 
     void open(void);       /* Enter: the line takes typing from now on */
     void close(void);      /* Esc: the line is closed, what was typed is forgotten, the log shows its newest lines */

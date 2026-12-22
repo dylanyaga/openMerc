@@ -23,6 +23,8 @@
 #ifndef OPENMERC_CLIENT_SETTINGS_H
 #define OPENMERC_CLIENT_SETTINGS_H
 
+#include <stdio.h>
+
 #include "core/client.h"
 
 #define MWORD 2048 /* the chat's word list (tab completion) */
@@ -40,8 +42,7 @@ class Settings {
     /* reads merc.toml from the current folder; a missing or damaged file
        gives the defaults, a key the file lacks keeps its default */
     void load(void);
-    /* writes merc.toml: a new copy beside it, put in place only when every
-       byte was written, so a full disk never loses the old login key */
+    /* writes merc.toml; a full disk never loses the old login key (app/text_file.h) */
     void save(void);
 
     enum class Moa {
@@ -54,6 +55,9 @@ class Settings {
        the key, or a longer one, resets them); pdata.changed is set */
     Moa load_account(const char *name);
     Moa save_account(const char *name);
+
+  private:
+    void write(FILE *f) const;
 };
 
 #endif

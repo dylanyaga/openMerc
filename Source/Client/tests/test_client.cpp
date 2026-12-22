@@ -35,6 +35,7 @@
 #include "Common/packet.h"
 #include "core/client.h"
 #include "app/screen.h"
+#include "app/text_file.h"
 #include "app/cmdline.h"
 #include "app/app.h"
 #include "core/common.h"
@@ -266,6 +267,30 @@ TEST_CASE("command line: the built-in server and -h/-p/-d")
 
 /* every case runs on a NullPlatform and a NullRenderer (null_platform.h,
    null_renderer.h) */
+TEST_CASE("text file: it is replaced only when all of it could be written")
+{
+    InTempDir tmp;
+    std::string text = "left over";
+    auto write = [](const char *what) {
+        return [what](FILE *f) {
+            fputs(what, f);
+        };
+    };
+
+    CHECK(!read_text_file("a.toml", text));
+    CHECK(text == "");
+    CHECK(replace_text_file("a.toml", write("one\n")));
+    CHECK(replace_text_file("a.toml", write("two\n")));
+    CHECK(read_text_file("a.toml", text));
+    CHECK(text == "two\n");
+    CHECK(!fs::exists("a.toml.new"));
+
+    fs::create_symlink("/dev/full", "a.toml.new"); /* the disk is full */
+    CHECK(!replace_text_file("a.toml", write("three\n")));
+    CHECK(read_text_file("a.toml", text));
+    CHECK(text == "two\n");
+}
+
 int main(int argc, char **argv)
 {
     NullPlatform platform;

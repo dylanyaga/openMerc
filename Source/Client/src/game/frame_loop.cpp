@@ -44,6 +44,7 @@ void FrameLoop::frame(void)
     autowalk();
     receive();
     shop_timer();
+    client().chat.tick();
     draw();
     clock();
 }
@@ -189,7 +190,6 @@ void FrameLoop::draw(void)
             const unsigned int start = t - (unsigned int)tick_ms;
             unsigned int now;
 
-            client().screen.subframe = true;
             while ((now = app().platform->ticks_ms()) + 2 < t) {
                 client().screen.interp_f = now > start ? (float)(now - start) / (float)tick_ms : 0.0f;
                 draw_frame(init);
@@ -197,7 +197,6 @@ void FrameLoop::draw(void)
                 while (app().platform->pump_events()) { /* all of them: the mouse reports faster than frames */
                 }
             }
-            client().screen.subframe = false;
             client().screen.interp_f = 1.0f;
         }
         draw_frame(init);

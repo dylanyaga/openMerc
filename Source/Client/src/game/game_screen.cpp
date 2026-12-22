@@ -62,7 +62,7 @@ static void function_key(int n)
         app().renderer->savescreen();
         break;
     case 10:
-        app().renderer->cycle_gamma();
+        xlog(2, "Set gamma correction to %1.2f", (double)app().renderer->cycle_gamma());
         break;
     case 11:
         xlog(2, " ");

@@ -87,7 +87,7 @@ class GpuRenderer final : public Renderer {
     void view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh) override;
     int width(void) override;
     int height(void) override;
-    void cycle_gamma(void) override;
+    float cycle_gamma(void) override;
     void log_stats(void) override;
     void init_failure_text(int code, char *buf, int len) override;
     bool smooth(void) override

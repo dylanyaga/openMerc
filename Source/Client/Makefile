@@ -350,7 +350,7 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-ratchet check-screens $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-ratchet check-screens check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
 # the variables left outside an object may only fall (tests/ratchet.sh; the
@@ -515,3 +515,21 @@ $(TEST_DIR)/tests/%.o: tests/%.cpp $(wildcard tests/*.h) $(HEADERS)
 
 $(TEST_DIR)/run-tests: $(UNIT_TESTS:tests/%.cpp=$(TEST_DIR)/tests/%.o) $(UNIT_OBJS) $(COMMON_OBJS)
 	g++ $(EXTRA_CFLAGS) -o $@ $^ -lz
+
+# the renderer and the platform themselves, on a screen that is not there (tests/picture/): needs SDL3 and a Vulkan;
+# Mesa's software one (package mesa-vulkan-drivers) is used, whatever the graphics card is. Then the finished program is
+# started the same way and must draw its first screen
+PICTURE_SRCS = src/gfx/gpu_renderer.cpp src/gfx/gpu_textures.cpp src/platform/platform_sdl.cpp
+PICTURE_OBJS = $(PICTURE_SRCS:src/%.cpp=$(TEST_DIR)/src/%.o)
+$(PICTURE_OBJS) $(TEST_DIR)/tests/picture/test_picture.o: UNIT_FLAGS += $(PLAT_CFLAGS)
+$(TEST_DIR)/picture-tests: $(TEST_DIR)/tests/picture/test_picture.o $(PICTURE_OBJS) $(UNIT_OBJS) $(COMMON_OBJS)
+	g++ $(EXTRA_CFLAGS) -o $@ $^ $(shell pkg-config --libs sdl3) -lz
+.PHONY: check-picture
+ifeq ($(PLATFORM),linux)
+check-picture: $(TEST_DIR)/picture-tests package
+	tests/picture/run.sh $(TEST_DIR)/picture-tests $(PKG)
+else
+check-picture:
+	$(MAKE) PLATFORM=linux $@
+endif
+

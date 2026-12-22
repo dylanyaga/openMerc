@@ -1510,17 +1510,6 @@ void SoftwareRenderer::copyspritex_scaled(int nr, int xpos, int ypos, int effect
     }
 }
 
-void Renderer::xputtext(int x, int y, int font, const char *format, ...)
-{
-    va_list args;
-    char buf[1024];
-
-    va_start(args, format);
-    vsprintf(buf, format, args);
-    puttext(x, y, font, buf);
-    va_end(args);
-}
-
 /* ---- what the game asks of the renderer besides drawing ---- */
 
 int SoftwareRenderer::width(void)
@@ -1538,14 +1527,14 @@ const unsigned short *SoftwareRenderer::frame(void)
     return render_get_ptr(sur2);
 }
 
-void SoftwareRenderer::cycle_gamma(void)
+float SoftwareRenderer::cycle_gamma(void)
 {
     cache.gamma_level += 250;
     if (cache.gamma_level > 6000) {
         cache.gamma_level = 5000;
     }
-    xlog(2, "Set gamma correction to %1.2f", cache.gamma_level / 5000.0);
     invalidate_cache();
+    return (float)cache.gamma_level / 5000.0f;
 }
 
 void SoftwareRenderer::log_stats(void)

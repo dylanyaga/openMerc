@@ -9,6 +9,9 @@
   It had done so after every login since the original client.
 * In the chat line the Delete key at the end of the text no longer eats the last letter, and the Right arrow
   stops there.
+* A backpack made one or two rows high no longer draws its green slider far away from its window.
+* F10 (the brightness) works on the whole world again and says what it has set. Whatever stood in full light
+  stayed as it was.
 * Points you are putting into a skill stay with that skill when you learn another one before pressing
   Update. They used to stay in the row, and so went to whatever skill had moved into it. A skill picked for a
   hotkey is kept the same way.

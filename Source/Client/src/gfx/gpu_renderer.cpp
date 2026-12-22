@@ -585,6 +585,7 @@ void GpuRenderer::flip(void)
         size[0] = (float)ww;
         size[1] = (float)wh;
         SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
+        gamma[0] = 5000.0f; /* the canvas is as bright as it is to be */
         SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
         tb.texture = canvas;
         SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
@@ -891,12 +892,13 @@ void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
     quads.blend = Blend::Normal;
 }
 
-void GpuRenderer::cycle_gamma(void)
+float GpuRenderer::cycle_gamma(void)
 {
     gamma_level += 250;
     if (gamma_level > 6000) {
         gamma_level = 5000;
     }
+    return (float)gamma_level / 5000.0f;
 }
 void GpuRenderer::log_stats(void)
 {}

@@ -86,9 +86,10 @@ TEST_CASE("keys: F9 to F11 are the renderer's: a picture, the brightness, the nu
         {
             what += "picture ";
         }
-        void cycle_gamma(void) override
+        float cycle_gamma(void) override
         {
             what += "brightness ";
+            return 1.05f;
         }
         void log_stats(void) override
         {
@@ -99,6 +100,7 @@ TEST_CASE("keys: F9 to F11 are the renderer's: a picture, the brightness, the nu
 
     s.key(VK_F1 + 8);
     s.key(VK_F1 + 9);
+    CHECK(std::string(client().chat.logtext[0]) == "Set gamma correction to 1.05");
     client().net.ser_ver = 0x020e07;
     s.key(VK_F1 + 10);
     CHECK(asked.what == "picture brightness numbers ");

@@ -1,0 +1,736 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * What really comes out of the GPU renderer and the SDL platform: the client's
+ * own ones, on SDL's "offscreen" screen and Mesa's software Vulkan (lavapipe),
+ * so neither a display nor a graphics card is needed (tests/picture/run.sh).
+ * The pictures drawn are small ones the test makes itself; each case reads the
+ * canvas back and says what must be where. The game's art is not looked at.
+ */
+#define DOCTEST_CONFIG_IMPLEMENT
+#include "doctest.h"
+
+#include <cstdlib>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include <SDL3/SDL.h>
+
+#include "core/compat.h"
+#include "core/client.h"
+#include "core/common.h"
+#include "app/app.h"
+#include "app/client_root.h"
+#include "game/iso.h"
+#include "game/layout.h"
+#include "gfx/fx_bits.h"
+#include "gfx/gpu_renderer.h"
+#include "platform/keys.h"
+#include "platform/platform_sdl.h"
+#include "Common/spell_visuals.h"
+
+namespace fs = std::filesystem;
+
+namespace {
+
+constexpr int W = 800, H = 600;
+
+/* the real platform with a clock the test sets */
+struct TestPlatform final : SdlPlatform {
+    unsigned now = 1000;
+    unsigned int ticks_ms(void) override
+    {
+        return now;
+    }
+};
+
+TestPlatform *platform;
+GpuRenderer *screen;
+
+/* a finished frame */
+struct Picture {
+    int w = 0, h = 0;
+    std::vector<unsigned char> rgb;
+    color_t at(int x, int y) const
+    {
+        if (x < 0 || y < 0 || x >= w || y >= h) {
+            FAIL("outside the canvas: " << x << ", " << y);
+        }
+        const unsigned char *p = &rgb[((size_t)y * (size_t)w + (size_t)x) * 3];
+        return ::rgb(p[0], p[1], p[2]);
+    }
+    int bright(int x, int y) const
+    {
+        const color_t c = at(x, y);
+        return (int)((c >> 16 & 255) + (c >> 8 & 255) + (c & 255));
+    }
+};
+
+Picture shot(const std::function<void(Renderer &)> &draw)
+{
+    Picture p;
+
+    draw(*screen);
+    screen->flip();
+    p.w = screen->width();
+    p.h = screen->height();
+    REQUIRE(screen->read_canvas(p.rgb));
+    REQUIRE(p.rgb.size() == (size_t)p.w * (size_t)p.h * 3);
+    return p;
+}
+
+struct Box {
+    int x0 = 99999, y0 = 99999, x1 = -1, y1 = -1, count = 0;
+    bool inside(int x, int y, int w, int h) const
+    {
+        return x0 >= x && y0 >= y && x1 < x + w && y1 < y + h;
+    }
+};
+
+/* where two frames differ */
+Box difference(const Picture &a, const Picture &b)
+{
+    Box box;
+
+    REQUIRE(a.rgb.size() == b.rgb.size());
+    for (int y = 0; y < a.h; y++) {
+        for (int x = 0; x < a.w; x++) {
+            if (memcmp(&a.rgb[((size_t)y * (size_t)a.w + (size_t)x) * 3],
+                       &b.rgb[((size_t)y * (size_t)a.w + (size_t)x) * 3], 3)) {
+                box.x0 = min(box.x0, x), box.x1 = max(box.x1, x);
+                box.y0 = min(box.y0, y), box.y1 = max(box.y1, y);
+                box.count++;
+            }
+        }
+    }
+    return box;
+}
+
+/* a picture file of the test's own: colour(x, y) as 0xAARRGGBB */
+void write_png(const std::string &name, int w, int h, const std::function<unsigned(int, int)> &colour)
+{
+    SDL_Surface *s = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_ARGB8888);
+
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            ((unsigned *)((unsigned char *)s->pixels + (size_t)y * (size_t)s->pitch))[x] = colour(x, y);
+        }
+    }
+    SDL_SavePNG(s, ("gfx32/" + name + ".png").c_str());
+    SDL_DestroySurface(s);
+}
+
+constexpr unsigned SOLID = 0xFF000000u;
+constexpr color_t TOP_LEFT = 0xC02010, TOP_RIGHT = 0x10A030, BOTTOM_LEFT = 0x2030B0, GREY = 0x808080;
+
+/* the sprites: QUARTERS has a colour in each quarter, the last one is not there; the others are plain */
+enum : int {
+    QUARTERS = 100,
+    PLAIN = 101, /* grey */
+    PERSON = 3000,
+    MISSING = 400
+};
+
+void write_pictures()
+{
+    fs::create_directory("gfx32");
+    write_png("00100", 32, 32, [](int x, int y) {
+        return y < 16 ? SOLID | (x < 16 ? TOP_LEFT : TOP_RIGHT) : x < 16 ? SOLID | BOTTOM_LEFT : 0u;
+    });
+    write_png("00101", 32, 32, [](int, int) { return SOLID | GREY; });
+    write_png("03000", 64, 64, [](int, int) { return SOLID | GREY; });
+    for (int font = 0; font < 4; font++) { /* glyph 'A' is a full block, every other one empty; half bright */
+        write_png("0070" + std::to_string(font), 96 * 6, 11,
+                  [](int x, int y) { return x / 6 == 'A' - 32 && y >= 1 && y < 10 ? SOLID | 0x804000u : 0u; });
+    }
+    write_png("stone_red", 8, 8, [](int x, int) { return SOLID | (x == 0 ? 0xFF0000u : 0x400000u); });
+    write_png("stone_navy", 8, 8, [](int, int) { return SOLID | 0x000040u; });
+    write_png("border_top", 4, 2, [](int, int y) { return SOLID | (y ? 0x605000u : 0xC0A000u); });
+}
+
+/* the world's window as the game lays it out, its middle tile's foot at mid */
+struct World {
+    int xoff = WORLD_XOFF, yoff = 0;
+    ui_point mid;
+    World()
+    {
+        static cmap tiles[TILEX * TILEY];
+
+        client().layout = Layout{};
+        layout_modern(1024, 768);
+        client().world.map = tiles;
+        screen->resize(1024, 768, 1);
+        mid = iso_foot(client().layout, TILEX / 2, TILEY / 2, xoff, yoff);
+    }
+    ~World()
+    {
+        client().world.map = nullptr;
+        screen->world_zoom(1.0f, 0, 0);
+        screen->resize(W, H, 0);
+    }
+    /* a sprite on the middle tile */
+    void put(Renderer &r, int nr, int effect = 0) const
+    {
+        r.copysprite(nr, effect, TILEX / 2 * 32, TILEY / 2 * 32, xoff, yoff);
+    }
+};
+
+} // namespace
+
+TEST_CASE("picture: a filled box has its colour to the last pixel and touches nothing else")
+{
+    const Picture p = shot([](Renderer &r) {
+        r.fillrect(10, 20, 30, 40, 0x336699);
+        r.fillrect(100, 100, 0, 50, COL_RED); /* no width: nothing */
+    });
+
+    CHECK(p.at(10, 20) == 0x336699);
+    CHECK(p.at(39, 59) == 0x336699);
+    CHECK(p.at(9, 20) == 0);
+    CHECK(p.at(40, 59) == 0);
+    CHECK(p.at(39, 60) == 0);
+    CHECK(p.at(100, 120) == 0);
+}
+
+TEST_CASE("picture: a frame is one pixel wide, a dimmed box goes halfway to the colour, a bar lets a third through")
+{
+    const Picture p = shot([](Renderer &r) {
+        r.showbox(10, 10, 20, 20, COL_YELLOW);
+        r.fillrect(100, 0, 100, 50, 0xF06030);
+        r.dimrect(100, 0, 50, 50, 0x000000);
+        r.showbar(150, 0, 50, 50, 0x00FF00);
+    });
+
+    CHECK(p.at(10, 10) == COL_YELLOW);
+    CHECK(p.at(30, 30) == COL_YELLOW);
+    CHECK(p.at(11, 11) == 0);
+    CHECK(p.at(31, 10) == 0);
+    CHECK(std::abs(p.bright(120, 20) - (0xF0 + 0x60 + 0x30) / 2) <= 3);
+    CHECK(std::abs((int)(p.at(170, 20) >> 16) - 0xF0 / 3) <= 2);
+    CHECK(std::abs((int)(p.at(170, 20) >> 8 & 255) - (0x60 / 3 + 85)) <= 2);
+}
+
+TEST_CASE("picture: an icon lies where it is put, its holes let the ground through, and it can be larger")
+{
+    const Picture p = shot([](Renderer &r) {
+        r.fillrect(0, 0, 200, 200, 0x111111);
+        r.copyspritex(QUARTERS, 50, 60, 0);
+        r.copyspritex_scaled(QUARTERS, 100, 60, 0, 2);
+        r.copyspritex(MISSING, 0, 0, 0);
+        r.copyspritex(0, 0, 0, 0);
+    });
+
+    CHECK(p.at(50, 60) == TOP_LEFT);
+    CHECK(p.at(66, 60) == TOP_RIGHT);
+    CHECK(p.at(81, 75) == TOP_RIGHT);
+    CHECK(p.at(50, 76) == BOTTOM_LEFT);
+    CHECK(p.at(66, 76) == 0x111111);
+    CHECK(p.at(49, 60) == 0x111111);
+    CHECK(p.at(131, 91) == TOP_LEFT);
+    CHECK(p.at(132, 91) == TOP_RIGHT);
+    CHECK(p.at(163, 60) == TOP_RIGHT);
+    CHECK(p.at(164, 60) == 0x111111);
+    CHECK(p.at(0, 0) == 0x111111);
+}
+
+TEST_CASE("picture: a sprite's colour for the minimap is the average of the pixels that are there")
+{
+    CHECK(screen->get_avgcol(PLAIN) == GREY);
+    CHECK(screen->get_avgcol(QUARTERS) ==
+          rgb((0xC0 + 0x10 + 0x20) / 3, (0x20 + 0xA0 + 0x30) / 3, (0x10 + 0x30 + 0xB0) / 3));
+    CHECK(screen->get_avgcol(SPR_EMPTY) == 0);
+    CHECK(screen->get_avgcol(MISSING) == 0);
+}
+
+TEST_CASE("picture: what stands on a tile has its lower edge at the tile's foot, zoomed about the given point")
+{
+    World w;
+    Picture p = shot([&](Renderer &r) { w.put(r, QUARTERS); });
+    const int x = w.mid.x - 16, y = w.mid.y - 32;
+
+    CHECK(p.at(x, y) == TOP_LEFT);
+    CHECK(p.at(x + 31, y) == TOP_RIGHT);
+    CHECK(p.at(x, y + 31) == BOTTOM_LEFT);
+    CHECK(p.at(x - 1, y) == 0);
+    CHECK(p.at(x, y + 32) == 0);
+
+    p = shot([&](Renderer &r) {
+        r.world_zoom(2.0f, w.mid.x, w.mid.y);
+        w.put(r, QUARTERS);
+        r.world_zoom(1.0f, 0, 0);
+        r.fillrect(0, 0, 5, 5, COL_RED); /* the windows are not zoomed */
+    });
+    CHECK(p.at(w.mid.x - 32, w.mid.y - 64) == TOP_LEFT);
+    CHECK(p.at(w.mid.x + 31, w.mid.y - 64) == TOP_RIGHT);
+    CHECK(p.at(w.mid.x - 33, w.mid.y - 64) == 0);
+    CHECK(p.at(4, 4) == COL_RED);
+    CHECK(p.at(5, 5) == 0);
+}
+
+TEST_CASE("picture: it is darker with every light level, and a floor runs from one corner's light to the next")
+{
+    World w;
+    int before = 1000;
+
+    for (int light = 0; light < 16; light++) {
+        const Picture p = shot([&](Renderer &r) { w.put(r, PLAIN, light); });
+        const int now = p.bright(w.mid.x, w.mid.y - 16);
+        CHECK(now < before);
+        before = now;
+    }
+    CHECK(before > 0);
+
+    const unsigned char left_dark[4] = {15, 5, 5, 0};
+    const Picture p = shot([&](Renderer &r) {
+        r.copysprite_lit(PLAIN, 0, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, left_dark);
+    });
+    const int y = w.mid.y - 8;
+    CHECK(p.bright(w.mid.x - 14, y) < p.bright(w.mid.x, y));
+    CHECK(p.bright(w.mid.x, y) < p.bright(w.mid.x + 14, y));
+}
+
+TEST_CASE("picture: the marks a sprite can carry each change its colour in their own way")
+{
+    World w;
+    auto colour = [&](unsigned effect, int nr = PLAIN) {
+        const Picture p = shot([&](Renderer &r) { w.put(r, nr, (int)effect); });
+        return p.at(w.mid.x - 8, w.mid.y - 24);
+    };
+    auto red = [](color_t c) {
+        return (int)(c >> 16 & 255);
+    };
+    auto green = [](color_t c) {
+        return (int)(c >> 8 & 255);
+    };
+    auto blue = [](color_t c) {
+        return (int)(c & 255);
+    };
+    const color_t plain = colour(0);
+
+    CHECK(plain == GREY);
+    CHECK(red(colour(FX_LIT)) == 255); /* twice as bright */
+    const color_t chosen = colour(FX_SELECTED);
+    CHECK(green(chosen) > red(chosen) + 100);
+    CHECK(colour(FX_HIDDEN) == 0);
+    const color_t stone = colour(FX_STONED, QUARTERS); /* no colour is left */
+    CHECK(red(stone) == green(stone));
+    CHECK(green(stone) == blue(stone));
+    const color_t dark_sight = colour(FX_INFRARED);
+    CHECK(red(dark_sight) > 0);
+    CHECK(green(dark_sight) + blue(dark_sight) == 0);
+    const color_t water = colour(FX_UNDERWATER);
+    CHECK(blue(water) > red(water));
+}
+
+TEST_CASE("picture: an item can be see-through and coloured, the next one is as always")
+{
+    World w;
+    auto colour = [&](int alpha, unsigned tint) {
+        const Picture p = shot([&](Renderer &r) {
+            r.sprite_look(alpha, tint);
+            w.put(r, PLAIN);
+            r.sprite_look(0, 0);
+            r.copyspritex(PLAIN, 0, 0, 0);
+        });
+        CHECK(p.at(5, 5) == GREY);
+        return p.at(w.mid.x, w.mid.y - 16);
+    };
+
+    CHECK(colour(0, 0) == GREY);
+    CHECK(std::abs((int)(colour(128, 0) & 255) - 64) <= 1);
+    CHECK(colour(0, 0xFF0000) == 0x800000);
+}
+
+TEST_CASE("picture: text, in the font's own colour or in one that is asked for, larger or half there")
+{
+    TextStyle blue, large, half;
+
+    blue.color = 0x0000FF;
+    large.scale = 3;
+    half.alpha = 128;
+    const Picture p = shot([&](Renderer &r) {
+        r.puttext(10, 10, 1, "BAB");
+        r.styled_text(100, 10, 1, blue, "A");
+        r.styled_text(200, 10, 1, large, "BA");
+        r.styled_text(300, 10, 1, half, "A");
+        r.put_char(400, 10, 1, 200); /* no such letter, no such font */
+        r.put_char(400, 10, 9, 'A');
+        r.xputtext(500, 10, 2, "%c%s", 'B', "A");
+    });
+
+    CHECK(p.at(16, 10) == 0x804000);
+    CHECK(p.at(21, 18) == 0x804000);
+    CHECK(p.at(15, 10) == 0);
+    CHECK(p.at(22, 10) == 0);
+    CHECK(p.at(16, 19) == 0);
+    CHECK(p.at(102, 12) == 0x000080); /* the font's shading in the colour */
+    CHECK(p.at(217, 10) == 0);
+    CHECK(p.at(218, 10) == 0x804000);
+    CHECK(p.at(235, 36) == 0x804000);
+    CHECK(p.at(236, 36) == 0);
+    CHECK(std::abs((int)(p.at(302, 12) >> 16) - 64) <= 1);
+    CHECK(p.at(402, 12) == 0);
+    CHECK(p.at(506, 10) == 0x804000);
+}
+
+TEST_CASE("picture: a name stands in the middle over its tile and keeps its size when the world is zoomed")
+{
+    World w;
+    auto name = [&](float zoom) {
+        const Picture none = shot([](Renderer &) {});
+        const Picture p = shot([&](Renderer &r) {
+            r.world_zoom(zoom, w.mid.x, w.mid.y);
+            r.gputtext(TILEX / 2 * 32, TILEY / 2 * 32, 1, "AAAA", w.xoff, w.yoff);
+            r.world_zoom(1.0f, 0, 0);
+        });
+        return difference(none, p);
+    };
+    const Box one = name(1.0f), two = name(2.0f);
+
+    CHECK(one.x1 - one.x0 + 1 == 24);
+    CHECK(std::abs((one.x0 + one.x1) / 2 - w.mid.x) <= 2);
+    CHECK(one.y0 == w.mid.y - 64);
+    CHECK(two.x1 - two.x0 + 1 == 24);
+    CHECK(two.y0 == w.mid.y - 128);
+}
+
+TEST_CASE("picture: the stone and the gold lines repeat over their box and end with it")
+{
+    const Picture p = shot([](Renderer &r) {
+        r.stone_rect(Stone::Red, 100, 50, 20, 10);
+        r.border_rect(Border::Top, 200, 50, 10, 2);
+        r.sprite_rect(QUARTERS, 0, 0, 16, 16, 300, 50, 40, 8);
+    });
+
+    for (int x : {100, 108, 116}) {
+        CHECK(p.at(x, 59) == 0xFF0000);
+        CHECK(p.at(x + 1, 50) == 0x400000);
+    }
+    CHECK(p.at(120, 50) == 0);
+    CHECK(p.at(100, 60) == 0);
+    CHECK(p.at(209, 50) == 0xC0A000);
+    CHECK(p.at(209, 51) == 0x605000);
+    CHECK(p.at(210, 50) == 0);
+    CHECK(p.at(339, 57) == TOP_LEFT);
+    CHECK(p.at(340, 57) == 0);
+    CHECK(p.at(339, 58) == 0);
+}
+
+TEST_CASE("picture: the world is cut to the window's diamond, with stone round it")
+{
+    World w;
+    const ui_rect &area = client().layout.world;
+    const Picture p = shot([&](Renderer &r) {
+        r.fillrect(area.x, area.y, area.w, area.h, COL_GREEN);
+        r.view_mask(w.xoff, w.yoff, area.x, area.y, area.w, area.h);
+    });
+    const ui_point left = iso_foot(client().layout, VIEW_MARGIN, VIEW_MARGIN, w.xoff, w.yoff);
+
+    CHECK(p.at(w.mid.x, w.mid.y - 8) == COL_GREEN);
+    CHECK(p.at(area.x, area.y) == 0x000040);
+    CHECK(p.at(area.x + area.w - 1, area.y + area.h - 1) == 0x000040);
+    if (left.x > 40) { /* the diamond's left tip is on this canvas */
+        CHECK(p.at(left.x - 30, left.y - 8) == 0x000040);
+        CHECK(p.at(left.x + 20, left.y - 8) == COL_GREEN);
+    }
+}
+
+TEST_CASE("weather: each kind is seen where there is some and leaves the rest of the world alone")
+{
+    World w;
+    static unsigned char none[TILEX * TILEY], half[TILEX * TILEY], bright[TILEX * TILEY], roof[TILEX * TILEY];
+    const ui_rect &area = client().layout.world;
+    /* some of it over the right half: the tiles with x + y large */
+    for (int y = 0; y < TILEY; y++) {
+        for (int x = 0; x < TILEX; x++) {
+            half[x + y * TILEX] = x + y > TILEX + 6 ? 255 : 0;
+            roof[x + y * TILEX] = 255;
+        }
+    }
+    auto draw = [&](Weather what, const unsigned char *amount, const unsigned char *shelter, unsigned now) {
+        platform->now = now;
+        return shot([&](Renderer &r) {
+            r.fillrect(area.x, area.y, area.w, area.h, 0x506070);
+            r.weather(what, {amount, bright, shelter}, w.xoff, w.yoff);
+        });
+    };
+    static const char *const names[] = {"fog",  "clouds",      "puddles", "rain",  "rings",
+                                        "snow", "snow ground", "embers",  "glints"};
+
+    for (int k = (int)Weather::Fog; k <= (int)Weather::Glints; k++) {
+        const Weather what = (Weather)k;
+        Box seen;
+        int over_dry = 0, moved = 0;
+        Picture last;
+        INFO(std::string(names[k]));
+        for (unsigned now : {1000u, 1700u, 2300u, 3100u}) {
+            const Picture dry = draw(what, none, none, now), wet = draw(what, half, none, now);
+            const Box d = difference(dry, wet);
+
+            seen.count += d.count;
+            /* well left of the first tile that has any there is nothing (the edge is soft) */
+            for (int y = area.y; y < area.y + area.h; y += 3) {
+                for (int x = area.x; x < w.mid.x - 60; x += 3) {
+                    over_dry += wet.at(x, y) != 0x506070;
+                }
+            }
+            if (last.w) {
+                moved += difference(last, wet).count > 0;
+            }
+            last = wet;
+        }
+        CHECK(seen.count > 100);
+        CHECK(over_dry == 0);
+        if (what != Weather::Puddles && what != Weather::SnowGround) {
+            CHECK(moved > 0); /* it is never still */
+        }
+        const Picture dry = draw(what, none, none, 1000), indoors = draw(what, half, roof, 1000);
+        CHECK(difference(dry, indoors).count * 20 <= seen.count);
+    }
+    platform->now = 1000;
+}
+
+TEST_CASE("weather: a puddle shows who stands over it, dry ground does not")
+{
+    World w;
+    static unsigned char wet[TILEX * TILEY], none[TILEX * TILEY];
+    const ui_rect &area = client().layout.world;
+    memset(wet, 255, sizeof wet);
+    auto draw = [&](const unsigned char *amount, int wetness, bool person) {
+        return shot([&](Renderer &r) {
+            r.fillrect(area.x, area.y, area.w, area.h, 0x506070);
+            r.weather(Weather::Puddles, {amount, none, none}, w.xoff, w.yoff);
+            if (person) {
+                r.reflect(PERSON, 0, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, wetness);
+            }
+        });
+    };
+    const Box mirrored = difference(draw(wet, 255, false), draw(wet, 255, true));
+
+    CHECK(mirrored.count > 50);
+    CHECK(mirrored.inside(w.mid.x - 32, w.mid.y - 1, 64, 64)); /* below the feet */
+    CHECK(difference(draw(none, 1, false), draw(none, 1, true)).count < mirrored.count / 10);
+}
+
+TEST_CASE("spells: each of their shapes is seen round the character, in front of him and behind")
+{
+    World w;
+    const ui_rect &area = client().layout.world;
+    auto spell = [&](int kind, int age16, bool front) {
+        auto draw = [&](bool on) {
+            return shot([&](Renderer &r) {
+                r.fillrect(area.x, area.y, area.w, area.h, 0x303030);
+                if (on) {
+                    r.spell_visual(kind, age16, front, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, PERSON);
+                }
+            });
+        };
+        return difference(draw(false), draw(true));
+    };
+
+    /* the circle and the glow, the glowing edge, the electricity, the fire, the falling sparks */
+    for (int kind :
+         {SPELL_VISUAL_PROTECT, SPELL_VISUAL_ENHANCE, SPELL_VISUAL_STUN, SPELL_VISUAL_BLAST, SPELL_VISUAL_CURSE}) {
+        for (bool front : {false, true}) {
+            const Box b = spell(kind, 200, front);
+
+            INFO("kind ", kind);
+            CHECK(b.count > 50);
+            CHECK(b.inside(w.mid.x - 120, w.mid.y - 260, 240, 340));
+        }
+    }
+    CHECK(spell(SPELL_VISUAL_NONE, 200, true).count == 0);
+}
+
+TEST_CASE("picture: a character's shadow is dark and lies at his feet, things have none")
+{
+    World w;
+    const ui_rect &area = client().layout.world;
+    auto draw = [&](int nr) {
+        return shot([&](Renderer &r) {
+            r.fillrect(area.x, area.y, area.w, area.h, GREY);
+            r.shadow(nr, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff);
+        });
+    };
+    const Picture none = draw(PLAIN), dark = draw(PERSON);
+    const Box b = difference(none, dark);
+
+    CHECK(none.at(w.mid.x, w.mid.y - 8) == GREY);
+    CHECK(b.inside(w.mid.x - 32, w.mid.y - 14, 64, 16));
+    CHECK(b.count == 64 * 16);
+    CHECK(std::abs(dark.bright(w.mid.x, w.mid.y - 8) - none.bright(w.mid.x, w.mid.y - 8) / 2) <= 3);
+}
+
+TEST_CASE("minimap: the player's tile in the middle, the others as the world lies, black off the map")
+{
+    static color_t map[1024 * 1024];
+    std::fill(std::begin(map), std::end(map), (color_t)0x404040);
+    map[2 + 2 * 1024] = COL_RED;   /* x 2, y 2: the player */
+    map[2 + 3 * 1024] = COL_GREEN; /* a tile further along x: right and down */
+    const Picture p = shot([&](Renderer &r) { r.show_iso_map(map, 2, 2, 100, 100, 128, 128, 8); });
+
+    CHECK(p.at(164, 164) == COL_RED);
+    CHECK(p.at(172, 168) == COL_GREEN);
+    CHECK(p.at(180, 160) == 0x404040);
+    CHECK(p.at(101, 164) == 0); /* west of the map's edge */
+    CHECK(p.at(99, 164) == 0);
+}
+
+TEST_CASE("screen: the canvas takes a new size, F10 goes round the brightness, F9 writes the picture")
+{
+    auto square = [](Renderer &r) {
+        r.copyspritex(PLAIN, 0, 0, 0);
+    };
+
+    REQUIRE(screen->resize(1024, 768, 1) == 0);
+    CHECK(screen->width() == 1024);
+    Picture p = shot([](Renderer &r) { r.fillrect(1023, 767, 1, 1, COL_RED); });
+    CHECK(p.at(1023, 767) == COL_RED);
+    screen->resize(W, H, 0);
+
+    int before = shot(square).bright(5, 5);
+    const int normal = before;
+    for (float step : {1.05f, 1.1f, 1.15f, 1.2f}) {
+        CHECK(screen->cycle_gamma() == doctest::Approx(step));
+        const int now = shot(square).bright(5, 5);
+        CHECK(now > before);
+        before = now;
+    }
+    CHECK(screen->cycle_gamma() == doctest::Approx(1.0f));
+    CHECK(shot(square).bright(5, 5) == normal);
+
+    fs::remove("screenshot.png");
+    screen->savescreen();
+    shot(square);
+    SDL_Surface *s = SDL_LoadPNG("screenshot.png");
+    REQUIRE(s);
+    CHECK(s->w == W);
+    Uint8 r, g, b, a;
+    CHECK(SDL_ReadSurfacePixel(s, 5, 5, &r, &g, &b, &a));
+    CHECK(rgb(r, g, b) == GREY);
+    SDL_DestroySurface(s);
+}
+
+/* ---- the platform ---- */
+
+namespace {
+
+void send(SDL_Event e)
+{
+    e.common.timestamp = 0;
+    REQUIRE(SDL_PushEvent(&e));
+    while (platform->pump_events()) {
+    }
+}
+void press(SDL_Keycode code, SDL_Scancode scan = SDL_SCANCODE_UNKNOWN, SDL_Keymod mod = SDL_KMOD_NONE)
+{
+    SDL_Event e = {};
+    e.type = SDL_EVENT_KEY_DOWN;
+    e.key.key = code;
+    e.key.scancode = scan;
+    e.key.mod = mod;
+    send(e);
+}
+void typed(const char *text)
+{
+    SDL_Event e = {};
+    e.type = SDL_EVENT_TEXT_INPUT;
+    e.text.text = text;
+    send(e);
+}
+
+} // namespace
+
+TEST_CASE("platform: keys and letters of the window reach the chat line, others than plain ones are left out")
+{
+    World w;
+    Chat &chat = client().chat;
+
+    chat = Chat{};
+    press(SDLK_RETURN);
+    CHECK(chat.chat_open);
+    typed("hi \xc3\xa4!");
+    CHECK(std::string(chat.input, (size_t)chat.in_len) == "hi !");
+    press(SDLK_BACKSPACE);
+    press(SDLK_LEFT);
+    CHECK(chat.cur_pos == 2);
+    press(SDLK_KP_4, SDL_SCANCODE_KP_4); /* without Num Lock the number pad moves */
+    CHECK(chat.cur_pos == 1);
+    press(SDLK_END);
+    CHECK(chat.cur_pos == 3);
+    chat = Chat{};
+}
+
+TEST_CASE("platform: a click on a window of another size lands on the same place of the canvas")
+{
+    World w; /* the canvas is 1024 x 768 */
+    InputState &in = client().input;
+    int ww, wh, x, y, pw, ph;
+
+    in = InputState{};
+    platform->window_pixels(&ww, &wh);
+    platform->present_rect(&x, &y, &pw, &ph);
+    auto move = [&](float px, float py) {
+        SDL_Event e = {};
+        e.type = SDL_EVENT_MOUSE_MOTION;
+        e.motion.x = px;
+        e.motion.y = py;
+        send(e);
+    };
+    move((float)x + (float)pw / 2.0f, (float)y + (float)ph / 2.0f);
+    CHECK(std::abs(in.mx - 512) <= 1);
+    CHECK(std::abs(in.my - 384) <= 1);
+    move(-50.0f, 100000.0f); /* outside: the nearest edge */
+    CHECK(in.mx == 0);
+    CHECK(in.my == 767);
+}
+
+int main(int argc, char **argv)
+{
+    doctest::Context context(argc, argv);
+    char folder[] = "/tmp/merc-client-picture-XXXXXX", buf[2048];
+    const fs::path old = fs::current_path();
+
+    if (!SDL_Init(SDL_INIT_VIDEO) || !mkdtemp(folder)) {
+        fprintf(stderr, "picture tests: %s\n", SDL_GetError());
+        return 1;
+    }
+    fs::current_path(folder);
+    write_pictures();
+    int result = 1;
+    {
+        TestPlatform the_platform;
+        GpuRenderer the_screen;
+
+        platform = &the_platform;
+        screen = &the_screen;
+        app().platform = platform;
+        app().renderer = screen;
+        app().init_done = 1;
+        platform->window_create();
+        if (const int code = screen->init(W, H)) {
+            screen->init_failure_text(code, buf, sizeof buf);
+            fprintf(stderr, "picture tests: %s\n", buf);
+        } else {
+            result = context.run();
+            screen->deinit();
+        }
+    }
+    fs::current_path(old);
+    fs::remove_all(folder);
+    SDL_Quit();
+    return result;
+}

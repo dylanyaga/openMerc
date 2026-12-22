@@ -895,7 +895,7 @@ void main()
     if ((v_fx & 1024u) != 0u) { // snow settled on the sprite
         t = snowy(t, uv);
     }
-    if (v_fx != 0u) {
+    if (v_fx != 0u || g.gamma != 5000.0) { // (the brightness, F10, goes for what has no effect too)
         t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
     }
     out_col = t * v_col;

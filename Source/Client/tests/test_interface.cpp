@@ -25,18 +25,6 @@
 #include "app/window_store.h"
 #include <unistd.h>
 
-/* the pieces of the client these panels use but the test build leaves out */
-void Renderer::xputtext(int x, int y, int font, const char *format, ...)
-{
-    va_list args;
-    char buf[1024];
-
-    va_start(args, format);
-    vsnprintf(buf, sizeof(buf), format, args);
-    va_end(args);
-    puttext(x, y, font, buf);
-}
-
 TEST_CASE("layout: the canvas for a window keeps whole-number scales")
 {
     int w, h;

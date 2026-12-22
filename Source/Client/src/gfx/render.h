@@ -242,8 +242,8 @@ class Renderer {
 
     virtual int width(void) = 0; /* the canvas */
     virtual int height(void) = 0;
-    virtual void cycle_gamma(void) = 0;                               /* F10: the next gamma step */
-    virtual void log_stats(void) = 0;                                 /* F11: the renderer's numbers, to the chat */
+    virtual float cycle_gamma(void) = 0; /* F10: the next step of brightness, 1 = as drawn */
+    virtual void log_stats(void) = 0;    /* F11: the renderer's numbers, to the chat */
     virtual void init_failure_text(int code, char *buf, int len) = 0; /* why init() returned code */
     /* true: the renderer is paced by the display (vsync) and the game draws extra frames between ticks, with the
        characters and the camera moved part of the way (interp.h) */
@@ -253,7 +253,16 @@ class Renderer {
     }
 
     /* puttext with printf formatting */
-    void xputtext(int x, int y, int font, const char *format, ...) __attribute__((format(printf, 5, 6)));
+    void xputtext(int x, int y, int font, const char *format, ...) __attribute__((format(printf, 5, 6)))
+    {
+        va_list args;
+        char buf[1024];
+
+        va_start(args, format);
+        vsnprintf(buf, sizeof buf, format, args);
+        va_end(args);
+        puttext(x, y, font, buf);
+    }
 };
 
 #endif

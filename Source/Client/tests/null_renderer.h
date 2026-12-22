@@ -97,8 +97,10 @@ class NullRenderer : public Renderer {
     {
         return 600;
     }
-    void cycle_gamma(void) override
-    {}
+    float cycle_gamma(void) override
+    {
+        return 1.0f;
+    }
     void log_stats(void) override
     {}
     void init_failure_text(int, char *buf, int len) override

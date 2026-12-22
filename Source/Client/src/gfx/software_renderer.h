@@ -58,7 +58,7 @@ class SoftwareRenderer final : public Renderer {
     void styled_char(int x, int y, int font, int c, const TextStyle &style) override;
     int width(void) override;
     int height(void) override;
-    void cycle_gamma(void) override;
+    float cycle_gamma(void) override;
     void log_stats(void) override;
     void init_failure_text(int code, char *buf, int len) override;
 

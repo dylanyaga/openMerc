@@ -29,6 +29,8 @@ static int speedo(const cmap &t)
     return speed_step(t.ch_speed, client().world.ctick);
 }
 
+/* how much of a tile's 32 pixels a motion that began at status d and takes s steps has covered: the ticks since it
+   began (back through the speed table) against all it will take; a stunned character stays at his last step */
 static int speedstep(const cmap &t, int d, int s, int update)
 {
     int hard_step;
@@ -91,855 +93,144 @@ static int speedstep(const cmap &t, int d, int s, int update)
 
     return dist;
 }
-//  0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10
-static const int stattab[] = {0, 1, 1, 6, 6, 2, 3, 4, 5, 7, 4};
 
-#define do_idle(ani, sprite) (sprite == 22480 ? ani : 0)
+/* the extra pictures of an action (ch_stat_off, 0..10): which group of 32 it uses */
+static constexpr int action_group[] = {0, 1, 1, 6, 6, 2, 3, 4, 5, 7, 4};
+
+/* the sprite with pictures for standing still (the others are drawn with the first one) */
+static constexpr int IDLE_SPRITE = 22480;
+
+/*
+ * What a character does, by its status: a motion runs through `ticks` statuses from `first` on and starts over; the
+ * server ends it by sending another status. Its pictures begin at `picture` in the character's set (Turn and Act: as
+ * many as ticks). While it runs the character moves from the tile it left to the one it goes to: by the step's
+ * share of 32 divided by across and down (0 = not that way).
+ */
+struct Motion {
+    int first, ticks, pictures, picture;
+    int across, down;
+    bool act; /* the pictures depend on the action too (action_group) */
+};
+
+static constexpr Motion stand(int dir) /* 0..7: up, down, left, right, left-up, left-down, right-up, right-down */
+{
+    return {dir, 1, 1, 8 * dir, 0, 0, false};
+}
+static constexpr Motion turn(int n) /* sixteen quarter turns of four ticks */
+{
+    return {96 + 4 * n, 4, 4, 128 + 4 * n, 0, 0, false};
+}
+static constexpr Motion act(int dir) /* 0..3: up, down, left, right */
+{
+    return {160 + 8 * dir, 8, 8, 192 + 8 * dir, 0, 0, true};
+}
+
+static constexpr Motion motions[] = {
+        stand(0),
+        stand(1),
+        stand(2),
+        stand(3),
+        stand(4),
+        stand(5),
+        stand(6),
+        stand(7),
+        {16, 8, 8, 64, -2, 4, false},   /* walk up */
+        {24, 8, 8, 72, 2, -4, false},   /* walk down */
+        {32, 8, 8, 80, -2, -4, false},  /* walk left */
+        {40, 8, 8, 88, 2, 4, false},    /* walk right */
+        {48, 12, 8, 96, -1, 0, false},  /* walk left and up: a longer way, the same eight pictures */
+        {60, 12, 8, 104, 0, -2, false}, /* walk left and down */
+        {72, 12, 8, 112, 0, 2, false},  /* walk right and up */
+        {84, 12, 8, 120, 1, 0, false},  /* walk right and down */
+        turn(0),
+        turn(1),
+        turn(2),
+        turn(3),
+        turn(4),
+        turn(5),
+        turn(6),
+        turn(7),
+        turn(8),
+        turn(9),
+        turn(10),
+        turn(11),
+        turn(12),
+        turn(13),
+        turn(14),
+        turn(15),
+        act(0),
+        act(1),
+        act(2),
+        act(3),
+};
+
+static const Motion *motion_of(int status)
+{
+    for (const Motion &m : motions) {
+        if (status >= m.first && status < m.first + m.ticks) {
+            return &m;
+        }
+    }
+    return nullptr;
+}
 
 int animate_char(cmap &t)
 {
-    int tmp, update = 1;
+    const bool moves = !(t.flags & STUNNED), steps = moves && speedo(t);
+    const Motion *m = motion_of(t.ch_status);
 
-    if (t.flags & STUNNED) {
-        update = 0;
-    }
-
-    switch (t.ch_status) {
-    // idle up
-    case 0:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        t.idle_ani++;
-        if (t.idle_ani > 7) {
-            t.idle_ani = 0;
-        }
-        return t.ch_sprite + 0 + do_idle(t.idle_ani, t.ch_sprite);
-    // idle down
-    case 1:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        if (speedo(t) && update) {
-            t.idle_ani++;
-            if (t.idle_ani > 7) {
-                t.idle_ani = 0;
-            }
-        }
-        return t.ch_sprite + 8 + do_idle(t.idle_ani, t.ch_sprite);
-    // idle left
-    case 2:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        if (speedo(t) && update) {
-            t.idle_ani++;
-            if (t.idle_ani > 7) {
-                t.idle_ani = 0;
-            }
-        }
-        return t.ch_sprite + 16 + do_idle(t.idle_ani, t.ch_sprite);
-    // idle right
-    case 3:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        if (speedo(t) && update) {
-            t.idle_ani++;
-            if (t.idle_ani > 7) {
-                t.idle_ani = 0;
-            }
-        }
-        return t.ch_sprite + 24 + do_idle(t.idle_ani, t.ch_sprite);
-
-    // idle left-up
-    case 4:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        if (speedo(t) && update) {
-            t.idle_ani++;
-            if (t.idle_ani > 7) {
-                t.idle_ani = 0;
-            }
-        }
-        return t.ch_sprite + 32 + do_idle(t.idle_ani, t.ch_sprite);
-    // idle left-down
-    case 5:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        if (speedo(t) && update) {
-            t.idle_ani++;
-            if (t.idle_ani > 7) {
-                t.idle_ani = 0;
-            }
-        }
-        return t.ch_sprite + 40 + do_idle(t.idle_ani, t.ch_sprite);
-    // idle right-up
-    case 6:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        if (speedo(t) && update) {
-            t.idle_ani++;
-            if (t.idle_ani > 7) {
-                t.idle_ani = 0;
-            }
-        }
-        return t.ch_sprite + 48 + do_idle(t.idle_ani, t.ch_sprite);
-    // idle right-down
-    case 7:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        if (speedo(t) && update) {
-            t.idle_ani++;
-            if (t.idle_ani > 7) {
-                t.idle_ani = 0;
-            }
-        }
-        return t.ch_sprite + 56 + do_idle(t.idle_ani, t.ch_sprite);
-
-    // walk up
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-        t.obj_xoff = -speedstep(t, 16, 8, update) / 2;
-        t.obj_yoff = speedstep(t, 16, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 16) + 64;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 23:
-        t.obj_xoff = -speedstep(t, 16, 8, update) / 2;
-        t.obj_yoff = speedstep(t, 16, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 16) + 64;
-        if (speedo(t) && update) {
-            t.ch_status = 16;
-        }
-        return tmp;
-
-    // walk down
-    case 24:
-    case 25:
-    case 26:
-    case 27:
-    case 28:
-    case 29:
-    case 30:
-        t.obj_xoff = speedstep(t, 24, 8, update) / 2;
-        t.obj_yoff = -speedstep(t, 24, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 24) + 72;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 31:
-        t.obj_xoff = speedstep(t, 24, 8, update) / 2;
-        t.obj_yoff = -speedstep(t, 24, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 24) + 72;
-        if (speedo(t) && update) {
-            t.ch_status = 24;
-        }
-        return tmp;
-
-    // walk left
-    case 32:
-    case 33:
-    case 34:
-    case 35:
-    case 36:
-    case 37:
-    case 38:
-        t.obj_xoff = -speedstep(t, 32, 8, update) / 2;
-        t.obj_yoff = -speedstep(t, 32, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 32) + 80;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 39:
-        t.obj_xoff = -speedstep(t, 32, 8, update) / 2;
-        t.obj_yoff = -speedstep(t, 32, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 32) + 80;
-        if (speedo(t) && update) {
-            t.ch_status = 32;
-        }
-        return tmp;
-
-    // walk right
-    case 40:
-    case 41:
-    case 42:
-    case 43:
-    case 44:
-    case 45:
-    case 46:
-        t.obj_xoff = speedstep(t, 40, 8, update) / 2;
-        t.obj_yoff = speedstep(t, 40, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 40) + 88;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 47:
-        t.obj_xoff = speedstep(t, 40, 8, update) / 2;
-        t.obj_yoff = speedstep(t, 40, 8, update) / 4;
-        tmp = t.ch_sprite + (t.ch_status - 40) + 88;
-        if (speedo(t) && update) {
-            t.ch_status = 40;
-        }
-        return tmp;
-
-    // left+up
-    case 48:
-    case 49:
-    case 50:
-    case 51:
-    case 52:
-    case 53:
-    case 54:
-    case 55:
-    case 56:
-    case 57:
-    case 58:
-        t.obj_xoff = -speedstep(t, 48, 12, update);
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 48) * 8 / 12 + 96;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 59:
-        t.obj_xoff = -speedstep(t, 48, 12, update);
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 48) * 8 / 12 + 96;
-        if (speedo(t) && update) {
-            t.ch_status = 48;
-        }
-        return tmp;
-
-    // left+down
-    case 60:
-    case 61:
-    case 62:
-    case 63:
-    case 64:
-    case 65:
-    case 66:
-    case 67:
-    case 68:
-    case 69:
-    case 70:
-        t.obj_xoff = 0;
-        t.obj_yoff = -speedstep(t, 60, 12, update) / 2;
-        tmp = t.ch_sprite + (t.ch_status - 60) * 8 / 12 + 104;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 71:
-        t.obj_xoff = 0;
-        t.obj_yoff = -speedstep(t, 60, 12, update) / 2;
-        tmp = t.ch_sprite + (t.ch_status - 60) * 8 / 12 + 104;
-        if (speedo(t) && update) {
-            t.ch_status = 60;
-        }
-        return tmp;
-
-    // right+up
-    case 72:
-    case 73:
-    case 74:
-    case 75:
-    case 76:
-    case 77:
-    case 78:
-    case 79:
-    case 80:
-    case 81:
-    case 82:
-        t.obj_xoff = 0;
-        t.obj_yoff = speedstep(t, 72, 12, update) / 2;
-        tmp = t.ch_sprite + (t.ch_status - 72) * 8 / 12 + 112;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 83:
-        t.obj_xoff = 0;
-        t.obj_yoff = speedstep(t, 72, 12, update) / 2;
-        tmp = t.ch_sprite + (t.ch_status - 72) * 8 / 12 + 112;
-        if (speedo(t) && update) {
-            t.ch_status = 72;
-        }
-        return tmp;
-
-    // right+down
-    case 84:
-    case 85:
-    case 86:
-    case 87:
-    case 88:
-    case 89:
-    case 90:
-    case 91:
-    case 92:
-    case 93:
-    case 94:
-        t.obj_xoff = speedstep(t, 84, 12, update);
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 84) * 8 / 12 + 120;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 95:
-        t.obj_xoff = speedstep(t, 84, 12, update);
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 84) * 8 / 12 + 120;
-        if (speedo(t) && update) {
-            t.ch_status = 84;
-        }
-        return tmp;
-
-    // turn up to left-up
-    case 96:
-    case 97:
-    case 98:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 96) + 128;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 99:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 96) + 128;
-        if (speedo(t) && update) {
-            t.ch_status = 96;
-        }
-        return tmp;
-
-    // turn left-up to up
-    case 100:
-    case 101:
-    case 102:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 100) + 132;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 103:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 100) + 132;
-        if (speedo(t) && update) {
-            t.ch_status = 100;
-        }
-        return tmp;
-
-    // turn up to right-up
-    case 104:
-    case 105:
-    case 106:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 104) + 136;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 107:
-        tmp = t.ch_sprite + (t.ch_status - 104) + 136;
-        if (speedo(t) && update) {
-            t.ch_status = 104;
-        }
-        return tmp;
-
-    // turn right-up to right
-    case 108:
-    case 109:
-    case 110:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 108) + 140;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 111:
-        tmp = t.ch_sprite + (t.ch_status - 108) + 140;
-        if (speedo(t) && update) {
-            t.ch_status = 108;
-        }
-        return tmp;
-
-    // turn down to left-down
-    case 112:
-    case 113:
-    case 114:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 112) + 144;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 115:
-        tmp = t.ch_sprite + (t.ch_status - 112) + 144;
-        if (speedo(t) && update) {
-            t.ch_status = 112;
-        }
-        return tmp;
-
-    // turn left-down to left
-    case 116:
-    case 117:
-    case 118:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 116) + 148;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 119:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 116) + 148;
-        if (speedo(t) && update) {
-            t.ch_status = 116;
-        }
-        return tmp;
-
-    // turn down to right-down
-    case 120:
-    case 121:
-    case 122:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 120) + 152;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 123:
-        tmp = t.ch_sprite + (t.ch_status - 120) + 152;
-        if (speedo(t) && update) {
-            t.ch_status = 120;
-        }
-        return tmp;
-
-    // turn right-down to down
-    case 124:
-    case 125:
-    case 126:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 124) + 156;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 127:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 124) + 156;
-        if (speedo(t) && update) {
-            t.ch_status = 124;
-        }
-        return tmp;
-
-    // turn left to left-up
-    case 128:
-    case 129:
-    case 130:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 128) + 160;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 131:
-        tmp = t.ch_sprite + (t.ch_status - 128) + 160;
-        if (speedo(t) && update) {
-            t.ch_status = 128;
-        }
-        return tmp;
-
-    // turn left-up to up
-    case 132:
-    case 133:
-    case 134:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 132) + 164;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 135:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 132) + 164;
-        if (speedo(t) && update) {
-            t.ch_status = 132;
-        }
-        return tmp;
-
-    // turn left to left-down
-    case 136:
-    case 137:
-    case 138:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 136) + 168;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 139:
-        tmp = t.ch_sprite + (t.ch_status - 136) + 168;
-        if (speedo(t) && update) {
-            t.ch_status = 136;
-        }
-        return tmp;
-
-    // turn left-down to down
-    case 140:
-    case 141:
-    case 142:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 140) + 172;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 143:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 140) + 172;
-        if (speedo(t) && update) {
-            t.ch_status = 140;
-        }
-        return tmp;
-
-    // turn right to right-up
-    case 144:
-    case 145:
-    case 146:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 144) + 176;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 147:
-        tmp = t.ch_sprite + (t.ch_status - 144) + 176;
-        if (speedo(t) && update) {
-            t.ch_status = 144;
-        }
-        return tmp;
-
-    // turn right-up to up
-    case 148:
-    case 149:
-    case 150:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 148) + 180;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 151:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 148) + 180;
-        if (speedo(t) && update) {
-            t.ch_status = 148;
-        }
-        return tmp;
-
-    // turn right to right-down
-    case 152:
-    case 153:
-    case 154:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 152) + 184;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 155:
-        tmp = t.ch_sprite + (t.ch_status - 152) + 184;
-        if (speedo(t) && update) {
-            t.ch_status = 152;
-        }
-        return tmp;
-
-    // turn right-down to down
-    case 156:
-    case 157:
-    case 158:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 156) + 188;
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 159:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 156) + 188;
-        if (speedo(t) && update) {
-            t.ch_status = 156;
-        }
-        return tmp;
-
-    // misc up
-    case 160:
-    case 161:
-    case 162:
-    case 163:
-    case 164:
-    case 165:
-    case 166:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 160) + 192 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 167:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 160) + 192 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status = 160;
-        }
-        return tmp;
-
-    // misc down
-    case 168:
-    case 169:
-    case 170:
-    case 171:
-    case 172:
-    case 173:
-    case 174:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 168) + 200 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 175:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 168) + 200 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status = 168;
-        }
-        return tmp;
-
-    // misc left
-    case 176:
-    case 177:
-    case 178:
-    case 179:
-    case 180:
-    case 181:
-    case 182:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 176) + 208 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 183:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 176) + 208 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status = 176;
-        }
-        return tmp;
-
-    // misc right
-    case 184:
-    case 185:
-    case 186:
-    case 187:
-    case 188:
-    case 189:
-    case 190:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 184) + 216 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status++;
-        }
-        return tmp;
-    case 191:
-        t.obj_xoff = 0;
-        t.obj_yoff = 0;
-        tmp = t.ch_sprite + (t.ch_status - 184) + 216 + ((int)(stattab[t.ch_stat_off]) << 5);
-        if (speedo(t) && update) {
-            t.ch_status = 184;
-        }
-        return tmp;
-
-    default:
+    if (!m) {
         xlog(0, "Unknown ch_status %d", t.ch_status);
         return t.ch_sprite;
     }
+    const int at = t.ch_status - m->first;
+
+    const int way = m->across || m->down ? speedstep(t, m->first, m->ticks, moves) : 0;
+
+    t.obj_xoff = m->across ? way / m->across : 0;
+    t.obj_yoff = m->down ? way / m->down : 0;
+    if (m->ticks == 1) { /* standing: up goes on at every tick, stunned or not (as the original) */
+        if (steps || t.ch_status == 0) {
+            t.idle_ani = t.idle_ani >= 7 ? 0 : t.idle_ani + 1;
+        }
+        return t.ch_sprite + m->picture + (t.ch_sprite == IDLE_SPRITE ? t.idle_ani : 0);
+    }
+    if (steps) {
+        t.ch_status = (unsigned char)(at + 1 < m->ticks ? t.ch_status + 1 : m->first);
+    }
+    return t.ch_sprite + m->picture + at * m->pictures / m->ticks + (m->act ? action_group[t.ch_stat_off] * 32 : 0);
 }
+
+/* an item's animation, by its status in the same way: so many pictures, each `apart` from the one before */
+struct ItemMotion {
+    int first, ticks, apart;
+};
+
+static constexpr ItemMotion item_motions[] = {
+        {0, 1, 0}, /* still */
+        {1, 1, 0}, /* still */
+        {2, 4, 2}, {6, 2, 1}, {8, 8, 1}, {16, 5, 1},
+};
+static constexpr int ITEM_LONG = 21; /* 64 pictures, one a tick */
 
 int animate_item(cmap &t)
 {
-    switch (t.it_status) {
-    case 0:
-        return t.it_sprite;
-    case 1:
-        return t.it_sprite;
-
-    // four sprite animation, 2-step
-    case 2:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite;
-
-    case 3:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 2;
-
-    case 4:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 4;
-
-    case 5:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status = 2;
-        }
-        return t.it_sprite + 6;
-
-    // two sprite animation, 1-step
-    case 6:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite;
-
-    case 7:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status = 6;
-        }
-        return t.it_sprite + 1;
-
-    // eight sprite animation, 1-step
-    case 8:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite;
-
-    case 9:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 1;
-
-    case 10:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 2;
-
-    case 11:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 3;
-
-    case 12:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 4;
-
-    case 13:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 5;
-
-    case 14:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 6;
-
-    case 15:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status = 8;
-        }
-        return t.it_sprite + 7;
-
-    // five sprite animation, 1-step, random
-    case 16:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite;
-
-    case 17:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 1;
-
-    case 18:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 2;
-
-    case 19:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status++;
-        }
-        return t.it_sprite + 3;
-
-    case 20:
-        if (speed_step(10, client().world.ctick)) {
-            t.it_status = 16;
-        }
-        return t.it_sprite + 4;
-
-    case 21:
+    if (t.it_status == ITEM_LONG) {
         return t.it_sprite + (client().world.ticker & 63);
-
-    default:
-        xlog(0, "Unknown it_status");
-        return t.it_sprite;
     }
+    for (const ItemMotion &m : item_motions) {
+        const int at = t.it_status - m.first;
+
+        if (at < 0 || at >= m.ticks) {
+            continue;
+        }
+        if (m.ticks > 1 && speed_step(10, client().world.ctick)) {
+            t.it_status = (unsigned char)(at + 1 < m.ticks ? t.it_status + 1 : m.first);
+        }
+        return t.it_sprite + at * m.apart;
+    }
+    xlog(0, "Unknown it_status");
+    return t.it_sprite;
 }
 
 void ClientMap::tick(void)

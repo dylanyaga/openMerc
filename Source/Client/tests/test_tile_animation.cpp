@@ -10,105 +10,234 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-
 /*
- * The tiles' animation (game/tile_animation.cpp): one server tick over a map
- * where every character status, item status, speed and sprite turns up, run
- * for 40 ticks of the animation clock. Everything a tick leaves in the tiles
- * (the three sprites it picks, the offsets, the animation steps) is folded
- * into digests; they were recorded on the code before ClientMap and the tile
- * handle (build with -DOLD_ENGINE with engine.cpp's old tick code as old_engine_tick to check).
+ * The tiles' animation (game/tile_animation.cpp): which picture a character
+ * or an item shows from tick to tick, and where a walking character is between
+ * two tiles.
  */
 #include "doctest.h"
 #include "interface_doubles.h"
 
-#include <cstdint>
-
+#include "Common/speed_table.h"
 #include "game/world_copy.h"
-
-#ifdef OLD_ENGINE
-void old_engine_tick(void);
-static void tick_all(void)
-{
-    old_engine_tick();
-}
-#else
-static void tick_all(void)
-{
-    client().world.ticker++;
-    client().world.map.tick();
-}
-#endif
 
 namespace {
 
-struct Digest {
-    uint64_t h = 1469598103934665603ull;
-    void add(long long v)
+constexpr int SPRITE = 2000;
+
+/* a character of the fastest speed (a step at every tick) with this status; every tick shows one picture */
+struct Actor {
+    cmap t = {};
+    explicit Actor(int status, int sprite = SPRITE)
     {
-        for (int i = 0; i < 8; i++) {
-            h = (h ^ (unsigned char)(v >> (8 * i))) * 1099511628211ull;
+        client().chat = Chat{};
+        client().world.ctick = 0;
+        t.ch_status = (unsigned char)status;
+        t.ch_sprite = (unsigned short)sprite;
+    }
+    /* the picture of this tick, counted from the sprite */
+    int tick()
+    {
+        const int picture = animate_char(t) - t.ch_sprite;
+
+        client().world.ctick = (client().world.ctick + 1) % 20;
+        return picture;
+    }
+    std::vector<int> ticks(int n)
+    {
+        std::vector<int> all;
+
+        while (n-- > 0) {
+            all.push_back(tick());
         }
+        return all;
     }
 };
 
-uint64_t run(int sprite_kind, int ticks)
-{
-    static struct cmap tiles[TILEX * TILEY];
-    uint32_t r = 987654u + (uint32_t)sprite_kind;
-    auto next = [&r](int n) {
-        r = r * 1103515245u + 12345u;
-        return (int)((r >> 16) % n);
-    };
-    client().world = WorldCopy{};
-    client().world.map = tiles;
-    for (int n = 0; n < TILEX * TILEY; n++) {
-        memset(&tiles[n], 0, sizeof(tiles[n]));
-        tiles[n].ba_sprite = (short)(1000 + n);
-        tiles[n].ch_status = (unsigned char)next(256);
-        tiles[n].ch_speed = (unsigned char)next(20);
-        tiles[n].ch_stat_off = (unsigned char)next(11);
-        tiles[n].ch_sprite = (unsigned short)(next(4) ? 0 : (sprite_kind ? 22480 : 1000 + next(500)));
-        if (n % 3 == 0 && !tiles[n].ch_sprite) {
-            tiles[n].ch_sprite = 22480;
-        }
-        tiles[n].ch_nr = (unsigned short)next(500);
-        tiles[n].flags = next(4) ? 0 : (next(2) ? STUNNED : 0xffffffffu);
-        tiles[n].it_status = (unsigned char)next(40);
-        tiles[n].it_sprite = (short)(next(3) ? 0 : 20000 + next(100));
-        tiles[n].idle_ani = next(9);
-        tiles[n].back = next(100); /* what an earlier tick left: the next one starts from nothing */
-        tiles[n].obj1 = next(100);
-        tiles[n].obj2 = next(100);
-        tiles[n].ovl_xoff = next(9) - 4;
-        tiles[n].ovl_yoff = next(9) - 4;
-    }
-    Digest d;
-    for (int t = 0; t < ticks; t++) {
-        client().world.ctick = t % 20;
-        tick_all();
-        for (int n = 0; n < TILEX * TILEY; n++) {
-            const cmap &c = tiles[n];
-            d.add(c.back);
-            d.add(c.obj1);
-            d.add(c.obj2);
-            d.add(c.obj_xoff);
-            d.add(c.obj_yoff);
-            d.add(c.ovl_xoff);
-            d.add(c.ovl_yoff);
-            d.add(c.idle_ani);
-            d.add(c.it_status);
-            d.add(c.ch_status);
-        }
-    }
-    d.add(client().world.ticker);
-    return d.h;
-}
+using Pictures = std::vector<int>;
 
 } // namespace
 
-TEST_CASE("tile animation: forty ticks over every status, speed and sprite")
+TEST_CASE("animation: standing shows the direction's own picture")
 {
-    CHECK(run(0, 40) == 2123571016971394844ull);
-    CHECK(run(1, 40) == 1245551515920259789ull);
+    for (int dir = 0; dir < 8; dir++) {
+        Actor a(dir);
+
+        CHECK(a.ticks(3) == Pictures{8 * dir, 8 * dir, 8 * dir});
+        CHECK(a.t.ch_status == dir);
+        CHECK(a.t.obj_xoff == 0);
+        CHECK(a.t.obj_yoff == 0);
+    }
+}
+
+TEST_CASE("animation: the one sprite with pictures for standing runs through its eight")
+{
+    Actor a(2, 22480), other(2);
+
+    CHECK(a.ticks(9) == Pictures{17, 18, 19, 20, 21, 22, 23, 16, 17});
+    CHECK(other.ticks(2) == Pictures{16, 16});
+}
+
+TEST_CASE("animation: walking straight shows eight pictures and starts over")
+{
+    Actor a(16);
+
+    CHECK(a.ticks(9) == Pictures{64, 65, 66, 67, 68, 69, 70, 71, 64});
+    CHECK(a.t.ch_status == 17);
+}
+
+TEST_CASE("animation: walking slantwise takes twelve steps for the same number of pictures")
+{
+    Actor a(84);
+
+    CHECK(a.ticks(13) == Pictures{120, 120, 121, 122, 122, 123, 124, 124, 125, 126, 126, 127, 120});
+}
+
+TEST_CASE("animation: a walking character gets from his tile towards the next one, in each of the eight directions")
+{
+    /* the status a direction starts at, its steps, and the next tile's place on the screen: half a tile's width is 16
+       across and 8 down, a whole one 32 and 16 */
+    const struct {
+        int first, steps, x, y;
+    } ways[] = {{16, 8, -16, 8},  {24, 8, 16, -8},  {32, 8, -16, -8}, {40, 8, 16, 8},
+                {48, 12, -32, 0}, {60, 12, 0, -16}, {72, 12, 0, 16},  {84, 12, 32, 0}};
+
+    for (const auto &w : ways) {
+        Actor a(w.first);
+        int at = 0;
+
+        a.tick();
+        CHECK(a.t.obj_xoff == 0);
+        CHECK(a.t.obj_yoff == 0);
+        for (int n = 1; n < w.steps; n++) {
+            a.tick();
+            /* always on the line to the next tile, further every time (whole pixels: one less is rounding) */
+            CHECK(std::abs(a.t.obj_xoff - w.x * n / w.steps) <= 1);
+            CHECK(std::abs(a.t.obj_yoff - w.y * n / w.steps) <= 1);
+            const int now = std::abs(a.t.obj_xoff) + std::abs(a.t.obj_yoff);
+            CHECK(now > at);
+            at = now;
+        }
+    }
+}
+
+TEST_CASE("animation: turning shows four pictures in place, whatever came before it")
+{
+    for (int n = 0; n < 16; n++) {
+        Actor a(96 + 4 * n);
+
+        a.t.obj_xoff = a.t.obj_yoff = 9; /* from a walk */
+        CHECK(a.ticks(5) == Pictures{128 + 4 * n, 129 + 4 * n, 130 + 4 * n, 131 + 4 * n, 128 + 4 * n});
+        Actor last(96 + 4 * n + 3);
+        last.t.obj_xoff = 9;
+        last.tick();
+        CHECK(last.t.obj_xoff == 0);
+    }
+}
+
+TEST_CASE("animation: an action's pictures depend on the action")
+{
+    const struct {
+        int action, group;
+    } actions[] = {{0, 0}, {1, 1}, {3, 6}, {5, 2}, {9, 7}, {10, 4}};
+
+    for (const auto &a : actions) {
+        Actor actor(168); /* facing down */
+
+        actor.t.ch_stat_off = (unsigned char)a.action;
+        CHECK(actor.tick() == 200 + 32 * a.group);
+        CHECK(actor.tick() == 201 + 32 * a.group);
+    }
+}
+
+TEST_CASE("animation: a stunned character stays at his step, a slow one takes it on some ticks only")
+{
+    Actor stunned(18);
+
+    stunned.t.flags = STUNNED;
+    CHECK(stunned.ticks(3) == Pictures{66, 66, 66});
+    CHECK(stunned.t.obj_xoff == -(32 * 2 / 8) / 2);
+
+    Actor slow(16);
+    slow.t.ch_speed = 19; /* one step in twenty ticks */
+    slow.ticks(20);
+    CHECK(slow.t.ch_status == 17);
+}
+
+TEST_CASE("animation: every status the server sends has a motion, any other is said and drawn as the bare sprite")
+{
+    for (int status = 0; status < 256; status++) {
+        Actor a(status);
+        const int picture = a.tick();
+        const bool known = status < 8 || (status >= 16 && status < 192);
+
+        CHECK((picture != 0 || status == 0) == known);
+        CHECK((client().chat.logtext[0][0] == 0) == known);
+    }
+}
+
+TEST_CASE("animation: the items' pictures")
+{
+    auto pictures = [](int status, int n) {
+        cmap t = {};
+        Pictures all;
+
+        t.it_status = (unsigned char)status;
+        t.it_sprite = 100;
+        for (int tick = 0; tick < 20 && n > 0; tick++) {
+            client().world.ctick = tick;
+            if (speed_step(10, tick)) { /* it changes on every other tick */
+                all.push_back(animate_item(t) - 100);
+                n--;
+            } else {
+                const int before = t.it_status;
+                animate_item(t);
+                CHECK(t.it_status == before);
+            }
+        }
+        return all;
+    };
+
+    CHECK(pictures(0, 3) == Pictures{0, 0, 0});
+    CHECK(pictures(1, 3) == Pictures{0, 0, 0});
+    CHECK(pictures(2, 5) == Pictures{0, 2, 4, 6, 0}); /* four pictures, two apart */
+    CHECK(pictures(6, 3) == Pictures{0, 1, 0});
+    CHECK(pictures(8, 9) == Pictures{0, 1, 2, 3, 4, 5, 6, 7, 0});
+    CHECK(pictures(19, 3) == Pictures{3, 4, 0}); /* five pictures, begun in the middle */
+
+    cmap t = {};
+    t.it_status = 21;
+    t.it_sprite = 100;
+    client().world.ticker = 64 + 5; /* 64 pictures by the clock */
+    CHECK(animate_item(t) == 105);
+    client().chat = Chat{};
+    t.it_status = 22;
+    CHECK(animate_item(t) == 100);
+    CHECK(std::string(client().chat.logtext[0]) == "Unknown it_status");
+}
+
+TEST_CASE("animation: a tile shows its floor, its item and its character, and nothing left from the tick before")
+{
+    static cmap tiles[TILEX * TILEY];
+
+    client().world = WorldCopy{};
+    client().world.map = tiles;
+    for (cmap &t : tiles) {
+        t = cmap{};
+        t.obj1 = t.obj2 = t.ovl_xoff = t.ovl_yoff = 5;
+    }
+    tiles[0].ba_sprite = 1000;
+    tiles[1].it_sprite = 100;
+    tiles[1].it_status = 7;
+    tiles[2].ch_sprite = SPRITE;
+    tiles[2].ch_status = 3;
+    client().world.map.tick();
+    CHECK(tiles[0].back == 1000);
+    CHECK(tiles[0].obj1 == 0);
+    CHECK(tiles[0].obj2 == 0);
+    CHECK(tiles[0].ovl_xoff == 0);
+    CHECK(tiles[0].ovl_yoff == 0);
+    CHECK(tiles[1].obj1 == 101);
+    CHECK(tiles[2].obj2 == SPRITE + 24);
+    client().world.map = nullptr;
 }

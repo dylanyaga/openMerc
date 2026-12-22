@@ -856,24 +856,39 @@ int Editor::add_char_template(const TomlTable &fields, std::string &err)
     return (int)map.npcs.size() - 1;
 }
 
-int Editor::duplicate_npc(int index, std::string &err)
+/* the nearest tile round (x, y) that `fits`, ring by ring up to 4 tiles away */
+static bool free_tile_near(int x, int y, const std::function<bool(int, int, std::string &)> &fits, int &tx, int &ty,
+                           std::string &err)
 {
-    const Npc n = map.npcs[(size_t)index];
-
     for (int r = 1; r <= 4; r++) {
         for (int dy = -r; dy <= r; dy++) {
             for (int dx = -r; dx <= r; dx++) {
                 std::string ignored;
 
-                if (std::max(std::abs(dx), std::abs(dy)) == r && MapData::inside(n.x + dx, n.y + dy) &&
-                    can_place_npc(-1, n.x + dx, n.y + dy, ignored)) {
-                    return add_npc(index, n.x + dx, n.y + dy, err);
+                if (std::max(std::abs(dx), std::abs(dy)) == r && MapData::inside(x + dx, y + dy) &&
+                    fits(x + dx, y + dy, ignored)) {
+                    tx = x + dx;
+                    ty = y + dy;
+                    return true;
                 }
             }
         }
     }
     err = "no free tile within 4 tiles";
-    return -1;
+    return false;
+}
+
+int Editor::duplicate_npc(int index, std::string &err)
+{
+    const Npc n = map.npcs[(size_t)index];
+    int x, y;
+
+    if (!free_tile_near(
+                n.x, n.y, [&](int tx, int ty, std::string &why) { return can_place_npc(-1, tx, ty, why); }, x, y,
+                err)) {
+        return -1;
+    }
+    return add_npc(index, x, y, err);
 }
 
 int Editor::next_item_number() const
@@ -949,56 +964,30 @@ bool Editor::delete_item(int index)
     return true;
 }
 
-namespace {
-
-/* a new item's number: above every number in use in the files */
-int next_number(const MapData &map)
-{
-    int top = 0;
-
-    for (const PlacedItem &it : map.items) {
-        top = std::max(top, it.number);
-    }
-    return top + 1;
-}
-
-} // namespace
-
 int Editor::duplicate_item(int index, std::string &err)
 {
     PlacedItem it = map.items[(size_t)index];
-    const int number = next_number(map);
+    int x, y;
 
-    if (number > MAX_ITEM_NUMBER) {
+    it.number = next_item_number();
+    if (it.number > MAX_ITEM_NUMBER) {
         err = "no item number is free";
         return -1;
     }
-    for (int r = 1; r <= 4; r++) { /* the nearest free tile, ring by ring */
-        for (int dy = -r; dy <= r; dy++) {
-            for (int dx = -r; dx <= r; dx++) {
-                std::string ignored;
-
-                if (std::max(std::abs(dx), std::abs(dy)) != r || !place_ok(-1, it.x + dx, it.y + dy, ignored)) {
-                    continue;
-                }
-                table_set(it.table, "x", int_value(it.x + dx));
-                table_set(it.table, "y", int_value(it.y + dy));
-                it.sync();
-                it.number = number;
-                it.file.clear();
-                it.deleted = false;
-                map.items.push_back(PlacedItem());
-                map.items.back().deleted = true; /* the placeholder: undo returns to it */
-                map.items.back().number = number;
-                current = Step();
-                change_item((int)map.items.size() - 1, it);
-                commit();
-                return (int)map.items.size() - 1;
-            }
-        }
+    if (!free_tile_near(
+                it.x, it.y, [&](int tx, int ty, std::string &why) { return place_ok(-1, tx, ty, why); }, x, y, err)) {
+        return -1;
     }
-    err = "no free tile within 4 tiles";
-    return -1;
+    table_set(it.table, "x", int_value(x));
+    table_set(it.table, "y", int_value(y));
+    it.sync();
+    it.file.clear();
+    it.deleted = false;
+    current = Step();
+    const int made = new_item(it);
+
+    commit();
+    return made;
 }
 
 namespace {
@@ -1107,7 +1096,7 @@ int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std
         err = "no such template";
         return -1;
     }
-    const int number = next_number(map);
+    const int number = next_item_number();
 
     if (number > MAX_ITEM_NUMBER) {
         err = "no item number is free";
@@ -1136,11 +1125,7 @@ int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std
     map.item_schema.sort(it.table);
     it.number = number;
     it.sync();
-    map.items.push_back(PlacedItem());
-    map.items.back().deleted = true;
-    map.items.back().number = number;
-    change_item((int)map.items.size() - 1, it);
-    return (int)map.items.size() - 1;
+    return new_item(it);
 }
 
 int Editor::add_portal(int ta, int ax, int ay, int tb, int bx, int by, std::string &err)

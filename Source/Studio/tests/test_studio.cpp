@@ -1029,6 +1029,32 @@ TEST_CASE("items: a duplicate gets the next number, a free tile near the origina
     CHECK(map.item_at(c.x, c.y) == copy);
 }
 
+TEST_CASE("items: a new or duplicated one never takes the number of an item that lies about and is not loaded")
+{
+    Scratch s("studio-test-duplicate-number");
+
+    fs::create_directories(s.dir / "items");
+    fs::create_directories(s.dir / "item_templates");
+    s.write("item_templates/0007-table.toml", "used = 1\nname = \"Table\"\n");
+    s.write("items/000003-chair.toml", "used = 1\nname = \"Chair\"\nx = 10\ny = 10\n");
+    s.write("items/000004-coin.toml",
+            "used = 1\nname = \"Coin\"\nflags = " + std::to_string(IF_TAKE_BIT) + "\nx = 3\ny = 4\n");
+    MapData map;
+    std::string err;
+
+    REQUIRE(map.load(s.dir.string(), err));
+    Editor ed(map);
+    const int made = ed.duplicate_item(0, err);
+
+    REQUIRE(made >= 0);
+    CHECK(map.items[(size_t)made].number == 5);
+    ed.undo(); /* (a number taken back is not given out again: its place in the list stays) */
+    const int placed = ed.add_item(0, 20, 20, err);
+
+    REQUIRE(placed >= 0);
+    CHECK(map.items[(size_t)placed].number == 6);
+}
+
 TEST_CASE("items: a new item from a template carries the template's fields and its number as temp")
 {
     MapData map;

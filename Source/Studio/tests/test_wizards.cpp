@@ -12,23 +12,39 @@
  **************************************************************************/
 
 /* The drafts behind the "Add a new ..." windows. */
-#include "studio_test.h"
+#include "village.h"
+
+TEST_CASE("the wizards on the game's content: every kind of spawner and of loot has a template to start from")
+{
+    MapData map;
+    std::string err;
+    int count = 0;
+
+    REQUIRE(map.load(CONTENT, err));
+    const SpawnerKind *spawners = spawner_kinds(count);
+
+    for (int k = 0; k < count; k++) {
+        CHECK_MESSAGE(!bases_of_driver(map, spawners[k].driver).empty(), std::string(spawners[k].name));
+    }
+    const LootKind *loot = loot_kinds(count);
+
+    for (int k = 0; k < count; k++) {
+        const std::vector<int> bases = bases_of_driver(map, loot[k].driver);
+
+        INFO(std::string(loot[k].name));
+        REQUIRE_FALSE(bases.empty());
+        CHECK(loot_walls(loot_draft(map, bases[0])).empty()); /* what only a placed one holds stays behind */
+    }
+}
 
 TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spawns golems")
 {
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
 
-    /* every kind has a template to start from */
-    int count = 0;
-    const SpawnerKind *kinds = spawner_kinds(count);
-
-    for (int k = 0; k < count; k++) {
-        CHECK_FALSE(bases_of_driver(map, kinds[k].driver).empty());
-    }
     TomlTable rock = spawner_draft(map, bases_of_driver(map, driver::GREENBALL)[0]);
 
     CHECK(draft_problems(map, rock).empty());
@@ -66,18 +82,8 @@ TEST_CASE("add new loot: a draft of every kind, and a treasure chest with its ow
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
-    int count = 0;
-    const LootKind *kinds = loot_kinds(count);
-
-    for (int k = 0; k < count; k++) {
-        CAPTURE(kinds[k].name);
-        const std::vector<int> bases = bases_of_driver(map, kinds[k].driver);
-
-        REQUIRE_FALSE(bases.empty());
-        CHECK(loot_walls(loot_draft(map, bases[0])).empty());
-    }
     TomlTable chest = loot_draft(map, bases_of_driver(map, driver::TREASURECHEST)[0]);
 
     set_draft_text(chest, "Odd Chest", "A chest. It ticks.");
@@ -104,7 +110,7 @@ TEST_CASE("add a new item: scenery with a look text is a decoration")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     const std::vector<std::vector<int>> bases = item_type_bases(map);
     bool found = false;
 
@@ -124,7 +130,7 @@ TEST_CASE("add a new item: what a draft leaves behind, and a door with a key tha
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     const std::vector<std::vector<int>> bases = item_type_bases(map);
 
     for (size_t k = 0; k < bases.size(); k++) {
@@ -153,7 +159,7 @@ TEST_CASE("add a new NPC: the template is off the map, placing it makes an NPC, 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     TomlTable draft = npc_draft(map, npc_role_bases(map)[0][0]);
 
@@ -186,7 +192,7 @@ TEST_CASE("add a new portal: an end with a look of its own is still a portal tha
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int magic = template_index(map, 179);
 

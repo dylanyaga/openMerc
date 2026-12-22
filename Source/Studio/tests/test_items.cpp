@@ -12,14 +12,14 @@
  **************************************************************************/
 
 /* Placed items and item templates. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("items: move to a free tile, undo and redo")
 {
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int fire = item_index(map, 3); /* Fire in Bowl at 808,791 */
 
@@ -44,7 +44,7 @@ TEST_CASE("items: a move to an occupied tile, tile 0,0 or off the map is refused
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int fire = item_index(map, 3);
     const int other = map.item_at(map.items[(size_t)fire].x, map.items[(size_t)fire].y);
@@ -74,7 +74,7 @@ TEST_CASE("items: delete and undo")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int fire = item_index(map, 3);
 
@@ -92,7 +92,7 @@ TEST_CASE("items: a duplicate gets the next number, a free tile near the origina
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int fire = item_index(map, 3);
     int top = 0;
@@ -155,7 +155,7 @@ TEST_CASE("items: a new item from a template carries the template's fields and i
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int t = -1;
 
@@ -189,7 +189,7 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit leaves p
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int sign = -1, top = 0;
 
@@ -269,7 +269,7 @@ TEST_CASE("items: the form's fields replace the item's, keeping the field order"
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int fire = item_index(map, 3);
     TomlTable fields = map.items[(size_t)fire].table;
@@ -314,7 +314,7 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     fs::create_directories(s.dir / "items");
     fs::create_directories(s.dir / "map");
     for (const char *f : {"000003-fire-in-bowl.toml", "000007-invisible.toml"}) {
@@ -343,8 +343,7 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     CHECK(text.rfind("# item 3 at 809,791\n", 0) == 0);
     CHECK(text.find("name                = \"Big Fire!\"") != std::string::npos);
     CHECK(text.find("x                   = 809") != std::string::npos);
-    CHECK(fs::exists(s.dir / "items" /
-                     (std::string("0") + std::to_string(map.items[(size_t)copy].number) + "-big-fire.toml")));
+    CHECK(fs::exists(s.dir / "items" / content_file_name(6, map.items[(size_t)copy].number, "Big Fire!")));
     CHECK(slurp(s.dir / "items" / "000007-invisible.toml") == untouched);
     /* the folder loads again, with the edits */
     MapData again;
@@ -366,7 +365,7 @@ TEST_CASE("a fixture template becomes the tile's object and blocking flags, not 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int fixture = -1, usable = -1;
 

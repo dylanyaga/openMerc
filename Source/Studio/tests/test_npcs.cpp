@@ -12,14 +12,14 @@
  **************************************************************************/
 
 /* Characters on the map and their templates. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("an NPC moves, is edited and saved with undo")
 {
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int n = map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE];
 
@@ -64,7 +64,7 @@ TEST_CASE("several NPCs get the fields set at once, in one undo step, and keep t
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     std::vector<int> some;
 
@@ -103,7 +103,7 @@ TEST_CASE("a new NPC is made from a template: next number, respawning where it i
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int plain = -1; /* a template that does not stand on the map */
 

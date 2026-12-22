@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Painting: the brush, fills, layers, undo. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("editing: a pencil stroke is one undo step and undo and redo restore the tiles")
 {
@@ -282,7 +282,7 @@ TEST_CASE("the floor brush puts down a variant of a ground that has them")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     std::set<int> seen;
 

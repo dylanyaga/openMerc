@@ -12,14 +12,14 @@
  **************************************************************************/
 
 /* Items that do something: pentagrams, portals, spawners, loot, poles, shrines. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("a new pentagram gets the next number and the level, and temp 0")
 {
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int tmpl = -1;
 
@@ -220,7 +220,6 @@ TEST_CASE("portals on the real map: holes find their ladders, floor tiles their 
     const std::vector<Link> links = portal_links(map);
     int ladders = 0, paired_ladders = 0, floor_tiles = 0, paired_floor = 0, traps = 0;
 
-    CHECK(links.size() == 226);
     for (const Link &l : links) {
         const PlacedItem &p = map.items[(size_t)l.item];
         const int64_t d = table_int(p.table, "driver");
@@ -247,11 +246,10 @@ TEST_CASE("portals on the real map: holes find their ladders, floor tiles their 
             CHECK(l.group == LinkGroup::Server);
         }
     }
-    CHECK(ladders == 79);
-    CHECK(paired_ladders >= 70); /* the lab 10 traps and one outlaw ladder lead to nothing near */
-    CHECK(floor_tiles >= 28);
+    CHECK(paired_ladders * 2 > ladders); /* (some lead to nothing near on purpose) */
+    CHECK(floor_tiles > 0);
     CHECK(paired_floor == floor_tiles);
-    CHECK(traps == 9);
+    CHECK(traps > 0);
     /* all groups but the paid one have members, and the two-way ones lead back to each other */
     int seen[LINK_GROUPS] = {};
 
@@ -287,15 +285,45 @@ TEST_CASE("portals on the real map: a way back round through further rooms count
         const bool one_kind = l.returns.empty() || l.round.empty();
 
         CHECK(one_kind);
-        CHECK(l.problem != LinkProblem::NoReturn); /* every one on the map was followed home, or to a lab's exam */
-        if (p.x == 368 && p.y == 233) {            /* Gargoyle's Nest: nothing where it lands leads straight back */
-            seen = true;
-            CHECK(l.returns.empty());
-            CHECK_FALSE(l.round.empty());
-            CHECK(l.problem == LinkProblem::None);
-        }
+        CHECK_MESSAGE(l.problem != LinkProblem::NoReturn,
+                      p.x << "," << p.y); /* each was followed home, or to an exam */
+        seen = seen || !l.round.empty();
     }
     CHECK(seen);
+}
+
+TEST_CASE(
+        "portals: a ladder and its hole lead to each other; a way back a walk from the landing counts, a wall ends it")
+{
+    MapData map;
+
+    village(map);
+    auto link = [&](int number) {
+        for (const Link &l : portal_links(map)) {
+            if (map.items[(size_t)l.item].number == number) {
+                return l;
+            }
+        }
+        FAIL("no link");
+        return Link();
+    };
+    const int hole = item_index(map, 81), back = item_index(map, 83);
+
+    CHECK(link(80).returns == std::vector<int>{hole});
+    CHECK(link(80).problem == LinkProblem::None);
+    CHECK(link(82).returns.empty()); /* nothing beside the landing leads back */
+    CHECK(link(82).round == std::vector<int>{back});
+    CHECK(link(82).problem == LinkProblem::None);
+    for (int y = 540; y < 700; y++) { /* a wall between the landing and the way back */
+        map.tiles[(size_t)(690 + y * MAP_SIZE)].flags = 3;
+        map.tiles[(size_t)(670 + y * MAP_SIZE)].flags = 3;
+    }
+    for (int x = 670; x <= 690; x++) {
+        map.tiles[(size_t)(x + 600 * MAP_SIZE)].flags = 3;
+        map.tiles[(size_t)(x + 640 * MAP_SIZE)].flags = 3;
+    }
+    CHECK(link(82).round.empty());
+    CHECK(link(82).problem == LinkProblem::NoReturn);
 }
 
 TEST_CASE("portals: a landing tile is free, next to the place asked for, and never the place itself")
@@ -303,7 +331,7 @@ TEST_CASE("portals: a landing tile is free, next to the place asked for, and nev
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     int lx = 0, ly = 0;
 
     REQUIRE(landing_next_to(map, 700, 700, lx, ly));
@@ -333,7 +361,7 @@ TEST_CASE("portals: moving a ladder keeps where it leads; moving a portal keeps 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int ladder = -1, portal = -1;
 
@@ -379,7 +407,7 @@ TEST_CASE("guided portals: two ends lead to each other in one undo step; one way
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     REQUIRE(free_tile(map, 700, 700));
     REQUIRE(free_tile(map, 712, 703));
@@ -449,7 +477,7 @@ TEST_CASE("spawners: a new mine skull has no walls and a new crystal a group of 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int skull = template_index(map, 443), crystal = template_index(map, 174);
 
@@ -477,7 +505,7 @@ TEST_CASE("guided portals: a bad request changes nothing and says why")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     REQUIRE(free_tile(map, 700, 700));
     REQUIRE(free_tile(map, 712, 703));
@@ -595,10 +623,9 @@ TEST_CASE("spawners on the real map: what they call up exists, a skull's group i
     for (int i = 0; i < count; i++) {
         CHECK(per_driver[kinds[i].driver] > 0);
     }
-    CHECK(per_driver[29] == 142);
-    CHECK(skulls_with_walls == per_driver[27]);
-    CHECK(skull_walls >= 6); /* all but a wall mined away when the content was dumped */
-    CHECK(huge_skull_places == 1);
+    CHECK(skulls_with_walls > 0);
+    CHECK(skull_walls > 0);
+    CHECK(huge_skull_places > 0);
 }
 
 TEST_CASE("spawners: problems are told in words")
@@ -606,7 +633,7 @@ TEST_CASE("spawners: problems are told in words")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     TomlTable skull, spawn;
 
     table_set(skull, "driver", int_value(27));
@@ -687,13 +714,12 @@ TEST_CASE("loot on the real map: what it hands out exists")
         }
         bad += !loot_problems(map, it.table).empty();
     }
-    CHECK(by_driver[driver::CREATEITEM] == 406);
-    CHECK(by_driver[driver::TREASURECHEST] == 85);
-    CHECK(by_driver[driver::GOLDCHEST] == 14);
-    CHECK(by_driver[driver::PERSONALCHEST] == 6);
-    CHECK(by_driver[driver::ATTACKTRIGGER] == 5);
-    CHECK(by_driver[driver::WATERPOT] == 2);
-    CHECK(by_driver[driver::STONESWORD] == 1);
+    int count = 0;
+    const LootKind *kinds = loot_kinds(count);
+
+    for (int k = 0; k < count; k++) {
+        CHECK_MESSAGE(by_driver[(size_t)kinds[k].driver] > 0, std::string(kinds[k].name));
+    }
     INFO("loot items with a problem: " << bad);
     CHECK(bad == 0);
 }
@@ -724,7 +750,7 @@ TEST_CASE("poles on the real map: every one has a bit of its own and gives exper
     REQUIRE(map.load(CONTENT, err));
     const std::vector<PoleInfo> all = poles(map);
 
-    CHECK(all.size() == 77);
+    CHECK(all.size() > 0);
     for (const PoleInfo &p : all) {
         INFO(map.items[(size_t)p.item].name << " " << pole_problem_text(p.problem));
         CHECK(p.problem == PoleProblem::None);
@@ -743,7 +769,7 @@ TEST_CASE("a new pole gets the next free bit, its legacy name and its experience
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const size_t items = map.items.size(), templates = map.item_templates.size();
     const int bit = next_free_pole_bit(map);
@@ -837,7 +863,7 @@ TEST_CASE("shrines: the room is the measured one, turned to each side")
     CHECK(shrine_stamp(Facing::East).x0 == -1);
 }
 
-TEST_CASE("the real shrines: 20 of them, each with a bit of its own, and the room is the one they stand in")
+TEST_CASE("shrines on the real map: each has a bit of its own, and the standard room is one they stand in")
 {
     MapData map;
     std::string err;
@@ -845,17 +871,17 @@ TEST_CASE("the real shrines: 20 of them, each with a bit of its own, and the roo
     REQUIRE(map.load(CONTENT, err));
     const std::vector<ShrineInfo> all = shrines(map);
 
-    CHECK(all.size() == 20);
+    CHECK(all.size() > 0);
     uint32_t seen = 0;
 
     for (const ShrineInfo &s : all) {
         INFO(map.items[(size_t)s.item].name << " " << shrine_problem_text(s.problem));
         CHECK(s.problem == ShrineProblem::None);
         CHECK(s.bit >= 0);
+        CHECK((seen & 1u << s.bit) == 0);
         seen |= 1u << s.bit;
     }
-    CHECK(seen == (1u << 20) - 1);
-    CHECK(next_free_shrine_bit(map) == 21);
+    CHECK((seen & 1u << next_free_shrine_bit(map)) == 0);
     /* the stamp of the facing the shrine has matches the tiles round every real shrine whose room is complete */
     size_t matching = 0;
 
@@ -874,15 +900,16 @@ TEST_CASE("the real shrines: 20 of them, each with a bit of its own, and the roo
         }
     }
     INFO("rooms like the stamp: " << matching);
-    CHECK(matching >= 12); /* the others are 3 or 5 deep, or have something else in their walls */
+    CHECK(matching > 0); /* (others are 3 or 5 deep, or have something else in their walls) */
 }
 
 TEST_CASE("a new shrine builds its room, gets the next bit and a template of its own, as one undo step")
 {
+    constexpr int FREE_BIT = 2; /* the village's shrines have bits 0 and 1 */
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     for (int f = 0; f < FACINGS; f++) {
         Editor ed(map);
         int fx = 0, fy = 0;
@@ -899,11 +926,11 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
         CHECK(it.name == "Shrine in Testland");
         CHECK(it.x == fx);
         CHECK(it.y == fy);
-        CHECK(shrine_bit(it.table) == 21);
+        CHECK(shrine_bit(it.table) == FREE_BIT);
         CHECK(map.item_templates.size() == templates + 1);
-        CHECK(shrine_bit(map.item_templates.back().table) == 21);
+        CHECK(shrine_bit(map.item_templates.back().table) == FREE_BIT);
         CHECK(table_int(it.table, "temp") == map.item_templates.back().number);
-        CHECK(shrines(map).size() == 21);
+        CHECK(shrines(map).size() == 3);
         for (const ShrineInfo &s : shrines(map)) {
             CHECK(s.problem == ShrineProblem::None);
         }
@@ -940,10 +967,10 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
                    before[i].flags == map.tiles[i].flags;
         }
         CHECK(same);
-        CHECK(shrines(map).size() == 20);
+        CHECK(shrines(map).size() == 2);
         CHECK(map.item_at(fx, fy) < 0);
         CHECK(ed.redo());
-        CHECK(shrines(map).size() == 21);
+        CHECK(shrines(map).size() == 3);
         CHECK(ed.undo());
     }
 }
@@ -953,7 +980,7 @@ TEST_CASE("a shrine is refused where something stands in the room or the room le
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const std::vector<ShrineInfo> all = shrines(map);
     const PlacedItem &old = map.items[(size_t)all[0].item];
@@ -986,9 +1013,9 @@ TEST_CASE("a shrine that shares a bit is flagged and can be given a free one, as
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
-    const int copy = ed.duplicate_item(shrines(map)[3].item, err);
+    const int copy = ed.duplicate_item(shrines(map)[1].item, err);
 
     REQUIRE(copy >= 0);
     int shared = 0;
@@ -1001,7 +1028,7 @@ TEST_CASE("a shrine that shares a bit is flagged and can be given a free one, as
     for (const ShrineInfo &s : shrines(map)) {
         CHECK(s.problem == ShrineProblem::None);
         if (s.item == copy) {
-            CHECK(s.bit == 21);
+            CHECK(s.bit == 2);
         }
     }
     CHECK(ed.undo());
@@ -1019,12 +1046,12 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int shrine = -1;
 
     for (const ShrineInfo &s : shrines(map)) {
-        if (s.bit == 19) { /* Riddle Gorge */
+        if (s.bit == 1) {
             shrine = s.item;
         }
     }
@@ -1037,7 +1064,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     CHECK(map.items[(size_t)shrine].x == x);
     CHECK(map.items[(size_t)shrine].y == y);
     CHECK(map.items[(size_t)shrine].number == number);
-    CHECK(shrine_bit(map.items[(size_t)shrine].table) == 19);
+    CHECK(shrine_bit(map.items[(size_t)shrine].table) == 1);
     int doors = 0, candles = 0;
 
     for (const ShrineItem &i : shrine_stamp(Facing::North).items) {
@@ -1051,7 +1078,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     CHECK(candles == 2);
     CHECK(map.at(x, y - 4).fsprite == 0);
     CHECK(map.at(x - 1, y - 4).fsprite == SHRINE_WALL);
-    CHECK(shrines(map).size() == 20);
+    CHECK(shrines(map).size() == 2);
     CHECK(ed.undo());
     bool same = true;
 

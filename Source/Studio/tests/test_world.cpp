@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Zones, areas, recipes, Go to, Check the map. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and removes the old name")
 {
@@ -20,7 +20,7 @@ TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     REQUIRE_FALSE(map.zones.empty());
     fs::create_directories(s.dir / "zones");
     for (const auto &kv : map.zones) {
@@ -98,32 +98,30 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
-    CHECK(map.areas_from_file);
-    CHECK(map.areas == default_areas());
+    village(map);
     Editor ed(map);
-    Area skua = map.areas[4];
+    Area skua = map.areas[0];
 
-    REQUIRE(skua.name == "Temple of Skua");
+    REQUIRE(skua.name == "Temple");
     skua.name = "Skua's Temple";
     skua.x2 += 3;
-    REQUIRE(ed.edit_area(4, skua, err));
+    REQUIRE(ed.edit_area(0, skua, err));
     CHECK(ed.dirty());
-    CHECK(map.areas[4].name == "Skua's Temple");
+    CHECK(map.areas[0].name == "Skua's Temple");
     ed.undo();
-    CHECK(map.areas[4].name == "Temple of Skua");
+    CHECK(map.areas[0].name == "Temple");
     ed.redo();
-    CHECK(map.areas[4].x2 == skua.x2);
+    CHECK(map.areas[0].x2 == skua.x2);
 
     Area bad = skua;
     bad.x1 = bad.x2 + 1;
-    CHECK_FALSE(ed.edit_area(4, bad, err));
+    CHECK_FALSE(ed.edit_area(0, bad, err));
     bad = skua;
     bad.name.clear();
-    CHECK_FALSE(ed.edit_area(4, bad, err));
+    CHECK_FALSE(ed.edit_area(0, bad, err));
     bad = skua;
     bad.y2 = 5000;
-    CHECK_FALSE(ed.edit_area(4, bad, err));
+    CHECK_FALSE(ed.edit_area(0, bad, err));
 
     const size_t count = map.areas.size();
     const int made = ed.add_area({10, 10, 20, 20, "New Place", 2}, err);
@@ -158,7 +156,7 @@ TEST_CASE(
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     REQUIRE_FALSE(ed.dirty());
     const Recipes before = map.recipes;
@@ -224,7 +222,7 @@ TEST_CASE("map check: missing pictures, unknown zones, NPCs in walls and doubled
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     SpriteFiles files;
     Scratch s("studio-test-check");
 
@@ -259,7 +257,7 @@ TEST_CASE("go to: a tile by its numbers, areas, items and NPCs by name or number
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     std::vector<GotoHit> hits = goto_find(map, "808,791");
 
     REQUIRE(hits.size() == 1);

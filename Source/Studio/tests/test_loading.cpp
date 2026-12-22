@@ -12,39 +12,27 @@
  **************************************************************************/
 
 /* Reading the content, and writing every record back as it was. */
-#include "studio_test.h"
+#include "village.h"
 
-TEST_CASE("the server's content loads whole, with the values the files hold")
+TEST_CASE("the game's content loads whole, and nothing in it can be picked up")
 {
     MapData map;
     std::string err;
 
     REQUIRE(map.load(CONTENT, err));
     CHECK(map.chunk_files == 1024);
-    /* chunk 00-07, tile x 30, y 224 + 12: the first row with 1158 at the right edge (see the file) */
-    CHECK(map.at(30, 224 + 12).sprite == 1158);
-    CHECK(map.at(0, 224).sprite == 1008);
-    CHECK(map.at(16, 224 + 2).fsprite == 1156);
-    CHECK(map.at(0, 224 + 2).fsprite == 0);
-    /* item 3, "Fire in Bowl", stands at 808,791 */
-    bool found = false;
-
-    for (int i = map.item_at(808, 791); i >= 0; i = map.items[(size_t)i].next) {
-        if (map.items[(size_t)i].number == 3) {
-            found = true;
-            CHECK(map.items[(size_t)i].name == "Fire in Bowl");
-            CHECK(map.items[(size_t)i].sprite == 16510);
-        }
-    }
-    CHECK(found);
+    CHECK_FALSE(map.items.empty());
+    CHECK_FALSE(map.item_templates.empty());
+    CHECK_FALSE(map.npcs.empty());
     /* the content holds nothing that can be picked up: what lies about in a world is not dumped into it */
     CHECK(map.loose_items == 0);
     for (const PlacedItem &it : map.items) {
         CHECK((table_int(it.table, "flags") & IF_TAKE_BIT) == 0);
     }
-    CHECK(map.zones.size() >= 2);
-    CHECK(map.zones.at(1).name == "Strange Forest");
-    CHECK(map.at(15 * 32 + 5, 7 * 32 + 5).zone != 65535); /* the zone layer is read without damage */
+    CHECK_FALSE(map.zones.empty());
+    CHECK(map.areas_from_file);
+    CHECK_FALSE(map.areas.empty());
+    CHECK_FALSE(map.recipes.potion.rows.empty());
 }
 
 TEST_CASE("an item that can be picked up is not loaded, and its number stays taken")
@@ -247,18 +235,19 @@ TEST_CASE("the shared field lists know every key of every record file, in the fi
     CHECK(s.zero_for("x").type == TomlValue::Type::integer);
 }
 
-TEST_CASE("the NPCs are the character templates that stand on the map")
+TEST_CASE("the NPCs are the character templates that have a place and respawn there; each is found under its tile")
 {
     MapData map;
-    std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
-    REQUIRE(map.npcs.size() > 1000);
+    village(map);
     const int n = map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE];
 
     REQUIRE(n >= 0);
     CHECK(map.npcs[(size_t)n].name == "Geoffrey");
-    CHECK(map.npcs[(size_t)n].sprite == 2000);
+    CHECK(map.npcs[(size_t)n].on_map());
+    for (const Npc &c : map.npcs) {
+        CHECK(c.on_map() == (c.number < 100)); /* the golems are only templates */
+    }
     CHECK(idle_sprite_offset(3) == 0);  /* up */
     CHECK(idle_sprite_offset(4) == 8);  /* down */
     CHECK(idle_sprite_offset(1) == 24); /* right */

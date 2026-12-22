@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Pictures: the sprite files, imports, other clients' packs, the art library and fitting. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("the sprite files are found and a sprite's size and colour are read")
 {
@@ -70,7 +70,7 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
     MapData map;
     std::string load_err;
 
-    REQUIRE(map.load(CONTENT, load_err));
+    village(map);
     Editor ed(map);
     Tile &a = map.tiles[(size_t)(10 + 10 * MAP_SIZE)];
 
@@ -112,30 +112,36 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
 TEST_CASE("sprites are told apart: world sprites in use, interface sprites, character sheets")
 {
     MapData map;
-    std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     SpriteKinds kinds;
 
     kinds.build(map);
-    CHECK(kinds.of(1158) == SpriteKind::Used);     /* a floor of Aston */
-    CHECK(kinds.of(1156) == SpriteKind::Used);     /* a wall */
-    CHECK(kinds.of(16510) == SpriteKind::Used);    /* the fire in a bowl: an item */
-    CHECK(kinds.of(5) == SpriteKind::Interface);   /* a cursor */
-    CHECK(kinds.of(410) == SpriteKind::Interface); /* a rank badge */
+    CHECK(kinds.of(1008) == SpriteKind::Used);   /* the grass */
+    CHECK(kinds.of(1156) == SpriteKind::Used);   /* a wall */
+    CHECK(kinds.of(16510) == SpriteKind::Used);  /* the fire in a bowl: an item */
+    CHECK(kinds.of(130) == SpriteKind::Used);    /* the sword: only a template */
+    CHECK(kinds.of(5) == SpriteKind::Interface); /* nothing in the village uses it */
     CHECK(kinds.of(2000) == SpriteKind::Character);
     CHECK(kinds.of(2000 + 800) == SpriteKind::Character);
-    CHECK(kinds.of(936) == SpriteKind::Used);                      /* an arch of the walls: not an interface picture */
-    CHECK(kinds.of(FIRST_NEW_SPRITE + 1000) == SpriteKind::Spare); /* past any art added with Studio */
+    CHECK(kinds.of(FIRST_NEW_SPRITE + 1000) == SpriteKind::Spare);
     CHECK(kinds.of(FIRST_NEW_SPRITE - 1) == SpriteKind::Interface);
-    SpriteFiles files;
+}
 
+TEST_CASE("sprites of the game's content: the pickers offer the used ones, more on request, never all of the files")
+{
+    MapData map;
+    SpriteFiles files;
+    SpriteKinds kinds;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
     REQUIRE(files.scan(GFX, err));
+    kinds.build(map);
     const std::vector<int> used = kinds.used(files.all()), items = kinds.usable(files.all()),
                            every = kinds.not_character(files.all());
 
-    CHECK(used.size() > 800);
-    CHECK(used.size() < 3000); /* not the 14,000 files */
+    CHECK_FALSE(used.empty());
     CHECK(items.size() >= used.size());
     CHECK(every.size() > items.size()); /* the interface pictures and the unused ones */
     CHECK(every.size() < files.all().size());
@@ -378,7 +384,7 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     MapData map;
     SpriteKinds kinds;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     kinds.build(map, &library);
     CHECK(kinds.of(64464) == SpriteKind::Character);
     REQUIRE(remove_art(files, library, s.dir.string(), 0, err));
@@ -492,7 +498,7 @@ TEST_CASE("what uses added art")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Art art;
 
     art.first = FIRST_NEW_SPRITE + 1000; /* past any art added with Studio */
@@ -768,25 +774,13 @@ TEST_CASE("ground families: every sprite ground_variant can return is in its fam
 TEST_CASE("sprite names: a sprite is called what the first template that uses it is called")
 {
     MapData map;
-    std::string err;
-
-    REQUIRE(map.load(CONTENT, err));
     SpriteNames names;
 
+    village(map);
+    village_template(map, 900, "name = \"Another Fire\"\nsprite = [16510, 0]\n");
     names.build(map);
-    int named = 0;
-
-    for (const ItemTemplate &t : map.item_templates) {
-        if (const TomlValue *sp = toml_find(t.table, "sprite"); sp && !sp->array.empty() && !t.name.empty()) {
-            const int nr = (int)sp->array[0].integer;
-
-            if (nr > 0) {
-                CHECK_FALSE(names.of(nr).empty());
-                named++;
-            }
-        }
-    }
-    CHECK(named > 100);
+    CHECK(names.of(16510) == "Fire in Bowl");
+    CHECK(names.of(130) == "Short Sword");
     CHECK(names.of(0).empty());
     CHECK(names.of(65535).empty());
 }

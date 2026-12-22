@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* What a save writes, and its backups. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("saving writes only the changed chunks, and loading them again gives the edit")
 {
@@ -20,7 +20,7 @@ TEST_CASE("saving writes only the changed chunks, and loading them again gives t
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     fs::create_directories(s.dir / "map");
     for (int c : {0, 1}) { /* a copy of two chunk files */
         char name[32];

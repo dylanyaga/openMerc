@@ -12,14 +12,14 @@
  **************************************************************************/
 
 /* Selecting, copying, cutting, pasting and moving parts of the map. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("moving a selection of only items and NPCs carries just those, in one step")
 {
     MapData map;
     std::string load_err, err;
 
-    REQUIRE(map.load(CONTENT, load_err));
+    village(map);
     Editor ed(map);
     int item = -1, npc = -1;
 
@@ -64,7 +64,7 @@ TEST_CASE("a rectangle with only fsprite checked takes just the tiles that have 
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
 
     map.tiles[(size_t)(20 + 20 * MAP_SIZE)].fsprite = 0;
@@ -88,7 +88,7 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const auto snapshot = [&] {
         std::string s;
@@ -164,7 +164,7 @@ TEST_CASE("copying a rectangle pastes NPCs as new NPCs; cutting moves the same o
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const Clip copy = ed.copy(540, 495, 560, 510);
 
@@ -207,7 +207,7 @@ TEST_CASE("a selection takes the layers the mask lets through, and the flag filt
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     const int x0 = 491, y0 = 504, x1 = 520, y1 = 520; /* the Temple of Skua */
     SelectMask all;
@@ -283,7 +283,7 @@ TEST_CASE("a rectangle takes only the items of the workspace's family")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     Editor ed(map);
     int penta = -1;
 

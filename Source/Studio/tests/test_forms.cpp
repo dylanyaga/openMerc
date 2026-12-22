@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* What the forms and lists show: names, groups, help, order; the workspaces' table; Studio's settings. */
-#include "studio_test.h"
+#include "village.h"
 
 TEST_CASE("flag names list the set bits, named or not")
 {
@@ -79,7 +79,7 @@ TEST_CASE("the template lists are cut into groups")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
+    village(map);
     size_t fixtures = 0, objects = 0, monsters = 0, named = 0, plain = 0;
 
     for (const ItemTemplate &t : map.item_templates) {
@@ -365,8 +365,8 @@ TEST_CASE("fields that hold template numbers or skills say what they point to")
     MapData map;
     std::string err;
 
-    REQUIRE(map.load(CONTENT, err));
-    /* Geoffrey's worn list and what he sells are item templates */
+    village(map);
+    /* Geoffrey's worn list holds item templates */
     const Npc *geoffrey = nullptr;
 
     for (const Npc &n : map.npcs) {

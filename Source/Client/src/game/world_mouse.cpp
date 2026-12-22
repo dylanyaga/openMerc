@@ -53,446 +53,227 @@ static bool tile_under(int x, int y, int *tile_x, int *tile_y)
     return true;
 }
 
-/* what lies at the point: the tile with an item on it, or the nearest of the tiles round it that
-   the shift-click also takes (an item is drawn above its tile); -1 for none */
-int world_item_under(int x, int y)
+/* the tiles round one in the order a click tries them: what stands on a tile is drawn above it, so the tiles in front
+   of the point come first */
+static constexpr int near_tiles[][2] = {{0, 0},   {1, -1}, {2, -2},  {1, 0},   {0, 1}, {-1, 0}, {0, -1},
+                                        {1, 1},   {-1, 1}, {-1, -1}, {2, 0},   {0, 2}, {-2, 0}, {0, -2},
+                                        {1, 2},   {-1, 2}, {1, -2},  {-1, -2}, {2, 1}, {-2, 1}, {2, -1},
+                                        {-2, -1}, {2, 2},  {-2, 2},  {-2, -2}};
+static constexpr int NEAR_ALL = sizeof(near_tiles) / sizeof(near_tiles[0]);
+static constexpr int NEAR_HOVER = 7; /* the tooltip looks less far than a click */
+
+/* the nearest of the first `count` tiles round tx, ty that has the flag: its place in the map, -1 for none */
+static int nearest_with(unsigned flag, int tx, int ty, int count)
 {
-    static const int near[][2] = {{0, 0}, {1, -1}, {2, -2}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-    int tx, ty;
+    for (int n = 0; n < count; n++) {
+        const int x = tx + near_tiles[n][0], y = ty + near_tiles[n][1];
 
-    if (!tile_under(x, y, &tx, &ty) || tx < client().layout.map_x0 || tx > client().layout.map_x1 ||
-        ty < client().layout.map_y0 || ty > client().layout.map_y1) {
-        return -1;
-    }
-    for (const auto &d : near) {
-        int nx = tx + d[0], ny = ty + d[1];
-
-        if (nx >= 0 && nx < TILEX && ny >= 0 && ny < TILEY && (client().world.map[nx + ny * TILEX].flags & ISITEM)) {
-            return nx + ny * TILEX;
+        if (x >= 0 && x < TILEX && y >= 0 && y < TILEY && (client().world.map[x + y * TILEX].flags & flag)) {
+            return x + y * TILEX;
         }
     }
     return -1;
 }
 
+/* the tile under the point that takes clicks, false for none */
+static bool clicked_tile(int x, int y, int *tx, int *ty)
+{
+    const Layout &l = client().layout;
+
+    return tile_under(x, y, tx, ty) && *tx >= l.map_x0 && *tx <= l.map_x1 && *ty >= l.map_y0 && *ty <= l.map_y1;
+}
+
+int world_item_under(int x, int y)
+{
+    int tx, ty;
+
+    return clicked_tile(x, y, &tx, &ty) ? nearest_with(ISITEM, tx, ty, NEAR_HOVER) : -1;
+}
+
+/* what the tile marked under the mouse is there for (screen.tile_type) */
+enum TileType {
+    TILE_NONE = -1,
+    TILE_FLOOR = 0,
+    TILE_ITEM = 1,
+    TILE_CHARACTER = 2
+};
+
+static void mark_tile(int m, TileType type)
+{
+    client().screen.tile_x = m % TILEX;
+    client().screen.tile_y = m / TILEX;
+    client().screen.tile_type = type;
+}
+
+/* whether the mouse button has come up; what the player then does ends the autowalk */
+static bool released(int state, int button)
+{
+    if (state != button) {
+        return false;
+    }
+    client().input.xmove = 0;
+    return true;
+}
+
+/* a god who builds: the left button takes away, the right one puts down */
+static void build_on(int m, int state)
+{
+    const cmap &t = client().world.map[m];
+
+    mark_tile(m, TILE_FLOOR);
+    client().input.hightlight = HL_MAP;
+    if (released(state, MS_RB_UP)) {
+        client().commands.drop(t.x, t.y);
+    } else if (released(state, MS_LB_UP)) {
+        client().commands.pickup(t.x, t.y);
+    }
+}
+
+/* no key: walk there, or turn that way */
+static void walk_to(int m, int state)
+{
+    const cmap &t = client().world.map[m];
+
+    mark_tile(m, TILE_FLOOR);
+    client().input.hightlight = HL_MAP;
+    client().input.cursor_type = CT_WALK;
+    if (released(state, MS_RB_UP)) {
+        client().commands.turn(t.x, t.y);
+    } else if (released(state, MS_LB_UP)) {
+        client().commands.move(t.x, t.y);
+    }
+}
+
+/* Shift: use or take the item there or near it, or put down what the player holds */
+static void item_at(int m, int state)
+{
+    const bool holding = client().world.pl.citem != 0;
+    const int near = holding ? m : nearest_with(ISITEM, m % TILEX, m / TILEX, NEAR_ALL);
+
+    if (near >= 0) {
+        m = near;
+    }
+    const cmap &t = client().world.map[m];
+
+    if (holding) {
+        client().input.hightlight = HL_MAP;
+        client().input.cursor_type = CT_DROP;
+    }
+    if (!(t.flags & ISITEM)) {
+        mark_tile(m, holding ? TILE_FLOOR : TILE_NONE);
+        if (holding && released(state, MS_LB_UP)) {
+            client().commands.drop(t.x, t.y);
+        }
+        return;
+    }
+    mark_tile(m, TILE_ITEM);
+    client().input.hightlight = HL_MAP;
+    client().input.cursor_type = t.flags & ISUSABLE ? CT_USE : holding ? CT_NONE : CT_TAKE;
+    if (released(state, MS_LB_UP)) {
+        if (t.flags & ISUSABLE) {
+            client().commands.use(t.x, t.y);
+            client().screen.noshop = 0;
+        } else {
+            client().commands.pickup(t.x, t.y);
+        }
+    } else if (released(state, MS_RB_UP)) {
+        client().commands.look_item(t.x, t.y);
+    }
+}
+
+/* the character at the tile or near it is marked; its place in the map, -1 for none */
+static int character_near(int m)
+{
+    const int near = nearest_with(ISCHAR, m % TILEX, m / TILEX, NEAR_ALL);
+
+    mark_tile(near >= 0 ? near : m, near >= 0 ? TILE_CHARACTER : TILE_NONE);
+    if (near >= 0) {
+        client().input.hightlight = HL_MAP;
+    }
+    return near;
+}
+
+static void look_at_character(int cn)
+{
+    client().commands.look(cn);
+    client().screen.noshop = 0;
+}
+
+/* Ctrl: attack a character, or give him what the player holds */
+static void attack_at(int m, int state)
+{
+    const int near = character_near(m);
+
+    if (near < 0) {
+        return;
+    }
+    const int cn = client().world.map[near].ch_nr;
+    const bool holding = client().world.pl.citem != 0;
+
+    client().input.cursor_type = holding ? CT_GIVE : CT_HIT;
+    if (released(state, MS_LB_UP)) {
+        if (holding) {
+            client().commands.give(cn);
+        } else {
+            client().commands.attack(cn);
+        }
+    } else if (released(state, MS_RB_UP)) {
+        look_at_character(cn);
+    }
+}
+
+/* Alt: select a character, or nobody any more */
+static void select_at(int m, int state)
+{
+    const int near = character_near(m);
+    int &selected = client().input.selected_char;
+
+    if (near < 0) {
+        if (state == MS_LB_UP) {
+            selected = 0;
+        }
+        return;
+    }
+    const int cn = client().world.map[near].ch_nr;
+
+    client().input.cursor_type = CT_SEL;
+    if (released(state, MS_LB_UP)) {
+        selected = selected == cn ? 0 : cn;
+    } else if (released(state, MS_RB_UP)) {
+        look_at_character(cn);
+    }
+}
+
 void mouse_mapbox(int x, int y, int state)
 {
-    int tx, ty, m, keys;
+    int tx, ty;
 
     if (!tile_under(x, y, &tx, &ty)) {
         return;
     }
-
-    client().screen.tile_x = -1;
-    client().screen.tile_y = -1;
-    client().screen.tile_type = -1;
-    if (tx < client().layout.map_x0 || tx > client().layout.map_x1) {
+    client().screen.tile_x = client().screen.tile_y = -1;
+    client().screen.tile_type = TILE_NONE;
+    if (!clicked_tile(x, y, &tx, &ty)) {
         return;
     }
-    if (ty < client().layout.map_y0 || ty > client().layout.map_y1) {
+    const int m = tx + ty * TILEX;
+
+    if (client().world.pl.citem == CITEM_BUILDING) {
+        build_on(m, state);
         return;
     }
-
-    m = tx + ty * TILEX;
-
-    if (client().world.pl.citem == 46) // build
-    {
-        if (state == MS_RB_UP) {
-            client().input.xmove = 0;
-            client().commands.drop(client().world.map[m].x, client().world.map[m].y);
-        }
-        if (state == MS_LB_UP) {
-            client().input.xmove = 0;
-            client().commands.pickup(client().world.map[m].x, client().world.map[m].y);
-        }
-        client().screen.tile_type = 0;
-        client().screen.tile_x = tx;
-        client().screen.tile_y = ty;
-        client().input.hightlight = HL_MAP;
-        return;
-    }
-
-    keys = 0;
-    if (app().platform->key_down(VK_SHIFT)) {
-        keys |= 1;
-    }
-    if (app().platform->key_down(VK_CONTROL)) {
-        keys |= 2;
-    }
-    if (app().platform->key_down(VK_MENU)) {
-        keys |= 4;
-    }
-
-    if (keys == 0) {
-        client().screen.tile_x = tx;
-        client().screen.tile_y = ty;
-        client().screen.tile_type = 0;
-
-        if (state == MS_RB_UP) {
-            client().input.xmove = 0;
-            client().commands.turn(client().world.map[m].x, client().world.map[m].y);
-        }
-        if (state == MS_LB_UP) {
-            client().input.xmove = 0;
-            client().commands.move(client().world.map[m].x, client().world.map[m].y);
-        }
-        client().input.hightlight = HL_MAP;
-        client().input.cursor_type = CT_WALK;
-        return;
-    }
-
-    if (keys == 1) {
-        if (client().world.pl.citem) {
-            client().input.hightlight = HL_MAP;
-            client().input.cursor_type = CT_DROP;
-        } else if (client().world.map[m].flags & ISITEM) {
-            ;
-        } else if (client().world.map[m + 1 - TILEX].flags & ISITEM) {
-            tx++;
-            ty--;
-        } else if (client().world.map[m + 2 - 2 * TILEX].flags & ISITEM) {
-            tx += 2;
-            ty -= 2;
-        } else if (client().world.map[m + 1].flags & ISITEM) {
-            tx++;
-        } else if (client().world.map[m + TILEX].flags & ISITEM) {
-            ty++;
-        } else if (client().world.map[m - 1].flags & ISITEM) {
-            tx--;
-        } else if (client().world.map[m - TILEX].flags & ISITEM) {
-            ty--;
-        } else if (client().world.map[m + 1 + TILEX].flags & ISITEM) {
-            tx++;
-            ty++;
-        } else if (client().world.map[m - 1 + TILEX].flags & ISITEM) {
-            tx--;
-            ty++;
-        } else if (client().world.map[m - 1 - TILEX].flags & ISITEM) {
-            tx--;
-            ty--;
-        } else if (client().world.map[m + 2].flags & ISITEM) {
-            tx += 2;
-        } else if (client().world.map[m + 2 * TILEX].flags & ISITEM) {
-            ty += 2;
-        } else if (client().world.map[m - 2].flags & ISITEM) {
-            tx -= 2;
-        } else if (client().world.map[m - 2 * TILEX].flags & ISITEM) {
-            ty -= 2;
-        } else if (client().world.map[m + 1 + 2 * TILEX].flags & ISITEM) {
-            tx++;
-            ty += 2;
-        } else if (client().world.map[m - 1 + 2 * TILEX].flags & ISITEM) {
-            tx--;
-            ty += 2;
-        } else if (client().world.map[m + 1 - 2 * TILEX].flags & ISITEM) {
-            tx++;
-            ty -= 2;
-        } else if (client().world.map[m - 1 - 2 * TILEX].flags & ISITEM) {
-            tx--;
-            ty -= 2;
-        } else if (client().world.map[m + 2 + 1 * TILEX].flags & ISITEM) {
-            tx += 2;
-            ty++;
-        } else if (client().world.map[m - 2 + 1 * TILEX].flags & ISITEM) {
-            tx -= 2;
-            ty++;
-        } else if (client().world.map[m + 2 - 1 * TILEX].flags & ISITEM) {
-            tx += 2;
-            ty--;
-        } else if (client().world.map[m - 2 - 1 * TILEX].flags & ISITEM) {
-            tx -= 2;
-            ty--;
-        } else if (client().world.map[m + 2 + 2 * TILEX].flags & ISITEM) {
-            tx += 2;
-            ty += 2;
-        } else if (client().world.map[m - 2 + 2 * TILEX].flags & ISITEM) {
-            tx -= 2;
-            ty += 2;
-        } else if (client().world.map[m - 2 - 2 * TILEX].flags & ISITEM) {
-            tx -= 2;
-            ty -= 2;
-        }
-
-        m = tx + ty * TILEX;
-        client().screen.tile_x = tx;
-        client().screen.tile_y = ty;
-
-        if (client().world.pl.citem && client().world.map[m].flags & ISITEM) {
-            if (client().world.map[m].flags & ISUSABLE) {
-                client().input.cursor_type = CT_USE;
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-        } else if (client().world.map[m].flags & ISITEM) {
-            client().input.hightlight = HL_MAP;
-            if (client().world.map[m].flags & ISUSABLE) {
-                client().input.cursor_type = CT_USE;
-            } else {
-                client().input.cursor_type = CT_TAKE;
-            }
-        }
-
-        if (client().world.pl.citem && !(client().world.map[m].flags & ISITEM)) {
-            if (state == MS_LB_UP) {
-                client().input.xmove = 0;
-                client().commands.drop(client().world.map[m].x, client().world.map[m].y);
-            }
-            client().screen.tile_type = 0;
-        }
-        if (client().world.map[m].flags & ISITEM) {
-            if (state == MS_LB_UP) {
-                if (client().world.map[m].flags & ISUSABLE) {
-                    client().input.xmove = 0;
-                    client().commands.use(client().world.map[m].x, client().world.map[m].y);
-                    client().screen.noshop = 0;
-                } else {
-                    client().input.xmove = 0;
-                    client().commands.pickup(client().world.map[m].x, client().world.map[m].y);
-                }
-            }
-            if (state == MS_RB_UP) {
-                client().input.xmove = 0;
-                client().commands.look_item(client().world.map[m].x, client().world.map[m].y);
-            }
-            client().screen.tile_type = 1;
-        }
-        return;
-    }
-
-    if (keys == 2) {
-        if (client().world.map[m].flags & ISCHAR) {
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 - TILEX].flags & ISCHAR) {
-            tx++;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 - 2 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1].flags & ISCHAR) {
-            tx++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + TILEX].flags & ISCHAR) {
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1].flags & ISCHAR) {
-            tx--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - TILEX].flags & ISCHAR) {
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 + TILEX].flags & ISCHAR) {
-            tx++;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 + TILEX].flags & ISCHAR) {
-            tx--;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 - TILEX].flags & ISCHAR) {
-            tx--;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2].flags & ISCHAR) {
-            tx += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 * TILEX].flags & ISCHAR) {
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2].flags & ISCHAR) {
-            tx -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 * TILEX].flags & ISCHAR) {
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 + 2 * TILEX].flags & ISCHAR) {
-            tx++;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 + 2 * TILEX].flags & ISCHAR) {
-            tx--;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 - 2 * TILEX].flags & ISCHAR) {
-            tx++;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 - 2 * TILEX].flags & ISCHAR) {
-            tx--;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 + 1 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 + 1 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 - 1 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 - 1 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 + 2 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 + 2 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 - 2 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        }
-
-        m = tx + ty * TILEX;
-        client().screen.tile_x = tx;
-        client().screen.tile_y = ty;
-
-        if (client().world.map[m].flags & ISCHAR) {
-            if (client().world.pl.citem) {
-                client().input.cursor_type = CT_GIVE;
-            } else {
-                client().input.cursor_type = CT_HIT;
-            }
-        }
-
-        if (client().world.map[m].flags & ISCHAR) {
-            if (client().world.pl.citem && state == MS_LB_UP) {
-                client().input.xmove = 0;
-                client().commands.give(client().world.map[m].ch_nr);
-            } else if (state == MS_LB_UP) {
-                client().input.xmove = 0;
-                client().commands.attack(client().world.map[m].ch_nr);
-            } else if (state == MS_RB_UP) {
-                client().input.xmove = 0;
-                client().commands.look(client().world.map[m].ch_nr);
-                client().screen.noshop = 0;
-            }
-            client().screen.tile_type = 2;
-        }
-    }
-
-    if (keys == 4) {
-        if (client().world.map[m].flags & ISCHAR) {
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 - TILEX].flags & ISCHAR) {
-            tx++;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 - 2 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1].flags & ISCHAR) {
-            tx++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + TILEX].flags & ISCHAR) {
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1].flags & ISCHAR) {
-            tx--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - TILEX].flags & ISCHAR) {
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 + TILEX].flags & ISCHAR) {
-            tx++;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 + TILEX].flags & ISCHAR) {
-            tx--;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 - TILEX].flags & ISCHAR) {
-            tx--;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2].flags & ISCHAR) {
-            tx += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 * TILEX].flags & ISCHAR) {
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2].flags & ISCHAR) {
-            tx -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 * TILEX].flags & ISCHAR) {
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 + 2 * TILEX].flags & ISCHAR) {
-            tx++;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 + 2 * TILEX].flags & ISCHAR) {
-            tx--;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 1 - 2 * TILEX].flags & ISCHAR) {
-            tx++;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 1 - 2 * TILEX].flags & ISCHAR) {
-            tx--;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 + 1 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 + 1 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty++;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 - 1 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 - 1 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty--;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m + 2 + 2 * TILEX].flags & ISCHAR) {
-            tx += 2;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 + 2 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty += 2;
-            client().input.hightlight = HL_MAP;
-        } else if (client().world.map[m - 2 - 2 * TILEX].flags & ISCHAR) {
-            tx -= 2;
-            ty -= 2;
-            client().input.hightlight = HL_MAP;
-        }
-
-        m = tx + ty * TILEX;
-        client().screen.tile_x = tx;
-        client().screen.tile_y = ty;
-
-        if (client().world.map[m].flags & ISCHAR) {
-            client().input.cursor_type = CT_SEL;
-            if (state == MS_LB_UP) {
-                client().input.xmove = 0;
-                if (client().input.selected_char == client().world.map[m].ch_nr) {
-                    client().input.selected_char = 0;
-                } else {
-                    client().input.selected_char = client().world.map[m].ch_nr;
-                }
-            } else if (state == MS_RB_UP) {
-                client().input.xmove = 0;
-                client().commands.look(client().world.map[m].ch_nr);
-                client().screen.noshop = 0;
-            }
-            client().screen.tile_type = 2;
-        } else if (state == MS_LB_UP) {
-            client().input.selected_char = 0;
-        }
+    switch (held_keys()) {
+    case 0:
+        walk_to(m, state);
+        break;
+    case HELD_SHIFT:
+        item_at(m, state);
+        break;
+    case HELD_CTRL:
+        attack_at(m, state);
+        break;
+    case HELD_ALT:
+        select_at(m, state);
+        break;
     }
 }

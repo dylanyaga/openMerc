@@ -18,6 +18,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "gfx/render.h"
+#include "game/equipment.h"
 #include "game/layout.h"
 #include "app/client_root.h"
 
@@ -559,21 +560,23 @@ void ui_fit_skills(int learned, int spells)
     ui_place_window(W_STATS);
 }
 
-int ui_worn_slot(int x, int y, int *tx, int *ty)
+int ui_equip_place(int x, int y)
 {
-    Layout &l = client().layout;
-    int px = x - l.panels[UI_WORN].x, py = y - l.panels[UI_WORN].y, c;
+    for (int n = 0; n < EQUIP_PLACES; n++) {
+        const ui_rect r = ui_equip_rect(n);
 
-    for (c = 0; c < 2; c++) { /* a column on each side of the character */
-        int lx = px - l.cg.worn_x[c] + 1, ly = py - l.cg.worn_y0 + 1;
-
-        if (lx >= 0 && lx < 35 && ly >= 0 && ly < 6 * 35) {
-            *tx = c;
-            *ty = ly / 35;
-            return 1;
+        if (x >= r.x - 1 && x < r.x + 34 && y >= r.y - 1 && y < r.y + 34) {
+            return n;
         }
     }
-    return 0;
+    return -1;
+}
+
+struct ui_rect ui_equip_rect(int n)
+{
+    const Layout &l = client().layout;
+
+    return {l.panels[UI_WORN].x + l.cg.worn_x[n % 2], l.panels[UI_WORN].y + l.cg.worn_y0 + n / 2 * 35, 32, 32};
 }
 
 /* skill rows shown that are skills (the rest are spells) */
@@ -876,27 +879,21 @@ static void character_frame(void)
     Layout &l = client().layout;
     static const int VITALS_DIVIDERS[2] = {106, 132}; /* names | now | most */
     static const int INFO_DIVIDERS[1] = {90};         /* names | values */
-    static const char *const caption[2][6][2] = {
-            {{"Head", 0}, {"Body", 0}, {"Neck", 0}, {"Right", "Hand"}, {"Right", "Ring"}, {"Legs", 0}},
-            {{"Back", 0}, {"Arms", 0}, {"Belt", 0}, {"Left", "Hand"}, {"Left", "Ring"}, {"Feet", 0}}};
-    static const int worn_nr[12] = {
-            WN_HEAD,  WN_CLOAK, WN_BODY,  WN_ARMS,  WN_NECK, WN_BELT,
-            WN_RHAND, WN_LHAND, WN_RRING, WN_LRING, WN_LEGS, WN_FEET}; /* slot n: column n % 2, row n / 2 */
-    int x = l.panels[UI_WORN].x, y = l.panels[UI_WORN].y, c, r, k;
+    const int x = l.panels[UI_WORN].x, y = l.panels[UI_WORN].y;
+    const unsigned short *looked_at = client().world.show_look ? client().world.look.worn : nullptr;
 
-    for (c = 0; c < 2; c++) { /* the equipment: a column of six slots on each side, named while empty */
-        int cx = c ? x + l.panels[UI_WORN].w - 37 : x;
+    table(x, y, 37, 6, 35, nullptr, 0); /* the equipment: a column of six on each side */
+    table(x + l.panels[UI_WORN].w - 37, y, 37, 6, 35, nullptr, 0);
+    for (int n = 0; n < EQUIP_PLACES; n++) { /* named while empty */
+        const EquipPlace &place = equip_places[n];
+        const int lines = place.name[1] ? 2 : 1;
 
-        table(cx, y, 37, 6, 35, nullptr, 0);
-        for (r = 0; r < 6; r++) {
-            int worn = client().world.show_look ? client().world.look.worn[worn_nr[r * 2 + c]]
-                                                : client().world.pl.worn[worn_nr[r * 2 + c]];
-
-            for (k = 0; k < 2 && !worn && caption[c][r][k]; k++) { /* a slot with something in it needs no name */
-                int lines = caption[c][r][1] ? 2 : 1;
-
-                label(cx + 2, y + r * 35 + 2, 33, 33, (k * 2 + 1 - lines) * 5, caption[c][r][k]);
-            }
+        if (looked_at ? looked_at[place.worn] != 0 : client().world.pl.worn[place.worn] != 0) {
+            continue;
+        }
+        for (int k = 0; k < lines; k++) {
+            label(n % 2 ? x + l.panels[UI_WORN].w - 35 : x + 2, y + n / 2 * 35 + 2, 33, 33, (k * 2 + 1 - lines) * 5,
+                  place.name[k]);
         }
     }
     ui_draw_box(l.panels[UI_CHAR].x, y, l.panels[UI_CHAR].w, 212);

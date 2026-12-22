@@ -20,6 +20,14 @@
 #ifndef OPENMERC_MOUSE_H
 #define OPENMERC_MOUSE_H
 
+/* the keys that change what a click means, as they are held now */
+enum HeldKeys {
+    HELD_SHIFT = 1,
+    HELD_CTRL = 2,
+    HELD_ALT = 4
+};
+int held_keys(void); /* (input.cpp) */
+
 void button_help(int nr);                    /* a right click on button nr: what it says or assigns (buttons.cpp) */
 int mouse_inventory(int x, int y, int mode); /* the backpack, the worn items, the character (inventory.cpp) */
 int mouse_worn(int x, int y, int mode);      /* the worn items (inventory.cpp) */

@@ -40,8 +40,6 @@
 
 #define TICK (1000 / TICKS)
 
-#define HIGH_VAL (1 << 30)
-
 #define QSIZE 8
 
 struct xbutton {
@@ -63,13 +61,6 @@ struct pdata {
 } __attribute__((packed)); // Borland built with byte packing: merc.dat stores this raw
 
 void mouse(int x, int y, int state);
-
-int attrib_needed(int n, int v);
-int hp_needed(int v);
-int end_needed(int v);
-int mana_needed(int v);
-int skill_needed(int n, int v);
-void reset_block(void);
 
 void options(void);
 
@@ -111,6 +102,8 @@ struct look {
     unsigned int pl_price;
 };
 
+#define CITEM_BUILDING 46 /* the hand of a god in build mode "holds" this */
+
 #define HL_BUTTONBOX 1
 #define HL_STATBOX   2
 #define HL_BACKPACK  3
@@ -128,11 +121,5 @@ struct look {
 #define CT_HIT  7
 #define CT_SWAP 8
 #define CT_SEL  9
-
-/* the skill list (engine.cpp): the skill shown at place pos, learned
-   first, by sort key and name (client().screen.skill_order) */
-void reset_skill_order(void);
-void sort_skills(void);
-const SkillRow &sorted_skill(int pos);
 
 #endif

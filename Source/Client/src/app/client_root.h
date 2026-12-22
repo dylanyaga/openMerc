@@ -34,6 +34,7 @@
 #include "game/frame_stats.h"
 #include "game/purse.h"
 #include "game/spells.h"
+#include "game/stat_sheet.h"
 #include "game/autowalk.h"
 #include "game/interp.h"
 #include "game/item_tip.h"
@@ -48,6 +49,7 @@ class Client {
     Chat chat;          /* the line being typed, the log's scrolling */
     InputState input;   /* the mouse, the cursor, what is highlighted or selected */
     Logout logout;      /* leaving the game */
+    StatSheet stats;    /* what the Stats window lists, the points being put in */
     ScreenState screen; /* the game screen between frames */
     FrameStats frames;  /* the frame loop's counts */
     Layout layout;      /* display: where the panels are */

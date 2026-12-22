@@ -104,7 +104,7 @@ void GameScreen::key_down(int vk)
     if (vk >= VK_F1 && vk < VK_F1 + 12) {
         const int n = vk - VK_F1 + 1;
 
-        if (app().platform->key_down(VK_SHIFT) || app().platform->key_down(VK_CONTROL)) {
+        if (held_keys() & (HELD_SHIFT | HELD_CTRL)) {
             button_command(15 + n); /* the user buttons are 16..27 */
         } else {
             function_key(n);

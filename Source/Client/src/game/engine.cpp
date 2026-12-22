@@ -20,9 +20,9 @@
 #include "platform/platform.h"
 #include "gfx/render.h"
 #include "core/common.h"
-#include "Common/raise_cost.h"
 #include "core/client.h"
 #include "game/layout.h"
+#include "game/mouse.h"
 #include "game/purse.h"
 #include "game/panel.h"
 #include "game/draw_list.h"
@@ -31,90 +31,6 @@
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/sound.h"
-
-const SkillRow &sorted_skill(int pos)
-{
-    return skill_table[client().screen.skill_order[pos]];
-}
-
-void reset_skill_order(void)
-{
-    for (int n = 0; n < MAXSKILL; n++) {
-        client().screen.skill_order[n] = n;
-    }
-}
-
-/* the skill list's order: the learned skills first, by sort key, then by
-   name */
-static int skill_cmp(const SkillRow *c, const SkillRow *d)
-{
-    int m1, m2;
-
-    m1 = c->nr;
-    m2 = d->nr;
-
-    if (client().world.pl.skill[m1][ST_BARE] == 0 && client().world.pl.skill[m2][ST_BARE] != 0) {
-        return 1;
-    }
-    if (client().world.pl.skill[m2][ST_BARE] == 0 && client().world.pl.skill[m1][ST_BARE] != 0) {
-        return -1;
-    }
-
-    if (c->sortkey > d->sortkey) {
-        return 1;
-    }
-    if (c->sortkey < d->sortkey) {
-        return -1;
-    }
-
-    return strcmp(c->name, d->name);
-}
-
-/* sorts the list again (after a skill changed). Stable: rows that compare
-   equal (only the unused ones, which the list never shows) keep their
-   order; the qsort this replaces left theirs to the C library. */
-void sort_skills(void)
-{
-    std::stable_sort(client().screen.skill_order, client().screen.skill_order + MAXSKILL,
-                     [](int a, int b) { return skill_cmp(&skill_table[a], &skill_table[b]) < 0; });
-}
-
-// ************* CHARACTER ****************
-
-int attrib_needed(int n, int v)
-{
-    const int *stat = client().world.pl.attrib[n];
-
-    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::attrib(v, stat[ST_DIFFICULTY]);
-}
-
-int hp_needed(int v)
-{
-    const int *stat = client().world.pl.hp;
-
-    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::hp(v, stat[ST_DIFFICULTY]);
-}
-
-int end_needed(int v)
-{
-    const int *stat = client().world.pl.end;
-
-    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::end(v, stat[ST_DIFFICULTY]);
-}
-
-int mana_needed(int v)
-{
-    const int *stat = client().world.pl.mana;
-
-    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::mana(v, stat[ST_DIFFICULTY]);
-}
-
-int skill_needed(int n, int v)
-{
-    const int *stat = client().world.pl.skill[n];
-
-    return v >= stat[ST_MAX] ? HIGH_VAL : RaiseCost::skill(v, stat[ST_DIFFICULTY]);
-}
 
 // ************* MAP **********************
 
@@ -139,7 +55,6 @@ void eng_init_player(void)
 void eng_display_win(int init)
 {
     if (init) {
-        reset_block();
         if (client().world.show_shop) {
             client().world.show_look = 0;
         }
@@ -174,15 +89,11 @@ void eng_display(int init)
 
     {
         /* the skill list as long as the learned skills (sorted first) */
-        int spells = 0;
+        int spells;
+        const int learned = client().stats.learned(&spells);
 
-        for (m = 0; m < UI_SKILLS && client().world.pl.skill[sorted_skill(m).nr][ST_BARE]; m++) {
-            spells += sorted_skill(m).sortkey == 'R'; /* spells sort last among the learned */
-        }
-        ui_fit_skills(m, spells);
-        if (client().screen.skill_pos > (unsigned)max(0, client().layout.skill_count - client().layout.skill_rows)) {
-            client().screen.skill_pos = max(0, client().layout.skill_count - client().layout.skill_rows);
-        }
+        ui_fit_skills(learned, spells);
+        scroll_skills(0); /* within the list, if it has become shorter */
     }
 
     /* the stone the world lies on, round the diamond of its tiles */

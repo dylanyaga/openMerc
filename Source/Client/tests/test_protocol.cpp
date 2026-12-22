@@ -58,8 +58,6 @@ void setup_status(const char *text)
 }
 void setup_close(void)
 {}
-void sort_skills(void)
-{}
 
 /* the sounds asked for since the last call, and the lines the chat has got: "<font> <text>" each, oldest first */
 static std::string sounds;

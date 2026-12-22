@@ -33,8 +33,6 @@ void eng_flip(unsigned int)
 {
     flipped++;
 }
-void reset_skill_order(void)
-{}
 
 namespace {
 

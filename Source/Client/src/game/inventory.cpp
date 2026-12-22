@@ -17,631 +17,84 @@
 #include "core/common.h"
 #include "Common/packet.h"
 #include "core/client.h"
+#include "game/equipment.h"
 #include "game/layout.h"
 #include "game/mouse.h"
 #include "app/client_root.h"
 #include "app/app.h"
 #include "platform/sound.h"
 
-void reset_block(void)
+bool equip_blocked(const EquipPlace &place)
 {
-    int n;
+    const cplayer &pl = client().world.pl;
 
-    if (client().world.pl.citem) {
-        if (client().world.pl.citem_p & PL_HEAD) {
-            client().screen.inv_block[WN_HEAD] = 0;
-        } else {
-            client().screen.inv_block[WN_HEAD] = 1;
-        }
-        if (client().world.pl.citem_p & PL_NECK) {
-            client().screen.inv_block[WN_NECK] = 0;
-        } else {
-            client().screen.inv_block[WN_NECK] = 1;
-        }
-        if (client().world.pl.citem_p & PL_BODY) {
-            client().screen.inv_block[WN_BODY] = 0;
-        } else {
-            client().screen.inv_block[WN_BODY] = 1;
-        }
-        if (client().world.pl.citem_p & PL_ARMS) {
-            client().screen.inv_block[WN_ARMS] = 0;
-        } else {
-            client().screen.inv_block[WN_ARMS] = 1;
-        }
-        if (client().world.pl.citem_p & PL_BELT) {
-            client().screen.inv_block[WN_BELT] = 0;
-        } else {
-            client().screen.inv_block[WN_BELT] = 1;
-        }
-        if (client().world.pl.citem_p & PL_LEGS) {
-            client().screen.inv_block[WN_LEGS] = 0;
-        } else {
-            client().screen.inv_block[WN_LEGS] = 1;
-        }
-        if (client().world.pl.citem_p & PL_FEET) {
-            client().screen.inv_block[WN_FEET] = 0;
-        } else {
-            client().screen.inv_block[WN_FEET] = 1;
-        }
-        if (client().world.pl.citem_p & PL_WEAPON) {
-            client().screen.inv_block[WN_RHAND] = 0;
-        } else {
-            client().screen.inv_block[WN_RHAND] = 1;
-        }
-        if (client().world.pl.citem_p & PL_SHIELD) {
-            client().screen.inv_block[WN_LHAND] = 0;
-        } else {
-            client().screen.inv_block[WN_LHAND] = 1;
-        }
-        if (client().world.pl.citem_p & PL_CLOAK) {
-            client().screen.inv_block[WN_CLOAK] = 0;
-        } else {
-            client().screen.inv_block[WN_CLOAK] = 1;
-        }
-        if (client().world.pl.citem_p & PL_RING) {
-            client().screen.inv_block[WN_LRING] = client().screen.inv_block[WN_RRING] = 0;
-        } else {
-            client().screen.inv_block[WN_LRING] = client().screen.inv_block[WN_RRING] = 1;
-        }
+    if (place.worn == WN_LHAND && (pl.worn_p[WN_RHAND] & PL_TWOHAND)) {
+        return true;
+    }
+    return pl.citem && !(pl.citem_p & place.placement);
+}
+
+/* the mouse over a slot that holds an item (or none): a click uses the item, with Shift it changes places with what
+   the player holds; false with any other key: the click means nothing there */
+static bool over_slot(int item, int highlight, int slot)
+{
+    InputState &in = client().input;
+    const bool holding = client().world.pl.citem != 0;
+    const int keys = held_keys() & (HELD_SHIFT | HELD_CTRL);
+
+    in.hightlight = highlight;
+    in.hightlight_sub = slot;
+    if (keys == 0) {
+        in.cursor_type = item ? CT_USE : CT_NONE;
+    } else if (keys == HELD_SHIFT) {
+        in.cursor_type = item ? (holding ? CT_SWAP : CT_TAKE) : (holding ? CT_DROP : CT_NONE);
     } else {
-        for (n = 0; n < MAXWORN; n++) {
-            client().screen.inv_block[n] = 0;
-        }
+        in.cursor_type = CT_NONE;
+        return false;
     }
-    if (client().world.pl.worn_p[WN_RHAND] & PL_TWOHAND) {
-        client().screen.inv_block[WN_LHAND] = 1;
-    }
+    return true;
 }
 
-int mouse_inventory(int x, int y, int mode)
+int mouse_inventory(int x, int y, int state)
 {
-    int nr, keys;
-    int tx, ty, px, py;
+    const Layout &l = client().layout;
+    const int px = x - l.panels[UI_INV].x, py = y - l.panels[UI_INV].y;
 
-    keys = 0;
-    if (app().platform->key_down(VK_SHIFT)) {
-        keys |= 1;
-    }
-    if (app().platform->key_down(VK_CONTROL)) {
-        keys |= 2;
-    }
-
-    if (mouse_backpack_arrows(x, y, mode)) {
+    if (mouse_backpack_arrows(x, y, state)) {
         return 1;
     }
+    if (px <= 0 || px >= l.inv_cols * 35 - 1 || py <= 1 || py >= l.inv_rows * 35) {
+        return 0;
+    }
+    const int slot = px / 35 + (py - 1) / 35 * l.inv_cols + (int)client().screen.inv_pos;
 
-    // backpack
-    px = x - client().layout.panels[UI_INV].x;
-    py = y - client().layout.panels[UI_INV].y;
-    if (px > 0 && px < client().layout.inv_cols * 35 - 1 && py > 1 && py < client().layout.inv_rows * 35) {
-        tx = px / 35;
-        ty = (py - 1) / 35;
-
-        nr = tx + ty * client().layout.inv_cols;
-        if (keys == 1) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::BackpackSwap, nr + client().screen.inv_pos,
-                                      client().input.selected_char);
-            } else if (mode == MS_RB_UP) {
-                client().commands.inv_look(nr + client().screen.inv_pos);
-            }
-            if (client().world.pl.item[nr + client().screen.inv_pos]) {
-                if (client().world.pl.citem) {
-                    client().input.cursor_type = CT_SWAP;
-                } else {
-                    client().input.cursor_type = CT_TAKE;
-                }
-            } else {
-                if (client().world.pl.citem) {
-                    client().input.cursor_type = CT_DROP;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            }
-        } else if (keys == 0) {
-            if (mode == MS_LB_UP) {
-                client().commands.inv(InvAction::BackpackUse, nr + client().screen.inv_pos,
-                                      client().input.selected_char);
-            } else if (mode == MS_RB_UP) {
-                client().commands.inv_look(nr + client().screen.inv_pos);
-            }
-            if (client().world.pl.item[nr + client().screen.inv_pos]) {
-                client().input.cursor_type = CT_USE;
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-        } else {
-            client().input.cursor_type = CT_NONE;
+    if (over_slot(client().world.pl.item[slot], HL_BACKPACK, slot)) {
+        if (state == MS_LB_UP) {
+            client().commands.inv(held_keys() & HELD_SHIFT ? InvAction::BackpackSwap : InvAction::BackpackUse, slot,
+                                  client().input.selected_char);
+        } else if (state == MS_RB_UP) {
+            client().commands.inv_look(slot);
         }
-        client().input.hightlight = HL_BACKPACK;
-        client().input.hightlight_sub = nr + client().screen.inv_pos;
-        return 1;
     }
-
-    return 0;
+    return 1;
 }
 
-/* the worn items of the character's window (the layout knows where its slots are) */
-int mouse_worn(int x, int y, int mode)
+/* the worn items of the character's window (the layout knows where its places are) */
+int mouse_worn(int x, int y, int state)
 {
-    int tx, ty, keys = 0;
+    const int place = ui_equip_place(x, y);
 
-    if (app().platform->key_down(VK_SHIFT)) {
-        keys |= 1;
+    if (place < 0) {
+        return 0;
     }
-    if (app().platform->key_down(VK_CONTROL)) {
-        keys |= 2;
-    }
-    if (ui_worn_slot(x, y, &tx, &ty)) {
-        if (tx == 0 && ty == 2) // neck
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 1, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 1, client().input.selected_char);
-                }
-                if (client().world.pl.worn[1]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 1, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 1, client().input.selected_char);
-                }
-                if (client().world.pl.worn[1]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 1;
-            return 1;
-        }
-        if (tx == 0 && ty == 0) // head
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 0, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 0, client().input.selected_char);
-                }
-                if (client().world.pl.worn[0]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 0, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 0, client().input.selected_char);
-                }
-                if (client().world.pl.worn[0]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 0;
-            return 1;
-        }
-        if (tx == 1 && ty == 1) // arms
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 3, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 3, client().input.selected_char);
-                }
-                if (client().world.pl.worn[3]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 3, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 3, client().input.selected_char);
-                }
-                if (client().world.pl.worn[3]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 3;
-            return 1;
-        }
-        if (tx == 1 && ty == 3) // lhand
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 7, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 7, client().input.selected_char);
-                }
-                if (client().world.pl.worn[7]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 7, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 7, client().input.selected_char);
-                }
-                if (client().world.pl.worn[7]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 7;
-            return 1;
-        }
-        if (tx == 0 && ty == 4) // lring
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 11, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 11, client().input.selected_char);
-                }
-                if (client().world.pl.worn[11]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 11, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 11, client().input.selected_char);
-                }
-                if (client().world.pl.worn[11]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 11;
-            return 1;
-        }
-        if (tx == 1 && ty == 4) // rring
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 10, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 10, client().input.selected_char);
-                }
-                if (client().world.pl.worn[10]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 10, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 10, client().input.selected_char);
-                }
-                if (client().world.pl.worn[11]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 10;
-            return 1;
-        }
-        if (tx == 0 && ty == 5) // legs
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 5, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 5, client().input.selected_char);
-                }
-                if (client().world.pl.worn[5]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 5, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 5, client().input.selected_char);
-                }
-                if (client().world.pl.worn[5]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 5;
-            return 1;
-        }
-        if (tx == 1 && ty == 5) // feet
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 6, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 6, client().input.selected_char);
-                }
-                if (client().world.pl.worn[6]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 6, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 6, client().input.selected_char);
-                }
-                if (client().world.pl.worn[6]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 6;
-            return 1;
-        }
-        if (tx == 1 && ty == 0) // cloak
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 9, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 9, client().input.selected_char);
-                }
-                if (client().world.pl.worn[9]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 9, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 9, client().input.selected_char);
-                }
-                if (client().world.pl.worn[9]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 9;
-            return 1;
-        }
-        if (tx == 0 && ty == 3) // rhand
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 8, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 8, client().input.selected_char);
-                }
-                if (client().world.pl.worn[8]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 8, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 8, client().input.selected_char);
-                }
-                if (client().world.pl.worn[8]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 8;
-            return 1;
-        }
-        if (tx == 1 && ty == 2) // belt
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 4, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 4, client().input.selected_char);
-                }
-                if (client().world.pl.worn[4]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 4, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 4, client().input.selected_char);
-                }
-                if (client().world.pl.worn[4]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 4;
-            return 1;
-        }
-        if (tx == 0 && ty == 1) // body
-        {
-            if (keys == 1) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornSwap, 2, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 2, client().input.selected_char);
-                }
-                if (client().world.pl.worn[2]) {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_SWAP;
-                    } else {
-                        client().input.cursor_type = CT_TAKE;
-                    }
-                } else {
-                    if (client().world.pl.citem) {
-                        client().input.cursor_type = CT_DROP;
-                    } else {
-                        client().input.cursor_type = CT_NONE;
-                    }
-                }
-            } else if (keys == 0) {
-                if (mode == MS_LB_UP) {
-                    client().commands.inv(InvAction::WornUse, 2, client().input.selected_char);
-                } else if (mode == MS_RB_UP) {
-                    client().commands.inv(InvAction::WornLook, 2, client().input.selected_char);
-                }
-                if (client().world.pl.worn[2]) {
-                    client().input.cursor_type = CT_USE;
-                } else {
-                    client().input.cursor_type = CT_NONE;
-                }
-            } else {
-                client().input.cursor_type = CT_NONE;
-            }
-            client().input.hightlight = HL_EQUIPMENT;
-            client().input.hightlight_sub = 2;
-            return 1;
-        }
-    }
+    const int slot = equip_places[place].worn, co = client().input.selected_char;
 
-    return 0;
+    if (over_slot(client().world.pl.worn[slot], HL_EQUIPMENT, slot)) {
+        if (state == MS_LB_UP) {
+            client().commands.inv(held_keys() & HELD_SHIFT ? InvAction::WornSwap : InvAction::WornUse, slot, co);
+        } else if (state == MS_RB_UP) {
+            client().commands.inv(InvAction::WornLook, slot, co);
+        }
+    }
+    return 1;
 }

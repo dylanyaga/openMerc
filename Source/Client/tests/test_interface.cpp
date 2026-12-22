@@ -19,6 +19,7 @@
  */
 #include "doctest.h"
 #include "interface_doubles.h"
+#include "game/equipment.h"
 #include "game/mouse.h"
 #include "game/windows.h"
 #include "app/window_store.h"
@@ -573,22 +574,23 @@ TEST_CASE("layout: the stats rows, with the section gaps")
     client().screen.skill_pos = 0;
 }
 
-TEST_CASE("layout: the equipment slot under the mouse")
+TEST_CASE("layout: every place of the equipment is found under its own picture, and none beside them")
 {
-    int tx = -1, ty = -1;
     modern();
-    Layout &l = client().layout;
-    int ox = l.panels[UI_WORN].x, oy = l.panels[UI_WORN].y;
-    int c0 = l.cg.worn_x[0], c1 = l.cg.worn_x[1], y0 = l.cg.worn_y0;
-    CHECK(ui_worn_slot(ox + c0 - 1, oy + y0 - 1, &tx, &ty) == 1);
-    CHECK(tx == 0);
-    CHECK(ty == 0);
-    CHECK(ui_worn_slot(ox + c1 + 34 - 1, oy + y0 + 6 * 35 - 2, &tx, &ty) == 1);
-    CHECK(tx == 1);
-    CHECK(ty == 5);
-    CHECK(ui_worn_slot(ox + c0 - 2, oy + y0, &tx, &ty) == 0);
-    CHECK(ui_worn_slot(ox + c1 + 35 - 1, oy + y0, &tx, &ty) == 0);
-    CHECK(ui_worn_slot(ox + c0, oy + y0 + 6 * 35 - 1, &tx, &ty) == 0);
+    for (int n = 0; n < EQUIP_PLACES; n++) {
+        const ui_rect r = ui_equip_rect(n);
+
+        CHECK(ui_equip_place(r.x, r.y) == n);
+        CHECK(ui_equip_place(r.x + r.w - 1, r.y + r.h - 1) == n);
+    }
+    const ui_rect first = ui_equip_rect(0), last = ui_equip_rect(EQUIP_PLACES - 1);
+
+    CHECK(ui_equip_place(first.x - 2, first.y) == -1);
+    CHECK(ui_equip_place(first.x + 34, first.y) == -1); /* the character stands between the columns */
+    CHECK(ui_equip_place(first.x, first.y - 2) == -1);
+    CHECK(ui_equip_place(last.x, last.y + 34) == -1);
+    CHECK(first.x < last.x);
+    CHECK(first.y < last.y);
 }
 
 /* ---- the purse ---- */
@@ -1141,10 +1143,10 @@ TEST_CASE("buttons: the toggles and the user buttons")
     s.net.sent.clear();
     button_command(18);
     CHECK(s.net.sent.empty());
-    client().input.last_skill = 3;
+    client().input.last_skill = 7;
     button_help(18);
-    CHECK(int(pd.xbutton[2].skill_nr) == 7); /* test_input's stub skill row has nr 7 */
-    CHECK(std::string(pd.xbutton[2].name) == "name");
+    CHECK(int(pd.xbutton[2].skill_nr) == 7);
+    CHECK(std::string(pd.xbutton[2].name) == "Lock-Pi"); /* seven letters of Lock-Picking */
     button_command(18);
     REQUIRE(s.net.sent.size() == 1);
     CHECK(s.net.sent[0][0] == CL_CMD_SKILL);

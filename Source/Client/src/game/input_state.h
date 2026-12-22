@@ -30,7 +30,7 @@ struct InputState {
     int hightlight_sub = 0;       /* which one of it */
     bool ui_press = false; /* the left or right button went down on the interface: the release is not the world's */
     int selected_char = 0; /* the character selected (its number), 0 = none */
-    int last_skill = -1;   /* the skill list's place last right-clicked, for Shift-F */
+    int last_skill = -1;   /* the skill last right-clicked, for the user buttons; -1 = none */
     int xmove = 0;         /* autowalk: 0 off, 1 N, 4 E, 2 W, 3 S */
 };
 

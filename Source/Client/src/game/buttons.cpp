@@ -128,25 +128,24 @@ static void cmd_user_button(int nr)
 /* right click on a user button: assign the skill last right-clicked, or clear it */
 static void help_user_button(int nr)
 {
-    if (client().input.last_skill != -1) {
-        if (sorted_skill(client().input.last_skill).nr == client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr) {
-            client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr = -1;
-            strcpy(client().settings.pdata.xbutton[nr - BTN_HOTKEY].name, "-");
-            xlog(1, "Shift-F%d, now unassigned.", nr - BTN_HOTKEY + 1);
-        } else {
-            client().settings.pdata.xbutton[nr - BTN_HOTKEY].skill_nr = sorted_skill(client().input.last_skill).nr;
+    const int n = nr - BTN_HOTKEY, skill = client().input.last_skill;
+    xbutton button = client().settings.pdata.xbutton[n]; /* (a copy: the record is packed) */
 
-            xlog(1, "Shift-F%d, now %s.", nr - BTN_HOTKEY + 1, sorted_skill(client().input.last_skill).name);
-            /* the first 7 letters, zero-padded to the end (as strncpy did) */
-            memset(client().settings.pdata.xbutton[nr - BTN_HOTKEY].name, 0,
-                   sizeof(client().settings.pdata.xbutton[0].name));
-            memcpy(client().settings.pdata.xbutton[nr - BTN_HOTKEY].name, sorted_skill(client().input.last_skill).name,
-                   min(strlen(sorted_skill(client().input.last_skill).name),
-                       sizeof(client().settings.pdata.xbutton[0].name) - 1));
-        }
-    } else {
+    if (skill == -1) {
         xlog(1, "Right click on a skill/spell first to assign it to a button.");
+        return;
     }
+    memset(button.name, 0, sizeof(button.name)); /* the .moa file stores the whole field */
+    if (button.skill_nr == skill) {
+        button.skill_nr = -1;
+        button.name[0] = '-';
+        xlog(1, "Shift-F%d, now unassigned.", n + 1);
+    } else {
+        button.skill_nr = skill;
+        snprintf(button.name, sizeof(button.name), "%.7s", skill_table[skill].name);
+        xlog(1, "Shift-F%d, now %s.", n + 1, skill_table[skill].name);
+    }
+    client().settings.pdata.xbutton[n] = button;
 }
 
 /* a window button of the Menu: opens the window or closes it */

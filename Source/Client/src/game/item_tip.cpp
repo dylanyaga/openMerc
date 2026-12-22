@@ -206,7 +206,7 @@ TipTarget tip_target(void)
         }
         break;
     case HL_MAP:
-        if (w.pl.citem != 46) { /* a builder's hand is not looking */
+        if (w.pl.citem != CITEM_BUILDING) { /* a builder's hand is not looking */
             int m = world_item_under(in.mx, in.my);
 
             if (m >= 0) {

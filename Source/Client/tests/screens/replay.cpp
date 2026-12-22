@@ -1066,7 +1066,6 @@ int game_main(char *cmdline)
     }
 
     /* what engine() sets up before its loop */
-    reset_skill_order();
     app().init_done = 1;
     client().input.mx = client().input.my = 0; /* the mouse rests in the top left corner */
 

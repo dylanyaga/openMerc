@@ -19,7 +19,7 @@
  * video and audio drivers, the graphics from the game folder: FUZZ_GAME, or
  * build/linux). Per input: the world copy (map, pl, look, shop) is cleared,
  * the input becomes one uncompressed tick in tickbuf, client().net.apply_tick() parses it
- * packet by packet (sv_cmd) and runs engine_tick(), and eng_display() draws
+ * packet by packet (sv_cmd) and runs the world's tick, and eng_display() draws
  * the result.
  *
  * An unknown packet byte makes client().net.apply_tick() end the program through
@@ -159,7 +159,6 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     layout_modern(UI_MIN_W, UI_MIN_H);
 
     /* what engine() sets up before its loop */
-    reset_skill_order();
     app().init_done = 1;
     client().input.mx = client().input.my = 0;
     return 0;

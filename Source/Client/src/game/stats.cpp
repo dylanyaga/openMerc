@@ -23,275 +23,90 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
-int _mouse_statbox(int x, int y, int state)
+/* Update, below the last row: the points put in are sent */
+static int mouse_update(int x, int y, int state)
 {
-    int n, m;
+    const Layout &l = client().layout;
+    const int top = ui_row_top(8 + l.skill_rows);
 
-    x -= client().layout.panels[UI_STATS].x;
-    y -= client().layout.panels[UI_STATS].y;
+    if (x <= 109 || x >= 158 + l.stat_wide + l.stat_base || y <= top || y >= top + 12) {
+        return 0;
+    }
+    client().input.hightlight = HL_STATBOX;
+    client().input.hightlight_sub = 0;
+    if (state == MS_RB_UP) {
+        xlog(1, "Make the changes permanent");
+    } else if (state == MS_LB_UP) {
+        client().stats.send();
+    }
+    return 1;
+}
+
+/* the + and - of each row: one point, ten with Shift, ninety with Ctrl */
+static int mouse_raise(int x, int y, int state)
+{
     x -= client().layout.stat_base; /* right of the names the columns are the frame's own */
-
-    // update:
-    if (x > 109 - client().layout.stat_base && y > ui_row_top(8 + client().layout.skill_rows) &&
-        x < 158 + client().layout.stat_wide && y < ui_row_top(8 + client().layout.skill_rows) + 12) {
-        client().input.hightlight = HL_STATBOX;
-        client().input.hightlight_sub = 0;
-        if (state == MS_RB_UP) {
-            xlog(1, "Make the changes permanent");
-        }
-        if (state != MS_LB_UP) {
-            return 1;
-        }
-
-        client().screen.stat_points_used = 0;
-
-        for (n = 0; n < 108; n++) {
-            if (client().screen.stat_raised[n]) {
-                if (n > 7) {
-                    m = sorted_skill(n - 8).nr + 8;
-                } else {
-                    m = n;
-                }
-                client().commands.stat(m, client().screen.stat_raised[n]);
-            }
-            client().screen.stat_raised[n] = 0;
-        }
-        return 1;
-    }
-
-    if (x < 133) {
+    if (x < 133 || x > 157 || y < 2 || y > ui_row_top(8 + client().layout.skill_rows) - 3) {
         return 0;
     }
-    if (x > 157) {
-        return 0;
-    }
-    if (y < 2) {
-        return 0;
-    }
-    if (y > ui_row_top(8 + client().layout.skill_rows) - 3) {
-        return 0;
-    }
+    const int row = ui_row_at(y); /* -1 between the sections */
 
-    n = ui_row_at(y); /* -1 between the sections */
-    if (n < 0) {
+    if (row < 0) {
         return 0;
     }
+    const bool up = x < 145;
+    const int stat = client().stats.in_row(row, (int)client().screen.skill_pos);
 
     client().input.hightlight = HL_STATBOX;
-    client().input.hightlight_sub = n;
+    client().input.hightlight_sub = row;
+    if (state == MS_RB_UP) {
+        xlog(1, "%s %s.", up ? "Raise" : "Lower", StatSheet::name(stat));
+    } else if (state == MS_LB_UP) {
+        const int keys = held_keys();
 
-    if (x < 145) // raise
-    {
-        if (state == MS_RB_UP) {
-            if (n < 5) {
-                xlog(1, "Raise %s.", attrib_name[n]);
-            } else if (n == 5) {
-                xlog(1, "Raise Hitpoints.");
-            } else if (n == 6) {
-                xlog(1, "Raise Endurance.");
-            } else if (n == 7) {
-                xlog(1, "Raise Mana.");
+        for (int n = keys & HELD_CTRL ? 90 : keys & HELD_SHIFT ? 10 : 1; n > 0; n--) {
+            if (up) {
+                client().stats.raise(stat);
             } else {
-                xlog(1, "Raise %s.", sorted_skill(n - 8 + client().screen.skill_pos).name);
+                client().stats.lower(stat);
             }
-            return 1;
-        }
-        if (state != MS_LB_UP) {
-            return 1;
-        }
-
-        if (n < 5) {
-            if (attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]) >
-                client().world.pl.points - client().screen.stat_points_used) {
-                return 1;
-            }
-            client().screen.stat_points_used +=
-                    attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]);
-            client().screen.stat_raised[n]++;
-            return 1;
-        } else if (n == 5) {
-            if (hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[n]) >
-                client().world.pl.points - client().screen.stat_points_used) {
-                return 1;
-            }
-            client().screen.stat_points_used +=
-                    hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[n]);
-            client().screen.stat_raised[n]++;
-            return 1;
-        } else if (n == 6) {
-            if (end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[n]) >
-                client().world.pl.points - client().screen.stat_points_used) {
-                return 1;
-            }
-            client().screen.stat_points_used +=
-                    end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[n]);
-            client().screen.stat_raised[n]++;
-            return 1;
-        } else if (n == 7) {
-            if (mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[n]) >
-                client().world.pl.points - client().screen.stat_points_used) {
-                return 1;
-            }
-            client().screen.stat_points_used +=
-                    mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[n]);
-            client().screen.stat_raised[n]++;
-            return 1;
-        } else {
-            m = sorted_skill(n - 8 + client().screen.skill_pos).nr;
-            if (skill_needed(m, client().world.pl.skill[m][ST_BARE] +
-                                        client().screen.stat_raised[n + client().screen.skill_pos]) >
-                client().world.pl.points - client().screen.stat_points_used) {
-                return 1;
-            }
-            client().screen.stat_points_used +=
-                    skill_needed(m, client().world.pl.skill[m][ST_BARE] +
-                                            client().screen.stat_raised[n + client().screen.skill_pos]);
-            client().screen.stat_raised[n + client().screen.skill_pos]++;
-            return 1;
-        }
-    } else // lower
-    {
-        if (state == MS_RB_UP) {
-            if (n < 5) {
-                xlog(1, "Lower %s.", attrib_name[n]);
-            } else if (n == 5) {
-                xlog(1, "Lower Hitpoints.");
-            } else if (n == 6) {
-                xlog(1, "Lower Endurance.");
-            } else if (n == 7) {
-                xlog(1, "Lower Mana.");
-            } else {
-                xlog(1, "Lower %s.", sorted_skill(n - 8 + client().screen.skill_pos).name);
-            }
-            return 1;
-        }
-        if (state != MS_LB_UP) {
-            return 1;
-        }
-
-        if (n < 5) {
-            if (!client().screen.stat_raised[n]) {
-                return 1;
-            }
-            client().screen.stat_raised[n]--;
-            client().screen.stat_points_used -=
-                    attrib_needed(n, client().world.pl.attrib[n][ST_BARE] + client().screen.stat_raised[n]);
-            return 1;
-        } else if (n == 5) {
-            if (!client().screen.stat_raised[n]) {
-                return 1;
-            }
-            client().screen.stat_raised[n]--;
-            client().screen.stat_points_used -=
-                    hp_needed(client().world.pl.hp[ST_BARE] + client().screen.stat_raised[n]);
-            return 1;
-        } else if (n == 6) {
-            if (!client().screen.stat_raised[n]) {
-                return 1;
-            }
-            client().screen.stat_raised[n]--;
-            client().screen.stat_points_used -=
-                    end_needed(client().world.pl.end[ST_BARE] + client().screen.stat_raised[n]);
-            return 1;
-        } else if (n == 7) {
-            if (!client().screen.stat_raised[n]) {
-                return 1;
-            }
-            client().screen.stat_raised[n]--;
-            client().screen.stat_points_used -=
-                    mana_needed(client().world.pl.mana[ST_BARE] + client().screen.stat_raised[n]);
-            return 1;
-        } else {
-            if (!client().screen.stat_raised[n + client().screen.skill_pos]) {
-                return 1;
-            }
-            m = sorted_skill(n - 8 + client().screen.skill_pos).nr;
-            client().screen.stat_raised[n + client().screen.skill_pos]--;
-            client().screen.stat_points_used -=
-                    skill_needed(m, client().world.pl.skill[m][ST_BARE] +
-                                            client().screen.stat_raised[n + client().screen.skill_pos]);
-            return 1;
         }
     }
+    return 1;
 }
 
-int mouse_statbox(int x, int y, int state)
+/* the skills' names: a click uses one, a right click explains it and picks it for a user button */
+static int mouse_skill(int x, int y, int state)
 {
-    int n, m, keys, ret;
-
-    keys = 0;
-    if (app().platform->key_down(VK_SHIFT)) {
-        keys |= 1;
-    }
-    if (app().platform->key_down(VK_CONTROL)) {
-        keys |= 2;
-    }
-
-    if (state == MS_LB_UP) {
-        if (keys & 2) {
-            m = 90;
-        } else if (keys & 1) {
-            m = 10;
-        } else {
-            m = 1;
-        }
-    } else {
-        m = 1;
-    }
-
-    for (n = 0; n < m; n++) {
-        ret = _mouse_statbox(x, y, state);
-    }
-
-    return ret;
-}
-
-int mouse_statbox2(int x, int y, int state)
-{
-    int n;
-
-    x -= client().layout.panels[UI_STATS].x;
-    y -= client().layout.panels[UI_STATS].y;
-
-    if (x < 2) {
+    if (x < 2 || x > 108 || y < 114 || y > ui_row_top(8 + client().layout.skill_rows) - 3) {
         return 0;
     }
-    if (x > 108) {
-        return 0;
-    }
-    if (y < 114) {
-        return 0;
-    }
-    if (y > ui_row_top(8 + client().layout.skill_rows) - 3) {
-        return 0;
-    }
+    const int row = ui_row_at(y) - 8;
 
-    n = ui_row_at(y) - 8;
-    if (n < 0) {
+    if (row < 0) {
         return 0;
     }
+    const SkillRow &skill = client().stats.skill(row + (int)client().screen.skill_pos);
 
     client().input.hightlight = HL_STATBOX2;
-    client().input.hightlight_sub = n;
-
-    if (state == MS_RB_UP) {
-        if (client().world.pl.skill[sorted_skill(n + client().screen.skill_pos).nr][ST_BARE]) {
-            xlog(1, "%s", sorted_skill(n + client().screen.skill_pos).desc);
-            client().input.last_skill = n + client().screen.skill_pos;
-        }
-    } else if (state == MS_LB_UP) {
-        client().commands.skill(sorted_skill(n + client().screen.skill_pos).nr, client().input.selected_char);
+    client().input.hightlight_sub = row;
+    if (state == MS_LB_UP) {
+        client().commands.skill(skill.nr, client().input.selected_char);
+    } else if (state == MS_RB_UP && client().world.pl.skill[skill.nr][ST_BARE]) {
+        xlog(1, "%s", skill.desc);
+        client().input.last_skill = skill.nr;
     }
     return 1;
 }
 
 int mouse_stats(int x, int y, int state)
 {
+    const ui_rect &p = client().layout.panels[UI_STATS];
+
     if (mouse_skill_arrows(x, y, state)) {
         return 1;
     }
-    if (mouse_statbox(x, y, state)) {
-        return 1;
-    }
-    return mouse_statbox2(x, y, state);
+    x -= p.x;
+    y -= p.y;
+    return mouse_update(x, y, state) || mouse_raise(x, y, state) || mouse_skill(x, y, state);
 }

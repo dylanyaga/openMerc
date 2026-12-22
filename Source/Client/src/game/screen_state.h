@@ -25,14 +25,10 @@
 #include "game/draw_list.h"
 
 struct ScreenState {
-    unsigned int inv_pos = 0;       /* the backpack's scroll position */
-    unsigned int skill_pos = 0;     /* the skill list's scroll position */
-    int skill_order[MAXSKILL] = {}; /* skill_order[pos]: the skill shown at place pos (sort_skills) */
+    unsigned int inv_pos = 0;   /* the backpack's scroll position */
+    unsigned int skill_pos = 0; /* the skill list's scroll position */
 
-    int stat_raised[108] = {}; /* points being raised per row, not yet sent */
-    int stat_points_used = 0;
-    unsigned char inv_block[MAXWORN] = {}; /* worn slots blocked by a two-handed weapon */
-    int noshop = 0;                        /* the shop window was closed by the player */
+    int noshop = 0; /* the shop window was closed by the player */
 
     unsigned int look_timer = 0; /* frames left to show the look */
 

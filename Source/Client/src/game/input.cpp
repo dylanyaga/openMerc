@@ -27,6 +27,14 @@
 #include "game/panel_draw.h"
 #include "game/windows.h"
 
+int held_keys(void)
+{
+    Platform &os = *app().platform;
+
+    return (os.key_down(VK_SHIFT) ? HELD_SHIFT : 0) | (os.key_down(VK_CONTROL) ? HELD_CTRL : 0) |
+           (os.key_down(VK_MENU) ? HELD_ALT : 0);
+}
+
 void mouse(int x, int y, int state)
 {
     if (!app().init_done) {

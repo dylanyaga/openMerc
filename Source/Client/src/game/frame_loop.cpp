@@ -23,7 +23,6 @@
 
 void FrameLoop::start(void)
 {
-    reset_skill_order();
     app().init_done = 1;
     t = app().platform->ticks_ms();
 }

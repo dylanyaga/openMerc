@@ -56,6 +56,11 @@ struct RecRenderer : NullRenderer {
     {
         texts.push_back(std::to_string(x) + "," + std::to_string(y) + "," + std::to_string(font) + " " + text);
     }
+    std::vector<std::string> glyphs; /* put_char: "x,y c" */
+    void put_char(int x, int y, char, int c) override
+    {
+        glyphs.push_back(std::to_string(x) + "," + std::to_string(y) + " " + (char)c);
+    }
     void fillrect(int x, int y, int w, int h, color_t col) override
     {
         fills.push_back({x, y, w, h, (int)col});

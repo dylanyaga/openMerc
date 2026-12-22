@@ -5,7 +5,7 @@ src/app/main.cpp draws 8
 src/app/setup_screen.cpp draws 24
 src/game/autowalk_view.cpp draws 1
 src/game/buttons_view.cpp draws 2
-src/game/character_view.cpp draws 29
+src/game/character_view.cpp draws 6
 src/game/engine.cpp draws 5
 src/game/info_view.cpp draws 4
 src/game/inventory_view.cpp draws 3
@@ -17,7 +17,7 @@ src/game/minimap_view.cpp draws 1
 src/game/purse_view.cpp draws 15
 src/game/shop_view.cpp draws 5
 src/game/spells_view.cpp draws 3
-src/game/stats_view.cpp draws 16
+src/game/stats_view.cpp draws 9
 src/game/vitals_view.cpp draws 3
 src/game/windows_view.cpp draws 2
 src/net/connection.cpp draws 1

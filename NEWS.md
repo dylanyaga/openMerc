@@ -9,6 +9,11 @@
   It had done so after every login since the original client.
 * In the chat line the Delete key at the end of the text no longer eats the last letter, and the Right arrow
   stops there.
+* Points you are putting into a skill stay with that skill when you learn another one before pressing
+  Update. They used to stay in the row, and so went to whatever skill had moved into it. A skill picked for a
+  hotkey is kept the same way.
+* When you look at somebody, his rings are shown whatever else he wears. They were only there for those who
+  also wore leggings and boots.
 * Joe's victim now also answers "What bronze armor?" and "Tell me about the bronze armor?". The same missing
   comma as in the "why" question had kept those two locked away.
 * The riddler who asks what goes up and down but never moves now also takes "stairs" for an answer, not only

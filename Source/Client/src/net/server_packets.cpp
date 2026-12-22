@@ -267,7 +267,7 @@ void on_stats(const merc_Stats &stats)
         }
     }
     if (kind == merc_Stats_Kind_SKILL) {
-        sort_skills();
+        client().stats.sort();
     }
 }
 

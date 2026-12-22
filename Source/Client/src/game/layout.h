@@ -218,7 +218,8 @@ void ui_draw_box(int x, int y, int w, int h);      /* stone with a gold border, 
 void ui_draw_navy_box(int x, int y, int w, int h); /* the same on the navy stone (the item tooltip) */
 void ui_fit_skills(int learned, int spells);
 void ui_draw_scrollbar(int x, int y, int w, int h, int button_h, bool framed); /* the stats' and the chat's */
-int ui_worn_slot(int x, int y, int *tx, int *ty); /* the equipment slot at x/y (column, row), 0 = none */
+struct ui_rect ui_equip_rect(int n); /* where the item in place n of the equipment is drawn (game/equipment.h) */
+int ui_equip_place(int x, int y);    /* the place under the point, -1 for none */
 void ui_title(int x, int y, int w, const char *text);
 /* a section's title bar */
 

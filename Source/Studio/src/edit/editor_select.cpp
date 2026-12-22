@@ -182,7 +182,7 @@ int Editor::edit_flags(const Selection &sel, uint32_t bits, FlagAction action)
 {
     int n = 0;
 
-    current = Step();
+    begin_step();
     for (int i : sel.tiles) {
         Tile t = map.tiles[(size_t)i];
         const uint32_t before = t.flags;
@@ -206,7 +206,7 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
     if (!sprite_fits(layer, value)) {
         return 0;
     }
-    current = Step();
+    begin_step();
     for (int i : sel.tiles) {
         Tile t = map.tiles[(size_t)i];
 
@@ -237,7 +237,7 @@ int Editor::delete_selected_items(const Selection &sel)
 {
     int n = 0;
 
-    current = Step();
+    begin_step();
     for (int i : sel.items) {
         if (i < (int)map.items.size() && !map.items[(size_t)i].deleted) {
             PlacedItem gone = map.items[(size_t)i];
@@ -255,7 +255,7 @@ int Editor::take_off_selected_npcs(const Selection &sel)
 {
     int n = 0;
 
-    current = Step();
+    begin_step();
     for (int i : sel.npcs) {
         if (i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map()) {
             Npc off = map.npcs[(size_t)i];

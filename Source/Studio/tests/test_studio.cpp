@@ -450,6 +450,39 @@ TEST_CASE("editing: a pencil stroke is one undo step and undo and redo restore t
     CHECK(map.at(12, 10).sprite == 77);
 }
 
+TEST_CASE("editing: undo, redo or another edit in the middle of a stroke ends it first, and all can be taken back")
+{
+    MapData map;
+    map.tiles.assign((size_t)MAP_SIZE * MAP_SIZE, Tile());
+    Editor ed(map);
+    auto paint = [&](int zone, int x) {
+        ed.brush.zone = zone;
+        ed.begin_stroke();
+        ed.stroke_to(x, 5);
+    };
+
+    ed.brush.layer = Layer::Zone;
+    paint(1, 5);
+    ed.end_stroke();
+    paint(2, 5);
+    ed.undo(); /* Ctrl+Z with the button held: what the stroke painted goes */
+    CHECK(!ed.stroking());
+    CHECK(map.at(5, 5).zone == 1);
+    ed.stroke_to(6, 5); /* the mouse still moves */
+    CHECK(map.at(6, 5).zone == 0);
+
+    paint(3, 7);
+    ed.paint_rect(8, 5, 9, 5); /* another edit */
+    CHECK(map.at(9, 5).zone == 3);
+    ed.undo();
+    CHECK(map.at(9, 5).zone == 0);
+    CHECK(map.at(7, 5).zone == 3);
+    while (ed.undo()) {
+    }
+    CHECK(map.at(5, 5).zone == 0);
+    CHECK(map.at(7, 5).zone == 0);
+}
+
 TEST_CASE("editing: a new change drops the redo steps")
 {
     MapData map;

@@ -130,11 +130,19 @@ void Editor::commit()
     current = Step();
 }
 
+/* an edit in the middle of a stroke (a key pressed with the mouse button held) ends the stroke: each is a step of its
+   own, in the order they were made */
+void Editor::begin_step()
+{
+    end_stroke();
+    current = Step();
+}
+
 void Editor::begin_stroke()
 {
+    begin_step();
     in_stroke = true;
     last_x = last_y = -1;
-    current = Step();
 }
 
 void Editor::stroke_to(int x, int y)
@@ -159,9 +167,9 @@ void Editor::stroke_to(int x, int y)
 void Editor::end_stroke()
 {
     if (in_stroke) {
+        in_stroke = false;
         commit();
     }
-    in_stroke = false;
 }
 
 void Editor::cancel_stroke()
@@ -179,7 +187,7 @@ void Editor::cancel_stroke()
 
 void Editor::paint_rect(int x0, int y0, int x1, int y1)
 {
-    current = Step();
+    begin_step();
     for (int y = std::max(std::min(y0, y1), 0); y <= std::min(std::max(y0, y1), MAP_SIZE - 1); y++) {
         for (int x = std::max(std::min(x0, x1), 0); x <= std::min(std::max(x0, x1), MAP_SIZE - 1); x++) {
             paint_tile(x, y);
@@ -231,7 +239,7 @@ bool Editor::fill(int x, int y, std::string &err)
             }
         }
     }
-    current = Step();
+    begin_step();
     for (int i : region) {
         paint_tile(i % MAP_SIZE, i / MAP_SIZE);
     }
@@ -322,6 +330,7 @@ void Editor::change_template(int index, ItemTemplate after)
 
 bool Editor::undo()
 {
+    end_stroke();
     if (undo_stack.empty()) {
         return false;
     }
@@ -357,6 +366,7 @@ bool Editor::undo()
 
 bool Editor::redo()
 {
+    end_stroke();
     if (redo_stack.empty()) {
         return false;
     }
@@ -481,7 +491,7 @@ bool Editor::edit_recipes(const Recipes &after, std::string &err)
     if (same_recipes(after, map.recipes)) {
         return true;
     }
-    current = Step();
+    begin_step();
     current.recipes_touched = true;
     current.recipes_before = map.recipes;
     current.recipes_after = after;
@@ -560,7 +570,7 @@ bool Editor::edit_zone(int id, const Zone &after, std::string &err)
     if (old != map.zones.end() && old->second == again) {
         return true;
     }
-    current = Step();
+    begin_step();
     current.zones_touched = true;
     current.zones_before = map.zones;
     map.zones[id] = again;
@@ -583,7 +593,7 @@ bool Editor::delete_zone(int id, std::string &err)
         err = "zone " + std::to_string(id) + " is still painted on " + std::to_string(used) + " tiles";
         return false;
     }
-    current = Step();
+    begin_step();
     current.zones_touched = true;
     current.zones_before = map.zones;
     map.zones.erase(id);
@@ -604,7 +614,7 @@ int Editor::next_zone() const
 
 void Editor::set_areas(std::vector<Area> after)
 {
-    current = Step();
+    begin_step();
     current.areas_touched = true;
     current.areas_before = map.areas;
     current.areas_after = after;
@@ -726,7 +736,7 @@ bool Editor::move_npc(int index, int x, int y, std::string &err)
         return false;
     }
     place_npc(n, x, y);
-    current = Step();
+    begin_step();
     change_npc(index, n);
     commit();
     return true;
@@ -749,7 +759,7 @@ bool Editor::replace_npc(int index, const TomlTable &fields, std::string &err)
     if (record_text(now_rec) == record_text(new_rec)) {
         return true;
     }
-    current = Step();
+    begin_step();
     change_npc(index, n);
     commit();
     return true;
@@ -775,7 +785,7 @@ bool Editor::set_npc_fields(const std::vector<int> &npcs, const TomlTable &set, 
         }
         made.emplace_back(index, std::move(n));
     }
-    current = Step();
+    begin_step();
     for (auto &m : made) {
         change_npc(m.first, m.second);
     }
@@ -817,7 +827,7 @@ int Editor::add_npc(int source, int x, int y, std::string &err)
         err = "no such template";
         return -1;
     }
-    current = Step();
+    begin_step();
     const int made = new_npc(map.npcs[(size_t)source], x, y, err);
 
     commit();
@@ -849,7 +859,7 @@ int Editor::add_char_template(const TomlTable &fields, std::string &err)
 
     placeholder.number = n.number;
     placeholder.deleted = true;
-    current = Step();
+    begin_step();
     map.npcs.push_back(placeholder);
     change_npc((int)map.npcs.size() - 1, n);
     commit();
@@ -944,7 +954,7 @@ bool Editor::move_item(int index, int x, int y, std::string &err)
         set_destination(it.table, x, y, leads.x, leads.y);
     }
     it.sync();
-    current = Step();
+    begin_step();
     change_item(index, it);
     commit();
     return true;
@@ -958,7 +968,7 @@ bool Editor::delete_item(int index)
         return false;
     }
     it.deleted = true;
-    current = Step();
+    begin_step();
     change_item(index, it);
     commit();
     return true;
@@ -983,7 +993,7 @@ int Editor::duplicate_item(int index, std::string &err)
     it.sync();
     it.file.clear();
     it.deleted = false;
-    current = Step();
+    begin_step();
     const int made = new_item(it);
 
     commit();
@@ -1075,7 +1085,7 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
 
     tile.fsprite = (uint16_t)table_first(t.table, "sprite");
     tile.flags |= (flags & IF_MOVEBLOCK ? 1u << 0 : 0u) | (flags & IF_SIGHTBLOCK ? 1u << 1 : 0u);
-    current = Step();
+    begin_step();
     change(x, y, tile);
     commit();
     return true;
@@ -1083,7 +1093,7 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
 
 int Editor::add_item(int tmpl, int x, int y, std::string &err)
 {
-    current = Step();
+    begin_step();
     const int made = add_item_in_step(tmpl, x, y, err, nullptr);
 
     commit();
@@ -1164,7 +1174,7 @@ int Editor::add_portal(int ta, int ax, int ay, int tb, int bx, int by, std::stri
         err = "that tile is not on the map";
         return -1;
     }
-    current = Step();
+    begin_step();
     const int first = add_item_in_step(ta, ax, ay, err, [&](TomlTable &t) { set_destination(t, ax, ay, lx, ly); });
 
     if (first >= 0 && two_way &&
@@ -1180,7 +1190,7 @@ int Editor::add_portal(int ta, int ax, int ay, int tb, int bx, int by, std::stri
 
 int Editor::add_item_template(const TomlTable &fields, std::string &err)
 {
-    current = Step();
+    begin_step();
     const int made = add_item_template_in_step(fields, err);
 
     commit();
@@ -1235,7 +1245,7 @@ bool Editor::replace_item_template(int index, const TomlTable &fields, std::stri
     if (record_text(now_rec) == record_text(new_rec)) {
         return true;
     }
-    current = Step();
+    begin_step();
     change_template(index, t);
     commit();
     return true;
@@ -1266,7 +1276,7 @@ bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
     if (record_text(now_rec) == record_text(new_rec)) { /* nothing but zero fields differ */
         return true;
     }
-    current = Step();
+    begin_step();
     change_item(index, it);
     commit();
     return true;
@@ -1276,7 +1286,7 @@ int Editor::set_item_slots(const std::set<int> &items, size_t slot, int64_t valu
 {
     int n = 0;
 
-    current = Step();
+    begin_step();
     for (int i : items) {
         if (i < 0 || i >= (int)map.items.size() || map.items[(size_t)i].deleted ||
             item_slot(map.items[(size_t)i].table, slot) == value) {

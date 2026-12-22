@@ -70,7 +70,7 @@ int Editor::add_pole(int x, int y, int64_t exp, std::string &err)
     set_pole_bit(fields, bit);
     set_item_slot(fields, POLE_EXP, exp);
     table_set(fields, "name", string_value(pole_name(bit)));
-    current = Step();
+    begin_step();
     const int tmpl = add_item_template_in_step(fields, err);
     const int made = tmpl < 0 ? -1 : add_item_in_step(tmpl, x, y, err, nullptr);
 
@@ -127,7 +127,7 @@ int Editor::add_shrine(Facing facing, int x, int y, const std::string &name, std
 
     set_shrine_bit(fields, bit);
     table_set(fields, "name", string_value(name));
-    current = Step();
+    begin_step();
     build_room_in_step(stamp, x, y);
     const int tmpl = add_item_template_in_step(fields, err);
     int shrine = -1;
@@ -180,7 +180,7 @@ bool Editor::give_free_bit(int item, std::string &err)
     } else {
         set_shrine_bit(it.table, bit);
     }
-    current = Step();
+    begin_step();
     const int tmpl = add_item_template_in_step(it.table, err); /* the template drops x, y and temp */
 
     if (tmpl < 0) {
@@ -237,7 +237,7 @@ bool Editor::rebuild_shrine_room(int item, Facing facing, std::string &err)
             }
         }
     }
-    current = Step();
+    begin_step();
     for (int i : old) {
         PlacedItem gone = map.items[(size_t)i];
 

@@ -411,6 +411,7 @@ class Editor {
     void change(int x, int y, Tile t);
     void apply_brush(int x, int y); /* the square around (x, y) */
     void paint_tile(int x, int y);  /* one tile */
+    void begin_step();              /* `current` is empty: the changes that follow are one undo step, until commit() */
     void commit();
     void mark(int index);
     void set_item(int index, const PlacedItem &state); /* no history */

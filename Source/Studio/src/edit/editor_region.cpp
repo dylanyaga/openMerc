@@ -114,7 +114,7 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
 
 Clip Editor::cut(int x0, int y0, int x1, int y1, const SelectMask &mask)
 {
-    current = Step();
+    begin_step();
     Clip c = cut_in_step(x0, y0, x1, y1, mask);
 
     commit();
@@ -224,7 +224,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
 
 bool Editor::paste(const Clip &clip, int x, int y, std::string &err)
 {
-    current = Step();
+    begin_step();
     const bool ok = paste_in_step(clip, x, y, err);
 
     commit();
@@ -233,7 +233,7 @@ bool Editor::paste(const Clip &clip, int x, int y, std::string &err)
 
 bool Editor::move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err, const SelectMask &mask)
 {
-    current = Step();
+    begin_step();
     const Clip c = cut_in_step(x0, y0, x1, y1, mask);
     const bool ok = paste_in_step(c, x, y, err);
 
@@ -295,7 +295,7 @@ bool Editor::move_selection(const Selection &sel, int dx, int dy, std::string &e
             return false;
         }
     }
-    current = Step();
+    begin_step();
     std::vector<Clip> clips;
 
     clips.reserve(places.size());

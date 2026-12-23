@@ -647,7 +647,7 @@ bool Editor::number_npc(Npc &n, std::string &err) const
         top = std::max(top, o.number);
     }
     if (top + 1 > MAXTCHARS - 1) {
-        err = "no character template number is free";
+        err = "no number is free for a character";
         return false;
     }
     n.number = top + 1;
@@ -680,7 +680,7 @@ int Editor::new_npc(Npc n, int x, int y, std::string &err)
 int Editor::add_npc(int source, int x, int y, std::string &err, const TomlTable &own)
 {
     if (source < 0 || source >= (int)map.npcs.size() || map.npcs[(size_t)source].deleted) {
-        err = "no such template";
+        err = "no such kind";
         return -1;
     }
     Npc n = map.npcs[(size_t)source];
@@ -947,7 +947,7 @@ int Editor::add_item(int tmpl, int x, int y, std::string &err, const TomlTable &
 int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std::function<void(TomlTable &)> &adjust)
 {
     if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
-        err = "no such template";
+        err = "no such kind";
         return -1;
     }
     const int number = next_item_number();
@@ -1001,7 +1001,7 @@ int Editor::add_item_template_in_step(const TomlTable &fields, std::string &err)
         top = std::max(top, t.number);
     }
     if (top + 1 >= MAXTITEM) {
-        err = "no template number is free";
+        err = "no number is free for a kind";
         return -1;
     }
     ItemTemplate t;
@@ -1020,7 +1020,7 @@ bool Editor::replace_item_template(int index, const TomlTable &fields, std::stri
     ItemTemplate t = map.item_templates[(size_t)index];
 
     if (t.deleted) {
-        err = "the template was removed";
+        err = "the kind was removed";
         return false;
     }
     if (table_int(fields, "used") == 0) {

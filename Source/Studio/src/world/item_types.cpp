@@ -257,7 +257,7 @@ std::vector<std::string> plain_problems(const MapData &map, const ItemType &type
         const int v = (int)item_slot(fields, (size_t)s.slot);
 
         if (s.kind == TypeSlotKind::DoorKey && v > 0 && v < DOOR_KEY_SPECIAL && !item_template_of(map, v)) {
-            out.push_back("the key, " + std::to_string(v) + ", is not an item template");
+            out.push_back("the key, " + std::to_string(v) + ", is not a kind of item");
         }
     }
     add_look_problems(fields, out);

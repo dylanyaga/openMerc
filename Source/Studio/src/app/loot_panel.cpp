@@ -28,7 +28,7 @@ std::string name_of(const MapData &map, int number)
 {
     const ItemTemplate *t = item_template_of(map, number);
 
-    return t ? t->name : "no template " + std::to_string(number);
+    return t ? t->name : "no item " + std::to_string(number);
 }
 
 /* what an item giver gives, in a few words */

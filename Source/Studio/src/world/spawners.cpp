@@ -171,7 +171,7 @@ std::vector<std::string> spawner_problems(const MapData &map, const TomlTable &i
         const SpawnSlot &s = k->slots[i];
 
         if (s.kind == SlotKind::CharTemplate && !char_template(map, (int)item_slot(item, (size_t)s.slot))) {
-            out.push_back("no character template " + std::to_string(item_slot(item, (size_t)s.slot)));
+            out.push_back("no character " + std::to_string(item_slot(item, (size_t)s.slot)));
         }
         if (s.kind == SlotKind::ItemTemplate && item_slot(item, (size_t)s.slot)) {
             bool found = false;
@@ -180,13 +180,13 @@ std::vector<std::string> spawner_problems(const MapData &map, const TomlTable &i
                 found |= !t.deleted && t.number == item_slot(item, (size_t)s.slot);
             }
             if (!found) {
-                out.push_back("no item template " + std::to_string(item_slot(item, (size_t)s.slot)));
+                out.push_back("no item " + std::to_string(item_slot(item, (size_t)s.slot)));
             }
         }
     }
     for (int nr : chosen_templates(item)) {
         if (!char_template(map, nr)) {
-            out.push_back("no character template " + std::to_string(nr));
+            out.push_back("no character " + std::to_string(nr));
         }
     }
     if (k->driver == IDR_SKULL) {

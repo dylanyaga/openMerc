@@ -155,7 +155,7 @@ void portal_wizard(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals
     }
     /* choosing a recipe on the first step may have changed the ends */
     if (w.a.tmpl < 0 || (PORTAL_RECIPES[w.recipe].driver_b && w.b.tmpl < 0)) {
-        why = "there is no portal template to start from";
+        why = "there is no kind of portal to start from";
     } else if (end && end->new_look && !end->draft.name[0]) {
         why = "it needs a name";
     }

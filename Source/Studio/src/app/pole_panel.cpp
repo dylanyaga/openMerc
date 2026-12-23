@@ -141,7 +141,7 @@ ItemPanelResult pole_form(Editor &ed, MapData &map, SpriteStore &store, ItemUi &
         if (problem != PoleProblem::NoExp) {
             form.free_bit(next_free_pole_bit(map), "all 128 bits are in use",
                           "players who used it before will find it new again",
-                          "Makes a template of its own with the bit. A character that already used the pole keeps the "
+                          "Makes a kind of its own with the bit. A character that already used the pole keeps the "
                           "old bit, so it counts as new for them.");
         }
     }

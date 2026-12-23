@@ -161,7 +161,7 @@ std::vector<std::string> loot_problems(const MapData &map, const TomlTable &item
     }
     auto check = [&](int n, const char *what) {
         if (n > 0 && !item_template_of(map, n)) {
-            out.push_back(std::string(what) + " " + std::to_string(n) + " is not an item template");
+            out.push_back(std::string(what) + " " + std::to_string(n) + " is not a kind of item");
         }
     };
     switch (k->mode) {

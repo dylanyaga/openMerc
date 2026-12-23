@@ -51,7 +51,7 @@ std::string label_of(const RecipeUi &ui, int number, const char *zero)
     auto f = ui.at.find(number);
 
     return std::to_string(number) + "  " +
-           (f == ui.at.end() ? std::string("(no such template)") : ui.templates[f->second].name);
+           (f == ui.at.end() ? std::string("(no such item)") : ui.templates[f->second].name);
 }
 
 /* a button naming an item template; a click opens a list with a filter. True when another was chosen. */
@@ -166,8 +166,8 @@ void recipe_help(const MapData &map, const RecipeUi &ui)
                 "is told. Edits are saved with Ctrl+S into content/recipes; load them with merc-server "
                 "load-content while the server is stopped.");
     } else {
-        ImGui::TextWrapped("The items a soulstone can put its power into (weapons and armour). Add an item "
-                           "template, or remove one.");
+        ImGui::TextWrapped("The items a soulstone can put its power into (weapons and armour). Add an item, "
+                           "or remove one.");
     }
     ImGui::PopStyleColor();
 }
@@ -213,7 +213,7 @@ std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui)
             commit = true;
         }
         ImGui::SameLine();
-        ImGui::TextDisabled("add an item template");
+        ImGui::TextDisabled("add an item");
     } else {
         RecipeBook &b = *books[(size_t)ui.book].book;
 

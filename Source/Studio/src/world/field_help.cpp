@@ -36,7 +36,7 @@ const Table &item_help()
             {"placement", {"Worn on", "The place on the body it is worn on (head, body, feet, ...)."}},
             {"temp",
              {"Kind",
-              "What it is: the item template it is placed from. It follows its kind in everything but the values "
+              "What it is: the kind of item it is placed from. It follows its kind in everything but the values "
               "that are its own."}},
             {"damage_state",
              {"Damage level", "How damaged it looks. The game raises it as the item wears; 0 = undamaged."}},
@@ -120,7 +120,7 @@ const Table &character_help()
             {"alignment",
              {"Alignment", "Good or evil, from -10000 (evil) to 10000 (good). Guards use it to decide "
                            "whom to defend."}},
-            {"temp", {"Made from template", "The character template this one was made from."}},
+            {"temp", {"Kind", "The kind it is of. It follows its kind in everything but the values of its own."}},
             {"group",
              {"Group", "The group number other characters name in their attack and help lists. Members of one group "
                        "do not attack each other."}},
@@ -183,8 +183,8 @@ const Table &character_help()
             {"gethit_bonus", {"Extra damage to attackers", "More damage dealt to attackers, from its race."}},
             {"light_bonus", {"Glows", "Light it gives off all the time."}},
             {"gold", {"Gold", "The gold it carries (in coins, 100 = 1 gold piece)."}},
-            {"item", {"Carried items", "Item templates in its backpack; they are made when it is created."}},
-            {"worn", {"Worn items", "Item templates it wears or wields, one per place on the body."}},
+            {"item", {"Carried items", "What is in its backpack; they are made when it is created."}},
+            {"worn", {"Worn items", "What it wears or wields, one per place on the body."}},
             {"spell", {"Active spells", "Spells on it right now. The game fills it."}},
             {"citem", {"Item on the cursor", "The item it holds with the mouse."}},
             {"depot", {"Depot", "Items kept in its depot (the bank's vault)."}},
@@ -195,10 +195,10 @@ const Table &character_help()
                             "on."}},
             {"following", {"Following", "The number of the character it follows."}},
             {"follow_suspend", {"Follow pause", "How long it stops following, in ticks."}},
-            {"npc_sale", {"Sells", "Item templates it offers for sale."}},
+            {"npc_sale", {"Sells", "What it offers for sale."}},
             {"npc_garbage", {"Tidies up", "If set, it picks up litter on the ground and gets rid of it."}},
-            {"npc_want_item", {"Wants this item", "The item template it accepts when given."}},
-            {"npc_give_item", {"Gives this item", "The item template it hands over in return for what it wants."}},
+            {"npc_want_item", {"Wants this item", "The item it accepts when given."}},
+            {"npc_give_item", {"Gives this item", "The item it hands over in return for what it wants."}},
             {"npc_teach_skill", {"Teaches", "The skill it teaches the player who gives it what it wants."}},
             {"npc_teach_exp", {"Teaching reward", "The experience it pays for that."}},
             {"npc_talkative", {"Talks", "0 = silent. Otherwise it answers players who speak to it."}},
@@ -251,8 +251,8 @@ const Table &character_help()
              {"Calls for help", "The code it shouts when it is hurt, so others that answer it come "
                                 "running."}},
             {"npc_protect_template",
-             {"Protects this template", "Defends every character made from this template "
-                                        "against attackers."}},
+             {"Protects this one", "Defends this NPC against attackers, or everyone that is called up of "
+                                   "this kind."}},
             {"npc_fight_mode",
              {"Joins fights", "0 = stays out of fights it sees; above 0 = steps in against "
                               "attackers of lower alignment."}},

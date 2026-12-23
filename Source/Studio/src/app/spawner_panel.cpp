@@ -173,11 +173,11 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
                 int members = 0;
 
                 for (const Npc &n : map.npcs) {
-                    members += !n.deleted && template_group(n) == v && v != 0;
+                    members += !n.deleted && !n.kind() && template_group(n) == v && v != 0;
                 }
                 char hint[96];
 
-                snprintf(hint, sizeof(hint), "%d character templates are in group %d", members, v);
+                snprintf(hint, sizeof(hint), "%d kinds are in group %d", members, v);
                 cell_hint(hint);
             }
             if (s.kind == SlotKind::Seconds) {

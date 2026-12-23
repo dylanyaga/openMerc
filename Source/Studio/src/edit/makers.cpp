@@ -52,7 +52,7 @@ int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err)
     const int bit = next_free_pole_bit(map);
 
     if (base < 0) {
-        err = "the content has no pole template to copy";
+        err = "the content has no pole to copy";
         return -1;
     }
     if (bit < 0) {
@@ -116,7 +116,7 @@ int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name,
     const int door = template_index(map, SHRINE_DOOR_TEMPLATE), candle = template_index(map, SHRINE_CANDLE_TEMPLATE);
 
     if (base < 0 || door < 0 || candle < 0) {
-        err = "the content has no shrine, door or candle template to copy";
+        err = "the content has no shrine, door or candle to copy";
         return -1;
     }
     const auto name_it = [&](TomlTable &shrine) {
@@ -196,7 +196,7 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
     std::vector<int> old; /* the doors and candles of the old room: replaced */
 
     if (door < 0 || candle < 0) {
-        err = "the content has no door or candle template to copy";
+        err = "the content has no door or candle to copy";
         return false;
     }
     for (const ShrineTile &t : stamp.tiles) {
@@ -255,13 +255,13 @@ int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::
 
     auto portal_template = [&](int t) {
         if (t < 0 || t >= (int)map.item_templates.size() || map.item_templates[(size_t)t].deleted) {
-            err = "no such template";
+            err = "no such kind";
             return false;
         }
         const TomlTable &tab = map.item_templates[(size_t)t].table;
 
         if (family_of(tab) != ItemFamily::Portal || !destination_of(tab, 0, 0).editable()) {
-            err = "that template is not a portal whose destination can be set";
+            err = "that kind is not a portal whose destination can be set";
             return false;
         }
         return true;

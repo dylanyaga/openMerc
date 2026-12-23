@@ -635,6 +635,23 @@ TEST_CASE("a companion's orders: attack goes for the nearest one of that name, l
     CHECK(t.npc->attack_cn == 0);
 }
 
+TEST_CASE("a companion's orders: it may be called by its name first, and the order may end in a mark")
+{
+    Companion t;
+    Character rat = make_npc({.name = "Rat", .x = ARENA_X + 4, .y = ARENA_Y});
+
+    t.speaker_is(Companion::master);
+    for (const char *order : {"attack Rat", "Bob attack Rat", "bob, attack rat!", "Bob! Attack Rat."}) {
+        INFO(order);
+        t.npc->attack_cn = 0;
+        CHECK(has(t.says(order), "Yes Ann, I will kill Rat!"));
+        CHECK(t.npc->attack_cn == rat.nr());
+    }
+    t.npc->attack_cn = 0;
+    CHECK(t.says("Bob attack").empty());
+    CHECK(t.npc->attack_cn == 0);
+}
+
 TEST_CASE("a companion's orders: the one it is sent against learns who is behind it")
 {
     Companion t;
@@ -664,8 +681,6 @@ TEST_CASE("a companion's orders: it attacks neither its master, nor itself, nor 
     CHECK(t.says("attack").empty());
     CHECK(t.says("attack nobody").empty());
     CHECK(t.says("attack " + std::string(200, 'x')).empty());
-    /* legacy: the first word is skipped, whatever it is, so its name in front spoils the order */
-    CHECK(t.says("Bob attack Dora").empty());
     CHECK(t.npc->attack_cn == 0);
 
     t.player->kindred |= KIN_PURPLE;
@@ -850,6 +865,23 @@ TEST_CASE("the Stronghold's guard: a healing potion for 6 points, a mana potion 
         REQUIRE(t.player->item[0] != 0);
         CHECK(std::string(Item(t.player->item[0])->name) == r.item);
         CHECK(Item(t.player->item[0])->carried == (unsigned)t.player.nr());
+    }
+}
+
+TEST_CASE("the Stronghold's guard: with a full backpack there is no potion, and the points are kept")
+{
+    Guard t;
+
+    for (int slot = 0; slot < MAXINV; slot++) {
+        carry_item(t.player, Carried::pack, slot, {.name = "stone"});
+    }
+    t.has_points(20);
+    CHECK(has(t.says("buy mana"), "But your backpack is full, Ann!"));
+    CHECK(t.player->player.bs_points == 0);
+    for (Item it : Item::all()) {
+        const bool sold = it->used != USE_EMPTY && std::string(it->name) != "stone";
+
+        CHECK_FALSE(sold);
     }
 }
 

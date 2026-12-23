@@ -1421,24 +1421,40 @@ void Conversation::answer_move(Npc npc, Character speaker, const char *text, int
     }
 }
 
+/* the name after the order: "attack Rat", "Bob, attack Rat!" */
+static std::string whom_to_attack(Npc npc, const char *text)
+{
+    const auto letter = [](char c) {
+        return isalpha((unsigned char)c) != 0;
+    };
+    std::string rest = text, word;
+
+    do { /* its own name, then the word that is the order */
+        size_t end = 0;
+
+        while (end < rest.size() && letter(rest[end])) {
+            end++;
+        }
+        word = rest.substr(0, end);
+        while (end < rest.size() && !letter(rest[end])) {
+            end++;
+        }
+        rest.erase(0, end);
+    } while (!word.empty() && !strcasecmp(word.c_str(), npc->name));
+    while (!rest.empty() && !letter(rest.back())) {
+        rest.pop_back();
+    }
+    return rest;
+}
+
 void Conversation::answer_attack(Npc npc, Character speaker, const char *text, int nr)
 {
-    int n, best = 9999, bestn = 0, dist, idx;
-    char name[50];
+    int best = 9999, bestn = 0, dist, idx;
 
     if (obey(npc, speaker)) {
-        while (isalpha(*text)) {
-            text++;
-        }
-        while (isspace(*text)) {
-            text++;
-        }
+        const std::string name = whom_to_attack(npc, text);
 
-        for (n = 0; n < 45 && *text; name[n++] = *text++) {
-            ;
-        }
-        name[n] = 0;
-        if (n < 1) {
+        if (name.empty()) {
             return;
         }
 
@@ -1449,7 +1465,7 @@ void Conversation::answer_attack(Npc npc, Character speaker, const char *text, i
             if (co.is_body()) {
                 continue;
             }
-            if (!strcasecmp(co->name, name)) {
+            if (!strcasecmp(co->name, name.c_str())) {
                 dist = abs(npc->x - co->x) + abs(npc->y - co->y);
                 if (dist < best) {
                     best = dist;
@@ -1616,9 +1632,13 @@ void StrongholdPotion::sell(Npc npc, Character speaker, int points) const
         return;
     }
 
-    speaker->player.bs_points += price;
     in = Item::create(potion).nr();
-    speaker.take(Item(in));
+    if (!speaker.take(Item(in))) {
+        Item(in)->used = USE_EMPTY;
+        npc.speak("But your backpack is full, %s!", speaker->name);
+        return;
+    }
+    speaker->player.bs_points += price;
 
     npc.speak("There you are, %s. A %s. Thank you for your help!", speaker->name, name);
     chlog(speaker.nr(), "bought %s from cityguard", name);

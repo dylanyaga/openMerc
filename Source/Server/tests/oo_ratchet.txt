@@ -47,7 +47,6 @@ src/game/session/build.cpp loops 2
 src/game/session/messages.cpp notify 5
 src/game/session/view_sync.cpp loops 3
 src/game/session/view_sync.cpp hand 2
-src/game/skills/skill_driver.cpp flags 1
 src/game/skills/skill_driver.cpp loops 2
 src/game/skills/spells.cpp loops 4
 src/game/world/map.h notify 1

@@ -32,6 +32,13 @@
 * The riddle that begins with "Tear one off and scratch my head" ends with its question, "What am I?". It had
   never been said.
 * Looking at a spot where nothing lies no longer puts an empty line into the chat.
+* A ghost companion also obeys when you call it by its name first: "Bob, attack Rat!".
+* The guard who gives potions for Stronghold points tells you when your backpack is full. The potion used to
+  be lost, and the points with it.
+* A player who dies while there is no room at his temple wakes in the Temple of Skua. On a death trap he
+  used to be put back and die over and over.
+* A spell cast on somebody who stands where magic does not work fails ("Magical interference"). It used to
+  wait there and work as soon as he stepped out.
 
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.

@@ -166,15 +166,7 @@ struct SmallWorld {
         define_char_template(RAT, {.name = "Rat", .alignment = -10});
         define_item_template(SWORD, {.name = "Sword", .value = 50});
         build();
-        {
-            Db db;
-            std::string msg;
-            WorldTables tables = world_tables();
-
-            REQUIRE(db.open("world.db", true));
-            REQUIRE(db_migrate(db, msg));
-            REQUIRE(world_db_save_all(db, tables, msg));
-        }
+        make_world_db();
         world.close();
         REQUIRE(dump() == 0);
     }

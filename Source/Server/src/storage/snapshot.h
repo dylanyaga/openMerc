@@ -61,8 +61,9 @@ class SnapshotWriter {
     void submit(std::vector<Change> &&batch);
     /* waits until everything queued has been written (or has failed) */
     void drain();
-    /* drain, one last try for failed changes, end the thread */
-    void stop();
+    /* drain, one last try for failed changes, end the thread; false: that
+       failed too, so changes are lost */
+    bool stop();
     Stats stats();
 
   private:
@@ -75,7 +76,7 @@ class SnapshotWriter {
     std::condition_variable work_, idle_;
     std::deque<std::vector<Change>> queue_;
     std::vector<Change> retry_;
-    bool stop_ = false, busy_ = false;
+    bool stop_ = false, busy_ = false, lost_ = false;
     Stats stats_;
 };
 

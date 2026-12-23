@@ -56,8 +56,10 @@ class NoStorage : public Storage {
     }
     void sync(bool) override
     {}
-    void close() override
-    {}
+    bool close() override
+    {
+        return true;
+    }
     void player_login(int) override
     {}
     void player_logout(int) override

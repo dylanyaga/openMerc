@@ -27,6 +27,7 @@
 #include <unistd.h>
 
 #include "storage/db/db.h"
+#include "storage/db/db_schema.h"
 #include "storage/db/world_db.h"
 #include "app/game.h"
 
@@ -221,6 +222,17 @@ std::string logged(const std::function<void()> &f)
     std::string err = capture_stderr(f);
     app().log.set_listener(nullptr);
     return lines + err;
+}
+
+void make_world_db(void)
+{
+    Db db;
+    std::string msg;
+    WorldTables tables = world_tables();
+
+    REQUIRE(db.open("world.db", true));
+    REQUIRE(db_migrate(db, msg));
+    REQUIRE(world_db_save_all(db, tables, msg));
 }
 
 int run_cli(const std::vector<std::string> &args, std::string *out, std::string *err)

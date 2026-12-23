@@ -28,7 +28,7 @@ void SnapshotWriter::start(Db *db)
 {
     stop();
     db_ = db;
-    stop_ = false;
+    stop_ = lost_ = false;
     thread_ = std::thread(&SnapshotWriter::run, this);
 }
 
@@ -55,10 +55,10 @@ void SnapshotWriter::drain()
     idle_.wait(lock, [this] { return (queue_.empty() && !busy_) || !thread_.joinable(); });
 }
 
-void SnapshotWriter::stop()
+bool SnapshotWriter::stop()
 {
     if (!thread_.joinable()) {
-        return;
+        return !lost_;
     }
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -67,6 +67,7 @@ void SnapshotWriter::stop()
     }
     work_.notify_one();
     thread_.join();
+    return !lost_;
 }
 
 SnapshotWriter::Stats SnapshotWriter::stats()
@@ -162,6 +163,7 @@ void SnapshotWriter::run()
                 xlog("ERROR: storage sqlite: a snapshot (%zu changes) could not be written: %s%s", retry_.size(),
                      db_->error().c_str(), last ? "; giving up (stopping)" : "; retried with the next one");
                 if (last) {
+                    lost_ = true;
                     retry_.clear();
                 }
             }

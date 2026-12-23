@@ -26,6 +26,7 @@
 #include "app/app.h"
 #include "storage/storage.h"
 #include "storage/db/db.h"
+#include "fixture.h"
 
 TEST_CASE("storage: sqlite is the only one; any other setting is refused")
 {
@@ -72,10 +73,10 @@ class RecordingStorage : public SqliteStorage {
         fprintf(f_, "sync %d\n", wait);
         SqliteStorage::sync(wait);
     }
-    void close() override
+    bool close() override
     {
         fprintf(f_, "close\n");
-        SqliteStorage::close();
+        return SqliteStorage::close();
     }
     void player_login(int cn) override
     {
@@ -261,4 +262,40 @@ TEST_CASE("storage: a session ends up in world.db, saved as snapshots")
     CHECK(db_int(a.path / "world.db", PLAYERS) == players + 1); /* the new one */
     CHECK(db_int(a.path / "world.db", "SELECT ticker FROM globals") >= ticker + 400);
     CHECK(db_int(a.path / "world.db", "SELECT flags FROM globals") % 64 < 32); /* GF_DIRTY cleared at the end */
+}
+
+TEST_CASE("storage: a last save that fails is reported, by close() and by the command that changed the world")
+{
+    BlankWorld w;
+    std::string log, err;
+
+    make_item({.name = "stone", .flags = IF_TAKE, .x = 100, .y = 100});
+    make_world_db();
+    game().world.close();
+    {
+        Db db;
+
+        REQUIRE(db.open("world.db", false));
+        /* world.db takes no more changes, as on a full disk */
+        for (const char *what :
+             {"INSERT ON items", "UPDATE ON items", "DELETE ON items", "INSERT ON globals", "UPDATE ON globals"}) {
+            std::string sql = "CREATE TRIGGER \"" + std::string(what) + "\" BEFORE " + what +
+                              " BEGIN SELECT RAISE(ABORT, 'disk full'); END";
+
+            REQUIRE(db.exec(sql.c_str()));
+        }
+    }
+
+    REQUIRE(storage().open());
+    CHECK(storage().close()); /* nothing changed: nothing to lose */
+
+    log = logged([] {
+        REQUIRE(storage().open());
+        globals()->ticker++;
+        CHECK_FALSE(storage().close());
+    });
+    CHECK(log.find("the last changes are NOT saved") != std::string::npos);
+    CHECK(log.find("the world saved") == std::string::npos);
+
+    CHECK(run_cli({"--data-dir", w.dir.path.string(), "wipe", "--yes"}, nullptr, &err) == 1);
 }

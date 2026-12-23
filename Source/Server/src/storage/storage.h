@@ -48,10 +48,11 @@ class Storage {
 
     /* the world: load at start-up (false: cannot run), write back (wait:
 	   until it is on disk; periodic calls don't wait), and save and close
-	   at shutdown (the World is freed) */
+	   at shutdown (the World is freed; false, logged: the last changes are
+	   not on disk) */
     virtual bool open() = 0;
     virtual void sync(bool wait) = 0;
-    virtual void close() = 0;
+    virtual bool close() = 0;
 
     /* a player entered the game (a new character too: its keys were
 	   just made) / left it (after plr_logout cleared its position) */
@@ -86,7 +87,7 @@ class SqliteStorage : public Storage {
     void describe(char *buf, size_t size) const override;
     bool open() override;
     void sync(bool wait) override;
-    void close() override;
+    bool close() override;
     void tick() override;
     void player_login(int) override
     {

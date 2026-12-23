@@ -103,6 +103,9 @@ struct LogTo {
     ~LogTo();
 };
 
+/* the world in memory as a new world.db in the current directory */
+void make_world_db(void);
+
 /* run merc-server's command line in-process; returns the exit status */
 int run_cli(const std::vector<std::string> &args, std::string *out = nullptr, std::string *err = nullptr);
 

@@ -240,8 +240,7 @@ int cmd_maintenance(MaintJob job, const char *log_file)
         game().populator.update_skills();
         break;
     }
-    storage().close();
-    return 0;
+    return storage().close() ? 0 : 1;
 }
 
 /* merc-server simulate: the game without network (sim.cpp) */
@@ -291,7 +290,7 @@ int cmd_serve(const ServeOptions &opt)
 
     app().checkpoints.finish();
     globals()->flags &= ~GF_DIRTY;
-    storage().close();
+    const bool saved = storage().close();
 
     xlog("Server down (%d,%d)", game().visibility.hits(), game().visibility.misses());
     unlink("server.pid");
@@ -299,5 +298,5 @@ int cmd_serve(const ServeOptions &opt)
     app().log.close();
     game().net.close_listener();
 
-    return 0;
+    return saved ? 0 : 1;
 }

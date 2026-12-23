@@ -588,13 +588,14 @@ int Simulation::run(const SimOptions &opt)
         storage().close();
         return 1;
     }
-    storage().close();
+    const bool saved = storage().close();
+
     if (capture) {
         fclose(capture);
         capture = nullptr;
     }
     xlog("Simulation done: %lld ticks", game().clock.elapsed());
-    return 0;
+    return saved ? 0 : 1;
 }
 
 } // namespace

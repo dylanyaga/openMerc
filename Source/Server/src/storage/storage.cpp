@@ -132,20 +132,27 @@ void SqliteStorage::describe(char *buf, size_t size) const
     snprintf(buf, size, "sqlite (%s, a snapshot every %d s): %s", db_file(), interval_ / TICKS, s);
 }
 
-void SqliteStorage::close()
+bool SqliteStorage::close()
 {
+    bool saved = true;
+
     if (s_->writer.running() && game().world.is_open()) {
         snapshot();
-        s_->writer.stop();
+        saved = s_->writer.stop();
         char buf[200];
 
         stats(buf, sizeof(buf));
-        xlog("Storage sqlite: the world saved in %s (%s)", db_file(), buf);
+        if (saved) {
+            xlog("Storage sqlite: the world saved in %s (%s)", db_file(), buf);
+        } else {
+            xlog("ERROR: Storage sqlite: the last changes are NOT saved in %s (%s)", db_file(), buf);
+        }
     }
     s_->writer.stop();
     s_->tables.clear();
     s_->db.close();
     game().world.close();
+    return saved;
 }
 
 static SqliteStorage sqlite_storage;

@@ -178,7 +178,10 @@ int AdminCommand::run(const char *arg) const
         return 1;
     }
     ret = work(arg, msg);
-    storage().close();
+    if (!storage().close() && ret == 0) {
+        msg = "the change could not be saved";
+        ret = 1;
+    }
     fprintf(ret ? stderr : stdout, "%s%s\n", ret ? "merc-server: " : "", msg.c_str());
     return ret;
 }
@@ -297,7 +300,7 @@ int cmd_init(const char *dest, const char *from)
     }
     if (ret == 0 && loaded_world()) {
         game().populator.populate();
-        storage().close();
+        ret = storage().close() ? 0 : 1;
     } else if (ret == 0) {
         ret = 1;
     }

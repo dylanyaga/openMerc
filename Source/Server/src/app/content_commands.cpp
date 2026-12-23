@@ -48,7 +48,9 @@ int cmd_load_content(const char *dir)
         game().populator.init_lights(); /* item lights and indoor daylight from the new state */
         printf("\n");
     }
-    storage().close();
+    if (!storage().close()) {
+        return 1;
+    }
     printf("Loaded %s: %d templates changed or added, %d deleted; %d map chunks changed; %d placed items changed or "
            "added, %d removed; %d recipe files changed; %d zones changed; %d areas changed.\n",
            dir ? dir : "content", n.templates_changed, n.templates_deleted, n.chunks_changed, n.items_changed,

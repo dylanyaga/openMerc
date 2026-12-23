@@ -450,6 +450,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* the spell item in joins its spells: a stronger one of the same kind
        stays, else the weakest gives way; 1 = added (was add_spell) */
     int add_spell(Item in) const;
+    /* standing in a no-magic place takes its magic away, leaving it (or a sun amulet) gives it back */
+    void settle_magic() const;
     /* the same for what is no magic, and so works where magic does not: exhaustion, a burn, the shock of a war cry */
     int add_effect(Item in) const;
     /* cast the spell an item holds on itself (was spell_from_item) */

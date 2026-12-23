@@ -32,6 +32,23 @@
 #include "game/skills/skill_driver.h"
 #include "game/characters/stat.h"
 
+void Character::settle_magic() const
+{
+    Character c = *this;
+
+    if (Tile(c.pos()).has(MF_NOMAGIC) && !c.wears(IT_SUN_AMULET) && !c.wears(IT_BLACKSUN_AMULET)) {
+        if (!c.has(CF_NOMAGIC)) {
+            c->flags |= CF_NOMAGIC;
+            c.remove_spells();
+            c.log(0, "You feel your magic fail.\n");
+        }
+    } else if (c.has(CF_NOMAGIC)) {
+        c->flags &= ~CF_NOMAGIC;
+        c.update();
+        c.log(0, "You feel your magic return.\n");
+    }
+}
+
 namespace {
 
 /* what a character's worn items and spells add up to before the limits */
@@ -50,26 +67,6 @@ int bounded(int v, int lo, int hi)
         v = hi;
     }
     return v;
-}
-
-/* standing in a no-magic place takes the magic away, leaving it gives it back */
-void settle_magic(Character c)
-{
-    int m = XY2M(c->x, c->y);
-
-    if (Tile(m).has(MF_NOMAGIC) && !c.wears(IT_SUN_AMULET) && !c.wears(IT_BLACKSUN_AMULET)) {
-        if (!c.has(CF_NOMAGIC)) {
-            c->flags |= CF_NOMAGIC;
-            c.remove_spells();
-            c.log(0, "You feel your magic fail.\n");
-        }
-    } else {
-        if (c.has(CF_NOMAGIC)) {
-            c->flags &= ~CF_NOMAGIC;
-            c.update();
-            c.log(0, "You feel your magic return.\n");
-        }
-    }
 }
 
 /* the values built from the items start at nothing */
@@ -308,7 +305,7 @@ void Character::recompute() const
     c->flags &= ~(CF_NOHPREG | CF_NOENDREG | CF_NOMANAREG);
     c->sprite_override = 0;
 
-    settle_magic(c);
+    c.settle_magic();
 
     int oldlight = c->light;
 

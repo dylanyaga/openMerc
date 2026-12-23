@@ -277,19 +277,7 @@ void Map::place(Character c) // set character to map and remove target character
             return;
         }
 
-        if (t.has(MF_NOMAGIC) && !c.wears(IT_SUN_AMULET) && !c.wears(IT_BLACKSUN_AMULET)) {
-            if (!c.has(CF_NOMAGIC)) {
-                c->flags |= CF_NOMAGIC;
-                c.remove_spells();
-                c.log(0, "You feel your magic fail.\n");
-            }
-        } else {
-            if (c.has(CF_NOMAGIC)) {
-                c->flags &= ~CF_NOMAGIC;
-                c.update();
-                c.log(0, "You feel your magic return.\n");
-            }
-        }
+        c.settle_magic();
     }
 
     t->ch = c.nr();

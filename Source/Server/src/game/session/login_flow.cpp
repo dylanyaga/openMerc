@@ -31,12 +31,26 @@
 #include "Common/envelope.h"
 #include "app/game_net.h"
 
-static const char intro_msg1[] = {
-        "Welcome to openMerc, based on the Mercenaries of Astonia engine by Daniel Brockhaus, my friend!\n"};
-static const char intro_msg2[] = {"May your visit here be... interesting.\n"};
+/* what everybody is told on entering; a password sent along becomes the character's, if it has none */
+static void greet(Connection &c, Character ch)
+{
+    static const char *const lines[] = {
+            "Welcome to openMerc, based on the Mercenaries of Astonia engine by Daniel Brockhaus, my friend!\n",
+            " \n",
+            "May your visit here be... interesting.\n",
+            " \n",
+            "\n",
+            " \n",
+            "Use #help (or /help) to get a listing of the text commands.\n",
+            " \n"};
 
-static const char intro_msg3[] = {"\n"};
-static const char intro_msg4[] = {"Use #help (or /help) to get a listing of the text commands.\n"};
+    for (const char *line : lines) {
+        ch.log(1, "%s", line);
+    }
+    if (c.passwd[0] && !ch.has(CF_PASSWD)) {
+        god_change_pass(ch, ch, c.passwd);
+    }
+}
 
 namespace {
 
@@ -321,15 +335,12 @@ void LoginFlow::create_character(Connection &c) const
     ch->points_tot = 0;
     ch->luck = 205;
 
-    if (!ch.place_near(ch->temple_x, ch->temple_y, ch->temple_x, ch->temple_y)) {
-        if (!ch.place_near(ch->temple_x + 3, ch->temple_y, ch->temple_x, ch->temple_y)) {
-            if (!ch.place_near(ch->temple_x, ch->temple_y + 3, ch->temple_x, ch->temple_y)) {
-                plog(c.nr(), "plr_newlogin(): could not drop new character");
-                log_out(ch, c.nr(), LO_NOROOM);
-                ch->used = 0;
-                return;
-            }
-        }
+    if (!ch.place_about(ch->temple_x, ch->temple_y)) {
+        plog(c.nr(), "plr_newlogin(): could not drop new character");
+        log_out(ch, c.nr(), LO_NOROOM);
+        ch.destroy_items();
+        ch->used = USE_EMPTY;
+        return;
     }
 
     ch->creation_date = merc_time();
@@ -353,18 +364,7 @@ void LoginFlow::create_character(Connection &c) const
 
     plog(c.nr(), "Created new character");
 
-    ch.log(1, "%s", intro_msg1);
-    ch.log(1, " \n");
-    ch.log(1, "%s", intro_msg2);
-    ch.log(1, " \n");
-    ch.log(1, "%s", intro_msg3);
-    ch.log(1, " \n");
-    ch.log(1, "%s", intro_msg4);
-    ch.log(1, " \n");
-
-    if (c.passwd[0] && !ch.has(CF_PASSWD)) {
-        god_change_pass(Character(cn), Character(cn), c.passwd);
-    }
+    greet(c, ch);
 
     // do_staff_log(2,"New player %s entered the game!\n",ch->name);
     game().announcer.announce(ch, Character(), "A new player has entered the game.\n");
@@ -464,14 +464,10 @@ void LoginFlow::log_in(Connection &c) const
     c.cpl.mode = -1; // "impossible" client default will force change
 
     if (!ch.is_ccp()) {
-        if (!ch.place_near(ch->tavern_x, ch->tavern_y, ch->tavern_x, ch->tavern_y)) {
-            if (!ch.place_near(ch->tavern_x + 3, ch->tavern_y, ch->tavern_x, ch->tavern_y)) {
-                if (!ch.place_near(ch->tavern_x, ch->tavern_y + 3, ch->tavern_x, ch->tavern_y)) {
-                    plog(c.nr(), "plr_login(): could not drop new character");
-                    log_out(ch, c.nr(), LO_NOROOM);
-                    return;
-                }
-            }
+        if (!ch.place_about(ch->tavern_x, ch->tavern_y)) {
+            plog(c.nr(), "plr_login(): could not drop new character");
+            log_out(ch, c.nr(), LO_NOROOM);
+            return;
         }
     }
 
@@ -489,18 +485,7 @@ void LoginFlow::log_in(Connection &c) const
 
     plog(c.nr(), "Login successful");
 
-    ch.log(1, "%s", intro_msg1);
-    ch.log(1, " \n");
-    ch.log(1, "%s", intro_msg2);
-    ch.log(1, " \n");
-    ch.log(1, "%s", intro_msg3);
-    ch.log(1, " \n");
-    ch.log(1, "%s", intro_msg4);
-    ch.log(1, " \n");
-
-    if (c.passwd[0] && !ch.has(CF_PASSWD)) {
-        god_change_pass(Character(cn), Character(cn), c.passwd);
-    }
+    greet(c, ch);
 
     if (!ch.is_ccp() && ch.is_god()) {
         ch.log(0, "Remember, you are invisible!\n");

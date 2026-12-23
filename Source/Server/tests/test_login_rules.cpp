@@ -414,15 +414,17 @@ TEST_CASE("a new character: it is made from the race's template, stands at home 
 TEST_CASE("a new character: with home crowded it stands beside it; with no room there, it is not made")
 {
     const struct {
-        int crowds; /* how many of the three places are taken */
+        int crowds; /* how many of the five places are taken */
         int x, y;
-    } rows[] = {{0, HX, HY}, {1, HX + 3, HY}, {2, HX, HY + 3}, {3, 0, 0}};
+    } rows[] = {{0, HX, HY}, {1, HX + 3, HY}, {2, HX - 3, HY}, {3, HX, HY + 3}, {4, HX, HY - 3}, {5, 0, 0}};
 
     for (const auto &r : rows) {
         INFO("taken ", r.crowds);
         Lobby w;
         Guest g;
-        const int places[][2] = {{HX, HY}, {HX + 3, HY}, {HX, HY + 3}};
+        define_item_template(IT_CLOTH_ARMOR, {.name = "coat"});
+        CharTemplate(CT_MERCENARY_M)->worn[WN_BODY] = IT_CLOTH_ARMOR;
+        const int places[][2] = {{HX, HY}, {HX + 3, HY}, {HX - 3, HY}, {HX, HY + 3}, {HX, HY - 3}};
         int players = 0;
 
         for (int k = 0; k < r.crowds; k++) {
@@ -434,9 +436,12 @@ TEST_CASE("a new character: with home crowded it stands beside it; with no room 
             CHECK(abs(ch->x - r.x) <= 2);
             CHECK(abs(ch->y - r.y) <= 2);
         }
-        CHECK(players == (r.crowds < 3));
-        if (r.crowds == 3) {
+        CHECK(players == (r.crowds < 5));
+        if (r.crowds == 5) {
             CHECK(refused(g, LO_NOROOM));
+            for (Item it : Item::all()) { /* nor its things */
+                CHECK(it->carried == 0u);
+            }
         } else {
             CHECK(g.c.state == LoginState::normal);
         }
@@ -498,14 +503,14 @@ TEST_CASE("an old character: with the tavern crowded it wakes beside it; with no
 {
     const struct {
         int crowds, x, y;
-    } rows[] = {{0, 700, 700}, {1, 703, 700}, {2, 700, 703}, {3, 0, 0}};
+    } rows[] = {{0, 700, 700}, {1, 703, 700}, {2, 697, 700}, {3, 700, 703}, {4, 700, 697}, {5, 0, 0}};
 
     for (const auto &r : rows) {
         INFO("taken ", r.crowds);
         Lobby w;
         Character ch = sleeper();
         Guest g;
-        const int places[][2] = {{700, 700}, {703, 700}, {700, 703}};
+        const int places[][2] = {{700, 700}, {703, 700}, {697, 700}, {700, 703}, {700, 697}};
 
         for (int k = 0; k < r.crowds; k++) {
             crowd(places[k][0], places[k][1]);
@@ -515,8 +520,8 @@ TEST_CASE("an old character: with the tavern crowded it wakes beside it; with no
         g.step();
         CHECK(abs(ch->x - r.x) <= 2);
         CHECK(abs(ch->y - r.y) <= 2);
-        CHECK(ch->used == (r.crowds < 3 ? USE_ACTIVE : USE_NONACTIVE));
-        CHECK(g.c.state == (r.crowds < 3 ? LoginState::normal : LoginState::exit));
+        CHECK(ch->used == (r.crowds < 5 ? USE_ACTIVE : USE_NONACTIVE));
+        CHECK(g.c.state == (r.crowds < 5 ? LoginState::normal : LoginState::exit));
     }
 }
 

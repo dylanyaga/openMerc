@@ -29,6 +29,8 @@ Non-commercial use only, as the original licence asks.
 #include "net/connection.h"
 #include "app/game.h"
 #include "game/session/view_sync.h"
+#include "game/actions/action.h"
+#include "game/motions/motion.h"
 #include "Common/envelope.h"
 #include "Common/tile_flags.h"
 
@@ -905,6 +907,29 @@ TEST_CASE("view sync: a table, what decorates it and the item on it are told tog
     CHECK(t->decor.sprite == 0);
     CHECK(t->decor.x == 0);
     CHECK((t->flags & (ISITEM | ISSURFACE)) == ISSURFACE);
+}
+
+TEST_CASE("view sync: at a table he reaches out to take or put something, on the ground he bends down")
+{
+    for (const bool table : {true, false}) {
+        for (const int action : {ACT_PICKUP, ACT_DROP, ACT_GIVE}) {
+            Rig rig;
+            const int x = ARENA_X + 2, y = ARENA_Y;
+            Character other = make_npc({.name = "Taker", .x = x, .y = y});
+
+            INFO("table ", table, " action ", action);
+            Tile::at(x + 1, y)->flags |= table ? MF_MOVEBLOCK | MF_SURFACE : 0;
+            other->dir = DX_RIGHT;
+            other->status = misc_motion(DX_RIGHT)->first();
+            other->status2 = (short)action;
+            const std::optional<merc_Tile> t = rig.tile(rig.step(), x, y);
+
+            REQUIRE(t);
+            REQUIRE(t->has_character);
+            CHECK(t->character.status2 == (table && action != ACT_GIVE ? ACT_USE : action));
+            CHECK(other->status2 == action); /* what he does stays what it is */
+        }
+    }
 }
 
 TEST_CASE("view sync: a table is out of reach when nobody can stand north, south, east or west of it")

@@ -23,6 +23,8 @@
 #include "core/server.h"
 #include "net/connection.h"
 #include "game/session/view_sync.h"
+#include "game/actions/action.h"
+#include "game/motions/motion.h"
 #include "Common/envelope.h"
 
 #define TMIDDLEX (TILEX / 2)
@@ -968,6 +970,20 @@ static bool beside_free(int m)
     return false;
 }
 
+/* What he does, as the client pictures it: to take something and to put it down he bends to the ground, but at a table
+   he reaches out as he does to use something. */
+static int action_shown(Character c)
+{
+    const int action = c->status2;
+    int x, y;
+
+    if ((action == ACT_PICKUP || action == ACT_DROP) && motion_at(c->status) == misc_motion(c->dir) &&
+        c.tile_in_front(x, y) && Tile::at(x, y).has(MF_SURFACE)) {
+        return ACT_USE;
+    }
+    return action;
+}
+
 static void inline empty_field(struct cmap *smap, int n)
 {
     smap[n].ba_sprite = SPR_EMPTY;
@@ -1264,7 +1280,7 @@ void ViewArea::update(Connection &c) const
                     smap[n].ch_sprite = Character(co)->sprite_override;
                 }
                 smap[n].ch_status = Character(co)->status;
-                smap[n].ch_status2 = Character(co)->status2;
+                smap[n].ch_status2 = action_shown(Character(co));
                 smap[n].ch_speed = Character(co)->speed;
                 smap[n].ch_nr = co;
                 smap[n].ch_id = (unsigned short)Character(co).identity();

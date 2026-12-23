@@ -4,6 +4,9 @@
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand
   in front of them. The upper part of a wall used to have the weather of the ground behind the house drawn
   over it.
+* People and the world move evenly. On a 60 Hz screen every third picture or so used to take a short step or a
+  long one, and when the connection hung for a moment the last step was shown over and over.
+* The client rests while its window is minimized. It used to keep a processor busy drawing for nobody.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

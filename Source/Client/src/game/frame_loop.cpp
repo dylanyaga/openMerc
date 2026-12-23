@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "core/compat.h"
+#include <math.h>
 #include "app/app.h"
 #include "platform/platform.h"
 #include "core/common.h"
@@ -160,8 +161,8 @@ void FrameLoop::receive(void)
         panic++;
     } while (tmp && panic < 8192);
 
-    tmp = client().net.apply_tick();
-    if (tmp) {
+    fresh = client().net.apply_tick() != 0;
+    if (fresh) {
         init = 1;
         client().interp.advance(client().world.map);
         client().world.spell_fx.expire(client().world.ticker);
@@ -183,24 +184,15 @@ void FrameLoop::shop_timer(void)
 
 void FrameLoop::draw(void)
 {
-    if (t > app().platform->ticks_ms() || skipinrow > 100) { // display frame only if we've got enough time
+    if (!app().renderer->isvisible()) { /* minimized: nobody sees it, and there is no display to wait for */
+        wait_until(t);
+    } else if (t > app().platform->ticks_ms() || skipinrow > 100) { // display frame only if we've got enough time
         if (init && app().renderer->smooth()) {
-            /* the tick's picture is reached over its time: extra frames, the display's rate, with the characters
-               and the camera part of the way; the last one (the tick's own) is shown at t as before */
-            const unsigned int start = t - (unsigned int)tick_ms;
-            unsigned int now;
-
-            while ((now = app().platform->ticks_ms()) + 2 < t) {
-                client().screen.interp_f = now > start ? (float)(now - start) / (float)tick_ms : 0.0f;
-                draw_frame(init);
-                app().renderer->flip();
-                while (app().platform->pump_events()) { /* all of them: the mouse reports faster than frames */
-                }
-            }
-            client().screen.interp_f = 1.0f;
+            draw_between();
+        } else {
+            draw_frame(init);
+            show_frame(t);
         }
-        draw_frame(init);
-        show_frame(t);
         skipinrow = 0;
     } else {
         skip++;
@@ -210,19 +202,41 @@ void FrameLoop::draw(void)
     app().platform->pump_events();
 }
 
+/* the tick's picture is reached over its time: as many frames as the display takes until the next tick is due, each with
+   the characters and the camera as far on their way as the clock is. The display alone paces them: a frame put in at the
+   tick's own time would make every third step or so a short or a long one */
+void FrameLoop::draw_between(void)
+{
+    const unsigned int start = t - (unsigned int)tick_ms;
+    unsigned int now = app().platform->ticks_ms();
+
+    do {
+        /* (no tick came: the characters are where they were going, and stay there) */
+        const float way = now > start ? (float)(now - start) / (float)tick_ms : 0.0f;
+
+        client().screen.interp_f = fresh ? min(way, 1.0f) : 1.0f;
+        draw_frame(init);
+        const unsigned int drawn = app().platform->ticks_ms();
+        app().renderer->flip();
+        client().frames.idle += (int)(app().platform->ticks_ms() - drawn);
+        while (app().platform->pump_events()) { /* all of them: the mouse reports faster than frames */
+        }
+        now = app().platform->ticks_ms();
+    } while (now < t);
+    client().screen.interp_f = 1.0f;
+}
+
 void FrameLoop::clock(void)
 {
-    int tick;
+    const int queued = client().net.t_size;
+    const float asked = queued ? (float)(TICK * QSIZE) / (float)queued : (float)TICK;
 
-    if (client().net.t_size) {
-        tick = TICK * QSIZE / client().net.t_size;
-    } else {
-        tick = TICK;
-    }
-
-    tick_ms = tick;
-    t += tick;
-    client().frames.xtime += tick;
+    /* a queue near its usual length goes up and down by one all the time: the pace follows that gently, so that
+       everybody walks evenly; a queue that is really short or long is dealt with at once */
+    pace = abs(queued - QSIZE) <= 2 ? pace + (asked - pace) * 0.2f : asked;
+    tick_ms = (int)lroundf(pace);
+    t += (unsigned int)tick_ms;
+    client().frames.xtime += tick_ms;
 }
 
 void FrameLoop::send_options(void)

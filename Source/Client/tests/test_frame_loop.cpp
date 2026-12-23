@@ -22,6 +22,7 @@
 #include "null_platform.h"
 #include "game/frame_loop.h"
 
+#include <cmath>
 #include <functional>
 
 namespace {
@@ -39,9 +40,9 @@ struct ClockPlatform : NullPlatform {
     }
 };
 
-/* counts the frames begun and shown; nothing is drawn (the window is not visible) */
+/* counts the frames shown */
 struct CountRenderer : NullRenderer {
-    int drawn = 0, flipped = 0;
+    int flipped = 0;
     bool paced = false;            /* by the display */
     std::vector<float> between;    /* how far between the ticks each frame shown was */
     std::function<void()> on_flip; /* time goes by */
@@ -54,10 +55,10 @@ struct CountRenderer : NullRenderer {
     {
         app().renderer = old;
     }
+    bool seen = true; /* the window is not minimized */
     int isvisible(void) override
     {
-        drawn++;
-        return 0;
+        return seen;
     }
     void flip(void) override
     {
@@ -126,7 +127,6 @@ TEST_CASE("frame loop: a frame is drawn while the clock is ahead, skipped when i
     s.loop.t = 100;
     s.clock.now = 50; /* time to spare */
     s.loop.draw();
-    CHECK(s.shows.drawn == 1);
     CHECK(s.shows.flipped == 1);
     CHECK(s.clock.now == 100); /* shown when its time had come */
     CHECK(client().frames.idle == 50);
@@ -134,38 +134,129 @@ TEST_CASE("frame loop: a frame is drawn while the clock is ahead, skipped when i
     for (int i = 0; i < 101; i++) {
         s.loop.draw();
     }
-    CHECK(s.shows.drawn == 1);
+    CHECK(s.shows.flipped == 1);
     CHECK(s.loop.skip == 101);
     CHECK(s.loop.skipinrow == 101);
     s.loop.draw(); /* more than 100 in a row: draw anyway */
-    CHECK(s.shows.drawn == 2);
+    CHECK(s.shows.flipped == 2);
     CHECK(s.loop.skipinrow == 0);
 }
 
-TEST_CASE("frame loop: a display with a pace of its own gets frames between the ticks, ever nearer to the next")
+/* a display that shows a picture `hz` times a second: flip() returns when it has taken one */
+struct Display {
+    LoopScene &s;
+    double hz;
+    int pictures = 0;          /* it has taken since the clock was at 0 */
+    std::vector<double> world; /* the time of the world each picture showed, in ticks */
+    explicit Display(LoopScene &scene, double rate) : s(scene), hz(rate)
+    {
+        s.shows.paced = true;
+        s.shows.on_flip = [this] {
+            world.push_back(client().world.ticker + (double)client().screen.interp_f - 1.0);
+            do {
+                pictures++;
+            } while (std::lround(pictures * 1000.0 / hz) <= (long)s.clock.now);
+            s.clock.now = (unsigned)std::lround(pictures * 1000.0 / hz);
+        };
+        s.loop.init = 1;
+        s.clock.now = s.loop.t = 10000;
+        s.loop.clock();
+    }
+    /* `count` ticks, each applied (or none came) and drawn as frame() does it */
+    void play(int count, bool came = true)
+    {
+        for (int n = 0; n < count; n++) {
+            s.loop.fresh = came;
+            client().world.ticker += came;
+            s.loop.draw();
+            s.loop.clock();
+        }
+    }
+};
+
+TEST_CASE("frame loop: between the ticks the world moves on evenly, whatever the display's pace")
+{
+    for (double hz : {60.0, 75.0, 120.0, 144.0}) {
+        CAPTURE(hz);
+        LoopScene s;
+        Display d(s, hz);
+        const double even = 1000.0 / hz / TICK;
+
+        d.play(40);
+        REQUIRE(d.world.size() > 100);
+        for (size_t n = 1; n < d.world.size(); n++) {
+            const double step = d.world[n] - d.world[n - 1];
+
+            CAPTURE(n);
+            CHECK(std::abs(step - even) < 1.6 / TICK); /* (the clock tells whole milliseconds) */
+        }
+    }
+}
+
+TEST_CASE("frame loop: while no tick comes the picture stands still, it does not play the last movement again")
 {
     LoopScene s;
+    Display d(s, 60.0);
 
-    s.shows.on_flip = [&] {
-        s.clock.now += 10;
-    };
-    s.loop.init = 1;
-    s.loop.tick_ms = TICK;
-    s.clock.now = 1000;
-    s.loop.t = 1000 + TICK;
-    s.loop.draw(); /* not such a display: the tick's own frame */
-    CHECK(s.shows.between == std::vector<float>{1.0f});
+    d.play(2);
+    const size_t before = d.world.size();
+    const double at = client().world.ticker;
 
-    s.shows.paced = true;
-    s.shows.between.clear();
-    s.clock.now = 1000;
-    s.loop.draw();
-    REQUIRE(s.shows.between.size() >= 4);
-    CHECK(s.shows.between.front() == 0.0f);
-    CHECK(s.shows.between.back() == 1.0f);
-    for (size_t n = 1; n < s.shows.between.size(); n++) {
-        CHECK(s.shows.between[n] > s.shows.between[n - 1]);
+    d.play(3, false);
+    REQUIRE(d.world.size() > before + 5);
+    for (size_t n = before; n < d.world.size(); n++) {
+        CHECK(d.world[n] == at);
     }
+    d.play(1); /* and goes on from there */
+    CHECK(d.world.back() > at);
+}
+
+TEST_CASE("frame loop: nothing is drawn or shown while the window is minimized, and the time is slept away")
+{
+    for (bool paced : {false, true}) {
+        LoopScene s;
+
+        s.shows.paced = paced;
+        s.shows.seen = false;
+        s.loop.init = 1;
+        s.loop.fresh = true;
+        s.clock.now = 1000;
+        s.loop.t = 1000 + TICK;
+        s.loop.draw();
+        CHECK(s.shows.flipped == 0);
+        CHECK(s.clock.now == 1000 + TICK);
+        CHECK(s.loop.skip == 0);
+        s.shows.seen = true;
+        s.shows.on_flip = [&] {
+            s.clock.now += 10;
+        };
+        s.loop.t += TICK;
+        s.loop.draw();
+        CHECK(s.shows.flipped > 0);
+    }
+}
+
+TEST_CASE("frame loop: a queue near its usual length changes the clock's pace gently, a long one at once")
+{
+    LoopScene s;
+    int least = 1000, most = 0;
+
+    for (int n = 0; n < 60; n++) { /* the queue is one short every seventh tick, as it is on a quiet network */
+        client().net.t_size = n % 7 ? QSIZE : QSIZE - 1;
+        s.loop.clock();
+        least = min(least, s.loop.tick_ms), most = max(most, s.loop.tick_ms);
+    }
+    CHECK(least >= TICK - 1);
+    CHECK(most <= TICK + 2);
+    for (int n = 0; n < 60; n++) { /* one short all the time: it slows down until the queue has filled up */
+        client().net.t_size = QSIZE - 1;
+        s.loop.clock();
+    }
+    CHECK(s.loop.tick_ms >= TICK * QSIZE / (QSIZE - 1));
+    client().net.t_size = QSIZE * 2;
+    s.loop.clock();
+    CHECK(s.loop.tick_ms <= TICK / 2 + 1);
+    client().net.t_size = 0;
 }
 
 TEST_CASE("frame loop: the tick count goes to the server on every 16th tick")

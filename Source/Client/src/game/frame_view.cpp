@@ -96,7 +96,7 @@ void draw_frame(bool playing)
     }
 }
 
-void show_frame(unsigned int at)
+void wait_until(unsigned int at)
 {
     const int early = (int)(at - app().platform->ticks_ms());
 
@@ -108,7 +108,10 @@ void show_frame(unsigned int at)
             app().platform->sleep(1);
         }
     } while (at > app().platform->ticks_ms());
+}
 
+void show_frame(unsigned int at)
+{
+    wait_until(at);
     app().renderer->flip();
-    client().frames.frame++;
 }

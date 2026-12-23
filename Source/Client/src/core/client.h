@@ -63,6 +63,7 @@ struct pdata {
 void mouse(int x, int y, int state);
 
 void draw_frame(bool playing);    /* the world and the windows; not playing: before the first tick, and after the end */
+void wait_until(unsigned int at); /* the window's events until that time (frame_view.cpp) */
 void show_frame(unsigned int at); /* waits for that time, then shows what was drawn (frame_view.cpp) */
 
 void button_command(int nr);

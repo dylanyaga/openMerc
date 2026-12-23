@@ -38,25 +38,29 @@
 #include "game/autowalk.h"
 #include "game/interp.h"
 #include "game/item_tip.h"
+#include "game/quest_log.h"
+#include "game/quest_page.h"
 
 class Client {
   public:
     Settings settings;
     Login login;
-    Connection net;     /* the connection to the server */
-    Commands commands;  /* what the client tells the server */
-    WorldCopy world;    /* what the server has told */
-    Chat chat;          /* the line being typed, the log's scrolling */
-    InputState input;   /* the mouse, the cursor, what is highlighted or selected */
-    Logout logout;      /* leaving the game */
-    StatSheet stats;    /* what the Stats window lists, the points being put in */
-    ScreenState screen; /* the game screen between frames */
-    FrameStats frames;  /* the frame loop's counts */
-    Layout layout;      /* display: where the panels are */
-    Autowalk autowalk;  /* the compass: which square is hovered */
-    Purse purse;        /* the purse's window: amounts typed, what is focused */
-    Interp interp;      /* smooth movement between ticks (the extra frames) */
-    ItemTip item_tip;   /* the tooltip over an item: what was asked and answered */
+    Connection net;       /* the connection to the server */
+    Commands commands;    /* what the client tells the server */
+    WorldCopy world;      /* what the server has told */
+    Chat chat;            /* the line being typed, the log's scrolling */
+    InputState input;     /* the mouse, the cursor, what is highlighted or selected */
+    Logout logout;        /* leaving the game */
+    StatSheet stats;      /* what the Stats window lists, the points being put in */
+    ScreenState screen;   /* the game screen between frames */
+    FrameStats frames;    /* the frame loop's counts */
+    Layout layout;        /* display: where the panels are */
+    Autowalk autowalk;    /* the compass: which square is hovered */
+    Purse purse;          /* the purse's window: amounts typed, what is focused */
+    Interp interp;        /* smooth movement between ticks (the extra frames) */
+    ItemTip item_tip;     /* the tooltip over an item: what was asked and answered */
+    QuestLog quest_log;   /* the quests taken, and the window that lists them */
+    QuestPage quest_page; /* the quest window over the world */
 
     /* the one Client (client()) replaced by a new one, as at the start of
        the process (the unit tests start a case from it) */

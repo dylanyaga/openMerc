@@ -21,12 +21,14 @@
 #include "game/autowalk.h"
 #include "game/log_scroll.h"
 #include "game/spells.h"
+#include "game/quest_log.h"
+#include "game/quest_page.h"
 
 /* the order is the mouse's: the first panel that takes a click gets it */
-const Panel *const ui_panels[] = {&load_panel,      &vitals_panel,     &info_panel,      &log_panel,
-                                  &character_panel, &spells_panel,     &purse_panel,     &minimap_panel,
-                                  &autowalk_panel,  &log_scroll_panel, &inventory_panel, &shop_panel,
-                                  &hotkeys_panel,   &menu_panel,       &stats_panel,     &purse_dialog_panel};
+const Panel *const ui_panels[] = {
+        &quest_page_panel, &load_panel,    &vitals_panel,    &info_panel,     &log_panel,        &character_panel,
+        &spells_panel,     &purse_panel,   &minimap_panel,   &autowalk_panel, &log_scroll_panel, &inventory_panel,
+        &shop_panel,       &hotkeys_panel, &quest_log_panel, &menu_panel,     &stats_panel,      &purse_dialog_panel};
 const int ui_panel_count = sizeof(ui_panels) / sizeof(ui_panels[0]);
 
 const Panel *modal_panel(void)

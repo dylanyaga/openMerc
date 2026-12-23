@@ -22,6 +22,12 @@
 * Shields, pictures, mirrors and chained skeletons on the walls, and the small round marble tables, are part
   of the scenery now: they can no longer be looked at. A person standing by such a wall is drawn in front of
   what hangs on it, and no longer behind.
+* Quests: a golden "!" over somebody's name means that they have a quest for you. Look at them to read what it
+  is about, what you are to do or bring and what you get for it, and take it or not. A golden "?" is where you
+  hand it in, a grey "?" where you will when it is done. Jamil and Sirjan are the first two; what they teach is
+  the same as before.
+* The "Quests" button in the Menu opens your quest log: how far you are with each, in a colour that tells how
+  hard it is for you. Click a quest to read it again or to give it up.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

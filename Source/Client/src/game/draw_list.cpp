@@ -18,6 +18,7 @@
 #include "core/common.h"
 #include "core/client.h"
 #include "game/draw_list.h"
+#include "game/quest_marks.h"
 #include "game/iso.h"
 #include "gfx/fx_bits.h"
 #include "game/layout.h"
@@ -432,6 +433,12 @@ void Gatherer::object(int x, int y)
         list.items.pop_back();
     }
 
+    if (t.ch_mark && t.ch_nr) {
+        cadd(DrawItem::QuestMark, 0, 0, x, y, cxo, cyo).mark = t.ch_mark;
+        names.push_back(list.items.back());
+        list.items.pop_back();
+    }
+
     if (!(t.flags & ISSURFACE)) {
         item_marks(t, x, y);
     }
@@ -558,6 +565,9 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
             break;
         case DrawItem::Name:
             renderer.name(list.names[(size_t)it.name].c_str(), foot);
+            break;
+        case DrawItem::QuestMark:
+            renderer.mark(*quest_mark_text(it.mark), quest_mark_colour(it.mark), foot);
             break;
         case DrawItem::Weather:
             if (weather_moves(it.weather)) {

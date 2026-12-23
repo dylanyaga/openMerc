@@ -62,6 +62,8 @@ struct GameScene {
         fresh_world();
         client().chat = Chat{};
         client().screen = ScreenState{};
+        client().quest_log = QuestLog{};
+        client().quest_page = QuestPage{};
         client().input = InputState{};
         client().purse.key(VK_ESCAPE);
         client().autowalk.mouse(-1, -1, MS_MOVE);

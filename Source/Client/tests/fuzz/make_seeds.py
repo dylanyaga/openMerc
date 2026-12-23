@@ -95,6 +95,21 @@ def message_seeds():
         'tiles_far': message(36, field(1, field(1, 4000000000) + field(2, 1))),
         'scroll': message(37, field(1, 7)),
         'scroll_bad': message(37, field(1, 99)),
+        'quest_mark': message(36, field(1, field(1, 700) + field(8, field(1, 1344)) + field(30, 4))),
+        'quest_list': message(43, field(1, 1344) + field(2, b'Jamil') + b''.join(
+            field(3, field(1, n) + field(2, b'x' * 40) + field(3, 99) + field(4, n)) for n in range(16))),
+        'quest_list_none': message(43, field(1, 1344)),
+        'quest_page': message(44, field(1, 7) + field(2, 1344) + field(3, b'Jamil') + field(4, b'Rats') + field(5, 999) +
+                              field(6, 4) + b''.join(field(7, field(1, b'Killed') + field(2, 4294967295) + field(3, 0))
+                                                     for n in range(8))) +
+                      message(45, field(1, 7) + b''.join(
+                          field(2, field(1, n) + field(2, 4294967295) + field(3, b'Potion') + field(4, 4294967295) +
+                                field(5, n & 1)) for n in range(8))) +
+                      message(46, field(1, 7) + field(2, b'a b\n\n' * 80) + field(3, 1)) +
+                      message(46, field(1, 7) + field(2, b'y' * 500)),
+        'quest_log_entry': message(47, field(1, 7) + field(3, b'Rats') + field(4, 999) + field(5, 1) +
+                                   field(6, field(1, b'Killed') + field(2, 3) + field(3, 8))) +
+                           message(47, field(1, 7) + field(2, 1)),
         'origin': message(38, field(1, 4294967293) + field(2, 700)),
     }
 

@@ -134,6 +134,15 @@ void Commands::look(int co)
     look_at(merc_Envelope_look_tag, co, true);
 }
 
+void Commands::quest(merc_QuestAct_Action action, unsigned quest, unsigned co, unsigned choice)
+{
+    merc_Envelope e = merc_Envelope_init_zero;
+
+    e.which_body = merc_Envelope_quest_act_tag;
+    e.body.quest_act = {action, quest, co, choice};
+    post(e, true);
+}
+
 void Commands::describe(int place, int slot, int x, int y, int co, bool depot, unsigned request)
 {
     merc_Envelope e = merc_Envelope_init_zero;

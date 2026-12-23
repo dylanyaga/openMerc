@@ -56,6 +56,9 @@ class Commands {
        carries request (no click sound, not counted as activity by the server) */
     void describe(int place, int slot, int x, int y, int co, bool depot, unsigned request);
 
+    /* read, take, hand in or give up a quest; co: the NPC, 0 = in the log; choice: which of the rewards to choose from */
+    void quest(merc_QuestAct_Action action, unsigned quest, unsigned co, unsigned choice);
+
     void move_quiet(int x, int y); /* the autowalk's step */
     void look_quiet(int co);       /* the open shop's refresh */
     void autolook(int co);         /* the name of a character the client sees */

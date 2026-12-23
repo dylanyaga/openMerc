@@ -38,7 +38,7 @@ struct MenuButton {
     int col, row;
     const char *label;
 };
-#define UI_MENU_WINDOW_NR 28 /* the Menu's window buttons are 28..34: 28 + the window's number */
+#define UI_MENU_WINDOW_NR 28 /* the Menu's window buttons are 28..35: 28 + the window's number */
 int menu_button_count(void);
 const MenuButton &menu_button(int i);               /* the i-th button drawn in the Menu */
 int mouse_hotkeys(int x, int y, int state);         /* the twelve user buttons (buttons.cpp) */

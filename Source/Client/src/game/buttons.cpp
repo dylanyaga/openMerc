@@ -162,7 +162,7 @@ static void help_window_button(int nr)
 }
 
 /* the Menu's buttons in the order they are looked for under the mouse, then the arrows (not in the Menu): the
-   window buttons first (cells 0..6 of the first two rows), the speed and option buttons below them */
+   window buttons first (the cells of the first two rows), the speed and option buttons below them */
 static const Button buttons[] = {
         {{BTN_WINDOW + 0, 0, 0, "Stats"}, nullptr, cmd_toggle_window, help_window_button},
         {{BTN_WINDOW + 1, 1, 0, "Map"}, nullptr, cmd_toggle_window, help_window_button},
@@ -171,6 +171,7 @@ static const Button buttons[] = {
         {{BTN_WINDOW + 4, 0, 1, "Pack"}, nullptr, cmd_toggle_window, help_window_button},
         {{BTN_WINDOW + 5, 1, 1, "Hotkeys"}, nullptr, cmd_toggle_window, help_window_button},
         {{BTN_WINDOW + 6, 2, 1, "Chat"}, nullptr, cmd_toggle_window, help_window_button},
+        {{BTN_WINDOW + 7, 3, 1, "Quests"}, nullptr, cmd_toggle_window, help_window_button},
         {{0, 0, 2, "Fast"},
          "F1/FAST: Makes you move faster, but takes a lot more endurance. You will also be seen more easily.",
          cmd_fast,

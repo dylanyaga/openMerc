@@ -166,6 +166,8 @@ void Connection::begin_game(void)
     /* where the server is in the speed table's cycle; the first tick moves it on by one before it is used */
     client().world.ctick = accepted.tick_cycle > 19 ? 19 : (int)(accepted.tick_cycle + 19) % 20;
     client().world.zones.clear(); /* the server tells every zone again */
+    client().quest_log.clear();   /* and every quest */
+    client().quest_page.close();
 }
 
 void Connection::give_up(const char *why)

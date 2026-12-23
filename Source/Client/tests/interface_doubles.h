@@ -255,6 +255,12 @@ inline std::string in_words(const merc_Envelope &e)
         return "tick " + numbers({b.tick_reply.ticker});
     case merc_Envelope_say_tag:
         return std::string("say ") + b.say.text;
+    case merc_Envelope_quest_act_tag: {
+        static const char *const does[] = {"read", "accept", "complete", "abandon"};
+        const auto &q = b.quest_act;
+        return std::string(does[q.action]) + " quest " + numbers({q.quest}) + " at " + numbers({q.cn}) +
+               (q.choice ? " choosing " + numbers({q.choice}) : "");
+    }
     case merc_Envelope_user_data_tag:
         return std::string("I am ") + b.user_data.name + ": " + b.user_data.description;
     default:

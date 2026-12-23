@@ -58,6 +58,7 @@ class GpuRenderer final : public Renderer {
     void sprite(const WorldSprite &what, Foot foot) override;
     void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) override;
     void name(const char *text, Foot foot) override;
+    void mark(char what, color_t colour, Foot foot) override;
     void shadow(int nr, Foot foot) override;
     void spell(int kind, int age16, bool front, Foot foot, int body) override;
     void reflection(const WorldSprite &what, Foot foot, int wet) override;

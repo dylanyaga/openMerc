@@ -561,6 +561,22 @@ void GpuRenderer::name(const char *text, Foot foot)
     quads.zoom = zoom;
 }
 
+/* the line over the name, as large as that */
+void GpuRenderer::mark(char what, color_t colour, Foot foot)
+{
+    finish_far();
+
+    const float zoom = quads.zoom;
+    float x = (float)foot.x, y = (float)(foot.y - 64);
+    TextStyle style;
+
+    quads.zoomed(&x, &y);
+    quads.zoom = 1.0f;
+    style.color = colour;
+    styled_char((int)std::lround(x) - 6 / 2, (int)std::lround(y) - 10, 1, what, style);
+    quads.zoom = zoom;
+}
+
 void GpuRenderer::puttext(int x, int y, int font, const char *text)
 {
     while (*text) {

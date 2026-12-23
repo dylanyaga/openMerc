@@ -165,6 +165,7 @@ TEST_CASE("windows: the minimize button rolls a window up to its title bar and b
 {
     for (int id = 0; id < UI_WINDOWS; id++) {
         modern();
+        ui_set_closed(id, false); /* the quest log starts closed */
         Layout &l = client().layout;
         const int x = l.windows[id].x, y = l.windows[id].y, w = l.windows[id].w, h = l.windows[id].h;
         ui_rect b = ui_minimize_rect(id);
@@ -213,6 +214,7 @@ TEST_CASE("windows: the close button hides a window, keeps its place and size, a
 {
     for (int id = 0; id < UI_WINDOWS; id++) {
         modern();
+        ui_set_closed(id, false); /* the quest log starts closed */
         Layout &l = client().layout;
         const UiWindow before = l.windows[id];
         const ui_rect lock = ui_padlock_rect(id), mini = ui_minimize_rect(id), close = ui_close_rect(id);
@@ -263,6 +265,7 @@ TEST_CASE("windows: the Menu's buttons close and reopen every other window, keep
             CHECK(apart);
         }
         l.windows[id].minimized = (id % 2) == 1;
+        ui_set_closed(id, false); /* the quest log starts closed */
         ui_place_window(id);
         CHECK(mouse_menu(cx, cy, MS_LB_UP));
         CHECK(l.windows[id].closed);
@@ -391,7 +394,8 @@ TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a d
     layout_modern(1920, 1080);
     CHECK(l.windows[W_SPELLS].minimized);
     CHECK(!l.windows[W_SPELLS].closed);
-    CHECK(l.hotkey_cols == 4); /* a stored 0 means the default */
+    CHECK(l.windows[W_QUESTS].closed); /* a window the file has never heard of starts as it does without one */
+    CHECK(l.hotkey_cols == 4);         /* a stored 0 means the default */
 
     /* a damaged file, and a row for a window nobody knows */
     FILE *f = fopen("layout.toml", "wb");

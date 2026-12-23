@@ -291,6 +291,13 @@ static void hotkeys_frame(void)
     ui_draw_box(p.x, p.y, p.w, p.h);
 }
 
+static void quests_frame(void)
+{
+    const ui_rect &p = client().layout.panels[UI_QUESTS];
+
+    ui_draw_box(p.x, p.y, p.w, p.h);
+}
+
 static void menu_frame(void)
 {
     const ui_rect &p = client().layout.panels[UI_MENU];
@@ -307,8 +314,9 @@ void ui_draw_background(void)
 void ui_draw_window(int id)
 {
     /* by window (enum ui_window); the stats draw the titles of their three tables themselves */
-    static void (*const frames[UI_WINDOWS])(void) = {stats_frame,    minimap_frame, spells_frame, character_frame,
-                                                     backpack_frame, hotkeys_frame, log_frame,    menu_frame};
+    static void (*const frames[UI_WINDOWS])(void) = {stats_frame,     minimap_frame,  spells_frame,
+                                                     character_frame, backpack_frame, hotkeys_frame,
+                                                     log_frame,       quests_frame,   menu_frame};
     const UiWindow &w = client().layout.windows[id];
 
     frames[id]();

@@ -68,6 +68,8 @@ class NullRenderer : public Renderer {
     }
     void name(const char *, Foot) override
     {}
+    void mark(char, color_t, Foot) override
+    {}
     void shadow(int, Foot) override
     {}
     void spell(int, int, bool, Foot, int) override

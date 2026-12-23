@@ -194,6 +194,9 @@ class Renderer {
     /* a name, in the middle over the tile; it keeps its size when the world is zoomed. After all the world's sprites and
        weathers, before the mask */
     virtual void name(const char *text, Foot foot) = 0;
+    /* a quest's mark ("!" or "?") in its colour, on the line over the name; it has the name's size and keeps it too. After
+       all the world's sprites and weathers, before the mask */
+    virtual void mark(char what, color_t colour, Foot foot) = 0;
     virtual void shadow(int nr, Foot foot) = 0;
     /* the picture a spell draws round a character (Common/spell_visuals.h): its kind, its age in sixteenths of a tick,
        behind (front false) or in front of the character, whose sprite is body (0 = nobody) */

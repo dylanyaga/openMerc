@@ -39,6 +39,8 @@ enum ui_panel {
     UI_AUTOWALK,  /* the compass that starts walking in a direction */
     UI_LOGSCROLL, /* the chat's scroll bar, at its right edge */
     UI_MENU,      /* the buttons that open and close the windows, the speed/option buttons and Exit */
+    UI_QUESTS,    /* the quests the player has taken */
+    UI_QUEST,     /* the quest window over the world, while it is open (game/quest_page.h places it) */
     UI_PANELS
 };
 
@@ -62,6 +64,7 @@ enum ui_window {
     W_BACKPACK, /* the backpack and the purse (UI_INV, UI_PURSE) */
     W_HOTKEYS,  /* the twelve user buttons (UI_HOTKEYS) */
     W_CHAT,     /* the chat (UI_LOG, UI_LOGSCROLL) */
+    W_QUESTS,   /* the quest log (UI_QUESTS); closed until the Menu opens it */
     W_MENU,     /* open/close buttons, speed and option buttons, Exit (UI_MENU); never closes */
     UI_WINDOWS
 };
@@ -129,8 +132,8 @@ struct ui_rect ui_walk_square(int n);
 struct Layout {
     struct ui_rect panels[UI_PANELS] = {};
     UiWindow windows[UI_WINDOWS] = {};
-    int stack[UI_WINDOWS] = {W_STATS, W_MAP,      W_CHAT, W_HOTKEYS,
-                             W_MENU,  W_BACKPACK, W_CHAR, W_SPELLS}; /* back to front */
+    int stack[UI_WINDOWS] = {W_STATS,    W_MAP,  W_CHAT,   W_HOTKEYS, W_MENU,
+                             W_BACKPACK, W_CHAR, W_SPELLS, W_QUESTS}; /* back to front */
     int canvas_w = 0, canvas_h = 0;
     int map_size = 2 * UI_MAP_STEP; /* the minimap's box in pixels */
     /* a window being moved (1) or resized (2) by the mouse: its place when the button went down */
@@ -157,8 +160,9 @@ struct Layout {
     int hotkey_cols = 4;             /* the hotkeys' columns (1..UI_HOTKEY_COUNT); the window's width sets it */
 
     struct ui_char_geo cg = {};
-    int stat_base = 0; /* the tables have a cell this wide for the base value (after the total) */
-    int stat_wide = 0; /* the tables are this much wider (in the cost column) */
+    int quest_w = 0, quest_rows = 0; /* the quest log's width, and its lines */
+    int stat_base = 0;               /* the tables have a cell this wide for the base value (after the total) */
+    int stat_wide = 0;               /* the tables are this much wider (in the cost column) */
 
     /* the world's area */
     struct ui_rect world = {};
@@ -169,6 +173,11 @@ struct Layout {
     int skills_learned = 0;                        /* learned skills that aren't spells (they sort first) */
     int skill_cap = 0;                             /* the skill rows that fit */
     int right_spell_cap = 0, right_spell_rows = 0; /* the spells' window: rows that fit, rows shown (UI_SPELL_ROWS) */
+
+    Layout()
+    {
+        windows[W_QUESTS].closed = true;
+    }
 };
 
 /* the smallest canvas the layout is made for */

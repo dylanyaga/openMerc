@@ -21,13 +21,14 @@
 
 #include "game/draw_list.h"
 #include "game/iso.h"
+#include "Common/proto/gen/merc.pb.h"
 #include "game/sway.h"
 #include "game/world_copy.h"
 
 namespace {
 
 struct Call {
-    char what; /* s sprite, h shadow, t text, c avgcol, w weather */
+    char what; /* s sprite, h shadow, t text, m quest mark, c avgcol, w weather */
     int a, b;  /* its number, its effect */
     Foot foot;
     std::string text;            /* t */
@@ -53,6 +54,10 @@ struct CallRenderer : NullRenderer {
     void shadow(int nr, Foot foot) override
     {
         calls.push_back({'h', nr, 0, foot, ""});
+    }
+    void mark(char what, color_t colour, Foot foot) override
+    {
+        calls.push_back({'m', (int)colour, 0, foot, std::string(1, what)});
     }
     void name(const char *text, Foot foot) override
     {
@@ -504,6 +509,37 @@ TEST_CASE("draw list: the names lie over everything in the world, the weather to
     CHECK(l.items[end - 3].kind == DrawItem::Name);
     CHECK(is(l.items[end - 4], Weather::Fog));
     CHECK(l.items[end - 2].ch != 0); /* it still moves with its character */
+}
+
+TEST_CASE("draw list: a quest's mark stands over its character with the names, whether those are shown or not")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    CallRenderer r;
+
+    t[5 + 5 * MAPX].ch_nr = 9;
+    t[5 + 5 * MAPX].obj2 = 3000;
+    t[5 + 5 * MAPX].ch_mark = merc_QuestMark_QUEST_READY;
+    t[7 + 7 * MAPX].ch_mark = merc_QuestMark_QUEST_READY; /* nobody stands there */
+    client().settings.pdata.show_names = client().settings.pdata.show_proz = 0;
+    gather_world(l, 1);
+    REQUIRE(count(l, DrawItem::QuestMark) == 1);
+    CHECK(l.items[l.items.size() - 2].kind == DrawItem::QuestMark);
+    CHECK(l.items[l.items.size() - 2].ch == 9); /* it moves with its character */
+    submit_draw_list(l, r);
+    const auto marks = [&r] {
+        std::string s;
+        for (const Call &c : r.calls) {
+            s += c.what == 'm' ? c.text : "";
+        }
+        return s;
+    };
+    CHECK(marks() == "?");
+    r.calls.clear();
+    t[5 + 5 * MAPX].ch_mark = merc_QuestMark_QUEST_OFFERED;
+    gather_world(l, 1);
+    submit_draw_list(l, r);
+    CHECK(marks() == "!");
 }
 
 TEST_CASE("draw list: a tile the server marks unseen is drawn like any other")

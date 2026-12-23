@@ -100,6 +100,8 @@ int ui_window_of(int panel)
         return W_BACKPACK;
     case UI_HOTKEYS:
         return W_HOTKEYS;
+    case UI_QUESTS:
+        return W_QUESTS;
     case UI_MENU:
         return W_MENU;
     case UI_LOG:
@@ -281,6 +283,26 @@ static const WindowKind window_kinds[UI_WINDOWS] = {
          [](Layout &l, int want_w, int want_h) {
              l.chat_w = want_w;
              l.log_lines = (want_h - TITLE_H - 4 - 22) / 10;
+         }},
+        /* W_QUESTS: beside the character's column, over the world */
+        {"quests",
+         "QUESTS",
+         {&Layout::quest_w, &Layout::quest_rows},
+         [](Layout &l, UiWindow &w, int body) {
+             l.quest_rows = max(4, min(60, l.quest_rows));
+             l.quest_w = max(160, min(420, l.quest_w));
+             w.title_w = w.w = l.quest_w;
+             l.panels[UI_QUESTS] = {w.x, body + 2, w.w, l.quest_rows * QUEST_ROW_H + 8};
+             w.h = TITLE_H + 2 + l.panels[UI_QUESTS].h;
+         },
+         [](const UiWindow &win, int w, int) { return ui_point{w - RIGHT_W - win.w - 6, 4}; },
+         [](Layout &l, int, int) {
+             l.quest_w = 240;
+             l.quest_rows = 16;
+         },
+         [](Layout &l, int want_w, int want_h) {
+             l.quest_w = want_w;
+             l.quest_rows = (want_h - TITLE_H - 10) / QUEST_ROW_H;
          }},
         /* W_MENU: the bottom right corner */
         {"menu",
@@ -579,6 +601,7 @@ void layout_modern(int w, int h)
     /* a shop opens over the world, in its middle (the original's place) */
     l.panels[UI_SHOP] =
             (struct ui_rect){l.world.x + (l.world.w - 296) / 2, l.world.y + (l.world.h - 310) / 2, 296, 310};
+    client().quest_page.place();
 }
 
 /* the skill list shows the learned skills (skill_order is sorted with them

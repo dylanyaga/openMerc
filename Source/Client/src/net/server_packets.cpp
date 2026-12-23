@@ -23,6 +23,7 @@
 #include "platform/sound.h"
 #include "app/app.h"
 #include "app/client_root.h"
+#include "game/quest_marks.h"
 #include "net/server_packets.h"
 
 const char *const logout_reason[15] = {
@@ -138,6 +139,7 @@ void apply_tile(cmap &m, const merc_Tile &t)
     set_if(t.has_ch_alpha, m.ch_alpha, std::min<uint32_t>(t.ch_alpha, 255));
     set_if(t.has_ch_tint, m.ch_tint, t.ch_tint & 0xFFFFFF);
     set_if(t.has_ch_noshadow, m.ch_noshadow, t.ch_noshadow ? 1 : 0);
+    set_if(t.has_ch_mark, m.ch_mark, (unsigned char)quest_mark_sent(t.ch_mark));
 
     if (m.spell && !spell_before) {
         start_spell(m, m.spell);
@@ -399,6 +401,19 @@ void on_item_info(const merc_ItemInfo &info)
     client().item_tip.received(info);
 }
 
+/* ---- quests ---- */
+
+template <class Message> void on_quest_window(const Message &m)
+{
+    client().quest_page.received(m);
+}
+
+void on_quest_log_entry(const merc_QuestLogEntry &m)
+{
+    client().quest_log.received(m);
+    client().quest_page.log_changed(m.quest);
+}
+
 /* ---- sounds and the chat ---- */
 
 void on_play_sound(const merc_PlaySound &ps)
@@ -476,6 +491,11 @@ constexpr MessageKind message_kinds[] = {
         MESSAGE(look_at, on_look_at),
         MESSAGE(look_slots, on_look_slots),
         MESSAGE(item_info, on_item_info),
+        MESSAGE(quest_list, on_quest_window),
+        MESSAGE(quest_page, on_quest_window),
+        MESSAGE(quest_gifts, on_quest_window),
+        MESSAGE(quest_text, on_quest_window),
+        MESSAGE(quest_log_entry, on_quest_log_entry),
         MESSAGE(zone_weather, on_zone_weather),
         MESSAGE(wind, on_wind),
         MESSAGE(login_result, on_login_result),

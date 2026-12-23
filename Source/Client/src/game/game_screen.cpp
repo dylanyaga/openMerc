@@ -99,6 +99,7 @@ void GameScreen::key_down(int vk)
     case VK_ESCAPE: /* the panic key: whatever keeps the player from the character stops */
         client().commands.reset();
         client().world.show_shop = 0;
+        client().quest_page.close();
         client().screen.noshop = QSIZE * 12;
         client().input.xmove = 0;
         chat.close();
@@ -140,6 +141,14 @@ void GameScreen::character(int c)
    Up/Down), dir 1 = back */
 void GameScreen::wheel(int dir)
 {
+    if (ui_inside(UI_QUEST, client().input.mx, client().input.my)) { /* a quest longer than its window */
+        client().quest_page.scroll(-3 * dir);
+        return;
+    }
+    if (ui_inside(UI_QUESTS, client().input.mx, client().input.my)) {
+        client().quest_log.scroll(-2 * dir);
+        return;
+    }
     if (ui_inside(UI_MINIMAP, client().input.mx, client().input.my)) {
         client().layout.map_iso_zoom = max(1, min(8, client().layout.map_iso_zoom + dir)); /* wheel up: closer */
         return;

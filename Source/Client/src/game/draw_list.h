@@ -32,6 +32,7 @@ struct DrawItem {
         Shadow,
         Spell,
         Name,
+        QuestMark, /* over the head of who has a quest for the player */
         Weather,
         Mask,      /* the margin tiles' picture cut away; not moved between ticks */
         Reflection /* a character's, in the puddles; drawn with him (the objects in front of him are drawn later) */
@@ -52,6 +53,7 @@ struct DrawItem {
     int spell = 0, age16 = 0;     /* Spell: its kind and its age in sixteenths of a tick */
     bool front = false;           /* Spell: the part in front of the character */
     int name = 0;                 /* Name: which of the list's names */
+    int mark = 0;                 /* QuestMark: which (merc_QuestMark) */
     ::Weather weather = {};       /* Weather: which */
 };
 

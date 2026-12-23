@@ -17,6 +17,7 @@
  */
 #include "core/compat.h"
 #include "platform/platform.h"
+#include "gfx/fx_bits.h"
 #include "gfx/render.h"
 #include "core/common.h"
 #include "core/client.h"
@@ -76,7 +77,7 @@ static void draw_hand(void)
     const bool lit = in.cursor_type == CT_DROP || in.cursor_type == CT_SWAP || in.cursor_type == CT_USE;
 
     if (client().world.pl.citem) {
-        app().renderer->copyspritex(client().world.pl.citem, in.mouse_x - 16, in.mouse_y - 16, lit ? 16 : 0);
+        app().renderer->icon(client().world.pl.citem, in.mouse_x - 16, in.mouse_y - 16, lit ? FX_LIT : 0);
     }
 }
 

@@ -139,11 +139,11 @@ class FuzzRenderer final : public NullRenderer {
     {
         read += strlen(text);
     }
-    void gputtext(int, int, int, const char *text, int, int) override
+    void name(const char *text, Foot) override
     {
         read += strlen(text);
     }
-    void copysprite_lit(int, int, int, int, int, int, const unsigned char corner[4]) override
+    void floor(int, unsigned int, const unsigned char corner[4], Foot) override
     {
         read += corner[0] + corner[3];
     }
@@ -151,7 +151,7 @@ class FuzzRenderer final : public NullRenderer {
     {
         read += map.colours[0] + map.colours[1024 * 1024 - 1];
     }
-    void weather(Weather, const WeatherGrid &grid, int, int) override
+    void weather(Weather, const WeatherGrid &grid, Foot) override
     {
         for (const unsigned char *list : {grid.amount, grid.light, grid.sheltered}) {
             read += list[0] + list[TILEX * TILEY - 1];

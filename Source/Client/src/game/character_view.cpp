@@ -18,6 +18,7 @@
 #include "core/common.h"
 #include "Common/ranks.h"
 #include "core/client.h"
+#include "gfx/fx_bits.h"
 #include "gfx/render.h"
 #include "game/equipment.h"
 #include "game/layout.h"
@@ -40,7 +41,7 @@ static void draw_worn(int n, int sprite, bool lit)
     const ui_rect r = ui_equip_rect(n);
 
     if (sprite) {
-        app().renderer->copyspritex(sprite, r.x, r.y, lit ? 16 : 0);
+        app().renderer->icon(sprite, r.x, r.y, lit ? FX_LIT : 0);
     }
 }
 
@@ -70,10 +71,9 @@ static void draw_person(int sprite, int points, const char *name)
     const int rank = Ranks::rank_of(points);
 
     if (sprite) {
-        app().renderer->copyspritex_scaled(sprite, PX(UI_CHAR, cg.sprite_x), PY(UI_CHAR, cg.sprite_y), 0,
-                                           cg.sprite_scale);
+        app().renderer->icon(sprite, PX(UI_CHAR, cg.sprite_x), PY(UI_CHAR, cg.sprite_y), 0, cg.sprite_scale);
     }
-    app().renderer->copyspritex(10 + min(20, rank), PX(UI_CHAR, cg.rank_x), PY(UI_CHAR, cg.rank_spr_y), 0);
+    app().renderer->icon(10 + min(20, rank), PX(UI_CHAR, cg.rank_x), PY(UI_CHAR, cg.rank_spr_y));
     centred(cg.name_y, name);
     centred(cg.rank_y, rank_name[rank]);
 }
@@ -89,7 +89,7 @@ static void draw_own_character(void)
 
         draw_worn(n, pl.worn[place.worn], in.hightlight == HL_EQUIPMENT && in.hightlight_sub == place.worn);
         if (equip_blocked(place)) {
-            app().renderer->copyspritex(4, r.x, r.y, 0);
+            app().renderer->icon(4, r.x, r.y);
         }
     }
     centred(client().layout.cg.top_name_y,

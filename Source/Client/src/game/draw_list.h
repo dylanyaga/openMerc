@@ -27,27 +27,30 @@
 
 struct DrawItem {
     enum Kind : unsigned char {
-        Sprite,  /* copysprite(nr, effect, x, y, xoff, yoff) */
-        Shadow,  /* shadow(nr, x, y, xoff, yoff) */
-        SpellFx, /* spell_visual(nr = kind, effect = age in 1/16 ticks, x, y, xoff, yoff, front = wet != 0, body) */
-        Name,    /* gputtext(x, y, font 1, names[nr], xoff, yoff) */
-        Weather, /* weather(nr = which, its grid, xoff, yoff) */
-        Mask, /* view_mask(xoff, yoff, the world's area): the margin tiles' picture cut away; not moved between ticks */
-        Reflect /* reflect(nr, effect, x, y, xoff, yoff, wet = wet): a character's reflection in the puddles, drawn
-                   with the character (the objects in front of it are drawn later) */
+        Sprite,
+        Floor, /* a sprite that lies, with the light at its corners */
+        Shadow,
+        Spell,
+        Name,
+        Weather,
+        Mask,      /* the margin tiles' picture cut away; not moved between ticks */
+        Reflection /* a character's, in the puddles; drawn with him (the objects in front of him are drawn later) */
     };
     Kind kind = Sprite;
-    int nr = 0;
-    int effect = 0;
-    int x = 0, y = 0; /* the tile's canvas position (tile * 32) */
-    int xoff = 0, yoff = 0;
-    bool lit = false; /* the floor's light is blended across the tile: corner[] is the light at its corners */
-    unsigned char corner[4] = {}; /* left, top, bottom, right (render.h copysprite_lit) */
-    int wet = 0;                  /* Reflect: the wetness of the tile, 1..255 */
+    int x = 0, y = 0;       /* the tile of the window */
+    int xoff = 0, yoff = 0; /* pixels to add to its place on the canvas */
+    int ch = 0;             /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
+
+    int nr = 0;                   /* the sprite; Spell: of the character the picture is round, 0 = nobody */
+    int effect = 0;               /* its light level and marks (gfx/fx_bits.h) */
     unsigned char alpha = 0;      /* Sprite: how opaque (1..255, 0 = fully) */
     unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
-    int body = 0;                 /* SpellFx: the sprite of the character the picture is round, 0 = nobody */
-    int ch = 0; /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
+    unsigned char corner[4] = {}; /* Floor: left, top, bottom, right (Renderer::floor) */
+    int wet = 0;                  /* Reflection: the wetness of the tile, 1..255 */
+    int spell = 0, age16 = 0;     /* Spell: its kind and its age in sixteenths of a tick */
+    bool front = false;           /* Spell: the part in front of the character */
+    int name = 0;                 /* Name: which of the list's names */
+    ::Weather weather = {};       /* Weather: which */
 };
 
 struct DrawList {

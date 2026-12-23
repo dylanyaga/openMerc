@@ -24,7 +24,7 @@
 static const int JUMP = 100;
 
 /* the isometric position of a tile and its animation offset: tile x + 1 is 16 right and 8 down, tile y + 1 is
-   16 right and 8 up (what copysprite does with xpos = x * 32, ypos = y * 32) */
+   16 right and 8 up (game/iso.h) */
 static Interp::Pos position(const cmap &t)
 {
     Interp::Pos p;

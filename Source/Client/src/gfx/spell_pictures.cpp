@@ -292,7 +292,7 @@ void SpellPictures::sparks(bool fall, const Colours &c)
 
 /* a glowing edge round the character's sprite, drawn behind it: its shape in one colour, pushed a few pixels out all
    round: a faint wide edge, then a bright thin one */
-void SpellPictures::outline(const Body &body, ui_point foot, float alpha, color_t inner, color_t outer)
+void SpellPictures::outline(const Body &body, Foot foot, float alpha, color_t inner, color_t outer)
 {
     if (!body.texture || alpha <= 0.0f) {
         return;
@@ -315,7 +315,7 @@ void SpellPictures::outline(const Body &body, ui_point foot, float alpha, color_
     q_.fx = SPELL_PLAIN;
 }
 
-void SpellPictures::draw(int kind, int age16, bool front, ui_point foot, const Body &body)
+void SpellPictures::draw(int kind, int age16, bool front, Foot foot, const Body &body)
 {
     q_.program = Program::Spells;
     q_.fx = SPELL_PLAIN;
@@ -323,7 +323,7 @@ void SpellPictures::draw(int kind, int age16, bool front, ui_point foot, const B
     q_.program = Program::Sprites;
 }
 
-void SpellPictures::draw_parts(int kind, int age16, bool front, ui_point foot, const Body &body)
+void SpellPictures::draw_parts(int kind, int age16, bool front, Foot foot, const Body &body)
 {
     const bool casting = (kind & SPELL_VISUAL_CASTER) != 0; /* a good spell's caster: the circle and sparks only */
 

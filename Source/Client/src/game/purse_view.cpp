@@ -29,7 +29,7 @@
    purse's 32 */
 static void pile(int nr, int x, int y)
 {
-    app().renderer->copyspritex(nr, x + 2, y - 3, 0);
+    app().renderer->icon(nr, x + 2, y - 3);
 }
 
 /* the table */

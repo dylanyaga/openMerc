@@ -562,15 +562,15 @@ TEST_CASE("frame: the stone, then the world, then the windows, then what the pla
         {
             step(stone == Stone::Navy && steps.empty() ? "background" : "windows");
         }
-        void copysprite(int, int, int, int, int, int) override
+        void sprite(const WorldSprite &, Foot) override
         {
             step("world");
         }
-        void copyspritex(int nr, int x, int y, int effect) override
+        void icon(int nr, int x, int y, unsigned int effect, int) override
         {
             if (nr == 900) {
                 step("hand");
-                sprites.push_back({nr, x, y, effect});
+                sprites.push_back({nr, x, y, (int)effect});
             }
         }
         void minimap(const Minimap &m, int, int, int, int) override

@@ -13,3 +13,9 @@ files = ["src/**/*.cpp"]
 home = ["src/gfx/**/*.cpp", "src/**/*_view.cpp"]
 pattern = 'renderer->(?!(?:init|init_failure_text|deinit|resize|width|height|isvisible|flip|smooth|savescreen|cycle_gamma)\b)[a-z_]+'
 instead = "a *_view.cpp file; elsewhere only the calls about the screen itself (the first group in gfx/render.h)"
+
+[[rule]]
+name = "the game's state in the renderer"
+files = ["src/gfx/**/*.cpp", "src/gfx/**/*.h"]
+pattern = 'client\(\)'
+instead = "an argument: the views and the draw list tell the renderer what to draw (gfx/render.h)"

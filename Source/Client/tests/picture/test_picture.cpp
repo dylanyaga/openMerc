@@ -180,13 +180,24 @@ struct World {
     ~World()
     {
         client().world.map = nullptr;
-        screen->world_zoom(1.0f, 0, 0);
+        screen->end_world();
         screen->resize(W, H, 0);
     }
     /* a sprite on the middle tile */
     void put(Renderer &r, int nr, int effect = 0) const
     {
-        r.copysprite(nr, effect, TILEX / 2 * 32, TILEY / 2 * 32, xoff, yoff);
+        r.sprite({nr, (unsigned)effect}, foot());
+    }
+    /* of the middle tile, or of another one of the window */
+    Foot foot(int x = TILEX / 2, int y = TILEY / 2) const
+    {
+        const ui_point at = iso_foot(client().layout, x, y, xoff, yoff);
+        return {at.x, at.y};
+    }
+    /* the world drawn zoomed about the middle tile's foot */
+    WorldView zoomed(float zoom) const
+    {
+        return {zoom, mid.x, mid.y, 0, 0};
     }
 };
 
@@ -229,10 +240,10 @@ TEST_CASE("picture: an icon lies where it is put, its holes let the ground throu
 {
     const Picture p = shot([](Renderer &r) {
         r.fillrect(0, 0, 200, 200, 0x111111);
-        r.copyspritex(QUARTERS, 50, 60, 0);
-        r.copyspritex_scaled(QUARTERS, 100, 60, 0, 2);
-        r.copyspritex(MISSING, 0, 0, 0);
-        r.copyspritex(0, 0, 0, 0);
+        r.icon(QUARTERS, 50, 60);
+        r.icon(QUARTERS, 100, 60, 0, 2);
+        r.icon(MISSING, 0, 0);
+        r.icon(0, 0, 0);
     });
 
     CHECK(p.at(50, 60) == TOP_LEFT);
@@ -270,9 +281,9 @@ TEST_CASE("picture: what stands on a tile has its lower edge at the tile's foot,
     CHECK(p.at(x, y + 32) == 0);
 
     p = shot([&](Renderer &r) {
-        r.world_zoom(2.0f, w.mid.x, w.mid.y);
+        r.begin_world(w.zoomed(2.0f));
         w.put(r, QUARTERS);
-        r.world_zoom(1.0f, 0, 0);
+        r.end_world();
         r.fillrect(0, 0, 5, 5, COL_RED); /* the windows are not zoomed */
     });
     CHECK(p.at(w.mid.x - 32, w.mid.y - 64) == TOP_LEFT);
@@ -296,9 +307,7 @@ TEST_CASE("picture: it is darker with every light level, and a floor runs from o
     CHECK(before > 0);
 
     const unsigned char left_dark[4] = {15, 5, 5, 0};
-    const Picture p = shot([&](Renderer &r) {
-        r.copysprite_lit(PLAIN, 0, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, left_dark);
-    });
+    const Picture p = shot([&](Renderer &r) { r.floor(PLAIN, 0, left_dark, w.foot()); });
     const int y = w.mid.y - 8;
     CHECK(p.bright(w.mid.x - 14, y) < p.bright(w.mid.x, y));
     CHECK(p.bright(w.mid.x, y) < p.bright(w.mid.x + 14, y));
@@ -342,10 +351,8 @@ TEST_CASE("picture: an item can be see-through and coloured, the next one is as 
     World w;
     auto colour = [&](int alpha, unsigned tint) {
         const Picture p = shot([&](Renderer &r) {
-            r.sprite_look(alpha, tint);
-            w.put(r, PLAIN);
-            r.sprite_look(0, 0);
-            r.copyspritex(PLAIN, 0, 0, 0);
+            r.sprite({PLAIN, 0, alpha, tint}, w.foot());
+            r.icon(PLAIN, 0, 0);
         });
         CHECK(p.at(5, 5) == GREY);
         return p.at(w.mid.x, w.mid.y - 16);
@@ -394,15 +401,15 @@ TEST_CASE("picture: a name stands in the middle over its tile and keeps its size
     const Picture none = shot([](Renderer &) {});
     auto name = [&](const char *text, float zoom, int xoff) {
         const Picture p = shot([&](Renderer &r) {
-            r.world_zoom(zoom, w.mid.x, w.mid.y);
-            r.gputtext(TILEX / 2 * 32, TILEY / 2 * 32, 1, text, xoff, w.yoff);
-            r.world_zoom(1.0f, 0, 0);
+            r.begin_world(w.zoomed(zoom));
+            r.name(text, {w.foot().x + xoff, w.foot().y});
+            r.end_world();
         });
         return difference(none, p);
     };
-    const Box one = name("AAAA", 1.0f, w.xoff), two = name("AAAA", 2.0f, w.xoff);
+    const Box one = name("AAAA", 1.0f, 0), two = name("AAAA", 2.0f, 0);
     const std::string longest(20, 'A');
-    const Box wide = name(longest.c_str(), 1.0f, w.xoff);
+    const Box wide = name(longest.c_str(), 1.0f, 0);
 
     CHECK(one.x0 == w.mid.x - 12);
     CHECK(one.x1 == w.mid.x + 11);
@@ -412,7 +419,7 @@ TEST_CASE("picture: a name stands in the middle over its tile and keeps its size
     CHECK(wide.x0 == w.mid.x - 60);
     CHECK(wide.x1 == w.mid.x + 59);
     /* at the canvas's edge the letters that fit stay */
-    const Box left = name("AAAA", 1.0f, w.xoff - w.mid.x), right = name("AAAA", 1.0f, w.xoff + 1024 - w.mid.x);
+    const Box left = name("AAAA", 1.0f, -w.mid.x), right = name("AAAA", 1.0f, 1024 - w.mid.x);
     CHECK(left.x0 == 0);
     CHECK(left.x1 == 11);
     CHECK(right.x0 == 1024 - 12);
@@ -463,7 +470,7 @@ TEST_CASE("picture: the world is cut to the window's diamond, with stone round i
     const ui_rect &area = client().layout.world;
     const Picture p = shot([&](Renderer &r) {
         r.fillrect(area.x, area.y, area.w, area.h, COL_GREEN);
-        r.view_mask(w.xoff, w.yoff, area.x, area.y, area.w, area.h);
+        r.view_mask(w.foot(0, 0), area.x, area.y, area.w, area.h);
     });
     const ui_point left = iso_foot(client().layout, VIEW_MARGIN, VIEW_MARGIN, w.xoff, w.yoff);
 
@@ -492,7 +499,7 @@ TEST_CASE("weather: each kind is seen where there is some and leaves the rest of
         platform->now = now;
         return shot([&](Renderer &r) {
             r.fillrect(area.x, area.y, area.w, area.h, 0x506070);
-            r.weather(what, {amount, bright, shelter}, w.xoff, w.yoff);
+            r.weather(what, {amount, bright, shelter}, w.foot(0, 0));
         });
     };
     static const char *const names[] = {"fog",  "clouds",      "puddles", "rain",  "rings",
@@ -561,14 +568,12 @@ struct BehindThings {
         platform->now = now;
         return shot([&](Renderer &r) {
             r.fillrect(area.x, area.y, area.w, area.h, GROUND);
-            r.world_zoom(zoom, w.mid.x, w.mid.y);
+            r.begin_world(w.zoomed(zoom));
             if (thing) {
-                r.sprite_look(alpha, 0);
-                w.put(r, TALL);
-                r.sprite_look(0, 0);
+                r.sprite({TALL, 0, alpha}, w.foot());
             }
-            r.weather(what, {amount, bright, shelter}, w.xoff, w.yoff);
-            r.world_zoom(1.0f, 0, 0);
+            r.weather(what, {amount, bright, shelter}, w.foot(0, 0));
+            r.end_world();
         });
     }
     /* the most a colour channel is off, over a line across x pixels beside the thing's middle and up pixels over its
@@ -673,9 +678,9 @@ TEST_CASE("weather: a puddle shows who stands over it, dry ground does not")
     auto draw = [&](const unsigned char *amount, int wetness, bool person) {
         return shot([&](Renderer &r) {
             r.fillrect(area.x, area.y, area.w, area.h, 0x506070);
-            r.weather(Weather::Puddles, {amount, none, none}, w.xoff, w.yoff);
+            r.weather(Weather::Puddles, {amount, none, none}, w.foot(0, 0));
             if (person) {
-                r.reflect(PERSON, 0, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, wetness);
+                r.reflection({PERSON}, w.foot(), wetness);
             }
         });
     };
@@ -695,7 +700,7 @@ TEST_CASE("spells: each of their shapes is seen round the character, in front of
             return shot([&](Renderer &r) {
                 r.fillrect(area.x, area.y, area.w, area.h, 0x303030);
                 if (on) {
-                    r.spell_visual(kind, age16, front, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, PERSON);
+                    r.spell(kind, age16, front, w.foot(), PERSON);
                 }
             });
         };
@@ -723,7 +728,7 @@ TEST_CASE("picture: a character's shadow is dark and lies at his feet, things ha
     auto draw = [&](int nr) {
         return shot([&](Renderer &r) {
             r.fillrect(area.x, area.y, area.w, area.h, GREY);
-            r.shadow(nr, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff);
+            r.shadow(nr, w.foot());
         });
     };
     const Picture none = draw(PLAIN), dark = draw(PERSON);
@@ -751,10 +756,10 @@ TEST_CASE("screen: F10's brightness goes for the weather and the spells too")
         return all;
     };
     auto fog = [&](Renderer &r) {
-        r.weather(Weather::Fog, {much, none, none}, w.xoff, w.yoff);
+        r.weather(Weather::Fog, {much, none, none}, w.foot(0, 0));
     };
     auto spell = [&](Renderer &r) {
-        r.spell_visual(SPELL_VISUAL_LIGHT, 200, true, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, 0);
+        r.spell(SPELL_VISUAL_LIGHT, 200, true, w.foot(), 0);
     };
 
     std::fill(std::begin(much), std::end(much), (unsigned char)120);
@@ -807,7 +812,7 @@ TEST_CASE("weather: its picture is kept until the layer has changed")
         platform->now = 1000;
         return shot([&](Renderer &r) {
             r.fillrect(0, 0, 1024, 768, 0x506070);
-            r.weather(Weather::Fog, {much, none, none, version}, w.xoff, w.yoff);
+            r.weather(Weather::Fog, {much, none, none, version}, w.foot(0, 0));
         });
     };
 
@@ -823,7 +828,7 @@ TEST_CASE("weather: its picture is kept until the layer has changed")
 TEST_CASE("screen: the canvas takes a new size, F10 goes round the brightness, F9 writes the picture")
 {
     auto square = [](Renderer &r) {
-        r.copyspritex(PLAIN, 0, 0, 0);
+        r.icon(PLAIN, 0, 0);
     };
 
     REQUIRE(screen->resize(1024, 768, 1) == 0);
@@ -947,16 +952,19 @@ TEST_CASE("show a spell" * doctest::skip())
         for (int n = 0; n < AGES; n++) {
             /* (x + 1, y + 1) is 32 pixels to the right */
             const int at = TILEX / 2 - AGES * 3 / 2 + n * 3 + 1, age16 = (n * 36 / AGES + 2) * 16;
-            const int x = at * 32, y = at * 32;
+            auto foot = [&](int dx, int dy) {
+                const ui_point p = iso_foot(client().layout, at + dx, at + dy, WORLD_XOFF, 0);
+                return Foot{p.x, p.y};
+            };
 
             for (int dy = 1; dy >= -1; dy--) {
                 for (int dx = -1; dx <= 1; dx++) {
-                    r.copysprite_lit(FLOOR, 0, x + dx * 32, y + dy * 32, WORLD_XOFF, 0, bright);
+                    r.floor(FLOOR, 0, bright, foot(dx, dy));
                 }
             }
-            r.spell_visual(kind, age16, false, x, y, WORLD_XOFF, 0, SOMEBODY);
-            r.copysprite(SOMEBODY, 0, x, y, WORLD_XOFF, 0);
-            r.spell_visual(kind, age16, true, x, y, WORLD_XOFF, 0, SOMEBODY);
+            r.spell(kind, age16, false, foot(0, 0), SOMEBODY);
+            r.sprite({SOMEBODY}, foot(0, 0));
+            r.spell(kind, age16, true, foot(0, 0), SOMEBODY);
         }
     });
     const ui_point mid = iso_foot(client().layout, TILEX / 2, TILEY / 2, WORLD_XOFF, 0);

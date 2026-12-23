@@ -150,7 +150,7 @@ void draw_setup(const SetupScreen &s)
         draw_choice(s, c);
     }
     app().renderer->fillrect(130, 282, 16 * SETUP_CHAR_W, 1, DIVIDER); /* above the earned races */
-    app().renderer->copyspritex(race_sprite(login.race, login.sex), 245, 261, 0);
+    app().renderer->icon(race_sprite(login.race, login.sex), 245, 261);
 
     const bool bad = status.find("ERROR") != std::string::npos || status.find("exit") != std::string::npos;
 

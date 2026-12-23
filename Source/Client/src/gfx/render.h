@@ -15,7 +15,8 @@
  * What the game draws through: the Renderer interface (app().renderer). There
  * is one, GpuRenderer (gfx/gpu_renderer.h); the tests have doubles. Positions
  * are canvas pixels; nr is a sprite number, effect the light level and the
- * marks it is drawn with (gfx/fx_bits.h).
+ * marks it is drawn with (gfx/fx_bits.h). It draws what it is told and asks
+ * nothing of the game's state.
  */
 #ifndef OPENMERC_RENDER_H
 #define OPENMERC_RENDER_H
@@ -65,6 +66,28 @@ struct TextStyle {
     color_t color = COL_FONT;
     int scale = 1;
     int alpha = 255;
+};
+
+/* ---- the world ---- */
+
+/* the middle of the lower edge of what stands on a tile, on the canvas as it is without a zoom (game/iso.h) */
+struct Foot {
+    int x, y;
+};
+/* how the world is looked at */
+struct WorldView {
+    float zoom = 1.0f; /* it is drawn so much larger ... */
+    int zoom_x = 0;    /* ... about this point of the canvas */
+    int zoom_y = 0;
+    int map_x = 0; /* the map position of the window's tile 0, 0: the weathers' patterns lie on the map */
+    int map_y = 0;
+};
+/* a picture standing in the world */
+struct WorldSprite {
+    int nr = 0;
+    unsigned int effect = 0; /* its light level and marks (gfx/fx_bits.h) */
+    int alpha = 0;           /* how opaque it is, 1..255; 0 = fully */
+    color_t tint = 0;        /* its colours are multiplied by this one; 0 = they are not */
 };
 
 /* the weathers over the world */
@@ -126,9 +149,8 @@ class Renderer {
     virtual void stone_rect(Stone stone, int dx, int dy, int w, int h) = 0;
     /* the whole canvas filled with the sprite's first w x h pixels */
     virtual void tile_sprite(int nr, int w, int h) = 0;
-    /* a sprite with its upper left corner there */
-    virtual void copyspritex(int nr, int xpos, int ypos, int effect) = 0;
-    virtual void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) = 0;
+    /* a sprite with its upper left corner there, every pixel scale x scale */
+    virtual void icon(int nr, int x, int y, unsigned int effect = 0, int scale = 1) = 0;
     /* the minimap as the world is seen, in the w x h box at x, y */
     virtual void minimap(const Minimap &map, int x, int y, int w, int h) = 0;
     virtual color_t get_avgcol(int nr) = 0; /* the sprite's average colour, 0 = none */
@@ -157,38 +179,36 @@ class Renderer {
         }
     }
 
-    /* ---- the world: xpos, ypos = the tile of the window * 32, xoff, yoff = the world's offset ---- */
+    /* ---- the world ---- */
 
-    /* the world drawn from here on is scaled by zoom about the canvas point cx,cy (until the next call; 1 = as is) */
-    virtual void world_zoom(float zoom, int cx, int cy) = 0;
-    /* a sprite standing on the tile */
-    virtual void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) = 0;
+    /* what is drawn until end_world() is the world, zoomed as the view says; the rest is not */
+    virtual void begin_world(const WorldView &view) = 0;
+    virtual void end_world(void) = 0;
+    /* a sprite standing there */
+    virtual void sprite(const WorldSprite &what, Foot foot) = 0;
     /* a floor: the light level (0..15) at the corners of its diamond (left, top, bottom, right as the tile grid lies:
        grid corners (x,y), (x,y+1), (x+1,y), (x+1,y+1)) runs from one to the next across the tile */
-    virtual void copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
-                                const unsigned char corner[4]) = 0;
-    /* what the next copysprite()s look like: alpha 1..255 (0 = opaque) and a colour 0xRRGGBB their sprite is multiplied
-       by (0 = none); (0, 0) puts it back */
-    virtual void sprite_look(int alpha, unsigned int tint) = 0;
+    virtual void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) = 0;
     /* a name, in the middle over the tile; it keeps its size when the world is zoomed */
-    virtual void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) = 0;
-    virtual void shadow(int nr, int xpos, int ypos, int xoff, int yoff) = 0;
+    virtual void name(const char *text, Foot foot) = 0;
+    virtual void shadow(int nr, Foot foot) = 0;
     /* the picture a spell draws round a character (Common/spell_visuals.h): its kind, its age in sixteenths of a tick,
        behind (front false) or in front of the character, whose sprite is body (0 = nobody) */
-    virtual void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body) = 0;
-    /* the reflection of a character's sprite in the puddles below it: like copysprite, drawn upside down under
-       the feet and only where the ground is a puddle; wet (1..255) is the wetness at its tile */
-    virtual void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet) = 0;
+    virtual void spell(int kind, int age16, bool front, Foot foot, int body) = 0;
+    /* the reflection of a character's sprite in the puddles below it: drawn upside down under the feet and only where
+       the ground is a puddle; wet (1..255) is the wetness at its tile */
+    virtual void reflection(const WorldSprite &what, Foot foot, int wet) = 0;
     /* the wind over the world (the server's: a direction in degrees, 0 = toward +x of the map, and a strength 0..100):
        the clouds drift with it, rain and snow lean with it */
     virtual void wind(int direction, int strength) = 0;
     /* a weather over what is drawn so far (the ones that lie on the ground before the objects, the others last): how
-       much of it there is over each tile of the window, as a grid. What a copysprite() put up has the weather of the
-       tile it stands on, and hides what is behind it; no more of the world's sprites after the first of the others */
-    virtual void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff) = 0;
+       much of it there is over each tile of the window, as a grid; first = the foot of the window's tile 0, 0. What a
+       sprite() put up has the weather of the tile it stands on, and hides what is behind it; no more of the world's
+       sprites after the first of the others */
+    virtual void weather(Weather what, const WeatherGrid &grid, Foot first) = 0;
     /* the stone over the world outside the window: outside the diamond of the tiles VIEW_MARGIN..TILEX-VIEW_MARGIN,
-       inside the rectangle rx, ry, rw, rh (the world's area). Last of the world's items. */
-    virtual void view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh) = 0;
+       inside the rectangle x, y, w, h (the world's area). Last of the world's items. */
+    virtual void view_mask(Foot first, int x, int y, int w, int h) = 0;
 };
 
 #endif

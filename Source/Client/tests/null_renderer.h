@@ -55,36 +55,36 @@ class NullRenderer : public Renderer {
     {}
     void tile_sprite(int, int, int) override
     {}
-    void world_zoom(float, int, int) override
+    void begin_world(const WorldView &) override
     {}
-    void copysprite(int, int, int, int, int, int) override
+    void end_world(void) override
+    {}
+    void sprite(const WorldSprite &, Foot) override
     {}
     /* (a double that keeps the sprites need not know the light) */
-    void copysprite_lit(int nr, int effect, int x, int y, int xoff, int yoff, const unsigned char[4]) override
+    void floor(int nr, unsigned int effect, const unsigned char[4], Foot foot) override
     {
-        copysprite(nr, effect, x, y, xoff, yoff);
+        sprite({nr, effect}, foot);
     }
-    void sprite_look(int, unsigned int) override
+    void name(const char *, Foot) override
     {}
-    void spell_visual(int, int, bool, int, int, int, int, int) override
+    void shadow(int, Foot) override
     {}
-    void reflect(int, int, int, int, int, int, int) override
+    void spell(int, int, bool, Foot, int) override
+    {}
+    void reflection(const WorldSprite &, Foot, int) override
     {}
     void wind(int, int) override
     {}
-    void weather(Weather, const WeatherGrid &, int, int) override
+    void weather(Weather, const WeatherGrid &, Foot) override
     {}
-    void view_mask(int, int, int, int, int, int) override
+    void view_mask(Foot, int, int, int, int) override
     {}
     bool smooth(void) override
     {
         return false;
     }
-    void copyspritex(int, int, int, int) override
-    {}
-    void copyspritex_scaled(int, int, int, int, int) override
-    {}
-    void shadow(int, int, int, int, int) override
+    void icon(int, int, int, unsigned int, int) override
     {}
     void minimap(const Minimap &, int, int, int, int) override
     {}
@@ -93,8 +93,6 @@ class NullRenderer : public Renderer {
         return 0;
     }
     void put_char(int, int, char, int) override
-    {}
-    void gputtext(int, int, int, const char *, int, int) override
     {}
     void puttext(int, int, int, const char *) override
     {}

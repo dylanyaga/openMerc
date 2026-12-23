@@ -22,7 +22,6 @@
 #define OPENMERC_SPELL_PICTURES_H
 
 #include "gfx/quad_batch.h"
-#include "game/layout.h" /* ui_point */
 
 class SpellPictures {
   public:
@@ -42,7 +41,7 @@ class SpellPictures {
         white_ = white;
     }
     /* kind at age16 (sixteenths of a tick) on the character whose tile has its foot there (game/iso.h) */
-    void draw(int kind, int age16, bool front, ui_point foot, const Body &body);
+    void draw(int kind, int age16, bool front, Foot foot, const Body &body);
 
   private:
     QuadBatch &q_;
@@ -53,11 +52,11 @@ class SpellPictures {
     bool front_ = false;
     color_t glow = 0, head = 0;
 
-    void draw_parts(int kind, int age16, bool front, ui_point foot, const Body &body);
+    void draw_parts(int kind, int age16, bool front, Foot foot, const Body &body);
     void circle(float y, float alpha, const Colours &c);
     void glow_round(float alpha, const Colours &c);
     void sparks(bool fall, const Colours &c);
-    void outline(const Body &body, ui_point foot, float alpha, color_t inner, color_t outer);
+    void outline(const Body &body, Foot foot, float alpha, color_t inner, color_t outer);
     void own_part(int kind);
     void electricity(int age16, const Colours &c);
     void fireball(bool sickly);

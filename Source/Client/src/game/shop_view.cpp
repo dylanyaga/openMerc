@@ -17,6 +17,7 @@
 #include <string.h>
 #include "core/common.h"
 #include "core/client.h"
+#include "gfx/fx_bits.h"
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
@@ -29,21 +30,18 @@ static void draw_shop(void)
     if (!client().world.show_shop) {
         return;
     }
-    app().renderer->copyspritex(92, PX(UI_SHOP, 0), PY(UI_SHOP, 0), 0);
+    app().renderer->icon(92, PX(UI_SHOP, 0), PY(UI_SHOP, 0));
     for (n = 0; n < MAXSHOP; n++) {
         if (!client().world.shop.item[n]) {
             continue;
         }
-        if (client().input.hightlight == HL_SHOP && client().input.hightlight_sub == n) {
-            app().renderer->copyspritex(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35),
-                                        PY(UI_SHOP, 2 + (n / 8) * 35), 16);
-            if (client().world.shop.price[n]) {
-                app().renderer->xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 289), 1, "Sell: %dG %dS",
-                                         client().world.shop.price[n] / 100, client().world.shop.price[n] % 100);
-            }
-        } else {
-            app().renderer->copyspritex(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35),
-                                        PY(UI_SHOP, 2 + (n / 8) * 35), 0);
+        const bool lit = client().input.hightlight == HL_SHOP && client().input.hightlight_sub == n;
+
+        app().renderer->icon(client().world.shop.item[n], PX(UI_SHOP, 2 + (n % 8) * 35), PY(UI_SHOP, 2 + (n / 8) * 35),
+                             lit ? FX_LIT : 0);
+        if (lit && client().world.shop.price[n]) {
+            app().renderer->xputtext(PX(UI_SHOP, 5), PY(UI_SHOP, 289), 1, "Sell: %dG %dS",
+                                     client().world.shop.price[n] / 100, client().world.shop.price[n] % 100);
         }
     }
     if (client().world.pl.citem && client().world.shop.pl_price) {

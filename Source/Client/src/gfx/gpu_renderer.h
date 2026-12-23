@@ -36,7 +36,6 @@ class GpuRenderer final : public Renderer {
     int init(int x, int y) override;
     int resize(int w, int h, int integer_scale) override;
     void deinit(void) override;
-    void sprite_look(int alpha, unsigned int tint) override;
     int isvisible(void) override;
     void flip(void) override;
     void savescreen(void) override;
@@ -47,24 +46,23 @@ class GpuRenderer final : public Renderer {
     void border_rect(Border border, int dx, int dy, int w, int h) override;
     void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
     void tile_sprite(int nr, int w, int h) override;
-    void copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff) override;
-    void copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
-                        const unsigned char corner[4]) override;
-    void copyspritex(int nr, int xpos, int ypos, int effect) override;
-    void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) override;
-    void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body) override;
-    void shadow(int nr, int xpos, int ypos, int xoff, int yoff) override;
+    void icon(int nr, int x, int y, unsigned int effect, int scale) override;
     void minimap(const Minimap &map, int x, int y, int w, int h) override;
     color_t get_avgcol(int nr) override;
     void put_char(int xpos, int ypos, char font, int c) override;
-    void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
     void puttext(int x, int y, int font, const char *text) override;
     void styled_char(int x, int y, int font, int c, const TextStyle &style) override;
-    void world_zoom(float zoom, int cx, int cy) override;
+    void begin_world(const WorldView &view) override;
+    void end_world(void) override;
+    void sprite(const WorldSprite &what, Foot foot) override;
+    void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) override;
+    void name(const char *text, Foot foot) override;
+    void shadow(int nr, Foot foot) override;
+    void spell(int kind, int age16, bool front, Foot foot, int body) override;
+    void reflection(const WorldSprite &what, Foot foot, int wet) override;
     void wind(int direction, int strength) override;
-    void reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet) override;
-    void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff) override;
-    void view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh) override;
+    void weather(Weather what, const WeatherGrid &grid, Foot first) override;
+    void view_mask(Foot first, int x, int y, int w, int h) override;
     int width(void) override;
     int height(void) override;
     float cycle_gamma(void) override;
@@ -154,18 +152,11 @@ class GpuRenderer final : public Renderer {
     size_t over_world = NONE; /* the first batch of the weather that lies over the things of the world */
     SpellPictures spells{quads};
 
-    /* what the next copysprite()s are drawn like */
-    int look_alpha_ = 0;                    /* 1..255, 0 = opaque */
-    unsigned int look_tint_ = 0;            /* the colour they are multiplied by, 0 = none */
-    int reflect_wet_ = 0;                   /* a reflection: the wetness at its tile */
-    const unsigned char *lit_now = nullptr; /* a floor tile: the light at its corners */
-
     /* what the shader is told with every frame */
-    float fog_world[2] = {0, 0};       /* the map position of the view's first tile, for the weather's noise */
-    float ground_c_[2] = {0, 0};       /* what it adds to a screen pixel (at zoom 1) to get the world pixel */
-    float ground_zoom_[3] = {1, 0, 0}; /* the world's zoom and its centre when the weather was drawn */
-    WindDrift wind_drift_;             /* the wind as drawn: eased, and the clouds' offset */
-    unsigned int wind_ticks_ = 0;      /* when it was last stepped */
+    WorldView view_;              /* the world as it was last drawn */
+    Foot ground_ = {0, 0};        /* the foot of the window's tile 0, 0 when a weather was drawn */
+    WindDrift wind_drift_;        /* the wind as drawn: eased, and the clouds' offset */
+    unsigned int wind_ticks_ = 0; /* when it was last stepped */
     int gamma_level = 5000;
 
     bool vsync = false; /* the window is paced by the display: the game draws between ticks */

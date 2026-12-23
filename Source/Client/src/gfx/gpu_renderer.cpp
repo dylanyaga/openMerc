@@ -19,12 +19,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform/platform.h"
-#include "core/common.h"
-#include "core/client.h"
-#include "app/client_root.h"
+#include "core/common.h" /* SPR_EMPTY */
 #include "gfx/gpu_renderer.h"
-#include "game/iso.h"
-#include "game/layout.h"
+#include "game/layout.h" /* ui_iso_tile */
 #include "gfx/fx_bits.h"
 #include "gfx/shaders/sprite_shaders.h"
 
@@ -302,11 +299,17 @@ color_t GpuRenderer::get_avgcol(int nr)
     return textures.sprite(nr).average;
 }
 
-void GpuRenderer::world_zoom(float zoom, int cx, int cy)
+void GpuRenderer::begin_world(const WorldView &view)
 {
-    quads.zoom = zoom;
-    quads.zoom_x = (float)cx;
-    quads.zoom_y = (float)cy;
+    view_ = view;
+    quads.zoom = view.zoom;
+    quads.zoom_x = (float)view.zoom_x;
+    quads.zoom_y = (float)view.zoom_y;
+}
+
+void GpuRenderer::end_world(void)
+{
+    quads.zoom = 1.0f;
 }
 
 void GpuRenderer::rect(int x, int y, int w, int h, color_t col, int alpha)
@@ -396,78 +399,70 @@ void GpuRenderer::tile_sprite(int nr, int w, int h)
     picture_repeat(textures.sprite(nr), 0, 0, w, h, 0, 0, canvas_w, canvas_h);
 }
 
-/* where the draw list's tile (its place * 32) has its foot */
-static ui_point foot_of(int xpos, int ypos, int xoff, int yoff)
+/* where a picture standing there has its upper left corner: its middle column of whole tiles over the foot */
+static Foot corner_of(const Texture &t, Foot foot)
 {
-    return iso_foot(client().layout, xpos / 32, ypos / 32, xoff, yoff);
+    return {foot.x - t.w / 32 * 16, foot.y - t.h / 32 * 32};
 }
 
-void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, int yoff)
+void GpuRenderer::sprite(const WorldSprite &what, Foot foot)
+{
+    const Texture &t = textures.sprite(what.nr);
+
+    if (!t.gpu) {
+        return;
+    }
+    const Foot at = corner_of(t, foot);
+
+    quads.fx = what.effect;
+    quads.stand_x = (float)foot.x;
+    quads.stand_y = (float)foot.y;
+    quads.quad(t.gpu, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, what.tint ? what.tint : 0xFFFFFF,
+               what.alpha ? what.alpha : 255);
+    quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
+    quads.fx = 0;
+}
+
+/* (it lies, it does not stand: it leaves no foot for the weather) */
+void GpuRenderer::floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot)
 {
     const Texture &t = textures.sprite(nr);
 
     if (!t.gpu) {
         return;
     }
-    const ui_point foot = foot_of(xpos, ypos, xoff, yoff);
-    const float x = (float)(foot.x - t.w / 32 * 16), y = (float)(foot.y - t.h / 32 * 32), w = (float)t.w,
-                h = (float)t.h;
+    const Foot at = corner_of(t, foot);
 
-    quads.fx = (unsigned int)effect;
-    if (lit_now) {
-        quads.fx |= FX_FLOOR | ((unsigned)lit_now[0] << FX_CORNER_LEFT_AT) |
-                    ((unsigned)lit_now[1] << FX_CORNER_TOP_AT) | ((unsigned)lit_now[2] << FX_CORNER_BOTTOM_AT) |
-                    ((unsigned)lit_now[3] << FX_CORNER_RIGHT_AT);
-    }
-    if (reflect_wet_) { /* upside down below the feet (the sprite's bottom edge), a little squashed */
-        quads.fx |= FX_REFLECTION;
-        quads.quad(t.gpu, x, y + h, w, h * 0.85f, 0, 1, 1, 0, 0xFFFFFF, reflect_wet_);
-    } else {
-        if (!lit_now) { /* (a floor lies, it does not stand) */
-            quads.stand_x = (float)foot.x;
-            quads.stand_y = (float)foot.y;
-        }
-        quads.quad(t.gpu, x, y, w, h, 0, 0, 1, 1, look_tint_ ? (color_t)look_tint_ : 0xFFFFFF,
-                   look_alpha_ ? look_alpha_ : 255);
-        quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
-    }
+    quads.fx = effect | FX_FLOOR | ((unsigned)corner[0] << FX_CORNER_LEFT_AT) |
+               ((unsigned)corner[1] << FX_CORNER_TOP_AT) | ((unsigned)corner[2] << FX_CORNER_BOTTOM_AT) |
+               ((unsigned)corner[3] << FX_CORNER_RIGHT_AT);
+    quads.quad(t.gpu, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, 0xFFFFFF, 255);
     quads.fx = 0;
 }
 
-void GpuRenderer::sprite_look(int alpha, unsigned int tint)
+/* the sprite upside down below its own lower edge, a little squashed */
+void GpuRenderer::reflection(const WorldSprite &what, Foot foot, int wet)
 {
-    look_alpha_ = max(0, min(255, alpha));
-    look_tint_ = tint & 0xFFFFFF;
+    const Texture &t = textures.sprite(what.nr);
+
+    if (!t.gpu) {
+        return;
+    }
+    const Foot at = corner_of(t, foot);
+
+    quads.fx = what.effect | FX_REFLECTION;
+    quads.quad(t.gpu, (float)at.x, (float)(at.y + t.h), (float)t.w, (float)t.h * 0.85f, 0, 1, 1, 0, 0xFFFFFF,
+               max(1, min(255, wet)));
+    quads.fx = 0;
 }
 
-void GpuRenderer::reflect(int nr, int effect, int xpos, int ypos, int xoff, int yoff, int wet)
-{
-    reflect_wet_ = max(1, min(255, wet));
-    copysprite(nr, effect, xpos, ypos, xoff, yoff);
-    reflect_wet_ = 0;
-}
-
-void GpuRenderer::copysprite_lit(int nr, int effect, int xpos, int ypos, int xoff, int yoff,
-                                 const unsigned char corner[4])
-{
-    lit_now = corner;
-    copysprite(nr, effect, xpos, ypos, xoff, yoff);
-    lit_now = nullptr;
-}
-
-void GpuRenderer::copyspritex(int nr, int xpos, int ypos, int effect)
-{
-    copyspritex_scaled(nr, xpos, ypos, effect, 1);
-}
-
-void GpuRenderer::copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale)
+void GpuRenderer::icon(int nr, int x, int y, unsigned int effect, int scale)
 {
     const Texture &t = textures.sprite(nr);
 
     if (t.gpu) {
-        quads.fx = (unsigned int)effect;
-        quads.quad(t.gpu, (float)xpos, (float)ypos, (float)(t.w * scale), (float)(t.h * scale), 0, 0, 1, 1, 0xFFFFFF,
-                   255);
+        quads.fx = effect;
+        quads.quad(t.gpu, (float)x, (float)y, (float)(t.w * scale), (float)(t.h * scale), 0, 0, 1, 1, 0xFFFFFF, 255);
         quads.fx = 0;
     }
 }
@@ -501,15 +496,14 @@ void GpuRenderer::styled_char(int xpos, int ypos, int font, int c, const TextSty
 }
 
 /* a name over a character: it stays where it belongs when the world is zoomed, but is not scaled */
-void GpuRenderer::gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff)
+void GpuRenderer::name(const char *text, Foot foot)
 {
     const float zoom = quads.zoom;
-    const ui_point foot = foot_of(xpos, ypos, xoff, yoff);
     float x = (float)foot.x, y = (float)(foot.y - 64);
 
     quads.zoomed(&x, &y);
     quads.zoom = 1.0f;
-    puttext((int)std::lround(x) - (int)strlen(text) * 6 / 2, (int)std::lround(y), font, text);
+    puttext((int)std::lround(x) - (int)strlen(text) * 6 / 2, (int)std::lround(y), 1, text);
     quads.zoom = zoom;
 }
 
@@ -587,9 +581,11 @@ GpuRenderer::ShaderFrame GpuRenderer::shader_frame(void)
     /* seconds, for the weather's drift. It wraps after 100000 s (27 hours) and everything that moves by it jumps
        then: that is long enough not to be seen, and the flakes' period of 4 s divides it. */
     f.time = (float)(now % 100000000u) / 1000.0f;
-    f.world[0] = fog_world[0], f.world[1] = fog_world[1];
-    f.zoom = ground_zoom_[0], f.zoom_at[0] = ground_zoom_[1], f.zoom_at[1] = ground_zoom_[2];
-    f.ground[0] = ground_c_[0], f.ground[1] = ground_c_[1];
+    /* the noise lies on the world, not on the window: the mist stays where it is as the window scrolls */
+    f.world[0] = (float)view_.map_x, f.world[1] = (float)view_.map_y;
+    f.zoom = view_.zoom, f.zoom_at[0] = (float)view_.zoom_x, f.zoom_at[1] = (float)view_.zoom_y;
+    f.ground[0] = 16.0f * (f.world[0] + f.world[1]) + 16.0f - (float)ground_.x;
+    f.ground[1] = 8.0f * (f.world[0] - f.world[1]) + 8.0f - (float)ground_.y;
     f.cloud[0] = wind_drift_.cloud[0], f.cloud[1] = wind_drift_.cloud[1];
     f.slant = wind_drift_.slant();
     f.lean = wind_drift_.lean();
@@ -759,25 +755,24 @@ void GpuRenderer::savescreen(void)
     want_dump = 1;
 }
 
-void GpuRenderer::spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body)
+void GpuRenderer::spell(int kind, int age16, bool front, Foot foot, int body)
 {
     const Texture &t = textures.sprite(body);
 
-    spells.draw(kind, age16, front, foot_of(xpos, ypos, xoff, yoff), {t.gpu, t.w, t.h});
+    spells.draw(kind, age16, front, foot, {t.gpu, t.w, t.h});
 }
 
 /* the character's sprite squashed to a quarter of its height, upside down, half black */
-void GpuRenderer::shadow(int nr, int xpos, int ypos, int xoff, int yoff)
+void GpuRenderer::shadow(int nr, Foot foot)
 {
     if (nr < 2000 || (nr >= 16336 && nr <= 17360)) { /* no characters */
         return;
     }
     const Texture &t = textures.sprite(nr);
-    const ui_point foot = foot_of(xpos, ypos, xoff, yoff);
 
     if (t.gpu) {
-        quads.quad(t.gpu, (float)(foot.x - t.w / 32 * 16), (float)(foot.y - 14), (float)t.w, (float)(t.h / 32 * 8), 0,
-                   1, 1, 0, 0, 128);
+        quads.quad(t.gpu, (float)corner_of(t, foot).x, (float)(foot.y - 14), (float)t.w, (float)(t.h / 32 * 8), 0, 1, 1,
+                   0, 0, 128);
     }
 }
 
@@ -825,12 +820,19 @@ void GpuRenderer::wind(int direction, int strength)
     wind_drift_.tell(direction, strength);
 }
 
-/* the corner between the tiles x - 1, y - 1 and x, y of the window, on the canvas and zoomed like the world */
-static QuadBatch::Vertex grid_corner(const QuadBatch &quads, float x, float y, int xoff, int yoff)
+/* the corner between the tiles x - 1, y - 1 and x, y of the window, on the canvas and zoomed like the world; first = the
+   foot of the tile 0, 0 */
+static QuadBatch::Vertex grid_corner(const QuadBatch &quads, float x, float y, Foot first)
 {
-    const ui_point foot = iso_foot(client().layout, 0, 0, xoff, yoff);
-    QuadBatch::Vertex v = {
-            16.0f * (x + y - 1.0f) + (float)foot.x, 8.0f * (x - y) + (float)foot.y - 8.0f, 0, 0, 255, 255, 255, 255, 0};
+    QuadBatch::Vertex v = {16.0f * (x + y - 1.0f) + (float)first.x,
+                           8.0f * (x - y) + (float)first.y - 8.0f,
+                           0,
+                           0,
+                           255,
+                           255,
+                           255,
+                           255,
+                           0};
 
     quads.zoomed(&v.x, &v.y);
     return v;
@@ -857,7 +859,7 @@ const Texture &GpuRenderer::grid_picture(int which, const WeatherGrid &grid)
 
 /* one quad over the whole grid of tiles: the isometric map is a straight stretch of it, so the texture position is the
    position in tiles, and the shader reads the grid smoothly between the tiles' middles (weather.frag) */
-void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int yoff)
+void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot first)
 {
     /* by kind; the drops and their rings are two pictures of one layer */
     static constexpr struct {
@@ -876,23 +878,12 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int y
     if (over_world == NONE && what != Weather::Puddles && what != Weather::SnowGround && what != Weather::RainRings) {
         over_world = quads.cut(); /* from here on `stands` is read, so nothing is written into it any more */
     }
-    /* the noise lies on the world, not on the window: the mist stays where it is as the window scrolls */
-    const cmap &first = client().world.map[0];
-    const ui_point foot = iso_foot(client().layout, 0, 0, xoff, yoff);
-
-    fog_world[0] = (float)first.x;
-    fog_world[1] = (float)first.y;
-    /* the shader finds the world pixel of a screen pixel (the reflections need it): undo the zoom, then add this */
-    ground_c_[0] = 16.0f * (fog_world[0] + fog_world[1]) + 16.0f - (float)foot.x;
-    ground_c_[1] = 8.0f * (fog_world[0] - fog_world[1]) + 8.0f - (float)foot.y;
-    ground_zoom_[0] = quads.zoom;
-    ground_zoom_[1] = quads.zoom_x;
-    ground_zoom_[2] = quads.zoom_y;
+    ground_ = first;
 
     QuadBatch::Vertex c[4]; /* 0,0  TILEX,0  0,TILEY  TILEX,TILEY */
 
     for (int k = 0; k < 4; k++) {
-        c[k] = grid_corner(quads, k & 1 ? (float)TILEX : 0.0f, k & 2 ? (float)TILEY : 0.0f, xoff, yoff);
+        c[k] = grid_corner(quads, k & 1 ? (float)TILEX : 0.0f, k & 2 ? (float)TILEY : 0.0f, first);
         c[k].u = k & 1 ? 1.0f : 0.0f;
         c[k].v = k & 2 ? 1.0f : 0.0f;
         c[k].fx = kinds[(int)what].fx;
@@ -906,7 +897,7 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int y
 
 /* the stone over everything outside the window's diamond: for each of its edges the part of the world's box beyond it
    (they overlap at the corners, which does no harm) */
-void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
+void GpuRenderer::view_mask(Foot first, int rx, int ry, int rw, int rh)
 {
     struct P {
         float x, y;
@@ -921,7 +912,7 @@ void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
     P d[4], mid = {0, 0};
 
     for (int k = 0; k < 4; k++) {
-        const QuadBatch::Vertex v = grid_corner(quads, tiles[k][0], tiles[k][1], xoff, yoff);
+        const QuadBatch::Vertex v = grid_corner(quads, tiles[k][0], tiles[k][1], first);
 
         d[k] = {v.x, v.y};
         mid.x += v.x / 4.0f;

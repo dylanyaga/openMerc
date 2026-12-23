@@ -20,6 +20,7 @@
 #include "interface_doubles.h"
 
 #include "game/draw_list.h"
+#include "game/iso.h"
 #include "game/sway.h"
 #include "game/world_copy.h"
 
@@ -27,36 +28,43 @@ namespace {
 
 struct Call {
     char what; /* s sprite, h shadow, t text, c avgcol, w weather */
-    int a, b, c, d, e, f;
-    std::string text;
+    int a, b;  /* its number, its effect */
+    Foot foot;
+    std::string text;            /* t */
+    std::vector<int> first = {}; /* w: the first tile's amount, light and shelter */
 };
 
 struct CallRenderer : NullRenderer {
     std::vector<Call> calls;
-    std::vector<float> zooms; /* world_zoom calls */
-    void world_zoom(float zoom, int, int) override
+    std::vector<WorldView> views; /* begin_world */
+    int ended = 0;
+    void begin_world(const WorldView &view) override
     {
-        zooms.push_back(zoom);
+        views.push_back(view);
     }
-    void copysprite(int nr, int effect, int x, int y, int xoff, int yoff) override
+    void end_world(void) override
     {
-        calls.push_back({'s', nr, effect, x, y, xoff, yoff, ""});
+        ended++;
     }
-    void shadow(int nr, int x, int y, int xoff, int yoff) override
+    void sprite(const WorldSprite &what, Foot foot) override
     {
-        calls.push_back({'h', nr, x, y, xoff, yoff, 0, ""});
+        calls.push_back({'s', what.nr, (int)what.effect, foot, ""});
     }
-    void gputtext(int x, int y, int font, const char *text, int xoff, int yoff) override
+    void shadow(int nr, Foot foot) override
     {
-        calls.push_back({'t', x, y, font, xoff, yoff, 0, text});
+        calls.push_back({'h', nr, 0, foot, ""});
     }
-    void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff) override
+    void name(const char *text, Foot foot) override
     {
-        calls.push_back({'w', (int)what, xoff, yoff, grid.amount[0], grid.light[0], grid.sheltered[0], ""});
+        calls.push_back({'t', 0, 0, foot, text});
+    }
+    void weather(Weather what, const WeatherGrid &grid, Foot first) override
+    {
+        calls.push_back({'w', (int)what, 0, first, "", {grid.amount[0], grid.light[0], grid.sheltered[0]}});
     }
     color_t get_avgcol(int nr) override
     {
-        calls.push_back({'c', nr, 0, 0, 0, 0, 0, ""});
+        calls.push_back({'c', nr, 0, {0, 0}, ""});
         return 1000 + nr;
     }
 };
@@ -81,7 +89,7 @@ cmap *fresh_map(void)
 
 bool is(const DrawItem &it, Weather what)
 {
-    return it.kind == DrawItem::Weather && it.nr == (int)what;
+    return it.kind == DrawItem::Weather && it.weather == what;
 }
 
 int count(const DrawList &l, Weather what)
@@ -116,9 +124,9 @@ TEST_CASE("draw list: no map yet is the empty grid, top row first")
     CHECK(l.items[0].kind == DrawItem::Sprite);
     CHECK(l.items[0].nr == SPR_EMPTY);
     CHECK(l.items[0].x == 0);
-    CHECK(l.items[0].y == (TILEY - 1) * 32);
+    CHECK(l.items[0].y == TILEY - 1);
     CHECK(l.items[0].xoff == -176);
-    CHECK(l.items[1].x == 32);
+    CHECK(l.items[1].x == 1);
     CHECK(!l.selected_visible);
 }
 
@@ -133,7 +141,7 @@ TEST_CASE("draw list: an empty map is every tile's floor, then its object and ch
     CHECK(l.items.size() == (size_t)TILEX * TILEY * 3 + 1); /* and the mask over the margin */
     CHECK(l.items.back().kind == DrawItem::Mask);
     CHECK(count(l, DrawItem::Shadow) == 0);
-    CHECK(l.items[(size_t)TILEX * TILEY].y == (TILEY - 1) * 32); /* the object pass starts at the top row too */
+    CHECK(l.items[(size_t)TILEX * TILEY].y == TILEY - 1); /* the object pass starts at the top row too */
 }
 
 TEST_CASE("draw list: one busy tile gives its items in the original's order")
@@ -156,13 +164,13 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
 
     std::vector<DrawItem> mine;
     for (const DrawItem &it : l.items) {
-        if (it.x == x * 32 && it.y == y * 32) {
+        if (it.x == x && it.y == y) {
             mine.push_back(it);
         }
     }
     /* floor, object, shadow, character */
     REQUIRE(mine.size() == 4);
-    CHECK(mine[0].kind == DrawItem::Sprite);
+    CHECK(mine[0].kind == DrawItem::Floor);
     CHECK(mine[0].nr == 100);
     CHECK(mine[0].effect == 3);
     CHECK(mine[0].xoff == 10);
@@ -188,7 +196,7 @@ std::string at_tile(int x, int y)
 
     gather_world(l, 1);
     for (const DrawItem &it : l.items) {
-        if (it.kind == DrawItem::Sprite && it.nr && it.x == x * 32 && it.y == y * 32) {
+        if ((it.kind == DrawItem::Sprite || it.kind == DrawItem::Floor) && it.nr && it.x == x && it.y == y) {
             all += (all.empty() ? "" : " ") + std::to_string(it.nr) +
                    (it.effect ? ":" + std::to_string(it.effect) : "");
         }
@@ -363,9 +371,9 @@ TEST_CASE("draw list: a character's name and health stand over it, as the player
         gather_world(l, 1);
         for (const DrawItem &it : l.items) {
             if (it.kind == DrawItem::Name) {
-                text = l.names[(size_t)it.nr];
-                CHECK(it.x == 96);
-                CHECK(it.y == 96);
+                text = l.names[(size_t)it.name];
+                CHECK(it.x == 3);
+                CHECK(it.y == 3);
             }
         }
         return text;
@@ -467,9 +475,9 @@ TEST_CASE("draw list: wet ground has puddles before the rings, and a character i
     gather_world(l, 1);
     CHECK(count(l, Weather::Puddles) == 1);
     CHECK(count(l, Weather::RainRings) == 0); /* wet but not raining */
-    REQUIRE(count(l, DrawItem::Reflect) == 1);
+    REQUIRE(count(l, DrawItem::Reflection) == 1);
     for (const DrawItem &it : l.items) {
-        if (it.kind == DrawItem::Reflect) {
+        if (it.kind == DrawItem::Reflection) {
             CHECK(it.nr == 3000);
             CHECK(it.wet == 179); /* 70% of 255 */
             CHECK(it.ch == 9);    /* it moves with the character */
@@ -479,7 +487,7 @@ TEST_CASE("draw list: wet ground has puddles before the rings, and a character i
     t[m].flags |= ROOFED; /* under a roof there is no wet ground, so no reflection */
     client().world.puddles.update(client().world.map, client().world.zones);
     gather_world(l, 1);
-    CHECK(count(l, DrawItem::Reflect) == 0);
+    CHECK(count(l, DrawItem::Reflection) == 0);
 }
 
 TEST_CASE("draw list: submit calls the renderer in the list's order")
@@ -498,61 +506,94 @@ TEST_CASE("draw list: submit calls the renderer in the list's order")
     for (size_t i = 0; i < r.calls.size(); i++) {
         CHECK(r.calls[i].what == 's');
         CHECK(r.calls[i].a == l.items[i].nr);
-        CHECK(r.calls[i].d == l.items[i].y);
+        const ui_point foot = iso_foot(client().layout, l.items[i].x, l.items[i].y, l.items[i].xoff, l.items[i].yoff);
+        CHECK(r.calls[i].foot.x == foot.x);
+        CHECK(r.calls[i].foot.y == foot.y);
     }
 }
 
-TEST_CASE("draw list: a spell's picture, a reflection and a look go to the renderer with all they need")
+TEST_CASE("draw list: everything goes to the renderer with all it needs")
 {
     struct Told : NullRenderer {
         std::string all;
-        void spell_visual(int kind, int age16, bool front, int x, int y, int xoff, int yoff, int body) override
+        Foot at = {0, 0}; /* where the items stand */
+        void spell(int kind, int age16, bool front, Foot foot, int body) override
         {
-            say({kind, age16, front, x, y, xoff, yoff, body});
+            say("spell", foot, {kind, age16, front, body});
         }
-        void reflect(int nr, int effect, int x, int y, int xoff, int yoff, int wet) override
+        void reflection(const WorldSprite &what, Foot foot, int wet) override
         {
-            say({nr, effect, x, y, xoff, yoff, wet});
+            say("reflection", foot, {what.nr, (int)what.effect, wet});
         }
-        void sprite_look(int alpha, unsigned int tint) override
+        void sprite(const WorldSprite &what, Foot foot) override
         {
-            say({alpha, (int)tint});
+            say("sprite", foot, {what.nr, (int)what.effect, what.alpha, (int)what.tint});
         }
-        void copysprite(int nr, int, int, int, int, int) override
+        void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) override
         {
-            say({nr});
+            say("floor", foot, {nr, (int)effect, corner[0], corner[1], corner[2], corner[3]});
+        }
+        void shadow(int nr, Foot foot) override
+        {
+            say("shadow", foot, {nr});
+        }
+        void name(const char *text, Foot foot) override
+        {
+            say(text, foot, {});
         }
         void wind(int direction, int strength) override
         {
-            say({direction, strength});
+            say("wind", at, {direction, strength});
         }
-        void say(std::initializer_list<int> numbers)
+        void weather(Weather what, const WeatherGrid &, Foot first) override
         {
+            say("weather", first, {(int)what});
+        }
+        void view_mask(Foot first, int x, int y, int w, int h) override
+        {
+            const ui_rect &world = client().layout.world;
+            const bool whole = x == world.x && y == world.y && w == world.w && h == world.h;
+
+            say("mask", first, {whole});
+        }
+        void say(const std::string &what, Foot foot, std::initializer_list<int> numbers)
+        {
+            all += what;
             for (int n : numbers) {
-                all += std::to_string(n) + " ";
+                all += " " + std::to_string(n);
             }
-            all += "| ";
+            all += foot.x == at.x && foot.y == at.y ? "\n" : " in the wrong place\n";
         }
     } told;
     DrawList l;
     DrawItem it;
+    auto add = [&](DrawItem::Kind kind, auto set) {
+        DrawItem one = it;
+
+        one.kind = kind;
+        set(one);
+        l.items.push_back(one);
+    };
 
     fresh_map();
-    it.x = 1, it.y = 2, it.xoff = 3, it.yoff = 4;
-    it.kind = DrawItem::SpellFx, it.nr = 7, it.effect = 40, it.wet = 1, it.body = 300;
-    l.items.push_back(it);
-    it.kind = DrawItem::Reflect, it.nr = 300, it.effect = 5, it.wet = 200;
-    l.items.push_back(it);
-    it.kind = DrawItem::Sprite, it.nr = 400, it.alpha = 128, it.tint = 0x102030;
-    l.items.push_back(it);
     client().world.wind.direction = 90;
     client().world.wind.strength = 60;
-    it.kind = DrawItem::Weather, it.nr = (int)Weather::Rain; /* the wind carries it */
-    l.items.push_back(it);
-    it.nr = (int)Weather::Fog;
-    l.items.push_back(it);
+    it.x = 1, it.y = 2, it.xoff = 3, it.yoff = 4, it.nr = 300, it.effect = 5;
+    const ui_point foot = iso_foot(client().layout, 1, 2, 3, 4);
+    told.at = {foot.x, foot.y};
+    l.names = {"Joe", "Ann"};
+    add(DrawItem::Floor, [](DrawItem &i) { i.corner[0] = 6, i.corner[1] = 7, i.corner[2] = 8, i.corner[3] = 9; });
+    add(DrawItem::Spell, [](DrawItem &i) { i.spell = 7, i.age16 = 40, i.front = true; });
+    add(DrawItem::Shadow, [](DrawItem &) {});
+    add(DrawItem::Sprite, [](DrawItem &i) { i.alpha = 128, i.tint = 0x102030; });
+    add(DrawItem::Reflection, [](DrawItem &i) { i.wet = 200; });
+    add(DrawItem::Name, [](DrawItem &i) { i.name = 1; });
+    add(DrawItem::Weather, [](DrawItem &i) { i.weather = Weather::Rain; }); /* the wind carries it */
+    add(DrawItem::Weather, [](DrawItem &i) { i.weather = Weather::Fog; });
+    add(DrawItem::Mask, [](DrawItem &) {});
     submit_draw_list(l, told);
-    CHECK(told.all == "7 40 1 1 2 3 4 300 | 300 5 1 2 3 4 200 | 128 1056816 | 400 | 0 0 | 90 60 | ");
+    CHECK(told.all == "floor 300 5 6 7 8 9\nspell 7 40 1 300\nshadow 300\nsprite 300 5 128 1056816\n"
+                      "reflection 300 5 200\nAnn\nwind 90 60\nweather 3\nweather 0\nmask 1\n");
 }
 
 TEST_CASE("minimap: a tile has the colour of what stands on it, else of its floor, and keeps what was seen there")
@@ -634,11 +675,11 @@ TEST_CASE("draw list: fog is the last item, only when some tile has fog, with th
     REQUIRE(r.calls.size() + 1 == l.items.size()); /* the mask makes no recorded call */
     CHECK(r.calls.back().what == 'w');
     CHECK(r.calls.back().a == (int)Weather::Fog);
-    CHECK(r.calls.back().b == -176);
-    CHECK(r.calls.back().c == 5);
-    CHECK(r.calls.back().d == 255); /* the first tile: full fog, its own light, no shelter */
-    CHECK(r.calls.back().e == t[0].light);
-    CHECK(r.calls.back().f == 0);
+    const ui_point first = iso_foot(client().layout, 0, 0, -176, 5);
+    CHECK(r.calls.back().foot.x == first.x);
+    CHECK(r.calls.back().foot.y == first.y);
+    /* the first tile: full fog, its own light, no shelter */
+    CHECK(r.calls.back().first == std::vector<int>{255, t[0].light, 0});
 }
 
 TEST_CASE("draw list: a floor's light at its four corners is the weighted average of the seen tiles around them")
@@ -660,7 +701,7 @@ TEST_CASE("draw list: a floor's light at its four corners is the weighted averag
     const DrawItem *f = nullptr;
 
     for (const DrawItem &it : l.items) {
-        if (it.kind == DrawItem::Sprite && it.x == x * 32 && it.y == y * 32 && it.lit) {
+        if (it.kind == DrawItem::Floor && it.x == x && it.y == y) {
             f = &it;
             break;
         }
@@ -674,18 +715,25 @@ TEST_CASE("draw list: a floor's light at its four corners is the weighted averag
     CHECK(f->corner[3] == 6);
 }
 
-TEST_CASE("draw list: the world is zoomed while it is drawn, and only then")
+TEST_CASE("draw list: the renderer is told how the world is looked at, and when it ends")
 {
     DrawList l;
     CallRenderer r;
+    cmap *t = fresh_map();
+    int cx, cy;
 
-    fresh_map();
+    t[0].x = 321, t[0].y = 654;
     client().layout.world_zoom = 2.0f;
     submit_draw_list(l, r);
     client().layout.world_zoom = 1.0f;
-    REQUIRE(r.zooms.size() == 2);
-    CHECK(r.zooms[0] == 2.0f);
-    CHECK(r.zooms[1] == 1.0f);
+    ui_zoom_centre(&cx, &cy);
+    REQUIRE(r.views.size() == 1);
+    CHECK(r.views[0].zoom == 2.0f);
+    CHECK(r.views[0].zoom_x == cx);
+    CHECK(r.views[0].zoom_y == cy);
+    CHECK(r.views[0].map_x == 321);
+    CHECK(r.views[0].map_y == 654);
+    CHECK(r.ended == 1);
 }
 
 TEST_CASE("draw list: diamond dust is drawn over a zone with dust, only outdoors unless the zone allows it")
@@ -939,26 +987,27 @@ TEST_CASE("draw list: a spell picture is drawn behind and in front of its charac
     gather_world(l, 1);
     std::vector<DrawItem> mine;
     for (const DrawItem &it : l.items) {
-        if (it.x == 5 * 32 && it.y == 7 * 32) {
+        if (it.x == 5 && it.y == 7) {
             mine.push_back(it);
         }
     }
     /* the picture twice: behind and in front of the character's sprite */
     std::vector<DrawItem> pics;
     for (const DrawItem &it : mine) {
-        if (it.kind == DrawItem::SpellFx) {
+        if (it.kind == DrawItem::Spell) {
             pics.push_back(it);
         }
     }
     REQUIRE(pics.size() == 2);
-    CHECK(pics[0].wet == 0);
-    CHECK(pics[0].nr == 1);
-    CHECK(pics[0].effect == 40); /* 2.5 ticks old */
-    CHECK(pics[1].wet == 1);
+    CHECK_FALSE(pics[0].front);
+    CHECK(pics[0].spell == 1);
+    CHECK(pics[0].nr == 300);
+    CHECK(pics[0].age16 == 40); /* 2.5 ticks old */
+    CHECK(pics[1].front);
     size_t back = 0, front = 0, sprite = 0, n = 0;
     for (const DrawItem &it : mine) {
-        back = it.kind == DrawItem::SpellFx && it.wet == 0 ? n : back;
-        front = it.kind == DrawItem::SpellFx && it.wet == 1 ? n : front;
+        back = it.kind == DrawItem::Spell && !it.front ? n : back;
+        front = it.kind == DrawItem::Spell && it.front ? n : front;
         sprite = it.kind == DrawItem::Sprite && it.nr == 300 ? n : sprite;
         n++;
     }

@@ -83,10 +83,15 @@ struct RecRenderer : NullRenderer {
     {
         borders.push_back({(int)border, x, y, w, h});
     }
-    std::vector<std::vector<int>> sprites; /* copyspritex: sprite, x, y, effect */
-    void copyspritex(int nr, int x, int y, int effect) override
+    std::vector<std::vector<int>> sprites;   /* icon: sprite, x, y, effect */
+    std::vector<std::vector<int>> portraits; /* the larger ones: sprite, x, y, scale */
+    void icon(int nr, int x, int y, unsigned int effect, int scale) override
     {
-        sprites.push_back({nr, x, y, effect});
+        if (scale == 1) {
+            sprites.push_back({nr, x, y, (int)effect});
+        } else {
+            portraits.push_back({nr, x, y, scale});
+        }
     }
     struct Styled {
         int x, y, next;
@@ -110,11 +115,6 @@ struct RecRenderer : NullRenderer {
     void showbox(int x, int y, int w, int h, color_t col) override
     {
         boxes.push_back({x, y, w, h, (int)col});
-    }
-    std::vector<std::vector<int>> portraits; /* copyspritex_scaled: sprite, x, y, scale */
-    void copyspritex_scaled(int nr, int x, int y, int, int scale) override
-    {
-        portraits.push_back({nr, x, y, scale});
     }
     void forget()
     {

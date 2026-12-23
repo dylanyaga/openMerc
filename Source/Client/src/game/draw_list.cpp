@@ -134,38 +134,51 @@ struct Gatherer {
     bool snowy = false; /* snow lies somewhere in the view: the sprites carry how much in their effect */
     int ch_now = 0;     /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
-    void add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
+    DrawItem &add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
     {
         DrawItem it;
 
         it.kind = kind;
         it.nr = nr;
         it.effect = effect;
-        it.x = x * 32;
-        it.y = y * 32;
+        it.x = x;
+        it.y = y;
         it.xoff = xoff;
         it.yoff = yoff;
         list.items.push_back(it);
+        return list.items.back();
     }
 
     /* a weather over the whole view, where there is some */
     void weather(Weather what)
     {
         if (layer_of(what).any()) {
-            add(DrawItem::Weather, (int)what, 0, 0, 0, client().screen.xoff, client().screen.yoff);
+            add(DrawItem::Weather, 0, 0, 0, 0, client().screen.xoff, client().screen.yoff).weather = what;
         }
     }
 
     /* the character standing on the tile being gathered: what it draws moves with it (interp.h) */
-    void cadd(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
+    DrawItem &cadd(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
     {
-        add(kind, nr, effect, x, y, xoff, yoff);
-        list.items.back().ch = ch_now;
+        DrawItem &it = add(kind, nr, effect, x, y, xoff, yoff);
+
+        it.ch = ch_now;
+        return it;
     }
 
-    void csprite(int nr, int effect, int x, int y, int xoff, int yoff)
+    DrawItem &csprite(int nr, int effect, int x, int y, int xoff, int yoff)
     {
-        cadd(DrawItem::Sprite, nr, effect, x, y, xoff, yoff);
+        return cadd(DrawItem::Sprite, nr, effect, x, y, xoff, yoff);
+    }
+
+    /* a spell's picture round the character standing there */
+    void spell(int kind, int age16, bool front, const cmap &t, int x, int y, int xoff, int yoff)
+    {
+        DrawItem &it = cadd(DrawItem::Spell, t.obj2, 0, x, y, xoff, yoff);
+
+        it.spell = kind;
+        it.age16 = age16;
+        it.front = front;
     }
 
     void sprite(int nr, int effect, int x, int y, int xoff, int yoff)
@@ -201,10 +214,8 @@ void Gatherer::floor(int x, int y)
     if (tile == 16980) {
         tile += mapxy_rand(t.x, t.y, 10) / 2;
     }
-    sprite(tile, t.light | tmp, x, y, client().screen.xoff, client().screen.yoff);
-    DrawItem &it = list.items.back();
+    DrawItem &it = add(DrawItem::Floor, tile, t.light | tmp, x, y, client().screen.xoff, client().screen.yoff);
 
-    it.lit = true;
     const FloorLight &light = client().world.floor_light;
 
     it.corner[0] = light.at(x, y, t.light & 15);
@@ -285,25 +296,21 @@ void Gatherer::object(int x, int y)
         spell_age = spell_kind >= 0 ? fx.age16(t.ch_nr, now, client().screen.interp_f) : 0;
     }
     if (spell_kind >= 0) {
-        cadd(DrawItem::SpellFx, spell_kind, spell_age, x, y, cxo, cyo);
-        list.items.back().body = t.obj2;
+        spell(spell_kind, spell_age, false, t, x, y, cxo, cyo);
     }
 
     if (client().settings.do_shadow && !t.ch_noshadow) {
         cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
-    csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
-    list.items.back().alpha = t.ch_alpha;
-    list.items.back().tint = t.ch_tint;
+    DrawItem &who = csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
+    who.alpha = t.ch_alpha;
+    who.tint = t.ch_tint;
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
-        cadd(DrawItem::Reflect, t.obj2, t.light | tmp, x, y, cxo, cyo);
-        list.items.back().wet = client().world.puddles.at(m);
+        cadd(DrawItem::Reflection, t.obj2, t.light | tmp, x, y, cxo, cyo).wet = client().world.puddles.at(m);
     }
 
     if (spell_kind >= 0) {
-        cadd(DrawItem::SpellFx, spell_kind, spell_age, x, y, cxo, cyo);
-        list.items.back().wet = 1; /* in front */
-        list.items.back().body = t.obj2;
+        spell(spell_kind, spell_age, true, t, x, y, cxo, cyo);
     }
 
     if (client().world.pl.attack_cn && client().world.pl.attack_cn == t.ch_nr) {
@@ -318,7 +325,7 @@ void Gatherer::object(int x, int y)
         list.names.push_back(client().world.names.label(t.ch_nr, t.ch_id, t.ch_proz,
                                                         client().settings.pdata.show_names != 0,
                                                         client().settings.pdata.show_proz != 0));
-        cadd(DrawItem::Name, (int)list.names.size() - 1, 0, x, y, cxo, cyo);
+        cadd(DrawItem::Name, 0, 0, x, y, cxo, cyo).name = (int)list.names.size() - 1;
     }
 
     if (client().world.pl.misc_action == DR_DROP && client().world.pl.misc_target1 == t.x &&
@@ -409,46 +416,53 @@ void gather_world(DrawList &list, int init)
 
 void submit_draw_list(const DrawList &list, Renderer &renderer)
 {
-    int cx, cy;
+    const Layout &layout = client().layout;
+    const WorldCopy &world = client().world;
+    WorldView view;
 
-    ui_zoom_centre(&cx, &cy);
-    renderer.world_zoom(client().layout.world_zoom, cx, cy);
+    view.zoom = layout.world_zoom;
+    ui_zoom_centre(&view.zoom_x, &view.zoom_y);
+    if (world.map) {
+        view.map_x = world.map[0].x;
+        view.map_y = world.map[0].y;
+    }
+    renderer.begin_world(view);
     for (const DrawItem &it : list.items) {
+        const ui_point at = iso_foot(layout, it.x, it.y, it.xoff, it.yoff);
+        const Foot foot = {at.x, at.y};
+        const WorldSprite sprite = {it.nr, (unsigned)it.effect, it.alpha, it.tint};
+
         switch (it.kind) {
         case DrawItem::Sprite:
-            renderer.sprite_look(it.alpha, it.tint);
-            if (it.lit) {
-                renderer.copysprite_lit(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.corner);
-            } else {
-                renderer.copysprite(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff);
-            }
-            renderer.sprite_look(0, 0);
+            renderer.sprite(sprite, foot);
+            break;
+        case DrawItem::Floor:
+            renderer.floor(it.nr, (unsigned)it.effect, it.corner, foot);
             break;
         case DrawItem::Shadow:
-            renderer.shadow(it.nr, it.x, it.y, it.xoff, it.yoff);
+            renderer.shadow(it.nr, foot);
             break;
-        case DrawItem::SpellFx:
-            renderer.spell_visual(it.nr, it.effect, it.wet != 0, it.x, it.y, it.xoff, it.yoff, it.body);
+        case DrawItem::Spell:
+            renderer.spell(it.spell, it.age16, it.front, foot, it.nr);
             break;
         case DrawItem::Name:
-            renderer.gputtext(it.x, it.y, 1, list.names[(size_t)it.nr].c_str(), it.xoff, it.yoff);
+            renderer.name(list.names[(size_t)it.name].c_str(), foot);
             break;
         case DrawItem::Weather:
-            if (weather_moves((Weather)it.nr)) {
-                renderer.wind(client().world.wind.direction, client().world.wind.strength);
+            if (weather_moves(it.weather)) {
+                renderer.wind(world.wind.direction, world.wind.strength);
             }
-            renderer.weather((Weather)it.nr, layer_of((Weather)it.nr).grid(), it.xoff, it.yoff);
+            renderer.weather(it.weather, layer_of(it.weather).grid(), foot);
             break;
-        case DrawItem::Reflect:
-            renderer.reflect(it.nr, it.effect, it.x, it.y, it.xoff, it.yoff, it.wet);
+        case DrawItem::Reflection:
+            renderer.reflection(sprite, foot, it.wet);
             break;
         case DrawItem::Mask:
-            renderer.view_mask(it.xoff, it.yoff, client().layout.world.x, client().layout.world.y,
-                               client().layout.world.w, client().layout.world.h);
+            renderer.view_mask(foot, layout.world.x, layout.world.y, layout.world.w, layout.world.h);
             break;
         }
     }
-    renderer.world_zoom(1.0f, cx, cy); /* the panels and the rest are not zoomed */
+    renderer.end_world();
 }
 
 void colour_minimap(Renderer &renderer)

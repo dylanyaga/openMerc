@@ -15,6 +15,7 @@
 #include "app/app.h"
 #include "core/common.h"
 #include "core/client.h"
+#include "gfx/fx_bits.h"
 #include "gfx/render.h"
 #include "game/layout.h"
 #include "game/panel_draw.h"
@@ -32,8 +33,8 @@ static void draw_inventory(void)
         const bool lit = in.hightlight == HL_BACKPACK && in.hightlight_sub == slot;
 
         if (client().world.pl.item[slot]) {
-            app().renderer->copyspritex(client().world.pl.item[slot], PX(UI_INV, 1 + n % l.inv_cols * UI_SLOT),
-                                        PY(UI_INV, 2 + n / l.inv_cols * UI_SLOT), lit ? 16 : 0);
+            app().renderer->icon(client().world.pl.item[slot], PX(UI_INV, 1 + n % l.inv_cols * UI_SLOT),
+                                 PY(UI_INV, 2 + n / l.inv_cols * UI_SLOT), lit ? FX_LIT : 0);
         }
     }
 

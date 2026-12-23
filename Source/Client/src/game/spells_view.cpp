@@ -51,8 +51,8 @@ static void draw_spells(void)
         y = client().layout.panels[UI_SPELLS].y + 2 + (k / per_row) * UI_SPELL_H;
         k++;
         /* the icon fades as the time runs out, the time stands under it (none for a spell that stays) */
-        app().renderer->copyspritex(client().world.pl.spell[n], x + (UI_SPELL_W - 32) / 2, y,
-                                    15 - min(15, spell_sixteenths(n)));
+        app().renderer->icon(client().world.pl.spell[n], x + (UI_SPELL_W - 32) / 2, y,
+                             (unsigned)(15 - min(15, spell_sixteenths(n))));
         left = spell_ticks_left(n);
         if (left >= 0) {
             spell_time_text(left, buf, sizeof(buf));

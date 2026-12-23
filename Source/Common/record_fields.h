@@ -191,6 +191,10 @@ constexpr size_t elem_bytes(Elem e)
     X(logout_date, logout_date, num, i32, 1, 0)                                                                        \
     CHARACTER_LAYOUT_ROWS
 
+/* the character record's field that is the world's state, not content: which values a placed NPC has of its own
+   (Common/placed_npc.h: the files say it by what they hold) */
+#define CHARACTER_STATE_FIELDS(X) X(own, own, num, u32, 1, 0)
+
 #define ITEM_FIELDS(X)                                                                                                 \
     X(used, used, num, u8, 1, 0)                                                                                       \
     X(name, name, str, i8, 40, 0)                                                                                      \

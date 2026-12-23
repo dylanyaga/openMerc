@@ -137,7 +137,7 @@ TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere an
         REQUIRE(t.db.exec((std::string("ALTER TABLE ") + tbl + " DROP COLUMN tint").c_str()));
     }
     REQUIRE(add_dropped_columns(t.db)); /* schema 17: leftover bytes after texts */
-    REQUIRE(drop_own_columns(t.db));    /* schema 26 */
+    REQUIRE(drop_own_columns(t.db));    /* schema 27, 26 */
     REQUIRE(t.db.set_user_version(8));
     std::string msg;
     REQUIRE(db_migrate(t.db, msg));
@@ -163,7 +163,7 @@ TEST_CASE("map_db: a world from before the decorations has none and moves no ite
     tile.item_y = -20;
     REQUIRE(table.save_all(t.db));
     REQUIRE(drop_decor_columns(t.db));
-    REQUIRE(drop_own_columns(t.db)); /* schema 26 */
+    REQUIRE(drop_own_columns(t.db)); /* schema 27, 26 */
     REQUIRE(t.db.set_user_version(24));
     std::string msg;
     REQUIRE(db_migrate(t.db, msg));

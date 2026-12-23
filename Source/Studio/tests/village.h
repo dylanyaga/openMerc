@@ -30,6 +30,7 @@
 
 #include "studio_test.h"
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 
 /* the table of a record written as its file holds it */
 inline TomlTable record(const std::string &text)
@@ -85,11 +86,31 @@ inline int village_npc(MapData &map, int number, const std::string &fields)
     n.comment = "# character template " + std::to_string(number);
     map.npc_schema.sort(n.table);
     n.sync();
-    n.file = content_file_name(4, number, n.name);
+    n.file = "char_templates/" + content_file_name(4, number, n.name);
     map.npcs.push_back(n);
     if (n.on_map()) {
         map.npc_at[(size_t)n.x + (size_t)n.y * MAP_SIZE] = (int)map.npcs.size() - 1;
     }
+    return (int)map.npcs.size() - 1;
+}
+
+/* an NPC of the kind `kind` on tile (x, y), with the values of its own in `more` */
+inline int village_placed_npc(MapData &map, int number, int kind, int x, int y, const std::string &more = "")
+{
+    const int k = map.npc_index(kind);
+    std::string err;
+    Npc n;
+
+    REQUIRE(k >= 0);
+    n.number = number;
+    REQUIRE_MESSAGE(resolve_placed_npc(record("temp = " + std::to_string(kind) + "\nx = " + std::to_string(x) +
+                                              "\ny = " + std::to_string(y) + "\n" + more),
+                                       map.npcs[(size_t)k].table, n.table, n.own, err),
+                    err);
+    n.sync();
+    n.file = "npcs/" + content_file_name(4, number, n.name);
+    map.npcs.push_back(n);
+    map.npc_at[(size_t)x + (size_t)y * MAP_SIZE] = (int)map.npcs.size() - 1;
     return (int)map.npcs.size() - 1;
 }
 

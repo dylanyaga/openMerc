@@ -18,6 +18,7 @@
 #include "Common/area_text.h"
 #include "Common/content_text.h"
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 #include "Common/zone_text.h"
 #include "edit/save_plan.h"
 #include "world/chunk_writer.h"
@@ -43,13 +44,15 @@ struct Plan {
         ops.push_back({path, true, ""});
     }
 
-    /* the records at `indexes`, each in a file named after its number (`width` digits) and name; text() is what is in it */
-    template <class Rec, class Text>
-    void records(const fs::path &folder, std::vector<Rec> &all, const std::set<int> &indexes, int width, Text text)
+    /* the records at `indexes`, each in a file named after its number (`width` digits) and name; text() is what is in it,
+       sub() the folder in `folder` it goes to ("npcs/"), which its `file` then has too */
+    template <class Rec, class Text, class Sub>
+    void records(const fs::path &folder, std::vector<Rec> &all, const std::set<int> &indexes, int width, Text text,
+                 Sub sub)
     {
         for (int index : indexes) {
             Rec &r = all[(size_t)index];
-            const std::string file = r.deleted ? "" : content_file_name(width, r.number, r.name);
+            const std::string file = r.deleted ? "" : sub(r) + content_file_name(width, r.number, r.name);
 
             if (!r.deleted) {
                 write(folder / file, text(r));
@@ -60,6 +63,12 @@ struct Plan {
             after.push_back([&r, file]() { r.file = file; });
             count++;
         }
+    }
+
+    template <class Rec, class Text>
+    void records(const fs::path &folder, std::vector<Rec> &all, const std::set<int> &indexes, int width, Text text)
+    {
+        records(folder, all, indexes, width, text, [](const Rec &) { return std::string(); });
     }
 
     void recipes(const fs::path &folder, const MapData &map, Recipes was)
@@ -193,8 +202,15 @@ bool History::save(const std::string &dir, std::string &err, int &written)
     plan.records(root / "item_templates", map.item_templates, unsaved.templates, 4, [](const ItemTemplate &t) {
         return record_toml("# item template " + std::to_string(t.number), t.table);
     });
-    plan.records(root / "char_templates", map.npcs, unsaved.npcs, 4,
-                 [](const Npc &n) { return record_toml(n.comment, n.table); });
+    plan.records(
+            root, map.npcs, unsaved.npcs, 4,
+            [](const Npc &n) {
+                return n.kind() ? placed_toml("# NPC " + std::to_string(n.number) + " at " + std::to_string(n.x) + "," +
+                                                      std::to_string(n.y),
+                                              placed_npc_table(n.table, n.own))
+                                : record_toml(n.comment, n.table);
+            },
+            [](const Npc &n) { return std::string(n.kind() ? "npcs/" : "char_templates/"); });
     if (!apply_file_ops(root, plan.ops, err)) {
         return false; /* nothing was changed on disk, and everything stays unsaved */
     }

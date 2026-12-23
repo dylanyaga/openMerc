@@ -372,6 +372,9 @@ struct character {
 
     int32_t logout_date;
 
+    unsigned int own; // a placed NPC's template: the bits of the values that are its own, not its kind's
+                      // (Common/placed_npc.h)
+
     // what a character holds by who owns it (core/char_layout.h)
     char_layout::Any any;
     char_layout::Player player;

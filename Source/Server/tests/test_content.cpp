@@ -25,6 +25,7 @@
 
 #include "storage/db/db.h"
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 #include "Common/toml.h"
 #include "storage/content.h"
 #include "app/content_commands.h"
@@ -344,6 +345,60 @@ TEST_CASE("loading: a placed thing of a kind has what its file says, the rest is
     CHECK(read_file("content/items/000902-door.toml") == door);
 }
 
+TEST_CASE("loading: a placed NPC is a template of its own that respawns, made of its kind and its own values, and is "
+          "dumped the same")
+{
+    SmallWorld w;
+    const auto placed = [](int number, int x, const std::string &more) {
+        return "# NPC " + std::to_string(number) + " at " + std::to_string(x) + ",41\n" +
+               line_of("temp", RAT).substr(1) + line_of("x", x).substr(1) + line_of("y", 41).substr(1) + more;
+    };
+    const std::string plain = placed(300, 40, "");
+    const std::string king = placed(301, 42,
+                                    line_of("npc_rest_pos", 0).substr(1) + line_of("npc_rest_dir", 3).substr(1) +
+                                            "name                = \"Rat King\"\n" + line_of("gold", 0).substr(1));
+
+    write_file("content/npcs/0300-rat.toml", plain);
+    write_file("content/npcs/0301-rat-king.toml", king);
+    REQUIRE(load() == 0);
+    with_world([&] {
+        const struct character &rat = world.char_templates[300], &his = world.char_templates[301];
+
+        CHECK(std::string(rat.name) == "Rat");
+        CHECK(rat.alignment == -10);
+        CHECK(rat.temp == RAT);
+        CHECK(rat.own == 0u);
+        CHECK((rat.flags & CF_RESPAWN) != 0);
+        CHECK(rat.x == 40);
+        CHECK(rat.npc.rest_pos == 40 + 41 * MAPX);
+        CHECK(std::string(his.name) == "Rat King");
+        CHECK(his.own == (npc_own_bit("name") | npc_own_bit("gold")));
+        CHECK(his.npc.rest_pos == 0);
+        CHECK(his.npc.rest_dir == 3);
+        CHECK((world.char_templates[RAT].flags & CF_RESPAWN) == 0); /* the kind stands nowhere */
+        world.char_templates[300].points_tot = 77;                  /* what a reset works out is not content */
+    });
+    /* the kind changes: so do its NPCs, but for what is their own */
+    edit("content/char_templates/0100-rat.toml", "\"Rat\"", "\"Mouse\"");
+    edit("content/char_templates/0100-rat.toml", line_of("alignment", -10), line_of("alignment", -20));
+    REQUIRE(load() == 0);
+    with_world([&] {
+        CHECK(std::string(world.char_templates[300].name) == "Mouse");
+        CHECK(world.char_templates[300].alignment == -20);
+        CHECK(std::string(world.char_templates[301].name) == "Rat King");
+        CHECK(world.char_templates[301].alignment == -20);
+        world.char_templates[300].points_tot = 77;
+    });
+    REQUIRE(dump() == 0);
+    CHECK(read_file("content/npcs/0300-mouse.toml") == plain);
+    CHECK(read_file("content/npcs/0301-rat-king.toml") == king);
+    CHECK_FALSE(fs::exists("content/npcs/0300-rat.toml"));
+    CHECK(file_for("content/char_templates", "0300-").empty());
+    fs::remove("content/npcs/0301-rat-king.toml");
+    REQUIRE(load() == 0);
+    with_world([&] { CHECK(world.char_templates[301].used == USE_EMPTY); });
+}
+
 TEST_CASE("loading: one bad file is refused by its name, and nothing of the others arrives")
 {
     int stone = 0;
@@ -353,23 +408,31 @@ TEST_CASE("loading: one bad file is refused by its name, and nothing of the othe
     const auto before = dat_files(w.dir.path);
     const struct {
         const char *file, *text, *why;
-    } rows[] = {{"content/item_templates/0001-x.toml", "used = 1\nnmae = \"typo\"\n", "unknown key nmae"},
-                {"content/item_templates/0001-x.toml", "used = 0\n", "used is 0"},
-                {"content/item_templates/9999-x.toml", "used = 1\n", "number out of range"},
-                {"content/char_templates/0001-x.toml", "used = \n", "line 1"},
-                {"content/items/000900-x.toml", "used = 1\nx = 40\ny = 41\n", "on the same tile"},
-                {"content/items/000900-x.toml", "used = 1\n", "on the map"},
-                {"content/items/000900-x.toml", "used = 1\nx = 1024\ny = 9\n", "on the map"},
-                {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 1024\n", "on the map"},
-                {"content/items/000000-x.toml", "used = 1\nx = 9\ny = 9\n", "number out of range"},
-                {"content/zones/00000-x.toml", "name = \"x\"\n", "out of range"},
-                {"content/zones/65536-x.toml", "name = \"x\"\n", "out of range"},
-                {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ncarried = 3\n", "not carried"},
-                {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ndriver = 7\n", "a tombstone is not content"},
-                {"content/items/000900-x.toml", "temp = 777\nx = 9\ny = 9\n", "there is no item template 777"},
-                {"content/items/000900-x.toml", "temp = -1\nx = 9\ny = 9\n", "there is no item template -1"},
-                {"content/items/000900-x.toml", "temp = 200\nx = 9\ny = 9\nvalue = 3\n", "value: a placed item"},
-                {"content/map/00-00.toml", "zone = [[1, 2]]\n", "32"}};
+    } rows[] = {
+            {"content/item_templates/0001-x.toml", "used = 1\nnmae = \"typo\"\n", "unknown key nmae"},
+            {"content/item_templates/0001-x.toml", "used = 0\n", "used is 0"},
+            {"content/item_templates/9999-x.toml", "used = 1\n", "number out of range"},
+            {"content/char_templates/0001-x.toml", "used = \n", "line 1"},
+            {"content/items/000900-x.toml", "used = 1\nx = 40\ny = 41\n", "on the same tile"},
+            {"content/items/000900-x.toml", "used = 1\n", "on the map"},
+            {"content/items/000900-x.toml", "used = 1\nx = 1024\ny = 9\n", "on the map"},
+            {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 1024\n", "on the map"},
+            {"content/items/000000-x.toml", "used = 1\nx = 9\ny = 9\n", "number out of range"},
+            {"content/zones/00000-x.toml", "name = \"x\"\n", "out of range"},
+            {"content/zones/65536-x.toml", "name = \"x\"\n", "out of range"},
+            {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ncarried = 3\n", "not carried"},
+            {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ndriver = 7\n", "a tombstone is not content"},
+            {"content/items/000900-x.toml", "temp = 777\nx = 9\ny = 9\n", "there is no item template 777"},
+            {"content/items/000900-x.toml", "temp = -1\nx = 9\ny = 9\n", "there is no item template -1"},
+            {"content/items/000900-x.toml", "temp = 200\nx = 9\ny = 9\nvalue = 3\n", "value: a placed item"},
+            {"content/char_templates/0300-x.toml", "used = 1\ntemp = 100\n", "only a placed NPC (npcs/) has a kind"},
+            {"content/npcs/0300-x.toml", "x = 9\ny = 9\n", "there is no character template 0"},
+            {"content/npcs/0300-x.toml", "temp = 777\nx = 9\ny = 9\n", "there is no character template 777"},
+            {"content/npcs/0300-x.toml", "temp = 100\nx = 9\n", "must stand on the map"},
+            {"content/npcs/0300-x.toml", "temp = 100\nx = 9\ny = 1024\n", "must stand on the map"},
+            {"content/npcs/0300-x.toml", "temp = 100\nx = 9\ny = 9\nsprite = 3\n", "sprite: a placed NPC"},
+            {"content/npcs/0100-x.toml", "temp = 100\nx = 9\ny = 9\n", "is also a character template's"},
+            {"content/map/00-00.toml", "zone = [[1, 2]]\n", "32"}};
 
     for (const auto &r : rows) {
         refuses(r.file, r.text, r.why);

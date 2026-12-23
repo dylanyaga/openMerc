@@ -135,7 +135,7 @@ int player_show(const char *who, std::string &msg)
         return 1;
     }
     msg = record_toml("# player " + std::to_string(c.nr()),
-                      record_table((const unsigned char *)&c.rec(), character_fields, character_field_count));
+                      record_table((const unsigned char *)&c.rec(), character_fields, character_content_field_count));
     msg.pop_back(); /* the last line's end: the caller adds it */
     return 0;
 }
@@ -167,13 +167,14 @@ int player_set(const char *what, std::string &msg)
     }
     struct character after = c.rec();
 
-    if (!record_from_toml(fields, (unsigned char *)&after, character_fields, character_record, character_field_count,
-                          msg) ||
+    if (!record_from_toml(fields, (unsigned char *)&after, character_fields, character_record,
+                          character_content_field_count, msg) ||
         !acceptable(c, after, msg)) {
         return 1;
     }
-    const TomlTable was = record_table((const unsigned char *)&c.rec(), character_fields, character_field_count);
-    const TomlTable now = record_table((const unsigned char *)&after, character_fields, character_field_count);
+    const TomlTable was =
+            record_table((const unsigned char *)&c.rec(), character_fields, character_content_field_count);
+    const TomlTable now = record_table((const unsigned char *)&after, character_fields, character_content_field_count);
     std::vector<std::string> log;
     std::string changed;
 

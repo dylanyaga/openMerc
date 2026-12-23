@@ -57,6 +57,7 @@ inline constexpr OwnField NPC_OWN_FIELDS[] = {
         {"item", 1u << 17},
         {"worn", 1u << 18},
         {"gold", 1u << 19},
+        {"npc_sale", 1u << 26}, /* what a merchant has for sale, always again */
         /* friends and enemies */
         {"group", 1u << 20},
         {"npc_help_group", 1u << 21},

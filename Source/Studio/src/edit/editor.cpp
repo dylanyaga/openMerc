@@ -19,6 +19,7 @@
 #include "Common/flags.h"
 #include "world/ground.h"
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "world/item_family.h"
@@ -48,6 +49,29 @@ bool take_from_kind(PlacedItem &it, const TomlTable &kind, std::string &err)
     it.table = std::move(whole);
     it.sync();
     return true;
+}
+
+/* the same for a placed NPC */
+bool take_from_kind(Npc &n, const TomlTable &kind, std::string &err)
+{
+    TomlTable whole;
+
+    if (!resolve_placed_npc(placed_npc_table(n.table, n.own), kind, whole, n.own, err)) {
+        return false;
+    }
+    n.table = std::move(whole);
+    n.sync();
+    return true;
+}
+
+/* a kind's fields from those of an NPC: without the place, and it does not respawn */
+TomlTable npc_kind_fields(const TomlTable &fields)
+{
+    TomlTable out = fields;
+
+    std::erase_if(out, [](const auto &kv) { return npc_place_field(kv.first); });
+    table_set(out, "flags", int_value(table_int(out, "flags") & ~(int64_t)CF_RESPAWN));
+    return out;
 }
 
 } // namespace
@@ -450,6 +474,16 @@ bool Editor::can_place_npc(int index, int x, int y, std::string &err) const
 
 void Editor::place_npc(Npc &n, int x, int y) const
 {
+    if (n.kind()) {
+        n.deleted = x == 0 && y == 0;
+        if (n.deleted) {
+            return; /* the kind stays; the place too, for undo and paste */
+        }
+    }
+    /* it goes back to where it stands, unless it was told another place */
+    if (table_int(n.table, "npc_rest_pos") == index_of(n.x, n.y)) {
+        table_set(n.table, "npc_rest_pos", int_value(index_of(x, y)));
+    }
     table_set(n.table, "x", int_value(x));
     table_set(n.table, "y", int_value(y));
     /* the server respawns a character at its template's place: on the map it does, off the map it must not */
@@ -464,7 +498,7 @@ bool Editor::move_npc(int index, int x, int y, std::string &err)
 {
     Npc n = map.npcs[(size_t)index];
 
-    if ((n.x == x && n.y == y && n.on_map()) || (x == 0 && y == 0 && !n.on_map() && n.x == 0)) {
+    if ((n.x == x && n.y == y && n.on_map()) || (x == 0 && y == 0 && !n.on_map() && (n.x == 0 || n.deleted))) {
         return true;
     }
     if (!can_place_npc(index, x, y, err)) {
@@ -477,50 +511,131 @@ bool Editor::move_npc(int index, int x, int y, std::string &err)
     return true;
 }
 
-bool Editor::replace_npc(int index, const TomlTable &fields, std::string &err)
+bool Editor::npc_changes(int index, TomlTable fields, std::map<int, Npc> &changed, std::string &err) const
 {
-    Npc n = map.npcs[(size_t)index];
+    const auto now = [&](int i) -> const Npc & {
+        const auto at = changed.find(i);
 
-    n.table = fields;
-    map.npc_schema.sort(n.table);
+        return at == changed.end() ? map.npcs[(size_t)i] : at->second;
+    };
+    const Npc was = now(index);
+    const int kind = was.kind(), k = kind ? map.npc_index(kind) : -1;
+    Npc n = was;
+
+    if (was.deleted) {
+        err = "the NPC was removed";
+        return false;
+    }
+    if (kind && k < 0) {
+        err = "there is no kind " + std::to_string(kind);
+        return false;
+    }
+    map.npc_schema.sort(fields);
+    n.table = std::move(fields);
+    table_set(n.table, "temp", int_value(kind)); /* a field like any other, but not to be changed here */
     n.sync();
     if (!can_place_npc(index, n.x, n.y, err)) {
         return false;
     }
-    if (same_record(map.npcs[(size_t)index].table, n.table)) {
+    Npc top = kind ? now(k) : n; /* the character template that changes */
+
+    if (kind && n.x == 0) {
+        err = "a placed NPC must stand on the map";
+        return false;
+    }
+    if (kind && map.placed_npcs_of(kind).size() == 1) { /* the kind gets all that is not the NPC's own already */
+        const TomlTable own = placed_npc_table(top.table, was.own);
+        TomlTable all = npc_kind_fields(n.table);
+
+        for (const OwnField &f : NPC_OWN_FIELDS) {
+            if (was.own & f.bit) {
+                const TomlValue *v = toml_find(own, f.column);
+
+                table_set(all, f.column, v ? *v : map.npc_schema.zero_for(f.column));
+            }
+        }
+        map.npc_schema.sort(all);
+        top.table = std::move(all);
+        top.sync();
+    } else if (kind) {
+        if (const std::string key = npc_kinds_difference(was.table, n.table); !key.empty()) {
+            err = key + " comes from the kind: change it there, or make this a kind of its own";
+            return false;
+        }
+        n.own |= npc_own_differences(was.table, n.table);
+    }
+    if (kind) {
+        if (!take_from_kind(n, top.table, err)) {
+            return false;
+        }
+        map.npc_schema.sort(n.table);
+        changed[index] = n;
+        if (!same_record(now(k).table, top.table)) {
+            changed[k] = top;
+        }
         return true;
     }
+    std::map<int, Npc> followers;
+
+    for (const int i : map.placed_npcs_of(n.number)) {
+        Npc f = now(i);
+
+        if (!take_from_kind(f, n.table, err)) {
+            return false;
+        }
+        map.npc_schema.sort(f.table);
+        followers[i] = std::move(f);
+    }
+    changed[index] = n;
+    for (auto &[i, f] : followers) {
+        changed[i] = std::move(f);
+    }
+    return true;
+}
+
+void Editor::change_npcs(const std::map<int, Npc> &changed)
+{
     history.begin();
-    history.change_npc(index, n);
+    for (const auto &[i, n] : changed) {
+        const Npc &was = map.npcs[(size_t)i];
+
+        if (n.own != was.own || !same_record(was.table, n.table)) {
+            history.change_npc(i, n);
+        }
+    }
     history.commit();
+}
+
+bool Editor::replace_npc(int index, const TomlTable &fields, std::string &err)
+{
+    std::map<int, Npc> changed;
+
+    if (!npc_changes(index, fields, changed, err)) {
+        return false;
+    }
+    change_npcs(changed);
     return true;
 }
 
 bool Editor::set_npc_fields(const std::vector<int> &npcs, const TomlTable &set, std::string &err)
 {
-    std::vector<std::pair<int, Npc>> made;
+    std::map<int, Npc> changed;
 
     for (int index : npcs) {
         if (index < 0 || index >= (int)map.npcs.size() || map.npcs[(size_t)index].deleted) {
             continue;
         }
-        Npc n = map.npcs[(size_t)index];
+        const auto at = changed.find(index);
+        TomlTable fields = at == changed.end() ? map.npcs[(size_t)index].table : at->second.table;
 
         for (const auto &kv : set) {
-            table_set(n.table, kv.first, kv.second);
+            table_set(fields, kv.first, kv.second);
         }
-        map.npc_schema.sort(n.table);
-        n.sync();
-        if (!can_place_npc(index, n.x, n.y, err)) {
+        if (!npc_changes(index, std::move(fields), changed, err)) {
             return false;
         }
-        made.emplace_back(index, std::move(n));
     }
-    history.begin();
-    for (auto &m : made) {
-        history.change_npc(m.first, m.second);
-    }
-    history.commit();
+    change_npcs(changed);
     return true;
 }
 
@@ -544,11 +659,19 @@ bool Editor::number_npc(Npc &n, std::string &err) const
 
 int Editor::new_npc(Npc n, int x, int y, std::string &err)
 {
-    if (!can_place_npc(-1, x, y, err)) {
+    if (!can_place_npc(-1, x, y, err) || !number_npc(n, err)) {
         return -1;
     }
-    if (!number_npc(n, err)) {
-        return -1;
+    if (n.kind()) {
+        const int k = map.npc_index(n.kind());
+
+        if (k < 0) {
+            err = "there is no kind " + std::to_string(n.kind());
+            return -1;
+        }
+        if (!take_from_kind(n, map.npcs[(size_t)k].table, err)) {
+            return -1;
+        }
     }
     place_npc(n, x, y);
     return history.add_npc(n);
@@ -560,31 +683,85 @@ int Editor::add_npc(int source, int x, int y, std::string &err)
         err = "no such template";
         return -1;
     }
+    Npc n = map.npcs[(size_t)source];
+
+    if (!n.kind()) { /* the source is the kind */
+        TomlTable place;
+
+        table_set(place, "temp", int_value(n.number));
+        n.table = std::move(place);
+        n.own = 0;
+    }
     history.begin();
-    const int made = new_npc(map.npcs[(size_t)source], x, y, err);
+    const int made = new_npc(n, x, y, err);
 
     history.commit();
     return made;
 }
 
-int Editor::add_char_template(const TomlTable &fields, std::string &err)
+int Editor::new_char_template(const TomlTable &fields, std::string &err)
 {
     Npc n;
 
     if (!number_npc(n, err)) {
         return -1;
     }
-    n.table = fields;
+    n.table = npc_kind_fields(fields);
     table_set(n.table, "used", int_value(1));
-    std::erase_if(n.table, [](const auto &kv) { return kv.first == "x" || kv.first == "y"; });
-    table_set(n.table, "flags", int_value(table_int(n.table, "flags") & ~(int64_t)CF_RESPAWN));
     map.npc_schema.sort(n.table);
     n.sync();
+    return history.add_npc(n);
+}
+
+int Editor::add_char_template(const TomlTable &fields, std::string &err)
+{
     history.begin();
-    const int made = history.add_npc(n);
+    const int made = new_char_template(fields, err);
 
     history.commit();
     return made;
+}
+
+int Editor::make_own_npc_kind(int index, std::string &err)
+{
+    Npc n = map.npcs[(size_t)index];
+
+    if (n.deleted || !n.kind()) {
+        err = n.deleted ? "the NPC was removed" : "it has no kind";
+        return -1;
+    }
+    history.begin();
+    const int made = new_char_template(n.table, err);
+
+    if (made >= 0) {
+        table_set(n.table, "temp", int_value(map.npcs[(size_t)made].number));
+        n.own = 0;
+        history.change_npc(index, n);
+    }
+    history.commit();
+    return made;
+}
+
+bool Editor::use_npc_kinds_values(int index, uint32_t values, std::string &err)
+{
+    Npc n = map.npcs[(size_t)index];
+    const int k = n.kind() ? map.npc_index(n.kind()) : -1;
+
+    if (n.deleted || k < 0) {
+        err = n.deleted ? "the NPC was removed" : "it has no kind";
+        return false;
+    }
+    if (!(n.own & values)) {
+        return true;
+    }
+    n.own &= ~values;
+    if (!take_from_kind(n, map.npcs[(size_t)k].table, err)) {
+        return false;
+    }
+    history.begin();
+    history.change_npc(index, n);
+    history.commit();
+    return true;
 }
 
 /* the nearest tile round (x, y) that `fits`, ring by ring up to 4 tiles away */

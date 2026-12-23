@@ -43,7 +43,7 @@ ContentCheck check_content_folder(const std::string &dir)
     if (chunks == 0) {
         out.errors.push_back((root / "map").string() + ": holds no chunk files (CC-RR.toml)" + hint);
     }
-    for (const char *sub : {"items", "item_templates", "char_templates"}) {
+    for (const char *sub : {"items", "item_templates", "char_templates", "npcs"}) {
         if (!fs::is_directory(root / sub, ec)) {
             out.warnings.push_back(std::string(sub) +
                                    "/ is missing: a save would make it; the server's content has one");

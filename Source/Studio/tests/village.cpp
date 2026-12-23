@@ -70,27 +70,35 @@ void templates(MapData &map)
 
 void people(MapData &map)
 {
-    constexpr const char *STATS = "attrib = [[20, 0, 60, 2, 0, 20], [20, 0, 60, 2, 0, 20], [20, 0, 60, 2, 0, 20], "
-                                  "[20, 0, 60, 2, 0, 20], [20, 0, 60, 2, 0, 20]]\nhp = [100, 0, 0, 0, 0, 100]\n";
-    const auto standing = [](int x, int y) {
-        return number("flags", (int64_t)CF_RESPAWN) + number("x", x) + number("y", y);
+    constexpr const char *STATS = "attrib = [[20, 0, 60, 2, 0], [20, 0, 60, 2, 0], [20, 0, 60, 2, 0], "
+                                  "[20, 0, 60, 2, 0], [20, 0, 60, 2, 0]]\nhp = [100, 0, 0, 0, 0]\n";
+    const auto list = [](const char *key, std::string first, int count) {
+        for (int i = 2; i < count; i++) {
+            first += ", 0";
+        }
+        return std::string(key) + " = [" + first + "]\n";
     };
 
     map.npc_at.assign((size_t)MAP_SIZE * MAP_SIZE, -1);
-    village_npc(map, 5,
-                "name = \"Geoffrey\"\nsprite = 2000\nworn = [57, 800]\nnpc_sale = [57, 90]\n" + standing(549, 500) +
+    /* four who stand about, each of a kind of its own */
+    village_npc(map, 205,
+                "name = \"Geoffrey\"\nsprite = 2000\n" + list("worn", "57, 800", 20) + list("npc_sale", "57, 90", 10) +
                         STATS);
-    village_npc(map, 6, "name = \"Guard\"\nsprite = 3024\n" + standing(552, 503) + STATS);
-    village_npc(map, 7,
+    village_npc(map, 206, std::string("name = \"Guard\"\nsprite = 3024\n") + STATS);
+    village_npc(map, 207,
                 "name = \"Cat\"\nsprite = 4048\nalpha = 200\nkindred = " + std::to_string(8) + "\nalignment = -500\n" +
-                        standing(556, 506) + STATS);
-    village_npc(map, 8, "name = \"Oracle\"\nsprite = 5072\n" + standing(505, 512) + STATS);
+                        STATS);
+    village_npc(map, 208, std::string("name = \"Oracle\"\nsprite = 5072\n") + STATS);
+    village_placed_npc(map, 5, 205, 549, 500);
+    village_placed_npc(map, 6, 206, 552, 503);
+    village_placed_npc(map, 7, 207, 556, 506);
+    village_placed_npc(map, 8, 208, 505, 512);
     village_npc(map, 324, std::string("name = \"Gargoyle\"\nsprite = 12240\ngroup = 17\n") + STATS);
     village_npc(map, 323, std::string("name = \"Weak Golem\"\nsprite = 6096\n") + STATS);
     village_npc(map, 460, std::string("name = \"Golem\"\nsprite = 6096\n") + STATS);
     village_npc(map, 461, std::string("name = \"Strong Golem\"\nsprite = 6096\n") + STATS);
     village_npc(map, 462, std::string("name = \"Giant Golem\"\nsprite = 6096\n") + STATS);
-    village_npc(map, 1024, std::string("name = \"Skeleton\"\nsprite = 7120\ntemp = 1024\n") + STATS);
+    village_npc(map, 1024, std::string("name = \"Skeleton\"\nsprite = 7120\n") + STATS);
 }
 
 } // namespace

@@ -899,6 +899,10 @@ static const char *const migrations[] = {
            load-content fills it in */
         "ALTER TABLE items ADD COLUMN own INTEGER NOT NULL DEFAULT 0;"
         "ALTER TABLE item_templates ADD COLUMN own INTEGER NOT NULL DEFAULT 0;",
+
+        /* 27: the same for a placed NPC's template (Common/placed_npc.h) */
+        "ALTER TABLE characters ADD COLUMN own INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE char_templates ADD COLUMN own INTEGER NOT NULL DEFAULT 0;",
 };
 
 int db_schema_version(void)

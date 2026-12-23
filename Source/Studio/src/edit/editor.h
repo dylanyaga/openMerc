@@ -148,6 +148,7 @@ struct Clip {
         int dx, dy;
         int index; /* into MapData::npcs */
         TomlTable table;
+        uint32_t own;
         bool cut; /* taken off the map: pasting puts the same NPC back; a copy is pasted as a new NPC */
     };
     int w = 0, h = 0;
@@ -226,18 +227,27 @@ class Editor {
     /* whether an item (index, or -1 for a new one) may stand on tile (x, y) */
     bool can_place(int index, int x, int y, std::string &err) const;
 
-    /* NPCs (character templates with a place); one undo step each */
-    bool move_npc(int index, int x, int y, std::string &err); /* x = y = 0 takes it off the map */
+    /* NPCs and character templates; one undo step each */
+    /* x = y = 0 takes it off the map: a placed NPC is removed then, a template stays */
+    bool move_npc(int index, int x, int y, std::string &err);
+    /* The fields of a character changed to these. A template's change reaches every NPC placed of it, but for the values
+       of their own. What may be a placed NPC's own becomes so; what is its kind's is refused, but when it is the only
+       one placed: then kind and NPC are edited as one, and only what was its own already stays its own. */
     bool replace_npc(int index, const TomlTable &fields, std::string &err);
-    /* sets the fields `set` (key, value) on every listed NPC in one undo step; the NPCs' other fields stay as they
-       are. Nothing changes if any of them could not take it. */
+    /* sets the fields `set` (key, value) on every listed NPC in one undo step, as replace_npc does; their other fields
+       stay as they are. Nothing changes if any of them could not take it. */
     bool set_npc_fields(const std::vector<int> &npcs, const TomlTable &set, std::string &err);
     bool can_place_npc(int index, int x, int y, std::string &err) const;
-    /* a new NPC: a copy of template (or NPC) `source` with the next free template number, respawning on tile (x, y) */
+    /* a new NPC on tile (x, y) with the next free number: of the kind `source`, or of the same kind and with the same own
+       values as the NPC `source` */
     int add_npc(int source, int x, int y, std::string &err);
     /* a new character template off the map (no respawn, no place) with the fields given and the next free number; one
        undo step. Its index into map.npcs, or -1. */
     int add_char_template(const TomlTable &fields, std::string &err);
+    /* a kind made of a placed NPC as it is, which it follows from now on; one undo step. Its index, or -1. */
+    int make_own_npc_kind(int index, std::string &err);
+    /* these values (bits, Common/placed_npc.h) of a placed NPC are its kind's again; one undo step */
+    bool use_npc_kinds_values(int index, uint32_t values, std::string &err);
     /* a copy of an NPC on a free tile near it */
     int duplicate_npc(int index, std::string &err);
     /* item templates (item_templates/NNNN-slug.toml); one undo step each. A new template is a copy of the fields given
@@ -353,7 +363,13 @@ class Editor {
     void fresh_spawner(TomlTable &fields) const;
     bool number_npc(Npc &n, std::string &err) const;    /* the next free number, as a new one; false: none is left */
     int new_npc(Npc n, int x, int y, std::string &err); /* inside a step; the index, or -1 */
-    void place_npc(Npc &n, int x, int y) const;         /* its place, and whether it respawns there */
+    int new_char_template(const TomlTable &fields, std::string &err); /* the same for a template */
+    /* its place, and whether it respawns there; a placed NPC taken off the map (0, 0) is removed */
+    void place_npc(Npc &n, int x, int y) const;
+    /* what changes, by index, when this character gets these fields: itself, its kind, the others of the kind. `changed`
+       has what the step changes already. */
+    bool npc_changes(int index, TomlTable fields, std::map<int, Npc> &changed, std::string &err) const;
+    void change_npcs(const std::map<int, Npc> &changed); /* one step */
 };
 
 #endif

@@ -24,7 +24,6 @@ TEST_CASE("an NPC moves, is edited and saved with undo")
     const int n = map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE];
 
     REQUIRE(n >= 0);
-    const std::string file = map.npcs[(size_t)n].file;
 
     CHECK(ed.move_npc(n, 549, 501, err));
     CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == -1);
@@ -34,22 +33,23 @@ TEST_CASE("an NPC moves, is edited and saved with undo")
     CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == n);
     CHECK(ed.history.redo());
 
+    /* the only one of its kind: what is not its own yet changes in the kind, which then has the same name */
     TomlTable fields = map.npcs[(size_t)n].table;
 
     table_set(fields, "name", string_value("Geoffrey the Bold"));
     REQUIRE(ed.replace_npc(n, fields, err));
-    CHECK(ed.history.dirty_npc_files() == 1);
+    CHECK(ed.history.dirty_npc_files() == 2);
     Scratch s("studio_npc_save");
     int written = 0;
 
     REQUIRE(ed.history.save(s.dir.string(), err, written));
     const std::string name = "0005-geoffrey-the-bold.toml";
-    const std::string text = slurp(s.dir / "char_templates" / name);
 
-    CHECK(text.rfind("# character template 5\n", 0) == 0);
-    CHECK(text.find("name                = \"Geoffrey the Bold\"") != std::string::npos);
-    CHECK(text.find("y                   = 501") != std::string::npos);
-    CHECK(map.npcs[(size_t)n].file == name);
+    CHECK(slurp(s.dir / "npcs" / name) == "# NPC 5 at 549,501\ntemp                = 205\nx                   = 549\n"
+                                          "y                   = 501\n");
+    CHECK(slurp(s.dir / "char_templates" / "0205-geoffrey-the-bold.toml")
+                  .find("name                = \"Geoffrey the Bold\"") != std::string::npos);
+    CHECK(map.npcs[(size_t)n].file == "npcs/" + name);
     /* another NPC's tile is refused */
     int other = 0;
 
@@ -127,6 +127,7 @@ TEST_CASE("a new NPC is made from a template: next number, respawning where it i
     CHECK(n.number == top + 1);
     CHECK(n.on_map());
     CHECK(n.x == 560);
+    CHECK(n.kind() == map.npcs[(size_t)plain].number);
     CHECK((n.flags() & 16) != 0); /* RESPAWN: the server makes the character there */
     CHECK(map.npc_at[(size_t)560 + (size_t)560 * MAP_SIZE] == made);
     CHECK(n.name == map.npcs[(size_t)plain].name);
@@ -140,21 +141,175 @@ TEST_CASE("a new NPC is made from a template: next number, respawning where it i
     REQUIRE(ed.history.save(s.dir.string(), err, written));
     const std::string file = content_file_name(4, top + 1, n.name);
 
-    CHECK(slurp(s.dir / "char_templates" / file).rfind("# character template " + std::to_string(top + 1) + "\n", 0) ==
-          0);
+    CHECK(slurp(s.dir / "npcs" / file).rfind("# NPC " + std::to_string(top + 1) + " at 560,560\n", 0) == 0);
     CHECK(ed.history.undo());
     CHECK(map.npc_at[(size_t)560 + (size_t)560 * MAP_SIZE] == -1);
     REQUIRE(ed.history.save(s.dir.string(), err, written));
-    CHECK_FALSE(fs::exists(s.dir / "char_templates" / file));
+    CHECK_FALSE(fs::exists(s.dir / "npcs" / file));
     CHECK(map.npcs.size() == before + 1); /* the placeholder stays so indices stay */
 
-    /* taking an NPC off the map takes its respawn away: the server must not respawn it at 0,0 */
+    /* a placed NPC taken off the map is gone, its kind stays */
     const int geoffrey = map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE];
 
     REQUIRE(geoffrey >= 0);
     REQUIRE(ed.move_npc(geoffrey, 0, 0, err));
-    CHECK_FALSE(map.npcs[(size_t)geoffrey].on_map());
-    CHECK((map.npcs[(size_t)geoffrey].flags() & 16) == 0);
+    CHECK(map.npcs[(size_t)geoffrey].deleted);
+    CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == -1);
+    CHECK(map.npc_index(205) >= 0);
     CHECK(ed.history.undo());
-    CHECK((map.npcs[(size_t)geoffrey].flags() & 16) != 0);
+    CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == geoffrey);
+    CHECK(map.npcs[(size_t)geoffrey].on_map());
+}
+
+namespace {
+
+/* the village with a second and a third guard: one with gold of its own, one that rests elsewhere */
+struct Guards {
+    MapData map;
+    Editor ed{map};
+    int kind, first, rich, far;
+    std::string err;
+
+    Guards()
+    {
+        village(map);
+        kind = map.npc_index(206);
+        first = map.npc_index(6);
+        rich = village_placed_npc(map, 900, 206, 600, 600, "gold = 70\n");
+        far = village_placed_npc(map, 901, 206, 602, 600, "npc_rest_pos = 5000\nnpc_rest_dir = 3\n");
+    }
+    const TomlTable &table(int i) const
+    {
+        return map.npcs[(size_t)i].table;
+    }
+    TomlTable with(int i, const char *key, const TomlValue &v) const
+    {
+        TomlTable t = table(i);
+
+        table_set(t, key, v);
+        return t;
+    }
+};
+
+} // namespace
+
+TEST_CASE("a kind of NPC changes: all placed of it change with it, but for the values of their own, in one undo step")
+{
+    Guards g;
+    TomlTable fields = g.with(g.kind, "sprite", int_value(4048));
+
+    table_set(fields, "gold", int_value(5));
+    REQUIRE(g.ed.replace_npc(g.kind, fields, g.err));
+    for (int i : {g.first, g.rich, g.far}) {
+        CHECK(g.map.npcs[(size_t)i].sprite == 4048);
+        CHECK(g.map.npcs[(size_t)i].on_map());
+    }
+    CHECK(table_int(g.table(g.first), "gold") == 5);
+    CHECK(table_int(g.table(g.rich), "gold") == 70);
+    CHECK(table_int(g.table(g.far), "npc_rest_pos") == 5000);
+    CHECK_FALSE(g.map.npcs[(size_t)g.kind].on_map());
+    CHECK(g.ed.history.undo());
+    CHECK(g.map.npcs[(size_t)g.first].sprite == 3024);
+    CHECK(g.map.npcs[(size_t)g.rich].sprite == 3024);
+    CHECK_FALSE(g.ed.history.dirty_npc_files() == 0); /* the files are written again as they were */
+}
+
+TEST_CASE("a placed NPC changes: what can be becomes its own, what is the kind's is refused while others follow it")
+{
+    Guards g;
+
+    REQUIRE(g.ed.replace_npc(g.first, g.with(g.first, "name", string_value("Otto")), g.err));
+    CHECK(g.map.npcs[(size_t)g.first].name == "Otto");
+    CHECK(g.map.npcs[(size_t)g.first].own == npc_own_bit("name"));
+    CHECK(g.map.npcs[(size_t)g.kind].name == "Guard");
+    CHECK(g.map.npcs[(size_t)g.rich].name == "Guard");
+    CHECK_FALSE(g.ed.replace_npc(g.first, g.with(g.first, "sprite", int_value(2000)), g.err));
+    CHECK(g.err.rfind("sprite comes from the kind", 0) == 0);
+    CHECK_FALSE(g.ed.replace_npc(g.first, g.with(g.first, "x", int_value(0)), g.err));
+    /* the place is always its own, and is no value to mark */
+    REQUIRE(g.ed.replace_npc(g.first, g.with(g.first, "npc_rest_dir", int_value(2)), g.err));
+    CHECK(g.map.npcs[(size_t)g.first].own == npc_own_bit("name"));
+    CHECK(table_int(g.table(g.kind), "npc_rest_dir") == 0);
+
+    REQUIRE(g.ed.use_npc_kinds_values(g.first, npc_own_bit("name"), g.err));
+    CHECK(g.map.npcs[(size_t)g.first].name == "Guard");
+    CHECK(g.map.npcs[(size_t)g.first].own == 0u);
+    CHECK(table_int(g.table(g.first), "npc_rest_dir") == 2);
+}
+
+TEST_CASE("the only NPC of its kind is edited as one with it: what was its own stays its own, the rest is the kind's")
+{
+    Guards g;
+    const int geoffrey = g.map.npc_index(5), kind = g.map.npc_index(205);
+
+    g.map.npcs[(size_t)geoffrey].own = npc_own_bit("gold");
+    TomlTable fields = g.with(geoffrey, "gold", int_value(9));
+
+    table_set(fields, "alpha", int_value(100));
+    table_set(fields, "description", string_value("A shopkeeper."));
+    table_set(fields, "npc_rest_dir", int_value(1));
+    REQUIRE(g.ed.replace_npc(geoffrey, fields, g.err));
+    CHECK(g.map.npcs[(size_t)geoffrey].own == npc_own_bit("gold"));
+    CHECK(table_int(g.table(geoffrey), "alpha") == 100);
+    CHECK(table_int(g.table(geoffrey), "gold") == 9);
+    CHECK(table_int(g.table(geoffrey), "npc_rest_dir") == 1);
+    CHECK(table_int(g.table(kind), "alpha") == 100);
+    CHECK(table_string(g.table(kind), "description") == "A shopkeeper.");
+    CHECK(table_int(g.table(kind), "gold") == 0);
+    CHECK(table_int(g.table(kind), "npc_rest_dir") == 0);
+    CHECK((g.map.npcs[(size_t)kind].flags() & CF_RESPAWN) == 0);
+    CHECK(g.map.npcs[(size_t)geoffrey].on_map());
+    CHECK(g.ed.history.undo()); /* one step for both */
+    CHECK(table_int(g.table(kind), "alpha") == 0);
+}
+
+TEST_CASE("a kind of its own: the NPC as it is becomes a kind that it follows alone")
+{
+    Guards g;
+    const int made = g.ed.make_own_npc_kind(g.rich, g.err);
+
+    REQUIRE(made >= 0);
+    const Npc &kind = g.map.npcs[(size_t)made], &rich = g.map.npcs[(size_t)g.rich];
+
+    CHECK(rich.kind() == kind.number);
+    CHECK(rich.own == 0u);
+    CHECK(table_int(kind.table, "gold") == 70);
+    CHECK(kind.x == 0);
+    CHECK(kind.kind() == 0);
+    CHECK_FALSE(kind.on_map());
+    CHECK(rich.on_map());
+    CHECK(g.map.placed_npcs_of(206).size() == 2);
+    CHECK(g.ed.history.undo());
+    CHECK(g.map.placed_npcs_of(206).size() == 3);
+    CHECK(g.ed.make_own_npc_kind(g.kind, g.err) == -1);
+}
+
+TEST_CASE("a copy of a placed NPC is of the same kind with the same own values, and a moved one rests at its new place")
+{
+    Guards g;
+    const int copy = g.ed.duplicate_npc(g.rich, g.err);
+
+    REQUIRE(copy >= 0);
+    CHECK(g.map.npcs[(size_t)copy].kind() == 206);
+    CHECK(g.map.npcs[(size_t)copy].own == npc_own_bit("gold"));
+    CHECK(table_int(g.table(copy), "npc_rest_pos") ==
+          g.map.npcs[(size_t)copy].x + g.map.npcs[(size_t)copy].y * MAP_SIZE);
+    REQUIRE(g.ed.move_npc(g.first, 610, 611, g.err));
+    CHECK(table_int(g.table(g.first), "npc_rest_pos") == 610 + 611 * MAP_SIZE);
+    REQUIRE(g.ed.move_npc(g.far, 612, 611, g.err));
+    CHECK(table_int(g.table(g.far), "npc_rest_pos") == 5000); /* told to rest elsewhere */
+
+    /* cut and pasted it is the same NPC; copied and pasted another one of the kind */
+    const Clip cut = g.ed.cut(610, 611, 610, 611);
+
+    CHECK(g.map.npcs[(size_t)g.first].deleted);
+    REQUIRE(g.ed.paste(cut, 620, 620, g.err));
+    CHECK(g.map.npc_at[(size_t)620 + (size_t)620 * MAP_SIZE] == g.first);
+    CHECK(table_int(g.table(g.first), "npc_rest_pos") == 620 + 620 * MAP_SIZE);
+    REQUIRE(g.ed.paste(g.ed.copy(600, 600, 600, 600), 630, 630, g.err));
+    const int pasted = g.map.npc_at[(size_t)630 + (size_t)630 * MAP_SIZE];
+
+    REQUIRE(pasted >= 0);
+    CHECK(pasted != g.rich);
+    CHECK(g.map.npcs[(size_t)pasted].own == npc_own_bit("gold"));
 }

@@ -34,14 +34,14 @@ inline constexpr int CHUNK = CHUNK_TILES;
 inline constexpr int CHUNKS_X = MAPX / CHUNK, CHUNKS_Y = MAPY / CHUNK;
 
 /* the .toml files of each kind, in a folder of their own */
-inline constexpr const char *CONTENT_FOLDERS[] = {"char_templates", "item_templates", "items", "map",
+inline constexpr const char *CONTENT_FOLDERS[] = {"char_templates", "npcs", "item_templates", "items", "map",
                                                   "recipes",        "zones"};
 
 struct ContentFiles {
     /* all of them; false with the reason ("<file>: <why>") when one cannot be loaded */
     bool read(const std::filesystem::path &dir, std::string &err);
 
-    std::map<size_t, struct character> char_templates;
+    std::map<size_t, struct character> char_templates; /* the placed NPCs too, under their numbers */
     std::map<size_t, struct item> item_templates, items;
     std::map<size_t, std::filesystem::path> item_files; /* where each placed item came from, for messages */
     std::map<size_t, std::vector<ChunkTile>> chunks;    /* by chunk number: row by row */
@@ -51,6 +51,7 @@ struct ContentFiles {
 
   private:
     bool read_templates(const std::filesystem::path &dir, std::string &err);
+    bool read_npcs(const std::filesystem::path &dir, std::string &err);
     bool read_items(const std::filesystem::path &dir, std::string &err);
     bool read_map(const std::filesystem::path &dir, std::string &err);
     bool check_loose(std::string &err) const;

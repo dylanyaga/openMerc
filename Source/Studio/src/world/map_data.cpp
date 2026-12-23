@@ -15,6 +15,7 @@
 #include "Common/content_read.h"
 #include "Common/area_text.h"
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 
@@ -202,6 +203,28 @@ std::vector<int> MapData::placed_of(int number) const
     return out;
 }
 
+std::vector<int> MapData::placed_npcs_of(int number) const
+{
+    std::vector<int> out;
+
+    for (size_t i = 0; number && i < npcs.size(); i++) {
+        if (!npcs[i].deleted && npcs[i].kind() == number) {
+            out.push_back((int)i);
+        }
+    }
+    return out;
+}
+
+int MapData::npc_index(int number) const
+{
+    for (size_t i = 0; i < npcs.size(); i++) {
+        if (!npcs[i].deleted && npcs[i].number == number) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
 /* the item a file's table describes: its kind's record and its own values, or, without a kind, the table as it is */
 static bool whole_item(const TomlTable &file, const std::map<int64_t, const TomlTable *> &kinds, PlacedItem &it,
                        std::string &err)
@@ -219,6 +242,84 @@ static bool whole_item(const TomlTable &file, const std::map<int64_t, const Toml
         return false;
     }
     return resolve_placed(file, *kind->second, it.table, it.own, err);
+}
+
+/* the character templates, then the placed NPCs, which are made whole from them */
+static bool load_npcs(const fs::path &root, MapData &map, std::string &err)
+{
+    std::map<int64_t, const TomlTable *> kinds;
+    std::vector<Npc> templates, placed;
+    const auto read = [&](const char *folder, std::vector<Npc> &out, const auto &whole) {
+        const std::vector<fs::path> files =
+                fs::is_directory(root / folder) ? toml_files(root / folder) : std::vector<fs::path>();
+
+        out.assign(files.size(), Npc());
+        return parallel(
+                files.size(),
+                [&](size_t i, std::string &e) {
+                    RecordFile rec;
+                    Npc &n = out[i];
+
+                    if (!read_record(files[i].string(), rec, e)) {
+                        return false;
+                    }
+                    if (!whole(rec.table, n, e)) {
+                        e = files[i].string() + ": " + e;
+                        return false;
+                    }
+                    sscanf(files[i].filename().string().c_str(), "%d", &n.number);
+                    n.comment = rec.comment;
+                    n.file = std::string(folder) + "/" + files[i].filename().string();
+                    n.sync();
+                    return true;
+                },
+                err);
+    };
+
+    if (!read("char_templates", templates, [](const TomlTable &file, Npc &n, std::string &e) {
+            n.table = file;
+            if (n.kind()) {
+                e = "temp: only a placed NPC (npcs/) has a kind";
+                return false;
+            }
+            return check_record(file, character_record, std::size(character_record), e);
+        })) {
+        return false;
+    }
+    for (const Npc &n : templates) {
+        kinds[n.number] = &n.table;
+    }
+    if (!read("npcs", placed, [&kinds](const TomlTable &file, Npc &n, std::string &e) {
+            const auto kind = kinds.find(placed_kind(file));
+
+            if (kind == kinds.end()) {
+                e = "temp: there is no character template " + std::to_string(placed_kind(file));
+                return false;
+            }
+            return resolve_placed_npc(file, *kind->second, n.table, n.own, e);
+        })) {
+        return false;
+    }
+    for (const Npc &n : placed) {
+        if (kinds.count(n.number)) {
+            err = (root / n.file).string() + ": number " + std::to_string(n.number) + " is also a character template's";
+            return false;
+        }
+        if (!n.on_map()) {
+            err = (root / n.file).string() + ": a placed NPC must stand on the map";
+            return false;
+        }
+    }
+    map.npcs = std::move(templates);
+    map.npcs.insert(map.npcs.end(), placed.begin(), placed.end());
+    std::sort(map.npcs.begin(), map.npcs.end(), [](const Npc &a, const Npc &b) { return a.number < b.number; });
+    map.npc_at.assign((size_t)MAP_SIZE * MAP_SIZE, -1);
+    for (size_t i = 0; i < map.npcs.size(); i++) {
+        if (map.npcs[i].on_map()) {
+            map.npc_at[(size_t)map.npcs[i].x + (size_t)map.npcs[i].y * MAP_SIZE] = (int)i;
+        }
+    }
+    return true;
 }
 
 bool MapData::load(const std::string &dir, std::string &err)
@@ -405,37 +506,8 @@ bool MapData::load(const std::string &dir, std::string &err)
             }
         }
     }
-    npcs.clear();
-    npc_at.assign((size_t)MAP_SIZE * MAP_SIZE, -1);
-    if (fs::is_directory(root / "char_templates")) {
-        const std::vector<fs::path> files = toml_files(root / "char_templates");
-
-        npcs.assign(files.size(), Npc());
-        if (!parallel(
-                    files.size(),
-                    [&](size_t i, std::string &e) {
-                        RecordFile rec;
-
-                        if (!read_record(files[i].string(), rec, e, character_record, std::size(character_record))) {
-                            return false;
-                        }
-                        Npc &n = npcs[i];
-
-                        sscanf(files[i].filename().string().c_str(), "%d", &n.number);
-                        n.comment = rec.comment;
-                        n.table = std::move(rec.table);
-                        n.file = files[i].filename().string();
-                        n.sync();
-                        return true;
-                    },
-                    err)) {
-            return false;
-        }
-        for (size_t i = 0; i < npcs.size(); i++) {
-            if (npcs[i].on_map()) {
-                npc_at[(size_t)npcs[i].x + (size_t)npcs[i].y * MAP_SIZE] = (int)i;
-            }
-        }
+    if (!load_npcs(root, *this, err)) {
+        return false;
     }
     load_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     return true;

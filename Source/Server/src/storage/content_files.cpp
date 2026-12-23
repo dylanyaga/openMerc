@@ -20,6 +20,7 @@
 #include <functional>
 
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 #include "Common/area_text.h"
 #include "Common/content_text.h"
 #include "Common/recipe_text.h"
@@ -163,6 +164,63 @@ template <class Record> std::string in_use(size_t, const Record &r)
     return r.used == USE_EMPTY ? "used is 0 (delete the file instead)" : "";
 }
 
+std::string character_template(size_t nr, const struct character &c)
+{
+    return c.temp ? "temp: only a placed NPC (npcs/) has a kind" : in_use(nr, c);
+}
+
+using Resolves = bool (*)(const TomlTable &file, const TomlTable &kind, TomlTable &record, uint32_t &own,
+                          std::string &err);
+
+/* Completes the files of placed things (Common/placed.h) from the records of their kinds, and keeps which values each has
+   of its own. */
+template <class Record> class FromKinds {
+  public:
+    FromKinds(const std::map<size_t, Record> &kinds, const char *what, const Field *fields, size_t count,
+              Resolves resolves)
+        : kinds_(kinds), what_(what), fields_(fields), count_(count), resolves_(resolves)
+    {}
+
+    bool complete(size_t nr, TomlTable &t, std::string &why)
+    {
+        const int64_t kind = placed_kind(t);
+        const auto k = kinds_.find((size_t)kind);
+
+        if (kind < 0 || k == kinds_.end()) {
+            why = std::string("temp: there is no ") + what_ + " " + std::to_string(kind);
+            return false;
+        }
+        TomlTable &table = made_[kind];
+
+        if (table.empty()) {
+            table = record_table((const unsigned char *)&k->second, fields_, count_);
+        }
+        TomlTable whole;
+        const bool ok = resolves_(t, table, whole, own_[nr], why);
+
+        t = std::move(whole);
+        return ok;
+    }
+
+    void put_own(std::map<size_t, Record> &placed) const
+    {
+        for (const auto &[nr, bits] : own_) {
+            if (const auto it = placed.find(nr); it != placed.end()) {
+                it->second.own = bits;
+            }
+        }
+    }
+
+  private:
+    const std::map<size_t, Record> &kinds_;
+    const char *what_;
+    const Field *fields_;
+    size_t count_;
+    Resolves resolves_;
+    std::map<size_t, uint32_t> own_;
+    std::map<int64_t, TomlTable> made_; /* the kinds as tables: thousands of things share a few hundred */
+};
+
 /* the item templates being loaded, as the shared recipe code asks about them */
 RecipeTemplates loaded_templates(const std::map<size_t, struct item> &temps)
 {
@@ -180,9 +238,9 @@ bool is_loose(const struct item &x, unsigned long long tile_flags)
 
 bool ContentFiles::read(const fs::path &dir, std::string &err)
 {
-    return read_templates(dir, err) && read_items(dir / "items", err) && read_map(dir / "map", err) &&
-           check_loose(err) && read_recipes(dir / "recipes", err) && read_zones(dir / "zones", err) &&
-           read_areas(dir / "areas.toml", err);
+    return read_templates(dir, err) && read_npcs(dir / "npcs", err) && read_items(dir / "items", err) &&
+           read_map(dir / "map", err) && check_loose(err) && read_recipes(dir / "recipes", err) &&
+           read_zones(dir / "zones", err) && read_areas(dir / "areas.toml", err);
 }
 
 bool ContentFiles::read_templates(const fs::path &dir, std::string &err)
@@ -190,40 +248,43 @@ bool ContentFiles::read_templates(const fs::path &dir, std::string &err)
     std::map<size_t, fs::path> files;
 
     return read_records<struct character>(dir / "char_templates", MAXTCHARS, character_fields, character_record,
-                                          character_field_count, in_use<struct character>, char_templates, files,
+                                          character_content_field_count, character_template, char_templates, files,
                                           err) &&
            read_records<struct item>(dir / "item_templates", MAXTITEM, item_record_fields, item_record,
                                      item_content_field_count, in_use<struct item>, item_templates, files, err);
 }
 
+/* the placed NPCs, made whole: the game knows them as templates that respawn, under their own numbers */
+bool ContentFiles::read_npcs(const fs::path &dir, std::string &err)
+{
+    FromKinds<struct character> kinds(char_templates, "character template", character_fields,
+                                      character_content_field_count, resolve_placed_npc);
+    std::map<size_t, struct character> npcs;
+    std::map<size_t, fs::path> files;
+    const auto check = [this](size_t nr, const struct character &c) -> std::string {
+        if (char_templates.count(nr)) {
+            return "number " + std::to_string(nr) + " is also a character template's";
+        }
+        return c.x < 1 || c.x >= MAPX || c.y < 1 || c.y >= MAPY ? "a placed NPC must stand on the map" : in_use(nr, c);
+    };
+
+    if (!read_records<struct character>(
+                dir, MAXTCHARS, character_fields, character_record, character_content_field_count, check, npcs, files,
+                err, [&](size_t nr, TomlTable &t, std::string &why) { return kinds.complete(nr, t, why); })) {
+        return false;
+    }
+    kinds.put_own(npcs);
+    char_templates.merge(npcs);
+    return true;
+}
+
 bool ContentFiles::read_items(const fs::path &dir, std::string &err)
 {
-    std::map<size_t, size_t> tile_of;  /* tile -> placed item, to catch two on one tile */
-    std::map<size_t, uint32_t> own;    /* which values each has of its own */
-    std::map<int64_t, TomlTable> made; /* the kinds as tables: thousands of items share a few hundred */
-
-    const auto of_its_kind = [&](size_t nr, TomlTable &t, std::string &why) {
-        const int64_t kind = placed_kind(t);
-
-        if (!kind) {
-            return true; /* a thing without a kind: the file is the whole record */
-        }
-        const auto k = item_templates.find((size_t)kind);
-
-        if (kind < 0 || k == item_templates.end()) {
-            why = "temp: there is no item template " + std::to_string(kind);
-            return false;
-        }
-        TomlTable &table = made[kind];
-
-        if (table.empty()) {
-            table = record_table((const unsigned char *)&k->second, item_record_fields, item_content_field_count);
-        }
-        TomlTable whole;
-        const bool ok = resolve_placed(t, table, whole, own[nr], why);
-
-        t = std::move(whole);
-        return ok;
+    std::map<size_t, size_t> tile_of; /* tile -> placed item, to catch two on one tile */
+    FromKinds<struct item> kinds(item_templates, "item template", item_record_fields, item_content_field_count,
+                                 resolve_placed);
+    const auto of_its_kind = [&kinds](size_t nr, TomlTable &t, std::string &why) {
+        return !placed_kind(t) || kinds.complete(nr, t, why); /* without a kind the file is the whole record */
     };
     const bool ok = read_records<struct item>(
             dir, MAXITEM, item_record_fields, item_record, item_content_field_count,
@@ -244,11 +305,7 @@ bool ContentFiles::read_items(const fs::path &dir, std::string &err)
             },
             items, item_files, err, of_its_kind);
 
-    for (const auto &[nr, bits] : own) {
-        if (const auto it = items.find(nr); it != items.end()) {
-            it->second.own = bits;
-        }
-    }
+    kinds.put_own(items);
     return ok;
 }
 

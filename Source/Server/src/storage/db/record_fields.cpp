@@ -36,18 +36,23 @@
 #define CHARACTER_LAYOUT_ROW CHARACTER_CHECK
 CHARACTER_FIELDS(CHARACTER_CHECK)
 #undef CHARACTER_LAYOUT_ROW
+CHARACTER_STATE_FIELDS(CHARACTER_CHECK)
 ITEM_FIELDS(ITEM_CHECK)
 ITEM_STATE_FIELDS(ITEM_CHECK)
 
+#define ONE_FIELD(...) +1
+
+/* of both tables the content's fields first, then the ones that are only state */
 #define CHARACTER_LAYOUT_ROW CHARACTER_FIELD
-const Field character_fields[] = {CHARACTER_FIELDS(CHARACTER_FIELD)};
+const Field character_fields[] = {CHARACTER_FIELDS(CHARACTER_FIELD) CHARACTER_STATE_FIELDS(CHARACTER_FIELD)};
 #undef CHARACTER_LAYOUT_ROW
 const size_t character_field_count = count(character_fields);
+#define CHARACTER_LAYOUT_ROW ONE_FIELD
+const size_t character_content_field_count = 0 CHARACTER_FIELDS(ONE_FIELD);
+#undef CHARACTER_LAYOUT_ROW
 
-/* the content's fields first, then the ones that are only state */
 const Field item_record_fields[] = {ITEM_FIELDS(ITEM_FIELD) ITEM_STATE_FIELDS(ITEM_FIELD)};
 const size_t item_record_field_count = count(item_record_fields);
-#define ONE_FIELD(...) +1
 const size_t item_content_field_count = 0 ITEM_FIELDS(ONE_FIELD);
 
 const Field effect_record_fields[] = {

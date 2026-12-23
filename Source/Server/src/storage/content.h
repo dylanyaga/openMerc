@@ -19,7 +19,13 @@
  * (server stopped, through the storage).
  *
  * <dir>/ (default content/):
- *   char_templates/NNNN-<name>.toml   every template in use (used != 0)
+ *   char_templates/NNNN-<name>.toml   the kinds of characters, the players' classes and
+ *                                     what the game calls up (used != 0)
+ *   npcs/NNNN-<name>.toml             the placed NPCs: the kind, the place and
+ *                                     the NPC's own values, everything else is
+ *                                     the kind's (Common/placed_npc.h). In the
+ *                                     world each is a template of its own that
+ *                                     respawns; the numbers are shared
  *   item_templates/NNNN-<name>.toml
  *   items/NNNNNN-<name>.toml          the placed items: in use, not carried,
  *                                     on the map (doors, chests, torches,

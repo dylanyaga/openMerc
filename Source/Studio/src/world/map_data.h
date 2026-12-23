@@ -68,7 +68,9 @@ struct ItemTemplate {
     bool deleted = false; /* the placeholder of a new template that was undone: its file goes at the next save */
 };
 
-/* a character template (char_templates/NNNN-name.toml). One with x and y is an NPC standing on the map. */
+/* a character as the content knows them, in two folders that share the numbers. char_templates/: a kind of NPC, a class
+   of player, or one the game calls up. npcs/: a placed NPC, which has everything but its place and its own values from
+   its kind (Common/placed_npc.h). */
 struct Npc {
     int number = 0;
     std::string name;
@@ -76,14 +78,20 @@ struct Npc {
     int sprite = 0;   /* the base sprite; the picture seen is sprite + the direction's offset */
     int dir = 0;
     std::string comment;  /* the file's first line */
-    TomlTable table;      /* every field, in the file's order */
-    std::string file;     /* the file it was read from or last saved to, relative to char_templates/ */
-    bool deleted = false; /* removed in the editor (a new NPC undone): its file goes at the next save */
+    TomlTable table;      /* every field, in the file's order: its kind's, and on top the values of its own */
+    uint32_t own = 0;     /* a placed NPC: which values are its own (Common/placed_npc.h) */
+    std::string file;     /* the file it was read from or last saved to, with its folder; empty = none yet */
+    bool deleted = false; /* removed in the editor: its file goes at the next save */
 
     /* x, y, sprite, dir and name from the table */
     void sync();
-    /* an NPC stands on the map: the template has a place and respawns there (the server makes the character from
-       it at that place). Any other template is only a template. */
+    /* the number of the kind a placed NPC follows; 0 = it is no placed NPC */
+    int kind() const
+    {
+        return (int)table_int(table, "temp");
+    }
+    /* an NPC stands on the map: it has a place and respawns there (the server makes the character from its record at
+       that place). Any other template is only a template. */
     bool on_map() const
     {
         return !deleted && (flags() & (int64_t)CF_RESPAWN) && x > 0 && y > 0 && x < MAP_SIZE && y < MAP_SIZE;
@@ -143,6 +151,10 @@ struct MapData {
 
     /* the placed items made from item template `number`, as indices into items, in their order */
     std::vector<int> placed_of(int number) const;
+    /* the placed NPCs of the kind `number`, as indices into npcs */
+    std::vector<int> placed_npcs_of(int number) const;
+    /* the character with this number, as index into npcs; -1 = there is none */
+    int npc_index(int number) const;
 
     /* keeps each tile's chain of items right when an item is added to or taken off its tile */
     void link_item(int index);

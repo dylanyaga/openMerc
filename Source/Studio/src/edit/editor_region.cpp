@@ -53,7 +53,7 @@ Clip Editor::copy(int x0, int y0, int x1, int y1, const SelectMask &mask) const
             const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
             if (mask.npcs && n >= 0) {
-                c.npcs.push_back({x - x0, y - y0, n, map.npcs[(size_t)n].table, false});
+                c.npcs.push_back({x - x0, y - y0, n, map.npcs[(size_t)n].table, map.npcs[(size_t)n].own, false});
             }
         }
     }
@@ -219,6 +219,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
             Npc n;
 
             n.table = cn.table;
+            n.own = cn.own;
             n.sync();
             if (new_npc(n, tx, ty, ignored) < 0) {
                 err = ignored;

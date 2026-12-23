@@ -33,6 +33,7 @@
 #include "Common/content_read.h"
 #include "Common/content_text.h"
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "Common/toml.h"
@@ -81,6 +82,20 @@ std::string placed_text(int n, const struct item &x)
         return record_toml(comment, whole);
     }
     return placed_toml(comment, placed_table(whole, x.own));
+}
+
+/* a character template's file, by its place in the content folder: a placed NPC's in npcs/, any other whole */
+std::pair<fs::path, std::string> character_file(int n, const struct character &c)
+{
+    const fs::path name = number(n, 4) + "-" + slug(c.name, sizeof(c.name)) + ".toml";
+    const TomlTable whole = record_table((const unsigned char *)&c, character_fields, character_content_field_count);
+
+    if (!c.temp || !CharTemplate(c.temp).sane() || CharTemplate(c.temp)->used == USE_EMPTY) {
+        return {"char_templates" / name, record_toml("# character template " + std::to_string(n), whole)};
+    }
+    return {"npcs" / name,
+            placed_toml("# NPC " + std::to_string(n) + " at " + std::to_string(c.x) + "," + std::to_string(c.y),
+                        placed_npc_table(whole, c.own))};
 }
 
 /* ---- files ---- */
@@ -284,9 +299,8 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         if (c.used == USE_EMPTY) {
             continue;
         }
-        std::string text = "# character template " + std::to_string(n) + "\n" +
-                           to_toml((const unsigned char *)&c, character_fields, character_field_count);
-        files[dir / "char_templates" / (number(n, 4) + "-" + slug(c.name, sizeof(c.name)) + ".toml")] = text;
+        const auto [path, text] = character_file(n, c);
+        files[dir / path] = text;
         counts[0]++;
     }
     for (int n = 0; n < MAXTITEM; n++) {

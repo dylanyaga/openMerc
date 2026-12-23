@@ -201,26 +201,28 @@ TEST_CASE("every chunk is written back byte for byte as the server wrote it")
     CHECK(checked == 1024);
 }
 
-TEST_CASE("every item, item template and character template file is written back byte for byte")
+TEST_CASE("every item, NPC and template file is written back byte for byte")
 {
-    for (const char *folder : {"items", "item_templates", "char_templates"}) {
+    for (const std::string folder : {"items", "item_templates", "char_templates", "npcs"}) {
+        const bool placed = folder == "items" || folder == "npcs"; /* kind, place and own values (zeros too) */
         int n = 0;
 
+        if (folder == "npcs" && !fs::exists(fs::path(CONTENT) / folder)) {
+            continue;
+        }
         for (const auto &e : fs::directory_iterator(fs::path(CONTENT) / folder)) {
             RecordFile rec;
             std::string err;
 
             REQUIRE(read_record(e.path().string(), rec, err));
-            /* a placed item's file is its kind, its place and its own values (zeros too) */
-            const std::string text =
-                    std::string(folder) == "items" ? placed_toml(rec.comment, rec.table) : record_text(rec);
+            const std::string text = placed ? placed_toml(rec.comment, rec.table) : record_text(rec);
 
             if (text != slurp(e.path())) {
                 FAIL_CHECK(e.path().string() << " is not written back as it was");
             }
             n++;
         }
-        CHECK(n > 500);
+        CHECK(n > 200);
     }
 }
 
@@ -264,7 +266,7 @@ TEST_CASE("the shared field lists know every key of every record file, in the fi
     CHECK(s.zero_for("x").type == TomlValue::Type::integer);
 }
 
-TEST_CASE("the NPCs are the character templates that have a place and respawn there; each is found under its tile")
+TEST_CASE("the NPCs are the characters that have a place and respawn there; each is found under its tile")
 {
     MapData map;
 
@@ -293,7 +295,7 @@ TEST_CASE("every NPC's file name follows its number and name")
 
         snprintf(num, sizeof(num), "%04d-", n.number);
         INFO(n.file);
-        CHECK(n.file == std::string(num) + record_slug(n.name) + ".toml");
+        CHECK(n.file == (n.kind() ? "npcs/" : "char_templates/") + std::string(num) + record_slug(n.name) + ".toml");
     }
 }
 

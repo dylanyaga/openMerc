@@ -256,7 +256,9 @@ void Gatherer::object(int x, int y)
                                 ? low_rock(t.obj1)
                                 : 0;
 
-        sprite(low ? low : t.obj1, t.light | hl | tmp, x, y, xo, yo);
+        if (t.obj1) {
+            sprite(low ? low : t.obj1, t.light | hl | tmp, x, y, xo, yo);
+        }
     } else if (t.obj1) {
         sprite(t.obj1 + 1, t.light | tmp, x, y, xo, yo);
     }
@@ -299,12 +301,15 @@ void Gatherer::object(int x, int y)
         spell(spell_kind, spell_age, false, t, x, y, cxo, cyo);
     }
 
-    if (client().settings.do_shadow && !t.ch_noshadow) {
+    if (t.obj2 && client().settings.do_shadow && !t.ch_noshadow) {
         cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
     }
-    DrawItem &who = csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
-    who.alpha = t.ch_alpha;
-    who.tint = t.ch_tint;
+    if (t.obj2) {
+        DrawItem &who = csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
+
+        who.alpha = t.ch_alpha;
+        who.tint = t.ch_tint;
+    }
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
         cadd(DrawItem::Reflection, t.obj2, t.light | tmp, x, y, cxo, cyo).wet = client().world.puddles.at(m);
     }

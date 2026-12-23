@@ -147,8 +147,8 @@ class Renderer {
     virtual void border_rect(Border border, int dx, int dy, int w, int h) = 0;
     /* the box dx,dy,w,h filled with the repeating stone */
     virtual void stone_rect(Stone stone, int dx, int dy, int w, int h) = 0;
-    /* the whole canvas filled with the sprite's first w x h pixels */
-    virtual void tile_sprite(int nr, int w, int h) = 0;
+    /* the whole canvas filled with the repeating sprite */
+    virtual void tile_sprite(int nr) = 0;
     /* a sprite with its upper left corner there, every pixel scale x scale */
     virtual void icon(int nr, int x, int y, unsigned int effect = 0, int scale = 1) = 0;
     /* the minimap as the world is seen, in the w x h box at x, y */

@@ -130,7 +130,7 @@ void SpellPictures::stick(float xa, float ya, float xb, float yb, float wd, colo
     const float dx = xb - xa, dy = yb - ya, len = sqrtf(dx * dx + dy * dy);
 
     if (len > 0.01f) {
-        q_.turned(white_, (xa + xb) / 2, (ya + yb) / 2, wd, len + 0.5f, dx / len, -dy / len, colour, alpha);
+        q_.turned(PLAIN_COLOUR, (xa + xb) / 2, (ya + yb) / 2, wd, len + 0.5f, dx / len, -dy / len, colour, alpha);
     }
 }
 
@@ -154,7 +154,7 @@ void SpellPictures::blob(float x, float y, float w, float h, color_t colour, flo
     }
     q_.blend = Blend::Add;
     q_.fx = SPELL_GLOW;
-    q_.quad(white_, x - w / 2, y - h / 2, w, h, 0, 0, 1, 1, colour, (int)(std::min(alpha, 1.0f) * 255.0f));
+    q_.quad(PLAIN_COLOUR, x - w / 2, y - h / 2, w, h, 0, 0, 1, 1, colour, (int)(std::min(alpha, 1.0f) * 255.0f));
     q_.blend = Blend::Normal;
     q_.fx = SPELL_PLAIN;
 }
@@ -189,7 +189,7 @@ void SpellPictures::circle(float cy, float alpha, const Colours &c)
     const int a = (int)(alpha * 255.0f);
     q_.blend = Blend::Add; /* a faint light inside the circle */
     q_.fx = SPELL_GLOW;
-    q_.quad(white_, cx - rx - 4.0f, cy - ry - 3.0f, 2 * rx + 8, 2 * ry + 6, 0, 0, 1, 1, core, a / 5);
+    q_.quad(PLAIN_COLOUR, cx - rx - 4.0f, cy - ry - 3.0f, 2 * rx + 8, 2 * ry + 6, 0, 0, 1, 1, core, a / 5);
     q_.blend = Blend::Normal;
     q_.fx = SPELL_PLAIN;
     for (int pass = 0; pass < 2; pass++) { /* the dark under-lines first, then the bright ones */
@@ -220,7 +220,7 @@ void SpellPictures::circle(float cy, float alpha, const Colours &c)
         for (int row = 0; row < 4; row++) {
             for (int column = 0; column < 3; column++) {
                 if (runes[i] & (1u << ((3 - row) * 3 + (2 - column)))) {
-                    q_.quad(white_, x + (float)column, y + (float)row, 1, 1, 0, 0, 1, 1, core, a);
+                    q_.quad(PLAIN_COLOUR, x + (float)column, y + (float)row, 1, 1, 0, 0, 1, 1, core, a);
                 }
             }
         }
@@ -238,10 +238,10 @@ void SpellPictures::glow_round(float alpha, const Colours &c)
     q_.fx = SPELL_GLOW;
     if (c.shade) {
         q_.blend = Blend::Subtract;
-        q_.quad(white_, cx - 22.0f, top - 8.0f, 44, 76, 0, 0, 1, 1, c.shade, al);
+        q_.quad(PLAIN_COLOUR, cx - 22.0f, top - 8.0f, 44, 76, 0, 0, 1, 1, c.shade, al);
     }
     q_.blend = Blend::Add;
-    q_.quad(white_, cx - 22.0f, top - 8.0f, 44, 76, 0, 0, 1, 1, c.glow, al);
+    q_.quad(PLAIN_COLOUR, cx - 22.0f, top - 8.0f, 44, 76, 0, 0, 1, 1, c.glow, al);
     q_.blend = Blend::Normal;
     q_.fx = SPELL_PLAIN;
 }
@@ -279,22 +279,22 @@ void SpellPictures::sparks(bool fall, const Colours &c)
             const float len = tail / (float)parts, fade = 1.0f - (float)k / (float)parts;
             const float part = fall ? y - (float)(k + 1) * len : y + 2.0f + (float)k * len;
 
-            q_.quad(white_, x, part, 1, len, 0, 0, 1, 1, c.tail, (int)(al * fade * 0.85f));
+            q_.quad(PLAIN_COLOUR, x, part, 1, len, 0, 0, 1, 1, c.tail, (int)(al * fade * 0.85f));
         }
         q_.blend = Blend::Add;
         q_.fx = SPELL_GLOW;
-        q_.quad(white_, x - 3.0f, y - 3.0f, 7, 8, 0, 0, 1, 1, c.light, (int)(al * 0.55f));
+        q_.quad(PLAIN_COLOUR, x - 3.0f, y - 3.0f, 7, 8, 0, 0, 1, 1, c.light, (int)(al * 0.55f));
         q_.blend = Blend::Normal;
         q_.fx = SPELL_PLAIN;
-        q_.quad(white_, x, y, 1, 2, 0, 0, 1, 1, c.head, (int)al); /* the bright head */
+        q_.quad(PLAIN_COLOUR, x, y, 1, 2, 0, 0, 1, 1, c.head, (int)al); /* the bright head */
     }
 }
 
 /* a glowing edge round the character's sprite, drawn behind it: its shape in one colour, pushed a few pixels out all
    round: a faint wide edge, then a bright thin one */
-void SpellPictures::outline(const Body &body, Foot foot, float alpha, color_t inner, color_t outer)
+void SpellPictures::outline(const Texture &body, Foot foot, float alpha, color_t inner, color_t outer)
 {
-    if (!body.texture || alpha <= 0.0f) {
+    if (!body.gpu || alpha <= 0.0f) {
         return;
     }
     const float x = (float)(foot.x - body.w / 32 * 16), y = (float)(foot.y - body.h / 32 * 32);
@@ -308,14 +308,14 @@ void SpellPictures::outline(const Body &body, Foot foot, float alpha, color_t in
         for (int i = 0; i < steps; i++) {
             const float p = TAU * (float)i / (float)steps;
 
-            q_.quad(body.texture, x + (float)far * cosf(p), y + (float)far * sinf(p), (float)body.w, (float)body.h, 0,
-                    0, 1, 1, far == 1 ? inner : outer, a);
+            q_.quad(body, x + (float)far * cosf(p), y + (float)far * sinf(p), (float)body.w, (float)body.h, 0, 0, 1, 1,
+                    far == 1 ? inner : outer, a);
         }
     }
     q_.fx = SPELL_PLAIN;
 }
 
-void SpellPictures::draw(int kind, int age16, bool front, Foot foot, const Body &body)
+void SpellPictures::draw(int kind, int age16, bool front, Foot foot, const Texture &body)
 {
     q_.program = Program::Spells;
     q_.fx = SPELL_PLAIN;
@@ -323,7 +323,7 @@ void SpellPictures::draw(int kind, int age16, bool front, Foot foot, const Body 
     q_.program = Program::Sprites;
 }
 
-void SpellPictures::draw_parts(int kind, int age16, bool front, Foot foot, const Body &body)
+void SpellPictures::draw_parts(int kind, int age16, bool front, Foot foot, const Texture &body)
 {
     const bool casting = (kind & SPELL_VISUAL_CASTER) != 0; /* a good spell's caster: the circle and sparks only */
 
@@ -447,9 +447,9 @@ void SpellPictures::electricity(int age16, const Colours &c)
                     const float dx = q.x - p.x, dy = q.y - p.y, len = sqrtf(dx * dx + dy * dy);
 
                     if (((q.depth + p.depth) > 0.0f) == front_ && len > 0.01f) {
-                        q_.turned(white_, (p.x + q.x) / 2, (p.y + q.y) / 2, 2.6f, len + 1.0f, dx / len, -dy / len,
+                        q_.turned(PLAIN_COLOUR, (p.x + q.x) / 2, (p.y + q.y) / 2, 2.6f, len + 1.0f, dx / len, -dy / len,
                                   c.glow, (int)(lit * 40.0f));
-                        q_.turned(white_, (p.x + q.x) / 2, (p.y + q.y) / 2, 1.0f, len + 0.5f, dx / len, -dy / len,
+                        q_.turned(PLAIN_COLOUR, (p.x + q.x) / 2, (p.y + q.y) / 2, 1.0f, len + 0.5f, dx / len, -dy / len,
                                   c.head, (int)(lit * 120.0f));
                     }
                 });
@@ -467,15 +467,15 @@ void SpellPictures::fireball(bool sickly)
     if (scorch > 0.0f) {
         q_.fx = SPELL_GLOW;
         q_.blend = Blend::Subtract;
-        q_.quad(white_, cx - 14.0f, top + 48.0f, 28, 13, 0, 0, 1, 1, 0x305060, (int)(scorch * 200.0f));
+        q_.quad(PLAIN_COLOUR, cx - 14.0f, top + 48.0f, 28, 13, 0, 0, 1, 1, 0x305060, (int)(scorch * 200.0f));
         q_.blend = Blend::Add;
-        q_.quad(white_, cx - 14.0f, top + 48.0f, 28, 13, 0, 0, 1, 1, sickly ? 0x689010 : 0xFF5010,
+        q_.quad(PLAIN_COLOUR, cx - 14.0f, top + 48.0f, 28, 13, 0, 0, 1, 1, sickly ? 0x689010 : 0xFF5010,
                 (int)(scorch * 90.0f));
     }
     q_.blend = Blend::Normal; /* the ball is drawn over the ground, not added to it: it stays fire on a pale floor */
     if (p < 1.0f) {
         q_.fx = SPELL_FIREBALL | ((unsigned int)(p * (float)SPELL_PROGRESS_STEPS) << SPELL_PROGRESS_AT);
-        q_.quad(white_, cx - 20.0f, middle - 20.0f, 40, 40, 0, 0, 1, 1, sickly ? 0x00FF00 : 0xFFFFFF, 255);
+        q_.quad(PLAIN_COLOUR, cx - 20.0f, middle - 20.0f, 40, 40, 0, 0, 1, 1, sickly ? 0x00FF00 : 0xFFFFFF, 255);
     }
     q_.fx = SPELL_PLAIN;
     for (unsigned i = 0; i < 10; i++) { /* sparks thrown outward that fall back */
@@ -491,7 +491,8 @@ void SpellPictures::fireball(bool sickly)
         const float fade = 1.0f - ramp(0.5f * life, life, u);
         const float sx = vx, sy = vy + 90.0f * u, sl = sqrtf(sx * sx + sy * sy) + 0.01f;
 
-        q_.turned(white_, x, y, 1.2f, 3.5f, sx / sl, -sy / sl, sickly ? 0x98C020 : 0xFF8A1C, (int)(fade * 255.0f));
+        q_.turned(PLAIN_COLOUR, x, y, 1.2f, 3.5f, sx / sl, -sy / sl, sickly ? 0x98C020 : 0xFF8A1C,
+                  (int)(fade * 255.0f));
     }
 }
 

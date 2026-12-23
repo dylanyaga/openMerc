@@ -35,7 +35,7 @@ vec3 effect(vec3 c, uint fx, float light)
 // the distance from the feet (v_uv.y is 1 there); the wetness of the character's tile is in the vertex alpha.
 vec4 reflect_char()
 {
-    vec4 t = texture(tex, v_uv);
+    vec4 t = picture(v_uv);
     t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
     vec2 pixel = g.zoom_at + (gl_FragCoord.xy - g.zoom_at) / g.zoom + g.ground;
     float m = puddle_mask(puddle_noise(pixel), v_col.a);
@@ -47,7 +47,7 @@ vec4 reflect_char()
 // near the top of the shape turn white to a depth that grows with the snow and wavers along the edge.
 vec4 snowy(vec4 t, vec2 uv)
 {
-    vec2 size = vec2(textureSize(tex, 0));
+    vec2 size = picture_size();
     vec2 px = uv * size;
     vec2 ts = 1.0 / size;
     float amount = float((v_fx >> FX_SNOW_DEPTH_AT) & 255u) / 255.0;
@@ -64,7 +64,7 @@ vec4 snowy(vec4 t, vec2 uv)
             break;
         }
         float yy = uv.y - up * ts.y;
-        if (yy < 0.0 || texture(tex, vec2(uv.x, yy)).a < 0.1) {
+        if (yy < 0.0 || picture(vec2(uv.x, yy)).a < 0.1) {
             break;
         }
         run = up;
@@ -75,8 +75,9 @@ vec4 snowy(vec4 t, vec2 uv)
     // white on white is hard to read: the cap's lower edge is a shade bluer and darker, and its outline against
     // what lies behind it (the ground's snow, a wall) is a thin blue-grey line
     white *= 1.0 - 0.16 * smoothstep(depth - 3.0, depth - 0.5, run);
-    float nb = min(min(texture(tex, uv + vec2(ts.x, 0.0)).a, texture(tex, uv - vec2(ts.x, 0.0)).a),
-                   min(texture(tex, uv + vec2(0.0, ts.y)).a, texture(tex, uv - vec2(0.0, ts.y)).a));
+    vec2 less = max(uv - ts, 0.5 * ts), more = min(uv + ts, 1.0 - 0.5 * ts); // the neighbours, within the picture
+    float nb = min(min(picture(vec2(more.x, uv.y)).a, picture(vec2(less.x, uv.y)).a),
+                   min(picture(vec2(uv.x, more.y)).a, picture(vec2(uv.x, less.y)).a));
     float rim = (1.0 - step(0.5, nb)) * step(0.1, t.a);
     t.rgb = mix(t.rgb, white, s * 0.94);
     t.rgb = mix(t.rgb, vec3(0.55, 0.62, 0.77), rim * s * 0.8);
@@ -138,7 +139,7 @@ vec2 sway_uv()
     if (group == 0u || g.force <= 0.02) {
         return v_uv;
     }
-    vec2 size = vec2(textureSize(tex, 0));
+    vec2 size = picture_size();
     vec2 px = floor(v_uv * size) + 0.5;
     vec2 px0 = px;
     float wave_tile = float((v_fx >> FX_WAVE_AT) & FX_WAVE_MASK) / 4.0;
@@ -183,7 +184,7 @@ float corner(int at)
 
 float floor_light()
 {
-    vec2 size = vec2(textureSize(tex, 0));
+    vec2 size = picture_size();
     vec2 px = v_uv * size;
     float dx = px.x / 32.0;
     float dy = (px.y - (size.y - 16.0)) / 16.0;
@@ -197,7 +198,7 @@ void main()
 {
     out_stand = vec4(0.0); // most of what is drawn is no thing that stands somewhere
     if ((v_fx & FX_FLOOR) != 0u) {
-        out_col = texture(tex, v_uv);
+        out_col = picture(v_uv);
         out_col.rgb = effect(out_col.rgb, v_fx, floor_light());
         return;
     }
@@ -205,8 +206,12 @@ void main()
         out_col = reflect_char();
         return;
     }
-    vec2 uv = sway_uv();
-    vec4 t = uv.x < 0.0 ? vec4(0.0) : texture(tex, uv);
+    vec4 t = vec4(1.0);
+    vec2 uv = v_uv;
+    if (v_layer >= 0) { // (else a plain colour)
+        uv = sway_uv();
+        t = uv.x < 0.0 ? vec4(0.0) : picture(uv);
+    }
     if ((v_fx & FX_SNOWY) != 0u) {
         t = snowy(t, uv);
     }

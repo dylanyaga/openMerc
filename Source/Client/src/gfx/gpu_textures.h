@@ -13,23 +13,20 @@
 /*
  * The GPU renderer's textures: pictures read from the game folder's gfx32/
  * when they are first drawn, and ones made in memory (the minimap, the weather's
- * grids).
+ * grids). Pictures of one size lie in the layers of common textures: nearly all
+ * sprites have one of three sizes, so that whole rows of tiles are one drawing.
+ * What is new goes to the GPU with the next frame, all of it at once.
  */
 #ifndef OPENMERC_GPU_TEXTURES_H
 #define OPENMERC_GPU_TEXTURES_H
 
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 #include <SDL3/SDL.h>
 
-#include "gfx/render.h" /* color_t */
-
-struct Texture {
-    SDL_GPUTexture *gpu = nullptr; /* nullptr: there is none */
-    int w = 0, h = 0;              /* pixels */
-    color_t average = 0;           /* of the pixels that are there */
-};
+#include "gfx/texture.h"
 
 class GpuTextures {
   public:
@@ -47,7 +44,11 @@ class GpuTextures {
     /* a picture made in memory: w x h RGBA pixels, new each time */
     const Texture &made(const std::string &name, int w, int h, const unsigned char *rgba);
 
-    SDL_GPUTexture *make(int w, int h, SDL_GPUTextureUsageFlags usage, SDL_GPUTextureFormat format = FORMAT);
+    /* one to draw into and read from */
+    SDL_GPUTexture *make_target(int w, int h, SDL_GPUTextureFormat format = FORMAT);
+
+    /* what was read or made since the last time goes to the GPU, before the frame that shows it is drawn */
+    void upload(SDL_GPUCommandBuffer *cmd);
 
   private:
     SDL_GPUDevice *device_ = nullptr;
@@ -58,8 +59,27 @@ class GpuTextures {
     std::vector<Slot> sprites_;
     std::map<std::string, Slot> others_;
 
+    /* the layers of one size: a texture is full, the next one is begun */
+    struct Sheet {
+        SDL_GPUTexture *texture = nullptr;
+        int used = 0;
+    };
+    std::map<std::pair<int, int>, Sheet> sheets_; /* by width and height, the one being filled */
+    std::vector<SDL_GPUTexture *> textures_;      /* all of them */
+
+    /* pixels on their way to the GPU */
+    struct Waiting {
+        SDL_GPUTexture *texture;
+        int layer, w, h;
+        size_t from; /* in bytes_ */
+    };
+    std::vector<Waiting> waiting_;
+    std::vector<unsigned char> bytes_;
+
     void load(Slot &slot, const std::string &file, bool grey);
-    void upload(SDL_GPUTexture *texture, const unsigned char *rgba, int w, int h);
+    SDL_GPUTexture *make_layers(int w, int h, int layers);
+    void place(Texture &t);
+    void send(const Texture &t, const unsigned char *rgba);
 };
 
 #endif

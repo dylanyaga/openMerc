@@ -25,23 +25,24 @@ void GpuTextures::open(SDL_GPUDevice *device)
 
 void GpuTextures::close(void)
 {
-    for (Slot &s : sprites_) {
-        SDL_ReleaseGPUTexture(device_, s.texture.gpu);
+    for (SDL_GPUTexture *t : textures_) {
+        SDL_ReleaseGPUTexture(device_, t);
     }
-    for (auto &named_slot : others_) {
-        SDL_ReleaseGPUTexture(device_, named_slot.second.texture.gpu);
-    }
+    textures_.clear();
+    sheets_.clear();
+    waiting_.clear();
+    bytes_.clear();
     sprites_.clear();
     others_.clear();
 }
 
-SDL_GPUTexture *GpuTextures::make(int w, int h, SDL_GPUTextureUsageFlags usage, SDL_GPUTextureFormat format)
+SDL_GPUTexture *GpuTextures::make_target(int w, int h, SDL_GPUTextureFormat format)
 {
     SDL_GPUTextureCreateInfo info = {};
 
     info.type = SDL_GPU_TEXTURETYPE_2D;
     info.format = format;
-    info.usage = usage;
+    info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
     info.width = (Uint32)w;
     info.height = (Uint32)h;
     info.layer_count_or_depth = 1;
@@ -49,44 +50,82 @@ SDL_GPUTexture *GpuTextures::make(int w, int h, SDL_GPUTextureUsageFlags usage, 
     return SDL_CreateGPUTexture(device_, &info);
 }
 
-/* RGBA pixels into a texture */
-void GpuTextures::upload(SDL_GPUTexture *texture, const unsigned char *rgba, int w, int h)
+SDL_GPUTexture *GpuTextures::make_layers(int w, int h, int layers)
+{
+    SDL_GPUTextureCreateInfo info = {};
+
+    info.type = SDL_GPU_TEXTURETYPE_2D_ARRAY;
+    info.format = FORMAT;
+    info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    info.width = (Uint32)w;
+    info.height = (Uint32)h;
+    info.layer_count_or_depth = (Uint32)layers;
+    info.num_levels = 1;
+    if (SDL_GPUTexture *t = SDL_CreateGPUTexture(device_, &info)) {
+        textures_.push_back(t);
+        return t;
+    }
+    return nullptr;
+}
+
+/* a layer for a picture of this size: many where there are many such sprites, a few for the odd large ones */
+void GpuTextures::place(Texture &t)
+{
+    const int layers = t.w <= 64 && t.h <= 64 ? 256 : 8; /* (every card has 256: Vulkan asks for that many) */
+    Sheet &sheet = sheets_[{t.w, t.h}];
+
+    if (!sheet.texture || sheet.used == layers) {
+        sheet = {make_layers(t.w, t.h, layers), 0};
+    }
+    t.gpu = sheet.texture;
+    t.layer = sheet.used++;
+}
+
+void GpuTextures::send(const Texture &t, const unsigned char *rgba)
+{
+    if (t.gpu) {
+        waiting_.push_back({t.gpu, t.layer, t.w, t.h, bytes_.size()});
+        bytes_.insert(bytes_.end(), rgba, rgba + (size_t)t.w * (size_t)t.h * 4);
+    }
+}
+
+void GpuTextures::upload(SDL_GPUCommandBuffer *cmd)
 {
     SDL_GPUTransferBufferCreateInfo ti = {};
-    SDL_GPUTransferBuffer *tb;
-    unsigned char *map;
-    SDL_GPUCommandBuffer *cmd;
-    SDL_GPUCopyPass *pass;
-    SDL_GPUTextureTransferInfo src = {};
-    SDL_GPUTextureRegion dst = {};
-    size_t n = (size_t)w * h;
 
-    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    ti.size = (Uint32)(n * 4);
-    tb = SDL_CreateGPUTransferBuffer(device_, &ti);
-    if (!tb) {
+    if (waiting_.empty()) {
         return;
     }
-    map = (unsigned char *)SDL_MapGPUTransferBuffer(device_, tb, false);
-    if (map) {
-        memcpy(map, rgba, n * 4);
-        SDL_UnmapGPUTransferBuffer(device_, tb);
-        cmd = SDL_AcquireGPUCommandBuffer(device_);
-        if (!cmd) {
-            SDL_ReleaseGPUTransferBuffer(device_, tb);
-            return;
-        }
-        pass = SDL_BeginGPUCopyPass(cmd);
+    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    ti.size = (Uint32)bytes_.size();
+    SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(device_, &ti);
+    void *map = tb ? SDL_MapGPUTransferBuffer(device_, tb, false) : nullptr;
+
+    if (!map) { /* no room now: with the next frame */
+        SDL_ReleaseGPUTransferBuffer(device_, tb);
+        return;
+    }
+    memcpy(map, bytes_.data(), bytes_.size());
+    SDL_UnmapGPUTransferBuffer(device_, tb);
+    SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(cmd);
+
+    for (const Waiting &w : waiting_) {
+        SDL_GPUTextureTransferInfo src = {};
+        SDL_GPUTextureRegion dst = {};
+
         src.transfer_buffer = tb;
-        dst.texture = texture;
-        dst.w = (Uint32)w;
-        dst.h = (Uint32)h;
+        src.offset = (Uint32)w.from;
+        dst.texture = w.texture;
+        dst.layer = (Uint32)w.layer;
+        dst.w = (Uint32)w.w;
+        dst.h = (Uint32)w.h;
         dst.d = 1;
         SDL_UploadToGPUTexture(pass, &src, &dst, false);
-        SDL_EndGPUCopyPass(pass);
-        SDL_SubmitGPUCommandBuffer(cmd);
     }
+    SDL_EndGPUCopyPass(pass);
     SDL_ReleaseGPUTransferBuffer(device_, tb);
+    waiting_.clear();
+    bytes_.clear();
 }
 
 void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
@@ -125,11 +164,9 @@ void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
     t.w = s->w;
     t.h = s->h;
     t.average = n ? rgb((int)(r / n), (int)(g / n), (int)(b / n)) : 0;
-    t.gpu = make(t.w, t.h, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     SDL_DestroySurface(s);
-    if (t.gpu) {
-        upload(t.gpu, pixels.data(), t.w, t.h);
-    }
+    place(t);
+    send(t, pixels.data());
 }
 
 const Texture &GpuTextures::sprite(int nr)
@@ -140,9 +177,13 @@ const Texture &GpuTextures::sprite(int nr)
     if (nr <= 0 || nr >= (int)sprites_.size()) {
         return none;
     }
-    snprintf(file, sizeof(file), "%05d.png", nr);
-    load(sprites_[(size_t)nr], file, false);
-    return sprites_[(size_t)nr].texture;
+    Slot &slot = sprites_[(size_t)nr];
+
+    if (!slot.tried) {
+        snprintf(file, sizeof(file), "%05d.png", nr);
+        load(slot, file, false);
+    }
+    return slot.texture;
 }
 
 const Texture &GpuTextures::named(const std::string &name)
@@ -167,17 +208,17 @@ const Texture &GpuTextures::made(const std::string &name, int w, int h, const un
     Texture &t = slot.texture;
 
     if (t.gpu && (t.w != w || t.h != h)) {
-        SDL_ReleaseGPUTexture(device_, t.gpu); /* (SDL keeps it until the GPU is done with it) */
+        SDL_GPUTexture *const old = t.gpu;
+
+        std::erase_if(waiting_, [&](const Waiting &one) { return one.texture == old; });
+        std::erase(textures_, old);
+        SDL_ReleaseGPUTexture(device_, old); /* (SDL keeps it until the GPU is done with it) */
         t.gpu = nullptr;
     }
     if (!t.gpu) {
-        t.gpu = make(w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-        t.w = w;
-        t.h = h;
+        t = {make_layers(w, h, 1), 0, w, h, 0}; /* (one of its own: it comes and goes) */
     }
     slot.tried = true;
-    if (t.gpu) {
-        upload(t.gpu, rgba, w, h);
-    }
+    send(t, rgba);
     return t;
 }

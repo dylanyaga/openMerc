@@ -53,7 +53,7 @@ class NullRenderer : public Renderer {
     {}
     void stone_rect(Stone, int, int, int, int) override
     {}
-    void tile_sprite(int, int, int) override
+    void tile_sprite(int) override
     {}
     void begin_world(const WorldView &) override
     {}

@@ -25,38 +25,27 @@
 
 class SpellPictures {
   public:
-    /* the character's own sprite, for the glowing edge some spells put round it; no texture: nobody */
-    struct Body {
-        SDL_GPUTexture *texture = nullptr;
-        int w = 0, h = 0;
-    };
-
     struct Colours;
 
     explicit SpellPictures(QuadBatch &quads) : q_(quads)
     {}
-    /* the texture everything is drawn with: one white pixel */
-    void use(SDL_GPUTexture *white)
-    {
-        white_ = white;
-    }
+    /* body: the character's own sprite, for the glowing edge some spells put round it; no texture: nobody */
     /* kind at age16 (sixteenths of a tick) on the character whose tile has its foot there (game/iso.h) */
-    void draw(int kind, int age16, bool front, Foot foot, const Body &body);
+    void draw(int kind, int age16, bool front, Foot foot, const Texture &body);
 
   private:
     QuadBatch &q_;
-    SDL_GPUTexture *white_ = nullptr;
 
     /* the picture being drawn: its time in seconds, the pass, the column it is round, the tile's top and feet */
     float t = 0, cx = 0, top = 0, feet = 0, chest = 0;
     bool front_ = false;
     color_t glow = 0, head = 0;
 
-    void draw_parts(int kind, int age16, bool front, Foot foot, const Body &body);
+    void draw_parts(int kind, int age16, bool front, Foot foot, const Texture &body);
     void circle(float y, float alpha, const Colours &c);
     void glow_round(float alpha, const Colours &c);
     void sparks(bool fall, const Colours &c);
-    void outline(const Body &body, Foot foot, float alpha, color_t inner, color_t outer);
+    void outline(const Texture &body, Foot foot, float alpha, color_t inner, color_t outer);
     void own_part(int kind);
     void electricity(int age16, const Colours &c);
     void fireball(bool sickly);

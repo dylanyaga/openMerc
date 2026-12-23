@@ -130,18 +130,16 @@ TEST_CASE("draw list: no map yet is the empty grid, top row first")
     CHECK(!l.selected_visible);
 }
 
-TEST_CASE("draw list: an empty map is every tile's floor, then its object and character sprites (0 included, as the "
-          "original drew them)")
+TEST_CASE("draw list: an empty map is every tile's floor, and nothing for the things that are not there")
 {
     DrawList l;
 
     fresh_map();
-    client().settings.do_shadow = 0;
+    client().settings.do_shadow = 1;
     gather_world(l, 1);
-    CHECK(l.items.size() == (size_t)TILEX * TILEY * 3 + 1); /* and the mask over the margin */
+    CHECK(l.items.size() == (size_t)TILEX * TILEY + 1); /* and the mask over the margin */
     CHECK(l.items.back().kind == DrawItem::Mask);
-    CHECK(count(l, DrawItem::Shadow) == 0);
-    CHECK(l.items[(size_t)TILEX * TILEY].y == TILEY - 1); /* the object pass starts at the top row too */
+    CHECK(count(l, DrawItem::Floor) == TILEX * TILEY);
 }
 
 TEST_CASE("draw list: one busy tile gives its items in the original's order")
@@ -864,7 +862,7 @@ TEST_CASE("draw list: the tiles around the window are drawn too, and the last it
     gather_world(l, 1);
     CHECK(l.items.back().kind == DrawItem::Mask);
     CHECK(count(l, DrawItem::Mask) == 1);
-    CHECK(l.items.size() == (size_t)TILEX * TILEY * 3 + 1); /* floor, object and character of each tile */
+    CHECK(l.items.size() == (size_t)TILEX * TILEY + 1); /* floor, object and character of each tile */
 }
 
 TEST_CASE("draw list: the mask stays put while the player steps within his tile and the world's offset follows")

@@ -130,7 +130,7 @@ void draw_setup(const SetupScreen &s)
     const Login &login = client().login;
     const std::string status = s.status();
 
-    app().renderer->tile_sprite(BACKDROP, 128, 128);
+    app().renderer->tile_sprite(BACKDROP);
     app().renderer->stone_rect(Stone::Navy, 100, 40, 600, 520); /* the game's navy stone */
     app().renderer->showbox(100, 40, 600, 520, FRAME);
 

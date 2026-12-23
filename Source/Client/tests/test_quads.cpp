@@ -19,6 +19,8 @@
 #include "interface_doubles.h"
 
 #include "Common/spell_visuals.h"
+#include <algorithm>
+
 #include "game/iso.h"
 #include "gfx/fx_bits.h"
 #include "gfx/quad_batch.h"
@@ -27,11 +29,11 @@
 namespace {
 
 /* textures are only names here */
-SDL_GPUTexture *texture(size_t n)
+Texture texture(size_t n, int layer)
 {
-    return reinterpret_cast<SDL_GPUTexture *>(n);
+    return {reinterpret_cast<SDL_GPUTexture *>(n), layer, 64, 64};
 }
-SDL_GPUTexture *const WHITE = texture(1), *const BODY = texture(2);
+const Texture ONE = texture(1, 0), NEXT_LAYER = texture(1, 5), BODY = texture(2, 3);
 
 struct Box {
     float left = 1e9f, top = 1e9f, right = -1e9f, bottom = -1e9f;
@@ -55,19 +57,15 @@ QuadBatch picture(int kind, float seconds, bool front)
     QuadBatch q;
     SpellPictures s(q);
 
-    s.use(WHITE);
-    s.draw(kind, (int)(seconds * 18 * 16), front, {100, 200}, {BODY, 64, 64});
+    s.draw(kind, (int)(seconds * 18 * 16), front, {100, 200}, BODY);
     return q;
 }
 
-int vertices_of(const QuadBatch &q, SDL_GPUTexture *tex)
+/* the vertices with that picture (PLAIN_COLOUR: with none) */
+int vertices_of(const QuadBatch &q, const Texture &t)
 {
-    int n = 0;
-
-    for (const auto &b : q.batches()) {
-        n += b.texture == tex ? b.count : 0;
-    }
-    return n;
+    return (int)std::count_if(q.vertices().begin(), q.vertices().end(),
+                              [&](const QuadBatch::Vertex &v) { return v.layer == t.layer; });
 }
 
 } // namespace
@@ -118,7 +116,7 @@ TEST_CASE("quads: one is two triangles over its box, with its texture's part, ti
     QuadBatch q;
 
     q.fx = 77;
-    q.quad(WHITE, 10, 20, 30, 40, 0.25f, 0.5f, 0.75f, 1.0f, 0x112233, 200);
+    q.quad(ONE, 10, 20, 30, 40, 0.25f, 0.5f, 0.75f, 1.0f, 0x112233, 200);
     REQUIRE(q.vertices().size() == 6);
     const Box b = box_of(q.vertices());
     CHECK(b.left == 10);
@@ -139,19 +137,19 @@ TEST_CASE("quads: one is two triangles over its box, with its texture's part, ti
 TEST_CASE("quads: neighbours with the same texture and blending share a batch, in drawing order")
 {
     QuadBatch q;
-    auto add = [&](SDL_GPUTexture *t, Blend b) {
+    auto add = [&](const Texture &t, Blend b) {
         q.blend = b;
         q.quad(t, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
     };
 
-    add(WHITE, Blend::Normal);
-    add(WHITE, Blend::Normal);
+    add(ONE, Blend::Normal);
+    add(ONE, Blend::Normal);
     add(BODY, Blend::Normal);
     add(BODY, Blend::Add);
-    add(WHITE, Blend::Normal);
+    add(ONE, Blend::Normal);
     REQUIRE(q.batches().size() == 4);
     CHECK(q.batches()[0].count == 12);
-    CHECK(q.batches()[1].texture == BODY);
+    CHECK(q.batches()[1].texture == BODY.gpu);
     CHECK(q.batches()[1].first == 12);
     CHECK(q.batches()[2].blend == Blend::Add);
     CHECK(q.batches()[3].first == 24);
@@ -159,22 +157,66 @@ TEST_CASE("quads: neighbours with the same texture and blending share a batch, i
     CHECK(q.vertices().empty());
     CHECK(q.batches().empty());
 
-    add(WHITE, Blend::Normal);
-    q.program = Program::Spells; /* another shader, or a texture that repeats: a batch of its own too */
-    add(WHITE, Blend::Normal);
-    q.repeat = true;
-    add(WHITE, Blend::Normal);
-    REQUIRE(q.batches().size() == 3);
+    add(ONE, Blend::Normal);
+    q.program = Program::Spells; /* another shader: a batch of its own too */
+    add(ONE, Blend::Normal);
+    REQUIRE(q.batches().size() == 2);
     CHECK(q.batches()[1].program == Program::Spells);
-    CHECK_FALSE(q.batches()[1].repeat);
-    CHECK(q.batches()[2].repeat);
+}
+
+TEST_CASE("quads: pictures of one size and plain colours are drawn together")
+{
+    QuadBatch q;
+    auto add = [&](const Texture &t) {
+        q.quad(t, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
+    };
+
+    add(PLAIN_COLOUR); /* it needs no texture, so the next one's will do */
+    add(ONE);
+    add(NEXT_LAYER);
+    add(PLAIN_COLOUR);
+    REQUIRE(q.batches().size() == 1);
+    CHECK(q.batches()[0].texture == ONE.gpu);
+    CHECK(q.batches()[0].count == 24);
+    CHECK(q.vertices()[0].layer == -1);
+    CHECK(q.vertices()[6].layer == 0);
+    CHECK(q.vertices()[12].layer == 5);
+    CHECK(q.vertices()[18].layer == -1);
+    add(BODY);
+    REQUIRE(q.batches().size() == 2);
+    CHECK(q.batches()[1].texture == BODY.gpu);
+    CHECK(q.vertices()[24].layer == 3);
+}
+
+TEST_CASE("quads: what does not touch the canvas is left out, zoomed or not")
+{
+    QuadBatch q;
+    auto kept = [&](float x, float y) {
+        q.clear();
+        q.quad(ONE, x, y, 10, 20, 0, 0, 1, 1, 0xFFFFFF, 255);
+        return !q.vertices().empty();
+    };
+
+    q.canvas_w = 100, q.canvas_h = 80;
+    CHECK(kept(0, 0));
+    CHECK(kept(-9, -19));
+    CHECK(kept(99, 79));
+    CHECK_FALSE(kept(-10, 0));
+    CHECK_FALSE(kept(0, -20));
+    CHECK_FALSE(kept(100, 0));
+    CHECK_FALSE(kept(0, 80));
+    q.zoom = 2.0f, q.zoom_x = 50, q.zoom_y = 40; /* the canvas shows 25..75, 20..60 of the world */
+    CHECK_FALSE(kept(75, 30));
+    CHECK(kept(74, 30));
+    CHECK_FALSE(kept(15, 30));
+    CHECK(kept(16, 30));
 }
 
 TEST_CASE("quads: they carry where their thing stands, and a cut begins a new batch")
 {
     QuadBatch q;
     auto add = [&]() {
-        q.quad(WHITE, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
+        q.quad(ONE, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
     };
 
     add();
@@ -208,8 +250,8 @@ TEST_CASE("quads: a zoom keeps its centre where it is and moves the rest away fr
     q.zoom = 2.0f;
     q.zoom_x = 100;
     q.zoom_y = 50;
-    q.quad(WHITE, 100, 50, 10, 10, 0, 0, 1, 1, 0xFFFFFF, 255);
-    q.quad(WHITE, 90, 40, 10, 10, 0, 0, 1, 1, 0xFFFFFF, 255);
+    q.quad(ONE, 100, 50, 10, 10, 0, 0, 1, 1, 0xFFFFFF, 255);
+    q.quad(ONE, 90, 40, 10, 10, 0, 0, 1, 1, 0xFFFFFF, 255);
     const Box b = box_of(q.vertices());
     CHECK(b.left == 80);
     CHECK(b.top == 30);
@@ -221,7 +263,7 @@ TEST_CASE("quads: a turned one points along its angle, zoomed too")
 {
     QuadBatch q;
 
-    q.turned(WHITE, 100, 50, 2, 40, 1.0f, 0.0f, 0xFFFFFF, 255); /* its up is to the right */
+    q.turned(ONE, 100, 50, 2, 40, 1.0f, 0.0f, 0xFFFFFF, 255); /* its up is to the right */
     Box b = box_of(q.vertices());
     CHECK(b.left == 80);
     CHECK(b.right == 120);
@@ -229,7 +271,7 @@ TEST_CASE("quads: a turned one points along its angle, zoomed too")
     CHECK(b.bottom == 51);
     q.clear();
     q.zoom = 0.5f;
-    q.turned(WHITE, 0, 0, 2, 40, 0.0f, 1.0f, 0xFFFFFF, 255);
+    q.turned(ONE, 0, 0, 2, 40, 0.0f, 1.0f, 0xFFFFFF, 255);
     b = box_of(q.vertices());
     CHECK(b.bottom - b.top == 20);
     CHECK(b.right - b.left == 1);
@@ -240,7 +282,7 @@ TEST_CASE("quads: more than fit are left out, never written past the buffer")
     QuadBatch q;
 
     for (size_t n = 0; n < QuadBatch::MOST / 6 + 10; n++) {
-        q.quad(WHITE, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
+        q.quad(ONE, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
     }
     CHECK(q.vertices().size() <= QuadBatch::MOST);
     CHECK(q.vertices().size() > QuadBatch::MOST - 6);
@@ -313,8 +355,8 @@ TEST_CASE("spell pictures: a good spell's circle lies at the feet behind him, a 
     const QuadBatch stun_back = picture(SPELL_VISUAL_STUN, 0.8f, false),
                     stun_front = picture(SPELL_VISUAL_STUN, 0.8f, true);
 
-    CHECK(vertices_of(bless_back, WHITE) > vertices_of(bless_front, WHITE) + 500);
-    CHECK(vertices_of(stun_front, WHITE) > vertices_of(stun_back, WHITE) + 500);
+    CHECK(vertices_of(bless_back, PLAIN_COLOUR) > vertices_of(bless_front, PLAIN_COLOUR) + 500);
+    CHECK(vertices_of(stun_front, PLAIN_COLOUR) > vertices_of(stun_back, PLAIN_COLOUR) + 500);
     CHECK(middle(bless_back) > 180); /* the foot is at 200 */
     CHECK(middle(stun_front) < 160);
 }

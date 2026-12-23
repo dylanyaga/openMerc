@@ -26,23 +26,29 @@ size_t QuadBatch::cut(void)
     return batches_.size();
 }
 
-void QuadBatch::triangles(SDL_GPUTexture *tex, std::span<const Vertex> corners)
+void QuadBatch::triangles(const Texture &tex, std::span<const Vertex> corners)
 {
     if (vertices_.size() + corners.size() > MOST) {
         return;
     }
-    const Batch *last = batches_.empty() ? nullptr : &batches_.back();
+    Batch *last = batches_.empty() || cut_ ? nullptr : &batches_.back();
 
-    if (cut_ || !last || last->texture != tex || last->blend != blend || last->program != program ||
-        last->repeat != repeat) {
-        batches_.push_back({tex, (int)vertices_.size(), 0, blend, program, repeat});
+    if (last && last->blend == blend && last->program == program &&
+        (!tex.gpu || !last->texture || last->texture == tex.gpu)) {
+        last->texture = last->texture ? last->texture : tex.gpu;
+    } else {
+        batches_.push_back({tex.gpu, (int)vertices_.size(), 0, blend, program});
         cut_ = false;
+        last = &batches_.back();
     }
-    vertices_.insert(vertices_.end(), corners.begin(), corners.end());
-    batches_.back().count += (int)corners.size();
+    for (const Vertex &corner : corners) {
+        vertices_.push_back(corner);
+        vertices_.back().layer = tex.layer;
+    }
+    last->count += (int)corners.size();
 }
 
-void QuadBatch::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
+void QuadBatch::quad(const Texture &tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
                      color_t tint, int alpha)
 {
     const unsigned char r = (unsigned char)(tint >> 16), g = (unsigned char)(tint >> 8), b = (unsigned char)tint;
@@ -53,17 +59,20 @@ void QuadBatch::quad(SDL_GPUTexture *tex, float x, float y, float w, float h, fl
         w *= zoom;
         h *= zoom;
     }
-    const Vertex tl = {x, y, u0, v0, r, g, b, a, fx, stand_x, stand_y},
-                 tr = {x + w, y, u1, v0, r, g, b, a, fx, stand_x, stand_y},
-                 bl = {x, y + h, u0, v1, r, g, b, a, fx, stand_x, stand_y},
-                 br = {x + w, y + h, u1, v1, r, g, b, a, fx, stand_x, stand_y};
+    if (x >= canvas_w || y >= canvas_h || x + w <= 0.0f || y + h <= 0.0f) {
+        return;
+    }
+    const Vertex tl = {x, y, u0, v0, r, g, b, a, fx, tex.layer, stand_x, stand_y},
+                 tr = {x + w, y, u1, v0, r, g, b, a, fx, tex.layer, stand_x, stand_y},
+                 bl = {x, y + h, u0, v1, r, g, b, a, fx, tex.layer, stand_x, stand_y},
+                 br = {x + w, y + h, u1, v1, r, g, b, a, fx, tex.layer, stand_x, stand_y};
     const Vertex corners[6] = {tl, tr, bl, tr, br, bl};
 
     triangles(tex, corners);
 }
 
-void QuadBatch::turned(SDL_GPUTexture *tex, float mx, float my, float w, float h, float sin_a, float cos_a,
-                       color_t tint, int alpha)
+void QuadBatch::turned(const Texture &tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t tint,
+                       int alpha)
 {
     const unsigned char r = (unsigned char)(tint >> 16), g = (unsigned char)(tint >> 8), b = (unsigned char)tint;
     const unsigned char a = (unsigned char)alpha;
@@ -76,8 +85,18 @@ void QuadBatch::turned(SDL_GPUTexture *tex, float mx, float my, float w, float h
     auto corner = [&](float lx, float ly, float u, float v) {
         lx *= w / 2;
         ly *= h / 2;
-        return Vertex{
-                mx + lx * cos_a - ly * sin_a, my + lx * sin_a + ly * cos_a, u, v, r, g, b, a, fx, stand_x, stand_y};
+        return Vertex{mx + lx * cos_a - ly * sin_a,
+                      my + lx * sin_a + ly * cos_a,
+                      u,
+                      v,
+                      r,
+                      g,
+                      b,
+                      a,
+                      fx,
+                      tex.layer,
+                      stand_x,
+                      stand_y};
     };
     const Vertex tl = corner(-1, -1, 0, 0), tr = corner(1, -1, 1, 0), bl = corner(-1, 1, 0, 1), br = corner(1, 1, 1, 1);
     const Vertex corners[6] = {tl, tr, bl, tr, br, bl};

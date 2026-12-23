@@ -45,7 +45,7 @@ class GpuRenderer final : public Renderer {
     void showbar(int xf, int yf, int xs, int ys, color_t col) override;
     void border_rect(Border border, int dx, int dy, int w, int h) override;
     void stone_rect(Stone stone, int dx, int dy, int w, int h) override;
-    void tile_sprite(int nr, int w, int h) override;
+    void tile_sprite(int nr) override;
     void icon(int nr, int x, int y, unsigned int effect, int scale) override;
     void minimap(const Minimap &map, int x, int y, int w, int h) override;
     color_t get_avgcol(int nr) override;
@@ -100,7 +100,7 @@ class GpuRenderer final : public Renderer {
   private:
     void rect(int x, int y, int w, int h, color_t col, int alpha);
     void picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y);
-    void picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
+    void picture_repeat(const Texture &t, int x, int y, int w, int h);
     void dump_canvas(void);
     void make_canvas(void);
     bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS]);
@@ -113,6 +113,7 @@ class GpuRenderer final : public Renderer {
     static_assert(sizeof(ShaderFrame) == 16 * sizeof(float));
 
     ShaderFrame shader_frame(void);
+    bool room_for(size_t vertices);
     bool upload_vertices(SDL_GPUCommandBuffer *cmd);
     void draw_canvas(SDL_GPUCommandBuffer *cmd);
     void present(SDL_GPUCommandBuffer *cmd);
@@ -122,13 +123,17 @@ class GpuRenderer final : public Renderer {
     SDL_GPUDevice *device = nullptr;
     SDL_GPUGraphicsPipeline *pipelines[2][PROGRAMS][BLENDS] = {}; /* [1]: those that also write `stands` */
     SDL_GPUSampler *sampler = nullptr;
-    SDL_GPUSampler *sampler_repeat = nullptr; /* the same, the texture repeating */
-    SDL_GPUTexture *canvas = nullptr, *white = nullptr;
+    SDL_GPUTexture *canvas = nullptr;
     /* as big as the canvas: where the thing seen at each pixel stands (red, green: the canvas point of its foot; alpha:
        there is one), written with the world and read by the weather over it, which then lies behind what hides it */
     SDL_GPUTexture *stands = nullptr;
+    /* what is given where a shader could read a texture and there is none: for quads without a picture, and for `stands`
+       while the world is drawn */
+    const Texture *nothing = nullptr;
+    SDL_GPUTexture *nowhere = nullptr;
     SDL_GPUBuffer *vertex_buffer = nullptr;
     SDL_GPUTransferBuffer *transfer = nullptr;
+    size_t room = 0; /* the vertices the two hold */
     int canvas_w = 0, canvas_h = 0;
     char error[256] = "";
 

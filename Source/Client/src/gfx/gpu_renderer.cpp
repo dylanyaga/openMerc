@@ -14,6 +14,7 @@
 #include "core/compat.h"
 
 #include <cmath>
+#include <cstddef>
 #include "app/app.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,10 +53,10 @@ void GpuRenderer::make_canvas(void)
     if (stands) {
         SDL_ReleaseGPUTexture(device, stands);
     }
-    const SDL_GPUTextureUsageFlags both = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
-
-    canvas = textures.make(canvas_w, canvas_h, both);
-    stands = textures.make(canvas_w, canvas_h, both, STANDS_FORMAT);
+    canvas = textures.make_target(canvas_w, canvas_h);
+    stands = textures.make_target(canvas_w, canvas_h, STANDS_FORMAT);
+    quads.canvas_w = (float)canvas_w;
+    quads.canvas_h = (float)canvas_h;
 }
 
 /* how each way of blending mixes what is drawn (src) with what is there (dst); only Normal changes the canvas's alpha */
@@ -120,11 +121,8 @@ int GpuRenderer::init(int x, int y)
 {
     SDL_GPUGraphicsPipelineCreateInfo pi = {};
     SDL_GPUVertexBufferDescription vb = {};
-    SDL_GPUVertexAttribute attr[5] = {};
+    SDL_GPUVertexAttribute attr[6] = {};
     SDL_GPUSamplerCreateInfo si = {};
-    SDL_GPUBufferCreateInfo bi = {};
-    SDL_GPUTransferBufferCreateInfo ti = {};
-    static const unsigned char one_white_pixel[4] = {255, 255, 255, 255};
 
     canvas_w = x;
     canvas_h = y;
@@ -169,26 +167,26 @@ int GpuRenderer::init(int x, int y)
     vb.slot = 0;
     vb.pitch = sizeof(QuadBatch::Vertex);
     vb.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
-    attr[0].location = 0;
-    attr[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
-    attr[0].offset = 0;
-    attr[1].location = 1;
-    attr[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
-    attr[1].offset = 8;
-    attr[2].location = 2;
-    attr[2].format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM;
-    attr[2].offset = 16;
-    attr[3].location = 3;
-    attr[3].format = SDL_GPU_VERTEXELEMENTFORMAT_UINT;
-    attr[3].offset = 20;
-    attr[4].location = 4;
-    attr[4].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
-    attr[4].offset = 24;
+    static constexpr struct {
+        SDL_GPUVertexElementFormat format;
+        size_t offset;
+    } members[] = {/* by location in sprite.vert */
+                   {SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(QuadBatch::Vertex, x)},
+                   {SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(QuadBatch::Vertex, u)},
+                   {SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, offsetof(QuadBatch::Vertex, r)},
+                   {SDL_GPU_VERTEXELEMENTFORMAT_UINT, offsetof(QuadBatch::Vertex, fx)},
+                   {SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(QuadBatch::Vertex, stand_x)},
+                   {SDL_GPU_VERTEXELEMENTFORMAT_INT, offsetof(QuadBatch::Vertex, layer)}};
+    for (Uint32 n = 0; n < 6; n++) {
+        attr[n].location = n;
+        attr[n].format = members[n].format;
+        attr[n].offset = (Uint32)members[n].offset;
+    }
     pi.vertex_shader = vs;
     pi.vertex_input_state.vertex_buffer_descriptions = &vb;
     pi.vertex_input_state.num_vertex_buffers = 1;
     pi.vertex_input_state.vertex_attributes = attr;
-    pi.vertex_input_state.num_vertex_attributes = 5;
+    pi.vertex_input_state.num_vertex_attributes = 6;
     pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
@@ -202,23 +200,16 @@ int GpuRenderer::init(int x, int y)
         return -6;
     }
 
+    /* sharp pixels, and a picture repeats past its edges */
     si.min_filter = si.mag_filter = SDL_GPU_FILTER_NEAREST;
     si.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
-    si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
-    sampler = SDL_CreateGPUSampler(device, &si);
     si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
-    sampler_repeat = SDL_CreateGPUSampler(device, &si);
+    sampler = SDL_CreateGPUSampler(device, &si);
 
-    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-    bi.size = (Uint32)(QuadBatch::MOST * sizeof(QuadBatch::Vertex));
-    vertex_buffer = SDL_CreateGPUBuffer(device, &bi);
-    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    ti.size = bi.size;
-    transfer = SDL_CreateGPUTransferBuffer(device, &ti);
-
-    white = textures.made("white", 1, 1, one_white_pixel).gpu;
-    spells.use(white);
-    if (!sampler || !vertex_buffer || !transfer || !white) {
+    const unsigned char empty_pixel[4] = {};
+    nothing = &textures.made("nothing", 1, 1, empty_pixel);
+    nowhere = textures.make_target(1, 1, STANDS_FORMAT);
+    if (!sampler || !nothing->gpu || !nowhere || !room_for(1 << 16)) {
         snprintf(error, sizeof(error), "GPU resources: %s", SDL_GetError());
         return -7;
     }
@@ -246,24 +237,12 @@ void GpuRenderer::deinit(void)
     if (device) {
         SDL_WaitForGPUIdle(device);
         textures.close();
-        if (canvas) {
-            SDL_ReleaseGPUTexture(device, canvas);
+        for (SDL_GPUTexture *t : {canvas, stands, nowhere}) {
+            SDL_ReleaseGPUTexture(device, t);
         }
-        if (stands) {
-            SDL_ReleaseGPUTexture(device, stands);
-        }
-        if (transfer) {
-            SDL_ReleaseGPUTransferBuffer(device, transfer);
-        }
-        if (vertex_buffer) {
-            SDL_ReleaseGPUBuffer(device, vertex_buffer);
-        }
-        if (sampler_repeat) {
-            SDL_ReleaseGPUSampler(device, sampler_repeat);
-        }
-        if (sampler) {
-            SDL_ReleaseGPUSampler(device, sampler);
-        }
+        SDL_ReleaseGPUTransferBuffer(device, transfer);
+        SDL_ReleaseGPUBuffer(device, vertex_buffer);
+        SDL_ReleaseGPUSampler(device, sampler);
         for (auto &programs : pipelines) {
             for (auto &blends : programs) {
                 for (SDL_GPUGraphicsPipeline *&p : blends) {
@@ -278,7 +257,12 @@ void GpuRenderer::deinit(void)
         SDL_DestroyGPUDevice(device);
         device = nullptr;
     }
-    white = canvas = stands = nullptr;
+    canvas = stands = nowhere = nullptr;
+    nothing = nullptr;
+    transfer = nullptr;
+    vertex_buffer = nullptr;
+    sampler = nullptr;
+    room = 0;
     window = nullptr;
     app().platform->video_deinit();
 }
@@ -315,7 +299,7 @@ void GpuRenderer::end_world(void)
 void GpuRenderer::rect(int x, int y, int w, int h, color_t col, int alpha)
 {
     if (w > 0 && h > 0) {
-        quads.quad(white, (float)x, (float)y, (float)w, (float)h, 0, 0, 1, 1, col, alpha);
+        quads.quad(PLAIN_COLOUR, (float)x, (float)y, (float)w, (float)h, 0, 0, 1, 1, col, alpha);
     }
 }
 
@@ -325,21 +309,17 @@ void GpuRenderer::picture_part(const Texture &t, int sx, int sy, int sw, int sh,
     const float w = (float)t.w, h = (float)t.h;
 
     if (t.gpu && sw > 0 && sh > 0) {
-        quads.quad(t.gpu, (float)x, (float)y, (float)sw, (float)sh, (float)sx / w, (float)sy / h, (float)(sx + sw) / w,
+        quads.quad(t, (float)x, (float)y, (float)sw, (float)sh, (float)sx / w, (float)sy / h, (float)(sx + sw) / w,
                    (float)(sy + sh) / h, 0xFFFFFF, 255);
     }
 }
 
-/* the part repeated over the box, the last repeats cut off */
-void GpuRenderer::picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h)
+/* the picture repeated over the box from its upper left corner, the last repeats cut off */
+void GpuRenderer::picture_repeat(const Texture &t, int x, int y, int w, int h)
 {
-    if (sw < 1 || sh < 1) {
-        return;
-    }
-    for (int y = 0; y < h; y += sh) {
-        for (int x = 0; x < w; x += sw) {
-            picture_part(t, sx, sy, min(sw, w - x), min(sh, h - y), dx + x, dy + y);
-        }
+    if (t.gpu && w > 0 && h > 0) {
+        quads.quad(t, (float)x, (float)y, (float)w, (float)h, 0, 0, (float)w / (float)t.w, (float)h / (float)t.h,
+                   0xFFFFFF, 255);
     }
 }
 
@@ -377,9 +357,7 @@ void GpuRenderer::showbar(int xf, int yf, int xs, int ys, color_t col)
 void GpuRenderer::border_rect(Border border, int dx, int dy, int w, int h)
 {
     static const char *const name[] = {"border_top", "border_bottom", "border_left", "border_right", "divider"};
-    const Texture &t = textures.named(name[(int)border]);
-
-    picture_repeat(t, 0, 0, t.w, t.h, dx, dy, w, h);
+    picture_repeat(textures.named(name[(int)border]), dx, dy, w, h);
 }
 
 static const char *stone_name(Stone stone)
@@ -389,14 +367,12 @@ static const char *stone_name(Stone stone)
 
 void GpuRenderer::stone_rect(Stone stone, int dx, int dy, int w, int h)
 {
-    const Texture &t = textures.named(stone_name(stone));
-
-    picture_repeat(t, 0, 0, t.w, t.h, dx, dy, w, h);
+    picture_repeat(textures.named(stone_name(stone)), dx, dy, w, h);
 }
 
-void GpuRenderer::tile_sprite(int nr, int w, int h)
+void GpuRenderer::tile_sprite(int nr)
 {
-    picture_repeat(textures.sprite(nr), 0, 0, w, h, 0, 0, canvas_w, canvas_h);
+    picture_repeat(textures.sprite(nr), 0, 0, canvas_w, canvas_h);
 }
 
 /* where a picture standing there has its upper left corner: its middle column of whole tiles over the foot */
@@ -417,7 +393,7 @@ void GpuRenderer::sprite(const WorldSprite &what, Foot foot)
     quads.fx = what.effect;
     quads.stand_x = (float)foot.x;
     quads.stand_y = (float)foot.y;
-    quads.quad(t.gpu, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, what.tint ? what.tint : 0xFFFFFF,
+    quads.quad(t, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, what.tint ? what.tint : 0xFFFFFF,
                what.alpha ? what.alpha : 255);
     quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
     quads.fx = 0;
@@ -436,7 +412,7 @@ void GpuRenderer::floor(int nr, unsigned int effect, const unsigned char corner[
     quads.fx = effect | FX_FLOOR | ((unsigned)corner[0] << FX_CORNER_LEFT_AT) |
                ((unsigned)corner[1] << FX_CORNER_TOP_AT) | ((unsigned)corner[2] << FX_CORNER_BOTTOM_AT) |
                ((unsigned)corner[3] << FX_CORNER_RIGHT_AT);
-    quads.quad(t.gpu, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, 0xFFFFFF, 255);
+    quads.quad(t, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, 0xFFFFFF, 255);
     quads.fx = 0;
 }
 
@@ -451,7 +427,7 @@ void GpuRenderer::reflection(const WorldSprite &what, Foot foot, int wet)
     const Foot at = corner_of(t, foot);
 
     quads.fx = what.effect | FX_REFLECTION;
-    quads.quad(t.gpu, (float)at.x, (float)(at.y + t.h), (float)t.w, (float)t.h * 0.85f, 0, 1, 1, 0, 0xFFFFFF,
+    quads.quad(t, (float)at.x, (float)(at.y + t.h), (float)t.w, (float)t.h * 0.85f, 0, 1, 1, 0, 0xFFFFFF,
                max(1, min(255, wet)));
     quads.fx = 0;
 }
@@ -462,7 +438,7 @@ void GpuRenderer::icon(int nr, int x, int y, unsigned int effect, int scale)
 
     if (t.gpu) {
         quads.fx = effect;
-        quads.quad(t.gpu, (float)x, (float)y, (float)(t.w * scale), (float)(t.h * scale), 0, 0, 1, 1, 0xFFFFFF, 255);
+        quads.quad(t, (float)x, (float)y, (float)(t.w * scale), (float)(t.h * scale), 0, 0, 1, 1, 0xFFFFFF, 255);
         quads.fx = 0;
     }
 }
@@ -490,7 +466,7 @@ void GpuRenderer::styled_char(int xpos, int ypos, int font, int c, const TextSty
     if (t.gpu) {
         const float left = (float)((c - 32) * 6), w = (float)t.w, h = (float)t.h;
 
-        quads.quad(t.gpu, (float)xpos, (float)ypos, (float)(6 * scale), (float)(9 * scale), left / w, 1.0f / h,
+        quads.quad(t, (float)xpos, (float)ypos, (float)(6 * scale), (float)(9 * scale), left / w, 1.0f / h,
                    (float)((c - 32) * 6 + 6) / w, 10.0f / h, own ? 0xFFFFFF : style.color, alpha);
     }
 }
@@ -518,6 +494,31 @@ void GpuRenderer::puttext(int x, int y, int font, const char *text)
 
 /* ---- the frame ---- */
 
+/* the buffers hold so many vertices at least: they grow as frames do, never past QuadBatch::MOST */
+bool GpuRenderer::room_for(size_t vertices)
+{
+    SDL_GPUBufferCreateInfo bi = {};
+    SDL_GPUTransferBufferCreateInfo ti = {};
+
+    if (vertices <= room) {
+        return true;
+    }
+    for (room = max(room, (size_t)1 << 16); room < vertices;) {
+        room *= 2;
+    }
+    SDL_ReleaseGPUBuffer(device, vertex_buffer);
+    SDL_ReleaseGPUTransferBuffer(device, transfer);
+    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    bi.size = ti.size = (Uint32)(room * sizeof(QuadBatch::Vertex));
+    vertex_buffer = SDL_CreateGPUBuffer(device, &bi);
+    transfer = SDL_CreateGPUTransferBuffer(device, &ti);
+    if (!vertex_buffer || !transfer) {
+        room = 0;
+    }
+    return room > 0;
+}
+
 /* the frame's vertices to the GPU; false: it takes none */
 bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
 {
@@ -529,7 +530,7 @@ bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
     if (vertices.empty()) {
         return true;
     }
-    void *map = SDL_MapGPUTransferBuffer(device, transfer, true);
+    void *map = room_for(vertices.size()) ? SDL_MapGPUTransferBuffer(device, transfer, true) : nullptr;
 
     if (!map) {
         return false;
@@ -554,7 +555,7 @@ void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, 
     SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
     for (size_t i = from; i < to; i++) {
         const QuadBatch::Batch &b = quads.batches()[i];
-        const SDL_GPUTextureSamplerBinding tb[2] = {{b.texture, b.repeat ? sampler_repeat : sampler},
+        const SDL_GPUTextureSamplerBinding tb[2] = {{b.texture ? b.texture : nothing->gpu, sampler},
                                                     {what_stands, sampler}};
         SDL_GPUGraphicsPipeline *const wanted = pipelines[with_stands][(int)b.program][(int)b.blend];
 
@@ -604,6 +605,7 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
     const bool weather_over = split < all;
     SDL_GPUColorTargetInfo targets[2] = {};
 
+    textures.upload(cmd);
     targets[0].texture = canvas;
     targets[0].clear_color = {0, 0, 0, 1};
     targets[1].texture = stands;
@@ -615,7 +617,7 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
     SDL_PushGPUFragmentUniformData(cmd, 0, &frame, sizeof(frame));
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr)) {
-        draw_batches(pass, 0, split, weather_over, white);
+        draw_batches(pass, 0, split, weather_over, nowhere);
         SDL_EndGPURenderPass(pass);
     }
     if (!weather_over) {
@@ -759,7 +761,7 @@ void GpuRenderer::spell(int kind, int age16, bool front, Foot foot, int body)
 {
     const Texture &t = textures.sprite(body);
 
-    spells.draw(kind, age16, front, foot, {t.gpu, t.w, t.h});
+    spells.draw(kind, age16, front, foot, t);
 }
 
 /* the character's sprite squashed to a quarter of its height, upside down, half black */
@@ -771,8 +773,8 @@ void GpuRenderer::shadow(int nr, Foot foot)
     const Texture &t = textures.sprite(nr);
 
     if (t.gpu) {
-        quads.quad(t.gpu, (float)corner_of(t, foot).x, (float)(foot.y - 14), (float)t.w, (float)(t.h / 32 * 8), 0, 1, 1,
-                   0, 0, 128);
+        quads.quad(t, (float)corner_of(t, foot).x, (float)(foot.y - 14), (float)t.w, (float)(t.h / 32 * 8), 0, 1, 1, 0,
+                   0, 128);
     }
 }
 
@@ -811,7 +813,7 @@ void GpuRenderer::minimap(const Minimap &map, int left, int top, int w, int h)
         map_ = {&textures.made("minimap", w, h, pix.data()), map};
     }
     if (map_.picture->gpu) {
-        quads.quad(map_.picture->gpu, (float)left, (float)top, (float)w, (float)h, 0, 0, 1, 1, 0xFFFFFF, 255);
+        quads.quad(*map_.picture, (float)left, (float)top, (float)w, (float)h, 0, 0, 1, 1, 0xFFFFFF, 255);
     }
 }
 
@@ -891,7 +893,7 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot first)
     const QuadBatch::Vertex corners[6] = {c[0], c[1], c[2], c[1], c[3], c[2]};
 
     quads.program = Program::Weather;
-    quads.triangles(t.gpu, corners);
+    quads.triangles(t, corners);
     quads.program = Program::Sprites;
 }
 
@@ -904,7 +906,9 @@ void GpuRenderer::view_mask(Foot first, int rx, int ry, int rw, int rh)
     };
     const float lo = (float)VIEW_MARGIN, hi = (float)(TILEX - VIEW_MARGIN);
     const float tiles[4][2] = {{lo, lo}, {hi, lo}, {hi, hi}, {lo, hi}};
-    const Texture &stone = textures.named(stone_name(Stone::Navy));
+    const Texture &there = textures.named(stone_name(Stone::Navy));
+    const Texture &stone = there.gpu ? there : PLAIN_COLOUR; /* black where it is missing */
+    const unsigned char tint = there.gpu ? 255 : 0;
     const P box[4] = {{(float)rx, (float)ry},
                       {(float)(rx + rw), (float)ry},
                       {(float)(rx + rw), (float)(ry + rh)},
@@ -918,7 +922,6 @@ void GpuRenderer::view_mask(Foot first, int rx, int ry, int rw, int rh)
         mid.x += v.x / 4.0f;
         mid.y += v.y / 4.0f;
     }
-    quads.repeat = stone.gpu != nullptr;
     for (int k = 0; k < 4; k++) {
         const P a = d[k], b = d[(k + 1) % 4];
         const float ex = b.x - a.x, ey = b.y - a.y;
@@ -947,23 +950,20 @@ void GpuRenderer::view_mask(Foot first, int rx, int ry, int rw, int rh)
             QuadBatch::Vertex corners[3];
             const P three[3] = {cut[0], cut[i], cut[i + 1]};
 
-            for (int n = 0; n < 3;
-                 n++) { /* it repeats over the canvas as behind the windows; black where it is missing */
-                corners[n] = stone.gpu ? QuadBatch::Vertex{three[n].x,
-                                                           three[n].y,
-                                                           three[n].x / (float)stone.w,
-                                                           three[n].y / (float)stone.h,
-                                                           255,
-                                                           255,
-                                                           255,
-                                                           255,
-                                                           0}
-                                       : QuadBatch::Vertex{three[n].x, three[n].y, 0.5f, 0.5f, 0, 0, 0, 255, 0};
+            for (int n = 0; n < 3; n++) { /* it repeats over the canvas as behind the windows */
+                corners[n] = {three[n].x,
+                              three[n].y,
+                              three[n].x / (float)stone.w,
+                              three[n].y / (float)stone.h,
+                              tint,
+                              tint,
+                              tint,
+                              255,
+                              0};
             }
-            quads.triangles(stone.gpu ? stone.gpu : white, corners);
+            quads.triangles(stone, corners);
         }
     }
-    quads.repeat = false;
 }
 
 float GpuRenderer::cycle_gamma(void)

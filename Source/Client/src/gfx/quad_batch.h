@@ -12,7 +12,8 @@
  **************************************************************************/
 /*
  * The frame as a list: textured, tinted quads in drawing order, put together
- * into batches of one texture, one shader and one way of blending. The GPU renderer uploads
+ * into batches of one texture, one shader and one way of blending (a quad
+ * without a picture goes into any of them). The GPU renderer uploads
  * and draws it; nothing here needs a GPU (a texture is only a name).
  */
 #ifndef OPENMERC_QUAD_BATCH_H
@@ -21,9 +22,7 @@
 #include <span>
 #include <vector>
 
-#include "gfx/render.h" /* color_t */
-
-struct SDL_GPUTexture;
+#include "gfx/texture.h"
 
 enum class Blend {
     Normal,   /* over what is there, by its alpha */
@@ -48,36 +47,37 @@ class QuadBatch {
         float x, y, u, v;                           /* canvas pixels, texture position 0..1 */
         unsigned char r, g, b, a;                   /* tint, multiplies the texture */
         unsigned int fx;                            /* the effect word (gfx/fx_bits.h) */
+        int layer = -1;                             /* the picture (Texture::layer), -1 = none: the tint alone */
         float stand_x = NOWHERE, stand_y = NOWHERE; /* where the thing it belongs to stands (see stand_x below) */
     };
     struct Batch {
-        SDL_GPUTexture *texture;
-        int first, count; /* vertices, three to a triangle */
+        SDL_GPUTexture *texture; /* nullptr: it needs none */
+        int first, count;        /* vertices, three to a triangle */
         Blend blend;
         Program program;
-        bool repeat;
     };
     static constexpr size_t MOST = 1 << 20; /* vertices: 174,762 quads a frame; what is more is left out */
 
     /* what the quads that follow get */
     Blend blend = Blend::Normal;
     Program program = Program::Sprites;
-    bool repeat = false; /* the texture repeats past its edges */
     unsigned int fx = 0;
     /* the canvas point (before the zoom) at the foot of what they show: the weather drawn over them asks how much of
        it there is there, not on the ground they hide. NOWHERE = a picture of nothing that stands (the ground, light) */
     float stand_x = NOWHERE, stand_y = NOWHERE;
     /* the world drawn larger or smaller about a point */
     float zoom = 1.0f, zoom_x = 0, zoom_y = 0;
+    /* the canvas: a quad that does not touch it is left out */
+    float canvas_w = 1e9f, canvas_h = 1e9f;
 
-    /* the box x, y, w, h with the part u0, v0 .. u1, v1 of the texture */
-    void quad(SDL_GPUTexture *tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
+    /* the box x, y, w, h with the part u0, v0 .. u1, v1 of the picture, which repeats past its edges */
+    void quad(const Texture &tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
               color_t tint, int alpha);
-    /* the whole texture, w x h round the middle mx, my, turned: its "up" points along (sin_a, -cos_a) */
-    void turned(SDL_GPUTexture *tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t tint,
+    /* the whole picture, w x h round the middle mx, my, turned: its "up" points along (sin_a, -cos_a) */
+    void turned(const Texture &tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t tint,
                 int alpha);
     /* triangles as they are: not zoomed, their own effect */
-    void triangles(SDL_GPUTexture *tex, std::span<const Vertex> corners);
+    void triangles(const Texture &tex, std::span<const Vertex> corners);
 
     void zoomed(float *x, float *y) const
     {

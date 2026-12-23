@@ -426,6 +426,27 @@ TEST_CASE("picture: a name stands in the middle over its tile and keeps its size
     CHECK(right.x1 == 1023);
 }
 
+TEST_CASE("picture: every sprite has its own picture, however many of its size there are")
+{
+    constexpr int FIRST = 4000, MANY = 300; /* more than one texture holds */
+
+    for (int n = 0; n < MANY; n++) {
+        const unsigned colour = SOLID | (unsigned)(n * 811 + 0x101010);
+        write_png("0" + std::to_string(FIRST + n), 16, 16, [&](int, int) { return colour; });
+    }
+    const Picture p = shot([](Renderer &r) {
+        for (int n = 0; n < MANY; n++) {
+            r.icon(FIRST + n, n % 40 * 16, n / 40 * 16);
+        }
+    });
+    int wrong = 0;
+
+    for (int n = 0; n < MANY; n++) {
+        wrong += p.at(n % 40 * 16 + 8, n / 40 * 16 + 8) != (color_t)(n * 811 + 0x101010);
+    }
+    CHECK(wrong == 0);
+}
+
 TEST_CASE("picture: a frame with more than there is room for shows what fitted")
 {
     const Picture p = shot([](Renderer &r) {
@@ -457,11 +478,14 @@ TEST_CASE("picture: the stone and the gold lines repeat over their box and end w
     CHECK(p.at(209, 51) == 0x605000);
     CHECK(p.at(210, 50) == 0);
 
-    const Picture tiled = shot([](Renderer &r) { r.tile_sprite(QUARTERS, 24, 16); });
+    const Picture tiled = shot([](Renderer &r) { r.tile_sprite(QUARTERS); });
     CHECK(tiled.at(15, 0) == TOP_LEFT);
     CHECK(tiled.at(16, 0) == TOP_RIGHT);
-    CHECK(tiled.at(24, 16) == TOP_LEFT); /* the next one */
-    CHECK(tiled.at(W - 1, H - 1) == (((W - 1) % 24) < 16 ? TOP_LEFT : TOP_RIGHT));
+    CHECK(tiled.at(0, 0) == TOP_LEFT); /* 32 x 32 each, up to the last pixel */
+    CHECK(tiled.at(31, 0) == TOP_RIGHT);
+    CHECK(tiled.at(32, 32) == TOP_LEFT);
+    CHECK(tiled.at(W - 1, 576) == TOP_RIGHT);
+    CHECK(tiled.at(768, H - 1) == BOTTOM_LEFT);
 }
 
 TEST_CASE("picture: the world is cut to the window's diamond, with stone round it")

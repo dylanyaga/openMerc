@@ -52,7 +52,7 @@ void main()
         out_col = glow();
         break;
     case SPELL_SHAPE:
-        out_col = vec4(v_col.rgb, texture(tex, v_uv).a * v_col.a);
+        out_col = vec4(v_col.rgb, picture(v_uv).a * v_col.a);
         break;
     case SPELL_FIREBALL:
         out_col = fireball();

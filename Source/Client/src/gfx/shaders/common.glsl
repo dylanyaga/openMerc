@@ -6,11 +6,12 @@ layout(location = 0) in vec2 v_uv;
 layout(location = 1) in vec4 v_col;
 layout(location = 2) flat in uint v_fx;
 layout(location = 3) flat in vec2 v_stand;
+layout(location = 4) flat in int v_layer;
 layout(location = 0) out vec4 out_col;
 // where the thing that is seen at this pixel stands (canvas pixels at zoom 1), alpha 1 = something does; only while the
 // world is drawn (GpuRenderer::draw_canvas), and what the weather over it reads as `stands`
 layout(location = 1) out vec4 out_stand;
-layout(set = 2, binding = 0) uniform sampler2D tex;
+layout(set = 2, binding = 0) uniform sampler2DArray tex; // pictures of one size; v_layer is the quad's
 layout(set = 2, binding = 1) uniform sampler2D stands;
 // GpuRenderer::ShaderFrame
 layout(set = 3, binding = 0) uniform Frame {
@@ -27,6 +28,18 @@ layout(set = 3, binding = 0) uniform Frame {
     float force;    // and how strong it is, 0..1
     float unused;
 } g;
+
+// ---- the quad's picture ----
+
+vec2 picture_size()
+{
+    return vec2(textureSize(tex, 0).xy);
+}
+
+vec4 picture(vec2 uv) // (it repeats past its edges)
+{
+    return texture(tex, vec3(uv, float(v_layer)));
+}
 
 // how bright a light level is: 0 = full light, 15 = the dark
 float brightness(float level)

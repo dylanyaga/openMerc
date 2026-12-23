@@ -10,7 +10,7 @@ vec2 tile; // where this pixel lies on the ground: the tile of the window, with 
 
 vec4 grid(vec2 t)
 {
-    return texelFetch(tex, ivec2(clamp(t, vec2(0.0), size - 1.0)), 0);
+    return texelFetch(tex, ivec3(clamp(t, vec2(0.0), size - 1.0), 0), 0);
 }
 
 // The grid between the tiles' middles. soft: in smooth steps, so that there are no creases along the tiles' borders.
@@ -275,7 +275,7 @@ float flakes(vec2 pw, vec2 size_tiles, float hidden_y)
                 if (lt.x < 0.0 || lt.y < 0.0 || lt.x >= size_tiles.x || lt.y >= size_tiles.y) {
                     continue;
                 }
-                vec4 d = texelFetch(tex, ivec2(floor(lt)), 0);
+                vec4 d = texelFetch(tex, ivec3(floor(lt), 0), 0);
                 if (hash(cell + 3.0) >= 0.1 + 0.4 * d.g || d.b > 0.5) {
                     continue;
                 }
@@ -341,7 +341,7 @@ vec4 ember_at(vec2 pw, vec2 size_tiles, float hidden_y)
                 if (lt.x < 0.0 || lt.y < 0.0 || lt.x >= size_tiles.x || lt.y >= size_tiles.y) {
                     continue;
                 }
-                vec4 d = texelFetch(tex, ivec2(floor(lt)), 0);
+                vec4 d = texelFetch(tex, ivec3(floor(lt), 0), 0);
                 if (hash(cell + 3.0) >= 0.6 * pow(d.g, 1.2) || d.b > 0.5) {
                     continue;
                 }
@@ -426,7 +426,7 @@ vec4 dust_at(vec2 pw, vec2 size_tiles, float hidden_y)
                 if (lt.x < 0.0 || lt.y < 0.0 || lt.x >= size_tiles.x || lt.y >= size_tiles.y) {
                     continue;
                 }
-                vec4 d = texelFetch(tex, ivec2(floor(lt)), 0);
+                vec4 d = texelFetch(tex, ivec3(floor(lt), 0), 0);
                 if (hash(cell + 3.0) >= 0.7 * d.g || d.b > 0.5 || src.y < hidden_y) {
                     continue;
                 }
@@ -463,7 +463,7 @@ vec4 glints()
 
 void main()
 {
-    size = vec2(textureSize(tex, 0));
+    size = picture_size();
     tile = v_uv * size;
     out_stand = vec4(0.0);
     switch (v_fx) {

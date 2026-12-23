@@ -459,25 +459,24 @@ TEST_CASE("NPC chat: who and where it is, and the day and the time")
 
 namespace {
 
-/* a ghost companion; the player is nothing to it, its master, or of a kindred it obeys */
+/* a ghost companion; the player is nothing to it, or its master */
 struct Companion : Chat {
     enum Speaker {
         stranger,
-        master,
-        kindred
+        master
     };
 
     Companion()
     {
         npc->temp = CT_COMPANION;
-        npc->npc.special_sub = KIN_PURPLE;
-        npc->npc_state.exp_earned = 1; /* (an odd number: it does obey its kindred) */
+        npc->npc.special_sub = KIN_PURPLE; /* (a brain's number: it says nothing about whom it obeys) */
+        npc->npc_state.exp_earned = 1;
         define_char_template(CT_COMPANION, {.name = "Companion"});
     }
     void speaker_is(Speaker s)
     {
         npc->npc_state.master = s == master ? player.nr() : 0;
-        player->kindred = (int)(KIN_MERCENARY | KIN_MALE | (s == kindred ? KIN_PURPLE : 0));
+        player->kindred = (int)(KIN_MERCENARY | KIN_MALE | (s == stranger ? KIN_PURPLE : 0));
     }
     void be_busy()
     {
@@ -517,19 +516,18 @@ struct Companion : Chat {
 
 } // namespace
 
-TEST_CASE("a companion's orders: follow and wait only from its master, stop from its kindred too, none from a stranger")
+TEST_CASE("a companion's orders: it follows, waits and stops for its master, and for nobody else")
 {
     Companion t;
     const struct {
         const char *words, *answer;
-        bool kindred_may;
-    } rows[] = {{"follow", "Yes, Ann!", false}, {"wait", "Yes, Ann!", false}, {"stop", "Yes master Ann!", true}};
+    } rows[] = {{"follow", "Yes, Ann!"}, {"wait", "Yes, Ann!"}, {"stop", "Yes master Ann!"}};
 
     for (const auto &r : rows) {
-        INFO(r.words);
-        for (auto s : {Companion::stranger, Companion::kindred, Companion::master}) {
-            INFO("speaker ", (int)s);
-            const bool obeys = s == Companion::master || (s == Companion::kindred && r.kindred_may);
+        for (auto s : {Companion::stranger, Companion::master}) {
+            INFO(r.words, ", speaker ", (int)s);
+            const bool obeys = s == Companion::master;
+
             t.speaker_is(s);
             t.be_busy();
             CHECK(has(t.says(r.words), r.answer) == obeys);
@@ -537,12 +535,6 @@ TEST_CASE("a companion's orders: follow and wait only from its master, stop from
             CHECK(t.still_busy() == !obeys);
         }
     }
-
-    t.npc->npc_state.exp_earned = 2; /* legacy: its kindred only counts while its experience is odd */
-    t.speaker_is(Companion::kindred);
-    t.be_busy();
-    CHECK(t.says("stop").empty());
-    CHECK(t.still_busy());
 }
 
 TEST_CASE("a companion's orders: what each one makes it do")
@@ -573,7 +565,7 @@ TEST_CASE("a companion's orders: move takes it up to four tiles away each way")
     Companion t;
     int left = 0, right = 0, up = 0, down = 0;
 
-    for (auto s : {Companion::master, Companion::kindred}) {
+    for (auto s : {Companion::master}) {
         t.speaker_is(s);
         t.be_busy();
         CHECK(has(t.says("move"), "Yes master Ann!"));
@@ -611,7 +603,7 @@ TEST_CASE("a companion's orders: attack goes for the nearest one of that name, l
     copy_text(next->reference, "the big rat");
     body->flags = CF_BODY;
     away->used = USE_NONACTIVE;
-    for (auto s : {Companion::master, Companion::kindred}) {
+    for (auto s : {Companion::master}) {
         t.speaker_is(s);
         t.npc->attack_cn = 0;
         CHECK(has(t.says("attack rAT"), "Yes Ann, I will kill the big rat!"));
@@ -701,11 +693,11 @@ TEST_CASE("a companion: quiet makes it silent, and talk again as much as its tem
     CHECK(t.npc->npc.talkative == 7);
 }
 
-TEST_CASE("a companion: its master, or a kindred it obeys, is answered even when it is not talkative")
+TEST_CASE("a companion: its master is answered even when it is not talkative")
 {
     Companion t;
 
-    for (auto s : {Companion::stranger, Companion::kindred, Companion::master}) {
+    for (auto s : {Companion::stranger, Companion::master}) {
         INFO("speaker ", (int)s);
         t.speaker_is(s);
         for (int talkative : {0, -19, -20}) {
@@ -720,7 +712,7 @@ TEST_CASE("a companion: it tells its master, and nobody else, which spells it ha
 {
     Companion t;
 
-    t.speaker_is(Companion::kindred);
+    t.speaker_is(Companion::stranger);
     CHECK(t.says("geronimo").empty());
     t.speaker_is(Companion::master);
     CHECK(has(t.says("geronimo"), "I have no spells on me at the moment."));
@@ -741,7 +733,7 @@ TEST_CASE("a companion: on transfer it gives its master the experience it earned
     t.npc->npc_state.exp_earned = 41;
     t.player->luck = 10;
     t.player->points = t.player->points_tot = 100;
-    t.speaker_is(Companion::kindred);
+    t.speaker_is(Companion::stranger);
     CHECK(t.says("transfer").empty());
     CHECK(t.player->points == 100);
 

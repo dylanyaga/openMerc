@@ -93,7 +93,7 @@ void regenerate_by_activity(Character c, Regen &r)
                 hp = 1;
 
                 c->a_hp += moonmult * 2;
-                gothp += moonmult;
+                gothp += moonmult * 2;
 
                 if (c->skill[SK_REGEN][ST_BARE]) {
                     c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * moonmult / 30;

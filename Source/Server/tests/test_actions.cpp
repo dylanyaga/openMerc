@@ -899,11 +899,11 @@ TEST_CASE("dropping money: a heap that shows about how much it is, and can be ta
         CHECK(t.c->gold == r.silver);
     }
 
-    world.item_templates[IT_BLANK].used = USE_EMPTY; /* legacy: when no item can be made for it, it is lost */
+    world.item_templates[IT_BLANK].used = USE_EMPTY; /* when no item can be made of it, he keeps it */
     t.c.hand().hold_money(50);
     logged([&] { t.does(ACT_DROP); });
     CHECK(t.c->cerrno == ERR_FAILED);
-    CHECK(t.c.hand().empty());
+    CHECK(t.c.hand().money() == 50);
     CHECK(on_tile(Doer::fx, Doer::fy) == 0);
 }
 

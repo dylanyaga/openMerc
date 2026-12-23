@@ -416,13 +416,13 @@ void GhostSpell::use(Character c) const
         return;
     }
 
-    if (spellcost(c, cost())) {
-        return;
-    }
-
     /* CS, 000109: No GC in Gatekeeper's room */
     if (c->x >= 39 && c->x <= 47 && c->y >= 594 && c->y <= 601) {
         c.log(0, "You must fight this battle alone.\n");
+        return;
+    }
+
+    if (spellcost(c, cost())) {
         return;
     }
 

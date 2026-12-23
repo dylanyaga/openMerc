@@ -167,7 +167,7 @@ static void spell_scroll_look(Character c, Item it)
 
     n = SpellData(it).charges();
 
-    c.log(1, "There are %d charge%s left.\n", n, n == 1 ? "s" : "");
+    c.log(1, n == 1 ? "There is %d charge left.\n" : "There are %d charges left.\n", n);
 }
 
 static int spell_scroll_use(Character c, Item it)

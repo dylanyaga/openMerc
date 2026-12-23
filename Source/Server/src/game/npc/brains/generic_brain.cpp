@@ -802,7 +802,8 @@ int GenericBrain::help_friend(Npc npc)
         cc = Character(co)->attack_cn;
 
         // bless us first if we have enough mana - makes spells more powerful
-        if (npc->a_mana > npc.spell_cost(SK_BLESS) * 2 + npc.spell_cost(SK_PROTECT) + npc.spell_cost(SK_ENHANCE)) {
+        if (npc->a_mana >
+            to_milli(npc.spell_cost(SK_BLESS) * 2 + npc.spell_cost(SK_PROTECT) + npc.spell_cost(SK_ENHANCE))) {
             if (npc.try_spell(npc, SK_BLESS)) {
                 return 1;
             }
@@ -887,7 +888,7 @@ int GenericBrain::follow(Npc npc)
     // are we on protect and want to follow our master?
     if (!npc->attack_cn && (co = npc->npc_state.follow_target) != 0 &&
         npc.follow_step(Character(npc->npc_state.follow_target))) {
-        if (abs(npc->x - Character(co)->y) + abs(npc->y - Character(co)->y) > 6) {
+        if (abs(npc->x - Character(co)->x) + abs(npc->y - Character(co)->y) > 6) {
             npc->npc_state.job_priority = 2;
         } else {
             npc->npc_state.job_priority = 1;

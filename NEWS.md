@@ -46,6 +46,16 @@
 * The Shrine of Change takes the potion when it changes you. If it refuses, you keep it.
 * People you have met greet you again after five minutes, as they were meant to. Only the last one to be
   greeted was; the three before were never greeted again.
+* Curse costs no mana when you may not attack there, and neither does calling a ghost companion in the
+  Gatekeeper's room, where one has to fight alone.
+* A Stun that twenty stronger spells keep off is not noticed by the one it was meant for, like a Curse.
+* Money you drop stays in your hand when it cannot be laid down. In a very full world it was lost.
+* A spell scroll says "There is 1 charge left" and "There are 3 charges left". It was the other way round.
+* A companion hurries after you whichever way you go. Along one of the two directions it did not notice how
+  far ahead you were, and strolled.
+* Somebody who heals a friend does it before blessing himself, unless he has mana for everything.
+* Only you can give your companion orders, and nobody can log in with half of your character's key.
+* Resting under water no longer slows drowning a little.
 
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.

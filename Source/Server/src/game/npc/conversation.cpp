@@ -1295,22 +1295,16 @@ bool Conversation::row(int n, Row &row)
     return true;
 }
 
-int Conversation::obey(Npc npc, Character speaker)
+bool Conversation::obeys(Npc npc, Character speaker)
 {
-    if (npc->npc_state.master == speaker.nr()) {
-        return 1;
-    }
-    if ((npc->npc.special_sub & speaker->kindred) && (npc->npc_state.exp_earned & 1) /* (sic) slots 26 and 28 */) {
-        return 2;
-    }
-    return 0;
+    return npc->npc_state.master == speaker.nr();
 }
 
 void Conversation::answer_spellinfo(Npc npc, Character speaker, const char *text, int nr)
 {
     int found = 0;
 
-    if (obey(npc, speaker) == 1) {
+    if (obeys(npc, speaker)) {
         for (auto [slot, it] : npc.spells()) {
             npc.speak("%s, for %dm %ds.", it->name, it->active / minutes(1), (it->active / 18) % 60);
             found = 1;
@@ -1323,7 +1317,7 @@ void Conversation::answer_spellinfo(Npc npc, Character speaker, const char *text
 
 void Conversation::answer_transfer(Npc npc, Character speaker, const char *text, int nr)
 {
-    if (obey(npc, speaker) == 1) {
+    if (obeys(npc, speaker)) {
         npc.speak("I'd prefer to die in battle, %s. But I shall obey my master.", speaker->name);
         speaker.give_exp(npc->npc_state.exp_earned, 1, -1);
         speaker.show_effect(FX_GOODMAGIC);
@@ -1336,28 +1330,21 @@ void Conversation::answer_transfer(Npc npc, Character speaker, const char *text,
 
 namespace {
 
-/* it obeys on this answer: follow and wait need 1, stop takes any */
-bool obeys_willingly(int obey)
-{
-    return obey == 1;
-}
-
 /* an order a companion obeys: what it was doing is dropped, the order
    applied, and it answers */
 struct CompanionOrder {
     void (*apply)(Npc npc, Character speaker);
-    bool (*obeys)(int obey) = obeys_willingly;
     /* its answer ("%s": the speaker's name) */
     const char *reply = "Yes, %s!";
-    /* given by speaker; obey: Conversation::obey()'s answer */
-    void give(Npc npc, Character speaker, int obey) const;
+    /* given by speaker, whom it obeys or not */
+    void give(Npc npc, Character speaker, bool obeyed) const;
 };
 
-void CompanionOrder::give(Npc npc, Character speaker, int obey) const
+void CompanionOrder::give(Npc npc, Character speaker, bool obeyed) const
 {
     int n;
 
-    if (obeys(obey)) {
+    if (obeyed) {
         for (n = 0; n < ENEMIES; n++) {
             npc->npc_state.enemies[n] = 0;
         }
@@ -1382,7 +1369,6 @@ const CompanionOrder stop_order{.apply =
                                             npc->npc_state.invisible_attack = 0;
                                             npc->npc_state.stop_time = globals()->ticker;
                                         },
-                                .obeys = [](int obey) { return obey != 0; },
                                 .reply = "Yes master %s!"};
 
 const CompanionOrder wait_order{.apply = [](Npc npc, Character) {
@@ -1396,22 +1382,22 @@ const CompanionOrder wait_order{.apply = [](Npc npc, Character) {
 
 void Conversation::answer_follow(Npc npc, Character speaker, const char *text, int nr)
 {
-    follow_order.give(npc, speaker, obey(npc, speaker));
+    follow_order.give(npc, speaker, obeys(npc, speaker));
 }
 
 void Conversation::answer_wait(Npc npc, Character speaker, const char *text, int nr)
 {
-    wait_order.give(npc, speaker, obey(npc, speaker));
+    wait_order.give(npc, speaker, obeys(npc, speaker));
 }
 
 void Conversation::answer_stop(Npc npc, Character speaker, const char *text, int nr)
 {
-    stop_order.give(npc, speaker, obey(npc, speaker));
+    stop_order.give(npc, speaker, obeys(npc, speaker));
 }
 
 void Conversation::answer_move(Npc npc, Character speaker, const char *text, int nr)
 {
-    if (obey(npc, speaker)) {
+    if (obeys(npc, speaker)) {
         npc->attack_cn = 0;
         npc->goto_x = npc->x + 4 - RANDOM(9);
         npc->goto_y = npc->y + 4 - RANDOM(9);
@@ -1451,7 +1437,7 @@ void Conversation::answer_attack(Npc npc, Character speaker, const char *text, i
 {
     int best = 9999, bestn = 0, dist, idx;
 
-    if (obey(npc, speaker)) {
+    if (obeys(npc, speaker)) {
         const std::string name = whom_to_attack(npc, text);
 
         if (name.empty()) {
@@ -1739,7 +1725,7 @@ bool Conversation::refuses(Npc npc, Character speaker)
     int n;
 
     // dont talk to enemies
-    if (!obey(npc, speaker)) {
+    if (!obeys(npc, speaker)) {
         for (n = 0; n < ENEMIES; n++) {
             if ((npc->npc_state.enemies[n] & 0xffff) == speaker.nr()) {
                 return true;
@@ -1909,7 +1895,7 @@ void Conversation::reply(Npc npc, Character speaker, const char *text, int name,
     int talk;
 
     talk = npc->npc.talkative + name;
-    if (obey(npc, speaker)) {
+    if (obeys(npc, speaker)) {
         talk += 20;
     }
 

@@ -390,9 +390,7 @@ void LoginFlow::log_in(Connection &c) const
     }
     Character ch(cn);
 
-    // legacy quirk, kept on purpose: only pass1 is checked. The original
-    // compared ch->pass2 with itself (always equal), so pass2 never counted.
-    if (ch->pass1 != c.pass1) {
+    if (ch->pass1 != c.pass1 || ch->pass2 != c.pass2) {
         plog(c.nr(), "Login as %s denied (pass1/pass2)", ch->name);
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;

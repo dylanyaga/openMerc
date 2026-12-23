@@ -515,8 +515,6 @@ TEST_CASE("high driver: an NPC with a master heals him when he is under sixty pe
     CHECK(cast(c).target == master.nr());
 }
 
-/* Legacy quirk, kept: the test "enough mana to bless first" compares the mana in thousandths with the
-   spells' costs in whole points, so it holds whenever the NPC can pay for the bless at all. */
 TEST_CASE("high driver: helping a hurt friend: bless itself first when it can pay for it, then heal him when under "
           "sixty per cent")
 {
@@ -531,7 +529,7 @@ TEST_CASE("high driver: helping a hurt friend: bless itself first when it can pa
     CHECK(cast(c).target == c.nr());
 
     c->any.queued_spells = 0;
-    c->a_mana = 30000; /* 30 mana: not the 35 of a bless, enough for the heal's 25 */
+    c->a_mana = 90000; /* a bless would leave too little for the friend's own spells */
     c->skill_nr = 0;
     CHECK(high(c));
     CHECK(cast(c).skill == SK_HEAL);
@@ -843,14 +841,19 @@ TEST_CASE("high driver: an NPC following someone walks after them and runs when 
     CHECK(c->npc_state.job_priority == 2); /* |515 - 510| + |515 - 510| = 10: far, so it hurries */
     c->goto_x = c->goto_y = 0;
 
-    /* Legacy quirk, kept: the distance is worked out from the follower's x and the leader's y (twice), so
-       how far the leader is along the row does not count: nine tiles away along the row is "near" */
+    /* nine tiles away along the row is far too */
     Character row = make_player({.name = "Row", .x = ARENA_X + 19, .y = ARENA_Y + 9});
 
     game().map.remove(c);
     REQUIRE(c.place_at(ARENA_X + 10, ARENA_Y + 9));
     walking(row, ARENA_X + 19, ARENA_Y + 9, DX_UP);
     c->npc_state.follow_target = (unsigned short)row.nr();
+    CHECK(high(c));
+    CHECK(c->npc_state.job_priority == 2);
+
+    c->goto_x = c->goto_y = 0;
+    row->x = ARENA_X + 13; /* near */
+    walking(row, ARENA_X + 13, ARENA_Y + 9, DX_UP);
     CHECK(high(c));
     CHECK(c->npc_state.job_priority == 1);
 

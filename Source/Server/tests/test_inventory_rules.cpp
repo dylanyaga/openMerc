@@ -2172,10 +2172,10 @@ TEST_CASE("looking at an item with a look of its own: the item's kind decides wh
     std::string said = all_told(ear);
 
     CHECK(has(said, "An old scroll."));
-    CHECK(has(said, "There are 3 charge left.")); /* legacy: the s is at one charge, not at more */
+    CHECK(has(said, "There are 3 charges left."));
     SpellData(scroll).set_charges(1);
     c.look_at(scroll);
-    CHECK(has(all_told(ear), "There are 1 charges left."));
+    CHECK(has(all_told(ear), "There is 1 charge left."));
 }
 
 TEST_CASE("looking at a tombstone: someone who senses magic is told of the rare things in the grave")

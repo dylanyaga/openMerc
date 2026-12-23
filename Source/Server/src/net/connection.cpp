@@ -162,6 +162,7 @@ void Connection::end_tick(unsigned char *scratch, int scratchsize)
 
         olen = (csize + 2) | 0x8000; /* bit 15: compressed */
         put_u16(head, olen);
+        olen = csize + 2;
         send_raw(head, 2);
         send_raw(scratch, csize);
     } else {

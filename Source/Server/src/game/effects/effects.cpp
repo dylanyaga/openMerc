@@ -216,6 +216,10 @@ void tick_tomb_rise(Effect fx)
         t->flags &= ~MF_MOVEBLOCK;
 
         Item tomb = Item::create(IT_TOMBSTONE);
+        if (!tomb) { /* the table is full: the body stays where it is, without a stone */
+            xlog("no tombstone for %s (%d)", dead->name, dead.nr());
+            return;
+        }
         TombData(tomb).set_body(dead.nr());
         if (dead->corpse.was_player) {
             tomb->max_age[0] *= 4;

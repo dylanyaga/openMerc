@@ -535,7 +535,7 @@ TEST_CASE("an old character: who may not come in, and what the client is told")
     const Row rows[] = {
             {"the right keys", 0, [](Character, merc_Hello &) {}},
             {"a wrong first key", LO_PASSWORD, [](Character, merc_Hello &h) { h.pass1++; }},
-            {"a wrong second key (legacy: it does not count)", 0, [](Character, merc_Hello &h) { h.pass2++; }},
+            {"a wrong second key", LO_PASSWORD, [](Character, merc_Hello &h) { h.pass2++; }},
             {"a password that is not asked for", 0, [](Character, merc_Hello &h) { with_password(h, "secret"); }},
             {"the right password", 0,
              [](Character ch, merc_Hello &h) {
@@ -758,6 +758,7 @@ int tries(Guest &g, Character ch)
     g.c.race = CT_MERCENARY_M;
     g.c.usnr = (unsigned)ch.nr();
     g.c.pass1 = ch ? ch->pass1 : 0;
+    g.c.pass2 = ch ? ch->pass2 : 0;
     g.sent();
     g.step();
     if (g.c.state == LoginState::normal) {

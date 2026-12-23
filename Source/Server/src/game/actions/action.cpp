@@ -330,6 +330,10 @@ void drop_finish(Character cn)
         return;
     }
 
+    if (money && !(in = Item::create(IT_BLANK).nr())) { /* no item can be made of it: he keeps it */
+        cn->cerrno = ERR_FAILED;
+        return;
+    }
     cn.hand().clear();
 
     cn->cerrno = ERR_SUCCESS;
@@ -337,11 +341,6 @@ void drop_finish(Character cn)
 
     if (money) {
         tmp = money;
-        in = Item::create(IT_BLANK).nr(); // blank template
-        if (!in) {
-            cn->cerrno = ERR_FAILED;
-            return;
-        }
         Item(in)->flags |= IF_TAKE | IF_LOOK | IF_MONEY;
         Item(in)->value = tmp;
         copy_text(Item(in)->reference, "some money");

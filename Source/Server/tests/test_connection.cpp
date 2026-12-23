@@ -273,8 +273,7 @@ TEST_CASE("connection: packets, frames and socket bytes are counted")
     c.queue(log, 16);
     c.end_tick(scratch, OBUFSIZE);
     CHECK(v(world.chars[1].raw_volume) == 21);
-    /* compressed to 19 bytes; the counter adds the length word as sent, bit 15 included (legacy) */
-    CHECK(v(world.chars[1].comp_volume) == (0x8000 | 19));
+    CHECK(v(world.chars[1].comp_volume) == 19);
 
     c.flush();
     CHECK(world.globals->send - sent0 == 19);

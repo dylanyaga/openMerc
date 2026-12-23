@@ -851,7 +851,7 @@ TEST_CASE("under water: a player loses what resting gives and more, without a bl
     Tile::at(c->x, c->y)->flags = MF_UWATER;
     c->temple_x = c->temple_y = 700;
     b.skilled(SK_REGEN, 90);
-    CHECK(b.gained(100 - 250 - 80, 80, 0)); /* a legacy sum: half of what resting gave him itself is not taken back */
+    CHECK(b.gained(-250, 80, 0));
     c->status = 16;
     CHECK(b.gained(-250, 0, 0));
     Item pill = b.spell(0, IT_BLUEPILL, "Blue Pill");

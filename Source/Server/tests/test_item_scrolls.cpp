@@ -209,8 +209,7 @@ TEST_CASE("pool scrolls: hitpoints, endurance and mana rise by the scroll's amou
     }
 }
 
-TEST_CASE("spell scrolls: a look says what is in it and how many charges are left (one charge: \"1 charges\", a quirk "
-          "kept)")
+TEST_CASE("spell scrolls: a look says what is in it and how many charges are left")
 {
     BlankWorld w;
     Reader r;
@@ -222,10 +221,10 @@ TEST_CASE("spell scrolls: a look says what is in it and how many charges are lef
     std::string text = r.heard();
 
     CHECK(has(text, "A scroll of blessing."));
-    CHECK(has(text, "There are 3 charge left."));
+    CHECK(has(text, "There are 3 charges left."));
     SpellData(s).set_charges(1);
     s.describe_to(r.c);
-    CHECK(has(r.heard(), "There are 1 charges left."));
+    CHECK(has(r.heard(), "There is 1 charge left."));
 }
 
 TEST_CASE("spell scrolls: an empty scroll does nothing; a charge is spent on a good spell, which halves the value")

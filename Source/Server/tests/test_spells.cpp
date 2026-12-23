@@ -900,7 +900,7 @@ TEST_CASE("hostile spells: an unseen target, exhaustion or too little mana stops
     }
 }
 
-TEST_CASE("hostile spells: where one may not attack nothing is cast, but Curse has already taken its mana (a quirk)")
+TEST_CASE("hostile spells: where one may not attack nothing is cast and no mana is spent")
 {
     SpellWorld w;
     Fight f;
@@ -914,7 +914,7 @@ TEST_CASE("hostile spells: where one may not attack nothing is cast, but Curse h
         const std::string log = logged([&] { h = f.mage.cast(s.skill, f.co); });
 
         CHECK(h.text == "You can't attack anyone here!\n");
-        CHECK(f.mage.mana_spent() == (s.skill == SK_CURSE ? 35 : 0));
+        CHECK(f.mage.mana_spent() == 0);
         CHECK(spell_count(f.co) == 0);
         CHECK(exhausted_for(f.c) == 0);
         CHECK(log.find("Prevented from attacking Foe (" + std::to_string(f.co.nr()) + ")") != std::string::npos);
@@ -1056,25 +1056,21 @@ TEST_CASE("hostile spells: a target whose Sense Magic comes within ten of the po
     }
 }
 
-TEST_CASE("hostile spells: twenty stronger spells keep them off; the target hears of a Stun all the same (a quirk), of "
-          "a Curse not")
+TEST_CASE("hostile spells: twenty stronger spells keep them off, and the target does not notice")
 {
     SpellWorld w;
     Fight f;
 
     fill_spells(f.co, 200);
-    CHECK(spell(SK_CURSE)->cast(f.c, f.co, 100) == 0);
-    CHECK(f.mage.hear().text == "Magical interference neutralised the Curse's effect.\n");
-    CHECK(f.foe.hear().text.empty());
-    CHECK_FALSE(is_enemy(f.co, f.c));
-    CHECK(pictures(f.co).empty());
-
-    CHECK(spell(SK_STUN)->cast(f.c, f.co, 100) == 0);
-    CHECK(f.mage.hear().text == "the foe was stunned.\nMagical interference neutralised the Stun's effect.\n");
-    CHECK(f.foe.hear().text == stun.felt);
-    CHECK(is_enemy(f.co, f.c));
-    CHECK(pictures(f.co).empty());
-    CHECK_FALSE(spell_on(f.co, SK_STUN));
+    for (const auto &[sk, name] : {std::pair{SK_CURSE, "Curse"}, {SK_STUN, "Stun"}}) {
+        INFO(name);
+        CHECK(spell(sk)->cast(f.c, f.co, 100) == 0);
+        CHECK(f.mage.hear().text == std::string("Magical interference neutralised the ") + name + "'s effect.\n");
+        CHECK(f.foe.hear().text.empty());
+        CHECK_FALSE(is_enemy(f.co, f.c));
+        CHECK(pictures(f.co).empty());
+        CHECK_FALSE(spell_on(f.co, sk));
+    }
 }
 
 TEST_CASE("hostile spells: without a template for spell items nothing is cast")

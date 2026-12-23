@@ -447,14 +447,13 @@ TEST_CASE("adding a spell: it takes the first free slot; with all 20 taken the w
     CHECK(as_weak->used == USE_ACTIVE);
 }
 
-TEST_CASE("adding a spell: 20 spells of a power of 999 or more give way to nothing (a quirk)")
+TEST_CASE("adding a spell: 20 spells give way to a stronger one, however strong they are, and not to an equal one")
 {
     SpellWorld w;
     Character c = plain_player("Mage");
 
-    fill_spells(c, 999);
-    CHECK(c.add_spell(loose_spell(SK_BLESS, 2000)) == 0);
-    fill_spells(c, 998);
+    fill_spells(c, 1999);
+    CHECK(c.add_spell(loose_spell(SK_BLESS, 1999)) == 0);
     CHECK(c.add_spell(loose_spell(SK_BLESS, 2000)) == 1);
 }
 

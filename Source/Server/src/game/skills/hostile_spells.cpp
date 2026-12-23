@@ -41,12 +41,6 @@ class AfflictionSpell final : public Spell {
         int exhaust;
         /* Spell::queue_flag() */
         int queue_flag;
-        /* the order quirks kept: Curse pays its mana before the may-attack check
-           (a refused curse costs mana), Stun after; Stun tells and angers the
-           target before adding the spell (so even when it doesn't take), Curse
-           only once it took */
-        bool pay_before_may_attack;
-        bool tell_before_adding;
         /* the spell item's name and sprite[1] */
         const char *item_name;
         int sprite;
@@ -123,15 +117,11 @@ void AfflictionSpell::use(Character c) const
         return;
     }
 
-    if (p_.pay_before_may_attack && spellcost(c, p_.cost)) {
-        return;
-    }
-
     if (!Hostile::may_attack(c, target)) {
         return;
     }
 
-    if (!p_.pay_before_may_attack && spellcost(c, p_.cost)) {
+    if (spellcost(c, p_.cost)) {
         return;
     }
 
@@ -182,15 +172,8 @@ int AfflictionSpell::cast(Character c, Character target, int power) const
     spell_item->power = power;
     p_.apply(spell_item, power);
 
-    auto give = [&]() {
-        if (!target.add_spell(spell_item)) {
-            c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
-            return false;
-        }
-        return true;
-    };
-
-    if (!p_.tell_before_adding && !give()) {
+    if (!target.add_spell(spell_item)) {
+        c.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
         return 0;
     }
     if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
@@ -206,9 +189,6 @@ int AfflictionSpell::cast(Character c, Character target, int power) const
     target.hear_sound(c.sound_of(SND_HOSTILE_SPELL));
     c.hear_sound(c.sound_of(SND_CAST));
     chlog(c.nr(), p_.chlog_on, target->name);
-    if (p_.tell_before_adding && !give()) {
-        return 0;
-    }
 
     target.show_effect(FX_EVILMAGIC);
     target.show_spell_visual(p_.visual);
@@ -224,8 +204,6 @@ const AfflictionSpell curse{{
         .d20 = 10,
         .exhaust = seconds(4),
         .queue_flag = SP_CURSE,
-        .pay_before_may_attack = true,
-        .tell_before_adding = false,
         .item_name = "Curse",
         .sprite = 89,
         .where = "spell_curse",
@@ -252,8 +230,6 @@ const AfflictionSpell stun{{
         .d20 = 12,
         .exhaust = seconds(3),
         .queue_flag = SP_STUN,
-        .pay_before_may_attack = false,
-        .tell_before_adding = true,
         .item_name = "Stun",
         .sprite = 91,
         .where = "skill_stun",

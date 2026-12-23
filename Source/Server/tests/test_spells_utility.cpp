@@ -1080,7 +1080,7 @@ TEST_CASE(
     CHECK_FALSE(is_enemy(t.co, t.c));
 }
 
-TEST_CASE("ghost companion: in the gatekeeper's room one fights alone, and has paid the mana (a quirk)")
+TEST_CASE("ghost companion: in the gatekeeper's room one fights alone, and pays nothing")
 {
     SpellWorld w;
     define_companion();
@@ -1094,7 +1094,7 @@ TEST_CASE("ghost companion: in the gatekeeper's room one fights alone, and has p
         mage.rest();
         mage.hear();
         const bool refused = mage.cast(SK_GHOST).text == "You must fight this battle alone.\n";
-        CHECK(mage.mana_spent() == 45);
+        CHECK(mage.mana_spent() == (refused ? 0 : 45));
         CHECK(refused == !mage.c.companion());
         if (mage.c.companion()) {
             banish(mage.c.companion());

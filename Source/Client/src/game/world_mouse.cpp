@@ -192,6 +192,9 @@ static void item_at(int x, int y, int m, int state)
     }
     const cmap &t = client().world.map[m];
 
+    if (holding && (t.flags & ISNOREACH) && !(t.flags & ISITEM)) { /* nothing is offered: he could not get there */
+        return;
+    }
     if (holding) {
         client().input.hightlight = HL_MAP;
         client().input.cursor_type = CT_DROP;

@@ -180,6 +180,14 @@ TEST_CASE("world: what lies on a table is taken where it is drawn, and a held th
     mouse(x, y - 60, MS_LB_UP); /* past its top the floor behind it begins */
     CHECK(client().screen.tile_type == 0);
     CHECK(s.sent() != "drop " + table);
+
+    s.tile(MX, MY).flags = ISSURFACE | ISNOREACH; /* the middle of a wide table: nothing is offered */
+    client().input.cursor_type = CT_NONE;
+    client().screen.tile_type = -1;
+    mouse(x, y - 20, MS_LB_UP);
+    CHECK(client().input.cursor_type != CT_DROP);
+    CHECK(client().screen.tile_type == -1);
+    CHECK(s.sent() == "");
 }
 
 TEST_CASE("world: Ctrl attacks the character near the point, or gives him what the player holds")

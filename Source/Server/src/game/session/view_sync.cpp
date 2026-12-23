@@ -1009,6 +1009,17 @@ static unsigned gfx_field(unsigned long long flags, unsigned long long mask)
     return (unsigned)((flags & mask) >> std::countr_zero(mask));
 }
 
+/* whether somebody can stand north, south, east or west of tile m, from where alone it can be used */
+static bool beside_free(int m)
+{
+    for (const int to : {m - 1, m + 1, m - MAPX, m + MAPX}) {
+        if (to >= 0 && to < MAPX * MAPY && !Tile(to).has(MF_MOVEBLOCK)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void inline empty_field(struct cmap *smap, int n)
 {
     smap[n].ba_sprite = SPR_EMPTY;
@@ -1359,6 +1370,9 @@ void ViewArea::update(Connection &c) const
             }
             if (visible && Tile(m).has(MF_SURFACE)) {
                 smap[n].flags |= ISSURFACE;
+                if (!beside_free(m)) {
+                    smap[n].flags |= ISNOREACH;
+                }
             }
             // --- End of scenery -----
 

@@ -963,6 +963,31 @@ TEST_CASE("view sync: a table, what decorates it and the item on it are told tog
     CHECK((t->flags & (ISITEM | ISSURFACE)) == ISSURFACE);
 }
 
+TEST_CASE("view sync: a table is out of reach when nobody can stand north, south, east or west of it")
+{
+    const int x = ARENA_X + 3, y = ARENA_Y;
+    const int sides[][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+
+    for (int open = -1; open < 4; open++) { /* none of the four, then each alone */
+        Rig rig;
+        Tile table = Tile::at(x, y);
+
+        INFO("open side ", open);
+        table->fsprite = 1242;
+        table->flags |= MF_MOVEBLOCK | MF_SURFACE;
+        for (int i = 0; i < 4; i++) {
+            if (i != open) {
+                Tile::at(x + sides[i][0], y + sides[i][1])->flags |= MF_MOVEBLOCK;
+            }
+        }
+        std::optional<merc_Tile> t = rig.tile(rig.step(), x, y);
+
+        REQUIRE(t);
+        CHECK((t->flags & ISSURFACE) != 0);
+        CHECK(((t->flags & ISNOREACH) != 0) == (open < 0));
+    }
+}
+
 TEST_CASE("view sync: what blocks the sight is a wall to Hide, and nobody sees the hidden thing inside one")
 {
     for (const bool wall : {true, false}) {

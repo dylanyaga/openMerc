@@ -29,5 +29,6 @@
 #define WARM      (1u << 9)  /* the item here gives light: snow does not settle on it */
 #define ISWALL    (1u << 10) /* the foreground blocks the sight: Hide lowers it, and what hangs on it goes */
 #define ISSURFACE (1u << 11) /* things can be put on it (a table) */
+#define ISNOREACH (1u << 12) /* a table nobody can stand beside: nothing can be put on it */
 
 #endif

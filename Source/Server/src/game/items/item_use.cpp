@@ -36,9 +36,6 @@ void Item::use(Character c, bool carried) const
     if (c.nr() < 0 || c.nr() >= MAXCHARS) {
         return;
     }
-    if (c && c.has(CF_BUILDMODE)) {
-        return;
-    }
 
     if (c && !carried) {
         c->cerrno = ERR_FAILED; // will be overriden later if another result is desired

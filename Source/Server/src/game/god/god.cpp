@@ -143,7 +143,6 @@ void god_tavern(Character cn)
         cn.log(0, "Not with NPCs!\n");
         return;
     }
-    cn.leave_build_mode();
     cn->tavern_x = cn->x;
     cn->tavern_y = cn->y;
     chlog(cn.nr(), "Entered tavern");
@@ -323,9 +322,6 @@ void god_set_flag(Character cn, Character co, unsigned long long flag)
         break;
     case CF_CREATOR:
         ptr = "creator";
-        break;
-    case CF_BUILDMODE:
-        ptr = "buildmode";
         break;
     case CF_RESPAWN:
         ptr = "respawn";

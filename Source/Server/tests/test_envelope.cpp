@@ -147,12 +147,11 @@ TEST_CASE("envelope: a payload of more than 253 bytes travels")
 
         t.index = 3000 + (unsigned)k;
         t.has_ba_sprite = t.has_it_sprite = t.has_flags = t.has_light = true;
-        t.has_build_flags = t.has_it_alpha = t.has_it_tint = true;
+        t.has_it_alpha = t.has_it_tint = true;
         t.ba_sprite = 60000 + (unsigned)k;
         t.it_sprite = 59000 + (unsigned)k;
         t.flags = 0x7fffffff;
         t.light = 200;
-        t.build_flags = ~0ULL;
         t.it_alpha = t.it_tint = 0xfffffff;
     }
     size_t n = envelope_encode(in, SV_PROTO, buf, sizeof(buf));

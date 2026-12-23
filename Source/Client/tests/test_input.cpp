@@ -262,11 +262,6 @@ TEST_CASE("world: two keys at once mean nothing, and a god who builds needs none
     s.click_tile(MX, MY);
     CHECK(s.sent() == "");
     app().platform = &s.keys;
-    client().world.pl.citem = CITEM_BUILDING;
-    s.click_tile(MX, MY);
-    CHECK(s.sent() == "take " + there);
-    s.click_tile(MX, MY, MS_RB_UP);
-    CHECK(s.sent() == "drop " + there);
 }
 
 TEST_CASE("world: the tooltip finds the item under the mouse and the one drawn over the tile, not those further off")

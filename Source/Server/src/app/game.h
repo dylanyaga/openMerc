@@ -25,7 +25,7 @@
  * game's subsystems are its members (the pathfinder, the item pool, the
  * ban list, the name filter, lab 9's riddles, sight and movement, the map (lights, stepping on tiles), the
  * command and packet counts, the tick counters, the profiler, the message
- * of the day, build mode, the pentagram quest, what clients are shown and send, logging in, the
+ * of the day, the pentagram quest, what clients are shown and send, logging in, the
  * connections, the world's population (respawns and the world jobs), and the effects', items' and
  * time-of-day ticks). The world is still the global `world` (world.h).
  */
@@ -46,7 +46,6 @@
 #include "game/world/visibility.h"
 #include "game/world/map.h"
 #include "game/world/tick_counters.h"
-#include "game/session/build.h"
 #include "game/items/pentagram_quest.h"
 #include "net/packet_stats.h"
 #include "app/game_net.h"
@@ -171,7 +170,6 @@ class Game {
     Profiler profiler;
     MessageOfTheDay motd;
     TickCounters tick_counters;
-    Builder builder;
     Announcer announcer;
     PentagramQuest pentagrams;
     ViewSync view;

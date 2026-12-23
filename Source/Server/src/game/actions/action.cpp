@@ -308,10 +308,6 @@ void drop_finish(Character cn)
     }
     int money = cn.hand().money();
     in = cn.hand().item().nr();
-    if (!money && !in) { /* a builder's marker: no item to drop, the hand keeps it */
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
 
     if (!cn.tile_in_front(x, y)) {
         cn->cerrno = ERR_FAILED;
@@ -404,11 +400,6 @@ void give_finish(Character cn)
     int co, x, y;
 
     game().map.notice_see(cn);
-
-    if (cn.is_building() && !cn.hand().empty()) { // a build marker or template in the hand, not an item
-        cn->cerrno = ERR_FAILED;
-        return;
-    }
 
     if (!cn.tile_in_front(x, y)) {
         xlog("plr_give (act.cpp): Unknown dir %d for char %d", cn->dir, cn.nr());

@@ -261,8 +261,6 @@ TEST_CASE("item tip: a thing on the ground is asked for by its place, but not by
     CHECK(t.x == there.x);
     CHECK(t.y == there.y);
     CHECK(t.sprite == 900);
-    client().world.pl.citem = CITEM_BUILDING;
-    CHECK(!tip_target().valid());
 }
 
 TEST_CASE("item tip: the box lists the name, the wrapped description and the table")

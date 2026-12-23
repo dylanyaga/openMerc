@@ -61,7 +61,6 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3);
 int god_thrall(Character cn, char *spec1, char *spec2);
 void god_mirror(Character cn, char *spec1, char *spec2);
 void god_tavern(Character cn);
-void god_build(Character cn, int x);
 void god_set_flag(Character cn, Character co, unsigned long long flag);
 void god_erase(Character cn, Character co, int insist);
 void god_donate_item(int in, int place);

@@ -152,20 +152,6 @@ static bool released(int state, int button)
     return true;
 }
 
-/* a god who builds: the left button takes away, the right one puts down */
-static void build_on(int m, int state)
-{
-    const cmap &t = client().world.map[m];
-
-    mark_tile(m, TILE_FLOOR);
-    client().input.hightlight = HL_MAP;
-    if (released(state, MS_RB_UP)) {
-        client().commands.drop(t.x, t.y);
-    } else if (released(state, MS_LB_UP)) {
-        client().commands.pickup(t.x, t.y);
-    }
-}
-
 /* no key: walk there, or turn that way */
 static void walk_to(int m, int state)
 {
@@ -298,10 +284,6 @@ void mouse_mapbox(int x, int y, int state)
     }
     const int m = tx + ty * TILEX;
 
-    if (client().world.pl.citem == CITEM_BUILDING) {
-        build_on(m, state);
-        return;
-    }
     switch (held_keys()) {
     case 0:
         walk_to(m, state);

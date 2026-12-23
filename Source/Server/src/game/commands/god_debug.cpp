@@ -53,22 +53,6 @@ const ChatCommand closenemey_command{
         .run = run_closenemey,
 };
 
-static void run_diffi(Character c, CommandArgs &a)
-{
-    auto &arg = a.arg;
-    game().builder.set_level(atoi(arg[1]));
-}
-
-const ChatCommand diffi_command{
-        .name = "diffi",
-        .who = Who::god,
-        .section = &god_debug_section,
-        .args = "<level>",
-        .summary = "level of new pentagrams",
-        .detail = "The level pentagrams placed in build mode get (21 until set).",
-        .run = run_diffi,
-};
-
 static void run_effect(Character c, CommandArgs &a)
 {
     int cn = c.nr();

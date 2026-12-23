@@ -17,7 +17,7 @@
 #include <cstdlib>
 #include <functional>
 #include "Common/flags.h"
-#include "Common/ground.h"
+#include "world/ground.h"
 #include "Common/placed_item.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"

@@ -246,44 +246,7 @@ TEST_CASE("view sync: backpack slots: the picture and where the item fits, the l
     CHECK(told_now[slot].sprite == 0);
 }
 
-TEST_CASE("view sync: a builder sees his terrain markers, sprites and templates in the backpack")
-{
-    Rig rig;
-    struct Marker {
-        unsigned long long flag;
-        int sprite;
-    };
-    static const Marker markers[] = {{MF_MOVEBLOCK, 47}, {MF_SIGHTBLOCK, 83}, {MF_INDOORS, 48},  {MF_UWATER, 50},
-                                     {MF_NOMONST, 51},   {MF_BANK, 52},       {MF_TAVERN, 53},   {MF_NOMAGIC, 54},
-                                     {MF_DEATHTRAP, 74}, {MF_ARENA, 78},      {MF_NOEXPIRE, 81}, {MF_NOLAG, 49},
-                                     {MF_NOFIGHT, 0}}; /* a flag with no marker picture shows nothing */
-
-    define_item_template(IT_REDFLOWER, {.name = "flower", .sprite = 777});
-    rig.me->flags |= CF_BUILDMODE;
-    memset(rig.me->item, 0, sizeof(rig.me->item));
-    int slot = 0;
-
-    for (const Marker &m : markers) {
-        rig.me->item[slot++] = 0x40000000 | (unsigned)m.flag;
-    }
-    rig.me->item[slot++] = 0x20000000 | 4321; /* a plain sprite */
-    rig.me->item[slot++] = IT_REDFLOWER;      /* a template: its first sprite */
-
-    std::map<int, merc_Slot> told_now = slots_of(rig.step(), merc_Slots_Kind_BACKPACK);
-
-    slot = 0;
-    for (const Marker &m : markers) {
-        INFO("marker ", slot);
-        REQUIRE(told_now.count(slot));
-        CHECK(told_now[slot].sprite == m.sprite);
-        CHECK(told_now[slot].placement == 0);
-        slot++;
-    }
-    CHECK(told_now[slot++].sprite == 4321);
-    CHECK(told_now[slot].sprite == 777);
-}
-
-TEST_CASE("view sync: the cursor: a picture for how much money is held, or the item's, or a builder's marker")
+TEST_CASE("view sync: the cursor: a picture for how much money is held, or the item's")
 {
     Rig rig;
     struct Purse {
@@ -324,12 +287,6 @@ TEST_CASE("view sync: the cursor: a picture for how much money is held, or the i
     held = body(rig.step(), merc_Envelope_hand_tag);
     REQUIRE(held);
     CHECK(held->body.hand.sprite == 0);
-
-    rig.me->flags |= CF_BUILDMODE; /* a builder holds a template or marker: one picture for it */
-    rig.me->citem = 99;
-    held = body(rig.step(), merc_Envelope_hand_tag);
-    REQUIRE(held);
-    CHECK(held->body.hand.sprite == 46);
 }
 
 TEST_CASE("view sync: the server's load goes to a god every 32 ticks")
@@ -455,7 +412,6 @@ TEST_CASE("view sync: what the ground's flags show: hurt, tomb, death, magic and
     REQUIRE(t->has_flags);
     CHECK((t->flags & UWATER) != 0);
     CHECK((t->flags & ROOFED) != 0);
-    CHECK_FALSE(t->has_build_flags); /* only a builder is told the map's own flags */
 
     tile.flags &= ~(MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_GFX_SPELL |
                     MF_UWATER | MF_INDOORS | MF_GFX_INJURED | MF_GFX_INJURED1);
@@ -501,18 +457,6 @@ TEST_CASE("view sync: how hurt the ground is: the odd combinations of the three 
             CHECK_FALSE(shown);
         }
     }
-}
-
-TEST_CASE("view sync: a builder is told each tile's own flags, a player is not")
-{
-    Rig rig;
-    rig.me->flags |= CF_BUILDMODE;
-    world.map[(ARENA_X + 1) + ARENA_Y * MAPX].flags |= MF_NOMAGIC | MF_ARENA;
-    std::optional<merc_Tile> t = rig.tile(rig.step(), ARENA_X + 1, ARENA_Y);
-
-    REQUIRE(t);
-    REQUIRE(t->has_build_flags);
-    CHECK((t->build_flags & (MF_NOMAGIC | MF_ARENA)) == (MF_NOMAGIC | MF_ARENA));
 }
 
 TEST_CASE("view sync: what stands on a tile: the item's tint and alpha, the character's, its shadow and health")
@@ -1024,24 +968,6 @@ TEST_CASE("view sync: when an item leaves a tile, the tile is told to have none"
     CHECK(t->it_sprite == 0);
     REQUIRE(t->has_it_status);
     CHECK(t->it_status == 0);
-}
-
-TEST_CASE("view sync: what a builder is told of the map ends with build mode")
-{
-    Rig rig;
-
-    rig.me->flags |= CF_BUILDMODE;
-    world.map[(ARENA_X + 1) + ARENA_Y * MAPX].flags |= MF_ARENA;
-    std::optional<merc_Tile> t = rig.tile(rig.step(), ARENA_X + 1, ARENA_Y);
-    REQUIRE(t);
-    CHECK(t->has_build_flags);
-
-    rig.me->flags &= ~CF_BUILDMODE;
-    world.map[(ARENA_X + 1) + ARENA_Y * MAPX].light = 30; /* a tile is looked at again when it changes */
-    t = rig.tile(rig.step(), ARENA_X + 1, ARENA_Y);
-    REQUIRE(t);
-    REQUIRE(t->has_build_flags);
-    CHECK(t->build_flags == 0);
 }
 
 TEST_CASE("view sync: a character sees itself, health in percent, and no health bar for 0 maximum")

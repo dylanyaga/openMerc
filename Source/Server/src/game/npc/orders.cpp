@@ -56,11 +56,6 @@ void turn_follow(Character c)
     }
 }
 
-/* the build codes only say which build mode a builder's clicks are in
-   (command_parser.cpp); as an order they do nothing */
-void build_follow(Character)
-{}
-
 /* a misc action's follow() (game/actions/action.h): go there, face it,
    start it */
 template <int Act> void follow_action(Character c)
@@ -76,13 +71,12 @@ const Order use_order{.follow = follow_action<ACT_USE>, .task = 31};       /* dr
 const Order bow_order{.follow = follow_action<ACT_BOW>, .task = 32};       /* drv_bow */
 const Order wave_order{.follow = follow_action<ACT_WAVE>, .task = 33};     /* drv_wave */
 const Order turn_order{.follow = turn_follow, .task = 34};                 /* drv_turn */
-const Order build_order{.follow = build_follow};
 
-/* by code (misc_action, DR_*); the three build codes share one */
-const Order *const orders[] = {&idle_order, &drop_order, &pickup_order, &give_order,  &use_order,  &bow_order,
-                               &wave_order, &turn_order, &build_order,  &build_order, &build_order};
+/* by code (misc_action, DR_*) */
+const Order *const orders[] = {&idle_order, &drop_order, &pickup_order, &give_order,
+                               &use_order,  &bow_order,  &wave_order,   &turn_order};
 static_assert(DR_IDLE == 0 && DR_DROP == 1 && DR_PICKUP == 2 && DR_GIVE == 3 && DR_USE == 4 && DR_BOW == 5 &&
-                      DR_WAVE == 6 && DR_TURN == 7 && DR_SINGLEBUILD == 8 && DR_AREABUILD1 == 9 && DR_AREABUILD2 == 10,
+                      DR_WAVE == 6 && DR_TURN == 7,
               "orders[] follows the DR_ codes");
 
 } // namespace

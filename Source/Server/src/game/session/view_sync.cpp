@@ -220,39 +220,6 @@ static inline int it_base_status(int n)
 
 namespace {
 
-/* the sprite of a builder's terrain marker (the item slot holds a map flag) */
-int marker_sprite(int flag)
-{
-    switch (flag) {
-    case MF_MOVEBLOCK:
-        return 47;
-    case MF_SIGHTBLOCK:
-        return 83;
-    case MF_INDOORS:
-        return 48;
-    case MF_UWATER:
-        return 50;
-    case MF_NOMONST:
-        return 51;
-    case MF_BANK:
-        return 52;
-    case MF_TAVERN:
-        return 53;
-    case MF_NOMAGIC:
-        return 54;
-    case MF_DEATHTRAP:
-        return 74;
-    case MF_ARENA:
-        return 78;
-    case MF_NOEXPIRE:
-        return 81;
-    case MF_NOLAG:
-        return 49;
-    default:
-        return 0;
-    }
-}
-
 /* what one call of send_changes sends to one client: the changes of what the client
    has (cpl, cmap) against what it should see, each found as before and put into its
    message */
@@ -516,29 +483,19 @@ struct Delta {
         }
     }
 
-    /* the inventory slots (a builder sees his markers and templates) */
+    /* the inventory slots */
     void inventory()
     {
         int n, in;
         for (n = 0; n < MAXINV; n++) {
-            if (cpl->item[n] != (in = ch->item[n]) || (!ch.is_building() && Item(in)->flags & IF_UPDATE)) {
+            if (cpl->item[n] != (in = ch->item[n]) || (Item(in)->flags & IF_UPDATE)) {
                 short sprite = 0, placement = 0;
 
                 if (in) {
-                    if (ch.is_building()) {
-                        if (in & 0x40000000) {
-                            sprite = marker_sprite(in & 0xfffffff);
-                        } else if (in & 0x20000000) {
-                            sprite = in & 0xfffffff;
-                        } else {
-                            sprite = ItemTemplate(in)->sprite[0];
-                        }
-                    } else {
-                        sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                        placement = Item(in)->placement;
+                    sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
+                    placement = Item(in)->placement;
 
-                        Item(in)->flags &= ~IF_UPDATE;
-                    }
+                    Item(in)->flags &= ~IF_UPDATE;
                 }
                 add_slot(merc_Slots_Kind_BACKPACK, n, sprite, placement);
 
@@ -596,12 +553,11 @@ struct Delta {
         }
     }
 
-    /* the mouse cursor: money, a marker or an item */
+    /* the mouse cursor: money or an item */
     void hand()
     {
         int in;
-        if (cpl->citem != (in = ch.hand().raw()) ||
-            (!ch.is_building() && !(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
+        if (cpl->citem != (in = ch.hand().raw()) || (!(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
             short sprite = 0, placement = 0;
             unsigned money = 0;
 
@@ -623,14 +579,10 @@ struct Delta {
                     sprite = 37;
                 }
             } else if (in) {
-                if (ch.is_building()) {
-                    sprite = 46;
-                } else {
-                    sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                    placement = Item(in)->placement;
+                sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
+                placement = Item(in)->placement;
 
-                    Item(in)->flags &= ~IF_UPDATE;
-                }
+                Item(in)->flags &= ~IF_UPDATE;
             }
             merc_Envelope e = merc_Envelope_init_zero;
 
@@ -822,10 +774,6 @@ struct Delta {
             if (cmap[n].flags != smap[n].flags) {
                 t.has_flags = any = true;
                 t.flags = smap[n].flags;
-            }
-            if (cmap[n].build_flags != smap[n].build_flags) {
-                t.has_build_flags = any = true;
-                t.build_flags = smap[n].build_flags;
             }
             if (cmap[n].injured != smap[n].injured) {
                 t.has_injured = any = true;
@@ -1024,7 +972,6 @@ static void inline empty_field(struct cmap *smap, int n)
 {
     smap[n].ba_sprite = SPR_EMPTY;
     smap[n].flags = 0;
-    smap[n].build_flags = 0;
     smap[n].injured = smap[n].tomb = smap[n].death = 0;
     smap[n].emagic = smap[n].gmagic = smap[n].cmagic = smap[n].spell = 0;
     smap[n].zone = 0;
@@ -1198,10 +1145,6 @@ void ViewArea::update(Connection &c) const
         do_all = 1;
     }
 
-    if (ch.is_building()) {
-        do_all = 1;
-    }
-
     /* what he sees of the whole window: his sight map reaches 16 tiles, the window 32, so a wider one (the same
        rings, for players only, used for nothing else) is filled when anything he sees changed */
     if (do_all || c.wide.x != ch->x || c.wide.y != ch->y) {
@@ -1290,11 +1233,6 @@ void ViewArea::update(Connection &c) const
             }
 
             smap[n].zone = Tile(m)->zone;
-            if (ch.is_building()) {
-                smap[n].build_flags = Tile(m)->flags;
-            } else {
-                smap[n].build_flags = 0;
-            }
 
             visible = c.wide.sees(x, y);
             /* what the character cannot see is not sent, except the ground outdoors (roads, grass: the world

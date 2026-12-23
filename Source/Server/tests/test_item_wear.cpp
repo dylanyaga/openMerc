@@ -117,7 +117,7 @@ TEST_CASE("using: a carried thing is switched too, its picture and its bearer's 
     }
 }
 
-TEST_CASE("using: not a thing that is not for use, that somebody stands on or comes to, nor by a builder")
+TEST_CASE("using: not a thing that is not for use, that somebody stands on or comes to")
 {
     User u;
     Item it = u.ground(IF_USEACTIVATE);
@@ -140,10 +140,6 @@ TEST_CASE("using: not a thing that is not for use, that somebody stands on or co
     t->to_ch = (unsigned)other.nr();
     CHECK_FALSE(works());
     t->to_ch = 0;
-    u.c->flags |= CF_BUILDMODE;
-    CHECK_FALSE(works());
-    CHECK(u.c->cerrno == ERR_NONE);
-    u.c->flags &= ~(unsigned long long)CF_BUILDMODE;
     CHECK(works());
 }
 
@@ -547,9 +543,6 @@ TEST_CASE("getting old: an item that ages does so in the pack, on the body and i
                 a.age(3);
                 CHECK(a.it->current_age[active] == (ages ? 3u : 0u));
                 CHECK(a.it->current_age[!active] == 0u);
-                a.c->flags |= CF_BUILDMODE;
-                a.age();
-                CHECK(a.it->current_age[active] == (ages ? 3u : 0u));
             }
         }
     }

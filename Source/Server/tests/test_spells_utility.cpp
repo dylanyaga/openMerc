@@ -1018,18 +1018,14 @@ TEST_CASE("ghost companion: an NPC's ghost stays five minutes, and he may have s
     CHECK(npc->player.companion == 0);
 }
 
-TEST_CASE(
-        "ghost companion: build mode, an unseen target, exhaustion, a target one may not attack and missing mana stop "
-        "it before it costs anything")
+TEST_CASE("ghost companion: an unseen target, exhaustion, a target one may not attack and missing mana stop "
+          "it before it costs anything")
 {
     SpellWorld w;
     define_companion();
     Summoner s(other_npc());
     Two &t = s.t;
 
-    t.c->flags |= CF_BUILDMODE;
-    CHECK(t.mage.cast(SK_GHOST).text == "Not in build mode.\n");
-    t.c->flags &= ~CF_BUILDMODE;
     {
         OutOfSight away(t.co);
         CHECK(t.mage.cast(SK_GHOST, t.co).text == "You cannot see your target.\n");

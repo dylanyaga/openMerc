@@ -134,10 +134,6 @@ class Character : public Handle<Character, CharId, struct character> {
     {
         return has(CF_CCP);
     }
-    bool is_building() const
-    {
-        return has(CF_BUILDMODE);
-    }
     bool is_invisible() const
     {
         return has(CF_INVISIBLE);
@@ -196,8 +192,7 @@ class Character : public Handle<Character, CharId, struct character> {
         return Character(rec().player.companion);
     } /* players */
 
-    /* what the mouse cursor holds: an item, money or a builder's marker
-       (core/entity/hand.h) */
+    /* what the mouse cursor holds: an item or money (core/entity/hand.h) */
     Hand hand() const;
 
     /* place */
@@ -261,10 +256,6 @@ class Character : public Handle<Character, CharId, struct character> {
     void show_time() const;
     /* #effect: the world's effects listed (was effectlist; game/commands/commands.cpp) */
     void effectlist() const;
-    /* out of build mode, if in it: the build inventory emptied, the god's own
-       items back from the holder, the holder removed (was god_build_stop;
-       game/session/build.cpp) */
-    void leave_build_mode() const;
     /* a god's slap (by: the god, or none): -5000 hp/end/mana above 10000,
        the messages and the chlog line (was the end of god_slap; game/characters/combat.cpp) */
     void slap(Character by) const;
@@ -603,7 +594,7 @@ class Character : public Handle<Character, CharId, struct character> {
     /* whatever it carries that `goes`, in the hand and the backpack (and worn, if worn), is gone, and it is told */
     void lose_items(bool (*goes)(Item), bool worn) const;
     /* the item into the first free inventory slot; false for no item, a
-       free character slot, a full inventory or a character in build mode
+       free character slot or a full inventory
        (was god_give_char) */
     bool take(Item it) const;
     /* the item out of its hand, inventory or worn slots; false if it has

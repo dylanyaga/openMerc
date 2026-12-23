@@ -462,9 +462,6 @@ typedef struct _merc_Tile {
     uint32_t ch_alpha;
     bool has_ch_tint;
     uint32_t ch_tint;
-    /* the tile's map flags (MF_*), only for a builder */
-    bool has_build_flags;
-    uint64_t build_flags;
     /* the level the tile's own light (a lamp, a spell) makes without the day, 0..15 (15 = none) */
     bool has_lamp;
     uint32_t lamp;
@@ -731,7 +728,7 @@ extern "C" {
 #define merc_TileCharacter_init_default          {0, 0, 0}
 #define merc_TileDecor_init_default              {0, 0, 0}
 #define merc_TileWho_init_default                {0, 0, 0}
-#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_default, false, 0, false, 0}
+#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_default, false, 0, false, 0}
 #define merc_Tiles_init_default                  {0, {merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default}}
 #define merc_Scroll_init_default                 {0}
 #define merc_Origin_init_default                 {0, 0}
@@ -786,7 +783,7 @@ extern "C" {
 #define merc_TileCharacter_init_zero             {0, 0, 0}
 #define merc_TileDecor_init_zero                 {0, 0, 0}
 #define merc_TileWho_init_zero                   {0, 0, 0}
-#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_zero, false, 0, false, 0}
+#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_zero, false, 0, false, 0}
 #define merc_Tiles_init_zero                     {0, {merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero}}
 #define merc_Scroll_init_zero                    {0}
 #define merc_Origin_init_zero                    {0, 0}
@@ -960,7 +957,6 @@ extern "C" {
 #define merc_Tile_it_tint_tag                    13
 #define merc_Tile_ch_alpha_tag                   14
 #define merc_Tile_ch_tint_tag                    15
-#define merc_Tile_build_flags_tag                16
 #define merc_Tile_lamp_tag                       17
 #define merc_Tile_ch_noshadow_tag                18
 #define merc_Tile_injured_tag                    19
@@ -1391,7 +1387,6 @@ X(a, STATIC,   OPTIONAL, UINT32,   it_alpha,         12) \
 X(a, STATIC,   OPTIONAL, UINT32,   it_tint,          13) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_alpha,         14) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_tint,          15) \
-X(a, STATIC,   OPTIONAL, UINT64,   build_flags,      16) \
 X(a, STATIC,   OPTIONAL, UINT32,   lamp,             17) \
 X(a, STATIC,   OPTIONAL, BOOL,     ch_noshadow,      18) \
 X(a, STATIC,   OPTIONAL, UINT32,   injured,          19) \
@@ -1659,7 +1654,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_CharName_size                       48
 #define merc_Describe_size                       34
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       2740
+#define merc_Envelope_size                       2596
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hand_size                           18
@@ -1697,8 +1692,8 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_TileCharacter_size                  18
 #define merc_TileDecor_size                      18
 #define merc_TileWho_size                        18
-#define merc_Tile_size                           225
-#define merc_Tiles_size                          2736
+#define merc_Tile_size                           213
+#define merc_Tiles_size                          2592
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239

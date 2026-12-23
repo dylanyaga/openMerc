@@ -115,10 +115,6 @@ int Character::check_sanity() const
         }
     }
 
-    if (cn.is_building()) {
-        return 1;
-    }
-
     for (auto [slot, it] : cn.inventory()) {
         if (it->carried != cn.nr() || it->used != USE_ACTIVE) {
             xlog("Reset item %d (%s,%d) from char %d (%s)", it.nr(), it->name, it->used, cn.nr(), cn->name);

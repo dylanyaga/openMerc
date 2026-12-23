@@ -72,13 +72,11 @@ TEST_CASE("#weather: lists each zone with what lies over it, and gives a zone we
     CHECK(has(god.say("weather 3 fog 101"), "a strength outside 0..100."));
 }
 
-TEST_CASE("#diffi, #pktcl, #pktcnt and #init: a god's debugging commands")
+TEST_CASE("#pktcl, #pktcnt and #init: a god's debugging commands")
 {
     BlankWorld w;
     Speaker god({.name = "Zeus", .flags = CF_GOD});
 
-    CHECK(god.say("diffi 30").empty());
-    CHECK(game().builder.level() == 30);
     game().command_stats.count(merc_Envelope_move_tag);
     game().packet_stats.count(200, 5000);
     CHECK(has(logged([&] { god.say("pktcl"); }), "cl type "));

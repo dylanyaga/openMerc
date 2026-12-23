@@ -34,7 +34,7 @@ TEST_CASE("the flag tables come from Common/flags.h: names, unique bits, a colou
         seen |= 1ull << f.bit;
     }
     CHECK(item_flag_table().size() == 40);
-    CHECK(char_flag_table().size() == 47);
+    CHECK(char_flag_table().size() == 46);
     const uint64_t extra = 1ull << 50;
 
     CHECK(unnamed_flags(item_flag_table(), 1ull << 3 | extra) == extra);

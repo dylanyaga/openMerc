@@ -99,8 +99,6 @@ struct look {
     unsigned int pl_price;
 };
 
-#define CITEM_BUILDING 46 /* the hand of a god in build mode "holds" this */
-
 #define HL_BUTTONBOX 1
 #define HL_STATBOX   2
 #define HL_BACKPACK  3

@@ -251,16 +251,6 @@ TEST_CASE("draw list: wounds, death and a tomb lie over the character, a death w
     CHECK(at_tile(x, y) == "300:4 240:4");
 }
 
-TEST_CASE("draw list: a god who builds sees what each tile is")
-{
-    cmap *t = fresh_map();
-
-    t[5 + 7 * MAPX].build_flags = MF_MOVEBLOCK | MF_TAVERN;
-    CHECK(at_tile(5, 7) == "55 61");
-    t[5 + 7 * MAPX].build_flags = 0x80000000u;
-    CHECK(at_tile(5, 7) == "72");
-}
-
 TEST_CASE("draw list: the tile's floor, thing or character under the mouse is lit, and what is seen in the dark tinted")
 {
     cmap *t = fresh_map();

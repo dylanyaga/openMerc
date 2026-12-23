@@ -172,7 +172,7 @@ static int trash_can_use(Character c, Item it)
     int in2, val;
     /* if no character, do nothing */
 
-    if (!c.hand().holds_money() && !c.hand().item()) { /* nothing, or a builder's marker */
+    if (c.hand().empty()) {
         c.log(1, "You feel that you could dispose of unwanted items in this digusting garbage can.\n");
         return 0;
     }

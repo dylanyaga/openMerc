@@ -205,7 +205,6 @@ extern const ChatCommand unique_command;
 
 /* god_debug.cpp */
 extern const ChatCommand closenemey_command;
-extern const ChatCommand diffi_command;
 extern const ChatCommand effect_command;
 extern const ChatCommand init_command;
 extern const ChatCommand pktcl_command;
@@ -225,7 +224,6 @@ extern const ChatCommand lookinv_command;
 extern const ChatCommand steal_command;
 
 /* creator.cpp */
-extern const ChatCommand build_command;
 extern const ChatCommand light_command;
 
 /* poh_leader.cpp */

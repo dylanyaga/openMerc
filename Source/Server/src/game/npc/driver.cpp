@@ -324,11 +324,6 @@ int Character::count_uniques() const
     Character cn = *this;
     int n, in, cnt = 0;
 
-    if (cn.is_building()) {
-        cn.log(0, "Not in build mode.\n");
-        return 0;
-    }
-
     if ((in = cn.hand().item().nr()) && is_unique(in)) {
         cnt++;
     }

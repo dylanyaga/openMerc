@@ -55,8 +55,7 @@ struct Brush {
     int sprite = 0;          /* the value for Floor, Fsprite and Decor (0 on the last two removes it) */
     int right = 0, down = 0; /* Decor: how far its picture is moved from the tile's own place, in pixels */
     int zone = 0;
-    bool variants =
-            true; /* a ground sprite that has variants (grass, street...) puts down one of them, as build mode does */
+    bool variants = true; /* a ground sprite that has variants (grass, street...) puts down one of them */
 
     /* the floor, the fsprite and the decoration layer each remember their own sprite choice, so changing the layer never
        paints another layer's sprite number */
@@ -210,7 +209,7 @@ class Editor {
     /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y); `own`: a record whose
        name, texts and slots it has of its own (empty: as its kind) */
     int add_item(int tmpl, int x, int y, std::string &err, const TomlTable &own = {});
-    /* the difficulty level new pentagrams get (build mode's level) */
+    /* the difficulty level new pentagrams get (as many of the game have) */
     int pentagram_level = 21;
     /* the generator for ground variants (a test sets the seed) */
     void seed(unsigned s)

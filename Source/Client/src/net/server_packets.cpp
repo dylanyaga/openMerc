@@ -108,7 +108,6 @@ void apply_tile(cmap &m, const merc_Tile &t)
 
     set_if(t.has_ba_sprite, m.ba_sprite, t.ba_sprite);
     set_if(t.has_flags, m.flags, t.flags);
-    set_if(t.has_build_flags, m.build_flags, t.build_flags);
     set_if(t.has_injured, m.injured, std::min<uint32_t>(t.injured, 4));
     set_if(t.has_tomb, m.tomb, t.tomb & 31);
     set_if(t.has_death, m.death, t.death & 31);

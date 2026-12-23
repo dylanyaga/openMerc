@@ -269,7 +269,6 @@ void Map::place(Character c) // set character to map and remove target character
         }
 
         if (t.has(MF_TAVERN) && c.is_player()) {
-            c.leave_build_mode();
             c->tavern_x = c->x;
             c->tavern_y = c->y;
             chlog(c.nr(), "Entered tavern");

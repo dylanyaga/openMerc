@@ -81,18 +81,6 @@ static void do_turn(Connection &c, int arg_x, int arg_y)
     cn = c.usnr;
     Character ch(cn);
 
-    if (ch.is_building() && x < MAPX && y < MAPY) { // the tile's values, if it is on the map
-        ch.log(3, "x=%d, y=%d, m=%d,light=%d, indoors=%lld, dlight=%d.\n", x, y, XY2M(x, y), Tile::at(x, y)->light,
-               Tile::at(x, y)->flags & MF_INDOORS, Tile::at(x, y)->dlight);
-
-        ch.log(3, "ch=%d, to_ch=%d, it=%d.\n", Tile::at(x, y)->ch, Tile::at(x, y)->to_ch, Tile::at(x, y)->it);
-        ch.log(3, "flags=%04X %04X\n", (unsigned int)(Tile::at(x, y)->flags >> 32),
-               (unsigned int)(Tile::at(x, y)->flags & 0xFFFF));
-
-        ch.log(3, "sprite=%d, fsprite=%d, decor=%d\n", Tile::at(x, y)->sprite, Tile::at(x, y)->fsprite,
-               Tile::at(x, y)->decor);
-    }
-
     ch->attack_cn = 0;
     ch->goto_x = 0;
     ch->misc_action = DR_TURN;
@@ -138,23 +126,14 @@ static void do_inv(Connection &c, int what, int n, int arg_co)
             ch.hand().clear();
             return;
         } else {
-            if (!ch.is_building()) {
-                ch->item[n] = ch.hand().item().nr();
-            } else {
-                ch->misc_action = DR_SINGLEBUILD;
-                ch.log(3, "Single mode\n");
-            }
+            ch->item[n] = ch.hand().item().nr();
         }
-        if (ch.is_building()) {
-            ch.hand().hold_marker(tmp);
-        } else {
-            ch.hand().hold(Item(tmp));
-        }
+        ch.hand().hold(Item(tmp));
         return;
     }
     if (what == 1) // big inventory
     {
-        if (ch->stunned || ch.is_building()) { // build mode: the hand holds no item
+        if (ch->stunned) {
             return;
         }
 
@@ -182,7 +161,7 @@ static void do_inv(Connection &c, int what, int n, int arg_co)
         return;
     }
     if (what == 5) {
-        if (n < 0 || n >= MAXWORN || ch.is_building()) {
+        if (n < 0 || n >= MAXWORN) {
             return; // sanity check
         }
         ch->use_nr = n;
@@ -190,7 +169,7 @@ static void do_inv(Connection &c, int what, int n, int arg_co)
         return;
     }
     if (what == 6) {
-        if (n < 0 || n >= MAXINV || ch.is_building()) {
+        if (n < 0 || n >= MAXINV) {
             return; // sanity check
         }
         ch->use_nr = n + MAXWORN;
@@ -198,7 +177,7 @@ static void do_inv(Connection &c, int what, int n, int arg_co)
         return;
     }
     if (what == 7) {
-        if (n < 0 || n >= MAXWORN || ch.is_building()) {
+        if (n < 0 || n >= MAXWORN) {
             return; // sanity check
         }
         if ((in = ch->worn[n]) != 0) {
@@ -207,7 +186,7 @@ static void do_inv(Connection &c, int what, int n, int arg_co)
         return;
     }
     if (what == 8) {
-        if (n < 0 || n >= MAXINV || ch.is_building()) {
+        if (n < 0 || n >= MAXINV) {
             return; // sanity check
         }
         if ((in = ch->item[n]) != 0) {
@@ -227,12 +206,6 @@ static void do_inv_look(Connection &c, int n)
 
     if (n < 0 || n >= MAXINV) {
         return; // sanity check
-    }
-    if (ch.is_building()) {
-        ch.hand().hold_marker(ch->item[n]);
-        ch.log(3, "Area mode\n");
-        ch->misc_action = DR_AREABUILD1;
-        return;
     }
     if ((in = ch->item[n]) != 0) {
         ch.look_at(Item(in));
@@ -261,7 +234,7 @@ static void do_mode(Connection &c, int arg_mode) // speed change, done at once
 
 static void do_drop(Connection &c, int arg_x, int arg_y)
 {
-    int x, y, xs, ys, xe, ye;
+    int x, y;
     int cn;
 
     x = arg_x;
@@ -269,48 +242,6 @@ static void do_drop(Connection &c, int arg_x, int arg_y)
 
     cn = c.usnr;
     Character ch(cn);
-
-    if (ch.is_building()) {
-        if (ch->misc_action == DR_AREABUILD2) {
-            ch.log(3, "Areaend: %d,%d\n", x, y);
-            xs = x;
-            ys = y;
-            xe = ch->misc_target1;
-            ye = ch->misc_target2;
-            if (xs > xe) {
-                x = xe;
-                xe = xs;
-                xs = x;
-            }
-            if (ys > ye) {
-                y = ye;
-                ye = ys;
-                ys = y;
-            }
-            /* the corners come from the client: only the part on the map
-               (the loop below refused off-map tiles one by one, up to
-               65536 x 65536 of them in a single tick) */
-            xs = max(xs, 0), ys = max(ys, 0);
-            xe = min(xe, MAPX - 1), ye = min(ye, MAPY - 1);
-            ch.log(3, "Area: %d,%d - %d,%d\n", xs, ys, xe, ye);
-
-            for (x = xs; x <= xe; x++) {
-                for (y = ys; y <= ye; y++) {
-                    game().builder.drop(x, y, ch.hand().marker());
-                }
-            }
-
-            ch->misc_action = DR_AREABUILD1;
-        } else if (ch->misc_action == DR_AREABUILD1) {
-            ch->misc_action = DR_AREABUILD2;
-            ch->misc_target1 = x;
-            ch->misc_target2 = y;
-            ch.log(3, "Areastart: %d,%d\n", x, y);
-        } else if (ch->misc_action == DR_SINGLEBUILD) {
-            game().builder.drop(x, y, ch.hand().marker());
-        }
-        return;
-    }
 
     ch->attack_cn = 0;
     ch->goto_x = 0;
@@ -352,11 +283,6 @@ static void do_pickup(Connection &c, int arg_x, int arg_y)
 
     cn = c.usnr;
     Character ch(cn);
-
-    if (ch.is_building()) {
-        game().builder.remove(x, y);
-        return;
-    }
 
     ch->attack_cn = 0;
     ch->goto_x = 0;
@@ -432,10 +358,6 @@ static void do_shop(Connection &c, int arg_co, int n)
     cn = c.usnr;
     Character ch(cn);
 
-    if (ch.is_building()) { // the hand holds a build marker or template, not an item
-        return;
-    }
-
     if (co & 0x8000) {
         Depot(Character(co & 0x7fff)).use(ch, n);
         storage().transfer(cn, co & 0x7fff);
@@ -504,9 +426,6 @@ static void do_describe(Connection &c, const merc_Describe &d)
         c.describe_count = 0;
     }
     if (++c.describe_count > describe_per_second) {
-        return;
-    }
-    if (ch.is_building()) { // the hand holds a marker; there is no item to tell about
         return;
     }
     send_item_info(c.nr(), d.request, describe_item(ch, describe_target(ch, d)));

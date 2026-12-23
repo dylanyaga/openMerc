@@ -12,9 +12,9 @@
  **************************************************************************/
 
 /*
- * The # commands that make and move creatures (game/god/god_creatures.cpp,
- * god_build.cpp): #mirror, #thrall, #summon by name, #gargoyle, #grolm,
- * #recall, #temple, #build and #light, said on a blank world.
+ * The # commands that make and move creatures (game/god/god_creatures.cpp):
+ * #mirror, #thrall, #summon by name, #gargoyle, #grolm, #recall, #temple and
+ * #light, said on a blank world.
  */
 #include "testutil.h"
 
@@ -174,23 +174,4 @@ TEST_CASE("#light: a creator has every light of the map recomputed from the lamp
     CHECK(c.say("light").empty());
     CHECK(Tile::at(ARENA_X + 20, ARENA_Y)->light >= 100);
     CHECK(Tile::at(ARENA_X - 20, ARENA_Y)->light == 0);
-}
-
-TEST_CASE("#build: a creator starts build mode with the pack kept by a holder, and #build 0 ends it")
-{
-    BlankWorld w;
-    Speaker c({.name = "Cleo", .flags = CF_GOD | CF_CREATOR});
-
-    define_char_template(1, {.name = "holder"});
-    Item mine = carry_item(c.c, Carried::pack, 0, {.name = "gem"});
-
-    c.say("build 0");
-    CHECK(c.c.has(CF_BUILDMODE));
-    CHECK(c.c->player.companion != 0);
-    Character holder(c.c->player.companion);
-
-    CHECK(std::string(holder->name) == "Cleo's holder");
-    CHECK(holder->item[0] == (unsigned)mine.nr());
-    c.say("build 0");
-    CHECK_FALSE(c.c.has(CF_BUILDMODE));
 }

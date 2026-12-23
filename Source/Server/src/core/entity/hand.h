@@ -20,9 +20,8 @@
 #include "core/entity/character.h"
 #include "core/entity/item.h"
 
-/* The record's citem holds one of three things: an item number, money
-   (bit 31 set, the amount in silver below it) or, in build mode, a builder's
-   marker (a map flag, a floor sprite or a template, build.cpp). Nothing is 0.
+/* The record's citem holds one of two things: an item number or money (bit 31
+   set, the amount in silver below it). Nothing is 0.
    Only this class reads or writes it (tests/bans.toml); everyone
    else asks for the one they mean and gets none for the others. */
 class Hand {
@@ -35,12 +34,11 @@ class Hand {
     {
         return !c_->citem;
     }
-    /* the item held; none for money, a builder's marker (often a template
-       number that is also some item's) or nothing */
+    /* the item held; none for money or nothing */
     Item item() const
     {
         unsigned int in = c_->citem;
-        return (in & money_bit) || c_.is_building() ? Item() : Item((int)in);
+        return in & money_bit ? Item() : Item((int)in);
     }
     /* the money held, in silver; 0 for an item or nothing */
     int money() const
@@ -51,11 +49,6 @@ class Hand {
     bool holds_money() const
     {
         return c_->citem & money_bit;
-    }
-    /* a builder's marker (build mode only) */
-    int marker() const
-    {
-        return (int)c_->citem;
     }
     /* it is the item held */
     bool holds(Item it) const
@@ -72,10 +65,6 @@ class Hand {
     void hold_money(int amount) const
     {
         c_->citem = amount > 0 ? money_bit | (unsigned int)amount : 0;
-    }
-    void hold_marker(int marker) const
-    {
-        c_->citem = (unsigned int)marker;
     }
     void clear() const
     {

@@ -623,7 +623,7 @@ TEST_CASE("transferring characters: to the tile or beside it, else three tiles a
     CHECK(world.map[ox + oy * MAPX].ch == (unsigned)c.nr());
 }
 
-TEST_CASE("giving items to characters: into the first free slot, not to the dead, builders or a full inventory")
+TEST_CASE("giving items to characters: into the first free slot, not to the dead or into a full inventory")
 {
     BlankWorld w;
     Character c = make_player({.name = "P"});
@@ -645,10 +645,7 @@ TEST_CASE("giving items to characters: into the first free slot, not to the dead
     REQUIRE(c.take(d));
     CHECK(c->item[0] == (unsigned)d.nr()); /* the first free slot, not the next */
 
-    c->flags |= CF_BUILDMODE;
     Item e = make_item({.name = "e", .x = ARENA_X + 8, .y = ARENA_Y});
-    CHECK_FALSE(c.take(e)); /* a builder's inventory holds markers */
-    c->flags &= ~CF_BUILDMODE;
     for (int n = 0; n < MAXINV; n++) {
         c->item[n] = 5;
     }

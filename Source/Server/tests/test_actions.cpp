@@ -866,7 +866,7 @@ TEST_CASE("dropping: onto a trap or a fire he steps on it instead and keeps what
     CHECK(on_tile(Doer::fx, Doer::fy) == (unsigned)fire.nr());
 }
 
-TEST_CASE("dropping: a lag scroll may not be dropped, nor a builder's marker")
+TEST_CASE("dropping: a lag scroll may not be dropped")
 {
     Doer t;
     Item scroll = carry_item(t.c, Carried::hand);
@@ -875,13 +875,6 @@ TEST_CASE("dropping: a lag scroll may not be dropped, nor a builder's marker")
     CHECK(t.does(ACT_DROP) == "You are not allowed to do that!\n");
     CHECK(t.c->cerrno == ERR_FAILED);
     CHECK(t.c.hand().holds(scroll));
-    CHECK(on_tile(Doer::fx, Doer::fy) == 0);
-
-    t.c->flags |= CF_BUILDMODE;
-    t.c.hand().hold_marker(scroll.nr());
-    CHECK(t.does(ACT_DROP).empty());
-    CHECK(t.c->cerrno == ERR_FAILED);
-    CHECK(t.c.hand().marker() == scroll.nr());
     CHECK(on_tile(Doer::fx, Doer::fy) == 0);
 }
 
@@ -957,21 +950,16 @@ TEST_CASE("giving: to whoever is on the tile in front, or coming to it")
     }
 }
 
-TEST_CASE("giving: facing askew it is logged as a mistake, and a builder's marker is not given")
+TEST_CASE("giving: facing askew it is logged as a mistake")
 {
     Doer t;
     make_npc({.name = "Bob", .x = Doer::fx, .y = Doer::fy});
-    Item it = carry_item(t.c, Carried::hand);
+    carry_item(t.c, Carried::hand);
 
     t.c->dir = DX_LEFTDOWN;
     CHECK(has(logged([&] { t.does(ACT_GIVE); }), "Unknown dir 6"));
     CHECK(t.c->cerrno == ERR_FAILED);
     t.c->dir = DX_RIGHT;
-    t.c->flags |= CF_BUILDMODE;
-    t.does(ACT_GIVE);
-    CHECK(t.c->cerrno == ERR_FAILED);
-    CHECK(t.c.hand().marker() == it.nr());
-    t.c->flags &= ~(unsigned long long)CF_BUILDMODE;
     t.does(ACT_GIVE);
     CHECK(t.c.hand().empty());
 }
@@ -1278,17 +1266,12 @@ TEST_CASE("orders: he turns until he faces the spot; his own tile is no way to t
     CHECK(t.c->status == 0);
 }
 
-TEST_CASE("orders: what a builder's clicks mean is no order; a code that is none is logged and forgotten")
+TEST_CASE("orders: a code that is none is logged and forgotten")
 {
     Doer t;
 
-    for (int order : {DR_SINGLEBUILD, DR_AREABUILD1, DR_AREABUILD2}) {
-        INFO("order ", order);
-        CHECK(thinks(t.c, order, 0, 0) == Outcome{order, 0});
-        CHECK(t.c->status == 0);
-    }
     Outcome left{};
-    CHECK(has(logged([&] { left = thinks(t.c, DR_AREABUILD2 + 1, 0, 0); }), "unknown misc_action 11"));
+    CHECK(has(logged([&] { left = thinks(t.c, DR_TURN + 1, 0, 0); }), "unknown misc_action 8"));
     CHECK(left.order == DR_IDLE);
 }
 

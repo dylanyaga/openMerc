@@ -84,17 +84,6 @@ void Item::describe_to(Character cn) const
                 cn.log(Item(in)->damage_state == 4 ? 0 : 1, "%s\n", state);
             }
         }
-        if (cn.is_building()) {
-            cn.log(1, "Temp: %d, Sprite: %d,%d.\n", Item(in)->temp, Item(in)->sprite[0], Item(in)->sprite[1]);
-            cn.log(1, "In-Active Age %d of %d.\n", Item(in)->current_age[0], Item(in)->max_age[0]);
-            cn.log(1, "Active Age %d of %d.\n", Item(in)->current_age[1], Item(in)->max_age[1]);
-            cn.log(1, "Damage %d of %d.\n", Item(in)->current_damage, Item(in)->max_damage);
-            cn.log(1, "Active %d of %d.\n", Item(in)->active, Item(in)->duration);
-            cn.log(1, "Driver=%d [%d,%d,%d,%d,%d,%d,%d,%d,%d,%d].\n", Item(in)->driver, Item(in)->data[0],
-                   Item(in)->data[1], Item(in)->data[2], Item(in)->data[3], Item(in)->data[4], Item(in)->data[5],
-                   Item(in)->data[6], Item(in)->data[7], Item(in)->data[8], Item(in)->data[9]);
-        }
-
         if (cn.is_god()) {
             cn.log(2, "ID=%d, Temp=%d, Value: %dG %dS.\n", in, Item(in)->temp, Item(in)->value / 100,
                    Item(in)->value % 100);

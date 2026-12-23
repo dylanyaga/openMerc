@@ -384,11 +384,6 @@ void GhostSpell::use(Character c) const
 {
     int n, base = 0, tmp, pts = 0, z, m, idx;
 
-    if (Character(c.nr()).is_building()) {
-        c.log(0, "Not in build mode.\n");
-        return;
-    }
-
     if (c.is_player() && c->player.companion) {
         Character old = c.companion();
         if (old.sane() && old->npc_state.master == c.nr() && !old.is_body() && old->used != USE_EMPTY) {

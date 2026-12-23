@@ -437,18 +437,6 @@ void Gatherer::object(int x, int y)
     }
 
     // effects
-    static const struct {
-        unsigned flag;
-        int sprite;
-    } marks[] = {{MF_MOVEBLOCK, 55}, {MF_SIGHTBLOCK, 84}, {MF_INDOORS, 56}, {MF_UWATER, 75},    {MF_NOMONST, 59},
-                 {MF_BANK, 60},      {MF_TAVERN, 61},     {MF_NOMAGIC, 62}, {MF_DEATHTRAP, 73}, {MF_NOLAG, 57},
-                 {MF_ARENA, 76},     {MF_NOEXPIRE, 82},   {0x80000000u, 72}};
-    for (const auto &mark : marks) {
-        if (t.build_flags & mark.flag) {
-            sprite(mark.sprite, 0, x, y, xo, yo);
-        }
-    }
-
     if (t.injured) {
         csprite(1078 + t.injured, 0, x, y, cxo, cyo);
     }

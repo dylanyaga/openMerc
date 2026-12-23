@@ -611,14 +611,14 @@ TEST_CASE("repair: a failure damages the item a step further, two if the roll mi
     CHECK(mage.c.hand().empty());
 }
 
-TEST_CASE("repair: nothing in the hand, money or a build marker, a whole item, one too hard or beyond repair")
+TEST_CASE("repair: nothing in the hand, money, a whole item, one too hard or beyond repair")
 {
     SpellWorld w;
     Mage mage;
 
     set_skill(mage.c, SK_REPAIR, 100);
-    /* the hand holds 0x80000000 | amount for money, and 0x40000000 / 0x20000000 markers in build mode */
-    for (unsigned hand : {0u, 0x80000000u | 500, 0x80000000u, 0x40000000u | 1, 0x20000000u | 16430}) {
+    /* the hand holds 0x80000000 | amount for money */
+    for (unsigned hand : {0u, 0x80000000u | 500, 0x80000000u}) {
         INFO("hand ", hand);
         mage.c->citem = hand;
         CHECK(mage.cast(SK_REPAIR).text == "Repair. Repair what?\n");

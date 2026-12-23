@@ -737,8 +737,6 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     b.light = 9;
     b.has_lamp = true;
     b.lamp = 4;
-    b.has_build_flags = true;
-    b.build_flags = 0x1234567890ull;
     b.has_injured = b.has_tomb = b.has_death = b.has_spell = true;
     b.spell = 273; /* the low 8 bits */
     b.injured = 9; /* past the 4 levels */
@@ -749,7 +747,6 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     struct cmap *m = client().world.map.data();
     CHECK(m[5].ba_sprite == 1234);
     CHECK(m[5].flags == 0x80000001u);
-    CHECK(m[5].build_flags == 0);
     CHECK(m[5].ch_sprite == 777);
     CHECK(m[5].ch_status == 3);
     CHECK(m[5].ch_stat_off == 0);
@@ -758,7 +755,6 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[5].ch_speed == 0);
     CHECK(m[6].light == 9);
     CHECK(m[6].lamp == 4);
-    CHECK(m[6].build_flags == 0x1234567890ull);
     CHECK(m[6].injured == 4);
     CHECK(m[6].tomb == 1);
     CHECK(m[6].death == 31);

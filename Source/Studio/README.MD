@@ -241,7 +241,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | Fill | the connected tiles that hold what the clicked one holds (refused above 250,000 tiles) |
 | Flags | sets or clears one flag bit on the tiles; that flag is tinted on the map while you paint |
 | foreground 0 | removes the foreground |
-| Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (the rule of the game's build mode, `Common/ground.h`); untick it for the exact sprite |
+| Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (`src/world/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, recipes; a chunk that became empty loses its file) |
 
@@ -305,7 +305,7 @@ writes its template file.
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). As in the game's build mode, a template nobody can take, look at or use (a wall, a tree, a table) is not an item: it becomes the tile's foreground and sets the tile's blocking flags; a new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The template list can be cut by group (fixtures, objects) and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). Walls, trees and tables are not items: they are painted in Terrain ("Ready-made objects") and belong to the Art library, which says what each blocks. A new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The template list can be cut by group and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 A new picture becomes a sprite in the item form: "sprite 0..." (or the sprite button) opens the chooser, which starts with
 "Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
 34768 to 65535 are kept for sprites made later) and press "Import and use

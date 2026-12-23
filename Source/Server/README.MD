@@ -146,7 +146,7 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`char_layout.h`, `effects.h`, `numbers.h`; the item drivers are in `../Common/itemdrivers.h`), `entity.h`, `server.h`, helpers (`helper.*`) |
 | `src/game/` | the game rules, in the folders below (no loose files) |
 | `src/game/world/` | the map and what happens on it: tiles, areas, placement, what is seen, paths, populating, the tick loop (`tick.cpp`) |
-| `src/game/session/` | a player's connection: login, what the client is shown (view sync), messages, bans, name filter, build mode |
+| `src/game/session/` | a player's connection: login, what the client is shown (view sync), messages, bans, name filter |
 | `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), NPC chat (conversation.cpp), Lab 9 |
 | `src/game/items/` | items: what each kind of item does (`kinds/`: the driver table and the kinds, in files by theme) and the other item functions by area |
 | `src/game/skills/` | skills and spells |

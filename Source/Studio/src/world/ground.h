@@ -11,15 +11,14 @@
 
  **************************************************************************/
 
-/* Some ground sprites stand for a whole family: painting one in build mode puts down one of its variants, so a
-   field is not a printed pattern. The rule is the server's build mode (Builder::drop) and Studio's floor brush. */
+/* Some ground sprites stand for a whole family: painting one puts down one of its variants, so a
+   field is not a printed pattern. The rule is Studio's floor brush. */
 #pragma once
 
 #include <vector>
 
 /* The sprite that painting `base` at tile (x, y) puts down. `random(n)` gives a number 0..n-1 and is called once for
-   a family that is picked at random and not at all for any other sprite (the server's generator must give the same
-   numbers in the same order as before). */
+   a family that is picked at random and not at all for any other sprite. */
 template <typename Random> int ground_variant(int base, int x, int y, Random random)
 {
     switch (base) {

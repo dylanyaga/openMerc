@@ -14,7 +14,7 @@
 #include "app/colours.h"
 #include "app/panels.h"
 #include "app/scenery_panel.h"
-#include "Common/ground.h"
+#include "world/ground.h"
 
 #include <algorithm>
 #include <cctype>
@@ -397,8 +397,8 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         ImGui::Checkbox("Variants", &b.variants);
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            ImGui::SetTooltip("Grass, street, parquet, stone, jungle... put down one of their look-alikes,\nas the "
-                              "game's build mode does. Only the first sprite of such a family does this (marked V in "
+            ImGui::SetTooltip("Grass, street, parquet, stone, jungle... put down one of their look-alikes.\n"
+                              "Only the first sprite of such a family does this (marked V in "
                               "the palette).");
         }
         if (!family) {

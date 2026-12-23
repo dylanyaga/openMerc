@@ -339,10 +339,6 @@ TEST_CASE("Hand: an item, money or nothing under the cursor, each only as itself
     c.hand().hold_money(0); /* no money is nothing */
     CHECK(c.hand().empty());
 
-    c.hand().hold_marker(0x40000000 | 8);
-    CHECK(c.hand().marker() == (0x40000000 | 8));
-    CHECK_FALSE(c.hand().holds_money());
-
     c.hand().hold_money(77);
     c.hand().move_to(d.hand());
     CHECK(c.hand().empty());

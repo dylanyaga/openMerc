@@ -206,19 +206,6 @@ TEST_CASE("giving: to a taker with a full backpack and a full hand fails, the gi
     CHECK_FALSE(has(all_told(t.la), "You give"));
 }
 
-TEST_CASE("giving: a builder's hand takes no items, so what is given goes nowhere")
-{
-    BlankWorld w;
-    Two t;
-    Item it = carry_item(t.a, Carried::hand);
-
-    t.b->flags |= CF_BUILDMODE;
-    t.a->misc_action = DR_GIVE;
-    t.a.give_held_to(t.b);
-    CHECK(t.a.hand().holds(it));
-    CHECK(t.a->misc_action == DR_IDLE);
-}
-
 TEST_CASE("giving: an item the gods would take away from a player is given with a warning")
 {
     BlankWorld w;
@@ -513,8 +500,7 @@ TEST_CASE("wearing: a description with no room for the engraving is left as it i
     }
 }
 
-TEST_CASE(
-        "sorting: items before empty slots, then by the letters given, by value and by template, and not in build mode")
+TEST_CASE("sorting: items before empty slots, then by the letters given, by value and by template")
 {
     BlankWorld w;
     Character c = make_player({.name = "Sorter"});
@@ -600,12 +586,6 @@ TEST_CASE(
     CHECK(order()[0] == strong_armor);
     c.sort_inventory("xyz"); /* letters nobody knows leave the fallback */
     CHECK(order()[0] == strong_armor);
-
-    /* not in build mode: nothing moves, and he is told */
-    c->flags |= CF_BUILDMODE;
-    c.sort_inventory("w");
-    CHECK(order()[0] == strong_armor);
-    CHECK(has(all_told(ear), "Not in build-mode, dude."));
 }
 
 namespace {
@@ -1490,7 +1470,7 @@ TEST_CASE("looking at an item: its condition is told when it can age or break, i
     CHECK(told(ear).size() == 1); /* the description alone */
 }
 
-TEST_CASE("looking at an item: a builder sees its numbers, a god its identity and age, others neither")
+TEST_CASE("looking at an item: a god sees its identity and age, others do not")
 {
     BlankWorld w;
     Character c = make_player({.name = "Viewer"});
@@ -1501,27 +1481,15 @@ TEST_CASE("looking at an item: a builder sees its numbers, a god its identity an
     c.look_at(it);
     std::string said = all_told(ear);
 
-    CHECK_FALSE(has(said, "Temp:"));
     CHECK_FALSE(has(said, "ID="));
 
-    c->flags |= CF_BUILDMODE;
-    c.look_at(it);
-    said = all_told(ear);
-    CHECK(has(said, "Temp: "));
-    CHECK(has(said, "In-Active Age "));
-    CHECK(has(said, "Active Age "));
-    CHECK(has(said, "Damage "));
-    CHECK(has(said, "Driver="));
-    CHECK_FALSE(has(said, "ID="));
-
-    c->flags = (c->flags & ~(unsigned long long)CF_BUILDMODE) | CF_GOD;
+    c->flags |= CF_GOD;
     c.look_at(it);
     said = all_told(ear);
     CHECK(has(said, ("ID=" + std::to_string(it.nr())).c_str()));
     CHECK(has(said, "Value: 12G 34S."));
     CHECK(has(said, "max_age="));
     CHECK(has(said, "max_damage="));
-    CHECK_FALSE(has(said, "Temp: "));
 }
 
 TEST_CASE("looking at an item while holding another: the weapon and the armor are compared, better, worse or alike")

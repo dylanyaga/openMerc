@@ -275,12 +275,11 @@ message TileCharacter { uint32 sprite = 1; uint32 status = 2; uint32 status2 = 3
 message TileDecor { uint32 sprite = 1; sint32 x = 2; sint32 y = 3; }
 message TileWho { uint32 cn = 1; uint32 id = 2; uint32 speed = 3; }
 message Tile {
+    reserved 16;
     uint32 index = 1;
     optional uint32 ba_sprite = 2;
     // plain bits (Common/tile_flags.h)
     optional uint32 flags = 3;
-    // the tile's map flags (MF_*), only for a builder
-    optional uint64 build_flags = 16;
     // the item on the tile, drawn over the foreground and the decoration
     optional uint32 it_sprite = 5;
     optional uint32 it_status = 6;

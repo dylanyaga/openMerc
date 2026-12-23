@@ -64,8 +64,5 @@ inline constexpr int DR_USE = 4;
 inline constexpr int DR_BOW = 5;
 inline constexpr int DR_WAVE = 6;
 inline constexpr int DR_TURN = 7;
-inline constexpr int DR_SINGLEBUILD = 8;
-inline constexpr int DR_AREABUILD1 = 9;
-inline constexpr int DR_AREABUILD2 = 10;
 
 #endif

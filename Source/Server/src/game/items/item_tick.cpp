@@ -226,10 +226,6 @@ void ItemTicker::age_carried(Character c)
     int &clock4 = carried_clock; /* for items that age more slowly in a backpack */
     bool worn_down = false;
 
-    if (c.is_building()) {
-        return;
-    }
-
     clock4++;
     /* true: it is gone (the caller empties the slot) */
     const auto age = [&](Item it, bool in_use) {

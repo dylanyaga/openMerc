@@ -18,7 +18,7 @@
  * Once: the test world is loaded (fuzz_world.h), a player stands on the map,
  * logged in on a socketpair connection, and every record array is saved.
  * Per input: the arrays are put back; the first byte picks what he is (a
- * plain player, a god, a builder, staff, shut up, dead); the rest is cut
+ * plain player, a god, staff, shut up, dead); the rest is cut
  * into pieces (a length byte and an encoded Envelope), each run by the command
  * parser as the tick does,
  * followed by his own part of a tick twice (act, recompute, regenerate);
@@ -94,11 +94,11 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     Character me(player);
 
     static const unsigned long long kinds[] = {
-            0, CF_GOD | CF_IMMORTAL, CF_BUILDMODE | CF_GOD, CF_STAFF | CF_IMP, CF_SHUTUP, 0,
+            0, CF_GOD | CF_IMMORTAL, CF_STAFF | CF_IMP, CF_SHUTUP, 0,
     };
-    int kind = (data[0] & 0x7f) % 6;
+    int kind = (data[0] & 0x7f) % 5;
     me->flags |= kinds[kind];
-    if (kind == 5) {
+    if (kind == 4) {
         me->a_hp = 0; /* about to die */
     }
     data++;

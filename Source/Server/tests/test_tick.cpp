@@ -228,11 +228,6 @@ TEST_CASE("the checks: a slot forgets an item that is not its owner's or not in 
             }
         }
     }
-
-    c->flags |= CF_BUILDMODE; /* a builder's slots hold markers */
-    c->item[3] = 4711;
-    c.check_sanity();
-    CHECK(c->item[3] == 4711u);
 }
 
 TEST_CASE("the checks: a stoned NPC without an active master is freed; with one, and a player, it stays stone")

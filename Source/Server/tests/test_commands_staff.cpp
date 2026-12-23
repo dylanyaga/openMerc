@@ -38,7 +38,6 @@ TEST_CASE("staff commands: a plain player does not know them, a staff member doe
     CHECK(has(p.say("shutup Pat"), "Unknown command #shutup"));
     CHECK(has(p.say("info Pat"), "Unknown command #info"));
     CHECK(has(p.say("poh Pat"), "Unknown command #poh"));
-    CHECK(has(p.say("build 0"), "Unknown command #build"));
 }
 
 TEST_CASE("#announce and #caution: every player reads it, in green or in red, with the author named to those who see "

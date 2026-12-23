@@ -223,7 +223,7 @@ TEST_CASE("#closenemey: says what it set")
     CHECK(has(all_told(god.ear), "Set close enemy to off."));
 }
 
-TEST_CASE("#steal and #sort in build mode end their answer with a line break")
+TEST_CASE("#steal ends its answer with a line break")
 {
     /* both answers lacked "\n", so the next message ran on in the same line */
     BlankWorld w;
@@ -235,10 +235,6 @@ TEST_CASE("#steal and #sort in build mode end their answer with a line break")
     const std::string stole = all_told(god.ear);
     CHECK(stole.rfind("You stole", 0) == 0);
     CHECK(stole.back() == '\n');
-
-    god.c->flags |= CF_BUILDMODE;
-    god.c.sort_inventory("");
-    CHECK(all_told(god.ear) == "Not in build-mode, dude.\n");
 }
 
 TEST_CASE("#lower: a negative amount changes nothing")

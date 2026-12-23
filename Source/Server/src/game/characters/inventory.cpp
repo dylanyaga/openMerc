@@ -101,7 +101,7 @@ void Character::give_held_to(Character co) const
         cn.log(0, "Beware! The gods see what you're doing.\n");
     }
 
-    if (!co.hand().empty() || co.is_building()) { // a builder's hand takes no items: take() refuses them
+    if (!co.hand().empty()) {
         tmp = co.take(Item(in));
 
         if (tmp) {
@@ -405,11 +405,6 @@ static int compare_slots(const void *a, const void *b, void *arg)
 void Character::sort_inventory(const char *arg) const
 {
     Character cn = *this;
-
-    if (cn.is_building()) {
-        cn.log(1, "Not in build-mode, dude.\n");
-        return;
-    }
 
     qsort_r(cn->item, MAXINV, sizeof(int), compare_slots, (void *)arg);
 

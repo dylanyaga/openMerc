@@ -206,15 +206,11 @@ TipTarget tip_target(void)
         }
         break;
     case HL_MAP:
-        if (w.pl.citem != CITEM_BUILDING) { /* a builder's hand is not looking */
-            int m = world_item_under(in.mx, in.my);
-
-            if (m >= 0) {
-                t.place = merc_Describe_Place_GROUND;
-                t.x = w.map[m].x;
-                t.y = w.map[m].y;
-                t.sprite = w.map[m].it_sprite;
-            }
+        if (const int m = world_item_under(in.mx, in.my); m >= 0) {
+            t.place = merc_Describe_Place_GROUND;
+            t.x = w.map[m].x;
+            t.y = w.map[m].y;
+            t.sprite = w.map[m].it_sprite;
         }
         break;
     default:

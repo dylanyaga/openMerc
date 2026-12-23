@@ -41,7 +41,7 @@
 #include "world/map_check.h"
 #include "world/place_search.h"
 #include "Common/content_read.h"
-#include "Common/ground.h"
+#include "world/ground.h"
 #include "Common/zone_text.h"
 #include "Common/recipe_text.h"
 #include "Common/content_text.h"

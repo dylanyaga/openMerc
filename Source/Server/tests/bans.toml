@@ -100,14 +100,12 @@ instead = "Character::all(), Item::all(), c.inventory(), c.worn(), c.spells() (c
 "src/game/characters/stats.cpp" = 2
 "src/game/commands/imp.cpp" = 1
 "src/game/god/god.cpp" = 5
-"src/game/god/god_build.cpp" = 1
 "src/game/god/god_info.cpp" = 3
 "src/game/items/item_tick.cpp" = 3
 "src/game/items/kinds/doors.cpp" = 1
 "src/game/items/kinds/floor.cpp" = 3
 "src/game/npc/brains/generic_brain.cpp" = 2
 "src/game/npc/driver.cpp" = 1
-"src/game/session/build.cpp" = 2
 "src/game/session/view_sync.cpp" = 3
 "src/game/skills/skill_driver.cpp" = 2
 "src/game/skills/spells.cpp" = 4
@@ -186,7 +184,6 @@ home = ["src/game/items/item_data.h", "src/game/npc/brain_data.h"]
 pattern = 'data[\[(](?:IDD|SR|MALTE|CA)_'
 instead = "the views: TombData(it).body(), StunrunData(npc).state() (game/items/item_data.h, game/npc/brain_data.h)"
 [rule.allowed]
-"src/game/god/god_build.cpp" = 1
 
 [[rule]]
 name = "create"

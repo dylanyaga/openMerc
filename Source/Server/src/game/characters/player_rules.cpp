@@ -232,10 +232,6 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
 {
     int cc, in, m, tmp;
 
-    // a god in build mode leaves it first: his build inventory holds markers and
-    // templates, not items (the code below would take them for item numbers)
-    co.leave_build_mode();
-
     // money in the hand joins the purse first (the item code below would take it for an item number)
     if (co.hand().holds_money()) {
         co->gold += co.hand().money();

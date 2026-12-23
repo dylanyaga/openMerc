@@ -80,8 +80,7 @@
 #define CHAR_FLAG_LIST(X)                                                                                              \
     X(IMMORTAL, 0, "will not suffer any damage")                                                                       \
     X(GOD, 1, "may issue #god commands")                                                                               \
-    X(CREATOR, 2, "may use #build")                                                                                    \
-    X(BUILDMODE, 3, "does use #build")                                                                                 \
+    X(CREATOR, 2, "may use the creators' commands (#light)")                                                           \
     X(RESPAWN, 4, "will respawn after death - not for players")                                                        \
     X(PLAYER, 5, "is a player")                                                                                        \
     X(NEWUSER, 6, "new account created. player may change name")                                                       \

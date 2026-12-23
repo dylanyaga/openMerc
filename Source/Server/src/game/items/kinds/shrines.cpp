@@ -31,7 +31,7 @@
 static int shrine_use(Character c, Item it)
 {
     int in2, val, rank, m;
-    if (!c.hand().holds_money() && !c.hand().item()) { /* nothing, or a builder's marker */
+    if (c.hand().empty()) {
         c.log(1, "You get the feeling that it would be apropriate to give the gods a present.\n");
         return 0;
     }

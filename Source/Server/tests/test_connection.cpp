@@ -233,12 +233,12 @@ TEST_CASE("connection: a closed peer is dropped at once, whatever errno held bef
 
 TEST_CASE("connection: a drop logs the line with the player's name, then logs the player out")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestConnection c;
-    const int cn = 1; /* Dorun */
+    const Character ann = make_player({.name = "Ann"});
+    const int cn = ann.nr();
 
-    stand(cn, world.chars[cn].temple_x, world.chars[cn].temple_y);
-    world.chars[cn].connection = c.n;
+    ann->connection = c.n;
     c->usnr = cn;
     {
         LogTo log("drop.log");
@@ -247,7 +247,7 @@ TEST_CASE("connection: a drop logs the line with the player's name, then logs th
     std::string text = read_file("drop.log");
     INFO(text);
     /* the line is written while the player still belongs to the connection */
-    CHECK(text.find(std::string(world.chars[cn].name) + " (1 at ") != std::string::npos);
+    CHECK(text.find("Ann (" + std::to_string(cn) + " at ") != std::string::npos);
     CHECK(text.find("test drop") != std::string::npos);
     CHECK(v(world.chars[cn].connection) == 0);
     CHECK(v(world.chars[cn].used) == USE_NONACTIVE);

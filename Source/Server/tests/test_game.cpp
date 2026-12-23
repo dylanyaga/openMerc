@@ -27,7 +27,7 @@
 #include "app/profiler.h"
 #include "app/serve.h"
 #include "game/npc/driver.h"
-#include "characterize.h"
+#include "command_speaker.h"
 
 /* put the global clock back afterwards (other tests use real time) */
 struct ClockMode {
@@ -90,12 +90,7 @@ TEST_CASE("tick counters: the speed table column cycles 0..19, characters are wo
 TEST_CASE("map: taking the lights away and putting them back are timed as their own profiler tasks")
 {
     BlankWorld w;
-    ensure_see_map();
-    const int litan = 1352;
-    stand(litan, 500, 500);
-    Listener told(MAXPLAYER - 1);
-    told.attach(litan);
-    world.chars[litan].flags |= CF_PROF;
+    Speaker ann({.name = "Ann", .flags = CF_PROF});
 
     for (bool on : {false, true}) {
         CAPTURE(on);
@@ -105,13 +100,13 @@ TEST_CASE("map: taking the lights away and putting them back are timed as their 
         } else {
             game().map.remove_lights(500, 500);
         }
-        told.text();
+        all_told(ann.ear);
         for (int n = 0; n < TICKS * Profiler::PROF_FREQ; n++) {
             game().profiler.tick();
         }
-        std::string report = told.text();
-        CHECK((report.find("remove_lights") != std::string::npos) == !on);
-        CHECK((report.find("add_lights") != std::string::npos) == on);
+        std::string report = all_told(ann.ear);
+        CHECK(has(report, "remove_lights") == !on);
+        CHECK(has(report, "add_lights") == on);
     }
 }
 

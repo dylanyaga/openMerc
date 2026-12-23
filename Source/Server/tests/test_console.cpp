@@ -36,11 +36,6 @@ static std::string run(const char *line)
     return app().console.test_command(line);
 }
 
-static bool has(const std::string &out, const char *text)
-{
-    return out.find(text) != std::string::npos;
-}
-
 TEST_CASE("console: help, unknown commands, in-game prefixes")
 {
     BlankWorld w;
@@ -68,7 +63,7 @@ TEST_CASE("console: only commands that change nothing may be shortened")
 
 TEST_CASE("console: who / stats / info / find")
 {
-    OpenWorld w;
+    BlankWorld w;
     std::string out;
 
     CHECK(has(run("who"), "0 connection(s)."));
@@ -76,16 +71,17 @@ TEST_CASE("console: who / stats / info / find")
     CHECK(has(out, "player(s) online"));
     CHECK(has(out, "Traffic:"));
 
-    int npc = first_npc();
+    Character ann = make_player({.name = "Ann"}), rat = make_npc({.name = "Rat", .x = ARENA_X + 1});
 
-    out = run(("info " + std::to_string(npc)).c_str());
-    CHECK(has(out, world.chars[npc].name));
+    out = run(("info " + num(rat)).c_str());
+    CHECK(has(out, "Rat"));
     CHECK(has(out, "NPC from template"));
-    CHECK(has(run("info 1"), "Dorun")); /* the test world's first player */
+    CHECK(has(run(("info " + num(ann)).c_str()), "Ann"));
     CHECK(has(run("info"), "Usage: info"));
     CHECK(has(run("info 999999"), "No character"));
     CHECK(has(run("info Nosuchnamezz"), "No character named"));
 
+    define_char_template(51, {.name = "Gatekeeper"});
     out = run("find Gatekeeper");
     CHECK(has(out, "template    51  Gatekeeper"));
     CHECK(has(run("find x"), "at least 2 letters"));
@@ -94,7 +90,7 @@ TEST_CASE("console: who / stats / info / find")
 
 TEST_CASE("console: say / kick / reset-password / respawn argument handling")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     CHECK(has(run("say"), "Usage: say"));
     CHECK(has(run("say hello world"), "")); /* announces; no reply needed */
@@ -104,6 +100,7 @@ TEST_CASE("console: say / kick / reset-password / respawn argument handling")
     CHECK(has(run("reset-password Nosuchnamezz"), "no player named"));
     CHECK(has(run("respawn"), "Usage:"));
     CHECK(has(run("respawn 99999"), "there is no template"));
+    define_char_template(7, {.name = "Spider", .flags = CF_RESPAWN});
     CHECK(has(run("respawn 7"), "Template 7"));
     CHECK(v(world.globals->reset_char) == 7);
     world.globals->reset_char = 0;
@@ -111,7 +108,7 @@ TEST_CASE("console: say / kick / reset-password / respawn argument handling")
 
 TEST_CASE("console: ban / bans / unban")
 {
-    OpenWorld w;
+    BlankWorld w;
     std::string out;
 
     for (int n = 0; n < 250; n++) {
@@ -123,7 +120,7 @@ TEST_CASE("console: ban / bans / unban")
     CHECK(has(run("ban 10.20.30.41"), "already banned"));
     CHECK(has(run("ban 300.1.1.1"), "No character named")); /* not an address, and not character 300 */
     CHECK(has(run("info 12abc"), "No character named"));    /* only all digits is a number */
-    CHECK(has(run(("ban " + std::to_string(first_npc())).c_str()), "is not a player"));
+    CHECK(has(run(("ban " + num(make_npc({.name = "Rat"}))).c_str()), "is not a player"));
     out = run("bans");
     CHECK(has(out, "10.20.30.40"));
     CHECK(has(out, "1 ban(s)."));

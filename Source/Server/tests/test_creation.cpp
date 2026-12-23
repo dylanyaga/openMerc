@@ -18,12 +18,13 @@
 #include "testutil.h"
 
 #include "core/server.h"
-#include "app/game.h"
+#include "fixture.h"
 
 TEST_CASE("creation: create_or_log makes the item, or logs where it failed")
 {
-    OpenWorld w;
-    game().item_pool.init();
+    BlankWorld w;
+
+    define_item_template(IT_BLANK, {.name = "blank"});
     {
         LogTo log("create.log");
 

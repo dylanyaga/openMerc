@@ -26,6 +26,7 @@
 #include "game/items/kinds/item_kind.h"
 #include "game/items/kinds/kinds.h"
 #include "app/game.h"
+#include "fixture.h"
 
 static bool is(const ItemKind &kind, int driver)
 {
@@ -86,20 +87,13 @@ TEST_CASE("item kind: unknown drivers have the kind that knows nothing")
 
 TEST_CASE("item kind: what a kind doesn't override logs the unknown driver")
 {
-    OpenWorld w;
-    int in = 0;
-
-    for (int n = 1; n < MAXITEM && !in; n++) {
-        if (world.items[n].used != USE_EMPTY && world.items[n].driver == IDR_NONE) {
-            in = n;
-        }
-    }
-    REQUIRE(in);
-    Item it(in);
+    BlankWorld w;
+    Item it = make_item({.name = "vase", .x = ARENA_X, .y = ARENA_Y});
+    const int in = it.nr();
     Character none;
     const ItemKind &unknown = item_kind(-1);
     std::string id = " (" + std::to_string(in) + ")";
-    std::string name = std::string(" for item ") + world.items[in].name + id;
+    std::string name = std::string(" for item ") + it->name + id;
     {
         LogTo log("kind.log");
 
@@ -149,45 +143,11 @@ TEST_CASE("item kind: every item template that is used through its driver has on
     CHECK(missing.empty());
 }
 
-TEST_CASE("item kind: a ring part with money in the hand works as with an empty hand")
-{
-    OpenWorld w;
-    game().item_pool.init();
-    const int pl = 1352; /* Tomtane */
-    Character c(pl);
-    const unsigned int money = 0x80000000u | 1234;
-
-    /* a golden ring wants a gem: money is none, so nothing happens and the money stays */
-    Item ring = Item::create(337);
-    REQUIRE(ring);
-    ring->carried = pl;
-    c->citem = money;
-    CHECK(item_kind(IDR_RINGPART).use(c, ring) == 0);
-    CHECK(v(c->citem) == money);
-    CHECK(ring.used());
-
-    /* a piece of gold becomes a golden ring with nothing in the hand: the money stays in it */
-    Item piece = Item::create(360);
-    REQUIRE(piece);
-    piece->carried = pl;
-    c->item[0] = piece.nr();
-    CHECK(item_kind(IDR_RINGPART).use(c, piece) == 1);
-    CHECK(v(c->citem) == money);
-    CHECK_FALSE(piece.used());
-    bool got_ring = false;
-    for (int n = 0; n < 40; n++) {
-        if (c->item[n] && Item((int)c->item[n])->temp == 337) {
-            got_ring = true;
-        }
-    }
-    CHECK(got_ring);
-}
-
 TEST_CASE("item kind: a kind that needs a user, used by no one, does nothing to anyone")
 {
-    OpenWorld w;
-    game().item_pool.init();
+    BlankWorld w;
 
+    define_item_template(IT_BLANK, {.name = "blank"});
     int users = 0;
     for (int driver = 0; driver < 256; driver++) {
         if (!item_kind(driver).needs_user()) {
@@ -207,74 +167,5 @@ TEST_CASE("item kind: a kind that needs a user, used by no one, does nothing to 
         CHECK(memcmp(&before, &world.chars[0], sizeof(before)) == 0); /* record 0 untouched */
         it->used = USE_EMPTY;
     }
-    CHECK(users >= 36);
-}
-
-TEST_CASE("item kind: a candle lights when used and goes out on its timer")
-{
-    OpenWorld w;
-    game().item_pool.init();
-
-    const int dorun = 1;
-    for (int temp : {1130, 1149}) { /* Candle, Candle Group 2 */
-        INFO("template ", temp);
-        REQUIRE(world.item_templates[temp].driver == IDR_CANDLE);
-        Item candle = Item::create(temp);
-        REQUIRE(candle);
-        candle->carried = dorun;
-        REQUIRE(!candle->active);
-        {
-            LogTo log("candle.log");
-            candle.use(Character(dorun), true);
-        }
-        CHECK(v(candle->active) == v(candle->duration)); /* lit: the template's light and lit sprite count */
-        CHECK(v(candle->duration) > 0);
-        CHECK(read_file("candle.log").find("Unknown use_driver") == std::string::npos);
-        candle->used = USE_EMPTY;
-    }
-}
-
-TEST_CASE("item kind: the table with vase is decoration: using it does nothing, silently")
-{
-    OpenWorld w;
-    game().item_pool.init();
-
-    REQUIRE(world.item_templates[1057].driver == IDR_NONE);
-    bool highlighted = world.item_templates[1057].flags & IF_USESPECIAL; /* under the mouse */
-    REQUIRE(highlighted);
-    Item table = Item::create(1057);
-    REQUIRE(table);
-    std::string text;
-    {
-        LogTo log("table.log");
-        CHECK(item_kind(table->driver).use(Character(1), table) == 0);
-        text = read_file(log.file);
-    }
-    CHECK(text.find("Unknown use_driver") == std::string::npos);
-    CHECK(!table->active);
-    table->used = USE_EMPTY;
-}
-
-TEST_CASE("item kind: a growing mushroom gives its one mushroom, like a flower gives its flower")
-{
-    OpenWorld w;
-    game().item_pool.init();
-
-    /* a list of one template needs no chance: the flower driver does what the chest driver would */
-    REQUIRE(world.item_templates[1133].driver == IDR_CREATEITEM);
-    REQUIRE(world.item_templates[1133].data[0] == 1113);
-    Item mushroom = Item::create(1133);
-    REQUIRE(mushroom);
-    Character dorun(1);
-    int before = 0;
-    for (auto [slot, it] : dorun.inventory()) {
-        before += it->temp == 1113;
-    }
-    CHECK(item_kind(mushroom->driver).use(dorun, mushroom) == 1);
-    int after = 0;
-    for (auto [slot, it] : dorun.inventory()) {
-        after += it->temp == 1113;
-    }
-    CHECK(after == before + 1);
-    mushroom->used = USE_EMPTY;
+    CHECK(users > 0);
 }

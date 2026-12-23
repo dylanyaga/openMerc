@@ -29,22 +29,6 @@
 #include "core/world.h"
 #include "core/helper.h"
 
-/* the repo's world has no players: make one in a free slot */
-static int make_player(const char *name)
-{
-    for (int n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used == USE_EMPTY) {
-            memset((void *)&world.chars[n], 0, sizeof(world.chars[n]));
-            world.chars[n].used = USE_NONACTIVE;
-            world.chars[n].flags = CF_PLAYER;
-            snprintf(world.chars[n].name, sizeof(world.chars[n].name), "%s", name);
-            return n;
-        }
-    }
-    FAIL("no free character slot");
-    return 0;
-}
-
 static void clear_bans(void)
 {
     for (int n = 0; n < 250; n++) {
@@ -54,9 +38,9 @@ static void clear_bans(void)
 
 TEST_CASE("admin_reset_password: new random 31-bit keys, players only")
 {
-    OpenWorld w;
+    BlankWorld w;
     std::string msg;
-    int cn = make_player("Testplayer");
+    int cn = make_player({.name = "Testplayer"}).nr();
 
     world.chars[cn].pass1 = 1;
     world.chars[cn].pass2 = 2;
@@ -73,15 +57,18 @@ TEST_CASE("admin_reset_password: new random 31-bit keys, players only")
 
     CHECK(admin_reset_password("Nobody", msg) == 1);
     CHECK(msg.find("no player") != std::string::npos);
-    CHECK(admin_reset_password(world.chars[first_npc()].name, msg) == 1);
+    make_npc({.name = "Rat", .x = ARENA_X + 2});
+    CHECK(admin_reset_password("Rat", msg) == 1); /* no player */
 }
 
 TEST_CASE("admin_respawn: number, name search, and the refusals")
 {
-    OpenWorld w;
+    BlankWorld w;
     std::string msg;
 
-    world.globals->reset_char = 0;
+    define_char_template(1, {.name = "Blank"});
+    define_char_template(7, {.name = "Spider", .flags = CF_RESPAWN});
+    define_char_template(51, {.name = "Gatekeeper", .flags = CF_RESPAWN});
     REQUIRE(admin_respawn("7", true, msg) == 0);
     CHECK(v(world.globals->reset_char) == 7);
     CHECK(msg.find("will be reset.") != std::string::npos);
@@ -91,7 +78,7 @@ TEST_CASE("admin_respawn: number, name search, and the refusals")
     world.globals->reset_char = 0;
     CHECK(admin_respawn("99999", true, msg) == 1);
     CHECK(admin_respawn("0", true, msg) == 1);
-    CHECK(admin_respawn("1", true, msg) == 1); /* Blank Template: does not respawn */
+    CHECK(admin_respawn("1", true, msg) == 1); /* does not respawn */
     CHECK(msg.find("does not respawn") != std::string::npos);
     CHECK(v(world.globals->reset_char) == 0);
 
@@ -105,7 +92,7 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
     BlankWorld w;
     std::string msg;
     unsigned int addr = 10 | (1 << 8) | (2 << 16) | (3u << 24); /* 10.1.2.3 */
-    int cn = make_player("Banme");
+    int cn = make_player({.name = "Banme"}).nr();
 
     clear_bans();
     CHECK(ban_list().empty());
@@ -180,8 +167,8 @@ TEST_CASE("prefix(): the god-command abbreviation rule")
 TEST_CASE("Character::find: exact names and unique prefixes")
 {
     BlankWorld w;
-    int a = make_player("Zyxwvutest");
-    int b = make_player("Zyxwvuother");
+    int a = make_player({.name = "Zyxwvutest"}).nr();
+    int b = make_player({.name = "Zyxwvuother", .x = ARENA_X + 1}).nr();
 
     CHECK(Character::find("Zyxwvutest").nr() == a);
     CHECK(Character::find("zyxwvuOTHER").nr() == b);

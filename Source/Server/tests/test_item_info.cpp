@@ -27,30 +27,37 @@
 #include "app/game.h"
 #include "game/items/item_info.h"
 
-#include "characterize.h"
+#include "client_player.h"
 #include "Common/legacy_codes.h"
 
 namespace {
 
-constexpr int me = 1; /* a player of the test world */
+constexpr int me = 1; /* the first character of a blank world */
 
 struct Hover {
-    OpenWorld w;
-    Listener ear{MAXPLAYER - 1};
+    BlankWorld w;
+    ClientPlayer ann{{.name = "Ann", .attrib = 50}};
+    Listener &ear = ann.ear;
     unsigned request = 0;
 
     Hover()
     {
-        struct character &c = world.chars[me];
+        const struct {
+            int temp, weapon, hands;
+        } things[] = {{IT_BRONZE_SWORD, 10, 0},
+                      {IT_STEEL_AXE, 25, 0},
+                      {IT_ICE_TWOHANDER, 60, PL_TWOHAND},
+                      {IT_HEALPOTION, 0, -1}};
 
-        game().item_pool.init();
-        ear.attach(me);
-        ear.c.state = LoginState::normal;
-        c.flags &= ~(CF_GOD | CF_IMP | CF_BUILDMODE);
-        c.citem = 0;
-        memset(c.item, 0, sizeof(c.item));
-        memset(c.worn, 0, sizeof(c.worn));
-        memset(c.depot, 0, sizeof(c.depot));
+        REQUIRE(ann.c.nr() == me);
+        for (const auto &t : things) {
+            const std::string name = "thing " + std::to_string(t.temp);
+
+            define_item_template(t.temp, {.name = name.c_str(),
+                                          .flags = IF_TAKE,
+                                          .placement = (unsigned short)(t.hands < 0 ? 0 : PL_WEAPON | t.hands)});
+            world.item_templates[t.temp].weapon[0] = world.item_templates[t.temp].weapon[1] = (char)t.weapon;
+        }
     }
     Item make(int temp)
     {
@@ -328,9 +335,10 @@ TEST_CASE("item info: the depot answers only to its owner at a bank, a shop only
     CHECK(std::string(got.name) == stored->name);
     CHECK(!h.ask(merc_Describe_Place_TRADE, 1, me, true).found);        /* an empty slot */
     CHECK(!h.ask(merc_Describe_Place_TRADE, MAXDEPOT, me, true).found); /* off the end */
-    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, 1352, true).found);      /* someone else's depot */
+    Character bob = make_player({.name = "Bob", .x = ARENA_X + 1});
+    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, (unsigned)bob.nr(), true).found); /* someone else's depot */
 
     /* a character that is neither a merchant nor a body shows nothing */
-    world.chars[1352].item[0] = stored.nr();
-    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, 1352, false).found);
+    bob->item[0] = (unsigned)stored.nr();
+    CHECK(!h.ask(merc_Describe_Place_TRADE, 0, (unsigned)bob.nr(), false).found);
 }

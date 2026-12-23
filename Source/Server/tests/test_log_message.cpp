@@ -26,7 +26,7 @@
 #include "Common/packet.h"
 #include "app/game.h"
 
-#include "characterize.h"
+#include "client_player.h"
 #include "Common/legacy_codes.h"
 
 namespace {
@@ -59,21 +59,19 @@ std::string told(Listener &ear, std::vector<bool> &more, int &font)
 TEST_CASE("log: a player gets the line as messages, a long one in pieces")
 {
     BlankWorld w;
-    const int litan = 1352;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    ear.c.state = LoginState::normal;
+    ClientPlayer ann({.name = "Ann"});
+    Listener &ear = ann.ear;
     std::vector<bool> more;
     int font = -1;
 
-    Character(litan).log(2, "Hello there.\n");
+    ann.c.log(2, "Hello there.\n");
     CHECK(told(ear, more, font) == "Hello there.\n");
     CHECK(more == std::vector<bool>{false});
     CHECK(font == 2);
 
     std::string long_line(300, 'x');
     long_line += "\n";
-    Character(litan).log(1, "%s", long_line.c_str());
+    ann.c.log(1, "%s", long_line.c_str());
     CHECK(told(ear, more, font) == long_line);
     CHECK(more == std::vector<bool>{true, true, false});
     CHECK(font == 1);

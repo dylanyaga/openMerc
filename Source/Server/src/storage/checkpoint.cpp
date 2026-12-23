@@ -36,6 +36,7 @@
 #include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 #include "sqlite3.h"
@@ -228,17 +229,36 @@ int restore_db(const std::string &dir, const std::string &src, const std::string
         unlink(tmp.c_str());
         return 1;
     }
-    for (const char *suffix : {"", "-wal", "-shm"}) {
-        std::string f = live + suffix;
-        std::string base = f.substr(f.find_last_of('/') + 1);
+    std::vector<std::pair<std::string, std::string>> done; /* where each file was and is */
+    std::string failed;
 
-        if (rename(f.c_str(), (moved + "/" + base).c_str()) && errno != ENOENT) {
-            perror(f.c_str());
-            return 1;
+    for (const char *suffix : {"", "-wal", "-shm"}) {
+        const std::string f = live + suffix, aside = moved + "/" + f.substr(f.find_last_of('/') + 1);
+
+        if (rename(f.c_str(), aside.c_str()) == 0) {
+            done.emplace_back(f, aside);
+        } else if (errno != ENOENT) {
+            failed = f;
+            break;
         }
     }
-    if (rename(tmp.c_str(), live.c_str())) {
-        perror(live.c_str());
+    if (failed.empty() && rename(tmp.c_str(), live.c_str())) {
+        failed = live;
+    }
+    if (!failed.empty()) {
+        perror(failed.c_str());
+        unlink(tmp.c_str());
+        bool back = true;
+        for (const auto &[was, aside] : done) {
+            back = rename(aside.c_str(), was.c_str()) == 0 && back;
+        }
+        if (back) {
+            rmdir(moved.c_str());
+            fprintf(stderr, "merc-server: nothing was restored; the world is as it was\n");
+        } else {
+            fprintf(stderr, "merc-server: nothing was restored; the world is in %s: move its files back\n",
+                    moved.c_str());
+        }
         return 1;
     }
     fsync_dir(".");

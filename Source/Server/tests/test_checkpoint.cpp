@@ -120,6 +120,33 @@ TEST_CASE("restore: the newest checkpoint back as world.db, the live one moved a
     CHECK(db_count((fs::path(moved) / "world.db").c_str(), "SELECT count(*) FROM characters") == chars - 1);
 }
 
+TEST_CASE("restore: when the files cannot be swapped, the world stays as it was")
+{
+    if (geteuid() == 0) {
+        MESSAGE("root may move everything: skipped");
+        return;
+    }
+    OpenWorld w;
+    std::string err;
+
+    app().config.load_quiet();
+    app().checkpoints.configure();
+    take();
+    const std::string live = read_file("world.db");
+    /* a folder without write permission cannot be moved into another one */
+    fs::remove("world.db-shm");
+    fs::create_directory("world.db-shm");
+    fs::permissions("world.db-shm", fs::perms::owner_read | fs::perms::owner_exec);
+    err = capture_stderr([] { CHECK(cmd_restore(nullptr) == 1); });
+    CHECK(err.find("the world is as it was") != std::string::npos);
+    CHECK(read_file("world.db") == live);
+    CHECK_FALSE(fs::exists("world.db.restore"));
+    for (const auto &e : fs::directory_iterator(".checkpoint")) {
+        CHECK(e.path().filename().string().rfind("replaced-", 0) != 0);
+    }
+    fs::permissions("world.db-shm", fs::perms::owner_all);
+}
+
 TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones cannot be restored")
 {
     OpenWorld w;

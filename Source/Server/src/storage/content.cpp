@@ -296,26 +296,58 @@ RecipeTemplates loaded_templates(const std::map<size_t, struct item> &temps)
 
 } // namespace
 
+/* content as <files> have it: every text goes to a file beside its own first, so that a write that fails (disk full, no
+   permission; false, the reason on stderr) changes nothing; then they take their places, and the .toml files that are
+   not among them go: gone from the world, gone from the files */
+static bool replace_files(const fs::path &dir, const std::map<fs::path, std::string> &files)
+{
+    const auto beside = [](const fs::path &p) {
+        return fs::path(p.string() + ".tmp");
+    };
+    std::error_code ec;
+
+    for (const char *sub : SUBDIRS) {
+        fs::create_directories(dir / sub, ec);
+    }
+    for (const auto &[path, text] : files) {
+        if (!write_text(beside(path), text)) {
+            fprintf(stderr, "merc-server: cannot write %s: %s; nothing was changed\n", beside(path).c_str(),
+                    strerror(errno));
+            for (const auto &f : files) {
+                fs::remove(beside(f.first), ec);
+            }
+            return false;
+        }
+    }
+    for (const auto &f : files) {
+        fs::rename(beside(f.first), f.first, ec);
+        if (ec) {
+            fprintf(stderr, "merc-server: cannot replace %s: %s; the new text is in %s\n", f.first.c_str(),
+                    ec.message().c_str(), beside(f.first).c_str());
+            return false;
+        }
+    }
+    for (const char *sub : SUBDIRS) {
+        for (const auto &e : fs::directory_iterator(dir / sub, ec)) {
+            if (e.path().extension() == ".toml" && !files.count(e.path())) {
+                fs::remove(e.path(), ec);
+            }
+        }
+    }
+    return true;
+}
+
 int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
-    std::error_code ec;
     int counts[7] = {};
 
     if (!open_world()) {
         return 1;
     }
-    for (const char *sub : SUBDIRS) {
-        fs::create_directories(dir / sub, ec);
-        for (const auto &e : fs::directory_iterator(dir / sub, ec)) {
-            if (e.path().extension() == ".toml") {
-                fs::remove(e.path(), ec); /* gone from the world: gone from the files */
-            }
-        }
-    }
+    std::map<fs::path, std::string> files;
 
-    bool ok = true;
-    for (int n = 0; n < MAXTCHARS && ok; n++) {
+    for (int n = 0; n < MAXTCHARS; n++) {
         const struct character &c = game().world.char_templates[n];
 
         if (c.used == USE_EMPTY) {
@@ -323,10 +355,10 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         }
         std::string text = "# character template " + std::to_string(n) + "\n" +
                            to_toml((const unsigned char *)&c, character_fields, character_field_count);
-        ok = write_text(dir / "char_templates" / (number(n, 4) + "-" + slug(c.name, sizeof(c.name)) + ".toml"), text);
+        files[dir / "char_templates" / (number(n, 4) + "-" + slug(c.name, sizeof(c.name)) + ".toml")] = text;
         counts[0]++;
     }
-    for (int n = 0; n < MAXTITEM && ok; n++) {
+    for (int n = 0; n < MAXTITEM; n++) {
         const struct item &x = game().world.item_templates[n];
 
         if (x.used == USE_EMPTY) {
@@ -334,10 +366,10 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         }
         std::string text = "# item template " + std::to_string(n) + "\n" +
                            to_toml((const unsigned char *)&x, item_record_fields, item_content_field_count);
-        ok = write_text(dir / "item_templates" / (number(n, 4) + "-" + slug(x.name, sizeof(x.name)) + ".toml"), text);
+        files[dir / "item_templates" / (number(n, 4) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = text;
         counts[1]++;
     }
-    for (int n = 1; n < MAXITEM && ok; n++) {
+    for (int n = 1; n < MAXITEM; n++) {
         const struct item &x = game().world.items[n];
 
         if (!is_placed(n)) {
@@ -345,11 +377,11 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         }
         std::string text = "# item " + std::to_string(n) + " at " + std::to_string(x.x) + "," + std::to_string(x.y) +
                            "\n" + to_toml((const unsigned char *)&x, item_record_fields, item_content_field_count);
-        ok = write_text(dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml"), text);
+        files[dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = text;
         counts[2]++;
     }
-    for (int cy = 0; cy < CHUNKS_Y && ok; cy++) {
-        for (int cx = 0; cx < CHUNKS_X && ok; cx++) {
+    for (int cy = 0; cy < CHUNKS_Y; cy++) {
+        for (int cx = 0; cx < CHUNKS_X; cx++) {
             bool empty;
             const std::string text = chunk_toml(
                     cx, cy,
@@ -364,27 +396,25 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
             if (empty) {
                 continue;
             }
-            ok = write_text(dir / "map" / chunk_file_name(cx, cy), text);
+            files[dir / "map" / chunk_file_name(cx, cy)] = text;
             counts[3]++;
         }
     }
     for (auto &nb : game().recipes.books()) {
-        ok = ok && write_text(dir / "recipes" / (std::string(nb.name) + ".toml"),
-                              book_toml(nb.name, *nb.book, writing_templates()));
+        files[dir / "recipes" / (std::string(nb.name) + ".toml")] = book_toml(nb.name, *nb.book, writing_templates());
         counts[4]++;
     }
-    ok = ok && write_text(dir / "recipes" / (std::string(SOULSTONE_FILE) + ".toml"),
-                          soulstone_toml(game().recipes.soulstone_equipment, writing_templates()));
+    files[dir / "recipes" / (std::string(SOULSTONE_FILE) + ".toml")] =
+            soulstone_toml(game().recipes.soulstone_equipment, writing_templates());
     counts[4]++;
     for (const Zone &z : game().zones.list) {
-        ok = ok && write_text(dir / "zones" / zone_file_name(z), zone_toml(z));
+        files[dir / "zones" / zone_file_name(z)] = zone_toml(z);
         counts[5]++;
     }
-    ok = ok && write_text(dir / "areas.toml", areas_toml(game().areas.list));
+    files[dir / "areas.toml"] = areas_toml(game().areas.list);
     counts[6] = (int)game().areas.list.size();
     storage().close();
-    if (!ok) {
-        fprintf(stderr, "merc-server: cannot write into %s\n", dir.c_str());
+    if (!replace_files(dir, files)) {
         return 1;
     }
     n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6]};

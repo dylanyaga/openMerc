@@ -221,6 +221,32 @@ void refuses(const fs::path &file, const std::string &text, const std::string &w
 
 } // namespace
 
+TEST_CASE("dump-content: a dump that cannot be written leaves the files that are there alone")
+{
+    SmallWorld w;
+    const fs::path sword = file_for("content/item_templates", "0200-");
+    std::string err;
+
+    edit(sword, "\"Sword\"", "\"My own sword\"");
+    fs::create_directories("content/areas.toml.tmp/in-the-way");
+    err = capture_stderr([] { CHECK(dump() == 1); });
+    CHECK(err.find("nothing was changed") != std::string::npos);
+    CHECK(read_file(sword).find("My own sword") != std::string::npos);
+    CHECK_FALSE(file_for("content/char_templates", "0100-").empty());
+    for (const auto &e : fs::recursive_directory_iterator("content")) {
+        const bool known = e.is_directory() || e.path().extension() == ".toml";
+
+        INFO(e.path().string());
+        CHECK(known);
+    }
+
+    fs::remove_all("content/areas.toml.tmp");
+    write_file("content/item_templates/0999-gone.toml", "");
+    REQUIRE(dump() == 0);
+    CHECK(read_file(sword).find("My own sword") == std::string::npos);
+    CHECK_FALSE(fs::exists("content/item_templates/0999-gone.toml")); /* not in the world */
+}
+
 TEST_CASE("loading: what the files say of templates and placed things is the world then, and what has no file is gone")
 {
     int moved = 0, removed = 0;

@@ -122,7 +122,7 @@ TEST_CASE("the pencil paints where the mouse is dragged, as one step")
     s.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
     CHECK(s.map().at(600, 700).sprite == 1008);
     CHECK(s.map().at(604, 700).sprite == 1008);
-    CHECK_FALSE(s.desk->editor.can_undo());
+    CHECK_FALSE(s.desk->editor.history.can_undo());
 }
 
 TEST_CASE("Escape in the middle of a stroke or a rectangle leaves the map as it was")
@@ -142,7 +142,7 @@ TEST_CASE("Escape in the middle of a stroke or a rectangle leaves the map as it 
         s.screen->hold(false);
         CHECK(s.map().at(600, 700).sprite == 1008);
         CHECK(s.map().at(603, 702).sprite == 1008);
-        CHECK_FALSE(s.desk->editor.dirty());
+        CHECK_FALSE(s.desk->editor.history.dirty());
     }
     s.drag(600, 700, 603, 702); /* the rectangle, let go */
     CHECK(s.map().at(600, 700).sprite == 1200);
@@ -188,7 +188,7 @@ TEST_CASE("an item dropped on another stays where it was, and Studio says why")
     s.screen->press(ImGuiKey_Escape);
     s.screen->hold(false);
     CHECK(s.map().items[(size_t)fire].x == 808);
-    CHECK_FALSE(s.desk->editor.dirty());
+    CHECK_FALSE(s.desk->editor.history.dirty());
 }
 
 TEST_CASE("an armed template is placed by each click until Escape")
@@ -283,9 +283,9 @@ TEST_CASE("Q turns a paint tool into Select while it is held")
     s.click(600, 700);
     s.screen->hold_key(ImGuiKey_Q, false);
     CHECK(s.picks().selection.sel.tiles.size() == 1);
-    CHECK_FALSE(s.desk->editor.dirty());
+    CHECK_FALSE(s.desk->editor.history.dirty());
     s.click(600, 700);
-    CHECK(s.desk->editor.dirty());
+    CHECK(s.desk->editor.history.dirty());
 }
 
 TEST_CASE("an area is dragged out, and a click inside chooses it")
@@ -364,7 +364,7 @@ TEST_CASE("Portals: Alt+click goes where a portal leads, and the first end of a 
     CHECK(ui.second);
     s.screen->press(ImGuiKey_Escape);
     CHECK_FALSE(ui.second);
-    CHECK_FALSE(s.desk->editor.dirty());
+    CHECK_FALSE(s.desk->editor.history.dirty());
     s.click(344, 600);
     s.click(348, 600);
     CHECK(s.map().item_at(344, 600) >= 0);
@@ -424,7 +424,7 @@ TEST_CASE("another workspace drops what is on the cursor and what it does not ed
     CHECK(s.desk->workspace == Workspace::Flags);
     CHECK_FALSE(s.desk->tools.dragging());
     s.screen->hold(false);
-    CHECK_FALSE(s.desk->editor.dirty());
+    CHECK_FALSE(s.desk->editor.history.dirty());
     s.desk->enter(Workspace::Loot);
     CHECK(s.picks().items.selected == -1); /* the fire hands out nothing */
 }
@@ -562,7 +562,7 @@ TEST_CASE("a reload starts over everything that pointed into the map")
     CHECK_FALSE(p.spawners.frame.opening);
     CHECK(p.issues.empty());
     CHECK_FALSE(s.desk->tools.region.has);
-    CHECK_FALSE(s.desk->editor.dirty());
+    CHECK_FALSE(s.desk->editor.history.dirty());
     CHECK(p.selection.mask.npcs); /* the workspace is the same, and set up again */
     CHECK_FALSE(p.selection.mask.tiles);
     s.ready();

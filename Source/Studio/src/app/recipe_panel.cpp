@@ -150,7 +150,7 @@ void recipe_list(const Editor &ed, const MapData &map, RecipeUi &ui)
         }
     }
     ImGui::Separator();
-    ImGui::TextDisabled("%s", ed.recipes_changed() ? "unsaved recipe changes" : "no unsaved recipe changes");
+    ImGui::TextDisabled("%s", ed.history.recipes_changed() ? "unsaved recipe changes" : "no unsaved recipe changes");
 }
 
 void recipe_help(const MapData &map, const RecipeUi &ui)

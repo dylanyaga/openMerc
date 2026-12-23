@@ -54,7 +54,7 @@ TEST_CASE("moving a selection of only items and NPCs carries just those, in one 
     CHECK(map.npcs[(size_t)npc].y == ny);
     CHECK(map.at(ix, iy).sprite == floor_i); /* the floors stay where they were */
     CHECK(map.at(nx, ny).sprite == floor_n);
-    CHECK(ed.undo()); /* one step for both */
+    CHECK(ed.history.undo()); /* one step for both */
     CHECK(map.item_at(ix, iy) >= 0);
     CHECK(map.npcs[(size_t)npc].x == nx);
 }
@@ -112,14 +112,14 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     CHECK(copy.tiles.size() == 30 * 17);
     CHECK(copy.items.size() > 10);
     CHECK(snapshot() == before); /* copying changes nothing */
-    CHECK_FALSE(ed.dirty());
+    CHECK_FALSE(ed.history.dirty());
 
     const Clip cut = ed.cut(491, 504, 520, 520);
 
     CHECK(map.at(500, 510).sprite == 0);
     CHECK(map.item_at(500, 510) == -1);
     CHECK(cut.items.size() == copy.items.size());
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(snapshot() == before);
 
     /* pasting the copy elsewhere makes new items; the NPCs of a copy stay where they were */
@@ -128,7 +128,7 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     REQUIRE(ed.paste(copy, 485, 525, err));
     CHECK(map.at(485, 525).sprite == copy.tiles[0].sprite);
     CHECK(map.items.size() == items_before + copy.items.size());
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.at(485, 525).sprite != copy.tiles[0].sprite);
 
     /* a move is one step and keeps the NPCs */
@@ -139,7 +139,7 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
         CHECK(map.npcs[(size_t)n.index].x == 491 + n.dx);
         CHECK(map.npcs[(size_t)n.index].y == 524 + n.dy);
     }
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(snapshot() == before);
 
     /* a selection of two neighbouring tiles moves one step along, even onto each other's old place; one undo */
@@ -153,7 +153,7 @@ TEST_CASE("a rectangle is copied, cut, pasted and moved, each one undo step")
     REQUIRE(ed.move_selection(two, 1, 0, err, tiles_only));
     CHECK(map.at(501, 510).sprite == first.sprite);
     CHECK(map.at(502, 510).sprite == second.sprite);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(snapshot() == before);
     CHECK_FALSE(ed.move_selection(two, MAP_SIZE, 0, err, tiles_only)); /* off the map: refused, nothing changed */
     CHECK(snapshot() == before);
@@ -181,7 +181,7 @@ TEST_CASE("copying a rectangle pastes NPCs as new NPCs; cutting moves the same o
         after += n.on_map();
     }
     CHECK(after == live + copy.npcs.size());
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     const Clip cut = ed.cut(540, 495, 560, 510);
 
     CHECK(cut.npcs.size() == copy.npcs.size());
@@ -238,7 +238,7 @@ TEST_CASE("a selection takes the layers the mask lets through, and the flag filt
     const int n = ed.edit_flags(flagged, indoors.flags, FlagAction::Clear);
     CHECK(n == (int)flagged.tiles.size());
     CHECK(ed.select_rect(x0, y0, x1, y1, tiles_only).tiles.empty());
-    ed.undo();
+    ed.history.undo();
     CHECK(ed.select_rect(x0, y0, x1, y1, tiles_only).tiles.size() == flagged.tiles.size());
     ed.edit_flags(flagged, 1u << 0, FlagAction::Toggle);
     ed.edit_flags(flagged, 1u << 0, FlagAction::Toggle);

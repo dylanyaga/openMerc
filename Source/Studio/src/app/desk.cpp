@@ -154,7 +154,7 @@ ArtEnv Desk::art_env()
     }
     env.store = &store;
     env.map = &map;
-    env.unsaved = editor.dirty();
+    env.unsaved = editor.history.dirty();
     env.added = [this](int nr) {
         sprite_added(nr);
     };
@@ -253,7 +253,7 @@ bool Desk::save()
     int written = 0;
     std::string err;
 
-    if (!editor.save(project.content, err, written)) {
+    if (!editor.history.save(project.content, err, written)) {
         say("save failed: " + err);
         return false;
     }

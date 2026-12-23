@@ -90,14 +90,14 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
                         left.zone = 0;
                     }
                 }
-                change(x, y, left);
+                history.change_tile(x, y, left);
             }
             for (int i = map.item_at(x, y); c.items_layer && i >= 0;) {
                 const int next = map.items[(size_t)i].next;
                 PlacedItem gone = map.items[(size_t)i];
 
                 gone.deleted = true;
-                change_item(i, gone);
+                history.change_item(i, gone);
                 i = next;
             }
         }
@@ -106,7 +106,7 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
         Npc off = map.npcs[(size_t)n.index];
 
         place_npc(off, 0, 0);
-        change_npc(n.index, off);
+        history.change_npc(n.index, off);
         n.cut = true;
     }
     return c;
@@ -114,10 +114,10 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
 
 Clip Editor::cut(int x0, int y0, int x1, int y1, const SelectMask &mask)
 {
-    begin_step();
+    history.begin();
     Clip c = cut_in_step(x0, y0, x1, y1, mask);
 
-    commit();
+    history.commit();
     return c;
 }
 
@@ -142,7 +142,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
                 const Tile &from = clip.tiles[(size_t)dx + (size_t)dy * clip.w];
 
                 if (clip.parts == PART_ALL) {
-                    change(tx, ty, from);
+                    history.change_tile(tx, ty, from);
                 } else { /* the moved parts replace the destination's; the rest of its tile stays */
                     Tile there = map.at(tx, ty);
 
@@ -157,7 +157,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
                         there.flags = (there.flags & FSPRITE_FLAGS) | (from.flags & ~FSPRITE_FLAGS);
                         there.zone = from.zone;
                     }
-                    change(tx, ty, there);
+                    history.change_tile(tx, ty, there);
                 }
             }
             for (int i = map.item_at(tx, ty); clip.items_layer && i >= 0;) { /* what stood there is replaced */
@@ -165,7 +165,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
                 PlacedItem gone = map.items[(size_t)i];
 
                 gone.deleted = true;
-                change_item(i, gone);
+                history.change_item(i, gone);
                 i = next;
             }
         }
@@ -177,7 +177,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
         PlacedItem it;
         std::string ignored;
 
-        if (!place_ok(-1, tx, ty, ignored)) {
+        if (!can_place(-1, tx, ty, ignored)) {
             skipped++;
             continue;
         }
@@ -190,7 +190,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
             return false;
         }
         it.sync();
-        new_item(it);
+        history.add_item(it);
     }
     for (const Clip::ClipNpc &cn : clip.npcs) {
         const int tx = x + cn.dx, ty = y + cn.dy;
@@ -204,7 +204,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
             Npc n = map.npcs[(size_t)cn.index];
 
             place_npc(n, tx, ty);
-            change_npc(cn.index, n);
+            history.change_npc(cn.index, n);
         } else { /* a copy: a new NPC made from its record */
             Npc n;
 
@@ -224,20 +224,20 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
 
 bool Editor::paste(const Clip &clip, int x, int y, std::string &err)
 {
-    begin_step();
+    history.begin();
     const bool ok = paste_in_step(clip, x, y, err);
 
-    commit();
+    history.commit();
     return ok;
 }
 
 bool Editor::move_region(int x0, int y0, int x1, int y1, int x, int y, std::string &err, const SelectMask &mask)
 {
-    begin_step();
+    history.begin();
     const Clip c = cut_in_step(x0, y0, x1, y1, mask);
     const bool ok = paste_in_step(c, x, y, err);
 
-    commit();
+    history.commit();
     return ok;
 }
 
@@ -295,7 +295,7 @@ bool Editor::move_selection(const Selection &sel, int dx, int dy, std::string &e
             return false;
         }
     }
-    begin_step();
+    history.begin();
     std::vector<Clip> clips;
 
     clips.reserve(places.size());
@@ -314,6 +314,6 @@ bool Editor::move_selection(const Selection &sel, int dx, int dy, std::string &e
             ok = paste_in_step(c, pl.tile % MAP_SIZE + dx, pl.tile / MAP_SIZE + dy, err) && ok;
         }
     }
-    commit();
+    history.commit();
     return ok;
 }

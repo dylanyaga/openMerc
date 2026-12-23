@@ -59,6 +59,11 @@ std::string record_text(const RecordFile &r)
     return record_toml(r.comment, r.table);
 }
 
+bool same_record(const TomlTable &a, const TomlTable &b)
+{
+    return record_text({"", a}) == record_text({"", b});
+}
+
 std::string record_slug(const std::string &name)
 {
     return content_slug(name);

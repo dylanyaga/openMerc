@@ -26,6 +26,7 @@
 #include <regex>
 #include "app/workspace.h"
 #include "edit/editor.h"
+#include "edit/makers.h"
 #include "edit/save_plan.h"
 #include "world/content_check.h"
 #include "gfx/legacy_pack.h"

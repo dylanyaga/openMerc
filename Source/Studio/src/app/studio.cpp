@@ -111,7 +111,7 @@ void Studio::quit()
 
 void Studio::ask(Ask what)
 {
-    if (what != Ask::Restore && !d.editor.dirty()) {
+    if (what != Ask::Restore && !d.editor.history.dirty()) {
         answer(what);
         return;
     }
@@ -157,7 +157,7 @@ void Studio::unsaved_question()
             close(true);
         }
     } else {
-        ImGui::Text("%d files have changes that are not saved.", (int)d.editor.unsaved_files().size());
+        ImGui::Text("%d files have changes that are not saved.", (int)d.editor.history.unsaved_files().size());
         if (ImGui::Button("Save")) {
             close(d.save());
         }
@@ -188,13 +188,13 @@ void Studio::menus()
         return;
     }
     if (ImGui::BeginMenu("File")) {
-        if (ImGui::MenuItem("Save", "Ctrl+S", false, d.editor.dirty())) {
+        if (ImGui::MenuItem("Save", "Ctrl+S", false, d.editor.history.dirty())) {
             d.save();
         }
         if (ImGui::MenuItem("Import sprites...")) {
             import_open = true;
         }
-        if (ImGui::MenuItem("Unsaved changes...", nullptr, false, d.editor.dirty())) {
+        if (ImGui::MenuItem("Unsaved changes...", nullptr, false, d.editor.history.dirty())) {
             open_unsaved = true;
         }
         if (ImGui::MenuItem("Reload from content")) {
@@ -210,11 +210,11 @@ void Studio::menus()
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Edit")) {
-        if (ImGui::MenuItem("Undo", "Ctrl+Z", false, d.editor.can_undo())) {
-            d.editor.undo();
+        if (ImGui::MenuItem("Undo", "Ctrl+Z", false, d.editor.history.can_undo())) {
+            d.editor.history.undo();
         }
-        if (ImGui::MenuItem("Redo", "Ctrl+Y", false, d.editor.can_redo())) {
-            d.editor.redo();
+        if (ImGui::MenuItem("Redo", "Ctrl+Y", false, d.editor.history.can_redo())) {
+            d.editor.history.redo();
         }
         ImGui::Separator();
         if (ImGui::MenuItem("Go to...", "Ctrl+F", false, on_map())) {
@@ -282,7 +282,7 @@ void Studio::keys()
     if (io.KeyCtrl && pressed(ImGuiKey_Q)) {
         quit();
     }
-    if (io.KeyCtrl && pressed(ImGuiKey_S) && d.editor.dirty()) {
+    if (io.KeyCtrl && pressed(ImGuiKey_S) && d.editor.history.dirty()) {
         d.save();
     }
     if (typing) {
@@ -303,10 +303,10 @@ void Studio::keys()
         go_to.want_open = true;
     }
     if (pressed(ImGuiKey_Z, true)) {
-        io.KeyShift ? d.editor.redo() : d.editor.undo();
+        io.KeyShift ? d.editor.history.redo() : d.editor.history.undo();
     }
     if (pressed(ImGuiKey_Y, true)) {
-        d.editor.redo();
+        d.editor.history.redo();
     }
     for (int i = 0; i < WORKSPACES; i++) {
         const int digit = workspace_key_digit((Workspace)i);
@@ -618,7 +618,7 @@ void Studio::unsaved_list()
     if (!ImGui::BeginPopup("Unsaved changes list")) {
         return;
     }
-    const std::vector<std::string> unsaved = d.editor.unsaved_files();
+    const std::vector<std::string> unsaved = d.editor.history.unsaved_files();
 
     ImGui::Text("A save writes %zu files", unsaved.size());
     ImGui::Separator();
@@ -802,7 +802,7 @@ void Studio::frame(float dt)
     if (const int made = import_window(d.picks.items.choice, import_open); made > 0) {
         d.say("sprite " + std::to_string(made) + " imported");
     }
-    for (int index : d.editor.take_changed()) { /* the overview follows the edits */
+    for (int index : d.editor.history.take_changed()) { /* the overview follows the edits */
         d.overview.update_tile(index % MAP_SIZE, index / MAP_SIZE);
     }
 }

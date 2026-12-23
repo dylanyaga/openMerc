@@ -30,12 +30,12 @@ TEST_CASE("items: move to a free tile, undo and redo")
     CHECK(table_int(map.items[(size_t)fire].table, "x") == 809);
     CHECK(map.item_at(808, 791) < 0);
     CHECK(map.item_at(809, 791) == fire);
-    CHECK(ed.dirty_item_files() == 1);
-    CHECK(ed.undo());
+    CHECK(ed.history.dirty_item_files() == 1);
+    CHECK(ed.history.undo());
     CHECK(map.item_at(808, 791) == fire);
     CHECK(map.item_at(809, 791) < 0);
     CHECK(map.items[(size_t)fire].x == 808);
-    CHECK(ed.redo());
+    CHECK(ed.history.redo());
     CHECK(map.item_at(809, 791) == fire);
 }
 
@@ -65,8 +65,8 @@ TEST_CASE("items: a move to an occupied tile, tile 0,0 or off the map is refused
     CHECK_FALSE(ed.move_item(fire, 1024, 5, err));
     CHECK_FALSE(ed.move_item(fire, -1, 5, err));
     CHECK(map.items[(size_t)fire].x == 808);
-    CHECK_FALSE(ed.dirty());
-    CHECK_FALSE(ed.can_undo());
+    CHECK_FALSE(ed.history.dirty());
+    CHECK_FALSE(ed.history.can_undo());
 }
 
 TEST_CASE("items: delete and undo")
@@ -82,7 +82,7 @@ TEST_CASE("items: delete and undo")
     CHECK(map.item_at(808, 791) < 0);
     CHECK(map.items[(size_t)fire].deleted);
     CHECK_FALSE(ed.delete_item(fire));
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.item_at(808, 791) == fire);
     CHECK_FALSE(map.items[(size_t)fire].deleted);
 }
@@ -118,9 +118,9 @@ TEST_CASE("items: a duplicate gets the next number, a free tile near the origina
     CHECK(map.item_at(c.x, c.y) == copy);
     CHECK(map.item_at(808, 791) == fire);
     CHECK(c.file.empty());
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.item_at(c.x, c.y) < 0);
-    CHECK(ed.redo());
+    CHECK(ed.history.redo());
     CHECK(map.item_at(c.x, c.y) == copy);
 }
 
@@ -143,7 +143,7 @@ TEST_CASE("items: a new or duplicated one never takes the number of an item that
 
     REQUIRE(made >= 0);
     CHECK(map.items[(size_t)made].number == 5);
-    ed.undo(); /* (a number taken back is not given out again: its place in the list stays) */
+    ed.history.undo(); /* (a number taken back is not given out again: its place in the list stays) */
     const int placed = ed.add_item(0, 20, 20, err);
 
     REQUIRE(placed >= 0);
@@ -179,7 +179,7 @@ TEST_CASE("items: a new item from a template carries the template's fields and i
     CHECK(map.item_at(700, 700) == n);
     CHECK(ed.add_item(t, 700, 700, err) == -1); /* the tile is taken now */
     CHECK(ed.add_item(-1, 701, 700, err) == -1);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.item_at(700, 700) < 0);
 }
 
@@ -212,7 +212,7 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit leaves p
     CHECK(map.item_templates[(size_t)made].number == top + 1);
     CHECK(map.item_templates[(size_t)made].name == "Blank sign");
     CHECK(toml_find(map.item_templates[(size_t)made].table, "x") == nullptr);
-    CHECK(ed.dirty());
+    CHECK(ed.history.dirty());
 
     /* a sign placed from the new template carries its own copy of the fields */
     int tile_x = 0, tile_y = 0;
@@ -238,8 +238,8 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit leaves p
 
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
-    CHECK_FALSE(ed.dirty());
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    CHECK_FALSE(ed.history.dirty());
     char file[64];
 
     snprintf(file, sizeof(file), "%04d-blank-sign.toml", top + 1);
@@ -255,12 +255,12 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit leaves p
 
     CHECK(has_comment);
 
-    CHECK(ed.undo()); /* the template edit, then the placed item */
-    CHECK(ed.undo());
+    CHECK(ed.history.undo()); /* the template edit, then the placed item */
+    CHECK(ed.history.undo());
     CHECK(table_string(map.item_templates[(size_t)made].table, "description").empty());
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.item_templates[(size_t)made].deleted);
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "item_templates" / file));
 }
 
@@ -290,7 +290,7 @@ TEST_CASE("items: the form's fields replace the item's, keeping the field order"
     for (size_t i = 1; i < it.table.size(); i++) { /* in the field order */
         CHECK(map.item_schema.index_of(it.table[i - 1].first) < map.item_schema.index_of(it.table[i].first));
     }
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.items[(size_t)fire].name == "Fire in Bowl");
     CHECK(table_find(map.items[(size_t)fire].table, "value") == nullptr);
     /* refused */
@@ -302,10 +302,10 @@ TEST_CASE("items: the form's fields replace the item's, keeping the field order"
     table_set(bad, "x", int_value(5000));
     CHECK_FALSE(ed.replace_item(fire, bad, err));
     /* the same fields again: nothing to undo */
-    const bool had = ed.can_undo();
+    const bool had = ed.history.can_undo();
 
     CHECK(ed.replace_item(fire, map.items[(size_t)fire].table, err));
-    CHECK(ed.can_undo() == had);
+    CHECK(ed.history.can_undo() == had);
 }
 
 TEST_CASE("items: saving writes, renames and removes the item files and nothing else")
@@ -333,9 +333,9 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     REQUIRE(copy >= 0);
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(written == 2);
-    CHECK_FALSE(ed.dirty());
+    CHECK_FALSE(ed.history.dirty());
     CHECK_FALSE(fs::exists(s.dir / "items" / "000003-fire-in-bowl.toml")); /* renamed */
     REQUIRE(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
     const std::string text = slurp(s.dir / "items" / "000003-big-fire.toml");
@@ -353,10 +353,10 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     CHECK(again.item_at(809, 791) >= 0);
     /* deleting removes the file */
     REQUIRE(ed.delete_item(fire));
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
-    CHECK(ed.undo()); /* the delete comes back and is written again */
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    CHECK(ed.history.undo()); /* the delete comes back and is written again */
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
 }
 
@@ -373,10 +373,10 @@ TEST_CASE("a fixture template becomes the tile's object and blocking flags, not 
         const ItemTemplate &t = map.item_templates[(size_t)i];
         const bool blocks = (table_int(t.table, "flags") & 3) != 0;
 
-        if (Editor::is_fixture(t) && blocks && table_first(t.table, "sprite") > 0 && fixture < 0) {
+        if (is_fixture(t) && blocks && table_first(t.table, "sprite") > 0 && fixture < 0) {
             fixture = i;
         }
-        if (!Editor::is_fixture(t) && usable < 0 && table_int(t.table, "driver") != 33) {
+        if (!is_fixture(t) && usable < 0 && table_int(t.table, "driver") != 33) {
             usable = i;
         }
     }
@@ -397,7 +397,7 @@ TEST_CASE("a fixture template becomes the tile's object and blocking flags, not 
     CHECK(map.at(x, y).fsprite == table_first(t.table, "sprite"));
     CHECK(((map.at(x, y).flags & 1) != 0) == ((flags & 1) != 0));
     CHECK(((map.at(x, y).flags & 2) != 0) == ((flags & 2) != 0));
-    ed.undo();
+    ed.history.undo();
     CHECK(map.at(x, y).fsprite == 0);
     REQUIRE(ed.place_template(usable, x, y, item, err));
     CHECK(item >= 0);

@@ -17,6 +17,7 @@
 #include "app/colours.h"
 #include "app/label_above.h"
 #include "app/sprite_label.h"
+#include "edit/makers.h"
 #include "world/area_names.h"
 #include "world/item_family.h"
 #include "world/mine_walls.h"
@@ -163,7 +164,7 @@ void ItemForm::free_bit(int bit, const char *all_used, const char *told, const c
     if (bit < 0) {
         ImGui::TextDisabled("%s", all_used);
     } else if (ImGui::Button(("Give it a free bit (" + std::to_string(bit) + ")").c_str())) {
-        if (ed.give_free_bit(ui.selected, out.message)) {
+        if (give_free_bit(ed, ui.selected, out.message)) {
             out.message = "gave it bit " + std::to_string(bit) + ": " + told;
         }
     }

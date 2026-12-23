@@ -182,20 +182,16 @@ int Editor::edit_flags(const Selection &sel, uint32_t bits, FlagAction action)
 {
     int n = 0;
 
-    begin_step();
+    history.begin();
     for (int i : sel.tiles) {
         Tile t = map.tiles[(size_t)i];
-        const uint32_t before = t.flags;
 
         t.flags = action == FlagAction::Set     ? t.flags | bits
                   : action == FlagAction::Clear ? t.flags & ~bits
                                                 : t.flags ^ bits;
-        if (t.flags != before) {
-            change(i % MAP_SIZE, i / MAP_SIZE, t);
-            n++;
-        }
+        n += history.change_tile(i % MAP_SIZE, i / MAP_SIZE, t);
     }
-    commit();
+    history.commit();
     return n;
 }
 
@@ -206,7 +202,7 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
     if (!sprite_fits(layer, value)) {
         return 0;
     }
-    begin_step();
+    history.begin();
     for (int i : sel.tiles) {
         Tile t = map.tiles[(size_t)i];
 
@@ -224,12 +220,9 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
             t.flags = (uint32_t)value;
             break;
         }
-        const size_t before = current.tiles.size();
-
-        change(i % MAP_SIZE, i / MAP_SIZE, t);
-        n += current.tiles.size() != before;
+        n += history.change_tile(i % MAP_SIZE, i / MAP_SIZE, t);
     }
-    commit();
+    history.commit();
     return n;
 }
 
@@ -237,17 +230,17 @@ int Editor::delete_selected_items(const Selection &sel)
 {
     int n = 0;
 
-    begin_step();
+    history.begin();
     for (int i : sel.items) {
         if (i < (int)map.items.size() && !map.items[(size_t)i].deleted) {
             PlacedItem gone = map.items[(size_t)i];
 
             gone.deleted = true;
-            change_item(i, gone);
+            history.change_item(i, gone);
             n++;
         }
     }
-    commit();
+    history.commit();
     return n;
 }
 
@@ -255,16 +248,16 @@ int Editor::take_off_selected_npcs(const Selection &sel)
 {
     int n = 0;
 
-    begin_step();
+    history.begin();
     for (int i : sel.npcs) {
         if (i < (int)map.npcs.size() && map.npcs[(size_t)i].on_map()) {
             Npc off = map.npcs[(size_t)i];
 
             place_npc(off, 0, 0);
-            change_npc(i, off);
+            history.change_npc(i, off);
             n++;
         }
     }
-    commit();
+    history.commit();
     return n;
 }

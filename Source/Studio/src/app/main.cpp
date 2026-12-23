@@ -111,8 +111,8 @@ void run(Desk &desk, Studio &studio, const Options &opt)
 
         studio.frame((float)(now - last) / 1e9f);
         last = now;
-        if (desk.editor.dirty() != was_dirty) {
-            was_dirty = desk.editor.dirty();
+        if (desk.editor.history.dirty() != was_dirty) {
+            was_dirty = desk.editor.history.dirty();
             SDL_SetWindowTitle(desk.window, was_dirty ? "openMerc Studio *" : "openMerc Studio");
         }
 

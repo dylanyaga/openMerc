@@ -16,6 +16,7 @@
 #include "app/desk.h"
 #include "app/loot_panel.h"
 #include "app/spawner_panel.h"
+#include "edit/makers.h"
 #include "world/area_names.h"
 #include "world/poles.h"
 #include "world/shrines.h"
@@ -208,7 +209,7 @@ void portal_press(Desk &d, const Mouse &m)
         return;
     }
     const int made =
-            d.editor.add_portal(ui.tmpl_a, ui.first_x, ui.first_y, recipe.driver_b ? ui.tmpl_b : -1, m.cx, m.cy, why);
+            add_portal(d.editor, ui.tmpl_a, ui.first_x, ui.first_y, recipe.driver_b ? ui.tmpl_b : -1, m.cx, m.cy, why);
 
     if (made < 0) {
         d.say(why);
@@ -257,7 +258,7 @@ void placed(Desk &d, int made, const std::string &said, const std::string &why)
 void pole_press(Desk &d, const Mouse &m)
 {
     std::string why;
-    const int made = d.editor.add_pole(m.cx, m.cy, d.picks.poles.exp, why);
+    const int made = add_pole(d.editor, m.cx, m.cy, d.picks.poles.exp, why);
 
     placed(d, made, "placed a pole with the next free bit", why);
 }
@@ -277,7 +278,7 @@ const Placer POLE_PLACER = {pole_press, pole_show};
 void shrine_press(Desk &d, const Mouse &m)
 {
     std::string why;
-    const int made = d.editor.add_shrine(d.picks.shrines.facing, m.cx, m.cy, d.picks.shrines.name, why);
+    const int made = add_shrine(d.editor, d.picks.shrines.facing, m.cx, m.cy, d.picks.shrines.name, why);
 
     placed(d, made, "built the shrine and its room; it has the next free bit", why);
 }

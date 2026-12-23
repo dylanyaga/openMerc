@@ -36,6 +36,8 @@ bool read_record(const std::string &path, RecordFile &out, std::string &err, con
                  size_t count = 0);
 /* the file's text: the comment line, then `key = value` lines (zero fields left out, except `used`) */
 std::string record_text(const RecordFile &r);
+/* whether two records are written alike (a zero field is as good as none) */
+bool same_record(const TomlTable &a, const TomlTable &b);
 /* the file name part the server makes from a record's name: "Fire in Bowl" -> "fire-in-bowl" */
 std::string record_slug(const std::string &name);
 /* a zero number, an empty string, an array of those */

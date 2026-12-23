@@ -98,7 +98,7 @@ TEST_CASE("moving a selection takes only the chosen part of each tile: the wall 
     CHECK(to.fsprite == 22);
     CHECK(to.sprite == 99); /* the floor it landed on stays */
     CHECK((to.flags & 3) == 3);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.at(10, 10).fsprite == 22);
     CHECK(map.at(11, 10).fsprite == 0);
     /* the floor alone */

@@ -34,12 +34,12 @@ TEST_CASE("saving writes only the changed chunks, and loading them again gives t
     ed.brush.layer = Layer::Flags;
     ed.brush.flag_bit = 8;
     ed.paint_rect(3, 4, 5, 4);
-    REQUIRE(ed.dirty_chunks() == 1);
+    REQUIRE(ed.history.dirty_chunks() == 1);
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(written == 1);
-    CHECK_FALSE(ed.dirty());
+    CHECK_FALSE(ed.history.dirty());
     CHECK(slurp(s.dir / "map" / "01-00.toml") == before); /* untouched */
     CHECK(slurp(s.dir / "map" / "00-00.toml") != slurp(fs::path(CONTENT) / "map" / "00-00.toml"));
     CHECK_FALSE(fs::exists(s.dir / "map" / "00-00.toml.tmp"));
@@ -65,11 +65,11 @@ TEST_CASE("saving a chunk that became empty removes its file")
     ed.paint_rect(1, 0, 1, 0); /* dirty chunk 0 */
     int written;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     REQUIRE(fs::exists(s.dir / "map" / "00-00.toml"));
     ed.brush.sprite = 0;
     ed.paint_rect(0, 0, 1, 0);
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "map" / "00-00.toml"));
 }
 

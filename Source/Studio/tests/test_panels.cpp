@@ -173,7 +173,7 @@ TEST_CASE("every item form names its item, goes to it and deletes it")
         screen.click("Delete");
         CHECK(b.map.items[(size_t)item].deleted);
         CHECK(b.ui.selected == -1);
-        CHECK(b.ed.undo());
+        CHECK(b.ed.history.undo());
         CHECK_FALSE(b.map.items[(size_t)item].deleted);
     }
 }

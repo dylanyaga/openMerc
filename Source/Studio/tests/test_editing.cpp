@@ -31,15 +31,15 @@ TEST_CASE("editing: a pencil stroke is one undo step and undo and redo restore t
         CHECK(map.at(x, 10).sprite == 77);
     }
     CHECK(map.at(15, 10).sprite == 0);
-    CHECK(ed.dirty_chunks() == 1);
-    CHECK(ed.undo());
+    CHECK(ed.history.dirty_chunks() == 1);
+    CHECK(ed.history.undo());
     for (int x = 10; x <= 14; x++) {
         CHECK(map.at(x, 10).sprite == 0);
     }
-    CHECK_FALSE(ed.can_undo());
-    CHECK(ed.redo());
+    CHECK_FALSE(ed.history.can_undo());
+    CHECK(ed.history.redo());
     CHECK(map.at(12, 10).sprite == 77);
-    CHECK_FALSE(ed.can_redo());
+    CHECK_FALSE(ed.history.can_redo());
 
     /* Escape in the middle of a stroke takes it back and leaves the earlier steps alone */
     ed.brush.sprite = 88;
@@ -50,7 +50,7 @@ TEST_CASE("editing: a pencil stroke is one undo step and undo and redo restore t
     ed.cancel_stroke();
     CHECK_FALSE(ed.stroking());
     CHECK(map.at(21, 20).sprite == 0);
-    CHECK_FALSE(ed.can_redo());
+    CHECK_FALSE(ed.history.can_redo());
     CHECK(map.at(12, 10).sprite == 77); /* the stroke before is still there */
     ed.begin_stroke();                  /* a stroke that changed nothing takes nothing back */
     ed.cancel_stroke();
@@ -72,7 +72,7 @@ TEST_CASE("editing: undo, redo or another edit in the middle of a stroke ends it
     paint(1, 5);
     ed.end_stroke();
     paint(2, 5);
-    ed.undo(); /* Ctrl+Z with the button held: what the stroke painted goes */
+    ed.history.undo(); /* Ctrl+Z with the button held: what the stroke painted goes */
     CHECK(!ed.stroking());
     CHECK(map.at(5, 5).zone == 1);
     ed.stroke_to(6, 5); /* the mouse still moves */
@@ -81,10 +81,10 @@ TEST_CASE("editing: undo, redo or another edit in the middle of a stroke ends it
     paint(3, 7);
     ed.paint_rect(8, 5, 9, 5); /* another edit */
     CHECK(map.at(9, 5).zone == 3);
-    ed.undo();
+    ed.history.undo();
     CHECK(map.at(9, 5).zone == 0);
     CHECK(map.at(7, 5).zone == 3);
-    while (ed.undo()) {
+    while (ed.history.undo()) {
     }
     CHECK(map.at(5, 5).zone == 0);
     CHECK(map.at(7, 5).zone == 0);
@@ -98,10 +98,10 @@ TEST_CASE("editing: a new change drops the redo steps")
     ed.brush.layer = Layer::Zone;
     ed.brush.zone = 3;
     ed.paint_rect(0, 0, 1, 1);
-    ed.undo();
-    CHECK(ed.can_redo());
+    ed.history.undo();
+    CHECK(ed.history.can_redo());
     ed.paint_rect(5, 5, 5, 5);
-    CHECK_FALSE(ed.can_redo());
+    CHECK_FALSE(ed.history.can_redo());
     CHECK(map.at(5, 5).zone == 3);
     CHECK(map.at(0, 0).zone == 0);
 }
@@ -172,7 +172,7 @@ TEST_CASE("editing: a fill takes the connected tiles that hold the same value an
     CHECK(map.at(2, 5).sprite == 2);
     CHECK(map.at(3, 0).sprite == 5);
     CHECK(map.at(4, 0).sprite == 0);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.at(2, 5).sprite == 1);
 }
 
@@ -188,7 +188,7 @@ TEST_CASE("editing: a fill of too large a region is refused and changes nothing"
     CHECK_FALSE(ed.fill(500, 500, err)); /* the whole empty map is one region */
     CHECK(err.find("larger") != std::string::npos);
     CHECK(map.at(500, 500).sprite == 0);
-    CHECK_FALSE(ed.dirty());
+    CHECK_FALSE(ed.history.dirty());
 }
 
 TEST_CASE("editing: each layer keeps its own brush sprite, and a sprite only the other layer uses is refused")
@@ -309,4 +309,62 @@ TEST_CASE("the floor brush puts down a variant of a ground that has them")
     CHECK(ground_variant(959, 4, 5, [](int) { return 0; }) == 959 + 1 * 3 + 2);
     CHECK(ground_variant(1003, 0, 0, [](int) { return 1; }) == 1005);
     CHECK(ground_variant(1234, 0, 0, [](int) { return 1; }) == 1234);
+}
+
+TEST_CASE("a step rolled back leaves the map, the redo steps and what is unsaved as they were")
+{
+    MapData map;
+
+    village(map);
+    History h(map);
+    Tile t = map.at(600, 700);
+    const int items = (int)map.items.size();
+
+    t.zone = 2;
+    h.begin();
+    h.change_tile(600, 700, t);
+    h.commit();
+    h.undo();
+    h.reset(); /* as after a save */
+    h.begin();
+    h.change_tile(601, 700, t);
+    h.commit();
+    h.undo();
+    const std::vector<std::string> unsaved = h.unsaved_files();
+
+    PlacedItem gone = map.items[0];
+
+    gone.deleted = true;
+    h.begin();
+    h.change_tile(300, 300, t); /* another chunk */
+    h.change_item(0, gone);
+    PlacedItem fresh = map.items[1];
+
+    fresh.number = 9000;
+    h.add_item(fresh);
+    h.roll_back();
+    CHECK(map.at(300, 300).zone == 0);
+    CHECK_FALSE(map.items[0].deleted);
+    CHECK(map.item_at(map.items[0].x, map.items[0].y) == 0);
+    CHECK(map.items[(size_t)items].deleted); /* the placeholder */
+    CHECK(h.unsaved_files() == unsaved);
+    CHECK_FALSE(h.can_undo());
+    CHECK(h.redo());
+    CHECK(map.at(601, 700).zone == 2);
+}
+
+TEST_CASE("a pole that cannot be made leaves nothing behind")
+{
+    MapData map;
+
+    village(map);
+    Editor ed(map);
+    std::string err;
+
+    map.items.back().number = MAX_ITEM_NUMBER; /* no number is left for the item: the template was made by then */
+    CHECK(add_pole(ed, 600, 700, 5000, err) == -1);
+    CHECK_FALSE(err.empty());
+    CHECK(map.item_templates.back().deleted);
+    CHECK_FALSE(ed.history.can_undo());
+    CHECK_FALSE(ed.history.dirty());
 }

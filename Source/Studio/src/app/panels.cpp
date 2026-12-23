@@ -202,27 +202,27 @@ bool toolbar(Editor &ed)
 {
     bool save = false;
 
-    ImGui::BeginDisabled(!ed.can_undo());
+    ImGui::BeginDisabled(!ed.history.can_undo());
     if (ImGui::Button("Undo")) {
-        ed.undo();
+        ed.history.undo();
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    ImGui::BeginDisabled(!ed.can_redo());
+    ImGui::BeginDisabled(!ed.history.can_redo());
     if (ImGui::Button("Redo")) {
-        ed.redo();
+        ed.history.redo();
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    ImGui::BeginDisabled(!ed.dirty());
+    ImGui::BeginDisabled(!ed.history.dirty());
     if (ImGui::Button("Save")) {
         save = true;
     }
     ImGui::EndDisabled();
-    if (ed.dirty()) {
-        ImGui::TextColored(NOTE, "unsaved: %d chunk, %d item, %d NPC files%s%s", ed.dirty_chunks(),
-                           ed.dirty_item_files(), ed.dirty_npc_files(), ed.areas_changed() ? ", areas" : "",
-                           ed.zones_changed() ? ", zones" : "");
+    if (ed.history.dirty()) {
+        ImGui::TextColored(NOTE, "unsaved: %d chunk, %d item, %d NPC files%s%s", ed.history.dirty_chunks(),
+                           ed.history.dirty_item_files(), ed.history.dirty_npc_files(),
+                           ed.history.areas_changed() ? ", areas" : "", ed.history.zones_changed() ? ", zones" : "");
     } else {
         ImGui::TextDisabled("no unsaved changes");
     }

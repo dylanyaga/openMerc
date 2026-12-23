@@ -180,10 +180,10 @@ TEST_CASE("add a new NPC: the template is off the map, placing it makes an NPC, 
     Scratch s("studio_npc_wizard");
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(fs::exists(s.dir / "char_templates" / content_file_name(4, number, "Odd Beast")));
-    CHECK(ed.undo());
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
+    CHECK(ed.history.undo());
     CHECK(map.npcs[(size_t)made].deleted);
 }
 
@@ -205,7 +205,7 @@ TEST_CASE("add a new portal: an end with a look of its own is still a portal tha
     REQUIRE(made >= 0);
     REQUIRE(free_tile(map, 700, 700));
     REQUIRE(free_tile(map, 712, 703));
-    const int first = ed.add_portal(made, 700, 700, magic, 712, 703, err);
+    const int first = add_portal(ed, made, 700, 700, magic, 712, 703, err);
 
     REQUIRE(first >= 0);
     CHECK(map.items[(size_t)first].name == "Odd Portal");

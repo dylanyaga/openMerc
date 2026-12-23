@@ -146,7 +146,7 @@ TEST_CASE("pentagrams on the real map: every number is used once; their level ca
         CHECK(item_slot(map.items[(size_t)i].table, PENTA_LEVEL) == 7);
     }
     CHECK(ed.set_item_slots(three, PENTA_LEVEL, 7) == 0); /* already there: no step */
-    CHECK(ed.undo());                                     /* one step brings them all back */
+    CHECK(ed.history.undo());                             /* one step brings them all back */
     int back = 0;
 
     for (int i : three) {
@@ -394,7 +394,7 @@ TEST_CASE("portals: moving a ladder keeps where it leads; moving a portal keeps 
 
         CHECK(after.x == before.x);
         CHECK(after.y == before.y);
-        CHECK(ed.undo());
+        CHECK(ed.history.undo());
         const Destination back = destination_of(map.items[(size_t)item].table, p.x, p.y);
 
         CHECK(back.x == before.x);
@@ -418,7 +418,7 @@ TEST_CASE("guided portals: two ends lead to each other in one undo step; one way
     REQUIRE(hole >= 0);
     REQUIRE(ladder >= 0);
     /* the magic portal pair */
-    const int a = ed.add_portal(magic, 700, 700, magic, 712, 703, err);
+    const int a = add_portal(ed, magic, 700, 700, magic, 712, 703, err);
 
     REQUIRE(a >= 0);
     const int b = map.item_at(712, 703);
@@ -442,15 +442,15 @@ TEST_CASE("guided portals: two ends lead to each other in one undo step; one way
         }
     }
     CHECK(each_leads_back);
-    CHECK(ed.undo()); /* both ends go in one step */
+    CHECK(ed.history.undo()); /* both ends go in one step */
     CHECK(map.item_at(700, 700) < 0);
     CHECK(map.item_at(712, 703) < 0);
-    CHECK(ed.redo());
+    CHECK(ed.history.redo());
     CHECK(map.item_at(700, 700) >= 0);
     CHECK(map.item_at(712, 703) >= 0);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     /* a hole and a ladder keep the step from themselves */
-    const int h = ed.add_portal(hole, 700, 700, ladder, 712, 703, err);
+    const int h = add_portal(ed, hole, 700, 700, ladder, 712, 703, err);
 
     REQUIRE(h >= 0);
     const Destination hd = destination_of(map.items[(size_t)h].table, 700, 700);
@@ -458,9 +458,9 @@ TEST_CASE("guided portals: two ends lead to each other in one undo step; one way
     CHECK(hd.kind == DestKind::Relative);
     CHECK(std::abs(hd.x - 712) <= 2);
     CHECK(std::abs(hd.y - 703) <= 2);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     /* one way: the second click is where it leads, nothing else is placed */
-    const int one = ed.add_portal(magic, 700, 700, -1, 650, 640, err);
+    const int one = add_portal(ed, magic, 700, 700, -1, 650, 640, err);
 
     REQUIRE(one >= 0);
     const Destination od = destination_of(map.items[(size_t)one].table, 700, 700);
@@ -468,7 +468,7 @@ TEST_CASE("guided portals: two ends lead to each other in one undo step; one way
     CHECK(od.x == 650);
     CHECK(od.y == 640);
     CHECK(map.item_at(650, 640) < 0);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     (void)items_before;
 }
 
@@ -511,19 +511,19 @@ TEST_CASE("guided portals: a bad request changes nothing and says why")
     REQUIRE(free_tile(map, 712, 703));
     const int magic = template_index(map, 179), lab_portal = template_index(map, 24), plain = template_index(map, 5);
     const size_t before = map.items.size();
-    const bool was_dirty = ed.dirty();
+    const bool was_dirty = ed.history.dirty();
 
     REQUIRE(magic >= 0);
     REQUIRE(lab_portal >= 0);
     REQUIRE(plain >= 0);
-    CHECK(ed.add_portal(plain, 700, 700, -1, 650, 640, err) == -1); /* a candle is no portal */
+    CHECK(add_portal(ed, plain, 700, 700, -1, 650, 640, err) == -1); /* a candle is no portal */
     CHECK_FALSE(err.empty());
-    CHECK(ed.add_portal(lab_portal, 700, 700, -1, 650, 640, err) == -1); /* the server decides where it leads */
-    CHECK(ed.add_portal(magic, 700, 700, magic, 700, 700, err) == -1);
+    CHECK(add_portal(ed, lab_portal, 700, 700, -1, 650, 640, err) == -1); /* the server decides where it leads */
+    CHECK(add_portal(ed, magic, 700, 700, magic, 700, 700, err) == -1);
     CHECK(err == "the two ends need two tiles");
-    CHECK(ed.add_portal(magic, 700, 700, -1, 0, 0, err) == -1); /* tile 0,0 is not on the map */
-    CHECK(ed.add_portal(magic, 0, 0, -1, 650, 640, err) == -1);
-    CHECK(ed.add_portal(-1, 700, 700, -1, 650, 640, err) == -1);
+    CHECK(add_portal(ed, magic, 700, 700, -1, 0, 0, err) == -1); /* tile 0,0 is not on the map */
+    CHECK(add_portal(ed, magic, 0, 0, -1, 650, 640, err) == -1);
+    CHECK(add_portal(ed, -1, 700, 700, -1, 650, 640, err) == -1);
     /* walls all round the second end: nobody could arrive there */
     for (int dy = -2; dy <= 2; dy++) {
         for (int dx = -2; dx <= 2; dx++) {
@@ -532,12 +532,12 @@ TEST_CASE("guided portals: a bad request changes nothing and says why")
             }
         }
     }
-    CHECK(ed.add_portal(magic, 700, 700, magic, 712, 703, err) == -1);
+    CHECK(add_portal(ed, magic, 700, 700, magic, 712, 703, err) == -1);
     CHECK(err.find("no free tile") != std::string::npos);
     CHECK(map.items.size() == before);
     CHECK(map.item_at(700, 700) < 0);
-    CHECK(ed.dirty() == was_dirty);
-    CHECK_FALSE(ed.undo()); /* nothing was recorded */
+    CHECK(ed.history.dirty() == was_dirty);
+    CHECK_FALSE(ed.history.undo()); /* nothing was recorded */
 }
 
 TEST_CASE("spawners: each kind names its slots as the server uses them; positions are x + y * 1024")
@@ -776,7 +776,7 @@ TEST_CASE("a new pole gets the next free bit, its legacy name and its experience
     int fx = 0, fy = 0;
 
     REQUIRE(free_room(map, Facing::North, fx, fy));
-    const int made = ed.add_pole(fx, fy, 12345, err);
+    const int made = add_pole(ed, fx, fy, 12345, err);
 
     REQUIRE(made >= 0);
     const PlacedItem &it = map.items[(size_t)made];
@@ -793,9 +793,9 @@ TEST_CASE("a new pole gets the next free bit, its legacy name and its experience
         CHECK(p.problem == PoleProblem::None);
     }
     CHECK(next_free_pole_bit(map) != bit);
-    CHECK(ed.add_pole(fx, fy, 100, err) < 0); /* the tile is taken */
-    CHECK(ed.add_pole(fx + 1, fy, 0, err) < 0);
-    CHECK(ed.undo());
+    CHECK(add_pole(ed, fx, fy, 100, err) < 0); /* the tile is taken */
+    CHECK(add_pole(ed, fx + 1, fy, 0, err) < 0);
+    CHECK(ed.history.undo());
     CHECK(map.item_at(fx, fy) < 0);
     CHECK(next_free_pole_bit(map) == bit);
     CHECK(map.items.size() == items + 1 + 0); /* the item stays as a deleted placeholder after the undo */
@@ -917,7 +917,7 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
         REQUIRE(free_room(map, (Facing)f, fx, fy));
         const std::vector<Tile> before = map.tiles;
         const size_t templates = map.item_templates.size();
-        const int made = ed.add_shrine((Facing)f, fx, fy, "Shrine in Testland", err);
+        const int made = add_shrine(ed, (Facing)f, fx, fy, "Shrine in Testland", err);
 
         INFO(facing_name((Facing)f) << ": " << err);
         REQUIRE(made >= 0);
@@ -958,7 +958,7 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
         }
         CHECK(doors == 1);
         CHECK(candles == 2);
-        CHECK(ed.undo());
+        CHECK(ed.history.undo());
         CHECK(map.tiles.size() == before.size());
         bool same = true;
 
@@ -969,9 +969,9 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
         CHECK(same);
         CHECK(shrines(map).size() == 2);
         CHECK(map.item_at(fx, fy) < 0);
-        CHECK(ed.redo());
+        CHECK(ed.history.redo());
         CHECK(shrines(map).size() == 3);
-        CHECK(ed.undo());
+        CHECK(ed.history.undo());
     }
 }
 
@@ -986,23 +986,23 @@ TEST_CASE("a shrine is refused where something stands in the room or the room le
     const PlacedItem &old = map.items[(size_t)all[0].item];
     const size_t items = map.items.size(), templates = map.item_templates.size();
 
-    CHECK(ed.add_shrine(Facing::North, old.x, old.y, "x", err) < 0); /* on top of a shrine */
+    CHECK(add_shrine(ed, Facing::North, old.x, old.y, "x", err) < 0); /* on top of a shrine */
     CHECK(err.find("item") != std::string::npos);
-    CHECK(ed.add_shrine(Facing::North, 1, 1, "x", err) < 0); /* off the map */
+    CHECK(add_shrine(ed, Facing::North, 1, 1, "x", err) < 0); /* off the map */
     CHECK(err.find("map") != std::string::npos);
     int fx = 0, fy = 0;
 
     REQUIRE(free_room(map, Facing::South, fx, fy));
-    CHECK(ed.add_shrine(Facing::South, fx, fy, "", err) < 0); /* no name */
+    CHECK(add_shrine(ed, Facing::South, fx, fy, "", err) < 0); /* no name */
     CHECK(map.items.size() == items);
     CHECK(map.item_templates.size() == templates);
-    CHECK_FALSE(ed.undo()); /* nothing was recorded */
+    CHECK_FALSE(ed.history.undo()); /* nothing was recorded */
     /* an NPC in the way */
     for (size_t i = 0; i < map.npcs.size(); i++) {
         if (map.npcs[i].on_map() && map.npcs[i].x > 8 && map.npcs[i].y > 8) {
             const int nx = map.npcs[i].x, ny = map.npcs[i].y;
 
-            CHECK(ed.add_shrine(Facing::East, nx, ny, "x", err) < 0);
+            CHECK(add_shrine(ed, Facing::East, nx, ny, "x", err) < 0);
             break;
         }
     }
@@ -1024,20 +1024,20 @@ TEST_CASE("a shrine that shares a bit is flagged and can be given a free one, as
         shared += s.problem == ShrineProblem::SharedBit;
     }
     CHECK(shared == 2);
-    CHECK(ed.give_free_bit(copy, err));
+    CHECK(give_free_bit(ed, copy, err));
     for (const ShrineInfo &s : shrines(map)) {
         CHECK(s.problem == ShrineProblem::None);
         if (s.item == copy) {
             CHECK(s.bit == 2);
         }
     }
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     shared = 0;
     for (const ShrineInfo &s : shrines(map)) {
         shared += s.problem == ShrineProblem::SharedBit;
     }
     CHECK(shared == 2);
-    CHECK_FALSE(ed.give_free_bit(map.item_at(1, 1) >= 0 ? map.item_at(1, 1) : -1, err));
+    CHECK_FALSE(give_free_bit(ed, map.item_at(1, 1) >= 0 ? map.item_at(1, 1) : -1, err));
 }
 
 TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bit stay, the old door and candles are "
@@ -1060,7 +1060,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     const int number = map.items[(size_t)shrine].number;
     const std::vector<Tile> before = map.tiles;
 
-    REQUIRE(ed.rebuild_shrine_room(shrine, Facing::North, err));
+    REQUIRE(rebuild_shrine_room(ed, shrine, Facing::North, err));
     CHECK(map.items[(size_t)shrine].x == x);
     CHECK(map.items[(size_t)shrine].y == y);
     CHECK(map.items[(size_t)shrine].number == number);
@@ -1079,7 +1079,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     CHECK(map.at(x, y - 4).fsprite == 0);
     CHECK(map.at(x - 1, y - 4).fsprite == SHRINE_WALL);
     CHECK(shrines(map).size() == 2);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     bool same = true;
 
     for (size_t i = 0; i < before.size(); i++) {
@@ -1090,6 +1090,6 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
     int other = ed.add_item(0, x + 1, y - 2, err);
 
     if (other >= 0) {
-        CHECK_FALSE(ed.rebuild_shrine_room(shrine, Facing::North, err));
+        CHECK_FALSE(rebuild_shrine_room(ed, shrine, Facing::North, err));
     }
 }

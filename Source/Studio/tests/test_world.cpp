@@ -31,20 +31,20 @@ TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and
     Zone z = map.zones.begin()->second;
     const std::map<int, Zone> before = map.zones;
 
-    CHECK_FALSE(ed.zones_changed());
+    CHECK_FALSE(ed.history.zones_changed());
     CHECK(ed.edit_zone(id, z, err)); /* no change: no step */
-    CHECK_FALSE(ed.can_undo());
+    CHECK_FALSE(ed.history.can_undo());
     z.name = "Renamed by a test";
     z.effects.clear();
     z.effects.push_back({ZE_FOG, 33});
     REQUIRE(ed.edit_zone(id, z, err));
     CHECK(map.zones[id].name == "Renamed by a test");
-    CHECK(ed.zones_changed());
-    CHECK(ed.dirty());
-    CHECK(ed.undo());
+    CHECK(ed.history.zones_changed());
+    CHECK(ed.history.dirty());
+    CHECK(ed.history.undo());
     CHECK(map.zones == before);
-    CHECK_FALSE(ed.zones_changed());
-    CHECK(ed.redo());
+    CHECK_FALSE(ed.history.zones_changed());
+    CHECK(ed.history.redo());
 
     Zone nameless = z;
 
@@ -59,9 +59,9 @@ TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and
     REQUIRE(ed.edit_zone(fresh, made, err));
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(written == 2);
-    CHECK_FALSE(ed.dirty());
+    CHECK_FALSE(ed.history.dirty());
     int files = 0;
 
     for (const auto &e : fs::directory_iterator(s.dir / "zones")) {
@@ -72,7 +72,7 @@ TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and
     CHECK(fs::exists(s.dir / "zones" / zone_file_name(map.zones[id])));
 
     REQUIRE(ed.delete_zone(fresh, err));
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(files == (int)map.zones.size() + 1);
     CHECK_FALSE(fs::exists(s.dir / "zones" / zone_file_name(made)));
     CHECK_FALSE(ed.delete_zone(id, err)); /* painted on the map */
@@ -106,11 +106,11 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     skua.name = "Skua's Temple";
     skua.x2 += 3;
     REQUIRE(ed.edit_area(0, skua, err));
-    CHECK(ed.dirty());
+    CHECK(ed.history.dirty());
     CHECK(map.areas[0].name == "Skua's Temple");
-    ed.undo();
+    ed.history.undo();
     CHECK(map.areas[0].name == "Temple");
-    ed.redo();
+    ed.history.redo();
     CHECK(map.areas[0].x2 == skua.x2);
 
     Area bad = skua;
@@ -128,7 +128,7 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     REQUIRE(made == (int)count);
     CHECK(ed.delete_area(made));
     CHECK(map.areas.size() == count);
-    ed.undo();
+    ed.history.undo();
     CHECK(map.areas.size() == count + 1);
 
     /* save into a scratch folder: the file reads back as the same areas */
@@ -136,7 +136,7 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     int written = 0;
 
     fs::create_directories(s.dir);
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(fs::exists(s.dir / "areas.toml"));
     std::ifstream in(s.dir / "areas.toml");
     std::stringstream ss;
@@ -147,7 +147,7 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     REQUIRE(toml_parse(ss.str(), t, err));
     REQUIRE(areas_from_toml(t, MAP_SIZE, back, err));
     CHECK(back == map.areas);
-    CHECK_FALSE(ed.dirty());
+    CHECK_FALSE(ed.history.dirty());
 }
 
 TEST_CASE(
@@ -158,7 +158,7 @@ TEST_CASE(
 
     village(map);
     Editor ed(map);
-    REQUIRE_FALSE(ed.dirty());
+    REQUIRE_FALSE(ed.history.dirty());
     const Recipes before = map.recipes;
     REQUIRE(before.ring.rows.size() > 0);
 
@@ -169,8 +169,8 @@ TEST_CASE(
     more.polish.rows.push_back({base, 0, result, ""});
     CHECK(ed.edit_recipes(more, err));
     CHECK(map.recipes.polish.rows.size() == before.polish.rows.size() + 1);
-    CHECK(ed.recipes_changed());
-    CHECK(ed.dirty());
+    CHECK(ed.history.recipes_changed());
+    CHECK(ed.history.dirty());
 
     /* a template that does not exist, or a row with neither result nor refusal, is refused and changes nothing */
     Recipes bad = map.recipes;
@@ -200,21 +200,21 @@ TEST_CASE(
     Scratch s("studio-test-recipes");
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK(written == 2);
     CHECK(fs::exists(s.dir / "recipes" / "polish.toml"));
     CHECK(fs::exists(s.dir / "recipes" / "soulstone.toml"));
     CHECK_FALSE(fs::exists(s.dir / "recipes" / "potion.toml"));
-    CHECK_FALSE(ed.dirty());
-    ed.undo();
-    CHECK(ed.recipes_changed()); /* undone: differs from what was saved */
-    ed.undo();
+    CHECK_FALSE(ed.history.dirty());
+    ed.history.undo();
+    CHECK(ed.history.recipes_changed()); /* undone: differs from what was saved */
+    ed.history.undo();
     CHECK(map.recipes.polish.rows.size() == before.polish.rows.size());
     CHECK(map.recipes.soulstone_equipment == before.soulstone_equipment);
-    CHECK(ed.recipes_changed()); /* the saved files hold the edits, so the undone state counts as changed */
-    ed.redo();
-    ed.redo();
-    CHECK_FALSE(ed.recipes_changed());
+    CHECK(ed.history.recipes_changed()); /* the saved files hold the edits, so the undone state counts as changed */
+    ed.history.redo();
+    ed.history.redo();
+    CHECK_FALSE(ed.history.recipes_changed());
 }
 
 TEST_CASE("map check: missing pictures, unknown zones, NPCs in walls and doubled names are found")

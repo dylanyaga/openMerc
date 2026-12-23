@@ -30,19 +30,19 @@ TEST_CASE("an NPC moves, is edited and saved with undo")
     CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == -1);
     CHECK(map.npc_at[(size_t)549 + (size_t)501 * MAP_SIZE] == n);
     CHECK(map.npcs[(size_t)n].y == 501);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.npc_at[(size_t)549 + (size_t)500 * MAP_SIZE] == n);
-    CHECK(ed.redo());
+    CHECK(ed.history.redo());
 
     TomlTable fields = map.npcs[(size_t)n].table;
 
     table_set(fields, "name", string_value("Geoffrey the Bold"));
     REQUIRE(ed.replace_npc(n, fields, err));
-    CHECK(ed.dirty_npc_files() == 1);
+    CHECK(ed.history.dirty_npc_files() == 1);
     Scratch s("studio_npc_save");
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     const std::string name = "0005-geoffrey-the-bold.toml";
     const std::string text = slurp(s.dir / "char_templates" / name);
 
@@ -92,7 +92,7 @@ TEST_CASE("several NPCs get the fields set at once, in one undo step, and keep t
         CHECK(n.name == names[k]); /* everything else stays each NPC's own */
         CHECK(n.x == table_int(before[k], "x"));
     }
-    CHECK(ed.undo()); /* one step for all three */
+    CHECK(ed.history.undo()); /* one step for all three */
     for (size_t k = 0; k < some.size(); k++) {
         CHECK(table_int(map.npcs[(size_t)some[k]].table, "alpha") == table_int(before[k], "alpha"));
     }
@@ -137,14 +137,14 @@ TEST_CASE("a new NPC is made from a template: next number, respawning where it i
     Scratch s("studio_npc_new");
     int written = 0;
 
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     const std::string file = content_file_name(4, top + 1, n.name);
 
     CHECK(slurp(s.dir / "char_templates" / file).rfind("# character template " + std::to_string(top + 1) + "\n", 0) ==
           0);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK(map.npc_at[(size_t)560 + (size_t)560 * MAP_SIZE] == -1);
-    REQUIRE(ed.save(s.dir.string(), err, written));
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
     CHECK_FALSE(fs::exists(s.dir / "char_templates" / file));
     CHECK(map.npcs.size() == before + 1); /* the placeholder stays so indices stay */
 
@@ -155,6 +155,6 @@ TEST_CASE("a new NPC is made from a template: next number, respawning where it i
     REQUIRE(ed.move_npc(geoffrey, 0, 0, err));
     CHECK_FALSE(map.npcs[(size_t)geoffrey].on_map());
     CHECK((map.npcs[(size_t)geoffrey].flags() & 16) == 0);
-    CHECK(ed.undo());
+    CHECK(ed.history.undo());
     CHECK((map.npcs[(size_t)geoffrey].flags() & 16) != 0);
 }

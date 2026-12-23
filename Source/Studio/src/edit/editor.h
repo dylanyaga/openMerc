@@ -22,9 +22,9 @@
 #include <map>
 #include <set>
 #include <vector>
+#include "edit/history.h"
 #include "world/item_family.h"
 #include "world/map_data.h"
-#include "world/shrines.h"
 
 enum class Tool {
     Select, /* selects a tile, an item or an NPC; items and NPCs can be dragged */
@@ -65,45 +65,6 @@ struct Brush {
     Layer remembered = Layer::Floor; /* which of the two `sprite` belongs to now */
     static constexpr int MAX_SIZE = 5;
     void use_layer(Layer to);
-};
-
-struct TileChange {
-    int index;
-    Tile before, after;
-};
-
-struct ItemChange {
-    int index; /* into MapData::items, which only grows */
-    PlacedItem before, after;
-};
-
-struct NpcChange {
-    int index; /* into MapData::npcs */
-    Npc before, after;
-};
-
-struct TemplateChange {
-    int index; /* into MapData::item_templates, which only grows */
-    ItemTemplate before, after;
-};
-
-/* one undo step: tile, item and NPC changes */
-struct Step {
-    std::vector<TileChange> tiles;
-    std::vector<ItemChange> items;
-    std::vector<NpcChange> npcs;
-    std::vector<TemplateChange> templates;
-    bool areas_touched = false; /* the list of areas changed: it is kept whole, there are only a hundred */
-    std::vector<Area> areas_before, areas_after;
-    bool recipes_touched = false; /* the books and the soulstone's equipment, kept whole too */
-    Recipes recipes_before, recipes_after;
-    bool zones_touched = false; /* the zones, kept whole (there are a handful) */
-    std::map<int, Zone> zones_before, zones_after;
-    bool empty() const
-    {
-        return tiles.empty() && items.empty() && npcs.empty() && templates.empty() && !areas_touched &&
-               !recipes_touched && !zones_touched;
-    }
 };
 
 /* Which layers a selection takes: the tiles, the placed items, the NPCs; with `flags` set, only the tiles that carry one of
@@ -187,13 +148,24 @@ constexpr int MAX_TCHAR_NUMBER = 4547;         /* the server's MAXTCHARS - 1 */
 
 class Editor {
   public:
-    explicit Editor(MapData &m)
-        : map(m), dirty_chunk(CHUNKS * CHUNKS, false), recipes_saved(m.recipes), zones_saved(m.zones)
+    explicit Editor(MapData &m) : history(m), map(m)
     {}
-    static constexpr int CHUNKS = MAP_SIZE / CHUNK;
     static constexpr int FILL_LIMIT = 250000; /* a fill of more tiles is refused */
 
+    /* undo, redo, saving; every change below goes through it as one step of its own */
+    History history;
     Brush brush;
+
+    /* the map was loaded anew */
+    void reset()
+    {
+        history.reset();
+        usage.clear();
+    }
+    const MapData &content() const
+    {
+        return map;
+    }
 
     /* a pencil stroke: begin, stroke_to for every tile the cursor reaches, end (one undo step) */
     void begin_stroke();
@@ -203,7 +175,7 @@ class Editor {
     void cancel_stroke();
     bool stroking() const
     {
-        return in_stroke;
+        return history.making(stroke);
     }
     /* one undo step each */
     void paint_rect(int x0, int y0, int x1, int y1);
@@ -218,13 +190,6 @@ class Editor {
     int duplicate_item(int index, std::string &err);
     /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y) */
     int add_item(int tmpl, int x, int y, std::string &err);
-    /* a portal from item template `ta` on (ax, ay), leading to (bx, by); with tb >= 0 also a portal from template tb
-       on (bx, by), the two leading to a free tile next to each other. One undo step. Returns the first one's index, or
-       -1 with the reason in err (nothing is changed then). */
-    int add_portal(int ta, int ax, int ay, int tb, int bx, int by, std::string &err);
-    /* A template is a fixture (a wall, a tree, a table) when nobody can take, look at or use it: build mode makes it the
-       tile's fsprite and blocking flags and no item. */
-    static bool is_fixture(const ItemTemplate &t);
     /* Places template tmpl on tile (x, y) as build mode does: a fixture becomes the tile's object (with the template's
        blocking flags), anything else a placed item. `item` gets the new item's index, or -1 for a fixture. */
     bool place_template(int tmpl, int x, int y, int &item, std::string &err);
@@ -237,19 +202,13 @@ class Editor {
     }
     /* the item's fields replaced by `fields` (from the form); the tile must be free when it moves */
     bool replace_item(int index, const TomlTable &fields, std::string &err);
-    /* the part of add_item that makes the item: no undo step is begun or committed. `adjust` changes the fields first. */
-    int add_item_in_step(int tmpl, int x, int y, std::string &err, const std::function<void(TomlTable &)> &adjust);
+    /* the part of add_item that makes the item, inside a step of the caller's. `adjust` changes the fields first. */
+    int add_item_in_step(int tmpl, int x, int y, std::string &err,
+                         const std::function<void(TomlTable &)> &adjust = nullptr);
     /* data[slot] = value on every item of `items` that does not have it yet, as one undo step; returns how many changed */
     int set_item_slots(const std::set<int> &items, size_t slot, int64_t value);
     /* whether an item (index, or -1 for a new one) may stand on tile (x, y) */
-    bool can_place(int index, int x, int y, std::string &err) const
-    {
-        return place_ok(index, x, y, err);
-    }
-    int dirty_item_files() const
-    {
-        return (int)dirty_items.size();
-    }
+    bool can_place(int index, int x, int y, std::string &err) const;
 
     /* NPCs (character templates with a place); one undo step each */
     bool move_npc(int index, int x, int y, std::string &err); /* x = y = 0 takes it off the map */
@@ -270,37 +229,10 @@ class Editor {
        of the fields, so changing a template changes nothing already on the map. Returns the index into
        map.item_templates, or -1. */
     int add_item_template(const TomlTable &fields, std::string &err);
-    /* the part of add_item_template that makes the template: no undo step is begun or committed */
+    /* the part of add_item_template that makes the template, inside a step of the caller's */
     int add_item_template_in_step(const TomlTable &fields, std::string &err);
-    /* a new experience pole on tile (x, y): a template of its own (the next free bit, the legacy name, `exp` as
-       the average experience) and the pole made from it, one undo step. Its index, or -1 with the reason. */
-    int add_pole(int x, int y, int64_t exp, std::string &err);
-    /* a new shrine of Kwai with its room: the room's tiles (background, foreground, flags) on the ground round (x, y),
-       a template of its own with the next free bit and `name`, the shrine standing on (x, y), the door and the two
-       candles; one undo step. Refused, nothing changed, when an item or a character stands in the room or it leaves the
-       map. The shrine's index, or -1 with the reason. */
-    int add_shrine(Facing facing, int x, int y, const std::string &name, std::string &err);
-    /* builds the standard room (see add_shrine) round the shrine `item`, which stays where it is with its bit: the room's
-       tiles are written, the Seyan'Du doors and black candles standing in the room's footprint are replaced by the
-       standard door and two candles. Refused, nothing changed, when anything else (an item, a character) stands in the
-       footprint or it leaves the map. One undo step. */
-    bool rebuild_shrine_room(int item, Facing facing, std::string &err);
-    /* gives the pole or shrine `item` the next free bit through a template of its own (one undo step), for a bit
-       another one shares */
-    bool give_free_bit(int item, std::string &err);
     bool replace_item_template(int index, const TomlTable &fields, std::string &err);
-    int dirty_template_files() const
-    {
-        return (int)dirty_templates.size();
-    }
-    /* the files a save would write, in words ("map/03-04.toml", "item 12: Fire in Bowl", "recipes", "zone 1"...) */
-    std::vector<std::string> unsaved_files() const;
-    int dirty_npc_files() const
-    {
-        return (int)dirty_npcs.size();
-    }
-
-    /* ---- the named areas (one undo step each; areas.toml is written by save) ---- */
+    /* ---- the named areas (one undo step each) ---- */
     /* whether an area is acceptable: corners ordered and on the map, a name, a known "how" */
     static bool area_ok(const Area &a, std::string &err);
     bool edit_area(int index, const Area &a, std::string &err);
@@ -342,95 +274,37 @@ class Editor {
     int delete_selected_items(const Selection &sel);
     int take_off_selected_npcs(const Selection &sel);
 
-    bool undo();
-    bool redo();
-    bool can_undo() const
-    {
-        return !undo_stack.empty();
-    }
-    bool can_redo() const
-    {
-        return !redo_stack.empty();
-    }
-
-    bool dirty() const
-    {
-        return dirty_count > 0 || !dirty_items.empty() || !dirty_npcs.empty() || !dirty_templates.empty() ||
-               areas_dirty || recipes_changed() || zones_changed();
-    }
-    /* ---- the crafting recipes (one undo step each; the changed books are written by save) ---- */
+    /* ---- the crafting recipes (one undo step each) ---- */
     /* replaces the books and the soulstone's equipment; every row must pass the rules the server reads them with */
     bool edit_recipes(const Recipes &after, std::string &err);
-    /* whether the recipes differ from what was loaded or last saved */
-    bool recipes_changed() const;
-    /* ---- the weather zones (one undo step each; save writes the files of zones that changed, renamed or went) ---- */
+    /* ---- the weather zones (one undo step each) ---- */
     /* the zone `id` becomes `after` (a new one when there is none): it must pass what the server reads zone files with */
     bool edit_zone(int id, const Zone &after, std::string &err);
     /* removes a zone nothing on the map uses */
     bool delete_zone(int id, std::string &err);
     /* the smallest unused zone number */
     int next_zone() const;
-    bool zones_changed() const
-    {
-        return map.zones != zones_saved;
-    }
-    bool areas_changed() const
-    {
-        return areas_dirty;
-    }
-    int dirty_chunks() const
-    {
-        return dirty_count;
-    }
-    /* writes every changed chunk; on a failure the chunks not yet written stay changed */
-    bool save(const std::string &dir, std::string &err, int &written);
-    /* forgets the history and the changes (the map was loaded anew) */
-    void reset();
-
-    /* the tiles changed since the last call (for the overview picture) */
-    std::vector<int> take_changed();
 
   private:
     MapData &map;
-    std::vector<bool> dirty_chunk, chunks_before_stroke;
-    int dirty_count = 0;
-    std::vector<Step> undo_stack, redo_stack;
-    Step current; /* the step being made */
-    std::set<int> dirty_items, dirty_npcs, dirty_templates;
-    bool areas_dirty = false;
-    Recipes recipes_saved;                   /* the recipes as the files hold them */
-    std::map<int, Zone> zones_saved;         /* the zones as the files hold them */
-    void set_areas(std::vector<Area> after); /* one step */
-    std::vector<int> changed;
-    bool in_stroke = false;
+    int stroke = -1; /* the step of the pencil's stroke */
     int last_x = -1, last_y = -1;
     std::mt19937 rng{1};
     mutable std::vector<unsigned char>
             usage; /* by sprite: bit 1 used as a floor, bit 2 as an fsprite; empty = not built */
 
-    void change(int x, int y, Tile t);
     void apply_brush(int x, int y); /* the square around (x, y) */
-    void paint_tile(int x, int y);  /* one tile */
-    void begin_step();              /* `current` is empty: the changes that follow are one undo step, until commit() */
-    void commit();
-    void mark(int index);
-    void set_item(int index, const PlacedItem &state); /* no history */
-    bool place_ok(int index, int x, int y, std::string &err) const;
-    void change_item(int index, PlacedItem after);
-    void set_npc(int index, const Npc &state); /* no history */
-    void change_npc(int index, Npc after);
-    void set_template(int index, const ItemTemplate &state); /* no history */
-    void change_template(int index, ItemTemplate after);
-    void build_room_in_step(const ShrineStamp &stamp, int x, int y);          /* the stamp's tiles, no commit */
-    Clip cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask); /* cut into `current`, no commit */
+    void paint_tile(int x, int y);
+    void set_areas(std::vector<Area> after); /* one step */
+    Clip cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask);
     bool paste_in_step(const Clip &clip, int x, int y, std::string &err);
     int next_item_number() const;
     void number_pentagram(TomlTable &fields) const;
     /* what a new mine skull or crystal must not take over from its template: the mine walls, the group */
     void fresh_spawner(TomlTable &fields) const;
-    int new_npc(Npc n, int x, int y, std::string &err); /* in `current`; the index, or -1 */
+    bool number_npc(Npc &n, std::string &err) const;    /* the next free number, as a new one; false: none is left */
+    int new_npc(Npc n, int x, int y, std::string &err); /* inside a step; the index, or -1 */
     void place_npc(Npc &n, int x, int y) const;         /* its place, and whether it respawns there */
-    int new_item(PlacedItem it);                        /* a placeholder, then the item in `current`; its index */
 };
 
 #endif

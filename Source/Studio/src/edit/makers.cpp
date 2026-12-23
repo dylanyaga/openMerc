@@ -11,12 +11,11 @@
 
  **************************************************************************/
 
-/* What the Poles and Shrines workflows make: an experience pole, a shrine of Kwai with its room, and a free bit for
-   one that shares its bit. Each is one undo step. */
-#include "edit/editor.h"
+#include "edit/makers.h"
 
 #include "world/loot.h"
 #include "world/poles.h"
+#include "world/portals.h"
 #include "world/record_file.h"
 #include "world/shrines.h"
 
@@ -45,8 +44,9 @@ int template_index(const MapData &map, int number)
 
 } // namespace
 
-int Editor::add_pole(int x, int y, int64_t exp, std::string &err)
+int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err)
 {
+    const MapData &map = ed.content();
     const int base = template_with_driver(map, driver::EXPLORERPOINT);
     const int bit = next_free_pole_bit(map);
 
@@ -62,7 +62,7 @@ int Editor::add_pole(int x, int y, int64_t exp, std::string &err)
         err = "a pole must give some experience";
         return -1;
     }
-    if (!place_ok(-1, x, y, err)) {
+    if (!ed.can_place(-1, x, y, err)) {
         return -1;
     }
     TomlTable fields = map.item_templates[(size_t)base].table;
@@ -70,22 +70,22 @@ int Editor::add_pole(int x, int y, int64_t exp, std::string &err)
     set_pole_bit(fields, bit);
     set_item_slot(fields, POLE_EXP, exp);
     table_set(fields, "name", string_value(pole_name(bit)));
-    begin_step();
-    const int tmpl = add_item_template_in_step(fields, err);
-    const int made = tmpl < 0 ? -1 : add_item_in_step(tmpl, x, y, err, nullptr);
+    ed.history.begin();
+    const int tmpl = ed.add_item_template_in_step(fields, err);
+    const int made = tmpl < 0 ? -1 : ed.add_item_in_step(tmpl, x, y, err);
 
     if (made < 0) {
-        commit();
-        undo();
-        redo_stack.clear();
+        ed.history.roll_back();
         return -1;
     }
-    commit();
+    ed.history.commit();
     return made;
 }
 
-void Editor::build_room_in_step(const ShrineStamp &stamp, int x, int y)
+static void build_room(Editor &ed, const ShrineStamp &stamp, int x, int y)
 {
+    const MapData &map = ed.content();
+
     for (const ShrineTile &t : stamp.tiles) {
         Tile now = map.at(x + t.dx, y + t.dy);
 
@@ -94,12 +94,13 @@ void Editor::build_room_in_step(const ShrineStamp &stamp, int x, int y)
         }
         now.fsprite = (uint16_t)t.fsprite;
         now.flags = (now.flags & ~t.clear) | t.set;
-        change(x + t.dx, y + t.dy, now);
+        ed.history.change_tile(x + t.dx, y + t.dy, now);
     }
 }
 
-int Editor::add_shrine(Facing facing, int x, int y, const std::string &name, std::string &err)
+int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name, std::string &err)
 {
+    const MapData &map = ed.content();
     const ShrineStamp stamp = shrine_stamp(facing);
 
     err = shrine_blocked(map, stamp, x, y);
@@ -127,9 +128,9 @@ int Editor::add_shrine(Facing facing, int x, int y, const std::string &name, std
 
     set_shrine_bit(fields, bit);
     table_set(fields, "name", string_value(name));
-    begin_step();
-    build_room_in_step(stamp, x, y);
-    const int tmpl = add_item_template_in_step(fields, err);
+    ed.history.begin();
+    build_room(ed, stamp, x, y);
+    const int tmpl = ed.add_item_template_in_step(fields, err);
     int shrine = -1;
     bool ok = tmpl >= 0;
 
@@ -138,7 +139,7 @@ int Editor::add_shrine(Facing facing, int x, int y, const std::string &name, std
             break;
         }
         const int use = i.role == ShrineItem::Role::Shrine ? tmpl : i.role == ShrineItem::Role::Door ? door : candle;
-        const int made = add_item_in_step(use, x + i.dx, y + i.dy, err, nullptr);
+        const int made = ed.add_item_in_step(use, x + i.dx, y + i.dy, err);
 
         ok = made >= 0;
         if (ok && i.role == ShrineItem::Role::Shrine) {
@@ -146,17 +147,17 @@ int Editor::add_shrine(Facing facing, int x, int y, const std::string &name, std
         }
     }
     if (!ok) {
-        commit();
-        undo();
-        redo_stack.clear();
+        ed.history.roll_back();
         return -1;
     }
-    commit();
+    ed.history.commit();
     return shrine;
 }
 
-bool Editor::give_free_bit(int item, std::string &err)
+bool give_free_bit(Editor &ed, int item, std::string &err)
 {
+    const MapData &map = ed.content();
+
     if (item < 0 || item >= (int)map.items.size() || map.items[(size_t)item].deleted) {
         err = "no such item";
         return false;
@@ -180,23 +181,25 @@ bool Editor::give_free_bit(int item, std::string &err)
     } else {
         set_shrine_bit(it.table, bit);
     }
-    begin_step();
-    const int tmpl = add_item_template_in_step(it.table, err); /* the template drops x, y and temp */
+    ed.history.begin();
+    const int tmpl = ed.add_item_template_in_step(it.table, err); /* the template drops x, y and temp */
 
     if (tmpl < 0) {
-        commit();
+        ed.history.commit();
         return false;
     }
     table_set(it.table, "temp", int_value(map.item_templates[(size_t)tmpl].number));
     map.item_schema.sort(it.table);
     it.sync();
-    change_item(item, it);
-    commit();
+    ed.history.change_item(item, it);
+    ed.history.commit();
     return true;
 }
 
-bool Editor::rebuild_shrine_room(int item, Facing facing, std::string &err)
+bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
 {
+    const MapData &map = ed.content();
+
     if (item < 0 || item >= (int)map.items.size() || map.items[(size_t)item].deleted ||
         family_of(map.items[(size_t)item].table) != ItemFamily::Shrine) {
         err = "that is not a shrine";
@@ -237,28 +240,75 @@ bool Editor::rebuild_shrine_room(int item, Facing facing, std::string &err)
             }
         }
     }
-    begin_step();
+    ed.history.begin();
     for (int i : old) {
         PlacedItem gone = map.items[(size_t)i];
 
         gone.deleted = true;
-        change_item(i, gone);
+        ed.history.change_item(i, gone);
     }
-    build_room_in_step(stamp, x, y);
+    build_room(ed, stamp, x, y);
     bool ok = true;
 
     for (const ShrineItem &i : stamp.items) {
         if (ok && i.role != ShrineItem::Role::Shrine) {
-            ok = add_item_in_step(i.role == ShrineItem::Role::Door ? door : candle, x + i.dx, y + i.dy, err, nullptr) >=
-                 0;
+            ok = ed.add_item_in_step(i.role == ShrineItem::Role::Door ? door : candle, x + i.dx, y + i.dy, err) >= 0;
         }
     }
     if (!ok) {
-        commit();
-        undo();
-        redo_stack.clear();
+        ed.history.roll_back();
         return false;
     }
-    commit();
+    ed.history.commit();
     return true;
+}
+
+int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::string &err)
+{
+    const MapData &map = ed.content();
+
+    auto portal_template = [&](int t) {
+        if (t < 0 || t >= (int)map.item_templates.size() || map.item_templates[(size_t)t].deleted) {
+            err = "no such template";
+            return false;
+        }
+        const TomlTable &tab = map.item_templates[(size_t)t].table;
+
+        if (family_of(tab) != ItemFamily::Portal || !destination_of(tab, 0, 0).editable()) {
+            err = "that template is not a portal whose destination can be set";
+            return false;
+        }
+        return true;
+    };
+    const bool two_way = tb >= 0;
+    int lx = bx, ly = by, mx = ax, my = ay; /* where each leads */
+
+    if (!portal_template(ta) || (two_way && !portal_template(tb)) || !ed.can_place(-1, ax, ay, err)) {
+        return -1;
+    }
+    if (two_way) {
+        if ((ax == bx && ay == by) || !ed.can_place(-1, bx, by, err)) {
+            err = ax == bx && ay == by ? "the two ends need two tiles" : err;
+            return -1;
+        }
+        const std::vector<std::pair<int, int>> taken = {{ax, ay}, {bx, by}};
+
+        if (!landing_next_to(map, bx, by, lx, ly, taken) || !landing_next_to(map, ax, ay, mx, my, taken)) {
+            err = "no free tile next to one of the ends for the other to lead to";
+            return -1;
+        }
+    } else if (!MapData::inside(bx, by) || (bx == 0 && by == 0)) {
+        err = "that tile is not on the map";
+        return -1;
+    }
+    ed.history.begin();
+    const int first = ed.add_item_in_step(ta, ax, ay, err, [&](TomlTable &t) { set_destination(t, ax, ay, lx, ly); });
+
+    if (first >= 0 && two_way &&
+        ed.add_item_in_step(tb, bx, by, err, [&](TomlTable &t) { set_destination(t, bx, by, mx, my); }) < 0) {
+        ed.history.roll_back(); /* the second could not be made (no item number is free): take the first back out */
+        return -1;
+    }
+    ed.history.commit();
+    return first;
 }

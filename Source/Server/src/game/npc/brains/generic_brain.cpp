@@ -755,37 +755,34 @@ int GenericBrain::companion_timeout(Npc npc)
 /* a garbage collector donates or destroys what it picked up */
 void GenericBrain::dispose_garbage(Npc npc)
 {
-    int in;
-
-    // donate/destroy the held item if that's our job
-    if ((in = npc.hand().item().nr()) != 0 && npc->npc.garbage) {
-        if (Item(in)->damage_state || Item(in).has(IF_SHOPDESTROY) || !Item(in).has(IF_DONATE)) {
-            Item(in)->used = USE_EMPTY;
-            npc.hand().clear();
-        } else {
-            Item(in)->current_age[0] = 0;
-            Item(in)->current_age[1] = 0;
-            Item(in)->current_damage = 0;
-            god_donate_item(in, npc->npc.garbage);
-            npc.hand().clear();
-        }
+    if (!npc->npc.garbage) {
+        return;
     }
-
-    if ((in = npc->item[39]) != 0 && npc->npc.garbage) {
-        if (Item(in)->damage_state || Item(in).has(IF_SHOPDESTROY) || !Item(in).has(IF_DONATE)) {
-            Item(in)->used = USE_EMPTY;
-            npc.hand().clear();
-        } else {
-            Item(in)->current_age[0] = 0;
-            Item(in)->current_age[1] = 0;
-            Item(in)->current_damage = 0;
-            god_donate_item(in, npc->npc.garbage);
-            npc->item[39] = 0;
+    /* the thing is already out of the hand or the slot */
+    const auto dispose = [&npc](Item it) {
+        if (it->damage_state || it.has(IF_SHOPDESTROY) || !it.has(IF_DONATE)) {
+            it->used = USE_EMPTY;
+            return;
         }
+        it->current_age[0] = 0;
+        it->current_age[1] = 0;
+        it->current_damage = 0;
+        god_donate_item(it.nr(), npc->npc.garbage);
+    };
+
+    if (Item held = npc.hand().item(); held.nr()) {
+        npc.hand().clear();
+        dispose(held);
+    }
+    /* the last slot: what it picked up with the rest full */
+    if (unsigned int &last = npc->item[MAXINV - 1]; last) {
+        Item it(last);
+
+        last = 0;
+        dispose(it);
     }
 }
 
-/* with mana to spare, keep our own spells up */
 /* walk, run or sprint by how important the job is */
 void GenericBrain::set_pace(Npc npc)
 {

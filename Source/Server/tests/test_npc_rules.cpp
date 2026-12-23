@@ -370,6 +370,20 @@ TEST_CASE("high driver: a garbage collector donates a whole item to the temple i
     CHECK(last->current_damage == 0u);
 }
 
+TEST_CASE("high driver: a garbage collector destroys a damaged thing in its last slot too, and the slot is empty then")
+{
+    BlankWorld w;
+    Character c = caster({});
+
+    c->npc.garbage = 1;
+    Item broken = carry_item(c, Carried::pack, MAXINV - 1, {.flags = IF_TAKE | IF_DONATE});
+
+    broken->damage_state = 2;
+    high(c);
+    CHECK(broken->used == USE_EMPTY);
+    CHECK(c->item[MAXINV - 1] == 0u);
+}
+
 TEST_CASE("high driver: a character who is not a garbage collector keeps what it holds")
 {
     BlankWorld w;

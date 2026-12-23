@@ -31,6 +31,8 @@
 #include "storage/db/world_db.h"
 #include "app/game.h"
 #include "core/server.h"
+#include "fixture.h"
+#include "game/effects/effect_kind.h"
 
 namespace {
 
@@ -194,12 +196,21 @@ TEST_CASE("RecordTable: diff returns exactly what changed, once; emptied records
     CHECK(v(test_items[0].value) == 77u);
 }
 
-TEST_CASE("world_db: the whole world round-trips byte for byte")
+TEST_CASE("world_db: a world with something of each kind comes back as it was")
 {
-    OpenWorld w;
+    BlankWorld w;
     TestDb t;
     WorldTables tables = world_tables();
     std::string msg;
+    Character ann = make_player({.name = "Ann"});
+
+    make_npc({.name = "Rat", .x = ARENA_X + 1});
+    carry_item(ann, Carried::worn, WN_HEAD);
+    make_item({.name = "lamp", .x = ARENA_X, .y = ARENA_Y + 1})->light[0] = 40;
+    fx_add_effect(FX_TELEPORTMIST, 12, 34, 56, 0);
+    Tile::at(MAPX - 1, MAPY - 1)->sprite = 77;
+    Tile::at(3, 4)->flags |= MF_INDOORS;
+    globals()->ticker = 4711;
 
     std::vector<struct character> chars(world.chars.data(), world.chars.data() + MAXCHARS);
     std::vector<struct item> items(world.items.data(), world.items.data() + MAXITEM);
@@ -209,7 +220,6 @@ TEST_CASE("world_db: the whole world round-trips byte for byte")
     std::vector<struct map> map(world.map.data(), world.map.data() + (size_t)MAPX * MAPY);
     struct global globs = *world.globals.data();
 
-    game().bans.clear(); /* other tests leave bans behind */
     REQUIRE(world_db_save_all(t.db, tables, msg));
 
     memset((void *)world.chars.data(), 0x11, sizeof(struct character) * MAXCHARS);
@@ -223,12 +233,15 @@ TEST_CASE("world_db: the whole world round-trips byte for byte")
     WorldTables again = world_tables();
     REQUIRE(world_db_load(t.db, again, msg));
     CHECK(msg.find("loaded globals 1") == 0);
-    CHECK(msg.find("stored as they are: bans") != std::string::npos); /* no bans in the test world */
-    CHECK(memcmp(world.chars.data(), chars.data(), chars.size() * sizeof(struct character)) == 0);
-    CHECK(memcmp(world.items.data(), items.data(), items.size() * sizeof(struct item)) == 0);
-    CHECK(memcmp(world.effects.data(), effects.data(), effects.size() * sizeof(struct effect)) == 0);
-    CHECK(memcmp(world.char_templates.data(), tchars.data(), tchars.size() * sizeof(struct character)) == 0);
-    CHECK(memcmp(world.item_templates.data(), titems.data(), titems.size() * sizeof(struct item)) == 0);
+    CHECK(msg.find("stored as they are: bans") != std::string::npos);
+    CHECK(same_records(world.chars.data(), chars.data(), chars.size(), character_fields, character_field_count));
+    CHECK(same_records(world.items.data(), items.data(), items.size(), item_record_fields, item_record_field_count));
+    CHECK(same_records(world.effects.data(), effects.data(), effects.size(), effect_record_fields,
+                       effect_record_field_count));
+    CHECK(same_records(world.char_templates.data(), tchars.data(), tchars.size(), character_fields,
+                       character_field_count));
+    CHECK(same_records(world.item_templates.data(), titems.data(), titems.size(), item_record_fields,
+                       item_record_field_count));
     CHECK(memcmp(world.map.data(), map.data(), MAPSIZE) == 0);
     CHECK(memcmp(world.globals.data(), &globs, sizeof(globs)) == 0);
 
@@ -239,7 +252,7 @@ TEST_CASE("world_db: the whole world round-trips byte for byte")
     }
     CHECK(c.empty());
     world.chars[5].gold += 1;
-    world.map[3 + 3 * MAPX].it = 1;
+    Tile::at(3, 3)->it = 1;
     for (auto &table : again) {
         table->diff(c);
     }

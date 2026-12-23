@@ -22,40 +22,26 @@
 #include "core/server.h"
 #include "fixture.h"
 
-TEST_CASE("ranges: Character::all is every used character from 1, in order")
+TEST_CASE("ranges: Character::all and Item::all are every used record from 1, in order, the last one too")
 {
-    OpenWorld w;
-    std::vector<int> want, got;
+    BlankWorld w;
+    std::vector<int> got;
 
-    world.chars[0].used = USE_ACTIVE;               /* 0 is never visited */
-    world.chars[MAXCHARS - 1].used = USE_NONACTIVE; /* the last one counts */
-    for (int n = 1; n < MAXCHARS; n++) {
-        if (world.chars[n].used != USE_EMPTY) {
-            want.push_back(n);
-        }
+    for (int n : {0, 1, 5, MAXCHARS - 1}) { /* 0 is never visited */
+        world.chars[n].used = n == 5 ? USE_NONACTIVE : USE_ACTIVE;
+    }
+    for (int n : {0, 2, 3, MAXITEM - 1}) {
+        world.items[n].used = USE_ACTIVE;
     }
     for (Character co : Character::all()) {
         got.push_back(co.nr());
     }
-    REQUIRE(want.size() > 100);
-    CHECK(got == want);
-}
-
-TEST_CASE("ranges: Item::all is every used item from 1, in order")
-{
-    OpenWorld w;
-    std::vector<int> want, got;
-
-    for (int n = 1; n < MAXITEM; n++) {
-        if (world.items[n].used != USE_EMPTY) {
-            want.push_back(n);
-        }
-    }
+    CHECK(got == std::vector<int>{1, 5, MAXCHARS - 1});
+    got.clear();
     for (Item it : Item::all()) {
         got.push_back(it.nr());
     }
-    REQUIRE(want.size() > 100);
-    CHECK(got == want);
+    CHECK(got == std::vector<int>{2, 3, MAXITEM - 1});
 }
 
 TEST_CASE("ranges: a character's slots, filled ones only, as slot and item")
@@ -64,18 +50,6 @@ TEST_CASE("ranges: a character's slots, filled ones only, as slot and item")
     Character c(1);
     std::vector<std::pair<int, int>> got;
 
-    for (int n = 0; n < MAXINV; n++) {
-        c->item[n] = 0;
-    }
-    for (int n = 0; n < MAXWORN; n++) {
-        c->worn[n] = 0;
-    }
-    for (int n = 0; n < MAXSPELL; n++) {
-        c->spell[n] = 0;
-    }
-    for (int n = 0; n < MAXDEPOT; n++) {
-        c->depot[n] = 0;
-    }
     for (auto [slot, it] : c.inventory()) {
         got.push_back({slot, it.nr()});
     }

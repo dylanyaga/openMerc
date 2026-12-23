@@ -104,26 +104,41 @@ TEST_CASE("CharId / ItemId: range checks and no implicit conversions")
     CHECK(bool(CharId(4)));
 }
 
-TEST_CASE("Character / Item handles agree with the records for the whole world")
+TEST_CASE("Character and Item handles say what is in the records")
 {
-    OpenWorld w;
-    int checked = 0;
+    BlankWorld w;
+    Character ann = make_player({.name = "Ann", .kindred = KIN_MERCENARY | KIN_FEMALE}),
+              ghost = make_npc({.name = "Ghost", .x = ARENA_X + 1});
+    Item sword = carry_item(ann, Carried::pack, 0, {.driver = IDR_DOOR});
 
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
+    CHECK(ann.is_player());
+    CHECK_FALSE(ghost.is_player());
+    CHECK_FALSE(ghost.is_body());
+    world.chars[ghost.nr()].flags |= CF_BODY;
+    CHECK(ghost.is_body());
+    CHECK_FALSE(ghost.is_companion());
+    world.chars[ghost.nr()].temp = CT_COMPANION;
+    CHECK(ghost.is_companion());
+    world.chars[ann.nr()].any.group = 9;
+    CHECK(ann.group() == 9);
+    CHECK(ann.pos() == ARENA_X + ARENA_Y * MAPX);
+    CHECK(ann.active());
+    world.chars[ann.nr()].used = USE_NONACTIVE;
+    CHECK_FALSE(ann.active());
+    CHECK(ann.used());
+    ann->player.bank = 123; /* operator-> reaches the record */
+    CHECK(world.chars[ann.nr()].player.bank == 123);
+    CHECK(std::string(ann.he_she()) == "she");
+    CHECK(std::string(ann.his_her()) == "her");
+    ann->kindred |= KIN_MALE;
+    ann->kindred &= ~KIN_FEMALE;
+    CHECK(std::string(ann.he_she()) == "he");
 
-        if (!c.used()) {
-            continue;
-        }
-        CHECK(c.is_player() == ((world.chars[n].flags & CF_PLAYER) != 0));
-        CHECK(c.is_body() == ((world.chars[n].flags & CF_BODY) != 0));
-        CHECK(c.group() == v(world.chars[n].any.group));
-        CHECK(c.pos() == world.chars[n].x + world.chars[n].y * MAPX);
-        CHECK(c.active() == (world.chars[n].used == USE_ACTIVE));
-        CHECK(c.is_companion() == (world.chars[n].temp == CT_COMPANION));
-        checked++;
-    }
-    CHECK(checked > 1000);
+    CHECK(sword.driver() == IDR_DOOR);
+    CHECK(sword.carried() == ann);
+    sword.set_data(3, 77);
+    CHECK(sword.data(3) == 77u);
+    CHECK(world.items[sword.nr()].data[3] == 77u);
 
     Character none(0);
     CHECK_FALSE(none.sane());
@@ -131,40 +146,6 @@ TEST_CASE("Character / Item handles agree with the records for the whole world")
     CHECK_FALSE(Character(MAXCHARS).sane());
     CHECK_FALSE(Item(0).sane());
     CHECK(Item(1).sane());
-}
-
-TEST_CASE("Character: data()/set_data() and the named slots")
-{
-    OpenWorld w;
-    Character c(1);
-    int old = c->player.bank;
-
-    c->player.bank = old + 123;
-    CHECK(v(world.chars[1].player.bank) == old + 123);
-    CHECK(c->player.bank == old + 123);
-    c->player.bank = old;
-    CHECK(v(c->x) == v(world.chars[1].x)); /* operator-> reaches the record */
-    CHECK(std::string(c.he_she()) == (c.is_female() ? "she" : "he"));
-    CHECK(std::string(Character(1).his_her()) == c.his_her());
-}
-
-TEST_CASE("Item handle: carried(), driver(), data()")
-{
-    OpenWorld w;
-    int found = 0;
-
-    for (int n = 1; n < MAXITEM && found < 50; n++) {
-        Item i(n);
-
-        if (!i.used()) {
-            continue;
-        }
-        CHECK(i.driver() == world.items[n].driver);
-        CHECK(i.carried().nr() == v(world.items[n].carried));
-        CHECK(i.data(0) == v(world.items[n].data[0]));
-        found++;
-    }
-    CHECK(found == 50);
 }
 
 TEST_CASE("handles: the size of an int, trivially copyable, no mix-ups")
@@ -182,7 +163,7 @@ TEST_CASE("handles: the size of an int, trivially copyable, no mix-ups")
 
 TEST_CASE("template handles: sane() is the IS_SANE*TEMPLATE range, the links from live records")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     for (int n : {-1, 0, 1, 2, MAXTCHARS - 1, MAXTCHARS, MAXTCHARS + 1, 70000}) {
         CHECK(CharTemplate(n).sane() == (n > 0 && n < MAXTCHARS));
@@ -191,49 +172,27 @@ TEST_CASE("template handles: sane() is the IS_SANE*TEMPLATE range, the links fro
         CHECK(ItemTemplate(n).sane() == (n > 0 && n < MAXTITEM));
     }
 
-    int chars = 0, items = 0, used_ct = 0, used_it = 0;
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
-        if (!c.used() || !c->temp) {
-            continue;
-        }
-        CHECK(c.tmpl().nr() == v(world.chars[n].temp));
-        CHECK(&c.tmpl().rec() == &world.char_templates[world.chars[n].temp]);
-        CHECK(c.tmpl().sane());
-        chars++;
-    }
-    for (int n = 1; n < MAXITEM; n++) {
-        Item i(n);
-        if (!i.used() || !i->temp) {
-            continue;
-        }
-        CHECK(i.tmpl().nr() == v(world.items[n].temp));
-        CHECK(i.tmpl().driver() == world.item_templates[world.items[n].temp].driver);
-        items++;
-    }
-    for (int n = 1; n < MAXTCHARS; n++) {
-        CharTemplate t(n);
-        CHECK(t.used() == (world.char_templates[n].used != USE_EMPTY));
-        CHECK(t.has(CF_RESPAWN) == ((world.char_templates[n].flags & CF_RESPAWN) != 0));
-        used_ct += t.sane_used();
-    }
-    for (int n = 1; n < MAXTITEM; n++) {
-        ItemTemplate t(n);
-        CHECK(t.sane_used() == (world.item_templates[n].used != USE_EMPTY));
-        CHECK(t.has(IF_TAKE) == ((world.item_templates[n].flags & IF_TAKE) != 0));
-        used_it += t.used();
-    }
-    CHECK(chars > 1000);
-    CHECK(items > 1000);
-    CHECK(used_ct > 100);
-    CHECK(used_it > 100);
+    Character rat = make_npc({.name = "Rat"});
+    Item sword = make_item({.name = "sword", .driver = IDR_DOOR, .x = ARENA_X, .y = ARENA_Y + 1});
+
+    CHECK(rat.tmpl().nr() == FIXTURE_CHAR_TEMPLATE);
+    CHECK(&rat.tmpl().rec() == &world.char_templates[FIXTURE_CHAR_TEMPLATE]);
+    CHECK(sword.tmpl().nr() == FIXTURE_ITEM_TEMPLATE);
+    CHECK(sword.tmpl().driver() == IDR_DOOR);
+    CHECK(sword.tmpl().has(IF_TAKE));
+    CHECK(sword.tmpl().sane_used());
+    CHECK_FALSE(CharTemplate(7).used());
+    define_char_template(7, {.flags = CF_RESPAWN});
+    CHECK(CharTemplate(7).sane_used());
+    CHECK(CharTemplate(7).has(CF_RESPAWN));
+    CHECK_FALSE(ItemTemplate(7).sane_used());
     CHECK(CharTemplate(5) == CharTemplate(CharTemplateId(5)));
     CHECK_FALSE(bool(ItemTemplate()));
 }
 
 TEST_CASE("Effect handle: used(), type(), data()/set_data()")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     CHECK_FALSE(Effect(0).sane());
     CHECK(Effect(1).sane());
@@ -241,32 +200,22 @@ TEST_CASE("Effect handle: used(), type(), data()/set_data()")
     CHECK_FALSE(Effect(MAXEFFECT).sane());
 
     Effect e(MAXEFFECT - 1);
-    struct effect old = world.effects[e.nr()];
 
+    CHECK_FALSE(e.used());
     world.effects[e.nr()].used = USE_ACTIVE;
     world.effects[e.nr()].type = FX_TELEPORTMIST;
+    world.effects[e.nr()].duration = 9;
     e.set_data(FXD_CHAR, 0xfffffff0u); /* unsigned, as the record */
     CHECK(e.sane_used());
     CHECK(e.type() == FX_TELEPORTMIST);
     CHECK(e.data(FXD_CHAR) == 0xfffffff0u);
-    CHECK(v(world.effects[e.nr()].data[FXD_CHAR]) == 0xfffffff0u);
-    CHECK(v(e->duration) == v(world.effects[e.nr()].duration));
-    world.effects[e.nr()] = old;
-
-    int checked = 0;
-    for (int n = 1; n < MAXEFFECT; n++) {
-        Effect f(n);
-        CHECK(f.used() == (world.effects[n].used != USE_EMPTY));
-        CHECK(f.type() == world.effects[n].type);
-        CHECK(f.data(9) == v(world.effects[n].data[9]));
-        checked++;
-    }
-    CHECK(checked == MAXEFFECT - 1);
+    CHECK(world.effects[e.nr()].data[FXD_CHAR] == 0xfffffff0u);
+    CHECK(e->duration == 9u);
 }
 
 TEST_CASE("Tile handle: x/y round trip, sane(), flags and what stands on it")
 {
-    OpenWorld w;
+    BlankWorld w;
 
     for (auto [x, y] : {std::pair{0, 0}, {1, 0}, {0, 1}, {MAPX - 1, 0}, {17, 513}, {MAPX - 1, MAPY - 1}}) {
         Tile t = Tile::at(x, y);
@@ -280,105 +229,69 @@ TEST_CASE("Tile handle: x/y round trip, sane(), flags and what stands on it")
     CHECK_FALSE(Tile(MAPX * MAPY).sane());
     CHECK(Tile(5) == Tile::at(5, 0));
 
-    int chars = 0, items = 0, flags = 0;
-    for (int m = 0; m < MAPX * MAPY; m++) {
-        Tile t(m);
-        if (world.map[m].ch) {
-            CHECK(t.character().nr() == v(world.map[m].ch));
-            CHECK(t.character().pos() == m); /* a character stands where the map says */
-            chars++;
-        }
-        if (world.map[m].it) {
-            CHECK(t.item().nr() == v(world.map[m].it));
-            items++;
-        }
-        CHECK(t.to_character().nr() == v(world.map[m].to_ch));
-        if (t.has(MF_MOVEBLOCK) != ((world.map[m].flags & MF_MOVEBLOCK) != 0)) {
-            flags++;
-        }
-    }
-    CHECK(chars > 500);
-    CHECK(items > 1000);
-    CHECK(flags == 0);
+    Character rat = make_npc({.name = "Rat"});
+    Item lamp = make_item({.name = "lamp", .x = ARENA_X + 1, .y = ARENA_Y});
+    Tile here = Tile::at(ARENA_X, ARENA_Y), beside = Tile::at(ARENA_X + 1, ARENA_Y);
+
+    CHECK(here.character() == rat);
+    CHECK_FALSE(here.item());
+    CHECK(beside.item() == lamp);
+    CHECK_FALSE(beside.character());
+    beside->to_ch = (unsigned)rat.nr();
+    CHECK(beside.to_character() == rat);
+    CHECK_FALSE(here.has(MF_MOVEBLOCK));
+    here->flags |= MF_MOVEBLOCK;
+    CHECK(here.has(MF_MOVEBLOCK));
 }
 
-TEST_CASE("Player / Npc / Corpse: every sane character is exactly one kind; the checked conversions")
+TEST_CASE("Player / Npc / Corpse: every character is exactly one kind; the checked conversions")
 {
-    OpenWorld w;
+    BlankWorld w;
     static_assert(std::is_trivially_copyable_v<Player> && std::is_trivially_copyable_v<Npc>);
     static_assert(std::is_trivially_copyable_v<Corpse> && !std::is_polymorphic_v<Player>);
     static_assert(std::is_base_of_v<Character, Player> && std::is_base_of_v<Character, Corpse>);
     static_assert(!std::is_constructible_v<Player, Character> && !std::is_constructible_v<Npc, int>);
 
-    int players = 0, npcs = 0, corpses = 0;
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
-        if (!c.used()) {
-            continue;
-        }
-        Player p = c.as_player();
-        Npc np = c.as_npc();
-        Corpse b = c.as_corpse();
+    Character ann = make_player({.name = "Ann"}), rat = make_npc({.name = "Rat", .x = ARENA_X + 1}),
+              body = make_npc({.name = "Body", .x = ARENA_X + 2});
 
-        CHECK((bool)p + (bool)np + (bool)b == 1);
-        CHECK(bool(p) == c.is_player());
-        CHECK(bool(b) == c.is_body());
-        CHECK((c.sane() && !c.is_player()) == (bool(np) || bool(b))); /* the old IS_SANENPC: corpses count as NPCs */
-        if (p) {
-            CHECK(p == c);
-            CHECK(Player::from(c).nr() == n);
-            CHECK(p.online() == (world.chars[n].connection != 0));
-            players++;
-        }
-        if (np) {
-            CHECK(Npc::from(c).nr() == n);
-            npcs++;
-        }
-        if (b) {
-            CHECK(Corpse::from(c).was_player() == (world.chars[n].corpse.was_player != 0));
-            CHECK(b.age() == v(world.chars[n].corpse.age));
-            corpses++;
-        }
+    body->flags |= CF_BODY;
+    body->corpse.age = 5;
+    for (Character c : {ann, rat, body}) {
+        INFO(c->name);
+        CHECK(bool(c.as_player()) == (c == ann));
+        CHECK(bool(c.as_npc()) == (c == rat));
+        CHECK(bool(c.as_corpse()) == (c == body));
     }
-    CHECK(players >= 2);
-    CHECK(npcs > 1000);
+    CHECK(Player::from(ann) == ann);
+    CHECK(Npc::from(rat).nr() == rat.nr());
+    CHECK(Corpse::from(body).age() == 5);
     CHECK_FALSE(Character(0).as_player());
     CHECK_FALSE(Character(MAXCHARS).as_npc());
     CHECK_FALSE(Character(-1).as_corpse());
-    INFO("corpses in the test world: " << corpses);
 }
 
 TEST_CASE("Player::session(): the connection while logged in, none otherwise")
 {
-    OpenWorld w;
-    Player p = Character(1).as_player();
+    BlankWorld w;
+    Player p = make_player({.name = "Ann"}).as_player();
 
     REQUIRE(p);
-    unsigned int old = world.chars[1].connection;
-
-    world.chars[1].connection = 0;
+    p->connection = 0;
     CHECK_FALSE(p.online());
     CHECK(p.session() == nullptr);
-    world.chars[1].connection = MAXPLAYER - 1;
+    p->connection = MAXPLAYER - 1;
     CHECK(p.online());
     CHECK(p.session() == &game().net.connection(MAXPLAYER - 1));
-    world.chars[1].connection = MAXPLAYER; /* a bad number gives no connection */
+    p->connection = MAXPLAYER; /* a bad number gives no connection */
     CHECK(p.session() == nullptr);
-    world.chars[1].connection = old;
 }
 
 TEST_CASE("Corpse: a dead character's body says whether it was a player and how long it lies")
 {
     BlankWorld w;
-    int n = 0;
+    const int n = 1;
 
-    for (int i = 1; i < MAXCHARS; i++) {
-        if (world.chars[i].used == USE_EMPTY) {
-            n = i;
-            break;
-        }
-    }
-    REQUIRE(n);
     world.chars[n].used = USE_ACTIVE;
     world.chars[n].flags = CF_BODY;
     world.chars[n].corpse.was_player = 1;
@@ -393,7 +306,6 @@ TEST_CASE("Corpse: a dead character's body says whether it was a player and how 
     world.chars[n].flags = 0;
     CHECK(Character(n).as_npc());
     CHECK_FALSE(Character(n).as_corpse());
-    world.chars[n] = {};
 }
 
 TEST_CASE("Hand: an item, money or nothing under the cursor, each only as itself")

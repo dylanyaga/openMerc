@@ -51,7 +51,8 @@ httplib::Result get_polled(int port, const std::string &path, bool poll = true)
 
 TEST_CASE("web: the API through the game loop's queue, files, 503 and 404")
 {
-    OpenWorld w;
+    BlankWorld w;
+    Character ann = make_player({.name = "Ann"}), rat = make_npc({.name = "Rat", .x = ARENA_X + 1});
     int port = 18000 + (int)(getpid() % 2000);
 
     fs::create_directory("site");
@@ -67,10 +68,10 @@ TEST_CASE("web: the API through the game loop's queue, files, 503 and 404")
     CHECK(r->get_header_value("Content-Type") == "application/json");
     CHECK(r->body.find("{\"players\":[") == 0);
 
-    r = get_polled(port, "/api/char/1"); /* the test world's first player */
+    r = get_polled(port, "/api/char/" + num(ann));
     REQUIRE(r);
     CHECK(r->status == 200);
-    r = get_polled(port, ("/api/char/" + std::to_string(first_npc())).c_str());
+    r = get_polled(port, "/api/char/" + num(rat));
     REQUIRE(r);
     CHECK(r->status == 404); /* not a player */
     r = get_polled(port, "/api/nothing");

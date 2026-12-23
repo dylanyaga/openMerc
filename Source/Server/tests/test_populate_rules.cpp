@@ -417,7 +417,7 @@ TEST_SUITE("content")
         game().item_pool.init();
         const int races[] = {CT_MERCENARY_M,   CT_TEMPLAR_M,     CT_HARAKIM_M,  CT_SEYANDU_M,
                              CT_ARCHTEMPLAR_M, CT_ARCHHARAKIM_M, CT_SORCERER_M, CT_WARRIOR_M};
-        const int cn = 1352;
+        const int cn = Character::create(CT_MERCENARY_M, 0).nr();
         int belts = 0, bad_for_one_race = 0, warcry_and_blast = 0, concentrate_and_two_handed = 0;
         std::vector<int> made_for(8, 0);
 
@@ -1102,6 +1102,19 @@ TEST_CASE("the lights job: the map's light is made again from the lit things on 
     carried->light[0] = 99; /* carried: it shines with its carrier, not on a tile */
     game().populator.init_lights();
     CHECK(Tile::at(ARENA_X + 5, ARENA_Y + 8)->light > 0);
+}
+
+TEST_CASE("the lights job: the light of who stands on the map is in it, as the items' light is")
+{
+    BlankWorld w;
+    Character c = make_npc({.name = "Lamp bearer"});
+
+    c->light = 0;
+    game().populator.init_lights();
+    const int dark = Tile::at(ARENA_X, ARENA_Y)->light;
+    c->light = 200;
+    game().populator.init_lights();
+    CHECK(Tile::at(ARENA_X, ARENA_Y)->light == dark + 200);
 }
 
 TEST_CASE("the lights job: an indoor tile gets its daylight worked out")

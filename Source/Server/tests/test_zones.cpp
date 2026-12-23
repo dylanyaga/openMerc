@@ -40,7 +40,7 @@ struct TestDb {
     {
         std::string msg;
 
-        REQUIRE(db.open("test.db", true)); /* not the copied world.db */
+        REQUIRE(db.open("test.db", true));
         REQUIRE(db_migrate(db, msg));
     }
 };
@@ -87,7 +87,8 @@ TEST_SUITE_END();
 
 TEST_CASE("zones: a database with no zone rows leaves the zones as they are")
 {
-    OpenWorld w;
+    TempDir d;
+    Cwd cwd(d.path);
     TestDb t;
     Zones zones;
 
@@ -282,7 +283,8 @@ TEST_CASE("zones: snow piles up slowly, melts more slowly after it stops, and is
 
 TEST_CASE("zones: the wet and snowy ground is saved with the world and comes back")
 {
-    OpenWorld w;
+    TempDir d;
+    Cwd cwd(d.path);
     TestDb t;
     std::vector<Zone> zones;
     zones.push_back({2, "Stormy", {{ZE_RAIN, 80}, {ZE_SNOW, 40}}});

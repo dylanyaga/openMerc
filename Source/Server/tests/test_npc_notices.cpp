@@ -23,6 +23,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "fixture.h"
 #include "game/npc/brains/npc_brain.h"
 #include "game/npc/brains/stunrun_brain.h"
 #include "game/npc/brains/generic_brain.h"
@@ -125,9 +126,9 @@ class QuietBrain final : public NpcBrain {
 
 TEST_CASE("npc notices: each NT_ message reaches its handler with its data")
 {
-    OpenWorld w;
+    BlankWorld w;
     RecordingBrain b;
-    Npc npc = Character(first_npc()).as_npc();
+    Npc npc = make_npc({.name = "Rat"}).as_npc();
     REQUIRE(npc);
     const std::string n = std::to_string(npc.nr());
     struct {
@@ -159,9 +160,9 @@ TEST_CASE("npc notices: each NT_ message reaches its handler with its data")
 
 TEST_CASE("npc notices: the default handlers do nothing; an unknown type is logged")
 {
-    OpenWorld w;
+    BlankWorld w;
     QuietBrain q;
-    Npc npc = Character(first_npc()).as_npc();
+    Npc npc = make_npc({.name = "Rat"}).as_npc();
     REQUIRE(npc);
 
     for (int type : {NT_GOTHIT, NT_GOTMISS, NT_DIDHIT, NT_DIDMISS, NT_DIDKILL, NT_GOTEXP, NT_SEEKILL, NT_SEEHIT,
@@ -177,24 +178,16 @@ TEST_CASE("npc notices: a dead NPC (its corpse during the death mist) reacts to 
 {
     /* the corpse lies on its tile for the death mist's first 9 ticks; seeing a player
        there marked it awake and could make it add enemies or speak */
-    OpenWorld w;
-    const int litan = 1352;
-    Character npc;
-    for (Character c : Character::all()) {
-        if (!c.is_player() && !c.is_body() && c->npc.special == NSP_NONE && c->used == USE_ACTIVE) {
-            npc = c;
-            break;
-        }
-    }
-    REQUIRE(npc);
+    BlankWorld w;
+    Character npc = make_npc({.name = "Rat"}), ann = make_player({.name = "Ann", .x = ARENA_X + 2});
 
     npc->any.awake = 0;
-    npc.notify(NT_SEE, litan, 0, 0, 0);
+    npc.notify(NT_SEE, ann.nr(), 0, 0, 0);
     CHECK(npc->any.awake != 0); /* alive: it noticed the player */
 
     npc->flags |= CF_BODY;
     npc->any.awake = 0;
     struct character before = npc.rec();
-    npc.notify(NT_SEE, litan, 0, 0, 0);
+    npc.notify(NT_SEE, ann.nr(), 0, 0, 0);
     CHECK(memcmp(&before, &npc.rec(), sizeof(before)) == 0);
 }

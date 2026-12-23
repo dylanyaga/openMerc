@@ -146,6 +146,42 @@ TEST_CASE("world: what the player holds is put down with Shift where the mouse i
     CHECK(s.sent() == "use " + there);
 }
 
+TEST_CASE("world: what lies on a table is taken where it is drawn, and a held thing goes on the table under the mouse")
+{
+    GameScene s;
+    const std::string table = std::to_string(100 + MX) + "," + std::to_string(200 + MY);
+    int x, y;
+
+    s.keys.held = VK_SHIFT;
+    s.tile(MX, MY).flags = ISITEM | ISSURFACE;
+    s.tile(MX, MY).it_y = -20;
+    GameScene::point_of(MX, MY, &x, &y);
+    mouse(x, y - 20, MS_LB_UP);
+    CHECK(s.sent() == "take " + table);
+    CHECK(world_item_under(x, y - 20) == MX + MY * TILEX);
+    /* what lies on the floor there is behind the table */
+    int fx = MX - 1, fy = MY + 1;
+    s.tile(fx, fy).flags = ISITEM;
+    mouse(x, y - 20, MS_LB_UP);
+    CHECK(s.sent() == "take " + table);
+    s.tile(fx, fy).flags = 0;
+
+    client().world.pl.citem = 77;
+    mouse(x, y - 20, MS_LB_UP); /* there is something on it already */
+    CHECK(client().input.cursor_type == CT_NONE);
+    s.sent();
+    s.tile(MX, MY).flags = ISSURFACE;
+    mouse(x, y - 20, MS_LB_UP);
+    CHECK(client().input.cursor_type == CT_DROP);
+    CHECK(client().screen.tile_type == 3);
+    CHECK(s.sent() == "drop " + table);
+    mouse(x, y, MS_LB_UP); /* its legs are the table too */
+    CHECK(s.sent() == "drop " + table);
+    mouse(x, y - 60, MS_LB_UP); /* past its top the floor behind it begins */
+    CHECK(client().screen.tile_type == 0);
+    CHECK(s.sent() != "drop " + table);
+}
+
 TEST_CASE("world: Ctrl attacks the character near the point, or gives him what the player holds")
 {
     GameScene s;

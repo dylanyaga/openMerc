@@ -248,6 +248,11 @@ void Gatherer::scenery(const cmap &t, int effect, int x, int y)
     const bool low = client().settings.pdata.hide && !autohide(x, y);
 
     if (t.fg_sprite) {
+        const ScreenState &screen = client().screen;
+        const bool lit = client().input.hightlight == HL_MAP && screen.tile_type == 3 && screen.tile_x == x &&
+                         screen.tile_y == y; /* the table the held thing would go on */
+
+        effect |= lit ? FX_LIT : 0;
         sprite(t.fg_sprite + (low ? 1 : 0), t.light | effect | (int)sway_bits(t.fg_sprite, t.x, t.y), x, y, xo, yo);
     }
     if (t.decor && !(low && (t.flags & ISWALL))) {

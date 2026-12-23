@@ -89,7 +89,8 @@ static void do_turn(Connection &c, int arg_x, int arg_y)
         ch.log(3, "flags=%04X %04X\n", (unsigned int)(Tile::at(x, y)->flags >> 32),
                (unsigned int)(Tile::at(x, y)->flags & 0xFFFF));
 
-        ch.log(3, "sprite=%d, fsprite=%d\n", Tile::at(x, y)->sprite, Tile::at(x, y)->fsprite);
+        ch.log(3, "sprite=%d, fsprite=%d, decor=%d\n", Tile::at(x, y)->sprite, Tile::at(x, y)->fsprite,
+               Tile::at(x, y)->decor);
     }
 
     ch->attack_cn = 0;

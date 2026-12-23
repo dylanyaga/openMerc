@@ -36,11 +36,13 @@ int Builder::place(int nr, int x, int y)
 
     xlog("build: add item %d at %d,%d", nr, x, y);
 
-    if (Tile::at(x, y)->fsprite) {
+    const bool thing = (ItemTemplate(nr)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) != 0;
+
+    if (!(thing && Tile::at(x, y).has(MF_SURFACE))) { /* a thing goes onto a table and else takes the picture's place */
         Tile::at(x, y)->fsprite = 0;
     }
 
-    if (ItemTemplate(nr)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) {
+    if (thing) {
         in = Item::create(nr).nr();
 
         if (Item(in)->driver == IDR_PENTAGRAM) {
@@ -113,8 +115,11 @@ void Builder::remove(int x, int y)
         return;
     }
 
-    Tile::at(x, y)->fsprite = 0;
-    Tile::at(x, y)->flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK);
+    const Tile t = Tile::at(x, y);
+
+    t->fsprite = t->decor = 0;
+    t->decor_x = t->decor_y = t->item_x = t->item_y = 0;
+    t->flags &= ~(MF_MOVEBLOCK | MF_SIGHTBLOCK | MF_SURFACE);
 
     nr = Tile::at(x, y)->it;
     if (!nr) {

@@ -26,8 +26,9 @@
 #include "app/app.h"
 #include "platform/sound.h"
 
-/* the tile (tx, ty of the TILEX x TILEY grid) under the canvas point x, y; false outside the world's box */
-static bool tile_under(int x, int y, int *tile_x, int *tile_y)
+/* the tile (tx, ty of the TILEX x TILEY grid) under the canvas point x, y; false outside the world's box. For what is
+   drawn right and down pixels from its tile's place: the tile it would stand on if the point were on it */
+static bool tile_under(int x, int y, int *tile_x, int *tile_y, int right = 0, int down = 0)
 {
     int tx, ty;
 
@@ -38,7 +39,7 @@ static bool tile_under(int x, int y, int *tile_x, int *tile_y)
         x = cx + (int)std::lround((float)(x - cx) / client().layout.world_zoom);
         y = cy + (int)std::lround((float)(y - cy) / client().layout.world_zoom);
     }
-    const ui_point at = iso_tile32(client().layout, x, y);
+    const ui_point at = iso_tile32(client().layout, x - right, y - down);
 
     tx = at.x;
     ty = at.y;
@@ -74,6 +75,42 @@ static int nearest_with(unsigned flag, int tx, int ty, int count)
     return -1;
 }
 
+/* the same for the items about the canvas point, each where it is drawn: one on a table is above its tile */
+static int nearest_item(int x, int y, int count)
+{
+    int best = -1, tx, ty;
+
+    for (int m = 0; m < TILEX * TILEY; m++) {
+        const cmap &t = client().world.map[m];
+
+        if (!(t.flags & ISITEM) || !tile_under(x, y, &tx, &ty, t.it_x, t.it_y)) {
+            continue;
+        }
+        for (int n = 0; n < count; n++) {
+            if (m % TILEX == tx + near_tiles[n][0] && m / TILEX == ty + near_tiles[n][1]) {
+                best = m;
+                count = n; /* only a nearer one is better */
+            }
+        }
+    }
+    return best;
+}
+
+/* the table whose top is under the canvas point, -1 for none */
+static int table_under(int x, int y)
+{
+    int tx, ty;
+
+    for (int m = 0; m < TILEX * TILEY; m++) {
+        const cmap &t = client().world.map[m];
+
+        if ((t.flags & ISSURFACE) && tile_under(x, y, &tx, &ty, t.it_x, t.it_y) && m == tx + ty * TILEX) {
+            return m;
+        }
+    }
+    return -1;
+}
+
 /* the tile under the point that takes clicks, false for none */
 static bool clicked_tile(int x, int y, int *tx, int *ty)
 {
@@ -86,7 +123,7 @@ int world_item_under(int x, int y)
 {
     int tx, ty;
 
-    return clicked_tile(x, y, &tx, &ty) ? nearest_with(ISITEM, tx, ty, NEAR_HOVER) : -1;
+    return clicked_tile(x, y, &tx, &ty) ? nearest_item(x, y, NEAR_HOVER) : -1;
 }
 
 /* what the tile marked under the mouse is there for (screen.tile_type) */
@@ -94,7 +131,8 @@ enum TileType {
     TILE_NONE = -1,
     TILE_FLOOR = 0,
     TILE_ITEM = 1,
-    TILE_CHARACTER = 2
+    TILE_CHARACTER = 2,
+    TILE_TABLE = 3 /* where the held thing goes */
 };
 
 static void mark_tile(int m, TileType type)
@@ -144,10 +182,10 @@ static void walk_to(int m, int state)
 }
 
 /* Shift: use or take the item there or near it, or put down what the player holds */
-static void item_at(int m, int state)
+static void item_at(int x, int y, int m, int state)
 {
     const bool holding = client().world.pl.citem != 0;
-    const int near = holding ? m : nearest_with(ISITEM, m % TILEX, m / TILEX, NEAR_ALL);
+    const int near = holding ? table_under(x, y) : nearest_item(x, y, NEAR_ALL);
 
     if (near >= 0) {
         m = near;
@@ -159,7 +197,7 @@ static void item_at(int m, int state)
         client().input.cursor_type = CT_DROP;
     }
     if (!(t.flags & ISITEM)) {
-        mark_tile(m, holding ? TILE_FLOOR : TILE_NONE);
+        mark_tile(m, !holding ? TILE_NONE : t.flags & ISSURFACE ? TILE_TABLE : TILE_FLOOR);
         if (holding && released(state, MS_LB_UP)) {
             client().commands.drop(t.x, t.y);
         }
@@ -266,7 +304,7 @@ void mouse_mapbox(int x, int y, int state)
         walk_to(m, state);
         break;
     case HELD_SHIFT:
-        item_at(m, state);
+        item_at(x, y, m, state);
         break;
     case HELD_CTRL:
         attack_at(m, state);

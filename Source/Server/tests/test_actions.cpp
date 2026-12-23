@@ -824,6 +824,35 @@ TEST_CASE("dropping: not onto somebody, somebody's next tile, an item or a wall,
     CHECK_FALSE(fails());
 }
 
+TEST_CASE("a table: one thing at a time can be put on it, seen, used and taken, though nobody walks there")
+{
+    Doer t;
+    Tile front = Tile::at(Doer::fx, Doer::fy);
+
+    front->fsprite = 1242;
+    front->flags = MF_MOVEBLOCK | MF_SURFACE;
+    front->item_y = -20;
+    Item cup = carry_item(t.c, Carried::hand);
+    t.does(ACT_DROP);
+    CHECK(t.c->cerrno == ERR_SUCCESS);
+    CHECK(front->it == (unsigned)cup.nr());
+    CHECK(front->item_y == -20);
+
+    Item second = carry_item(t.c, Carried::hand);
+    t.does(ACT_DROP);
+    CHECK(t.c->cerrno == ERR_FAILED);
+    CHECK(t.c.hand().holds(second));
+    t.c.hand().clear();
+
+    t.does(ACT_PICKUP);
+    CHECK(t.c->cerrno == ERR_SUCCESS);
+    CHECK(cup->carried == t.c.nr());
+    CHECK(front->it == 0);
+    CHECK(front->item_y == -20); /* the table's height, not the cup's */
+    CHECK(front->fsprite == 1242);
+    CHECK_FALSE(cup.drop_at(Doer::fx, Doer::fy)); /* what the game scatters by itself does not land there */
+}
+
 TEST_CASE("dropping: onto a trap or a fire he steps on it instead and keeps what he holds")
 {
     Doer t;
@@ -1386,6 +1415,12 @@ TEST_CASE("orders: from what the player asks for to what comes of it, tick by ti
     t.me.send(ask_inv(0, 0));
     REQUIRE(c.hand().holds(it));
     CHECK(until(ask_drop(ARENA_X + 2, ARENA_Y + 4), [&] { return on_tile(ARENA_X + 2, ARENA_Y + 4) != 0; }));
+    /* a table he can only stand beside: he walks up to it, puts something on it and takes it again */
+    Tile::at(ARENA_X - 2, ARENA_Y + 3)->fsprite = 1242;
+    Tile::at(ARENA_X - 2, ARENA_Y + 3)->flags |= MF_MOVEBLOCK | MF_SURFACE;
+    Item cup = carry_item(c, Carried::hand);
+    CHECK(until(ask_drop(ARENA_X - 2, ARENA_Y + 3), [&] { return on_tile(ARENA_X - 2, ARENA_Y + 3) != 0; }));
+    CHECK(until(ask_pickup(ARENA_X - 2, ARENA_Y + 3), [&] { return cup->carried == (unsigned)c.nr(); }));
     Item lamp = lay(ARENA_X, ARENA_Y, {.flags = IF_USE | IF_USEACTIVATE});
     lamp->duration = 100000;
     CHECK(until(ask_use(ARENA_X, ARENA_Y), [&] { return lamp->active != 0; }));

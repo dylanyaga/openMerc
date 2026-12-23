@@ -940,7 +940,7 @@ TEST_CASE("build mode: turning to a tile on the map tells its values")
     CHECK(me.send(ask_turn(x, y)) == "x=503, y=504, m=" + std::to_string(XY2M(x, y)) +
                                              ",light=12, indoors=" + std::to_string((long long)MF_INDOORS) +
                                              ", dlight=34.\n" + "ch=0, to_ch=0, it=" + std::to_string(it.nr()) + ".\n" +
-                                             "flags=0000 0004\n" + "sprite=56, fsprite=78\n");
+                                             "flags=0000 0004\n" + "sprite=56, fsprite=78, decor=0\n");
     CHECK(me.c->misc_action == DR_TURN);
 
     CHECK_FALSE(me.send(ask_turn(MAPX - 1, MAPY - 1)).empty());
@@ -1067,7 +1067,9 @@ TEST_CASE("build mode: picking up clears the tile of its item, its picture and w
         lamp->light[!active] = 7;
         Tile::at(x, y)->it = (unsigned)lamp.nr();
         Tile::at(x, y)->fsprite = 77;
-        Tile::at(x, y)->flags = MF_MOVEBLOCK | MF_SIGHTBLOCK | MF_BANK;
+        Tile::at(x, y)->flags = MF_MOVEBLOCK | MF_SIGHTBLOCK | MF_SURFACE | MF_BANK;
+        Tile::at(x, y)->decor = 78;
+        Tile::at(x, y)->decor_x = Tile::at(x, y)->item_y = -20;
         game().map.add_light(x, y, 50);
         REQUIRE(Tile::at(x, y)->light != light);
 
@@ -1075,6 +1077,9 @@ TEST_CASE("build mode: picking up clears the tile of its item, its picture and w
         CHECK(Tile::at(x, y)->it == 0);
         CHECK(lamp->used == USE_EMPTY);
         CHECK(Tile::at(x, y)->fsprite == 0);
+        CHECK(Tile::at(x, y)->decor == 0);
+        CHECK(Tile::at(x, y)->decor_x == 0);
+        CHECK(Tile::at(x, y)->item_y == 0);
         CHECK(Tile::at(x, y)->flags == MF_BANK);
         CHECK(Tile::at(x, y)->light == light);
         CHECK(me.c->misc_action == DR_IDLE); /* done at once, he does not walk there */

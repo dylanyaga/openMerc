@@ -325,7 +325,8 @@ void drop_finish(Character cn)
         return;
     }
 
-    if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags & MF_MOVEBLOCK)) {
+    if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it ||
+        (Tile(m).has(MF_MOVEBLOCK) && !Tile(m).has(MF_SURFACE))) { /* (a table takes what nobody can walk through) */
         cn->cerrno = ERR_FAILED;
         return;
     }

@@ -495,6 +495,26 @@ TEST_CASE("building a wall: only a picture on the tile, which blocks as it does;
     CHECK_FALSE(t.has(MF_MOVEBLOCK | MF_SIGHTBLOCK));
 }
 
+TEST_CASE("building on a table: a thing goes onto it, a wall takes its place")
+{
+    constexpr int WALL = 100, CUP = 101;
+    BlankWorld w;
+    const int x = ARENA_X + 3, y = ARENA_Y;
+    Tile t = Tile::at(x, y);
+
+    define_item_template(WALL, {.name = "wall", .flags = IF_MOVEBLOCK, .sprite = 500});
+    define_item_template(CUP, {.name = "cup", .flags = IF_TAKE, .sprite = 502});
+    t->fsprite = 1242;
+    t->flags |= MF_MOVEBLOCK | MF_SURFACE;
+    game().builder.drop(x, y, CUP);
+    CHECK(t->fsprite == 1242);
+    REQUIRE(t.item());
+    CHECK(t.item()->temp == CUP);
+    t->it = 0;
+    game().builder.drop(x, y, WALL);
+    CHECK(t->fsprite == 500);
+}
+
 TEST_CASE("building: on the outermost tiles too, and beyond the map nothing")
 {
     constexpr int WALL = 100;

@@ -370,6 +370,8 @@ TEST_CASE("draw list: the decoration lies over the foreground and the item over 
     client().screen.tile_x = x, client().screen.tile_y = y;
     client().screen.tile_type = 1;
     CHECK(at_tile(x, y) == "100:4 1242:4 400:4 200:20 300:4");
+    client().screen.tile_type = 3; /* where the held thing goes: the table */
+    CHECK(at_tile(x, y) == "100:4 1242:20 400:4 200:4 300:4");
 }
 
 TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keeps what lies on it")

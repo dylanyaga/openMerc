@@ -17,13 +17,37 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include "Common/flags.h"
 #include "Common/toml.h"
+#include "gfx/sprite_files.h"
 #include "world/map_data.h"
+#include "world/text_search.h"
 
 namespace {
 
 const char *const KINDS[] = {"object", "floor", "wall", "character"};
 constexpr int KIND_COUNT = (int)(sizeof(KINDS) / sizeof(KINDS[0]));
+
+/* what a wall blocks, as the file says it; the index is the two flags, way 1 and sight 2 */
+const char *const BLOCKS[] = {"nothing", "way", "sight", "way and sight"};
+constexpr uint32_t BLOCK_FLAGS[] = {0, MF_MOVEBLOCK, MF_SIGHTBLOCK, MF_MOVEBLOCK | MF_SIGHTBLOCK};
+
+int block_index(uint32_t flags)
+{
+    return (flags & MF_MOVEBLOCK ? 1 : 0) + (flags & MF_SIGHTBLOCK ? 2 : 0);
+}
+
+/* reads what a wall blocks; false: no such word */
+bool read_blocks(const std::string &word, uint32_t &blocks)
+{
+    for (int i = 0; i < 4; i++) {
+        if (word == BLOCKS[i]) {
+            blocks = BLOCK_FLAGS[i];
+            return true;
+        }
+    }
+    return false;
+}
 
 std::string quoted(const std::string &s)
 {
@@ -61,13 +85,17 @@ bool ArtLibrary::load(const std::string &dir, std::string &err)
         Art a;
         int kind = 0;
 
-        if (v.size() == 5) {
+        if (v.size() == 5 || v.size() == 6) {
             while (kind < KIND_COUNT && v[1].string != KINDS[kind]) {
                 kind++;
             }
         }
-        if (v.size() != 5 || kind == KIND_COUNT || v[2].integer <= 0 || v[3].integer <= 0) {
-            err = path.string() + ": an entry is [name, kind, first, count, status]";
+        const bool wall = kind == (int)ArtKind::Wall;
+
+        if (v.size() != (wall ? 6 : 5) || kind == KIND_COUNT || v[2].integer <= 0 || v[3].integer <= 0 ||
+            (wall && !read_blocks(v[5].string, a.blocks))) {
+            err = path.string() + ": an entry is [name, kind, first, count, status], a wall's goes on with what it "
+                                  "blocks: nothing, way, sight, way and sight";
             entries.clear();
             return false;
         }
@@ -85,11 +113,13 @@ bool ArtLibrary::save(const std::string &dir, std::string &err) const
 {
     namespace fs = std::filesystem;
     const fs::path path = fs::path(dir) / "art.toml", temp = fs::path(dir) / "art.toml.tmp";
-    std::string text = "# the art that has a name: name, kind, first sprite number, numbers held, animation\nart = [\n";
+    std::string text = "# the art that has a name: name, kind, first sprite number, numbers held, animation; a wall: "
+                       "what it blocks\nart = [\n";
 
     for (const Art &a : entries) {
         text += "  [" + quoted(a.name) + ", " + quoted(art_kind_name(a.kind)) + ", " + std::to_string(a.first) + ", " +
-                std::to_string(a.count) + ", " + std::to_string(a.status) + "],\n";
+                std::to_string(a.count) + ", " + std::to_string(a.status) +
+                (a.kind == ArtKind::Wall ? ", " + quoted(BLOCKS[block_index(a.blocks)]) : "") + "],\n";
     }
     text += "]\n";
     {
@@ -174,16 +204,51 @@ std::vector<std::string> art_uses(const MapData &map, const Art &art)
     return out;
 }
 
+std::vector<Scenery> scenery(const ArtLibrary &art, const std::string &want)
+{
+    const std::string lower = lower_text(want);
+    std::vector<Scenery> out;
+
+    for (size_t i = 0; i < art.entries.size(); i++) {
+        const Art &a = art.entries[i];
+
+        for (int k = 0; a.kind == ArtKind::Wall && k < a.count; k += 2) {
+            const int sprite = a.first + k;
+            const std::string name = a.count > 2 ? a.name + " " + std::to_string(k / 2 + 1) : a.name;
+
+            if (want.empty() || has_text(name, lower) || std::to_string(sprite) == want) {
+                out.push_back({name, sprite, a.blocks, (int)i});
+            }
+        }
+    }
+    std::stable_sort(out.begin(), out.end(),
+                     [](const Scenery &a, const Scenery &b) { return lower_text(a.name) < lower_text(b.name); });
+    return out;
+}
+
+const char *blocks_text(uint32_t blocks)
+{
+    static const char *const TEXTS[] = {"blocks nothing", "blocks the way", "blocks the sight",
+                                        "blocks the way and the sight"};
+
+    return TEXTS[block_index(blocks)];
+}
+
 std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const std::vector<int> &used,
                                  const std::vector<int> &spare)
 {
     std::vector<int> out;
     const ArtKind mine = foreground ? ArtKind::Wall : ArtKind::Floor;
 
+    /* the game's own scenery has names too, but it is no news: it stays where the map's use puts it */
+    const auto is_added = [](const Art &a) {
+        return a.first >= FIRST_NEW_SPRITE;
+    };
+
     for (size_t i = art.entries.size(); i-- > 0;) {
         const Art &a = art.entries[i];
 
-        for (int k = 0; a.kind == mine && k < a.count; k += foreground ? 2 : 1) {
+        for (int k = 0; is_added(a) && a.kind == mine && k < a.count; k += foreground ? 2 : 1) {
             out.push_back(a.first + k);
         }
     }
@@ -197,7 +262,7 @@ std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const s
     for (const int nr : spare) {
         const Art *a = art.at(nr);
 
-        if (!a || (a->kind != ArtKind::Floor && a->kind != ArtKind::Wall)) {
+        if (!a || !is_added(*a) || (a->kind != ArtKind::Floor && a->kind != ArtKind::Wall)) {
             out.push_back(nr);
         }
     }

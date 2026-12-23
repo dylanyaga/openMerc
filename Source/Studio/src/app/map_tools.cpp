@@ -225,11 +225,11 @@ void ThingTool::press(Desk &d, const Mouse &m)
         npcs.selected = -1;
         grab.start(m.cx, m.cy);
     } else if (placing && items.armed >= 0) {
-        int made = -1;
+        const int made = d.editor.add_item(items.armed, m.x, m.y, why, items.armed_own);
 
-        if (!d.editor.place_template(items.armed, m.x, m.y, made, why, items.armed_own)) {
+        if (made < 0) {
             d.say(why);
-        } else if (made >= 0) {
+        } else {
             items.selected = made;
             npcs.selected = -1;
         }

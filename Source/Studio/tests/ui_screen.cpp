@@ -68,6 +68,12 @@ void UiScreen::begin(float width, float height)
     io.DeltaTime = 1.f / 60;
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.ConfigInputTrickleEventQueue = false;
+    /* what a renderer sets: nothing is drawn here, so nothing is to be switched */
+    ImGuiPlatformIO &platform = ImGui::GetPlatformIO();
+
+    platform.DrawCallback_SetSamplerNearest =
+            platform.DrawCallback_SetSamplerLinear = [](const ImDrawList *, const ImDrawCmd *) {
+            };
     context->TestEngineHookItems = true;
     frame();
     frame();

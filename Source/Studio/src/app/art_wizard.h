@@ -51,6 +51,7 @@ struct ArtWizard {
     FitOptions fit;
     int keep = 16; /* the height of a lowered picture made by cutting */
     char name[40] = {};
+    uint32_t blocks = 0; /* a wall: what it blocks (map flags) */
     /* a character: which offset each picture of `read` is, what was put right, and what the check shows */
     std::vector<int> offsets;
     std::map<int, std::string> replaced; /* offset -> the file to use instead */
@@ -74,6 +75,9 @@ struct ArtWizardEnv {
     SDL_Renderer *renderer = nullptr;
     StageScene scene; /* ground and person; the thing is the wizard's picture */
 };
+
+/* the two questions about a wall, ticks for map flags; true when one was changed */
+bool blocks_boxes(uint32_t &blocks);
 
 /* draws the window while it is up. The first number of the asset when one was just added, else 0. */
 int art_wizard(ArtWizard &w, const ArtWizardEnv &env);

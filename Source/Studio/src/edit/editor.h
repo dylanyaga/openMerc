@@ -61,8 +61,8 @@ struct Brush {
     /* the floor, the fsprite and the decoration layer each remember their own sprite choice, so changing the layer never
        paints another layer's sprite number */
     int memory[3] = {};
-    /* a ready-made object (an item template): while its picture is the brush's, its flags are painted with it */
-    int object = 0, object_sprite = 0; /* its number, 0 = none */
+    /* a ready-made object (the art library's scenery): while its picture is the brush's, its flags are painted with it */
+    int object_sprite = 0; /* 0 = none */
     uint32_t object_flags = 0;
     Layer remembered = Layer::Floor; /* which of the three `sprite` belongs to now */
     static constexpr int MAX_SIZE = 5;
@@ -71,19 +71,18 @@ struct Brush {
     void use_sprite(int nr)
     {
         sprite = nr;
-        object = object_sprite = 0;
+        object_sprite = 0;
         object_flags = 0;
     }
-    /* a ready-made object: its number, picture and flags */
-    void use_object(int number, int nr, uint32_t flags)
+    /* a ready-made object: its picture and flags */
+    void use_object(int nr, uint32_t flags)
     {
         sprite = object_sprite = nr;
-        object = number;
         object_flags = flags;
     }
     bool paints_object() const
     {
-        return object && layer == Layer::Fsprite && sprite == object_sprite;
+        return object_sprite && layer == Layer::Fsprite && sprite == object_sprite;
     }
 };
 
@@ -211,9 +210,6 @@ class Editor {
     /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y); `own`: a record whose
        name, texts and slots it has of its own (empty: as its kind) */
     int add_item(int tmpl, int x, int y, std::string &err, const TomlTable &own = {});
-    /* Places template tmpl on tile (x, y) as build mode does: a fixture becomes the tile's object (with the template's
-       blocking flags), anything else a placed item. `item` gets the new item's index, or -1 for a fixture. */
-    bool place_template(int tmpl, int x, int y, int &item, std::string &err, const TomlTable &own = {});
     /* the difficulty level new pentagrams get (build mode's level) */
     int pentagram_level = 21;
     /* the generator for ground variants (a test sets the seed) */

@@ -967,11 +967,7 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
 
     ImGui::Text("Kind %d", t.number);
     ImGui::TextDisabled("%s", t.file.empty() ? "(not saved yet)" : t.file.c_str());
-    if (is_object(t)) {
-        ImGui::TextWrapped(
-                "Painted into the foreground in Terrain. A change shows on what is painted from now on; what "
-                "stands on the map stays as it is.");
-    } else if (placed.empty()) {
+    if (placed.empty()) {
         ImGui::TextWrapped("None is placed on the map.");
     } else {
         ImGui::TextColored(NOTE, "%zu placed", placed.size());
@@ -1067,7 +1063,7 @@ void template_list(const MapData &map, ItemUi &ui)
     for (size_t i = 0; i < map.item_templates.size(); i++) {
         const ItemTemplate &t = map.item_templates[i];
 
-        if (t.deleted || family_of(t.table) != ui.family || is_object(t) ||
+        if (t.deleted || family_of(t.table) != ui.family ||
             (ui.driver >= 0 && table_int(t.table, "driver") != ui.driver)) {
             continue;
         }

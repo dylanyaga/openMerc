@@ -31,16 +31,5 @@ inline constexpr int CHAR_GROUPS = 5;
 const char *char_group_name(CharGroup g);
 bool in_char_group(const Npc &n, CharGroup g);
 
-/* A fixture is an item template nobody can take, look at or use: a wall, a tree, a table. */
-bool is_fixture(const ItemTemplate &t);
-
-/* A ready-made object: a fixture with a picture. It is painted into the tiles' foreground (Terrain), with the flags it
-   blocks the way and the sight with; the item lists leave it out. */
-bool is_object(const ItemTemplate &t);
-/* those two flags, as a tile has them */
-uint32_t object_flags(const ItemTemplate &t);
-/* the ready-made objects whose name or number the text finds (empty: all), as indices, by name */
-std::vector<int> object_templates(const MapData &map, const std::string &want);
-
 /* the drivers some template uses, by number (0 = none is left out) */
 std::vector<int> drivers_in_use(const std::vector<ItemTemplate> &templates);

@@ -64,40 +64,6 @@ bool in_char_group(const Npc &n, CharGroup g)
     return true;
 }
 
-bool is_fixture(const ItemTemplate &t)
-{
-    return (table_int(t.table, "flags") & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) == 0;
-}
-
-bool is_object(const ItemTemplate &t)
-{
-    return is_fixture(t) && table_first(t.table, "sprite") > 0;
-}
-
-uint32_t object_flags(const ItemTemplate &t)
-{
-    const int64_t flags = table_int(t.table, "flags");
-
-    return (uint32_t)((flags & IF_MOVEBLOCK ? MF_MOVEBLOCK : 0) | (flags & IF_SIGHTBLOCK ? MF_SIGHTBLOCK : 0));
-}
-
-std::vector<int> object_templates(const MapData &map, const std::string &want)
-{
-    const std::string lower = lower_text(want);
-    std::vector<int> out;
-
-    for (size_t i = 0; i < map.item_templates.size(); i++) {
-        const ItemTemplate &t = map.item_templates[i];
-
-        if (!t.deleted && is_object(t) &&
-            (want.empty() || has_text(t.name, lower) || std::to_string(t.number) == want)) {
-            out.push_back((int)i);
-        }
-    }
-    sort_rows_by_name(map.item_templates, out);
-    return out;
-}
-
 std::vector<int> drivers_in_use(const std::vector<ItemTemplate> &templates)
 {
     std::vector<int> out;

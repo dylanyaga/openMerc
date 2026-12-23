@@ -448,75 +448,38 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     CHECK(fs::exists(s.dir / "items" / "000003-big-fire.toml"));
 }
 
-TEST_CASE("a fixture template becomes the tile's object and blocking flags, not an item")
-{
-    MapData map;
-    std::string err;
-
-    village(map);
-    Editor ed(map);
-    int fixture = -1, usable = -1;
-
-    for (int i = 0; i < (int)map.item_templates.size(); i++) {
-        const ItemTemplate &t = map.item_templates[(size_t)i];
-        const bool blocks = (table_int(t.table, "flags") & 3) != 0;
-
-        if (is_fixture(t) && blocks && table_first(t.table, "sprite") > 0 && fixture < 0) {
-            fixture = i;
-        }
-        if (!is_fixture(t) && usable < 0 && table_int(t.table, "driver") != 33) {
-            usable = i;
-        }
-    }
-    REQUIRE(fixture >= 0);
-    REQUIRE(usable >= 0);
-    int x = 900, y = 900;
-    while (map.item_at(x, y) >= 0) {
-        x++;
-    }
-    const size_t items = map.items.size();
-    int item = 5;
-    const ItemTemplate &t = map.item_templates[(size_t)fixture];
-    const int64_t flags = table_int(t.table, "flags");
-
-    REQUIRE(ed.place_template(fixture, x, y, item, err));
-    CHECK(item == -1);
-    CHECK(map.items.size() == items);
-    CHECK(map.at(x, y).fsprite == table_first(t.table, "sprite"));
-    CHECK(((map.at(x, y).flags & 1) != 0) == ((flags & 1) != 0));
-    CHECK(((map.at(x, y).flags & 2) != 0) == ((flags & 2) != 0));
-    ed.history.undo();
-    CHECK(map.at(x, y).fsprite == 0);
-    REQUIRE(ed.place_template(usable, x, y, item, err));
-    CHECK(item >= 0);
-    CHECK_FALSE(ed.place_template(fixture, x, y, item, err)); /* an item stands here */
-}
-
-TEST_CASE("a ready-made object is painted with the flags it blocks with, until another picture is the brush")
+TEST_CASE("a ready-made object is painted with what it blocks, until another picture is the brush")
 {
     MapData map;
 
     village(map);
     Editor ed(map);
-    const std::vector<int> trees = object_templates(map, "oak");
+    ArtLibrary art;
 
-    REQUIRE(trees.size() == 1);
-    const ItemTemplate &oak = map.item_templates[(size_t)trees[0]];
-    const int sprite = (int)table_first(oak.table, "sprite");
+    art.entries.push_back({"Old Oak", ArtKind::Wall, 1238, 2, 0, MF_MOVEBLOCK | MF_SIGHTBLOCK});
+    art.entries.push_back({"Hedge", ArtKind::Wall, 40000, 4, 0, MF_MOVEBLOCK});
+    art.entries.push_back({"Oak door", ArtKind::Object, 40010, 1, 0});
+    const std::vector<Scenery> all = scenery(art, "");
 
-    CHECK(object_templates(map, std::to_string(oak.number)) == trees);
-    CHECK(object_templates(map, "sign").empty()); /* it can be looked at: an item */
-    CHECK(object_flags(oak) == (MF_MOVEBLOCK | MF_SIGHTBLOCK));
+    REQUIRE(all.size() == 3); /* a door is no scenery */
+    CHECK(all[0].name == "Hedge 1");
+    CHECK(all[1].name == "Hedge 2");
+    CHECK(all[1].sprite == 40002);
+    CHECK(all[1].entry == 1);
+    CHECK(scenery(art, "OAK").size() == 1);
+    CHECK(scenery(art, "40002").size() == 1);
+    const Scenery oak = all[2];
+
     ed.brush.layer = Layer::Fsprite;
-    ed.brush.use_object(oak.number, sprite, object_flags(oak));
+    ed.brush.use_object(oak.sprite, oak.blocks);
     const uint32_t before = map.at(700, 700).flags;
 
     ed.paint_rect(700, 700, 702, 700);
-    CHECK(map.at(702, 700).fsprite == sprite);
+    CHECK(map.at(702, 700).fsprite == oak.sprite);
     CHECK(map.at(702, 700).flags == (before | MF_MOVEBLOCK | MF_SIGHTBLOCK));
-    ed.brush.use_sprite(sprite); /* the picture alone */
+    ed.brush.use_sprite(oak.sprite); /* the picture alone */
     ed.paint_rect(700, 702, 702, 702);
-    CHECK(map.at(702, 702).fsprite == sprite);
+    CHECK(map.at(702, 702).fsprite == oak.sprite);
     CHECK(map.at(702, 702).flags == before);
     CHECK(ed.history.undo());
     CHECK(ed.history.undo());

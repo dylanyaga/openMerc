@@ -91,7 +91,7 @@ std::string what_it_is(const Art &a)
         return a.count == 1 ? "ground tile" : std::to_string(a.count) + " ground tiles";
     }
     if (a.kind == ArtKind::Wall) {
-        return a.count == 2 ? "wall or tree" : std::to_string(a.count / 2) + " walls or trees";
+        return a.count <= 2 ? "scenery" : std::to_string(a.count / 2) + " pieces of scenery";
     }
     if (a.status == ART_PAIR) {
         return "object with two states";
@@ -131,7 +131,7 @@ void art_list(ArtUi &ui, const ArtEnv &env)
     }
     static constexpr std::pair<ArtKind, const char *> GROUPS[] = {{ArtKind::Character, "Characters"},
                                                                   {ArtKind::Object, "Objects"},
-                                                                  {ArtKind::Wall, "Walls and trees"},
+                                                                  {ArtKind::Wall, "Scenery: walls, trees, tables"},
                                                                   {ArtKind::Floor, "Ground"}};
 
     for (const auto &[kind, title] : GROUPS) {
@@ -148,9 +148,7 @@ void art_list(ArtUi &ui, const ArtEnv &env)
             }
             ImGui::PushID(i);
             if (ImGui::Selectable((a.name + "  (" + std::to_string(a.first) + ")").c_str(), ui.selected == i)) {
-                ui.selected = i;
-                ui.name_for = -1;
-                ui.note.clear();
+                ui.show(i);
             }
             ImGui::PopID();
         }
@@ -191,7 +189,7 @@ void art_preview(ArtUi &ui, const ArtEnv &env)
             ImGui::SameLine();
         }
         ui.wall = std::clamp(ui.wall, 0, std::max(a->count / 2 - 1, 0));
-        nr += ui.wall * 2 + ui.hidden;
+        nr += ui.wall * 2 + (ui.hidden && a->count > 1);
         scene.row = true;
     } else if (a->status == ART_PAIR) {
         ImGui::Checkbox("In use", &ui.in_use);
@@ -253,8 +251,11 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         use = a;
     }
     if (a->kind == ArtKind::Wall) {
-        ImGui::TextWrapped("A wall is lowered by Hide walls, and blocks, only on tiles with the sight and move flags: "
-                           "paint those in the Flags workspace.");
+        if (blocks_boxes(env.wizard.library->entries[(size_t)ui.selected].blocks)) {
+            env.wizard.library->save(env.wizard.gfx, ui.note);
+        }
+        ImGui::TextWrapped("It is painted with this. What stands on the map already stays as it is: change that in the "
+                           "Flags workspace. \"Hide walls\" lowers only what blocks.");
     }
     ImGui::Spacing();
     ImGui::SeparatorText("Used by");

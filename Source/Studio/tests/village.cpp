@@ -45,7 +45,6 @@ void templates(MapData &map)
     village_template(map, 16, named("Chair", "A wooden chair.", 1190, IF_LOOK | IF_MOVEBLOCK));
     village_template(map, 24, named("Magic Portal", "To the labyrinth.", 906, GATE, IDR_TELEPORT, "74, 240, 2"));
     village_template(map, 57, named("Apple", "A red apple.", 120, IF_TAKE | IF_USE | IF_LOOK | IF_USEDESTROY));
-    village_template(map, 70, named("Old Oak", "", 1238, SOLID)); /* a fixture */
     village_template(map, 90, named("Iron Key", "A key.", 121, IF_TAKE | IF_LOOK));
     village_template(map, 91, named("Door", "A door.", 1140, USE | SOLID, IDR_DOOR, "90, 1"));
     village_template(map, 163, named("Sign", "Mind the step.", 1186, IF_LOOK | IF_MOVEBLOCK));

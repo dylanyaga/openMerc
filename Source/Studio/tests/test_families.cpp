@@ -41,7 +41,8 @@ TEST_CASE("a new pentagram gets the next number and the level, and temp 0")
     while (map.item_at(x, y) >= 0) {
         x++;
     }
-    REQUIRE(ed.place_template(tmpl, x, y, item, err));
+    item = ed.add_item(tmpl, x, y, err);
+    REQUIRE(item >= 0);
     const TomlValue *d = table_find(map.items[(size_t)item].table, "data");
     REQUIRE(d);
     CHECK(d->array[0].integer == most + 1);

@@ -16,6 +16,7 @@
 #include "app/label_above.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include "Common/flags.h"
 #include "app/char_grid.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
@@ -606,6 +607,14 @@ ArtWizard::~ArtWizard()
     free_frames(fitted);
 }
 
+bool blocks_boxes(uint32_t &blocks)
+{
+    bool changed = ImGui::CheckboxFlags("It blocks the way", &blocks, MF_MOVEBLOCK);
+
+    changed |= ImGui::CheckboxFlags("It blocks the sight", &blocks, MF_SIGHTBLOCK);
+    return changed;
+}
+
 int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
 {
     int made = 0;
@@ -618,6 +627,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         w.nudges.clear();
         w.run = -1;
         w.path[0] = w.name[0] = 0;
+        w.blocks = MF_MOVEBLOCK | MF_SIGHTBLOCK;
         w.fit = FitOptions();
         w.fit.trim = true;
         drop_read(w);
@@ -646,6 +656,10 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         ImGui::TextUnformatted("What should it be called in Studio?");
         ImGui::SetNextItemWidth(-1);
         ImGui::InputText("##name", w.name, sizeof(w.name));
+        if (w.kind == WIZARD_WALL) {
+            ImGui::Spacing();
+            blocks_boxes(w.blocks);
+        }
         ImGui::Spacing();
         ImGui::TextWrapped("\"Add\" writes %d picture%s to the game's graphics folder. After that, \"Use it\" makes %s "
                            "out of it.",
@@ -682,6 +696,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         art.name = w.name;
         art.status = a ? a->status : w.kind == 1 ? ART_PAIR : 0;
         art.kind = w.kind == WIZARD_GROUND ? ArtKind::Floor : w.kind == WIZARD_WALL ? ArtKind::Wall : ArtKind::Object;
+        art.blocks = w.kind == WIZARD_WALL ? w.blocks : 0;
         std::map<int, SDL_Surface *> by_offset;
 
         for (size_t i = 0; i < w.offsets.size() && i < w.fitted.size(); i++) {

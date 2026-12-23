@@ -42,6 +42,14 @@ struct ArtUi {
     std::vector<std::string> uses;
     int uses_for = -1;
     unsigned long long uses_at = 0;
+    /* chooses an entry of the library */
+    void show(int entry)
+    {
+        selected = entry;
+        name_for = -1;
+        wall = 0;
+        note.clear();
+    }
 };
 
 /* what the workspace works with */

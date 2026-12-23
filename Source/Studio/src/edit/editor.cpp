@@ -754,38 +754,6 @@ void Editor::fresh_spawner(TomlTable &fields) const
     set_item_slot(fields, 0, most + 1);
 }
 
-bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err, const TomlTable &own)
-{
-    item = -1;
-    if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
-        err = "no such template";
-        return false;
-    }
-    const ItemTemplate &t = map.item_templates[(size_t)tmpl];
-
-    if (!is_fixture(t)) {
-        item = add_item(tmpl, x, y, err, own);
-        return item >= 0;
-    }
-    if (!MapData::inside(x, y)) {
-        err = "off the map";
-        return false;
-    }
-    if (map.item_at(x, y) >= 0) {
-        err = "an item stands on this tile";
-        return false;
-    }
-    Tile tile = map.at(x, y);
-
-    learn_table(Layer::Fsprite, (int)table_first(t.table, "sprite"));
-    put_foreground(tile, (int)table_first(t.table, "sprite"));
-    tile.flags |= object_flags(t);
-    history.begin();
-    history.change_tile(x, y, tile);
-    history.commit();
-    return true;
-}
-
 int Editor::add_item(int tmpl, int x, int y, std::string &err, const TomlTable &own)
 {
     history.begin();

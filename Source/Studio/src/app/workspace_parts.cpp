@@ -70,7 +70,11 @@ void terrain_left(Desk &d)
                                           : "Select tiles, then fill them with the brush or clear them (Delete).");
     } else {
         if (d.world_layer == WorldLayer::Fsprite) {
-            ready_objects(d.editor, d.map, d.store, d.panels, d.picks.items);
+            if (const int entry = ready_objects(d.editor, d.store, d.panels); entry >= 0) {
+                d.enter(Workspace::Art);
+                d.art.show(entry);
+                return;
+            }
         }
         terrain_panel(d.editor, d.store, d.panels);
     }
@@ -372,8 +376,13 @@ void npcs_right(Desk &d)
 /* "Use it": to the workspace that makes something of the picture, with it in hand */
 void use_art(Desk &d, const Art &art)
 {
-    if (art.kind == ArtKind::Floor || art.kind == ArtKind::Wall) {
-        d.paint_with(art.kind == ArtKind::Wall ? WorldLayer::Fsprite : WorldLayer::Floor, art.first);
+    if (art.kind == ArtKind::Floor) {
+        d.paint_with(WorldLayer::Floor, art.first);
+    } else if (art.kind == ArtKind::Wall) {
+        const int sprite = art.first + 2 * d.art.wall; /* the one its page shows */
+
+        d.paint_with(WorldLayer::Fsprite, sprite);
+        d.editor.brush.use_object(sprite, art.blocks);
     } else if (art.kind == ArtKind::Character) {
         d.picks.npc_wizard.next = art.first;
         d.picks.npc_wizard.frame.start();

@@ -346,7 +346,8 @@ TEST_CASE("the wizard arms the spawner it is told of: no new kind for a name")
     int made = -1;
     std::string why;
 
-    REQUIRE(b.ed.place_template(b.ui.armed, 700, 700, made, why, b.ui.armed_own));
+    made = b.ed.add_item(b.ui.armed, 700, 700, why, b.ui.armed_own);
+    REQUIRE(made >= 0);
     CHECK(b.map.items[(size_t)made].name == "Grinning Skull");
     CHECK(mine_walls(b.map.items[(size_t)made].table).empty()); /* the kind it was made from has two */
     b.ui.arm(b.ui.armed);                                       /* picked in the list: as the kind is */

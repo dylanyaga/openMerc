@@ -269,16 +269,22 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     CHECK(art.entries.empty());
     art.entries.push_back({"A \"quoted\" lamp", ArtKind::Object, FIRST_NEW_SPRITE, 8, 2});
     art.entries.push_back({"Golem", ArtKind::Character, 64512, CHARACTER_BLOCK, 0});
+    art.entries.push_back({"Bush", ArtKind::Wall, FIRST_NEW_SPRITE + 8, 2, 0, 0});
+    art.entries.push_back({"Mist", ArtKind::Wall, FIRST_NEW_SPRITE + 10, 2, 0, MF_SIGHTBLOCK});
     REQUIRE(art.save(s.dir.string(), err));
     ArtLibrary again;
 
     REQUIRE(again.load(s.dir.string(), err));
-    REQUIRE(again.entries.size() == 2);
+    REQUIRE(again.entries.size() == 4);
+    CHECK(again.entries[2].blocks == 0);
+    CHECK(again.entries[3].blocks == MF_SIGHTBLOCK);
     CHECK(again.entries[0].name == "A \"quoted\" lamp");
     CHECK(again.entries[1].kind == ArtKind::Character);
     CHECK(again.at(FIRST_NEW_SPRITE + 7) == &again.entries[0]);
-    CHECK_FALSE(again.at(FIRST_NEW_SPRITE + 8));
+    CHECK_FALSE(again.at(FIRST_NEW_SPRITE + 12));
     s.write("art.toml", "art = [ [\"x\", \"nothing\", 1, 1, 0] ]\n");
+    CHECK_FALSE(again.load(s.dir.string(), err));
+    s.write("art.toml", "art = [ [\"x\", \"wall\", 1, 2, 0, \"wind\"] ]\n"); /* no such thing to block */
     CHECK_FALSE(again.load(s.dir.string(), err));
     write_test_png(s.dir / "00001.png", 32, 32, 10);
     SpriteFiles files;
@@ -426,6 +432,8 @@ TEST_CASE("the Terrain Builder's grid leads with the added ground or walls")
 
     CHECK(terrain_sprites(art, false, {1008, 40001}, spare) == std::vector<int>{40000, 40001, 1008, 40020});
     CHECK(terrain_sprites(art, true, {500}, spare) == std::vector<int>{40010, 40012, 500, 40020});
+    art.entries.push_back({"Old Oak", ArtKind::Wall, 1238, 2, 0}); /* the game's own: with what the map uses */
+    CHECK(terrain_sprites(art, true, {500, 1238}, spare) == std::vector<int>{40010, 40012, 500, 1238, 40020});
 }
 
 TEST_CASE("a character's files are matched by the last number in their names")

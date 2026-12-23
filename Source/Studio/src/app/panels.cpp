@@ -317,52 +317,45 @@ static void size_buttons(int &size)
     }
 }
 
-void ready_objects(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state, ItemUi &items)
+int ready_objects(Editor &ed, SpriteStore &store, PanelState &state)
 {
     constexpr float ROW = 36;
     Brush &b = ed.brush;
-    const ItemTemplate *chosen = b.paints_object() ? item_template_of(map, b.object) : nullptr;
+
+    if (!state.art) {
+        return -1;
+    }
+    const std::vector<Scenery> all = scenery(*state.art, "");
+    const auto chosen = std::find_if(all.begin(), all.end(), [&b](const Scenery &one) {
+        return b.paints_object() && one.sprite == b.object_sprite;
+    });
 
     if (ImGui::CollapsingHeader("Ready-made objects")) {
         ImGui::SetNextItemWidth(-1);
         ImGui::InputTextWithHint("##objectfilter", "filter by name or number", state.object_filter,
                                  sizeof(state.object_filter));
-        const std::vector<int> shown = object_templates(map, state.object_filter);
-
         ImGui::BeginChild("##objects", ImVec2(0, 220), ImGuiChildFlags_Borders);
-        for (const int i : shown) {
-            const ItemTemplate &t = map.item_templates[(size_t)i];
-            const int sprite = (int)table_first(t.table, "sprite");
+        for (const Scenery &one : scenery(*state.art, state.object_filter)) {
+            const Sprite *s = store.get(one.sprite);
 
-            ImGui::PushID(t.number);
-            const Sprite *s = store.get(sprite);
-
-            if (picture_row(s, t.name + " (" + std::to_string(t.number) + ")", chosen == &t, ROW)) {
+            ImGui::PushID(one.sprite);
+            if (picture_row(s, one.name, chosen != all.end() && chosen->sprite == one.sprite, ROW)) {
                 b.use_layer(Layer::Fsprite);
-                b.use_object(t.number, sprite, object_flags(t));
+                b.use_object(one.sprite, one.blocks);
                 b.tool = b.tool == Tool::Rect || b.tool == Tool::Fill ? b.tool : Tool::Pencil;
             }
             if (ImGui::IsItemHovered()) {
-                sprite_cell_tooltip(sprite, s);
+                sprite_cell_tooltip(one.sprite, s);
             }
             ImGui::PopID();
         }
         ImGui::EndChild();
     }
-    if (!chosen) {
-        return;
+    if (chosen == all.end()) {
+        return -1;
     }
-    const uint32_t flags = b.object_flags;
-
-    ImGui::TextWrapped("%s (%d): %s", chosen->name.c_str(), chosen->number,
-                       flags == (MF_MOVEBLOCK | MF_SIGHTBLOCK) ? "blocks the way and the sight"
-                       : flags == MF_MOVEBLOCK                 ? "blocks the way"
-                       : flags == MF_SIGHTBLOCK                ? "blocks the sight"
-                                                               : "blocks nothing");
-    if (ImGui::SmallButton("Edit the object")) {
-        items.edit_template = (int)(chosen - map.item_templates.data());
-        items.edit_selected_seen = items.selected;
-    }
+    ImGui::TextWrapped("%s: %s", chosen->name.c_str(), blocks_text(b.object_flags));
+    return ImGui::SmallButton("Show it in Art") ? chosen->entry : -1;
 }
 
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)

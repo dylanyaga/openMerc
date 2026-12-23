@@ -95,8 +95,9 @@ inline unsigned tile_part(Layer l)
 /* the tabs that choose it; `tab_shown` is the one the bar last showed. True when the choice changed */
 bool world_layers(WorldLayer &layer, int &tab_shown);
 
-/* the walls, trees and tables that come with the flags they block with: a click makes one the brush */
-void ready_objects(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state, ItemUi &items);
+/* the art library's scenery (walls, trees, tables), which comes with the flags it blocks with: a click makes one the
+   brush. The library's entry whose page in Art was asked for, else -1 */
+int ready_objects(Editor &ed, SpriteStore &store, PanelState &state);
 
 /* the left panel of each workspace below its tools */
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);

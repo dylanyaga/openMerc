@@ -1858,11 +1858,10 @@ TEST_CASE("surround hits: a fighter with the skill also strikes whoever stands b
     REQUIRE(plain > 0);
     CHECK(alone == std::vector<int>{plain + 20, 0, 0, 0});
 
-    /* with it everyone beside takes three quarters, without the bonus; the target, beside him too, on top of his own
-       blow (a quirk) */
+    /* with it everyone else beside him takes three quarters, without the bonus */
     const int side = plain - plain / 4;
 
-    CHECK(strike(1) == std::vector<int>{plain + 20 + side, side, side, side});
+    CHECK(strike(1) == std::vector<int>{plain + 20, side, side, side});
     a->skill[SK_SURROUND][ST_BARE] = 0; /* a bonus to the skill alone is not the skill */
     CHECK(strike(1) == alone);
 
@@ -1870,7 +1869,7 @@ TEST_CASE("surround hits: a fighter with the skill also strikes whoever stands b
     a->skill[SK_SURROUND][ST_BARE] = 1;
     left->attack_cn = idle.nr();
     below->skill[SK_HAND][ST_TOTAL] = 219; /* 200 and at most 19 */
-    CHECK(strike(1) == std::vector<int>{plain + 20 + side, 0, 0, side});
+    CHECK(strike(1) == std::vector<int>{plain + 20, 0, 0, side});
 }
 
 TEST_CASE("a player's weapon wears when he hits, his armor when he is hit; an NPC's gear does not")

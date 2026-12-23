@@ -39,6 +39,7 @@
   used to be put back and die over and over.
 * A spell cast on somebody who stands where magic does not work fails ("Magical interference"). It used to
   wait there and work as soon as he stepped out.
+* Surround Hit strikes everyone around you once. The one you were aiming at used to take a second blow.
 
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.

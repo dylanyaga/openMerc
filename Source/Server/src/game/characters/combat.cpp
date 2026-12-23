@@ -735,24 +735,14 @@ void Character::attack(Character co, int surround) const
         }
         if (surround && cn->skill[SK_SURROUND][ST_BARE]) {
             m = XY2M(cn->x, cn->y);
-            if ((co = Character((int)Tile(m + 1)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
-                    co.hurt(cn, odam - odam / 4, 0);
+            for (int side : {1, -1, MAPX, -MAPX}) {
+                const Character beside((int)Tile(m + side)->ch);
+
+                if (!beside || beside == co || beside->attack_cn != cn.nr()) { /* co has had its blow */
+                    continue;
                 }
-            }
-            if ((co = Character((int)Tile(m - 1)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
-                    co.hurt(cn, odam - odam / 4, 0);
-                }
-            }
-            if ((co = Character((int)Tile(m + MAPX)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
-                    co.hurt(cn, odam - odam / 4, 0);
-                }
-            }
-            if ((co = Character((int)Tile(m - MAPX)->ch)) && co->attack_cn == cn.nr()) {
-                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > co.fight_skill()) {
-                    co.hurt(cn, odam - odam / 4, 0);
+                if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > beside.fight_skill()) {
+                    beside.hurt(cn, odam - odam / 4, 0);
                 }
             }
         }

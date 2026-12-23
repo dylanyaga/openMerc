@@ -142,7 +142,7 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 
 | Folder | What is in it |
 |---|---|
-| `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`char_layout.h`, `itemdrivers.h`, `effects.h`, `numbers.h`), `entity.h`, `server.h`, helpers (`helper.*`) |
+| `src/core/` | the data model: the records (`data.h`, `gendefs.h`), `world.*`, the slot and number names (`char_layout.h`, `effects.h`, `numbers.h`; the item drivers are in `../Common/itemdrivers.h`), `entity.h`, `server.h`, helpers (`helper.*`) |
 | `src/game/` | the game rules, in the folders below (no loose files) |
 | `src/game/world/` | the map and what happens on it: tiles, areas, placement, what is seen, paths, populating, the tick loop (`tick.cpp`) |
 | `src/game/session/` | a player's connection: login, what the client is shown (view sync), messages, bans, name filter, build mode |

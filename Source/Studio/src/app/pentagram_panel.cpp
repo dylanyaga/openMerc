@@ -45,7 +45,7 @@ struct PentaInfo {
 
 PentaInfo info_of(const TomlTable &t)
 {
-    return {(int)item_slot(t, PENTA_NUMBER), (int)item_slot(t, PENTA_LEVEL)};
+    return {(int)item_slot(t, IDD_PENTA_NUMBER), (int)item_slot(t, IDD_PENTA_LEVEL)};
 }
 
 std::map<int, int> number_counts(const MapData &map)
@@ -197,7 +197,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         same_line_if_fits("Set the level of all");
         if (ImGui::Button("Set the level of all")) {
             form.out.message = "set the level of " +
-                               std::to_string(ed.set_item_slots(many, PENTA_LEVEL, state.bulk_level)) +
+                               std::to_string(ed.set_item_slots(many, IDD_PENTA_LEVEL, state.bulk_level)) +
                                " pentagrams to " + std::to_string(state.bulk_level);
         }
         return form.out;
@@ -224,22 +224,22 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
         set_level = ImGui::IsItemDeactivatedAfterEdit();
         end_list();
         if (set_number) {
-            set_item_slot(ui.form, PENTA_NUMBER, std::max(pi.number, 1));
+            set_item_slot(ui.form, IDD_PENTA_NUMBER, std::max(pi.number, 1));
             form.apply();
         }
         if (set_level) {
-            set_item_slot(ui.form, PENTA_LEVEL, std::clamp(pi.level, 0, 255));
+            set_item_slot(ui.form, IDD_PENTA_LEVEL, std::clamp(pi.level, 0, 255));
             form.apply();
         }
     }
-    if (number_counts(map)[(int)item_slot(it.table, PENTA_NUMBER)] > 1) {
+    if (number_counts(map)[(int)item_slot(it.table, IDD_PENTA_NUMBER)] > 1) {
         ImGui::TextColored(WARN, "another pentagram has this number");
     }
     dim_text("Solving the quest from this one gives " +
-             std::to_string(penta_bonus((int)item_slot(it.table, PENTA_NUMBER))) + " experience.");
+             std::to_string(penta_bonus((int)item_slot(it.table, IDD_PENTA_NUMBER))) + " experience.");
     ImGui::Spacing();
     ImGui::TextUnformatted("It calls up one of:");
-    for (int nr : penta_enemies((int)item_slot(it.table, PENTA_LEVEL))) {
+    for (int nr : penta_enemies((int)item_slot(it.table, IDD_PENTA_LEVEL))) {
         const std::string name = char_template_name(map, nr);
 
         ImGui::BulletText("%s (%d)", name.empty() ? "?" : name.c_str(), nr);

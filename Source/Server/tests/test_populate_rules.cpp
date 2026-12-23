@@ -31,7 +31,7 @@ Non-commercial use only, as the original licence asks.
 
 #include "core/server.h"
 #include "core/effects.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "core/ranks.h"
 #include "Common/raise_cost.h"
 #include "core/helper.h"

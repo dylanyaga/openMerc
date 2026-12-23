@@ -26,7 +26,7 @@
 #include "game/world/path.h"
 #include "characterize.h"
 #include "fixture.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "game/npc/driver.h"
 #include "app/app.h"
 

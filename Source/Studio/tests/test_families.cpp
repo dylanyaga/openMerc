@@ -95,30 +95,6 @@ TEST_CASE("pentagrams: the level picks the enemies as the server does, the numbe
     CHECK(penta_bonus(1) == 1);
 }
 
-TEST_CASE("the character template numbers Studio mirrors are the server's")
-{
-    std::ifstream in(REPO + "/Server/src/core/numbers.h");
-    std::string line;
-    std::map<std::string, int> found;
-
-    REQUIRE(in);
-    while (std::getline(in, line)) {
-        std::istringstream ls(line);
-        std::string define, name;
-        int value = 0;
-
-        if ((ls >> define >> name >> value) && define == "#define") {
-            found[name] = value;
-        }
-    }
-    CHECK(found["CT_UNDEAD"] == CT_UNDEAD);
-    CHECK(found["CT_SPIDER1ST"] == CT_SPIDER1ST);
-    CHECK(found["CT_PENTA1ST"] == CT_PENTA1ST);
-    CHECK(found["CT_PENTAICE1ST"] == CT_PENTAICE1ST);
-    CHECK(found["CT_PENTATOP1ST"] == CT_PENTATOP1ST);
-    CHECK(found["CT_GREENLING1ST"] == CT_GREENLING1ST);
-}
-
 TEST_CASE("pentagrams on the real map: every number is used once; their level can be set together in one step")
 {
     MapData map;
@@ -131,7 +107,7 @@ TEST_CASE("pentagrams on the real map: every number is used once; their level ca
     for (size_t i = 0; i < map.items.size(); i++) {
         if (!map.items[i].deleted && family_of(map.items[i].table) == ItemFamily::Pentagram) {
             all.insert((int)i);
-            numbers.insert((int)item_slot(map.items[i].table, PENTA_NUMBER));
+            numbers.insert((int)item_slot(map.items[i].table, IDD_PENTA_NUMBER));
         }
     }
     CHECK(all.size() > 200);
@@ -141,22 +117,22 @@ TEST_CASE("pentagrams on the real map: every number is used once; their level ca
     }
     std::set<int> three(all.begin(), std::next(all.begin(), 3));
 
-    CHECK(ed.set_item_slots(three, PENTA_LEVEL, 7) <= 3);
+    CHECK(ed.set_item_slots(three, IDD_PENTA_LEVEL, 7) <= 3);
     for (int i : three) {
-        CHECK(item_slot(map.items[(size_t)i].table, PENTA_LEVEL) == 7);
+        CHECK(item_slot(map.items[(size_t)i].table, IDD_PENTA_LEVEL) == 7);
     }
-    CHECK(ed.set_item_slots(three, PENTA_LEVEL, 7) == 0); /* already there: no step */
-    CHECK(ed.history.undo());                             /* one step brings them all back */
+    CHECK(ed.set_item_slots(three, IDD_PENTA_LEVEL, 7) == 0); /* already there: no step */
+    CHECK(ed.history.undo());                                 /* one step brings them all back */
     int back = 0;
 
     for (int i : three) {
-        back += item_slot(map.items[(size_t)i].table, PENTA_LEVEL) != 7;
+        back += item_slot(map.items[(size_t)i].table, IDD_PENTA_LEVEL) != 7;
     }
     CHECK(back >= 1);
     /* two with one number are a mistake worth telling */
     const int a = *all.begin(), b = *std::next(all.begin());
 
-    ed.set_item_slots({b}, PENTA_NUMBER, item_slot(map.items[(size_t)a].table, PENTA_NUMBER));
+    ed.set_item_slots({b}, IDD_PENTA_NUMBER, item_slot(map.items[(size_t)a].table, IDD_PENTA_NUMBER));
     bool told = false;
 
     for (const MapIssue &i : check_map(map, nullptr, 100000)) {
@@ -578,7 +554,7 @@ TEST_CASE("spawners: each kind names its slots as the server uses them; position
     CHECK(spawned_templates(web) == std::vector<int>{7, 9});
     set_chosen_templates(web, {});
     CHECK(spawned_templates(web).front() == CT_SPIDER1ST);
-    set_item_slot(skull, CHOICE_FIRST_SLOT, 9); /* a mine skull's slot 4 is a mine wall, not a template */
+    set_item_slot(skull, IDD_CHOICE1ST, 9); /* a mine skull's slot 4 is a mine wall, not a template */
     CHECK(chosen_templates(skull).empty());
     CHECK(mine_walls(skull).size() == 2);
     CHECK(mine_walls(grave).empty());
@@ -658,7 +634,7 @@ TEST_CASE("loot: prizes and chances")
     set_item_slot(chest, 1, 100);
     set_item_slot(chest, 2, 100);
     set_item_slot(chest, 3, 0);
-    table_set(chest, "driver", int_value(driver::TREASURECHEST));
+    table_set(chest, "driver", int_value(IDR_TREASURECHEST));
     CHECK(pool_templates(chest).size() == 3);
     const std::vector<Prize> p = prizes(chest);
 
@@ -671,7 +647,7 @@ TEST_CASE("loot: prizes and chances")
 
     TomlTable gold;
 
-    table_set(gold, "driver", int_value(driver::GOLDCHEST));
+    table_set(gold, "driver", int_value(IDR_GOLDCHEST));
     set_item_slot(gold, 0, 50);
     CHECK(prizes(gold).size() == 1);
     CHECK(prizes(gold)[0].type == Prize::Type::Gold);
@@ -681,7 +657,7 @@ TEST_CASE("loot: prizes and chances")
     CHECK(mine_walls(chest).empty());
     TomlTable flower;
 
-    table_set(flower, "driver", int_value(driver::CREATEITEM));
+    table_set(flower, "driver", int_value(IDR_CREATEITEM));
     set_item_slot(flower, 0, 449);
     set_item_slot(flower, 1, 74553);
     CHECK(mine_walls(flower).size() == 1);
@@ -953,7 +929,7 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
             REQUIRE(at >= 0);
             const int driver_nr = (int)table_int(map.items[(size_t)at].table, "driver");
 
-            doors += driver_nr == driver::SEYANDOOR;
+            doors += driver_nr == IDR_SEYANDOOR;
             candles += map.items[(size_t)at].name == "Black Candle";
         }
         CHECK(doors == 1);
@@ -1071,7 +1047,7 @@ TEST_CASE("a shrine's room is rebuilt to the standard one: the shrine and its bi
         const int at = map.item_at(x + i.dx, y + i.dy);
 
         REQUIRE(at >= 0);
-        doors += table_int(map.items[(size_t)at].table, "driver") == driver::SEYANDOOR;
+        doors += table_int(map.items[(size_t)at].table, "driver") == IDR_SEYANDOOR;
         candles += map.items[(size_t)at].name == "Black Candle";
     }
     CHECK(doors == 1);

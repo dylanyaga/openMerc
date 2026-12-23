@@ -133,7 +133,7 @@ TEST_CASE("items: a new or duplicated one never takes the number of an item that
     s.write("item_templates/0007-table.toml", "used = 1\nname = \"Table\"\n");
     s.write("items/000003-chair.toml", "used = 1\nname = \"Chair\"\nx = 10\ny = 10\n");
     s.write("items/000004-coin.toml",
-            "used = 1\nname = \"Coin\"\nflags = " + std::to_string(IF_TAKE_BIT) + "\nx = 3\ny = 4\n");
+            "used = 1\nname = \"Coin\"\nflags = " + std::to_string(IF_TAKE) + "\nx = 3\ny = 4\n");
     MapData map;
     std::string err;
 

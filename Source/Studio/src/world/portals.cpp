@@ -20,7 +20,6 @@
 namespace {
 
 constexpr size_t SLOT_X = 0, SLOT_Y = 1, SLOT_LAB = 2, SLOT_SHRINE_X = 1, SLOT_SHRINE_Y = 2;
-constexpr int64_t IF_MOVEBLOCK_BIT = 1;
 
 /* a signed offset as the server keeps it: an unsigned 32 bit number */
 int signed_offset(int64_t stored)
@@ -45,25 +44,25 @@ Destination destination_of(const TomlTable &item, int ix, int iy)
     Destination d;
 
     switch (table_int(item, "driver")) {
-    case driver::TELEPORT:
+    case IDR_TELEPORT:
         if (item_slot(item, SLOT_LAB)) {
             d.kind = DestKind::LabExam;
             return d;
         }
         [[fallthrough]];
-    case driver::SEYANPORTAL:
-    case driver::TELEPORT3:
-    case driver::FLOORPORTAL:
+    case IDR_SEYANPORTAL:
+    case IDR_TELEPORT3:
+    case IDR_FLOORPORTAL:
         d.kind = DestKind::Absolute;
         d.x = (int)item_slot(item, SLOT_X);
         d.y = (int)item_slot(item, SLOT_Y);
         return d;
-    case driver::LAB8MONEYSHRINE:
+    case IDR_LAB8MONEYSHRINE:
         d.kind = DestKind::Absolute;
         d.x = (int)item_slot(item, SLOT_SHRINE_X);
         d.y = (int)item_slot(item, SLOT_SHRINE_Y);
         return d;
-    case driver::LADDER:
+    case IDR_LADDER:
         d.kind = DestKind::Relative;
         d.x = ix + signed_offset(item_slot(item, SLOT_X));
         d.y = iy + signed_offset(item_slot(item, SLOT_Y));
@@ -84,7 +83,7 @@ bool set_destination(TomlTable &item, int ix, int iy, int x, int y)
     if (now.kind == DestKind::Relative) {
         set_item_slot(item, SLOT_X, stored_offset(x - ix));
         set_item_slot(item, SLOT_Y, stored_offset(y - iy));
-    } else if (table_int(item, "driver") == driver::LAB8MONEYSHRINE) {
+    } else if (table_int(item, "driver") == IDR_LAB8MONEYSHRINE) {
         set_item_slot(item, SLOT_SHRINE_X, x);
         set_item_slot(item, SLOT_SHRINE_Y, y);
     } else {
@@ -114,7 +113,7 @@ bool tile_blocks(const MapData &map, int x, int y)
     }
     const int it = map.item_at(x, y);
 
-    return it >= 0 && (table_int(map.items[(size_t)it].table, "flags") & IF_MOVEBLOCK_BIT);
+    return it >= 0 && (table_int(map.items[(size_t)it].table, "flags") & IF_MOVEBLOCK);
 }
 
 namespace {
@@ -148,8 +147,7 @@ std::vector<int> in_walking_reach(const MapData &map, const std::vector<Link> &l
             if (item >= 0 && stops[(size_t)item] < 0) { /* looked up once: an item's table is slow to read */
                 const TomlTable &t = map.items[(size_t)item].table;
 
-                stops[(size_t)item] =
-                        (table_int(t, "flags") & IF_MOVEBLOCK_BIT) && table_int(t, "driver") != driver::DOOR;
+                stops[(size_t)item] = (table_int(t, "flags") & IF_MOVEBLOCK) && table_int(t, "driver") != IDR_DOOR;
             }
             if (item < 0 || !stops[(size_t)item]) {
                 was = 1;
@@ -281,20 +279,20 @@ std::vector<Link> portal_links(const MapData &map, int asked)
         const TomlTable &t = map.items[(size_t)l.item].table;
         const int64_t drv = table_int(t, "driver");
         auto blocks = [&](int item) {
-            return table_int(map.items[(size_t)item].table, "flags") & IF_MOVEBLOCK_BIT;
+            return table_int(map.items[(size_t)item].table, "flags") & IF_MOVEBLOCK;
         };
         auto partner_is = [&](int64_t d) {
             return std::any_of(l.partners.begin(), l.partners.end(),
                                [&](int r) { return table_int(map.items[(size_t)r].table, "driver") == d; });
         };
 
-        if (drv == driver::LAB8MONEYSHRINE) {
+        if (drv == IDR_LAB8MONEYSHRINE) {
             l.group = LinkGroup::Paid;
         } else if (!l.dest.editable()) {
             l.group = LinkGroup::Server;
-        } else if (drv == driver::FLOORPORTAL || partner_is(driver::FLOORPORTAL)) {
+        } else if (drv == IDR_FLOORPORTAL || partner_is(IDR_FLOORPORTAL)) {
             l.group = LinkGroup::FloorTrap;
-        } else if (drv == driver::LADDER) {
+        } else if (drv == IDR_LADDER) {
             l.group = LinkGroup::HoleLadder;
         } else if (l.partners.empty()) {
             l.group = LinkGroup::OneWay;
@@ -325,18 +323,18 @@ std::vector<int> links_leading_to(const std::vector<Link> &links, int x, int y, 
 }
 
 const PortalRecipe PORTAL_RECIPES[] = {
-        {"Hole and ladder", "a hole you fall into and the ladder that climbs back out", driver::LADDER, driver::LADDER,
-         248, 246},
-        {"Magic portal and the way back", "two blocking portals that lead to each other", driver::TELEPORT,
-         driver::TELEPORT, 179, 179},
-        {"Disguised floor tile and ladder", "a floor tile that is really a portal, and the ladder back",
-         driver::TELEPORT, driver::TELEPORT, 906, 313},
-        {"Object and object", "two objects that lead to each other (a fire in a bowl, a barrel)", driver::TELEPORT,
-         driver::TELEPORT, 797, 797},
-        {"Floor trap and wall portal", "a trap you step on, and the wall portal that leads back", driver::FLOORPORTAL,
-         driver::TELEPORT, 1014, 1023},
-        {"One way", "a portal that leads to the tile you click second, with nothing there to lead back",
-         driver::TELEPORT, 0, 179, 0},
+        {"Hole and ladder", "a hole you fall into and the ladder that climbs back out", IDR_LADDER, IDR_LADDER, 248,
+         246},
+        {"Magic portal and the way back", "two blocking portals that lead to each other", IDR_TELEPORT, IDR_TELEPORT,
+         179, 179},
+        {"Disguised floor tile and ladder", "a floor tile that is really a portal, and the ladder back", IDR_TELEPORT,
+         IDR_TELEPORT, 906, 313},
+        {"Object and object", "two objects that lead to each other (a fire in a bowl, a barrel)", IDR_TELEPORT,
+         IDR_TELEPORT, 797, 797},
+        {"Floor trap and wall portal", "a trap you step on, and the wall portal that leads back", IDR_FLOORPORTAL,
+         IDR_TELEPORT, 1014, 1023},
+        {"One way", "a portal that leads to the tile you click second, with nothing there to lead back", IDR_TELEPORT,
+         0, 179, 0},
 };
 const int PORTAL_RECIPE_COUNT = (int)(sizeof(PORTAL_RECIPES) / sizeof(PORTAL_RECIPES[0]));
 

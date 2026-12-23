@@ -302,7 +302,7 @@ void loot_overlay(const MapData &map, int selected_item, MapView &view)
         }
         const bool chosen = (int)i == selected_item;
         /* the plain chests, flowers and treasure chests are hundreds: only the selected one is labelled */
-        const bool rare = d != driver::CREATEITEM && d != driver::TREASURECHEST && d != driver::GOLDCHEST;
+        const bool rare = d != IDR_CREATEITEM && d != IDR_TREASURECHEST && d != IDR_GOLDCHEST;
 
         if (rare || chosen) {
             view.tags.push_back({p.x, p.y, summary(map, p), 255, 215, 120});

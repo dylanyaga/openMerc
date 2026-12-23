@@ -26,7 +26,7 @@
 #include <vector>
 
 #include "core/server.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "app/game.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/item_kind.h"

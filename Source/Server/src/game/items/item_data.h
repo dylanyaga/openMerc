@@ -13,7 +13,7 @@
 
 /*
  * Views of the item drivers' data slots (struct item's data[]; the slot
- * names IDD_* are in core/itemdrivers.h): one small class per driver group
+ * names IDD_* are in Common/itemdrivers.h): one small class per driver group
  * with a getter and a setter per slot (TombData(it).body(),
  * TombData(it).set_body(v)), so a driver's state is read and written by
  * name in one place. Generated from itemdrivers.h's groups; a new slot
@@ -24,7 +24,7 @@
 #define OPENMERC_ITEM_DATA_H
 
 #include "core/entity/item.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 
 /* IDR_DOOR, IDR_INVISDOOR (also hard-coded item 15220, the lab 13 doors) */
 class DoorData {

@@ -20,7 +20,7 @@
 #include <set>
 
 #include "core/server.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "core/effects.h"
 #include "core/npc_special.h"
 #include "app/game.h"

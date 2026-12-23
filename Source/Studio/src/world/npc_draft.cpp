@@ -18,17 +18,11 @@
 #include <set>
 #include <tuple>
 #include "Common/flags.h"
+#include "Common/sizes.h"
 #include "world/record_file.h"
 
 namespace {
 
-#define CHAR_FLAG_BIT(name, bit, meaning) constexpr uint64_t CF_##name = 1ull << (bit);
-CHAR_FLAG_LIST(CHAR_FLAG_BIT)
-#undef CHAR_FLAG_BIT
-
-constexpr int64_t KIN_MONSTER_BIT = 8; /* Server/src/core/data.h KIN_MONSTER */
-/* the elements of an attribute or skill row: Server/src/core/data.h ST_* */
-constexpr size_t ST_BARE = 0, ST_MAX = 2;
 constexpr int MAX_STAT = 250, MAX_POOL = 9999, MAX_BONUS = 255;
 
 bool any_number(const TomlTable &t, const std::string &key)
@@ -50,7 +44,7 @@ bool trainer(const Npc &n)
 
 bool monster(const Npc &n)
 {
-    return (table_int(n.table, "kindred") & KIN_MONSTER_BIT) && !merchant(n) && !trainer(n);
+    return (table_int(n.table, "kindred") & KIN_MONSTER) && !merchant(n) && !trainer(n);
 }
 
 bool guard(const Npc &n)
@@ -61,7 +55,7 @@ bool guard(const Npc &n)
 
 bool townsperson(const Npc &n)
 {
-    return !(table_int(n.table, "kindred") & KIN_MONSTER_BIT) && !merchant(n) && !trainer(n) && !guard(n) &&
+    return !(table_int(n.table, "kindred") & KIN_MONSTER) && !merchant(n) && !trainer(n) && !guard(n) &&
            (table_int(n.table, "npc_talkative") || !table_string(n.table, "npc_say_greeting").empty());
 }
 

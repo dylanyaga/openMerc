@@ -47,7 +47,7 @@ int template_index(const MapData &map, int number)
 int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err)
 {
     const MapData &map = ed.content();
-    const int base = template_with_driver(map, driver::EXPLORERPOINT);
+    const int base = template_with_driver(map, IDR_EXPLORERPOINT);
     const int bit = next_free_pole_bit(map);
 
     if (base < 0) {
@@ -117,7 +117,7 @@ int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name,
         err = "all 32 shrine bits are in use";
         return -1;
     }
-    const int base = template_with_driver(map, driver::SEYANSHRINE);
+    const int base = template_with_driver(map, IDR_SEYANSHRINE);
     const int door = template_index(map, SHRINE_DOOR_TEMPLATE), candle = template_index(map, SHRINE_CANDLE_TEMPLATE);
 
     if (base < 0 || door < 0 || candle < 0) {
@@ -231,7 +231,7 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
             if (i == item) {
                 continue;
             }
-            if (table_int(t2, "driver") == driver::SEYANDOOR || table_int(t2, "temp") == SHRINE_CANDLE_TEMPLATE) {
+            if (table_int(t2, "driver") == IDR_SEYANDOOR || table_int(t2, "temp") == SHRINE_CANDLE_TEMPLATE) {
                 old.push_back(i);
             } else {
                 err = "an item stands at " + std::to_string(tx) + "," + std::to_string(ty) + ": " +

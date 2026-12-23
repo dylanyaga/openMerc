@@ -26,7 +26,7 @@
 #include "core/server.h"
 #include "core/effects.h"
 #include "core/helper.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "core/numbers.h"
 #include "app/game.h"
 #include "game/items/item_data.h"

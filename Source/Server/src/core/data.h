@@ -145,22 +145,7 @@ extern unsigned int mapmarker;
 /* Characters */
 /**************/
 
-#define KIN_MERCENARY   (1u << 0)
-#define KIN_SEYAN_DU    (1u << 1)
-#define KIN_PURPLE      (1u << 2)
-#define KIN_MONSTER     (1u << 3)
-#define KIN_TEMPLAR     (1u << 4)
-#define KIN_ARCHTEMPLAR (1u << 5)
-#define KIN_HARAKIM     (1u << 6)
-#define KIN_MALE        (1u << 7)
-#define KIN_FEMALE      (1u << 8)
-#define KIN_ARCHHARAKIM (1u << 9)
-#define KIN_WARRIOR     (1u << 10) // arch-merc, warrior
-#define KIN_SORCERER    (1u << 11) // arch-merc, sorcerer
-
-#define X(name, bit, meaning) constexpr unsigned long long CF_##name = 1ull << (bit);
-CHAR_FLAG_LIST(X)
-#undef X
+/* KIN_*, CF_*: Common/flags.h */
 
 #define SK_HAND     0
 #define SK_KARATE   1
@@ -210,7 +195,7 @@ CHAR_FLAG_LIST(X)
 #include "core/npc_special.h"
 #include "core/char_slots.h"
 #include "core/char_layout.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "core/effects.h"
 
 /* level differences permitted for attack / group */
@@ -399,10 +384,7 @@ struct character {
 /* Items */
 /*********/
 
-#define X(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
-ITEM_FLAG_LIST(X)
-#undef X
-
+/* IF_*: Common/flags.h */
 #define IF_WEAPON   (IF_WP_SWORD | IF_WP_DAGGER | IF_WP_AXE | IF_WP_STAFF | IF_WP_TWOHAND)
 #define IF_SELLABLE (IF_WEAPON | IF_MISC | IF_MAGIC | IF_ARMOR)
 

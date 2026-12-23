@@ -185,7 +185,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
         table_set(it.table, "x", int_value(tx));
         table_set(it.table, "y", int_value(ty));
         it.number = next_item_number();
-        if (it.number > MAX_ITEM_NUMBER) {
+        if (it.number > MAXITEM - 1) {
             err = "no item number is free";
             return false;
         }

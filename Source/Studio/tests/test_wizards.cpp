@@ -45,7 +45,7 @@ TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spaw
     village(map);
     Editor ed(map);
 
-    TomlTable rock = kind_draft(map, bases_of_driver(map, driver::GREENBALL)[0]);
+    TomlTable rock = kind_draft(map, bases_of_driver(map, IDR_GREENBALL)[0]);
 
     CHECK(kind_draft_problems(map, rock).empty());
     set_draft_text(rock, "", "");
@@ -72,7 +72,7 @@ TEST_CASE("add a new spawner: a draft from a green ball becomes a rock that spaw
     CHECK(item_slot(t, 7) == 2);
     CHECK(item_slot(t, 8) == 60);
     /* what only a spawner in use holds is not taken over */
-    const TomlTable skull = kind_draft(map, bases_of_driver(map, driver::SKULL)[0]);
+    const TomlTable skull = kind_draft(map, bases_of_driver(map, IDR_SKULL)[0]);
 
     CHECK(mine_walls(skull).empty());
 }
@@ -84,7 +84,7 @@ TEST_CASE("add new loot: a draft of every kind, and a treasure chest with its ow
 
     village(map);
     Editor ed(map);
-    TomlTable chest = kind_draft(map, bases_of_driver(map, driver::TREASURECHEST)[0]);
+    TomlTable chest = kind_draft(map, bases_of_driver(map, IDR_TREASURECHEST)[0]);
 
     set_draft_text(chest, "Odd Chest", "A chest. It ticks.");
     set_item_slot(chest, 0, 57);

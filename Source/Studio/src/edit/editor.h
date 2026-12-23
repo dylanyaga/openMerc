@@ -78,7 +78,7 @@ enum TilePart : unsigned {
     PART_ALL = 7
 };
 /* the flags a wall or object carries with it */
-constexpr uint32_t FSPRITE_FLAGS = 3; /* MOVEBLOCK | SIGHTBLOCK */
+constexpr uint32_t FSPRITE_FLAGS = MF_MOVEBLOCK | MF_SIGHTBLOCK;
 
 struct SelectMask {
     bool tiles = true, items = true, npcs = true;
@@ -142,9 +142,6 @@ struct Clip {
         return w == 0 || h == 0;
     }
 };
-
-constexpr int MAX_ITEM_NUMBER = 96 * 1024 - 1; /* the server's MAXITEM - 1 */
-constexpr int MAX_TCHAR_NUMBER = 4547;         /* the server's MAXTCHARS - 1 */
 
 class Editor {
   public:

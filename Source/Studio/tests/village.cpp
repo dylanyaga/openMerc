@@ -16,10 +16,6 @@
 
 namespace {
 
-#define ITEM_FLAG_BIT(name, bit, meaning) [[maybe_unused]] constexpr int64_t IF_##name = 1ll << (bit);
-ITEM_FLAG_LIST(ITEM_FLAG_BIT)
-#undef ITEM_FLAG_BIT
-
 std::string number(const char *key, int64_t v)
 {
     return std::string(key) + " = " + std::to_string(v) + "\n";
@@ -47,28 +43,27 @@ void templates(MapData &map)
 
     village_template(map, 5, named("Golden Candle", "It looks very beautiful.", 1162, USE | IF_MOVEBLOCK));
     village_template(map, 16, named("Chair", "A wooden chair.", 1190, IF_LOOK | IF_MOVEBLOCK));
-    village_template(map, 24, named("Magic Portal", "To the labyrinth.", 906, GATE, driver::TELEPORT, "74, 240, 2"));
+    village_template(map, 24, named("Magic Portal", "To the labyrinth.", 906, GATE, IDR_TELEPORT, "74, 240, 2"));
     village_template(map, 57, named("Apple", "A red apple.", 120, IF_TAKE | IF_USE | IF_LOOK | IF_USEDESTROY));
     village_template(map, 70, named("Old Oak", "", 1238, SOLID)); /* a fixture */
     village_template(map, 90, named("Iron Key", "A key.", 121, IF_TAKE | IF_LOOK));
-    village_template(map, 91, named("Door", "A door.", 1140, USE | SOLID, driver::DOOR, "90, 1"));
+    village_template(map, 91, named("Door", "A door.", 1140, USE | SOLID, IDR_DOOR, "90, 1"));
     village_template(map, 163, named("Sign", "Mind the step.", 1186, IF_LOOK | IF_MOVEBLOCK));
-    village_template(map, 174, named("Green Crystal", "It glows.", 800, USE | IF_MOVEBLOCK, driver::CRYSTAL, "10, 50"));
-    village_template(map, 179, named("Magic Portal", "It hums.", 906, GATE, driver::TELEPORT, "160, 96"));
-    village_template(map, 246, named("Ladder", "A wooden ladder.", 366, GATE, driver::LADDER, "4294966936, 440"));
-    village_template(map, 248, named("Hole", "A hole.", 364, GATE, driver::LADDER, "567, 349"));
+    village_template(map, 174, named("Green Crystal", "It glows.", 800, USE | IF_MOVEBLOCK, IDR_CRYSTAL, "10, 50"));
+    village_template(map, 179, named("Magic Portal", "It hums.", 906, GATE, IDR_TELEPORT, "160, 96"));
+    village_template(map, 246, named("Ladder", "A wooden ladder.", 366, GATE, IDR_LADDER, "4294966936, 440"));
+    village_template(map, 248, named("Hole", "A hole.", 364, GATE, IDR_LADDER, "567, 349"));
     village_template(map, 296, named("Black Candle", "It burns black.", 460, IF_LOOK) + "light = [30, 0]\n");
-    village_template(map, 330, named("Blue Portal", "It hums.", 907, GATE, driver::TELEPORT3, "600, 600"));
+    village_template(map, 330, named("Blue Portal", "It hums.", 907, GATE, IDR_TELEPORT3, "600, 600"));
     village_template(map, 443,
-                     named("Skull", "It grins.", 402, USE | IF_MOVEBLOCK, driver::SKULL, "0, 6, 1, 670, 671, 1024"));
+                     named("Skull", "It grins.", 402, USE | IF_MOVEBLOCK, IDR_SKULL, "0, 6, 1, 670, 671, 1024"));
     village_template(map, 484, named("Skeleton in Chains", "Long dead.", 1200, IF_LOOK));
-    village_template(map, 500,
-                     named("Pentagram", "A star.", 1300, USE, driver::PENTAGRAM, "1, 0, 0, 0, 0, 0, 0, 0, 0, 5"));
-    village_template(map, 510, named("Odd Point", "It hums.", 1090, USE, driver::EXPLORERPOINT, "1, 0, 0, 0, 5000"));
-    village_template(map, 520, named("Shrine", "A shrine of Kwai.", 914, USE | IF_MOVEBLOCK, driver::SEYANSHRINE, "1"));
-    village_template(map, 530, named("Strange Rock", "It is green.", 803, USE | IF_MOVEBLOCK, driver::GREENBALL));
-    village_template(map, 540, named("Chest", "A chest.", 210, USE | IF_MOVEBLOCK, driver::TREASURECHEST, "0, 57, 90"));
-    village_template(map, 559, named("Heavy Door", "The door of a shrine.", 915, USE | SOLID, driver::SEYANDOOR));
+    village_template(map, 500, named("Pentagram", "A star.", 1300, USE, IDR_PENTAGRAM, "1, 0, 0, 0, 0, 0, 0, 0, 0, 5"));
+    village_template(map, 510, named("Odd Point", "It hums.", 1090, USE, IDR_EXPLORERPOINT, "1, 0, 0, 0, 5000"));
+    village_template(map, 520, named("Shrine", "A shrine of Kwai.", 914, USE | IF_MOVEBLOCK, IDR_SEYANSHRINE, "1"));
+    village_template(map, 530, named("Strange Rock", "It is green.", 803, USE | IF_MOVEBLOCK, IDR_GREENBALL));
+    village_template(map, 540, named("Chest", "A chest.", 210, USE | IF_MOVEBLOCK, IDR_TREASURECHEST, "0, 57, 90"));
+    village_template(map, 559, named("Heavy Door", "The door of a shrine.", 915, USE | SOLID, IDR_SEYANDOOR));
     village_template(map, 741, named("Fire in Bowl", "It is warm.", 16510, IF_LOOK) + "light = [180, 0]\n");
     village_template(map, 800,
                      named("Short Sword", "Sharp.", 130, IF_TAKE | IF_LOOK | IF_WP_SWORD) + "placement = 256\n");
@@ -79,7 +74,7 @@ void people(MapData &map)
     constexpr const char *STATS = "attrib = [[20, 0, 60, 2, 0, 20], [20, 0, 60, 2, 0, 20], [20, 0, 60, 2, 0, 20], "
                                   "[20, 0, 60, 2, 0, 20], [20, 0, 60, 2, 0, 20]]\nhp = [100, 0, 0, 0, 0, 100]\n";
     const auto standing = [](int x, int y) {
-        return number("flags", Npc::CF_RESPAWN_BIT) + number("x", x) + number("y", y);
+        return number("flags", (int64_t)CF_RESPAWN) + number("x", x) + number("y", y);
     };
 
     map.npc_at.assign((size_t)MAP_SIZE * MAP_SIZE, -1);

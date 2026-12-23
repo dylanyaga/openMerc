@@ -21,12 +21,6 @@
 
 namespace {
 
-constexpr int64_t KIN_MONSTER = 1 << 3;
-
-#define ITEM_FLAG_BIT(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
-ITEM_FLAG_LIST(ITEM_FLAG_BIT)
-#undef ITEM_FLAG_BIT
-
 bool monster_sprite(int sprite)
 {
     return sprite == 12240 || sprite == 18384 || sprite == 21456;

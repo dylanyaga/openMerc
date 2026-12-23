@@ -20,13 +20,15 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "Common/flags.h"
+#include "Common/world_limits.h"
 #include "Common/area_data.h"
 #include "Common/recipe_data.h"
 #include "Common/zone_data.h"
 #include "Common/toml.h"
 #include "world/record_file.h"
 
-constexpr int MAP_SIZE = 1024; /* tiles per side (MAPX, MAPY) */
+constexpr int MAP_SIZE = MAPX; /* tiles per side: the map is square */
 constexpr int CHUNK = 32;      /* tiles per chunk side */
 
 struct Tile {
@@ -49,11 +51,6 @@ struct PlacedItem {
     /* x, y, sprite and name from the table */
     void sync();
 };
-
-/* IF_TAKE: the item can be picked up */
-constexpr int64_t IF_TAKE_BIT = 1 << 2;
-
-constexpr int MAX_ITEM_TEMPLATES = 4548; /* the server's MAXTITEM */
 
 /* an item template (item_templates/NNNN-name.toml): what a new placed item is made from */
 struct ItemTemplate {
@@ -82,7 +79,7 @@ struct Npc {
        it at that place). Any other template is only a template. */
     bool on_map() const
     {
-        return !deleted && (flags() & CF_RESPAWN_BIT) && x > 0 && y > 0 && x < MAP_SIZE && y < MAP_SIZE;
+        return !deleted && (flags() & (int64_t)CF_RESPAWN) && x > 0 && y > 0 && x < MAP_SIZE && y < MAP_SIZE;
     }
     int64_t flags() const
     {
@@ -95,7 +92,6 @@ struct Npc {
         const int64_t d = table_int(table, "npc_rest_dir");
         return d >= 1 && d <= 8 ? (int)d : 4;
     }
-    static constexpr int64_t CF_RESPAWN_BIT = 1 << 4;
 };
 
 /* the sprite offset of a character standing still, by the server's direction (DX_*) */

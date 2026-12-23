@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include "Common/itemdrivers.h"
 #include "world/record_file.h"
 
 enum class ItemFamily {
@@ -32,15 +33,6 @@ enum class ItemFamily {
     Shrine /* a shrine of Kwai: a bit of its own in the Seyan'Du sword's tally */
 };
 
-/* the item drivers (Server/src/core/itemdrivers.h) the families are made of */
-namespace driver {
-inline constexpr int CREATEITEM = 1, DOOR = 2, STONESWORD = 5, WATERPOT = 30, TREASURECHEST = 42, PERSONALCHEST = 53,
-                     ATTACKTRIGGER = 54, GOLDCHEST = 59, CRYSTAL = 9, TELEPORT = 6, LABYRINTH = 15, LADDER = 16,
-                     SPAWN = 21, SKULL = 27, GRAVE = 29, PENTAGRAM = 33, LAB13GATE1 = 36, LAB13GATE2 = 38,
-                     SPIDERWEB = 43, SEYANPORTAL = 45, TELEPORT3 = 46, ARENAGATE = 47, PRISONER = 50, GREENBALL = 56,
-                     FLOORPORTAL = 62, LAB8MONEYSHRINE = 64, SEYANSHRINE = 34, SEYANDOOR = 35, EXPLORERPOINT = 57;
-} // namespace driver
-
 /* the family an item driver belongs to */
 ItemFamily family_of_driver(int driver);
 /* the family of a placed item or an item template, by its table's driver */
@@ -52,8 +44,5 @@ int64_t item_slot(const TomlTable &item, size_t slot);
 /* data[slot] = v, the array grown to the server's ten slots */
 void set_item_slot(TomlTable &item, size_t slot, int64_t v);
 inline constexpr size_t ITEM_SLOTS = 10;
-
-/* the pentagram's data slots (IDD_PENTA_*) */
-inline constexpr size_t PENTA_NUMBER = 0, PENTA_LEVEL = 9;
 
 #endif

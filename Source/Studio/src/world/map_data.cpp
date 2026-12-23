@@ -277,7 +277,7 @@ bool MapData::load(const std::string &dir, std::string &err)
         loose_items = 0;
         loose_top = 0;
         for (PlacedItem &it : found) {
-            if (table_int(it.table, "flags") & IF_TAKE_BIT) {
+            if (table_int(it.table, "flags") & IF_TAKE) {
                 loose_items++;
                 loose_top = std::max(loose_top, it.number);
             } else {
@@ -328,7 +328,7 @@ bool MapData::load(const std::string &dir, std::string &err)
     /* the recipes: a file per book and soulstone.toml */
     if (fs::is_directory(root / "recipes")) {
         std::set<int> have;
-        const RecipeTemplates temps{MAX_ITEM_TEMPLATES, [&have](int n) { return have.count(n) != 0; }, nullptr};
+        const RecipeTemplates temps{MAXTITEM, [&have](int n) { return have.count(n) != 0; }, nullptr};
 
         for (const ItemTemplate &it : item_templates) {
             have.insert(it.number);

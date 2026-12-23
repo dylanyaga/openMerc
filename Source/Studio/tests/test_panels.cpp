@@ -269,7 +269,7 @@ TEST_CASE("the wizard does not go on while the spawner calls up nothing")
     Bench b;
     KindUi state;
 
-    village_template(b.map, 444, "name = \"Dull Skull\"\nsprite = [402, 0]\ndriver = " + std::to_string(driver::SPAWN));
+    village_template(b.map, 444, "name = \"Dull Skull\"\nsprite = [402, 0]\ndriver = " + std::to_string(IDR_SPAWN));
     UiScreen screen([&] { kind_list(SPAWNER_FAMILY, b.ed, b.map, b.ui, state); }, 700);
 
     screen.click("Add a new spawner...");

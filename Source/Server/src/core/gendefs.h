@@ -15,7 +15,8 @@
 #define OPENMERC_GENDEFS_H
 
 #include "Common/character_codes.h"
-#include "Common/sizes.h" // the character arrays shared with the client: MAXSKILL, MAXINV, ...
+#include "Common/sizes.h"        // the character arrays shared with the client: MAXSKILL, MAXINV, ...
+#include "Common/world_limits.h" // MAPX, MAXCHARS, MAXITEM, ...: shared with Studio
 
 /* min/max of two numbers. Functions, not macros (macros named min and max
    break the standard headers); each argument is evaluated once, and the
@@ -62,10 +63,6 @@ constexpr int from_milli(int milli)
     return (milli + 500) / 1000;
 }
 
-#define MAPX       1024
-#define MAPY       1024
-#define MAXCHARS   8192
-#define MAXITEM    (96 * 1024)
 #define MAXEFFECT  4096
 #define MAXMISSION 1024
 
@@ -74,11 +71,7 @@ constexpr int from_milli(int milli)
    are the server's own. Loops and slot checks use these names. */
 #define MAXDEPOT 62 /* depot[]: the bank depot */
 
-#define MAXTCHARS 4548
-#define MAXTITEM  4548
-
-#define LIGHTDIST 10
-#define LENDESC   200
+#define LENDESC 200
 
 #define HOME_MERCENARY_X 512
 #define HOME_MERCENARY_Y 512

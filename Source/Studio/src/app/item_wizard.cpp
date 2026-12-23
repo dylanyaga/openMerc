@@ -75,12 +75,11 @@ void name_combo(TomlTable &fields, int slot, const std::vector<const char *> &na
 
 void door_key_widget(const MapData &map, TomlTable &fields, int slot)
 {
-    constexpr int NEVER = 65500; /* Server/src/core/itemdrivers.h DOOR_KEY_NEVER */
     int v = (int)item_slot(fields, (size_t)slot);
-    bool never = v >= NEVER;
+    bool never = v >= DOOR_KEY_NEVER;
 
     if (ImGui::Checkbox("No key opens it", &never)) {
-        set_item_slot(fields, (size_t)slot, never ? NEVER : 0);
+        set_item_slot(fields, (size_t)slot, never ? DOOR_KEY_NEVER : 0);
         v = (int)item_slot(fields, (size_t)slot);
     }
     if (!never) {

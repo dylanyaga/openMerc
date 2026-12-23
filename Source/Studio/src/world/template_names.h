@@ -32,7 +32,7 @@ struct TemplateNames {
     /* only while this object lives */
     RecipeTemplates templates() const
     {
-        return {MAX_ITEM_TEMPLATES, [this](int n) { return names.count(n) != 0; },
+        return {MAXTITEM, [this](int n) { return names.count(n) != 0; },
                 [this](int n) {
                     const auto f = names.find(n);
 

@@ -209,8 +209,8 @@ TEST_CASE("poles and shrines have workspaces of their own, and each takes only i
     CHECK(workspace_edits_items(Workspace::Shrines));
     TomlTable pole, shrine, plain;
 
-    table_set(pole, "driver", int_value(driver::EXPLORERPOINT));
-    table_set(shrine, "driver", int_value(driver::SEYANSHRINE));
+    table_set(pole, "driver", int_value(IDR_EXPLORERPOINT));
+    table_set(shrine, "driver", int_value(IDR_SEYANSHRINE));
     CHECK(workspace_takes_item(Workspace::Poles, pole));
     CHECK_FALSE(workspace_takes_item(Workspace::Poles, shrine));
     CHECK(workspace_takes_item(Workspace::Shrines, shrine));

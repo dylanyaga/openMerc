@@ -27,7 +27,7 @@ TEST_CASE("the game's content loads whole, and nothing in it can be picked up")
     /* the content holds nothing that can be picked up: what lies about in a world is not dumped into it */
     CHECK(map.loose_items == 0);
     for (const PlacedItem &it : map.items) {
-        CHECK((table_int(it.table, "flags") & IF_TAKE_BIT) == 0);
+        CHECK((table_int(it.table, "flags") & IF_TAKE) == 0);
     }
     CHECK_FALSE(map.zones.empty());
     CHECK(map.areas_from_file);
@@ -40,7 +40,7 @@ TEST_CASE("an item that can be picked up is not loaded, and its number stays tak
     Scratch s("studio-test-loose-item");
 
     fs::create_directories(s.dir / "items");
-    s.write("items/000007-loot.toml", "used = 1\nflags = " + std::to_string(IF_TAKE_BIT) + "\nx = 3\ny = 4\n");
+    s.write("items/000007-loot.toml", "used = 1\nflags = " + std::to_string(IF_TAKE) + "\nx = 3\ny = 4\n");
     MapData map;
     std::string err;
 
@@ -379,7 +379,7 @@ TEST_CASE("the recipe files read into books and write back byte for byte")
     for (const auto &t : map.item_templates) {
         names[t.number] = t.name;
     }
-    const RecipeTemplates temps{MAX_ITEM_TEMPLATES, [](int) { return true; },
+    const RecipeTemplates temps{MAXTITEM, [](int) { return true; },
                                 [&](int n) { return names.count(n) ? names[n] : std::string("?"); }};
     int books = 0;
 

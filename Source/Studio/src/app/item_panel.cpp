@@ -943,7 +943,7 @@ void template_list(const MapData &map, ItemUi &ui)
             char label[160];
 
             snprintf(label, sizeof(label), "%s", t.name.c_str());
-            if (table_int(t.table, "driver") == driver::GREENBALL) { /* all named alike: say which greenling */
+            if (table_int(t.table, "driver") == IDR_GREENBALL) { /* all named alike: say which greenling */
                 const std::vector<int> made = spawned_templates(t.table);
                 const Npc *n = made.empty() ? nullptr : char_template(map, made[0]);
 

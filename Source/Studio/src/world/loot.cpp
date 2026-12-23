@@ -18,26 +18,24 @@
 
 namespace {
 
-constexpr int MAXTITEM = 4548; /* Server/src/core/gendefs.h: item templates are 1..MAXTITEM-1 */
-
 /* the helmets and armour a treasure chest makes with a random prefix or suffix (create_special_item) */
 const int SPECIAL[] = {57, 59, 63, 65, 69, 71, 75, 76, 94, 95, 981, 982};
 
 const LootKind KINDS[] = {
-        {driver::CREATEITEM, "Gives one item",
+        {IDR_CREATEITEM, "Gives one item",
          "flowers, mushrooms and some chests: hands out its item each time it is used (driver 1)", LootMode::Single, -1,
          -1, 1},
-        {driver::TREASURECHEST, "Gives one at random",
+        {IDR_TREASURECHEST, "Gives one at random",
          "treasure chests: hands out one item picked at random from its list (driver 42)", LootMode::Pool, -1, -1, -1},
-        {driver::GOLDCHEST, "Gold chests", "hands out gold", LootMode::Gold, -1, -1, -1},
-        {driver::PERSONALCHEST, "Personal chests", "hands out an item that is bound to whoever takes it",
-         LootMode::Single, -1, 1, -1},
-        {driver::ATTACKTRIGGER, "Silver candles", "hands out its item and calls the guards nearby", LootMode::Single,
-         -1, -1, -1},
-        {driver::WATERPOT, "Water pots", "hands out an item when the right item is used on it", LootMode::Single, 1, -1,
-         -1},
-        {driver::STONESWORD, "Sword stones", "hands out its item to someone with strength 100", LootMode::Single, -1,
+        {IDR_GOLDCHEST, "Gold chests", "hands out gold", LootMode::Gold, -1, -1, -1},
+        {IDR_PERSONALCHEST, "Personal chests", "hands out an item that is bound to whoever takes it", LootMode::Single,
+         -1, 1, -1},
+        {IDR_ATTACKTRIGGER, "Silver candles", "hands out its item and calls the guards nearby", LootMode::Single, -1,
          -1, -1},
+        {IDR_WATERPOT, "Water pots", "hands out an item when the right item is used on it", LootMode::Single, 1, -1,
+         -1},
+        {IDR_STONESWORD, "Sword stones", "hands out its item to someone with strength 100", LootMode::Single, -1, -1,
+         -1},
 };
 
 } // namespace

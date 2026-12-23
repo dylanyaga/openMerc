@@ -873,12 +873,12 @@ TEST_CASE("loot: each kind names how it hands out items; the families stay apart
     for (int i = 0; i < count; i++) {
         CHECK(family_of_driver(kinds[i].driver) == ItemFamily::Loot);
     }
-    CHECK(family_of_driver(driver::SKULL) == ItemFamily::Spawner);
-    CHECK(family_of_driver(driver::TELEPORT) == ItemFamily::Portal);
+    CHECK(family_of_driver(IDR_SKULL) == ItemFamily::Spawner);
+    CHECK(family_of_driver(IDR_TELEPORT) == ItemFamily::Portal);
     CHECK(family_of_driver(2) == ItemFamily::Plain); /* doors */
-    CHECK(loot_kind(driver::TREASURECHEST)->mode == LootMode::Pool);
-    CHECK(loot_kind(driver::WATERPOT)->needs_slot == 1);
-    CHECK(loot_kind(driver::PERSONALCHEST)->personal_slot == 1);
+    CHECK(loot_kind(IDR_TREASURECHEST)->mode == LootMode::Pool);
+    CHECK(loot_kind(IDR_WATERPOT)->needs_slot == 1);
+    CHECK(loot_kind(IDR_PERSONALCHEST)->personal_slot == 1);
     CHECK(loot_kind(9) == nullptr);
 }
 

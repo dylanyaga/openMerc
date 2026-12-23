@@ -199,7 +199,7 @@ TEST_CASE("copying a rectangle pastes NPCs as new NPCs; cutting moves the same o
     for (const NamedFlag &f : char_flag_table()) {
         respawn = respawn || (std::string(f.name) == "RESPAWN" && f.bit == 4);
     }
-    CHECK(respawn); /* Npc::CF_RESPAWN_BIT is the shared list's RESPAWN */
+    CHECK(respawn); /* CF_RESPAWN is the shared list's RESPAWN */
 }
 
 TEST_CASE("a selection takes the layers the mask lets through, and the flag filter keeps flagged tiles")

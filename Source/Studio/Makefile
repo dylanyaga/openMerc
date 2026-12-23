@@ -100,8 +100,8 @@ $(BUILD)/imgui/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) -std=gnu++20 -O2 -g -w -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS) -c -o $@ $<
 
-# the item drivers' names and data slot meanings, from the server's itemdrivers.h (as the server's admin app gets them)
-$(BUILD)/gen/driver_info.inc: ../Server/src/core/itemdrivers.h ../Common/driver_info.py
+# the item drivers' names and data slot meanings, from their list (the server's admin app gets them the same way)
+$(BUILD)/gen/driver_info.inc: ../Common/itemdrivers.h ../Common/driver_info.py
 	@mkdir -p $(dir $@)
 	python3 -I ../Common/driver_info.py $< $@
 $(BUILD)/Common/labels.o: $(BUILD)/gen/driver_info.inc

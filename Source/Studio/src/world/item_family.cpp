@@ -24,20 +24,20 @@ struct Member {
 
 /* every driver that is not plain */
 const Member MEMBERS[] = {
-        {driver::PENTAGRAM, ItemFamily::Pentagram},    {driver::TELEPORT, ItemFamily::Portal},
-        {driver::LABYRINTH, ItemFamily::Portal},       {driver::LADDER, ItemFamily::Portal},
-        {driver::LAB13GATE1, ItemFamily::Portal},      {driver::LAB13GATE2, ItemFamily::Portal},
-        {driver::SEYANPORTAL, ItemFamily::Portal},     {driver::TELEPORT3, ItemFamily::Portal},
-        {driver::ARENAGATE, ItemFamily::Portal},       {driver::FLOORPORTAL, ItemFamily::Portal},
-        {driver::LAB8MONEYSHRINE, ItemFamily::Portal}, {driver::CRYSTAL, ItemFamily::Spawner},
-        {driver::SPAWN, ItemFamily::Spawner},          {driver::SKULL, ItemFamily::Spawner},
-        {driver::GRAVE, ItemFamily::Spawner},          {driver::SPIDERWEB, ItemFamily::Spawner},
-        {driver::PRISONER, ItemFamily::Spawner},       {driver::GREENBALL, ItemFamily::Spawner},
-        {driver::CREATEITEM, ItemFamily::Loot},        {driver::STONESWORD, ItemFamily::Loot},
-        {driver::WATERPOT, ItemFamily::Loot},          {driver::TREASURECHEST, ItemFamily::Loot},
-        {driver::PERSONALCHEST, ItemFamily::Loot},     {driver::ATTACKTRIGGER, ItemFamily::Loot},
-        {driver::GOLDCHEST, ItemFamily::Loot},         {driver::EXPLORERPOINT, ItemFamily::Pole},
-        {driver::SEYANSHRINE, ItemFamily::Shrine},
+        {IDR_PENTAGRAM, ItemFamily::Pentagram},    {IDR_TELEPORT, ItemFamily::Portal},
+        {IDR_LABYRINTH, ItemFamily::Portal},       {IDR_LADDER, ItemFamily::Portal},
+        {IDR_LAB13GATE1, ItemFamily::Portal},      {IDR_LAB13GATE2, ItemFamily::Portal},
+        {IDR_SEYANPORTAL, ItemFamily::Portal},     {IDR_TELEPORT3, ItemFamily::Portal},
+        {IDR_ARENAGATE, ItemFamily::Portal},       {IDR_FLOORPORTAL, ItemFamily::Portal},
+        {IDR_LAB8MONEYSHRINE, ItemFamily::Portal}, {IDR_CRYSTAL, ItemFamily::Spawner},
+        {IDR_SPAWN, ItemFamily::Spawner},          {IDR_SKULL, ItemFamily::Spawner},
+        {IDR_GRAVE, ItemFamily::Spawner},          {IDR_SPIDERWEB, ItemFamily::Spawner},
+        {IDR_PRISONER, ItemFamily::Spawner},       {IDR_GREENBALL, ItemFamily::Spawner},
+        {IDR_CREATEITEM, ItemFamily::Loot},        {IDR_STONESWORD, ItemFamily::Loot},
+        {IDR_WATERPOT, ItemFamily::Loot},          {IDR_TREASURECHEST, ItemFamily::Loot},
+        {IDR_PERSONALCHEST, ItemFamily::Loot},     {IDR_ATTACKTRIGGER, ItemFamily::Loot},
+        {IDR_GOLDCHEST, ItemFamily::Loot},         {IDR_EXPLORERPOINT, ItemFamily::Pole},
+        {IDR_SEYANSHRINE, ItemFamily::Shrine},
 };
 
 } // namespace

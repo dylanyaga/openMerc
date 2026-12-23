@@ -24,14 +24,6 @@
 
 namespace {
 
-#define ITEM_FLAG_BIT(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
-ITEM_FLAG_LIST(ITEM_FLAG_BIT)
-#undef ITEM_FLAG_BIT
-
-constexpr int IDR_DOOR = 2, IDR_SKILLSCROLL = 8, IDR_ATTRIBSCROLL = 10, IDR_HPSCROLL = 11, IDR_MANASCROLL = 13,
-              IDR_LOCKEDDOOR = 20;
-constexpr int DOOR_KEY_SPECIAL = 65500; /* this and above: no key opens it */
-
 int driver_of(const ItemTemplate &t)
 {
     return (int)table_int(t.table, "driver");
@@ -196,7 +188,7 @@ std::set<int> door_keys(const MapData &map)
     const auto add = [&keys](const TomlTable &t) {
         const int d = (int)table_int(t, "driver");
 
-        if (d == IDR_DOOR || d == IDR_LOCKEDDOOR) {
+        if (d == IDR_DOOR || d == IDR_INVISDOOR) {
             const int key = (int)item_slot(t, 0);
 
             if (key > 0 && key < DOOR_KEY_SPECIAL) {

@@ -14,6 +14,8 @@
 #ifndef OPENMERC_NUMBERS_H
 #define OPENMERC_NUMBERS_H
 
+#include "Common/spawn_numbers.h"
+
 #define CT_COMPANION 158
 
 #define COMPANION_TIMEOUT (5 * 60 * TICKS)
@@ -28,7 +30,6 @@
 #define CT_SPELLCASTER     278  /* lab 3 solver */
 #define CT_KNIGHT          315  /* lab 4 solver */
 #define CT_STATUE_GARGOYLE 325  /* the Gargoyle a gargoyle statue calls up */
-#define CT_UNDEAD          328  /* lab 5 solver; also spawned by graves */
 #define CT_GROLM           386  /* plain Grolm (god #grolm creates this one) */
 #define CT_SKELETON        458  /* lab 6 solver */
 #define CT_GOLEM_LAB7      462  /* lab 7 solver */
@@ -152,15 +153,10 @@
 #define IT_SOULSTONE                 1146 /* Generic Soulstone */
 
 /* character template ranges: base + offset */
-#define CT_PENTA1ST       364  /* pentagram enemies, levels 0-17 (Grolms, Gargoyles); also the arena monsters by rank */
-#define CT_PENTAGROLMLAST 374  /* 364-374 are Grolms */
-#define CT_PENTAGARG1ST   375  /* 375-381 are Gargoyles */
-#define CT_ARENALAST      381  /* last arena monster */
-#define CT_PENTAICE1ST    538  /* pentagram enemies, levels 18-22 (Ice Gargoyles) */
-#define CT_PENTATOP1ST    1094 /* pentagram enemies, level 22 and up (Sea Golems, Spider Queen) */
-#define CT_SPIDER1ST      390  /* 390-392: spiders guarding a web */
-#define CT_SHIVA1ST       503  /* Shiva's summons, one per unlit candle */
-#define CT_GREENLING1ST   553  /* greenlings, by green ball kind */
+#define CT_PENTAGROLMLAST 374 /* 364-374 are Grolms */
+#define CT_PENTAGARG1ST   375 /* 375-381 are Gargoyles */
+#define CT_ARENALAST      381 /* last arena monster */
+#define CT_SHIVA1ST       503 /* Shiva's summons, one per unlit candle */
 
 /* player race templates (tchar.dat) */
 #define CT_MERCENARY_M   2

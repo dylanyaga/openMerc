@@ -34,7 +34,7 @@ bool blocks_sight(const MapData &map, int x, int y)
 
 /* the sight of one light: the server's Visibility::Reach::fill and check_vis, on a small grid around the source */
 struct Sight {
-    static constexpr int R = LIGHT_DIST + 2, N = 2 * R + 1;
+    static constexpr int R = LIGHTDIST + 2, N = 2 * R + 1;
     int vis[N * N];
     int cx, cy;
 
@@ -68,7 +68,7 @@ struct Sight {
         cx = xc;
         cy = yc;
         add(xc, yc, 1);
-        for (int dist = 1; dist < LIGHT_DIST + 1; dist++) {
+        for (int dist = 1; dist < LIGHTDIST + 1; dist++) {
             for (int x = xc - dist; x <= xc + dist; x++) {
                 if (reaches(map, x, yc - dist, dist)) {
                     add(x, yc - dist, dist + 1);
@@ -137,8 +137,8 @@ void LightMap::compute(const MapData &map, int fx0, int fy0, int fx1, int fy1)
     for (const PlacedItem &it : map.items) {
         const int stren = item_light(it);
 
-        if (stren <= 0 || it.x < x0 - LIGHT_DIST || it.x > x0 + w + LIGHT_DIST || it.y < y0 - LIGHT_DIST ||
-            it.y > y0 + h + LIGHT_DIST || it.x <= 0 || it.y <= 0 || it.x >= MAP_SIZE - 1 || it.y >= MAP_SIZE - 1) {
+        if (stren <= 0 || it.x < x0 - LIGHTDIST || it.x > x0 + w + LIGHTDIST || it.y < y0 - LIGHTDIST ||
+            it.y > y0 + h + LIGHTDIST || it.x <= 0 || it.y <= 0 || it.x >= MAP_SIZE - 1 || it.y >= MAP_SIZE - 1) {
             continue;
         }
         auto add = [&](int x, int y, int v) {
@@ -150,14 +150,13 @@ void LightMap::compute(const MapData &map, int fx0, int fy0, int fx1, int fy1)
         sight.fill(map, it.x, it.y);
         add(it.x, it.y, stren);
         /* the server's loop bounds: the square of LIGHTDIST round the source, the end excluded, inside the circle */
-        const int xs = std::max(0, it.x - LIGHT_DIST), ys = std::max(0, it.y - LIGHT_DIST);
-        const int xe = std::min(MAP_SIZE - 1, it.x + 1 + LIGHT_DIST),
-                  ye = std::min(MAP_SIZE - 1, it.y + 1 + LIGHT_DIST);
+        const int xs = std::max(0, it.x - LIGHTDIST), ys = std::max(0, it.y - LIGHTDIST);
+        const int xe = std::min(MAP_SIZE - 1, it.x + 1 + LIGHTDIST), ye = std::min(MAP_SIZE - 1, it.y + 1 + LIGHTDIST);
 
         for (int y = ys; y < ye; y++) {
             for (int x = xs; x < xe; x++) {
                 if ((x == it.x && y == it.y) ||
-                    (it.x - x) * (it.x - x) + (it.y - y) * (it.y - y) > LIGHT_DIST * LIGHT_DIST + 1) {
+                    (it.x - x) * (it.x - x) + (it.y - y) * (it.y - y) > LIGHTDIST * LIGHTDIST + 1) {
                     continue;
                 }
                 const int v = sight.see(x, y);

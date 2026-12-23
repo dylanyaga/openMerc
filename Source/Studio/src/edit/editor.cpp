@@ -421,7 +421,7 @@ void Editor::place_npc(Npc &n, int x, int y) const
     /* the server respawns a character at its template's place: on the map it does, off the map it must not */
     const int64_t flags = n.flags();
 
-    table_set(n.table, "flags", int_value(x > 0 ? flags | Npc::CF_RESPAWN_BIT : flags & ~Npc::CF_RESPAWN_BIT));
+    table_set(n.table, "flags", int_value(x > 0 ? flags | (int64_t)CF_RESPAWN : flags & ~(int64_t)CF_RESPAWN));
     map.npc_schema.sort(n.table);
     n.sync();
 }
@@ -497,7 +497,7 @@ bool Editor::number_npc(Npc &n, std::string &err) const
     for (const Npc &o : map.npcs) {
         top = std::max(top, o.number);
     }
-    if (top + 1 > MAX_TCHAR_NUMBER) {
+    if (top + 1 > MAXTCHARS - 1) {
         err = "no character template number is free";
         return false;
     }
@@ -543,7 +543,7 @@ int Editor::add_char_template(const TomlTable &fields, std::string &err)
     n.table = fields;
     table_set(n.table, "used", int_value(1));
     std::erase_if(n.table, [](const auto &kv) { return kv.first == "x" || kv.first == "y"; });
-    table_set(n.table, "flags", int_value(table_int(n.table, "flags") & ~(int64_t)Npc::CF_RESPAWN_BIT));
+    table_set(n.table, "flags", int_value(table_int(n.table, "flags") & ~(int64_t)CF_RESPAWN));
     map.npc_schema.sort(n.table);
     n.sync();
     history.begin();
@@ -658,7 +658,7 @@ int Editor::duplicate_item(int index, std::string &err)
     int x, y;
 
     it.number = next_item_number();
-    if (it.number > MAX_ITEM_NUMBER) {
+    if (it.number > MAXITEM - 1) {
         err = "no item number is free";
         return -1;
     }
@@ -678,14 +678,6 @@ int Editor::duplicate_item(int index, std::string &err)
     return made;
 }
 
-namespace {
-
-#define ITEM_FLAG_BIT(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
-ITEM_FLAG_LIST(ITEM_FLAG_BIT)
-#undef ITEM_FLAG_BIT
-
-} // namespace
-
 /* a new pentagram: the next number after those on the map and the builder's level; its temp stays 0 so a reset
    keeps it (as build mode does) */
 void Editor::number_pentagram(TomlTable &fields) const
@@ -693,12 +685,12 @@ void Editor::number_pentagram(TomlTable &fields) const
     int64_t most = 0;
 
     for (const PlacedItem &p : map.items) {
-        if (!p.deleted && table_int(p.table, "driver") == driver::PENTAGRAM) {
-            most = std::max(most, item_slot(p.table, PENTA_NUMBER));
+        if (!p.deleted && table_int(p.table, "driver") == IDR_PENTAGRAM) {
+            most = std::max(most, item_slot(p.table, IDD_PENTA_NUMBER));
         }
     }
-    set_item_slot(fields, PENTA_NUMBER, most + 1);
-    set_item_slot(fields, PENTA_LEVEL, pentagram_level);
+    set_item_slot(fields, IDD_PENTA_NUMBER, most + 1);
+    set_item_slot(fields, IDD_PENTA_LEVEL, pentagram_level);
     table_set(fields, "temp", int_value(0));
 }
 
@@ -706,10 +698,10 @@ void Editor::fresh_spawner(TomlTable &fields) const
 {
     const int64_t d = table_int(fields, "driver");
 
-    if (d == driver::SKULL) { /* a template's walls are those of the skull it was made from */
+    if (d == IDR_SKULL) { /* a template's walls are those of the skull it was made from */
         set_mine_walls(fields, {});
     }
-    if (d != driver::CRYSTAL) {
+    if (d != IDR_CRYSTAL) {
         return;
     }
     /* a group of its own: a crystal counts every living character of its group as one it made */
@@ -718,7 +710,7 @@ void Editor::fresh_spawner(TomlTable &fields) const
     for (const PlacedItem &p : map.items) {
         const int64_t other = table_int(p.table, "driver");
 
-        if (!p.deleted && (other == driver::CRYSTAL || other == driver::SKULL)) {
+        if (!p.deleted && (other == IDR_CRYSTAL || other == IDR_SKULL)) {
             most = std::max(most, item_slot(p.table, 0));
         }
     }
@@ -755,7 +747,7 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
     const int64_t flags = table_int(t.table, "flags");
 
     tile.fsprite = (uint16_t)table_first(t.table, "sprite");
-    tile.flags |= (flags & IF_MOVEBLOCK ? 1u << 0 : 0u) | (flags & IF_SIGHTBLOCK ? 1u << 1 : 0u);
+    tile.flags |= (uint32_t)((flags & IF_MOVEBLOCK ? MF_MOVEBLOCK : 0) | (flags & IF_SIGHTBLOCK ? MF_SIGHTBLOCK : 0));
     history.begin();
     history.change_tile(x, y, tile);
     history.commit();
@@ -779,7 +771,7 @@ int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std
     }
     const int number = next_item_number();
 
-    if (number > MAX_ITEM_NUMBER) {
+    if (number > MAXITEM - 1) {
         err = "no item number is free";
         return -1;
     }
@@ -791,7 +783,7 @@ int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std
 
     it.table = t.table;
     table_set(it.table, "temp", int_value(t.number));
-    if (table_int(it.table, "driver") == driver::PENTAGRAM) {
+    if (table_int(it.table, "driver") == IDR_PENTAGRAM) {
         number_pentagram(it.table);
     }
     fresh_spawner(it.table);
@@ -825,7 +817,7 @@ int Editor::add_item_template_in_step(const TomlTable &fields, std::string &err)
     for (const ItemTemplate &t : map.item_templates) {
         top = std::max(top, t.number);
     }
-    if (top + 1 >= MAX_ITEM_TEMPLATES) {
+    if (top + 1 >= MAXTITEM) {
         err = "no template number is free";
         return -1;
     }

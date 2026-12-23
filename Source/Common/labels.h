@@ -28,7 +28,7 @@ extern const char *const label_worn[MAXWORN];
 
 extern const char *const label_generic_names[56];
 
-/* the item drivers (from core/itemdrivers.h, by driver_info.py): name,
+/* the item drivers (from Common/itemdrivers.h, by driver_info.py): name,
    what it does, and what each data[] slot means for it */
 struct DriverSlot {
     int slot;

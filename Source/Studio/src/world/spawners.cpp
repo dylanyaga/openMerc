@@ -40,20 +40,20 @@ const SpawnSlot BALL_SLOTS[] = {{0, "greenling 0-6, if the spawn list is empty",
 #define SLOTS(a) a, (int)(sizeof(a) / sizeof(a[0]))
 
 const SpawnerKind KINDS[] = {
-        {driver::SPAWN, "Skulls and candles", "calls up a character when it is used (it may ask for an item)",
+        {IDR_SPAWN, "Skulls and candles", "calls up a character when it is used (it may ask for an item)",
          Appears::AtTemplate, SLOTS(SPAWN_SLOTS), -1, 0},
-        {driver::SKULL, "Mine skulls",
+        {IDR_SKULL, "Mine skulls",
          "keeps a group of characters alive next to it while its mine walls stand, up to a number", Appears::NextToItem,
          SLOTS(SKULL_SLOTS), 3, 0},
-        {driver::GRAVE, "Graves", "spawns an undead next to it, and another once that one is dead", Appears::NextToItem,
+        {IDR_GRAVE, "Graves", "spawns an undead next to it, and another once that one is dead", Appears::NextToItem,
          SLOTS(GRAVE_SLOTS), -1, 5},
-        {driver::CRYSTAL, "Green crystals", "keeps a number of random dungeon monsters of its group alive",
+        {IDR_CRYSTAL, "Green crystals", "keeps a number of random dungeon monsters of its group alive",
          Appears::NextToItem, SLOTS(CRYSTAL_SLOTS), -1, 5},
-        {driver::PRISONER, "Prisoners", "creates a character when it is used", Appears::NextToItem,
-         SLOTS(PRISONER_SLOTS), -1, 0},
-        {driver::SPIDERWEB, "Spider webs", "keeps up to three spiders around it", Appears::NextToItem, SLOTS(WEB_SLOTS),
-         -1, 3},
-        {driver::GREENBALL, "Green balls", "keeps up to three greenlings of its kind around it", Appears::NextToItem,
+        {IDR_PRISONER, "Prisoners", "creates a character when it is used", Appears::NextToItem, SLOTS(PRISONER_SLOTS),
+         -1, 0},
+        {IDR_SPIDERWEB, "Spider webs", "keeps up to three spiders around it", Appears::NextToItem, SLOTS(WEB_SLOTS), -1,
+         3},
+        {IDR_GREENBALL, "Green balls", "keeps up to three greenlings of its kind around it", Appears::NextToItem,
          SLOTS(BALL_SLOTS), -1, 3},
 };
 
@@ -84,7 +84,7 @@ std::vector<int> chosen_templates(const TomlTable &item)
         return out;
     }
     for (int i = 0; i < k->choices; i++) {
-        const int v = (int)item_slot(item, (size_t)(CHOICE_FIRST_SLOT + i));
+        const int v = (int)item_slot(item, (size_t)(IDD_CHOICE1ST + i));
 
         if (v > 0) {
             out.push_back(v);
@@ -98,7 +98,7 @@ void set_chosen_templates(TomlTable &item, const std::vector<int> &numbers)
     const SpawnerKind *k = spawner_kind((int)table_int(item, "driver"));
 
     for (int i = 0; k && i < k->choices; i++) {
-        set_item_slot(item, (size_t)(CHOICE_FIRST_SLOT + i), i < (int)numbers.size() ? numbers[(size_t)i] : 0);
+        set_item_slot(item, (size_t)(IDD_CHOICE1ST + i), i < (int)numbers.size() ? numbers[(size_t)i] : 0);
     }
 }
 
@@ -108,17 +108,17 @@ std::vector<int> spawned_templates(const TomlTable &item)
         return chosen;
     }
     switch (table_int(item, "driver")) {
-    case driver::SPAWN:
+    case IDR_SPAWN:
         return {(int)item_slot(item, 2)};
-    case driver::SKULL:
+    case IDR_SKULL:
         return {(int)item_slot(item, 1)};
-    case driver::PRISONER:
+    case IDR_PRISONER:
         return {(int)item_slot(item, 0)};
-    case driver::GRAVE:
+    case IDR_GRAVE:
         return {CT_UNDEAD};
-    case driver::SPIDERWEB:
+    case IDR_SPIDERWEB:
         return {CT_SPIDER1ST, CT_SPIDER1ST + 1, CT_SPIDER1ST + 2};
-    case driver::GREENBALL:
+    case IDR_GREENBALL:
         return {CT_GREENLING1ST + (int)item_slot(item, 0)};
     default:
         return {};
@@ -189,7 +189,7 @@ std::vector<std::string> spawner_problems(const MapData &map, const TomlTable &i
             out.push_back("no character template " + std::to_string(nr));
         }
     }
-    if (k->driver == driver::SKULL) {
+    if (k->driver == IDR_SKULL) {
         const Npc *n = char_template(map, (int)item_slot(item, 1));
 
         if (n && template_group(*n) != item_slot(item, 0)) {
@@ -197,7 +197,7 @@ std::vector<std::string> spawner_problems(const MapData &map, const TomlTable &i
                           std::to_string(item_slot(item, 0)) + ": the skull cannot count what it spawned");
         }
     }
-    if (k->driver == driver::SPAWN && !char_template(map, (int)item_slot(item, 2))) {
+    if (k->driver == IDR_SPAWN && !char_template(map, (int)item_slot(item, 2))) {
         out.push_back("it calls up nothing");
     }
     return out;

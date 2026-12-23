@@ -194,5 +194,5 @@ const char *const label_generic_names[56] = {
         "Lizard Necromancer",
 };
 
-/* the item drivers: generated from core/itemdrivers.h at build time */
+/* the item drivers: generated from Common/itemdrivers.h at build time */
 #include "driver_info.inc"

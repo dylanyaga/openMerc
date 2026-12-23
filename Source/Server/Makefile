@@ -156,7 +156,7 @@ $(HTTPLIB_OBJ): $(HTTPLIB_H)
 
 # the admin app's item driver table, from itemdrivers.h's names and comments
 DRIVER_INFO = $(OBJDIR)/gen/driver_info.inc
-$(DRIVER_INFO): src/core/itemdrivers.h ../Common/driver_info.py
+$(DRIVER_INFO): ../Common/itemdrivers.h ../Common/driver_info.py
 	@mkdir -p $(dir $@)
 	python3 -I ../Common/driver_info.py $< $@
 $(OBJDIR)/common/labels.o: ../Common/labels.cpp ../Common/labels.h $(DRIVER_INFO)

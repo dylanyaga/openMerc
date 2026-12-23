@@ -148,7 +148,7 @@ TEST_CASE("an item's light follows sight: a wall stops it, open ground gets stre
     CHECK(lm.at(103, 100) > 0);             /* the wall itself is lit from the near side */
     CHECK(lm.at(105, 100) == 0);            /* behind the wall */
     CHECK(lm.at(100, 106) > 0);
-    CHECK(lm.at(100, 112) == 0); /* beyond LIGHT_DIST (and outside the rectangle) */
+    CHECK(lm.at(100, 112) == 0); /* beyond LIGHTDIST (and outside the rectangle) */
 }
 
 TEST_CASE("the minimap: a point goes to the picture and back at every zoom, in both drawings")

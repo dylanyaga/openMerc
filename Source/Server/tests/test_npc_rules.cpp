@@ -28,7 +28,7 @@
 
 #include "core/server.h"
 #include "core/entity.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "core/numbers.h"
 #include "core/effects.h"
 #include "core/helper.h"

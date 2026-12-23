@@ -20,8 +20,6 @@
 #include <vector>
 #include "world/map_data.h"
 
-constexpr int LIGHT_DIST = 10; /* the server's LIGHTDIST */
-
 /* the strength of a placed item's light as the world would add it (light[1] when active, else light[0]), 0 for none */
 int item_light(const PlacedItem &it);
 

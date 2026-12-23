@@ -361,7 +361,7 @@ TEST_CASE("a pole that cannot be made leaves nothing behind")
     Editor ed(map);
     std::string err;
 
-    map.items.back().number = MAX_ITEM_NUMBER; /* no number is left for the item: the template was made by then */
+    map.items.back().number = MAXITEM - 1; /* no number is left for the item: the template was made by then */
     CHECK(add_pole(ed, 600, 700, 5000, err) == -1);
     CHECK_FALSE(err.empty());
     CHECK(map.item_templates.back().deleted);

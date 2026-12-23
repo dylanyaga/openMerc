@@ -11,9 +11,9 @@
 
  **************************************************************************/
 
-/* The named bits of the map's, the items' and the characters' flags, one list each: X(name, bit, meaning). The server
-   makes its MF_*, IF_* and CF_* constants from them (core/data.h) and Studio its checkbox names, so a flag is added
-   here and nowhere else. */
+/* The named bits of the map's, the items' and the characters' flags, one list each: X(name, bit, meaning).
+   The MF_*, IF_* and CF_* constants below and Studio's checkboxes are made from them, so a flag is added here and nowhere
+   else. */
 #pragma once
 
 /* the map's static flags (bits 0-31; the higher ones are dynamic and never stored) */
@@ -132,7 +132,27 @@ constexpr unsigned long long ITEM_FLAGS_NAMED = 0ull ITEM_FLAG_LIST(FLAG_LIST_BI
 constexpr unsigned long long CHAR_FLAGS_NAMED = 0ull CHAR_FLAG_LIST(FLAG_LIST_BIT);
 #undef FLAG_LIST_BIT
 
-/* the map's flags as the server and the client test them: MF_MOVEBLOCK ... */
-#define MAP_FLAG_CONSTANT(name, bit, meaning) constexpr unsigned long long MF_##name = 1ull << (bit);
-MAP_FLAG_LIST(MAP_FLAG_CONSTANT)
-#undef MAP_FLAG_CONSTANT
+/* the flags as the programs test them: MF_MOVEBLOCK, IF_TAKE, CF_RESPAWN ... */
+#define FLAG_CONSTANT(name, bit, meaning) constexpr unsigned long long MF_##name = 1ull << (bit);
+MAP_FLAG_LIST(FLAG_CONSTANT)
+#undef FLAG_CONSTANT
+#define FLAG_CONSTANT(name, bit, meaning) constexpr unsigned long long IF_##name = 1ull << (bit);
+ITEM_FLAG_LIST(FLAG_CONSTANT)
+#undef FLAG_CONSTANT
+#define FLAG_CONSTANT(name, bit, meaning) constexpr unsigned long long CF_##name = 1ull << (bit);
+CHAR_FLAG_LIST(FLAG_CONSTANT)
+#undef FLAG_CONSTANT
+
+/* what a character is (its kindred): class, sex, or an NPC's kind */
+inline constexpr unsigned KIN_MERCENARY = 1u << 0;
+inline constexpr unsigned KIN_SEYAN_DU = 1u << 1;
+inline constexpr unsigned KIN_PURPLE = 1u << 2;
+inline constexpr unsigned KIN_MONSTER = 1u << 3;
+inline constexpr unsigned KIN_TEMPLAR = 1u << 4;
+inline constexpr unsigned KIN_ARCHTEMPLAR = 1u << 5;
+inline constexpr unsigned KIN_HARAKIM = 1u << 6;
+inline constexpr unsigned KIN_MALE = 1u << 7;
+inline constexpr unsigned KIN_FEMALE = 1u << 8;
+inline constexpr unsigned KIN_ARCHHARAKIM = 1u << 9;
+inline constexpr unsigned KIN_WARRIOR = 1u << 10;  /* arch-merc, warrior */
+inline constexpr unsigned KIN_SORCERER = 1u << 11; /* arch-merc, sorcerer */

@@ -17,12 +17,6 @@
 #include "world/loot.h"
 #include "world/spawners.h"
 
-namespace {
-
-constexpr int DRIVER_MINEWALLFAST = 26;
-
-} // namespace
-
 int encode_position(int x, int y)
 {
     return x + y * MAP_SIZE;
@@ -69,5 +63,5 @@ bool mine_wall_stands(const MapData &map, int x, int y)
 {
     const int it = MapData::inside(x, y) ? map.item_at(x, y) : -1;
 
-    return it >= 0 && table_int(map.items[(size_t)it].table, "driver") == DRIVER_MINEWALLFAST;
+    return it >= 0 && table_int(map.items[(size_t)it].table, "driver") == IDR_MINEWALLFAST;
 }

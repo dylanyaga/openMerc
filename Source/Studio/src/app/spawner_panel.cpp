@@ -28,7 +28,7 @@ std::string summary(const MapData &map, const PlacedItem &p)
 {
     const int d = (int)table_int(p.table, "driver");
 
-    if (d == driver::CRYSTAL) {
+    if (d == IDR_CRYSTAL) {
         return "group " + std::to_string(item_slot(p.table, 0)) + ", keeps " + std::to_string(item_slot(p.table, 1));
     }
     const std::vector<int> nrs = spawned_templates(p.table);
@@ -62,7 +62,7 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
         if (pick_template("##char", char_entries(map), v, "")) {
             set_item_slot(fields, (size_t)s.slot, v);
             /* a mine skull counts its group: take the one of what it spawns */
-            if (const Npc *n = char_template(map, v); n && kind.driver == driver::SKULL) {
+            if (const Npc *n = char_template(map, v); n && kind.driver == IDR_SKULL) {
                 set_item_slot(fields, 0, template_group(*n));
             }
             changed = true;
@@ -187,7 +187,7 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
                     snprintf(hint, sizeof(hint), "about %.1f minutes each, on average", v / 60.0);
                 } else {
                     snprintf(hint, sizeof(hint), "0: the built-in pace, about %d minutes",
-                             kind.driver == driver::SPIDERWEB ? 14 : 5);
+                             kind.driver == IDR_SPIDERWEB ? 14 : 5);
                 }
                 cell_hint(hint);
             }
@@ -251,7 +251,7 @@ std::vector<std::string> contents(const MapData &map, const TomlTable &fields)
 
 const char *note(int nr)
 {
-    return nr == driver::CRYSTAL ? "Each placed crystal gets a group of its own." : nullptr;
+    return nr == IDR_CRYSTAL ? "Each placed crystal gets a group of its own." : nullptr;
 }
 
 } // namespace
@@ -323,7 +323,7 @@ void spawner_overlay(const MapData &map, int selected_item, MapView &view)
             continue;
         }
         const bool chosen = (int)i == selected_item;
-        const bool few = d == driver::SPAWN || d == driver::SKULL || d == driver::CRYSTAL || d == driver::PRISONER;
+        const bool few = d == IDR_SPAWN || d == IDR_SKULL || d == IDR_CRYSTAL || d == IDR_PRISONER;
 
         if (few || chosen) {
             view.tags.push_back({p.x, p.y, summary(map, p), 255, 170, 90});

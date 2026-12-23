@@ -175,11 +175,11 @@ TEST_CASE(
     /* a template that does not exist, or a row with neither result nor refusal, is refused and changes nothing */
     Recipes bad = map.recipes;
 
-    bad.polish.rows.push_back({MAX_ITEM_TEMPLATES - 1, 0, result, ""});
+    bad.polish.rows.push_back({MAXTITEM - 1, 0, result, ""});
     bool missing = true;
 
     for (const ItemTemplate &t : map.item_templates) {
-        missing = missing && t.number != MAX_ITEM_TEMPLATES - 1;
+        missing = missing && t.number != MAXTITEM - 1;
     }
     if (missing) {
         CHECK_FALSE(ed.edit_recipes(bad, err));

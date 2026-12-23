@@ -55,9 +55,6 @@ struct SpawnerKind {
                           templates; 0 = the kind has no choice slots */
 };
 
-/* the first of the slots that name the templates a kind with `choices` picks from (the server's IDD_CHOICE1ST) */
-inline constexpr int CHOICE_FIRST_SLOT = 4;
-
 /* every kind, in the order the list shows them */
 const SpawnerKind *spawner_kinds(int &count);
 const SpawnerKind *spawner_kind(int driver);

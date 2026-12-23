@@ -31,7 +31,7 @@
 #include "core/helper.h"
 #include "app/game.h"
 #include "net/connection.h"
-#include "core/itemdrivers.h"
+#include "Common/itemdrivers.h"
 #include "game/items/item_data.h"
 
 #include "fixture.h"

@@ -85,7 +85,7 @@ int SdlSound::load(const char *file)
     }
 
     n = ncache++;
-    strcpy(cache[n].name, file);
+    snprintf(cache[n].name, sizeof(cache[n].name), "%s", file);
     cache[n].data = NULL;
     cache[n].frames = 0;
 

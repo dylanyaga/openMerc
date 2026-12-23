@@ -64,13 +64,12 @@ int main(int argc, char *argv[])
     /* the game parses a Windows-style command line (-d path, -p port, -t) */
     cmdline[0] = 0;
     for (n = 1; n < argc; n++) {
-        if (strlen(cmdline) + strlen(argv[n]) + 2 >= sizeof(cmdline)) {
+        const size_t used = strlen(cmdline);
+
+        if (used + strlen(argv[n]) + 2 >= sizeof(cmdline)) {
             break;
         }
-        if (n > 1) {
-            strcat(cmdline, " ");
-        }
-        strcat(cmdline, argv[n]);
+        snprintf(cmdline + used, sizeof(cmdline) - used, "%s%s", n > 1 ? " " : "", argv[n]);
     }
 
     /* the OS services the game uses through app() */

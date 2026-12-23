@@ -43,7 +43,7 @@ def main():
     for rule in rules:
         pattern, allowed = re.compile(rule["pattern"]), dict(rule.get("allowed", {}))
         files = sorted({f for glob in rule["files"] for f in pathlib.Path().glob(glob)}
-                       - {pathlib.Path(f) for f in rule.get("home", [])})
+                       - {f for glob in rule.get("home", []) for f in pathlib.Path().glob(glob)})
 
         for f in files:
             name = f.as_posix()

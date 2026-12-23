@@ -358,6 +358,7 @@ check-proto:
 check-bans:
 	@$(MAKE) -s PLATFORM=linux package
 	@tests/bans.sh
+	@python3 -I ../tools/bans.py tests/bans.toml
 .PHONY: fuzz-check-skipped windows-check windows-check-skipped
 fuzz-check-skipped:
 	@echo "make test: no clang, so the fuzz regressions (make fuzz-check) were skipped"

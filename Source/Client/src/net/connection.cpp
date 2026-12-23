@@ -204,7 +204,7 @@ void Connection::connect_thread(void *unused)
 
     status_text("STATUS: Initialising socket");
 
-    if (isdigit(app().server.host[0])) {
+    if (isdigit((unsigned char)app().server.host[0])) {
         if (app().socket->parse_ip(app().server.host, &haddr)) {
             client().net.give_up("STATUS: ERROR: Illegal IP Address");
             return;

@@ -134,9 +134,9 @@ void SdlPlatform::load_cursors(void)
     cursors[0] = NULL;
     for (n = 1; n < 10; n++) {
         if (n == 1) {
-            strcpy(name, "cursors/mouse.cur");
+            snprintf(name, sizeof(name), "cursors/mouse.cur");
         } else {
-            sprintf(name, "cursors/cursor%d.cur", n);
+            snprintf(name, sizeof(name), "cursors/cursor%d.cur", n);
         }
         cursors[n] = load_cur(name);
         if (!cursors[n]) {
@@ -310,7 +310,7 @@ void *SdlPlatform::window_create(void)
 {
     char title[64];
 
-    sprintf(title, MNAME " v%d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
+    snprintf(title, sizeof(title), MNAME " v%d.%02d.%02d", VERSION >> 16, (VERSION >> 8) & 255, VERSION & 255);
 
     /* hidden until video_init() */
     win = SDL_CreateWindow(title, game_w, game_h, SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
@@ -701,7 +701,7 @@ int SdlPlatform::file_dialog(int save, char *name, int len)
     /* lpstrDefExt "moa": add the extension when none was typed */
     l = strlen(dlg_path);
     if (save && (l < 4 || SDL_strcasecmp(dlg_path + l - 4, ".moa")) && l + 4 < sizeof(dlg_path)) {
-        strcat(dlg_path, ".moa");
+        snprintf(dlg_path + l, sizeof(dlg_path) - l, ".moa");
     }
     strncpy(name, dlg_path, len - 1);
     name[len - 1] = 0;

@@ -34,10 +34,10 @@ void set_defaults(Settings &s)
     s.pdata.show_names = 1;
     for (int n = 0; n < 12; n++) {
         s.pdata.xbutton[n].skill_nr = -1;
-        strcpy(s.pdata.xbutton[n].name, "-");
+        snprintf(s.pdata.xbutton[n].name, sizeof(s.pdata.xbutton[n].name), "-");
     }
     memset(&s.okey, 0, sizeof(s.okey));
-    strcpy(s.okey.name, "New Account");
+    snprintf(s.okey.name, sizeof(s.okey.name), "New Account");
 }
 
 /* the numbers and texts of a settings file, each only when the file has it */
@@ -236,7 +236,7 @@ Settings::Moa Settings::load_account(const char *name)
 
         for (n = 0; n < 12; n++) {
             pdata.xbutton[n].skill_nr = -1;
-            strcpy(pdata.xbutton[n].name, "-");
+            snprintf(pdata.xbutton[n].name, sizeof(pdata.xbutton[n].name), "-");
         }
     }
 

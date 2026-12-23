@@ -77,7 +77,7 @@ int parse_cmd(const char *s)
             if (!(s = word(s, buf, sizeof(app().server.host)))) {
                 return -1;
             }
-            strcpy(app().server.host, buf);
+            snprintf(app().server.host, sizeof(app().server.host), "%s", buf);
             break;
         case 'p':
             if (!(s = word(s, buf, sizeof(buf)))) {

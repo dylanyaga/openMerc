@@ -8,14 +8,11 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-# Two rules of the client's design that a compiler does not check:
+# A rule of the client's design that a compiler does not check (what can be found in the text is in bans.toml):
 #
 #   - no writable variable outside an object: the state lives in the two roots
 #     (app(), client()) and in the objects they hold. Read with nm from the
 #     compiled objects: globals and statics, a function's own too.
-#   - nothing draws but the *_view.cpp files, frame_view.cpp's draw list and
-#     src/gfx/: elsewhere only the calls about the screen itself are allowed
-#     (its size, showing the frame, ...: the first group in gfx/render.h).
 #
 #   tests/bans.sh [BUILD]     (make check-bans; BUILD defaults to build/obj/linux)
 set -euo pipefail
@@ -39,9 +36,4 @@ for src in src/*/*.cpp; do
 done
 [ -n "$(ls "$build"/app/*.o 2>/dev/null)" ] || { echo "bans: no objects in $build (build first)" >&2; exit 1; }
 
-screen='init|init_failure_text|deinit|resize|width|height|isvisible|flip|smooth|savescreen|cycle_gamma'
-if grep -nE 'renderer->[a-z_]+' $(ls src/*/*.cpp | grep -vE '^src/gfx/|_view\.cpp$') | grep -vE "renderer->($screen)\b"; then
-	echo "bans: only the *_view.cpp files draw (above: what draws elsewhere)"
-	fail=1
-fi
-[ $fail -eq 0 ] && echo "bans: OK" || exit 1
+[ $fail -eq 0 ] && echo "bans: OK (no variable outside an object)" || exit 1

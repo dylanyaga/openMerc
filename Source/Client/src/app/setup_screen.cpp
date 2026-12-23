@@ -272,7 +272,7 @@ void SetupScreen::new_account(void)
         return;
     }
     okey.usnr = okey.pass1 = okey.pass2 = 0;
-    strcpy(okey.name, "New Account");
+    snprintf(okey.name, sizeof(okey.name), "New Account");
     client().settings.pdata.changed = 1;
     client().settings.pdata.cname[0] = 0; /* the old character's name is taken: the new one needs its own */
 }

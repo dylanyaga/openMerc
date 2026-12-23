@@ -1,0 +1,15 @@
+# What the client's code may not contain, and what to use instead (../tools/bans.py; make check-bans). That no variable
+# lives outside an object is read from the compiled objects by tests/bans.sh.
+
+[[rule]]
+name = "unbounded text"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '(?<!\w)(?:strcpy|strcat|sprintf|vsprintf|gets)\('
+instead = "std::string, snprintf()"
+
+[[rule]]
+name = "drawing outside src/gfx/ and the *_view.cpp files"
+files = ["src/**/*.cpp"]
+home = ["src/gfx/**/*.cpp", "src/**/*_view.cpp"]
+pattern = 'renderer->(?!(?:init|init_failure_text|deinit|resize|width|height|isvisible|flip|smooth|savescreen|cycle_gamma)\b)[a-z_]+'
+instead = "a *_view.cpp file; elsewhere only the calls about the screen itself (the first group in gfx/render.h)"

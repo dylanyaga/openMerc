@@ -37,6 +37,7 @@
 
 #include "storage/db/db_schema.h"
 #include "core/server.h"
+#include "core/helper.h"
 #include "app/cli.h"
 #include "app/console.h"
 #include "app/app.h"
@@ -127,7 +128,7 @@ int cmd_status(void)
 
     app().config.load_quiet();
     if (!getcwd(cwd, sizeof(cwd))) {
-        strcpy(cwd, ".");
+        copy_text(cwd, ".");
     }
     if (pid) {
         printf("Server running (pid %d) in %s.\n", pid, cwd);

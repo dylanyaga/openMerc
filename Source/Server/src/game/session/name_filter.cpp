@@ -34,7 +34,7 @@ static std::vector<std::string> read_list(FILE *fp)
         dst = src = buf;
 
         while (*src) {
-            if (isspace(*src)) {
+            if (isspace((unsigned char)*src)) {
                 src++;
                 continue;
             }
@@ -92,16 +92,13 @@ bool NameFilter::is_bad_name(const char *name) const
 
 bool NameFilter::is_bad_word(const char *sentence) const
 {
-    char temp[255];
+    std::string temp = sentence;
 
-    if (strlen(sentence) > 250) {
-        return false;
+    for (char &ch : temp) {
+        ch = (char)tolower((unsigned char)ch);
     }
-    strcpy(temp, sentence);
-    strlower(temp);
-
     for (const std::string &bad : words_) {
-        if (strstr(temp, bad.c_str())) {
+        if (temp.find(bad) != std::string::npos) {
             return true;
         }
     }

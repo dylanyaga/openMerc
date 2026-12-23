@@ -55,11 +55,11 @@ void show_help(Character cn, const char *topic)
     int m = 0;
 
     if (topic) {
-        while (*topic == '#' || *topic == '/' || isspace(*topic)) {
+        while (*topic == '#' || *topic == '/' || isspace((unsigned char)*topic)) {
             topic++;
         }
-        while (isalnum(*topic) && m < (int)sizeof(word) - 1) {
-            word[m++] = tolower(*topic++);
+        while (isalnum((unsigned char)*topic) && m < (int)sizeof(word) - 1) {
+            word[m++] = tolower((unsigned char)*topic++);
         }
     }
     word[m] = 0;

@@ -85,9 +85,9 @@ void Character::shout(char *text) const
     cn->a_end -= 50000;
 
     if (cn.is_invisible()) {
-        sprintf(buf, "Somebody shouts: \"%.200s\"\n", text);
+        snprintf(buf, sizeof(buf), "Somebody shouts: \"%.200s\"\n", text);
     } else {
-        sprintf(buf, "%.30s shouts: \"%.200s\"\n", cn->name, text);
+        snprintf(buf, sizeof(buf), "%.30s shouts: \"%.200s\"\n", cn->name, text);
     }
 
     for (Character co : Character::all()) {
@@ -156,7 +156,7 @@ int Character::char_from_arg(const char *text) const
     if (!*text) {
         return cn.nr(); // no text means self - easier to do here
     }
-    if (isdigit(*text)) {
+    if (isdigit((unsigned char)*text)) {
         return char_number(text);
     } else {
         return cn.find_named(text).nr();
@@ -168,7 +168,7 @@ int dbatoi(const char *text)
     if (!text) {
         return 0;
     }
-    if (isdigit(*text)) {
+    if (isdigit((unsigned char)*text)) {
         return char_number(text);
     } else {
         return Character::find(text).nr();
@@ -204,7 +204,7 @@ static void process_options(Character cn, char *buf)
     if (*buf == '#') {
         ptr++;
         s = atoi(ptr);
-        while (isdigit(*ptr)) {
+        while (isdigit((unsigned char)*ptr)) {
             ptr++;
         }
         while (*ptr == '#') {
@@ -226,7 +226,7 @@ void Character::speak(const char *format, ...) const
     char buf[1024];
 
     va_start(args, format);
-    vsprintf(buf, format, args);
+    vsnprintf(buf, sizeof(buf), format, args);
     va_end(args);
 
     process_options(cn, buf);
@@ -254,7 +254,7 @@ void Character::tell_last_seen(char *cco) const
     }
 
     // numeric only for deities
-    if (isdigit(*cco) && (cn.has(CF_IMP | CF_GOD | CF_USURP) == 0)) {
+    if (isdigit((unsigned char)*cco) && (cn.has(CF_IMP | CF_GOD | CF_USURP) == 0)) {
         co = Character();
     } else {
         co = Character(cn.char_from_arg(cco));
@@ -311,7 +311,7 @@ void Character::tell_last_seen(char *cco) const
             when = "the day before yesterday";
             break;
         default:
-            sprintf(interval, "%d days ago", days);
+            snprintf(interval, sizeof(interval), "%d days ago", days);
             when = interval;
             break;
         }

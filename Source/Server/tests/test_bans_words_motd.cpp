@@ -178,7 +178,7 @@ TEST_CASE("bad names: longer than fifteen letters, or with an entry of the list 
     CHECK(filter.is_bad_name("other"));
 }
 
-TEST_CASE("bad words: anywhere in a sentence, small or capital, up to 250 letters")
+TEST_CASE("bad words: anywhere in a sentence, small or capital, however long it is")
 {
     TempDir dir;
     Cwd cwd(dir.path);
@@ -187,12 +187,11 @@ TEST_CASE("bad words: anywhere in a sentence, small or capital, up to 250 letter
     write_file("badwords.txt", "zonk\nab\nq u x\n");
     filter.load_words();
     for (const std::string &text :
-         {std::string("zonk"), std::string("you ZoNKer"), std::string("a qux!"), std::string(246, 'b') + "zonk"}) {
+         {std::string("zonk"), std::string("you ZoNKer"), std::string("a qux!"), std::string(247, 'b') + "zonk"}) {
         INFO(text);
         CHECK(filter.is_bad_word(text.c_str()));
     }
-    for (const std::string &text : {std::string(""), std::string("zon k"), std::string("cab"), std::string("q u x"),
-                                    std::string(247, 'b') + "zonk"}) {
+    for (const std::string &text : {std::string(""), std::string("zon k"), std::string("cab"), std::string("q u x")}) {
         INFO(text);
         CHECK_FALSE(filter.is_bad_word(text.c_str()));
     }

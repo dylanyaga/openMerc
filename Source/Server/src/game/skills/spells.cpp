@@ -230,7 +230,7 @@ void DispelSpell::use(Character c) const
             nr = n;
             break;
         }
-        if (n == 20) {
+        if (n == MAXSPELL) {
             c.log(0, "But you aren't spelled!\n");
             return;
         }
@@ -249,7 +249,7 @@ void DispelSpell::use(Character c) const
             nr = n;
             break;
         }
-        if (n == 20) {
+        if (n == MAXSPELL) {
             c.log(0, "%s isn't spelled!\n", target->name);
             return;
         }

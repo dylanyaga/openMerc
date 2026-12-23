@@ -62,7 +62,7 @@ class Conversation {
     static void special_answer(Npc npc, Character speaker, int spec, const char *word, int nr);
 
     static int is_fillword(char *a);
-    static void replace_synonym(char *a);
+    static void replace_synonym(char (&a)[40]);
     /* 1: speaker is npc's master, 2: of a kindred npc obeys (slots 26/28, numeric on purpose), else 0 */
     static int obey(Npc npc, Character speaker);
     static int stronghold_points(Character c);

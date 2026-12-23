@@ -56,41 +56,22 @@ void Character::show_time() const
     cn.log(1, "It is %s.\n", season_name(season_of(globals()->mdday)));
 }
 
-static void scprintf(char *dst, const char *format, ...)
-{
-    va_list va;
-
-    while (*dst) {
-        dst++;
-    }
-
-    va_start(va, format);
-    vsprintf(dst, format, va);
-    va_end(va);
-}
-
 void Character::effectlist() const
 {
     Character cn = *this;
-    int n;
-    char buf[256];
 
-    for (n = 1; n < MAXEFFECT; n++) {
+    for (int n = 1; n < MAXEFFECT; n++) {
         if (!Effect(n)->used) {
             continue;
         }
-
-        sprintf(buf, "%3d: ", n);
-
         if (const EffectKind *kind = effect_kind(Effect(n)->type)) {
             char details[64];
+
             kind->list_details(Effect(n), details, sizeof(details));
-            scprintf(buf, "%s %s", kind->name, details);
+            cn.log(0, "%3d: %s %s\n", n, kind->name, details);
         } else {
-            scprintf(buf, "?????? ");
+            cn.log(0, "%3d: ?????? \n", n);
         }
-        scprintf(buf, "\n");
-        cn.log(0, "%s", buf);
     }
 }
 
@@ -169,12 +150,12 @@ void Character::command(char *ptr) const
                 ptr++;
             }
         } else {
-            while (isalnum(*ptr) && m < 39) {
+            while (isalnum((unsigned char)*ptr) && m < 39) {
                 arg[n][m++] = *ptr++;
             }
         }
         arg[n][m] = 0;
-        while (isspace(*ptr)) {
+        while (isspace((unsigned char)*ptr)) {
             ptr++;
         }
         if (!*ptr) {

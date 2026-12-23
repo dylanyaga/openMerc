@@ -17,6 +17,8 @@
 #include <string.h>
 
 #include "Common/spell_visuals.h"
+#include <algorithm>
+
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
@@ -300,21 +302,21 @@ int is_scroll(int in)
     return ((tn >= 699) && (tn <= 716)) || ((tn >= 175) && (tn <= 178)) || ((tn >= 181) && (tn <= 189));
 }
 
+const std::vector<int> &unique_templates(void)
+{
+    static const std::vector<int> unique = {280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 525, 526,
+                                            527, 528, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541,
+                                            542, 543, 544, 545, 546, 547, 548, 549, 550, 551, 552, 553, 554, 555, 556,
+                                            572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586};
+
+    return unique;
+}
+
 int is_unique(int in)
 {
-    static int unique[60] = {280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 525, 526,
-                             527, 528, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541,
-                             542, 543, 544, 545, 546, 547, 548, 549, 550, 551, 552, 553, 554, 555, 556,
-                             572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586};
-    int n;
+    const auto &unique = unique_templates();
 
-    for (n = 0; n < 60; n++) {
-        if (Item(in)->temp == unique[n]) {
-            return 1;
-        }
-    }
-
-    return 0;
+    return std::find(unique.begin(), unique.end(), (int)Item(in)->temp) != unique.end();
 }
 
 int Character::count_uniques() const
@@ -413,7 +415,7 @@ int Npc::try_spell(Character co, int spell) const
         }
     }
 
-    if (n == 20) {
+    if (n == MAXSPELL) {
         const Spell *s = ::spell(spell);
         tmp = s ? s->queue_flag() : 0;
         if (mana >= Character(cn).spell_cost(spell) && !(co->any.queued_spells & tmp)) {

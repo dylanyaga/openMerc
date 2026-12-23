@@ -31,25 +31,25 @@ int BrainBase::heal_self(Npc npc)
     return 0;
 }
 
+/* the next of its own spells that it lacks: with plenty of mana Bless comes first, else last; 1: cast */
+static int shield_itself(Npc npc)
+{
+    if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
+        return 1;
+    }
+    for (int spell : {SK_PROTECT, SK_MSHIELD, SK_ENHANCE, SK_BLESS}) {
+        if (npc.try_spell(npc, spell)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int BrainBase::spells_on_self(Npc npc)
 {
     // generic spell management
     if (npc->a_mana > npc->mana[ST_TOTAL] * 850 && npc->skill[SK_MEDIT][ST_BARE]) {
-        if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_PROTECT)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_MSHIELD)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_ENHANCE)) {
-            return 1;
-        }
-        if (npc.try_spell(npc, SK_BLESS)) {
-            return 1;
-        }
+        return shield_itself(npc);
     }
 
     return 0;
@@ -61,19 +61,7 @@ int BrainBase::fight_spells(Npc npc, Character co)
         npc->npc_state.stun_time = globals()->ticker + npc->skill[SK_STUN][ST_TOTAL] + 18 * 8;
         return 1;
     }
-    if (npc->a_mana > 75000 && npc.try_spell(npc, SK_BLESS)) {
-        return 1;
-    }
-    if (npc.try_spell(npc, SK_PROTECT)) {
-        return 1;
-    }
-    if (npc.try_spell(npc, SK_MSHIELD)) {
-        return 1;
-    }
-    if (npc.try_spell(npc, SK_ENHANCE)) {
-        return 1;
-    }
-    if (npc.try_spell(npc, SK_BLESS)) {
+    if (shield_itself(npc)) {
         return 1;
     }
     if (co && npc.try_spell(co, SK_CURSE)) {

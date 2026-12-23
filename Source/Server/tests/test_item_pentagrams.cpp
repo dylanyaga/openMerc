@@ -196,7 +196,7 @@ TEST_CASE("pentagrams: pentagrams others have switched on are not counted among 
     CHECK(use(s.c, mine) == 1);
     const std::string text = s.heard();
 
-    CHECK(has(text, "Pentagram   2, worth     1 points.")); /* legacy: plural by the value, not by the worth */
+    CHECK(has(text, "Pentagram   2, worth     1 point.")); /* the worth counts, not the number */
     CHECK_FALSE(has(text, "Pentagram   8"));
     CHECK(has(text, "There are 3 pentagrammas total, of which 2 are active."));
 }

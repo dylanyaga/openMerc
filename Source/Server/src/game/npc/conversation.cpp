@@ -29,7 +29,7 @@
 void strlower(char *a)
 {
     while (*a) {
-        *a = tolower(*a);
+        *a = tolower((unsigned char)*a);
         a++;
     }
 }
@@ -67,13 +67,13 @@ static const char *const syn[] = {
         "quit",      "exit",   "leave",       "exit",       "ratlings",  "ratling",    "eyes",     "eye",
         "helmet",    "helm",   "shadows",     "shadow",     "poems",     "poem"};
 
-void Conversation::replace_synonym(char *a)
+void Conversation::replace_synonym(char (&a)[40])
 {
     int n;
 
     for (n = 0; n < (int)(sizeof(syn) / sizeof(syn[0])); n += 2) {
         if (!strcmp(a, syn[n])) {
-            strcpy(a, syn[n + 1]);
+            copy_text(a, syn[n + 1]);
             return;
         }
     }
@@ -1761,7 +1761,7 @@ void Conversation::parse(Npc npc, const char *text, Sentence &sentence)
         word[n][0] = 0;
     }
 
-    strcpy(buf, text);
+    copy_text(buf, text);
     strlower(buf);
 
     for (z = n = cnt = 0; buf[z]; z++) {
@@ -1773,11 +1773,11 @@ void Conversation::parse(Npc npc, const char *text, Sentence &sentence)
             question++;
             continue;
         }
-        if (!isspace(buf[z]) && !isalnum(buf[z])) {
+        if (!isspace((unsigned char)buf[z]) && !isalnum((unsigned char)buf[z])) {
             continue;
         }
 
-        if (!isspace(buf[z]) && n < 39) {
+        if (!isspace((unsigned char)buf[z]) && n < 39) {
             word[cnt][n++] = buf[z];
             flag = 0;
         } else {

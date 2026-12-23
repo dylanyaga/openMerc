@@ -29,7 +29,6 @@ int create_special_item(int temp)
 {
     int in, mul = 1, spr;
     const char *pref, *suffix;
-    char name[60];
 
     in = Item::create(temp).nr();
     if (!in) {
@@ -137,13 +136,13 @@ int create_special_item(int temp)
     Item(in)->sprite[0] = spr;
     Item(in)->max_damage = 0;
 
-    strcpy(name, Item(in)->name);
+    const std::string name = Item(in)->name;
     /* cut to the fields (a prefix, a long template name and a suffix can be more than 39 characters) */
     Item it(in);
-    snprintf(it->name, sizeof(it->name), "%s%s%s", pref, name, suffix);
-    snprintf(it->reference, sizeof(it->reference), "%s%s%s", pref, name, suffix);
-    snprintf(it->description, sizeof(it->description), "A %s%s%s.", pref, name, suffix);
-    Item(in)->name[0] = toupper(Item(in)->name[0]);
+    snprintf(it->name, sizeof(it->name), "%s%s%s", pref, name.c_str(), suffix);
+    snprintf(it->reference, sizeof(it->reference), "%s%s%s", pref, name.c_str(), suffix);
+    snprintf(it->description, sizeof(it->description), "A %s%s%s.", pref, name.c_str(), suffix);
+    Item(in)->name[0] = toupper((unsigned char)Item(in)->name[0]);
 
     return in;
 }

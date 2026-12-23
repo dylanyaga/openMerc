@@ -452,6 +452,8 @@ class Character : public Handle<Character, CharId, struct character> {
     int add_spell(Item in) const;
     /* standing in a no-magic place takes its magic away, leaving it (or a sun amulet) gives it back */
     void settle_magic() const;
+    /* hitpoints, endurance and mana no higher than it can have */
+    void cap_pools() const;
     /* the same for what is no magic, and so works where magic does not: exhaustion, a burn, the shock of a war cry */
     int add_effect(Item in) const;
     /* cast the spell an item holds on itself (was spell_from_item) */

@@ -22,6 +22,7 @@
 #include <array>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
@@ -115,7 +116,7 @@ void Character::log(int font, const char *format, ...) const
     }
 
     va_start(args, format);
-    vsprintf(buf, format, args);
+    vsnprintf(buf, sizeof(buf), format, args);
     log_text(font, buf);
     va_end(args);
 }
@@ -227,7 +228,7 @@ void Map::area_log(Character skip1, Character skip2, int xs, int ys, int font, c
     prof = game().profiler.start();
 
     va_start(args, format);
-    vsprintf(buf, format, args);
+    vsnprintf(buf, sizeof(buf), format, args);
     va_end(args);
 
     for (y = max(0, ys - 12); y < min(MAPY, ys + 13); y++) {
@@ -282,10 +283,10 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
 
     prof = game().profiler.start();
 
-    sprintf(msg_named, "%.30s: \"%.300s\"\n", speaker->name, msg);
+    snprintf(msg_named, sizeof(msg_named), "%.30s: \"%.300s\"\n", speaker->name, msg);
     if (speaker.is_invisible()) {
         invis = 1;
-        sprintf(msg_invis, "Somebody says: \"%.300s\"\n", msg);
+        snprintf(msg_invis, sizeof(msg_invis), "Somebody says: \"%.300s\"\n", msg);
     }
     m = XY2M(xs, ys); // starting point
     for (j = 0; j < SPIRALSIZE; j++) {
@@ -444,7 +445,7 @@ void Announcer::staff(int font, const char *format, ...) const
     char buf[1024];
 
     va_start(args, format);
-    vsprintf(buf, format, args);
+    vsnprintf(buf, sizeof(buf), format, args);
     tell_players(hears_staff_talk, font, buf);
     va_end(args);
 }
@@ -455,7 +456,7 @@ void Announcer::imps(int font, const char *format, ...) const
     char buf[1024];
 
     va_start(args, format);
-    vsprintf(buf, format, args);
+    vsnprintf(buf, sizeof(buf), format, args);
     tell_players(hears_imp_talk, font, buf);
     va_end(args);
 }
@@ -468,7 +469,7 @@ void Announcer::admins(Character source, const char *format, ...) const
     char buf[1024];
 
     va_start(args, format);
-    vsprintf(buf, format, args);
+    vsnprintf(buf, sizeof(buf), format, args);
 
     for (int n = 1; n < MAXCHARS; n++) {
         Character c(n);
@@ -501,7 +502,7 @@ static void to_players(Character source, Character author, int font, const char 
         snprintf(buf_named, sizeof(buf_named), "[%.39s] %.*s", author->name,
                  (int)(sizeof(buf_named) - 4 - strnlen(author->name, 39)), buf_anon);
     } else {
-        strcpy(buf_named, buf_anon);
+        copy_text(buf_named, buf_anon);
     }
 
     for (int n = 1; n < MAXCHARS; n++) {

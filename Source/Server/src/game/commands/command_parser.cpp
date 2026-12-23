@@ -588,11 +588,11 @@ static void finish_user_data(Connection &c, Character ch)
         flag = 0;
 
         for (n = 0; ch->player.name_request[n]; n++) {
-            if (!isalpha(ch->player.name_request[n])) {
+            if (!isalpha((unsigned char)ch->player.name_request[n])) {
                 flag = 1;
                 break;
             }
-            ch->player.name_request[n] = tolower(ch->player.name_request[n]);
+            ch->player.name_request[n] = tolower((unsigned char)ch->player.name_request[n]);
         }
         if (flag == 1) {
             reason = "contains non-letters. Please choose a more normal-looking name.";
@@ -603,7 +603,7 @@ static void finish_user_data(Connection &c, Character ch)
             flag = 3;
         }
 
-        ch->player.name_request[0] = toupper(ch->player.name_request[0]);
+        ch->player.name_request[0] = toupper((unsigned char)ch->player.name_request[0]);
 
         /* CS, 991030: Reserve "Self" for self-reference. */
         if (!strcmp(ch->player.name_request, "Self")) {

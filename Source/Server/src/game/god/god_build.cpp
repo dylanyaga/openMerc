@@ -207,7 +207,7 @@ static void god_build_equip(Character cn, int x)
     }
 
     /* fill inventory with other stuff upward from last item */
-    for (n = x; n < MAXTITEM && m < 40; n++) {
+    for (n = x; n < MAXTITEM && m < MAXINV; n++) {
         if (ItemTemplate(n)->used == USE_EMPTY) {
             continue;
         }

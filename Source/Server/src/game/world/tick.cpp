@@ -295,28 +295,12 @@ void Game::tick_send_changes(void)
         if (game().net.connection(n).state != LoginState::normal) {
             continue;
         }
-//#define SPEEDTEST
-#ifdef SPEEDTEST
-        {
-            int zz;
-
-            for (zz = 0; zz < 80; zz++) {
-                prof = game().profiler.start();
-                game().view.update(game().net.connection(n));
-                game().profiler.stop(10, prof);
-                prof = game().profiler.start();
-                game().view.send_changes(game().net.connection(n));
-                game().profiler.stop(11, prof);
-            }
-        }
-#else
         prof = game().profiler.start();
         game().view.update(game().net.connection(n));
         game().profiler.stop(10, prof);
         prof = game().profiler.start();
         game().view.send_changes(game().net.connection(n));
         game().profiler.stop(11, prof);
-#endif
     }
 }
 

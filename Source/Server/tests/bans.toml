@@ -59,9 +59,7 @@ pattern = '^\s+static (?!.*\b(?:const|constexpr)\b)[^(]*;'
 instead = "a member of the object it belongs to"
 [rule.allowed]
 "src/app/serve.cpp" = 1
-"src/core/helper.cpp" = 1
 "src/game/god/god.cpp" = 2
-"src/game/god/god_info.cpp" = 1
 "src/game/items/kinds/floor.cpp" = 1
 "src/game/npc/driver.cpp" = 1
 "src/game/world/populate.cpp" = 1
@@ -103,7 +101,6 @@ instead = "Character::all(), Item::all(), c.inventory(), c.worn(), c.spells() (c
 "src/game/commands/imp.cpp" = 1
 "src/game/god/god.cpp" = 5
 "src/game/god/god_build.cpp" = 1
-"src/game/god/god_creatures.cpp" = 2
 "src/game/god/god_info.cpp" = 3
 "src/game/items/item_tick.cpp" = 3
 "src/game/items/kinds/doors.cpp" = 1
@@ -150,7 +147,6 @@ pattern = 'TICKS \* [0-9]|[0-9] \* TICKS|\b18 \* 60\b'
 instead = "seconds(n), minutes(n), hours(n) (core/gendefs.h)"
 [rule.allowed]
 "src/core/gendefs.h" = 3
-"src/core/helper.cpp" = 1
 "src/core/numbers.h" = 1
 "src/game/god/god_creatures.cpp" = 1
 "src/game/npc/lab9.h" = 1
@@ -163,10 +159,16 @@ pattern = '(?:hp|end|mana)\[\w+\] \* 1000|a_(?:hp|end|mana) \+ 500\) / 1000'
 instead = "to_milli(), from_milli()"
 
 [[rule]]
-name = "text"
+name = "unbounded text"
 files = ["src/**/*.cpp", "src/**/*.h"]
-pattern = '\b(?:strcpy|sprintf)\([^,]*(?:->|\.)(?:name|reference|description|text\[[0-9]\])\s*,'
-instead = "copy_text(), format_text() (core/helper.h)"
+pattern = '(?<!\w)(?:strcpy|strcat|sprintf|vsprintf|gets)\('
+instead = "std::string, snprintf(), copy_text(), format_text() (core/helper.h)"
+
+[[rule]]
+name = "a plain char asked its kind"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '(?<!\w)(?:isalpha|isdigit|isspace|isalnum|isprint|isupper|islower|toupper|tolower)\((?!\(unsigned char\))'
+instead = "(unsigned char) before it: a letter from 0x80 on is negative as a char"
 
 [[rule]]
 name = "notify"

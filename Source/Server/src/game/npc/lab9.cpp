@@ -485,7 +485,7 @@ bool Riddles::hear(Character speaker, const char *text)
     // break his saying into words (copied from Character::say())
     while (1) {
         m = 0;
-        while (isalnum(*text) && m < 40) {
+        while (isalnum((unsigned char)*text) && m < 40) {
             word[m++] = *text++;
         }
         word[m] = 0;
@@ -495,7 +495,7 @@ bool Riddles::hear(Character speaker, const char *text)
             found = 1;
             break;
         }
-        while (*text && !isalnum(*text)) {
+        while (*text && !isalnum((unsigned char)*text)) {
             text++;
         }
         if (!*text) {

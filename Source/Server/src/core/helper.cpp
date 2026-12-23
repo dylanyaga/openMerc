@@ -31,7 +31,7 @@ int Character::identity() const
     char name[40] = {}; /* the name up to its end: what lies after it is not part of it */
 
     memcpy(name, rec().name, strnlen(rec().name, sizeof name));
-    for (n = 0; n < 40; n += sizeof(int)) {
+    for (n = 0; n < (int)sizeof(name); n += sizeof(int)) {
         memcpy(&part, &name[n], sizeof part);
         id ^= part;
     }
@@ -76,9 +76,9 @@ const char *who_rank_name[RANKS] = {
 void titlecase_str(char *str)
 {
     if (*str) {
-        *str = toupper(*str);
+        *str = toupper((unsigned char)*str);
         for (str++; *str; str++) {
-            *str = tolower(*str);
+            *str = tolower((unsigned char)*str);
         }
     }
 }
@@ -97,34 +97,20 @@ int prefix(const char *abbr, const char *name)
     return 1;
 }
 
-/* Convert a time difference in ticks to a number of months, days, hours, minutes */
-/* NOTE: The time string returned is a shared static, so it will not keep fresh
-   if someone else calls this function. */
-char *ago_string(int dt)
+std::string ago(int ticks)
 {
-    int minutes, hours, days, months;
-    static char when_string[100];
+    const int mins = ticks / minutes(1), hrs = mins / 60, days = hrs / 24;
 
-    minutes = dt / (60 * TICKS);
-    if (minutes <= 0) {
-        strcpy(when_string, "just now");
-    } else if (minutes < 60) {
-        sprintf(when_string, "%d minutes ago", minutes);
-    } else {
-        hours = minutes / 60;
-        if (hours <= 36) {
-            sprintf(when_string, "%d hours ago", hours);
-        } else {
-            days = hours / 24;
-            if (days <= 61) {
-                sprintf(when_string, "%d days ago", days);
-            } else {
-                months = days / 30; // This is sloppy, I know.
-                sprintf(when_string, "%d months ago", months);
-            }
-        }
+    if (mins <= 0) {
+        return "just now";
     }
-    return when_string;
+    if (mins < 60) {
+        return std::to_string(mins) + " minutes ago";
+    }
+    if (hrs <= 36) {
+        return std::to_string(hrs) + " hours ago";
+    }
+    return days <= 61 ? std::to_string(days) + " days ago" : std::to_string(days / 30) + " months ago"; /* about */
 }
 
 /* read()/write() with the result checked: one call, exactly like the plain

@@ -226,7 +226,7 @@ int skill_lookup(char *name)
             if (*p == '\0' || *q == '\0' || *q == ' ') {
                 return j;
             }
-            if (tolower(*p) != tolower(*q)) {
+            if (tolower((unsigned char)*p) != tolower((unsigned char)*q)) {
                 break;
             }
         }

@@ -34,7 +34,7 @@ Character Character::find(const char *name)
     if (len < 2) {
         return Character();
     }
-    sprintf(matchname, "%-.90s", name);
+    snprintf(matchname, sizeof(matchname), "%-.90s", name);
 
     for (Character ch : Character::all()) {
         if (ch->used != USE_ACTIVE && ch->used != USE_NONACTIVE) {

@@ -39,7 +39,7 @@ class PentagramKind final : public ItemKind {
 
 int PentagramKind::use(Character c, Item it) const
 {
-    int n, v, tot = 0, act = 0, b[5] = {0, 0, 0, 0, 0}, bv[5] = {0, 0, 0, 0, 0}, exp = 0, co, m;
+    int n, v, tot = 0, act = 0, b[5] = {0, 0, 0, 0, 0}, bv[5] = {0, 0, 0, 0, 0}, exp = 0, m;
     int r1, r2;
 
     if (it->active) {
@@ -47,8 +47,7 @@ int PentagramKind::use(Character c, Item it) const
             c.log(0, "This pentagram is already active.\n");
         } else {
             for (m = 1; m < 4; m++) {
-                if ((co = it.data(m)) == 0 || Character(co)->npc_state.spawned_by != it.nr() ||
-                    Character(co)->used == USE_EMPTY || Character(co).is_body()) {
+                if (guard_missing(it, m)) {
                     it.set_data(m, spawn_penta_enemy(it.nr()));
                 }
             }
@@ -141,8 +140,10 @@ int PentagramKind::use(Character c, Item it) const
 
     for (n = 0; n < 5; n++) {
         if (b[n]) {
-            c.log(1, "Pentagram %3d, worth %5d point%s.\n", bv[n], (bv[n] * bv[n]) / 7 + 1, bv[n] == 1 ? "" : "s");
-            exp += (bv[n] * bv[n]) / 7 + 1;
+            const int worth = bv[n] * bv[n] / 7 + 1;
+
+            c.log(1, "Pentagram %3d, worth %5d point%s.\n", bv[n], worth, worth == 1 ? "" : "s");
+            exp += worth;
         }
     }
     c->player.pent_exp = exp;
@@ -160,8 +161,7 @@ int PentagramKind::use(Character c, Item it) const
     }
 
     for (m = 1; m < 4; m++) {
-        if ((co = it.data(m)) == 0 || Character(co)->npc_state.spawned_by != it.nr() ||
-            Character(co)->used == USE_EMPTY || Character(co).is_body()) {
+        if (guard_missing(it, m)) {
             it.set_data(m, spawn_penta_enemy(it.nr()));
         }
     }

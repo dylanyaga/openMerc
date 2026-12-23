@@ -50,7 +50,7 @@ void Character::look_at(Item it) const
             break;
         }
     }
-    for (n = 0; n < 20 && !flag; n++) {
+    for (n = 0; n < MAXWORN && !flag; n++) {
         if (cn->worn[n] == (unsigned int)in) {
             flag = 1;
             break;

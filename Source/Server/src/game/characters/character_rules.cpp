@@ -319,16 +319,7 @@ void Character::regenerate() const
         }
     }
 
-    // force to sane values
-    if (c->a_hp > to_milli(c->hp[ST_TOTAL])) {
-        c->a_hp = to_milli(c->hp[ST_TOTAL]);
-    }
-    if (c->a_end > to_milli(c->end[ST_TOTAL])) {
-        c->a_end = to_milli(c->end[ST_TOTAL]);
-    }
-    if (c->a_mana > to_milli(c->mana[ST_TOTAL])) {
-        c->a_mana = to_milli(c->mana[ST_TOTAL]);
-    }
+    c.cap_pools();
 
     if (r.hp && c->a_hp < c->hp[ST_TOTAL] * 900) {
         c->any.awake = minutes(1);
@@ -457,17 +448,17 @@ void Character::say(char *text) const
                 break; // blue pill
             }
         }
-        if (n == 20) {
+        if (n == MAXSPELL) {
             ptr = "Blub!";
         }
     }
 
     for (n = m = 0; text[n]; n++) {
-        if (m == 0 && isalpha(text[n])) {
+        if (m == 0 && isalpha((unsigned char)text[n])) {
             m++;
             continue;
         }
-        if (m == 1 && isalpha(text[n])) {
+        if (m == 1 && isalpha((unsigned char)text[n])) {
             continue;
         }
         if (m == 1 && text[n] == ':') {

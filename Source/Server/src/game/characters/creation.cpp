@@ -28,8 +28,8 @@
 #include "app/game.h"
 #include "app/game_log.h"
 
-/* a made-up name of two or three syllables into buf (40 bytes) */
-static void make_name(char *buf)
+/* a made-up name of two or three syllables */
+static std::string make_name()
 {
     static const char *syl1[] = {"thi",  "ar",  "an",  "un",  "iss", "ish", "urs", "ur",  "ent", "esh", "ash", "jey",
                                  "jay",  "dur", "lon", "lan", "len", "lun", "so",  "lur", "gar", "cry", "au",  "dau",
@@ -43,23 +43,17 @@ static void make_name(char *buf)
     static const char *syl2[] = {"tar", "tur", "kar", "kur", "kan", "tan", "gar", "gur", "run"};
     static const char *syl3[] = {"a", "e", "i", "o", "u"};
 
-    int n;
+    const auto one_of = [](const auto &list) -> const char * {
+        return list[(size_t)random() % std::size(list)];
+    };
+    std::string name = one_of(syl1);
 
-    buf[0] = 0;
-
-    n = random() % (sizeof(syl1) / sizeof(char *));
-    strcat(buf, syl1[n]);
-    buf[0] = toupper(buf[0]);
-
-    n = random() % (sizeof(syl2) / sizeof(char *));
-    strcat(buf, syl2[n]);
-
-    if (random() % 2) {
-        return;
+    name[0] = (char)toupper((unsigned char)name[0]);
+    name += one_of(syl2);
+    if (random() % 2 == 0) {
+        name += one_of(syl3);
     }
-
-    n = random() % (sizeof(syl3) / sizeof(char *));
-    strcat(buf, syl3[n]);
+    return name;
 }
 
 Item Item::create(int temp)
@@ -138,7 +132,7 @@ Character Character::create(int temp, int withitems)
     c->temp = temp;
 
     while (1) {
-        make_name(c->name);
+        copy_text(c->name, make_name().c_str());
         for (m = 1; m < MAXCHARS; m++) {
             if (m == n) {
                 continue;

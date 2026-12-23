@@ -58,7 +58,7 @@ static int find_next_char(int startcn, char *spec1, char *spec2)
     int n;
     int rank;
 
-    if (isdigit(*spec2)) {
+    if (isdigit((unsigned char)*spec2)) {
         rank = atoi(spec2);
     } else {
         rank = -1;
@@ -127,7 +127,7 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
     } else // at least 2 args
     {
         co = 0;
-        if (isdigit(*spec2)) {
+        if (isdigit((unsigned char)*spec2)) {
             if (atoi(spec2) < 0 || atoi(spec2) >= RANKS) {
                 cn.log(0, "No such rank: %s\n", spec2);
                 return;
@@ -160,7 +160,7 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
             count++;
         }
         if (co == 0) {
-            if (!isdigit(*spec2)) {
+            if (!isdigit((unsigned char)*spec2)) {
                 if (count == 0) {
                     cn.log(0, "Couldn't find a %s %s.\n", spec1, spec2);
                 } else {
@@ -231,7 +231,7 @@ void god_mirror(Character cn, char *spec1, char *spec2)
     {
         cn.log(0, "You want an enemy? Here it is...!\n");
     }
-    if (isdigit(*spec2)) {
+    if (isdigit((unsigned char)*spec2)) {
         bonus = atoi(spec2);
     }
 
@@ -321,7 +321,7 @@ int god_thrall(Character cn, char *spec1, char *spec2)
     } else // at least 2 args
     {
         co = 0;
-        if (isdigit(*spec2)) {
+        if (isdigit((unsigned char)*spec2)) {
             if (atoi(spec2) < 0 || atoi(spec2) >= RANKS) {
                 cn.log(0, "No such rank: %s\n", spec2);
                 return 0;
@@ -344,7 +344,7 @@ int god_thrall(Character cn, char *spec1, char *spec2)
             break;
         }
         if (co == 0) {
-            if (!isdigit(*spec2)) {
+            if (!isdigit((unsigned char)*spec2)) {
                 cn.log(0, "Couldn't find a %s %s.\n", spec1, spec2);
             } else {
                 cn.log(0, "Couldn't find a %s %s.\n", spec1, rank_name[atoi(spec2)]);
@@ -490,19 +490,24 @@ void god_grolm(Character cn)
     }
 }
 
+/* Grolmy's number; 0, and cn is told, when he is dead */
+static int grolmy(Character cn)
+{
+    for (Character c : Character::all()) {
+        if (c->temp == CT_GROLMY && c->used == USE_ACTIVE && !c.is_body()) {
+            return c.nr();
+        }
+    }
+    cn.log(1, "Grolmy is dead.\n");
+    return 0;
+}
+
 void god_grolm_info(Character cn)
 {
     static const char *states[3] = {"at_home", "moving_out", "moving_in"};
-    int co;
+    const int co = grolmy(cn);
 
-    for (co = 1; co < MAXCHARS; co++) {
-        if (Character(co)->temp == CT_GROLMY) {
-            break;
-        }
-    }
-
-    if (co == MAXCHARS || Character(co)->used != USE_ACTIVE || Character(co).is_body()) {
-        cn.log(1, "Grolmy is dead.\n");
+    if (!co) {
         return;
     }
 
@@ -516,16 +521,9 @@ void god_grolm_info(Character cn)
 
 void god_grolm_start(Character cn)
 {
-    int co;
+    const int co = grolmy(cn);
 
-    for (co = 1; co < MAXCHARS; co++) {
-        if (Character(co)->temp == CT_GROLMY) {
-            break;
-        }
-    }
-
-    if (co == MAXCHARS || Character(co)->used != USE_ACTIVE || Character(co).is_body()) {
-        cn.log(1, "Grolmy is dead.\n");
+    if (!co) {
         return;
     }
 

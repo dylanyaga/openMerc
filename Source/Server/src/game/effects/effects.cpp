@@ -155,13 +155,13 @@ void tick_death_mist(Effect fx)
                 Character dead(fx.data(FXD_CHAR));
 
                 flag = 0;
-                for (z = 0; z < 40 && !flag; z++) {
+                for (z = 0; z < MAXINV && !flag; z++) {
                     if (dead->item[z]) {
                         flag = 1;
                         break;
                     }
                 }
-                for (z = 0; z < 20 && !flag; z++) {
+                for (z = 0; z < MAXWORN && !flag; z++) {
                     if (dead->worn[z]) {
                         flag = 1;
                         break;

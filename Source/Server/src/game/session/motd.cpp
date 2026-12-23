@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "net/connection.h"
 #include "app/game.h"
 
@@ -32,7 +33,7 @@ void MessageOfTheDay::load(void)
         close(handle);
     }
     if (len < 0) { /* no file, or one that cannot be read */
-        strcpy(text, "Live long and prosper!");
+        copy_text(text, "Live long and prosper!");
     } else {
         text[len] = 0;
     }

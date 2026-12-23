@@ -147,7 +147,7 @@ int Character::store_held() const
         }
     }
 
-    if (n == 40) {
+    if (n == MAXINV) {
         return -1;
     }
 
@@ -220,7 +220,8 @@ int Character::swap_worn(int n) const
 
                 PersonalData(Item(tmp)).set_owner(cn.nr());
 
-                sprintf(buf, "%s Engraved in it are the letters \"%s\".", Item(tmp)->description, cn->name);
+                snprintf(buf, sizeof(buf), "%s Engraved in it are the letters \"%s\".", Item(tmp)->description,
+                         cn->name);
                 if (strlen(buf) < 200) {
                     copy_text(Item(tmp)->description, buf);
                 }

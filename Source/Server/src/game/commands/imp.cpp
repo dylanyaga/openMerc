@@ -199,8 +199,8 @@ void do_create_note(Character cn, char *text)
             tmp = Item::create(tmp).nr(); // creating from the parchment template
             if (tmp)                      // successful
             {
-                Item(tmp)->temp = 0;                      // clear template
-                strcpy(&Item(tmp)->description[0], text); // copy new description
+                Item(tmp)->temp = 0;                     // clear template
+                copy_text(Item(tmp)->description, text); // copy new description
                 Item(tmp)->flags |= IF_NOEXPIRE;
                 Item(tmp)->carried = cn.nr(); // carried by <cn.nr()>
                 cn->item[m] = tmp;            // item is in inventory

@@ -419,7 +419,7 @@ void Console::cmd_info(const char *what)
                                                 : "offline";
     if (Character(co).is_player()) {
         out("%s %s (%d), player, %s. Exp %s, %s to the next rank.", who_rank_name[Ranks::rank_of(pts)],
-            Character(co)->name, co, state, int2str(pts), int2str(Ranks::to_next(pts)));
+            Character(co)->name, co, state, int2str(pts).c_str(), int2str(Ranks::to_next(pts)).c_str());
     } else {
         out("%s %s (%d), NPC from template %d, %s.", who_rank_name[Ranks::rank_of(pts)], Character(co)->name, co,
             Character(co)->temp, state);

@@ -28,7 +28,6 @@
 static void boost_char(Character cn, int divi)
 {
     int n, in, rank, exp;
-    char buf[80];
 
     for (n = 0; n < MAXATTRIB; n++) {
         if (cn->attrib[n][ST_BARE] > divi) {
@@ -41,14 +40,8 @@ static void boost_char(Character cn, int divi)
         }
     }
 
-    // name and reference = "Strong <name>", cut to 39 characters, the rest of
-    // the 40 bytes zeroed (what strncpy(dst, buf, 39) + dst[39] = 0 did,
-    // written so the compiler doesn't warn about the deliberate cut)
-    sprintf(buf, "Strong %s", cn->name);
-    memset(cn->name, 0, 40);
-    memcpy(cn->name, buf, min(strlen(buf), (size_t)39));
-    memset(cn->reference, 0, 40);
-    memcpy(cn->reference, buf, min(strlen(buf), (size_t)39));
+    format_text(cn->name, "Strong %s", std::string(cn->name).c_str());
+    copy_text(cn->reference, cn->name);
 
     in = Item::create(IT_SOULSTONE).nr();
     if (in) {
@@ -131,24 +124,33 @@ int spawn_penta_enemy(int in)
     if (!cn) {
         return 0;
     }
-    Character(cn)->flags &= ~CF_RESPAWN;
-    Character(cn)->npc_state.spawned_by = in;
-    Character(cn)->npc.rest_pos = XY2M(Item(in)->x, Item(in)->y);
-    Character(cn)->npc.random_walk = minutes(2);
-    Character(cn)->npc.random_walk_distance = 8;
-    Character(cn)->dir = 1;
-
     if (!RANDOM(25)) {
         boost_char(Character(cn), 5);
     }
+    return post_guard(Character(cn), Item(in)) ? cn : 0;
+}
 
-    if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
-        Character(cn).destroy_items();
-        Character(cn)->used = USE_EMPTY;
-        return 0;
-    } else {
-        return cn;
+bool guard_missing(Item spawner, int slot)
+{
+    const Character guard((int)spawner.data(slot));
+
+    return !guard || guard->npc_state.spawned_by != spawner.nr() || guard->used == USE_EMPTY || guard.is_body();
+}
+
+bool post_guard(Character cn, Item spawner)
+{
+    cn->flags &= ~CF_RESPAWN;
+    cn->npc_state.spawned_by = spawner.nr();
+    cn->npc.rest_pos = XY2M(spawner->x, spawner->y);
+    cn->npc.random_walk = minutes(2);
+    cn->npc.random_walk_distance = 8;
+    cn->dir = DX_RIGHT;
+    if (!cn.place_near(spawner->x, spawner->y)) {
+        cn.destroy_items();
+        cn->used = USE_EMPTY;
+        return false;
     }
+    return true;
 }
 
 void PentagramQuest::new_round(int players_online)
@@ -196,7 +198,7 @@ void solved_pentagram(Character cn, int in)
 
 void pentagram(int in)
 {
-    int n, cn;
+    int n;
 
     if (Item(in)->active) {
         return;
@@ -206,8 +208,7 @@ void pentagram(int in)
     }
 
     for (n = 1; n < 4; n++) {
-        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->npc_state.spawned_by != in ||
-            Character(cn)->used == USE_EMPTY || Character(cn).is_body()) {
+        if (guard_missing(Item(in), n)) {
             Item(in)->data[n] = spawn_penta_enemy(in);
             break;
         }

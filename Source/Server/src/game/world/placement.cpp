@@ -253,7 +253,7 @@ bool Character::take(Item it) const
             break;
         }
     }
-    if (n == 40) {
+    if (n == MAXINV) {
         return false;
     }
 
@@ -290,7 +290,7 @@ bool Character::release(Item it) const
                     break;
                 }
             }
-            if (n == 20) {
+            if (n == MAXWORN) {
                 return false;
             }
             cn->worn[n] = 0;

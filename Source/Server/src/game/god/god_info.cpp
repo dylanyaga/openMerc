@@ -15,6 +15,7 @@
 
 #include "core/server.h"
 #include "core/helper.h"
+#include "game/npc/driver.h"
 #include "game/characters/do.h"
 #include "game/god/god.h"
 
@@ -43,7 +44,7 @@ void god_info(Character cn, Character co)
 {
     int t;
     /* CS, 991128: Support for different levels of #INFO */
-    char cnum_str[20], pos_str[30], temp_str[20], need_str[20];
+    char cnum_str[20], pos_str[30], temp_str[20];
     int pos_x, pos_y;
     int pts;
 
@@ -65,7 +66,7 @@ void god_info(Character cn, Character co)
     co.identify_to(cn);
     /* CS, 991127: No position for invis Imps, no char num to staff */
     if (cn.is_imp() || cn.is_usurp()) {
-        sprintf(cnum_str, " (%d)", co.nr());
+        snprintf(cnum_str, sizeof(cnum_str), " (%d)", co.nr());
     } else {
         cnum_str[0] = '\0';
     }
@@ -75,19 +76,18 @@ void god_info(Character cn, Character co)
         pos_x = pos_y = 0;
     }
     if (pos_x != 0 || pos_y != 0) {
-        sprintf(pos_str, " Pos=%d,%d.", pos_x, pos_y);
+        snprintf(pos_str, sizeof(pos_str), " Pos=%d,%d.", pos_x, pos_y);
     } else {
         pos_str[0] = '\0';
     }
     /* CS, 991127: Display exp/exp to next level or template number */
     pts = co->points_tot;
-    strcpy(need_str, int2str(Ranks::to_next(pts)));
     if (co.is_player()) {
         cn.log(2, "%s %s%s%s Pts/need=%s/%s.\n", who_rank_name[Ranks::rank_of(pts)], co->name, cnum_str, pos_str,
-               int2str(pts), need_str);
+               int2str(pts).c_str(), int2str(Ranks::to_next(pts)).c_str());
     } else {
         if (cn.is_imp() || cn.is_usurp()) {
-            sprintf(temp_str, " Temp=%d", co->temp);
+            snprintf(temp_str, sizeof(temp_str), " Temp=%d", co->temp);
         } else {
             temp_str[0] = '\0';
         }
@@ -100,10 +100,10 @@ void god_info(Character cn, Character co)
     if (co.is_player() && co.is_purple() && co->player.attack_time) {
         if (cn.is_imp() &&
             (Character(co->player.attack_victim).sane() && Character(co->player.attack_victim).is_player())) {
-            cn.log(0, "Last PvP attack: %s, against %s.\n", ago_string(globals()->ticker - co->player.attack_time),
+            cn.log(0, "Last PvP attack: %s, against %s.\n", ago(globals()->ticker - co->player.attack_time).c_str(),
                    Character(co->player.attack_victim)->name);
         } else {
-            cn.log(0, "Last PvP attack: %s.\n", ago_string(globals()->ticker - co->player.attack_time));
+            cn.log(0, "Last PvP attack: %s.\n", ago(globals()->ticker - co->player.attack_time).c_str());
         }
     }
     if (cn.is_imp() || cn.is_usurp()) {
@@ -182,43 +182,28 @@ void god_tinfo(Character cn, int temp)
 
 void god_unique(Character cn)
 {
-    static int unique[60] = {280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 525, 526,
-                             527, 528, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541,
-                             542, 543, 544, 545, 546, 547, 548, 549, 550, 551, 552, 553, 554, 555, 556,
-                             572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586};
-    int owner[60];
-    int n;
-
-    for (n = 0; n < 60; n++) {
-        owner[n] = 0;
-    }
+    const auto &unique = unique_templates();
+    std::vector<int> owner(unique.size());
+    size_t n;
 
     for (Item it : Item::all()) {
-        for (n = 0; n < 60; n++) {
+        for (n = 0; n < unique.size(); n++) {
             if (it->temp == unique[n]) {
                 owner[n] = it->carried;
             }
         }
     }
 
-    for (n = 0; n < 60; n++) {
+    for (n = 0; n < unique.size(); n++) {
         cn.log(2, "%-25.25s: %.10s (%d)\n", ItemTemplate(unique[n])->name, Character(owner[n])->name, owner[n]);
     }
 }
 
-char *int2str(int val)
+std::string int2str(int val)
 {
-    static char buf[256];
-
-    if (val < 99 * 1000) {
-        sprintf(buf, "%d", val);
-    } else if (val < 99 * 1000 * 1000) {
-        sprintf(buf, "%dK", val / 1000);
-    } else {
-        sprintf(buf, "%dM", val / 1000000);
-    }
-
-    return buf;
+    return val < 99 * 1000          ? std::to_string(val)
+           : val < 99 * 1000 * 1000 ? std::to_string(val / 1000) + "K"
+                                    : std::to_string(val / 1000000) + "M";
 }
 
 void god_who(Character cn)
@@ -257,8 +242,8 @@ void god_who(Character cn)
         }
         players++;
 
-        cn.log(font, "%4d: %-10.10s%s %-8.8s %.18s\n", co.nr(), co->name, marks(co).c_str(), int2str(co->points_tot),
-               area_shown(cn, co).c_str());
+        cn.log(font, "%4d: %-10.10s%s %-8.8s %.18s\n", co.nr(), co->name, marks(co).c_str(),
+               int2str(co->points_tot).c_str(), area_shown(cn, co).c_str());
     }
     /* list player's GC and thralls, if any */
     for (n = 1; n < MAXCHARS; n++) {
@@ -290,8 +275,8 @@ void god_implist(Character cn)
         }
         players++;
 
-        cn.log(1, "%4d: %-10.10s%s %-8.8s %.18s\n", co.nr(), co->name, marks(co).c_str(), int2str(co->points_tot),
-               area_shown(cn, co).c_str());
+        cn.log(1, "%4d: %-10.10s%s %-8.8s %.18s\n", co.nr(), co->name, marks(co).c_str(),
+               int2str(co->points_tot).c_str(), area_shown(cn, co).c_str());
     }
     cn.log(3, "-----------------------------------------------\n");
     cn.log(1, "%3d imp%s.\n", players, (players > 1) ? "s" : "");
@@ -319,7 +304,7 @@ void user_who(Character cn)
                marks(Character(n)).c_str(), area_shown(cn, Character(n)).c_str());
     }
     if ((gc = cn->player.companion) && Character(gc).sane()) {
-        cn.log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, Character(gc)->name, int2str(Character(gc)->points_tot),
+        cn.log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, Character(gc)->name, int2str(Character(gc)->points_tot).c_str(),
                area_names(Character(gc)).c_str());
     }
     cn.log(1, "-----------------------------------------------\n");

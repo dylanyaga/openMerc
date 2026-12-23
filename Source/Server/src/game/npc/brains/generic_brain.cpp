@@ -219,78 +219,34 @@ int GenericBrain::seeattack(Npc npc, Character attacker, Character victim)
         return 1;
     }
 
-    if (npc->npc.protect_template) // protect char (by temp)
-    {
-        if (victim->temp == npc->npc.protect_template) {
-            ret = npc.make_enemy(attacker, 1);
-            if (ret) {
-                npc.say_text(SAY_ENEMY, attacker->name);
-                chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
-            }
-            if (!npc->npc_state.friend_hurt) {
-                npc->npc_state.friend_hurt = victim.nr();
-            }
+    /* one of the two is under its protection: the other becomes its enemy */
+    const auto protects = [&](Character guarded, const char *why) {
+        const bool attacked = guarded == victim;
+        const Character enemy = attacked ? attacker : victim;
+
+        if (npc.make_enemy(enemy, 1)) {
+            npc.say_text(SAY_ENEMY, enemy->name);
+            chlog(npc.nr(), "Added %s to kill list for %s %s (%s)", enemy->name,
+                  attacked ? "attacking" : "being attacked by", guarded->name, why);
         }
-        if (attacker->temp == npc->npc.protect_template) {
-            ret = npc.make_enemy(victim, 1);
-            if (ret) {
-                npc.say_text(SAY_ENEMY, victim->name);
-                chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
-                      attacker->name);
-            }
-            if (!npc->npc_state.friend_hurt) {
-                npc->npc_state.friend_hurt = attacker.nr();
-            }
+        if (!npc->npc_state.friend_hurt) {
+            npc->npc_state.friend_hurt = guarded.nr();
+        }
+    };
+
+    for (Character c : {victim, attacker}) {
+        if (npc->npc.protect_template && c->temp == npc->npc.protect_template) {
+            protects(c, "protect char");
         }
     }
-
-    if (npc->npc_state.master) // protect char (by nr)
-    {
-        if (victim.nr() == npc->npc_state.master) {
-            ret = npc.make_enemy(attacker, 1);
-            if (ret) {
-                npc.say_text(SAY_ENEMY, attacker->name);
-                chlog(npc.nr(), "Added %s to kill list for attacking %s (protect char)", attacker->name, victim->name);
-            }
-            if (!npc->npc_state.friend_hurt) {
-                npc->npc_state.friend_hurt = victim.nr();
-            }
-        }
-        if (attacker.nr() == npc->npc_state.master) {
-            ret = npc.make_enemy(victim, 1);
-            if (ret) {
-                npc.say_text(SAY_ENEMY, victim->name);
-                chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect char)", victim->name,
-                      attacker->name);
-            }
-            if (!npc->npc_state.friend_hurt) {
-                npc->npc_state.friend_hurt = attacker.nr();
-            }
+    for (Character c : {victim, attacker}) {
+        if (npc->npc_state.master && c.nr() == npc->npc_state.master) {
+            protects(c, "protect char");
         }
     }
-
-    if (npc->npc.help_group) // protect by group
-    {
-        if (npc->npc.help_group == victim->any.group) {
-            ret = npc.make_enemy(attacker, 1);
-            if (ret) {
-                npc.say_text(SAY_ENEMY, attacker->name);
-                chlog(npc.nr(), "Added %s to kill list for attacking %s (protect group)", attacker->name, victim->name);
-            }
-            if (!npc->npc_state.friend_hurt) {
-                npc->npc_state.friend_hurt = victim.nr();
-            }
-        }
-        if (npc->npc.help_group == attacker->any.group) {
-            ret = npc.make_enemy(victim, 1);
-            if (ret) {
-                npc.say_text(SAY_ENEMY, victim->name);
-                chlog(npc.nr(), "Added %s to kill list for being attacked by %s (protect group)", victim->name,
-                      attacker->name);
-            }
-            if (!npc->npc_state.friend_hurt) {
-                npc->npc_state.friend_hurt = attacker.nr();
-            }
+    for (Character c : {victim, attacker}) {
+        if (npc->npc.help_group && c->any.group == npc->npc.help_group) {
+            protects(c, "protect group");
         }
     }
 
@@ -685,7 +641,7 @@ int GenericBrain::quaff_potion(Npc npc, int itemp, int stemp)
             break; // find potion
         }
     }
-    if (n == 40) {
+    if (n == MAXINV) {
         return 0; // no potion :(
     }
     game().map.area_log(npc, Character(), npc->x, npc->y, 1, "The %s uses a %s.\n", npc->name, Item(in)->name);
@@ -1154,18 +1110,25 @@ int GenericBrain::item_value(int in)
     return score;
 }
 
+/* what it still holds goes into the backpack, or away when that is full */
+static void empty_hand(Npc npc)
+{
+    if (npc.hand().empty()) {
+        return;
+    }
+    chlog(npc.nr(), "have %s in citem", npc.hand().item()->name);
+    if (npc.store_held() == -1) {
+        npc.hand().item()->used = USE_EMPTY;
+        npc.hand().clear();
+    }
+}
+
 int GenericBrain::want_item(Npc npc, int in)
 {
     if (npc->item[38]) {
         return 0; // hack: dont take more stuff if inventory is almost full
     }
-    if (!npc.hand().empty()) {
-        chlog(npc.nr(), "have %s in citem", Item(in)->name);
-        if (npc.store_held() == -1) {
-            npc.hand().item()->used = USE_EMPTY;
-            npc.hand().clear();
-        }
-    }
+    empty_hand(npc);
 
     if (Item(in)->temp == IT_GREENLINGESSENCE || Item(in)->temp == IT_RATLINGESSENCE) {
         npc.hand().hold(Item(in));
@@ -1195,13 +1158,7 @@ int GenericBrain::equip_item(Npc npc, int in)
 {
     int n;
 
-    if (!npc.hand().empty()) {
-        chlog(npc.nr(), "have %s in citem", Item(in)->name);
-        if (npc.store_held() == -1) {
-            npc.hand().item()->used = USE_EMPTY;
-            npc.hand().clear();
-        }
-    }
+    empty_hand(npc);
 
     for (n = 0; n < MAXWORN; n++) {
         if (!npc->worn[n] || item_value(in) > item_value(npc->worn[n])) {

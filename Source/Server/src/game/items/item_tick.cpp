@@ -301,7 +301,7 @@ struct Nest {
 
 void Nest::tick(int in) const
 {
-    int n, cn;
+    int n;
 
     if (Item(in)->active) {
         return;
@@ -317,24 +317,14 @@ void Nest::tick(int in) const
     const int wanted = (int)NestData(Item(in)).guards();
 
     for (n = 1; n <= (wanted ? min(wanted, 3) : 3); n++) {
-        if ((cn = Item(in)->data[n]) == 0 || Character(cn)->npc_state.spawned_by != in ||
-            Character(cn)->used == USE_EMPTY || Character(cn).is_body()) {
+        if (guard_missing(Item(in), n)) {
             report_lost_guards(in);
-            cn = Npc::spawn(creature(Item(in)), 0).nr();
-            if (!cn) {
+            const Character guard = Npc::spawn(creature(Item(in)), 0);
+            if (!guard) {
                 continue;
             }
-            Character(cn)->flags &= ~CF_RESPAWN;
-            Character(cn)->npc_state.spawned_by = in;
-            Character(cn)->npc.rest_pos = XY2M(Item(in)->x, Item(in)->y);
-            Character(cn)->npc.random_walk = minutes(2);
-            Character(cn)->npc.random_walk_distance = 8;
-            Character(cn)->dir = 1;
-            if (!Character(cn).place_near(Item(in)->x, Item(in)->y)) {
-                Character(cn).destroy_items();
-                Character(cn)->used = USE_EMPTY;
-            } else {
-                Item(in)->data[n] = cn;
+            if (post_guard(guard, Item(in))) {
+                Item(in)->data[n] = (unsigned)guard.nr();
             }
             break;
         }

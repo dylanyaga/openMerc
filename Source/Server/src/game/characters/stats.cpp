@@ -17,6 +17,7 @@
  * raised with experience points or lowered on death (raise_*, lower_*;
  * the costs are Common/raise_cost.h). Declared in core/entity/character.h.
  */
+#include <algorithm>
 #include <limits.h>
 #include <stdio.h>
 
@@ -31,6 +32,13 @@
 #include "game/effects/effect_kind.h"
 #include "game/skills/skill_driver.h"
 #include "game/characters/stat.h"
+
+void Character::cap_pools() const
+{
+    rec().a_hp = std::min<int>(rec().a_hp, to_milli(rec().hp[ST_TOTAL]));
+    rec().a_end = std::min<int>(rec().a_end, to_milli(rec().end[ST_TOTAL]));
+    rec().a_mana = std::min<int>(rec().a_mana, to_milli(rec().mana[ST_TOTAL]));
+}
 
 void Character::settle_magic() const
 {
@@ -326,15 +334,7 @@ void Character::recompute() const
     set_skill_and_fight_totals(c, s);
     set_speed(c);
 
-    if (c->a_hp > to_milli(c->hp[ST_TOTAL])) {
-        c->a_hp = to_milli(c->hp[ST_TOTAL]);
-    }
-    if (c->a_end > to_milli(c->end[ST_TOTAL])) {
-        c->a_end = to_milli(c->end[ST_TOTAL]);
-    }
-    if (c->a_mana > to_milli(c->mana[ST_TOTAL])) {
-        c->a_mana = to_milli(c->mana[ST_TOTAL]);
-    }
+    c.cap_pools();
 
     if (oldlight != c->light && c->used == USE_ACTIVE && c->x > 0 && c->x < MAPX && c->y > 0 && c->y < MAPY &&
         Tile::at(c->x, c->y).character() == c) {

@@ -55,7 +55,7 @@ static int create_item_use(Character c, Item it)
         c.log(0, "You feel yourself form a magical connection with the %s.\n", made->reference);
         PersonalData(made).set_owner(c.nr());
 
-        sprintf(buf, "%s Engraved in it are the letters \"%s\".", made->description, c->name);
+        snprintf(buf, sizeof(buf), "%s Engraved in it are the letters \"%s\".", made->description, c->name);
         if (strlen(buf) < 200) {
             copy_text(made->description, buf);
         }

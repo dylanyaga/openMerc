@@ -79,6 +79,36 @@ Item Shop::item_at(Character cn, int nr) const
     return nr == SLOT_HAND ? co.hand().item() : Item();
 }
 
+/* cn buys the thing from a merchant, or takes it from a body; false: he cannot afford it */
+static bool hand_over(Character co, Character cn, Item thing)
+{
+    const bool bought = co.has(CF_MERCHANT);
+    const int price = bought ? Shop::barter(cn, thing.value(), 1) : 0;
+
+    if (cn->gold < price) {
+        cn.log(0, "You cannot afford that.\n");
+        return false;
+    }
+    co.release(thing);
+    if (!cn.take(thing)) {
+        co.take(thing);
+        cn.log(0, "You cannot %s the %s because your inventory is full.\n", bought ? "buy" : "take", thing->reference);
+        return true;
+    }
+    if (!bought) {
+        chlog(cn.nr(), "Took %s", thing->name);
+        cn.log(1, "You took a %s.\n", thing->reference);
+        return true;
+    }
+    cn->gold -= price;
+    chlog(cn.nr(), "Bought %s", thing->name);
+    cn.log(1, "You bought a %s for %dG %dS.\n", thing->reference, price / 100, price % 100);
+    if (thing->temp > 0 && thing->temp < MAXTITEM) {
+        ItemTemplate(thing->temp)->t_bought++;
+    }
+    return true;
+}
+
 void Shop::trade(Character cn, int nr) const
 {
     Character co = keeper_;
@@ -140,92 +170,23 @@ void Shop::trade(Character cn, int nr) const
             ItemTemplate(tmp)->t_sold++;
         }
     } else {
-        if (nr < SLOT_LOOK) {
-            if (nr < MAXINV) {
-                if ((in = co->item[nr]) != 0) {
-                    if (co.has(CF_MERCHANT)) {
-                        pr = barter(cn, Item(in).value(), 1);
-                        if (cn->gold < pr) {
-                            cn.log(0, "You cannot afford that.\n");
-                            return;
-                        }
-                    } else {
-                        pr = 0;
-                    }
-                    co.release(Item(in));
-                    if (cn.take(Item(in))) {
-                        if (co.has(CF_MERCHANT)) {
-                            cn->gold -= pr;
+        const bool looks = nr >= SLOT_LOOK;
+        const Item thing = item_at(cn, looks ? nr - SLOT_LOOK : nr);
 
-                            chlog(cn.nr(), "Bought %s", Item(in)->name);
-                            cn.log(1, "You bought a %s for %dG %dS.\n", Item(in)->reference, pr / 100, pr % 100);
-
-                            tmp = Item(in)->temp;
-                            if (tmp > 0 && tmp < MAXTITEM) {
-                                ItemTemplate(tmp)->t_bought++;
-                            }
-                        } else {
-                            chlog(cn.nr(), "Took %s", Item(in)->name);
-                            cn.log(1, "You took a %s.\n", Item(in)->reference);
-                        }
-                    } else {
-                        co.take(Item(in));
-                        if (co.has(CF_MERCHANT)) {
-                            cn.log(0, "You cannot buy the %s because your inventory is full.\n", Item(in)->reference);
-                        } else {
-                            cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
-                        }
-                    }
-                }
-            } else if (nr < SLOT_HAND) {
-                if (co.is_body() && (in = co->worn[nr - MAXINV]) != 0) {
-                    co.release(Item(in));
-                    if (cn.take(Item(in))) {
-                        chlog(cn.nr(), "Took %s", Item(in)->name);
-                        cn.log(1, "You took a %s.\n", Item(in)->reference);
-                    } else {
-                        co.take(Item(in));
-                        cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
-                    }
-                }
-            } else if (nr == SLOT_HAND) {
-                if (co.is_body() && (in = co.hand().item().nr()) != 0) {
-                    co.release(Item(in));
-                    if (cn.take(Item(in))) {
-                        chlog(cn.nr(), "Took %s", Item(in)->name);
-                        cn.log(1, "You took a %s.\n", Item(in)->reference);
-                    } else {
-                        co.take(Item(in));
-                        cn.log(0, "You cannot take the %s because your inventory is full.\n", Item(in)->reference);
-                    }
-                }
-            } else {
-                if (co.is_body() && co->gold) {
-                    cn->gold += co->gold;
-                    chlog(cn.nr(), "Took %dG %dS", co->gold / 100, co->gold % 100);
-                    cn.log(1, "You took %dG %dS.\n", co->gold / 100, co->gold % 100);
-                    co->gold = 0;
-                }
+        if (looks) {
+            if (thing) {
+                cn.log(1, "%s:\n", thing->name);
+                cn.log(1, "%s\n", thing->description);
             }
-        } else {
-            nr -= SLOT_LOOK;
-
-            if (nr < MAXINV) {
-                if ((in = co->item[nr]) != 0) {
-                    cn.log(1, "%s:\n", Item(in)->name);
-                    cn.log(1, "%s\n", Item(in)->description);
-                }
-            } else if (nr < SLOT_HAND) {
-                if (co.is_body() && (in = co->worn[nr - MAXINV]) != 0) {
-                    cn.log(1, "%s:\n", Item(in)->name);
-                    cn.log(1, "%s\n", Item(in)->description);
-                }
-            } else {
-                if (co.is_body() && (in = co.hand().item().nr()) != 0) {
-                    cn.log(1, "%s:\n", Item(in)->name);
-                    cn.log(1, "%s\n", Item(in)->description);
-                }
+        } else if (thing) {
+            if (!hand_over(co, cn, thing)) {
+                return;
             }
+        } else if (nr == SLOT_GOLD && co.is_body() && co->gold) {
+            cn->gold += co->gold;
+            chlog(cn.nr(), "Took %dG %dS", co->gold / 100, co->gold % 100);
+            cn.log(1, "You took %dG %dS.\n", co->gold / 100, co->gold % 100);
+            co->gold = 0;
         }
     }
     if (Npc merchant = co.as_npc(); merchant && co.has(CF_MERCHANT)) { /* only NPC templates are merchants */

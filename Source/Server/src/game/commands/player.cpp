@@ -413,9 +413,9 @@ void do_tell(Character cn, char *con, char *text)
     }
 
     if (cn.is_invisible() && cn.invis_level() > Character(co).invis_level()) {
-        sprintf(buf, "Somebody tells you: \"%.200s\"\n", text);
+        snprintf(buf, sizeof(buf), "Somebody tells you: \"%.200s\"\n", text);
     } else {
-        sprintf(buf, "%s tells you: \"%.200s\"\n", cn->name, text);
+        snprintf(buf, sizeof(buf), "%s tells you: \"%.200s\"\n", cn->name, text);
     }
     Character(co).log(3, "%s", buf);
 

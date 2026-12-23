@@ -126,7 +126,7 @@ static void campfire_step_off(Character c, Item it)
             break;
         }
     }
-    if (n == 20) {
+    if (n == MAXSPELL) {
         return;
     }
 
@@ -215,13 +215,13 @@ static int lab13_gate1_step(Character c, Item it)
         flag = 1;
     }
 
-    for (n = 0; n < 40 && !flag; n++) {
+    for (n = 0; n < MAXINV && !flag; n++) {
         if (c->item[n]) {
             flag = 1;
         }
     }
 
-    for (n = 0; n < 20 && !flag; n++) {
+    for (n = 0; n < MAXWORN && !flag; n++) {
         if (c->worn[n]) {
             flag = 1;
         }

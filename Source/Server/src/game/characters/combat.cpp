@@ -924,7 +924,8 @@ void Character::check_new_level() const
         // Have him yell it out
         if (n < MAXCHARS) {
             char message[100];
-            sprintf(message, "Hear ye, hear ye! %s has attained the rank of %s!", cn->name, rank_name[rank]);
+            snprintf(message, sizeof(message), "Hear ye, hear ye! %s has attained the rank of %s!", cn->name,
+                     rank_name[rank]);
             Character(n).shout(message);
         }
 

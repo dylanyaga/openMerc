@@ -18,6 +18,8 @@
 #ifndef OPENMERC_GOD_H
 #define OPENMERC_GOD_H
 
+#include <string>
+
 class Character;
 class Item;
 
@@ -83,7 +85,8 @@ void god_grolm_info(Character cn);
 void god_grolm_start(Character cn);
 void god_racechange(Character co, int temp);
 void god_minor_racechange(Character cn, int t);
-char *int2str(int val);
+/* a number short enough for a list: 98999, 99K, 99M */
+std::string int2str(int val);
 void god_force(Character cn, char *whom, char *text);
 void do_enemy(Character cn, char *npc, char *victim);
 void god_exit_usurp(Character cn);

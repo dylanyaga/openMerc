@@ -18,9 +18,6 @@
  */
 #include "testutil.h"
 
-#include <stdio.h>
-#include <string.h>
-
 #include <string>
 
 #include "core/server.h"
@@ -30,7 +27,7 @@
 #include "game/characters/character_rules.h"
 #include "game/skills/skill_driver.h"
 
-#include "characterize.h"
+#include "fixture.h"
 
 namespace {
 
@@ -43,45 +40,37 @@ enum Sort {
 };
 const char *const sort_names[] = {"player", "usurped", "usurped companion", "companion", "npc"};
 
+/* one NPC who becomes each sort in turn, its master (a player) and a god whose body a usurped one gives the connection
+   back to */
 struct Cast {
-    int cn;     /* the record that becomes each sort */
-    int master; /* a player */
-    int god;    /* whose body a usurped NPC gives the connection back to */
+    BlankWorld w;
+    Character c = make_npc({.name = "Bob"});
+    Character master = make_player({.name = "Ann", .x = ARENA_X + 2});
+    Character god = make_npc({.name = "Zeus", .x = ARENA_X + 4});
     struct character plain;
 
     Cast()
     {
-        const std::vector<int> npcs = chars_where(is_npc, 3);
-        cn = npcs.at(0);
-        god = npcs.at(1);
-        master = 1352;
-        stand(master, 400, 400);
-        stand(cn, 400, 400);
-        plain = world.chars[cn];
-        plain.flags &= ~(unsigned long long)(CF_PLAYER | CF_USURP | CF_LABKEEPER | CF_STONED | CF_UNDEAD);
-        plain.temp = 1;
-        plain.npc_state.master = master;
-        plain.npc.die_at = 0;
-        plain.luck = -1000;
-        plain.alignment = 10000;
-        plain.used = USE_ACTIVE;
+        c->npc_state.master = master.nr();
+        c->luck = -1000;
+        c->alignment = 10000;
+        plain = c.rec();
     }
-    Character become(Sort s) const
+    void become(Sort s)
     {
-        struct character &c = world.chars[cn];
-        const int player = c.connection;
-        c = plain;
-        c.connection = player;
+        const int player = c->connection;
+
+        c.rec() = plain;
+        c->connection = player;
         if (s == PLAYER) {
-            c.flags |= CF_PLAYER;
+            c->flags |= CF_PLAYER;
         }
         if (s == USURPED || s == USURPED_COMPANION) {
-            c.flags |= CF_USURP;
+            c->flags |= CF_USURP;
         }
         if (s == USURPED_COMPANION || s == COMPANION) {
-            c.temp = CT_COMPANION;
+            c->temp = CT_COMPANION;
         }
-        return Character(cn);
     }
 };
 
@@ -89,9 +78,6 @@ struct Cast {
 
 TEST_CASE("character rules: fights, experience and looks, for each sort of character")
 {
-    OpenWorld w;
-    game().item_pool.init();
-    ensure_see_map();
     Cast cast;
 
     struct Row {
@@ -108,7 +94,8 @@ TEST_CASE("character rules: fights, experience and looks, for each sort of chara
     };
     for (Sort s : {PLAYER, USURPED, USURPED_COMPANION, COMPANION, NPC}) {
         INFO(sort_names[s]);
-        Character c = cast.become(s), master(cast.master);
+        cast.become(s);
+        const Character c = cast.c, master = cast.master;
         const CharacterRules &r = c.rules();
         const Row got = {r.fight.pvp,
                          r.fight.weapon_wears,
@@ -138,13 +125,11 @@ TEST_CASE("character rules: fights, experience and looks, for each sort of chara
 
 TEST_CASE("character rules: regeneration, a spell running out, speech and death, for each sort of character")
 {
-    OpenWorld w;
-    game().item_pool.init();
-    ensure_see_map();
     Cast cast;
     Listener own(MAXPLAYER - 1), masters(MAXPLAYER - 2);
-    own.attach(cast.cn);
-    masters.attach(cast.master);
+    own.attach(cast.c.nr());
+    masters.attach(cast.master.nr());
+    define_item_template(IT_BLANK, {.name = "Bless", .flags = IF_SPELL});
     globals()->fullmoon = 1;
 
     for (Sort s : {PLAYER, USURPED, USURPED_COMPANION, COMPANION, NPC}) {
@@ -152,61 +137,50 @@ TEST_CASE("character rules: regeneration, a spell running out, speech and death,
         const bool played = s == PLAYER || s == USURPED || s == USURPED_COMPANION;
 
         /* the full moon speeds only a player's healing */
-        Character c = cast.become(s);
-        c->status = 0;
-        c->stunned = 0;
+        cast.become(s);
+        const Character c = cast.c;
         c->hp[ST_TOTAL] = 100;
         c->a_hp = 5000;
-        c->skill[SK_REGEN][ST_BARE] = 0;
-        c->worn[WN_NECK] = 0;
-        for (int n = 0; n < MAXSPELL; n++) {
-            c->spell[n] = 0;
-        }
         c.regenerate();
-        CHECK((int)c->a_hp == (s == PLAYER ? 5080 : 5040));
+        CHECK(c->a_hp == (s == PLAYER ? 5080 : 5040));
 
         /* only a player drowns */
-        const int m = XY2M(c->x, c->y);
-        world.map[m].flags |= MF_UWATER;
+        Tile(c.pos())->flags |= MF_UWATER;
         c->a_hp = 5000;
         c.regenerate();
-        world.map[m].flags &= ~(unsigned long long)MF_UWATER;
+        Tile(c.pos())->flags &= ~(unsigned long long)MF_UWATER;
         CHECK((c->a_hp < 5000) == (s == PLAYER));
 
         /* a spell with 30 seconds left: told to whoever plays, or by a companion to its master */
-        struct item &bless = world.items[STATS_ITEM1];
-        memset(&bless, 0, sizeof(bless));
-        bless.used = USE_ACTIVE;
-        bless.temp = SK_BLESS;
-        strcpy(bless.name, "Bless");
-        bless.active = seconds(30) + 1;
-        c->spell[0] = STATS_ITEM1;
-        own.text();
-        masters.text();
+        Item bless = Item::create(IT_BLANK);
+        bless->temp = SK_BLESS;
+        bless->active = seconds(30) + 1;
+        c->spell[0] = (unsigned)bless.nr();
+        told(own);
+        told(masters);
         capture_stderr([&] { c.regenerate(); });
-        CHECK((own.text().find("is about to run out") != std::string::npos) == played);
-        CHECK((masters.text().find("is running out") != std::string::npos) == (s == COMPANION));
+        CHECK((has(all_told(own), "is about to run out")) == played);
+        CHECK((has(all_told(masters), "is running out")) == (s == COMPANION));
         c->spell[0] = 0;
 
         /* speech: logged for whoever plays */
         char line[] = "hello there";
         c->player.say_count = 0;
         const std::string said = logged([&] { c.say(line); });
-        CHECK((said.find("Says") != std::string::npos) == played);
+        CHECK((has(said, "Says")) == played);
 
         /* death: a usurped NPC hands the connection back to the god's own body */
-        c->any.usurped_by = s == USURPED || s == USURPED_COMPANION ? cast.god : 0;
-        world.chars[cast.god].connection = 0;
-        world.chars[cast.god].used = USE_ACTIVE;
+        c->any.usurped_by = s == USURPED || s == USURPED_COMPANION ? cast.god.nr() : 0;
+        cast.god->connection = 0;
+        cast.god->used = USE_ACTIVE;
         const int nr = c->connection;
         capture_stderr([&] { c.die(Character()); });
-        CHECK((int)world.chars[cast.god].connection == (s == USURPED || s == USURPED_COMPANION ? nr : 0));
+        CHECK(cast.god->connection == (s == USURPED || s == USURPED_COMPANION ? nr : 0));
         if (s == PLAYER) {
             CHECK(c.is_player()); /* alive again, at the temple */
         } else {
             CHECK(c.is_body());
         }
-        stand(cast.cn, 400, 400);
-        own.attach(cast.cn);
+        own.attach(c.nr());
     }
 }

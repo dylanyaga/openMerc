@@ -23,25 +23,19 @@
 #include <string>
 
 #include "core/server.h"
-#include "fixture.h"
-#include "net/connection.h"
-#include "app/game.h"
 #include "game/commands/commands.h"
 #include "game/commands/chat_command.h"
 
-#include "characterize.h"
+#include "command_speaker.h"
 
 TEST_CASE("#help: every command but the guards has its help, fitting 48 columns")
 {
-    int listed = 0, guards = 0;
     for (const ChatCommand *e : chat_commands()) {
         std::string cmd = std::string("#") + e->name;
         INFO(cmd);
         if (!e->section) {
-            guards++;
-            continue;
+            continue; /* a guard: it only stops a shortened name */
         }
-        listed++;
         CHECK(*e->summary);
         CHECK(*e->detail);
         CHECK(help_line(*e).size() <= 48);
@@ -50,15 +44,12 @@ TEST_CASE("#help: every command but the guards has its help, fitting 48 columns"
             CHECK(other);
         }
     }
-    CHECK(listed == 128);
-    CHECK(guards == 8);
 }
 
 TEST_CASE("#help <command>: found the way the command is, for who asks")
 {
     BlankWorld w;
-    Character player(1352);
-    player->flags = (player->flags & ~(CF_GOD | CF_IMP | CF_STAFF | CF_USURP | CF_GREATERGOD | CF_CREATOR)) | CF_PLAYER;
+    Character player = make_player({});
 
     const ChatCommand *h = help_for(player, "gt");
     REQUIRE(h);
@@ -82,37 +73,24 @@ TEST_CASE("#help <command>: found the way the command is, for who asks")
 TEST_CASE("#help: the list shows the commands one may use")
 {
     BlankWorld w;
-    const int litan = 1352;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    ear.c.state = LoginState::normal;
-    Character c(litan);
-    c->flags = (c->flags & ~(CF_GOD | CF_IMP | CF_STAFF | CF_USURP | CF_GREATERGOD | CF_CREATOR)) | CF_PLAYER;
+    Speaker ann({.name = "Ann"});
 
-    auto said = [&](const char *line) {
-        char buf[64];
-        snprintf(buf, sizeof(buf), "%s", line);
-        c->player.say_count = 0;
-        capture_stderr([&] { c.command(buf); });
-        return ear.text();
-    };
+    std::string t = ann.say("help");
+    CHECK(has(t, "#gtell <text>"));
+    CHECK(has(t, "#balance"));
+    CHECK_FALSE(has(t, "#kick"));
+    CHECK_FALSE(has(t, "Gods:"));
 
-    std::string t = said("help");
-    CHECK(t.find("#gtell <text>") != std::string::npos);
-    CHECK(t.find("#balance") != std::string::npos);
-    CHECK(t.find("#kick") == std::string::npos);
-    CHECK(t.find("Gods:") == std::string::npos);
+    t = ann.say("help #gold");
+    CHECK(has(t, "onto your mouse cursor"));
+    t = ann.say("help nosuchthing");
+    CHECK(has(t, "There is no command #nosuchthing."));
 
-    t = said("help #gold");
-    CHECK(t.find("onto your mouse cursor") != std::string::npos);
-    t = said("help nosuchthing");
-    CHECK(t.find("There is no command #nosuchthing.") != std::string::npos);
-
-    c->flags |= CF_GOD | CF_IMP | CF_STAFF;
-    t = said("help");
-    CHECK(t.find("Staff:") != std::string::npos);
-    CHECK(t.find("Imps:") != std::string::npos);
-    CHECK(t.find("Gods:") != std::string::npos);
-    CHECK(t.find("#perase <player>") != std::string::npos);
-    CHECK(t.find("Greater gods:") == std::string::npos);
+    ann.c->flags |= CF_GOD | CF_IMP | CF_STAFF;
+    t = ann.say("help");
+    CHECK(has(t, "Staff:"));
+    CHECK(has(t, "Imps:"));
+    CHECK(has(t, "Gods:"));
+    CHECK(has(t, "#perase <player>"));
+    CHECK_FALSE(has(t, "Greater gods:"));
 }

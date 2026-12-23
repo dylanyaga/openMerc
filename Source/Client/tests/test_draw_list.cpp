@@ -787,7 +787,7 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
         const bool white = (it.effect & (1 << 10)) != 0;
 
         if (white) {
-            CHECK(((it.effect >> 20) & 255) > 200); /* deep: the zone has 100%, only its tent thins it */
+            CHECK(((it.effect >> FX_SNOW_DEPTH_AT) & 255) > 200); /* deep: the zone has 100%, only its tent thins it */
         }
         snowy += white;
         bare += !white;
@@ -911,7 +911,7 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do no
     auto group_of = [&](const DrawList &list, int sprite) {
         for (const DrawItem &it : list.items) {
             if (it.kind == DrawItem::Sprite && it.nr == sprite) {
-                return (unsigned)it.effect >> SWAY_SHIFT & 3u;
+                return (unsigned)it.effect >> FX_SWAY_AT & FX_SWAY_MASK;
             }
         }
         return 99u;

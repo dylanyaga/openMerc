@@ -12,9 +12,11 @@
  **************************************************************************/
 
 /* Plants that sway in the wind. The map's object sprite numbers that move, by how they move; every other
-   sprite stays still. The group and a per-tile phase travel in the sprite's effect word (bits 12..13, and the tile's place in the travelling wave in bits 14..15 and 28..31); sprite.frag moves clumps of the
-   picture by whole pixels. */
+   sprite stays still. The group and the tile's place in a travelling wave go in the sprite's effect word
+   (gfx/fx_bits.h); sprite.frag moves clumps of the picture by whole pixels. */
 #pragma once
+
+#include "gfx/fx_bits.h"
 
 enum SwayGroup {
     SWAY_NONE = 0,
@@ -22,10 +24,6 @@ enum SwayGroup {
     SWAY_BUSH = 2, /* no sprite is listed yet: shorter crowns without a trunk */
     SWAY_PLANT = 3
 };
-
-constexpr unsigned SWAY_SHIFT = 12; /* the group, 2 bits */
-constexpr unsigned SWAY_PHASE_SHIFT =
-        28; /* the low 4 bits of the tile's place (x * 4 + y) & 63; the high 2 are at bit 14 */
 
 constexpr int sway_group(int sprite)
 {
@@ -81,6 +79,5 @@ constexpr unsigned sway_bits(int sprite, int world_x, int world_y)
     if (!group) {
         return 0;
     }
-    return ((unsigned)group << SWAY_SHIFT) | (((unsigned)(world_x * 4 + world_y) & 15u) << SWAY_PHASE_SHIFT) |
-           ((((unsigned)(world_x * 4 + world_y) >> 4) & 3u) << 14);
+    return ((unsigned)group << FX_SWAY_AT) | (((unsigned)(world_x * 4 + world_y) & FX_WAVE_MASK) << FX_WAVE_AT);
 }

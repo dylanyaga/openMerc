@@ -153,10 +153,10 @@ void SpellPictures::blob(float x, float y, float w, float h, color_t colour, flo
         return;
     }
     q_.blend = Blend::Add;
-    q_.fx = FX_GLOW;
+    q_.fx = SPELL_GLOW;
     q_.quad(white_, x - w / 2, y - h / 2, w, h, 0, 0, 1, 1, colour, (int)(std::min(alpha, 1.0f) * 255.0f));
     q_.blend = Blend::Normal;
-    q_.fx = 0;
+    q_.fx = SPELL_PLAIN;
 }
 
 /* a level ring round x, y: the half of it that this pass draws */
@@ -188,10 +188,10 @@ void SpellPictures::circle(float cy, float alpha, const Colours &c)
     const float rx = 18.0f, ry = 9.0f, inner = 0.64f;
     const int a = (int)(alpha * 255.0f);
     q_.blend = Blend::Add; /* a faint light inside the circle */
-    q_.fx = FX_GLOW;
+    q_.fx = SPELL_GLOW;
     q_.quad(white_, cx - rx - 4.0f, cy - ry - 3.0f, 2 * rx + 8, 2 * ry + 6, 0, 0, 1, 1, core, a / 5);
     q_.blend = Blend::Normal;
-    q_.fx = 0;
+    q_.fx = SPELL_PLAIN;
     for (int pass = 0; pass < 2; pass++) { /* the dark under-lines first, then the bright ones */
         const float wd = pass ? 1.0f : 2.2f;
         const color_t col = pass ? core : edge;
@@ -235,7 +235,7 @@ void SpellPictures::glow_round(float alpha, const Colours &c)
     }
     const int al = (int)(alpha * (front_ ? 0.12f : 0.4f) * 255.0f);
 
-    q_.fx = FX_GLOW;
+    q_.fx = SPELL_GLOW;
     if (c.shade) {
         q_.blend = Blend::Subtract;
         q_.quad(white_, cx - 22.0f, top - 8.0f, 44, 76, 0, 0, 1, 1, c.shade, al);
@@ -243,7 +243,7 @@ void SpellPictures::glow_round(float alpha, const Colours &c)
     q_.blend = Blend::Add;
     q_.quad(white_, cx - 22.0f, top - 8.0f, 44, 76, 0, 0, 1, 1, c.glow, al);
     q_.blend = Blend::Normal;
-    q_.fx = 0;
+    q_.fx = SPELL_PLAIN;
 }
 
 /* each spark has its own spot on the floor, starting time, speed and length */
@@ -282,10 +282,10 @@ void SpellPictures::sparks(bool fall, const Colours &c)
             q_.quad(white_, x, part, 1, len, 0, 0, 1, 1, c.tail, (int)(al * fade * 0.85f));
         }
         q_.blend = Blend::Add;
-        q_.fx = FX_GLOW;
+        q_.fx = SPELL_GLOW;
         q_.quad(white_, x - 3.0f, y - 3.0f, 7, 8, 0, 0, 1, 1, c.light, (int)(al * 0.55f));
         q_.blend = Blend::Normal;
-        q_.fx = 0;
+        q_.fx = SPELL_PLAIN;
         q_.quad(white_, x, y, 1, 2, 0, 0, 1, 1, c.head, (int)al); /* the bright head */
     }
 }
@@ -300,7 +300,7 @@ void SpellPictures::outline(const Body &body, ui_point foot, float alpha, color_
     const float x = (float)(foot.x - body.w / 32 * 16), y = (float)(foot.y - body.h / 32 * 32);
 
     q_.blend = Blend::Normal;
-    q_.fx = FX_SHAPE;
+    q_.fx = SPELL_SHAPE;
     for (int far = 3; far >= 1; far--) {
         const int steps = far == 1 ? 8 : 16;
         const int a = (int)(alpha * (far == 1 ? 150.0f : far == 2 ? 50.0f : 22.0f));
@@ -312,10 +312,18 @@ void SpellPictures::outline(const Body &body, ui_point foot, float alpha, color_
                     0, 1, 1, far == 1 ? inner : outer, a);
         }
     }
-    q_.fx = 0;
+    q_.fx = SPELL_PLAIN;
 }
 
 void SpellPictures::draw(int kind, int age16, bool front, ui_point foot, const Body &body)
+{
+    q_.program = Program::Spells;
+    q_.fx = SPELL_PLAIN;
+    draw_parts(kind, age16, front, foot, body);
+    q_.program = Program::Sprites;
+}
+
+void SpellPictures::draw_parts(int kind, int age16, bool front, ui_point foot, const Body &body)
 {
     const bool casting = (kind & SPELL_VISUAL_CASTER) != 0; /* a good spell's caster: the circle and sparks only */
 
@@ -457,7 +465,7 @@ void SpellPictures::fireball(bool sickly)
     const float scorch = ramp(0.0f, 0.08f, t) * (1.0f - ramp(0.2f, 1.4f, t));
 
     if (scorch > 0.0f) {
-        q_.fx = FX_GLOW;
+        q_.fx = SPELL_GLOW;
         q_.blend = Blend::Subtract;
         q_.quad(white_, cx - 14.0f, top + 48.0f, 28, 13, 0, 0, 1, 1, 0x305060, (int)(scorch * 200.0f));
         q_.blend = Blend::Add;
@@ -466,10 +474,10 @@ void SpellPictures::fireball(bool sickly)
     }
     q_.blend = Blend::Normal; /* the ball is drawn over the ground, not added to it: it stays fire on a pale floor */
     if (p < 1.0f) {
-        q_.fx = FX_FIREBALL | ((unsigned int)(p * 63.0f) << 20);
+        q_.fx = SPELL_FIREBALL | ((unsigned int)(p * (float)SPELL_PROGRESS_STEPS) << SPELL_PROGRESS_AT);
         q_.quad(white_, cx - 20.0f, middle - 20.0f, 40, 40, 0, 0, 1, 1, sickly ? 0x00FF00 : 0xFFFFFF, 255);
     }
-    q_.fx = 0;
+    q_.fx = SPELL_PLAIN;
     for (unsigned i = 0; i < 10; i++) { /* sparks thrown outward that fall back */
         const float ang = TAU * noise(i, 1u), speed = 22.0f + 26.0f * noise(i, 2u);
         const float life = 0.45f + 0.35f * noise(i, 3u);

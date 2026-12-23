@@ -25,6 +25,8 @@ if [ -z "$icd" ]; then
 	exit 0
 fi
 export VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy
+# a wrong call of the GPU ends the run instead of asking somebody what to do
+export OPENMERC_GPU_DEBUG=1 SDL_ASSERT=abort
 
 "$tests" --minimal </dev/null || { echo "check-picture: FAILED: $tests" >&2; exit 1; }
 

@@ -31,8 +31,11 @@ void QuadBatch::triangles(SDL_GPUTexture *tex, std::span<const Vertex> corners)
     if (vertices_.size() + corners.size() > MOST) {
         return;
     }
-    if (cut_ || batches_.empty() || batches_.back().texture != tex || batches_.back().blend != blend) {
-        batches_.push_back({tex, (int)vertices_.size(), 0, blend});
+    const Batch *last = batches_.empty() ? nullptr : &batches_.back();
+
+    if (cut_ || !last || last->texture != tex || last->blend != blend || last->program != program ||
+        last->repeat != repeat) {
+        batches_.push_back({tex, (int)vertices_.size(), 0, blend, program, repeat});
         cut_ = false;
     }
     vertices_.insert(vertices_.end(), corners.begin(), corners.end());

@@ -735,6 +735,42 @@ TEST_CASE("picture: a character's shadow is dark and lies at his feet, things ha
     CHECK(std::abs(dark.bright(w.mid.x, w.mid.y - 8) - none.bright(w.mid.x, w.mid.y - 8) / 2) <= 3);
 }
 
+TEST_CASE("screen: F10's brightness goes for the weather and the spells too")
+{
+    World w;
+    static unsigned char none[TILEX * TILEY], much[TILEX * TILEY];
+    auto sum = [&](const std::function<void(Renderer &)> &draw) {
+        double all = 0;
+        platform->now = 1000;
+        const Picture p = shot(draw);
+        for (int y = w.mid.y - 60; y < w.mid.y + 10; y++) {
+            for (int x = w.mid.x - 25; x < w.mid.x + 25; x++) {
+                all += p.bright(x, y);
+            }
+        }
+        return all;
+    };
+    auto fog = [&](Renderer &r) {
+        r.weather(Weather::Fog, {much, none, none}, w.xoff, w.yoff);
+    };
+    auto spell = [&](Renderer &r) {
+        r.spell_visual(SPELL_VISUAL_LIGHT, 200, true, TILEX / 2 * 32, TILEY / 2 * 32, w.xoff, w.yoff, 0);
+    };
+
+    std::fill(std::begin(much), std::end(much), (unsigned char)120);
+    const double dim_fog = sum(fog), dim_spell = sum(spell);
+    for (int n = 0; n < 4; n++) {
+        screen->cycle_gamma();
+    }
+    const double bright_fog = sum(fog), bright_spell = sum(spell);
+    screen->cycle_gamma();
+    REQUIRE(dim_fog > 10000);
+    REQUIRE(dim_spell > 1000);
+    CHECK(bright_fog > dim_fog * 1.15);
+    CHECK(bright_spell > dim_spell * 1.1);
+    CHECK(sum(fog) == dim_fog);
+}
+
 TEST_CASE("minimap: the player's tile in the middle, the others as the world lies, black off the map")
 {
     static color_t map[1024 * 1024];

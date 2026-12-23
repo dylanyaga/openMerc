@@ -12,7 +12,7 @@
  **************************************************************************/
 /*
  * The frame as a list: textured, tinted quads in drawing order, put together
- * into batches of one texture and one way of blending. The GPU renderer uploads
+ * into batches of one texture, one shader and one way of blending. The GPU renderer uploads
  * and draws it; nothing here needs a GPU (a texture is only a name).
  */
 #ifndef OPENMERC_QUAD_BATCH_H
@@ -29,9 +29,17 @@ enum class Blend {
     Normal,   /* over what is there, by its alpha */
     Add,      /* light */
     Subtract, /* shade */
-    Multiply,
-    Repeat /* Normal with the texture repeating past its edges */
+    Multiply
 };
+inline constexpr int BLENDS = 4;
+
+/* the shader a quad is drawn by, which also says what its effect word means (gfx/fx_bits.h) */
+enum class Program {
+    Sprites, /* pictures, with their light and marks */
+    Weather, /* the grid of a weather, spread over the view */
+    Spells   /* soft lights, shapes, fire */
+};
+inline constexpr int PROGRAMS = 3;
 
 class QuadBatch {
   public:
@@ -46,11 +54,15 @@ class QuadBatch {
         SDL_GPUTexture *texture;
         int first, count; /* vertices, three to a triangle */
         Blend blend;
+        Program program;
+        bool repeat;
     };
     static constexpr size_t MOST = 1 << 20; /* vertices: 174,762 quads a frame; what is more is left out */
 
     /* what the quads that follow get */
     Blend blend = Blend::Normal;
+    Program program = Program::Sprites;
+    bool repeat = false; /* the texture repeats past its edges */
     unsigned int fx = 0;
     /* the canvas point (before the zoom) at the foot of what they show: the weather drawn over them asks how much of
        it there is there, not on the ground they hide. NOWHERE = a picture of nothing that stands (the ground, light) */

@@ -53,6 +53,7 @@ class SpellPictures {
     bool front_ = false;
     color_t glow = 0, head = 0;
 
+    void draw_parts(int kind, int age16, bool front, ui_point foot, const Body &body);
     void circle(float y, float alpha, const Colours &c);
     void glow_round(float alpha, const Colours &c);
     void sparks(bool fall, const Colours &c);

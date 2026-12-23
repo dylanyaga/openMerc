@@ -100,25 +100,17 @@ class GpuRenderer final : public Renderer {
     }
 
   private:
-    /* one for each way of blending */
-    struct Pipelines {
-        SDL_GPUGraphicsPipeline *normal = nullptr, *add = nullptr, *subtract = nullptr, *multiply = nullptr;
-        SDL_GPUGraphicsPipeline *of(Blend blend) const;
-    };
-
     void rect(int x, int y, int w, int h, color_t col, int alpha);
     void picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y);
     void picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
     void dump_canvas(void);
     void make_canvas(void);
-    bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi);
-    /* the shaders' uniform block (sprite.frag's Gamma) */
+    bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS]);
+    /* the shaders' uniform block (Frame in shaders/common.glsl, where each is explained) */
     struct ShaderFrame {
-        float gamma, falloff; /* the brightness, and how fast it gets dark with the light levels */
-        float time;           /* seconds */
-        float world[2], zoom[3], ground[2], cloud[2];
-        float slant, lean, force; /* the wind: how rain leans, which way plants are pushed (-1..1), how strong (0..1) */
-        float unused;
+        float world[2], ground[2], cloud[2], zoom_at[2];
+        float zoom, time, gamma, falloff;
+        float slant, lean, force, unused;
     };
     static_assert(sizeof(ShaderFrame) == 16 * sizeof(float));
 
@@ -126,12 +118,11 @@ class GpuRenderer final : public Renderer {
     bool upload_vertices(SDL_GPUCommandBuffer *cmd);
     void draw_canvas(SDL_GPUCommandBuffer *cmd);
     void present(SDL_GPUCommandBuffer *cmd);
-    void draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, const Pipelines &by,
-                      SDL_GPUTexture *what_stands);
+    void draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, bool with_stands, SDL_GPUTexture *what_stands);
 
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;
-    Pipelines pipelines[2]; /* [1]: those that also write where things stand (stands) */
+    SDL_GPUGraphicsPipeline *pipelines[2][PROGRAMS][BLENDS] = {}; /* [1]: those that also write `stands` */
     SDL_GPUSampler *sampler = nullptr;
     SDL_GPUSampler *sampler_repeat = nullptr; /* the same, the texture repeating */
     SDL_GPUTexture *canvas = nullptr, *white = nullptr;

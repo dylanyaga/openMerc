@@ -158,6 +158,16 @@ TEST_CASE("quads: neighbours with the same texture and blending share a batch, i
     q.clear();
     CHECK(q.vertices().empty());
     CHECK(q.batches().empty());
+
+    add(WHITE, Blend::Normal);
+    q.program = Program::Spells; /* another shader, or a texture that repeats: a batch of its own too */
+    add(WHITE, Blend::Normal);
+    q.repeat = true;
+    add(WHITE, Blend::Normal);
+    REQUIRE(q.batches().size() == 3);
+    CHECK(q.batches()[1].program == Program::Spells);
+    CHECK_FALSE(q.batches()[1].repeat);
+    CHECK(q.batches()[2].repeat);
 }
 
 TEST_CASE("quads: they carry where their thing stands, and a cut begins a new batch")

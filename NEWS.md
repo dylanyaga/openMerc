@@ -9,6 +9,7 @@
 * The client rests while its window is minimized. It used to keep a processor busy drawing for nobody.
 * Names stand in the middle over their characters; long ones hung over to the right. At the edge of the screen
   the letters that fit stay, where the whole name used to vanish.
+* F10 (the brightness) goes for the weather and the spells too.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

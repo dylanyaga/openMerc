@@ -226,9 +226,9 @@ void Gatherer::object(int x, int y)
     int tmp = tile_tint(t);
 
     /* snow settles on what stands outdoors and is cold: not under a roof, not on what gives light. The effect word
-       carries a flag (bit 10) and how deep the snow lies (bits 20..27); sprite.frag whitens the sprite's top. */
+       carries how deep it lies; sprite.frag whitens the sprite's top. */
     if (snowy && !(t.flags & (ROOFED | WARM)) && client().world.snow_depth.at(m) >= 10) {
-        tmp |= FX_SNOWY | (client().world.snow_depth.at(m) << 20);
+        tmp |= (int)(FX_SNOWY | ((unsigned)client().world.snow_depth.at(m) << FX_SNOW_DEPTH_AT));
     }
 
     tmp |= (int)sway_bits(t.obj1, t.x, t.y); /* plants move in the wind */

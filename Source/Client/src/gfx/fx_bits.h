@@ -11,42 +11,61 @@
 
  **************************************************************************/
 /*
- * The effect word that goes with every sprite (Renderer::copysprite) and every
- * corner of a quad: bits 0..3 the light level (0 bright .. 15 dark), then these
- * flags. sprite.frag reads the same bits; it is not generated from this file:
- * a change here is a change there.
+ * The effect word on every corner of a quad (QuadBatch::fx): what the shader
+ * that draws it (QuadBatch::program) does besides showing its picture. Read by
+ * C++ and by the shaders (shaders/common.glsl includes it), so there are only
+ * #defines here: a change is followed by shaders/build.sh.
  */
 #ifndef OPENMERC_FX_BITS_H
 #define OPENMERC_FX_BITS_H
 
-/* what the game asks for */
-inline constexpr unsigned FX_LIT = 1u << 4;      /* marked by the mouse */
-inline constexpr unsigned FX_SELECTED = 1u << 5; /* the selected character */
-inline constexpr unsigned FX_HIDDEN = 1u << 6;   /* an unseen one: dark */
-inline constexpr unsigned FX_STONED = 1u << 7;   /* grey */
-inline constexpr unsigned FX_INFRARED = 1u << 8; /* infravision */
-inline constexpr unsigned FX_UNDERWATER = 1u << 9;
-inline constexpr unsigned FX_SNOWY = 1u << 10; /* snow on its top, as deep as bits 20..27 say */
+/* ---- sprites (sprite.frag): bits 0..3 the light level (0 bright .. 15 dark), then what the game asks for ---- */
 
-/* what the renderer adds: the light at the corners of a floor tile (bits 12, 20, 24, 28: four bits each) ... */
-inline constexpr unsigned FX_CORNER_LIGHT = 1u << 18;
-/* ... a reflection in the puddles ... */
-inline constexpr unsigned FX_REFLECTION = (1u << 19) | (1u << 23);
-/* ... a weather over the whole view, read from its grid ... */
-inline constexpr unsigned FX_FOG = 1u << 17;
-inline constexpr unsigned FX_CLOUDS = 1u << 19;
-inline constexpr unsigned FX_PUDDLES = (1u << 19) | (1u << 20);
-inline constexpr unsigned FX_RAIN = (1u << 19) | (1u << 21);
-inline constexpr unsigned FX_RAIN_RINGS = (1u << 19) | (1u << 22);
-inline constexpr unsigned FX_SNOW = (1u << 19) | (1u << 24);
-inline constexpr unsigned FX_SNOW_GROUND = (1u << 19) | (1u << 25);
-inline constexpr unsigned FX_EMBERS = (1u << 19) | (1u << 26);
-inline constexpr unsigned FX_GLINTS = (1u << 19) | (1u << 27);
-/* ... and the spells' shapes: a tent of light, a soft round glow, a sprite's shape in one colour, a ball of fire (its
-   progress in bits 20..25) */
-inline constexpr unsigned FX_TENT = 1u << 16;
-inline constexpr unsigned FX_GLOW = (1u << 16) | (1u << 26) | (1u << 28);
-inline constexpr unsigned FX_SHAPE = (1u << 16) | (1u << 26) | (1u << 29);
-inline constexpr unsigned FX_FIREBALL = (1u << 16) | (1u << 26) | (1u << 30);
+#define FX_LIT        (1u << 4) /* marked by the mouse */
+#define FX_SELECTED   (1u << 5) /* the selected character */
+#define FX_HIDDEN     (1u << 6) /* an unseen one: dark */
+#define FX_STONED     (1u << 7) /* grey */
+#define FX_INFRARED   (1u << 8) /* infravision */
+#define FX_UNDERWATER (1u << 9)
+#define FX_SNOWY      (1u << 10) /* snow on its top, as deep as FX_SNOW_DEPTH says, 0..255 */
+
+/* what the renderer adds: a floor tile, the light at its corners in four bits each; a reflection in the puddles */
+#define FX_FLOOR      (1u << 11)
+#define FX_REFLECTION (1u << 12)
+
+/* a plant in the wind (game/sway.h): how it moves, 0 = not, and its tile's place in the wave, 0..63 */
+#define FX_SWAY_AT       13
+#define FX_SWAY_MASK     3u
+#define FX_WAVE_AT       24
+#define FX_WAVE_MASK     63u
+#define FX_SNOW_DEPTH_AT 16
+
+/* the corners of a floor tile (no snow lies on one, and none sways) */
+#define FX_CORNER_LEFT_AT   16
+#define FX_CORNER_TOP_AT    20
+#define FX_CORNER_BOTTOM_AT 24
+#define FX_CORNER_RIGHT_AT  28
+
+/* ---- weathers (weather.frag): the whole word is the kind ---- */
+
+#define WEATHER_FOG         0u
+#define WEATHER_CLOUDS      1u
+#define WEATHER_PUDDLES     2u
+#define WEATHER_RAIN        3u
+#define WEATHER_RAIN_RINGS  4u
+#define WEATHER_SNOW        5u
+#define WEATHER_SNOW_GROUND 6u
+#define WEATHER_EMBERS      7u
+#define WEATHER_GLINTS      8u
+
+/* ---- the spells' pictures (spells.frag): bits 0..1 the shape, the fire's progress (0..63) above ---- */
+
+#define SPELL_PLAIN          0u /* the quad in its colour */
+#define SPELL_GLOW           1u /* a soft round light */
+#define SPELL_SHAPE          2u /* a sprite's shape in one colour */
+#define SPELL_FIREBALL       3u
+#define SPELL_KIND_MASK      3u
+#define SPELL_PROGRESS_AT    2
+#define SPELL_PROGRESS_STEPS 63u
 
 #endif

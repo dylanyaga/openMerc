@@ -61,59 +61,59 @@ void GpuRenderer::make_canvas(void)
     stands = textures.make(canvas_w, canvas_h, both, STANDS_FORMAT);
 }
 
-SDL_GPUGraphicsPipeline *GpuRenderer::Pipelines::of(Blend blend) const
+/* how each way of blending mixes what is drawn (src) with what is there (dst); only Normal changes the canvas's alpha */
+static SDL_GPUColorTargetBlendState blending(Blend how)
 {
-    switch (blend) {
+    SDL_GPUColorTargetBlendState b = {};
+
+    b.enable_blend = true;
+    b.color_blend_op = b.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+    b.src_color_blendfactor = b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+    b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    switch (how) {
+    case Blend::Normal: /* straight alpha */
+        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        break;
     case Blend::Add:
-        return add;
+        break;
     case Blend::Subtract:
-        return subtract;
+        b.color_blend_op = SDL_GPU_BLENDOP_REVERSE_SUBTRACT;
+        break;
     case Blend::Multiply:
-        return multiply;
-    default:
-        return normal;
+        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
+        break;
     }
+    return b;
 }
 
-bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi)
+/* one for each shader and way of blending, drawing into the canvas alone and into `stands` too */
+bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS])
 {
     SDL_GPUColorTargetDescription target[2] = {};
-    SDL_GPUColorTargetBlendState &b = target[0].blend_state, &s = target[1].blend_state;
 
     pi.target_info.color_target_descriptions = target;
     target[0].format = GpuTextures::FORMAT;
     target[1].format = STANDS_FORMAT;
-    b.enable_blend = s.enable_blend = true;
-    /* the last thing drawn that is not see-through there: the shader's alpha is 0 or 1 */
-    s.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-    s.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-    s.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    s.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-    s.color_blend_op = s.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
-    for (Pipelines &p : pipelines) {
-        pi.target_info.num_color_targets = &p == &pipelines[1] ? 2 : 1;
-        s.enable_color_write_mask = false;
-        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA; /* straight alpha */
-        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-        b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        b.color_blend_op = b.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
-        p.normal = SDL_CreateGPUGraphicsPipeline(device, &pi);
-        /* the glow adds to or takes from what is there; the canvas keeps its alpha, and light stands nowhere */
-        s.enable_color_write_mask = true;
-        s.color_write_mask = 0;
-        b.src_color_blendfactor = b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-        b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-        b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-        p.add = SDL_CreateGPUGraphicsPipeline(device, &pi);
-        b.color_blend_op = SDL_GPU_BLENDOP_REVERSE_SUBTRACT;
-        p.subtract = SDL_CreateGPUGraphicsPipeline(device, &pi);
-        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
-        b.color_blend_op = SDL_GPU_BLENDOP_ADD;
-        p.multiply = SDL_CreateGPUGraphicsPipeline(device, &pi);
-        if (!p.normal || !p.add || !p.subtract || !p.multiply) {
-            return false;
+    for (int with_stands = 0; with_stands < 2; with_stands++) {
+        pi.target_info.num_color_targets = with_stands ? 2 : 1;
+        for (int program = 0; program < PROGRAMS; program++) {
+            pi.fragment_shader = shaders[program];
+            for (int blend = 0; blend < BLENDS; blend++) {
+                target[0].blend_state = blending((Blend)blend);
+                /* the last thing drawn that is not see-through there (the shader's alpha is 0 or 1); light stands
+                   nowhere */
+                target[1].blend_state = blending(Blend::Normal);
+                target[1].blend_state.enable_color_write_mask = (Blend)blend != Blend::Normal;
+                pipelines[with_stands][program][blend] = SDL_CreateGPUGraphicsPipeline(device, &pi);
+                if (!pipelines[with_stands][program][blend]) {
+                    return false;
+                }
+            }
         }
     }
     return true;
@@ -121,7 +121,6 @@ bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi)
 
 int GpuRenderer::init(int x, int y)
 {
-    SDL_GPUShader *vs, *fs;
     SDL_GPUGraphicsPipelineCreateInfo pi = {};
     SDL_GPUVertexBufferDescription vb = {};
     SDL_GPUVertexAttribute attr[5] = {};
@@ -141,8 +140,9 @@ int GpuRenderer::init(int x, int y)
         snprintf(error, sizeof(error), "could not create the game window");
         return -2;
     }
-    /* SPIR-V only: Vulkan, on Linux, Windows and under Wine */
-    device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, NULL);
+    /* SPIR-V only: Vulkan, on Linux, Windows and under Wine. The picture tests have SDL (and Vulkan's validation, where
+       it is installed) check every call */
+    device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, getenv("OPENMERC_GPU_DEBUG") != NULL, NULL);
     if (!device) {
         snprintf(error, sizeof(error), "no GPU device: %s", SDL_GetError());
         return -3;
@@ -155,9 +155,17 @@ int GpuRenderer::init(int x, int y)
     /* the display paces the frames (vsync, always there); the game draws extra frames between its ticks */
     vsync = SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
 
-    vs = make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
-    fs = make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, sprite_frag_spv, sizeof(sprite_frag_spv), 2, 1);
-    if (!vs || !fs) {
+    SDL_GPUShader *const vs =
+            make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
+    auto fragment = [&](const unsigned char *code, size_t size) {
+        return make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, code, size, 2, 1);
+    };
+    SDL_GPUShader *const programs[PROGRAMS] = {/* in the order of enum class Program */
+                                               fragment(sprite_frag_spv, sizeof(sprite_frag_spv)),
+                                               fragment(weather_frag_spv, sizeof(weather_frag_spv)),
+                                               fragment(spells_frag_spv, sizeof(spells_frag_spv))};
+
+    if (!vs || !programs[0] || !programs[1] || !programs[2]) {
         snprintf(error, sizeof(error), "the shaders were refused: %s", SDL_GetError());
         return -5;
     }
@@ -180,7 +188,6 @@ int GpuRenderer::init(int x, int y)
     attr[4].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
     attr[4].offset = 24;
     pi.vertex_shader = vs;
-    pi.fragment_shader = fs;
     pi.vertex_input_state.vertex_buffer_descriptions = &vb;
     pi.vertex_input_state.num_vertex_buffers = 1;
     pi.vertex_input_state.vertex_attributes = attr;
@@ -188,9 +195,11 @@ int GpuRenderer::init(int x, int y)
     pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
-    const bool made = make_pipelines(pi);
+    const bool made = make_pipelines(pi, programs);
     SDL_ReleaseGPUShader(device, vs);
-    SDL_ReleaseGPUShader(device, fs);
+    for (SDL_GPUShader *shader : programs) {
+        SDL_ReleaseGPUShader(device, shader);
+    }
     if (!made) {
         snprintf(error, sizeof(error), "the pipeline was refused: %s", SDL_GetError());
         return -6;
@@ -258,10 +267,11 @@ void GpuRenderer::deinit(void)
         if (sampler) {
             SDL_ReleaseGPUSampler(device, sampler);
         }
-        for (const Pipelines &by : pipelines) {
-            for (SDL_GPUGraphicsPipeline *p : {by.normal, by.add, by.subtract, by.multiply}) {
-                if (p) {
+        for (auto &programs : pipelines) {
+            for (auto &blends : programs) {
+                for (SDL_GPUGraphicsPipeline *&p : blends) {
                     SDL_ReleaseGPUGraphicsPipeline(device, p);
+                    p = nullptr;
                 }
             }
         }
@@ -404,9 +414,10 @@ void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, i
                 h = (float)t.h;
 
     quads.fx = (unsigned int)effect;
-    if (lit_now) { /* the four light levels: left bits 12.., top 20.., bottom 24.., right 28.. */
-        quads.fx |= FX_CORNER_LIGHT | ((unsigned)lit_now[0] << 12) | ((unsigned)lit_now[1] << 20) |
-                    ((unsigned)lit_now[2] << 24) | ((unsigned)lit_now[3] << 28);
+    if (lit_now) {
+        quads.fx |= FX_FLOOR | ((unsigned)lit_now[0] << FX_CORNER_LEFT_AT) |
+                    ((unsigned)lit_now[1] << FX_CORNER_TOP_AT) | ((unsigned)lit_now[2] << FX_CORNER_BOTTOM_AT) |
+                    ((unsigned)lit_now[3] << FX_CORNER_RIGHT_AT);
     }
     if (reflect_wet_) { /* upside down below the feet (the sprite's bottom edge), a little squashed */
         quads.fx |= FX_REFLECTION;
@@ -540,21 +551,25 @@ bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
     return true;
 }
 
-void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, const Pipelines &by,
+void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, bool with_stands,
                                SDL_GPUTexture *what_stands)
 {
-    const std::vector<QuadBatch::Batch> &batches = quads.batches();
     const SDL_GPUBufferBinding bind = {vertex_buffer, 0};
+    const SDL_GPUGraphicsPipeline *bound = nullptr;
 
     SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
     for (size_t i = from; i < to; i++) {
-        const SDL_GPUTextureSamplerBinding tb[2] = {
-                {batches[i].texture, batches[i].blend == Blend::Repeat ? sampler_repeat : sampler},
-                {what_stands, sampler}};
+        const QuadBatch::Batch &b = quads.batches()[i];
+        const SDL_GPUTextureSamplerBinding tb[2] = {{b.texture, b.repeat ? sampler_repeat : sampler},
+                                                    {what_stands, sampler}};
+        SDL_GPUGraphicsPipeline *const wanted = pipelines[with_stands][(int)b.program][(int)b.blend];
 
-        SDL_BindGPUGraphicsPipeline(pass, by.of(batches[i].blend));
+        if (wanted != bound) {
+            SDL_BindGPUGraphicsPipeline(pass, wanted);
+            bound = wanted;
+        }
         SDL_BindGPUFragmentSamplers(pass, 0, tb, 2);
-        SDL_DrawGPUPrimitives(pass, (Uint32)batches[i].count, 1, (Uint32)batches[i].first, 0);
+        SDL_DrawGPUPrimitives(pass, (Uint32)b.count, 1, (Uint32)b.first, 0);
     }
 }
 
@@ -573,7 +588,7 @@ GpuRenderer::ShaderFrame GpuRenderer::shader_frame(void)
        then: that is long enough not to be seen, and the flakes' period of 4 s divides it. */
     f.time = (float)(now % 100000000u) / 1000.0f;
     f.world[0] = fog_world[0], f.world[1] = fog_world[1];
-    f.zoom[0] = ground_zoom_[0], f.zoom[1] = ground_zoom_[1], f.zoom[2] = ground_zoom_[2];
+    f.zoom = ground_zoom_[0], f.zoom_at[0] = ground_zoom_[1], f.zoom_at[1] = ground_zoom_[2];
     f.ground[0] = ground_c_[0], f.ground[1] = ground_c_[1];
     f.cloud[0] = wind_drift_.cloud[0], f.cloud[1] = wind_drift_.cloud[1];
     f.slant = wind_drift_.slant();
@@ -604,7 +619,7 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
     SDL_PushGPUFragmentUniformData(cmd, 0, &frame, sizeof(frame));
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr)) {
-        draw_batches(pass, 0, split, pipelines[weather_over], white);
+        draw_batches(pass, 0, split, weather_over, white);
         SDL_EndGPURenderPass(pass);
     }
     if (!weather_over) {
@@ -612,7 +627,7 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
     }
     targets[0].load_op = SDL_GPU_LOADOP_LOAD;
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, 1, nullptr)) {
-        draw_batches(pass, split, all, pipelines[0], stands);
+        draw_batches(pass, split, all, false, stands);
         SDL_EndGPURenderPass(pass);
     }
 }
@@ -830,8 +845,9 @@ const Texture &GpuRenderer::grid_picture(int which, const WeatherGrid &grid)
         unsigned char pix[TILEX * TILEY * 4];
 
         for (int n = 0; n < TILEX * TILEY; n++) {
-            pix[n * 4] = pix[n * 4 + 2] = grid.sheltered[n];
+            pix[n * 4] = grid.sheltered[n];
             pix[n * 4 + 1] = grid.amount[n];
+            pix[n * 4 + 2] = 0;
             pix[n * 4 + 3] = (unsigned char)(grid.light[n] * 17); /* 0..15 to 0..255 */
         }
         kept = {&textures.made("weather " + std::to_string(which), TILEX, TILEY, pix), grid.amount, grid.version};
@@ -840,7 +856,7 @@ const Texture &GpuRenderer::grid_picture(int which, const WeatherGrid &grid)
 }
 
 /* one quad over the whole grid of tiles: the isometric map is a straight stretch of it, so the texture position is the
-   position in tiles, and the shader reads the grid smoothly between the tiles' middles (sprite.frag) */
+   position in tiles, and the shader reads the grid smoothly between the tiles' middles (weather.frag) */
 void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int yoff)
 {
     /* by kind; the drops and their rings are two pictures of one layer */
@@ -848,8 +864,9 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int y
         int grid;
         unsigned int fx;
     } kinds[] = {
-            {0, FX_FOG},  {1, FX_CLOUDS},      {2, FX_PUDDLES}, {3, FX_RAIN},   {3, FX_RAIN_RINGS},
-            {4, FX_SNOW}, {5, FX_SNOW_GROUND}, {6, FX_EMBERS},  {7, FX_GLINTS},
+            {0, WEATHER_FOG},         {1, WEATHER_CLOUDS},     {2, WEATHER_PUDDLES},
+            {3, WEATHER_RAIN},        {3, WEATHER_RAIN_RINGS}, {4, WEATHER_SNOW},
+            {5, WEATHER_SNOW_GROUND}, {6, WEATHER_EMBERS},     {7, WEATHER_GLINTS},
     };
     const Texture &t = grid_picture(kinds[(int)what].grid, grid);
 
@@ -882,7 +899,9 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int y
     }
     const QuadBatch::Vertex corners[6] = {c[0], c[1], c[2], c[1], c[3], c[2]};
 
+    quads.program = Program::Weather;
     quads.triangles(t.gpu, corners);
+    quads.program = Program::Sprites;
 }
 
 /* the stone over everything outside the window's diamond: for each of its edges the part of the world's box beyond it
@@ -908,7 +927,7 @@ void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
         mid.x += v.x / 4.0f;
         mid.y += v.y / 4.0f;
     }
-    quads.blend = stone.gpu ? Blend::Repeat : Blend::Normal;
+    quads.repeat = stone.gpu != nullptr;
     for (int k = 0; k < 4; k++) {
         const P a = d[k], b = d[(k + 1) % 4];
         const float ex = b.x - a.x, ey = b.y - a.y;
@@ -953,7 +972,7 @@ void GpuRenderer::view_mask(int xoff, int yoff, int rx, int ry, int rw, int rh)
             quads.triangles(stone.gpu ? stone.gpu : white, corners);
         }
     }
-    quads.blend = Blend::Normal;
+    quads.repeat = false;
 }
 
 float GpuRenderer::cycle_gamma(void)

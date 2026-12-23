@@ -339,12 +339,17 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
-test: $(TEST_DIR)/run-tests check-format check-headers check-proto check-bans check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
+test: $(TEST_DIR)/run-tests check-format check-headers check-shaders check-proto check-bans check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
 .PHONY: check-headers
 check-headers:
 	@python3 -I ../tools/headers.py --check && echo "check-headers: OK"
+
+# the shaders' compiled form (src/gfx/shaders/sprite_shaders.h) is committed: it must be that of the sources
+.PHONY: check-shaders
+check-shaders:
+	@src/gfx/shaders/build.sh --check
 
 # the protocol's generated files (Common/proto/gen/) are committed; `make proto`
 # regenerates them from merc.proto (needs python3 venv + network once)

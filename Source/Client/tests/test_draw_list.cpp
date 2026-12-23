@@ -615,12 +615,15 @@ TEST_CASE("draw list: everything goes to the renderer with all it needs")
     add(DrawItem::Sprite, [](DrawItem &i) { i.alpha = 128, i.tint = 0x102030; });
     add(DrawItem::Reflection, [](DrawItem &i) { i.wet = 200; });
     add(DrawItem::Name, [](DrawItem &i) { i.name = 1; });
-    add(DrawItem::Weather, [](DrawItem &i) { i.weather = Weather::Rain; }); /* the wind carries it */
+    for (Weather carried : {Weather::Rain, Weather::Snow, Weather::Embers, Weather::Clouds}) { /* by the wind */
+        add(DrawItem::Weather, [&](DrawItem &i) { i.weather = carried; });
+    }
     add(DrawItem::Weather, [](DrawItem &i) { i.weather = Weather::Fog; });
     add(DrawItem::Mask, [](DrawItem &) {});
     submit_draw_list(l, told);
     CHECK(told.all == "floor 300 5 6 7 8 9\nspell 7 40 1 300\nshadow 300\nsprite 300 5 128 1056816\n"
-                      "reflection 300 5 200\nAnn\nwind 90 60\nweather 3\nweather 0\nmask 1\n");
+                      "reflection 300 5 200\nAnn\nwind 90 60\nweather 3\nwind 90 60\nweather 5\n"
+                      "wind 90 60\nweather 7\nwind 90 60\nweather 1\nweather 0\nmask 1\n");
 }
 
 TEST_CASE("minimap: a tile has the colour of what stands on it, else of its floor, and keeps what was seen there")
@@ -789,7 +792,43 @@ TEST_CASE("draw list: a character has the light of the floor under him, wherever
     }
     t[m].obj_xoff = t[m].obj_yoff = 0; /* there: as somebody who stands on that tile */
     CHECK(before == doctest::Approx((floor.at(11, 10, 0) + floor.at(12, 10, 0)) / 2.0f).epsilon(0.02));
+    /* sixteen pixels down the screen is a tile along x and one back along y; the floor's own light in its middle */
+    auto middle = [&](int x, int y) {
+        return floor.between((float)x + 0.5f, (float)y + 0.5f, 0);
+    };
+    CHECK(light(0, 16) == doctest::Approx(middle(11, 9)).epsilon(0.02));
+    CHECK(light(0, -16) == doctest::Approx(middle(9, 11)).epsilon(0.02));
+    CHECK(light(16, -8) == doctest::Approx(middle(10, 11)).epsilon(0.02));
     CHECK(light(-3000, 0) >= 0); /* (off the window: the nearest edge) */
+}
+
+TEST_CASE("draw list: where no tile round it is seen a floor and who stands on it have their own light")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    const int m = 10 + 10 * MAPX;
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = SPR_EMPTY;
+    }
+    t[m].light = 9;
+    t[m].obj2 = 3000;
+    client().world.floor_light.update(client().world.map);
+    gather_world(l, 1);
+    light_walkers(l, 0, 0);
+    int seen = 0;
+    for (const DrawItem &it : l.items) {
+        if (it.x == 10 && it.y == 10 && it.kind == DrawItem::Floor) {
+            for (unsigned char corner : it.corner) {
+                CHECK(corner == 9);
+            }
+            seen++;
+        } else if (it.kind == DrawItem::Sprite && it.nr == 3000) {
+            CHECK((it.effect & 15) == 9);
+            seen++;
+        }
+    }
+    CHECK(seen == 2);
 }
 
 TEST_CASE("draw list: the renderer is told how the world is looked at, and when it ends")

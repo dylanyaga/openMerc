@@ -488,6 +488,15 @@ TEST_CASE("picture: every sprite has its own picture, however many of its size t
         wrong += p.at(n % 40 * 16 + 8, n / 40 * 16 + 8) != (color_t)(n * 811 + 0x101010);
     }
     CHECK(wrong == 0);
+
+    shot([](Renderer &r) { /* a few of one size, a box between them: one call to the GPU */
+                           for (int n = 0; n < 8; n++) {
+                               r.icon(FIRST + n, n * 16, 0);
+                               r.fillrect(n * 16, 20, 5, 5, COL_RED);
+                           }
+    });
+    CHECK(screen->cost().draws == 1);
+    CHECK(screen->cost().vertices == 16 * 6);
 }
 
 TEST_CASE("picture: a frame with more than there is room for shows what fitted")
@@ -925,6 +934,9 @@ TEST_CASE("screen: the canvas takes a new size, F10 goes round the brightness, F
     CHECK(SDL_ReadSurfacePixel(s, 5, 5, &r, &g, &b, &a));
     CHECK(rgb(r, g, b) == GREY);
     SDL_DestroySurface(s);
+    fs::remove("screenshot.png"); /* once: not every frame from then on */
+    shot(square);
+    CHECK_FALSE(fs::exists("screenshot.png"));
 }
 
 /* ---- the platform ---- */

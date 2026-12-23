@@ -12,12 +12,11 @@
  **************************************************************************/
 
 /*
- * The client's frame loop: one frame = the named
- * steps below in this order. Everything but `draw` is logic: timers, the
- * commands that are due, the packets received and applied to the world copy.
- * `draw` is the only step that touches the renderer (draw_frame, show_frame). The counters are
- * members, so a
- * test can run single frames on a fake clock (tests/test_frame_loop.cpp).
+ * The client's frame loop: one frame = the named steps below in this order.
+ * Everything but `draw` is logic: timers, the commands that are due, the
+ * packets received and applied to the world copy. `draw` is the only step that
+ * touches the renderer (draw_frame, show_frame). The counters are members, so
+ * a test can run single frames on a fake clock (tests/test_frame_loop.cpp).
  */
 #ifndef OPENMERC_CLIENT_FRAME_LOOP_H
 #define OPENMERC_CLIENT_FRAME_LOOP_H

@@ -112,7 +112,7 @@ static int campfire_step(Character c, Item it)
     fire->temp = it->temp;
     fire->sprite[1] = it->sprite[1];
 
-    c.add_spell(fire);
+    c.add_effect(fire);
 
     return 0;
 }

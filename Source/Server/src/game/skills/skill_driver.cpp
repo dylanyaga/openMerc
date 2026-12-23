@@ -32,14 +32,17 @@
 
 int Character::add_spell(Item in) const
 {
-    Character cn = *this;
-    int n, in2, weak = 999, weakest = 99;
-    int m;
-
-    m = XY2M(cn->x, cn->y);
-    if (Tile(m)->flags & CF_NOMAGIC) {
+    if (has(CF_NOMAGIC)) {
+        in->used = USE_EMPTY;
         return 0;
     }
+    return add_effect(in);
+}
+
+int Character::add_effect(Item in) const
+{
+    Character cn = *this;
+    int n, in2, weak = 999, weakest = 99;
 
     // overwrite spells if same spell is cast twice and the new spell is more powerfull
     for (n = 0; n < MAXSPELL; n++) {
@@ -55,7 +58,7 @@ int Character::add_spell(Item in) const
         }
     }
 
-    if (n == 20) {
+    if (n == MAXSPELL) {
         for (n = 0; n < MAXSPELL; n++) {
             if (!(in2 = cn->spell[n])) {
                 break;
@@ -65,7 +68,7 @@ int Character::add_spell(Item in) const
                 weakest = n;
             }
         }
-        if (n == 20) // overwrite weakest spell if it is weaker than the new spell
+        if (n == MAXSPELL) // overwrite weakest spell if it is weaker than the new spell
         {
             if (weak < 999 && (unsigned int)weak < in->power) {
                 n = weakest;

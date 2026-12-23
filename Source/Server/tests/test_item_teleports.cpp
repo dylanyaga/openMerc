@@ -391,7 +391,8 @@ TEST_CASE("teleport scrolls: where magic is forbidden the scroll is refused")
     Item scroll = make_item(
             {.name = "scroll", .flags = IF_USE | IF_USESPECIAL, .driver = IDR_TELEPORTSCROLL, .x = 10, .y = 10});
 
-    Tile::at(ARENA_X, ARENA_Y)->flags |= CF_NOMAGIC;
+    Tile::at(ARENA_X, ARENA_Y)->flags |= MF_NOMAGIC;
+    v.c.recompute(); /* he feels his magic fail */
     use(v.c, scroll);
     CHECK(said(v.ear, "Magical interference neutralised the Teleport's effect."));
     for (auto [slot, it] : v.c.spells()) {

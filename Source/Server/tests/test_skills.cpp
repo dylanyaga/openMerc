@@ -875,3 +875,34 @@ TEST_CASE("warcry: without a template for spell items nobody is frightened")
     capture_stderr([&] { CHECK(crier.cry() == "0 of 1"); });
     CHECK(spell_count(foe) == 0);
 }
+
+/* ---- where magic does not work ---- */
+
+TEST_CASE("a no-magic place takes no spell, unless one wears the sun amulet; what is no magic (a burn, exhaustion) "
+          "works there")
+{
+    BlankWorld w;
+    Character c = make_player({.name = "Ann"});
+    const auto thing = [] {
+        return Item::create(IT_BLANK);
+    };
+
+    define_item_template(IT_BLANK, {.name = "spell", .flags = IF_SPELL});
+    Tile::at(ARENA_X, ARENA_Y)->flags = MF_NOMAGIC;
+    c.recompute();
+    REQUIRE(c.has(CF_NOMAGIC));
+    Item spell = thing();
+    CHECK(c.add_spell(spell) == 0);
+    CHECK(spell->used == USE_EMPTY);
+    CHECK(c->spell[0] == 0u);
+
+    Item burn = thing();
+    CHECK(c.add_effect(burn) == 1);
+    CHECK(c->spell[0] == (unsigned)burn.nr());
+
+    c->spell[0] = 0;
+    carry_item(c, Carried::worn, WN_NECK)->temp = IT_SUN_AMULET;
+    c.recompute();
+    REQUIRE_FALSE(c.has(CF_NOMAGIC));
+    CHECK(c.add_spell(thing()) == 1);
+}

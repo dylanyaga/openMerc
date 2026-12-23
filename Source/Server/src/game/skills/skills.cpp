@@ -187,7 +187,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     stun->temp = SK_WARCRY_STUN;
     stun->power = power;
 
-    target.add_spell(stun);
+    target.add_effect(stun);
 
     Item fear = Item::create_or_log(IT_BLANK, "skill_warcry");
     if (!fear) {
@@ -204,7 +204,7 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
     fear->temp = SK_WARCRY_FEAR;
     fear->power = power / 2;
 
-    target.add_spell(fear);
+    target.add_effect(fear);
 
     chlog(c.nr(), "Cast Warcry on %s", target->name);
 

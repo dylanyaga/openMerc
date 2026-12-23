@@ -1,0 +1,9 @@
+# NPC 1111 at 115,834
+temp                = 1424
+x                   = 115
+y                   = 834
+npc_rest_dir        = 2
+npc_doors_to_close  = [837700, 0, 0, 0]
+npc_lights_to_keep  = [856179, 851059, 0, 0]
+name                = "Aestas "
+reference           = "Aestas"

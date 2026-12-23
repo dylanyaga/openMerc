@@ -1,0 +1,12 @@
+# NPC 488 at 76,598
+temp                = 1283
+x                   = 76
+y                   = 598
+npc_rest_dir        = 4
+gold                = 0
+group               = 26
+npc_attack_groups   = [0, 0, 0, 0]
+npc_death_talk      = 0
+npc_help_group      = 26
+npc_say_enemy       = "No, you won't get the green pills!"
+npc_say_death       = "Arrgh. Now you can speak. Can nothing stop you?"

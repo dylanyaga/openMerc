@@ -1,0 +1,6 @@
+# NPC 106 at 563,465
+temp                = 1218
+x                   = 563
+y                   = 465
+npc_rest_dir        = 2
+npc_lights_to_keep  = [485935, 485940, 467508, 467503]

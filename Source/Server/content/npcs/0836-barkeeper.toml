@@ -1,0 +1,7 @@
+# NPC 836 at 122,643
+temp                = 1225
+x                   = 122
+y                   = 643
+npc_rest_dir        = 2
+npc_doors_to_close  = [565270, 0, 0, 0]
+npc_say_greeting    = "May you pass the last gate, %s. Enter the sideroom to leave the game."

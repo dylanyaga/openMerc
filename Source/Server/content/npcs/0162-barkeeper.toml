@@ -1,0 +1,8 @@
+# NPC 162 at 83,208
+temp                = 1225
+x                   = 83
+y                   = 208
+npc_rest_dir        = 3
+npc_doors_to_close  = [208982, 0, 0, 0]
+npc_knowledge       = 200
+npc_know_area       = 12

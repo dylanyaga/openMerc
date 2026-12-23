@@ -1,0 +1,6 @@
+# NPC 978 at 835,377
+temp                = 1351
+x                   = 835
+y                   = 377
+npc_rest_dir        = 2
+npc_random_walk_distance = 1

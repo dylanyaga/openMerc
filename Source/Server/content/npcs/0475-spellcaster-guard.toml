@@ -1,0 +1,11 @@
+# NPC 475 at 67,598
+temp                = 1254
+x                   = 67
+y                   = 598
+npc_rest_dir        = 4
+name                = "Spellcaster Guard"
+reference           = "the spellcaster guard"
+group               = 26
+npc_help_group      = 26
+npc_random_walk     = 0
+npc_make_light      = 0

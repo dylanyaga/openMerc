@@ -1,0 +1,84 @@
+# character template 1410
+used                = 1
+name                = "Greenling Veteran"
+reference           = "the greenling veteran"
+description         = "A humanoid figure with huge, glowing, green eyes. Its face resembles that of a rat, its skin is dark green, almost like that of a reptile."
+kindred             = 8
+sprite              = 31696
+flags               = 65536
+alignment           = -1200
+attrib              = [
+  [90, 0, 60, 5, 0],
+  [100, 0, 60, 5, 0],
+  [100, 0, 60, 5, 0],
+  [105, 0, 60, 5, 0],
+  [105, 0, 60, 5, 0],
+]
+hp                  = [900, 0, 600, 5, 0]
+endurance           = [900, 0, 600, 5, 0]
+mana                = [900, 0, 600, 5, 0]
+skill               = [
+  [90, 0, 60, 5, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 60, 5, 0],
+  [90, 0, 60, 5, 0],
+  [75, 0, 60, 5, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [80, 0, 60, 5, 0],
+  [0, 0, 0, 0, 0],
+  [80, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [80, 0, 60, 5, 0],
+  [80, 0, 0, 0, 0],
+  [90, 0, 0, 0, 0],
+  [90, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+]
+weapon_bonus        = 65
+armor_bonus         = 48
+points_tot          = 29419441
+monster_class       = 66
+group               = 1234
+npc_attack_groups   = [1234, 1, 0, 0]
+npc_death_talk      = 33
+npc_help_group      = 1234
+npc_talkative       = 33
+npc_say_kill        = "Me killed it."
+npc_say_enemy       = "Tsou will be eliminated!"
+npc_say_death       = "Tse great green Ling will revenge my deats."
+npc_say_rescue      = "Tsou will not kill my brotser."

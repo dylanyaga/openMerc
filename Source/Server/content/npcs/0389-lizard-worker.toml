@@ -1,0 +1,9 @@
+# NPC 389 at 62,604
+temp                = 1233
+x                   = 62
+y                   = 604
+npc_rest_dir        = 3
+group               = 26
+npc_help_group      = 26
+npc_random_walk     = 0
+npc_make_light      = 0

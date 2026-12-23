@@ -1,0 +1,7 @@
+# NPC 407 at 518,242
+temp                = 1275
+x                   = 518
+y                   = 242
+npc_rest_dir        = 4
+npc_attack_groups   = [0, 0, 0, 0]
+npc_say_greeting    = "Greetingsss, %s, my friend."

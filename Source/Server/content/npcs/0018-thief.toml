@@ -1,0 +1,7 @@
+# NPC 18 at 524,549
+temp                = 1182
+x                   = 524
+y                   = 549
+npc_rest_dir        = 3
+npc_doors_to_close  = [559628, 0, 0, 0]
+gold                = 2

@@ -1,0 +1,8 @@
+# NPC 481 at 72,598
+temp                = 1261
+x                   = 72
+y                   = 598
+npc_rest_dir        = 4
+group               = 26
+npc_attack_groups   = [0, 0, 0, 0]
+npc_help_group      = 26

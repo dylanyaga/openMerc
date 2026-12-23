@@ -1,0 +1,6 @@
+# NPC 86 at 596,478
+temp                = 1208
+x                   = 596
+y                   = 478
+npc_rest_pos        = 0
+npc_patrol_stops    = [490068, 490076, 0, 0, 0, 0, 0, 0, 0]

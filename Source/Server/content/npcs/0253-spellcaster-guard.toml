@@ -1,0 +1,8 @@
+# NPC 253 at 54,297
+temp                = 1254
+x                   = 54
+y                   = 297
+npc_rest_dir        = 3
+name                = "Spellcaster Guard"
+reference           = "the spellcaster guard"
+npc_random_walk     = 0

@@ -1,0 +1,8 @@
+# NPC 1064 at 856,350
+temp                = 1281
+x                   = 856
+y                   = 350
+npc_rest_dir        = 3
+npc_stop_keyword    = "ishtar"
+npc_stop_reply      = ""
+npc_say_warning     = ""

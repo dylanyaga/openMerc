@@ -1,0 +1,7 @@
+# NPC 615 at 610,426
+temp                = 1316
+x                   = 610
+y                   = 426
+npc_rest_dir        = 4
+npc_doors_to_close  = [441954, 0, 0, 0]
+npc_lights_to_keep  = [440932, 434788, 434784, 440928]

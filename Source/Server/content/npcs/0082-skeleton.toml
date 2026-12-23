@@ -1,0 +1,8 @@
+# NPC 82 at 592,486
+temp                = 1207
+x                   = 592
+y                   = 486
+npc_rest_pos        = 0
+npc_doors_to_close  = [496215, 496217, 0, 0]
+npc_lights_to_keep  = [497242, 0, 0, 0]
+npc_patrol_stops    = [498256, 498272, 0, 0, 0, 0, 0, 0, 0]

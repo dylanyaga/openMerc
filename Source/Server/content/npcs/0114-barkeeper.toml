@@ -1,0 +1,10 @@
+# NPC 114 at 53,54
+temp                = 1225
+x                   = 53
+y                   = 54
+npc_rest_dir        = 1
+npc_doors_to_close  = [57405, 0, 0, 0]
+npc_lights_to_keep  = [58420, 58428, 53308, 53300]
+gold                = 1702
+npc_knowledge       = 200
+npc_know_area       = 3

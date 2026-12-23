@@ -207,9 +207,6 @@ TEST_CASE("every item, NPC and template file is written back byte for byte")
         const bool placed = folder == "items" || folder == "npcs"; /* kind, place and own values (zeros too) */
         int n = 0;
 
-        if (folder == "npcs" && !fs::exists(fs::path(CONTENT) / folder)) {
-            continue;
-        }
         for (const auto &e : fs::directory_iterator(fs::path(CONTENT) / folder)) {
             RecordFile rec;
             std::string err;

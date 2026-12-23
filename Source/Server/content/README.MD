@@ -2,7 +2,7 @@
 
 The world's built content, what a new world is made from (`merc-server
 init`: these files loaded into a new world.db, then populated): every
-character and item template in use, every placed item (in use, not carried,
+character and item template in use, every NPC and every placed item (in use, not carried,
 on the map: doors, chests, torches, signs), and the map's built layers per
 32x32 chunk (`map/CC-RR.toml`: sprite, fsprite, flag bits 0-31, and `zone`, the
 weather zone of each tile, only in chunks that have one; `decor`, a row `[x, y,
@@ -14,6 +14,15 @@ strength in percent; zone 1 is the Strange Forest). First
 written by `merc-server dump-content` from the old `.dat` world. Format and
 rules: `content.h`, `toml.h`.
 
+- An NPC on the map is a file in `npcs/`: its kind (`temp`, a template in
+  `char_templates/`), its place (`x`, `y`, `npc_rest_dir`, the doors and lights
+  it looks after, its patrol; `npc_rest_pos` only when it goes back to another
+  tile than it stands on) and the values that are its own: name and texts,
+  belongings (`item`, `worn`, `gold`, `npc_sale`), friends and enemies (`group`,
+  `npc_help_group`, `npc_attack_groups`) and whether it wanders. Everything else
+  is the kind's. `char_templates/` has the kinds, the players' classes and the
+  characters the game calls up; the two folders share the numbers. Rules:
+  `Common/placed_npc.h`.
 - An item template is a kind of thing. A placed item's file holds its kind
   (`temp`), its place (`x`, `y`) and the values that are its own, nothing else:
   `name`, `reference`, `description`, `sprite`, `active`, and `own_data`, a row

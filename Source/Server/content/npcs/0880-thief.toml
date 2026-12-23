@@ -1,0 +1,7 @@
+# NPC 880 at 19,632
+temp                = 1327
+x                   = 19
+y                   = 632
+npc_rest_dir        = 1
+item                = [1012, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+npc_say_enemy       = "What are you doing here, %s? Ah, doesn't matter, I'll just kill you!"

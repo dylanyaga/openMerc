@@ -1,0 +1,8 @@
+# NPC 247 at 628,474
+temp                = 1253
+x                   = 628
+y                   = 474
+npc_rest_dir        = 2
+npc_lights_to_keep  = [489070, 484974, 0, 0]
+npc_patrol_stops    = [486010, 486005, 486006, 493176, 486007, 486007, 487027, 487027, 0]
+npc_patrol_rest     = 105

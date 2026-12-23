@@ -1,0 +1,6 @@
+# NPC 989 at 858,364
+temp                = 1356
+x                   = 858
+y                   = 364
+npc_rest_dir        = 3
+npc_doors_to_close  = [371546, 0, 0, 0]

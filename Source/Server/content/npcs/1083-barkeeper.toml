@@ -1,0 +1,8 @@
+# NPC 1083 at 53,829
+temp                = 1225
+x                   = 53
+y                   = 829
+npc_lights_to_keep  = [853044, 853048, 847928, 0]
+npc_say_greeting    = "The Sorcerers of Time are around these parts. You may rest here before your journey, %s. Enter the backroom to leave the game."
+npc_stop_keyword    = "mages of time"
+npc_stop_reply      = "The Mages of Time are rumored to be able to control time and space with their magic. Be careful out there."

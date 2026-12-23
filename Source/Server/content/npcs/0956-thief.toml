@@ -1,0 +1,6 @@
+# NPC 956 at 43,66
+temp                = 1336
+x                   = 43
+y                   = 66
+npc_rest_dir        = 2
+npc_lights_to_keep  = [66599, 0, 0, 0]

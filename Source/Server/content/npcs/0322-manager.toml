@@ -1,0 +1,7 @@
+# NPC 322 at 496,482
+temp                = 1224
+x                   = 496
+y                   = 482
+npc_rest_pos        = 494066
+npc_rest_dir        = 4
+npc_lights_to_keep  = [497142, 497134, 492014, 492022]

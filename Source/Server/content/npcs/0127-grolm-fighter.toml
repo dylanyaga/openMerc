@@ -1,0 +1,7 @@
+# NPC 127 at 62,80
+temp                = 1223
+x                   = 62
+y                   = 80
+npc_rest_pos        = 0
+npc_patrol_stops    = [81982, 81996, 0, 0, 0, 0, 0, 0, 0]
+npc_attack_groups   = [1, 8, 0, 0]

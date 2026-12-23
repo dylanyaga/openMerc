@@ -1,0 +1,10 @@
+# NPC 388 at 61,604
+temp                = 1232
+x                   = 61
+y                   = 604
+npc_rest_dir        = 3
+group               = 26
+npc_attack_groups   = [0, 0, 0, 0]
+npc_help_group      = 26
+npc_random_walk     = 0
+npc_make_light      = 0

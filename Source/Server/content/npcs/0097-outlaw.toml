@@ -1,0 +1,7 @@
+# NPC 97 at 585,449
+temp                = 1213
+x                   = 585
+y                   = 449
+npc_rest_dir        = 4
+npc_doors_to_close  = [458318, 0, 0, 0]
+npc_lights_to_keep  = [462413, 462406, 453190, 453197]

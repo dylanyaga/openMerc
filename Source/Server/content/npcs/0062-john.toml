@@ -1,0 +1,10 @@
+# NPC 62 at 555,518
+temp                = 1195
+x                   = 555
+y                   = 518
+npc_rest_dir        = 4
+npc_doors_to_close  = [530991, 0, 0, 0]
+npc_lights_to_keep  = [533038, 528938, 0, 0]
+name                = "John"
+reference           = "John"
+description         = "John seems to be afraid of you."

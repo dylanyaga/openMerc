@@ -1,0 +1,7 @@
+# NPC 112 at 60,90
+temp                = 1223
+x                   = 60
+y                   = 90
+npc_rest_dir        = 3
+npc_lights_to_keep  = [95290, 92222, 0, 0]
+gold                = 65

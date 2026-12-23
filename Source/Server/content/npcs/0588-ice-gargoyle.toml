@@ -1,0 +1,6 @@
+# NPC 588 at 856,621
+temp                = 1314
+x                   = 856
+y                   = 621
+npc_rest_dir        = 3
+npc_doors_to_close  = [633688, 0, 0, 0]

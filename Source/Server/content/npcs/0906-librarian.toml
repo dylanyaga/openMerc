@@ -1,0 +1,7 @@
+# NPC 906 at 28,734
+temp                = 1329
+x                   = 28
+y                   = 734
+npc_rest_dir        = 4
+npc_doors_to_close  = [747551, 0, 0, 0]
+npc_say_greeting    = "Please be quiet here, %s. "

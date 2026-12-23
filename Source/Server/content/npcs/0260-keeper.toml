@@ -1,0 +1,9 @@
+# NPC 260 at 118,243
+temp                = 1254
+x                   = 118
+y                   = 243
+npc_rest_dir        = 1
+name                = "Keeper"
+reference           = "the spellcaster keeper"
+item                = [272, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+npc_random_walk     = 0

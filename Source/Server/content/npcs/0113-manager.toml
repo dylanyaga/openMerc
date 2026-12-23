@@ -1,0 +1,6 @@
+# NPC 113 at 517,440
+temp                = 1224
+x                   = 517
+y                   = 440
+npc_rest_dir        = 1
+npc_lights_to_keep  = [455171, 455178, 446986, 446979]

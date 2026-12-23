@@ -1,0 +1,13 @@
+# NPC 963 at 795,164
+temp                = 1224
+x                   = 795
+y                   = 164
+npc_rest_dir        = 1
+npc_doors_to_close  = [168734, 0, 0, 0]
+description         = "You see the manager for the Staffer's Corner branch of the 1st Astonian Bank. He looks a little too strong for his own good."
+npc_say_kill        = "Me 1, Bank Robbers, 0!"
+npc_say_enemy       = "Ahh, help, its a bank robbery!"
+npc_say_death       = "Noooo, %s just robbed the bank! Curse him!"
+npc_say_guard_shout = "Skeletor, hit 'em quick! Hit 'em with your beer tap!"
+npc_stop_keyword    = "bank"
+npc_stop_reply      = "Welcome to this small branch of the First Bank of Aston. Have a peachy day."

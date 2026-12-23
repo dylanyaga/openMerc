@@ -1,0 +1,80 @@
+# character template 1417
+used                = 1
+name                = "Tower Grolm"
+reference           = "the Tower Grolm"
+description         = "The Tower Grolm seems weak without his axe. Perhaps you should help him?"
+kindred             = 136
+sprite              = 12240
+alignment           = -1250
+attrib              = [
+  [10, 0, 60, 5, 0],
+  [10, 0, 60, 5, 0],
+  [10, 0, 60, 5, 0],
+  [10, 0, 60, 5, 0],
+  [10, 0, 60, 5, 0],
+]
+hp                  = [50, 0, 600, 5, 0]
+endurance           = [50, 0, 600, 5, 0]
+mana                = [45, 0, 600, 5, 0]
+skill               = [
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [6, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [4, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [4, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [4, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [4, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 60, 5, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [10, 0, 0, 0, 0],
+  [10, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [4, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+]
+points_tot          = 248
+monster_class       = 33
+group               = 1
+npc_death_talk      = 100
+npc_want_item       = 1207
+npc_give_item       = 1208
+npc_say_kill        = "Hah! The masters will be pleased to hear the cries of death from you, %s!"
+npc_say_enemy       = "You will not make it far in this tower, %s!"
+npc_say_greeting    = "Welcome to the tower %s. Are you brave enough to continue?"
+npc_say_death       = "May my masters make you suffer for this, %s! You won't live long!"

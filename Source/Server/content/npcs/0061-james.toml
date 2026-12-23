@@ -1,0 +1,10 @@
+# NPC 61 at 555,513
+temp                = 1195
+x                   = 555
+y                   = 513
+npc_rest_dir        = 3
+npc_doors_to_close  = [523823, 0, 0, 0]
+npc_lights_to_keep  = [521770, 526894, 0, 0]
+name                = "James"
+reference           = "James"
+description         = "James has the looks of a rat."

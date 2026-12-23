@@ -1,0 +1,7 @@
+# NPC 980 at 823,378
+temp                = 1351
+x                   = 823
+y                   = 378
+npc_rest_dir        = 4
+npc_random_walk     = 0
+npc_random_walk_distance = 0

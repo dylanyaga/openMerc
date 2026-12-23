@@ -1,0 +1,9 @@
+# NPC 461 at 32,536
+temp                = 1283
+x                   = 32
+y                   = 536
+npc_rest_dir        = 4
+gold                = 0
+npc_attack_groups   = [1, 25, 0, 0]
+npc_say_enemy       = "No, you won't get the green pills!"
+npc_say_death       = "Arrgh. Now you can speak. Can nothing stop you?"

@@ -1,0 +1,6 @@
+# NPC 1088 at 447,446
+temp                = 1311
+x                   = 447
+y                   = 446
+npc_rest_dir        = 1
+npc_attack_groups   = [1000, 1, 0, 0]

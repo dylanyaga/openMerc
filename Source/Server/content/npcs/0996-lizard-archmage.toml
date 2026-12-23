@@ -1,0 +1,7 @@
+# NPC 996 at 855,416
+temp                = 1360
+x                   = 855
+y                   = 416
+npc_rest_dir        = 1
+npc_say_enemy       = "Defend the tower!"
+npc_say_greeting    = "Greetingsss, %s. You will die in this tower."

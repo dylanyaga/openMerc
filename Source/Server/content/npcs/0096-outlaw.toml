@@ -1,0 +1,7 @@
+# NPC 96 at 592,442
+temp                = 1212
+x                   = 592
+y                   = 442
+npc_rest_dir        = 4
+npc_doors_to_close  = [456276, 0, 0, 0]
+npc_lights_to_keep  = [453205, 0, 0, 0]

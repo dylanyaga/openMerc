@@ -1,0 +1,7 @@
+# NPC 21 at 500,549
+temp                = 1183
+x                   = 500
+y                   = 549
+npc_rest_dir        = 3
+npc_lights_to_keep  = [563699, 563706, 0, 0]
+gold                = 2

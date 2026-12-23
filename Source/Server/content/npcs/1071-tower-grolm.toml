@@ -1,0 +1,6 @@
+# NPC 1071 at 866,452
+temp                = 1417
+x                   = 866
+y                   = 452
+npc_rest_dir        = 2
+npc_doors_to_close  = [461662, 0, 0, 0]

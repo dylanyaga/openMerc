@@ -1,0 +1,8 @@
+# NPC 1065 at 857,350
+temp                = 1281
+x                   = 857
+y                   = 350
+npc_rest_dir        = 3
+npc_stop_keyword    = "ishtar"
+npc_stop_reply      = "A friend of Ishtar? In that case, we'd better not kill you. Feel free to pass."
+npc_say_warning     = "Mwuahaha! Another adventurer to kill. You will not pass by us!"

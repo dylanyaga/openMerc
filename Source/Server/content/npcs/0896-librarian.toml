@@ -1,0 +1,6 @@
+# NPC 896 at 18,712
+temp                = 1329
+x                   = 18
+y                   = 712
+npc_rest_dir        = 2
+npc_say_greeting    = "Please be quiet here, %s. "

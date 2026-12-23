@@ -1,0 +1,6 @@
+# NPC 12 at 524,543
+temp                = 1178
+x                   = 524
+y                   = 543
+npc_rest_dir        = 1
+npc_doors_to_close  = [556561, 559628, 556552, 0]

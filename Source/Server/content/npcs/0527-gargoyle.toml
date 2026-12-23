@@ -1,0 +1,7 @@
+# NPC 527 at 429,358
+temp                = 1302
+x                   = 429
+y                   = 358
+npc_rest_dir        = 3
+item                = [784, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+npc_say_greeting    = "Another stupid adventurer trapped. Hahaha!"

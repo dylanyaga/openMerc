@@ -1,0 +1,85 @@
+# character template 1241
+used                = 1
+name                = "Priest"
+reference           = "the priest"
+description         = "This priest looks more like a warrior. He's clad in steel and his movements show he's a good fighter."
+kindred             = 28
+sprite              = 62416
+alignment           = -10000
+attrib              = [
+  [15, 0, 75, 4, 0],
+  [12, 0, 30, 7, 0],
+  [12, 0, 30, 7, 0],
+  [24, 0, 90, 3, 0],
+  [24, 0, 90, 3, 0],
+]
+hp                  = [80, 0, 750, 3, 0]
+endurance           = [80, 0, 500, 5, 0]
+mana                = [75, 0, 200, 7, 0]
+skill               = [
+  [20, 0, 75, 4, 0],
+  [0, 0, 50, 7, 0],
+  [10, 0, 30, 7, 0],
+  [20, 0, 75, 4, 0],
+  [10, 0, 30, 7, 0],
+  [10, 0, 30, 7, 0],
+  [20, 0, 90, 4, 0],
+  [0, 0, 30, 7, 0],
+  [0, 0, 30, 7, 0],
+  [15, 0, 30, 7, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 30, 7, 0],
+  [0, 0, 50, 5, 0],
+  [15, 0, 30, 7, 0],
+  [0, 0, 30, 7, 0],
+  [0, 0, 30, 7, 0],
+  [10, 0, 30, 7, 0],
+  [10, 0, 30, 7, 0],
+  [0, 0, 30, 7, 0],
+  [0, 0, 30, 7, 0],
+  [10, 0, 30, 7, 0],
+  [0, 0, 30, 7, 0],
+  [20, 0, 50, 5, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [25, 0, 0, 0, 0],
+  [10, 0, 90, 3, 0],
+  [0, 0, 0, 0, 0],
+  [20, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+]
+points_tot          = 51456
+gold                = 22
+worn                = [63, 0, 65, 67, 0, 66, 68, 0, 36, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+group               = 1
+npc_death_talk      = 100
+npc_want_item       = 18
+npc_give_item       = 46
+npc_knowledge       = 100
+npc_know_area       = 8
+npc_talkative       = 1
+npc_say_kill        = "Another sacrifice for my God! I hope the death of %s pleases thee, Purple One!"
+npc_say_enemy       = "Thank you, Purple One! Another victim!"
+npc_say_greeting    = "Welcome to the Temple of the Purple One, %s! Do you want to join our order?"
+npc_say_death       = "Embrace your new god, %s. The Purple One will rule your life forever!"
+state_talked_to     = [1, 0, 0, 0]

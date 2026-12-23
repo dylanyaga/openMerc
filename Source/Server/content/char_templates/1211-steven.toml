@@ -1,0 +1,87 @@
+# character template 1211
+used                = 1
+name                = "Steven"
+reference           = "Steven"
+description         = "It's really hard to remember what Steven looks like. He's of average size and age, his face is nondescript."
+kindred             = 129
+sprite              = 5072
+alignment           = 10000
+attrib              = [
+  [30, 0, 60, 5, 0],
+  [30, 0, 60, 5, 0],
+  [30, 0, 60, 5, 0],
+  [45, 0, 60, 5, 0],
+  [30, 0, 60, 5, 0],
+]
+hp                  = [250, 0, 400, 5, 0]
+endurance           = [250, 0, 400, 5, 0]
+mana                = [250, 0, 400, 5, 0]
+skill               = [
+  [18, 0, 50, 5, 0],
+  [0, 0, 50, 7, 0],
+  [45, 0, 50, 5, 0],
+  [10, 0, 50, 5, 0],
+  [0, 0, 50, 7, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 8, 0],
+  [25, 0, 50, 5, 0],
+  [25, 0, 50, 5, 0],
+  [20, 0, 50, 5, 0],
+  [25, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [25, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [20, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [30, 0, 50, 5, 0],
+  [30, 0, 50, 5, 0],
+  [30, 0, 50, 5, 0],
+  [30, 0, 50, 5, 0],
+  [30, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [45, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 0, 0, 0],
+  [30, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [10, 0, 0, 0, 0],
+  [10, 0, 0, 0, 0],
+  [10, 0, 0, 0, 0],
+  [20, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+]
+points_tot          = 637175
+gold                = 294
+worn                = [57, 0, 59, 61, 0, 60, 62, 0, 27, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+group               = 1
+npc_death_talk      = 75
+npc_want_item       = 129
+npc_teach_skill     = 7
+npc_teach_exp       = 898
+npc_shout_code      = 3
+npc_know_area       = 10
+npc_talkative       = 1
+npc_say_kill        = "Ha. You were no match for me, %s. Die!"
+npc_say_enemy       = "Die, %s."
+npc_say_greeting    = "Greetings, %s. Give me the Barbarian Sword from the Templar Outlaws and I'll teach you lock-picking."
+npc_say_death       = "Skua! Avenge me!"
+npc_say_guard_shout = "GUARDS!"
+state_talked_to     = [1, 0, 0, 0]

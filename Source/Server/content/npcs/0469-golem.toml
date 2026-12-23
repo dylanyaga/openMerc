@@ -1,0 +1,10 @@
+# NPC 469 at 58,560
+temp                = 1283
+x                   = 58
+y                   = 560
+npc_rest_dir        = 3
+gold                = 0
+npc_attack_groups   = [1, 25, 0, 0]
+npc_random_walk     = 1080
+npc_say_enemy       = "Still here, %s? I will shorten your stay!"
+npc_say_death       = "I hope the others keep their mouth shut as I did!"

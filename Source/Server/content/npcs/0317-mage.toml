@@ -1,0 +1,7 @@
+# NPC 317 at 50,367
+temp                = 1258
+x                   = 50
+y                   = 367
+npc_rest_pos        = 348196
+npc_patrol_stops    = [348196, 345148, 345156, 345164, 347236, 375858, 0, 0, 0]
+npc_patrol_rest     = 720

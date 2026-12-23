@@ -1,0 +1,7 @@
+# NPC 904 at 47,726
+temp                = 1225
+x                   = 47
+y                   = 726
+npc_rest_pos        = 745519
+npc_rest_dir        = 2
+npc_doors_to_close  = [745515, 0, 0, 0]

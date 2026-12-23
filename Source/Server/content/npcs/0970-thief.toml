@@ -1,0 +1,8 @@
+# NPC 970 at 495,546
+temp                = 1345
+x                   = 495
+y                   = 546
+npc_rest_pos        = 558575
+npc_rest_dir        = 3
+npc_doors_to_close  = [559559, 0, 0, 0]
+npc_lights_to_keep  = [558557, 548337, 548331, 0]

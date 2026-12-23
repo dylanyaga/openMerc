@@ -1,0 +1,9 @@
+# NPC 462 at 47,572
+temp                = 1283
+x                   = 47
+y                   = 572
+npc_rest_dir        = 3
+gold                = 0
+npc_attack_groups   = [1, 25, 0, 0]
+npc_say_enemy       = "Hehe, you have no idea how to get past the Ice Gargoyles, have you, %s? Even if you had, I'll kill you now!"
+npc_say_death       = "I really hope %s never finds out that the password is 'friend'!"

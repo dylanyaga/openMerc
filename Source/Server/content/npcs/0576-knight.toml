@@ -1,0 +1,8 @@
+# NPC 576 at 69,604
+temp                = 1256
+x                   = 69
+y                   = 604
+npc_rest_dir        = 3
+group               = 26
+npc_attack_groups   = [0, 0, 0, 0]
+npc_help_group      = 26

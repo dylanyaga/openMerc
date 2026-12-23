@@ -1,0 +1,7 @@
+# NPC 87 at 591,469
+temp                = 1207
+x                   = 591
+y                   = 469
+npc_rest_pos        = 0
+npc_doors_to_close  = [477775, 482908, 0, 0]
+npc_patrol_stops    = [480847, 480865, 0, 0, 0, 0, 0, 0, 0]

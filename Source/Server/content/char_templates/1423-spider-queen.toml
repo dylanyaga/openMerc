@@ -1,0 +1,87 @@
+# character template 1423
+used                = 1
+name                = "Spider Queen"
+reference           = "the Spider Queen"
+description         = "The Spider Queen looks larger and stronger than the other spiders, and seems to be intelligent."
+kindred             = 8
+sprite              = 20432
+alignment           = -1500
+attrib              = [
+  [24, 0, 60, 5, 0],
+  [24, 0, 60, 5, 0],
+  [24, 0, 60, 5, 0],
+  [24, 0, 60, 5, 0],
+  [24, 0, 60, 5, 0],
+]
+hp                  = [150, 0, 400, 5, 0]
+endurance           = [150, 0, 400, 5, 0]
+mana                = [0, 0, 400, 5, 0]
+skill               = [
+  [20, 0, 50, 5, 0],
+  [0, 0, 50, 7, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 7, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 8, 0],
+  [0, 0, 50, 5, 0],
+  [15, 0, 50, 5, 0],
+  [15, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 50, 5, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [15, 0, 0, 0, 0],
+  [15, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [9, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+]
+weapon_bonus        = 32
+armor_bonus         = 32
+points_tot          = 98359
+item                = [1270, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+monster_class       = 52
+group               = 1001
+npc_death_talk      = 100
+npc_want_item       = 1295
+npc_give_item       = 344
+npc_talkative       = 1
+npc_say_kill        = "Come my minions! Let's feast upon this mortal's death!"
+npc_say_enemy       = "No! Not another assasin the Ghost King has sent to kill me! Die %s!"
+npc_say_greeting    = "Greetings %s. I have a favor to ask you. Bring me the Soul of the Ghost King and will reward you greatly!"
+npc_say_death       = "Curse you Ghost King lackey! May my children eat you alive!"
+npc_stop_keyword    = "ghost king"
+npc_stop_reply      = "He thinks he is safe in his catacombs under the Gorn house, but he's wrong!"
+state_talked_to     = [1, 0, 0, 0]

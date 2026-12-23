@@ -1,0 +1,6 @@
+# NPC 179 at 126,168
+temp                = 1235
+x                   = 126
+y                   = 168
+npc_rest_dir        = 3
+npc_random_walk     = 0

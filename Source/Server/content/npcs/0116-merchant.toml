@@ -1,0 +1,11 @@
+# NPC 116 at 74,63
+temp                = 1226
+x                   = 74
+y                   = 63
+npc_rest_dir        = 2
+npc_doors_to_close  = [64581, 0, 0, 0]
+npc_lights_to_keep  = [61510, 61515, 67659, 67654]
+gold                = 9702
+item                = [28, 32, 36, 158, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+npc_sale            = [28, 32, 36, 158, 0, 0, 0, 0, 0, 0]
+npc_say_greeting    = "May you pass the last gate, %s."

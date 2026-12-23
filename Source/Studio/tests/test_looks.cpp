@@ -16,6 +16,8 @@
 
 #include <algorithm>
 #include <set>
+#include "gfx/sprite_files.h"
+#include "world/anim.h"
 #include "world/looks.h"
 #include "world/sprite_names.h"
 
@@ -71,7 +73,7 @@ TEST_CASE("a look has its name from the art library, or from the first who wears
     CHECK(names.of(someone.sprite) == "Templar (M)");
 }
 
-TEST_CASE("every character of the game wears a look that has a name, and no two looks share one")
+TEST_CASE("every character of the game wears a look that has a name and all its pictures, and no two looks share one")
 {
     MapData map;
     ArtLibrary art;
@@ -79,6 +81,9 @@ TEST_CASE("every character of the game wears a look that has a name, and no two 
 
     REQUIRE(map.load(CONTENT, err));
     REQUIRE(art.load(GFX, err));
+    SpriteFiles files;
+
+    REQUIRE(files.scan(GFX, err));
     std::set<std::string> names;
 
     for (const Look &look : looks(map, art)) {
@@ -90,6 +95,9 @@ TEST_CASE("every character of the game wears a look that has a name, and no two 
 
         CHECK(named);
         CHECK(names.insert(look.name).second);
+        const std::vector<int> &all = character_offsets();
+
+        CHECK(std::all_of(all.begin(), all.end(), [&](int k) { return files.has_file(look.sprite + k); }));
     }
 }
 

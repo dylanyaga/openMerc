@@ -233,7 +233,7 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
                                         : "  -  pick a template in the list");
         }
         return s + (items.armed >= 0 ? "  -  click the map to place " + map.item_templates[(size_t)items.armed].name
-                                     : "  -  pick a template in the list");
+                                     : "  -  pick a kind in the list");
     }
     if (painting) {
         char buf[128];

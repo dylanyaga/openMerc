@@ -27,6 +27,7 @@
 #include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
+#include "Common/placed_item.h"
 #include "Common/player_fields.h"
 #include "Common/skill_table.h"
 #include "world/field_groups.h"
@@ -34,6 +35,7 @@
 #include "world/field_labels.h"
 #include "world/field_refs.h"
 #include "world/list_order.h"
+#include "world/loot.h"
 #include "world/mine_walls.h"
 #include "world/named_flags.h"
 #include "world/portals.h"
@@ -428,14 +430,10 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
 
 namespace {
 
-/* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
-   `form` is what is edited, `base` what it was made from. */
-bool record_form(TomlTable &form, const TomlTable &base, const Schema &schema, const MapData &map,
-                 const std::vector<NamedFlag> *flags, const SpriteChoice *choice, RecordKind kind)
+/* Apply (true when pressed: the caller stores the form) and Revert. `form` is what is edited, `base` what it was made
+   from. */
+bool apply_or_revert(TomlTable &form, const TomlTable &base)
 {
-    RefLists refs;
-
-    refs.map = &map;
     bool apply = false;
     const bool edited = !same_fields(form, base);
 
@@ -452,22 +450,14 @@ bool record_form(TomlTable &form, const TomlTable &base, const Schema &schema, c
         ImGui::SameLine();
         ImGui::TextColored(NOTE, "not applied");
     }
-    /* a field the record does not have yet */
-    const bool complete = std::all_of(schema.order.begin(), schema.order.end(),
-                                      [&](const std::string &key) { return table_find(form, key) != nullptr; });
+    return apply;
+}
 
-    ImGui::SetNextItemWidth(-1);
-    if (!complete && ImGui::BeginCombo("##add", "add a field...")) {
-        for (const std::string &key : schema.order) {
-            if (!table_find(form, key) && ImGui::Selectable(key.c_str())) {
-                table_set(form, key, schema.zero_for(key));
-                schema.sort(form);
-            }
-        }
-        ImGui::EndCombo();
-    }
-    /* the fields in groups, each folded under its heading (the id is the title alone: the count in the label
-       changes, the open or closed heading stays as it is from one record to the next) */
+/* The fields in groups, each folded under its heading (the id is the title alone: the count in the label changes, the
+   open or closed heading stays as it is from one record to the next). Without `writable` they can only be read. */
+void grouped_fields(TomlTable &form, RefLists &refs, const std::vector<NamedFlag> *flags, const SpriteChoice *choice,
+                    RecordKind kind, bool writable)
+{
     const std::vector<FieldGroup> &order = group_order(kind);
 
     for (FieldGroup g : order) {
@@ -495,9 +485,135 @@ bool record_form(TomlTable &form, const TomlTable &base, const Schema &schema, c
         ImGui::PushID(group_title(g));
         for (auto it : mine) { /* the name above its box: a narrow panel keeps the box whole */
             caption_with_help(field_title(kind, it->first).c_str(), field_tooltip(kind, it->first).c_str());
+            ImGui::BeginDisabled(!writable);
             field_widget(it->first, it->second, flags, choice, kind, form, &refs);
+            ImGui::EndDisabled();
         }
         ImGui::PopID();
+    }
+}
+
+/* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed. */
+bool record_form(TomlTable &form, const TomlTable &base, const Schema &schema, const MapData &map,
+                 const std::vector<NamedFlag> *flags, const SpriteChoice *choice, RecordKind kind)
+{
+    RefLists refs;
+
+    refs.map = &map;
+    const bool apply = apply_or_revert(form, base);
+    /* a field the record does not have yet */
+    const bool complete = std::all_of(schema.order.begin(), schema.order.end(),
+                                      [&](const std::string &key) { return table_find(form, key) != nullptr; });
+
+    ImGui::SetNextItemWidth(-1);
+    if (!complete && ImGui::BeginCombo("##add", "add a field...")) {
+        for (const std::string &key : schema.order) {
+            if (!table_find(form, key) && ImGui::Selectable(key.c_str())) {
+                table_set(form, key, schema.zero_for(key));
+                schema.sort(form);
+            }
+        }
+        ImGui::EndCombo();
+    }
+    grouped_fields(form, refs, flags, choice, kind, true);
+    return apply;
+}
+
+void record_caption(const char *key)
+{
+    caption_with_help(field_title(RecordKind::Item, key).c_str(), field_tooltip(RecordKind::Item, key).c_str());
+}
+
+/* what is said of a value that is the item's own, with the way back to the kind's; true when that was pressed */
+bool own_mark(const std::string &what, bool edited)
+{
+    ImGui::TextColored(NOTE, "%s", what.c_str());
+    same_line_if_fits("Use the kind's");
+    ImGui::BeginDisabled(edited); /* it would lose what is not applied */
+    const bool back = ImGui::SmallButton("Use the kind's");
+
+    ImGui::EndDisabled();
+    return back;
+}
+
+/* The form of an item that has a kind: the kind, the values that may be the item's own, and the kind's to read. True
+   when Apply was pressed. */
+bool placed_form(Editor &ed, const MapData &map, ItemUi &ui, const ItemTemplate &kind, std::string &message)
+{
+    const PlacedItem &it = map.items[(size_t)ui.selected];
+    const int others = (int)map.placed_of(kind.number).size() - 1;
+    const bool edited = !same_fields(ui.form, ui.base);
+    uint32_t back = 0;
+
+    ImGui::TextWrapped("Kind: %s (%d)", kind.name.c_str(), kind.number);
+    ImGui::TextDisabled(others == 1 ? "%d other is placed" : "%d others are placed", others);
+    if (ImGui::Button("Edit the kind")) {
+        ui.edit_template = (int)(&kind - map.item_templates.data());
+        ui.edit_selected_seen = ui.selected;
+    }
+    same_line_if_fits("Make it a kind of its own");
+    ImGui::BeginDisabled(others == 0 || edited);
+    if (ImGui::Button("Make it a kind of its own")) {
+        if (const int made = ed.make_own_kind(ui.selected, message); made >= 0) {
+            ui.edit_template = made;
+            ui.edit_selected_seen = ui.selected;
+            message = "made kind " + std::to_string(map.item_templates[(size_t)made].number) + " of it";
+        }
+        ImGui::EndDisabled();
+        return false; /* the kind is another one now */
+    }
+    ImGui::EndDisabled();
+    ImGui::Separator();
+    const bool apply = apply_or_revert(ui.form, ui.base);
+
+    record_caption("temp");
+    record_field(map, RecordKind::Item, "temp", ui.form, &ui.choice);
+    for (const OwnField &f : OWN_FIELDS) {
+        ImGui::PushID(f.column);
+        record_caption(f.column);
+        record_field(map, RecordKind::Item, f.column, ui.form, &ui.choice);
+        if ((it.own & f.bit) && own_mark("its own", edited)) {
+            back = f.bit;
+        }
+        ImGui::PopID();
+    }
+    /* the slots mean something to the behaviour: folded for a thing that has none */
+    if (table_int(it.table, "driver") || (it.own & ~(own_slot(0) - 1)) ||
+        ImGui::CollapsingHeader(field_title(RecordKind::Item, "data").c_str())) {
+        record_caption("data");
+        record_field(map, RecordKind::Item, "data", ui.form, &ui.choice);
+    }
+    const std::vector<std::string> names = field_labels(RecordKind::Item, "data", ui.form, DATA_SLOTS);
+
+    for (size_t s = 0; s < DATA_SLOTS; s++) {
+        if (!(it.own & own_slot(s))) {
+            continue;
+        }
+        const std::string name = s < names.size() && !names[s].empty() ? names[s] : "slot " + std::to_string(s);
+
+        ImGui::PushID((int)s);
+        if (own_mark("its own: " + name, edited)) {
+            back = own_slot(s);
+        }
+        ImGui::PopID();
+    }
+    if (ImGui::CollapsingHeader("From the kind (to read)")) {
+        TomlTable rest = it.table;
+        RefLists refs;
+
+        refs.map = &map;
+        std::erase_if(rest, [](const auto &kv) {
+            return kv.first == "temp" || kv.first == "x" || kv.first == "y" || kv.first == "used" ||
+                   kv.first == "data" ||
+                   std::any_of(std::begin(OWN_FIELDS), std::end(OWN_FIELDS),
+                               [&kv](const OwnField &o) { return kv.first == o.column; });
+        });
+        ImGui::Indent(8);
+        grouped_fields(rest, refs, &item_flag_table(), nullptr, RecordKind::Item, false);
+        ImGui::Unindent(8);
+    }
+    if (back) {
+        ed.use_kinds_values(ui.selected, back, message);
     }
     return apply;
 }
@@ -561,8 +677,11 @@ bool finish_pick(Editor &ed, const MapData &map, ItemUi &ui, int x, int y, std::
     return ed.replace_item(ui.selected, fields, err);
 }
 
-bool item_fields(MapData &map, ItemUi &ui)
+bool item_fields(Editor &ed, MapData &map, ItemUi &ui, std::string &message)
 {
+    if (const ItemTemplate *kind = item_template_of(map, (int)table_int(ui.base, "temp"))) {
+        return placed_form(ed, map, ui, *kind, message);
+    }
     return record_form(ui.form, ui.base, map.item_schema, map, &item_flag_table(), &ui.choice, RecordKind::Item);
 }
 
@@ -574,7 +693,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
         form_preview(store, t.table, form_sprite(t.table));
-        if (ImGui::Button("Edit this template")) {
+        if (ImGui::Button("Edit the kind")) {
             ui.edit_template = ui.armed;
             ui.edit_selected_seen = ui.selected;
         }
@@ -584,7 +703,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
     }
     if (ui.armed >= 0) {
         ImGui::Separator();
-        ImGui::TextColored(NOTE, "Below: one item on the map, not the template");
+        ImGui::TextColored(NOTE, "Below: one item on the map, not the kind");
     }
     const PlacedItem &it = form.item();
 
@@ -610,7 +729,7 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         ImGui::TextWrapped("driver %s", driver.c_str());
     }
     ImGui::Separator();
-    if (item_fields(map, ui)) {
+    if (item_fields(ed, map, ui, form.out.message)) {
         form.apply();
     }
     return form.out;
@@ -838,15 +957,29 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
         ui.template_base = t.table;
         ui.template_form_for = ui.edit_template;
     }
-    ImGui::Text("Template %d", t.number);
+    const std::vector<int> placed = map.placed_of(t.number);
+
+    ImGui::Text("Kind %d", t.number);
     ImGui::TextDisabled("%s", t.file.empty() ? "(not saved yet)" : t.file.c_str());
-    ImGui::TextWrapped("The items placed from it change with it, except in the values that are their own.");
-    if (ImGui::Button("Duplicate as a new template")) {
+    if (placed.empty()) {
+        ImGui::TextWrapped("None is placed on the map.");
+    } else {
+        ImGui::TextColored(NOTE, "%zu placed", placed.size());
+        ImGui::TextWrapped(
+                "What you change here changes on all of them, except for the values that are an item's own.");
+        if (ImGui::Button("Go to the next one")) {
+            const auto after = std::upper_bound(placed.begin(), placed.end(), ui.selected);
+
+            ui.selected = ui.edit_selected_seen = after == placed.end() ? placed.front() : *after;
+            out.centre = true;
+        }
+    }
+    if (ImGui::Button("Duplicate as a new kind")) {
         const int copy = ed.add_item_template(t.table, out.message);
 
         if (copy >= 0) {
             ui.edit_template = copy;
-            out.message = "template " + std::to_string(map.item_templates[(size_t)copy].number) + " made";
+            out.message = "kind " + std::to_string(map.item_templates[(size_t)copy].number) + " made";
         }
         return out;
     }
@@ -942,7 +1075,7 @@ void template_list(const MapData &map, ItemUi &ui)
     }
     sort_rows_by_number(map.item_templates, shown);
     ImGui::BeginDisabled(ui.armed < 0 || ui.armed >= (int)map.item_templates.size());
-    if (ImGui::Button("Edit the selected template")) {
+    if (ImGui::Button("Edit the selected kind")) {
         ui.edit_template = ui.armed;
         ui.edit_selected_seen = ui.selected;
     }
@@ -973,11 +1106,11 @@ void template_list(const MapData &map, ItemUi &ui)
                 ui.selected = -1; /* the map item's form would look like the picked template's */
             }
             if (ImGui::BeginPopupContextItem("##templatemenu")) {
-                ImGui::TextDisabled("Template %d: %s", t.number, t.name.c_str());
+                ImGui::TextDisabled("Kind %d: %s", t.number, t.name.c_str());
                 if (ImGui::MenuItem("Place it (then click a free tile)")) {
                     ui.armed = shown[(size_t)row];
                 }
-                if (ImGui::MenuItem("Edit the template")) {
+                if (ImGui::MenuItem("Edit the kind")) {
                     ui.edit_template = shown[(size_t)row];
                     ui.edit_selected_seen = ui.selected;
                 }

@@ -43,7 +43,7 @@ struct ItemRow {
 void item_rows(const char *id, std::initializer_list<ListColumn> columns, bool scroll, const MapData &map, ItemUi &ui,
                size_t count, const std::function<ItemRow(size_t)> &row);
 
-/* "Templates / On the map": true when the items on the map are to be listed, else the templates were (a click on one
+/* "Kinds / On the map": true when the items on the map are to be listed, else the kinds were (a click on one
    arms it and takes the Place tool) */
 bool placed_or_templates(Editor &ed, const MapData &map, ItemUi &ui);
 

@@ -177,7 +177,7 @@ void ItemForm::look_and_fields()
 {
     ImGui::Spacing();
     form_preview(store, ui.form, form_sprite(ui.form));
-    if (ImGui::CollapsingHeader("All fields") && item_fields(map, ui)) {
+    if (ImGui::CollapsingHeader("All fields") && item_fields(ed, map, ui, out.message)) {
         apply();
     }
 }

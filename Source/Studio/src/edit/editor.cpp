@@ -884,12 +884,10 @@ bool Editor::replace_item_template(int index, const TomlTable &fields, std::stri
     }
     std::vector<std::pair<int, PlacedItem>> followers;
 
-    for (size_t i = 0; i < map.items.size(); i++) {
-        if (!map.items[i].deleted && table_int(map.items[i].table, "temp") == t.number) {
-            followers.emplace_back((int)i, map.items[i]);
-            if (!take_from_kind(followers.back().second, t.table, err)) {
-                return false;
-            }
+    for (const int i : map.placed_of(t.number)) {
+        followers.emplace_back(i, map.items[(size_t)i]);
+        if (!take_from_kind(followers.back().second, t.table, err)) {
+            return false;
         }
     }
     history.begin();
@@ -899,6 +897,28 @@ bool Editor::replace_item_template(int index, const TomlTable &fields, std::stri
     }
     history.commit();
     return true;
+}
+
+int Editor::make_own_kind(int item, std::string &err)
+{
+    PlacedItem it = map.items[(size_t)item];
+
+    if (it.deleted) {
+        err = "the item was deleted";
+        return -1;
+    }
+    history.begin();
+    const int made = add_item_template_in_step(it.table, err); /* it drops the place and the old kind */
+
+    if (made >= 0) {
+        table_set(it.table, "temp", int_value(map.item_templates[(size_t)made].number));
+        map.item_schema.sort(it.table);
+        it.own = 0;
+        it.sync();
+        history.change_item(item, it);
+    }
+    history.commit();
+    return made;
 }
 
 bool Editor::use_kinds_values(int item, uint32_t values, std::string &err)

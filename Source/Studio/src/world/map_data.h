@@ -141,6 +141,9 @@ struct MapData {
         return first_item[(size_t)x + (size_t)y * MAP_SIZE];
     }
 
+    /* the placed items made from item template `number`, as indices into items, in their order */
+    std::vector<int> placed_of(int number) const;
+
     /* keeps each tile's chain of items right when an item is added to or taken off its tile */
     void link_item(int index);
     void unlink_item(int index);

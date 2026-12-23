@@ -40,11 +40,11 @@ void selected_things(Desk &d)
     }
 }
 
-/* the form of the template being edited, from any workspace whose list has "Edit the template": true when it is shown,
+/* the form of the template being edited, from any workspace whose list has "Edit the kind": true when it is shown,
    in place of the workspace's own form */
 bool edited_template(Desk &d)
 {
-    say_if(d, template_panel(d.editor, d.map, d.store, d.picks.items).message);
+    d.answer_item(template_panel(d.editor, d.map, d.store, d.picks.items));
     return d.picks.items.edit_template >= 0;
 }
 
@@ -188,6 +188,9 @@ void portals_right(Desk &d)
 {
     PortalUi &ui = d.picks.portals;
 
+    if (edited_template(d)) {
+        return;
+    }
     d.answer_item(portal_form(d.editor, d.map, d.store, d.picks.items, ui));
     if (const Link *l = ui.go_destination ? link_of(ui, d.picks.items.selected) : nullptr; l && l->dest.editable()) {
         d.view.centre_on(l->dest.x, l->dest.y);
@@ -283,6 +286,13 @@ void pole_show(Desk &d, const Mouse &m)
     }
 }
 
+void poles_right(Desk &d)
+{
+    if (!edited_template(d)) {
+        d.answer_item(pole_form(d.editor, d.map, d.store, d.picks.items));
+    }
+}
+
 const Placer POLE_PLACER = {pole_press, pole_show};
 
 void shrine_press(Desk &d, const Mouse &m)
@@ -307,6 +317,13 @@ void shrine_show(Desk &d, const Mouse &m)
         shrine_ghosts(ui.facing, m.cx, m.cy, d.view);
         d.view.markers.push_back({m.cx + room.x0, m.cy + room.y0, m.cx + room.x1, m.cy + room.y1,
                                   (Uint8)(ok ? 80 : 255), (Uint8)(ok ? 255 : 60), 80});
+    }
+}
+
+void shrines_right(Desk &d)
+{
+    if (!edited_template(d)) {
+        d.answer_item(shrine_form(d.editor, d.map, d.store, d.picks.items));
     }
 }
 
@@ -396,12 +413,12 @@ const WorkspaceParts PARTS[WORKSPACES] = {
          .overlay = [](Desk &d) { loot_overlay(d.map, d.picks.items.selected, d.view); }},
         /* Poles */
         {.left = [](Desk &d) { pole_list(d.editor, d.map, d.picks.items, d.picks.poles); },
-         .right = [](Desk &d) { d.answer_item(pole_form(d.editor, d.map, d.store, d.picks.items)); },
+         .right = poles_right,
          .overlay = [](Desk &d) { pole_overlay(d.map, d.view); },
          .placer = &POLE_PLACER},
         /* Shrines */
         {.left = [](Desk &d) { shrine_list(d.editor, d.map, d.picks.items, d.picks.shrines); },
-         .right = [](Desk &d) { d.answer_item(shrine_form(d.editor, d.map, d.store, d.picks.items)); },
+         .right = shrines_right,
          .overlay = [](Desk &d) { shrine_overlay(d.map, d.view); },
          .placer = &SHRINE_PLACER},
         /* Npcs */ {.left = npcs_left, .right = npcs_right},

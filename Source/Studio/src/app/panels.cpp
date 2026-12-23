@@ -710,7 +710,7 @@ void items_panel(Editor &ed, const MapData &map, ItemUi &items, ItemWizard &wiza
         wizard.frame.start();
     }
     item_wizard(ed, map, items, wizard);
-    if (ImGui::RadioButton("Templates", !items.placed)) {
+    if (ImGui::RadioButton("Kinds", !items.placed)) {
         items.placed = false;
     }
     ImGui::SameLine();
@@ -834,7 +834,7 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
             {Tool::Rect, 3, "Rect Fill: drag a rectangle", "R"},
             {Tool::Fill, 4, "Flood: the connected tiles that look the same", "F"},
             {Tool::Pick, 5, "Eyedropper: take the tile's sprite into the brush", "I"},
-            {Tool::Item, 6, "Place from the templates", "M"},
+            {Tool::Item, 6, "Place one of a kind", "M"},
             {Tool::Wand, 7, "Select the connected tiles that hold what the clicked one holds (see the layers below)",
              "W"},
             {Tool::Area, 8, "Drag a rectangle to make a new named area", "A"}};

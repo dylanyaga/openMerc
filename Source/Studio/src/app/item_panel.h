@@ -93,11 +93,12 @@ struct NpcUi {
 void follow_item(ItemUi &ui, const PlacedItem &it);
 /* the click a pick waited for: sets the selected item's destination or mine wall to (x, y); false: `err` says why not */
 bool finish_pick(Editor &ed, const MapData &map, ItemUi &ui, int x, int y, std::string &err);
-/* every field of the item form (ui.form against ui.base, the item schema and flag names); true when one changed */
-bool item_fields(MapData &map, ItemUi &ui);
+/* The fields of the selected item (ui.form against ui.base): with a kind, what may be the item's own, the way to the kind
+   and the kind's values to read; without one, every field. True when Apply was pressed. */
+bool item_fields(Editor &ed, MapData &map, ItemUi &ui, std::string &message);
 /* the selected item's form and its buttons */
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
-/* the form of the template ui.edit_template: Apply, Duplicate as a new template */
+/* the form of the template ui.edit_template: Apply, how many are placed and the way to them, Duplicate */
 ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the fields of a player that can be set (`form`, made from `base`) as a character's form; true when Apply was pressed */
 bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, const SpriteChoice &choice);

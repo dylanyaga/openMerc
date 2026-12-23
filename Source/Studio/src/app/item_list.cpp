@@ -71,7 +71,7 @@ void item_rows(const char *id, std::initializer_list<ListColumn> columns, bool s
 
 bool placed_or_templates(Editor &ed, const MapData &map, ItemUi &ui)
 {
-    if (ImGui::RadioButton("Templates", !ui.placed)) {
+    if (ImGui::RadioButton("Kinds", !ui.placed)) {
         ui.placed = false;
     }
     ImGui::SameLine();

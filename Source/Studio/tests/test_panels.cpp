@@ -24,6 +24,7 @@
 #include "app/spawner_panel.h"
 #include "gfx/sprite_store.h"
 #include "ui_screen.h"
+#include "world/loot.h"
 
 namespace {
 
@@ -176,6 +177,87 @@ TEST_CASE("every item form names its item, goes to it and deletes it")
         CHECK(b.ed.history.undo());
         CHECK_FALSE(b.map.items[(size_t)item].deleted);
     }
+}
+
+TEST_CASE("a placed item's form: its kind, its own values, and the way back to the kind's")
+{
+    Bench b;
+
+    b.select(51); /* a pole */
+    UiScreen screen([&] { b.heard(item_panel(b.ed, b.map, b.store, b.ui)); });
+    const ItemTemplate &kind = *item_template_of(b.map, (int)table_int(b.item().table, "temp"));
+    std::string why;
+
+    CHECK(screen.shows("Kind: " + kind.name));
+    REQUIRE(b.ed.use_kinds_values(b.ui.selected, ~0u, why));
+    screen.frame();
+    CHECK_FALSE(screen.has("Use the kind's"));
+
+    TomlTable named = b.item().table;
+
+    table_set(named, "name", string_value("Lucky Point"));
+    REQUIRE(b.ed.replace_item(b.ui.selected, named, why));
+    screen.frame();
+    screen.click("Use the kind's");
+    CHECK(b.item().name == kind.name);
+    CHECK(b.item().own == 0);
+    CHECK(b.ed.history.undo());
+    CHECK(b.item().name == "Lucky Point");
+    /* the kind's own fields are not to be changed here */
+    screen.click("From the kind (to read)");
+    CHECK_FALSE(screen.has("add a field..."));
+    screen.click("Edit the kind");
+    CHECK(b.map.item_templates[(size_t)b.ui.edit_template].number == kind.number);
+}
+
+TEST_CASE("an item is made a kind of its own: a copy of what it is, and its old kind lets go of it")
+{
+    Bench b;
+
+    b.select(51);
+    const int old_kind = (int)table_int(b.item().table, "temp");
+    const size_t others = b.map.placed_of(old_kind).size() - 1, kinds = b.map.item_templates.size();
+    const std::string before = text_of(b.item().table), name = b.item().name;
+
+    REQUIRE(others > 0);
+    UiScreen screen([&] { b.heard(item_panel(b.ed, b.map, b.store, b.ui)); });
+
+    screen.click("Make it a kind of its own");
+    REQUIRE(b.map.item_templates.size() == kinds + 1);
+    const ItemTemplate &made = b.map.item_templates.back();
+
+    CHECK(b.ui.edit_template == (int)kinds);
+    CHECK(made.name == name);
+    CHECK(table_int(made.table, "x") == 0);
+    CHECK(table_int(made.table, "temp") == 0);
+    CHECK(b.map.placed_of(made.number) == std::vector<int>{b.ui.selected});
+    CHECK(b.map.placed_of(old_kind).size() == others);
+    CHECK(b.item().own == 0);
+    CHECK(b.ed.history.undo()); /* one step */
+    CHECK(text_of(b.item().table) == before);
+    CHECK(b.map.placed_of(old_kind).size() == others + 1);
+}
+
+TEST_CASE("the kind's form says how many are placed and goes from one to the next")
+{
+    Bench b;
+
+    b.select(51);
+    const int number = (int)table_int(b.item().table, "temp");
+    const std::vector<int> placed = b.map.placed_of(number);
+
+    REQUIRE(placed.size() > 1);
+    b.ui.edit_template = (int)(item_template_of(b.map, number) - b.map.item_templates.data());
+    b.ui.edit_selected_seen = b.ui.selected = placed.back();
+    UiScreen screen([&] { b.heard(template_panel(b.ed, b.map, b.store, b.ui)); });
+
+    CHECK(screen.shows(std::to_string(placed.size()) + " placed"));
+    screen.click("Go to the next one"); /* round to the first */
+    CHECK(b.ui.selected == placed.front());
+    CHECK(b.last.centre);
+    CHECK(b.ui.edit_template >= 0); /* the form stays open */
+    screen.click("Go to the next one");
+    CHECK(b.ui.selected == placed[1]);
 }
 
 TEST_CASE("a pole gets a new name, and a bit of its own when it shares one")

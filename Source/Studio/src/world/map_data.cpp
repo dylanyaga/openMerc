@@ -190,6 +190,18 @@ void MapData::unlink_item(int index)
     it.next = -1;
 }
 
+std::vector<int> MapData::placed_of(int number) const
+{
+    std::vector<int> out;
+
+    for (size_t i = 0; i < items.size(); i++) {
+        if (!items[i].deleted && table_int(items[i].table, "temp") == number) {
+            out.push_back((int)i);
+        }
+    }
+    return out;
+}
+
 /* the item a file's table describes: its kind's record and its own values, or, without a kind, the table as it is */
 static bool whole_item(const TomlTable &file, const std::map<int64_t, const TomlTable *> &kinds, PlacedItem &it,
                        std::string &err)

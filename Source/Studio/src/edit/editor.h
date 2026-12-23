@@ -231,6 +231,9 @@ class Editor {
     int add_item_template_in_step(const TomlTable &fields, std::string &err);
     /* the placed items made from it change with it, but for the values that are their own */
     bool replace_item_template(int index, const TomlTable &fields, std::string &err);
+    /* the item gets a kind of its own, a new template that is what the item is now; the template's index, or -1. One undo
+       step. */
+    int make_own_kind(int item, std::string &err);
     /* these values (bits, Common/placed_item.h) of a placed item are its kind's again; one undo step */
     bool use_kinds_values(int item, uint32_t values, std::string &err);
     /* ---- the named areas (one undo step each) ---- */

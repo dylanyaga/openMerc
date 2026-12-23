@@ -35,8 +35,9 @@ const Table &item_help()
             {"value", {"Value in gold", "What it is worth; shops base their prices on it."}},
             {"placement", {"Worn on", "The place on the body it is worn on (head, body, feet, ...)."}},
             {"temp",
-             {"Made from template", "The item template this item was made from. Items already placed keep their own "
-                                    "copy of the fields."}},
+             {"Kind",
+              "What it is: the item template it is placed from. It follows its kind in everything but the values "
+              "that are its own."}},
             {"damage_state",
              {"Damage level", "How damaged it looks. The game raises it as the item wears; 0 = undamaged."}},
             {"max_age",

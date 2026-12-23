@@ -17,6 +17,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #include "testutil.h"
 
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -285,6 +286,7 @@ struct FreshState : doctest::IReporter {
         App::reset();
         app().log.open(test_log.c_str(), false);
         srandom(1);
+        std::signal(SIGCHLD, SIG_DFL); /* a server's start ignores it, and then no child can be waited for */
     }
     void report_query(const doctest::QueryData &) override
     {}

@@ -5,7 +5,6 @@ reference           = "the Spider"
 description         = "A spider."
 kindred             = 8
 sprite              = 20432
-flags               = 134217728
 alignment           = -1500
 attrib              = [
   [16, 0, 60, 5, 0],

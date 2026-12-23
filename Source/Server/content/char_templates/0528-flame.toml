@@ -5,7 +5,7 @@ reference           = "the flame"
 description         = "A being of fire, flickering, moving and jumping around."
 kindred             = 8
 sprite              = 22480
-flags               = 134217744
+flags               = 16
 alignment           = -1500
 attrib              = [
   [30, 0, 60, 5, 0],

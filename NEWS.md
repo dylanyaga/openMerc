@@ -17,6 +17,7 @@
 * People get brighter and darker evenly as they walk past a light, no longer in jumps from tile to tile.
 * You can put things on tables: hold Shift and click the table's top with something in your hand. Take them
   again as you take anything else.
+* Spiders and flames have more than one way to attack, like the other monsters. They can open doors now.
 * Shields, pictures, mirrors and chained skeletons on the walls, and the small round marble tables, are part
   of the scenery now: they can no longer be looked at. A person standing by such a wall is drawn in front of
   what hangs on it, and no longer behind.

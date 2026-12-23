@@ -17,7 +17,6 @@
 
 #include <algorithm>
 #include <map>
-#include <mutex>
 #include <cstring>
 #include <cstdint>
 #include "imgui.h"
@@ -26,8 +25,6 @@
 #include "app/item_form.h"
 #include "app/item_list.h"
 #include "app/list_table.h"
-#include "app/pack_import.h"
-#include "app/sprite_cell.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "Common/skill_table.h"
@@ -88,215 +85,7 @@ bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
     return changed;
 }
 
-/* the file the native dialog chose, handed over from its thread */
-struct PickedFile {
-    std::mutex lock;
-    std::string path;
-    bool fresh = false;
-};
-PickedFile picked_file;
-
-void SDLCALL file_dialog_done(void *, const char *const *list, int)
-{
-    if (list && list[0]) {
-        std::lock_guard<std::mutex> guard(picked_file.lock);
-
-        picked_file.path = list[0];
-        picked_file.fresh = true;
-    }
-}
-
-/* "Import a new sprite": a PNG file becomes the next free sprite number (kept for sprites made later) and is chosen.
-   Returns the number, or 0 while nothing was imported. */
-int import_sprite(const SpriteChoice &choice)
-{
-    static char path[512];
-    static int number = 0;
-    static std::string note;
-    int made = 0;
-
-    if (!choice.files) {
-        return 0;
-    }
-    {
-        std::lock_guard<std::mutex> guard(picked_file.lock);
-
-        if (picked_file.fresh) {
-            snprintf(path, sizeof(path), "%s", picked_file.path.c_str());
-            picked_file.fresh = false;
-        }
-    }
-    if (number <= 0 || choice.files->has_file(number)) {
-        number = choice.files->next_free();
-    }
-    ImGui::TextUnformatted("Import a new sprite from a PNG file");
-    ImGui::SetNextItemWidth(-110);
-    ImGui::InputTextWithHint("##importpath", "path of the PNG file", path, sizeof(path));
-    same_line_if_fits("Browse...");
-    if (ImGui::Button("Browse...")) {
-        static const SDL_DialogFileFilter filters[] = {{"PNG pictures", "png"}};
-
-        SDL_ShowOpenFileDialog(file_dialog_done, nullptr, choice.window, filters, 1, nullptr, false);
-    }
-    ImGui::SetNextItemWidth(110);
-    ImGui::InputInt("##importnr", &number, 0);
-    ImGui::SameLine();
-    ImGui::TextDisabled("the number (next free: %d)", choice.files->next_free());
-    ImGui::TextDisabled("%d to %d are kept for new sprites; an item holds no more than %d", FIRST_NEW_SPRITE,
-                        ITEM_SPRITE_MAX, ITEM_SPRITE_MAX);
-    ImGui::BeginDisabled(!path[0]);
-    if (ImGui::Button("Import and use it")) {
-        if (choice.files->import_png(path, number, true, note)) {
-            made = number;
-            note.clear();
-            path[0] = 0;
-            number = 0;
-            if (choice.imported) {
-                choice.imported(made);
-            }
-        }
-    }
-    ImGui::EndDisabled();
-    static int sheet_cols = 4, sheet_rows = 1;
-
-    ImGui::TextDisabled("or cut that picture into a sheet of equal cells (empty cells are skipped):");
-    if (begin_list("##sheet", {{"columns", 0}, {"rows", 0}}, false)) {
-        ImGui::TableNextRow();
-        box_cell();
-        ImGui::InputInt("##cols", &sheet_cols, 0);
-        box_cell();
-        ImGui::InputInt("##rows", &sheet_rows, 0);
-        end_list();
-    }
-    ImGui::BeginDisabled(!path[0]);
-    if (ImGui::Button("Cut into sprites")) {
-        std::vector<int> cut;
-
-        if (choice.files->import_sheet(path, sheet_cols, sheet_rows, number, cut, note)) {
-            note = "made sprites " + std::to_string(cut.front()) + " to " + std::to_string(cut.back());
-            made = cut.front();
-            path[0] = 0;
-            number = 0;
-            for (int nr : cut) {
-                if (choice.imported) {
-                    choice.imported(nr);
-                }
-            }
-        }
-    }
-    ImGui::EndDisabled();
-    if (!note.empty()) {
-        ImGui::TextColored(BAD, "%s", note.c_str());
-    }
-    ImGui::Separator();
-    if (const int from_pack = pack_import(choice); from_pack > 0 && made == 0) {
-        made = from_pack;
-    }
-    return made;
-}
-
-/* a button for each sprite of the item that opens the grid of sprites to choose from */
-bool sprite_buttons(TomlValue &arr, const SpriteChoice &choice)
-{
-    static int open_for = -1; /* the element being chosen */
-    static char filter[16];
-    bool changed = false;
-
-    for (size_t i = 0; i < arr.array.size(); i++) {
-        const Sprite *s = choice.store->get((int)arr.array[i].integer);
-        char label[32];
-
-        snprintf(label, sizeof(label), "sprite %zu...", i);
-        (void)s;
-        sprite_chip(*choice.store, (int)arr.array[i].integer, "unnamed sprite", 48);
-        if (ImGui::Button(label)) {
-            open_for = (int)i;
-            ImGui::OpenPopup("Choose a sprite");
-        }
-    }
-    ImGui::SetNextWindowSize(ImVec2(520, 520), ImGuiCond_Appearing);
-    if (ImGui::BeginPopupModal("Choose a sprite", nullptr)) {
-        if (const int made = import_sprite(choice); made > 0 && open_for >= 0 && (size_t)open_for < arr.array.size()) {
-            arr.array[(size_t)open_for].integer = made;
-            changed = true;
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputTextWithHint("##sf", "number", filter, sizeof(filter));
-        same_line_if_fits("None (0)");
-        if (ImGui::Button("None (0)") && open_for >= 0 && (size_t)open_for < arr.array.size()) {
-            arr.array[(size_t)open_for].integer = 0;
-            changed = true;
-            ImGui::CloseCurrentPopup();
-        }
-        same_line_if_fits("Cancel");
-        if (ImGui::Button("Cancel")) {
-            ImGui::CloseCurrentPopup();
-        }
-        static bool unused_too = false;
-
-        if (choice.everything) {
-            ImGui::Checkbox("also the sprites nothing uses yet (interface pictures too)", &unused_too);
-        }
-        const std::vector<int> &list = unused_too && choice.everything ? *choice.everything : *choice.sprites;
-        const std::string want = filter;
-        std::vector<int> shown;
-
-        for (int nr : list) {
-            if (want.empty() || std::to_string(nr).find(want) != std::string::npos) {
-                shown.push_back(nr);
-            }
-        }
-        sprite_zoom_slider();
-        const int columns = sprite_cell_columns();
-        ImGuiListClipper clip;
-
-        ImGui::BeginChild("##sprites");
-        clip.Begin(((int)shown.size() + columns - 1) / columns, sprite_cell_height() + ImGui::GetStyle().ItemSpacing.y);
-        while (clip.Step()) {
-            for (int row = clip.DisplayStart; row < clip.DisplayEnd; row++) {
-                for (int col = 0; col < columns && row * columns + col < (int)shown.size(); col++) {
-                    const int nr = shown[(size_t)(row * columns + col)];
-                    const Sprite *s = choice.store->get(nr);
-
-                    if (col) {
-                        ImGui::SameLine();
-                    }
-                    ImGui::PushID(nr);
-                    const bool hit = sprite_cell(s, open_for >= 0 && (size_t)open_for < arr.array.size() &&
-                                                            arr.array[(size_t)open_for].integer == nr);
-
-                    if (ImGui::IsItemHovered()) {
-                        sprite_cell_tooltip(nr, s);
-                    }
-                    if (ImGui::BeginPopupContextItem("##cellmenu")) {
-                        ImGui::TextDisabled("Sprite %d", nr);
-                        if (ImGui::MenuItem("Copy the number")) {
-                            ImGui::SetClipboardText(std::to_string(nr).c_str());
-                        }
-                        ImGui::EndPopup();
-                    }
-                    if (hit && open_for >= 0 && (size_t)open_for < arr.array.size()) {
-                        arr.array[(size_t)open_for].integer = nr;
-                        changed = true;
-                        ImGui::CloseCurrentPopup();
-                    }
-                    ImGui::PopID();
-                }
-            }
-        }
-        ImGui::EndChild();
-        ImGui::EndPopup();
-    }
-    return changed;
-}
-
 } // namespace
-
-bool sprite_field(TomlValue &arr, const SpriteChoice &choice)
-{
-    return choice.store && choice.sprites && sprite_buttons(arr, choice);
-}
 
 namespace {
 
@@ -589,8 +378,8 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             ImGui::EndGroup();
         } else if (all_of(v, TomlValue::Type::integer)) {
             changed = int_table(kind, key, &v, 1, v.array.size(), nullptr);
-            if (key == "sprite" && choice && choice->store && choice->sprites) {
-                changed |= sprite_buttons(v, *choice);
+            if (key == "sprite" && choice) {
+                changed |= sprite_field(v, *choice);
             }
         } else if (all_of(v, TomlValue::Type::array)) { /* rows of numbers: the attributes, the skills */
             const size_t n = v.array.empty() ? 0 : v.array[0].array.size();
@@ -725,30 +514,6 @@ bool record_field(const MapData &map, RecordKind kind, const std::string &key, T
         }
     }
     return false;
-}
-
-int import_window(const SpriteChoice &choice, bool &open)
-{
-    int made = 0;
-
-    if (!open) {
-        return 0;
-    }
-    ImGui::SetNextWindowSize(ImVec2(520, 520), ImGuiCond_Appearing);
-    if (ImGui::Begin("Import sprites", &open)) {
-        static int last = 0;
-
-        if (const int now = import_sprite(choice); now > 0) {
-            made = last = now;
-        }
-        if (last > 0) {
-            ImGui::TextColored(GOOD, "Imported as sprite %d", last);
-        }
-        ImGui::TextWrapped("A new sprite gets the next free number from %d up. Pick it in an item's sprite chooser.",
-                           FIRST_NEW_SPRITE);
-    }
-    ImGui::End();
-    return made;
 }
 
 void follow_item(ItemUi &ui, const PlacedItem &it)

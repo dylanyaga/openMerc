@@ -15,65 +15,27 @@
 #include "app/pack_import.h"
 
 #include <algorithm>
-#include <map>
-#include <mutex>
-#include <set>
 #include "imgui.h"
 #include "app/label_above.h"
 #include "app/sprite_cell.h"
-#include "gfx/legacy_pack.h"
+#include "app/sprite_chooser.h"
 
-namespace {
-
-struct PickedFolder {
-    std::mutex lock;
-    std::string path;
-    bool fresh = false;
-};
-PickedFolder picked_folder;
-
-void SDLCALL folder_done(void *, const char *const *list, int)
+PackImport::Thumbs::~Thumbs()
 {
-    if (list && list[0]) {
-        std::lock_guard<std::mutex> guard(picked_folder.lock);
-
-        picked_folder.path = list[0];
-        picked_folder.fresh = true;
-    }
+    clear();
 }
 
-struct Thumbs {
-    std::map<int, Sprite> by_number;
-
-    ~Thumbs()
-    {
-        clear();
-    }
-    void clear()
-    {
-        for (auto &kv : by_number) {
-            if (kv.second.texture) {
-                SDL_DestroyTexture(kv.second.texture);
-            }
+void PackImport::Thumbs::clear()
+{
+    for (auto &kv : by_number) {
+        if (kv.second.texture) {
+            SDL_DestroyTexture(kv.second.texture);
         }
-        by_number.clear();
     }
-};
+    by_number.clear();
+}
 
-/* the pack being browsed; the thumbnails are made when a cell is first drawn */
-struct PackUi {
-    LegacyPack pack;
-    bool opened = false;
-    std::set<int> picked;
-    std::vector<int> shown; /* indexes into pack.entries() after the filter */
-    char path[512] = {};
-    char filter[32] = {};
-    bool keep_numbers = false;
-    std::string note;
-    bool note_bad = false;
-    Thumbs thumbs;
-    char last_filter[32] = {};
-};
+namespace {
 
 bool matches(const PackEntry &e, const char *filter)
 {
@@ -91,7 +53,7 @@ bool matches(const PackEntry &e, const char *filter)
     return std::string(LegacyPack::kind_name(e.kind)).find(filter) != std::string::npos;
 }
 
-void refilter(PackUi &ui)
+void refilter(PackImport &ui)
 {
     ui.shown.clear();
     for (size_t i = 0; i < ui.pack.entries().size(); i++) {
@@ -102,7 +64,7 @@ void refilter(PackUi &ui)
     snprintf(ui.last_filter, sizeof(ui.last_filter), "%s", ui.filter);
 }
 
-const Sprite *thumb(PackUi &ui, SDL_Renderer *renderer, const PackEntry &e)
+const Sprite *thumb(PackImport &ui, SDL_Renderer *renderer, const PackEntry &e)
 {
     auto it = ui.thumbs.by_number.find(e.number);
 
@@ -131,9 +93,8 @@ const Sprite *thumb(PackUi &ui, SDL_Renderer *renderer, const PackEntry &e)
 
 } // namespace
 
-int pack_import(const SpriteChoice &choice)
+int pack_import(const SpriteChoice &choice, PackImport &ui)
 {
-    static PackUi ui;
     int first = 0;
 
     if (!choice.files || !choice.renderer) {
@@ -142,20 +103,15 @@ int pack_import(const SpriteChoice &choice)
     if (!ImGui::CollapsingHeader("Import from a graphics pack (gx00, pnglib or loose files)")) {
         return 0;
     }
-    {
-        std::lock_guard<std::mutex> guard(picked_folder.lock);
-
-        if (picked_folder.fresh) {
-            snprintf(ui.path, sizeof(ui.path), "%s", picked_folder.path.c_str());
-            picked_folder.fresh = false;
-        }
+    if (std::vector<std::string> chosen; ui.dialog.chosen(chosen)) {
+        snprintf(ui.path, sizeof(ui.path), "%s", chosen[0].c_str());
     }
     ImGui::SetNextItemWidth(-170);
     ImGui::InputTextWithHint("##packpath", "folder with gx00.idx/.dat, pnglib.idx/.dat or NNNNN.png/.bmp", ui.path,
                              sizeof(ui.path));
     same_line_if_fits("Browse...##pack");
     if (ImGui::Button("Browse...##pack")) {
-        SDL_ShowOpenFolderDialog(folder_done, nullptr, choice.window, nullptr, false);
+        ui.dialog.folder(choice.window);
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!ui.path[0]);

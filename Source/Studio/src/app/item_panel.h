@@ -15,29 +15,14 @@
 #ifndef STUDIO_ITEM_PANEL_H
 #define STUDIO_ITEM_PANEL_H
 
-#include <functional>
 #include <set>
 #include <string>
+#include "app/sprite_chooser.h"
 #include "edit/editor.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
 #include "world/field_labels.h"
 #include "world/template_filter.h"
-
-/* where an item's sprite is chosen from: every sprite but the interface's and the characters' */
-struct SpriteChoice {
-    SpriteStore *store = nullptr;
-    const std::vector<int> *sprites = nullptr;
-    SpriteFiles *files = nullptr;                 /* where a new sprite is imported to */
-    SDL_Window *window = nullptr;                 /* the file dialog's parent */
-    std::function<void(int)> imported;            /* told the number of a sprite just imported */
-    const std::vector<int> *everything = nullptr; /* every sprite but the characters': offered on request */
-    SDL_Renderer *renderer = nullptr;             /* for the previews of the graphics pack import */
-};
-
-/* a button that opens the sprite chooser (existing sprites, or a new one from a PNG or a graphics pack) for each
-   number of the array; true when one changed */
-bool sprite_field(TomlValue &arr, const SpriteChoice &choice);
 
 /* one field of a record with its widget, added (empty) when the table has not got it; true when the user changed
    it */
@@ -112,9 +97,6 @@ bool finish_pick(Editor &ed, const MapData &map, ItemUi &ui, int x, int y, std::
 bool item_fields(MapData &map, ItemUi &ui);
 /* the selected item's form and its buttons */
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
-/* a window of its own with the sprite import (one PNG, or sprites from another client's graphics pack); closes with
-   its x. Returns the number of a sprite just made, else 0. */
-int import_window(const SpriteChoice &choice, bool &open);
 /* the form of the template ui.edit_template: Apply, Duplicate as a new template */
 ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the selected NPC's form and its buttons */

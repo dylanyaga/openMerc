@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include "app/art_stage.h"
+#include "app/file_dialog.h"
 #include "app/wizard.h"
 #include "gfx/art_fit.h"
 #include "gfx/sprite_files.h"
@@ -53,11 +54,13 @@ struct ArtWizard {
     /* a character: which offset each picture of `read` is, what was put right, and what the check shows */
     std::vector<int> offsets;
     std::map<int, std::string> replaced; /* offset -> the file to use instead */
-    std::map<int, SDL_Point> nudges;     /* offset -> moved by */
-    int run = -1;                        /* the chosen animation */
-    int picture = 0;                     /* the chosen frame in it */
-    bool one_picture = false;            /* the arrows move only that frame */
-    std::string note;                    /* why the pictures could not be read or fitted */
+    int replacing = 0;                   /* the offset the dialog's file is for */
+    FileDialog source_dialog, replace_dialog;
+    std::map<int, SDL_Point> nudges; /* offset -> moved by */
+    int run = -1;                    /* the chosen animation */
+    int picture = 0;                 /* the chosen frame in it */
+    bool one_picture = false;        /* the arrows move only that frame */
+    std::string note;                /* why the pictures could not be read or fitted */
     float zoom = 3;
     bool stale = true; /* `fitted` does not match the settings */
     ~ArtWizard();

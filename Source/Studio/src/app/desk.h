@@ -76,6 +76,7 @@ class Desk {
     PanelState panels;
     ToolIcons icons;
     ArtUi art;
+    SpriteChooser chooser;
     Picks picks;
     MapTools tools;
 

@@ -1103,13 +1103,11 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
     }
     if (!sel.tiles.empty() && ws == Workspace::Zones) {
         ImGui::Separator();
-        static int zone = 0;
-
         ImGui::SetNextItemWidth(90);
-        ImGui::InputInt("##szone", &zone, 0);
+        ImGui::InputInt("##szone", &ui.zone, 0);
         same_line_if_fits("Set zone");
         if (ImGui::Button("Set zone")) {
-            ed.set_layer(sel, Layer::Zone, std::clamp(zone, 0, 65535));
+            ed.set_layer(sel, Layer::Zone, std::clamp(ui.zone, 0, 65535));
         }
         same_line_if_fits("Remove the zone");
         if (ImGui::Button("Remove the zone")) {

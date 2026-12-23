@@ -16,10 +16,42 @@
 #ifndef STUDIO_PACK_IMPORT_H
 #define STUDIO_PACK_IMPORT_H
 
-#include "app/item_panel.h"
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+#include "app/file_dialog.h"
+#include "gfx/legacy_pack.h"
+#include "gfx/sprite_store.h"
+
+struct SpriteChoice;
+
+/* the pack being browsed; the thumbnails are made when a cell is first drawn */
+struct PackImport {
+    struct Thumbs {
+        std::map<int, Sprite> by_number;
+
+        Thumbs() = default;
+        Thumbs(const Thumbs &) = delete; /* they own their textures */
+        Thumbs &operator=(const Thumbs &) = delete;
+        ~Thumbs();
+        void clear();
+    };
+    LegacyPack pack;
+    bool opened = false;
+    std::set<int> picked;
+    std::vector<int> shown; /* indexes into pack.entries() after the filter */
+    char path[512] = {};
+    char filter[32] = {}, last_filter[32] = {};
+    bool keep_numbers = false;
+    std::string note;
+    bool note_bad = false;
+    FileDialog dialog;
+    Thumbs thumbs;
+};
 
 /* draws the section (a collapsing header); calls choice.imported for each sprite made. Returns the first number
    made, or 0. */
-int pack_import(const SpriteChoice &choice);
+int pack_import(const SpriteChoice &choice, PackImport &ui);
 
 #endif

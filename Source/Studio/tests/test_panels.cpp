@@ -284,3 +284,60 @@ TEST_CASE("the wizard does not go on while the spawner calls up nothing")
     screen.click("Next");
     CHECK(state.frame.step == KIND_STEP_SETTINGS);
 }
+
+TEST_CASE("a sprite is chosen from a file: the dialog's answer, a new number, the item's picture")
+{
+    Scratch gfx("studio-chooser-gfx"), from("studio-chooser-from");
+    SpriteFiles files;
+    std::string err;
+
+    write_test_png(gfx.dir / "00402.png", 32, 32, 90);
+    write_test_png(from.dir / "vase.png", 32, 32, 10);
+    REQUIRE(files.scan(gfx.dir.string(), err));
+    SpriteStore store(nullptr, files);
+    SpriteChooser chooser;
+    const std::vector<int> offered = {402};
+    int told = 0;
+    const SpriteChoice choice = {&store,  &offered, &files,  nullptr, [&](int nr) { told = nr; },
+                                 nullptr, nullptr,  &chooser};
+    TomlValue sprites = record("sprite = [7, 0]")[0].second;
+    bool changed = false;
+    UiScreen screen([&] { changed |= sprite_field(sprites, choice); }, 600);
+
+    screen.click("sprite 1...");
+    const std::string path = (from.dir / "vase.png").string();
+    const char *const list[] = {path.c_str(), nullptr};
+
+    FileDialog::done(chooser.import.dialog.new_ticket(), list, 0);
+    screen.frame();
+    CHECK(std::string(chooser.import.path) == path);
+    screen.click("Import and use it");
+    CHECK(told == FIRST_NEW_SPRITE);
+    CHECK(changed);
+    CHECK(sprites.array[1].integer == FIRST_NEW_SPRITE);
+    CHECK(sprites.array[0].integer == 7);
+    CHECK_FALSE(screen.has("None (0)")); /* the chooser is closed */
+    screen.click("sprite 0...");
+    screen.click("None (0)");
+    CHECK(sprites.array[0].integer == 0);
+}
+
+TEST_CASE("a file dialog's answer is given once, in the order of the names, and may come after the panel is gone")
+{
+    const char *const list[] = {"b.png", "a.png", nullptr}, *const none[] = {nullptr};
+    std::vector<std::string> paths;
+    void *late = nullptr;
+    {
+        FileDialog d;
+
+        CHECK_FALSE(d.chosen(paths));
+        FileDialog::done(d.new_ticket(), none, 0); /* cancelled */
+        CHECK_FALSE(d.chosen(paths));
+        FileDialog::done(d.new_ticket(), list, 0);
+        REQUIRE(d.chosen(paths));
+        CHECK(paths == std::vector<std::string>{"a.png", "b.png"});
+        CHECK_FALSE(d.chosen(paths));
+        late = d.new_ticket();
+    }
+    FileDialog::done(late, list, 0);
+}

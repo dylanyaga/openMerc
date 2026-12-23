@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include "app/art_wizard.h"
+#include "app/file_dialog.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
 
@@ -34,6 +35,7 @@ struct ArtUi {
     /* "Export a character's pictures" */
     int export_sprite = 0;
     char export_folder[512] = {};
+    FileDialog export_dialog;
     std::string export_note;
     std::string note; /* why the last action was refused */
     /* what uses the chosen one: looking goes over the whole map, so it is done twice a second */

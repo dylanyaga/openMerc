@@ -97,7 +97,8 @@ Picks Desk::fresh_picks()
                       window,
                       [this](int nr) { sprite_added(nr); },
                       &panels.everything,
-                      renderer};
+                      renderer,
+                      &chooser};
     p.npc_wizard.library = &project.art;
     return p;
 }

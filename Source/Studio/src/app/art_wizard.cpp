@@ -17,7 +17,6 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include "app/char_grid.h"
-#include <mutex>
 #include "gfx/art_import.h"
 #include "world/anim.h"
 
@@ -25,28 +24,6 @@ namespace {
 
 const char *const STEPS[] = {"Kind", "Pictures", "Fit", "Finish"};
 const char *const CHARACTER_STEPS[] = {"Kind", "Pictures", "Fit", "Check", "Finish"};
-
-/* what a file dialog picked (it may answer from another thread) */
-struct {
-    std::mutex lock;
-    std::vector<std::string> paths;
-    bool fresh = false;
-    int frame = -1; /* >= 0: the file replaces the picture at this offset */
-} picked;
-
-void SDLCALL dialog_done(void *, const char *const *list, int)
-{
-    std::lock_guard<std::mutex> guard(picked.lock);
-
-    if (list && list[0]) {
-        picked.paths.assign(1, list[0]);
-        for (int i = 1; list[i]; i++) {
-            picked.paths.push_back(list[i]);
-        }
-        std::sort(picked.paths.begin(), picked.paths.end());
-        picked.fresh = true;
-    }
-}
 
 const ObjectAnim *wizard_anim(int kind)
 {
@@ -276,30 +253,23 @@ void path_row(ArtWizard &w, const char *hint, bool folder, SDL_Window *window)
     }
     same_line_if_fits("Browse...");
     if (ImGui::Button("Browse...")) {
-        static const SDL_DialogFileFilter png[] = {{"PNG pictures", "png"}};
-
         if (folder) {
-            SDL_ShowOpenFolderDialog(dialog_done, nullptr, window, nullptr, false);
+            w.source_dialog.folder(window);
         } else {
-            SDL_ShowOpenFileDialog(dialog_done, nullptr, window, png, 1, nullptr, false);
+            w.source_dialog.png_files(window);
         }
     }
 }
 
 void source_step(ArtWizard &w, SDL_Window *window)
 {
-    {
-        std::lock_guard<std::mutex> guard(picked.lock);
-
-        if (picked.fresh && picked.frame < 0) {
-            picked.fresh = false;
-            if (w.source == ArtSource::Files) {
-                w.files = picked.paths;
-            } else {
-                snprintf(w.path, sizeof(w.path), "%s", picked.paths[0].c_str());
-            }
-            read_source(w);
+    if (std::vector<std::string> chosen; w.source_dialog.chosen(chosen)) {
+        if (w.source == ArtSource::Files) {
+            w.files = chosen;
+        } else {
+            snprintf(w.path, sizeof(w.path), "%s", chosen[0].c_str());
         }
+        read_source(w);
     }
     if (character(w)) {
         ImGui::TextUnformatted(
@@ -331,9 +301,7 @@ void source_step(ArtWizard &w, SDL_Window *window)
     switch (w.source) {
     case ArtSource::Files:
         if (ImGui::Button("Choose the PNG files...")) {
-            static const SDL_DialogFileFilter png[] = {{"PNG pictures", "png"}};
-
-            SDL_ShowOpenFileDialog(dialog_done, nullptr, window, png, 1, nullptr, true);
+            w.source_dialog.png_files(window, true);
         }
         ImGui::TextDisabled("Several at once: they are taken in the order of their names.");
         for (size_t i = 0; i < w.files.size() && i < 10; i++) {
@@ -566,13 +534,8 @@ void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
     const int offset = r.offset + w.picture;
 
     if (ImGui::Button("Replace the chosen picture...")) {
-        static const SDL_DialogFileFilter png[] = {{"PNG pictures", "png"}};
-        {
-            std::lock_guard<std::mutex> guard(picked.lock);
-
-            picked.frame = offset;
-        }
-        SDL_ShowOpenFileDialog(dialog_done, nullptr, env.window, png, 1, nullptr, false);
+        w.replacing = offset;
+        w.replace_dialog.png_files(env.window);
     }
     same_line_if_fits("Read the pictures again");
     if (ImGui::Button("Read the pictures again")) {
@@ -606,15 +569,9 @@ void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
 
 void check_step(ArtWizard &w, const ArtWizardEnv &env)
 {
-    {
-        std::lock_guard<std::mutex> guard(picked.lock);
-
-        if (picked.fresh && picked.frame >= 0) {
-            w.replaced[picked.frame] = picked.paths[0];
-            picked.fresh = false;
-            picked.frame = -1;
-            read_source(w);
-        }
+    if (std::vector<std::string> chosen; w.replace_dialog.chosen(chosen)) {
+        w.replaced[w.replacing] = chosen[0];
+        read_source(w);
     }
     if (w.stale) {
         refit(w, env.renderer);

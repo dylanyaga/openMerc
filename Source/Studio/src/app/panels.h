@@ -90,6 +90,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);
 struct SelectUi {
     SelectMask mask;
     Selection sel;
+    int zone = 0; /* what "Set zone" gives the selected tiles */
 };
 /* the layers the selection tools take (tiles, items, NPCs, when `layers`) and the flag filter */
 void select_options(SelectUi &ui, bool layers);

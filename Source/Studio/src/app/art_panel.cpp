@@ -17,7 +17,6 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <map>
-#include <mutex>
 #include "app/char_grid.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
@@ -29,21 +28,6 @@ const Art *chosen(const ArtUi &ui, const ArtEnv &env)
     const std::vector<Art> &all = env.wizard.library->entries;
 
     return ui.selected >= 0 && ui.selected < (int)all.size() ? &all[(size_t)ui.selected] : nullptr;
-}
-
-/* the folder a dialog picked for the export (it may answer from another thread) */
-struct {
-    std::mutex lock;
-    std::string path;
-} export_to;
-
-void SDLCALL export_folder_done(void *, const char *const *list, int)
-{
-    std::lock_guard<std::mutex> guard(export_to.lock);
-
-    if (list && list[0]) {
-        export_to.path = list[0];
-    }
 }
 
 /* any character of the game as a set of files to repaint, named as the wizard reads them */
@@ -64,13 +48,8 @@ void export_window(ArtUi &ui, const ArtEnv &env)
             characters[a.first] = a.name;
         }
     }
-    {
-        std::lock_guard<std::mutex> guard(export_to.lock);
-
-        if (!export_to.path.empty()) {
-            snprintf(ui.export_folder, sizeof(ui.export_folder), "%s", export_to.path.c_str());
-            export_to.path.clear();
-        }
+    if (std::vector<std::string> folder; ui.export_dialog.chosen(folder)) {
+        snprintf(ui.export_folder, sizeof(ui.export_folder), "%s", folder[0].c_str());
     }
     const auto label = [&characters](int sprite) {
         const auto at = characters.find(sprite);
@@ -93,7 +72,7 @@ void export_window(ArtUi &ui, const ArtEnv &env)
     ImGui::InputText("##folder", ui.export_folder, sizeof(ui.export_folder));
     same_line_if_fits("Browse...");
     if (ImGui::Button("Browse...")) {
-        SDL_ShowOpenFolderDialog(export_folder_done, nullptr, env.wizard.window, nullptr, false);
+        ui.export_dialog.folder(env.wizard.window);
     }
     ImGui::BeginDisabled(!ui.export_sprite || !ui.export_folder[0]);
     if (ImGui::Button("Export")) {

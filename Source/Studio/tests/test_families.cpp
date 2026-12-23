@@ -763,9 +763,9 @@ TEST_CASE("a new pole gets the next free bit, its legacy name and its experience
     CHECK(pole_exp(it.table) == 12345);
     CHECK(it.name == pole_name(bit));
     CHECK(family_of(it.table) == ItemFamily::Pole);
-    CHECK(map.item_templates.size() == templates + 1);
-    CHECK(table_int(it.table, "temp") == map.item_templates.back().number);
-    CHECK(pole_bit(map.item_templates.back().table) == bit);
+    CHECK(map.item_templates.size() == templates); /* the kind is there already */
+    CHECK((it.own & (OWN_NAME | own_slot((size_t)bit / 32) | own_slot(POLE_EXP))) ==
+          (OWN_NAME | own_slot((size_t)bit / 32) | own_slot(POLE_EXP)));
     for (const PoleInfo &p : poles(map)) {
         CHECK(p.problem == PoleProblem::None);
     }
@@ -880,7 +880,7 @@ TEST_CASE("shrines on the real map: each has a bit of its own, and the standard 
     CHECK(matching > 0); /* (others are 3 or 5 deep, or have something else in their walls) */
 }
 
-TEST_CASE("a new shrine builds its room, gets the next bit and a template of its own, as one undo step")
+TEST_CASE("a new shrine builds its room, gets the next bit and its name, as one undo step")
 {
     constexpr int FREE_BIT = 2; /* the village's shrines have bits 0 and 1 */
     MapData map;
@@ -904,9 +904,8 @@ TEST_CASE("a new shrine builds its room, gets the next bit and a template of its
         CHECK(it.x == fx);
         CHECK(it.y == fy);
         CHECK(shrine_bit(it.table) == FREE_BIT);
-        CHECK(map.item_templates.size() == templates + 1);
-        CHECK(shrine_bit(map.item_templates.back().table) == FREE_BIT);
-        CHECK(table_int(it.table, "temp") == map.item_templates.back().number);
+        CHECK(map.item_templates.size() == templates); /* the kind is there already */
+        CHECK((it.own & OWN_NAME) != 0);
         CHECK(shrines(map).size() == 3);
         for (const ShrineInfo &s : shrines(map)) {
             CHECK(s.problem == ShrineProblem::None);
@@ -1001,7 +1000,10 @@ TEST_CASE("a shrine that shares a bit is flagged and can be given a free one, as
         shared += s.problem == ShrineProblem::SharedBit;
     }
     CHECK(shared == 2);
+    const size_t kinds = map.item_templates.size();
+
     CHECK(give_free_bit(ed, copy, err));
+    CHECK(map.item_templates.size() == kinds);
     for (const ShrineInfo &s : shrines(map)) {
         CHECK(s.problem == ShrineProblem::None);
         if (s.item == copy) {

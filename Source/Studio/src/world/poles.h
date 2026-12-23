@@ -61,7 +61,7 @@ struct PoleInfo {
 /* every pole on the map, in item order, with what is wrong with it */
 std::vector<PoleInfo> poles(const MapData &map);
 const char *pole_problem_text(PoleProblem p);
-/* the smallest bit no placed pole and no pole template has, or -1 when all 128 are taken */
+/* the smallest bit no placed pole has, or -1 when all 128 are taken */
 int next_free_pole_bit(const MapData &map);
 
 #endif

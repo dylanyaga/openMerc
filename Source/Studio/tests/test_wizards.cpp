@@ -210,3 +210,73 @@ TEST_CASE("add a new portal: an end with a look of its own is still a portal tha
     REQUIRE(first >= 0);
     CHECK(map.items[(size_t)first].name == "Odd Portal");
 }
+
+TEST_CASE("a draft is placed from a kind that is there when only its name, texts and slots are its own")
+{
+    MapData map;
+    std::string err;
+
+    village(map);
+    Editor ed(map);
+    const int skull = bases_of_driver(map, IDR_SKULL)[0];
+    TomlTable draft = kind_draft(map, skull);
+
+    set_draft_text(draft, "Grinning Skull", "Its teeth are gold.");
+    CHECK(kind_for_draft(map, draft) == skull);
+    const int placed = ed.add_item(skull, 700, 700, err, draft);
+
+    REQUIRE(placed >= 0);
+    const PlacedItem &it = map.items[(size_t)placed];
+
+    CHECK(it.name == "Grinning Skull");
+    CHECK(table_string(it.table, "description") == "Its teeth are gold.");
+    CHECK(mine_walls(it.table).empty());
+    CHECK((it.own & (OWN_NAME | OWN_DESCRIPTION)) == (OWN_NAME | OWN_DESCRIPTION));
+    CHECK((it.own & OWN_SPRITE) == 0);
+
+    TomlTable other = draft;
+
+    set_draft_blocks(other, !draft_blocks(other));
+    CHECK(kind_for_draft(map, other) == -1); /* it works in another way */
+    other = draft;
+    table_set(other, "sprite", int_value(16510));
+    CHECK(kind_for_draft(map, other) == -1); /* it looks different */
+    CHECK(kind_for_draft(map, map.item_templates[(size_t)template_index(map, 90)].table) == -1); /* a key: taken */
+}
+
+TEST_CASE("of several kinds a draft fits, the one it differs from least is taken")
+{
+    MapData map;
+
+    village(map);
+    const int second =
+            village_template(map, 901, "name = \"Sign\"\ndescription = \"Bank\"\nsprite = 1186\nflags = 17\n");
+
+    village_template(map, 902, "name = \"Post\"\ndescription = \"Inn\"\nsprite = 1186\nflags = 17\n");
+    TomlTable draft = map.item_templates[(size_t)second].table;
+
+    CHECK(kind_for_draft(map, draft) == second);
+    table_set(draft, "name", string_value("Sign (Bank)"));
+    CHECK(kind_for_draft(map, draft) == second);
+}
+
+TEST_CASE("a portal's ends have names of their own")
+{
+    MapData map;
+    std::string err;
+
+    village(map);
+    Editor ed(map);
+    const int magic = template_index(map, 179);
+    TomlTable own = map.item_templates[(size_t)magic].table;
+
+    set_draft_text(own, "To the Mill", "It hums.");
+    const int first = add_portal(ed, magic, 700, 700, magic, 712, 703, err, {}, own);
+
+    REQUIRE(first >= 0);
+    CHECK(map.items[(size_t)first].name == "Magic Portal");
+    const PlacedItem &second = map.items[(size_t)map.item_at(712, 703)];
+
+    CHECK(second.name == "To the Mill");
+    CHECK(std::abs(destination_of(second.table, 712, 703).x - 700) <= 1); /* next to the first end */
+}

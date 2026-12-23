@@ -30,10 +30,12 @@ bool armed_template(const MapData &map, ItemUi &ui, const std::string &more)
     }
     const ItemTemplate &t = map.item_templates[(size_t)ui.armed];
 
-    ImGui::TextColored(GOOD, "Click the map to place: %s (%d)%s", t.name.c_str(), t.number, more.c_str());
+    const std::string name = ui.armed_own.empty() ? t.name : table_string(ui.armed_own, "name");
+
+    ImGui::TextColored(GOOD, "Click the map to place: %s (%d)%s", name.c_str(), t.number, more.c_str());
     same_line_if_fits("Stop");
     if (ImGui::SmallButton("Stop")) {
-        ui.armed = -1;
+        ui.arm(-1);
     }
     return ui.armed >= 0;
 }

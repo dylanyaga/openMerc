@@ -13,6 +13,7 @@
 
 #include "edit/makers.h"
 
+#include "world/kind_draft.h"
 #include "world/loot.h"
 #include "world/poles.h"
 #include "world/portals.h"
@@ -65,19 +66,13 @@ int add_pole(Editor &ed, int x, int y, int64_t exp, std::string &err)
     if (!ed.can_place(-1, x, y, err)) {
         return -1;
     }
-    TomlTable fields = map.item_templates[(size_t)base].table;
-
-    set_pole_bit(fields, bit);
-    set_item_slot(fields, POLE_EXP, exp);
-    table_set(fields, "name", string_value(pole_name(bit)));
     ed.history.begin();
-    const int tmpl = ed.add_item_template_in_step(fields, err);
-    const int made = tmpl < 0 ? -1 : ed.add_item_in_step(tmpl, x, y, err);
+    const int made = ed.add_item_in_step(base, x, y, err, [&](TomlTable &pole) {
+        set_pole_bit(pole, bit);
+        set_item_slot(pole, POLE_EXP, exp);
+        table_set(pole, "name", string_value(pole_name(bit)));
+    });
 
-    if (made < 0) {
-        ed.history.roll_back();
-        return -1;
-    }
     ed.history.commit();
     return made;
 }
@@ -124,25 +119,27 @@ int add_shrine(Editor &ed, Facing facing, int x, int y, const std::string &name,
         err = "the content has no shrine, door or candle template to copy";
         return -1;
     }
-    TomlTable fields = map.item_templates[(size_t)base].table;
+    const auto name_it = [&](TomlTable &shrine) {
+        set_shrine_bit(shrine, bit);
+        table_set(shrine, "name", string_value(name));
+    };
 
-    set_shrine_bit(fields, bit);
-    table_set(fields, "name", string_value(name));
     ed.history.begin();
     build_room(ed, stamp, x, y);
-    const int tmpl = ed.add_item_template_in_step(fields, err);
     int shrine = -1;
-    bool ok = tmpl >= 0;
+    bool ok = true;
 
     for (const ShrineItem &i : stamp.items) {
         if (!ok) {
             break;
         }
-        const int use = i.role == ShrineItem::Role::Shrine ? tmpl : i.role == ShrineItem::Role::Door ? door : candle;
-        const int made = ed.add_item_in_step(use, x + i.dx, y + i.dy, err);
+        const bool itself = i.role == ShrineItem::Role::Shrine;
+        const int use = itself ? base : i.role == ShrineItem::Role::Door ? door : candle;
+        const int made = ed.add_item_in_step(use, x + i.dx, y + i.dy, err,
+                                             itself ? std::function<void(TomlTable &)>(name_it) : nullptr);
 
         ok = made >= 0;
-        if (ok && i.role == ShrineItem::Role::Shrine) {
+        if (itself) {
             shrine = made;
         }
     }
@@ -162,8 +159,8 @@ bool give_free_bit(Editor &ed, int item, std::string &err)
         err = "no such item";
         return false;
     }
-    PlacedItem it = map.items[(size_t)item];
-    const ItemFamily family = family_of(it.table);
+    TomlTable fields = map.items[(size_t)item].table;
+    const ItemFamily family = family_of(fields);
 
     if (family != ItemFamily::Pole && family != ItemFamily::Shrine) {
         err = "that is neither a pole nor a shrine";
@@ -176,25 +173,12 @@ bool give_free_bit(Editor &ed, int item, std::string &err)
         return false;
     }
     if (family == ItemFamily::Pole) {
-        set_pole_bit(it.table, bit);
-        table_set(it.table, "name", string_value(pole_name(bit)));
+        set_pole_bit(fields, bit);
+        table_set(fields, "name", string_value(pole_name(bit)));
     } else {
-        set_shrine_bit(it.table, bit);
+        set_shrine_bit(fields, bit);
     }
-    ed.history.begin();
-    const int tmpl = ed.add_item_template_in_step(it.table, err); /* the template drops x, y and temp */
-
-    if (tmpl < 0) {
-        ed.history.commit();
-        return false;
-    }
-    table_set(it.table, "temp", int_value(map.item_templates[(size_t)tmpl].number));
-    it.own = 0; /* the new template says all of it */
-    map.item_schema.sort(it.table);
-    it.sync();
-    ed.history.change_item(item, it);
-    ed.history.commit();
-    return true;
+    return ed.replace_item(item, fields, err);
 }
 
 bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
@@ -264,7 +248,8 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
     return true;
 }
 
-int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::string &err)
+int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::string &err, const TomlTable &own_a,
+               const TomlTable &own_b)
 {
     const MapData &map = ed.content();
 
@@ -303,10 +288,21 @@ int add_portal(Editor &ed, int ta, int ax, int ay, int tb, int bx, int by, std::
         return -1;
     }
     ed.history.begin();
-    const int first = ed.add_item_in_step(ta, ax, ay, err, [&](TomlTable &t) { set_destination(t, ax, ay, lx, ly); });
+    const int first = ed.add_item_in_step(ta, ax, ay, err, [&](TomlTable &t) {
+        if (!own_a.empty()) {
+            take_own_values(t, own_a);
+        }
+        set_destination(t, ax, ay, lx, ly);
+    });
 
-    if (first >= 0 && two_way &&
-        ed.add_item_in_step(tb, bx, by, err, [&](TomlTable &t) { set_destination(t, bx, by, mx, my); }) < 0) {
+    const auto other_end = [&](TomlTable &t) {
+        if (!own_b.empty()) {
+            take_own_values(t, own_b);
+        }
+        set_destination(t, bx, by, mx, my);
+    };
+
+    if (first >= 0 && two_way && ed.add_item_in_step(tb, bx, by, err, other_end) < 0) {
         ed.history.roll_back(); /* the second could not be made (no item number is free): take the first back out */
         return -1;
     }

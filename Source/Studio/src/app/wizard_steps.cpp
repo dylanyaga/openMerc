@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <string>
 #include "imgui.h"
+#include "world/kind_draft.h"
 #include "world/item_draft.h"
 #include "world/record_file.h"
 
@@ -96,15 +97,45 @@ void choose_item_look(const MapData &map, const ItemUi &ui, LookDraft &d, const 
     }
 }
 
+namespace {
+
+void arm(Editor &ed, ItemUi &ui, int kind, const TomlTable &own)
+{
+    ui.arm(kind, own);
+    ui.placed = false;
+    ui.selected = -1;
+    ed.brush.tool = Tool::Item;
+}
+
+} // namespace
+
 void create_and_arm(Editor &ed, ItemUi &ui, const TomlTable &fields)
 {
     std::string err;
-    const int made = ed.add_item_template(fields, err);
 
-    if (made >= 0) {
-        ui.armed = made;
-        ui.placed = false;
-        ui.selected = -1;
-        ed.brush.tool = Tool::Item;
+    if (const int made = ed.add_item_template(fields, err); made >= 0) {
+        arm(ed, ui, made, {});
+    }
+}
+
+void arm_draft(Editor &ed, const MapData &map, ItemUi &ui, const TomlTable &fields)
+{
+    if (const int kind = kind_for_draft(map, fields); kind >= 0) {
+        arm(ed, ui, kind, fields);
+    } else {
+        create_and_arm(ed, ui, fields);
+    }
+}
+
+void kind_note(const MapData &map, const TomlTable &fields)
+{
+    const int kind = kind_for_draft(map, fields);
+
+    if (kind >= 0) {
+        const ItemTemplate &t = map.item_templates[(size_t)kind];
+
+        ImGui::TextWrapped("It is a %s (%d) with a name and settings of its own.", t.name.c_str(), t.number);
+    } else {
+        ImGui::TextUnformatted("It looks or works like nothing there is: a new kind is made for it.");
     }
 }

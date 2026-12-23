@@ -318,7 +318,7 @@ TEST_CASE("a list by kind opens the kinds the filter finds something in")
     CHECK_FALSE(screen.has("Mine skulls (1)"));
 }
 
-TEST_CASE("the wizard makes a spawner's template and arms it")
+TEST_CASE("the wizard arms the spawner it is told of: no new kind for a name")
 {
     Bench b;
     KindUi state;
@@ -338,12 +338,19 @@ TEST_CASE("the wizard makes a spawner's template and arms it")
     CHECK(screen.shows("Grinning Skull  (Mine skulls)"));
     CHECK(screen.shows("Guard (6)"));
     CHECK(screen.shows("Mine walls it needs are set on each placed one"));
+    CHECK(screen.shows("with a name and settings of its own"));
     screen.click("Create and place");
-    REQUIRE(b.map.item_templates.size() == before + 1);
-    CHECK(b.map.item_templates.back().name == "Grinning Skull");
-    CHECK(mine_walls(b.map.item_templates.back().table).empty()); /* the one it was made from has two */
-    CHECK(b.ui.armed == (int)before);
+    CHECK(b.map.item_templates.size() == before);
     CHECK(b.ed.brush.tool == Tool::Item);
+    REQUIRE(b.ui.armed >= 0);
+    int made = -1;
+    std::string why;
+
+    REQUIRE(b.ed.place_template(b.ui.armed, 700, 700, made, why, b.ui.armed_own));
+    CHECK(b.map.items[(size_t)made].name == "Grinning Skull");
+    CHECK(mine_walls(b.map.items[(size_t)made].table).empty()); /* the kind it was made from has two */
+    b.ui.arm(b.ui.armed);                                       /* picked in the list: as the kind is */
+    CHECK(b.ui.armed_own.empty());
 }
 
 TEST_CASE("the wizard does not go on while the spawner calls up nothing")

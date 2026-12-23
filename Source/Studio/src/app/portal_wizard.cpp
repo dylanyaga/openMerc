@@ -17,6 +17,7 @@
 #include "imgui.h"
 #include "app/portal_panel.h"
 #include "world/item_draft.h"
+#include "world/kind_draft.h"
 
 namespace {
 
@@ -69,7 +70,7 @@ void end_step(const MapData &map, const ItemUi &ui, PortalEnd &end, int driver_n
         take(end.tmpl);
     }
     ImGui::Spacing();
-    if (ImGui::Checkbox("Give it a look and name of its own (a new template)", &end.new_look) && end.new_look) {
+    if (ImGui::Checkbox("Give it a look or name of its own", &end.new_look) && end.new_look) {
         take(end.tmpl);
     }
     if (end.new_look) {
@@ -86,7 +87,10 @@ void end_step(const MapData &map, const ItemUi &ui, PortalEnd &end, int driver_n
 
 std::string end_name(const MapData &map, const PortalEnd &end)
 {
-    return end.new_look ? std::string(end.draft.name) + " (new)" : map.item_templates[(size_t)end.tmpl].name;
+    if (end.new_look) {
+        return std::string(end.draft.name) + (kind_for_draft(map, end.draft.fields) < 0 ? " (a new kind)" : "");
+    }
+    return map.item_templates[(size_t)end.tmpl].name;
 }
 
 void summary_step(const MapData &map, const PortalWizard &w)
@@ -107,10 +111,18 @@ void summary_step(const MapData &map, const PortalWizard &w)
                                         "where it leads (Esc starts again).");
 }
 
-/* the end's template to place: a new one is made first when its look is its own */
-int made_end(Editor &ed, const PortalEnd &end, std::string &err)
+/* The end's kind to place, and what is the end's own: a new kind is made first when there is none of its look. */
+int made_end(Editor &ed, const MapData &map, const PortalEnd &end, TomlTable &own, std::string &err)
 {
-    return end.new_look ? ed.add_item_template(end.draft.fields, err) : end.tmpl;
+    own.clear();
+    if (!end.new_look) {
+        return end.tmpl;
+    }
+    if (const int kind = kind_for_draft(map, end.draft.fields); kind >= 0) {
+        own = end.draft.fields;
+        return kind;
+    }
+    return ed.add_item_template(end.draft.fields, err);
 }
 
 } // namespace
@@ -149,15 +161,15 @@ void portal_wizard(Editor &ed, const MapData &map, ItemUi &ui, PortalUi &portals
     }
     if (wizard_end(w.frame, count, "Create and place", why.empty() ? nullptr : why.c_str()) == WizardEnd::Finished) {
         std::string err;
-        const int a = made_end(ed, w.a, err);
-        const int b = two_way ? made_end(ed, w.b, err) : -1;
+        const int a = made_end(ed, map, w.a, portals.own_a, err);
+        const int b = two_way ? made_end(ed, map, w.b, portals.own_b, err) : -1;
 
         if (a >= 0 && (!two_way || b >= 0)) {
             portals.recipe = w.recipe;
             portals.tmpl_a = a;
             portals.tmpl_b = b;
             portals.second = false;
-            ui.armed = -1;
+            ui.arm(-1);
             ed.brush.tool = Tool::Item;
         }
     }

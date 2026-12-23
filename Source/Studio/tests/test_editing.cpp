@@ -360,11 +360,13 @@ TEST_CASE("a pole that cannot be made leaves nothing behind")
     village(map);
     Editor ed(map);
     std::string err;
+    const size_t items = map.items.size();
 
-    map.items.back().number = MAXITEM - 1; /* no number is left for the item: the template was made by then */
+    map.items.back().number = MAXITEM - 1; /* no number is left for the item */
     CHECK(add_pole(ed, 600, 700, 5000, err) == -1);
     CHECK_FALSE(err.empty());
-    CHECK(map.item_templates.back().deleted);
+    CHECK(map.items.size() == items);
+    CHECK(map.item_at(600, 700) < 0);
     CHECK_FALSE(ed.history.can_undo());
     CHECK_FALSE(ed.history.dirty());
 }

@@ -196,9 +196,9 @@ void summary_step(const ItemWizard &w, const ItemType &type)
     ImGui::Text("%s  (%s)", w.draft.name, type.name);
     ImGui::TextDisabled("%s", w.draft.description);
     ImGui::Spacing();
-    ImGui::TextUnformatted("\"Create and place\" adds it to the templates. Then click the map to put one there "
+    ImGui::TextUnformatted("\"Create and place\" adds it to the kinds. Then click the map to put one there "
                            "(Esc stops). Everything else it has is taken over from the one it started from, and can "
-                           "be changed in the template's form.");
+                           "be changed in the kind's form.");
 }
 
 } // namespace

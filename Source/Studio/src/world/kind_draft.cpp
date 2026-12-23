@@ -13,6 +13,10 @@
 
 #include "world/kind_draft.h"
 
+#include <algorithm>
+#include <bit>
+#include "Common/flags.h"
+#include "Common/placed_item.h"
 #include "world/item_draft.h"
 #include "world/loot.h"
 #include "world/mine_walls.h"
@@ -40,4 +44,40 @@ std::vector<std::string> kind_draft_problems(const MapData &map, const TomlTable
 
     add_look_problems(fields, out);
     return out;
+}
+
+int kind_for_draft(const MapData &map, const TomlTable &fields)
+{
+    int best = -1, fewest = 0;
+
+    if (table_int(fields, "flags") & IF_TAKE) {
+        return -1;
+    }
+    for (size_t i = 0; i < map.item_templates.size(); i++) {
+        const ItemTemplate &t = map.item_templates[i];
+        const uint32_t own = own_differences(fields, t.table);
+
+        if (!t.deleted && !(own & OWN_SPRITE) && (best < 0 || std::popcount(own) < fewest) &&
+            kinds_difference(fields, t.table).empty()) {
+            best = (int)i;
+            fewest = std::popcount(own);
+        }
+    }
+    return best;
+}
+
+void take_own_values(TomlTable &record, const TomlTable &from)
+{
+    const auto take = [&](const char *key) {
+        if (const TomlValue *v = table_find(from, key)) {
+            table_set(record, key, *v);
+        } else {
+            std::erase_if(record, [key](const auto &kv) { return kv.first == key; });
+        }
+    };
+
+    for (const OwnField &f : OWN_FIELDS) {
+        take(f.column);
+    }
+    take("data");
 }

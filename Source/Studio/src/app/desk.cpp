@@ -218,7 +218,7 @@ void Desk::enter(Workspace to)
         items.selected = -1;
     }
     if (!with_items || (items.armed >= 0 && !workspace_takes_item(to, map.item_templates[(size_t)items.armed].table))) {
-        items.armed = -1;
+        items.arm(-1);
     }
     if (to != Workspace::Npcs) {
         picks.npcs.armed = -1;

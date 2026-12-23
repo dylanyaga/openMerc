@@ -187,11 +187,12 @@ class Editor {
     bool delete_item(int index);
     /* a copy on a free tile near the original; its index, or -1 with the reason */
     int duplicate_item(int index, std::string &err);
-    /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y) */
-    int add_item(int tmpl, int x, int y, std::string &err);
+    /* a new item made from item template number tmpl (an index into map.item_templates) on tile (x, y); `own`: a record whose
+       name, texts and slots it has of its own (empty: as its kind) */
+    int add_item(int tmpl, int x, int y, std::string &err, const TomlTable &own = {});
     /* Places template tmpl on tile (x, y) as build mode does: a fixture becomes the tile's object (with the template's
        blocking flags), anything else a placed item. `item` gets the new item's index, or -1 for a fixture. */
-    bool place_template(int tmpl, int x, int y, int &item, std::string &err);
+    bool place_template(int tmpl, int x, int y, int &item, std::string &err, const TomlTable &own = {});
     /* the difficulty level new pentagrams get (build mode's level) */
     int pentagram_level = 21;
     /* the generator for ground variants (a test sets the seed) */

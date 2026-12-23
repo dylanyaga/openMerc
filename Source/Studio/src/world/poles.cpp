@@ -119,11 +119,6 @@ int next_free_pole_bit(const MapData &map)
             note(it.table);
         }
     }
-    for (const ItemTemplate &t : map.item_templates) {
-        if (!t.deleted) {
-            note(t.table);
-        }
-    }
     for (int b = 0; b < POLE_BITS; b++) {
         if (!taken[(size_t)b]) {
             return b;

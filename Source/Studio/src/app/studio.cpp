@@ -454,7 +454,7 @@ void Studio::left_panel()
         npcs.armed = -1;
     } else if (npcs.armed != npc_armed) {
         d.editor.brush.tool = Tool::Item;
-        items.armed = -1;
+        items.arm(-1);
     }
 }
 

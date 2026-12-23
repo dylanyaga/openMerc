@@ -69,11 +69,6 @@ int next_free_shrine_bit(const MapData &map)
             taken |= (uint32_t)item_slot(it.table, SHRINE_BIT_SLOT);
         }
     }
-    for (const ItemTemplate &t : map.item_templates) {
-        if (!t.deleted && family_of(t.table) == ItemFamily::Shrine) {
-            taken |= (uint32_t)item_slot(t.table, SHRINE_BIT_SLOT);
-        }
-    }
     for (int b = 0; b < SHRINE_BITS; b++) {
         if (!(taken & (1u << b))) {
             return b;

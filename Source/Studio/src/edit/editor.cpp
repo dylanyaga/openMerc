@@ -22,6 +22,7 @@
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "world/item_family.h"
+#include "world/kind_draft.h"
 #include "world/loot.h"
 #include "world/mine_walls.h"
 #include "world/portals.h"
@@ -751,7 +752,7 @@ void Editor::fresh_spawner(TomlTable &fields) const
     set_item_slot(fields, 0, most + 1);
 }
 
-bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
+bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err, const TomlTable &own)
 {
     item = -1;
     if (tmpl < 0 || tmpl >= (int)map.item_templates.size()) {
@@ -761,7 +762,7 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
     const ItemTemplate &t = map.item_templates[(size_t)tmpl];
 
     if (!is_fixture(t)) {
-        item = add_item(tmpl, x, y, err);
+        item = add_item(tmpl, x, y, err, own);
         return item >= 0;
     }
     if (!MapData::inside(x, y)) {
@@ -784,10 +785,14 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
     return true;
 }
 
-int Editor::add_item(int tmpl, int x, int y, std::string &err)
+int Editor::add_item(int tmpl, int x, int y, std::string &err, const TomlTable &own)
 {
     history.begin();
-    const int made = add_item_in_step(tmpl, x, y, err, nullptr);
+    const int made = add_item_in_step(tmpl, x, y, err, [&](TomlTable &t) {
+        if (!own.empty()) {
+            take_own_values(t, own);
+        }
+    });
 
     history.commit();
     return made;

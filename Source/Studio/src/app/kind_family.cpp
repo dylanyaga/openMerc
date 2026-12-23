@@ -52,8 +52,8 @@ void summary_step(const KindFamily &family, const MapData &map, const KindUi &w,
         ImGui::BulletText("%s", line.c_str());
     }
     ImGui::Spacing();
-    ImGui::TextUnformatted("\"Create and place\" adds it to the templates. Then click the map to put one there "
-                           "(Esc stops).");
+    kind_note(map, w.draft.fields);
+    ImGui::TextUnformatted("\"Create and place\": then click the map to put one there (Esc stops).");
     if (mine_walls_slot(kind.driver) >= 0) {
         ImGui::TextUnformatted("Mine walls it needs are set on each placed one, in the panel on the right.");
     }
@@ -105,7 +105,7 @@ void kind_wizard(const KindFamily &family, Editor &ed, const MapData &map, ItemU
     }
     if (wizard_end(w.frame, STEP_COUNT, "Create and place", why.empty() ? nullptr : why.c_str()) ==
         WizardEnd::Finished) {
-        create_and_arm(ed, ui, w.draft.fields);
+        arm_draft(ed, map, ui, w.draft.fields);
     }
 }
 

@@ -49,7 +49,7 @@ void item_rows(const char *id, std::initializer_list<ListColumn> columns, bool s
             }
             if (list_row(r.cells[0].c_str(), ui.selected == r.item)) {
                 ui.selected = r.item;
-                ui.armed = -1;
+                ui.arm(-1);
                 ui.go_to = true;
             }
             const bool hovered = ImGui::IsItemHovered();

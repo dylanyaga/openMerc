@@ -45,7 +45,11 @@ int choose_type(const std::vector<TypeChoice> &types, int chosen);
 void choose_item_look(const MapData &map, const ItemUi &ui, LookDraft &d, const std::vector<int> &bases,
                       const std::function<void(int)> &take, bool blocks_option);
 
-/* the last button: the template is made and armed, so the next click on the map places one */
+/* the last button: a new kind is made and armed, so the next click on the map places one */
 void create_and_arm(Editor &ed, ItemUi &ui, const TomlTable &fields);
+/* the same, but without a new kind where one is there that it can be placed from (kind_for_draft) */
+void arm_draft(Editor &ed, const MapData &map, ItemUi &ui, const TomlTable &fields);
+/* what the last step says about it: placed from which kind, or a new one */
+void kind_note(const MapData &map, const TomlTable &fields);
 
 #endif

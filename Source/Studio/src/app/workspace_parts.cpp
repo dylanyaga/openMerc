@@ -221,8 +221,8 @@ void portal_press(Desk &d, const Mouse &m)
         }
         return;
     }
-    const int made =
-            add_portal(d.editor, ui.tmpl_a, ui.first_x, ui.first_y, recipe.driver_b ? ui.tmpl_b : -1, m.cx, m.cy, why);
+    const int made = add_portal(d.editor, ui.tmpl_a, ui.first_x, ui.first_y, recipe.driver_b ? ui.tmpl_b : -1, m.cx,
+                                m.cy, why, ui.own_a, ui.own_b);
 
     if (made < 0) {
         d.say(why);

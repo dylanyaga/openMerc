@@ -25,4 +25,11 @@ TomlTable kind_draft(const MapData &map, int base);
 /* what is missing or wrong, in words (empty: it can be made) */
 std::vector<std::string> kind_draft_problems(const MapData &map, const TomlTable &fields);
 
+/* The kind (index into map.item_templates) that a thing like the draft can be placed from, with the draft's name, texts
+   and data slots as its own; the one that needs the fewest of them. -1: it takes a new kind, because it looks or behaves
+   like none, or can be picked up (a kind is known by its number in a backpack). */
+int kind_for_draft(const MapData &map, const TomlTable &fields);
+/* the values that may be a placed item's own, as `from` has them */
+void take_own_values(TomlTable &record, const TomlTable &from);
+
 #endif

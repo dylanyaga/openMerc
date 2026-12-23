@@ -51,9 +51,10 @@ struct MapPick {
 
 struct ItemUi {
     SpriteChoice choice;
-    int selected = -1; /* index into map.items */
-    int armed = -1;    /* the template (index into map.item_templates) the next click places */
-    MapPick pick;      /* ends when another item is selected */
+    int selected = -1;   /* index into map.items */
+    int armed = -1;      /* the kind (index into map.item_templates) the next click places */
+    TomlTable armed_own; /* a record whose name, texts and slots it is placed with; empty: as the kind has them */
+    MapPick pick;        /* ends when another item is selected */
     bool picker_open = false;
     char filter[64] = {};
     ItemGroup group = ItemGroup::All;
@@ -68,6 +69,13 @@ struct ItemUi {
     int edit_selected_seen = -1; /* ui.selected when the template form was opened: another pick closes the form */
     TomlTable template_form, template_base;
     int template_form_for = -1;
+
+    /* the next click places this kind (-1: nothing) */
+    void arm(int kind, const TomlTable &own = {})
+    {
+        armed = kind;
+        armed_own = own;
+    }
 };
 
 struct ItemPanelResult {

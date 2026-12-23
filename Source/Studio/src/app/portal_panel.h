@@ -37,6 +37,7 @@ struct PortalUi {
        it leads) */
     int recipe = 0;
     int tmpl_a = -1, tmpl_b = -1;
+    TomlTable own_a, own_b; /* the name and text of an end that has its own (empty: as its kind) */
     bool second = false;
     int first_x = 0, first_y = 0;
     PortalWizard wizard;

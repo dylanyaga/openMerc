@@ -1102,13 +1102,13 @@ void template_list(const MapData &map, ItemUi &ui)
             }
             ImGui::PushID(t.number); /* a popup per row: its id must differ from the other rows' */
             if (list_row(std::to_string(t.number).c_str(), ui.armed == shown[(size_t)row])) {
-                ui.armed = shown[(size_t)row];
+                ui.arm(shown[(size_t)row]);
                 ui.selected = -1; /* the map item's form would look like the picked template's */
             }
             if (ImGui::BeginPopupContextItem("##templatemenu")) {
                 ImGui::TextDisabled("Kind %d: %s", t.number, t.name.c_str());
                 if (ImGui::MenuItem("Place it (then click a free tile)")) {
-                    ui.armed = shown[(size_t)row];
+                    ui.arm(shown[(size_t)row]);
                 }
                 if (ImGui::MenuItem("Edit the kind")) {
                     ui.edit_template = shown[(size_t)row];

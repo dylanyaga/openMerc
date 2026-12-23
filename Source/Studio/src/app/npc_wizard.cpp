@@ -160,14 +160,25 @@ void behaviour_step(const MapData &map, const SpriteChoice &choice, NpcWizard &w
     ImGui::TextDisabled("Where it walks and which doors it looks after are set on each one placed.");
 }
 
-void summary_step(const NpcWizard &w, const NpcRole &role)
+void summary_step(const MapData &map, const NpcWizard &w, const NpcRole &role)
 {
+    const int same = npc_kind_for_draft(map, scale_npc(w.draft.fields, w.level));
+
     ImGui::Text("%s  (%s, level %d)", w.draft.name, role.name, w.level);
     ImGui::TextDisabled("%s", w.draft.description);
     ImGui::Spacing();
-    ImGui::TextUnformatted("\"Create and place\" adds it to the character templates. Then click the map to put one "
-                           "there: it respawns on that tile (Esc stops). Everything else is taken over from the one "
-                           "it started from, and can be changed in the form.");
+    if (same >= 0) {
+        const Npc &k = map.npcs[(size_t)same];
+
+        ImGui::Text("It will be one of the kind %s (%d): only its name, texts, belongings or friends are its own.",
+                    k.name.c_str(), k.number);
+    } else {
+        ImGui::TextUnformatted("It will be a new kind: no other is like it.");
+    }
+    ImGui::Spacing();
+    ImGui::TextUnformatted("After \"Create and place\" click the map to put one there: it respawns on that tile (Esc "
+                           "stops). Everything else is taken over from the one it started from, and can be changed in "
+                           "the form.");
 }
 
 } // namespace
@@ -195,7 +206,7 @@ void npc_wizard(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &c
     } else if (step == 3) {
         behaviour_step(map, choice, w, *role);
     } else {
-        summary_step(w, *role);
+        summary_step(map, w, *role);
     }
     std::string why;
 
@@ -213,10 +224,12 @@ void npc_wizard(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &c
     if (wizard_end(w.frame, STEP_COUNT, "Create and place", why.empty() ? nullptr : why.c_str()) ==
         WizardEnd::Finished) {
         std::string err;
-        const int made = ed.add_char_template(scale_npc(w.draft.fields, w.level), err);
+        const TomlTable fields = scale_npc(w.draft.fields, w.level);
+        const int same = npc_kind_for_draft(map, fields);
+        const int kind = same >= 0 ? same : ed.add_char_template(fields, err);
 
-        if (made >= 0) {
-            ui.armed = made;
+        if (kind >= 0) {
+            ui.arm(kind, same >= 0 ? fields : TomlTable{});
             ui.templates = true;
             ui.selected = -1;
         }

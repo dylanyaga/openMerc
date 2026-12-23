@@ -11,8 +11,8 @@
 
  **************************************************************************/
 
-/* "Add a new NPC": its role, look and name, how strong it is and what it does, then it becomes a character template
-   and the next click on the map puts one there. */
+/* "Add a new NPC": its role, look and name, how strong it is and what it does; the next click on the map puts one
+   there, of a kind that is there when only its own values are different, else of a new kind. */
 #ifndef STUDIO_NPC_WIZARD_H
 #define STUDIO_NPC_WIZARD_H
 
@@ -32,7 +32,7 @@ struct NpcWizard {
     int picture = 0; /* the one this window was opened with */
 };
 
-/* draws the window while it is up; on Finish the template is made and armed */
+/* draws the window while it is up; on Finish the kind is found or made, and armed */
 void npc_wizard(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &choice, NpcWizard &w);
 
 #endif

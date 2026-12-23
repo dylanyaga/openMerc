@@ -454,7 +454,7 @@ void Studio::left_panel()
     /* a template picked in the list goes onto the cursor, in place of the one that was there */
     if (items.armed != item_armed) {
         d.editor.brush.tool = Tool::Item;
-        npcs.armed = -1;
+        npcs.arm(-1);
     } else if (npcs.armed != npc_armed) {
         d.editor.brush.tool = Tool::Item;
         items.arm(-1);

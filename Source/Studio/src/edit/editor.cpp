@@ -677,7 +677,7 @@ int Editor::new_npc(Npc n, int x, int y, std::string &err)
     return history.add_npc(n);
 }
 
-int Editor::add_npc(int source, int x, int y, std::string &err)
+int Editor::add_npc(int source, int x, int y, std::string &err, const TomlTable &own)
 {
     if (source < 0 || source >= (int)map.npcs.size() || map.npcs[(size_t)source].deleted) {
         err = "no such template";
@@ -686,11 +686,11 @@ int Editor::add_npc(int source, int x, int y, std::string &err)
     Npc n = map.npcs[(size_t)source];
 
     if (!n.kind()) { /* the source is the kind */
-        TomlTable place;
+        const uint32_t bits = own.empty() ? 0 : npc_own_differences(own, n.table);
 
-        table_set(place, "temp", int_value(n.number));
-        n.table = std::move(place);
-        n.own = 0;
+        n.table = own;
+        table_set(n.table, "temp", int_value(n.number));
+        n.own = bits;
     }
     history.begin();
     const int made = new_npc(n, x, y, err);

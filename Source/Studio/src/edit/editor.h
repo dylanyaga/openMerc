@@ -239,8 +239,9 @@ class Editor {
     bool set_npc_fields(const std::vector<int> &npcs, const TomlTable &set, std::string &err);
     bool can_place_npc(int index, int x, int y, std::string &err) const;
     /* a new NPC on tile (x, y) with the next free number: of the kind `source`, or of the same kind and with the same own
-       values as the NPC `source` */
-    int add_npc(int source, int x, int y, std::string &err);
+       values as the NPC `source`. `own`: a record whose name, belongings and so on a new one of a kind has as its own
+       where they are not the kind's (empty: as the kind has them) */
+    int add_npc(int source, int x, int y, std::string &err, const TomlTable &own = {});
     /* a new character template off the map (no respawn, no place) with the fields given and the next free number; one
        undo step. Its index into map.npcs, or -1. */
     int add_char_template(const TomlTable &fields, std::string &err);

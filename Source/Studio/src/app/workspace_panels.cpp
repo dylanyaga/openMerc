@@ -229,8 +229,8 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
     }
     if (b.tool == Tool::Item) {
         if (ws == Workspace::Npcs) {
-            return s + (npcs.armed >= 0 ? "  -  click the map to put " + map.npcs[(size_t)npcs.armed].name + " there"
-                                        : "  -  pick a template in the list");
+            return s + (npcs.armed >= 0 ? "  -  click the map to put " + armed_npc_name(map, npcs) + " there"
+                                        : "  -  pick a kind in the list");
         }
         return s + (items.armed >= 0 ? "  -  click the map to place " + map.item_templates[(size_t)items.armed].name
                                      : "  -  pick a kind in the list");

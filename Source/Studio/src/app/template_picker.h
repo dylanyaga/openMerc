@@ -22,11 +22,15 @@
 struct PickEntry {
     int number;
     const std::string *name;
+    bool offered = true; /* in the list; one that isn't is still called by its name when it is the one chosen */
 };
 
 /* a combo that lists `all` by name, with a filter; `number` is what is chosen (the empty `none` = 0 cannot be chosen) */
 bool pick_template(const char *id, const std::vector<PickEntry> &all, int &number, const char *none);
+/* the characters that live under their number: placed NPCs, and what no placed one is of */
 std::vector<PickEntry> char_entries(const MapData &map);
+/* the kinds a spawner can call up: no placed NPCs */
+std::vector<PickEntry> spawn_entries(const MapData &map);
 std::vector<PickEntry> item_entries(const MapData &map);
 
 #endif

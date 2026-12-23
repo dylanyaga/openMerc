@@ -59,7 +59,7 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
         }
         ImGui::PushID(s.slot);
         ImGui::TextUnformatted(s.label);
-        if (pick_template("##char", char_entries(map), v, "")) {
+        if (pick_template("##char", spawn_entries(map), v, "")) {
             set_item_slot(fields, (size_t)s.slot, v);
             /* a mine skull counts its group: take the one of what it spawns */
             if (const Npc *n = char_template(map, v); n && kind.driver == IDR_SKULL) {
@@ -92,13 +92,13 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
             ImGui::TextDisabled("  the server's own random monsters");
         }
     }
-    const bool rows = !picks.empty() && begin_list("##choices", {{"Template", 0}, {"", 58}}, false);
+    const bool rows = !picks.empty() && begin_list("##choices", {{"Kind", 0}, {"", 58}}, false);
 
     for (size_t c = 0; c < picks.size() && rows; c++) {
         ImGui::PushID(2000 + (int)c);
         ImGui::TableNextRow();
         box_cell();
-        if (pick_template("##choice", char_entries(map), picks[c], "")) {
+        if (pick_template("##choice", spawn_entries(map), picks[c], "")) {
             set_chosen_templates(fields, picks);
             changed = true;
         }
@@ -116,8 +116,8 @@ bool spawner_spawn_fields(const MapData &map, const SpawnerKind &kind, TomlTable
         set_chosen_templates(fields, picks);
         changed = true;
     }
-    if ((int)picks.size() < kind.choices &&
-        pick_template("##addchoice", char_entries(map), added, "add a template...") && added) {
+    if ((int)picks.size() < kind.choices && pick_template("##addchoice", spawn_entries(map), added, "add a kind...") &&
+        added) {
         picks.push_back(added);
         set_chosen_templates(fields, picks);
         changed = true;

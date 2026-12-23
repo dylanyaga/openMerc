@@ -208,7 +208,7 @@ void ThingTool::press(Desk &d, const Mouse &m)
         item_here = -1; /* another family's item: edited in its own workspace */
     }
     if (npcs.armed >= 0 && placing) {
-        const int made = d.editor.add_npc(npcs.armed, m.x, m.y, why);
+        const int made = d.editor.add_npc(npcs.armed, m.x, m.y, why, npcs.armed_own);
 
         if (made >= 0) {
             npcs.selected = made;
@@ -478,7 +478,8 @@ void MapTools::escape(Desk &d)
         return;
     }
     if (items.armed >= 0 || npcs.armed >= 0) {
-        items.armed = npcs.armed = -1;
+        items.arm(-1);
+        npcs.arm(-1);
     } else if (region.pasting) {
         region.pasting = false;
     } else if (items.pick.active()) {

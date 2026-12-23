@@ -788,7 +788,7 @@ bool kind_buttons(Editor &ed, const MapData &map, NpcUi &ui, const std::vector<i
         same_line_if_fits("Place one");
     }
     if (ImGui::Button("Place one")) {
-        ui.armed = ui.selected;
+        ui.arm(ui.selected);
     }
     same_line_if_fits("Duplicate as a new kind");
     if (ImGui::Button("Duplicate as a new kind")) {
@@ -902,6 +902,14 @@ bool whole_npc_form(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoic
 
 } // namespace
 
+std::string armed_npc_name(const MapData &map, const NpcUi &ui)
+{
+    const Npc &kind = map.npcs[(size_t)ui.armed];
+
+    return (ui.armed_own.empty() ? kind.name : table_string(ui.armed_own, "name")) + " (" +
+           std::to_string(kind.number) + ")";
+}
+
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui, const SpriteChoice &choice)
 {
     ItemPanelResult out;
@@ -931,8 +939,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
 
     ImGui::Text("%s %d: %s", n.on_map() ? "NPC" : "Kind", n.number, n.name.c_str());
     if (ui.armed >= 0 && ui.armed < (int)map.npcs.size()) {
-        ImGui::TextColored(GOOD, "Click the map to add: %s (%d)", map.npcs[(size_t)ui.armed].name.c_str(),
-                           map.npcs[(size_t)ui.armed].number);
+        ImGui::TextColored(GOOD, "Click the map to add: %s", armed_npc_name(map, ui).c_str());
     }
     if (n.on_map()) {
         ImGui::TextDisabled("at %d, %d - %s", n.x, n.y, n.file.c_str());
@@ -1365,8 +1372,9 @@ int npc_list(const MapData &map, NpcUi &ui)
             ImGui::PushID(n.number); /* a popup per row: its id must differ from the other rows' */
             if (list_row(std::to_string(n.number).c_str(),
                          ui.templates ? ui.armed == shown[(size_t)row] : ui.selected == shown[(size_t)row])) {
-                ui.armed =
-                        ui.templates ? shown[(size_t)row] : ui.armed; /* a kind's form shows, and a click places it */
+                if (ui.templates) {
+                    ui.arm(shown[(size_t)row]); /* its form shows, and a click on the map places one */
+                }
                 picked = shown[(size_t)row];
             }
             if (ui.templates && count(n) && ImGui::IsItemHovered()) {
@@ -1375,7 +1383,9 @@ int npc_list(const MapData &map, NpcUi &ui)
             if (ImGui::BeginPopupContextItem("##npcmenu")) {
                 ImGui::TextDisabled("%s %d: %s", ui.templates ? "Kind" : "NPC", n.number, n.name.c_str());
                 if (ImGui::MenuItem(ui.templates ? "Place it (then click a tile)" : "Select it and go to it")) {
-                    ui.armed = ui.templates ? shown[(size_t)row] : ui.armed;
+                    if (ui.templates) {
+                        ui.arm(shown[(size_t)row]);
+                    }
                     picked = shown[(size_t)row];
                 }
                 if (ImGui::MenuItem("Copy the number")) {

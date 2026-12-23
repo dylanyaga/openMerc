@@ -14,11 +14,13 @@
 #include "world/npc_draft.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <set>
 #include <tuple>
 #include "Common/flags.h"
 #include "Common/sizes.h"
+#include "Common/placed_npc.h"
 #include "world/record_file.h"
 
 namespace {
@@ -181,7 +183,7 @@ std::vector<std::vector<int>> npc_role_bases(const MapData &map)
     std::vector<int> order;
 
     for (size_t i = 0; i < map.npcs.size(); i++) {
-        if (!map.npcs[i].deleted && map.npcs[i].sprite > 0) {
+        if (!map.npcs[i].deleted && !map.npcs[i].kind() && map.npcs[i].sprite > 0) {
             order.push_back((int)i);
         }
     }
@@ -206,6 +208,24 @@ TomlTable npc_draft(const MapData &map, int base)
     std::erase_if(out, [](const auto &kv) { return belongs_to_the_one(kv.first); });
     table_set(out, "flags", int_value((int64_t)((uint64_t)table_int(out, "flags") & ~CF_RESPAWN)));
     return out;
+}
+
+int npc_kind_for_draft(const MapData &map, const TomlTable &fields)
+{
+    int best = -1, fewest = 0;
+
+    for (size_t i = 0; i < map.npcs.size(); i++) {
+        const Npc &k = map.npcs[i];
+
+        if (k.deleted || k.kind() || !npc_kinds_difference(fields, npc_draft(map, (int)i)).empty()) {
+            continue;
+        }
+        if (const int own = std::popcount(npc_own_differences(fields, k.table)); best < 0 || own < fewest) {
+            best = (int)i;
+            fewest = own;
+        }
+    }
+    return best;
 }
 
 void set_npc_text(TomlTable &fields, const std::string &name, const std::string &description)

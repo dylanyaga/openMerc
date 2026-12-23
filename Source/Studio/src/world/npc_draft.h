@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The "add a new NPC" wizard's model, without a window: the roles it knows, which existing characters a new one can
+/* The "add a new NPC" wizard's model, without a window: the roles it knows, which existing kinds a new one can
    start from, the draft, and how strong it is made. The strength is a level: the mean of the five attributes. */
 #ifndef STUDIO_NPC_DRAFT_H
 #define STUDIO_NPC_DRAFT_H
@@ -32,7 +32,7 @@ struct NpcRole {
 
 /* every role, in the order the list shows them */
 const std::vector<NpcRole> &npc_roles();
-/* for each role the characters (indices into map.npcs) a new one can start from, one for each different name,
+/* for each role the kinds (indices into map.npcs) a new one can start from, one for each different name,
    picture and level, by number */
 std::vector<std::vector<int>> npc_role_bases(const MapData &map);
 /* a new character's fields, taken from `base` without its place, what it has lived through and whether it
@@ -45,6 +45,9 @@ int npc_level(const TomlTable &fields);
 /* `fields` with attributes, pools, the skills it has, weapon and armour bonus and experience scaled from its own
    level to `level`; unchanged at its own level */
 TomlTable scale_npc(const TomlTable &fields, int level);
+/* The kind (index into map.npcs) an NPC like the draft can be placed from, with what differs as its own values; the one
+   that needs the fewest of them. -1: it takes a new kind. */
+int npc_kind_for_draft(const MapData &map, const TomlTable &fields);
 /* what is missing or wrong, in words (empty: it can be made) */
 std::vector<std::string> npc_problems(const NpcRole &role, const TomlTable &fields);
 

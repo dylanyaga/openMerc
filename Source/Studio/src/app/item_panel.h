@@ -85,6 +85,7 @@ struct ItemPanelResult {
 struct NpcUi {
     int selected = -1;      /* index into map.npcs */
     int armed = -1;         /* the kind (index into map.npcs) the next click places on the map */
+    TomlTable armed_own;    /* a record whose own values it is placed with; empty: as the kind has them */
     int came_from = -1;     /* the NPC whose kind is shown, or the one of it shown last */
     bool templates = false; /* the list shows the kinds, else the NPCs on the map */
     CharGroup group = CharGroup::Placed;
@@ -92,6 +93,13 @@ struct NpcUi {
     TomlTable form, base;
     int form_for = -1;
     std::vector<std::string> users; /* who counts on the one the form is for (character_users) */
+
+    /* the next click places this kind (-1: nothing) */
+    void arm(int kind, const TomlTable &own = {})
+    {
+        armed = kind;
+        armed_own = own;
+    }
     /* the bulk form: the values shown, the keys the user changed, and which NPCs it was made for */
     TomlTable bulk_form;
     std::set<std::string> bulk_touched;
@@ -111,6 +119,8 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
 ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the fields of a player that can be set (`form`, made from `base`) as a character's form; true when Apply was pressed */
 bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, const SpriteChoice &choice);
+/* the armed NPC's name with its kind's number */
+std::string armed_npc_name(const MapData &map, const NpcUi &ui);
 /* the selected character's form and its buttons: a placed NPC's place and own values with the way to its kind, or the
    whole record of a kind and of an NPC that is the only one of its kind */
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui, const SpriteChoice &choice);

@@ -223,7 +223,7 @@ void Desk::enter(Workspace to)
         items.arm(-1);
     }
     if (to != Workspace::Npcs) {
-        picks.npcs.armed = -1;
+        picks.npcs.arm(-1);
     }
 }
 

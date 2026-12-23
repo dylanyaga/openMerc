@@ -13,8 +13,10 @@
 
 #include "app/template_picker.h"
 #include "world/text_search.h"
+#include "world/npc_kinds.h"
 
 #include <cctype>
+#include <map>
 #include "imgui.h"
 
 /* a combo that lists `all` by name, with a filter; `number` is what is chosen (0 may mean none) */
@@ -48,7 +50,7 @@ bool pick_template(const char *id, const std::vector<PickEntry> &all, int &numbe
             changed = true;
         }
         for (const PickEntry &e : all) {
-            if (want.empty() || has_text(*e.name, want) || std::to_string(e.number) == want) {
+            if (e.offered && (want.empty() || has_text(*e.name, want) || std::to_string(e.number) == want)) {
                 rows.push_back(&e);
             }
         }
@@ -72,11 +74,24 @@ bool pick_template(const char *id, const std::vector<PickEntry> &all, int &numbe
 
 std::vector<PickEntry> char_entries(const MapData &map)
 {
+    const std::map<int, int> placed = placed_counts(map);
     std::vector<PickEntry> out;
 
     for (const Npc &n : map.npcs) {
         if (!n.deleted) {
-            out.push_back({n.number, &n.name});
+            out.push_back({n.number, &n.name, !placed.contains(n.number)});
+        }
+    }
+    return out;
+}
+
+std::vector<PickEntry> spawn_entries(const MapData &map)
+{
+    std::vector<PickEntry> out;
+
+    for (const Npc &n : map.npcs) {
+        if (!n.deleted) {
+            out.push_back({n.number, &n.name, !n.kind()});
         }
     }
     return out;

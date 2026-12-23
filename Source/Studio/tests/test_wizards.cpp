@@ -13,6 +13,8 @@
 
 /* The drafts behind the "Add a new ..." windows. */
 #include "village.h"
+#include "Common/placed_npc.h"
+#include "app/template_picker.h"
 
 TEST_CASE("the wizards on the game's content: every kind of spawner and of loot has a template to start from")
 {
@@ -279,4 +281,58 @@ TEST_CASE("a portal's ends have names of their own")
 
     CHECK(second.name == "To the Mill");
     CHECK(std::abs(destination_of(second.table, 712, 703).x - 700) <= 1); /* next to the first end */
+}
+
+TEST_CASE("an NPC draft is placed from a kind that is there when only what may be its own is different")
+{
+    MapData map;
+    std::string err;
+
+    village(map);
+    Editor ed(map);
+    const int guard = map.npc_index(206);
+
+    for (const std::vector<int> &bases : npc_role_bases(map)) {
+        for (int i : bases) {
+            CHECK(map.npcs[(size_t)i].kind() == 0); /* a new one starts from a kind */
+        }
+    }
+    TomlTable draft = npc_draft(map, guard);
+
+    CHECK(npc_kind_for_draft(map, draft) == guard);
+    set_npc_text(draft, "Old Guard", "He has seen it all.");
+    table_set(draft, "gold", int_value(12));
+    REQUIRE(npc_kind_for_draft(map, draft) == guard);
+    const int made = ed.add_npc(guard, 560, 560, err, draft);
+
+    REQUIRE(made >= 0);
+    const Npc &n = map.npcs[(size_t)made];
+
+    CHECK(n.kind() == 206);
+    CHECK(n.name == "Old Guard");
+    CHECK(table_int(n.table, "gold") == 12);
+    CHECK(n.own == (npc_own_bit("name") | npc_own_bit("reference") | npc_own_bit("description") | npc_own_bit("gold")));
+    CHECK(n.on_map());
+    CHECK(map.npcs[(size_t)guard].name == "Guard");
+
+    CHECK(npc_kind_for_draft(map, scale_npc(draft, npc_level(draft) + 20)) == -1); /* another strength: a new kind */
+    table_set(draft, "sprite", int_value(4048));
+    CHECK(npc_kind_for_draft(map, draft) == -1);
+}
+
+TEST_CASE("a spawner calls up kinds; an NPC protects one that lives under its number")
+{
+    MapData map;
+
+    village(map);
+    const auto offers = [](const std::vector<PickEntry> &all, int number) {
+        return std::any_of(all.begin(), all.end(),
+                           [number](const PickEntry &e) { return e.number == number && e.offered; });
+    };
+
+    CHECK(offers(spawn_entries(map), 206));
+    CHECK_FALSE(offers(spawn_entries(map), 6));
+    CHECK(offers(char_entries(map), 6));
+    CHECK_FALSE(offers(char_entries(map), 206)); /* its NPCs live under numbers of their own */
+    CHECK(offers(char_entries(map), 1024));      /* called up: lives under the kind's number */
 }

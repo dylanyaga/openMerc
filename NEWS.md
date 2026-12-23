@@ -44,6 +44,8 @@
 * The creatures of the Random Dungeon have hitpoints, endurance and mana that fit their level. A bad roll
   could leave one with far too few, or more than its kind can have.
 * The Shrine of Change takes the potion when it changes you. If it refuses, you keep it.
+* People you have met greet you again after five minutes, as they were meant to. Only the last one to be
+  greeted was; the three before were never greeted again.
 
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.

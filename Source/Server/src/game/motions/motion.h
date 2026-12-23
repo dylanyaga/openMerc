@@ -115,6 +115,12 @@ const Motion *motion_at(int frame);
 /* the walk in direction dir (DX_); nullptr for no direction */
 const WalkMotion *walk_motion(int dir);
 
+/* a misc action's frames in direction dir; nullptr unless it is a straight one */
+const MiscMotion *misc_motion(int dir);
+
+/* the frame of standing still facing dir (one of the eight) */
+int idle_status(int dir);
+
 /* the turn from one facing to the one beside it; nullptr if they are not
    one eighth apart */
 const TurnMotion *turn_motion(int from, int to);

@@ -19,6 +19,7 @@
 
 #include "game/world/path.h"
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "game/npc/driver.h"
 
 int Pathfinder::xcost(int fx, int fy, int tx, int ty)
@@ -42,11 +43,11 @@ int Pathfinder::cost(int fx, int fy, int cdir) const
     } else {
         int ndir, dirdiff1, dirdiff2;
 
-        ndir = drv_dcoor2dir(tx1_ - fx, ty1_ - fy);
-        dirdiff1 = drv_turncount(cdir, ndir);
+        ndir = direction_of(tx1_ - fx, ty1_ - fy);
+        dirdiff1 = turns_between(cdir, ndir);
 
-        ndir = drv_dcoor2dir(tx2_ - fx, ty2_ - fy);
-        dirdiff2 = drv_turncount(cdir, ndir);
+        ndir = direction_of(tx2_ - fx, ty2_ - fy);
+        dirdiff2 = turns_between(cdir, ndir);
 
         return min(xcost(fx, fy, tx1_, ty1_) + 12 + dirdiff1, xcost(fx, fy, tx2_, ty2_) + dirdiff2);
     }
@@ -158,80 +159,19 @@ bool Pathfinder::check_target(int m) const
 
 void Pathfinder::add_successors(Node *node)
 {
-    if (!node->dir) {
-        if (check_target(XY2M(node->x, node->y) + 1)) {
-            add_node(node->x + 1, node->y, DX_RIGHT, node->cost + 2 + drv_turncount(node->cdir, DX_RIGHT), DX_RIGHT);
-        }
-        if (check_target(XY2M(node->x, node->y) - 1)) {
-            add_node(node->x - 1, node->y, DX_LEFT, node->cost + 2 + drv_turncount(node->cdir, DX_LEFT), DX_LEFT);
-        }
-        if (check_target(XY2M(node->x, node->y) + MAPX)) {
-            add_node(node->x, node->y + 1, DX_DOWN, node->cost + 2 + drv_turncount(node->cdir, DX_DOWN), DX_DOWN);
-        }
-        if (check_target(XY2M(node->x, node->y) - MAPX)) {
-            add_node(node->x, node->y - 1, DX_UP, node->cost + 2 + drv_turncount(node->cdir, DX_UP), DX_UP);
-        }
+    const int m = XY2M(node->x, node->y);
 
-        if (check_target(XY2M(node->x, node->y) + 1 + MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
-            check_target(XY2M(node->x, node->y) + MAPX)) {
-            add_node(node->x + 1, node->y + 1, DX_RIGHTDOWN, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTDOWN),
-                     DX_RIGHTDOWN);
-        }
+    for (int dir : {DX_RIGHT, DX_LEFT, DX_DOWN, DX_UP, DX_RIGHTDOWN, DX_RIGHTUP, DX_LEFTDOWN, DX_LEFTUP}) {
+        const Step step = step_to(dir);
 
-        if (check_target(XY2M(node->x, node->y) + 1 - MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
-            check_target(XY2M(node->x, node->y) - MAPX)) {
-            add_node(node->x + 1, node->y - 1, DX_RIGHTUP, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTUP),
-                     DX_RIGHTUP);
+        if (!check_target(m + step.dx + step.dy * MAPX)) {
+            continue;
         }
-
-        if (check_target(XY2M(node->x, node->y) - 1 + MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
-            check_target(XY2M(node->x, node->y) + MAPX)) {
-            add_node(node->x - 1, node->y + 1, DX_LEFTDOWN, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTDOWN),
-                     DX_LEFTDOWN);
+        if (step.diagonal() && (!check_target(m + step.dx) || !check_target(m + step.dy * MAPX))) {
+            continue;
         }
-
-        if (check_target(XY2M(node->x, node->y) - 1 - MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
-            check_target(XY2M(node->x, node->y) - MAPX)) {
-            add_node(node->x - 1, node->y - 1, DX_LEFTUP, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTUP),
-                     DX_LEFTUP);
-        }
-    } else {
-        if (check_target(XY2M(node->x, node->y) + 1)) {
-            add_node(node->x + 1, node->y, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_RIGHT), DX_RIGHT);
-        }
-        if (check_target(XY2M(node->x, node->y) - 1)) {
-            add_node(node->x - 1, node->y, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_LEFT), DX_LEFT);
-        }
-        if (check_target(XY2M(node->x, node->y) + MAPX)) {
-            add_node(node->x, node->y + 1, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_DOWN), DX_DOWN);
-        }
-        if (check_target(XY2M(node->x, node->y) - MAPX)) {
-            add_node(node->x, node->y - 1, node->dir, node->cost + 2 + drv_turncount(node->cdir, DX_UP), DX_UP);
-        }
-
-        if (check_target(XY2M(node->x, node->y) + 1 + MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
-            check_target(XY2M(node->x, node->y) + MAPX)) {
-            add_node(node->x + 1, node->y + 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTDOWN),
-                     DX_RIGHTDOWN);
-        }
-
-        if (check_target(XY2M(node->x, node->y) + 1 - MAPX) && check_target(XY2M(node->x, node->y) + 1) &&
-            check_target(XY2M(node->x, node->y) - MAPX)) {
-            add_node(node->x + 1, node->y - 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_RIGHTUP),
-                     DX_RIGHTUP);
-        }
-
-        if (check_target(XY2M(node->x, node->y) - 1 + MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
-            check_target(XY2M(node->x, node->y) + MAPX)) {
-            add_node(node->x - 1, node->y + 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTDOWN),
-                     DX_LEFTDOWN);
-        }
-
-        if (check_target(XY2M(node->x, node->y) - 1 - MAPX) && check_target(XY2M(node->x, node->y) - 1) &&
-            check_target(XY2M(node->x, node->y) - MAPX)) {
-            add_node(node->x - 1, node->y - 1, node->dir, node->cost + 3 + drv_turncount(node->cdir, DX_LEFTUP),
-                     DX_LEFTUP);
-        }
+        add_node(node->x + step.dx, node->y + step.dy, node->dir ? node->dir : dir, /* the first step stays the way */
+                 node->cost + (step.diagonal() ? 3 : 2) + turns_between(node->cdir, dir), dir);
     }
 }
 

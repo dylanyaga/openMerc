@@ -20,6 +20,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/actions/action.h"
+#include "game/motions/motion.h"
 #include "app/game.h"
 #include "app/game_log.h"
 #include "core/helper.h"
@@ -90,23 +91,7 @@ void AttackAction::finish(Character cn) const
 
     game().map.notice_see(cn);
 
-    x = cn->x;
-    y = cn->y;
-
-    switch (cn->dir) {
-    case DX_UP:
-        y--;
-        break;
-    case DX_DOWN:
-        y++;
-        break;
-    case DX_LEFT:
-        x--;
-        break;
-    case DX_RIGHT:
-        x++;
-        break;
-    default:
+    if (!cn.tile_in_front(x, y)) {
         xlog("plr_attack (act.cpp): unknown dir %d for char %d", cn->dir, cn.nr());
         cn->cerrno = ERR_FAILED;
         return;
@@ -170,25 +155,12 @@ void SkillAction::start(Character cn) const
 
     cn->cerrno = ERR_NONE;
 
-    switch (cn->dir) {
-    case DX_UP:
-        cn->status = 160;
+    if (const MiscMotion *m = misc_motion(cn->dir)) { /* at the map's edge too: it needs no tile there */
+        cn->status = m->first();
         cn->status2 = ACT_SKILL;
-        return;
-    case DX_DOWN:
-        cn->status = 168;
-        cn->status2 = ACT_SKILL;
-        return;
-    case DX_LEFT:
-        cn->status = 176;
-        cn->status2 = ACT_SKILL;
-        return;
-    case DX_RIGHT:
-        cn->status = 184;
-        cn->status2 = ACT_SKILL;
-        return;
+    } else {
+        cn->cerrno = ERR_FAILED;
     }
-    cn->cerrno = ERR_FAILED;
 }
 
 /* an NPC order to make a gesture: squared up to a straight facing first
@@ -261,26 +233,11 @@ void pickup_finish(Character cn)
         return;
     }
 
-    if (cn->dir == DX_UP && cn->y > 0) {
-        m = XY2M(cn->x, cn->y) - MAPX;
-        x = cn->x;
-        y = cn->y - 1;
-    } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = XY2M(cn->x, cn->y) + MAPX;
-        x = cn->x;
-        y = cn->y + 1;
-    } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = XY2M(cn->x, cn->y) - 1;
-        x = cn->x - 1;
-        y = cn->y;
-    } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = XY2M(cn->x, cn->y) + 1;
-        x = cn->x + 1;
-        y = cn->y;
-    } else {
+    if (!cn.tile_in_front(x, y)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
+    m = XY2M(x, y);
 
     in = Tile(m)->it;
     if (!in) {
@@ -374,26 +331,11 @@ void drop_finish(Character cn)
         return;
     }
 
-    if (cn->dir == DX_UP && cn->y > 0) {
-        m = XY2M(cn->x, cn->y) - MAPX;
-        x = cn->x;
-        y = cn->y - 1;
-    } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = XY2M(cn->x, cn->y) + MAPX;
-        x = cn->x;
-        y = cn->y + 1;
-    } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = XY2M(cn->x, cn->y) - 1;
-        x = cn->x - 1;
-        y = cn->y;
-    } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = XY2M(cn->x, cn->y) + 1;
-        x = cn->x + 1;
-        y = cn->y;
-    } else {
+    if (!cn.tile_in_front(x, y)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
+    m = XY2M(x, y);
 
     if ((in2 = Tile(m)->it) != 0 && (Item(in2)->flags & IF_STEPACTION)) {
         Item(in2).step_on(cn);
@@ -494,23 +436,7 @@ void give_finish(Character cn)
         return;
     }
 
-    x = cn->x;
-    y = cn->y;
-
-    switch (cn->dir) {
-    case DX_UP:
-        y--;
-        break;
-    case DX_DOWN:
-        y++;
-        break;
-    case DX_LEFT:
-        x--;
-        break;
-    case DX_RIGHT:
-        x++;
-        break;
-    default:
+    if (!cn.tile_in_front(x, y)) {
         xlog("plr_give (act.cpp): Unknown dir %d for char %d", cn->dir, cn.nr());
         cn->cerrno = ERR_FAILED;
         return;
@@ -536,22 +462,15 @@ int give_go(Character c, int target1, int)
 
 void use_finish(Character cn)
 {
-    int m, in;
+    int m, in, x, y;
 
     game().map.notice_see(cn);
 
-    if (cn->dir == DX_UP && cn->y > 0) {
-        m = XY2M(cn->x, cn->y) - MAPX;
-    } else if (cn->dir == DX_DOWN && cn->y < MAPY - 1) {
-        m = XY2M(cn->x, cn->y) + MAPX;
-    } else if (cn->dir == DX_LEFT && cn->x > 0) {
-        m = XY2M(cn->x, cn->y) - 1;
-    } else if (cn->dir == DX_RIGHT && cn->x < MAPX - 1) {
-        m = XY2M(cn->x, cn->y) + 1;
-    } else {
+    if (!cn.tile_in_front(x, y)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
+    m = XY2M(x, y);
 
     in = Tile(m)->it;
     if (!in) {
@@ -626,45 +545,15 @@ const Action *action_by_code(int code)
 }
 
 /* start misc action <what> (status2, see MiscMotion::end) towards the tile in
-   front: the four straight facings only, not off the map. Facing right,
-   the edge is checked with y against MAPX, as it always was. */
+   front: the four straight facings only, not off the map */
 void Action::start_toward_front(Character cn, int what)
 {
-    switch (cn->dir) {
-    case DX_UP:
-        if (cn->y > 0) {
-            cn->status = 160;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    case DX_DOWN:
-        if (cn->y < MAPY - 1) {
-            cn->status = 168;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    case DX_LEFT:
-        if (cn->x > 0) {
-            cn->status = 176;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    case DX_RIGHT:
-        if (cn->y < MAPX - 1) {
-            cn->status = 184;
-            cn->status2 = what;
-        } else {
-            cn->cerrno = ERR_FAILED;
-        }
-        break;
-    default:
+    int x, y;
+
+    if (!cn.tile_in_front(x, y)) {
         cn->cerrno = ERR_FAILED;
-        break;
+        return;
     }
+    cn->status = misc_motion(cn->dir)->first();
+    cn->status2 = what;
 }

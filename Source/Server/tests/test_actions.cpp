@@ -317,12 +317,13 @@ TEST_CASE("starting an action: not towards the outside of the map; a skill needs
         for (const Facing &f : straight) {
             INFO("facing ", f.dir);
             c->dir = (unsigned char)f.dir;
-            put(c, f.dir == DX_LEFT ? 0 : 500, f.dir == DX_UP ? 0 : f.dir == DX_DOWN ? MAPY - 1 : 500);
-            if (f.dir == DX_RIGHT) { /* legacy: facing right the row is checked, not the column */
-                put(c, MAPX - 1, 500);
-                CHECK(begins(c, s, f.frame));
-                put(c, 500, MAPY - 1);
-            }
+            put(c,
+                f.dir == DX_LEFT    ? 0
+                : f.dir == DX_RIGHT ? MAPX - 1
+                                    : 500,
+                f.dir == DX_UP     ? 0
+                : f.dir == DX_DOWN ? MAPY - 1
+                                   : 500);
             CHECK(begins(c, s, f.frame) == s.at_the_edge);
             put(c, f.dir == DX_LEFT ? 1 : 500, f.dir == DX_UP ? 1 : MAPY - 2);
             CHECK(begins(c, s, f.frame));

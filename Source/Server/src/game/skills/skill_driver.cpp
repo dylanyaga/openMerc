@@ -21,6 +21,7 @@
 #include <ctype.h>
 
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "game/skills/spell.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
@@ -172,26 +173,9 @@ namespace {
    none for a diagonal facing */
 int on_side(Character cn, Character co, int sign)
 {
-    int dx = 0, dy = 0;
+    const Step step = step_to(cn->dir);
 
-    switch (cn->dir) {
-    case DX_RIGHT:
-        dx = 1;
-        break;
-    case DX_LEFT:
-        dx = -1;
-        break;
-    case DX_UP:
-        dy = -1;
-        break;
-    case DX_DOWN:
-        dy = 1;
-        break;
-    default:
-        return 0;
-    }
-
-    return cn->x + sign * dx == co->x && cn->y + sign * dy == co->y;
+    return is_straight(cn->dir) && cn->x + sign * step.dx == co->x && cn->y + sign * step.dy == co->y;
 }
 
 } // namespace

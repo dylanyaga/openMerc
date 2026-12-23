@@ -14,6 +14,7 @@
 /* God commands that make and control creatures: #create, #summon, #mirror, #thrall, usurping, Grolm and Gargoyle, #force, #enemy. */
 
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "game/characters/character_rules.h"
 #include "game/npc/brain_data.h"
 #include "net/connection.h"
@@ -176,39 +177,9 @@ void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
         }
     }
 
-    x = cn->x;
-    y = cn->y;
-    /* try to transfer char to in front of summoner */
-    switch (cn->dir) {
-    case DX_RIGHT:
-        x++;
-        break;
-    case DX_RIGHTUP:
-        x++;
-        y--;
-        break;
-    case DX_UP:
-        y--;
-        break;
-    case DX_LEFTUP:
-        x--;
-        y--;
-        break;
-    case DX_LEFT:
-        x--;
-        break;
-    case DX_LEFTDOWN:
-        x--;
-        y++;
-        break;
-    case DX_DOWN:
-        y++;
-        break;
-    case DX_RIGHTDOWN:
-        y++;
-        x++;
-        break;
-    }
+    /* in front of the summoner */
+    x = cn->x + step_to(cn->dir).dx;
+    y = cn->y + step_to(cn->dir).dy;
 
     xo = Character(co)->x;
     yo = Character(co)->y;
@@ -392,39 +363,9 @@ int god_thrall(Character cn, char *spec1, char *spec2)
         return 0;
     }
 
-    x = cn->x;
-    y = cn->y;
-    /* try to transfer char to in front of summoner */
-    switch (cn->dir) {
-    case DX_RIGHT:
-        x++;
-        break;
-    case DX_RIGHTUP:
-        x++;
-        y--;
-        break;
-    case DX_UP:
-        y--;
-        break;
-    case DX_LEFTUP:
-        x--;
-        y--;
-        break;
-    case DX_LEFT:
-        x--;
-        break;
-    case DX_LEFTDOWN:
-        x--;
-        y++;
-        break;
-    case DX_DOWN:
-        y++;
-        break;
-    case DX_RIGHTDOWN:
-        y++;
-        x++;
-        break;
-    }
+    /* in front of the summoner */
+    x = cn->x + step_to(cn->dir).dx;
+    y = cn->y + step_to(cn->dir).dy;
 
     if (!(ct = Character::create(Character(co)->temp, 1).nr())) {
         cn.log(0, "god_create_char() failed.\n");

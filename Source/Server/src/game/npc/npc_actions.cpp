@@ -20,11 +20,12 @@
 #include "core/server.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
+#include "game/world/direction.h"
 
 int Character::go_to(int x, int y, int flag, int x2, int y2) const
 {
     Character cn = *this;
-    int dir, in;
+    int dir;
     unsigned long long prof;
 
     if (cn->x == x && cn->y == y && flag != 1 && flag != 3) {
@@ -54,139 +55,22 @@ int Character::go_to(int x, int y, int flag, int x2, int y2) const
         return 0;
     }
 
-    switch (dir) {
-    case DX_RIGHTDOWN:
-        if (cn->dir != DX_RIGHTDOWN) {
-            cn.act_turn_step(DX_RIGHTDOWN);
-            return 0;
-        }
-        cn.act_move(DX_RIGHTDOWN);
-        return 0;
-    case DX_RIGHTUP:
-        if (cn->dir != DX_RIGHTUP) {
-            cn.act_turn_step(DX_RIGHTUP);
-            return 0;
-        }
-        cn.act_move(DX_RIGHTUP);
-        return 0;
-    case DX_LEFTDOWN:
-        if (cn->dir != DX_LEFTDOWN) {
-            cn.act_turn_step(DX_LEFTDOWN);
-            return 0;
-        }
-        cn.act_move(DX_LEFTDOWN);
-        return 0;
-    case DX_LEFTUP:
-        if (cn->dir != DX_LEFTUP) {
-            cn.act_turn_step(DX_LEFTUP);
-            return 0;
-        }
-        cn.act_move(DX_LEFTUP);
-        return 0;
-    case DX_RIGHT:
-        if (cn->dir != DX_RIGHT) {
-            cn.act_turn_step(DX_RIGHT);
-            return 0;
-        }
-        if ((in = Tile::at(cn->x + 1, cn->y)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
-            cn.act_use();
-            return 0;
-        }
-        cn.act_move(DX_RIGHT);
-        return 0;
-    case DX_LEFT:
-        if (cn->dir != DX_LEFT) {
-            cn.act_turn_step(DX_LEFT);
-            return 0;
-        }
-        if ((in = Tile((cn->x - 1) + (cn->y) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
-            cn.act_use();
-            return 0;
-        }
-        cn.act_move(DX_LEFT);
-        return 0;
-    case DX_DOWN:
-        if (cn->dir != DX_DOWN) {
-            cn.act_turn_step(DX_DOWN);
-            return 0;
-        }
-        if ((in = Tile((cn->x) + (cn->y + 1) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
-            cn.act_use();
-            return 0;
-        }
-        cn.act_move(DX_DOWN);
-        return 0;
-    case DX_UP:
-        if (cn->dir != DX_UP) {
-            cn.act_turn_step(DX_UP);
-            return 0;
-        }
-        if ((in = Tile((cn->x) + (cn->y - 1) * MAPX)->it) != 0 && !Item(in)->active && Item(in)->driver == IDR_DOOR) {
-            cn.act_use();
-            return 0;
-        }
-        cn.act_move(DX_UP);
-        return 0;
-    }
-    return -1;
-}
-
-int Character::go_drop(int x, int y) const
-{
-    Character cn = *this;
-    if (cn->cerrno == ERR_FAILED) {
-        cn->cerrno = ERR_NONE;
+    if (!is_direction(dir)) {
         return -1;
     }
-
-    // nothing to drop?
-    if (cn.hand().empty()) {
-        return -1;
+    if (cn.turn_first(dir)) {
+        return 0;
     }
+    if (is_straight(dir)) {
+        const Step step = step_to(dir);
+        const Item it(Tile::at(cn->x + step.dx, cn->y + step.dy)->it);
 
-    // drop if possible
-    if (cn->x == x - 1 && cn->y == y) {
-        if (cn->dir != DX_RIGHT) {
-            cn.act_turn_step(DX_RIGHT);
+        if (it && !it->active && it->driver == IDR_DOOR) {
+            cn.act_use();
             return 0;
         }
-        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
-        cn.act_drop();
-        return 1;
     }
-    if (cn->x == x + 1 && cn->y == y) {
-        if (cn->dir != DX_LEFT) {
-            cn.act_turn_step(DX_LEFT);
-            return 0;
-        }
-        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
-        cn.act_drop();
-        return 1;
-    }
-    if (cn->x == x && cn->y == y - 1) {
-        if (cn->dir != DX_DOWN) {
-            cn.act_turn_step(DX_DOWN);
-            return 0;
-        }
-        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
-        cn.act_drop();
-        return 1;
-    }
-    if (cn->x == x && cn->y == y + 1) {
-        if (cn->dir != DX_UP) {
-            cn.act_turn_step(DX_UP);
-            return 0;
-        }
-        //		if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it || (Tile(m)->flags&MF_MOVEBLOCK)) return-1;
-        cn.act_drop();
-        return 1;
-    }
-
-    // we're too far away... go there:
-    if (cn.go_to(x, y, 1, 0, 0) == -1) {
-        return -1;
-    }
-
+    cn.act_move(dir);
     return 0;
 }
 
@@ -211,25 +95,19 @@ struct SpotAction {
 
 int SpotAction::at(Character cn, int x, int y) const
 {
-    /* the spot's neighbours, and the way to face the spot from each */
-    static const struct {
-        int dx, dy, dir;
-    } sides[] = {{-1, 0, DX_RIGHT}, {1, 0, DX_LEFT}, {0, -1, DX_DOWN}, {0, 1, DX_UP}};
-
     if (cn->cerrno == ERR_FAILED) {
         cn->cerrno = ERR_NONE;
         return -1;
     }
 
-    for (const auto &side : sides) {
-        if (cn->x == x + side.dx && cn->y == y + side.dy) {
-            if (cn->dir != side.dir) {
-                cn.act_turn_step(side.dir);
-                return 0;
-            }
-            act(cn);
-            return 1;
+    const int dir = direction_of(x - cn->x, y - cn->y);
+
+    if (is_straight(dir) && abs(x - cn->x) + abs(y - cn->y) == 1) {
+        if (cn.turn_first(dir)) {
+            return 0;
         }
+        act(cn);
+        return 1;
     }
 
     return -1;
@@ -266,6 +144,9 @@ const SpotAction pick_up_at{.act = [](Character cn) { cn.act_pickup(); },
                             /* picking up needs an empty hand */
                             .ready = [](Character cn) { return cn.hand().empty(); }};
 const SpotAction use_at_spot{.act = [](Character cn) { cn.act_use(); }};
+const SpotAction drop_at_spot{.act = [](Character cn) { cn.act_drop(); },
+                              /* nothing to drop */
+                              .ready = [](Character cn) { return !cn.hand().empty(); }};
 
 } // namespace
 
@@ -284,15 +165,61 @@ int Character::go_pick_up(int x, int y) const
     return pick_up_at.go(*this, x, y);
 }
 
+int Character::go_drop(int x, int y) const
+{
+    return drop_at_spot.go(*this, x, y);
+}
+
 int Character::go_use(int x, int y) const
 {
     return use_at_spot.go(*this, x, y);
 }
 
+namespace {
+
+/* the last steps to somebody: where one stands to him */
+enum class Reach {
+    far,     /* not beside him: go there */
+    turning, /* beside him (or beside where he is going), but still turning to him */
+    facing   /* now */
+};
+
+Reach reach(Character cn, Character co)
+{
+    for (int dir : {DX_RIGHT, DX_LEFT, DX_DOWN, DX_UP}) {
+        const int x = cn->x + step_to(dir).dx, y = cn->y + step_to(dir).dy;
+
+        if ((co->x == x && co->y == y) || (co->tox == x && co->toy == y)) {
+            return cn.turn_first(dir) ? Reach::turning : Reach::facing;
+        }
+    }
+    return Reach::far;
+}
+
+/* he stands diagonally beside one: a step to his side */
+bool cornerwise(Character cn, Character co)
+{
+    return abs(co->x - cn->x) == 1 && abs(co->y - cn->y) == 1;
+}
+
+/* towards him, or where he is going; -1: no way */
+int follow(Character cn, int x, int y, int tox, int toy)
+{
+    return cn.go_to(x, y, 2, tox, toy) == -1 ? -1 : 0;
+}
+
+/* somebody far off who runs away is met ahead of him: he is `farther` than so many tiles, and going there (his next
+   tile) brings him less than `gain` nearer: aim so many of his steps ahead */
+struct Lead {
+    int farther, gain, steps;
+};
+constexpr Lead leads[] = {{20, 5, 8}, {10, 4, 5}, {5, 3, 3}, {3, 2, 2}, {2, 1, 1}};
+
+} // namespace
+
 int Character::go_attack(Character co) const
 {
     Character cn = *this;
-    int ax, ay, x, y, err, tox, toy, dist1, dist2, diff;
 
     if (cn->cerrno == ERR_FAILED) {
         cn->cerrno = ERR_NONE;
@@ -303,90 +230,35 @@ int Character::go_attack(Character co) const
         return -1;
     }
 
-    x = co->x;
-    tox = co->tox;
-    y = co->y;
-    toy = co->toy;
-    ax = cn->x;
-    ay = cn->y;
-
-    if ((x == ax + 1 && (y == ay + 1 || y == ay - 1)) || (x == ax - 1 && (y == ay + 1 || y == ay - 1))) {
-        err = cn.go_to(x, y, 2, tox, toy);
-        if (err == -1) {
-            return -1;
-        } else {
-            return 0;
-        }
+    if (cornerwise(cn, co)) {
+        return follow(cn, co->x, co->y, co->tox, co->toy);
     }
-
-    // attack if possible
-    if ((ax == x - 1 && ay == y) || (ax == tox - 1 && ay == toy)) {
-        if (cn->dir != DX_RIGHT) {
-            cn.act_turn_step(DX_RIGHT);
-            return 0;
-        }
-        cn.act_attack();
-        return 1;
-    }
-    if ((ax == x + 1 && ay == y) || (ax == tox + 1 && ay == toy)) {
-        if (cn->dir != DX_LEFT) {
-            cn.act_turn_step(DX_LEFT);
-            return 0;
-        }
-        cn.act_attack();
-        return 1;
-    }
-    if ((ax == x && ay == y - 1) || (ax == tox && ay == toy - 1)) {
-        if (cn->dir != DX_DOWN) {
-            cn.act_turn_step(DX_DOWN);
-            return 0;
-        }
-        cn.act_attack();
-        return 1;
-    }
-    if ((ax == x && ay == y + 1) || (ax == tox && ay == toy + 1)) {
-        if (cn->dir != DX_UP) {
-            cn.act_turn_step(DX_UP);
-            return 0;
-        }
-        cn.act_attack();
-        return 1;
-    }
-
-    dist1 = abs(ax - x) + abs(ay - y);
-    dist2 = abs(ax - tox) + abs(ay - toy);
-
-    diff = dist1 - dist2;
-
-    if (dist1 > 20 && diff < 5) {
-        x = tox = tox + (tox - x) * 8;
-        y = toy = toy + (toy - y) * 8;
-    } else if (dist1 > 10 && diff < 4) {
-        x = tox = tox + (tox - x) * 5;
-        y = toy = toy + (toy - y) * 5;
-    } else if (dist1 > 5 && diff < 3) {
-        x = tox = tox + (tox - x) * 3;
-        y = toy = toy + (toy - y) * 3;
-    } else if (dist1 > 3 && diff < 2) {
-        x = tox = tox + (tox - x) * 2;
-        y = toy = toy + (toy - y) * 2;
-    } else if (dist1 > 2 && diff < 1) {
-        x = tox = tox + (tox - x);
-        y = toy = toy + (toy - y);
-    }
-
-    err = cn.go_to(x, y, 2, tox, toy);
-    if (err == -1) {
-        return -1;
-    } else {
+    switch (reach(cn, co)) {
+    case Reach::turning:
         return 0;
+    case Reach::facing:
+        cn.act_attack();
+        return 1;
+    case Reach::far:
+        break;
     }
+
+    const int dist = abs(cn->x - co->x) + abs(cn->y - co->y);
+    const int gained = dist - (abs(cn->x - co->tox) + abs(cn->y - co->toy));
+
+    for (const Lead &l : leads) {
+        if (dist > l.farther && gained < l.gain) {
+            const int x = co->tox + (co->tox - co->x) * l.steps, y = co->toy + (co->toy - co->y) * l.steps;
+
+            return follow(cn, x, y, x, y);
+        }
+    }
+    return follow(cn, co->x, co->y, co->tox, co->toy);
 }
 
 int Character::go_give(Character co) const
 {
     Character cn = *this;
-    int ax, ay, x, y, err, tox, toy;
 
     if (cn->cerrno == ERR_FAILED) {
         cn->cerrno = ERR_NONE;
@@ -401,210 +273,14 @@ int Character::go_give(Character co) const
         return 1;
     }
 
-    x = co->x;
-    tox = co->tox;
-    y = co->y;
-    toy = co->toy;
-    ax = cn->x;
-    ay = cn->y;
-
-    if ((x == ax + 1 && (y == ay + 1 || y == ay - 1)) || (x == ax - 1 && (y == ay + 1 || y == ay - 1))) {
-        err = cn.go_to(x, y, 2, tox, toy);
-        if (err == -1) {
-            return -1;
-        } else {
-            return 0;
-        }
-    }
-
-    // give if possible
-    if ((ax == x - 1 && ay == y) || (ax == tox - 1 && ay == toy)) {
-        if (cn->dir != DX_RIGHT) {
-            cn.act_turn_step(DX_RIGHT);
-            return 0;
-        }
+    switch (cornerwise(cn, co) ? Reach::far : reach(cn, co)) {
+    case Reach::turning:
+        return 0;
+    case Reach::facing:
         cn.act_give();
         return 0;
+    case Reach::far:
+        break;
     }
-    if ((ax == x + 1 && ay == y) || (ax == tox + 1 && ay == toy)) {
-        if (cn->dir != DX_LEFT) {
-            cn.act_turn_step(DX_LEFT);
-            return 0;
-        }
-        cn.act_give();
-        return 0;
-    }
-    if ((ax == x && ay == y - 1) || (ax == tox && ay == toy - 1)) {
-        if (cn->dir != DX_DOWN) {
-            cn.act_turn_step(DX_DOWN);
-            return 0;
-        }
-        cn.act_give();
-        return 0;
-    }
-    if ((ax == x && ay == y + 1) || (ax == tox && ay == toy + 1)) {
-        if (cn->dir != DX_UP) {
-            cn.act_turn_step(DX_UP);
-            return 0;
-        }
-        cn.act_give();
-        return 0;
-    }
-
-    err = cn.go_to(x, y, 2, tox, toy);
-    if (err == -1) {
-        return -1;
-    } else {
-        return 0;
-    }
-}
-
-int drv_dcoor2dir(int dx, int dy)
-{
-    if (dx > 0 && dy > 0) {
-        return DX_RIGHTDOWN;
-    }
-    if (dx > 0 && dy == 0) {
-        return DX_RIGHT;
-    }
-    if (dx > 0 && dy < 0) {
-        return DX_RIGHTUP;
-    }
-    if (dx == 0 && dy > 0) {
-        return DX_DOWN;
-    }
-    if (dx == 0 && dy < 0) {
-        return DX_UP;
-    }
-    if (dx < 0 && dy > 0) {
-        return DX_LEFTDOWN;
-    }
-    if (dx < 0 && dy == 0) {
-        return DX_LEFT;
-    }
-    if (dx < 0 && dy < 0) {
-        return DX_LEFTUP;
-    }
-
-    return -1;
-}
-
-int drv_turncount(int dir1, int dir2)
-{
-    if (dir1 == dir2) {
-        return 0;
-    }
-    if (dir1 == DX_UP) {
-        switch (dir2) {
-        case DX_DOWN:
-            return 4;
-        case DX_RIGHTUP:
-        case DX_LEFTUP:
-            return 1;
-        case DX_RIGHT:
-        case DX_LEFT:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    if (dir1 == DX_DOWN) {
-        switch (dir2) {
-        case DX_UP:
-            return 4;
-        case DX_RIGHTDOWN:
-        case DX_LEFTDOWN:
-            return 1;
-        case DX_RIGHT:
-        case DX_LEFT:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    if (dir1 == DX_LEFT) {
-        switch (dir2) {
-        case DX_RIGHT:
-            return 4;
-        case DX_LEFTUP:
-        case DX_LEFTDOWN:
-            return 1;
-        case DX_UP:
-        case DX_DOWN:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    if (dir1 == DX_RIGHT) {
-        switch (dir2) {
-        case DX_LEFT:
-            return 4;
-        case DX_RIGHTUP:
-        case DX_RIGHTDOWN:
-            return 1;
-        case DX_UP:
-        case DX_DOWN:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    if (dir1 == DX_LEFTUP) {
-        switch (dir2) {
-        case DX_RIGHTDOWN:
-            return 4;
-        case DX_UP:
-        case DX_LEFT:
-            return 1;
-        case DX_RIGHTUP:
-        case DX_LEFTDOWN:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    if (dir1 == DX_LEFTDOWN) {
-        switch (dir2) {
-        case DX_RIGHTUP:
-            return 4;
-        case DX_DOWN:
-        case DX_LEFT:
-            return 1;
-        case DX_RIGHTDOWN:
-        case DX_LEFTUP:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    if (dir1 == DX_RIGHTUP) {
-        switch (dir2) {
-        case DX_LEFTDOWN:
-            return 4;
-        case DX_UP:
-        case DX_RIGHT:
-            return 1;
-        case DX_RIGHTDOWN:
-        case DX_LEFTUP:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    if (dir1 == DX_RIGHTDOWN) {
-        switch (dir2) {
-        case DX_LEFTUP:
-            return 4;
-        case DX_DOWN:
-        case DX_RIGHT:
-            return 1;
-        case DX_RIGHTUP:
-        case DX_LEFTDOWN:
-            return 2;
-        default:
-            return 3;
-        }
-    }
-    return 99;
+    return follow(cn, co->x, co->y, co->tox, co->toy);
 }

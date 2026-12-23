@@ -166,3 +166,27 @@ void MiscMotion::end(Character c) const
         c->cerrno = ERR_FAILED;
     }
 }
+
+const MiscMotion *misc_motion(int dir)
+{
+    switch (dir) {
+    case DX_UP:
+        return &misc_up;
+    case DX_DOWN:
+        return &misc_down;
+    case DX_LEFT:
+        return &misc_left;
+    case DX_RIGHT:
+        return &misc_right;
+    default:
+        return nullptr;
+    }
+}
+
+int idle_status(int dir)
+{
+    /* up, down, left, right, then the diagonals, by DX_ code */
+    static const int frames[] = {0, 3, 2, 0, 1, 4, 5, 6, 7};
+
+    return dir >= 0 && dir < (int)ARRAYSIZE(frames) ? frames[dir] : 0;
+}

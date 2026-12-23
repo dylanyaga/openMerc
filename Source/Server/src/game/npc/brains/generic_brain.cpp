@@ -24,6 +24,7 @@
 
 #include "Common/spell_visuals.h"
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "core/entity.h"
@@ -1257,7 +1258,7 @@ int GenericBrain::loot_grave(Npc npc, int in)
     int co;
 
     if (abs(npc->x - Item(in)->x) + abs(npc->y - Item(in)->y) > 1 ||
-        drv_dcoor2dir(Item(in)->x - npc->x, Item(in)->y - npc->y) != npc->dir) {
+        direction_of(Item(in)->x - npc->x, Item(in)->y - npc->y) != npc->dir) {
         npc->misc_action = DR_USE;
         npc->misc_target1 = Item(in)->x;
         npc->misc_target2 = Item(in)->y;
@@ -1605,45 +1606,7 @@ int GenericBrain::go_to_rest(Npc npc)
         }
 
         if (npc->dir != npc->npc.rest_dir) {
-            npc->misc_action = DR_TURN;
-
-            switch (npc->npc.rest_dir) {
-            case DX_UP:
-                npc->misc_target1 = x;
-                npc->misc_target2 = y - 1;
-                break;
-            case DX_DOWN:
-                npc->misc_target1 = x;
-                npc->misc_target2 = y + 1;
-                break;
-            case DX_LEFT:
-                npc->misc_target1 = x - 1;
-                npc->misc_target2 = y;
-                break;
-            case DX_RIGHT:
-                npc->misc_target1 = x + 1;
-                npc->misc_target2 = y;
-                break;
-            case DX_LEFTUP:
-                npc->misc_target1 = x - 1;
-                npc->misc_target2 = y - 1;
-                break;
-            case DX_LEFTDOWN:
-                npc->misc_target1 = x - 1;
-                npc->misc_target2 = y + 1;
-                break;
-            case DX_RIGHTUP:
-                npc->misc_target1 = x + 1;
-                npc->misc_target2 = y - 1;
-                break;
-            case DX_RIGHTDOWN:
-                npc->misc_target1 = x + 1;
-                npc->misc_target2 = y + 1;
-                break;
-            default:
-                npc->misc_action = DR_IDLE;
-                break;
-            }
+            npc.order_turn(npc->npc.rest_dir);
             return 1;
         }
     }
@@ -1660,7 +1623,7 @@ void GenericBrain::forget_greetings(Npc npc)
     if (npc->npc_state.greet_time + minutes(5) < globals()->ticker) {
         if (npc->npc_state.talked_to[0]) {
             for (n = 0; n < TALKED_TO; n++) {
-                npc->npc_state.talked_to[0] = 1; // hope we never have a character nr 1!
+                npc->npc_state.talked_to[n] = 1; // nobody (0 in the first: it greets nobody at all)
             }
         }
         npc->npc_state.greet_time = globals()->ticker;

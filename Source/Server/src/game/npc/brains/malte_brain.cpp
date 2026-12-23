@@ -88,8 +88,7 @@ bool MalteBrain::step(Npc npc, int state) const
     case 0:
         npc.speak("Thank you so much for saving me, %s!", saver->name);
         malte_wait(malte, 8);
-        malte->misc_action = DR_TURN;
-        malte->misc_target1 = DX_DOWN;
+        malte.order_turn(DX_DOWN);
         return true;
     case 1:
         npc.speak("Before the monsters caught me, I discovered that you need a coin to open certain doors down here.");

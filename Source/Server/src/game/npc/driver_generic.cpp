@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "game/actions/action.h"
 #include "app/game.h"
 #include "game/npc/driver.h"
@@ -22,8 +23,6 @@
 int Character::follow_step(Character co) const
 {
     Character cn = *this;
-    int m, dir, x, y;
-
     if (co.nr() <= 0 || co.nr() >= MAXCHARS) {
         return 0;
     }
@@ -35,111 +34,31 @@ int Character::follow_step(Character co) const
         return 0;
     }
 
-    m = XY2M(co->tox, co->toy);
-    dir = co->dir;
+    /* two tiles behind him, or around that */
+    static const int around[] = {0, 1, -1, MAPX, -MAPX, 1 + MAPX, 1 - MAPX, -1 + MAPX, -1 - MAPX};
+    const Step step = step_to(co->dir);
+    const int behind = XY2M(co->tox - 2 * step.dx, co->toy - 2 * step.dy);
 
-    switch (dir) {
-    case DX_UP:
-        m = m + MAPX * 2;
-        break;
-    case DX_DOWN:
-        m = m - MAPX * 2;
-        break;
-    case DX_LEFT:
-        m = m + 2;
-        break;
-    case DX_RIGHT:
-        m = m - 2;
-        break;
-    case DX_LEFTUP:
-        m = m + 2 + MAPX * 2;
-        break;
-    case DX_LEFTDOWN:
-        m = m + 2 - MAPX * 2;
-        break;
-    case DX_RIGHTUP:
-        m = m - 2 + MAPX * 2;
-        break;
-    case DX_RIGHTDOWN:
-        m = m - 2 - MAPX * 2;
-        break;
-    default:
-        break;
-    }
-
-    if (Tile(m)->ch == (unsigned int)cn.nr() || Tile(m + 1)->ch == (unsigned int)cn.nr() ||
-        Tile(m - 1)->ch == (unsigned int)cn.nr() || Tile(m + MAPX)->ch == (unsigned int)cn.nr() ||
-        Tile(m - MAPX)->ch == (unsigned int)cn.nr() || Tile(m + 1 + MAPX)->ch == (unsigned int)cn.nr() ||
-        Tile(m + 1 - MAPX)->ch == (unsigned int)cn.nr() || Tile(m - 1 + MAPX)->ch == (unsigned int)cn.nr() ||
-        Tile(m - 1 - MAPX)->ch == (unsigned int)cn.nr()) {
-        if (cn->dir == dir) {
-            cn->misc_action = DR_IDLE;
+    for (int off : around) {
+        if (Tile(behind + off)->ch == (unsigned int)cn.nr()) { /* there: look where he looks */
+            if (cn->dir == co->dir) {
+                cn->misc_action = DR_IDLE;
+            } else {
+                cn.order_turn(co->dir);
+            }
             return 1;
         }
-
-        cn->misc_action = DR_TURN;
-        x = cn->x;
-        y = cn->y;
-
-        switch (dir) {
-        case DX_UP:
-            cn->misc_target1 = x;
-            cn->misc_target2 = y - 1;
-            break;
-        case DX_DOWN:
-            cn->misc_target1 = x;
-            cn->misc_target2 = y + 1;
-            break;
-        case DX_LEFT:
-            cn->misc_target1 = x - 1;
-            cn->misc_target2 = y;
-            break;
-        case DX_RIGHT:
-            cn->misc_target1 = x + 1;
-            cn->misc_target2 = y;
-            break;
-        case DX_LEFTUP:
-            cn->misc_target1 = x - 1;
-            cn->misc_target2 = y - 1;
-            break;
-        case DX_LEFTDOWN:
-            cn->misc_target1 = x - 1;
-            cn->misc_target2 = y + 1;
-            break;
-        case DX_RIGHTUP:
-            cn->misc_target1 = x + 1;
-            cn->misc_target2 = y - 1;
-            break;
-        case DX_RIGHTDOWN:
-            cn->misc_target1 = x + 1;
-            cn->misc_target2 = y + 1;
-            break;
-        default:
-            cn->misc_action = DR_IDLE;
-            break;
-        }
-        return 1;
     }
 
-    if (Tile(m).can_enter()) {
-        /* m itself */
-    } else if (Tile(m + 1).can_enter()) {
-        m = m + 1;
-    } else if (Tile(m - 1).can_enter()) {
-        m = m - 1;
-    } else if (Tile(m + MAPX).can_enter()) {
-        m = m + MAPX;
-    } else if (Tile(m - MAPX).can_enter()) {
-        m = m - MAPX;
-    } else if (Tile(m + 1 + MAPX).can_enter()) {
-        m = m + 1 + MAPX;
-    } else if (Tile(m + 1 - MAPX).can_enter()) {
-        m = m + 1 - MAPX;
-    } else if (Tile(m - 1 + MAPX).can_enter()) {
-        m = m - 1 + MAPX;
-    } else if (Tile(m - 1 - MAPX).can_enter()) {
-        m = m - 1 - MAPX;
-    } else {
+    int m = 0;
+
+    for (int off : around) {
+        if (Tile(behind + off).can_enter()) {
+            m = behind + off;
+            break;
+        }
+    }
+    if (!m) {
         return 0;
     }
 
@@ -242,6 +161,19 @@ static void drv_skill(Character c)
    goto, attack, then its order by misc_action: game/npc/orders.h);
    an NPC's brain adds orders first and gets low() when there are none
    (players and usurped characters: no brain) */
+void Character::order_turn(int dir) const
+{
+    Character cn = *this;
+
+    if (!is_direction(dir)) {
+        cn->misc_action = DR_IDLE;
+        return;
+    }
+    cn->misc_action = DR_TURN;
+    cn->misc_target1 = cn->x + step_to(dir).dx;
+    cn->misc_target2 = cn->y + step_to(dir).dy;
+}
+
 void Character::follow_orders() const
 {
     int cn = nr();

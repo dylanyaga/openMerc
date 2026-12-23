@@ -15,9 +15,6 @@
 #ifndef OPENMERC_DRIVER_H
 #define OPENMERC_DRIVER_H
 
-int drv_turncount(int dir1, int dir2);
-int drv_dcoor2dir(int dx, int dy);
-
 #define ERR_NONE    0
 #define ERR_SUCCESS 1 // operation finished, successfully
 #define ERR_FAILED  2 // failed and will never succedd

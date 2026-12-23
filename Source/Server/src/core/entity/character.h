@@ -491,6 +491,10 @@ class Character : public Handle<Character, CharId, struct character> {
     /* turn one eighth towards dir (DX_ 1..8), from any facing, even dir
        itself (was act_turn_up ...) */
     void act_turn_step(int dir) const;
+    /* for what needs facing dir: false when it does; true: it turns an eighth towards it first */
+    bool turn_first(int dir) const;
+    /* the tile in front, for what is done to it: false when it faces no straight way or stands at the map's edge */
+    bool tile_in_front(int &x, int &y) const;
     /* from a diagonal facing one eighth to a straight one (act.cpp); true: it turned */
     bool turn_straight() const;
     /* turn towards dir: done at once if it faces it already, a failure
@@ -516,6 +520,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* start the next action from its orders; an NPC's brain adds orders
        first (game/npc/driver_generic.cpp, was driver) */
     void follow_orders() const;
+    /* the order to turn to dir (none for no facing) */
+    void order_turn(int dir) const;
     /* a step after co (#follow, follow_target): to the tile behind it, or a
        turn its way when already there; 0 = co can't be followed (was
        follow_driver; game/npc/driver_generic.cpp) */

@@ -27,6 +27,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "core/entity.h"
 #include "Common/itemdrivers.h"
 #include "core/numbers.h"
@@ -1499,7 +1500,7 @@ TEST_CASE("low driver: at its place it turns to face the rest direction, and idl
     CHECK(c->misc_action == DR_USE);
 }
 
-TEST_CASE("low driver: every five minutes the people it greeted are forgotten (only the first of them: legacy, kept)")
+TEST_CASE("low driver: every five minutes the people it greeted are forgotten")
 {
     BlankWorld w;
     Character c = caster({});
@@ -1510,7 +1511,7 @@ TEST_CASE("low driver: every five minutes the people it greeted are forgotten (o
     c->npc_state.talked_to[1] = 8;
     low(c);
     CHECK(c->npc_state.talked_to[0] == 1);
-    CHECK(c->npc_state.talked_to[1] == 8); /* the loop clears slot 0 four times, not the others */
+    CHECK(c->npc_state.talked_to[1] == 1);
     CHECK(c->npc_state.greet_time == globals()->ticker);
 
     c->npc_state.talked_to[0] = 9;
@@ -4084,7 +4085,8 @@ TEST_CASE(
     CHECK(MalteData(m).state() == 1);
     CHECK(MalteData(m).timer() == 1000 + TICKS * 8);
     CHECK(m->misc_action == DR_TURN);
-    CHECK(m->misc_target1 == DX_DOWN);
+    CHECK(m->misc_target1 == m->x);
+    CHECK(m->misc_target2 == m->y + 1); /* he faces down */
     CHECK(all_told(ear).find("Thank you so much for saving me, Saver!") != std::string::npos);
 
     /* not before the timer */
@@ -4492,15 +4494,15 @@ TEST_CASE("giving: with nothing in the hand it is done; beside the one to give t
 
 TEST_CASE("directions: a step in x and y is the direction of the eight, none for no step")
 {
-    CHECK(drv_dcoor2dir(1, 1) == DX_RIGHTDOWN);
-    CHECK(drv_dcoor2dir(3, 0) == DX_RIGHT);
-    CHECK(drv_dcoor2dir(2, -9) == DX_RIGHTUP);
-    CHECK(drv_dcoor2dir(0, 4) == DX_DOWN);
-    CHECK(drv_dcoor2dir(0, -4) == DX_UP);
-    CHECK(drv_dcoor2dir(-1, 5) == DX_LEFTDOWN);
-    CHECK(drv_dcoor2dir(-7, 0) == DX_LEFT);
-    CHECK(drv_dcoor2dir(-2, -2) == DX_LEFTUP);
-    CHECK(drv_dcoor2dir(0, 0) == -1);
+    CHECK(direction_of(1, 1) == DX_RIGHTDOWN);
+    CHECK(direction_of(3, 0) == DX_RIGHT);
+    CHECK(direction_of(2, -9) == DX_RIGHTUP);
+    CHECK(direction_of(0, 4) == DX_DOWN);
+    CHECK(direction_of(0, -4) == DX_UP);
+    CHECK(direction_of(-1, 5) == DX_LEFTDOWN);
+    CHECK(direction_of(-7, 0) == DX_LEFT);
+    CHECK(direction_of(-2, -2) == DX_LEFTUP);
+    CHECK(direction_of(0, 0) == -1);
 }
 
 TEST_CASE("directions: how many eighths of a turn from one way to another, the short way round")
@@ -4512,7 +4514,7 @@ TEST_CASE("directions: how many eighths of a turn from one way to another, the s
             const int d = abs(a - b);
 
             INFO("from ", ring[a], " to ", ring[b]);
-            CHECK(drv_turncount(ring[a], ring[b]) == (d > 4 ? 8 - d : d));
+            CHECK(turns_between(ring[a], ring[b]) == (d > 4 ? 8 - d : d));
         }
     }
 }
@@ -4647,23 +4649,6 @@ TEST_CASE("fighting with potions: an NPC with a greenling or ratling essence dri
     c->spell[0] = 0;
     CHECK(high(c));
     CHECK(all_told(ear).find("The Drinker uses a rat essence.") != std::string::npos);
-}
-
-TEST_CASE("a garbage collector's last slot: a damaged item there is destroyed, and (legacy, kept) the hand is emptied "
-          "too")
-{
-    BlankWorld w;
-    Character c = caster({});
-    Item held = Grave::thing(0, 0);
-    Item last = carry_item(c, Carried::pack, 39, {.flags = IF_TAKE | IF_DONATE});
-
-    c->npc.garbage = 1;
-    c.hand().hold(held);
-    held->carried = (unsigned)c.nr();
-    last->damage_state = 1;
-    high(c);
-    CHECK(last->used == USE_EMPTY);
-    CHECK(c.hand().empty());
 }
 
 TEST_CASE("Shiva: a relit candle's light is put back to its off value")

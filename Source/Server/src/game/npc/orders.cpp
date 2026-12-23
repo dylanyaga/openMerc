@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "game/npc/orders.h"
 #include "app/game.h"
 #include "game/actions/action.h"
@@ -44,7 +45,7 @@ void idle_follow(Character c)
    direction to it (its own tile) fails */
 void turn_follow(Character c)
 {
-    int dir = drv_dcoor2dir(c->misc_target1 - c->x, c->misc_target2 - c->y);
+    int dir = direction_of(c->misc_target1 - c->x, c->misc_target2 - c->y);
     if (dir == c->dir) {
         c->misc_action = DR_IDLE;
         c->last_action = ERR_SUCCESS;

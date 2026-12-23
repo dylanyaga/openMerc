@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/world/direction.h"
 #include "Common/speed_table.h"
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
@@ -34,9 +35,6 @@
 #include "game/skills/skill_driver.h"
 
 namespace {
-
-/* the eight facings in order round the compass, counter-clockwise */
-constexpr int COMPASS[8] = {DX_RIGHT, DX_RIGHTUP, DX_UP, DX_LEFTUP, DX_LEFT, DX_LEFTDOWN, DX_DOWN, DX_RIGHTDOWN};
 
 /* turning around to a facing (from its opposite) goes this way first:
    the straight facings counter-clockwise, the diagonals through up or down */
@@ -57,16 +55,6 @@ constexpr int ODD_FACING_TURNS_FROM[9] = {
     /* to DX_LEFTUP */ DX_LEFT,     /* to DX_LEFTDOWN */ DX_LEFT,
     /* to DX_RIGHTUP */ DX_RIGHT,   /* to DX_RIGHTDOWN */ DX_RIGHT};
 /* clang-format on */
-
-int compass_index(int dir)
-{
-    for (int i = 0; i < 8; i++) {
-        if (COMPASS[i] == dir) {
-            return i;
-        }
-    }
-    return -1;
-}
 
 /* the facing one eighth from now towards to, the shorter way round */
 int one_eighth_toward(int now, int to)
@@ -188,7 +176,7 @@ void Character::act_turn_step(int dir) const
     c->cerrno = ERR_NONE;
 
     int now = c->dir;
-    if (now < DX_RIGHT || now > DX_RIGHTDOWN || now == dir) {
+    if (!is_direction(now) || now == dir) {
         now = ODD_FACING_TURNS_FROM[dir];
     }
     if (const TurnMotion *t = turn_motion(now, dir)) {
@@ -198,26 +186,38 @@ void Character::act_turn_step(int dir) const
     }
 }
 
+bool Character::turn_first(int dir) const
+{
+    if (rec().dir == dir) {
+        return false;
+    }
+    act_turn_step(dir);
+    return true;
+}
+
 bool Character::turn_straight() const
 {
-    Character c = *this;
-    if (c->dir == DX_LEFTUP) {
-        c.act_turn_step(DX_LEFT);
-        return true;
+    switch (rec().dir) {
+    case DX_LEFTUP:
+        return turn_first(DX_LEFT);
+    case DX_LEFTDOWN:
+        return turn_first(DX_DOWN);
+    case DX_RIGHTUP:
+        return turn_first(DX_UP);
+    case DX_RIGHTDOWN:
+        return turn_first(DX_RIGHT);
+    default:
+        return false;
     }
-    if (c->dir == DX_LEFTDOWN) {
-        c.act_turn_step(DX_DOWN);
-        return true;
-    }
-    if (c->dir == DX_RIGHTUP) {
-        c.act_turn_step(DX_UP);
-        return true;
-    }
-    if (c->dir == DX_RIGHTDOWN) {
-        c.act_turn_step(DX_RIGHT);
-        return true;
-    }
-    return false;
+}
+
+bool Character::tile_in_front(int &x, int &y) const
+{
+    const Step step = step_to(rec().dir);
+
+    x = rec().x + step.dx;
+    y = rec().y + step.dy;
+    return is_straight(rec().dir) && SANEXY(x, y);
 }
 
 void Character::act_turn(int dir) const
@@ -231,7 +231,7 @@ void Character::act_turn(int dir) const
         return;
     }
 
-    if (dir >= DX_RIGHT && dir <= DX_RIGHTDOWN) {
+    if (is_direction(dir)) {
         cn.act_turn_step(dir);
     } else {
         xlog("act_turn (act.cpp): unknown dir %d for char %d", dir, cn.nr());
@@ -313,37 +313,11 @@ void Character::reset_status() const
 {
     Character cn = *this;
 
-    switch (cn->dir) {
-    case DX_UP:
-        cn->status = 0;
-        break;
-    case DX_DOWN:
-        cn->status = 1;
-        break;
-    case DX_LEFT:
-        cn->status = 2;
-        break;
-    case DX_RIGHT:
-        cn->status = 3;
-        break;
-    case DX_LEFTUP:
-        cn->status = 4;
-        break;
-    case DX_LEFTDOWN:
-        cn->status = 5;
-        break;
-    case DX_RIGHTUP:
-        cn->status = 6;
-        break;
-    case DX_RIGHTDOWN:
-        cn->status = 7;
-        break;
-    default:
+    if (!is_direction(cn->dir)) {
         xlog("plr_doact (act.cpp): illegal value for dir: %d for char %d", cn->dir, cn.nr());
         cn->dir = DX_UP;
-        cn->status = 0;
-        break;
     }
+    cn->status = idle_status(cn->dir);
 }
 
 /* the character decides what to do next (its driver), with the idle

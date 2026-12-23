@@ -95,7 +95,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown_brain.cpp src/game/npc/brains/brain_base.cpp src/game/npc/brains/generic_brain.cpp src/game/npc/brains/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard_sight.cpp src/storage/storage.cpp \
 	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/slot_split.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
-	src/storage/snapshot.cpp src/storage/content.cpp src/storage/record_toml.cpp src/web/web.cpp \
+	src/storage/snapshot.cpp src/storage/content.cpp src/storage/content_files.cpp src/storage/record_toml.cpp src/web/web.cpp \
 	src/web/web_api.cpp \
 	src/game/items/item_pool.cpp \
 	src/game/session/ban_list.cpp src/game/session/name_filter.cpp

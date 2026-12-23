@@ -57,9 +57,9 @@ src/game/world/populate.cpp loops 5
 src/game/world/populate.cpp ticks 1
 src/game/world/tick.cpp loops 1
 src/net/netserver.h player 1
-src/storage/content.cpp chars 2
-src/storage/content.cpp items 5
+src/storage/content.cpp chars 1
+src/storage/content.cpp items 4
 src/storage/content.cpp map 7
-src/storage/content.cpp xy 5
+src/storage/content.cpp xy 3
 src/storage/storage.h intcn 4
 src/web/web_api.cpp intcn 4

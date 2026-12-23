@@ -11,6 +11,9 @@
 
  **************************************************************************/
 
+#ifndef OPENMERC_MACROS_H
+#define OPENMERC_MACROS_H
+
 #define ARRAYSIZE(a) (sizeof(a) / sizeof(a[0]))
 
 // Sanity checks on map locations x and y
@@ -29,3 +32,5 @@
 
 // Sanity check on skill number
 #define SANESKILL(s) ((s) >= 0 && (s) < MAXSKILL)
+
+#endif

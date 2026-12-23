@@ -36,6 +36,7 @@
 #include "Common/zone_text.h"
 #include "Common/toml.h"
 #include "storage/content.h"
+#include "storage/content_files.h"
 #include "core/server.h"
 #include "app/app.h"
 #include "storage/storage.h"
@@ -46,12 +47,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-const int CHUNK = 32;
-const int CHUNKS_X = MAPX / CHUNK, CHUNKS_Y = MAPY / CHUNK;
-static_assert(MAPX / CHUNK == CHUNK_TILES && MAPY / CHUNK == CHUNK_TILES && CHUNK == CHUNK_TILES,
-              "the shared chunk reader is 32 x 32");
 const unsigned long long BUILT_FLAGS = 0xffffffffull; /* bits 0-31; 32+ are the effects' */
-const char *const SUBDIRS[] = {"char_templates", "item_templates", "items", "map", "recipes", "zones"};
 
 std::string number(size_t n, int width)
 {
@@ -86,73 +82,6 @@ bool write_text(const fs::path &path, const std::string &text)
     return fclose(f) == 0 && ok;
 }
 
-bool read_text(const fs::path &path, std::string &out)
-{
-    FILE *f = fopen(path.c_str(), "r");
-    char buf[65536];
-    size_t n;
-
-    if (!f) {
-        return false;
-    }
-    out.clear();
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) {
-        out.append(buf, n);
-    }
-    fclose(f);
-    return true;
-}
-
-/* the content files of a directory: number -> path (from "NNNN-name.toml") */
-bool list_files(const fs::path &dir, std::map<size_t, fs::path> &out, std::string &err)
-{
-    std::error_code ec;
-
-    out.clear();
-    if (!fs::is_directory(dir, ec)) {
-        return true;
-    }
-    for (const auto &e : fs::directory_iterator(dir, ec)) {
-        std::string name = e.path().filename().string();
-
-        if (e.path().extension() != ".toml" || name.empty() || !isdigit((unsigned char)name[0])) {
-            continue;
-        }
-        size_t nr = (size_t)strtoull(name.c_str(), nullptr, 10);
-
-        if (out.count(nr)) {
-            err = e.path().string() + ": number " + std::to_string(nr) + " also in " + out[nr].string();
-            return false;
-        }
-        out[nr] = e.path();
-    }
-    return true;
-}
-
-/* the map files: "CC-RR.toml" -> chunk number */
-bool list_chunks(const fs::path &dir, std::map<size_t, fs::path> &out, std::string &err)
-{
-    std::error_code ec;
-
-    out.clear();
-    if (!fs::is_directory(dir, ec)) {
-        return true;
-    }
-    for (const auto &e : fs::directory_iterator(dir, ec)) {
-        int cx, cy;
-
-        if (e.path().extension() != ".toml") {
-            continue;
-        }
-        if (!parse_chunk_name(e.path().filename().string(), cx, cy)) {
-            err = e.path().string() + ": not a map chunk name (CC-RR.toml, 00..31)";
-            return false;
-        }
-        out[(size_t)(cy * CHUNKS_X + cx)] = e.path();
-    }
-    return true;
-}
-
 bool open_world(void)
 {
     app().config.load_quiet();
@@ -161,13 +90,6 @@ bool open_world(void)
         return false;
     }
     return true;
-}
-
-/* What lies on the ground but is the world's, never content: a tombstone (it holds a dead character's
-   belongings), and whatever can be taken and lies in a no-despawn place (it is where players leave things) */
-bool is_loose(const struct item &x, unsigned long long tile_flags)
-{
-    return x.driver == IDR_TOMB || ((x.flags & IF_TAKE) && (tile_flags & MF_NOEXPIRE));
 }
 
 /* an item lying on the map, loose or not */
@@ -282,16 +204,10 @@ std::string template_name(int n)
     return s;
 }
 
-/* the item templates as the shared recipe code asks about them: the ones in the world (for the comments of what is
-   written), the ones being loaded (for what is read) */
+/* the item templates in the world, as the shared recipe code asks about them (for the comments of what is written) */
 RecipeTemplates writing_templates()
 {
     return {MAXTITEM, [](int n) { return n > 0 && n < MAXTITEM && ItemTemplate(n)->used != USE_EMPTY; }, template_name};
-}
-
-RecipeTemplates loaded_templates(const std::map<size_t, struct item> &temps)
-{
-    return {MAXTITEM, [&temps](int n) { return temps.count((size_t)n) != 0; }, nullptr};
 }
 
 } // namespace
@@ -306,7 +222,7 @@ static bool replace_files(const fs::path &dir, const std::map<fs::path, std::str
     };
     std::error_code ec;
 
-    for (const char *sub : SUBDIRS) {
+    for (const char *sub : CONTENT_FOLDERS) {
         fs::create_directories(dir / sub, ec);
     }
     for (const auto &[path, text] : files) {
@@ -327,7 +243,7 @@ static bool replace_files(const fs::path &dir, const std::map<fs::path, std::str
             return false;
         }
     }
-    for (const char *sub : SUBDIRS) {
+    for (const char *sub : CONTENT_FOLDERS) {
         for (const auto &e : fs::directory_iterator(dir / sub, ec)) {
             if (e.path().extension() == ".toml" && !files.count(e.path())) {
                 fs::remove(e.path(), ec);
@@ -421,234 +337,65 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
     return 0;
 }
 
-int load_content(const char *dir_arg, LoadCounts &n_out)
+namespace {
+
+/* a content file's number may be taken by something a character carries
+   (new items fill the free numbers), or by something loose: that one moves to a
+   free number outside the files'; false (said): it is neither */
+bool free_numbers(const ContentFiles &files)
 {
-    fs::path dir = dir_arg ? dir_arg : "content";
-    std::map<size_t, fs::path> files[4], zone_files;
-    std::map<size_t, struct character> ctemps;
-    std::map<size_t, struct item> itemps, placed;
-    std::map<size_t, std::vector<ChunkTile>> chunks;
-    std::string err, text;
-
-    if (!fs::is_directory(dir)) {
-        fprintf(stderr, "merc-server: no content directory %s (make one with merc-server dump-content)\n", dir.c_str());
-        return 1;
-    }
-    /* read and check everything before changing anything */
-    if (!list_files(dir / "char_templates", files[0], err) || !list_files(dir / "item_templates", files[1], err) ||
-        !list_files(dir / "items", files[2], err) || !list_chunks(dir / "map", files[3], err) ||
-        !list_files(dir / "zones", zone_files, err)) {
-        fprintf(stderr, "merc-server: %s\n", err.c_str());
-        return 1;
-    }
-    auto parse = [&](const fs::path &p, TomlTable &t) {
-        if (!read_text(p, text) || !toml_parse(text, t, err)) {
-            err = p.string() + ": " + (err.empty() ? "cannot read" : err);
-            return false;
-        }
-        return true;
-    };
-    for (auto &kv : files[0]) {
-        TomlTable t;
-        struct character c = {};
-
-        if (kv.first >= MAXTCHARS || !parse(kv.second, t) ||
-            !record_from_toml(t, (unsigned char *)&c, character_fields, character_record, character_field_count, err) ||
-            c.used == USE_EMPTY) {
-            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(),
-                    kv.first >= MAXTCHARS                ? "number out of range"
-                    : c.used == USE_EMPTY && err.empty() ? "used is 0 (delete the file instead)"
-                                                         : err.c_str());
-            return 1;
-        }
-        ctemps[kv.first] = c;
-    }
-    for (auto &kv : files[1]) {
-        TomlTable t;
-        struct item x = {};
-
-        if (kv.first >= MAXTITEM || !parse(kv.second, t) ||
-            !record_from_toml(t, (unsigned char *)&x, item_record_fields, item_record, item_content_field_count, err) ||
-            x.used == USE_EMPTY) {
-            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(),
-                    kv.first >= MAXTITEM                 ? "number out of range"
-                    : x.used == USE_EMPTY && err.empty() ? "used is 0 (delete the file instead)"
-                                                         : err.c_str());
-            return 1;
-        }
-        itemps[kv.first] = x;
-    }
-    std::map<size_t, size_t> tile_of; /* tile -> placed item, to catch two on one tile */
-    for (auto &kv : files[2]) {
-        TomlTable t;
-        struct item x = {};
-        const char *why = nullptr;
-
-        if (kv.first == 0 || kv.first >= MAXITEM) {
-            why = "number out of range";
-        } else if (!parse(kv.second, t) || !record_from_toml(t, (unsigned char *)&x, item_record_fields, item_record,
-                                                             item_content_field_count, err)) {
-            why = err.c_str();
-        } else if (x.used == USE_EMPTY || x.carried || (!x.x && !x.y) || x.x >= MAPX || x.y >= MAPY) {
-            why = "a placed item must be in use, not carried, and on the map";
-        } else if (x.driver == IDR_TOMB) {
-            why = "a tombstone is not content (delete the file)";
-        } else if (tile_of.count((size_t)x.x + (size_t)x.y * MAPX)) {
-            why = "another placed item is on the same tile";
-        }
-        if (why) {
-            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(), why);
-            return 1;
-        }
-        tile_of[(size_t)x.x + (size_t)x.y * MAPX] = kv.first;
-        placed[kv.first] = x;
-    }
-    for (auto &kv : files[3]) {
-        TomlTable t;
-        std::vector<ChunkTile> l;
-
-        if (!parse(kv.second, t) || !chunk_from_toml(t, l, err)) {
-            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(), err.c_str());
-            return 1;
-        }
-        chunks[kv.first] = std::move(l);
-    }
-    for (auto &kv : placed) {
-        const struct item &x = kv.second;
-        const auto chunk = chunks.find((size_t)(x.y / CHUNK * CHUNKS_X + x.x / CHUNK));
-
-        if (chunk != chunks.end() && is_loose(x, chunk->second[(size_t)(x.y % CHUNK * CHUNK + x.x % CHUNK)].flags)) {
-            fprintf(stderr,
-                    "merc-server: %s: something that can be taken in a no-despawn place is not content (delete the "
-                    "file)\n",
-                    files[2][kv.first].c_str());
-            return 1;
-        }
-    }
-    /* the weather zones: a file each; the number in its name is the zone's */
-    Zones zones;
-    for (auto &kv : zone_files) {
-        TomlTable t;
-        Zone z;
-        bool in_range = kv.first > 0 && kv.first <= 65535;
-
-        if (!(in_range ? parse(kv.second, t) : true) || !zone_from_toml(t, (int)kv.first, z, err)) {
-            fprintf(stderr, "merc-server: %s: %s\n", kv.second.c_str(), err.c_str());
-            return 1;
-        }
-        zones.list.push_back(std::move(z));
-    }
-    /* the named areas: areas.toml; a content folder without one leaves the areas as they are */
-    std::vector<Area> areas;
-    const bool have_areas = fs::exists(dir / "areas.toml");
-
-    if (have_areas) {
-        TomlTable t;
-
-        if (!parse(dir / "areas.toml", t) || !areas_from_toml(t, MAPX, areas, err)) {
-            fprintf(stderr, "merc-server: %s\n",
-                    err.rfind(dir.string(), 0) == 0 ? err.c_str()
-                                                    : (dir / "areas.toml").string().append(": " + err).c_str());
-            return 1;
-        }
-    }
-    /* the recipes: a file per book and soulstone.toml; a missing file is an
-       empty book */
-    Recipes recipes;
-    std::error_code ec;
-    for (const auto &e : fs::directory_iterator(dir / "recipes", ec)) {
-        std::string stem = e.path().stem().string();
-        RecipeBook *book = nullptr;
-        TomlTable t;
-
-        if (e.path().extension() != ".toml") {
-            continue;
-        }
-        for (auto &nb : recipes.books()) {
-            if (stem == nb.name) {
-                book = nb.book;
-            }
-        }
-        if (!parse(e.path(), t)) { /* err names the file */
-            fprintf(stderr, "merc-server: %s\n", err.c_str());
-            return 1;
-        }
-        err.clear();
-        if (!book && stem != SOULSTONE_FILE) {
-            err = "not a recipe file (potion, ring, polish, amulet, soulstone)";
-        } else if (book) {
-            book_from_toml(t, *book, loaded_templates(itemps), err);
-        } else {
-            soulstone_from_toml(t, recipes.soulstone_equipment, loaded_templates(itemps), err);
-        }
-        if (!err.empty()) {
-            fprintf(stderr, "merc-server: %s: %s\n", e.path().c_str(), err.c_str());
-            return 1;
-        }
-    }
-
-    if (!open_world()) {
-        return 1;
-    }
-    /* a content file's number may be taken by something a character carries
-       (new items fill the free numbers), or by something loose: that one moves to a
-       free number outside the files' */
-    for (auto &kv : placed) {
+    for (auto &kv : files.items) {
         if (Item((int)kv.first)->used != USE_EMPTY && !is_placed((int)kv.first)) {
-            if (!move_world_item((int)kv.first, placed)) {
+            if (!move_world_item((int)kv.first, files.items)) {
                 fprintf(stderr,
                         "merc-server: %s: item %zu is in use elsewhere (not carried by a character); give the file a "
                         "free number\n",
-                        files[2][kv.first].c_str(), kv.first);
-                storage().close();
-                return 1;
+                        files.item_files.at(kv.first).c_str(), kv.first);
+                return false;
             }
         }
     }
+    return true;
+}
 
-    /* templates: the files are the templates in use */
-    int t_changed = 0, t_deleted = 0;
-    for (int n = 0; n < MAXTCHARS; n++) {
-        struct character &c = game().world.char_templates[n];
-        auto it = ctemps.find((size_t)n);
+/* the files are the templates in use */
+template <class Record, class Table>
+void apply_templates(const std::map<size_t, Record> &from, Table &table, size_t max, const Field *fields, size_t count,
+                     LoadCounts &n)
+{
+    for (size_t nr = 0; nr < max; nr++) {
+        Record &r = table[nr];
+        const auto it = from.find(nr);
 
-        if (it != ctemps.end()) {
-            t_changed += memcmp(&c, &it->second, sizeof(c)) != 0;
-            c = it->second;
-        } else if (c.used != USE_EMPTY) {
-            c.used = USE_EMPTY;
-            t_deleted++;
+        if (it != from.end()) {
+            if (!same_record(&r, &it->second, fields, count)) {
+                r = it->second;
+                n.templates_changed++;
+            }
+        } else if (r.used != USE_EMPTY) {
+            r.used = USE_EMPTY;
+            n.templates_deleted++;
         }
     }
-    for (int n = 0; n < MAXTITEM; n++) {
-        struct item &x = game().world.item_templates[n];
-        auto it = itemps.find((size_t)n);
+}
 
-        if (it != itemps.end()) {
-            t_changed += memcmp(&x, &it->second, sizeof(x)) != 0;
-            x = it->second;
-        } else if (x.used != USE_EMPTY) {
-            x.used = USE_EMPTY;
-            t_deleted++;
-        }
-    }
-
-    /* the map's built layers */
-    int m_changed = 0;
+/* the map's built layers; a chunk without a file is bare */
+void apply_map(const ContentFiles &files, LoadCounts &n)
+{
     for (int k = 0; k < CHUNKS_X * CHUNKS_Y; k++) {
         int cx = k % CHUNKS_X, cy = k / CHUNKS_X;
-        auto it = chunks.find((size_t)k);
+        const auto it = files.chunks.find((size_t)k);
         bool changed = false;
 
         for (int y = 0; y < CHUNK; y++) {
             for (int x = 0; x < CHUNK; x++) {
                 struct map &m = game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
                 size_t t = (size_t)(y * CHUNK + x);
-                unsigned short sprite = it != chunks.end() ? (unsigned short)it->second[t].sprite : 0;
-                unsigned short fsprite = it != chunks.end() ? (unsigned short)it->second[t].fsprite : 0;
-                unsigned short zone = it != chunks.end() ? (unsigned short)it->second[t].zone : 0;
+                unsigned short sprite = it != files.chunks.end() ? (unsigned short)it->second[t].sprite : 0;
+                unsigned short fsprite = it != files.chunks.end() ? (unsigned short)it->second[t].fsprite : 0;
+                unsigned short zone = it != files.chunks.end() ? (unsigned short)it->second[t].zone : 0;
                 unsigned long long flags =
-                        (m.flags & ~BUILT_FLAGS) | (it != chunks.end() ? (it->second[t].flags & BUILT_FLAGS) : 0);
+                        (m.flags & ~BUILT_FLAGS) | (it != files.chunks.end() ? (it->second[t].flags & BUILT_FLAGS) : 0);
 
                 changed = changed || m.sprite != sprite || m.fsprite != fsprite || m.zone != zone || m.flags != flags;
                 m.sprite = sprite;
@@ -657,24 +404,26 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
                 m.flags = flags;
             }
         }
-        m_changed += changed;
+        n.chunks_changed += changed;
     }
+}
 
-    /* placed items: the files are the placed items */
-    int i_changed = 0, i_removed = 0;
-    for (int n = 1; n < MAXITEM; n++) {
-        if (is_placed(n) && !placed.count((size_t)n)) {
-            struct item &x = game().world.items[n];
+/* the files are the placed items */
+void apply_items(ContentFiles &files, LoadCounts &n)
+{
+    for (int nr = 1; nr < MAXITEM; nr++) {
+        if (is_placed(nr) && !files.items.count((size_t)nr)) {
+            struct item &x = game().world.items[nr];
             size_t m = (size_t)x.x + (size_t)x.y * MAPX;
 
-            if (game().world.map[m].it == (unsigned int)n) {
+            if (game().world.map[m].it == (unsigned int)nr) {
                 game().world.map[m].it = 0;
             }
             x.used = USE_EMPTY;
-            i_removed++;
+            n.items_removed++;
         }
     }
-    for (auto &kv : placed) {
+    for (auto &kv : files.items) {
         struct item &x = game().world.items[kv.first];
         size_t to = (size_t)kv.second.x + (size_t)kv.second.y * MAPX;
 
@@ -689,7 +438,7 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
                 kv.second.data[g] = x.data[g];
             }
         }
-        if (memcmp(&x, &kv.second, sizeof(x)) == 0) {
+        if (same_record(&x, &kv.second, item_record_fields, item_content_field_count)) {
             continue;
         }
         if (x.used != USE_EMPTY) {
@@ -701,9 +450,13 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
         }
         x = kv.second;
         game().world.map[to].it = (unsigned int)kv.first;
-        i_changed++;
+        n.items_changed++;
     }
-    /* something loose where a content item now lies moves to a free spot beside it (a tombstone's body with it) */
+}
+
+/* something loose where a content item now lies moves to a free spot beside it (a tombstone's body with it) */
+void uncover_loose()
+{
     for (Item it : Item::all()) {
         if (!on_ground(it.rec())) {
             continue;
@@ -724,34 +477,67 @@ int load_content(const char *dir_arg, LoadCounts &n_out)
             body->y = it->y;
         }
     }
-    /* the recipes: the files are the recipes */
-    int r_changed = 0;
-    {
-        auto now = game().recipes.books(), from = recipes.books();
+}
 
-        for (size_t b = 0; b < now.size(); b++) {
-            r_changed += !(*now[b].book == *from[b].book);
-        }
-        r_changed += game().recipes.soulstone_equipment != recipes.soulstone_equipment;
-        game().recipes = std::move(recipes);
+/* the files are the recipes, the zones and the areas */
+void apply_rules(ContentFiles &files, LoadCounts &n)
+{
+    const auto now = game().recipes.books(), from = files.recipes.books();
+
+    for (size_t b = 0; b < now.size(); b++) {
+        n.recipe_files_changed += !(*now[b].book == *from[b].book);
     }
-    /* the zones: the files are the zones */
-    int z_changed = 0;
-    for (const Zone &z : zones.list) {
+    n.recipe_files_changed += game().recipes.soulstone_equipment != files.recipes.soulstone_equipment;
+    game().recipes = std::move(files.recipes);
+
+    for (const Zone &z : files.zones.list) {
         const Zone *old = game().zones.find(z.id);
 
-        z_changed += !old || !(*old == z);
+        n.zones_changed += !old || !(*old == z);
     }
     for (const Zone &z : game().zones.list) {
-        z_changed += !zones.find(z.id);
+        n.zones_changed += !files.zones.find(z.id);
     }
-    game().zones = std::move(zones);
-    /* the areas: the file is the areas */
-    int a_changed = 0;
-    if (have_areas) {
-        a_changed = !(game().areas.list == areas);
-        game().areas.list = std::move(areas);
+    game().zones = std::move(files.zones);
+
+    if (files.areas) {
+        n.areas_changed = !(game().areas.list == *files.areas);
+        game().areas.list = std::move(*files.areas);
     }
-    n_out = {t_changed, t_deleted, m_changed, i_changed, i_removed, r_changed, z_changed, a_changed};
+}
+
+} // namespace
+
+int load_content(const char *dir_arg, LoadCounts &n)
+{
+    const fs::path dir = dir_arg ? dir_arg : "content";
+    ContentFiles files;
+    std::string err;
+
+    n = {};
+    if (!fs::is_directory(dir)) {
+        fprintf(stderr, "merc-server: no content directory %s (make one with merc-server dump-content)\n", dir.c_str());
+        return 1;
+    }
+    /* read and check everything before changing anything */
+    if (!files.read(dir, err)) {
+        fprintf(stderr, "merc-server: %s\n", err.c_str());
+        return 1;
+    }
+    if (!open_world()) {
+        return 1;
+    }
+    if (!free_numbers(files)) {
+        storage().close();
+        return 1;
+    }
+    apply_templates(files.char_templates, game().world.char_templates, MAXTCHARS, character_fields,
+                    character_field_count, n);
+    apply_templates(files.item_templates, game().world.item_templates, MAXTITEM, item_record_fields,
+                    item_content_field_count, n);
+    apply_map(files, n);
+    apply_items(files, n);
+    uncover_loose();
+    apply_rules(files, n);
     return 0; /* the world stays open */
 }

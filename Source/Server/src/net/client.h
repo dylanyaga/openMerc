@@ -11,6 +11,9 @@
 
  **************************************************************************/
 
+#ifndef OPENMERC_CLIENT_H
+#define OPENMERC_CLIENT_H
+
 #include <zlib.h>
 #include "Common/protocol_codes.h" // the markers of a framed message
 #include "Common/sizes.h"          // TILEX, TILEY: the window of tiles a client is shown
@@ -211,3 +214,5 @@ struct cplayer {
 #define SPR_MERCENARY (SPR_HARAKIM + 1024)
 
 /* struct player is now Connection (connection.h) */
+
+#endif

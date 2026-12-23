@@ -147,3 +147,15 @@ bool record_from_toml(const TomlTable &t, unsigned char *rec, const Field *fs, c
     }
     return true;
 }
+
+bool same_record(const void *a, const void *b, const Field *fs, size_t n)
+{
+    for (size_t i = 0; i < n; i++) {
+        const char *x = (const char *)a + fs[i].offset, *y = (const char *)b + fs[i].offset;
+
+        if (fs[i].kind == Kind::str ? strncmp(x, y, fs[i].size) != 0 : memcmp(x, y, fs[i].size) != 0) {
+            return false;
+        }
+    }
+    return true;
+}

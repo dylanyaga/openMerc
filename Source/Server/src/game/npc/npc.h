@@ -11,4 +11,9 @@
 
  **************************************************************************/
 
+#ifndef OPENMERC_NPC_H
+#define OPENMERC_NPC_H
+
 int npc_check_target(int x, int y);
+
+#endif

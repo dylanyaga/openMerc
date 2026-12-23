@@ -33,4 +33,7 @@ TomlTable record_table(const unsigned char *rec, const Field *fs, size_t n);
 bool record_from_toml(const TomlTable &t, unsigned char *rec, const Field *fs, const RecordField *shape, size_t n,
                       std::string &err);
 
+/* the same in every field: a string up to its end, and nothing said about the bytes between the fields */
+bool same_record(const void *a, const void *b, const Field *fs, size_t n);
+
 #endif

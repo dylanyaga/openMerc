@@ -137,10 +137,6 @@ struct map {
 };
 static_assert(sizeof(struct map) == 32, "a tile is 32 bytes");
 
-/* CS, 991113: Support for new pathfinder */
-extern unsigned int mapmark[MAPX][MAPY];
-extern unsigned int mapmarker;
-
 /**************/
 /* Characters */
 /**************/

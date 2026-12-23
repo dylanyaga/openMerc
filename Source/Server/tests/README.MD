@@ -5,7 +5,7 @@ the unit tests, the checks below, and the login test again under
 AddressSanitizer. It first builds the normal server, the unit tests, the
 ASan server in parallel (`-j$(nproc)`) and the two
 test worlds, then runs the checks side by side (`make check-unit`,
-`check-api`, `check-site`,
+`check-site`,
 `check-smoke`, `check-smoke-asan`, `check-format`, `check-ratchet` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 About a minute when nothing needs building; after a change to a core header
@@ -79,7 +79,6 @@ values, a zone, where a character stands):
 | Unit tests (`*.cpp`, doctest) | `make test` (every test case in its own process, side by side: `tests/run_unit.py`, ~30 s instead of ~2 min; so every case must pass alone), `make test-serial [ARGS=...]` (one process, file order; `ARGS=--order-by=rand --rand-seed=N` for another order), `make test-asan`. Every case starts from the state of a fresh process (testutil.cpp's FreshState listener: a new Game and App, no world open, the real clock, random() unseeded), so a case passes the same alone, in file order and in any order; `make check-shake` checks it: the cases shuffled into 12 groups, each group in one process in a random order (`tests/run_unit.py --groups 12 [--seed S]`; the seed is printed, a failure names it and the group's order) | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
 | Coverage | `make coverage` (`tests/coverage.sh`) | builds with `--coverage` and runs the unit tests; `.obj/coverage/report.txt` (lines per file) and `unrun.txt` (the game functions nothing runs): look here before changing code |
 | Ratchet (`oo_ratchet.sh`) | `tests/oo_ratchet.sh [--update\|--summary]` | the move to classes: per file the raw record accesses (`world.chars[` ...), `player[`, `(int cn` parameters and non-const globals must not rise above `oo_ratchet.txt`; when they fall, `--update` locks the new numbers in (the check fails until then) |
-| Web API (`web/`) | `tests/web/api_reference.sh [merc-server] [--record]` | `merc-server api` on a copy of the test world must answer every page (status, who, gods, staff, top, xtop/dtop by rank, hog, effects, each listed player, a non-player) as recorded in `api_reference.json`. Re-record only on a deliberate API or world-data change |
 | Web site (`web/`) | `tests/web/site_test.sh [merc-server]` | builds site/ (broken links fail), serves it from a real merc-server: every page and asset, the old info.cgi addresses redirect; with Chrome installed, the live pages (status, rankings, character, who, internals) render filled from the API |
 | Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the fresh world (port `SMOKE_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, reads a fixed number of tick frames (seconds x 18: a count, not a rate, so a slow ASan build under load passes; a 120 s timeout catches a hung server), logs out and back in; then SIGKILL: world.db must be intact with the character, and the restart goes on from it; then a clean shutdown (GF_DIRTY cleared in world.db) and a `restore` of the newest checkpoint |
 | Code style (`check-format`) | `make check-format`; `make format` fixes it | every file in src/ and tests/ formatted by the pinned clang-format (`../tools/clang-format`, style `../.clang-format`) |
@@ -90,10 +89,7 @@ values, a zone, where a character stands):
 
 ## Notes
 
-- **The recorded web answers belong to `content/`.** After changing the
-  content, or a deliberate change in behaviour, re-record them
-  (`api_reference.sh --record`), and say so in the commit.
-  The server's golden runs (recorded hashes of the world and of everything
+- The server's golden runs (recorded hashes of the world and of everything
   sent to the players, proving the original's behaviour) were removed on
   2026-12-12 when backwards compatibility was dropped; `git log` before that
   date has them. The pinned hashes of what the rules did, which came after

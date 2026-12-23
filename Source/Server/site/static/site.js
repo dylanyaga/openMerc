@@ -16,7 +16,7 @@
  * from merc-server's JSON API (/api/...). Plain JavaScript, no build step.
  *
  *   data-view="players" data-api="who" [data-extra="ppm" data-extra-label="..."] [data-empty="..."]
- *   data-view="status" | "character" | "rankings" | "hog" | "effects"
+ *   data-view="status" | "character" | "rankings" | "effects"
  *   data-refresh="30"  reload every 30 seconds
  */
 'use strict';
@@ -179,11 +179,6 @@ const views = {
 		rank.addEventListener('change', show);
 		el.replaceChildren(bar, controls, out);
 		await show();
-	},
-
-	async hog(el) {
-		const j = await api('hog');
-		el.replaceChildren(table(['Nr', 'Name', 'Time'], j.characters.map(c => [c.cn, c.name, c.time.toLocaleString()]), [0, 2]));
 	},
 
 	async effects(el) {

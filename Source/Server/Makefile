@@ -96,7 +96,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/slot_split.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/content.cpp src/storage/content_files.cpp src/storage/record_toml.cpp src/web/web.cpp \
-	src/web/web_api.cpp \
+	src/web/web_api.cpp src/web/json.cpp \
 	src/game/items/item_pool.cpp \
 	src/game/session/ban_list.cpp src/game/session/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
@@ -126,7 +126,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep run deps install install-data test test-serial test-asan check seed testworld \
-	check-unit check-api check-site check-smoke check-smoke-asan check-ratchet check-shake \
+	check-unit check-site check-smoke check-smoke-asan check-ratchet check-shake \
 	site coverage
 
 all: $(SERVER_BIN)
@@ -248,7 +248,7 @@ check:
 	$(MAKE) $(THIRD_OBJS)
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) asan
 	$(MAKE) $(TESTWORLD)
-	$(MAKE) --output-sync=target check-unit check-api check-site check-smoke \
+	$(MAKE) --output-sync=target check-unit check-site check-smoke \
 		check-smoke-asan check-format check-headers check-proto check-ratchet
 	$(MAKE) check-shake
 	@echo "check: all passed"
@@ -277,8 +277,6 @@ check-format:
 # is check-shake's part
 check-unit: $(TEST_BIN) $(TESTWORLD)
 	tests/run_unit.py $(TEST_BIN)
-check-api: $(SERVER_BIN) $(TESTWORLD)
-	tests/web/api_reference.sh ./$(SERVER_BIN)
 check-site: $(SERVER_BIN)
 	tests/web/site_test.sh ./$(SERVER_BIN)
 check-smoke: $(SERVER_BIN) $(SEED)

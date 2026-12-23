@@ -68,7 +68,7 @@ if [ -n "$CHROME" ]; then
 	dom rankings.html | grep -q ">$NAME<" || fail "rankings.html does not list $NAME"
 	dom "character.html?cn=$CN" | grep -q "<h1>$NAME</h1>" || fail "character.html?cn=$CN does not show $NAME"
 	dom who.html | grep -q "No players active right now" || fail "who.html is not filled from the API"
-	dom internals.html | grep -q "<th>Name</th>" || fail "internals.html is not filled from the API"
+	dom internals.html | grep -qE "<th>Data</th>|No active effects" || fail "internals.html is not filled from the API"
 	rendered="live pages rendered in $(basename "$CHROME")"
 fi
 

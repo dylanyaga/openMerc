@@ -29,6 +29,7 @@
 #include "web/web_api.h"
 #include "core/server.h"
 #include "app/app.h"
+#include "web/json.h"
 #include "web/web.h"
 #include "app/game_log.h"
 
@@ -72,7 +73,7 @@ void old_info(const httplib::Request &req, httplib::Response &res)
 
 ApiReply shutting_down(void)
 {
-    return {503, "{\"error\":\"the game server is shutting down\"}"};
+    return {503, JsonObject().text("error", "the game server is shutting down").str()};
 }
 
 } // namespace
@@ -87,7 +88,7 @@ WebServer::~WebServer()
 void WebServer::api(const httplib::Request &req, httplib::Response &res)
 {
     std::string what = req.matches[1];
-    std::map<std::string, std::string> params;
+    ApiParams params;
 
     for (const auto &p : req.params) {
         params[p.first] = p.second;
@@ -114,7 +115,7 @@ ApiReply WebServer::in_game(std::function<ApiReply(void)> fn)
         queue.push_back(job);
     }
     if (answer.wait_for(std::chrono::milliseconds(timeout_ms)) != std::future_status::ready) {
-        return {503, "{\"error\":\"the game server is busy; try again\"}"};
+        return {503, JsonObject().text("error", "the game server is busy; try again").str()};
     }
     return answer.get();
 }

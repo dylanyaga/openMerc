@@ -14,75 +14,40 @@
 /*
  * The public JSON API (web_api.h), ported from info.c.
  */
-#include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <ctime>
 #include <map>
 #include <string>
 #include <vector>
 
+#include "web/json.h"
 #include "web/web_api.h"
 #include "core/server.h"
 #include "core/helper.h"
-#include "Common/quote.h"
 
 namespace {
 
-/* info.cgi's "Top CPU Usage" ranks every character by this slot (what each
-   kind of character keeps there today differs: old slot 98) */
-const int HOG_SLOT = 98;
 const int MAX_LISTED = 50, TOP = 25;
 
-/* a JSON string from the game's bytes (single-byte text: bytes from 0x80
-   are taken as Latin-1) */
-std::string jstr(const char *s, size_t max)
+/* a record's text field, which may fill its array to the end */
+template <size_t N> std::string field(const char (&s)[N])
 {
-    size_t n = 0;
-
-    while (n < max && s[n]) { /* up to the NUL or max */
-        n++;
-    }
-    return quote_bytes((const unsigned char *)s, n, JSON_ESCAPE);
-}
-
-std::string jnum(double v)
-{
-    char buf[64];
-
-    if (!std::isfinite(v)) {
-        return "0";
-    }
-    snprintf(buf, sizeof(buf), "%.4f", v);
-    return buf;
+    return std::string(s, strnlen(s, N));
 }
 
 const char *racename(int kin)
 {
-    if (kin & KIN_MERCENARY) {
-        return "Mercenary";
-    }
-    if (kin & KIN_TEMPLAR) {
-        return "Templar";
-    }
-    if (kin & KIN_HARAKIM) {
-        return "Harakim";
-    }
-    if (kin & KIN_SEYAN_DU) {
-        return "Seyan'Du";
-    }
-    if (kin & KIN_ARCHTEMPLAR) {
-        return "Archtemplar";
-    }
-    if (kin & KIN_ARCHHARAKIM) {
-        return "Archharakim";
-    }
-    if (kin & KIN_SORCERER) {
-        return "Sorcerer";
-    }
-    if (kin & KIN_WARRIOR) {
-        return "Warrior";
+    static const struct {
+        int kin;
+        const char *name;
+    } races[] = {{KIN_MERCENARY, "Mercenary"}, {KIN_TEMPLAR, "Templar"},         {KIN_HARAKIM, "Harakim"},
+                 {KIN_SEYAN_DU, "Seyan'Du"},   {KIN_ARCHTEMPLAR, "Archtemplar"}, {KIN_ARCHHARAKIM, "Archharakim"},
+                 {KIN_SORCERER, "Sorcerer"},   {KIN_WARRIOR, "Warrior"}};
+
+    for (const auto &r : races) {
+        if (kin & r.kin) {
+            return r.name;
+        }
     }
     return "Monster";
 }
@@ -93,25 +58,20 @@ bool shown_active(int cn)
     return Character(cn)->used == USE_ACTIVE && !Character(cn).has(CF_INVISIBLE | CF_NOWHO);
 }
 
-/* one entry of a player list; <extra> = more "key": value pairs */
-std::string entry(int cn, bool active, const std::string &extra = "")
+/* one entry of a player list */
+JsonObject entry(int cn, bool active)
 {
     const struct character &c = Character(cn).rec();
+    JsonObject o;
 
-    return "{\"cn\":" + std::to_string(cn) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
-           ",\"race\":" + jstr(racename(c.kindred), 40) +
-           ",\"rank\":" + jstr(rank_name[Ranks::rank_of(c.points_tot)], 40) +
-           ",\"active\":" + (active ? "true" : "false") + extra + "}";
+    o.integer("cn", cn).text("name", field(c.name)).text("race", racename(c.kindred));
+    o.text("rank", rank_name[Ranks::rank_of(c.points_tot)]).yes("active", active);
+    return o;
 }
 
-std::string list(const char *key, const std::vector<std::string> &entries)
+ApiReply list(const char *key, const std::vector<std::string> &entries)
 {
-    std::string out = "{\"" + std::string(key) + "\":[";
-
-    for (size_t i = 0; i < entries.size(); i++) {
-        out += (i ? "," : "") + entries[i];
-    }
-    return out + "]}";
+    return {200, JsonObject().objects(key, entries).str()};
 }
 
 bool listed_player(int n)
@@ -121,84 +81,69 @@ bool listed_player(int n)
     return c.used != USE_EMPTY && (c.flags & CF_PLAYER);
 }
 
-/* info.cgi's top-25 insertion: a higher (or, with lower_wins, lower) value
-   goes before the first worse one; equal values keep their order. An empty
-   place counts as -1 (lower_wins: 99999999), as info.cgi filled them, so a
-   value must beat that to get in. */
+/* cn with his value among the best TOP: before the first that is worse (lower_wins: higher); equals keep their order */
 void insert_top(std::vector<std::pair<long long, int>> &top, long long value, int cn, bool lower_wins)
 {
-    for (size_t m = 0; m < (size_t)TOP; m++) {
-        long long there = m < top.size() ? top[m].first : (lower_wins ? 99999999 : -1);
+    size_t at = 0;
 
-        if (lower_wins ? value < there : value > there) {
-            top.insert(top.begin() + (long)m, {value, cn});
-            if (top.size() > (size_t)TOP) {
-                top.pop_back();
-            }
-            return;
-        }
+    while (at < top.size() && (lower_wins ? value >= top[at].first : value <= top[at].first)) {
+        at++;
+    }
+    top.insert(top.begin() + (long)at, {value, cn});
+    if (top.size() > (size_t)TOP) {
+        top.pop_back();
     }
 }
 
-ApiReply status(void)
+ApiReply status(const ApiParams &)
 {
     const struct global &g = *game().world.globals.data();
-    double traffic = (g.recv + g.send) / (1024.0 * 1024 * 1024);
-    int day = g.mdday % 28 + 1;
-    const char *moon = day == 1 ? "new" : day < 15 ? "growing" : day == 15 ? "full" : "dwindling";
-    char time_buf[16];
-    std::string out = "{";
+    const int day = g.mdday % 28 + 1;
+    char clock[16];
+    JsonObject o;
 
-    snprintf(time_buf, sizeof(time_buf), "%d:%02d", g.mdtime / 3600, (g.mdtime / 60) % 60);
-    out += "\"characters\":" + std::to_string(g.character_cnt) +
-           ",\"characters_percent\":" + jnum(100.0 / MAXCHARS * g.character_cnt) +
-           ",\"awake\":" + std::to_string(g.awake) +
-           ",\"awake_percent\":" + jnum(g.character_cnt ? 100.0 / g.character_cnt * g.awake : 0) +
-           ",\"items\":" + std::to_string(g.item_cnt) + ",\"items_percent\":" + jnum(100.0 / MAXITEM * g.item_cnt) +
-           ",\"effects\":" + std::to_string(g.effect_cnt) +
-           ",\"effects_percent\":" + jnum(100.0 / MAXEFFECT * g.effect_cnt) + ",\"traffic_gb\":" + jnum(traffic) +
-           ",\"cpu_current\":" + std::to_string(g.load) + ",\"cpu_average\":" + jnum(g.load_avg / 100.0) +
-           ",\"uptime_seconds\":" + std::to_string(g.uptime / TICKS) +
-           ",\"players_online\":" + std::to_string(g.players_online) + ",\"players_average\":" +
-           jnum(g.uptime && g.total_online_time ? (double)g.total_online_time / (double)g.uptime : 0) +
-           ",\"waiting\":" + std::to_string(g.queuesize > 0 ? g.queuesize : 0) +
-           ",\"free_slots\":" + std::to_string(g.queuesize > 0 ? 0 : -g.queuesize) +
-           ",\"day\":" + std::to_string(g.mdday) + ",\"year\":" + std::to_string(g.mdyear) +
-           ",\"time\":" + jstr(time_buf, sizeof(time_buf)) + ",\"moon\":" + jstr(moon, 16) + ",\"up\":true}";
-    return ApiReply{200, out};
+    snprintf(clock, sizeof(clock), "%d:%02d", g.mdtime / 3600, (g.mdtime / 60) % 60);
+    o.integer("characters", g.character_cnt).real("characters_percent", 100.0 / MAXCHARS * g.character_cnt);
+    o.integer("awake", g.awake).real("awake_percent", g.character_cnt ? 100.0 / g.character_cnt * g.awake : 0);
+    o.integer("items", g.item_cnt).real("items_percent", 100.0 / MAXITEM * g.item_cnt);
+    o.integer("effects", g.effect_cnt).real("effects_percent", 100.0 / MAXEFFECT * g.effect_cnt);
+    o.real("traffic_gb", (g.recv + g.send) / (1024.0 * 1024 * 1024));
+    o.integer("cpu_current", g.load).real("cpu_average", g.load_avg / 100.0);
+    o.integer("uptime_seconds", g.uptime / TICKS).integer("players_online", g.players_online);
+    o.real("players_average", g.uptime ? (double)g.total_online_time / (double)g.uptime : 0);
+    o.integer("waiting", g.queuesize > 0 ? g.queuesize : 0).integer("free_slots", g.queuesize > 0 ? 0 : -g.queuesize);
+    o.integer("day", g.mdday).integer("year", g.mdyear).text("time", clock);
+    o.text("moon", day == 1 ? "new" : day < 15 ? "growing" : day == 15 ? "full" : "dwindling").yes("up", true);
+    return {200, o.str()};
 }
 
-ApiReply who(void)
+/* the first MAX_LISTED players that belong on the list */
+template <class Belongs> ApiReply players_who(Belongs belongs)
 {
     std::vector<std::string> e;
 
     for (int n = 1; n < MAXCHARS && (int)e.size() < MAX_LISTED; n++) {
-        const struct character &c = Character(n).rec();
-
-        if (c.used != USE_ACTIVE || !(c.flags & CF_PLAYER) || (c.flags & (CF_INVISIBLE | CF_NOLIST | CF_NOWHO))) {
-            continue;
+        if (listed_player(n) && belongs(Character(n))) {
+            e.push_back(entry(n, shown_active(n)).str());
         }
-        e.push_back(entry(n, c.used == USE_ACTIVE));
     }
-    return ApiReply{200, list("players", e)};
+    return list("players", e);
 }
 
-ApiReply gods_or_staff(bool gods)
+ApiReply who(const ApiParams &)
 {
-    std::vector<std::string> e;
+    return players_who(
+            [](Character c) { return c->used == USE_ACTIVE && !c.has(CF_INVISIBLE | CF_NOLIST | CF_NOWHO); });
+}
 
-    for (int n = 1; n < MAXCHARS && (int)e.size() < MAX_LISTED; n++) {
-        const struct character &c = Character(n).rec();
+ApiReply gods(const ApiParams &)
+{
+    return players_who([](Character c) { return c.is_god() && !c.has(CF_NOLIST); });
+}
 
-        if (!listed_player(n)) {
-            continue;
-        }
-        if (gods ? (!(c.flags & CF_GOD) || (c.flags & CF_NOLIST)) : ((c.flags & CF_GOD) || !(c.flags & CF_STAFF))) {
-            continue;
-        }
-        e.push_back(entry(n, shown_active(n)));
-    }
-    return ApiReply{200, list("players", e)};
+ApiReply staff(const ApiParams &)
+{
+    return players_who([](Character c) { return !c.is_god() && c.is_staff(); });
 }
 
 /* the players top/xtop/dtop consider */
@@ -209,15 +154,15 @@ bool rankable(int n, int srank)
     return listed_player(n) && !(c.flags & (CF_GOD | CF_NOLIST)) && (!srank || Ranks::rank_of(c.points_tot) == srank);
 }
 
-/* a ranking of the rankable players by value, the best first (srank: only
-   that rank, 0: all) */
+/* a ranking of the rankable players by value, the best first */
 struct Ranking {
     /* what a player is ranked by */
     long long (*value)(const struct character &c);
     /* the lower value is the better one */
     bool lower_wins = false;
     /* the JSON field each entry shows the value in; nullptr: no field */
-    const char *field = nullptr;
+    const char *shown_as = nullptr;
+    /* srank: only that rank, 0: all */
     ApiReply reply(int srank) const;
 };
 
@@ -231,162 +176,137 @@ ApiReply Ranking::reply(int srank) const
             insert_top(best, value(Character(n).rec()), n, lower_wins);
         }
     }
-    for (auto &b : best) {
-        if (field) {
-            e.push_back(entry(b.second, shown_active(b.second),
-                              std::string(",\"") + field + "\":" + std::to_string(b.first)));
-        } else {
-            e.push_back(entry(b.second, shown_active(b.second)));
+    for (const auto &[v, cn] : best) {
+        JsonObject o = entry(cn, shown_active(cn));
+
+        if (shown_as) {
+            o.integer(shown_as, v);
         }
+        e.push_back(o.str());
     }
-    return ApiReply{200, list("players", e)};
+    return list("players", e);
 }
 
-/* top: by experience */
-const Ranking points_ranking{.value = [](const struct character &c) -> long long { return c.points_tot; }};
-
-/* xtop: by experience per minute online */
-const Ranking pace_ranking{.value = [](const struct character &c) -> long long {
-                               int ppm = (c.points_tot + 1) / (int)((c.total_online_time / TICKS / 60) + 1);
-                               return ppm;
-                           },
-                           .field = "ppm"};
-
-/* dtop: by deaths and saves, the fewest first */
-const Ranking deaths_ranking{.value = [](const struct character &c) -> long long {
-                                 return (long long)c.player.deaths + c.player.times_saved;
-                             },
-                             .lower_wins = true,
-                             .field = "deaths_saves"};
-
-ApiReply top(void)
+int rank_asked(const ApiParams &p)
 {
-    return points_ranking.reply(0);
+    const auto it = p.find("rank");
+
+    return it == p.end() ? 0 : atoi(it->second.c_str());
 }
 
-ApiReply xtop(int srank)
+/* by experience */
+ApiReply top(const ApiParams &)
 {
-    return pace_ranking.reply(srank);
+    static const Ranking points{.value = [](const struct character &c) -> long long { return c.points_tot; }};
+
+    return points.reply(0);
 }
 
-ApiReply dtop(int srank)
+/* by experience per minute online */
+ApiReply xtop(const ApiParams &p)
 {
-    return deaths_ranking.reply(srank);
+    static const Ranking pace{.value = [](const struct character &c) -> long long {
+                                  return (c.points_tot + 1) / (int)((c.total_online_time / TICKS / 60) + 1);
+                              },
+                              .shown_as = "ppm"};
+
+    return pace.reply(rank_asked(p));
+}
+
+/* by deaths and saves, the fewest first */
+ApiReply dtop(const ApiParams &p)
+{
+    static const Ranking deaths{.value = [](const struct character &c) -> long long {
+                                    return (long long)c.player.deaths + c.player.times_saved;
+                                },
+                                .lower_wins = true,
+                                .shown_as = "deaths_saves"};
+
+    return deaths.reply(rank_asked(p));
+}
+
+/* how rich somebody is, in words; nullptr: not worth a word */
+const char *wealth_of(const struct character &c)
+{
+    const int money = (c.gold + c.player.bank) / 100;
+
+    return money > 1000000  ? "extremely rich"
+           : money > 100000 ? "very rich"
+           : money > 10000  ? "rich"
+           : money > 1000   ? "fairly rich"
+                            : nullptr;
+}
+
+/* by whom he killed: those above his rank, at it, below it */
+const char *bravery_of(const struct character &c)
+{
+    return c.player.kills_above > c.player.kills_at + c.player.kills_below   ? "very brave"
+           : c.player.kills_above + c.player.kills_at > c.player.kills_below ? "brave"
+                                                                             : "cautious";
 }
 
 ApiReply char_page(int cn)
 {
     if (cn <= 0 || cn >= MAXCHARS || !Character(cn).is_player()) {
-        return ApiReply{404, "{\"error\":\"no such player\"}"};
+        return {404, JsonObject().text("error", "no such player").str()};
     }
     const struct character &c = Character(cn).rec();
-    std::string out = "{\"cn\":" + std::to_string(cn) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
-                      ",\"rank\":" + jstr(rank_name[Ranks::rank_of(c.points_tot)], 40) +
-                      ",\"description\":" + jstr(c.description, sizeof(c.description)) +
-                      ",\"gender\":" + jstr((c.kindred & KIN_MALE) ? "he" : "she", 4) +
-                      ",\"god\":" + ((c.flags & CF_GOD) ? "true" : "false");
+    const bool god = (c.flags & CF_GOD) != 0;
+    JsonObject o;
 
-    if (!(c.flags & CF_GOD)) {
-        const char *brave;
-        int money = (c.gold + c.player.bank) / 100;
-        const char *wealth = money > 1000000  ? "extremely rich"
-                             : money > 100000 ? "very rich"
-                             : money > 10000  ? "rich"
-                             : money > 1000   ? "fairly rich"
-                                              : nullptr;
-
-        if (c.player.kills_above > c.player.kills_at + c.player.kills_below) {
-            brave = "very brave";
-        } else if (c.player.kills_above + c.player.kills_at > c.player.kills_below) {
-            brave = "brave";
+    o.integer("cn", cn).text("name", field(c.name)).text("rank", rank_name[Ranks::rank_of(c.points_tot)]);
+    o.text("description", field(c.description)).text("gender", (c.kindred & KIN_MALE) ? "he" : "she").yes("god", god);
+    if (!god) {
+        o.integer("deaths", c.player.deaths).integer("saves", c.player.times_saved);
+        o.integer("labyrinth", c.player.gorge_solved).text("bravery", bravery_of(c));
+        if (const char *wealth = wealth_of(c)) {
+            o.text("wealth", wealth);
         } else {
-            brave = "cautious";
+            o.null("wealth");
         }
-        out += ",\"deaths\":" + std::to_string(c.player.deaths) + ",\"saves\":" + std::to_string(c.player.times_saved) +
-               ",\"labyrinth\":" + std::to_string(c.player.gorge_solved) + ",\"bravery\":" + jstr(brave, 16) +
-               ",\"wealth\":" + (wealth ? jstr(wealth, 20) : std::string("null"));
         if (c.kindred & KIN_PURPLE) {
-            out += ",\"purple_kills\":" + std::to_string(c.player.player_kills);
+            o.integer("purple_kills", c.player.player_kills);
         }
     }
-    return ApiReply{200, out + "}"};
+    return {200, o.str()};
 }
 
-ApiReply hog(void)
-{
-    std::vector<std::pair<long long, int>> best;
-    std::vector<std::string> e;
-
-    for (int n = 1; n < MAXCHARS; n++) {
-        if (Character(n)->used != USE_EMPTY) {
-            insert_top(best,
-                       Character(n).is_body() ? Character(n)->corpse.age : Character(n)->npc_state.no_see_master_time,
-                       n, false);
-        }
-    }
-    for (auto &b : best) {
-        const struct character &c = Character(b.second).rec();
-
-        e.push_back("{\"cn\":" + std::to_string(b.second) + ",\"name\":" + jstr(c.name, sizeof(c.name)) +
-                    ",\"time\":" + std::to_string(b.first) + "}");
-    }
-    return ApiReply{200, list("characters", e)};
-}
-
-ApiReply effects(void)
+ApiReply effects(const ApiParams &)
 {
     std::vector<std::string> e;
 
     for (int n = 0; n < MAXEFFECT; n++) {
         const struct effect &f = Effect(n).rec();
 
-        if (f.used != USE_ACTIVE) {
-            continue;
+        if (f.used == USE_ACTIVE) {
+            e.push_back(JsonObject()
+                                .integer("nr", n)
+                                .integer("type", f.type)
+                                .integer("duration", f.duration)
+                                .numbers("data", {f.data[0], f.data[1], f.data[2]})
+                                .str());
         }
-        e.push_back("{\"nr\":" + std::to_string(n) + ",\"type\":" + std::to_string(f.type) +
-                    ",\"duration\":" + std::to_string(f.duration) + ",\"data\":[" + std::to_string(f.data[0]) + "," +
-                    std::to_string(f.data[1]) + "," + std::to_string(f.data[2]) + "]}");
     }
-    return ApiReply{200, list("effects", e)};
+    return list("effects", e);
 }
 
-int param_int(const std::map<std::string, std::string> &p, const char *key)
-{
-    auto it = p.find(key);
-
-    return it == p.end() ? 0 : atoi(it->second.c_str());
-}
+const struct {
+    const char *name;
+    ApiReply (*answer)(const ApiParams &params);
+} pages[] = {{"status", status}, {"who", who},   {"gods", gods}, {"staff", staff},
+             {"top", top},       {"xtop", xtop}, {"dtop", dtop}, {"effects", effects}};
 
 } // namespace
 
-ApiReply web_api(const std::string &what, const std::map<std::string, std::string> &params)
+ApiReply web_api(const std::string &what, const ApiParams &params)
 {
-    if (what == "status") {
-        return status();
-    }
-    if (what == "who") {
-        return who();
-    }
-    if (what == "gods" || what == "staff") {
-        return gods_or_staff(what == "gods");
-    }
-    if (what == "top") {
-        return top();
-    }
-    if (what == "xtop") {
-        return xtop(param_int(params, "rank"));
-    }
-    if (what == "dtop") {
-        return dtop(param_int(params, "rank"));
+    for (const auto &p : pages) {
+        if (what == p.name) {
+            return p.answer(params);
+        }
     }
     if (what.rfind("char/", 0) == 0) {
         return char_page(atoi(what.c_str() + 5));
     }
-    if (what == "hog") {
-        return hog();
-    }
-    if (what == "effects") {
-        return effects();
-    }
-    return ApiReply{404, "{\"error\":\"no such API\"}"};
+    return {404, JsonObject().text("error", "no such API").str()};
 }

@@ -12,7 +12,7 @@ and the weather zones
 themselves (`zones/NNNNN-<name>.toml`: a name and a list of effects, each a kind and a
 strength in percent; zone 1 is the Strange Forest). First
 written by `merc-server dump-content` from the old `.dat` world. Format and
-rules: `content.h`, `toml.h`.
+rules: `src/storage/content.h`, `Common/toml.h`.
 
 - An NPC on the map is a file in `npcs/`: its kind (`temp`, a template in
   `char_templates/`), its place (`x`, `y`, `npc_rest_dir`, the doors and lights
@@ -29,11 +29,10 @@ rules: `content.h`, `toml.h`.
   `[slot, value]` for each data slot. Everything else is the kind's, so a change
   of the kind changes all that are placed. Rules: `Common/placed_item.h`.
 - Files are TOML; in the other records only fields that aren't zero are written. A file's number
-  counts; the name after it is for people. `<field>_tail` holds the old
-  bytes a string carries after its end (some packets send them).
+  counts; the name after it is for people.
 - To change the world: edit the files, then `merc-server load-content`
   (server stopped) on a world, or the other way round: change the world and
   run `merc-server dump-content` to update these files.
 - `make test` checks that a world made from these files dumps back to
-  exactly these files (tests/test_content.cpp). After changing them,
-  re-record the golden and web references (tests/README.MD).
+  exactly these files (tests/test_content.cpp). After changing them, build the
+  test world again: `rm -rf .obj/seed .obj/testworld && make testworld`.

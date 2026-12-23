@@ -30,9 +30,9 @@ or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/me
 | `stop [now \| <minutes> [reason] \| cancel]` | shut the running server down (`now` waits until it is down) or plan/cancel a shutdown |
 | `attach` | the console of the running server, from any shell; `detach` (or Ctrl+D) leaves it running |
 | `reset-password <player>` | new login keys for a player (while the server runs, through its console; else in `world.db`) |
-| `respawn <number\|name>` | reset an NPC template now, or list templates matching a name |
+| `respawn <number\|name>` | reset an NPC now, or list the NPCs and kinds matching a name |
 | `init <dir> [--from DIR]` | create a new world in `<dir>`: `content/` loaded into a new `world.db` and populated (the NPCs appear about ten seconds after the server starts), badnames/badwords and `server.conf` (default source: the source tree next to `merc-server`) |
-| `dump-content [dir]`, `load-content [dir]` | the templates, placed items and map as text files (`content/`, committed), and back |
+| `dump-content [dir]`, `load-content [dir]` | the kinds, NPCs, placed items and map as text files (`content/`, committed), and back |
 | `migrate` | create `world.db` or bring its schema up to date (`serve` does it too) |
 | `api <path>` | print what the web API answers for a path (`status`, `who`, `top`, `char/<n>`, ...) on this world, without a running server |
 | `players [text]`, `player <number\|name>` | list the players / print a player's whole record (TOML) |
@@ -53,9 +53,9 @@ in an attached console `exit`/`quit`/`detach` leave, `shutdown` stops the server
 | `say <text>` | announce to everyone online |
 | `kick <player>` | log a player out |
 | `reset-password <player>` | new login keys |
-| `respawn <number\|name>` | reset an NPC template / list templates |
+| `respawn <number\|name>` | reset an NPC / list NPCs and kinds by name |
 | `info <player\|number>` | a character's details (rank, exp, position, hp, gold, online time, kills) |
-| `find <name>` | characters and templates whose name contains it |
+| `find <name>` | characters, NPCs and kinds whose name contains it, and where each NPC stands |
 | `ban <player\|a.b.c.d>` | ban a player's known networks (and kick them) or an address's class C network |
 | `unban <number>`, `bans` | remove a ban / list the bans |
 | `config reload` | re-read `server.conf` without a restart |

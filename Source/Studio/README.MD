@@ -16,8 +16,8 @@ you changed.
 - **Flags**: the movement, sight, indoors and other flags of tiles, one flag across many tiles at once.
 - **Zones**: the weather zones painted on the map, their effects and each season's weather.
 - **Areas**: the named regions the game announces ("in the Temple of Skua").
-- **Items**: every placed item and every item template, with all fields.
-- **NPCs**: every character on the map and every character template.
+- **Items**: every placed item and every kind of item, with all fields.
+- **NPCs**: every character on the map and every kind of character. Change a kind and all of its NPCs change.
 - **Recipes**: the crafting books and the soulstone's equipment.
 - **Players**: the players of a server's world, changed through the server, running or stopped.
 - **How things look**: an item or NPC can have an `alpha` (0 to 255, how see-through it is drawn; 0 = not set, solid)
@@ -65,7 +65,8 @@ ten minutes; without a display the screens are skipped).
 
 Five workspaces have an "Add new" button at the top of their list. Each walks you through it: what kind, what it
 starts from (an existing one of that kind), its look and name, the settings that matter for it, and a summary.
-Finishing makes a reusable template; then you click the map to place one (Esc stops).
+Then you click the map to place one (Esc stops). Finishing makes a new kind, unless one that is there will do: an NPC, a
+spawner, a loot giver or a portal that only has its own name or settings is placed from the kind it is like.
 
 | Workspace | Kinds |
 |---|---|
@@ -191,14 +192,14 @@ are the row at the top of the left panel, the same everywhere.
 | Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, zone |
 | Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's name, effects and each season's weather (editable) |
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |
-| Items | placed items (not pentagrams) | Select, Place, Rectangle select | the item templates, filtered | the item's fields |
-| Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the templates or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
+| Items | placed items (not pentagrams) | Select, Place, Rectangle select | the kinds of item or the items on the map, filtered | the item's fields |
+| Pentagrams | the pentagram items | Select, Place, Rectangle select | the level of a new pentagram, the kinds or the pentagrams on the map (number, level, place) | a pentagram's number and level, what the level calls up and what solving is worth; several at once get one level |
 | Portals | holes, ladders, portals, floor traps | Select, Place, Rectangle select | every portal by kind of link (problems marked), filter; Alt+click jumps to where one leads (or back to it). The map draws the selected portal's line ("Also draw the way back" adds the return). A portal counts as leading back when the way goes round through further rooms; the form lists the steps. "Add a new portal..." picks the recipe (hole and ladder, magic portal pair, disguised floor tile and ladder, object pair, floor trap and wall portal, one way) and each end; Place then puts them down | where it leads (type it or "Pick on the map"), the portals near there and whether they lead back. Place: click for the first end, click again for where it leads; both ends are made leading to each other in one undo step |
-| Spawners | skulls, graves, crystals, spider webs, green balls, the prisoner | Select, Place, Rectangle select | the spawners by kind, what each calls up (by name), filter, only the ones with a problem; templates | the kind's own fields: character template picked by name, group, most alive, mine walls that must stand (type or "Pick" on the map; red where none stands), the item a huge skull needs. "Add a new spawner..." walks through type, look (existing or new sprite) and name, what it spawns and settings, then makes a template to place. A new mine skull starts with no walls and a new crystal with a group of its own. Graves, webs, green balls and crystals can name what they spawn; webs and green balls also their guard count and pace. On the map: where a huge skull's creature appears, the mine walls of a skull |
-| Loot | flowers, mushrooms and chests that give one item, chests that pick one at random, gold and personal chests, silver candles, water pots, the sword stone | Select, Place, Rectangle select | the item givers by kind, what each gives (by name), filter, only the ones with a problem; templates | the kind's own fields: the item it gives, a treasure chest's list to pick from, gold, the item a water pot needs, mine walls that must stand for a flower or chest to come back (type or "Pick"); below it every prize with its chance |
+| Spawners | skulls, graves, crystals, spider webs, green balls, the prisoner | Select, Place, Rectangle select | the spawners by kind, what each calls up (by name), filter, only the ones with a problem; kinds | the kind's own fields: what it calls up, picked by name, group, most alive, mine walls that must stand (type or "Pick" on the map; red where none stands), the item a huge skull needs. "Add a new spawner..." walks through type, look (existing or new sprite) and name, what it spawns and settings, then you place it. A new mine skull starts with no walls and a new crystal with a group of its own. Graves, webs, green balls and crystals can name what they spawn; webs and green balls also their guard count and pace. On the map: where a huge skull's creature appears, the mine walls of a skull |
+| Loot | flowers, mushrooms and chests that give one item, chests that pick one at random, gold and personal chests, silver candles, water pots, the sword stone | Select, Place, Rectangle select | the item givers by kind, what each gives (by name), filter, only the ones with a problem; kinds | the kind's own fields: the item it gives, a treasure chest's list to pick from, gold, the item a water pot needs, mine walls that must stand for a flower or chest to come back (type or "Pick"); below it every prize with its chance |
 | Poles | the experience poles | Select, Place | the poles by bit with their experience and place, filter, only the ones with a problem; New pole | name, average experience, the bit it is remembered by (and "Give it a free bit" when another pole shares it), what a player gets. New pole: click the map, it gets the next free bit and a name made from it |
 | Shrines | the shrines of Kwai that strengthen a Seyan'Du's sword | Select, Place | the shrines by bit with name and place, filter, only the ones with a problem; New shrine | name, the bit (and "Give it a free bit"). New shrine: pick the side the door is on (North, East, South, West), name it, click the map: the whole room is built (floor, walls, door, two candles, the shrine, flags) and the shrine gets the next free bit, so it counts for every Seyan'Du's tally |
-| NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
+| NPCs | characters on the map | Select, Place | the NPCs or their kinds, filtered | the NPC's place and own values, or the kind's fields |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
@@ -210,7 +211,7 @@ are the row at the top of the left panel, the same everywhere.
 | mouse wheel | zoom around the cursor (1/16 to 4; below 1/2 the map is shown as one picture, a pixel per tile) |
 | hover a tile for half a second | a tooltip with its place, background, foreground, flags, zone and items |
 | click | with the Select tool: an item or NPC (if the workspace selects them), else a tile; press and hold on a tile (floor, wall, flags), item or NPC and it follows the cursor, let go to drop it (a selected tile moves with the whole selection; one undo step) |
-| Esc | stops what is going on: a pencil stroke (taken back), a dragged rectangle, a grabbed tile, item, NPC or area edge (it stays where it was), a template on the cursor, a paste; with nothing going on it deselects |
+| Esc | stops what is going on: a pencil stroke (taken back), a dragged rectangle, a grabbed tile, item, NPC or area edge (it stays where it was), a kind on the cursor, a paste; with nothing going on it deselects |
 | hold Q | with a paint tool or the wand: the Select tool while held, to grab and move a tile, item or NPC without changing tool |
 | Ctrl+F | Go to: a tile ("x,y"), or an area, item or NPC by name or number; the map centres there |
 | right click (no drag) | a menu for what is under the cursor: item (edit, duplicate, delete), NPC (edit, duplicate, take off), area (edit, delete), tile (select, use as brush, clear) |
@@ -220,7 +221,7 @@ are the row at the top of the left panel, the same everywhere.
 | N | the area names, written on the map where they fit (the status bar names the areas under the cursor) |
 | T | walls see-through instead of hidden |
 | O | light: the tiles lit by placed items (candles, lamps, fires), worked out as the server does: tile by tile along the light's own sight, so walls stop it |
-| C | NPCs: the character templates that stand on the map, drawn with their sprites |
+| C | NPCs: the characters on the map, drawn with their sprites |
 | G | grid |
 
 ### Editing
@@ -276,7 +277,7 @@ to play the character; *New login keys...* makes the old file useless, for when 
 #### Recipes
 
 The Recipes workspace edits the crafting books and the soulstone's equipment as tables: a row's base,
-ingredient and result are chosen from a filtered list of item templates, or it refuses with a text; the
+ingredient and result are chosen from a filtered list of items, or it refuses with a text; the
 miss text is told when no row fits. A change the server's reader would refuse is refused. Ctrl+S writes
 only the books that changed into `content/recipes`.
 
@@ -285,27 +286,35 @@ only the books that changed into `content/recipes`.
 Tool X: drag a rectangle (tiles, the items and the NPCs on them). Ctrl+C copies it, Ctrl+X cuts it (the
 tiles are emptied, the items deleted, the NPCs taken off the map), Delete cuts without keeping it,
 Ctrl+V then shows the clip under the cursor and every click stamps it (Esc stops). Dragging inside the
-selection moves it. Each is one undo step. An NPC is a character template, so it exists once: a copy
-does not duplicate it, only a cut or a move carries it to the new place.
+selection moves it. Each is one undo step. A pasted copy of an NPC is a new NPC of the same kind; a cut or a
+move carries the same one to the new place.
 
-#### NPCs and templates
+#### Kinds, NPCs and items
 
-The server keeps NPCs and templates in one list (`char_templates/`): an NPC is a template that respawns at
-its place (the respawn flag and an x, y); the others are only templates (characters made from them by code).
-The NPCs workspace's list shows either: "On the map" or "Templates". Pick a template, then click an empty tile to add a
-new NPC: a copy with the next free template number that respawns there. Duplicate (or copy and paste a
-rectangle) makes more of an NPC; cutting and pasting moves the same NPC. Taking an NPC off the map also
-clears its respawn flag, so the server does not respawn it at 0,0. An NPC is a character template with a place (`char_templates/NNNN-name.toml` with x and y). Click one
-(or pick it in the NPCs list) to edit all its fields in the right panel, flags as named checkboxes,
-attributes and skills as rows of numbers; drag it to move it, Delete takes it off the map. Ctrl+S
-writes its template file.
+What a thing is and where it stands are two records. A **kind** (`char_templates/`, `item_templates/`) says what a
+guard or a torch is. Each one **placed** in the world (`npcs/`, `items/`) names its kind, its place and the few values
+that are its own; everything else follows the kind, so a change of the kind changes all that are placed.
+
+- **Own values of an NPC**: its name and texts, belongings, friends and enemies, and where it wanders. Of an item: its
+  name and texts, picture, whether it is switched on, and single data slots. The form marks each with "its own" and has
+  *Use the kind's* beside it. The rest is there to read, under "From the kind".
+- **Edit the kind** goes to the kind's form, which says how many are placed and where. **Make it a kind of its own**
+  splits one off, when it should be stronger or look different from the others.
+- An NPC that is the only one of its kind is edited together with it, in one form.
+- The NPCs list shows either "On the map" or "Kinds" (with level and how many are placed). Click a kind, then an empty
+  tile, to place one. Duplicate, or copying and pasting a rectangle, makes a new NPC of the same kind; cutting and
+  pasting moves the same one.
+- *Take off the map* or Delete removes the NPC; its kind stays. Studio says so when the game, a spawner or another NPC
+  needs that very NPC.
+
+Drag an NPC to move it: it keeps its number, which the game may know it by.
 
 #### Placed items
 
 Click an item (Select or Items tool) to select it, drag it to another free tile to move it (the outline
 is green where it may go, red where not). The Item panel shows its fields: edit them and press
 Apply (one undo step); "add a field" lists every field the item files use. Delete removes the
-item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the item templates: pick one, then click a free tile to place it (Esc stops). Walls, trees and tables are not items: they are painted in Terrain ("Ready-made objects") and belong to the Art library, which says what each blocks. A new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The template list can be cut by group and by item driver; NPC templates by kind (monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
+item, Duplicate puts a copy on a free tile nearby with the next free number, and the Items workspace lists the kinds: pick one, then click a free tile to place it (Esc stops). Walls, trees and tables are not items: they are painted in Terrain ("Ready-made objects") and belong to the Art library, which says what each blocks. A new pentagram gets the next pentagram number and the level set in the Pentagrams workspace. The list of kinds can be cut by item driver, that of NPC kinds by group (placed on the map, monsters, named people...). In the forms the attributes, skills, worn places, an NPC's phrases and data slots, and an item driver's data slots show their meaning.
 A new picture becomes a sprite in the item form: "sprite 0..." (or the sprite button) opens the chooser, which starts with
 "Import a new sprite from a PNG file": give the file's path or press Browse, check the number (the next free one from 34768;
 34768 to 65535 are kept for sprites made later) and press "Import and use
@@ -321,7 +330,7 @@ Quitting or reloading with unsaved changes asks first.
 ### More tools
 
 - **Zones workspace**: the chosen zone's name, always-on effects and each season's weather (chance, hours, effects) are edited in the right panel; Apply makes it the zone (one undo step, refused unless the server reads the file back), New zone adds one, Delete zone removes one nothing is painted with. A save writes the changed zone files and removes the old file of a renamed or removed zone.
-- **Right-click menus** also on sprite cells (use as brush, copy the number, select every tile that uses it, replace every use with the brush sprite), item and NPC template rows (place, copy the number) and recipe rows (duplicate, move, delete).
+- **Right-click menus** also on sprite cells (use as brush, copy the number, select every tile that uses it, replace every use with the brush sprite), rows of item and NPC kinds (place, copy the number) and recipe rows (duplicate, move, delete).
 - The minimap shows the map as the main view turned a quarter, not skewed: y across, x down (a Grid | Isometric switch in its corner chooses the drawing: the diamond is what the main view uses); the yellow box is what the main view shows.
 - **File > Unsaved changes** lists the files a save would write; **Edit > Check the map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
 - Hovering a sprite in a picker shows it at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).

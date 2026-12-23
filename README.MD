@@ -88,7 +88,7 @@ What the third step changed, in short:
 - **Each save is one consistent moment**, so a crash never leaves a half-written world. After a
   crash the server simply starts again from the last save.
 - **Checkpoints:** automatic database backups you can go back to (`merc-server restore`).
-- **The world's content is readable text:** the templates, the map, the placed items, the weather
+- **The world's content is readable text:** the kinds of characters and items, the map, the NPCs and items placed on it, the weather
   zones, the areas and the crafting recipes are TOML files in
   [`Source/Server/content/`](Source/Server/content). A fresh world is built from them,
   `merc-server load-content` brings an edited folder into a world, and

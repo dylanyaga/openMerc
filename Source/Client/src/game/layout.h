@@ -226,7 +226,11 @@ int ui_skill_rows_shown(void); /* the rows of the list that are skills now (the 
 int ui_row_top(int row);       /* the row's top inside UI_STATS */
 int ui_stats_bar_h(void);      /* the skill list's scroll bar */
 int ui_stats_bar_button(void); /* its arrow buttons' height */
-int ui_row_at(int y);          /* the row at y inside UI_STATS, -1 between the sections */
+
+/* the backpack's scroll bar, right of its slots; w = 0: all 40 slots are shown, or a single row (the wheel turns it) */
+struct ui_rect ui_backpack_bar(void);
+#define UI_BACKPACK_BUTTON 36 /* the height of its arrow buttons */
+int ui_row_at(int y);         /* the row at y inside UI_STATS, -1 between the sections */
 
 /* is (x,y) inside panel p? */
 int ui_inside(int p, int x, int y);

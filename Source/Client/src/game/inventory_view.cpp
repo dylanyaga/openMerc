@@ -37,12 +37,13 @@ static void draw_inventory(void)
         }
     }
 
-    /* where the list stands: a slider between the two arrows (a window of one or two rows has no room for it) */
-    const int track = l.inv_rows * UI_SLOT - 81;
+    /* where the list stands: a slider between the scroll bar's arrows (two rows have room for the arrows alone) */
+    const ui_rect bar = ui_backpack_bar();
+    const int track = bar.h - 2 * UI_BACKPACK_BUTTON - 11;
 
-    if (shown < UI_INV_SLOTS && track > 0) {
-        app().renderer->showbar(PX(UI_INV, l.inv_cols * UI_SLOT + 1),
-                                PY(UI_INV, 36 + first * track / (UI_INV_SLOTS - shown)), 11, 11, COL_GREEN);
+    if (bar.w && track > 0) {
+        app().renderer->showbar(bar.x + 2, bar.y + UI_BACKPACK_BUTTON + first * track / (UI_INV_SLOTS - shown), 11, 11,
+                                COL_GREEN);
     }
 }
 

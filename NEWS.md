@@ -5,6 +5,8 @@
   freeze without a word.
 * The arrows beside the skill list and the backpack scroll them again, and so does the mouse wheel over the
   skill list. They had stopped working when the windows came.
+* The backpack has a scroll bar with arrows you can see, like the skill list. Its two arrows had been there
+  only for those who knew where to click. It is gone while all 40 slots are shown.
 * The client no longer tells the server your computer's name, your user name there and the folder it runs in.
   It had done so after every login since the original client.
 * In the chat line the Delete key at the end of the text no longer eats the last letter, and the Right arrow

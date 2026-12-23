@@ -218,16 +218,12 @@ static const Button *find_button(int nr)
 /* the backpack's scroll arrow at the point (12 up, 13 down), -1 for none */
 static int backpack_arrow(int x, int y)
 {
-    const Layout &l = client().layout;
-    const int px = x - l.panels[UI_INV].x - l.inv_cols * 35, py = y - l.panels[UI_INV].y;
+    const ui_rect bar = ui_backpack_bar();
 
-    if (l.inv_cols * l.inv_rows >= UI_INV_SLOTS || px <= 1 || px >= 11) {
+    if (!bar.has(x, y)) {
         return -1;
     }
-    if (py > 1 && py < 34) {
-        return 12;
-    }
-    return py > l.inv_rows * 35 - 34 && py < l.inv_rows * 35 - 1 ? 13 : -1;
+    return y < bar.y + UI_BACKPACK_BUTTON ? 12 : y >= bar.y + bar.h - UI_BACKPACK_BUTTON ? 13 : -1;
 }
 
 /* the skill list's scroll arrow at the point (14 up, 15 down), -1 for none */

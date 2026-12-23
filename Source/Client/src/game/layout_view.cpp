@@ -278,6 +278,9 @@ static void backpack_frame(void)
 
     ui_draw_box(l.windows[W_BACKPACK].x, l.panels[UI_INV].y - 3, l.windows[W_BACKPACK].w, l.inv_rows * UI_SLOT + 8);
     inventory_frame();
+    if (const ui_rect bar = ui_backpack_bar(); bar.w) {
+        ui_draw_scrollbar(bar.x, bar.y, bar.w, bar.h, UI_BACKPACK_BUTTON, true);
+    }
     purse_frame();
 }
 

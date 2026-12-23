@@ -475,6 +475,16 @@ struct ui_rect ui_hotkey_rect(int n)
     return {p.x + (p.w - grid_w) / 2 + (n % cols) * UI_HOTKEY_W, p.y + 4 + (n / cols) * UI_HOTKEY_H, 45, 14};
 }
 
+struct ui_rect ui_backpack_bar(void)
+{
+    const Layout &l = client().layout;
+
+    if (l.inv_cols * l.inv_rows >= UI_INV_SLOTS || l.inv_rows < 2) {
+        return {0, 0, 0, 0};
+    }
+    return {l.panels[UI_INV].x + l.inv_cols * SLOT - 1, l.panels[UI_INV].y, 15, l.inv_rows * SLOT + 2};
+}
+
 int ui_hotkey_at(int x, int y)
 {
     if (!client().layout.panels[UI_HOTKEYS].w) {

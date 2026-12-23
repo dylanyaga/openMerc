@@ -217,6 +217,39 @@ TEST_CASE("backpack: its slider runs from arrow to arrow, and a window without r
     CHECK(slider(1, 4) == -1);
 }
 
+TEST_CASE("backpack: its scroll bar has arrows where a click on them scrolls, and is there only when it is needed")
+{
+    GameScene s;
+    Layout &l = client().layout;
+    auto sized = [&](int cols, int rows) {
+        l.windows[W_BACKPACK].sized = true;
+        l.inv_cols = cols;
+        l.inv_rows = rows;
+        ui_place_window(W_BACKPACK);
+        s.rr.forget();
+        ui_draw_window(W_BACKPACK);
+        return ui_backpack_bar();
+    };
+    auto drawn = [&](const ui_rect &b) {
+        return has(s.rr.stones, {(int)Stone::Red, b.x, b.y, b.w, b.h});
+    };
+
+    CHECK(sized(8, 5).w == 0); /* all of it is shown */
+    CHECK(sized(8, 1).w == 0);
+    for (int rows : {2, 3, 4}) {
+        const ui_rect bar = sized(8, rows);
+        const UiWindow &w = l.windows[W_BACKPACK];
+
+        CHECK(drawn(bar));
+        CHECK(bar.x + bar.w <= w.x + w.w - 2); /* inside the window's own line */
+        client().screen.inv_pos = 0;
+        mouse_backpack_arrows(bar.x + 7, bar.y + bar.h - 5, MS_LB_UP);
+        CHECK(client().screen.inv_pos == 8);
+        mouse_backpack_arrows(bar.x + 7, bar.y + 5, MS_LB_UP);
+        CHECK(client().screen.inv_pos == 0);
+    }
+}
+
 TEST_CASE("shop: its things, the price of the one under the mouse and what the held one would bring")
 {
     GameScene s;

@@ -750,8 +750,7 @@ TEST_CASE("resetting an item template: a door that is open on the map stays open
     CHECK(star->data[1] == 77u);
 }
 
-TEST_CASE("resetting an item template: scenery that cannot be used is taken off the map and painted into the ground "
-          "instead")
+TEST_CASE("resetting an item template: a thing nobody can take, look at or use stays an item on its tile")
 {
     BlankWorld w;
 
@@ -759,25 +758,15 @@ TEST_CASE("resetting an item template: scenery that cannot be used is taken off 
     Item it = place_instance(DOOR, ARENA_X + 3, ARENA_Y);
     Tile tile = Tile::at(ARENA_X + 3, ARENA_Y);
 
-    CHECK(tile->it == (unsigned)it.nr());
+    it->sprite[0] = 1;
     game().populator.reset_item(DOOR);
-    CHECK(it->used == USE_EMPTY);
-    CHECK(tile->it == 0u);
-    CHECK(tile->fsprite == 4321);
-    CHECK((tile->flags & MF_MOVEBLOCK) != 0);
-    CHECK((tile->flags & MF_SIGHTBLOCK) != 0);
-
-    define_item_template(DOOR - 1, {.name = "rug", .flags = 0, .sprite = 99}); /* blocks nothing: only the picture */
-    Item rug = place_instance(DOOR - 1, ARENA_X + 5, ARENA_Y);
-
-    game().populator.reset_item(DOOR - 1);
-    CHECK(rug->used == USE_EMPTY);
-    CHECK(Tile::at(ARENA_X + 5, ARENA_Y)->fsprite == 99);
-    CHECK((Tile::at(ARENA_X + 5, ARENA_Y)->flags & (MF_MOVEBLOCK | MF_SIGHTBLOCK)) == 0);
+    CHECK(it->used == USE_ACTIVE);
+    CHECK(it->sprite[0] == 4321);
+    CHECK(tile->it == (unsigned)it.nr());
+    CHECK(tile->fsprite == 0);
 }
 
-TEST_CASE("resetting an item template: a carried instance stays an item even when the template is scenery, and spells "
-          "and other templates stay")
+TEST_CASE("resetting an item template: a carried instance is set anew too; spells and other templates stay")
 {
     BlankWorld w;
 

@@ -541,26 +541,13 @@ void Populator::reset_item(int n)
             xlog(" --> %s (%d) (%d, %d,%d).", it->name, it.nr(), it->carried, it->x, it->y);
             // make light calculations and update characters!!!
 
-            if ((ItemTemplate(n)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) ||
-                it->carried) {
-                tmp = reset_record(n, it.rec());
-                tmp.x = it->x;
-                tmp.y = it->y;
-                tmp.carried = it->carried;
-                tmp.temp = n;
-                // do we need to copy more ? !!!
-                it.rec() = tmp;
-            } else {
-                Tile::at(it->x, it->y)->it = 0;
-                it->used = USE_EMPTY;
-                Tile::at(it->x, it->y)->fsprite = ItemTemplate(n)->sprite[0];
-                if (ItemTemplate(n)->flags & IF_MOVEBLOCK) {
-                    Tile::at(it->x, it->y)->flags |= MF_MOVEBLOCK;
-                }
-                if (ItemTemplate(n)->flags & IF_SIGHTBLOCK) {
-                    Tile::at(it->x, it->y)->flags |= MF_SIGHTBLOCK;
-                }
-            }
+            tmp = reset_record(n, it.rec());
+            tmp.x = it->x;
+            tmp.y = it->y;
+            tmp.carried = it->carried;
+            tmp.temp = n;
+            // do we need to copy more ? !!!
+            it.rec() = tmp;
         }
     }
 }

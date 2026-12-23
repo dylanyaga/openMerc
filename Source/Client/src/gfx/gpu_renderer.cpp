@@ -43,7 +43,8 @@ static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, 
     return SDL_CreateGPUShader(dev, &info);
 }
 
-/* half floats: every card can draw into them, blend them and read them */
+/* what everything is drawn into and read from; half floats for where things stand: every card can draw into both,
+   blend them and read them */
 static constexpr SDL_GPUTextureFormat STANDS_FORMAT = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 
 void GpuRenderer::make_canvas(void)
@@ -54,18 +55,10 @@ void GpuRenderer::make_canvas(void)
     if (stands) {
         SDL_ReleaseGPUTexture(device, stands);
     }
-    canvas = textures.make(canvas_w, canvas_h, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    const SDL_GPUTextureUsageFlags both = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
 
-    SDL_GPUTextureCreateInfo info = {};
-
-    info.type = SDL_GPU_TEXTURETYPE_2D;
-    info.format = STANDS_FORMAT;
-    info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
-    info.width = (Uint32)canvas_w;
-    info.height = (Uint32)canvas_h;
-    info.layer_count_or_depth = 1;
-    info.num_levels = 1;
-    stands = SDL_CreateGPUTexture(device, &info);
+    canvas = textures.make(canvas_w, canvas_h, both);
+    stands = textures.make(canvas_w, canvas_h, both, STANDS_FORMAT);
 }
 
 SDL_GPUGraphicsPipeline *GpuRenderer::Pipelines::of(Blend blend) const
@@ -88,7 +81,7 @@ bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi)
     SDL_GPUColorTargetBlendState &b = target[0].blend_state, &s = target[1].blend_state;
 
     pi.target_info.color_target_descriptions = target;
-    target[0].format = SDL_GetGPUSwapchainTextureFormat(device, window);
+    target[0].format = GpuTextures::FORMAT;
     target[1].format = STANDS_FORMAT;
     b.enable_blend = s.enable_blend = true;
     /* the last thing drawn that is not see-through there: the shader's alpha is 0 or 1 */
@@ -158,7 +151,7 @@ int GpuRenderer::init(int x, int y)
         snprintf(error, sizeof(error), "the window cannot be drawn on by the GPU: %s", SDL_GetError());
         return -4;
     }
-    textures.open(device, window);
+    textures.open(device);
     /* the display paces the frames (vsync, always there); the game draws extra frames between its ticks */
     vsync = SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
 
@@ -501,19 +494,11 @@ void GpuRenderer::gputtext(int xpos, int ypos, int font, const char *text, int x
 {
     const float zoom = quads.zoom;
     const ui_point foot = foot_of(xpos, ypos, xoff, yoff);
-    const int half = (int)strlen(text) * 5 / 2;
     float x = (float)foot.x, y = (float)(foot.y - 64);
 
-    if (zoom != 1.0f) {
-        quads.zoomed(&x, &y);
-    }
-    int px = (int)std::lround(x - (float)half);
-    const int py = (int)std::lround(y);
-
+    quads.zoomed(&x, &y);
     quads.zoom = 1.0f;
-    for (; *text && px >= 0 && px <= canvas_w - 7 && py >= 0 && py <= canvas_h - 10; text++, px += 6) {
-        put_char(px, py, (char)font, *text);
-    }
+    puttext((int)std::lround(x) - (int)strlen(text) * 6 / 2, (int)std::lround(y), font, text);
     quads.zoom = zoom;
 }
 
@@ -527,6 +512,33 @@ void GpuRenderer::puttext(int x, int y, int font, const char *text)
 }
 
 /* ---- the frame ---- */
+
+/* the frame's vertices to the GPU; false: it takes none */
+bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
+{
+    const std::vector<QuadBatch::Vertex> &vertices = quads.vertices();
+    const size_t bytes = vertices.size() * sizeof(QuadBatch::Vertex);
+    SDL_GPUTransferBufferLocation src = {};
+    SDL_GPUBufferRegion dst = {};
+
+    if (vertices.empty()) {
+        return true;
+    }
+    void *map = SDL_MapGPUTransferBuffer(device, transfer, true);
+
+    if (!map) {
+        return false;
+    }
+    memcpy(map, vertices.data(), bytes);
+    SDL_UnmapGPUTransferBuffer(device, transfer);
+    src.transfer_buffer = transfer;
+    dst.buffer = vertex_buffer;
+    dst.size = (Uint32)bytes;
+    SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(cmd);
+    SDL_UploadToGPUBuffer(pass, &src, &dst, true);
+    SDL_EndGPUCopyPass(pass);
+    return true;
+}
 
 void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, const Pipelines &by,
                                SDL_GPUTexture *what_stands)
@@ -546,86 +558,39 @@ void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, 
     }
 }
 
-void GpuRenderer::flip(void)
+/* what the shaders are told about the frame */
+GpuRenderer::ShaderFrame GpuRenderer::shader_frame(void)
 {
-    SDL_GPUCommandBuffer *cmd;
-    SDL_GPUTexture *target = nullptr;
-    SDL_GPUColorTargetInfo ct = {};
-    SDL_GPURenderPass *pass;
-    SDL_GPUBufferBinding bind = {};
-    SDL_GPUTransferBufferLocation src = {};
-    SDL_GPUBufferRegion dst = {};
-    float size[2], gamma[16] = {(float)gamma_level,
-                                (float)(gamma_level - 4880),
-                                0,
-                                fog_world[0],
-                                fog_world[1],
-                                ground_zoom_[0],
-                                ground_zoom_[1],
-                                ground_zoom_[2],
-                                ground_c_[0],
-                                ground_c_[1],
-                                0,
-                                0,
-                                0,
-                                0,
-                                0,
-                                0};
-    int ww, wh, px, py, pw, ph;
-    const size_t canvas_batches = quads.batches().size();
+    const unsigned int now = app().platform->ticks_ms();
+    ShaderFrame f = {};
 
-    if (!device) {
-        return;
-    }
+    /* the wind: eased to what the server told, and the clouds carried by it */
+    wind_drift_.step(wind_ticks_ ? (float)(now - wind_ticks_) / 1000.0f : 0.0f);
+    wind_ticks_ = now;
+    f.gamma = (float)gamma_level;
+    f.falloff = (float)(gamma_level - 4880);
     /* seconds, for the weather's drift. It wraps after 100000 s (27 hours) and everything that moves by it jumps
        then: that is long enough not to be seen, and the flakes' period of 4 s divides it. */
-    gamma[2] = (float)(app().platform->ticks_ms() % 100000000u) / 1000.0f;
-    /* the wind: eased to what the server told, and the clouds carried by it */
-    {
-        const unsigned int now = app().platform->ticks_ms();
+    f.time = (float)(now % 100000000u) / 1000.0f;
+    f.world[0] = fog_world[0], f.world[1] = fog_world[1];
+    f.zoom[0] = ground_zoom_[0], f.zoom[1] = ground_zoom_[1], f.zoom[2] = ground_zoom_[2];
+    f.ground[0] = ground_c_[0], f.ground[1] = ground_c_[1];
+    f.cloud[0] = wind_drift_.cloud[0], f.cloud[1] = wind_drift_.cloud[1];
+    f.slant = wind_drift_.slant();
+    f.lean = wind_drift_.lean();
+    f.force = wind_drift_.strength / 100.0f;
+    return f;
+}
 
-        wind_drift_.step(wind_ticks_ ? (float)(now - wind_ticks_) / 1000.0f : 0.0f);
-        wind_ticks_ = now;
-        gamma[10] = wind_drift_.cloud[0];
-        gamma[11] = wind_drift_.cloud[1];
-        gamma[12] = wind_drift_.slant();
-        /* what sways the plants: the wind's lean on the screen (-1..1) and its strength (0..1) */
-        gamma[13] = wind_drift_.lean();
-        gamma[14] = wind_drift_.strength / 100.0f;
-    }
-    /* the canvas on the window */
-    app().platform->window_pixels(&ww, &wh);
-    app().platform->present_rect(&px, &py, &pw, &ph);
-    quads.quad(canvas, (float)px, (float)py, (float)pw, (float)ph, 0, 0, 1, 1, 0xFFFFFF, 255);
-    const std::vector<QuadBatch::Vertex> &vertices = quads.vertices();
-
-    cmd = SDL_AcquireGPUCommandBuffer(device);
-    if (!cmd) {
-        quads.clear();
-        over_world = NONE;
-        return;
-    }
-    if (!vertices.empty()) {
-        void *map = SDL_MapGPUTransferBuffer(device, transfer, true);
-        SDL_GPUCopyPass *cp;
-
-        if (map) {
-            memcpy(map, vertices.data(), vertices.size() * sizeof(QuadBatch::Vertex));
-            SDL_UnmapGPUTransferBuffer(device, transfer);
-            cp = SDL_BeginGPUCopyPass(cmd);
-            src.transfer_buffer = transfer;
-            dst.buffer = vertex_buffer;
-            dst.size = (Uint32)(vertices.size() * sizeof(QuadBatch::Vertex));
-            SDL_UploadToGPUBuffer(cp, &src, &dst, true);
-            SDL_EndGPUCopyPass(cp);
-        }
-    }
-    bind.buffer = vertex_buffer;
-
-    /* 1: the game's quads into the canvas. With weather over the world that is two passes: the world, which also leaves
-       in `stands` where each thing stands, then the weather, which reads it, and what comes after */
-    const size_t split = min(over_world, canvas_batches);
-    const bool weather_over = split < canvas_batches;
+/* the frame's quads into the canvas. With weather over the world that is two passes: the world, which also leaves in
+   `stands` where each thing stands, then the weather, which reads it, and what comes after */
+void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
+{
+    const ShaderFrame frame = shader_frame();
+    const float size[2] = {(float)canvas_w, (float)canvas_h};
+    const size_t all = upload_vertices(cmd) ? quads.batches().size() : 0;
+    const size_t split = min(over_world, all);
+    const bool weather_over = split < all;
     SDL_GPUColorTargetInfo targets[2] = {};
 
     targets[0].texture = canvas;
@@ -636,44 +601,62 @@ void GpuRenderer::flip(void)
         t.load_op = SDL_GPU_LOADOP_CLEAR;
         t.store_op = SDL_GPU_STOREOP_STORE;
     }
-    size[0] = (float)canvas_w;
-    size[1] = (float)canvas_h;
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
-    SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
-    pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr);
-    draw_batches(pass, 0, split, pipelines[weather_over], white);
-    SDL_EndGPURenderPass(pass);
-    if (weather_over) {
-        targets[0].load_op = SDL_GPU_LOADOP_LOAD;
-        pass = SDL_BeginGPURenderPass(cmd, targets, 1, nullptr);
-        draw_batches(pass, split, canvas_batches, pipelines[0], stands);
+    SDL_PushGPUFragmentUniformData(cmd, 0, &frame, sizeof(frame));
+    if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr)) {
+        draw_batches(pass, 0, split, pipelines[weather_over], white);
         SDL_EndGPURenderPass(pass);
     }
+    if (!weather_over) {
+        return;
+    }
+    targets[0].load_op = SDL_GPU_LOADOP_LOAD;
+    if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, 1, nullptr)) {
+        draw_batches(pass, split, all, pipelines[0], stands);
+        SDL_EndGPURenderPass(pass);
+    }
+}
 
-    /* 2: the canvas on the window */
-    if (presented && SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &target, nullptr, nullptr) && target) {
-        ct.texture = target;
-        ct.clear_color = {0, 0, 0, 1};
-        ct.load_op = SDL_GPU_LOADOP_CLEAR;
-        ct.store_op = SDL_GPU_STOREOP_STORE;
-        pass = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
-        SDL_BindGPUGraphicsPipeline(pass, pipelines[0].normal);
-        SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
-        size[0] = (float)ww;
-        size[1] = (float)wh;
-        SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
-        gamma[0] = 5000.0f; /* the canvas is as bright as it is to be */
-        SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
-        const SDL_GPUTextureSamplerBinding both[2] = {{canvas, sampler}, {white, sampler}};
-        SDL_BindGPUFragmentSamplers(pass, 0, both, 2);
-        SDL_DrawGPUPrimitives(pass, 6, 1, (Uint32)(vertices.size() - 6), 0);
-        SDL_EndGPURenderPass(pass);
+/* the canvas on the window, black round it (there is no window's picture while it is minimized) */
+void GpuRenderer::present(SDL_GPUCommandBuffer *cmd)
+{
+    SDL_GPUTexture *target = nullptr;
+    SDL_GPUBlitInfo blit = {};
+    int x, y, w, h;
+
+    if (!SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &target, nullptr, nullptr) || !target) {
+        return;
     }
-    SDL_SubmitGPUCommandBuffer(cmd);
-    cost_ = {canvas_batches, vertices.size()};
+    app().platform->present_rect(&x, &y, &w, &h);
+    blit.source.texture = canvas;
+    blit.source.w = (Uint32)canvas_w;
+    blit.source.h = (Uint32)canvas_h;
+    blit.destination.texture = target;
+    blit.destination.x = (Uint32)x;
+    blit.destination.y = (Uint32)y;
+    blit.destination.w = (Uint32)w;
+    blit.destination.h = (Uint32)h;
+    blit.load_op = SDL_GPU_LOADOP_CLEAR;
+    blit.clear_color = {0, 0, 0, 1};
+    blit.filter = SDL_GPU_FILTER_NEAREST;
+    SDL_BlitGPUTexture(cmd, &blit);
+}
+
+void GpuRenderer::flip(void)
+{
+    SDL_GPUCommandBuffer *cmd = device ? SDL_AcquireGPUCommandBuffer(device) : nullptr;
+
+    if (cmd) {
+        draw_canvas(cmd);
+        if (presented) {
+            present(cmd);
+        }
+        SDL_SubmitGPUCommandBuffer(cmd);
+    }
+    cost_ = {quads.batches().size(), quads.vertices().size()};
     quads.clear();
     over_world = NONE;
-    if (frames++ == dump_at || want_dump) {
+    if (cmd && (frames++ == dump_at || want_dump)) {
         dump_canvas();
     }
 }
@@ -682,46 +665,42 @@ void GpuRenderer::flip(void)
    of a run); waits for the GPU, so only for these */
 bool GpuRenderer::read_canvas(std::vector<unsigned char> &rgb)
 {
-    SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(device);
     SDL_GPUTransferBufferCreateInfo ti = {};
-    SDL_GPUTransferBuffer *tb;
-    SDL_GPUCopyPass *cp;
     SDL_GPUTextureRegion reg = {};
     SDL_GPUTextureTransferInfo dst = {};
-    SDL_GPUFence *fence;
-    const bool bgra = textures.is_bgra();
     bool ok = false;
 
     ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
     ti.size = (Uint32)(canvas_w * canvas_h * 4);
-    tb = SDL_CreateGPUTransferBuffer(device, &ti);
-    if (!tb || !cmd) {
-        return false;
-    }
-    cp = SDL_BeginGPUCopyPass(cmd);
-    reg.texture = canvas;
-    reg.w = (Uint32)canvas_w;
-    reg.h = (Uint32)canvas_h;
-    reg.d = 1;
-    dst.transfer_buffer = tb;
-    SDL_DownloadFromGPUTexture(cp, &reg, &dst);
-    SDL_EndGPUCopyPass(cp);
-    fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
-    SDL_WaitForGPUFences(device, true, &fence, 1);
-    SDL_ReleaseGPUFence(device, fence);
-    const unsigned char *map = (const unsigned char *)SDL_MapGPUTransferBuffer(device, tb, false);
+    SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(device, &ti);
+    SDL_GPUCommandBuffer *cmd = tb ? SDL_AcquireGPUCommandBuffer(device) : nullptr;
 
-    if (map) {
+    if (cmd) {
+        SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cmd);
+
+        reg.texture = canvas;
+        reg.w = (Uint32)canvas_w;
+        reg.h = (Uint32)canvas_h;
+        reg.d = 1;
+        dst.transfer_buffer = tb;
+        SDL_DownloadFromGPUTexture(cp, &reg, &dst);
+        SDL_EndGPUCopyPass(cp);
+        if (SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd)) {
+            SDL_WaitForGPUFences(device, true, &fence, 1);
+            SDL_ReleaseGPUFence(device, fence);
+            ok = true;
+        }
+    }
+    if (const unsigned char *map = ok ? (const unsigned char *)SDL_MapGPUTransferBuffer(device, tb, false) : nullptr) {
         const size_t n = (size_t)canvas_w * canvas_h;
 
         rgb.resize(n * 3);
         for (size_t i = 0; i < n; i++) {
-            rgb[i * 3 + 0] = map[i * 4 + (bgra ? 2 : 0)];
-            rgb[i * 3 + 1] = map[i * 4 + 1];
-            rgb[i * 3 + 2] = map[i * 4 + (bgra ? 0 : 2)];
+            memcpy(&rgb[i * 3], &map[i * 4], 3);
         }
         SDL_UnmapGPUTransferBuffer(device, tb);
-        ok = true;
+    } else {
+        ok = false;
     }
     SDL_ReleaseGPUTransferBuffer(device, tb);
     return ok;
@@ -764,6 +743,7 @@ void GpuRenderer::savescreen(void)
 {
     want_dump = 1;
 }
+
 void GpuRenderer::spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body)
 {
     const Texture &t = textures.sprite(body);

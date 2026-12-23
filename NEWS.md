@@ -7,6 +7,8 @@
 * People and the world move evenly. On a 60 Hz screen every third picture or so used to take a short step or a
   long one, and when the connection hung for a moment the last step was shown over and over.
 * The client rests while its window is minimized. It used to keep a processor busy drawing for nobody.
+* Names stand in the middle over their characters; long ones hung over to the right. At the edge of the screen
+  the letters that fit stay, where the whole name used to vanish.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

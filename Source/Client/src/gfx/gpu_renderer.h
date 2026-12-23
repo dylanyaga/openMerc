@@ -112,6 +112,20 @@ class GpuRenderer final : public Renderer {
     void dump_canvas(void);
     void make_canvas(void);
     bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi);
+    /* the shaders' uniform block (sprite.frag's Gamma) */
+    struct ShaderFrame {
+        float gamma, falloff; /* the brightness, and how fast it gets dark with the light levels */
+        float time;           /* seconds */
+        float world[2], zoom[3], ground[2], cloud[2];
+        float slant, lean, force; /* the wind: how rain leans, which way plants are pushed (-1..1), how strong (0..1) */
+        float unused;
+    };
+    static_assert(sizeof(ShaderFrame) == 16 * sizeof(float));
+
+    ShaderFrame shader_frame(void);
+    bool upload_vertices(SDL_GPUCommandBuffer *cmd);
+    void draw_canvas(SDL_GPUCommandBuffer *cmd);
+    void present(SDL_GPUCommandBuffer *cmd);
     void draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, const Pipelines &by,
                       SDL_GPUTexture *what_stands);
 

@@ -391,22 +391,46 @@ TEST_CASE("picture: text, in the font's own colour or in one that is asked for, 
 TEST_CASE("picture: a name stands in the middle over its tile and keeps its size when the world is zoomed")
 {
     World w;
-    auto name = [&](float zoom) {
-        const Picture none = shot([](Renderer &) {});
+    const Picture none = shot([](Renderer &) {});
+    auto name = [&](const char *text, float zoom, int xoff) {
         const Picture p = shot([&](Renderer &r) {
             r.world_zoom(zoom, w.mid.x, w.mid.y);
-            r.gputtext(TILEX / 2 * 32, TILEY / 2 * 32, 1, "AAAA", w.xoff, w.yoff);
+            r.gputtext(TILEX / 2 * 32, TILEY / 2 * 32, 1, text, xoff, w.yoff);
             r.world_zoom(1.0f, 0, 0);
         });
         return difference(none, p);
     };
-    const Box one = name(1.0f), two = name(2.0f);
+    const Box one = name("AAAA", 1.0f, w.xoff), two = name("AAAA", 2.0f, w.xoff);
+    const std::string longest(20, 'A');
+    const Box wide = name(longest.c_str(), 1.0f, w.xoff);
 
-    CHECK(one.x1 - one.x0 + 1 == 24);
-    CHECK(std::abs((one.x0 + one.x1) / 2 - w.mid.x) <= 2);
+    CHECK(one.x0 == w.mid.x - 12);
+    CHECK(one.x1 == w.mid.x + 11);
     CHECK(one.y0 == w.mid.y - 64);
     CHECK(two.x1 - two.x0 + 1 == 24);
     CHECK(two.y0 == w.mid.y - 128);
+    CHECK(wide.x0 == w.mid.x - 60);
+    CHECK(wide.x1 == w.mid.x + 59);
+    /* at the canvas's edge the letters that fit stay */
+    const Box left = name("AAAA", 1.0f, w.xoff - w.mid.x), right = name("AAAA", 1.0f, w.xoff + 1024 - w.mid.x);
+    CHECK(left.x0 == 0);
+    CHECK(left.x1 == 11);
+    CHECK(right.x0 == 1024 - 12);
+    CHECK(right.x1 == 1023);
+}
+
+TEST_CASE("picture: a frame with more than there is room for shows what fitted")
+{
+    const Picture p = shot([](Renderer &r) {
+        for (size_t n = 0; n < QuadBatch::MOST / 6 + 10; n++) {
+            r.fillrect(10, 10, 20, 20, COL_RED);
+        }
+        r.fillrect(100, 100, 20, 20, COL_GREEN);
+    });
+
+    CHECK(p.at(15, 15) == COL_RED);
+    CHECK(p.at(110, 110) == COL_BLACK);
+    CHECK(p.at(400, 300) == COL_BLACK);
 }
 
 TEST_CASE("picture: the stone and the gold lines repeat over their box and end with it")

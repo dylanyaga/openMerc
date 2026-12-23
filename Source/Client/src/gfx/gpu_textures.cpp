@@ -17,10 +17,9 @@
 #include "app/app.h"
 #include "gfx/gpu_textures.h"
 
-void GpuTextures::open(SDL_GPUDevice *device, SDL_Window *window)
+void GpuTextures::open(SDL_GPUDevice *device)
 {
     device_ = device;
-    window_ = window;
     sprites_.assign((size_t)MAXSPRITE, Slot());
 }
 
@@ -36,19 +35,12 @@ void GpuTextures::close(void)
     others_.clear();
 }
 
-bool GpuTextures::is_bgra(void) const
-{
-    const SDL_GPUTextureFormat f = SDL_GetGPUSwapchainTextureFormat(device_, window_);
-
-    return f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM || f == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB;
-}
-
-SDL_GPUTexture *GpuTextures::make(int w, int h, SDL_GPUTextureUsageFlags usage)
+SDL_GPUTexture *GpuTextures::make(int w, int h, SDL_GPUTextureUsageFlags usage, SDL_GPUTextureFormat format)
 {
     SDL_GPUTextureCreateInfo info = {};
 
     info.type = SDL_GPU_TEXTURETYPE_2D;
-    info.format = SDL_GetGPUSwapchainTextureFormat(device_, window_);
+    info.format = format;
     info.usage = usage;
     info.width = (Uint32)w;
     info.height = (Uint32)h;
@@ -57,7 +49,7 @@ SDL_GPUTexture *GpuTextures::make(int w, int h, SDL_GPUTextureUsageFlags usage)
     return SDL_CreateGPUTexture(device_, &info);
 }
 
-/* RGBA pixels into a texture, red and blue swapped where the window's format wants it */
+/* RGBA pixels into a texture */
 void GpuTextures::upload(SDL_GPUTexture *texture, const unsigned char *rgba, int w, int h)
 {
     SDL_GPUTransferBufferCreateInfo ti = {};
@@ -77,16 +69,7 @@ void GpuTextures::upload(SDL_GPUTexture *texture, const unsigned char *rgba, int
     }
     map = (unsigned char *)SDL_MapGPUTransferBuffer(device_, tb, false);
     if (map) {
-        if (is_bgra()) {
-            for (size_t i = 0; i < n; i++) {
-                map[i * 4 + 0] = rgba[i * 4 + 2];
-                map[i * 4 + 1] = rgba[i * 4 + 1];
-                map[i * 4 + 2] = rgba[i * 4 + 0];
-                map[i * 4 + 3] = rgba[i * 4 + 3];
-            }
-        } else {
-            memcpy(map, rgba, n * 4);
-        }
+        memcpy(map, rgba, n * 4);
         SDL_UnmapGPUTransferBuffer(device_, tb);
         cmd = SDL_AcquireGPUCommandBuffer(device_);
         if (!cmd) {

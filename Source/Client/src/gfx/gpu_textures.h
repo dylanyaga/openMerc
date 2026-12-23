@@ -13,8 +13,7 @@
 /*
  * The GPU renderer's textures: pictures read from the game folder's gfx32/
  * when they are first drawn, and ones made in memory (the minimap, the weather's
- * grids). All have the window's own colour format, so that one pipeline draws
- * them and the canvas.
+ * grids).
  */
 #ifndef OPENMERC_GPU_TEXTURES_H
 #define OPENMERC_GPU_TEXTURES_H
@@ -34,7 +33,10 @@ struct Texture {
 
 class GpuTextures {
   public:
-    void open(SDL_GPUDevice *device, SDL_Window *window);
+    /* of every picture, and of the canvas they are drawn into */
+    static constexpr SDL_GPUTextureFormat FORMAT = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+
+    void open(SDL_GPUDevice *device);
     void close(void);
 
     /* sprite nr (gfx32/NNNNN.png), or a picture by its name (gfx32/NAME.png); a missing one is looked for once */
@@ -45,13 +47,10 @@ class GpuTextures {
     /* a picture made in memory: w x h RGBA pixels, new each time */
     const Texture &made(const std::string &name, int w, int h, const unsigned char *rgba);
 
-    SDL_GPUTexture *make(int w, int h, SDL_GPUTextureUsageFlags usage);
-    /* the window's format has blue first */
-    bool is_bgra(void) const;
+    SDL_GPUTexture *make(int w, int h, SDL_GPUTextureUsageFlags usage, SDL_GPUTextureFormat format = FORMAT);
 
   private:
     SDL_GPUDevice *device_ = nullptr;
-    SDL_Window *window_ = nullptr;
     struct Slot {
         Texture texture;
         bool tried = false;

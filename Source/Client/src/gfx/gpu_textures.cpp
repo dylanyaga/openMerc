@@ -40,7 +40,7 @@ SDL_GPUTexture *GpuTextures::make_target(int w, int h, SDL_GPUTextureFormat form
 {
     SDL_GPUTextureCreateInfo info = {};
 
-    info.type = SDL_GPU_TEXTURETYPE_2D;
+    info.type = format == FORMAT ? SDL_GPU_TEXTURETYPE_2D_ARRAY : SDL_GPU_TEXTURETYPE_2D;
     info.format = format;
     info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
     info.width = (Uint32)w;

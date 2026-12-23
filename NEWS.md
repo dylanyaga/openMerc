@@ -13,6 +13,7 @@
 * Weather needs far less of the graphics card: about a third in a storm, a fifth among rising embers. The
   glow of a large ember is round now, it used to be cut off straight on one side.
 * Names can be read in fog, rain and snow, and a tree or a wall in front of somebody no longer covers his.
+* The world is clean when you zoom out: walls and floors used to break up into dots.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

@@ -29,9 +29,10 @@ enum class Blend {
     Normal,   /* over what is there, by its alpha */
     Add,      /* light */
     Subtract, /* shade */
-    Multiply
+    Multiply,
+    Over /* Normal, of a picture whose colours are multiplied by its alpha already */
 };
-inline constexpr int BLENDS = 4;
+inline constexpr int BLENDS = 5;
 
 /* the shader a quad is drawn by, which also says what its effect word means (gfx/fx_bits.h) */
 enum class Program {

@@ -25,6 +25,7 @@
 
 #include <SDL3/SDL.h>
 #include <vector>
+#include "Common/sizes.h"
 #include "gfx/render.h"
 #include "gfx/gpu_textures.h"
 #include "gfx/quad_batch.h"
@@ -118,7 +119,21 @@ class GpuRenderer final : public Renderer {
     void ground_offset(float *x, float *y) const;
     bool room_for(size_t vertices);
     bool upload_vertices(SDL_GPUCommandBuffer *cmd);
+    /* what is drawn into: a picture, and as big where the thing seen at each pixel stands (red, green: the point of its
+       foot there; alpha: there is one), written with the world and read by the weather over it, which then lies behind
+       what hides it */
+    struct Scene {
+        SDL_GPUTexture *colour = nullptr, *stands = nullptr;
+        int w = 0, h = 0;
+        void make(SDL_GPUDevice *device, GpuTextures &textures, int width, int height);
+        void release(SDL_GPUDevice *device);
+    };
+
     void draw_canvas(SDL_GPUCommandBuffer *cmd);
+    void draw_scene(SDL_GPUCommandBuffer *cmd, const Scene &scene, size_t from, size_t to, bool begin,
+                    SDL_FColor empty);
+    void finish_far(void);
+    Foot placed(Foot foot) const;
     void present(SDL_GPUCommandBuffer *cmd);
     void draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, size_t from, size_t to, bool with_stands,
                       SDL_GPUTexture *what_stands);
@@ -128,10 +143,10 @@ class GpuRenderer final : public Renderer {
     SDL_GPUGraphicsPipeline *pipelines[2][PROGRAMS][BLENDS] = {}; /* [1]: those that also write `stands` */
     SDL_GPUSampler *sampler = nullptr, *smooth_sampler = nullptr;
     SDL_GPUTexture *noise = nullptr; /* (gfx/noise.h) */
-    SDL_GPUTexture *canvas = nullptr;
-    /* as big as the canvas: where the thing seen at each pixel stands (red, green: the canvas point of its foot; alpha:
-       there is one), written with the world and read by the weather over it, which then lies behind what hides it */
-    SDL_GPUTexture *stands = nullptr;
+    Scene canvas;
+    /* the world when it is shown smaller than it is, drawn as it is: the window's diamond of tiles and a little round it */
+    static constexpr int FAR_W = 32 * (TILEX - 2 * VIEW_MARGIN) + 64, FAR_H = 16 * (TILEY - 2 * VIEW_MARGIN) + 64;
+    Scene far_;
     /* what is given where a shader could read a texture and there is none: for quads without a picture, and for `stands`
        while the world is drawn */
     const Texture *nothing = nullptr;
@@ -159,7 +174,10 @@ class GpuRenderer final : public Renderer {
     const Texture &grid_picture(int which, const WeatherGrid &grid);
 
     static constexpr size_t NONE = (size_t)-1;
-    size_t over_world = NONE; /* the first batch of the weather that lies over the things of the world */
+    size_t over_world = NONE;              /* the first batch of the weather that lies over the things of the world */
+    size_t far_from = NONE, far_to = NONE; /* the batches of the small world */
+    WorldView far_view;                    /* how it is shown */
+    Foot far_moved = {0, 0};               /* where its own picture has what the canvas has at 0, 0 */
     SpellPictures spells{quads};
 
     /* what the shader is told with every frame */

@@ -47,16 +47,25 @@ static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, 
    blend them and read them */
 static constexpr SDL_GPUTextureFormat STANDS_FORMAT = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 
+void GpuRenderer::Scene::make(SDL_GPUDevice *device, GpuTextures &textures, int width, int height)
+{
+    release(device);
+    w = width;
+    h = height;
+    colour = textures.make_target(w, h);
+    stands = textures.make_target(w, h, STANDS_FORMAT);
+}
+
+void GpuRenderer::Scene::release(SDL_GPUDevice *device)
+{
+    SDL_ReleaseGPUTexture(device, colour);
+    SDL_ReleaseGPUTexture(device, stands);
+    *this = Scene();
+}
+
 void GpuRenderer::make_canvas(void)
 {
-    if (canvas) {
-        SDL_ReleaseGPUTexture(device, canvas);
-    }
-    if (stands) {
-        SDL_ReleaseGPUTexture(device, stands);
-    }
-    canvas = textures.make_target(canvas_w, canvas_h);
-    stands = textures.make_target(canvas_w, canvas_h, STANDS_FORMAT);
+    canvas.make(device, textures, canvas_w, canvas_h);
     quads.canvas_w = (float)canvas_w;
     quads.canvas_h = (float)canvas_h;
 }
@@ -86,6 +95,9 @@ static SDL_GPUColorTargetBlendState blending(Blend how)
     case Blend::Multiply:
         b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
         b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
+        break;
+    case Blend::Over:
+        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
         break;
     }
     return b;
@@ -229,7 +241,7 @@ int GpuRenderer::init(int x, int y)
         return -7;
     }
     make_canvas();
-    if (!canvas || !stands) {
+    if (!canvas.colour || !canvas.stands) {
         snprintf(error, sizeof(error), "the canvas texture: %s", SDL_GetError());
         return -8;
     }
@@ -252,9 +264,9 @@ void GpuRenderer::deinit(void)
     if (device) {
         SDL_WaitForGPUIdle(device);
         textures.close();
-        for (SDL_GPUTexture *t : {canvas, stands, nowhere}) {
-            SDL_ReleaseGPUTexture(device, t);
-        }
+        canvas.release(device);
+        far_.release(device);
+        SDL_ReleaseGPUTexture(device, nowhere);
         SDL_ReleaseGPUTransferBuffer(device, transfer);
         SDL_ReleaseGPUBuffer(device, vertex_buffer);
         SDL_ReleaseGPUSampler(device, sampler);
@@ -273,7 +285,7 @@ void GpuRenderer::deinit(void)
         SDL_DestroyGPUDevice(device);
         device = nullptr;
     }
-    canvas = stands = nowhere = nullptr;
+    nowhere = nullptr;
     nothing = nullptr;
     transfer = nullptr;
     vertex_buffer = nullptr;
@@ -300,16 +312,60 @@ color_t GpuRenderer::get_avgcol(int nr)
     return textures.sprite(nr).average;
 }
 
+/* the world on the canvas, larger or as it is. When it is smaller it is drawn as it is into a picture of its own, which
+   then goes onto the canvas with every four pixels as one: leaving out pixels makes ragged pictures, and making every
+   sprite smaller by itself leaves seams between the floors */
 void GpuRenderer::begin_world(const WorldView &view)
 {
     view_ = view;
-    quads.zoom = view.zoom;
-    quads.zoom_x = (float)view.zoom_x;
-    quads.zoom_y = (float)view.zoom_y;
+    if (view.zoom < 1.0f) {
+        if (!far_.colour) {
+            far_.make(device, textures, FAR_W, FAR_H);
+        }
+        if (far_.colour && far_.stands) {
+            far_view = view;
+            far_from = quads.cut();
+            far_moved = {FAR_W / 2 - view.zoom_x, FAR_H / 2 - view.zoom_y};
+            view_ = {1.0f, 0, 0, view.map_x, view.map_y};
+            quads.canvas_w = (float)FAR_W;
+            quads.canvas_h = (float)FAR_H;
+        }
+    }
+    quads.zoom = view_.zoom;
+    quads.zoom_x = (float)view_.zoom_x;
+    quads.zoom_y = (float)view_.zoom_y;
+}
+
+/* the small world is complete: its picture onto the canvas, where the rest of the world's items go */
+void GpuRenderer::finish_far(void)
+{
+    if (far_from == NONE || far_to != NONE) {
+        return;
+    }
+    const float zoom = far_view.zoom, w = (float)FAR_W * zoom, h = (float)FAR_H * zoom;
+
+    far_to = quads.cut();
+    far_moved = {0, 0};
+    quads.canvas_w = (float)canvas_w;
+    quads.canvas_h = (float)canvas_h;
+    quads.blend = Blend::Over;
+    quads.quad({far_.colour, 0, FAR_W, FAR_H}, (float)far_view.zoom_x - w / 2, (float)far_view.zoom_y - h / 2, w, h, 0,
+               0, 1, 1, 0xFFFFFF, 255);
+    quads.blend = Blend::Normal;
+    quads.zoom = zoom;
+    quads.zoom_x = (float)far_view.zoom_x;
+    quads.zoom_y = (float)far_view.zoom_y;
+}
+
+/* where something stands in the picture it is drawn into */
+Foot GpuRenderer::placed(Foot foot) const
+{
+    return {foot.x + far_moved.x, foot.y + far_moved.y};
 }
 
 void GpuRenderer::end_world(void)
 {
+    finish_far();
     quads.zoom = 1.0f;
 }
 
@@ -398,8 +454,9 @@ static Foot corner_of(const Texture &t, Foot foot)
     return {foot.x - t.w / 32 * 16, foot.y - t.h / 32 * 32};
 }
 
-void GpuRenderer::sprite(const WorldSprite &what, Foot foot)
+void GpuRenderer::sprite(const WorldSprite &what, Foot where)
 {
+    const Foot foot = placed(where);
     const Texture &t = textures.sprite(what.nr);
 
     if (!t.gpu) {
@@ -417,8 +474,9 @@ void GpuRenderer::sprite(const WorldSprite &what, Foot foot)
 }
 
 /* (it lies, it does not stand: it leaves no foot for the weather) */
-void GpuRenderer::floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot)
+void GpuRenderer::floor(int nr, unsigned int effect, const unsigned char corner[4], Foot where)
 {
+    const Foot foot = placed(where);
     const Texture &t = textures.sprite(nr);
 
     if (!t.gpu) {
@@ -434,8 +492,9 @@ void GpuRenderer::floor(int nr, unsigned int effect, const unsigned char corner[
 }
 
 /* the sprite upside down below its own lower edge, a little squashed */
-void GpuRenderer::reflection(const WorldSprite &what, Foot foot, int wet)
+void GpuRenderer::reflection(const WorldSprite &what, Foot where, int wet)
 {
+    const Foot foot = placed(where);
     const Texture &t = textures.sprite(what.nr);
 
     if (!t.gpu) {
@@ -491,6 +550,8 @@ void GpuRenderer::styled_char(int xpos, int ypos, int font, int c, const TextSty
 /* a name over a character: it stays where it belongs when the world is zoomed, but is not scaled */
 void GpuRenderer::name(const char *text, Foot foot)
 {
+    finish_far();
+
     const float zoom = quads.zoom;
     float x = (float)foot.x, y = (float)(foot.y - 64);
 
@@ -573,7 +634,9 @@ void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pas
     for (size_t i = from; i < to; i++) {
         const QuadBatch::Batch &b = quads.batches()[i];
         const SDL_GPUTextureSamplerBinding tb[3] = {
-                {b.texture ? b.texture : nothing->gpu, sampler}, {what_stands, sampler}, {noise, smooth_sampler}};
+                {b.texture ? b.texture : nothing->gpu, b.texture == far_.colour ? smooth_sampler : sampler},
+                {what_stands, sampler},
+                {noise, smooth_sampler}};
         SDL_GPUGraphicsPipeline *const wanted = pipelines[with_stands][(int)b.program][(int)b.blend];
 
         if (wanted != bound) {
@@ -620,31 +683,27 @@ GpuRenderer::ShaderFrame GpuRenderer::shader_frame(void)
     return f;
 }
 
-/* the frame's quads into the canvas. With weather over the world that is two passes: the world, which also leaves in
-   `stands` where each thing stands, then the weather, which reads it, and what comes after */
-void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
+/* the batches from..to into a picture; begin = nothing is there yet, it starts as empty. With weather over the world
+   that is two passes: the world, which also leaves in `stands` where each thing stands, then the weather, which reads
+   it, and what comes after */
+void GpuRenderer::draw_scene(SDL_GPUCommandBuffer *cmd, const Scene &scene, size_t from, size_t to, bool begin,
+                             SDL_FColor empty)
 {
-    const ShaderFrame frame = shader_frame();
-    const float size[2] = {(float)canvas_w, (float)canvas_h};
-    const size_t all = upload_vertices(cmd) ? quads.batches().size() : 0;
-    const size_t split = min(over_world, all);
-    const bool weather_over = split < all;
+    const float size[2] = {(float)scene.w, (float)scene.h};
+    const bool weather_over = over_world >= from && over_world < to;
+    const size_t split = weather_over ? over_world : to;
     SDL_GPUColorTargetInfo targets[2] = {};
 
-    textures.upload(cmd);
-    targets[0].texture = canvas;
-    targets[0].clear_color = {0, 0, 0, 1};
-    targets[1].texture = stands;
+    targets[0].texture = scene.colour;
+    targets[0].clear_color = empty;
+    targets[0].load_op = begin ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD;
+    targets[1].texture = scene.stands;
+    targets[1].load_op = SDL_GPU_LOADOP_CLEAR;
     targets[1].cycle = true;
-    for (SDL_GPUColorTargetInfo &t : targets) {
-        t.load_op = SDL_GPU_LOADOP_CLEAR;
-        t.store_op = SDL_GPU_STOREOP_STORE;
-    }
+    targets[0].store_op = targets[1].store_op = SDL_GPU_STOREOP_STORE;
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
-    SDL_PushGPUVertexUniformData(cmd, 1, &frame, sizeof(frame));
-    SDL_PushGPUFragmentUniformData(cmd, 0, &frame, sizeof(frame));
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr)) {
-        draw_batches(cmd, pass, 0, split, weather_over, nowhere);
+        draw_batches(cmd, pass, from, split, weather_over, nowhere);
         SDL_EndGPURenderPass(pass);
     }
     if (!weather_over) {
@@ -652,9 +711,28 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
     }
     targets[0].load_op = SDL_GPU_LOADOP_LOAD;
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, 1, nullptr)) {
-        draw_batches(cmd, pass, split, all, false, stands);
+        draw_batches(cmd, pass, split, to, false, scene.stands);
         SDL_EndGPURenderPass(pass);
     }
+}
+
+/* the frame's quads into the canvas, the small world first into its own picture */
+void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
+{
+    const ShaderFrame frame = shader_frame();
+    const size_t all = upload_vertices(cmd) ? quads.batches().size() : 0;
+    const SDL_FColor black = {0, 0, 0, 1};
+
+    textures.upload(cmd);
+    SDL_PushGPUVertexUniformData(cmd, 1, &frame, sizeof(frame));
+    SDL_PushGPUFragmentUniformData(cmd, 0, &frame, sizeof(frame));
+    if (far_from == NONE || !all) {
+        draw_scene(cmd, canvas, 0, all, true, black);
+        return;
+    }
+    draw_scene(cmd, canvas, 0, far_from, true, black);
+    draw_scene(cmd, far_, far_from, far_to, true, {0, 0, 0, 0});
+    draw_scene(cmd, canvas, far_to, all, false, black);
 }
 
 /* the canvas on the window, black round it (there is no window's picture while it is minimized) */
@@ -668,7 +746,7 @@ void GpuRenderer::present(SDL_GPUCommandBuffer *cmd)
         return;
     }
     app().platform->present_rect(&x, &y, &w, &h);
-    blit.source.texture = canvas;
+    blit.source.texture = canvas.colour;
     blit.source.w = (Uint32)canvas_w;
     blit.source.h = (Uint32)canvas_h;
     blit.destination.texture = target;
@@ -695,7 +773,7 @@ void GpuRenderer::flip(void)
     }
     cost_ = {quads.batches().size(), quads.vertices().size()};
     quads.clear();
-    over_world = NONE;
+    over_world = far_from = far_to = NONE;
     if (cmd && (frames++ == dump_at || want_dump)) {
         dump_canvas();
     }
@@ -718,7 +796,7 @@ bool GpuRenderer::read_canvas(std::vector<unsigned char> &rgb)
     if (cmd) {
         SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cmd);
 
-        reg.texture = canvas;
+        reg.texture = canvas.colour;
         reg.w = (Uint32)canvas_w;
         reg.h = (Uint32)canvas_h;
         reg.d = 1;
@@ -788,12 +866,14 @@ void GpuRenderer::spell(int kind, int age16, bool front, Foot foot, int body)
 {
     const Texture &t = textures.sprite(body);
 
-    spells.draw(kind, age16, front, foot, t);
+    spells.draw(kind, age16, front, placed(foot), t);
 }
 
 /* the character's sprite squashed to a quarter of its height, upside down, half black */
-void GpuRenderer::shadow(int nr, Foot foot)
+void GpuRenderer::shadow(int nr, Foot where)
 {
+    const Foot foot = placed(where);
+
     if (nr < 2000 || (nr >= 16336 && nr <= 17360)) { /* no characters */
         return;
     }
@@ -905,8 +985,10 @@ const Texture &GpuRenderer::grid_picture(int which, const WeatherGrid &grid)
 
 /* one quad over the whole grid of tiles: the isometric map is a straight stretch of it, so the texture position is the
    position in tiles, and the shader reads the grid smoothly between the tiles' middles (weather.frag) */
-void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot first)
+void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot where)
 {
+    const Foot first = placed(where);
+
     /* by kind; the drops and their rings are two pictures of one layer */
     static constexpr struct {
         int grid;
@@ -932,7 +1014,7 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot first)
         float x, y;
 
         ground_offset(&x, &y);
-        quads.falling(t, falling_cells(kind, view_, x, y, canvas_w, canvas_h));
+        quads.falling(t, falling_cells(kind, view_, x, y, (int)quads.canvas_w, (int)quads.canvas_h));
         return;
     }
 
@@ -955,6 +1037,8 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot first)
    (they overlap at the corners, which does no harm) */
 void GpuRenderer::view_mask(Foot first, int rx, int ry, int rw, int rh)
 {
+    finish_far();
+
     struct P {
         float x, y;
     };

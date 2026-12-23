@@ -293,6 +293,34 @@ TEST_CASE("picture: what stands on a tile has its lower edge at the tile's foot,
     CHECK(p.at(5, 5) == 0);
 }
 
+TEST_CASE("picture: a world shown at half its size has every four pixels as one, none are left out")
+{
+    World w;
+    constexpr int STRIPES = 5000; /* one light column, one dark one */
+
+    write_png("05000", 32, 32, [](int x, int) { return SOLID | (x % 2 ? 0xC0C0C0u : 0x000000u); });
+    const Picture p = shot([&](Renderer &r) {
+        r.fillrect(0, 0, 1024, 768, COL_RED);
+        r.begin_world(w.zoomed(0.5f));
+        w.put(r, STRIPES);
+        r.name("A", w.foot());
+        r.end_world();
+        r.fillrect(0, 0, 10, 10, COL_GREEN);
+    });
+
+    /* 16 x 16 over the foot, all of one grey */
+    for (int dx : {-8, -3, 0, 7}) {
+        for (int dy : {-16, -9, -1}) {
+            CHECK(p.at(w.mid.x + dx, w.mid.y + dy) == 0x606060);
+        }
+    }
+    CHECK(p.at(w.mid.x - 9, w.mid.y - 5) == COL_RED); /* what lies behind the world stays */
+    CHECK(p.at(w.mid.x + 8, w.mid.y - 5) == COL_RED);
+    CHECK(p.at(w.mid.x, w.mid.y) == COL_RED);
+    CHECK(p.at(w.mid.x, w.mid.y - 32 + 4) == 0x804000); /* names are not made smaller */
+    CHECK(p.at(5, 5) == COL_GREEN);
+}
+
 TEST_CASE("picture: it is darker with every light level, and a floor runs from one corner's light to the next")
 {
     World w;

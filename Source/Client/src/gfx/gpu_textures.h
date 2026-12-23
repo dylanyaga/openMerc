@@ -46,7 +46,7 @@ class GpuTextures {
 
     /* a picture of one channel, no layer among others */
     SDL_GPUTexture *grey(int w, int h, const unsigned char *pixels);
-    /* one to draw into and read from */
+    /* one to draw into and to read from as a picture of one layer */
     SDL_GPUTexture *make_target(int w, int h, SDL_GPUTextureFormat format = FORMAT);
 
     /* what was read or made since the last time goes to the GPU, before the frame that shows it is drawn */

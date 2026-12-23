@@ -61,11 +61,34 @@ SDL_GPUTexture *GpuTextures::make_layers(int w, int h, int layers)
     info.height = (Uint32)h;
     info.layer_count_or_depth = (Uint32)layers;
     info.num_levels = 1;
+    return kept(info);
+}
+
+/* made, and released with the others */
+SDL_GPUTexture *GpuTextures::kept(const SDL_GPUTextureCreateInfo &info)
+{
     if (SDL_GPUTexture *t = SDL_CreateGPUTexture(device_, &info)) {
         textures_.push_back(t);
         return t;
     }
     return nullptr;
+}
+
+SDL_GPUTexture *GpuTextures::grey(int w, int h, const unsigned char *pixels)
+{
+    SDL_GPUTextureCreateInfo info = {};
+
+    info.type = SDL_GPU_TEXTURETYPE_2D;
+    info.format = SDL_GPU_TEXTUREFORMAT_R8_UNORM;
+    info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    info.width = (Uint32)w;
+    info.height = (Uint32)h;
+    info.layer_count_or_depth = 1;
+    info.num_levels = 1;
+    SDL_GPUTexture *const t = kept(info);
+
+    send(t, 0, w, h, pixels, 1);
+    return t;
 }
 
 /* a layer for a picture of this size: many where there are many such sprites, a few for the odd large ones */
@@ -81,11 +104,12 @@ void GpuTextures::place(Texture &t)
     t.layer = sheet.used++;
 }
 
-void GpuTextures::send(const Texture &t, const unsigned char *rgba)
+void GpuTextures::send(SDL_GPUTexture *texture, int layer, int w, int h, const unsigned char *pixels, int channels)
 {
-    if (t.gpu) {
-        waiting_.push_back({t.gpu, t.layer, t.w, t.h, bytes_.size()});
-        bytes_.insert(bytes_.end(), rgba, rgba + (size_t)t.w * (size_t)t.h * 4);
+    if (texture) {
+        bytes_.resize((bytes_.size() + 3) / 4 * 4); /* (a picture begins at a whole pixel) */
+        waiting_.push_back({texture, layer, w, h, bytes_.size()});
+        bytes_.insert(bytes_.end(), pixels, pixels + (size_t)w * (size_t)h * (size_t)channels);
     }
 }
 
@@ -166,7 +190,7 @@ void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
     t.average = n ? rgb((int)(r / n), (int)(g / n), (int)(b / n)) : 0;
     SDL_DestroySurface(s);
     place(t);
-    send(t, pixels.data());
+    send(t.gpu, t.layer, t.w, t.h, pixels.data(), 4);
 }
 
 const Texture &GpuTextures::sprite(int nr)
@@ -219,6 +243,6 @@ const Texture &GpuTextures::made(const std::string &name, int w, int h, const un
         t = {make_layers(w, h, 1), 0, w, h, 0}; /* (one of its own: it comes and goes) */
     }
     slot.tried = true;
-    send(t, rgba);
+    send(t.gpu, t.layer, t.w, t.h, rgba, 4);
     return t;
 }

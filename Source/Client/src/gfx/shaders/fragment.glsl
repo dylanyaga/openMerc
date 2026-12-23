@@ -22,3 +22,5 @@ vec4 picture(vec2 uv) // (it repeats past its edges)
 {
     return texture(tex, vec3(uv, float(v_layer)));
 }
+
+#include "noise.glsl"

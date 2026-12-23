@@ -25,6 +25,7 @@
 #include "gfx/gpu_renderer.h"
 #include "game/layout.h" /* ui_iso_tile */
 #include "gfx/fx_bits.h"
+#include "gfx/noise.h"
 #include "gfx/shaders/sprite_shaders.h"
 
 static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, const unsigned char *code, size_t size,
@@ -161,7 +162,7 @@ int GpuRenderer::init(int x, int y)
     SDL_GPUShader *const vs =
             make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
     auto fragment = [&](const unsigned char *code, size_t size) {
-        return make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, code, size, 2, 1);
+        return make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, code, size, 3, 1);
     };
     SDL_GPUShader *const programs[PROGRAMS] = {
             /* in the order of enum class Program */
@@ -216,11 +217,14 @@ int GpuRenderer::init(int x, int y)
     si.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
     si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
     sampler = SDL_CreateGPUSampler(device, &si);
+    si.min_filter = si.mag_filter = SDL_GPU_FILTER_LINEAR; /* (the noise) */
+    smooth_sampler = SDL_CreateGPUSampler(device, &si);
+    noise = textures.grey(NOISE_UNITS * NOISE_STEPS, NOISE_UNITS * NOISE_STEPS, noise_picture().data());
 
     const unsigned char empty_pixel[4] = {};
     nothing = &textures.made("nothing", 1, 1, empty_pixel);
     nowhere = textures.make_target(1, 1, STANDS_FORMAT);
-    if (!sampler || !nothing->gpu || !nowhere || !room_for(1 << 16)) {
+    if (!sampler || !smooth_sampler || !noise || !nothing->gpu || !nowhere || !room_for(1 << 16)) {
         snprintf(error, sizeof(error), "GPU resources: %s", SDL_GetError());
         return -7;
     }
@@ -254,6 +258,7 @@ void GpuRenderer::deinit(void)
         SDL_ReleaseGPUTransferBuffer(device, transfer);
         SDL_ReleaseGPUBuffer(device, vertex_buffer);
         SDL_ReleaseGPUSampler(device, sampler);
+        SDL_ReleaseGPUSampler(device, smooth_sampler);
         for (auto &programs : pipelines) {
             for (auto &blends : programs) {
                 for (SDL_GPUGraphicsPipeline *&p : blends) {
@@ -272,7 +277,8 @@ void GpuRenderer::deinit(void)
     nothing = nullptr;
     transfer = nullptr;
     vertex_buffer = nullptr;
-    sampler = nullptr;
+    sampler = smooth_sampler = nullptr;
+    noise = nullptr;
     room = 0;
     window = nullptr;
     app().platform->video_deinit();
@@ -566,15 +572,15 @@ void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pas
     SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
     for (size_t i = from; i < to; i++) {
         const QuadBatch::Batch &b = quads.batches()[i];
-        const SDL_GPUTextureSamplerBinding tb[2] = {{b.texture ? b.texture : nothing->gpu, sampler},
-                                                    {what_stands, sampler}};
+        const SDL_GPUTextureSamplerBinding tb[3] = {
+                {b.texture ? b.texture : nothing->gpu, sampler}, {what_stands, sampler}, {noise, smooth_sampler}};
         SDL_GPUGraphicsPipeline *const wanted = pipelines[with_stands][(int)b.program][(int)b.blend];
 
         if (wanted != bound) {
             SDL_BindGPUGraphicsPipeline(pass, wanted);
             bound = wanted;
         }
-        SDL_BindGPUFragmentSamplers(pass, 0, tb, 2);
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, 3);
         if (b.program == Program::Falling) {
             SDL_BindGPUVertexSamplers(pass, 0, tb, 1);
             SDL_PushGPUVertexUniformData(cmd, 2, &b.cells, sizeof(b.cells));

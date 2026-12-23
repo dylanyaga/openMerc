@@ -26,8 +26,8 @@ vec4 fog()
     vec2 wt = tile + g.world;
     // the place the density is read from is pushed about by a slow noise, so a zone's edge wanders like a bank of mist
     // and is not a straight line along the tiles
-    vec2 warp = vec2(value_noise(wt / 3.0 + g.time * vec2(0.03, -0.02)),
-                     value_noise(wt / 3.0 + 31.0 - g.time * vec2(0.02, 0.025))) - 0.5;
+    vec2 warp = vec2(smooth_noise(wt / 3.0 + g.time * vec2(0.03, -0.02)),
+                     smooth_noise(wt / 3.0 + 31.0 - g.time * vec2(0.02, 0.025))) - 0.5;
     vec4 here = grid_between(at + warp * 2.5, true);
     if (here.g <= 0.0) {
         return vec4(0.0);
@@ -35,8 +35,8 @@ vec4 fog()
     // the light blurred over about three tiles (GpuRenderer::grid_picture): the server's light changes in whole steps
     // from tile to tile and would show as straight-edged terraces
     float bright = brightness(here.b * 15.0);
-    float n = 0.65 * value_noise(wt / 4.0 + g.time * vec2(0.035, 0.02)) +
-              0.35 * value_noise(wt / 1.6 - g.time * vec2(0.02, 0.05) + 17.0);
+    float n = 0.65 * smooth_noise(wt / 4.0 + g.time * vec2(0.035, 0.02)) +
+              0.35 * smooth_noise(wt / 1.6 - g.time * vec2(0.02, 0.05) + 17.0);
     float a = clamp(here.g * (0.5 + 1.0 * n), 0.0, 0.92) * bright * open; // none over ground in the dark
     return vec4(vec3(0.784, 0.816, 0.831) * bright, a + grain());
 }
@@ -51,7 +51,7 @@ vec4 clouds()
         return vec4(0.0);
     }
     vec2 wt = tile + g.world;
-    float n = 0.6 * value_noise(wt / 9.0 + g.cloud / 3.0) + 0.4 * value_noise(wt / 4.5 + g.cloud / 2.0 + 9.0);
+    float n = 0.6 * smooth_noise(wt / 9.0 + g.cloud / 3.0) + 0.4 * smooth_noise(wt / 4.5 + g.cloud / 2.0 + 9.0);
     float edge = 0.75 - 0.5 * cover;
     float a = smoothstep(edge, edge + 0.18, n) * 0.42;
     a += (1.0 - a) * 0.3 * cover * cover * cover * cover; // a heavy overcast dims everything
@@ -85,7 +85,7 @@ vec4 snow_ground()
     }
     vec2 pixel = pixel_of_tile(tile + g.world);
     vec2 t = tile + g.world;
-    float n = 0.5 * value_noise(t * 0.9) + 0.3 * value_noise(t * 2.3 + 5.0) + 0.2 * value_noise(t * 6.0 + 11.0);
+    float n = 0.5 * smooth_noise(t * 0.9) + 0.3 * smooth_noise(t * 2.3 + 5.0) + 0.2 * smooth_noise(t * 6.0 + 11.0);
     float cover = here.g;
     float edge = mix(0.85, 0.0, sqrt(cover)); // noise above this is snow: the first flecks at once, all of it at full cover
     float m = smoothstep(edge, edge + 0.1, n) * smoothstep(0.0, 0.03, cover);

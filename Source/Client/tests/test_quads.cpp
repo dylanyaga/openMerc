@@ -24,6 +24,7 @@
 
 #include "game/iso.h"
 #include "gfx/fx_bits.h"
+#include "gfx/noise.h"
 #include "gfx/quad_batch.h"
 #include "gfx/spell_pictures.h"
 
@@ -360,6 +361,31 @@ TEST_CASE("falling: every cell whose drop can be seen is asked, and hardly any o
     CHECK(q.batches()[0].program == Program::Falling);
     CHECK(q.batches()[0].count == q.batches()[0].cells.vertices());
     CHECK(q.batches()[1].first == 0);
+}
+
+TEST_CASE("noise: it runs smoothly, over its edges too, about as much light as dark")
+{
+    constexpr int N = NOISE_UNITS * NOISE_STEPS;
+    const std::vector<unsigned char> p = noise_picture();
+    double sum = 0;
+    int steepest = 0, least = 255, most = 0;
+
+    REQUIRE(p.size() == (size_t)N * N);
+    for (int y = 0; y < N; y++) {
+        for (int x = 0; x < N; x++) {
+            const int here = p[(size_t)y * N + (size_t)x], right = p[(size_t)y * N + (size_t)((x + 1) % N)],
+                      below = p[(size_t)((y + 1) % N) * N + (size_t)x];
+
+            sum += here;
+            steepest = std::max({steepest, std::abs(here - right), std::abs(here - below)});
+            least = std::min(least, here);
+            most = std::max(most, here);
+        }
+    }
+    CHECK(sum / (N * N) == doctest::Approx(127.5).epsilon(0.03));
+    CHECK(steepest <= 32); /* (a whole unit is 16 pixels) */
+    CHECK(least < 20);
+    CHECK(most > 235);
 }
 
 TEST_CASE("spell pictures: every kind draws something, near its character, and is over after two seconds")

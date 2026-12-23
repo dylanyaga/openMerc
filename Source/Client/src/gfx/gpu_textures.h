@@ -44,6 +44,8 @@ class GpuTextures {
     /* a picture made in memory: w x h RGBA pixels, new each time */
     const Texture &made(const std::string &name, int w, int h, const unsigned char *rgba);
 
+    /* a picture of one channel, no layer among others */
+    SDL_GPUTexture *grey(int w, int h, const unsigned char *pixels);
     /* one to draw into and read from */
     SDL_GPUTexture *make_target(int w, int h, SDL_GPUTextureFormat format = FORMAT);
 
@@ -78,8 +80,9 @@ class GpuTextures {
 
     void load(Slot &slot, const std::string &file, bool grey);
     SDL_GPUTexture *make_layers(int w, int h, int layers);
+    SDL_GPUTexture *kept(const SDL_GPUTextureCreateInfo &info);
     void place(Texture &t);
-    void send(const Texture &t, const unsigned char *rgba);
+    void send(SDL_GPUTexture *texture, int layer, int w, int h, const unsigned char *pixels, int channels);
 };
 
 #endif

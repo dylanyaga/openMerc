@@ -77,6 +77,10 @@
 #define GLINT_REACH  6
 #define GLINT_LAYERS 2
 
+/* the noise of the weathers' sheets (gfx/noise.h): it repeats after so many units, each so many pixels */
+#define NOISE_UNITS 64
+#define NOISE_STEPS 16
+
 /* ---- the spells' pictures (spells.frag): bits 0..1 the shape, the fire's progress (0..63) above ---- */
 
 #define SPELL_PLAIN          0u /* the quad in its colour */

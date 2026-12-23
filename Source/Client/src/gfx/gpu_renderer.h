@@ -126,7 +126,8 @@ class GpuRenderer final : public Renderer {
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;
     SDL_GPUGraphicsPipeline *pipelines[2][PROGRAMS][BLENDS] = {}; /* [1]: those that also write `stands` */
-    SDL_GPUSampler *sampler = nullptr;
+    SDL_GPUSampler *sampler = nullptr, *smooth_sampler = nullptr;
+    SDL_GPUTexture *noise = nullptr; /* (gfx/noise.h) */
     SDL_GPUTexture *canvas = nullptr;
     /* as big as the canvas: where the thing seen at each pixel stands (red, green: the canvas point of its foot; alpha:
        there is one), written with the world and read by the weather over it, which then lies behind what hides it */

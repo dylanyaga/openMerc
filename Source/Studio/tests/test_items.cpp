@@ -14,6 +14,8 @@
 /* Placed items and item templates. */
 #include "village.h"
 
+#include "world/template_filter.h"
+
 TEST_CASE("items: move to a free tile, undo and redo")
 {
     MapData map;
@@ -488,4 +490,36 @@ TEST_CASE("a fixture template becomes the tile's object and blocking flags, not 
     REQUIRE(ed.place_template(usable, x, y, item, err));
     CHECK(item >= 0);
     CHECK_FALSE(ed.place_template(fixture, x, y, item, err)); /* an item stands here */
+}
+
+TEST_CASE("a ready-made object is painted with the flags it blocks with, until another picture is the brush")
+{
+    MapData map;
+
+    village(map);
+    Editor ed(map);
+    const std::vector<int> trees = object_templates(map, "oak");
+
+    REQUIRE(trees.size() == 1);
+    const ItemTemplate &oak = map.item_templates[(size_t)trees[0]];
+    const int sprite = (int)table_first(oak.table, "sprite");
+
+    CHECK(object_templates(map, std::to_string(oak.number)) == trees);
+    CHECK(object_templates(map, "sign").empty()); /* it can be looked at: an item */
+    CHECK(object_flags(oak) == (MF_MOVEBLOCK | MF_SIGHTBLOCK));
+    ed.brush.layer = Layer::Fsprite;
+    ed.brush.use_object(oak.number, sprite, object_flags(oak));
+    const uint32_t before = map.at(700, 700).flags;
+
+    ed.paint_rect(700, 700, 702, 700);
+    CHECK(map.at(702, 700).fsprite == sprite);
+    CHECK(map.at(702, 700).flags == (before | MF_MOVEBLOCK | MF_SIGHTBLOCK));
+    ed.brush.use_sprite(sprite); /* the picture alone */
+    ed.paint_rect(700, 702, 702, 702);
+    CHECK(map.at(702, 702).fsprite == sprite);
+    CHECK(map.at(702, 702).flags == before);
+    CHECK(ed.history.undo());
+    CHECK(ed.history.undo());
+    CHECK(map.at(702, 700).fsprite == 0);
+    CHECK(map.at(702, 700).flags == before);
 }

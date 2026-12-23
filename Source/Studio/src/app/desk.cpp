@@ -243,7 +243,7 @@ void Desk::paint_with(WorldLayer layer, int sprite)
         enter(Workspace::Terrain);
     }
     set_world_layer(layer);
-    editor.brush.sprite = sprite;
+    editor.brush.use_sprite(sprite);
     editor.brush.tool = Tool::Pencil;
     panels.scroll_to = sprite;
 }

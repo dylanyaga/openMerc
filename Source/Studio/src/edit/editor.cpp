@@ -70,7 +70,8 @@ void Editor::paint_tile(int x, int y)
     Tile t = map.at(x, y);
     const int chosen = brush.sprite;
 
-    if ((brush.layer == Layer::Floor || brush.layer == Layer::Fsprite) && !sprite_fits(brush.layer, chosen)) {
+    if ((brush.layer == Layer::Floor || brush.layer == Layer::Fsprite) && !brush.paints_object() &&
+        !sprite_fits(brush.layer, chosen)) {
         return; /* a wall is no floor and a floor is no wall */
     }
 
@@ -89,6 +90,7 @@ void Editor::paint_tile(int x, int y)
         break;
     case Layer::Fsprite:
         put_foreground(t, chosen);
+        t.flags |= brush.paints_object() ? brush.object_flags : 0;
         break;
     case Layer::Decor:
         put_decor(t, chosen, brush.right, brush.down);
@@ -252,7 +254,7 @@ void Editor::pick(int x, int y)
         brush.sprite = t.sprite;
         break;
     case Layer::Fsprite:
-        brush.sprite = t.fsprite;
+        brush.use_sprite(t.fsprite);
         break;
     case Layer::Decor:
         brush.sprite = t.decor;
@@ -774,11 +776,10 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err,
         return false;
     }
     Tile tile = map.at(x, y);
-    const int64_t flags = table_int(t.table, "flags");
 
     learn_table(Layer::Fsprite, (int)table_first(t.table, "sprite"));
     put_foreground(tile, (int)table_first(t.table, "sprite"));
-    tile.flags |= (uint32_t)((flags & IF_MOVEBLOCK ? MF_MOVEBLOCK : 0) | (flags & IF_SIGHTBLOCK ? MF_SIGHTBLOCK : 0));
+    tile.flags |= object_flags(t);
     history.begin();
     history.change_tile(x, y, tile);
     history.commit();

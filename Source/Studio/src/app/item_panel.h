@@ -57,7 +57,6 @@ struct ItemUi {
     MapPick pick;        /* ends when another item is selected */
     bool picker_open = false;
     char filter[64] = {};
-    ItemGroup group = ItemGroup::All;
     int driver = -1;                       /* only templates of this item driver, -1 = any */
     ItemFamily family = ItemFamily::Plain; /* the lists show only items and templates of this family */
     TomlTable form;                        /* the fields being edited */

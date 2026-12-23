@@ -61,9 +61,30 @@ struct Brush {
     /* the floor, the fsprite and the decoration layer each remember their own sprite choice, so changing the layer never
        paints another layer's sprite number */
     int memory[3] = {};
+    /* a ready-made object (an item template): while its picture is the brush's, its flags are painted with it */
+    int object = 0, object_sprite = 0; /* its number, 0 = none */
+    uint32_t object_flags = 0;
     Layer remembered = Layer::Floor; /* which of the three `sprite` belongs to now */
     static constexpr int MAX_SIZE = 5;
     void use_layer(Layer to);
+    /* a sprite alone */
+    void use_sprite(int nr)
+    {
+        sprite = nr;
+        object = object_sprite = 0;
+        object_flags = 0;
+    }
+    /* a ready-made object: its number, picture and flags */
+    void use_object(int number, int nr, uint32_t flags)
+    {
+        sprite = object_sprite = nr;
+        object = number;
+        object_flags = flags;
+    }
+    bool paints_object() const
+    {
+        return object && layer == Layer::Fsprite && sprite == object_sprite;
+    }
 };
 
 /* Which layers a selection takes: the tiles, the placed items, the NPCs; with `flags` set, only the tiles that carry one of

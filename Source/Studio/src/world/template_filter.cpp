@@ -17,7 +17,9 @@
 #include <cstring>
 #include "Common/flags.h"
 #include "Common/labels.h"
+#include "world/list_order.h"
 #include "world/record_file.h"
+#include "world/text_search.h"
 
 namespace {
 
@@ -67,19 +69,33 @@ bool is_fixture(const ItemTemplate &t)
     return (table_int(t.table, "flags") & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) == 0;
 }
 
-const char *item_group_name(ItemGroup g)
+bool is_object(const ItemTemplate &t)
 {
-    static const char *const names[ITEM_GROUPS] = {"all", "fixtures (walls, trees...)", "objects"};
-
-    return names[(int)g];
+    return is_fixture(t) && table_first(t.table, "sprite") > 0;
 }
 
-bool in_item_group(const ItemTemplate &t, ItemGroup g, int driver)
+uint32_t object_flags(const ItemTemplate &t)
 {
-    if (driver >= 0 && table_int(t.table, "driver") != driver) {
-        return false;
+    const int64_t flags = table_int(t.table, "flags");
+
+    return (uint32_t)((flags & IF_MOVEBLOCK ? MF_MOVEBLOCK : 0) | (flags & IF_SIGHTBLOCK ? MF_SIGHTBLOCK : 0));
+}
+
+std::vector<int> object_templates(const MapData &map, const std::string &want)
+{
+    const std::string lower = lower_text(want);
+    std::vector<int> out;
+
+    for (size_t i = 0; i < map.item_templates.size(); i++) {
+        const ItemTemplate &t = map.item_templates[i];
+
+        if (!t.deleted && is_object(t) &&
+            (want.empty() || has_text(t.name, lower) || std::to_string(t.number) == want)) {
+            out.push_back((int)i);
+        }
     }
-    return g == ItemGroup::All || is_fixture(t) == (g == ItemGroup::Fixtures);
+    sort_rows_by_name(map.item_templates, out);
+    return out;
 }
 
 std::vector<int> drivers_in_use(const std::vector<ItemTemplate> &templates)

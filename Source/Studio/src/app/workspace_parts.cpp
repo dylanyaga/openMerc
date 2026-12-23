@@ -69,12 +69,18 @@ void terrain_left(Desk &d)
                                             "pixels; Delete takes it away."
                                           : "Select tiles, then fill them with the brush or clear them (Delete).");
     } else {
+        if (d.world_layer == WorldLayer::Fsprite) {
+            ready_objects(d.editor, d.map, d.store, d.panels, d.picks.items);
+        }
         terrain_panel(d.editor, d.store, d.panels);
     }
 }
 
 void terrain_right(Desk &d)
 {
+    if (edited_template(d)) {
+        return;
+    }
     selected_things(d);
     if (d.world_layer == WorldLayer::Decor) {
         decor_form(d.editor, d.map, d.store, d.picks.selection.sel.tiles);

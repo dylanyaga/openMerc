@@ -961,7 +961,11 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
 
     ImGui::Text("Kind %d", t.number);
     ImGui::TextDisabled("%s", t.file.empty() ? "(not saved yet)" : t.file.c_str());
-    if (placed.empty()) {
+    if (is_object(t)) {
+        ImGui::TextWrapped(
+                "Painted into the foreground in Terrain. A change shows on what is painted from now on; what "
+                "stands on the map stays as it is.");
+    } else if (placed.empty()) {
         ImGui::TextWrapped("None is placed on the map.");
     } else {
         ImGui::TextColored(NOTE, "%zu placed", placed.size());
@@ -1038,15 +1042,6 @@ void template_list(const MapData &map, ItemUi &ui)
     std::vector<int> shown;
 
     ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##group", item_group_name(ui.group))) {
-        for (int g = 0; g < ITEM_GROUPS; g++) {
-            if (ImGui::Selectable(item_group_name((ItemGroup)g), ui.group == (ItemGroup)g)) {
-                ui.group = (ItemGroup)g;
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##driver", ui.driver < 0 ? "any driver" : driver_title(ui.driver).c_str())) {
         if (ImGui::Selectable("any driver", ui.driver < 0)) {
             ui.driver = -1;
@@ -1066,7 +1061,8 @@ void template_list(const MapData &map, ItemUi &ui)
     for (size_t i = 0; i < map.item_templates.size(); i++) {
         const ItemTemplate &t = map.item_templates[i];
 
-        if (t.deleted || family_of(t.table) != ui.family || !in_item_group(t, ui.group, ui.driver)) {
+        if (t.deleted || family_of(t.table) != ui.family || is_object(t) ||
+            (ui.driver >= 0 && table_int(t.table, "driver") != ui.driver)) {
             continue;
         }
         if (want.empty() || has_text(t.name, want) || std::to_string(t.number) == want) {

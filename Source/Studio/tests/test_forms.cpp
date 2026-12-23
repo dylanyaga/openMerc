@@ -80,15 +80,8 @@ TEST_CASE("the template lists are cut into groups")
     std::string err;
 
     village(map);
-    size_t fixtures = 0, objects = 0, monsters = 0, named = 0, plain = 0;
+    size_t monsters = 0, named = 0, plain = 0;
 
-    for (const ItemTemplate &t : map.item_templates) {
-        fixtures += in_item_group(t, ItemGroup::Fixtures, -1);
-        objects += in_item_group(t, ItemGroup::Objects, -1);
-    }
-    CHECK(fixtures > 0);
-    CHECK(objects > 0);
-    CHECK(fixtures + objects == map.item_templates.size());
     for (const Npc &n : map.npcs) {
         monsters += in_char_group(n, CharGroup::Monsters);
         named += in_char_group(n, CharGroup::Named);
@@ -102,11 +95,6 @@ TEST_CASE("the template lists are cut into groups")
     CHECK(named < plain);
     const std::vector<int> drivers = drivers_in_use(map.item_templates);
     CHECK(std::find(drivers.begin(), drivers.end(), 33) != drivers.end());
-    size_t pentagrams = 0;
-    for (const ItemTemplate &t : map.item_templates) {
-        pentagrams += in_item_group(t, ItemGroup::All, 33);
-    }
-    CHECK(pentagrams >= 1);
 }
 
 TEST_CASE("workspaces: each has tools, its own brush layer and overlays; switching keeps a tool it has")

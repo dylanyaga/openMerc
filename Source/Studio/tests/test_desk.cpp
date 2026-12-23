@@ -483,3 +483,27 @@ TEST_CASE("a reload starts over everything that pointed into the map")
     s.ready();
     CHECK(s.screen->has("Undo"));
 }
+
+TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map; the item list has it no more")
+{
+    Sitting s;
+
+    s.desk->set_world_layer(WorldLayer::Fsprite);
+    s.desk->editor.brush.tool = Tool::Pencil;
+    s.screen->frame();
+    s.screen->click("Ready-made objects");
+    s.screen->type("##objectfilter", "oak");
+    s.screen->click("##object");
+    CHECK(s.screen->shows("Old Oak (70): blocks the way and the sight"));
+    s.look_at(600, 700);
+    s.click(600, 700);
+    CHECK(s.map().at(600, 700).fsprite == 1238);
+    CHECK((s.map().at(600, 700).flags & 3) == 3);
+    s.screen->click("Edit the object");
+    CHECK(s.screen->shows("Kind 70"));
+    s.screen->click("Close");
+    s.desk->enter(Workspace::Items);
+    s.screen->frame();
+    CHECK(s.screen->shows("Golden Candle"));
+    CHECK_FALSE(s.screen->shows("Old Oak"));
+}

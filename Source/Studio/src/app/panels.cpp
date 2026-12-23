@@ -32,6 +32,7 @@
 #include "Common/zone_data.h"
 #include "view/map_view.h"
 #include "world/area_names.h"
+#include "world/loot.h"
 #include "world/map_flags.h"
 
 namespace {
@@ -135,7 +136,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                 const bool chosen = b.layer == layer && nr == b.sprite;
 
                 if (sprite_cell(s, chosen)) {
-                    b.sprite = nr;
+                    b.use_sprite(nr);
                     b.layer = layer;
                 }
                 if (layer == Layer::Floor) { /* the first sprite of a family of look-alikes */
@@ -154,7 +155,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                 if (ImGui::BeginPopupContextItem("##cellmenu")) {
                     ImGui::TextDisabled("Sprite %d", nr);
                     if (ImGui::MenuItem("Use as the brush")) {
-                        b.sprite = nr;
+                        b.use_sprite(nr);
                         b.layer = layer;
                     }
                     if (ImGui::MenuItem("Copy the number")) {
@@ -316,6 +317,63 @@ static void size_buttons(int &size)
     }
 }
 
+void ready_objects(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state, ItemUi &items)
+{
+    constexpr float ROW = 36;
+    Brush &b = ed.brush;
+    const ItemTemplate *chosen = b.paints_object() ? item_template_of(map, b.object) : nullptr;
+
+    if (ImGui::CollapsingHeader("Ready-made objects")) {
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputTextWithHint("##objectfilter", "filter by name or number", state.object_filter,
+                                 sizeof(state.object_filter));
+        const std::vector<int> shown = object_templates(map, state.object_filter);
+
+        ImGui::BeginChild("##objects", ImVec2(0, 220), ImGuiChildFlags_Borders);
+        for (const int i : shown) {
+            const ItemTemplate &t = map.item_templates[(size_t)i];
+            const int sprite = (int)table_first(t.table, "sprite");
+
+            ImGui::PushID(t.number);
+            if (ImGui::Selectable("##object", chosen == &t, 0, ImVec2(0, ROW))) {
+                b.use_layer(Layer::Fsprite);
+                b.use_object(t.number, sprite, object_flags(t));
+                b.tool = b.tool == Tool::Rect || b.tool == Tool::Fill ? b.tool : Tool::Pencil;
+            }
+            const Sprite *s = store.get(sprite);
+            const ImVec2 at = ImGui::GetItemRectMin();
+            ImDrawList *d = ImGui::GetWindowDrawList();
+
+            if (ImGui::IsItemHovered()) {
+                sprite_cell_tooltip(sprite, s);
+            }
+            if (s) {
+                const float k = std::min({ROW / (float)s->w, ROW / (float)s->h, 2.f});
+
+                d->AddImage(texture_id(s), at, ImVec2(at.x + (float)s->w * k, at.y + (float)s->h * k));
+            }
+            d->AddText(ImVec2(at.x + ROW + 8, at.y + (ROW - ImGui::GetTextLineHeight()) / 2),
+                       ImGui::GetColorU32(ImGuiCol_Text), (t.name + " (" + std::to_string(t.number) + ")").c_str());
+            ImGui::PopID();
+        }
+        ImGui::EndChild();
+    }
+    if (!chosen) {
+        return;
+    }
+    const uint32_t flags = b.object_flags;
+
+    ImGui::TextWrapped("%s (%d): %s", chosen->name.c_str(), chosen->number,
+                       flags == (MF_MOVEBLOCK | MF_SIGHTBLOCK) ? "blocks the way and the sight"
+                       : flags == MF_MOVEBLOCK                 ? "blocks the way"
+                       : flags == MF_SIGHTBLOCK                ? "blocks the sight"
+                                                               : "blocks nothing");
+    if (ImGui::SmallButton("Edit the object")) {
+        items.edit_template = (int)(chosen - map.item_templates.data());
+        items.edit_selected_seen = items.selected;
+    }
+}
+
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
 {
     Brush &b = ed.brush;
@@ -345,7 +403,7 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     if (ImGui::SmallButton(floor     ? "No background (erase)"
                            : fsprite ? "No foreground (erase)"
                                      : "No decoration (erase)")) {
-        b.sprite = 0;
+        b.use_sprite(0);
     }
     if (floor) {
         const GroundFamily *family = ground_family_of(b.sprite);

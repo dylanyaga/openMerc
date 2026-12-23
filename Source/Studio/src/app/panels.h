@@ -37,6 +37,7 @@ struct PanelState {
     int tab_shown = -1;              /* the Terrain Builder's tab as its bar last showed it */
     int scroll_to = -1;              /* a sprite the grid scrolls to (after the eyedropper) */
     const ArtLibrary *art = nullptr; /* added ground tiles and walls lead their tab's grid */
+    char object_filter[64] = {};     /* of the ready-made objects */
     Selection *selection = nullptr;  /* where the picker's "select every tile that uses it" puts its answer */
 };
 
@@ -93,6 +94,9 @@ inline unsigned tile_part(Layer l)
 }
 /* the tabs that choose it; `tab_shown` is the one the bar last showed. True when the choice changed */
 bool world_layers(WorldLayer &layer, int &tab_shown);
+
+/* the walls, trees and tables that come with the flags they block with: a click makes one the brush */
+void ready_objects(Editor &ed, const MapData &map, SpriteStore &store, PanelState &state, ItemUi &items);
 
 /* the left panel of each workspace below its tools */
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state);

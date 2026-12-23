@@ -1,7 +1,12 @@
 # item 10491 at 860,455
-temp                = 1210
+temp                = 1199
 x                   = 860
 y                   = 455
+name                = "Locked Door  (tower lvl12)"
+reference           = "plain wooden door"
+description         = "It's just a plain wooden door."
 own_data            = [
+  [0, 1211],
   [1, 0],
+  [3, 1],
 ]

@@ -2,3 +2,8 @@
 temp                = 1023
 x                   = 114
 y                   = 675
+name                = "Earth Wall, portal 1"
+own_data            = [
+  [0, 103],
+  [1, 643],
+]

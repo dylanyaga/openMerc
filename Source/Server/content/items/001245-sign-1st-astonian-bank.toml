@@ -1,4 +1,6 @@
 # item 1245 at 528,436
-temp                = 161
+temp                = 25
 x                   = 528
 y                   = 436
+name                = "Sign (1st Astonian Bank)"
+description         = "First Astonian Bank"

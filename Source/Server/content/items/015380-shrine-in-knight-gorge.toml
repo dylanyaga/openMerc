@@ -1,4 +1,8 @@
 # item 15380 at 70,374
-temp                = 670
+temp                = 557
 x                   = 70
 y                   = 374
+name                = "Shrine in Knight Gorge"
+own_data            = [
+  [0, 512],
+]

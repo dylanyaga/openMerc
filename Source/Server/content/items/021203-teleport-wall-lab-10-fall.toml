@@ -1,4 +1,10 @@
 # item 21203 at 67,802
-temp                = 1282
+temp                = 1278
 x                   = 67
 y                   = 802
+name                = "Teleport Wall (Lab 10 Fall)"
+reference           = "Teleport Wall (Lab 10 Fall)"
+own_data            = [
+  [0, 37],
+  [1, 77],
+]

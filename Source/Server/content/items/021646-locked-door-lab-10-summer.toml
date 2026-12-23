@@ -2,3 +2,7 @@
 temp                = 1305
 x                   = 109
 y                   = 833
+name                = "Locked Door (Lab 10 Summer)"
+own_data            = [
+  [0, 1304],
+]

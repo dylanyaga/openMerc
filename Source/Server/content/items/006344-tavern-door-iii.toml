@@ -1,4 +1,12 @@
 # item 6344 at 49,133
-temp                = 1123
+temp                = 276
 x                   = 49
 y                   = 133
+name                = "Tavern Door III"
+reference           = "Tavern Door III"
+description         = "A beautiful door with a elegant 3 on it."
+own_data            = [
+  [0, 1126],
+  [1, 1],
+  [2, 80],
+]

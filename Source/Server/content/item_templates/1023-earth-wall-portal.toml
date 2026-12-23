@@ -1,0 +1,8 @@
+# item template 1023
+used                = 1
+name                = "Earth Wall (portal)"
+reference           = "earth wall"
+description         = "This part of the wall looks climbable."
+flags               = 1555
+sprite              = [1260, 0]
+driver              = 6

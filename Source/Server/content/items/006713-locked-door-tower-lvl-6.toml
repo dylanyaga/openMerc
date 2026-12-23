@@ -2,3 +2,8 @@
 temp                = 1199
 x                   = 867
 y                   = 347
+name                = "Locked door (tower lvl 6)"
+description         = "A solid wooden door."
+own_data            = [
+  [0, 1200],
+]

@@ -1,4 +1,10 @@
 # item 6576 at 31,720
-temp                = 1048
+temp                = 665
 x                   = 31
 y                   = 720
+name                = "Locked Marble Door 1"
+own_data            = [
+  [0, 1049],
+  [1, 1],
+  [2, 140],
+]

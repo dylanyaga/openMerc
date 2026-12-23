@@ -1,4 +1,6 @@
 # item 95 at 580,539
-temp                = 114
+temp                = 25
 x                   = 580
 y                   = 539
+name                = "Sign (Haunted Castle)"
+description         = "The Haunted Castle. Requires a Lance Corporal or two PFCs - Skua."

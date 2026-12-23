@@ -1,0 +1,10 @@
+# item template 164
+used                = 1
+name                = "Locked Earth Door"
+reference           = "door"
+flags               = 12584467
+duration            = 512
+sprite              = [1296, 1290]
+status              = [1, 1]
+driver              = 2
+data                = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0]

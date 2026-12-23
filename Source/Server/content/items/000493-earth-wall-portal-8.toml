@@ -1,4 +1,9 @@
 # item 493 at 116,696
-temp                = 1037
+temp                = 1023
 x                   = 116
 y                   = 696
+name                = "Earth Wall, portal 8"
+own_data            = [
+  [0, 91],
+  [1, 694],
+]

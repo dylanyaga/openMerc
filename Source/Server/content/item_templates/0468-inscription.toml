@@ -2,6 +2,5 @@
 used                = 1
 name                = "Inscription"
 reference           = "inscription"
-description         = "\"Water, nine east, nineteen north, four east, turn north, search\""
 flags               = 16
 sprite              = [488, 0]

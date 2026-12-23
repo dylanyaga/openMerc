@@ -1,4 +1,10 @@
 # item 11892 at 21,525
-temp                = 633
+temp                = 92
 x                   = 21
 y                   = 525
+reference           = "door"
+description         = "A solid wooden door."
+own_data            = [
+  [0, 632],
+  [2, 115],
+]

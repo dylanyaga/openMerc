@@ -1,4 +1,6 @@
 # item 78 at 537,540
-temp                = 50
+temp                = 25
 x                   = 537
 y                   = 540
+name                = "Sign (Purple Temple)"
+description         = "The Temple of the Purple One, god of Chaos"

@@ -1,4 +1,6 @@
 # item 578 at 579,501
-temp                = 122
+temp                = 25
 x                   = 579
 y                   = 501
+name                = "Sign (Bronze Armor Store)"
+description         = "The Bronze Armor Store"

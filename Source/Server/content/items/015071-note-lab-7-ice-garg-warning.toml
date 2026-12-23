@@ -1,4 +1,9 @@
 # item 15071 at 75,536
-temp                = 663
+temp                = 645
 x                   = 75
 y                   = 536
+name                = "Note (lab 7 ice garg warning)"
+description         = "The Ice Gargoyles have a short memory. They'll have forgotten that you said the password by now. You'd better recall."
+own_data            = [
+  [0, 662],
+]

@@ -1,4 +1,9 @@
 # item 8549 at 840,689
-temp                = 1254
+temp                = 1196
 x                   = 840
 y                   = 689
+name                = "Prophets Ring Treasure Chest."
+reference           = "Prophets Ring Treasure Chest."
+own_data            = [
+  [0, 1201],
+]

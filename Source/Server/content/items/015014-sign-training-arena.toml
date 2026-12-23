@@ -1,4 +1,7 @@
 # item 15014 at 498,459
-temp                = 688
+temp                = 25
 x                   = 498
 y                   = 459
+name                = "Sign (Training Arena)"
+description         = "Training Arena (no HP, mana, luck or item loss)"
+sprite              = [1186, 0]

@@ -1,4 +1,6 @@
 # item 1521 at 579,510
-temp                = 123
+temp                = 25
 x                   = 579
 y                   = 510
+name                = "Sign (Steel Armor Shop)"
+description         = "The Best Steel Armor in Town!"

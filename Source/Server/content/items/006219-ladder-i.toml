@@ -1,4 +1,9 @@
 # item 6219 at 828,59
-temp                = 457
+temp                = 441
 x                   = 828
 y                   = 59
+name                = "Ladder I"
+own_data            = [
+  [0, 4294966936],
+  [1, 440],
+]

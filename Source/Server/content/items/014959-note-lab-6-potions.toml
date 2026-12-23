@@ -2,3 +2,8 @@
 temp                = 645
 x                   = 45
 y                   = 504
+name                = "Note (lab 6 potions)"
+description         = "If you ignore the serious side effects, taking all four potions will give you infravision."
+own_data            = [
+  [0, 644],
+]

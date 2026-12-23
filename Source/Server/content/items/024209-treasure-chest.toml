@@ -1,4 +1,8 @@
 # item 24209 at 85,667
-temp                = 1041
+temp                = 935
 x                   = 85
 y                   = 667
+name                = "Treasure Chest"
+own_data            = [
+  [0, 50],
+]

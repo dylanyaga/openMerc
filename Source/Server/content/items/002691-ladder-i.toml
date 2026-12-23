@@ -2,3 +2,9 @@
 temp                = 246
 x                   = 924
 y                   = 101
+name                = "Ladder I"
+description         = "A wooden ladder."
+own_data            = [
+  [0, 4294966936],
+  [1, 440],
+]

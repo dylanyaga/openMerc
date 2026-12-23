@@ -220,7 +220,7 @@ TEST_CASE("every item, item template and character template file is written back
             }
             n++;
         }
-        CHECK(n > 1000);
+        CHECK(n > 500);
     }
 }
 

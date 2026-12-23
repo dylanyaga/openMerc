@@ -1,4 +1,6 @@
 # item 160 at 530,545
-temp                = 106
+temp                = 25
 x                   = 530
 y                   = 545
+name                = "Sign (Thieves House)"
+description         = "The Thieves House. Requires a PFC or two Privates - Skua."

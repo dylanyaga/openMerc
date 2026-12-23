@@ -2,3 +2,7 @@
 temp                = 90
 x                   = 511
 y                   = 539
+name                = "Locked Door I"
+own_data            = [
+  [0, 90],
+]

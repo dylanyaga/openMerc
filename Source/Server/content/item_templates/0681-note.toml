@@ -1,0 +1,7 @@
+# item template 681
+used                = 1
+name                = "Note"
+reference           = "note"
+flags               = 16
+sprite              = [1004, 0]
+status              = [1, 0]

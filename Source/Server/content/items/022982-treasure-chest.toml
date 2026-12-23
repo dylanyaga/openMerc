@@ -2,3 +2,7 @@
 temp                = 935
 x                   = 389
 y                   = 242
+name                = "Treasure Chest"
+own_data            = [
+  [0, 200],
+]

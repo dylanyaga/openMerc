@@ -1,4 +1,8 @@
 # item 11750 at 571,462
-temp                = 677
+temp                = 557
 x                   = 571
 y                   = 462
+name                = "Shrine in Damor's Shop"
+own_data            = [
+  [0, 32768],
+]

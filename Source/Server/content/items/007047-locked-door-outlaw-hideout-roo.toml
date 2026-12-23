@@ -1,4 +1,6 @@
 # item 7047 at 854,126
-temp                = 1266
+temp                = 22
 x                   = 854
 y                   = 126
+name                = "Locked door (Outlaw hideout room 2)"
+description         = "It's a strong wooden door. 'Room 2' is engraved into it."

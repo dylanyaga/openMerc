@@ -1,0 +1,8 @@
+# item template 246
+used                = 1
+name                = "Ladder up"
+reference           = "ladder"
+description         = "A wooden ladder leading to the level above."
+flags               = 1553
+sprite              = [366, 0]
+driver              = 16

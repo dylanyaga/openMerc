@@ -1,4 +1,9 @@
 # item 14429 at 77,52
-temp                = 865
+temp                = 842
 x                   = 77
 y                   = 52
+name                = "Explotation Point 8388608"
+own_data            = [
+  [0, 8388608],
+  [4, 5000],
+]

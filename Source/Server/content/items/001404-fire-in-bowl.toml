@@ -1,4 +1,9 @@
 # item 1404 at 440,375
-temp                = 799
+temp                = 797
 x                   = 440
 y                   = 375
+name                = "Fire in Bowl"
+own_data            = [
+  [0, 443],
+  [1, 388],
+]

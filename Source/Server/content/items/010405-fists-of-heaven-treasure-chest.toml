@@ -1,4 +1,9 @@
 # item 10405 at 856,689
-temp                = 1255
+temp                = 1196
 x                   = 856
 y                   = 689
+name                = "Fists of Heaven Treasure Chest."
+reference           = "Fists of Heaven Treasure Chest."
+own_data            = [
+  [0, 1202],
+]

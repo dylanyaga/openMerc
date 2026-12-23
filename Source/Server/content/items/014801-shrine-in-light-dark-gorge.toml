@@ -1,4 +1,8 @@
 # item 14801 at 48,516
-temp                = 672
+temp                = 557
 x                   = 48
 y                   = 516
+name                = "Shrine in Light&Dark Gorge"
+own_data            = [
+  [0, 2048],
+]

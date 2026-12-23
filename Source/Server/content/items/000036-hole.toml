@@ -1,4 +1,9 @@
 # item 36 at 862,341
-temp                = 1165
+temp                = 248
 x                   = 862
 y                   = 341
+reference           = "hole from level 6 to 5"
+own_data            = [
+  [0, 4294967268],
+  [1, 57],
+]

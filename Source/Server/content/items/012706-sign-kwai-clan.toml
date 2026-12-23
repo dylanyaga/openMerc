@@ -1,4 +1,6 @@
 # item 12706 at 530,418
-temp                = 604
+temp                = 25
 x                   = 530
 y                   = 418
+name                = "Sign (Kwai Clan)"
+description         = "Former Kwai Clan. Now inhabited by spiders. Requires a Sergeant - Skua."

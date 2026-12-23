@@ -1,4 +1,7 @@
 # item 1247 at 607,496
-temp                = 163
+temp                = 25
 x                   = 607
 y                   = 496
+name                = "Sign (Lab entrance)"
+description         = "Entrance to the Labyrinth - Do not use the portal unless you're at least Staff Sergeant and know what you're doing - Skua."
+sprite              = [1186, 0]

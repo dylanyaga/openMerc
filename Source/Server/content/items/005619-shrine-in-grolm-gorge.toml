@@ -2,3 +2,7 @@
 temp                = 557
 x                   = 78
 y                   = 109
+name                = "Shrine in Grolm Gorge"
+own_data            = [
+  [0, 1],
+]

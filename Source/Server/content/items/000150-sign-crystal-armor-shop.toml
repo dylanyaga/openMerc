@@ -1,4 +1,7 @@
 # item 150 at 543,496
-temp                = 85
+temp                = 25
 x                   = 543
 y                   = 496
+name                = "Sign (Crystal Armor Shop)"
+description         = "Ye Crystal Armor Shoppe"
+sprite              = [1186, 0]

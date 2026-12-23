@@ -1,7 +1,0 @@
-# item template 81
-used                = 1
-name                = "Sign (Cloth Armor Shop)"
-reference           = "sign"
-description         = "Cloth Armor Shop"
-flags               = 17
-sprite              = [1196, 0]

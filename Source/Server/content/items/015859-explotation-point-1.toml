@@ -2,3 +2,8 @@
 temp                = 842
 x                   = 485
 y                   = 402
+name                = "Explotation Point 1"
+own_data            = [
+  [0, 1],
+  [4, 500],
+]

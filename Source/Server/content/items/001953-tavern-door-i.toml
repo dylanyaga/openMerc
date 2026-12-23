@@ -1,4 +1,10 @@
 # item 1953 at 49,121
-temp                = 1121
+temp                = 92
 x                   = 49
 y                   = 121
+name                = "Tavern Door I"
+reference           = "Tavern Door I"
+description         = "A door with a 1 scratched into it."
+own_data            = [
+  [0, 1124],
+]

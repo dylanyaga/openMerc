@@ -1,4 +1,10 @@
 # item 6552 at 855,596
-temp                = 1190
+temp                = 248
 x                   = 855
 y                   = 596
+name                = "Hole (tower level 18 to 17)"
+reference           = "hole from level 18 to 17"
+own_data            = [
+  [0, 4294967282],
+  [1, 4294967289],
+]

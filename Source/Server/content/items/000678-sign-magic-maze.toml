@@ -1,4 +1,6 @@
 # item 678 at 537,471
-temp                = 133
+temp                = 25
 x                   = 537
 y                   = 471
+name                = "Sign (Magic Maze)"
+description         = "The Magic Maze. Requires a Staff Sergeant - Skua."

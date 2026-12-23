@@ -1,4 +1,11 @@
 # item 18357 at 53,785
-temp                = 1299
+temp                = 24
 x                   = 53
 y                   = 785
+name                = "Magic Portal (Lab 10 End)"
+own_data            = [
+  [0, 63],
+  [1, 720],
+  [2, 10],
+  [3, 172053],
+]

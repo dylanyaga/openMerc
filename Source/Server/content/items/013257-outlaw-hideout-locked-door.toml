@@ -1,4 +1,10 @@
 # item 13257 at 860,109
-temp                = 1262
+temp                = 1199
 x                   = 860
 y                   = 109
+name                = "Outlaw Hideout Locked Door"
+reference           = "Outlaw Hideout Locked Door"
+description         = "A secured wooden door. You see a sign saying 'Password please!' on it."
+own_data            = [
+  [0, 1263],
+]

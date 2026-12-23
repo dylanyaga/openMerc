@@ -2,3 +2,8 @@
 temp                = 797
 x                   = 446
 y                   = 381
+name                = "Fire in Bowl"
+own_data            = [
+  [0, 440],
+  [1, 383],
+]

@@ -1,4 +1,8 @@
 # item 9936 at 16,766
-temp                = 1079
+temp                = 1060
 x                   = 16
 y                   = 766
+name                = "bookshelf with book of wisdom 4"
+own_data            = [
+  [0, 1078],
+]

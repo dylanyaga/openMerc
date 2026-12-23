@@ -1,4 +1,7 @@
 # item 83 at 542,489
-temp                = 108
+temp                = 25
 x                   = 542
 y                   = 489
+name                = "Sign (Weapon Shop)"
+description         = "The Great Weapon Shop"
+sprite              = [1186, 0]

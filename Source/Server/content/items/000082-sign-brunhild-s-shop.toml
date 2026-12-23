@@ -1,4 +1,7 @@
 # item 82 at 563,490
-temp                = 120
+temp                = 25
 x                   = 563
 y                   = 490
+name                = "Sign (Brunhild's Shop)"
+description         = "Brunhild's Shop--Fine emerald armor"
+sprite              = [1186, 0]

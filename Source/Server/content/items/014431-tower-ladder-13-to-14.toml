@@ -1,4 +1,10 @@
 # item 14431 at 852,476
-temp                = 1215
+temp                = 246
 x                   = 852
 y                   = 476
+name                = "Tower Ladder 13 to 14"
+reference           = "Tower Ladder from level 13 to 14"
+own_data            = [
+  [0, 5],
+  [1, 5],
+]

@@ -1,4 +1,7 @@
 # item 1484 at 537,489
-temp                = 240
+temp                = 25
 x                   = 537
 y                   = 489
+name                = "Sign (Temple Street)"
+description         = "Temple Street"
+sprite              = [1194, 0]

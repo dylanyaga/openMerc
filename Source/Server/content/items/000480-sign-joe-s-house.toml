@@ -1,4 +1,6 @@
 # item 480 at 573,514
-temp                = 119
+temp                = 25
 x                   = 573
 y                   = 514
+name                = "Sign (Joe's house)"
+description         = "Joe's House. Requires a Corporal with wits or two Sergeants - Skua."

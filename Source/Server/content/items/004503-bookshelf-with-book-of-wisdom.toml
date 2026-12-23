@@ -2,3 +2,7 @@
 temp                = 1060
 x                   = 16
 y                   = 707
+name                = "bookshelf with book of wisdom 1"
+own_data            = [
+  [0, 1061],
+]

@@ -1,4 +1,7 @@
 # item 2255 at 856,513
-temp                = 1227
+temp                = 1226
 x                   = 856
 y                   = 513
+name                = "Black floor O (tower lvl 15)"
+reference           = "Black floor O (tower lvl 15)"
+description         = "The patterns in the floor vaguely resemble the letter 'O'"

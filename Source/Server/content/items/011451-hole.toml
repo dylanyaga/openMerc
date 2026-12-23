@@ -2,3 +2,8 @@
 temp                = 248
 x                   = 64
 y                   = 130
+description         = "A hole leading to the main part of the tavern."
+own_data            = [
+  [0, 567],
+  [1, 349],
+]

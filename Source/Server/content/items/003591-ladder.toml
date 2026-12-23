@@ -2,3 +2,8 @@
 temp                = 313
 x                   = 102
 y                   = 364
+name                = "Ladder"
+own_data            = [
+  [0, 61],
+  [1, 337],
+]

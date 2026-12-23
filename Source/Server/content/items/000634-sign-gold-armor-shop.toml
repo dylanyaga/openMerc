@@ -1,4 +1,6 @@
 # item 634 at 530,483
-temp                = 124
+temp                = 25
 x                   = 530
 y                   = 483
+name                = "Sign (Gold Armor Shop)"
+description         = "The Golden Armor Shop"

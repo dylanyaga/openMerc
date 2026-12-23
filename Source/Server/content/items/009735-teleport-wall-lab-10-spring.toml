@@ -2,3 +2,8 @@
 temp                = 1278
 x                   = 54
 y                   = 787
+name                = "Teleport Wall (Lab 10 Spring)"
+own_data            = [
+  [0, 23],
+  [1, 32],
+]

@@ -1,4 +1,6 @@
 # item 10146 at 429,350
-temp                = 795
+temp                = 791
 x                   = 429
 y                   = 350
+name                = "Note (BS Flames warning)"
+description         = "Written with blood on the ground is: If surrounded by flames, stay close to the walls!"

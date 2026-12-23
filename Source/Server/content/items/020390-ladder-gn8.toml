@@ -1,4 +1,9 @@
 # item 20390 at 376,233
-temp                = 933
+temp                = 313
 x                   = 376
 y                   = 233
+name                = "Ladder GN8"
+own_data            = [
+  [0, 415],
+  [1, 323],
+]

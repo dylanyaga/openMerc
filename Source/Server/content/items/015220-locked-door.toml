@@ -2,3 +2,10 @@
 temp                = 665
 x                   = 48
 y                   = 597
+name                = "Locked Door"
+description         = "A massive door made of white marble."
+own_data            = [
+  [0, 664],
+  [1, 1],
+  [2, 180],
+]

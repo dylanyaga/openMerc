@@ -1,4 +1,8 @@
 # item 11333 at 30,785
-temp                = 1093
+temp                = 1056
 x                   = 30
 y                   = 785
+name                = "Table with vase and key 5"
+own_data            = [
+  [0, 1089],
+]

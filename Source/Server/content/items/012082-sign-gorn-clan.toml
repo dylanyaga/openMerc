@@ -1,4 +1,6 @@
 # item 12082 at 529,566
-temp                = 588
+temp                = 25
 x                   = 529
 y                   = 566
+name                = "Sign (Gorn Clan)"
+description         = "Former Gorn Clan. Now taken over by ghosts. Requires at least a Corporal - Skua."

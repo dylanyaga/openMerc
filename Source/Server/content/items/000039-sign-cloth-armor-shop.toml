@@ -1,4 +1,6 @@
 # item 39 at 538,509
-temp                = 81
+temp                = 25
 x                   = 538
 y                   = 509
+name                = "Sign (Cloth Armor Shop)"
+description         = "Cloth Armor Shop"

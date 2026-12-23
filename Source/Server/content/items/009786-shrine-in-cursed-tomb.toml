@@ -1,4 +1,8 @@
 # item 9786 at 552,583
-temp                = 676
+temp                = 557
 x                   = 552
 y                   = 583
+name                = "Shrine in Cursed Tomb"
+own_data            = [
+  [0, 16384],
+]

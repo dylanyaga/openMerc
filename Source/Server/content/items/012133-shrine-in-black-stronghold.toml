@@ -1,4 +1,8 @@
 # item 12133 at 415,347
-temp                = 770
+temp                = 557
 x                   = 415
 y                   = 347
+name                = "Shrine in Black Stronghold"
+own_data            = [
+  [0, 131072],
+]

@@ -1,7 +1,0 @@
-# item template 241
-used                = 1
-name                = "Sign (Castle Way)"
-reference           = "sign"
-description         = "Castle Way"
-flags               = 17
-sprite              = [1192, 0]

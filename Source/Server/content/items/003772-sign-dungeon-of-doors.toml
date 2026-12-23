@@ -1,4 +1,7 @@
 # item 3772 at 561,432
-temp                = 493
+temp                = 25
 x                   = 561
 y                   = 432
+name                = "Sign (Dungeon of Doors)"
+description         = "Dungeon of Doors. Requires a Staff Sergeant - Skua."
+sprite              = [1186, 0]

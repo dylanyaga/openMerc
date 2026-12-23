@@ -1,4 +1,10 @@
 # item 12593 at 220,333
-temp                = 717
+temp                = 164
 x                   = 220
 y                   = 333
+name                = "Locked Earth Door IV"
+description         = "This door seems to be made of earth. "
+own_data            = [
+  [0, 718],
+  [2, 200],
+]

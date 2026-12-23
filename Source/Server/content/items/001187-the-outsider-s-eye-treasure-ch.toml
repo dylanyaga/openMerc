@@ -2,3 +2,7 @@
 temp                = 1196
 x                   = 848
 y                   = 689
+name                = "The Outsider's Eye Treasure Chest "
+own_data            = [
+  [0, 1197],
+]

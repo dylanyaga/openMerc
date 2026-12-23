@@ -1,4 +1,8 @@
 # item 15364 at 707,38
-temp                = 666
+temp                = 557
 x                   = 707
 y                   = 38
+name                = "Shrine in Mine III"
+own_data            = [
+  [0, 32],
+]

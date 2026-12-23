@@ -1,4 +1,8 @@
 # item 11154 at 72,878
-temp                = 1309
+temp                = 1305
 x                   = 72
 y                   = 878
+name                = "Locked Door (Lab 10 Winter)"
+own_data            = [
+  [0, 1308],
+]

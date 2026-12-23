@@ -1,4 +1,7 @@
 # item 577 at 574,490
-temp                = 121
+temp                = 25
 x                   = 574
 y                   = 490
+name                = "Sign (Damor's Magic Shop)"
+description         = "Damor's Magic Shop"
+sprite              = [1186, 0]

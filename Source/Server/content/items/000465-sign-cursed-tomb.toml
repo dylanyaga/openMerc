@@ -1,4 +1,7 @@
 # item 465 at 541,556
-temp                = 117
+temp                = 25
 x                   = 541
 y                   = 556
+name                = "Sign (Cursed Tomb)"
+description         = "The Cursed Tomb. Requires a Corporal or two Lance Corporals - Skua."
+sprite              = [1186, 0]

@@ -2,3 +2,8 @@
 temp                = 954
 x                   = 415
 y                   = 232
+name                = "Ladder GN14"
+own_data            = [
+  [0, 437],
+  [1, 267],
+]

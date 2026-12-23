@@ -2,3 +2,9 @@
 temp                = 164
 x                   = 60
 y                   = 89
+name                = "Locked Earth Door I"
+description         = "This door seems to be made of earth. It's solid, though. You notice an ordinary keyhole."
+own_data            = [
+  [0, 165],
+  [2, 60],
+]

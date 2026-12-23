@@ -1,4 +1,6 @@
 # item 3811 at 850,595
-temp                = 1185
+temp                = 296
 x                   = 850
 y                   = 595
+name                = "White candle number 3"
+description         = "A huge candle on a small black stand. You notice someone engraved number 3 in it."

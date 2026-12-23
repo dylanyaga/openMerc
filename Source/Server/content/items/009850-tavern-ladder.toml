@@ -1,4 +1,11 @@
 # item 9850 at 631,480
-temp                = 1119
+temp                = 246
 x                   = 631
 y                   = 480
+name                = "Tavern Ladder"
+reference           = "Tavern Ladder"
+description         = "A wooden ladder leading to the upstairs of the tavern."
+own_data            = [
+  [0, 4294966728],
+  [1, 4294966946],
+]

@@ -1,4 +1,8 @@
 # item 6476 at 29,139
-temp                = 783
+temp                = 775
 x                   = 29
 y                   = 139
+name                = "Chest with Stun of Ankh"
+own_data            = [
+  [0, 710],
+]

@@ -2,3 +2,8 @@
 temp                = 1194
 x                   = 645
 y                   = 248
+name                = "Tower Ladder 1 to 2"
+own_data            = [
+  [0, 188],
+  [1, 91],
+]

@@ -1,0 +1,8 @@
+# item template 645
+used                = 1
+name                = "Note (to read)"
+reference           = "note"
+flags               = 4195856
+duration            = 10800
+sprite              = [1004, 0]
+driver              = 1

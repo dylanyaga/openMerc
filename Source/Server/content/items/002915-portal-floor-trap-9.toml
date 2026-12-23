@@ -1,4 +1,8 @@
 # item 2915 at 38,668
-temp                = 1038
+temp                = 1024
 x                   = 38
 y                   = 668
+name                = "Portal: floor trap 9"
+own_data            = [
+  [1, 705],
+]

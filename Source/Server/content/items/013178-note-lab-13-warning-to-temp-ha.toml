@@ -1,4 +1,6 @@
 # item 13178 at 28,600
-temp                = 815
+temp                = 681
 x                   = 28
 y                   = 600
+name                = "Note (Lab 13 warning to temp/hara)"
+description         = "But decide carefully! This decision is irrevocable. If you want to change, sacrifice a potion of life on the shrine."

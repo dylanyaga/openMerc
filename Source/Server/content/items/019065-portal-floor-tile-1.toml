@@ -2,3 +2,7 @@
 temp                = 906
 x                   = 448
 y                   = 236
+name                = "Portal: floor tile 1"
+own_data            = [
+  [0, 408],
+]

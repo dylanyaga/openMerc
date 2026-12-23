@@ -1,4 +1,8 @@
 # item 14953 at 31,546
-temp                = 673
+temp                = 557
 x                   = 31
 y                   = 546
+name                = "Shrine in Water Gorge"
+own_data            = [
+  [0, 4096],
+]

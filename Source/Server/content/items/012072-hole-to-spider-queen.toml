@@ -1,4 +1,10 @@
 # item 12072 at 507,401
-temp                = 1268
+temp                = 248
 x                   = 507
 y                   = 401
+name                = "Hole (to Spider Queen)"
+reference           = "hole to Spider Queen"
+own_data            = [
+  [0, 4294967091],
+  [1, 4294966970],
+]

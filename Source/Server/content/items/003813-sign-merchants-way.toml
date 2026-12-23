@@ -1,4 +1,7 @@
 # item 3813 at 580,490
-temp                = 244
+temp                = 25
 x                   = 580
 y                   = 490
+name                = "Sign (Merchants way)"
+description         = "Merchant's Way"
+sprite              = [1190, 0]

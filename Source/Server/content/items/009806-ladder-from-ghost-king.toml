@@ -1,4 +1,10 @@
 # item 9806 at 267,141
-temp                = 1297
+temp                = 246
 x                   = 267
 y                   = 141
+name                = "Ladder (from Ghost King)"
+reference           = "Ladder from Ghost King"
+own_data            = [
+  [0, 234],
+  [1, 438],
+]

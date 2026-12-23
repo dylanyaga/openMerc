@@ -1,4 +1,7 @@
 # item 9752 at 621,576
-temp                = 1128
+temp                = 468
 x                   = 621
 y                   = 576
+name                = "Memorial Inscription"
+reference           = "memorial inscription"
+description         = "This park is in memory of all the heroes and heroines who have brought so much to Astonia, but are no longer with us. Rest In Peace."

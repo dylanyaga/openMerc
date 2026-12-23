@@ -1,4 +1,8 @@
 # item 3035 at 36,304
-temp                = 669
+temp                = 557
 x                   = 36
 y                   = 304
+name                = "Shrine in Spellcaster Gorge"
+own_data            = [
+  [0, 256],
+]

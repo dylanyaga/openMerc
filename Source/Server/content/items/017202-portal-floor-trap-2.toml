@@ -2,3 +2,7 @@
 temp                = 1024
 x                   = 97
 y                   = 628
+name                = "Portal: floor trap 2"
+own_data            = [
+  [1, 674],
+]

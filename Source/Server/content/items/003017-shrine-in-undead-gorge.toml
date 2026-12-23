@@ -1,4 +1,8 @@
 # item 3017 at 115,453
-temp                = 671
+temp                = 557
 x                   = 115
 y                   = 453
+name                = "Shrine in Undead Gorge"
+own_data            = [
+  [0, 1024],
+]

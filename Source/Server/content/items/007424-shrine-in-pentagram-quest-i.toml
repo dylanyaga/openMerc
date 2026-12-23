@@ -1,4 +1,8 @@
 # item 7424 at 215,524
-temp                = 558
+temp                = 557
 x                   = 215
 y                   = 524
+name                = "Shrine in Pentagram Quest I"
+own_data            = [
+  [0, 4],
+]

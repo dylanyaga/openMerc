@@ -1,4 +1,10 @@
 # item 2963 at 302,75
-temp                = 1269
+temp                = 246
 x                   = 302
 y                   = 75
+name                = "Ladder (from Spider Queen)"
+reference           = "Ladder from Spider Queen"
+own_data            = [
+  [0, 205],
+  [1, 326],
+]

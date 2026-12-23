@@ -1,4 +1,7 @@
 # item 11788 at 471,438
-temp                = 841
+temp                = 25
 x                   = 471
 y                   = 438
+name                = "Sign (Pents Warning)"
+description         = "Warning: Very strong gargoyles behind this door. DO NOT ENTER! And be careful with all doors in here."
+sprite              = [1186, 0]

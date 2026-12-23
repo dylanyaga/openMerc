@@ -1,4 +1,6 @@
 # item 126 at 531,530
-temp                = 88
+temp                = 25
 x                   = 531
 y                   = 530
+name                = "Sign (Leather Armor Shop)"
+description         = "The Finest Leather Clothing in Town!"

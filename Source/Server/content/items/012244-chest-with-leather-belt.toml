@@ -1,4 +1,8 @@
 # item 12244 at 459,386
-temp                = 792
+temp                = 775
 x                   = 459
 y                   = 386
+name                = "Chest with Leather Belt"
+own_data            = [
+  [0, 778],
+]

@@ -1,4 +1,8 @@
 # item 15390 at 533,200
-temp                = 675
+temp                = 557
 x                   = 533
 y                   = 200
+name                = "Shrine in Lizard Temple"
+own_data            = [
+  [0, 8192],
+]

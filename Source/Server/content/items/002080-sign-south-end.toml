@@ -1,4 +1,7 @@
 # item 2080 at 619,489
-temp                = 242
+temp                = 25
 x                   = 619
 y                   = 489
+name                = "Sign (South End)"
+description         = "South End"
+sprite              = [1194, 0]

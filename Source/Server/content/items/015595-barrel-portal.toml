@@ -2,3 +2,8 @@
 temp                = 1100
 x                   = 519
 y                   = 550
+name                = "barrel (portal)"
+own_data            = [
+  [0, 22],
+  [1, 22],
+]

@@ -1,0 +1,8 @@
+# item template 1278
+used                = 1
+name                = "Earth Wall (ladder)"
+reference           = "Teleport Wall (Lab 10 Spring)"
+description         = "It looks like some sort of a trap."
+flags               = 1553
+sprite              = [1260, 0]
+driver              = 16

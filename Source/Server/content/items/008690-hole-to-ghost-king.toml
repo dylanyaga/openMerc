@@ -1,4 +1,10 @@
 # item 8690 at 501,579
-temp                = 1296
+temp                = 248
 x                   = 501
 y                   = 579
+name                = "Hole (to Ghost King)"
+reference           = "hole to Ghost King"
+own_data            = [
+  [0, 4294967062],
+  [1, 4294966858],
+]

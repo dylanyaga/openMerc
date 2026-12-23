@@ -1,4 +1,9 @@
 # item 21977 at 419,275
-temp                = 946
+temp                = 912
 x                   = 419
 y                   = 275
+name                = "Portal: floor tile 18"
+own_data            = [
+  [0, 399],
+  [1, 233],
+]

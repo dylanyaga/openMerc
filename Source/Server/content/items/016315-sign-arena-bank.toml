@@ -1,4 +1,6 @@
 # item 16315 at 513,460
-temp                = 692
+temp                = 25
 x                   = 513
 y                   = 460
+name                = "Sign (Arena Bank)"
+description         = "Tiny Branch of the First Astonian Bank"

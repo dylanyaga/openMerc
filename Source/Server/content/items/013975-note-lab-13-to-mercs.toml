@@ -1,4 +1,6 @@
 # item 13975 at 23,598
-temp                = 817
+temp                = 681
 x                   = 23
 y                   = 598
+name                = "Note (Lab 13 \"To Mercs\")"
+description         = "To Mercenaries: You can choose to become a Warrior or Sorcerer and refine your skills at fighting or magic. If you do so, you will still be able to become Seyan'Du later."

@@ -2,3 +2,7 @@
 temp                = 1070
 x                   = 27
 y                   = 736
+name                = "bookshelf with key"
+own_data            = [
+  [0, 1065],
+]

@@ -1,0 +1,8 @@
+# item template 557
+used                = 1
+name                = "Shrine"
+reference           = "shrine"
+description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
+flags               = 1553
+sprite              = [914, 0]
+driver              = 34

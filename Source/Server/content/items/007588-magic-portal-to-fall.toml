@@ -1,4 +1,9 @@
 # item 7588 at 116,788
-temp                = 1301
+temp                = 24
 x                   = 116
 y                   = 788
+name                = "Magic Portal (To Fall)"
+own_data            = [
+  [0, 112],
+  [1, 851],
+]

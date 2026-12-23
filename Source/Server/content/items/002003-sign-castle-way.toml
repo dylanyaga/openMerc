@@ -1,4 +1,7 @@
 # item 2003 at 573,497
-temp                = 241
+temp                = 25
 x                   = 573
 y                   = 497
+name                = "Sign (Castle Way)"
+description         = "Castle Way"
+sprite              = [1192, 0]

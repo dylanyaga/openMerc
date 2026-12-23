@@ -1,4 +1,7 @@
 # item 2909 at 571,550
-temp                = 245
+temp                = 25
 x                   = 571
 y                   = 550
+name                = "Sign (Rose Street)"
+description         = "Rose Street"
+sprite              = [1188, 0]

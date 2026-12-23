@@ -1,4 +1,9 @@
 # item 10950 at 429,356
-temp                = 785
+temp                = 759
 x                   = 429
 y                   = 356
+name                = "Black Stronghold Detention Door"
+own_data            = [
+  [0, 784],
+  [2, 135],
+]

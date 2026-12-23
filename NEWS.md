@@ -15,6 +15,11 @@
 * Names can be read in fog, rain and snow, and a tree or a wall in front of somebody no longer covers his.
 * The world is clean when you zoom out: walls and floors used to break up into dots.
 * People get brighter and darker evenly as they walk past a light, no longer in jumps from tile to tile.
+* You can put things on tables: hold Shift and click the table's top with something in your hand. Take them
+  again as you take anything else.
+* Shields, pictures, mirrors and chained skeletons on the walls, and the small round marble tables, are part
+  of the scenery now: they can no longer be looked at. A person standing by such a wall is drawn in front of
+  what hangs on it, and no longer behind.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

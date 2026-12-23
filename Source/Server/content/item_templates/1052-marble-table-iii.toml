@@ -3,6 +3,6 @@ used                = 1
 name                = "Marble Table III"
 reference           = "marble table"
 description         = "A small round marble table."
-flags               = 17
+flags               = 1
 sprite              = [16895, 0]
 status              = [1, 0]

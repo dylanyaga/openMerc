@@ -5,7 +5,10 @@ init`: these files loaded into a new world.db, then populated): every
 character and item template in use, every placed item (in use, not carried,
 on the map: doors, chests, torches, signs), and the map's built layers per
 32x32 chunk (`map/CC-RR.toml`: sprite, fsprite, flag bits 0-31, and `zone`, the
-weather zone of each tile, only in chunks that have one), and the weather zones
+weather zone of each tile, only in chunks that have one; `decor`, a row `[x, y,
+sprite, right, down]` for each decoration, and `item_shift`, a row `[x, y,
+right, down]` for each tile that draws its item elsewhere than on the floor),
+and the weather zones
 themselves (`zones/NNNNN-<name>.toml`: a name and a list of effects, each a kind and a
 strength in percent; zone 1 is the Strange Forest). First
 written by `merc-server dump-content` from the old `.dat` world. Format and

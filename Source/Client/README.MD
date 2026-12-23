@@ -144,6 +144,10 @@ renderer and SDL platform on a screen that isn't there, with Mesa's software Vul
 pictures of its own, reads the result back and says what must be where. The finished program is
 started once the same way.
 
+`make bench` (`tests/bench/`, not part of `make test`) says how long whole frames take: places of the
+shipped map in several weathers, on the graphics card, or with `SOFTWARE=1` on Mesa's software Vulkan.
+`PICTURES=FOLDER` also saves a frame of each, the same in every run, to compare two versions by.
+
 A whole session recorded from a real server (`tests/session/`) is taken in from the login to the
 goodbye by one of the unit tests.
 

@@ -1,0 +1,307 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * How long the client takes to draw: whole frames of the shipped map (the
+ * world, its weather, the windows) through the game's own renderer, with a
+ * clock of its own, so every run draws the same. Not a test: nothing fails
+ * here. tests/bench/run.sh (make bench) starts it.
+ *
+ *   bench GAME_FOLDER ASTON_TILES FOREST_TILES [PICTURE_FOLDER]
+ *
+ * With PICTURE_FOLDER one frame of each scene is saved there, to lay beside
+ * the same frame of another version.
+ */
+#include "core/compat.h"
+#include <algorithm>
+#include <chrono>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include <SDL3/SDL.h>
+
+#include "Common/spell_visuals.h"
+#include "app/app.h"
+#include "app/client_root.h"
+#include "core/client.h"
+#include "core/common.h"
+#include "game/draw_list.h"
+#include "game/layout.h"
+#include "game/panel.h"
+#include "gfx/gpu_renderer.h"
+#include "platform/platform_sdl.h"
+#include "platform/socket.h"
+
+namespace {
+
+struct BenchPlatform final : SdlPlatform {
+    unsigned now = 5000;
+    unsigned int ticks_ms(void) override
+    {
+        return now;
+    }
+};
+
+/* the client asks the server about the item under the mouse: nobody answers */
+struct BenchSocket final : Socket {
+    int init(void) override
+    {
+        return 0;
+    }
+    int parse_ip(const char *, uint32_t *) override
+    {
+        return 0;
+    }
+    int lookup(const char *, uint32_t *) override
+    {
+        return 0;
+    }
+    int connect(uint32_t, int) override
+    {
+        return 0;
+    }
+    int send(const void *, int len) override
+    {
+        return len;
+    }
+    int recv(void *, int) override
+    {
+        return again;
+    }
+    void set_nonblocking(void) override
+    {}
+    void close(void) override
+    {}
+    int last_error(void) override
+    {
+        return 0;
+    }
+};
+
+struct Scene {
+    const char *name;
+    bool forest;
+    float zoom;
+    std::vector<std::pair<int, int>> weather; /* zone effect, percent */
+    bool spells = false;
+};
+
+const Scene scenes[] = {
+        {"town", false, 1, {}},
+        {"town, far", false, 0.5f, {}},
+        {"town, close", false, 3, {}},
+        {"town, spells", false, 1, {}, true},
+        {"forest", true, 1, {}},
+        {"fog", true, 1, {{ZE_FOG, 70}}},
+        {"storm", true, 1, {{ZE_FOG, 60}, {ZE_CLOUDS, 80}, {ZE_RAIN, 90}, {ZE_WET, 90}}},
+        {"storm, far", true, 0.5f, {{ZE_FOG, 60}, {ZE_CLOUDS, 80}, {ZE_RAIN, 90}, {ZE_WET, 90}}},
+        {"winter", true, 1, {{ZE_CLOUDS, 60}, {ZE_SNOW, 90}, {ZE_SNOWCOVER, 80}, {ZE_DUST, 50}}},
+        {"ash", true, 1, {{ZE_ASH, 90}}},
+};
+
+struct Tile {
+    int x, y, floor, object, roofed, item;
+};
+
+std::vector<Tile> read_tiles(const char *file)
+{
+    std::vector<Tile> all;
+    std::ifstream in(file);
+    Tile t;
+
+    while (in >> t.x >> t.y >> t.floor >> t.object >> t.roofed >> t.item) {
+        all.push_back(t);
+    }
+    if (all.size() != (size_t)TILEX * TILEY) {
+        fprintf(stderr, "bench: %s has %zu tiles\n", file, all.size());
+        exit(1);
+    }
+    return all;
+}
+
+/* the server's messages would have left this: the tiles, a crowd of twelve (some walking) and the weather */
+void put_up(const Scene &s, const std::vector<Tile> &tiles, int w, int h)
+{
+    static cmap map[TILEX * TILEY];
+    WorldCopy &world = client().world;
+    std::array<unsigned char, ZE_KINDS> strength = {};
+
+    client().layout = Layout{};
+    layout_modern(w, h);
+    client().layout.world_zoom = s.zoom;
+    client().screen = ScreenState{};
+    client().interp = Interp{};
+    client().settings.pdata.show_names = 1;
+    client().settings.do_shadow = 1;
+    world.map = map;
+    world.ticker = 0;
+    world.ctick = 0;
+    world.spell_fx = SpellFx{};
+    std::fill(std::begin(world.xmap), std::end(world.xmap), 0u);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        cmap &t = map[n];
+        const int dx = n % TILEX - TILEX / 2, dy = n / TILEX - TILEY / 2;
+
+        t = cmap{};
+        t.x = (unsigned short)tiles[(size_t)n].x;
+        t.y = (unsigned short)tiles[(size_t)n].y;
+        t.ba_sprite = (unsigned short)tiles[(size_t)n].floor;
+        t.it_sprite = (unsigned short)tiles[(size_t)n].object;
+        t.light = (unsigned char)std::min(12, (dx * dx + dy * dy) / 60); /* darker away from the player */
+        t.lamp = 15;
+        t.zone = 1;
+        t.flags = (tiles[(size_t)n].roofed ? ROOFED : 0) | (tiles[(size_t)n].item ? ISITEM : 0);
+        if (dx % 5 == 0 && dy % 5 == 0 && abs(dx) <= 10 && abs(dy) <= 5) {
+            t.ch_nr = t.ch_id = (unsigned short)(n + 1);
+            t.ch_sprite = 5072;
+            t.ch_speed = 10;
+            t.ch_status = dx % 2 ? 40 : 1; /* walking right, or standing */
+            t.ch_proz = 80;
+            world.names.told(n + 1, "Somebody", t.ch_id);
+            if (s.spells) {
+                world.spell_fx.start(n + 1, 1 + (n % SPELL_VISUAL_SKUA_SUMMON), 0);
+            }
+        }
+    }
+    for (const auto &[kind, percent] : s.weather) {
+        strength[(size_t)kind] = (unsigned char)percent;
+    }
+    world.zones.clear();
+    world.zones.set(1, strength);
+    app().renderer->resize(w, h, 1);
+}
+
+double ms_since(std::chrono::steady_clock::time_point from)
+{
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+}
+
+/* what a frame takes when nothing else is in the way: the slowest of the best tenth */
+double usual(std::vector<double> v)
+{
+    std::sort(v.begin(), v.end());
+    return v[v.size() / 10];
+}
+
+void save(GpuRenderer &screen, const std::string &file)
+{
+    std::vector<unsigned char> rgb;
+
+    if (screen.read_canvas(rgb)) {
+        SDL_Surface *s = SDL_CreateSurfaceFrom(screen.width(), screen.height(), SDL_PIXELFORMAT_RGB24, rgb.data(),
+                                               screen.width() * 3);
+        SDL_SavePNG(s, file.c_str());
+        SDL_DestroySurface(s);
+    }
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+    static constexpr int PICTURE_AT = 18, FRAME_MS = 11, TICK_MS = 55;
+    static constexpr int sizes[][2] = {{1920, 1080}, {2560, 1080}};
+    const bool software = getenv("SOFTWARE") && *getenv("SOFTWARE"); /* (a tenth of a second a frame and more) */
+    const int frames = software ? 20 : 180;
+    char why[1024];
+
+    if (argc < 4) {
+        fprintf(stderr, "bench: tests/bench/run.sh starts this\n");
+        return 2;
+    }
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "bench: %s\n", SDL_GetError());
+        return 1;
+    }
+    BenchPlatform platform;
+    BenchSocket socket;
+    GpuRenderer screen;
+    const std::vector<Tile> town = read_tiles(argv[2]), forest = read_tiles(argv[3]);
+
+    app().platform = &platform;
+    app().renderer = &screen;
+    app().socket = &socket;
+    app().init_done = 1;
+    snprintf(app().data_dir, sizeof(app().data_dir), "%s/", argv[1]);
+    platform.window_create();
+    if (const int code = screen.init(1920, 1080)) {
+        screen.init_failure_text(code, why, sizeof why);
+        fprintf(stderr, "bench: %s\n", why);
+        return 1;
+    }
+    screen.present_frames(false); /* no waiting for the display */
+    for (int n = 0; n < XLL; n++) {
+        client().chat.add("Someone says: this is a line of the chat that is long enough to be cut in two pieces of it.",
+                          (char)(n % 4));
+    }
+    printf("milliseconds, the best tenth of %d frames; first = the first frame, its pictures still to be loaded\n",
+           frames);
+    printf("%-24s %7s %7s %7s %7s %7s %7s %8s\n", "scene", "tick", "build", "flip", "gpu", "first", "draws",
+           "vertices");
+    for (const auto &size : sizes) {
+        if (software && size[0] != sizes[0][0]) {
+            break;
+        }
+        for (const Scene &s : scenes) {
+            std::vector<double> tick, build, flip, gpu;
+            GpuRenderer::Cost cost;
+            double first = 0;
+
+            platform.now = 5000;
+            screen.fresh_weather();
+            put_up(s, s.forest ? forest : town, size[0], size[1]);
+            screen.wait();
+            for (int f = 0; f < frames; f++) {
+                if (f % (TICK_MS / FRAME_MS) == 0) {
+                    const auto t = std::chrono::steady_clock::now();
+
+                    client().world.ctick = (client().world.ctick + 1) % 20;
+                    client().world.tick();
+                    client().interp.advance(client().world.map);
+                    tick.push_back(ms_since(t));
+                }
+                platform.now += FRAME_MS;
+                client().screen.interp_f = (float)(f % (TICK_MS / FRAME_MS)) / (float)(TICK_MS / FRAME_MS);
+                const auto t0 = std::chrono::steady_clock::now();
+                draw_frame(true);
+                build.push_back(ms_since(t0));
+                const auto t1 = std::chrono::steady_clock::now();
+                screen.flip();
+                flip.push_back(ms_since(t1));
+                const auto t2 = std::chrono::steady_clock::now();
+                screen.wait();
+                gpu.push_back(ms_since(t2));
+                cost.draws = std::max(cost.draws, screen.cost().draws);
+                cost.vertices = std::max(cost.vertices, screen.cost().vertices);
+                if (!f) {
+                    first = ms_since(t0);
+                }
+                if (f == PICTURE_AT && argc > 4) {
+                    std::string file = s.name;
+
+                    std::replace(file.begin(), file.end(), ' ', '-');
+                    file.erase(std::remove(file.begin(), file.end(), ','), file.end());
+                    save(screen, std::string(argv[4]) + "/" + std::to_string(size[0]) + "-" + file + ".png");
+                }
+            }
+            printf("%-24s %7.3f %7.3f %7.3f %7.3f %7.1f %7zu %8zu\n", (std::to_string(size[0]) + " " + s.name).c_str(),
+                   usual(tick), usual(build), usual(flip), usual(gpu), first, cost.draws, cost.vertices);
+            fflush(stdout);
+        }
+    }
+    client().world.map = nullptr;
+    screen.deinit();
+    SDL_Quit();
+    return 0;
+}

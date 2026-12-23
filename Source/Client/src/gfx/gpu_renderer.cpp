@@ -651,7 +651,7 @@ void GpuRenderer::flip(void)
     }
 
     /* 2: the canvas on the window */
-    if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &target, nullptr, nullptr) && target) {
+    if (presented && SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &target, nullptr, nullptr) && target) {
         ct.texture = target;
         ct.clear_color = {0, 0, 0, 1};
         ct.load_op = SDL_GPU_LOADOP_CLEAR;
@@ -670,6 +670,7 @@ void GpuRenderer::flip(void)
         SDL_EndGPURenderPass(pass);
     }
     SDL_SubmitGPUCommandBuffer(cmd);
+    cost_ = {canvas_batches, vertices.size()};
     quads.clear();
     over_world = NONE;
     if (frames++ == dump_at || want_dump) {

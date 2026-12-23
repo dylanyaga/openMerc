@@ -76,6 +76,29 @@ class GpuRenderer final : public Renderer {
     /* the canvas as width() x height() RGB bytes (waits for the GPU: the screen comparison and the screenshot) */
     bool read_canvas(std::vector<unsigned char> &rgb);
 
+    /* for the measurements (tests/bench/): what the last frame was made of, a wait until the GPU has finished it,
+       frames that stay in the canvas (so that no display is waited for), the wind and its clouds as at the start */
+    struct Cost {
+        size_t draws = 0, vertices = 0;
+    };
+    const Cost &cost(void) const
+    {
+        return cost_;
+    }
+    void wait(void)
+    {
+        SDL_WaitForGPUIdle(device);
+    }
+    void present_frames(bool on)
+    {
+        presented = on;
+    }
+    void fresh_weather(void)
+    {
+        wind_drift_ = WindDrift();
+        wind_ticks_ = 0;
+    }
+
   private:
     /* one for each way of blending */
     struct Pipelines {
@@ -128,6 +151,8 @@ class GpuRenderer final : public Renderer {
 
     bool vsync = false; /* the window is paced by the display: the game draws between ticks */
     int frames = 0, dump_at = -1, want_dump = 0;
+    bool presented = true;
+    Cost cost_;
 };
 
 #endif

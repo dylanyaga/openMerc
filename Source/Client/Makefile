@@ -32,6 +32,7 @@
 #                   *.moa in its game folder; deps/ is kept
 #   make test       the unit tests (native, whatever PLATFORM is), the picture
 #                   tests (tests/picture/) and the code style
+#   make bench      how long a frame takes to draw (tests/bench/)
 #   make dist       a package for players in dist/: the game folder without
 #                   your merc.toml/.moa files, PLAYERS.txt and the licences;
 #                   Linux: .tar.gz with libSDL3 bundled, Windows: .zip.
@@ -479,6 +480,16 @@ PICTURE_OBJS = $(PICTURE_SRCS:src/%.cpp=$(TEST_DIR)/src/%.o)
 $(PICTURE_OBJS) $(TEST_DIR)/tests/picture/test_picture.o: UNIT_FLAGS += $(PLAT_CFLAGS)
 $(TEST_DIR)/picture-tests: $(TEST_DIR)/tests/picture/test_picture.o $(PICTURE_OBJS) $(UNIT_OBJS) $(COMMON_OBJS)
 	g++ $(EXTRA_CFLAGS) -o $@ $^ $(shell pkg-config --libs sdl3) -lz
+
+# how long a frame takes to draw (tests/bench/); PICTURES=FOLDER also saves a frame of each scene, SOFTWARE=1 uses
+# Mesa's software Vulkan instead of the graphics card
+$(TEST_DIR)/tests/bench/bench.o: UNIT_FLAGS += $(PLAT_CFLAGS)
+$(TEST_DIR)/bench: $(TEST_DIR)/tests/bench/bench.o $(PICTURE_OBJS) $(UNIT_OBJS) $(COMMON_OBJS)
+	g++ $(EXTRA_CFLAGS) -o $@ $^ $(shell pkg-config --libs sdl3) -lz
+.PHONY: bench
+bench: $(TEST_DIR)/bench package
+	SOFTWARE=$(SOFTWARE) tests/bench/run.sh $(TEST_DIR)/bench $(PKG) $(PICTURES)
+
 .PHONY: check-picture
 ifeq ($(PLATFORM),linux)
 check-picture: $(TEST_DIR)/picture-tests package

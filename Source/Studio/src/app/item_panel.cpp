@@ -29,6 +29,7 @@
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "Common/placed_item.h"
+#include "Common/placed_npc.h"
 #include "Common/player_fields.h"
 #include "Common/skill_table.h"
 #include "world/field_groups.h"
@@ -38,6 +39,8 @@
 #include "world/list_order.h"
 #include "world/loot.h"
 #include "world/mine_walls.h"
+#include "world/npc_draft.h"
+#include "world/npc_kinds.h"
 #include "world/named_flags.h"
 #include "world/portals.h"
 #include "world/template_filter.h"
@@ -458,10 +461,16 @@ bool apply_or_revert(TomlTable &form, const TomlTable &base)
     return apply;
 }
 
+/* what a form does with single fields: which it shows (none: all), and what comes after a field's box */
+struct FormFields {
+    std::function<bool(const std::string &key)> shows;
+    std::function<void(const std::string &key)> after;
+};
+
 /* The fields in groups, each folded under its heading (the id is the title alone: the count in the label changes, the
    open or closed heading stays as it is from one record to the next). Without `writable` they can only be read. */
 void grouped_fields(TomlTable &form, RefLists &refs, const std::vector<NamedFlag> *flags, const SpriteChoice *choice,
-                    RecordKind kind, bool writable)
+                    RecordKind kind, bool writable, const FormFields &fields = {})
 {
     const std::vector<FieldGroup> &order = group_order(kind);
 
@@ -471,6 +480,9 @@ void grouped_fields(TomlTable &form, RefLists &refs, const std::vector<NamedFlag
         for (auto it = form.begin(); it != form.end(); ++it) {
             FieldGroup of = field_group(kind, it->first);
 
+            if (fields.shows && !fields.shows(it->first)) {
+                continue;
+            }
             if (std::find(order.begin(), order.end(), of) == order.end()) {
                 of = FieldGroup::Other;
             }
@@ -493,6 +505,11 @@ void grouped_fields(TomlTable &form, RefLists &refs, const std::vector<NamedFlag
             ImGui::BeginDisabled(!writable);
             field_widget(it->first, it->second, flags, choice, kind, form, &refs);
             ImGui::EndDisabled();
+            if (fields.after) {
+                ImGui::PushID(it->first.c_str());
+                fields.after(it->first);
+                ImGui::PopID();
+            }
         }
         ImGui::PopID();
     }
@@ -500,27 +517,29 @@ void grouped_fields(TomlTable &form, RefLists &refs, const std::vector<NamedFlag
 
 /* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed. */
 bool record_form(TomlTable &form, const TomlTable &base, const Schema &schema, const MapData &map,
-                 const std::vector<NamedFlag> *flags, const SpriteChoice *choice, RecordKind kind)
+                 const std::vector<NamedFlag> *flags, const SpriteChoice *choice, RecordKind kind,
+                 const FormFields &fields = {})
 {
     RefLists refs;
+    const auto missing = [&](const std::string &key) {
+        return !table_find(form, key) && (!fields.shows || fields.shows(key));
+    };
 
     refs.map = &map;
     const bool apply = apply_or_revert(form, base);
     /* a field the record does not have yet */
-    const bool complete = std::all_of(schema.order.begin(), schema.order.end(),
-                                      [&](const std::string &key) { return table_find(form, key) != nullptr; });
-
     ImGui::SetNextItemWidth(-1);
-    if (!complete && ImGui::BeginCombo("##add", "add a field...")) {
+    if (std::any_of(schema.order.begin(), schema.order.end(), missing) &&
+        ImGui::BeginCombo("##add", "add a field...")) {
         for (const std::string &key : schema.order) {
-            if (!table_find(form, key) && ImGui::Selectable(key.c_str())) {
+            if (missing(key) && ImGui::Selectable(key.c_str())) {
                 table_set(form, key, schema.zero_for(key));
                 schema.sort(form);
             }
         }
         ImGui::EndCombo();
     }
-    grouped_fields(form, refs, flags, choice, kind, true);
+    grouped_fields(form, refs, flags, choice, kind, true, fields);
     return apply;
 }
 
@@ -748,6 +767,141 @@ bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, c
     return record_form(form, base, schema, map, &char_flag_table(), &choice, RecordKind::Character);
 }
 
+namespace {
+
+/* what a kind's form offers: true when another character is shown now */
+bool kind_buttons(Editor &ed, const MapData &map, NpcUi &ui, const std::vector<int> &placed, ItemPanelResult &out)
+{
+    if (placed.empty()) {
+        ImGui::TextWrapped("None is placed on the map.");
+    } else {
+        ImGui::TextColored(NOTE, "%zu placed", placed.size());
+        ImGui::TextWrapped("%s", kind_areas(map, map.npcs[(size_t)ui.selected].number).c_str());
+        ImGui::TextWrapped("What you change here changes on all of them, except for the values that are an NPC's own.");
+        if (ImGui::Button("Go to one")) {
+            const auto after = std::upper_bound(placed.begin(), placed.end(), ui.came_from);
+
+            ui.selected = ui.came_from = after == placed.end() ? placed.front() : *after;
+            out.centre = true;
+            return true;
+        }
+        same_line_if_fits("Place one");
+    }
+    if (ImGui::Button("Place one")) {
+        ui.armed = ui.selected;
+    }
+    same_line_if_fits("Duplicate as a new kind");
+    if (ImGui::Button("Duplicate as a new kind")) {
+        const int copy = ed.add_char_template(map.npcs[(size_t)ui.selected].table, out.message);
+
+        if (copy >= 0) {
+            ui.selected = copy;
+            out.message = "kind " + std::to_string(map.npcs[(size_t)copy].number) + " made";
+        }
+        return true;
+    }
+    return false;
+}
+
+/* the kind of a placed NPC and the ways from it: true when the form has to start afresh */
+bool kind_of_npc(Editor &ed, const MapData &map, NpcUi &ui, const Npc &kind, const std::vector<int> &placed,
+                 std::string &message)
+{
+    const size_t others = placed.size() - 1;
+    bool changed = false;
+
+    ImGui::TextWrapped("Kind: %s (%d), level %d", kind.name.c_str(), kind.number, npc_level(kind.table));
+    if (others == 0) {
+        ImGui::TextWrapped("It is the only one: what you change here changes in the kind too.");
+        return false;
+    }
+    ImGui::TextDisabled(others == 1 ? "%zu other is placed" : "%zu others are placed", others);
+    if (ImGui::Button("Edit the kind")) {
+        ui.came_from = ui.selected;
+        ui.selected = (int)(&kind - map.npcs.data());
+        return true;
+    }
+    same_line_if_fits("Make it a kind of its own");
+    ImGui::BeginDisabled(!same_fields(ui.form, ui.base)); /* it would lose what is not applied */
+    if (ImGui::Button("Make it a kind of its own")) {
+        if (const int made = ed.make_own_npc_kind(ui.selected, message); made >= 0) {
+            message = "made kind " + std::to_string(map.npcs[(size_t)made].number) + " of it";
+            changed = true;
+        }
+    }
+    ImGui::EndDisabled();
+    return changed;
+}
+
+/* the marks at the values that are the NPC's own, with the way back to the kind's */
+FormFields own_marks(const Npc &n, bool edited, uint32_t &back)
+{
+    FormFields f;
+
+    f.after = [&n, edited, &back](const std::string &key) {
+        if (const uint32_t bit = npc_own_bit(key); (n.own & bit) && own_mark("its own", edited)) {
+            back = bit;
+        }
+    };
+    return f;
+}
+
+/* The form of an NPC whose kind others have too: its place, what may be its own, and the kind's to read. True when Apply
+   was pressed. */
+bool placed_npc_form(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &choice, std::string &message)
+{
+    const Npc &n = map.npcs[(size_t)ui.selected];
+    uint32_t back = 0;
+    FormFields mine = own_marks(n, !same_fields(ui.form, ui.base), back), rest;
+    TomlTable read = n.table;
+    RefLists refs;
+
+    mine.shows = npc_own_or_place;
+    const bool apply = record_form(ui.form, ui.base, map.npc_schema, map, &char_flag_table(), &choice,
+                                   RecordKind::Character, mine);
+
+    ImGui::Spacing();
+    if (ImGui::CollapsingHeader("From the kind (to read)")) {
+        refs.map = &map;
+        rest.shows = [](const std::string &key) {
+            return !npc_own_or_place(key) && !npc_field_hidden(key);
+        };
+        ImGui::PushID("from the kind");
+        ImGui::Indent(8);
+        grouped_fields(read, refs, &char_flag_table(), nullptr, RecordKind::Character, false, rest);
+        ImGui::Unindent(8);
+        ImGui::PopID();
+    }
+    if (back) {
+        ed.use_npc_kinds_values(ui.selected, back, message);
+    }
+    return apply;
+}
+
+/* The form of a kind, or of an NPC that is the only one of its kind: every field, but a kind that has NPCs has no place.
+   True when Apply was pressed. */
+bool whole_npc_form(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoice &choice, bool placed,
+                    std::string &message)
+{
+    const Npc &n = map.npcs[(size_t)ui.selected];
+    const bool placeless = placed && !n.kind();
+    uint32_t back = 0;
+    FormFields all = own_marks(n, !same_fields(ui.form, ui.base), back);
+
+    all.shows = [placeless](const std::string &key) {
+        return !npc_field_hidden(key) && !(placeless && npc_place_field(key));
+    };
+    const bool apply =
+            record_form(ui.form, ui.base, map.npc_schema, map, &char_flag_table(), &choice, RecordKind::Character, all);
+
+    if (back) {
+        ed.use_npc_kinds_values(ui.selected, back, message);
+    }
+    return apply;
+}
+
+} // namespace
+
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui, const SpriteChoice &choice)
 {
     ItemPanelResult out;
@@ -758,14 +912,24 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
     if (ui.selected < 0) {
         return out;
     }
-    Npc &n = map.npcs[(size_t)ui.selected];
+    const Npc &n = map.npcs[(size_t)ui.selected];
 
+    if (n.deleted) {
+        ui.selected = -1;
+        return out;
+    }
     if (ui.form_for != ui.selected || !same_fields(ui.base, n.table)) {
+        if (ui.form_for != ui.selected) {
+            ui.users = character_users(map, n.number);
+        }
         ui.form = n.table;
         ui.base = n.table;
         ui.form_for = ui.selected;
     }
-    ImGui::Text("%s %d: %s", n.on_map() ? "NPC" : "Template", n.number, n.name.c_str());
+    const int of = n.kind() ? map.npc_index(n.kind()) : -1;
+    const std::vector<int> placed = map.placed_npcs_of(n.kind() ? n.kind() : n.number);
+
+    ImGui::Text("%s %d: %s", n.on_map() ? "NPC" : "Kind", n.number, n.name.c_str());
     if (ui.armed >= 0 && ui.armed < (int)map.npcs.size()) {
         ImGui::TextColored(GOOD, "Click the map to add: %s (%d)", map.npcs[(size_t)ui.armed].name.c_str(),
                            map.npcs[(size_t)ui.armed].number);
@@ -773,7 +937,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
     if (n.on_map()) {
         ImGui::TextDisabled("at %d, %d - %s", n.x, n.y, n.file.c_str());
     } else {
-        ImGui::TextDisabled("not on the map - %s", n.file.c_str());
+        ImGui::TextDisabled("level %d - %s", npc_level(n.table), n.file.c_str());
     }
     if (n.on_map()) {
         if (ImGui::Button("Go to")) {
@@ -789,15 +953,29 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         }
         same_line_if_fits("Take off the map");
         if (ImGui::Button("Take off the map")) {
+            out.message = missed_note(map, {ui.selected});
             ed.move_npc(ui.selected, 0, 0, out.message);
+            return out;
         }
+    } else if (kind_buttons(ed, map, ui, placed, out)) {
+        return out;
+    }
+    for (const std::string &user : ui.users) {
+        ImGui::PushStyleColor(ImGuiCol_Text, NOTE);
+        ImGui::TextWrapped("Needed by %s", user.c_str());
+        ImGui::PopStyleColor();
+    }
+    if (of >= 0 && kind_of_npc(ed, map, ui, map.npcs[(size_t)of], placed, out.message)) {
+        return out;
     }
     form_preview(store, ui.form, form_sprite(ui.form), form_sprite(ui.form));
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.npc_schema, map, &char_flag_table(), &choice, RecordKind::Character) &&
-        ed.replace_npc(ui.selected, ui.form, out.message)) {
-        ui.base = map.npcs[(size_t)ui.selected].table;
-        ui.form = ui.base;
+    if (of >= 0 && placed.size() > 1 ? placed_npc_form(ed, map, ui, choice, out.message)
+                                     : whole_npc_form(ed, map, ui, choice, !placed.empty(), out.message)) {
+        if (ed.replace_npc(ui.selected, ui.form, out.message)) {
+            ui.base = map.npcs[(size_t)ui.selected].table;
+            ui.form = ui.base;
+        }
     }
     return out;
 }
@@ -814,7 +992,8 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
     }
     ImGui::Text("%zu NPCs selected", npcs.size());
     ImGui::TextWrapped("A field they all share shows its value; \"different\" ones keep each NPC's own value unless "
-                       "you change them. Whatever you change here is set on all of them.");
+                       "you change them. Whatever you change here is set on all of them. What comes from their kinds "
+                       "is changed there.");
     /* every key any of them has, in schema order, and whether its value is the same in all */
     auto value_text = [](const TomlValue &v) {
         TomlTable t;
@@ -831,6 +1010,9 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
 
     for (int index : npcs) {
         for (const auto &kv : map.npcs[(size_t)index].table) {
+            if (!npc_own_or_place(kv.first)) {
+                continue;
+            }
             auto it = info.find(kv.first);
             const std::string text = value_text(kv.second);
 
@@ -876,8 +1058,8 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##bulkadd", "add a field to all...")) {
         for (const std::string &key : map.npc_schema.order) {
-            if (!table_find(ui.bulk_form, key) && (!info.count(key) || info[key].first < (int)npcs.size()) &&
-                ImGui::Selectable(key.c_str())) {
+            if (npc_own_or_place(key) && !table_find(ui.bulk_form, key) &&
+                (!info.count(key) || info[key].first < (int)npcs.size()) && ImGui::Selectable(key.c_str())) {
                 table_set(ui.bulk_form, key, map.npc_schema.zero_for(key));
                 ui.bulk_touched.insert(key);
             }
@@ -1137,11 +1319,11 @@ int npc_list(const MapData &map, NpcUi &ui)
         ui.templates = false;
     }
     ImGui::SameLine();
-    if (ImGui::RadioButton("Templates", ui.templates)) {
+    if (ImGui::RadioButton("Kinds", ui.templates)) {
         ui.templates = true;
     }
     if (ui.templates) {
-        ImGui::TextDisabled("pick one, then click the map to add an NPC made from it");
+        ImGui::TextDisabled("pick one, then click the map to place it");
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##cgroup", char_group_name(ui.group))) {
             for (int g = 0; g < CHAR_GROUPS; g++) {
@@ -1152,10 +1334,17 @@ int npc_list(const MapData &map, NpcUi &ui)
             ImGui::EndCombo();
         }
     }
+    const std::map<int, int> counts = placed_counts(map);
+    const auto count = [&counts](const Npc &n) {
+        const auto at = counts.find(n.number);
+
+        return at == counts.end() ? 0 : at->second;
+    };
+
     for (size_t i = 0; i < map.npcs.size(); i++) {
         const Npc &n = map.npcs[i];
 
-        if (n.deleted || n.on_map() == ui.templates || (ui.templates && !in_char_group(n, ui.group))) {
+        if (n.deleted || n.on_map() == ui.templates || (ui.templates && !in_char_group(n, ui.group, count(n) > 0))) {
             continue;
         }
         if (want.empty() || has_text(n.name, want) || std::to_string(n.number) == want) {
@@ -1163,7 +1352,8 @@ int npc_list(const MapData &map, NpcUi &ui)
         }
     }
     sort_rows_by_number(map.npcs, shown);
-    if (!begin_list("##npcs", {{"No.", 46}, {"Name", 0}}, true)) {
+    if (!(ui.templates ? begin_list("##npckinds", {{"No.", 46}, {"Name", 0}, {"Level", 44}, {"Placed", 50}}, true)
+                       : begin_list("##npcs", {{"No.", 46}, {"Name", 0}}, true))) {
         return picked;
     }
     ImGuiListClipper clip;
@@ -1175,20 +1365,18 @@ int npc_list(const MapData &map, NpcUi &ui)
             ImGui::PushID(n.number); /* a popup per row: its id must differ from the other rows' */
             if (list_row(std::to_string(n.number).c_str(),
                          ui.templates ? ui.armed == shown[(size_t)row] : ui.selected == shown[(size_t)row])) {
-                if (ui.templates) {
-                    ui.armed = shown[(size_t)row];
-                } else {
-                    picked = shown[(size_t)row];
-                }
+                ui.armed =
+                        ui.templates ? shown[(size_t)row] : ui.armed; /* a kind's form shows, and a click places it */
+                picked = shown[(size_t)row];
+            }
+            if (ui.templates && count(n) && ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", kind_areas(map, n.number).c_str());
             }
             if (ImGui::BeginPopupContextItem("##npcmenu")) {
-                ImGui::TextDisabled("%s %d: %s", ui.templates ? "Template" : "NPC", n.number, n.name.c_str());
+                ImGui::TextDisabled("%s %d: %s", ui.templates ? "Kind" : "NPC", n.number, n.name.c_str());
                 if (ImGui::MenuItem(ui.templates ? "Place it (then click a tile)" : "Select it and go to it")) {
-                    if (ui.templates) {
-                        ui.armed = shown[(size_t)row];
-                    } else {
-                        picked = shown[(size_t)row];
-                    }
+                    ui.armed = ui.templates ? shown[(size_t)row] : ui.armed;
+                    picked = shown[(size_t)row];
                 }
                 if (ImGui::MenuItem("Copy the number")) {
                     ImGui::SetClipboardText(std::to_string(n.number).c_str());
@@ -1196,6 +1384,10 @@ int npc_list(const MapData &map, NpcUi &ui)
                 ImGui::EndPopup();
             }
             list_cell(n.name.c_str());
+            if (ui.templates) {
+                list_cell(std::to_string(npc_level(n.table)).c_str());
+                list_cell(std::to_string(count(n)).c_str());
+            }
             ImGui::PopID();
         }
     }

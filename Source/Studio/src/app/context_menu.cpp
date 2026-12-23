@@ -16,6 +16,7 @@
 #include "imgui.h"
 #include "world/map_flags.h"
 #include "world/area_names.h"
+#include "world/npc_kinds.h"
 
 MapMenu map_menu_at(const MapData &map, int x, int y)
 {
@@ -210,6 +211,7 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             Selection one;
 
             one.npcs.insert(m.npc);
+            said = missed_note(map, one.npcs);
             ed.take_off_selected_npcs(one);
             npcs.selected = -1;
         }

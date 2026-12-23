@@ -25,11 +25,14 @@ enum class CharGroup {
     Monsters,    /* Grolms, gargoyles, ice gargoyles */
     NonMonsters, /* not of the monster kindred */
     Named,       /* people with a name of their own: not a monster, not a generic Guard or Janitor */
-    Good         /* not a monster and not evil (alignment 0 and up) */
+    Good,        /* not a monster and not evil (alignment 0 and up) */
+    Placed,      /* NPCs on the map are of this kind */
+    Unplaced     /* none is: the players' classes, what the game or a spawner calls up, leftovers */
 };
-inline constexpr int CHAR_GROUPS = 5;
+inline constexpr int CHAR_GROUPS = 7;
 const char *char_group_name(CharGroup g);
-bool in_char_group(const Npc &n, CharGroup g);
+/* `placed`: NPCs of this kind are on the map */
+bool in_char_group(const Npc &n, CharGroup g, bool placed);
 
 /* the drivers some template uses, by number (0 = none is left out) */
 std::vector<int> drivers_in_use(const std::vector<ItemTemplate> &templates);

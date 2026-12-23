@@ -84,12 +84,14 @@ struct ItemPanelResult {
 
 struct NpcUi {
     int selected = -1;      /* index into map.npcs */
-    int armed = -1;         /* the template (index into map.npcs) the next click copies onto the map */
-    bool templates = false; /* the list shows the templates, else the NPCs on the map */
-    CharGroup group = CharGroup::All;
+    int armed = -1;         /* the kind (index into map.npcs) the next click places on the map */
+    int came_from = -1;     /* the NPC whose kind is shown, or the one of it shown last */
+    bool templates = false; /* the list shows the kinds, else the NPCs on the map */
+    CharGroup group = CharGroup::Placed;
     char filter[64] = {};
     TomlTable form, base;
     int form_for = -1;
+    std::vector<std::string> users; /* who counts on the one the form is for (character_users) */
     /* the bulk form: the values shown, the keys the user changed, and which NPCs it was made for */
     TomlTable bulk_form;
     std::set<std::string> bulk_touched;
@@ -109,7 +111,8 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
 ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the fields of a player that can be set (`form`, made from `base`) as a character's form; true when Apply was pressed */
 bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, const SpriteChoice &choice);
-/* the selected NPC's form and its buttons */
+/* the selected character's form and its buttons: a placed NPC's place and own values with the way to its kind, or the
+   whole record of a kind and of an NPC that is the only one of its kind */
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui, const SpriteChoice &choice);
 /* several NPCs at once: the fields they share show their value, the ones that differ say so; what the user changes
    (or adds) is set on all of them when applied, the rest stays as each NPC has it. `npcs` are indices into map.npcs. */
@@ -120,7 +123,7 @@ void template_list(const MapData &map, ItemUi &ui);
 /* the list of the items placed in the world, filtered by name, number, place or text; a click selects one and asks
    the camera to go to it */
 void placed_item_list(const MapData &map, ItemUi &ui);
-/* the list of NPCs on the map or of the templates, filtered; a click on an NPC returns its index, on a template arms it */
+/* the list of NPCs on the map or of the kinds, filtered; returns the index of the one clicked; a kind is armed too */
 int npc_list(const MapData &map, NpcUi &ui);
 
 #endif

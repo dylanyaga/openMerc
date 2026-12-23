@@ -42,12 +42,13 @@ bool generic_name(const std::string &name)
 
 const char *char_group_name(CharGroup g)
 {
-    static const char *const names[CHAR_GROUPS] = {"all", "monsters", "not monsters", "named people", "good"};
+    static const char *const names[CHAR_GROUPS] = {"all",  "monsters",          "not monsters", "named people",
+                                                   "good", "placed on the map", "none placed"};
 
     return names[(int)g];
 }
 
-bool in_char_group(const Npc &n, CharGroup g)
+bool in_char_group(const Npc &n, CharGroup g, bool placed)
 {
     switch (g) {
     case CharGroup::All:
@@ -60,6 +61,10 @@ bool in_char_group(const Npc &n, CharGroup g)
         return !monster_sprite(n.sprite) && n.sprite != 14288 && n.sprite != 31696 && !generic_name(n.name);
     case CharGroup::Good:
         return !monster_sprite(n.sprite) && table_int(n.table, "alignment") >= 0;
+    case CharGroup::Placed:
+        return placed;
+    case CharGroup::Unplaced:
+        return !placed;
     }
     return true;
 }

@@ -19,6 +19,7 @@
 #include "app/workspace_parts.h"
 #include "edit/save_plan.h"
 #include "world/area_names.h"
+#include "world/npc_kinds.h"
 
 namespace {
 
@@ -374,7 +375,9 @@ void Studio::delete_key()
     if (d.tools.picks(d) && d.picks.items.selected >= 0) {
         d.editor.delete_item(d.picks.items.selected);
     } else if (d.tools.picks(d) && d.picks.npcs.selected >= 0) {
-        if (!d.editor.move_npc(d.picks.npcs.selected, 0, 0, why)) { /* off the map: a template is not deleted */
+        why = missed_note(d.map, {d.picks.npcs.selected});
+        d.editor.move_npc(d.picks.npcs.selected, 0, 0, why); /* off the map: its kind stays */
+        if (!why.empty()) {
             d.say(why);
         }
     } else if (d.workspace == Workspace::Move && tool == Tool::Region) {

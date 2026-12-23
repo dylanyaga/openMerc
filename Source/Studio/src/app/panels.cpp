@@ -34,6 +34,7 @@
 #include "world/area_names.h"
 #include "world/loot.h"
 #include "world/map_flags.h"
+#include "world/npc_kinds.h"
 
 namespace {
 
@@ -1200,7 +1201,10 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
         ui.sel.items.clear();
     }
     if (objects && !sel.npcs.empty() && ImGui::Button("Take the NPCs off the map")) {
-        said = "took " + std::to_string(ed.take_off_selected_npcs(sel)) + " NPCs off the map";
+        const std::string missed = missed_note(ed.content(), sel.npcs);
+
+        said = "took " + std::to_string(ed.take_off_selected_npcs(sel)) + " NPCs off the map" +
+               (missed.empty() ? "" : ": " + missed);
     }
     return said;
 }

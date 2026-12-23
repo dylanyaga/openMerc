@@ -83,10 +83,10 @@ TEST_CASE("the template lists are cut into groups")
     size_t monsters = 0, named = 0, plain = 0;
 
     for (const Npc &n : map.npcs) {
-        monsters += in_char_group(n, CharGroup::Monsters);
-        named += in_char_group(n, CharGroup::Named);
-        plain += in_char_group(n, CharGroup::All);
-        const bool both = in_char_group(n, CharGroup::Monsters) && in_char_group(n, CharGroup::Named);
+        monsters += in_char_group(n, CharGroup::Monsters, false);
+        named += in_char_group(n, CharGroup::Named, false);
+        plain += in_char_group(n, CharGroup::All, false);
+        const bool both = in_char_group(n, CharGroup::Monsters, false) && in_char_group(n, CharGroup::Named, false);
         CHECK_FALSE(both);
     }
     CHECK(plain == map.npcs.size());

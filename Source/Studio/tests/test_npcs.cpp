@@ -12,7 +12,8 @@
  **************************************************************************/
 
 /* Characters on the map and their templates. */
-#include "village.h"
+#include "sitting.h"
+#include "world/npc_kinds.h"
 
 TEST_CASE("an NPC moves, is edited and saved with undo")
 {
@@ -312,4 +313,104 @@ TEST_CASE("a copy of a placed NPC is of the same kind with the same own values, 
     REQUIRE(pasted >= 0);
     CHECK(pasted != g.rich);
     CHECK(g.map.npcs[(size_t)pasted].own == npc_own_bit("gold"));
+}
+
+TEST_CASE("the list of kinds knows how many NPCs are placed of each, where, and who counts on a character")
+{
+    Guards g;
+
+    CHECK(placed_counts(g.map)[206] == 3);
+    CHECK(placed_counts(g.map).count(6) == 0);
+    g.map.areas.clear();
+    CHECK(kind_areas(g.map, 206).empty());
+    g.map.areas.push_back({590, 590, 610, 610, "Camp", 0});
+    g.map.areas.push_back({550, 500, 555, 505, "Gate", 0});
+    CHECK(kind_areas(g.map, 206) == "2 in Camp; 1 in Gate");
+
+    CHECK(character_users(g.map, 900).empty());
+    CHECK(missed_note(g.map, {g.rich}).empty());
+    table_set(g.map.npcs[(size_t)g.first].table, "npc_protect_template", int_value(900));
+    REQUIRE(character_users(g.map, 900).size() == 1);
+    CHECK(missed_note(g.map, {g.rich}).find("NPC 6 (Guard)") != std::string::npos);
+    CHECK(missed_note(g.map, {g.kind}).empty());    /* a kind is not taken off */
+    CHECK(character_users(g.map, 180).size() == 1); /* the priest: the game's code */
+}
+
+namespace {
+
+/* the NPC workspace with three guards of one kind, the first of them clicked */
+struct GuardsShown : Sitting {
+    int first = -1, second = -1;
+
+    GuardsShown() : Sitting(Workspace::Npcs)
+    {
+        second = village_placed_npc(map(), 900, 206, 554, 503, "gold = 70\n");
+        village_placed_npc(map(), 901, 206, 554, 501);
+        look_at(552, 503);
+        click(552, 503);
+        first = picks().npcs.selected;
+        REQUIRE(first == map().npc_index(6));
+    }
+    const Npc &npc(int i)
+    {
+        return map().npcs[(size_t)i];
+    }
+};
+
+} // namespace
+
+TEST_CASE("the form of one of many NPCs changes its own values; its kind is one click away and changes all of them")
+{
+    GuardsShown s;
+
+    CHECK(s.screen->shows("2 others are placed"));
+    CHECK(s.screen->shows("From the kind (to read)"));
+    CHECK_FALSE(s.screen->shows("Look (1)")); /* the look is the kind's */
+    s.screen->click("Edit the kind");
+    s.screen->frame();
+    CHECK(s.picks().npcs.selected == s.map().npc_index(206));
+    CHECK(s.screen->shows("3 placed"));
+    s.project.art.entries.push_back({"Amber Knight", ArtKind::Character, 60000, 1024, 0});
+    s.screen->click("Look (1)");
+    s.screen->click("##Guard");
+    s.screen->type("##lookfilter", "amber");
+    s.screen->click("##Amber Knight");
+    s.screen->click("Apply");
+    CHECK(s.npc(s.first).sprite == 60000);
+    CHECK(s.npc(s.second).sprite == 60000);
+    CHECK(table_int(s.npc(s.second).table, "gold") == 70);
+    s.screen->click("Go to one");
+    CHECK(s.npc(s.picks().npcs.selected).kind() == 206);
+}
+
+TEST_CASE("one of many NPCs becomes a kind of its own by a button, and an own value goes back to the kind's")
+{
+    GuardsShown s;
+
+    s.look_at(554, 503);
+    s.click(554, 503);
+    REQUIRE(s.picks().npcs.selected == s.second);
+    s.screen->click("Inventory (1)");
+    CHECK(s.screen->shows("its own"));
+    s.screen->click("Use the kind's");
+    CHECK(table_int(s.npc(s.second).table, "gold") != 70);
+    CHECK(s.npc(s.second).own == 0);
+    s.screen->click("Make it a kind of its own");
+    CHECK(s.npc(s.second).kind() != 206);
+    s.screen->frame();
+    CHECK(s.screen->shows("It is the only one"));
+}
+
+TEST_CASE("the list of kinds shows how many are placed, and a click arms the kind and shows its form")
+{
+    GuardsShown s;
+
+    s.screen->click("Kinds");
+    s.screen->click("206");
+    CHECK(s.picks().npcs.armed == s.map().npc_index(206));
+    CHECK(s.picks().npcs.selected == s.map().npc_index(206));
+    CHECK(s.screen->shows("Duplicate as a new kind"));
+    s.look_at(556, 501);
+    s.click(556, 501);
+    CHECK(s.map().placed_npcs_of(206).size() == 4);
 }

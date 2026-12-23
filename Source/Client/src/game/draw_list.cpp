@@ -129,6 +129,22 @@ bool weather_moves(Weather what)
     return what == Weather::Clouds || what == Weather::Rain || what == Weather::Snow || what == Weather::Embers;
 }
 
+/* A table goes on over several tiles, and those in front are drawn later, their tops over what lies on this one. So a
+   table's things are drawn with the last table tile in front of its own: the tile's number in the window. */
+int table_holder(int x, int y)
+{
+    static constexpr int IN_FRONT[][2] = {{1, -1}, {0, -1}, {1, 0}}; /* the last drawn first */
+
+    for (const auto &d : IN_FRONT) {
+        const int fx = x + d[0], fy = y + d[1];
+
+        if (fx < TILEX && fy >= 0 && (client().world.map[fx + fy * MAPX].flags & ISSURFACE)) {
+            return fx + fy * MAPX;
+        }
+    }
+    return x + y * MAPX;
+}
+
 struct Gatherer {
     DrawList &list;
     bool snowy = false;               /* snow lies somewhere in the view: the sprites carry how much in their effect */
@@ -197,7 +213,11 @@ struct Gatherer {
     }
 
     void floor(int x, int y);
+    int object_effect(int m) const;
     void scenery(const cmap &t, int effect, int x, int y);
+    /* the decoration and the item: what a table holds is drawn after the tables in front (table_holder) */
+    void on_top(int x, int y);
+    void item_marks(const cmap &t, int x, int y);
     void object(int x, int y);
 };
 
@@ -239,9 +259,22 @@ void Gatherer::floor(int x, int y)
     }
 }
 
-/* the foreground (a wall, a tree, a table) and the decoration over it. Hide lowers what stands in front of the player:
-   the picture after a wall's is the low one. What hangs on a lowered wall is gone with it; a table's low picture is the
-   table, so what lies on it stays. */
+int Gatherer::object_effect(int m) const
+{
+    const cmap &t = client().world.map[m];
+    int tmp = tile_tint(t);
+
+    /* snow settles on what stands outdoors and is cold: not under a roof, not on what gives light. The effect word
+       carries how deep it lies; sprite.frag whitens the sprite's top. */
+    if (snowy && !(t.flags & (ROOFED | WARM)) && client().world.snow_depth.at(m) >= 10) {
+        tmp |= (int)(FX_SNOWY | ((unsigned)client().world.snow_depth.at(m) << FX_SNOW_DEPTH_AT));
+    }
+    return tmp;
+}
+
+/* the foreground (a wall, a tree, a table). Hide lowers what stands in front of the player: the picture after a wall's
+   is the low one. What hangs on a lowered wall is gone with it (on_top); a table's low picture is the table, so what
+   lies on it stays. */
 void Gatherer::scenery(const cmap &t, int effect, int x, int y)
 {
     const int xo = client().screen.xoff, yo = client().screen.yoff;
@@ -255,30 +288,38 @@ void Gatherer::scenery(const cmap &t, int effect, int x, int y)
         effect |= lit ? FX_LIT : 0;
         sprite(t.fg_sprite + (low ? 1 : 0), t.light | effect | (int)sway_bits(t.fg_sprite, t.x, t.y), x, y, xo, yo);
     }
-    if (t.decor && !(low && (t.flags & ISWALL))) {
+}
+
+void Gatherer::item_marks(const cmap &t, int x, int y)
+{
+    const auto &pl = client().world.pl;
+
+    if (pl.misc_target1 != t.x || pl.misc_target2 != t.y) {
+        return;
+    }
+    if (pl.misc_action == DR_DROP) {
+        item_mark(32, t, x, y);
+    } else if (pl.misc_action == DR_PICKUP) {
+        item_mark(33, t, x, y);
+    } else if (pl.misc_action == DR_USE) {
+        item_mark(45, t, x, y);
+    }
+}
+
+void Gatherer::on_top(int x, int y)
+{
+    const int m = x + y * MAPX;
+    const cmap &t = client().world.map[m];
+    const int xo = client().screen.xoff, yo = client().screen.yoff;
+    const bool low_walls = client().settings.pdata.hide && !autohide(x, y);
+    const int tmp = object_effect(m) | (int)sway_bits(t.obj1, t.x, t.y); /* plants move in the wind */
+
+    if (t.decor && !(low_walls && (t.flags & ISWALL))) {
         DrawItem &it = sprite(t.decor, t.light | tile_tint(t), x, y, xo, yo);
 
         it.shift_x = t.decor_x;
         it.shift_y = t.decor_y;
     }
-}
-
-void Gatherer::object(int x, int y)
-{
-    const int m = x + y * MAPX;
-    cmap &t = client().world.map[m];
-    const int xo = client().screen.xoff, yo = client().screen.yoff;
-    const int cxo = xo + t.obj_xoff, cyo = yo + t.obj_yoff; /* where the character stands */
-    int tmp = tile_tint(t);
-
-    /* snow settles on what stands outdoors and is cold: not under a roof, not on what gives light. The effect word
-       carries how deep it lies; sprite.frag whitens the sprite's top. */
-    if (snowy && !(t.flags & (ROOFED | WARM)) && client().world.snow_depth.at(m) >= 10) {
-        tmp |= (int)(FX_SNOWY | ((unsigned)client().world.snow_depth.at(m) << FX_SNOW_DEPTH_AT));
-    }
-
-    scenery(t, tmp, x, y);
-    tmp |= (int)sway_bits(t.obj1, t.x, t.y); /* plants move in the wind */
 
     // object
     const size_t first_object = list.items.size();
@@ -303,6 +344,20 @@ void Gatherer::object(int x, int y)
         list.items[i].tint = t.it_tint;
         list.items[i].shift_x = t.it_x;
         list.items[i].shift_y = t.it_y;
+    }
+}
+
+void Gatherer::object(int x, int y)
+{
+    const int m = x + y * MAPX;
+    cmap &t = client().world.map[m];
+    const int xo = client().screen.xoff, yo = client().screen.yoff;
+    const int cxo = xo + t.obj_xoff, cyo = yo + t.obj_yoff; /* where the character stands */
+    int tmp = object_effect(m);
+
+    scenery(t, tmp, x, y);
+    if (!(t.flags & ISSURFACE)) {
+        on_top(x, y);
     }
 
     // character
@@ -377,17 +432,8 @@ void Gatherer::object(int x, int y)
         list.items.pop_back();
     }
 
-    if (client().world.pl.misc_action == DR_DROP && client().world.pl.misc_target1 == t.x &&
-        client().world.pl.misc_target2 == t.y) {
-        item_mark(32, t, x, y);
-    }
-    if (client().world.pl.misc_action == DR_PICKUP && client().world.pl.misc_target1 == t.x &&
-        client().world.pl.misc_target2 == t.y) {
-        item_mark(33, t, x, y);
-    }
-    if (client().world.pl.misc_action == DR_USE && client().world.pl.misc_target1 == t.x &&
-        client().world.pl.misc_target2 == t.y) {
-        item_mark(45, t, x, y);
+    if (!(t.flags & ISSURFACE)) {
+        item_marks(t, x, y);
     }
 
     // effects
@@ -450,6 +496,18 @@ void gather_world(DrawList &list, int init)
     for (y = TILEY - 1; y >= 0; y--) {
         for (x = 0; x < TILEX; x++) {
             g.object(x, y);
+            /* the things of the tables that are complete now, the farthest first */
+            static constexpr int BEHIND[][2] = {{-1, 1}, {0, 1}, {-1, 0}, {0, 0}};
+
+            for (const auto &d : BEHIND) {
+                const int bx = x + d[0], by = y + d[1];
+
+                if (bx >= 0 && by < TILEY && (client().world.map[bx + by * MAPX].flags & ISSURFACE) &&
+                    table_holder(bx, by) == x + y * MAPX) {
+                    g.on_top(bx, by);
+                    g.item_marks(client().world.map[bx + by * MAPX], bx, by);
+                }
+            }
         }
     }
     for (Weather what :

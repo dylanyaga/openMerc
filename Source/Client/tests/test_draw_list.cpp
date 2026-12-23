@@ -374,6 +374,38 @@ TEST_CASE("draw list: the decoration lies over the foreground and the item over 
     CHECK(at_tile(x, y) == "100:4 1242:20 400:4 200:4 300:4");
 }
 
+TEST_CASE("draw list: what lies on a long table is drawn after the table tiles in front, which would cover it")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+
+    client().settings.do_shadow = 0;
+    for (int x = 5; x <= 7; x++) {
+        for (int y = 6; y <= 7; y++) {
+            t[x + y * MAPX].fg_sprite = 1242;
+            t[x + y * MAPX].flags = ISSURFACE;
+        }
+    }
+    t[5 + 7 * MAPX].obj1 = 200; /* the table's far left corner: five of its tiles come later */
+    t[5 + 7 * MAPX].flags |= ISITEM;
+    t[6 + 7 * MAPX].decor = 400;
+    t[7 + 6 * MAPX].obj1 = 201; /* the nearest corner */
+    client().world.pl.misc_action = DR_PICKUP;
+    client().world.pl.misc_target1 = t[5 + 7 * MAPX].x, client().world.pl.misc_target2 = t[5 + 7 * MAPX].y;
+    gather_world(l, 1);
+
+    std::string order;
+    for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Sprite &&
+            (it.nr == 1242 || it.nr == 200 || it.nr == 201 || it.nr == 400 || it.nr == 33)) {
+            order += (order.empty() ? "" : " ") + std::to_string(it.nr) + "@" + std::to_string(it.x) + "," +
+                     std::to_string(it.y);
+        }
+    }
+    /* rows from y high to low, x low to high: each thing comes after the last table tile in front of its own */
+    CHECK(order == "1242@5,7 1242@6,7 1242@7,7 1242@5,6 1242@6,6 200@5,7 33@5,7 1242@7,6 400@6,7 201@7,6");
+}
+
 TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keeps what lies on it")
 {
     cmap *t = fresh_map();

@@ -582,7 +582,7 @@ TEST_CASE("loading: areas.toml holds the areas; without it they stay as they are
         REQUIRE(game().areas.list.size() == 2);
         CHECK(game().areas.list[0].name == "The Moor");
         CHECK(game().areas.list[0].x2 == 30);
-        CHECK(std::string(get_area_m(15, 25, 0)) == "The Moor, Everywhere");
+        CHECK(game().areas.names_at(15, 25) == "The Moor, Everywhere");
     });
     REQUIRE(dump() == 0); /* world.db keeps them: a dump writes them again */
     CHECK(read_file("content/areas.toml").find("Everywhere") != std::string::npos);

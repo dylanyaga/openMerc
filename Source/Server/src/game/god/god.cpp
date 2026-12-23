@@ -81,7 +81,7 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
             return;
         } else if (co.transfer_to(Character(who)->x, Character(who)->y)) {
             chlog(cn.nr(), "IMP: transferred %s to %s (%s).", co->name, Character(who)->name,
-                  get_area_m(Character(who)->x, Character(who)->y, 0));
+                  game().areas.names_at(Character(who)->x, Character(who)->y).c_str());
             if (!co.is_invisible()) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                 co.show_effect(FX_TELEPORTMIST);
@@ -111,7 +111,7 @@ void god_goto(Character cn, Character co, const char *cx, const char *cy)
             return;
         }
         if (co.transfer_to(x, y)) {
-            chlog(cn.nr(), "IMP: transferred %s to %d,%d (%s).", co->name, x, y, get_area_m(x, y, 0));
+            chlog(cn.nr(), "IMP: transferred %s to %d,%d (%s).", co->name, x, y, game().areas.names_at(x, y).c_str());
             if (!co.is_invisible()) {
                 fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                 co.show_effect(FX_TELEPORTMIST);

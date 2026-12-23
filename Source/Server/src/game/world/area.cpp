@@ -11,97 +11,25 @@
 
  **************************************************************************/
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <ctype.h>
-#include <string.h>
-
 #include "core/server.h"
 #include "game/world/area.h"
 
-// return a description of the area character cn is in
-char *Character::area_name(int verbose) const
+std::string Areas::describe(int x, int y, Telling how) const
 {
-    Character cn = *this;
-    int n, flag = 0;
-    static char buf[512];
+    static const char *const before[AREA_HOWS] = {"in ", "in the ", "in on ", "in at "};
+    std::string text;
 
-    buf[0] = 0;
-
-    if (cn.nr() < 1 || cn.nr() >= MAXCHARS) {
-        return buf;
-    }
-
-    const std::vector<Area> &areas = game().areas.list;
-
-    for (n = 0; n < (int)areas.size(); n++) {
-        if (cn->x >= areas[n].x1 && cn->y >= areas[n].y1 && cn->x <= areas[n].x2 && cn->y <= areas[n].y2) {
-            if (verbose) {
-                if (!flag) {
-                    strcat(buf, "In ");
-                    flag = 1;
-                } else {
-                    strcat(buf, ", in ");
-                }
-                if (areas[n].flag == 1) {
-                    strcat(buf, "the ");
-                } else if (areas[n].flag == 2) {
-                    strcat(buf, "on ");
-                } else if (areas[n].flag == 3) {
-                    strcat(buf, "at ");
-                }
-                strcat(buf, areas[n].name.c_str());
-            } else {
-                if (!flag) {
-                    flag = 1;
-                } else {
-                    strcat(buf, ", ");
-                }
-                strcat(buf, areas[n].name.c_str());
-            }
+    for (const Area &a : list) {
+        if (x < a.x1 || y < a.y1 || x > a.x2 || y > a.y2) {
+            continue;
         }
-    }
-
-    return buf;
-}
-
-//return the area description for x,y
-char *get_area_m(int x, int y, int verbose)
-{
-    int n, flag = 0;
-    static char buf[512];
-
-    buf[0] = 0;
-
-    const std::vector<Area> &areas = game().areas.list;
-
-    for (n = 0; n < (int)areas.size(); n++) {
-        if (x >= areas[n].x1 && y >= areas[n].y1 && x <= areas[n].x2 && y <= areas[n].y2) {
-            if (verbose) {
-                if (!flag) {
-                    strcat(buf, "in ");
-                    flag = 1;
-                } else {
-                    strcat(buf, ", in ");
-                }
-                if (areas[n].flag == 1) {
-                    strcat(buf, "the ");
-                } else if (areas[n].flag == 2) {
-                    strcat(buf, "on ");
-                } else if (areas[n].flag == 3) {
-                    strcat(buf, "at ");
-                }
-                strcat(buf, areas[n].name.c_str());
-            } else {
-                if (!flag) {
-                    flag = 1;
-                } else {
-                    strcat(buf, ", ");
-                }
-                strcat(buf, areas[n].name.c_str());
-            }
+        if (!text.empty()) {
+            text += ", ";
         }
+        if (how == Telling::sentence) {
+            text += before[a.flag >= 0 && a.flag < AREA_HOWS ? a.flag : 0];
+        }
+        text += a.name;
     }
-
-    return buf;
+    return text;
 }

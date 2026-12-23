@@ -18,6 +18,27 @@
 #include "game/characters/do.h"
 #include "game/god/god.h"
 
+/* where it is, for the lists: "Aston, Temple of Skua" */
+static std::string area_names(Character co)
+{
+    return game().areas.names_at(co->x, co->y);
+}
+
+/* the same as cn may know it: gods and followers of the Purple One are not told on to everyone */
+static std::string area_shown(Character cn, Character co)
+{
+    if ((co.is_god() && !cn.is_god()) || (co.is_purple() && !cn.has(CF_GOD | CF_IMP | CF_USURP))) {
+        return "--------";
+    }
+    return area_names(co);
+}
+
+/* the three marks after a name in the lists: follower of the Purple One, purple of honour, their leader */
+static std::string marks(Character co)
+{
+    return {co.is_purple() ? '*' : ' ', co.has(CF_POH) ? '+' : ' ', co.has(CF_POH_LEADER) ? '+' : ' '};
+}
+
 void god_info(Character cn, Character co)
 {
     int t;
@@ -202,7 +223,7 @@ char *int2str(int val)
 
 void god_who(Character cn)
 {
-    int n, players, font, showarea;
+    int n, players, font;
 
     players = 0;
     cn.log(3, "-----------------------------------------------\n");
@@ -236,17 +257,8 @@ void god_who(Character cn)
         }
         players++;
 
-        showarea = 1;
-        if (co.is_god() && !cn.is_god()) {
-            showarea = 0;
-        }
-        if ((co->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
-            showarea = 0;
-        }
-
-        cn.log(font, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", co.nr(), co->name, co.is_purple() ? '*' : ' ',
-               co.has(CF_POH) ? '+' : ' ', co.has(CF_POH_LEADER) ? '+' : ' ', int2str(co->points_tot),
-               !showarea ? "--------" : co.area_name(0));
+        cn.log(font, "%4d: %-10.10s%s %-8.8s %.18s\n", co.nr(), co->name, marks(co).c_str(), int2str(co->points_tot),
+               area_shown(cn, co).c_str());
     }
     /* list player's GC and thralls, if any */
     for (n = 1; n < MAXCHARS; n++) {
@@ -256,9 +268,8 @@ void god_who(Character cn)
         if (Character(n)->npc_state.master != cn.nr()) {
             continue;
         }
-        cn.log(3, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
-               Character(n).is_purple() ? '*' : ' ', Character(n).has(CF_POH) ? '+' : ' ',
-               Character(n).has(CF_POH_LEADER) ? '+' : ' ', Character(n).area_name(0));
+        cn.log(3, "%.5s %-10.10s%s %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
+               marks(Character(n)).c_str(), area_names(Character(n)).c_str());
     }
     cn.log(3, "-----------------------------------------------\n");
     cn.log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");
@@ -266,7 +277,7 @@ void god_who(Character cn)
 
 void god_implist(Character cn)
 {
-    int players, showarea;
+    int players;
 
     players = 0;
     cn.log(3, "-----------------------------------------------\n");
@@ -279,17 +290,8 @@ void god_implist(Character cn)
         }
         players++;
 
-        showarea = 1;
-        if (co.is_god() && !cn.is_god()) {
-            showarea = 0;
-        }
-        if ((co->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
-            showarea = 0;
-        }
-
-        cn.log(1, "%4d: %-10.10s%c%c%c %-8.8s %.18s\n", co.nr(), co->name, co.is_purple() ? '*' : ' ',
-               co.has(CF_POH) ? '+' : ' ', co.has(CF_POH_LEADER) ? '+' : ' ', int2str(co->points_tot),
-               !showarea ? "--------" : co.area_name(0));
+        cn.log(1, "%4d: %-10.10s%s %-8.8s %.18s\n", co.nr(), co->name, marks(co).c_str(), int2str(co->points_tot),
+               area_shown(cn, co).c_str());
     }
     cn.log(3, "-----------------------------------------------\n");
     cn.log(1, "%3d imp%s.\n", players, (players > 1) ? "s" : "");
@@ -297,7 +299,7 @@ void god_implist(Character cn)
 
 void user_who(Character cn)
 {
-    int n, players, gc, font, showarea;
+    int n, players, gc, font;
 
     cn.log(1, "-----------------------------------------------\n");
     players = 0;
@@ -313,21 +315,12 @@ void user_who(Character cn)
         /* color staff and gods green */
         font = (Character(n).is_staff() || Character(n).is_god()) ? 2 : 1;
 
-        showarea = 1;
-        if (Character(n).is_god() && !cn.is_god()) {
-            showarea = 0;
-        }
-        if ((Character(n)->kindred & KIN_PURPLE) && !cn.has(CF_GOD | CF_IMP | CF_USURP)) {
-            showarea = 0;
-        }
-
-        cn.log(font, "%.5s %-10.10s%c%c%c %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
-               Character(n).is_purple() ? '*' : ' ', Character(n).has(CF_POH) ? '+' : ' ',
-               Character(n).has(CF_POH_LEADER) ? '+' : ' ', !showarea ? "--------" : Character(n).area_name(0));
+        cn.log(font, "%.5s %-10.10s%s %.23s\n", who_rank_name[Character(n).rank()], Character(n)->name,
+               marks(Character(n)).c_str(), area_shown(cn, Character(n)).c_str());
     }
     if ((gc = cn->player.companion) && Character(gc).sane()) {
         cn.log(3, "%4d: %-10.10s@ %-8.8s %.20s\n", gc, Character(gc)->name, int2str(Character(gc)->points_tot),
-               Character(gc).area_name(0));
+               area_names(Character(gc)).c_str());
     }
     cn.log(1, "-----------------------------------------------\n");
     cn.log(1, "%3d player%s online.\n", players, (players > 1) ? "s" : "");

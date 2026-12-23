@@ -90,7 +90,7 @@ void tell_history(Character c, Character viewer)
 
         viewer.log(1, "%s died %d times, the last time on the day %d of the year %d, killed by %s %s.\n", c->reference,
                    c->player.deaths, c->player.death_date % 300, c->player.death_date / 300, killer,
-                   get_area_m(c->player.death_area % MAPX, c->player.death_area / MAPX, 1));
+                   game().areas.where(c->player.death_area % MAPX, c->player.death_area / MAPX).c_str());
     }
 
     if (c->player.times_saved && !c.is_god()) {

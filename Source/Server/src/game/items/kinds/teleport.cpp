@@ -74,7 +74,7 @@ static int teleport_use(Character c, Item it)
 static int teleport_scroll_use(Character c, Item it)
 {
     chlog(c.nr(), "Used teleport scroll to %d,%d (%s)", TeleScrollData(it).x(), TeleScrollData(it).y(),
-          get_area_m(TeleScrollData(it).x(), TeleScrollData(it).y(), 0));
+          game().areas.names_at(TeleScrollData(it).x(), TeleScrollData(it).y()).c_str());
 
     if (TeleScrollData(it).lagtime() && TeleScrollData(it).lagtime() + minutes(4) < (unsigned int)globals()->ticker) {
         chlog(c.nr(), "Lag Scroll Time Difference: %d ticks (%.2fs)", globals()->ticker - TeleScrollData(it).lagtime(),

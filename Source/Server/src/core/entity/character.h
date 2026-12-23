@@ -267,9 +267,6 @@ class Character : public Handle<Character, CharId, struct character> {
     /* a god's slap (by: the god, or none): -5000 hp/end/mana above 10000,
        the messages and the chlog line (was the end of god_slap; game/characters/combat.cpp) */
     void slap(Character by) const;
-    /* where it is: "In the ..., at ..." (verbose) or the area names, from
-       game/world/area.cpp's table; a static buffer (was get_area) */
-    char *area_name(int verbose) const;
 
     /* messages (game/session/messages.cpp) */
     /* tell this character: printf-formatted text in a font (0 red, 1

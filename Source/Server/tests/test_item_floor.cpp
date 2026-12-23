@@ -504,7 +504,7 @@ TEST_CASE("traps: an acid trap eats the worn item it hits, or only burns the ski
         const int hp = v.c->a_hp;
 
         for (int n = 0; n < round; n++) {
-            RANDOM(12);
+            (void)RANDOM(12);
         }
         step(v.c, t);
         const std::string text = v.heard();

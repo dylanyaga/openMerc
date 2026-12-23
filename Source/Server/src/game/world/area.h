@@ -17,6 +17,7 @@
 #ifndef OPENMERC_AREA_H
 #define OPENMERC_AREA_H
 
+#include <string>
 #include <vector>
 
 #include "Common/area_data.h"
@@ -27,9 +28,25 @@ class Areas {
   public:
     std::vector<Area> list = default_areas();
 
-    bool operator==(const Areas &) const = default;
-};
+    /* every area the tile lies in, in the list's order (empty: none): "Aston, Temple" */
+    std::string names_at(int x, int y) const
+    {
+        return describe(x, y, Telling::names);
+    }
+    /* the same as part of a sentence: "in Aston, in the Temple" */
+    std::string where(int x, int y) const
+    {
+        return describe(x, y, Telling::sentence);
+    }
 
-char *get_area_m(int x, int y, int verbose);
+    bool operator==(const Areas &) const = default;
+
+  private:
+    enum class Telling {
+        names,
+        sentence
+    };
+    std::string describe(int x, int y, Telling how) const;
+};
 
 #endif

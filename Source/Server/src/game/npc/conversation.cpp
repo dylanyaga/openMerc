@@ -1536,7 +1536,12 @@ void Conversation::answer_whoami(Npc npc, Character speaker, const char *text, i
 
 void Conversation::answer_where(Npc npc, Character speaker, const char *text, int nr)
 {
-    npc.speak("%s", npc.area_name(1));
+    std::string where = game().areas.where(npc->x, npc->y);
+
+    if (!where.empty()) {
+        where[0] = 'I';
+    }
+    npc.speak("%s", where.c_str());
 }
 
 void Conversation::answer_time(Npc npc, Character speaker, const char *text, int nr)

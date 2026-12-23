@@ -895,17 +895,14 @@ TEST_CASE("NPC chat: an NPC beside the speaker hears him; a dead one, whose body
 TEST_CASE("areas: a place is told with every area it lies in, each with its own preposition or article")
 {
     BlankWorld w;
-    Character c = make_npc({.name = "Bob", .x = 105, .y = 105});
 
     game().areas.list = {{100, 100, 110, 110, "Aston", 0},
                          {100, 100, 110, 110, "Temple", 1},
                          {100, 100, 110, 110, "Temple Street", 2},
                          {100, 100, 110, 110, "Gate", 3},
                          {106, 100, 110, 110, "Tavern", 1}};
-    CHECK(std::string(get_area_m(105, 105, 1)) == "in Aston, in the Temple, in on Temple Street, in at Gate");
-    CHECK(std::string(c.area_name(1)) == "In Aston, in the Temple, in on Temple Street, in at Gate");
-    CHECK(std::string(get_area_m(105, 105, 0)) == "Aston, Temple, Temple Street, Gate");
-    CHECK(std::string(c.area_name(0)) == "Aston, Temple, Temple Street, Gate");
+    CHECK(game().areas.where(105, 105) == "in Aston, in the Temple, in on Temple Street, in at Gate");
+    CHECK(game().areas.names_at(105, 105) == "Aston, Temple, Temple Street, Gate");
 
     game().areas.list = {{100, 200, 110, 210, "Aston", 0}}; /* both corners are inside */
     for (auto [x, y, inside] : {std::tuple{100, 200, true},
@@ -915,11 +912,7 @@ TEST_CASE("areas: a place is told with every area it lies in, each with its own 
                                 {105, 199, false},
                                 {105, 211, false}}) {
         INFO(x, ",", y);
-        c->x = (short)x;
-        c->y = (short)y;
-        CHECK(std::string(get_area_m(x, y, 1)) == (inside ? "in Aston" : ""));
-        CHECK(std::string(get_area_m(x, y, 0)) == (inside ? "Aston" : ""));
-        CHECK(std::string(c.area_name(1)) == (inside ? "In Aston" : ""));
-        CHECK(std::string(c.area_name(0)) == (inside ? "Aston" : ""));
+        CHECK(game().areas.where(x, y) == (inside ? "in Aston" : ""));
+        CHECK(game().areas.names_at(x, y) == (inside ? "Aston" : ""));
     }
 }

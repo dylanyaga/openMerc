@@ -394,6 +394,35 @@ TEST_CASE("draw list: a character's name and health stand over it, as the player
     CHECK(shown() == "(none)");
 }
 
+TEST_CASE("draw list: the names lie over everything in the world, the weather too, but not over the stone round it")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    std::array<unsigned char, ZE_KINDS> mist = {};
+
+    mist[ZE_FOG] = 100;
+    client().world.zones.set(4, mist);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].zone = 4;
+    }
+    for (int n : {5 + 5 * MAPX, 9 + 9 * MAPX}) {
+        t[n].ch_nr = (unsigned short)(n + 1);
+        t[n].obj2 = 3000;
+    }
+    t[6 + 4 * MAPX].obj1 = 700; /* in front of the first one */
+    client().settings.pdata.show_names = 1;
+    client().world.fog.update(client().world.map, client().world.zones);
+    gather_world(l, 1);
+    REQUIRE(count(l, DrawItem::Name) == 2);
+    const size_t end = l.items.size();
+    CHECK(l.items[end - 1].kind == DrawItem::Mask);
+    CHECK(l.items[end - 2].kind == DrawItem::Name);
+    CHECK(l.items[end - 3].kind == DrawItem::Name);
+    CHECK(is(l.items[end - 4], Weather::Fog));
+    CHECK(l.items[end - 2].ch != 0); /* it still moves with its character */
+}
+
 TEST_CASE("draw list: a tile the server marks unseen is drawn like any other")
 {
     DrawList l;

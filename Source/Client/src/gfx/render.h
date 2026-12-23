@@ -189,7 +189,8 @@ class Renderer {
     /* a floor: the light level (0..15) at the corners of its diamond (left, top, bottom, right as the tile grid lies:
        grid corners (x,y), (x,y+1), (x+1,y), (x+1,y+1)) runs from one to the next across the tile */
     virtual void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) = 0;
-    /* a name, in the middle over the tile; it keeps its size when the world is zoomed */
+    /* a name, in the middle over the tile; it keeps its size when the world is zoomed. After all the world's sprites and
+       weathers, before the mask */
     virtual void name(const char *text, Foot foot) = 0;
     virtual void shadow(int nr, Foot foot) = 0;
     /* the picture a spell draws round a character (Common/spell_visuals.h): its kind, its age in sixteenths of a tick,

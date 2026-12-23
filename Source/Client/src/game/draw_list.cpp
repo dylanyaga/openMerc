@@ -131,8 +131,9 @@ bool weather_moves(Weather what)
 
 struct Gatherer {
     DrawList &list;
-    bool snowy = false; /* snow lies somewhere in the view: the sprites carry how much in their effect */
-    int ch_now = 0;     /* (add() leaves items to the tile) the character number of the tile object() is gathering */
+    bool snowy = false;               /* snow lies somewhere in the view: the sprites carry how much in their effect */
+    std::vector<DrawItem> names = {}; /* the names over the characters: they come after the weather, or it hides them */
+    int ch_now = 0; /* (add() leaves items to the tile) the character number of the tile object() is gathering */
 
     DrawItem &add(DrawItem::Kind kind, int nr, int effect, int x, int y, int xoff, int yoff)
     {
@@ -331,6 +332,8 @@ void Gatherer::object(int x, int y)
                                                         client().settings.pdata.show_names != 0,
                                                         client().settings.pdata.show_proz != 0));
         cadd(DrawItem::Name, 0, 0, x, y, cxo, cyo).name = (int)list.names.size() - 1;
+        names.push_back(list.items.back());
+        list.items.pop_back();
     }
 
     if (client().world.pl.misc_action == DR_DROP && client().world.pl.misc_target1 == t.x &&
@@ -412,6 +415,7 @@ void gather_world(DrawList &list, int init)
          {Weather::Clouds, Weather::Fog, Weather::Rain, Weather::Embers, Weather::Glints, Weather::Snow}) {
         g.weather(what);
     }
+    list.items.insert(list.items.end(), g.names.begin(), g.names.end());
     /* the window stays where the player is on the screen: the world's offset follows the player's step within
        his tile (screen.xoff has it taken off), so it is put back, and the window does not move with the world */
     const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];

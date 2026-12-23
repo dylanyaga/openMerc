@@ -12,6 +12,7 @@
 * F10 (the brightness) goes for the weather and the spells too.
 * Weather needs far less of the graphics card: about a third in a storm, a fifth among rising embers. The
   glow of a large ember is round now, it used to be cut off straight on one side.
+* Names can be read in fog, rain and snow, and a tree or a wall in front of somebody no longer covers his.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

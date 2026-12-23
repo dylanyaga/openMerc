@@ -52,7 +52,7 @@ struct BlankWorld {
     ~BlankWorld();
 };
 
-/* a blank world with one NPC in it, open and on disk (world.db in its directory): for what works on the files */
+/* a blank world with an NPC (Bob) and a player (Ann) in it, open and on disk (world.db in its directory): for what works on the files */
 struct SavedWorld {
     BlankWorld blank;
 

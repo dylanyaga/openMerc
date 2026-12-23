@@ -27,11 +27,25 @@
 #include "storage/db/db.h"
 #include "app/console.h"
 #include "core/server.h"
+#include "fixture.h"
 
-static bool has(const std::string &s, const char *text)
-{
-    return s.find(text) != std::string::npos;
-}
+namespace {
+
+/* a data directory with a small world (a player Ann, two monsters' templates) for commands that open it themselves */
+struct WorldOnDisk {
+    SavedWorld saved;
+    fs::path path = saved.blank.dir.path;
+
+    WorldOnDisk()
+    {
+        define_char_template(7, {.name = "Spider", .flags = CF_RESPAWN});
+        define_char_template(51, {.name = "Gatekeeper", .flags = CF_RESPAWN});
+        make_world_db();
+        game().world.close();
+    }
+};
+
+} // namespace
 
 TEST_CASE("cli: usage, help, version")
 {
@@ -52,11 +66,8 @@ TEST_CASE("cli: usage, help, version")
 
 TEST_CASE("cli: bad command lines exit 2 with a reason")
 {
-    TempDir d;
+    WorldOnDisk d; /* so only the command line is wrong */
     std::string err;
-
-    copy_world(d.path); /* a world, so only the command line is wrong */
-    Cwd here(d.path);
 
     CHECK(run_cli({"frobnicate"}, nullptr, &err) == 2);
     CHECK(has(err, "unknown command \"frobnicate\""));
@@ -100,9 +111,9 @@ TEST_CASE("cli: the data directory: --data-dir, MERC_DATA_DIR, no world")
     write_file(broken.path / "world.db", "not a database\n");
     for (const char *cmd : {"reset-password", "respawn"}) {
         INFO(cmd);
-        CHECK(run_cli({"--data-dir", empty.path.string(), cmd, "Dorun"}, nullptr, &err) == 1);
+        CHECK(run_cli({"--data-dir", empty.path.string(), cmd, "Ann"}, nullptr, &err) == 1);
         CHECK(has(err, "no world here"));
-        CHECK(run_cli({"--data-dir", broken.path.string(), cmd, "Dorun"}, nullptr, &err) == 1);
+        CHECK(run_cli({"--data-dir", broken.path.string(), cmd, "Ann"}, nullptr, &err) == 1);
     }
 
     setenv("MERC_DATA_DIR", "/nonexistent-env-dir", 1);
@@ -147,14 +158,13 @@ TEST_CASE("cli: init, then status on the new world")
 
 TEST_CASE("cli: world-changing commands need a confirmation")
 {
-    TempDir d;
+    WorldOnDisk d;
     std::string err;
 
     if (isatty(0)) {
         MESSAGE("stdin is a terminal: skipped (make test runs the tests with stdin from /dev/null)");
         return;
     }
-    copy_world(d.path);
     std::string before = read_file(d.path / "world.db");
     for (const char *cmd : {"wipe", "remove", "populate", "load-content", "reload-content", "restore"}) {
         CHECK(run_cli({"--data-dir", d.path.string(), cmd}, nullptr, &err) == 2);
@@ -175,17 +185,16 @@ static long long db_value(const fs::path &db_path, const char *sql)
 
 TEST_CASE("cli: reset-password and respawn on world.db (no server running)")
 {
-    TempDir d;
+    WorldOnDisk d;
     std::string out, err;
     fs::path db = d.path / "world.db";
 
-    copy_world(d.path);
     CHECK(run_cli({"--data-dir", d.path.string(), "reset-password", "Nosuchnamezz"}, nullptr, &err) == 1);
     CHECK(has(err, "no player named"));
-    long long pass1 = db_value(db, "SELECT pass1 FROM characters WHERE id=1");
-    CHECK(run_cli({"--data-dir", d.path.string(), "reset-password", "Dorun"}, &out) == 0);
-    CHECK(has(out, "Dorun"));
-    CHECK(db_value(db, "SELECT pass1 FROM characters WHERE id=1") != pass1); /* saved */
+    long long pass1 = db_value(db, "SELECT pass1 FROM characters WHERE name='Ann'");
+    CHECK(run_cli({"--data-dir", d.path.string(), "reset-password", "Ann"}, &out) == 0);
+    CHECK(has(out, "Ann"));
+    CHECK(db_value(db, "SELECT pass1 FROM characters WHERE name='Ann'") != pass1); /* saved */
 
     CHECK(run_cli({"--data-dir", d.path.string(), "respawn", "Gatekeeper"}, &out) == 0);
     CHECK(has(out, "51: Gatekeeper"));
@@ -207,9 +216,7 @@ TEST_CASE("cli: bash completion script")
 
 TEST_CASE("cli: with a server running, reset-password and respawn are sent to its console")
 {
-    TempDir d;
-    copy_world(d.path);
-    Cwd here(d.path);
+    WorldOnDisk d;
 
     /* this process stands in for the server: its pid, a server's name */
     char name[16] = {};
@@ -236,9 +243,9 @@ TEST_CASE("cli: with a server running, reset-password and respawn are sent to it
             send(fd, &answer, 1, 0);
             close(fd);
         });
-        CHECK(run_cli({"--data-dir", d.path.string(), cmd, "Dorun"}) == (answer == ONCE_DONE ? 0 : 1));
+        CHECK(run_cli({"--data-dir", d.path.string(), cmd, "Ann"}) == (answer == ONCE_DONE ? 0 : 1));
         server.join();
-        CHECK(line == std::string("@once ") + cmd + " Dorun");
+        CHECK(line == std::string("@once ") + cmd + " Ann");
     }
     close(listener);
     prctl(PR_SET_NAME, name);

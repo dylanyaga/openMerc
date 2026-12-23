@@ -1,12 +1,8 @@
 # tests/test_ratchet.sh --update: per test file, what ties it to the shipped world (only goes down)
-tests/test_cli.cpp world 4
-tests/test_cli.cpp player 6
 tests/test_content.cpp world 1
 tests/test_crafting.cpp world 1
 tests/test_item_kind.cpp world 1
 tests/test_populate_rules.cpp world 1
 tests/test_sim.cpp world 2
 tests/test_storage.cpp world 3
-tests/test_view.cpp world 6
-tests/test_view.cpp player 53
 tests/test_zones.cpp world 1

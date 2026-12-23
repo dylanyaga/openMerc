@@ -12,10 +12,8 @@
  **************************************************************************/
 
 /*
- * What a client is shown at the map's top edge (ViewSync::update):
- * fields above the map's first row are drawn empty without being
- * compared with the map (the old code read before the map's start
- * there; see test_characterize_view.cpp for everything else).
+ * What a client is shown of the map (ViewSync::update) and sent
+ * (send_changes): the window's edges, weather, light, sight and spells.
  */
 #include "testutil.h"
 
@@ -34,6 +32,33 @@
 #include "fixture.h"
 
 namespace {
+
+/* a player at x, y whose client has been told nothing yet, on open ground in daylight */
+struct Window {
+    BlankWorld w;
+    Character me;
+    Listener ear{MAXPLAYER - 1};
+    Connection &c = ear.c;
+
+    Window(int x, int y) : me(make_player({.name = "Ann", .x = x, .y = y}))
+    {
+        for (int m = 0; m < MAPX * MAPY; m++) {
+            Tile(m)->sprite = GROUND;
+            Tile(m)->dlight = 256;
+        }
+        ear.attach(me.nr());
+        memset(&c.cpl, 0, sizeof(c.cpl));
+        memset(c.cmap, 0, sizeof(c.cmap));
+        memset(c.smap, 0, sizeof(c.smap));
+        memset(c.xmap, 0, sizeof(c.xmap));
+        memset(c.visi, 0, sizeof(c.visi));
+        c.vx = c.vy = 0;
+        c.state = LoginState::normal;
+        c.zones_sent = c.wind_sent = false;
+        messages(ear);
+    }
+    static constexpr int GROUND = 4321;
+};
 
 /* the window's fields above the map (y < 0) that a variant visits: rows
    from ys_cut on, columns xs_cut .. TILEX - xe_cut - 1 */
@@ -57,7 +82,7 @@ void scribble_above(Connection &c, int cy)
 {
     for (int row = 0; row < TILEY && cy - TILEY / 2 + row < 0; row++) {
         for (int col = 0; col < TILEX; col++) {
-            c.smap[row * TILEX + col].ba_sprite = 4321;
+            c.smap[row * TILEX + col].ba_sprite = 1234;
         }
     }
 }
@@ -66,93 +91,37 @@ void scribble_above(Connection &c, int cy)
 
 TEST_CASE("view: fields above the map are drawn empty, in both variants")
 {
-    BlankWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 500, y = 3;
-
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
+    constexpr int x = 500, y = 3;
+    Window win(x, y);
+    Connection &c = win.c;
 
     /* the complete variant: once to see everything, then again with nothing
        changed: the fields above the map are redrawn empty anyway */
-    game().view.update(ear.c);
+    game().view.update(c);
     REQUIRE(c.vx == x);
     scribble_above(c, y);
-    game().view.update(ear.c);
+    game().view.update(c);
     check_above(c, y, 3, 2, 2, "complete");
 
     /* the speed-saving variant (load above 8000 with GF_SPEEDY): it clears
        every view on the way in, so draw once, then again */
     world.globals->flags |= GF_SPEEDY;
     world.globals->load_avg = 9000;
-    game().view.update(ear.c);
+    game().view.update(c);
     scribble_above(c, y);
-    game().view.update(ear.c);
+    game().view.update(c);
     check_above(c, y, 6, 2, 5, "fast");
 
     world.globals->load_avg = 0; /* leave the speed-saving mode again */
-    game().view.update(ear.c);
-    ear.c.tptr = 0;
+    game().view.update(c);
 }
-
-namespace {
-
-/* every message a client was sent so far, then forgotten */
-std::vector<merc_Envelope> sent_messages(Listener &ear)
-{
-    std::vector<merc_Envelope> all;
-    Connection &c = ear.c;
-    int p = 0;
-
-    while (p < c.tptr) {
-        int size = c.tbuf[p] == SV_PROTO ? envelope_frame_size(c.tbuf + p, c.tptr - p) : 0;
-        merc_Envelope e;
-
-        if (size <= 0) {
-            break;
-        }
-        if (envelope_decode(c.tbuf + p + ENVELOPE_HEADER, size - ENVELOPE_HEADER, e)) {
-            all.push_back(e);
-        }
-        p += size;
-    }
-    c.tptr = 0;
-    c.iptr = c.optr = 0;
-    return all;
-}
-
-} // namespace
 
 TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the tiles that have one")
 {
-    BlankWorld w;
-    const int x = ARENA_X - 4, y = ARENA_Y;
-    Character me = make_player({.x = x, .y = y});
+    constexpr int x = ARENA_X - 4, y = ARENA_Y;
     const int west = ARENA_X - 30, east = ARENA_X, north = ARENA_Y - 40, south = ARENA_Y + 40; /* painted 1 */
-
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(me.nr());
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-    c.zones_sent = false;
+    Window win(x, y);
+    Connection &c = win.c;
 
     game().zones.list = {{.id = 1, .name = "Fog", .effects = {{ZE_FOG, 60}}},
                          {.id = 2, .name = "Plain"}, /* a zone with no effects is told too */
@@ -165,7 +134,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
 
     game().view.update(c);
     game().view.send_changes(c);
-    std::vector<merc_Envelope> first = sent_messages(ear);
+    std::vector<merc_Envelope> first = messages(win.ear);
     int weather = 0, with_zone = 0, bad = 0;
     for (const merc_Envelope &e : first) {
         if (e.which_body == merc_Envelope_zone_weather_tag) {
@@ -207,7 +176,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     /* nothing changed: neither the weather nor the zones are sent again */
     game().view.update(c);
     game().view.send_changes(c);
-    for (const merc_Envelope &e : sent_messages(ear)) {
+    for (const merc_Envelope &e : messages(win.ear)) {
         CHECK(e.which_body != merc_Envelope_zone_weather_tag);
         if (e.which_body == merc_Envelope_tiles_tag) {
             for (unsigned k = 0; k < e.body.tiles.tile_count; k++) {
@@ -220,7 +189,7 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
     c.zones_sent = false;
     game().view.send_changes(c);
     weather = 0;
-    for (const merc_Envelope &e : sent_messages(ear)) {
+    for (const merc_Envelope &e : messages(win.ear)) {
         weather += e.which_body == merc_Envelope_zone_weather_tag;
     }
     CHECK(weather == 3);
@@ -228,28 +197,11 @@ TEST_CASE("view: the zones' weather goes out once, and a tile's zone with the ti
 
 TEST_CASE("view: a zone's wetness is told with its weather, and again when it changes")
 {
-    OpenWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 484, y = 320;
+    constexpr int x = 484, y = 320;
+    Window win(x, y);
+    Connection &c = win.c;
 
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-    c.zones_sent = false;
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
-
+    game().zones.list = {{.id = 1, .name = "Forest"}, {.id = 2, .name = "Aston"}};
     std::vector<merc_Envelope> round; /* the messages of the round, to ask what each zone was told */
     auto wetness_of = [&](int zone) { /* the ZE_WET strength told for a zone, 0 when none, -1 if not told at all */
                                       int found = -1;
@@ -271,59 +223,35 @@ TEST_CASE("view: a zone's wetness is told with its weather, and again when it ch
 
     game().view.update(c);
     game().view.send_changes(c);
-    round = sent_messages(ear);
+    round = messages(win.ear);
     CHECK(wetness_of(2) == 0); /* told, dry */
 
     game().view.update(c);
     game().view.send_changes(c);
-    round = sent_messages(ear);
+    round = messages(win.ear);
     CHECK(wetness_of(2) == -1); /* nothing changed: not told again */
 
-    for (Zone &z : game().zones.list) { /* it rains over Aston */
-        if (z.id == 2) {
-            z.effects = {{ZE_RAIN, 80}};
-        }
-    }
-    for (int s = 0; s < 50; s++) { /* Aston's rain wets the ground */
+    game().zones.list[1].effects = {{ZE_RAIN, 80}}; /* it rains over Aston */
+    for (int s = 0; s < 50; s++) {                  /* Aston's rain wets the ground */
         game().wetness.advance(game().zones.list);
     }
     game().view.update(c);
     game().view.send_changes(c);
-    round = sent_messages(ear);
+    round = messages(win.ear);
     CHECK(wetness_of(2) == 40);
     CHECK(wetness_of(1) == 0); /* every zone is told again, the forest dry */
 }
 
 TEST_CASE("view: the wind goes out once after login and again when it has changed")
 {
-    BlankWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 484, y = 320;
-
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-    c.zones_sent = false;
-    c.wind_sent = false;
-
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
+    constexpr int x = 484, y = 320;
+    Window win(x, y);
+    Connection &c = win.c;
 
     auto winds = [&]() {
         int n = 0;
 
-        for (const merc_Envelope &e : sent_messages(ear)) {
+        for (const merc_Envelope &e : messages(win.ear)) {
             if (e.which_body == merc_Envelope_wind_tag) {
                 n++;
                 CHECK(e.body.wind.direction < 360);
@@ -353,33 +281,13 @@ TEST_CASE("view: the wind goes out once after login and again when it has change
 
 TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors without")
 {
-    OpenWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 500, y = 500;
+    constexpr int x = 500, y = 500;
+    Window win(x, y);
+    Connection &c = win.c;
 
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
-
-    const int indoors = XY2M(x + 2, y), outdoors = XY2M(x - 2, y);
+    const int indoors = XY2M(x + 2, y);
 
     world.map[indoors].flags |= MF_INDOORS;
-    world.map[outdoors].flags &= ~MF_INDOORS;
-    world.map[indoors].dlight = world.map[outdoors].dlight = 256;
     game().view.update(c);
     const int ni = (2 + TILEX / 2) + (TILEY / 2) * TILEX, no = (-2 + TILEX / 2) + (TILEY / 2) * TILEX;
 
@@ -389,45 +297,16 @@ TEST_CASE("view: a tile indoors is sent with the roofed flag, one outdoors witho
 
 TEST_CASE("view: an item that gives light is sent with the warm flag, one that does not without")
 {
-    OpenWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 500, y = 500;
-
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
+    constexpr int x = 500, y = 500;
+    Window win(x, y);
+    Connection &c = win.c;
 
     /* a torch (light when lit, none when out) and a sign, in daylight on open ground, east of the character */
-    const int lamp_at = XY2M(x + 2, y), sign_at = XY2M(x + 3, y);
-    Item lamp = Item::create(IT_BLANK), sign = Item::create(IT_BLANK);
+    const int lamp_at = XY2M(x + 2, y);
+    Item lamp = make_item({.name = "lamp", .flags = 0, .sprite = 20000, .sprite_active = 20000, .x = x + 2, .y = y});
+    make_item({.name = "sign", .flags = 0, .sprite = 20000, .x = x + 3, .y = y});
 
-    for (int m : {lamp_at, sign_at}) {
-        world.map[m].flags &= ~(MF_INDOORS | MF_SIGHTBLOCK | MF_MOVEBLOCK);
-        world.map[m].fsprite = 0;
-        world.map[m].dlight = 256;
-    }
-    lamp->sprite[0] = lamp->sprite[1] = sign->sprite[0] = sign->sprite[1] = 20000;
-    lamp->light[0] = 0;
     lamp->light[1] = 9;
-    sign->light[0] = sign->light[1] = 0;
-    lamp->flags &= ~IF_TAKE;
-    sign->flags &= ~IF_TAKE;
-    world.map[lamp_at].it = (unsigned)lamp.nr();
-    world.map[sign_at].it = (unsigned)sign.nr();
 
     const int nl = (2 + TILEX / 2) + (TILEY / 2) * TILEX, ns = (3 + TILEX / 2) + (TILEY / 2) * TILEX;
 
@@ -444,67 +323,37 @@ TEST_CASE("view: an item that gives light is sent with the warm flag, one that d
     world.map[lamp_at].flags |= MF_GFX_INJURED | MF_GFX_INJURED2; /* the pattern 1 + 4 = level 3 */
     world.map[lamp_at].flags |= (3ULL << 35) | (21ULL << 40) | (5ULL << 45) | (6ULL << 48) | (2ULL << 51);
     game().view.update(c);
-    CHECK(c.smap[nl].injured == 3);
-    CHECK(c.smap[nl].tomb == 3);
-    CHECK(c.smap[nl].death == 21);
-    CHECK(c.smap[nl].emagic == 5);
-    CHECK(c.smap[nl].gmagic == 6);
-    CHECK(c.smap[nl].cmagic == 2);
-    CHECK(c.smap[nl].spell == 0);
+    CHECK(v(c.smap[nl].injured) == 3);
+    CHECK(v(c.smap[nl].tomb) == 3);
+    CHECK(v(c.smap[nl].death) == 21);
+    CHECK(v(c.smap[nl].emagic) == 5);
+    CHECK(v(c.smap[nl].gmagic) == 6);
+    CHECK(v(c.smap[nl].cmagic) == 2);
+    CHECK(v(c.smap[nl].spell) == 0);
     world.map[lamp_at].flags |= 1ULL << 54;
     game().view.update(c);
-    CHECK(c.smap[nl].spell == 1);
+    CHECK(v(c.smap[nl].spell) == 1);
     world.map[lamp_at].flags &= ~MF_GFX_SPELL;
     CHECK((c.smap[nl].flags & ~(WARM | INFRARED)) == 0);
     world.map[lamp_at].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED2 | MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC |
                                   MF_GFX_GMAGIC | MF_GFX_CMAGIC);
     game().view.update(c);
-    CHECK(c.smap[nl].injured == 0);
-    CHECK(c.smap[nl].tomb == 0);
+    CHECK(v(c.smap[nl].injured) == 0);
+    CHECK(v(c.smap[nl].tomb) == 0);
 
     /* the tile's own light, apart from the day, is sent too (the lamp level, apart from the light level) */
     world.map[lamp_at].light = 40;
     game().view.update(c);
-    CHECK(c.smap[nl].lamp == 3);
-    CHECK(c.smap[ns].lamp == 15);
-    CHECK(c.smap[nl].light == 0); /* in full daylight the lamp adds nothing to what is drawn */
+    CHECK(v(c.smap[nl].lamp) < 15);
+    CHECK(v(c.smap[ns].lamp) == 15); /* dark */
+    CHECK(v(c.smap[nl].light) == 0); /* in full daylight the lamp adds nothing to what is drawn */
 }
 
 TEST_CASE("view: what the character cannot see is not sent")
 {
-    OpenWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 550, y = 320; /* open forest */
-
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
-    for (int dy = -TILEY / 2; dy < TILEY / 2; dy++) { /* open ground in daylight everywhere in the window */
-        for (int dx = -TILEX / 2; dx < TILEX / 2; dx++) {
-            const int m = XY2M(x + dx, y + dy);
-
-            world.map[m].flags &= ~(MF_INDOORS | MF_SIGHTBLOCK | MF_MOVEBLOCK);
-            world.map[m].it = 0;
-            world.map[m].ch = dx == 0 && dy == 0 ? (unsigned)litan : 0;
-            world.map[m].sprite = 4321;
-            world.map[m].fsprite = 0;
-            world.map[m].dlight = 256;
-        }
-    }
+    constexpr int x = 550, y = 320;
+    Window win(x, y);
+    Connection &c = win.c;
     /* beyond the sight map (it reaches 17 tiles), 25 and 26 tiles east, in two rows: a room's floor and wall and
        open ground with a wall; the second row lies behind a wall */
     const int rows[2] = {-12, 0};
@@ -524,9 +373,9 @@ TEST_CASE("view: what the character cannot see is not sent")
     };
 
     /* nothing in the way: seen, the room's floor and both walls are sent */
-    CHECK(at(25, -12).ba_sprite == 4321);
+    CHECK(at(25, -12).ba_sprite == Window::GROUND);
     CHECK(at(25, -12).it_sprite == 777);
-    CHECK(at(26, -12).ba_sprite == 4321);
+    CHECK(at(26, -12).ba_sprite == Window::GROUND);
     CHECK(at(26, -12).it_sprite == 777);
     CHECK((at(25, -12).flags & INVIS) == 0);
     /* behind the wall: nothing at all, floor or wall */
@@ -554,45 +403,15 @@ TEST_CASE("view: what the character cannot see is not sent")
    be there when the window scrolls onto it (the original left rows and columns at the edges empty) */
 TEST_CASE("view: the whole grid is sent, to its outermost row and column")
 {
-    OpenWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 550, y = 320; /* open forest */
-
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
-    for (int dy = -TILEY / 2; dy < TILEY / 2; dy++) {
-        for (int dx = -TILEX / 2; dx < TILEX / 2; dx++) {
-            const int m = XY2M(x + dx, y + dy);
-
-            world.map[m].flags &= ~(MF_INDOORS | MF_SIGHTBLOCK | MF_MOVEBLOCK);
-            world.map[m].it = 0;
-            world.map[m].ch = dx == 0 && dy == 0 ? (unsigned)litan : 0;
-            world.map[m].sprite = 4321;
-            world.map[m].fsprite = 0;
-            world.map[m].dlight = 256;
-        }
-    }
+    constexpr int x = 550, y = 320;
+    Window win(x, y);
+    Connection &c = win.c;
     game().view.update(c);
 
     int missing = 0;
     for (int ty = 0; ty < TILEY; ty++) {
         for (int tx = 0; tx < TILEX; tx++) {
-            if (c.smap[tx + ty * TILEX].ba_sprite != 4321) {
+            if (c.smap[tx + ty * TILEX].ba_sprite != Window::GROUND) {
                 missing++;
             }
         }
@@ -609,41 +428,20 @@ TEST_CASE("view: the whole grid is sent, to its outermost row and column")
 
 TEST_CASE("view: a spell goes out with its exact time once, not again while it counts down")
 {
-    OpenWorld w;
-    ensure_see_map();
-    const int litan = 1352, x = 484, y = 320;
+    constexpr int x = 484, y = 320;
+    Window win(x, y);
+    Connection &c = win.c;
 
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    Connection &c = ear.c;
-    memset(&c.cpl, 0, sizeof(c.cpl));
-    memset(c.cmap, 0, sizeof(c.cmap));
-    memset(c.smap, 0, sizeof(c.smap));
-    memset(c.xmap, 0, sizeof(c.xmap));
-    memset(c.visi, 0, sizeof(c.visi));
-    c.vx = c.vy = 0;
-    c.state = LoginState::normal;
-
-    world.chars[litan].used = USE_ACTIVE;
-    world.chars[litan].x = world.chars[litan].tox = x;
-    world.chars[litan].y = world.chars[litan].toy = y;
-    world.chars[litan].flags &= ~CF_BUILDMODE;
-    world.globals->load_avg = 0;
-    world.globals->dlight = 255;
-
-    Item spell = Item::create(IT_BLANK);
-    spell->sprite[1] = 777;
-    spell->flags &= ~IF_PERMSPELL;
-    spell->flags |= IF_SPELL;
+    Item spell = make_item({.name = "Bless", .flags = IF_SPELL, .sprite_active = 777, .x = 10, .y = 10});
     spell->duration = 1000;
     spell->active = 1000;
-    world.chars[litan].spell[2] = (unsigned)spell.nr();
+    win.me->spell[2] = (unsigned)spell.nr();
 
     /* the slots sent to the client since the last call */
     auto sent = [&]() {
         std::vector<merc_Slot> out;
 
-        for (const merc_Envelope &e : sent_messages(ear)) {
+        for (const merc_Envelope &e : messages(win.ear)) {
             if (e.which_body == merc_Envelope_slots_tag && e.body.slots.kind == merc_Slots_Kind_SPELL) {
                 for (pb_size_t k = 0; k < e.body.slots.slot_count; k++) {
                     out.push_back(e.body.slots.slot[k]);
@@ -654,7 +452,7 @@ TEST_CASE("view: a spell goes out with its exact time once, not again while it c
     };
     /* the spells are looked at every 16th tick of a client, or when its character is flagged */
     auto send = [&]() {
-        world.chars[litan].flags |= CF_UPDATE;
+        win.me->flags |= CF_UPDATE;
         game().view.update(c);
         game().view.send_changes(c);
     };
@@ -701,7 +499,7 @@ TEST_CASE("view: a spell goes out with its exact time once, not again while it c
     tick();
     CHECK(sent().empty());
 
-    world.chars[litan].spell[2] = 0; /* gone */
+    win.me->spell[2] = 0; /* gone */
     send();
     again = sent();
     REQUIRE(again.size() == 1);

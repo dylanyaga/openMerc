@@ -42,6 +42,7 @@ BlankWorld::~BlankWorld()
 SavedWorld::SavedWorld()
 {
     make_npc({.name = "Bob"});
+    make_player({.name = "Ann", .x = ARENA_X + 1})->used = USE_NONACTIVE;
     make_world_db();
 }
 

@@ -88,225 +88,319 @@ const Option options[] = {
         {"version", 0, false, "      show the version"},
 };
 
-enum class Cmd {
-    serve,
-    maintenance,
-    simulate,
-    reset_password,
-    respawn,
-    restore,
-    migrate,
-    dump_content,
-    load_content,
-    reload_content,
-    api,
-    players,
-    player,
-    player_set,
-    attach,
-    status,
-    stop,
-    init,
-    completion,
-    help
+const Option *find_option(const std::string &name)
+{
+    for (const Option &o : options) {
+        if (name == o.name) {
+            return &o;
+        }
+    }
+    return nullptr;
+}
+
+/* the words and options of the command line */
+struct CommandLine {
+    std::vector<std::string> args;
+    std::string values[sizeof(options) / sizeof(options[0])];
+    bool given[sizeof(options) / sizeof(options[0])] = {};
+    unsigned used = 0;
+
+    /* the value of option name, or none if it was not given */
+    const std::string *opt(const char *name) const
+    {
+        const Option *o = find_option(name);
+        return given[o - options] ? &values[o - options] : nullptr;
+    }
+    /* the n-th word after the command, or none */
+    const char *arg(size_t n) const
+    {
+        return n < args.size() ? args[n].c_str() : nullptr;
+    }
+    /* the option's value as a C string, or none */
+    const char *text(const char *name) const
+    {
+        const std::string *v = opt(name);
+        return v ? v->c_str() : nullptr;
+    }
+    /* reads argv: -1 if it is fine, else the exit status (after the message) */
+    int parse(int argc, char *argv[]);
 };
 
+/* one command: what the usage says of it, what it takes and what it does */
 struct Command {
-    const char *name;
-    Cmd cmd;
-    MaintJob job;
-    unsigned opts;
-    int min_args, max_args;
-    const char *args;
-    const char *summary;
-    bool needs_stopped;  /* refuse while a server runs on this world */
-    const char *confirm; /* word to type before it changes the world (--yes skips), or nullptr */
+    enum class World {
+        here,  /* this directory has to hold one */
+        maybe, /* it can make one, or bring one back */
+        none   /* it does not look at it */
+    };
+
+    const char *name, *args = "", *summary;
+    int (*run)(const CommandLine &cl);
+    unsigned opts = 0;
+    int min_args = 0, max_args = 0;
+    World world = World::here;
+    bool needs_stopped = false;    /* refuse while a server runs on this world */
+    const char *confirm = nullptr; /* word to type before it changes the world (--yes skips) */
+    const char *looks = nullptr;   /* with this word it only looks: no confirmation */
+    const char *words = "";        /* what the shell offers after it */
 };
+
+const Command *find_command(const char *name);
+void usage(FILE *f);
+void command_help(const Command &c);
+void print_bash_completion(void);
+int usage_error(const char *fmt, const char *a, const char *b = "");
+bool parse_number(const std::string &s, long min, long max, long *out);
+
+int run_serve(const CommandLine &cl)
+{
+    ServeOptions so;
+    long port;
+    const char *env = getenv("MERC_PORT");
+
+    so.allow_dirty = cl.opt("allow-dirty") != nullptr;
+    so.restore_if_dirty = cl.opt("restore-if-dirty") != nullptr;
+    so.log_file = cl.text("log-file");
+    if (cl.opt("port")) {
+        if (!parse_number(*cl.opt("port"), 1, 65535, &port)) {
+            return usage_error("bad --port \"%s\"", cl.text("port"));
+        }
+        so.port = (int)port;
+    } else if (env) {
+        if (!parse_number(env, 1, 65535, &port)) {
+            return usage_error("bad MERC_PORT \"%s\"", env);
+        }
+        so.port = (int)port;
+    }
+    return cmd_serve(so);
+}
+
+int run_simulate(const CommandLine &cl)
+{
+    long ticks, seed, every = 100;
+    SimOptions so;
+
+    if (!cl.opt("ticks") || !cl.opt("seed")) {
+        return usage_error("simulate needs --ticks and --seed%s", "");
+    }
+    if (!parse_number(*cl.opt("ticks"), 0, LONG_MAX, &ticks)) {
+        return usage_error("bad --ticks \"%s\"", cl.text("ticks"));
+    }
+    if (!parse_number(*cl.opt("seed"), 0, UINT_MAX, &seed)) {
+        return usage_error("bad --seed \"%s\"", cl.text("seed"));
+    }
+    if (cl.opt("hash-every") && !parse_number(*cl.opt("hash-every"), 1, LONG_MAX, &every)) {
+        return usage_error("bad --hash-every \"%s\"", cl.text("hash-every"));
+    }
+    so.ticks = ticks;
+    so.seed = (unsigned int)seed;
+    so.script = cl.text("script");
+    so.capture = cl.text("capture");
+    so.world_out = cl.text("world-out");
+    so.hashes = cl.text("hashes");
+    so.hash_every = every;
+    so.log_file = cl.text("log-file");
+    return cmd_simulate(so);
+}
+
+template <MaintJob job> int run_maintenance(const CommandLine &cl)
+{
+    return cmd_maintenance(job, cl.text("log-file"));
+}
+
+int run_reload(const CommandLine &cl)
+{
+    int status = cmd_load_content(cl.arg(1));
+
+    if (!status) {
+        status = run_maintenance<MaintJob::remove>(cl);
+    }
+    return status ? status : run_maintenance<MaintJob::populate>(cl);
+}
+
+int run_stop(const CommandLine &cl)
+{
+    std::string rest;
+
+    for (size_t i = 1; i < cl.args.size(); i++) {
+        rest += (i > 1 ? " " : "") + cl.args[i];
+    }
+    return cmd_stop(rest.c_str());
+}
+
+int run_completion(const CommandLine &cl)
+{
+    if (cl.args[1] != "bash") {
+        return usage_error("only bash completion is available, not \"%s\"", cl.arg(1));
+    }
+    print_bash_completion();
+    return 0;
+}
+
+int run_help(const CommandLine &cl)
+{
+    const Command *c = cl.arg(1) ? find_command(cl.arg(1)) : nullptr;
+
+    if (cl.arg(1) && !c) {
+        return usage_error("unknown command \"%s\"", cl.arg(1));
+    }
+    if (!c || c->run == run_help) {
+        usage(stdout);
+    } else {
+        command_help(*c);
+    }
+    return 0;
+}
 
 const Command commands[] = {
-        {"serve",
-         Cmd::serve,
-         {},
-         O_PORT | O_ALLOW_DIRTY | O_RESTORE_DIRTY | O_LOG,
-         0,
-         0,
-         "",
-         "run the game server in this terminal, with a console (type help)",
-         true,
-         nullptr},
-        {"populate", Cmd::maintenance, MaintJob::populate, O_LOG | O_YES, 0, 0, "",
-         "create the NPCs (and their items) of all templates", true, "populate"},
-        {"remove", Cmd::maintenance, MaintJob::remove, O_LOG | O_YES, 0, 0, "",
-         "remove the NPCs and loose items; the players, their corpses and what they carry stay (then: populate)", true,
-         "remove"},
-        {"wipe", Cmd::maintenance, MaintJob::wipe, O_LOG | O_YES, 0, 0, "",
-         "empty the world: all characters (players too), items and statistics", true, "wipe"},
-        {"lights", Cmd::maintenance, MaintJob::lights, O_LOG, 0, 0, "", "recompute the light map", true, nullptr},
-        {"skills", Cmd::maintenance, MaintJob::skills, O_LOG, 0, 0, "",
-         "bring players' skills in line with their templates", true, nullptr},
-        {"simulate",
-         Cmd::simulate,
-         {},
-         O_TICKS | O_SEED | O_SCRIPT | O_CAPTURE | O_WORLD_OUT | O_HASHES | O_LOG,
-         0,
-         0,
-         "",
-         "run the game without network, deterministically (on a copy of the world!)",
-         true,
-         nullptr},
-        {"reset-password",
-         Cmd::reset_password,
-         {},
-         0,
-         1,
-         1,
-         "<player>",
-         "give a player new login keys (their login file stops working)",
-         false,
-         nullptr},
-        {"respawn",
-         Cmd::respawn,
-         {},
-         0,
-         1,
-         1,
-         "<template-number|name>",
-         "reset an NPC template now, or list the templates matching a name",
-         false,
-         nullptr},
-        {"attach",
-         Cmd::attach,
-         {},
-         0,
-         0,
-         0,
-         "",
-         "the console of the server running here (detach leaves it running)",
-         false,
-         nullptr},
-        {"status",
-         Cmd::status,
-         {},
-         0,
-         0,
-         0,
-         "",
-         "is a server running here: its stats, the last checkpoint (exit 3 = not running)",
-         false,
-         nullptr},
-        {"stop",
-         Cmd::stop,
-         {},
-         0,
-         0,
-         20,
-         "[now | <minutes> [reason] | cancel]",
-         "shut the server down (now: wait until it is down) or plan a shutdown",
-         false,
-         nullptr},
-        {"restore",
-         Cmd::restore,
-         {},
-         O_YES,
-         0,
-         1,
-         "[list|<checkpoint>]",
-         "put the newest (or a named) checkpoint back as world.db; list shows them",
-         true,
-         "restore"},
-        {"migrate",
-         Cmd::migrate,
-         {},
-         0,
-         0,
-         0,
-         "",
-         "create the database (world.db) or bring its schema up to date",
-         true,
-         nullptr},
-        {"dump-content",
-         Cmd::dump_content,
-         {},
-         0,
-         0,
-         1,
-         "[dir]",
-         "write the templates, placed items and map as text files (default content/)",
-         true,
-         nullptr},
-        {"load-content",
-         Cmd::load_content,
-         {},
-         O_YES,
-         0,
-         1,
-         "[dir]",
-         "load the templates, placed items and map back from text files (default content/)",
-         true,
-         "load"},
-        {"reload-content",
-         Cmd::reload_content,
-         {},
-         O_YES | O_LOG,
-         0,
-         1,
-         "[dir]",
-         "load-content, then remove and populate: the NPCs and loose items are made again from the loaded templates "
-         "(default content/)",
-         true,
-         "reload"},
-        {"api",
-         Cmd::api,
-         {},
-         0,
-         1,
-         1,
-         "<path>",
-         "print what the web API answers for <path> (status, who, top, char/<n>, ...) on this world",
-         true,
-         nullptr},
-        {"players",
-         Cmd::players,
-         {},
-         0,
-         0,
-         1,
-         "[text]",
-         "list the players: number, name, experience, 1 = online, last logout",
-         false,
-         nullptr},
-        {"player", Cmd::player, {}, 0, 1, 1, "<number|name>", "print a player's whole record as TOML", false, nullptr},
-        {"player-set",
-         Cmd::player_set,
-         {},
-         0,
-         1,
-         1,
-         "<number>",
-         "change a player: fields as TOML from stdin (gold = 100)",
-         false,
-         nullptr},
-        {"init",
-         Cmd::init,
-         {},
-         O_FROM,
-         1,
-         1,
-         "<dir>",
-         "create a new world in <dir> from content/ (populated; and server.conf from the example)",
-         false,
-         nullptr},
-        {"completion",
-         Cmd::completion,
-         {},
-         0,
-         1,
-         1,
-         "bash",
-         "print a bash completion script (source <(merc-server completion bash))",
-         false,
-         nullptr},
-        {"help", Cmd::help, {}, 0, 0, 1, "[command]", "show help", false, nullptr},
+        {.name = "serve",
+         .summary = "run the game server in this terminal, with a console (type help)",
+         .run = run_serve,
+         .opts = O_PORT | O_ALLOW_DIRTY | O_RESTORE_DIRTY | O_LOG,
+         .needs_stopped = true},
+        {.name = "populate",
+         .summary = "create the NPCs (and their items) of all templates",
+         .run = run_maintenance<MaintJob::populate>,
+         .opts = O_LOG | O_YES,
+         .needs_stopped = true,
+         .confirm = "populate"},
+        {.name = "remove",
+         .summary = "remove the NPCs and loose items; the players, their corpses and what they carry stay (then: "
+                    "populate)",
+         .run = run_maintenance<MaintJob::remove>,
+         .opts = O_LOG | O_YES,
+         .needs_stopped = true,
+         .confirm = "remove"},
+        {.name = "wipe",
+         .summary = "empty the world: all characters (players too), items and statistics",
+         .run = run_maintenance<MaintJob::wipe>,
+         .opts = O_LOG | O_YES,
+         .needs_stopped = true,
+         .confirm = "wipe"},
+        {.name = "lights",
+         .summary = "recompute the light map",
+         .run = run_maintenance<MaintJob::lights>,
+         .opts = O_LOG,
+         .needs_stopped = true},
+        {.name = "skills",
+         .summary = "bring players' skills in line with their templates",
+         .run = run_maintenance<MaintJob::skills>,
+         .opts = O_LOG,
+         .needs_stopped = true},
+        {.name = "simulate",
+         .summary = "run the game without network, deterministically (on a copy of the world!)",
+         .run = run_simulate,
+         .opts = O_TICKS | O_SEED | O_SCRIPT | O_CAPTURE | O_WORLD_OUT | O_HASHES | O_LOG,
+         .needs_stopped = true},
+        {.name = "reset-password",
+         .args = "<player>",
+         .summary = "give a player new login keys (their login file stops working)",
+         .run = [](const CommandLine &cl) { return cmd_reset_password(cl.arg(1)); },
+         .min_args = 1,
+         .max_args = 1},
+        {.name = "respawn",
+         .args = "<template-number|name>",
+         .summary = "reset an NPC template now, or list the templates matching a name",
+         .run = [](const CommandLine &cl) { return cmd_respawn(cl.arg(1)); },
+         .min_args = 1,
+         .max_args = 1},
+        {.name = "attach",
+         .summary = "the console of the server running here (detach leaves it running)",
+         .run = [](const CommandLine &) { return cmd_attach(); }},
+        {.name = "status",
+         .summary = "is a server running here: its stats, the last checkpoint (exit 3 = not running)",
+         .run = [](const CommandLine &) { return cmd_status(); }},
+        {.name = "stop",
+         .args = "[now | <minutes> [reason] | cancel]",
+         .summary = "shut the server down (now: wait until it is down) or plan a shutdown",
+         .run = run_stop,
+         .max_args = 20,
+         .words = " now cancel"},
+        {.name = "restore",
+         .args = "[list|<checkpoint>]",
+         .summary = "put the newest (or a named) checkpoint back as world.db; list shows them",
+         .run = [](const CommandLine &cl) { return cmd_restore(cl.arg(1)); },
+         .opts = O_YES,
+         .max_args = 1,
+         .world = Command::World::maybe,
+         .needs_stopped = true,
+         .confirm = "restore",
+         .looks = "list",
+         .words = " list"},
+        {.name = "migrate",
+         .summary = "create the database (world.db) or bring its schema up to date",
+         .run = [](const CommandLine &) { return cmd_migrate(); },
+         .world = Command::World::maybe,
+         .needs_stopped = true},
+        {.name = "dump-content",
+         .args = "[dir]",
+         .summary = "write the templates, placed items and map as text files (default content/)",
+         .run = [](const CommandLine &cl) { return cmd_dump_content(cl.arg(1)); },
+         .max_args = 1,
+         .needs_stopped = true},
+        {.name = "load-content",
+         .args = "[dir]",
+         .summary = "load the templates, placed items and map back from text files (default content/)",
+         .run = [](const CommandLine &cl) { return cmd_load_content(cl.arg(1)); },
+         .opts = O_YES,
+         .max_args = 1,
+         .needs_stopped = true,
+         .confirm = "load"},
+        {.name = "reload-content",
+         .args = "[dir]",
+         .summary = "load-content, then remove and populate: the NPCs and loose items are made again from the loaded "
+                    "templates (default content/)",
+         .run = run_reload,
+         .opts = O_YES | O_LOG,
+         .max_args = 1,
+         .needs_stopped = true,
+         .confirm = "reload"},
+        {.name = "api",
+         .args = "<path>",
+         .summary = "print what the web API answers for <path> (status, who, top, char/<n>, ...) on this world",
+         .run = [](const CommandLine &cl) { return cmd_api(cl.arg(1)); },
+         .min_args = 1,
+         .max_args = 1,
+         .needs_stopped = true},
+        {.name = "players",
+         .args = "[text]",
+         .summary = "list the players: number, name, experience, 1 = online, last logout",
+         .run = [](const CommandLine &cl) { return cmd_players(cl.arg(1) ? cl.arg(1) : ""); },
+         .max_args = 1},
+        {.name = "player",
+         .args = "<number|name>",
+         .summary = "print a player's whole record as TOML",
+         .run = [](const CommandLine &cl) { return cmd_player(cl.arg(1)); },
+         .min_args = 1,
+         .max_args = 1},
+        {.name = "player-set",
+         .args = "<number>",
+         .summary = "change a player: fields as TOML from stdin (gold = 100)",
+         .run = [](const CommandLine &cl) { return cmd_player_set(cl.arg(1)); },
+         .min_args = 1,
+         .max_args = 1},
+        {.name = "init",
+         .args = "<dir>",
+         .summary = "create a new world in <dir> from content/ (populated; and server.conf from the example)",
+         .run = [](const CommandLine &cl) { return cmd_init(cl.arg(1), cl.text("from")); },
+         .opts = O_FROM,
+         .min_args = 1,
+         .max_args = 1,
+         .world = Command::World::none},
+        {.name = "completion",
+         .args = "bash",
+         .summary = "print a bash completion script (source <(merc-server completion bash))",
+         .run = run_completion,
+         .min_args = 1,
+         .max_args = 1,
+         .world = Command::World::none,
+         .words = " bash"},
+        {.name = "help",
+         .args = "[command]",
+         .summary = "show help",
+         .run = run_help,
+         .max_args = 1,
+         .world = Command::World::none},
 };
 
 /* the old mode words, to point people at the new commands */
@@ -336,16 +430,6 @@ const Command *find_command(const char *name)
     for (const Command &c : commands) {
         if (strcmp(c.name, name) == 0) {
             return &c;
-        }
-    }
-    return nullptr;
-}
-
-const Option *find_option(const std::string &name)
-{
-    for (const Option &o : options) {
-        if (name == o.name) {
-            return &o;
         }
     }
     return nullptr;
@@ -395,7 +479,7 @@ void command_help(const Command &c)
     }
 }
 
-int usage_error(const char *fmt, const char *a, const char *b = "")
+int usage_error(const char *fmt, const char *a, const char *b)
 {
     fprintf(stderr, "merc-server: ");
     fprintf(stderr, fmt, a, b);
@@ -431,13 +515,7 @@ void print_bash_completion(void)
                 opts += std::string(" --") + o.name;
             }
         }
-        if (c.cmd == Cmd::restore) {
-            opts += " list";
-        } else if (c.cmd == Cmd::stop) {
-            opts += " now cancel";
-        } else if (c.cmd == Cmd::completion) {
-            opts += " bash";
-        }
+        opts += c.words;
         cases += std::string("\t\t") + c.name + ") opts=\"" + opts + "\";;\n";
     }
     printf("# bash completion for merc-server (generated by: merc-server completion bash)\n"
@@ -509,24 +587,6 @@ int running_server_pid(void)
     return pid;
 }
 
-/* the whole command line (main.cpp calls it; tests call it too) */
-/* the words and options of the command line */
-struct CommandLine {
-    std::vector<std::string> args;
-    std::string values[sizeof(options) / sizeof(options[0])];
-    bool given[sizeof(options) / sizeof(options[0])] = {};
-    unsigned used = 0;
-
-    /* the value of option name, or none if it was not given */
-    const std::string *opt(const char *name) const
-    {
-        const Option *o = find_option(name);
-        return given[o - options] ? &values[o - options] : nullptr;
-    }
-    /* reads argv: -1 if it is fine, else the exit status (after the message) */
-    int parse(int argc, char *argv[]);
-};
-
 int CommandLine::parse(int argc, char *argv[])
 {
     int n;
@@ -577,13 +637,9 @@ int CommandLine::parse(int argc, char *argv[])
 /* commands that rewrite the world ask first: -1 to go on, else the exit status */
 static int ask_before_changing_the_world(const Command *c, const CommandLine &cl)
 {
-    const auto &args = cl.args;
-    auto opt = [&](const char *name) {
-        return cl.opt(name);
-    };
+    const bool only_looks = c->looks && cl.arg(1) && !strcmp(cl.arg(1), c->looks);
 
-    /* commands that rewrite the world ask first (restore list only lists) */
-    if (c->confirm && !opt("yes") && !(c->cmd == Cmd::restore && args.size() > 1 && args[1] == "list")) {
+    if (c->confirm && !cl.opt("yes") && !only_looks) {
         char cwd[PATH_MAX], answer[64] = "";
 
         if (!isatty(0)) {
@@ -605,115 +661,6 @@ static int ask_before_changing_the_world(const Command *c, const CommandLine &cl
     }
 
     return -1;
-}
-
-/* runs the chosen command (the world is in this directory and checked) */
-static int run_command(const Command *c, const CommandLine &cl, const char *log_file)
-{
-    const auto &args = cl.args;
-    auto opt = [&](const char *name) {
-        return cl.opt(name);
-    };
-
-    switch (c->cmd) {
-    case Cmd::serve: {
-        ServeOptions so;
-        long port;
-        const char *env = getenv("MERC_PORT");
-
-        so.allow_dirty = opt("allow-dirty") != nullptr;
-        so.restore_if_dirty = opt("restore-if-dirty") != nullptr;
-        so.log_file = log_file;
-        if (opt("port")) {
-            if (!parse_number(*opt("port"), 1, 65535, &port)) {
-                return usage_error("bad --port \"%s\"", opt("port")->c_str());
-            }
-            so.port = (int)port;
-        } else if (env) {
-            if (!parse_number(env, 1, 65535, &port)) {
-                return usage_error("bad MERC_PORT \"%s\"", env);
-            }
-            so.port = (int)port;
-        }
-        return cmd_serve(so);
-    }
-    case Cmd::maintenance:
-        return cmd_maintenance(c->job, log_file);
-    case Cmd::simulate: {
-        long ticks, seed, every = 100;
-        SimOptions so;
-
-        if (!opt("ticks") || !opt("seed")) {
-            return usage_error("simulate needs --ticks and --seed%s", "");
-        }
-        if (!parse_number(*opt("ticks"), 0, LONG_MAX, &ticks)) {
-            return usage_error("bad --ticks \"%s\"", opt("ticks")->c_str());
-        }
-        if (!parse_number(*opt("seed"), 0, UINT_MAX, &seed)) {
-            return usage_error("bad --seed \"%s\"", opt("seed")->c_str());
-        }
-        if (opt("hash-every") && !parse_number(*opt("hash-every"), 1, LONG_MAX, &every)) {
-            return usage_error("bad --hash-every \"%s\"", opt("hash-every")->c_str());
-        }
-        so.ticks = ticks;
-        so.seed = (unsigned int)seed;
-        so.script = opt("script") ? opt("script")->c_str() : nullptr;
-        so.capture = opt("capture") ? opt("capture")->c_str() : nullptr;
-        so.world_out = opt("world-out") ? opt("world-out")->c_str() : nullptr;
-        so.hashes = opt("hashes") ? opt("hashes")->c_str() : nullptr;
-        so.hash_every = every;
-        so.log_file = log_file;
-        return cmd_simulate(so);
-    }
-    case Cmd::reset_password:
-        return cmd_reset_password(args[1].c_str());
-    case Cmd::respawn:
-        return cmd_respawn(args[1].c_str());
-    case Cmd::attach:
-        return cmd_attach();
-    case Cmd::status:
-        return cmd_status();
-    case Cmd::stop: {
-        std::string rest;
-
-        for (size_t i = 1; i < args.size(); i++) {
-            rest += (i > 1 ? " " : "") + args[i];
-        }
-        return cmd_stop(rest.c_str());
-    }
-    case Cmd::restore:
-        return cmd_restore(args.size() > 1 ? args[1].c_str() : nullptr);
-    case Cmd::migrate:
-        return cmd_migrate();
-    case Cmd::dump_content:
-        return cmd_dump_content(args.size() > 1 ? args[1].c_str() : nullptr);
-    case Cmd::load_content:
-        return cmd_load_content(args.size() > 1 ? args[1].c_str() : nullptr);
-    case Cmd::reload_content: {
-        int status = cmd_load_content(args.size() > 1 ? args[1].c_str() : nullptr);
-
-        if (!status) {
-            status = cmd_maintenance(MaintJob::remove, log_file);
-        }
-        if (!status) {
-            status = cmd_maintenance(MaintJob::populate, log_file);
-        }
-        return status;
-    }
-    case Cmd::players:
-        return cmd_players(args.size() > 1 ? args[1].c_str() : "");
-    case Cmd::player:
-        return cmd_player(args[1].c_str());
-    case Cmd::player_set:
-        return cmd_player_set(args[1].c_str());
-    case Cmd::api:
-        return cmd_api(args[1].c_str());
-    case Cmd::init: /* handled before the world checks */
-    case Cmd::completion:
-    case Cmd::help:
-        break;
-    }
-    return 0;
 }
 
 int cli_main(int argc, char *argv[])
@@ -760,18 +707,8 @@ int cli_main(int argc, char *argv[])
         }
         return usage_error("unknown command \"%s\"", args[0].c_str());
     }
-    if (opt("help") || c->cmd == Cmd::help) {
-        if (c->cmd == Cmd::help && args.size() > 1) {
-            c = find_command(args[1].c_str());
-            if (!c) {
-                return usage_error("unknown command \"%s\"", args[1].c_str());
-            }
-        }
-        if (c->cmd == Cmd::help) {
-            usage(stdout);
-        } else {
-            command_help(*c);
-        }
+    if (opt("help")) {
+        command_help(*c);
         return 0;
     }
 
@@ -785,16 +722,8 @@ int cli_main(int argc, char *argv[])
     if ((int)args.size() - 1 < c->min_args || (int)args.size() - 1 > c->max_args) {
         return usage_error("usage: merc-server %s %s", c->name, c->args);
     }
-    /* these need no world */
-    if (c->cmd == Cmd::init) {
-        return cmd_init(args[1].c_str(), opt("from") ? opt("from")->c_str() : nullptr);
-    }
-    if (c->cmd == Cmd::completion) {
-        if (args[1] != "bash") {
-            return usage_error("only bash completion is available, not \"%s\"", args[1].c_str());
-        }
-        print_bash_completion();
-        return 0;
+    if (c->world == Command::World::none) {
+        return c->run(cl);
     }
 
     const char *data_dir = opt("data-dir") ? opt("data-dir")->c_str() : getenv("MERC_DATA_DIR");
@@ -805,8 +734,7 @@ int cli_main(int argc, char *argv[])
         return 1;
     }
     app().config.load_quiet(); /* db_file */
-    /* migrate makes one; restore can bring one back */
-    if (c->cmd != Cmd::migrate && c->cmd != Cmd::restore && (stat(db_file(), &st) || !S_ISREG(st.st_mode))) {
+    if (c->world == Command::World::here && (stat(db_file(), &st) || !S_ISREG(st.st_mode))) {
         char cwd[PATH_MAX];
 
         fprintf(stderr,
@@ -820,11 +748,9 @@ int cli_main(int argc, char *argv[])
         return 1;
     }
 
-    const char *log_file = opt("log-file") ? opt("log-file")->c_str() : nullptr;
-
     if ((status = ask_before_changing_the_world(c, cl)) >= 0) {
         return status;
     }
 
-    return run_command(c, cl, log_file);
+    return c->run(cl);
 }

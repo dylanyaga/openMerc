@@ -26,6 +26,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "app/log.h"
@@ -70,6 +71,8 @@ class Console {
         const char *name;
         void (Console::*run)(const char *args);
         bool prefix;
+        /* its lines in the help: how it is typed, what it does (none: another name of a command) */
+        std::vector<std::pair<const char *, const char *>> help;
     };
     static const Command commands[];
 

@@ -210,31 +210,6 @@ int Console::find_player(const char *name)
     return co;
 }
 
-void Console::cmd_help(const char *)
-{
-    out("Console commands:");
-    out("  log [lines]                the last lines of the log (default 20)");
-    out("  log follow                 show the live log until Enter");
-    out("  who                        players online");
-    out("  stats                      uptime, players, traffic");
-    out("  say <text>                 announce <text> to everyone online");
-    out("  kick <player>              log a player out");
-    out("  players [text]             all players (or those with the text in their name)");
-    out("  player <number|name>       a player's whole record");
-    out("  player-set <number> \"...\" change fields of it (Studio's Players workspace does)");
-    out("  reset-password <player>    new login keys (their login file stops working)");
-    out("  respawn <number|name>      reset an NPC template now / list templates");
-    out("  info <player|number>       a character's details");
-    out("  find <name>                characters and templates whose name contains it");
-    out("  ban <player|a.b.c.d>       ban a player's networks (and kick) / an address's class C net");
-    out("  unban <number> / bans      remove a ban / list the bans");
-    out("  config reload              re-read server.conf");
-    out("  save                       save the world to world.db now and take a checkpoint");
-    out("  shutdown [now]             shut down cleanly now (like Ctrl+C)");
-    out("  shutdown <min> [reason]    shut down in <min> minutes, warning the players");
-    out("  shutdown cancel            cancel a planned shutdown");
-}
-
 void Console::cmd_who(const char *)
 {
     int n, cn, count = 0;
@@ -645,30 +620,63 @@ void Console::cmd_detach(const char *)
 
 /* prefix: may be shortened (only commands that change nothing) */
 const Console::Command Console::commands[] = {
-        {"help", &Console::cmd_help, true},
-        {"?", &Console::cmd_help, false},
-        {"log", &Console::cmd_log, true},
-        {"who", &Console::cmd_who, true},
-        {"stats", &Console::cmd_stats, true},
-        {"info", &Console::cmd_info, true},
-        {"find", &Console::cmd_find, true},
-        {"bans", &Console::cmd_bans, true},
-        {"say", &Console::cmd_say, false},
-        {"kick", &Console::cmd_kick, false},
-        {"players", &Console::cmd_players, true},
-        {"player", &Console::cmd_player, true},
-        {"player-set", &Console::cmd_player_set, false},
-        {"reset-password", &Console::cmd_reset_password_live, false},
-        {"respawn", &Console::cmd_respawn_live, false},
-        {"ban", &Console::cmd_ban, false},
-        {"unban", &Console::cmd_unban, false},
-        {"config", &Console::cmd_config, false},
-        {"save", &Console::cmd_save, false},
-        {"shutdown", &Console::cmd_shutdown, false},
-        {"detach", &Console::cmd_detach, true},
-        {"exit", &Console::cmd_detach, false},
-        {"quit", &Console::cmd_detach, false},
+        {"help", &Console::cmd_help, true, {}},
+        {"?", &Console::cmd_help, false, {}},
+        {"log",
+         &Console::cmd_log,
+         true,
+         {{"log [lines]", "the last lines of the log (default 20)"}, {"log follow", "show the live log until Enter"}}},
+        {"who", &Console::cmd_who, true, {{"who", "players online"}}},
+        {"stats", &Console::cmd_stats, true, {{"stats", "uptime, players, traffic"}}},
+        {"info", &Console::cmd_info, true, {{"info <player|number>", "a character's details"}}},
+        {"find", &Console::cmd_find, true, {{"find <name>", "characters and templates whose name contains it"}}},
+        {"bans", &Console::cmd_bans, true, {{"bans", "list the bans"}}},
+        {"say", &Console::cmd_say, false, {{"say <text>", "announce <text> to everyone online"}}},
+        {"kick", &Console::cmd_kick, false, {{"kick <player>", "log a player out"}}},
+        {"players",
+         &Console::cmd_players,
+         true,
+         {{"players [text]", "all players (or those with the text in their name)"}}},
+        {"player", &Console::cmd_player, true, {{"player <number|name>", "a player's whole record"}}},
+        {"player-set",
+         &Console::cmd_player_set,
+         false,
+         {{"player-set <number> \"...\"", "change fields of it (Studio's Players workspace does)"}}},
+        {"reset-password",
+         &Console::cmd_reset_password_live,
+         false,
+         {{"reset-password <player>", "new login keys (their login file stops working)"}}},
+        {"respawn",
+         &Console::cmd_respawn_live,
+         false,
+         {{"respawn <number|name>", "reset an NPC template now / list templates"}}},
+        {"ban",
+         &Console::cmd_ban,
+         false,
+         {{"ban <player|a.b.c.d>", "ban a player's networks (and kick) / an address's class C net"}}},
+        {"unban", &Console::cmd_unban, false, {{"unban <number>", "remove a ban"}}},
+        {"config", &Console::cmd_config, false, {{"config reload", "re-read server.conf"}}},
+        {"save", &Console::cmd_save, false, {{"save", "save the world to world.db now and take a checkpoint"}}},
+        {"shutdown",
+         &Console::cmd_shutdown,
+         false,
+         {{"shutdown [now]", "shut down cleanly now (like Ctrl+C)"},
+          {"shutdown <min> [reason]", "shut down in <min> minutes, warning the players"},
+          {"shutdown cancel", "cancel a planned shutdown"}}},
+        {"detach", &Console::cmd_detach, true, {}},
+        {"exit", &Console::cmd_detach, false, {}},
+        {"quit", &Console::cmd_detach, false, {}},
 };
+
+void Console::cmd_help(const char *)
+{
+    out("Console commands:");
+    for (const Command &c : commands) {
+        for (const auto &[usage, text] : c.help) {
+            out("  %-26s %s", usage, text);
+        }
+    }
+}
 
 std::vector<std::string> Console::command_names(void)
 {

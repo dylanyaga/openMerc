@@ -1,7 +1,7 @@
 #version 450
 // The pictures of the spells (gfx/spell_pictures.h). Their colour and strength are the quad's.
 #extension GL_GOOGLE_include_directive : require
-#include "common.glsl"
+#include "fragment.glsl"
 
 // from the middle of the quad, -1..1
 vec2 from_middle()

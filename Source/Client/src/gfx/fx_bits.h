@@ -46,7 +46,7 @@
 #define FX_CORNER_BOTTOM_AT 24
 #define FX_CORNER_RIGHT_AT  28
 
-/* ---- weathers (weather.frag): the whole word is the kind ---- */
+/* ---- weathers (weather.frag, falling.vert): the whole word is the kind ---- */
 
 #define WEATHER_FOG         0u
 #define WEATHER_CLOUDS      1u
@@ -57,6 +57,25 @@
 #define WEATHER_SNOW_GROUND 6u
 #define WEATHER_EMBERS      7u
 #define WEATHER_GLINTS      8u
+
+/* What falls or rises (falling.vert) is laid out on the world's pixels in cells, one or none in each (and layer): their
+   size, and how far above the point on the ground it belongs to one of them can be seen */
+#define RAIN_CELL_W  26
+#define RAIN_CELL_H  22
+#define RAIN_REACH   84
+#define RAIN_LAYERS  1
+#define SNOW_CELL_W  30
+#define SNOW_CELL_H  26
+#define SNOW_REACH   94
+#define SNOW_LAYERS  2
+#define EMBER_CELL_W 26
+#define EMBER_CELL_H 20
+#define EMBER_REACH  128
+#define EMBER_LAYERS 2
+#define GLINT_CELL_W 15
+#define GLINT_CELL_H 11
+#define GLINT_REACH  6
+#define GLINT_LAYERS 2
 
 /* ---- the spells' pictures (spells.frag): bits 0..1 the shape, the fire's progress (0..63) above ---- */
 

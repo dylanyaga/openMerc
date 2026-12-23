@@ -20,6 +20,7 @@
 
 #include "Common/spell_visuals.h"
 #include <algorithm>
+#include <cmath>
 
 #include "game/iso.h"
 #include "gfx/fx_bits.h"
@@ -290,6 +291,76 @@ TEST_CASE("quads: more than fit are left out, never written past the buffer")
 }
 
 /* ---- the spells ---- */
+
+TEST_CASE("falling: every cell whose drop can be seen is asked, and hardly any other")
+{
+    constexpr int W = 1920, H = 1080;
+    struct Kind {
+        unsigned int nr;
+        int w, h, reach, layers;
+    };
+    static constexpr Kind kinds[] = {{WEATHER_RAIN, RAIN_CELL_W, RAIN_CELL_H, RAIN_REACH, RAIN_LAYERS},
+                                     {WEATHER_RAIN_RINGS, RAIN_CELL_W, RAIN_CELL_H, RAIN_REACH, RAIN_LAYERS},
+                                     {WEATHER_SNOW, SNOW_CELL_W, SNOW_CELL_H, SNOW_REACH, SNOW_LAYERS},
+                                     {WEATHER_EMBERS, EMBER_CELL_W, EMBER_CELL_H, EMBER_REACH, EMBER_LAYERS},
+                                     {WEATHER_GLINTS, GLINT_CELL_W, GLINT_CELL_H, GLINT_REACH, GLINT_LAYERS}};
+
+    modern(W, H);
+    const ui_point first = iso_foot(client().layout, 0, 0, WORLD_XOFF, 0);
+    for (float zoom : {0.5f, 1.0f, 3.0f}) {
+        const WorldView view = {zoom, W / 2, H / 2, 500, 300};
+        const float gx = (float)(16 * (view.map_x + view.map_y) + 16 - first.x),
+                    gy = (float)(8 * (view.map_x - view.map_y) + 8 - first.y);
+
+        for (const Kind &k : kinds) {
+            const FallingCells c = falling_cells(k.nr, view, gx, gy, W, H);
+            int missing = 0;
+
+            CAPTURE(zoom);
+            CAPTURE(k.nr);
+            CHECK(c.kind == k.nr);
+            CHECK(c.layers == k.layers);
+            for (int y = 0; y <= H; y += 40) {
+                for (int x = 0; x <= W; x += 40) { /* a drop seen here is over a point of the ground further down */
+                    const float px = view.zoom_x + (float)(x - view.zoom_x) / zoom + gx,
+                                py = view.zoom_y + (float)(y - view.zoom_y) / zoom + gy;
+
+                    for (int up : {0, k.reach / 2, k.reach}) {
+                        const float gy2 = py + (float)up; /* the tile there, if the window has it */
+                        const float tx = (px / 16.0f + gy2 / 8.0f) / 2.0f - (float)view.map_x,
+                                    ty = (px / 16.0f - gy2 / 8.0f) / 2.0f - (float)view.map_y;
+
+                        if (tx < 0 || ty < 0 || tx >= TILEX || ty >= TILEY) {
+                            continue;
+                        }
+                        const int cx = (int)std::floor(px / (float)k.w), cy = (int)std::floor(gy2 / (float)k.h);
+
+                        missing += cx < c.first_x || cy < c.first_y || cx >= c.first_x + c.count_x ||
+                                   cy >= c.first_y + c.count_y;
+                    }
+                }
+            }
+            CHECK(missing == 0);
+            /* never more than the window's tiles have, and only a part of them when the world is close */
+            const int all = (16 * (TILEX + TILEY) / k.w + 2) * (8 * (TILEX + TILEY) / k.h + 2);
+
+            CHECK(c.count_x * c.count_y <= (zoom > 1.0f ? all / 2 : all));
+            CHECK(c.vertices() == c.count_x * c.count_y * k.layers * 6);
+        }
+    }
+    /* the window's tiles are nowhere on the canvas: nothing to draw */
+    const FallingCells none = falling_cells(WEATHER_RAIN, {1.0f, 0, 0, 500, 300}, 0, 0, W, H);
+    CHECK(none.vertices() == 0);
+    QuadBatch q;
+    q.falling(ONE, none);
+    CHECK(q.batches().empty());
+    q.falling(ONE, falling_cells(WEATHER_RAIN, {1.0f, 0, 0, 0, 0}, 0, 0, W, H));
+    q.quad(ONE, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
+    REQUIRE(q.batches().size() == 2);
+    CHECK(q.batches()[0].program == Program::Falling);
+    CHECK(q.batches()[0].count == q.batches()[0].cells.vertices());
+    CHECK(q.batches()[1].first == 0);
+}
 
 TEST_CASE("spell pictures: every kind draws something, near its character, and is over after two seconds")
 {

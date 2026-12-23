@@ -10,6 +10,8 @@
 * Names stand in the middle over their characters; long ones hung over to the right. At the edge of the screen
   the letters that fit stay, where the whole name used to vanish.
 * F10 (the brightness) goes for the weather and the spells too.
+* Weather needs far less of the graphics card: about a third in a storm, a fifth among rising embers. The
+  glow of a large ember is round now, it used to be cut off straight on one side.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

@@ -1,7 +1,7 @@
 #version 450
 // The pictures: sprites in the world with their light and marks, and everything of the interface.
 #extension GL_GOOGLE_include_directive : require
-#include "common.glsl"
+#include "fragment.glsl"
 
 // what a sprite's effect word does to its colours
 vec3 effect(vec3 c, uint fx, float light)
@@ -37,8 +37,7 @@ vec4 reflect_char()
 {
     vec4 t = picture(v_uv);
     t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
-    vec2 pixel = g.zoom_at + (gl_FragCoord.xy - g.zoom_at) / g.zoom + g.ground;
-    float m = puddle_mask(puddle_noise(pixel), v_col.a);
+    float m = puddle_mask(puddle_noise(pixel_of_canvas(gl_FragCoord.xy)), v_col.a);
     float fade = smoothstep(0.0, 1.0, v_uv.y);
     return vec4(mix(t.rgb, vec3(0.1, 0.15, 0.25), 0.35), t.a * m * fade * 0.6);
 }

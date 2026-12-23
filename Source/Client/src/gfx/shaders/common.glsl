@@ -1,20 +1,9 @@
-// What the shaders share: the frame's numbers, the effect words, the light, the tiles' grid and the noise.
-#extension GL_GOOGLE_include_directive : require
+// What all the shaders share: the frame's numbers, the effect words, the light, the tiles' grid and the noise.
+// FRAME_AT: where the stage has its uniform block.
 #include "../fx_bits.h"
 
-layout(location = 0) in vec2 v_uv;
-layout(location = 1) in vec4 v_col;
-layout(location = 2) flat in uint v_fx;
-layout(location = 3) flat in vec2 v_stand;
-layout(location = 4) flat in int v_layer;
-layout(location = 0) out vec4 out_col;
-// where the thing that is seen at this pixel stands (canvas pixels at zoom 1), alpha 1 = something does; only while the
-// world is drawn (GpuRenderer::draw_canvas), and what the weather over it reads as `stands`
-layout(location = 1) out vec4 out_stand;
-layout(set = 2, binding = 0) uniform sampler2DArray tex; // pictures of one size; v_layer is the quad's
-layout(set = 2, binding = 1) uniform sampler2D stands;
 // GpuRenderer::ShaderFrame
-layout(set = 3, binding = 0) uniform Frame {
+layout(FRAME_AT) uniform Frame {
     vec2 world;     // the map position of the window's first tile
     vec2 ground;    // canvas pixel (at zoom 1) + ground = world pixel
     vec2 cloud;     // how far the wind has carried the clouds
@@ -29,28 +18,10 @@ layout(set = 3, binding = 0) uniform Frame {
     float unused;
 } g;
 
-// ---- the quad's picture ----
-
-vec2 picture_size()
-{
-    return vec2(textureSize(tex, 0).xy);
-}
-
-vec4 picture(vec2 uv) // (it repeats past its edges)
-{
-    return texture(tex, vec3(uv, float(v_layer)));
-}
-
 // how bright a light level is: 0 = full light, 15 = the dark
 float brightness(float level)
 {
     return level > 0.0 ? g.falloff / (level * level + g.falloff) : 1.0;
-}
-
-// F10's brightness, which goes for the whole canvas
-vec3 with_gamma(vec3 colour)
-{
-    return min(colour * (g.gamma / 5000.0), 1.0);
 }
 
 // ---- the world's pixels (the sprites' at zoom 1) and its tiles ----
@@ -58,6 +29,17 @@ vec3 with_gamma(vec3 colour)
 vec2 pixel_of_tile(vec2 tile)
 {
     return vec2(16.0 * (tile.x + tile.y), 8.0 * (tile.x - tile.y));
+}
+
+// and back and forth to the canvas, which may show the world zoomed
+vec2 pixel_of_canvas(vec2 at)
+{
+    return g.zoom_at + (at - g.zoom_at) / g.zoom + g.ground;
+}
+
+vec2 canvas_of_pixel(vec2 pixel)
+{
+    return g.zoom_at + (pixel - g.ground - g.zoom_at) * g.zoom;
 }
 
 vec2 tile_of_pixel(vec2 pixel)

@@ -103,7 +103,8 @@ class GpuRenderer final : public Renderer {
     void picture_repeat(const Texture &t, int x, int y, int w, int h);
     void dump_canvas(void);
     void make_canvas(void);
-    bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS]);
+    bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS],
+                        SDL_GPUShader *falling);
     /* the shaders' uniform block (Frame in shaders/common.glsl, where each is explained) */
     struct ShaderFrame {
         float world[2], ground[2], cloud[2], zoom_at[2];
@@ -113,11 +114,14 @@ class GpuRenderer final : public Renderer {
     static_assert(sizeof(ShaderFrame) == 16 * sizeof(float));
 
     ShaderFrame shader_frame(void);
+    /* what is added to a canvas pixel (at zoom 1) to get the world's pixel */
+    void ground_offset(float *x, float *y) const;
     bool room_for(size_t vertices);
     bool upload_vertices(SDL_GPUCommandBuffer *cmd);
     void draw_canvas(SDL_GPUCommandBuffer *cmd);
     void present(SDL_GPUCommandBuffer *cmd);
-    void draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, bool with_stands, SDL_GPUTexture *what_stands);
+    void draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, size_t from, size_t to, bool with_stands,
+                      SDL_GPUTexture *what_stands);
 
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;

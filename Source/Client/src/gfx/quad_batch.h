@@ -22,6 +22,7 @@
 #include <span>
 #include <vector>
 
+#include "gfx/falling.h"
 #include "gfx/texture.h"
 
 enum class Blend {
@@ -36,9 +37,10 @@ inline constexpr int BLENDS = 4;
 enum class Program {
     Sprites, /* pictures, with their light and marks */
     Weather, /* the grid of a weather, spread over the view */
-    Spells   /* soft lights, shapes, fire */
+    Spells,  /* soft lights, shapes, fire */
+    Falling  /* what falls or rises: no quads of the frame's, the shader makes them (gfx/falling.h) */
 };
-inline constexpr int PROGRAMS = 3;
+inline constexpr int PROGRAMS = 4;
 
 class QuadBatch {
   public:
@@ -55,6 +57,7 @@ class QuadBatch {
         int first, count;        /* vertices, three to a triangle */
         Blend blend;
         Program program;
+        FallingCells cells = {}; /* Falling */
     };
     static constexpr size_t MOST = 1 << 20; /* vertices: 174,762 quads a frame; what is more is left out */
 
@@ -78,6 +81,9 @@ class QuadBatch {
                 int alpha);
     /* triangles as they are: not zoomed, their own effect */
     void triangles(const Texture &tex, std::span<const Vertex> corners);
+
+    /* what falls or rises in these cells, by the weather's grid */
+    void falling(const Texture &grid, const FallingCells &cells);
 
     void zoomed(float *x, float *y) const
     {

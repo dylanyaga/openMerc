@@ -48,6 +48,14 @@ void QuadBatch::triangles(const Texture &tex, std::span<const Vertex> corners)
     last->count += (int)corners.size();
 }
 
+void QuadBatch::falling(const Texture &grid, const FallingCells &cells)
+{
+    if (cells.vertices() > 0) {
+        batches_.push_back({grid.gpu, 0, cells.vertices(), Blend::Normal, Program::Falling, cells});
+        cut_ = false;
+    }
+}
+
 void QuadBatch::quad(const Texture &tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
                      color_t tint, int alpha)
 {

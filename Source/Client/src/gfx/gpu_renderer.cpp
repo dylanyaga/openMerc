@@ -13,6 +13,7 @@
 
 #include "core/compat.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include "app/app.h"
@@ -90,8 +91,11 @@ static SDL_GPUColorTargetBlendState blending(Blend how)
 }
 
 /* one for each shader and way of blending, drawing into the canvas alone and into `stands` too */
-bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS])
+bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS],
+                                 SDL_GPUShader *falling)
 {
+    const SDL_GPUVertexInputState quads_corners = pi.vertex_input_state;
+    SDL_GPUShader *const quads_shader = pi.vertex_shader;
     SDL_GPUColorTargetDescription target[2] = {};
 
     pi.target_info.color_target_descriptions = target;
@@ -100,7 +104,11 @@ bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUSh
     for (int with_stands = 0; with_stands < 2; with_stands++) {
         pi.target_info.num_color_targets = with_stands ? 2 : 1;
         for (int program = 0; program < PROGRAMS; program++) {
+            const bool own_corners = (Program)program == Program::Falling;
+
             pi.fragment_shader = shaders[program];
+            pi.vertex_shader = own_corners ? falling : quads_shader;
+            pi.vertex_input_state = own_corners ? SDL_GPUVertexInputState{} : quads_corners;
             for (int blend = 0; blend < BLENDS; blend++) {
                 target[0].blend_state = blending((Blend)blend);
                 /* the last thing drawn that is not see-through there (the shader's alpha is 0 or 1); light stands
@@ -155,12 +163,14 @@ int GpuRenderer::init(int x, int y)
     auto fragment = [&](const unsigned char *code, size_t size) {
         return make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, code, size, 2, 1);
     };
-    SDL_GPUShader *const programs[PROGRAMS] = {/* in the order of enum class Program */
-                                               fragment(sprite_frag_spv, sizeof(sprite_frag_spv)),
-                                               fragment(weather_frag_spv, sizeof(weather_frag_spv)),
-                                               fragment(spells_frag_spv, sizeof(spells_frag_spv))};
+    SDL_GPUShader *const programs[PROGRAMS] = {
+            /* in the order of enum class Program */
+            fragment(sprite_frag_spv, sizeof(sprite_frag_spv)), fragment(weather_frag_spv, sizeof(weather_frag_spv)),
+            fragment(spells_frag_spv, sizeof(spells_frag_spv)), fragment(falling_frag_spv, sizeof(falling_frag_spv))};
+    SDL_GPUShader *const falling =
+            make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, falling_vert_spv, sizeof(falling_vert_spv), 1, 3);
 
-    if (!vs || !programs[0] || !programs[1] || !programs[2]) {
+    if (!vs || !falling || std::count(std::begin(programs), std::end(programs), nullptr)) {
         snprintf(error, sizeof(error), "the shaders were refused: %s", SDL_GetError());
         return -5;
     }
@@ -190,8 +200,9 @@ int GpuRenderer::init(int x, int y)
     pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
-    const bool made = make_pipelines(pi, programs);
+    const bool made = make_pipelines(pi, programs, falling);
     SDL_ReleaseGPUShader(device, vs);
+    SDL_ReleaseGPUShader(device, falling);
     for (SDL_GPUShader *shader : programs) {
         SDL_ReleaseGPUShader(device, shader);
     }
@@ -546,8 +557,8 @@ bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
     return true;
 }
 
-void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, bool with_stands,
-                               SDL_GPUTexture *what_stands)
+void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, size_t from, size_t to,
+                               bool with_stands, SDL_GPUTexture *what_stands)
 {
     const SDL_GPUBufferBinding bind = {vertex_buffer, 0};
     const SDL_GPUGraphicsPipeline *bound = nullptr;
@@ -564,8 +575,18 @@ void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, 
             bound = wanted;
         }
         SDL_BindGPUFragmentSamplers(pass, 0, tb, 2);
+        if (b.program == Program::Falling) {
+            SDL_BindGPUVertexSamplers(pass, 0, tb, 1);
+            SDL_PushGPUVertexUniformData(cmd, 2, &b.cells, sizeof(b.cells));
+        }
         SDL_DrawGPUPrimitives(pass, (Uint32)b.count, 1, (Uint32)b.first, 0);
     }
+}
+
+void GpuRenderer::ground_offset(float *x, float *y) const
+{
+    *x = (float)(16 * (view_.map_x + view_.map_y) + 16 - ground_.x);
+    *y = (float)(8 * (view_.map_x - view_.map_y) + 8 - ground_.y);
 }
 
 /* what the shaders are told about the frame */
@@ -585,8 +606,7 @@ GpuRenderer::ShaderFrame GpuRenderer::shader_frame(void)
     /* the noise lies on the world, not on the window: the mist stays where it is as the window scrolls */
     f.world[0] = (float)view_.map_x, f.world[1] = (float)view_.map_y;
     f.zoom = view_.zoom, f.zoom_at[0] = (float)view_.zoom_x, f.zoom_at[1] = (float)view_.zoom_y;
-    f.ground[0] = 16.0f * (f.world[0] + f.world[1]) + 16.0f - (float)ground_.x;
-    f.ground[1] = 8.0f * (f.world[0] - f.world[1]) + 8.0f - (float)ground_.y;
+    ground_offset(&f.ground[0], &f.ground[1]);
     f.cloud[0] = wind_drift_.cloud[0], f.cloud[1] = wind_drift_.cloud[1];
     f.slant = wind_drift_.slant();
     f.lean = wind_drift_.lean();
@@ -615,9 +635,10 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
         t.store_op = SDL_GPU_STOREOP_STORE;
     }
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
+    SDL_PushGPUVertexUniformData(cmd, 1, &frame, sizeof(frame));
     SDL_PushGPUFragmentUniformData(cmd, 0, &frame, sizeof(frame));
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr)) {
-        draw_batches(pass, 0, split, weather_over, nowhere);
+        draw_batches(cmd, pass, 0, split, weather_over, nowhere);
         SDL_EndGPURenderPass(pass);
     }
     if (!weather_over) {
@@ -625,7 +646,7 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
     }
     targets[0].load_op = SDL_GPU_LOADOP_LOAD;
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, 1, nullptr)) {
-        draw_batches(pass, split, all, false, stands);
+        draw_batches(cmd, pass, split, all, false, stands);
         SDL_EndGPURenderPass(pass);
     }
 }
@@ -840,6 +861,23 @@ static QuadBatch::Vertex grid_corner(const QuadBatch &quads, float x, float y, F
     return v;
 }
 
+/* the light level at a tile blurred over the 3 x 3 round it, the middle weighing most, as 0..255; past the edge as at it */
+static unsigned char blurred_light(const unsigned char *light, int n)
+{
+    int sum = 0;
+
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            const int x = max(0, min(TILEX - 1, n % TILEX + dx)), y = max(0, min(TILEY - 1, n / TILEX + dy));
+
+            sum += light[x + y * TILEX] * (dx ? 1 : 2) * (dy ? 1 : 2);
+        }
+    }
+    return (unsigned char)((sum * 17 + 8) / 16);
+}
+
+static constexpr int FOG_GRID = 0;
+
 /* a weather's grid as a texture, a pixel per tile: made again only when the layer has changed, not for every frame */
 const Texture &GpuRenderer::grid_picture(int which, const WeatherGrid &grid)
 {
@@ -851,7 +889,7 @@ const Texture &GpuRenderer::grid_picture(int which, const WeatherGrid &grid)
         for (int n = 0; n < TILEX * TILEY; n++) {
             pix[n * 4] = grid.sheltered[n];
             pix[n * 4 + 1] = grid.amount[n];
-            pix[n * 4 + 2] = 0;
+            pix[n * 4 + 2] = which == FOG_GRID ? blurred_light(grid.light, n) : 0;
             pix[n * 4 + 3] = (unsigned char)(grid.light[n] * 17); /* 0..15 to 0..255 */
         }
         kept = {&textures.made("weather " + std::to_string(which), TILEX, TILEY, pix), grid.amount, grid.version};
@@ -868,7 +906,7 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot first)
         int grid;
         unsigned int fx;
     } kinds[] = {
-            {0, WEATHER_FOG},         {1, WEATHER_CLOUDS},     {2, WEATHER_PUDDLES},
+            {FOG_GRID, WEATHER_FOG},  {1, WEATHER_CLOUDS},     {2, WEATHER_PUDDLES},
             {3, WEATHER_RAIN},        {3, WEATHER_RAIN_RINGS}, {4, WEATHER_SNOW},
             {5, WEATHER_SNOW_GROUND}, {6, WEATHER_EMBERS},     {7, WEATHER_GLINTS},
     };
@@ -882,13 +920,23 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot first)
     }
     ground_ = first;
 
+    const unsigned int kind = kinds[(int)what].fx;
+
+    if (kind != WEATHER_FOG && kind != WEATHER_CLOUDS && kind != WEATHER_PUDDLES && kind != WEATHER_SNOW_GROUND) {
+        float x, y;
+
+        ground_offset(&x, &y);
+        quads.falling(t, falling_cells(kind, view_, x, y, canvas_w, canvas_h));
+        return;
+    }
+
     QuadBatch::Vertex c[4]; /* 0,0  TILEX,0  0,TILEY  TILEX,TILEY */
 
     for (int k = 0; k < 4; k++) {
         c[k] = grid_corner(quads, k & 1 ? (float)TILEX : 0.0f, k & 2 ? (float)TILEY : 0.0f, first);
         c[k].u = k & 1 ? 1.0f : 0.0f;
         c[k].v = k & 2 ? 1.0f : 0.0f;
-        c[k].fx = kinds[(int)what].fx;
+        c[k].fx = kind;
     }
     const QuadBatch::Vertex corners[6] = {c[0], c[1], c[2], c[1], c[3], c[2]};
 

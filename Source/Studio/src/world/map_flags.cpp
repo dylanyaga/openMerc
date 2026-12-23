@@ -28,7 +28,7 @@ const Colour COLOURS[] = {{"MOVEBLOCK", 230, 50, 50}, {"SIGHTBLOCK", 160, 60, 22
                           {"UWATER", 40, 210, 230},   {"NOLAG", 150, 150, 150},     {"NOMONST", 60, 200, 70},
                           {"BANK", 240, 220, 40},     {"TAVERN", 240, 150, 40},     {"NOMAGIC", 190, 90, 240},
                           {"DEATHTRAP", 200, 0, 0},   {"ARENA", 250, 120, 190},     {"NOEXPIRE", 160, 235, 140},
-                          {"NOFIGHT", 30, 170, 160}};
+                          {"NOFIGHT", 30, 170, 160},  {"SURFACE", 200, 160, 100}};
 
 FlagInfo make(int bit, const char *name, const char *meaning)
 {

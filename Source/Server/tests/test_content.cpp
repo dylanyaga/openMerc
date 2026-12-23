@@ -529,6 +529,45 @@ TEST_CASE("loading: the light of a moved lamp goes with it")
     });
 }
 
+TEST_CASE("loading: decorations and what tables do to the items on them are lists in a chunk's file")
+{
+    SmallWorld w([] {
+        Tile::at(100, 5)->sprite = GROUND;
+        Tile::at(6, 5)->decor = 16554;
+        Tile::at(6, 5)->decor_x = -16;
+        Tile::at(6, 5)->decor_y = 8;
+        Tile::at(7, 5)->item_y = -20;
+        Tile::at(8, 5)->decor_x = 9; /* a shift of no decoration means nothing */
+    });
+    const fs::path file = "content/map/00-00.toml";
+    const std::string text = read_file(file);
+
+    CHECK(has(text, "decor = [\n  [6, 5, 16554, -16, 8],\n]\n"));
+    CHECK(has(text, "item_shift = [\n  [7, 5, 0, -20],\n]\n"));
+    CHECK_FALSE(has(read_file("content/map/03-00.toml"), "decor"));
+
+    const size_t lists = text.find("# x, y in the chunk");
+    REQUIRE(lists != std::string::npos);
+    write_file(file, text.substr(0, lists) + "decor = [[7, 5, 2, 127, -128]]\n");
+    REQUIRE(load() == 0);
+    with_world([] {
+        CHECK(Tile::at(6, 5)->decor == 0);
+        CHECK(Tile::at(6, 5)->decor_x == 0);
+        CHECK(Tile::at(7, 5)->decor == 2);
+        CHECK(Tile::at(7, 5)->decor_x == 127);
+        CHECK(Tile::at(7, 5)->decor_y == -128);
+        CHECK(Tile::at(7, 5)->item_y == 0);
+    });
+    for (const char *bad : {"decor = [[32, 5, 2, 0, 0]]", "decor = [[7, -1, 2, 0, 0]]", "decor = [[7, 5, 0, 0, 0]]",
+                            "decor = [[7, 5, 65536, 0, 0]]", "decor = [[7, 5, 2, 128, 0]]", "decor = [[7, 5, 2, 0]]",
+                            "decor = [[7, 5, 2, 0, 0], [7, 5, 3, 0, 0]]", "decor = [7, 5, 2, 0, 0]", "decor = 7",
+                            "item_shift = [[7, 5, 0, -129]]", "item_shift = [[7, 5, 2, 0, 0]]"}) {
+        CAPTURE(bad);
+        write_file(file, text.substr(0, lists) + bad + "\n");
+        CHECK(load() != 0);
+    }
+}
+
 TEST_CASE("loading: the map's zones are a layer of a chunk's file, which only a chunk with a zone has")
 {
     SmallWorld w([] {

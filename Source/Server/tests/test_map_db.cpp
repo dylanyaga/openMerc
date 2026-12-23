@@ -123,6 +123,7 @@ TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere an
 
     /* take the database back to schema 8: no zone column */
     REQUIRE(t.db.exec("ALTER TABLE map_chunks DROP COLUMN zone"));
+    REQUIRE(drop_decor_columns(t.db)); /* schema 25 */
     REQUIRE(t.db.exec("DROP TABLE zone_weather"));
     REQUIRE(t.db.exec("DROP TABLE zone_ground"));
     REQUIRE(t.db.exec("DROP TABLE zone_climate_effects"));
@@ -146,6 +147,45 @@ TEST_CASE("map_db: a world from before the zone column gets zone 0 everywhere an
     CHECK(world.map[40 + 70 * MAPX].sprite == 1234);
     CHECK(world.map[40 + 70 * MAPX].zone == 0);
     CHECK(world.map[41 + 70 * MAPX].zone == 0);
+}
+
+TEST_CASE("map_db: a world from before the decorations has none and moves no item, and stores them from then on")
+{
+    BlankWorld w;
+    TestDb t;
+    MapTable table;
+    struct map &tile = world.map[40 + 70 * MAPX];
+
+    tile.sprite = 1234;
+    tile.decor = 40000;
+    tile.decor_x = -16;
+    tile.item_y = -20;
+    REQUIRE(table.save_all(t.db));
+    REQUIRE(drop_decor_columns(t.db));
+    REQUIRE(t.db.set_user_version(24));
+    std::string msg;
+    REQUIRE(db_migrate(t.db, msg));
+    REQUIRE(table.load_all(t.db, nullptr) == 1);
+    CHECK(tile.sprite == 1234);
+    CHECK(tile.decor == 0);
+    CHECK(tile.decor_x == 0);
+    CHECK(tile.item_y == 0);
+
+    tile.decor = 40000;
+    tile.decor_x = -16;
+    tile.decor_y = 8;
+    tile.item_x = 3;
+    tile.item_y = -20;
+    size_t n = 0;
+    REQUIRE(write_diff(t.db, table, &n));
+    CHECK(n == 1);
+    tile = {};
+    REQUIRE(table.load_all(t.db, nullptr) == 1);
+    CHECK(tile.decor == 40000);
+    CHECK(tile.decor_x == -16);
+    CHECK(tile.decor_y == 8);
+    CHECK(tile.item_x == 3);
+    CHECK(tile.item_y == -20);
 }
 
 TEST_CASE("map_db: diff finds the changed chunks once; an emptied chunk loses its row")

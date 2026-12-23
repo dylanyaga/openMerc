@@ -305,7 +305,9 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
                         const struct map &m =
                                 game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
 
-                        return ChunkTile{m.sprite, m.fsprite, m.flags & BUILT_FLAGS, m.zone};
+                        return ChunkTile{m.sprite,  m.fsprite, m.flags & BUILT_FLAGS,
+                                         m.zone,    m.decor,   m.decor_x,
+                                         m.decor_y, m.item_x,  m.item_y};
                     },
                     empty);
 
@@ -382,6 +384,8 @@ void apply_templates(const std::map<size_t, Record> &from, Table &table, size_t 
 /* the map's built layers; a chunk without a file is bare */
 void apply_map(const ContentFiles &files, LoadCounts &n)
 {
+    const ChunkTile bare;
+
     for (int k = 0; k < CHUNKS_X * CHUNKS_Y; k++) {
         int cx = k % CHUNKS_X, cy = k / CHUNKS_X;
         const auto it = files.chunks.find((size_t)k);
@@ -391,17 +395,22 @@ void apply_map(const ContentFiles &files, LoadCounts &n)
             for (int x = 0; x < CHUNK; x++) {
                 struct map &m = game().world.map[(size_t)(cx * CHUNK + x) + (size_t)(cy * CHUNK + y) * MAPX];
                 size_t t = (size_t)(y * CHUNK + x);
-                unsigned short sprite = it != files.chunks.end() ? (unsigned short)it->second[t].sprite : 0;
-                unsigned short fsprite = it != files.chunks.end() ? (unsigned short)it->second[t].fsprite : 0;
-                unsigned short zone = it != files.chunks.end() ? (unsigned short)it->second[t].zone : 0;
-                unsigned long long flags =
-                        (m.flags & ~BUILT_FLAGS) | (it != files.chunks.end() ? (it->second[t].flags & BUILT_FLAGS) : 0);
+                const ChunkTile &f = it != files.chunks.end() ? it->second[t] : bare;
+                struct map built = m;
 
-                changed = changed || m.sprite != sprite || m.fsprite != fsprite || m.zone != zone || m.flags != flags;
-                m.sprite = sprite;
-                m.fsprite = fsprite;
-                m.zone = zone;
-                m.flags = flags;
+                built.sprite = (unsigned short)f.sprite;
+                built.fsprite = (unsigned short)f.fsprite;
+                built.zone = (unsigned short)f.zone;
+                built.decor = (unsigned short)f.decor;
+                built.decor_x = (signed char)f.decor_x;
+                built.decor_y = (signed char)f.decor_y;
+                built.item_x = (signed char)f.item_x;
+                built.item_y = (signed char)f.item_y;
+                built.flags = (m.flags & ~BUILT_FLAGS) | (f.flags & BUILT_FLAGS);
+                if (memcmp(&built, &m, sizeof(m)) != 0) {
+                    m = built;
+                    changed = true;
+                }
             }
         }
         n.chunks_changed += changed;

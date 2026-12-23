@@ -884,6 +884,16 @@ static const char *const migrations[] = {
         /* 24: the web admin app is gone (players are changed with merc-server player-set, templates in Studio), and with
            it its accounts and its audit log */
         "DROP TABLE IF EXISTS admin_users; DROP TABLE IF EXISTS audit_log;",
+
+        /* 25: a tile may have a decoration (its sprite, and how far it is moved from its place) and moves what item lies on
+           it (up, on a table) */
+        "ALTER TABLE map_chunks ADD COLUMN decor BLOB;"
+        "ALTER TABLE map_chunks ADD COLUMN decor_x BLOB;"
+        "ALTER TABLE map_chunks ADD COLUMN decor_y BLOB;"
+        "ALTER TABLE map_chunks ADD COLUMN item_x BLOB;"
+        "ALTER TABLE map_chunks ADD COLUMN item_y BLOB;"
+        "UPDATE map_chunks SET decor = zeroblob(2048), decor_x = zeroblob(1024), decor_y = zeroblob(1024), "
+        "item_x = zeroblob(1024), item_y = zeroblob(1024);",
 };
 
 int db_schema_version(void)

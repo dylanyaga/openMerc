@@ -75,6 +75,8 @@ class Db;
 /* a database at the latest schema taken back to before the columns of schemas 18, 19 and 20 were dropped (the _tail
    columns of the texts, the unused and future columns, the globals nothing read): they are there again, empty */
 bool add_dropped_columns(Db &db);
+/* a database of today back to schema 24: tiles without decorations */
+bool drop_decor_columns(Db &db);
 
 struct OpenWorld {
     TempDir dir;

@@ -323,6 +323,13 @@ int main(int argc, char **argv)
     return context.run();
 }
 
+bool drop_decor_columns(Db &db)
+{
+    return db.exec("ALTER TABLE map_chunks DROP COLUMN decor; ALTER TABLE map_chunks DROP COLUMN decor_x;"
+                   "ALTER TABLE map_chunks DROP COLUMN decor_y; ALTER TABLE map_chunks DROP COLUMN item_x;"
+                   "ALTER TABLE map_chunks DROP COLUMN item_y;");
+}
+
 bool add_dropped_columns(Db &db)
 {
     for (const char *column :

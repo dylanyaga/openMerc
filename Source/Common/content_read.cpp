@@ -144,6 +144,52 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
     return true;
 }
 
+/* The rows of a chunk's list, each `width` numbers, the first two a tile in the chunk named only once, the last two
+   a shift in pixels; `take` gets the tile's index and the row. A list that is not there has no rows. */
+template <class Take>
+static bool chunk_list(const TomlTable &t, const char *name, size_t width, std::string &err, Take &&take)
+{
+    const TomlValue *v = toml_find(t, name);
+    std::vector<bool> named((size_t)CHUNK_TILES * CHUNK_TILES, false);
+
+    if (!v) {
+        return true;
+    }
+    if (v->type != TomlValue::Type::array) {
+        err = std::string(name) + ": expected rows of " + std::to_string(width) + " numbers";
+        return false;
+    }
+    for (size_t r = 0; r < v->array.size(); r++) {
+        const std::string row = std::string(name) + ": row " + std::to_string(r + 1) + ": ";
+        std::vector<long long> n;
+
+        if (v->array[r].type != TomlValue::Type::array || !flatten_numbers(v->array[r], n) || n.size() != width) {
+            err = row + "expected " + std::to_string(width) + " numbers";
+            return false;
+        }
+        if (n[0] < 0 || n[0] >= CHUNK_TILES || n[1] < 0 || n[1] >= CHUNK_TILES) {
+            err = row + "no such tile in a chunk (0 to 31)";
+            return false;
+        }
+        const size_t tile = (size_t)(n[1] * CHUNK_TILES + n[0]);
+
+        if (named[tile]) {
+            err = row + "the tile has a row already";
+            return false;
+        }
+        named[tile] = true;
+        if (!elem_holds(Elem::i8, n[width - 2]) || !elem_holds(Elem::i8, n[width - 1])) {
+            err = row + "a shift is -128 to 127 pixels";
+            return false;
+        }
+        if (!take(tile, n)) {
+            err = row + "no such sprite (1 to 65535)";
+            return false;
+        }
+    }
+    return true;
+}
+
 bool chunk_from_toml(const TomlTable &t, std::vector<ChunkTile> &tiles, std::string &err)
 {
     static const char *const NAMES[] = {"sprite", "fsprite", "flags", "zone"};
@@ -176,11 +222,28 @@ bool chunk_from_toml(const TomlTable &t, std::vector<ChunkTile> &tiles, std::str
             }
         }
     }
+    for (const char *list : {"decor", "item_shift"}) {
+        layers += toml_find(t, list) != nullptr;
+    }
     if (t.size() != layers) {
-        err = "only sprite, fsprite, flags and zone";
+        err = "only sprite, fsprite, flags, zone, decor and item_shift";
         return false;
     }
-    return true;
+    return chunk_list(t, "decor", 5, err,
+                      [&](size_t k, const std::vector<long long> &n) {
+                          if (n[2] < 1 || n[2] > 65535) {
+                              return false;
+                          }
+                          tiles[k].decor = (int)n[2];
+                          tiles[k].decor_x = (int)n[3];
+                          tiles[k].decor_y = (int)n[4];
+                          return true;
+                      }) &&
+           chunk_list(t, "item_shift", 4, err, [&](size_t k, const std::vector<long long> &n) {
+               tiles[k].item_x = (int)n[2];
+               tiles[k].item_y = (int)n[3];
+               return true;
+           });
 }
 
 bool parse_chunk_name(const std::string &file_name, int &cx, int &cy)

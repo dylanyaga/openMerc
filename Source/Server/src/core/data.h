@@ -131,11 +131,15 @@ struct map {
     short light;           // strength of light (objects only, daylight is computed independendly)
 
     unsigned short zone; // weather zone (0 = none; the zone table is in content/), painted in the map's content files
-    unsigned short pad;  // fills the record to 32 bytes (the flags are 8-aligned)
+
+    unsigned short decor;         // the decoration's sprite: scenery drawn over the foreground (0 = none)
+    signed char decor_x, decor_y; // how far it is moved from the tile's own place, pixels right and down
+    signed char item_x, item_y;   // the same for whatever item is on the tile (on a table: up)
+    unsigned int pad;             // fills the record to 40 bytes (the flags are 8-aligned)
 
     unsigned long long flags; // s.a.
 };
-static_assert(sizeof(struct map) == 32, "a tile is 32 bytes");
+static_assert(sizeof(struct map) == 40, "a tile is 40 bytes");
 
 /**************/
 /* Characters */

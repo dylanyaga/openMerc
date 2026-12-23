@@ -30,7 +30,8 @@
     X(DEATHTRAP, 9, "death trap")                                                                                      \
     X(ARENA, 11, "arena")                                                                                              \
     X(NOEXPIRE, 13, "items lying here do not expire")                                                                  \
-    X(NOFIGHT, 14, "no fighting")
+    X(NOFIGHT, 14, "no fighting")                                                                                      \
+    X(SURFACE, 15, "things can be put on it (a table), though nobody can walk here")
 
 /* the items' flags */
 #define ITEM_FLAG_LIST(X)                                                                                              \

@@ -39,12 +39,17 @@ std::string content_file_name(int width, int number, const std::string &name);
 /* one map tile as a chunk file holds it */
 struct ChunkTile {
     unsigned long long sprite = 0, fsprite = 0, flags = 0, zone = 0;
+    int decor = 0;                /* the decoration's sprite, 0 = none */
+    int decor_x = 0, decor_y = 0; /* how far it is moved from the tile's own place: pixels right and down */
+    int item_x = 0, item_y = 0;   /* the same for whatever item is on the tile (a table's: up) */
 };
 
 constexpr int CHUNK_TILES = 32; /* a chunk is 32 x 32 tiles */
 
-/* The text of the map chunk (cx, cy): the layers sprite, fsprite, flags and, when some tile has a zone, zone. tile(x, y)
-   gives the tile at x, y inside the chunk (0..31). `empty` tells that every value is zero (the chunk has no file). */
+/* The text of the map chunk (cx, cy): the layers sprite, fsprite, flags and, when some tile has a zone, zone; then, when
+   some tile has one, the lists `decor` (a row x, y, sprite, right, down for each decoration; x and y inside the chunk) and
+   `item_shift` (x, y, right, down). tile(x, y) gives the tile at x, y inside the chunk (0..31). `empty` tells that every
+   value is zero (the chunk has no file). */
 std::string chunk_toml(int cx, int cy, const std::function<ChunkTile(int, int)> &tile, bool &empty);
 /* "CC-RR.toml" */
 std::string chunk_file_name(int cx, int cy);

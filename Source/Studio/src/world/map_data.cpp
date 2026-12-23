@@ -84,6 +84,11 @@ bool load_chunk(const fs::path &p, int cx, int cy, MapData &m, std::string &err)
             tile.fsprite = (uint16_t)c.fsprite;
             tile.flags = (uint32_t)c.flags;
             tile.zone = (uint16_t)c.zone;
+            tile.decor = (uint16_t)c.decor;
+            tile.decor_x = (int8_t)c.decor_x;
+            tile.decor_y = (int8_t)c.decor_y;
+            tile.item_x = (int8_t)c.item_x;
+            tile.item_y = (int8_t)c.item_y;
         }
     }
     return true;

@@ -187,7 +187,7 @@ bool History::change_tile(int x, int y, const Tile &t)
     const int i = x + y * MAP_SIZE;
     const Tile now = map.tiles[(size_t)i];
 
-    if (now.sprite == t.sprite && now.fsprite == t.fsprite && now.zone == t.zone && now.flags == t.flags) {
+    if (now == t) {
         return false;
     }
     current.tiles.push_back({i, now, t});

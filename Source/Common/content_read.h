@@ -28,9 +28,9 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
 /* all the integers of a (nested) array in order; false when something else is in it */
 bool flatten_numbers(const TomlValue &v, std::vector<long long> &out);
 
-/* A map chunk's table: the layers sprite, fsprite and flags (each 32 rows of 32 numbers) and, optionally, zone, and
-   nothing else. `tiles` gets 32 x 32 tiles, row by row (index y * 32 + x). Errors as load-content words them
-   ("sprite: expected 32 rows of 32 numbers", "only sprite, fsprite, flags and zone"). */
+/* A map chunk's table: the layers sprite, fsprite and flags (each 32 rows of 32 numbers) and, optionally, zone and the
+   lists decor and item_shift (content_text.h), and nothing else. `tiles` gets 32 x 32 tiles, row by row (index y * 32 + x). Errors as load-content words them
+   ("sprite: expected 32 rows of 32 numbers", "only sprite, fsprite, flags, zone, decor and item_shift"). */
 bool chunk_from_toml(const TomlTable &t, std::vector<ChunkTile> &tiles, std::string &err);
 /* "CC-RR.toml" to the chunk's column and row (0..31); false for any other name */
 bool parse_chunk_name(const std::string &file_name, int &cx, int &cy);

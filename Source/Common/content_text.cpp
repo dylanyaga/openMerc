@@ -43,6 +43,17 @@ std::string element_text(const TomlValue &v)
     return "";
 }
 
+/* a line of a list of rows of numbers */
+std::string number_row(std::initializer_list<int> numbers)
+{
+    std::string s;
+
+    for (const int n : numbers) {
+        s += (s.empty() ? "  [" : ", ") + std::to_string(n);
+    }
+    return s + "],\n";
+}
+
 } // namespace
 
 std::string toml_value_text(const TomlValue &v)
@@ -121,7 +132,7 @@ std::string content_file_name(int width, int number, const std::string &name)
 std::string chunk_toml(int cx, int cy, const std::function<ChunkTile(int, int)> &tile, bool &empty)
 {
     static const char *const NAMES[4] = {"sprite", "fsprite", "flags", "zone"};
-    std::string layer[4];
+    std::string layer[4], decor, shifts;
     bool zoned = false;
 
     empty = true;
@@ -140,18 +151,28 @@ std::string chunk_toml(int cx, int cy, const std::function<ChunkTile(int, int)> 
                 empty = empty && v[l] == 0;
             }
             zoned = zoned || t.zone != 0;
+            if (t.decor) {
+                decor += number_row({x, y, t.decor, t.decor_x, t.decor_y});
+            }
+            if (t.item_x || t.item_y) {
+                shifts += number_row({x, y, t.item_x, t.item_y});
+            }
         }
         for (int l = 0; l < 4; l++) {
             layer[l] += row[l] + "],\n";
         }
     }
+    empty = empty && decor.empty() && shifts.empty();
     const int x0 = cx * CHUNK_TILES, y0 = cy * CHUNK_TILES;
 
     return "# map chunk " + std::to_string(cx) + "," + std::to_string(cy) + ": tiles x " + std::to_string(x0) + ".." +
            std::to_string(x0 + CHUNK_TILES - 1) + ", y " + std::to_string(y0) + ".." +
            std::to_string(y0 + CHUNK_TILES - 1) + " (each row x first); flags: the built-in bits 0-31" +
            (zoned ? "; zone: the weather zone" : "") + "\n" + layer[0] + "]\n" + layer[1] + "]\n" + layer[2] + "]\n" +
-           (zoned ? layer[3] + "]\n" : "");
+           (zoned ? layer[3] + "]\n" : "") +
+           (decor.empty() ? ""
+                          : "# x, y in the chunk, sprite, pixels right, pixels down\ndecor = [\n" + decor + "]\n") +
+           (shifts.empty() ? "" : "# x, y in the chunk, pixels right, pixels down\nitem_shift = [\n" + shifts + "]\n");
 }
 
 std::string chunk_file_name(int cx, int cy)

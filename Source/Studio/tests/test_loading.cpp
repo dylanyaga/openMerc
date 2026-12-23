@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* Reading the content, and writing every record back as it was. */
+#include "world/chunk_writer.h"
 #include "village.h"
 
 TEST_CASE("the game's content loads whole, and nothing in it can be picked up")
@@ -89,6 +90,31 @@ TEST_CASE("a chunk's layers land on the right tiles and a missing zone stays emp
     CHECK(map.at(2 * 32 + 31, 32 + 31).fsprite == 0);
     CHECK(map.at(0, 0).sprite == 0); /* no file: empty */
     CHECK(map.at(3 * 32, 32).sprite == 0);
+}
+
+TEST_CASE("decorations and shifted items are read from their lists and written back the same")
+{
+    Scratch s("studio-test-decor");
+    const std::string lists = "decor = [\n  [31, 2, 16554, -16, 8],\n]\n";
+
+    s.write("map/02-01.toml",
+            layer("sprite", 11) + layer("fsprite", 0) + layer("flags", 5) + lists + "item_shift = [[4, 3, 0, -20]]\n");
+    MapData map;
+    std::string err;
+    bool empty = true;
+
+    REQUIRE(map.load(s.dir.string(), err));
+    const Tile &hung = map.at(2 * 32 + 31, 32 + 2), &table = map.at(2 * 32 + 4, 32 + 3);
+    CHECK(hung.decor == 16554);
+    CHECK(hung.decor_x == -16);
+    CHECK(hung.decor_y == 8);
+    CHECK(hung.item_y == 0);
+    CHECK(table.item_y == -20);
+    CHECK(table.decor == 0);
+    const std::string text = chunk_text(map, 2, 1, empty);
+    CHECK_FALSE(empty);
+    CHECK(text.find(lists) != std::string::npos);
+    CHECK(text.find("item_shift = [\n  [4, 3, 0, -20],\n]\n") != std::string::npos);
 }
 
 TEST_CASE("a file that is not a chunk name is refused")
@@ -318,7 +344,7 @@ TEST_CASE("a chunk must hold the three layers and no other key")
     CHECK(err == "fsprite: expected 32 rows of 32 numbers");
     REQUIRE(toml_parse(layer("sprite", 1) + layer("fsprite", 0) + layer("flags", 2) + "extra = 1\n", t, err));
     CHECK_FALSE(chunk_from_toml(t, tiles, err));
-    CHECK(err == "only sprite, fsprite, flags and zone");
+    CHECK(err == "only sprite, fsprite, flags, zone, decor and item_shift");
     REQUIRE(toml_parse(layer("sprite", 1) + layer("fsprite", 0) + layer("flags", 1 << 20), t, err));
     CHECK_FALSE(chunk_from_toml(t, tiles, err));
     CHECK(err == "flags: tile 0: bits that have no name are set");

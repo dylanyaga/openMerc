@@ -211,6 +211,21 @@ void note_death(Character co, Character cn)
     co->player.death_area = XY2M(co->x, co->y);
 }
 
+/* to his temple, a little beside it when he died there; with no room at it (or no such place) to the Temple of Skua:
+   put back where he died, on a death trap, he would die again, and again */
+static void back_to_temple(Character co)
+{
+    const int aside = co->x == co->temple_x && co->y == co->temple_y ? 4 : 0;
+    const int x = co->temple_x + aside, y = co->temple_y + aside;
+
+    co->status = 0;
+    game().map.remove(co);
+    if ((SANEXY(x, y) && co.place_about(x, y)) || co.place_about(HOME_MERCENARY_X, HOME_MERCENARY_Y)) {
+        return;
+    }
+    game().map.place(co);
+}
+
 /* player death: clone the character into a body for the grave, which gets what was dropped; the player
    comes alive again at his temple */
 Character leave_body(Character co, Character, int wimp, unsigned long long mf)
@@ -299,15 +314,9 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
         it->used = USE_EMPTY; // destroy spells all the time
     }
 
-    // move evidence (body) away
-    if (co->x == co->temple_x && co->y == co->temple_y) {
-        co.transfer_to(co->temple_x + 4, co->temple_y + 4);
-    } else {
-        co.transfer_to(co->temple_x, co->temple_y);
-    }
+    back_to_temple(co);
 
     co->a_hp = 10000; // come alive! (10hp)
-    co->status = 0;
 
     co->attack_cn = 0;
     co->skill_nr = 0;

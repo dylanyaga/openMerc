@@ -1598,6 +1598,32 @@ TEST_CASE("stepping onto a death trap: he dies there")
     CHECK(t.c->y == 700);
 }
 
+TEST_CASE("stepping onto a death trap: with no room at his temple, or no temple, he wakes in the Temple of Skua, dead "
+          "once")
+{
+    for (const bool walled : {true, false}) {
+        INFO("walled ", walled);
+        Doer t;
+
+        t.c->temple_x = t.c->temple_y = walled ? 700 : 0;
+        if (walled) {
+            for (int y = 680; y < 720; y++) {
+                for (int x = 680; x < 720; x++) {
+                    Tile::at(x, y)->flags |= MF_MOVEBLOCK;
+                }
+            }
+        }
+        Tile::at(Doer::fx, Doer::fy)->flags = MF_DEATHTRAP;
+        steps_right(t);
+        int bodies = 0;
+        for (Character co : Character::all()) {
+            bodies += co.is_body() && co->corpse.owner == t.c.nr();
+        }
+        CHECK(bodies == 1);
+        CHECK(std::abs(t.c->x - HOME_MERCENARY_X) + std::abs(t.c->y - HOME_MERCENARY_Y) < 10);
+    }
+}
+
 TEST_CASE("stepping onto a tile: NPCs around notice him")
 {
     Doer t;

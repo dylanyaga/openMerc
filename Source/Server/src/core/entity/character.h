@@ -449,6 +449,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* the spell item in joins its spells: a stronger one of the same kind
        stays, else the weakest gives way; 1 = added (was add_spell) */
     int add_spell(Item in) const;
+    /* the same for what is no magic, and so works where magic does not: exhaustion, a burn, the shock of a war cry */
+    int add_effect(Item in) const;
     /* cast the spell an item holds on itself (was spell_from_item) */
     void spell_from_item(Item in2) const;
     /* tell viewer what Identify shows about it: its spells and the skills
@@ -574,6 +576,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* the same, the tiles (x, y included) as reached from xs, ys (was
        god_drop_char_fuzzy_large) */
     bool place_near(int x, int y, int xs, int ys) const;
+    /* the same, and if there is no room, near a spot three tiles east, west, south or north of it */
+    bool place_about(int x, int y) const;
     /* off the map and onto a free tile near x, y (or 3 tiles off), its
        action stopped; back where it was if there is none (was
        god_transfer_char) */

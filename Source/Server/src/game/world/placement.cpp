@@ -142,6 +142,12 @@ bool Character::place_near(int x, int y, int xs, int ys) const
     return false;
 }
 
+bool Character::place_about(int x, int y) const
+{
+    return place_near(x, y, x, y) || place_near(x + 3, y, x, y) || place_near(x - 3, y, x, y) ||
+           place_near(x, y + 3, x, y) || place_near(x, y - 3, x, y);
+}
+
 bool Character::transfer_to(int x, int y) const
 {
     Character cn = *this;
@@ -157,19 +163,7 @@ bool Character::transfer_to(int x, int y) const
 
     game().map.remove(cn);
 
-    if (cn.place_near(x, y, x, y)) {
-        return true;
-    }
-    if (cn.place_near(x + 3, y, x, y)) {
-        return true;
-    }
-    if (cn.place_near(x - 3, y, x, y)) {
-        return true;
-    }
-    if (cn.place_near(x, y + 3, x, y)) {
-        return true;
-    }
-    if (cn.place_near(x, y - 3, x, y)) {
+    if (cn.place_about(x, y)) {
         return true;
     }
 

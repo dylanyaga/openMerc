@@ -310,9 +310,13 @@ void Gatherer::object(int x, int y)
 
         who.alpha = t.ch_alpha;
         who.tint = t.ch_tint;
+        who.walks = true;
     }
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
-        cadd(DrawItem::Reflection, t.obj2, t.light | tmp, x, y, cxo, cyo).wet = client().world.puddles.at(m);
+        DrawItem &image = cadd(DrawItem::Reflection, t.obj2, t.light | tmp, x, y, cxo, cyo);
+
+        image.wet = client().world.puddles.at(m);
+        image.walks = true;
     }
 
     if (spell_kind >= 0) {
@@ -421,6 +425,21 @@ void gather_world(DrawList &list, int init)
     const cmap &me = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
 
     g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff + me.obj_xoff, client().screen.yoff + me.obj_yoff);
+}
+
+void light_walkers(DrawList &list, int xoff, int yoff)
+{
+    for (DrawItem &it : list.items) {
+        if (it.walks) {
+            /* how far he is from the middle of his tile, in tiles (game/iso.h the other way round) */
+            const float across = (float)(it.xoff - xoff) / 32.0f, down = (float)(it.yoff - yoff) / 16.0f;
+            const float level = client().world.floor_light.between((float)it.x + 0.5f + across + down,
+                                                                   (float)it.y + 0.5f + across - down, it.effect & 15);
+            const int sixteenths = min(15 * 16, (int)(level * 16.0f + 0.5f));
+
+            it.effect = (it.effect & ~15) | sixteenths >> 4 | (sixteenths & 15) << FX_LIGHT_PART_AT;
+        }
+    }
 }
 
 void submit_draw_list(const DrawList &list, Renderer &renderer)

@@ -36,6 +36,9 @@ class FloorLight {
         return level == UNSEEN ? (unsigned char)own : level;
     }
 
+    /* the same anywhere on the floor, x and y in tiles with their fractions: as the floor there is drawn */
+    float between(float x, float y, int own) const;
+
   private:
     static constexpr unsigned char UNSEEN = 255;
     unsigned char level_[(TILEX + 1) * (TILEY + 1)] = {};

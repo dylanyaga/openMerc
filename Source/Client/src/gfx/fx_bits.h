@@ -39,6 +39,8 @@
 #define FX_WAVE_AT       24
 #define FX_WAVE_MASK     63u
 #define FX_SNOW_DEPTH_AT 16
+/* sixteenths of a light level on top of bits 0..3, for what does not sway (it has no place in the wave) */
+#define FX_LIGHT_PART_AT 24
 
 /* the corners of a floor tile (no snow lies on one, and none sways) */
 #define FX_CORNER_LEFT_AT   16

@@ -43,6 +43,7 @@ struct DrawItem {
 
     int nr = 0;                   /* the sprite; Spell: of the character the picture is round, 0 = nobody */
     int effect = 0;               /* its light level and marks (gfx/fx_bits.h) */
+    bool walks = false;           /* its light is that of the floor under it (light_walkers) */
     unsigned char alpha = 0;      /* Sprite: how opaque (1..255, 0 = fully) */
     unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
     unsigned char corner[4] = {}; /* Floor: left, top, bottom, right (Renderer::floor) */
@@ -63,6 +64,9 @@ struct DrawList {
 
 /* init = 0: the empty world (no map yet); otherwise the map from client().world and client().screen's offset */
 void gather_world(DrawList &list, int init);
+/* a character has the light of the floor where he is drawn, so it changes evenly as he walks and not from tile to tile.
+   xoff, yoff: the offset the tiles are drawn with in this frame */
+void light_walkers(DrawList &list, int xoff, int yoff);
 void submit_draw_list(const DrawList &list, Renderer &renderer);
 /* what the tiles in the window show goes onto the minimap: the colour of the thing there, else of the floor where
    nothing was known yet; the player's own tile is marked. Once per tick */

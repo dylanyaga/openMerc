@@ -341,6 +341,21 @@ TEST_CASE("picture: it is darker with every light level, and a floor runs from o
     CHECK(p.bright(w.mid.x, y) < p.bright(w.mid.x + 14, y));
 }
 
+TEST_CASE("picture: a sprite's light has steps between the levels")
+{
+    World w;
+    int before = 1000;
+
+    for (int sixteenths = 3 * 16; sixteenths <= 4 * 16; sixteenths += 4) {
+        const Picture p =
+                shot([&](Renderer &r) { w.put(r, PERSON, sixteenths >> 4 | (sixteenths & 15) << FX_LIGHT_PART_AT); });
+        const int now = p.bright(w.mid.x, w.mid.y - 16);
+
+        CHECK(now < before);
+        before = now;
+    }
+}
+
 TEST_CASE("picture: the marks a sprite can carry each change its colour in their own way")
 {
     World w;

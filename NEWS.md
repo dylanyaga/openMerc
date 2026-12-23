@@ -14,6 +14,7 @@
   glow of a large ember is round now, it used to be cut off straight on one side.
 * Names can be read in fog, rain and snow, and a tree or a wall in front of somebody no longer covers his.
 * The world is clean when you zoom out: walls and floors used to break up into dots.
+* People get brighter and darker evenly as they walk past a light, no longer in jumps from tile to tile.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

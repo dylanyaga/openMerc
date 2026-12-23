@@ -742,6 +742,56 @@ TEST_CASE("draw list: a floor's light at its four corners is the weighted averag
     CHECK(f->corner[3] == 6);
 }
 
+TEST_CASE("draw list: a character has the light of the floor under him, wherever he is on his way")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    const int m = 10 + 10 * MAPX;
+    auto light = [&](int dx, int dy) { /* he is drawn so many pixels beside his tile */
+                                       float all = -1;
+
+                                       t[m].obj_xoff = dx, t[m].obj_yoff = dy;
+                                       client().screen.xoff = -100, client().screen.yoff = 20;
+                                       gather_world(l, 1);
+                                       light_walkers(l, -100, 20);
+                                       for (const DrawItem &it : l.items) {
+                                           if (it.kind == DrawItem::Sprite && it.nr == 3000) {
+                                               all = (float)(it.effect & 15) +
+                                                     (float)(it.effect >> FX_LIGHT_PART_AT & 15) / 16.0f;
+                                               CHECK((it.effect & (int)FX_SELECTED) != 0); /* his marks stay */
+                                           } else if (it.nr == 500) {
+                                               CHECK((it.effect >> FX_LIGHT_PART_AT & 15) == 0);
+                                           }
+                                       }
+                                       return all;
+    };
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].ba_sprite = 500;
+        t[n].light = n % MAPX < 11 ? 2 : 12; /* bright on the left, dark from x = 11 on */
+    }
+    t[m].obj2 = 3000;
+    t[m].ch_nr = 7;
+    client().input.selected_char = 7;
+    client().settings.do_shadow = 0;
+    client().world.floor_light.update(client().world.map);
+    const FloorLight &floor = client().world.floor_light;
+
+    const float here = light(0, 0);
+    CHECK(here == doctest::Approx((floor.at(10, 10, 0) + floor.at(11, 10, 0)) / 2.0f).epsilon(0.02));
+    float before = here;
+    for (int step = 2; step <= 16; step += 2) { /* a step to the next tile along x: right and down */
+        const float now = light(step, step / 2);
+
+        CHECK(now > before);
+        CHECK(now < before + 1.5f);
+        before = now;
+    }
+    t[m].obj_xoff = t[m].obj_yoff = 0; /* there: as somebody who stands on that tile */
+    CHECK(before == doctest::Approx((floor.at(11, 10, 0) + floor.at(12, 10, 0)) / 2.0f).epsilon(0.02));
+    CHECK(light(-3000, 0) >= 0); /* (off the window: the nearest edge) */
+}
+
 TEST_CASE("draw list: the renderer is told how the world is looked at, and when it ends")
 {
     DrawList l;

@@ -13,6 +13,7 @@
 
 /* The light on the floor: see floor_light.h. */
 #include "core/compat.h"
+#include <cmath>
 #include "game/floor_light.h"
 
 /* the 4 x 4 tiles around a corner count, the middle ones most: about three tiles, so the server's whole steps do not
@@ -40,4 +41,15 @@ void FloorLight::update(const ClientMap &map)
             level_[x + y * (TILEX + 1)] = n ? (unsigned char)((sum * 2 + n) / (n * 2)) : UNSEEN;
         }
     }
+}
+
+float FloorLight::between(float x, float y, int own) const
+{
+    x = max(0.0f, min((float)TILEX, x));
+    y = max(0.0f, min((float)TILEY, y));
+    const int cx = min(TILEX - 1, (int)x), cy = min(TILEY - 1, (int)y);
+    const float across = x - (float)cx, down = y - (float)cy;
+
+    return std::lerp(std::lerp((float)at(cx, cy, own), (float)at(cx + 1, cy, own), across),
+                     std::lerp((float)at(cx, cy + 1, own), (float)at(cx + 1, cy + 1, own), across), down);
 }

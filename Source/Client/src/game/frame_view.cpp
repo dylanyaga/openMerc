@@ -60,6 +60,12 @@ static void draw_world(bool playing)
     if (playing && screen.interp_f < 1.0f) {
         client().interp.apply(screen.draw_list, screen.interp_f);
     }
+    if (playing) {
+        int dx, dy; /* the tiles are drawn so far from where the tick has them */
+
+        client().interp.shift(0, screen.interp_f, &dx, &dy);
+        light_walkers(screen.draw_list, screen.xoff + dx, screen.yoff + dy);
+    }
     submit_draw_list(screen.draw_list, *app().renderer);
     if (!screen.draw_list.selected_visible) { /* gone from sight */
         client().input.selected_char = 0;

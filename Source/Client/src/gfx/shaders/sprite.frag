@@ -30,13 +30,20 @@ vec3 effect(vec3 c, uint fx, float light)
     return c;
 }
 
+// the light level of a sprite that has one for all of it
+float sprite_light()
+{
+    bool sways = ((v_fx >> FX_SWAY_AT) & FX_SWAY_MASK) != 0u;
+    return float(v_fx & 15u) + (sways ? 0.0 : float((v_fx >> FX_LIGHT_PART_AT) & 15u) / 16.0);
+}
+
 // The reflection of a character in the puddles (Renderer::reflect): the sprite upside down, its alpha the
 // puddle's shape at the pixel's world position (the uniform undoes the zoom and moves to the world), fading with
 // the distance from the feet (v_uv.y is 1 there); the wetness of the character's tile is in the vertex alpha.
 vec4 reflect_char()
 {
     vec4 t = picture(v_uv);
-    t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
+    t.rgb = effect(t.rgb, v_fx, sprite_light());
     float m = puddle_mask(puddle_noise(pixel_of_canvas(gl_FragCoord.xy)), v_col.a);
     float fade = smoothstep(0.0, 1.0, v_uv.y);
     return vec4(mix(t.rgb, vec3(0.1, 0.15, 0.25), 0.35), t.a * m * fade * 0.6);
@@ -215,7 +222,7 @@ void main()
         t = snowy(t, uv);
     }
     if (v_fx != 0u || g.gamma != 5000.0) { // (the brightness, F10, goes for what has no effect too)
-        t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
+        t.rgb = effect(t.rgb, v_fx, sprite_light());
     }
     out_col = t * v_col;
     out_stand = vec4(v_stand, 0.0, v_stand.x > -29999.0 && out_col.a >= 0.5 ? 1.0 : 0.0);

@@ -25,6 +25,7 @@
 #include "app/item_form.h"
 #include "app/item_list.h"
 #include "app/list_table.h"
+#include "app/look_picker.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
 #include "Common/placed_item.h"
@@ -274,6 +275,10 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             break;
         }
 
+        if (key == "sprite" && kind == RecordKind::Character && choice && choice->chooser && choice->map) {
+            changed = look_field(*choice, v);
+            break;
+        }
         if (key == "alpha") { /* how opaque the sprite is drawn: 1..255, 0 = not set (opaque) */
             int a = (int)std::clamp<long long>(n, 0, 255);
 
@@ -743,7 +748,7 @@ bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, c
     return record_form(form, base, schema, map, &char_flag_table(), &choice, RecordKind::Character);
 }
 
-ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui)
+ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui, const SpriteChoice &choice)
 {
     ItemPanelResult out;
 
@@ -789,7 +794,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
     }
     form_preview(store, ui.form, form_sprite(ui.form), form_sprite(ui.form));
     ImGui::Separator();
-    if (record_form(ui.form, ui.base, map.npc_schema, map, &char_flag_table(), nullptr, RecordKind::Character) &&
+    if (record_form(ui.form, ui.base, map.npc_schema, map, &char_flag_table(), &choice, RecordKind::Character) &&
         ed.replace_npc(ui.selected, ui.form, out.message)) {
         ui.base = map.npcs[(size_t)ui.selected].table;
         ui.form = ui.base;
@@ -797,7 +802,8 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
     return out;
 }
 
-ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs)
+ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs,
+                               const SpriteChoice &choice)
 {
     ItemPanelResult out;
 
@@ -908,7 +914,7 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
                 }
             }
             if (shown) {
-                if (field_widget(key, *shown, &char_flag_table(), nullptr, RecordKind::Character, ui.bulk_form)) {
+                if (field_widget(key, *shown, &char_flag_table(), &choice, RecordKind::Character, ui.bulk_form)) {
                     ui.bulk_touched.insert(key);
                 }
             } else { /* they differ (or only some have it) */
@@ -930,7 +936,7 @@ ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::v
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(kv.first.c_str());
             ImGui::TableNextColumn();
-            if (field_widget(kv.first, kv.second, &char_flag_table(), nullptr, RecordKind::Character, ui.bulk_form)) {
+            if (field_widget(kv.first, kv.second, &char_flag_table(), &choice, RecordKind::Character, ui.bulk_form)) {
                 ui.bulk_touched.insert(kv.first);
             }
         }

@@ -42,6 +42,9 @@ int form_sprite(const TomlTable &form);
 /* the preview of a record form's sprite with the form's own alpha and tint, and its name below */
 void form_preview(SpriteStore &store, const TomlTable &form, int sprite, int name_sprite = -1, float box = 64);
 
+/* a row of a list: the picture, `row` high, and a text beside it; true when it was clicked */
+bool picture_row(const Sprite *s, const std::string &text, bool chosen, float row);
+
 /* a small picture with the sprite's name (or `fallback` when it has none) and its number, on one line */
 void sprite_chip(SpriteStore &store, int sprite, const char *fallback, float box = 40);
 

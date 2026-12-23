@@ -83,6 +83,22 @@ void form_preview(SpriteStore &store, const TomlTable &form, int sprite, int nam
     ImGui::EndGroup();
 }
 
+bool picture_row(const Sprite *s, const std::string &text, bool chosen, float row)
+{
+    const bool clicked = ImGui::Selectable(("##" + text).c_str(), chosen, 0, ImVec2(0, row));
+    const ImVec2 at = ImGui::GetItemRectMin();
+    ImDrawList *d = ImGui::GetWindowDrawList();
+
+    if (s) {
+        const float k = std::min({row / (float)s->w, row / (float)s->h, 2.f});
+
+        d->AddImage((ImTextureID)(uintptr_t)s->texture, at, ImVec2(at.x + (float)s->w * k, at.y + (float)s->h * k));
+    }
+    d->AddText(ImVec2(at.x + row + 8, at.y + (row - ImGui::GetTextLineHeight()) / 2), ImGui::GetColorU32(ImGuiCol_Text),
+               text.c_str());
+    return clicked;
+}
+
 void sprite_chip(SpriteStore &store, int sprite, const char *fallback, float box)
 {
     const Sprite *s = sprite > 0 ? store.get(sprite) : nullptr;

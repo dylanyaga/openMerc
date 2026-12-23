@@ -28,7 +28,6 @@ struct NpcWizard {
     int level = 1;
     LookDraft draft;                     /* at the base's own level: the level is applied at the end */
     std::vector<std::vector<int>> bases; /* each role's, found when the window opens */
-    const ArtLibrary *library = nullptr; /* its characters are offered too, worn yet or not */
     int next = 0;    /* the picture the next opening starts with (the Art workspace's "Use it"), 0 = none */
     int picture = 0; /* the one this window was opened with */
 };

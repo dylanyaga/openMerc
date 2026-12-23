@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* The art added with Studio: <graphics>/art.toml names each asset and the sprite numbers it holds, so the numbers
+/* The art that has a name, what Studio adds and the game's characters: <graphics>/art.toml names each asset and the sprite numbers it holds, so the numbers
    are not given out twice and the pickers know what a new picture is for. */
 #ifndef STUDIO_ART_LIBRARY_H
 #define STUDIO_ART_LIBRARY_H

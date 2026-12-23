@@ -23,6 +23,8 @@
 #include "app/pack_import.h"
 #include "gfx/sprite_store.h"
 #include "Common/toml.h"
+#include "world/art_library.h"
+#include "world/map_data.h"
 
 /* the form of "Import a new sprite" */
 struct SpriteImport {
@@ -39,7 +41,8 @@ struct SpriteImport {
 struct SpriteChooser {
     int open_for = -1; /* the element of the array a sprite is being chosen for */
     char filter[16] = {};
-    bool unused_too = false; /* the grid shows every sprite but the characters' */
+    char look_filter[64] = {}; /* of the characters' looks (look_picker.h) */
+    bool unused_too = false;   /* the grid shows every sprite but the characters' */
     SpriteImport import;
     int last_import = 0; /* the number the import window made last */
 };
@@ -54,6 +57,8 @@ struct SpriteChoice {
     const std::vector<int> *everything = nullptr; /* every sprite but the characters': offered on request */
     SDL_Renderer *renderer = nullptr;             /* for the previews of the graphics pack import */
     SpriteChooser *chooser = nullptr;
+    const MapData *map = nullptr;    /* who wears which look ... */
+    const ArtLibrary *art = nullptr; /* ... and what the looks are called */
 };
 
 /* a button that opens the sprite chooser (existing sprites, or a new one from a PNG or a graphics pack) for each

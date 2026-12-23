@@ -124,7 +124,7 @@ const Table &character_help()
             {"group",
              {"Group", "The group number other characters name in their attack and help lists. Members of one group "
                        "do not attack each other."}},
-            {"sprite", {"Picture", "The sprite sheet it is drawn with."}},
+            {"sprite", {"Look", "The set of pictures it is drawn with. The Art workspace adds and names them."}},
             {"sprite_override",
              {"Look while changed", "Replaces the picture while a spell or potion changes how it "
                                     "looks."}},

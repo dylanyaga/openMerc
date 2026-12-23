@@ -493,7 +493,7 @@ TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map; th
     s.screen->frame();
     s.screen->click("Ready-made objects");
     s.screen->type("##objectfilter", "oak");
-    s.screen->click("##object");
+    s.screen->click("##Old Oak (70)");
     CHECK(s.screen->shows("Old Oak (70): blocks the way and the sight"));
     s.look_at(600, 700);
     s.click(600, 700);

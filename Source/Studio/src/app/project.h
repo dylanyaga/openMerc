@@ -24,7 +24,7 @@ struct Project {
     std::string content, gfx; /* the folders */
     MapData map;
     SpriteFiles files;
-    ArtLibrary art;                    /* the art added with Studio: its numbers are not given out again */
+    ArtLibrary art; /* the art by name, what Studio adds and the characters: its numbers are not given out again */
     std::vector<std::string> warnings; /* what is odd about the content folder, but no reason to stop */
 
     /* reads both folders; false with the reason when something is missing or cannot be read */

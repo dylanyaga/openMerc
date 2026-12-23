@@ -335,25 +335,16 @@ void ready_objects(Editor &ed, const MapData &map, SpriteStore &store, PanelStat
             const int sprite = (int)table_first(t.table, "sprite");
 
             ImGui::PushID(t.number);
-            if (ImGui::Selectable("##object", chosen == &t, 0, ImVec2(0, ROW))) {
+            const Sprite *s = store.get(sprite);
+
+            if (picture_row(s, t.name + " (" + std::to_string(t.number) + ")", chosen == &t, ROW)) {
                 b.use_layer(Layer::Fsprite);
                 b.use_object(t.number, sprite, object_flags(t));
                 b.tool = b.tool == Tool::Rect || b.tool == Tool::Fill ? b.tool : Tool::Pencil;
             }
-            const Sprite *s = store.get(sprite);
-            const ImVec2 at = ImGui::GetItemRectMin();
-            ImDrawList *d = ImGui::GetWindowDrawList();
-
             if (ImGui::IsItemHovered()) {
                 sprite_cell_tooltip(sprite, s);
             }
-            if (s) {
-                const float k = std::min({ROW / (float)s->w, ROW / (float)s->h, 2.f});
-
-                d->AddImage(texture_id(s), at, ImVec2(at.x + (float)s->w * k, at.y + (float)s->h * k));
-            }
-            d->AddText(ImVec2(at.x + ROW + 8, at.y + (ROW - ImGui::GetTextLineHeight()) / 2),
-                       ImGui::GetColorU32(ImGuiCol_Text), (t.name + " (" + std::to_string(t.number) + ")").c_str());
             ImGui::PopID();
         }
         ImGui::EndChild();

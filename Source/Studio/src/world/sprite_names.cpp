@@ -14,7 +14,7 @@
 #include "world/sprite_names.h"
 #include "world/record_file.h"
 
-void SpriteNames::build(const MapData &map)
+void SpriteNames::build(const MapData &map, const ArtLibrary &art)
 {
     names.clear();
     auto add = [&](int sprite, const std::string &name) {
@@ -23,6 +23,11 @@ void SpriteNames::build(const MapData &map)
         }
     };
 
+    for (const Art &a : art.entries) {
+        if (a.kind == ArtKind::Character) {
+            add(a.first, a.name);
+        }
+    }
     for (const ItemTemplate &t : map.item_templates) {
         if (const TomlValue *sp = toml_find(t.table, "sprite"); sp && !sp->array.empty()) {
             add((int)sp->array[0].integer, t.name);
@@ -36,6 +41,11 @@ void SpriteNames::build(const MapData &map)
             add(p.sprite, p.name);
         }
     }
+}
+
+void SpriteNames::name(int sprite, const std::string &is)
+{
+    names[sprite] = is;
 }
 
 std::string SpriteNames::of(int sprite) const

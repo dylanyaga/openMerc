@@ -79,7 +79,7 @@ void Desk::read_map()
     overview.start(map, project.files);
     sprite_usage(map, panels.floors, panels.fsprites, panels.decors);
     kinds.build(map, &project.art);
-    sprite_names().build(map);
+    sprite_names().build(map, project.art);
     panels.all = kinds.used(all);
     panels.item_sprites = kinds.usable(all);
     panels.spare = kinds.spare(all);
@@ -98,8 +98,9 @@ Picks Desk::fresh_picks()
                       [this](int nr) { sprite_added(nr); },
                       &panels.everything,
                       renderer,
-                      &chooser};
-    p.npc_wizard.library = &project.art;
+                      &chooser,
+                      &map,
+                      &project.art};
     return p;
 }
 
@@ -109,6 +110,7 @@ void Desk::sprite_added(int nr)
 
     store.forget(nr);
     if (has && has->kind == ArtKind::Character) { /* a character's pictures are not offered for items or tiles */
+        sprite_names().name(has->first, has->name);
         return;
     }
     if (nr >= FIRST_NEW_SPRITE && !has) { /* a new picture goes into the art library, unless it is part of an asset */

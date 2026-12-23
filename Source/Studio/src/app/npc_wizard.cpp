@@ -14,12 +14,11 @@
 #include "app/npc_wizard.h"
 
 #include <algorithm>
-#include <map>
 #include <string>
 #include "imgui.h"
 #include "app/label_above.h"
 #include "app/list_table.h"
-#include "app/sprite_cell.h"
+#include "app/look_picker.h"
 #include "world/npc_draft.h"
 #include "world/record_file.h"
 
@@ -54,49 +53,6 @@ void choose_role(const MapData &map, NpcWizard &w)
     }
 }
 
-/* every character picture in use, with who wears it */
-void picture_grid(const MapData &map, const SpriteChoice &choice, const ArtLibrary *library, TomlTable &fields)
-{
-    std::map<int, const std::string *> pictures;
-
-    static const std::vector<Art> none;
-
-    for (const Art &a : library ? library->entries : none) {
-        if (a.kind == ArtKind::Character) {
-            pictures.emplace(a.first, &a.name);
-        }
-    }
-
-    for (const Npc &n : map.npcs) {
-        if (!n.deleted && n.sprite > 0) {
-            pictures.emplace(n.sprite, &n.name);
-        }
-    }
-    const int now = (int)table_int(fields, "sprite");
-    const int columns = std::max(sprite_cell_columns(), 1);
-    int column = 0;
-
-    ImGui::BeginChild("##pictures", ImVec2(0, sprite_cell_height() * 2 + 20), ImGuiChildFlags_Borders);
-    for (const auto &[sprite, name] : pictures) {
-        ImGui::PushID(sprite);
-        if (column) {
-            ImGui::SameLine();
-        }
-        if (sprite_cell(choice.store->get(sprite), sprite == now)) {
-            table_set(fields, "sprite", int_value(sprite));
-        }
-        if (sprite == now && ImGui::IsWindowAppearing()) {
-            ImGui::SetScrollHereY(); /* an added character is at the far end */
-        }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s  (%d)", name->c_str(), sprite);
-        }
-        ImGui::PopID();
-        column = (column + 1) % columns;
-    }
-    ImGui::EndChild();
-}
-
 void choose_look(const MapData &map, const SpriteChoice &choice, NpcWizard &w)
 {
     const auto label = [&map](int i) {
@@ -125,7 +81,11 @@ void choose_look(const MapData &map, const SpriteChoice &choice, NpcWizard &w)
     set_npc_text(w.draft.fields, w.draft.name, w.draft.description);
     ImGui::Spacing();
     ImGui::TextUnformatted("Picture: keep it or pick another");
-    picture_grid(map, choice, w.library, w.draft.fields);
+    TomlValue sprite = int_value(table_int(w.draft.fields, "sprite"));
+
+    if (look_list(choice, sprite, 300)) {
+        table_set(w.draft.fields, "sprite", sprite);
+    }
 }
 
 /* one line of the before and after table */

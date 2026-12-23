@@ -85,8 +85,7 @@ bool ArtLibrary::save(const std::string &dir, std::string &err) const
 {
     namespace fs = std::filesystem;
     const fs::path path = fs::path(dir) / "art.toml", temp = fs::path(dir) / "art.toml.tmp";
-    std::string text =
-            "# the art added with Studio: name, kind, first sprite number, numbers held, animation\nart = [\n";
+    std::string text = "# the art that has a name: name, kind, first sprite number, numbers held, animation\nart = [\n";
 
     for (const Art &a : entries) {
         text += "  [" + quoted(a.name) + ", " + quoted(art_kind_name(a.kind)) + ", " + std::to_string(a.first) + ", " +

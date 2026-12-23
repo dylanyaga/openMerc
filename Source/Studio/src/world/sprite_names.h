@@ -17,11 +17,14 @@
 
 #include <map>
 #include <string>
+#include "world/art_library.h"
 #include "world/map_data.h"
 
 class SpriteNames {
   public:
-    void build(const MapData &map);
+    /* a character's look has the name the art library gives it */
+    void build(const MapData &map, const ArtLibrary &art = {});
+    void name(int sprite, const std::string &is);
     /* the name, or "" when nothing with a name uses the sprite */
     std::string of(int sprite) const;
 

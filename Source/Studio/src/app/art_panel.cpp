@@ -20,6 +20,8 @@
 #include "app/char_grid.h"
 #include "gfx/art_import.h"
 #include "world/anim.h"
+#include "world/looks.h"
+#include "world/sprite_names.h"
 
 namespace {
 
@@ -36,34 +38,23 @@ void export_window(ArtUi &ui, const ArtEnv &env)
     if (!ImGui::BeginPopupModal("Export a character's pictures", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         return;
     }
-    std::map<int, std::string> characters;
+    const std::vector<Look> characters = looks(*env.map, *env.wizard.library);
 
-    for (const Npc &n : env.map->npcs) {
-        if (!n.deleted && n.sprite > 0) {
-            characters.emplace(n.sprite, n.name);
-        }
-    }
-    for (const Art &a : env.wizard.library->entries) {
-        if (a.kind == ArtKind::Character) {
-            characters[a.first] = a.name;
-        }
-    }
     if (std::vector<std::string> folder; ui.export_dialog.chosen(folder)) {
         snprintf(ui.export_folder, sizeof(ui.export_folder), "%s", folder[0].c_str());
     }
-    const auto label = [&characters](int sprite) {
-        const auto at = characters.find(sprite);
-
-        return at == characters.end() ? std::string("choose...") : at->second + "  (" + std::to_string(sprite) + ")";
-    };
+    const auto now = std::find_if(characters.begin(), characters.end(),
+                                  [&ui](const Look &look) { return look.sprite == ui.export_sprite; });
 
     ImGui::TextUnformatted("Which character");
     ImGui::SetNextItemWidth(420);
-    if (ImGui::BeginCombo("##who", label(ui.export_sprite).c_str())) {
-        for (const auto &c : characters) {
-            if (ImGui::Selectable(label(c.first).c_str(), c.first == ui.export_sprite)) {
-                ui.export_sprite = c.first;
+    if (ImGui::BeginCombo("##who", now == characters.end() ? "choose..." : now->name.c_str())) {
+        for (const Look &look : characters) {
+            ImGui::PushID(look.sprite);
+            if (ImGui::Selectable(look.name.c_str(), look.sprite == ui.export_sprite)) {
+                ui.export_sprite = look.sprite;
             }
+            ImGui::PopID();
         }
         ImGui::EndCombo();
     }
@@ -138,16 +129,31 @@ void art_list(ArtUi &ui, const ArtEnv &env)
     if (all.empty()) {
         ImGui::TextDisabled("Nothing has been added yet.");
     }
-    for (int i = (int)all.size() - 1; i >= 0; i--) { /* the newest first */
-        const Art &a = all[(size_t)i];
+    static constexpr std::pair<ArtKind, const char *> GROUPS[] = {{ArtKind::Character, "Characters"},
+                                                                  {ArtKind::Object, "Objects"},
+                                                                  {ArtKind::Wall, "Walls and trees"},
+                                                                  {ArtKind::Floor, "Ground"}};
 
-        ImGui::PushID(i);
-        if (ImGui::Selectable((a.name + "  (" + std::to_string(a.first) + ")").c_str(), ui.selected == i)) {
-            ui.selected = i;
-            ui.name_for = -1;
-            ui.note.clear();
+    for (const auto &[kind, title] : GROUPS) {
+        const bool any = std::any_of(all.begin(), all.end(), [k = kind](const Art &a) { return a.kind == k; });
+
+        if (!any || !ImGui::CollapsingHeader(title, ImGuiTreeNodeFlags_DefaultOpen)) {
+            continue;
         }
-        ImGui::PopID();
+        for (int i = (int)all.size() - 1; i >= 0; i--) { /* the newest first */
+            const Art &a = all[(size_t)i];
+
+            if (a.kind != kind) {
+                continue;
+            }
+            ImGui::PushID(i);
+            if (ImGui::Selectable((a.name + "  (" + std::to_string(a.first) + ")").c_str(), ui.selected == i)) {
+                ui.selected = i;
+                ui.name_for = -1;
+                ui.note.clear();
+            }
+            ImGui::PopID();
+        }
     }
 }
 
@@ -223,6 +229,9 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     ImGui::InputText("##name", ui.name, sizeof(ui.name));
     if (ImGui::IsItemDeactivatedAfterEdit() && ui.name[0]) {
         env.wizard.library->entries[(size_t)ui.selected].name = ui.name;
+        if (a->kind == ArtKind::Character) {
+            sprite_names().name(a->first, ui.name);
+        }
         env.wizard.library->save(env.wizard.gfx, ui.note);
     }
     ImGui::TextUnformatted(what_it_is(*a).c_str());

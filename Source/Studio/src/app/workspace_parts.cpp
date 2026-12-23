@@ -358,9 +358,10 @@ void npcs_right(Desk &d)
     const std::set<int> &many = d.picks.selection.sel.npcs;
 
     if (many.size() > 1) {
-        d.answer_npc(npc_bulk_panel(d.editor, d.map, ui, std::vector<int>(many.begin(), many.end())));
+        d.answer_npc(
+                npc_bulk_panel(d.editor, d.map, ui, std::vector<int>(many.begin(), many.end()), d.picks.items.choice));
     } else if (ui.selected >= 0) {
-        d.answer_npc(npc_panel(d.editor, d.map, d.store, ui));
+        d.answer_npc(npc_panel(d.editor, d.map, d.store, ui, d.picks.items.choice));
     } else {
         ImGui::TextDisabled("Click an NPC on the map or in the list to edit it.");
     }

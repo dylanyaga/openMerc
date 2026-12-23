@@ -110,10 +110,11 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
 /* the fields of a player that can be set (`form`, made from `base`) as a character's form; true when Apply was pressed */
 bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, const SpriteChoice &choice);
 /* the selected NPC's form and its buttons */
-ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui);
+ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui, const SpriteChoice &choice);
 /* several NPCs at once: the fields they share show their value, the ones that differ say so; what the user changes
    (or adds) is set on all of them when applied, the rest stays as each NPC has it. `npcs` are indices into map.npcs. */
-ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs);
+ItemPanelResult npc_bulk_panel(Editor &ed, MapData &map, NpcUi &ui, const std::vector<int> &npcs,
+                               const SpriteChoice &choice);
 /* the list of item templates, filtered; a click arms one (ui.armed) */
 void template_list(const MapData &map, ItemUi &ui);
 /* the list of the items placed in the world, filtered by name, number, place or text; a click selects one and asks

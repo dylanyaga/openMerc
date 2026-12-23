@@ -181,6 +181,9 @@ void Game::run(void)
 		   the message, then leave */
         if (ltimer == 0) {
             app().log.set_echo(LogEcho::all); /* show the shutdown */
+            if (app().quit_by_signal()) {
+                xlog("Got signal to terminate. Shutdown initiated...");
+            }
             log_everyone_out();
             xlog("Sending shutdown message");
         }

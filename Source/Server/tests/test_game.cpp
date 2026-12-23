@@ -16,12 +16,16 @@
  */
 #include "testutil.h"
 
+#include <csignal>
 #include <time.h>
+#include <unistd.h>
 
 #include "core/server.h"
 #include "fixture.h"
+#include "app/app.h"
 #include "app/game.h"
 #include "app/profiler.h"
+#include "app/serve.h"
 #include "game/npc/driver.h"
 #include "characterize.h"
 
@@ -109,4 +113,42 @@ TEST_CASE("map: taking the lights away and putting them back are timed as their 
         CHECK((report.find("remove_lights") != std::string::npos) == !on);
         CHECK((report.find("add_lights") != std::string::npos) == on);
     }
+}
+
+namespace {
+
+/* the stop signals' handlers put back afterwards */
+struct StopSignals {
+    sighandler_t term = std::signal(SIGTERM, SIG_DFL), intr = std::signal(SIGINT, SIG_DFL),
+                 quit = std::signal(SIGQUIT, SIG_DFL);
+
+    ~StopSignals()
+    {
+        std::signal(SIGTERM, term);
+        std::signal(SIGINT, intr);
+        std::signal(SIGQUIT, quit);
+    }
+};
+
+} // namespace
+
+TEST_CASE(
+        "stopping: a signal that comes while a log line is being written only asks the loop to leave; the loop logs it")
+{
+    StopSignals handlers;
+    TempDir d;
+    std::string file = (d.path / "server.log").string();
+
+    REQUIRE(app().log.open(file.c_str(), false) == 0);
+    quit_on_signals();
+    alarm(20); /* a handler that waits for the log's lock never returns */
+    app().log.locked([] { raise(SIGTERM); });
+    alarm(0);
+    CHECK(app().quitting());
+    CHECK(read_file(file).find("Got signal") == std::string::npos);
+
+    BlankWorld w;
+    capture_stdout([] { game().run(); });
+    CHECK(read_file(file).find("Got signal to terminate") != std::string::npos);
+    CHECK(read_file(file).find("Leaving main loop") != std::string::npos);
 }

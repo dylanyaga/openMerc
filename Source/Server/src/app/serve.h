@@ -19,5 +19,7 @@
 
 void compress_ticks(void);
 void init_world(unsigned int seed, int write_pidfile);
+/* from here on SIGINT, SIGTERM and SIGQUIT ask the game loop to leave (Game::run) */
+void quit_on_signals(void);
 
 #endif

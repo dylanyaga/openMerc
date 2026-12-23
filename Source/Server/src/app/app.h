@@ -39,14 +39,24 @@ class App {
     WebServer web; /* after log: stopping it logs */
 
     /* SIGINT/SIGTERM, the console's shutdown and the end of a simulation
-       ask the game loop to leave; a signal handler may call request_quit() */
+       ask the game loop to leave */
     void request_quit(void)
     {
+        quit = 1;
+    }
+    /* the same, from a signal handler: it may do nothing but set flags */
+    void quit_on_signal(void)
+    {
+        signalled = 1;
         quit = 1;
     }
     bool quitting(void) const
     {
         return quit;
+    }
+    bool quit_by_signal(void) const
+    {
+        return signalled;
     }
 
     /* the one App (app()) replaced by a new one, as at the start of the
@@ -56,6 +66,7 @@ class App {
 
   private:
     volatile sig_atomic_t quit = 0;
+    volatile sig_atomic_t signalled = 0;
 };
 
 /* the one App */

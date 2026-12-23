@@ -71,13 +71,14 @@ static void logrotate(int dummy)
 
 static void leave(int dummy)
 {
-    if (!app().quitting()) {
-        xlog("Got signal to terminate. Shutdown initiated...");
-    } else {
-        xlog("Alright, alright, I'm already terminating!");
-    }
+    app().quit_on_signal(); /* the game loop logs it: the thread stopped here may be writing a log line */
+}
 
-    app().request_quit();
+void quit_on_signals(void)
+{
+    signal(SIGQUIT, leave);
+    signal(SIGINT, leave);
+    signal(SIGTERM, leave);
 }
 
 static void tmplabcheck(int in)
@@ -202,10 +203,6 @@ static int world_open(void)
 
     signal(SIGHUP, logrotate);
 
-    // shutdown gracefully if possible:
-    signal(SIGQUIT, leave);
-    signal(SIGINT, leave);
-    signal(SIGTERM, leave);
     signal(SIGCHLD, SIG_IGN);
 
     game().profiler.clear();
@@ -268,6 +265,7 @@ int cmd_serve(const ServeOptions &opt)
         return 1;
     }
 
+    quit_on_signals();
     if (world_open()) {
         return 1;
     }

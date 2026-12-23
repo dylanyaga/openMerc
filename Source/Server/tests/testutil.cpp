@@ -332,6 +332,11 @@ bool drop_decor_columns(Db &db)
                    "ALTER TABLE map_chunks DROP COLUMN item_y;");
 }
 
+bool drop_own_columns(Db &db)
+{
+    return db.exec("ALTER TABLE items DROP COLUMN own; ALTER TABLE item_templates DROP COLUMN own;");
+}
+
 bool add_dropped_columns(Db &db)
 {
     for (const char *column :

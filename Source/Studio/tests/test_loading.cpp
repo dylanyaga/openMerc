@@ -14,6 +14,7 @@
 /* Reading the content, and writing every record back as it was. */
 #include "world/chunk_writer.h"
 #include "village.h"
+#include "Common/placed_item.h"
 
 TEST_CASE("the game's content loads whole, and nothing in it can be picked up")
 {
@@ -210,7 +211,9 @@ TEST_CASE("every item, item template and character template file is written back
             std::string err;
 
             REQUIRE(read_record(e.path().string(), rec, err));
-            const std::string text = record_text(rec);
+            /* a placed item's file is its kind, its place and its own values (zeros too) */
+            const std::string text =
+                    std::string(folder) == "items" ? placed_toml(rec.comment, rec.table) : record_text(rec);
 
             if (text != slurp(e.path())) {
                 FAIL_CHECK(e.path().string() << " is not written back as it was");

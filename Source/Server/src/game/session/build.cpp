@@ -19,6 +19,7 @@
 #include "Common/ground.h"
 #include "core/server.h"
 #include "game/items/item_data.h"
+#include "Common/placed_item.h"
 #include "app/game.h"
 #include "app/game_log.h"
 
@@ -59,7 +60,7 @@ int Builder::place(int nr, int x, int y)
             game().map.area_log(Character(), Character(), x, y, 1, "Respawn point %d, Level %d.\n", m, level_);
             PentagramData(Item(in)).set_number(m);
             PentagramData(Item(in)).set_level(level_); // difficulty level
-            Item(in)->temp = 0;                        // make sure it isnt reset when doing #reset
+            Item(in)->own = own_slot(IDD_PENTA_NUMBER) | own_slot(IDD_PENTA_LEVEL);
         }
 
         Tile::at(x, y)->it = in;

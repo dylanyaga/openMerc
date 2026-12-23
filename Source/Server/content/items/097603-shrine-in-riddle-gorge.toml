@@ -1,12 +1,4 @@
 # item 97603 at 27,809
-used                = 1
-name                = "Shrine in Riddle Gorge"
-reference           = "shrine"
-description         = "A shrine made of pure gold. It is dedicated to the Seyan'Du."
-flags               = 1553
 temp                = 1095
 x                   = 27
 y                   = 809
-sprite              = [914, 0]
-driver              = 34
-data                = [524288, 0, 0, 0, 0, 0, 0, 0, 0, 0]

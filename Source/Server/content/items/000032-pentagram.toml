@@ -1,13 +1,8 @@
 # item 32 at 389,288
-used                = 1
-name                = "Pentagram"
-reference           = "pentagram"
-description         = "A glowing pentagram."
-flags               = 4195857
-light               = [5, 200]
-duration            = 234
+temp                = 804
 x                   = 389
 y                   = 288
-sprite              = [16682, 16683]
-driver              = 33
-data                = [208, 1306, 1389, 2176, 0, 0, 0, 0, 85, 19]
+own_data            = [
+  [0, 208],
+  [9, 19],
+]

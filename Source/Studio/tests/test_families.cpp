@@ -46,7 +46,8 @@ TEST_CASE("a new pentagram gets the next number and the level, and temp 0")
     REQUIRE(d);
     CHECK(d->array[0].integer == most + 1);
     CHECK(d->array[9].integer == 30);
-    CHECK(table_int(map.items[(size_t)item].table, "temp") == 0);
+    CHECK(table_int(map.items[(size_t)item].table, "temp") == map.item_templates[(size_t)tmpl].number);
+    CHECK(map.items[(size_t)item].own == (own_slot(0) | own_slot(9))); /* its number and its level */
 }
 
 TEST_CASE("item families: a driver belongs to one family, named as the server names it")

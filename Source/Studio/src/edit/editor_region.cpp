@@ -48,7 +48,7 @@ Clip Editor::copy(int x0, int y0, int x1, int y1, const SelectMask &mask) const
                 continue;
             }
             for (int i = map.item_at(x, y); mask.items && i >= 0; i = map.items[(size_t)i].next) {
-                c.items.push_back({x - x0, y - y0, map.items[(size_t)i].table});
+                c.items.push_back({x - x0, y - y0, map.items[(size_t)i].table, map.items[(size_t)i].own});
             }
             const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
@@ -191,6 +191,7 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
             continue;
         }
         it.table = ci.table;
+        it.own = ci.own;
         table_set(it.table, "x", int_value(tx));
         table_set(it.table, "y", int_value(ty));
         it.number = next_item_number();

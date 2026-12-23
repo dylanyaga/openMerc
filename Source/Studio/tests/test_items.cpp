@@ -183,7 +183,7 @@ TEST_CASE("items: a new item from a template carries the template's fields and i
     CHECK(map.item_at(700, 700) < 0);
 }
 
-TEST_CASE("item templates: a new one is a copy without a place, an edit leaves placed items alone, undo and save")
+TEST_CASE("item templates: a new one is a copy without a place, an edit reaches what is placed, undo and save")
 {
     Scratch s("studio-test-save-item-templates");
     MapData map;
@@ -214,7 +214,7 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit leaves p
     CHECK(toml_find(map.item_templates[(size_t)made].table, "x") == nullptr);
     CHECK(ed.history.dirty());
 
-    /* a sign placed from the new template carries its own copy of the fields */
+    /* a sign placed from the new template follows it */
     int tile_x = 0, tile_y = 0;
 
     for (int y = 1; y < MAP_SIZE && !tile_x; y++) {
@@ -233,7 +233,7 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit leaves p
 
     table_set(edited, "description", string_value("changed later"));
     REQUIRE(ed.replace_item_template(made, edited, err));
-    CHECK(table_string(map.items[(size_t)placed].table, "description").empty());
+    CHECK(table_string(map.items[(size_t)placed].table, "description") == "changed later");
     CHECK(table_string(map.item_templates[(size_t)made].table, "description") == "changed later");
 
     int written = 0;
@@ -264,6 +264,91 @@ TEST_CASE("item templates: a new one is a copy without a place, an edit leaves p
     CHECK_FALSE(fs::exists(s.dir / "item_templates" / file));
 }
 
+TEST_CASE("items: a kind's change reaches all that are placed but for their own values, in one step, and is saved so")
+{
+    Scratch s("studio-test-save-kinds");
+    MapData map;
+    std::string err;
+    int written = 0;
+
+    village(map);
+    Editor ed(map);
+    const int kind = template_index(map, 163);
+    const int plain = ed.add_item(kind, 700, 700, err), bank = ed.add_item(kind, 702, 700, err);
+
+    REQUIRE(bank >= 0);
+    CHECK(map.items[(size_t)plain].own == 0u);
+    TomlTable fields = map.items[(size_t)bank].table;
+
+    table_set(fields, "description", string_value("The bank."));
+    set_item_slot(fields, 4, 44);
+    REQUIRE(ed.replace_item(bank, fields, err));
+    CHECK(map.items[(size_t)bank].own == (OWN_DESCRIPTION | own_slot(4)));
+
+    TomlTable changed = map.item_templates[(size_t)kind].table;
+
+    table_set(changed, "name", string_value("Board"));
+    table_set(changed, "description", string_value("A board."));
+    table_set(changed, "alpha", int_value(90));
+    set_item_slot(changed, 4, 1);
+    set_item_slot(changed, 5, 5);
+    REQUIRE(ed.replace_item_template(kind, changed, err));
+    const auto look = [&map](int i) {
+        const PlacedItem &it = map.items[(size_t)i];
+
+        return it.name + "|" + table_string(it.table, "description") + "|" +
+               std::to_string(table_int(it.table, "alpha")) + "|" + std::to_string(item_slot(it.table, 4)) + "|" +
+               std::to_string(item_slot(it.table, 5));
+    };
+
+    CHECK(look(plain) == "Board|A board.|90|1|5");
+    CHECK(look(bank) == "Board|The bank.|90|44|5");
+    CHECK(map.items[(size_t)bank].x == 702);
+    CHECK(ed.history.undo());
+    CHECK(look(plain) == "Sign|Mind the step.|0|0|0");
+    CHECK(look(bank) == "Sign|The bank.|0|44|0");
+    CHECK(ed.history.redo());
+
+    REQUIRE(ed.history.save(s.dir.string(), err, written));
+    const PlacedItem &it = map.items[(size_t)bank];
+
+    CHECK(slurp(s.dir / "items" / it.file) ==
+          "# item " + std::to_string(it.number) +
+                  " at 702,700\ntemp                = 163\nx                   = 702\ny                   = 700\n"
+                  "description         = \"The bank.\"\nown_data            = [\n  [4, 44],\n]\n");
+
+    REQUIRE(ed.use_kinds_values(bank, OWN_DESCRIPTION, err)); /* the kind's word again */
+    CHECK(look(bank) == "Board|A board.|90|44|5");
+    CHECK(ed.history.undo());
+    CHECK(look(bank) == "Board|The bank.|90|44|5");
+}
+
+TEST_CASE("items: what is the kind's cannot be changed on one item, and another kind can be chosen")
+{
+    MapData map;
+    std::string err;
+
+    village(map);
+    Editor ed(map);
+    const int fire = map.item_at(808, 791);
+    TomlTable fields = map.items[(size_t)fire].table;
+
+    table_set(fields, "alpha", int_value(5));
+    CHECK_FALSE(ed.replace_item(fire, fields, err));
+    CHECK(err.rfind("alpha comes from the kind", 0) == 0);
+    CHECK_FALSE(ed.history.can_undo());
+
+    fields = map.items[(size_t)fire].table;
+    table_set(fields, "description", string_value("Hot."));
+    table_set(fields, "temp", int_value(296));
+    REQUIRE(ed.replace_item(fire, fields, err));
+    CHECK(map.items[(size_t)fire].name == "Black Candle");
+    CHECK(table_first(map.items[(size_t)fire].table, "light") == 30);
+    CHECK(table_string(map.items[(size_t)fire].table, "description") == "Hot.");
+    table_set(fields, "temp", int_value(9999));
+    CHECK_FALSE(ed.replace_item(fire, fields, err));
+}
+
 TEST_CASE("items: the form's fields replace the item's, keeping the field order")
 {
     MapData map;
@@ -279,20 +364,20 @@ TEST_CASE("items: the form's fields replace the item's, keeping the field order"
 
     sprite.array[0].integer = 123;
     table_set(fields, "sprite", sprite);
-    table_set(fields, "value", int_value(55)); /* a field the item did not have */
+    table_set(fields, "active", int_value(55)); /* a field the item did not have */
     REQUIRE(ed.replace_item(fire, fields, err));
     const PlacedItem &it = map.items[(size_t)fire];
 
     CHECK(it.name == "Big Fire");
     CHECK(it.sprite == 123);
-    CHECK(table_int(it.table, "value") == 55);
+    CHECK(table_int(it.table, "active") == 55);
     CHECK(map.item_schema.index_of(it.table[3].first) <= map.item_schema.index_of(it.table[4].first));
     for (size_t i = 1; i < it.table.size(); i++) { /* in the field order */
         CHECK(map.item_schema.index_of(it.table[i - 1].first) < map.item_schema.index_of(it.table[i].first));
     }
     CHECK(ed.history.undo());
     CHECK(map.items[(size_t)fire].name == "Fire in Bowl");
-    CHECK(table_find(map.items[(size_t)fire].table, "value") == nullptr);
+    CHECK(table_find(map.items[(size_t)fire].table, "active") == nullptr);
     /* refused */
     TomlTable bad = map.items[(size_t)fire].table;
 
@@ -320,6 +405,7 @@ TEST_CASE("items: saving writes, renames and removes the item files and nothing 
     for (const char *f : {"000003-fire-in-bowl.toml", "000007-invisible.toml"}) {
         fs::copy_file(fs::path(CONTENT) / "items" / f, s.dir / "items" / f);
     }
+    fs::copy(fs::path(CONTENT) / "item_templates", s.dir / "item_templates"); /* the kinds of the two */
     const std::string untouched = slurp(s.dir / "items" / "000007-invisible.toml");
     Editor ed(map);
     const int fire = item_index(map, 3);

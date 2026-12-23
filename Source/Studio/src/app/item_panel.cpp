@@ -840,7 +840,7 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
     }
     ImGui::Text("Template %d", t.number);
     ImGui::TextDisabled("%s", t.file.empty() ? "(not saved yet)" : t.file.c_str());
-    ImGui::TextWrapped("Items already placed keep their own copy: only items placed from now on get these fields.");
+    ImGui::TextWrapped("The items placed from it change with it, except in the values that are their own.");
     if (ImGui::Button("Duplicate as a new template")) {
         const int copy = ed.add_item_template(t.table, out.message);
 

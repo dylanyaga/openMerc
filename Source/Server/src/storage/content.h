@@ -23,7 +23,10 @@
  *   item_templates/NNNN-<name>.toml
  *   items/NNNNNN-<name>.toml          the placed items: in use, not carried,
  *                                     on the map (doors, chests, torches,
- *                                     signs; also what players dropped)
+ *                                     signs; also what players dropped):
+ *                                     the template, the place and the
+ *                                     item's own values, everything else is
+ *                                     the template's (Common/placed_item.h)
  *   map/CC-RR.toml                    per 32x32 chunk: sprite, fsprite and
  *                                     flags (bits 0-31, the built-in ones;
  *                                     the effects' bits 32+ are not content)

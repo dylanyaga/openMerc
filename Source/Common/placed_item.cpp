@@ -86,6 +86,12 @@ const OwnField *own_field(const std::string &key)
     return f == std::end(OWN_FIELDS) ? nullptr : f;
 }
 
+/* what every placed item says itself */
+bool is_place(const std::string &key)
+{
+    return key == "temp" || key == "x" || key == "y";
+}
+
 /* the rows of own_data into the record's data */
 bool take_slots(const TomlValue &rows, TomlValue &data, uint32_t &own, std::string &err)
 {
@@ -148,7 +154,7 @@ bool resolve_placed(const TomlTable &file, const TomlTable &kind, TomlTable &rec
         }
         if (const OwnField *f = own_field(key)) {
             own |= f->bit;
-        } else if (key != "temp" && key != "x" && key != "y") {
+        } else if (!is_place(key)) {
             err = key + ": a placed item has this from its kind (what may be its own: name, reference, description, "
                         "sprite, active and own_data)";
             return false;
@@ -235,4 +241,16 @@ uint32_t own_differences(const TomlTable &a, const TomlTable &b)
         }
     }
     return bits;
+}
+
+std::string kinds_difference(const TomlTable &a, const TomlTable &b)
+{
+    for (const RecordField &f : item_record) {
+        const std::string key = f.column;
+
+        if (!is_place(key) && key != "data" && !own_field(key) && !same_value(value_of(a, key), value_of(b, key))) {
+            return key;
+        }
+    }
+    return "";
 }

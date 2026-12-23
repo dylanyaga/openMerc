@@ -1,10 +1,4 @@
 # item 97622 at 560,542
-used                = 1
-name                = "Cross of The Purple One"
-reference           = "cross of the purple one"
-description         = "A disfigured cross bearing the name \"Purple One.\""
-flags               = 17
 temp                = 1314
 x                   = 560
 y                   = 542
-sprite              = [34769, 0]

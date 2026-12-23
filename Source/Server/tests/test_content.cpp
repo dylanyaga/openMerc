@@ -20,9 +20,11 @@
 
 #include <cstring>
 #include <functional>
+#include <map>
 #include <vector>
 
 #include "storage/db/db.h"
+#include "Common/placed_item.h"
 #include "Common/toml.h"
 #include "storage/content.h"
 #include "app/content_commands.h"
@@ -172,10 +174,13 @@ struct SmallWorld {
     }
 };
 
-/* a thing that belongs to the world as it is built: it cannot be taken */
+/* a thing without a kind that belongs to the world as it is built: it cannot be taken */
 Item fixture_at(int x, int y, const char *name = "stone", int driver = 0)
 {
-    return make_item({.name = name, .flags = IF_LOOK, .driver = driver, .x = x, .y = y});
+    Item it = make_item({.name = name, .flags = IF_LOOK, .driver = driver, .x = x, .y = y});
+
+    it->temp = 0; /* (the fixtures share one template, which is another thing by the time of the dump) */
+    return it;
 }
 
 /* `was` in the file becomes `now` */
@@ -291,6 +296,54 @@ TEST_CASE("loading: what the files say of templates and placed things is the wor
     });
 }
 
+TEST_CASE("loading: a placed thing of a kind has what its file says, the rest is the kind's, and is dumped the same")
+{
+    constexpr int SIGN = 210, DOOR = 211;
+    SmallWorld w([] {
+        define_item_template(SIGN, {.name = "Sign", .flags = IF_LOOK, .value = 5, .sprite = 1196});
+        define_item_template(DOOR, {.name = "Door", .flags = IF_LOOK | IF_MOVEBLOCK, .driver = IDR_DOOR});
+    });
+    const std::string bank = "# item 900 at 40,41\n" + line_of("temp", SIGN).substr(1) + line_of("x", 40).substr(1) +
+                             line_of("y", 41).substr(1) +
+                             "name                = \"Sign (Bank)\"\nown_data            = [\n  [3, 0],\n]\n";
+    const std::string plain = "# item 901 at 42,41\n" + line_of("temp", SIGN).substr(1) + line_of("x", 42).substr(1) +
+                              line_of("y", 41).substr(1);
+    const std::string door = "# item 902 at 44,41\n" + line_of("temp", DOOR).substr(1) + line_of("x", 44).substr(1) +
+                             line_of("y", 41).substr(1) + line_of("active", 1).substr(1);
+
+    write_file("content/items/000900-sign-bank.toml", bank);
+    write_file("content/items/000901-sign.toml", plain);
+    write_file("content/items/000902-door.toml", door);
+    REQUIRE(load() == 0);
+    with_world([&] {
+        CHECK(std::string(Item(900)->name) == "Sign (Bank)");
+        CHECK(Item(900)->value == 5u);
+        CHECK(Item(900)->temp == SIGN);
+        CHECK(Item(900)->own == (OWN_NAME | own_slot(3)));
+        CHECK(std::string(Item(901)->name) == "Sign");
+        CHECK(Item(901)->own == 0u);
+        CHECK_FALSE(Item(902).has(IF_MOVEBLOCK)); /* it stands open */
+        Item(901)->current_damage = 7;            /* what happens in the game is not content */
+        Item(901)->data[1] = 8;
+    });
+    /* the kind changes: so do its things, but for what is their own */
+    edit("content/item_templates/0210-sign.toml", "\"Sign\"", "\"Board\"");
+    edit("content/item_templates/0210-sign.toml", line_of("value", 5), line_of("value", 6));
+    REQUIRE(load() == 0);
+    with_world([&] {
+        CHECK(std::string(Item(900)->name) == "Sign (Bank)");
+        CHECK(Item(900)->value == 6u);
+        CHECK(std::string(Item(901)->name) == "Board");
+        CHECK(Item(901)->value == 6u);
+        Item(901)->current_damage = 7;
+        Item(901)->data[1] = 8;
+    });
+    REQUIRE(dump() == 0);
+    CHECK(read_file("content/items/000900-sign-bank.toml") == bank);
+    CHECK(read_file("content/items/000901-board.toml") == plain);
+    CHECK(read_file("content/items/000902-door.toml") == door);
+}
+
 TEST_CASE("loading: one bad file is refused by its name, and nothing of the others arrives")
 {
     int stone = 0;
@@ -313,6 +366,9 @@ TEST_CASE("loading: one bad file is refused by its name, and nothing of the othe
                 {"content/zones/65536-x.toml", "name = \"x\"\n", "out of range"},
                 {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ncarried = 3\n", "not carried"},
                 {"content/items/000900-x.toml", "used = 1\nx = 9\ny = 9\ndriver = 7\n", "a tombstone is not content"},
+                {"content/items/000900-x.toml", "temp = 777\nx = 9\ny = 9\n", "there is no item template 777"},
+                {"content/items/000900-x.toml", "temp = -1\nx = 9\ny = 9\n", "there is no item template -1"},
+                {"content/items/000900-x.toml", "temp = 200\nx = 9\ny = 9\nvalue = 3\n", "value: a placed item"},
                 {"content/map/00-00.toml", "zone = [[1, 2]]\n", "32"}};
 
     for (const auto &r : rows) {
@@ -779,7 +835,20 @@ TEST_CASE("the areas' file: a row for each, with corners on the map and a name; 
 /* the tests that read the shipped content: the content shake (tests/content_shake.py) leaves them out */
 TEST_SUITE_BEGIN("content");
 
-TEST_CASE("content: dump then load changes nothing, byte for byte")
+/* the text of all files under a folder, by name */
+static std::map<std::string, std::string> texts_under(const fs::path &dir)
+{
+    std::map<std::string, std::string> out;
+
+    for (const auto &e : fs::recursive_directory_iterator(dir)) {
+        if (e.is_regular_file()) {
+            out[fs::relative(e.path(), dir).string()] = read_file(e.path());
+        }
+    }
+    return out;
+}
+
+TEST_CASE("content: dump then load changes nothing but what the game did to placed things, and dumps the same again")
 {
     TempDir d;
     Cwd cwd(d.path);
@@ -790,12 +859,24 @@ TEST_CASE("content: dump then load changes nothing, byte for byte")
     CHECK(fs::exists("content/char_templates"));
     CHECK(fs::exists(file_for("content/char_templates", "0364-grolm")));
     CHECK(fs::exists("content/map/00-00.toml"));
+    const auto first = texts_under("content");
     REQUIRE(load() == 0);
     auto after = dat_files(d.path);
     for (size_t i = 0; i < before.size(); i++) {
-        INFO(FILES[i]);
-        CHECK(before[i] == after[i]);
+        const std::string f = FILES[i];
+
+        /* the street lights the guards had lit are out again, and with them the light on the map */
+        if (f != "item.dat" && f != "map.dat") {
+            INFO(f);
+            CHECK(before[i] == after[i]);
+        }
     }
+    fs::remove_all("content");
+    REQUIRE(dump() == 0);
+    const auto second = texts_under("content");
+    CHECK(first.size() > 14000);
+    const bool same = first == second;
+    CHECK(same);
 }
 
 TEST_CASE("content: the fresh world made from content/ dumps back to exactly content/")

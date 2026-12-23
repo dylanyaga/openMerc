@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <functional>
 
+#include "Common/placed_item.h"
 #include "Common/area_text.h"
 #include "Common/content_text.h"
 #include "Common/recipe_text.h"
@@ -124,11 +125,15 @@ bool fail(const fs::path &p, const std::string &why, std::string &err)
     return false;
 }
 
-/* every numbered file of a folder as a record of one kind; check() has the last word (empty: fine) */
+/* what makes the whole record of a file's table, in place; false with the reason */
+using Completes = std::function<bool(size_t nr, TomlTable &t, std::string &why)>;
+
+/* every numbered file of a folder as a record of one kind; check() has the last word (empty: fine). A file that does not
+   hold the whole record is completed first. */
 template <class Record>
 bool read_records(const fs::path &dir, size_t max, const Field *fields, const RecordField *shape, size_t count,
                   const std::function<std::string(size_t nr, const Record &)> &check, std::map<size_t, Record> &out,
-                  std::map<size_t, fs::path> &files, std::string &err)
+                  std::map<size_t, fs::path> &files, std::string &err, const Completes &complete = nullptr)
 {
     if (!list_files(dir, files, err)) {
         return false;
@@ -144,7 +149,8 @@ bool read_records(const fs::path &dir, size_t max, const Field *fields, const Re
         if (!parse(path, t, err)) {
             return false;
         }
-        if (!record_from_toml(t, (unsigned char *)&r, fields, shape, count, why) || !(why = check(nr, r)).empty()) {
+        if ((complete && !complete(nr, t, why)) ||
+            !record_from_toml(t, (unsigned char *)&r, fields, shape, count, why) || !(why = check(nr, r)).empty()) {
             return fail(path, why, err);
         }
         out[nr] = r;
@@ -192,9 +198,34 @@ bool ContentFiles::read_templates(const fs::path &dir, std::string &err)
 
 bool ContentFiles::read_items(const fs::path &dir, std::string &err)
 {
-    std::map<size_t, size_t> tile_of; /* tile -> placed item, to catch two on one tile */
+    std::map<size_t, size_t> tile_of;  /* tile -> placed item, to catch two on one tile */
+    std::map<size_t, uint32_t> own;    /* which values each has of its own */
+    std::map<int64_t, TomlTable> made; /* the kinds as tables: thousands of items share a few hundred */
 
-    return read_records<struct item>(
+    const auto of_its_kind = [&](size_t nr, TomlTable &t, std::string &why) {
+        const int64_t kind = placed_kind(t);
+
+        if (!kind) {
+            return true; /* a thing without a kind: the file is the whole record */
+        }
+        const auto k = item_templates.find((size_t)kind);
+
+        if (kind < 0 || k == item_templates.end()) {
+            why = "temp: there is no item template " + std::to_string(kind);
+            return false;
+        }
+        TomlTable &table = made[kind];
+
+        if (table.empty()) {
+            table = record_table((const unsigned char *)&k->second, item_record_fields, item_content_field_count);
+        }
+        TomlTable whole;
+        const bool ok = resolve_placed(t, table, whole, own[nr], why);
+
+        t = std::move(whole);
+        return ok;
+    };
+    const bool ok = read_records<struct item>(
             dir, MAXITEM, item_record_fields, item_record, item_content_field_count,
             [&](size_t nr, const struct item &x) -> std::string {
                 if (nr == 0) {
@@ -211,7 +242,14 @@ bool ContentFiles::read_items(const fs::path &dir, std::string &err)
                 }
                 return "";
             },
-            items, item_files, err);
+            items, item_files, err, of_its_kind);
+
+    for (const auto &[nr, bits] : own) {
+        if (const auto it = items.find(nr); it != items.end()) {
+            it->second.own = bits;
+        }
+    }
+    return ok;
 }
 
 bool ContentFiles::read_map(const fs::path &dir, std::string &err)

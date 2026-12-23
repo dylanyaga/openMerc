@@ -458,6 +458,9 @@ struct item {
     int t_bought; // 591
     int t_sold;   // 595
 
+    unsigned int
+            own; // a placed item: the bits of the values that are its own, not its template's (Common/placed_item.h)
+
     unsigned char driver;  // 596, special routines for LOOKSPECIAL and USESPECIAL
     unsigned int data[10]; // 634, driver data
 };

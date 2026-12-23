@@ -29,7 +29,7 @@ extern const size_t character_field_count;
 
 extern const Field item_record_fields[];
 extern const size_t item_record_field_count;
-/* the item fields the content files hold: the first ones (the rest are state: t_bought, t_sold) */
+/* the item fields the content files hold: the first ones (the rest are state: t_bought, t_sold, own) */
 extern const size_t item_content_field_count;
 
 extern const Field effect_record_fields[];

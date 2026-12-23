@@ -38,8 +38,13 @@ struct OwnField {
     const char *column;
     uint32_t bit;
 };
-inline constexpr OwnField OWN_FIELDS[] = {
-        {"name", 1u << 0}, {"reference", 1u << 1}, {"description", 1u << 2}, {"sprite", 1u << 3}, {"active", 1u << 4}};
+inline constexpr uint32_t OWN_NAME = 1u << 0, OWN_REFERENCE = 1u << 1, OWN_DESCRIPTION = 1u << 2, OWN_SPRITE = 1u << 3,
+                          OWN_ACTIVE = 1u << 4;
+inline constexpr OwnField OWN_FIELDS[] = {{"name", OWN_NAME},
+                                          {"reference", OWN_REFERENCE},
+                                          {"description", OWN_DESCRIPTION},
+                                          {"sprite", OWN_SPRITE},
+                                          {"active", OWN_ACTIVE}};
 
 inline constexpr size_t DATA_SLOTS = 10;
 /* the bit of data[slot] */
@@ -67,6 +72,9 @@ std::string placed_toml(const std::string &comment, const TomlTable &file);
 
 /* the bits of the values that may be an item's own and are different in the two records (none and zero are the same) */
 uint32_t own_differences(const TomlTable &a, const TomlTable &b);
+
+/* the first field that is different in the two records and is always the kind's (not the place either); empty: none */
+std::string kinds_difference(const TomlTable &a, const TomlTable &b);
 
 /* An open door lets through what a closed one stops: `flags` of an item record of this driver and `active`. */
 uint64_t placed_flags(uint64_t flags, int64_t driver, bool active);

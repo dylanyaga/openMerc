@@ -1,10 +1,4 @@
 # item 97615 at 546,548
-used                = 1
-name                = "Pile of Skulls"
-reference           = "pile of skulls"
-description         = "A pile of skulls lays here."
-flags               = 16
 temp                = 1313
 x                   = 546
 y                   = 548
-sprite              = [34768, 0]

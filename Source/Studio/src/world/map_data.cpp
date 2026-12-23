@@ -14,6 +14,7 @@
 #include "world/map_data.h"
 #include "Common/content_read.h"
 #include "Common/area_text.h"
+#include "Common/placed_item.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 
@@ -189,6 +190,25 @@ void MapData::unlink_item(int index)
     it.next = -1;
 }
 
+/* the item a file's table describes: its kind's record and its own values, or, without a kind, the table as it is */
+static bool whole_item(const TomlTable &file, const std::map<int64_t, const TomlTable *> &kinds, PlacedItem &it,
+                       std::string &err)
+{
+    const int64_t number = placed_kind(file);
+
+    if (!number) {
+        it.table = file;
+        return check_record(file, item_record, std::size(item_record), err);
+    }
+    const auto kind = kinds.find(number);
+
+    if (kind == kinds.end()) {
+        err = "temp: there is no item template " + std::to_string(number);
+        return false;
+    }
+    return resolve_placed(file, *kind->second, it.table, it.own, err);
+}
+
 bool MapData::load(const std::string &dir, std::string &err)
 {
     const auto start = std::chrono::steady_clock::now();
@@ -249,10 +269,37 @@ bool MapData::load(const std::string &dir, std::string &err)
         }
     }
 
+    if (fs::is_directory(root / "item_templates")) {
+        const std::vector<fs::path> files = toml_files(root / "item_templates");
+
+        item_templates.assign(files.size(), ItemTemplate());
+        if (!parallel(
+                    files.size(),
+                    [&](size_t i, std::string &e) {
+                        RecordFile rec;
+
+                        if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
+                            return false;
+                        }
+                        sscanf(files[i].filename().string().c_str(), "%d", &item_templates[i].number);
+                        item_templates[i].name = table_string(rec.table, "name");
+                        item_templates[i].file = files[i].filename().string();
+                        item_templates[i].table = std::move(rec.table);
+                        return true;
+                    },
+                    err)) {
+            return false;
+        }
+    }
     /* the placed items */
     if (fs::is_directory(root / "items")) {
         const std::vector<fs::path> files = toml_files(root / "items");
         std::vector<PlacedItem> found(files.size());
+        std::map<int64_t, const TomlTable *> kinds;
+
+        for (const ItemTemplate &t : item_templates) {
+            kinds[t.number] = &t.table;
+        }
 
         if (!parallel(
                     files.size(),
@@ -260,11 +307,14 @@ bool MapData::load(const std::string &dir, std::string &err)
                         RecordFile rec;
                         PlacedItem &it = found[i];
 
-                        if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
+                        if (!read_record(files[i].string(), rec, e)) {
                             return false;
                         }
                         sscanf(files[i].filename().string().c_str(), "%d", &it.number);
-                        it.table = std::move(rec.table);
+                        if (!whole_item(rec.table, kinds, it, e)) {
+                            e = files[i].string() + ": " + e;
+                            return false;
+                        }
                         it.file = files[i].filename().string();
                         it.sync();
                         if (!MapData::inside(it.x, it.y)) {
@@ -291,28 +341,6 @@ bool MapData::load(const std::string &dir, std::string &err)
         }
         for (int i = 0; i < (int)items.size(); i++) {
             link_item(i);
-        }
-    }
-    if (fs::is_directory(root / "item_templates")) {
-        const std::vector<fs::path> files = toml_files(root / "item_templates");
-
-        item_templates.assign(files.size(), ItemTemplate());
-        if (!parallel(
-                    files.size(),
-                    [&](size_t i, std::string &e) {
-                        RecordFile rec;
-
-                        if (!read_record(files[i].string(), rec, e, item_record, std::size(item_record))) {
-                            return false;
-                        }
-                        sscanf(files[i].filename().string().c_str(), "%d", &item_templates[i].number);
-                        item_templates[i].name = table_string(rec.table, "name");
-                        item_templates[i].file = files[i].filename().string();
-                        item_templates[i].table = std::move(rec.table);
-                        return true;
-                    },
-                    err)) {
-            return false;
         }
     }
     /* the named areas */

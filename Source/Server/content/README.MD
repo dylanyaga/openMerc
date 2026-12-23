@@ -14,7 +14,12 @@ strength in percent; zone 1 is the Strange Forest). First
 written by `merc-server dump-content` from the old `.dat` world. Format and
 rules: `content.h`, `toml.h`.
 
-- Files are TOML; only fields that aren't zero are written. A file's number
+- An item template is a kind of thing. A placed item's file holds its kind
+  (`temp`), its place (`x`, `y`) and the values that are its own, nothing else:
+  `name`, `reference`, `description`, `sprite`, `active`, and `own_data`, a row
+  `[slot, value]` for each data slot. Everything else is the kind's, so a change
+  of the kind changes all that are placed. Rules: `Common/placed_item.h`.
+- Files are TOML; in the other records only fields that aren't zero are written. A file's number
   counts; the name after it is for people. `<field>_tail` holds the old
   bytes a string carries after its end (some packets send them).
 - To change the world: edit the files, then `merc-server load-content`

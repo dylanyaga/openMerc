@@ -49,7 +49,8 @@ struct PlacedItem {
     int sprite = 0; /* sprite[0] */
     std::string name;
     int next = -1;        /* the next item on the same tile */
-    TomlTable table;      /* every field, in the file's order */
+    TomlTable table;      /* every field, in the file's order: its kind's, and on top the values of its own */
+    uint32_t own = 0;     /* which values are its own (Common/placed_item.h); without a kind (temp 0) all are */
     std::string file;     /* the file it was read from or last saved to, relative to items/; empty = none yet */
     bool deleted = false; /* removed in the editor: its file goes at the next save */
 
@@ -57,7 +58,8 @@ struct PlacedItem {
     void sync();
 };
 
-/* an item template (item_templates/NNNN-name.toml): what a new placed item is made from */
+/* an item template (item_templates/NNNN-name.toml): a kind of thing. A placed item has everything but its own values
+   from it. */
 struct ItemTemplate {
     int number = 0;
     std::string name;

@@ -77,6 +77,8 @@ class Db;
 bool add_dropped_columns(Db &db);
 /* a database of today back to schema 24: tiles without decorations */
 bool drop_decor_columns(Db &db);
+/* ... back to schema 25: a placed item does not know what is its own */
+bool drop_own_columns(Db &db);
 
 struct OpenWorld {
     TempDir dir;

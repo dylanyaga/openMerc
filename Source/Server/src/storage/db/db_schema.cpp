@@ -894,6 +894,11 @@ static const char *const migrations[] = {
         "ALTER TABLE map_chunks ADD COLUMN item_y BLOB;"
         "UPDATE map_chunks SET decor = zeroblob(2048), decor_x = zeroblob(1024), decor_y = zeroblob(1024), "
         "item_x = zeroblob(1024), item_y = zeroblob(1024);",
+
+        /* 26: which values a placed item has of its own; the others are its template's (Common/placed_item.h).
+           load-content fills it in */
+        "ALTER TABLE items ADD COLUMN own INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE item_templates ADD COLUMN own INTEGER NOT NULL DEFAULT 0;",
 };
 
 int db_schema_version(void)

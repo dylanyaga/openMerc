@@ -75,11 +75,11 @@ TEST_CASE("a placed item: each value of its own takes the place of the kind's, a
     const struct {
         const char *line, *column;
         uint32_t bit;
-    } rows[] = {{"name = \"Sign (Bank)\"\n", "name", 1u << 0},
-                {"reference = \"board\"\n", "reference", 1u << 1},
-                {"description = \"\"\n", "description", 1u << 2}, /* nothing is a value too */
-                {"sprite = [1186, 0]\n", "sprite", 1u << 3},
-                {"active = 0\n", "active", 1u << 4}};
+    } rows[] = {{"name = \"Sign (Bank)\"\n", "name", OWN_NAME},
+                {"reference = \"board\"\n", "reference", OWN_REFERENCE},
+                {"description = \"\"\n", "description", OWN_DESCRIPTION}, /* nothing is a value too */
+                {"sprite = [1186, 0]\n", "sprite", OWN_SPRITE},
+                {"active = 0\n", "active", OWN_ACTIVE}};
 
     for (const auto &r : rows) {
         INFO(r.line);
@@ -164,9 +164,12 @@ TEST_CASE("a placed item: the differences of two records that may be an item's o
 
     CHECK(own_differences(a, a) == 0u);
     CHECK(own_differences(a, table(std::string(SIGN) + "active = 0\nalpha = 5\n")) == 0u); /* alpha cannot be */
-    CHECK(own_differences(a, placed(AT + "name = \"x\"\nown_data = [[3, 4]]\n").record) == ((1u << 0) | own_slot(3)));
+    CHECK(own_differences(a, placed(AT + "name = \"x\"\nown_data = [[3, 4]]\n").record) == (OWN_NAME | own_slot(3)));
     CHECK(own_differences(a, table("used = 1\n")) ==
-          ((1u << 0) | (1u << 1) | (1u << 2) | (1u << 3) | own_slot(1) | own_slot(2)));
+          (OWN_NAME | OWN_REFERENCE | OWN_DESCRIPTION | OWN_SPRITE | own_slot(1) | own_slot(2)));
+    CHECK(kinds_difference(a, placed(AT + "name = \"x\"\nown_data = [[3, 4]]\n").record).empty());
+    CHECK(kinds_difference(a, table(std::string(SIGN) + "alpha = 5\n")) == "alpha");
+    CHECK(kinds_difference(a, table("used = 1\nflags = 17\nvalue = 3\n")).empty());
     CHECK(placed_kind(table(AT)) == 81);
     CHECK(placed_kind(a) == 0);
 }

@@ -32,6 +32,7 @@
 #include "Common/area_text.h"
 #include "Common/content_read.h"
 #include "Common/content_text.h"
+#include "Common/placed_item.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "Common/toml.h"
@@ -66,6 +67,20 @@ std::string slug(const char *name, size_t size)
 std::string to_toml(const unsigned char *rec, const Field *fs, size_t n)
 {
     return record_toml("", record_table(rec, fs, n));
+}
+
+/* the text of a placed item's file: its kind, its place and what is its own; what changed in the game on top of that is
+   the world's state. The whole record when it has no kind. */
+std::string placed_text(int n, const struct item &x)
+{
+    const std::string comment =
+            "# item " + std::to_string(n) + " at " + std::to_string(x.x) + "," + std::to_string(x.y);
+    const TomlTable whole = record_table((const unsigned char *)&x, item_record_fields, item_content_field_count);
+
+    if (!x.temp || !ItemTemplate(x.temp).sane() || ItemTemplate(x.temp)->used == USE_EMPTY) {
+        return record_toml(comment, whole);
+    }
+    return placed_toml(comment, placed_table(whole, x.own));
 }
 
 /* ---- files ---- */
@@ -291,9 +306,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         if (!is_placed(n)) {
             continue;
         }
-        std::string text = "# item " + std::to_string(n) + " at " + std::to_string(x.x) + "," + std::to_string(x.y) +
-                           "\n" + to_toml((const unsigned char *)&x, item_record_fields, item_content_field_count);
-        files[dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = text;
+        files[dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = placed_text(n, x);
         counts[2]++;
     }
     for (int cy = 0; cy < CHUNKS_Y; cy++) {
@@ -448,6 +461,7 @@ void apply_items(ContentFiles &files, LoadCounts &n)
             }
         }
         if (same_record(&x, &kv.second, item_record_fields, item_content_field_count)) {
+            x.own = kv.second.own; /* (a world from before the files said it) */
             continue;
         }
         if (x.used != USE_EMPTY) {

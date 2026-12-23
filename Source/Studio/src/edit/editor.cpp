@@ -18,9 +18,11 @@
 #include <functional>
 #include "Common/flags.h"
 #include "Common/ground.h"
+#include "Common/placed_item.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
 #include "world/item_family.h"
+#include "world/loot.h"
 #include "world/mine_walls.h"
 #include "world/portals.h"
 #include "world/record_file.h"
@@ -32,6 +34,19 @@ namespace {
 int index_of(int x, int y)
 {
     return x + y * MAP_SIZE;
+}
+
+/* the item with everything but its own values taken from this kind */
+bool take_from_kind(PlacedItem &it, const TomlTable &kind, std::string &err)
+{
+    TomlTable whole;
+
+    if (!resolve_placed(placed_table(it.table, it.own), kind, whole, it.own, err)) {
+        return false;
+    }
+    it.table = std::move(whole);
+    it.sync();
+    return true;
 }
 
 } // namespace
@@ -694,8 +709,7 @@ int Editor::duplicate_item(int index, std::string &err)
     return made;
 }
 
-/* a new pentagram: the next number after those on the map and the builder's level; its temp stays 0 so a reset
-   keeps it (as build mode does) */
+/* a new pentagram: the next number after those on the map and the builder's level; both are its own */
 void Editor::number_pentagram(TomlTable &fields) const
 {
     int64_t most = 0;
@@ -707,7 +721,6 @@ void Editor::number_pentagram(TomlTable &fields) const
     }
     set_item_slot(fields, IDD_PENTA_NUMBER, most + 1);
     set_item_slot(fields, IDD_PENTA_LEVEL, pentagram_level);
-    table_set(fields, "temp", int_value(0));
 }
 
 void Editor::fresh_spawner(TomlTable &fields) const
@@ -802,6 +815,7 @@ int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std
     table_set(it.table, "temp", int_value(t.number));
     if (table_int(it.table, "driver") == IDR_PENTAGRAM) {
         number_pentagram(it.table);
+        it.own = own_slot(IDD_PENTA_NUMBER) | own_slot(IDD_PENTA_LEVEL);
     }
     fresh_spawner(it.table);
     table_set(it.table, "x", int_value(x));
@@ -813,6 +827,7 @@ int Editor::add_item_in_step(int tmpl, int x, int y, std::string &err, const std
         adjust(it.table);
     }
     map.item_schema.sort(it.table);
+    it.own |= own_differences(it.table, t.table);
     it.number = number;
     it.sync();
     return history.add_item(it);
@@ -867,8 +882,43 @@ bool Editor::replace_item_template(int index, const TomlTable &fields, std::stri
     if (same_record(map.item_templates[(size_t)index].table, t.table)) {
         return true;
     }
+    std::vector<std::pair<int, PlacedItem>> followers;
+
+    for (size_t i = 0; i < map.items.size(); i++) {
+        if (!map.items[i].deleted && table_int(map.items[i].table, "temp") == t.number) {
+            followers.emplace_back((int)i, map.items[i]);
+            if (!take_from_kind(followers.back().second, t.table, err)) {
+                return false;
+            }
+        }
+    }
     history.begin();
     history.change_template(index, t);
+    for (const auto &[i, it] : followers) {
+        history.change_item(i, it);
+    }
+    history.commit();
+    return true;
+}
+
+bool Editor::use_kinds_values(int item, uint32_t values, std::string &err)
+{
+    PlacedItem it = map.items[(size_t)item];
+    const ItemTemplate *kind = item_template_of(map, (int)table_int(it.table, "temp"));
+
+    if (it.deleted || !kind) {
+        err = it.deleted ? "the item was deleted" : "it has no kind";
+        return false;
+    }
+    if (!(it.own & values)) {
+        return true;
+    }
+    it.own &= ~values;
+    if (!take_from_kind(it, kind->table, err)) {
+        return false;
+    }
+    history.begin();
+    history.change_item(item, it);
     history.commit();
     return true;
 }
@@ -885,13 +935,31 @@ bool Editor::replace_item(int index, const TomlTable &fields, std::string &err)
         err = "used must not be 0 (delete the item instead)";
         return false;
     }
+    const TomlTable was = it.table;
+
     it.table = fields;
     map.item_schema.sort(it.table);
+    if (const int64_t number = table_int(fields, "temp"); number != 0) {
+        const ItemTemplate *kind = item_template_of(map, (int)number);
+
+        if (!kind) {
+            err = "there is no kind " + std::to_string(number);
+            return false;
+        }
+        if (const std::string key = kinds_difference(was, fields); !key.empty()) {
+            err = key + " comes from the kind: change it there, or make this its own kind";
+            return false;
+        }
+        it.own |= own_differences(was, fields);
+        if (!take_from_kind(it, kind->table, err)) {
+            return false;
+        }
+    }
     it.sync();
     if (!can_place(index, it.x, it.y, err)) {
         return false;
     }
-    if (same_record(map.items[(size_t)index].table, it.table)) { /* nothing but zero fields differ */
+    if (same_record(was, it.table) && it.own == map.items[(size_t)index].own) { /* nothing but zero fields differ */
         return true;
     }
     history.begin();
@@ -913,6 +981,7 @@ int Editor::set_item_slots(const std::set<int> &items, size_t slot, int64_t valu
         PlacedItem it = map.items[(size_t)i];
 
         set_item_slot(it.table, slot, value);
+        it.own |= own_slot(slot);
         map.item_schema.sort(it.table);
         it.sync();
         history.change_item(i, it);

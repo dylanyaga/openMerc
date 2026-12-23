@@ -23,6 +23,7 @@
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
+#include "Common/placed_item.h"
 #include "Common/raise_cost.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
@@ -494,6 +495,29 @@ void Populator::update_skills(void)
     xlog("Changed Skills.");
 }
 
+/* The template's record for a placed item, with the values that are the item's own: a sign keeps its text. */
+static struct item reset_record(int n, const struct item &now)
+{
+    struct item fresh = ItemTemplate(n).rec();
+    const auto keep = [&now](uint32_t bit, auto &to, const auto &from) {
+        if (now.own & bit) {
+            memcpy(&to, &from, sizeof(to));
+        }
+    };
+
+    keep(OWN_NAME, fresh.name, now.name);
+    keep(OWN_REFERENCE, fresh.reference, now.reference);
+    keep(OWN_DESCRIPTION, fresh.description, now.description);
+    keep(OWN_SPRITE, fresh.sprite, now.sprite);
+    keep(OWN_ACTIVE, fresh.active, now.active);
+    for (size_t slot = 0; slot < DATA_SLOTS; slot++) {
+        keep(own_slot(slot), fresh.data[slot], now.data[slot]);
+    }
+    fresh.flags = placed_flags(fresh.flags, fresh.driver, fresh.active != 0);
+    fresh.own = now.own;
+    return fresh;
+}
+
 void Populator::reset_item(int n)
 {
     struct item tmp;
@@ -510,13 +534,16 @@ void Populator::reset_item(int n)
         if (it->flags & IF_SPELL) {
             continue;
         }
+        if (it->driver == IDR_PENTAGRAM) {
+            continue; /* it holds the characters it made, and who used it */
+        }
         if (it->temp == n) {
             xlog(" --> %s (%d) (%d, %d,%d).", it->name, it.nr(), it->carried, it->x, it->y);
             // make light calculations and update characters!!!
 
             if ((ItemTemplate(n)->flags & (IF_TAKE | IF_LOOK | IF_LOOKSPECIAL | IF_USE | IF_USESPECIAL)) ||
                 it->carried) {
-                tmp = ItemTemplate(n).rec();
+                tmp = reset_record(n, it.rec());
                 tmp.x = it->x;
                 tmp.y = it->y;
                 tmp.carried = it->carried;

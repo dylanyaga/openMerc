@@ -189,6 +189,7 @@ bool give_free_bit(Editor &ed, int item, std::string &err)
         return false;
     }
     table_set(it.table, "temp", int_value(map.item_templates[(size_t)tmpl].number));
+    it.own = 0; /* the new template says all of it */
     map.item_schema.sort(it.table);
     it.sync();
     ed.history.change_item(item, it);

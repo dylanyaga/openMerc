@@ -22,6 +22,7 @@
  * (c.hand().item() is none in build mode), even a template number that is
  * also a real item's.
  */
+#include "Common/placed_item.h"
 #include "testutil.h"
 
 #include <string>
@@ -419,7 +420,8 @@ TEST_CASE("building a pentagram: it gets the next number and the level a god has
     REQUIRE(first);
     CHECK(PentagramData(first).number() == 1u);
     CHECK(PentagramData(first).level() == 21u);
-    CHECK(first->temp == 0); /* #reset leaves it alone */
+    CHECK(first->temp == PENTAGRAM);
+    CHECK(first->own == (own_slot(IDD_PENTA_NUMBER) | own_slot(IDD_PENTA_LEVEL)));
     CHECK(has(all_told(god.ear), "Respawn point 1, Level 21."));
     PentagramData(first).set_number(7);
     CHECK(drop(WALL)->temp == WALL); /* any other thing is just what it is */

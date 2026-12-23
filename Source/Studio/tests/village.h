@@ -29,6 +29,7 @@
 #define STUDIO_VILLAGE_H
 
 #include "studio_test.h"
+#include "Common/placed_item.h"
 
 /* the table of a record written as its file holds it */
 inline TomlTable record(const std::string &text)
@@ -66,6 +67,7 @@ inline int village_item(MapData &map, int number, int tmpl, int x, int y, const 
     }
     table_set(it.table, "temp", int_value(tmpl));
     map.item_schema.sort(it.table);
+    it.own = own_differences(it.table, map.item_templates[(size_t)t].table);
     it.number = number;
     it.sync();
     it.file = content_file_name(6, number, it.name);

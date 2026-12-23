@@ -20,6 +20,7 @@ Non-commercial use only, as the original licence asks.
  * jobs (rent, the unique-item luck rule). The cases about the shipped
  * classes are in the content suite; every other case builds its world.
  */
+#include "Common/placed_item.h"
 #include "testutil.h"
 
 #include <stdlib.h>
@@ -689,6 +690,64 @@ TEST_CASE("resetting an item template: an instance that can be taken, used or lo
     CHECK(Tile::at(ARENA_X + 3, ARENA_Y)->it == (unsigned)it.nr());
     CHECK(carried->value == 50u);
     CHECK(carried->carried == (unsigned)c.nr()); /* still carried by the same */
+}
+
+TEST_CASE("resetting an item template: a placed item keeps the values that are its own")
+{
+    BlankWorld w;
+
+    define_item_template(SIGN, {.name = "sign", .flags = IF_LOOK, .value = 50, .sprite = 10});
+    Item it = place_instance(SIGN, ARENA_X + 3, ARENA_Y);
+
+    copy_text(it->name, "bank");
+    copy_text(it->reference, "board");
+    copy_text(it->description, "Money.");
+    it->sprite[0] = 11;
+    it->active = 1;
+    it->data[2] = 22;
+    it->data[3] = 33;
+    it->value = 9999;
+    it->own = OWN_NAME | OWN_REFERENCE | OWN_DESCRIPTION | OWN_SPRITE | OWN_ACTIVE | own_slot(2);
+    game().populator.reset_item(SIGN);
+    CHECK(std::string(it->name) == "bank");
+    CHECK(std::string(it->reference) == "board");
+    CHECK(std::string(it->description) == "Money.");
+    CHECK(it->sprite[0] == 11);
+    CHECK(it->active == 1u);
+    CHECK(it->data[2] == 22u);
+    CHECK(it->data[3] == 0u); /* not its own */
+    CHECK(it->value == 50u);
+    CHECK(it->x == ARENA_X + 3);
+    const uint32_t own = it->own;
+    game().populator.reset_item(SIGN); /* and it still is its own the next time */
+    CHECK(it->own == own);
+    CHECK(std::string(it->name) == "bank");
+
+    it->own = OWN_NAME; /* the others go back to the template's */
+    game().populator.reset_item(SIGN);
+    CHECK(std::string(it->name) == "bank");
+    CHECK(std::string(it->reference) != "board");
+    CHECK(it->sprite[0] == 10);
+    CHECK(it->active == 0u);
+}
+
+TEST_CASE("resetting an item template: a door that is open on the map stays open, a pentagram is left alone")
+{
+    BlankWorld w;
+
+    define_item_template(DOOR, {.name = "door", .flags = IF_LOOK | IF_MOVEBLOCK, .driver = IDR_DOOR});
+    define_item_template(SIGN, {.name = "star", .flags = IF_LOOK, .driver = IDR_PENTAGRAM});
+    Item open = place_instance(DOOR, ARENA_X + 3, ARENA_Y), closed = place_instance(DOOR, ARENA_X + 5, ARENA_Y);
+    Item star = place_instance(SIGN, ARENA_X + 7, ARENA_Y);
+
+    open->active = 1;
+    open->own = OWN_ACTIVE;
+    star->data[1] = 77; /* a guard it made */
+    game().populator.reset_item(DOOR);
+    game().populator.reset_item(SIGN);
+    CHECK_FALSE(open.has(IF_MOVEBLOCK));
+    CHECK(closed.has(IF_MOVEBLOCK));
+    CHECK(star->data[1] == 77u);
 }
 
 TEST_CASE("resetting an item template: scenery that cannot be used is taken off the map and painted into the ground "

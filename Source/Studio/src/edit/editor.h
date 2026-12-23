@@ -123,6 +123,7 @@ struct Clip {
     struct ClipItem {
         int dx, dy;
         TomlTable table;
+        uint32_t own;
     };
     struct ClipNpc {
         int dx, dy;
@@ -223,13 +224,15 @@ class Editor {
     /* a copy of an NPC on a free tile near it */
     int duplicate_npc(int index, std::string &err);
     /* item templates (item_templates/NNNN-slug.toml); one undo step each. A new template is a copy of the fields given
-       (a placed item's, or another template's) with the next free template number; placed items keep their own copy
-       of the fields, so changing a template changes nothing already on the map. Returns the index into
+       (a placed item's, or another template's) with the next free template number. Returns the index into
        map.item_templates, or -1. */
     int add_item_template(const TomlTable &fields, std::string &err);
     /* the part of add_item_template that makes the template, inside a step of the caller's */
     int add_item_template_in_step(const TomlTable &fields, std::string &err);
+    /* the placed items made from it change with it, but for the values that are their own */
     bool replace_item_template(int index, const TomlTable &fields, std::string &err);
+    /* these values (bits, Common/placed_item.h) of a placed item are its kind's again; one undo step */
+    bool use_kinds_values(int item, uint32_t values, std::string &err);
     /* ---- the named areas (one undo step each) ---- */
     /* whether an area is acceptable: corners ordered and on the map, a name, a known "how" */
     static bool area_ok(const Area &a, std::string &err);

@@ -17,6 +17,7 @@
  * raised with experience points or lowered on death (raise_*, lower_*;
  * the costs are Common/raise_cost.h). Declared in core/entity/character.h.
  */
+#include <limits.h>
 #include <stdio.h>
 
 #include "core/server.h"
@@ -270,7 +271,7 @@ void set_skill_and_fight_totals(Character c, Sums &s)
 
     c->armor = bounded(s.armor, 0, 250);
     c->weapon = bounded(s.weapon, 0, 250);
-    c->gethit_dam = bounded(s.gethit, 0, 250);
+    c->gethit_dam = (char)bounded(s.gethit, 0, SCHAR_MAX); /* a signed char */
     c->light = bounded(s.light - s.sublight, 0, 250);
 }
 

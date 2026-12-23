@@ -40,6 +40,7 @@
 * A spell cast on somebody who stands where magic does not work fails ("Magical interference"). It used to
   wait there and work as soon as he stepped out.
 * Surround Hit strikes everyone around you once. The one you were aiming at used to take a second blow.
+* Armour that hurts whoever hits you gives back at most 127. More than that used to turn into nothing.
 
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.

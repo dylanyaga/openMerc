@@ -230,12 +230,12 @@ TEST_CASE("values: armor and thorns add up; of the weapons only the best counts,
     CHECK(c->weapon == 0);
     c->armor_bonus = 127;
     one->armor[0] = two->armor[0] = 100;
-    one->gethit_dam[0] = two->gethit_dam[0] = 60; /* (the record holds no more than 127: a legacy limit) */
+    one->gethit_dam[0] = two->gethit_dam[0] = 62; /* 128 with the bonus: one more than the record holds */
     spell->weapon[1] = 125;
     one->weapon[0] = 125;
     c.recompute();
     CHECK(c->armor == 250);
-    CHECK(c->gethit_dam == 124);
+    CHECK(c->gethit_dam == 127);
     CHECK(c->weapon == 250);
 }
 

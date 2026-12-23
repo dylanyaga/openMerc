@@ -21,7 +21,6 @@
 
 #include "app/game.h"
 #include "core/server.h"
-#include "Common/legacy_codes.h"
 #include "game/characters/character_rules.h"
 #include "core/helper.h"
 #include "net/connection.h"
@@ -785,10 +784,9 @@ template <class Call> void run_stages(Connection &c, const Gate &gate, int code,
     plog(c.nr(), "Unknown CL: %d", code);
 }
 
-/* a framed message: the same stages as the 16-byte command with the old code */
+/* a message of the client: when it is listened to, and what it does */
 struct MessageRow {
     pb_size_t tag;
-    unsigned char code; /* the CL_ code it replaces: counted in the statistics */
     Stage stage;
     bool activity;
     void (*handler)(Connection &c, const merc_Envelope &m);
@@ -801,91 +799,89 @@ bool fits(unsigned int x, unsigned int y)
 }
 
 const MessageRow message_rows[] = {
-        {merc_Envelope_stat_tag, CL_CMD_STAT, Stage::playing, true,
+        {merc_Envelope_stat_tag, Stage::playing, true,
          [](Connection &c, const merc_Envelope &m) { do_stat(c, (int)m.body.stat.which, (int)m.body.stat.times); }},
-        {merc_Envelope_skill_tag, CL_CMD_SKILL, Stage::acting, true,
+        {merc_Envelope_skill_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_skill(c, (int)m.body.skill.skill, (int)m.body.skill.cn); }},
-        {merc_Envelope_inv_look_tag, CL_CMD_INV_LOOK, Stage::acting, true,
+        {merc_Envelope_inv_look_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_inv_look(c, (int)m.body.inv_look.slot); }},
-        {merc_Envelope_inv_tag, CL_CMD_INV, Stage::acting, true,
+        {merc_Envelope_inv_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) {
              do_inv(c, (int)m.body.inv.action, (int)m.body.inv.slot, (int)m.body.inv.cn);
          }},
-        {merc_Envelope_shop_tag, CL_CMD_SHOP, Stage::not_stunned, true,
+        {merc_Envelope_shop_tag, Stage::not_stunned, true,
          [](Connection &c, const merc_Envelope &m) {
              if (m.body.shop.cn < 0x8000) {
                  do_shop(c, m.body.shop.cn | (m.body.shop.depot ? 0x8000 : 0), (int)m.body.shop.slot);
              }
          }},
-        {merc_Envelope_say_tag, CL_CMD_INPUT8, Stage::playing, true,
+        {merc_Envelope_say_tag, Stage::playing, true,
          [](Connection &c, const merc_Envelope &m) { do_say(c, m.body.say.text); }},
-        {merc_Envelope_user_data_tag, CL_CMD_SETUSER, Stage::playing, true,
+        {merc_Envelope_user_data_tag, Stage::playing, true,
          [](Connection &c, const merc_Envelope &m) {
              do_user_data(c, m.body.user_data.name, m.body.user_data.description);
          }},
-        {merc_Envelope_tick_reply_tag, CL_CMD_CTICK, Stage::playing, false,
+        {merc_Envelope_tick_reply_tag, Stage::playing, false,
          [](Connection &c, const merc_Envelope &m) { do_ctick(c, m.body.tick_reply.ticker); }},
-        {merc_Envelope_look_tag, CL_CMD_LOOK, Stage::playing, true,
+        {merc_Envelope_look_tag, Stage::playing, true,
          [](Connection &c, const merc_Envelope &m) {
              if (m.body.look.cn < 0x8000) {
                  do_look(c, m.body.look.cn | (m.body.look.depot ? 0x8000 : 0), 0);
              }
          }},
-        {merc_Envelope_auto_look_tag, CL_CMD_AUTOLOOK, Stage::playing, false,
+        {merc_Envelope_auto_look_tag, Stage::playing, false,
          [](Connection &c, const merc_Envelope &m) {
              if (m.body.auto_look.cn < 0x8000) {
                  do_look(c, m.body.auto_look.cn | (m.body.auto_look.depot ? 0x8000 : 0), 1);
              }
          }},
 
-        {merc_Envelope_look_item_tag, CL_CMD_LOOK_ITEM, Stage::acting, true,
+        {merc_Envelope_look_item_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) {
              if (fits(m.body.look_item.x, m.body.look_item.y)) {
                  do_look_item(c, m.body.look_item.x, m.body.look_item.y);
              }
          }},
-        {merc_Envelope_describe_tag, CL_CMD_DESCRIBE, Stage::playing, false,
+        {merc_Envelope_describe_tag, Stage::playing, false,
          [](Connection &c, const merc_Envelope &m) { do_describe(c, m.body.describe); }},
-        {merc_Envelope_give_tag, CL_CMD_GIVE, Stage::acting, true,
+        {merc_Envelope_give_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_give(c, (int)m.body.give.cn); }},
-        {merc_Envelope_turn_tag, CL_CMD_TURN, Stage::acting, true,
+        {merc_Envelope_turn_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) {
              if (fits(m.body.turn.x, m.body.turn.y)) {
                  do_turn(c, m.body.turn.x, m.body.turn.y);
              }
          }},
-        {merc_Envelope_drop_tag, CL_CMD_DROP, Stage::acting, true,
+        {merc_Envelope_drop_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) {
              if (fits(m.body.drop.x, m.body.drop.y)) {
                  do_drop(c, m.body.drop.x, m.body.drop.y);
              }
          }},
-        {merc_Envelope_pickup_tag, CL_CMD_PICKUP, Stage::acting, true,
+        {merc_Envelope_pickup_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) {
              if (fits(m.body.pickup.x, m.body.pickup.y)) {
                  do_pickup(c, m.body.pickup.x, m.body.pickup.y);
              }
          }},
-        {merc_Envelope_attack_tag, CL_CMD_ATTACK, Stage::acting, true,
+        {merc_Envelope_attack_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_attack(c, (int)m.body.attack.cn); }},
-        {merc_Envelope_mode_tag, CL_CMD_MODE, Stage::acting, true,
+        {merc_Envelope_mode_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_mode(c, (int)m.body.mode.speed); }},
-        {merc_Envelope_move_tag, CL_CMD_MOVE, Stage::acting, true,
+        {merc_Envelope_move_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) {
              if (fits(m.body.move.x, m.body.move.y)) {
                  do_move(c, m.body.move.x, m.body.move.y);
              }
          }},
-        {merc_Envelope_reset_tag, CL_CMD_RESET, Stage::acting, true,
-         [](Connection &c, const merc_Envelope &) { do_reset(c); }},
-        {merc_Envelope_use_tag, CL_CMD_USE, Stage::acting, true,
+        {merc_Envelope_reset_tag, Stage::acting, true, [](Connection &c, const merc_Envelope &) { do_reset(c); }},
+        {merc_Envelope_use_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) {
              if (fits(m.body.use.x, m.body.use.y)) {
                  do_use(c, m.body.use.x, m.body.use.y);
              }
          }},
-        {merc_Envelope_exit_tag, CL_CMD_EXIT, Stage::acting, true,
-         [](Connection &c, const merc_Envelope &) { do_exit(c); }},
+        {merc_Envelope_exit_tag, Stage::acting, true, [](Connection &c, const merc_Envelope &) { do_exit(c); }},
 };
 
 const MessageRow *find_message_row(pb_size_t tag)
@@ -909,15 +905,13 @@ void CommandParser::run_message(Connection &c, const unsigned char *payload, siz
         game().login.log_out(Character(0), c.nr(), LO_PARAMS);
         return;
     }
-    game().command_stats.count(CL_PROTO);
-
     if (message.which_body == merc_Envelope_hello_tag && c.state != LoginState::normal && c.state != LoginState::exit) {
         game().login.hello(c, message.body.hello);
     } else if (message.which_body == merc_Envelope_challenge_answer_tag) {
         game().login.answer_message(c, message.body.challenge_answer.answer);
     } else if (const MessageRow *row = find_message_row(message.which_body)) {
-        game().command_stats.count(row->code);
-        run_stages(c, {true, row->stage, row->activity}, row->code, [&] { row->handler(c, message); });
+        game().command_stats.count((unsigned char)row->tag);
+        run_stages(c, {true, row->stage, row->activity}, (int)row->tag, [&] { row->handler(c, message); });
     } else {
         plog(c.nr(), "Unknown message %d in state %d", (int)message.which_body, (int)c.state);
     }

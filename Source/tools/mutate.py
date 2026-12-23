@@ -16,8 +16,7 @@ each mutant: a mutant the tests don't notice ("MISSED") shows a gap in the
 tests, unless it is equivalent (changes nothing a test could see).
 
 One tool for both programs (--program):
-  server  the doctest cases named by --tc (Source/Server; also run through
-          Source/Server/tests/mutate.py)
+  server  the doctest cases named by --tc (Source/Server)
   client  the unit tests, then the picture tests (tests/picture/)
 
 Fast by design: the tests are built at -O1, each run stops at its first

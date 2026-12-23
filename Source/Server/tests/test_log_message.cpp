@@ -27,7 +27,6 @@
 #include "app/game.h"
 
 #include "client_player.h"
-#include "Common/legacy_codes.h"
 
 namespace {
 

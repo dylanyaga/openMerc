@@ -39,6 +39,5 @@ echo "coverage: picture tests"
 tests/picture/run.sh $OBJ/test/picture-tests
 cp -r $OBJ/test $OBJ/picture/
 
-python3 -I tests/coverage_report.py build/obj/coverage-report.txt build/obj/coverage-unrun.txt \
+python3 -I ../tools/coverage.py build/obj/coverage-report.txt build/obj/coverage-unrun.txt \
 	unit=$OBJ/unit picture=$OBJ/picture -- $(ls src/*/*.cpp)
-echo "coverage: build/obj/coverage-report.txt, build/obj/coverage-unrun.txt"

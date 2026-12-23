@@ -31,8 +31,7 @@
 
 TEST_CASE("counts: a type is listed with its share when it came more than a sixteenth as often as the commonest")
 {
-    CommandStats commands;
-    PacketStats bytes;
+    PacketStats commands("cl"), bytes("pkt");
 
     for (auto [type, times] : {std::pair{3, 160}, {4, 11}, {5, 10}, {255, 19}}) {
         for (int n = 0; n < times; n++) {

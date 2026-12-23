@@ -13,7 +13,7 @@
 # and per function (gcov, no other tool):
 #
 #   .obj/coverage/report.txt   per file: lines run by the unit tests
-#   .obj/coverage/unrun.txt    the game functions nothing runs
+#   .obj/coverage/unrun.txt    the lines and functions nothing runs
 #
 #   tests/coverage.sh [files...]   (default: every server source)
 #
@@ -43,13 +43,8 @@ EOF
 
 find $COV -name '*.gcda' -delete
 
-snapshot() {   # $1 = output .json
-	python3 -I tests/coverage_report.py snapshot $COV "$1" "${SRCS[@]}"
-}
-
 echo "coverage: unit tests"
 # each case in its own process, as make test runs them: in one process
 # some cases depend on the order, and a crash loses every count
 python3 -I tests/run_unit.py "$TESTS" > $COV/unit.log 2>&1 || echo "coverage: (unit tests failed under coverage, see $COV/unit.log)"
-snapshot $COV/all.json
-python3 -I tests/coverage_report.py report $COV/all.json $COV/report.txt $COV/unrun.txt
+python3 -I ../tools/coverage.py $COV/report.txt $COV/unrun.txt unit=$COV -- "${SRCS[@]}"

@@ -15,28 +15,21 @@
  * The bytes sent per packet type (packet_stats.h).
  */
 #include "core/server.h"
+#include <algorithm>
+#include <iterator>
+#include <numeric>
+
 #include "net/packet_stats.h"
 #include "app/game_log.h"
 
-void PacketStats::count(unsigned char type, int len)
-{
-    bytes[type] += len;
-}
-
 void PacketStats::log(void) const
 {
-    int n, m = 0, tot = 0;
+    const int most = *std::max_element(std::begin(amounts_), std::end(amounts_));
+    const int all = std::accumulate(std::begin(amounts_), std::end(amounts_), 0);
 
-    for (n = 0; n < 256; n++) {
-        tot += bytes[n];
-        if (bytes[n] > m) {
-            m = bytes[n];
-        }
-    }
-
-    for (n = 0; n < 256; n++) {
-        if (bytes[n] > m / 16) {
-            xlog("pkt type %2d: %5d (%.2f%%)", n, bytes[n], 100.0 / tot * bytes[n]);
+    for (int n = 0; n < (int)std::size(amounts_); n++) {
+        if (amounts_[n] > most / 16) {
+            xlog("%s type %2d: %5d (%.2f%%)", label_, n, amounts_[n], 100.0 / all * amounts_[n]);
         }
     }
 }

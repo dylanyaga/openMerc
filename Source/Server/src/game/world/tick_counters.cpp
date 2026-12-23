@@ -19,24 +19,6 @@
 #include "app/game.h"
 #include "app/game_log.h"
 
-void CommandStats::log(void) const
-{
-    int n, m = 0, tot = 0;
-
-    for (n = 0; n < 256; n++) {
-        tot += counts[n];
-        if (counts[n] > (unsigned int)m) {
-            m = counts[n];
-        }
-    }
-
-    for (n = 0; n < 256; n++) {
-        if (counts[n] > (unsigned int)(m / 16)) {
-            xlog("cl type %2d: %5d (%.2f%%)", n, counts[n], 100.0 / tot * counts[n]);
-        }
-    }
-}
-
 int TickCounters::next_to_wake(void)
 {
     if (wakeup >= MAXCHARS) {

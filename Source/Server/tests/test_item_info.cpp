@@ -28,7 +28,6 @@
 #include "game/items/item_info.h"
 
 #include "client_player.h"
-#include "Common/legacy_codes.h"
 
 namespace {
 

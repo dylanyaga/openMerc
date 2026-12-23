@@ -21,7 +21,6 @@
 #include <string>
 
 #include "core/server.h"
-#include "Common/legacy_codes.h"
 #include "app/game.h"
 #include "game/commands/chat_command.h"
 #include "game/effects/effect_kind.h"
@@ -80,7 +79,7 @@ TEST_CASE("#diffi, #pktcl, #pktcnt and #init: a god's debugging commands")
 
     CHECK(god.say("diffi 30").empty());
     CHECK(game().builder.level() == 30);
-    game().command_stats.count(CL_CMD_MOVE);
+    game().command_stats.count(merc_Envelope_move_tag);
     game().packet_stats.count(200, 5000);
     CHECK(has(logged([&] { god.say("pktcl"); }), "cl type "));
     CHECK(has(logged([&] { god.say("pktcnt"); }), "pkt type 200:  5000"));

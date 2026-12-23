@@ -151,6 +151,15 @@ $(TESTBIN): $(TEST_OBJS) $(STUDIO_OBJS) $(TEST_IMGUI_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 
+# what the tests reach: $(COV)/report.txt, $(COV)/unrun.txt
+COV = $(BUILD)/coverage
+.PHONY: coverage
+coverage:
+	$(MAKE) BUILD=$(COV)/obj EXTRA_CXXFLAGS="--coverage -O0" EXTRA_LDFLAGS=--coverage $(COV)/obj/run-tests
+	find $(COV)/obj -name '*.gcda' -delete
+	$(COV)/obj/run-tests > $(COV)/tests.log 2>&1 || { tail -20 $(COV)/tests.log; exit 1; }
+	python3 -I ../tools/coverage.py $(COV)/report.txt $(COV)/unrun.txt tests=$(COV)/obj -- $(STUDIO_SRCS)
+
 test: $(TESTBIN) check-format
 	$(TESTBIN)
 

@@ -578,7 +578,10 @@ TEST_CASE("living: a frame that is none gives and takes nothing, and is complain
     Living b;
 
     b.c->status = 250;
-    CHECK(has(capture_stderr([&] { CHECK(b.gained(0, 0, 0)); }), "do_regenerate(): unknown ch_base_status"));
+    bool nothing = false;
+    const std::string said = capture_stderr([&] { nothing = b.gained(0, 0, 0); });
+    CHECK(nothing);
+    CHECK(has(said, "do_regenerate(): unknown ch_base_status"));
 }
 
 TEST_CASE("living: the undead gain more, and an ankh gives half of each skill again whatever its wearer does")

@@ -12,12 +12,6 @@
  **************************************************************************/
 
 /*
- * The tick's own bookkeeping, two small parts of the Game:
- *
- * CommandStats (game().command_stats) counts the client commands by their
- * first byte as plr_cmd (tick.cpp) gets them; the god command #pktcl logs
- * the common ones (log()).
- *
  * TickCounters (game().tick_counters) holds the counters tick.cpp keeps
  * from one tick to the next:
  *  - cycle(): 0..19, one step a tick: which column of act.cpp's speed
@@ -31,21 +25,6 @@
  */
 #ifndef OPENMERC_TICK_COUNTERS_H
 #define OPENMERC_TICK_COUNTERS_H
-
-class CommandStats {
-  public:
-    /* one command came in */
-    void count(unsigned char cmd)
-    {
-        counts[cmd]++;
-    }
-    /* log each command type that came in more than a sixteenth as often as
-       the most common one: count and share of all */
-    void log(void) const;
-
-  private:
-    unsigned int counts[256] = {}; /* by command byte (CL_CMD_CTICK is 255) */
-};
 
 class TickCounters {
   public:

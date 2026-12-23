@@ -166,8 +166,8 @@ class Game {
     Riddles riddles;
     Visibility visibility;
     Map map;
-    CommandStats command_stats;
-    PacketStats packet_stats;
+    PacketStats command_stats{"cl"};
+    PacketStats packet_stats{"pkt"};
     Profiler profiler;
     MessageOfTheDay motd;
     TickCounters tick_counters;

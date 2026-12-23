@@ -29,9 +29,11 @@
 #include "fixture.h"
 #include "net/connection.h"
 #include "app/game.h"
-#include "Common/legacy_codes.h"
 
 /* a connected player[] slot on /dev/null; freed afterwards */
+/* the first bytes of two made-up messages */
+constexpr unsigned char TICK_CODE = 27, LOG_CODE = 40;
+
 struct TestConnection {
     int n;
 
@@ -96,7 +98,7 @@ TEST_CASE("connection: a small tick is one plain frame")
 {
     BlankWorld w;
     TestConnection c;
-    unsigned char pkt[5] = {SV_TICK, 1, 2, 3, 4};
+    unsigned char pkt[5] = {TICK_CODE, 1, 2, 3, 4};
     static unsigned char scratch[OBUFSIZE];
 
     c->queue(pkt, 5);
@@ -123,7 +125,7 @@ TEST_CASE("connection: a larger tick is compressed")
 
     for (int i = 0; i < 20; i++) {
         memset(pkt, 0, sizeof(pkt));
-        pkt[0] = SV_LOG;
+        pkt[0] = LOG_CODE;
         put_u32(pkt + 1, i);
         c->queue(pkt, 16);
         sent_raw.append((const char *)pkt, 16);
@@ -186,7 +188,7 @@ TEST_CASE("connection: the old entry points check the slot")
 {
     BlankWorld w;
     TestConnection c;
-    unsigned char pkt[3] = {SV_TICK, 0, 0};
+    unsigned char pkt[3] = {TICK_CODE, 0, 0};
 
     xsend(0, pkt, 3); /* slot 0 is never used */
     xsend(MAXPLAYER, pkt, 3);
@@ -267,7 +269,7 @@ TEST_CASE("connection: packets, frames and socket bytes are counted")
     world.chars[1].comp_volume = world.chars[1].raw_volume = 0;
     long long sent0 = world.globals->send, recv0 = world.globals->recv;
 
-    unsigned char tick[5] = {SV_TICK, 1, 2, 3, 4}, log[16] = {SV_LOG};
+    unsigned char tick[5] = {TICK_CODE, 1, 2, 3, 4}, log[16] = {LOG_CODE};
     static unsigned char scratch[OBUFSIZE];
     c.queue(tick, 5);
     c.queue(log, 16);
@@ -290,9 +292,9 @@ TEST_CASE("connection: packets, frames and socket bytes are counted")
     std::string text = read_file("pkt.log");
     INFO(text);
     char line[64];
-    snprintf(line, sizeof(line), "pkt type %2d: %5d ", SV_TICK, 5);
+    snprintf(line, sizeof(line), "pkt type %2d: %5d ", TICK_CODE, 5);
     CHECK(text.find(line) != std::string::npos);
-    snprintf(line, sizeof(line), "pkt type %2d: %5d ", SV_LOG, 16);
+    snprintf(line, sizeof(line), "pkt type %2d: %5d ", LOG_CODE, 16);
     CHECK(text.find(line) != std::string::npos);
 
     close(c.sock);

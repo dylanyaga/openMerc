@@ -28,7 +28,6 @@
 #include "core/server.h"
 #include "fixture.h"
 #include "net/connection.h"
-#include "Common/legacy_codes.h"
 
 /* a Server's connections need their buffers (init_world allocates the game's in serve) */
 struct Slots {
@@ -95,7 +94,7 @@ TEST_CASE("netserver: accept, receive, send, and a client hanging up")
     CHECK(net.connection(1).addr == htonl(INADDR_LOOPBACK));
 
     /* a 16-byte client command arrives in the connection's input buffer */
-    unsigned char cmd[16] = {CL_CMD_CTICK, 1, 2, 3};
+    unsigned char cmd[16] = {255, 1, 2, 3};
     REQUIRE(write(fd, cmd, 16) == 16);
     REQUIRE(io_until(net, [&] { return net.connection(1).in_len == 16; }));
     CHECK(memcmp(net.connection(1).inbuf, cmd, 16) == 0);

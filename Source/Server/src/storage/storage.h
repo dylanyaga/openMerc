@@ -62,7 +62,7 @@ class Storage {
 	   or cn itself): what both own now belongs together */
     virtual void transfer(int cn, int co) = 0;
 
-    /* something worth saving soon changed (an admin edit) */
+    /* something worth saving soon changed (player-set) */
     virtual void save_soon() = 0;
 
     /* between two ticks (Game::step) */

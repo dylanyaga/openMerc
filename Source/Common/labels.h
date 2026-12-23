@@ -12,17 +12,12 @@
  **************************************************************************/
 
 /*
- * Labels for the admin app's editors (labels.cpp).
+ * The names Studio's forms show (labels.cpp).
  */
 #ifndef OPENMERC_COMMON_LABELS_H
 #define OPENMERC_COMMON_LABELS_H
 
 #include "Common/sizes.h"
-
-struct BitName {
-    int bit; /* -1 ends a list */
-    const char *name, *note;
-};
 
 extern const char *const label_worn[MAXWORN];
 
@@ -49,9 +44,5 @@ extern const DriverInfo driver_info[];
 extern const int driver_info_count;
 extern const GeneralSlot driver_general_slots[];
 extern const int driver_general_slot_count;
-
-extern const BitName bits_char_flags[];
-extern const BitName bits_kindred[];
-extern const BitName bits_item_flags[];
 
 #endif

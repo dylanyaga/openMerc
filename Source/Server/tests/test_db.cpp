@@ -111,6 +111,9 @@ TEST_CASE("db: migrations bring a new database to the current version, once")
         Stmt st(db, "SELECT value FROM meta WHERE key='created'");
         REQUIRE(st.step());
         CHECK(st.text(0).size() == 20); /* 2026-11-22T12:00:00Z */
+        Stmt admin(db, "SELECT count(*) FROM sqlite_master WHERE name IN ('admin_users', 'audit_log')");
+        REQUIRE(admin.step());
+        CHECK(admin.integer(0) == 0); /* made by an old step, gone with a later one */
     }
 
     REQUIRE(db_migrate(db, msg));

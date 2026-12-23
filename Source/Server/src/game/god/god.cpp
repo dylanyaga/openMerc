@@ -16,6 +16,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 
+#include "Common/login_file.h"
 #include "core/server.h"
 #include "app/app.h"
 #include "app/game_log.h"
@@ -623,12 +624,9 @@ int god_save(Character cn, Character co)
         perror(buf);
         return 0;
     }
-    xwrite(handle, &co, 4);
-    xwrite(handle, &co->pass1, 4);
-    xwrite(handle, &co->pass2, 4);
-    xwrite(handle, co->name, 40);
-    xwrite(handle, (char *)&co.rec() + offsetof(struct character, temp),
-           4); // 2-byte temp + next 2 bytes, as the file always had
+    const std::string file = login_file((uint32_t)co.nr(), co->pass1, co->pass2, co->name, co->temp);
+
+    xwrite(handle, file.data(), file.size());
     close(handle);
     cn.log(1, "Saved as %s.\n", buf);
     chlog(cn.nr(), "IMP: Saved %s as %s.", co->name, buf);

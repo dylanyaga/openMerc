@@ -26,8 +26,7 @@
  * proxy on this machine), web_root (web, in the data directory),
  * web_timeout_ms (3000).
  *
- * One WebServer belongs to the application (app().web); it owns the admin
- * app's sessions (app().web.admin, admin_web.h).
+ * One WebServer belongs to the application (app().web).
  */
 #ifndef OPENMERC_WEB_H
 #define OPENMERC_WEB_H
@@ -40,7 +39,12 @@
 #include <thread>
 
 #include "web/web_api.h"
-#include "web/admin/admin_web.h"
+
+namespace httplib {
+class Server;
+struct Request;
+struct Response;
+} // namespace httplib
 
 class WebServer {
   public:
@@ -54,18 +58,12 @@ class WebServer {
     void poll(void);      /* game loop, between ticks: answer the queued API requests */
     void stop(void);      /* stop listening, answer what is still queued with 503 */
 
-    /* for the handlers (any HTTP thread): runs <fn> on the game loop's
-       thread between ticks (poll) and waits for it; false (out = 503) if
-       it isn't answered within web_timeout_ms */
-    bool in_game(std::function<ApiReply(void)> fn, ApiReply &out);
-
-    /* a JSON answer (no caching) */
-    static void json(httplib::Response &res, int status, const std::string &body);
-
-    AdminSessions admin;
-
   private:
     struct Job;
+
+    /* on an HTTP thread: runs <fn> on the game loop's thread between ticks (poll) and waits for it; a 503 if it isn't
+       answered within web_timeout_ms */
+    ApiReply in_game(std::function<ApiReply(void)> fn);
 
     void api(const httplib::Request &req, httplib::Response &res);
 

@@ -144,15 +144,19 @@ CHAR_FLAG_LIST(FLAG_CONSTANT)
 #undef FLAG_CONSTANT
 
 /* what a character is (its kindred): class, sex, or an NPC's kind */
-inline constexpr unsigned KIN_MERCENARY = 1u << 0;
-inline constexpr unsigned KIN_SEYAN_DU = 1u << 1;
-inline constexpr unsigned KIN_PURPLE = 1u << 2;
-inline constexpr unsigned KIN_MONSTER = 1u << 3;
-inline constexpr unsigned KIN_TEMPLAR = 1u << 4;
-inline constexpr unsigned KIN_ARCHTEMPLAR = 1u << 5;
-inline constexpr unsigned KIN_HARAKIM = 1u << 6;
-inline constexpr unsigned KIN_MALE = 1u << 7;
-inline constexpr unsigned KIN_FEMALE = 1u << 8;
-inline constexpr unsigned KIN_ARCHHARAKIM = 1u << 9;
-inline constexpr unsigned KIN_WARRIOR = 1u << 10;  /* arch-merc, warrior */
-inline constexpr unsigned KIN_SORCERER = 1u << 11; /* arch-merc, sorcerer */
+#define KINDRED_LIST(X)                                                                                                \
+    X(MERCENARY, 0, "a mercenary")                                                                                     \
+    X(SEYAN_DU, 1, "a Seyan'Du")                                                                                       \
+    X(PURPLE, 2, "follows the Purple One")                                                                             \
+    X(MONSTER, 3, "a monster")                                                                                         \
+    X(TEMPLAR, 4, "a templar")                                                                                         \
+    X(ARCHTEMPLAR, 5, "an arch templar")                                                                               \
+    X(HARAKIM, 6, "a harakim")                                                                                         \
+    X(MALE, 7, "male")                                                                                                 \
+    X(FEMALE, 8, "female")                                                                                             \
+    X(ARCHHARAKIM, 9, "an arch harakim")                                                                               \
+    X(WARRIOR, 10, "a warrior: an arch mercenary")                                                                     \
+    X(SORCERER, 11, "a sorcerer: an arch mercenary")
+#define FLAG_CONSTANT(name, bit, meaning) inline constexpr unsigned KIN_##name = 1u << (bit);
+KINDRED_LIST(FLAG_CONSTANT)
+#undef FLAG_CONSTANT

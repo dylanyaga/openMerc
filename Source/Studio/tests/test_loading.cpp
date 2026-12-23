@@ -285,8 +285,11 @@ TEST_CASE("the server's rules for a record file")
     CHECK(record_error("nonsense = 1\n", c, nc) == "unknown key nonsense");
     CHECK(record_error("sprite = \"x\"\n", c, nc) == "sprite: expected a number");
     CHECK(record_error("attrib = [1, 2]\n", c, nc) == "attrib: expected 25 numbers");
-    CHECK(record_error("name = \"" + std::string(41, 'a') + "\"\n", c, nc) ==
-          "name: expected a string of at most 40 bytes");
+    CHECK(record_error("name = \"" + std::string(40, 'a') + "\"\n", c, nc) ==
+          "name: expected a string of at most 39 bytes");
+    CHECK(record_error("alpha = 255\n", c, nc) == "");
+    CHECK(record_error("alpha = 256\n", c, nc) == "alpha: 256 does not fit");
+    CHECK(record_error("alignment = -32769\n", c, nc) == "alignment: -32769 does not fit");
     CHECK(record_error("name = \"Bob\"\nname_tail = \"aaa\"\n", c, nc) ==
           "name_tail: the bytes after a text's end are not kept any more: remove the key");
     CHECK(record_error("used = 2\n", i, ni) == "");

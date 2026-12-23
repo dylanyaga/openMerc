@@ -82,27 +82,30 @@ static bool send_all(int fd, const std::string &s)
 }
 
 /* one command; prints the reply (the server closes when done) */
-bool console_once(const std::string &command)
+int console_once(const std::string &command)
 {
     char buf[4096];
     ssize_t n;
-    int fd = connect_console();
+    int fd = connect_console(), status = 0;
 
     if (fd == -1) {
-        return false;
+        return -1;
     }
     if (!send_all(fd, "@once " + command + "\n")) {
         close(fd);
-        return false;
+        return -1;
     }
     while ((n = recv(fd, buf, sizeof(buf), 0)) > 0 || (n < 0 && errno == EINTR)) {
+        if (n > 0 && (buf[n - 1] == ONCE_DONE || buf[n - 1] == ONCE_FAILED)) {
+            status = buf[--n] == ONCE_FAILED;
+        }
         if (n > 0) {
             fwrite(buf, 1, (size_t)n, stdout);
         }
     }
     close(fd);
     fflush(stdout);
-    return true;
+    return status;
 }
 
 static void print_checkpoint(void)
@@ -128,7 +131,7 @@ int cmd_status(void)
     }
     if (pid) {
         printf("Server running (pid %d) in %s.\n", pid, cwd);
-        if (!console_once("stats")) {
+        if (console_once("stats") < 0) {
             printf("(its console socket does not answer)\n");
         }
         print_checkpoint();
@@ -160,7 +163,7 @@ int cmd_stop(const char *args)
         fprintf(stderr, "merc-server: no server is running here\n");
         return 1;
     }
-    if (!console_once(std::string("shutdown") + (args && *args ? std::string(" ") + args : ""))) {
+    if (console_once(std::string("shutdown") + (args && *args ? std::string(" ") + args : "")) < 0) {
         if (!now) {
             fprintf(stderr, "merc-server: the server's console socket does not answer\n");
             return 1;

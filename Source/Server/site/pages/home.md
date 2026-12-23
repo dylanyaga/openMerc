@@ -36,7 +36,7 @@ openMerc runs Mercenaries of Astonia v2, the online role playing game by Daniel 
 <li>The server was rewritten step by step in modern C++, checked after every step against a recorded play session that has to come out identical.</li>
 <li>The world is saved every few seconds, and at once after logins and trades. A crash no longer rolls the world back to an old copy: the server starts again from the last save.</li>
 <li>This website is new: status, who's online, rankings and character pages are live from the game, and it works on phones.</li>
-<li>A new admin app replaces the web World Builder, with logins for the staff and a record of every change.</li>
+<li>A program of its own, openMerc Studio, replaces the web World Builder.</li>
 </ul></li>
 <li><time datetime="2017-08-25">2017-08-25</time>
 <ul>

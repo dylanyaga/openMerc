@@ -47,6 +47,7 @@
 #include "app/app.h"
 #include "app/game.h"
 #include "app/lineedit.h"
+#include "app/player_commands.h"
 #include "app/game_log.h"
 #include "core/helper.h"
 #include "game/god/god.h"
@@ -138,15 +139,18 @@ void Console::out(const char *format, ...)
     va_start(args, format);
     vsnprintf(buf, sizeof(buf), format, args);
     va_end(args);
+    out_text(buf);
+}
+
+/* the same for a text of any length */
+void Console::out_text(const std::string &text)
+{
     if (current && current->fd >= 0) {
         std::lock_guard<std::mutex> lock(sessions_mutex);
 
-        current->outbuf += buf;
-        current->outbuf += '\n';
+        current->outbuf += text + "\n";
     } else {
-        std::string text = std::string(buf) + "\n";
-
-        app().log.locked([&] { terminal_write_locked(text); });
+        app().log.locked([&] { terminal_write_locked(text + "\n"); });
     }
 }
 
@@ -215,6 +219,9 @@ void Console::cmd_help(const char *)
     out("  stats                      uptime, players, traffic");
     out("  say <text>                 announce <text> to everyone online");
     out("  kick <player>              log a player out");
+    out("  players [text]             all players (or those with the text in their name)");
+    out("  player <number|name>       a player's whole record");
+    out("  player-set <number> \"...\" change fields of it (Studio's Players workspace does)");
     out("  reset-password <player>    new login keys (their login file stops working)");
     out("  respawn <number|name>      reset an NPC template now / list templates");
     out("  info <player|number>       a character's details");
@@ -311,6 +318,37 @@ void Console::cmd_kick(const char *name)
     out("Kicked %s.", Character(co)->name);
 }
 
+/* a command that merc-server has too: its answer, and whether it worked (what an @once client's exit status says) */
+void Console::answer(int status, const std::string &msg)
+{
+    failed = status != 0;
+    out_text(msg);
+}
+
+void Console::cmd_players(const char *text)
+{
+    std::string msg;
+    const int status = players_list(text, msg);
+
+    answer(status, msg);
+}
+
+void Console::cmd_player(const char *who)
+{
+    std::string msg;
+    const int status = player_show(who, msg);
+
+    answer(status, msg);
+}
+
+void Console::cmd_player_set(const char *what)
+{
+    std::string msg;
+    const int status = player_set(what, msg);
+
+    answer(status, msg);
+}
+
 void Console::cmd_reset_password_live(const char *name)
 {
     std::string msg;
@@ -319,10 +357,12 @@ void Console::cmd_reset_password_live(const char *name)
         out("Usage: reset-password <player>");
         return;
     }
-    if (admin_reset_password(name, msg) == 0) {
+    const int status = admin_reset_password(name, msg);
+
+    if (status == 0) {
         xlog("Console: %s", msg.c_str());
     }
-    out("%s", msg.c_str());
+    answer(status, msg);
 }
 
 void Console::cmd_respawn_live(const char *what)
@@ -333,11 +373,12 @@ void Console::cmd_respawn_live(const char *what)
         out("Usage: respawn <template-number|name>");
         return;
     }
-    if (admin_respawn(what, true, msg) == 0 && strchr(msg.c_str(), '\n') == nullptr &&
-        strstr(msg.c_str(), "will be reset")) {
+    const int status = admin_respawn(what, true, msg);
+
+    if (status == 0 && strchr(msg.c_str(), '\n') == nullptr && strstr(msg.c_str(), "will be reset")) {
         xlog("Console: %s", msg.c_str());
     }
-    out("%s", msg.c_str());
+    answer(status, msg);
 }
 
 void Console::cmd_log(const char *args)
@@ -611,6 +652,9 @@ const Console::Command Console::commands[] = {
         {"bans", &Console::cmd_bans, true},
         {"say", &Console::cmd_say, false},
         {"kick", &Console::cmd_kick, false},
+        {"players", &Console::cmd_players, true},
+        {"player", &Console::cmd_player, true},
+        {"player-set", &Console::cmd_player_set, false},
         {"reset-password", &Console::cmd_reset_password_live, false},
         {"respawn", &Console::cmd_respawn_live, false},
         {"ban", &Console::cmd_ban, false},
@@ -844,10 +888,16 @@ void Console::run_lines(Session &s)
             s.closing = true;
             line.erase(0, 6);
         }
+        failed = false;
         run_line(line);
+        if (s.once) {
+            std::lock_guard<std::mutex> lock(sessions_mutex);
+
+            s.outbuf += failed ? ONCE_FAILED : ONCE_DONE;
+        }
         current = &sessions.front();
     }
-    if (s.in.size() > 4096) {
+    if (s.in.size() > 65536) {
         s.in.clear(); /* not someone typing: drop it */
     }
 }

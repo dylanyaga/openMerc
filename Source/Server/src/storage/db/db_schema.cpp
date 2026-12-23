@@ -880,6 +880,10 @@ static const char *const migrations[] = {
 
         /* 23: a zone's weather may reach indoor tiles (game/world/zones.h Zone::indoors) */
         "ALTER TABLE zones ADD COLUMN indoors INTEGER NOT NULL DEFAULT 0;",
+
+        /* 24: the web admin app is gone (players are changed with merc-server player-set, templates in Studio), and with
+           it its accounts and its audit log */
+        "DROP TABLE IF EXISTS admin_users; DROP TABLE IF EXISTS audit_log;",
 };
 
 int db_schema_version(void)

@@ -249,7 +249,14 @@ TEST_CASE("console: sessions on server.sock: @once, follow, warnings, echo, deta
     send_text(once, "@once who\n");
     out = collect(once, nullptr, &closed);
     CHECK(has(out, "0 connection(s)."));
+    CHECK(out.back() == ONCE_DONE);
     CHECK(closed);
+    close(once);
+    once = connect_console();
+    send_text(once, "@once player Nobody\n");
+    out = collect(once, nullptr, &closed);
+    CHECK(has(out, "no player Nobody"));
+    CHECK(out.back() == ONCE_FAILED);
     close(once);
 
     /* follow the log until a line is typed */

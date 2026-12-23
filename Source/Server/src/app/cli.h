@@ -57,6 +57,9 @@ int cmd_simulate(const SimOptions &opt);
 int sim_run(const SimOptions &opt);
 
 /* admin_commands.cpp: work on the files directly, also while the server runs */
+int cmd_players(const char *text);
+int cmd_player(const char *who);
+int cmd_player_set(const char *number); /* the fields come from stdin */
 int cmd_reset_password(const char *name);
 int cmd_respawn(const char *what);
 int cmd_init(const char *dest, const char *from);
@@ -66,9 +69,6 @@ int cmd_migrate(void);
 
 /* merc-server api <path>: the web API's answer on this world (admin_commands.cpp) */
 int cmd_api(const char *path);
-
-/* merc-server admin-user list|add|passwd|role|remove (admin_commands.cpp) */
-int cmd_admin_user(const std::vector<std::string> &args);
 
 /* admin_commands.cpp: the same jobs on the arrays as mapped (used by the console) */
 int admin_reset_password(const char *name, std::string &msg);

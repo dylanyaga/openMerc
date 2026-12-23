@@ -33,6 +33,18 @@ bool flatten_numbers(const TomlValue &v, std::vector<long long> &out)
     return true;
 }
 
+/* whether a number can be kept in an element of this kind (a u64 is written as its bit pattern) */
+static bool elem_holds(Elem e, long long v)
+{
+    const int bits = (int)elem_bytes(e) * 8;
+    const bool is_signed = e == Elem::i8 || e == Elem::i16 || e == Elem::i32;
+
+    if (bits == 64) {
+        return true;
+    }
+    return is_signed ? v >= -(1ll << (bits - 1)) && v < (1ll << (bits - 1)) : v >= 0 && v < (1ll << bits);
+}
+
 bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::string &err)
 {
     for (const auto &kv : t) {
@@ -59,6 +71,10 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
                 err = kv.first + ": expected a number";
                 return false;
             }
+            if (!elem_holds(f->elem, v.integer)) {
+                err = kv.first + ": " + std::to_string(v.integer) + " does not fit";
+                return false;
+            }
             if (kv.first == "flags" && (fs == character_record || fs == item_record)) {
                 const unsigned long long named = fs == character_record ? CHAR_FLAGS_NAMED : ITEM_FLAGS_NAMED;
 
@@ -76,11 +92,17 @@ bool check_record(const TomlTable &t, const RecordField *fs, size_t n, std::stri
                 err = kv.first + ": expected " + std::to_string(f->count) + " numbers";
                 return false;
             }
+            for (long long number : all) {
+                if (!elem_holds(f->elem, number)) {
+                    err = kv.first + ": " + std::to_string(number) + " does not fit";
+                    return false;
+                }
+            }
             break;
         }
         case Kind::str:
-            if (v.type != TomlValue::Type::string || v.string.size() > bytes) {
-                err = kv.first + ": expected a string of at most " + std::to_string(bytes) + " bytes";
+            if (v.type != TomlValue::Type::string || v.string.size() >= bytes) { /* its NUL needs room too */
+                err = kv.first + ": expected a string of at most " + std::to_string(bytes - 1) + " bytes";
                 return false;
             }
             if (v.string.find('\0') != std::string::npos) {

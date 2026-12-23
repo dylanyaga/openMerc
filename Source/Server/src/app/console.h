@@ -73,6 +73,8 @@ class Console {
     void announce_shutdown(long left);
     void shutdown_countdown(void);
     void out(const char *format, ...) __attribute__((format(printf, 2, 3)));
+    void out_text(const std::string &text);
+    void answer(int status, const std::string &msg);
     static void log_listener(const char *line, bool warn, LogEcho mode); /* the Log's listener */
     void log_line(const char *line, bool warn, LogEcho mode);
     int find_player(const char *name);
@@ -88,6 +90,9 @@ class Console {
     void cmd_stats(const char *);
     void cmd_say(const char *text);
     void cmd_kick(const char *name);
+    void cmd_players(const char *text);
+    void cmd_player(const char *who);
+    void cmd_player_set(const char *what);
     void cmd_reset_password_live(const char *name);
     void cmd_respawn_live(const char *what);
     void cmd_log(const char *args);
@@ -105,6 +110,7 @@ class Console {
     std::list<Session> sessions; /* the terminal first */
     std::mutex sessions_mutex;   /* the log listener runs on other threads too */
     Session *current = nullptr;  /* the session whose command is running */
+    bool failed = false;         /* ... and whether it could not be done */
     int listen_fd = -1;
 
     std::unique_ptr<LineEditor> editor; /* the terminal's input line, if it is a tty */
@@ -120,8 +126,11 @@ class Console {
 int cmd_attach(void);
 int cmd_status(void);
 int cmd_stop(const char *args);
-/* one command on the running server's console (@once), its output
-   printed; false if the console socket does not answer */
-bool console_once(const std::string &command);
+/* The last byte of the reply to an @once command: whether it was done. */
+inline constexpr char ONCE_DONE = 0x06, ONCE_FAILED = 0x15; /* ASCII's ACK and NAK */
+
+/* one command on the running server's console (@once), its output printed. The exit status: 0 done, 1 not; -1 when the
+   console socket does not answer */
+int console_once(const std::string &command);
 
 #endif

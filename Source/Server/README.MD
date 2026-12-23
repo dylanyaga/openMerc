@@ -35,7 +35,8 @@ or `--data-dir DIR`, or `$MERC_DATA_DIR` (so e.g. `export MERC_DATA_DIR=/home/me
 | `dump-content [dir]`, `load-content [dir]` | the templates, placed items and map as text files (`content/`, committed), and back |
 | `migrate` | create `world.db` or bring its schema up to date (`serve` does it too) |
 | `api <path>` | print what the web API answers for a path (`status`, `who`, `top`, `char/<n>`, ...) on this world, without a running server |
-| `admin-user ...` | the web admin accounts (see below) |
+| `players [text]`, `player <number\|name>` | list the players / print a player's whole record (TOML) |
+| `player-set <number>` | change a player: the fields as TOML on stdin (`gold = 100`). Studio's Players workspace uses these three |
 | `completion bash` | a bash completion script: `source <(merc-server completion bash)` (`make install` installs it) |
 | `restore [list\|<checkpoint>]` | put the newest (or a named) checkpoint back as `world.db` (server stopped; the replaced one is kept); `list` shows them |
 | `simulate --ticks N --seed S [--script F] [--capture F] [--world-out DIR]` | the game without network, deterministic (see below) |
@@ -91,7 +92,7 @@ Under the service there is no terminal, so the console is only reachable with `a
 
 **After a crash** systemd starts it again (`Restart=on-failure`). The world is saved to `world.db`
 as consistent snapshots (every `snapshot_seconds`, and within a second of a login, logout, trade
-or admin edit), so the restart simply goes on from the last one: at most those seconds are lost,
+or `player-set`), so the restart simply goes on from the last one: at most those seconds are lost,
 for everyone at once, and nothing is half-done. If it fails 3 times in 10 minutes systemd gives
 up: `systemctl status merc` shows it failed; look at `server.log` (and `merc-server restore list` /
 `restore <name>` to go back to a checkpoint on purpose).
@@ -112,11 +113,11 @@ creates `server.conf` from it if there is none. Currently:
   Default `.save`; created if missing.
 * `db_file` (`world.db`): the database, relative to the server's directory.
 * `web_port` / `web_bind` / `web_root` / `web_timeout_ms` (8080 / `127.0.0.1` / `web` / 3000):
-  the web port for the site, the API and the admin app (0 = off; keep `127.0.0.1` unless the
+  the web port for the site and the API (0 = off; keep `127.0.0.1` unless the
   proxy is elsewhere), the folder of the built site, and how long an API request may wait for
   the game loop before it gets a 503.
 * `snapshot_seconds` (10): how often the world is saved to `world.db` (only what changed, in one
-  transaction; a login, logout, trade or admin edit saves within a second anyway).
+  transaction; a login, logout, trade or `player-set` saves within a second anyway).
 * `checkpoint_minutes` / `checkpoint_keep` / `checkpoint_dir` (15 / 4 / `.checkpoint`): backups of
   `world.db` (in the background) to go back to on purpose with `merc-server restore`; a crash
   needs none.
@@ -155,7 +156,7 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | `src/net/` | client connections, the listening server, the protocol helpers |
 | `src/storage/` | the Storage (load at start-up, save), snapshots, checkpoints, `content/` (TOML) |
 | `src/storage/db/` | world.db itself: SQLite wrapper, schema migrations, the record, map, globals and bans tables |
-| `src/web/` | the web port and the JSON API; `src/web/admin/` the admin app |
+| `src/web/` | the web port and the JSON API |
 | `src/app/` | the program: `main`, the command line, the console, settings, logging, the main loop (`game.*`), simulate, start-up |
 
 Beside `src/`: `content/` (the world's content), `data/` (badnames/badwords, copied next to
@@ -178,7 +179,7 @@ from `content/` after ten simulated minutes). `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
 `make check` runs everything to do before a commit, side by side: the unit tests (each case
-alone, then in shuffled groups), the web API, site and admin app against recorded
+alone, then in shuffled groups), the web API and site against recorded
 answers, a real login over the network (also under AddressSanitizer), the code style and the
 ratchet (no new raw record access). It needs gdb and python3. See
 [tests/README.MD](tests/README.MD).
@@ -188,16 +189,11 @@ formats everything; it uses a pinned clang-format that `Source/tools/clang-forma
 `Source/.tools/` the first time (python3-venv, from `make deps`). Editors that format with
 clang-format pick up the same file.
 
-## Web site and admin app
-merc-server serves both on its web port (`web_port` in `server.conf`, default 8080 on
+## Web site
+merc-server serves it on its web port (`web_port` in `server.conf`, default 8080 on
 127.0.0.1); Caddy, installed by `make install`, puts it on ports 80/443.
 * The public site (`site/`: news, manual, status, who's online, rankings, character pages)
   reads the game's JSON API under `/api/`.
-* The admin app is at `/admin/` (it replaces the old acct.cgi world editor). Make an account
-  first: `merc-server admin-user add <name> admin` (roles: `admin`, `builder` for templates
-  and content, `moderator` for players and bans; `admin-user list|passwd|role|remove`).
-  It edits character and item templates and players through the running server; every change
-  is in the audit log.
 * Old `/cgi-bin/info.cgi?...` addresses redirect to the new pages.
 
 # Old README Info:

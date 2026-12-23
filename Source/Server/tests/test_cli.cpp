@@ -25,6 +25,7 @@
 #include <unistd.h>
 
 #include "storage/db/db.h"
+#include "app/console.h"
 #include "core/server.h"
 
 static bool has(const std::string &s, const char *text)
@@ -223,7 +224,7 @@ TEST_CASE("cli: with a server running, reset-password and respawn are sent to it
     REQUIRE(bind(listener, (struct sockaddr *)&addr, sizeof(addr)) == 0);
     REQUIRE(listen(listener, 1) == 0);
 
-    for (const char *cmd : {"reset-password", "respawn"}) {
+    for (const auto &[cmd, answer] : {std::pair("reset-password", ONCE_DONE), std::pair("respawn", ONCE_FAILED)}) {
         CAPTURE(cmd);
         std::string line;
         std::thread server([&] {
@@ -232,9 +233,10 @@ TEST_CASE("cli: with a server running, reset-password and respawn are sent to it
             while (fd != -1 && recv(fd, &c, 1, 0) == 1 && c != '\n') {
                 line += c;
             }
+            send(fd, &answer, 1, 0);
             close(fd);
         });
-        CHECK(run_cli({"--data-dir", d.path.string(), cmd, "Dorun"}) == 0);
+        CHECK(run_cli({"--data-dir", d.path.string(), cmd, "Dorun"}) == (answer == ONCE_DONE ? 0 : 1));
         server.join();
         CHECK(line == std::string("@once ") + cmd + " Dorun");
     }

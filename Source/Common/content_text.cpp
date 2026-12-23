@@ -43,7 +43,9 @@ std::string element_text(const TomlValue &v)
     return "";
 }
 
-std::string value_text(const TomlValue &v)
+} // namespace
+
+std::string toml_value_text(const TomlValue &v)
 {
     if (v.type != TomlValue::Type::array || v.array.empty() || v.array[0].type == TomlValue::Type::integer) {
         return element_text(v);
@@ -55,8 +57,6 @@ std::string value_text(const TomlValue &v)
     }
     return s + "]";
 }
-
-} // namespace
 
 bool toml_zero(const TomlValue &v)
 {
@@ -86,7 +86,7 @@ std::string record_toml(const std::string &comment, const TomlTable &table)
             continue;
         }
         snprintf(key, sizeof(key), "%-19s = ", kv.first.c_str());
-        out += key + value_text(kv.second) + "\n";
+        out += key + toml_value_text(kv.second) + "\n";
     }
     return out;
 }

@@ -83,7 +83,7 @@ What the third step changed, in short:
 
 ### Saving the world
 - **A SQLite database** (`world.db`) replaces the memory-mapped `.dat` files. The world is saved
-  every 10 seconds, and within a second after logins, trades and admin edits.
+  every 10 seconds, and within a second after logins, trades and changes to a player from outside.
 - **Each save is one consistent moment**, so a crash never leaves a half-written world. After a
   crash the server simply starts again from the last save.
 - **Checkpoints:** automatic database backups you can go back to (`merc-server restore`).
@@ -95,15 +95,11 @@ What the third step changed, in short:
 - **Old `.dat` worlds** can only be imported with the `modernized-wirecompatible` tag, which
   still has `import-dat`.
 
-### Web site and admin app
+### Web site
 - **A new public web site**, served by the game server itself behind
   [Caddy](https://caddyserver.com/) (automatic HTTPS). The status, who's online, rankings and
   character pages are live from the game, and the site works on phones.
 - **A JSON API** for the same data, replacing the old CGI programs.
-- **A web admin app** replaces the old World Builder.
-  - Logins with roles (admin, builder, moderator), and every change is recorded in an audit log.
-  - It edits character and item templates and players in the running game, and downloads a
-    player as a `.moa` file.
 
 ### Bugs fixed along the way
 The game is meant to play as it always did, so every fix is listed in [NEWS.md](NEWS.md). Some of
@@ -136,7 +132,7 @@ the ones players notice:
 - **Memory safety:** a deeper check runs the tests under AddressSanitizer and UBSan and fuzzes the
   login and the packets of both programs. Mutation testing (a changed line must break a test)
   was used to find gaps in the tests themselves. An audit found and fixed 27 problems.
-- **Other checks:** a real network login (also under AddressSanitizer), the web API and admin app
+- **Other checks:** a real network login (also under AddressSanitizer), the web API
   against recorded answers, and a content shake that edits a copy of the content and runs the tests
   again to find any that still depend on it. All of these run
   with one `make check`.

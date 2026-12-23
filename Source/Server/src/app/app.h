@@ -16,7 +16,7 @@
  * it runs a game (the game's own state is Game, game.h). There is one
  * (app()); so far it holds the settings (Config), the log (Log), the
  * checkpoints (Checkpointer), the console (Console) and the web port
- * (WebServer, with the admin sessions), and whether the program has been
+ * (WebServer), and whether the program has been
  * asked to quit.
  */
 #ifndef OPENMERC_APP_H

@@ -83,16 +83,18 @@ void WebServer::api(const httplib::Request &req, httplib::Response &res)
 {
     std::string what = req.matches[1];
     std::map<std::string, std::string> params;
-    ApiReply r;
 
     for (const auto &p : req.params) {
         params[p.first] = p.second;
     }
-    in_game([what, params] { return web_api(what, params); }, r);
-    json(res, r.status, r.json);
+    const ApiReply r = in_game([what, params] { return web_api(what, params); });
+
+    res.status = r.status;
+    res.set_header("Cache-Control", "no-store");
+    res.set_content(r.json, "application/json");
 }
 
-bool WebServer::in_game(std::function<ApiReply(void)> fn, ApiReply &out)
+ApiReply WebServer::in_game(std::function<ApiReply(void)> fn)
 {
     auto job = std::make_shared<Job>();
     std::future<ApiReply> answer = job->reply.get_future();
@@ -104,18 +106,9 @@ bool WebServer::in_game(std::function<ApiReply(void)> fn, ApiReply &out)
         queue.push_back(job);
     }
     if (answer.wait_for(std::chrono::milliseconds(timeout_ms)) != std::future_status::ready) {
-        out = {503, "{\"error\":\"the game server is busy; try again\"}"};
-        return false;
+        return {503, "{\"error\":\"the game server is busy; try again\"}"};
     }
-    out = answer.get();
-    return true;
-}
-
-void WebServer::json(httplib::Response &res, int status, const std::string &body)
-{
-    res.status = status;
-    res.set_header("Cache-Control", "no-store");
-    res.set_content(body, "application/json");
+    return answer.get();
 }
 
 bool WebServer::start(void)
@@ -131,7 +124,6 @@ bool WebServer::start(void)
     server = std::make_unique<httplib::Server>();
     server->Get(R"(/api/(.+))", [this](const httplib::Request &req, httplib::Response &res) { api(req, res); });
     server->Get("/cgi-bin/info.cgi", old_info);
-    admin.setup(*server);
     server->set_default_headers({{"X-Content-Type-Options", "nosniff"}});
     /* SO_REUSEADDR only: httplib's default adds SO_REUSEPORT, which would let
 	   a second server share the port and take half the requests */
@@ -190,7 +182,6 @@ void WebServer::stop(void)
         queue.clear();
     }
     server.reset();
-    admin.stop();
     listening = 0;
     xlog("Web: stopped");
 }

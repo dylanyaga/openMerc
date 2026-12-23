@@ -64,5 +64,4 @@ src/storage/content.cpp items 5
 src/storage/content.cpp map 7
 src/storage/content.cpp xy 5
 src/storage/storage.h intcn 4
-src/web/admin/admin_editor.cpp flags 1
 src/web/web_api.cpp intcn 4

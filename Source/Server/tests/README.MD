@@ -5,7 +5,7 @@ the unit tests, the checks below, and the login test again under
 AddressSanitizer. It first builds the normal server, the unit tests, the
 ASan server in parallel (`-j$(nproc)`) and the two
 test worlds, then runs the checks side by side (`make check-unit`,
-`check-api`, `check-site`, `check-admin`,
+`check-api`, `check-site`,
 `check-smoke`, `check-smoke-asan`, `check-format`, `check-ratchet` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 About a minute when nothing needs building; after a change to a core header
@@ -81,7 +81,6 @@ values, a zone, where a character stands):
 | Ratchet (`oo_ratchet.sh`) | `tests/oo_ratchet.sh [--update\|--summary]` | the move to classes: per file the raw record accesses (`world.chars[` ...), `player[`, `(int cn` parameters and non-const globals must not rise above `oo_ratchet.txt`; when they fall, `--update` locks the new numbers in (the check fails until then) |
 | Web API (`web/`) | `tests/web/api_reference.sh [merc-server] [--record]` | `merc-server api` on a copy of the test world must answer every page (status, who, gods, staff, top, xtop/dtop by rank, hog, effects, each listed player, a non-player) as recorded in `api_reference.json`. Re-record only on a deliberate API or world-data change |
 | Web site (`web/`) | `tests/web/site_test.sh [merc-server]` | builds site/ (broken links fail), serves it from a real merc-server: every page and asset, the old info.cgi addresses redirect; with Chrome installed, the live pages (status, rankings, character, who, internals) render filled from the API |
-| Admin app (`web/`) | `tests/web/admin_reference.sh [merc-server] [--record]` | on a running merc-server: the lists (six character template lists, item templates, players, items) and item drivers as recorded in `admin_reference.json` ; an edit reaching world.db (within a second) and the audit log, the bytes after a string's NUL kept, bad edits refused, copy, delete, the .moa bytes, roles, CSRF |
 | Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the fresh world (port `SMOKE_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, reads a fixed number of tick frames (seconds x 18: a count, not a rate, so a slow ASan build under load passes; a 120 s timeout catches a hung server), logs out and back in; then SIGKILL: world.db must be intact with the character, and the restart goes on from it; then a clean shutdown (GF_DIRTY cleared in world.db) and a `restore` of the newest checkpoint |
 | Code style (`check-format`) | `make check-format`; `make format` fixes it | every file in src/ and tests/ formatted by the pinned clang-format (`../tools/clang-format`, style `../.clang-format`) |
 | Mutation check (`mutate.py`) | `tests/mutate.py --tc '#afk*' [--function F] [--per-function N] [--sample N] [--only ids] [--results f.json] FILE...` | do the tests notice changes? Mutates the code under test one small change at a time (comparisons, `&&`/`\|\|`, `+=`/`-=`, return values, numbers) and runs the tests on each mutant; prints the counts and every MISSED mutant (a gap in the test, or equivalent). Not in `make check`. Fast: -O1, `--abort-after=1` , 4 git worktrees in parallel under `$TMPDIR` (~0.4 GB each), set up from HEAD plus the uncommitted changes and removed at the end. A thin wrapper around the shared `Source/tools/mutate.py --program server` (the client uses the same tool) |
@@ -93,7 +92,7 @@ values, a zone, where a character stands):
 
 - **The recorded web answers belong to `content/`.** After changing the
   content, or a deliberate change in behaviour, re-record them
-  (`api_reference.sh`/`admin_reference.sh --record`), and say so in the commit.
+  (`api_reference.sh --record`), and say so in the commit.
   The server's golden runs (recorded hashes of the world and of everything
   sent to the players, proving the original's behaviour) were removed on
   2026-12-12 when backwards compatibility was dropped; `git log` before that

@@ -100,7 +100,9 @@ enum class Cmd {
     load_content,
     reload_content,
     api,
-    admin_user,
+    players,
+    player,
+    player_set,
     attach,
     status,
     stop,
@@ -263,14 +265,25 @@ const Command commands[] = {
          "print what the web API answers for <path> (status, who, top, char/<n>, ...) on this world",
          true,
          nullptr},
-        {"admin-user",
-         Cmd::admin_user,
+        {"players",
+         Cmd::players,
+         {},
+         0,
+         0,
+         1,
+         "[text]",
+         "list the players: number, name, experience, 1 = online, last logout",
+         false,
+         nullptr},
+        {"player", Cmd::player, {}, 0, 1, 1, "<number|name>", "print a player's whole record as TOML", false, nullptr},
+        {"player-set",
+         Cmd::player_set,
          {},
          0,
          1,
-         3,
-         "list | add <name> <role> | passwd <name> | role <name> <role> | remove <name>",
-         "manage the web admin accounts (roles: admin, builder, moderator)",
+         1,
+         "<number>",
+         "change a player: fields as TOML from stdin (gold = 100)",
          false,
          nullptr},
         {"init",
@@ -687,8 +700,12 @@ static int run_command(const Command *c, const CommandLine &cl, const char *log_
         }
         return status;
     }
-    case Cmd::admin_user:
-        return cmd_admin_user(args);
+    case Cmd::players:
+        return cmd_players(args.size() > 1 ? args[1].c_str() : "");
+    case Cmd::player:
+        return cmd_player(args[1].c_str());
+    case Cmd::player_set:
+        return cmd_player_set(args[1].c_str());
     case Cmd::api:
         return cmd_api(args[1].c_str());
     case Cmd::init: /* handled before the world checks */

@@ -90,20 +90,20 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/npc/conversation.cpp src/game/world/area.cpp src/game/world/path.cpp src/game/world/visibility.cpp src/game/world/map.cpp src/game/session/messages.cpp src/game/characters/stats.cpp src/game/characters/character_rules.cpp src/game/characters/player_rules.cpp src/game/characters/stat.cpp src/game/world/sight.cpp src/game/characters/lookup.cpp src/game/characters/combat.cpp src/game/characters/inventory.cpp src/game/characters/look.cpp src/game/characters/shop.cpp src/game/characters/depot.cpp src/game/characters/creation.cpp src/game/world/placement.cpp src/game/world/tick_counters.cpp src/game/npc/brains/stunrun_brain.cpp \
 	src/game/npc/brains/city_attack_brain.cpp src/game/npc/brains/malte_brain.cpp src/game/npc/lab9.cpp src/core/rdtsc.cpp \
 	src/app/sim.cpp src/app/config.cpp src/app/app.cpp src/app/log.cpp src/app/main.cpp src/app/cli.cpp \
-	src/app/admin_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
+	src/app/admin_commands.cpp src/app/player_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
 	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/session/motd.cpp src/net/netserver.cpp src/app/game_net.cpp src/app/game.cpp src/app/content_commands.cpp \
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown_brain.cpp src/game/npc/brains/brain_base.cpp src/game/npc/brains/generic_brain.cpp src/game/npc/brains/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard_sight.cpp src/storage/storage.cpp \
 	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/slot_split.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
-	src/storage/snapshot.cpp src/storage/content.cpp src/web/web.cpp \
-	src/web/web_api.cpp src/web/json.cpp src/web/admin/admin_users.cpp src/web/admin/admin_web.cpp \
-	src/web/admin/admin_editor.cpp src/game/items/item_pool.cpp \
+	src/storage/snapshot.cpp src/storage/content.cpp src/storage/record_toml.cpp src/web/web.cpp \
+	src/web/web_api.cpp \
+	src/game/items/item_pool.cpp \
 	src/game/session/ban_list.cpp src/game/session/name_filter.cpp
 # objects under .obj/src/ (.obj/web/ is the built site)
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o area_text.o labels.o content_text.o content_read.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o area_text.o content_text.o content_read.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
@@ -126,7 +126,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep run deps install install-data test test-serial test-asan check seed testworld \
-	check-unit check-api check-site check-admin check-smoke check-smoke-asan check-ratchet check-shake \
+	check-unit check-api check-site check-smoke check-smoke-asan check-ratchet check-shake \
 	site coverage
 
 all: $(SERVER_BIN)
@@ -153,15 +153,6 @@ $(HTTPLIB_H): $(HTTPLIB_SRC)
 
 $(HTTPLIB_OBJ): $(HTTPLIB_H)
 	$(CXX) -std=gnu++20 -O2 -w -I$(HTTPLIB_GEN) -o $@ -c $(HTTPLIB_GEN)/httplib.cc
-
-# the admin app's item driver table, from itemdrivers.h's names and comments
-DRIVER_INFO = $(OBJDIR)/gen/driver_info.inc
-$(DRIVER_INFO): ../Common/itemdrivers.h ../Common/driver_info.py
-	@mkdir -p $(dir $@)
-	python3 -I ../Common/driver_info.py $< $@
-$(OBJDIR)/common/labels.o: ../Common/labels.cpp ../Common/labels.h $(DRIVER_INFO)
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
 $(OBJDIR)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
 	@mkdir -p $(dir $@)
@@ -257,7 +248,7 @@ check:
 	$(MAKE) $(THIRD_OBJS)
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) asan
 	$(MAKE) $(TESTWORLD)
-	$(MAKE) --output-sync=target check-unit check-api check-site check-admin check-smoke \
+	$(MAKE) --output-sync=target check-unit check-api check-site check-smoke \
 		check-smoke-asan check-format check-headers check-proto check-ratchet
 	$(MAKE) check-shake
 	@echo "check: all passed"
@@ -288,8 +279,6 @@ check-unit: $(TEST_BIN) $(TESTWORLD)
 	tests/run_unit.py $(TEST_BIN)
 check-api: $(SERVER_BIN) $(TESTWORLD)
 	tests/web/api_reference.sh ./$(SERVER_BIN)
-check-admin: $(SERVER_BIN) $(TESTWORLD)
-	tests/web/admin_reference.sh ./$(SERVER_BIN)
 check-site: $(SERVER_BIN)
 	tests/web/site_test.sh ./$(SERVER_BIN)
 check-smoke: $(SERVER_BIN) $(SEED)

@@ -43,7 +43,7 @@
  * the leftover bytes after the NUL show as \u0000... and survive.
  *
  * load-content takes the files as the content: a template without a file
- * is deleted (used = 0, as the web editor does), a new file creates one; a
+ * is deleted (used = 0), a new file creates one; a
  * placed item without a file is removed, a new or moved one is put on its
  * tile; map chunks without a file have empty built layers, a recipe book
  * without a file has no rows, a zone without a file is gone. Everything is

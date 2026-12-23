@@ -26,6 +26,7 @@
 #include "storage/checkpoint.h"
 #include "app/app.h"
 #include "core/world.h"
+#include "fixture.h"
 
 static std::vector<fs::path> checkpoints(void)
 {
@@ -65,7 +66,7 @@ int db_count(const char *path, const char *sql)
 
 TEST_CASE("checkpoint: a backup of world.db, written atomically, the oldest pruned")
 {
-    OpenWorld w;
+    SavedWorld w;
     int chars = db_count("world.db", "SELECT count(*) FROM characters");
 
     write_file("server.conf", "checkpoint_keep = 2\n");
@@ -91,7 +92,7 @@ TEST_CASE("checkpoint: a backup of world.db, written atomically, the oldest prun
 
 TEST_CASE("restore: the newest checkpoint back as world.db, the live one moved aside")
 {
-    OpenWorld w;
+    SavedWorld w;
     std::string out, newest;
     char name[128];
     long age;
@@ -108,7 +109,7 @@ TEST_CASE("restore: the newest checkpoint back as world.db, the live one moved a
     {
         Db db;
         REQUIRE(db.open("world.db", false));
-        REQUIRE(db.exec("DELETE FROM characters WHERE id=1"));
+        REQUIRE(db.exec("DELETE FROM characters WHERE id=(SELECT max(id) FROM characters)"));
     }
     out = capture_stdout([] { CHECK(cmd_restore("list") == 0); });
     CHECK(out.find(newest) != std::string::npos);
@@ -126,7 +127,7 @@ TEST_CASE("restore: when the files cannot be swapped, the world stays as it was"
         MESSAGE("root may move everything: skipped");
         return;
     }
-    OpenWorld w;
+    SavedWorld w;
     std::string err;
 
     app().config.load_quiet();
@@ -149,7 +150,7 @@ TEST_CASE("restore: when the files cannot be swapped, the world stays as it was"
 
 TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones cannot be restored")
 {
-    OpenWorld w;
+    SavedWorld w;
     std::string err, out;
 
     err = capture_stderr([] { CHECK(cmd_restore(nullptr) == 1); }); /* none yet */
@@ -180,11 +181,6 @@ TEST_CASE("restore: refuses unknown and damaged checkpoints; old .dat ones canno
     CHECK(read_file("world.db") == live); /* untouched */
 }
 
-static bool has(const std::string &s, const std::string &part)
-{
-    return s.find(part) != std::string::npos;
-}
-
 static std::vector<fs::path> checkpoints_in(const char *dir)
 {
     std::vector<fs::path> out;
@@ -201,7 +197,7 @@ static std::vector<fs::path> checkpoints_in(const char *dir)
 
 TEST_CASE("checkpoint: the settings, the start-up lines, when poll takes one, the manifest")
 {
-    OpenWorld w;
+    SavedWorld w;
     char name[128];
     long age;
     std::string out;
@@ -261,7 +257,7 @@ TEST_CASE("checkpoint: the settings, the start-up lines, when poll takes one, th
 
 TEST_CASE("checkpoint: destroying the Checkpointer waits for a checkpoint being written")
 {
-    OpenWorld w;
+    SavedWorld w;
 
     write_file("server.conf", "checkpoint_dir = gone\n");
     app().config.load_quiet();

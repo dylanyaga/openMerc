@@ -52,6 +52,13 @@ struct BlankWorld {
     ~BlankWorld();
 };
 
+/* a blank world with one NPC in it, open and on disk (world.db in its directory): for what works on the files */
+struct SavedWorld {
+    BlankWorld blank;
+
+    SavedWorld();
+};
+
 struct CharSpec {
     const char *name = "Tester";
     unsigned long long flags = 0;                    /* CF_*, besides what make_player/make_npc add */

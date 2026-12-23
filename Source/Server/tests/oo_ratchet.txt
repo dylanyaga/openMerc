@@ -50,7 +50,6 @@ src/game/session/view_sync.cpp hand 2
 src/game/skills/skill_driver.cpp flags 1
 src/game/skills/skill_driver.cpp loops 2
 src/game/skills/spells.cpp loops 4
-src/game/world/area.cpp static 2
 src/game/world/map.h notify 1
 src/game/world/placement.cpp loops 3
 src/game/world/populate.cpp static 7

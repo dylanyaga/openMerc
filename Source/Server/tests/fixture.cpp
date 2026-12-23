@@ -39,6 +39,12 @@ BlankWorld::~BlankWorld()
     world.close();
 }
 
+SavedWorld::SavedWorld()
+{
+    make_npc({.name = "Bob"});
+    make_world_db();
+}
+
 namespace {
 
 void write_char_template(struct character &t, const CharSpec &s)

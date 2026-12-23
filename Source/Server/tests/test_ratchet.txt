@@ -7,7 +7,6 @@ tests/test_build_mode.cpp pick 1
 tests/test_character_rules.cpp world 2
 tests/test_character_rules.cpp player 1
 tests/test_character_rules.cpp pick 1
-tests/test_checkpoint.cpp world 5
 tests/test_cli.cpp world 4
 tests/test_cli.cpp player 6
 tests/test_command_help.cpp player 4

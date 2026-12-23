@@ -18,7 +18,7 @@
  * size() = one past the last position in use.
  *
  * One BanList belongs to the Game (game().bans). The Storage keeps it in
- * world.db's bans table (BansTable, globals_db.h); the god commands and the
+ * world.db's bans table (bans_table(), globals_db.h); the god commands and the
  * console's ban functions that change it are below.
  */
 #ifndef OPENMERC_BAN_LIST_H
@@ -65,9 +65,6 @@ class BanList {
     }
     /* no entries */
     void clear(void);
-
-    /* the list as bytes: size(), then the whole array (BansTable) */
-    std::vector<unsigned char> bytes(void) const;
 
   private:
     int max_ = 0;

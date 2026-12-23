@@ -71,15 +71,6 @@ void BanList::clear(void)
     max_ = 0;
 }
 
-std::vector<unsigned char> BanList::bytes(void) const
-{
-    std::vector<unsigned char> out(sizeof(int) + sizeof(list_));
-
-    memcpy(out.data(), &max_, sizeof(int));
-    memcpy(out.data() + sizeof(int), list_, sizeof(list_));
-    return out;
-}
-
 /* ---- the god commands that change the list (they tell a god character) ---- */
 
 static int god_add_single_ban(Character cn, Character co, unsigned int addr)

@@ -39,7 +39,7 @@
 /* How much the ground of each zone has taken of a falling effect, 0..100: a state, not content. It rises while the
    effect (rain, snow) falls over the zone and falls slowly after (advance(), once a second); version() counts the
    changes of a whole percent, so a client is told again when it moves. It is told as a strength of its own kind
-   (ZE_WET for the wet ground, ZE_SNOWCOVER for the snow on it). Stored in world.db (ZoneGroundTable), so a restart keeps it. */
+   (ZE_WET for the wet ground, ZE_SNOWCOVER for the snow on it). Stored in world.db (zone_ground_table), so a restart keeps it. */
 class ZoneGround {
   public:
     /* thousandths of a percent a second, per percent of the effect, and thousandths a second it goes away */

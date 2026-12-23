@@ -208,7 +208,7 @@ TEST_CASE("weather: the weather is saved with the world and comes back")
     BlankWorld w;
     TestDb t;
     Weather a;
-    WeatherTable table(a);
+    EncodedTable table = weather_table(a);
     std::vector<Change> changes;
 
     CHECK(table.diff(changes) == 0);
@@ -227,7 +227,7 @@ TEST_CASE("weather: the weather is saved with the world and comes back")
         REQUIRE(tx.commit());
     }
     Weather b;
-    WeatherTable back(b);
+    EncodedTable back = weather_table(b);
     size_t rows = 0;
 
     REQUIRE(back.load_all(t.db, &rows) == 1);

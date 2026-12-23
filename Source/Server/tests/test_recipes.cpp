@@ -60,7 +60,7 @@ TEST_CASE("recipes: an old world, migrated, holds exactly the recipes of content
     TestDb t;    /* only the migrations: the recipes the code held */
     Recipes migrated;
 
-    REQUIRE(RecipesTable(migrated).load_all(t.db, nullptr) == 1);
+    REQUIRE(recipes_table(migrated).load_all(t.db, nullptr) == 1);
     CHECK(book_rows(game().recipes) == 155); /* 117 potion, 24 ring, 2 polish, 12 amulet */
     CHECK(game().recipes.soulstone_equipment.size() == 69);
     auto a = migrated.books(), b = game().recipes.books();
@@ -77,7 +77,7 @@ TEST_CASE("recipes: world.db keeps them as they are, and a change reaches it")
     OpenWorld w;
     TestDb t;
     Recipes &r = game().recipes;
-    RecipesTable table(r);
+    EncodedTable table = recipes_table(r);
     std::vector<Change> changes;
 
     CHECK(table.diff(changes) == 0); /* as loaded */
@@ -96,7 +96,7 @@ TEST_CASE("recipes: world.db keeps them as they are, and a change reaches it")
     }
     Recipes back;
 
-    REQUIRE(RecipesTable(back).load_all(t.db, nullptr) == 1);
+    REQUIRE(recipes_table(back).load_all(t.db, nullptr) == 1);
     CHECK(back.potion.miss == "What?\n");
     CHECK(back.potion.font == 2);
     const RecipeBook::Row *refused = back.ring.find(999, 0);
@@ -120,7 +120,7 @@ TEST_CASE("recipes: an empty database leaves the recipes alone")
 
     r.amulet.miss = "kept";
     REQUIRE(t.db.exec("DELETE FROM recipes; DELETE FROM recipe_books; DELETE FROM soulstone_equipment"));
-    CHECK(RecipesTable(r).load_all(t.db, nullptr) == 0);
+    CHECK(recipes_table(r).load_all(t.db, nullptr) == 0);
     CHECK(r.amulet.miss == "kept");
 }
 

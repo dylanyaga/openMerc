@@ -27,72 +27,31 @@
 
 namespace {
 
-void put_int(std::vector<unsigned char> &b, int64_t v)
+void encode(Recipes &r, ByteWriter &out)
 {
-    unsigned char x[8];
-
-    memcpy(x, &v, sizeof(x));
-    b.insert(b.end(), x, x + sizeof(x));
-}
-
-void put_text(std::vector<unsigned char> &b, const std::string &s)
-{
-    put_int(b, (int64_t)s.size());
-    b.insert(b.end(), s.begin(), s.end());
-}
-
-/* reads back what put_int/put_text wrote */
-struct Reader {
-    const std::vector<unsigned char> &b;
-    size_t p = 0;
-
-    int64_t integer()
-    {
-        int64_t v;
-
-        memcpy(&v, b.data() + p, sizeof(v));
-        p += sizeof(v);
-        return v;
-    }
-    std::string text()
-    {
-        size_t n = (size_t)integer();
-        std::string s((const char *)b.data() + p, n);
-
-        p += n;
-        return s;
-    }
-};
-
-std::vector<unsigned char> encode(Recipes &r)
-{
-    std::vector<unsigned char> b;
     auto books = r.books();
 
-    put_int(b, (int64_t)books.size());
+    out.integer((int64_t)books.size());
     for (auto &nb : books) {
-        put_text(b, nb.name);
-        put_text(b, nb.book->miss);
-        put_int(b, nb.book->font);
-        put_int(b, (int64_t)nb.book->rows.size());
+        out.text(nb.name);
+        out.text(nb.book->miss);
+        out.integer(nb.book->font);
+        out.integer((int64_t)nb.book->rows.size());
         for (const RecipeBook::Row &row : nb.book->rows) {
-            put_int(b, row.base);
-            put_int(b, row.ingredient);
-            put_int(b, row.result);
-            put_text(b, row.refusal);
+            out.integer(row.base);
+            out.integer(row.ingredient);
+            out.integer(row.result);
+            out.text(row.refusal);
         }
     }
-    put_int(b, (int64_t)r.soulstone_equipment.size());
+    out.integer((int64_t)r.soulstone_equipment.size());
     for (int t : r.soulstone_equipment) {
-        put_int(b, t);
+        out.integer(t);
     }
-    return b;
 }
 
-bool write_recipes(Db &db, const std::vector<unsigned char> &bytes)
+bool write_recipes(Db &db, ByteReader in)
 {
-    Reader in{bytes};
-
     if (!db.exec("DELETE FROM recipes; DELETE FROM recipe_books; DELETE FROM soulstone_equipment")) {
         return false;
     }
@@ -135,18 +94,7 @@ bool write_recipes(Db &db, const std::vector<unsigned char> &bytes)
     return true;
 }
 
-} // namespace
-
-RecipesTable::RecipesTable(Recipes &recipes) : recipes_(recipes), copy_(encode(recipes))
-{}
-
-bool RecipesTable::save_all(Db &db)
-{
-    copy_ = encode(recipes_);
-    return write_recipes(db, copy_);
-}
-
-int RecipesTable::load_all(Db &db, size_t *rows)
+int load(Recipes &recipes, Db &db, size_t &rows)
 {
     Recipes loaded;
     size_t n = 0, nbooks = 0;
@@ -186,32 +134,17 @@ int RecipesTable::load_all(Db &db, size_t *rows)
     if (!nbooks) {
         return 0;
     }
-    recipes_ = std::move(loaded);
-    copy_ = encode(recipes_);
-    if (rows) {
-        *rows = n;
-    }
+    recipes = std::move(loaded);
+    rows = n;
     return 1;
 }
 
-size_t RecipesTable::diff(std::vector<Change> &out)
-{
-    std::vector<unsigned char> now = encode(recipes_);
+} // namespace
 
-    if (now == copy_) {
-        return 0;
-    }
-    copy_ = now;
-    out.push_back({this, 0, std::move(now)});
-    return 1;
-}
-
-bool RecipesTable::write(Db &db, const Change *begin, const Change *end) const
+EncodedTable recipes_table(Recipes &recipes)
 {
-    for (const Change *c = begin; c < end; c++) {
-        if (!write_recipes(db, c->bytes)) {
-            return false;
-        }
-    }
-    return true;
+    return EncodedTable({.name = "recipes",
+                         .encode = [&recipes](ByteWriter &out) { encode(recipes, out); },
+                         .write = write_recipes,
+                         .load = [&recipes](Db &db, size_t &rows) { return load(recipes, db, rows); }});
 }

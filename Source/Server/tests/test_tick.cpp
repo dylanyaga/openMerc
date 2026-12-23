@@ -196,18 +196,18 @@ TEST_CASE("the checks: a slot forgets an item that is not its owner's or not in 
 {
     BlankWorld w;
     Character c = make_player({}), other = make_player({.name = "Other", .x = ARENA_X + 3, .y = ARENA_Y});
-    struct Place {
+    struct Row {
         const char *name;
         const char *log;
         std::vector<unsigned *> slots; /* the first and the last */
     };
     struct character &rec = world.chars[c.nr()];
-    const Place places[] = {{"backpack", "Reset item", {&rec.item[0], &rec.item[MAXINV - 1]}},
-                            {"depot", "Reset depot item", {&rec.depot[0], &rec.depot[MAXDEPOT - 1]}},
-                            {"worn", "Reset worn item", {&rec.worn[0], &rec.worn[MAXWORN - 1]}},
-                            {"spell", "Reset spell item", {&rec.spell[0], &rec.spell[MAXSPELL - 1]}}};
+    const Row places[] = {{"backpack", "Reset item", {&rec.item[0], &rec.item[MAXINV - 1]}},
+                          {"depot", "Reset depot item", {&rec.depot[0], &rec.depot[MAXDEPOT - 1]}},
+                          {"worn", "Reset worn item", {&rec.worn[0], &rec.worn[MAXWORN - 1]}},
+                          {"spell", "Reset spell item", {&rec.spell[0], &rec.spell[MAXSPELL - 1]}}};
 
-    for (const Place &p : places) {
+    for (const Row &p : places) {
         for (unsigned *slot : p.slots) {
             for (int wrong = 0; wrong < 3; wrong++) {
                 INFO(p.name, " wrong ", wrong);

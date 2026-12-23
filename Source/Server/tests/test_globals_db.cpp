@@ -58,7 +58,7 @@ TEST_CASE("globals: every field survives, the dirty bit too")
 {
     BlankWorld w;
     TestDb t;
-    GlobalsTable globals;
+    EncodedTable globals = globals_table();
     std::mt19937 rng(99);
     struct global g;
     size_t n = 0;
@@ -95,7 +95,7 @@ TEST_CASE("bans: positions, holes and maxban come back; changes are one change")
     Cwd cwd(d.path);
     TestDb t;
     BanList list;
-    BansTable bans(list);
+    EncodedTable bans = bans_table(list);
     size_t n = 0;
 
     list.set(0, "Ishtar", "Spammer", 0x0100007f);

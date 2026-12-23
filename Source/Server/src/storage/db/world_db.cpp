@@ -55,8 +55,8 @@ WorldTables world_tables(void)
 {
     WorldTables t;
 
-    t.push_back(std::make_unique<GlobalsTable>());
-    t.push_back(std::make_unique<BansTable>(game().bans));
+    t.push_back(std::make_unique<EncodedTable>(globals_table()));
+    t.push_back(std::make_unique<EncodedTable>(bans_table(game().bans)));
     t.push_back(std::make_unique<RecordTable>("char_templates", character_fields, character_field_count,
                                               sizeof(struct character), MAXTCHARS, char_templates_base));
     t.push_back(std::make_unique<RecordTable>("item_templates", item_record_fields, item_record_field_count,
@@ -68,11 +68,11 @@ WorldTables world_tables(void)
                                               MAXITEM, items_base));
     t.push_back(std::make_unique<RecordTable>("effects", effect_record_fields, effect_record_field_count,
                                               sizeof(struct effect), MAXEFFECT, effects_base));
-    t.push_back(std::make_unique<RecipesTable>(game().recipes));
-    t.push_back(std::make_unique<AreasTable>(game().areas));
-    t.push_back(std::make_unique<ZonesTable>(game().zones));
-    t.push_back(std::make_unique<ZoneGroundTable>(std::vector<ZoneGround *>{&game().wetness, &game().snow_cover}));
-    t.push_back(std::make_unique<WeatherTable>(game().weather));
+    t.push_back(std::make_unique<EncodedTable>(recipes_table(game().recipes)));
+    t.push_back(std::make_unique<EncodedTable>(areas_table(game().areas)));
+    t.push_back(std::make_unique<EncodedTable>(zones_table(game().zones)));
+    t.push_back(std::make_unique<EncodedTable>(zone_ground_table({&game().wetness, &game().snow_cover})));
+    t.push_back(std::make_unique<EncodedTable>(weather_table(game().weather)));
     return t;
 }
 

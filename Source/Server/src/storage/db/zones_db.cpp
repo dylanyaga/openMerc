@@ -17,6 +17,7 @@
  * needs nothing from the game.
  */
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -30,58 +31,37 @@
 
 namespace {
 
-void put_int(std::vector<unsigned char> &b, int64_t v)
+void encode(const Zones &zones, ByteWriter &out)
 {
-    unsigned char x[8];
-
-    memcpy(x, &v, sizeof(x));
-    b.insert(b.end(), x, x + sizeof(x));
-}
-
-std::vector<unsigned char> encode(const Zones &zones)
-{
-    std::vector<unsigned char> b;
-
-    put_int(b, (int64_t)zones.list.size());
+    out.integer((int64_t)zones.list.size());
     for (const Zone &z : zones.list) {
-        put_int(b, z.id);
-        put_int(b, (int64_t)z.name.size());
-        b.insert(b.end(), z.name.begin(), z.name.end());
-        put_int(b, z.indoors ? 1 : 0);
-        put_int(b, (int64_t)z.effects.size());
+        out.integer(z.id);
+        out.text(z.name);
+        out.integer(z.indoors ? 1 : 0);
+        out.integer((int64_t)z.effects.size());
         for (const ZoneEffect &e : z.effects) {
-            put_int(b, e.kind);
-            put_int(b, e.strength);
+            out.integer(e.kind);
+            out.integer(e.strength);
         }
         for (const std::vector<WeatherSpell> &list : z.climate) {
-            put_int(b, (int64_t)list.size());
+            out.integer((int64_t)list.size());
             for (const WeatherSpell &w : list) {
-                put_int(b, w.weight);
-                put_int(b, w.hours_lo);
-                put_int(b, w.hours_hi);
-                put_int(b, (int64_t)w.effects.size());
+                out.integer(w.weight);
+                out.integer(w.hours_lo);
+                out.integer(w.hours_hi);
+                out.integer((int64_t)w.effects.size());
                 for (const SpellEffect &e : w.effects) {
-                    put_int(b, e.kind);
-                    put_int(b, e.lo);
-                    put_int(b, e.hi);
+                    out.integer(e.kind);
+                    out.integer(e.lo);
+                    out.integer(e.hi);
                 }
             }
         }
     }
-    return b;
 }
 
-bool write_zones(Db &db, const std::vector<unsigned char> &bytes)
+bool write_zones(Db &db, ByteReader in)
 {
-    size_t p = 0;
-    auto integer = [&]() {
-        int64_t v;
-
-        memcpy(&v, bytes.data() + p, sizeof(v));
-        p += sizeof(v);
-        return v;
-    };
-
     if (!db.exec("DELETE FROM zone_climate_effects; DELETE FROM zone_climate; DELETE FROM zone_effects; DELETE FROM "
                  "zones")) {
         return false;
@@ -92,20 +72,18 @@ bool write_zones(Db &db, const std::vector<unsigned char> &bytes)
               "INSERT INTO zone_climate (zone, season, entry, weight, hours_lo, hours_hi) VALUES (?, ?, ?, ?, ?, ?)");
     Stmt climfx(db, "INSERT INTO zone_climate_effects (zone, season, entry, kind, lo, hi) VALUES (?, ?, ?, ?, ?, ?)");
 
-    for (int64_t n = integer(); n > 0; n--) {
-        int64_t id = integer(), len = integer();
-        std::string name((const char *)bytes.data() + p, (size_t)len);
-
-        p += (size_t)len;
-        int64_t indoors = integer();
+    for (int64_t n = in.integer(); n > 0; n--) {
+        int64_t id = in.integer();
+        std::string name = in.text();
+        int64_t indoors = in.integer();
 
         ins.reset();
         ins.bind(1, id).bind(2, name).bind(3, indoors);
         if (!ins.run()) {
             return false;
         }
-        for (int64_t k = integer(); k > 0; k--) {
-            int64_t kind = integer(), strength = integer();
+        for (int64_t k = in.integer(); k > 0; k--) {
+            int64_t kind = in.integer(), strength = in.integer();
 
             eff.reset();
             eff.bind(1, id).bind(2, std::string(zone_effect_name((int)kind))).bind(3, strength);
@@ -114,16 +92,16 @@ bool write_zones(Db &db, const std::vector<unsigned char> &bytes)
             }
         }
         for (int64_t season = 0; season < SEASONS; season++) {
-            for (int64_t entry = 0, n2 = integer(); entry < n2; entry++) {
-                int64_t weight = integer(), lo = integer(), hi = integer();
+            for (int64_t entry = 0, n2 = in.integer(); entry < n2; entry++) {
+                int64_t weight = in.integer(), lo = in.integer(), hi = in.integer();
 
                 clim.reset();
                 clim.bind(1, id).bind(2, season).bind(3, entry).bind(4, weight).bind(5, lo).bind(6, hi);
                 if (!clim.run()) {
                     return false;
                 }
-                for (int64_t k = integer(); k > 0; k--) {
-                    int64_t kind = integer(), from = integer(), to = integer();
+                for (int64_t k = in.integer(); k > 0; k--) {
+                    int64_t kind = in.integer(), from = in.integer(), to = in.integer();
 
                     climfx.reset();
                     climfx.bind(1, id).bind(2, season).bind(3, entry).bind(4, std::string(zone_effect_name((int)kind)));
@@ -138,9 +116,8 @@ bool write_zones(Db &db, const std::vector<unsigned char> &bytes)
     return true;
 }
 
-std::vector<unsigned char> encode_ground(const std::vector<ZoneGround *> &grounds)
+void encode_ground(const std::vector<ZoneGround *> &grounds, ByteWriter &out)
 {
-    std::vector<unsigned char> b;
     int64_t rows = 0;
 
     for (const ZoneGround *g : grounds) {
@@ -148,37 +125,27 @@ std::vector<unsigned char> encode_ground(const std::vector<ZoneGround *> &ground
             rows += kv.second > 0;
         }
     }
-    put_int(b, rows);
+    out.integer(rows);
     for (const ZoneGround *g : grounds) {
         for (const auto &kv : g->state()) {
             if (kv.second > 0) {
-                put_int(b, kv.first);
-                put_int(b, g->told_as());
-                put_int(b, kv.second);
+                out.integer(kv.first);
+                out.integer(g->told_as());
+                out.integer(kv.second);
             }
         }
     }
-    return b;
 }
 
-bool write_ground(Db &db, const std::vector<unsigned char> &bytes)
+bool write_ground(Db &db, ByteReader in)
 {
-    size_t p = 0;
-    auto integer = [&]() {
-        int64_t v;
-
-        memcpy(&v, bytes.data() + p, sizeof(v));
-        p += sizeof(v);
-        return v;
-    };
-
     if (!db.exec("DELETE FROM zone_ground")) {
         return false;
     }
     Stmt ins(db, "INSERT INTO zone_ground (zone, kind, milli) VALUES (?, ?, ?)");
 
-    for (int64_t n = integer(); n > 0; n--) {
-        int64_t zone = integer(), kind = integer(), milli = integer();
+    for (int64_t n = in.integer(); n > 0; n--) {
+        int64_t zone = in.integer(), kind = in.integer(), milli = in.integer();
 
         ins.reset();
         ins.bind(1, zone).bind(2, kind).bind(3, milli);
@@ -189,10 +156,9 @@ bool write_ground(Db &db, const std::vector<unsigned char> &bytes)
     return true;
 }
 
-std::vector<unsigned char> encode_weather(const Weather &weather)
+void encode_weather(const Weather &weather, ByteWriter &out)
 {
-    std::vector<unsigned char> rows, b;
-    int64_t count = 0;
+    std::vector<std::array<int64_t, 5>> rows;
 
     for (const auto &z : weather.state()) {
         std::map<int, std::pair<int, int>> kinds; /* kind -> milli, target */
@@ -207,37 +173,27 @@ std::vector<unsigned char> encode_weather(const Weather &weather)
             kinds[0] = {0, 0}; /* weather with no effect: clear until it ends */
         }
         for (const auto &k : kinds) {
-            put_int(rows, z.first);
-            put_int(rows, k.first);
-            put_int(rows, k.second.first);
-            put_int(rows, k.second.second);
-            put_int(rows, z.second.remaining);
-            count++;
+            rows.push_back({z.first, k.first, k.second.first, k.second.second, z.second.remaining});
         }
     }
-    put_int(b, count);
-    b.insert(b.end(), rows.begin(), rows.end());
-    return b;
+    out.integer((int64_t)rows.size());
+    for (const auto &row : rows) {
+        for (int64_t v : row) {
+            out.integer(v);
+        }
+    }
 }
 
-bool write_weather(Db &db, const std::vector<unsigned char> &bytes)
+bool write_weather(Db &db, ByteReader in)
 {
-    size_t p = 0;
-    auto integer = [&]() {
-        int64_t v;
-
-        memcpy(&v, bytes.data() + p, sizeof(v));
-        p += sizeof(v);
-        return v;
-    };
-
     if (!db.exec("DELETE FROM zone_weather")) {
         return false;
     }
     Stmt ins(db, "INSERT INTO zone_weather (zone, kind, milli, target, remaining) VALUES (?, ?, ?, ?, ?)");
 
-    for (int64_t n = integer(); n > 0; n--) {
-        int64_t zone = integer(), kind = integer(), milli = integer(), target = integer(), remaining = integer();
+    for (int64_t n = in.integer(); n > 0; n--) {
+        int64_t zone = in.integer(), kind = in.integer(), milli = in.integer(), target = in.integer(),
+                remaining = in.integer();
 
         ins.reset();
         ins.bind(1, zone).bind(2, kind).bind(3, milli).bind(4, target).bind(5, remaining);
@@ -248,18 +204,17 @@ bool write_weather(Db &db, const std::vector<unsigned char> &bytes)
     return true;
 }
 
-} // namespace
-
-ZonesTable::ZonesTable(Zones &zones) : zones_(zones), copy_(encode(zones))
-{}
-
-bool ZonesTable::save_all(Db &db)
+Zone *zone_of(Zones &zones, int id)
 {
-    copy_ = encode(zones_);
-    return write_zones(db, copy_);
+    for (Zone &z : zones.list) {
+        if (z.id == id) {
+            return &z;
+        }
+    }
+    return nullptr;
 }
 
-int ZonesTable::load_all(Db &db, size_t *rows)
+int load(Zones &zones, Db &db, size_t &rows)
 {
     Zones loaded;
     Stmt st(db, "SELECT id, name, indoors FROM zones ORDER BY id");
@@ -283,11 +238,8 @@ int ZonesTable::load_all(Db &db, size_t *rows)
 
     while (eff.step()) {
         int kind = zone_effect_kind(eff.text(1));
-        Zone *z = nullptr;
+        Zone *z = zone_of(loaded, eff.integer(0));
 
-        for (Zone &c : loaded.list) {
-            z = c.id == eff.integer(0) ? &c : z;
-        }
         if (!z || !kind) {
             xlog("ERROR: database %s: zone_effects: zone %d, kind '%s' is not known", db.path().c_str(), eff.integer(0),
                  eff.text(1).c_str());
@@ -305,11 +257,8 @@ int ZonesTable::load_all(Db &db, size_t *rows)
     Stmt clim(db, "SELECT zone, season, weight, hours_lo, hours_hi FROM zone_climate ORDER BY zone, season, entry");
 
     while (clim.step()) {
-        Zone *z = nullptr;
+        Zone *z = zone_of(loaded, clim.integer(0));
 
-        for (Zone &c : loaded.list) {
-            z = c.id == clim.integer(0) ? &c : z;
-        }
         if (!z) {
             return -1;
         }
@@ -328,11 +277,8 @@ int ZonesTable::load_all(Db &db, size_t *rows)
 
     while (fx.step()) {
         int kind = zone_effect_kind(fx.text(3));
-        Zone *z = nullptr;
+        Zone *z = zone_of(loaded, fx.integer(0));
 
-        for (Zone &c : loaded.list) {
-            z = c.id == fx.integer(0) ? &c : z;
-        }
         if (!z || !kind || (size_t)fx.integer(2) >= z->climate[(size_t)fx.integer(1)].size()) {
             xlog("ERROR: database %s: zone_climate_effects: zone %d, kind '%s' is not known", db.path().c_str(),
                  (int)fx.integer(0), fx.text(3).c_str());
@@ -352,55 +298,20 @@ int ZonesTable::load_all(Db &db, size_t *rows)
             }
         }
     }
-    zones_ = std::move(loaded);
-    copy_ = encode(zones_);
-    if (rows) {
-        *rows = zones_.list.size();
-    }
+    zones = std::move(loaded);
+    rows = zones.list.size();
     return 1;
 }
 
-size_t ZonesTable::diff(std::vector<Change> &out)
-{
-    std::vector<unsigned char> now = encode(zones_);
-
-    if (now == copy_) {
-        return 0;
-    }
-    copy_ = now;
-    out.push_back({this, 0, std::move(now)});
-    return 1;
-}
-
-bool ZonesTable::write(Db &db, const Change *begin, const Change *end) const
-{
-    for (const Change *c = begin; c < end; c++) {
-        if (!write_zones(db, c->bytes)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-ZoneGroundTable::ZoneGroundTable(std::vector<ZoneGround *> grounds)
-    : grounds_(std::move(grounds)), copy_(encode_ground(grounds_))
-{}
-
-bool ZoneGroundTable::save_all(Db &db)
-{
-    copy_ = encode_ground(grounds_);
-    return write_ground(db, copy_);
-}
-
-int ZoneGroundTable::load_all(Db &db, size_t *rows)
+int load_ground(const std::vector<ZoneGround *> &grounds, Db &db, size_t &rows)
 {
     Stmt st(db, "SELECT zone, kind, milli FROM zone_ground");
-    std::vector<std::map<int, int>> loaded(grounds_.size());
+    std::vector<std::map<int, int>> loaded(grounds.size());
     size_t n = 0;
 
     while (st.step()) {
-        for (size_t i = 0; i < grounds_.size(); i++) {
-            if (grounds_[i]->told_as() == (int)st.integer(1)) {
+        for (size_t i = 0; i < grounds.size(); i++) {
+            if (grounds[i]->told_as() == (int)st.integer(1)) {
                 loaded[i][(int)st.integer(0)] = (int)st.integer(2);
                 n++;
             }
@@ -412,48 +323,14 @@ int ZoneGroundTable::load_all(Db &db, size_t *rows)
     if (n == 0) {
         return 0;
     }
-    for (size_t i = 0; i < grounds_.size(); i++) {
-        grounds_[i]->restore(std::move(loaded[i]));
+    for (size_t i = 0; i < grounds.size(); i++) {
+        grounds[i]->restore(std::move(loaded[i]));
     }
-    copy_ = encode_ground(grounds_);
-    if (rows) {
-        *rows = n;
-    }
+    rows = n;
     return 1;
 }
 
-size_t ZoneGroundTable::diff(std::vector<Change> &out)
-{
-    std::vector<unsigned char> now = encode_ground(grounds_);
-
-    if (now == copy_) {
-        return 0;
-    }
-    copy_ = now;
-    out.push_back({this, 0, std::move(now)});
-    return 1;
-}
-
-bool ZoneGroundTable::write(Db &db, const Change *begin, const Change *end) const
-{
-    for (const Change *c = begin; c < end; c++) {
-        if (!write_ground(db, c->bytes)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-WeatherTable::WeatherTable(Weather &weather) : weather_(weather), copy_(encode_weather(weather))
-{}
-
-bool WeatherTable::save_all(Db &db)
-{
-    copy_ = encode_weather(weather_);
-    return write_weather(db, copy_);
-}
-
-int WeatherTable::load_all(Db &db, size_t *rows)
+int load_weather(Weather &weather, Db &db, size_t &rows)
 {
     Stmt st(db, "SELECT zone, kind, milli, target, remaining FROM zone_weather");
     std::map<int, Weather::State> loaded;
@@ -478,32 +355,33 @@ int WeatherTable::load_all(Db &db, size_t *rows)
     if (n == 0) {
         return 0;
     }
-    weather_.restore(std::move(loaded));
-    copy_ = encode_weather(weather_);
-    if (rows) {
-        *rows = n;
-    }
+    weather.restore(std::move(loaded));
+    rows = n;
     return 1;
 }
 
-size_t WeatherTable::diff(std::vector<Change> &out)
-{
-    std::vector<unsigned char> now = encode_weather(weather_);
+} // namespace
 
-    if (now == copy_) {
-        return 0;
-    }
-    copy_ = now;
-    out.push_back({this, 0, std::move(now)});
-    return 1;
+EncodedTable zones_table(Zones &zones)
+{
+    return EncodedTable({.name = "zones",
+                         .encode = [&zones](ByteWriter &out) { encode(zones, out); },
+                         .write = write_zones,
+                         .load = [&zones](Db &db, size_t &rows) { return load(zones, db, rows); }});
 }
 
-bool WeatherTable::write(Db &db, const Change *begin, const Change *end) const
+EncodedTable zone_ground_table(const std::vector<ZoneGround *> &grounds)
 {
-    for (const Change *c = begin; c < end; c++) {
-        if (!write_weather(db, c->bytes)) {
-            return false;
-        }
-    }
-    return true;
+    return EncodedTable({.name = "zone_ground",
+                         .encode = [grounds](ByteWriter &out) { encode_ground(grounds, out); },
+                         .write = write_ground,
+                         .load = [grounds](Db &db, size_t &rows) { return load_ground(grounds, db, rows); }});
+}
+
+EncodedTable weather_table(Weather &weather)
+{
+    return EncodedTable({.name = "zone_weather",
+                         .encode = [&weather](ByteWriter &out) { encode_weather(weather, out); },
+                         .write = write_weather,
+                         .load = [&weather](Db &db, size_t &rows) { return load_weather(weather, db, rows); }});
 }

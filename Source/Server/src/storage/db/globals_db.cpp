@@ -65,38 +65,53 @@ const Field global_fields[] = {
 
 const size_t NG = count(global_fields);
 
-bool write_globals(Db &db, const unsigned char *g)
+bool write_globals(Db &db, ByteReader in)
 {
+    struct global g;
+
+    in.raw(&g, sizeof(g));
     Stmt st(db, ("INSERT INTO globals (id, " + column_list(global_fields, NG) + ") VALUES (1, " +
                  placeholders(global_fields, NG) + ") ON CONFLICT(id) DO UPDATE SET " + update_list(global_fields, NG))
                         .c_str());
 
-    bind_fields(st, 1, g, global_fields, NG);
+    bind_fields(st, 1, (const unsigned char *)&g, global_fields, NG);
     return st.run();
 }
 
-bool write_bans(Db &db, const unsigned char *bytes)
+/* every ban with its position; a deleted entry's place stays free */
+void encode_bans(const BanList &list, ByteWriter &out)
 {
-    int max;
-    const struct ban *list = (const struct ban *)(bytes + sizeof(int));
+    int64_t bans = 0;
 
-    memcpy(&max, bytes, sizeof(int));
+    for (int n = 0; n < list.size(); n++) {
+        bans += list.at(n).addr != 0;
+    }
+    out.integer(bans);
+    for (int n = 0; n < list.size(); n++) {
+        const struct ban &b = list.at(n);
+
+        if (b.addr) {
+            out.integer(n);
+            out.text(std::string(b.creator, strnlen(b.creator, sizeof(b.creator))));
+            out.text(std::string(b.victim, strnlen(b.victim, sizeof(b.victim))));
+            out.integer(b.addr);
+        }
+    }
+}
+
+bool write_bans(Db &db, ByteReader in)
+{
     if (!db.exec("DELETE FROM bans")) {
         return false;
     }
     Stmt st(db, "INSERT INTO bans (pos, creator, victim, addr) VALUES (?, ?, ?, ?)");
-    for (int n = 0; n < max && n < MAXBAN; n++) {
-        struct ban b;
 
-        memcpy(&b, &list[n], sizeof(b));
-        if (!b.addr) {
-            continue; /* a deleted entry: its place stays free */
-        }
+    for (int64_t n = in.integer(); n > 0; n--) {
+        const int64_t pos = in.integer();
+        const std::string creator = in.text(), victim = in.text();
+
         st.reset();
-        st.bind(1, (int64_t)n)
-                .bind(2, std::string(b.creator, strnlen(b.creator, sizeof(b.creator))))
-                .bind(3, std::string(b.victim, strnlen(b.victim, sizeof(b.victim))))
-                .bind(4, (int64_t)b.addr);
+        st.bind(1, pos).bind(2, creator).bind(3, victim).bind(4, in.integer());
         if (!st.run()) {
             return false;
         }
@@ -104,23 +119,7 @@ bool write_bans(Db &db, const unsigned char *bytes)
     return true;
 }
 
-} // namespace
-
-void global_stored_bytes(const struct global &g, std::string &out)
-{
-    stored_bytes((const unsigned char *)&g, global_fields, NG, out);
-}
-
-GlobalsTable::GlobalsTable() : copy_(sizeof(struct global))
-{}
-
-bool GlobalsTable::save_all(Db &db)
-{
-    memcpy(copy_.data(), game().world.globals.data(), sizeof(struct global));
-    return write_globals(db, copy_.data());
-}
-
-int GlobalsTable::load_all(Db &db, size_t *rows)
+int load_globals(Db &db, size_t &rows)
 {
     struct global g = *game().world.globals.data(); /* the padding stays as it is */
 
@@ -132,50 +131,16 @@ int GlobalsTable::load_all(Db &db, size_t *rows)
         return -1;
     }
     *game().world.globals.data() = g;
-    memcpy(copy_.data(), &g, sizeof(g));
-    if (rows) {
-        *rows = 1;
-    }
+    rows = 1;
     return 1;
 }
 
-size_t GlobalsTable::diff(std::vector<Change> &out)
-{
-    const unsigned char *g = (const unsigned char *)game().world.globals.data();
-
-    if (memcmp(g, copy_.data(), sizeof(struct global)) == 0) {
-        return 0;
-    }
-    memcpy(copy_.data(), g, sizeof(struct global));
-    out.push_back({this, 1, copy_});
-    return 1;
-}
-
-bool GlobalsTable::write(Db &db, const Change *begin, const Change *end) const
-{
-    for (const Change *c = begin; c < end; c++) {
-        if (!write_globals(db, c->bytes.data())) {
-            return false;
-        }
-    }
-    return true;
-}
-
-BansTable::BansTable(BanList &list) : list_(list), copy_(list.bytes())
-{}
-
-bool BansTable::save_all(Db &db)
-{
-    copy_ = list_.bytes();
-    return write_bans(db, copy_.data());
-}
-
-int BansTable::load_all(Db &db, size_t *rows)
+int load_bans(BanList &list, Db &db, size_t &rows)
 {
     Stmt st(db, "SELECT pos, creator, victim, addr FROM bans ORDER BY pos");
     size_t n = 0;
 
-    list_.clear();
+    list.clear();
     while (st.step()) {
         int p = st.integer(0);
         std::string creator = st.text(1), victim = st.text(2);
@@ -184,37 +149,35 @@ int BansTable::load_all(Db &db, size_t *rows)
             xlog("bans: ban at position %d skipped (max %d)", p, MAXBAN);
             continue;
         }
-        list_.set(p, creator.c_str(), victim.c_str(), (unsigned int)st.int64(3));
+        list.set(p, creator.c_str(), victim.c_str(), (unsigned int)st.int64(3));
         n++;
     }
     if (st.failed()) {
         return -1;
     }
-    copy_ = list_.bytes();
-    if (rows) {
-        *rows = n;
-    }
+    rows = n;
     return n ? 1 : 0;
 }
 
-size_t BansTable::diff(std::vector<Change> &out)
-{
-    std::vector<unsigned char> now = list_.bytes();
+} // namespace
 
-    if (now == copy_) {
-        return 0;
-    }
-    copy_ = now;
-    out.push_back({this, 0, std::move(now)});
-    return 1;
+void global_stored_bytes(const struct global &g, std::string &out)
+{
+    stored_bytes((const unsigned char *)&g, global_fields, NG, out);
 }
 
-bool BansTable::write(Db &db, const Change *begin, const Change *end) const
+EncodedTable globals_table()
 {
-    for (const Change *c = begin; c < end; c++) {
-        if (!write_bans(db, c->bytes.data())) {
-            return false;
-        }
-    }
-    return true;
+    return EncodedTable({.name = "globals",
+                         .encode = [](ByteWriter &out) { out.raw(game().world.globals.data(), sizeof(struct global)); },
+                         .write = write_globals,
+                         .load = load_globals});
+}
+
+EncodedTable bans_table(BanList &list)
+{
+    return EncodedTable({.name = "bans",
+                         .encode = [&list](ByteWriter &out) { encode_bans(list, out); },
+                         .write = write_bans,
+                         .load = [&list](Db &db, size_t &rows) { return load_bans(list, db, rows); }});
 }

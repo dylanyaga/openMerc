@@ -92,7 +92,7 @@ TEST_CASE("zones: a database with no zone rows leaves the zones as they are")
     Zones zones;
 
     zones.list.push_back({5, "Kept", {{ZE_FOG, 10}}});
-    CHECK(ZonesTable(zones).load_all(t.db, nullptr) == 0);
+    CHECK(zones_table(zones).load_all(t.db, nullptr) == 0);
     CHECK(zones.list.size() == 1);
     CHECK(zones.find(5)->name == "Kept");
 }
@@ -103,7 +103,7 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     Cwd cwd(d.path);
     TestDb t;
     Zones zones;
-    ZonesTable table(zones);
+    EncodedTable table = zones_table(zones);
     std::vector<Change> changes;
 
     zones.list.push_back({1, "Forest", {{ZE_FOG, 40}}});
@@ -128,7 +128,7 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     }
     Zones back;
 
-    REQUIRE(ZonesTable(back).load_all(t.db, nullptr) == 1);
+    REQUIRE(zones_table(back).load_all(t.db, nullptr) == 1);
     CHECK(back == zones);
     CHECK(back.find(40)->name == "Quote \" and,\nnewline");
     CHECK(back.find(40)->effect(ZE_FOG)->strength == 100);
@@ -149,7 +149,7 @@ TEST_CASE("zones: what changes is seen once and survives world.db byte for byte"
     }
     Zones after;
 
-    REQUIRE(ZonesTable(after).load_all(t.db, nullptr) == 1);
+    REQUIRE(zones_table(after).load_all(t.db, nullptr) == 1);
     CHECK(after == zones);
     CHECK(after.find(1) == nullptr);
 }
@@ -196,7 +196,7 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
     REQUIRE(db_migrate(t.db, msg));
 
     Zones zones;
-    REQUIRE(ZonesTable(zones).load_all(t.db, nullptr) == 1);
+    REQUIRE(zones_table(zones).load_all(t.db, nullptr) == 1);
     REQUIRE(zones.list.size() == 2);
     REQUIRE(zones.find(1)->effects.size() == 1);
     CHECK(zones.find(1)->effect(ZE_FOG)->strength == 60);
@@ -204,7 +204,7 @@ TEST_CASE("zones: a world from before the effect list keeps its fog as the fog e
 
     /* and the migration made the ground's table */
     ZoneGround wet{ZE_RAIN, ZE_WET, 10, 150};
-    CHECK(ZoneGroundTable({&wet}).load_all(t.db, nullptr) == 0);
+    CHECK(zone_ground_table({&wet}).load_all(t.db, nullptr) == 0);
 }
 
 TEST_CASE("zones: an effect kind the code does not know is refused when loading")
@@ -216,7 +216,7 @@ TEST_CASE("zones: an effect kind the code does not know is refused when loading"
 
     REQUIRE(t.db.exec("INSERT INTO zones (id, name) VALUES (1, 'x')"));
     REQUIRE(t.db.exec("INSERT INTO zone_effects (zone, kind, strength) VALUES (1, 'lava', 5)"));
-    CHECK(ZonesTable(zones).load_all(t.db, nullptr) == -1);
+    CHECK(zones_table(zones).load_all(t.db, nullptr) == -1);
     CHECK(zones.list.empty());
 }
 
@@ -287,7 +287,7 @@ TEST_CASE("zones: the wet and snowy ground is saved with the world and comes bac
     std::vector<Zone> zones;
     zones.push_back({2, "Stormy", {{ZE_RAIN, 80}, {ZE_SNOW, 40}}});
     ZoneGround wet{ZE_RAIN, ZE_WET, 10, 150}, snow{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
-    ZoneGroundTable table({&wet, &snow});
+    EncodedTable table = zone_ground_table({&wet, &snow});
     std::vector<Change> changes;
 
     CHECK(table.diff(changes) == 0); /* bare: nothing to save */
@@ -304,7 +304,7 @@ TEST_CASE("zones: the wet and snowy ground is saved with the world and comes bac
         REQUIRE(tx.commit());
     }
     ZoneGround wet2{ZE_RAIN, ZE_WET, 10, 150}, snow2{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
-    ZoneGroundTable back({&wet2, &snow2});
+    EncodedTable back = zone_ground_table({&wet2, &snow2});
     const unsigned before = wet2.version();
     size_t rows = 0;
 
@@ -328,7 +328,7 @@ TEST_CASE("zones: the wet and snowy ground is saved with the world and comes bac
     }
     ZoneGround wet3{ZE_RAIN, ZE_WET, 10, 150}, snow3{ZE_SNOW, ZE_SNOWCOVER, 1, 40};
 
-    CHECK(ZoneGroundTable({&wet3, &snow3}).load_all(t.db, nullptr) == 0);
+    CHECK(zone_ground_table({&wet3, &snow3}).load_all(t.db, nullptr) == 0);
 }
 
 TEST_CASE("calendar: a game year of 300 days is four seasons of 75, the edges count as their ends")

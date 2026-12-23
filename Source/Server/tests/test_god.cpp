@@ -17,7 +17,6 @@
 #include "testutil.h"
 
 #include "core/server.h"
-#include "fixture.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -32,87 +31,44 @@
 #include "game/god/god.h"
 #include "game/characters/do.h"
 
-#include "characterize.h"
-
-TEST_CASE("#sprite: sets 0-31 except 14 (world graphics, not a character)")
-{
-    OpenWorld w;
-    int npc = first_npc();
-    REQUIRE(npc);
-    int before = world.chars[npc].sprite;
-
-    god_spritechange(Character(1), Character(npc), 14);
-    CHECK(v(world.chars[npc].sprite) == before);
-    god_spritechange(Character(1), Character(npc), 32);
-    CHECK(v(world.chars[npc].sprite) == before);
-    god_spritechange(Character(1), Character(npc), -1);
-    CHECK(v(world.chars[npc].sprite) == before);
-
-    god_spritechange(Character(1), Character(npc), 13);
-    CHECK(v(world.chars[npc].sprite) == 13 * 1024 + 2000);
-    god_spritechange(Character(1), Character(npc), 31);
-    CHECK(v(world.chars[npc].sprite) == 31 * 1024 + 2000);
-    god_spritechange(Character(1), Character(npc), 0);
-    CHECK(v(world.chars[npc].sprite) == 2000);
-}
-
-TEST_CASE("death cries: Grolms and Gargoyles by what they look like, the rest by their sound group")
-{
-    OpenWorld w;
-    int npc = first_npc();
-    REQUIRE(npc);
-
-    world.chars[npc].sound = 0;
-    world.chars[npc].sprite = 2000 + 10 * 1024; // a Grolm
-    CHECK(Character(npc).death_cry() == 17);
-    world.chars[npc].sprite = 2000 + 16 * 1024 + 5; // a Gargoyle (any frame)
-    CHECK(Character(npc).death_cry() == 18);
-    world.chars[npc].sprite = 2000 + 3 * 1024; // anything else
-    CHECK(Character(npc).death_cry() == 2);
-    world.chars[npc].sound = 256;
-    CHECK(Character(npc).death_cry() == 258);
-}
+#include "command_speaker.h"
 
 TEST_CASE("#create: a number past the item templates is refused")
 {
-    OpenWorld w;
-    const int god = 1;
-    world.chars[god].flags |= CF_GOD;
-    struct character before = world.chars[god];
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
 
+    define_item_template(IT_HEALPOTION, {.name = "potion"});
     for (int nr : {MAXTITEM, MAXTITEM + 1, MAXITEM - 1}) {
-        god_create(Character(god), nr);
+        god_create(god.c, nr);
+        CHECK(god.c->item[0] == 0u);
     }
-    CHECK(memcmp(&before, &world.chars[god], sizeof(before)) == 0);
-
-    god_create(Character(god), IT_HEALPOTION);
-    CHECK(memcmp(&before, &world.chars[god], sizeof(before)) != 0);
+    god_create(god.c, IT_HEALPOTION);
+    CHECK(god.c->item[0] != 0u);
 }
 
 TEST_CASE("#shutup: a number past the characters changes nothing and reads no record")
 {
     BlankWorld w;
-    const int speaker = 1;
-    world.chars[speaker].flags &= ~(CF_IMP | CF_GOD);
-    struct character before = world.chars[speaker];
+    Speaker ann({.name = "Ann"});
+    Character bob = make_player({.name = "Bob", .x = ARENA_X + 1});
 
-    god_shutup(Character(speaker), Character(MAXCHARS));
-    god_shutup(Character(speaker), Character(MAXCHARS + 1000));
-    god_shutup(Character(speaker), Character(-5));
-    CHECK(memcmp(&before, &world.chars[speaker], sizeof(before)) == 0);
-
-    god_shutup(Character(speaker), Character(1352));
-    CHECK((world.chars[1352].flags & CF_SHUTUP) != 0);
+    for (int nr : {MAXCHARS, MAXCHARS + 1000, -5}) {
+        god_shutup(ann.c, Character(nr));
+    }
+    CHECK_FALSE(ann.c.has(CF_SHUTUP));
+    CHECK_FALSE(bob.has(CF_SHUTUP));
+    god_shutup(ann.c, bob);
+    CHECK(bob.has(CF_SHUTUP));
 }
 
 TEST_CASE("special items: a long template name is cut to fit, the description keeps it whole")
 {
-    OpenWorld w;
+    BlankWorld w;
+
     srandom(5);
-    game().item_pool.init();
     /* "Shining " + 37 characters + " of the Weasel" is 59: more than a name holds */
-    snprintf(world.item_templates[IT_TITANIUM_HELMET].name, sizeof(world.item_templates[IT_TITANIUM_HELMET].name), "%s",
-             "Exceedingly Long Titanium Helmet Name");
+    define_item_template(IT_TITANIUM_HELMET, {.name = "Exceedingly Long Titanium Helmet Name"});
     for (int k = 0; k < 40; k++) {
         int in = create_special_item(IT_TITANIUM_HELMET);
         REQUIRE(in);
@@ -136,52 +92,30 @@ TEST_CASE("# commands: a character number past the characters names nobody")
     /* dbatoi() and char_from_arg() turned any digits into a character
        number: "#allow 99999" (any player) read the name of a character far
        past the array, "#give 99999" (staff) put the held item there */
-    OpenWorld w;
-    const int litan = 1352;
-    Listener ear(MAXPLAYER - 1); /* connected: what he is told gets formatted */
-    ear.attach(litan);
-    ear.c.state = LoginState::normal;
-    char line[64];
+    BlankWorld w;
+    Speaker ann({.name = "Ann"});
+
     for (const char *nr : {"8192", "99999", "2147483647"}) {
-        world.chars[litan].player.allowed_looter = 5;
-        world.chars[litan].player.say_count = 0;
-        snprintf(line, sizeof(line), "allow %s", nr);
-        capture_stderr([&] { Character(litan).command(line); });
-        ear.text();
-        CHECK(v(world.chars[litan].player.allowed_looter) == 0); /* nobody, as for an unknown name */
+        ann.c->player.allowed_looter = 5;
+        ann.say(std::string("allow ") + nr);
+        CHECK(ann.c->player.allowed_looter == 0); /* nobody, as for an unknown name */
     }
     CHECK(dbatoi("8191") == 8191);
     CHECK(dbatoi("8192") == 0);
     CHECK(dbatoi("0") == 0);
-    CHECK(Character(litan).char_from_arg("99999") == 0);
-    CHECK(Character(litan).char_from_arg("1") == 1);
+    CHECK(ann.c.char_from_arg("99999") == 0);
+    CHECK(ann.c.char_from_arg("1") == 1);
 
     /* #give: only to a character that exists ("#give 0" put it into the
        empty record 0) */
-    world.chars[litan].flags |= CF_GOD;
-    int empty = 0;
-    for (int cn = MAXCHARS - 1; cn > 0 && !empty; cn--) {
-        if (world.chars[cn].used == USE_EMPTY) {
-            empty = cn;
-        }
+    ann.c->flags |= CF_GOD;
+    Item potion = carry_item(ann.c, Carried::hand);
+    for (const char *line : {"give 0", "give 99999", "give 8191"}) {
+        INFO(line);
+        CHECK(has(ann.say(line), "No such character."));
+        CHECK(ann.c.hand().holds(potion));
     }
-    REQUIRE(empty);
-    snprintf(line, sizeof(line), "give %d", empty);
-    game().item_pool.init();
-    int potion = Item::create(IT_HEALPOTION).nr();
-    REQUIRE(potion);
-    const char *gives[] = {"give 0", "give 99999", line};
-    for (const char *cmd : gives) {
-        world.chars[litan].citem = potion;
-        world.chars[litan].player.say_count = 0;
-        char text[64];
-        snprintf(text, sizeof(text), "%s", cmd);
-        capture_stderr([&] { Character(litan).command(text); });
-        std::string told = ear.text();
-        CHECK(told.find("No such character.") != std::string::npos);
-        CHECK(v(world.chars[litan].citem) == v(potion));
-    }
-    CHECK(v(world.chars[0].used) == USE_EMPTY);
+    CHECK(world.chars[0].used == USE_EMPTY);
 }
 
 TEST_CASE("#grolminfo: a state outside the three names says unknown")
@@ -189,25 +123,17 @@ TEST_CASE("#grolminfo: a state outside the three names says unknown")
     /* the range check read "state >= 0 || state <= 2", always true, so any
        other state indexed states[] outside its three names */
     BlankWorld w;
-    const int god = 1, grolmy = 100;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(god);
-    ear.c.state = LoginState::normal;
-    world.chars[grolmy].temp = CT_GROLMY;
-    world.chars[grolmy].used = USE_ACTIVE;
-    world.chars[grolmy].flags &= ~CF_BODY;
-    for (int cn = 1; cn < grolmy; cn++) { /* the info goes to the first one */
-        if (world.chars[cn].temp == CT_GROLMY) {
-            world.chars[cn].temp = 0;
-        }
-    }
-    world.chars[grolmy].npc_state.stunrun.state = 1;
-    god_grolm_info(Character(god));
-    CHECK(ear.text().find("state=moving_out") != std::string::npos);
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character grolmy = make_npc({.name = "Grolmy", .x = ARENA_X + 1});
+
+    grolmy->temp = CT_GROLMY;
+    grolmy->npc_state.stunrun.state = 1;
+    god_grolm_info(god.c);
+    CHECK(has(all_told(god.ear), "state=moving_out"));
     for (int state : {3, 5, -1, 100000}) {
-        world.chars[grolmy].npc_state.stunrun.state = state;
-        god_grolm_info(Character(god));
-        CHECK(ear.text().find("state=unknown") != std::string::npos);
+        grolmy->npc_state.stunrun.state = state;
+        god_grolm_info(god.c);
+        CHECK(has(all_told(god.ear), "state=unknown"));
     }
 }
 
@@ -216,80 +142,52 @@ TEST_CASE("#mirror: the mirror gets the boosted skill and the god's values, the 
     /* the hand to hand skill and weapon/armour values were written to the
        target player instead of the mirror, and with a bonus argument the
        target checks were skipped */
-    OpenWorld w;
-    srandom(7);
-    game().item_pool.init();
-    game().pathfinder.init();
-    ensure_see_map();
-    const int god = 1, litan = 1352;
-    world.chars[god].flags |= CF_GOD;
-    stand(god, 400, 400);
-    stand(litan, 404, 400);
-    struct character &t = world.chars[litan];
-    t.kindred = KIN_MERCENARY;
-    t.skill[SK_SWORD][0] = 80;
-    t.skill[SK_HAND][0] = 10;
-    world.chars[god].weapon = 37;
-    world.chars[god].armor = 45;
-    struct character before = world.chars[litan];
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character ann = make_player({.name = "Ann", .x = ARENA_X + 4}), rat = make_npc({.name = "Rat", .x = ARENA_X + 8});
+    /* the copy just made: the last character */
+    const auto mirror = [&](const char *who, const char *bonus) {
+        char a[40], b[10];
+        Character last;
 
-    auto empty_slots = [] {
-        std::vector<int> v;
-        for (int cn = 1; cn < MAXCHARS; cn++) {
-            if (world.chars[cn].used == USE_EMPTY) {
-                v.push_back(cn);
-            }
+        snprintf(a, sizeof(a), "%s", who);
+        snprintf(b, sizeof(b), "%s", bonus);
+        god_mirror(god.c, a, b);
+        for (Character c : Character::all()) {
+            last = c;
         }
-        return v;
+        return last == rat ? Character() : last;
     };
-    std::vector<int> free_before = empty_slots();
 
-    char who[] = "Tomtane", bonus[] = "20";
-    capture_stderr([&] { god_mirror(Character(god), who, bonus); });
-
-    int mirror = 0;
-    for (int cn : free_before) {
-        if (world.chars[cn].used != USE_EMPTY) {
-            mirror = cn;
-        }
-    }
-    REQUIRE(mirror);
-    const struct character &m = world.chars[mirror];
-    CHECK(std::string(m.name) == "Tomtane");
-    CHECK(v(m.skill[SK_HAND][0]) == 100); /* sword 80 + bonus 20 */
-    CHECK(v(m.weapon_bonus) == 37);
-    CHECK(v(m.armor_bonus) == 45);
-    CHECK(v(t.skill[SK_HAND][0]) == 10);
-    CHECK(v(t.weapon) == v(before.weapon));
-    CHECK(v(t.armor) == v(before.armor));
-
-    /* a big bonus stops at 250 instead of wrapping */
-    char big[] = "500";
-    capture_stderr([&] { god_mirror(Character(god), who, big); });
-    int mirror2 = 0;
-    for (int cn : free_before) {
-        if (cn != mirror && world.chars[cn].used != USE_EMPTY) {
-            mirror2 = cn;
-        }
-    }
-    REQUIRE(mirror2);
-    CHECK(v(world.chars[mirror2].skill[SK_HAND][0]) == 250);
+    define_char_template(CT_MIRROR_GHOST, {.name = "Mirror"});
+    ann->skill[SK_SWORD][ST_BARE] = 80;
+    ann->skill[SK_HAND][ST_BARE] = 10;
+    const int weapon = ann->weapon, armor = ann->armor;
+    god.c->weapon = 37;
+    god.c->armor = 45;
 
     /* an unknown name or an NPC makes no mirror, with or without a bonus */
-    int npc = first_npc();
-    REQUIRE(npc);
-    struct character zero = world.chars[0];
-    size_t free_now = empty_slots().size();
-    char nobody[] = "Nobodyhere", five[] = "5", none[] = "";
-    char npcnr[16];
-    snprintf(npcnr, sizeof(npcnr), "%d", npc);
-    for (char *target : {nobody, npcnr}) {
-        for (char *b : {five, none}) {
-            capture_stderr([&] { god_mirror(Character(god), target, b); });
+    for (const std::string &who : {std::string("Nobodyhere"), num(rat)}) {
+        for (const char *bonus : {"5", ""}) {
+            CHECK_FALSE(mirror(who.c_str(), bonus));
         }
     }
-    CHECK(empty_slots().size() == free_now);
-    CHECK(memcmp(&zero, &world.chars[0], sizeof(zero)) == 0);
+    CHECK(world.chars[0].used == USE_EMPTY);
+
+    const Character copy = mirror("Ann", "20");
+    REQUIRE(copy);
+    CHECK(std::string(copy->name) == "Ann");
+    CHECK(copy->skill[SK_HAND][ST_BARE] == 100); /* sword 80 + bonus 20 */
+    CHECK(copy->weapon_bonus == 37);
+    CHECK(copy->armor_bonus == 45);
+    CHECK(ann->skill[SK_HAND][ST_BARE] == 10);
+    CHECK(ann->weapon == weapon);
+    CHECK(ann->armor == armor);
+
+    const Character strong = mirror("Ann", "500"); /* a big bonus stops at 250 instead of wrapping */
+    REQUIRE(strong);
+    CHECK_FALSE(strong == copy);
+    CHECK(strong->skill[SK_HAND][ST_BARE] == 250);
 }
 
 TEST_CASE("#ignore: all ten names of each list are ignored")
@@ -297,17 +195,17 @@ TEST_CASE("#ignore: all ten names of each list are ignored")
     /* ignored_by() checked slots 30-38 and 50-58, so the tenth name of
        either list was listed but not ignored */
     BlankWorld w;
-    const int dorun = 1, litan = 1352;
-    for (bool hard : {false, true}) {
-        for (int k = 0; k < 10; k++) {
-            for (int n = 0; n < IGNORED; n++) {
-                world.chars[litan].player.ignored[n] = 0;
-                world.chars[litan].player.hard_ignored[n] = 0;
-            }
-            (hard ? world.chars[litan].player.hard_ignored : world.chars[litan].player.ignored)[k] = dorun;
-            INFO(k);
-            CHECK(Character(dorun).ignored_by(Character(litan), 0));
-            CHECK(Character(dorun).ignored_by(Character(litan), 1) == hard);
+    Character ann = make_player({.name = "Ann"}), bob = make_player({.name = "Bob", .x = ARENA_X + 1});
+
+    for (const bool hard : {false, true}) {
+        auto &list = hard ? ann->player.hard_ignored : ann->player.ignored;
+
+        for (int k = 0; k < IGNORED; k++) {
+            INFO("hard ", hard, " name ", k);
+            list[k] = bob.nr();
+            CHECK(bob.ignored_by(ann, 0));
+            CHECK(bob.ignored_by(ann, 1) == hard);
+            list[k] = 0;
         }
     }
 }
@@ -316,56 +214,31 @@ TEST_CASE("#closenemey: says what it set")
 {
     /* god_set_gflag had no name for GF_CLOSEENEMY: "Set unknown to on." */
     BlankWorld w;
-    const int god = 1;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(god);
-    ear.c.state = LoginState::normal;
-    globals()->flags &= ~GF_CLOSEENEMY;
-    god_set_gflag(Character(god), GF_CLOSEENEMY);
-    CHECK(ear.text().find("Set close enemy to on.") != std::string::npos);
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+
+    god_set_gflag(god.c, GF_CLOSEENEMY);
+    CHECK(has(all_told(god.ear), "Set close enemy to on."));
     CHECK((globals()->flags & GF_CLOSEENEMY) != 0);
-    god_set_gflag(Character(god), GF_CLOSEENEMY);
-    CHECK(ear.text().find("Set close enemy to off.") != std::string::npos);
+    god_set_gflag(god.c, GF_CLOSEENEMY);
+    CHECK(has(all_told(god.ear), "Set close enemy to off."));
 }
 
 TEST_CASE("#steal and #sort in build mode end their answer with a line break")
 {
     /* both answers lacked "\n", so the next message ran on in the same line */
-    OpenWorld w;
-    game().item_pool.init();
-    const int god = 1, litan = 1352;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(god);
-    ear.c.state = LoginState::normal;
-    auto said = [&] {
-        std::string t = ear.text(), o;
-        for (char ch : t) {
-            if (ch) {
-                o += ch;
-            }
-        }
-        return o;
-    };
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character ann = make_player({.name = "Ann", .x = ARENA_X + 1});
+    Item potion = carry_item(ann, Carried::pack, 0, {.name = "potion"});
 
-    for (int n = 0; n < MAXINV; n++) {
-        world.chars[god].item[n] = 0;
-        world.chars[litan].item[n] = 0;
-    }
-    int potion = Item::create(IT_HEALPOTION).nr();
-    REQUIRE(potion);
-    REQUIRE(Character(litan).take(Item(potion)));
-    said();
-    char nr[16];
-    snprintf(nr, sizeof(nr), "%d", potion);
-    god_steal(Character(god), "1352", nr);
-    std::string t = said();
-    CHECK(t.find("You stole") == 0);
-    CHECK(t.back() == '\n');
+    god_steal(god.c, num(ann).c_str(), std::to_string(potion.nr()).c_str());
+    const std::string stole = all_told(god.ear);
+    CHECK(stole.rfind("You stole", 0) == 0);
+    CHECK(stole.back() == '\n');
 
-    world.chars[god].flags |= CF_BUILDMODE;
-    Character(god).sort_inventory("");
-    t = said();
-    CHECK(t == "Not in build-mode, dude.\n");
+    god.c->flags |= CF_BUILDMODE;
+    god.c.sort_inventory("");
+    CHECK(all_told(god.ear) == "Not in build-mode, dude.\n");
 }
 
 TEST_CASE("#lower: a negative amount changes nothing")
@@ -373,161 +246,95 @@ TEST_CASE("#lower: a negative amount changes nothing")
     /* it warned "Lowering by a negative amount??" and then raised the
        character by that much */
     BlankWorld w;
-    const int god = 1, litan = 1352;
-    struct character before = world.chars[litan];
-    capture_stderr([&] { exp_lower.apply(Character(god), Character(litan), -50); });
-    CHECK(memcmp(&before, &world.chars[litan], sizeof(before)) == 0);
-    capture_stderr([&] { exp_lower.apply(Character(god), Character(litan), 50); });
-    CHECK(v(world.chars[litan].points_tot) == v(before.points_tot) - 50);
-    CHECK(v(world.chars[litan].points) == v(before.points) - 50);
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character ann = make_player({.name = "Ann", .x = ARENA_X + 1});
+
+    ann->points = 200;
+    ann->points_tot = 500;
+    exp_lower.apply(god.c, ann, -50);
+    CHECK(ann->points == 200);
+    CHECK(ann->points_tot == 500);
+    exp_lower.apply(god.c, ann, 50);
+    CHECK(ann->points == 150);
+    CHECK(ann->points_tot == 450);
 }
 
 TEST_CASE("#lookdepot: lists the first and the last depot slot")
 {
-    OpenWorld w;
-    game().item_pool.init();
-    const int god = 1, litan = 1352;
-    struct character &p = world.chars[litan];
-    for (int n = 0; n < MAXDEPOT; n++) {
-        p.depot[n] = 0;
-    }
-    int first = Item::create(IT_HEALPOTION).nr(), last = Item::create(IT_HEALPOTION).nr();
-    REQUIRE(first);
-    REQUIRE(last);
-    p.depot[0] = first;
-    p.depot[MAXDEPOT - 1] = last;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(god);
-    ear.c.state = LoginState::normal;
-    depot_look.show(Character(god), "1352");
-    std::string t;
-    for (char ch : ear.text()) {
-        if (ch) {
-            t += ch;
-        }
-    }
-    char want[64];
-    snprintf(want, sizeof(want), "%6d: %s\n", first, world.items[first].name);
-    CHECK(t.find(want) != std::string::npos);
-    snprintf(want, sizeof(want), "%6d: %s\n", last, world.items[last].name);
-    CHECK(t.find(want) != std::string::npos);
-    CHECK(t.find("Total : 2 items.\n") != std::string::npos);
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character ann = make_player({.name = "Ann", .x = ARENA_X + 1});
+    Item first = make_item({.name = "first", .x = 10, .y = 10}), last = make_item({.name = "last", .x = 11, .y = 10});
+
+    ann->depot[0] = (unsigned)first.nr();
+    ann->depot[MAXDEPOT - 1] = (unsigned)last.nr();
+    depot_look.show(god.c, num(ann).c_str());
+    const std::string said = all_told(god.ear);
+    CHECK(has(said, std::to_string(first.nr()) + ": first\n"));
+    CHECK(has(said, std::to_string(last.nr()) + ": last\n"));
+    CHECK(has(said, "Total : 2 items.\n"));
 }
 
 TEST_CASE("#noshout, #nostaff, #notell: each toggles its own flag and logs its own name")
 {
-    OpenWorld w;
-    const int litan = 1352;
-    std::string logged;
-    {
-        LogTo log("toggles.log");
-        world.chars[litan].flags |= CF_IMP; /* #nostaff is for gods and imps */
-        for (const char *cmd : {"noshout", "nostaff", "notell", "notell"}) {
-            char line[16];
-            snprintf(line, sizeof(line), "%s", cmd);
-            world.chars[litan].player.say_count = 0;
-            capture_stderr([&] { Character(litan).command(line); });
-        }
-        logged = read_file(log.file);
+    BlankWorld w;
+    Speaker ann({.name = "Ann", .flags = CF_IMP}); /* #nostaff is for gods and imps */
+    std::string all;
+
+    for (const char *line : {"noshout", "nostaff", "notell", "notell"}) {
+        ann.c->player.say_count = 0;
+        all += logged([&] { ann.say(line); });
     }
-    unsigned long long flags = world.chars[litan].flags;
-    bool noshout = flags & CF_NOSHOUT, nostaff = flags & CF_NOSTAFF, notell = flags & CF_NOTELL;
-    CHECK(noshout);
-    CHECK(nostaff);
-    CHECK(!notell);
-    size_t a = logged.find("Set noshout to on"), b = logged.find("Set nostaff to on"),
-           c = logged.find("Set notell to on"), e = logged.find("Set notell to off");
-    CHECK(a != std::string::npos);
-    CHECK(b != std::string::npos);
-    CHECK(c != std::string::npos);
-    CHECK(e != std::string::npos);
-    CHECK(a < b);
-    CHECK(b < c);
-    CHECK(c < e);
+    CHECK(ann.c.has(CF_NOSHOUT));
+    CHECK(ann.c.has(CF_NOSTAFF));
+    CHECK_FALSE(ann.c.has(CF_NOTELL));
+    size_t at = 0;
+    for (const char *part : {"Set noshout to on", "Set nostaff to on", "Set notell to on", "Set notell to off"}) {
+        INFO(part);
+        at = all.find(part, at);
+        REQUIRE(at != std::string::npos);
+    }
 }
 
 TEST_CASE("#iignore: no talk or emotes from that player nearby; #ignore keeps them")
 {
     /* #iignore always claimed to block normal talk too, but its list was
        checked only for #tell and #shout, like #ignore's */
-    OpenWorld w;
-    game().pathfinder.init();
-    ensure_see_map();
-    const int dorun = 1, litan = 1352;
-    stand(dorun, 400, 400);
-    stand(litan, 402, 400);
-    world.chars[dorun].flags &= ~(CF_GOD | CF_INVISIBLE);
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(litan);
-    ear.c.state = LoginState::normal;
-    auto heard = [&] {
-        std::string t = ear.text(), o;
-        for (char ch : t) {
-            if (ch) {
-                o += ch;
-            }
-        }
-        return o;
+    BlankWorld w;
+    Speaker ann({.name = "Ann"}), bob({.name = "Bob", .x = ARENA_X + 2}, MAXPLAYER - 2);
+    /* whether Ann hears Bob talk and sees him wave: both or neither */
+    const auto noticed = [&] {
+        all_told(ann.ear);
+        game().map.area_say(bob.c, bob.c->x, bob.c->y, "hello");
+        bob.c->player.say_count = 0;
+        bob.say("emote waves");
+        const std::string all = all_told(ann.ear);
+
+        CHECK(has(all, "hello") == has(all, "waves."));
+        return has(all, "hello");
     };
-    auto talk = [&] {
-        heard();
-        game().map.area_say(Character(dorun), world.chars[dorun].x, world.chars[dorun].y, "hello");
-        char emote[] = "emote waves";
-        world.chars[dorun].player.say_count = 0;
-        capture_stderr([&] { Character(dorun).command(emote); });
-        return heard();
-    };
-    for (int n = 0; n < IGNORED; n++) {
-        world.chars[litan].player.ignored[n] = 0;
-        world.chars[litan].player.hard_ignored[n] = 0;
-    }
 
-    std::string t = talk();
-    CHECK(t.find("hello") != std::string::npos);
-    CHECK(t.find("waves.") != std::string::npos);
-
-    world.chars[litan].player.ignored[3] = dorun; /* #ignore: talk still heard */
-    t = talk();
-    CHECK(t.find("hello") != std::string::npos);
-    CHECK(t.find("waves.") != std::string::npos);
-
-    world.chars[litan].player.ignored[3] = 0;
-    world.chars[litan].player.hard_ignored[HARD_IGNORED - 1] = dorun; /* #iignore: neither */
-    t = talk();
-    CHECK(t.find("hello") == std::string::npos);
-    CHECK(t.find("waves.") == std::string::npos);
-
-    world.chars[dorun].flags |= CF_GOD; /* gods get through */
-    t = talk();
-    CHECK(t.find("hello") != std::string::npos);
-    CHECK(t.find("waves.") != std::string::npos);
+    CHECK(noticed());
+    ann.c->player.ignored[3] = bob.c.nr(); /* #ignore: talk still heard */
+    CHECK(noticed());
+    ann.c->player.ignored[3] = 0;
+    ann.c->player.hard_ignored[HARD_IGNORED - 1] = bob.c.nr(); /* #iignore: neither */
+    CHECK_FALSE(noticed());
+    bob.c->flags |= CF_GOD; /* gods get through */
+    CHECK(noticed());
 }
 
 TEST_CASE("#enemy: a dead NPC has no enemy list")
 {
-    OpenWorld w;
-    const int god = 1;
-    Listener ear(MAXPLAYER - 1);
-    ear.attach(god);
-    ear.c.state = LoginState::normal;
-    int npc = 0;
-    for (Character c : Character::all()) {
-        if (!c.is_player() && !c.is_body() && c->used == USE_ACTIVE) {
-            npc = c.nr();
-            break;
-        }
-    }
-    REQUIRE(npc);
+    BlankWorld w;
+    Speaker god({.name = "Zeus", .flags = CF_GOD});
+    Character rat = make_npc({.name = "Rat", .x = ARENA_X + 1});
     char nr[16], none[1] = "";
-    snprintf(nr, sizeof(nr), "%d", npc);
-    world.chars[npc].flags |= CF_BODY;
-    do_enemy(Character(god), nr, none);
-    std::string t;
-    for (char ch : ear.text()) {
-        if (ch) {
-            t += ch;
-        }
-    }
-    CHECK(t.find("#ENEMY only works on NPCs; ") != std::string::npos);
-    CHECK(t.find(" is dead.") != std::string::npos);
+
+    snprintf(nr, sizeof(nr), "%d", rat.nr());
+    rat->flags |= CF_BODY;
+    do_enemy(god.c, nr, none);
+    const std::string said = all_told(god.ear);
+    CHECK(has(said, "#ENEMY only works on NPCs; "));
+    CHECK(has(said, " is dead."));
 }

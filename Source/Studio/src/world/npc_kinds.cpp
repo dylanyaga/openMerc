@@ -61,8 +61,10 @@ std::vector<std::string> character_users(const MapData &map, int number)
             out.push_back(std::string("the game: without it, ") + k.without);
         }
     }
-    for (const Npc &n : map.npcs) {
-        if (!n.deleted && table_int(n.table, "npc_protect_template") == number) {
+    const std::map<int, int> placed = placed_counts(map);
+
+    for (const Npc &n : map.npcs) { /* a kind's NPCs speak for it */
+        if (!n.deleted && !placed.contains(n.number) && table_int(n.table, "npc_protect_template") == number) {
             out.push_back("NPC " + std::to_string(n.number) + " (" + n.name + "), who protects it");
         }
     }

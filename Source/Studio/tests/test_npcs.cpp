@@ -330,6 +330,7 @@ TEST_CASE("the list of kinds knows how many NPCs are placed of each, where, and 
     CHECK(character_users(g.map, 900).empty());
     CHECK(missed_note(g.map, {g.rich}).empty());
     table_set(g.map.npcs[(size_t)g.first].table, "npc_protect_template", int_value(900));
+    table_set(g.map.npcs[(size_t)g.kind].table, "npc_protect_template", int_value(900)); /* not told twice */
     REQUIRE(character_users(g.map, 900).size() == 1);
     CHECK(missed_note(g.map, {g.rich}).find("NPC 6 (Guard)") != std::string::npos);
     CHECK(missed_note(g.map, {g.kind}).empty());    /* a kind is not taken off */

@@ -385,6 +385,20 @@ void MapView::draw_ghosts(SDL_Renderer *r, SDL_FRect area)
     }
 }
 
+/* A table goes on over several tiles, and those in front are drawn later, their tops over what lies on this one. So a
+   table's things are drawn with the last table tile in front of its own, among those drawn (x <= x1, y >= y0). */
+static std::pair<int, int> table_holder(const MapData &map, int x, int y, int x1, int y0)
+{
+    for (const auto &[dx, dy] : {std::pair{1, -1}, {0, -1}, {1, 0}}) { /* the last drawn first */
+        const int fx = x + dx, fy = y + dy;
+
+        if (fx <= x1 && fy >= y0 && (map.at(fx, fy).flags & MF_SURFACE)) {
+            return {fx, fy};
+        }
+    }
+    return {x, y};
+}
+
 void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
 {
     const Vec mid = middle_of(area);
@@ -418,13 +432,13 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
             for (int x = x0; x <= x1; x++) {
                 const Tile &t = map.at(x, y);
                 unsigned look_tint = 0; /* the item's or NPC's own tint (0 = none) */
-                auto put = [&](int sprite, float a, int right = 0, int down = 0) {
+                auto put_at = [&](int tx, int ty, int sprite, float a, int right, int down) {
                     const Sprite *s = sprite ? store.get(sprite) : nullptr;
 
                     if (!s) {
                         return;
                     }
-                    const SDL_FRect box = sprite_box(*s, x, y, mid, right, down);
+                    const SDL_FRect box = sprite_box(*s, tx, ty, mid, right, down);
 
                     if (box.x > area.x + area.w || box.y > area.y + area.h || box.x + box.w < area.x ||
                         box.y + box.h < area.y) {
@@ -435,6 +449,27 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                     batch.quad(s->texture, box.x, box.y, box.w, box.h, a, look_tint);
                 };
 
+                auto put = [&](int sprite, float a) {
+                    put_at(x, y, sprite, a, 0, 0);
+                };
+                /* the decoration and the item of tile (tx, ty), which may be another: a table's things wait */
+                auto on_top = [&](int tx, int ty) {
+                    const Tile &u = map.at(tx, ty);
+
+                    if (decor_shown(u)) {
+                        put_at(tx, ty, u.decor, 1, u.decor_x, u.decor_y);
+                    }
+                    if (const int it = options.show_items ? map.item_at(tx, ty) : -1; it >= 0) {
+                        /* with its own alpha and tint, as the game would draw it */
+                        const TomlTable &tb = map.items[(size_t)it].table;
+                        const int64_t av = table_int(tb, "alpha");
+
+                        look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
+                        put_at(tx, ty, map.items[(size_t)it].sprite, av > 0 && av < 255 ? (float)av / 255.f : 1.f,
+                               u.item_x, u.item_y);
+                        look_tint = 0;
+                    }
+                };
                 if (pass == 0) {
                     put(options.show_floors ? t.sprite : 0, 1);
                     continue;
@@ -447,17 +482,8 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                     /* the game draws object + 1 when it hides walls */
                     put(low ? hidden_wall_sprite(t.fsprite) : t.fsprite, faint ? 0.3f : 1);
                 }
-                if (decor_shown(t)) {
-                    put(t.decor, 1, t.decor_x, t.decor_y);
-                }
-                if (const int it = options.show_items ? map.item_at(x, y) : -1; it >= 0) {
-                    /* with its own alpha and tint, as the game would draw it */
-                    const TomlTable &tb = map.items[(size_t)it].table;
-                    const int64_t av = table_int(tb, "alpha");
-
-                    look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
-                    put(map.items[(size_t)it].sprite, av > 0 && av < 255 ? (float)av / 255.f : 1.f, t.item_x, t.item_y);
-                    look_tint = 0;
+                if (!(t.flags & MF_SURFACE)) {
+                    on_top(x, y);
                 }
                 if (options.show_npcs && !map.npc_at.empty()) {
                     const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
@@ -468,6 +494,15 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
 
                         look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
                         put(npc_sprite(map.npcs[(size_t)n]), av > 0 && av < 255 ? (float)av / 255.f : 1.f);
+                    }
+                }
+                /* the things of the tables that are complete now, the farthest first */
+                for (const auto &[dx, dy] : {std::pair{-1, 1}, {0, 1}, {-1, 0}, {0, 0}}) {
+                    const int bx = x + dx, by = y + dy;
+
+                    if (pass == 1 && bx >= x0 && by <= y1 && (map.at(bx, by).flags & MF_SURFACE) &&
+                        table_holder(map, bx, by, x1, y0) == std::pair{x, y}) {
+                        on_top(bx, by);
                     }
                 }
             }

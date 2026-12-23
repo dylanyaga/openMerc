@@ -84,6 +84,15 @@ struct WeatherGrid {
     const unsigned char *amount;    /* 0..255 of it over the tile */
     const unsigned char *light;     /* the tile's light level, 0 bright .. 15 dark: it is as dark as what it lies on */
     const unsigned char *sheltered; /* 255 = it does not reach this tile (indoors, out of sight), else 0 */
+    unsigned int version = 0;       /* another one when a value has changed, 0 = not known */
+};
+
+/* the map seen so far, for the minimap */
+struct Minimap {
+    const color_t *colours; /* of the 1024 x 1024 tiles, indexed y + x * 1024 */
+    unsigned int version;   /* another one when a colour has changed (the picture is kept until then), 0 = not known */
+    int x, y;               /* the tile in the middle */
+    int zoom;               /* a tile is 2 * zoom pixels wide and zoom high */
 };
 
 class Renderer {
@@ -120,9 +129,8 @@ class Renderer {
     /* a sprite with its upper left corner there */
     virtual void copyspritex(int nr, int xpos, int ypos, int effect) = 0;
     virtual void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) = 0;
-    /* the minimap in the isometric view of the world: the w x h box at sx/sy shows the 1024x1024
-       map src (indexed y + x * 1024) around tile px/py, a tile 2 * zoom pixels wide and zoom high */
-    virtual void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) = 0;
+    /* the minimap as the world is seen, in the w x h box at x, y */
+    virtual void minimap(const Minimap &map, int x, int y, int w, int h) = 0;
     virtual color_t get_avgcol(int nr) = 0; /* the sprite's average colour, 0 = none */
 
     /* ---- text ---- */

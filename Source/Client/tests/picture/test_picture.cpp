@@ -741,13 +741,47 @@ TEST_CASE("minimap: the player's tile in the middle, the others as the world lie
     std::fill(std::begin(map), std::end(map), (color_t)0x404040);
     map[2 + 2 * 1024] = COL_RED;   /* x 2, y 2: the player */
     map[2 + 3 * 1024] = COL_GREEN; /* a tile further along x: right and down */
-    const Picture p = shot([&](Renderer &r) { r.show_iso_map(map, 2, 2, 100, 100, 128, 128, 8); });
+    auto drawn = [&](unsigned int version, int x, int y, int size = 128) {
+        return shot([&](Renderer &r) { r.minimap({map, version, x, y, 8}, 100, 100, size, size); });
+    };
+    const Picture p = drawn(1, 2, 2);
 
     CHECK(p.at(164, 164) == COL_RED);
     CHECK(p.at(172, 168) == COL_GREEN);
     CHECK(p.at(180, 160) == 0x404040);
     CHECK(p.at(101, 164) == 0); /* west of the map's edge */
     CHECK(p.at(99, 164) == 0);
+
+    /* the picture is kept, but never longer than it is right */
+    CHECK(difference(p, drawn(1, 2, 2)).count == 0);
+    map[2 + 2 * 1024] = COL_BLUE;
+    CHECK(drawn(2, 2, 2).at(164, 164) == COL_BLUE);
+    CHECK(drawn(2, 3, 2).at(164, 164) == COL_GREEN); /* the player has walked */
+    CHECK(drawn(2, 3, 2, 64).at(132, 132) == COL_GREEN);
+    CHECK(drawn(2, 3, 2, 64).at(170, 132) == 0);
+    map[2 + 3 * 1024] = COL_RED;
+    CHECK(drawn(0, 3, 2, 64).at(132, 132) == COL_RED); /* (0: nobody says whether it has changed) */
+}
+
+TEST_CASE("weather: its picture is kept until the layer has changed")
+{
+    World w;
+    static unsigned char none[TILEX * TILEY], much[TILEX * TILEY];
+    auto fog = [&](unsigned int version) {
+        platform->now = 1000;
+        return shot([&](Renderer &r) {
+            r.fillrect(0, 0, 1024, 768, 0x506070);
+            r.weather(Weather::Fog, {much, none, none, version}, w.xoff, w.yoff);
+        });
+    };
+
+    std::fill(std::begin(much), std::end(much), (unsigned char)0);
+    const Picture clear = fog(1);
+    CHECK(clear.at(w.mid.x, w.mid.y) == 0x506070);
+    std::fill(std::begin(much), std::end(much), (unsigned char)200);
+    const Picture thick = fog(2);
+    CHECK(thick.bright(w.mid.x, w.mid.y) > clear.bright(w.mid.x, w.mid.y) + 50);
+    CHECK(difference(thick, fog(2)).count == 0);
 }
 
 TEST_CASE("screen: the canvas takes a new size, F10 goes round the brightness, F9 writes the picture")

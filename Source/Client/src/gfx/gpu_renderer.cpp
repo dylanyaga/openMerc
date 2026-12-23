@@ -767,37 +767,41 @@ void GpuRenderer::shadow(int nr, int xpos, int ypos, int xoff, int yoff)
 }
 
 /* every pixel of the box asks which tile lies there (ui_iso_tile), off the map is black; one small texture, filled on
-   the CPU and put up as a quad */
-void GpuRenderer::show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom)
+   the CPU when something about it has changed, and put up as a quad */
+void GpuRenderer::minimap(const Minimap &map, int left, int top, int w, int h)
 {
     if (w < 1 || h < 1) {
         return;
     }
-    std::vector<unsigned char> pix((size_t)w * h * 4);
+    const Minimap &old = map_.of;
 
-    zoom = max(1, zoom);
-    for (int y = 0; y < h; y++) {
-        for (int x = 0; x < w; x++) {
-            unsigned char *o = &pix[((size_t)y * w + x) * 4];
-            int dx, dy;
-            color_t c = 0;
+    if (!map_.picture || !map.version || map.version != old.version || map.x != old.x || map.y != old.y ||
+        map.zoom != old.zoom || map_.picture->w != w || map_.picture->h != h) {
+        std::vector<unsigned char> pix((size_t)w * h * 4);
+        const int zoom = max(1, map.zoom);
 
-            ui_iso_tile(x - w / 2, y - h / 2, zoom, &dx, &dy);
-            dx += px;
-            dy += py;
-            if (dx >= 0 && dx < 1024 && dy >= 0 && dy < 1024) {
-                c = src[dy + dx * 1024];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                unsigned char *o = &pix[((size_t)y * w + x) * 4];
+                int dx, dy;
+                color_t c = 0;
+
+                ui_iso_tile(x - w / 2, y - h / 2, zoom, &dx, &dy);
+                dx += map.x;
+                dy += map.y;
+                if (dx >= 0 && dx < 1024 && dy >= 0 && dy < 1024) {
+                    c = map.colours[dy + dx * 1024];
+                }
+                o[0] = (unsigned char)(c >> 16);
+                o[1] = (unsigned char)(c >> 8);
+                o[2] = (unsigned char)c;
+                o[3] = 255;
             }
-            o[0] = (unsigned char)(c >> 16);
-            o[1] = (unsigned char)(c >> 8);
-            o[2] = (unsigned char)c;
-            o[3] = 255;
         }
+        map_ = {&textures.made("minimap", w, h, pix.data()), map};
     }
-    const Texture &t = textures.made("minimap", w, h, pix.data());
-
-    if (t.gpu) {
-        quads.quad(t.gpu, (float)sx, (float)sy, (float)w, (float)h, 0, 0, 1, 1, 0xFFFFFF, 255);
+    if (map_.picture->gpu) {
+        quads.quad(map_.picture->gpu, (float)left, (float)top, (float)w, (float)h, 0, 0, 1, 1, 0xFFFFFF, 255);
     }
 }
 
@@ -817,27 +821,37 @@ static QuadBatch::Vertex grid_corner(const QuadBatch &quads, float x, float y, i
     return v;
 }
 
+/* a weather's grid as a texture, a pixel per tile: made again only when the layer has changed, not for every frame */
+const Texture &GpuRenderer::grid_picture(int which, const WeatherGrid &grid)
+{
+    auto &kept = grids_[which];
+
+    if (!kept.picture || !grid.version || kept.version != grid.version || kept.amount != grid.amount) {
+        unsigned char pix[TILEX * TILEY * 4];
+
+        for (int n = 0; n < TILEX * TILEY; n++) {
+            pix[n * 4] = pix[n * 4 + 2] = grid.sheltered[n];
+            pix[n * 4 + 1] = grid.amount[n];
+            pix[n * 4 + 3] = (unsigned char)(grid.light[n] * 17); /* 0..15 to 0..255 */
+        }
+        kept = {&textures.made("weather " + std::to_string(which), TILEX, TILEY, pix), grid.amount, grid.version};
+    }
+    return *kept.picture;
+}
+
 /* one quad over the whole grid of tiles: the isometric map is a straight stretch of it, so the texture position is the
    position in tiles, and the shader reads the grid smoothly between the tiles' middles (sprite.frag) */
 void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int yoff)
 {
+    /* by kind; the drops and their rings are two pictures of one layer */
     static constexpr struct {
-        const char *name;
+        int grid;
         unsigned int fx;
     } kinds[] = {
-            {"fog", FX_FOG},         {"clouds", FX_CLOUDS}, {"puddles", FX_PUDDLES},         {"rain", FX_RAIN},
-            {"rain", FX_RAIN_RINGS}, {"snow", FX_SNOW},     {"snow ground", FX_SNOW_GROUND}, {"embers", FX_EMBERS},
-            {"glints", FX_GLINTS},
+            {0, FX_FOG},  {1, FX_CLOUDS},      {2, FX_PUDDLES}, {3, FX_RAIN},   {3, FX_RAIN_RINGS},
+            {4, FX_SNOW}, {5, FX_SNOW_GROUND}, {6, FX_EMBERS},  {7, FX_GLINTS},
     };
-    unsigned char pix[TILEX * TILEY * 4];
-
-    for (int n = 0; n < TILEX * TILEY;
-         n++) { /* shelter in red and blue (they may swap), amount in green, light in alpha */
-        pix[n * 4] = pix[n * 4 + 2] = grid.sheltered[n];
-        pix[n * 4 + 1] = grid.amount[n];
-        pix[n * 4 + 3] = (unsigned char)(grid.light[n] * 17); /* 0..15 to 0..255 */
-    }
-    const Texture &t = textures.made(kinds[(int)what].name, TILEX, TILEY, pix);
+    const Texture &t = grid_picture(kinds[(int)what].grid, grid);
 
     if (!t.gpu) {
         return;

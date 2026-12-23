@@ -573,9 +573,9 @@ TEST_CASE("frame: the stone, then the world, then the windows, then what the pla
                 sprites.push_back({nr, x, y, effect});
             }
         }
-        void show_iso_map(const color_t *, int px, int py, int, int, int, int, int zoom) override
+        void minimap(const Minimap &m, int, int, int, int) override
         {
-            map = {px, py, zoom};
+            map = {m.x, m.y, m.zoom};
         }
         std::vector<int> map;
     } order;

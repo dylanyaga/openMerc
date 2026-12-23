@@ -14,8 +14,7 @@
 /*
  * The world view's draw list (game/draw_list.cpp): what gather_world() puts
  * in the list for a map holding one busy tile, that the list's submit calls
- * the renderer in the list's order, and that the minimap colours are applied
- * after the sprites are loaded.
+ * the renderer in the list's order, and what the minimap is told.
  */
 #include "doctest.h"
 #include "interface_doubles.h"
@@ -120,7 +119,6 @@ TEST_CASE("draw list: no map yet is the empty grid, top row first")
     CHECK(l.items[0].y == (TILEY - 1) * 32);
     CHECK(l.items[0].xoff == -176);
     CHECK(l.items[1].x == 32);
-    CHECK(l.colours.empty());
     CHECK(!l.selected_visible);
 }
 
@@ -178,15 +176,6 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     CHECK((mine[3].effect & 32) == 32); /* the selected character */
     CHECK(mine[3].yoff == 26);
     CHECK(l.selected_visible);
-
-    /* the minimap colours: the floor where nothing is yet, then the object */
-    int floors = 0, objects = 0;
-    for (const MapColour &c : l.colours) {
-        floors += c.only_if_unset;
-        objects += !c.only_if_unset;
-    }
-    CHECK(floors == TILEX * TILEY);
-    CHECK(objects == 1);
 }
 
 namespace {
@@ -408,7 +397,7 @@ TEST_CASE("draw list: a tile the server marks unseen is drawn like any other")
     t[0].obj1 = 55;
     t[1].obj1 = 56;
     gather_world(l, 1);
-    CHECK(l.colours.size() == (size_t)TILEX * TILEY + 2); /* every floor, and an object each on tiles 0 and 1 */
+    CHECK(std::count_if(l.items.begin(), l.items.end(), [](const DrawItem &it) { return it.nr == 55; }) == 1);
 }
 
 TEST_CASE("draw list: clouds and rain are items of the list, the rings on the ground before the objects")
@@ -493,7 +482,7 @@ TEST_CASE("draw list: wet ground has puddles before the rings, and a character i
     CHECK(count(l, DrawItem::Reflect) == 0);
 }
 
-TEST_CASE("draw list: submit calls the renderer in the list's order, colours go in afterwards")
+TEST_CASE("draw list: submit calls the renderer in the list's order")
 {
     DrawList l;
     CallRenderer r;
@@ -511,13 +500,6 @@ TEST_CASE("draw list: submit calls the renderer in the list's order, colours go 
         CHECK(r.calls[i].a == l.items[i].nr);
         CHECK(r.calls[i].d == l.items[i].y);
     }
-
-    r.calls.clear();
-    apply_map_colours(l, r);
-    CHECK(r.calls.size() == l.colours.size());
-    /* the floor of that tile, then its object's colour wins (written last) */
-    const int idx = t[m].y + t[m].x * 1024;
-    CHECK(client().world.xmap[idx] == 1022);
 }
 
 TEST_CASE("draw list: a spell's picture, a reflection and a look go to the renderer with all they need")
@@ -573,20 +555,45 @@ TEST_CASE("draw list: a spell's picture, a reflection and a look go to the rende
     CHECK(told.all == "7 40 1 1 2 3 4 300 | 300 5 1 2 3 4 200 | 128 1056816 | 400 | 0 0 | 90 60 | ");
 }
 
-TEST_CASE("draw list: a floor colour is kept when the cell already holds one")
+TEST_CASE("minimap: a tile has the colour of what stands on it, else of its floor, and keeps what was seen there")
 {
-    DrawList l;
     CallRenderer r;
     cmap *t = fresh_map();
+    WorldCopy &w = client().world;
+    auto cell = [&](const cmap &tile) -> color_t & {
+        return w.xmap[tile.y + tile.x * 1024];
+    };
+    cmap &floor = t[0], &thing = t[1], &me = t[TILEX / 2 + TILEY / 2 * MAPX];
 
-    t[0].back = 11;
-    client().world.xmap[t[0].y + t[0].x * 1024] = 77;
-    gather_world(l, 1);
-    apply_map_colours(l, r);
-    CHECK(client().world.xmap[t[0].y + t[0].x * 1024] == 77);
-    client().world.xmap[t[0].y + t[0].x * 1024] = XMAP_PLAYER; /* the player's marker is replaced */
-    apply_map_colours(l, r);
-    CHECK(client().world.xmap[t[0].y + t[0].x * 1024] == 1011);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        t[n].x = (unsigned short)(100 + n % TILEX);
+        t[n].y = (unsigned short)(200 + n / TILEX);
+        t[n].back = 11;
+        cell(t[n]) = 0;
+    }
+    thing.obj1 = 22;
+    colour_minimap(r);
+    CHECK(cell(floor) == 1011);
+    CHECK(cell(thing) == 1022);
+    CHECK(cell(me) == XMAP_PLAYER);
+
+    const unsigned int version = w.xmap_version;
+    colour_minimap(r); /* nothing has changed: the picture of it can stay */
+    CHECK(w.xmap_version == version);
+    thing.obj1 = 0; /* taken away: its colour stays */
+    cell(floor) = 77;
+    colour_minimap(r);
+    CHECK(cell(thing) == 1022);
+    CHECK(cell(floor) == 77);
+    CHECK(w.xmap_version == version);
+    cell(floor) = XMAP_PLAYER; /* the player has left it */
+    colour_minimap(r);
+    CHECK(cell(floor) == 1011);
+    CHECK(w.xmap_version != version);
+    floor.x = 1024; /* no place on the map */
+    floor.obj1 = 33;
+    colour_minimap(r);
+    CHECK(cell(thing) == 1022);
 }
 
 TEST_CASE("draw list: fog is the last item, only when some tile has fog, with the world's offset")
@@ -647,6 +654,7 @@ TEST_CASE("draw list: a floor's light at its four corners is the weighted averag
     t[x + y * MAPX].light = 12;                  /* the tile itself */
     t[x + 1 + y * MAPX].light = 8;               /* beside it, toward the right corners */
     t[x + (y + 1) * MAPX].ba_sprite = SPR_EMPTY; /* not seen: counts for nothing */
+    client().world.floor_light.update(client().world.map);
     gather_world(l, 1);
 
     const DrawItem *f = nullptr;

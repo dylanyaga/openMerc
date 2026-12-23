@@ -33,6 +33,7 @@ void Chat::add(const char *text, char font)
     memmove(&logfont[1], &logfont[0], sizeof(logfont) - 1);
     snprintf(logtext[0], sizeof(logtext[0]), "%s", text);
     logfont[0] = font;
+    wrapped_width = 0;
 }
 
 void xlog(char font, const char *format, ...)

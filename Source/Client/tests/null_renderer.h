@@ -86,7 +86,7 @@ class NullRenderer : public Renderer {
     {}
     void shadow(int, int, int, int, int) override
     {}
-    void show_iso_map(const color_t *, int, int, int, int, int, int, int) override
+    void minimap(const Minimap &, int, int, int, int) override
     {}
     color_t get_avgcol(int) override
     {

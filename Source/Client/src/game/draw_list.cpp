@@ -28,7 +28,6 @@
 void DrawList::clear(void)
 {
     items.clear();
-    colours.clear();
     names.clear();
     selected_visible = false;
 }
@@ -184,34 +183,6 @@ int tile_tint(const cmap &t)
     return (int)((t.flags & INFRARED ? FX_INFRARED : 0) | (t.flags & UWATER ? FX_UNDERWATER : 0));
 }
 
-/* the light at the grid corner cx, cy: the average of the seen tiles among the 4 x 4 around it, the middle ones
-   weighing most, so that it runs smoothly from one tile to the next (over about three tiles: the server's whole steps
-   do not show); own = where none is seen */
-unsigned char corner_light(int cx, int cy, int own)
-{
-    static const int weight[4] = {1, 2, 2, 1};
-    int sum = 0, n = 0;
-
-    for (int dy = -2; dy <= 1; dy++) {
-        for (int dx = -2; dx <= 1; dx++) {
-            const int tx = cx + dx, ty = cy + dy;
-
-            if (tx < 0 || ty < 0 || tx >= TILEX || ty >= TILEY) {
-                continue;
-            }
-            const cmap &o = client().world.map[tx + ty * MAPX];
-
-            if (o.ba_sprite != SPR_EMPTY) {
-                const int w = weight[dx + 2] * weight[dy + 2];
-
-                sum += (o.light & 15) * w;
-                n += w;
-            }
-        }
-    }
-    return (unsigned char)(n ? (sum * 2 + n) / (n * 2) : own);
-}
-
 void Gatherer::floor(int x, int y)
 {
     const int m = x + y * MAPX;
@@ -234,14 +205,12 @@ void Gatherer::floor(int x, int y)
     DrawItem &it = list.items.back();
 
     it.lit = true;
-    it.corner[0] = corner_light(x, y, t.light & 15);
-    it.corner[1] = corner_light(x, y + 1, t.light & 15);
-    it.corner[2] = corner_light(x + 1, y, t.light & 15);
-    it.corner[3] = corner_light(x + 1, y + 1, t.light & 15);
+    const FloorLight &light = client().world.floor_light;
 
-    if (t.x < 1024 && t.y < 1024) {
-        list.colours.push_back({t.y + t.x * 1024, t.back, true});
-    }
+    it.corner[0] = light.at(x, y, t.light & 15);
+    it.corner[1] = light.at(x, y + 1, t.light & 15);
+    it.corner[2] = light.at(x + 1, y, t.light & 15);
+    it.corner[3] = light.at(x + 1, y + 1, t.light & 15);
 
     if (client().world.pl.goto_x == t.x && client().world.pl.goto_y == t.y) {
         sprite(31, 0, x, y, client().screen.xoff, client().screen.yoff);
@@ -283,10 +252,6 @@ void Gatherer::object(int x, int y)
     for (size_t i = first_object; i < list.items.size(); i++) { /* what the item was told to look like */
         list.items[i].alpha = t.it_alpha;
         list.items[i].tint = t.it_tint;
-    }
-
-    if (t.obj1 && t.x < 1024 && t.y < 1024) {
-        list.colours.push_back({t.y + t.x * 1024, t.obj1, false});
     }
 
     // character
@@ -486,13 +451,34 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
     renderer.world_zoom(1.0f, cx, cy); /* the panels and the rest are not zoomed */
 }
 
-void apply_map_colours(const DrawList &list, Renderer &renderer)
+void colour_minimap(Renderer &renderer)
 {
-    for (const MapColour &c : list.colours) {
-        color_t &cell = client().world.xmap[c.index];
+    WorldCopy &world = client().world;
+    const cmap &me = world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
+    bool changed = false;
+    auto paint = [&](const cmap &t, color_t colour) {
+        color_t &cell = world.xmap[t.y + t.x * 1024];
 
-        if (!c.only_if_unset || !cell || cell == XMAP_PLAYER) {
-            cell = renderer.get_avgcol(c.sprite);
+        changed = changed || cell != colour;
+        cell = colour;
+    };
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        const cmap &t = world.map[n];
+
+        if (t.x >= 1024 || t.y >= 1024 || &t == &me) {
+            continue;
+        }
+        const color_t cell = world.xmap[t.y + t.x * 1024];
+
+        if (t.obj1) {
+            paint(t, renderer.get_avgcol(t.obj1));
+        } else if (!cell || cell == XMAP_PLAYER) { /* (a floor does not hide what was seen on it) */
+            paint(t, renderer.get_avgcol(t.back));
         }
     }
+    if (me.x < 1024 && me.y < 1024) { /* (the tile's position comes with the Origin message) */
+        paint(me, XMAP_PLAYER);
+    }
+    world.xmap_version += changed;
 }

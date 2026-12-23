@@ -147,9 +147,9 @@ class FuzzRenderer final : public NullRenderer {
     {
         read += corner[0] + corner[3];
     }
-    void show_iso_map(const color_t *src, int, int, int, int, int, int, int) override
+    void minimap(const Minimap &map, int, int, int, int) override
     {
-        read += src[0] + src[1024 * 1024 - 1];
+        read += map.colours[0] + map.colours[1024 * 1024 - 1];
     }
     void weather(Weather, const WeatherGrid &grid, int, int) override
     {

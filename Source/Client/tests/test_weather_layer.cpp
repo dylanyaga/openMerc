@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * The fog over the view (game/fog.cpp): a tile's density comes from its
+ * The weather over the view (game/weather_layer.cpp): a tile's density comes from its
  * zone's fog strength, softened by a tent over the tiles around it; tiles
  * that are not seen have none and do not thin their neighbours.
  */
@@ -351,4 +351,56 @@ TEST_CASE("world: starts without a tile, and each tick moves the count, the anim
     CHECK(client().world.map[5].back == 500); /* the picture that is drawn */
     free(&client().world.map[0]);
     fresh_world();
+}
+
+TEST_CASE("weather: every tile has the average of the seen tiles round it, the nearer ones weighing more")
+{
+    cmap *t = tiles_of_zone(0);
+    int strength[TILEX * TILEY];
+
+    fog_strength(1, 100);
+    fog_strength(2, 35);
+    for (int n = 0; n < TILEX * TILEY; n++) { /* a patchwork with holes and roofs */
+        const int pick = (n * 7919 + n / TILEX * 31) % 11;
+
+        t[n].zone = (unsigned short)(pick < 4 ? 1 : pick < 7 ? 2 : 0);
+        strength[n] = pick < 4 ? 100 : pick < 7 ? 35 : 0;
+        if (pick == 1) {
+            t[n].flags = ROOFED;
+            strength[n] = 0;
+        } else if (pick == 5) {
+            t[n].ba_sprite = SPR_EMPTY;
+            strength[n] = -1;
+        }
+    }
+    for (int radius : {1, 2, 6}) {
+        WeatherLayer f{ZE_FOG, radius};
+        int wrong = 0;
+
+        f.update(client().world.map, client().world.zones);
+        const unsigned int version = f.grid().version;
+        for (int n = 0; n < TILEX * TILEY; n++) {
+            int sum = 0, weights = 0;
+
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    const int x = n % TILEX + dx, y = n / TILEX + dy;
+
+                    if (x >= 0 && x < TILEX && y >= 0 && y < TILEY && strength[x + y * TILEX] >= 0) {
+                        const int weight = (radius + 1 - abs(dx)) * (radius + 1 - abs(dy));
+
+                        sum += strength[x + y * TILEX] * weight;
+                        weights += weight;
+                    }
+                }
+            }
+            const bool dry = strength[n] < 0 || (t[n].flags & ROOFED);
+            const int average = weights ? (sum * 255 + weights * 50) / (weights * 100) : 0;
+
+            wrong += f.at(n) != (dry ? 0 : average);
+        }
+        CHECK(wrong == 0);
+        f.update(client().world.map, client().world.zones);
+        CHECK(f.grid().version != version); /* the renderer makes its picture of it again */
+    }
 }

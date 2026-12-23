@@ -60,12 +60,12 @@ static void draw_world(bool playing)
         client().interp.apply(screen.draw_list, screen.interp_f);
     }
     submit_draw_list(screen.draw_list, *app().renderer);
-    apply_map_colours(screen.draw_list, *app().renderer);
     if (!screen.draw_list.selected_visible) { /* gone from sight */
         client().input.selected_char = 0;
     }
-    if (playing && me.x < 1024 && me.y < 1024) { /* (the tile's position comes with the Origin message) */
-        client().world.xmap[me.y + me.x * 1024] = XMAP_PLAYER;
+    if (playing && screen.mapped != client().world.ticker) {
+        colour_minimap(*app().renderer);
+        screen.mapped = client().world.ticker;
     }
 }
 

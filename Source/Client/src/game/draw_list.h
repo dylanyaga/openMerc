@@ -15,9 +15,7 @@
  * What the world view shows this frame, as data: gather_world() reads the
  * game's state (the map, the settings, the highlight, the player's pending
  * action) and fills a DrawList in drawing order; submit_draw_list() hands it
- * to the Renderer. Gathering touches no Renderer. The minimap's colours the world
- * pass used to write while drawing are recorded as MapColour and applied by
- * apply_map_colours(), in the order the old loop wrote them.
+ * to the Renderer. Gathering touches no Renderer.
  */
 #ifndef OPENMERC_DRAW_LIST_H
 #define OPENMERC_DRAW_LIST_H
@@ -52,15 +50,8 @@ struct DrawItem {
     int ch = 0; /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
 };
 
-struct MapColour { /* xmap[index] = the average colour of sprite */
-    int index = 0;
-    int sprite = 0;
-    bool only_if_unset = false; /* floor: only where nothing (or the player's marker) is yet */
-};
-
 struct DrawList {
     std::vector<DrawItem> items;
-    std::vector<MapColour> colours;
     std::vector<std::string> names;
     bool selected_visible = false; /* the selected character is on a visible tile */
 
@@ -70,6 +61,8 @@ struct DrawList {
 /* init = 0: the empty world (no map yet); otherwise the map from client().world and client().screen's offset */
 void gather_world(DrawList &list, int init);
 void submit_draw_list(const DrawList &list, Renderer &renderer);
-void apply_map_colours(const DrawList &list, Renderer &renderer);
+/* what the tiles in the window show goes onto the minimap: the colour of the thing there, else of the floor where
+   nothing was known yet; the player's own tile is marked. Once per tick */
+void colour_minimap(Renderer &renderer);
 
 #endif

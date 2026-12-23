@@ -54,7 +54,7 @@ class GpuRenderer final : public Renderer {
     void copyspritex_scaled(int nr, int xpos, int ypos, int effect, int scale) override;
     void spell_visual(int kind, int age16, bool front, int xpos, int ypos, int xoff, int yoff, int body) override;
     void shadow(int nr, int xpos, int ypos, int xoff, int yoff) override;
-    void show_iso_map(const color_t *src, int px, int py, int sx, int sy, int w, int h, int zoom) override;
+    void minimap(const Minimap &map, int x, int y, int w, int h) override;
     color_t get_avgcol(int nr) override;
     void put_char(int xpos, int ypos, char font, int c) override;
     void gputtext(int xpos, int ypos, int font, const char *text, int xoff, int yoff) override;
@@ -145,6 +145,20 @@ class GpuRenderer final : public Renderer {
 
     GpuTextures textures;
     QuadBatch quads; /* the frame so far */
+
+    /* the pictures made in memory last a while: the minimap that was drawn, and each weather's grid */
+    struct {
+        const Texture *picture = nullptr;
+        Minimap of = {};
+    } map_;
+    static constexpr int GRIDS = 8;
+    struct {
+        const Texture *picture = nullptr;
+        const unsigned char *amount = nullptr; /* the layer it was made of, and its version then */
+        unsigned int version = 0;
+    } grids_[GRIDS];
+    const Texture &grid_picture(int which, const WeatherGrid &grid);
+
     static constexpr size_t NONE = (size_t)-1;
     size_t over_world = NONE; /* the first batch of the weather that lies over the things of the world */
     SpellPictures spells{quads};

@@ -21,14 +21,11 @@
 #define OPENMERC_LOG_SCROLL_H
 
 #include <vector>
+#include "game/chat.h"
 #include "game/panel.h"
 
-/* one line of the chat as drawn: a piece of entry `entry` (0 = the newest) */
-struct LogLine {
-    int entry, off, len;
-};
-/* the chat's lines cut to the chat's width, the newest first */
-std::vector<LogLine> log_wrap(void);
+/* the chat's lines cut to the chat's width, the newest first (good until a line comes or the width changes) */
+const std::vector<LogLine> &log_wrap(void);
 
 int log_scroll_max(void);                      /* how many lines the chat can be scrolled back */
 int log_scroll_mouse(int x, int y, int state); /* 1 = the click was the scroll bar's */

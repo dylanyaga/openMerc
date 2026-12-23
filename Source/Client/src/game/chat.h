@@ -20,9 +20,16 @@
 #ifndef OPENMERC_CLIENT_CHAT_H
 #define OPENMERC_CLIENT_CHAT_H
 
+#include <vector>
+
 #include "game/layout.h" /* UI_LOG_WIDTH */
 
 #define XLL (22 * 10) /* chat log lines kept */
+
+/* one line of the chat as drawn: a piece of entry `entry` (0 = the newest) */
+struct LogLine {
+    int entry, off, len;
+};
 
 struct Chat {
     static constexpr int MAX_TYPED = 115; /* characters a line may have */
@@ -40,6 +47,10 @@ struct Chat {
     /* the log, the newest line first */
     char logtext[XLL][UI_LOG_WIDTH] = {};
     char logfont[XLL] = {};
+
+    /* the log as lines of the chat's width (log_wrap); width 0 = to be worked out again */
+    std::vector<LogLine> wrapped;
+    int wrapped_width = 0;
 
     /* one entry of the log, as the server sent it (up to UI_LOG_WIDTH - 1 characters): it is cut to the window's
        width when it is drawn (log_wrap), so a resized window wraps the old text again */

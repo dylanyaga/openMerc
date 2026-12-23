@@ -26,8 +26,9 @@ static void draw_minimap(void)
     const struct ui_rect &m = client().layout.panels[UI_MINIMAP];
     const cmap &centre = client().world.map[(TILEX / 2) + (TILEY / 2) * MAPX];
 
-    app().renderer->show_iso_map(client().world.xmap, centre.x, centre.y, m.x, m.y, m.w, m.h,
-                                 client().layout.map_iso_zoom);
+    app().renderer->minimap(
+            {client().world.xmap, client().world.xmap_version, centre.x, centre.y, client().layout.map_iso_zoom}, m.x,
+            m.y, m.w, m.h);
 }
 
 const Panel minimap_panel = {UI_MINIMAP, nullptr, draw_minimap};

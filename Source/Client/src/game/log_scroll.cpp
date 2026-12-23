@@ -20,11 +20,16 @@
 #include "game/log_scroll.h"
 #include "app/client_root.h"
 
-std::vector<LogLine> log_wrap(void)
+const std::vector<LogLine> &log_wrap(void)
 {
-    std::vector<LogLine> lines;
+    std::vector<LogLine> &lines = client().chat.wrapped;
     int fit = max(8, client().layout.log_cols) - 1; /* characters per line */
 
+    if (client().chat.wrapped_width == fit) {
+        return lines;
+    }
+    client().chat.wrapped_width = fit;
+    lines.clear();
     for (int e = 0; e < XLL && client().chat.logtext[e][0]; e++) {
         const char *s = client().chat.logtext[e];
         std::vector<LogLine> pieces; /* in reading order */

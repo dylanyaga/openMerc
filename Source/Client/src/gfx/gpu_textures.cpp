@@ -167,8 +167,7 @@ const Texture &GpuTextures::made(const std::string &name, int w, int h, const un
     Texture &t = slot.texture;
 
     if (t.gpu && (t.w != w || t.h != h)) {
-        SDL_WaitForGPUIdle(device_);
-        SDL_ReleaseGPUTexture(device_, t.gpu);
+        SDL_ReleaseGPUTexture(device_, t.gpu); /* (SDL keeps it until the GPU is done with it) */
         t.gpu = nullptr;
     }
     if (!t.gpu) {

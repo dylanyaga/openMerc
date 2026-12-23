@@ -1237,6 +1237,7 @@ void set_log(const std::vector<std::string> &texts, int cols, int lines = 4)
     for (size_t i = 0; i < texts.size(); i++) {
         snprintf(client().chat.logtext[i], UI_LOG_WIDTH, "%s", texts[i].c_str());
     }
+    client().chat.wrapped_width = 0; /* (Chat::add would have said so) */
     client().layout.log_cols = cols;
     client().layout.log_lines = lines;
     client().chat.logstart = 0;
@@ -1266,6 +1267,13 @@ TEST_CASE("chat: lines are cut to the chat's width, and cut again when the width
     CHECK(wrapped() == V{"abcdefghijk", "l", "abcdefghijk"});
     set_log({}, 12);
     CHECK(wrapped().empty());
+    /* the lines are kept from frame to frame: a new entry and another width are seen at once */
+    client().chat.add("one two three", 0);
+    CHECK(wrapped() == V{"three", "one two"});
+    client().chat.add("new", 0);
+    CHECK(wrapped() == V{"new", "three", "one two"});
+    client().layout.log_cols = 30;
+    CHECK(wrapped() == V{"new", "one two three"});
 }
 
 TEST_CASE("chat: the log scrolls back only to its oldest line")

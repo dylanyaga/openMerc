@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /*
- * The fog over the view (game/weather_layer.h).
+ * One weather over the view (game/weather_layer.h).
  */
 #include "core/compat.h"
 
@@ -37,6 +37,7 @@ void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
     bool roofed[TILEX * TILEY]; /* the tile has a roof the weather does not reach */
 
     any_ = false;
+    version_++;
     for (int n = 0; n < TILEX * TILEY; n++) {
         const struct cmap &t = map[n];
 
@@ -80,36 +81,38 @@ void WeatherLayer::update(const ClientMap &map, const ZoneWeather &zones)
         memset(density_, 0, sizeof(density_));
         return;
     }
-    for (int y = 0; y < TILEY; y++) {
-        for (int x = 0; x < TILEX; x++) {
-            int sum = 0, weights = 0;
+    /* the average of the seen tiles round each one, those further off weighing less in both directions: first along
+       the rows (what is there times its weight, and the weights), then those sums along the columns */
+    int row_sum[TILEX * TILEY], row_weights[TILEX * TILEY];
 
-            if (percent[x + y * TILEX] < 0) {
-                density_[x + y * TILEX] = 0;
-                continue;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        const int x = n % TILEX;
+
+        row_sum[n] = row_weights[n] = 0;
+        for (int d = max(-radius_, -x); d <= radius_ && x + d < TILEX; d++) {
+            if (percent[n + d] >= 0) {
+                const int w = radius_ + 1 - abs(d);
+
+                row_sum[n] += percent[n + d] * w;
+                row_weights[n] += w;
             }
-            for (int dy = -radius_; dy <= radius_; dy++) {
-                for (int dx = -radius_; dx <= radius_; dx++) {
-                    int xx = x + dx, yy = y + dy;
-
-                    if (xx < 0 || xx >= TILEX || yy < 0 || yy >= TILEY || percent[xx + yy * TILEX] < 0) {
-                        continue;
-                    }
-                    int w = (radius_ + 1 - (dx < 0 ? -dx : dx)) * (radius_ + 1 - (dy < 0 ? -dy : dy));
-
-                    sum += percent[xx + yy * TILEX] * w;
-                    weights += w;
-                }
-            }
-            /* percent 0..100 to 0..255, rounded */
-            int value = (sum * 255 + weights * 50) / (weights * 100);
-
-            if (roofed[x + y * TILEX]) {
-                value = 0; /* none inside or out of sight, however near the fog */
-            }
-
-            density_[x + y * TILEX] = (unsigned char)value;
-            any_ = any_ || value > 0;
         }
+    }
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        const int y = n / TILEX;
+        int sum = 0, weights = 0;
+
+        if (percent[n] < 0 || roofed[n]) { /* none out of sight or inside, however near it is */
+            density_[n] = 0;
+            continue;
+        }
+        for (int d = max(-radius_, -y); d <= radius_ && y + d < TILEY; d++) {
+            const int w = radius_ + 1 - abs(d);
+
+            sum += row_sum[n + d * TILEX] * w;
+            weights += row_weights[n + d * TILEX] * w;
+        }
+        density_[n] = (unsigned char)((sum * 255 + weights * 50) / (weights * 100)); /* percent to 0..255, rounded */
+        any_ = any_ || density_[n] > 0;
     }
 }

@@ -29,7 +29,7 @@ static void draw_log(void)
 {
     int y;
     char buf[UI_LOG_WIDTH];
-    const std::vector<LogLine> lines = log_wrap();
+    const std::vector<LogLine> &lines = log_wrap();
     client().chat.logstart = min(client().chat.logstart, max(0, (int)lines.size() - LL)); /* a wider chat holds fewer */
     for (y = 0; y < LL; y++) {
         size_t i = (size_t)(LL - y - 1 + client().chat.logstart);

@@ -22,6 +22,7 @@ void WorldCopy::tick(void)
         return;
     }
     map.tick();
+    floor_light.update(map);
     for (WeatherLayer *layer : {&fog, &clouds, &rain, &ash, &dust, &snow, &snowcover, &puddles}) {
         layer->update(map, zones);
     }

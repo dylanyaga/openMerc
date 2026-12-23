@@ -12,11 +12,11 @@
  **************************************************************************/
 
 /*
- * The fog over the view: how thick it lies over each tile of the 34x34
- * window, 0..255 (game/fog.cpp). It comes from the tiles' weather zones
+ * One weather over the view: how much of it lies over each tile of the
+ * window, 0..255. It comes from the tiles' weather zones
  * (the zone effects the server told, game/zone_weather.h) and is softened:
- * each tile's density is the average of the tiles around it (a tent
- * 5x5 tiles wide), so the fog thins out over two or three tiles where a
+ * each tile's density is the average of the tiles around it (a tent a few
+ * tiles wide), so a fog thins out over two or three tiles where its
  * zone ends instead of stopping at a tile's edge. Tiles the player cannot
  * see are left out of the averages and have none themselves. Logic only: the
  * renderer reads `at()`, it is not called from here.
@@ -48,7 +48,7 @@ class WeatherLayer {
        touch (roofed, or out of the character's sight) */
     WeatherGrid grid() const
     {
-        return {density_, light_, sheltered_};
+        return {density_, light_, sheltered_, version_};
     }
     /* whether any tile has fog (a frame without it needs no fog drawing) */
     bool any() const
@@ -66,6 +66,7 @@ class WeatherLayer {
     unsigned char light_[TILEX * TILEY] = {};
     unsigned char sheltered_[TILEX * TILEY] = {};
     bool any_ = false;
+    unsigned int version_ = 0; /* update()s so far */
 };
 
 #endif

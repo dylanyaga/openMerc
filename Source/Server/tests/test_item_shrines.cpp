@@ -359,12 +359,12 @@ TEST_CASE("the shrine of change: a potion of life makes a templar or harakim arc
         const char *words;
     };
     const Row rows[] = {
-            {"templar man", KIN_TEMPLAR | KIN_MALE, 90, 90, CT_ARCHTEMPLAR_M, "become a Archtemplar. Congratulations"},
-            {"templar woman", KIN_TEMPLAR | KIN_FEMALE, 90, 90, CT_ARCHTEMPLAR_F, "become a Archtemplar."},
+            {"templar man", KIN_TEMPLAR | KIN_MALE, 90, 90, CT_ARCHTEMPLAR_M, "become an Archtemplar. Congratulations"},
+            {"templar woman", KIN_TEMPLAR | KIN_FEMALE, 90, 90, CT_ARCHTEMPLAR_F, "become an Archtemplar."},
             {"templar, agility short", KIN_TEMPLAR | KIN_MALE, 89, 90, 0, "Your agility is too low."},
             {"templar, strength short", KIN_TEMPLAR | KIN_MALE, 90, 89, 0, "Your strength is too low."},
-            {"harakim man", KIN_HARAKIM | KIN_MALE, 90, 90, CT_ARCHHARAKIM_M, "become a Archharakim."},
-            {"harakim woman", KIN_HARAKIM | KIN_FEMALE, 90, 90, CT_ARCHHARAKIM_F, "become a Archharakim."},
+            {"harakim man", KIN_HARAKIM | KIN_MALE, 90, 90, CT_ARCHHARAKIM_M, "become an Archharakim."},
+            {"harakim woman", KIN_HARAKIM | KIN_FEMALE, 90, 90, CT_ARCHHARAKIM_F, "become an Archharakim."},
             {"harakim, willpower short", KIN_HARAKIM | KIN_MALE, 89, 90, 0, "Your willpower is too low."},
             {"harakim, intuition short", KIN_HARAKIM | KIN_MALE, 90, 89, 0, "Your intuition is too low."},
             {"mercenary", KIN_MERCENARY | KIN_MALE, 90, 90, 0, "You are neither Templar nor Harakim."},
@@ -390,7 +390,8 @@ TEST_CASE("the shrine of change: a potion of life makes a templar or harakim arc
         } else {
             CHECK(v.c->temp == FIXTURE_CHAR_TEMPLATE);
         }
-        CHECK(v.c.hand().holds(drink)); /* a quirk: the shrine never takes the potion, not even for a change */
+        CHECK(v.c.hand().holds(drink) == !r.want_temp); /* the change uses it up */
+        CHECK(drink->used == (r.want_temp ? USE_EMPTY : USE_ACTIVE));
     }
 }
 
@@ -484,7 +485,8 @@ TEST_CASE("the shrine of change: a greater potion makes a mercenary a warrior or
         } else {
             CHECK(v.c->temp == FIXTURE_CHAR_TEMPLATE);
         }
-        CHECK(v.c.hand().holds(drink)); /* a quirk: the shrine never takes the potion, not even for a change */
+        CHECK(v.c.hand().holds(drink) == !r.want_temp); /* the change uses it up */
+        CHECK(drink->used == (r.want_temp ? USE_EMPTY : USE_ACTIVE));
     }
 }
 

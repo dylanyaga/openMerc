@@ -207,17 +207,15 @@ struct ClassChange {
 };
 
 const ClassChange to_archtemplar = {{AT_AGIL, AT_STREN}, {"agility", "strength"}, 90,
-                                    CT_ARCHTEMPLAR_M,    CT_ARCHTEMPLAR_F,        "Archtemplar"};
+                                    CT_ARCHTEMPLAR_M,    CT_ARCHTEMPLAR_F,        "an Archtemplar"};
 const ClassChange to_archharakim = {{AT_WILL, AT_INT}, {"willpower", "intuition"}, 90,
-                                    CT_ARCHHARAKIM_M,  CT_ARCHHARAKIM_F,           "Archharakim"};
-const ClassChange to_warrior = {
-        {AT_AGIL, AT_STREN}, {"agility", "strength"}, 60, CT_WARRIOR_M, CT_WARRIOR_F, "Warrior"};
+                                    CT_ARCHHARAKIM_M,  CT_ARCHHARAKIM_F,           "an Archharakim"};
+const ClassChange to_warrior = {{AT_AGIL, AT_STREN}, {"agility", "strength"}, 60, CT_WARRIOR_M, CT_WARRIOR_F,
+                                "a Warrior"};
 const ClassChange to_sorcerer = {{AT_WILL, AT_INT}, {"willpower", "intuition"}, 60, CT_SORCERER_M, CT_SORCERER_F,
-                                 "Sorcerer"};
+                                 "a Sorcerer"};
 
-/* cn becomes the class, if its attributes are high enough (was
-   change_to_archtemplar, change_to_archharakim, change_to_warrior,
-   change_to_sorcerer) */
+/* cn becomes the class, if its attributes are high enough; that takes the potion in his hand */
 static void change_class(Character cn, const ClassChange &to)
 {
     for (int k = 0; k < 2; k++) {
@@ -233,7 +231,9 @@ static void change_class(Character cn, const ClassChange &to)
         god_minor_racechange(cn, to.female);
     }
 
-    cn.log(1, "You are truly worthy to become a %s. Congratulations, %s.\n", to.title, cn->name);
+    cn.hand().item()->used = USE_EMPTY;
+    cn.hand().clear();
+    cn.log(1, "You are truly worthy to become %s. Congratulations, %s.\n", to.title, cn->name);
 }
 
 static int shrine_of_change_use(Character c, Item it)

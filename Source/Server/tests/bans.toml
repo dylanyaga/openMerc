@@ -70,7 +70,7 @@ files = ["src/**/*.cpp", "src/**/*.h"]
 pattern = '->flags & \(?CF_'
 instead = "c.is_player(), c.has(CF_X)"
 [rule.allowed]
-"src/app/admin_commands.cpp" = 2
+"src/app/admin_commands.cpp" = 1
 "src/game/commands/imp.cpp" = 1
 "src/game/world/populate.cpp" = 1
 

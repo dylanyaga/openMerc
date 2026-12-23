@@ -19,6 +19,7 @@
 #ifndef OPENMERC_ENTITY_CHAR_TEMPLATE_H
 #define OPENMERC_ENTITY_CHAR_TEMPLATE_H
 
+#include <string>
 #include "core/data.h"
 #include "core/entity/ids.h"
 #include "core/entity/handle.h"
@@ -38,6 +39,11 @@ class CharTemplate : public Handle<CharTemplate, CharTemplateId, struct characte
     bool has(unsigned long long flag) const
     {
         return (rec().flags & flag) != 0;
+    }
+    /* what a list of names says after it: an NPC and its kind have the same name */
+    std::string standing() const
+    {
+        return has(CF_RESPAWN) ? "NPC at " + std::to_string(rec().x) + "," + std::to_string(rec().y) : "a kind";
     }
 };
 

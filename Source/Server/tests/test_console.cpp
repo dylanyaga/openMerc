@@ -81,9 +81,13 @@ TEST_CASE("console: who / stats / info / find")
     CHECK(has(run("info 999999"), "No character"));
     CHECK(has(run("info Nosuchnamezz"), "No character named"));
 
-    define_char_template(51, {.name = "Gatekeeper"});
+    define_char_template(51, {.name = "Gatekeeper", .flags = CF_RESPAWN});
+    CharTemplate(51)->x = 43;
+    CharTemplate(51)->y = 597;
+    define_char_template(52, {.name = "Gatekeeper"});
     out = run("find Gatekeeper");
-    CHECK(has(out, "template    51  Gatekeeper"));
+    CHECK(has(out, "template    51  Gatekeeper           NPC at 43,597"));
+    CHECK(has(out, "template    52  Gatekeeper           a kind"));
     CHECK(has(run("find x"), "at least 2 letters"));
     CHECK(has(run("find Qqqzzxx"), "Nothing found."));
 }

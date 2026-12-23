@@ -464,7 +464,7 @@ void Console::cmd_find(const char *text)
     }
     for (n = 1; n < MAXTCHARS && found < 30; n++) {
         if (CharTemplate(n)->used != USE_EMPTY && strcasestr(CharTemplate(n)->name, text)) {
-            out("  template %5d  %s", n, CharTemplate(n)->name);
+            out("  template %5d  %-20s %s", n, CharTemplate(n)->name, CharTemplate(n).standing().c_str());
             found++;
         }
     }

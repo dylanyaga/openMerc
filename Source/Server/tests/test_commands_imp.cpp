@@ -293,7 +293,7 @@ TEST_CASE("#npclist: names the monsters and templates containing a text of three
     const std::string text = imp.say("npclist Rat");
 
     CHECK(has(text, "C" + std::string(4 - num(rat).size(), ' ') + num(rat) + " Giant Rat"));
-    CHECK(has(text, "Giant Rat template"));
+    CHECK(has(text, "Giant Rat template   a kind"));
     CHECK(has(text, "1 characters, "));
     CHECK(has(text, " templates by that name"));
     CHECK(has(imp.say("npclist Zzzz"), "0 characters, 0 templates by that name"));

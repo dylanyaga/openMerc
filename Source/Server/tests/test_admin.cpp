@@ -84,6 +84,9 @@ TEST_CASE("admin_respawn: number, name search, and the refusals")
 
     REQUIRE(admin_respawn("Gatekeeper", true, msg) == 0);
     CHECK(msg.find("51: Gatekeeper") != std::string::npos);
+    CHECK(msg.find("NPC at ") != std::string::npos);
+    REQUIRE(admin_respawn("Blank", true, msg) == 0);
+    CHECK(msg.find("a kind: does not respawn") != std::string::npos);
     CHECK(admin_respawn("NoSuchTemplateName", true, msg) == 1);
 }
 

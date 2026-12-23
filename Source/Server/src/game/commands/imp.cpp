@@ -161,7 +161,7 @@ void do_npclist(Character cn, char *name)
 
         foundtemp++;
 
-        cn.log(1, "T%4d %-20.20s %.20s\n", n, CharTemplate(n)->name, CharTemplate(n)->description);
+        cn.log(1, "T%4d %-20.20s %s\n", n, CharTemplate(n)->name, CharTemplate(n).standing().c_str());
     }
 
     if (foundalive || foundtemp) {

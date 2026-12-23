@@ -102,9 +102,9 @@ int admin_respawn(const char *what, bool server_running, std::string &msg)
     if (!all_digits(what)) {
         for (n = 0; n < MAXTCHARS; n++) {
             if (CharTemplate(n)->used && strstr(CharTemplate(n)->name, what)) {
-                snprintf(buf, sizeof(buf), "%s%d: %s (class %d)%s", found ? "\n" : "", n, CharTemplate(n)->name,
-                         CharTemplate(n)->monster_class,
-                         (CharTemplate(n)->flags & CF_RESPAWN) ? "" : " - does not respawn");
+                snprintf(buf, sizeof(buf), "%s%d: %s (class %d), %s%s", found ? "\n" : "", n, CharTemplate(n)->name,
+                         CharTemplate(n)->monster_class, CharTemplate(n).standing().c_str(),
+                         CharTemplate(n).has(CF_RESPAWN) ? "" : ": does not respawn");
                 msg += buf;
                 found++;
             }

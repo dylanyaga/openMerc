@@ -31,13 +31,10 @@
 #include <cstdint>
 #include <string>
 
+#include "Common/placed.h"
 #include "Common/toml.h"
 
 /* the fields a placed item may have of its own, each with its bit in the record's `own` */
-struct OwnField {
-    const char *column;
-    uint32_t bit;
-};
 inline constexpr uint32_t OWN_NAME = 1u << 0, OWN_REFERENCE = 1u << 1, OWN_DESCRIPTION = 1u << 2, OWN_SPRITE = 1u << 3,
                           OWN_ACTIVE = 1u << 4;
 inline constexpr OwnField OWN_FIELDS[] = {{"name", OWN_NAME},
@@ -56,9 +53,6 @@ constexpr uint32_t own_slot(size_t slot)
 /* the key of the rows of data slots in the file */
 inline constexpr const char *OWN_DATA = "own_data";
 
-/* Whether the file's table names a kind (`temp`), and which: 0 = none, the table is the whole record. */
-int64_t placed_kind(const TomlTable &file);
-
 /* The whole record of a placed item from its file's table and its kind's record, in the order of the record's fields, and
    which values are its own. False with the reason in `err`: a key that cannot be its own, a value that does not fit, a
    data slot that is not there or named twice. */
@@ -66,9 +60,6 @@ bool resolve_placed(const TomlTable &file, const TomlTable &kind, TomlTable &rec
 
 /* the other way: the file's table (kind, place, own values) of a record; `own` as resolve_placed gave it */
 TomlTable placed_table(const TomlTable &record, uint32_t own);
-
-/* The text of a placed item's file. Unlike record_toml it writes zeros too: an own value may be one. */
-std::string placed_toml(const std::string &comment, const TomlTable &file);
 
 /* the bits of the values that may be an item's own and are different in the two records (none and zero are the same) */
 uint32_t own_differences(const TomlTable &a, const TomlTable &b);

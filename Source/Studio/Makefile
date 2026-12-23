@@ -62,7 +62,7 @@ CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O2 -g -fwrapv -fno-strict-aliasing -Isrc
 
 # everything but main(): the tests link it too
 STUDIO_SRCS = $(sort $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp)))
-COMMON_SRCS = ../Common/toml.cpp ../Common/quote.cpp ../Common/content_text.cpp ../Common/content_read.cpp ../Common/placed_item.cpp ../Common/zone_text.cpp ../Common/recipe_text.cpp ../Common/labels.cpp ../Common/area_text.cpp
+COMMON_SRCS = ../Common/toml.cpp ../Common/quote.cpp ../Common/content_text.cpp ../Common/content_read.cpp ../Common/placed.cpp ../Common/placed_item.cpp ../Common/placed_npc.cpp ../Common/zone_text.cpp ../Common/recipe_text.cpp ../Common/labels.cpp ../Common/area_text.cpp
 IMGUI_SRCS = $(IMGUI)/imgui.cpp $(IMGUI)/imgui_draw.cpp $(IMGUI)/imgui_tables.cpp $(IMGUI)/imgui_widgets.cpp \
 	$(IMGUI)/imgui_impl_sdl3.cpp $(IMGUI)/imgui_impl_sdlrenderer3.cpp
 

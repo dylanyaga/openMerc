@@ -103,7 +103,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o area_text.o content_text.o content_read.o placed_item.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o area_text.o content_text.o content_read.o placed.o placed_item.o placed_npc.o zone_text.o recipe_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers
@@ -173,7 +173,15 @@ $(OBJDIR)/common/content_read.o: ../Common/content_read.cpp ../Common/content_re
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
-$(OBJDIR)/common/placed_item.o: ../Common/placed_item.cpp ../Common/placed_item.h ../Common/content_read.h ../Common/content_text.h ../Common/toml.h ../Common/record_fields.h ../Common/flags.h ../Common/itemdrivers.h
+$(OBJDIR)/common/placed.o: ../Common/placed.cpp ../Common/placed.h ../Common/content_read.h ../Common/content_text.h ../Common/toml.h ../Common/record_fields.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+
+$(OBJDIR)/common/placed_item.o: ../Common/placed_item.cpp ../Common/placed_item.h ../Common/placed.h ../Common/content_read.h ../Common/toml.h ../Common/record_fields.h ../Common/flags.h ../Common/itemdrivers.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ -c $<
+
+$(OBJDIR)/common/placed_npc.o: ../Common/placed_npc.cpp ../Common/placed_npc.h ../Common/placed.h ../Common/toml.h ../Common/record_fields.h ../Common/flags.h ../Common/world_limits.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 

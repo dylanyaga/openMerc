@@ -43,21 +43,95 @@ static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, 
     return SDL_CreateGPUShader(dev, &info);
 }
 
+/* half floats: every card can draw into them, blend them and read them */
+static constexpr SDL_GPUTextureFormat STANDS_FORMAT = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
+
 void GpuRenderer::make_canvas(void)
 {
     if (canvas) {
         SDL_ReleaseGPUTexture(device, canvas);
     }
+    if (stands) {
+        SDL_ReleaseGPUTexture(device, stands);
+    }
     canvas = textures.make(canvas_w, canvas_h, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
+
+    SDL_GPUTextureCreateInfo info = {};
+
+    info.type = SDL_GPU_TEXTURETYPE_2D;
+    info.format = STANDS_FORMAT;
+    info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    info.width = (Uint32)canvas_w;
+    info.height = (Uint32)canvas_h;
+    info.layer_count_or_depth = 1;
+    info.num_levels = 1;
+    stands = SDL_CreateGPUTexture(device, &info);
+}
+
+SDL_GPUGraphicsPipeline *GpuRenderer::Pipelines::of(Blend blend) const
+{
+    switch (blend) {
+    case Blend::Add:
+        return add;
+    case Blend::Subtract:
+        return subtract;
+    case Blend::Multiply:
+        return multiply;
+    default:
+        return normal;
+    }
+}
+
+bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi)
+{
+    SDL_GPUColorTargetDescription target[2] = {};
+    SDL_GPUColorTargetBlendState &b = target[0].blend_state, &s = target[1].blend_state;
+
+    pi.target_info.color_target_descriptions = target;
+    target[0].format = SDL_GetGPUSwapchainTextureFormat(device, window);
+    target[1].format = STANDS_FORMAT;
+    b.enable_blend = s.enable_blend = true;
+    /* the last thing drawn that is not see-through there: the shader's alpha is 0 or 1 */
+    s.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+    s.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    s.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    s.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    s.color_blend_op = s.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+    for (Pipelines &p : pipelines) {
+        pi.target_info.num_color_targets = &p == &pipelines[1] ? 2 : 1;
+        s.enable_color_write_mask = false;
+        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA; /* straight alpha */
+        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        b.color_blend_op = b.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+        p.normal = SDL_CreateGPUGraphicsPipeline(device, &pi);
+        /* the glow adds to or takes from what is there; the canvas keeps its alpha, and light stands nowhere */
+        s.enable_color_write_mask = true;
+        s.color_write_mask = 0;
+        b.src_color_blendfactor = b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        p.add = SDL_CreateGPUGraphicsPipeline(device, &pi);
+        b.color_blend_op = SDL_GPU_BLENDOP_REVERSE_SUBTRACT;
+        p.subtract = SDL_CreateGPUGraphicsPipeline(device, &pi);
+        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
+        b.color_blend_op = SDL_GPU_BLENDOP_ADD;
+        p.multiply = SDL_CreateGPUGraphicsPipeline(device, &pi);
+        if (!p.normal || !p.add || !p.subtract || !p.multiply) {
+            return false;
+        }
+    }
+    return true;
 }
 
 int GpuRenderer::init(int x, int y)
 {
     SDL_GPUShader *vs, *fs;
     SDL_GPUGraphicsPipelineCreateInfo pi = {};
-    SDL_GPUColorTargetDescription ctd = {};
     SDL_GPUVertexBufferDescription vb = {};
-    SDL_GPUVertexAttribute attr[4] = {};
+    SDL_GPUVertexAttribute attr[5] = {};
     SDL_GPUSamplerCreateInfo si = {};
     SDL_GPUBufferCreateInfo bi = {};
     SDL_GPUTransferBufferCreateInfo ti = {};
@@ -89,7 +163,7 @@ int GpuRenderer::init(int x, int y)
     vsync = SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
 
     vs = make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
-    fs = make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, sprite_frag_spv, sizeof(sprite_frag_spv), 1, 1);
+    fs = make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, sprite_frag_spv, sizeof(sprite_frag_spv), 2, 1);
     if (!vs || !fs) {
         snprintf(error, sizeof(error), "the shaders were refused: %s", SDL_GetError());
         return -5;
@@ -109,42 +183,22 @@ int GpuRenderer::init(int x, int y)
     attr[3].location = 3;
     attr[3].format = SDL_GPU_VERTEXELEMENTFORMAT_UINT;
     attr[3].offset = 20;
-    ctd.format = SDL_GetGPUSwapchainTextureFormat(device, window);
-    ctd.blend_state.enable_blend = true; /* straight alpha */
-    ctd.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-    ctd.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
-    ctd.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    ctd.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-    ctd.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+    attr[4].location = 4;
+    attr[4].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
+    attr[4].offset = 24;
     pi.vertex_shader = vs;
     pi.fragment_shader = fs;
     pi.vertex_input_state.vertex_buffer_descriptions = &vb;
     pi.vertex_input_state.num_vertex_buffers = 1;
     pi.vertex_input_state.vertex_attributes = attr;
-    pi.vertex_input_state.num_vertex_attributes = 4;
+    pi.vertex_input_state.num_vertex_attributes = 5;
     pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
-    pi.target_info.color_target_descriptions = &ctd;
-    pi.target_info.num_color_targets = 1;
-    pipeline = SDL_CreateGPUGraphicsPipeline(device, &pi);
-    /* the glow adds to or takes from what is there; the canvas keeps its alpha */
-    ctd.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    ctd.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    ctd.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-    ctd.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
-    pipeline_add = SDL_CreateGPUGraphicsPipeline(device, &pi);
-    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_REVERSE_SUBTRACT;
-    pipeline_sub = SDL_CreateGPUGraphicsPipeline(device, &pi);
-    ctd.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-    ctd.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
-    ctd.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
-    pipeline_mul = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    const bool made = make_pipelines(pi);
     SDL_ReleaseGPUShader(device, vs);
     SDL_ReleaseGPUShader(device, fs);
-    if (!pipeline || !pipeline_add || !pipeline_sub || !pipeline_mul) {
+    if (!made) {
         snprintf(error, sizeof(error), "the pipeline was refused: %s", SDL_GetError());
         return -6;
     }
@@ -170,7 +224,7 @@ int GpuRenderer::init(int x, int y)
         return -7;
     }
     make_canvas();
-    if (!canvas) {
+    if (!canvas || !stands) {
         snprintf(error, sizeof(error), "the canvas texture: %s", SDL_GetError());
         return -8;
     }
@@ -196,6 +250,9 @@ void GpuRenderer::deinit(void)
         if (canvas) {
             SDL_ReleaseGPUTexture(device, canvas);
         }
+        if (stands) {
+            SDL_ReleaseGPUTexture(device, stands);
+        }
         if (transfer) {
             SDL_ReleaseGPUTransferBuffer(device, transfer);
         }
@@ -208,12 +265,11 @@ void GpuRenderer::deinit(void)
         if (sampler) {
             SDL_ReleaseGPUSampler(device, sampler);
         }
-        if (pipeline) {
-            SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
-        }
-        for (SDL_GPUGraphicsPipeline *p : {pipeline_add, pipeline_sub, pipeline_mul}) {
-            if (p) {
-                SDL_ReleaseGPUGraphicsPipeline(device, p);
+        for (const Pipelines &by : pipelines) {
+            for (SDL_GPUGraphicsPipeline *p : {by.normal, by.add, by.subtract, by.multiply}) {
+                if (p) {
+                    SDL_ReleaseGPUGraphicsPipeline(device, p);
+                }
             }
         }
         if (window) {
@@ -222,7 +278,7 @@ void GpuRenderer::deinit(void)
         SDL_DestroyGPUDevice(device);
         device = nullptr;
     }
-    white = canvas = nullptr;
+    white = canvas = stands = nullptr;
     window = nullptr;
     app().platform->video_deinit();
 }
@@ -363,8 +419,13 @@ void GpuRenderer::copysprite(int nr, int effect, int xpos, int ypos, int xoff, i
         quads.fx |= FX_REFLECTION;
         quads.quad(t.gpu, x, y + h, w, h * 0.85f, 0, 1, 1, 0, 0xFFFFFF, reflect_wet_);
     } else {
+        if (!lit_now) { /* (a floor lies, it does not stand) */
+            quads.stand_x = (float)foot.x;
+            quads.stand_y = (float)foot.y;
+        }
         quads.quad(t.gpu, x, y, w, h, 0, 0, 1, 1, look_tint_ ? (color_t)look_tint_ : 0xFFFFFF,
                    look_alpha_ ? look_alpha_ : 255);
+        quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
     }
     quads.fx = 0;
 }
@@ -467,6 +528,24 @@ void GpuRenderer::puttext(int x, int y, int font, const char *text)
 
 /* ---- the frame ---- */
 
+void GpuRenderer::draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, const Pipelines &by,
+                               SDL_GPUTexture *what_stands)
+{
+    const std::vector<QuadBatch::Batch> &batches = quads.batches();
+    const SDL_GPUBufferBinding bind = {vertex_buffer, 0};
+
+    SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
+    for (size_t i = from; i < to; i++) {
+        const SDL_GPUTextureSamplerBinding tb[2] = {
+                {batches[i].texture, batches[i].blend == Blend::Repeat ? sampler_repeat : sampler},
+                {what_stands, sampler}};
+
+        SDL_BindGPUGraphicsPipeline(pass, by.of(batches[i].blend));
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, 2);
+        SDL_DrawGPUPrimitives(pass, (Uint32)batches[i].count, 1, (Uint32)batches[i].first, 0);
+    }
+}
+
 void GpuRenderer::flip(void)
 {
     SDL_GPUCommandBuffer *cmd;
@@ -474,7 +553,6 @@ void GpuRenderer::flip(void)
     SDL_GPUColorTargetInfo ct = {};
     SDL_GPURenderPass *pass;
     SDL_GPUBufferBinding bind = {};
-    SDL_GPUTextureSamplerBinding tb = {};
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
     float size[2], gamma[16] = {(float)gamma_level,
@@ -520,11 +598,11 @@ void GpuRenderer::flip(void)
     app().platform->present_rect(&px, &py, &pw, &ph);
     quads.quad(canvas, (float)px, (float)py, (float)pw, (float)ph, 0, 0, 1, 1, 0xFFFFFF, 255);
     const std::vector<QuadBatch::Vertex> &vertices = quads.vertices();
-    const std::vector<QuadBatch::Batch> &batches = quads.batches();
 
     cmd = SDL_AcquireGPUCommandBuffer(device);
     if (!cmd) {
         quads.clear();
+        over_world = NONE;
         return;
     }
     if (!vertices.empty()) {
@@ -543,50 +621,57 @@ void GpuRenderer::flip(void)
         }
     }
     bind.buffer = vertex_buffer;
-    tb.sampler = sampler;
 
-    /* 1: the game's quads into the canvas */
-    ct.texture = canvas;
-    ct.clear_color = {0, 0, 0, 1};
-    ct.load_op = SDL_GPU_LOADOP_CLEAR;
-    ct.store_op = SDL_GPU_STOREOP_STORE;
-    pass = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
-    SDL_BindGPUGraphicsPipeline(pass, pipeline);
-    SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
+    /* 1: the game's quads into the canvas. With weather over the world that is two passes: the world, which also leaves
+       in `stands` where each thing stands, then the weather, which reads it, and what comes after */
+    const size_t split = min(over_world, canvas_batches);
+    const bool weather_over = split < canvas_batches;
+    SDL_GPUColorTargetInfo targets[2] = {};
+
+    targets[0].texture = canvas;
+    targets[0].clear_color = {0, 0, 0, 1};
+    targets[1].texture = stands;
+    targets[1].cycle = true;
+    for (SDL_GPUColorTargetInfo &t : targets) {
+        t.load_op = SDL_GPU_LOADOP_CLEAR;
+        t.store_op = SDL_GPU_STOREOP_STORE;
+    }
     size[0] = (float)canvas_w;
     size[1] = (float)canvas_h;
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
     SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
-    for (size_t i = 0; i < canvas_batches; i++) {
-        tb.texture = batches[i].texture;
-        tb.sampler = batches[i].blend == Blend::Repeat ? sampler_repeat : sampler;
-        SDL_BindGPUGraphicsPipeline(pass, batches[i].blend == Blend::Add        ? pipeline_add
-                                          : batches[i].blend == Blend::Subtract ? pipeline_sub
-                                          : batches[i].blend == Blend::Multiply ? pipeline_mul
-                                                                                : pipeline);
-        SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
-        SDL_DrawGPUPrimitives(pass, (Uint32)batches[i].count, 1, (Uint32)batches[i].first, 0);
-    }
+    pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr);
+    draw_batches(pass, 0, split, pipelines[weather_over], white);
     SDL_EndGPURenderPass(pass);
+    if (weather_over) {
+        targets[0].load_op = SDL_GPU_LOADOP_LOAD;
+        pass = SDL_BeginGPURenderPass(cmd, targets, 1, nullptr);
+        draw_batches(pass, split, canvas_batches, pipelines[0], stands);
+        SDL_EndGPURenderPass(pass);
+    }
 
     /* 2: the canvas on the window */
     if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &target, nullptr, nullptr) && target) {
         ct.texture = target;
+        ct.clear_color = {0, 0, 0, 1};
+        ct.load_op = SDL_GPU_LOADOP_CLEAR;
+        ct.store_op = SDL_GPU_STOREOP_STORE;
         pass = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
-        SDL_BindGPUGraphicsPipeline(pass, pipeline);
+        SDL_BindGPUGraphicsPipeline(pass, pipelines[0].normal);
         SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
         size[0] = (float)ww;
         size[1] = (float)wh;
         SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
         gamma[0] = 5000.0f; /* the canvas is as bright as it is to be */
         SDL_PushGPUFragmentUniformData(cmd, 0, gamma, sizeof(gamma));
-        tb.texture = canvas;
-        SDL_BindGPUFragmentSamplers(pass, 0, &tb, 1);
+        const SDL_GPUTextureSamplerBinding both[2] = {{canvas, sampler}, {white, sampler}};
+        SDL_BindGPUFragmentSamplers(pass, 0, both, 2);
         SDL_DrawGPUPrimitives(pass, 6, 1, (Uint32)(vertices.size() - 6), 0);
         SDL_EndGPURenderPass(pass);
     }
     SDL_SubmitGPUCommandBuffer(cmd);
     quads.clear();
+    over_world = NONE;
     if (frames++ == dump_at || want_dump) {
         dump_canvas();
     }
@@ -775,6 +860,9 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, int xoff, int y
 
     if (!t.gpu) {
         return;
+    }
+    if (over_world == NONE && what != Weather::Puddles && what != Weather::SnowGround && what != Weather::RainRings) {
+        over_world = quads.cut(); /* from here on `stands` is read, so nothing is written into it any more */
     }
     /* the noise lies on the world, not on the window: the mist stays where it is as the window scrolls */
     const cmap &first = client().world.map[0];

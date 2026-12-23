@@ -160,6 +160,37 @@ TEST_CASE("quads: neighbours with the same texture and blending share a batch, i
     CHECK(q.batches().empty());
 }
 
+TEST_CASE("quads: they carry where their thing stands, and a cut begins a new batch")
+{
+    QuadBatch q;
+    auto add = [&]() {
+        q.quad(WHITE, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
+    };
+
+    add();
+    q.zoom = 2.0f; /* the place is told before the zoom */
+    q.stand_x = 7, q.stand_y = 9;
+    add();
+    CHECK(q.vertices()[0].stand_x == QuadBatch::NOWHERE);
+    CHECK(q.vertices()[6].stand_x == 7);
+    CHECK(q.vertices()[11].stand_y == 9);
+    CHECK(q.batches().size() == 1);
+
+    CHECK(q.cut() == 1);
+    CHECK(q.batches().size() == 1);
+    add();
+    add();
+    REQUIRE(q.batches().size() == 2); /* the same texture, but cut */
+    CHECK(q.batches()[1].first == 12);
+    CHECK(q.batches()[1].count == 12);
+
+    q.cut();
+    q.clear(); /* a cut nothing came after goes with the frame */
+    add();
+    add();
+    CHECK(q.batches().size() == 1);
+}
+
 TEST_CASE("quads: a zoom keeps its centre where it is and moves the rest away from it")
 {
     QuadBatch q;

@@ -77,19 +77,30 @@ class GpuRenderer final : public Renderer {
     bool read_canvas(std::vector<unsigned char> &rgb);
 
   private:
+    /* one for each way of blending */
+    struct Pipelines {
+        SDL_GPUGraphicsPipeline *normal = nullptr, *add = nullptr, *subtract = nullptr, *multiply = nullptr;
+        SDL_GPUGraphicsPipeline *of(Blend blend) const;
+    };
+
     void rect(int x, int y, int w, int h, color_t col, int alpha);
     void picture_part(const Texture &t, int sx, int sy, int sw, int sh, int x, int y);
     void picture_repeat(const Texture &t, int sx, int sy, int sw, int sh, int dx, int dy, int w, int h);
     void dump_canvas(void);
     void make_canvas(void);
+    bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi);
+    void draw_batches(SDL_GPURenderPass *pass, size_t from, size_t to, const Pipelines &by,
+                      SDL_GPUTexture *what_stands);
 
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;
-    SDL_GPUGraphicsPipeline *pipeline = nullptr, *pipeline_add = nullptr, *pipeline_sub = nullptr,
-                            *pipeline_mul = nullptr;
+    Pipelines pipelines[2]; /* [1]: those that also write where things stand (stands) */
     SDL_GPUSampler *sampler = nullptr;
     SDL_GPUSampler *sampler_repeat = nullptr; /* the same, the texture repeating */
     SDL_GPUTexture *canvas = nullptr, *white = nullptr;
+    /* as big as the canvas: where the thing seen at each pixel stands (red, green: the canvas point of its foot; alpha:
+       there is one), written with the world and read by the weather over it, which then lies behind what hides it */
+    SDL_GPUTexture *stands = nullptr;
     SDL_GPUBuffer *vertex_buffer = nullptr;
     SDL_GPUTransferBuffer *transfer = nullptr;
     int canvas_w = 0, canvas_h = 0;
@@ -97,6 +108,8 @@ class GpuRenderer final : public Renderer {
 
     GpuTextures textures;
     QuadBatch quads; /* the frame so far */
+    static constexpr size_t NONE = (size_t)-1;
+    size_t over_world = NONE; /* the first batch of the weather that lies over the things of the world */
     SpellPictures spells{quads};
 
     /* what the next copysprite()s are drawn like */

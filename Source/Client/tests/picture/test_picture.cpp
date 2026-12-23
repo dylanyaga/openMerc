@@ -140,6 +140,7 @@ constexpr color_t TOP_LEFT = 0xC02010, TOP_RIGHT = 0x10A030, BOTTOM_LEFT = 0x203
 enum : int {
     QUARTERS = 100,
     PLAIN = 101, /* grey */
+    TALL = 102,  /* grey, six tiles high: a wall or a tree */
     PERSON = 3000,
     MISSING = 400
 };
@@ -151,6 +152,7 @@ void write_pictures()
         return y < 16 ? SOLID | (x < 16 ? TOP_LEFT : TOP_RIGHT) : x < 16 ? SOLID | BOTTOM_LEFT : 0u;
     });
     write_png("00101", 32, 32, [](int, int) { return SOLID | GREY; });
+    write_png("00102", 32, 192, [](int, int) { return SOLID | GREY; });
     write_png("03000", 64, 64, [](int, int) { return SOLID | GREY; });
     for (int font = 0; font < 4; font++) { /* glyph 'A' is a full block, every other one empty; half bright */
         write_png("0070" + std::to_string(font), 96 * 6, 11,
@@ -503,6 +505,139 @@ TEST_CASE("weather: each kind is seen where there is some and leaves the rest of
         CHECK(difference(dry, indoors).count * 20 <= seen.count);
     }
     platform->now = 1000;
+}
+
+namespace {
+
+/* the weather over a grey thing six tiles high on the middle tile, and over the same ground without it. A tile's row
+   is how much nearer to the viewer it lies than the middle one: 8 pixels lower on the screen for each */
+struct BehindThings {
+    static constexpr color_t GROUND = 0x506070;
+    World w;
+    unsigned char amount[TILEX * TILEY], bright[TILEX * TILEY] = {}, shelter[TILEX * TILEY] = {};
+    float zoom = 1.0f;
+    int alpha = 0;
+
+    BehindThings()
+    {
+        memset(amount, 255, sizeof amount);
+    }
+    ~BehindThings()
+    {
+        platform->now = 1000;
+    }
+    static int row(int n)
+    {
+        return n % TILEX - n / TILEX - (TILEX / 2 - TILEY / 2);
+    }
+    Picture draw(Weather what, bool thing, unsigned now = 1000)
+    {
+        const ui_rect &area = client().layout.world;
+
+        platform->now = now;
+        return shot([&](Renderer &r) {
+            r.fillrect(area.x, area.y, area.w, area.h, GROUND);
+            r.world_zoom(zoom, w.mid.x, w.mid.y);
+            if (thing) {
+                r.sprite_look(alpha, 0);
+                w.put(r, TALL);
+                r.sprite_look(0, 0);
+            }
+            r.weather(what, {amount, bright, shelter}, w.xoff, w.yoff);
+            r.world_zoom(1.0f, 0, 0);
+        });
+    }
+    /* the most a colour channel is off, over a line across x pixels beside the thing's middle and up pixels over its
+       foot (the fog's own noise is one step) */
+    int off(const Picture &p, int x, int up, color_t from) const
+    {
+        int most = 0;
+
+        for (int dx = -4; dx <= 4; dx++) {
+            const color_t c = p.at(w.mid.x + (int)((float)(x + dx) * zoom), w.mid.y - (int)((float)up * zoom));
+
+            for (int shift : {0, 8, 16}) {
+                most = max(most, std::abs((int)(c >> shift & 255) - (int)(from >> shift & 255)));
+            }
+        }
+        return most;
+    }
+};
+
+} // namespace
+
+TEST_CASE("weather: fog lies behind a wall, whose own tile it does not reach, up to the wall's top")
+{
+    BehindThings s;
+
+    s.shelter[TILEX / 2 + TILEY / 2 * TILEX] = 255;
+    for (float zoom : {1.0f, 2.0f}) {
+        s.zoom = zoom;
+        const Picture p = s.draw(Weather::Fog, true);
+
+        for (int up : {20, 60, 100, 140, 180}) {
+            INFO("zoom ", zoom, ", ", up, " pixels up");
+            CHECK(s.off(p, 0, up, GREY) <= 1);
+            CHECK(s.off(p, up < 40 ? 60 : 26, up, BehindThings::GROUND) > 20); /* the ground beside it is misted */
+        }
+    }
+    s.zoom = 1.0f;
+    s.alpha = 60; /* what is hardly there hides nothing */
+    const Picture misted = s.draw(Weather::Fog, true);
+    memset(s.amount, 0, sizeof s.amount);
+    const color_t without = s.draw(Weather::Fog, true).at(s.w.mid.x, s.w.mid.y - 100);
+    CHECK(s.off(misted, 0, 100, without) > 20);
+}
+
+TEST_CASE("weather: a tall thing is as misty as the place it stands on, not as the ground it hides")
+{
+    BehindThings s;
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.amount[n] = BehindThings::row(n) >= -8 ? 255 : 0; /* where it stands, not far behind it */
+    }
+    Picture p = s.draw(Weather::Fog, true);
+    CHECK(s.off(p, 0, 170, GREY) > 20);
+    CHECK(s.off(p, 40, 170, BehindThings::GROUND) <= 1);
+
+    for (unsigned char &a : s.amount) {
+        a = (unsigned char)(255 - a); /* only far behind it */
+    }
+    p = s.draw(Weather::Fog, true);
+    CHECK(s.off(p, 0, 170, GREY) <= 1);
+    CHECK(s.off(p, 40, 170, BehindThings::GROUND) > 20);
+}
+
+TEST_CASE("weather: what falls or rises behind a thing is hidden by it, what does so in front of it is seen")
+{
+    BehindThings s;
+    /* nothing is seen higher over the place it belongs to than this, so over the thing's upper part all is behind */
+    constexpr int HIGHEST = 140, TOP = 192;
+
+    for (Weather what : {Weather::Rain, Weather::Snow, Weather::Embers, Weather::Glints}) {
+        int hidden = 0, bare = 0, in_front = 0;
+
+        INFO("weather ", (int)what);
+        for (unsigned now = 1000; now < 5000; now += 190) {
+            const Picture thing = s.draw(what, true, now), ground = s.draw(what, false, now);
+
+            for (int up = 1; up <= TOP; up++) {
+                for (int x = -16; x < 16; x++) {
+                    const int px = s.w.mid.x + x, py = s.w.mid.y - up;
+
+                    if (up > HIGHEST) {
+                        hidden += thing.at(px, py) != GREY;
+                        bare += ground.at(px, py) != BehindThings::GROUND;
+                    } else {
+                        in_front += thing.at(px, py) != GREY;
+                    }
+                }
+            }
+        }
+        CHECK(hidden == 0);
+        CHECK(bare > 20);
+        CHECK(in_front > 20);
+    }
 }
 
 TEST_CASE("weather: a puddle shows who stands over it, dry ground does not")

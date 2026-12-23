@@ -1,5 +1,10 @@
 # openMerc Update News
 
+## 2026.12.23
+* Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand
+  in front of them. The upper part of a wall used to have the weather of the ground behind the house drawn
+  over it.
+
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to
   freeze without a word.

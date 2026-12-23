@@ -35,10 +35,12 @@ enum class Blend {
 
 class QuadBatch {
   public:
+    static constexpr float NOWHERE = -30000.0f;
     struct Vertex {
-        float x, y, u, v;         /* canvas pixels, texture position 0..1 */
-        unsigned char r, g, b, a; /* tint, multiplies the texture */
-        unsigned int fx;          /* the effect word (gfx/fx_bits.h) */
+        float x, y, u, v;                           /* canvas pixels, texture position 0..1 */
+        unsigned char r, g, b, a;                   /* tint, multiplies the texture */
+        unsigned int fx;                            /* the effect word (gfx/fx_bits.h) */
+        float stand_x = NOWHERE, stand_y = NOWHERE; /* where the thing it belongs to stands (see stand_x below) */
     };
     struct Batch {
         SDL_GPUTexture *texture;
@@ -50,6 +52,9 @@ class QuadBatch {
     /* what the quads that follow get */
     Blend blend = Blend::Normal;
     unsigned int fx = 0;
+    /* the canvas point (before the zoom) at the foot of what they show: the weather drawn over them asks how much of
+       it there is there, not on the ground they hide. NOWHERE = a picture of nothing that stands (the ground, light) */
+    float stand_x = NOWHERE, stand_y = NOWHERE;
     /* the world drawn larger or smaller about a point */
     float zoom = 1.0f, zoom_x = 0, zoom_y = 0;
 
@@ -75,11 +80,14 @@ class QuadBatch {
     {
         return batches_;
     }
+    /* what follows goes into a batch of its own, whose number this is */
+    size_t cut(void);
     void clear(void);
 
   private:
     std::vector<Vertex> vertices_;
     std::vector<Batch> batches_;
+    bool cut_ = false;
 };
 
 #endif

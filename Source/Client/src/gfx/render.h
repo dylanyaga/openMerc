@@ -175,7 +175,8 @@ class Renderer {
        the clouds drift with it, rain and snow lean with it */
     virtual void wind(int direction, int strength) = 0;
     /* a weather over what is drawn so far (the ones that lie on the ground before the objects, the others last): how
-       much of it there is over each tile of the window, as a grid */
+       much of it there is over each tile of the window, as a grid. What a copysprite() put up has the weather of the
+       tile it stands on, and hides what is behind it; no more of the world's sprites after the first of the others */
     virtual void weather(Weather what, const WeatherGrid &grid, int xoff, int yoff) = 0;
     /* the stone over the world outside the window: outside the diamond of the tiles VIEW_MARGIN..TILEX-VIEW_MARGIN,
        inside the rectangle rx, ry, rw, rh (the world's area). Last of the world's items. */

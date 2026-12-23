@@ -2,8 +2,13 @@
 layout(location = 0) in vec2 v_uv;
 layout(location = 1) in vec4 v_col;
 layout(location = 2) flat in uint v_fx;
+layout(location = 3) flat in vec2 v_stand;
 layout(location = 0) out vec4 out_col;
+// where the thing that is seen at this pixel stands (canvas pixels at zoom 1), alpha 1 = something does; only while the
+// world is drawn (GpuRenderer::flip), and what the weather over it reads as `stands`
+layout(location = 1) out vec4 out_stand;
 layout(set = 2, binding = 0) uniform sampler2D tex;
+layout(set = 2, binding = 1) uniform sampler2D stands;
 layout(set = 3, binding = 0) uniform Gamma { float gamma; float leff; float time; float world_x; float world_y; float zoom; float zoom_x; float zoom_y; float ground_x; float ground_y; float cloud_x; float cloud_y; float slant; float lean; float force; float pad3; } g;
 
 // What a sprite's effect word does to its colours. fx: light level in the low four bits, flags above: 16 red, 32 green, 64 invisible,
@@ -91,6 +96,27 @@ vec4 bless_light(uint fx)
     return vec4(v_col.rgb * k * v_col.a, 1.0);
 }
 
+// The place whose weather this pixel shows, in tiles of the grid: where the thing seen here stands, which may be well in
+// front of the ground it hides (a wall's top covers the ground behind the house), else the ground itself.
+bool standing = false; // something stands here
+vec2 place(vec2 ground)
+{
+    vec4 s = texelFetch(stands, ivec2(gl_FragCoord.xy), 0);
+    if (s.a < 0.5) {
+        return ground;
+    }
+    standing = true;
+    vec2 pw = s.xy + vec2(g.ground_x, g.ground_y) - vec2(0.0, 8.0); // the middle of its tile, in world pixels
+    return vec2(pw.x / 16.0 + pw.y / 8.0, pw.x / 16.0 - pw.y / 8.0) * 0.5 - vec2(g.world_x, g.world_y);
+}
+
+// A drop, a flake or an ember belongs to a point on the ground (y in world pixels): what stands nearer to the viewer
+// than that hides it. near_y = the middle of the tile of the thing seen here.
+float near_y(vec2 at)
+{
+    return standing ? 8.0 * (at.x + g.world_x - at.y - g.world_y) : -1e9;
+}
+
 // The fog over the view (GpuRenderer::fog): v_uv is the position in tiles / the grid's size, the texture holds
 // each tile's density in green. The density is read between the tile centres (bilinear by hand: the texture is
 // nearest-filtered), a slow drifting noise in tile coordinates thins and thickens it so it reads as a bank of
@@ -142,7 +168,8 @@ vec4 fog()
     // the place the density is read from is pushed about by a slow noise, so a zone's edge wanders like a
     // bank of mist and is not a straight line along the tiles
     vec2 warp = vec2(value_noise(wt / 3.0 + g.time * vec2(0.03, -0.02)), value_noise(wt / 3.0 + 31.0 - g.time * vec2(0.02, 0.025))) - 0.5;
-    vec2 p = tiles + warp * 2.5 - 0.5;
+    vec2 at = place(tiles);
+    vec2 p = at + warp * 2.5 - 0.5;
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f); // smooth steps between the tile centres: no creases along the tile borders
@@ -173,7 +200,7 @@ vec4 fog()
     float a = clamp(d * (0.5 + 1.0 * n), 0.0, 0.92) * bright; // none over ground in the dark
     // a tile the fog must not touch (blue: indoors or out of sight; walls are among them) stays clear up to its
     // own edge: the shelter is read without the warp and cut with a narrow smooth step
-    vec2 ps = tiles - 0.5;
+    vec2 ps = at - 0.5;
     vec2 is = floor(ps);
     vec2 fs = fract(ps);
     float s00 = texelFetch(tex, ivec2(clamp(is, vec2(0.0), hi)), 0).b;
@@ -195,7 +222,7 @@ vec4 clouds()
     vec2 size = vec2(textureSize(tex, 0));
     vec2 tiles = v_uv * size;
     vec2 wt = tiles + vec2(g.world_x, g.world_y);
-    vec2 p = tiles - 0.5;
+    vec2 p = place(tiles) - 0.5;
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -280,7 +307,7 @@ vec4 reflect_char()
 // thin slanted streak, lands at a point of the cell, and makes a ring there that grows and fades, flat like the
 // ground in the isometric view. `streaks` draws the falling part (over everything), the other the rings (on the
 // ground, before the objects, so a sign stands in front of what splashes behind it).
-float drops(vec2 pw, float amount, bool streaks)
+float drops(vec2 pw, float amount, bool streaks, float hidden_y)
 {
     const vec2 size = vec2(26.0, 22.0);
     const float period = 1.2, fall_time = 0.22, fall_dist = 70.0, tail = 14.0, life = 0.3;
@@ -293,6 +320,9 @@ float drops(vec2 pw, float amount, bool streaks)
                 continue;
             }
             vec2 c = (cell + 0.1 + 0.8 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * size;
+            if (c.y < hidden_y) {
+                continue;
+            }
             float age = fract(g.time / period + hash(cell + 5.0)) * period;
             if (streaks) {
                 float head = fall_dist * (1.0 - age / fall_time);
@@ -318,7 +348,9 @@ vec4 rain()
 {
     vec2 size = vec2(textureSize(tex, 0));
     vec2 tiles = v_uv * size;
-    vec2 p = tiles - 0.5;
+    bool streaks = (v_fx & 4194304u) == 0u;
+    vec2 at = streaks ? place(tiles) : tiles; // (the rings lie on the ground, under what stands on it)
+    vec2 p = at - 0.5;
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -336,7 +368,7 @@ vec4 rain()
     vec2 a2 = tiles + vec2(g.world_x, g.world_y);
     vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
     // none where it does not rain: tiles out of sight have no rain at all, and it thins out towards them
-    float a = drops(pw, amount, (v_fx & 4194304u) == 0u) * smoothstep(0.0, 0.25, amount) * max(bright, 0.75); // seen at night
+    float a = drops(pw, amount, streaks, near_y(at)) * smoothstep(0.0, 0.25, amount) * max(bright, 0.75); // seen at night
     a *= 1.0 - smoothstep(0.35, 0.65, t.b);
     return vec4(vec3(0.8, 0.88, 1.0) * max(bright, 0.6), a);
 }
@@ -408,7 +440,7 @@ float pixel_flake(vec2 pw, vec2 c, int s)
 // wraps at, so nothing jumps). A flake is shown only if the tile it lands on is under open sky and has snow: none
 // fall through a building. Flakes differ in shape (flake_shape) and in size, and the far layer is smaller and
 // fainter. Seen at night (a little dimmer).
-float flakes(vec2 pw, vec2 size_tiles)
+float flakes(vec2 pw, vec2 size_tiles, float hidden_y)
 {
     const vec2 cell_size = vec2(30.0, 26.0);
     const float period = 4.0;
@@ -423,7 +455,7 @@ float flakes(vec2 pw, vec2 size_tiles)
                 vec2 cell = base + vec2(float(dx), float(row)) + float(layer) * 101.0;
                 vec2 land = (base + vec2(float(dx), float(row)) + 0.15 + 0.7 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * cell_size;
                 float age = fract(g.time / period + hash(cell + 5.0)) * period;
-                if (age >= fall_time) {
+                if (age >= fall_time || land.y < hidden_y) {
                     continue;
                 }
                 // where it lands: the tile there decides whether it snows there and whether that is open sky
@@ -466,7 +498,8 @@ vec4 snowfall()
 {
     vec2 size = vec2(textureSize(tex, 0));
     vec2 tiles = v_uv * size;
-    vec2 p = tiles - 0.5;
+    vec2 at = place(tiles);
+    vec2 p = at - 0.5;
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -481,7 +514,7 @@ vec4 snowfall()
     float amount = t.g;
     vec2 a2 = tiles + vec2(g.world_x, g.world_y);
     vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
-    float a = flakes(pw, size) * smoothstep(0.0, 0.25, amount) * max(bright, 0.7);
+    float a = flakes(pw, size, near_y(at)) * smoothstep(0.0, 0.25, amount) * max(bright, 0.7);
     a *= 1.0 - smoothstep(0.35, 0.65, t.b);
     return vec4(vec3(0.95, 0.97, 1.0) * max(bright, 0.65), a);
 }
@@ -492,7 +525,7 @@ vec4 snowfall()
 // It is shown only if the tile it rises from is under open sky and has ash. Each is a soft teardrop: a bright
 // yellow-white core, a body of orange and a thin red tail that trails behind its way; sizes differ and a few are big
 // and glow. Embers do not dim at night.
-vec4 ember_at(vec2 pw, vec2 size_tiles)
+vec4 ember_at(vec2 pw, vec2 size_tiles, float hidden_y)
 {
     const vec2 cell_size = vec2(26.0, 20.0);
     const float period = 5.0;
@@ -506,7 +539,7 @@ vec4 ember_at(vec2 pw, vec2 size_tiles)
                 vec2 cell = base + vec2(float(dx), float(row)) + float(layer) * 101.0;
                 vec2 src = (base + vec2(float(dx), float(row)) + 0.15 + 0.7 * vec2(hash(cell + 11.0), hash(cell + 17.0))) * cell_size;
                 float age = fract(g.time / period + hash(cell + 5.0)) * period;
-                if (age >= rise_time) {
+                if (age >= rise_time || src.y < hidden_y) {
                     continue;
                 }
                 vec2 a2 = vec2((src.x / 16.0 + src.y / 8.0) * 0.5, (src.x / 16.0 - src.y / 8.0) * 0.5);
@@ -577,7 +610,8 @@ vec4 embers()
 {
     vec2 size = vec2(textureSize(tex, 0));
     vec2 tiles = v_uv * size;
-    vec2 p = tiles - 0.5;
+    vec2 at = place(tiles);
+    vec2 p = at - 0.5;
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -589,7 +623,7 @@ vec4 embers()
     vec4 t = mix(mix(t00, t10, f.x), mix(t01, t11, f.x), f.y);
     vec2 a2 = tiles + vec2(g.world_x, g.world_y);
     vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
-    vec4 e = ember_at(pw, size);
+    vec4 e = ember_at(pw, size, near_y(at));
     e.a *= smoothstep(0.0, 0.25, t.g) * (1.0 - smoothstep(0.35, 0.65, t.b));
     return e;
 }
@@ -597,7 +631,7 @@ vec4 embers()
 // Diamond dust (GpuRenderer::glints): green holds how thick it hangs over each tile, blue the shelter. Ice crystals
 // hang in still air: each is one pixel in a cell of the world's pixels that drifts a pixel or two and glints now and
 // then, the flash growing a little cross of light that fades again. The wind does not move it.
-vec4 dust_at(vec2 pw, vec2 size_tiles)
+vec4 dust_at(vec2 pw, vec2 size_tiles, float hidden_y)
 {
     const vec2 cell_size = vec2(15.0, 11.0);
     vec2 pp = floor(pw);
@@ -614,7 +648,7 @@ vec4 dust_at(vec2 pw, vec2 size_tiles)
                     continue;
                 }
                 vec4 d = texelFetch(tex, ivec2(floor(lt)), 0);
-                if (hash(cell + 3.0) >= 0.7 * d.g || d.b > 0.5) {
+                if (hash(cell + 3.0) >= 0.7 * d.g || d.b > 0.5 || src.y < hidden_y) {
                     continue;
                 }
                 float ph = hash(cell + 7.0) * 6.28;
@@ -647,7 +681,10 @@ vec4 glints()
     vec2 tiles = v_uv * size;
     vec2 a2 = tiles + vec2(g.world_x, g.world_y);
     vec2 pw = vec2(16.0 * (a2.x + a2.y), 8.0 * (a2.x - a2.y));
-    return dust_at(pw, size);
+    vec2 at = place(tiles);
+    vec4 e = dust_at(pw, size, near_y(at));
+    e.a *= 1.0 - step(0.5, texelFetch(tex, ivec2(clamp(floor(at), vec2(0.0), size - 1.0)), 0).b); // none on a wall
+    return e;
 }
 
 // Snow lying on the ground (GpuRenderer::snow_ground): green holds how deep it lies. It starts as patches where a
@@ -839,6 +876,7 @@ float lit_level()
 
 void main()
 {
+    out_stand = vec4(0.0); // most of what is drawn is no thing that stands somewhere
     if ((v_fx & 262144u) != 0u) {
         vec4 t = texture(tex, v_uv);
         t.rgb = effect(t.rgb, v_fx, lit_level());
@@ -898,4 +936,5 @@ void main()
         t.rgb = effect(t.rgb, v_fx, float(v_fx & 15u));
     }
     out_col = t * v_col;
+    out_stand = vec4(v_stand, 0.0, v_stand.x > -29999.0 && out_col.a >= 0.5 ? 1.0 : 0.0);
 }

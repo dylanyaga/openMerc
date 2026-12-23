@@ -168,7 +168,40 @@ PB_BIND(merc_Wind, merc_Wind, AUTO)
 PB_BIND(merc_ZoneWeather, merc_ZoneWeather, AUTO)
 
 
+PB_BIND(merc_QuestLine, merc_QuestLine, AUTO)
+
+
+PB_BIND(merc_QuestListRow, merc_QuestListRow, AUTO)
+
+
+PB_BIND(merc_QuestList, merc_QuestList, 2)
+
+
+PB_BIND(merc_QuestPage, merc_QuestPage, 2)
+
+
+PB_BIND(merc_QuestGift, merc_QuestGift, AUTO)
+
+
+PB_BIND(merc_QuestGifts, merc_QuestGifts, 2)
+
+
+PB_BIND(merc_QuestText, merc_QuestText, 2)
+
+
+PB_BIND(merc_QuestLogEntry, merc_QuestLogEntry, 2)
+
+
+PB_BIND(merc_QuestAct, merc_QuestAct, AUTO)
+
+
 PB_BIND(merc_Envelope, merc_Envelope, 2)
+
+
+
+
+
+
 
 
 

@@ -1,0 +1,27 @@
+# quest 1
+title = "Jamil's Amulet"
+giver = 25 # Jamil
+rank = 1
+repeat = "until_known"
+offer = [
+  "I had an amulet once. Small, golden, nothing special to look at. My old friends in the Thieves House thought it would look better on one of them.",
+  "",
+  "I can't go back there. They know my face, and my fingers. But nobody knows you yet.",
+  "",
+  "The house is at the east end of Temple Street. Bring me my amulet, and I'll teach you how to talk any merchant into a better price.",
+]
+underway = [
+  "Is it done? You'd have my amulet in your pack if it was. The Thieves House, at the east end of Temple Street.",
+]
+done = [
+  "That's it! There is the scratch I made myself.",
+  "",
+  "Now listen closely. Never look at the thing you want. Look at the merchant's hands...",
+]
+objectives = [
+  ["bring", "Jamil's golden amulet", 1, "item", 105], # Amulet (105)
+]
+rewards = [
+  ["skill", 12], # Bartering
+  ["exp", 68],
+]

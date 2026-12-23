@@ -67,6 +67,8 @@ bool Connection::open(int fd, unsigned int address)
     zones_sent = false;
     wind_sent = false;
     zones_version = 0;
+    quests_shown.clear();
+    quest_npc = 0;
 
     memset(&cpl, 0, sizeof(struct cplayer));
     memset(cmap, 0, sizeof(struct cmap) * TILEX * TILEY);

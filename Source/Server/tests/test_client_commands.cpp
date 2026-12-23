@@ -30,6 +30,7 @@
 #include "core/server.h"
 #include "core/helper.h"
 #include "app/game.h"
+#include "game/quests/quests.h"
 #include "net/connection.h"
 #include "Common/itemdrivers.h"
 #include "game/items/item_data.h"
@@ -95,6 +96,12 @@ struct Messages {
         copy_text(carry_item(me.c, Carried::pack, 7)->description, "A thing in the backpack.");
         copy_text(make_item({.x = ARENA_X, .y = ARENA_Y + 1})->description, "A thing on the ground.");
 
+        Quest q;
+        q.number = 3;
+        q.title = "Errand";
+        q.giver = q.ender = keeper->temp;
+        game().quests->book = QuestBook({q});
+
         const int co = keeper.nr();
         auto acts = [this](int action) {
             return [this, action] {
@@ -121,6 +128,8 @@ struct Messages {
                 {"auto look", ask_auto_look(co), always, false, sends(merc_Envelope_look_at_tag)},
                 {"describe", ask_describe(merc_Describe_Place_BACKPACK, 7), always, false,
                  sends(merc_Envelope_item_info_tag)},
+                {"quest", ask_quest(merc_QuestAct_Action_READ, 3, co), always, true,
+                 sends(merc_Envelope_quest_page_tag)},
                 {"skill", ask_skill(9, 0), told_so, true, [this] { return me.c->skill_nr == 9; }},
                 {"look in the backpack", ask_inv_look(7), told_so, true, says("A thing in the backpack.")},
                 {"use what is worn", ask_inv(5, 4), told_so, true, [this] { return me.c->use_nr == 4; }},
@@ -168,7 +177,7 @@ TEST_CASE("client messages: a player in the game is obeyed, and nothing is done 
 {
     Messages t;
 
-    REQUIRE(t.all.size() == 21);
+    REQUIRE(t.all.size() == 22);
     for (const Messages::Message &m : t.all) {
         INFO("row: ", m.name);
         t.me.ear.c.state = LoginState::normal;

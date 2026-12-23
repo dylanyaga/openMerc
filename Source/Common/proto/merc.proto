@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 5;
+    PROTOCOL_VERSION = 6;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -317,6 +317,8 @@ message Tile {
     // how far the item on the tile is moved from the tile's own place, in pixels right and down (on a table: up)
     optional sint32 item_x = 28;
     optional sint32 item_y = 29;
+    // what the character has for the viewer: a mark over its head
+    optional QuestMark ch_mark = 30;
     reserved 4;
 }
 message Tiles { repeated Tile tile = 1; }
@@ -339,6 +341,67 @@ message ZoneWeather {
     repeated ZoneEffect effect = 2;
     // the zone's weather also reaches roofed (indoor) tiles
     bool indoors = 3;
+}
+
+// Quests. What an NPC has for a player, or a quest is to one.
+enum QuestMark {
+    QUEST_NONE = 0;
+    QUEST_OFFERED = 1;       // to be taken here
+    QUEST_OFFERED_AGAIN = 2; // the same, a quest that can be done again and again
+    QUEST_UNDERWAY = 3;      // taken, not done yet
+    QUEST_READY = 4;         // done: to be handed in here
+}
+// An objective: "Thieves killed", 3 of 8; the picture of the item it is about,
+// 0 = none.
+message QuestLine { string text = 1; uint32 have = 2; uint32 need = 3; uint32 sprite = 4; }
+
+// Server to client: the player looks at an NPC with several quests for them.
+// Without rows: there is nothing (more), the quest window closes.
+message QuestListRow { uint32 quest = 1; string title = 2; uint32 rank = 3; QuestMark mark = 4; }
+message QuestList { uint32 cn = 1; string npc = 2; repeated QuestListRow row = 3; }
+
+// Server to client: one quest to read. QuestPage, then QuestGifts if there are
+// rewards, then its text in pieces (each but the last with `more`): the window
+// opens with the last. cn is the NPC it is read at, 0 = in the quest log.
+message QuestPage {
+    uint32 quest = 1;
+    uint32 cn = 2;
+    string npc = 3; // who speaks; in the log: who it is brought back to
+    string title = 4;
+    uint32 rank = 5; // the rank it is meant for
+    QuestMark mark = 6;
+    repeated QuestLine line = 7;
+}
+message QuestGift {
+    enum Kind { EXPERIENCE = 0; GOLD = 1; ITEM = 2; SKILL = 3; }
+    Kind kind = 1;
+    uint32 amount = 2; // experience, silver, how many items
+    string name = 3;   // of the item or skill
+    uint32 sprite = 4; // of the item
+    bool choice = 5;   // one of these is to be chosen; all others are given
+}
+message QuestGifts { uint32 quest = 1; repeated QuestGift gift = 2; }
+message QuestText { uint32 quest = 1; string text = 2; bool more = 3; }
+
+// Server to client: a quest in the player's log, whenever something about it
+// changes (all of them after the login); `gone` takes it out.
+message QuestLogEntry {
+    uint32 quest = 1;
+    bool gone = 2;
+    string title = 3;
+    uint32 rank = 4;
+    bool ready = 5;
+    repeated QuestLine line = 6;
+}
+
+// Client to server: what the player does with a quest. cn is the NPC (0 = in
+// the log, for READ and ABANDON); choice counts the rewards to choose from, from 0.
+message QuestAct {
+    enum Action { READ = 0; ACCEPT = 1; COMPLETE = 2; ABANDON = 3; }
+    Action action = 1;
+    uint32 quest = 2;
+    uint32 cn = 3;
+    uint32 choice = 4;
 }
 
 // Every message on the wire is one Envelope.
@@ -386,5 +449,11 @@ message Envelope {
         Wind wind = 40;
         Describe describe = 41;
         ItemInfo item_info = 42;
+        QuestList quest_list = 43;
+        QuestPage quest_page = 44;
+        QuestGifts quest_gifts = 45;
+        QuestText quest_text = 46;
+        QuestLogEntry quest_log_entry = 47;
+        QuestAct quest_act = 48;
     }
 }

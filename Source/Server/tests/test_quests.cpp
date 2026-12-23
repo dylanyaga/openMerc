@@ -1,0 +1,761 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * Quests in play (game/quests/): what an NPC offers whom, taking, doing and completing them, what the player is shown,
+ * and the log his client is told of.
+ */
+#include "testutil.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "core/server.h"
+#include "app/game.h"
+#include "game/quests/quest_gifts.h"
+#include "game/quests/quest_goals.h"
+#include "game/quests/quest_rules.h"
+#include "game/quests/quest_view.h"
+#include "game/quests/quests.h"
+#include "game/world/area.h"
+
+#include "fixture.h"
+#include "client_player.h"
+
+namespace {
+
+constexpr int GIVER = 1500, OTHER = 1501, RAT_KIND = 1600, RAT_PLACED = 1601; /* character templates */
+constexpr int CHEESE = 1700, HAT = 1701, SCROLL = 1702;                       /* item templates */
+
+/* a player beside an NPC that gives quests, another NPC, and the things and creatures the quests are about */
+struct QuestWorldRig {
+    BlankWorld w;
+    ClientPlayer me{{.name = "Ann"}};
+    Character giver, other;
+
+    QuestWorldRig()
+    {
+        define_char_template(RAT_KIND, {.name = "Rat"});
+        define_char_template(RAT_PLACED, {.name = "Fat Rat"});
+        CharTemplate(RAT_PLACED)->temp = RAT_KIND;
+        define_char_template(GIVER, {.name = "Jamil"});
+        define_char_template(OTHER, {.name = "Inga"});
+        define_item_template(CHEESE, {.name = "Cheese", .sprite = 76});
+        define_item_template(HAT, {.name = "Hat", .sprite = 77});
+        define_item_template(SCROLL, {.name = "Scroll", .sprite = 78});
+        giver = npc("Jamil", GIVER, 1);
+        other = npc("Inga", OTHER, 2);
+    }
+    Character npc(const char *name, int temp, int dx, int dy = 0)
+    {
+        Character c = make_npc({.name = name, .x = ARENA_X + dx, .y = ARENA_Y + dy});
+
+        c->temp = (unsigned short)temp;
+        return c;
+    }
+    void quests(std::vector<Quest> list)
+    {
+        game().quests->book = QuestBook(std::move(list));
+    }
+    Item cheese(Carried where = Carried::pack, int slot = 0)
+    {
+        Item it = carry_item(me.c, where, slot, {.name = "Cheese"});
+
+        it->temp = CHEESE;
+        return it;
+    }
+    int died = 0; /* each dies on a tile of its own: a body lies there for a while */
+
+    void kill(int temp, int dx = 3)
+    {
+        npc("Rat", temp, dx, ++died).die(me.c);
+    }
+    const QuestState *state(int quest)
+    {
+        return game().quests->log.find(me.c, quest);
+    }
+    bool underway(int quest)
+    {
+        const QuestState *s = state(quest);
+        return s && s->underway;
+    }
+    std::vector<merc_Envelope> accept(int quest)
+    {
+        return me.answers(ask_quest(merc_QuestAct_Action_ACCEPT, quest, giver.nr()));
+    }
+    std::vector<merc_Envelope> complete(int quest, int choice = 0)
+    {
+        return me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, quest, giver.nr(), choice));
+    }
+    merc_QuestMark mark()
+    {
+        return quest_mark(me.c, giver);
+    }
+};
+
+Quest kill_rats(int number = 1, int count = 2)
+{
+    Quest q;
+
+    q.number = number;
+    q.title = "Rats";
+    q.giver = q.ender = GIVER;
+    q.offer = "Kill them.";
+    q.underway = "Still there.";
+    q.done = "Thanks.";
+    q.objectives = {{.goal = QuestGoal::kill, .text = "Rats killed", .count = count, .kinds = {RAT_KIND}}};
+    q.rewards = {{QuestGift::exp, 0, 60}};
+    return q;
+}
+
+Quest bring_cheese(int number = 1, int count = 1)
+{
+    Quest q = kill_rats(number);
+
+    q.title = "Cheese";
+    q.objectives = {{.goal = QuestGoal::bring, .text = "Cheese", .count = count, .item = CHEESE}};
+    return q;
+}
+
+const merc_Envelope *find_message(const std::vector<merc_Envelope> &all, pb_size_t tag)
+{
+    const auto at = std::find_if(all.begin(), all.end(), [tag](const auto &e) { return e.which_body == tag; });
+
+    return at == all.end() ? nullptr : &*at;
+}
+
+/* the quest's text in the messages, its pieces put together */
+std::string quest_text(const std::vector<merc_Envelope> &all)
+{
+    std::string s;
+
+    for (const merc_Envelope &e : all) {
+        if (e.which_body == merc_Envelope_quest_text_tag) {
+            s += e.body.quest_text.text;
+        }
+    }
+    return s;
+}
+
+std::string log_text(const std::vector<merc_Envelope> &all)
+{
+    std::string s;
+
+    for (const merc_Envelope &e : all) {
+        if (e.which_body == merc_Envelope_log_tag) {
+            s += e.body.log.text;
+        }
+    }
+    return s;
+}
+
+int free_slots(Character c)
+{
+    int n = 0;
+
+    for (int slot = 0; slot < MAXINV; slot++) {
+        n += !c->item[slot];
+    }
+    return n;
+}
+
+} // namespace
+
+TEST_CASE("quests: the mark over an NPC goes from offered to under way to ready to nothing")
+{
+    QuestWorldRig r;
+
+    r.quests({kill_rats()});
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
+    CHECK(quest_mark(r.me.c, r.other) == merc_QuestMark_QUEST_NONE);
+    CHECK(quest_mark(r.giver, r.giver) == merc_QuestMark_QUEST_NONE); /* an NPC has no quests */
+    r.accept(1);
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    r.kill(RAT_KIND);
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    r.kill(RAT_KIND);
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+    r.complete(1);
+    CHECK(r.mark() == merc_QuestMark_QUEST_NONE);
+}
+
+TEST_CASE("quests: one that ends with another NPC is marked there")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats(1, 1);
+
+    q.ender = OTHER;
+    r.quests({q});
+    CHECK(quest_mark(r.me.c, r.other) == merc_QuestMark_QUEST_NONE);
+    r.accept(1);
+    CHECK(r.mark() == merc_QuestMark_QUEST_NONE);
+    CHECK(quest_mark(r.me.c, r.other) == merc_QuestMark_QUEST_UNDERWAY);
+    r.kill(RAT_KIND);
+    r.complete(1); /* the giver can't take it back */
+    CHECK(r.underway(1));
+    r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.other.nr()));
+    CHECK_FALSE(r.underway(1));
+    CHECK(r.state(1)->times_done == 1);
+}
+
+TEST_CASE("quests: of several quests the most pressing one is the mark")
+{
+    QuestWorldRig r;
+    Quest again = bring_cheese(3);
+
+    again.repeat = QuestRepeat::always;
+    r.quests({kill_rats(1, 1), kill_rats(2), again});
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
+    r.accept(1);
+    r.accept(2);
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED_AGAIN);
+    r.accept(3);
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    r.kill(RAT_KIND);
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+}
+
+TEST_CASE("quests: one far below the player's rank has no mark, but is still offered; a skill always has one")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats();
+
+    q.rank = 1;
+    r.quests({q});
+    r.me.c->points_tot = Ranks::start[QUEST_FAR_BELOW - 1]; /* one rank less than far */
+    REQUIRE(r.me.c.rank() == QUEST_FAR_BELOW);
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
+    r.me.c->points_tot = Ranks::start[QUEST_FAR_BELOW];
+    CHECK(r.mark() == merc_QuestMark_QUEST_NONE);
+    CHECK(find_message(r.me.answers(ask_look(r.giver.nr())), merc_Envelope_quest_page_tag));
+
+    q.repeat = QuestRepeat::until_known;
+    q.rewards = {{QuestGift::skill, SK_BARTER, 0}};
+    r.quests({q});
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
+}
+
+TEST_CASE("quests: who may take one: the least rank, the quests before it, the quests that rule it out")
+{
+    QuestWorldRig r;
+    Quest ranked = kill_rats(1), second = kill_rats(2), either = kill_rats(3), before = kill_rats(4, 1);
+
+    ranked.least_rank = 2;
+    second.after = {4};
+    either.not_with = {4};
+    r.quests({ranked, second, either, before});
+    const auto offered = [&r](int q) {
+        return PlayerQuest(r.me.c, *game().quests->book.find(q)).offered();
+    };
+
+    CHECK_FALSE(offered(1));
+    r.accept(1); /* a client may ask for anything */
+    CHECK_FALSE(r.underway(1));
+    r.me.c->points_tot = Ranks::start[1];
+    CHECK(offered(1));
+
+    CHECK_FALSE(offered(2));
+    CHECK(offered(3));
+    r.accept(4);
+    CHECK_FALSE(offered(2)); /* taken is not done */
+    CHECK_FALSE(offered(3));
+    CHECK_FALSE(offered(4)); /* he has it */
+    r.kill(RAT_KIND);
+    r.complete(4);
+    CHECK(offered(2));
+    CHECK_FALSE(offered(3));
+    CHECK_FALSE(offered(4)); /* once is all */
+}
+
+TEST_CASE("quests: how often one can be done")
+{
+    QuestWorldRig r;
+    Quest always = bring_cheese(1), daily = bring_cheese(2);
+
+    always.repeat = QuestRepeat::always;
+    daily.repeat = QuestRepeat::hours;
+    daily.repeat_hours = 20;
+    r.quests({always, daily});
+    for (int q : {1, 2}) {
+        r.accept(q);
+        r.cheese();
+        r.complete(q);
+        REQUIRE(r.state(q)->times_done == 1);
+    }
+    const auto offered = [&r](int q) {
+        return PlayerQuest(r.me.c, *game().quests->book.find(q)).offered();
+    };
+
+    CHECK(offered(1));
+    CHECK_FALSE(offered(2));
+    game().quests->log.entry(r.me.c, 2).last_done -= 20 * 3600 - 60;
+    CHECK_FALSE(offered(2));
+    game().quests->log.entry(r.me.c, 2).last_done -= 60;
+    CHECK(offered(2));
+    r.accept(1);
+    r.cheese();
+    r.complete(1);
+    CHECK(r.state(1)->times_done == 2);
+}
+
+TEST_CASE("quests: looking at an NPC opens its one quest, or a list of several, and tells who is far away nothing")
+{
+    QuestWorldRig r;
+    std::vector<merc_Envelope> got;
+
+    got = r.me.answers(ask_look(r.giver.nr())); /* it has none */
+    CHECK(find_message(got, merc_Envelope_look_at_tag));
+    CHECK_FALSE(find_message(got, merc_Envelope_quest_list_tag));
+
+    Quest q = kill_rats();
+    q.objectives.push_back({.goal = QuestGoal::bring, .text = "Cheese", .count = 1, .item = CHEESE});
+    q.rank = 2;
+    q.rewards = {{QuestGift::exp, 0, 60}, {QuestGift::gold, 0, 250}, {QuestGift::item, HAT, 2}};
+    q.choice = {{QuestGift::item, SCROLL, 1}, {QuestGift::skill, SK_BARTER, 0}};
+    r.quests({q});
+    got = r.me.answers(ask_look(r.giver.nr()));
+    const merc_Envelope *e = find_message(got, merc_Envelope_quest_page_tag);
+    REQUIRE(e);
+    const merc_QuestPage &page = e->body.quest_page;
+    CHECK(page.quest == 1);
+    CHECK(page.cn == (unsigned)r.giver.nr());
+    CHECK(std::string(page.npc) == "Jamil");
+    CHECK(std::string(page.title) == "Rats");
+    CHECK(page.rank == 2);
+    CHECK(page.mark == merc_QuestMark_QUEST_OFFERED);
+    REQUIRE(page.line_count == 2);
+    CHECK(page.line[0].sprite == 0);
+    CHECK(page.line[1].sprite == 76); /* the item to get is shown */
+    CHECK(std::string(page.line[0].text) == "Rats killed");
+    CHECK(page.line[0].have == 0);
+    CHECK(page.line[0].need == 2);
+    CHECK(quest_text(got) == "Kill them.");
+    e = find_message(got, merc_Envelope_quest_gifts_tag);
+    REQUIRE(e);
+    const merc_QuestGifts &gifts = e->body.quest_gifts;
+    REQUIRE(gifts.gift_count == 5);
+    CHECK(gifts.gift[0].kind == merc_QuestGift_Kind_EXPERIENCE);
+    CHECK(gifts.gift[0].amount == 60);
+    CHECK(gifts.gift[1].kind == merc_QuestGift_Kind_GOLD);
+    CHECK(gifts.gift[1].amount == 250);
+    CHECK(gifts.gift[2].kind == merc_QuestGift_Kind_ITEM);
+    CHECK(gifts.gift[2].amount == 2);
+    CHECK(gifts.gift[2].sprite == 77);
+    CHECK(std::string(gifts.gift[2].name) == "Hat");
+    CHECK_FALSE(gifts.gift[2].choice);
+    CHECK(gifts.gift[3].choice);
+    CHECK(std::string(gifts.gift[4].name) == "Bartering");
+
+    CHECK_FALSE(find_message(r.me.answers(ask_auto_look(r.giver.nr())), merc_Envelope_quest_page_tag));
+
+    r.quests({q, kill_rats(2)});
+    got = r.me.answers(ask_look(r.giver.nr()));
+    CHECK_FALSE(find_message(got, merc_Envelope_quest_page_tag));
+    e = find_message(got, merc_Envelope_quest_list_tag);
+    REQUIRE(e);
+    REQUIRE(e->body.quest_list.row_count == 2);
+    CHECK(e->body.quest_list.cn == (unsigned)r.giver.nr());
+    CHECK(e->body.quest_list.row[1].quest == 2);
+    CHECK(e->body.quest_list.row[1].mark == merc_QuestMark_QUEST_OFFERED);
+
+    r.me.c.transfer_to(ARENA_X + 2 + QUEST_TALK_RANGE, ARENA_Y);
+    REQUIRE(r.me.c.distance_to(r.giver) == QUEST_TALK_RANGE + 1);
+    got = r.me.answers(ask_look(r.giver.nr()));
+    CHECK(find_message(got, merc_Envelope_look_at_tag));
+    CHECK_FALSE(find_message(got, merc_Envelope_quest_list_tag));
+    r.accept(1);
+    CHECK_FALSE(r.underway(1));
+}
+
+TEST_CASE("quests: a long text arrives whole, in pieces")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats();
+
+    for (int n = 0; q.offer.size() < 1400; n++) {
+        q.offer += std::to_string(n) + " ";
+    }
+    r.quests({q});
+    const std::vector<merc_Envelope> got = r.me.answers(ask_look(r.giver.nr()));
+
+    CHECK(quest_text(got) == q.offer);
+    REQUIRE(got.back().which_body == merc_Envelope_quest_text_tag);
+    CHECK_FALSE(got.back().body.quest_text.more);
+    CHECK(find_message(got, merc_Envelope_quest_text_tag)->body.quest_text.more);
+}
+
+TEST_CASE("quests: what the NPC says is about how far the player is")
+{
+    QuestWorldRig r;
+    Quest quiet = kill_rats(1, 1);
+
+    r.quests({kill_rats(1, 1)});
+    r.accept(1);
+    CHECK(quest_text(r.me.answers(ask_look(r.giver.nr()))) == "Still there.");
+    CHECK(quest_text(r.me.answers(ask_quest(merc_QuestAct_Action_READ, 1))) == "Kill them."); /* in the log */
+    quiet.underway = "";
+    r.quests({quiet});
+    CHECK(quest_text(r.me.answers(ask_look(r.giver.nr()))) == "Kill them.");
+    r.kill(RAT_KIND);
+    CHECK(quest_text(r.me.answers(ask_look(r.giver.nr()))) == "Thanks.");
+}
+
+TEST_CASE("quests: after one is done the next of the chain is shown, else the window closes")
+{
+    QuestWorldRig r;
+    Quest next = kill_rats(2);
+    std::vector<merc_Envelope> got;
+
+    next.after = {1};
+    r.quests({kill_rats(1, 1), next});
+    got = r.accept(1);
+    const merc_Envelope *e = find_message(got, merc_Envelope_quest_list_tag);
+    REQUIRE(e); /* nothing more to say: closed */
+    CHECK(e->body.quest_list.row_count == 0);
+    CHECK(e->body.quest_list.cn == (unsigned)r.giver.nr());
+    r.kill(RAT_KIND);
+    got = r.complete(1);
+    e = find_message(got, merc_Envelope_quest_page_tag);
+    REQUIRE(e);
+    CHECK(e->body.quest_page.quest == 2);
+}
+
+TEST_CASE("quests: a kill counts by kind, by placed NPC, by monster class or by group, and only in the area asked for")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats(1, 9);
+
+    game().areas.list = {{ARENA_X, ARENA_Y, ARENA_X + 5, ARENA_Y + 5, "The Cellar", 1}};
+    q.objectives = {{.text = "kind", .count = 9, .kinds = {RAT_KIND}},
+                    {.text = "placed", .count = 9, .npcs = {RAT_PLACED}},
+                    {.text = "class", .count = 9, .monster_class = 3},
+                    {.text = "group", .count = 9, .group = 27},
+                    {.text = "there", .count = 9, .kinds = {RAT_KIND}, .area = "The Cellar"}};
+    r.quests({q});
+    r.kill(RAT_KIND); /* not on the quest yet */
+    r.accept(1);
+    const auto counts = [&r] {
+        return r.state(1)->counts;
+    };
+
+    CHECK(counts() == std::vector<int>{0, 0, 0, 0, 0});
+    r.kill(RAT_KIND);
+    CHECK(counts() == std::vector<int>{1, 0, 0, 0, 1});
+    r.kill(RAT_PLACED);
+    CHECK(counts() == std::vector<int>{2, 1, 0, 0, 2});
+    r.kill(RAT_KIND, -3); /* outside the cellar */
+    CHECK(counts() == std::vector<int>{3, 1, 0, 0, 2});
+    Character ghost = r.npc("Ghost", OTHER, 4, 1);
+    ghost->monster_class = 3;
+    ghost->any.group = 27;
+    ghost.die(r.me.c);
+    CHECK(counts() == std::vector<int>{3, 1, 1, 1, 2});
+}
+
+TEST_CASE("quests: a follower's kill counts for its master, nobody's for nobody, and in the arena none does")
+{
+    QuestWorldRig r;
+
+    r.quests({kill_rats(1, 5)});
+    r.accept(1);
+    Character pet = r.npc("Ghost Companion", OTHER, 0, 2);
+    pet->npc_state.master = r.me.c.nr();
+    r.npc("Rat", RAT_KIND, 4, 1).die(pet);
+    CHECK(r.state(1)->counts == std::vector<int>{1});
+    r.npc("Rat", RAT_KIND, 4, 2).die(Character());
+    r.npc("Rat", RAT_KIND, 4, 3).die(r.giver);
+    CHECK(r.state(1)->counts == std::vector<int>{1});
+    for (int y = ARENA_Y - 5; y < ARENA_Y + 5; y++) {
+        for (int x = ARENA_X - 5; x < ARENA_X + 5; x++) {
+            Tile::at(x, y)->flags |= MF_ARENA;
+        }
+    }
+    r.kill(RAT_KIND);
+    CHECK(r.state(1)->counts == std::vector<int>{1});
+}
+
+TEST_CASE("quests: more kills than asked for count no further, and the player hears of each that counts")
+{
+    QuestWorldRig r;
+
+    r.quests({kill_rats(1, 1)});
+    r.accept(1);
+    all_told(r.me.ear);
+    r.kill(RAT_KIND);
+    std::string said = all_told(r.me.ear);
+    CHECK(has(said, "Rats killed: 1/1"));
+    CHECK(has(said, "ready to be handed in: Rats"));
+    r.kill(RAT_KIND);
+    said = all_told(r.me.ear);
+    CHECK(said.find("Rats killed") == std::string::npos);
+    CHECK(r.state(1)->counts == std::vector<int>{1});
+}
+
+TEST_CASE("quests: what is to be brought is looked for in the backpack, and only so many are taken")
+{
+    QuestWorldRig r;
+    const int had = r.me.c->points_tot;
+
+    r.quests({bring_cheese(1, 2)});
+    r.accept(1);
+    r.cheese(Carried::pack, 0);
+    r.cheese(Carried::hand);
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    r.complete(1);
+    CHECK(r.underway(1));
+    r.cheese(Carried::pack, 4);
+    r.cheese(Carried::pack, 9);
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+    r.complete(1);
+    CHECK_FALSE(r.underway(1));
+    CHECK(carried_of(r.me.c, CHEESE) == 1);
+    CHECK_FALSE(r.me.c.hand().empty());
+    CHECK(r.me.c->points_tot == had + 60);
+}
+
+TEST_CASE("quests: giving the NPC what it wants opens the quest, and the player keeps the thing")
+{
+    QuestWorldRig r;
+
+    r.quests({bring_cheese()});
+    Item it = r.cheese(Carried::hand);
+    messages(r.me.ear);
+    r.me.c.give_held_to(r.giver);
+    CHECK(find_message(messages(r.me.ear), merc_Envelope_quest_page_tag));
+    CHECK(carried_of(r.me.c, CHEESE) == 1);
+    CHECK(it->carried == r.me.c.nr());
+    CHECK(r.giver.hand().empty());
+    CHECK_FALSE(r.underway(1));
+
+    for (int slot = 0; slot < MAXINV; slot++) { /* no room: it stays in the hand */
+        if (!r.me.c->item[slot]) {
+            carry_item(r.me.c, Carried::pack, slot);
+        }
+    }
+    it = r.cheese(Carried::hand);
+    r.me.c.give_held_to(r.giver);
+    CHECK(r.me.c.hand().holds(it));
+    CHECK(it->carried == r.me.c.nr());
+}
+
+TEST_CASE("quests: every reward is given, and of those to choose from the one chosen")
+{
+    QuestWorldRig r;
+    Quest q = bring_cheese();
+
+    q.rewards = {{QuestGift::exp, 0, 60}, {QuestGift::gold, 0, 250}, {QuestGift::item, HAT, 2}};
+    q.choice = {{QuestGift::item, SCROLL, 1}, {QuestGift::item, HAT, 1}};
+    r.quests({q});
+    r.accept(1);
+    r.cheese();
+    const int had = r.me.c->points_tot, gold = r.me.c->gold;
+    CHECK(has(log_text(r.complete(1, 2)), "Choose a reward")); /* there is no third */
+    CHECK(r.underway(1));
+    r.complete(1, 0);
+    CHECK_FALSE(r.underway(1));
+    CHECK(r.me.c->points_tot == had + 60);
+    CHECK(r.me.c->gold == gold + 250);
+    CHECK(carried_of(r.me.c, HAT) == 2);
+    CHECK(carried_of(r.me.c, SCROLL) == 1);
+    CHECK(carried_of(r.me.c, CHEESE) == 0);
+    r.complete(1, 0); /* not twice */
+    CHECK(r.me.c->points_tot == had + 60);
+}
+
+TEST_CASE("quests: without room for the reward nothing is taken; what is handed in makes room")
+{
+    QuestWorldRig r;
+    Quest q = bring_cheese();
+
+    q.rewards = {{QuestGift::item, HAT, 2}};
+    r.quests({q});
+    r.accept(1);
+    r.cheese();
+    for (int slot = 1; slot < MAXINV; slot++) {
+        carry_item(r.me.c, Carried::pack, slot);
+    }
+    CHECK(has(log_text(r.complete(1)), "too full"));
+    CHECK(r.underway(1));
+    CHECK(carried_of(r.me.c, CHEESE) == 1);
+    Item out(r.me.c->item[5]);
+    r.me.c.release(out);
+    out->used = USE_EMPTY;
+    r.complete(1);
+    CHECK_FALSE(r.underway(1));
+    CHECK(carried_of(r.me.c, HAT) == 2);
+    CHECK(free_slots(r.me.c) == 0);
+}
+
+TEST_CASE("quests: a skill is taught to those who lack it; templars learn the other one, a Seyan'Du both in turn")
+{
+    const struct {
+        const char *who;
+        unsigned kindred;
+        std::vector<int> learns; /* one each time the quest is done */
+    } rows[] = {{"a mercenary", KIN_MERCENARY, {SK_STUN}},
+                {"a templar", KIN_TEMPLAR, {SK_IMMUN}},
+                {"an arch templar", KIN_ARCHTEMPLAR, {SK_IMMUN}},
+                {"a Seyan'Du", KIN_SEYAN_DU, {SK_STUN, SK_IMMUN}}};
+
+    for (const auto &row : rows) {
+        INFO("who: ", row.who);
+        QuestWorldRig r;
+        Quest q = bring_cheese();
+
+        q.repeat = QuestRepeat::until_known;
+        q.rewards = {{QuestGift::skill, SK_STUN, SK_IMMUN}};
+        r.quests({q});
+        r.me.c->kindred = row.kindred | KIN_MALE;
+        r.me.c->skill[SK_STUN][ST_BARE] = r.me.c->skill[SK_IMMUN][ST_BARE] = 0;
+        for (int skill : row.learns) {
+            REQUIRE(r.mark() == merc_QuestMark_QUEST_OFFERED);
+            r.accept(1);
+            r.cheese();
+            CHECK(r.me.c->skill[skill][ST_BARE] == 0);
+            r.complete(1);
+            CHECK(r.me.c->skill[skill][ST_BARE] == 1);
+        }
+        CHECK(r.mark() == merc_QuestMark_QUEST_NONE);
+        CHECK(r.state(1)->times_done == (int)row.learns.size());
+    }
+}
+
+TEST_CASE("quests: giving one up forgets what was counted, and it can be taken again")
+{
+    QuestWorldRig r;
+    Quest again = kill_rats(2, 2);
+
+    again.repeat = QuestRepeat::always;
+    r.quests({kill_rats(1, 2), again});
+    r.accept(1);
+    r.kill(RAT_KIND);
+    r.me.answers(ask_quest(merc_QuestAct_Action_ABANDON, 1));
+    CHECK(r.state(1) == nullptr);
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
+    r.accept(1);
+    CHECK(r.state(1)->counts == std::vector<int>{0});
+
+    game().quests->log.entry(r.me.c, 2).times_done = 3; /* how often it was done stays */
+    r.accept(2);
+    r.me.answers(ask_quest(merc_QuestAct_Action_ABANDON, 2));
+    REQUIRE(r.state(2));
+    CHECK_FALSE(r.underway(2));
+    CHECK(r.state(2)->times_done == 3);
+}
+
+TEST_CASE("quests: the log holds so many and no more")
+{
+    QuestWorldRig r;
+    std::vector<Quest> all;
+
+    for (int n = 1; n <= QUESTS_AT_ONCE + 1; n++) {
+        all.push_back(kill_rats(n));
+    }
+    r.quests(all);
+    for (int n = 1; n <= QUESTS_AT_ONCE; n++) {
+        globals()->ticker += TICKS; /* (only so many questions a second) */
+        r.accept(n);
+        REQUIRE(r.underway(n));
+    }
+    CHECK(has(log_text(r.accept(QUESTS_AT_ONCE + 1)), "full"));
+    CHECK_FALSE(r.underway(QUESTS_AT_ONCE + 1));
+}
+
+TEST_CASE("quests: a client that asks for what is not there gets nothing")
+{
+    QuestWorldRig r;
+
+    r.quests({kill_rats()});
+    const merc_Envelope wrong[] = {
+            ask_quest(merc_QuestAct_Action_READ, 1),                /* not in his log */
+            ask_quest(merc_QuestAct_Action_READ, 2, r.giver.nr()),  /* no such quest */
+            ask_quest(merc_QuestAct_Action_READ, -1, r.giver.nr()), /* */
+            ask_quest(merc_QuestAct_Action_READ, 1, r.other.nr()),  /* not hers */
+            ask_quest(merc_QuestAct_Action_READ, 1, MAXCHARS + 5),  /* nobody */
+            ask_quest(merc_QuestAct_Action_READ, 1, r.me.c.nr()),   /* himself */
+            ask_quest(merc_QuestAct_Action_ACCEPT, 1),              /* from nobody */
+            ask_quest((merc_QuestAct_Action)9, 1, r.giver.nr()),    /* no such action */
+            ask_quest(merc_QuestAct_Action_ABANDON, 1),             /* he has it not */
+    };
+
+    for (const merc_Envelope &e : wrong) {
+        INFO("quest ", e.body.quest_act.quest, " at ", e.body.quest_act.cn);
+        CHECK(r.me.answers(e).empty());
+    }
+    CHECK(has(log_text(r.complete(1)), "not done"));
+    CHECK(r.state(1) == nullptr);
+}
+
+TEST_CASE("quests: the client is told of the log when it changes and only then")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats(1, 2);
+
+    q.objectives.push_back({.goal = QuestGoal::bring, .text = "Cheese", .count = 1, .item = CHEESE});
+    r.quests({q});
+    const auto told = [&r] {
+        messages(r.me.ear);
+        sync_quests(r.me.ear.c);
+        return messages(r.me.ear);
+    };
+
+    CHECK(told().empty());
+    r.accept(1);
+    std::vector<merc_Envelope> got = told();
+    REQUIRE(got.size() == 1);
+    merc_QuestLogEntry e = got[0].body.quest_log_entry;
+    CHECK(e.quest == 1);
+    CHECK(std::string(e.title) == "Rats");
+    CHECK_FALSE(e.gone);
+    CHECK_FALSE(e.ready);
+    REQUIRE(e.line_count == 2);
+    CHECK(e.line[0].need == 2);
+    CHECK(told().empty());
+
+    r.kill(RAT_KIND);
+    r.kill(RAT_KIND);
+    r.cheese();
+    got = told();
+    REQUIRE(got.size() == 1);
+    e = got[0].body.quest_log_entry;
+    CHECK(e.line[0].have == 2);
+    CHECK(e.line[1].have == 1);
+    CHECK(e.ready);
+
+    r.complete(1);
+    got = told();
+    REQUIRE(got.size() == 1);
+    CHECK(got[0].body.quest_log_entry.quest == 1);
+    CHECK(got[0].body.quest_log_entry.gone);
+    CHECK(told().empty());
+}
+
+TEST_CASE("quests: the window closes when the player walks away from the NPC")
+{
+    QuestWorldRig r;
+
+    r.quests({kill_rats()});
+    r.me.answers(ask_look(r.giver.nr()));
+    sync_quests(r.me.ear.c);
+    CHECK(messages(r.me.ear).empty());
+    r.me.c.transfer_to(ARENA_X + 2 + QUEST_TALK_RANGE, ARENA_Y);
+    messages(r.me.ear);
+    sync_quests(r.me.ear.c);
+    std::vector<merc_Envelope> got = messages(r.me.ear);
+    REQUIRE(got.size() == 1);
+    CHECK(got[0].body.quest_list.cn == (unsigned)r.giver.nr());
+    CHECK(got[0].body.quest_list.row_count == 0);
+    sync_quests(r.me.ear.c);
+    CHECK(messages(r.me.ear).empty()); /* told once */
+}

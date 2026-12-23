@@ -28,6 +28,7 @@ Non-commercial use only, as the original licence asks.
 #include "core/server.h"
 #include "net/connection.h"
 #include "app/game.h"
+#include "game/quests/quests.h"
 #include "game/session/view_sync.h"
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
@@ -459,6 +460,26 @@ TEST_CASE("view sync: how hurt the ground is: the odd combinations of the three 
             CHECK_FALSE(shown);
         }
     }
+}
+
+TEST_CASE("view sync: a quest's mark over an NPC goes with the tile, and is gone when the quest is")
+{
+    Rig rig;
+    Character npc = make_npc({.name = "Jamil", .x = ARENA_X + 2, .y = ARENA_Y});
+    Quest q;
+
+    q.number = 1;
+    q.giver = q.ender = npc->temp;
+    game().quests->book = QuestBook({q});
+    std::optional<merc_Tile> t = rig.tile(rig.step(), ARENA_X + 2, ARENA_Y);
+    REQUIRE(t);
+    CHECK(t->has_ch_mark);
+    CHECK(t->ch_mark == merc_QuestMark_QUEST_OFFERED);
+    game().quests->book = {};
+    t = rig.tile(rig.step(), ARENA_X + 2, ARENA_Y);
+    REQUIRE(t);
+    CHECK(t->has_ch_mark);
+    CHECK(t->ch_mark == merc_QuestMark_QUEST_NONE);
 }
 
 TEST_CASE("view sync: what stands on a tile: the item's tint and alpha, the character's, its shadow and health")

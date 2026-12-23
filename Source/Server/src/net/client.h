@@ -39,6 +39,7 @@ struct cmap {
     unsigned char ch_alpha; // how opaque the character is drawn (0 = opaque)
     unsigned int ch_tint;   // 0xRRGGBB the character is multiplied by (0 = none)
     unsigned char ch_noshadow;
+    unsigned char ch_mark; // what it has for the viewer (merc_QuestMark), shown over its head
 
     // for item
     short int it_sprite;     // basic sprite of item

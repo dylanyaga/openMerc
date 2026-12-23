@@ -1,0 +1,94 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * The kinds of objectives (quest_goals.h).
+ */
+#include "core/server.h"
+#include "core/entity.h"
+#include "app/game.h"
+#include "game/quests/quest_goals.h"
+#include "game/world/area.h"
+
+#include <algorithm>
+
+int carried_of(Character player, int item_template)
+{
+    int n = 0;
+
+    for (auto [slot, it] : player.inventory()) {
+        n += it->temp == item_template;
+    }
+    return n;
+}
+
+namespace {
+
+int have_counted(Character, const QuestObjective &o, int counted)
+{
+    return std::min(counted, o.count);
+}
+
+int have_carried(Character player, const QuestObjective &o, int)
+{
+    return std::min(carried_of(player, o.item), o.count);
+}
+
+void hand_in_carried(Character player, const QuestObjective &o)
+{
+    int left = o.count;
+
+    for (int slot = 0; slot < MAXINV && left; slot++) {
+        Item it(player->item[slot]);
+
+        if (it && it->temp == o.item) {
+            player.release(it);
+            it->used = USE_EMPTY;
+            left--;
+        }
+    }
+}
+
+int item_wanted(const QuestObjective &o)
+{
+    return o.item;
+}
+
+bool one_of(const std::vector<int> &list, int n)
+{
+    return std::find(list.begin(), list.end(), n) != list.end();
+}
+
+/* any of the ways to name the victim will do; the place must fit too */
+bool counts_death(const QuestObjective &o, Character victim)
+{
+    const int placed = victim->temp; /* a placed NPC is a template of its own, made from its kind */
+    const int kind = CharTemplate(placed)->temp ? (int)CharTemplate(placed)->temp : placed;
+    const bool wanted = one_of(o.kinds, kind) || one_of(o.npcs, placed) ||
+                        (o.monster_class && victim->monster_class == o.monster_class) ||
+                        (o.group && victim->any.group == o.group);
+
+    return wanted && (o.area.empty() || game().areas.is_in(o.area, victim->x, victim->y));
+}
+
+constexpr GoalRules kill{.have = have_counted, .counts_death = counts_death};
+constexpr GoalRules bring{.have = have_carried, .hand_in = hand_in_carried, .item = item_wanted};
+
+} // namespace
+
+const GoalRules &goal_rules(QuestGoal goal)
+{
+    static constexpr const GoalRules *rows[] = {&kill, &bring}; /* in QuestGoal's order */
+
+    return *rows[(int)goal];
+}

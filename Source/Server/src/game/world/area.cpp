@@ -33,3 +33,13 @@ std::string Areas::describe(int x, int y, Telling how) const
     }
     return text;
 }
+
+bool Areas::is_in(const std::string &name, int x, int y) const
+{
+    for (const Area &a : list) {
+        if (a.name == name && x >= a.x1 && y >= a.y1 && x <= a.x2 && y <= a.y2) {
+            return true;
+        }
+    }
+    return false;
+}

@@ -22,6 +22,7 @@
 #include "app/game_net.h"
 #include "Common/envelope.h"
 #include "game/items/item_info.h"
+#include "Common/proto_text.h"
 #include "Common/skill_table.h"
 
 namespace {
@@ -105,18 +106,6 @@ int stat_have(Character c, int s)
     default:
         return c->skill[s - S_SKILL][ST_BARE];
     }
-}
-
-/* src into dst, cut to fit (a literal's known size trips copy_text's overread warning) */
-template <size_t N> void put_text(char (&dst)[N], const char *src)
-{
-    size_t n = 0;
-
-    while (n + 1 < N && src[n]) {
-        dst[n] = src[n];
-        n++;
-    }
-    dst[n] = 0;
 }
 
 /* the worn items one column stands for: one slot, or both hands for a two-handed weapon */

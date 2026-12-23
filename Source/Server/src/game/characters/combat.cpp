@@ -27,6 +27,7 @@
 #include "game/npc/driver.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/quests/quest_rules.h"
 #include "app/game_log.h"
 #include "core/helper.h"
 #include "game/characters/do.h"
@@ -203,6 +204,9 @@ void Character::die(Character cn) const
     // a player (or a follower of one) killed someone or something
     if (cn && cn != co) {
         cn.rules().death.credit_kill(cn, co, mf);
+        if (!(mf & MF_ARENA)) {
+            quest_death(cn, co);
+        }
     }
 
     co.rules().death.note_death(co, cn);

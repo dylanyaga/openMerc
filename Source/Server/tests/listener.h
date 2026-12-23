@@ -41,6 +41,8 @@ struct Listener {
         c.sock = 1000000; /* "connected": nothing here reads or writes it */
         c.tptr = 0;
         c.iptr = c.optr = 0;
+        c.quests_shown.clear();
+        c.quest_npc = 0;
     }
     void attach(int who)
     {

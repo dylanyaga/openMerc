@@ -28,6 +28,7 @@
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/quests/quest_view.h"
 #include "game/characters/shop.h"
 #include "game/characters/look_message.h"
 #include "Common/envelope.h"
@@ -275,6 +276,9 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
     }
 
     describe_framed(cn, co, p, autoflag);
+    if (!autoflag && !godflag) {
+        talk_about_quests(cn, co);
+    }
 
     if (cn.has(CF_GOD | CF_IMP | CF_USURP) && !autoflag && !co.has(CF_MERCHANT) && !co.is_body() && !co.is_god()) {
         cn.log(3, "This is char %d, created from template %d, pos %d,%d\n", co.nr(), co->temp, co->x, co->y);

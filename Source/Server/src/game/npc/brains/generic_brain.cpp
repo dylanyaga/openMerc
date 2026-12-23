@@ -29,6 +29,7 @@
 #include "core/helper.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/quests/quest_view.h"
 #include "game/npc/brains/generic_brain.h"
 #include "game/npc/sights/npc_sight.h"
 #include "game/npc/driver.h"
@@ -299,6 +300,16 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
     if (giver.is_played()) {
         npc->any.awake = minutes(1);
     } else if (!npc.group_active()) {
+        return 0;
+    }
+
+    if (in && quest_wants(giver, npc, Item(in)->temp)) { /* it is handed in there, with the whole quest */
+        npc.release(Item(in));
+        if (!giver.take(Item(in))) {
+            giver.hand().hold(Item(in));
+            Item(in)->carried = giver.nr();
+        }
+        giver.update();
         return 0;
     }
 

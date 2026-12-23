@@ -20,6 +20,7 @@
 #include <string.h>
 
 #include "app/game.h"
+#include "game/quests/quest_view.h"
 #include "core/server.h"
 #include "game/characters/character_rules.h"
 #include "core/helper.h"
@@ -413,19 +414,26 @@ static Item describe_target(Character ch, const merc_Describe &d)
     }
 }
 
-/* a client asks about an item when its mouse rests on one: a few a second; more are dropped */
+/* what a client may ask for without the character doing anything (an item under the mouse, a quest to read): a few a
+   second; more are dropped */
 constexpr int describe_per_second = 20;
 
-static void do_describe(Connection &c, const merc_Describe &d)
+static bool asks_too_often(Connection &c)
 {
-    Character ch(c.usnr);
     int now = (int)globals()->ticker;
 
     if (now - c.describe_from >= TICKS || now < c.describe_from) {
         c.describe_from = now;
         c.describe_count = 0;
     }
-    if (++c.describe_count > describe_per_second) {
+    return ++c.describe_count > describe_per_second;
+}
+
+static void do_describe(Connection &c, const merc_Describe &d)
+{
+    Character ch(c.usnr);
+
+    if (asks_too_often(c)) {
         return;
     }
     send_item_info(c.nr(), d.request, describe_item(ch, describe_target(ch, d)));
@@ -764,6 +772,12 @@ const MessageRow message_rows[] = {
          }},
         {merc_Envelope_describe_tag, Stage::playing, false,
          [](Connection &c, const merc_Envelope &m) { do_describe(c, m.body.describe); }},
+        {merc_Envelope_quest_act_tag, Stage::playing, true,
+         [](Connection &c, const merc_Envelope &m) {
+             if (!asks_too_often(c)) {
+                 quest_act(Character((int)c.usnr), m.body.quest_act);
+             }
+         }},
         {merc_Envelope_give_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_give(c, (int)m.body.give.cn); }},
         {merc_Envelope_turn_tag, Stage::acting, true,

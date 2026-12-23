@@ -34,6 +34,7 @@
 #include "net/netserver.h"
 #include "Common/envelope.h"
 #include "game/world/visibility.h"
+#include "game/quests/quest_shown.h"
 
 #define MAXPLAYER 250
 
@@ -100,6 +101,9 @@ struct Connection {
     unsigned zones_version; // the wetness version it was told
     bool wind_sent;         // the wind has gone to this client
     unsigned wind_version;  // the wind version it was told
+
+    std::vector<QuestShown> quests_shown; // the quest log as the client has it
+    int quest_npc = 0;                    // the NPC his quest window is open at (0 = none that we know of)
 
     unsigned long long unique;
 

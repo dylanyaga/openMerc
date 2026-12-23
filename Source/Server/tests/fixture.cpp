@@ -18,6 +18,7 @@ Non-commercial use only, as the original licence asks.
 
 #include "core/server.h"
 #include "app/game.h"
+#include "game/quests/quests.h"
 #include "fixture.h"
 
 #include "core/world.h"
@@ -32,6 +33,8 @@ BlankWorld::BlankWorld() : cwd((fs::create_directories(dir.path / ".save"), dir.
     game().item_pool.init();
     game().pathfinder.init();
     game().visibility.init();
+    game().areas = {};
+    *game().quests = {};
 }
 
 BlankWorld::~BlankWorld()

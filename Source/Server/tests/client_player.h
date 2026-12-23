@@ -101,6 +101,12 @@ inline merc_Envelope ask_shop(unsigned cn, bool depot, int slot)
 {
     return ask(merc_Envelope_shop_tag, [&](auto &b) { b.shop = {cn, depot, (unsigned)slot}; });
 }
+/* choice counts from 0; npc 0 = in his log */
+inline merc_Envelope ask_quest(merc_QuestAct_Action action, int quest, int npc = 0, int choice = 0)
+{
+    return ask(merc_Envelope_quest_act_tag,
+               [&](auto &b) { b.quest_act = {action, (unsigned)quest, (unsigned)npc, (unsigned)choice}; });
+}
 inline merc_Envelope ask_stat(int which, int times)
 {
     return ask(merc_Envelope_stat_tag, [&](auto &b) { b.stat = {(unsigned)which, (unsigned)times}; });

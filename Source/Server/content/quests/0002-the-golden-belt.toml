@@ -1,0 +1,27 @@
+# quest 2
+title = "The Golden Belt"
+giver = 28 # Sirjan
+rank = 3
+repeat = "until_known"
+offer = [
+  "In the Haunted Castle, in the south-east corner of the city, a ghost still wears the golden belt of the man it once was. There is magic woven into it that I have only read about.",
+  "",
+  "I need that belt for my studies. The ghosts will curse you, so don't go before you are a Corporal, and look closely at the walls: not all of them are what they seem.",
+  "",
+  "Bring me the belt and I will teach you to enhance a weapon.",
+]
+underway = [
+  "Not yet? The castle is on Castle Way. You will need the keys to its locked doors.",
+]
+done = [
+  "Remarkable. Look at these threads!",
+  "",
+  "A bargain is a bargain. Hold your weapon out, and repeat after me.",
+]
+objectives = [
+  ["bring", "Golden belt", 1, "item", 113], # Belt (113)
+]
+rewards = [
+  ["skill", 18], # Enhance Weapon
+  ["exp", 328],
+]

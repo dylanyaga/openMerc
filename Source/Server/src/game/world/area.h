@@ -39,6 +39,9 @@ class Areas {
         return describe(x, y, Telling::sentence);
     }
 
+    /* the tile lies in an area of this name */
+    bool is_in(const std::string &name, int x, int y) const;
+
     bool operator==(const Areas &) const = default;
 
   private:

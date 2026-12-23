@@ -19,6 +19,8 @@
 #include <string.h>
 
 #include "app/game.h"
+#include "game/quests/quest_rules.h"
+#include "game/quests/quest_view.h"
 #include <bit>
 #include "core/server.h"
 #include "net/connection.h"
@@ -835,6 +837,10 @@ struct Delta {
                 t.has_ch_proz = any = true;
                 t.ch_proz = (unsigned char)smap[n].ch_proz;
             }
+            if (cmap[n].ch_mark != smap[n].ch_mark) {
+                t.has_ch_mark = any = true;
+                t.ch_mark = (merc_QuestMark)smap[n].ch_mark;
+            }
             if (cmap[n].it_alpha != smap[n].it_alpha) {
                 t.has_it_alpha = any = true;
                 t.it_alpha = smap[n].it_alpha;
@@ -938,6 +944,7 @@ void ViewSync::send_changes(Connection &c)
     d.changed_tiles();
     d.target();
     d.flush_all();
+    sync_quests(c);
 }
 
 /* a brightness (0 dark .. 64+ bright) as the level the client draws with: 0 brightest .. 15 darkest */
@@ -1004,6 +1011,7 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].ch_alpha = 0;
     smap[n].ch_tint = 0;
     smap[n].ch_noshadow = 0;
+    smap[n].ch_mark = 0;
 
     smap[n].it_sprite = 0;
     smap[n].it_status = 0;
@@ -1287,6 +1295,7 @@ void ViewArea::update(Connection &c) const
                 smap[n].ch_alpha = Character(co)->alpha;
                 smap[n].ch_tint = Character(co)->tint;
                 smap[n].ch_noshadow = Character(co).has(CF_NOSHADOW) ? 1 : 0;
+                smap[n].ch_mark = (unsigned char)quest_mark(ch, Character(co));
                 if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
                     smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
                 } else {
@@ -1310,6 +1319,7 @@ void ViewArea::update(Connection &c) const
                 smap[n].ch_alpha = 0;
                 smap[n].ch_tint = 0;
                 smap[n].ch_noshadow = 0;
+                smap[n].ch_mark = 0;
             }
             // --- End of Character -----
 

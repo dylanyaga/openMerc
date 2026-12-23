@@ -1,0 +1,297 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/*
+ * The rules of the quests (quest_rules.h).
+ */
+#include "core/server.h"
+#include "core/entity.h"
+#include "app/game.h"
+#include "app/game_log.h"
+#include "game/quests/quest_gifts.h"
+#include "game/quests/quest_goals.h"
+#include "game/quests/quest_rules.h"
+#include "game/quests/quests.h"
+
+#include <algorithm>
+
+namespace {
+
+bool done_before(Character player, int quest)
+{
+    const QuestState *s = game().quests->log.find(player, quest);
+
+    return s && s->times_done > 0;
+}
+
+/* there is a skill in it the player has not learned */
+bool teaches(Character player, const Quest &q)
+{
+    const auto new_to_him = [player](const QuestReward &r) {
+        return r.gift == QuestGift::skill && skill_taught(player, r);
+    };
+
+    return std::any_of(q.rewards.begin(), q.rewards.end(), new_to_him) ||
+           std::any_of(q.choice.begin(), q.choice.end(), new_to_him);
+}
+
+int slots_for(const QuestReward &r)
+{
+    const GiftRules &rules = gift_rules(r.gift);
+
+    return rules.slots ? rules.slots(r) : 0;
+}
+
+int quests_underway(Character player)
+{
+    const std::vector<QuestState> &all = game().quests->log.of(player);
+
+    return (int)std::count_if(all.begin(), all.end(), [](const QuestState &s) { return s.underway; });
+}
+
+} // namespace
+
+PlayerQuest::PlayerQuest(Character player, const Quest &quest)
+    : player_(player), quest_(quest), state_(game().quests->log.find(player, quest.number))
+{}
+
+bool PlayerQuest::underway() const
+{
+    return state_ && state_->underway;
+}
+
+bool PlayerQuest::may_repeat() const
+{
+    switch (quest_.repeat) {
+    case QuestRepeat::always:
+        return true;
+    case QuestRepeat::hours:
+        return !state_ || !state_->times_done ||
+               (int64_t)merc_time() - state_->last_done >= quest_.repeat_hours * (int64_t)3600;
+    case QuestRepeat::until_known:
+        return teaches(player_, quest_);
+    case QuestRepeat::never:
+        break;
+    }
+    return !state_ || !state_->times_done;
+}
+
+bool PlayerQuest::offered() const
+{
+    const auto done = [this](int q) {
+        return done_before(player_, q);
+    };
+    const auto taken = [this](int q) {
+        const QuestState *s = game().quests->log.find(player_, q);
+        return s && (s->underway || s->times_done > 0);
+    };
+
+    return !underway() && player_.rank() >= quest_.least_rank && may_repeat() &&
+           std::all_of(quest_.after.begin(), quest_.after.end(), done) &&
+           std::none_of(quest_.not_with.begin(), quest_.not_with.end(), taken);
+}
+
+int PlayerQuest::have(size_t n) const
+{
+    const QuestObjective &o = quest_.objectives[n];
+
+    return goal_rules(o.goal).have(player_, o, state_ && n < state_->counts.size() ? state_->counts[n] : 0);
+}
+
+bool PlayerQuest::ready() const
+{
+    for (size_t n = 0; n < quest_.objectives.size(); n++) {
+        if (have(n) < quest_.objectives[n].count) {
+            return false;
+        }
+    }
+    return underway();
+}
+
+merc_QuestMark PlayerQuest::at(int npc) const
+{
+    if (npc == quest_.ender && underway()) {
+        return ready() ? merc_QuestMark_QUEST_READY : merc_QuestMark_QUEST_UNDERWAY;
+    }
+    if (npc == quest_.giver && offered()) {
+        const bool again = quest_.repeat == QuestRepeat::always || quest_.repeat == QuestRepeat::hours;
+        return again ? merc_QuestMark_QUEST_OFFERED_AGAIN : merc_QuestMark_QUEST_OFFERED;
+    }
+    return merc_QuestMark_QUEST_NONE;
+}
+
+const char *PlayerQuest::accept() const
+{
+    if (!offered()) {
+        return "This quest is not for you now.";
+    }
+    if (quests_underway(player_) >= QUESTS_AT_ONCE) {
+        return "Your quest log is full. Give up a quest first.";
+    }
+    QuestState &s = game().quests->log.entry(player_, quest_.number);
+
+    s.underway = true;
+    s.counts.assign(quest_.objectives.size(), 0);
+    player_.log(1, "Quest accepted: %s\n", quest_.title.c_str());
+    chlog(player_.nr(), "Takes quest %d (%s)", quest_.number, quest_.title.c_str());
+    return nullptr;
+}
+
+const char *PlayerQuest::complete(unsigned choice) const
+{
+    if (!ready()) {
+        return "You have not done all of it yet.";
+    }
+    if (!quest_.choice.empty() && choice >= quest_.choice.size()) {
+        return "Choose a reward first.";
+    }
+    std::vector<QuestReward> gifts = quest_.rewards;
+    if (!quest_.choice.empty()) {
+        gifts.push_back(quest_.choice[choice]);
+    }
+
+    /* what is handed in makes room for what is given */
+    int room = 0;
+    for (int slot = 0; slot < MAXINV; slot++) {
+        room += !player_->item[slot];
+    }
+    for (const QuestObjective &o : quest_.objectives) {
+        room += goal_rules(o.goal).hand_in ? o.count : 0;
+    }
+    for (const QuestReward &r : gifts) {
+        room -= slots_for(r);
+    }
+    if (room < 0) {
+        return "Your backpack is too full for the reward.";
+    }
+
+    for (const QuestObjective &o : quest_.objectives) {
+        if (goal_rules(o.goal).hand_in) {
+            goal_rules(o.goal).hand_in(player_, o);
+        }
+    }
+    QuestState &s = game().quests->log.entry(player_, quest_.number);
+
+    s.underway = false;
+    s.counts.clear();
+    s.times_done++;
+    s.last_done = (int64_t)merc_time();
+    player_.log(1, "Quest completed: %s\n", quest_.title.c_str());
+    chlog(player_.nr(), "Completes quest %d (%s)", quest_.number, quest_.title.c_str());
+    for (const QuestReward &r : gifts) {
+        gift_rules(r.gift).give(player_, r);
+    }
+    player_.update();
+    return nullptr;
+}
+
+const char *PlayerQuest::abandon() const
+{
+    if (!underway()) {
+        return "You are not on this quest.";
+    }
+    if (state_->times_done) {
+        QuestState &s = game().quests->log.entry(player_, quest_.number);
+
+        s.underway = false;
+        s.counts.clear();
+    } else {
+        game().quests->log.forget(player_, quest_.number);
+    }
+    player_.log(1, "Quest given up: %s\n", quest_.title.c_str());
+    chlog(player_.nr(), "Gives up quest %d (%s)", quest_.number, quest_.title.c_str());
+    return nullptr;
+}
+
+/* one more of what the log counts */
+void PlayerQuest::progress(size_t n) const
+{
+    const QuestObjective &o = quest_.objectives[n];
+    QuestState &s = game().quests->log.entry(player_, quest_.number);
+
+    s.counts.resize(quest_.objectives.size());
+    if (s.counts[n] >= o.count) {
+        return;
+    }
+    s.counts[n]++;
+    player_.log(1, "%s: %d/%d\n", o.text.c_str(), s.counts[n], o.count);
+    if (ready()) {
+        player_.log(1, "Quest ready to be handed in: %s\n", quest_.title.c_str());
+    }
+}
+
+void PlayerQuest::count_death(Character victim) const
+{
+    if (!underway()) {
+        return;
+    }
+    for (size_t n = 0; n < quest_.objectives.size(); n++) {
+        const QuestObjective &o = quest_.objectives[n];
+        const auto counts = goal_rules(o.goal).counts_death;
+
+        if (counts && counts(o, victim)) {
+            progress(n);
+        }
+    }
+}
+
+merc_QuestMark quest_mark(Character player, Character npc)
+{
+    /* what is shown when an NPC has several, the first of these he finds */
+    static constexpr merc_QuestMark order[] = {merc_QuestMark_QUEST_READY, merc_QuestMark_QUEST_OFFERED,
+                                               merc_QuestMark_QUEST_OFFERED_AGAIN, merc_QuestMark_QUEST_UNDERWAY};
+    unsigned found = 0;
+
+    if (!player.is_player() || npc.is_player() || npc.is_body()) {
+        return merc_QuestMark_QUEST_NONE;
+    }
+    for (int number : game().quests->book.of_npc(npc->temp)) {
+        const Quest &q = *game().quests->book.find(number);
+        const merc_QuestMark mark = PlayerQuest(player, q).at(npc->temp);
+
+        /* a skill he lacks is worth a mark however low the quest is */
+        if (mark == merc_QuestMark_QUEST_OFFERED && q.repeat == QuestRepeat::never &&
+            player.rank() - q.rank >= QUEST_FAR_BELOW) {
+            continue;
+        }
+        found |= 1u << mark;
+    }
+    for (merc_QuestMark mark : order) {
+        if (found & 1u << mark) {
+            return mark;
+        }
+    }
+    return merc_QuestMark_QUEST_NONE;
+}
+
+bool quest_near(Character player, Character npc)
+{
+    return npc.active() && !npc.is_player() && !npc.is_body() && player.distance_to(npc) <= QUEST_TALK_RANGE &&
+           player.sees(npc);
+}
+
+void quest_death(Character killer, Character victim)
+{
+    const Character player = killer.is_player() ? killer : killer.master();
+
+    if (!player.living() || !player.is_player() || victim.is_player()) {
+        return;
+    }
+    const std::vector<QuestState> list = game().quests->log.of(player); /* a copy: counting may change it */
+
+    for (const QuestState &s : list) {
+        if (const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr) {
+            PlayerQuest(player, *q).count_death(victim);
+        }
+    }
+}

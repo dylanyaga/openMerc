@@ -21,3 +21,15 @@ merc.ItemInfo.description max_size:201
 merc.InfoRow.label max_size:21
 merc.InfoRow.diff max_count:2
 merc.ItemInfo.row max_count:16
+merc.QuestLine.text max_size:41
+merc.QuestListRow.title max_size:41
+merc.QuestList.npc max_size:41
+merc.QuestList.row max_count:16
+merc.QuestPage.npc max_size:41
+merc.QuestPage.title max_size:41
+merc.QuestPage.line max_count:8
+merc.QuestGift.name max_size:41
+merc.QuestGifts.gift max_count:8
+merc.QuestText.text max_size:501
+merc.QuestLogEntry.title max_size:41
+merc.QuestLogEntry.line max_count:8

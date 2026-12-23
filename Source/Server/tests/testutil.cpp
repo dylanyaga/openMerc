@@ -334,7 +334,8 @@ bool drop_decor_columns(Db &db)
 
 bool drop_own_columns(Db &db)
 {
-    return db.exec("ALTER TABLE items DROP COLUMN own; ALTER TABLE item_templates DROP COLUMN own;"
+    return db.exec("DROP TABLE quests; DROP TABLE player_quests;" /* schema 28 */
+                   "ALTER TABLE items DROP COLUMN own; ALTER TABLE item_templates DROP COLUMN own;"
                    "ALTER TABLE characters DROP COLUMN own; ALTER TABLE char_templates DROP COLUMN own;");
 }
 

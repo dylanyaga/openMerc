@@ -133,7 +133,7 @@ creates `server.conf` from it if there is none. Currently:
 ## Code
 The server is C++20 (`g++`). The game works on the world in memory (records laid out as the
 compiler does it); it is stored in `world.db` (SQLite), and the world's content (templates, map,
-placed items, weather zones, areas, recipes) is also kept as text in `content/`, which
+placed items, weather zones, areas, recipes, quests) is also kept as text in `content/`, which
 `merc-server load-content` and `reload-content` bring into a world and Studio edits. The network
 protocol is Protocol Buffers (`Source/Common/proto/merc.proto`); it is no longer the original's,
 so only a client built from the same sources connects.
@@ -149,6 +149,7 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | `src/game/session/` | a player's connection: login, what the client is shown (view sync), messages, bans, name filter |
 | `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), NPC chat (conversation.cpp), Lab 9 |
 | `src/game/items/` | items: what each kind of item does (`kinds/`: the driver table and the kinds, in files by theme) and the other item functions by area |
+| `src/game/quests/` | quests: the ones there are (`quest_book`), and what each player has to do with them (`quest_log`) |
 | `src/game/skills/` | skills and spells |
 | `src/game/commands/` | the `#` commands said in the game, one file per `#help` section, and the parser and help that run them |
 | `src/game/characters/` | what a character does, has and shows: actions (`act.cpp`, `do.cpp`), combat, stats, inventory, depot, shops, looks, creation; and the rules that differ between players, companions and NPCs (`character_rules.h`) |

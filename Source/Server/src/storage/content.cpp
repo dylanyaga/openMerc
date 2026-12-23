@@ -35,6 +35,7 @@
 #include "Common/placed_item.h"
 #include "Common/placed_npc.h"
 #include "Common/recipe_text.h"
+#include "Common/quest_text.h"
 #include "Common/zone_text.h"
 #include "Common/toml.h"
 #include "storage/content.h"
@@ -43,6 +44,7 @@
 #include "app/app.h"
 #include "storage/storage.h"
 #include "game/world/recipes.h"
+#include "game/quests/quests.h"
 #include "game/items/item_data.h"
 
 namespace fs = std::filesystem;
@@ -240,6 +242,17 @@ RecipeTemplates writing_templates()
     return {MAXTITEM, [](int n) { return n > 0 && n < MAXTITEM && ItemTemplate(n)->used != USE_EMPTY; }, template_name};
 }
 
+/* the names a quest file's comments have */
+QuestWorld quest_names()
+{
+    return {.npc = nullptr,
+            .kind = nullptr,
+            .item = nullptr,
+            .area = nullptr,
+            .character_name = [](int n) { return std::string(CharTemplate(n).sane() ? CharTemplate(n)->name : ""); },
+            .item_name = template_name};
+}
+
 } // namespace
 
 /* content as <files> have it: every text goes to a file beside its own first, so that a write that fails (disk full, no
@@ -286,7 +299,7 @@ static bool replace_files(const fs::path &dir, const std::map<fs::path, std::str
 int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
-    int counts[7] = {};
+    int counts[8] = {};
 
     if (!open_world()) {
         return 1;
@@ -356,13 +369,17 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         files[dir / "zones" / zone_file_name(z)] = zone_toml(z);
         counts[5]++;
     }
+    for (const Quest &q : game().quests->book.all()) {
+        files[dir / "quests" / quest_file_name(q)] = quest_toml(q, quest_names());
+        counts[7]++;
+    }
     files[dir / "areas.toml"] = areas_toml(game().areas.list);
     counts[6] = (int)game().areas.list.size();
     storage().close();
     if (!replace_files(dir, files)) {
         return 1;
     }
-    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6]};
+    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7]};
     return 0;
 }
 
@@ -516,7 +533,7 @@ void uncover_loose()
     }
 }
 
-/* the files are the recipes, the zones and the areas */
+/* the files are the recipes, the zones, the areas and the quests; what the players have done stays theirs */
 void apply_rules(ContentFiles &files, LoadCounts &n)
 {
     const auto now = game().recipes.books(), from = files.recipes.books();
@@ -541,6 +558,17 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
         n.areas_changed = !(game().areas.list == *files.areas);
         game().areas.list = std::move(*files.areas);
     }
+
+    for (const Quest &q : files.quests.all()) {
+        const Quest *old = game().quests->book.find(q.number);
+
+        n.quests_changed += !old || !(*old == q);
+    }
+    for (const Quest &q : game().quests->book.all()) {
+        n.quests_changed += !files.quests.find(q.number);
+    }
+    game().quests->book = std::move(files.quests);
+    game().quests->log.forget_unknown(game().quests->book);
 }
 
 } // namespace

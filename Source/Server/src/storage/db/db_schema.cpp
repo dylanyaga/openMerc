@@ -903,6 +903,22 @@ static const char *const migrations[] = {
         /* 27: the same for a placed NPC's template (Common/placed_npc.h) */
         "ALTER TABLE characters ADD COLUMN own INTEGER NOT NULL DEFAULT 0;"
         "ALTER TABLE char_templates ADD COLUMN own INTEGER NOT NULL DEFAULT 0;",
+
+        /* 28: the quests (content: each with its file's text, Common/quest_text.h) and what each player has to do with
+           them: under way with a count for each objective ("3 0 12"), how often it was done and when last */
+        "CREATE TABLE quests ("
+        "  id   INTEGER PRIMARY KEY CHECK (id>0),"
+        "  toml TEXT NOT NULL"
+        ") STRICT;"
+        "CREATE TABLE player_quests ("
+        "  player     INTEGER NOT NULL CHECK (player>0),"
+        "  quest      INTEGER NOT NULL CHECK (quest>0),"
+        "  underway   INTEGER NOT NULL CHECK (underway IN (0, 1)),"
+        "  times_done INTEGER NOT NULL CHECK (times_done>=0),"
+        "  last_done  INTEGER NOT NULL,"
+        "  counts     TEXT NOT NULL,"
+        "  PRIMARY KEY (player, quest)"
+        ") STRICT;",
 };
 
 int db_schema_version(void)

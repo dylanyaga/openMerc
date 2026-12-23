@@ -27,6 +27,7 @@
 #include "net/connection.h"
 #include "storage/storage.h"
 #include "app/game.h"
+#include "game/quests/quests.h"
 #include "core/world.h"
 #include "net/netserver.h"
 #include "app/console.h"
@@ -35,6 +36,11 @@
 #include "app/serve.h"
 
 Game the_game;
+
+Game::Game() : quests(std::make_unique<Quests>())
+{}
+
+Game::~Game() = default;
 
 void Game::reset(void)
 {

@@ -30,9 +30,9 @@ int cmd_dump_content(const char *dir)
         return 1;
     }
     printf("Wrote %d character templates, %d item templates, %d placed items, %d map chunks, %d recipe files, %d "
-           "zones and %d areas "
+           "zones, %d areas and %d quests "
            "to %s.\n",
-           n.char_templates, n.item_templates, n.items, n.chunks, n.recipe_files, n.zone_files, n.areas,
+           n.char_templates, n.item_templates, n.items, n.chunks, n.recipe_files, n.zone_files, n.areas, n.quests,
            dir ? dir : "content");
     return 0;
 }
@@ -52,8 +52,9 @@ int cmd_load_content(const char *dir)
         return 1;
     }
     printf("Loaded %s: %d templates changed or added, %d deleted; %d map chunks changed; %d placed items changed or "
-           "added, %d removed; %d recipe files changed; %d zones changed; %d areas changed.\n",
+           "added, %d removed; %d recipe files changed; %d zones changed; %d areas changed; %d quests "
+           "changed.\n",
            dir ? dir : "content", n.templates_changed, n.templates_deleted, n.chunks_changed, n.items_changed,
-           n.items_removed, n.recipe_files_changed, n.zones_changed, n.areas_changed);
+           n.items_removed, n.recipe_files_changed, n.zones_changed, n.areas_changed, n.quests_changed);
     return 0;
 }

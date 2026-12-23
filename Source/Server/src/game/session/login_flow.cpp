@@ -20,6 +20,7 @@
 #include <unistd.h>
 
 #include "app/game.h"
+#include "game/quests/quests.h"
 #include "core/server.h"
 #include "game/items/item_data.h"
 #include "net/connection.h"
@@ -328,6 +329,7 @@ void LoginFlow::create_character(Connection &c) const
     cn = Character::create(temp, 1).nr();
     Character ch(cn);
     ch->connection = c.nr();
+    game().quests->log.forget_player(ch); /* whoever had the number before */
 
     ch.settle_at(TEMPLE_OF_SKUA);
 

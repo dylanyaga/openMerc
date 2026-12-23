@@ -17,10 +17,12 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
 #include <functional>
 
 #include "Common/placed_item.h"
 #include "Common/placed_npc.h"
+#include "Common/quest_text.h"
 #include "Common/area_text.h"
 #include "Common/content_text.h"
 #include "Common/recipe_text.h"
@@ -30,6 +32,7 @@
 #include "storage/content_files.h"
 #include "storage/db/record_fields.h"
 #include "storage/record_toml.h"
+#include "app/game.h"
 
 namespace fs = std::filesystem;
 
@@ -240,7 +243,7 @@ bool ContentFiles::read(const fs::path &dir, std::string &err)
 {
     return read_templates(dir, err) && read_npcs(dir / "npcs", err) && read_items(dir / "items", err) &&
            read_map(dir / "map", err) && check_loose(err) && read_recipes(dir / "recipes", err) &&
-           read_zones(dir / "zones", err) && read_areas(dir / "areas.toml", err);
+           read_zones(dir / "zones", err) && read_areas(dir / "areas.toml", err) && read_quests(dir / "quests", err);
 }
 
 bool ContentFiles::read_templates(const fs::path &dir, std::string &err)
@@ -417,4 +420,47 @@ bool ContentFiles::read_areas(const fs::path &file, std::string &err)
         return false;
     }
     return areas_from_toml(t, MAPX, *areas, why) || fail(file, why, err);
+}
+
+bool ContentFiles::read_quests(const fs::path &dir, std::string &err)
+{
+    const std::vector<Area> &places = areas ? *areas : game().areas.list;
+    const auto placed = [this](int n) {
+        const auto at = char_templates.find((size_t)n);
+
+        return at != char_templates.end() && at->second.temp != 0; /* it has a kind: it is none */
+    };
+    const QuestWorld world = {.npc = placed,
+                              .kind = [&](int n) { return char_templates.count((size_t)n) && !placed(n); },
+                              .item = loaded_templates(item_templates).used,
+                              .area =
+                                      [&places](const std::string &name) {
+                                          return std::any_of(places.begin(), places.end(),
+                                                             [&name](const Area &a) { return a.name == name; });
+                                      },
+                              .character_name = nullptr,
+                              .item_name = nullptr};
+    std::map<size_t, fs::path> files;
+    std::vector<Quest> list;
+    std::string why;
+
+    if (!list_files(dir, files, err)) {
+        return false;
+    }
+    for (const auto &[nr, path] : files) {
+        TomlTable t;
+
+        list.emplace_back();
+        if (!parse(path, t, err)) {
+            return false;
+        }
+        if (!quest_from_toml(t, (int)nr, world, list.back(), why)) {
+            return fail(path, why, err);
+        }
+    }
+    if (!check_quest_links(list, why)) {
+        return fail(dir, why, err);
+    }
+    quests = QuestBook(std::move(list));
+    return true;
 }

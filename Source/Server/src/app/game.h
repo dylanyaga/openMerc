@@ -32,6 +32,7 @@
 #ifndef OPENMERC_GAME_H
 #define OPENMERC_GAME_H
 
+#include <memory>
 #include <time.h>
 
 #include "game/world/path.h"
@@ -103,8 +104,15 @@ class Clock {
     long long ticks = 0;
 };
 
+struct Quests; /* game/quests/quests.h: include it where they are used */
+
 class Game {
   public:
+    Game();
+    ~Game();
+    Game(const Game &) = delete;
+    Game &operator=(const Game &) = delete;
+
     /* ticks a shutdown keeps running after logging everyone out, so the
 	   clients get the message */
     static constexpr int SHUTDOWN_TICKS = 25;
@@ -142,6 +150,7 @@ class Game {
     BanList bans;
     Recipes recipes;
     Areas areas;
+    const std::unique_ptr<Quests> quests;
     Zones zones;
     Weather weather; /* the weather the zones' climates picked, over the zones' own effects */
     ZoneGround wetness{ZE_RAIN, ZE_WET, 10, 150}; /* how wet each zone's ground is (rain), moved once a second */

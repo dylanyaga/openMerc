@@ -47,6 +47,8 @@
  *                                     name and effects (kind, strength in
  *                                     percent); the number is
  *                                     the zone painted on the map's zone layer
+ *   quests/NNNN-<title>.toml          the quests (Common/quest_text.h): who gives one, its
+ *                                     texts, objectives and rewards
  * A file's number is what counts; the name after it is for people. Every
  * field of a record is a key (TOML, toml.h); strings are written whole, so
  * the leftover bytes after the NUL show as \u0000... and survive.
@@ -55,7 +57,8 @@
  * is deleted (used = 0), a new file creates one; a
  * placed item without a file is removed, a new or moved one is put on its
  * tile; map chunks without a file have empty built layers, a recipe book
- * without a file has no rows, a zone without a file is gone. Everything is
+ * without a file has no rows, a zone or a quest
+ * without a file is gone. Everything is
  * checked before anything changes. dump then load changes nothing.
  */
 #ifndef OPENMERC_CONTENT_H
@@ -66,7 +69,7 @@
    prints what changed */
 
 struct DumpCounts {
-    int char_templates, item_templates, items, chunks, recipe_files, zone_files, areas;
+    int char_templates, item_templates, items, chunks, recipe_files, zone_files, areas, quests;
 };
 /* open the world, write its content into dir (default content/; the .toml
    files already there go first), close it; 0, or 1 with the message on
@@ -75,7 +78,7 @@ int dump_content(const char *dir, DumpCounts &counts);
 
 struct LoadCounts {
     int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed, recipe_files_changed,
-            zones_changed, areas_changed;
+            zones_changed, areas_changed, quests_changed;
 };
 /* read and check every file in dir (default content/), open the world and
    give it the files' content; 0 with the world left open, or 1 with the

@@ -44,6 +44,7 @@
 #include "Common/itemdrivers.h"
 #include "core/numbers.h"
 #include "app/game.h"
+#include "game/quests/quests.h"
 #include "game/world/populator.h"
 #include "fixture.h"
 
@@ -774,6 +775,60 @@ TEST_CASE("loading: areas.toml holds the areas; without it they stay as they are
     fs::remove("content/areas.toml");
     REQUIRE(load() == 0);
     with_world([] { CHECK(game().areas.list.size() == 2); });
+}
+
+TEST_CASE("loading: a quest for each file; what the players did stays, but not with a quest that is gone")
+{
+    const Character player(3);
+    SmallWorld w([] {
+        Quest q;
+
+        game().areas.list = {{0, 0, 90, 90, "The Cellar", 1}};
+        q.number = 7;
+        q.title = "Rats";
+        q.giver = q.ender = RAT + 1;
+        q.offer = "Kill them.";
+        q.done = "Thanks.";
+        q.objectives = {{.goal = QuestGoal::kill, .text = "Rats killed", .count = 8, .kinds = {RAT}}};
+        q.rewards = {{QuestGift::item, SWORD, 1}};
+        define_char_template(RAT + 1, {.name = "Ann"});
+        CharTemplate(RAT + 1)->temp = RAT;
+        CharTemplate(RAT + 1)->x = CharTemplate(RAT + 1)->y = 30;
+        CharTemplate(RAT + 1)->flags |= CF_RESPAWN;
+        game().quests->book = QuestBook({q});
+        game().quests->log.entry(Character(3), 7) = {.quest = 7, .underway = true, .counts = {5}};
+        game().quests->log.entry(Character(3), 8).times_done = 1;
+    });
+    const fs::path file = file_for("content/quests", "0007-");
+    const std::string text = read_file(file);
+    std::string said;
+
+    CHECK(has(text, "giver = 101 # Ann\n"));
+    CHECK(has(text, "[\"item\", 200], # Sword\n"));
+    REQUIRE(load(nullptr, &said) == 0);
+    CHECK(has(said, "; 0 quests changed"));
+
+    write_file("content/quests/0007-rats.toml", "title = \"More rats\"\n" + text.substr(text.find("giver")));
+    write_file("content/quests/0009-new.toml", text);
+    REQUIRE(load(nullptr, &said) == 0);
+    CHECK(has(said, "; 2 quests changed"));
+    with_world([&] {
+        REQUIRE(game().quests->book.all().size() == 2);
+        CHECK(game().quests->book.find(7)->title == "More rats");
+        REQUIRE(game().quests->log.find(player, 7));
+        CHECK(game().quests->log.find(player, 7)->counts == std::vector<int>{5});
+        CHECK(game().quests->log.find(player, 8) == nullptr);
+    });
+    refuses("content/quests/0011-bad.toml", "title = \"x\"\ngiver = 100\n", "no such NPC"); /* a kind */
+    fs::remove("content/quests/0011-bad.toml");
+    write_file("content/quests/0012-bad.toml", text + "after = [55]\n");
+    CHECK(load(&said) == 1);
+    CHECK(has(said, "quest 12 names quest 55"));
+    fs::remove("content/quests/0012-bad.toml");
+    fs::remove("content/quests/0007-rats.toml");
+    REQUIRE(load(nullptr, &said) == 0);
+    CHECK(has(said, "; 1 quests changed"));
+    with_world([&] { CHECK(game().quests->log.of(player).empty()); });
 }
 
 /* ---- the zone and area files by themselves ---- */

@@ -25,9 +25,11 @@
 #include "storage/db/record_fields.h"
 #include "storage/db/recipes_db.h"
 #include "storage/db/areas_db.h"
+#include "storage/db/quests_db.h"
 #include "storage/db/zones_db.h"
 #include "storage/db/world_db.h"
 #include "app/game.h"
+#include "game/quests/quests.h"
 #include "core/server.h"
 
 static void *chars_base(void)
@@ -73,6 +75,8 @@ WorldTables world_tables(void)
     t.push_back(std::make_unique<EncodedTable>(zones_table(game().zones)));
     t.push_back(std::make_unique<EncodedTable>(zone_ground_table({&game().wetness, &game().snow_cover})));
     t.push_back(std::make_unique<EncodedTable>(weather_table(game().weather)));
+    t.push_back(std::make_unique<EncodedTable>(quests_table(game().quests->book)));
+    t.push_back(std::make_unique<PlayerQuestsTable>(game().quests->log));
     return t;
 }
 

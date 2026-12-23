@@ -28,6 +28,12 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   `name`, `reference`, `description`, `sprite`, `active`, and `own_data`, a row
   `[slot, value]` for each data slot. Everything else is the kind's, so a change
   of the kind changes all that are placed. Rules: `Common/placed_item.h`.
+- A quest is a file in `quests/` (`NNNN-<title>.toml`): the NPC who gives it
+  (`giver`) and, if another, the one it ends with (`ender`), both numbers of
+  `npcs/`; the texts (`offer`, `underway`, `done`), the suggested `rank`, the
+  quests it comes `after`; a row for each objective, `["kill", "Rats killed", 8,
+  "kind", 100]`, and for each reward, `["exp", 68]`. Rules:
+  `Common/quest_text.h`.
 - Files are TOML; in the other records only fields that aren't zero are written. A file's number
   counts; the name after it is for people.
 - To change the world: edit the files, then `merc-server load-content`

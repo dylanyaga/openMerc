@@ -59,7 +59,7 @@ class UiScreen {
     struct Widget {
         ImVec2 from, to;
     };
-    ImVec2 middle(const std::string &label, int nth) const;
+    ImVec2 place_of(const std::string &label, int nth) const;
 
     void begin(float width, float height);
     void match_names();

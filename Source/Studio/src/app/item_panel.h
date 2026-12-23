@@ -99,6 +99,8 @@ bool item_fields(MapData &map, ItemUi &ui);
 ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
 /* the form of the template ui.edit_template: Apply, Duplicate as a new template */
 ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi &ui);
+/* the fields of a player that can be set (`form`, made from `base`) as a character's form; true when Apply was pressed */
+bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, const SpriteChoice &choice);
 /* the selected NPC's form and its buttons */
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui);
 /* several NPCs at once: the fields they share show their value, the ones that differ say so; what the user changes

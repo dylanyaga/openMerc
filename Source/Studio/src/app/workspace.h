@@ -37,9 +37,10 @@ enum class Workspace {
     Shrines,    /* the shrines of Kwai: where they stand, their bit; new ones come with their room */
     Npcs,
     Recipes,
-    Art /* the pictures added to the game, and adding new ones */
+    Art,    /* the pictures added to the game, and adding new ones */
+    Players /* the players of a server's world: not content, changed through the server */
 };
-inline constexpr int WORKSPACES = 15;
+inline constexpr int WORKSPACES = 16;
 
 struct WorkspaceInfo {
     Workspace id;

@@ -27,6 +27,7 @@
 #include "app/list_table.h"
 #include "app/sprite_label.h"
 #include "app/template_picker.h"
+#include "Common/player_fields.h"
 #include "Common/skill_table.h"
 #include "world/field_groups.h"
 #include "world/field_help.h"
@@ -259,6 +260,10 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             changed = flag_checkboxes(v, flags);
             break;
         }
+        if (key == "kindred" && kind == RecordKind::Character) {
+            changed = flag_checkboxes(v, &kindred_table());
+            break;
+        }
         if (ref != RefKind::None) {
             changed = ref_pick(*refs, ref, "##ref", n, ref == RefKind::Skill ? "(no skill)" : "(none)");
             if (changed) {
@@ -425,7 +430,7 @@ namespace {
 
 /* Apply and Revert, a field to add, the field table. Returns true when Apply was pressed (the caller stores the form).
    `form` is what is edited, `base` what it was made from. */
-bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const MapData &map,
+bool record_form(TomlTable &form, const TomlTable &base, const Schema &schema, const MapData &map,
                  const std::vector<NamedFlag> *flags, const SpriteChoice *choice, RecordKind kind)
 {
     RefLists refs;
@@ -448,8 +453,11 @@ bool record_form(TomlTable &form, const TomlTable &base, Schema &schema, const M
         ImGui::TextColored(NOTE, "not applied");
     }
     /* a field the record does not have yet */
+    const bool complete = std::all_of(schema.order.begin(), schema.order.end(),
+                                      [&](const std::string &key) { return table_find(form, key) != nullptr; });
+
     ImGui::SetNextItemWidth(-1);
-    if (ImGui::BeginCombo("##add", "add a field...")) {
+    if (!complete && ImGui::BeginCombo("##add", "add a field...")) {
         for (const std::string &key : schema.order) {
             if (!table_find(form, key) && ImGui::Selectable(key.c_str())) {
                 table_set(form, key, schema.zero_for(key));
@@ -606,6 +614,14 @@ ItemPanelResult item_panel(Editor &ed, MapData &map, SpriteStore &store, ItemUi 
         form.apply();
     }
     return form.out;
+}
+
+bool player_fields(const MapData &map, TomlTable &form, const TomlTable &base, const SpriteChoice &choice)
+{
+    Schema schema = map.npc_schema;
+
+    std::erase_if(schema.order, [](const std::string &key) { return !is_player_field(key); });
+    return record_form(form, base, schema, map, &char_flag_table(), &choice, RecordKind::Character);
 }
 
 ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &ui)

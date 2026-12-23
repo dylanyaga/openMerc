@@ -44,7 +44,8 @@ void usage()
     fprintf(stderr, "usage: openmerc-studio [--content DIR] [--gfx DIR] [--at X,Y] [--zoom Z]\n"
                     "                       [--screenshot FILE.png]\n"
                     "  --content DIR  the server's content folder (default: Server/content of this checkout)\n"
-                    "  --gfx DIR      the sprites, NNNNN.png (default: Resources/Graphics)\n");
+                    "  --gfx DIR      the sprites, NNNNN.png (default: Resources/Graphics)\n"
+                    "  --server PROGRAM --world DIR  whose players the Players workspace shows\n");
 }
 
 std::string find_folder(const char *relative_to_program, const char *relative_to_cwd)
@@ -76,11 +77,15 @@ bool parse_options(int argc, char **argv, Options &o)
             {"--grid", &o.grid},
     };
     const std::map<std::string, std::string *> texts = {
-            {"--content", &o.content},     {"--gfx", &o.gfx},   {"--screenshot", &o.screenshot},
-            {"--workspace", &o.workspace}, {"--tool", &o.tool}, {"--layer", &o.layer},
+            {"--server", &o.server}, {"--world", &o.world},           {"--content", &o.content},
+            {"--gfx", &o.gfx},       {"--screenshot", &o.screenshot}, {"--workspace", &o.workspace},
+            {"--tool", &o.tool},     {"--layer", &o.layer},
     };
-    const std::map<std::string, int *> numbers = {
-            {"--sprite", &o.brush_sprite}, {"--size", &o.brush_size}, {"--area", &o.area}, {"--zone", &o.zone}};
+    const std::map<std::string, int *> numbers = {{"--player", &o.player},
+                                                  {"--sprite", &o.brush_sprite},
+                                                  {"--size", &o.brush_size},
+                                                  {"--area", &o.area},
+                                                  {"--zone", &o.zone}};
 
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
@@ -132,6 +137,15 @@ bool set_scene(Desk &d, const Options &o, std::string &err)
         return false;
     }
     d.picks.areas.selected = o.area;
+    if (!o.server.empty()) {
+        d.server.program = o.server;
+    }
+    if (!o.world.empty()) {
+        d.server.world = o.world;
+    }
+    if (o.player) {
+        choose_player(d.players, d.server, o.player);
+    }
     d.view.options.grid = o.grid;
     d.view.options.hide_walls = o.hide_walls;
     d.view.options.light_radius = o.light;

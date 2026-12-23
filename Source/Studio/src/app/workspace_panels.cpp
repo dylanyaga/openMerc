@@ -124,6 +124,12 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddTriangleFilled(at(0.2f, 0.75f), at(0.45f, 0.4f), at(0.7f, 0.75f), c);
         d->AddCircleFilled(at(0.7f, 0.35f), sx * 0.08f, c);
         break;
+    case Workspace::Players: /* two people */
+        for (const float dx : {-0.18f, 0.18f}) {
+            d->AddCircleFilled(at(0.5f + dx, 0.32f), sx * 0.13f, c);
+            d->AddTriangleFilled(at(0.5f + dx, 0.48f), at(0.3f + dx, 0.82f), at(0.7f + dx, 0.82f), c);
+        }
+        break;
     }
 }
 

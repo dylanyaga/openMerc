@@ -41,6 +41,11 @@ void FileDialog::folder(SDL_Window *window)
     SDL_ShowOpenFolderDialog(done, new_ticket(), window, nullptr, false);
 }
 
+void FileDialog::save(SDL_Window *window, const std::string &name)
+{
+    SDL_ShowSaveFileDialog(done, new_ticket(), window, nullptr, 0, name.c_str());
+}
+
 void SDLCALL FileDialog::done(void *ticket, const char *const *list, int)
 {
     const std::unique_ptr<std::shared_ptr<Answer>> to(static_cast<std::shared_ptr<Answer> *>(ticket));

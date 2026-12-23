@@ -11,97 +11,12 @@
 
  **************************************************************************/
 
-/* The whole of Studio as a person uses it: clicks and drags on the map, keys, menus, questions. The village is on the
-   desk (tests/village.h), without pictures: a click lands on the tile under the cursor. */
-#include "village.h"
+/* The whole of Studio as a person uses it: clicks and drags on the map, keys, menus, questions. (tests/sitting.h) */
+#include "sitting.h"
 
-#include <memory>
-#include "app/studio.h"
 #include "app/workspace_parts.h"
-#include "ui_screen.h"
 
 namespace {
-
-struct Sitting {
-    Project project;
-    std::unique_ptr<Desk> desk;
-    std::unique_ptr<Studio> studio;
-    std::unique_ptr<UiScreen> screen;
-
-    explicit Sitting(Workspace w = Workspace::Terrain, const std::string &content = "")
-    {
-        std::string err;
-
-        project.content = content;
-        if (content.empty()) {
-            village(project.map);
-        } else {
-            REQUIRE(project.map.load(content, err));
-        }
-        desk = std::make_unique<Desk>(project, nullptr, nullptr);
-        studio = std::make_unique<Studio>(*desk, "");
-        screen = std::make_unique<UiScreen>(UiScreen::WHOLE, [this] { studio->frame(1.f / 60); }, 1600.f, 900.f);
-        ready();
-        desk->enter(w);
-        screen->frame();
-    }
-    /* painting waits for the overview */
-    void ready()
-    {
-        while (!desk->overview.done()) {
-            SDL_Delay(1);
-        }
-        screen->frame();
-    }
-    MapData &map()
-    {
-        return project.map;
-    }
-    Picks &picks()
-    {
-        return desk->picks;
-    }
-    void look_at(int x, int y)
-    {
-        desk->view.centre_on(x, y);
-        screen->frame();
-    }
-    void point(int x, int y)
-    {
-        const Vec at = studio->tile_on_screen(x, y);
-
-        screen->move_to(at.x, at.y);
-        REQUIRE(desk->view.cursor_x == x);
-        REQUIRE(desk->view.cursor_y == y);
-    }
-    void click(int x, int y)
-    {
-        point(x, y);
-        screen->hold(true);
-        screen->hold(false);
-    }
-    void drag(int x, int y, int to_x, int to_y)
-    {
-        point(x, y);
-        screen->hold(true);
-        point(to_x, to_y);
-        screen->hold(false);
-    }
-    int item(int number)
-    {
-        for (size_t i = 0; i < map().items.size(); i++) {
-            if (map().items[i].number == number) {
-                return (int)i;
-            }
-        }
-        FAIL("no such item");
-        return -1;
-    }
-    bool said(const std::string &text)
-    {
-        return desk->message.find(text) != std::string::npos;
-    }
-};
 
 constexpr int FIRE = 3; /* the fire in a bowl's number; it stands on 808,791 */
 

@@ -26,6 +26,8 @@ class FileDialog {
     /* choose one PNG file, or several with `many` */
     void png_files(SDL_Window *window, bool many = false);
     void folder(SDL_Window *window);
+    /* where to write a file, `name` offered */
+    void save(SDL_Window *window, const std::string &name);
     /* true once for each answer: the paths chosen, in the order of their names (a cancelled dialog gives none) */
     bool chosen(std::vector<std::string> &paths);
 

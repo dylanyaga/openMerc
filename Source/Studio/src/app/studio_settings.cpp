@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include "Common/quote.h"
 #include "Common/toml.h"
 
 namespace fs = std::filesystem;
@@ -36,9 +37,9 @@ float panel_value(const TomlTable &t, const char *key, float fallback, float lo)
 
 } // namespace
 
-StudioSettings load_settings(const std::string &path)
+StudioSettings load_settings(const std::string &path, const StudioSettings &usual)
 {
-    StudioSettings s;
+    StudioSettings s = usual;
     std::ifstream in(path, std::ios::binary);
     std::stringstream text;
     TomlTable table;
@@ -53,6 +54,11 @@ StudioSettings load_settings(const std::string &path)
     }
     s.left_panel = panel_value(table, "left_panel", s.left_panel, MIN_LEFT_PANEL);
     s.right_panel = panel_value(table, "right_panel", s.right_panel, MIN_RIGHT_PANEL);
+    for (const auto &[key, value] : {std::pair("server", &s.server), std::pair("world", &s.world)}) {
+        if (const TomlValue *v = toml_find(table, key); v && v->type == TomlValue::Type::string) {
+            *value = v->string;
+        }
+    }
     return s;
 }
 
@@ -65,9 +71,15 @@ bool save_settings(const std::string &path, const StudioSettings &s)
     {
         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
 
-        out << "# Studio's own settings (the widths of the side panels, in pixels)\n"
+        const auto quoted = [](const std::string &text) {
+            return quote_bytes((const unsigned char *)text.data(), text.size(), TOML_ESCAPE);
+        };
+
+        out << "# Studio's own settings: the widths of the side panels in pixels, the server of the Players workspace\n"
             << "left_panel = " << (long long)(s.left_panel + 0.5f) << "\n"
-            << "right_panel = " << (long long)(s.right_panel + 0.5f) << "\n";
+            << "right_panel = " << (long long)(s.right_panel + 0.5f) << "\n"
+            << "server = " << quoted(s.server) << "\n"
+            << "world = " << quoted(s.world) << "\n";
         if (!out.good()) {
             std::error_code ignore;
 

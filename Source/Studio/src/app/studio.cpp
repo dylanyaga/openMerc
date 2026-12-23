@@ -75,11 +75,15 @@ void cursor_sign(const char *sign, ImU32 colour)
 
 } // namespace
 
-Studio::Studio(Desk &desk, const std::string &settings) : d(desk), settings_file(settings)
+Studio::Studio(Desk &desk, const std::string &settings_path) : d(desk), settings_file(settings_path)
 {
-    if (!settings_file.empty()) {
-        widths = saved_widths = load_settings(settings_file);
+    if (!settings_file.empty()) { /* a picture asks no server: opening somebody's world is not its business */
+        settings.server = d.project.content + "/../merc-server"; /* a checkout's own */
+        settings.world = d.project.content + "/../run";
+        settings = saved_settings = load_settings(settings_file, settings);
     }
+    d.server.program = settings.server;
+    d.server.world = settings.world;
 }
 
 bool Studio::on_map() const
@@ -91,7 +95,7 @@ SDL_FRect Studio::map_area() const
 {
     const ImVec2 window = ImGui::GetIO().DisplaySize;
 
-    return {RAIL + widths.left_panel, menu_height(), window.x - RAIL - widths.left_panel - widths.right_panel,
+    return {RAIL + settings.left_panel, menu_height(), window.x - RAIL - settings.left_panel - settings.right_panel,
             window.y - menu_height() - status_height()};
 }
 
@@ -422,7 +426,7 @@ void Studio::left_panel()
     NpcUi &npcs = d.picks.npcs;
     const int item_armed = items.armed, npc_armed = npcs.armed;
 
-    panel("##left", {RAIL, area.y, widths.left_panel, area.h}, [&] {
+    panel("##left", {RAIL, area.y, settings.left_panel, area.h}, [&] {
         if (toolbar(d.editor)) {
             d.save();
         }
@@ -445,7 +449,7 @@ void Studio::right_panel()
 {
     const SDL_FRect area = map_area();
 
-    panel("##right", {area.x + area.w, area.y, widths.right_panel, area.h},
+    panel("##right", {area.x + area.w, area.y, settings.right_panel, area.h},
           [&] { workspace_parts(d.workspace).right(d); });
 }
 
@@ -461,8 +465,8 @@ void Studio::grips()
         float x; /* where the edge is */
         float &width;
         float dragged, usual;
-    } edges[] = {{"##grip_left", area.x, widths.left_panel, io.MousePos.x - RAIL, DEFAULT_LEFT_PANEL},
-                 {"##grip_right", area.x + area.w, widths.right_panel, io.DisplaySize.x - io.MousePos.x,
+    } edges[] = {{"##grip_left", area.x, settings.left_panel, io.MousePos.x - RAIL, DEFAULT_LEFT_PANEL},
+                 {"##grip_right", area.x + area.w, settings.right_panel, io.DisplaySize.x - io.MousePos.x,
                   DEFAULT_RIGHT_PANEL}};
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -494,9 +498,11 @@ void Studio::grips()
         ImGui::End();
     }
     ImGui::PopStyleVar(3);
-    if (!settings_file.empty() && !any_active && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && widths != saved_widths &&
-        save_settings(settings_file, widths)) {
-        saved_widths = widths;
+    settings.server = d.server.program;
+    settings.world = d.server.world;
+    if (!settings_file.empty() && !any_active && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && !io.WantTextInput &&
+        settings != saved_settings && save_settings(settings_file, settings)) {
+        saved_settings = settings;
     }
 }
 
@@ -776,11 +782,13 @@ void Studio::frame(float dt)
 
     fps = fps * 0.9 + (dt > 0 ? 1.0 / dt : 0) * 0.1;
     /* the panels fit the window: each between its smallest and 45% of it, the map keeps its room */
-    widths.left_panel = std::clamp(widths.left_panel, MIN_LEFT_PANEL,
-                                   std::max(MIN_LEFT_PANEL, std::min(0.45f * window.x, room - MIN_RIGHT_PANEL)));
-    widths.right_panel = std::clamp(widths.right_panel, MIN_RIGHT_PANEL,
-                                    std::max(MIN_RIGHT_PANEL, std::min(0.45f * window.x, room - widths.left_panel)));
+    settings.left_panel = std::clamp(settings.left_panel, MIN_LEFT_PANEL,
+                                     std::max(MIN_LEFT_PANEL, std::min(0.45f * window.x, room - MIN_RIGHT_PANEL)));
+    settings.right_panel =
+            std::clamp(settings.right_panel, MIN_RIGHT_PANEL,
+                       std::max(MIN_RIGHT_PANEL, std::min(0.45f * window.x, room - settings.left_panel)));
 
+    player_answers(d.map, d.players, d.server);
     menus();
     keys();
     if (Workspace chosen = d.workspace; workspace_rail(chosen, map_area().h, d.icons)) {

@@ -11,7 +11,8 @@
 
  **************************************************************************/
 
-/* Studio's own settings, kept between runs (not content): today the widths of the two side panels. A file that is
+/* Studio's own settings, kept between runs (not content): the widths of the two side panels, and the server whose
+   players the Players workspace shows. A file that is
    missing or unreadable means the defaults; a value outside what a panel can be is brought back into it. */
 #ifndef STUDIO_SETTINGS_H
 #define STUDIO_SETTINGS_H
@@ -27,15 +28,13 @@ inline constexpr float MAX_PANEL = 2000; /* what a stored width is clamped to; t
 struct StudioSettings {
     float left_panel = DEFAULT_LEFT_PANEL;
     float right_panel = DEFAULT_RIGHT_PANEL;
+    std::string server, world; /* merc-server, and the folder with its world.db (server_tool.h) */
 
-    bool operator==(const StudioSettings &o) const
-    {
-        return left_panel == o.left_panel && right_panel == o.right_panel;
-    }
+    bool operator==(const StudioSettings &o) const = default;
 };
 
-/* the settings in the file; the defaults for what it does not say (or all of them if it cannot be read) */
-StudioSettings load_settings(const std::string &path);
+/* the settings in the file; `usual` for what it does not say (or all of them if it cannot be read) */
+StudioSettings load_settings(const std::string &path, const StudioSettings &usual = {});
 /* written through a .tmp file and a rename; false (and the old file untouched) when that fails */
 bool save_settings(const std::string &path, const StudioSettings &s);
 

@@ -13,6 +13,8 @@
 
 #include "ui_screen.h"
 
+#include <algorithm>
+
 #include "doctest.h"
 #include "imgui_internal.h"
 
@@ -148,7 +150,7 @@ bool UiScreen::shows(const std::string &want) const
     return text.find(want) != std::string::npos;
 }
 
-ImVec2 UiScreen::middle(const std::string &label, int nth) const
+ImVec2 UiScreen::place_of(const std::string &label, int nth) const
 {
     const auto at = widgets.find(label);
 
@@ -159,12 +161,13 @@ ImVec2 UiScreen::middle(const std::string &label, int nth) const
     REQUIRE_MESSAGE(there, missing);
     const Widget &w = at->second[(size_t)nth];
 
-    return ImVec2((w.from.x + w.to.x) / 2, (w.from.y + w.to.y) / 2);
+    /* near its left end, where its words are: a row of a table has the borders of columns further on */
+    return ImVec2(w.from.x + std::min((w.to.x - w.from.x) / 2, 20.f), (w.from.y + w.to.y) / 2);
 }
 
 void UiScreen::click(const std::string &label, int nth)
 {
-    const ImVec2 at = middle(label, nth);
+    const ImVec2 at = place_of(label, nth);
 
     move_to(at.x, at.y);
     hold(true);

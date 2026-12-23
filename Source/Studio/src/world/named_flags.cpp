@@ -26,6 +26,12 @@ const std::vector<NamedFlag> &char_flag_table()
     static const std::vector<NamedFlag> table = {CHAR_FLAG_LIST(X)};
     return table;
 }
+
+const std::vector<NamedFlag> &kindred_table()
+{
+    static const std::vector<NamedFlag> table = {KINDRED_LIST(X)};
+    return table;
+}
 #undef X
 
 uint64_t unnamed_flags(const std::vector<NamedFlag> &table, uint64_t flags)

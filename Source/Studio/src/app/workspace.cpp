@@ -220,6 +220,18 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
          preset(true, true, true, true),
          ItemFamily::Plain,
          -1},
+        {Workspace::Players,
+         "Players",
+         "Players",
+         "The players of a server's world: look at one, change them, make their login file",
+         {},
+         0,
+         false,
+         Layer::Flags,
+         layers(false, false, false),
+         preset(true, true, true, true),
+         ItemFamily::Plain,
+         -1},
 };
 
 } // namespace

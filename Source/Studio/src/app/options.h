@@ -31,8 +31,10 @@ struct Options {
     int zone = 0;                   /* --zone N: the zone the brush holds */
     bool click_right = false;       /* --demo-right: the demo click is a right click */
     int brush_sprite = -1, brush_size = 1, area = -1;
-    std::string workspace;   /* --workspace NAME: the workspace to start in */
-    std::string tool, layer; /* --tool pencil|rect --layer flags|floor|object */
+    std::string server, world; /* --server PROGRAM --world DIR: whose players the Players workspace shows */
+    int player = 0;            /* --player N: the one chosen at the start */
+    std::string workspace;     /* --workspace NAME: the workspace to start in */
+    std::string tool, layer;   /* --tool pencil|rect --layer flags|floor|object */
 };
 
 /* false when the command line cannot be understood: then usage() says how it goes. Folders not given are the

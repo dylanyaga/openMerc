@@ -23,7 +23,8 @@
 
 class Studio {
   public:
-    /* the panels' widths are kept in `settings_file` between runs; empty: the defaults, and nothing is written */
+    /* the panels' widths and which server are kept in `settings_file` between runs; empty: the defaults, and nothing is
+       written */
     Studio(Desk &desk, const std::string &settings_file);
 
     bool running = true;
@@ -51,7 +52,7 @@ class Studio {
     MinimapWindow minimap;
     GotoUi go_to;
     std::string settings_file;
-    StudioSettings widths, saved_widths;
+    StudioSettings settings, saved_settings;
     Ask asked = Ask::Nothing;
     bool open_question = false; /* opened where the popup is, not inside a menu's ID scope */
     bool open_issues = false, open_unsaved = false, import_open = false;

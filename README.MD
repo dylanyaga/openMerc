@@ -39,7 +39,8 @@ What the third step changed, in short:
 - **Weather and areas as content.** Weather zones (rain, snow, fog, clouds, ash, diamond dust, with
   a climate per season and a world wind), named areas and the crafting recipes are text files in
   `content/` like the map.
-- **Studio**, an editor for all of that content, in [`Source/Studio`](Source/Studio/README.MD).
+- **Studio**, an editor for all of that content and for the players, in [`Source/Studio`](Source/Studio/README.MD). It
+  replaces the old web World Builder.
 - **Tests that test the code.** Mechanism tests build their own small world and assert named rules
   instead of hashing the shipped world, so editing the content does not break them; only the
   content tests read it, and a check makes sure of that (see

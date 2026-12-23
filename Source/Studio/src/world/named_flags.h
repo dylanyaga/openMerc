@@ -27,6 +27,8 @@ struct NamedFlag {
 /* the named bits in order */
 const std::vector<NamedFlag> &item_flag_table();
 const std::vector<NamedFlag> &char_flag_table();
+/* what a character is: class, sex, or an NPC's kind */
+const std::vector<NamedFlag> &kindred_table();
 
 /* the bits of `flags` that have no name */
 uint64_t unnamed_flags(const std::vector<NamedFlag> &table, uint64_t flags);

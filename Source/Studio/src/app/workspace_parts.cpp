@@ -403,6 +403,10 @@ const WorkspaceParts PARTS[WORKSPACES] = {
         {.left = [](Desk &d) { art_list(d.art, d.art_env()); },
          .right = art_right,
          .middle = [](Desk &d) { art_preview(d.art, d.art_env()); }},
+        /* Players */
+        {.left = [](Desk &d) { player_list(d.players, d.server); },
+         .right = [](Desk &d) { player_details(d.players, d.server, d.window); },
+         .middle = [](Desk &d) { player_form(d.map, d.players, d.server, d.picks.items.choice); }},
 };
 
 } // namespace

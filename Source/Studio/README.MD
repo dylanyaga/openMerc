@@ -18,6 +18,7 @@ you changed.
 - **Items**: every placed item and every item template, with all fields.
 - **NPCs**: every character on the map and every character template.
 - **Recipes**: the crafting books and the soulstone's equipment.
+- **Players**: the players of a server's world, changed through the server, running or stopped.
 - **How things look**: an item or NPC can have an `alpha` (0 to 255, how see-through it is drawn; 0 = not set, solid)
   and a `tint` (a colour its sprite is multiplied by). Set them in the item or NPC form: for example alpha 200 and
   a green tint make a ghost. The map in Studio shows the result. The game's default (GPU) client draws them; the
@@ -51,7 +52,7 @@ ten minutes; without a display the screens are skipped).
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the right or middle mouse button; zoom with
    the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Recipes). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Recipes, Art, Players). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
@@ -196,6 +197,7 @@ are the row at the top of the left panel, the same everywhere.
 | Shrines | the shrines of Kwai that strengthen a Seyan'Du's sword | Select, Place | the shrines by bit with name and place, filter, only the ones with a problem; New shrine | name, the bit (and "Give it a free bit"). New shrine: pick the side the door is on (North, East, South, West), name it, click the map: the whole room is built (floor, walls, door, two candles, the shrine, flags) and the shrine gets the next free bit, so it counts for every Seyan'Du's tally |
 | NPCs | characters on the map | Select, Place | the NPCs or the templates, filtered | the NPC's fields |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
+| Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
 ### Controls
 
@@ -253,6 +255,20 @@ In the Areas workspace click an area's name (or anywhere inside it, or its entry
 Select tool: its box appears with eight handles (corners and edges) to drag. The New area tool (A)
 drags out a rectangle for a new one. The form edits the name, wording and corners; Delete removes it.
 Ctrl+S writes `content/areas.toml` (then `merc-server load-content` with the server stopped).
+
+#### Players
+The Players workspace lists the players of a server's world. Players are not content: they live in the server's
+database, so every change goes straight to the server when you press *Apply*, and undo and Save have nothing to do
+with it. The server writes every changed value to its log.
+
+Studio runs `merc-server` for this. It passes the question on to the server that runs on that world, or opens the
+database itself when none does. *Which server* names both; they start as this checkout's `Source/Server/merc-server`
+and its world in `Source/Server/run`. For a server on another machine, put the way there in front:
+`ssh me@example.org /srv/merc/merc-server`, with a key that needs no password typed.
+
+You can set a player's name, looks, stats, experience, gold, temple, flags and counters. Where they stand, what they
+carry and whom they fight belongs to the running game. *Save the login file...* writes the `.moa` file a client needs
+to play the character; *New login keys...* makes the old file useless, for when it was lost or given away.
 
 #### Recipes
 

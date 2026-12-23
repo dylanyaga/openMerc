@@ -24,6 +24,7 @@
 #include "app/npc_wizard.h"
 #include "app/panels.h"
 #include "app/pentagram_panel.h"
+#include "app/player_panel.h"
 #include "app/pole_panel.h"
 #include "app/portal_panel.h"
 #include "app/project.h"
@@ -77,6 +78,8 @@ class Desk {
     ToolIcons icons;
     ArtUi art;
     SpriteChooser chooser;
+    ServerTool server; /* the server's own commands ... */
+    PlayerUi players;  /* ... and its players: not part of the map, a reload leaves them alone */
     Picks picks;
     MapTools tools;
 

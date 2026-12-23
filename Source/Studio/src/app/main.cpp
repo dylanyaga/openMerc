@@ -129,7 +129,8 @@ void run(Desk &desk, Studio &studio, const Options &opt)
         }
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), desk.renderer);
         frames++;
-        if (!opt.screenshot.empty() && frames >= 6 && ready && (opt.click_x < 0 || ready >= 12)) {
+        if (!opt.screenshot.empty() && frames >= 6 && ready && !desk.server.busy() &&
+            (opt.click_x < 0 || ready >= 12)) {
             save_picture(desk.renderer, opt.screenshot);
             studio.running = false;
         }

@@ -26,6 +26,9 @@ bool toml_zero(const TomlValue &v);
 /* a value as a content file holds it: an array of rows has a line for each */
 std::string toml_value_text(const TomlValue &v);
 
+/* a line of a record file: "key                 = value" and the end of the line */
+std::string toml_line(const std::string &key, const TomlValue &v);
+
 /* A record file's text: `comment` (a line starting with #, or empty) then the table's fields in its order. A zero
    field is left out, except `used`. A number array is one line, an array of rows or strings one row a line. */
 std::string record_toml(const std::string &comment, const TomlTable &table);

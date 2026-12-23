@@ -87,17 +87,22 @@ bool toml_zero(const TomlValue &v)
     return true;
 }
 
+std::string toml_line(const std::string &key, const TomlValue &v)
+{
+    char padded[64];
+
+    snprintf(padded, sizeof(padded), "%-19s = ", key.c_str());
+    return padded + toml_value_text(v) + "\n";
+}
+
 std::string record_toml(const std::string &comment, const TomlTable &table)
 {
     std::string out = comment.empty() ? "" : comment + "\n";
-    char key[64];
 
     for (const auto &kv : table) {
-        if (toml_zero(kv.second) && kv.first != "used") {
-            continue;
+        if (!toml_zero(kv.second) || kv.first == "used") {
+            out += toml_line(kv.first, kv.second);
         }
-        snprintf(key, sizeof(key), "%-19s = ", kv.first.c_str());
-        out += key + toml_value_text(kv.second) + "\n";
     }
     return out;
 }

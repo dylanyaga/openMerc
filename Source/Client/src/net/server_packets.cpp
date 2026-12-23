@@ -121,6 +121,13 @@ void apply_tile(cmap &m, const merc_Tile &t)
     set_if(t.has_it_status, m.it_status, t.it_status);
     set_if(t.has_it_alpha, m.it_alpha, std::min<uint32_t>(t.it_alpha, 255));
     set_if(t.has_it_tint, m.it_tint, t.it_tint & 0xFFFFFF);
+    set_if(t.has_item_x, m.it_x, t.item_x);
+    set_if(t.has_item_y, m.it_y, t.item_y);
+
+    set_if(t.has_fg_sprite, m.fg_sprite, t.fg_sprite);
+    set_if(t.has_decor, m.decor, t.decor.sprite);
+    set_if(t.has_decor, m.decor_x, t.decor.x);
+    set_if(t.has_decor, m.decor_y, t.decor.y);
 
     set_if(t.has_character, m.ch_sprite, t.character.sprite);
     set_if(t.has_character, m.ch_status, t.character.status);

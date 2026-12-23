@@ -467,8 +467,8 @@ void GpuRenderer::sprite(const WorldSprite &what, Foot where)
     quads.fx = what.effect;
     quads.stand_x = (float)foot.x;
     quads.stand_y = (float)foot.y;
-    quads.quad(t, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, what.tint ? what.tint : 0xFFFFFF,
-               what.alpha ? what.alpha : 255);
+    quads.quad(t, (float)(at.x + what.shift_x), (float)(at.y + what.shift_y), (float)t.w, (float)t.h, 0, 0, 1, 1,
+               what.tint ? what.tint : 0xFFFFFF, what.alpha ? what.alpha : 255);
     quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
     quads.fx = 0;
 }

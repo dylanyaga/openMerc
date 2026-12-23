@@ -141,6 +141,9 @@ PB_BIND(merc_PlaySound, merc_PlaySound, AUTO)
 PB_BIND(merc_TileCharacter, merc_TileCharacter, AUTO)
 
 
+PB_BIND(merc_TileDecor, merc_TileDecor, AUTO)
+
+
 PB_BIND(merc_TileWho, merc_TileWho, AUTO)
 
 

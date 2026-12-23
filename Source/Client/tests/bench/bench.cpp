@@ -111,7 +111,7 @@ const Scene scenes[] = {
 };
 
 struct Tile {
-    int x, y, floor, object, roofed, item;
+    int x, y, floor, foreground, item, roofed, decor, decor_x, decor_y, item_x, item_y;
 };
 
 std::vector<Tile> read_tiles(const char *file)
@@ -120,7 +120,8 @@ std::vector<Tile> read_tiles(const char *file)
     std::ifstream in(file);
     Tile t;
 
-    while (in >> t.x >> t.y >> t.floor >> t.object >> t.roofed >> t.item) {
+    while (in >> t.x >> t.y >> t.floor >> t.foreground >> t.item >> t.roofed >> t.decor >> t.decor_x >> t.decor_y >>
+           t.item_x >> t.item_y) {
         all.push_back(t);
     }
     if (all.size() != (size_t)TILEX * TILEY) {
@@ -157,7 +158,13 @@ void put_up(const Scene &s, const std::vector<Tile> &tiles, int w, int h)
         t.x = (unsigned short)tiles[(size_t)n].x;
         t.y = (unsigned short)tiles[(size_t)n].y;
         t.ba_sprite = (unsigned short)tiles[(size_t)n].floor;
-        t.it_sprite = (unsigned short)tiles[(size_t)n].object;
+        t.fg_sprite = (unsigned short)tiles[(size_t)n].foreground;
+        t.decor = (unsigned short)tiles[(size_t)n].decor;
+        t.decor_x = (signed char)tiles[(size_t)n].decor_x;
+        t.decor_y = (signed char)tiles[(size_t)n].decor_y;
+        t.it_sprite = (unsigned short)tiles[(size_t)n].item;
+        t.it_x = (signed char)tiles[(size_t)n].item_x;
+        t.it_y = (signed char)tiles[(size_t)n].item_y;
         t.light = (unsigned char)std::min(12, (dx * dx + dy * dy) / 60); /* darker away from the player */
         t.lamp = 15;
         t.zone = 1;

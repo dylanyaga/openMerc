@@ -293,6 +293,29 @@ TEST_CASE("picture: what stands on a tile has its lower edge at the tile's foot,
     CHECK(p.at(5, 5) == 0);
 }
 
+TEST_CASE("picture: a shift moves the picture by its pixels, as much again when the world is zoomed")
+{
+    World w;
+
+    for (const float zoom : {1.0f, 2.0f}) {
+        const int z = (int)zoom;
+        const Picture p = shot([&](Renderer &r) {
+            r.begin_world(w.zoomed(zoom));
+            r.sprite({QUARTERS, 0, 0, 0, 7, -20}, w.foot());
+            r.end_world();
+        });
+        const int x = w.mid.x + (7 - 16) * z, y = w.mid.y - (32 + 20) * z;
+
+        INFO("zoom ", zoom);
+        CHECK(p.at(x, y) == TOP_LEFT);
+        CHECK(p.at(x + 32 * z - 1, y) == TOP_RIGHT);
+        CHECK(p.at(x, y + 32 * z - 1) == BOTTOM_LEFT);
+        CHECK(p.at(x - 1, y) == 0);
+        CHECK(p.at(x, y - 1) == 0);
+        CHECK(p.at(x, y + 32 * z) == 0);
+    }
+}
+
 TEST_CASE("picture: a world shown at half its size has every four pixels as one, none are left out")
 {
     World w;
@@ -623,7 +646,7 @@ struct BehindThings {
     World w;
     unsigned char amount[TILEX * TILEY], bright[TILEX * TILEY] = {}, shelter[TILEX * TILEY] = {};
     float zoom = 1.0f;
-    int alpha = 0;
+    int alpha = 0, shift_y = 0;
 
     BehindThings()
     {
@@ -646,7 +669,7 @@ struct BehindThings {
             r.fillrect(area.x, area.y, area.w, area.h, GROUND);
             r.begin_world(w.zoomed(zoom));
             if (thing) {
-                r.sprite({TALL, 0, alpha}, w.foot());
+                r.sprite({TALL, 0, alpha, 0, 0, shift_y}, w.foot());
             }
             r.weather(what, {amount, bright, shelter}, w.foot(0, 0));
             r.end_world();
@@ -711,6 +734,19 @@ TEST_CASE("weather: a tall thing is as misty as the place it stands on, not as t
     p = s.draw(Weather::Fog, true);
     CHECK(s.off(p, 0, 170, GREY) <= 1);
     CHECK(s.off(p, 40, 170, BehindThings::GROUND) > 20);
+}
+
+TEST_CASE("weather: a thing that is drawn higher than its place has the weather of its place")
+{
+    BehindThings s;
+
+    s.shift_y = -20;
+    s.shelter[TILEX / 2 + TILEY / 2 * TILEX] = 255; /* under a roof: no fog on it, however high it hangs */
+    const Picture p = s.draw(Weather::Fog, true);
+
+    CHECK(s.off(p, 0, 40, GREY) <= 1);
+    CHECK(s.off(p, 0, 205, GREY) <= 1);
+    CHECK(s.off(p, 26, 205, BehindThings::GROUND) > 20);
 }
 
 TEST_CASE("weather: what falls or rises behind a thing is hidden by it, what does so in front of it is seen")

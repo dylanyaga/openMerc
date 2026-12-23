@@ -373,15 +373,15 @@ TEST_CASE("view: what the character cannot see is not sent")
 
     /* nothing in the way: seen, the room's floor and both walls are sent */
     CHECK(at(25, -12).ba_sprite == Window::GROUND);
-    CHECK(at(25, -12).it_sprite == 777);
+    CHECK(at(25, -12).fg_sprite == 777);
     CHECK(at(26, -12).ba_sprite == Window::GROUND);
-    CHECK(at(26, -12).it_sprite == 777);
+    CHECK(at(26, -12).fg_sprite == 777);
     CHECK((at(25, -12).flags & INVIS) == 0);
     /* behind the wall: nothing at all, floor or wall */
     CHECK(at(25, 0).ba_sprite == SPR_EMPTY);
-    CHECK(at(25, 0).it_sprite == 0);
+    CHECK(at(25, 0).fg_sprite == 0);
     CHECK(at(26, 0).ba_sprite == SPR_EMPTY);
-    CHECK(at(26, 0).it_sprite == 0);
+    CHECK(at(26, 0).fg_sprite == 0);
     CHECK((at(26, 0).flags & INVIS) != 0);
     /* nobody is shown beyond sight either way */
     int beyond = 0;

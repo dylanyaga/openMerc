@@ -63,6 +63,12 @@ struct cmap {
     unsigned char it_status;  // for items with animation (burning torches etc)
     unsigned char it_alpha;   // how opaque it is drawn (0 = fully)
     unsigned int it_tint;     // 0xRRGGBB its sprite is multiplied by (0 = none)
+    signed char it_x, it_y;   // how far it is drawn from the tile's own place, pixels right and down
+
+    // for scenery
+    unsigned short fg_sprite;     // the foreground: a wall, a tree, a table
+    unsigned short decor;         // the decoration over it (0 = none)
+    signed char decor_x, decor_y; // how far that is drawn from the tile's own place
 
     // for local computation -- client only:
     int back; // background

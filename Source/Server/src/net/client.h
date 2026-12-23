@@ -46,6 +46,12 @@ struct cmap {
     unsigned char it_status; // for items with animation (burning torches etc)
     unsigned char it_alpha;  // how opaque the item is drawn (0 = opaque)
     unsigned int it_tint;    // 0xRRGGBB the item is multiplied by (0 = none)
+    signed char it_x, it_y;  // how far it is moved from the tile's own place, pixels right and down
+
+    // for scenery
+    unsigned short fg_sprite;     // the foreground: a wall, a tree, a table
+    unsigned short decor;         // the decoration over it
+    signed char decor_x, decor_y; // how far that is moved
 } __attribute__((packed));
 
 struct cplayer {

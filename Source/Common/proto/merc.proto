@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 4;
+    PROTOCOL_VERSION = 5;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -271,6 +271,8 @@ message PlaySound { sint32 sample = 1; sint32 volume = 2; sint32 pan = 3; }
 // Server to client: the map window. A tile carries only what changed; its
 // index counts along the window's rows.
 message TileCharacter { uint32 sprite = 1; uint32 status = 2; uint32 status2 = 3; }
+// A decoration: its sprite (0 = none) and how far it is moved from the tile's own place, in pixels right and down.
+message TileDecor { uint32 sprite = 1; sint32 x = 2; sint32 y = 3; }
 message TileWho { uint32 cn = 1; uint32 id = 2; uint32 speed = 3; }
 message Tile {
     uint32 index = 1;
@@ -279,6 +281,7 @@ message Tile {
     optional uint32 flags = 3;
     // the tile's map flags (MF_*), only for a builder
     optional uint64 build_flags = 16;
+    // the item on the tile, drawn over the foreground and the decoration
     optional uint32 it_sprite = 5;
     optional uint32 it_status = 6;
     optional TileCharacter character = 7;
@@ -308,6 +311,13 @@ message Tile {
     optional uint32 cmagic = 24;
     // the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..255; 0 = none)
     optional uint32 spell = 25;
+    // the foreground: a wall, a tree, a table
+    optional uint32 fg_sprite = 26;
+    // scenery over the foreground: a shield on a wall
+    optional TileDecor decor = 27;
+    // how far the item on the tile is moved from the tile's own place, in pixels right and down (on a table: up)
+    optional sint32 item_x = 28;
+    optional sint32 item_y = 29;
     reserved 4;
 }
 message Tiles { repeated Tile tile = 1; }

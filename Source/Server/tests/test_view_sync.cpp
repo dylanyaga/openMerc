@@ -916,6 +916,74 @@ TEST_CASE("view sync: when a character leaves a tile, the tile is told to have n
     CHECK(t->ch_proz == 0);
 }
 
+TEST_CASE("view sync: a table, what decorates it and the item on it are told together, each with its place")
+{
+    Rig rig;
+    const int x = ARENA_X + 2, y = ARENA_Y;
+    Tile table = Tile::at(x, y);
+
+    make_item({.name = "potion", .flags = IF_USE | IF_LOOK, .sprite = 60, .x = x, .y = y});
+    table->fsprite = 1242;
+    table->flags |= MF_MOVEBLOCK | MF_SURFACE;
+    table->decor = 40000; /* past what a short holds */
+    table->decor_x = -5;
+    table->decor_y = -18;
+    table->item_x = 3;
+    table->item_y = -20;
+    std::optional<merc_Tile> t = rig.tile(rig.step(), x, y);
+
+    REQUIRE(t);
+    CHECK(t->fg_sprite == 1242);
+    CHECK(t->decor.sprite == 40000);
+    CHECK(t->decor.x == -5);
+    CHECK(t->decor.y == -18);
+    CHECK(t->it_sprite == 60);
+    CHECK(t->item_x == 3);
+    CHECK(t->item_y == -20);
+    CHECK((t->flags & (ISITEM | ISUSABLE | ISSURFACE | ISWALL)) == (ISITEM | ISUSABLE | ISSURFACE));
+
+    table->decor_x = 6; /* moved: the whole decoration is told again */
+    t = rig.tile(rig.step(), x, y);
+    REQUIRE(t);
+    REQUIRE(t->has_decor);
+    CHECK(t->decor.sprite == 40000);
+    CHECK(t->decor.x == 6);
+    CHECK_FALSE(t->has_fg_sprite);
+
+    table->it = 0; /* taken: the table keeps its height for the next one */
+    table->decor = 0;
+    t = rig.tile(rig.step(), x, y);
+    REQUIRE(t);
+    REQUIRE(t->has_it_sprite);
+    CHECK(t->it_sprite == 0);
+    CHECK_FALSE(t->has_item_y);
+    REQUIRE(t->has_decor);
+    CHECK(t->decor.sprite == 0);
+    CHECK(t->decor.x == 0);
+    CHECK((t->flags & (ISITEM | ISSURFACE)) == ISSURFACE);
+}
+
+TEST_CASE("view sync: what blocks the sight is a wall to Hide, and nobody sees the hidden thing inside one")
+{
+    for (const bool wall : {true, false}) {
+        Rig rig;
+        const int x = ARENA_X + 2, y = ARENA_Y;
+        Item trap = make_item({.name = "trap", .flags = IF_HIDDEN | IF_LOOK, .sprite = 773, .x = x, .y = y});
+
+        INFO("wall ", wall);
+        trap->data[9] = 0; /* no skill is needed to find it */
+        rig.me->skill[SK_PERCEPT][ST_TOTAL] = 200;
+        Tile::at(x, y)->fsprite = 556;
+        Tile::at(x, y)->flags |= wall ? MF_SIGHTBLOCK : 0;
+        std::optional<merc_Tile> t = rig.tile(rig.step(), x, y);
+
+        REQUIRE(t);
+        CHECK(t->fg_sprite == 556);
+        CHECK(((t->flags & ISWALL) != 0) == wall);
+        CHECK((t->it_sprite == 773) == !wall);
+    }
+}
+
 TEST_CASE("view sync: when an item leaves a tile, the tile is told to have none")
 {
     Rig rig;

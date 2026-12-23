@@ -46,6 +46,7 @@ struct DrawItem {
     bool walks = false;           /* its light is that of the floor under it (light_walkers) */
     unsigned char alpha = 0;      /* Sprite: how opaque (1..255, 0 = fully) */
     unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
+    int shift_x = 0, shift_y = 0; /* Sprite: the picture's own shift from where it stands (WorldSprite) */
     unsigned char corner[4] = {}; /* Floor: left, top, bottom, right (Renderer::floor) */
     int wet = 0;                  /* Reflection: the wetness of the tile, 1..255 */
     int spell = 0, age16 = 0;     /* Spell: its kind and its age in sixteenths of a tick */

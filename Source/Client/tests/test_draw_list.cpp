@@ -333,6 +333,65 @@ TEST_CASE("draw list: Hide takes the walls that stand before the player, lowers 
     CHECK(at_tile(mx, my - 1) == "16340");
 }
 
+TEST_CASE("draw list: the decoration lies over the foreground and the item over both, each picture moved on its own")
+{
+    DrawList l;
+    cmap *t = fresh_map();
+    const int x = 5, y = 7;
+    cmap &here = t[x + y * MAPX];
+
+    client().settings.do_shadow = 0;
+    here.back = 100, here.obj1 = 200, here.obj2 = 300;
+    here.fg_sprite = 1242;
+    here.decor = 400;
+    here.decor_x = -5, here.decor_y = -18;
+    here.it_x = 3, here.it_y = -20;
+    here.it_alpha = 90;
+    here.light = 4;
+    CHECK(at_tile(x, y) == "100:4 1242:4 400:4 200:4 300:4");
+    client().world.pl.misc_action = DR_PICKUP;
+    client().world.pl.misc_target1 = here.x, client().world.pl.misc_target2 = here.y;
+    gather_world(l, 1);
+    for (const DrawItem &it : l.items) {
+        if (it.x != x || it.y != y || it.kind != DrawItem::Sprite) {
+            continue;
+        }
+        const bool decor = it.nr == 400, item = it.nr == 200 || it.nr == 33; /* the mark is on the item */
+
+        INFO("sprite ", it.nr);
+        CHECK(it.shift_x == (decor ? -5 : item ? 3 : 0));
+        CHECK(it.shift_y == (decor ? -18 : item ? -20 : 0));
+        CHECK(it.alpha == (it.nr == 200 ? 90 : 0));
+        CHECK(it.xoff == client().screen.xoff); /* they all stand on the tile */
+    }
+    /* what is under the mouse is the item, not the table */
+    client().world.pl.misc_action = 0;
+    client().input.hightlight = HL_MAP;
+    client().screen.tile_x = x, client().screen.tile_y = y;
+    client().screen.tile_type = 1;
+    CHECK(at_tile(x, y) == "100:4 1242:4 400:4 200:20 300:4");
+}
+
+TEST_CASE("draw list: Hide lowers a wall and what hangs on it goes, a table keeps what lies on it")
+{
+    cmap *t = fresh_map();
+    const int mx = TILEX / 2, my = TILEY / 2;
+    cmap &wall = t[mx + 3 + my * MAPX], &table = t[mx + 5 + my * MAPX], &behind = t[mx - 3 + (my + 3) * MAPX];
+
+    for (cmap *c : {&wall, &table, &behind}) {
+        c->fg_sprite = 500;
+        c->decor = 400;
+    }
+    wall.flags = behind.flags = ISWALL;
+    table.flags = ISITEM;
+    table.obj1 = 200;
+    CHECK(at_tile(mx + 3, my) == "500 400");
+    client().settings.pdata.hide = 1;
+    CHECK(at_tile(mx + 3, my) == "501");
+    CHECK(at_tile(mx + 5, my) == "501 400 200"); /* an item does not keep the foreground up */
+    CHECK(at_tile(mx - 3, my + 3) == "500 400"); /* behind the player nothing is in the way */
+}
+
 TEST_CASE("draw list: a few floor tiles twinkle for a moment, each in its own time")
 {
     cmap *t = fresh_map();
@@ -651,12 +710,19 @@ TEST_CASE("minimap: a tile has the colour of what stands on it, else of its floo
     const unsigned int version = w.xmap_version;
     colour_minimap(r); /* nothing has changed: the picture of it can stay */
     CHECK(w.xmap_version == version);
+    thing.fg_sprite = 24; /* a table under it */
+    colour_minimap(r);
+    CHECK(cell(thing) == 1024);
+    thing.fg_sprite = 0;
+    colour_minimap(r);
+    CHECK(cell(thing) == 1022);
+    const unsigned int later = w.xmap_version;
     thing.obj1 = 0; /* taken away: its colour stays */
     cell(floor) = 77;
     colour_minimap(r);
     CHECK(cell(thing) == 1022);
     CHECK(cell(floor) == 77);
-    CHECK(w.xmap_version == version);
+    CHECK(w.xmap_version == later);
     cell(floor) = XMAP_PLAYER; /* the player has left it */
     colour_minimap(r);
     CHECK(cell(floor) == 1011);
@@ -918,6 +984,8 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     for (int m : {open_at, roofed_at, warm_at}) {
         t[m].obj1 = 20000;
     }
+    t[open_at].fg_sprite = 20001; /* a wall and what hangs on it */
+    t[open_at].decor = 20002;
     t[roofed_at].flags |= ROOFED;
     t[warm_at].flags |= WARM;
     client().world.snow.update(client().world.map, client().world.zones);
@@ -945,6 +1013,9 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
 
     int snowy = 0, bare = 0;
     for (const DrawItem &it : l.items) {
+        if (it.kind == DrawItem::Sprite && (it.nr == 20001 || it.nr == 20002)) {
+            CHECK(((it.effect & (1 << 10)) != 0) == (it.nr == 20001)); /* none settles on what hangs there */
+        }
         if (it.kind != DrawItem::Sprite || it.nr != 20000) {
             continue;
         }
@@ -1066,10 +1137,10 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do no
         t[n].x = (unsigned short)(100 + n % MAPX);
         t[n].y = (unsigned short)(100 + n / MAPX);
     }
-    t[tree_at].obj1 = 1238;
+    t[tree_at].fg_sprite = 1238;
     t[bush_at].obj1 = 1112;
     t[flower_at].obj1 = 336;
-    t[wall_at].obj1 = 20000;
+    t[wall_at].fg_sprite = 20000;
     gather_world(l, 1);
 
     auto group_of = [&](const DrawList &list, int sprite) {

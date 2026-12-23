@@ -509,6 +509,41 @@ TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut 
     client().world.map = nullptr;
 }
 
+TEST_CASE("protocol: a tile's scenery: the foreground, the decoration and how far it and the item are moved")
+{
+    client().net = Connection{};
+    static struct cmap tiles[TILEX * TILEY];
+    memset(tiles, 0, sizeof(tiles));
+    client().world.map = tiles;
+    merc_Envelope e = merc_Envelope_init_zero;
+    e.which_body = merc_Envelope_tiles_tag;
+    e.body.tiles.tile_count = 2;
+    merc_Tile &full = e.body.tiles.tile[0], &other = e.body.tiles.tile[1];
+    full.index = 5;
+    full.has_fg_sprite = full.has_decor = full.has_item_x = full.has_item_y = true;
+    full.fg_sprite = 1242;
+    full.decor = {40000, -16, 8};
+    full.item_x = 3;
+    full.item_y = -20;
+    other.index = 6; /* nothing said about them: they stay */
+    other.has_ba_sprite = true;
+    tiles[6].fg_sprite = 9;
+    tiles[6].decor_y = -7;
+    std::string m = framed(e);
+    Packet p(0);
+    memcpy(p.b, m.data(), m.size());
+    sv_cmd(p.b);
+    CHECK(tiles[5].fg_sprite == 1242);
+    CHECK(tiles[5].decor == 40000);
+    CHECK(tiles[5].decor_x == -16);
+    CHECK(tiles[5].decor_y == 8);
+    CHECK(tiles[5].it_x == 3);
+    CHECK(tiles[5].it_y == -20);
+    CHECK(tiles[6].fg_sprite == 9);
+    CHECK(tiles[6].decor_y == -7);
+    client().world.map = nullptr;
+}
+
 TEST_CASE("protocol: a tile's zone is kept and moves with the window; a zone past 16 bits is dropped")
 {
     client().net = Connection{};

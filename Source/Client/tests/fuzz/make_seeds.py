@@ -60,7 +60,8 @@ def message_seeds():
     packed = lambda num, values: field(num, b''.join(varint(v) for v in values))
     tile_full = (field(1, 700) + field(2, 1234) + field(3, 0x80000001) + field(4, 0xffffffff) + field(5, 77) +
                  field(6, 3) + field(7, field(1, 777) + field(2, 3) + field(3, 99)) +
-                 field(8, field(1, 1344) + field(2, 28339) + field(3, 25)) + field(9, 90) + field(10, 15))
+                 field(8, field(1, 1344) + field(2, 28339) + field(3, 25)) + field(9, 90) + field(10, 15) +
+                 field(26, 1242) + field(27, field(1, 16554) + field(2, 31) + field(3, 16)) + field(28, 5) + field(29, 39))
     return {
         'log': message(26, field(1, 2) + field(2, b'Hello there.\n')),
         'log_more': message(26, field(1, 1) + field(2, b'a' * 120) + field(3, 1)),

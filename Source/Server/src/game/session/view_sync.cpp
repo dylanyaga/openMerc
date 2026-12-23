@@ -893,6 +893,23 @@ struct Delta {
                 t.has_it_tint = any = true;
                 t.it_tint = smap[n].it_tint;
             }
+            if (cmap[n].it_x != smap[n].it_x) {
+                t.has_item_x = any = true;
+                t.item_x = smap[n].it_x;
+            }
+            if (cmap[n].it_y != smap[n].it_y) {
+                t.has_item_y = any = true;
+                t.item_y = smap[n].it_y;
+            }
+            if (cmap[n].fg_sprite != smap[n].fg_sprite) {
+                t.has_fg_sprite = any = true;
+                t.fg_sprite = smap[n].fg_sprite;
+            }
+            if (cmap[n].decor != smap[n].decor || cmap[n].decor_x != smap[n].decor_x ||
+                cmap[n].decor_y != smap[n].decor_y) {
+                t.has_decor = any = true;
+                t.decor = {smap[n].decor, smap[n].decor_x, smap[n].decor_y};
+            }
             if (cmap[n].ch_alpha != smap[n].ch_alpha) {
                 t.has_ch_alpha = any = true;
                 t.ch_alpha = smap[n].ch_alpha;
@@ -1018,6 +1035,11 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].it_status = 0;
     smap[n].it_alpha = 0;
     smap[n].it_tint = 0;
+    smap[n].it_x = smap[n].it_y = 0;
+
+    smap[n].fg_sprite = 0;
+    smap[n].decor = 0;
+    smap[n].decor_x = smap[n].decor_y = 0;
 }
 
 /* static int inline tmp_vis(int x,int y)
@@ -1326,15 +1348,23 @@ void ViewArea::update(Connection &c) const
             }
             // --- End of Character -----
 
-            // --- Begin of Item -----
-            if (!visible) {
-                smap[n].it_sprite = 0;
-                smap[n].it_status = 0;
-            } else if (Tile(m)->fsprite) {
-                smap[n].it_sprite = Tile(m)->fsprite;
-                smap[n].it_status = 0;
-            } else if ((co = Tile(m)->it) != 0 &&
-                       (!(Item(co)->flags & (IF_TAKE | IF_HIDDEN)) || (visible && ch.sees(Item(co))))) {
+            // --- Begin of scenery -----
+            smap[n].fg_sprite = visible ? Tile(m)->fsprite : 0;
+            smap[n].decor = visible ? Tile(m)->decor : 0;
+            smap[n].decor_x = smap[n].decor ? Tile(m)->decor_x : 0;
+            smap[n].decor_y = smap[n].decor ? Tile(m)->decor_y : 0;
+            const bool wall = smap[n].fg_sprite != 0 && Tile(m).has(MF_SIGHTBLOCK);
+            if (wall) {
+                smap[n].flags |= ISWALL;
+            }
+            if (visible && Tile(m).has(MF_SURFACE)) {
+                smap[n].flags |= ISSURFACE;
+            }
+            // --- End of scenery -----
+
+            // --- Begin of Item ----- (a hidden one inside a wall stays hidden from everybody)
+            if (visible && (co = Tile(m)->it) != 0 && !(wall && (Item(co)->flags & IF_HIDDEN)) &&
+                (!(Item(co)->flags & (IF_TAKE | IF_HIDDEN)) || ch.sees(Item(co)))) {
                 if (Item(co)->active) {
                     smap[n].it_sprite = Item(co)->sprite[1];
                     smap[n].it_status = Item(co)->status[1];
@@ -1357,7 +1387,9 @@ void ViewArea::update(Connection &c) const
             }
             smap[n].it_alpha = 0;
             smap[n].it_tint = 0;
-            if (visible && !Tile(m)->fsprite && smap[n].it_sprite != 0 && (co = Tile(m)->it) != 0) {
+            smap[n].it_x = visible ? Tile(m)->item_x : 0;
+            smap[n].it_y = visible ? Tile(m)->item_y : 0;
+            if (smap[n].it_sprite != 0 && (co = Tile(m)->it) != 0) {
                 smap[n].it_alpha = Item(co)->alpha;
                 smap[n].it_tint = Item(co)->tint;
             }

@@ -88,6 +88,8 @@ struct WorldSprite {
     unsigned int effect = 0; /* its light level and marks (gfx/fx_bits.h) */
     int alpha = 0;           /* how opaque it is, 1..255; 0 = fully */
     color_t tint = 0;        /* its colours are multiplied by this one; 0 = they are not */
+    int shift_x = 0;         /* the picture is this many pixels to the right of its foot and this many below it: */
+    int shift_y = 0;         /* it still stands where the foot is (a cup on a table, a shield on a wall) */
 };
 
 /* the weathers over the world */

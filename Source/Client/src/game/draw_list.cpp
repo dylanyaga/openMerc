@@ -182,12 +182,22 @@ struct Gatherer {
         it.front = front;
     }
 
-    void sprite(int nr, int effect, int x, int y, int xoff, int yoff)
+    DrawItem &sprite(int nr, int effect, int x, int y, int xoff, int yoff)
     {
-        add(DrawItem::Sprite, nr, effect, x, y, xoff, yoff);
+        return add(DrawItem::Sprite, nr, effect, x, y, xoff, yoff);
+    }
+
+    /* a mark on what the player is about to take, use or put down: where the item is drawn */
+    void item_mark(int nr, const cmap &t, int x, int y)
+    {
+        DrawItem &it = sprite(nr, 0, x, y, client().screen.xoff, client().screen.yoff);
+
+        it.shift_x = t.it_x;
+        it.shift_y = t.it_y;
     }
 
     void floor(int x, int y);
+    void scenery(const cmap &t, int effect, int x, int y);
     void object(int x, int y);
 };
 
@@ -229,6 +239,25 @@ void Gatherer::floor(int x, int y)
     }
 }
 
+/* the foreground (a wall, a tree, a table) and the decoration over it. Hide lowers what stands in front of the player:
+   the picture after a wall's is the low one. What hangs on a lowered wall is gone with it; a table's low picture is the
+   table, so what lies on it stays. */
+void Gatherer::scenery(const cmap &t, int effect, int x, int y)
+{
+    const int xo = client().screen.xoff, yo = client().screen.yoff;
+    const bool low = client().settings.pdata.hide && !autohide(x, y);
+
+    if (t.fg_sprite) {
+        sprite(t.fg_sprite + (low ? 1 : 0), t.light | effect | (int)sway_bits(t.fg_sprite, t.x, t.y), x, y, xo, yo);
+    }
+    if (t.decor && !(low && (t.flags & ISWALL))) {
+        DrawItem &it = sprite(t.decor, t.light | tile_tint(t), x, y, xo, yo);
+
+        it.shift_x = t.decor_x;
+        it.shift_y = t.decor_y;
+    }
+}
+
 void Gatherer::object(int x, int y)
 {
     const int m = x + y * MAPX;
@@ -243,6 +272,7 @@ void Gatherer::object(int x, int y)
         tmp |= (int)(FX_SNOWY | ((unsigned)client().world.snow_depth.at(m) << FX_SNOW_DEPTH_AT));
     }
 
+    scenery(t, tmp, x, y);
     tmp |= (int)sway_bits(t.obj1, t.x, t.y); /* plants move in the wind */
 
     // object
@@ -266,6 +296,8 @@ void Gatherer::object(int x, int y)
     for (size_t i = first_object; i < list.items.size(); i++) { /* what the item was told to look like */
         list.items[i].alpha = t.it_alpha;
         list.items[i].tint = t.it_tint;
+        list.items[i].shift_x = t.it_x;
+        list.items[i].shift_y = t.it_y;
     }
 
     // character
@@ -342,15 +374,15 @@ void Gatherer::object(int x, int y)
 
     if (client().world.pl.misc_action == DR_DROP && client().world.pl.misc_target1 == t.x &&
         client().world.pl.misc_target2 == t.y) {
-        sprite(32, 0, x, y, xo, yo);
+        item_mark(32, t, x, y);
     }
     if (client().world.pl.misc_action == DR_PICKUP && client().world.pl.misc_target1 == t.x &&
         client().world.pl.misc_target2 == t.y) {
-        sprite(33, 0, x, y, xo, yo);
+        item_mark(33, t, x, y);
     }
     if (client().world.pl.misc_action == DR_USE && client().world.pl.misc_target1 == t.x &&
         client().world.pl.misc_target2 == t.y) {
-        sprite(45, 0, x, y, xo, yo);
+        item_mark(45, t, x, y);
     }
 
     // effects
@@ -458,7 +490,7 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
     for (const DrawItem &it : list.items) {
         const ui_point at = iso_foot(layout, it.x, it.y, it.xoff, it.yoff);
         const Foot foot = {at.x, at.y};
-        const WorldSprite sprite = {it.nr, (unsigned)it.effect, it.alpha, it.tint};
+        const WorldSprite sprite = {it.nr, (unsigned)it.effect, it.alpha, it.tint, it.shift_x, it.shift_y};
 
         switch (it.kind) {
         case DrawItem::Sprite:
@@ -513,8 +545,8 @@ void colour_minimap(Renderer &renderer)
         }
         const color_t cell = world.xmap[t.y + t.x * 1024];
 
-        if (t.obj1) {
-            paint(t, renderer.get_avgcol(t.obj1));
+        if (t.fg_sprite || t.obj1) {
+            paint(t, renderer.get_avgcol(t.fg_sprite ? t.fg_sprite : t.obj1));
         } else if (!cell || cell == XMAP_PLAYER) { /* (a floor does not hide what was seen on it) */
             paint(t, renderer.get_avgcol(t.back));
         }

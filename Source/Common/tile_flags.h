@@ -17,15 +17,17 @@
 #ifndef OPENMERC_COMMON_TILE_FLAGS_H
 #define OPENMERC_COMMON_TILE_FLAGS_H
 
-#define STONED   (1u << 0) /* the character here is stoned */
-#define INFRARED (1u << 1) /* seen with infravision */
-#define UWATER   (1u << 2) /* under water */
-#define ROOFED   (1u << 3) /* the tile is indoors: weather does not reach it */
-#define ISUSABLE (1u << 4)
-#define ISITEM   (1u << 5)
-#define ISCHAR   (1u << 6)
-#define INVIS    (1u << 7) /* not seen: drawn dark */
-#define STUNNED  (1u << 8)
-#define WARM     (1u << 9) /* the item here gives light: snow does not settle on it */
+#define STONED    (1u << 0) /* the character here is stoned */
+#define INFRARED  (1u << 1) /* seen with infravision */
+#define UWATER    (1u << 2) /* under water */
+#define ROOFED    (1u << 3) /* the tile is indoors: weather does not reach it */
+#define ISUSABLE  (1u << 4)
+#define ISITEM    (1u << 5)
+#define ISCHAR    (1u << 6)
+#define INVIS     (1u << 7) /* not seen: drawn dark */
+#define STUNNED   (1u << 8)
+#define WARM      (1u << 9)  /* the item here gives light: snow does not settle on it */
+#define ISWALL    (1u << 10) /* the foreground blocks the sight: Hide lowers it, and what hangs on it goes */
+#define ISSURFACE (1u << 11) /* things can be put on it (a table) */
 
 #endif

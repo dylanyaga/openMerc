@@ -29,7 +29,6 @@
 #include "fixture.h"
 #include "net/connection.h"
 #include "app/game.h"
-#include "characterize.h"
 #include "Common/legacy_codes.h"
 
 /* a connected player[] slot on /dev/null; freed afterwards */

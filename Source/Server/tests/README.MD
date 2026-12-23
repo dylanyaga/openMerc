@@ -6,7 +6,7 @@ AddressSanitizer. It first builds the normal server, the unit tests, the
 ASan server in parallel (`-j$(nproc)`) and the two
 test worlds, then runs the checks side by side (`make check-unit`,
 `check-site`,
-`check-smoke`, `check-smoke-asan`, `check-format`, `check-ratchet` run one alone); each check's output appears
+`check-smoke`, `check-smoke-asan`, `check-format`, `check-bans` run one alone); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
 About a minute when nothing needs building; after a change to a core header
 (every object includes it, three builds) about three and a half.
@@ -70,15 +70,14 @@ values, a zone, where a character stands):
   player who `cast`s with the focus roll the test chose, `next_roll`; the
   pictures, glows, sounds and spells a cast leaves), `test_spells*.cpp` and
   `test_skills.cpp`.
-- `tests/test_ratchet.sh` counts per test file the hashes of what happened (none left), uses of the
-  shipped world, scripted players and subjects picked out of the world; the
-  counts may only fall.
+- `tests/bans.toml` says what the code and the tests may not contain (a hash of what happened, a player of the
+  shipped world, a raw record access ...), what to use instead, and which few places are left; `make check-bans`.
 
 | What | Run | Checks |
 |---|---|---|
 | Unit tests (`*.cpp`, doctest) | `make test` (every test case in its own process, side by side: `tests/run_unit.py`, ~30 s instead of ~2 min; so every case must pass alone), `make test-serial [ARGS=...]` (one process, file order; `ARGS=--order-by=rand --rand-seed=N` for another order), `make test-asan`. Every case starts from the state of a fresh process (testutil.cpp's FreshState listener: a new Game and App, no world open, the real clock, random() unseeded), so a case passes the same alone, in file order and in any order; `make check-shake` checks it: the cases shuffled into 12 groups, each group in one process in a random order (`tests/run_unit.py --groups 12 [--seed S]`; the seed is printed, a failure names it and the group's order) | the CLI, settings, log, checkpoints, the World and world.db, import-dat, content files, entity handles, console, line editor, game helpers, a simulated session |
 | Coverage | `make coverage` (`tests/coverage.sh`) | builds with `--coverage` and runs the unit tests; `.obj/coverage/report.txt` (lines per file) and `unrun.txt` (the game functions nothing runs): look here before changing code |
-| Ratchet (`oo_ratchet.sh`) | `tests/oo_ratchet.sh [--update\|--summary]` | the move to classes: per file the raw record accesses (`world.chars[` ...), `player[`, `(int cn` parameters and non-const globals must not rise above `oo_ratchet.txt`; when they fall, `--update` locks the new numbers in (the check fails until then) |
+| Bans (`bans.toml`) | `make check-bans` | none of the patterns of `tests/bans.toml` appears more often than it allows: raw record accesses, magic numbers, a rule written by hand that has a helper; `../tools/bans.py` reads it |
 | Web site (`web/`) | `tests/web/site_test.sh [merc-server]` | builds site/ (broken links fail), serves it from a real merc-server: every page and asset, the old info.cgi addresses redirect; with Chrome installed, the live pages (status, rankings, character, who, internals) render filled from the API |
 | Login (`smoke/`) | `tests/smoke/smoke_test.sh [binary] [seconds]` | starts the server on a copy of the fresh world (port `SMOKE_PORT`, default 15555); `smoke_client.py` creates a character over the real protocol, reads a fixed number of tick frames (seconds x 18: a count, not a rate, so a slow ASan build under load passes; a 120 s timeout catches a hung server), logs out and back in; then SIGKILL: world.db must be intact with the character, and the restart goes on from it; then a clean shutdown (GF_DIRTY cleared in world.db) and a `restore` of the newest checkpoint |
 | Code style (`check-format`) | `make check-format`; `make format` fixes it | every file in src/ and tests/ formatted by the pinned clang-format (`../tools/clang-format`, style `../.clang-format`) |

@@ -15,13 +15,13 @@
  * libFuzzer target: the client's messages, the server's main
  * untrusted input (tests/README.MD, "Fuzzing"; make fuzz).
  *
- * Once: the test world is loaded (fuzz_world.h), Tomtane stands on the map,
+ * Once: the test world is loaded (fuzz_world.h), a player stands on the map,
  * logged in on a socketpair connection, and every record array is saved.
- * Per input: the arrays are put back; the first byte picks what Tomtane is (a
+ * Per input: the arrays are put back; the first byte picks what he is (a
  * plain player, a god, a builder, staff, shut up, dead); the rest is cut
  * into pieces (a length byte and an encoded Envelope), each run by the command
  * parser as the tick does,
- * followed by Tomtane's own part of a tick twice (act, recompute, regenerate);
+ * followed by his own part of a tick twice (act, recompute, regenerate);
  * one whole world tick at the end. What the server sends is read off the
  * other end and dropped. Nothing is saved (a storage that does nothing).
  */
@@ -32,7 +32,8 @@
 
 namespace {
 
-const int litan = 1352, slot = MAXPLAYER - 1;
+const int slot = MAXPLAYER - 1;
+int player; /* one of the test world */
 
 void stand(int cn, int x, int y)
 {
@@ -59,14 +60,17 @@ void stand(int cn, int x, int y)
 
 extern "C" int LLVMFuzzerInitialize(int *, char ***)
 {
-    /* the login and Tomtane's place first: they are part of what gets saved */
+    /* the login and his place first: they are part of what gets saved */
     srandom(1);
     fuzz::load_world();
+    for (Character c : Character::all()) {
+        player = c.is_player() ? c.nr() : player;
+    }
     Connection &c = fuzz::open_connection(slot, 0x0100007f);
     c.state = LoginState::normal;
-    c.usnr = litan;
-    stand(litan, 512, 512);
-    Character(litan)->connection = slot;
+    c.usnr = player;
+    stand(player, 512, 512);
+    Character(player)->connection = slot;
     fuzz::saved.clear();
     for (RecordRegion *r : fuzz::parts) {
         const char *p = (const char *)r->data_ptr();
@@ -83,11 +87,11 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     fuzz::restore_world();
     Connection &c = game().net.connection(slot);
     c.state = LoginState::normal;
-    c.usnr = litan;
+    c.usnr = player;
     c.in_len = 0;
     c.tptr = c.iptr = c.optr = 0;
     c.lasttick = c.lasttick2 = globals()->ticker;
-    Character me(litan);
+    Character me(player);
 
     static const unsigned long long kinds[] = {
             0, CF_GOD | CF_IMMORTAL, CF_BUILDMODE | CF_GOD, CF_STAFF | CF_IMP, CF_SHUTUP, 0,
@@ -100,7 +104,7 @@ extern "C" int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     data++;
     size--;
 
-    /* each message as the tick reads it, then Tomtane's own part of a tick
+    /* each message as the tick reads it, then his own part of a tick
        (act, recompute, regenerate) twice; one whole world tick at the end */
     while (size > 0 && c.sock) {
         size_t n = std::min<size_t>(data[0], size - 1);

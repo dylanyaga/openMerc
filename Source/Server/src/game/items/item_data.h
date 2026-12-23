@@ -18,7 +18,7 @@
  * TombData(it).set_body(v)), so a driver's state is read and written by
  * name in one place. Generated from itemdrivers.h's groups; a new slot
  * gets its IDD_ name there and its getter/setter here. Code outside the
- * views doesn't index data[] by IDD_ names (the ratchet's "slots" kind).
+ * views doesn't index data[] by IDD_ names (tests/bans.toml).
  */
 #ifndef OPENMERC_ITEM_DATA_H
 #define OPENMERC_ITEM_DATA_H

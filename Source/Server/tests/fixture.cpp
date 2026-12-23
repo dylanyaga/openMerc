@@ -31,7 +31,7 @@ BlankWorld::BlankWorld() : cwd((fs::create_directories(dir.path / ".save"), dir.
     globals()->ticker = 1;
     game().item_pool.init();
     game().pathfinder.init();
-    ensure_see_map();
+    game().visibility.init();
 }
 
 BlankWorld::~BlankWorld()

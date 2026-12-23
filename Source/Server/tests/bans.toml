@@ -1,0 +1,238 @@
+# What the server's code may not contain, and what to use instead (../tools/bans.py; make check-bans).
+
+[[rule]]
+name = "chars"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = 'world\.(?:chars|char_templates)\['
+instead = "Character(cn)->f, CharTemplate(n)->f"
+[rule.allowed]
+"src/storage/content.cpp" = 1
+
+[[rule]]
+name = "items"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = 'world\.(?:items|item_templates)\['
+instead = "Item(in)->f, ItemTemplate(n)->f"
+[rule.allowed]
+"src/storage/content.cpp" = 4
+
+[[rule]]
+name = "map"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = 'world\.map\['
+instead = "Tile(m)->f, Tile::at(x, y)"
+[rule.allowed]
+"src/storage/content.cpp" = 7
+
+[[rule]]
+name = "player"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '(?:^|[^a-zA-Z_.>])player\['
+instead = "game().net.connection(nr)"
+[rule.allowed]
+"src/app/sim.cpp" = 1
+"src/net/netserver.h" = 1
+
+[[rule]]
+name = "intcn"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '\(int (?:cn|co)\b|, int (?:cn|co)\b'
+instead = "a Character; left are the int interfaces kept on purpose"
+[rule.allowed]
+"src/app/game_log.cpp" = 1
+"src/app/game_log.h" = 1
+"src/game/session/ban_list.cpp" = 1
+"src/game/session/ban_list.h" = 1
+"src/storage/storage.h" = 4
+"src/web/web_api.cpp" = 4
+
+[[rule]]
+name = "global"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '^(?!.*\b(?:const|constexpr)\b)(?:static )?(?:volatile )?(?:unsigned |signed )?(?:int|char|long|short|unsigned|long long|unsigned long long|double|float|time_t|bool|struct [a-zA-Z_]+)[ *]+[a-zA-Z_][a-zA-Z_0-9]*(?:\[[^]]*\])*(?: *=[^;(]*)?;'
+instead = "a member of game() or app()"
+
+[[rule]]
+name = "static"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '^\s+static (?!.*\b(?:const|constexpr)\b)[^(]*;'
+instead = "a member of the object it belongs to"
+[rule.allowed]
+"src/app/serve.cpp" = 1
+"src/core/helper.cpp" = 1
+"src/game/god/god.cpp" = 2
+"src/game/god/god_info.cpp" = 1
+"src/game/items/kinds/floor.cpp" = 1
+"src/game/npc/driver.cpp" = 1
+"src/game/world/populate.cpp" = 1
+
+[[rule]]
+name = "flags"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '->flags & \(?CF_'
+instead = "c.is_player(), c.has(CF_X)"
+[rule.allowed]
+"src/app/admin_commands.cpp" = 2
+"src/game/commands/imp.cpp" = 1
+"src/game/world/populate.cpp" = 1
+
+[[rule]]
+name = "xy"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '(?:->|\.)x \+ [^;]*(?:->|\.)y \* MAPX'
+instead = "XY2M(x, y), Tile::at(x, y)"
+[rule.allowed]
+"src/core/entity/character.h" = 1
+"src/storage/content.cpp" = 3
+
+[[rule]]
+name = "loops"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = 'for \(\w+ = 1; \w+ < (?:MAXCHARS|MAXITEM)\b|for \(\w+ = 0; \w+ < (?:MAXINV|MAXWORN|MAXSPELL);'
+instead = "Character::all(), Item::all(), c.inventory(), c.worn(), c.spells() (core/entity/ranges.h); left are the loops that must see empty records or slots, or use the index after the loop"
+[rule.allowed]
+"src/app/admin_commands.cpp" = 1
+"src/game/actions/action.cpp" = 1
+"src/game/characters/character_rules.cpp" = 4
+"src/game/characters/combat.cpp" = 2
+"src/game/characters/creation.cpp" = 13
+"src/game/characters/inventory.cpp" = 1
+"src/game/characters/look.cpp" = 1
+"src/game/characters/player_rules.cpp" = 1
+"src/game/characters/stats.cpp" = 2
+"src/game/commands/imp.cpp" = 1
+"src/game/god/god.cpp" = 5
+"src/game/god/god_build.cpp" = 1
+"src/game/god/god_creatures.cpp" = 2
+"src/game/god/god_info.cpp" = 3
+"src/game/items/item_tick.cpp" = 3
+"src/game/items/kinds/doors.cpp" = 1
+"src/game/items/kinds/floor.cpp" = 3
+"src/game/npc/brains/generic_brain.cpp" = 2
+"src/game/npc/driver.cpp" = 1
+"src/game/session/build.cpp" = 2
+"src/game/session/view_sync.cpp" = 3
+"src/game/skills/skill_driver.cpp" = 2
+"src/game/skills/spells.cpp" = 4
+"src/game/world/placement.cpp" = 3
+"src/game/world/populate.cpp" = 5
+"src/game/world/tick.cpp" = 1
+
+[[rule]]
+name = "stat"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '(?:skill|attrib)\[[^]]+\]\[[0-5]\]|(?:->|\.)(?:hp|end|mana)\[[0-5]\]'
+instead = "ST_BARE..ST_TOTAL on characters, IB_WORN, IB_ACTIVE, IB_REQUIRED on items (core/data.h)"
+[rule.allowed]
+"src/core/data.h" = 2
+"src/game/commands/command_parser.cpp" = 1
+
+[[rule]]
+name = "fx"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = 'fx_add_effect\(FX_\w+, 0, \w+->x, \w+->y, 0\)'
+instead = "c.show_effect(FX_X)"
+[rule.allowed]
+"src/game/npc/brains/generic_brain.cpp" = 1
+
+[[rule]]
+name = "sound"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '->sound \+|play_sound\([^;]*, -150, 0\)'
+instead = "c.sound_of(SND_HIT), co.hear_sound(s)"
+[rule.allowed]
+"src/core/entity/character.h" = 1
+
+[[rule]]
+name = "ticks"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = 'TICKS \* [0-9]|[0-9] \* TICKS|\b18 \* 60\b'
+instead = "seconds(n), minutes(n), hours(n) (core/gendefs.h)"
+[rule.allowed]
+"src/core/gendefs.h" = 3
+"src/core/helper.cpp" = 1
+"src/core/numbers.h" = 1
+"src/game/god/god_creatures.cpp" = 1
+"src/game/npc/lab9.h" = 1
+"src/game/world/populate.cpp" = 1
+
+[[rule]]
+name = "milli"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '(?:hp|end|mana)\[\w+\] \* 1000|a_(?:hp|end|mana) \+ 500\) / 1000'
+instead = "to_milli(), from_milli()"
+
+[[rule]]
+name = "text"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '\b(?:strcpy|sprintf)\([^,]*(?:->|\.)(?:name|reference|description|text\[[0-9]\])\s*,'
+instead = "copy_text(), format_text() (core/helper.h)"
+
+[[rule]]
+name = "notify"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '\.notify\(NT_|[^:]area_notify\('
+instead = "c.notice_got_hit(), map.notice_see() and the like"
+[rule.allowed]
+"src/game/session/messages.cpp" = 5
+"src/game/world/map.h" = 1
+
+[[rule]]
+name = "slots"
+files = ["src/**/*.cpp", "src/**/*.h"]
+home = ["src/game/items/item_data.h", "src/game/npc/brain_data.h"]
+pattern = 'data[\[(](?:IDD|SR|MALTE|CA)_'
+instead = "the views: TombData(it).body(), StunrunData(npc).state() (game/items/item_data.h, game/npc/brain_data.h)"
+[rule.allowed]
+"src/game/god/god_build.cpp" = 1
+
+[[rule]]
+name = "create"
+files = ["src/**/*.cpp", "src/**/*.h"]
+home = ["src/game/characters/creation.cpp"]
+pattern = 'xlog\("god_create_item failed'
+instead = "Item::create_or_log(temp, where)"
+
+[[rule]]
+name = "temp"
+files = ["src/**/*.cpp", "src/**/*.h"]
+pattern = '\b(?:temp|t1|t2) *[!=]= *[0-9]{2,}\b|->temp = [0-9]{2,}\b|(?:Item|Character|Npc)::(?:create|create_or_log|create_for|spawn)\( *[0-9]{2,}\b|(?:CharTemplate|ItemTemplate)\( *[0-9]{2,}\b'
+instead = "the IT_ and CT_ names (core/numbers.h), SK_ for a spell item"
+
+[[rule]]
+name = "hand"
+files = ["src/**/*.cpp", "src/**/*.h"]
+home = ["src/core/entity/hand.h"]
+pattern = '(?:->|\.)citem\b'
+instead = "c.hand(): item(), money(), empty(), hold(), clear() (core/entity/hand.h); left are the templates and the client's copy"
+[rule.allowed]
+"src/game/characters/creation.cpp" = 4
+"src/game/session/view_sync.cpp" = 2
+
+# The tests say what a rule does on a small world of their own (tests/fixture.h).
+
+[[rule]]
+name = "recorded result"
+files = ["tests/test_*.cpp"]
+pattern = '\bDigest\b|\.h == *(?:0x[0-9a-fA-F]{12,}|[0-9]{15,})[uU][lL][lL]'
+instead = "a check that names what must be so"
+
+[[rule]]
+name = "somebody of the shipped world"
+files = ["tests/test_*.cpp"]
+pattern = '\b(?:Dorun|Tomtane|1352)\b'
+instead = "make_player(), make_npc() (tests/fixture.h)"
+
+[[rule]]
+name = "the shipped world"
+files = ["tests/test_*.cpp"]
+pattern = '\b(?:OpenWorld|copy_world)\b'
+instead = "BlankWorld, SavedWorld; left are the checks of the content itself and whole sessions of the program"
+[rule.allowed]
+"tests/test_content.cpp" = 1
+"tests/test_crafting.cpp" = 1
+"tests/test_item_kind.cpp" = 1
+"tests/test_populate_rules.cpp" = 1
+"tests/test_sim.cpp" = 2
+"tests/test_storage.cpp" = 3
+"tests/test_zones.cpp" = 1

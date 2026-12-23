@@ -24,11 +24,33 @@
 
 #include "core/server.h"
 #include "game/world/path.h"
-#include "characterize.h"
 #include "fixture.h"
 #include "Common/itemdrivers.h"
 #include "game/npc/driver.h"
 #include "app/app.h"
+
+namespace {
+
+/* the test's own numbers, independent of the game's random() */
+struct Rng {
+    unsigned long long s;
+
+    explicit Rng(unsigned long long seed) : s(seed)
+    {}
+    int next(int n) /* 0..n-1 */
+    {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        return (int)(s % (unsigned long long)n);
+    }
+    int range(int lo, int hi)
+    {
+        return lo + next(hi - lo + 1);
+    }
+};
+
+} // namespace
 
 TEST_CASE("pathfinder: every search answers as a fresh pathfinder would")
 {

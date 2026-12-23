@@ -33,7 +33,7 @@ Non-commercial use only, as the original licence asks.
 #include <string>
 #include <vector>
 
-#include "characterize.h"
+#include "listener.h"
 
 /* the middle of the map: the tiles around it are plain ground */
 constexpr int ARENA_X = 500;

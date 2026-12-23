@@ -126,7 +126,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep run deps install install-data test test-serial test-asan check seed testworld \
-	check-unit check-site check-smoke check-smoke-asan check-ratchet check-shake \
+	check-unit check-site check-smoke check-smoke-asan check-bans check-shake \
 	site coverage
 
 all: $(SERVER_BIN)
@@ -249,7 +249,7 @@ check:
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) asan
 	$(MAKE) $(TESTWORLD)
 	$(MAKE) --output-sync=target check-unit check-site check-smoke \
-		check-smoke-asan check-format check-headers check-proto check-ratchet
+		check-smoke-asan check-format check-headers check-proto check-bans
 	$(MAKE) check-shake
 	@echo "check: all passed"
 
@@ -289,9 +289,9 @@ check-smoke-asan: asan $(SEED)
 check-shake: $(TEST_BIN) $(SERVER_BIN)
 	python3 -I tests/content_shake.py
 
-check-ratchet:
-	tests/oo_ratchet.sh
-	tests/test_ratchet.sh
+# what the code may not contain (tests/bans.toml)
+check-bans:
+	python3 -I ../tools/bans.py tests/bans.toml
 
 # what the unit tests reach (tests/coverage.sh)
 coverage:

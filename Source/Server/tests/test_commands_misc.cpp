@@ -21,6 +21,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "Common/legacy_codes.h"
 #include "app/game.h"
 #include "game/commands/chat_command.h"
 #include "game/effects/effect_kind.h"

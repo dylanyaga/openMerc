@@ -28,7 +28,6 @@
 #include "game/world/zones.h"
 #include "Common/envelope.h"
 
-#include "characterize.h"
 #include "fixture.h"
 
 namespace {

@@ -179,9 +179,9 @@ from `content/` after ten simulated minutes). `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
 `make check` runs everything to do before a commit, side by side: the unit tests (each case
-alone, then in shuffled groups), the web API and site against recorded
-answers, a real login over the network (also under AddressSanitizer), the code style and the
-ratchet (no new raw record access). It needs gdb and python3. See
+alone, then in shuffled groups), the web
+site, a real login over the network (also under AddressSanitizer), the code style and the
+list of what the code may not contain (`tests/bans.toml`). It needs gdb and python3. See
 [tests/README.MD](tests/README.MD).
 
 The code style (K&R braces, 4 spaces, 120 columns) is in `Source/.clang-format`. `make format`

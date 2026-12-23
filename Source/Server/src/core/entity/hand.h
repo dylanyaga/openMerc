@@ -23,7 +23,7 @@
 /* The record's citem holds one of three things: an item number, money
    (bit 31 set, the amount in silver below it) or, in build mode, a builder's
    marker (a map flag, a floor sprite or a template, build.cpp). Nothing is 0.
-   Only this class reads or writes it (the ratchet's citem kind); everyone
+   Only this class reads or writes it (tests/bans.toml); everyone
    else asks for the one they mean and gets none for the others. */
 class Hand {
   public:

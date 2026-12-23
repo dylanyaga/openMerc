@@ -13,6 +13,7 @@
 
 #include "app/colours.h"
 #include "app/panels.h"
+#include "app/scenery_panel.h"
 #include "Common/ground.h"
 
 #include <algorithm>
@@ -63,6 +64,10 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     ImGui::Separator();
     ImGui::Text("background      %d", t.sprite);
     ImGui::Text("foreground      %d", t.fsprite);
+    if (t.decor) {
+        ImGui::Text("decoration      %d", t.decor);
+        ImGui::TextDisabled("%d right, %d down", t.decor_x, t.decor_y);
+    }
     ImGui::Text("flags          0x%08x", t.flags);
     ImGui::TextWrapped("%s", t.flags ? flag_names(t.flags).c_str() : "(none)");
     auto zone = map.zones.find(t.zone);
@@ -83,6 +88,10 @@ void tile_panel(const MapData &map, SpriteStore &store, int x, int y)
     if (t.fsprite) {
         ImGui::TextDisabled("foreground");
         sprite_chip(store, t.fsprite, "foreground", 56);
+    }
+    if (t.decor) {
+        ImGui::TextDisabled("decoration");
+        sprite_chip(store, t.decor, "decoration", 56);
     }
 }
 
@@ -160,7 +169,7 @@ void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, L
                         }
                     }
                     const bool can_replace =
-                            b.sprite != nr && b.sprite > 0 && (layer == Layer::Floor || layer == Layer::Fsprite);
+                            b.sprite != nr && b.sprite > 0 && layer != Layer::Flags && layer != Layer::Zone;
                     char label[96];
 
                     snprintf(label, sizeof(label), "Replace every use with the brush sprite (%d)", b.sprite);
@@ -188,6 +197,9 @@ void tile_tooltip(const MapData &map, int x, int y)
     ImGui::BeginTooltip();
     ImGui::Text("%d, %d%s%s", x, y, where.empty() ? "" : "  ", where.c_str());
     ImGui::Text("background %d   foreground %d", t.sprite, t.fsprite);
+    if (t.decor) {
+        ImGui::Text("decoration %d", t.decor);
+    }
     ImGui::Text("flags: %s", t.flags ? flag_names(t.flags).c_str() : "none");
     if (t.zone) {
         ImGui::Text("zone %d %s", t.zone, zone != map.zones.end() ? zone->second.name.c_str() : "");
@@ -231,18 +243,18 @@ bool toolbar(Editor &ed)
 
 bool world_layers(WorldLayer &layer, int &tab_shown)
 {
-    static const char *const NAMES[] = {"Background", "Foreground"};
+    static const char *const NAMES[WORLD_LAYERS] = {"Background", "Foreground", "Decoration"};
     static const char *const WHAT[] = {
             "paint and select the background: the ground tiles, a tile's sprite (Tab switches tabs)",
-            "paint and select the foreground: walls, trees, objects, a tile's fsprite (Tab switches tabs). Torches and "
-            "signs that "
-            "look wall-mounted are placed items drawn with an offset: find them in Items"};
+            "paint and select the foreground: walls, trees, tables, objects, a tile's fsprite (Tab switches tabs)",
+            "paint and select the decorations: what hangs on a wall or lies on a table and does nothing, each picture "
+            "moved to where it should be (Tab switches tabs). What can be read, used or taken is a placed item: Items"};
     const WorldLayer before = layer;
 
     const bool follow = tab_shown != (int)layer; /* chosen elsewhere: the bar is told */
 
     if (ImGui::BeginTabBar("##layertabs")) {
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < WORLD_LAYERS; i++) {
             const ImGuiTabItemFlags flags = follow && (int)layer == i ? ImGuiTabItemFlags_SetSelected : 0;
             const bool open = ImGui::BeginTabItem(NAMES[i], nullptr, flags);
 
@@ -307,7 +319,7 @@ static void size_buttons(int &size)
 void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
 {
     Brush &b = ed.brush;
-    const bool fsprite = b.layer == Layer::Fsprite;
+    const bool fsprite = b.layer == Layer::Fsprite, floor = b.layer == Layer::Floor;
     const Sprite *s = store.get(b.sprite);
     const float box = 64;
 
@@ -330,10 +342,12 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
     }
     ImGui::SameLine();
     ImGui::BeginGroup();
-    if (ImGui::SmallButton(fsprite ? "No foreground (erase)" : "No background (erase)")) {
+    if (ImGui::SmallButton(floor     ? "No background (erase)"
+                           : fsprite ? "No foreground (erase)"
+                                     : "No decoration (erase)")) {
         b.sprite = 0;
     }
-    if (!fsprite) {
+    if (floor) {
         const GroundFamily *family = ground_family_of(b.sprite);
         const bool base = family && family->base == b.sprite;
 
@@ -356,8 +370,12 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         }
     }
     ImGui::EndGroup();
-    if (b.tool == Tool::Pencil) {
+    if (b.tool == Tool::Pencil && (floor || fsprite)) {
         size_buttons(b.size);
+    }
+    if (!floor && !fsprite) {
+        b.size = 1; /* they are put up one by one */
+        shift_boxes(s, b.right, b.down);
     }
     ImGui::Separator();
     ImGui::Checkbox("Every sprite, not only those the game uses", &state.every_sprite);
@@ -367,10 +385,19 @@ void terrain_panel(Editor &ed, SpriteStore &store, PanelState &state)
         static const ArtLibrary none;
         std::vector<int> used;
 
-        for (const SpriteUse &u : fsprite ? state.fsprites : state.floors) {
+        for (const SpriteUse &u : floor ? state.floors : fsprite ? state.fsprites : state.decors) {
             used.push_back(u.sprite);
         }
-        numbers = terrain_sprites(state.art ? *state.art : none, fsprite, used, state.spare);
+        if (floor || fsprite) {
+            numbers = terrain_sprites(state.art ? *state.art : none, fsprite, used, state.spare);
+        } else { /* any picture can hang on a wall: those that do first, then what items and tiles use */
+            numbers = used;
+            for (const int nr : state.item_sprites) {
+                if (std::find(used.begin(), used.end(), nr) == used.end()) {
+                    numbers.push_back(nr);
+                }
+            }
+        }
     } else {
         for (const int nr : state.everything) { /* not those that only the other tab uses */
             if (ed.sprite_fits(b.layer, nr)) {
@@ -997,9 +1024,10 @@ std::string area_panel(Editor &ed, MapData &map, AreaUi &ui)
 void select_options(SelectUi &ui, bool layers)
 {
     if (layers) {
-        /* four layers, any of them together; Floor and fsprite are the two parts of a tile */
+        /* five layers, any of them together; background, foreground and decoration are the parts of a tile */
         bool floor = ui.mask.tiles && (ui.mask.parts & PART_FLOOR),
-             object = ui.mask.tiles && (ui.mask.parts & PART_FSPRITE);
+             object = ui.mask.tiles && (ui.mask.parts & PART_FSPRITE),
+             decor = ui.mask.tiles && (ui.mask.parts & PART_DECOR);
 
         ImGui::TextDisabled("selects");
         ImGui::SameLine();
@@ -1008,9 +1036,13 @@ void select_options(SelectUi &ui, bool layers)
         ImGui::SameLine();
         const bool b = ImGui::Checkbox("Foreground##sel", &object);
 
-        if (a || b) {
-            ui.mask.tiles = floor || object;
-            ui.mask.parts = (floor ? PART_FLOOR : 0u) | (object ? PART_FSPRITE : 0u);
+        ImGui::TextDisabled("        ");
+        ImGui::SameLine();
+        const bool c = ImGui::Checkbox("Decoration##sel", &decor);
+
+        if (a || b || c) {
+            ui.mask.tiles = floor || object || decor;
+            ui.mask.parts = (floor ? PART_FLOOR : 0u) | (object ? PART_FSPRITE : 0u) | (decor ? PART_DECOR : 0u);
             if (!ui.mask.tiles) {
                 ui.mask.parts = PART_FLOOR;
             }
@@ -1090,14 +1122,16 @@ std::string selection_panel(Editor &ed, MapData &map, SelectUi &ui, Workspace ws
         }
     }
     if (!sel.tiles.empty() && ws == Workspace::Terrain) {
-        const bool floor = ed.brush.layer == Layer::Floor;
+        const bool floor = ed.brush.layer == Layer::Floor, decor = ed.brush.layer == Layer::Decor;
 
         ImGui::Separator();
-        if (ImGui::Button(floor ? "Fill with the brush background" : "Fill with the brush foreground")) {
+        if (!decor && ImGui::Button(floor ? "Fill with the brush background" : "Fill with the brush foreground")) {
             ed.set_layer(sel, ed.brush.layer, std::clamp(ed.brush.sprite, 0, 65535));
         }
-        ImGui::SameLine();
-        if (ImGui::Button(floor ? "Clear the background" : "Clear the foreground")) {
+        if (!decor) {
+            ImGui::SameLine();
+        }
+        if (ImGui::Button(floor ? "Clear the background" : decor ? "Clear the decoration" : "Clear the foreground")) {
             ed.set_layer(sel, ed.brush.layer, 0);
         }
     }

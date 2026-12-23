@@ -42,7 +42,9 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
         {Workspace::Terrain,
          "Terrain Builder",
          "Terrain",
-         "Paints and fills the map's background (ground) and foreground (walls, trees, objects), one tab at a time",
+         "Paints and fills the map's background (ground), foreground (walls, trees, objects) and decorations, one tab "
+         "at "
+         "a time",
          {Tool::Pencil, Tool::Rect, Tool::Fill, Tool::Pick, Tool::Select, Tool::Region},
          6,
          true,
@@ -54,7 +56,8 @@ const WorkspaceInfo TABLE[WORKSPACES] = {
         {Workspace::Move,
          "Move",
          "Move",
-         "Moves, copies and deletes parts of the map: background, foreground, items and NPCs, chosen by checkboxes",
+         "Moves, copies and deletes parts of the map: background, foreground, decorations, items and NPCs, chosen by "
+         "checkboxes",
          {Tool::Select, Tool::Region},
          2,
          true,
@@ -277,7 +280,7 @@ Tool workspace_tool(Workspace w, Tool current)
 Layer workspace_layer(Workspace w, Layer current)
 {
     if (w == Workspace::Terrain) {
-        return current == Layer::Fsprite ? Layer::Fsprite : Layer::Floor;
+        return current == Layer::Fsprite || current == Layer::Decor ? current : Layer::Floor;
     }
     return workspace_info(w).layer;
 }

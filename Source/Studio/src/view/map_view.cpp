@@ -130,9 +130,17 @@ struct Diamonds {
 
 } // namespace
 
-SDL_FRect MapView::sprite_box(const Sprite &s, int x, int y, Vec mid) const
+/* what hangs on a hidden wall is hidden with it, as in the game; what lies on a table is not */
+bool MapView::decor_shown(const Tile &t) const
 {
-    const Vec at = camera.to_screen(tile_anchor(x, y), mid);
+    const bool wall_gone = t.fsprite && (t.flags & MF_SIGHTBLOCK) && options.hide_walls;
+
+    return t.decor && options.show_decor && !wall_gone;
+}
+
+SDL_FRect MapView::sprite_box(const Sprite &s, int x, int y, Vec mid, int right, int down) const
+{
+    const Vec foot = tile_anchor(x, y), at = camera.to_screen({foot.x + right, foot.y + down}, mid);
     const float w = (float)(s.w * camera.zoom), h = (float)(s.h * camera.zoom);
 
     return {(float)at.x - w / 2, (float)at.y - h, w, h};
@@ -240,6 +248,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
             shown.npc = options.show_npcs;
             shown.item = options.show_items;
             shown.fsprite = options.show_fsprites;
+            shown.decor = options.show_decor;
             shown.floor = options.show_floors;
             found = pick_under(targets, shown, [&](Found kind) {
                 /* the floor is the tile itself; the others are sprites found by their opaque pixels (not zoomed out) */
@@ -254,7 +263,7 @@ void MapView::update(SDL_FRect area, bool mouse_free, float dt)
     }
 }
 
-/* the sprite of kind `kind` (an NPC, an item or an fsprite) the cursor is on: of the tiles around the one under the cursor, those
+/* the sprite of kind `kind` (an NPC, an item, a decoration or an fsprite) the cursor is on: of the tiles around the one under the cursor, those
    whose sprite covers the cursor with an opaque pixel; the one the map draws last (in front) wins */
 bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
 {
@@ -269,21 +278,27 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
                 continue;
             }
             const Tile &t = map.at(x, y);
-            int nr = 0;
+            int nr = 0, right = 0, down = 0;
 
-            if (kind == Found::Fsprite) {
+            if (kind == Found::Decor) {
+                nr = decor_shown(t) ? t.decor : 0;
+                right = t.decor_x;
+                down = t.decor_y;
+            } else if (kind == Found::Fsprite) {
                 nr = options.show_fsprites ? t.fsprite : 0;
                 if (nr && options.hide_walls && hides_with_walls(nr, t.flags)) {
                     nr = hidden_wall_sprite(nr);
                 }
             } else if (kind == Found::Item) {
-                const int it = options.show_items && !t.fsprite ? map.item_at(x, y) : -1;
+                const int it = options.show_items ? map.item_at(x, y) : -1;
 
                 if (it >= 0 && item_family >= 0 && (int)family_of(map.items[(size_t)it].table) != item_family) {
                     continue;
                 }
 
                 nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
+                right = t.item_x;
+                down = t.item_y;
             } else if (options.show_npcs && !map.npc_at.empty()) {
                 const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
@@ -294,7 +309,7 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
             if (!s) {
                 continue;
             }
-            const SDL_FRect box = sprite_box(*s, x, y, mid);
+            const SDL_FRect box = sprite_box(*s, x, y, mid, right, down);
 
             if (mouse.x < box.x || mouse.y < box.y || mouse.x >= box.x + box.w || mouse.y >= box.y + box.h ||
                 !s->opaque_at((int)((mouse.x - box.x) / z), (int)((mouse.y - box.y) / z))) {
@@ -357,9 +372,7 @@ void MapView::draw_ghosts(SDL_Renderer *r, SDL_FRect area)
         if (!s) {
             continue;
         }
-        const Vec an = camera.to_screen(tile_anchor(g.x, g.y), mid);
-        const SDL_FRect to = {(float)(an.x - s->w * z / 2), (float)(an.y - s->h * z), (float)(s->w * z),
-                              (float)(s->h * z)};
+        const SDL_FRect to = sprite_box(*s, g.x, g.y, mid, g.right, g.down);
 
         if (to.x > area.x + area.w || to.y > area.y + area.h || to.x + to.w < area.x || to.y + to.h < area.y) {
             continue;
@@ -404,40 +417,14 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
         for (int y = y1; y >= y0; y--) {
             for (int x = x0; x <= x1; x++) {
                 const Tile &t = map.at(x, y);
-                int nr = pass == 0 ? t.sprite : t.fsprite;
-                float alpha = 1;
                 unsigned look_tint = 0; /* the item's or NPC's own tint (0 = none) */
-
-                if (pass == 0) {
-                    nr = options.show_floors ? nr : 0;
-                } else if (nr) { /* the tile's object, unless hidden; an item shows only where there is none */
-                    if (!options.show_fsprites) {
-                        nr = 0;
-                    } else if (options.hide_walls && hides_with_walls(nr, t.flags)) {
-                        nr = hidden_wall_sprite(nr); /* the game draws object + 1 when it hides walls */
-                    } else if (options.transparent_walls && is_wall(nr, t.flags)) {
-                        alpha = 0.3f;
-                    }
-                } else if (options.show_items) {
-                    const int it = map.item_at(x, y);
-
-                    nr = it >= 0 ? map.items[(size_t)it].sprite : 0;
-                    if (it >= 0) { /* the item's own alpha and tint, as the game would draw them */
-                        const TomlTable &tb = map.items[(size_t)it].table;
-
-                        if (const int64_t av = table_int(tb, "alpha"); av > 0 && av < 255) {
-                            alpha = (float)av / 255.f;
-                        }
-                        look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
-                    }
-                }
-                auto put = [&](int sprite, float a) {
+                auto put = [&](int sprite, float a, int right = 0, int down = 0) {
                     const Sprite *s = sprite ? store.get(sprite) : nullptr;
 
                     if (!s) {
                         return;
                     }
-                    const SDL_FRect box = sprite_box(*s, x, y, mid);
+                    const SDL_FRect box = sprite_box(*s, x, y, mid, right, down);
 
                     if (box.x > area.x + area.w || box.y > area.y + area.h || box.x + box.w < area.x ||
                         box.y + box.h < area.y) {
@@ -448,9 +435,31 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
                     batch.quad(s->texture, box.x, box.y, box.w, box.h, a, look_tint);
                 };
 
-                put(nr, alpha);
-                look_tint = 0;
-                if (pass == 1 && options.show_npcs && !map.npc_at.empty()) {
+                if (pass == 0) {
+                    put(options.show_floors ? t.sprite : 0, 1);
+                    continue;
+                }
+                /* the tile's object, the decoration over it, the item on it, the NPC */
+                if (t.fsprite && options.show_fsprites) {
+                    const bool low = options.hide_walls && hides_with_walls(t.fsprite, t.flags);
+                    const bool faint = !low && options.transparent_walls && is_wall(t.fsprite, t.flags);
+
+                    /* the game draws object + 1 when it hides walls */
+                    put(low ? hidden_wall_sprite(t.fsprite) : t.fsprite, faint ? 0.3f : 1);
+                }
+                if (decor_shown(t)) {
+                    put(t.decor, 1, t.decor_x, t.decor_y);
+                }
+                if (const int it = options.show_items ? map.item_at(x, y) : -1; it >= 0) {
+                    /* with its own alpha and tint, as the game would draw it */
+                    const TomlTable &tb = map.items[(size_t)it].table;
+                    const int64_t av = table_int(tb, "alpha");
+
+                    look_tint = (unsigned)table_int(tb, "tint") & 0xFFFFFF;
+                    put(map.items[(size_t)it].sprite, av > 0 && av < 255 ? (float)av / 255.f : 1.f, t.item_x, t.item_y);
+                    look_tint = 0;
+                }
+                if (options.show_npcs && !map.npc_at.empty()) {
                     const int n = map.npc_at[(size_t)x + (size_t)y * MAP_SIZE];
 
                     if (n >= 0 && map.npcs[(size_t)n].sprite) {

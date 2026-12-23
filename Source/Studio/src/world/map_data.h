@@ -147,11 +147,12 @@ struct MapData {
     bool load(const std::string &dir, std::string &err);
 };
 
-/* the sprites the map uses as floor and as object, the most used first */
+/* the sprites the map uses as floor, as object and as decoration, the most used first */
 struct SpriteUse {
     int sprite;
     int count;
 };
-void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &fsprites);
+void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &fsprites,
+                  std::vector<SpriteUse> &decors);
 
 #endif

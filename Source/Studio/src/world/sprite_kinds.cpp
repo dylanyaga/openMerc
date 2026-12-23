@@ -59,6 +59,7 @@ void SpriteKinds::build(const MapData &map, const ArtLibrary *art)
     for (const Tile &t : map.tiles) {
         use(t.sprite);
         use(t.fsprite);
+        use(t.decor);
     }
     for (const PlacedItem &it : map.items) {
         use_sprites(it.table);

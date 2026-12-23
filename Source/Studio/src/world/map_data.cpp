@@ -401,22 +401,28 @@ bool MapData::load(const std::string &dir, std::string &err)
     return true;
 }
 
-void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &fsprites)
+void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vector<SpriteUse> &fsprites,
+                  std::vector<SpriteUse> &decors)
 {
-    std::vector<int> f(65536, 0), o(65536, 0);
+    std::vector<int> f(65536, 0), o(65536, 0), d(65536, 0);
 
     for (const Tile &t : map.tiles) {
         f[t.sprite]++;
         o[t.fsprite]++;
+        d[t.decor]++;
     }
     floors.clear();
     fsprites.clear();
+    decors.clear();
     for (int nr = 1; nr < 65536; nr++) {
         if (f[(size_t)nr]) {
             floors.push_back({nr, f[(size_t)nr]});
         }
         if (o[(size_t)nr]) {
             fsprites.push_back({nr, o[(size_t)nr]});
+        }
+        if (d[(size_t)nr]) {
+            decors.push_back({nr, d[(size_t)nr]});
         }
     }
     auto more = [](const SpriteUse &a, const SpriteUse &b) {
@@ -425,6 +431,7 @@ void sprite_usage(const MapData &map, std::vector<SpriteUse> &floors, std::vecto
 
     std::sort(floors.begin(), floors.end(), more);
     std::sort(fsprites.begin(), fsprites.end(), more);
+    std::sort(decors.begin(), decors.end(), more);
 }
 
 void Npc::sync()

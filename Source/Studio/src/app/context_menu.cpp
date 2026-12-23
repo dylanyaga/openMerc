@@ -14,6 +14,7 @@
 #include <set>
 #include "app/context_menu.h"
 #include "imgui.h"
+#include "world/map_flags.h"
 #include "world/area_names.h"
 
 MapMenu map_menu_at(const MapData &map, int x, int y)
@@ -63,6 +64,13 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             jump.go = Workspace::Terrain;
             jump.terrain_tab = 1;
             jump.terrain_sprite = t.fsprite;
+        }
+        if (t.decor && ImGui::MenuItem("Edit the decoration in the Terrain Builder")) {
+            jump.go = Workspace::Terrain;
+            jump.terrain_tab = 2;
+            jump.terrain_sprite = t.decor;
+            ed.brush.right = t.decor_x;
+            ed.brush.down = t.decor_y;
         }
         std::set<int> its = sel.sel.items, npc_set = sel.sel.npcs;
 
@@ -125,7 +133,7 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             npcs.selected = *npc_set.begin();
             items.selected = -1;
         }
-        offered = offered || t.sprite || t.fsprite || !its.empty() || !npc_set.empty();
+        offered = offered || t.sprite || t.fsprite || t.decor || !its.empty() || !npc_set.empty();
         if (offered) {
             ImGui::Separator();
         }
@@ -152,6 +160,30 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
         if (ImGui::MenuItem("Delete item")) {
             ed.delete_item(m.item);
             items.selected = -1;
+        }
+        /* what only decorates needs no item: it becomes the tile's decoration, or that of the wall behind it. (The walls
+           in front are drawn over the tile: what hangs on their inside stays on it) */
+        static const struct {
+            const char *label;
+            int dx, dy;
+        } places[] = {{"Make it a decoration of this tile", 0, 0},
+                      {"Hang it on the wall to the upper left", -1, 0},
+                      {"Hang it on the wall to the upper right", 0, 1}};
+
+        for (const auto &p : places) {
+            const int wx = it.x + p.dx, wy = it.y + p.dy;
+            const bool wall = MapData::inside(wx, wy) && is_wall(map.at(wx, wy).fsprite, map.at(wx, wy).flags);
+            std::string why;
+
+            if (((p.dx || p.dy) && !wall) || !ed.can_decorate(m.item, p.dx, p.dy, why)) {
+                continue;
+            }
+            if (ImGui::MenuItem(p.label)) {
+                ed.make_decor(m.item, p.dx, p.dy, why);
+                items.selected = -1;
+                said = "it is scenery now, drawn where it was: the Terrain Builder's Decoration tab moves it";
+                break; /* (the item is gone) */
+            }
         }
         ImGui::Separator();
     }
@@ -209,7 +241,7 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             SelectMask part; /* only the tab's part of the tile */
 
             part.items = part.npcs = false;
-            part.parts = ed.brush.layer == Layer::Fsprite ? PART_FSPRITE : PART_FLOOR;
+            part.parts = tile_part(ed.brush.layer);
             ed.cut(m.x, m.y, m.x, m.y, part);
         }
     }

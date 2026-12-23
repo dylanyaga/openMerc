@@ -28,16 +28,16 @@
 #include "world/map_data.h"
 
 struct PanelState {
-    bool every_sprite = false;               /* the sprite grid shows every sprite, not the map's own */
-    std::vector<SpriteUse> floors, fsprites; /* the map's sprites by use */
-    std::vector<int> all;                    /* the sprites a tile or an item uses: what the map editor offers */
-    std::vector<int> item_sprites;           /* the sprites used or kept for new ones: the item editor */
-    std::vector<int> spare;                  /* the new (imported) sprites nothing uses yet: they fit both tabs */
-    std::vector<int> everything;             /* every sprite but the characters': on request */
-    int tab_shown = -1;                      /* the Terrain Builder's tab as its bar last showed it */
-    int scroll_to = -1;                      /* a sprite the grid scrolls to (after the eyedropper) */
-    const ArtLibrary *art = nullptr;         /* added ground tiles and walls lead their tab's grid */
-    Selection *selection = nullptr;          /* where the picker's "select every tile that uses it" puts its answer */
+    bool every_sprite = false;                       /* the sprite grid shows every sprite, not the map's own */
+    std::vector<SpriteUse> floors, fsprites, decors; /* the map's sprites by use */
+    std::vector<int> all;            /* the sprites a tile or an item uses: what the map editor offers */
+    std::vector<int> item_sprites;   /* the sprites used or kept for new ones: the item editor */
+    std::vector<int> spare;          /* the new (imported) sprites nothing uses yet: they fit both tabs */
+    std::vector<int> everything;     /* every sprite but the characters': on request */
+    int tab_shown = -1;              /* the Terrain Builder's tab as its bar last showed it */
+    int scroll_to = -1;              /* a sprite the grid scrolls to (after the eyedropper) */
+    const ArtLibrary *art = nullptr; /* added ground tiles and walls lead their tab's grid */
+    Selection *selection = nullptr;  /* where the picker's "select every tile that uses it" puts its answer */
 };
 
 enum class Workspace;
@@ -75,12 +75,23 @@ bool toolbar(Editor &ed);
 void sprite_grid(Editor &ed, SpriteStore &store, const std::vector<int> &list, Layer layer, Selection *selection,
                  int *scroll_to = nullptr);
 
-/* what the Terrain Builder works on: the floors or the fsprites (walls, trees, objects) */
+/* what the Terrain Builder works on: the floors, the fsprites (walls, trees, objects) or the decorations over them */
 enum class WorldLayer {
     Floor,
-    Fsprite
+    Fsprite,
+    Decor
 };
-/* the Floors / fsprite tabs; `tab_shown` is the one the bar last showed. True when the choice changed */
+constexpr int WORLD_LAYERS = 3;
+/* the brush layer and the part of a tile of each */
+inline Layer brush_layer(WorldLayer l)
+{
+    return l == WorldLayer::Floor ? Layer::Floor : l == WorldLayer::Fsprite ? Layer::Fsprite : Layer::Decor;
+}
+inline unsigned tile_part(Layer l)
+{
+    return l == Layer::Floor ? PART_FLOOR : l == Layer::Fsprite ? PART_FSPRITE : PART_DECOR;
+}
+/* the tabs that choose it; `tab_shown` is the one the bar last showed. True when the choice changed */
 bool world_layers(WorldLayer &layer, int &tab_shown);
 
 /* the left panel of each workspace below its tools */

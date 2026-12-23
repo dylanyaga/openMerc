@@ -245,6 +245,7 @@ void Studio::menus()
         ImGui::MenuItem("NPCs", "C", &o.show_npcs);
         ImGui::MenuItem("Background", nullptr, &o.show_floors);
         ImGui::MenuItem("Foreground", nullptr, &o.show_fsprites);
+        ImGui::MenuItem("Decoration", nullptr, &o.show_decor);
         ImGui::MenuItem("Items", nullptr, &o.show_items);
         if (ImGui::MenuItem("Flag colours", "L")) {
             d.enter(Workspace::Flags);
@@ -344,7 +345,19 @@ void Studio::view_keys()
         d.enter(Workspace::Flags);
     }
     if (pressed(ImGuiKey_Tab) && !ImGui::GetIO().KeyShift && d.workspace == Workspace::Terrain) {
-        d.set_world_layer(d.world_layer == WorldLayer::Floor ? WorldLayer::Fsprite : WorldLayer::Floor);
+        d.set_world_layer((WorldLayer)(((int)d.world_layer + 1) % WORLD_LAYERS));
+    }
+    const std::tuple<ImGuiKey, int, int> arrows[] = {{ImGuiKey_LeftArrow, -1, 0},
+                                                     {ImGuiKey_RightArrow, 1, 0},
+                                                     {ImGuiKey_UpArrow, 0, -1},
+                                                     {ImGuiKey_DownArrow, 0, 1}};
+
+    for (const auto &[key, right, down] : arrows) { /* the chosen decorations, by a pixel; Shift: by eight */
+        if (d.workspace == Workspace::Terrain && d.world_layer == WorldLayer::Decor && pressed(key, true)) {
+            const int by = ImGui::GetIO().KeyShift ? 8 : 1;
+
+            d.editor.nudge_decor(d.picks.selection.sel.tiles, right * by, down * by);
+        }
     }
     for (const auto &[key, tool] : tools) {
         if (pressed(key) && workspace_has_tool(d.workspace, tool)) {
@@ -687,7 +700,7 @@ void Studio::context_menu()
         return;
     }
     if (*jump.go == Workspace::Terrain && jump.terrain_tab >= 0) {
-        d.paint_with(jump.terrain_tab == 0 ? WorldLayer::Floor : WorldLayer::Fsprite, jump.terrain_sprite);
+        d.paint_with((WorldLayer)jump.terrain_tab, jump.terrain_sprite);
     } else {
         d.enter(*jump.go);
     }

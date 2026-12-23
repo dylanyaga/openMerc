@@ -17,6 +17,7 @@
 #include "app/loot_panel.h"
 #include "app/spawner_panel.h"
 #include "edit/makers.h"
+#include "app/scenery_panel.h"
 #include "world/area_names.h"
 #include "world/poles.h"
 #include "world/shrines.h"
@@ -63,7 +64,10 @@ void terrain_left(Desk &d)
     } else if (tool == Tool::Select || tool == Tool::Region) { /* a click takes the tab's part of the tiles */
         select_options(d.picks.selection, false);
         ImGui::Separator();
-        ImGui::TextDisabled("Select tiles, then fill them with the brush or clear them (Delete).");
+        ImGui::TextDisabled("%s", d.world_layer == WorldLayer::Decor
+                                          ? "Click a decoration, then drag it or press the arrow keys to move it by "
+                                            "pixels; Delete takes it away."
+                                          : "Select tiles, then fill them with the brush or clear them (Delete).");
     } else {
         terrain_panel(d.editor, d.store, d.panels);
     }
@@ -72,6 +76,11 @@ void terrain_left(Desk &d)
 void terrain_right(Desk &d)
 {
     selected_things(d);
+    if (d.world_layer == WorldLayer::Decor) {
+        decor_form(d.editor, d.map, d.store, d.picks.selection.sel.tiles);
+    } else if (d.world_layer == WorldLayer::Fsprite) {
+        table_form(d.editor, d.map, d.picks.selection.sel.tiles);
+    }
     if (ImGui::CollapsingHeader("Tile", ImGuiTreeNodeFlags_DefaultOpen)) { /* the clicked one */
         tile_panel(d.map, d.store, d.view.selected_x, d.view.selected_y);
     }
@@ -89,7 +98,8 @@ void move_right(Desk &d)
 {
     selected_things(d);
     if (d.picks.selection.sel.empty()) {
-        ImGui::TextWrapped("Select background, foreground, items and NPCs (the checkboxes on the left say which), then "
+        ImGui::TextWrapped("Select background, foreground, decorations, items and NPCs (the checkboxes on the left say "
+                           "which), then "
                            "drag them or use Ctrl+C, X, V. Right-click for Edit in the Terrain Builder, Items or "
                            "NPCs.");
     }
@@ -427,8 +437,11 @@ Targets workspace_targets(const Desk &d)
     if (d.workspace == Workspace::Move) {
         t.fsprite = m.tiles && (m.parts & PART_FSPRITE);
         t.floor = m.tiles && (m.parts & PART_FLOOR);
+        t.decor = m.tiles && (m.parts & PART_DECOR);
     } else if (d.workspace == Workspace::Terrain) {
         t.fsprite = d.world_layer == WorldLayer::Fsprite;
+        t.decor = d.world_layer == WorldLayer::Decor &&
+                  d.tools.tool(d) != Tool::Pencil; /* (the pencil points at tiles) */
     }
     return t;
 }

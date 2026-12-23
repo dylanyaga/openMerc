@@ -148,7 +148,9 @@ std::vector<std::string> art_uses(const MapData &map, const Art &art)
 
     for (int y = 0; y < MAP_SIZE; y++) {
         for (int x = 0; x < MAP_SIZE; x++) {
-            tiles += ours(map.at(x, y).sprite) || ours(map.at(x, y).fsprite);
+            const Tile &t = map.at(x, y);
+
+            tiles += ours(t.sprite) || ours(t.fsprite) || ours(t.decor);
         }
     }
     if (tiles) {

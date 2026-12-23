@@ -77,7 +77,7 @@ void Desk::read_map()
     SpriteKinds kinds;
 
     overview.start(map, project.files);
-    sprite_usage(map, panels.floors, panels.fsprites);
+    sprite_usage(map, panels.floors, panels.fsprites, panels.decors);
     kinds.build(map, &project.art);
     sprite_names().build(map);
     panels.all = kinds.used(all);
@@ -232,9 +232,9 @@ void Desk::set_world_layer(WorldLayer layer)
         return;
     }
     /* the tab decides what the brush paints and what a selection takes; what is selected stays */
-    editor.brush.layer = layer == WorldLayer::Floor ? Layer::Floor : Layer::Fsprite;
+    editor.brush.layer = brush_layer(layer);
     editor.brush.use_layer(editor.brush.layer);
-    picks.selection.mask.parts = layer == WorldLayer::Floor ? PART_FLOOR : PART_FSPRITE;
+    picks.selection.mask.parts = tile_part(editor.brush.layer);
 }
 
 void Desk::paint_with(WorldLayer layer, int sprite)

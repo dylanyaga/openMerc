@@ -160,8 +160,9 @@ bool set_scene(Desk &d, const Options &o, std::string &err)
         Brush &b = d.editor.brush;
 
         b.zone = o.zone;
-        d.set_world_layer(o.layer == "foreground" || o.layer == "fsprite" || o.layer == "object" ? WorldLayer::Fsprite
-                                                                                                 : WorldLayer::Floor);
+        d.set_world_layer(o.layer == "decoration"                                                  ? WorldLayer::Decor
+                          : o.layer == "foreground" || o.layer == "fsprite" || o.layer == "object" ? WorldLayer::Fsprite
+                                                                                                   : WorldLayer::Floor);
         b.tool = workspace_tool(start, o.tool == "pencil" ? Tool::Pencil : o.tool == "item" ? Tool::Item : Tool::Rect);
         if (o.brush_sprite >= 0) {
             b.sprite = o.brush_sprite;

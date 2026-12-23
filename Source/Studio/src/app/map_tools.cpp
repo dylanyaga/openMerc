@@ -77,6 +77,9 @@ void PaintTool::show(Desk &d, const Mouse &m) const
     }
     const int n = b.tool == Tool::Pencil ? std::clamp(b.size, 1, 9) : 1;
 
+    if (b.layer == Layer::Decor && b.sprite && b.tool == Tool::Pencil) { /* where it would hang */
+        d.view.ghosts.push_back({m.x, m.y, b.sprite, b.right, b.down});
+    }
     d.view.markers.push_back({m.x - (n - 1) / 2, m.y - (n - 1) / 2, m.x + n / 2, m.y + n / 2, 255, 200, 0});
 }
 
@@ -283,7 +286,11 @@ void ThingTool::show(Desk &d, const Mouse &m) const
         int x, y;
 
         target(d, m, x, y);
-        view.ghosts.push_back({x, y, item >= 0 ? map.items[(size_t)item].sprite : npc_sprite(map.npcs[(size_t)npc])});
+        if (item >= 0) { /* on a table it lies as high as the table is */
+            view.ghosts.push_back({x, y, map.items[(size_t)item].sprite, map.at(x, y).item_x, map.at(x, y).item_y});
+        } else {
+            view.ghosts.push_back({x, y, npc_sprite(map.npcs[(size_t)npc])});
+        }
         mark_tile(view, x, y,
                   item >= 0 ? d.editor.can_place(item, x, y, ignored) : d.editor.can_place_npc(npc, x, y, ignored));
     } else if (npcs.armed >= 0) {
@@ -291,7 +298,7 @@ void ThingTool::show(Desk &d, const Mouse &m) const
         mark_tile(view, m.x, m.y, d.editor.can_place_npc(-1, m.x, m.y, ignored));
     } else if (items.armed >= 0) {
         if (const int sprite = template_sprite(map, items.armed)) {
-            view.ghosts.push_back({m.x, m.y, sprite});
+            view.ghosts.push_back({m.x, m.y, sprite, map.at(m.x, m.y).item_x, map.at(m.x, m.y).item_y});
         }
         mark_tile(view, m.x, m.y, d.editor.can_place(-1, m.x, m.y, ignored));
     }
@@ -325,7 +332,7 @@ bool MapTools::picks(const Desk &d) const
 
 bool MapTools::dragging() const
 {
-    return thing.grab.on || select.grab.on || region.moving.on;
+    return thing.grab.on || select.grab.on || select.nudge.on || region.moving.on;
 }
 
 bool MapTools::stretching() const

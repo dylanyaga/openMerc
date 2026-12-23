@@ -34,7 +34,7 @@ MapMenu map_menu_at(const MapData &map, int x, int y);
 struct MenuJump {
     std::optional<Workspace> go;
     Selection route;        /* the items or NPCs the target workspace gets as its selection */
-    int terrain_tab = -1;   /* the Terrain Builder's tab: 0 floors, 1 fsprite */
+    int terrain_tab = -1;   /* the Terrain Builder's tab: 0 floors, 1 fsprite, 2 decorations */
     int terrain_sprite = 0; /* the brush sprite there */
 };
 

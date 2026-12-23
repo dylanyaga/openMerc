@@ -29,7 +29,7 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
         int tiles = 0;
         int x = -1, y = -1; /* the first tile */
     };
-    std::map<int, Count> no_floor, no_object, no_zone, no_hidden;
+    std::map<int, Count> no_floor, no_object, no_decor, no_zone, no_hidden;
 
     for (int y = 0; y < MAP_SIZE; y++) {
         for (int x = 0; x < MAP_SIZE; x++) {
@@ -49,6 +49,9 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
             if (files && t.fsprite && !files->has_file(t.fsprite)) {
                 note(no_object, t.fsprite);
             }
+            if (files && t.decor && !files->has_file(t.decor)) {
+                note(no_decor, t.decor);
+            }
             if (files && t.fsprite && files->has_file(t.fsprite) && is_wall(t.fsprite, t.flags) &&
                 !files->has_file(hidden_wall_sprite(t.fsprite))) {
                 note(no_hidden, t.fsprite);
@@ -65,6 +68,11 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
     }
     for (const auto &kv : no_object) {
         add("foreground sprite " + std::to_string(kv.first) + " has no picture (" + std::to_string(kv.second.tiles) +
+                    " tiles)",
+            kv.second.x, kv.second.y);
+    }
+    for (const auto &kv : no_decor) {
+        add("decoration sprite " + std::to_string(kv.first) + " has no picture (" + std::to_string(kv.second.tiles) +
                     " tiles)",
             kv.second.x, kv.second.y);
     }

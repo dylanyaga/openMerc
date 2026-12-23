@@ -10,7 +10,8 @@ you changed.
 
 ## What you can edit
 
-- **Terrain Builder**: the background (a tile's ground sprite) and the foreground (its second sprite: walls, trees, objects), with draw, rect fill, flood, eyedropper and selections.
+- **Terrain Builder**: the background (a tile's ground sprite) and the foreground (its second sprite: walls, trees, objects) and the decorations over it, with draw, rect fill, flood, eyedropper and selections.
+- **Decorations and tables**: scenery that does nothing (a shield on a wall, a book on a table) is a picture on the tile, moved by pixels to where it belongs; a foreground tile can be marked as a table that things can be put on, at the height of its top.
 - **Move**: select background, foreground, items and NPCs by checkbox and move, copy, cut, paste or delete them, whole map sections at once.
 - **Flags**: the movement, sight, indoors and other flags of tiles, one flag across many tiles at once.
 - **Zones**: the weather zones painted on the map, their effects and each season's weather.
@@ -103,6 +104,8 @@ The **Art** workspace takes new pictures into the game. *Add new art...* asks fo
 Everything outside the game's diamond is cut away. Add one or many at once (a sheet is handy); the preview covers the
 ground with them so you can see where the edges meet.
 
+**Decorations** are the Terrain Builder's third tab: any picture, put on a tile with Draw or Rect Fill. Choose one with Select, then drag it or use the arrow keys (Shift: 8 pixels); the form has boxes for the pixels and buttons that hang it on a wall's left or right face or put it on a table. An item that does nothing can be turned into one from its right-click menu, staying where it is drawn. **Tables**: with foreground tiles selected, *Things on it* says whether players can put things there, and how high.
+
 **Walls and trees** (the Foreground) each come with a lowered picture, drawn when walls are hidden: cut from the
 picture at the height you choose, or your own (tick *every second picture is the lowered one*). New walls keep their
 placing unless you ask for the edges to be cut off. A wall only blocks, and is only lowered, on tiles with the sight
@@ -183,8 +186,8 @@ are the row at the top of the left panel, the same everywhere.
 
 | Workspace | For | Tools | Left panel | Right panel |
 |---|---|---|---|---|
-| Terrain Builder | the ground and what stands on it | Draw, Rect Fill, Flood, Eyedropper, Select, Region Select | the Background / Foreground tabs, the sprite grid, brush size, Variants | the clicked tile, a selection |
-| Move | parts of the map | Select, Region Select | checkboxes: Background, Foreground, Items, NPCs | the selection; right-click sends things to the Terrain Builder, Items or NPCs |
+| Terrain Builder | the ground and what stands on it | Draw, Rect Fill, Flood, Eyedropper, Select, Region Select | the Background / Foreground / Decoration tabs, the sprite grid, brush size, Variants | the clicked tile, a selection |
+| Move | parts of the map | Select, Region Select | checkboxes: Background, Foreground, Decoration, Items, NPCs | the selection; right-click sends things to the Terrain Builder, Items or NPCs |
 | Flags | one flag on many tiles | Select, Wand, Rectangle select, Pencil, Rectangle, Fill | the flags: click one to paint it, a box tints it on the map; a flag filter for selecting | the selection: flags set or clear for all of it, zone |
 | Zones | the weather zone of each tile | Select, Wand, Pencil, Rectangle, Fill, Pick | the zones | the zone's name, effects and each season's weather (editable) |
 | Areas | the named areas | Select, New area | the areas, with a search box | the area's name, wording and corners |

@@ -45,9 +45,9 @@ TEST_CASE("sprite usage lists the sprites by how often the map uses them")
     map.tiles[1].sprite = 7;
     map.tiles[2].sprite = 3;
     map.tiles[3].fsprite = 9;
-    std::vector<SpriteUse> floors, fsprites;
+    std::vector<SpriteUse> floors, fsprites, decors;
 
-    sprite_usage(map, floors, fsprites);
+    sprite_usage(map, floors, fsprites, decors);
     REQUIRE(floors.size() == 2);
     CHECK(floors[0].sprite == 7);
     CHECK(floors[0].count == 2);

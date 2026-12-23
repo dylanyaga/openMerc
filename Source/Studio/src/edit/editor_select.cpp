@@ -23,13 +23,16 @@ bool passes(const Tile &t, const SelectMask &mask)
     return !mask.flags || (t.flags & mask.flags) != 0;
 }
 
-/* whether the tile itself is taken: with only fsprite checked, a tile joins only when it has one */
+/* whether the tile itself is taken: with only fsprite or decoration checked, a tile joins only when it has one */
 bool takes_tile(const Tile &t, const SelectMask &mask)
 {
     if (!mask.tiles) {
         return false;
     }
-    return (mask.parts & PART_FLOOR) || !(mask.parts & PART_FSPRITE) || t.fsprite != 0;
+    if ((mask.parts & PART_FLOOR) || !(mask.parts & (PART_FSPRITE | PART_DECOR))) {
+        return true;
+    }
+    return ((mask.parts & PART_FSPRITE) && t.fsprite) || ((mask.parts & PART_DECOR) && t.decor);
 }
 
 } // namespace
@@ -69,14 +72,17 @@ Selection Editor::select_sprite(int nr, Layer layer, const SelectMask &mask) con
 {
     Selection s;
 
-    if (nr <= 0 || (layer != Layer::Floor && layer != Layer::Fsprite)) {
+    if (nr <= 0 || (layer != Layer::Floor && layer != Layer::Fsprite && layer != Layer::Decor)) {
         return s;
     }
     for (int y = 0; y < MAP_SIZE; y++) {
         for (int x = 0; x < MAP_SIZE; x++) {
             const Tile &t = map.at(x, y);
 
-            if ((layer == Layer::Floor ? t.sprite : t.fsprite) == nr && passes(t, mask)) {
+            if ((layer == Layer::Floor     ? t.sprite
+                 : layer == Layer::Fsprite ? t.fsprite
+                                           : t.decor) == nr &&
+                passes(t, mask)) {
                 s.tiles.insert(y * MAP_SIZE + x);
             }
         }
@@ -89,7 +95,25 @@ int Editor::replace_sprite(Layer layer, int from, int to)
     SelectMask tiles_only;
 
     tiles_only.items = tiles_only.npcs = false;
-    return from == to ? 0 : set_layer(select_sprite(from, layer, tiles_only), layer, to);
+    if (from == to) {
+        return 0;
+    }
+    const Selection with = select_sprite(from, layer, tiles_only);
+
+    if (layer != Layer::Decor) {
+        return set_layer(with, layer, to);
+    }
+    int n = 0;
+
+    history.begin();
+    for (int i : with.tiles) {
+        Tile t = map.tiles[(size_t)i];
+
+        put_decor(t, to, t.decor_x, t.decor_y);
+        n += history.change_tile(i % MAP_SIZE, i / MAP_SIZE, t);
+    }
+    history.commit();
+    return n;
 }
 
 Selection Editor::select_at(int x, int y, const SelectMask &mask) const
@@ -202,6 +226,7 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
     if (!sprite_fits(layer, value)) {
         return 0;
     }
+    learn_table(layer, value);
     history.begin();
     for (int i : sel.tiles) {
         Tile t = map.tiles[(size_t)i];
@@ -211,7 +236,10 @@ int Editor::set_layer(const Selection &sel, Layer layer, int value)
             t.sprite = (uint16_t)value;
             break;
         case Layer::Fsprite:
-            t.fsprite = (uint16_t)value;
+            put_foreground(t, value);
+            break;
+        case Layer::Decor:
+            put_decor(t, value, brush.right, brush.down);
             break;
         case Layer::Zone:
             t.zone = (uint16_t)value;

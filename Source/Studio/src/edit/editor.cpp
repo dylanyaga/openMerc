@@ -38,14 +38,11 @@ int index_of(int x, int y)
 
 void Brush::use_layer(Layer to)
 {
-    if ((to != Layer::Floor && to != Layer::Fsprite) || to == remembered) {
+    if ((to != Layer::Floor && to != Layer::Fsprite && to != Layer::Decor) || to == remembered) {
         return;
     }
-    Memory &from = remembered == Layer::Floor ? floor_memory : fsprite_memory;
-    Memory &into = to == Layer::Floor ? floor_memory : fsprite_memory;
-
-    from.sprite = sprite;
-    sprite = into.sprite;
+    memory[(int)remembered - (int)Layer::Floor] = sprite;
+    sprite = memory[(int)to - (int)Layer::Floor];
     remembered = to;
 }
 
@@ -75,7 +72,10 @@ void Editor::paint_tile(int x, int y)
                                              : chosen);
         break;
     case Layer::Fsprite:
-        t.fsprite = (uint16_t)chosen;
+        put_foreground(t, chosen);
+        break;
+    case Layer::Decor:
+        put_decor(t, chosen, brush.right, brush.down);
         break;
     case Layer::Zone:
         t.zone = (uint16_t)brush.zone;
@@ -97,6 +97,7 @@ void Editor::apply_brush(int x, int y)
 
 void Editor::begin_stroke()
 {
+    learn_table(brush.layer, brush.sprite);
     stroke = history.begin();
     last_x = last_y = -1;
 }
@@ -136,6 +137,7 @@ void Editor::cancel_stroke()
 
 void Editor::paint_rect(int x0, int y0, int x1, int y1)
 {
+    learn_table(brush.layer, brush.sprite);
     history.begin();
     for (int y = std::max(std::min(y0, y1), 0); y <= std::min(std::max(y0, y1), MAP_SIZE - 1); y++) {
         for (int x = std::max(std::min(x0, x1), 0); x <= std::min(std::max(x0, x1), MAP_SIZE - 1); x++) {
@@ -150,6 +152,11 @@ bool Editor::fill(int x, int y, std::string &err)
     if (!MapData::inside(x, y)) {
         return true;
     }
+    if (brush.layer == Layer::Decor) {
+        err = "decorations are not flooded: use the pencil, or the rectangle for a row of them";
+        return false;
+    }
+    learn_table(brush.layer, brush.sprite);
     auto key = [&](const Tile &t) -> uint32_t {
         switch (brush.layer) {
         case Layer::Flags:
@@ -158,6 +165,8 @@ bool Editor::fill(int x, int y, std::string &err)
             return t.sprite;
         case Layer::Fsprite:
             return t.fsprite;
+        case Layer::Decor:
+            return t.decor;
         case Layer::Zone:
             return t.zone;
         }
@@ -228,6 +237,13 @@ void Editor::pick(int x, int y)
         break;
     case Layer::Fsprite:
         brush.sprite = t.fsprite;
+        break;
+    case Layer::Decor:
+        brush.sprite = t.decor;
+        if (t.decor) {
+            brush.right = t.decor_x;
+            brush.down = t.decor_y;
+        }
         break;
     case Layer::Zone:
         brush.zone = t.zone;
@@ -746,7 +762,8 @@ bool Editor::place_template(int tmpl, int x, int y, int &item, std::string &err)
     Tile tile = map.at(x, y);
     const int64_t flags = table_int(t.table, "flags");
 
-    tile.fsprite = (uint16_t)table_first(t.table, "sprite");
+    learn_table(Layer::Fsprite, (int)table_first(t.table, "sprite"));
+    put_foreground(tile, (int)table_first(t.table, "sprite"));
     tile.flags |= (uint32_t)((flags & IF_MOVEBLOCK ? MF_MOVEBLOCK : 0) | (flags & IF_SIGHTBLOCK ? MF_SIGHTBLOCK : 0));
     history.begin();
     history.change_tile(x, y, tile);

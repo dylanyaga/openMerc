@@ -14,6 +14,7 @@
 #include "app/map_tools.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include "app/desk.h"
 
@@ -34,11 +35,11 @@ template <class F> void each_thing(const MapData &map, const Selection &sel, F s
     }
 }
 
-/* the backgrounds of the tiles, then their foregrounds, moved by (dx, dy), as far as `parts` takes them; at most `limit`
+/* the backgrounds of the tiles, then their foregrounds and decorations, moved by (dx, dy), as far as `parts` takes them; at most `limit`
    of each */
 template <class Tiles> void ghost_tiles(Desk &d, const Tiles &tiles, int dx, int dy, int limit)
 {
-    for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_FSPRITE}) {
+    for (const unsigned part : {(unsigned)PART_FLOOR, (unsigned)PART_FSPRITE, (unsigned)PART_DECOR}) {
         int n = 0;
 
         if (!(d.picks.selection.mask.parts & part)) {
@@ -46,11 +47,12 @@ template <class Tiles> void ghost_tiles(Desk &d, const Tiles &tiles, int dx, int
         }
         for (int t : tiles) {
             const Tile &from = d.map.tiles[(size_t)t];
-            const int sprite = part == PART_FLOOR ? from.sprite : from.fsprite;
+            const bool decor = part == PART_DECOR;
+            const int sprite = part == PART_FLOOR ? from.sprite : decor ? from.decor : from.fsprite;
             const int x = t % MAP_SIZE + dx, y = t / MAP_SIZE + dy;
 
             if (sprite && MapData::inside(x, y) && n++ < limit) {
-                d.view.ghosts.push_back({x, y, sprite});
+                d.view.ghosts.push_back({x, y, sprite, decor ? from.decor_x : 0, decor ? from.decor_y : 0});
             }
         }
     }
@@ -82,7 +84,8 @@ void SelectTool::press(Desk &d, const Mouse &m)
         if (d.workspace == Workspace::Move) { /* a click takes only the topmost thing it landed on */
             take.npcs = take.npcs && m.found == Found::Npc;
             take.items = take.items && m.found == Found::Item;
-            take.tiles = take.tiles && (m.found == Found::Fsprite || m.found == Found::Floor);
+            take.tiles =
+                    take.tiles && (m.found == Found::Decor || m.found == Found::Fsprite || m.found == Found::Floor);
         }
         Editor::combine(ui.sel, d.editor.select_at(m.x, m.y, take), m.mode());
     }
@@ -90,6 +93,15 @@ void SelectTool::press(Desk &d, const Mouse &m)
         grab.start(m.cx, m.cy);
         moving = ui.sel;
     }
+    if (!modifier && d.workspace == Workspace::Terrain && d.world_layer == WorldLayer::Decor && !ui.sel.tiles.empty()) {
+        nudge = {true, m.screen_x, m.screen_y};
+    }
+}
+
+void SelectTool::dragged(const Desk &d, const Mouse &m, int &right, int &down) const
+{
+    right = nudge.on ? (int)std::lround((m.screen_x - nudge.x) / d.view.camera.zoom) : 0;
+    down = nudge.on ? (int)std::lround((m.screen_y - nudge.y) / d.view.camera.zoom) : 0;
 }
 
 void SelectTool::press_wand(Desk &d, const Mouse &m)
@@ -106,6 +118,15 @@ void SelectTool::step(Desk &d, const Mouse &m)
 {
     const int dx = grab.dx(m), dy = grab.dy(m);
 
+    if (nudge.on && !m.down) {
+        int right, down;
+
+        dragged(d, m, right, down);
+        if (right || down) {
+            d.editor.nudge_decor(d.picks.selection.sel.tiles, right, down);
+        }
+        nudge = {};
+    }
     if (!grab.on || m.down) {
         return;
     }
@@ -147,8 +168,20 @@ void SelectTool::show(Desk &d, const Mouse &m) const
 {
     const int dx = grab.dx(m), dy = grab.dy(m);
     MapView &view = d.view;
-    int shown = 0;
+    int shown = 0, right, down;
 
+    dragged(d, m, right, down);
+    if (right || down) { /* where the decorations would hang */
+        for (int t : d.picks.selection.sel.tiles) {
+            const Tile &from = d.map.tiles[(size_t)t];
+
+            if (from.decor && shown++ < 500) {
+                view.ghosts.push_back(
+                        {t % MAP_SIZE, t / MAP_SIZE, from.decor, from.decor_x + right, from.decor_y + down});
+            }
+        }
+        shown = 0;
+    }
     if (dx || dy) { /* where the grabbed things would land */
         ghost_tiles(d, moving.tiles, dx, dy, 2500);
         each_thing(d.map, moving, [&](int x, int y, int sprite) {
@@ -172,7 +205,7 @@ void SelectTool::show(Desk &d, const Mouse &m) const
 
 bool SelectTool::cancel(Desk &)
 {
-    const bool was = grab.on;
+    const bool was = grab.on || nudge.on;
 
     *this = {};
     return was;

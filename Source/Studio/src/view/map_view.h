@@ -36,6 +36,7 @@ struct ViewOptions {
     bool hide_walls = false; /* walls and trees are drawn as their low sprite */
     bool show_floors = true;
     bool show_fsprites = true;      /* the tiles' fsprites (walls, trees, objects) */
+    bool show_decor = true;         /* the decorations over them (a shield on a wall) */
     bool show_items = true;         /* the placed items' sprites */
     bool show_npcs = true;          /* the character templates that stand on the map */
     bool transparent_walls = false; /* walls drawn see-through instead of hidden */
@@ -53,7 +54,7 @@ class MapView {
     Camera camera;
     int hover_x = -1,
         hover_y = -1; /* the tile under the cursor, -1 when none (the object's tile when it points at one) */
-    /* what a click can land on in the active workflow (found top-down: NPC, item, fsprite, floor), and what it did land
+    /* what a click can land on in the active workflow (found top-down: NPC, item, decoration, fsprite, floor), and what it did land
        on this frame; no target at all: just a pointer (areas, a drag in progress) */
     Targets targets = {false, false, false, true};
     Found found = Found::None;
@@ -61,7 +62,7 @@ class MapView {
     int cursor_x = -1, cursor_y = -1; /* the tile the cursor is really on (hover_x/y can be an object's tile) */
     bool snap_to_object =
             true; /* the hover tile becomes the highlighted sprite's tile (else only the highlight moves) */
-    bool hover_object = false;          /* the cursor is on a sprite: an NPC, an item or an fsprite */
+    bool hover_object = false;          /* the cursor is on a sprite: an NPC, an item, a decoration or an fsprite */
     SDL_FRect hover_box = {0, 0, 0, 0}; /* that sprite's place on the screen */
     int hover_sprite = 0;               /* ... and its number: drawn again as a white mask, as the game does */
     ~MapView();
@@ -79,9 +80,11 @@ class MapView {
         Uint8 r, g, b;
     };
     std::vector<Marker> markers;
-    /* sprites drawn half-transparent where something being dragged or placed would land, each standing on its tile */
+    /* sprites drawn half-transparent where something being dragged or placed would land, each standing on its tile, its
+       picture moved right and down from there */
     struct Ghost {
         int x, y, sprite;
+        int right = 0, down = 0;
     };
     std::vector<Ghost> ghosts;
     const std::set<int> *selected_tiles = nullptr; /* tile indices (y * MAP_SIZE + x) drawn as selected */
@@ -138,8 +141,9 @@ class MapView {
     bool showing_overview() const;
 
   private:
-    /* where sprite `s` standing on tile (x, y) lies on the screen; mid = the middle of the view */
-    SDL_FRect sprite_box(const Sprite &s, int x, int y, Vec mid) const;
+    /* where sprite `s` standing on tile (x, y) lies on the screen, moved (right, down) pixels of the picture; mid = the
+       middle of the view */
+    SDL_FRect sprite_box(const Sprite &s, int x, int y, Vec mid, int right = 0, int down = 0) const;
     struct AreaLabel {
         float x, y, w, h;
         int index;
@@ -156,6 +160,7 @@ class MapView {
     bool dragging = false;
     uint64_t uploaded_version = 0;
 
+    bool decor_shown(const Tile &t) const;
     bool find_sprite_under(Found kind, Vec mouse, Vec mid);
     void draw_tiles(SDL_Renderer *r, SDL_FRect area);
     void draw_light(SDL_Renderer *r, Vec mid, int x0, int y0, int x1, int y1);

@@ -42,43 +42,44 @@ enum class Layer {
     Flags,
     Floor,
     Fsprite,
+    Decor, /* what hangs on or lies on the fsprite: a sprite and its shift */
     Zone
 };
 
 struct Brush {
     Tool tool = Tool::Select;
     Layer layer = Layer::Flags;
-    int size = 1;        /* the pencil's square side, 1..5 */
-    int flag_bit = 0;    /* the flag painted */
-    bool flag_on = true; /* set the bit (false: clear it) */
-    int sprite = 0;      /* the value for Floor and Fsprite (0 on Fsprite removes it) */
+    int size = 1;            /* the pencil's square side, 1..5 */
+    int flag_bit = 0;        /* the flag painted */
+    bool flag_on = true;     /* set the bit (false: clear it) */
+    int sprite = 0;          /* the value for Floor, Fsprite and Decor (0 on the last two removes it) */
+    int right = 0, down = 0; /* Decor: how far its picture is moved from the tile's own place, in pixels */
     int zone = 0;
     bool variants =
             true; /* a ground sprite that has variants (grass, street...) puts down one of them, as build mode does */
 
-    /* the floor and the fsprite layer each remember their own sprite choice, so changing the layer never paints the
-       other layer's sprite number */
-    struct Memory {
-        int sprite = 0;
-    };
-    Memory floor_memory, fsprite_memory;
-    Layer remembered = Layer::Floor; /* which of the two `sprite` belongs to now */
+    /* the floor, the fsprite and the decoration layer each remember their own sprite choice, so changing the layer never
+       paints another layer's sprite number */
+    int memory[3] = {};
+    Layer remembered = Layer::Floor; /* which of the three `sprite` belongs to now */
     static constexpr int MAX_SIZE = 5;
     void use_layer(Layer to);
 };
 
 /* Which layers a selection takes: the tiles, the placed items, the NPCs; with `flags` set, only the tiles that carry one of
    those map flags (and what stands on them). */
-/* the parts of a tile a copy, cut, paste or move takes: the floor, the wall or object (its sprite and the flags that
-   make it block the way and the sight) and the rest (the other flags and the zone) */
+/* the parts of a tile a copy, cut, paste or move takes: the floor, the wall or object (its sprite, the flags that make it
+   block the way and the sight or a table, and how high things lie on it), the decoration and the rest (the other flags
+   and the zone) */
 enum TilePart : unsigned {
     PART_FLOOR = 1,
     PART_FSPRITE = 2,
     PART_REST = 4,
-    PART_ALL = 7
+    PART_DECOR = 8,
+    PART_ALL = 15
 };
 /* the flags a wall or object carries with it */
-constexpr uint32_t FSPRITE_FLAGS = MF_MOVEBLOCK | MF_SIGHTBLOCK;
+constexpr uint32_t FSPRITE_FLAGS = MF_MOVEBLOCK | MF_SIGHTBLOCK | MF_SURFACE;
 
 struct SelectMask {
     bool tiles = true, items = true, npcs = true;
@@ -255,21 +256,40 @@ class Editor {
     Selection select_rect(int x0, int y0, int x1, int y1, const SelectMask &mask) const;
     /* the one tile, its first item and its NPC */
     Selection select_at(int x, int y, const SelectMask &mask) const;
-    /* every tile whose floor (Layer::Floor) or object (Layer::Fsprite) is sprite `nr` */
+    /* every tile whose floor (Layer::Floor), object (Layer::Fsprite) or decoration (Layer::Decor) is sprite `nr` */
     Selection select_sprite(int nr, Layer layer, const SelectMask &mask) const;
-    /* changes every floor or object `from` to `to`, as one undo step; the number of tiles changed */
+    /* changes every floor, object or decoration `from` to `to` (which keeps its shift), as one undo step; the number of
+       tiles changed */
     int replace_sprite(Layer layer, int from, int to);
     /* the connected tiles that hold what tile (x, y) holds: the same of the filter's flags, else the same floor and object */
     Selection select_connected(int x, int y, const SelectMask &mask) const;
     static void combine(Selection &into, const Selection &other, SelectMode mode);
     /* changes to everything selected, each one undo step; the number of tiles, items or NPCs changed */
     int edit_flags(const Selection &sel, uint32_t bits, FlagAction action);
-    int set_layer(const Selection &sel, Layer layer, int value); /* Floor, Fsprite or Zone */
+    int set_layer(const Selection &sel, Layer layer,
+                  int value); /* Floor, Fsprite, Decor (at the brush's shift) or Zone */
     /* whether a sprite may go on the layer: one the map only ever uses as a floor is no fsprite and the other way round
-       (0 and sprites nothing uses yet, such as new imports, fit both); painting and filling refuse what does not fit */
+       (0 and sprites nothing uses yet, such as new imports, fit both; anything can be a decoration); painting and filling
+       refuse what does not fit */
     bool sprite_fits(Layer layer, int sprite) const;
     int delete_selected_items(const Selection &sel);
     int take_off_selected_npcs(const Selection &sel);
+
+    /* ---- what hangs on walls and lies on tables (editor_scenery.cpp; each one undo step) ---- */
+    static constexpr int MAX_SHIFT = 127; /* pixels each way */
+    /* the decorations on the tiles: moved by, or put at, (right, down) pixels from their tile's own place; the number of
+       them changed */
+    int nudge_decor(const std::set<int> &tiles, int right, int down);
+    int place_decor(const std::set<int> &tiles, int right, int down);
+    /* whether things can be put on the tiles' foreground (a table) and how far whatever item is there is drawn from the
+       tile's own place; the number of tiles changed */
+    int set_table(const std::set<int> &tiles, bool table, int right, int down);
+    /* A placed item that only decorates becomes the decoration of its tile, or of the tile (dx, dy) from there: the wall
+       it seems to hang on. Its picture stays where it is; what it blocked its tile goes on blocking. The tile it now
+       belongs to, or -1 with the reason. */
+    int make_decor(int item, int dx, int dy, std::string &err);
+    /* whether make_decor would do it: an item that can be taken, used, gives light or has a driver stays an item */
+    bool can_decorate(int item, int dx, int dy, std::string &err) const;
 
     /* ---- the crafting recipes (one undo step each) ---- */
     /* replaces the books and the soulstone's equipment; every row must pass the rules the server reads them with */
@@ -289,6 +309,15 @@ class Editor {
     std::mt19937 rng{1};
     mutable std::vector<unsigned char>
             usage; /* by sprite: bit 1 used as a floor, bit 2 as an fsprite; empty = not built */
+
+    /* what tables of the foreground sprite about to be put down are like, so that a new one is one too */
+    struct TableLook {
+        bool table = false;
+        int8_t right = 0, down = 0;
+    } table_look;
+    void learn_table(Layer layer, int sprite);
+    void put_foreground(Tile &t, int sprite) const;
+    static void put_decor(Tile &t, int sprite, int right, int down);
 
     void apply_brush(int x, int y); /* the square around (x, y) */
     void paint_tile(int x, int y);

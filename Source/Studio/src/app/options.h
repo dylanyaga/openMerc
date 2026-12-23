@@ -34,7 +34,7 @@ struct Options {
     std::string server, world; /* --server PROGRAM --world DIR: whose players the Players workspace shows */
     int player = 0;            /* --player N: the one chosen at the start */
     std::string workspace;     /* --workspace NAME: the workspace to start in */
-    std::string tool, layer;   /* --tool pencil|rect --layer flags|floor|object */
+    std::string tool, layer;   /* --tool pencil|rect --layer background|foreground|decoration */
 };
 
 /* false when the command line cannot be understood: then usage() says how it goes. Folders not given are the

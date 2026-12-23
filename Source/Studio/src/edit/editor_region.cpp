@@ -83,7 +83,11 @@ Clip Editor::cut_in_step(int x0, int y0, int x1, int y1, const SelectMask &mask)
                     }
                     if (c.parts & PART_FSPRITE) {
                         left.fsprite = 0;
+                        left.item_x = left.item_y = 0;
                         left.flags &= ~FSPRITE_FLAGS;
+                    }
+                    if (c.parts & PART_DECOR) {
+                        put_decor(left, 0, 0, 0);
                     }
                     if (c.parts & PART_REST) {
                         left.flags &= FSPRITE_FLAGS; /* a wall that stays keeps its blocking flags */
@@ -151,7 +155,12 @@ bool Editor::paste_in_step(const Clip &clip, int x, int y, std::string &err)
                     }
                     if (clip.parts & PART_FSPRITE) {
                         there.fsprite = from.fsprite;
+                        there.item_x = from.item_x;
+                        there.item_y = from.item_y;
                         there.flags = (there.flags & ~FSPRITE_FLAGS) | (from.flags & FSPRITE_FLAGS);
+                    }
+                    if (clip.parts & PART_DECOR) {
+                        put_decor(there, from.decor, from.decor_x, from.decor_y);
                     }
                     if (clip.parts & PART_REST) {
                         there.flags = (there.flags & FSPRITE_FLAGS) | (from.flags & ~FSPRITE_FLAGS);

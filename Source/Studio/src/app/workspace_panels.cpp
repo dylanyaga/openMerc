@@ -291,6 +291,8 @@ void map_bar(Workspace ws, ViewOptions &o, bool &zone_tint, bool &area_label, co
         toggle("Foreground", o.show_fsprites,
                "draw the foreground: walls, trees and other objects (a tile's fsprite; off: none of them)");
         ImGui::SameLine();
+        toggle("Decoration", o.show_decor, "draw what hangs on the walls and lies on the tables (a tile's decor)");
+        ImGui::SameLine();
         toggle("Items", o.show_items, "draw the placed items");
         ImGui::SameLine();
         toggle("NPCs", o.show_npcs, "draw the NPCs (C)");

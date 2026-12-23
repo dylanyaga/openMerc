@@ -100,16 +100,25 @@ struct ThingTool {
     void target(const Desk &d, const Mouse &m, int &x, int &y) const;
 };
 
-/* the selection: a click takes what it lands on, the wand what is connected; in Move the selection is dragged */
+/* the selection: a click takes what it lands on, the wand what is connected; in Move the selection is dragged, on the
+   Terrain Builder's Decoration tab the chosen decorations are, by pixels: they stay their tiles' */
 struct SelectTool {
     Grab grab;
     Selection moving; /* what moves with it */
+    struct Nudge {
+        bool on = false;
+        float x = 0, y = 0; /* where on the screen it was grabbed */
+    } nudge;
 
     void press(Desk &d, const Mouse &m);
     void press_wand(Desk &d, const Mouse &m);
     void step(Desk &d, const Mouse &m);
     void show(Desk &d, const Mouse &m) const;
     bool cancel(Desk &d);
+
+  private:
+    /* how far the decorations are dragged, in pixels of the picture */
+    void dragged(const Desk &d, const Mouse &m, int &right, int &down) const;
 };
 
 /* the rectangle: dragged out it selects; in Move it is dragged, copied, cut and pasted */

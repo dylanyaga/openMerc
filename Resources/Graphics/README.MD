@@ -13,7 +13,7 @@ The game's pictures in one flat folder, every file straight-alpha RGBA PNG:
 - `stone_red.png`, `stone_navy.png`: one repeat (90 x 102) of the interface frame's
   stone; each tiles without a seam. Red for the panels and chat, navy for the side
   columns and the setup screen's box. The navy has the red's level less 2 as its blue
-  level (0 to 5 of 31), as the software renderer's navy draws it.
+  level (0 to 5 of 31).
 - `border_top.png`, `border_bottom.png` (100 x 2), `border_left.png`, `border_right.png`
   (2 x 100), `divider.png` (100 x 1): the frames' gold lines, repeated along their edge.
 

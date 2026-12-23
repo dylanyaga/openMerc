@@ -6,7 +6,6 @@ Native x86_64 build (tested on Ubuntu 26.04). Details on everything below:
 1. Open a terminal and `cd` to the `Source/Server` directory
 2. `make deps` installs the needed packages (compiler, libraries, python3, Caddy, gdb)
 3. `make` builds, `make install` deploys (sudo)
-4. Make a web admin account: `merc-server --data-dir /home/merc admin-user add <name> admin`
 
 `make install` copies the server to `/home/merc`, installs the `merc` systemd service, the
 website and Caddy in front of it (`make install SITE_ADDRESS=your.domain` for HTTPS with an

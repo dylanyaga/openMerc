@@ -103,12 +103,25 @@ static void tmplabcheck(int in)
     chlog(cn, "Removed Lab Item %s", Item(in)->name);
 }
 
+/* server.pid: how the other commands know that a server runs on this world (running_server_pid) */
+static void write_pid_file(void)
+{
+    FILE *f = fopen("server.pid", "w");
+    const bool written = f && fprintf(f, "%d\n", getpid()) > 0;
+
+    if ((f && fclose(f)) || !written) {
+        xlog("WARNING: cannot write server.pid: %s; the other merc-server commands will not see that this server runs",
+             strerror(errno));
+        return;
+    }
+    chmod("server.pid", 0664);
+}
+
 /* everything between opening the listen socket and the game loop; shared
    by the server and the simulation (sim.c), in the original order */
 void init_world(unsigned int seed, int write_pidfile)
 {
-    int n, pidfile;
-    char pid_str[10];
+    int n;
 
     for (n = 1; n < MAXPLAYER; n++) {
         game().net.connection(n).sock = 0;
@@ -125,15 +138,8 @@ void init_world(unsigned int seed, int write_pidfile)
 
     srand(seed);
 
-    /* set up pid file */
     if (write_pidfile) {
-        pidfile = open("server.pid", O_WRONLY | O_CREAT | O_TRUNC, 0664);
-        if (pidfile != -1) {
-            sprintf(pid_str, "%d\n", getpid());
-            xwrite(pidfile, pid_str, strlen(pid_str));
-            close(pidfile);
-            chmod("server.pid", 0664);
-        }
+        write_pid_file();
     }
 
     game().pathfinder.init();
@@ -283,7 +289,7 @@ int cmd_serve(const ServeOptions &opt)
     app().web.start(); /* the game runs on without it if its port is taken */
     app().console.start(opt.port);
     /* from here on the terminal is the console; the log is in the file */
-    app().log.set_echo(app().log.warnings_wanted() ? LogEcho::warnings : LogEcho::none);
+    app().log.echo_for_console();
 
     game().run();
     app().web.stop();

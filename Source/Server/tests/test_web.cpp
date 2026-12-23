@@ -148,3 +148,31 @@ TEST_CASE("web: destroying a WebServer that still listens stops it")
     write_file("server.conf", "");
     app().config.load_quiet();
 }
+
+TEST_CASE("web: a request in flight is answered when the server stops, and does not hold it up")
+{
+    BlankWorld w;
+    const int port = 26000 + (int)(getpid() % 2000);
+
+    write_file("server.conf", "web_port = " + std::to_string(port) + "\nweb_timeout_ms = 20000\n");
+    app().config.load_quiet();
+    REQUIRE(app().web.start());
+
+    auto answer = std::async(std::launch::async, [port] {
+        httplib::Client c("127.0.0.1", port);
+        c.set_read_timeout(30, 0);
+        return c.Get("/api/status");
+    });
+    CHECK(answer.wait_for(std::chrono::milliseconds(200)) == std::future_status::timeout); /* nobody polls */
+
+    const auto began = std::chrono::steady_clock::now();
+
+    app().web.stop();
+    CHECK(std::chrono::steady_clock::now() - began < std::chrono::seconds(10));
+    auto r = answer.get();
+    REQUIRE(r);
+    CHECK(r->status == 503);
+    CHECK(has(r->body, "shutting down"));
+    write_file("server.conf", "");
+    app().config.load_quiet();
+}

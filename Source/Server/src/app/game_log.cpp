@@ -48,7 +48,7 @@ void chlog(int cn, const char *format, ...)
     unsigned long long unique;
 
     nr = Character(cn)->connection;
-    if (nr < 1 || nr > MAXPLAYER) {
+    if (nr < 1 || nr >= MAXPLAYER) {
         nr = 0;
     }
     if (game().net.connection(nr).usnr != (unsigned int)cn) {

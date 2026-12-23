@@ -71,6 +71,7 @@ class WebServer {
     std::thread thread;
     std::mutex queue_mutex;
     std::deque<std::shared_ptr<Job>> queue;
+    bool stopping = false; /* under queue_mutex: the game loop answers no more */
     int listening = 0;
     int timeout_ms = 3000;
 };

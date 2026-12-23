@@ -161,6 +161,14 @@ TEST_CASE("console: detach, log, config reload, save")
     CHECK(has(run("log 50"), "a line for the console log test"));
     CHECK(has(run("config"), "Usage: config reload"));
     CHECK(has(run("config reload"), "Reloaded server.conf"));
+    const LogEcho before = app().log.echo();
+    write_file("server.conf", "console_warnings = 0\n");
+    run("config reload");
+    CHECK(app().log.echo() == LogEcho::none);
+    write_file("server.conf", "");
+    run("config reload");
+    CHECK(app().log.echo() == LogEcho::warnings);
+    app().log.set_echo(before);
     CHECK(has(run("save"), "The world is saved in world.db"));
     app().checkpoints.finish();
 }
@@ -336,4 +344,37 @@ TEST_CASE("console: sessions on server.sock: @once, follow, warnings, echo, deta
         close(fd);
     }
     app().log.set_echo(before);
+}
+
+TEST_CASE("console: an attached session that stops reading is dropped once patience runs out, and only that one")
+{
+    BlankWorld w;
+    LogTo log("server.log");
+    const LogEcho before = app().log.echo();
+    const int patience = app().console.reader_patience;
+
+    capture_stdout([] { app().console.start(4321); });
+    int deaf = connect_console(), fine = connect_console();
+
+    send_text(deaf, "log follow\n");
+    app().console.poll();
+    app().log.set_echo(LogEcho::none);
+    for (int n = 0; n < 1500; n++) { /* more than the socket holds */
+        xlog("%0800d", n);
+    }
+    app().console.poll();
+    app().console.poll();
+    CHECK(read_file("server.log").find("stopped reading") == std::string::npos); /* not yet */
+
+    app().console.reader_patience = 0;
+    app().console.poll();
+    app().console.reader_patience = patience;
+    CHECK(read_file("server.log").find("dropped an attached session that stopped reading") != std::string::npos);
+    send_text(fine, "who\n");
+    CHECK(has(collect(fine, "connection(s)."), "0 connection(s)."));
+
+    app().console.finish();
+    app().log.set_echo(before);
+    close(deaf);
+    close(fine);
 }

@@ -70,6 +70,11 @@ void old_info(const httplib::Request &req, httplib::Response &res)
     res.set_redirect(to, 301);
 }
 
+ApiReply shutting_down(void)
+{
+    return {503, "{\"error\":\"the game server is shutting down\"}"};
+}
+
 } // namespace
 
 WebServer::WebServer() = default;
@@ -103,6 +108,9 @@ ApiReply WebServer::in_game(std::function<ApiReply(void)> fn)
     {
         std::lock_guard<std::mutex> lock(queue_mutex);
 
+        if (stopping) {
+            return shutting_down();
+        }
         queue.push_back(job);
     }
     if (answer.wait_for(std::chrono::milliseconds(timeout_ms)) != std::future_status::ready) {
@@ -121,6 +129,7 @@ bool WebServer::start(void)
         xlog("Web: off (web_port = 0)");
         return true;
     }
+    stopping = false;
     server = std::make_unique<httplib::Server>();
     server->Get(R"(/api/(.+))", [this](const httplib::Request &req, httplib::Response &res) { api(req, res); });
     server->Get("/cgi-bin/info.cgi", old_info);
@@ -169,17 +178,19 @@ void WebServer::stop(void)
     if (!server) {
         return;
     }
+    {
+        /* first: the server's end waits for the requests in flight, and they for this answer */
+        std::lock_guard<std::mutex> lock(queue_mutex);
+
+        stopping = true;
+        for (auto &job : queue) {
+            job->reply.set_value(shutting_down());
+        }
+        queue.clear();
+    }
     server->stop();
     if (thread.joinable()) {
         thread.join();
-    }
-    {
-        std::lock_guard<std::mutex> lock(queue_mutex);
-
-        for (auto &job : queue) {
-            job->reply.set_value({503, "{\"error\":\"the game server is shutting down\"}"});
-        }
-        queue.clear();
     }
     server.reset();
     listening = 0;

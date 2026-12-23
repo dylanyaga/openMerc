@@ -80,9 +80,9 @@ void Log::set_echo(LogEcho mode)
     echo_mode = (int)mode;
 }
 
-bool Log::warnings_wanted(void) const
+void Log::echo_for_console(void)
 {
-    return warnings;
+    set_echo(warnings ? LogEcho::warnings : LogEcho::none);
 }
 
 const char *Log::file_name(void) const

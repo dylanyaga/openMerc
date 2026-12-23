@@ -286,7 +286,8 @@ TEST_CASE("log: what the listener gets: stamped lines, the warning flag of xlog/
     app().log.set_echo(LogEcho::warnings);
     xlog("plain line");
     xlog("something failed");
-    xlog("Console: say this failed"); /* typed text: never a warning */
+    xlog("Console: say this failed");      /* typed text: never a warning */
+    world.chars[1].connection = MAXPLAYER; /* one past the last connection: none */
     chlog(1, "PANIC: x");
     chlog(1, "said: everything failed"); /* players' words: only PANIC counts */
     plog(MAXPLAYER - 1, "login failed");

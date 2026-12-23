@@ -68,7 +68,8 @@ class Log {
 
     void set_echo(LogEcho mode);
     LogEcho echo(void) const;
-    bool warnings_wanted(void) const; /* server.conf console_warnings (default on) */
+    /* the terminal is the console now: it shows warnings, or nothing (server.conf console_warnings) */
+    void echo_for_console(void);
 
     void set_listener(LogListener listener);
     const char *file_name(void) const; /* the log file being written */

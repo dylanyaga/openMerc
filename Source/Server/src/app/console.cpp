@@ -576,6 +576,9 @@ void Console::cmd_config(const char *args)
         out("server.conf has errors (see the log); the lines that could be read are in effect.");
     }
     app().log.configure();
+    if (!app().quitting()) { /* the shutdown is shown whole */
+        app().log.echo_for_console();
+    }
     app().checkpoints.configure();
     xlog("Console: reloaded server.conf");
     out("Reloaded server.conf (god password, export_dir, log, checkpoint and console settings).");
@@ -863,12 +866,18 @@ void Console::flush_session(Session &s)
             continue;
         }
         if (n <= 0) {
-            if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+            const bool full = n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK);
+
+            if (full && !s.stuck_since) {
+                s.stuck_since = time(NULL);
+            }
+            if ((n < 0 && !full) || (full && time(NULL) - s.stuck_since >= reader_patience)) {
                 s.closing = true;
                 s.outbuf.clear();
             }
             break;
         }
+        s.stuck_since = 0;
         s.outbuf.erase(0, (size_t)n);
     }
 }
@@ -964,10 +973,17 @@ void Console::poll(void)
         if (i->fd >= 0) {
             flush_session(*i);
             if (i->closing && i->outbuf.empty()) {
-                std::lock_guard<std::mutex> lock(sessions_mutex);
+                const bool stuck = i->stuck_since != 0;
 
-                close(i->fd);
-                i = sessions.erase(i);
+                {
+                    std::lock_guard<std::mutex> lock(sessions_mutex);
+
+                    close(i->fd);
+                    i = sessions.erase(i);
+                }
+                if (stuck) {
+                    xlog("Console: dropped an attached session that stopped reading");
+                }
                 continue;
             }
         }

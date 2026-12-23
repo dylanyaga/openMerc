@@ -152,3 +152,14 @@ TEST_CASE(
     CHECK(read_file(file).find("Got signal to terminate") != std::string::npos);
     CHECK(read_file(file).find("Leaving main loop") != std::string::npos);
 }
+
+TEST_CASE("starting: a server.pid that cannot be written is told in the log; one that can holds this process's number")
+{
+    BlankWorld w;
+
+    fs::create_directory("server.pid");
+    CHECK(has(logged([] { init_world(1, 1); }), "WARNING: cannot write server.pid"));
+    fs::remove("server.pid");
+    CHECK_FALSE(has(logged([] { init_world(1, 1); }), "server.pid"));
+    CHECK(atoi(read_file("server.pid").c_str()) == (int)getpid());
+}

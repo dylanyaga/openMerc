@@ -48,6 +48,9 @@ class Console {
     static std::vector<std::string> command_names(void);
     static bool colour_wanted(void);
 
+    /* an attached client that takes no output for this many seconds is dropped */
+    int reader_patience = 60;
+
   private:
     /* who is typing: the terminal the server runs in, or a client that
        attached through the console socket (merc-server attach / status / stop) */
@@ -60,6 +63,7 @@ class Console {
         std::string in, outbuf; /* typed, not yet a line / to send */
         time_t warn_minute = 0; /* warnings shown this minute (at most WARNINGS_PER_MINUTE) */
         int warn_shown = 0;
+        time_t stuck_since = 0; /* it takes no output since then; 0 = it does */
     };
     /* prefix: may be shortened (only commands that change nothing) */
     struct Command {

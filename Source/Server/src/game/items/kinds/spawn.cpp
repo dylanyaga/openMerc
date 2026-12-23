@@ -178,18 +178,10 @@ class CrystalKind final : public ItemKind {
 
 } // namespace
 
-/* max(50, min(cap, base * 5 + RANDOM(50))) exactly as the old min/max
-   macros computed it. They evaluated their arguments once to compare and
-   again for the result, so RANDOM(50) is rolled up to four times and the
-   value kept is not always the one compared. Legacy behaviour, kept on
-   purpose: a fix (one roll) changes the spawned NPCs, as its own change. */
+/* a creature's hitpoints, endurance or mana: five times the crystal's base and up to 49 more, within 50 and its cap */
 static int crystal_points(int cap, int base)
 {
-    auto capped = [&]() {
-        return cap < base * 5 + RANDOM(50) ? cap : base * 5 + RANDOM(50);
-    };
-
-    return 50 > capped() ? 50 : capped();
+    return max(50, min(cap, base * 5 + (int)RANDOM(50)));
 }
 
 namespace {

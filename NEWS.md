@@ -41,6 +41,8 @@
   wait there and work as soon as he stepped out.
 * Surround Hit strikes everyone around you once. The one you were aiming at used to take a second blow.
 * Armour that hurts whoever hits you gives back at most 127. More than that used to turn into nothing.
+* The creatures of the Random Dungeon have hitpoints, endurance and mana that fit their level. A bad roll
+  could leave one with far too few, or more than its kind can have.
 
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.

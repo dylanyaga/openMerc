@@ -483,6 +483,29 @@ TEST_CASE("crystals: the base is the least populated tens-band of the group, so 
     CHECK(Item(m->worn[WN_RHAND])->temp == IT_TITANIUM_TWOHANDER);
 }
 
+TEST_CASE("crystals: hitpoints, endurance and mana stay between 50 and the creature's own most")
+{
+    BlankWorld w;
+    Character c = make_player({});
+
+    define_dungeon_monster();
+    CharTemplate(MONSTER)->hp[ST_MAX] = CharTemplate(MONSTER)->end[ST_MAX] = CharTemplate(MONSTER)->mana[ST_MAX] = 60;
+    Item cr = crystal(9, 1);
+    for (int n = 0; n < 40; n++) { /* five times the base, 0 to 4, and up to 49 more: often past both ends */
+        CHECK(use(c, cr) == 1);
+        Character m = newest(9, c.nr());
+
+        REQUIRE(m);
+        for (const unsigned short *value : {m->hp, m->end, m->mana}) {
+            CHECK(value[ST_BARE] >= 50);
+            CHECK(value[ST_BARE] <= 60);
+        }
+        m.destroy_items();
+        game().map.remove(m);
+        m->used = USE_EMPTY;
+    }
+}
+
 TEST_CASE("crystals: a weak creature wears cloth and wields the bronze dagger at most")
 {
     BlankWorld w;

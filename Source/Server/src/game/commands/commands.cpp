@@ -51,10 +51,8 @@ void Character::show_time() const
     month = globals()->mdday / 28 + 1;
     year = globals()->mdyear;
 
-    cn.log(1, "It's %d:%02d on the %d%s%s%s%s%s%s%s of the %d%s%s%s%s month of the year %d.\n", hour, minute, day,
-           day == 1 ? "st" : "", day == 2 ? "nd" : "", day == 3 ? "rd" : "", day == 21 ? "st" : "",
-           day == 22 ? "nd" : "", day == 23 ? "rd" : "", (day > 3 && day < 21) || day > 23 ? "th" : "", month,
-           month == 1 ? "st" : "", month == 2 ? "nd" : "", month == 3 ? "rd" : "", month > 3 ? "th" : "", year);
+    cn.log(1, "It's %d:%02d on the %s of the %s month of the year %d.\n", hour, minute, ordinal(day).c_str(),
+           ordinal(month).c_str(), year);
     cn.log(1, "It is %s.\n", season_name(season_of(globals()->mdday)));
 }
 

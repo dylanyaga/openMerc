@@ -16,7 +16,7 @@
 
 std::string Areas::describe(int x, int y, Telling how) const
 {
-    static const char *const before[AREA_HOWS] = {"in ", "in the ", "in on ", "in at "};
+    static const char *const before[AREA_HOWS] = {"in ", "in the ", "on ", "at "};
     std::string text;
 
     for (const Area &a : list) {

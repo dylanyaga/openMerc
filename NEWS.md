@@ -26,6 +26,12 @@
   comma as in the "why" question had kept those two locked away.
 * The riddler who asks what goes up and down but never moves now also takes "stairs" for an answer, not only
   "stair" and "steps".
+* Dates are written right: the 21st and 22nd day, on tombstones and by those you ask for the time. They were
+  the 21th and 22th.
+* People who tell you where they are say "on Temple Street", no longer "in on Temple Street".
+* The riddle that begins with "Tear one off and scratch my head" ends with its question, "What am I?". It had
+  never been said.
+* Looking at a spot where nothing lies no longer puts an empty line into the chat.
 
 ## 2026.12.20
 * The world is centred on the screen both ways, so your character stays in the middle.

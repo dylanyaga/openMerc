@@ -114,6 +114,9 @@ TEST_CASE("riddles: each has its answers, small or capital, anywhere in what is 
                 const std::string question = r.asks(nth);
                 CHECK(has(question, "Here is a riddle. You have 3 minutes and 3 attempts to say the correct answer."));
                 questions.insert(question);
+                INFO(question);
+                CHECK(question.find('?', question.size() - 6) != std::string::npos); /* it ends in what he asks */
+                CHECK_FALSE(has(question, " ist "));
                 CHECK(r.ann.c->player.riddler == r.riddler.nr());
                 CHECK_FALSE(r.right("is it a teapot, or " + word + "ish?"));
                 CHECK(r.right("I say: " + word + "!"));

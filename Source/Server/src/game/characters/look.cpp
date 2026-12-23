@@ -41,6 +41,9 @@ void Character::look_at(Item it) const
     int in = it.nr();
     int n, flag = 0;
 
+    if (!in) { /* an empty tile (0 would pass for carried: so are the empty slots) */
+        return;
+    }
     for (n = 0; n < MAXINV; n++) {
         if (cn->item[n] == (unsigned int)in) {
             flag = 1;

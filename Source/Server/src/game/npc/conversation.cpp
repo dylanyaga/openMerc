@@ -18,6 +18,7 @@
 
 #include "Common/spell_visuals.h"
 #include "core/server.h"
+#include "core/helper.h"
 #include "game/npc/conversation.h"
 #include "app/game_log.h"
 #include "game/world/area.h"
@@ -1546,9 +1547,8 @@ void Conversation::answer_where(Npc npc, Character speaker, const char *text, in
 
 void Conversation::answer_time(Npc npc, Character speaker, const char *text, int nr)
 {
-    npc.speak("Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n", globals()->mdday,
-              globals()->mdday == 1 ? "st" : "", globals()->mdday == 2 ? "nd" : "", globals()->mdday == 3 ? "rd" : "",
-              globals()->mdday > 3 ? "th" : "", globals()->mdyear, globals()->mdtime / 3600,
+    npc.speak("Today is the %s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
+              ordinal(globals()->mdday).c_str(), globals()->mdyear, globals()->mdtime / 3600,
               (globals()->mdtime / 60) % 60);
 }
 

@@ -694,8 +694,7 @@ TEST_CASE("looking at the ground: the item on a tile of the map")
 
     copy_text(make_item({.x = ARENA_X + 1, .y = ARENA_Y + 2})->description, "A stone.");
     CHECK(me.send(ask_look_item(ARENA_X + 1, ARENA_Y + 2)) == "A stone.\n");
-    /* legacy: an empty tile gives an empty line (the empty slots of his backpack pass for the item) */
-    CHECK(me.send(ask_look_item(ARENA_X + 2, ARENA_Y + 1)) == "\n");
+    CHECK(me.send(ask_look_item(ARENA_X + 2, ARENA_Y + 1)).empty()); /* nothing there */
     /* past the map's edges, where the tile number would be another tile's */
     CHECK(me.send(ask_look_item(ARENA_X + 1 + MAPX, ARENA_Y + 1)).empty());
     CHECK(me.send(ask_look_item(ARENA_X, MAPY)).empty());

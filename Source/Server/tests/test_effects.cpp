@@ -526,7 +526,7 @@ TEST_CASE("the tomb: it rises through its stages, then the stone stands there wi
     const struct {
         int day;
         const char *text;
-    } days[] = {{1, "1st"}, {2, "2nd"}, {3, "3rd"}, {4, "4th"}};
+    } days[] = {{1, "1st"}, {2, "2nd"}, {3, "3rd"}, {4, "4th"}, {21, "21st"}};
 
     for (const auto &r : days) {
         for (bool killed : {false, true}) {

@@ -439,8 +439,14 @@ TEST_CASE("NPC chat: who and where it is, and the day and the time")
     CHECK(has(t.says("where am i?"), "In the Temple"));
 
     globals()->mdyear = 7;
-    for (auto [day, text] :
-         {std::pair{1, "1st"}, {2, "2nd"}, {3, "3rd"}, {4, "4th"}, {21, "21th"}}) { /* legacy: 21th */
+    for (auto [day, text] : {std::pair{1, "1st"},
+                             {2, "2nd"},
+                             {3, "3rd"},
+                             {4, "4th"},
+                             {11, "11th"},
+                             {21, "21st"},
+                             {112, "112th"},
+                             {122, "122nd"}}) {
         INFO("day ", day);
         globals()->mdday = day;
         globals()->mdtime = 5 * 3600 + 7 * 60 + 59;
@@ -901,7 +907,7 @@ TEST_CASE("areas: a place is told with every area it lies in, each with its own 
                          {100, 100, 110, 110, "Temple Street", 2},
                          {100, 100, 110, 110, "Gate", 3},
                          {106, 100, 110, 110, "Tavern", 1}};
-    CHECK(game().areas.where(105, 105) == "in Aston, in the Temple, in on Temple Street, in at Gate");
+    CHECK(game().areas.where(105, 105) == "in Aston, in the Temple, on Temple Street, at Gate");
     CHECK(game().areas.names_at(105, 105) == "Aston, Temple, Temple Street, Gate");
 
     game().areas.list = {{100, 200, 110, 210, "Aston", 0}}; /* both corners are inside */

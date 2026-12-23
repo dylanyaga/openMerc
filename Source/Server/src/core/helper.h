@@ -20,6 +20,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <sys/types.h>
 
 ssize_t xread(int fd, void *buf, size_t len);
@@ -28,6 +29,8 @@ extern const char *who_rank_name[];
 void titlecase_str(char *str);
 int prefix(const char *abbr, const char *name);
 char *ago_string(int dt);
+/* "1st", "2nd", "11th", "21st" */
+std::string ordinal(int n);
 
 /* text into a fixed char array (a record's name, reference, description,
    text[n]), cut to fit: copy_text is strcpy, format_text is sprintf,

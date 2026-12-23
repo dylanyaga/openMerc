@@ -222,10 +222,9 @@ void tick_tomb_rise(Effect fx)
         }
 
         Character killer(fx.data(FXD_KILLER));
-        format_text(tomb->description, "Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
-                    dead->reference, killer ? killer->reference : "unknown causes", globals()->mdday,
-                    globals()->mdday == 1 ? "st" : "", globals()->mdday == 2 ? "nd" : "",
-                    globals()->mdday == 3 ? "rd" : "", globals()->mdday > 3 ? "th" : "", globals()->mdyear);
+        format_text(tomb->description, "Here rests %s, killed by %s on the %s day of the Year %d.", dead->reference,
+                    killer ? killer->reference : "unknown causes", ordinal(globals()->mdday).c_str(),
+                    globals()->mdyear);
         tomb.drop_at(fx.data(FXD_X), fx.data(FXD_Y));
         dead->x = tomb->x;
         dead->y = tomb->y;

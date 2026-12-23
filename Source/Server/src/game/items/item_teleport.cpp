@@ -35,8 +35,7 @@ void Character::finish_labyrinth(int nr, int exp) const
 
     if (cn->player.gorge_solved < nr) {
         cn->player.gorge_solved = nr;
-        cn.log(0, "You have solved the %d%s%s%s%s part of the Labyrinth.\n", nr, nr == 1 ? "st" : "",
-               nr == 2 ? "nd" : "", nr == 3 ? "rd" : "", nr >= 4 ? "th" : "");
+        cn.log(0, "You have solved the %s part of the Labyrinth.\n", ordinal(nr).c_str());
 
         cn.give_exp(exp, 0, -1);
         chlog(cn.nr(), "Solved Labyrinth Part %d", nr);

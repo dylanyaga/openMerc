@@ -42,7 +42,7 @@ static const struct riddle {
           "Though it sounds absurd\n"
           "Contains all our letters\n"
           "But is only a word\n"
-          "What ist it?\n",
+          "What is it?\n",
           "ALPHABET"},
 
          {"Like dogs shouting at the moon\n"
@@ -56,12 +56,12 @@ static const struct riddle {
           "With his Lady he dances\n"
           "Yet he always works\n"
           "And never romances\n"
-          "What ist it?\n",
+          "What is it?\n",
           "BROOM"},
 
          {"This engulfing thing is strange indeed\n"
           "The greater it grows the less you see\n"
-          "What ist it?\n",
+          "What is it?\n",
           "DARKNESS", "DARK"},
 
          {"I can not be seen only heard\n"
@@ -130,8 +130,9 @@ static const struct riddle {
           "HOLE"},
 
          {"Tear one off and scratch my head,\n"
-          "what once was red is black instead.\n",
-          "What am I?\n", "MATCH"},
+          "what once was red is black instead.\n"
+          "What am I?\n",
+          "MATCH"},
 
          {"Always old, sometimes new, never sad,\n"
           "sometimes blue. Never empty, sometimes full,\n"

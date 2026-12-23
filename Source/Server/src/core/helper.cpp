@@ -149,3 +149,11 @@ ssize_t xwrite(int fd, const void *buf, size_t len)
     }
     return ret;
 }
+
+std::string ordinal(int n)
+{
+    static const char *const endings[] = {"th", "st", "nd", "rd"};
+    const int last = n % 10;
+
+    return std::to_string(n) + endings[last <= 3 && n / 10 % 10 != 1 ? last : 0];
+}

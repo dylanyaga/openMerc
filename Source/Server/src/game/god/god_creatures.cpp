@@ -473,7 +473,7 @@ void god_exit_usurp(Character cn)
 
     Character(co)->connection = nr;
     game().net.connection(nr).usnr = co;
-    Character(co).transfer_to(512, 512); // simulate recall
+    Character(co).transfer_to(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y); // simulate recall
     Character(co).toggle_afk(NULL);
 
     cn.update();

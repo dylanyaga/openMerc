@@ -315,8 +315,7 @@ void LoginFlow::create_character(Connection &c) const
     Character ch(cn);
     ch->connection = c.nr();
 
-    ch->temple_x = ch->tavern_x = HOME_MERCENARY_X;
-    ch->temple_y = ch->tavern_y = HOME_MERCENARY_Y;
+    ch.settle_at(TEMPLE_OF_SKUA);
 
     ch->points = 0;
     ch->points_tot = 0;

@@ -73,10 +73,7 @@ void Item::use(Character c, bool carried) const
         }
         if (it->active) {
             if (it.has(IF_USEDEACTIVATE)) {
-                it->active = 0;
-                if (it->light[0] != it->light[1] && it->x > 0) {
-                    game().map.add_light(it->x, it->y, it->light[0] - it->light[1]);
-                }
+                it.switch_to(0);
                 if (carried) {
                     it->flags |= IF_UPDATE;
                     c.update();
@@ -87,10 +84,7 @@ void Item::use(Character c, bool carried) const
             }
         } else {
             if (it.has(IF_USEACTIVATE)) {
-                it->active = it->duration;
-                if (it->light[0] != it->light[1] && it->x > 0) {
-                    game().map.add_light(it->x, it->y, it->light[1] - it->light[0]);
-                }
+                it.switch_to(it->duration);
                 if (carried) {
                     it->flags |= IF_UPDATE;
                     c.update();

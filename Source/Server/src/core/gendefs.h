@@ -73,9 +73,6 @@ constexpr int from_milli(int milli)
 
 #define LENDESC 200
 
-#define HOME_MERCENARY_X 512
-#define HOME_MERCENARY_Y 512
-
 #define CNTSAY (TICKS)
 #define MAXSAY (TICKS * 7)
 

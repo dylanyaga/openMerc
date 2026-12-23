@@ -1084,10 +1084,7 @@ int GenericBrain::relight_candle(Npc npc, int in)
 
     npc->npc_state.candle_day = globals()->mdday + 9;
 
-    candle->active = 0;
-    if (candle->light[0] != candle->light[1] && candle->x > 0) {
-        game().map.add_light(candle->x, candle->y, candle->light[0] - candle->light[1]);
-    }
+    candle.switch_to(0);
 
     fx_add_effect(FX_GOODMAGIC, 0, candle->x, candle->y, 0);
     fx_add_effect(FX_SPELLVISUAL, 0, candle->x, candle->y, SPELL_VISUAL_CANDLE);

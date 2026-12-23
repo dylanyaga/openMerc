@@ -436,16 +436,7 @@ void god_set_flag(Character cn, Character co, unsigned long long flag)
     cn.log(3, "Set %s on %s to %s.\n", ptr, co->name, (co->flags & flag) ? "on" : "off");
 
     if (flag == CF_STAFF) {
-        if (co->kindred & KIN_PURPLE) {
-            co->temple_x = co->tavern_x = 558;
-            co->temple_y = co->tavern_y = 542;
-        } else if (co.is_staff()) {
-            co->temple_x = co->tavern_x = 813;
-            co->temple_y = co->tavern_y = 165;
-        } else {
-            co->temple_x = co->tavern_x = 512;
-            co->temple_y = co->tavern_y = 512;
-        }
+        co.settle_at(co.home());
     }
 }
 
@@ -494,11 +485,9 @@ void god_set_purple(Character cn, Character co)
     if (!co.is_purple()) {
         co->player.attack_time = 0;
         co->player.attack_victim = 0;
-        co->temple_x = 512;
-        co->temple_y = 512;
+        co.set_temple(TEMPLE_OF_SKUA);
     } else {
-        co->temple_x = 558;
-        co->temple_y = 542;
+        co.set_temple(TEMPLE_OF_THE_PURPLE_ONE);
     }
 }
 
@@ -528,16 +517,14 @@ void god_racechange(Character co, int temp)
 
     co->dir = old.dir;
 
-    co->temple_x = co->tavern_x = HOME_MERCENARY_X;
-    co->temple_y = co->tavern_y = HOME_MERCENARY_Y;
+    co.settle_at(TEMPLE_OF_SKUA);
 
     co->creation_date = old.creation_date;
     co->login_date = old.login_date;
     co->flags = old.flags;
     if (old.kindred & KIN_PURPLE) {
         co->kindred |= KIN_PURPLE;
-        co->temple_x = 558;
-        co->temple_y = 542;
+        co.set_temple(TEMPLE_OF_THE_PURPLE_ONE);
     }
     co->total_online_time = old.total_online_time;
     co->current_online_time = old.current_online_time;

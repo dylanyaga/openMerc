@@ -44,7 +44,7 @@ namespace {
 
 /* addresses as a socket gives them: the first three bytes are the net */
 constexpr unsigned HOME = 0x0100007f, BANNED = 0x010010ac, BANNED_NET = 0x770010ac;
-constexpr int HX = HOME_MERCENARY_X, HY = HOME_MERCENARY_Y;
+constexpr int HX = TEMPLE_OF_SKUA.x, HY = TEMPLE_OF_SKUA.y;
 
 /* a client that connects: what it sends and what it is sent */
 struct Guest {

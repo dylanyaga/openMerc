@@ -61,98 +61,49 @@ void Populator::init_lights(void)
             if ((in = Tile(m)->it) == 0) {
                 continue;
             }
-            if (Item(in)->active) {
-                if (Item(in)->light[1]) {
-                    game().map.add_light(x, y, Item(in)->light[1]);
-                    cnt1++;
-                }
-            } else {
-                if (Item(in)->light[0]) {
-                    game().map.add_light(x, y, Item(in)->light[0]);
-                    cnt1++;
-                }
+            if (Item(in).light_now()) {
+                game().map.add_light(x, y, Item(in).light_now());
+                cnt1++;
             }
         }
     }
 }
 
+namespace {
+
+/* what a creature of more than so much experience may carry besides its gear: four times in five one of the common
+   things (potions), else one of the rare ones */
+struct Treasure {
+    int more_than;
+    std::vector<int> common, rare;
+};
+
+const Treasure treasures[] = {
+        {20000000, {273, 274}, {273, 274, 693, 273, 274, 694, 273, 274, 695, 273, 274, 696, 273, 274, 697, 273,
+                                274, 698, 361, 360, 487, 361, 360, 488, 361, 360, 489, 337, 361, 292, 525, 526}},
+        {1500000, {273, 274}, {273, 274, 699, 273, 274, 700, 273, 274, 701, 273, 274, 702, 273, 274, 703, 273,
+                               274, 704, 361, 360, 347, 361, 360, 344, 361, 360, 341, 337, 283, 287, 291}},
+        {125000, {101, 102}, {101, 102, 705, 101, 102, 706, 101, 102, 707, 101, 102, 708, 101, 102, 709,
+                              101, 102, 710, 360, 338, 361, 340, 361, 343, 361, 346, 282, 286, 290}},
+        {11250, {18, 46, 100}, {18, 46, 711, 18,  46,  712, 18,  46,  713, 18,  46,  714, 18,  46, 715,
+                                18, 46, 716, 360, 338, 361, 339, 361, 342, 361, 345, 281, 285, 289}},
+        {-1, {18, 46, 100}, {18, 46, 361, 348, 18, 46, 351, 18, 46, 354, 361, 338, 280, 284, 288}},
+};
+
+} // namespace
+
 Item Populator::bonus_item(Character c)
 {
-    int cn = c.nr();
-    int n;
+    const Treasure *t = treasures;
 
-    // this check removed from here for speed reasons
-    // they are the same as in bonus_belt()
-    // if (RANDOM(chance)) return 0;
-
-    if (Character(cn)->points_tot > 20000000) {
-        static int gitem[] = {273, 274, 693, 273, 274, 694, 273, 274, 695, 273, 274, 696, 273, 274, 697, 273,
-                              274, 698, 361, 360, 487, 361, 360, 488, 361, 360, 489, 337, 361, 292, 525, 526};
-        static int item[] = {273, 274};
-
-        if (RANDOM(5)) {
-            n = RANDOM(sizeof(item) / sizeof(int));
-            n = item[n];
-        } else {
-            n = RANDOM(sizeof(gitem) / sizeof(int));
-            n = gitem[n];
-        }
-    } else if (Character(cn)->points_tot > 1500000) {
-        static int gitem[] = {273, 274, 699, 273, 274, 700, 273, 274, 701, 273, 274, 702, 273, 274, 703, 273,
-                              274, 704, 361, 360, 347, 361, 360, 344, 361, 360, 341, 337, 283, 287, 291};
-        static int item[] = {273, 274};
-
-        if (RANDOM(5)) {
-            n = RANDOM(sizeof(item) / sizeof(int));
-            n = item[n];
-        } else {
-            n = RANDOM(sizeof(gitem) / sizeof(int));
-            n = gitem[n];
-        }
-    } else if (Character(cn)->points_tot > 125000) {
-        static int gitem[] = {101, 102, 705, 101, 102, 706, 101, 102, 707, 101, 102, 708, 101, 102, 709,
-                              101, 102, 710, 360, 338, 361, 340, 361, 343, 361, 346, 282, 286, 290};
-        static int item[] = {101, 102};
-
-        if (RANDOM(5)) {
-            n = RANDOM(sizeof(item) / sizeof(int));
-            n = item[n];
-        } else {
-            n = RANDOM(sizeof(gitem) / sizeof(int));
-            n = gitem[n];
-        }
-    } else if (Character(cn)->points_tot > 11250) {
-        static int gitem[] = {18, 46, 711, 18,  46,  712, 18,  46,  713, 18,  46,  714, 18,  46, 715,
-                              18, 46, 716, 360, 338, 361, 339, 361, 342, 361, 345, 281, 285, 289};
-        static int item[] = {18, 46, 100};
-
-        if (RANDOM(5)) {
-            n = RANDOM(sizeof(item) / sizeof(int));
-            n = item[n];
-        } else {
-            n = RANDOM(sizeof(gitem) / sizeof(int));
-            n = gitem[n];
-        }
-    } else {
-        static int gitem[] = {18, 46, 361, 348, 18, 46, 351, 18, 46, 354, 361, 338, 280, 284, 288};
-        static int item[] = {18, 46, 100};
-
-        if (RANDOM(5)) {
-            n = RANDOM(sizeof(item) / sizeof(int));
-            n = item[n];
-        } else {
-            n = RANDOM(sizeof(gitem) / sizeof(int));
-            n = gitem[n];
-        }
+    while (t->more_than >= 0 && c->points_tot <= t->more_than) {
+        t++;
     }
+    const std::vector<int> &list = RANDOM(5) ? t->common : t->rare;
+    const Item it = Item::create(list[RANDOM(list.size())]);
 
-    if (n) {
-        n = Item::create(n).nr();
-
-        chlog(cn, "got %s (t=%d)", Item(n)->name, Item(n)->temp);
-    }
-
-    return Item(n);
+    chlog(c.nr(), "got %s (t=%d)", it->name, it->temp);
+    return it;
 }
 
 /*	Added by SoulHunter  04.04.2000	*/

@@ -330,8 +330,7 @@ void do_become_purple(Character cn)
         cn.log(2, "Player killing flag set. May you enjoy the killing.\n");
         cn.log(0, " \n");
         cn->kindred |= KIN_PURPLE;
-        cn->temple_x = 558;
-        cn->temple_y = 542;
+        cn.set_temple(TEMPLE_OF_THE_PURPLE_ONE);
 
         cn.update();
 
@@ -369,8 +368,7 @@ void do_become_skua(Character cn)
         cn->kindred &= ~KIN_PURPLE;
         cn->player.attack_time = 0;
         cn->player.attack_victim = 0;
-        cn->temple_x = 512;
-        cn->temple_y = 512;
+        cn.set_temple(TEMPLE_OF_SKUA);
         chlog(cn.nr(), "Converted to skua. (%u days elapsed)", days);
         cn.show_effect(FX_EVILMAGIC);
         cn.show_spell_visual(SPELL_VISUAL_SKUA);

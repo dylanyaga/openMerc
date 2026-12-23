@@ -29,43 +29,37 @@
 #include "game/god/god.h"
 #include "game/skills/skill_driver.h"
 
-static int teleport_use(Character c, Item it)
+/* what may not come into the Labyrinth is gone, and so is a recall under way */
+static void leave_for_labyrinth(Character c)
 {
-    int in2;
-    if (it->flags & IF_USEACTIVATE && !(it->active)) {
-        return 1;
-    }
-
-    if ((in2 = c.hand().item().nr()) && is_nolab_item(in2)) {
-        c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
-        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
-    }
-
-    for (auto [slot, item] : c.inventory()) {
-        if (is_nolab_item(item.nr())) {
-            c->item[slot] = 0;
-            item->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", item->reference);
-        }
-    }
-
+    c.lose_items([](Item it) { return is_nolab_item(it.nr()) != 0; }, false);
     for (auto [slot, item] : c.spells()) {
         if (item->temp == SK_RECALL) {
             c->spell[slot] = 0;
             item->used = USE_EMPTY;
         }
     }
+}
+
+/* what may not leave it */
+static bool is_labyrinth_item(Item it)
+{
+    return it.has(IF_LABYDESTROY);
+}
+
+static int teleport_use(Character c, Item it)
+{
+    if (it->flags & IF_USEACTIVATE && !(it->active)) {
+        return 1;
+    }
+
+    leave_for_labyrinth(c);
 
     if (TeleportData(it).lab()) // lab-solved teleport
     {
         return c.use_labtransfer(TeleportData(it).lab(), TeleportData(it).labexp());
     } else {
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
+        c.teleport_to(TeleportData(it).x(), TeleportData(it).y());
     }
 
     return 1;
@@ -112,183 +106,35 @@ static int teleport_scroll_use(Character c, Item it)
 /* out of the labyrinth */
 static int magic_portal_use(Character c, Item it)
 {
-    int in2;
     if (it->flags & IF_USEACTIVATE && !(it->active)) {
         return 1;
     }
 
-    if ((in2 = c.hand().item().nr()) && is_nolab_item(in2)) {
-        c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
-        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
-    }
+    leave_for_labyrinth(c);
 
-    for (auto [slot, item] : c.inventory()) {
-        if (is_nolab_item(item.nr())) {
-            c->item[slot] = 0;
-            item->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", item->reference);
-        }
-    }
+    c.teleport_to(TeleportData(it).x(), TeleportData(it).y());
 
-    for (auto [slot, item] : c.spells()) {
-        if (item->temp == SK_RECALL) {
-            c->spell[slot] = 0;
-            item->used = USE_EMPTY;
-        }
-    }
+    c.lose_items(is_labyrinth_item, true);
 
-    c.show_effect(FX_GOODMAGIC);
-    c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-    c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
-    c.show_effect(FX_GOODMAGIC);
-    c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-
-    if ((in2 = c.hand().item().nr()) && (Item(in2)->flags & IF_LABYDESTROY)) {
-        c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
-        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
-    }
-    for (auto [slot, item] : c.inventory()) {
-        if (item->flags & IF_LABYDESTROY) {
-            c->item[slot] = 0;
-            item->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", item->reference);
-        }
-    }
-    for (auto [slot, item] : c.worn()) {
-        if (item->flags & IF_LABYDESTROY) {
-            c->worn[slot] = 0;
-            item->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", item->reference);
-        }
-    }
-
-    if (c->kindred & KIN_PURPLE) {
-        c->temple_x = c->tavern_x = 558;
-        c->temple_y = c->tavern_y = 542;
-    } else if (c.is_staff()) {
-        c->temple_x = c->tavern_x = 813;
-        c->temple_y = c->tavern_y = 165;
-    } else {
-        c->temple_x = c->tavern_x = 512;
-        c->temple_y = c->tavern_y = 512;
-    }
+    c.settle_at(c.home());
 
     return 1;
 }
 
+/* where each part of the Labyrinth begins, for who has solved as many */
+static const Place labyrinth_parts[] = {{64, 56},  {95, 207},  {74, 240}, {37, 370}, {114, 390}, {28, 493},
+                                        {24, 534}, {118, 667}, {63, 720}, {53, 838}, {33, 597}};
+
 static int labyrinth_use(Character c, Item it)
 {
-    int in2, flag = 0;
+    leave_for_labyrinth(c);
 
-    if ((in2 = c.hand().item().nr()) && is_nolab_item(in2)) {
-        c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
-        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
-    }
+    const unsigned solved = c->player.gorge_solved;
 
-    for (auto [slot, item] : c.inventory()) {
-        if (is_nolab_item(item.nr())) {
-            c->item[slot] = 0;
-            item->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", item->reference);
-        }
-    }
-
-    for (auto [slot, item] : c.spells()) {
-        if (item->temp == SK_RECALL) {
-            c->spell[slot] = 0;
-            item->used = USE_EMPTY;
-        }
-    }
-
-    switch (c->player.gorge_solved) {
-    case 0:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(64, 56);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 1:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(95, 207);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 2:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(74, 240);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 3:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(37, 370);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 4:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(114, 390);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 5:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(28, 493);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 6:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(24, 534);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 7:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(118, 667);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 8:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(63, 720);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 9:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(53, 838);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    case 10:
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        flag = c.transfer_to(33, 597);
-        c.show_effect(FX_GOODMAGIC);
-        c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-        break;
-    default:
+    if (solved >= ARRAYSIZE(labyrinth_parts)) {
         c.log(0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
-        break;
-    }
-
-    if (flag) {
-        c->temple_x = c->tavern_x = c->x;
-        c->temple_y = c->tavern_y = c->y;
+    } else if (c.teleport_to(labyrinth_parts[solved].x, labyrinth_parts[solved].y)) {
+        c.settle_at({c->x, c->y});
     }
 
     return 1;
@@ -319,31 +165,9 @@ static int seyan_portal_use(Character c, Item it)
         SeyanSwordData(Item(in2)).set_owner(c.nr());
     }
 
-    if ((in2 = c.hand().item().nr()) && (Item(in2)->flags & IF_LABYDESTROY)) {
-        c.hand().clear();
-        Item(in2)->used = USE_EMPTY;
-        c.log(1, "Your %s vanished.\n", Item(in2)->reference);
-    }
-    for (auto [slot, item] : c.inventory()) {
-        if (item->flags & IF_LABYDESTROY) {
-            c->item[slot] = 0;
-            item->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", item->reference);
-        }
-    }
-    for (auto [slot, item] : c.worn()) {
-        if (item->flags & IF_LABYDESTROY) {
-            c->worn[slot] = 0;
-            item->used = USE_EMPTY;
-            c.log(1, "Your %s vanished.\n", item->reference);
-        }
-    }
+    c.lose_items(is_labyrinth_item, true);
 
-    c.show_effect(FX_GOODMAGIC);
-    c.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-    c.transfer_to(TeleportData(it).x(), TeleportData(it).y());
-    c.show_effect(FX_GOODMAGIC);
-    c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
+    c.teleport_to(TeleportData(it).x(), TeleportData(it).y());
 
     return 1;
 }

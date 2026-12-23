@@ -375,10 +375,7 @@ static void trap2(Character cn, int tmp)
 static void start_trap(Character cn, int in)
 {
     if (Item(in)->duration) {
-        Item(in)->active = Item(in)->duration;
-        if (Item(in)->light[0] != Item(in)->light[1] && Item(in)->x > 0) {
-            game().map.add_light(Item(in)->x, Item(in)->y, Item(in)->light[1] - Item(in)->light[0]);
-        }
+        Item(in).switch_to(Item(in)->duration);
     }
 
     switch (TrapData(Item(in)).type()) {
@@ -422,12 +419,7 @@ static int trap_step(Character c, Item it)
 
 static void trap_step_off(Character c, Item it)
 {
-    if (it->active) {
-        it->active = 0;
-        if (it->light[0] != it->light[1] && it->x > 0) {
-            game().map.add_light(it->x, it->y, it->light[0] - it->light[1]);
-        }
-    }
+    it.switch_to(0);
 }
 
 namespace {

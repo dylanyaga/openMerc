@@ -220,7 +220,7 @@ static void back_to_temple(Character co)
 
     co->status = 0;
     game().map.remove(co);
-    if ((SANEXY(x, y) && co.place_about(x, y)) || co.place_about(HOME_MERCENARY_X, HOME_MERCENARY_Y)) {
+    if ((SANEXY(x, y) && co.place_about(x, y)) || co.place_about(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y)) {
         return;
     }
     game().map.place(co);

@@ -24,6 +24,8 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/effects/effect_kind.h"
+#include "Common/spell_visuals.h"
 
 namespace {
 
@@ -58,15 +60,7 @@ bool Item::drop_at(int x, int y) const
     nr->y = (short)y;
     nr->carried = 0;
 
-    if (nr->active) {
-        if (nr->light[1]) {
-            game().map.add_light(x, y, nr->light[1]);
-        }
-    } else {
-        if (nr->light[0]) {
-            game().map.add_light(x, y, nr->light[0]);
-        }
-    }
+    nr.shine(1);
 
     return true;
 }
@@ -91,6 +85,23 @@ template <class At> bool place_near_spot(int x, int y, At at)
 }
 
 } // namespace
+
+void Item::shine(int sign) const
+{
+    if (light_now() && rec().x > 0) {
+        game().map.add_light(rec().x, rec().y, sign * light_now());
+    }
+}
+
+void Item::switch_to(unsigned int ticks) const
+{
+    const int before = light_now();
+
+    rec().active = ticks;
+    if (light_now() != before && rec().x > 0) {
+        game().map.add_light(rec().x, rec().y, light_now() - before);
+    }
+}
 
 bool Item::drop_near(int x, int y) const
 {
@@ -170,6 +181,60 @@ bool Character::transfer_to(int x, int y) const
     game().map.place(cn);
 
     return false;
+}
+
+bool Character::teleport_to(int x, int y) const
+{
+    show_effect(FX_GOODMAGIC);
+    show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
+    const bool moved = transfer_to(x, y);
+    show_effect(FX_GOODMAGIC);
+    show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
+    return moved;
+}
+
+Place Character::home() const
+{
+    return is_purple() ? TEMPLE_OF_THE_PURPLE_ONE : is_staff() ? STAFF_ROOM : TEMPLE_OF_SKUA;
+}
+
+void Character::set_temple(Place p) const
+{
+    rec().temple_x = (short)p.x;
+    rec().temple_y = (short)p.y;
+}
+
+void Character::settle_at(Place p) const
+{
+    set_temple(p);
+    rec().tavern_x = (short)p.x;
+    rec().tavern_y = (short)p.y;
+}
+
+void Character::lose_items(bool (*goes)(Item), bool worn_too) const
+{
+    Character cn = *this;
+    const auto lose = [cn](Item it) {
+        it->used = USE_EMPTY;
+        cn.log(1, "Your %s vanished.\n", it->reference);
+    };
+
+    if (Item held = cn.hand().item(); held && goes(held)) {
+        cn.hand().clear();
+        lose(held);
+    }
+    for (auto [slot, it] : cn.inventory()) {
+        if (goes(it)) {
+            cn->item[slot] = 0;
+            lose(it);
+        }
+    }
+    for (auto [slot, it] : cn.worn()) {
+        if (worn_too && goes(it)) {
+            cn->worn[slot] = 0;
+            lose(it);
+        }
+    }
 }
 
 bool Character::take(Item it) const

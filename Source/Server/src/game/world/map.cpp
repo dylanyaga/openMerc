@@ -147,16 +147,8 @@ void Relighting::run(Map &map, int x, int y) const
             Item it = t.item();
             Character ch;
 
-            if (it) {
-                if (it->active) {
-                    if ((v = it->light[1]) != 0) {
-                        map.add_light(x, y, sign * v);
-                    }
-                } else {
-                    if ((v = it->light[0]) != 0) {
-                        map.add_light(x, y, sign * v);
-                    }
-                }
+            if (it && (v = it.light_now()) != 0) {
+                map.add_light(x, y, sign * v);
             }
             if ((ch = t.character())) {
                 if ((v = ch->light) != 0) {

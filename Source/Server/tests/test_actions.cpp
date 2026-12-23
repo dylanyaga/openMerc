@@ -1621,7 +1621,7 @@ TEST_CASE("stepping onto a death trap: with no room at his temple, or no temple,
             bodies += co.is_body() && co->corpse.owner == t.c.nr();
         }
         CHECK(bodies == 1);
-        CHECK(std::abs(t.c->x - HOME_MERCENARY_X) + std::abs(t.c->y - HOME_MERCENARY_Y) < 10);
+        CHECK(std::abs(t.c->x - TEMPLE_OF_SKUA.x) + std::abs(t.c->y - TEMPLE_OF_SKUA.y) < 10);
     }
 }
 

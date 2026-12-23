@@ -262,18 +262,9 @@ void pickup_finish(Character cn)
         Tile(m)->it = 0;
 
         Item(in)->used = USE_EMPTY;
+        Item(in).shine(-1);
         Item(in)->x = 0;
         Item(in)->y = 0;
-
-        if (Item(in)->active) {
-            if (Item(in)->light[1]) {
-                game().map.add_light(x, y, -Item(in)->light[1]);
-            }
-        } else {
-            if (Item(in)->light[0]) {
-                game().map.add_light(x, y, -Item(in)->light[0]);
-            }
-        }
         return;
     }
 
@@ -295,19 +286,10 @@ void pickup_finish(Character cn)
         cn.hand().hold(Item(in));
     }
 
+    Item(in).shine(-1);
     Item(in)->x = 0;
     Item(in)->y = 0;
     Item(in)->carried = cn.nr();
-
-    if (Item(in)->active) {
-        if (Item(in)->light[1]) {
-            game().map.add_light(x, y, -Item(in)->light[1]);
-        }
-    } else {
-        if (Item(in)->light[0]) {
-            game().map.add_light(x, y, -Item(in)->light[0]);
-        }
-    }
 }
 
 int pickup_go(Character c, int x, int y)
@@ -409,15 +391,7 @@ void drop_finish(Character cn)
     Item(in)->y = (short)y;
     Item(in)->carried = 0;
 
-    if (Item(in)->active) {
-        if (Item(in)->light[1]) {
-            game().map.add_light(x, y, Item(in)->light[1]);
-        }
-    } else {
-        if (Item(in)->light[0]) {
-            game().map.add_light(x, y, Item(in)->light[0]);
-        }
-    }
+    Item(in).shine(1);
 }
 
 int drop_go(Character c, int x, int y)

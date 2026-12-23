@@ -206,106 +206,62 @@ static void age_message(Character cn, int in, const char *where)
     cn.log(font, item_kind(Item(in)->driver).wear_message(state), Item(in)->reference, where);
 }
 
+/* the item ages, if it does that as it is (switched on or off); true: it wore down a step */
+static bool ages(Item it)
+{
+    const int act = it->active ? 1 : 0;
+
+    if (!it.has(act ? IF_ALWAYSEXP2 : IF_ALWAYSEXP1)) {
+        return false;
+    }
+    it->current_age[act]++;
+    if (it.has(IF_LIGHTAGE)) {
+        lightage(it.nr(), 1);
+    }
+    return item_age(it.nr());
+}
+
 void ItemTicker::age_carried(Character c)
 {
-    int cn = c.nr();
-    int n, in, act;
     int &clock4 = carried_clock; /* for items that age more slowly in a backpack */
-    int must_update = 0;
+    bool worn_down = false;
 
-    if (Character(cn).is_building()) {
+    if (c.is_building()) {
         return;
     }
 
     clock4++;
-    /* age items in backpack */
-    for (n = 0; n < MAXINV; n++) {
-        in = Character(cn)->item[n];
-        if (in) {
-            if (Item(in)->active) {
-                act = 1;
-            } else {
-                act = 0;
-            }
+    /* true: it is gone (the caller empties the slot) */
+    const auto age = [&](Item it, bool in_use) {
+        if (!ages(it)) {
+            return false;
+        }
+        const bool gone = it->damage_state == 5;
 
-            if ((act == 0 && (Item(in)->flags & IF_ALWAYSEXP1)) || (act == 1 && (Item(in)->flags & IF_ALWAYSEXP2))) {
-                // some age more slowly when not worn or held (ice)
-                if (!item_kind(Item(in)->driver).ages_in_backpack(clock4)) {
-                    continue;
-                }
-                Item(in)->current_age[act]++;
-                if (Item(in)->flags & IF_LIGHTAGE) {
-                    lightage(in, 1);
-                }
-                if (item_age(in)) {
-                    must_update = 1;
-                    age_message(Character(cn), in, "in your backpack");
-                    if (Item(in)->damage_state == 5) {
-                        Character(cn)->item[n] = 0;
-                        Item(in)->used = USE_EMPTY;
-                    }
-                }
-            }
+        worn_down = true;
+        age_message(c, it.nr(), !in_use ? "in your backpack" : gone ? "you were using" : "you are using");
+        if (gone) {
+            it->used = USE_EMPTY;
+        }
+        return gone;
+    };
+
+    for (auto [slot, it] : c.inventory()) {
+        // some age more slowly when not worn or held (ice)
+        if (item_kind(it->driver).ages_in_backpack(clock4) && age(it, false)) {
+            c->item[slot] = 0;
         }
     }
-
-    /* age items in inventory */
-    for (n = 0; n < MAXWORN; n++) {
-        in = Character(cn)->worn[n];
-        if (in) {
-            if (Item(in)->active) {
-                act = 1;
-            } else {
-                act = 0;
-            }
-
-            if ((act == 0 && (Item(in)->flags & IF_ALWAYSEXP1)) || (act == 1 && (Item(in)->flags & IF_ALWAYSEXP2))) {
-                Item(in)->current_age[act]++;
-                if (Item(in)->flags & IF_LIGHTAGE) {
-                    lightage(in, 1);
-                }
-                if (item_age(in)) {
-                    must_update = 1;
-                    if (Item(in)->damage_state == 5) {
-                        age_message(Character(cn), in, "you were using");
-                        Character(cn)->worn[n] = 0;
-                        Item(in)->used = USE_EMPTY;
-                    } else {
-                        age_message(Character(cn), in, "you are using");
-                    }
-                }
-            }
+    for (auto [slot, it] : c.worn()) {
+        if (age(it, true)) {
+            c->worn[slot] = 0;
         }
     }
-
-    /* age item under mouse cursor (held) */
-    in = Character(cn).hand().item().nr();
-    if (in) {
-        if (Item(in)->active) {
-            act = 1;
-        } else {
-            act = 0;
-        }
-
-        if ((act == 0 && (Item(in)->flags & IF_ALWAYSEXP1)) || (act == 1 && (Item(in)->flags & IF_ALWAYSEXP2))) {
-            Item(in)->current_age[act]++;
-            if (Item(in)->flags & IF_LIGHTAGE) {
-                lightage(in, 1);
-            }
-            if (item_age(in)) {
-                must_update = 1;
-                if (Item(in)->damage_state == 5) {
-                    age_message(Character(cn), in, "you were using");
-                    Character(cn).hand().clear();
-                    Item(in)->used = USE_EMPTY;
-                } else {
-                    age_message(Character(cn), in, "you are using");
-                }
-            }
-        }
+    if (Item held = c.hand().item(); held && age(held, true)) {
+        c.hand().clear();
     }
-    if (must_update) {
-        Character(cn).update();
+    if (worn_down) {
+        c.update();
     }
 }
 
@@ -412,10 +368,7 @@ void ItemTicker::expire_row(void)
         if ((in = Tile(m)->it) != 0) {
             if ((Item(in)->flags & IF_REACTIVATE) && !Item(in)->active) {
                 if (!Tile(m)->ch && !Tile(m)->to_ch) {
-                    Item(in)->active = Item(in)->duration;
-                    if (Item(in)->light[0] != Item(in)->light[1]) {
-                        game().map.add_light(x, y, Item(in)->light[1] - Item(in)->light[0]);
-                    }
+                    Item(in).switch_to(Item(in)->duration);
                 }
             }
             // active and expire
@@ -423,10 +376,7 @@ void ItemTicker::expire_row(void)
                 if (Item(in)->active <= EXP_TIME) {
                     if (may_deactivate(in) && !Tile(m)->ch && !Tile(m)->to_ch) {
                         Item(in).use(Character(), false);
-                        Item(in)->active = 0;
-                        if (Item(in)->light[0] != Item(in)->light[1]) {
-                            game().map.add_light(x, y, Item(in)->light[0] - Item(in)->light[1]);
-                        }
+                        Item(in).switch_to(0);
                     }
                 } else {
                     Item(in)->active -= EXP_TIME;

@@ -25,6 +25,7 @@
 #include "core/entity/char_template.h"
 #include "core/entity/item_template.h"
 #include "core/ranks.h"
+#include "game/world/homes.h"
 #include "core/entity/ranges.h"
 
 class Item;
@@ -588,6 +589,15 @@ class Character : public Handle<Character, CharId, struct character> {
        action stopped; back where it was if there is none (was
        god_transfer_char) */
     bool transfer_to(int x, int y) const;
+    /* the same with the sparks and pictures of a teleport where it leaves and where it arrives */
+    bool teleport_to(int x, int y) const;
+    /* the temple of those like it: purple, staff, everyone else (game/world/homes.h) */
+    Place home() const;
+    /* it comes alive at, and recalls to, this temple; settle_at: and it left the game there last */
+    void set_temple(Place p) const;
+    void settle_at(Place p) const;
+    /* whatever it carries that `goes`, in the hand and the backpack (and worn, if worn), is gone, and it is told */
+    void lose_items(bool (*goes)(Item), bool worn) const;
     /* the item into the first free inventory slot; false for no item, a
        free character slot, a full inventory or a character in build mode
        (was god_give_char) */

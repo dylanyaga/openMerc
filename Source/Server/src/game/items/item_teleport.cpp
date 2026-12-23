@@ -31,7 +31,6 @@
 void Character::finish_labyrinth(int nr, int exp) const
 {
     Character cn = *this;
-    int in2;
 
     if (cn->player.gorge_solved < nr) {
         cn->player.gorge_solved = nr;
@@ -40,41 +39,21 @@ void Character::finish_labyrinth(int nr, int exp) const
         cn.give_exp(exp, 0, -1);
         chlog(cn.nr(), "Solved Labyrinth Part %d", nr);
     }
-    if ((in2 = cn.hand().item().nr()) && (Item(in2)->flags & IF_LABYDESTROY)) {
-        cn.hand().clear();
-        Item(in2)->used = USE_EMPTY;
-        cn.log(1, "Your %s vanished.\n", Item(in2)->reference);
-    }
-    for (auto [slot, it] : cn.inventory()) {
-        if (it->flags & IF_LABYDESTROY) {
-            cn->item[slot] = 0;
-            it->used = USE_EMPTY;
-            cn.log(1, "Your %s vanished.\n", it->reference);
-        }
-    }
-    for (auto [slot, it] : cn.worn()) {
-        if (it->flags & IF_LABYDESTROY) {
-            cn->worn[slot] = 0;
-            it->used = USE_EMPTY;
-            cn.log(1, "Your %s vanished.\n", it->reference);
-        }
-    }
-
+    cn.lose_items([](Item it) { return it.has(IF_LABYDESTROY); }, true);
     for (auto [slot, it] : cn.spells()) {
         cn->spell[slot] = 0;
         it->used = USE_EMPTY;
         cn.log(1, "Your %s vanished.\n", it->name);
     }
 
-    cn.show_effect(FX_GOODMAGIC);
-    cn.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-    cn.transfer_to(512, 512);
-    cn.show_effect(FX_GOODMAGIC);
-    cn.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
-
-    cn->temple_x = cn->tavern_x = cn->x;
-    cn->temple_y = cn->tavern_y = cn->y;
+    cn.teleport_to(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y);
+    cn.settle_at({cn->x, cn->y});
 }
+
+/* who guards the way out of each part of the Labyrinth: grolms, lizards, spellcasters, knights, undead, light and dark,
+   under water, forest, riddles, seasons */
+static const int gatekeepers[] = {CT_GROLMWARRIOR, CT_LIZARDWARRIOR, CT_SPELLCASTER, CT_KNIGHT,    CT_UNDEAD,
+                                  CT_SKELETON,     CT_GOLEM_LAB7,    CT_GOLEM_LAB8,  CT_LIBRARIAN, CT_ICEGARGOYLE};
 
 int Character::use_labtransfer(int nr, int exp) const
 {
@@ -91,43 +70,12 @@ int Character::use_labtransfer(int nr, int exp) const
         }
     }
 
-    switch (nr) {
-    case 1:
-        co = Npc::spawn(CT_GROLMWARRIOR, 0).nr();
-        break; // grolms
-    case 2:
-        co = Npc::spawn(CT_LIZARDWARRIOR, 0).nr();
-        break; // lizard
-    case 3:
-        co = Npc::spawn(CT_SPELLCASTER, 0).nr();
-        break; // spellcaster
-    case 4:
-        co = Npc::spawn(CT_KNIGHT, 0).nr();
-        break; // knight
-    case 5:
-        co = Npc::spawn(CT_UNDEAD, 0).nr();
-        break; // undead
-    case 6:
-        co = Npc::spawn(CT_SKELETON, 0).nr();
-        break; // light&dark
-    case 7:
-        co = Npc::spawn(CT_GOLEM_LAB7, 0).nr();
-        break; // underwater
-    case 8:
-        co = Npc::spawn(CT_GOLEM_LAB8, 0).nr();
-        break; // forest / golem
-    case 9:
-        co = Npc::spawn(CT_LIBRARIAN, 0).nr();
-        break; // riddle
-    case 10:
-        co = Npc::spawn(CT_ICEGARGOYLE, 0).nr();
-        break; // seasons
-    default:
+    if (nr < 1 || nr > (int)ARRAYSIZE(gatekeepers)) {
         cn.log(0, "Sorry, could not determine which enemy to send you.\n");
         chlog(cn.nr(), "Sorry, could not determine which enemy to send you");
         return 0;
     }
-
+    co = Npc::spawn(gatekeepers[nr - 1], 0).nr();
     if (!co) {
         cn.log(0, "Sorry, could not create your enemy.\n");
         chlog(cn.nr(), "Sorry, could not create your enemy");
@@ -178,7 +126,7 @@ void Character::use_labtransfer2(Character co) const
     if (cn.is_companion() && (cc = cn->npc_state.master) == co->npc_state.lab_player) {
         Character(cc).log(0, "Your Companion killed your enemy.\n");
         Character(cc).finish_labyrinth(co->npc_state.lab_number, co->npc_state.lab_exp);
-        cn.transfer_to(512, 512);
+        cn.transfer_to(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y);
         chlog(cc, "Labkeeper room solved by GC");
         return;
     }
@@ -193,6 +141,6 @@ void Character::use_labtransfer2(Character co) const
     if ((cc = cn->player.companion) && (Character(cc).sane() && !Character(cc).is_player()) &&
         Character(cc).is_companion()) // transfer GC as well
     {
-        Character(cc).transfer_to(512, 512);
+        Character(cc).transfer_to(TEMPLE_OF_SKUA.x, TEMPLE_OF_SKUA.y);
     }
 }

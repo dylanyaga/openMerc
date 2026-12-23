@@ -188,12 +188,8 @@ void solved_pentagram(Character cn, int in)
         if (it->driver != IDR_PENTAGRAM) {
             continue;
         }
-        if (it->active == 0) {
-            if (it->light[0] != it->light[1] && it->x > 0) {
-                game().map.add_light(it->x, it->y, it->light[1] - it->light[0]);
-            }
-        }
-        it->duration = it->active = TICKS * (10 + RANDOM(20));
+        it->duration = TICKS * (10 + RANDOM(20));
+        it.switch_to(it->duration);
     }
     game().pentagrams.new_round(globals()->players_online);
 }

@@ -32,7 +32,7 @@ src/game/god/god_creatures.cpp loops 2
 src/game/god/god_creatures.cpp ticks 1
 src/game/god/god_info.cpp static 1
 src/game/god/god_info.cpp loops 3
-src/game/items/item_tick.cpp loops 5
+src/game/items/item_tick.cpp loops 3
 src/game/items/kinds/doors.cpp loops 1
 src/game/items/kinds/floor.cpp static 1
 src/game/items/kinds/floor.cpp loops 3
@@ -51,7 +51,7 @@ src/game/skills/skill_driver.cpp loops 2
 src/game/skills/spells.cpp loops 4
 src/game/world/map.h notify 1
 src/game/world/placement.cpp loops 3
-src/game/world/populate.cpp static 7
+src/game/world/populate.cpp static 1
 src/game/world/populate.cpp flags 1
 src/game/world/populate.cpp loops 5
 src/game/world/populate.cpp ticks 1

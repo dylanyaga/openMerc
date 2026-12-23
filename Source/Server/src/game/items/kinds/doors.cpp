@@ -155,10 +155,7 @@ int LeverKind::use(Character c, Item lever) const
     }
 
     target.use(Character(), false);
-    target->active = target->duration;
-    if (target->light[0] != target->light[1]) {
-        game().map.add_light(target->x, target->y, target->light[1] - target->light[0]);
-    }
+    target.switch_to(target->duration);
 
     return 1;
 }

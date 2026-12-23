@@ -523,11 +523,7 @@ int Character::hurt(Character cn, int dam, int type) const
                   "sometime in the past!\n");
         game().map.area_log(co, Character(), co->x, co->y, 0,
                             "A god reached down and saved %s from the killing blow.\n", co->reference);
-        co.show_effect(FX_GOODMAGIC);
-        co.show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
-        co.transfer_to(co->temple_x, co->temple_y);
-        co.show_effect(FX_GOODMAGIC);
-        co.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
+        co.teleport_to(co->temple_x, co->temple_y);
 
         chlog(co.nr(), "Saved by the Gods (new luck=%d)", co->luck);
         co->player.times_saved++;

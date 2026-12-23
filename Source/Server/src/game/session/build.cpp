@@ -102,15 +102,7 @@ void Builder::drop(int x, int y, int in)
         return;
     }
 
-    if (Item(nr)->active) {
-        if (Item(nr)->light[1]) {
-            game().map.add_light(x, y, Item(nr)->light[1]);
-        }
-    } else {
-        if (Item(nr)->light[0]) {
-            game().map.add_light(x, y, Item(nr)->light[0]);
-        }
-    }
+    Item(nr).shine(1);
 }
 
 void Builder::remove(int x, int y)
@@ -129,15 +121,7 @@ void Builder::remove(int x, int y)
         return;
     }
 
-    if (Item(nr)->active) {
-        if (Item(nr)->light[1]) {
-            game().map.add_light(x, y, -Item(nr)->light[1]);
-        }
-    } else {
-        if (Item(nr)->light[0]) {
-            game().map.add_light(x, y, -Item(nr)->light[0]);
-        }
-    }
+    Item(nr).shine(-1);
 
     Item(nr)->used = 0;
     Tile::at(x, y)->it = 0;

@@ -233,43 +233,11 @@ void Npc::say_text(int n, char *name) const
 // *         Message Handlers            *
 // ***************************************
 
-int is_potion(int in)
+bool Item::is_rare_weapon() const
 {
-    static int potions[] = {101, 102, 127, 131, 135, 148, 224, 273, 274, 449};
-    int tn, n;
+    const ItemTemplate made_from = tmpl();
 
-    tn = Item(in)->temp;
-    for (n = 0; n < (int)ARRAYSIZE(potions); n++) {
-        if (tn == potions[n]) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-int is_scroll(int in)
-{
-    int tn;
-
-    tn = Item(in)->temp;
-    return ((tn >= 699) && (tn <= 716)) || ((tn >= 175) && (tn <= 178)) || ((tn >= 181) && (tn <= 189));
-}
-
-const std::vector<int> &unique_templates(void)
-{
-    static const std::vector<int> unique = {280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 525, 526,
-                                            527, 528, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541,
-                                            542, 543, 544, 545, 546, 547, 548, 549, 550, 551, 552, 553, 554, 555, 556,
-                                            572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586};
-
-    return unique;
-}
-
-int is_unique(int in)
-{
-    const auto &unique = unique_templates();
-
-    return std::find(unique.begin(), unique.end(), (int)Item(in)->temp) != unique.end();
+    return (made_from->flags & IF_UNIQUE) && (made_from->placement & PL_WEAPON);
 }
 
 int Character::count_uniques() const
@@ -277,21 +245,21 @@ int Character::count_uniques() const
     Character cn = *this;
     int n, in, cnt = 0;
 
-    if ((in = cn.hand().item().nr()) && is_unique(in)) {
+    if ((in = cn.hand().item().nr()) && Item(in).is_rare_weapon()) {
         cnt++;
     }
     for (auto [slot, it] : cn.inventory()) {
-        if (is_unique(it.nr())) {
+        if (it.is_rare_weapon()) {
             cnt++;
         }
     }
     for (auto [slot, it] : cn.worn()) {
-        if (is_unique(it.nr())) {
+        if (it.is_rare_weapon()) {
             cnt++;
         }
     }
     for (n = 0; n < MAXDEPOT; n++) {
-        if ((in = cn->depot[n]) && is_unique(in)) {
+        if ((in = cn->depot[n]) && Item(in).is_rare_weapon()) {
             cnt++;
         }
     }

@@ -992,6 +992,11 @@ TEST_CASE("an NPC's death: a killer who senses magic is told of rare weapons, sc
     Listener ear(MAXPLAYER - 1);
 
     ear.attach(p.cn.nr());
+    for (int temp : {280, 281}) {
+        define_rare_weapon(temp);
+    }
+    define_item_template(700, {.name = "scroll", .flags = IF_SCROLL});
+    define_item_template(101, {.name = "potion", .flags = IF_POTION});
     carry(npc, 1, WN_RHAND, 280); /* a unique weapon in the hand */
     Item rare = carry(npc, 0, 0, 281), scroll = carry(npc, 0, 1, 700), potion = carry(npc, 0, 2, 101),
          plain = carry(npc, 0, 3, 5), mundane_scroll = carry(npc, 0, 4, 700);

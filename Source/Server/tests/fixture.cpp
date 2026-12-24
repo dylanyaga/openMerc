@@ -107,6 +107,11 @@ void write_item_template(struct item &t, const ItemSpec &s)
 
 } // namespace
 
+void define_rare_weapon(int temp)
+{
+    define_item_template(temp, {.name = "relic", .flags = IF_UNIQUE, .placement = PL_WEAPON});
+}
+
 void define_char_template(int temp, const CharSpec &spec)
 {
     write_char_template(world.char_templates[temp], spec);

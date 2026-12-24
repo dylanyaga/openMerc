@@ -3,7 +3,7 @@ used                = 1
 name                = "Strength Potion"
 reference           = "strength potion"
 description         = "A potion of Superior Strength."
-flags               = 2166358548
+flags               = 1101677986324
 value               = 2500
 attrib              = [
   [0, 0, 0],

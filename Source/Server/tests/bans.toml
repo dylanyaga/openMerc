@@ -61,7 +61,6 @@ instead = "a member of the object it belongs to"
 "src/app/serve.cpp" = 1
 "src/game/god/god.cpp" = 2
 "src/game/items/kinds/floor.cpp" = 1
-"src/game/npc/driver.cpp" = 1
 
 [[rule]]
 name = "flags"

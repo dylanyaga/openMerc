@@ -74,7 +74,9 @@
     X(EXPIREPROC, 36, "special procedure for expiring")                                                                \
     X(IDENTIFIED, 37, "has been identified")                                                                           \
     X(NOEXPIRE, 38, "does not expire")                                                                                 \
-    X(SOULSTONE, 39, "enhanced by a soulstone")
+    X(SOULSTONE, 39, "enhanced by a soulstone")                                                                        \
+    X(POTION, 40, "is a potion: who senses magic finds it in a corpse")                                                \
+    X(SCROLL, 41, "is a magic scroll: who senses magic finds it in a corpse")
 
 /* the characters' flags */
 #define CHAR_FLAG_LIST(X)                                                                                              \

@@ -15,17 +15,8 @@
 #ifndef OPENMERC_DRIVER_H
 #define OPENMERC_DRIVER_H
 
-#include <vector>
-
 #define ERR_NONE    0
 #define ERR_SUCCESS 1 // operation finished, successfully
 #define ERR_FAILED  2 // failed and will never succedd
-
-/* (from the old funcs.h) */
-int is_potion(int in);
-int is_scroll(int in);
-int is_unique(int in);
-/* the item templates a player should have one of at most */
-const std::vector<int> &unique_templates(void);
 
 #endif

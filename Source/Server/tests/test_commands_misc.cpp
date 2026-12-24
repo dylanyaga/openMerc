@@ -192,11 +192,13 @@ TEST_CASE("#unique: lists the unique items with who carries each")
     BlankWorld w;
     Speaker god({.name = "Zeus", .flags = CF_GOD});
 
-    define_item_template(280, {.name = "Sunblade"});
+    define_item_template(280, {.name = "Sunblade", .flags = IF_UNIQUE, .placement = PL_WEAPON});
+    define_item_template(281, {.name = "Plainblade", .placement = PL_WEAPON});
     Item it = carry_item(god.c, Carried::pack, 0, {.name = "x"});
 
     it->temp = 280;
     CHECK(has(god.say("unique"), "Sunblade                 : Zeus (" + num(god.c) + ")"));
+    CHECK_FALSE(has(god.say("unique"), "Plainblade"));
 }
 
 TEST_CASE("#info: experience is shortened in thousands and millions")

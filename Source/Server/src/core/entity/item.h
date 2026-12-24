@@ -62,6 +62,9 @@ class Item : public Handle<Item, ItemId, struct item> {
     {
         return ItemTemplate((int)rec().temp);
     } /* the template it was made from */
+    /* one of the weapons there is only one of: a player should have no more than one. The template says so (an item that
+       was changed has none any more) */
+    bool is_rare_weapon() const;
 
     /* a new item from template temp (game/characters/creation.cpp); none for an
        unused template, a unique item that exists already or a full item

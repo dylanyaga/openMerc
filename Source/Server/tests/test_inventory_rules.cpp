@@ -2183,7 +2183,8 @@ TEST_CASE("looking at a tombstone: someone who senses magic is told of the rare 
     Item weapon = carry_item(dead, Carried::worn, WN_RHAND, {.name = "relic"});
 
     ear.attach(c.nr());
-    weapon->temp = 280; /* one of the unique weapons */
+    define_rare_weapon(280);
+    weapon->temp = 280;
     stone->temp = IT_TOMBSTONE;
     TombData(stone).set_body((unsigned)dead.nr());
 

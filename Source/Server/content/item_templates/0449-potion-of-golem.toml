@@ -3,7 +3,7 @@ used                = 1
 name                = "Potion of Golem"
 reference           = "Potion of Golem"
 description         = "It's a potion of Golem. Whoever drinks it will turn into a Golem - for a short time."
-flags               = 18874900
+flags               = 1099530502676
 value               = 7000
 attrib              = [
   [0, -5, 0],

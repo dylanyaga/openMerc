@@ -105,6 +105,7 @@ Item carry_item(Character c, Carried where, int slot = 0, const ItemSpec &spec =
 
 /* a template written for the code under test to make by its own number (IT_*, CT_*) */
 void define_item_template(int temp, const ItemSpec &spec);
+void define_rare_weapon(int temp); /* one there is only one of (Item::is_rare_weapon) */
 void define_char_template(int temp, const CharSpec &spec);
 
 /* n ticks of the game (Game::step) */

@@ -1307,6 +1307,10 @@ TEST_CASE("the daily jobs: more than one unique item costs five luck, otherwise 
     int row = 0;
     std::vector<Character> players;
 
+    for (int u = 0; u < 5; u++) {
+        define_rare_weapon(280 + u);
+    }
+
     for (const Row &r : rows) {
         Character c = make_player({.name = "Pl", .x = ARENA_X, .y = ARENA_Y + 2 * row++});
 
@@ -1340,6 +1344,9 @@ TEST_CASE("the daily jobs: a unique item in the hand, in the depot or worn count
     BlankWorld w;
     Character c = make_player({.name = "Holder"});
 
+    for (int temp : {280, 281, 525, 526}) {
+        define_rare_weapon(temp);
+    }
     carry_item(c, Carried::hand)->temp = 280;
     carry_item(c, Carried::worn, WN_HEAD)->temp = 281;
     c->luck = 0;

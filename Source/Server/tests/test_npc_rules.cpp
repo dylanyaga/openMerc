@@ -2937,6 +2937,7 @@ TEST_CASE("seeing someone: the keeper of the swords says what it thinks of the n
         INFO(r.uniques, " unique items");
         m.npc->npc.special_sub = NSS_UNIQUEWARN;
         for (int u = 0; u < r.uniques; u++) {
+            define_rare_weapon(280 + u);
             carry_item(m.pl, Carried::pack, u)->temp = (decltype(Item(1)->temp))(280 + u);
         }
         m.see();
@@ -4915,44 +4916,39 @@ TEST_CASE("NPC texts: a ghost companion speaks them only at its most talkative, 
     CHECK(says(0, 0));
 }
 
-TEST_CASE("which items are potions, scrolls and unique weapons: exactly these templates")
+TEST_CASE("a rare weapon is what a unique template that is held as a weapon makes, until it is changed")
 {
     BlankWorld w;
-    Item it = make_item({.name = "thing", .x = ARENA_X, .y = ARENA_Y});
-    std::set<int> potions, scrolls, uniques, want_scrolls, want_uniques;
-    auto range = [](std::set<int> &s, int from, int to) {
-        for (int n = from; n <= to; n++) {
-            s.insert(n);
-        }
-    };
+    constexpr int THING = 150;
+    Item it = make_item({.name = "thing"});
+    const struct {
+        const char *what;
+        unsigned long long flags;
+        unsigned short placement;
+        bool rare;
+    } rows[] = {{"a unique sword", IF_UNIQUE | IF_WP_SWORD, PL_WEAPON, true},
+                {"a sword", IF_WP_SWORD, PL_WEAPON, false},
+                {"a unique cap", IF_UNIQUE, PL_HEAD, false}};
 
-    for (int temp = 0; temp < MAXTITEM; temp++) {
-        it->temp = (unsigned short)temp;
-        if (is_potion(it.nr())) {
-            potions.insert(temp);
-        }
-        if (is_scroll(it.nr())) {
-            scrolls.insert(temp);
-        }
-        if (is_unique(it.nr())) {
-            uniques.insert(temp);
-        }
+    it->temp = THING;
+    for (const auto &r : rows) {
+        INFO(r.what);
+        define_item_template(THING, {.name = "thing", .flags = r.flags, .placement = r.placement});
+        CHECK(it.is_rare_weapon() == r.rare);
     }
-    range(want_scrolls, 175, 178);
-    range(want_scrolls, 181, 189);
-    range(want_scrolls, 699, 716);
-    range(want_uniques, 280, 292);
-    range(want_uniques, 525, 556);
-    range(want_uniques, 572, 586);
-    CHECK(potions == std::set<int>{101, 102, 127, 131, 135, 148, 224, 273, 274, 449});
-    CHECK(scrolls == want_scrolls);
-    CHECK(uniques == want_uniques);
+    define_item_template(THING, {.name = "thing", .flags = IF_UNIQUE, .placement = PL_WEAPON});
+    CHECK(it.is_rare_weapon());
+    it->temp = 0; /* (a soulstone's work) */
+    CHECK_FALSE(it.is_rare_weapon());
 }
 
 TEST_CASE("unique items: those in the hand, the pack, worn and in every place of the depot are counted")
 {
     BlankWorld w;
     Character pl = make_player({.name = "Pl"});
+    for (int temp = 280; temp < 284; temp++) {
+        define_rare_weapon(temp);
+    }
     auto give = [&](Carried where, int slot, int temp) {
         Item it = carry_item(pl, where, slot);
 

@@ -25,16 +25,18 @@ TEST_CASE("flag names list the set bits, named or not")
 
 TEST_CASE("the flag tables come from Common/flags.h: names, unique bits, a colour for every map flag")
 {
-    uint64_t seen = 0;
+    for (const auto &[table, named] :
+         {std::pair(&item_flag_table(), ITEM_FLAGS_NAMED), std::pair(&char_flag_table(), CHAR_FLAGS_NAMED)}) {
+        uint64_t seen = 0;
 
-    for (const NamedFlag &f : item_flag_table()) {
-        const bool taken = seen >> f.bit & 1;
+        for (const NamedFlag &f : *table) {
+            const bool taken = seen >> f.bit & 1;
 
-        CHECK_FALSE(taken);
-        seen |= 1ull << f.bit;
+            CHECK_FALSE(taken);
+            seen |= 1ull << f.bit;
+        }
+        CHECK(seen == named); /* every flag there is */
     }
-    CHECK(item_flag_table().size() == 40);
-    CHECK(char_flag_table().size() == 46);
     const uint64_t extra = 1ull << 50;
 
     CHECK(unnamed_flags(item_flag_table(), 1ull << 3 | extra) == extra);

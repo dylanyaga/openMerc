@@ -13,6 +13,8 @@
 
 /* What a god, staff member or player is told: #info, #iinfo, #tinfo, #who, #unique, the character looks (GodLook). */
 
+#include <map>
+
 #include "core/server.h"
 #include "core/helper.h"
 #include "game/npc/driver.h"
@@ -182,20 +184,20 @@ void god_tinfo(Character cn, int temp)
 
 void god_unique(Character cn)
 {
-    const auto &unique = unique_templates();
-    std::vector<int> owner(unique.size());
-    size_t n;
+    std::map<int, unsigned int> owners; /* by the item's template */
 
-    for (Item it : Item::all()) {
-        for (n = 0; n < unique.size(); n++) {
-            if (it->temp == unique[n]) {
-                owner[n] = it->carried;
-            }
+    for (int temp = 1; temp < MAXTITEM; temp++) {
+        if ((ItemTemplate(temp)->flags & IF_UNIQUE) && (ItemTemplate(temp)->placement & PL_WEAPON)) {
+            owners[temp] = 0;
         }
     }
-
-    for (n = 0; n < unique.size(); n++) {
-        cn.log(2, "%-25.25s: %.10s (%d)\n", ItemTemplate(unique[n])->name, Character(owner[n])->name, owner[n]);
+    for (Item it : Item::all()) {
+        if (it.is_rare_weapon()) {
+            owners[it->temp] = it->carried;
+        }
+    }
+    for (const auto &[temp, owner] : owners) {
+        cn.log(2, "%-25.25s: %.10s (%d)\n", ItemTemplate(temp)->name, Character((int)owner)->name, (int)owner);
     }
 }
 

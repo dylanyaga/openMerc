@@ -19,7 +19,10 @@
 #include <stdarg.h>
 #include <string.h>
 
+#include <algorithm>
 #include <array>
+#include <utility>
+#include <vector>
 
 #include "core/server.h"
 #include "core/helper.h"
@@ -154,61 +157,30 @@ void Character::notify(int type, int dat1, int dat2, int dat3, int dat4) const
 void Npc::call_for_help() const
 {
     const int type = NT_SHOUT, dat1 = nr(), dat2 = rec().npc.shout_code, dat3 = x(), dat4 = y();
-    int dist;
-    int best[3] = {99, 99, 99};
-    Character bestn[3];
-    unsigned long long prof;
+    const auto hears = [this](Character co) {
+        return !(co == *this) && co->used == USE_ACTIVE && !co.is_body() && !co.is_played() &&
+               co->npc.help_code == rec().npc.shout_code;
+    };
+    const unsigned long long prof = game().profiler.start();
 
-    prof = game().profiler.start();
-    if (rec().npc.shout_code == 3) {
+    if (rec().npc.shout_code == 3) { /* only the three closest */
+        std::vector<std::pair<int, Character>> near;
+
         for (int n = 1; n < MAXCHARS; n++) {
-            Character co(n);
-            if (!(co == *this) && co->used == USE_ACTIVE && !co.has(CF_BODY)) {
-                if (co.is_played()) {
-                    continue;
-                }
-                if (co->npc.help_code != rec().npc.shout_code) {
-                    continue;
-                }
-                dist = abs(x() - co.x()) + abs(y() - co.y());
-                if (dist < best[0]) {
-                    best[2] = best[1];
-                    best[1] = best[0];
-                    bestn[2] = bestn[1];
-                    bestn[1] = bestn[0];
-                    best[0] = dist;
-                    bestn[0] = co;
-                } else if (dist < best[1]) {
-                    best[2] = best[1];
-                    bestn[2] = bestn[1];
-                    best[1] = dist;
-                    bestn[1] = co;
-                } else if (dist < best[2]) {
-                    best[2] = dist;
-                    bestn[2] = co;
-                }
+            const Character co(n);
+            const int dist = abs(x() - co.x()) + abs(y() - co.y());
+
+            if (dist < 99 && hears(co)) {
+                near.emplace_back(dist, co);
             }
         }
-
-        if (bestn[0]) {
-            bestn[0].notify(type, dat1, dat2, dat3, dat4);
-        }
-        if (bestn[1]) {
-            bestn[1].notify(type, dat1, dat2, dat3, dat4);
-        }
-        if (bestn[2]) {
-            bestn[2].notify(type, dat1, dat2, dat3, dat4);
+        std::stable_sort(near.begin(), near.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+        for (size_t n = 0; n < near.size() && n < 3; n++) {
+            near[n].second.notify(type, dat1, dat2, dat3, dat4);
         }
     } else {
         for (int n = 1; n < MAXCHARS; n++) {
-            Character co(n);
-            if (!(co == *this) && co->used == USE_ACTIVE && !co.has(CF_BODY)) {
-                if (co.is_played()) {
-                    continue;
-                }
-                if (co->npc.help_code != rec().npc.shout_code) {
-                    continue;
-                }
+            if (const Character co(n); hears(co)) {
                 co.notify(type, dat1, dat2, dat3, dat4);
             }
         }
@@ -218,33 +190,38 @@ void Npc::call_for_help() const
 
 /* ---- around a place ---- */
 
+/* everybody on the tiles up to `reach` from (xs, ys), row by row: what(character, x, y) */
+template <class What> static void each_near(int xs, int ys, int reach, const What &what)
+{
+    for (int y = max(0, ys - reach); y < min(MAPY, ys + reach + 1); y++) {
+        for (int x = max(0, xs - reach); x < min(MAPX, xs + reach + 1); x++) {
+            if (const Character cc = Tile(XY2M(x, y)).character()) {
+                what(cc, x, y);
+            }
+        }
+    }
+}
+
+/* whether what is said around it goes into its log */
+static bool has_log(Character c)
+{
+    return c->connection || c->temp == CT_LGUARD;
+}
+
 void Map::area_log(Character skip1, Character skip2, int xs, int ys, int font, const char *format, ...) const
 {
-    int x, y, m;
     va_list args;
     char buf[1024];
-    unsigned long long prof;
-
-    prof = game().profiler.start();
+    const unsigned long long prof = game().profiler.start();
 
     va_start(args, format);
     vsnprintf(buf, sizeof(buf), format, args);
     va_end(args);
-
-    for (y = max(0, ys - 12); y < min(MAPY, ys + 13); y++) {
-        m = y * MAPX;
-        for (x = max(0, xs - 12); x < min(MAPX, xs + 13); x++) {
-            Character cc = Tile(x + m).character();
-            if (cc) {
-                if (!(cc == skip1) && !(cc == skip2)) {
-                    if (!cc->connection && cc->temp != CT_LGUARD) {
-                        continue;
-                    }
-                    cc.log_text(font, buf);
-                }
-            }
+    each_near(xs, ys, 12, [&](Character cc, int, int) {
+        if (!(cc == skip1) && !(cc == skip2) && has_log(cc)) {
+            cc.log_text(font, buf);
         }
-    }
+    });
     game().profiler.stop(2, prof);
 }
 
@@ -257,18 +234,11 @@ static bool hard_ignored(Character speaker, Character listener)
 
 void Map::area_emote(Character speaker, int xs, int ys, int font, const char *text) const
 {
-    int x, y, m;
-
-    for (y = max(0, ys - 12); y < min(MAPY, ys + 13); y++) {
-        m = y * MAPX;
-        for (x = max(0, xs - 12); x < min(MAPX, xs + 13); x++) {
-            Character cc = Tile(x + m).character();
-            if (!cc || (!cc->connection && cc->temp != CT_LGUARD) || hard_ignored(speaker, cc)) {
-                continue;
-            }
+    each_near(xs, ys, 12, [&](Character cc, int, int) {
+        if (has_log(cc) && !hard_ignored(speaker, cc)) {
             cc.log_text(font, text);
         }
-    }
+    });
 }
 
 /* CS, 991113: Respect invisibility in 'say'. */
@@ -330,62 +300,30 @@ void Map::area_say(Character speaker, int xs, int ys, const char *msg) const
 
 void Map::area_sound(Character skip1, Character skip2, int xs, int ys, int nr) const
 {
-    int x, y, s, m;
-    int xvol, xpan;
-    unsigned long long prof;
+    const unsigned long long prof = game().profiler.start();
 
-    prof = game().profiler.start();
-    for (y = max(0, ys - 8); y < min(MAPY, ys + 9); y++) {
-        m = y * MAPX;
-        for (x = max(0, xs - 8); x < min(MAPX, xs + 9); x++) {
-            Character cc = Tile(x + m).character();
-            if (cc) {
-                if (!(cc == skip1) && !(cc == skip2)) {
-                    if (!cc->connection) {
-                        continue;
-                    }
-                    s = ys - y + xs - x;
-                    if (s < 0) {
-                        xpan = -500;
-                    } else if (s > 0) {
-                        xpan = 500;
-                    } else {
-                        xpan = 0;
-                    }
-
-                    s = ((ys - y) * (ys - y) + (xs - x) * (xs - x)) * 30;
-
-                    xvol = -150 - s;
-                    if (xvol < -5000) {
-                        xvol = -5000;
-                    }
-                    cc.play_sound(nr, xvol, xpan);
-                }
-            }
+    each_near(xs, ys, 8, [&](Character cc, int x, int y) {
+        if (cc == skip1 || cc == skip2 || !cc->connection) {
+            return;
         }
-    }
+        const int dx = xs - x, dy = ys - y, side = dx + dy; /* on his screen: below 0 to the left */
+        const int volume = max(-5000, -150 - (dx * dx + dy * dy) * 30);
+
+        cc.play_sound(nr, volume, side < 0 ? -500 : side > 0 ? 500 : 0);
+    });
     game().profiler.stop(4, prof);
 }
 
 void Map::area_notify(Character skip1, Character skip2, int xs, int ys, int type, int dat1, int dat2, int dat3,
                       int dat4) const
 {
-    int x, y, m;
-    unsigned long long prof;
+    const unsigned long long prof = game().profiler.start();
 
-    prof = game().profiler.start();
-
-    for (y = max(0, ys - AREASIZE); y < min(MAPY, ys + AREASIZE + 1); y++) {
-        m = y * MAPX;
-        for (x = max(0, xs - AREASIZE); x < min(MAPX, xs + AREASIZE + 1); x++) {
-            Character cc = Tile(x + m).character();
-            if (cc) {
-                if (!(cc == skip1) && !(cc == skip2)) {
-                    cc.notify(type, dat1, dat2, dat3, dat4);
-                }
-            }
+    each_near(xs, ys, AREASIZE, [&](Character cc, int, int) {
+        if (!(cc == skip1) && !(cc == skip2)) {
+            cc.notify(type, dat1, dat2, dat3, dat4);
         }
-    }
+    });
     game().profiler.stop(5, prof);
 }
 

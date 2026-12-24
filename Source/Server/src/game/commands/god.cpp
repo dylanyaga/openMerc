@@ -19,33 +19,8 @@
 #include "core/helper.h"
 #include "game/characters/do.h"
 #include "game/god/god.h"
-#include "game/items/item_data.h"
+#include "game/items/items.h"
 #include "game/skills/skill_driver.h"
-
-namespace {
-
-void do_make_soulstone(Character cn, int cexp)
-{
-    int in, rank;
-
-    in = Item::create(IT_SOULSTONE).nr();
-    if (in) {
-        rank = Ranks::rank_of(cexp);
-
-        format_text(Item(in)->name, "Soulstone");
-        format_text(Item(in)->reference, "soulstone");
-        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, cexp);
-
-        SoulstoneData(Item(in)).set_rank(rank);
-        SoulstoneData(Item(in)).set_exp(cexp);
-        Item(in)->temp = 0;
-        Item(in)->driver = IDR_SOULSTONE;
-
-        cn.take(Item(in));
-    }
-}
-
-} // namespace
 
 static void run_black(Character c, CommandArgs &a)
 {
@@ -404,9 +379,9 @@ const ChatCommand skill_command{
 
 static void run_soulstone(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_make_soulstone(Character(cn), atoi(arg[1]));
+    if (Item stone = make_soulstone(atoi(a.arg[1]))) {
+        c.receive(stone);
+    }
 }
 
 const ChatCommand soulstone_command{

@@ -26,9 +26,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/items/item_data.h"
+#include <algorithm>
 #include <climits>
-#include <iterator>
 #include <string>
+#include <vector>
 #include "core/helper.h"
 
 namespace {
@@ -293,79 +294,122 @@ static void eye_collector_look(Character c, Item it)
     }
 }
 
-#define over_add(a, b) a = (((int)(a) + (int)(b) > 120) ? (120) : ((a) + (b)))
+/* ---- soulstones ---- */
 
-static int soultransform(Character cn, int in, int in2, int temp)
+/* it holds this much experience now, which says its rank */
+static void fill_soulstone(Item stone, unsigned int exp)
 {
-    cn.release(Item(in));
-    cn.release(Item(in2));
+    const int rank = Ranks::rank_of((int)exp);
 
-    Item(in)->used = USE_EMPTY;
-    Item(in2)->used = USE_EMPTY;
+    SoulstoneData(stone).set_rank(rank);
+    SoulstoneData(stone).set_exp(exp);
+    format_text(stone->description, "Level %d soulstone, holding %d exp.", rank, exp);
+}
 
-    Item made = Item::create_or_log(temp, "soultransform");
-    if (made) {
-        cn.receive(made);
+Item make_soulstone(int exp)
+{
+    const Item stone = Item::create_or_log(IT_SOULSTONE, "make_soulstone");
+
+    if (stone) {
+        format_text(stone->name, "Soulstone");
+        format_text(stone->reference, "soulstone");
+        fill_soulstone(stone, (unsigned)exp);
+        stone->temp = 0;
+        stone->driver = IDR_SOULSTONE;
     }
-
-    return made.nr();
+    return stone;
 }
 
-static int soulrepair(Character cn, int in, int in2)
+static void use_up(Character c, Item it)
 {
-    cn.release(Item(in));
-    Item(in)->used = USE_EMPTY;
-
-    Item(in2).rec() = ItemTemplate(Item(in2)->temp).rec();
-    Item(in2)->carried = cn.nr();
-    Item(in2)->flags |= IF_UPDATE;
-    Item(in2)->temp = 0;
-
-    return in2;
+    c.release(it);
+    it->used = USE_EMPTY;
 }
 
-static void souldestroy(Character cn, int in)
+/* stone and thing become something else */
+static void soulstone_change(Character c, Item stone, Item held, const SoulstoneChange &change)
 {
-    cn.release(Item(in));
-    Item(in)->used = USE_EMPTY;
+    use_up(c, stone);
+    use_up(c, held);
+    if (Item made = Item::create_or_log(change.made, "soulstone_change")) {
+        made->hp[IB_WORN] += change.hitpoints;
+        made->mana[IB_WORN] += change.mana;
+        c.receive(made);
+    }
 }
 
-/* the skills a soulstone can raise, in roll order after hp, mana and the five attributes */
-static const int soul_skills[] = {SK_DAGGER,  SK_SWORD, SK_TWOHAND, SK_STEALTH,  SK_MSHIELD, SK_PROTECT,
-                                  SK_ENHANCE, SK_STUN,  SK_CURSE,   SK_BLESS,    SK_RESIST,  SK_BLAST,
-                                  SK_HEAL,    SK_GHOST, SK_IMMUN,   SK_SURROUND, SK_CONCEN,  SK_WARCRY};
+/* the torch is as new, and burns four times as long */
+static void soulstone_torch(Character c, Item stone, Item torch)
+{
+    use_up(c, stone);
+    torch.rec() = ItemTemplate(torch->temp).rec();
+    torch->carried = c.nr();
+    torch->flags |= IF_UPDATE;
+    torch->temp = 0;
+    torch->max_age[1] *= 4;
+}
+
 enum {
     SOUL_HP,
     SOUL_END,
     SOUL_MANA,
-    SOUL_ATTRIB,                          /* five, one per attribute */
-    SOUL_SKILL = SOUL_ATTRIB + MAXATTRIB, /* one per soul_skills[] */
-    SOUL_ARMOR = SOUL_SKILL + (int)std::size(soul_skills),
+    SOUL_ARMOR,
     SOUL_WEAPON,
-    SOUL_MAX
+    SOUL_ATTRIB,                         /* five, one per attribute */
+    SOUL_SKILL = SOUL_ATTRIB + MAXATTRIB /* one per skill */
 };
 
 /* how much of a roll's strength a bonus can take before its requirement passes what
    the stone's user has now (no limit for armor and weapon value: they need nothing) */
-static int soul_room(Character cn, Item it, int ran)
+static int soul_room(Character c, Item it, int bonus)
 {
     int room;
 
-    if (ran == SOUL_HP) {
-        room = (cn->hp[ST_BARE] - it->hp[IB_REQUIRED]) / 25;
-    } else if (ran == SOUL_END) {
-        room = (cn->end[ST_BARE] - it->end[IB_REQUIRED]) / 25;
-    } else if (ran == SOUL_MANA) {
-        room = (cn->mana[ST_BARE] - it->mana[IB_REQUIRED]) / 25;
-    } else if (ran < SOUL_SKILL) {
-        room = (cn->attrib[ran - SOUL_ATTRIB][ST_BARE] - it->attrib[ran - SOUL_ATTRIB][IB_REQUIRED]) / 3;
-    } else if (ran < SOUL_ARMOR) {
-        int sk = soul_skills[ran - SOUL_SKILL];
-        room = (cn->skill[sk][ST_BARE] - it->skill[sk][IB_REQUIRED]) / 5;
-    } else {
+    if (bonus == SOUL_HP) {
+        room = (c->hp[ST_BARE] - it->hp[IB_REQUIRED]) / 25;
+    } else if (bonus == SOUL_END) {
+        room = (c->end[ST_BARE] - it->end[IB_REQUIRED]) / 25;
+    } else if (bonus == SOUL_MANA) {
+        room = (c->mana[ST_BARE] - it->mana[IB_REQUIRED]) / 25;
+    } else if (bonus == SOUL_ARMOR || bonus == SOUL_WEAPON) {
         return INT_MAX;
+    } else if (bonus < SOUL_SKILL) {
+        room = (c->attrib[bonus - SOUL_ATTRIB][ST_BARE] - it->attrib[bonus - SOUL_ATTRIB][IB_REQUIRED]) / 3;
+    } else {
+        room = (c->skill[bonus - SOUL_SKILL][ST_BARE] - it->skill[bonus - SOUL_SKILL][IB_REQUIRED]) / 5;
     }
     return max(room, 0);
+}
+
+/* a bonus of this strength, with the requirement it brings */
+static void add_soul_bonus(Item it, int bonus, int stren)
+{
+    constexpr int most_required = 120;
+
+    if (bonus == SOUL_HP) {
+        it->hp[IB_REQUIRED] += stren * 25;
+        it->hp[IB_WORN] += stren * 5;
+    } else if (bonus == SOUL_END) {
+        it->end[IB_REQUIRED] += stren * 25;
+        it->end[IB_WORN] += stren * 5;
+    } else if (bonus == SOUL_MANA) {
+        it->mana[IB_REQUIRED] += stren * 25;
+        it->mana[IB_WORN] += stren * 5;
+    } else if (bonus == SOUL_ARMOR) {
+        it->armor[0] += stren / 2;
+    } else if (bonus == SOUL_WEAPON) {
+        it->weapon[0] += stren / 2;
+    } else if (bonus < SOUL_SKILL) {
+        auto &attrib = it->attrib[bonus - SOUL_ATTRIB];
+
+        attrib[IB_REQUIRED] = min((int)attrib[IB_REQUIRED] + stren * 3, most_required);
+        attrib[IB_WORN] += stren / 2;
+    } else {
+        auto &skill = it->skill[bonus - SOUL_SKILL];
+
+        skill[IB_REQUIRED] = min((int)skill[IB_REQUIRED] + stren * 5, most_required);
+        skill[IB_WORN] += stren;
+    }
 }
 
 /* A use spends as much of the stone's rank as its user's own rank (at least one, so a
@@ -376,150 +420,77 @@ static int soul_room(Character cn, Item it, int ran)
    goes back for the next roll. The item asks for the rank spent, never more than the
    user's. A stone stronger than its user pays the experience a stone of the rank spent
    holds and keeps the rest. */
-static void soultrans_equipment(Character cn, int in, int in2)
+static void soulstone_equipment(Character c, Item stone, Item held)
 {
-    int stren, spend, ran, n;
-    int pool[SOUL_MAX];
-    int rank = SoulstoneData(Item(in)).rank();
+    std::vector<int> pool = {SOUL_HP, SOUL_END, SOUL_MANA};
 
-    n = 0;
-    pool[n++] = SOUL_HP;
-    pool[n++] = SOUL_END;
-    pool[n++] = SOUL_MANA;
-    for (int m = 0; m < MAXATTRIB; m++) {
-        pool[n++] = SOUL_ATTRIB + m;
+    for (int n = 0; n < MAXATTRIB; n++) {
+        pool.push_back(SOUL_ATTRIB + n);
     }
-    for (int m = 0; m < (int)std::size(soul_skills); m++) {
-        if (cn->skill[soul_skills[m]][ST_BARE]) {
-            pool[n++] = SOUL_SKILL + m;
+    for (int skill : game().tables.soulstone_skills) {
+        if (c->skill[skill][ST_BARE]) {
+            pool.push_back(SOUL_SKILL + skill);
         }
     }
-    if (Item(in2)->flags & IF_WEAPON) {
-        pool[n++] = SOUL_WEAPON;
-    } else {
-        pool[n++] = SOUL_ARMOR;
-    }
+    pool.push_back(held.has(IF_WEAPON) ? SOUL_WEAPON : SOUL_ARMOR);
 
-    int spent = min(rank, max(cn.rank(), 1));
+    const int rank = SoulstoneData(stone).rank();
+    const int spent = min(rank, max(c.rank(), 1));
 
-    for (spend = spent; spend;) {
-        ran = pool[RANDOM(n)];
-        stren = min(RANDOM(spend + 1), soul_room(cn, Item(in2), ran));
+    for (int spend = spent; spend;) {
+        const int bonus = pool[(size_t)RANDOM((int)pool.size())];
+        const int stren = min(RANDOM(spend + 1), soul_room(c, held, bonus));
+
         spend -= stren;
-
-        if (ran == SOUL_HP) {
-            Item(in2)->hp[IB_REQUIRED] += stren * 25;
-            Item(in2)->hp[IB_WORN] += stren * 5;
-        } else if (ran == SOUL_END) {
-            Item(in2)->end[IB_REQUIRED] += stren * 25;
-            Item(in2)->end[IB_WORN] += stren * 5;
-        } else if (ran == SOUL_MANA) {
-            Item(in2)->mana[IB_REQUIRED] += stren * 25;
-            Item(in2)->mana[IB_WORN] += stren * 5;
-        } else if (ran < SOUL_SKILL) {
-            over_add(Item(in2)->attrib[ran - SOUL_ATTRIB][IB_REQUIRED], stren * 3);
-            Item(in2)->attrib[ran - SOUL_ATTRIB][IB_WORN] += stren / 2;
-        } else if (ran < SOUL_ARMOR) {
-            int sk = soul_skills[ran - SOUL_SKILL];
-            over_add(Item(in2)->skill[sk][IB_REQUIRED], stren * 5);
-            Item(in2)->skill[sk][IB_WORN] += stren;
-        } else if (ran == SOUL_ARMOR) {
-            Item(in2)->armor[0] += stren / 2;
-        } else {
-            Item(in2)->weapon[0] += stren / 2;
-        }
+        add_soul_bonus(held, bonus, stren);
     }
 
-    Item(in2)->temp = 0;
-    Item(in2)->flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
-
-    Item(in2)->min_rank = max(min(spent, cn.rank()), (int)Item(in2)->min_rank);
-
-    if (!Item(in2)->max_damage) {
-        Item(in2)->max_damage = 60000;
+    held->temp = 0;
+    held->flags |= IF_UPDATE | IF_IDENTIFIED | IF_NOREPAIR | IF_SOULSTONE;
+    held->min_rank = max(min(spent, c.rank()), (int)held->min_rank);
+    if (!held->max_damage) {
+        held->max_damage = 60000;
     }
-
-    format_text(Item(in2)->description, "A %s enhanced by a rank %d soulstone.", Item(in2)->name, spent);
+    format_text(held->description, "A %s enhanced by a rank %d soulstone.", held->name, spent);
 
     /* a stronger stone than its user pays what a stone of the rank spent holds and
        keeps the rest; it loses a rank only when its experience falls below one */
-    unsigned int exp = SoulstoneData(Item(in)).exp(), cost = Ranks::start[spent - 1];
+    const unsigned int exp = SoulstoneData(stone).exp(), cost = Ranks::start[spent - 1];
+
     if (spent < rank && exp > cost && Ranks::rank_of(exp - cost) > 0) {
-        rank = Ranks::rank_of(exp - cost);
-        SoulstoneData(Item(in)).set_rank(rank);
-        SoulstoneData(Item(in)).set_exp(exp - cost);
-        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, SoulstoneData(Item(in)).exp());
-        Item(in)->flags |= IF_UPDATE;
-        cn.log(1, "The soulstone enhanced the %s and still holds power.\n", Item(in2)->name);
+        fill_soulstone(stone, exp - cost);
+        stone->flags |= IF_UPDATE;
+        c.log(1, "The soulstone enhanced the %s and still holds power.\n", held->name);
     } else {
-        souldestroy(cn, in);
+        use_up(c, stone);
     }
 }
 
-static int soulstone_craft(Character c, Item it, Item held)
+static int soulstone_craft(Character c, Item stone, Item held)
 {
-    int cn = c.nr();
-    int in = it.nr();
-    int in2 = held.nr();
-    int rank;
-
     /* the names, for the log line after it worked: either item may be gone by then */
-    std::string held_name = Item(in2)->name, stone_name = Item(in)->name;
+    const std::string held_name = held->name, stone_name = stone->name;
+    const auto &changes = game().tables.soulstone_changes;
+    const auto change = std::find_if(changes.begin(), changes.end(),
+                                     [held](const SoulstoneChange &row) { return row.held == held->temp; });
 
-    if (Item(in2)->driver == IDR_SOULSTONE) {
-        SoulstoneData(Item(in)).set_exp(SoulstoneData(Item(in)).exp() + (RANDOM(SoulstoneData(Item(in2)).exp() + 1)));
-        rank = Ranks::rank_of(SoulstoneData(Item(in)).exp());
-        SoulstoneData(Item(in)).set_rank(rank);
-        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, SoulstoneData(Item(in)).exp());
-
-        if (rank > 20) {
-            Character(cn).log(1, "That's as high as they go.\n");
+    if (held->driver == IDR_SOULSTONE) {
+        fill_soulstone(stone, SoulstoneData(stone).exp() + RANDOM(SoulstoneData(held).exp() + 1));
+        if (SoulstoneData(stone).rank() > 20) {
+            c.log(1, "That's as high as they go.\n");
         }
-
-        souldestroy(Character(cn), in2);
-
-        chlog(cn, "Added %s to %s", held_name.c_str(), stone_name.c_str());
-        return 1;
+        use_up(c, held);
+    } else if (change != changes.end()) {
+        soulstone_change(c, stone, held, *change);
+    } else if (held->temp == IT_TORCH) {
+        soulstone_torch(c, stone, held);
+    } else if (game().recipes.soulstone_equipment.count(held->temp)) { /* content: game/world/recipes.h */
+        soulstone_equipment(c, stone, held);
+    } else {
+        c.log(1, "Nothing happened.\n");
+        return 0;
     }
-
-    switch (Item(in2)->temp) {
-    case IT_REDFLOWER:
-        in = soultransform(Character(cn), in, in2, IT_HEALPOTION);
-        if (in) {
-            Item(in)->hp[IB_WORN] += 10;
-        }
-        break; // red flower
-    case IT_PURPLEFLOWER:
-        in = soultransform(Character(cn), in, in2, IT_MANAPOTION);
-        if (in) {
-            Item(in)->mana[IB_WORN] += 10;
-        }
-        break; // purple flower
-    case IT_TORCH:
-        in = soulrepair(Character(cn), in, in2);
-        Item(in)->max_age[1] *= 4;
-        break; // torch
-    case IT_FLASK:
-        in = soultransform(Character(cn), in, in2, IT_MANAPOTION);
-        break; // flask
-
-    case IT_HEALPOTION:
-        soultransform(Character(cn), in, in2, IT_GREATERHEAL);
-        break; // healing potion
-    case IT_MANAPOTION:
-        soultransform(Character(cn), in, in2, IT_GREATERMANA);
-        break; // mana potion
-
-    default: /* the equipment it can enhance is content (game/world/recipes.h) */
-        if (!game().recipes.soulstone_equipment.count(Item(in2)->temp)) {
-            Character(cn).log(1, "Nothing happened.\n");
-            return 0;
-        }
-        soultrans_equipment(Character(cn), in, in2);
-        break;
-    }
-
-    chlog(cn, "Added %s to %s", held_name.c_str(), stone_name.c_str());
+    chlog(c.nr(), "Added %s to %s", held_name.c_str(), stone_name.c_str());
     return 1;
 }
 

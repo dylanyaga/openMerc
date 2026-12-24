@@ -30,6 +30,10 @@ void pentagram(int in);
    (item_create.cpp; treasure chests) */
 int create_special_item(int temp);
 
+/* a new soulstone that holds so much experience, in nobody's hands yet; none when there is no room for an item
+   (crafting.cpp) */
+Item make_soulstone(int exp);
+
 /* (from the old funcs.h) */
 int sub_door_driver(Item door);
 /* one of the character templates a spawner was given in its choice slots, or 0: it keeps the built-in ones */

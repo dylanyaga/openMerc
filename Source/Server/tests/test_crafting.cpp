@@ -60,6 +60,7 @@ struct Crafting {
         world.item_templates[IT_BRONZE_SWORD].weapon[0] = 10;
         world.item_templates[IT_BRONZE_ARMOR].armor[0] = 10;
         game().recipes.soulstone_equipment = {IT_BRONZE_SWORD, IT_BRONZE_ARMOR};
+        game().tables.soulstone_skills = {SK_SWORD, SK_STEALTH, SK_BLESS, SK_CONCEN};
         srandom(11);
     }
     /* an item of template temp in his hand or a slot of his backpack */
@@ -104,7 +105,7 @@ struct Crafting {
 
 } // namespace
 
-TEST_CASE("crafting: a soulstone only adds requirements its user meets now")
+TEST_CASE("crafting: a soulstone raises only what the table lists, with requirements its user meets now")
 {
     Crafting k;
     struct character &c = k.c.rec();
@@ -135,6 +136,8 @@ TEST_CASE("crafting: a soulstone only adds requirements its user meets now")
                 CHECK(after.skill[n][IB_REQUIRED] <= std::max<int>(c.skill[n][ST_BARE], before.skill[n][IB_REQUIRED]));
             }
         }
+        /* a skill he knows, but none a soulstone raises */
+        CHECK(int(after.skill[SK_DAGGER][IB_WORN]) == int(before.skill[SK_DAGGER][IB_WORN]));
         for (int n = 0; n < MAXATTRIB; n++) {
             CHECK(after.attrib[n][IB_REQUIRED] <= std::max<int>(c.attrib[n][ST_BARE], before.attrib[n][IB_REQUIRED]));
         }

@@ -34,6 +34,8 @@ GameTables some_tables()
     t.weapons = {{SK_SWORD, 12, 13, 14, 36}};
     t.rare_weapons = {{36, {41, 42, 43, 44}}};
     t.labyrinth = {{50, 60, 7}, {70, 80, 0}};
+    t.soulstone_changes = {{50, 51, 10, 20}};
+    t.soulstone_skills = {SK_SWORD, SK_BLESS};
     return t;
 }
 
@@ -92,7 +94,9 @@ TEST_CASE("game tables: a file with a mistake is refused, and the reason names t
             {"treasures", "treasures = [[5, [20], [21]], [5, [20], [21]]]", "treasures, row 2: the rows go from much"},
             {"treasures", "crystal_finds = [[0, 0, [20]]]", "crystal_finds, row 1: once in: a number from 1"},
             {"gear", "armor = [[40, 30, 31, 32, 33, 34]]", "armor, row 1: expected [agility and strength"},
-            {"gear", "weapons = [[\"Nonsense\", 1, 1, 1, 36]]", "weapons, row 1: the first is a skill's name"},
+            {"gear", "weapons = [[\"Nonsense\", 1, 1, 1, 36]]", "weapons, row 1: expected a skill's name"},
+            {"soulstone", "skills = [\"Sword\", 3]", "skills: expected a skill's name"},
+            {"soulstone", "changes = [[50, 100, 0, 0]]", "changes, row 1: there is no item template 100"},
             {"rare-weapons", "rare_weapons = [[36, 41, 42, 43]]", "rare_weapons, row 1: expected [plain weapon"},
             {"labyrinth", "parts = [[50, 60, 10]]", "parts, row 1: there is no character template 10"},
             {"labyrinth", "parts = [[0, 60, 7]]", "parts, row 1: x: a number from 1"},

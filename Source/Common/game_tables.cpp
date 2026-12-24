@@ -42,6 +42,13 @@ std::string number_list(const std::vector<int> &list)
     return "[" + number_list(list.data(), list.data() + list.size()) + "]";
 }
 
+std::string skill_name(int skill)
+{
+    const std::string name = skill_table[skill].name;
+
+    return toml_quote((const unsigned char *)name.data(), name.size());
+}
+
 /* the names behind a row: each once, in the order they come */
 std::string names_of(const std::vector<int> &numbers, const std::function<std::string(int)> &name)
 {
@@ -107,6 +114,16 @@ struct Reader {
         return number(v, 0, MAXTCHARS - 1, "a character", out) &&
                (!out || !names.npc || names.npc(out) || wrong("there is no character template " + std::to_string(out)));
     }
+    bool skill(const TomlValue &v, int &out)
+    {
+        for (int n = 0; n < MAXSKILL; n++) {
+            if (v.type == Type::string && v.string == skill_table[n].name && !v.string.empty()) {
+                out = n;
+                return true;
+            }
+        }
+        return wrong("expected a skill's name");
+    }
     bool items(const TomlValue &v, std::vector<int> &out)
     {
         if (v.type != Type::array || v.array.empty()) {
@@ -162,15 +179,9 @@ struct Reader {
         if (!columns(r, 5, "skill, how much of it, agility, strength, weapon")) {
             return false;
         }
-        t.skill = -1;
-        for (int n = 0; n < MAXSKILL; n++) {
-            if (r[0].type == Type::string && r[0].string == skill_table[n].name && !r[0].string.empty()) {
-                t.skill = n;
-            }
-        }
-        return (t.skill >= 0 || wrong("the first is a skill's name")) &&
-               number(r[1], 0, 255, "the skill", t.least_skill) && number(r[2], 0, 255, "agility", t.agility) &&
-               number(r[3], 0, 255, "strength", t.strength) && item(r[4], t.weapon);
+        return skill(r[0], t.skill) && number(r[1], 0, 255, "the skill", t.least_skill) &&
+               number(r[2], 0, 255, "agility", t.agility) && number(r[3], 0, 255, "strength", t.strength) &&
+               item(r[4], t.weapon);
     }
     bool read(const Row &r, RareWeapon &w)
     {
@@ -189,6 +200,26 @@ struct Reader {
     {
         return columns(r, 3, "x, y, who guards the way out") && number(r[0], 1, MAPX - 2, "x", p.x) &&
                number(r[1], 1, MAPY - 2, "y", p.y) && npc(r[2], p.keeper);
+    }
+    bool read(const Row &r, SoulstoneChange &c)
+    {
+        return columns(r, 4, "item, what it becomes, more hitpoints, more mana") && item(r[0], c.held) &&
+               item(r[1], c.made) && number(r[2], 0, 1000, "hitpoints", c.hitpoints) &&
+               number(r[3], 0, 1000, "mana", c.mana);
+    }
+    bool skills(const TomlValue &v, std::vector<int> &out)
+    {
+        out.clear();
+        if (v.type != Type::array) {
+            return wrong("skills: expected a list of names");
+        }
+        for (const TomlValue &e : v.array) {
+            out.emplace_back();
+            if (!skill(e, out.back())) {
+                return wrong("skills: " + why);
+            }
+        }
+        return true;
     }
 
     template <class T> bool list(const char *key, const TomlValue &v, std::vector<T> &out)
@@ -264,11 +295,9 @@ std::string gear_toml(const GameTables &t, const TableNames &names)
                          names_of({r.piece[0]}, names.item_name)});
     }
     for (const WeaponTier &r : t.weapons) {
-        const std::string skill = skill_table[r.skill].name;
-
-        weapons.push_back({toml_quote((const unsigned char *)skill.data(), skill.size()) + ", " +
-                                   std::to_string(r.least_skill) + ", " + std::to_string(r.agility) + ", " +
-                                   std::to_string(r.strength) + ", " + std::to_string(r.weapon),
+        weapons.push_back({skill_name(r.skill) + ", " + std::to_string(r.least_skill) + ", " +
+                                   std::to_string(r.agility) + ", " + std::to_string(r.strength) + ", " +
+                                   std::to_string(r.weapon),
                            names_of({r.weapon}, names.item_name)});
     }
     return rows("what a crystal's creature wears: the first row whose number its agility and its strength both reach;\n"
@@ -304,6 +333,26 @@ std::string labyrinth_toml(const GameTables &t, const TableNames &names)
                 "parts", lines);
 }
 
+std::string soulstone_toml(const GameTables &t, const TableNames &names)
+{
+    std::vector<Line> lines;
+    std::string skills;
+
+    for (const SoulstoneChange &r : t.soulstone_changes) {
+        lines.push_back({std::to_string(r.held) + ", " + std::to_string(r.made) + ", " + std::to_string(r.hitpoints) +
+                                 ", " + std::to_string(r.mana),
+                         names_of({r.held, r.made}, names.item_name)});
+    }
+    for (int skill : t.soulstone_skills) {
+        skills += (skills.empty() ? "" : ", ") + skill_name(skill);
+    }
+    return rows("what a soulstone makes of a thing, using both up: the thing, what it becomes, and how many hitpoints "
+                "and\n"
+                "# how much mana that gives more than usual",
+                "changes", lines) +
+           "# the skills it can raise in a weapon or armour, each as likely\nskills = [" + skills + "]\n";
+}
+
 } // namespace
 
 std::map<std::string, std::string> table_files(const GameTables &t, const TableNames &names)
@@ -311,7 +360,8 @@ std::map<std::string, std::string> table_files(const GameTables &t, const TableN
     return {{"treasures", treasures_toml(t, names)},
             {"gear", gear_toml(t, names)},
             {"rare-weapons", rare_weapons_toml(t, names)},
-            {"labyrinth", labyrinth_toml(t, names)}};
+            {"labyrinth", labyrinth_toml(t, names)},
+            {"soulstone", soulstone_toml(t, names)}};
 }
 
 bool read_table_file(const std::string &name, const TomlTable &t, const TableNames &names, GameTables &out,
@@ -335,6 +385,10 @@ bool read_table_file(const std::string &name, const TomlTable &t, const TableNam
             ok = r.list("rare_weapons", v, out.rare_weapons);
         } else if (name == "labyrinth" && key == "parts") {
             ok = r.list("parts", v, out.labyrinth);
+        } else if (name == "soulstone" && key == "changes") {
+            ok = r.list("changes", v, out.soulstone_changes);
+        } else if (name == "soulstone" && key == "skills") {
+            ok = r.skills(v, out.soulstone_skills);
         } else {
             ok = r.wrong("not a table this file has: " + key);
         }
@@ -343,8 +397,8 @@ bool read_table_file(const std::string &name, const TomlTable &t, const TableNam
             return false;
         }
     }
-    if (name != "treasures" && name != "gear" && name != "rare-weapons" && name != "labyrinth") {
-        err = "not a file of tables: treasures, gear, rare-weapons, labyrinth";
+    if (name != "treasures" && name != "gear" && name != "rare-weapons" && name != "labyrinth" && name != "soulstone") {
+        err = "not a file of tables: treasures, gear, rare-weapons, labyrinth, soulstone";
         return false;
     }
     return true;

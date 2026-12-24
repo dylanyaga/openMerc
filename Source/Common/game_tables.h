@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Small tables of the game that are content (content/tables/): what creatures and stone piles may hold, what a crystal's
-   creatures wear, the rare weapons and the parts of the Labyrinth. Their files are read and written here, for the server
+   creatures wear, the rare weapons, the parts of the Labyrinth and what a soulstone does. Their files are read and written here, for the server
    and whoever edits them. */
 #pragma once
 
@@ -78,6 +78,14 @@ struct LabyrinthPart {
     bool operator==(const LabyrinthPart &) const = default;
 };
 
+/* what a soulstone makes of another thing: both are used up; what it makes gives this much more */
+struct SoulstoneChange {
+    int held = 0, made = 0;
+    int hitpoints = 0, mana = 0;
+
+    bool operator==(const SoulstoneChange &) const = default;
+};
+
 struct GameTables {
     std::vector<Treasure> treasures;           /* the best first: the first row that fits counts */
     std::vector<std::vector<int>> stone_piles; /* what a stone pile of each level hides */
@@ -86,6 +94,8 @@ struct GameTables {
     std::vector<WeaponTier> weapons;
     std::vector<RareWeapon> rare_weapons;
     std::vector<LabyrinthPart> labyrinth;
+    std::vector<SoulstoneChange> soulstone_changes;
+    std::vector<int> soulstone_skills; /* SK_*: what its power in a weapon or armour can raise, each as likely */
 
     bool operator==(const GameTables &) const = default;
 };

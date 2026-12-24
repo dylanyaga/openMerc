@@ -1,0 +1,11 @@
+# what a soulstone makes of a thing, using both up: the thing, what it becomes, and how many hitpoints and
+# how much mana that gives more than usual
+changes = [
+  [18, 101, 10, 0], # Red Flower (18), Healing Potion
+  [46, 102, 0, 10], # Purple Flower (46), Mana Potion
+  [100, 102, 0, 0], # Flask, Mana Potion
+  [101, 127, 0, 0], # Healing Potion, Greater Healing Potion (127)
+  [102, 131, 0, 0], # Mana Potion, Greater Mana Potion (131)
+]
+# the skills it can raise in a weapon or armour, each as likely
+skills = ["Dagger", "Sword", "Two-Handed", "Stealth", "Magic Shield", "Protection", "Enhance Weapon", "Stun", "Curse", "Bless", "Resistance", "Blast", "Heal", "Ghost Companion", "Immunity", "Surround Hit", "Concentrate", "Warcry"]

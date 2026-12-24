@@ -313,18 +313,21 @@ struct Stone : Crafter {
         define_item_template(IT_HEALPOTION, {.name = "Healing"});
         define_item_template(IT_MANAPOTION, {.name = "Mana"});
         define_item_template(IT_GREATERHEAL, {.name = "Greater Healing"});
-        define_item_template(IT_GREATERMANA, {.name = "Greater Mana"});
         define_item_template(IT_TORCH, {.name = "Torch"});
         world.item_templates[IT_HEALPOTION].hp[IB_WORN] = 25;
         world.item_templates[IT_MANAPOTION].mana[IB_WORN] = 25;
         world.item_templates[IT_TORCH].max_age[1] = 1000;
+        game().tables.soulstone_changes = {{IT_REDFLOWER, IT_HEALPOTION, 10, 0},
+                                           {IT_PURPLEFLOWER, IT_MANAPOTION, 0, 10},
+                                           {IT_FLASK, IT_MANAPOTION, 0, 0},
+                                           {IT_HEALPOTION, IT_GREATERHEAL, 0, 0}};
         holds(held_temp, held_driver);
     }
 };
 
 } // namespace
 
-TEST_CASE("a soulstone: flowers and flasks become potions, potions greater ones; stone and thing are used up")
+TEST_CASE("a soulstone: a thing becomes what the table says, with the strength it adds; stone and thing are used up")
 {
     const struct {
         const char *name;
@@ -332,8 +335,7 @@ TEST_CASE("a soulstone: flowers and flasks become potions, potions greater ones;
     } rows[] = {{"a red flower", IT_REDFLOWER, IT_HEALPOTION, 35, 0},
                 {"a purple flower", IT_PURPLEFLOWER, IT_MANAPOTION, 0, 35},
                 {"a flask", IT_FLASK, IT_MANAPOTION, 0, 25},
-                {"a healing potion", IT_HEALPOTION, IT_GREATERHEAL, 0, 0},
-                {"a mana potion", IT_MANAPOTION, IT_GREATERMANA, 0, 0}};
+                {"a healing potion", IT_HEALPOTION, IT_GREATERHEAL, 0, 0}};
 
     for (const auto &r : rows) {
         INFO("row: ", r.name);

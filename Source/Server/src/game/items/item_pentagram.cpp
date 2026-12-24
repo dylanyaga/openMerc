@@ -27,14 +27,12 @@
 
 static void boost_char(Character cn, int divi)
 {
-    int n, in, rank, exp;
-
-    for (n = 0; n < MAXATTRIB; n++) {
+    for (int n = 0; n < MAXATTRIB; n++) {
         if (cn->attrib[n][ST_BARE] > divi) {
             cn->attrib[n][ST_BARE] += RANDOM(cn->attrib[n][ST_BARE] / divi);
         }
     }
-    for (n = 0; n < MAXSKILL; n++) {
+    for (int n = 0; n < MAXSKILL; n++) {
         if (cn->skill[n][ST_BARE] > divi) {
             cn->skill[n][ST_BARE] += RANDOM(cn->skill[n][ST_BARE] / divi);
         }
@@ -43,21 +41,10 @@ static void boost_char(Character cn, int divi)
     format_text(cn->name, "Strong %s", std::string(cn->name).c_str());
     copy_text(cn->reference, cn->name);
 
-    in = Item::create(IT_SOULSTONE).nr();
-    if (in) {
-        exp = cn->points_tot / 10 + RANDOM(cn->points_tot / 20 + 1);
-        rank = Ranks::rank_of(exp);
-
-        format_text(Item(in)->name, "Soulstone");
-        format_text(Item(in)->reference, "soulstone");
-        format_text(Item(in)->description, "Level %d soulstone, holding %d exp.", rank, exp);
-
-        SoulstoneData(Item(in)).set_rank(rank);
-        SoulstoneData(Item(in)).set_exp(exp);
-        Item(in)->temp = 0;
-        Item(in)->driver = IDR_SOULSTONE;
-
-        cn.take(Item(in));
+    if (Item stone = make_soulstone(cn->points_tot / 10 + RANDOM(cn->points_tot / 20 + 1))) {
+        if (!cn.take(stone)) {
+            stone->used = USE_EMPTY;
+        }
     }
 }
 

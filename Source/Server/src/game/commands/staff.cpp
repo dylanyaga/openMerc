@@ -46,6 +46,10 @@ static void run_announce(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
+    if (!args[0]) {
+        c.log(0, "Announce. Yes. An announcement it will be. But what do you want to tell all players?\n");
+        return;
+    }
     game().announcer.announce(Character(cn), Character(cn), "%s\n", args[0]);
 }
 
@@ -63,6 +67,10 @@ static void run_caution(Character c, CommandArgs &a)
 {
     int cn = c.nr();
     auto &args = a.args;
+    if (!args[0]) {
+        c.log(0, "Caution. Yes. A warning it will be. But what do you want to warn all players of?\n");
+        return;
+    }
     game().announcer.caution(Character(cn), Character(cn), "%s\n", args[0]);
 }
 

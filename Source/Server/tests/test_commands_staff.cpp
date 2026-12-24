@@ -69,6 +69,18 @@ TEST_CASE("#announce and #caution: every player reads it, in green or in red, wi
     CHECK(line(imp) == "0[Sam] Careful\n");
 }
 
+TEST_CASE("#announce and #caution without a text: the speaker is asked for one and nobody else hears anything")
+{
+    BlankWorld w;
+    Speaker st({.name = "Sam", .flags = CF_STAFF});
+    Speaker p({.name = "Pat", .x = ARENA_X + 3}, MAXPLAYER - 2);
+
+    all_told(p.ear); /* what the arrivals said */
+    CHECK(has(st.say("announce"), "what do you want to tell all players?"));
+    CHECK(has(st.say("caution"), "what do you want to warn all players of?"));
+    CHECK(all_told(p.ear).empty());
+}
+
 TEST_CASE("#announce: an invisible staff member's text reaches only those who see as far, and with the name for equals")
 {
     BlankWorld w;

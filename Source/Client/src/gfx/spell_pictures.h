@@ -54,16 +54,19 @@ class SpellPictures {
     void arrive(void);
     void pulse(void);
     void burst(void);
-    void tendrils(void);
-    void wisps_in(void);
+    void runes_down(void);
+    void runes_up(void);
     void transfer(void);
-    void wisps_away(void);
+    void motes_away(void);
     void sound_rings(bool closing);
 
     /* a straight stick of light, wd wide; the same with an alpha of 0..1; a bright line in a faint wide one */
     void stick(float xa, float ya, float xb, float yb, float wd, color_t colour, int alpha);
     void bar(float xa, float ya, float xb, float yb, float wd, color_t colour, float alpha);
     void line(float xa, float ya, float xb, float yb, float alpha);
+    void rune(int which, float x, float y, color_t colour, int alpha);
+    void pixels(float x, float y, int w, int h, color_t colour, float alpha);
+    void mote(float x, float y, float from_x, float from_y, int size, float alpha);
     /* a soft round light */
     void blob(float x, float y, float w, float h, color_t colour, float alpha);
     void ring(float x, float y, float rx, float ry, float alpha);

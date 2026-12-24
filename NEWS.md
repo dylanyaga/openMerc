@@ -1,6 +1,9 @@
 # openMerc Update News
 
 ## 2026.12.24
+* Curse and Ghost Companion have a new look: the runes of the circle fall into who is cursed, or rise into the new
+  ghost, which gets a glowing edge while it comes. A ghost's transfer and its leaving are specks of light. The swirls
+  are gone.
 * A quest you can take always shows its "!", however far you are above its rank. The "!" and "?" are larger and
   have a dark edge, so you can see them against any background.
 * Mirrors hang on the wall, no longer in front of it on the floor.

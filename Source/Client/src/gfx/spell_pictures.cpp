@@ -108,6 +108,8 @@ static constexpr SpellPictures::Colours colours[] = {
 };
 static_assert(sizeof colours / sizeof colours[0] == SPELL_VISUAL_SKUA_SUMMON + 1);
 
+static constexpr color_t WISPS = 0x90E8D8; /* the glow of those without a circle */
+
 /* what falls on somebody: the harmful ones */
 static bool falls(int kind)
 {
@@ -116,11 +118,12 @@ static bool falls(int kind)
            kind == SPELL_VISUAL_PURPLE || kind == SPELL_VISUAL_SKUA;
 }
 
-/* the lasting protections: a glowing edge round who gets one */
+/* the lasting protections, and a ghost that comes: a glowing edge round them */
 static bool has_outline(int kind)
 {
     return kind == SPELL_VISUAL_PROTECT || kind == SPELL_VISUAL_ENHANCE || kind == SPELL_VISUAL_MSHIELD ||
-           kind == SPELL_VISUAL_GUARDIAN || kind == SPELL_VISUAL_LIGHT || kind == SPELL_VISUAL_BLESS;
+           kind == SPELL_VISUAL_GUARDIAN || kind == SPELL_VISUAL_LIGHT || kind == SPELL_VISUAL_BLESS ||
+           kind == SPELL_VISUAL_GHOST || kind == SPELL_VISUAL_SKUA_SUMMON;
 }
 
 /* ---- the brushes ---- */
@@ -173,6 +176,41 @@ void SpellPictures::ring(float x, float y, float rx, float ry, float alpha)
     }
 }
 
+/* the runes, 3 x 4 pixels each (a row per three bits, the top row first) */
+static constexpr unsigned short runes[] = {05272, 02722, 05255, 07427, 02757, 06426, 07252, 04654};
+
+void SpellPictures::rune(int which, float x, float y, color_t colour, int alpha)
+{
+    for (int row = 0; row < 4; row++) {
+        for (int column = 0; column < 3; column++) {
+            if (runes[which & 7] & (1u << ((3 - row) * 3 + (2 - column)))) {
+                q_.quad(PLAIN_COLOUR, x + (float)column, y + (float)row, 1, 1, 0, 0, 1, 1, colour, alpha);
+            }
+        }
+    }
+}
+
+/* a few whole pixels of one colour */
+void SpellPictures::pixels(float x, float y, int w, int h, color_t colour, float alpha)
+{
+    if (alpha > 0.0f && w > 0 && h > 0) {
+        q_.quad(PLAIN_COLOUR, floorf(x), floorf(y), (float)w, (float)h, 0, 0, 1, 1, colour,
+                (int)(std::min(alpha, 1.0f) * 255.0f));
+    }
+}
+
+/* a mote of a ghost: a bright square with a dark edge below it, and what it leaves on its way (from: where it was) */
+void SpellPictures::mote(float x, float y, float from_x, float from_y, int size, float alpha)
+{
+    for (int k = 3; k >= 1; k--) {
+        const float back = (float)k / 3.0f;
+
+        pixels(x + (from_x - x) * back, y + (from_y - y) * back, 1, 1, glow, alpha * (0.75f - 0.2f * (float)k));
+    }
+    pixels(x, y + 1.0f, size, size, 0x286058, alpha * 0.6f);
+    pixels(x, y, size, size, head, alpha);
+}
+
 /* ---- what all have ---- */
 
 /* two rings with runes between them and a pentagram inside, lying flat (an ellipse twice as wide as tall) and slowly
@@ -210,20 +248,13 @@ void SpellPictures::circle(float cy, float alpha, const Colours &c)
                   cy + ry * inner * sinf(q), wd, col, al);
         }
     }
-    /* eight runes, 3 x 4 pixels each (a row per three bits, the top row first), going round with the star */
-    static constexpr unsigned short runes[] = {05272, 02722, 05255, 07427, 02757, 06426, 07252, 04654};
+    /* its eight runes, going round with the star */
     const int count = (int)(sizeof runes / sizeof runes[0]);
     for (int i = 0; i < count; i++) {
         const float p = angle + TAU * (float)i / (float)count;
         const float r = (1.0f + inner) / 2;
         const float x = floorf(cx + rx * r * cosf(p)) - 1.0f, y = floorf(cy + ry * r * sinf(p)) - 2.0f;
-        for (int row = 0; row < 4; row++) {
-            for (int column = 0; column < 3; column++) {
-                if (runes[i] & (1u << ((3 - row) * 3 + (2 - column)))) {
-                    q_.quad(PLAIN_COLOUR, x + (float)column, y + (float)row, 1, 1, 0, 0, 1, 1, core, a);
-                }
-            }
-        }
+        rune(i, x, y, core, a);
     }
 }
 
@@ -338,8 +369,8 @@ void SpellPictures::draw_parts(int kind, int age16, bool front, Foot foot, const
     chest = top + 32.0f;
     front_ = front;
 
-    if (kind == SPELL_VISUAL_TRANSFER || kind == SPELL_VISUAL_GHOST_LEAVE) { /* no circle and no sparks, only wisps */
-        glow = 0x90E8D8;
+    if (kind == SPELL_VISUAL_TRANSFER || kind == SPELL_VISUAL_GHOST_LEAVE) { /* no circle and no sparks, only motes */
+        glow = WISPS;
         head = 0xF4FFFC;
         if (kind == SPELL_VISUAL_TRANSFER && !front) {
             outline(body, foot, shown(0.7f, 1.1f, 1.5f, 2.0f, t), head, glow);
@@ -398,17 +429,17 @@ void SpellPictures::own_part(int kind)
         burst();
         break;
     case SPELL_VISUAL_CURSE:
-        tendrils();
+        runes_down();
         break;
     case SPELL_VISUAL_GHOST:
     case SPELL_VISUAL_SKUA_SUMMON:
-        wisps_in();
+        runes_up();
         break;
     case SPELL_VISUAL_TRANSFER:
         transfer();
         break;
     case SPELL_VISUAL_GHOST_LEAVE:
-        wisps_away();
+        motes_away();
         break;
     case SPELL_VISUAL_WARCRY:
     case SPELL_VISUAL_WARCRY_HIT:
@@ -596,63 +627,47 @@ void SpellPictures::burst(void)
     }
 }
 
-/* Curse: dark tendrils climb from the floor and coil round the legs */
-void SpellPictures::tendrils(void)
+/* Curse: its runes come down from the circle and sink into him */
+void SpellPictures::runes_down(void)
 {
-    const int parts = 16;
-    const float grow = shown(0.1f, 1.0f, 1.6f, 2.0f, t);
+    for (int i = 0; i < 12; i++) {
+        const unsigned n = (unsigned)i;
+        const float u = (t - 0.15f - 0.1f * (float)i) / 0.6f, a = TAU * noise(n, 61u);
 
-    for (int s = 0; s < 4; s++) {
-        along(
-                parts,
-                [&](int k) {
-                    const float u = grow * (float)k / (float)parts;
-                    const float a = TAU * (float)s / 4.0f + 4.5f * u + 0.3f * sinf(5.0f * t + 7.0f * u);
-                    const float r = 20.0f - 11.0f * u;
-
-                    return PathPoint{cx + r * cosf(a), feet + 3.0f - 30.0f * u + 0.4f * r * sinf(a), sinf(a)};
-                },
-                [&](int k, const PathPoint &p, const PathPoint &q) {
-                    if ((q.depth + p.depth > 0.0f) == front_) {
-                        const float thick = 3.6f - 2.4f * (float)k / (float)parts;
-
-                        bar(p.x, p.y, q.x, q.y, thick + 1.2f, 0xC01008, 0.3f);
-                        bar(p.x, p.y, q.x, q.y, thick, 0x180004, 0.45f);
-                    }
-                });
-    }
-}
-
-/* a new ghost, a Shadow of Peace: pale wisps spiral up into it */
-void SpellPictures::wisps_in(void)
-{
-    for (int i = 0; i < 9; i++) {
-        const float born = 0.13f * (float)i, u = (t - born) / 0.8f;
-
-        if (u <= 0.0f || u >= 1.0f) {
+        if (u <= 0.0f || u >= 1.0f || (sinf(a) > 0.0f) != front_) {
             continue;
         }
-        along(
-                7,
-                [&](int k) {
-                    const float v = std::max(0.0f, u - 0.035f * (float)(7 - k));
-                    const float a = TAU * (float)(i % 3) / 3.0f + 8.0f * v + 0.2f * (float)i;
-                    const float r = 24.0f * (1.0f - v) + 3.0f;
+        const float in = 1.0f - 0.6f * ramp(0.4f, 1.0f, u);
+        const float x = floorf(cx + 14.0f * in * cosf(a)) - 1.0f, y = floorf(top + 4.0f + 38.0f * u + 5.0f * sinf(a));
+        const float al = ramp(0.0f, 0.15f, u) * (1.0f - ramp(0.8f, 1.0f, u));
 
-                    return PathPoint{cx + r * cosf(a), feet - 46.0f * v + 0.4f * r * sinf(a), sinf(a)};
-                },
-                [&](int k, const PathPoint &p, const PathPoint &q) {
-                    if ((q.depth + p.depth > 0.0f) == front_) {
-                        const float al = (1.0f - ramp(0.8f, 1.0f, u)) * (float)k / 7.0f;
-
-                        bar(p.x, p.y, q.x, q.y, 0.6f + 0.5f * (float)k, 0x286058, al * 0.55f);
-                        bar(p.x, p.y, q.x, q.y, 0.2f + 0.3f * (float)k, head, al * 0.9f);
-                    }
-                });
+        rune(i, x + 1.0f, y + 1.0f, 0x300000, (int)(al * 230.0f));
+        rune(i, x, y, head, (int)(al * 255.0f));
+        pixels(x + 1.0f, y - 4.0f, 1, 3, glow, al * 0.6f);
     }
 }
 
-/* a ghost's transfer: wisps stream in from all round to the chest, then a pulse */
+/* a new ghost, a Shadow of Peace: the circle's runes leave it and rise into the ghost */
+void SpellPictures::runes_up(void)
+{
+    for (int i = 0; i < 12; i++) {
+        const unsigned n = (unsigned)i;
+        const float u = (t - 0.15f - 0.1f * (float)i) / 0.7f, a = TAU * noise(n, 81u);
+
+        if (u <= 0.0f || u >= 1.0f || (sinf(a) > 0.0f) != front_) {
+            continue;
+        }
+        const float in = 1.0f - 0.7f * ramp(0.3f, 1.0f, u);
+        const float x = floorf(cx + 15.0f * in * cosf(a)) - 1.0f, y = floorf(feet + 7.0f * in * sinf(a) - 44.0f * u);
+        const float al = ramp(0.0f, 0.15f, u) * (1.0f - ramp(0.8f, 1.0f, u));
+
+        rune(i, x + 1.0f, y + 1.0f, 0x285048, (int)(al * 200.0f));
+        rune(i, x, y, head, (int)(al * 255.0f));
+        pixels(x + 1.0f, y + 5.0f, 1, 3, glow, al * 0.6f);
+    }
+}
+
+/* a ghost's transfer: motes stream in from all round to the chest, then a pulse */
 void SpellPictures::transfer(void)
 {
     for (int i = 0; i < 22; i++) {
@@ -665,22 +680,10 @@ void SpellPictures::transfer(void)
         }
         const float far = 34.0f + 20.0f * noise(n, 32u);
         const float sx = cx + far * cosf(a), sy = chest - 34.0f * noise(n, 33u) + 0.4f * far * sinf(a);
+        const float in = u * u, before = std::max(0.0f, u - 0.16f) * std::max(0.0f, u - 0.16f); /* faster as it nears */
 
-        along(
-                5,
-                [&](int k) {
-                    const float v = std::max(0.0f, u - 0.05f * (float)(5 - k));
-                    const float in = v * v; /* faster as it nears */
-
-                    return PathPoint{sx + (cx - sx) * in + 9.0f * sinf(3.14159f * in) * sinf(a), sy + (chest - sy) * in,
-                                     0};
-                },
-                [&](int k, const PathPoint &p, const PathPoint &q) {
-                    const float al = ramp(0.0f, 0.25f, u) * (float)k / 5.0f;
-
-                    bar(p.x, p.y, q.x, q.y, 0.8f + 0.6f * (float)k, 0x286058, al * 0.35f);
-                    bar(p.x, p.y, q.x, q.y, 0.3f + 0.3f * (float)k, head, al * 0.75f);
-                });
+        mote(sx + (cx - sx) * in, sy + (chest - sy) * in, sx + (cx - sx) * before, sy + (chest - sy) * before,
+             i % 3 ? 1 : 2, ramp(0.0f, 0.25f, u));
     }
     const float out = ramp(0.9f, 1.4f, t);
 
@@ -689,35 +692,26 @@ void SpellPictures::transfer(void)
     }
 }
 
-/* the ghost goes up and away in wisps */
-void SpellPictures::wisps_away(void)
+/* the ghost goes up and away in motes */
+void SpellPictures::motes_away(void)
 {
     if (front_) {
         blob(cx, chest, 28, 56, glow, 0.7f * (1.0f - ramp(0.1f, 1.0f, t)));
     }
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 30; i++) {
         const unsigned n = (unsigned)i;
-        const float u = (t - 0.06f * (float)i) / 0.9f;
-        const float a = TAU * noise(n, 41u) + 5.0f * u;
+        const float u = (t - 0.03f * (float)i) / 0.9f, a = TAU * noise(n, 41u);
 
         if (u <= 0.0f || u >= 1.0f || (sinf(a) > 0.0f) != front_) {
             continue;
         }
-        const float base = feet - 30.0f * noise(n, 42u);
+        const float base = feet - 44.0f * noise(n, 42u), before = std::max(0.0f, u - 0.12f);
+        const auto x = [&](float v) {
+            return cx + (5.0f + 11.0f * v) * cosf(a);
+        };
 
-        along(
-                6,
-                [&](int k) {
-                    const float v = std::max(0.0f, u - 0.04f * (float)(6 - k));
-
-                    return PathPoint{cx + (6.0f + 12.0f * v) * cosf(a - 5.0f * (u - v)), base - 80.0f * v, 0};
-                },
-                [&](int k, const PathPoint &p, const PathPoint &q) {
-                    const float al = (1.0f - ramp(0.6f, 1.0f, u)) * (float)k / 6.0f;
-
-                    bar(p.x, p.y, q.x, q.y, 0.8f + 0.5f * (float)k, 0x286058, al * 0.35f);
-                    bar(p.x, p.y, q.x, q.y, 0.3f + 0.3f * (float)k, head, al * 0.75f);
-                });
+        mote(x(u), base - 60.0f * u, x(before), base - 60.0f * before, i % 3 ? 1 : 2,
+             ramp(0.0f, 0.1f, u) * (1.0f - ramp(0.5f, 1.0f, u)));
     }
 }
 

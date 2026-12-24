@@ -84,8 +84,8 @@ void Character::sense_corpse(Character co, const char *msg) const
             cn.log(0, msg, "a magical potion");
             continue;
         }
-        if ((it->placement & 0x00) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
-            cn.log(0, msg, " a magical belt");
+        if ((it->placement & PL_BELT) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
+            cn.log(0, msg, "a magical belt");
             continue;
         }
     }

@@ -1018,6 +1018,8 @@ TEST_CASE("an NPC's death: a killer who senses magic is told of rare weapons, sc
     plain2->flags |= IF_MAGIC;
     (void)mundane2;
     q.cn->skill[SK_SENSE][ST_TOTAL] = 250; /* above any roll of 200 */
+    Item belt = carry_item(q.co, Carried::pack, 5, {.name = "belt", .flags = IF_MAGIC, .placement = PL_BELT});
+    (void)belt;
     q.co.die(q.cn);
     const std::string said = all_told(ear2);
     auto count = [&](const char *part) {
@@ -1031,7 +1033,8 @@ TEST_CASE("an NPC's death: a killer who senses magic is told of rare weapons, sc
     CHECK(count("a rare weapon") == 2); /* the sword in the hand, the unique in the pack */
     CHECK(count("a magical scroll") == 1);
     CHECK(count("a magical potion") == 1);
-    CHECK(count("tumble into the grave") == 4);
+    CHECK(count("a magical belt") == 1);
+    CHECK(count("tumble into the grave") == 5);
 }
 
 TEST_CASE("a kill by a player: the first of each monster class earns twenty-five times its score, once, in every word "

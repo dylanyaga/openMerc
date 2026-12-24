@@ -55,3 +55,13 @@ TEST_CASE("text: copy_text and format_text cut what doesn't fit")
     copy_text(a, a);
     CHECK(std::string(a) == "a long ");
 }
+
+TEST_CASE("a line's places: each takes its value, any more the last one, and other percent signs stay")
+{
+    CHECK(filled("You see %s.", {"Ann"}) == "You see Ann.");
+    CHECK(filled("%s gave %s to %s.", {"Ann", "it"}) == "Ann gave it to it.");
+    CHECK(filled("100% off, %d%%, %", {"Ann"}) == "100% off, %d%%, %");
+    CHECK(filled("%s!", {"%s"}) == "%s!");
+    CHECK(filled("%s!", {}) == "%s!");
+    CHECK(filled("%s!", {nullptr}) == "!");
+}

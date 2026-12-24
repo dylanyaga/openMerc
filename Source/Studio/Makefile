@@ -64,7 +64,9 @@ endif
 TESTBIN  := $(BUILD)/run-tests
 
 OPT      = -O2
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow $(OPT) -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(BUILD)/gen -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
+# WERROR: make test and test-deep set it to -Werror; a plain make only shows a warning
+WERROR   =
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -Wformat=2 $(WERROR) $(OPT) -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(BUILD)/gen -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
 
 # everything but main(): the tests link it too
 STUDIO_SRCS = $(sort $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp)))
@@ -168,6 +170,7 @@ coverage:
 	$(COV)/obj/run-tests > $(COV)/tests.log 2>&1 || { tail -20 $(COV)/tests.log; exit 1; }
 	python3 -I ../tools/coverage.py $(COV)/report.txt $(COV)/unrun.txt tests=$(COV)/obj -- $(STUDIO_SRCS)
 
+test: WERROR = -Werror
 test: $(TESTBIN) check-format
 	$(TESTBIN)
 
@@ -179,11 +182,11 @@ FUZZ_DIR   = build/fuzz
 DEEP_FUZZ ?= 120
 
 test-deep:
-	$(MAKE) PLATFORM=linux BUILD=$(SAN_DIR)/obj PROGRAM=$(SAN_DIR)/openmerc-studio \
+	$(MAKE) WERROR=-Werror PLATFORM=linux BUILD=$(SAN_DIR)/obj PROGRAM=$(SAN_DIR)/openmerc-studio \
 		EXTRA_CXXFLAGS="$(SAN_FLAGS)" EXTRA_LDFLAGS="$(SAN_FLAGS)" $(SAN_DIR)/openmerc-studio $(SAN_DIR)/obj/run-tests
 	$(SAN_ENV) $(SAN_DIR)/obj/run-tests
 	$(SAN_ENV) ASAN_OPTIONS=detect_leaks=0 tests/screens.sh $(SAN_DIR)/openmerc-studio $(SAN_DIR)/screens
-	$(MAKE) PLATFORM=linux CXX=clang++ BUILD=$(FUZZ_DIR)/obj EXTRA_CXXFLAGS="-fsanitize=fuzzer-no-link $(SAN_FLAGS)" \
+	$(MAKE) WERROR=-Werror PLATFORM=linux CXX=clang++ BUILD=$(FUZZ_DIR)/obj EXTRA_CXXFLAGS="-fsanitize=fuzzer-no-link $(SAN_FLAGS)" \
 		$(FUZZ_DIR)/fuzz_pack $(FUZZ_DIR)/fuzz_content
 	python3 -I tests/fuzz/make_seeds.py $(FUZZ_DIR)/seeds/pack ../Server/content
 	$(SAN_ENV) tests/fuzz/check_fuzz.sh $(DEEP_FUZZ) $(FUZZ_DIR) $(FUZZ_DIR)

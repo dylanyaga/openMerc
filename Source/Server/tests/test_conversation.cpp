@@ -249,10 +249,7 @@ void learn(Chat &t, const Conversation::Row &row)
 /* the row's text as the player hears it (300 characters at most) */
 std::string heard(const Conversation::Row &row)
 {
-    char buf[1024];
-
-    snprintf(buf, sizeof(buf), row.answer, "Ann");
-    return "Bob: \"" + std::string(buf).substr(0, 300) + "\"\n";
+    return "Bob: \"" + filled(row.answer, {"Ann"}).substr(0, 300) + "\"\n";
 }
 
 } // namespace

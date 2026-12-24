@@ -42,6 +42,25 @@ int Character::identity() const
     return id;
 }
 
+std::string filled(const char *line, std::initializer_list<const char *> values)
+{
+    std::string text;
+    auto value = values.begin();
+
+    for (const char *p = line; *p; p++) {
+        if (p[0] != '%' || p[1] != 's' || value == values.end()) {
+            text += *p;
+            continue;
+        }
+        text += *value ? *value : "";
+        if (value + 1 != values.end()) {
+            value++;
+        }
+        p++;
+    }
+    return text;
+}
+
 const char *who_rank_name[RANKS] = {
         " Pvt ",
         " PFC ",

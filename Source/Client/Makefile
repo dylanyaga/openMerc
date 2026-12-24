@@ -115,7 +115,9 @@ EXE      = $(PKG)/$(EXE_NAME)
 # against (as in the server). CFLAGS are the C++ compiler's flags (the name and
 # EXTRA_CFLAGS, the variant builds' extra flags, stayed from the C client).
 LEGACY   = -std=gnu++20 -fwrapv -fno-strict-aliasing
-CFLAGS   = -O2 -g $(LEGACY) -Wall -Wformat=2 -Wwrite-strings -Wno-unknown-pragmas \
+# WERROR: make test sets it to -Werror; a plain make only shows a warning
+WERROR   =
+CFLAGS   = -O2 -g $(LEGACY) -Wall -Wshadow -Wformat=2 $(WERROR) -Wwrite-strings -Wno-unknown-pragmas \
            -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib $(PLAT_CFLAGS) $(EXTRA_CFLAGS)
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
@@ -341,6 +343,7 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
 ifeq ($(PLATFORM),linux)
+test: WERROR = -Werror
 test: $(TEST_DIR)/run-tests check-format check-headers check-shaders check-proto check-bans check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
@@ -415,7 +418,7 @@ FUZZ_CAPTURE ?= tests/session/capture.bin
 .PHONY: fuzz fuzz-bin fuzz-check
 ifeq ($(PLATFORM),linux)
 fuzz-bin: package
-	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang CXX=clang++ FUZZ_BUILD=1 \
+	$(MAKE) $(FUZZ_DIR)/fuzz_packets BUILD=$(FUZZ_DIR) PKG=$(FUZZ_DIR)/pkg CC=clang CXX=clang++ FUZZ_BUILD=1 WERROR=-Werror \
 		EXTRA_CFLAGS="-fsanitize=fuzzer-no-link $(FUZZ_SAN)"
 $(FUZZ_DIR)/fuzz_packets: tests/fuzz/fuzz_packets.cpp $(FUZZ_OBJS) $(LIBZ)
 	$(CXX) $(CFLAGS) -fsanitize=fuzzer -DMERC_CLIENT_DIR='"$(CURDIR)"' -o $@ $< $(FUZZ_OBJS) $(LIBZ) $(LIBS)
@@ -449,7 +452,7 @@ DEEP_FUZZ ?= 120
 .PHONY: test-deep
 ifeq ($(PLATFORM),linux)
 test-deep:
-	$(MAKE) BUILD=$(SAN_DIR) PKG=build/san TEST_DIR=$(SAN_DIR)-test \
+	$(MAKE) WERROR=-Werror BUILD=$(SAN_DIR) PKG=build/san TEST_DIR=$(SAN_DIR)-test \
 		EXTRA_CFLAGS="$(SAN_FLAGS)" LDFLAGS="-Wl,-rpath,'\$$ORIGIN' $(SAN_FLAGS)" \
 		package $(SAN_DIR)-test/run-tests $(SAN_DIR)-test/picture-tests
 	$(SAN_ENV) $(SAN_DIR)-test/run-tests
@@ -475,7 +478,7 @@ UNIT_SRCS  = $(filter-out $(NOT_UNIT) $(PLAT_SRCS),$(SRCS))
 # the game's own objects; but cmdline.o knows the built-in server (SERVER=...), and the tests expect the default one
 UNIT_OBJS  = $(patsubst src/%.cpp,$(BUILD)/%.o,$(filter-out src/app/cmdline.cpp,$(UNIT_SRCS))) $(TEST_DIR)/src/app/cmdline.o
 UNIT_TESTS = $(sort $(wildcard tests/test_*.cpp))
-UNIT_FLAGS = -g $(LEGACY) -DMERC_CLIENT_DIR='"$(CURDIR)"' -Wall -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib
+UNIT_FLAGS = -g $(LEGACY) -DMERC_CLIENT_DIR='"$(CURDIR)"' -Wall -Wshadow -Wformat=2 -Werror -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib
 
 $(TEST_DIR)/src/%.o: src/%.cpp $(TEST_DIR)/src/%.d
 	@mkdir -p $(dir $@)

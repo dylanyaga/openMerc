@@ -240,17 +240,7 @@ void Character::speak(const char *format, ...) const
 
 void Character::speak_line(const char *line, const char *name) const
 {
-    std::string said;
-
-    for (const char *p = line; *p; p++) {
-        if (p[0] == '%' && p[1] == 's') {
-            said += name ? name : "";
-            p++;
-        } else {
-            said += *p;
-        }
-    }
-    speak("%s", said.c_str());
+    speak("%s", filled(line, {name}).c_str());
 }
 
 /* CS, 991103: Tell when a certain player last logged on. */

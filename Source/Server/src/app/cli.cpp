@@ -35,6 +35,7 @@
 
 #include "storage/db/db_schema.h"
 #include "core/server.h"
+#include "core/helper.h"
 #include "app/cli.h"
 #include "app/app.h"
 #include "app/content_commands.h"
@@ -482,7 +483,7 @@ void command_help(const Command &c)
 int usage_error(const char *fmt, const char *a, const char *b)
 {
     fprintf(stderr, "merc-server: ");
-    fprintf(stderr, fmt, a, b);
+    fprintf(stderr, "%s", filled(fmt, {a, b}).c_str());
     fprintf(stderr, "\nRun \"merc-server help\" for the commands.\n");
     return 2;
 }

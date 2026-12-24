@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "core/helper.h"
 #include "game/items/item_data.h"
 #include "game/items/item_pentagram.h"
 #include "game/items/items.h"
@@ -203,7 +204,7 @@ static void age_message(Character cn, int in, const char *where)
     int state = Item(in)->damage_state;
     int font = state == 4 || state == 5 ? 0 : 1;
 
-    cn.log(font, item_kind(Item(in)->driver).wear_message(state), Item(in)->reference, where);
+    cn.log(font, "%s", filled(item_kind(Item(in)->driver).wear_message(state), {Item(in)->reference, where}).c_str());
 }
 
 /* the item ages, if it does that as it is (switched on or off); true: it wore down a step */

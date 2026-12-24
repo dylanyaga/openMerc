@@ -54,7 +54,7 @@ void Targeted::use(const Spell &s, Character c) const
     }
     if (chance(c, 18)) {
         if (c != target && target->skill[SK_SENSE][ST_TOTAL] > c->skill[skill][ST_TOTAL] + 5) {
-            target.log(1, failed_seen, c->reference);
+            target.log(1, "%s", filled(failed_seen, {c->reference}).c_str());
         }
         return;
     }

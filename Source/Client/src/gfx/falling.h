@@ -42,19 +42,19 @@ struct FallingCells {
 inline FallingCells falling_cells(unsigned int kind, const WorldView &view, float ground_x, float ground_y, int w,
                                   int h)
 {
-    struct Layout {
+    struct Cells {
         int w, h, reach, layers;
     };
-    static constexpr Layout rain = {RAIN_CELL_W, RAIN_CELL_H, RAIN_REACH, RAIN_LAYERS},
-                            snow = {SNOW_CELL_W, SNOW_CELL_H, SNOW_REACH, SNOW_LAYERS},
-                            ember = {EMBER_CELL_W, EMBER_CELL_H, EMBER_REACH, EMBER_LAYERS},
-                            glint = {GLINT_CELL_W, GLINT_CELL_H, GLINT_REACH, GLINT_LAYERS};
+    static constexpr Cells rain = {RAIN_CELL_W, RAIN_CELL_H, RAIN_REACH, RAIN_LAYERS},
+                           snow = {SNOW_CELL_W, SNOW_CELL_H, SNOW_REACH, SNOW_LAYERS},
+                           ember = {EMBER_CELL_W, EMBER_CELL_H, EMBER_REACH, EMBER_LAYERS},
+                           glint = {GLINT_CELL_W, GLINT_CELL_H, GLINT_REACH, GLINT_LAYERS};
     static constexpr float ASIDE = 96.0f; /* the wind and their own ways carry them so far */
     static constexpr float BELOW = 10.0f; /* a ring, a crystal's arms */
-    const Layout &cell = kind == WEATHER_RAIN || kind == WEATHER_RAIN_RINGS ? rain
-                         : kind == WEATHER_SNOW                             ? snow
-                         : kind == WEATHER_EMBERS                           ? ember
-                                                                            : glint;
+    const Cells &cell = kind == WEATHER_RAIN || kind == WEATHER_RAIN_RINGS ? rain
+                        : kind == WEATHER_SNOW                             ? snow
+                        : kind == WEATHER_EMBERS                           ? ember
+                                                                           : glint;
     /* the world's pixels the canvas shows, and those the window's tiles cover */
     const float cx = (float)view.zoom_x, cy = (float)view.zoom_y;
     const float left = cx - cx / view.zoom + ground_x, right = cx + ((float)w - cx) / view.zoom + ground_x;

@@ -526,8 +526,8 @@ static const struct know know[] = {
          0,
          AR_STRONGHOLD,
          518,
-         "You have %d points. We have gold, potions and lessons for them: look at me to see what we give. In a lesson "
-         "a point is worth %d experience to you.",
+         "You have %s points. We have gold, potions and lessons for them: look at me to see what we give. In a lesson "
+         "a point is worth %s experience to you.",
          POINTS},
 
         {{"!where", "!mine", "?", NULL}, 0, AR_MINE, 0, "The mine is north of the Temple of Skua.", 0},
@@ -1566,7 +1566,7 @@ void Conversation::answer_points(Npc npc, Character speaker, const char *text, i
     exp = stronghold_exp_per_pt(speaker);
     pts = stronghold_points(speaker);
 
-    npc.speak(know[nr].answer, pts, exp);
+    npc.speak("%s", filled(know[nr].answer, {std::to_string(pts).c_str(), std::to_string(exp).c_str()}).c_str());
 }
 
 /* the special answers by the know rows' special code (was special_answer's switch, same order) */

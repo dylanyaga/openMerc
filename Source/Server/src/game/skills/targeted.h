@@ -22,6 +22,7 @@
 
 #include "Common/spell_visuals.h"
 #include "core/entity.h"
+#include "core/helper.h"
 #include "app/game_log.h"
 #include "game/skills/spell.h"
 
@@ -77,18 +78,19 @@ template <class Give> int Targeted::tell_good(Character c, Character target, int
             return 0;
         }
         if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-            target.log(1, cast_on_you, c->reference);
+            target.log(1, "%s", filled(cast_on_you, {c->reference}).c_str());
         } else {
             target.log(felt_level, "%s", felt);
         }
         if (seen_by_area) {
-            game().map.area_log(target, Character(), target->x, target->y, 2, seen, target->name);
+            game().map.area_log(target, Character(), target->x, target->y, 2, "%s",
+                                filled(seen, {target->name}).c_str());
         } else {
-            c.log(1, seen, target->name);
+            c.log(1, "%s", filled(seen, {target->name}).c_str());
         }
         target.hear_sound(c.sound_of(SND_CAST));
         c.hear_sound(c.sound_of(SND_CAST));
-        chlog(c.nr(), chlog_on, target->name);
+        chlog(c.nr(), "%s", filled(chlog_on, {target->name}).c_str());
         target.show_effect(FX_GOODMAGIC);
         target.show_spell_visual(visual);
         if (visual != 0) {

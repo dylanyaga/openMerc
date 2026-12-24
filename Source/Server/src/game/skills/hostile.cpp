@@ -24,7 +24,7 @@
 void Hostile::tell_failed(Character c, Character target, int level) const
 {
     if (c != target && target->skill[SK_SENSE][ST_TOTAL] > level + 5) {
-        target.log(0, failed_seen, c->reference);
+        target.log(0, "%s", filled(failed_seen, {c->reference}).c_str());
         if (!target.is_ignoring_spells()) {
             target.notice_got_miss(c);
         }

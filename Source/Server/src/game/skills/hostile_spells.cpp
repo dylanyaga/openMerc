@@ -177,18 +177,18 @@ int AfflictionSpell::cast(Character c, Character target, int power) const
         return 0;
     }
     if (target->skill[SK_SENSE][ST_TOTAL] + 10 > power) {
-        target.log(1, p_.cast_on_you, c->reference);
+        target.log(1, "%s", filled(p_.cast_on_you, {c->reference}).c_str());
     } else {
         target.log(0, "%s", p_.felt);
     }
-    c.log(1, p_.seen, p_.seen_by_reference ? target->reference : target->name);
+    c.log(1, "%s", filled(p_.seen, {p_.seen_by_reference ? target->reference : target->name}).c_str());
     if (!target.is_ignoring_spells()) {
         target.notice_got_hit(c, 0);
     }
     c.notice_did_hit(target, 0);
     target.hear_sound(c.sound_of(SND_HOSTILE_SPELL));
     c.hear_sound(c.sound_of(SND_CAST));
-    chlog(c.nr(), p_.chlog_on, target->name);
+    chlog(c.nr(), "%s", filled(p_.chlog_on, {target->name}).c_str());
 
     target.show_effect(FX_EVILMAGIC);
     target.show_spell_visual(p_.visual);

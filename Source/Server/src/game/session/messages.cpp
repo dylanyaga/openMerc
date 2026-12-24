@@ -491,7 +491,8 @@ void Announcer::admins(Character source, const char *format, ...) const
 
 /* CS, 991205: Players see new arrivals */
 /* to all players, in <font>: announce() and caution() */
-static void to_players(Character source, Character author, int font, const char *format, va_list args)
+static void __attribute__((format(printf, 4, 0))) to_players(Character source, Character author, int font,
+                                                             const char *format, va_list args)
 {
     char buf_anon[1024];
     char buf_named[1024];

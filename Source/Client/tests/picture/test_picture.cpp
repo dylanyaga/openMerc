@@ -1093,8 +1093,8 @@ TEST_CASE("show a spell" * doctest::skip())
             /* (x + 1, y + 1) is 32 pixels to the right */
             const int at = TILEX / 2 - AGES * 3 / 2 + n * 3 + 1, age16 = (n * 36 / AGES + 2) * 16;
             auto foot = [&](int dx, int dy) {
-                const ui_point p = iso_foot(client().layout, at + dx, at + dy, WORLD_XOFF, 0);
-                return Foot{p.x, p.y};
+                const ui_point at_foot = iso_foot(client().layout, at + dx, at + dy, WORLD_XOFF, 0);
+                return Foot{at_foot.x, at_foot.y};
             };
 
             for (int dy = 1; dy >= -1; dy--) {

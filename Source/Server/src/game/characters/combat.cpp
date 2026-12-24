@@ -64,7 +64,7 @@ void Character::sense_corpse(Character co, const char *msg) const
 
     // Check for unique weapon in hand
     if ((in = co->worn[WN_RHAND]) && is_unique(in) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
-        cn.log(0, msg, "a rare weapon");
+        cn.log(0, "%s", filled(msg, {"a rare weapon"}).c_str());
     }
     // Check for items in inventory
     /* SH 30.06.00 */
@@ -73,19 +73,19 @@ void Character::sense_corpse(Character co, const char *msg) const
             continue; // this item havent 'magic' flag
         }
         if (is_unique(it.nr()) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
-            cn.log(0, msg, "a rare weapon");
+            cn.log(0, "%s", filled(msg, {"a rare weapon"}).c_str());
             continue;
         }
         if (is_scroll(it.nr()) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
-            cn.log(0, msg, "a magical scroll");
+            cn.log(0, "%s", filled(msg, {"a magical scroll"}).c_str());
             continue;
         }
         if (is_potion(it.nr()) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
-            cn.log(0, msg, "a magical potion");
+            cn.log(0, "%s", filled(msg, {"a magical potion"}).c_str());
             continue;
         }
         if ((it->placement & PL_BELT) && cn->skill[SK_SENSE][ST_TOTAL] > RANDOM(200)) {
-            cn.log(0, msg, "a magical belt");
+            cn.log(0, "%s", filled(msg, {"a magical belt"}).c_str());
             continue;
         }
     }

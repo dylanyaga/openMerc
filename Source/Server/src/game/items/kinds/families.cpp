@@ -35,7 +35,7 @@
 bool hand_over(Character c, Item it, Item made, const char *full)
 {
     if (!c.take(made)) {
-        c.log(0, full, made->reference);
+        c.log(0, "%s", filled(full, {made->reference}).c_str());
         made->used = USE_EMPTY;
         return false;
     }

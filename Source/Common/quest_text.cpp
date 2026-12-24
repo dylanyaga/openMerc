@@ -584,9 +584,9 @@ std::string whole_quest(const Quest &q)
 
 bool quest_goal_takes(QuestGoal goal, const std::string &key)
 {
-    const std::vector<const ObjectiveKey *> &keys = rules_of(goal).keys;
+    const std::vector<const ObjectiveKey *> &its = rules_of(goal).keys;
 
-    return std::any_of(keys.begin(), keys.end(), [&key](const ObjectiveKey *k) { return key == k->word; });
+    return std::any_of(its.begin(), its.end(), [&key](const ObjectiveKey *k) { return key == k->word; });
 }
 
 QuestWorld any_quest_world()

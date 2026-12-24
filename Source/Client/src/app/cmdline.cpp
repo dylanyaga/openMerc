@@ -74,10 +74,10 @@ int parse_cmd(const char *s)
             break;
         }
         case 'h':
-            if (!(s = word(s, buf, sizeof(app().server.host)))) {
+            if (!skip_space(s)[0]) { /* no name: the one there is stays */
                 return -1;
             }
-            snprintf(app().server.host, sizeof(app().server.host), "%s", buf);
+            s = word(s, app().server.host, sizeof(app().server.host));
             break;
         case 'p':
             if (!(s = word(s, buf, sizeof(buf)))) {

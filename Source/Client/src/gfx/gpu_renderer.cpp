@@ -47,19 +47,19 @@ static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, 
    blend them and read them */
 static constexpr SDL_GPUTextureFormat STANDS_FORMAT = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 
-void GpuRenderer::Scene::make(SDL_GPUDevice *device, GpuTextures &textures, int width, int height)
+void GpuRenderer::Scene::make(SDL_GPUDevice *dev, GpuTextures &from, int new_w, int new_h)
 {
-    release(device);
-    w = width;
-    h = height;
-    colour = textures.make_target(w, h);
-    stands = textures.make_target(w, h, STANDS_FORMAT);
+    release(dev);
+    w = new_w;
+    h = new_h;
+    colour = from.make_target(w, h);
+    stands = from.make_target(w, h, STANDS_FORMAT);
 }
 
-void GpuRenderer::Scene::release(SDL_GPUDevice *device)
+void GpuRenderer::Scene::release(SDL_GPUDevice *dev)
 {
-    SDL_ReleaseGPUTexture(device, colour);
-    SDL_ReleaseGPUTexture(device, stands);
+    SDL_ReleaseGPUTexture(dev, colour);
+    SDL_ReleaseGPUTexture(dev, stands);
     *this = Scene();
 }
 

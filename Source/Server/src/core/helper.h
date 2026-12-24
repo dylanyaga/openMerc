@@ -33,6 +33,10 @@ std::string ago(int ticks);
 /* "1st", "2nd", "11th", "21st" */
 std::string ordinal(int n);
 
+/* a text that is no format, only a line with places in it: its first "%s" becomes the first value, the next one the next,
+   any more the last; everything else, other percent signs too, stays as it is written */
+std::string filled(const char *line, std::initializer_list<const char *> values);
+
 /* text into a fixed char array (a record's name, reference, description,
    text[n]), cut to fit: copy_text is strcpy, format_text is sprintf,
    bounded by the array's size. Bytes after the end are left as they are,

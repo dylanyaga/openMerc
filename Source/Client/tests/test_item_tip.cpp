@@ -275,9 +275,9 @@ TEST_CASE("item tip: the box lists the name, the wrapped description and the tab
     text = *client().item_tip.shown(1000);
 
     TipLayout box = tip_layout(text, 100, 100, 800, 600);
-    auto has = [&](const std::string &s, int font) {
+    auto has = [&](const std::string &line, int font) {
         for (const TipOp &op : box.ops) {
-            if (op.text == s && op.font == font) {
+            if (op.text == line && op.font == font) {
                 return true;
             }
         }

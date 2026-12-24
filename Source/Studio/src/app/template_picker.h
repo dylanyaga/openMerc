@@ -33,4 +33,7 @@ std::vector<PickEntry> char_entries(const MapData &map);
 std::vector<PickEntry> spawn_entries(const MapData &map);
 std::vector<PickEntry> item_entries(const MapData &map);
 
+/* a combo of the monster classes (Common/monster_classes.h) and none = 0; true when another was picked */
+bool pick_monster_class(const char *id, int &nr);
+
 #endif

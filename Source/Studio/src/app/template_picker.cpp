@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "app/template_picker.h"
+#include "Common/monster_classes.h"
 #include "world/text_search.h"
 #include "world/npc_kinds.h"
 
@@ -107,4 +108,24 @@ std::vector<PickEntry> item_entries(const MapData &map)
         }
     }
     return out;
+}
+
+bool pick_monster_class(const char *id, int &nr)
+{
+    const auto words = [](int n) {
+        const char *name = monster_class_name(n);
+
+        return n == 0 ? "(no class)" : std::to_string(n) + "  " + (name ? name : "is not there");
+    };
+    const int was = nr;
+
+    if (ImGui::BeginCombo(id, words(nr).c_str(), ImGuiComboFlags_HeightLarge)) {
+        for (int n = 0; n < MONSTER_CLASS_COUNT; n++) {
+            if (ImGui::Selectable(words(n).c_str(), n == nr)) {
+                nr = n;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return nr != was;
 }

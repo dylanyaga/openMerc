@@ -25,6 +25,7 @@
 #include "game/characters/character_rules.h"
 #include "game/session/passwords.h"
 #include "Common/char_motion.h"
+#include "Common/monster_classes.h"
 #include "Common/spell_visuals.h"
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
@@ -464,106 +465,13 @@ void credit_follower_kill(Character cn, Character co, unsigned long long)
     game().map.notice_see_hit(Character(cc), co);
 }
 
-struct npc_class {
-    const char *name;
-};
-
-static const struct npc_class npc_class[] = {{""},                         // 0
-                                             {"Weak Thief"},               // 1
-                                             {"Thief"},                    // 2
-                                             {"Ghost"},                    // 3
-                                             {"Weak Skeleton"},            // 4
-                                             {"Strong Skeleton"},          // 5
-                                             {"Skeleton"},                 // 6
-                                             {"Outlaw"},                   // 7
-                                             {"Grolm Fighter"},            // 8
-                                             {"Grolm Warrior"},            // 9
-                                             {"Grolm Knight"},             // 10
-                                             {"Lizard Youngster"},         // 11
-                                             {"Lizard Youth"},             // 12
-                                             {"Lizard Worker"},            // 13
-                                             {"Lizard Fighter"},           // 14
-                                             {"Lizard Warrior"},           // 15
-                                             {"Lizard Mage"},              // 16
-                                             {"Ratling"},                  // 17
-                                             {"Ratling Fighter"},          // 18
-                                             {"Ratling Warrior"},          // 19
-                                             {"Ratling Knight"},           // 20
-                                             {"Ratling Baron"},            // 21
-                                             {"Ratling Count"},            // 22
-                                             {"Ratling Duke"},             // 23
-                                             {"Ratling Prince"},           // 24
-                                             {"Ratling King"},             // 25
-                                             {"Spellcaster"},              // 26
-                                             {"Knight"},                   // 27
-                                             {"Weak Golem"},               // 28
-                                             {"Captain Gargoyle"},         // 29
-                                             {"Undead"},                   // 30
-                                             {"Very Strong Ice Gargoyle"}, // 31
-                                             {"Strong Outlaw"},            // 32
-                                             {"Private Grolm"},            // 33
-                                             {"PFC Grolm"},                // 34
-                                             {"Lance Corp Grolm"},         // 35
-                                             {"Corporal Grolm"},           // 36
-                                             {"Sergeant Grolm"},           // 37
-                                             {"Staff Sergeant Grolm"},     // 38
-                                             {"Master Sergeant Grolm"},    // 39
-                                             {"First Sergeant Grolm"},     // 40
-                                             {"Sergeant Major Grolm"},     // 41
-                                             {"2nd Lieutenant Grolm"},     // 42
-                                             {"1st Lieutenant Grolm"},     // 43
-                                             {"Major Gargoyle"},           // 44
-                                             {"Lt. Colonel Gargoyle"},     // 45
-                                             {"Colonel Gargoyle"},         // 46
-                                             {"Brig. General Gargoyle"},   // 47
-                                             {"Major General Gargoyle"},   // 48
-                                             {"Lieutenant Gargoyle"},      // 49
-                                             {"Weak Spider"},              // 50
-                                             {"Spider"},                   // 51
-                                             {"Strong Spider"},            // 52
-                                             {"Very Strong Outlaw"},       // 53
-                                             {"Lizard Knight"},            // 54
-                                             {"Lizard Archmage"},          // 55
-                                             {"Undead Lord"},              // 56
-                                             {"Undead King"},              // 57
-                                             {"Very Weak Ice Gargoyle"},   // 58
-                                             {"Strong Golem"},             // 59
-                                             {"Strong Ghost"},             // 60
-                                             {"Shiva"},                    // 61
-                                             {"Flame"},                    // 62
-                                             {"Weak Ice Gargoyle"},        // 63
-                                             {"Ice Gargoyle"},             // 64
-                                             {"Strong Ice Gargoyle"},      // 65
-                                             {"Greenling"},                // 66
-                                             {"Greenling Fighter"},        // 67
-                                             {"Greenling Warrior"},        // 68
-                                             {"Greenling Knight"},         // 69
-                                             {"Greenling Baron"},          // 70
-                                             {"Greenling Count"},          // 71
-                                             {"Greenling Duke"},           // 72
-                                             {"Greenling Prince"},         // 73
-                                             {"Greenling King"},           // 74
-                                             {"Strong Thief"},             // 75
-                                             {"Major Grolm"}};             // 76
-
-static const char *get_class_name(int nr)
-{
-    /* CS, 991128: Check for out-of-bounds on class number */
-    if (nr < 0) {
-        xlog("error: get_class_name(%d)", nr);
-        return "err... nothing";
-    } else if (nr >= (int)ARRAYSIZE(npc_class)) {
-        xlog("error: get_class_name(%d)", nr);
-        return "umm... whatzit";
-    }
-    return npc_class[nr].name;
-}
-
 /* the first of its monster class a player killed earns him experience */
 void first_of_class_killed(Character co, Character cn)
 {
     if (co->monster_class && !cn.killed_class(co->monster_class)) {
-        cn.log(0, "You just killed your first %s. Good job.\n", get_class_name(co->monster_class));
+        const char *name = monster_class_name(co->monster_class);
+
+        cn.log(0, "You just killed your first %s. Good job.\n", name ? name : co->reference);
         cn.give_exp(co.score() * 25, 0, -1);
     }
 }

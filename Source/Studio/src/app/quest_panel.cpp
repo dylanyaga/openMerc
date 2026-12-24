@@ -359,10 +359,10 @@ bool objective_form(QuestObjective &o, const MapData &map, const Offers &offers)
     }
     if (takes("class")) {
         setting_row("Or a monster class");
-        keep |= number_box("##class", o.monster_class, 0, 127);
+        keep |= pick_monster_class("##class", o.monster_class);
         setting_row("Or a group");
         keep |= number_box("##group", o.group, 0, 65535);
-        cell_hint("0 = none. An NPC's form shows its class and group.");
+        cell_hint("0 = none. An NPC's form shows its group.");
     }
     if (takes("area")) {
         setting_row(o.goal == QuestGoal::explore ? "Area" : "Only in the area");

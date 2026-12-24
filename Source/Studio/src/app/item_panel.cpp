@@ -317,6 +317,15 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             }
             break;
         }
+        if (key == "monster_class") {
+            int nr = (int)n;
+
+            if (pick_monster_class("##v", nr)) {
+                v.integer = nr;
+                changed = true;
+            }
+            break;
+        }
         if (ImGui::InputScalar("##v", ImGuiDataType_S64, &n)) {
             v.integer = n;
             changed = true;

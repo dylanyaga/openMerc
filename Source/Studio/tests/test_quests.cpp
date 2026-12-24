@@ -274,6 +274,23 @@ TEST_CASE("the Quests workspace: a new one says what it needs, and is deleted ag
     CHECK(s.said("deleted quest 2"));
 }
 
+TEST_CASE("the Quests workspace: a monster class goes by its name")
+{
+    Sitting s(Workspace::Quests);
+    std::map<int, Quest> &quests = s.map().quests;
+    Quest q = quests.at(3);
+
+    q.objectives[0].goal = QuestGoal::kill;
+    q.objectives[0].item = 0;
+    s.desk->editor.put_quest(q);
+    s.screen->frame();
+    CHECK(s.screen->shows("(no class)"));
+    q.objectives[0].monster_class = 2; /* (a test cannot open the list) */
+    s.desk->editor.put_quest(q);
+    s.screen->frame();
+    CHECK(s.screen->shows("2  Thief"));
+}
+
 TEST_CASE("quests: another type of objective keeps only what fits it")
 {
     QuestObjective o = {.goal = QuestGoal::collect,

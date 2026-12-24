@@ -11,6 +11,7 @@
 
  **************************************************************************/
 
+#include "Common/monster_classes.h"
 #include "Common/quest_text.h"
 
 #include <algorithm>
@@ -110,7 +111,10 @@ constexpr ObjectiveKey KEY_CLASS = {"class", "class",
                                         o.monster_class = is_number(v, 1, 127) ? (int)v.integer : 0;
                                         return o.monster_class != 0;
                                     },
-                                    [](const QuestObjective &o, const QuestWorld &, std::string &) {
+                                    [](const QuestObjective &o, const QuestWorld &, std::string &names) {
+                                        if (const char *name = monster_class_name(o.monster_class)) {
+                                            add_name(names, name);
+                                        }
                                         return write_number("class", o.monster_class);
                                     }};
 constexpr ObjectiveKey KEY_GROUP = {

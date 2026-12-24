@@ -15,6 +15,8 @@ style.
   or bare bones. So a skeleton is a body with six bare limbs, and a zombie is anything in between.
 - **Clothes**: weapons, hats and helmets, hair, beards, tops, shoulders, arms, legs, feet, cloaks. They fit every shape
   by themselves, and a skeleton too. The **torn** slider puts holes into anything he wears and leaves its edge in rags.
+- **Emblems**: a star, a cross or a skull on the chest, the back or a sleeve, at the size and in the colour you like. It
+  lies on whatever he wears there and moves along with it; on bare skin it is war paint.
 - **Presets**: whole looks in one click (Knight, Wizard, Dwarf, Skeleton, Zombie and more). Take all of one, or only its
   body shape, its clothes and colours, or its flesh and bones. *Save this look as a preset* keeps your own.
 - **Colours**: click a colour on the right to change it, with ready ones for skin, hair, fur, cloth and metal, and to
@@ -56,6 +58,7 @@ picture's edge (a long spear, say), the program tells you in which motion and by
 
 A piece of clothing is a text file in `Resources/Figures/wardrobe`, a whole look one in `Resources/Figures/presets`; no
 programming is needed. Copy one that comes close and change its numbers. Every file explains its rows at the top.
+An emblem is such a file too (`star.toml`, for example): its picture is drawn in it with dots and numbers.
 
 ## Without the window
 

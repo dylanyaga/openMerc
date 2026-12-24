@@ -23,13 +23,20 @@
 
 namespace fs = std::filesystem;
 
+/* what a small picture shows of him */
+enum class Cut {
+    All,
+    Head,
+    Trunk
+};
+
 /* places something is worn at, as a panel shows them */
 struct PlaceRow {
     Place place;
     const char *name;
     bool bare;  /* there may be nothing */
     int facing; /* where it is seen best from */
-    bool close; /* only his head */
+    Cut cut;
 };
 
 namespace {
@@ -137,24 +144,29 @@ const std::vector<Paints> &paints()
 }
 
 constexpr PlaceRow CLOTHES[] = {
-        {Place::Weapon, "Weapon", true, DX_LEFTUP, false}, {Place::Hat, "Hat", true, DX_UP, true},
-        {Place::Hair, "Hair", true, DX_LEFTUP, true},      {Place::Beard, "Beard", true, DX_UP, true},
-        {Place::Top, "Top", false, DX_UP, false},          {Place::Shoulders, "Shoulders", true, DX_UP, false},
-        {Place::Arms, "Arms", true, DX_UP, false},         {Place::Legs, "Legs", true, DX_UP, false},
-        {Place::Feet, "Feet", true, DX_UP, false},         {Place::Back, "Cloak", true, DX_DOWN, false},
+        {Place::Weapon, "Weapon", true, DX_LEFTUP, Cut::All}, {Place::Hat, "Hat", true, DX_UP, Cut::Head},
+        {Place::Hair, "Hair", true, DX_LEFTUP, Cut::Head},    {Place::Beard, "Beard", true, DX_UP, Cut::Head},
+        {Place::Top, "Top", false, DX_UP, Cut::All},          {Place::Shoulders, "Shoulders", true, DX_UP, Cut::All},
+        {Place::Arms, "Arms", true, DX_UP, Cut::All},         {Place::Legs, "Legs", true, DX_UP, Cut::All},
+        {Place::Feet, "Feet", true, DX_UP, Cut::All},         {Place::Back, "Cloak", true, DX_DOWN, Cut::All},
 };
 constexpr PlaceRow LIMBS[] = {
-        {Place::Head, "Head", true, DX_LEFTUP, true},       {Place::Trunk, "Trunk", true, DX_UP, false},
-        {Place::RightArm, "Right arm", true, DX_UP, false}, {Place::LeftArm, "Left arm", true, DX_UP, false},
-        {Place::RightLeg, "Right leg", true, DX_UP, false}, {Place::LeftLeg, "Left leg", true, DX_UP, false},
+        {Place::Head, "Head", true, DX_LEFTUP, Cut::Head},     {Place::Trunk, "Trunk", true, DX_UP, Cut::All},
+        {Place::RightArm, "Right arm", true, DX_UP, Cut::All}, {Place::LeftArm, "Left arm", true, DX_UP, Cut::All},
+        {Place::RightLeg, "Right leg", true, DX_UP, Cut::All}, {Place::LeftLeg, "Left leg", true, DX_UP, Cut::All},
+};
+constexpr PlaceRow EMBLEMS[] = {
+        {Place::OnChest, "Chest", true, DX_RIGHTUP, Cut::Trunk},
+        {Place::OnBack, "Back", true, DX_LEFTDOWN, Cut::Trunk},
+        {Place::OnRightSleeve, "Right sleeve", true, DX_RIGHTDOWN, Cut::Trunk},
+        {Place::OnLeftSleeve, "Left sleeve", true, DX_LEFTUP, Cut::Trunk},
 };
 
-/* the part of a picture around his head, or all of him */
-std::pair<ImVec2, ImVec2> cut_out(const Picture &picture, bool head)
+std::pair<ImVec2, ImVec2> cut_out(const Picture &picture, Cut cut)
 {
     int top = 0;
 
-    if (!head) {
+    if (cut == Cut::All) {
         return {ImVec2(5 / 64.f, 2 / 64.f), ImVec2(59 / 64.f, 1)};
     }
     const auto empty = [&picture](int y) {
@@ -169,7 +181,7 @@ std::pair<ImVec2, ImVec2> cut_out(const Picture &picture, bool head)
     while (top < PICTURE_SIZE - 34 && empty(top)) {
         top++;
     }
-    top = std::max(0, top - 2);
+    top = std::max(0, cut == Cut::Head ? top - 2 : top + 3);
     return {ImVec2(18 / 64.f, (float)top / 64), ImVec2(46 / 64.f, (float)(top + 32) / 64)};
 }
 
@@ -406,14 +418,23 @@ void Window::left_panel()
     static constexpr struct {
         Tab tab;
         const char *name;
-    } TABS[] = {{Tab::Shape, "Shape"}, {Tab::Limbs, "Limbs"}, {Tab::Clothes, "Clothes"}, {Tab::Presets, "Presets"}};
-    const float width = (ImGui::GetContentRegionAvail().x - 12) / 4;
+    } TABS[] = {{Tab::Shape, "Shape"},
+                {Tab::Limbs, "Limbs"},
+                {Tab::Clothes, "Clothes"},
+                {Tab::Emblems, "Emblems"},
+                {Tab::Presets, "Presets"}};
+    constexpr float GAP = 3;
+    float room = ImGui::GetContentRegionAvail().x + GAP; /* what the words leave of it */
 
     for (const auto &t : TABS) {
+        room -= ImGui::CalcTextSize(t.name).x + GAP;
+    }
+    for (const auto &t : TABS) {
         if (t.tab != Tab::Shape) {
-            ImGui::SameLine(0, 4);
+            ImGui::SameLine(0, GAP);
         }
-        if (choice(t.name, tab == t.tab, ImVec2(width, 26))) {
+        if (choice(t.name, tab == t.tab,
+                   ImVec2(std::floor(ImGui::CalcTextSize(t.name).x + room / std::size(TABS)), 26))) {
             tab = t.tab;
         }
     }
@@ -426,6 +447,10 @@ void Window::left_panel()
         ImGui::TextWrapped("Flesh, rotten flesh or bare bones, limb by limb. Clothes go over all of them.");
         ImGui::Spacing();
         things_panel(LIMBS, chosen_limb);
+    } else if (tab == Tab::Emblems) {
+        ImGui::TextWrapped("Small pictures on what he wears, or on his skin. Their colours are on the right.");
+        ImGui::Spacing();
+        things_panel(EMBLEMS, chosen_emblem);
     } else {
         presets_panel();
     }
@@ -453,7 +478,11 @@ void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
     }
     ImGui::Spacing();
     ImGui::SeparatorText(row->name);
-    torn_slider(chosen_place);
+    if (is_emblem(chosen_place)) {
+        emblem_sliders(chosen_place);
+    } else {
+        torn_slider(chosen_place);
+    }
 
     static const Figure NOTHING;
     std::vector<const Figure *> all = wardrobe.pieces(chosen_place);
@@ -469,7 +498,7 @@ void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
     const Figure *chosen = nullptr;
 
     for (size_t i = 0; i < all.size(); i++) {
-        const auto [from, to] = cut_out(fittings.at(i), row->close);
+        const auto [from, to] = cut_out(fittings.at(i), row->cut);
         const std::string &name = all[i]->name;
 
         if (tile(i, name.empty() ? nothing : name, textures.in_place("tile " + std::to_string(i), fittings.at(i)), from,
@@ -503,6 +532,41 @@ void Window::torn_slider(Place place)
     ImGui::Spacing();
 }
 
+/* how large the emblem at this place is, and where it lies */
+void Window::emblem_sliders(Place place)
+{
+    static constexpr struct {
+        const char *name;
+        double Drawing::*value;
+        float least, most;
+    } SLIDERS[] = {{"size", &Drawing::wide, 2, 24}, {"up", &Drawing::up, -12, 12}, {"aside", &Drawing::aside, -8, 8}};
+    const Worn *worn = worn_at(document.figure(), place);
+
+    if (!worn) {
+        return;
+    }
+    Drawing drawing = worn->drawing;
+    bool moved = false;
+
+    for (const auto &s : SLIDERS) {
+        auto value = (float)(drawing.*s.value);
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(s.name);
+        ImGui::SameLine(100);
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::SliderFloat((std::string("##") + s.name).c_str(), &value, s.least, s.most, "%.1f",
+                               ImGuiSliderFlags_NoInput)) {
+            drawing.*s.value = std::round(value * 10) / 10;
+            moved = true;
+        }
+    }
+    if (moved) {
+        document.move_emblem(place, drawing);
+    }
+    ImGui::Spacing();
+}
+
 /* whole looks, seen on him */
 void Window::presets_panel()
 {
@@ -520,7 +584,7 @@ void Window::presets_panel()
     fittings.show("presets" + std::to_string(4 * preset_parts.limbs + 2 * preset_parts.shape + preset_parts.clothes),
                   document, DX_UP, all.size(), [&](size_t i, Figure &f) { take_look(f, all[i], preset_parts); });
     for (size_t i = 0; i < all.size(); i++) {
-        const auto [from, to] = cut_out(fittings.at(i), false);
+        const auto [from, to] = cut_out(fittings.at(i), Cut::All);
 
         if (tile(i, all[i].name, textures.in_place("tile " + std::to_string(i), fittings.at(i)), from, to, false)) {
             chosen = &all[i];

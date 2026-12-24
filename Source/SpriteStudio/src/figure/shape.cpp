@@ -133,6 +133,11 @@ void apply(Figure &f, Shape slider, double by)
             f.body.*m.value *= by;
         }
         thicken_all(f, by, [](Bone) { return true; });
+        for (Worn &w : f.worn) {
+            w.drawing.wide *= by;
+            w.drawing.up *= by;
+            w.drawing.aside *= by;
+        }
         break;
     case Shape::Build:
         /* limbs a little less than the trunk; they have to go apart, or they grow into each other */

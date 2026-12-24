@@ -130,6 +130,17 @@ void Document::tear(Place place, double percent)
     });
 }
 
+void Document::move_emblem(Place place, const Drawing &to)
+{
+    change("emblem " + std::to_string((int)place), [&](Figure &f) {
+        for (Worn &w : f.worn) {
+            if (w.place == place) {
+                w.drawing.lie_as(to);
+            }
+        }
+    });
+}
+
 void Document::set_material(size_t material, const Material &value)
 {
     change("material " + std::to_string(material), [&](Figure &f) { f.materials.at(material) = value; });

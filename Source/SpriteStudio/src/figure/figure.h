@@ -135,7 +135,8 @@ inline constexpr int HANGS = (int)Hang::Count;
 inline constexpr const char *HANG_NAMES[HANGS] = {"no", "closed", "open", "flap"};
 
 /* Where something is worn. There is one thing at a place; what comes later in this list lies over what comes before.
-   At a limb it is what the limb is made of, if that is not whole flesh: bare bones, or rotten flesh over them. */
+   At a limb it is what the limb is made of, if that is not whole flesh: bare bones, or rotten flesh over them. The last
+   ones have an emblem: a small picture on whatever he wears there, or on his skin. */
 enum class Place {
     Body, /* not worn: he himself */
     Head,
@@ -154,32 +155,62 @@ enum class Place {
     Back,
     Hat,
     Weapon,
+    OnChest,
+    OnBack,
+    OnRightSleeve,
+    OnLeftSleeve,
     Count
 };
 
 inline constexpr int PLACES = (int)Place::Count;
-inline constexpr const char *PLACE_NAMES[PLACES] = {
-        "body", "head", "trunk", "right arm", "left arm",  "right leg", "left leg", "hair",  "beard",
-        "top",  "legs", "feet",  "arms",      "shoulders", "back",      "hat",      "weapon"};
+inline constexpr const char *PLACE_NAMES[PLACES] = {"body",
+                                                    "head",
+                                                    "trunk",
+                                                    "right arm",
+                                                    "left arm",
+                                                    "right leg",
+                                                    "left leg",
+                                                    "hair",
+                                                    "beard",
+                                                    "top",
+                                                    "legs",
+                                                    "feet",
+                                                    "arms",
+                                                    "shoulders",
+                                                    "back",
+                                                    "hat",
+                                                    "weapon",
+                                                    "on the chest",
+                                                    "on the back",
+                                                    "on the right sleeve",
+                                                    "on the left sleeve"};
 
 inline constexpr bool is_limb(Place p)
 {
     return p > Place::Body && p < Place::Hair;
 }
-/* the side of a limb he has two of; of the others both */
+inline constexpr bool is_emblem(Place p)
+{
+    return p >= Place::OnChest && p < Place::Count;
+}
+inline constexpr bool is_sleeve(Place p)
+{
+    return p == Place::OnRightSleeve || p == Place::OnLeftSleeve;
+}
+/* the side of a limb or a sleeve he has two of; of the others both */
 inline constexpr Side side_of(Place p)
 {
-    return p == Place::RightArm || p == Place::RightLeg ? Side::Right
-           : p == Place::LeftArm || p == Place::LeftLeg ? Side::Left
-                                                        : Side::Both;
+    return p == Place::RightArm || p == Place::RightLeg || p == Place::OnRightSleeve ? Side::Right
+           : p == Place::LeftArm || p == Place::LeftLeg || p == Place::OnLeftSleeve  ? Side::Left
+                                                                                     : Side::Both;
 }
-/* the same limb on his other side; else the place itself */
+/* the same place on his other side; else the place itself */
 inline constexpr Place twin_of(Place p)
 {
     return side_of(p) == Side::Right ? (Place)((int)p + 1) : side_of(p) == Side::Left ? (Place)((int)p - 1) : p;
 }
 
-inline constexpr int MOST_RINGS = 24, MOST_PARTS = 200;
+inline constexpr int MOST_RINGS = 24, MOST_PARTS = 200, MOST_CELLS = 64; /* an emblem has that many to a side */
 
 struct Part {
     std::string name;
@@ -195,7 +226,8 @@ struct Part {
        in tongues if its lower end is loose, and the more, the more holes there are in it. */
     double torn = 0;
     bool loose = false;
-    std::vector<Ring> rings; /* at least two, `at` rising */
+    std::vector<size_t> emblems; /* and this: which of his emblems lie on it, by their order */
+    std::vector<Ring> rings;     /* at least two, `at` rising */
 
     bool operator==(const Part &) const = default;
 };
@@ -211,6 +243,23 @@ struct Cover {
 /* the material of whole flesh, by its name: rot takes its place, while his underclothes stay what they are */
 inline constexpr const char *SKIN = "skin";
 
+/* The picture of an emblem, in rows of small squares. */
+struct Drawing {
+    double wide = 8;               /* pixels */
+    double up = 0, aside = 0;      /* pixels from the usual spot; aside is to the right for who looks at it */
+    std::vector<size_t> materials; /* in the figure's list */
+    std::vector<std::string> rows; /* all as long: '1' is the first of the materials, '2' the next; '.' is nothing */
+
+    /* the same width and spot as this one */
+    void lie_as(const Drawing &o)
+    {
+        wide = o.wide;
+        up = o.up;
+        aside = o.aside;
+    }
+    bool operator==(const Drawing &) const = default;
+};
+
 /* Something he wears or holds, besides the parts that belong to its place. Covers of a limb are its flesh, its parts are
    the bones; on the side that has the limb, whichever side they name. */
 struct Worn {
@@ -219,6 +268,7 @@ struct Worn {
     std::vector<Cover> covers;      /* a part he does not have is nothing */
     std::vector<std::string> hides; /* parts that are not seen under it */
     double torn = 0;                /* percent; the bones of a limb never are */
+    Drawing drawing;                /* of an emblem, which has none of the others */
 
     bool operator==(const Worn &) const = default;
 };

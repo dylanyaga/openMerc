@@ -211,6 +211,28 @@ Corners corners_of(const std::vector<Slice> &all, const Part &part, const Placed
     return out;
 }
 
+/* the middle of an emblem, in percent of the bone it is on */
+constexpr double ON_TRUNK = 62, ON_SLEEVE = 45;
+
+Surface::Emblem placed(const Worn &emblem, const Body &body)
+{
+    return {emblem.place, emblem.drawing,
+            is_sleeve(emblem.place) ? body.upper_arm * ON_SLEEVE / 100 : body.torso * (100 - ON_TRUNK) / 100};
+}
+
+/* does an emblem at this place lie on this stretch of a part, `share` of the way around it from the front? */
+bool is_under(Place emblem, Side side, double share)
+{
+    switch (emblem) {
+    case Place::OnChest:
+        return share < 0.25 || share > 0.75;
+    case Place::OnBack:
+        return share > 0.25 && share < 0.75;
+    default:
+        return side == side_of(emblem) && share < 0.5; /* the outer half */
+    }
+}
+
 /* the skin over the corners */
 void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const Part &part, Side side)
 {
@@ -222,10 +244,24 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
        right */
     const bool turned = dot(cross(bone.front, bone.out), bone.along) < 0;
 
-    for (const Vec3 &at : all) {
-        surface.corners.push_back({at, {}});
+    const std::vector<Around> around = around_ring(part.square, corners);
+    const bool paired = is_paired(part.bone);
+
+    for (size_t i = 0; i < all.size(); i++) {
+        const Slice &s = skin.slices[i / (size_t)corners];
+        const Around &a = around[i % (size_t)corners];
+        const double up = s.ring.at / 100 * bone.length + s.beyond;
+        const double front = part.shift_front + a.front * (a.front > 0 ? s.ring.fore : s.ring.back);
+        const double out = part.shift_out + a.out * s.ring.wide;
+
+        surface.corners.push_back({all[i],
+                                   {},
+                                   paired               ? front
+                                   : side == Side::Left ? -out
+                                                        : out,
+                                   paired ? up : bone.length - up});
     }
-    const auto triangle = [&](int a, int b, int c, bool gone) {
+    const auto triangle = [&](int a, int b, int c, bool gone, int emblem) {
         if (turned) {
             std::swap(b, c);
         }
@@ -237,7 +273,7 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
                 surface.corners[(size_t)k].normal += n;
             }
             if (!gone) {
-                surface.triangles.push_back({{a, b, c}, material});
+                surface.triangles.push_back({{a, b, c}, material, emblem});
             }
             if (!gone && tatters) { /* its inside, which is dark: the normals point away */
                 surface.triangles.push_back({{a, c, b}, material});
@@ -250,10 +286,14 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
 
         for (int k = 0; k < corners; k++) {
             const int a = first + i * corners + k, b = first + i * corners + (k + 1) % corners;
-            const bool gone = tatters && tatters->gone((k + 0.5) / corners, at);
+            const double share = (k + 0.5) / corners;
+            const bool gone = tatters && tatters->gone(share, at);
+            const auto emblem = std::ranges::find_if(
+                    part.emblems, [&](size_t e) { return is_under(surface.emblems[e].place, side, share); });
+            const int on = emblem == part.emblems.end() ? -1 : (int)*emblem;
 
-            triangle(a, b, b + corners, gone);
-            triangle(a, b + corners, a + corners, gone);
+            triangle(a, b, b + corners, gone, on);
+            triangle(a, b + corners, a + corners, gone, on);
         }
     }
     for (size_t i = (size_t)first; i < surface.corners.size(); i++) {
@@ -457,6 +497,23 @@ Ring outline_at(const std::vector<Ring> &rings, double at)
             smooth(rings, i, at, &Ring::back)};
 }
 
+int Surface::Emblem::material_at(double aside, double down, int cloth) const
+{
+    const auto columns = (double)drawing.rows.front().size();
+    const double square = drawing.wide / columns; /* pixels to a side */
+    /* his right is on the left for who looks at his chest; so is his front, at his left sleeve */
+    const bool turned = place == Place::OnChest || place == Place::OnLeftSleeve;
+    const double x = ((turned ? -aside : aside) - drawing.aside) / square + columns / 2;
+    const double y = (down - middle + drawing.up) / square + (double)drawing.rows.size() / 2;
+
+    if (!(x >= 0 && x < columns && y >= 0 && y < (double)drawing.rows.size())) {
+        return cloth;
+    }
+    const char c = drawing.rows[(size_t)y][(size_t)x];
+
+    return c == '.' ? cloth : (int)drawing.materials[(size_t)(c - '1')];
+}
+
 void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const Mesh &mesh)
 {
     add_skin(surface, skin_of(part, bone, mesh), bone, part, part.side);
@@ -469,6 +526,9 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
     std::vector<Edge> under;
     Surface s;
 
+    for (const Worn &w : figure.worn) {
+        s.emblems.push_back(placed(w, figure.body));
+    }
     for (const Part &p : figure.parts) {
         for (const Side side : {Side::Right, Side::Left}) {
             const bool middle = p.side == Side::Middle && side == Side::Right;

@@ -51,6 +51,7 @@ class Window {
         Shape,
         Limbs,
         Clothes,
+        Emblems,
         Presets
     };
     enum class Ask {
@@ -65,6 +66,7 @@ class Window {
     void shape_panel();
     void things_panel(std::span<const PlaceRow> rows, Place &chosen_place);
     void torn_slider(Place place);
+    void emblem_sliders(Place place);
     void presets_panel();
     void colour(Material &m);
     void surface(Material &m);
@@ -89,8 +91,9 @@ class Window {
     HandOver hand_over;
     bool game_changed = false; /* some of its pictures are others since the last frame */
     Tab tab = Tab::Shape;
-    Place chosen_clothes = Place::Weapon, chosen_limb = Place::Head; /* whose things are shown */
-    Taken preset_parts;                                              /* what is taken from a preset */
+    /* whose things are shown */
+    Place chosen_clothes = Place::Weapon, chosen_limb = Place::Head, chosen_emblem = Place::OnChest;
+    Taken preset_parts; /* what is taken from a preset */
     PictureSet original;
     int compared = 0;
     int floor = 0;

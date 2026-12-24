@@ -64,6 +64,8 @@ class Document {
     /* the look's shape, its clothes with their colours, or both */
     void take(const Figure &look, const Taken &taken);
     void tear(Place place, double percent); /* what he has at this place */
+    /* the emblem at this place gets the width and the spot of this one */
+    void move_emblem(Place place, const Drawing &to);
 
     /* A slider that is dragged changes him in many small steps, which go back as one. This ends it: the next change is
        one of its own. */

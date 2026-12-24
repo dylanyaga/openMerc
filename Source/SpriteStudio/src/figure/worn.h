@@ -19,8 +19,12 @@
 /* what he has at a place, or nullptr */
 const Worn *worn_at(const Figure &figure, Place place);
 
-/* He gets what the look has at this place, instead of what he had there; nothing if the look has nothing. An arm or a leg
-   also fits his other side. A material he has already under that name keeps his colours. */
+/* What of a look he can wear at this place, or nullptr: what it has there. An arm or a leg also fits his other side, an
+   emblem every place for one. */
+const Worn *fitting(const Figure &look, Place place);
+
+/* He gets what of the look fits this place, instead of what he had there; nothing if nothing does. A new emblem lies
+   where the old one was and is as large; on a sleeve it is smaller than on the trunk. A material he has already under that name keeps his colours. */
 void put_on(Figure &figure, const Figure &look, Place place);
 
 /* what is taken of a look: its sliders; all it wears, and its colours; which limbs are rotten or bones */
@@ -33,8 +37,8 @@ void take_look(Figure &figure, const Figure &look, const Taken &taken);
 Figure look_of(const Figure &figure);
 
 /* As he is drawn: his sliders applied, the covered parts in their clothes' material, the hidden ones gone, and
-   where flesh or cloth is torn. Tight clothes keep the shape of the flesh over bare bones. Nothing is worn any more; all
-   of it is his body. */
+   where flesh or cloth is torn. Tight clothes keep the shape of the flesh over bare bones. All parts are his body's; of
+   what he wears only the emblems are left, and the parts know which of them lie on them. */
 Figure as_seen(const Figure &figure);
 
 /* for each material what is made of it, by name ("body" is he himself); nothing if it is not seen */

@@ -24,14 +24,27 @@
 struct Surface {
     struct Corner {
         Vec3 at, normal; /* the normal points outwards */
+        /* Where it is on the part, for an emblem there, whatever bends or pushes the cloth: pixels to his right (on an
+           arm to the front), and down from the upper end of the bone. */
+        double aside = 0, down = 0;
     };
     struct Triangle {
         std::array<int, 3> corners;
         int material;
+        int emblem = -1; /* the one on it */
+    };
+    struct Emblem {
+        Place place;
+        Drawing drawing;
+        double middle; /* pixels down from the upper end of the bone */
+
+        /* the picture's material at a place of the part, or the cloth's where it is empty */
+        int material_at(double aside, double down, int cloth) const;
     };
 
     std::vector<Corner> corners;
     std::vector<Triangle> triangles;
+    std::vector<Emblem> emblems;
 };
 
 /* how finely a part is made of triangles */

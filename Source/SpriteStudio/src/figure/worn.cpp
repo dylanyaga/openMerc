@@ -13,6 +13,7 @@
 #include "figure/worn.h"
 
 #include <algorithm>
+#include <optional>
 
 namespace {
 
@@ -38,6 +39,9 @@ template <class F> void each_material(Figure &figure, F use)
         for (Cover &c : w.covers) {
             use(c.material);
         }
+        for (size_t &m : w.drawing.materials) {
+            use(m);
+        }
     }
 }
 
@@ -58,13 +62,11 @@ void drop_unused(Figure &figure)
     figure.materials = kept;
 }
 
-/* he gets there what the look has `from` */
-void change_at(Figure &figure, const Figure &look, Place place, Place from)
+/* he gets this thing of the look there; nullptr: nothing */
+void change_at(Figure &figure, const Figure &look, Place place, const Worn *thing)
 {
     std::erase_if(figure.parts, [place](const Part &p) { return p.place == place; });
     std::erase_if(figure.worn, [place](const Worn &w) { return w.place == place; });
-
-    const Worn *thing = worn_at(look, from);
 
     if (!thing) {
         return;
@@ -75,10 +77,13 @@ void change_at(Figure &figure, const Figure &look, Place place, Place from)
     for (Cover &c : w.covers) {
         c.material = material_like(figure, look.materials[c.material]);
     }
+    for (size_t &m : w.drawing.materials) {
+        m = material_like(figure, look.materials[m]);
+    }
     figure.worn.push_back(w);
     std::ranges::sort(figure.worn, {}, &Worn::place);
     for (Part p : look.parts) {
-        if (p.place == from) {
+        if (p.place == thing->place) {
             p.place = place;
             p.material = material_like(figure, look.materials[p.material]);
             figure.parts.push_back(p);
@@ -149,6 +154,16 @@ class Dressing {
                 std::erase_if(out, [&w](const Seen &s) { return s.part.place != w.place && hides(w, s.part.name); });
             }
         }
+        size_t number = 0; /* among the emblems */
+
+        for (const Worn &w : he.worn) {
+            for (Seen &s : out) {
+                if (is_emblem(w.place) && lies_on(w.place, s)) {
+                    s.part.emblems.push_back(number);
+                }
+            }
+            number += is_emblem(w.place);
+        }
     }
     const std::vector<Seen> &parts() const
     {
@@ -162,6 +177,25 @@ class Dressing {
     {
         p.side = p.side == Side::Both ? side : p.side;
         return p;
+    }
+    /* Is this what an emblem lies on? It is on his cloak, else on his top, else on his skin; not on a belt or a buckle,
+       which are of another material than the cloth. */
+    bool lies_on(Place emblem, const Seen &s) const
+    {
+        const Worn *const cloak = emblem == Place::OnBack ? worn_at(he, Place::Back) : nullptr;
+        const Worn *const top = worn_at(he, Place::Top);
+
+        if (is_sleeve(emblem) ? s.part.bone != Bone::UpperArm
+                              : s.part.bone != Bone::Torso && s.part.bone != Bone::Hips) {
+            return false;
+        }
+        if (cloak) {
+            return s.of == cloak;
+        }
+        if (!s.of || is_limb(s.of->place)) {
+            return !top || !covers(*top, s.part.name);
+        }
+        return s.of == top && std::ranges::find(top->covers, s.part.material, &Cover::material) != top->covers.end();
     }
     /* does this thing go on below the part? */
     bool goes_on(const Worn &w, const Part &part) const
@@ -248,9 +282,36 @@ const Worn *worn_at(const Figure &figure, Place place)
     return found == figure.worn.end() ? nullptr : &*found;
 }
 
+const Worn *fitting(const Figure &look, Place place)
+{
+    const Worn *const there = worn_at(look, place);
+
+    if (there || !is_emblem(place)) {
+        return there ? there : worn_at(look, twin_of(place));
+    }
+    const auto any = std::ranges::find_if(look.worn, [](const Worn &w) { return is_emblem(w.place); });
+
+    return any == look.worn.end() ? nullptr : &*any;
+}
+
 void put_on(Figure &figure, const Figure &look, Place place)
 {
-    change_at(figure, look, place, worn_at(look, place) ? place : twin_of(place));
+    constexpr double ON_SLEEVE = 0.6; /* so much of its width on the trunk */
+    const Worn *const had = worn_at(figure, place), *const thing = fitting(look, place);
+    std::optional<Drawing> lies;
+
+    if (thing && is_emblem(place)) {
+        lies = had ? had->drawing : thing->drawing;
+        if (!had && is_sleeve(place) != is_sleeve(thing->place)) {
+            lies->wide *= is_sleeve(place) ? ON_SLEEVE : 1 / ON_SLEEVE;
+        }
+    }
+    change_at(figure, look, place, thing);
+    for (Worn &w : figure.worn) {
+        if (lies && w.place == place) {
+            w.drawing.lie_as(*lies);
+        }
+    }
     drop_unused(figure);
 }
 
@@ -263,7 +324,7 @@ void take_look(Figure &figure, const Figure &look, const Taken &taken)
         const auto place = (Place)i;
 
         if (is_limb(place) ? taken.limbs : taken.clothes) {
-            change_at(figure, look, place, place);
+            change_at(figure, look, place, worn_at(look, place));
         }
     }
     drop_unused(figure);
@@ -299,7 +360,7 @@ Figure as_seen(const Figure &figure)
         parts.back().place = Place::Body;
     }
     out.parts = parts;
-    out.worn.clear();
+    std::erase_if(out.worn, [](const Worn &w) { return !is_emblem(w.place); });
     return out;
 }
 
@@ -308,17 +369,22 @@ std::vector<std::vector<std::string>> seen_on(const Figure &figure)
     std::vector<std::vector<std::string>> out(figure.materials.size());
     const Figure he = shaped(figure);
     const Dressing dressing(he);
+    const auto add = [&out](size_t material, const std::string &name) {
+        if (std::ranges::find(out[material], name) == out[material].end()) {
+            out[material].push_back(name);
+        }
+    };
 
     for (int place = 0; place < PLACES; place++) {
         for (const Seen &s : dressing.parts()) {
             if (place == (int)(s.of ? s.of->place : Place::Body)) {
-                std::vector<std::string> &names = out[s.part.material];
-                const std::string name = s.of ? s.of->name : "body";
-
-                if (std::ranges::find(names, name) == names.end()) {
-                    names.push_back(name);
-                }
+                add(s.part.material, s.of ? s.of->name : "body");
             }
+        }
+    }
+    for (const Worn &w : he.worn) {
+        for (const size_t m : w.drawing.materials) {
+            add(m, w.name);
         }
     }
     return out;

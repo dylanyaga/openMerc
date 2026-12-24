@@ -64,6 +64,13 @@ struct Program {
         rot.worn = {{Place::RightLeg, "Rotting leg", {{"Shin", 0}}, {}, 40}};
         std::ofstream(scratch.file("wardrobe/bones.toml")) << look_toml(bones);
         std::ofstream(scratch.file("wardrobe/rot.toml")) << look_toml(rot);
+        Figure star = plain_figure({});
+
+        star.name = "Star";
+        star.worn = {{Place::OnChest, "Star"}};
+        star.worn[0].drawing.materials = {1};
+        star.worn[0].drawing.rows = {"1"};
+        std::ofstream(scratch.file("wardrobe/star.toml")) << look_toml(star);
         window = std::make_unique<Window>(nullptr, scratch.dir.string(), scratch.file("graphics"));
         REQUIRE_MESSAGE(window->open(scratch.file("one.toml"), err), err);
         screen = std::make_unique<UiScreen>(UiScreen::WHOLE, [this] { window->frame(seconds); }, 1400.f, 900.f);
@@ -318,6 +325,34 @@ TEST_CASE("the window: each limb is flesh, rotten or bones, and what can be torn
     p.screen->click("Clothes");
     p.screen->click("Broom");
     CHECK_FALSE_MESSAGE(p.screen->has("##torn"), "nor is what he holds");
+}
+
+TEST_CASE("the window: an emblem goes on a sleeve, and its sliders move it")
+{
+    Program p;
+    const Document &d = p.window->document;
+
+    p.screen->click("Emblems");
+    CHECK_FALSE_MESSAGE(p.screen->has("##size"), "there is none yet");
+    p.screen->click("Left sleeve");
+    CHECK_FALSE(p.screen->has("Broom"));
+    p.screen->click("Star");
+    REQUIRE(worn_at(d.figure(), Place::OnLeftSleeve));
+    CHECK_FALSE(worn_at(d.figure(), Place::OnChest));
+    CHECK_FALSE_MESSAGE(p.screen->has("##torn"), "it is torn with what it is on");
+    const Drawing before = worn_at(d.figure(), Place::OnLeftSleeve)->drawing;
+
+    /* a click is near a slider's left end */
+    p.screen->click("##size");
+    p.screen->click("##up");
+    p.screen->click("##aside");
+    const Drawing after = worn_at(d.figure(), Place::OnLeftSleeve)->drawing;
+
+    CHECK(after.wide != before.wide);
+    CHECK(after.up < -5);
+    CHECK(after.aside < -4);
+    p.screen->click("Nothing");
+    CHECK_FALSE(worn_at(d.figure(), Place::OnLeftSleeve));
 }
 
 TEST_CASE("the window: a preset leaves him his bones if it is asked to")

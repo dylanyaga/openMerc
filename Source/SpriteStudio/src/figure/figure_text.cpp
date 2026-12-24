@@ -218,7 +218,7 @@ void read_worn(Check &check, const TomlValue &row, Figure &f)
 
     w.name = check.text(v[1], "the name of something worn");
     w.place = (Place)check.word(v[0], PLACE_NAMES, PLACES, w.name + ": the place");
-    if (w.place == Place::Body || worn_at(f, w.place)) {
+    if (w.place == Place::Body || is_emblem(w.place) || worn_at(f, w.place)) {
         check.wrong(w.name + ": the place " + v[0].string + " is taken");
     }
     for (const TomlValue &c : check.list(v[2], 0, MOST_PARTS, w.name + ": what it covers")) {
@@ -238,6 +238,45 @@ void read_worn(Check &check, const TomlValue &row, Figure &f)
     }
     if (v.size() > 5) {
         w.torn = check.count(v[5], 100, w.name + ": how torn it is");
+    }
+    f.worn.push_back(w);
+}
+
+void read_emblem(Check &check, const TomlValue &row, Figure &f)
+{
+    const Values &v = check.list(row, 7, 7, "an emblem");
+
+    if (!check.good()) {
+        return;
+    }
+    Worn w;
+    Drawing &d = w.drawing;
+
+    w.name = check.text(v[1], "an emblem's name");
+    w.place = (Place)check.word(v[0], PLACE_NAMES, PLACES, w.name + ": the place");
+    if (!is_emblem(w.place) || worn_at(f, w.place)) {
+        check.wrong(w.name + ": there can't be an emblem " + v[0].string);
+    }
+    d.wide = check.number(v[2], 1, LONGEST, w.name + ": its width");
+    d.up = check.number(v[3], -LONGEST, LONGEST, w.name + ": how far up it is");
+    d.aside = check.number(v[4], -LONGEST, LONGEST, w.name + ": how far aside it is");
+    for (const TomlValue &m : check.list(v[5], 1, 9, w.name + ": its materials")) {
+        d.materials.push_back(read_material_name(check, m, f.materials, w.name));
+    }
+    for (const TomlValue &r : check.list(v[6], 1, MOST_CELLS, w.name + ": its picture")) {
+        const std::string cells = check.text(r, w.name + ": a row of its picture");
+        const auto known = [&d](char c) {
+            return c == '.' || (c >= '1' && c < '1' + (int)d.materials.size());
+        };
+
+        if (cells.size() > (size_t)MOST_CELLS || (!d.rows.empty() && cells.size() != d.rows.front().size())) {
+            check.wrong(w.name + ": the rows of its picture must be as long as each other, and up to " +
+                        std::to_string(MOST_CELLS));
+        }
+        if (!std::ranges::all_of(cells, known)) {
+            check.wrong(w.name + ": its picture is made of dots and the numbers of its materials: " + cells);
+        }
+        d.rows.push_back(cells);
     }
     f.worn.push_back(w);
 }
@@ -312,6 +351,66 @@ std::string worn_row(const Worn &w, const Figure &f)
     return text + "  ]" + (std::lround(w.torn) ? ", " + std::to_string(std::lround(w.torn)) : "") + "],\n";
 }
 
+std::string emblem_row(const Worn &w, const std::vector<Material> &materials)
+{
+    const Drawing &d = w.drawing;
+    std::string text = "  [" + quoted(PLACE_NAMES[(int)w.place]) + ", " + quoted(w.name) + ", " + tenths(d.wide) +
+                       ", " + tenths(d.up) + ", " + tenths(d.aside) + ", [";
+
+    for (size_t i = 0; i < d.materials.size(); i++) {
+        text += (i ? ", " : "") + quoted(materials[d.materials[i]].name);
+    }
+    text += "], [\n";
+    for (const std::string &r : d.rows) {
+        text += "    " + quoted(r) + ",\n";
+    }
+    return text + "  ]],\n";
+}
+
+/* the parts of his body, and what he wears */
+std::string parts_and_worn(const Figure &f, bool body)
+{
+    std::string text =
+            "\n# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge\n"
+            "# out, how far it is off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it\n"
+            "# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,\n"
+            "# to the front and to the back. All but the percents in tenths of a pixel.\n";
+    if (body) {
+        text += "# These are his body's, with nothing on.\nparts = [\n";
+        for (const Part &p : f.parts) {
+            if (p.place == Place::Body) {
+                text += part_row(p, f.materials, "  ");
+            }
+        }
+        text += "]\n\n";
+    }
+    text += "# What he wears, one thing at each place: the place, its name, what it covers (a material, then\n"
+            "# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in\n"
+            "# percent, if it is.\n"
+            "worn = [\n";
+    for (const Worn &w : f.worn) {
+        text += is_emblem(w.place) ? "" : worn_row(w, f);
+    }
+    text += "]\n";
+    return text;
+}
+
+std::string emblems(const Figure &f)
+{
+    std::string text =
+            "\n# Pictures on what he wears there, or on his skin: the place, its name, how wide it is, how far up "
+            "and\n"
+            "# aside from its usual spot, all in tenths of a pixel; its materials; and the picture, where 1 is "
+            "the\n"
+            "# first of the materials, 2 the second, and a dot is nothing.\n"
+            "emblems = [\n";
+    for (const Worn &w : f.worn) {
+        text += is_emblem(w.place) ? emblem_row(w, f.materials) : "";
+    }
+    text += "]\n";
+    return text;
+}
+
 /* what a figure and a look have in common */
 std::string looks(const Figure &f, bool body)
 {
@@ -337,28 +436,14 @@ std::string looks(const Figure &f, bool body)
         }
         text += "],\n";
     }
-    text += "]\n\n"
-            "# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge\n"
-            "# out, how far it is off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it\n"
-            "# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,\n"
-            "# to the front and to the back. All but the percents in tenths of a pixel.\n";
-    if (body) {
-        text += "# These are his body's, with nothing on.\nparts = [\n";
-        for (const Part &p : f.parts) {
-            if (p.place == Place::Body) {
-                text += part_row(p, f.materials, "  ");
-            }
-        }
-        text += "]\n\n";
+    text += "]\n";
+
+    const auto pictures = std::ranges::count_if(f.worn, [](const Worn &w) { return is_emblem(w.place); });
+
+    if (body || pictures < std::ssize(f.worn)) {
+        text += parts_and_worn(f, body);
     }
-    text += "# What he wears, one thing at each place: the place, its name, what it covers (a material, then\n"
-            "# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in\n"
-            "# percent, if it is.\n"
-            "worn = [\n";
-    for (const Worn &w : f.worn) {
-        text += worn_row(w, f);
-    }
-    return text + "]\n";
+    return pictures ? text + emblems(f) : text;
 }
 
 /* the values any of the poses has */
@@ -443,7 +528,8 @@ bool look_from_toml(const std::string &text, Figure &out, std::string &err)
     }
     Check check(err);
     Figure f;
-    const TomlValue *parts = nullptr, *worn = nullptr; /* they name materials, which may come later */
+    const TomlValue *parts = nullptr, *worn = nullptr,
+                    *emblems = nullptr; /* they name materials, which may come later */
 
     for (const auto &[key, value] : table) {
         const auto measure =
@@ -465,6 +551,8 @@ bool look_from_toml(const std::string &text, Figure &out, std::string &err)
             parts = &value;
         } else if (key == "worn") {
             worn = &value;
+        } else if (key == "emblems") {
+            emblems = &value;
         } else if (measure != std::end(BODY_MEASURES)) {
             f.body.*measure->value = check.number(value, 0, LONGEST, key);
         } else {
@@ -479,6 +567,11 @@ bool look_from_toml(const std::string &text, Figure &out, std::string &err)
     if (worn) {
         for (const TomlValue &row : check.list(*worn, 0, PLACES - 1, "worn")) {
             read_worn(check, row, f);
+        }
+    }
+    if (emblems) {
+        for (const TomlValue &row : check.list(*emblems, 0, PLACES - 1, "emblems")) {
+            read_emblem(check, row, f);
         }
     }
     if (f.name.empty()) {

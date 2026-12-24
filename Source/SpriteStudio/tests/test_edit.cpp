@@ -305,6 +305,35 @@ TEST_CASE("tearing what he wears is one step, however long the slider is dragged
     CHECK(worn_at(d.figure(), Place::Hat)->torn == 0);
 }
 
+TEST_CASE("an emblem is moved in one step, and only the one that is meant")
+{
+    Folder f;
+    Document &d = f.d;
+    Figure look = plain_figure({});
+    Drawing to;
+
+    look.worn = {{Place::OnChest, "Star"}};
+    look.worn[0].drawing.materials = {1};
+    look.worn[0].drawing.rows = {"1"};
+    d.wear(look, Place::OnChest);
+    d.wear(look, Place::OnBack);
+    for (const double way : {1., 2.}) {
+        to.wide = 10 * way;
+        to.up = way;
+        to.aside = -way;
+        d.move_emblem(Place::OnBack, to);
+    }
+    const Drawing moved = worn_at(d.figure(), Place::OnBack)->drawing;
+
+    CHECK(moved.wide == 20);
+    CHECK(moved.up == 2);
+    CHECK(moved.aside == -2);
+    CHECK_MESSAGE(moved.rows == look.worn[0].drawing.rows, "its picture stays");
+    CHECK(worn_at(d.figure(), Place::OnChest)->drawing.wide == 8);
+    d.undo();
+    CHECK(worn_at(d.figure(), Place::OnBack)->drawing.wide == 8);
+}
+
 TEST_CASE("every change has another number, looking has not")
 {
     Folder f;

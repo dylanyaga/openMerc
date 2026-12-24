@@ -1,0 +1,33 @@
+name = "Star"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["star", 196, 196, 204, 30, 66, 8, 8],
+]
+
+# Pictures on what he wears there, or on his skin: the place, its name, how wide it is, how far up and
+# aside from its usual spot, all in tenths of a pixel; its materials; and the picture, where 1 is the
+# first of the materials, 2 the second, and a dot is nothing.
+emblems = [
+  ["on the chest", "Star", 80, 0, 0, ["star"], [
+    ".........1.........",
+    ".........1.........",
+    ".........1.........",
+    "........111........",
+    "........111........",
+    "........111........",
+    ".......11111.......",
+    "1111111111111111111",
+    ".11111111111111111.",
+    "..111111111111111..",
+    "....11111111111....",
+    ".....111111111.....",
+    ".....111111111.....",
+    ".....111111111.....",
+    ".....111111111.....",
+    "....11111.11111....",
+    "....111.....111....",
+    "....11.......11....",
+    "...1...........1...",
+  ]],
+]

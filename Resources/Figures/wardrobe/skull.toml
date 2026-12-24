@@ -1,0 +1,35 @@
+name = "Skull"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skull", 226, 222, 206, 30, 66, 8, 8],
+]
+
+# Pictures on what he wears there, or on his skin: the place, its name, how wide it is, how far up and
+# aside from its usual spot, all in tenths of a pixel; its materials; and the picture, where 1 is the
+# first of the materials, 2 the second, and a dot is nothing.
+emblems = [
+  ["on the chest", "Skull", 80, 0, 0, ["skull"], [
+    ".......1111111.......",
+    ".....11111111111.....",
+    "...111111111111111...",
+    "..11111111111111111..",
+    ".1111111111111111111.",
+    ".1111111111111111111.",
+    "111111111111111111111",
+    "111.....11111.....111",
+    "111......111......111",
+    "11.......111.......11",
+    ".1.......111.......1.",
+    ".11......111......11.",
+    "..1.....11111.....1..",
+    "...111111111111111...",
+    "....11111...11111....",
+    ".....1111...1111.....",
+    ".....11111111111.....",
+    ".....11111111111.....",
+    ".....11..111..11.....",
+    ".....11..111..11.....",
+    ".....11..111..11.....",
+  ]],
+]

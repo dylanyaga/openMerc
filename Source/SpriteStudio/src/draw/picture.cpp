@@ -209,8 +209,16 @@ Picture draw_surface(const Surface &surface, const std::vector<Material> &materi
         const Surface::Triangle &t = surface.triangles[(size_t)d.triangle];
         const Vec3 normal =
                 corner(t, 0).normal * d.u + corner(t, 1).normal * d.v + corner(t, 2).normal * (1 - d.u - d.v);
+        const auto on_part = [&](double Surface::Corner::*way) {
+            return surface.corners[(size_t)t.corners[0]].*way * d.u + surface.corners[(size_t)t.corners[1]].*way * d.v +
+                   surface.corners[(size_t)t.corners[2]].*way * (1 - d.u - d.v);
+        };
+        const int material =
+                t.emblem < 0 ? t.material
+                             : surface.emblems[(size_t)t.emblem].material_at(
+                                       on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down), t.material);
 
-        return lit(materials[(size_t)t.material], unit(normal), light);
+        return lit(materials[(size_t)material], unit(normal), light);
     });
 
     if (!inside) { /* once more, with room around the picture */

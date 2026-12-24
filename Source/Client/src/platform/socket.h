@@ -12,8 +12,8 @@
  **************************************************************************/
 
 /*
- * The one TCP connection to the server. The OS versions are PosixSocket
- * (net_posix.cpp) and Win32Socket (net_win32.cpp), made by make_os_socket();
+ * The one TCP connection to the server. The OS versions (net_common.h with
+ * net_posix.cpp or net_win32.cpp) are made by make_os_socket();
  * the program's entry installs one as app().socket. The screen replay, the
  * fuzzer and the unit tests install their own.
  */

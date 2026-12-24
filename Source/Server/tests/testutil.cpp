@@ -27,7 +27,7 @@
 #include <vector>
 #include <unistd.h>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/world_db.h"
 #include "app/game.h"
@@ -214,14 +214,57 @@ std::string logged(const std::function<void()> &f)
     return lines + err;
 }
 
+namespace {
+
+/* an empty database with every table: made once and kept beside the test program, for 29 migrations take longer than most
+   cases. One older than the program is made again; cases side by side may each make it, the last one stays. */
+fs::path empty_db(void)
+{
+    const fs::path program = fs::read_symlink("/proc/self/exe");
+    const fs::path kept = program.parent_path() / "empty.db";
+    const fs::path fresh = program.parent_path() / ("empty.db." + std::to_string(getpid()));
+    std::error_code none;
+    const auto made = fs::last_write_time(kept, none);
+
+    if (!none && made > fs::last_write_time(program)) {
+        return kept;
+    }
+    {
+        Db db;
+        std::string msg;
+
+        REQUIRE(db.open(fresh.c_str(), true));
+        REQUIRE(db_migrate(db, msg));
+    }
+    fs::rename(fresh, kept);
+    return kept;
+}
+
+} // namespace
+
+void open_new_db(Db &db, const fs::path &path)
+{
+    fs::copy_file(empty_db(), path);
+    REQUIRE(db.open(path.c_str(), false));
+}
+
+TestDb::TestDb()
+{
+    open_new_db(db, "test.db");
+}
+
 void make_world_db(void)
 {
     Db db;
     std::string msg;
     WorldTables tables = world_tables();
 
-    REQUIRE(db.open("world.db", true));
-    REQUIRE(db_migrate(db, msg));
+    if (fs::exists("world.db")) {
+        REQUIRE(db.open("world.db", false));
+        REQUIRE(db_migrate(db, msg));
+    } else {
+        open_new_db(db, "world.db");
+    }
     REQUIRE(world_db_save_all(db, tables, msg));
 }
 

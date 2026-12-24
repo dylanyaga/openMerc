@@ -19,7 +19,7 @@
 #include <cstring>
 #include <random>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/globals_db.h"
 #include "core/server.h"
@@ -30,18 +30,6 @@
 #include "core/world.h"
 
 namespace {
-
-struct TestDb {
-    Db db;
-
-    TestDb()
-    {
-        std::string msg;
-
-        REQUIRE(db.open("test.db", true)); /* not the copied world.db */
-        REQUIRE(db_migrate(db, msg));
-    }
-};
 
 bool write_diff(Db &db, SlotTable &t, size_t *n)
 {

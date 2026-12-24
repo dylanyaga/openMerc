@@ -42,7 +42,8 @@ CXX     = g++
 DEBUG   = -g
 # The server is C++20. -fwrapv -fno-strict-aliasing keep the semantics the
 # legacy code was written against (wrapping signed overflow, type punning).
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O3 $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(OBJDIR)/gen -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
+OPT     = -O3
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow $(OPT) $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(OBJDIR)/gen -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
@@ -53,6 +54,9 @@ NPROC := $(shell nproc 2>/dev/null || echo 4)
 ifeq ($(filter -j%,$(MAKEFLAGS)),)
 MAKEFLAGS += -j$(NPROC)
 endif
+# without make's built-in rules (none is used here): it tried them all on each of the 15000 files of content/, 6 seconds
+# before a test world was known to be up to date
+MAKEFLAGS += -r
 
 # The vendored libraries are compiled once into THIRD_OBJ, shared by every
 # variant (normal, ASan, tests): the path doesn't follow OBJDIR, and
@@ -127,7 +131,7 @@ OLD_WEB_FILES = bugs.html changes.html contact.html creators.html download.html 
 USERNAME := $(shell logname 2>/dev/null || id -un)
 
 .PHONY: format check-format check-headers all clean distclean asan san-bin test-san fuzz-bin fuzz test-deep run deps install install-data test test-serial test-asan check seed testworld \
-	check-unit check-site check-smoke check-smoke-asan check-bans check-shake \
+	check-unit check-site check-smoke check-smoke-asan check-bans check-shake check-shake-after \
 	site coverage
 
 all: $(SERVER_BIN)
@@ -181,6 +185,10 @@ TEST_SRCS = $(wildcard tests/*.cpp)
 TEST_OBJS = $(TEST_SRCS:tests/%.cpp=$(OBJDIR)/tests/%.o)
 TEST_BIN  = $(OBJDIR)/tests/run-tests
 
+# the tests' own code is not optimized: that took 17 of the 21 seconds a changed test file needed. The server's code in
+# the runner is the same as in merc-server
+TEST_CXXFLAGS = $(filter-out $(OPT),$(CXXFLAGS)) -O0
+
 test: $(TEST_BIN) $(TESTWORLD)
 	tests/run_unit.py $(TEST_BIN)
 
@@ -193,6 +201,7 @@ test-serial: $(TEST_BIN) $(TESTWORLD)
 #   seed       merc-server init: content/ loaded into an empty world.db and
 #              populated (the NPCs come 10 s after the start). The smoke tests
 #              start from it; make install-data installs it.
+#   shakeworld a test world from slightly edited content/, for check-shake
 #   testworld  the seed after the test world script's ten game minutes (NPCs up,
 #              two players): the unit tests and the web tests
 CONTENT_FILES := $(shell find content -name '*.toml' 2>/dev/null)
@@ -200,6 +209,7 @@ SEED_DIR      = ./$(OBJDIR)/seed
 TESTWORLD_DIR = ./$(OBJDIR)/testworld
 SEED      = $(SEED_DIR)/world.db
 TESTWORLD = $(TESTWORLD_DIR)/world.db
+SHAKEWORLD = ./$(OBJDIR)/shake/testworld/world.db
 seed: $(SEED)
 testworld: $(TESTWORLD)
 $(SEED): $(SERVER_BIN) $(CONTENT_FILES) data/badnames.txt data/badwords.txt deploy/server.conf.example
@@ -210,6 +220,10 @@ $(TESTWORLD): $(SEED) tests/world/testworld.sim
 	cp -r $(SEED_DIR) $(TESTWORLD_DIR)
 	cd $(TESTWORLD_DIR) && $(CURDIR)/$(SERVER_BIN) simulate --ticks 10800 --seed 1 \
 		--script $(CURDIR)/tests/world/testworld.sim > sim.log 2>&1 || { tail -20 sim.log; exit 1; }
+
+$(SHAKEWORLD): $(SERVER_BIN) $(CONTENT_FILES) data/badnames.txt data/badwords.txt deploy/server.conf.example \
+		tests/world/testworld.sim tests/content_shake.py
+	python3 -I tests/content_shake.py --world-only
 
 # everything to run before a commit: unit tests and a
 # real login over the network, also under AddressSanitizer. Needs gdb and
@@ -223,10 +237,9 @@ $(TESTWORLD): $(SEED) tests/world/testworld.sim
 check:
 	$(MAKE) $(THIRD_OBJS)
 	$(MAKE) $(TEST_BIN) $(SERVER_BIN) asan
-	$(MAKE) $(TESTWORLD)
+	$(MAKE) $(TESTWORLD) $(SHAKEWORLD)
 	$(MAKE) --output-sync=target check-unit check-site check-smoke \
-		check-smoke-asan check-format check-headers check-proto check-bans
-	$(MAKE) check-shake
+		check-smoke-asan check-format check-headers check-proto check-bans check-shake-after
 	@echo "check: all passed"
 
 # the code style (../.clang-format), with the pinned clang-format
@@ -260,10 +273,13 @@ check-smoke: $(SERVER_BIN) $(SEED)
 check-smoke-asan: asan $(SEED)
 	SMOKE_PORT=15556 tests/smoke/smoke_test.sh $(OBJDIR)/asan/merc-server-asan
 # the unit tests outside the content suite once more, shuffled, on a world made from slightly edited content/: none may
-# depend on content/ or on the cases before it (tests/content_shake.py); after the other checks: two sets of unit tests
+# depend on content/ or on the cases before it (tests/content_shake.py); after check-unit: two sets of unit tests
 # at once do not fit in memory
-check-shake: $(TEST_BIN) $(SERVER_BIN)
-	python3 -I tests/content_shake.py
+check-shake: $(TEST_BIN) $(SHAKEWORLD)
+	python3 -I tests/content_shake.py --tests-only
+# in make check: after the unit tests, while the smoke tests, which mostly wait, go on
+check-shake-after: check-unit
+	$(MAKE) check-shake
 
 # what the code may not contain (tests/bans.toml)
 check-bans:
@@ -278,12 +294,13 @@ test-asan:
 	$(MAKE) test OBJDIR=$(OBJDIR)/asan \
 		EXTRA_CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
 
-$(TEST_BIN): $(TEST_OBJS) $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
+# (the server's objects first: of an inline function both have, the linker keeps the first one, the optimized)
+$(TEST_BIN): $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(TEST_OBJS) $(THIRD_OBJS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(LIBS)
 
 $(OBJDIR)/tests/%.o: tests/%.cpp $(OBJDIR)/tests/%.d $(HTTPLIB_H)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -I. -I../third_party/doctest -DMERC_SOURCE_DIR='"$(CURDIR)"' -o $@ -c $<
+	$(CXX) $(TEST_CXXFLAGS) $(DEPFLAGS) -I. -I../third_party/doctest -DMERC_SOURCE_DIR='"$(CURDIR)"' -o $@ -c $<
 	@touch $@
 
 PB_OBJS  = $(addprefix $(OBJDIR)/common/,merc.pb.o pb_common.o pb_decode.o pb_encode.o)
@@ -352,7 +369,7 @@ test-deep: san-bin $(TESTWORLD) $(SEED)
 
 # AddressSanitizer build of the server (.obj/asan/merc-server-asan)
 asan:
-	$(MAKE) $(OBJDIR)/asan/merc-server-asan OBJDIR=$(OBJDIR)/asan SERVER_BIN=$(OBJDIR)/asan/merc-server-asan \
+	$(MAKE) $(OBJDIR)/asan/merc-server-asan OBJDIR=$(OBJDIR)/asan SERVER_BIN=$(OBJDIR)/asan/merc-server-asan OPT="-O1 -Wno-stringop-overread" \
 		EXTRA_CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer" EXTRA_LDFLAGS="-fsanitize=address"
 
 # local dev server: ./run keeps its own world data between runs

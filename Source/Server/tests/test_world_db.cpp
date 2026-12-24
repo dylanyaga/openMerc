@@ -23,7 +23,7 @@
 #include <random>
 #include <vector>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/record_db.h"
 #include "storage/db/record_fields.h"
@@ -35,18 +35,6 @@
 #include "game/effects/effect_kind.h"
 
 namespace {
-
-struct TestDb {
-    Db db;
-
-    TestDb()
-    {
-        std::string msg;
-
-        REQUIRE(db.open("test.db", true)); /* not the copied world.db */
-        REQUIRE(db_migrate(db, msg));
-    }
-};
 
 template <typename T> void randomise(T &rec, std::mt19937 &rng)
 {

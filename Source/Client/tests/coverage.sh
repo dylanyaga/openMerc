@@ -33,11 +33,11 @@ make -s -j"$(nproc)" PLATFORM=linux BUILD=$OBJ/build TEST_DIR=$OBJ/test EXTRA_CF
 mkdir -p $OBJ/unit $OBJ/picture
 echo "coverage: unit tests"
 $OBJ/test/run-tests > build/obj/coverage-unit.log 2>&1 || { echo "coverage: unit tests failed" >&2; tail build/obj/coverage-unit.log >&2; exit 1; }
-cp -r $OBJ/test $OBJ/unit/
-find $OBJ/test -name '*.gcda' -delete
+cp -r $OBJ/build $OBJ/test $OBJ/unit/
+find $OBJ/build $OBJ/test -name '*.gcda' -delete
 echo "coverage: picture tests"
 tests/picture/run.sh $OBJ/test/picture-tests
-cp -r $OBJ/test $OBJ/picture/
+cp -r $OBJ/build $OBJ/test $OBJ/picture/
 
 python3 -I ../tools/coverage.py build/obj/coverage-report.txt build/obj/coverage-unrun.txt \
 	unit=$OBJ/unit picture=$OBJ/picture -- $(ls src/*/*.cpp)

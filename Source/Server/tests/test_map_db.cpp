@@ -22,25 +22,13 @@
 #include <random>
 #include <vector>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/map_db.h"
 #include "core/server.h"
 #include "fixture.h"
 
 namespace {
-
-struct TestDb {
-    Db db;
-
-    TestDb()
-    {
-        std::string msg;
-
-        REQUIRE(db.open("test.db", true)); /* not the copied world.db */
-        REQUIRE(db_migrate(db, msg));
-    }
-};
 
 size_t chunk_rows(Db &db)
 {

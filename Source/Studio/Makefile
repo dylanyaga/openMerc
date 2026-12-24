@@ -35,6 +35,11 @@ SDL_ROOT   = deps/SDL3-$(SDL_VER)
 SDL_DIR    = $(SDL_ROOT)/x86_64-w64-mingw32
 SDL_STAMP  = $(SDL_ROOT)/.extracted
 
+# every core unless -j is given
+ifeq ($(filter -j%,$(MAKEFLAGS)),)
+MAKEFLAGS += -j$(shell nproc 2>/dev/null || echo 4)
+endif
+
 ifeq ($(PLATFORM),linux)
 CXX      ?= g++
 BUILD    := build/obj
@@ -58,7 +63,8 @@ $(error PLATFORM must be linux (the default) or windows)
 endif
 TESTBIN  := $(BUILD)/run-tests
 
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -O2 -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(BUILD)/gen -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
+OPT      = -O2
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow $(OPT) -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(BUILD)/gen -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
 
 # everything but main(): the tests link it too
 STUDIO_SRCS = $(sort $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp)))
@@ -135,9 +141,10 @@ install-desktop: $(PROGRAM)
 TEST_SRCS = $(sort $(wildcard tests/*.cpp))
 TEST_OBJS = $(call obj,$(TEST_SRCS))
 
+# (the tests' own code at -O1: it compiles faster than at -O2, and at -O0 the tests ran 3 seconds longer)
 $(BUILD)/tests/%.o: tests/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -I../third_party/doctest -DSTUDIO_SOURCE_DIR='"$(CURDIR)"' -MMD -MP -c -o $@ $<
+	$(CXX) $(filter-out $(OPT),$(CXXFLAGS)) -O1 -I../third_party/doctest -DSTUDIO_SOURCE_DIR='"$(CURDIR)"' -MMD -MP -c -o $@ $<
 
 # ImGui with its test hooks, by which the tests find a widget by the words on it (tests/ui_screen.h)
 TEST_IMGUI_OBJS = $(IMGUI_OBJS:$(BUILD)/imgui/%=$(BUILD)/imgui-hooks/%)
@@ -147,7 +154,8 @@ $(BUILD)/imgui-hooks/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
 	$(CXX) -std=gnu++20 -O2 -g -w -DIMGUI_ENABLE_TEST_ENGINE -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS) -c -o $@ $<
 $(BUILD)/tests/ui_screen.o: CXXFLAGS += -DIMGUI_ENABLE_TEST_ENGINE
 
-$(TESTBIN): $(TEST_OBJS) $(STUDIO_OBJS) $(TEST_IMGUI_OBJS)
+# (Studio's objects first: of an inline function both have, the linker keeps the first one, the optimized)
+$(TESTBIN): $(STUDIO_OBJS) $(TEST_IMGUI_OBJS) $(TEST_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 

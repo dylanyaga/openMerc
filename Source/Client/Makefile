@@ -53,6 +53,11 @@
 #
 # zlib is built from third_party/ (see third_party/README.MD).
 
+# every core unless -j is given
+ifeq ($(filter -j%,$(MAKEFLAGS)),)
+MAKEFLAGS += -j$(shell nproc 2>/dev/null || echo 4)
+endif
+
 PLATFORM ?= linux
 RES      = ../../Resources
 
@@ -143,7 +148,9 @@ $(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
 # are built as they are, warnings off)
 COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o toml.o quote.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(COMMON_OBJS) $(PLAT_OBJS)
-HEADERS  = $(wildcard src/*/*.h) $(wildcard src/*/*/*.h) $(wildcard ../Common/*.h) ../Common/proto/gen/merc.pb.h
+# the headers of each object: its compile writes them into <object>.d (-MMD -MP), read back at the end of this file. An
+# object without its .d is made again (the empty rule for the .d files)
+DEPFLAGS = -MMD -MP
 
 ZLIB_SRCS = adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c \
             gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c
@@ -159,9 +166,10 @@ $(EXE): $(OBJS) $(LIBZ) Makefile
 	@mkdir -p $(dir $@)
 	$(CXX) $(LDFLAGS) -o $@ $(OBJS) $(LIBZ) $(LIBS)
 
-$(BUILD)/%.o: src/%.cpp $(HEADERS) | $(PLAT_DEPS)
+$(BUILD)/%.o: src/%.cpp $(BUILD)/%.d | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CFLAGS) -c -o $@ $<
+	$(CXX) $(CFLAGS) $(DEPFLAGS) -c -o $@ $<
+	@touch $@
 
 # SDL3 MinGW developer release: download, check, unpack only what's needed
 deps: $(SDL_STAMP)
@@ -182,17 +190,10 @@ $(BUILD)/merc.res.o: res/merc.rc res/merc.rh res/tlb.ico
 	@mkdir -p $(dir $@)
 	$(WINDRES) -O coff -I res -o $@ res/merc.rc
 
-$(BUILD)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
+$(BUILD)/common/%.o: ../Common/%.cpp $(BUILD)/common/%.d
 	@mkdir -p $(dir $@)
-	$(CXX) $(CFLAGS) -o $@ -c $<
-
-$(BUILD)/common/toml.o: ../Common/toml.cpp ../Common/toml.h ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CFLAGS) -o $@ -c $<
-
-$(BUILD)/common/quote.o: ../Common/quote.cpp ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CFLAGS) -o $@ -c $<
+	$(CXX) $(CFLAGS) $(DEPFLAGS) -o $@ -c $<
+	@touch $@
 
 $(BUILD)/common/merc.pb.o: ../Common/proto/gen/merc.pb.c ../Common/proto/gen/merc.pb.h
 	@mkdir -p $(dir $@)
@@ -339,9 +340,14 @@ HAVE_CLANG := $(shell command -v clang 2>/dev/null)
 # program (make windows-check: into build/obj/windows-check, never
 # build/windows; warnings are errors; the first run downloads SDL3 into deps/)
 HAVE_MINGW := $(shell command -v x86_64-w64-mingw32-g++ 2>/dev/null)
+ifeq ($(PLATFORM),linux)
 test: $(TEST_DIR)/run-tests check-format check-headers check-shaders check-proto check-bans check-picture $(if $(HAVE_CLANG),fuzz-check,fuzz-check-skipped) \
       $(if $(HAVE_MINGW),windows-check,windows-check-skipped)
 	$(TEST_DIR)/run-tests
+else
+test:
+	$(MAKE) PLATFORM=linux $@
+endif
 .PHONY: check-headers
 check-headers:
 	@python3 -I ../tools/headers.py --check && echo "check-headers: OK"
@@ -361,10 +367,14 @@ check-proto:
 
 # no variable outside an object, no drawing outside the views (the Linux objects, whatever PLATFORM is)
 .PHONY: check-bans
-check-bans:
-	@$(MAKE) -s PLATFORM=linux package
+ifeq ($(PLATFORM),linux)
+check-bans: package
 	@tests/bans.sh
 	@python3 -I ../tools/bans.py tests/bans.toml
+else
+check-bans:
+	$(MAKE) PLATFORM=linux $@
+endif
 .PHONY: fuzz-check-skipped windows-check windows-check-skipped
 fuzz-check-skipped:
 	@echo "make test: no clang, so the fuzz regressions (make fuzz-check) were skipped"
@@ -462,27 +472,32 @@ endif
 # screen (what a test needs of them moves into a file of its own)
 NOT_UNIT   = src/app/main.cpp src/gfx/gpu_%.cpp
 UNIT_SRCS  = $(filter-out $(NOT_UNIT) $(PLAT_SRCS),$(SRCS))
-UNIT_OBJS  = $(UNIT_SRCS:src/%.cpp=$(TEST_DIR)/src/%.o)
+# the game's own objects; but cmdline.o knows the built-in server (SERVER=...), and the tests expect the default one
+UNIT_OBJS  = $(patsubst src/%.cpp,$(BUILD)/%.o,$(filter-out src/app/cmdline.cpp,$(UNIT_SRCS))) $(TEST_DIR)/src/app/cmdline.o
 UNIT_TESTS = $(sort $(wildcard tests/test_*.cpp))
 UNIT_FLAGS = -g $(LEGACY) -DMERC_CLIENT_DIR='"$(CURDIR)"' -Wall -Isrc -I.. -isystem ../Common/third_party/nanopb -Ithird_party/zlib
 
-$(TEST_DIR)/src/%.o: src/%.cpp $(HEADERS)
+$(TEST_DIR)/src/%.o: src/%.cpp $(TEST_DIR)/src/%.d
 	@mkdir -p $(dir $@)
-	g++ -O2 $(UNIT_FLAGS) -Wno-unknown-pragmas $(EXTRA_CFLAGS) -o $@ -c $<
+	g++ -O2 $(UNIT_FLAGS) $(DEPFLAGS) -Wno-unknown-pragmas $(EXTRA_CFLAGS) -o $@ -c $<
+	@touch $@
 
-$(TEST_DIR)/tests/%.o: tests/%.cpp $(wildcard tests/*.h) $(HEADERS)
+# (the tests' own code is not optimized: it compiles in a fraction of the time)
+$(TEST_DIR)/tests/%.o: tests/%.cpp $(TEST_DIR)/tests/%.d
 	@mkdir -p $(dir $@)
-	g++ -O1 $(UNIT_FLAGS) -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ -c $<
+	g++ -O0 $(UNIT_FLAGS) $(DEPFLAGS) -I../third_party/doctest $(EXTRA_CFLAGS) -o $@ -c $<
+	@touch $@
 
-$(TEST_DIR)/run-tests: $(UNIT_TESTS:tests/%.cpp=$(TEST_DIR)/tests/%.o) $(UNIT_OBJS) $(COMMON_OBJS)
+# (the client's objects first: of an inline function both have, the linker keeps the first one, the optimized)
+$(TEST_DIR)/run-tests: $(UNIT_OBJS) $(COMMON_OBJS) $(UNIT_TESTS:tests/%.cpp=$(TEST_DIR)/tests/%.o)
 	g++ $(EXTRA_CFLAGS) -o $@ $^ -lz
 
 # the renderer and the platform themselves, on a screen that is not there (tests/picture/): needs SDL3 and a Vulkan;
 # Mesa's software one (package mesa-vulkan-drivers) is used, whatever the graphics card is. Then the finished program is
 # started the same way and must draw its first screen
 PICTURE_SRCS = src/gfx/gpu_renderer.cpp src/gfx/gpu_textures.cpp src/platform/platform_sdl.cpp
-PICTURE_OBJS = $(PICTURE_SRCS:src/%.cpp=$(TEST_DIR)/src/%.o)
-$(PICTURE_OBJS) $(TEST_DIR)/tests/picture/test_picture.o: UNIT_FLAGS += $(PLAT_CFLAGS)
+PICTURE_OBJS = $(PICTURE_SRCS:src/%.cpp=$(BUILD)/%.o)
+$(TEST_DIR)/tests/picture/test_picture.o: UNIT_FLAGS += $(PLAT_CFLAGS)
 $(TEST_DIR)/picture-tests: $(TEST_DIR)/tests/picture/test_picture.o $(PICTURE_OBJS) $(UNIT_OBJS) $(COMMON_OBJS)
 	g++ $(EXTRA_CFLAGS) -o $@ $^ $(shell pkg-config --libs sdl3) -lz
 
@@ -504,3 +519,8 @@ check-picture:
 	$(MAKE) PLATFORM=linux $@
 endif
 
+DEPFILES = $(patsubst %.o,%.d,$(SRCS:src/%.cpp=$(BUILD)/%.o) $(addprefix $(BUILD)/common/,envelope.o toml.o quote.o) \
+	$(UNIT_OBJS) $(PICTURE_OBJS) $(UNIT_TESTS:tests/%.cpp=$(TEST_DIR)/tests/%.o) $(TEST_DIR)/tests/picture/test_picture.o \
+	$(TEST_DIR)/tests/bench/bench.o)
+$(DEPFILES):
+include $(wildcard $(DEPFILES))

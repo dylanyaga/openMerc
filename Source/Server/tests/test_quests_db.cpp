@@ -23,22 +23,13 @@
 #include "app/game.h"
 #include "core/server.h"
 #include "game/quests/quests.h"
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/quests_db.h"
 
 namespace {
 
-struct TestDb {
-    Db db;
-
-    TestDb()
-    {
-        std::string msg;
-
-        REQUIRE(db.open("test.db", true));
-        REQUIRE(db_migrate(db, msg));
-    }
+struct QuestDb : TestDb {
     /* what a table sees as changed, written as the snapshot writer does; how many changes that were */
     size_t write_changes(SlotTable &table)
     {
@@ -85,7 +76,7 @@ TEST_CASE("quests: world.db keeps the book as it is, and a change reaches it")
 {
     TempDir d;
     Cwd cwd(d.path);
-    TestDb t;
+    QuestDb t;
     QuestBook book, back;
     EncodedTable table = quests_table(book);
 
@@ -102,7 +93,7 @@ TEST_CASE("quests: world.db keeps each player's quests, and a change writes that
 {
     TempDir d;
     Cwd cwd(d.path);
-    TestDb t;
+    QuestDb t;
     QuestLog log, back;
     PlayerQuestsTable table(log);
     const Character ann(3), ben(4);
@@ -131,7 +122,7 @@ TEST_CASE("quests: a whole save has what the log has, not what was there before"
 {
     TempDir d;
     Cwd cwd(d.path);
-    TestDb t;
+    QuestDb t;
     QuestLog log, back;
     PlayerQuestsTable table(log);
 

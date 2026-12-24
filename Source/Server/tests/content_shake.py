@@ -17,6 +17,8 @@ the unit tests outside the "content" suite on it (MERC_TEST_WORLD), shuffled int
 12 groups, each group in one process (tests/run_unit.py --groups).
 
   tests/content_shake.py                 make check runs this
+  tests/content_shake.py --world-only    only the edited world (the Makefile does, when content/ or the server changed)
+  tests/content_shake.py --tests-only    only the tests, on the world made before
   tests/content_shake.py --seed N        other edits (default 1)
   tests/content_shake.py --order-seed N  the order of an earlier run (it is printed)
 """
@@ -136,8 +138,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--seed', type=int, default=1, help='other edits')
     ap.add_argument('--order-seed', type=int, default=None, help='the order of the cases (default: a new one)')
+    ap.add_argument('--world-only', action='store_true')
+    ap.add_argument('--tests-only', action='store_true')
     args = ap.parse_args()
-    build(WORK, args.seed)
+    if not args.tests_only:
+        build(WORK, args.seed)
+    if args.world_only:
+        return 0
     run = [sys.executable, '-I', 'tests/run_unit.py', '--exclude-suite=content', '--groups', '12']
     if args.order_seed is not None:
         run += ['--seed', str(args.order_seed)]

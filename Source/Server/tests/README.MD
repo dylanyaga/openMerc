@@ -3,17 +3,20 @@
 Run everything before a commit with `make check` (needs gdb and python3):
 the unit tests, the checks below, and the login test again under
 AddressSanitizer. It first builds the normal server, the unit tests, the
-ASan server in parallel (`-j$(nproc)`) and the two
+ASan server in parallel (`-j$(nproc)`) and the
 test worlds, then runs the checks side by side (`make check-unit`,
 `check-site`,
-`check-smoke`, `check-smoke-asan`, `check-format`, `check-bans` run one alone); each check's output appears
+`check-smoke`, `check-smoke-asan`, `check-format`, `check-bans`, `check-shake` run one alone; the shake waits for
+the unit tests); each check's output appears
 in one piece when it is done. The smoke tests use ports 15555 and 15556 (ASan).
-About a minute when nothing needs building; after a change to a core header
-(every object includes it, three builds) about three and a half.
+Just under a minute when nothing needs building; after a change to a core
+header (every object includes it, three builds) some minutes.
 
 The build tracks header dependencies (`-MMD -MP`: each object's `.d` file
 lists the headers it includes), so a change to a header rebuilds only the
-objects that include it.
+objects that include it. The tests' own code is compiled without optimization
+(a changed test file is ready in 4 seconds instead of 19); the server's code in
+the test program is the optimized code of `merc-server`.
 
 There are no `.dat` files any more: the tests start from worlds made
 from `content/`:
@@ -45,13 +48,16 @@ values, a zone, where a character stands):
 - Only the tests of the `content` suite (`TEST_SUITE_BEGIN("content")`) read
   the shipped world; they check invariants over it (every zone loads, every
   painted tile has its zone), never counts or ids.
-- `tests/content_shake.py` (`make check-shake`, last in `make check`): copies
+- `tests/content_shake.py` (`make check-shake`; in `make check` after the unit tests): copies
   `content/`, makes harmless edits (rewords descriptions, changes values,
   moves items, adds a zone with a painted patch and two templates), builds a
-  world from the copy and runs the unit tests outside the content suite on it
+  world from the copy (`.obj/shake`, made again when `content/` or the server changes) and runs the unit tests outside the content suite on it
   (`MERC_TEST_WORLD`), shuffled into 12 groups with one process each. A test
   that fails there leans on content, or on the tests before it; the command it
   prints runs the same order on the ordinary world, which tells which.
+- A test that needs a new, empty database opens it with `open_new_db` or
+  `TestDb` (`tests/new_db.h`): it is copied from one migrated once, so it does
+  not run every migration again. The tests of the migrations run the real ones.
 - A test of loading content files builds a small world of its own
   (`SmallWorld`, `test_content.cpp`): the shipped content is 15,000 files, a
   second for each load.

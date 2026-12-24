@@ -18,7 +18,7 @@
 
 #include <cstring>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "core/server.h"
 
@@ -260,8 +260,7 @@ TEST_CASE("db: in a world from before the fields a greeting stays one, and a wor
         Db db;
         std::string msg;
 
-        REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
-        REQUIRE(db_migrate(db, msg));
+        open_new_db(db, d.path / "world.db");
         for (const char *table : {"characters", "char_templates"}) {
             REQUIRE(db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN data TEXT NOT NULL DEFAULT '[]';" +
                              "ALTER TABLE " + table + " ADD COLUMN text_slots BLOB NOT NULL DEFAULT x''")

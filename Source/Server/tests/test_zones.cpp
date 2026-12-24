@@ -23,29 +23,13 @@
 #include <string>
 #include <vector>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/zones_db.h"
 #include "game/world/zones.h"
 #include "game/world/calendar.h"
 #include "app/game.h"
 #include "core/server.h"
-
-namespace {
-
-struct TestDb {
-    Db db;
-
-    TestDb()
-    {
-        std::string msg;
-
-        REQUIRE(db.open("test.db", true));
-        REQUIRE(db_migrate(db, msg));
-    }
-};
-
-} // namespace
 
 TEST_SUITE_BEGIN("content");
 

@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/zones_db.h"
 #include "game/world/weather.h"
@@ -34,18 +34,6 @@
 #include "command_speaker.h"
 
 namespace {
-
-struct TestDb {
-    Db db;
-
-    TestDb()
-    {
-        std::string msg;
-
-        REQUIRE(db.open("test.db", true)); /* not the copied world.db */
-        REQUIRE(db_migrate(db, msg));
-    }
-};
 
 Zone zone_with(int id, Season season, std::vector<WeatherSpell> list)
 {

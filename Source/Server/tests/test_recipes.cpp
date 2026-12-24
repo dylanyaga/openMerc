@@ -21,28 +21,12 @@
 #include <string>
 #include <vector>
 
-#include "storage/db/db.h"
+#include "new_db.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/recipes_db.h"
 #include "game/world/recipes.h"
 #include "app/game.h"
 #include "core/server.h"
-
-namespace {
-
-struct TestDb {
-    Db db;
-
-    TestDb()
-    {
-        std::string msg;
-
-        REQUIRE(db.open("test.db", true));
-        REQUIRE(db_migrate(db, msg));
-    }
-};
-
-} // namespace
 
 TEST_CASE("recipes: an old database gets the ones the code held when it is migrated")
 {

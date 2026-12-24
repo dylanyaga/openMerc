@@ -542,7 +542,7 @@ TEST_CASE("living: moving costs endurance in haste and gives some back when slow
     Living b;
     /* the first frame of every walk and turn */
     const int moves[] = {16,  24,  32,  40,  48,  60,  72,  84,  96,  100, 104, 108,
-                         112, 116, 120, 124, 128, 132, 136, 140, 144, 148, 152};
+                         112, 116, 120, 124, 128, 132, 136, 140, 144, 148, 152, 156};
 
     for (int status : moves) {
         INFO("status ", status);
@@ -581,7 +581,7 @@ TEST_CASE("living: a frame that is none gives and takes nothing, and is complain
     bool nothing = false;
     const std::string said = capture_stderr([&] { nothing = b.gained(0, 0, 0); });
     CHECK(nothing);
-    CHECK(has(said, "do_regenerate(): unknown ch_base_status"));
+    CHECK(has(said, "do_regenerate(): status 250 is no motion"));
 }
 
 TEST_CASE("living: the undead gain more, and an ankh gives half of each skill again whatever its wearer does")

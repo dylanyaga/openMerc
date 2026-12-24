@@ -18,14 +18,15 @@
  * each tick its speed allows, the character moves on a frame (act(),
  * act.cpp); at the motion's last frame its end() happens (the step onto
  * the next tile, the new facing, the misc action's finish) and the
- * character thinks of what to do next. The frame numbers are sent to the
- * client, so they never change.
+ * character thinks of what to do next.
  *
- * Motions are stateless objects, one per frame range, built with their
- * frames and what their end needs (game/motions/motion.cpp lists them).
+ * Motions are stateless objects, one per row of Common/char_motion.h
+ * (frames, facings, the way) with what happens at its end.
  */
 #ifndef OPENMERC_MOTIONS_MOTION_H
 #define OPENMERC_MOTIONS_MOTION_H
+
+#include "Common/char_motion.h"
 
 class Character;
 
@@ -33,48 +34,43 @@ class Motion {
   public:
     constexpr int first() const
     {
-        return first_;
+        return m_.first;
     }
     constexpr int last() const
     {
-        return last_;
+        return m_.last();
     }
     /* at the last frame */
     virtual void end(Character c) const = 0;
 
   protected:
-    constexpr Motion(int first, int last) : first_(first), last_(last)
+    constexpr explicit Motion(const CharMotion &m) : m_(m)
     {}
     ~Motion() = default;
 
-  private:
-    int first_, last_;
+    const CharMotion &m_;
 };
 
 /* a walk in one direction (8 frames straight, 12 diagonal); at its end the
    character steps onto the next tile (dx, dy) */
 class WalkMotion final : public Motion {
   public:
-    constexpr WalkMotion(int first, int last, int dir, int dx, int dy)
-        : Motion(first, last), dir_(dir), dx_(dx), dy_(dy)
+    constexpr explicit WalkMotion(const CharMotion &m) : Motion(m)
     {}
     constexpr int dir() const
     {
-        return dir_;
+        return m_.to;
     }
     constexpr int dx() const
     {
-        return dx_;
+        return m_.dx;
     }
     constexpr int dy() const
     {
-        return dy_;
+        return m_.dy;
     }
     /* onto the next tile (was plr_move_up ...) */
     void end(Character c) const override;
-
-  private:
-    int dir_, dx_, dy_;
 };
 
 /* one eighth of a turn (4 frames), from one facing to the one beside it; at
@@ -82,29 +78,30 @@ class WalkMotion final : public Motion {
    these, Character::act_turn_step()) */
 class TurnMotion final : public Motion {
   public:
-    constexpr TurnMotion(int first, int last, int from, int to) : Motion(first, last), from_(from), to_(to)
+    constexpr explicit TurnMotion(const CharMotion &m) : Motion(m)
     {}
     constexpr int from() const
     {
-        return from_;
+        return m_.from;
     }
     constexpr int to() const
     {
-        return to_;
+        return m_.to;
     }
     /* the new facing (was plr_turn_up ...) */
     void end(Character c) const override;
-
-  private:
-    int from_, to_;
 };
 
 /* a misc action towards the tile in front (8 frames, by facing); at its end
    the action in status2 finishes (Action::finish(), game/actions/action.h) */
 class MiscMotion final : public Motion {
   public:
-    constexpr MiscMotion(int first, int last) : Motion(first, last)
+    constexpr explicit MiscMotion(const CharMotion &m) : Motion(m)
     {}
+    constexpr int dir() const
+    {
+        return m_.to;
+    }
     /* the action's finish; an unknown status2 is logged and fails */
     void end(Character c) const override;
 };

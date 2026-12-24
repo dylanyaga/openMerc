@@ -179,35 +179,6 @@ std::optional<merc_Status> status_of(const Messages &m)
 
 } // namespace
 
-TEST_CASE("view sync: a character's animation frame is told only when its group changes")
-{
-    /* the groups of ch_base_status: walks, turns, attacks and misc actions each stand for their frames */
-    struct Group {
-        int from, to, base;
-    };
-    static const Group groups[] = {
-            {16, 23, 16},    {24, 31, 24},    {32, 39, 32},    {40, 47, 40},    {48, 59, 48},    {60, 71, 60},
-            {72, 83, 72},    {84, 95, 84},    {96, 99, 96},    {100, 103, 100}, {104, 107, 104}, {108, 111, 108},
-            {112, 115, 112}, {116, 119, 116}, {120, 123, 120}, {124, 127, 124}, {128, 131, 128}, {132, 135, 132},
-            {136, 139, 136}, {140, 143, 140}, {144, 147, 144}, {148, 151, 148}, {152, 155, 152}, {156, 159, 156},
-            {160, 167, 160}, {168, 175, 168}, {176, 183, 176}, {184, 191, 184}, {192, 199, 192}, {200, 207, 200},
-            {208, 215, 208}, {216, 223, 216},
-    };
-
-    for (int n = -5; n < 16; n++) {
-        CHECK(ch_base_status(n) == n); /* the first frames and the unassigned ones stand alone */
-    }
-    for (const Group &g : groups) {
-        for (int n = g.from; n <= g.to; n++) {
-            INFO("frame ", n);
-            CHECK(ch_base_status(n) == g.base);
-        }
-    }
-    for (int n = 224; n < 300; n++) {
-        CHECK(ch_base_status(n) == n); /* nothing is assigned above */
-    }
-}
-
 TEST_CASE("view sync: a character on a tile is told again when it steps to another frame group, not within one")
 {
     Rig rig;

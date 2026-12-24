@@ -12,43 +12,52 @@
  **************************************************************************/
 
 #include "world/anim.h"
+#include "Common/char_motion.h"
+#include "Common/item_motion.h"
 
 #include <algorithm>
 
 namespace {
 
+/* an item's motion, by its first status */
+ObjectAnim motion(const char *name, int status)
+{
+    const ItemMotion &m = *item_motion(status);
+
+    return {name, status, m.pictures, m.apart};
+}
+
 const std::vector<ObjectAnim> ANIMS = {
-        {"Still", 0, 1, 1},     {"2 frames", 6, 2, 1}, {"4 frames, each with a lowered picture", 2, 4, 2},
-        {"5 frames", 16, 5, 1}, {"8 frames", 8, 8, 1}, {"64 frames", 21, 64, 1},
+        motion("Still", 0),     motion("2 frames", 6), motion("4 frames, each with a lowered picture", 2),
+        motion("5 frames", 16), motion("8 frames", 8), motion("64 frames", 21),
 };
 
 std::vector<FrameRun> make_runs()
 {
-    /* as they look on screen, in the order of the client's numbers (its "up" walks down and to the left) */
-    static const char *const EIGHT[8] = {"down-left", "up-right", "up-left", "down-right",
-                                         "left",      "up",       "down",    "right"};
-    static const char *const TURNS[16] = {
-            "down-left to left",  "left to up-left",   "down-left to down",   "down to down-right",
-            "up-right to up",     "up to up-left",     "up-right to right",   "right to down-right",
-            "up-left to left",    "left to down-left", "up-left to up",       "up to up-right",
-            "down-right to down", "down to down-left", "down-right to right", "right to up-right"};
-    /* by the client's stattab: the kinds of action */
+    /* as they look on screen, by DX_* (the map's "up" goes down and to the left) */
+    static const char *const FACING[] = {"",     "down-right", "up-left", "down-left", "up-right",
+                                         "left", "up",         "down",    "right"};
+    /* by the client's action_group: the kinds of action */
     static const char *const ACTIONS[8] = {
             "attack", "pick up or drop", "surround attack", "other attack", "bow", "wave", "give or use", "skill"};
     std::vector<FrameRun> out;
 
-    for (int d = 0; d < 8; d++) {
-        out.push_back({"stand", EIGHT[d], d * 8, 1});
-    }
-    for (int d = 0; d < 8; d++) {
-        out.push_back({"walk", EIGHT[d], 64 + d * 8, 8});
-    }
-    for (int t = 0; t < 16; t++) {
-        out.push_back({"turn", TURNS[t], 128 + t * 4, 4});
+    for (const CharMotion &m : CHAR_MOTIONS) {
+        const std::string to = FACING[m.to];
+
+        if (m.kind == CharMotion::Kind::Stand) {
+            out.push_back({"stand", to, m.picture, m.pictures});
+        } else if (m.kind == CharMotion::Kind::Walk) {
+            out.push_back({"walk", to, m.picture, m.pictures});
+        } else if (m.kind == CharMotion::Kind::Turn) {
+            out.push_back({"turn", FACING[m.from] + (" to " + to), m.picture, m.pictures});
+        }
     }
     for (int a = 0; a < 8; a++) {
-        for (int d = 0; d < 4; d++) {
-            out.push_back({ACTIONS[a], EIGHT[d], 192 + a * 32 + d * 8, 8});
+        for (const CharMotion &m : CHAR_MOTIONS) {
+            if (m.kind == CharMotion::Kind::Act) {
+                out.push_back({ACTIONS[a], FACING[m.to], m.picture + a * ACT_PICTURES, m.pictures});
+            }
         }
     }
     return out;

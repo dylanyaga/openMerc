@@ -55,7 +55,4 @@ class ViewSync {
     int speed_mode_ = 0;
 };
 
-/* (from the old funcs.h) */
-int ch_base_status(int n);
-
 #endif

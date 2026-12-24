@@ -14,7 +14,9 @@
 /*
  * The motions by frame (game/motions/motion.h).
  */
+#include <algorithm>
 #include <array>
+#include <utility>
 
 #include "core/server.h"
 #include "game/motions/motion.h"
@@ -25,88 +27,38 @@
 
 namespace {
 
-constexpr WalkMotion walk_up(16, 23, DX_UP, 0, -1);
-constexpr WalkMotion walk_down(24, 31, DX_DOWN, 0, 1);
-constexpr WalkMotion walk_left(32, 39, DX_LEFT, -1, 0);
-constexpr WalkMotion walk_right(40, 47, DX_RIGHT, 1, 0);
-constexpr WalkMotion walk_leftup(48, 59, DX_LEFTUP, -1, -1);
-constexpr WalkMotion walk_leftdown(60, 71, DX_LEFTDOWN, -1, 1);
-constexpr WalkMotion walk_rightup(72, 83, DX_RIGHTUP, 1, -1);
-constexpr WalkMotion walk_rightdown(84, 95, DX_RIGHTDOWN, 1, 1);
+/* one object of the class for each row of its kind */
+template <class M, CharMotion::Kind KIND>
+constexpr auto made_of = [] {
+    constexpr auto of_kind = [](const CharMotion &m) {
+        return m.kind == KIND;
+    };
+    constexpr size_t first = std::ranges::find_if(CHAR_MOTIONS, of_kind) - CHAR_MOTIONS.begin();
+    constexpr size_t count = std::ranges::count_if(CHAR_MOTIONS, of_kind);
 
-/* one eighth of a turn: its frames, the facing it starts from and the
-   one it ends in */
-constexpr TurnMotion turn_rightup_to_right(108, 111, DX_RIGHTUP, DX_RIGHT);
-constexpr TurnMotion turn_rightdown_to_right(124, 127, DX_RIGHTDOWN, DX_RIGHT);
-constexpr TurnMotion turn_leftup_to_left(100, 103, DX_LEFTUP, DX_LEFT);
-constexpr TurnMotion turn_leftdown_to_left(116, 119, DX_LEFTDOWN, DX_LEFT);
-constexpr TurnMotion turn_leftup_to_up(132, 135, DX_LEFTUP, DX_UP);
-constexpr TurnMotion turn_rightup_to_up(148, 151, DX_RIGHTUP, DX_UP);
-constexpr TurnMotion turn_leftdown_to_down(140, 143, DX_LEFTDOWN, DX_DOWN);
-constexpr TurnMotion turn_rightdown_to_down(156, 159, DX_RIGHTDOWN, DX_DOWN);
-constexpr TurnMotion turn_left_to_leftup(128, 131, DX_LEFT, DX_LEFTUP);
-constexpr TurnMotion turn_up_to_leftup(96, 99, DX_UP, DX_LEFTUP);
-constexpr TurnMotion turn_left_to_leftdown(136, 139, DX_LEFT, DX_LEFTDOWN);
-constexpr TurnMotion turn_down_to_leftdown(112, 115, DX_DOWN, DX_LEFTDOWN);
-constexpr TurnMotion turn_right_to_rightup(144, 147, DX_RIGHT, DX_RIGHTUP);
-constexpr TurnMotion turn_up_to_rightup(104, 107, DX_UP, DX_RIGHTUP);
-constexpr TurnMotion turn_right_to_rightdown(152, 155, DX_RIGHT, DX_RIGHTDOWN);
-constexpr TurnMotion turn_down_to_rightdown(120, 123, DX_DOWN, DX_RIGHTDOWN);
+    return []<size_t... I>(std::index_sequence<I...>) {
+        return std::array<M, count>{M(CHAR_MOTIONS[first + I])...};
+    }(std::make_index_sequence<count>{});
+}();
 
-constexpr MiscMotion misc_up(160, 167);
-constexpr MiscMotion misc_down(168, 175);
-constexpr MiscMotion misc_left(176, 183);
-constexpr MiscMotion misc_right(184, 191);
-
-constexpr const WalkMotion *walks[] = {&walk_up,     &walk_down,     &walk_left,    &walk_right,
-                                       &walk_leftup, &walk_leftdown, &walk_rightup, &walk_rightdown};
-
-constexpr const TurnMotion *turns[] = {
-        &turn_rightup_to_right, &turn_rightdown_to_right, &turn_leftup_to_left,     &turn_leftdown_to_left,
-        &turn_leftup_to_up,     &turn_rightup_to_up,      &turn_leftdown_to_down,   &turn_rightdown_to_down,
-        &turn_left_to_leftup,   &turn_up_to_leftup,       &turn_left_to_leftdown,   &turn_down_to_leftdown,
-        &turn_right_to_rightup, &turn_up_to_rightup,      &turn_right_to_rightdown, &turn_down_to_rightdown};
-
-constexpr const Motion *motions[] = {&walk_up,
-                                     &walk_down,
-                                     &walk_left,
-                                     &walk_right,
-                                     &walk_leftup,
-                                     &walk_leftdown,
-                                     &walk_rightup,
-                                     &walk_rightdown,
-                                     &turn_rightup_to_right,
-                                     &turn_rightdown_to_right,
-                                     &turn_leftup_to_left,
-                                     &turn_leftdown_to_left,
-                                     &turn_leftup_to_up,
-                                     &turn_rightup_to_up,
-                                     &turn_leftdown_to_down,
-                                     &turn_rightdown_to_down,
-                                     &turn_left_to_leftup,
-                                     &turn_up_to_leftup,
-                                     &turn_left_to_leftdown,
-                                     &turn_down_to_leftdown,
-                                     &turn_right_to_rightup,
-                                     &turn_up_to_rightup,
-                                     &turn_right_to_rightdown,
-                                     &turn_down_to_rightdown,
-                                     &misc_up,
-                                     &misc_down,
-                                     &misc_left,
-                                     &misc_right};
-
-/* the frames there are: idle 0-7, the motions 16-191 */
-constexpr int MAXFRAME = 192;
+constexpr auto &walks = made_of<WalkMotion, CharMotion::Kind::Walk>;
+constexpr auto &turns = made_of<TurnMotion, CharMotion::Kind::Turn>;
+constexpr auto &acts = made_of<MiscMotion, CharMotion::Kind::Act>;
 
 /* the Motion of each frame (nullptr: idle or none) */
 constexpr auto by_frame = [] {
-    std::array<const Motion *, MAXFRAME> at{};
-    for (const Motion *m : motions) {
-        for (int f = m->first(); f <= m->last(); f++) {
-            at[f] = m;
+    std::array<const Motion *, CHAR_STATUSES> at{};
+    const auto put = [&at](const auto &motions) {
+        for (const Motion &m : motions) {
+            for (int f = m.first(); f <= m.last(); f++) {
+                at[(size_t)f] = &m;
+            }
         }
-    }
+    };
+
+    put(walks);
+    put(turns);
+    put(acts);
     return at;
 }();
 
@@ -114,14 +66,14 @@ constexpr auto by_frame = [] {
 
 const Motion *motion_at(int frame)
 {
-    return frame >= 0 && frame < MAXFRAME ? by_frame[frame] : nullptr;
+    return frame >= 0 && frame < CHAR_STATUSES ? by_frame[(size_t)frame] : nullptr;
 }
 
 const WalkMotion *walk_motion(int dir)
 {
-    for (const WalkMotion *w : walks) {
-        if (w->dir() == dir) {
-            return w;
+    for (const WalkMotion &w : walks) {
+        if (w.dir() == dir) {
+            return &w;
         }
     }
     return nullptr;
@@ -129,9 +81,9 @@ const WalkMotion *walk_motion(int dir)
 
 const TurnMotion *turn_motion(int from, int to)
 {
-    for (const TurnMotion *t : turns) {
-        if (t->from() == from && t->to() == to) {
-            return t;
+    for (const TurnMotion &t : turns) {
+        if (t.from() == from && t.to() == to) {
+            return &t;
         }
     }
     return nullptr;
@@ -142,8 +94,8 @@ void WalkMotion::end(Character c) const
     game().map.remove(c);
     c->frx = c->x;
     c->fry = c->y;
-    c->x += dx_;
-    c->y += dy_;
+    c->x += dx();
+    c->y += dy();
     c->tox = c->x;
     c->toy = c->y;
     game().map.place(c);
@@ -153,7 +105,7 @@ void WalkMotion::end(Character c) const
 void TurnMotion::end(Character c) const
 {
     game().map.notice_see(c);
-    c->dir = to_;
+    c->dir = to();
     c->cerrno = ERR_SUCCESS;
 }
 
@@ -169,24 +121,20 @@ void MiscMotion::end(Character c) const
 
 const MiscMotion *misc_motion(int dir)
 {
-    switch (dir) {
-    case DX_UP:
-        return &misc_up;
-    case DX_DOWN:
-        return &misc_down;
-    case DX_LEFT:
-        return &misc_left;
-    case DX_RIGHT:
-        return &misc_right;
-    default:
-        return nullptr;
+    for (const MiscMotion &m : acts) {
+        if (m.dir() == dir) {
+            return &m;
+        }
     }
+    return nullptr;
 }
 
 int idle_status(int dir)
 {
-    /* up, down, left, right, then the diagonals, by DX_ code */
-    static const int frames[] = {0, 3, 2, 0, 1, 4, 5, 6, 7};
-
-    return dir >= 0 && dir < (int)ARRAYSIZE(frames) ? frames[dir] : 0;
+    for (const CharMotion &m : CHAR_MOTIONS) {
+        if (m.kind == CharMotion::Kind::Stand && m.to == dir) {
+            return m.first;
+        }
+    }
+    return 0;
 }

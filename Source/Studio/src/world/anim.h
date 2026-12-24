@@ -37,7 +37,7 @@ int anim_numbers(const ObjectAnim &a);
 /* a run of a character's pictures: an action seen in one direction */
 struct FrameRun {
     const char *action;
-    const char *direction;
+    std::string direction;
     int offset; /* after the character's first picture number */
     int count;
 };

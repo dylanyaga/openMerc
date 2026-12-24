@@ -70,7 +70,7 @@ bool cell(const CharFrames &frame, int index, ImVec2 size, bool current)
                          : IM_COL32(40, 40, 50, 255),
                0, 0, current ? 3.f : 1.f);
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s, facing %s", r.action, r.direction);
+        ImGui::SetTooltip("%s, facing %s", r.action, r.direction.c_str());
     }
     return hit;
 }
@@ -112,7 +112,7 @@ bool char_grid(const CharFrames &frame, int &selected)
             for (int i = 0; i < (int)runs.size(); i++) {
                 const FrameRun &r = runs[(size_t)i];
 
-                if (std::string(r.direction) != facing) {
+                if (r.direction != facing) {
                     continue;
                 }
                 for (int c = 0; c < 10; c++) {
@@ -142,7 +142,7 @@ bool char_grid(const CharFrames &frame, int &selected)
             selected = i;
         }
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + cw);
-        ImGui::TextUnformatted(runs[(size_t)i].direction);
+        ImGui::TextUnformatted(runs[(size_t)i].direction.c_str());
         ImGui::PopTextWrapPos();
         ImGui::EndGroup();
         column = (column + 1) % 8;

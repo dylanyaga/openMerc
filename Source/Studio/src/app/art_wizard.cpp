@@ -370,7 +370,7 @@ const Sprite *playing(const ArtWizard &w)
     }
     if (character(w)) { /* walking towards you, or what there is */
         for (const FrameRun &r : character_runs()) {
-            if (std::string(r.action) == "walk" && std::string(r.direction) == "down") {
+            if (std::string(r.action) == "walk" && r.direction == "down") {
                 const int offset = r.offset + (int)(SDL_GetTicks() / 100) % r.count;
                 const auto at = std::lower_bound(w.offsets.begin(), w.offsets.end(), offset);
 
@@ -504,7 +504,7 @@ void run_detail(ArtWizard &w, const ArtWizardEnv &env, const CharFrames &frame)
     const FrameRun &r = character_runs()[(size_t)w.run];
 
     w.picture = std::min(w.picture, r.count - 1);
-    ImGui::Text("%s, facing %s", r.action, r.direction);
+    ImGui::Text("%s, facing %s", r.action, r.direction.c_str());
     for (int i = 0; i < r.count; i++) {
         const Sprite *s = frame(r.offset + i);
 

@@ -24,6 +24,7 @@
 #include "core/entity.h"
 #include "game/characters/character_rules.h"
 #include "game/session/passwords.h"
+#include "Common/char_motion.h"
 #include "Common/spell_visuals.h"
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
@@ -64,108 +65,56 @@ struct Regen {
     int uwater = 0;                                   /* standing under water */
 };
 
-/* by what it is doing: resting regenerates; walking, fighting and the like spend endurance */
+/* standing still: endurance, hitpoints and, with Meditate, mana come back */
+void rest(Character c, Regen &r)
+{
+    if (!r.noend) {
+        c->a_end += r.moonmult * 4;
+        if (c->skill[SK_REST][ST_BARE]) {
+            c->a_end += c->skill[SK_REST][ST_TOTAL] * r.moonmult / 30;
+        }
+    }
+    if (!r.nohp) {
+        r.hp = 1;
+        c->a_hp += r.moonmult * 2;
+        r.gothp += r.moonmult * 2;
+        if (c->skill[SK_REGEN][ST_BARE]) {
+            c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * r.moonmult / 30;
+            r.gothp += c->skill[SK_REGEN][ST_TOTAL] * r.moonmult / 30;
+        }
+    }
+    if (!r.nomana && c->skill[SK_MEDIT][ST_BARE]) {
+        r.mana = 1;
+        c->a_mana += r.moonmult;
+        c->a_mana += c->skill[SK_MEDIT][ST_TOTAL] * r.moonmult / 30;
+    }
+}
+
+/* by what it is doing: resting regenerates; walking, fighting and the like spend endurance, by the speed mode */
 void regenerate_by_activity(Character c, Regen &r)
 {
-    int moonmult = r.moonmult, nohp = r.nohp, noend = r.noend, nomana = r.nomana;
-    int &hp = r.hp, &mana = r.mana, &gothp = r.gothp;
+    const CharMotion *m = char_motion(c->status);
 
-    if (!c->stunned) {
-        switch (ch_base_status(c->status)) {
-        case 0:
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-            if (!noend) {
-                c->a_end += moonmult * 4;
-
-                if (!noend && c->skill[SK_REST][ST_BARE]) {
-                    c->a_end += c->skill[SK_REST][ST_TOTAL] * moonmult / 30;
-                }
-            }
-
-            if (!nohp) {
-                hp = 1;
-
-                c->a_hp += moonmult * 2;
-                gothp += moonmult * 2;
-
-                if (c->skill[SK_REGEN][ST_BARE]) {
-                    c->a_hp += c->skill[SK_REGEN][ST_TOTAL] * moonmult / 30;
-                    gothp += c->skill[SK_REGEN][ST_TOTAL] * moonmult / 30;
-                }
-            }
-
-            if (!nomana && c->skill[SK_MEDIT][ST_BARE]) {
-                mana = 1;
-                c->a_mana += moonmult;
-                c->a_mana += c->skill[SK_MEDIT][ST_TOTAL] * moonmult / 30;
-            }
-            break;
-
-        case 16:
-        case 24:
-        case 32:
-        case 40:
-        case 48:
-        case 60:
-        case 72:
-        case 84:
-        case 96:
-        case 100:
-        case 104:
-        case 108:
-        case 112:
-        case 116:
-        case 120:
-        case 124:
-        case 128:
-        case 132:
-        case 136:
-        case 140:
-        case 144:
-        case 148:
-        case 152:
-            if (c->mode == 2) {
-                c->a_end -= 25;
-            } else if (c->mode == 0) {
-                if (!noend) {
-                    c->a_end += 25;
-                }
-            }
-            break;
-
-        case 160:
-        case 168:
-        case 176:
-        case 184:
-            if (c->status2 == ACT_ATTACK || c->status2 == ACT_ATTACK_SURROUND ||
-                c->status2 == ACT_ATTACK_OTHER) // attack
-            {
-                if (c->mode == 1) {
-                    c->a_end -= 12;
-                } else if (c->mode == 2) {
-                    c->a_end -= 50;
-                }
-            } else // misc
-            {
-                if (c->mode == 2) {
-                    c->a_end -= 25;
-                } else if (c->mode == 0) {
-                    if (!noend) {
-                        c->a_end += 25;
-                    }
-                }
-            }
-            break;
-        default:
-            fprintf(stderr, "do_regenerate(): unknown ch_base_status %d.\n", ch_base_status(c->status));
-            break;
+    if (c->stunned) {
+        return;
+    }
+    if (!m) {
+        fprintf(stderr, "do_regenerate(): status %d is no motion.\n", c->status);
+        return;
+    }
+    if (m->kind == CharMotion::Kind::Stand) {
+        rest(c, r);
+    } else if (m->kind == CharMotion::Kind::Act &&
+               (c->status2 == ACT_ATTACK || c->status2 == ACT_ATTACK_SURROUND || c->status2 == ACT_ATTACK_OTHER)) {
+        if (c->mode == 1) {
+            c->a_end -= 12;
+        } else if (c->mode == 2) {
+            c->a_end -= 50;
         }
+    } else if (c->mode == 2) {
+        c->a_end -= 25;
+    } else if (c->mode == 0 && !r.noend) {
+        c->a_end += 25;
     }
 }
 

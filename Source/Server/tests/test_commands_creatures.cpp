@@ -52,6 +52,7 @@ TEST_CASE("#mirror: makes a fighter with a player's name and bare skills, who is
     }
     REQUIRE(mirror);
     CHECK(mirror->skill[SK_HAND][ST_BARE] == 45);
+    CHECK(mirror->skill[SK_WARCRY][ST_BARE] == 40); /* the last of the skills too */
     CHECK(mirror->weapon_bonus == 12);
     CHECK(mirror->armor_bonus == 7);
     REQUIRE(mirror.as_npc());

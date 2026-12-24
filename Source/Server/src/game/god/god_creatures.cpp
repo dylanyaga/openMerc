@@ -249,7 +249,7 @@ void god_mirror(Character cn, char *spec1, char *spec2)
     Character(cc)->hp[ST_BARE] = Character(co)->hp[ST_BARE];
     Character(cc)->end[ST_BARE] = Character(co)->end[ST_BARE];
     Character(cc)->mana[ST_BARE] = Character(co)->mana[ST_BARE];
-    for (i = 1; i < 35; i++) {
+    for (i = SK_HAND + 1; i < MAXSKILL; i++) {
         Character(cc)->skill[i][ST_BARE] = Character(co)->skill[i][ST_BARE];
     }
 
@@ -277,12 +277,12 @@ void god_mirror(Character cn, char *spec1, char *spec2)
     Character(cc)->armor_bonus = min((int)cn->armor, 250);
     Character(cc).update();
 
-    Character(cc).place_near(cn->x,
-                             cn->y); // to be replaced later by: _fuzzy(cc,Character(co)->x,Character(co)->y);
-    //        if (!god_transfer_char(cc, cn->x, cn->y))  {
-    //                do_char_log(cn,0,"god_transfer_char() failed.\n");
-    //                return;
-    //        }
+    if (!Character(cc).place_near(cn->x, cn->y)) {
+        cn.log(0, "There is no room for a mirror.\n");
+        Character(cc).destroy_items();
+        Character(cc)->used = USE_EMPTY;
+        return;
+    }
 
     if (Npc mirror = Character(cc).as_npc()) { /* a new character from a template: an NPC */
         mirror.make_enemy(Character(co), 1);

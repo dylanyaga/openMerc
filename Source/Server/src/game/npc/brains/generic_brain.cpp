@@ -25,6 +25,7 @@
 #include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "game/world/direction.h"
+#include "game/world/calendar.h"
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "core/entity.h"
@@ -966,14 +967,15 @@ int GenericBrain::relight_candle(Npc npc, int in)
     if (globals()->mdtime > 2000) {
         return 0;
     }
-    if (npc->npc_state.candle_day >= globals()->mdday) {
+    const int today = globals()->mdyear * MD_YEAR + globals()->mdday; /* the day alone starts again every year */
+    if (npc->npc_state.candle_day >= today) {
         return 0;
     }
 
-    chlog(npc.nr(), "Created new candle, time=%d, day=%d, last day=%d", globals()->mdtime, globals()->mdday,
+    chlog(npc.nr(), "Created new candle, time=%d, day=%d, last day=%d", globals()->mdtime, today,
           npc->npc_state.candle_day);
 
-    npc->npc_state.candle_day = globals()->mdday + 9;
+    npc->npc_state.candle_day = today + 9;
 
     candle.switch_to(0);
 

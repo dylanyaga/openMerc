@@ -27,6 +27,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "game/world/calendar.h"
 #include "game/world/direction.h"
 #include "core/entity.h"
 #include "Common/itemdrivers.h"
@@ -1660,21 +1661,28 @@ TEST_CASE("Shiva: a candle that is lit is relit by her in the early hours once i
 
     candle->active = 1;
     globals()->mdtime = 1000;
-    globals()->mdday = 20;
-    c->npc_state.candle_day = 19;
+    globals()->mdyear = 3;
+    globals()->mdday = MD_YEAR - 5;
+    const int today = 3 * MD_YEAR + MD_YEAR - 5;
+    c->npc_state.candle_day = today - 1;
     const int before = c->a_mana;
 
     low(c);
     CHECK(candle->active == 0);
-    CHECK(c->npc_state.candle_day == 29);
+    CHECK(c->npc_state.candle_day == today + 9);
     CHECK(c->a_mana == before - 800000);
 
-    /* not again for nine days */
-    candle->active = 1;
-    c->a_mana = before;
-    low(c);
-    CHECK(candle->active == 1);
-    CHECK(c->a_mana == before - 100000);
+    /* not again for nine days, and then again, though a new year has begun */
+    globals()->mdyear = 4;
+    for (int day : {4, 5}) {
+        INFO("day of the new year ", day);
+        globals()->mdday = day;
+        candle->active = 1;
+        c->a_mana = before;
+        low(c);
+        CHECK(candle->active == (day == 4));
+        CHECK(c->a_mana == before - (day == 4 ? 100000 : 800000));
+    }
 }
 
 TEST_CASE("Shiva: no relighting after the early hours or on the day it was done")
@@ -1691,7 +1699,7 @@ TEST_CASE("Shiva: no relighting after the early hours or on the day it was done"
     low(c);
     CHECK(candle->active == 1);
     globals()->mdtime = 2000;
-    c->npc_state.candle_day = 20; /* today */
+    c->npc_state.candle_day = globals()->mdyear * MD_YEAR + 20; /* today */
     c->a_mana = c->mana[ST_TOTAL] * 1000;
     low(c);
     CHECK(candle->active == 1);

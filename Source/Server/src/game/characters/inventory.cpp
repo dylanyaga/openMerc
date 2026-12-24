@@ -122,8 +122,10 @@ void Character::give_held_to(Character co) const
         if (tmp) {
             cn.hand().clear();
             cn.log(1, "You give %s to %s.\n", Item(in)->name, co->name);
-        } else {
+        } else { /* he keeps it, and nobody is told that he gave it */
             cn->misc_action = DR_IDLE;
+            cn.log(0, "%s has no room for it.\n", co->name);
+            return;
         }
     } else {
         cn.hand().clear();

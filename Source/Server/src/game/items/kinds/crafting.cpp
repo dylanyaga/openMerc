@@ -107,9 +107,13 @@ CraftingKind::CraftingKind(const Parts &p) : p_(p)
     }
 }
 
-/* it and held (if any) used up, the template r made and given to c */
-static void make(Character c, Item it, Item held, int r)
+/* it and held (if any) used up, the template r made and given to c; false: there is no such template, nothing is used
+   up. They go first: with the item store full they make room for the result */
+static bool make(Character c, Item it, Item held, int r)
 {
+    if (!ItemTemplate(r).sane()) {
+        return false;
+    }
     if (held) {
         held->used = USE_EMPTY;
         c.hand().clear();
@@ -118,9 +122,12 @@ static void make(Character c, Item it, Item held, int r)
     c.release(it);
     it->used = USE_EMPTY;
 
-    Item made = Item::create(r);
-    made->flags |= IF_UPDATE;
-    c.take(made);
+    Item made = Item::create_or_log(r, "crafting");
+    if (made) {
+        made->flags |= IF_UPDATE;
+        c.receive(made);
+    }
+    return true;
 }
 
 /* a recipe: result names the template it and held make (0 when they don't go
@@ -132,8 +139,12 @@ template <int (*result)(Character c, Item it, Item held)> static int recipe(Char
         return 0;
     }
 
-    chlog(c.nr(), "Added %s to %s", held->name, it->name);
-    make(c, it, held, r);
+    const std::string held_name = held->name, name = it->name; /* both are used up when it is made */
+
+    if (!make(c, it, held, r)) {
+        return 0;
+    }
+    chlog(c.nr(), "Added %s to %s", held_name.c_str(), name.c_str());
 
     return 1;
 }
@@ -176,8 +187,12 @@ static int polish(Character c, Item it)
         return 0;
     }
 
-    chlog(c.nr(), "Polished %s", it->name);
-    make(c, it, Item(), r);
+    const std::string name = it->name;
+
+    if (!make(c, it, Item(), r)) {
+        return 0;
+    }
+    chlog(c.nr(), "Polished %s", name.c_str());
 
     return 1;
 }
@@ -256,7 +271,7 @@ static int eye_collector_craft(Character c, Item it, Item eye)
         c.release(it);
         it->used = USE_EMPTY;
 
-        c.take(done);
+        c.receive(done);
     }
 
     return 1;
@@ -524,11 +539,14 @@ static int stone_sword_use(Character c, Item it)
         return 0;
     }
 
-    Item sword = Item::create(n);
+    Item sword = Item::create_or_log(n, "stone_sword_use");
+    if (!sword) {
+        return 0;
+    }
 
     chlog(c.nr(), "Got %s from %s", sword->name, it->name);
 
-    c.take(sword);
+    c.receive(sword);
     c.log(1, "You got a %s.\n", sword->reference);
 
     return 1;

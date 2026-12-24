@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "app/game_log.h"
 #include "core/entity.h"
 #include "app/game.h"
 #include "game/effects/effect_kind.h"
@@ -263,6 +264,32 @@ bool Character::take(Item it) const
     cn.update();
 
     return true;
+}
+
+bool Character::receive(Item it) const
+{
+    Character cn = *this;
+
+    if (!it.sane()) {
+        return false;
+    }
+    if (cn.take(it)) {
+        return true;
+    }
+    if (cn.living() && cn.hand().empty()) {
+        cn.hand().hold(it);
+        it->x = it->y = 0;
+        it->carried = cn.nr();
+        cn.update();
+        return true;
+    }
+    if (it.drop_near(cn->x, cn->y)) {
+        cn.log(0, "Your backpack is full: the %s lies beside you.\n", it->reference);
+        chlog(cn.nr(), "No room for %s: put on the ground", it->name);
+        return true;
+    }
+    it->used = USE_EMPTY;
+    return false;
 }
 
 bool Character::release(Item it) const

@@ -203,7 +203,22 @@ TEST_CASE("giving: to a taker with a full backpack and a full hand fails, the gi
     t.a.give_held_to(t.b);
     CHECK(t.a.hand().holds(it));
     CHECK(t.a->misc_action == DR_IDLE);
-    CHECK_FALSE(has(all_told(t.la), "You give"));
+    const std::string heard = all_told(t.la);
+    CHECK_FALSE(has(heard, "You give"));
+    CHECK(has(heard, "Taker has no room for it."));
+
+    Two u(true, false, 4); /* an NPC is not told of a gift it did not get: it would hand it back or use it up */
+    Item wanted = carry_item(u.a, Carried::hand);
+
+    carry_item(u.b, Carried::hand);
+    for (int slot = 0; slot < MAXINV; slot++) {
+        carry_item(u.b, Carried::pack, slot);
+    }
+    u.b->any.awake = 0;
+    u.a.give_held_to(u.b);
+    CHECK(u.a.hand().holds(wanted));
+    CHECK(wanted->used == USE_ACTIVE);
+    CHECK(u.b->any.awake == 0);
 }
 
 TEST_CASE("giving: an item the gods would take away from a player is given with a warning")

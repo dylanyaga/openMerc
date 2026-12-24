@@ -317,9 +317,12 @@ static int seyan_shrine_use(Character c, Item it)
             return 0;
         }
 
-        in2 = Item::create(IT_SEYANSWORD).nr();
-        c.take(Item(in2));
-        SeyanSwordData(Item(in2)).set_owner(c.nr());
+        Item sword = Item::create_or_log(IT_SEYANSWORD, "Kwai's shrine");
+        if (!sword) {
+            return 0;
+        }
+        SeyanSwordData(sword).set_owner(c.nr());
+        c.receive(sword);
         c.log(0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
         c->luck -= 50;
     }
@@ -388,12 +391,10 @@ static int lab8_shrine_use(Character c, Item it)
 
     chlog(c.nr(), "Offered %s at %s", Item(offer)->reference, it->reference);
 
-    gift = Item::create(Lab8ShrineData(it).gift()).nr();
-    if (!c.take(Item(gift))) {
-        c.hand().hold(Item(gift));
-        Item(gift)->carried = c.nr();
+    gift = Item::create_or_log(Lab8ShrineData(it).gift(), "a lab 8 shrine").nr();
+    if (c.receive(Item(gift))) {
+        c.log(1, "The Goddess has given you a %s in return!\n", Item(gift)->reference);
     }
-    c.log(1, "The Goddess has given you a %s in return!\n", Item(gift)->reference);
 
     return 1;
 }

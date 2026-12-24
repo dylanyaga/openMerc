@@ -3035,6 +3035,48 @@ TEST_CASE("given an item: something not wanted is handed back, with a word")
     CHECK(all_told(g.ear).find("Taker did not accept the token.") != std::string::npos);
 }
 
+TEST_CASE("given an item: a giver with a full backpack gets it back, or its reward, into the hand")
+{
+    for (bool wanted : {false, true}) {
+        CAPTURE(wanted);
+        Gift g;
+
+        define_item_template(500, {.name = "reward"});
+        g.npc->npc.want_item = wanted ? FIXTURE_ITEM_TEMPLATE : FIXTURE_ITEM_TEMPLATE - 1;
+        g.npc->npc.give_item = 500;
+        for (int n = 0; n < MAXINV; n++) {
+            carry_item(g.pl, Carried::pack, n);
+        }
+        g.give();
+        const Item held = g.pl.hand().item();
+
+        REQUIRE(held);
+        CHECK(held->temp == (wanted ? 500 : FIXTURE_ITEM_TEMPLATE));
+        CHECK(held->used == USE_ACTIVE);
+        CHECK(held->carried == g.pl.nr());
+    }
+}
+
+TEST_CASE("receiving an item: with the backpack and the hand full it lies on the ground beside, and it is told")
+{
+    Gift g;
+
+    for (int n = 0; n < MAXINV; n++) {
+        carry_item(g.pl, Carried::pack, n);
+    }
+    carry_item(g.pl, Carried::hand);
+    const Item extra = make_item({.name = "extra", .x = ARENA_X + 9, .y = ARENA_Y + 9});
+
+    Tile::at(extra->x, extra->y)->it = 0;
+    CHECK(g.pl.receive(extra));
+    CHECK(extra->carried == 0);
+    CHECK(Tile::at(extra->x, extra->y)->it == (unsigned)extra.nr());
+    CHECK(abs(extra->x - g.pl->x) <= 1);
+    CHECK(abs(extra->y - g.pl->y) <= 1);
+    CHECK(has(all_told(g.ear), "lies beside you"));
+    CHECK(!g.pl.receive(Item()));
+}
+
 TEST_CASE("given money: the NPC does not take it and gives it back")
 {
     Gift g;

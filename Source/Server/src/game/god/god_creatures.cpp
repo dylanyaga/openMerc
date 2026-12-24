@@ -45,6 +45,7 @@ void god_create(Character cn, int x)
         return;
     }
     if (!cn.take(Item(in))) {
+        Item(in)->used = USE_EMPTY;
         cn.log(0, "Your inventory is full!\n");
         return;
     }

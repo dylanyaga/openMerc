@@ -293,11 +293,14 @@ static int stone_pile_use(Character c, Item it)
         tmp = find[tmp];
 
         // create it and give it to player (unless it's the monster, then have it attack)
-        Item found = Item::create(tmp);
+        Item found = Item::create_or_log(tmp, "stone_pile_use");
+        if (!found) {
+            return 1;
+        }
         if (found->flags & IF_TAKE) // takeable object?
         {
-            c.take(found);
             c.log(0, "You've found a %s!\n", found->reference);
+            c.receive(found);
         } else // no? then it's an object which creates a monster
         {
             found.drop_at(x, y);

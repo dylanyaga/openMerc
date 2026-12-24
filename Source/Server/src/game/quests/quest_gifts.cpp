@@ -53,7 +53,7 @@ void give_item(Character player, const QuestReward &r)
     for (int n = 0; n < r.amount; n++) {
         Item it = Item::create_or_log(r.what, "a quest's reward");
 
-        if (it && player.take(it)) {
+        if (it && player.receive(it)) {
             player.log(1, "You get a %s.\n", it->reference);
         }
     }

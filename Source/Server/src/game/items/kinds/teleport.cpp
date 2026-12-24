@@ -149,7 +149,6 @@ static int ladder_use(Character c, Item it)
 
 static int seyan_portal_use(Character c, Item it)
 {
-    int in2;
     if (c->kindred & KIN_SEYAN_DU) {
         c.log(0, "You're already Seyan'Du, aren't you?\n");
     } else {
@@ -160,9 +159,10 @@ static int seyan_portal_use(Character c, Item it)
             god_racechange(c, CT_SEYANDU_F);
         }
 
-        in2 = Item::create(IT_SEYANSWORD).nr();
-        c.take(Item(in2));
-        SeyanSwordData(Item(in2)).set_owner(c.nr());
+        if (Item sword = Item::create_or_log(IT_SEYANSWORD, "seyan_portal_use")) {
+            SeyanSwordData(sword).set_owner(c.nr());
+            c.receive(sword);
+        }
     }
 
     c.lose_items(is_labyrinth_item, true);

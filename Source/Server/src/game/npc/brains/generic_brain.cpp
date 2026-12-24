@@ -305,11 +305,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
 
     if (in && quest_wants(giver, npc, Item(in)->temp)) { /* it is handed in there, with the whole quest */
         npc.release(Item(in));
-        if (!giver.take(Item(in))) {
-            giver.hand().hold(Item(in));
-            Item(in)->carried = giver.nr();
-        }
-        giver.update();
+        giver.receive(Item(in));
         return 0;
     }
 
@@ -321,8 +317,8 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
             npc.speak("Here is your %s in exchange.", ItemTemplate(nr)->reference);
             npc.release(Item(in));
             Item(in)->used = USE_EMPTY;
-            in = Item::create(nr).nr();
-            giver.take(Item(in));
+            in = Item::create_or_log(nr, "a gift in exchange").nr();
+            giver.receive(Item(in));
         }
 
         /* special for riddle givers */
@@ -333,7 +329,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
             if (guesser && guesser.nr() != giver.nr()) {
                 npc.speak("I'm still riddling %s; please come back later!\n", guesser->name);
                 npc.release(Item(in));
-                giver.take(Item(in));
+                giver.receive(Item(in));
                 return 0;
             }
 
@@ -350,7 +346,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
         npc->gold -= money;
     } else {
         npc.release(Item(in));
-        giver.take(Item(in));
+        giver.receive(Item(in));
         giver.log(1, "%s did not accept the %s.\n", npc->reference, Item(in)->name);
     }
 

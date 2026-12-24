@@ -85,6 +85,9 @@ TEST_CASE("NPC chat: a greeting is answered with the NPC's own, if it has one th
     CHECK(t.says("hello").empty());
     copy_text(t.npc->npc.say_greeting, "Good day, %s.");
     CHECK(has(t.says("hello"), "Good day, Ann."));
+    /* only the name is put in: any other sign is said as it was written */
+    copy_text(t.npc->npc.say_greeting, "100% off for %s, %d%n %s!");
+    CHECK(has(t.says("hello"), "100% off for Ann, %d%n Ann!"));
 }
 
 TEST_CASE("NPC chat: the priest has only a short greeting for a follower of the Purple One")

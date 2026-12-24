@@ -321,6 +321,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* an NPC's line: printf-formatted, a leading "#<n>#" plays sound n to
        those near (was do_sayx) */
     void speak(const char *format, ...) const __attribute__((format(printf, 2, 3)));
+    /* say a line written in the content: every %s in it is the name, anything else stands as it was written */
+    void speak_line(const char *line, const char *name) const;
     /* #afk: away with an optional message, or back (was do_afk) */
     void toggle_afk(char *msg) const;
     /* #spellignore: whether it fights back when spelled (was do_spellignore) */

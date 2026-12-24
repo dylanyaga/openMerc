@@ -697,8 +697,8 @@ void do_enemy(Character cn, char *npc, char *victim)
         cn.log(0, "%s can't handle any more enemies.\n", Character(co)->name);
         return;
     }
-    if (cn->npc.say_enemy[0]) {
-        Character(co).speak(Character(co)->npc.say_enemy, Character(cv)->name);
+    if (Character(co)->npc.say_enemy[0]) {
+        Character(co).speak_line(Character(co)->npc.say_enemy, Character(cv)->name);
     }
     chlog(cn.nr(), "IMP: Made %s an enemy of %s", Character(cv)->name, Character(co)->name);
     chlog(co, "Added %s to kill list (#ENEMY by %s)", Character(cv)->name, cn->name);

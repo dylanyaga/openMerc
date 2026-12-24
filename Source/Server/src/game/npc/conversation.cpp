@@ -226,7 +226,7 @@ static const struct know know[] = {
          0,
          AR_ASTON,
          0,
-         "The Temple Street is in the south-east corner of the city.",
+         "Castle Way is in the south-east corner of the city.",
          0},
         {{"!where", "!south", "!end", "?", NULL},
          0,
@@ -418,21 +418,21 @@ static const struct know know[] = {
          25,
          AR_TOMB,
          50,
-         "The Cursed Tomb is inhibitated by skeletons. They're poor fighters, but you need strong armor to survive "
+         "The Cursed Tomb is inhabited by skeletons. They're poor fighters, but you need strong armor to survive "
          "their magic.",
          0},
         {{"!tell", "?cursed", "?tomb", "?", NULL},
          25,
          AR_TOMB,
          50,
-         "The Cursed Tomb is inhibitated by skeletons. They're poor fighters, but you need strong armor to survive "
+         "The Cursed Tomb is inhabited by skeletons. They're poor fighters, but you need strong armor to survive "
          "their magic.",
          0},
         {{"!who", "!in", "?cursed", "?tomb", "?", NULL},
          25,
          AR_TOMB,
          50,
-         "The Cursed Tomb is inhibitated by skeletons. They're poor fighters, but you need strong armor to survive "
+         "The Cursed Tomb is inhabited by skeletons. They're poor fighters, but you need strong armor to survive "
          "their magic.",
          0},
         {{"!why", "?want", "!ruby", "?", NULL},
@@ -923,7 +923,7 @@ static const struct know know[] = {
          AR_UNDER_I,
          246,
          "The Ratlings live below the city, in the Underground. They look like humans, except for the head, which "
-         "resembles that of a rat. Be careful, some of the are very strong, and all of them can see in the dark.",
+         "resembles that of a rat. Be careful, some of them are very strong, and all of them can see in the dark.",
          0},
         {{"!stimulant", "?", NULL},
          100,
@@ -957,7 +957,7 @@ static const struct know know[] = {
          100,
          AR_UNDER_I,
          246,
-         "A thief was trying to sell information about Azraels Helmet. A City Guard was chasing him, but he vanished "
+         "A thief was trying to sell information about Azrael's Helmet. A City Guard was chasing him, but he vanished "
          "in the Thief House. Later searches showed he used a hidden hole in the floor to escape.",
          0},
         {{"!azrael", "?helm", "?", NULL},
@@ -971,8 +971,8 @@ static const struct know know[] = {
          100,
          AR_UNDER_I,
          246,
-         "It is now the Haunted Castle. After Azrael vanished, it was abandoned. Now it's inhabitated by ghosts, and "
-         "some say they hear Azraels cry in there.",
+         "It is now the Haunted Castle. After Azrael vanished, it was abandoned. Now it's inhabited by ghosts, and "
+         "some say they hear Azrael's cry in there.",
          0},
         {{"!helm", "?shadow", "?", NULL},
          100,
@@ -993,7 +993,7 @@ static const struct know know[] = {
          AR_UNDER_I,
          343,
          "The Ratlings live below the city, in the Underground. They look like humans, except for the head, which "
-         "resembles that of a rat. Be careful, some of the are very strong, and all of them can see in the dark.",
+         "resembles that of a rat. Be careful, some of them are very strong, and all of them can see in the dark.",
          0},
         {{"!underground", "?", NULL},
          100,
@@ -1006,7 +1006,7 @@ static const struct know know[] = {
          100,
          AR_UNDER_I,
          343,
-         "A thief was trying to sell information about Azraels Helmet. A City Guard was chasing him, but he vanished "
+         "A thief was trying to sell information about Azrael's Helmet. A City Guard was chasing him, but he vanished "
          "in the Thief House. Later searches showed he used a hidden hole in the floor to escape.",
          0},
         {{"!azrael", "?helm", "?", NULL},
@@ -1020,8 +1020,8 @@ static const struct know know[] = {
          100,
          AR_UNDER_I,
          343,
-         "It is now the Haunted Castle. After Azrael vanished, it was abandoned. Now it's inhabitated by ghosts, and "
-         "some say they hear Azraels cry in there.",
+         "It is now the Haunted Castle. After Azrael vanished, it was abandoned. Now it's inhabited by ghosts, and "
+         "some say they hear Azrael's cry in there.",
          0},
         {{"!helm", "?shadow", "?", NULL},
          100,
@@ -1346,7 +1346,7 @@ void CompanionOrder::give(Npc npc, Character speaker, bool obeyed) const
 
         apply(npc, speaker);
 
-        npc.speak(reply, speaker->name);
+        npc.speak_line(reply, speaker->name);
     }
 }
 
@@ -1517,7 +1517,7 @@ void Conversation::answer_greeting(Npc npc, Character speaker, const char *text,
             return;
         }
 
-        npc.speak(npc->npc.say_greeting, speaker->name);
+        npc.speak_line(npc->npc.say_greeting, speaker->name);
         return;
     }
     /*	--end	*/
@@ -1802,7 +1802,7 @@ void Conversation::reply(Npc npc, Character speaker, const char *text, int name,
     {
         if (bestconf > 0) {
             if (!know[bestnr].special) {
-                npc.speak(know[bestnr].answer, speaker->name);
+                npc.speak_line(know[bestnr].answer, speaker->name);
                 chlog(npc.nr(), "answered \"%s\" with \"%s\".", text, know[bestnr].answer);
             } else {
                 special_answer(npc, speaker, know[bestnr].special, text, bestnr);

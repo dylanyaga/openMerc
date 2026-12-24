@@ -565,7 +565,7 @@ void GhostSpell::use(Character c) const
 
     /* CS, 000109: Less chatty GC */
     if (target) {
-        ghost.speak(ghost->npc.say_enemy, target->name);
+        ghost.speak_line(ghost->npc.say_enemy, target->name);
     } else if (ghost.rank() < 6) // GC not yet Master Sergeant
     {
         ghost.speak("I shall defend you and obey your commands, %s. "

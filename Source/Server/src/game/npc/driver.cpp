@@ -266,10 +266,10 @@ void Npc::say_text(int n, char *name) const
     if (text[0]) {
         if (npc->temp == CT_COMPANION) {
             if (npc->npc.talkative == -10) {
-                npc.speak(text, name);
+                npc.speak_line(text, name);
             }
         } else {
-            npc.speak(text, name);
+            npc.speak_line(text, name);
         }
     }
 }

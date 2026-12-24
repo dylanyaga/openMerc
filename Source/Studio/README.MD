@@ -18,6 +18,7 @@ you changed.
 - **Areas**: the named regions the game announces ("in the Temple of Skua").
 - **Items**: every placed item and every kind of item, with all fields.
 - **NPCs**: every character on the map and every kind of character. Change a kind and all of its NPCs change.
+- **Quests**: what NPCs ask of players and what they give for it.
 - **Recipes**: the crafting books and the soulstone's equipment.
 - **Players**: the players of a server's world, changed through the server, running or stopped.
 - **How things look**: an item or NPC can have an `alpha` (0 to 255, how see-through it is drawn; 0 = not set, solid)
@@ -53,7 +54,7 @@ ten minutes; without a display the screens are skipped).
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the right or middle mouse button; zoom with
    the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Recipes, Art, Players). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Quests, Recipes, Art, Players). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
@@ -200,6 +201,7 @@ are the row at the top of the left panel, the same everywhere.
 | Poles | the experience poles | Select, Place | the poles by bit with their experience and place, filter, only the ones with a problem; New pole | name, average experience, the bit it is remembered by (and "Give it a free bit" when another pole shares it), what a player gets. New pole: click the map, it gets the next free bit and a name made from it |
 | Shrines | the shrines of Kwai that strengthen a Seyan'Du's sword | Select, Place | the shrines by bit with name and place, filter, only the ones with a problem; New shrine | name, the bit (and "Give it a free bit"). New shrine: pick the side the door is on (North, East, South, West), name it, click the map: the whole room is built (floor, walls, door, two candles, the shrine, flags) and the shrine gets the next free bit, so it counts for every Seyan'Du's tally |
 | NPCs | characters on the map | Select, Place | the NPCs or their kinds, filtered | the NPC's place and own values, or the kind's fields |
+| Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
@@ -244,7 +246,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | foreground 0 | removes the foreground |
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (`src/world/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
-| Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, recipes; a chunk that became empty loses its file) |
+| Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, recipes; a chunk that became empty loses its file) |
 
 #### Select by layer, the wand
 
@@ -273,6 +275,20 @@ and its world in `Source/Server/run`. For a server on another machine, put the w
 You can set a player's name, looks, stats, experience, gold, temple, flags and counters. Where they stand, what they
 carry and whom they fight belongs to the running game. *Save the login file...* writes the `.moa` file a client needs
 to play the character; *New login keys...* makes the old file useless, for when it was lost or given away.
+
+#### Quests
+
+The Quests workspace edits `content/quests`: who gives a quest and who takes it
+back, its ranks, how often it can be done, which quests come before it, what the
+NPC says, what the player has to do and what they get. "New quest" starts an
+empty one; it can be written bit by bit. A quest the server would refuse is red
+in the list, and the right panel says why. Ctrl+S leaves such a quest out (it
+stays unsaved) and writes the others; when quests contradict each other (two
+that wait for each other), none is written until that is put right.
+
+Quests that collect or deliver need a quest item: "Make a new quest item" makes
+one that looks like an item there is. "Check the map" lists the quests whose
+NPC, item or area is gone.
 
 #### Recipes
 

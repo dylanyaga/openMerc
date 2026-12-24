@@ -340,6 +340,26 @@ bool Editor::edit_recipes(const Recipes &after, std::string &err)
     return true;
 }
 
+void Editor::put_quest(const Quest &q)
+{
+    std::map<int, Quest> all = map.quests;
+
+    all[q.number] = q;
+    history.begin();
+    history.set_quests(std::move(all));
+    history.commit();
+}
+
+void Editor::delete_quest(int number)
+{
+    std::map<int, Quest> all = map.quests;
+
+    all.erase(number);
+    history.begin();
+    history.set_quests(std::move(all));
+    history.commit();
+}
+
 bool Editor::edit_zone(int id, const Zone &after, std::string &err)
 {
     Zone z = after;
@@ -991,6 +1011,28 @@ int Editor::add_item_template(const TomlTable &fields, std::string &err)
 
     history.commit();
     return made;
+}
+
+int Editor::make_quest_item(int like, std::string &err)
+{
+    const auto from = std::find_if(map.item_templates.begin(), map.item_templates.end(),
+                                   [like](const ItemTemplate &i) { return i.number == like && !i.deleted; });
+
+    if (from == map.item_templates.end()) {
+        err = "there is no item " + std::to_string(like);
+        return -1;
+    }
+    const TomlTable old = from->table;
+    TomlTable t;
+
+    for (const char *same : {"name", "reference", "description", "sprite", "status", "weight"}) {
+        if (const TomlValue *v = table_find(old, same)) {
+            table_set(t, same, *v);
+        }
+    }
+    table_set(t, "driver", int_value(IDR_QUESTITEM));
+    table_set(t, "flags", int_value(IF_TAKE | IF_LOOK));
+    return add_item_template(t, err);
 }
 
 int Editor::add_item_template_in_step(const TomlTable &fields, std::string &err)

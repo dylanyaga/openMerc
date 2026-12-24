@@ -23,6 +23,7 @@
 #include "edit/save_plan.h"
 #include "world/chunk_writer.h"
 #include "world/record_file.h"
+#include "world/quests.h"
 #include "world/template_names.h"
 
 namespace {
@@ -91,27 +92,76 @@ struct Plan {
         }
     }
 
-    /* a zone that went or was renamed loses its old file; the others are written */
-    void zones(const fs::path &folder, const std::map<int, Zone> &now, const std::map<int, Zone> &was)
+    /* records kept by number, compared with what the files hold: one that went or was renamed loses its old file, a new
+       or changed one is written */
+    template <class Rec, class Name, class Text>
+    void numbered(const fs::path &folder, const std::map<int, Rec> &now, const std::map<int, Rec> &was, Name name,
+                  Text text)
     {
-        for (const auto &[id, zone] : was) {
+        for (const auto &[id, rec] : was) {
             const auto still = now.find(id);
 
-            if (still == now.end() || zone_file_name(still->second) != zone_file_name(zone)) {
-                remove(folder / zone_file_name(zone));
+            if (still == now.end() || name(still->second) != name(rec)) {
+                remove(folder / name(rec));
                 count += still == now.end();
             }
         }
-        for (const auto &[id, zone] : now) {
+        for (const auto &[id, rec] : now) {
             const auto old = was.find(id);
 
-            if (old == was.end() || !(old->second == zone)) {
-                write(folder / zone_file_name(zone), zone_toml(zone));
+            if (old == was.end() || !(old->second == rec)) {
+                write(folder / name(rec), text(rec));
                 count++;
             }
         }
     }
 };
+
+/* the same for the words of unsaved_files */
+template <class Rec>
+void name_numbered(std::vector<std::string> &out, const char *what, const std::map<int, Rec> &now,
+                   const std::map<int, Rec> &was, std::string Rec::*name)
+{
+    for (const auto &[id, rec] : now) {
+        const auto old = was.find(id);
+
+        if (old == was.end() || !(old->second == rec)) {
+            out.push_back(std::string(what) + " " + std::to_string(id) + ": " + rec.*name);
+        }
+    }
+    for (const auto &[id, rec] : was) {
+        if (!now.contains(id)) {
+            out.push_back(std::string(what) + " removed " + std::to_string(id) + ": " + rec.*name);
+        }
+    }
+}
+
+/* what of the quests can be saved: one the server would refuse stays as it is in the files; `held` says which and why */
+std::map<int, Quest> fit_quests(const MapData &map, const std::map<int, Quest> &was, std::string &held)
+{
+    std::map<int, Quest> out = map.quests;
+    const QuestProblems wrong = quest_problems(map.quests, quest_world(map));
+
+    held.clear();
+    for (const auto &[id, why] : wrong.of) {
+        const auto old = was.find(id);
+
+        if (old != was.end() && old->second == map.quests.at(id)) {
+            continue; /* nothing to write */
+        }
+        held += (held.empty() ? "" : "; ") + ("quest " + std::to_string(id) + ": " + why);
+        if (old == was.end()) {
+            out.erase(id);
+        } else {
+            out[id] = old->second;
+        }
+    }
+    if (const std::string why = quest_problems(out, quest_world(map)).together; !why.empty()) {
+        held += (held.empty() ? "" : "; ") + why;
+        return was;
+    }
+    return out;
+}
 
 template <class Rec>
 void name_records(std::vector<std::string> &out, const char *what, const std::vector<Rec> &all,
@@ -144,18 +194,8 @@ std::vector<std::string> History::unsaved_files() const
     if (recipes_changed()) {
         out.push_back("recipes");
     }
-    for (const auto &[id, zone] : map.zones) {
-        const auto was = zones_saved.find(id);
-
-        if (was == zones_saved.end() || !(was->second == zone)) {
-            out.push_back("zone " + std::to_string(id) + ": " + zone.name);
-        }
-    }
-    for (const auto &[id, zone] : zones_saved) {
-        if (!map.zones.count(id)) {
-            out.push_back("zone removed " + std::to_string(id) + ": " + zone.name);
-        }
-    }
+    name_numbered(out, "zone", map.zones, zones_saved, &Zone::name);
+    name_numbered(out, "quest", map.quests, quests_saved, &Quest::title);
     return out;
 }
 
@@ -175,7 +215,15 @@ bool History::save(const std::string &dir, std::string &err, int &written)
         plan.recipes(root / "recipes", map, recipes_saved);
     }
     if (zones_changed()) {
-        plan.zones(root / "zones", map.zones, zones_saved);
+        plan.numbered(root / "zones", map.zones, zones_saved, zone_file_name, zone_toml);
+    }
+    std::map<int, Quest> quests = quests_saved;
+    std::string held;
+
+    if (quests_changed()) {
+        quests = fit_quests(map, quests_saved, held);
+        plan.numbered(root / "quests", quests, quests_saved, quest_file_name,
+                      [world = quest_world(map)](const Quest &q) { return quest_toml(q, world); });
     }
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!unsaved.chunks[(size_t)c]) {
@@ -220,6 +268,8 @@ bool History::save(const std::string &dir, std::string &err, int &written)
     unsaved = Unsaved();
     recipes_saved = map.recipes;
     zones_saved = map.zones;
+    quests_saved = std::move(quests);
+    quests_held = std::move(held);
     written = plan.count;
     return true;
 }

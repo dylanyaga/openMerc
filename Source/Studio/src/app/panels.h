@@ -52,7 +52,7 @@ void tile_tooltip(const MapData &map, int x, int y);
 
 /* pictures for the icons: icons/<name>.png if the folder has it, else the icon is drawn with lines. The tools:
    select, region, pencil, rect, fill, pick, item, wand, area; the workspaces on the rail: terrain, move, flags, zones, areas,
-   items, npcs, recipes. Any size, white or light grey on transparent (they are tinted). load() can be called again to
+   items, npcs, quests, recipes. Any size, white or light grey on transparent (they are tinted). load() can be called again to
    pick up changed files. */
 struct ToolIcons {
     static constexpr int TOOLS = 9;

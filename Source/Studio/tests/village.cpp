@@ -127,6 +127,16 @@ void village(MapData &map)
         map.zones[id].name = name;
     }
     templates(map);
+    village_template(map, 890, named("Geoffrey's Ring", "He lost it.", 122, IF_TAKE | IF_LOOK, IDR_QUESTITEM));
+    map.quests[3] = {
+            .number = 3,
+            .title = "The Lost Ring",
+            .giver = 5,
+            .ender = 5,
+            .offer = "A skeleton has my ring.",
+            .done = "My ring!",
+            .objectives = {{.goal = QuestGoal::collect, .text = "Geoffrey's ring", .item = 890, .kinds = {1024}}},
+            .rewards = {{QuestGift::exp, 0, 100}}};
     map.recipes.potion.rows = {{57, 90, 296, ""}, {57, 0, 0, "It is just an apple."}};
     map.recipes.ring.rows = {{800, 90, 16, ""}};
     map.recipes.soulstone_equipment = {16, 800};

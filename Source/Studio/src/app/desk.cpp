@@ -261,8 +261,11 @@ bool Desk::save()
     }
     const std::string server_running = server_warning(running_servers());
 
-    say("saved " + std::to_string(written) + " files" + (server_running.empty() ? "" : "; " + server_running),
-        server_running.empty() ? 0 : 12);
+    const std::string &held = editor.history.held_back();
+
+    say("saved " + std::to_string(written) + " files" + (held.empty() ? "" : "; NOT saved: " + held) +
+                (server_running.empty() ? "" : "; " + server_running),
+        held.empty() && server_running.empty() ? 0 : 12);
     return true;
 }
 

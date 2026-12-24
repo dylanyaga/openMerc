@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/map_check.h"
+#include "world/quests.h"
 #include <map>
 #include <set>
 #include "world/item_family.h"
@@ -136,6 +137,14 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
         if (files && n.sprite && !files->has_file(n.sprite)) {
             add(who + " uses sprite " + std::to_string(n.sprite) + ", which has no picture", n.x, n.y);
         }
+    }
+    const QuestProblems quests = quest_problems(map.quests, quest_world(map));
+
+    for (const auto &[number, why] : quests.of) {
+        add("quest " + std::to_string(number) + " (" + map.quests.at(number).title + "): " + why, -1, -1);
+    }
+    if (!quests.together.empty()) {
+        add("quests: " + quests.together, -1, -1);
     }
     std::map<std::string, int> names;
 

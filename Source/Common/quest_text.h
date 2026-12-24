@@ -33,9 +33,15 @@ struct QuestWorld {
     std::function<std::string(int)> character_name, item_name;
 };
 
+/* a world that has whatever is asked for and calls nothing by name: for texts whose numbers are checked elsewhere */
+QuestWorld any_quest_world();
+
 std::string quest_toml(const Quest &q, const QuestWorld &world);
 /* "0007-the-stolen-amulet.toml" */
 std::string quest_file_name(const Quest &q);
+
+/* what an objective of this type may say besides its line and how many: a key of its row, "kind", "area" ... */
+bool quest_goal_takes(QuestGoal goal, const std::string &key);
 
 /* one file's quest; false with the reason in `err` */
 bool quest_from_toml(const TomlTable &t, int number, const QuestWorld &world, Quest &q, std::string &err);

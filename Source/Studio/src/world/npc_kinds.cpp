@@ -78,6 +78,17 @@ std::vector<std::string> character_users(const MapData &map, int number)
             out.push_back("item " + std::to_string(it.number) + " (" + it.name + "), which calls it up");
         }
     }
+    for (const auto &[id, q] : map.quests) {
+        const auto names = [number](const std::vector<int> &list) {
+            return std::find(list.begin(), list.end(), number) != list.end();
+        };
+
+        if (q.giver == number || q.ender == number ||
+            std::any_of(q.objectives.begin(), q.objectives.end(),
+                        [&](const QuestObjective &o) { return names(o.kinds) || names(o.npcs); })) {
+            out.push_back("quest " + std::to_string(id) + " (" + q.title + ")");
+        }
+    }
     return out;
 }
 

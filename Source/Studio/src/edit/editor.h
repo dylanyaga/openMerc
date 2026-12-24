@@ -328,6 +328,13 @@ class Editor {
     /* ---- the crafting recipes (one undo step each) ---- */
     /* replaces the books and the soulstone's equipment; every row must pass the rules the server reads them with */
     bool edit_recipes(const Recipes &after, std::string &err);
+    /* ---- the quests (one undo step each) ---- */
+    /* any state of a quest can be kept, so that it can be written bit by bit: only a save asks for a whole one */
+    void put_quest(const Quest &q);
+    void delete_quest(int number);
+    /* a quest item (there only for the player on the quest) that looks like and is named after this item template; its
+       index, -1 with the reason */
+    int make_quest_item(int like, std::string &err);
     /* ---- the weather zones (one undo step each) ---- */
     /* the zone `id` becomes `after` (a new one when there is none): it must pass what the server reads zone files with */
     bool edit_zone(int id, const Zone &after, std::string &err);

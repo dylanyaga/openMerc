@@ -23,10 +23,21 @@
 struct TemplateNames {
     std::map<int, std::string> names;
 
+    /* by number; one of several with the same name has its number behind it, as the server's dump writes them */
     explicit TemplateNames(const MapData &map)
     {
+        std::map<std::string, int> of_name;
+
         for (const ItemTemplate &t : map.item_templates) {
-            names[t.number] = t.name;
+            const std::string name = t.name.substr(0, t.name.find_last_not_of(' ') + 1);
+
+            names[t.number] = name;
+            of_name[name] += !t.deleted;
+        }
+        for (auto &[number, name] : names) {
+            if (of_name.at(name) > 1) {
+                name += " (" + std::to_string(number) + ")";
+            }
         }
     }
     /* only while this object lives */

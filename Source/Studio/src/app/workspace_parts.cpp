@@ -401,6 +401,18 @@ void art_right(Desk &d)
     }
 }
 
+void quests_right(Desk &d)
+{
+    const int npc = quest_details(d.map, d.picks.quests);
+
+    if (npc >= 0) {
+        d.enter(Workspace::Npcs);
+        d.picks.npcs.templates = false;
+        d.picks.npcs.selected = npc;
+        d.answer_npc({.centre = true, .message = ""});
+    }
+}
+
 /* in the enum's order */
 const WorkspaceParts PARTS[WORKSPACES] = {
         /* Terrain */ {.left = terrain_left, .right = terrain_right},
@@ -438,6 +450,10 @@ const WorkspaceParts PARTS[WORKSPACES] = {
          .overlay = [](Desk &d) { shrine_overlay(d.map, d.view); },
          .placer = &SHRINE_PLACER},
         /* Npcs */ {.left = npcs_left, .right = npcs_right},
+        /* Quests */
+        {.left = [](Desk &d) { say_if(d, quest_list(d.editor, d.map, d.picks.quests)); },
+         .right = quests_right,
+         .middle = [](Desk &d) { say_if(d, quest_editor(d.editor, d.map, d.picks.quests)); }},
         /* Recipes */
         {.left = [](Desk &d) { recipe_list(d.editor, d.map, d.picks.recipes); },
          .right = [](Desk &d) { recipe_help(d.map, d.picks.recipes); },

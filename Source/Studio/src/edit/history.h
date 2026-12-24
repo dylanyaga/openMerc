@@ -43,11 +43,12 @@ struct Step {
     WholeChange<std::vector<Area>> areas;
     WholeChange<Recipes> recipes;
     WholeChange<std::map<int, Zone>> zones;
+    WholeChange<std::map<int, Quest>> quests;
 
     bool empty() const
     {
         return tiles.empty() && items.empty() && npcs.empty() && templates.empty() && !areas.made && !recipes.made &&
-               !zones.made;
+               !zones.made && !quests.made;
     }
 };
 
@@ -85,6 +86,7 @@ class History {
     void set_areas(std::vector<Area> after);
     void set_recipes(const Recipes &after);
     void set_zones(std::map<int, Zone> after);
+    void set_quests(std::map<int, Quest> after);
 
     bool undo();
     bool redo();
@@ -108,6 +110,10 @@ class History {
     {
         return map.zones != zones_saved;
     }
+    bool quests_changed() const
+    {
+        return map.quests != quests_saved;
+    }
     int dirty_chunks() const;
     int dirty_item_files() const
     {
@@ -125,6 +131,11 @@ class History {
     std::vector<std::string> unsaved_files() const;
     /* writes every changed file; when that fails nothing is changed on disk and everything stays unsaved */
     bool save(const std::string &dir, std::string &err, int &written);
+    /* the quests the last save left out, and why: the server would refuse them (they stay unsaved); "" = none */
+    const std::string &held_back() const
+    {
+        return quests_held;
+    }
 
     /* forgets the steps and what is unsaved (the map was loaded anew) */
     void reset();
@@ -132,7 +143,7 @@ class History {
     std::vector<int> take_changed();
 
   private:
-    /* what a save has to write; recipes and zones are compared with what the files hold */
+    /* what a save has to write; recipes, zones and quests are compared with what the files hold */
     struct Unsaved {
         std::vector<bool> chunks = std::vector<bool>((size_t)CHUNKS * CHUNKS);
         std::set<int> items, npcs, templates;
@@ -147,6 +158,8 @@ class History {
     Unsaved unsaved, unsaved_before; /* ... and when the open step was begun */
     Recipes recipes_saved;
     std::map<int, Zone> zones_saved;
+    std::map<int, Quest> quests_saved;
+    std::string quests_held;
     std::vector<int> changed;
 
     /* puts the step's states into the map: the ones after it, or (from the last to the first) the ones before it */

@@ -582,6 +582,29 @@ std::string whole_quest(const Quest &q)
 
 } // namespace
 
+bool quest_goal_takes(QuestGoal goal, const std::string &key)
+{
+    const std::vector<const ObjectiveKey *> &keys = rules_of(goal).keys;
+
+    return std::any_of(keys.begin(), keys.end(), [&key](const ObjectiveKey *k) { return key == k->word; });
+}
+
+QuestWorld any_quest_world()
+{
+    const auto yes = [](int) {
+        return true;
+    };
+
+    return {.npc = yes,
+            .kind = yes,
+            .item = yes,
+            .quest_item = yes,
+            .placed_item = yes,
+            .area = [](const std::string &) { return true; },
+            .character_name = nullptr,
+            .item_name = nullptr};
+}
+
 std::string quest_toml(const Quest &q, const QuestWorld &world)
 {
     const auto name = [&world](int n) {

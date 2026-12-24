@@ -18,6 +18,7 @@
 #include "Common/placed_npc.h"
 #include "Common/recipe_text.h"
 #include "Common/zone_text.h"
+#include "world/quests.h"
 
 #include <algorithm>
 #include <atomic>
@@ -506,7 +507,7 @@ bool MapData::load(const std::string &dir, std::string &err)
             }
         }
     }
-    if (!load_npcs(root, *this, err)) {
+    if (!load_npcs(root, *this, err) || !load_quests(root / "quests", quests, err)) {
         return false;
     }
     load_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

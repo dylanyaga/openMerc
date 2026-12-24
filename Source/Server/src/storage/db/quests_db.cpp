@@ -23,26 +23,10 @@
 
 namespace {
 
-/* what is in the database was checked when it was loaded from the files */
-QuestWorld anything_goes()
-{
-    const auto yes = [](int) {
-        return true;
-    };
-
-    return {.npc = yes,
-            .kind = yes,
-            .item = yes,
-            .quest_item = yes,
-            .placed_item = yes,
-            .area = [](const std::string &) { return true; },
-            .character_name = nullptr,
-            .item_name = nullptr};
-}
-
 void encode(const QuestBook &book, ByteWriter &out)
 {
-    const QuestWorld world = anything_goes();
+    /* what is in the database was checked when it was loaded from the files */
+    const QuestWorld world = any_quest_world();
 
     out.integer((int64_t)book.all().size());
     for (const Quest &q : book.all()) {
@@ -81,7 +65,7 @@ int load(QuestBook &book, Db &db, size_t &rows)
 
         quests.emplace_back();
         if (!toml_parse(st.text(1), t, err) ||
-            !quest_from_toml(t, st.integer(0), anything_goes(), quests.back(), err)) {
+            !quest_from_toml(t, st.integer(0), any_quest_world(), quests.back(), err)) {
             xlog("world.db: quest %d: %s", st.integer(0), err.c_str());
             return -1;
         }

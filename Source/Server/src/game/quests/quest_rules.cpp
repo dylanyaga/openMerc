@@ -349,11 +349,6 @@ merc_QuestMark quest_mark(Character player, Character npc)
         if (q.repeat == QuestRepeat::trade && mark != merc_QuestMark_QUEST_NONE) {
             mark = merc_QuestMark_QUEST_OFFERED_AGAIN; /* he has nothing the player began */
         }
-        /* a skill he lacks is worth a mark however low the quest is */
-        if (mark == merc_QuestMark_QUEST_OFFERED && q.repeat == QuestRepeat::never &&
-            player.rank() - q.rank >= QUEST_FAR_BELOW) {
-            continue;
-        }
         found |= 1u << mark;
     }
     for (merc_QuestMark mark : order) {

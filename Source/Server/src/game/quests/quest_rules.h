@@ -29,8 +29,6 @@ struct QuestState;
 
 inline constexpr int QUESTS_AT_ONCE = 25;   /* a player's log holds no more */
 inline constexpr int QUEST_TALK_RANGE = 10; /* tiles: how near an NPC must be to talk about quests */
-inline constexpr int QUEST_FAR_BELOW =
-        5; /* ranks: a quest so far below the player gets no mark (it is still offered) */
 
 /* one player and one quest: nothing is kept here, it is worked out from the book, the log and the player */
 class PlayerQuest {

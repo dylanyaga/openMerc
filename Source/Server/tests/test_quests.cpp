@@ -287,23 +287,15 @@ TEST_CASE("quests: of several quests the most pressing one is the mark")
     CHECK(r.mark() == merc_QuestMark_QUEST_READY);
 }
 
-TEST_CASE("quests: one far below the player's rank has no mark, but is still offered; a skill always has one")
+TEST_CASE("quests: one far below the player's rank still has its mark")
 {
     QuestWorldRig r;
     Quest q = kill_rats();
 
     q.rank = 1;
     r.quests({q});
-    r.me.c->points_tot = Ranks::start[QUEST_FAR_BELOW - 1]; /* one rank less than far */
-    REQUIRE(r.me.c.rank() == QUEST_FAR_BELOW);
-    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
-    r.me.c->points_tot = Ranks::start[QUEST_FAR_BELOW];
-    CHECK(r.mark() == merc_QuestMark_QUEST_NONE);
-    CHECK(find_message(r.me.answers(ask_look(r.giver.nr())), merc_Envelope_quest_page_tag));
-
-    q.repeat = QuestRepeat::until_known;
-    q.rewards = {{QuestGift::skill, SK_BARTER, 0}};
-    r.quests({q});
+    r.me.c->points_tot = Ranks::start[20];
+    REQUIRE(r.me.c.rank() > 15);
     CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
 }
 

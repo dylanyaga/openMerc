@@ -135,8 +135,9 @@ Knowledge fit_knowledge(const Knowledge &k, const Knowledge &was, const Knowledg
             std::copy(std::begin(was.notes), std::end(was.notes), std::begin(out.notes));
         } else {
             const auto topic =
-                    std::find_if(out.topics.begin(), out.topics.end(),
-                                 [&file = file](const KnowledgeTopic &t) { return knowledge_topic_file(t) == file; });
+                    std::find_if(out.topics.begin(), out.topics.end(), [&wanted = file](const KnowledgeTopic &t) {
+                        return knowledge_topic_file(t) == wanted;
+                    });
 
             if (const KnowledgeTopic *saved = was.topic(topic->number)) {
                 *topic = *saved;

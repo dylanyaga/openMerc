@@ -206,18 +206,6 @@ bool spawner_option_fields(const MapData &map, const SpawnerKind &kind, TomlTabl
     return changed;
 }
 
-std::vector<KindName> kind_names()
-{
-    int count = 0;
-    const SpawnerKind *kinds = spawner_kinds(count);
-    std::vector<KindName> out;
-
-    for (int k = 0; k < count; k++) {
-        out.push_back({kinds[k].driver, kinds[k].name, kinds[k].what});
-    }
-    return out;
-}
-
 void content_step(const MapData &map, int driver, TomlTable &fields)
 {
     const SpawnerKind &kind = *spawner_kind(driver);
@@ -257,7 +245,7 @@ const char *note(int nr)
 } // namespace
 
 const KindFamily SPAWNER_FAMILY = {
-        .kinds = kind_names(),
+        .kinds = kind_names(spawner_kinds),
         .summary = summary,
         .problems = spawner_problems,
         .add = "Add a new spawner...",

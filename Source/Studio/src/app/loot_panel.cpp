@@ -161,18 +161,6 @@ bool loot_option_fields(const MapData &map, const LootKind &kind, TomlTable &fie
     return changed;
 }
 
-std::vector<KindName> kind_names()
-{
-    int count = 0;
-    const LootKind *kinds = loot_kinds(count);
-    std::vector<KindName> out;
-
-    for (int k = 0; k < count; k++) {
-        out.push_back({kinds[k].driver, kinds[k].name, kinds[k].what});
-    }
-    return out;
-}
-
 void content_step(const MapData &map, int driver, TomlTable &fields)
 {
     loot_give_fields(map, *loot_kind(driver), fields);
@@ -211,7 +199,7 @@ std::vector<std::string> contents(const MapData &map, const TomlTable &fields)
 } // namespace
 
 const KindFamily LOOT_FAMILY = {
-        .kinds = kind_names(),
+        .kinds = kind_names(loot_kinds),
         .summary = summary,
         .problems = loot_problems,
         .add = "Add new loot...",

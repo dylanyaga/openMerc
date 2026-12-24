@@ -28,6 +28,19 @@ struct KindName {
     const char *what; /* what it does, as the wizard and the list's tips say it */
 };
 
+/* the names out of a family's own table of kinds, in its order */
+template <class Kind> std::vector<KindName> kind_names(const Kind *(*table)(int &count))
+{
+    int count = 0;
+    const Kind *kinds = table(count);
+    std::vector<KindName> out;
+
+    for (int k = 0; k < count; k++) {
+        out.push_back({kinds[k].driver, kinds[k].name, kinds[k].what});
+    }
+    return out;
+}
+
 struct KindFamily {
     std::vector<KindName> kinds; /* in the order the list shows them */
     /* what an item calls up or gives, in a few words, and what is wrong with it */

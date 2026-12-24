@@ -429,13 +429,7 @@ void ItemTicker::expire_row(void)
                     Character(co).discard();
 
                     if (temp && Character(co).has(CF_RESPAWN)) {
-                        if (temp == CT_RATLINGKING || temp == CT_GREENLINGKING) {
-                            fx_add_effect(FX_RESPAWNTIMER, minutes(20) + RANDOM(minutes(5)), CharTemplate(temp)->x,
-                                          CharTemplate(temp)->y, temp);
-                        } else {
-                            fx_add_effect(FX_RESPAWNTIMER, minutes(1) + RANDOM(minutes(1)), CharTemplate(temp)->x,
-                                          CharTemplate(temp)->y, temp);
-                        }
+                        respawn_later(CharTemplate(temp), minutes(1), minutes(1));
                         xlog("respawn %d (%s): YES", co, Character(co)->name);
                     } else {
                         xlog("respawn %d (%s): NO", co, Character(co)->name);

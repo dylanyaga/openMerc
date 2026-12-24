@@ -91,6 +91,9 @@
     X(age, 98)                                                                                                         \
     X(was_player, 99)
 
+/* the old slot of a field that is younger than the split: none */
+#define NO_OLD_SLOT (-1)
+
 /* what the content files set on a computer-run character; next_stop (a state) counts from the first stop here */
 #define CHAR_NPC_FIELDS(X, A, S, I)                                                                                    \
     A(sale, 0, 10)                                                                                                     \
@@ -123,6 +126,7 @@
     X(attack_distance, 93)                                                                                             \
     X(keyword, 95)                                                                                                     \
     X(talkative, 71)                                                                                                   \
+    X(respawn_minutes, NO_OLD_SLOT)                                                                                    \
     S(say_kill, 160, 0)                                                                                                \
     S(say_enemy, 160, 1)                                                                                               \
     S(say_greeting, 160, 2)                                                                                            \

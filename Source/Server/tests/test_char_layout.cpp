@@ -31,8 +31,11 @@ TEST_CASE("char layout: every field fits the old slots it came from and has its 
     for (const OldSlot &o : old_slots) {
         const std::string column = layout_column_name(o);
 
-        CHECK(o.first >= 0);
         CHECK(names.insert(column).second == true);
+        if (o.first == NO_OLD_SLOT) {
+            continue; /* younger than the slots */
+        }
+        CHECK(o.first >= 0);
         if (o.kind == 'i') {
             CHECK(o.first + o.count <= MAXCHDATA);
         } else {
@@ -54,7 +57,7 @@ TEST_CASE("char layout: the old slots two fields of one owner shared are the one
 
     for (const OldSlot &a : old_slots) {
         for (const OldSlot &b : old_slots) {
-            if (&a >= &b || a.owner != b.owner || a.kind != b.kind) {
+            if (&a >= &b || a.owner != b.owner || a.kind != b.kind || a.first == NO_OLD_SLOT) {
                 continue;
             }
             const bool overlap =

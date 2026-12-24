@@ -801,11 +801,11 @@ TEST_CASE("on the ground: with a tombstone goes the body and what it held, and a
         int temp;
         bool respawns;
         int least, most; /* the time until then */
+        int own_minutes = 0;
     } rows[] = {{"a monster", MONSTER, true, minutes(1), minutes(2)},
                 {"one that does not come back", MONSTER, false, 0, 0},
                 {"nobody's kind", 0, true, 0, 0},
-                {"the ratling king", CT_RATLINGKING, true, minutes(20), minutes(25)},
-                {"the greenling king", CT_GREENLINGKING, true, minutes(20), minutes(25)}};
+                {"one whose template says twenty minutes", MONSTER, true, minutes(20), minutes(25), 20}};
 
     for (const auto &r : rows) {
         INFO("row: ", r.what);
@@ -813,6 +813,7 @@ TEST_CASE("on the ground: with a tombstone goes the body and what it held, and a
         define_char_template(r.temp ? r.temp : MONSTER, {.name = "Rat"});
         game().world.char_templates[r.temp ? r.temp : MONSTER].x = 300;
         game().world.char_templates[r.temp ? r.temp : MONSTER].y = 310;
+        game().world.char_templates[r.temp ? r.temp : MONSTER].npc.respawn_minutes = r.own_minutes;
         Character body = make_npc({.name = "Rat", .x = 200, .y = 200});
         Item held = carry_item(body, Carried::pack), stone = u.ground(0, IDR_TOMB);
         body->temp = (unsigned short)r.temp;

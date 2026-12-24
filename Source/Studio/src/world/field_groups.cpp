@@ -87,6 +87,7 @@ const Row CHARACTER_ROWS[] = {
         {"npc_rest_pos", FieldGroup::Place},
         {"npc_rest_dir", FieldGroup::Place},
         {"npc_rest_time", FieldGroup::Place},
+        {"npc_respawn_minutes", FieldGroup::Place},
         {"npc_patrol_stops", FieldGroup::Place},
         {"npc_patrol_rest", FieldGroup::Place},
         {"npc_random_walk", FieldGroup::Place},

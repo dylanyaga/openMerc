@@ -31,4 +31,7 @@ bool drop_teaching_columns(Db &db);
 /* step 31: the fields nobody read: a player's "fighting in the arena", what the shops bought and sold of an item */
 bool drop_unread_columns(Db &db);
 
+/* step 34: how long an NPC stays away after its death (a world split by a newer server has the column) */
+bool add_respawn_columns(Db &db);
+
 #endif

@@ -26,8 +26,6 @@
 #define CT_GROLM           386 /* plain Grolm (god #grolm creates this one) */
 #define CT_GARGOYLE        495 /* god #gargoyle */
 #define CT_GROLMY          498 /* Grolmy (special driver NSP_STUNRUN) */
-#define CT_GREENLINGKING   561 /* the two kings stay dead longer than others */
-#define CT_RATLINGKING     189
 #define CT_STATUE_GROLM    577 /* the Grolm a grolm statue calls up */
 
 /* item templates (titem.dat) used by the code; names from the template */

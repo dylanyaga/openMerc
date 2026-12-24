@@ -359,16 +359,16 @@ TEST_CASE("the death mist: the body lies in it for nine ticks, and it is gone af
     CHECK(effects_of(FX_DEATHMIST) == 0);
 }
 
-TEST_CASE("the death mist: who had nothing on him is gone, and comes back in four to five minutes, a king in twenty to "
-          "twenty-five; or never")
+TEST_CASE("the death mist: who had nothing on him is gone, and comes back in four to five minutes, or after its "
+          "template's time and up to a quarter more; or never")
 {
     const struct {
         const char *name;
         int temp, wait, more;
         bool comes_back;
+        int own_minutes = 0;
     } rows[] = {{"a monster", MONSTER, minutes(4), minutes(1), true},
-                {"the ratling king", CT_RATLINGKING, minutes(20), minutes(5), true},
-                {"the greenling king", CT_GREENLINGKING, minutes(20), minutes(5), true},
+                {"one whose template says twenty minutes", MONSTER, minutes(20), minutes(5), true, 20},
                 {"one that does not come back", MONSTER, 0, 1, false},
                 {"one of no template", 0, 0, 1, false}};
 
@@ -378,6 +378,7 @@ TEST_CASE("the death mist: who had nothing on him is gone, and comes back in fou
 
         if (r.temp) {
             define_monster(r.temp, X + 20, Y + 30);
+            game().world.char_templates[r.temp].npc.respawn_minutes = r.own_minutes;
         }
         d.c->temp = (unsigned short)r.temp;
         d.c->flags &= ~(unsigned long long)CF_RESPAWN;

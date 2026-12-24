@@ -945,6 +945,10 @@ static const char *const migrations[] = {
         /* 33: shopkeepers and quest givers have a flag (48, innocent); it was an alignment of 10000 */
         "UPDATE characters SET flags = flags | (1 << 48) WHERE alignment = 10000;"
         "UPDATE char_templates SET flags = flags | (1 << 48) WHERE alignment = 10000;",
+
+        /* 34: how many minutes an NPC stays away after its death. Done in code right after this statement
+           (add_respawn_columns, storage/db/slot_split.cpp) */
+        "UPDATE meta SET value = value WHERE 0;",
 };
 
 int db_schema_version(void)
@@ -977,7 +981,7 @@ bool db_migrate(Db &db, std::string &msg)
 
         if (!tx.ok() || !db.exec(migrations[v]) || (v == 21 && !split_slots_of_both_tables(db)) ||
             (v == 28 && !drop_teaching_columns(db)) || (v == 30 && !drop_unread_columns(db)) ||
-            !db.set_user_version(v + 1) || !tx.commit()) {
+            (v == 33 && !add_respawn_columns(db)) || !db.set_user_version(v + 1) || !tx.commit()) {
             snprintf(buf, sizeof(buf), "migration %d failed: ", v + 1);
             msg = buf + db.error();
             return false;

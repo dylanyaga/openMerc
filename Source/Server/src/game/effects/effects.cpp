@@ -24,6 +24,15 @@
 #include "app/game.h"
 #include "app/game_log.h"
 
+void respawn_later(CharTemplate temp, int usual, int more)
+{
+    if (const int own = temp->npc.respawn_minutes; own > 0) {
+        usual = minutes(own);
+        more = usual / 4;
+    }
+    fx_add_effect(FX_RESPAWNTIMER, usual + RANDOM(more), temp->x, temp->y, temp.nr());
+}
+
 namespace {
 
 /* the tile a map effect is on (FXD_X, FXD_Y) */
@@ -145,7 +154,7 @@ void tick_death_mist(Effect fx)
                 dead.discard();
 
                 if (dead.has(CF_RESPAWN)) {
-                    fx_add_effect(FX_RESPAWNTIMER, minutes(5) + RANDOM(minutes(10)), temp->x, temp->y, temp.nr());
+                    respawn_later(temp, minutes(5), minutes(10));
                 }
                 m = 0;
             }
@@ -183,13 +192,7 @@ void tick_death_mist(Effect fx)
                     dead.discard();
 
                     if (temp.nr() && dead.has(CF_RESPAWN)) {
-                        if (temp.nr() == CT_RATLINGKING || temp.nr() == CT_GREENLINGKING) {
-                            fx_add_effect(FX_RESPAWNTIMER, minutes(20) + RANDOM(minutes(5)), temp->x, temp->y,
-                                          temp.nr());
-                        } else {
-                            fx_add_effect(FX_RESPAWNTIMER, minutes(4) + RANDOM(minutes(1)), temp->x, temp->y,
-                                          temp.nr());
-                        }
+                        respawn_later(temp, minutes(4), minutes(1));
                         xlog("respawn %d (%s): YES", dead.nr(), dead->name);
                     } else {
                         xlog("respawn %d (%s): NO", dead.nr(), dead->name);

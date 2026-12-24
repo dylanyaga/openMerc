@@ -330,6 +330,25 @@ TEST_CASE("db: who had the alignment of a shopkeeper gets the flag, and keeps th
     }
 }
 
+TEST_CASE("db: a world from before the respawn time gets it: none of its own")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    add_blank_row(db, "characters");
+    REQUIRE(db.exec("ALTER TABLE characters DROP COLUMN npc_respawn_minutes;"
+                    "ALTER TABLE char_templates DROP COLUMN npc_respawn_minutes"));
+    REQUIRE(db.set_user_version(33));
+    REQUIRE(db_migrate(db, msg));
+    Stmt st(db, "SELECT npc_respawn_minutes FROM characters");
+
+    REQUIRE(st.step());
+    CHECK(st.integer(0) == 0);
+}
+
 TEST_CASE("db: in a world from before the fields a greeting stays one, and a word for the server does not become one")
 {
     for (const auto &[slot, greeting] :

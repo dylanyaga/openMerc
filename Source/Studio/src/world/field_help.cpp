@@ -226,6 +226,10 @@ const Table &character_help()
              {"Facing at home",
               "Which way it looks at its post, 1 to 8. An idle character turns to this when it is back at its post, so "
               "this is how it is seen in the game; the map in Studio draws it this way."}},
+            {"npc_respawn_minutes",
+             {"Comes back after",
+              "How many minutes after its death it appears again: that many and up to a quarter more. "
+              "0 = as most do, after one to five minutes."}},
             {"npc_rest_time", {"Rest until", "The game's clock time until which it rests."}},
             {"npc_patrol_stops",
              {"Patrol route", "The places it walks between, in order (map positions, x plus y "

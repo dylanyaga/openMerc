@@ -55,6 +55,10 @@ const EffectKind *effect_kind(int type);
 /* (from the old funcs.h) */
 int fx_add_effect(int type, int duration, int d1, int d2, int d3);
 
+/* an NPC of this template appears again after the time its template says (npc.respawn_minutes and up to a quarter more),
+   else after `usual` ticks and up to `more` */
+void respawn_later(CharTemplate temp, int usual, int more);
+
 /* (character.h) */
 inline void Character::show_effect(int type) const
 {

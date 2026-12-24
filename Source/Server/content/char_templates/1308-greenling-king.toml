@@ -81,6 +81,7 @@ npc_help_group      = 28
 npc_random_walk     = 540
 npc_random_walk_distance = 10
 npc_talkative       = -10
+npc_respawn_minutes = 20
 npc_say_kill        = "Me killed it."
 npc_say_enemy       = "Tsou will die!"
 npc_say_death       = "Tse great green Ling will revenge my deats."

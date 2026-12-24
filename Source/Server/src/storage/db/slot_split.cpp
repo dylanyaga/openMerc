@@ -121,7 +121,7 @@ void split(const OldRecord &r, long long flags, std::vector<Value> &out)
     };
 
     for (const OldSlot &o : old_slots) {
-        if (!wanted(o.owner)) {
+        if (!wanted(o.owner) || o.first == NO_OLD_SLOT) {
             continue;
         }
         const std::string col = char_layout::layout_column_name(o);
@@ -314,4 +314,17 @@ bool drop_unread_columns(Db &db)
 {
     return drop_columns(db, {"characters", "char_templates"}, {"player_arena_fight"}) &&
            drop_columns(db, {"items", "item_templates"}, {"t_bought", "t_sold"});
+}
+
+bool add_respawn_columns(Db &db)
+{
+    for (const char *table : {"characters", "char_templates"}) {
+        if (!has_column(db, table, "npc_respawn_minutes") &&
+            !db.exec(
+                    (std::string("ALTER TABLE ") + table + " ADD COLUMN npc_respawn_minutes INTEGER NOT NULL DEFAULT 0")
+                            .c_str())) {
+            return false;
+        }
+    }
+    return true;
 }

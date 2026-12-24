@@ -1,0 +1,18 @@
+# what the NPCs whose npc_know_area is 1 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Thieves House"
+answers = [
+  [["!where", "!thief", "?house", "?"], "The Thieves House is located at the east end of Temple Street.", "npc", 25], # Jamil
+  [["!where", "?thief", "!house", "?"], "The Thieves House is located at the east end of Temple Street.", "npc", 25], # Jamil
+  [["!locked", "!door", "!thief", "?house", "?"], "There are two locked doors in the Thieves House. For the first, you'll easily find the key.", "level", 25, "npc", 25], # Jamil
+  [["!second", "!door", "!thief", "?house", "?"], "The second locked door in the Thieves House? Don't go there!.", "level", 25, "npc", 25], # Jamil
+  [["!danger", "!thief", "?house", "?"], "What would you expect in the Thieves' House? Thieves of course. They're very poor fighters.", "level", 25, "npc", 25], # Jamil
+  [["!tell", "!thief", "?house", "?"], "What would you expect in the Thieves' House? Thieves of course. They're very poor fighters.", "level", 25, "npc", 25], # Jamil
+  [["!who", "!thief", "?house", "?"], "What would you expect in the Thieves' House? Thieves of course. They're very poor fighters.", "level", 25, "npc", 25], # Jamil
+  [["!why", "?want", "!amulet", "?"], "The thieves stole my amulet. I want it back.", "level", 25, "npc", 25], # Jamil
+  [["!what", "!amulet", "?"], "It's just a small, golden amulet.", "level", 25, "npc", 25], # Jamil
+  [["!tell", "!amulet", "?"], "It's just a small, golden amulet.", "level", 25, "npc", 25], # Jamil
+]

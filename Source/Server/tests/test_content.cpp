@@ -30,6 +30,7 @@
 #include "storage/content.h"
 #include "app/content_commands.h"
 #include "Common/area_text.h"
+#include "Common/knowledge_text.h"
 #include "Common/zone_text.h"
 #include "storage/db/db_schema.h"
 #include "storage/db/world_db.h"
@@ -47,6 +48,7 @@
 #include "game/quests/quests.h"
 #include "game/world/populator.h"
 #include "fixture.h"
+#include "knowledge_fixture.h"
 
 TEST_CASE("toml: the subset we write and read")
 {
@@ -831,6 +833,40 @@ TEST_CASE("loading: a quest for each file; what the players did stays, but not w
     with_world([&] { CHECK(game().quests->log.of(player).empty()); });
 }
 
+TEST_CASE("loading: what the NPCs know is what the files say, an answer for an NPC of a kind there is")
+{
+    SmallWorld w([] {
+        game().knowledge = a_little_knowledge();
+        for (KnowledgeTopic &topic : game().knowledge.topics) {
+            for (KnowledgeAnswer &a : topic.answers) {
+                a.npc = a.npc ? RAT : 0;
+            }
+        }
+    });
+    const fs::path file = file_for("content/knowledge", "0015-");
+    std::string said;
+
+    CHECK(has(read_file(file), "name = \"Mine\"\n"));
+    CHECK(has(read_file(file_for("content/knowledge", "0004-")), "\"npc\", " + std::to_string(RAT) + "], # Rat\n"));
+    REQUIRE(load(nullptr, &said) == 0);
+    CHECK(has(said, "; 0 knowledge files changed"));
+    write_file(file,
+               "name = \"Mine\"\nanswers = [[[\"!gold\"], \"All gone.\", \"npc\", " + std::to_string(RAT) + "]]\n");
+    REQUIRE(load(nullptr, &said) == 0);
+    CHECK(has(said, "; 1 knowledge files changed"));
+    with_world([&] {
+        const KnowledgeTopic *mine = game().knowledge.topic(TOPIC_MINE);
+
+        REQUIRE(mine);
+        REQUIRE(mine->answers.size() == 1);
+        CHECK(mine->answers[0].text == "All gone.");
+        CHECK(mine->answers[0].npc == RAT);
+    });
+    refuses(file, "name = \"Mine\"\nanswers = [[[\"!gold\"], \"All gone.\", \"npc\", 1234]]\n",
+            "there is no character template 1234");
+    refuses(file, "name = \"Mine\"\nanswers = [[[\"!goodbye\"], \"All gone.\"]]\n", "is never heard");
+}
+
 /* ---- the zone and area files by themselves ---- */
 
 namespace {
@@ -995,6 +1031,29 @@ TEST_CASE("content: dump then load changes nothing but what the game did to plac
     CHECK(first.size() > 14000);
     const bool same = first == second;
     CHECK(same);
+}
+
+TEST_CASE("content: every riddler has riddles and a place to send who solves one to, every row of switches its notes")
+{
+    Knowledge k;
+    std::string err;
+
+    for (const auto &e : fs::directory_iterator(source_dir() / "content" / "knowledge")) {
+        TomlTable t;
+
+        INFO(e.path().string());
+        REQUIRE(toml_parse(read_file(e.path()), t, err));
+        REQUIRE(read_knowledge_file(e.path().stem().string(), t, {}, k, err));
+    }
+    REQUIRE(finish_knowledge(k, err));
+    CHECK(k.topic(KNOWN_BY_ALL));
+    for (const Riddler &r : k.riddlers) {
+        CHECK_FALSE(r.riddles.empty());
+        CHECK(r.x * r.y > 0);
+    }
+    for (const auto &notes : k.notes) {
+        CHECK(notes.size() >= SWITCHES_IN_ROW);
+    }
 }
 
 TEST_CASE("content: the fresh world made from content/ dumps back to exactly content/")

@@ -19,9 +19,9 @@
  */
 #include "testutil.h"
 
+#include <algorithm>
 #include <map>
 #include <set>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -33,31 +33,17 @@
 #include "game/npc/lab9.h"
 
 #include "command_speaker.h"
+#include "knowledge_fixture.h"
 
 /* ---- the riddlers ---- */
 
 namespace {
 
-/* the words each riddler takes, riddle by riddle; a / between words that are as good */
-const char *const answers[RIDDLEGIVERS] = {
-        "alphabet bark broom darkness/dark echo ice promise shadow snowflake/snow future/tomorrow dew",
-        "anchor bubble coffin/grave/tomb hole match moon frost memory/memories shoes/shoe wrong pipe",
-        "ashes candle eyes/eye footsteps/steps/step icicle/icicles name/names leaves/leaf onion/onions towel "
-        "thorn/prick/sliver plow",
-        "coals/coal glove/gloves mirror ocean/sea ring river rust silence square water sponge/sponges",
-        "fire keyhole knowledge/wisdom nothing secret stairs/stair/steps temper thimble time/eternity waterfall/falls "
-        "wind/storm"};
-
-std::vector<std::string> split(const std::string &text, char at)
-{
-    std::vector<std::string> parts;
-    std::istringstream in(text);
-
-    for (std::string part; std::getline(in, part, at);) {
-        parts.push_back(part);
-    }
-    return parts;
-}
+enum {
+    ICE,   /* solved by "ice" */
+    ECHO,  /* by "echo" or "voice" */
+    NUMBER /* another for each riddler */
+};
 
 /* a player before the riddler of an area, 0 for the first */
 struct Riddled {
@@ -67,14 +53,15 @@ struct Riddled {
 
     explicit Riddled(int area)
     {
-        riddler->npc.know_area = RIDDLE_MIN_AREA + area;
+        game().knowledge = a_little_knowledge();
+        riddler->npc.know_area = RIDDLER_FIRST + area;
     }
     /* the riddler asks his nth riddle; what is heard */
     std::string asks(int nth)
     {
         for (unsigned seed = 1;; seed++) {
             srandom(seed);
-            if (RANDOM(MAX_RIDDLES) == nth) {
+            if (RANDOM((int)game().knowledge.riddlers[riddler->npc.know_area - RIDDLER_FIRST].riddles.size()) == nth) {
                 srandom(seed);
                 break;
             }
@@ -95,53 +82,53 @@ struct Riddled {
 
 } // namespace
 
-TEST_CASE("riddles: each has its answers, small or capital, anywhere in what is said, and the right one is sent on")
+TEST_CASE("riddles: each has its solutions, small or capital, anywhere in what is said, and who is right is sent on")
 {
-    const struct {
-        int x, y;
-    } rooms[RIDDLEGIVERS] = {{39, 729}, {40, 749}, {40, 769}, {40, 789}, {34, 806}};
-
-    for (int area = 0; area < RIDDLEGIVERS; area++) {
+    for (int area = 0; area < RIDDLER_COUNT; area++) {
         Riddled r(area);
-        const std::vector<std::string> riddles = split(answers[area], ' ');
-        REQUIRE(riddles.size() == MAX_RIDDLES);
-        std::set<std::string> questions;
+        const Riddler &knows = game().knowledge.riddlers[area];
 
-        for (int nth = 0; nth < MAX_RIDDLES; nth++) {
-            for (const std::string &word : split(riddles[nth], '/')) {
-                INFO("riddler ", area, ", riddle ", nth, ", answer ", word);
-                r.ann.c.transfer_to(ARENA_X, ARENA_Y);
-                const std::string question = r.asks(nth);
-                CHECK(has(question, "Here is a riddle. You have 3 minutes and 3 attempts to say the correct answer."));
-                questions.insert(question);
-                INFO(question);
-                CHECK(question.find('?', question.size() - 6) != std::string::npos); /* it ends in what he asks */
-                CHECK_FALSE(has(question, " ist "));
-                CHECK(r.ann.c->player.riddler == r.riddler.nr());
-                CHECK_FALSE(r.right("is it a teapot, or " + word + "ish?"));
-                CHECK(r.right("I say: " + word + "!"));
-                CHECK(r.ann.c->player.riddler == 0);
-                CHECK_FALSE(game().riddles.guesser(r.riddler));
-                CHECK(std::abs(r.ann.c->x - rooms[area].x) + std::abs(r.ann.c->y - rooms[area].y) == 0);
+        for (int nth = 0; nth < (int)knows.riddles.size(); nth++) {
+            std::string question =
+                    "Riddler: \"Here is a riddle. You have 3 minutes and 3 attempts to say the correct answer.\n\"\n";
+            for (const std::string &line : knows.riddles[(size_t)nth].lines) {
+                question += "Riddler: \"" + line + "\"\n";
+            }
+            for (const std::string &word : knows.riddles[(size_t)nth].solutions) {
+                INFO("riddler ", area, ", riddle ", nth, ", solution ", word);
+                std::string shouted = word;
+                std::transform(word.begin(), word.end(), shouted.begin(), toupper);
+                for (const std::string &said : {"I say: " + word + "!", shouted}) {
+                    r.ann.c.transfer_to(ARENA_X, ARENA_Y);
+                    CHECK(r.asks(nth) == question);
+                    CHECK(r.ann.c->player.riddler == r.riddler.nr());
+                    CHECK_FALSE(r.right("is it a teapot, or " + word + "ish?"));
+                    CHECK(r.right(said));
+                    CHECK(r.ann.c->player.riddler == 0);
+                    CHECK_FALSE(game().riddles.guesser(r.riddler));
+                    CHECK(std::abs(r.ann.c->x - knows.x) + std::abs(r.ann.c->y - knows.y) == 0);
+                }
             }
         }
-        CHECK(questions.size() == MAX_RIDDLES);
-        r.ann.c.transfer_to(ARENA_X, ARENA_Y);
-        r.asks(0);
-        std::string shouted = riddles[0];
-        shouted.resize(std::min(shouted.size(), shouted.find('/')));
-        for (char &ch : shouted) {
-            ch = (char)toupper(ch);
-        }
-        CHECK(r.right(shouted));
     }
+}
+
+TEST_CASE("riddles: a riddler without any says so and asks nobody")
+{
+    Riddled r(2);
+
+    game().knowledge.riddlers[2].riddles.clear();
+    game().riddles.pose(r.riddler, r.ann.c);
+    CHECK(has(all_told(r.ann.ear), "I know no riddle."));
+    CHECK(r.ann.c->player.riddler == 0);
+    CHECK_FALSE(game().riddles.guesser(r.riddler));
 }
 
 TEST_CASE("riddles: three attempts, then one starts over")
 {
     Riddled r(0);
 
-    r.asks(5); /* ice */
+    r.asks(ICE);
     CHECK_FALSE(r.right("fire"));
     CHECK(has(r.reply, "Sorry, that's not right. You have 2 more attempts!"));
     CHECK_FALSE(r.right("")); /* saying nothing counts too */
@@ -158,7 +145,7 @@ TEST_CASE("riddles: when the time is up the one who was asked hears so, and may 
 {
     Riddled r(1);
 
-    r.asks(0);
+    r.asks(ECHO);
     for (int n = 1; n < RIDDLE_TIMEOUT; n++) {
         game().riddles.count_down(r.riddler);
     }
@@ -179,8 +166,8 @@ TEST_CASE("riddles: only the one who was asked may answer, a player, to a riddle
     } rows[] = {{"not a player", [](Riddled &r) { r.ann.c->flags &= ~(unsigned long long)CF_PLAYER; }, false},
                 {"never asked", [](Riddled &r) { r.ann.c->player.riddler = 0; }, true},
                 {"asked by a player", [](Riddled &r) { r.riddler->flags |= CF_PLAYER; }, true},
-                {"asked by no riddler", [](Riddled &r) { r.riddler->npc.know_area = RIDDLE_MIN_AREA - 1; }, true},
-                {"nor by this one", [](Riddled &r) { r.riddler->npc.know_area = RIDDLE_MAX_AREA + 1; }, true},
+                {"asked by no riddler", [](Riddled &r) { r.riddler->npc.know_area = RIDDLER_FIRST - 1; }, true},
+                {"nor by this one", [](Riddled &r) { r.riddler->npc.know_area = RIDDLER_FIRST + RIDDLER_COUNT; }, true},
                 {"somebody else is asked now",
                  [](Riddled &r) {
                      game().riddles.pose(r.riddler, make_player({.name = "Bob", .x = ARENA_X + 4}));
@@ -191,14 +178,14 @@ TEST_CASE("riddles: only the one who was asked may answer, a player, to a riddle
     for (const auto &row : rows) {
         INFO("row: ", row.what);
         Riddled r(0);
-        r.asks(5);
+        r.asks(ICE);
         row.change(r);
         CHECK_FALSE(r.right("ice"));
         CHECK(r.reply.empty());
         CHECK((r.ann.c->player.riddler == 0) == row.forgets);
     }
     Riddled r(0);
-    r.asks(5);
+    r.asks(ICE);
     r.ann.c.transfer_to(ARENA_X + 100, ARENA_Y); /* out of his sight: not heard, and not held against him */
     CHECK_FALSE(r.right("ice"));
     CHECK(r.ann.c->player.riddler == r.riddler.nr());
@@ -210,12 +197,14 @@ TEST_CASE("riddles: with no room where he would be sent the one who is right sta
 {
     Riddled r(0);
 
-    for (int y = 729 - 10; y <= 729 + 10; y++) {
-        for (int x = 39 - 10; x <= 39 + 10; x++) {
+    const Riddler &knows = game().knowledge.riddlers[0];
+
+    for (int y = knows.y - 10; y <= knows.y + 10; y++) {
+        for (int x = knows.x - 10; x <= knows.x + 10; x++) {
             Tile::at(x, y)->flags = MF_MOVEBLOCK;
         }
     }
-    r.asks(5);
+    r.asks(ICE);
     CHECK(r.right("ice"));
     CHECK(has(r.reply, "Oops! Something went wrong. Please try again a bit later."));
     CHECK(r.ann.c->player.riddler == r.riddler.nr());
@@ -225,7 +214,7 @@ TEST_CASE("riddles: a word of forty letters or more is no answer, and the rest o
 {
     Riddled r(0);
 
-    r.asks(5);
+    r.asks(ICE);
     CHECK_FALSE(r.right(std::string(40, 'x')));
     CHECK(r.right(std::string(40, 'x') + "ice"));
 }
@@ -237,25 +226,25 @@ namespace {
 /* where each bank's six switches stand, one below the other from x, y, and its door */
 const struct {
     int x, y, temp, doorx, doory;
-} banks[BANKS] = {{23, 707, 1047, 23, 720},
-                  {23, 727, 1069, 23, 741},
-                  {23, 747, 1076, 23, 761},
-                  {23, 767, 1084, 31, 781},
-                  {23, 787, 1088, 19, 803}};
+} banks[SWITCH_ROWS] = {{23, 707, 1047, 23, 720},
+                        {23, 727, 1069, 23, 741},
+                        {23, 747, 1076, 23, 761},
+                        {23, 767, 1084, 31, 781},
+                        {23, 787, 1088, 19, 803}};
 constexpr int DOOR_TEMPLATE = 1200;
 
 struct Lab {
     BlankWorld w;
     Speaker ann{{.name = "Ann"}};
-    Item doors[BANKS], switches[BANKS][SWITCHES];
+    Item doors[SWITCH_ROWS], switches[SWITCH_ROWS][SWITCHES_IN_ROW];
 
     Lab()
     {
         define_item_template(DOOR_TEMPLATE,
                              {.name = "door", .flags = IF_USE | IF_MOVEBLOCK | IF_SIGHTBLOCK, .driver = IDR_LAB9DOOR});
-        for (int b = 0; b < BANKS; b++) {
+        for (int b = 0; b < SWITCH_ROWS; b++) {
             define_item_template(banks[b].temp, {.name = "switch", .flags = IF_USE, .driver = IDR_LAB9SWITCH});
-            for (int n = 0; n < SWITCHES; n++) {
+            for (int n = 0; n < SWITCHES_IN_ROW; n++) {
                 switches[b][n] = put(banks[b].temp, banks[b].x, banks[b].y + n);
                 Lab9SwitchData(switches[b][n]).set_bank(b + 1);
             }
@@ -263,6 +252,7 @@ struct Lab {
             Lab9DoorData(doors[b]).set_bank(b + 1);
             doors[b]->duration = 77;
         }
+        game().knowledge = a_little_knowledge();
         srandom(9);
         game().riddles.init();
         settle();
@@ -314,15 +304,15 @@ TEST_CASE("switches: at first all are off, each of a bank with another note, and
 {
     Lab l;
 
-    for (int b = 0; b < BANKS; b++) {
+    for (int b = 0; b < SWITCH_ROWS; b++) {
         INFO("bank ", b + 1);
         std::set<std::string> notes;
-        for (int n = 0; n < SWITCHES; n++) {
+        for (int n = 0; n < SWITCHES_IN_ROW; n++) {
             notes.insert(l.note(b, n));
             CHECK(Lab9SwitchData(l.switches[b][n]).state() == 1);
             CHECK(l.switches[b][n]->active == 0u);
         }
-        CHECK(notes.size() == SWITCHES);
+        CHECK(notes.size() == SWITCHES_IN_ROW);
         CHECK_FALSE(l.open(l.doors[b]));
     }
 }
@@ -331,7 +321,7 @@ TEST_CASE("switches: only one setting of a bank opens its door and no other, and
 {
     Lab l;
 
-    for (int b = 0; b < BANKS; b++) {
+    for (int b = 0; b < SWITCH_ROWS; b++) {
         std::map<std::string, bool> truth; /* what a bank's notes turned out to be */
         for (int time = 0; time < 12; time++) {
             INFO("bank ", b + 1, ", time ", time);
@@ -343,7 +333,7 @@ TEST_CASE("switches: only one setting of a bank opens its door and no other, and
             bool was_open = false;
             /* every setting, one switch at a time (Gray code), and back to the first */
             for (int k = 1; k <= 64; k++) {
-                const std::string told = l.flip(b, k < 64 ? __builtin_ctz(k) : SWITCHES - 1);
+                const std::string told = l.flip(b, k < 64 ? __builtin_ctz(k) : SWITCHES_IN_ROW - 1);
                 const bool open = l.open(l.doors[b]);
 
                 CHECK(has(told, "You hear a door open nearby.") == open);
@@ -351,13 +341,13 @@ TEST_CASE("switches: only one setting of a bank opens its door and no other, and
                 CHECK(!(open && was_open));
                 was_open = open;
                 opened += open;
-                for (int n = 0; open && n < SWITCHES; n++) {
+                for (int n = 0; open && n < SWITCHES_IN_ROW; n++) {
                     const bool on = Lab9SwitchData(l.switches[b][n]).state() == 0;
                     const auto [known, is_new] = truth.insert({l.note(b, n), on});
                     INFO(l.note(b, n));
                     CHECK(known->second == on);
                 }
-                for (int other = 0; other < BANKS; other++) {
+                for (int other = 0; other < SWITCH_ROWS; other++) {
                     if (other != b && open) {
                         CHECK_FALSE(l.open(l.doors[other]));
                     }
@@ -365,10 +355,10 @@ TEST_CASE("switches: only one setting of a bank opens its door and no other, and
             }
             CHECK(opened == 1);
         }
-        CHECK(truth.size() == BANK_QUESTIONS);
-        if (b == 0) {
-            CHECK(truth["Jefferson gives the quest for repair."]);
-            CHECK_FALSE(truth["Gunthar lives in Rose Street."]);
+        CHECK(truth.size() == game().knowledge.notes[b].size()); /* each of them is drawn some time */
+        for (const SwitchNote &note : game().knowledge.notes[b]) {
+            INFO(note.text);
+            CHECK(truth[note.text] == note.is_true);
         }
     }
 }
@@ -390,7 +380,7 @@ TEST_CASE("switches: with a switch or the door missing nothing opens, and it is 
     CHECK(has(logged([] { game().riddles.reset_bank(1, false); }), "no switch at"));
     Tile::at(banks[0].x, banks[0].y + 2)->it = (unsigned)l.doors[1].nr(); /* something else in its place */
     CHECK(complains("no switch at"));
-    for (int bank : {0, BANKS + 1}) {
+    for (int bank : {0, SWITCH_ROWS + 1}) {
         INFO("bank ", bank);
         bool open = true;
         CHECK(has(logged([&] { open = game().riddles.check_door(bank); }), "bad bank number"));
@@ -447,4 +437,14 @@ TEST_CASE("lab doors: the game itself shuts one, open or not, but not on somebod
     CHECK(item_kind(IDR_LAB9DOOR).use(Character(), door) == 1);
     CHECK((door->flags & IF_MOVEBLOCK) != 0u);
     CHECK((door->flags & IF_SIGHTBLOCK) != 0u);
+}
+
+TEST_CASE("switches: without notes for a row its switches stay as they are and its door shut, and the log says why")
+{
+    Lab l;
+
+    game().knowledge.notes[1].clear();
+    CHECK(has(logged([] { game().riddles.reset_bank(2, true); }), "no notes for the switches of row 2"));
+    CHECK_FALSE(game().riddles.check_door(2));
+    CHECK_FALSE(l.open(l.doors[1]));
 }

@@ -49,6 +49,10 @@
  *                                     the zone painted on the map's zone layer
  *   quests/NNNN-<title>.toml          the quests (Common/quest_text.h): who gives one, its
  *                                     texts, objectives and rewards
+ *   knowledge/NNNN-<name>.toml        what the NPCs answer (Common/knowledge_text.h), a file for
+ *                                     each npc_know_area; beside them words.toml (words not read,
+ *                                     words read as another), riddles.toml and switches.toml (the
+ *                                     labyrinth's)
  * A file's number is what counts; the name after it is for people. Every
  * field of a record is a key (TOML, toml.h); strings are written whole, so
  * the leftover bytes after the NUL show as \u0000... and survive.
@@ -69,7 +73,7 @@
    prints what changed */
 
 struct DumpCounts {
-    int char_templates, item_templates, items, chunks, recipe_files, zone_files, areas, quests;
+    int char_templates, item_templates, items, chunks, recipe_files, zone_files, areas, quests, knowledge_files;
 };
 /* open the world, write its content into dir (default content/; the .toml
    files already there go first), close it; 0, or 1 with the message on
@@ -78,7 +82,7 @@ int dump_content(const char *dir, DumpCounts &counts);
 
 struct LoadCounts {
     int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed, recipe_files_changed,
-            zones_changed, areas_changed, quests_changed;
+            zones_changed, areas_changed, quests_changed, knowledge_changed;
 };
 /* read and check every file in dir (default content/), open the world and
    give it the files' content; 0 with the world left open, or 1 with the

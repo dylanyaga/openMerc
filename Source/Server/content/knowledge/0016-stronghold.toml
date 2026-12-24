@@ -1,0 +1,14 @@
+# what the NPCs whose npc_know_area is 16 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Stronghold"
+answers = [
+  [["?black", "!stronghold", "!coin", "?"], "Bring me one of the black candles from the Stronghold, and I'll give you the star part of the coin.", "level", 25, "npc", 72], # Damor
+  [["!help", "?need", "?stronghold", "?"], "Every few hours a horde of monsters from the Black Stronghold is attacking our outpost or the city entrance. If you could help PROTECT these places, or - even better - enter the STRONGHOLD and stop the monsters, we'd reward you.", "npc", 518], # Cityguard
+  [["!protect", "?outpost", "?city", "?entrance", "?"], "Wait close to one of these points till the guards there shout alert. Then help them in the fight. They'll report your success and you can collect your REWARD here afterwards.", "npc", 518], # Cityguard
+  [["!reward", "?protect", "?city", "?stronghold", "?"], "Depending on your success you will get money, potions or experience. Ask about your POINTS...", "npc", 518], # Cityguard
+  [["!stronghold", "?enter", "?attack", "?black", "?"], "The monsters are coming from the Black Stronghold. Some evil magic is creating them. As far as we know, this magic needs black candles. So if you can bring us some black candles we will know you were successful and REWARD you.", "npc", 518], # Cityguard
+  [["!points", "?"], "You have %s points. We have gold, potions and lessons for them: look at me to see what we give. In a lesson a point is worth %s experience to you.", "npc", 518, "does", "points"], # Cityguard
+]

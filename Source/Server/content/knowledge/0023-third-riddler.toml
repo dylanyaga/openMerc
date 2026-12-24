@@ -1,0 +1,10 @@
+# what the NPCs whose npc_know_area is 23 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Third riddler"
+answers = [
+  [["!riddle"], "If you bring me the right volume of the Book of Wisdom, I will tell you a riddle. To answer the riddle, just say the word the riddle asks for. If you answer correctly, I will bring you to the next stage of your quest.", "level", 10, "npc", 911], # Josipa
+  [["!riddles"], "If you bring me the right volume of the Book of Wisdom, I will tell you a riddle. To answer the riddle, just say the word the riddle asks for. If you answer correctly, I will bring you to the next stage of your quest.", "level", 10, "npc", 911], # Josipa
+]

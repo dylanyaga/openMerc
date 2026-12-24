@@ -294,7 +294,7 @@ int GenericBrain::on_see_miss(Npc npc, Character attacker, Character victim) con
 
 int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
 {
-    int nr, ar;
+    int nr;
 
     if (giver.is_played()) {
         npc->any.awake = minutes(1);
@@ -321,8 +321,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
         }
 
         /* special for riddle givers */
-        ar = npc->npc.know_area;
-        if (Character(giver.nr()).is_player() && (ar >= RIDDLE_MIN_AREA) && (ar <= RIDDLE_MAX_AREA)) {
+        if (Character(giver.nr()).is_player() && is_riddler(npc)) {
             /* is this riddler asking someone else? */
             Character guesser = game().riddles.guesser(npc);
             if (guesser && guesser.nr() != giver.nr()) {

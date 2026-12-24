@@ -39,6 +39,7 @@
 #include "game/items/item_pool.h"
 #include "game/session/ban_list.h"
 #include "game/world/recipes.h"
+#include "Common/knowledge_data.h"
 #include "game/world/area.h"
 #include "game/world/zones.h"
 #include "game/world/weather.h"
@@ -149,6 +150,7 @@ class Game {
     ItemPool item_pool;
     BanList bans;
     Recipes recipes;
+    Knowledge knowledge; /* what the NPCs answer, the riddles and the notes on switches */
     Areas areas;
     const std::unique_ptr<Quests> quests;
     Zones zones;

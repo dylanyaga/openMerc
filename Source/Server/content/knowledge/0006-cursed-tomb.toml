@@ -1,0 +1,17 @@
+# what the NPCs whose npc_know_area is 6 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Cursed Tomb"
+answers = [
+  [["!where", "?cursed", "!tomb", "?"], "The Cursed Tomb is in the north-east corner of the city, on Rose Street.", "npc", 50], # Inga
+  [["!where", "!ruby", "?cursed", "?tomb", "?"], "The ruby is in a hidden area in the Cursed Tomb.", "level", 25, "npc", 50], # Inga
+  [["!how", "!hidden", "?cursed", "?tomb", "?"], "There are some illusionary walls in the Cursed Tomb.", "level", 50, "npc", 50], # Inga
+  [["!danger", "?cursed", "?tomb", "?"], "The Cursed Tomb is inhabited by skeletons. They're poor fighters, but you need strong armor to survive their magic.", "level", 25, "npc", 50], # Inga
+  [["!tell", "?cursed", "?tomb", "?"], "The Cursed Tomb is inhabited by skeletons. They're poor fighters, but you need strong armor to survive their magic.", "level", 25, "npc", 50], # Inga
+  [["!who", "!in", "?cursed", "?tomb", "?"], "The Cursed Tomb is inhabited by skeletons. They're poor fighters, but you need strong armor to survive their magic.", "level", 25, "npc", 50], # Inga
+  [["!why", "?want", "!ruby", "?"], "The ruby will help me with my magical experiments.", "level", 25, "npc", 50], # Inga
+  [["!what", "!ruby", "?"], "It's a gem with magical properties. Rubies are used to build magical items.", "level", 25, "npc", 50], # Inga
+  [["!tell", "!ruby", "?"], "It's a gem with magical properties. Rubies are used to build magical items.", "level", 25, "npc", 50], # Inga
+]

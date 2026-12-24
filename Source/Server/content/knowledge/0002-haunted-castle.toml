@@ -1,0 +1,17 @@
+# what the NPCs whose npc_know_area is 2 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Haunted Castle"
+answers = [
+  [["!where", "?haunted", "!castle", "?"], "The Haunted Castle is in the south-east corner of the city, on Castle Way.", "npc", 28], # Sirjan
+  [["!locked", "!door", "?haunted", "?castle", "?"], "My guess is that you'll have to find the keys for the locked doors in the Haunted Castle, %s.", "level", 50, "npc", 28], # Sirjan
+  [["!key", "?haunted", "?castle", "?"], "Not all walls are what they seem to be in the Haunted Castle, %s.", "level", 50, "npc", 28], # Sirjan
+  [["!danger", "?haunted", "?castle", "?"], "There are ghosts in the Haunted Castle. They'll curse you! It takes a Corporal to survive that.", "level", 25, "npc", 28], # Sirjan
+  [["!tell", "?haunted", "?castle", "?"], "There are ghosts in the Haunted Castle. They'll curse you! It takes a Corporal to survive that.", "level", 25, "npc", 28], # Sirjan
+  [["!who", "!in", "?haunted", "?castle", "?"], "There are ghosts in the Haunted Castle. They'll curse you! It takes a Corporal to survive that.", "level", 25, "npc", 28], # Sirjan
+  [["!why", "?want", "!belt", "?"], "I need the belt for my research.", "level", 25, "npc", 28], # Sirjan
+  [["!what", "!belt", "?"], "It's a golden belt with a magical enchantment.", "level", 25, "npc", 28], # Sirjan
+  [["!tell", "!belt", "?"], "It's a golden belt with a magical enchantment.", "level", 25, "npc", 28], # Sirjan
+]

@@ -1,0 +1,63 @@
+# what every NPC answers
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Everyone"
+answers = [
+  [["!where", "?stone", "!sword", "?"], "Now where was that damn stone? Let me think. Ah! I remember. It's over there, in that corner.", "npc", 109], # Serena
+  [["!where", "!stone", "?sword", "?"], "Now where was that damn stone? Let me think. Ah! I remember. It's over there, in that corner.", "npc", 109], # Serena
+  [["?too", "?weak"], "If you're not strong enough to take the sword now, you might need some form of enchantment. Why not go to Damor's Shop and see if he can help?", "npc", 109], # Serena
+  [["?not", "?strong", "?enough"], "If you're not strong enough to take the sword now, you might need some form of enchantment. Why not go to Damor's Shop and see if he can help?", "npc", 109], # Serena
+  [["?how", "!take", "!sword"], "If you're not strong enough to take the sword now, you might need some form of enchantment. Why not go to Damor's Shop and see if he can help?", "npc", 109], # Serena
+  [["?how", "!get", "!sword"], "If you're not strong enough to take the sword now, you might need some form of enchantment. Why not go to Damor's Shop and see if he can help?", "npc", 109], # Serena
+  [["!why", "?want", "?stone", "!sword", "?"], "I've been staring at this stone for years. Can't you imagine I want the matter settled so I can throw the damn stone away?", "npc", 109], # Serena
+  [["!what", "?stone", "!sword", "?"], "The sword in the stone in that corner.", "npc", 109], # Serena
+  [["!tell", "?stone", "!sword", "?"], "The sword in the stone in that corner.", "npc", 109], # Serena
+  [["!how", "?create", "?mix", "?potion", "?life", "?"], "If I knew how to mix the Potion of Life, I'd do it myself. All I can tell you is that you need three rare flowers.", "npc", 111], # Gordon
+  [["!what", "!ingredients", "?potion", "?life", "?"], "All I can tell you is that you need three rare flowers to mix the Potion of Life.", "npc", 111], # Gordon
+  [["!why", "?want", "!potion", "?life", "?"], "I'm sick. The Potion of Life would cure me.", "npc", 111], # Gordon
+  [["!where", "!potion", "?life", "?"], "I don't think you can find the Potion of life somewhere. You'll have to create it.", "npc", 111], # Gordon
+  [["?what", "!bartering", "?"], "Bartering will help you to get better prices from merchants."],
+  [["?what", "!enchant", "!weapon", "?"], "Enchant Weapon is a magic spell. It will make your weapon stronger when you use it."],
+  [["?what", "!recall", "?"], "Recall is a magic spell. It will teleport you back to the Temple of Skua when you use it. But beware, there is a small delay between casting and teleport."],
+  [["?what", "!repair", "?"], "Repair? That's the ability to repair your equipment."],
+  [["?what", "!stun", "?"], "Stun is a magic spell. If you can overcome your target's Resistance, he'll be unable to move for a few seconds."],
+  [["?what", "!lockpicking", "?"], "Lock-Picking?. It's used to pick locks, you know?"],
+  [["?what", "!identify", "?"], "Identify is a magic spell. It'll give you some information about an item or person."],
+  [["?what", "!resistance", "?"], "Resistance is used against magic spells. If you're good at it, it's much harder to Curse or Stun you."],
+  [["?what", "!bless", "?"], "Bless is a powerful spell. It increases all your abilities."],
+  [["?what", "!curse", "?"], "Curse is a powerful spell. It decreases all your abilities."],
+  [["?what", "!guardian", "!angel", "?"], "The spell Guardian Angel will lessen the effects of death on you. You can buy it from Damor, in Aston."],
+  [["?what", "!heal", "?"], "Heal is a magic spell. You can use it to heal a persons injuries."],
+  [["?what", "!gate", "?"], "The last gate of the Labyrinth."],
+  [["?what", "!labyrinth", "?"], "The Labyrinth. It's a huge maze full of dangers. If you survive it, you'll become a Seyan'Du."],
+  [["?what", "!seyandu", "?"], "The Seyan'Du are very powerful. They do not have the limitations other people have."],
+  [["?what", "!limitation", "?"], "The Harakim are powerful sorcerers, the Templars strong fighters and the Mercenaries have a bit of both. But the Seyan'Du combine their abilities."],
+  [["?what", "!templar", "?"], "The Templars are powerful fighters. But they're not very good with magic."],
+  [["?what", "!harakim", "?"], "The Harakim are spellcasters. They don't fight very well."],
+  [["?what", "!mercenary", "?"], "A Mercenary is both, a fighter and a spellcaster."],
+  [["!who", "!skua", "?"], "Skua is the god of justice and order. He fights a perpetual battle against the Purple One."],
+  [["!who", "!purple", "!one", "?"], "The Purple One? He's the god of chaos and disorder."],
+  [["!how", "!are", "!you", "?"], "", "does", "health"],
+  [["!who", "!are", "!you", "?"], "", "does", "whoami"],
+  [["!where", "!are", "!you", "?"], "", "does", "where"],
+  [["!where", "!am", "!i", "?"], "", "does", "where"],
+  [["!buy"], "", "does", "shop"],
+  [["!sell"], "", "does", "shop"],
+  [["!shop"], "", "does", "shop"],
+  [["!exit"], "Enter the backroom of a tavern to leave the game, %s."],
+  [["!hello", "!", "$"], "", "does", "greet"],
+  [["!bye", "!", "$"], "Goodbye, %s."],
+  [["!thank", "?you", "!", "$"], "You're welcome, %s."],
+  [["!thank"], "You're welcome, %s."],
+  [["!stop"], "", "npc", 158, "does", "stop"], # Ghost Companion
+  [["!move"], "", "npc", 158, "does", "move"], # Ghost Companion
+  [["!attack"], "", "npc", 158, "does", "attack"], # Ghost Companion
+  [["!wait"], "", "npc", 158, "does", "wait"], # Ghost Companion
+  [["!follow"], "", "npc", 158, "does", "follow"], # Ghost Companion
+  [["!transfer"], "", "npc", 158, "does", "transfer"], # Ghost Companion
+  [["!geronimo"], "", "npc", 158, "does", "spells"], # Ghost Companion
+  [["!time", "!what", "?"], "", "does", "time"],
+  [["!quiet"], "", "npc", 158, "does", "quiet"], # Ghost Companion
+]

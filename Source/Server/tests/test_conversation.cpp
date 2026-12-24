@@ -36,6 +36,7 @@
 #include "game/world/area.h"
 
 #include "fixture.h"
+#include "knowledge_fixture.h"
 
 namespace {
 
@@ -47,6 +48,7 @@ struct Chat {
 
     Chat()
     {
+        game().knowledge = a_little_knowledge();
         player = make_player({.name = "Ann"});
         npc = make_npc({.name = "Bob", .x = ARENA_X + 1, .y = ARENA_Y});
         npc->npc.talkative = 1;
@@ -112,7 +114,7 @@ TEST_CASE("NPC chat: case, punctuation and the NPC's name do not hide a word")
     Chat t;
 
     copy_text(t.npc->npc.say_greeting, "Good day, %s.");
-    for (const char *words : {"Hello", "HELLO!", "hello, Bob!", "\"hello\"", "h-e-l-l-o", "hi", "greetings"}) {
+    for (const char *words : {"Hello", "HELLO!", "hello, Bob!", "\"hello\"", "h-e-l-l-o", "hi", "hail"}) {
         INFO(words);
         CHECK(has(t.says(words), "Good day, Ann."));
     }
@@ -205,30 +207,36 @@ TEST_CASE("NPC chat: it does not talk to an enemy, unless the enemy is its maste
 
 namespace {
 
-constexpr int AREA_ASTON = 4, AREA_STRONGHOLD = 16, AREA_ALL = 12345; /* know_area (AR_* in conversation.cpp) */
+/* an answer and the topic it belongs to */
+struct Known {
+    int topic;
+    KnowledgeAnswer a;
+};
 
-std::vector<Conversation::Row> table()
+/* the answers that are texts */
+std::vector<Known> texts()
 {
-    std::vector<Conversation::Row> rows;
-    Conversation::Row row;
+    std::vector<Known> list;
 
-    for (int n = 0; Conversation::row(n, row); n++) {
-        rows.push_back(row);
+    for (const KnowledgeTopic &topic : game().knowledge.topics) {
+        for (const KnowledgeAnswer &a : topic.answers) {
+            if (a.deed.empty()) {
+                list.push_back({topic.number, a});
+            }
+        }
     }
-    return rows;
+    return list;
 }
 
-/* the row's words, each as change makes it, with its marks and the NPC's name if it asks for them */
-std::string spoken(
-        const Conversation::Row &row,
-        const std::function<std::string(std::string)> &change = [](std::string w) { return w; })
+/* the answer's words, each as change makes it, with its marks and the NPC's name if it asks for them */
+std::string
+spoken(const Known &row, const std::function<std::string(std::string)> &change = [](std::string w) { return w; })
 {
     std::string s, marks;
 
-    for (int k = 0; row.words[k]; k++) {
-        const char *word = row.words[k];
-        if (word[1]) {
-            s += change(word + 1) + " ";
+    for (const std::string &word : row.a.words) {
+        if (word.size() > 1) {
+            s += change(word.substr(1)) + " ";
         } else if (word[0] == '$') {
             s += "Bob ";
         } else {
@@ -238,45 +246,35 @@ std::string spoken(
     return s + marks;
 }
 
-/* the NPC knows just enough for the row */
-void learn(Chat &t, const Conversation::Row &row)
+/* the NPC knows just enough for the answer */
+void learn(Chat &t, const Known &row)
 {
-    t.npc->npc.knowledge = row.value;
-    t.npc->npc.know_area = row.area;
-    t.npc->temp = (unsigned short)(row.temp ? row.temp : FIXTURE_CHAR_TEMPLATE);
+    t.npc->npc.knowledge = row.a.level;
+    t.npc->npc.know_area = row.topic;
+    t.npc->temp = (unsigned short)(row.a.npc ? row.a.npc : FIXTURE_CHAR_TEMPLATE);
 }
 
-/* the row's text as the player hears it (300 characters at most) */
-std::string heard(const Conversation::Row &row)
+/* its text as the player hears it */
+std::string heard(const Known &row)
 {
-    return "Bob: \"" + filled(row.answer, {"Ann"}).substr(0, 300) + "\"\n";
+    return "Bob: \"" + filled(row.a.text.c_str(), {"Ann"}) + "\"\n";
 }
 
 } // namespace
 
-TEST_CASE("NPC chat: every row of the table is answered with its text by an NPC who knows it, when its words are said")
+TEST_CASE("NPC chat: an NPC says what it knows when the words of the answer are said")
 {
     Chat t;
-    int texts = 0;
 
-    for (const Conversation::Row &row : table()) {
-        if (row.special) {
-            continue;
-        }
+    for (const Known &row : texts()) {
         INFO(spoken(row));
         learn(t, row);
         CHECK(t.says(spoken(row)) == heard(row));
-        texts++;
     }
-    CHECK(texts > 0);
 }
 
-TEST_CASE("NPC chat: capitals, fill words, dashes and words that mean the same make no difference to any row")
+TEST_CASE("NPC chat: capitals, fill words, dashes and words that mean the same make no difference")
 {
-    const char *const same[][2] = {{"what", "whats"},     {"what", "which"},     {"where", "wheres"},
-                                   {"danger", "enemies"}, {"thief", "thieves"},  {"hello", "hail"},
-                                   {"bye", "goodbye"},    {"who", "whos"},       {"thank", "thanks"},
-                                   {"exit", "leave"},     {"start", "starting"}, {"place", "point"}};
     const std::function<std::string(std::string)> changes[] = {
             [](std::string w) {
                 std::transform(w.begin(), w.end(), w.begin(), toupper);
@@ -284,19 +282,16 @@ TEST_CASE("NPC chat: capitals, fill words, dashes and words that mean the same m
             },
             [](std::string w) { return "oh, the " + w + " of - that"; },
             [&](std::string w) {
-                for (auto &pair : same) {
-                    if (w == pair[0]) {
-                        return std::string(pair[1]);
+                for (const SameWords &same : game().knowledge.same) {
+                    if (w == same.meaning) {
+                        return same.words.back();
                     }
                 }
                 return w;
             }};
     Chat t;
 
-    for (const Conversation::Row &row : table()) {
-        if (row.special) {
-            continue;
-        }
+    for (const Known &row : texts()) {
         learn(t, row);
         for (const auto &change : changes) {
             const std::string words = spoken(row, change);
@@ -306,47 +301,55 @@ TEST_CASE("NPC chat: capitals, fill words, dashes and words that mean the same m
     }
 }
 
-TEST_CASE("NPC chat: a row is not known to an NPC with less knowledge, of another area or another template")
+TEST_CASE("NPC chat: an answer is not known to an NPC with less knowledge, of another topic or another template")
 {
-    const std::vector<Conversation::Row> rows = table();
     Chat t;
-    /* the NPC says the row's text, though no row it knows has it */
-    auto knows_it_anyway = [&](const Conversation::Row &row) {
-        for (const Conversation::Row &other : rows) {
-            if (!other.special && std::string(other.answer) == row.answer && t.npc->npc.knowledge >= other.value &&
-                (other.area == 0 || other.area == t.npc->npc.know_area) && (!other.temp || other.temp == t.npc->temp)) {
-                return false;
-            }
-        }
-        return t.says(spoken(row)) == heard(row);
-    };
 
-    for (const Conversation::Row &row : rows) {
-        if (row.special) {
-            continue;
-        }
+    for (const Known &row : texts()) {
         INFO(spoken(row));
         learn(t, row);
         t.npc->npc.knowledge--;
-        CHECK_FALSE(knows_it_anyway(row));
+        CHECK(t.says(spoken(row)) != heard(row));
         learn(t, row);
-        if (row.area) { /* (area 0 is general knowledge) */
-            t.npc->npc.know_area = 99;
-            CHECK_FALSE(knows_it_anyway(row));
-        }
+        t.npc->npc.know_area = 99;
+        CHECK((t.says(spoken(row)) == heard(row)) == (row.topic == KNOWN_BY_ALL));
+        t.npc->npc.know_area = KNOWS_EVERYTHING;
+        CHECK(t.says(spoken(row)) == heard(row));
         learn(t, row);
-        if (row.temp) {
-            t.npc->temp = FIXTURE_CHAR_TEMPLATE;
-            CHECK_FALSE(knows_it_anyway(row));
-        }
+        t.npc->temp = FIXTURE_CHAR_TEMPLATE;
+        CHECK((t.says(spoken(row)) == heard(row)) == (row.a.npc == 0));
     }
+}
 
-    t.npc->temp = FIXTURE_CHAR_TEMPLATE;
+TEST_CASE("NPC chat: of two answers that fit alike it says the one of its own topic, then the one written first")
+{
+    Chat t;
+    Knowledge &k = game().knowledge;
+
+    k.topics = {{KNOWN_BY_ALL, "Everyone", {{{"!mine"}, "Anyone knows that."}}},
+                {TOPIC_CITY, "City", {{{"!mine"}, "First."}, {{"!mine"}, "Second."}}},
+                {TOPIC_MINE, "Mine", {{{"!mine"}, "Mine."}}}};
+    t.npc->npc.know_area = TOPIC_CITY;
+    CHECK(has(t.says("mine"), "First."));
+    t.npc->npc.know_area = TOPIC_MINE;
+    CHECK(has(t.says("mine"), "Mine."));
     t.npc->npc.know_area = 99;
-    CHECK(t.says("where is the tavern?").empty());
-    t.npc->npc.know_area = AREA_ALL;
-    CHECK(has(t.says("where is the tavern?"), "The tavern lies in the north part of the city"));
-    CHECK(has(t.says("where is the mine?"), "The mine is north of the Temple of Skua."));
+    CHECK(has(t.says("mine"), "Anyone knows that."));
+}
+
+TEST_CASE("NPC chat: every deed an answer may name is one the server does")
+{
+    for (const KnowledgeDeed &d : KNOWLEDGE_DEEDS) {
+        INFO(d.name);
+        Chat t;
+
+        game().knowledge.topics = {{KNOWN_BY_ALL, "Everyone", {{{"!now"}, "%s, %s!", 0, 0, d.name}}}};
+        t.npc->npc_state.master = t.player.nr(); /* as a companion */
+        copy_text(t.npc->npc.say_greeting, "Hello.");
+        t.npc->npc.talkative = -50; /* (quiet: it talks again) */
+        t.npc->npc.talkative = 1;
+        CHECK_FALSE(t.says(std::string(d.name) == "attack" ? "now Ann" : "now").empty());
+    }
 }
 
 TEST_CASE("NPC chat: how sure it must be: a needed word counts 3, a welcome one 2, a mark 1; a word it does not expect "
@@ -368,7 +371,7 @@ TEST_CASE("NPC chat: how sure it must be: a needed word counts 3, a welcome one 
             {"bye ! Bob", 5, "Goodbye, Ann."},
     };
 
-    t.npc->npc.know_area = AREA_ASTON;
+    t.npc->npc.know_area = TOPIC_CITY;
     for (const auto &r : rows) {
         INFO(r.words);
         std::string words = r.words;
@@ -401,7 +404,7 @@ TEST_CASE("NPC chat: what it answers and what it cannot answer is logged")
     Chat t;
 
     CHECK(has(logged([&] { t.says("bye"); }), "answered \"bye\" with \"Goodbye, %s.\""));
-    CHECK(has(logged([&] { t.says("buy"); }), "answered \"buy\" with special 2"));
+    CHECK(has(logged([&] { t.says("buy"); }), "answered \"buy\" with \"shop\""));
     CHECK(has(logged([&] { t.says("banana"); }), "Could not answer \"banana\"."));
     t.npc->npc.talkative = 0;
     CHECK(logged([&] { t.says("banana"); }).empty());
@@ -757,7 +760,7 @@ struct Guard : Chat {
     Guard()
     {
         npc->temp = CT_CANDLEGUARD;
-        npc->npc.know_area = AREA_STRONGHOLD;
+        npc->npc.know_area = TOPIC_STRONGHOLD;
     }
 };
 

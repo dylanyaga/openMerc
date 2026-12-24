@@ -1,0 +1,11 @@
+# what the NPCs whose npc_know_area is 15 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Mine"
+answers = [
+  [["!where", "!mine", "?"], "The mine is north of the Temple of Skua."],
+  [["!danger", "!mine", "?"], "Mining can be dangerous. Place supporting beams to prevent it from collapsing. And don't go into the lower levels too early."],
+  [["!tell", "!mine", "?"], "The mine was opened only a few years ago. At first, it was a very profitable business. But the workers fled when some of them were killed by skeletons."],
+]

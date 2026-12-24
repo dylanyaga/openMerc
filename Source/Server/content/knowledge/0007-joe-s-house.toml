@@ -1,0 +1,14 @@
+# what the NPCs whose npc_know_area is 7 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Joe's House"
+answers = [
+  [["!where", "!joe", "?house", "?"], "Joe's House is in the middle of Castle Way.", "npc", 64], # Jefferson
+  [["!danger", "?joe", "?house", "?"], "It might be wise to assure that Joe will not get any help when you attack him.", "level", 25, "npc", 64], # Jefferson
+  [["!tell", "?joe", "?house", "?"], "It might be wise to assure that Joe will not get any help when you attack him.", "level", 25, "npc", 64], # Jefferson
+  [["!why", "?want", "?bronze", "!armor", "?"], "The bronze armor was a gift from my father. Joe stole it.", "level", 25, "npc", 64], # Jefferson
+  [["!what", "?bronze", "!armor", "?"], "The bronze armor was a gift from my father. Joe stole it.", "level", 25, "npc", 64], # Jefferson
+  [["!tell", "?bronze", "!armor", "?"], "The bronze armor was a gift from my father. Joe stole it.", "level", 25, "npc", 64], # Jefferson
+]

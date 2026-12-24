@@ -26,6 +26,7 @@
 
 #include "Common/area_data.h"
 #include "Common/content_read.h"
+#include "Common/knowledge_data.h"
 #include "core/server.h"
 #include "game/quests/quest_book.h"
 #include "game/world/recipes.h"
@@ -35,8 +36,8 @@ inline constexpr int CHUNK = CHUNK_TILES;
 inline constexpr int CHUNKS_X = MAPX / CHUNK, CHUNKS_Y = MAPY / CHUNK;
 
 /* the .toml files of each kind, in a folder of their own */
-inline constexpr const char *CONTENT_FOLDERS[] = {"char_templates", "npcs",  "item_templates", "items", "map",
-                                                  "recipes",        "zones", "quests"};
+inline constexpr const char *CONTENT_FOLDERS[] = {"char_templates", "npcs",  "item_templates", "items",    "map",
+                                                  "recipes",        "zones", "quests",         "knowledge"};
 
 struct ContentFiles {
     /* all of them; false with the reason ("<file>: <why>") when one cannot be loaded */
@@ -49,6 +50,7 @@ struct ContentFiles {
     Recipes recipes;
     Zones zones;
     QuestBook quests;
+    Knowledge knowledge;
     std::optional<std::vector<Area>> areas; /* none: a folder without areas.toml leaves the areas as they are */
 
   private:
@@ -61,6 +63,7 @@ struct ContentFiles {
     bool read_zones(const std::filesystem::path &dir, std::string &err);
     bool read_areas(const std::filesystem::path &file, std::string &err);
     bool read_quests(const std::filesystem::path &dir, std::string &err);
+    bool read_knowledge(const std::filesystem::path &dir, std::string &err);
 };
 
 /* What lies on the ground but is the world's, never content: a tombstone (it holds a dead character's

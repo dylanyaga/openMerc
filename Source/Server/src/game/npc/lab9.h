@@ -11,44 +11,30 @@
 
  **************************************************************************/
 
-/* lab9.h -- definitions and data for lab 9 quest */
-
 /*
- * Lab 9: five riddlers (NPCs with an area of knowledge from RIDDLE_MIN_AREA
- * to RIDDLE_MAX_AREA, one riddler per area) each ask one player at a time a
- * riddle, and five banks of true/false switches open one-way doors.
- * Riddles holds what changes: whom each riddler is asking, which riddle,
- * the attempts and time left, and the questions each bank shows. The fixed
- * texts and places are in lab9.cpp. One Riddles belongs to the Game
- * (game().riddles).
+ * Lab 9: five riddlers (NPCs with an area of knowledge of their own, from
+ * RIDDLER_FIRST on) each ask one player at a time a riddle, and five banks
+ * of true/false switches open one-way doors. Riddles holds what changes:
+ * whom each riddler is asking, which riddle, the attempts and time left,
+ * and the questions each bank shows (game().riddles). The texts are
+ * content (game().knowledge, Common/knowledge_data.h); where the switches
+ * stand is in lab9.cpp.
  */
 #ifndef OPENMERC_LAB9_H
 #define OPENMERC_LAB9_H
 
+#include "Common/knowledge_data.h"
+
 class Character; /* core/entity.h */
-
-// How many NPCs are giving out riddles in Lab 9
-#define RIDDLEGIVERS 5
-
-// How many riddles each riddle giver knows
-#define MAX_RIDDLES 11
 
 // How long before the time for the riddle is up (3 minutes)
 #define RIDDLE_TIMEOUT (3 * 60 * TICKS)
 
-// Areas of knowledge define a riddlegiver
-#define RIDDLE_MIN_AREA 21
-#define RIDDLE_MAX_AREA 25
-
 // how many attempts a player has to solve.
 #define RIDDLE_ATTEMPTS 3
 
-// Number of true-false switch banks
-#define BANKS 5
-// Number of switches per bank
-#define SWITCHES 6
-// Number of questions available (PER_BLOCK chosen at random)
-#define BANK_QUESTIONS 8
+/* whether an NPC is one of the riddlers */
+bool is_riddler(Character npc);
 
 class Riddles {
   public:
@@ -65,7 +51,7 @@ class Riddles {
        riddler forgets the guesser; does nothing for other characters */
     void count_down(Character riddler);
 
-    /* the switch banks (numbered 1 to BANKS) */
+    /* the switch banks (numbered 1 to SWITCH_ROWS) */
 
     /* start-up: new questions for every bank, doors closed */
     void init(void);
@@ -76,14 +62,14 @@ class Riddles {
     bool check_door(int bankno);
 
   private:
-    /* per riddler (area - RIDDLE_MIN_AREA) */
-    int guesser_[RIDDLEGIVERS] = {};   /* whom it is asking (cn), 0 = nobody */
-    int riddle_no_[RIDDLEGIVERS] = {}; /* 1..MAX_RIDDLES */
-    int timeout_[RIDDLEGIVERS] = {};   /* ticks left */
-    int attempts_[RIDDLEGIVERS] = {};  /* answers left */
+    /* per riddler (area - RIDDLER_FIRST) */
+    int guesser_[RIDDLER_COUNT] = {};   /* whom it is asking (cn), 0 = nobody */
+    int riddle_no_[RIDDLER_COUNT] = {}; /* from 1 */
+    int timeout_[RIDDLER_COUNT] = {};   /* ticks left */
+    int attempts_[RIDDLER_COUNT] = {};  /* answers left */
 
     /* the BANK_QUESTIONS numbers (1-based) each bank's switches show */
-    int questions_[BANKS][SWITCHES] = {};
+    int questions_[SWITCH_ROWS][SWITCHES_IN_ROW] = {};
 };
 
 #endif

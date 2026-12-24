@@ -1,0 +1,19 @@
+# what the NPCs whose npc_know_area is 3 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Grolms"
+answers = [
+  [["!how", "?first", "?door", "?grolm", "?"], "You need a key to get through the first door in the Grolm Gorge.", "level", 50, "npc", 114], # Barkeeper
+  [["!how", "!second", "?door", "?grolm", "?"], "You need a crown to get through the second door in the Grolm Gorge.", "level", 75, "npc", 114], # Barkeeper
+  [["!how", "!third", "?door", "?grolm", "?"], "You need a trident to get through the third door in the Grolm Gorge.", "level", 75, "npc", 114], # Barkeeper
+  [["!what", "!second", "?door", "?grolm", "?"], "You need a crown to get through the second door in the Grolm Gorge.", "level", 75, "npc", 114], # Barkeeper
+  [["!what", "!third", "?door", "?grolm", "?"], "You need a trident to get through the third door in the Grolm Gorge.", "level", 75, "npc", 114], # Barkeeper
+  [["!where", "!key", "?grolm", "?"], "The key for the first door in the Grolm Gorge is in a very hot place.", "level", 100, "npc", 114], # Barkeeper
+  [["!where", "!crown", "?grolm", "?"], "The crown from the Grolm Gorge? I'd expect the king wears it.", "level", 100, "npc", 114], # Barkeeper
+  [["!where", "!trident", "?grolm", "?"], "The trident from the Grolm Gorge? The Grolm Mages are said to use tridents.", "level", 100, "npc", 114], # Barkeeper
+  [["!what", "!key", "?grolm", "?"], "The key is used to open the first door.", "level", 100, "npc", 114], # Barkeeper
+  [["!what", "!crown", "?grolm", "?"], "The crown from the Grolm Gorge? It's used to open the second door.", "level", 100, "npc", 114], # Barkeeper
+  [["!what", "!trident", "?grolm", "?"], "The trident from the Grolm Gorge? It's used to open the third door.", "level", 100, "npc", 114], # Barkeeper
+]

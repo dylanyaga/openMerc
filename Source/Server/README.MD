@@ -133,7 +133,7 @@ creates `server.conf` from it if there is none. Currently:
 ## Code
 The server is C++20 (`g++`). The game works on the world in memory (records laid out as the
 compiler does it); it is stored in `world.db` (SQLite), and the world's content (templates, map,
-placed items, weather zones, areas, recipes, quests) is also kept as text in `content/`, which
+placed items, weather zones, areas, recipes, quests, what the NPCs know) is also kept as text in `content/`, which
 `merc-server load-content` and `reload-content` bring into a world and Studio edits. The network
 protocol is Protocol Buffers (`Source/Common/proto/merc.proto`); it is no longer the original's,
 so only a client built from the same sources connects.

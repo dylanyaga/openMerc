@@ -1,0 +1,16 @@
+# what the NPCs whose npc_know_area is 11 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Magic Maze"
+answers = [
+  [["!where", "?magic", "!maze", "?"], "The Magic Maze is in the north-west corner of Aston.", "npc", 108], # Nasir
+  [["!danger", "?magic", "?maze", "?"], "The Magic Maze is full of traps. Be careful and look for all clues you can get. There's also a powerful sorceress you will have to fight.", "level", 50, "npc", 108], # Nasir
+  [["!tell", "?magic", "?maze", "?"], "The Magic Maze is full of traps. Be careful and look for all clues you can get. There's also a powerful sorceress you will have to fight.", "level", 50, "npc", 108], # Nasir
+  [["!who", "?magic", "?maze", "?"], "The Magic Maze is full of traps. Be careful and look for all clues you can get. There's also a powerful sorceress you will have to fight.", "level", 50, "npc", 108], # Nasir
+  [["!tell", "!sorceress", "?"], "The sorceress is called Jane. I don't know much about her, only that she killed a few people who survived her maze.", "level", 50, "npc", 108], # Nasir
+  [["!why", "?want", "!potion", "?"], "It's a very strong mana potion and I need it to complete a certain magic spell I've been studying for several years now.", "level", 25, "npc", 108], # Nasir
+  [["!what", "!potion", "?"], "It's a very strong mana potion.", "level", 25, "npc", 108], # Nasir
+  [["!tell", "!potion", "?"], "It's a very strong mana potion.", "level", 25, "npc", 108], # Nasir
+]

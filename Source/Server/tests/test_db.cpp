@@ -287,7 +287,8 @@ TEST_CASE("db: the fields nobody read go, and what stands beside them stays")
     REQUIRE(db_migrate(db, msg));
     add_blank_row(db, "characters");
     add_blank_row(db, "item_templates");
-    REQUIRE(db.exec("ALTER TABLE characters ADD COLUMN player_arena_fight INTEGER NOT NULL DEFAULT 1;"
+    REQUIRE(db.exec("DROP TABLE knowledge;" /* schema 32 */
+                    "ALTER TABLE characters ADD COLUMN player_arena_fight INTEGER NOT NULL DEFAULT 1;"
                     "ALTER TABLE item_templates ADD COLUMN t_bought INTEGER NOT NULL DEFAULT 3;"
                     "ALTER TABLE item_templates ADD COLUMN t_sold INTEGER NOT NULL DEFAULT 4;"
                     "UPDATE characters SET player_arena_monster = 5; UPDATE item_templates SET value = 70;"));

@@ -53,6 +53,7 @@
 #include "game/items/item_data.h"
 
 #include "fixture.h"
+#include "knowledge_fixture.h"
 
 namespace {
 
@@ -4403,6 +4404,7 @@ TEST_CASE("riddlers: a book given to a riddler starts a riddle for the giver, wh
           "sent away meanwhile")
 {
     BlankWorld w;
+    game().knowledge = a_little_knowledge();
     Character npc = caster({}, {.name = "Riddler"});
     Character a = make_player({.name = "A", .x = ARENA_X + 2});
     Character b = make_player({.name = "B", .x = ARENA_X + 3});
@@ -4412,7 +4414,7 @@ TEST_CASE("riddlers: a book given to a riddler starts a riddle for the giver, wh
     ear_b.attach(b.nr());
     define_item_template(FIXTURE_ITEM_TEMPLATE, {.name = "book"});
     npc->npc.want_item = FIXTURE_ITEM_TEMPLATE;
-    npc->npc.know_area = RIDDLE_MIN_AREA;
+    npc->npc.know_area = RIDDLER_FIRST;
 
     Item first = Item::create(FIXTURE_ITEM_TEMPLATE);
 
@@ -4437,12 +4439,13 @@ TEST_CASE("riddlers: a book given to a riddler starts a riddle for the giver, wh
 TEST_CASE("riddlers: three minutes later the riddler forgets the guesser and says it is too late")
 {
     BlankWorld w;
+    game().knowledge = a_little_knowledge();
     Character npc = caster({}, {.name = "Riddler"});
     Character a = make_player({.name = "A", .x = ARENA_X + 2});
     Listener ear(MAXPLAYER - 1);
 
     ear.attach(a.nr());
-    npc->npc.know_area = RIDDLE_MIN_AREA + 2;
+    npc->npc.know_area = RIDDLER_FIRST + 2;
     game().riddles.pose(npc, a);
     CHECK(a->player.riddler == npc.nr());
     all_told(ear);
@@ -4457,9 +4460,9 @@ TEST_CASE("riddlers: three minutes later the riddler forgets the guesser and say
     /* an NPC with no such area has no riddles to count down */
     Character other = caster({}, {.name = "Other", .x = ARENA_X + 9});
 
-    other->npc.know_area = RIDDLE_MAX_AREA + 1;
+    other->npc.know_area = RIDDLER_FIRST + RIDDLER_COUNT;
     game().riddles.count_down(other);
-    other->npc.know_area = RIDDLE_MIN_AREA - 1;
+    other->npc.know_area = RIDDLER_FIRST - 1;
     game().riddles.count_down(other);
     CHECK(a->player.riddler == 0);
 }

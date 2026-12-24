@@ -1,0 +1,14 @@
+# what the NPCs whose npc_know_area is 10 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Outlaws"
+answers = [
+  [["!where", "?templar", "!outlaw", "?"], "The Templar Outlaws live in a fortified building in the south-west corner of Aston.", "npc", 91], # Steven
+  [["!danger", "?templar", "?outlaw", "?"], "The Templar Outlaws are very skilled fighters, and there are many of them. A Staff Sergeant could try to attack them.", "npc", 91], # Steven
+  [["!tell", "?templar", "?outlaw", "?"], "The Templar Outlaws are very skilled fighters, and there are many of them. A Staff Sergeant could try to attack them.", "npc", 91], # Steven
+  [["!why", "?want", "?barbarian", "!sword", "?"], "It's a good weapon. I like it. And the templars are outlaws, taking from them is not stealing...", "npc", 91], # Steven
+  [["!what", "?barbarian", "!sword", "?"], "The barbarian sword is an old weapon. It was made by an now extinct race of barbarians.", "npc", 91], # Steven
+  [["!tell", "?barbarian", "!sword", "?"], "The barbarian sword is an old weapon. It was made by an now extinct race of barbarians.", "npc", 91], # Steven
+]

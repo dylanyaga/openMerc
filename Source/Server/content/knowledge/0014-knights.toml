@@ -1,0 +1,13 @@
+# what the NPCs whose npc_know_area is 14 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Knights"
+answers = [
+  [["!poem", "?first", "?"], "Where the sun rises in a clouded sky     A mere touch will reveal where hidden lie       A skull which, when enlighted, will give thee    A brave enemy and a precious key.", "level", 10, "npc", 317], # Mage
+  [["!poem", "?second", "?"], "A dark sky, a large tree                 Weavers work in crimson                         The corner of which guides thee                  To key's holder, the lord's son.", "level", 10, "npc", 317], # Mage
+  [["!second", "?"], "A dark sky, a large tree                 Weavers work in crimson                         The corner of which guides thee                  To key's holder, the lord's son.", "level", 10, "npc", 317], # Mage
+  [["!next", "?"], "A dark sky, a large tree                 Weavers work in crimson                         The corner of which guides thee                  To key's holder, the lord's son.", "level", 10, "npc", 317], # Mage
+  [["!other", "?"], "A dark sky, a large tree                 Weavers work in crimson                         The corner of which guides thee                  To key's holder, the lord's son.", "level", 10, "npc", 317], # Mage
+]

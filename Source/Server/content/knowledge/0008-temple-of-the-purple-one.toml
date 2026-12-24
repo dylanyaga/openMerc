@@ -1,0 +1,15 @@
+# what the NPCs whose npc_know_area is 8 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Temple of the Purple One"
+answers = [
+  [["?what", "!order", "?purple", "?one", "?"], "Our order, the Cult of the Purple One, does not believes in rules. Join us, and you can do whatever you want.", "level", 10, "npc", 180], # Priest
+  [["?tell", "!order", "?purple", "?one", "?"], "Our order, the Cult of the Purple One, does not believes in rules. Join us, and you can do whatever you want.", "level", 10, "npc", 180], # Priest
+  [["?how", "!join", "?order", "?purple", "?one", "?"], "If you join us, you will be able to kill your fellow players. But beware! Others can kill you as well, and this decision is irrevocable! Do you want to join?", "level", 10, "npc", 180], # Priest
+  [["?what", "!happens", "!join", "?order", "?purple", "?one", "?"], "If you join us, you will be able to kill your fellow players. But beware! Others can kill you as well, and this decision is irrevocable! Do you want to join?", "level", 10, "npc", 180], # Priest
+  [["!yes", "!join", "?want", "!"], "So be it. But you have to pass a test first: Kill me!", "level", 10, "npc", 180], # Priest
+  [["!yes", "!"], "So be it. But you have to pass a test first: Kill me!", "level", 10, "npc", 180], # Priest
+  [["!kill", "?you", "?"], "Yes. To join, you have to kill me. Go ahead, you coward!", "level", 10, "npc", 180], # Priest
+]

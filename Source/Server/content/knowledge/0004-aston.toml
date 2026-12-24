@@ -1,0 +1,42 @@
+# what the NPCs whose npc_know_area is 4 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Aston"
+answers = [
+  [["!where", "!tavern", "?"], "The tavern lies in the north part of the city, on Temple Street."],
+  [["!where", "!thief", "?house", "?"], "The Thieves House is located at the east end of Temple Street."],
+  [["!where", "?haunted", "!castle", "?"], "The Haunted Castle is in the south-east corner of the city, on Castle Way."],
+  [["!where", "?cursed", "!tomb", "?"], "The Cursed Tomb is in the north-east corner of the city, on Rose Street."],
+  [["!where", "!joe", "?house", "?"], "Joe's House is in the middle of Castle Way."],
+  [["!where", "?skeleton", "!lord", "?"], "The Skeleton Lord is in the dark, large building in the middle of Merchants Way."],
+  [["!where", "?templar", "!outlaw", "?"], "The Templar Outlaws live in a fortified building in the south-west corner of Aston."],
+  [["!where", "?magic", "!maze", "?"], "The Magic Maze is in the north-west corner of Aston."],
+  [["!where", "!labyrinth", "?"], "The entrance to the Labyrinth is in the middle of Merchants Way."],
+  [["!where", "!random", "?dungeon", "?"], "The entrance to the Random Dungeon is in the middle of Merchants Way."],
+  [["!where", "!bank", "?"], "The bank is in the north west corner of thy city, on Temple Street."],
+  [["!where", "!shop", "?"], "Most shops are on Merchants Way."],
+  [["!where", "!buy", "?"], "Most shops are on Merchants Way."],
+  [["!have", "!no", "!money", "?"], "You might find some valuable stuff in the Donations Room in one of the temples."],
+  [["!where", "!temple", "!street", "?"], "The Temple Street is in the northern part of the city. It goes from the east to the west end of Aston."],
+  [["!where", "!castle", "!way", "?"], "Castle Way is in the south-east corner of the city."],
+  [["!where", "!south", "!end", "?"], "South End? That's a street in the south-west corner of Aston."],
+  [["!where", "!rose", "!street", "?"], "Rose Street is on the eastern border of the city."],
+  [["!where", "!merchant", "!way", "?"], "The Merchants Way divides the city in the middle. It goes from north to south."],
+  [["!where", "!new", "!street", "?"], "New Street is on the western border of Aston."],
+  [["?where", "?what", "!aston", "?"], "This city is called Aston. But you should know that!"],
+  [["!where", "!temple", "?skua", "?"], "The Temple of Skua is in the eastern part of Temple Street."],
+  [["!where", "!jamil", "?"], "Jamil lives on Temple Street, a bit east of the Temple of Skua."],
+  [["!who", "!jamil", "?"], "Jamil? He's a merchant. Rumor has it he has some connections to the thieves."],
+  [["!where", "!sirjan", "?"], "Sirjan lives on Merchants Way. Fairly close to Damor's Shop."],
+  [["!where", "!damor", "?shop", "?"], "Damor's Magic Shop? It's on Merchants Way."],
+  [["!who", "!damor", "?"], "Damor came into Aston about 60 years ago. Noboby knows where he came from. He is very powerful, so no one dared to ask.", "level", 5],
+  [["!tell", "!damor", "?"], "Damor came into Aston about 60 years ago. Noboby knows where he came from. He is very powerful, so no one dared to ask.", "level", 5],
+  [["!ratling", "?eye", "?"], "You'd best ask Robin about that. He lives on South End."],
+  [["!underground", "?"], "You'd best ask Robin about that. He lives on South End."],
+  [["!azrael", "?"], "You'd best ask Robin about that. He lives on South End."],
+  [["!where", "!mine", "?"], "The mine is north of the Temple of Skua."],
+  [["?what", "?where", "?good", "!start", "?place", "?"], "A good place to start your adventurer's life? You'd best talk to Jamil."],
+  [["?tell", "?where", "?good", "!start", "?place", "?"], "A good place to start your adventurer's life? You'd best talk to Jamil."],
+]

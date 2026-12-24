@@ -31,6 +31,7 @@
 #include "net/connection.h"
 
 #include "fixture.h"
+#include "knowledge_fixture.h"
 
 namespace {
 
@@ -267,6 +268,7 @@ TEST_CASE("talk: NPCs within six tiles who see the speaker answer, not when he i
     Character ann = t.player(X, Y, 0, "Ann");
     std::vector<Character> npcs;
 
+    game().knowledge = a_little_knowledge();
     for (int dx : {-6, 6, -7, 7}) {
         Character npc = make_npc({.name = "Bob", .skill = 100, .x = X + dx, .y = Y});
         npc->npc.talkative = 1;

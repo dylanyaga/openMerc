@@ -35,6 +35,7 @@
 #include "Common/placed_item.h"
 #include "Common/placed_npc.h"
 #include "Common/recipe_text.h"
+#include "Common/knowledge_text.h"
 #include "Common/quest_text.h"
 #include "Common/zone_text.h"
 #include "Common/toml.h"
@@ -256,6 +257,12 @@ QuestWorld quest_names()
             .item_name = template_name};
 }
 
+/* the names a knowledge file's comments have */
+KnowledgeNames knowledge_names()
+{
+    return {.npc = nullptr, .npc_name = quest_names().character_name};
+}
+
 } // namespace
 
 /* content as <files> have it: every text goes to a file beside its own first, so that a write that fails (disk full, no
@@ -302,7 +309,7 @@ static bool replace_files(const fs::path &dir, const std::map<fs::path, std::str
 int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
-    int counts[8] = {};
+    int counts[9] = {};
 
     if (!open_world()) {
         return 1;
@@ -376,13 +383,17 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         files[dir / "quests" / quest_file_name(q)] = quest_toml(q, quest_names());
         counts[7]++;
     }
+    for (const auto &[name, text] : knowledge_files(game().knowledge, knowledge_names())) {
+        files[dir / "knowledge" / (name + ".toml")] = text;
+        counts[8]++;
+    }
     files[dir / "areas.toml"] = areas_toml(game().areas.list);
     counts[6] = (int)game().areas.list.size();
     storage().close();
     if (!replace_files(dir, files)) {
         return 1;
     }
-    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7]};
+    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7], counts[8]};
     return 0;
 }
 
@@ -536,7 +547,7 @@ void uncover_loose()
     }
 }
 
-/* the files are the recipes, the zones, the areas and the quests; what the players have done stays theirs */
+/* the files are the recipes, the zones, the areas, the quests and what the NPCs know; what the players have done stays theirs */
 void apply_rules(ContentFiles &files, LoadCounts &n)
 {
     const auto now = game().recipes.books(), from = files.recipes.books();
@@ -573,6 +584,18 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
     game().quests->book = std::move(files.quests);
     game().quests->log.forget_unknown(game().quests->book);
     sweep_quest_items();
+
+    const auto old_files = knowledge_files(game().knowledge, {}), new_files = knowledge_files(files.knowledge, {});
+
+    for (const auto &[name, text] : new_files) {
+        const auto old = old_files.find(name);
+
+        n.knowledge_changed += old == old_files.end() || old->second != text;
+    }
+    for (const auto &[name, text] : old_files) {
+        n.knowledge_changed += !new_files.count(name);
+    }
+    game().knowledge = std::move(files.knowledge);
 }
 
 } // namespace

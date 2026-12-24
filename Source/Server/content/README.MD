@@ -49,6 +49,13 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   - `repeat`: `"never"`, `"always"`, `"hours"` (with `repeat_hours`),
     `"until_known"` (while the player lacks its skill) or `"trade"` (settled on
     the spot, as often as the player can pay).
+- What the NPCs answer when somebody talks to them is in `knowledge/`: a file
+  for each `npc_know_area` (`NNNN-<name>.toml`, 0000 is what every NPC knows),
+  a row for each answer, `[["!where", "?old", "!mill", "?"], "By the river."]`:
+  words with a `!` must be said, words with a `?` may be. Beside them
+  `words.toml` (words that are not read, and words read as another one),
+  `riddles.toml` and `switches.toml` (the labyrinth's riddlers and the notes on
+  its switches).
 - Files are TOML; in the other records only fields that aren't zero are written. A file's number
   counts; the name after it is for people.
 - To change the world: edit the files, then `merc-server load-content`

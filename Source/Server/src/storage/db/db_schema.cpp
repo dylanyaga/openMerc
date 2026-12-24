@@ -935,6 +935,12 @@ static const char *const migrations[] = {
         /* 31: fields that were written and never read: whether a player fights in the arena, what the shops bought and
            sold of each item. Done in code right after this statement (drop_unread_columns, storage/db/slot_split.cpp) */
         "UPDATE meta SET value = value WHERE 0;",
+
+        /* 32: what the NPCs know (content: each file of content/knowledge/ with its text, Common/knowledge_text.h) */
+        "CREATE TABLE knowledge ("
+        "  name TEXT PRIMARY KEY CHECK (length(name)>0),"
+        "  toml TEXT NOT NULL"
+        ") STRICT;",
 };
 
 int db_schema_version(void)

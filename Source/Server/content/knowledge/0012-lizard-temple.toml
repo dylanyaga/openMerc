@@ -1,0 +1,16 @@
+# what the NPCs whose npc_know_area is 12 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Lizard Temple"
+answers = [
+  [["!how", "?first", "?door", "?lizard", "?"], "You need a key to get through the first door in the Lizard Gorge.", "level", 50, "npc", 162], # Barkeeper
+  [["!how", "!second", "?door", "?lizard", "?"], "You need a key to get through the second door in the Lizard Gorge.", "level", 75, "npc", 162], # Barkeeper
+  [["!how", "!third", "?door", "?lizard", "?"], "You need a key to get through the third door in the Lizard Gorge.", "level", 75, "npc", 162], # Barkeeper
+  [["!where", "!key", "?lizard", "?"], "The Merchants here will give you the keys for special items. Go to them to learn which items you need.", "level", 100, "npc", 162], # Barkeeper
+  [["!where", "!coconut", "?lizard", "?"], "The coconut? Well, coconuts grow in trees, you know?", "level", 100, "npc", 162], # Barkeeper
+  [["!where", "!potion", "?agility", "?"], "You have to mix the Potion of Superior Agility from some flower which grow here.", "level", 100, "npc", 162], # Barkeeper
+  [["!where", "!teeth", "?lizard", "?"], "Lizard's Teeth? I'd assume they have them in their mouths.", "level", 100, "npc", 162], # Barkeeper
+  [["!how", "?teeth", "!necklace", "?"], "To create the Lizard's Teeth Necklace, you need a leather string and teeth. One of the Merchants sells leather strings.", "level", 100, "npc", 162], # Barkeeper
+]

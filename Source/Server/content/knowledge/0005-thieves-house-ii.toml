@@ -1,0 +1,15 @@
+# what the NPCs whose npc_know_area is 5 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Thieves House II"
+answers = [
+  [["?second", "!door", "?thief", "?house", "?"], "The second locked door in the Thieves House? You might have to pick the lock.", "level", 25, "npc", 107], # Cirrus
+  [["!danger", "?thief", "?house", "?"], "Be careful behind the second locked door in the Thieves House. The thieves there know how to fight.", "level", 25, "npc", 107], # Cirrus
+  [["!tell", "?thief", "?house", "?"], "Be careful behind the second locked door in the Thieves House. The thieves there know how to fight.", "level", 25, "npc", 107], # Cirrus
+  [["!who", "?thief", "?house", "?"], "Be careful behind the second locked door in the Thieves House. The thieves there know how to fight.", "level", 25, "npc", 107], # Cirrus
+  [["!why", "?want", "?ruby", "!amulet", "?"], "The Ruby Amulet belongs to me. A few days after I showed it to Jamil it vanished. I'm sure the thieves took it.", "level", 25, "npc", 107], # Cirrus
+  [["!what", "?ruby", "!amulet", "?"], "It's a small golden amulet with a big ruby on it. It increases your ability to cast magic spells.", "level", 25, "npc", 107], # Cirrus
+  [["!tell", "?ruby", "!amulet", "?"], "It's a small golden amulet with a big ruby on it. It increases your ability to cast magic spells.", "level", 25, "npc", 107], # Cirrus
+]

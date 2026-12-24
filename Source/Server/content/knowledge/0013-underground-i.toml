@@ -1,0 +1,26 @@
+# what the NPCs whose npc_know_area is 13 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Underground I"
+answers = [
+  [["?ratling", "!eye", "?"], "Yes. I need them to create a very powerful stimulant. If you want to help me, buy a collector in Damor's shop and bring me a full set of Ratling's Eyes.", "level", 100, "npc", 246], # Robin
+  [["!ratling", "?"], "The Ratlings live below the city, in the Underground. They look like humans, except for the head, which resembles that of a rat. Be careful, some of them are very strong, and all of them can see in the dark.", "level", 100, "npc", 246], # Robin
+  [["!stimulant", "?"], "The stimulant will be extremely powerful. I'll be able to create two potions of it. You'll get one of them as payment.", "level", 100, "npc", 246], # Robin
+  [["!potion", "?"], "The potion will be extremely powerful stimulant. I'll be able to create two potions of it. You'll get one of them as payment.", "level", 100, "npc", 246], # Robin
+  [["!payment", "?"], "I can create two potions from a complete set of eyes. I'll give you one of them as payment.", "level", 100, "npc", 246], # Robin
+  [["!how", "!powerful", "?"], "Very.", "level", 100, "npc", 246], # Robin
+  [["!underground", "?"], "The City Guards have recently discovered some holes in the ground of several buildings. They lead into a maze of rooms and corridors. It seems the thieves are using them too.", "level", 100, "npc", 246], # Robin
+  [["!thief", "?"], "A thief was trying to sell information about Azrael's Helmet. A City Guard was chasing him, but he vanished in the Thief House. Later searches showed he used a hidden hole in the floor to escape.", "level", 100, "npc", 246], # Robin
+  [["!azrael", "?helm", "?"], "Lord Azrael of Aston once ruled this city. But he vanished during a fight in his castle. He possesed a powerful helmet, the Helm of Shadows.", "level", 100, "npc", 246], # Robin
+  [["!castle", "?"], "It is now the Haunted Castle. After Azrael vanished, it was abandoned. Now it's inhabited by ghosts, and some say they hear Azrael's cry in there.", "level", 100, "npc", 246], # Robin
+  [["!helm", "?shadow", "?"], "Lord Azrael's famous helmet, the Helm of Shadows. It's enhanced with powerful magic.", "level", 100, "npc", 246], # Robin
+  [["?ratling", "!eye", "?"], "Yes. I need it to complete my collection. Robin wants a full set and he promised be a powerful potion in exchange.", "level", 100, "npc", 343], # Leopold
+  [["!ratling", "?"], "The Ratlings live below the city, in the Underground. They look like humans, except for the head, which resembles that of a rat. Be careful, some of them are very strong, and all of them can see in the dark.", "level", 100, "npc", 343], # Leopold
+  [["!underground", "?"], "The City Guards have recently discovered some holes in the ground of several buildings. They lead into a maze of rooms and corridors. It seems the thieves are using them too.", "level", 100, "npc", 343], # Leopold
+  [["!thief", "?"], "A thief was trying to sell information about Azrael's Helmet. A City Guard was chasing him, but he vanished in the Thief House. Later searches showed he used a hidden hole in the floor to escape.", "level", 100, "npc", 343], # Leopold
+  [["!azrael", "?helm", "?"], "Lord Azrael of Aston once ruled this city. But he vanished during a fight in his castle. He possesed a powerful helmet, the Helm of Shadows.", "level", 100, "npc", 343], # Leopold
+  [["!castle", "?"], "It is now the Haunted Castle. After Azrael vanished, it was abandoned. Now it's inhabited by ghosts, and some say they hear Azrael's cry in there.", "level", 100, "npc", 343], # Leopold
+  [["!helm", "?shadow", "?"], "Lord Azrael's famous helmet, the Helm of Shadows. It's enhanced with powerful magic.", "level", 100, "npc", 343], # Leopold
+]

@@ -71,6 +71,9 @@ values, a zone, where a character stands):
   `tests/client_player.h` (`ClientPlayer`: a player whose connection is in the
   game; `send(ask_move(x, y))` returns what he was told, `answers()` every
   message he was sent) and `test_client_commands.cpp`.
+- What NPCs answer, riddles and switch notes are tested with the few in
+  `tests/knowledge_fixture.h` (`game().knowledge = a_little_knowledge()`),
+  not with the shipped ones.
 - Skills and spells are tested by using them: `tests/spellcaster.h`
   (`SpellWorld`: the blank world lit and able to make spell items; `Mage`: a
   player who `cast`s with the focus roll the test chose, `next_roll`; the

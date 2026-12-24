@@ -1,0 +1,10 @@
+# what the NPCs whose npc_know_area is 17 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Nest"
+answers = [
+  [["?ice", "!egg"], "I heard that the ice gargoyles guard an ice egg in their nest. I'd be most grateful if you could bring it to me. But hurry, before it melts!", "npc", 615], # Syleia
+  [["?ice", "!cloak"], "The Ice Cloak is a fine piece of armor, but it melts in due time. I can give you one if you obtain an ice egg for me.", "npc", 615], # Syleia
+]

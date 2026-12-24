@@ -100,7 +100,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/app/admin_commands.cpp src/app/player_commands.cpp src/app/console.cpp src/storage/checkpoint.cpp src/app/attach.cpp \
 	src/app/lineedit.cpp src/net/connection.cpp src/net/packet_stats.cpp src/app/profiler.cpp src/game/session/motd.cpp src/net/netserver.cpp src/app/game_net.cpp src/app/game.cpp src/app/content_commands.cpp \
 	src/game/npc/brains/npc_brain.cpp src/game/npc/brains/unknown_brain.cpp src/game/npc/brains/brain_base.cpp src/game/npc/brains/generic_brain.cpp src/game/npc/brains/scripted_brain.cpp src/game/npc/sights/npc_sight.cpp src/game/npc/sights/city_guard_sight.cpp src/storage/storage.cpp \
-	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp src/storage/db/quests_db.cpp \
+	src/storage/db/db.cpp src/storage/db/db_schema.cpp src/storage/db/record_db.cpp src/storage/db/globals_db.cpp src/storage/db/recipes_db.cpp src/storage/db/zones_db.cpp src/storage/db/areas_db.cpp src/storage/db/quests_db.cpp src/storage/db/knowledge_db.cpp \
 	src/game/quests/quest_book.cpp src/game/quests/quest_log.cpp src/game/quests/quest_goals.cpp src/game/quests/quest_items.cpp src/game/quests/quest_gifts.cpp src/game/quests/quest_rules.cpp src/game/quests/quest_view.cpp \
 	src/storage/db/record_fields.cpp src/storage/db/slot_split.cpp src/storage/db/map_db.cpp src/storage/db/world_db.cpp \
 	src/storage/snapshot.cpp src/storage/content.cpp src/storage/content_files.cpp src/storage/record_toml.cpp src/web/web.cpp \
@@ -111,7 +111,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o area_text.o content_text.o content_read.o placed.o placed_item.o placed_npc.o zone_text.o recipe_text.o quest_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS  = $(addprefix $(OBJDIR)/common/,envelope.o toml.o quote.o area_text.o content_text.o content_read.o placed.o placed_item.o placed_npc.o zone_text.o recipe_text.o quest_text.o knowledge_text.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 SERVER_OBJS = $(SERVER_SRCS:%.cpp=$(OBJDIR)/%.o) $(COMMON_OBJS)
 
 # header dependencies: each compile writes <object>.d (-MMD -MP: the headers

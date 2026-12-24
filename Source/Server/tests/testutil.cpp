@@ -377,7 +377,8 @@ bool drop_decor_columns(Db &db)
 
 bool passwords_in_clear(Db &db)
 {
-    return db.exec("ALTER TABLE characters DROP COLUMN passwd_hash;"
+    return db.exec("DROP TABLE knowledge;" /* schema 32 */
+                   "ALTER TABLE characters DROP COLUMN passwd_hash;"
                    "ALTER TABLE char_templates DROP COLUMN passwd_hash;"
                    "ALTER TABLE characters ADD COLUMN passwd TEXT NOT NULL DEFAULT '';"
                    "ALTER TABLE char_templates ADD COLUMN passwd TEXT NOT NULL DEFAULT '';");

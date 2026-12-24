@@ -26,6 +26,7 @@
 #include "storage/db/recipes_db.h"
 #include "storage/db/areas_db.h"
 #include "storage/db/quests_db.h"
+#include "storage/db/knowledge_db.h"
 #include "storage/db/zones_db.h"
 #include "storage/db/world_db.h"
 #include "app/game.h"
@@ -75,6 +76,7 @@ WorldTables world_tables(void)
     t.push_back(std::make_unique<EncodedTable>(zones_table(game().zones)));
     t.push_back(std::make_unique<EncodedTable>(zone_ground_table({&game().wetness, &game().snow_cover})));
     t.push_back(std::make_unique<EncodedTable>(weather_table(game().weather)));
+    t.push_back(std::make_unique<EncodedTable>(knowledge_table(game().knowledge)));
     t.push_back(std::make_unique<EncodedTable>(quests_table(game().quests->book)));
     t.push_back(std::make_unique<PlayerQuestsTable>(game().quests->log));
     return t;

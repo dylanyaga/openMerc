@@ -1,0 +1,16 @@
+# what the NPCs whose npc_know_area is 9 answer
+# rows: [[words], "what it says"], then what is not usual: "level", the npc_knowledge it takes; "npc", the
+# only template that knows it; "does", what the server's code does for an answer
+# a word: "!word" must be said, "?word" may be said; "?" a question mark, "!" an exclamation mark, "$" the
+# NPC's name: each may be there. %s is the name of who asks
+name = "Skeleton Lord"
+answers = [
+  [["!where", "?skeleton", "!lord", "?"], "The Skeleton Lord is in the dark, large building in the middle of Merchants Way.", "npc", 90], # Ingrid
+  [["!where", "!potion", "?skeleton", "?lord", "?"], "The potion the Skeleton Lord has could be in a hidden area.", "level", 50, "npc", 90], # Ingrid
+  [["!danger", "?skeleton", "?lord", "?"], "The Skeleton Lord still has some guards who will protect him. A bold Sergeant should be able to kill them.", "level", 50, "npc", 90], # Ingrid
+  [["!tell", "?skeleton", "?lord", "?"], "The Skeleton Lord still has some guards who will protect him. A bold Sergeant should be able to kill them.", "level", 50, "npc", 90], # Ingrid
+  [["!who", "!in", "?skeleton", "?lord", "?"], "The Skeleton Lord still has some guards who will protect him. A bold Sergeant should be able to kill them.", "level", 50, "npc", 90], # Ingrid
+  [["!why", "?want", "!potion", "?"], "I created the potion when the lord was still alive. Now that he turned into a skeleton, he has no more need for it.", "level", 25, "npc", 90], # Ingrid
+  [["!what", "!potion", "?"], "It's a greater healing potion. I created the potion when the lord was still alive.", "level", 25, "npc", 90], # Ingrid
+  [["!tell", "!potion", "?"], "It's a greater healing potion. I created the potion when the lord was still alive.", "level", 25, "npc", 90], # Ingrid
+]

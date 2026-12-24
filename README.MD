@@ -179,6 +179,7 @@ See [Source/Client/README.MD](Source/Client/README.MD).
 | [`Source/Server`](Source/Server/README.MD) | the game server: `src/` (by part: `core`, `game`, `net`, `storage`, `web`, `app`), `content/` (the world as text), `site/` (the web site), `tests/` |
 | [`Source/Client`](Source/Client/README.MD) | the game client: `src/` (by part: `core`, `app`, `game`, `gfx`, `net`, `platform`), `res/`, `tests/` |
 | [`Source/Studio`](Source/Studio/README.MD) | Studio, the content editor (SDL3 and Dear ImGui, Linux) |
+| `Source/Figures` | Figures, which draws all pictures of a character from one figure described in a text file (in the making; Linux and Windows) |
 | [`Source/Common`](Source/Common/README.MD) | what the server, the client and Studio share: the protocol schema and framing, array sizes, the skill table, flags, and the reading and writing of the content files |
 | [`Source/third_party`](Source/third_party/README.MD), [`Source/Client/third_party`](Source/Client/third_party/README.MD) | vendored libraries: SQLite, cpp-httplib, doctest and Dear ImGui; zlib for the client (and nanopb in `Source/Common/third_party`) |
 | [`Resources`](Resources/README.MD) | the game's graphics and sounds, and the original archives |

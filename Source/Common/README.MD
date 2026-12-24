@@ -2,7 +2,7 @@
 
 The headers and files the server, the client and Studio share, included as `"Common/x.h"` (`-I..` in
 their Makefiles). A change here is a change to all of them: prove it with the server's `make check`
-and the client's and Studio's `make test`.
+and the client's, Studio's and Figures' `make test` (Figures uses the TOML reader and `char_motion.h`).
 
 | What | Files |
 |---|---|

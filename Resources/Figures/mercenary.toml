@@ -1,0 +1,70 @@
+name = "Mercenary"
+poses = "swordsman"
+
+# the body, in tenths of a pixel
+thigh = 124
+shin = 126
+ankle = 16
+foot = 46
+heel = 14
+hip = 24
+torso = 150
+shoulder = 49
+shoulder_drop = 17
+neck = 10
+head = 72
+upper_arm = 85
+forearm = 79
+hand = 24
+weapon = 150
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skin", 250, 190, 160, 25, 75, 10, 6],
+  ["leather", 230, 75, 20, 10, 12, 95, 7],
+  ["boots", 205, 95, 35, 12, 75, 20, 6],
+  ["blade", 150, 152, 170, 35, 50, 50, 4],
+  ["hilt", 60, 50, 50, 20, 70, 30, 4],
+  ["hair", 70, 45, 35, 15, 80, 15, 6],
+  ["eyes", 40, 30, 30, 30, 60, 0, 6],
+]
+
+# name, bone, side, material, how far its two ends bulge out, how far it is off the bone (to the front, outwards);
+# then its rings: the place on the bone in percent, its width to either side, to the front and to the back.
+# All in tenths of a pixel.
+parts = [
+  ["Thigh", "thigh", "both", "skin", [20, 10], [0, 0],
+    [0, 26, 27, 27], [45, 25, 26, 25], [100, 20, 21, 20]],
+  ["Boot", "shin", "both", "boots", [8, 8], [0, 0],
+    [0, 22, 23, 22], [30, 22, 21, 25], [100, 15, 15, 16]],
+  ["Foot", "foot", "both", "boots", [6, 8], [0, 0],
+    [-28, 13, 13, 16], [35, 16, 11, 16], [100, 13, 2, 16]],
+  ["Vest", "torso", "middle", "leather", [0, 14], [0, 0],
+    [-8, 35, 25, 25], [30, 36, 25, 23], [75, 48, 29, 26], [97, 40, 20, 22]],
+  ["Skirt", "hips", "middle", "leather", [0, 0], [0, 0],
+    [-20, 43, 31, 31], [5, 37, 26, 27]],
+  ["Upper arm", "upper arm", "both", "skin", [18, 6], [0, 0],
+    [0, 20, 20, 20], [40, 18, 19, 18], [100, 15, 15, 15]],
+  ["Bracer", "forearm", "both", "leather", [6, 3], [0, 0],
+    [0, 16, 16, 16], [30, 16, 16, 16], [100, 12, 13, 13]],
+  ["Hand", "hand", "both", "skin", [6, 8], [0, 0],
+    [0, 11, 13, 12], [100, 11, 15, 12]],
+  ["Neck", "neck", "middle", "skin", [10, 0], [0, 0],
+    [0, 17, 16, 16], [150, 16, 15, 16]],
+  ["Head", "head", "middle", "skin", [6, 6], [0, 0],
+    [5, 16, 18, 12], [30, 20, 25, 18], [60, 23, 26, 25], [95, 15, 16, 18]],
+  ["Nose", "head", "middle", "skin", [2, 2], [24, 0],
+    [28, 5, 6, 0], [48, 4, 3, 0]],
+  ["Eyes", "head", "both", "eyes", [2, 2], [22, 10],
+    [46, 5, 5, 0], [56, 5, 5, 0]],
+  ["Hair", "head", "middle", "hair", [4, 4], [0, 0],
+    [22, 20, 2, 24], [70, 25, 8, 28]],
+  ["Cap", "head", "middle", "leather", [3, 8], [0, 0],
+    [62, 26, 30, 28], [80, 26, 28, 28], [100, 16, 17, 18]],
+  ["Blade", "weapon", "right", "blade", [0, 0], [0, 0],
+    [6, 3, 8, 8], [80, 3, 7, 7], [100, 1, 1, 1]],
+  ["Guard", "weapon", "right", "hilt", [0, 0], [0, 0],
+    [3, 5, 19, 19], [8, 5, 19, 19]],
+  ["Grip", "weapon", "right", "hilt", [4, 0], [0, 0],
+    [-14, 6, 6, 6], [4, 6, 6, 6]],
+]

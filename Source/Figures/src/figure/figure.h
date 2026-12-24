@@ -1,0 +1,146 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* A figure: the measures of its body, the parts on its bones and what they are made of. */
+#ifndef FIGURES_FIGURE_H
+#define FIGURES_FIGURE_H
+
+#include <string>
+#include <vector>
+
+/* The lengths of a body in pixels. A thing in the right hand is as long as `weapon`. */
+struct Body {
+    double thigh = 13.3, shin = 13.5, ankle = 1.6, foot = 4.6, heel = 1.4, hip = 2.4;
+    double torso = 14.8, shoulder = 5, shoulder_drop = 1.7, neck = 1, head = 7.2;
+    double upper_arm = 8.4, forearm = 7.8, hand = 2.4, weapon = 17;
+
+    bool operator==(const Body &) const = default;
+};
+
+struct BodyMeasure {
+    const char *name;
+    double Body::*value;
+};
+
+inline constexpr double LONGEST = 60; /* of any length or width, in pixels: nothing longer fits into a picture */
+
+inline constexpr BodyMeasure BODY_MEASURES[] = {
+        {"thigh", &Body::thigh},
+        {"shin", &Body::shin},
+        {"ankle", &Body::ankle}, /* above the sole */
+        {"foot", &Body::foot},   /* from the ankle to the toes */
+        {"heel", &Body::heel},   /* behind the ankle */
+        {"hip", &Body::hip},     /* from the middle to a leg */
+        {"torso", &Body::torso},
+        {"shoulder", &Body::shoulder},           /* from the middle to an arm */
+        {"shoulder_drop", &Body::shoulder_drop}, /* below the torso's end */
+        {"neck", &Body::neck},
+        {"head", &Body::head},
+        {"upper_arm", &Body::upper_arm},
+        {"forearm", &Body::forearm},
+        {"hand", &Body::hand},
+        {"weapon", &Body::weapon},
+};
+
+/* What a part can hang on. Each has a direction (`along`) and a front:
+   Hips, Torso, Neck and Head go up, their front is his front. Thigh, Shin, arms and hands go down to their end, their
+   front is his front as he stands. The foot goes to the toes, its front is up. The weapon goes from the hand to its
+   point; its front is on the side of the forearm's front. */
+enum class Bone {
+    Hips, /* from the middle between the legs, upright whatever the torso does, as long as the torso */
+    Torso,
+    Neck,
+    Head,
+    UpperArm,
+    Forearm,
+    Hand,
+    Weapon,
+    Thigh,
+    Shin,
+    Foot,
+    Count
+};
+
+inline constexpr int BONES = (int)Bone::Count;
+inline constexpr const char *BONE_NAMES[BONES] = {"hips", "torso",  "neck",  "head", "upper arm", "forearm",
+                                                  "hand", "weapon", "thigh", "shin", "foot"};
+
+/* on which side of him; on a bone he has only one of, `Both` is the part and its mirror image */
+enum class Side {
+    Right,
+    Left,
+    Both,
+    Middle, /* once; only on a bone he has one of */
+    Count
+};
+
+inline constexpr int SIDES = (int)Side::Count;
+inline constexpr const char *SIDE_NAMES[SIDES] = {"right", "left", "both", "middle"};
+
+/* the bones he has two of */
+inline constexpr bool is_paired(Bone b)
+{
+    return b >= Bone::UpperArm;
+}
+
+struct Colour {
+    int r = 0, g = 0, b = 0;
+
+    bool operator==(const Colour &) const = default;
+};
+
+/* How a surface takes the light, in percent: always there, by the light that falls on it, and a shine that is the
+   narrower the higher `sharpness`. */
+struct Material {
+    std::string name;
+    Colour colour;
+    int ambient = 20, diffuse = 70, shine = 10, sharpness = 6;
+
+    bool operator==(const Material &) const = default;
+};
+
+/* One cross-section of a part. Its outline seen from the front is `wide` over `at`, seen from the side `fore` and
+   `back` over `at`. */
+struct Ring {
+    double at = 0;             /* percent of the bone's length; under 0 and over 100 are beyond its ends */
+    double wide = 0;           /* pixels to either side */
+    double fore = 0, back = 0; /* pixels to the front and to the back */
+
+    bool operator==(const Ring &) const = default;
+};
+
+inline constexpr int MOST_RINGS = 24, MOST_PARTS = 200;
+
+struct Part {
+    std::string name;
+    Bone bone = Bone::Torso;
+    Side side = Side::Middle;
+    size_t material = 0;                   /* in the figure's list */
+    double round_start = 0, round_end = 0; /* pixels its ends bulge out; 0 = flat */
+    double shift_front = 0, shift_out = 0; /* pixels off the bone, to its front and away from the middle */
+    std::vector<Ring> rings;               /* at least two, `at` rising */
+
+    bool operator==(const Part &) const = default;
+};
+
+struct Figure {
+    std::string name;
+    std::string poses; /* the name of its pose set */
+    Body body;
+    std::vector<Material> materials;
+    std::vector<Part> parts;
+
+    bool operator==(const Figure &) const = default;
+};
+
+#endif

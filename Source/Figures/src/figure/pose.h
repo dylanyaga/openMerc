@@ -1,0 +1,94 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* How a figure holds itself: the angles of its joints, and the sets of poses a character's pictures are made from. */
+#ifndef FIGURES_POSE_H
+#define FIGURES_POSE_H
+
+#include <array>
+#include <string>
+
+inline constexpr int WALK_FRAMES = 8;
+inline constexpr int TURN_FRAMES = 4;
+inline constexpr int ACTIONS = 8; /* the kinds of action, in the order of their pictures */
+inline constexpr int ACTION_FRAMES = 8;
+
+/* Degrees, but for the last two. All zero: upright, arms and legs hanging straight, the weapon along the forearm.
+   `out` is away from the body on either side. */
+struct Pose {
+    double lean = 0, sway = 0, twist = 0; /* the torso: forwards, to his right, to his left about its own length */
+    double nod = 0, look = 0;             /* the head against the torso: forwards, to his left */
+    double right_arm = 0, right_arm_out = 0, right_arm_turn = 0,
+           right_elbow = 0; /* turn: the elbow's plane, outwards */
+    double left_arm = 0, left_arm_out = 0, left_arm_turn = 0, left_elbow = 0;
+    double weapon = 0, weapon_out = 0; /* in the right hand, against the forearm: forwards, outwards */
+    double right_leg = 0, right_leg_out = 0, right_knee = 0, right_ankle = 0; /* ankle: the toes up */
+    double left_leg = 0, left_leg_out = 0, left_knee = 0, left_ankle = 0;
+    double forward = 0, rise = 0; /* pixels: the hips against the middle of the tile, the lower foot above the ground */
+
+    bool operator==(const Pose &) const = default;
+};
+
+/* one of a pose's values, by the name it has in a file */
+struct PoseValue {
+    const char *name;
+    double Pose::*value;
+    double least, most;
+};
+
+inline constexpr PoseValue POSE_VALUES[] = {
+        {"lean", &Pose::lean, -90, 120},
+        {"sway", &Pose::sway, -60, 60},
+        {"twist", &Pose::twist, -90, 90},
+        {"nod", &Pose::nod, -80, 80},
+        {"look", &Pose::look, -90, 90},
+        {"right_arm", &Pose::right_arm, -90, 200},
+        {"right_arm_out", &Pose::right_arm_out, -60, 180},
+        {"right_arm_turn", &Pose::right_arm_turn, -120, 120},
+        {"right_elbow", &Pose::right_elbow, 0, 160},
+        {"left_arm", &Pose::left_arm, -90, 200},
+        {"left_arm_out", &Pose::left_arm_out, -60, 180},
+        {"left_arm_turn", &Pose::left_arm_turn, -120, 120},
+        {"left_elbow", &Pose::left_elbow, 0, 160},
+        {"weapon", &Pose::weapon, -90, 180},
+        {"weapon_out", &Pose::weapon_out, -90, 90},
+        {"right_leg", &Pose::right_leg, -90, 130},
+        {"right_leg_out", &Pose::right_leg_out, -30, 90},
+        {"right_knee", &Pose::right_knee, 0, 160},
+        {"right_ankle", &Pose::right_ankle, -80, 60},
+        {"left_leg", &Pose::left_leg, -90, 130},
+        {"left_leg_out", &Pose::left_leg_out, -30, 90},
+        {"left_knee", &Pose::left_knee, 0, 160},
+        {"left_ankle", &Pose::left_ankle, -80, 60},
+        {"forward", &Pose::forward, -20, 20},
+        {"rise", &Pose::rise, -20, 20},
+};
+
+struct PoseSet {
+    std::string name;
+    Pose stand;
+    std::array<Pose, WALK_FRAMES> walk;
+    std::array<std::array<Pose, ACTION_FRAMES>, ACTIONS> actions;
+    /* how far each picture of a turn is on its way from one facing to the next, degrees of the 45 */
+    std::array<double, TURN_FRAMES> turn{0, 11.2, 22.5, 33.7};
+
+    /* everything it can do is standing still */
+    static PoseSet still(const Pose &stand);
+    bool operator==(const PoseSet &) const = default;
+};
+
+/* the actions' names in a file, in the order of their pictures */
+inline constexpr const char *ACTION_NAMES[ACTIONS] = {"attack", "pick_up", "attack_around", "attack_other",
+                                                      "bow",    "wave",    "give",          "skill"};
+
+#endif

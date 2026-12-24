@@ -1,0 +1,454 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+#include "figure/figure_text.h"
+
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <algorithm>
+
+#include "Common/toml.h"
+
+namespace fs = std::filesystem;
+
+namespace {
+
+using Values = std::vector<TomlValue>;
+using Type = TomlValue::Type;
+
+std::string quoted(const std::string &s)
+{
+    return toml_quote((const unsigned char *)s.data(), s.size());
+}
+
+std::string tenths(double v)
+{
+    return std::to_string(std::lround(v * 10));
+}
+
+/* what a reader found wrong; every check goes through it, so the first mistake is the one that is told */
+class Check {
+  public:
+    explicit Check(std::string &to) : err(to)
+    {
+        err.clear();
+    }
+    bool good() const
+    {
+        return err.empty();
+    }
+    void wrong(const std::string &what)
+    {
+        if (good()) {
+            err = what;
+        }
+    }
+    /* a number from least to most, which the file gives in this many parts of one */
+    double number(const TomlValue &v, double least, double most, const std::string &what, int parts = 10)
+    {
+        const double n = (double)v.integer / parts;
+
+        if (v.type != Type::integer || n < least || n > most) {
+            std::ostringstream range;
+
+            range << what << " must be a number from " << least * parts << " to " << most * parts;
+            wrong(range.str());
+            return 0;
+        }
+        return n;
+    }
+    int whole(const TomlValue &v, int least, int most, const std::string &what)
+    {
+        return (int)number(v, least, most, what, 1);
+    }
+    std::string text(const TomlValue &v, const std::string &what)
+    {
+        if (v.type != Type::string || v.string.empty()) {
+            wrong(what + " must be a text");
+        }
+        return v.string;
+    }
+    /* a list of `least` or more, up to `most`; else an empty one */
+    const Values &list(const TomlValue &v, size_t least, size_t most, const std::string &what)
+    {
+        static const Values none;
+
+        if (v.type != Type::array || v.array.size() < least || v.array.size() > most) {
+            wrong(what + " must be a list of " + std::to_string(least) +
+                  (most > least ? " to " + std::to_string(most) : ""));
+            return none;
+        }
+        return v.array;
+    }
+    /* the word's place among `count` words */
+    int word(const TomlValue &v, const char *const *words, int count, const std::string &what)
+    {
+        for (int i = 0; v.type == Type::string && i < count; i++) {
+            if (v.string == words[i]) {
+                return i;
+            }
+        }
+        wrong(what + " is unknown: " + v.string);
+        return 0;
+    }
+
+  private:
+    std::string &err;
+};
+
+Material read_material(Check &check, const TomlValue &row)
+{
+    const Values &v = check.list(row, 8, 8, "a material");
+    Material m;
+
+    if (check.good()) {
+        m.name = check.text(v[0], "a material's name");
+        m.colour = {check.whole(v[1], 0, 255, m.name + ": red"), check.whole(v[2], 0, 255, m.name + ": green"),
+                    check.whole(v[3], 0, 255, m.name + ": blue")};
+        m.ambient = check.whole(v[4], 0, 200, m.name + ": ambient");
+        m.diffuse = check.whole(v[5], 0, 200, m.name + ": diffuse");
+        m.shine = check.whole(v[6], 0, 400, m.name + ": shine");
+        m.sharpness = check.whole(v[7], 1, 100, m.name + ": sharpness");
+    }
+    return m;
+}
+
+Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &materials)
+{
+    constexpr size_t FIXED = 6; /* before the rings */
+    const Values &v = check.list(row, FIXED + 2, FIXED + MOST_RINGS, "a part");
+    Part p;
+
+    if (!check.good()) {
+        return p;
+    }
+    p.name = check.text(v[0], "a part's name");
+    p.bone = (Bone)check.word(v[1], BONE_NAMES, BONES, p.name + ": the bone");
+    p.side = (Side)check.word(v[2], SIDE_NAMES, SIDES, p.name + ": the side");
+    if (is_paired(p.bone) && p.side == Side::Middle) {
+        check.wrong(p.name + ": he has two of this bone, so its side can't be the middle");
+    }
+    const std::string material = check.text(v[3], p.name + ": the material");
+    const auto found = std::ranges::find(materials, material, &Material::name);
+
+    if (found == materials.end()) {
+        check.wrong(p.name + ": there is no material " + material);
+    }
+    p.material = (size_t)(found - materials.begin());
+    const Values &round = check.list(v[4], 2, 2, p.name + ": its round ends");
+    const Values &shift = check.list(v[5], 2, 2, p.name + ": its shift");
+
+    if (!check.good()) {
+        return p;
+    }
+    p.round_start = check.number(round[0], 0, LONGEST, p.name + ": its round start");
+    p.round_end = check.number(round[1], 0, LONGEST, p.name + ": its round end");
+    p.shift_front = check.number(shift[0], -LONGEST, LONGEST, p.name + ": its shift to the front");
+    p.shift_out = check.number(shift[1], -LONGEST, LONGEST, p.name + ": its shift outwards");
+    for (size_t i = FIXED; i < v.size(); i++) {
+        const std::string what = p.name + ": ring " + std::to_string(i - FIXED + 1);
+        const Values &r = check.list(v[i], 4, 4, what);
+
+        if (!check.good()) {
+            return p;
+        }
+        const Ring ring = {(double)check.whole(r[0], -1000, 1000, what + ", its place"),
+                           check.number(r[1], 0, LONGEST, what + ", its width"),
+                           check.number(r[2], -LONGEST, LONGEST, what + ", its front"),
+                           check.number(r[3], -LONGEST, LONGEST, what + ", its back")};
+
+        if (!p.rings.empty() && ring.at <= p.rings.back().at) {
+            check.wrong(what + " must lie beyond the one before it");
+        }
+        if (ring.fore + ring.back < 0) {
+            check.wrong(what + ": its front is behind its back");
+        }
+        p.rings.push_back(ring);
+    }
+    return p;
+}
+
+/* the values any of the poses has */
+std::vector<const PoseValue *> used_values(const PoseSet &s)
+{
+    std::vector<const PoseValue *> out;
+
+    for (const PoseValue &v : POSE_VALUES) {
+        const auto set = [&v](const Pose &p) {
+            return p.*v.value != 0;
+        };
+        bool used = set(s.stand) || std::ranges::any_of(s.walk, set);
+
+        for (const auto &a : s.actions) {
+            used = used || std::ranges::any_of(a, set);
+        }
+        if (used) {
+            out.push_back(&v);
+        }
+    }
+    return out;
+}
+
+std::string pose_row(const Pose &p, const std::vector<const PoseValue *> &values)
+{
+    std::string text = "[";
+
+    for (const PoseValue *v : values) {
+        text += (v == values.front() ? "" : ", ") + tenths(p.*v->value);
+    }
+    return text + "]";
+}
+
+Pose read_pose(Check &check, const TomlValue &row, const std::vector<const PoseValue *> &values,
+               const std::string &what)
+{
+    const Values &v = check.list(row, values.size(), values.size(), what);
+    Pose p;
+
+    for (size_t i = 0; check.good() && i < values.size(); i++) {
+        p.*values[i]->value = check.number(v[i], values[i]->least, values[i]->most, what + ", " + values[i]->name);
+    }
+    return p;
+}
+
+bool read_file(const std::string &path, std::string &text, std::string &err)
+{
+    std::ifstream in(path, std::ios::binary);
+    std::ostringstream all;
+
+    if (!in || !(all << in.rdbuf())) {
+        err = path + ": can't be read";
+        return false;
+    }
+    text = all.str();
+    return true;
+}
+
+} // namespace
+
+std::string figure_toml(const Figure &f)
+{
+    std::string text =
+            "name = " + quoted(f.name) + "\nposes = " + quoted(f.poses) + "\n\n# the body, in tenths of a pixel\n";
+
+    for (const BodyMeasure &m : BODY_MEASURES) {
+        text += std::string(m.name) + " = " + tenths(f.body.*m.value) + "\n";
+    }
+    text += "\n# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine "
+            "is\n"
+            "materials = [\n";
+    for (const Material &m : f.materials) {
+        text += "  [" + quoted(m.name);
+        for (const int n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
+            text += ", " + std::to_string(n);
+        }
+        text += "],\n";
+    }
+    text += "]\n\n# name, bone, side, material, how far its two ends bulge out, how far it is off the bone (to the "
+            "front, "
+            "outwards);\n# then its rings: the place on the bone in percent, its width to either side, to the front "
+            "and "
+            "to the back.\n# All in tenths of a pixel.\nparts = [\n";
+    for (const Part &p : f.parts) {
+        text += "  [" + quoted(p.name) + ", " + quoted(BONE_NAMES[(int)p.bone]) + ", " +
+                quoted(SIDE_NAMES[(int)p.side]) + ", " + quoted(f.materials[p.material].name) + ", [" +
+                tenths(p.round_start) + ", " + tenths(p.round_end) + "], [" + tenths(p.shift_front) + ", " +
+                tenths(p.shift_out) + "]";
+        for (const Ring &r : p.rings) {
+            text += (&r == &p.rings.front() ? ",\n    [" : ", [") + std::to_string(std::lround(r.at)) + ", " +
+                    tenths(r.wide) + ", " + tenths(r.fore) + ", " + tenths(r.back) + "]";
+        }
+        text += "],\n";
+    }
+    return text + "]\n";
+}
+
+bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
+{
+    TomlTable table;
+
+    if (!toml_parse(text, table, err)) {
+        return false;
+    }
+    Check check(err);
+    Figure f;
+    const TomlValue *parts = nullptr;
+
+    for (const auto &[key, value] : table) {
+        const auto measure =
+                std::ranges::find_if(BODY_MEASURES, [&k = key](const BodyMeasure &m) { return k == m.name; });
+
+        if (key == "name") {
+            f.name = check.text(value, key);
+        } else if (key == "poses") {
+            f.poses = check.text(value, key);
+        } else if (key == "materials") {
+            for (const TomlValue &row : check.list(value, 0, MOST_PARTS, key)) {
+                f.materials.push_back(read_material(check, row));
+            }
+        } else if (key == "parts") {
+            parts = &value; /* they name materials, which may come later */
+        } else if (measure != std::end(BODY_MEASURES)) {
+            f.body.*measure->value = check.number(value, 0, LONGEST, key);
+        } else {
+            check.wrong("unknown: " + key);
+        }
+    }
+    if (parts) {
+        for (const TomlValue &row : check.list(*parts, 0, MOST_PARTS, "parts")) {
+            f.parts.push_back(read_part(check, row, f.materials));
+        }
+    }
+    if (f.name.empty() || f.poses.empty()) {
+        check.wrong("a figure needs a name and its poses");
+    }
+    if (check.good()) {
+        out = f;
+    }
+    return check.good();
+}
+
+std::string poses_toml(const PoseSet &s)
+{
+    const std::vector<const PoseValue *> values = used_values(s);
+    std::string text = "name = " + quoted(s.name) +
+                       "\n\n# what the numbers of a pose are; angles in tenths of a degree, " +
+                       "forward and rise in tenths of a pixel\nvalues = [";
+    const auto poses = [&](const char *key, const auto &list) {
+        text += std::string(key) + " = [\n";
+        for (const Pose &p : list) {
+            text += "  " + pose_row(p, values) + ",\n";
+        }
+        text += "]\n";
+    };
+
+    for (const PoseValue *v : values) {
+        text += (v == values.front() ? "" : ", ") + quoted(v->name);
+    }
+    text += "]\n\n# how far the pictures of a turn are on their way to the next facing\nturn = [";
+    for (const double &t : s.turn) {
+        text += (&t == &s.turn.front() ? "" : ", ") + tenths(t);
+    }
+    text += "]\n\nstand = " + pose_row(s.stand, values) + "\n";
+    poses("walk", s.walk);
+    for (int a = 0; a < ACTIONS; a++) {
+        poses(ACTION_NAMES[a], s.actions[(size_t)a]);
+    }
+    return text;
+}
+
+bool poses_from_toml(const std::string &text, PoseSet &out, std::string &err)
+{
+    TomlTable table;
+
+    if (!toml_parse(text, table, err)) {
+        return false;
+    }
+    Check check(err);
+    std::vector<const PoseValue *> values;
+
+    if (const TomlValue *names = toml_find(table, "values")) {
+        for (const TomlValue &n : check.list(*names, 0, std::size(POSE_VALUES), "values")) {
+            const auto v = std::ranges::find_if(POSE_VALUES, [&n](const PoseValue &p) { return n.string == p.name; });
+
+            if (v == std::end(POSE_VALUES)) {
+                check.wrong("values: unknown: " + n.string);
+                return false;
+            }
+            values.push_back(v);
+        }
+    }
+    const TomlValue *stand = toml_find(table, "stand");
+
+    if (!stand) {
+        check.wrong("there is no pose for standing");
+        return false;
+    }
+    PoseSet s = PoseSet::still(read_pose(check, *stand, values, "stand"));
+    const auto read_poses = [&](const std::string &key, const TomlValue &value, auto &list) {
+        const Values &rows = check.list(value, list.size(), list.size(), key);
+
+        for (size_t i = 0; check.good() && i < list.size(); i++) {
+            list[i] = read_pose(check, rows[i], values, key + " " + std::to_string(i + 1));
+        }
+    };
+
+    for (const auto &[key, value] : table) {
+        const auto action = std::ranges::find(ACTION_NAMES, key);
+
+        if (key == "name") {
+            s.name = check.text(value, key);
+        } else if (key == "turn") {
+            const Values &t = check.list(value, TURN_FRAMES, TURN_FRAMES, key);
+
+            for (size_t i = 0; check.good() && i < s.turn.size(); i++) {
+                s.turn[i] = check.number(t[i], 0, 45, key);
+            }
+        } else if (key == "walk") {
+            read_poses(key, value, s.walk);
+        } else if (action != std::end(ACTION_NAMES)) {
+            read_poses(key, value, s.actions[(size_t)(action - std::begin(ACTION_NAMES))]);
+        } else if (key != "values" && key != "stand") {
+            check.wrong("unknown: " + key);
+        }
+    }
+    if (check.good()) {
+        out = s;
+    }
+    return check.good();
+}
+
+bool load_figure(const std::string &path, Figure &figure, PoseSet &poses, std::string &err)
+{
+    std::string text;
+
+    if (!read_file(path, text, err)) {
+        return false;
+    }
+    if (!figure_from_toml(text, figure, err)) {
+        err = path + ": " + err;
+        return false;
+    }
+    const std::string of_poses = (fs::path(path).parent_path() / "poses" / (figure.poses + ".toml")).string();
+
+    if (!read_file(of_poses, text, err)) {
+        return false;
+    }
+    if (!poses_from_toml(text, poses, err)) {
+        err = of_poses + ": " + err;
+        return false;
+    }
+    return true;
+}
+
+bool save_text(const std::string &text, const std::string &path, std::string &err)
+{
+    /* beside it first: a full disk must not cost the file that was there */
+    const std::string made = path + ".tmp";
+    std::error_code ec;
+    std::ofstream file(made, std::ios::binary);
+
+    file << text;
+    file.close();
+    if (file) {
+        fs::rename(made, path, ec);
+    }
+    if (!file || ec) {
+        err = path + ": can't be written";
+        fs::remove(made, ec);
+        return false;
+    }
+    return true;
+}

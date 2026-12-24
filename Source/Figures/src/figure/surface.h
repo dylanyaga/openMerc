@@ -1,0 +1,47 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The surface of a figure in a pose, as triangles. */
+#ifndef FIGURES_SURFACE_H
+#define FIGURES_SURFACE_H
+
+#include <array>
+#include <vector>
+
+#include "figure/figure.h"
+#include "figure/skeleton.h"
+
+struct Surface {
+    struct Corner {
+        Vec3 at, normal; /* the normal points outwards */
+    };
+    struct Triangle {
+        std::array<int, 3> corners;
+        int material;
+    };
+
+    std::vector<Corner> corners;
+    std::vector<Triangle> triangles;
+};
+
+/* The outline between the rings: a smooth line through all of them that never goes beyond the two it is between, so a
+   part is nowhere wider than its rings say. `at` is brought to the rings' range. */
+Ring outline_at(const std::vector<Ring> &rings, double at);
+
+/* adds the part as it is on this one of the bones it hangs on (its mirror image comes with the bone's `out`) */
+void add_part(Surface &surface, const Part &part, const PlacedBone &bone);
+
+/* all parts of the figure */
+Surface figure_surface(const Figure &figure, const Pose &pose);
+
+#endif

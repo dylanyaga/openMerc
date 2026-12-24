@@ -1,0 +1,353 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The body in a pose, the outlines of its parts, and the files. */
+#include "figures_test.h"
+
+#include <algorithm>
+
+#include "figure/figure_text.h"
+#include "figure/skeleton.h"
+#include "figure/surface.h"
+
+namespace {
+
+Vec3 end_of(const PlacedBone &b)
+{
+    return b.point(100);
+}
+
+bool near(const Vec3 &a, const Vec3 &b)
+{
+    return length(a - b) < 1e-9;
+}
+
+/* the part's corners, how far they reach along one of the axes */
+double reach(const Surface &s, const Vec3 &axis)
+{
+    double most = -1000;
+
+    for (const Surface::Corner &c : s.corners) {
+        most = std::max(most, dot(c.at, axis));
+    }
+    return most;
+}
+
+} // namespace
+
+TEST_CASE("a body without any angle stands upright on both feet")
+{
+    const Body b;
+    const Skeleton s = place_bones(b, {});
+    const double hips = b.thigh + b.shin + b.ankle;
+
+    CHECK(near(s.bone(Bone::Hips, Side::Middle).from, {0, 0, hips}));
+    CHECK(near(end_of(s.bone(Bone::Torso, Side::Middle)), {0, 0, hips + b.torso}));
+    CHECK(near(end_of(s.bone(Bone::Head, Side::Middle)), {0, 0, hips + b.torso + b.neck + b.head}));
+    CHECK(near(s.bone(Bone::Foot, Side::Left).from, {0, b.hip, b.ankle}));
+    CHECK(near(end_of(s.bone(Bone::Foot, Side::Right)), {b.foot, -b.hip, b.ankle}));
+    const double wrist = hips + b.torso - b.shoulder_drop - b.upper_arm - b.forearm;
+
+    CHECK(near(end_of(s.bone(Bone::Forearm, Side::Right)), {0, -b.shoulder, wrist}));
+}
+
+TEST_CASE("each angle moves its limb the way its name says")
+{
+    const Body b;
+    Pose p;
+
+    SUBCASE("arm forwards, elbow up")
+    {
+        p.right_arm = 90;
+        p.right_elbow = 90;
+        const Skeleton s = place_bones(b, p);
+
+        CHECK(near(s.bone(Bone::UpperArm, Side::Right).along, {1, 0, 0}));
+        CHECK(near(s.bone(Bone::Forearm, Side::Right).along, {0, 0, 1}));
+        CHECK(near(s.bone(Bone::UpperArm, Side::Left).along, {0, 0, -1}));
+    }
+    SUBCASE("both arms outwards")
+    {
+        p.right_arm_out = p.left_arm_out = 90;
+        const Skeleton s = place_bones(b, p);
+
+        CHECK(near(s.bone(Bone::UpperArm, Side::Right).along, {0, -1, 0}));
+        CHECK(near(s.bone(Bone::UpperArm, Side::Left).along, {0, 1, 0}));
+    }
+    SUBCASE("the arm turned outwards takes the bent elbow with it")
+    {
+        p.right_arm_turn = p.left_arm_turn = p.right_elbow = p.left_elbow = 90;
+        const Skeleton s = place_bones(b, p);
+
+        CHECK(near(s.bone(Bone::Forearm, Side::Right).along, {0, -1, 0}));
+        CHECK(near(s.bone(Bone::Forearm, Side::Left).along, {0, 1, 0}));
+    }
+    SUBCASE("the weapon, forwards and outwards")
+    {
+        p.weapon = 90;
+        CHECK(near(place_bones(b, p).bone(Bone::Weapon, Side::Right).along, {1, 0, 0}));
+        p.weapon = 0;
+        p.weapon_out = 90;
+        CHECK(near(place_bones(b, p).bone(Bone::Weapon, Side::Right).along, {0, -1, 0}));
+    }
+    SUBCASE("leg forwards, the shin back down, the toes up")
+    {
+        p.left_leg = p.left_knee = 90;
+        p.left_ankle = 45;
+        const Skeleton s = place_bones(b, p);
+
+        CHECK(near(s.bone(Bone::Thigh, Side::Left).along, {1, 0, 0}));
+        CHECK(near(s.bone(Bone::Shin, Side::Left).along, {0, 0, -1}));
+        CHECK(near(s.bone(Bone::Foot, Side::Left).along, unit({1, 0, 1})));
+    }
+    SUBCASE("the torso takes arms and head along, not the legs")
+    {
+        p.lean = 90;
+        const Skeleton s = place_bones(b, p);
+
+        CHECK(near(s.bone(Bone::Head, Side::Middle).along, {1, 0, 0}));
+        CHECK(near(s.bone(Bone::UpperArm, Side::Left).along, {-1, 0, 0}));
+        CHECK(near(s.bone(Bone::Hips, Side::Middle).along, {0, 0, 1}));
+        CHECK(near(s.bone(Bone::Thigh, Side::Left).along, {0, 0, -1}));
+    }
+    SUBCASE("sway to the right, twist and look to the left, nod forwards")
+    {
+        p.sway = 90;
+        CHECK(near(place_bones(b, p).bone(Bone::Torso, Side::Middle).along, {0, -1, 0}));
+        p.sway = 0;
+        p.twist = 90;
+        CHECK(near(place_bones(b, p).bone(Bone::Torso, Side::Middle).front, {0, 1, 0}));
+        p.twist = 0;
+        p.look = 90;
+        CHECK(near(place_bones(b, p).bone(Bone::Head, Side::Middle).front, {0, 1, 0}));
+        p.look = 0;
+        p.nod = 90;
+        CHECK(near(place_bones(b, p).bone(Bone::Head, Side::Middle).along, {1, 0, 0}));
+    }
+}
+
+TEST_CASE("the lower foot is on the ground in any pose, and `rise` lifts it")
+{
+    const Body b;
+    Pose p;
+    const auto lowest = [&] {
+        const Skeleton s = place_bones(b, p);
+        double low = 1000;
+
+        for (const Side side : {Side::Right, Side::Left}) {
+            const PlacedBone &f = s.bone(Bone::Foot, side);
+
+            low = std::min({low, (f.from - f.along * b.heel - f.front * b.ankle).z,
+                            (f.from + f.along * b.foot - f.front * b.ankle).z});
+        }
+        return low;
+    };
+
+    for (const double knee : {0.0, 40.0, 110.0}) {
+        for (const double leg : {-30.0, 0.0, 55.0}) {
+            p.right_knee = knee;
+            p.right_leg = leg;
+            p.left_leg = -leg / 2;
+            p.rise = 0;
+            CHECK(lowest() == doctest::Approx(0));
+            p.rise = 3;
+            CHECK(lowest() == doctest::Approx(3));
+        }
+    }
+    CHECK(place_bones(b, {.forward = 4}).bone(Bone::Hips, Side::Middle).from.x == doctest::Approx(4));
+}
+
+TEST_CASE("an outline goes through its rings and never beyond the two it is between")
+{
+    const std::vector<Ring> rings = {{0, 2, 5, 1}, {10, 6, 1, 1}, {60, 6, 1, 4}, {100, 1, 3, 0}};
+
+    for (const Ring &r : rings) {
+        const Ring here = outline_at(rings, r.at);
+
+        CHECK(here.wide == doctest::Approx(r.wide));
+        CHECK(here.fore == doctest::Approx(r.fore));
+        CHECK(here.back == doctest::Approx(r.back));
+    }
+    for (size_t i = 0; i + 1 < rings.size(); i++) {
+        for (double at = rings[i].at; at < rings[i + 1].at; at += 0.5) {
+            const Ring here = outline_at(rings, at);
+
+            for (double Ring::*w : {&Ring::wide, &Ring::fore, &Ring::back}) {
+                const auto [least, most] = std::minmax(rings[i].*w, rings[i + 1].*w);
+                const bool between = here.*w >= least - 1e-9 && here.*w <= most + 1e-9;
+
+                CHECK(between);
+            }
+        }
+    }
+    CHECK(outline_at(rings, -50) == rings.front());
+    CHECK(outline_at(rings, 500).wide == doctest::Approx(1));
+}
+
+TEST_CASE("a part is as large as its rings and round ends say, on both sides of him")
+{
+    Part p;
+
+    p.bone = Bone::Thigh;
+    p.side = Side::Both;
+    p.rings = {{0, 3, 4, 1}, {100, 3, 4, 1}};
+    p.round_end = 2;
+    p.shift_out = 1;
+    p.shift_front = 0.5;
+    const Body b;
+    const Skeleton bones = place_bones(b, {});
+
+    for (const Side side : {Side::Right, Side::Left}) {
+        const PlacedBone &bone = bones.bone(Bone::Thigh, side);
+        const double left = side == Side::Left ? 1 : -1;
+        Surface s;
+
+        add_part(s, p, bone);
+        CHECK(reach(s, {1, 0, 0}) == doctest::Approx(4.5));
+        CHECK(reach(s, {-1, 0, 0}) == doctest::Approx(0.5));
+        CHECK(reach(s, {0, left, 0}) == doctest::Approx(b.hip + 4));
+        CHECK(reach(s, {0, 0, 1}) == doctest::Approx(bone.from.z));
+        CHECK(reach(s, {0, 0, -1}) == doctest::Approx(-(bone.from.z - b.thigh - 2)));
+
+        const Vec3 middle = bone.point(50) + Vec3{0.5, left, 0};
+        int inwards = 0;
+
+        for (const Surface::Corner &c : s.corners) {
+            inwards += dot(c.normal, c.at - middle) <= 0;
+        }
+        CHECK(inwards == 0);
+    }
+    /* a mirror image for a bone he has one of; once if it is in the middle */
+    Figure f = plain_figure({ball(Bone::Head, Side::Both, 50, 1)});
+
+    f.parts[0].shift_out = 3;
+    CHECK(reach(figure_surface(f, {}), {0, 1, 0}) == doctest::Approx(4));
+    CHECK(reach(figure_surface(f, {}), {0, -1, 0}) == doctest::Approx(4));
+    const size_t twice = figure_surface(f, {}).triangles.size();
+
+    f.parts[0].side = Side::Middle;
+    CHECK(figure_surface(f, {}).triangles.size() * 2 == twice);
+}
+
+TEST_CASE("a figure is the same after it was written and read")
+{
+    Figure f = plain_figure({ball(Bone::Shin, Side::Both, 20, 1.5), ball(Bone::Head, Side::Middle, 40, 2, 1)});
+
+    f.parts[0].rings = {{-10, 1.2, 2.3, 0.4}, {110, 1, -0.5, 1.5}};
+    f.parts[0].shift_front = -0.7;
+    f.parts[1].rings = {{0, 1, 1, 1}, {50, 2, 2, 2}, {100, 0, 0, 0}};
+    f.body.thigh = 17.3;
+    f.name = "A \"quoted\" name";
+    Figure back;
+    std::string err;
+
+    REQUIRE_MESSAGE(figure_from_toml(figure_toml(f), back, err), err);
+    CHECK(back == f);
+}
+
+TEST_CASE("a pose set is the same after it was written and read")
+{
+    PoseSet s = PoseSet::still(odd_pose()), back;
+    std::string err;
+
+    s.name = "Test";
+    s.walk[3].lean = -4.5;
+    s.actions[7][7].weapon = 91.2;
+    s.turn = {1, 10.5, 20, 44.9};
+    REQUIRE_MESSAGE(poses_from_toml(poses_toml(s), back, err), err);
+    CHECK(back == s);
+}
+
+TEST_CASE("what a pose file leaves out is standing still")
+{
+    PoseSet s;
+    std::string err;
+
+    REQUIRE_MESSAGE(
+            poses_from_toml("values = [\"lean\"]\nstand = [35]\nbow = [[0],[1],[2],[3],[4],[5],[6],[7]]\n", s, err),
+            err);
+    CHECK(s.stand.lean == 3.5);
+    CHECK(s.walk[5] == s.stand);
+    CHECK(s.actions[0][2] == s.stand);
+    CHECK(s.actions[4][7].lean == 0.7); /* the bow */
+    CHECK(s.actions[4][7].left_arm == 0);
+}
+
+TEST_CASE("a file with a mistake is refused and the mistake is named")
+{
+    const std::string start = "name = \"A\"\nposes = \"b\"\nmaterials = [[\"skin\", 1, 2, 3, 4, 5, 6, 7]]\n";
+    const auto part = [&start](const std::string &bone, const std::string &side, const std::string &material,
+                               const std::string &rings) {
+        return start + "parts = [[\"Arm\", \"" + bone + "\", \"" + side + "\", \"" + material + "\", [0, 0], [0, 0], " +
+               rings + "]]\n";
+    };
+    const std::string rings = "[0, 10, 10, 10], [100, 10, 10, 10]";
+    const auto told = [](const std::string &text) {
+        Figure f = plain_figure({});
+        const Figure before = f;
+        std::string err;
+
+        CHECK_FALSE(figure_from_toml(text, f, err));
+        CHECK(f == before);
+        return err;
+    };
+    Figure f;
+    std::string err;
+
+    REQUIRE_MESSAGE(figure_from_toml(part("hand", "both", "skin", rings), f, err), err);
+    CHECK(told(start + "tail = 5\n") == "unknown: tail");
+    CHECK(told(start + "thigh = 601\n") == "thigh must be a number from 0 to 600");
+    CHECK(told("name = \"A\"\n") == "a figure needs a name and its poses");
+    CHECK(told(part("wing", "both", "skin", rings)) == "Arm: the bone is unknown: wing");
+    CHECK(told(part("hand", "up", "skin", rings)) == "Arm: the side is unknown: up");
+    CHECK(told(part("hand", "both", "gold", rings)) == "Arm: there is no material gold");
+    CHECK(told(part("hand", "middle", "skin", rings)) ==
+          "Arm: he has two of this bone, so its side can't be the middle");
+    CHECK(told(part("hand", "both", "skin", "[0, 1, 1, 1]")).find("must be a list") != std::string::npos);
+    CHECK(told(part("hand", "both", "skin", "[50, 1, 1, 1], [50, 1, 1, 1]")) ==
+          "Arm: ring 2 must lie beyond the one before it");
+    CHECK(told(part("hand", "both", "skin", "[0, 1, 1, -5], [50, 1, 1, 1]")) ==
+          "Arm: ring 1: its front is behind its back");
+    CHECK(told("name = \n") != "");
+
+    PoseSet s;
+
+    CHECK_FALSE(poses_from_toml("name = \"A\"\n", s, err));
+    CHECK(err == "there is no pose for standing");
+    CHECK_FALSE(poses_from_toml("values = [\"tail\"]\nstand = [1]\n", s, err));
+    CHECK(err == "values: unknown: tail");
+    CHECK_FALSE(poses_from_toml("values = [\"lean\"]\nstand = [1201]\n", s, err));
+    CHECK(err == "stand, lean must be a number from -900 to 1200");
+    CHECK_FALSE(poses_from_toml("values = [\"lean\"]\nstand = [1]\nwalk = [[1]]\n", s, err));
+    CHECK(err == "walk must be a list of 8");
+}
+
+TEST_CASE("a figure is read with the pose set beside it")
+{
+    const Scratch s;
+    Figure f = plain_figure({ball(Bone::Head, Side::Middle, 50, 3)}), figure;
+    PoseSet p = PoseSet::still(odd_pose()), poses;
+    std::string err;
+
+    p.name = "Test";
+    REQUIRE(save_text(figure_toml(f), s.file("a.toml"), err));
+    CHECK_FALSE(load_figure(s.file("a.toml"), figure, poses, err));
+    CHECK(err == (s.dir / "poses" / "test.toml").string() + ": can't be read");
+    std::filesystem::create_directories(s.dir / "poses");
+    REQUIRE(save_text(poses_toml(p), s.file("poses/test.toml"), err));
+    REQUIRE_MESSAGE(load_figure(s.file("a.toml"), figure, poses, err), err);
+    CHECK(figure == f);
+    CHECK(poses == p);
+    CHECK_FALSE(save_text("x", s.file("nowhere/a.toml"), err));
+    CHECK(err == s.file("nowhere/a.toml") + ": can't be written");
+}

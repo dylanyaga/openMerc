@@ -217,6 +217,7 @@ bool talk_about_quests(Character player, Character npc)
     if (!player.is_player() || !quest_near(player, npc)) {
         return false;
     }
+    quest_talk(player, npc); /* first: the quest may be ready with it, and end here */
     const std::vector<QuestHere> here = quests_here(player, npc);
 
     if (here.empty()) {

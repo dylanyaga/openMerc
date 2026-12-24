@@ -25,6 +25,7 @@
 #include "game/quests/quests.h"
 
 #include <algorithm>
+#include <functional>
 
 namespace {
 
@@ -51,6 +52,11 @@ int slots_for(const QuestReward &r)
     const GiftRules &rules = gift_rules(r.gift);
 
     return rules.slots ? rules.slots(r) : 0;
+}
+
+int free_slots(Character player)
+{
+    return (int)std::count(std::begin(player->item), std::end(player->item), 0u);
 }
 
 int quests_underway(Character player)
@@ -139,12 +145,20 @@ const char *PlayerQuest::accept() const
     if (quests_underway(player_) >= QUESTS_AT_ONCE) {
         return "Your quest log is full. Give up a quest first.";
     }
+    int parcels = 0;
+    for (const QuestObjective &o : quest_.objectives) {
+        parcels += goal_rules(o.goal).given ? o.count : 0;
+    }
+    if (parcels > free_slots(player_)) {
+        return "Your backpack is too full for what you are to deliver.";
+    }
     QuestState &s = game().quests->log.entry(player_, quest_.number);
 
     s.underway = true;
     s.counts.assign(quest_.objectives.size(), 0);
     player_.log(1, "Quest accepted: %s\n", quest_.title.c_str());
     chlog(player_.nr(), "Takes quest %d (%s)", quest_.number, quest_.title.c_str());
+    give_parcels(player_, quest_);
     return nullptr;
 }
 
@@ -162,10 +176,7 @@ const char *PlayerQuest::complete(unsigned choice) const
     }
 
     /* what is handed in makes room for what is given */
-    int room = 0;
-    for (int slot = 0; slot < MAXINV; slot++) {
-        room += !player_->item[slot];
-    }
+    int room = free_slots(player_);
     for (const QuestObjective &o : quest_.objectives) {
         room += goal_rules(o.goal).hand_in ? o.count : 0;
     }
@@ -238,17 +249,39 @@ void PlayerQuest::tell_progress(size_t n) const
     }
 }
 
-void PlayerQuest::count_death(Character victim) const
+void PlayerQuest::count(bool (*GoalRules::*counts)(const QuestObjective &, Character), Character who) const
 {
     if (!underway()) {
         return;
     }
     for (size_t n = 0; n < quest_.objectives.size(); n++) {
         const QuestObjective &o = quest_.objectives[n];
-        const auto counts = goal_rules(o.goal).counts_death;
+        const auto does = goal_rules(o.goal).*counts;
 
-        if (counts && counts(o, victim)) {
+        if (does && does(o, who)) {
             progress(n);
+        }
+    }
+}
+
+void PlayerQuest::count_death(Character victim) const
+{
+    count(&GoalRules::counts_death, victim);
+}
+
+void PlayerQuest::count_talk(Character npc) const
+{
+    count(&GoalRules::counts_talk, npc);
+}
+
+/* does it for each quest he has under way */
+static void each_underway(Character player, const std::function<void(const PlayerQuest &)> &what)
+{
+    const std::vector<QuestState> list = game().quests->log.of(player); /* a copy: counting may change it */
+
+    for (const QuestState &s : list) {
+        if (const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr) {
+            what(PlayerQuest(player, *q));
         }
     }
 }
@@ -307,12 +340,11 @@ void quest_death(Character killer, Character victim)
         return;
     }
     for (Character player : quest_sharers(killer)) {
-        const std::vector<QuestState> list = game().quests->log.of(player); /* a copy: counting may change it */
-
-        for (const QuestState &s : list) {
-            if (const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr) {
-                PlayerQuest(player, *q).count_death(victim);
-            }
-        }
+        each_underway(player, [victim](const PlayerQuest &q) { q.count_death(victim); });
     }
+}
+
+void quest_talk(Character player, Character npc)
+{
+    each_underway(player, [npc](const PlayerQuest &q) { q.count_talk(npc); });
 }

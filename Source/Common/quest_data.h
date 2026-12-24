@@ -24,10 +24,18 @@ inline constexpr size_t QUEST_TEXT_MAX = 1500;    /* bytes of one of its texts *
 inline constexpr size_t QUEST_OBJECTIVES_MAX = 8; /* also the most rewards, and the most to choose from */
 
 enum class QuestGoal {
-    kill,   /* characters: of a kind, one placed NPC, a monster class or a group, anywhere or in an area */
-    bring,  /* ordinary items, taken out of the backpack when the quest is completed */
-    collect /* quest items (IDR_QUESTITEM): in the graves of such characters or in chests, for those on the quest only */
+    kill,    /* characters: of a kind, one placed NPC, a monster class or a group, anywhere or in an area */
+    bring,   /* ordinary items, taken out of the backpack when the quest is completed */
+    collect, /* quest items (IDR_QUESTITEM): in the graves of such characters or in chests, for those on the quest only */
+    deliver, /* a quest item the player gets when he takes the quest, for the NPC it ends with */
+    talk     /* look at an NPC */
 };
+
+/* what it asks for are quest items: there for its player only, and each kind of them for one objective of one quest */
+constexpr bool is_quest_items(QuestGoal goal)
+{
+    return goal == QuestGoal::collect || goal == QuestGoal::deliver;
+}
 
 struct QuestObjective {
     QuestGoal goal = QuestGoal::kill;

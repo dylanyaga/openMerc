@@ -122,6 +122,17 @@ void quest_loot(Character killer, Character victim, Character body)
     }
 }
 
+void give_parcels(Character player, const Quest &quest)
+{
+    for (const QuestObjective &o : quest.objectives) {
+        for (int n = 0; goal_rules(o.goal).given && n < o.count; n++) {
+            if (const Item it = make_for(player, o.item)) {
+                give_to(player, it);
+            }
+        }
+    }
+}
+
 bool quest_search(Character player, Item container)
 {
     const auto in_it = [container](const QuestObjective &o) {

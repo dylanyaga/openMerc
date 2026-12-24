@@ -96,6 +96,10 @@ constexpr GoalRules bring{.have = have_carried, .hand_in = hand_in<ordinary>, .i
 
 constexpr GoalRules collect{.have = have_own, .hand_in = hand_in<his_own>, .item = item_wanted, .personal = true};
 
+constexpr GoalRules deliver{
+        .have = have_own, .hand_in = hand_in<his_own>, .item = item_wanted, .personal = true, .given = true};
+constexpr GoalRules talk{.have = have_counted, .counts_talk = who_fits};
+
 } // namespace
 
 /* any of the ways to name him will do; the place must fit too */
@@ -112,7 +116,7 @@ bool who_fits(const QuestObjective &o, Character victim)
 
 const GoalRules &goal_rules(QuestGoal goal)
 {
-    static constexpr const GoalRules *rows[] = {&kill, &bring, &collect}; /* in QuestGoal's order */
+    static constexpr const GoalRules *rows[] = {&kill, &bring, &collect, &deliver, &talk}; /* in QuestGoal's order */
 
     return *rows[(int)goal];
 }

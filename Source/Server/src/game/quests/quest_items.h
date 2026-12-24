@@ -20,10 +20,13 @@
 #define OPENMERC_QUEST_ITEMS_H
 
 #include "core/entity/character.h"
+#include "Common/quest_data.h"
 
 /* killer killed victim, who left this body: into it goes one for each who shares the kill and lacks it. Without room in
    it he gets it at once */
 void quest_loot(Character killer, Character victim, Character body);
+/* he takes this quest: he gets what he is to deliver (there is room for it) */
+void give_parcels(Character player, const Quest &quest);
 /* the player uses a container: he finds what is in it for his quests, whether it is open or not. True = something */
 bool quest_search(Character player, Item container);
 /* a quest item he needs no more of: several graves can hold one for him before he has searched the first */

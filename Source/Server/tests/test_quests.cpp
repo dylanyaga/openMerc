@@ -972,6 +972,8 @@ TEST_CASE("quest items: a member of the group fetches his own from the killer's 
         stand_by(c, rat);
     }
     CHECK_FALSE(grave.may_search(bob));
+    CHECK(grave.has_quest_item_for(bob));
+    CHECK_FALSE(grave.has_quest_item_for(ann)); /* it is not hers */
     all_told(friend_.ear);
     CHECK(item_kind(IDR_TOMB).use(bob, stone) == 1);
     CHECK_FALSE(grave.item_at(bob, slot_of(rat, gem)));
@@ -1178,4 +1180,142 @@ TEST_CASE("quests: a kill counts for everyone of the group who is on the quest a
     r.kill(RAT_KIND);
     CHECK(count_of(r.me.c) == 4);
     CHECK(count_of(bob) == 1); /* out of sight */
+}
+
+TEST_CASE("quest items: the last free place of a body is enough, the first one too")
+{
+    for (int free : {0, MAXINV - 1}) {
+        QuestWorldRig r;
+
+        r.quests({collect_tails()});
+        r.accept(1);
+        const Character rat = r.npc("Rat", RAT_KIND, 3, 5);
+        for (int slot = 0; slot < MAXINV; slot++) {
+            if (slot != free) {
+                carry_item(rat, Carried::pack, slot);
+            }
+        }
+        quest_loot(r.me.c, rat, rat);
+        INFO(free);
+        REQUIRE(tails_of(rat, r.me.c).size() == 1);
+        CHECK(slot_of(rat, tails_of(rat, r.me.c)[0]) == free);
+    }
+}
+
+TEST_CASE("quest items: one on the ground goes with the quest too, and leaves what lies on other tiles")
+{
+    QuestWorldRig r;
+    const Item other = make_item({.name = "Stone", .x = ARENA_X + 4, .y = ARENA_Y});
+    const Item it = make_item({.name = "Tail", .driver = IDR_QUESTITEM, .x = ARENA_X + 5, .y = ARENA_Y});
+
+    it->temp = TAIL;
+    QuestItemData(it).set_owner(r.me.c.nr());
+    r.quests({collect_tails()});
+    sweep_quest_items(); /* he is not on the quest */
+    CHECK(it->used == USE_EMPTY);
+    CHECK(Tile::at(ARENA_X + 5, ARENA_Y)->it == 0);
+    CHECK(Tile::at(ARENA_X + 4, ARENA_Y)->it == (unsigned)other.nr());
+}
+
+TEST_CASE("a merchant's goods are for everybody, whatever his record says where a body has its owner")
+{
+    QuestWorldRig r;
+    const Character merchant = r.npc("Merchant", 1502, 0, 3);
+
+    merchant->flags |= CF_MERCHANT;
+    merchant->corpse.owner = (unsigned short)r.other.nr();
+    const Item hat = carry_item(merchant, Carried::pack, 0, {.name = "Hat"});
+    CHECK(Shop(merchant).item_at(r.me.c, 0).nr() == hat.nr());
+}
+
+TEST_CASE("quests: what is to be delivered is given on accepting and taken by the NPC it ends with")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    Quest q = kill_rats();
+
+    q.ender = OTHER;
+    q.objectives = {{.goal = QuestGoal::deliver, .text = "Parcels", .count = 2, .item = TAIL}};
+    r.quests({q});
+    r.accept(1);
+    CHECK(tails_of(ann, ann).size() == 2);
+    CHECK(r.mark() == merc_QuestMark_QUEST_NONE);
+    CHECK(quest_mark(ann, r.other) == merc_QuestMark_QUEST_READY);
+    r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.other.nr()));
+    CHECK(r.state(1)->times_done == 1);
+    CHECK(tails_of(ann, ann).empty());
+}
+
+TEST_CASE("quests: a parcel that is lost leaves the quest open; given up and taken again there is a new one")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    Quest q = kill_rats();
+
+    q.ender = OTHER;
+    q.objectives = {{.goal = QuestGoal::deliver, .text = "Parcel", .count = 1, .item = TAIL}};
+    r.quests({q});
+    r.accept(1);
+    const Item parcel = tails_of(ann, ann).at(0);
+    ann.release(parcel); /* the trash can */
+    parcel->used = USE_EMPTY;
+    CHECK(quest_mark(ann, r.other) == merc_QuestMark_QUEST_UNDERWAY);
+    CHECK(tails_of(r.kill(RAT_KIND), ann).empty()); /* nobody else has it */
+    r.me.answers(ask_quest(merc_QuestAct_Action_ABANDON, 1, 0));
+    r.accept(1);
+    CHECK(quest_mark(ann, r.other) == merc_QuestMark_QUEST_READY);
+}
+
+TEST_CASE("quests: a delivery is not taken on without room for the parcel")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats();
+
+    q.ender = OTHER;
+    q.objectives = {{.goal = QuestGoal::deliver, .text = "Parcels", .count = 2, .item = TAIL}};
+    r.quests({q});
+    for (int slot = 0; slot < MAXINV - 1; slot++) {
+        carry_item(r.me.c, Carried::pack, slot);
+    }
+    CHECK(has(log_text(r.accept(1)), "too full"));
+    CHECK_FALSE(r.underway(1));
+    CHECK(tails_of(r.me.c, r.me.c).empty());
+    const Item out(r.me.c->item[3]);
+    r.me.c.release(out);
+    out->used = USE_EMPTY;
+    r.accept(1);
+    CHECK(r.underway(1));
+    CHECK(tails_of(r.me.c, r.me.c).size() == 2);
+}
+
+TEST_CASE("quests: a talk counts when the player looks at the NPC from near, once he is on the quest")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    Quest q = kill_rats();
+
+    q.objectives = {{.goal = QuestGoal::talk, .text = "Speak with Inga", .npcs = {OTHER}}};
+    r.quests({q});
+    r.me.answers(ask_look(r.other.nr()));
+    r.accept(1);
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    r.me.answers(ask_look(r.giver.nr())); /* the wrong one */
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    const short x = r.other->x;
+    r.other->x = (short)(ann->x + QUEST_TALK_RANGE + 1);
+    r.me.answers(ask_look(r.other.nr()));
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    r.other->x = x;
+    CHECK(has(log_text(r.me.answers(ask_look(r.other.nr()))), "Speak with Inga: 1/1"));
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+
+    /* one that ends with whom he is sent to can be handed in at that same look */
+    q.number = 2;
+    q.ender = OTHER;
+    r.quests({q});
+    r.accept(2);
+    const std::vector<merc_Envelope> got = r.me.answers(ask_look(r.other.nr()));
+    const merc_Envelope *e = find_message(got, merc_Envelope_quest_page_tag);
+    REQUIRE(e);
+    CHECK(e->body.quest_page.mark == merc_QuestMark_QUEST_READY);
 }

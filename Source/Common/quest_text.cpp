@@ -176,6 +176,16 @@ const GoalRules goals[] = {
          {&KEY_QUEST_ITEM, &KEY_KIND, &KEY_NPC, &KEY_CLASS, &KEY_GROUP, &KEY_AREA, &KEY_CHEST, &KEY_CHANCE},
          [](const QuestObjective &o) { return o.item && (names_someone(o) || !o.chests.empty()); },
          "\"item\", and who (\"kind\", \"npc\", \"class\", \"group\") or what (\"chest\") has it"},
+        {QuestGoal::deliver,
+         "deliver",
+         {&KEY_QUEST_ITEM},
+         [](const QuestObjective &o) { return o.item != 0; },
+         "\"item\""},
+        {QuestGoal::talk,
+         "talk",
+         {&KEY_KIND, &KEY_NPC},
+         [](const QuestObjective &o) { return names_someone(o) && o.count == 1; },
+         "\"npc\" or \"kind\", and happens once"},
 };
 
 const GoalRules &rules_of(QuestGoal goal)
@@ -509,6 +519,11 @@ std::string whole_quest(const Quest &q)
     if (q.repeat == QuestRepeat::until_known && std::none_of(q.rewards.begin(), q.rewards.end(), teaches)) {
         return "repeat = \"until_known\" needs a skill among the rewards";
     }
+    if (std::any_of(q.objectives.begin(), q.objectives.end(),
+                    [](const QuestObjective &o) { return o.goal == QuestGoal::deliver; }) &&
+        q.ender == q.giver) {
+        return "what is to be delivered goes to another NPC: it needs an ender";
+    }
     if (items_asked(q) > MAXINV || items_given(q) > MAXINV) {
         return "a backpack holds " + std::to_string(MAXINV) + " items: it asks for more, or gives more";
     }
@@ -619,9 +634,9 @@ bool check_quest_links(const std::vector<Quest> &quests, std::string &err)
     std::map<int, int> collected; /* quest item, whose */
     for (const Quest &q : quests) {
         for (const QuestObjective &o : q.objectives) {
-            if (o.goal == QuestGoal::collect && !collected.emplace(o.item, q.number).second) {
+            if (is_quest_items(o.goal) && !collected.emplace(o.item, q.number).second) {
                 err = "quests " + std::to_string(collected[o.item]) + " and " + std::to_string(q.number) +
-                      " both collect item " + std::to_string(o.item) + ": each needs one of its own";
+                      " both use item " + std::to_string(o.item) + ": each needs one of its own";
                 return false;
             }
         }

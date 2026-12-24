@@ -123,7 +123,9 @@ TEST_CASE("a quest's file: everything it can say reads the same again when it is
                      .kinds = {100},
                      .area = "The Cellar",
                      .chests = {5000, 5001},
-                     .chance = 30}};
+                     .chance = 30},
+                    {.goal = QuestGoal::deliver, .text = "Letter", .count = 1, .item = 211},
+                    {.goal = QuestGoal::talk, .text = "Speak with Jamil", .npcs = {4}}};
     q.rewards = {{QuestGift::exp, 0, 68},   {QuestGift::gold, 0, 500},  {QuestGift::item, 201, 1},
                  {QuestGift::item, 202, 3}, {QuestGift::skill, 19, 31}, {QuestGift::skill, 12, 0}};
     q.choice = {{QuestGift::item, 203, 1}, {QuestGift::item, 204, 1}};
@@ -201,6 +203,14 @@ TEST_CASE("a quest's file: what is wrong is refused, and the reason names it")
     has(reward("[\"skill\", 12, 12]"), "\"skill\"");
     has(reward("[\"gold\", \"much\"]"), "\"gold\"");
 
+    REQUIRE(objective("[\"talk\", \"Speak with Jamil\", 1, \"npc\", 3]") == "");
+    has(objective("[\"talk\", \"Speak with Jamil\", 2, \"npc\", 3]"), "happens once");
+    has(objective("[\"talk\", \"Speak with Jamil\", 1]"), "needs");
+    has(objective("[\"deliver\", \"Letter\", 1, \"item\", 211]"), "needs an ender");
+    REQUIRE(wrong_with(plain + "ender = 2\nobjectives = [[\"deliver\", \"Letter\", 1, \"item\", 211]]\n") == "");
+    has(wrong_with(plain + "ender = 2\nobjectives = [[\"deliver\", \"Letter\", 1, \"item\", 200]]\n"),
+        "no such quest item");
+
     /* a backpack holds forty: more could never be handed in, or given */
     REQUIRE(objective("[\"bring\", \"Amulet\", 40, \"item\", 200]") == "");
     has(objective("[\"bring\", \"Amulet\", 41, \"item\", 200]"), "a backpack holds 40");
@@ -250,6 +260,6 @@ TEST_CASE("quests that collect: a quest item is one quest's, and one row's in it
 
     CHECK(check_quest_links({quest(1, {210, 211}), quest(2, {212})}, err));
     CHECK_FALSE(check_quest_links({quest(1, {210}), quest(2, {210})}, err));
-    has(err, "quests 1 and 2 both collect item 210");
+    has(err, "quests 1 and 2 both use item 210");
     CHECK_FALSE(check_quest_links({quest(1, {210, 210})}, err));
 }

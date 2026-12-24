@@ -31,6 +31,10 @@ struct GoalRules {
     int (*item)(const QuestObjective &o) = nullptr;
     /* the item is there only for players on the quest (quest_items.h) */
     bool personal = false;
+    /* the player gets it when he takes the quest */
+    bool given = false;
+    /* whether a talk with this NPC counts for it; nullptr = none does */
+    bool (*counts_talk)(const QuestObjective &o, Character npc) = nullptr;
 };
 
 /* the character is one of those an objective names, and where it wants them */

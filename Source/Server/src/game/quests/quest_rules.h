@@ -24,6 +24,7 @@
 
 #include <vector>
 
+struct GoalRules;
 struct QuestState;
 
 inline constexpr int QUESTS_AT_ONCE = 25;   /* a player's log holds no more */
@@ -52,6 +53,8 @@ class PlayerQuest {
     const char *abandon() const;
     /* someone died and he gets the kill */
     void count_death(Character victim) const;
+    /* he talks with an NPC */
+    void count_talk(Character npc) const;
     /* tells him how far he is with an objective, and when that was the last */
     void tell_progress(size_t objective) const;
 
@@ -62,6 +65,7 @@ class PlayerQuest {
 
     bool may_repeat() const;
     void progress(size_t objective) const;
+    void count(bool (*GoalRules::*counts)(const QuestObjective &, Character), Character who) const;
 };
 
 /* the mark over an NPC's head for this player */
@@ -72,5 +76,8 @@ bool quest_near(Character player, Character npc);
 std::vector<Character> quest_sharers(Character killer);
 /* killer killed victim: it counts for their quests */
 void quest_death(Character killer, Character victim);
+
+/* the player looks at an NPC near him: it may be who a quest sends him to */
+void quest_talk(Character player, Character npc);
 
 #endif

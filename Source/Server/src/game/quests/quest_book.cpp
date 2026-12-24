@@ -27,7 +27,7 @@ QuestBook::QuestBook(std::vector<Quest> quests) : quests_(std::move(quests))
             by_npc_[q.ender].push_back(q.number);
         }
         for (const QuestObjective &o : q.objectives) {
-            if (o.goal == QuestGoal::collect) {
+            if (is_quest_items(o.goal)) {
                 by_item_[o.item] = q.number;
             }
         }

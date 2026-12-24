@@ -364,8 +364,7 @@ merc_QuestMark quest_mark(Character player, Character npc)
 
 bool quest_near(Character player, Character npc)
 {
-    return npc.active() && !npc.is_player() && !npc.is_body() && player.distance_to(npc) <= QUEST_TALK_RANGE &&
-           player.sees(npc);
+    return npc.active() && !npc.is_player() && !npc.is_body() && player.can_talk_to(npc);
 }
 
 std::vector<Character> quest_sharers(Character killer)

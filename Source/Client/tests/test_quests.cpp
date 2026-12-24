@@ -389,6 +389,21 @@ TEST_CASE("quest window: the server closes the one at its NPC and no other")
     CHECK(client().quest_page.open());
 }
 
+TEST_CASE("quest window: the server closes the shop at its NPC too, and no other")
+{
+    GameScene s;
+    const auto close_at = [](unsigned cn) {
+        says(merc_Envelope_quest_list_tag, [cn](auto &b) { b.quest_list.cn = cn; });
+    };
+
+    client().world.show_shop = 1;
+    client().world.shop.nr = NPC;
+    close_at(NPC + 1);
+    CHECK(client().world.show_shop == 1);
+    close_at(NPC);
+    CHECK(client().world.show_shop == 0);
+}
+
 TEST_CASE("quest window: Escape and the cross close it; closed it takes no clicks")
 {
     GameScene s;

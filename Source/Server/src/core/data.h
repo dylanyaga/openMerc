@@ -196,6 +196,7 @@ static_assert(sizeof(struct map) == 40, "a tile is 40 bytes");
 /* level differences permitted for attack / group */
 #define ATTACK_RANGE 3
 #define GROUP_RANGE  3
+#define TALK_RANGE   5 /* tiles: how near a player must be to an NPC to trade with it or talk about quests */
 
 /* CS, 991113: SIZEs in one header */
 #define CHARSIZE  (sizeof(struct character) * MAXCHARS)

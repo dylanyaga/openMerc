@@ -18,6 +18,7 @@
 #ifndef OPENMERC_TESTS_CLIENT_PLAYER_H
 #define OPENMERC_TESTS_CLIENT_PLAYER_H
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -68,7 +69,12 @@ inline merc_Envelope ask_give(int cn)
 }
 inline merc_Envelope ask_look(unsigned cn, bool depot = false)
 {
-    return ask(merc_Envelope_look_tag, [&](auto &b) { b.look = {cn, depot}; });
+    return ask(merc_Envelope_look_tag, [&](auto &b) { b.look = {cn, depot, false}; });
+}
+/* the client asks again what the shop it has open holds */
+inline merc_Envelope ask_shop_again(unsigned cn)
+{
+    return ask(merc_Envelope_look_tag, [&](auto &b) { b.look = {cn, false, true}; });
 }
 inline merc_Envelope ask_auto_look(unsigned cn, bool depot = false)
 {
@@ -163,5 +169,26 @@ struct ClientPlayer {
         return messages(ear);
     }
 };
+
+/* the first message of this kind among them, null for none */
+inline const merc_Envelope *find_message(const std::vector<merc_Envelope> &all, pb_size_t tag)
+{
+    const auto at = std::find_if(all.begin(), all.end(), [tag](const auto &e) { return e.which_body == tag; });
+
+    return at == all.end() ? nullptr : &*at;
+}
+
+/* the log lines among what a client was sent, as one text */
+inline std::string text_of(const std::vector<merc_Envelope> &all)
+{
+    std::string s;
+
+    for (const merc_Envelope &e : all) {
+        if (e.which_body == merc_Envelope_log_tag) {
+            s += e.body.log.text;
+        }
+    }
+    return s;
+}
 
 #endif

@@ -37,6 +37,7 @@ Non-commercial use only, as the original licence asks.
 #include "core/helper.h"
 
 #include "fixture.h"
+#include "client_player.h"
 
 namespace {
 
@@ -819,6 +820,64 @@ TEST_CASE("shop: nothing is traded with one who is out of sight, is no merchant 
     Shop(far).trade(s.shopper, 0);
     CHECK(far->item[0] == (unsigned)farware.nr());
     CHECK(s.shopper->gold == 100000);
+}
+
+TEST_CASE("shop: it is open to who stands within the talking range on the same side of the wall, and closes behind him")
+{
+    BlankWorld w;
+    ClientPlayer me;
+    Character keeper = make_npc({.name = "Keeper", .flags = CF_MERCHANT, .x = ARENA_X + 1, .y = ARENA_Y});
+    define_item_template(SALE_TEMPLATE, {.name = "ware", .flags = IF_TAKE | IF_WEAPON});
+    Item ware = Item::create(SALE_TEMPLATE);
+    const auto keeper_at = [&keeper](int distance) {
+        keeper.transfer_to(ARENA_X + distance, ARENA_Y);
+    };
+    const auto shows = [](const std::vector<merc_Envelope> &got) {
+        const merc_Envelope *e = find_message(got, merc_Envelope_look_at_tag);
+        return e && e->body.look_at.extended && find_message(got, merc_Envelope_look_slots_tag);
+    };
+    const auto closes = [&keeper](const std::vector<merc_Envelope> &got) {
+        const merc_Envelope *e = find_message(got, merc_Envelope_quest_list_tag);
+        return e && e->body.quest_list.cn == (unsigned)keeper.nr() && e->body.quest_list.row_count == 0;
+    };
+    const unsigned co = (unsigned)keeper.nr();
+    struct Row {
+        const char *what;
+        int distance;
+        bool his_roof, my_roof, open;
+    };
+    const Row rows[] = {{"beside him", 1, false, false, true},
+                        {"at the end of the range", TALK_RANGE, false, false, true},
+                        {"one tile too far", TALK_RANGE + 1, false, false, false},
+                        {"from the street", 2, true, false, false},
+                        {"from a house", 2, false, true, false},
+                        {"both indoors", 2, true, true, true}};
+
+    keeper->npc.sale[0] = SALE_TEMPLATE;
+    ware->carried = co;
+    ware->value = 100;
+    me.c->gold = 0;
+    keeper->item[0] = (unsigned)ware.nr();
+    for (const Row &r : rows) {
+        INFO("where: ", r.what);
+        keeper_at(r.distance);
+        REQUIRE(me.c.distance_to(keeper) == r.distance);
+        for (const auto &[c, roof] : {std::pair{keeper, r.his_roof}, std::pair{me.c, r.my_roof}}) {
+            Tile t(c.pos());
+            t->flags = roof ? t->flags | MF_INDOORS : t->flags & ~MF_INDOORS;
+            t->light = 200;
+        }
+        REQUIRE(me.c.sees(keeper));
+        std::vector<merc_Envelope> got = me.answers(ask_look(co));
+        CHECK(shows(got) == r.open);
+        CHECK(has(text_of(got), "You must come closer to talk to Keeper.") == !r.open);
+        got = me.answers(ask_shop_again(co));
+        CHECK(shows(got) == r.open);
+        CHECK(closes(got) == !r.open);
+        CHECK((Shop(keeper).item_at(me.c, 0).nr() == ware.nr()) == r.open);
+        CHECK(has(me.send(ask(merc_Envelope_shop_tag, [&](auto &b) { b.shop = {co, false, 0}; })), "cannot afford") ==
+              r.open);
+    }
 }
 
 TEST_CASE("shop: looking at a ware shows its name and description and costs nothing")

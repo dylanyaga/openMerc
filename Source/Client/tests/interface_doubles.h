@@ -216,7 +216,7 @@ inline std::string in_words(const merc_Envelope &e)
     case merc_Envelope_give_tag:
         return "give " + numbers({b.give.cn});
     case merc_Envelope_look_tag:
-        return "look " + who(b.look.cn, b.look.depot);
+        return (b.look.refresh ? "refresh " : "look ") + who(b.look.cn, b.look.depot);
     case merc_Envelope_auto_look_tag:
         return "ask the name of " + who(b.auto_look.cn, b.auto_look.depot);
     case merc_Envelope_shop_tag:

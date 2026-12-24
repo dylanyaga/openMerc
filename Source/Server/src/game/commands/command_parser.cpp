@@ -673,7 +673,11 @@ const MessageRow message_rows[] = {
         {merc_Envelope_look_tag, Stage::playing, true,
          [](Connection &c, const merc_Envelope &m) {
              if (m.body.look.cn < 0x8000) {
-                 do_look(c, m.body.look.cn | (m.body.look.depot ? 0x8000 : 0), 0);
+                 if (m.body.look.refresh && !m.body.look.depot) {
+                     Shop(Character(m.body.look.cn)).refresh(Character(c.usnr));
+                 } else {
+                     do_look(c, m.body.look.cn | (m.body.look.depot ? 0x8000 : 0), 0);
+                 }
              }
          }},
         {merc_Envelope_auto_look_tag, Stage::playing, false,

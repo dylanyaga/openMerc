@@ -103,7 +103,8 @@ message LookItem { uint32 x = 1; uint32 y = 2; }   // look at the item there
 // A character (cn); `depot` asks for the character's depot instead.
 message Attack { uint32 cn = 1; }
 message Give { uint32 cn = 1; }
-message Look { uint32 cn = 1; bool depot = 2; }     // from a click
+// refresh: the client asks again for what the shop it has open holds.
+message Look { uint32 cn = 1; bool depot = 2; bool refresh = 3; } // from a click, but for a refresh
 message AutoLook { uint32 cn = 1; bool depot = 2; } // the client's own, not counted as activity
 
 // The backpack, the shops and the skills. `action` is what a click does with
@@ -351,7 +352,8 @@ enum QuestMark {
 message QuestLine { string text = 1; uint32 have = 2; uint32 need = 3; uint32 sprite = 4; }
 
 // Server to client: the player looks at an NPC with several quests for them.
-// Without rows: there is nothing (more), the quest window closes. shop: the NPC
+// Without rows: there is nothing (more), or the player has walked away: the
+// quest window and the shop of this NPC close. shop: the NPC
 // sells things too, and the player is asked first which of the two he wants;
 // the shop opens when he asks for it (QuestAct SHOP).
 message QuestListRow { uint32 quest = 1; string title = 2; uint32 rank = 3; QuestMark mark = 4; }

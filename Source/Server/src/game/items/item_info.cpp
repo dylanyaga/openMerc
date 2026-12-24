@@ -16,6 +16,8 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
+#include <string>
 
 #include "core/server.h"
 #include "core/helper.h"
@@ -108,6 +110,25 @@ int stat_have(Character c, int s)
     }
 }
 
+/* what a hover calls it. A thing that stands in the world has a name for the builders, with a note in brackets where it
+   leads or belongs, "barrel (portal)": that is not the players' to know */
+std::string shown_name(Item it)
+{
+    std::string name = it->name;
+
+    if (it->flags & IF_TAKE) {
+        return name;
+    }
+    if (const size_t note = name.find('('); note != std::string::npos && note > 0) {
+        name.erase(note);
+        name.erase(name.find_last_not_of(' ') + 1);
+    }
+    if (!name.empty()) {
+        name[0] = (char)toupper((unsigned char)name[0]);
+    }
+    return name;
+}
+
 /* the worn items one column stands for: one slot, or both hands for a two-handed weapon */
 struct Column {
     Item worn[2];
@@ -141,7 +162,7 @@ ItemInfoData describe_item(Character viewer, Item it)
         return d;
     }
     d.found = true;
-    put_text(d.name, it->name);
+    put_text(d.name, shown_name(it).c_str());
     put_text(d.description, it->description);
     if (it->max_age[it->active ? 1 : 0] || it->max_damage) {
         put_text(d.condition, damage_text(it->damage_state));

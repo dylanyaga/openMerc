@@ -77,6 +77,9 @@ void QuestPage::received(const merc_QuestList &m)
         if (shown_.what != What::nothing && shown_.cn && shown_.cn == m.cn) {
             close();
         }
+        if (client().world.show_shop && (unsigned)client().world.shop.nr == m.cn) {
+            client().world.show_shop = 0;
+        }
         return;
     }
     Contents c;

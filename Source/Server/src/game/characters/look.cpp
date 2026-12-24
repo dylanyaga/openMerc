@@ -29,6 +29,7 @@
 #include "net/connection.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/quests/quest_rules.h"
 #include "game/quests/quest_view.h"
 #include "game/characters/shop.h"
 #include "game/characters/look_message.h"
@@ -185,8 +186,8 @@ void send_look_slots(int nr, const unsigned short *sprite, const unsigned *price
 }
 
 /* the same look for a player who logged in with the framed login (the values are computed in the
-   order the packets did: the random differences come first) */
-static void describe_framed(Character cn, Character co, int p, int autoflag)
+   order the packets did: the random differences come first); trades: a merchant shows what he sells */
+static void describe_framed(Character cn, Character co, int p, int autoflag, bool trades)
 {
     int nr = cn->connection, hp_diff = 0, end_diff = 0, mana_diff = 0, in;
     merc_LookAt l = merc_LookAt_init_zero;
@@ -214,8 +215,8 @@ static void describe_framed(Character cn, Character co, int p, int autoflag)
     l.id = (unsigned short)co.identity();
     l.mana = about(co->mana[ST_TOTAL], mana_diff);
     l.a_mana = about(from_milli(co->a_mana), mana_diff);
-    l.extended = co.has(CF_MERCHANT | CF_BODY) && !autoflag;
-    if (l.extended && !cn.hand().empty() && co.has(CF_MERCHANT)) {
+    l.extended = (trades || co.is_body()) && !autoflag;
+    if (l.extended && !cn.hand().empty() && trades) {
         in = cn.hand().item().nr();
         l.pl_price = Shop::barter(cn, Item(in).value(), 0);
     }
@@ -233,7 +234,7 @@ static void describe_framed(Character cn, Character co, int p, int autoflag)
     for (int m = 0; m < MAXINV; m++) {
         if ((in = co->item[m]) != 0 && what.shows(cn, Item(in))) {
             sprite[m] = Item(in)->sprite[0];
-            price[m] = co.has(CF_MERCHANT) ? Shop::barter(cn, Item(in).value(), 1) : 0;
+            price[m] = trades ? Shop::barter(cn, Item(in).value(), 1) : 0;
         }
     }
     for (int m = 0; m < MAXWORN; m++) { /* the look's slots: the backpack, then the worn ones */
@@ -250,11 +251,20 @@ static void describe_framed(Character cn, Character co, int p, int autoflag)
     send_look_slots(nr, sprite, price, MAXSHOP);
 }
 
+/* it sells things or has a quest for him, but he is too far away for either */
+static bool has_business_from_afar(Character cn, Character co)
+{
+    return !co.is_player() && !co.is_body() && !cn.can_talk_to(co) &&
+           (co.has(CF_MERCHANT) || quest_mark(cn, co) != merc_QuestMark_QUEST_NONE);
+}
+
 void Character::describe_to(Character cn, int p, int godflag, int autoflag, int lootflag) const
 {
     Character co = *this;
+    /* from too far away a merchant is looked at like anybody else */
+    const bool trades = co.has(CF_MERCHANT) && !co.is_body() && (godflag || cn.can_talk_to(co));
 
-    if (!autoflag && !co.has(CF_MERCHANT) && !co.is_body()) {
+    if (!autoflag && !trades && !co.is_body()) {
         if (cn.rules().speech.talks_too_fast(cn)) {
             return;
         }
@@ -276,15 +286,15 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
 
     const bool talks = !autoflag && !godflag && !lootflag; /* lootflag: a shop's window that is open is shown anew */
 
-    if (talks && co.has(CF_MERCHANT) && ask_shop_or_quests(cn, co)) {
+    if (talks && trades && ask_shop_or_quests(cn, co)) {
         return;
     }
-    describe_framed(cn, co, p, autoflag);
-    if (talks && !co.has(CF_MERCHANT)) {
-        talk_about_quests(cn, co);
+    describe_framed(cn, co, p, autoflag, trades);
+    if (talks && !trades && !talk_about_quests(cn, co) && has_business_from_afar(cn, co)) {
+        cn.log(1, "You must come closer to talk to %s.\n", co->name);
     }
 
-    if (cn.has(CF_GOD | CF_IMP | CF_USURP) && !autoflag && !co.has(CF_MERCHANT) && !co.is_body() && !co.is_god()) {
+    if (cn.has(CF_GOD | CF_IMP | CF_USURP) && !autoflag && !trades && !co.is_body() && !co.is_god()) {
         cn.log(3, "This is char %d, created from template %d, pos %d,%d\n", co.nr(), co->temp, co->x, co->y);
         if (co.has(CF_GOLDEN)) {
             cn.log(3, "Golden List.\n");

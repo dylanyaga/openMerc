@@ -27,8 +27,7 @@
 struct GoalRules;
 struct QuestState;
 
-inline constexpr int QUESTS_AT_ONCE = 25;   /* a player's log holds no more */
-inline constexpr int QUEST_TALK_RANGE = 10; /* tiles: how near an NPC must be to talk about quests */
+inline constexpr int QUESTS_AT_ONCE = 25; /* a player's log holds no more */
 
 /* one player and one quest: nothing is kept here, it is worked out from the book, the log and the player */
 class PlayerQuest {
@@ -74,7 +73,7 @@ class PlayerQuest {
 
 /* the mark over an NPC's head for this player */
 merc_QuestMark quest_mark(Character player, Character npc);
-/* he is near enough to talk to it and sees it */
+/* an NPC he can talk to from where he stands */
 bool quest_near(Character player, Character npc);
 /* whose quests a kill counts for: the player's (a follower's kill is its master's) and those of his group he sees */
 std::vector<Character> quest_sharers(Character killer);

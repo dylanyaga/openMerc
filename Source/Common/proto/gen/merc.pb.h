@@ -173,9 +173,11 @@ typedef struct _merc_Give {
     uint32_t cn;
 } merc_Give;
 
+/* refresh: the client asks again for what the shop it has open holds. */
 typedef struct _merc_Look {
     uint32_t cn;
     bool depot;
+    bool refresh;
 } merc_Look;
 
 typedef struct _merc_AutoLook {
@@ -573,7 +575,8 @@ typedef struct _merc_QuestLine {
 } merc_QuestLine;
 
 /* Server to client: the player looks at an NPC with several quests for them.
- Without rows: there is nothing (more), the quest window closes. shop: the NPC
+ Without rows: there is nothing (more), or the player has walked away: the
+ quest window and the shop of this NPC close. shop: the NPC
  sells things too, and the player is asked first which of the two he wants;
  the shop opens when he asks for it (QuestAct SHOP). */
 typedef struct _merc_QuestListRow {
@@ -834,7 +837,7 @@ extern "C" {
 #define merc_LookItem_init_default               {0, 0}
 #define merc_Attack_init_default                 {0}
 #define merc_Give_init_default                   {0}
-#define merc_Look_init_default                   {0, 0}
+#define merc_Look_init_default                   {0, 0, 0}
 #define merc_AutoLook_init_default               {0, 0}
 #define merc_Inv_init_default                    {0, 0, 0}
 #define merc_InvLook_init_default                {0}
@@ -899,7 +902,7 @@ extern "C" {
 #define merc_LookItem_init_zero                  {0, 0}
 #define merc_Attack_init_zero                    {0}
 #define merc_Give_init_zero                      {0}
-#define merc_Look_init_zero                      {0, 0}
+#define merc_Look_init_zero                      {0, 0, 0}
 #define merc_AutoLook_init_zero                  {0, 0}
 #define merc_Inv_init_zero                       {0, 0, 0}
 #define merc_InvLook_init_zero                   {0}
@@ -993,6 +996,7 @@ extern "C" {
 #define merc_Give_cn_tag                         1
 #define merc_Look_cn_tag                         1
 #define merc_Look_depot_tag                      2
+#define merc_Look_refresh_tag                    3
 #define merc_AutoLook_cn_tag                     1
 #define merc_AutoLook_depot_tag                  2
 #define merc_Inv_action_tag                      1
@@ -1316,7 +1320,8 @@ X(a, STATIC,   SINGULAR, UINT32,   cn,                1)
 
 #define merc_Look_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   cn,                1) \
-X(a, STATIC,   SINGULAR, BOOL,     depot,             2)
+X(a, STATIC,   SINGULAR, BOOL,     depot,             2) \
+X(a, STATIC,   SINGULAR, BOOL,     refresh,           3)
 #define merc_Look_CALLBACK NULL
 #define merc_Look_DEFAULT NULL
 
@@ -1987,7 +1992,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_LookItem_size                       12
 #define merc_LookSlot_size                       12
 #define merc_LookSlots_size                      174
-#define merc_Look_size                           8
+#define merc_Look_size                           10
 #define merc_Mode_size                           6
 #define merc_Move_size                           12
 #define merc_Origin_size                         12

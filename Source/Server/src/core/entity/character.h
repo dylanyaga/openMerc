@@ -391,6 +391,9 @@ class Character : public Handle<Character, CharId, struct character> {
 	   to 200; stealth, perception, light, line of sight); itself always 1
 	   (was do_char_can_see) */
     int sees(Character co) const;
+    /* near enough to trade with it or talk about quests: within TALK_RANGE tiles, in sight, and no wall of a house
+       between them (both indoors or both outdoors) */
+    bool can_talk_to(Character co) const;
     /* the same for an item on the ground; hidden items are harder (was
 	   do_char_can_see_item) */
     int sees(Item it) const;

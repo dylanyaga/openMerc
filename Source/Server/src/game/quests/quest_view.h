@@ -30,6 +30,8 @@ bool talk_about_quests(Character player, Character npc);
 bool ask_shop_or_quests(Character player, Character merchant);
 /* he gives it something one of his quests here wants: that quest's page; false = none does */
 bool quest_wants(Character player, Character npc, int item_template);
+/* what he has open at this NPC, its quests or its shop, closes */
+void send_close(Character player, Character npc);
 /* what the client asks for */
 void quest_act(Character player, const merc_QuestAct &act);
 

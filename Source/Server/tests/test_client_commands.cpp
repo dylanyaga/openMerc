@@ -34,6 +34,7 @@
 #include "net/connection.h"
 #include "Common/itemdrivers.h"
 #include "game/items/item_data.h"
+#include "game/items/item_info.h"
 
 #include "fixture.h"
 #include "client_player.h"
@@ -41,19 +42,6 @@
 namespace {
 
 constexpr unsigned OFF = 0x10000; /* the first position a client cannot mean */
-
-/* the log lines among what a client was sent, as one text */
-std::string text_of(const std::vector<merc_Envelope> &all)
-{
-    std::string s;
-
-    for (const merc_Envelope &e : all) {
-        if (e.which_body == merc_Envelope_log_tag) {
-            s += e.body.log.text;
-        }
-    }
-    return s;
-}
 
 /* how many of the messages are of this kind */
 int count_of(const std::vector<merc_Envelope> &all, pb_size_t tag)
@@ -746,6 +734,25 @@ TEST_CASE("hovering: an item on the ground is told about only when the player se
         REQUIRE(got.size() == 1);
         REQUIRE(got[0].which_body == merc_Envelope_item_info_tag);
         CHECK(got[0].body.item_info.found == seen);
+    }
+}
+
+TEST_CASE("hovering: the builders' note in the name of a thing that stands in the world stays theirs")
+{
+    BlankWorld w;
+    Character c = make_player({.name = "Ann"});
+    const struct {
+        const char *name;
+        unsigned long long flags;
+        const char *shown;
+    } rows[] = {{"barrel (portal)", IF_USE, "Barrel"}, {"Torch(Geoffrey)", 0, "Torch"},
+                {"Hole (to Room I", 0, "Hole"},        {"Barrel", 0, "Barrel"},
+                {"(nameless)", 0, "(nameless)"},       {"potion (small)", IF_TAKE, "potion (small)"}};
+
+    int x = ARENA_X;
+    for (const auto &r : rows) {
+        const Item it = make_item({.name = r.name, .flags = r.flags, .x = ++x, .y = ARENA_Y});
+        CHECK(std::string(describe_item(c, it).name) == r.shown);
     }
 }
 

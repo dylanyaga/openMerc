@@ -189,13 +189,6 @@ void stand_by(Character c, Character where)
     c->y = (short)(where->y + 1);
 }
 
-const merc_Envelope *find_message(const std::vector<merc_Envelope> &all, pb_size_t tag)
-{
-    const auto at = std::find_if(all.begin(), all.end(), [tag](const auto &e) { return e.which_body == tag; });
-
-    return at == all.end() ? nullptr : &*at;
-}
-
 /* the quest's text in the messages, its pieces put together */
 std::string quest_text(const std::vector<merc_Envelope> &all)
 {
@@ -204,18 +197,6 @@ std::string quest_text(const std::vector<merc_Envelope> &all)
     for (const merc_Envelope &e : all) {
         if (e.which_body == merc_Envelope_quest_text_tag) {
             s += e.body.quest_text.text;
-        }
-    }
-    return s;
-}
-
-std::string log_text(const std::vector<merc_Envelope> &all)
-{
-    std::string s;
-
-    for (const merc_Envelope &e : all) {
-        if (e.which_body == merc_Envelope_log_tag) {
-            s += e.body.log.text;
         }
     }
     return s;
@@ -422,8 +403,8 @@ TEST_CASE("quests: looking at an NPC opens its one quest, or a list of several, 
     CHECK(e->body.quest_list.row[1].quest == 2);
     CHECK(e->body.quest_list.row[1].mark == merc_QuestMark_QUEST_OFFERED);
 
-    r.me.c.transfer_to(ARENA_X + 2 + QUEST_TALK_RANGE, ARENA_Y);
-    REQUIRE(r.me.c.distance_to(r.giver) == QUEST_TALK_RANGE + 1);
+    r.me.c.transfer_to(ARENA_X + 2 + TALK_RANGE, ARENA_Y);
+    REQUIRE(r.me.c.distance_to(r.giver) == TALK_RANGE + 1);
     got = r.me.answers(ask_look(r.giver.nr()));
     CHECK(find_message(got, merc_Envelope_look_at_tag));
     CHECK_FALSE(find_message(got, merc_Envelope_quest_list_tag));
@@ -508,6 +489,11 @@ TEST_CASE("quests: a merchant with one for the player asks first; the shop opens
     got = r.me.answers(ask_quest(merc_QuestAct_Action_SHOP, 0, r.giver.nr()));
     CHECK(shop_opens(got));
     CHECK_FALSE(asks(got));
+
+    got = r.me.answers(ask_shop_again(r.giver.nr())); /* the client's own, while the shop is open */
+    CHECK(shop_opens(got));
+    CHECK_FALSE(asks(got));
+    CHECK(asks(r.me.answers(ask_look(r.giver.nr())))); /* a click asks anew */
 
     r.accept(1);
     r.kill(RAT_KIND);
@@ -672,7 +658,7 @@ TEST_CASE("quests: every reward is given, and of those to choose from the one ch
     r.accept(1);
     r.cheese();
     const int had = r.me.c->points_tot, gold = r.me.c->gold;
-    CHECK(has(log_text(r.complete(1, 2)), "Choose a reward")); /* there is no third */
+    CHECK(has(text_of(r.complete(1, 2)), "Choose a reward")); /* there is no third */
     CHECK(r.underway(1));
     r.complete(1, 0);
     CHECK_FALSE(r.underway(1));
@@ -697,7 +683,7 @@ TEST_CASE("quests: without room for the reward nothing is taken; what is handed 
     for (int slot = 1; slot < MAXINV; slot++) {
         carry_item(r.me.c, Carried::pack, slot);
     }
-    CHECK(has(log_text(r.complete(1)), "too full"));
+    CHECK(has(text_of(r.complete(1)), "too full"));
     CHECK(r.underway(1));
     CHECK(carried_of(r.me.c, CHEESE) == 1);
     Item out(r.me.c->item[5]);
@@ -771,6 +757,33 @@ TEST_CASE("quests: who knows the skill already can do the quest once, for the re
     CHECK_FALSE(r.underway(1));
 }
 
+TEST_CASE("quests: a wall of a house between them: the player is told to come closer, unless there is nothing to say")
+{
+    QuestWorldRig r;
+    const char *closer = "You must come closer to talk to Jamil.";
+    const auto told = [&r] {
+        return text_of(r.me.answers(ask_look(r.giver.nr())));
+    };
+
+    CHECK_FALSE(has(told(), closer));
+    r.quests({kill_rats()});
+    CHECK_FALSE(has(told(), closer));
+    Tile(r.giver.pos())->flags |= MF_INDOORS;
+    Tile(r.giver.pos())->light = 200;
+    REQUIRE(r.me.c.sees(r.giver));
+    CHECK(has(told(), closer));
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED); /* seen from afar */
+    r.accept(1);
+    CHECK_FALSE(r.underway(1));
+    Tile(r.me.c.pos())->flags |= MF_INDOORS;
+    CHECK_FALSE(has(told(), closer));
+    r.accept(1);
+    CHECK(r.underway(1));
+    r.quests({});
+    Tile(r.me.c.pos())->flags &= ~MF_INDOORS;
+    CHECK_FALSE(has(told(), closer));
+}
+
 TEST_CASE("quests: giving one up forgets what was counted, and it can be taken again")
 {
     QuestWorldRig r;
@@ -808,7 +821,7 @@ TEST_CASE("quests: the log holds so many and no more")
         r.accept(n);
         REQUIRE(r.underway(n));
     }
-    CHECK(has(log_text(r.accept(QUESTS_AT_ONCE + 1)), "full"));
+    CHECK(has(text_of(r.accept(QUESTS_AT_ONCE + 1)), "full"));
     CHECK_FALSE(r.underway(QUESTS_AT_ONCE + 1));
 }
 
@@ -833,7 +846,7 @@ TEST_CASE("quests: a client that asks for what is not there gets nothing")
         INFO("quest ", e.body.quest_act.quest, " at ", e.body.quest_act.cn);
         CHECK(r.me.answers(e).empty());
     }
-    CHECK(has(log_text(r.complete(1)), "not done"));
+    CHECK(has(text_of(r.complete(1)), "not done"));
     CHECK(r.state(1) == nullptr);
 }
 
@@ -889,7 +902,7 @@ TEST_CASE("quests: the window closes when the player walks away from the NPC")
     r.me.answers(ask_look(r.giver.nr()));
     sync_quests(r.me.ear.c);
     CHECK(messages(r.me.ear).empty());
-    r.me.c.transfer_to(ARENA_X + 2 + QUEST_TALK_RANGE, ARENA_Y);
+    r.me.c.transfer_to(ARENA_X + 2 + TALK_RANGE, ARENA_Y);
     messages(r.me.ear);
     sync_quests(r.me.ear.c);
     std::vector<merc_Envelope> got = messages(r.me.ear);
@@ -1357,7 +1370,7 @@ TEST_CASE("quests: a delivery is not taken on without room for the parcel")
     for (int slot = 0; slot < MAXINV - 1; slot++) {
         carry_item(r.me.c, Carried::pack, slot);
     }
-    CHECK(has(log_text(r.accept(1)), "too full"));
+    CHECK(has(text_of(r.accept(1)), "too full"));
     CHECK_FALSE(r.underway(1));
     CHECK(tails_of(r.me.c, r.me.c).empty());
     const Item out(r.me.c->item[3]);
@@ -1382,11 +1395,11 @@ TEST_CASE("quests: a talk counts when the player looks at the NPC from near, onc
     r.me.answers(ask_look(r.giver.nr())); /* the wrong one */
     CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
     const short x = r.other->x;
-    r.other->x = (short)(ann->x + QUEST_TALK_RANGE + 1);
+    r.other->x = (short)(ann->x + TALK_RANGE + 1);
     r.me.answers(ask_look(r.other.nr()));
     CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
     r.other->x = x;
-    CHECK(has(log_text(r.me.answers(ask_look(r.other.nr()))), "Speak with Inga: 1/1"));
+    CHECK(has(text_of(r.me.answers(ask_look(r.other.nr()))), "Speak with Inga: 1/1"));
     CHECK(r.mark() == merc_QuestMark_QUEST_READY);
 
     /* one that ends with whom he is sent to can be handed in at that same look */
@@ -1412,7 +1425,7 @@ TEST_CASE("quests: an area is found by being in it, once the player is on the qu
         r.me.c->x = (short)x;
         messages(r.me.ear);
         sync_quests(r.me.ear.c);
-        return log_text(messages(r.me.ear));
+        return text_of(messages(r.me.ear));
     };
 
     stand(ARENA_X + 6);
@@ -1506,7 +1519,7 @@ TEST_CASE("trades: settled on the spot as often as the player can pay, with noth
     REQUIRE(e);
     CHECK(e->body.quest_page.mark == merc_QuestMark_QUEST_READY);
     CHECK(e->body.quest_page.line[0].have == 6);
-    CHECK_FALSE(has(log_text(r.accept(1)), "Quest accepted"));
+    CHECK_FALSE(has(text_of(r.accept(1)), "Quest accepted"));
     CHECK_FALSE(r.underway(1));
     for (int left : {7, 1}) {
         r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.giver.nr()));
@@ -1529,7 +1542,7 @@ TEST_CASE("trades: points make no room in a full backpack, and nothing is spent"
     for (int slot = 0; slot < MAXINV; slot++) {
         carry_item(ann, Carried::pack, slot);
     }
-    CHECK(has(log_text(r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.giver.nr()))), "too full"));
+    CHECK(has(text_of(r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.giver.nr()))), "too full"));
     CHECK(Conversation::stronghold_points(ann) == 6);
 }
 

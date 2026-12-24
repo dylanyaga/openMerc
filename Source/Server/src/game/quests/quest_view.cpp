@@ -91,12 +91,6 @@ void send_list(Character player, Character npc, const std::vector<QuestHere> &he
     xsend_message(player->connection, e);
 }
 
-/* the window he has open at this NPC closes */
-void send_close(Character player, Character npc)
-{
-    send_list(player, npc, {});
-}
-
 void send_gifts(Character player, const Quest &q)
 {
     merc_Envelope e = merc_Envelope_init_zero;
@@ -241,13 +235,18 @@ void open_shop(Character player, const merc_QuestAct &act)
 {
     const Character merchant = act.cn < (uint32_t)MAXCHARS ? Character((int)act.cn) : Character();
 
-    if (merchant && merchant.has(CF_MERCHANT) && !merchant.is_body()) {
+    if (merchant && merchant.has(CF_MERCHANT) && !merchant.is_body() && player.can_talk_to(merchant)) {
         window_at(player, Character());
         player.look_at(merchant, 0, 0, 1);
     }
 }
 
 } // namespace
+
+void send_close(Character player, Character npc)
+{
+    send_list(player, npc, {});
+}
 
 bool talk_about_quests(Character player, Character npc)
 {

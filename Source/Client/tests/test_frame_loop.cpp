@@ -462,7 +462,7 @@ TEST_CASE("frame loop: an open shop is looked at again every 9th frame")
     }
     CHECK(s.sent().empty());
     s.loop.look_timers();
-    CHECK(s.sent() == "look 7");
+    CHECK(s.sent() == "refresh 7"); /* not a click's look: the server would ask "shop or quests" again */
     CHECK(s.loop.lookstep == 0);
     client().world.show_shop = 0;
 }

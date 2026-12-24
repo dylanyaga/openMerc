@@ -126,6 +126,9 @@ void Commands::look_at(pb_size_t tag, int co, bool click)
     e.which_body = tag;
     e.body.look.cn = (uint32_t)co & 0x7fff; /* look and auto_look: the number and the depot flag */
     e.body.look.depot = (co & 0x8000) != 0;
+    if (tag == merc_Envelope_look_tag) {
+        e.body.look.refresh = !click;
+    }
     post(e, click);
 }
 

@@ -106,6 +106,15 @@ int Character::sees(Character co) const
     return d;
 }
 
+bool Character::can_talk_to(Character co) const
+{
+    const auto indoors = [](Character c) {
+        return Tile(c.pos()).has(MF_INDOORS);
+    };
+
+    return distance_to(co) <= TALK_RANGE && indoors(*this) == indoors(co) && sees(co);
+}
+
 int Character::sees(Item it) const
 {
     Character c = *this;

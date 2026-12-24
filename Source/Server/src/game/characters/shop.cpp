@@ -25,6 +25,7 @@
 #include "app/game_log.h"
 #include "game/items/item_data.h"
 #include "game/quests/quest_items.h"
+#include "game/quests/quest_view.h"
 
 int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling, flag=0 merchant is buying
 {
@@ -90,7 +91,7 @@ Item Shop::item_at(Character cn, int nr) const
     if (!co.has(CF_MERCHANT) && !co.is_body()) {
         return Item();
     }
-    if (!co.is_body() && !cn.sees(co)) {
+    if (!co.is_body() && !cn.can_talk_to(co)) {
         return Item();
     }
     if (co.is_body() && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
@@ -136,6 +137,20 @@ static bool hand_over(Character co, Character cn, Item thing)
     return true;
 }
 
+void Shop::refresh(Character cn) const
+{
+    const Character co = keeper_;
+
+    if (!co.sane() || !co.has(CF_MERCHANT) || co.is_body()) {
+        return;
+    }
+    if (cn.can_talk_to(co)) {
+        cn.look_at(co, 0, 0, 1);
+    } else {
+        send_close(cn, co);
+    }
+}
+
 void Shop::trade(Character cn, int nr) const
 {
     Character co = keeper_;
@@ -147,7 +162,7 @@ void Shop::trade(Character cn, int nr) const
     if (!co.has(CF_MERCHANT) && !co.is_body()) {
         return;
     }
-    if (!co.is_body() && !cn.sees(co)) {
+    if (!co.is_body() && !cn.can_talk_to(co)) {
         return;
     }
     if (co.is_body() && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {

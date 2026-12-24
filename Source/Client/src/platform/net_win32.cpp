@@ -110,6 +110,9 @@ int Win32Socket::connect(uint32_t addr, int port)
         err = WSAGetLastError();
         return -1;
     }
+    /* a click goes out at once, it does not wait until the last one has arrived */
+    const int on = 1;
+    setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, (const char *)&on, sizeof(on));
     return 0;
 }
 

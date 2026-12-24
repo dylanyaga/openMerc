@@ -20,6 +20,7 @@
 #include <errno.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include "platform/socket.h"
@@ -115,6 +116,9 @@ int PosixSocket::connect(uint32_t addr, int port)
         err = errno;
         return -1;
     }
+    /* a click goes out at once, it does not wait until the last one has arrived */
+    const int on = 1;
+    setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, &on, sizeof(on));
     return 0;
 }
 

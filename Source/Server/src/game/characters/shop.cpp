@@ -195,7 +195,9 @@ void Shop::trade(Character cn, int nr) const
 
         cn->gold += pr;
 
-        co.take(Item(in));
+        if (!co.take(Item(in))) { /* no room among the wares: nobody would have it */
+            Item(in)->used = USE_EMPTY;
+        }
         chlog(cn.nr(), "Sold %s", Item(in)->name);
         cn.log(1, "You sold a %s for %dG %dS.\n", Item(in)->reference, pr / 100, pr % 100);
 

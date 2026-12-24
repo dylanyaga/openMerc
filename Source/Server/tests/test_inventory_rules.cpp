@@ -683,6 +683,24 @@ TEST_CASE("shop: a merchant buys what is of the kind he sells and pays by the sk
     CHECK(has(all_told(s.ear), "You sold a sword for 7G 50S."));
 }
 
+TEST_CASE("shop: what a merchant buys with no room left among his wares is gone, not left without an owner")
+{
+    BlankWorld w;
+    Shopping s;
+
+    for (int slot = 0; slot < MAXINV; slot++) {
+        if (!s.keeper->item[slot]) {
+            carry_item(s.keeper, Carried::pack, slot, {.flags = IF_TAKE | IF_WEAPON});
+        }
+    }
+    s.keeper->gold = 100000;
+    Item sword = carry_item(s.shopper, Carried::hand, 0, {.name = "sword", .flags = IF_TAKE | IF_WEAPON, .value = 100});
+
+    s.trade(0);
+    CHECK(has(all_told(s.ear), "You sold a sword"));
+    CHECK(sword->used == USE_EMPTY);
+}
+
 TEST_CASE("shop: a merchant buys armor, magic and miscellany only when his own wares are of that kind")
 {
     BlankWorld w;

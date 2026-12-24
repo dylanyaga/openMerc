@@ -189,14 +189,6 @@ TEST_BIN  = $(OBJDIR)/tests/run-tests
 # the runner is the same as in merc-server
 TEST_CXXFLAGS = $(filter-out $(OPT),$(CXXFLAGS)) -O0
 
-test: $(TEST_BIN) $(TESTWORLD)
-	tests/run_unit.py $(TEST_BIN)
-
-# the same cases one after another in one process (doctest's own runner;
-# options in ARGS, e.g. ARGS='-tc="saying: *"')
-test-serial: $(TEST_BIN) $(TESTWORLD)
-	$(TEST_BIN) $(ARGS) </dev/null
-
 # the worlds the tests start from (there are no .dat files any more):
 #   seed       merc-server init: content/ loaded into an empty world.db and
 #              populated (the NPCs come 10 s after the start). The smoke tests
@@ -220,6 +212,15 @@ $(TESTWORLD): $(SEED) tests/world/testworld.sim
 	cp -r $(SEED_DIR) $(TESTWORLD_DIR)
 	cd $(TESTWORLD_DIR) && $(CURDIR)/$(SERVER_BIN) simulate --ticks 10800 --seed 1 \
 		--script $(CURDIR)/tests/world/testworld.sim > sim.log 2>&1 || { tail -20 sim.log; exit 1; }
+
+# (after the worlds are named: a prerequisite is read where it stands)
+test: $(TEST_BIN) $(TESTWORLD)
+	tests/run_unit.py $(TEST_BIN)
+
+# the same cases one after another in one process (doctest's own runner;
+# options in ARGS, e.g. ARGS='-tc="saying: *"')
+test-serial: $(TEST_BIN) $(TESTWORLD)
+	$(TEST_BIN) $(ARGS) </dev/null
 
 $(SHAKEWORLD): $(SERVER_BIN) $(CONTENT_FILES) data/badnames.txt data/badwords.txt deploy/server.conf.example \
 		tests/world/testworld.sim tests/content_shake.py

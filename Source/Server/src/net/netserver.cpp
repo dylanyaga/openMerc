@@ -20,6 +20,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 
@@ -106,7 +107,7 @@ int Server::port(void) const
 
 void Server::accept_new(void)
 {
-    int n, nsock, one = 1, onek = 65536, zero = 0;
+    int n, nsock, one = 1, onek = 65536;
     socklen_t len = sizeof(struct sockaddr_in);
     struct sockaddr_in addr;
 
@@ -117,10 +118,10 @@ void Server::accept_new(void)
     }
     ioctl(nsock, FIONBIO, (u_long *)&one); // non-blocking mode
 
-    //setsockopt(nsock,IPPROTO_TCP,TCP_NODELAY,(const char *)&one,sizeof(int));
+    /* a tick goes out when it is made, not when the client has confirmed the one before */
+    setsockopt(nsock, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(int));
     setsockopt(nsock, SOL_SOCKET, SO_SNDBUF, (const char *)&onek, sizeof(int));
     setsockopt(nsock, SOL_SOCKET, SO_RCVBUF, (const char *)&onek, sizeof(int));
-    setsockopt(nsock, SOL_SOCKET, SO_LINGER, (const char *)&zero, sizeof(int));
     setsockopt(nsock, SOL_SOCKET, SO_KEEPALIVE, (const char *)&one, sizeof(int));
 
     for (n = 1; n < MAXPLAYER; n++) {

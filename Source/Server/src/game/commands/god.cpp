@@ -24,9 +24,7 @@
 
 static void run_black(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_BLACK);
+    god_set_flag(c, Character(dbatoi(a.arg[1])), CF_BLACK);
 }
 
 const ChatCommand black_command{
@@ -41,9 +39,7 @@ const ChatCommand black_command{
 
 static void run_cap(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    game().login.set_limit(Character(cn), atoi(arg[1]));
+    game().login.set_limit(c, atoi(a.arg[1]));
 }
 
 const ChatCommand cap_command{
@@ -60,9 +56,7 @@ const ChatCommand cap_command{
 
 static void run_create(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_create(Character(cn), atoi(arg[1]));
+    god_create(c, atoi(a.arg[1]));
 }
 
 const ChatCommand create_command{
@@ -77,9 +71,7 @@ const ChatCommand create_command{
 
 static void run_erase(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_erase(Character(cn), Character(dbatoi(arg[1])), 0);
+    god_erase(c, Character(dbatoi(a.arg[1])), 0);
 }
 
 const ChatCommand erase_command{
@@ -94,9 +86,7 @@ const ChatCommand erase_command{
 
 static void run_ggold(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_gold_char(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]), arg[3]);
+    god_gold_char(c, Character(c.char_from_arg(a.arg[1])), atoi(a.arg[2]), a.arg[3]);
 }
 
 const ChatCommand ggold_command{
@@ -111,9 +101,7 @@ const ChatCommand ggold_command{
 
 static void run_god_flag(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_GOD);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_GOD);
 }
 
 const ChatCommand god_flag_command{
@@ -128,9 +116,7 @@ const ChatCommand god_flag_command{
 
 static void run_god_immortal(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_IMMORTAL);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_IMMORTAL);
 }
 
 const ChatCommand god_immortal_command{
@@ -145,9 +131,7 @@ const ChatCommand god_immortal_command{
 
 static void run_god_password(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_change_pass(Character(cn), Character(dbatoi(arg[1])), arg[2]);
+    god_change_pass(c, Character(dbatoi(a.arg[1])), a.arg[2]);
 }
 
 const ChatCommand god_password_command{
@@ -162,9 +146,7 @@ const ChatCommand god_password_command{
 
 static void run_god_purple(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_purple(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
+    god_set_purple(c, Character(c.char_from_arg(a.arg[1])));
 }
 
 const ChatCommand god_purple_command{
@@ -179,9 +161,7 @@ const ChatCommand god_purple_command{
 
 static void run_golden(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_GOLDEN);
+    god_set_flag(c, Character(dbatoi(a.arg[1])), CF_GOLDEN);
 }
 
 const ChatCommand golden_command{
@@ -197,8 +177,7 @@ const ChatCommand golden_command{
 
 static void run_grolmstart(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_grolm_start(Character(cn));
+    god_grolm_start(c);
 }
 
 const ChatCommand grolmstart_command{
@@ -212,9 +191,7 @@ const ChatCommand grolmstart_command{
 
 static void run_iinfo(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_iinfo(Character(cn), atoi(arg[1]));
+    god_iinfo(c, atoi(a.arg[1]));
 }
 
 const ChatCommand iinfo_command{
@@ -229,9 +206,7 @@ const ChatCommand iinfo_command{
 
 static void run_imp_flag(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_IMP);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_IMP);
 }
 
 const ChatCommand imp_flag_command{
@@ -246,8 +221,7 @@ const ChatCommand imp_flag_command{
 
 static void run_looting(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_set_gflag(Character(cn), GF_LOOTING);
+    god_set_gflag(c, GF_LOOTING);
 }
 
 const ChatCommand looting_command{
@@ -261,9 +235,7 @@ const ChatCommand looting_command{
 
 static void run_lower(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    exp_lower.apply(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
+    exp_lower.apply(c, Character(c.char_from_arg(a.arg[1])), atoi(a.arg[2]));
 }
 
 const ChatCommand lower_command{
@@ -278,8 +250,7 @@ const ChatCommand lower_command{
 
 static void run_mayhem(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_set_gflag(Character(cn), GF_MAYHEM);
+    god_set_gflag(c, GF_MAYHEM);
 }
 
 const ChatCommand mayhem_command{
@@ -293,9 +264,7 @@ const ChatCommand mayhem_command{
 
 static void run_perase(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_erase(Character(cn), Character(dbatoi(arg[1])), 1);
+    god_erase(c, Character(dbatoi(a.arg[1])), 1);
 }
 
 const ChatCommand perase_command{
@@ -310,9 +279,7 @@ const ChatCommand perase_command{
 
 static void run_safe(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_SAFE);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_SAFE);
 }
 
 const ChatCommand safe_command{
@@ -327,9 +294,7 @@ const ChatCommand safe_command{
 
 static void run_save(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_save(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
+    god_save(c, Character(c.char_from_arg(a.arg[1])));
 }
 
 const ChatCommand save_command{
@@ -345,9 +310,7 @@ const ChatCommand save_command{
 
 static void run_send(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_goto(Character(cn), Character(dbatoi(arg[1])), arg[2], arg[3]);
+    god_goto(c, Character(dbatoi(a.arg[1])), a.arg[2], a.arg[3]);
 }
 
 const ChatCommand send_command{
@@ -362,9 +325,7 @@ const ChatCommand send_command{
 
 static void run_skill(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_skill(Character(cn), Character(Character(cn).char_from_arg(arg[1])), skill_lookup(arg[2]), atoi(arg[3]));
+    god_skill(c, Character(c.char_from_arg(a.arg[1])), skill_lookup(a.arg[2]), atoi(a.arg[3]));
 }
 
 const ChatCommand skill_command{
@@ -396,9 +357,7 @@ const ChatCommand soulstone_command{
 
 static void run_staff_flag(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_STAFF);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_STAFF);
 }
 
 const ChatCommand staff_flag_command{
@@ -413,9 +372,7 @@ const ChatCommand staff_flag_command{
 
 static void run_summon(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_summon(Character(cn), arg[1], arg[2], arg[3]);
+    god_summon(c, a.arg[1], a.arg[2], a.arg[3]);
 }
 
 const ChatCommand summon_command{
@@ -432,8 +389,7 @@ const ChatCommand summon_command{
 
 static void run_tavern(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_tavern(Character(cn));
+    god_tavern(c);
 }
 
 const ChatCommand tavern_command{
@@ -447,9 +403,7 @@ const ChatCommand tavern_command{
 
 static void run_tinfo(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_tinfo(Character(cn), atoi(arg[1]));
+    god_tinfo(c, atoi(a.arg[1]));
 }
 
 const ChatCommand tinfo_command{
@@ -464,8 +418,7 @@ const ChatCommand tinfo_command{
 
 static void run_unique(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_unique(Character(cn));
+    god_unique(c);
 }
 
 const ChatCommand unique_command{

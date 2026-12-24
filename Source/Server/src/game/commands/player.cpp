@@ -452,9 +452,7 @@ constexpr BankTransfer withdraw_transfer{
 
 static void run_afk(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    Character(cn).toggle_afk(args[0]);
+    c.toggle_afk(a.args[0]);
 }
 
 const ChatCommand afk_command{
@@ -471,9 +469,7 @@ const ChatCommand afk_command{
 
 static void run_allow(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_allow(Character(cn), Character(dbatoi(arg[1])));
+    do_allow(c, Character(dbatoi(a.arg[1])));
 }
 
 const ChatCommand allow_command{
@@ -490,8 +486,7 @@ const ChatCommand allow_command{
 
 static void run_balance(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_balance(Character(cn));
+    do_balance(c);
 }
 
 const ChatCommand balance_command{
@@ -507,8 +502,7 @@ const ChatCommand balance_command{
 
 static void run_bow(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    Character(cn)->misc_action = DR_BOW;
+    c->misc_action = DR_BOW;
 }
 
 const ChatCommand bow_command{
@@ -522,9 +516,7 @@ const ChatCommand bow_command{
 
 static void run_deposit(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    deposit_transfer.run(Character(cn), atoi(arg[1]), atoi(arg[2]));
+    deposit_transfer.run(c, atoi(a.arg[1]), atoi(a.arg[2]));
 }
 
 const ChatCommand deposit_command{
@@ -539,8 +531,7 @@ const ChatCommand deposit_command{
 
 static void run_depot(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_depot(Character(cn));
+    do_depot(c);
 }
 
 const ChatCommand depot_command{
@@ -554,9 +545,7 @@ const ChatCommand depot_command{
 
 static void run_emote(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    do_emote(Character(cn), args[0]);
+    do_emote(c, a.args[0]);
 }
 
 const ChatCommand emote_command{
@@ -571,8 +560,7 @@ const ChatCommand emote_command{
 
 static void run_fightback(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_fightback(Character(cn));
+    do_fightback(c);
 }
 
 const ChatCommand fightback_command{
@@ -587,9 +575,7 @@ const ChatCommand fightback_command{
 
 static void run_follow(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_follow(Character(cn), arg[1]);
+    do_follow(c, a.arg[1]);
 }
 
 const ChatCommand follow_command{
@@ -605,9 +591,7 @@ const ChatCommand follow_command{
 
 static void run_gold(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_gold(Character(cn), atoi(arg[1]));
+    do_gold(c, atoi(a.arg[1]));
 }
 
 const ChatCommand gold_command{
@@ -624,9 +608,7 @@ const ChatCommand gold_command{
 
 static void run_group(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_group(Character(cn), arg[1]);
+    do_group(c, a.arg[1]);
 }
 
 const ChatCommand group_command{
@@ -645,9 +627,7 @@ const ChatCommand group_command{
 
 static void run_gtell(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    do_gtell(Character(cn), args[0]);
+    do_gtell(c, a.args[0]);
 }
 
 const ChatCommand gtell_command{
@@ -662,9 +642,7 @@ const ChatCommand gtell_command{
 
 static void run_help(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    show_help(Character(cn), args[0]);
+    show_help(c, a.args[0]);
 }
 
 const ChatCommand help_command{
@@ -679,9 +657,7 @@ const ChatCommand help_command{
 
 static void run_ignore(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_ignore(Character(cn), arg[1], 0);
+    do_ignore(c, a.arg[1], 0);
 }
 
 const ChatCommand ignore_command{
@@ -698,9 +674,7 @@ const ChatCommand ignore_command{
 
 static void run_iignore(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_ignore(Character(cn), arg[1], 1);
+    do_ignore(c, a.arg[1], 1);
 }
 
 const ChatCommand iignore_command{
@@ -717,9 +691,7 @@ const ChatCommand iignore_command{
 
 static void run_lag(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_lag(Character(cn), atoi(arg[1]));
+    do_lag(c, atoi(a.arg[1]));
 }
 
 const ChatCommand lag_command{
@@ -736,9 +708,7 @@ const ChatCommand lag_command{
 
 static void run_me(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    do_emote(Character(cn), args[0]);
+    do_emote(c, a.args[0]);
 }
 
 const ChatCommand me_command{
@@ -753,8 +723,7 @@ const ChatCommand me_command{
 
 static void run_noshout(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    no_shout_toggle.toggle(Character(cn));
+    no_shout_toggle.toggle(c);
 }
 
 const ChatCommand noshout_command{
@@ -768,8 +737,7 @@ const ChatCommand noshout_command{
 
 static void run_notell(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    no_tell_toggle.toggle(Character(cn));
+    no_tell_toggle.toggle(c);
 }
 
 const ChatCommand notell_command{
@@ -783,9 +751,7 @@ const ChatCommand notell_command{
 
 static void run_player_password(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_change_pass(Character(cn), Character(cn), arg[1]);
+    god_change_pass(c, c, a.arg[1]);
 }
 
 const ChatCommand player_password_command{
@@ -801,8 +767,7 @@ const ChatCommand player_password_command{
 
 static void run_player_purple(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_become_purple(Character(cn));
+    do_become_purple(c);
 }
 
 const ChatCommand player_purple_command{
@@ -818,8 +783,7 @@ const ChatCommand player_purple_command{
 
 static void run_player_who(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    user_who(Character(cn));
+    user_who(c);
 }
 
 const ChatCommand player_who_command{
@@ -833,9 +797,7 @@ const ChatCommand player_who_command{
 
 static void run_seen(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    Character(cn).tell_last_seen(arg[1]);
+    c.tell_last_seen(a.arg[1]);
 }
 
 const ChatCommand seen_command{
@@ -850,9 +812,7 @@ const ChatCommand seen_command{
 
 static void run_shout(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    Character(cn).shout(args[0]);
+    c.shout(a.args[0]);
 }
 
 const ChatCommand shout_command{
@@ -867,8 +827,7 @@ const ChatCommand shout_command{
 
 static void run_skua(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_become_skua(Character(cn));
+    do_become_skua(c);
 }
 
 const ChatCommand skua_command{
@@ -883,9 +842,7 @@ const ChatCommand skua_command{
 
 static void run_sort(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    Character(cn).sort_inventory(arg[1]);
+    c.sort_inventory(a.arg[1]);
 }
 
 const ChatCommand sort_command{
@@ -902,8 +859,7 @@ const ChatCommand sort_command{
 
 static void run_spellignore(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    Character(cn).toggle_spellignore();
+    c.toggle_spellignore();
 }
 
 const ChatCommand spellignore_command{
@@ -917,10 +873,7 @@ const ChatCommand spellignore_command{
 
 static void run_tell(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    auto &args = a.args;
-    do_tell(Character(cn), arg[1], args[1]);
+    do_tell(c, a.arg[1], a.args[1]);
 }
 
 const ChatCommand tell_command{
@@ -935,8 +888,7 @@ const ChatCommand tell_command{
 
 static void run_time(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    Character(cn).show_time();
+    c.show_time();
 }
 
 const ChatCommand time_command{
@@ -950,8 +902,7 @@ const ChatCommand time_command{
 
 static void run_wave(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    Character(cn)->misc_action = DR_WAVE;
+    c->misc_action = DR_WAVE;
 }
 
 const ChatCommand wave_command{
@@ -965,9 +916,7 @@ const ChatCommand wave_command{
 
 static void run_withdraw(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    withdraw_transfer.run(Character(cn), atoi(arg[1]), atoi(arg[2]));
+    withdraw_transfer.run(c, atoi(a.arg[1]), atoi(a.arg[2]));
 }
 
 const ChatCommand withdraw_command{

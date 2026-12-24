@@ -40,8 +40,7 @@ void do_stat(Character cn)
 
 static void run_closenemey(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_set_gflag(Character(cn), GF_CLOSEENEMY);
+    god_set_gflag(c, GF_CLOSEENEMY);
 }
 
 const ChatCommand closenemey_command{
@@ -55,8 +54,7 @@ const ChatCommand closenemey_command{
 
 static void run_effect(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    Character(cn).effectlist();
+    c.effectlist();
 }
 
 const ChatCommand effect_command{
@@ -70,10 +68,9 @@ const ChatCommand effect_command{
 
 static void run_init(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
     game().names.load_names();
     game().names.load_words();
-    Character(cn).log(1, "Done.\n");
+    c.log(1, "Done.\n");
 }
 
 const ChatCommand init_command{
@@ -115,8 +112,7 @@ const ChatCommand pktcnt_command{
 
 static void run_prof(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_set_flag(Character(cn), Character(cn), CF_PROF);
+    god_set_flag(c, c, CF_PROF);
 }
 
 const ChatCommand prof_command{
@@ -130,8 +126,7 @@ const ChatCommand prof_command{
 
 static void run_speedy(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_set_gflag(Character(cn), GF_SPEEDY);
+    god_set_gflag(c, GF_SPEEDY);
 }
 
 const ChatCommand speedy_command{
@@ -145,8 +140,7 @@ const ChatCommand speedy_command{
 
 static void run_stat(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_stat(Character(cn));
+    do_stat(c);
 }
 
 const ChatCommand stat_command{

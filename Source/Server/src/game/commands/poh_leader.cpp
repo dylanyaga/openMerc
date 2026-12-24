@@ -21,9 +21,7 @@
 
 static void run_poh(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_POH);
+    god_set_flag(c, Character(dbatoi(a.arg[1])), CF_POH);
 }
 
 const ChatCommand poh_command{
@@ -38,9 +36,7 @@ const ChatCommand poh_command{
 
 static void run_pol(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_POH_LEADER);
+    god_set_flag(c, Character(dbatoi(a.arg[1])), CF_POH_LEADER);
 }
 
 const ChatCommand pol_command{

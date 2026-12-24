@@ -20,9 +20,7 @@
 
 static void run_creator_flag(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_CREATOR);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_CREATOR);
 }
 
 const ChatCommand creator_flag_command{
@@ -37,9 +35,7 @@ const ChatCommand creator_flag_command{
 
 static void run_greatergod_flag(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_GREATERGOD);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_GREATERGOD);
 }
 
 const ChatCommand greatergod_flag_command{
@@ -54,9 +50,7 @@ const ChatCommand greatergod_flag_command{
 
 static void run_greaterinv(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_GREATERINV);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_GREATERINV);
 }
 
 const ChatCommand greaterinv_command{
@@ -71,9 +65,7 @@ const ChatCommand greaterinv_command{
 
 static void run_lookdepot(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    depot_look.show(Character(cn), arg[1]);
+    depot_look.show(c, a.arg[1]);
 }
 
 const ChatCommand lookdepot_command{
@@ -88,9 +80,7 @@ const ChatCommand lookdepot_command{
 
 static void run_lookequip(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    equipment_look.show(Character(cn), arg[1]);
+    equipment_look.show(c, a.arg[1]);
 }
 
 const ChatCommand lookequip_command{
@@ -105,9 +95,7 @@ const ChatCommand lookequip_command{
 
 static void run_lookinv(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    inventory_look.show(Character(cn), arg[1]);
+    inventory_look.show(c, a.arg[1]);
 }
 
 const ChatCommand lookinv_command{
@@ -122,9 +110,7 @@ const ChatCommand lookinv_command{
 
 static void run_steal(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_steal(Character(cn), arg[1], arg[2]);
+    god_steal(c, a.arg[1], a.arg[2]);
 }
 
 const ChatCommand steal_command{

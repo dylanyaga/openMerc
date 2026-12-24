@@ -44,13 +44,11 @@ void do_stell(Character cn, char *text)
 
 static void run_announce(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    if (!args[0]) {
+    if (!a.args[0]) {
         c.log(0, "Announce. Yes. An announcement it will be. But what do you want to tell all players?\n");
         return;
     }
-    game().announcer.announce(Character(cn), Character(cn), "%s\n", args[0]);
+    game().announcer.announce(c, c, "%s\n", a.args[0]);
 }
 
 const ChatCommand announce_command{
@@ -65,13 +63,11 @@ const ChatCommand announce_command{
 
 static void run_caution(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    if (!args[0]) {
+    if (!a.args[0]) {
         c.log(0, "Caution. Yes. A warning it will be. But what do you want to warn all players of?\n");
         return;
     }
-    game().announcer.caution(Character(cn), Character(cn), "%s\n", args[0]);
+    game().announcer.caution(c, c, "%s\n", a.args[0]);
 }
 
 const ChatCommand caution_command{
@@ -86,9 +82,7 @@ const ChatCommand caution_command{
 
 static void run_info(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_info(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
+    god_info(c, Character(c.char_from_arg(a.arg[1])));
 }
 
 const ChatCommand info_command{
@@ -105,9 +99,7 @@ const ChatCommand info_command{
 
 static void run_look(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    Character(cn).look_at(Character(Character(cn).char_from_arg(arg[1])), 1, 0, 0);
+    c.look_at(Character(c.char_from_arg(a.arg[1])), 1, 0, 0);
 }
 
 const ChatCommand look_command{
@@ -122,9 +114,7 @@ const ChatCommand look_command{
 
 static void run_shutup(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_shutup(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
+    god_shutup(c, Character(c.char_from_arg(a.arg[1])));
 }
 
 const ChatCommand shutup_command{
@@ -141,8 +131,7 @@ const ChatCommand shutup_command{
 
 static void run_staff_who(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_who(Character(cn));
+    god_who(c);
 }
 
 const ChatCommand staff_who_command{
@@ -157,9 +146,7 @@ const ChatCommand staff_who_command{
 
 static void run_stell(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    do_stell(Character(cn), args[0]);
+    do_stell(c, a.args[0]);
 }
 
 const ChatCommand stell_command{

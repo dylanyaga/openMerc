@@ -219,9 +219,7 @@ void do_create_note(Character cn, char *text)
 
 static void run_addban(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_add_ban(Character(cn), Character(dbatoi(arg[1])));
+    god_add_ban(c, Character(dbatoi(a.arg[1])));
 }
 
 const ChatCommand addban_command{
@@ -238,9 +236,7 @@ const ChatCommand addban_command{
 
 static void run_ccp(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_CCP);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_CCP);
 }
 
 const ChatCommand ccp_command{
@@ -255,9 +251,7 @@ const ChatCommand ccp_command{
 
 static void run_delban(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_del_ban(Character(cn), atoi(arg[1]));
+    god_del_ban(c, atoi(a.arg[1]));
 }
 
 const ChatCommand delban_command{
@@ -272,9 +266,7 @@ const ChatCommand delban_command{
 
 static void run_enemy(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_enemy(Character(cn), arg[1], arg[2]);
+    do_enemy(c, a.arg[1], a.arg[2]);
 }
 
 const ChatCommand enemy_command{
@@ -290,8 +282,7 @@ const ChatCommand enemy_command{
 
 static void run_enter(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_enter(Character(cn));
+    do_enter(c);
 }
 
 const ChatCommand enter_command{
@@ -305,8 +296,7 @@ const ChatCommand enter_command{
 
 static void run_exit(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_exit_usurp(Character(cn));
+    god_exit_usurp(c);
 }
 
 const ChatCommand exit_command{
@@ -320,10 +310,7 @@ const ChatCommand exit_command{
 
 static void run_force(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    auto &args = a.args;
-    god_force(Character(cn), arg[1], args[1]);
+    god_force(c, a.arg[1], a.args[1]);
 }
 
 const ChatCommand force_command{
@@ -338,8 +325,7 @@ const ChatCommand force_command{
 
 static void run_gargoyle(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_gargoyle(Character(cn));
+    god_gargoyle(c);
 }
 
 const ChatCommand gargoyle_command{
@@ -353,9 +339,7 @@ const ChatCommand gargoyle_command{
 
 static void run_give(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_god_give(Character(cn), Character(dbatoi(arg[1])));
+    do_god_give(c, Character(dbatoi(a.arg[1])));
 }
 
 const ChatCommand give_command{
@@ -370,9 +354,7 @@ const ChatCommand give_command{
 
 static void run_goto(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_goto(Character(cn), Character(cn), arg[1], arg[2]);
+    god_goto(c, c, a.arg[1], a.arg[2]);
 }
 
 const ChatCommand goto_command{
@@ -389,8 +371,7 @@ const ChatCommand goto_command{
 
 static void run_grolm(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_grolm(Character(cn));
+    god_grolm(c);
 }
 
 const ChatCommand grolm_command{
@@ -404,8 +385,7 @@ const ChatCommand grolm_command{
 
 static void run_grolminfo(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_grolm_info(Character(cn));
+    god_grolm_info(c);
 }
 
 const ChatCommand grolminfo_command{
@@ -419,8 +399,7 @@ const ChatCommand grolminfo_command{
 
 static void run_imp_immortal(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_set_flag(Character(cn), Character(cn), CF_IMMORTAL);
+    god_set_flag(c, c, CF_IMMORTAL);
 }
 
 const ChatCommand imp_immortal_command{
@@ -434,9 +413,7 @@ const ChatCommand imp_immortal_command{
 
 static void run_infrared(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_INFRARED);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_INFRARED);
 }
 
 const ChatCommand infrared_command{
@@ -451,9 +428,7 @@ const ChatCommand infrared_command{
 
 static void run_invisible(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_INVISIBLE);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_INVISIBLE);
 }
 
 const ChatCommand invisible_command{
@@ -469,9 +444,7 @@ const ChatCommand invisible_command{
 
 static void run_ipshow(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_list_net(Character(cn), Character(dbatoi(arg[1])));
+    do_list_net(c, Character(dbatoi(a.arg[1])));
 }
 
 const ChatCommand ipshow_command{
@@ -486,9 +459,7 @@ const ChatCommand ipshow_command{
 
 static void run_itell(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    do_itell(Character(cn), args[0]);
+    do_itell(c, a.args[0]);
 }
 
 const ChatCommand itell_command{
@@ -503,9 +474,7 @@ const ChatCommand itell_command{
 
 static void run_kick(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_kick(Character(cn), Character(dbatoi(arg[1])));
+    god_kick(c, Character(dbatoi(a.arg[1])));
 }
 
 const ChatCommand kick_command{
@@ -521,8 +490,7 @@ const ChatCommand kick_command{
 
 static void run_leave(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_leave(Character(cn));
+    do_leave(c);
 }
 
 const ChatCommand leave_command{
@@ -536,8 +504,7 @@ const ChatCommand leave_command{
 
 static void run_listban(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_list_ban(Character(cn));
+    god_list_ban(c);
 }
 
 const ChatCommand listban_command{
@@ -551,8 +518,7 @@ const ChatCommand listban_command{
 
 static void run_listblack(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_list_all_flagged(Character(cn), CF_BLACK);
+    do_list_all_flagged(c, CF_BLACK);
 }
 
 const ChatCommand listblack_command{
@@ -566,8 +532,7 @@ const ChatCommand listblack_command{
 
 static void run_listgolden(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    do_list_all_flagged(Character(cn), CF_GOLDEN);
+    do_list_all_flagged(c, CF_GOLDEN);
 }
 
 const ChatCommand listgolden_command{
@@ -581,8 +546,7 @@ const ChatCommand listgolden_command{
 
 static void run_listimps(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_implist(Character(cn));
+    god_implist(c);
 }
 
 const ChatCommand listimps_command{
@@ -596,9 +560,7 @@ const ChatCommand listimps_command{
 
 static void run_luck(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_luck(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
+    god_luck(c, Character(c.char_from_arg(a.arg[1])), atoi(a.arg[2]));
 }
 
 const ChatCommand luck_command{
@@ -613,10 +575,7 @@ const ChatCommand luck_command{
 
 static void run_mark(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    auto &args = a.args;
-    do_mark(Character(cn), Character(dbatoi(arg[1])), args[1]);
+    do_mark(c, Character(dbatoi(a.arg[1])), a.args[1]);
 }
 
 const ChatCommand mark_command{
@@ -631,9 +590,7 @@ const ChatCommand mark_command{
 
 static void run_mirror(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_mirror(Character(cn), arg[1], arg[2]);
+    god_mirror(c, a.arg[1], a.arg[2]);
 }
 
 const ChatCommand mirror_command{
@@ -650,10 +607,7 @@ const ChatCommand mirror_command{
 
 static void run_name(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    auto &args = a.args;
-    god_set_name(Character(cn), Character(dbatoi(arg[1])), args[1]);
+    god_set_name(c, Character(dbatoi(a.arg[1])), a.args[1]);
 }
 
 const ChatCommand name_command{
@@ -668,9 +622,7 @@ const ChatCommand name_command{
 
 static void run_nodesc(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_reset_description(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
+    god_reset_description(c, Character(c.char_from_arg(a.arg[1])));
 }
 
 const ChatCommand nodesc_command{
@@ -685,9 +637,7 @@ const ChatCommand nodesc_command{
 
 static void run_nolist(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(dbatoi(arg[1])), CF_NOLIST);
+    god_set_flag(c, Character(dbatoi(a.arg[1])), CF_NOLIST);
 }
 
 const ChatCommand nolist_command{
@@ -702,9 +652,7 @@ const ChatCommand nolist_command{
 
 static void run_noluck(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_luck(Character(cn), Character(Character(cn).char_from_arg(arg[1])), -atoi(arg[2]));
+    god_luck(c, Character(c.char_from_arg(a.arg[1])), -atoi(a.arg[2]));
 }
 
 const ChatCommand noluck_command{
@@ -719,8 +667,7 @@ const ChatCommand noluck_command{
 
 static void run_nostaff(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    no_staff_toggle.toggle(Character(cn));
+    no_staff_toggle.toggle(c);
 }
 
 const ChatCommand nostaff_command{
@@ -734,9 +681,7 @@ const ChatCommand nostaff_command{
 
 static void run_nowho(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_set_flag(Character(cn), Character(Character(cn).char_from_arg(arg[1])), CF_NOWHO);
+    god_set_flag(c, Character(c.char_from_arg(a.arg[1])), CF_NOWHO);
 }
 
 const ChatCommand nowho_command{
@@ -751,9 +696,7 @@ const ChatCommand nowho_command{
 
 static void run_npclist(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    do_npclist(Character(cn), args[0]);
+    do_npclist(c, a.args[0]);
 }
 
 const ChatCommand npclist_command{
@@ -769,9 +712,7 @@ const ChatCommand npclist_command{
 
 static void run_raise(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    exp_raise.apply(Character(cn), Character(Character(cn).char_from_arg(arg[1])), atoi(arg[2]));
+    exp_raise.apply(c, Character(c.char_from_arg(a.arg[1])), atoi(a.arg[2]));
 }
 
 const ChatCommand raise_command{
@@ -786,8 +727,7 @@ const ChatCommand raise_command{
 
 static void run_recall(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_goto(Character(cn), Character(cn), "512", "512");
+    god_goto(c, c, "512", "512");
 }
 
 const ChatCommand recall_command{
@@ -801,9 +741,7 @@ const ChatCommand recall_command{
 
 static void run_respawn(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    do_respawn(Character(cn), Character(atoi(arg[1])));
+    do_respawn(c, Character(atoi(a.arg[1])));
 }
 
 const ChatCommand respawn_command{
@@ -818,9 +756,7 @@ const ChatCommand respawn_command{
 
 static void run_slap(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_slap(Character(cn), Character(Character(cn).char_from_arg(arg[1])));
+    god_slap(c, Character(c.char_from_arg(a.arg[1])));
 }
 
 const ChatCommand slap_command{
@@ -835,9 +771,7 @@ const ChatCommand slap_command{
 
 static void run_sprite(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_spritechange(Character(cn), Character(dbatoi(arg[1])), atoi(arg[2]));
+    god_spritechange(c, Character(dbatoi(a.arg[1])), atoi(a.arg[2]));
 }
 
 const ChatCommand sprite_command{
@@ -853,8 +787,7 @@ const ChatCommand sprite_command{
 
 static void run_temple(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    god_goto(Character(cn), Character(cn), "800", "800");
+    god_goto(c, c, "800", "800");
 }
 
 const ChatCommand temple_command{
@@ -868,9 +801,7 @@ const ChatCommand temple_command{
 
 static void run_thrall(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_thrall(Character(cn), arg[1], arg[2]);
+    god_thrall(c, a.arg[1], a.arg[2]);
 }
 
 const ChatCommand thrall_command{
@@ -887,9 +818,7 @@ const ChatCommand thrall_command{
 
 static void run_usurp(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &arg = a.arg;
-    god_usurp(Character(cn), Character(dbatoi(arg[1])));
+    god_usurp(c, Character(dbatoi(a.arg[1])));
 }
 
 const ChatCommand usurp_command{
@@ -904,9 +833,7 @@ const ChatCommand usurp_command{
 
 static void run_write(Character c, CommandArgs &a)
 {
-    int cn = c.nr();
-    auto &args = a.args;
-    do_create_note(Character(cn), args[0]);
+    do_create_note(c, a.args[0]);
 }
 
 const ChatCommand write_command{

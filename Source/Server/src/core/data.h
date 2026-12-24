@@ -301,8 +301,8 @@ struct character {
     // item currently in hand (mouse cursor)
     unsigned int citem;
 
-    int32_t creation_date;
-    int32_t login_date;
+    int64_t creation_date;
+    int64_t login_date;
 
     unsigned int addr;
 
@@ -365,7 +365,7 @@ struct character {
 
     unsigned int tint; // 0xRRGGBB the character's sprite is multiplied by; 0 = none
 
-    int32_t logout_date;
+    int64_t logout_date;
 
     unsigned int own; // a placed NPC's template: the bits of the values that are its own, not its kind's
                       // (Common/placed_npc.h)

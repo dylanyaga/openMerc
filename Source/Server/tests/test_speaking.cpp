@@ -516,8 +516,8 @@ TEST_CASE("last seen: imps and gods are told the very second, and whether he is 
 
     game().clock.set_mode(Clock::Mode::simulated);
     const time_t now = merc_time();
-    bob->login_date = (int)(now - 100000);
-    bob->logout_date = (int)(now - 3661);
+    bob->login_date = (now - 100000);
+    bob->logout_date = (now - 3661);
     for (unsigned long long rank : {CF_IMP, CF_GOD}) {
         const std::string online = "PS: Bob is online right now!\n";
         const std::string line = "Bob was last seen on " + stamp(now - 3661) + " (time now: " + stamp(now) + ")\n";
@@ -531,8 +531,10 @@ TEST_CASE("last seen: imps and gods are told the very second, and whether he is 
         CHECK(t.ann.say("seen Bob") == line);
         bob->used = USE_ACTIVE;
     }
-    bob->login_date = (int)(now - 60); /* came again since */
+    bob->login_date = (now - 60); /* came again since */
     CHECK(has(t.ann.say("seen Bob"), "last seen on " + stamp(now - 60) + " ("));
+    bob->login_date = 4102444800; /* 2100-01-01: more seconds than 32 bits hold */
+    CHECK(has(t.ann.say("seen Bob"), "last seen on 2100-01-01 00:00:00 ("));
 }
 
 TEST_CASE("last seen: a number names somebody only for imps, gods and played monsters; about a god only gods are told")
@@ -541,7 +543,7 @@ TEST_CASE("last seen: a number names somebody only for imps, gods and played mon
     Character ann = t.ann.c, bob = t.bob.c;
 
     game().clock.set_mode(Clock::Mode::simulated);
-    bob->login_date = (int)merc_time();
+    bob->login_date = merc_time();
     const struct {
         const char *what;
         unsigned long long flags;

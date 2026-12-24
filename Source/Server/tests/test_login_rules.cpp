@@ -396,8 +396,8 @@ TEST_CASE("a new character: it is made from the race's template, stands at home 
         CHECK(ch->points_tot == 0);
         CHECK(ch->luck == 205);
         CHECK(ch->mode == 1);
-        CHECK(ch->creation_date == (int)merc_time());
-        CHECK(ch->login_date == (int)merc_time());
+        CHECK(ch->creation_date == merc_time());
+        CHECK(ch->login_date == merc_time());
         CHECK(ch->addr == HOME);
         CHECK(ch->player.login_nets[0] == HOME);
         CHECK(ch->connection == g.c.nr());
@@ -487,7 +487,7 @@ TEST_CASE("an old character: it wakes in its tavern, which is its temple from th
     CHECK(ch->tavern_x == 600);
     CHECK(ch->tavern_y == 600);
     CHECK(ch->connection == g.c.nr());
-    CHECK(ch->login_date == (int)merc_time());
+    CHECK(ch->login_date == merc_time());
     CHECK(ch->addr == HOME);
     CHECK(ch->player.login_nets[0] == HOME);
     CHECK(ch->current_online_time == 0);
@@ -1004,7 +1004,7 @@ TEST_CASE("leaving: he is off the map with his light and forgets all he was doin
     CHECK(c->any.follow_suspend == 0);
     CHECK(c->any.queued_spells == 0);
     CHECK(c->player.dont_fight_back == 1); /* a setting stays */
-    CHECK(c->logout_date == (int)merc_time());
+    CHECK(c->logout_date == merc_time());
     CHECK(c.has(CF_SAVEME));
     CHECK(all_told(other.ear) == "Ann left the game.\n");
     CHECK(me.ear.c.state == LoginState::exit);

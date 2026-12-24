@@ -146,8 +146,8 @@ constexpr size_t elem_bytes(Elem e)
     X(worn, worn, arr, u32, 20, 0)                                                                                     \
     X(spell, spell, arr, u32, 20, 0)                                                                                   \
     X(citem, citem, num, u32, 1, 0)                                                                                    \
-    X(creation_date, creation_date, num, i32, 1, 0)                                                                    \
-    X(login_date, login_date, num, i32, 1, 0)                                                                          \
+    X(creation_date, creation_date, num, i64, 1, 0)                                                                    \
+    X(login_date, login_date, num, i64, 1, 0)                                                                          \
     X(addr, addr, num, u32, 1, 0)                                                                                      \
     X(current_online_time, current_online_time, num, u32, 1, 0)                                                        \
     X(total_online_time, total_online_time, num, u32, 1, 0)                                                            \
@@ -188,7 +188,7 @@ constexpr size_t elem_bytes(Elem e)
     X(unreachy, unreachy, num, i32, 1, 0)                                                                              \
     X(monster_class, monster_class, num, i32, 1, 0)                                                                    \
     X(tint, tint, num, u32, 1, 0)                                                                                      \
-    X(logout_date, logout_date, num, i32, 1, 0)                                                                        \
+    X(logout_date, logout_date, num, i64, 1, 0)                                                                        \
     CHARACTER_LAYOUT_ROWS
 
 /* the character record's field that is the world's state, not content: which values a placed NPC has of its own

@@ -7,4 +7,5 @@ flags               = 1553
 light               = [25, 0]
 sprite              = [906, 0]
 status              = [8, 0]
+alpha               = 150
 driver              = 15

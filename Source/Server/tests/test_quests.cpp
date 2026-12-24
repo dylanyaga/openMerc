@@ -805,7 +805,7 @@ TEST_CASE("quests: a client that asks for what is not there gets nothing")
             ask_quest(merc_QuestAct_Action_READ, 1, MAXCHARS + 5),  /* nobody */
             ask_quest(merc_QuestAct_Action_READ, 1, r.me.c.nr()),   /* himself */
             ask_quest(merc_QuestAct_Action_ACCEPT, 1),              /* from nobody */
-            ask_quest((merc_QuestAct_Action)9, 1, r.giver.nr()),    /* no such action */
+            ask_quest(9, 1, r.giver.nr()),                          /* no such action */
             ask_quest(merc_QuestAct_Action_ABANDON, 1),             /* he has it not */
     };
 

@@ -51,7 +51,9 @@
   of the Blue Ogre an errand. Brunhild misses her wagons in the Strange Forest, Garna has a bet to win, and Robin
   knows of a court under the city. Manfred and the priest of the Purple One have more work for those who can do it.
 * When a shopkeeper has a quest for you, they ask first whether you want to see the shop or hear about the quests.
-- An item you get while your backpack is full is no longer lost: it goes into your hand, or lies on the ground beside you.
+* An item you get while your backpack is full is no longer lost: it goes into your hand, or lies on the ground beside you.
+* The light of lamps and of people walking past no longer leaves dark or bright spots behind beside water and tables.
+* Dusk and dawn show on the ground around you while you stand still, and so does what a door far off reveals.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

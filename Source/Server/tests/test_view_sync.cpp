@@ -154,12 +154,11 @@ TEST_CASE("view sync: a character's animation frame is told only when its group 
         int from, to, base;
     };
     static const Group groups[] = {
-            {16, 23, 16},    {24, 31, 24},    {32, 39, 32},    {40, 47, 40},    {48, 59, 48},
-            {60, 71, 60},    {72, 83, 72},    {84, 95, 84},    {96, 99, 96},    {100, 103, 100},
-            {104, 107, 104}, {108, 111, 108}, {112, 115, 112}, {116, 119, 116}, {120, 123, 120},
-            {124, 127, 124}, {128, 131, 128}, {132, 135, 132}, {136, 139, 136}, {140, 143, 140},
-            {144, 147, 144}, {148, 151, 148}, {152, 155, 152}, {156, 167, 160}, /* the legacy table puts the end of the right turn and the attack up into one group */
-            {168, 175, 168}, {176, 183, 176}, {184, 191, 184}, {192, 199, 192}, {200, 207, 200},
+            {16, 23, 16},    {24, 31, 24},    {32, 39, 32},    {40, 47, 40},    {48, 59, 48},    {60, 71, 60},
+            {72, 83, 72},    {84, 95, 84},    {96, 99, 96},    {100, 103, 100}, {104, 107, 104}, {108, 111, 108},
+            {112, 115, 112}, {116, 119, 116}, {120, 123, 120}, {124, 127, 124}, {128, 131, 128}, {132, 135, 132},
+            {136, 139, 136}, {140, 143, 140}, {144, 147, 144}, {148, 151, 148}, {152, 155, 152}, {156, 159, 156},
+            {160, 167, 160}, {168, 175, 168}, {176, 183, 176}, {184, 191, 184}, {192, 199, 192}, {200, 207, 200},
             {208, 215, 208}, {216, 223, 216},
     };
 
@@ -1032,6 +1031,44 @@ TEST_CASE("view sync: a character sees itself, health in percent, and no health 
     REQUIRE(other);
     CHECK(other->who.cn == (unsigned)husk.nr());
     CHECK(other->ch_proz == 0);
+}
+
+TEST_CASE("view sync: for one who stands still the ground gets darker with the day and brighter with better eyes")
+{
+    Rig r;
+    r.me->skill[SK_PERCEPT][ST_TOTAL] = 5;
+    globals()->dlight = 200;
+    r.step();
+    REQUIRE(!r.tile(r.step(), r.me->x + 4, r.me->y)); /* nothing changes: nothing is told */
+
+    globals()->dlight = 40;
+    const auto dusk = r.tile(r.step(), r.me->x + 4, r.me->y);
+    REQUIRE(dusk);
+    r.me->skill[SK_PERCEPT][ST_TOTAL] = 10;
+    const auto eyes = r.tile(r.step(), r.me->x + 4, r.me->y);
+    REQUIRE(eyes);
+    CHECK(eyes->light < dusk->light); /* 0 = full light */
+}
+
+TEST_CASE("view sync: a door that opens far off shows what is behind it to one who stands still")
+{
+    Rig r;
+    const int x = r.me->x + 21, y = r.me->y;
+
+    r.me->skill[SK_PERCEPT][ST_TOTAL] = 10;
+    globals()->dlight = 255;
+    for (int dy = -28; dy <= 28; dy++) {
+        Tile::at(x, y + dy)->flags = MF_SIGHTBLOCK;
+    }
+    Tile::at(x + 2, y)->fsprite = 77;
+    game().visibility.reset_go(r.me->x, r.me->y);
+    r.step();
+    CHECK((int)r.ear.c.smap[r.index_of(x + 2, y)].fg_sprite == 0);
+
+    Tile::at(x, y)->flags = 0;
+    game().visibility.reset_go(x, y);
+    r.step();
+    CHECK((int)r.ear.c.smap[r.index_of(x + 2, y)].fg_sprite == 77);
 }
 
 TEST_CASE("view sync: in the dark a character still sees its own tile and nothing around it")

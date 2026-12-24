@@ -27,8 +27,9 @@
  *    not part of the key: a second question from the same spot gets the
  *    first map.
  *  - sight from a spot for no one in particular (light) and movement share
- *    one more map, keyed only by its spot: asking one right after the other
- *    from the same spot reuses the other kind's map.
+ *    one more map, keyed by its spot and by which of the two it is, and how
+ *    far (light put down with one map and taken away with the other would
+ *    stay wrong for good).
  * reset_go() forgets the maps of everyone near a tile that changed (a door,
  * a wall), and the shared map.
  */
@@ -78,7 +79,7 @@ class Visibility {
 	   the distance, 0 = no (the shared map) */
     int can_go(int fx, int fy, int tx, int ty);
     /* something at (x,y) changed: forget the maps of the characters within
-	   18 tiles, and the shared map */
+	   18 tiles, the wide maps of the players who may see it, and the shared map */
     void reset_go(int x, int y);
 
     /* a wide sight map for what a player's view shows: the same rings as a character's map, out to WIDE_RINGS, around
@@ -115,13 +116,15 @@ class Visibility {
     /* the map being worked on (a character's or the shared one), and its spot */
     char *visi_ = nullptr;
     int ox_ = 0, oy_ = 0;
+    int shared_for_ = 0; /* what the shared map holds: WALKING, or how far sight was asked for */
+    static constexpr int WALKING = -1;
     int stride_ = SIZE; /* the map being worked on is stride_ x stride_ with its spot in the middle */
 
     int hits_ = 0, misses_ = 0;
     int scale_ = 1;
     int map_size_ = 40; /* the stride of a character's and the shared map */
 
-    void use_shared(void);
+    void use_shared(int what);
     void add_vis(int x, int y, int v);
     int check_vis(int x, int y) const;
 

@@ -24,6 +24,7 @@
 #include "core/entity.h"
 #include "app/app.h"
 #include "app/game.h"
+#include "net/connection.h"
 
 void Visibility::init(void)
 {
@@ -45,11 +46,12 @@ const Visibility::View &Visibility::view(Character c) const
 }
 
 /* switch to the shared map; its spot is forgotten when a character's map
-   was in use */
-inline void Visibility::use_shared(void)
+   was in use, or it held something else (WALKING, or sight that far) */
+inline void Visibility::use_shared(int what)
 {
-    if (visi_ != shared_) {
+    if (visi_ != shared_ || shared_for_ != what) {
         visi_ = shared_;
+        shared_for_ = what;
         ox_ = oy_ = 0;
     }
 }
@@ -266,6 +268,14 @@ void Visibility::reset_go(int xc, int yc)
         }
     }
 
+    for (int nr = 1; nr < MAXPLAYER; nr++) {
+        Wide &wide = game().net.connection(nr).wide;
+
+        if (abs(wide.x - xc) <= WIDE_RINGS + 1 && abs(wide.y - yc) <= WIDE_RINGS + 1) {
+            wide.x = wide.y = 0;
+        }
+    }
+
     ox_ = oy_ = 0;
 }
 
@@ -307,7 +317,7 @@ int Visibility::can_see_from(int _fx, int _fy, int tx, int ty, int maxdist)
 
     prof = game().profiler.start();
 
-    use_shared();
+    use_shared(maxdist);
     if (ox_ != _fx || oy_ != _fy) {
         Sight(false).fill(*this, _fx, _fy, maxdist);
     }
@@ -326,7 +336,7 @@ int Visibility::can_go(int _fx, int _fy, int tx, int ty)
 
     prof = game().profiler.start();
 
-    use_shared();
+    use_shared(WALKING);
     if (ox_ != _fx || oy_ != _fy) {
         Walk().fill(*this, _fx, _fy, 15);
     }

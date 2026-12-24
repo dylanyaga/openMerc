@@ -162,7 +162,7 @@ int ch_base_status(int n)
         return 152;
     }
     if (n < 160) {
-        return 160; // turn right to down
+        return 156; // turn right to down
     }
     if (n < 164) {
         return 160;
@@ -1170,9 +1170,19 @@ void ViewArea::update(Connection &c) const
     }
 
     /* what he sees of the whole window: his sight map reaches 16 tiles, the window 32, so a wider one (the same
-       rings, for players only, used for nothing else) is filled when anything he sees changed */
+       rings, for players only, used for nothing else) is filled when anything he sees changed (reset_go forgets it
+       when a door far off opens) */
     if (do_all || c.wide.x != ch->x || c.wide.y != ch->y) {
         game().visibility.fill_wide(c.wide, ch->x, ch->y);
+        do_all = 1;
+    }
+
+    /* every tile looks different by another daylight, or with eyes that make more or less of it (light_seen) */
+    const int seen_by = globals()->dlight << 10 | ch->skill[SK_PERCEPT][ST_TOTAL] << 1 | (ch.has(CF_INFRARED) ? 1 : 0);
+
+    if (c.seen_by != seen_by) {
+        c.seen_by = seen_by;
+        do_all = 1;
     }
 
     for (n = top * TILEX + left, m = XY2M(xs, ys), y = ys; y < ye;

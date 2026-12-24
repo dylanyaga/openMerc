@@ -222,7 +222,8 @@ TEST_CASE("sight and ways: what a character saw from a tile is remembered until 
     }
 }
 
-TEST_CASE("sight and ways: asked from a tile, sight and ways share one memory of the last tile (legacy)")
+TEST_CASE(
+        "sight and ways: asked from the same tile, sight is never answered with the way there, nor the way with sight")
 {
     BlankWorld w;
     Character c = make_player({});
@@ -233,12 +234,14 @@ TEST_CASE("sight and ways: asked from a tile, sight and ways share one memory of
     }
     v.reset_go(X, Y);
     CHECK(v.can_go(X, Y, X + 5, Y) != 0);
-    CHECK(v.can_see_from(X, Y, X + 5, Y, 15) != 0); /* the way there, told as sight */
-    CHECK(v.can_see_from(X, Y + 1, X + 5, Y, 15) == 0);
-    CHECK(v.can_see_from(X, Y, X + 5, Y, 15) == 0); /* another tile in between: it looks */
-    CHECK(v.can_go(X, Y, X + 5, Y) == 0);           /* and the other way round */
-    CHECK(v.can_see(c, X, Y, X + 5, Y, 15) == 0);   /* a character's own sight lies elsewhere, and this is forgotten */
+    CHECK(v.can_see_from(X, Y, X + 5, Y, 15) == 0);
     CHECK(v.can_go(X, Y, X + 5, Y) != 0);
+    CHECK(v.can_see(c, X, Y, X + 5, Y, 15) == 0);
+    CHECK(v.can_go(X, Y, X + 5, Y) != 0);
+
+    /* nor sight for somebody who looks far with that of one who does not */
+    CHECK(v.can_see_from(X, Y, X - 12, Y, 5) == 0);
+    CHECK(v.can_see_from(X, Y, X - 12, Y, 15) != 0);
 
     /* another tile is another one if only its row differs, or only its column */
     CHECK(v.can_go(X, Y + 1, X, Y + 2) == 1);
@@ -497,6 +500,22 @@ TEST_CASE("a light: full on its own tile, less with the way to the others, withi
     game().map.add_light(X, Y, -200);
     CHECK(lights(X, Y) == dark);
     game().map.add_light(X, Y, -200); /* no tile gets darker than dark */
+    CHECK(lights(X, Y) == dark);
+}
+
+TEST_CASE("a light: beside a table or water it goes as it came, whatever asked for a way there in between")
+{
+    BlankWorld w;
+
+    for (int dy = -12; dy <= 12; dy++) { /* seen across, not walked across */
+        Tile::at(X + 2, Y + dy)->flags = MF_MOVEBLOCK;
+    }
+    game().visibility.reset_go(X, Y);
+    const std::vector<int> dark = lights(X, Y);
+
+    game().map.add_light(X, Y, 200);
+    game().visibility.can_go(X, Y, X + 1, Y);
+    game().map.add_light(X, Y, -200);
     CHECK(lights(X, Y) == dark);
 }
 

@@ -14,7 +14,7 @@
  (Not the old 24-bit VERSION of the original wire.) */
 typedef enum _merc_Protocol {
     merc_Protocol_PROTOCOL_UNKNOWN = 0,
-    merc_Protocol_PROTOCOL_VERSION = 6
+    merc_Protocol_PROTOCOL_VERSION = 7
 } merc_Protocol;
 
 /* Quests. What an NPC has for a player, or a quest is to one. */
@@ -471,9 +471,6 @@ typedef struct _merc_Tile {
     merc_TileWho who;
     bool has_ch_proz;
     uint32_t ch_proz;
-    /* how bright the tile is, 0..15 */
-    bool has_light;
-    uint32_t light;
     /* the weather zone of the tile (0 = none); see ZoneWeather */
     bool has_zone;
     uint32_t zone;
@@ -487,26 +484,16 @@ typedef struct _merc_Tile {
     uint32_t ch_alpha;
     bool has_ch_tint;
     uint32_t ch_tint;
-    /* the level the tile's own light (a lamp, a spell) makes without the day, 0..15 (15 = none) */
-    bool has_lamp;
-    uint32_t lamp;
     /* the character casts no shadow */
     bool has_ch_noshadow;
     bool ch_noshadow;
-    /* the graphics on the tile: how hurt the ground is (1..4, 0 = none), the tomb and death pictures (0..31), the
- strength of the earth, good and caster magic (0..7) */
+    /* the graphics on the tile: how hurt the ground is (1..4, 0 = none), the tomb and death pictures (0..31) */
     bool has_injured;
     uint32_t injured;
     bool has_tomb;
     uint32_t tomb;
     bool has_death;
     uint32_t death;
-    bool has_emagic;
-    uint32_t emagic;
-    bool has_gmagic;
-    uint32_t gmagic;
-    bool has_cmagic;
-    uint32_t cmagic;
     /* the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..255; 0 = none) */
     bool has_spell;
     uint32_t spell;
@@ -528,8 +515,16 @@ typedef struct _merc_Tile {
 
 typedef struct _merc_Tiles {
     pb_size_t tile_count;
-    merc_Tile tile[12];
+    merc_Tile tile[40];
 } merc_Tiles;
+
+/* How bright tiles are, for those where that changed: runs of three numbers, going along the window's rows: how many
+ tiles to leave as they are, how many get this light, and the light: the tile's own level, 0 (bright) to 15 (dark),
+ + 16 * the level a lamp or a spell alone would make there, without the day (15 = none). */
+typedef struct _merc_TileLights {
+    pb_size_t run_count;
+    uint32_t run[480];
+} merc_TileLights;
 
 /* The window moves one step: 0 right, 1 left, 2 down, 3 up, 4 left-up,
  5 left-down, 6 right-up, 7 right-down; the origin is the map position of its
@@ -704,6 +699,7 @@ typedef struct _merc_Envelope {
         merc_QuestText quest_text;
         merc_QuestLogEntry quest_log_entry;
         merc_QuestAct quest_act;
+        merc_TileLights tile_lights;
     } body;
 } merc_Envelope;
 
@@ -810,6 +806,7 @@ extern "C" {
 
 
 
+
 #define merc_QuestListRow_mark_ENUMTYPE merc_QuestMark
 
 
@@ -872,8 +869,9 @@ extern "C" {
 #define merc_TileCharacter_init_default          {0, 0, 0}
 #define merc_TileDecor_init_default              {0, 0, 0}
 #define merc_TileWho_init_default                {0, 0, 0}
-#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_default, false, 0, false, 0, false, _merc_QuestMark_MIN}
-#define merc_Tiles_init_default                  {0, {merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default}}
+#define merc_Tile_init_default                   {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_default, false, merc_TileWho_init_default, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_default, false, 0, false, 0, false, _merc_QuestMark_MIN}
+#define merc_Tiles_init_default                  {0, {merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default, merc_Tile_init_default}}
+#define merc_TileLights_init_default             {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}
 #define merc_Scroll_init_default                 {0}
 #define merc_Origin_init_default                 {0, 0}
 #define merc_ZoneEffect_init_default             {0, 0}
@@ -936,8 +934,9 @@ extern "C" {
 #define merc_TileCharacter_init_zero             {0, 0, 0}
 #define merc_TileDecor_init_zero                 {0, 0, 0}
 #define merc_TileWho_init_zero                   {0, 0, 0}
-#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_zero, false, 0, false, 0, false, _merc_QuestMark_MIN}
-#define merc_Tiles_init_zero                     {0, {merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero}}
+#define merc_Tile_init_zero                      {0, false, 0, false, 0, false, 0, false, 0, false, merc_TileCharacter_init_zero, false, merc_TileWho_init_zero, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, merc_TileDecor_init_zero, false, 0, false, 0, false, _merc_QuestMark_MIN}
+#define merc_Tiles_init_zero                     {0, {merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero, merc_Tile_init_zero}}
+#define merc_TileLights_init_zero                {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}
 #define merc_Scroll_init_zero                    {0}
 #define merc_Origin_init_zero                    {0, 0}
 #define merc_ZoneEffect_init_zero                {0, 0}
@@ -1113,20 +1112,15 @@ extern "C" {
 #define merc_Tile_character_tag                  7
 #define merc_Tile_who_tag                        8
 #define merc_Tile_ch_proz_tag                    9
-#define merc_Tile_light_tag                      10
 #define merc_Tile_zone_tag                       11
 #define merc_Tile_it_alpha_tag                   12
 #define merc_Tile_it_tint_tag                    13
 #define merc_Tile_ch_alpha_tag                   14
 #define merc_Tile_ch_tint_tag                    15
-#define merc_Tile_lamp_tag                       17
 #define merc_Tile_ch_noshadow_tag                18
 #define merc_Tile_injured_tag                    19
 #define merc_Tile_tomb_tag                       20
 #define merc_Tile_death_tag                      21
-#define merc_Tile_emagic_tag                     22
-#define merc_Tile_gmagic_tag                     23
-#define merc_Tile_cmagic_tag                     24
 #define merc_Tile_spell_tag                      25
 #define merc_Tile_fg_sprite_tag                  26
 #define merc_Tile_decor_tag                      27
@@ -1134,6 +1128,7 @@ extern "C" {
 #define merc_Tile_item_y_tag                     29
 #define merc_Tile_ch_mark_tag                    30
 #define merc_Tiles_tile_tag                      1
+#define merc_TileLights_run_tag                  1
 #define merc_Scroll_direction_tag                1
 #define merc_Origin_x_tag                        1
 #define merc_Origin_y_tag                        2
@@ -1231,6 +1226,7 @@ extern "C" {
 #define merc_Envelope_quest_text_tag             46
 #define merc_Envelope_quest_log_entry_tag        47
 #define merc_Envelope_quest_act_tag              48
+#define merc_Envelope_tile_lights_tag            49
 
 /* Struct field encoding specification for nanopb */
 #define merc_Hello_FIELDLIST(X, a) \
@@ -1589,20 +1585,15 @@ X(a, STATIC,   OPTIONAL, UINT32,   it_status,         6) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  character,         7) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  who,               8) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_proz,           9) \
-X(a, STATIC,   OPTIONAL, UINT32,   light,            10) \
 X(a, STATIC,   OPTIONAL, UINT32,   zone,             11) \
 X(a, STATIC,   OPTIONAL, UINT32,   it_alpha,         12) \
 X(a, STATIC,   OPTIONAL, UINT32,   it_tint,          13) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_alpha,         14) \
 X(a, STATIC,   OPTIONAL, UINT32,   ch_tint,          15) \
-X(a, STATIC,   OPTIONAL, UINT32,   lamp,             17) \
 X(a, STATIC,   OPTIONAL, BOOL,     ch_noshadow,      18) \
 X(a, STATIC,   OPTIONAL, UINT32,   injured,          19) \
 X(a, STATIC,   OPTIONAL, UINT32,   tomb,             20) \
 X(a, STATIC,   OPTIONAL, UINT32,   death,            21) \
-X(a, STATIC,   OPTIONAL, UINT32,   emagic,           22) \
-X(a, STATIC,   OPTIONAL, UINT32,   gmagic,           23) \
-X(a, STATIC,   OPTIONAL, UINT32,   cmagic,           24) \
 X(a, STATIC,   OPTIONAL, UINT32,   spell,            25) \
 X(a, STATIC,   OPTIONAL, UINT32,   fg_sprite,        26) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  decor,            27) \
@@ -1620,6 +1611,11 @@ X(a, STATIC,   REPEATED, MESSAGE,  tile,              1)
 #define merc_Tiles_CALLBACK NULL
 #define merc_Tiles_DEFAULT NULL
 #define merc_Tiles_tile_MSGTYPE merc_Tile
+
+#define merc_TileLights_FIELDLIST(X, a) \
+X(a, STATIC,   REPEATED, UINT32,   run,               1)
+#define merc_TileLights_CALLBACK NULL
+#define merc_TileLights_DEFAULT NULL
 
 #define merc_Scroll_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   direction,         1)
@@ -1779,7 +1775,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_page,body.quest_page),  44) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_gifts,body.quest_gifts),  45) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_text,body.quest_text),  46) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_log_entry,body.quest_log_entry),  47) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_act,body.quest_act),  48)
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_act,body.quest_act),  48) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (body,tile_lights,body.tile_lights),  49)
 #define merc_Envelope_CALLBACK NULL
 #define merc_Envelope_DEFAULT NULL
 #define merc_Envelope_body_hello_MSGTYPE merc_Hello
@@ -1830,6 +1827,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (body,quest_act,body.quest_act),  48)
 #define merc_Envelope_body_quest_text_MSGTYPE merc_QuestText
 #define merc_Envelope_body_quest_log_entry_MSGTYPE merc_QuestLogEntry
 #define merc_Envelope_body_quest_act_MSGTYPE merc_QuestAct
+#define merc_Envelope_body_tile_lights_MSGTYPE merc_TileLights
 
 extern const pb_msgdesc_t merc_Hello_msg;
 extern const pb_msgdesc_t merc_Challenge_msg;
@@ -1880,6 +1878,7 @@ extern const pb_msgdesc_t merc_TileDecor_msg;
 extern const pb_msgdesc_t merc_TileWho_msg;
 extern const pb_msgdesc_t merc_Tile_msg;
 extern const pb_msgdesc_t merc_Tiles_msg;
+extern const pb_msgdesc_t merc_TileLights_msg;
 extern const pb_msgdesc_t merc_Scroll_msg;
 extern const pb_msgdesc_t merc_Origin_msg;
 extern const pb_msgdesc_t merc_ZoneEffect_msg;
@@ -1946,6 +1945,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_TileWho_fields &merc_TileWho_msg
 #define merc_Tile_fields &merc_Tile_msg
 #define merc_Tiles_fields &merc_Tiles_msg
+#define merc_TileLights_fields &merc_TileLights_msg
 #define merc_Scroll_fields &merc_Scroll_msg
 #define merc_Origin_fields &merc_Origin_msg
 #define merc_ZoneEffect_fields &merc_ZoneEffect_msg
@@ -1972,7 +1972,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_CharName_size                       48
 #define merc_Describe_size                       34
 #define merc_Drop_size                           12
-#define merc_Envelope_size                       2632
+#define merc_Envelope_size                       7404
 #define merc_Exit_size                           0
 #define merc_Give_size                           6
 #define merc_Hand_size                           18
@@ -2018,9 +2018,10 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_TickReply_size                      6
 #define merc_TileCharacter_size                  18
 #define merc_TileDecor_size                      18
+#define merc_TileLights_size                     2880
 #define merc_TileWho_size                        18
-#define merc_Tile_size                           216
-#define merc_Tiles_size                          2628
+#define merc_Tile_size                           182
+#define merc_Tiles_size                          7400
 #define merc_Turn_size                           12
 #define merc_Use_size                            12
 #define merc_UserData_size                       239

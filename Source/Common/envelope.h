@@ -34,6 +34,11 @@ constexpr size_t ENVELOPE_MAX =
 // ENVELOPE_MAX or cap.
 size_t envelope_encode(const merc_Envelope &message, uint8_t marker, uint8_t *out, size_t cap);
 
+// The same for a body that is encoded already: tag is its field in Envelope (merc_Envelope_..._tag), at most
+// ENVELOPE_BODY_MAX bytes.
+constexpr size_t ENVELOPE_BODY_MAX = ENVELOPE_MAX - 4; // the field's number and the length, two bytes each at most
+size_t envelope_of_body(uint32_t tag, const uint8_t *body, size_t len, uint8_t marker, uint8_t *out, size_t cap);
+
 // Reads one Envelope from exactly len payload bytes (no header). False when
 // the bytes are not a valid message of this schema; message is then unusable.
 bool envelope_decode(const uint8_t *payload, size_t len, merc_Envelope &message);

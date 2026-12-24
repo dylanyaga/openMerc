@@ -31,6 +31,7 @@
 
 /* needs server.h (data.h, client.h, zlib) before it */
 
+#include <bitset>
 #include "net/netserver.h"
 #include "Common/envelope.h"
 #include "game/world/visibility.h"
@@ -82,6 +83,7 @@ struct Connection {
     struct cplayer cpl;
     struct cmap cmap[TILEX * TILEY];
     struct cmap smap[TILEX * TILEY];
+    std::bitset<TILEX * TILEY> made; // the tiles of smap that were made again since the client was last told
 
     // copy of map for comparision
     struct map xmap[TILEX * TILEY];
@@ -109,8 +111,6 @@ struct Connection {
     unsigned long long unique;
 
     char passwd[16];
-
-    int changed_field[TILEX * TILEY]; // IDs of changed fields
 
     /* this connection's number in its Server and the Server (set when the
 	   Server is made) */

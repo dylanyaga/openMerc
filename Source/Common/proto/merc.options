@@ -12,7 +12,8 @@ merc.CharName.name max_size:41
 merc.StatValue.value max_count:5
 merc.Stats.stat max_count:10
 merc.Slots.slot max_count:16
-merc.Tiles.tile max_count:12
+merc.Tiles.tile max_count:40
+merc.TileLights.run max_count:480
 merc.ZoneWeather.effect max_count:8
 merc.ItemInfo.name max_size:41
 merc.ItemInfo.condition max_size:41

@@ -35,6 +35,20 @@ size_t envelope_encode(const merc_Envelope &message, uint8_t marker, uint8_t *ou
     return ENVELOPE_HEADER + stream.bytes_written;
 }
 
+size_t envelope_of_body(uint32_t tag, const uint8_t *body, size_t len, uint8_t marker, uint8_t *out, size_t cap)
+{
+    if (cap < ENVELOPE_HEADER || len > ENVELOPE_BODY_MAX) {
+        return 0;
+    }
+    pb_ostream_t stream = pb_ostream_from_buffer(out + ENVELOPE_HEADER, cap - ENVELOPE_HEADER);
+    if (!pb_encode_tag(&stream, PB_WT_STRING, tag) || !pb_encode_string(&stream, body, len)) {
+        return 0;
+    }
+    out[0] = marker;
+    put_u16(out + 1, (uint16_t)stream.bytes_written);
+    return ENVELOPE_HEADER + stream.bytes_written;
+}
+
 bool envelope_decode(const uint8_t *payload, size_t len, merc_Envelope &message)
 {
     message = merc_Envelope_init_zero;

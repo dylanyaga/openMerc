@@ -60,7 +60,7 @@ def message_seeds():
     packed = lambda num, values: field(num, b''.join(varint(v) for v in values))
     tile_full = (field(1, 700) + field(2, 1234) + field(3, 0x80000001) + field(4, 0xffffffff) + field(5, 77) +
                  field(6, 3) + field(7, field(1, 777) + field(2, 3) + field(3, 99)) +
-                 field(8, field(1, 1344) + field(2, 28339) + field(3, 25)) + field(9, 90) + field(10, 15) +
+                 field(8, field(1, 1344) + field(2, 28339) + field(3, 25)) + field(9, 90) + field(11, 15) +
                  field(26, 1242) + field(27, field(1, 16554) + field(2, 31) + field(3, 16)) + field(28, 5) + field(29, 39))
     return {
         'log': message(26, field(1, 2) + field(2, b'Hello there.\n')),
@@ -91,7 +91,9 @@ def message_seeds():
                           field(7, field(1, 99999) + field(2, 12) + field(3, 7)) +
                           field(8, b''.join(field(n + 1, 1000 * n + 7) for n in range(6)))),
         'sound': message(35, field(1, 7) + field(2, 4294966000) + field(3, 1000)),
-        'tiles': message(36, field(1, tile_full) + field(1, field(1, 1) + field(10, 9))),
+        'tiles': message(36, field(1, tile_full) + field(1, field(1, 1) + field(19, 9))),
+        'tile_lights': message(49, packed(1, [3, 2, 0x4f, 0, 1, 7, 4000, 88, 255])),
+        'tile_lights_far': message(49, packed(1, [4095, 2, 1, 1, 4294967295, 1])),
         'tiles_far': message(36, field(1, field(1, 4000000000) + field(2, 1))),
         'scroll': message(37, field(1, 7)),
         'scroll_bad': message(37, field(1, 99)),

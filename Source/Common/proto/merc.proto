@@ -20,7 +20,7 @@ package merc;
 // (Not the old 24-bit VERSION of the original wire.)
 enum Protocol {
     PROTOCOL_UNKNOWN = 0;
-    PROTOCOL_VERSION = 6;
+    PROTOCOL_VERSION = 7;
 }
 
 // Client -> server, the first message: who is logging in and what it speaks.
@@ -275,7 +275,7 @@ message TileCharacter { uint32 sprite = 1; uint32 status = 2; uint32 status2 = 3
 message TileDecor { uint32 sprite = 1; sint32 x = 2; sint32 y = 3; }
 message TileWho { uint32 cn = 1; uint32 id = 2; uint32 speed = 3; }
 message Tile {
-    reserved 16;
+    reserved 4, 10, 16, 17, 22, 23, 24;
     uint32 index = 1;
     optional uint32 ba_sprite = 2;
     // plain bits (Common/tile_flags.h)
@@ -286,10 +286,6 @@ message Tile {
     optional TileCharacter character = 7;
     optional TileWho who = 8;
     optional uint32 ch_proz = 9;
-    // how bright the tile is, 0..15
-    optional uint32 light = 10;
-    // the level the tile's own light (a lamp, a spell) makes without the day, 0..15 (15 = none)
-    optional uint32 lamp = 17;
     // the weather zone of the tile (0 = none); see ZoneWeather
     optional uint32 zone = 11;
     // how opaque the item / the character on the tile is drawn (1..255; absent or 0 = opaque) and the colour
@@ -300,14 +296,10 @@ message Tile {
     optional uint32 ch_tint = 15;
     // the character casts no shadow
     optional bool ch_noshadow = 18;
-    // the graphics on the tile: how hurt the ground is (1..4, 0 = none), the tomb and death pictures (0..31), the
-    // strength of the earth, good and caster magic (0..7)
+    // the graphics on the tile: how hurt the ground is (1..4, 0 = none), the tomb and death pictures (0..31)
     optional uint32 injured = 19;
     optional uint32 tomb = 20;
     optional uint32 death = 21;
-    optional uint32 emagic = 22;
-    optional uint32 gmagic = 23;
-    optional uint32 cmagic = 24;
     // the picture a spell draws round the character on the tile (Common/spell_visuals.h, 0..255; 0 = none)
     optional uint32 spell = 25;
     // the foreground: a wall, a tree, a table
@@ -319,9 +311,12 @@ message Tile {
     optional sint32 item_y = 29;
     // what the character has for the viewer: a mark over its head
     optional QuestMark ch_mark = 30;
-    reserved 4;
 }
 message Tiles { repeated Tile tile = 1; }
+// How bright tiles are, for those where that changed: runs of three numbers, going along the window's rows: how many
+// tiles to leave as they are, how many get this light, and the light: the tile's own level, 0 (bright) to 15 (dark),
+// + 16 * the level a lamp or a spell alone would make there, without the day (15 = none).
+message TileLights { repeated uint32 run = 1; }
 // The window moves one step: 0 right, 1 left, 2 down, 3 up, 4 left-up,
 // 5 left-down, 6 right-up, 7 right-down; the origin is the map position of its
 // top left tile.
@@ -458,5 +453,6 @@ message Envelope {
         QuestText quest_text = 46;
         QuestLogEntry quest_log_entry = 47;
         QuestAct quest_act = 48;
+        TileLights tile_lights = 49;
     }
 }

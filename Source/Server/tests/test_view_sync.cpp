@@ -66,7 +66,7 @@ struct Rig {
         me->flags |= CF_UPDATE;
         game().view.update(ear.c);
         game().view.send_changes(ear.c);
-        return messages(ear);
+        return listen();
     }
     /* the same, as on a tick when the character has no reason to be looked at (CF_UPDATE off) */
     Messages step_plain()
@@ -74,7 +74,39 @@ struct Rig {
         me->flags &= ~CF_UPDATE;
         game().view.update(ear.c);
         game().view.send_changes(ear.c);
-        return messages(ear);
+        return listen();
+    }
+    /* the brightness of a map tile as the client was last told (for a window that has not moved): 0 bright to 15 dark,
+       + 16 * the level of the lamps alone; how many tiles the last step told about */
+    std::vector<unsigned> lights = std::vector<unsigned>(TILEX * TILEY);
+    int lights_told = 0;
+
+    int light(int mx, int my) const
+    {
+        return (int)(lights[(size_t)index_of(mx, my)] & 15);
+    }
+    Messages listen()
+    {
+        Messages m = messages(ear);
+
+        lights_told = 0;
+        for (const merc_Envelope &e : m) {
+            if (e.which_body != merc_Envelope_tile_lights_tag) {
+                continue;
+            }
+            const merc_TileLights &l = e.body.tile_lights;
+            size_t n = 0;
+
+            REQUIRE(l.run_count % 3 == 0);
+            for (unsigned k = 0; k < l.run_count; k += 3) {
+                n += l.run[k];
+                REQUIRE(n + l.run[k + 1] <= lights.size());
+                std::fill_n(lights.begin() + (long)n, l.run[k + 1], l.run[k + 2]);
+                n += l.run[k + 1];
+                lights_told += (int)l.run[k + 1];
+            }
+        }
+        return m;
     }
     /* the window index of a map tile, and the tile message about it (the last one) */
     int index_of(int mx, int my) const
@@ -374,7 +406,7 @@ TEST_CASE("view sync: many changed tiles go out in messages that each fit, every
         if (e.which_body == merc_Envelope_tiles_tag) {
             tile_messages++;
             CHECK(e.body.tiles.tile_count >= 1);
-            CHECK(e.body.tiles.tile_count <= 12);
+            CHECK(e.body.tiles.tile_count <= std::size(e.body.tiles.tile));
             for (unsigned k = 0; k < e.body.tiles.tile_count; k++) {
                 const merc_Tile &t = e.body.tiles.tile[k];
 
@@ -406,9 +438,6 @@ TEST_CASE("view sync: what the ground's flags show: hurt, tomb, death, magic and
     REQUIRE(t->has_tomb);
     CHECK(t->tomb == 5);
     CHECK(t->death == 3);
-    CHECK(t->emagic == 6);
-    CHECK(t->gmagic == 2);
-    CHECK(t->cmagic == 7);
     CHECK(t->spell == 200);
     CHECK(t->injured == 2); /* the bits 1 and 2 mean the second level */
     REQUIRE(t->has_flags);
@@ -421,9 +450,6 @@ TEST_CASE("view sync: what the ground's flags show: hurt, tomb, death, magic and
     REQUIRE(t);
     CHECK(t->tomb == 0);
     CHECK(t->death == 0);
-    CHECK(t->emagic == 0);
-    CHECK(t->gmagic == 0);
-    CHECK(t->cmagic == 0);
     CHECK(t->spell == 0);
     CHECK(t->injured == 0);
     CHECK(t->has_flags);
@@ -587,8 +613,8 @@ TEST_CASE("view sync: tiles with much to tell go out in smaller batches that sti
     Rig rig;
     std::map<int, unsigned> painted;
 
-    for (int dx = -6; dx <= 6; dx++) {
-        const int mx = ARENA_X + dx, my = ARENA_Y + 3;
+    for (int k = 0; k < 60; k++) {
+        const int dx = k % 13 - 6, mx = ARENA_X + dx, my = ARENA_Y + 3 + k / 13;
         struct map &tile = world.map[mx + my * MAPX];
 
         tile.sprite = (unsigned short)(3000 + dx);
@@ -598,7 +624,7 @@ TEST_CASE("view sync: tiles with much to tell go out in smaller batches that sti
         Item it = make_item({.name = "bauble", .flags = IF_USE, .sprite = 4000 + dx, .x = mx, .y = my});
         it->alpha = 100;
         it->tint = 0xabcdef;
-        painted[rig.index_of(mx, my)] = 4000 + (unsigned)(dx + 6) - 6;
+        painted[rig.index_of(mx, my)] = (unsigned)(4000 + dx);
     }
     Messages m = rig.step();
     std::map<int, unsigned> got;
@@ -619,7 +645,7 @@ TEST_CASE("view sync: tiles with much to tell go out in smaller batches that sti
             }
         }
     }
-    CHECK(heaviest < 12); /* the payload limit, not the count, ended the batches */
+    CHECK(heaviest < std::size(merc_Tiles{}.tile)); /* the payload limit, not the count, ended the batches */
     CHECK(got == painted);
 }
 
@@ -650,12 +676,11 @@ TEST_CASE("view sync: a character with infravision sees dim tiles marked, others
     Rig plain({.skill = 10});
     world.globals->dlight = 0;
     world.map[(ARENA_X + 1) + ARENA_Y * MAPX].light = 3;
-    std::optional<merc_Tile> t;
+    const int n = plain.index_of(ARENA_X + 1, ARENA_Y);
 
-    t = plain.tile(plain.step(), ARENA_X + 1, ARENA_Y);
-    REQUIRE(t);
-    const bool marked = t->has_flags && (t->flags & INFRARED) != 0;
-    CHECK_FALSE(marked);
+    plain.step();
+    CHECK(plain.light(ARENA_X + 1, ARENA_Y) > 0); /* it was looked at: dim */
+    CHECK((v(plain.ear.c.cmap[n].flags) & INFRARED) == 0);
 
     plain.me->flags |= CF_INFRARED;
     world.map[(ARENA_X + 1) + ARENA_Y * MAPX].light = 4; /* a change, so the tile is looked at again */
@@ -729,12 +754,11 @@ TEST_CASE("view sync: how bright a tile is told to be: sixteen levels at fixed t
         world.map[mx + my * MAPX].light = light > 20 ? 1 : 200; /* first something else, so that the change is told */
         rig.step();
         world.map[mx + my * MAPX].light = (unsigned char)light;
-        std::optional<merc_Tile> t = rig.tile(rig.step(), mx, my);
+        rig.step();
 
         INFO("light ", light);
-        REQUIRE(t);
-        REQUIRE(t->has_light);
-        return (int)t->light;
+        CHECK(rig.lights_told >= 1);
+        return rig.light(mx, my);
     };
 
     world.globals->dlight = 0;
@@ -1039,15 +1063,73 @@ TEST_CASE("view sync: for one who stands still the ground gets darker with the d
     r.me->skill[SK_PERCEPT][ST_TOTAL] = 5;
     globals()->dlight = 200;
     r.step();
-    REQUIRE(!r.tile(r.step(), r.me->x + 4, r.me->y)); /* nothing changes: nothing is told */
+    r.step();
+    REQUIRE(r.lights_told == 0); /* nothing changes: nothing is told */
+    const int day = r.light(r.me->x + 4, r.me->y);
 
     globals()->dlight = 40;
-    const auto dusk = r.tile(r.step(), r.me->x + 4, r.me->y);
-    REQUIRE(dusk);
+    r.step();
+    const int dusk = r.light(r.me->x + 4, r.me->y);
+    CHECK(dusk > day); /* 0 = full light */
     r.me->skill[SK_PERCEPT][ST_TOTAL] = 10;
-    const auto eyes = r.tile(r.step(), r.me->x + 4, r.me->y);
-    REQUIRE(eyes);
-    CHECK(eyes->light < dusk->light); /* 0 = full light */
+    r.step();
+    CHECK(r.light(r.me->x + 4, r.me->y) < dusk);
+}
+
+TEST_CASE("view sync: brightness goes out in runs: the tiles between that have the same level do not end one")
+{
+    Rig r;
+    globals()->dlight = 0;
+    const int x = ARENA_X - 6, y = ARENA_Y + 2;
+    auto set = [&](int from, int to, int light) {
+        for (int mx = x + from; mx <= x + to; mx++) {
+            world.map[XY2M(mx, y)].light = (unsigned char)light;
+        }
+    };
+    auto runs = [&](const Messages &m) {
+        const auto e = body(m, merc_Envelope_tile_lights_tag);
+        return e ? (int)e->body.tile_lights.run_count / 3 : 0;
+    };
+    set(0, 9, 30);
+    r.step();
+    const int lit = r.light(x, y);
+
+    set(3, 4, 90);
+    CHECK(runs(r.step()) == 1);
+    CHECK(r.lights_told == 2);
+    CHECK(r.light(x + 3, y) < lit);
+    CHECK(r.light(x + 5, y) == lit);
+    /* 2 to 6 become as bright as 3 and 4 are: one run over all five */
+    set(2, 6, 90);
+    CHECK(runs(r.step()) == 1);
+    CHECK(r.lights_told == 5);
+    /* two that lie apart, with another level between */
+    set(2, 6, 30);
+    r.step();
+    set(0, 0, 90);
+    set(9, 9, 90);
+    CHECK(runs(r.step()) == 2);
+    CHECK(r.lights_told == 2);
+    CHECK(r.light(x, y) == r.light(x + 9, y));
+    CHECK(r.light(x + 1, y) == lit);
+}
+
+TEST_CASE("view sync: a chequered ground has more runs of light than one message holds, and all arrive")
+{
+    Rig r;
+    globals()->dlight = 0;
+    for (int dy = -12; dy <= 12; dy++) {
+        for (int dx = -12; dx <= 12; dx++) {
+            world.map[XY2M(ARENA_X + dx, ARENA_Y + dy)].light = (dx + dy) & 1 ? 200 : 30;
+        }
+    }
+    CHECK(count(r.step(), merc_Envelope_tile_lights_tag) > 1);
+    for (int dy = -12; dy <= 12; dy++) {
+        for (int dx = -12; dx <= 12; dx++) {
+            CHECK(r.light(ARENA_X + dx, ARENA_Y + dy) == r.light(ARENA_X + ((dx + dy) & 1 ? 1 : 0), ARENA_Y));
+        }
+    }
+    CHECK(r.light(ARENA_X, ARENA_Y) != r.light(ARENA_X + 1, ARENA_Y));
 }
 
 TEST_CASE("view sync: a door that opens far off shows what is behind it to one who stands still")

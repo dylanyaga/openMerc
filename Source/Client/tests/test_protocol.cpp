@@ -733,10 +733,6 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     a.who = {1344, 28339, 25}; /* a speed past the table is 0 */
     merc_Tile &b = e.body.tiles.tile[1];
     b.index = 6;
-    b.has_light = true;
-    b.light = 9;
-    b.has_lamp = true;
-    b.lamp = 4;
     b.has_injured = b.has_tomb = b.has_death = b.has_spell = true;
     b.spell = 273; /* the low 8 bits */
     b.injured = 9; /* past the 4 levels */
@@ -753,8 +749,6 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     CHECK(m[5].ch_nr == 1344);
     CHECK(m[5].ch_id == 28339);
     CHECK(m[5].ch_speed == 0);
-    CHECK(m[6].light == 9);
-    CHECK(m[6].lamp == 4);
     CHECK(m[6].injured == 4);
     CHECK(m[6].tomb == 1);
     CHECK(m[6].death == 31);
@@ -971,17 +965,39 @@ TEST_CASE("protocol: a tile number at the end of the map is refused")
     CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
     CHECK(tiles[TILEX * TILEY - 1].ba_sprite == 4321);
 
-    /* a light value keeps its 4 bits; a scroll that does not exist moves nothing */
-    e.body.tiles.tile_count = 1;
-    e.body.tiles.tile[0] = {};
-    e.body.tiles.tile[0].index = 3;
-    e.body.tiles.tile[0].has_light = true;
-    e.body.tiles.tile[0].light = 0xff;
-    e.body.tiles.tile[0].has_lamp = true;
-    e.body.tiles.tile[0].lamp = 0xff;
-    feed_message(e);
-    CHECK(tiles[3].light == 15);
-    CHECK(tiles[3].lamp == 15);
+    /* a light value keeps its 4 bits; a run past the last tile, whatever its numbers, changes nothing */
+    auto light = [&](std::initializer_list<unsigned> run) {
+        merc_Envelope l = merc_Envelope_init_zero;
+
+        l.which_body = merc_Envelope_tile_lights_tag;
+        for (unsigned v : run) {
+            l.body.tile_lights.run[l.body.tile_lights.run_count++] = v;
+        }
+        feed_message(l);
+    };
+    light({3, 2, 0xffffff4fu});
+    CHECK(tiles[2].light == 0);
+    for (int n : {3, 4}) {
+        CHECK(tiles[n].light == 15);
+        CHECK(tiles[n].lamp == 4);
+    }
+    CHECK(tiles[5].light == 0);
+    said();
+    for (auto run : {std::initializer_list<unsigned>{TILEX * TILEY, 1, 7},
+                     {TILEX * TILEY - 1, 2, 7},
+                     {1, 0xffffffffu, 7},
+                     {0xffffffffu, 2, 7}}) {
+        light(run);
+        CHECK(said() == "0 corrupt light!\n");
+    }
+    CHECK(memcmp(&canary, &tiles[TILEX * TILEY], sizeof(canary)) == 0);
+    light({0, TILEX * TILEY, 7});
+    CHECK(tiles[0].light == 7);
+    CHECK(tiles[TILEX * TILEY - 1].light == 7);
+    light({0, 1}); /* half a run is none */
+    CHECK(tiles[0].light == 7);
+
+    /* a scroll that does not exist moves nothing */
     tiles[0].ba_sprite = 4242;
     merc_Envelope sc = merc_Envelope_init_zero;
     sc.which_body = merc_Envelope_scroll_tag;

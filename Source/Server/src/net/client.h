@@ -23,10 +23,10 @@ struct cmap {
     // for background
     short int ba_sprite; // background image
     unsigned char light;
-    unsigned char lamp; // the level the tile's own light makes (no day), 15 = none; see Tile.light
+    unsigned char lamp; // the level the tile's own light makes (no day), 15 = none; see TileLights
     unsigned int flags;
-    unsigned char injured, tomb, death, emagic, gmagic, cmagic, spell; // the graphics (see Tile in the protocol)
-    unsigned short zone;                                               // weather zone of the tile (0 = none)
+    unsigned char injured, tomb, death, spell; // the graphics (see Tile in the protocol)
+    unsigned short zone;                       // weather zone of the tile (0 = none)
 
     // for character
     short int ch_sprite; // basic sprite of character

@@ -28,6 +28,7 @@
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
 #include "Common/envelope.h"
+#include <pb_encode.h>
 
 #define TMIDDLEX (TILEX / 2)
 #define TMIDDLEY (TILEY / 2)
@@ -39,48 +40,6 @@ static void to_client(Connection &c, unsigned char *buf, int len)
         return;
     }
     c.queue(buf, len);
-}
-
-/* the helpers below compared and copied 4 bytes at a time through cast
-   pointers, misaligned where a and b were (undefined behaviour, though
-   x86 doesn't mind); the library calls do the same work, aligned or not */
-static inline unsigned int _mcmp(const unsigned char *a, const unsigned char *b, unsigned int len)
-{
-    return memcmp(a, b, len) != 0;
-}
-
-// some magic to avoid a lot of casts
-static inline unsigned int mcmp(const void *a, const void *b, unsigned int len)
-{
-    return _mcmp((const unsigned char *)a, (const unsigned char *)b, len);
-}
-
-static inline void *_fdiff(unsigned char *a, unsigned char *b, unsigned int len)
-{
-    for (unsigned int n = 0; n < len; n++) {
-        if (a[n] != b[n]) {
-            return a + n;
-        }
-    }
-    return 0;
-}
-
-// some magic to avoid a lot of casts
-static inline void *fdiff(void *a, void *b, unsigned int len)
-{
-    return _fdiff((unsigned char *)a, (unsigned char *)b, len);
-}
-
-static inline unsigned int _mcpy(unsigned char *a, const unsigned char *b, unsigned int len)
-{
-    memcpy(a, b, len);
-    return 0;
-}
-
-// some magic to avoid a lot of casts
-static inline unsigned int mcpy(void *a, const void *b, unsigned int len)
-{
-    return _mcpy((unsigned char *)a, (const unsigned char *)b, len);
 }
 
 int ch_base_status(int n)
@@ -298,58 +257,50 @@ struct Delta {
         v.duration = duration;
         v.permanent = permanent;
     }
-    merc_Envelope tiles_env = merc_Envelope_init_zero;
+
+    /* a message already encoded, under its field's number */
+    void post_body(uint32_t tag, const unsigned char *body, size_t len)
+    {
+        unsigned char frame[ENVELOPE_HEADER + ENVELOPE_MAX];
+        const size_t n = envelope_of_body(tag, body, len, SV_PROTO, frame, sizeof(frame));
+
+        if (n) {
+            to_client(c, frame, (int)n);
+        }
+    }
+
+    /* the tiles that wait to be sent, each encoded once, as they stand in the message */
+    unsigned char tiles[ENVELOPE_BODY_MAX];
+    size_t tiles_len = 0;
+    int tile_count = 0;
 
     void flush_tiles()
     {
-        if (tiles_env.body.tiles.tile_count) {
-            post(tiles_env);
+        if (tile_count) {
+            post_body(merc_Envelope_tiles_tag, tiles, tiles_len);
         }
-        tiles_env = merc_Envelope_init_zero;
+        tiles_len = 0;
+        tile_count = 0;
     }
-    /* a tile of the window: put into the batch; a message that would not fit goes first */
-    merc_Tile &next_tile(int index)
+    /* into the batch; one that would become too long goes out first */
+    void add_tile(const merc_Tile &tile)
     {
-        merc_Tiles &t = tiles_env.body.tiles;
+        constexpr int tiles_max = (int)(sizeof(merc_Tiles::tile) / sizeof(merc_Tile));
+        unsigned char one[ENVELOPE_BODY_MAX];
 
-        tiles_env.which_body = merc_Envelope_tiles_tag;
-        if (t.tile_count >= 12) {
-            flush_tiles();
-            tiles_env.which_body = merc_Envelope_tiles_tag;
+        for (int tries = 0; tries < 2; tries++) {
+            pb_ostream_t out = pb_ostream_from_buffer(one, sizeof(one));
+
+            if (tile_count >= tiles_max || !pb_encode_tag(&out, PB_WT_STRING, merc_Tiles_tile_tag) ||
+                !pb_encode_submessage(&out, merc_Tile_fields, &tile) || tiles_len + out.bytes_written > sizeof(tiles)) {
+                flush_tiles();
+                continue;
+            }
+            memcpy(tiles + tiles_len, one, out.bytes_written);
+            tiles_len += out.bytes_written;
+            tile_count++;
+            return;
         }
-        merc_Tile &tile = tiles_env.body.tiles.tile[tiles_env.body.tiles.tile_count++];
-        tile = merc_Tile_init_zero;
-        tile.index = index;
-        return tile;
-    }
-    /* the tile just filled is complete: when the batch does not fit a message, it goes without it */
-    void tile_done()
-    {
-        /* a batch of tiles stays within the payload the protocol had before the limit was raised, so
-           the messages (and their pinned digests) are the same; a larger value packs more tiles in one */
-        constexpr size_t tiles_payload_max = 253;
-        unsigned char frame[ENVELOPE_HEADER + tiles_payload_max];
-        merc_Tiles &t = tiles_env.body.tiles;
-
-        if (!envelope_encode(tiles_env, SV_PROTO, frame, sizeof(frame)) && t.tile_count > 1) {
-            merc_Tile last = t.tile[t.tile_count - 1];
-
-            t.tile_count--;
-            flush_tiles();
-            tiles_env.which_body = merc_Envelope_tiles_tag;
-            tiles_env.body.tiles.tile[0] = last;
-            tiles_env.body.tiles.tile_count = 1;
-        }
-    }
-    void tile_light(int n, int light, int lamp)
-    {
-        merc_Tile &t = next_tile(n);
-
-        t.has_light = true;
-        t.light = light;
-        t.has_lamp = true;
-        t.lamp = lamp;
-        tile_done();
     }
     /* what lies over each weather zone: after login, and again when the ground got wetter or drier */
     void zones()
@@ -423,7 +374,7 @@ struct Delta {
                 v[k] = b[k];
             }
             add_stat(kind, n, v);
-            mcpy(a, b, STAT_PARTS);
+            memcpy(a, b, STAT_PARTS);
         }
     }
 
@@ -434,14 +385,14 @@ struct Delta {
 
         memcpy(b, bp, sizeof(b)); // bp points into the packed struct character
 
-        if (mcmp(a, b, sizeof(b))) {
+        if (memcmp(a, b, sizeof(b))) {
             unsigned v[STAT_PARTS];
 
             for (int k = 0; k < STAT_PARTS; k++) {
                 v[k] = b[k];
             }
             add_stat(kind, 0, v);
-            mcpy(a, b, sizeof(b));
+            memcpy(a, b, sizeof(b));
         }
     }
 
@@ -457,7 +408,7 @@ struct Delta {
             memcpy(e.body.char_name.name, name, strnlen(name, 40));
             e.body.char_name.race = ch->temp;
             post(e);
-            mcpy(cpl->name, name, 40);
+            memcpy(cpl->name, name, 40);
         }
         if (cpl->mode != ch->mode) {
             merc_Envelope e = merc_Envelope_init_zero;
@@ -730,6 +681,7 @@ struct Delta {
 
             cpl->x = ch->x;
             cpl->y = ch->y;
+            c.made.set(); /* the client's tiles have moved under the view */
 
             merc_Envelope e = merc_Envelope_init_zero;
 
@@ -740,160 +692,178 @@ struct Delta {
         }
     }
 
-    /* light changes, tile by tile */
+    /* the tile's two light levels as TileLights has them */
+    static unsigned level_of(const struct cmap &m)
+    {
+        return m.light | (unsigned)m.lamp << 4;
+    }
+
+    /* how bright the tiles are that got brighter or darker, as runs; those in between that have the same level anyway
+       do not end one */
     void lights()
     {
-        int n;
-        for (n = 0; n < TILEX * TILEY; n++) {
-            if (cmap[n].light != smap[n].light || cmap[n].lamp != smap[n].lamp) {
-                tile_light(n, smap[n].light, smap[n].lamp);
-                cmap[n].light = smap[n].light;
-                cmap[n].lamp = smap[n].lamp;
+        merc_Envelope e = merc_Envelope_init_zero;
+        merc_TileLights &l = e.body.tile_lights;
+        constexpr size_t runs_max = sizeof(l.run) / sizeof(l.run[0]) / 3;
+        int told = 0;  /* the tiles before this one are dealt with */
+        int first = 0; /* the run being made: from here up to told */
+
+        e.which_body = merc_Envelope_tile_lights_tag;
+        const auto end_run = [&] {
+            if (l.run_count) {
+                l.run[l.run_count - 2] = (uint32_t)(told - first);
             }
+        };
+        for (int n = (int)c.made._Find_first(); n < TILEX * TILEY; n = (int)c.made._Find_next((size_t)n)) {
+            const unsigned level = level_of(smap[n]);
+
+            if (level_of(cmap[n]) == level) {
+                continue;
+            }
+            cmap[n].light = smap[n].light;
+            cmap[n].lamp = smap[n].lamp;
+            bool goes_on = l.run_count && l.run[l.run_count - 1] == level && n - told <= 8;
+            for (int between = told; goes_on && between < n; between++) {
+                goes_on = level_of(smap[between]) == level;
+            }
+            if (!goes_on) {
+                end_run();
+                int skip = n - told;
+                if (l.run_count == runs_max * 3) {
+                    post(e);
+                    l.run_count = 0;
+                    skip = n;
+                }
+                l.run[l.run_count++] = (uint32_t)skip;
+                l.run[l.run_count++] = 0;
+                l.run[l.run_count++] = level;
+                first = n;
+            }
+            told = n + 1;
+        }
+        end_run();
+        if (l.run_count) {
+            post(e);
         }
     }
 
     /* every other tile that differs from what the client has */
     void changed_tiles()
     {
-        int n = 0;
-        while (1) {
-            unsigned char *tmp;
-
-            tmp = (unsigned char *)fdiff(cmap + n, smap + n,
-                                         sizeof(struct cmap) * (TILEX * TILEY - n)); // find address of first difference
-            if (!tmp) {
-                break; // no difference found? then we're done
-            }
-            // calculate index of difference found
-            n = (tmp - (unsigned char *)(cmap + n)) / sizeof(struct cmap) + n;
-
-            merc_Tile t = merc_Tile_init_zero;
-            bool any = false;
-
-            if (cmap[n].ba_sprite != smap[n].ba_sprite) {
-                t.has_ba_sprite = any = true;
-                t.ba_sprite = (unsigned short)smap[n].ba_sprite;
-            }
-            if (cmap[n].flags != smap[n].flags) {
-                t.has_flags = any = true;
-                t.flags = smap[n].flags;
-            }
-            if (cmap[n].injured != smap[n].injured) {
-                t.has_injured = any = true;
-                t.injured = smap[n].injured;
-            }
-            if (cmap[n].tomb != smap[n].tomb) {
-                t.has_tomb = any = true;
-                t.tomb = smap[n].tomb;
-            }
-            if (cmap[n].death != smap[n].death) {
-                t.has_death = any = true;
-                t.death = smap[n].death;
-            }
-            if (cmap[n].emagic != smap[n].emagic) {
-                t.has_emagic = any = true;
-                t.emagic = smap[n].emagic;
-            }
-            if (cmap[n].gmagic != smap[n].gmagic) {
-                t.has_gmagic = any = true;
-                t.gmagic = smap[n].gmagic;
-            }
-            if (cmap[n].cmagic != smap[n].cmagic) {
-                t.has_cmagic = any = true;
-                t.cmagic = smap[n].cmagic;
-            }
-            if (cmap[n].spell != smap[n].spell) {
-                t.has_spell = any = true;
-                t.spell = smap[n].spell;
-            }
-            if (cmap[n].zone != smap[n].zone) {
-                t.has_zone = any = true;
-                t.zone = smap[n].zone;
-            }
-            if (cmap[n].it_sprite != smap[n].it_sprite) {
-                t.has_it_sprite = any = true;
-                t.it_sprite = (unsigned short)smap[n].it_sprite;
-            }
-            if (cmap[n].it_status != smap[n].it_status &&
-                it_base_status(cmap[n].it_status) != it_base_status(smap[n].it_status)) {
-                t.has_it_status = any = true;
-                t.it_status = (unsigned char)smap[n].it_status;
-            }
-            if (cmap[n].ch_sprite != smap[n].ch_sprite ||
-                (cmap[n].ch_status != smap[n].ch_status &&
-                 ch_base_status(cmap[n].ch_status) != ch_base_status(smap[n].ch_status)) ||
-                cmap[n].ch_status2 != smap[n].ch_status2) {
-                t.has_character = any = true;
-                t.character = {(unsigned short)smap[n].ch_sprite, (unsigned char)smap[n].ch_status,
-                               (unsigned char)smap[n].ch_status2};
-            }
-            if (cmap[n].ch_speed != smap[n].ch_speed || cmap[n].ch_nr != smap[n].ch_nr ||
-                cmap[n].ch_id != smap[n].ch_id) {
-                t.has_who = any = true;
-                t.who = {(unsigned short)smap[n].ch_nr, (unsigned short)smap[n].ch_id, (unsigned char)smap[n].ch_speed};
-            }
-            if (cmap[n].ch_proz != smap[n].ch_proz) {
-                t.has_ch_proz = any = true;
-                t.ch_proz = (unsigned char)smap[n].ch_proz;
-            }
-            if (cmap[n].ch_mark != smap[n].ch_mark) {
-                t.has_ch_mark = any = true;
-                t.ch_mark = (merc_QuestMark)smap[n].ch_mark;
-            }
-            if (cmap[n].it_alpha != smap[n].it_alpha) {
-                t.has_it_alpha = any = true;
-                t.it_alpha = smap[n].it_alpha;
-            }
-            if (cmap[n].it_tint != smap[n].it_tint) {
-                t.has_it_tint = any = true;
-                t.it_tint = smap[n].it_tint;
-            }
-            if (cmap[n].it_x != smap[n].it_x) {
-                t.has_item_x = any = true;
-                t.item_x = smap[n].it_x;
-            }
-            if (cmap[n].it_y != smap[n].it_y) {
-                t.has_item_y = any = true;
-                t.item_y = smap[n].it_y;
-            }
-            if (cmap[n].fg_sprite != smap[n].fg_sprite) {
-                t.has_fg_sprite = any = true;
-                t.fg_sprite = smap[n].fg_sprite;
-            }
-            if (cmap[n].decor != smap[n].decor || cmap[n].decor_x != smap[n].decor_x ||
-                cmap[n].decor_y != smap[n].decor_y) {
-                t.has_decor = any = true;
-                t.decor = {smap[n].decor, smap[n].decor_x, smap[n].decor_y};
-            }
-            if (cmap[n].ch_alpha != smap[n].ch_alpha) {
-                t.has_ch_alpha = any = true;
-                t.ch_alpha = smap[n].ch_alpha;
-            }
-            if (cmap[n].ch_tint != smap[n].ch_tint) {
-                t.has_ch_tint = any = true;
-                t.ch_tint = smap[n].ch_tint;
-            }
-            if (cmap[n].ch_noshadow != smap[n].ch_noshadow) {
-                t.has_ch_noshadow = any = true;
-                t.ch_noshadow = smap[n].ch_noshadow != 0;
-            }
-
-            if (any) // no change found can happen since it_status & ch_status are not transmitted all the time
-            {
-                merc_Tile &slot = next_tile(n);
-
-                slot = t;
-                slot.index = n;
-                tile_done();
-            }
-            mcpy(&cmap[n], &smap[n], sizeof(struct cmap));
-
-            n++; // done with this field
-            if (n >= TILEX * TILEY) {
-                break; // finished?
+        for (size_t n = c.made._Find_first(); n < c.made.size(); n = c.made._Find_next(n)) {
+            if (memcmp(&cmap[n], &smap[n], sizeof(struct cmap)) != 0) {
+                changed_tile((int)n);
             }
         }
+        c.made.reset();
+    }
+
+    void changed_tile(int n)
+    {
+        merc_Tile t = merc_Tile_init_zero;
+        bool any = false;
+
+        if (cmap[n].ba_sprite != smap[n].ba_sprite) {
+            t.has_ba_sprite = any = true;
+            t.ba_sprite = (unsigned short)smap[n].ba_sprite;
+        }
+        if (cmap[n].flags != smap[n].flags) {
+            t.has_flags = any = true;
+            t.flags = smap[n].flags;
+        }
+        if (cmap[n].injured != smap[n].injured) {
+            t.has_injured = any = true;
+            t.injured = smap[n].injured;
+        }
+        if (cmap[n].tomb != smap[n].tomb) {
+            t.has_tomb = any = true;
+            t.tomb = smap[n].tomb;
+        }
+        if (cmap[n].death != smap[n].death) {
+            t.has_death = any = true;
+            t.death = smap[n].death;
+        }
+        if (cmap[n].spell != smap[n].spell) {
+            t.has_spell = any = true;
+            t.spell = smap[n].spell;
+        }
+        if (cmap[n].zone != smap[n].zone) {
+            t.has_zone = any = true;
+            t.zone = smap[n].zone;
+        }
+        if (cmap[n].it_sprite != smap[n].it_sprite) {
+            t.has_it_sprite = any = true;
+            t.it_sprite = (unsigned short)smap[n].it_sprite;
+        }
+        if (cmap[n].it_status != smap[n].it_status &&
+            it_base_status(cmap[n].it_status) != it_base_status(smap[n].it_status)) {
+            t.has_it_status = any = true;
+            t.it_status = (unsigned char)smap[n].it_status;
+        }
+        if (cmap[n].ch_sprite != smap[n].ch_sprite ||
+            (cmap[n].ch_status != smap[n].ch_status &&
+             ch_base_status(cmap[n].ch_status) != ch_base_status(smap[n].ch_status)) ||
+            cmap[n].ch_status2 != smap[n].ch_status2) {
+            t.has_character = any = true;
+            t.character = {(unsigned short)smap[n].ch_sprite, (unsigned char)smap[n].ch_status,
+                           (unsigned char)smap[n].ch_status2};
+        }
+        if (cmap[n].ch_speed != smap[n].ch_speed || cmap[n].ch_nr != smap[n].ch_nr || cmap[n].ch_id != smap[n].ch_id) {
+            t.has_who = any = true;
+            t.who = {(unsigned short)smap[n].ch_nr, (unsigned short)smap[n].ch_id, (unsigned char)smap[n].ch_speed};
+        }
+        if (cmap[n].ch_proz != smap[n].ch_proz) {
+            t.has_ch_proz = any = true;
+            t.ch_proz = (unsigned char)smap[n].ch_proz;
+        }
+        if (cmap[n].ch_mark != smap[n].ch_mark) {
+            t.has_ch_mark = any = true;
+            t.ch_mark = (merc_QuestMark)smap[n].ch_mark;
+        }
+        if (cmap[n].it_alpha != smap[n].it_alpha) {
+            t.has_it_alpha = any = true;
+            t.it_alpha = smap[n].it_alpha;
+        }
+        if (cmap[n].it_tint != smap[n].it_tint) {
+            t.has_it_tint = any = true;
+            t.it_tint = smap[n].it_tint;
+        }
+        if (cmap[n].it_x != smap[n].it_x) {
+            t.has_item_x = any = true;
+            t.item_x = smap[n].it_x;
+        }
+        if (cmap[n].it_y != smap[n].it_y) {
+            t.has_item_y = any = true;
+            t.item_y = smap[n].it_y;
+        }
+        if (cmap[n].fg_sprite != smap[n].fg_sprite) {
+            t.has_fg_sprite = any = true;
+            t.fg_sprite = smap[n].fg_sprite;
+        }
+        if (cmap[n].decor != smap[n].decor || cmap[n].decor_x != smap[n].decor_x ||
+            cmap[n].decor_y != smap[n].decor_y) {
+            t.has_decor = any = true;
+            t.decor = {smap[n].decor, smap[n].decor_x, smap[n].decor_y};
+        }
+        if (cmap[n].ch_alpha != smap[n].ch_alpha) {
+            t.has_ch_alpha = any = true;
+            t.ch_alpha = smap[n].ch_alpha;
+        }
+        if (cmap[n].ch_tint != smap[n].ch_tint) {
+            t.has_ch_tint = any = true;
+            t.ch_tint = smap[n].ch_tint;
+        }
+        if (cmap[n].ch_noshadow != smap[n].ch_noshadow) {
+            t.has_ch_noshadow = any = true;
+            t.ch_noshadow = smap[n].ch_noshadow != 0;
+        }
+
+        /* an animation went on by itself: nothing to tell */
+        if (any) {
+            t.index = (uint32_t)n;
+            add_tile(t);
+        }
+        cmap[n] = smap[n];
     }
 
     /* what it is doing: attack target, walk target, misc action */
@@ -996,7 +966,7 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].ba_sprite = SPR_EMPTY;
     smap[n].flags = 0;
     smap[n].injured = smap[n].tomb = smap[n].death = 0;
-    smap[n].emagic = smap[n].gmagic = smap[n].cmagic = smap[n].spell = 0;
+    smap[n].spell = 0;
     smap[n].zone = 0;
     smap[n].light = 0;
     smap[n].lamp = 15;
@@ -1023,106 +993,6 @@ static void inline empty_field(struct cmap *smap, int n)
     smap[n].decor = 0;
     smap[n].decor_x = smap[n].decor_y = 0;
 }
-
-/* static int inline tmp_vis(int x,int y)
-   {
-        int in;
-
-        if (Tile(x+y*MAPX)->flags&MF_SIGHTBLOCK) return 0;
-        if ((in=Tile(x+y*MAPX)->it) && (Item(in)->flags&IF_SIGHTBLOCK)) return 0;
-        if (Tile(x+y*MAPX)->ch) return 0;
-
-        return 1;
-   }
-
-   static int tmp_see(int frx,int fry,int tox,int toy)
-   {
-        long long fx,fy,tx,ty,x,y;
-        long long dx,dy,panic=0;
-        //long long visi=16384;
-
-        x=fx=(((long long)(frx))<<16)+32768; y=fy=(((long long)(fry))<<16)+32768;
-        tx=(((long long)(tox))<<16)+32768; ty=(((long long)(toy))<<16)+32768;
-
-        dx=tox-frx;
-        dy=toy-fry;
-
-        if (!dx && !dy) return 65536;
-
-        if (abs(dx)>abs(dy)) { dy*=65536; dy/=abs(dx); if (dx>0) dx=65536; else dx=-65536; }
-        else { dx*=65536; dx/=abs(dy); if (dy>0) dy=65536; else dy=-65536; }
-
-        while (1) {
-                x+=dx; y+=dy;
-                if ((x>>16)==(tx>>16) && (y>>16)==(ty>>16)) return 65536; //return visi;
-                //if (!tmp_vis(x>>16,y>>16)) visi-=abs(32768-(x&0xffff))+abs(32768-(y&0xffff));
-                //if (visi<0) return 0;
-
-                if (!tmp_vis(x>>16,y>>16)) return 0;
-
-                if (panic++>25) {
-                        xlog("f=%d,%d t=%d,%d (%d,%d) d=%d,%d",(int)(fx>>16),(int)(fy>>16),(int)(tx>>16),(int)(ty>>16),(int)(x>>16),(int)(y>>16),(int)dx,(int)dy);
-                        return 1;
-                }
-        }
-   }
-
-
-   static int tmp_see1(int frx,int fry,int tox,int toy)
-   {
-        long long fx,fy,tx,ty,x,y;
-        long long dx,dy,panic=0;
-
-        x=fx=(((long long)(frx))<<16)+60000; y=fy=(((long long)(fry))<<16)+60000;
-        tx=(((long long)(tox))<<16)+60000; ty=(((long long)(toy))<<16)+60000;
-
-        dx=tox-frx;
-        dy=toy-fry;
-
-        if (!dx && !dy) return 1;
-
-        if (abs(dx)>abs(dy)) { dy*=65536; dy/=abs(dx); if (dx>0) dx=65536; else dx=-65536; }
-        else { dx*=65536; dx/=abs(dy); if (dy>0) dy=65536; else dy=-65536; }
-
-        while (1) {
-                x+=dx; y+=dy;
-                if ((x>>16)==(tx>>16) && (y>>16)==(ty>>16)) return 1;
-                if (!tmp_vis(x>>16,y>>16)) return 0;
-
-                if (panic++>25) {
-                        xlog("f=%d,%d t=%d,%d (%d,%d) d=%d,%d",(int)(fx>>16),(int)(fy>>16),(int)(tx>>16),(int)(ty>>16),(int)(x>>16),(int)(y>>16),(int)dx,(int)dy);
-                        return 1;
-                }
-        }
-   }
-
-   static int tmp_see2(int frx,int fry,int tox,int toy)
-   {
-        long long fx,fy,tx,ty,x,y;
-        long long dx,dy,panic=0;
-
-        x=fx=(((long long)(frx))<<16)+5000; y=fy=(((long long)(fry))<<16)+5000;
-        tx=(((long long)(tox))<<16)+5000; ty=(((long long)(toy))<<16)+5000;
-
-        dx=tox-frx;
-        dy=toy-fry;
-
-        if (!dx && !dy) return 1;
-
-        if (abs(dx)>abs(dy)) { dy*=65536; dy/=abs(dx); if (dx>0) dx=65536; else dx=-65536; }
-        else { dx*=65536; dx/=abs(dy); if (dy>0) dy=65536; else dy=-65536; }
-
-        while (1) {
-                x+=dx; y+=dy;
-                if ((x>>16)==(tx>>16) && (y>>16)==(ty>>16)) return 1;
-                if (!tmp_vis(x>>16,y>>16)) return 0;
-
-                if (panic++>25) {
-                        xlog("f=%d,%d t=%d,%d (%d,%d) d=%d,%d",(int)(fx>>16),(int)(fy>>16),(int)(tx>>16),(int)(ty>>16),(int)(x>>16),(int)(y>>16),(int)dx,(int)dy);
-                        return 1;
-                }
-        }
-   }*/
 
 /* the map area a view covers: the tiles around the character, less a margin
    at each edge (rows at the top and bottom, columns at the left and right) */
@@ -1162,8 +1032,8 @@ void ViewArea::update(Connection &c) const
     const Visibility::View &view = game().visibility.view(ch);
 
     // check if visibility changed
-    if (c.vx != view.x || c.vy != view.y || mcmp(c.visi, view.vis, Visibility::SIZE * Visibility::SIZE)) {
-        mcpy(c.visi, view.vis, Visibility::SIZE * Visibility::SIZE);
+    if (c.vx != view.x || c.vy != view.y || memcmp(c.visi, view.vis, Visibility::SIZE * Visibility::SIZE)) {
+        memcpy(c.visi, view.vis, Visibility::SIZE * Visibility::SIZE);
         c.vx = view.x;
         c.vy = view.y;
         do_all = 1;
@@ -1185,6 +1055,10 @@ void ViewArea::update(Connection &c) const
         do_all = 1;
     }
 
+    if (do_all) {
+        c.made.set();
+    }
+
     for (n = top * TILEX + left, m = XY2M(xs, ys), y = ys; y < ye;
          y++, m += MAPX - TILEX + left + right, n += left + right) {
         for (x = xs; x < xe; x++, n++, m++) {
@@ -1196,14 +1070,14 @@ void ViewArea::update(Connection &c) const
                 continue;
             }
             if (do_all || Tile(m)->it || Tile(m)->ch ||
-                mcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) // any change on map data?
+                memcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) // any change on map data?
             {
-                mcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
+                memcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
             } else {
                 continue;
             }
 
-            //c.changed_field[p++]=n;
+            c.made.set((size_t)n);
 
             // field outside of map? then display empty one.
             if (x < 0 || y < 0 || x >= MAPX || y >= MAPY) {
@@ -1236,10 +1110,10 @@ void ViewArea::update(Connection &c) const
             // --- Begin of Flags -----
             smap[n].flags = 0;
             smap[n].injured = smap[n].tomb = smap[n].death = 0;
-            smap[n].emagic = smap[n].gmagic = smap[n].cmagic = smap[n].spell = 0;
+            smap[n].spell = 0;
 
             if (Tile(m)->flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
-                                  MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_GFX_SPELL | MF_UWATER)) {
+                                  MF_GFX_SPELL | MF_UWATER)) {
                 /* how hurt the ground is: the three bits 1, 3, 5, 7 mean the levels 1..4 (the others show nothing) */
                 const unsigned hurt = (Tile(m)->flags & MF_GFX_INJURED ? 1u : 0u) |
                                       (Tile(m)->flags & MF_GFX_INJURED1 ? 2u : 0u) |
@@ -1248,9 +1122,6 @@ void ViewArea::update(Connection &c) const
                 smap[n].injured = hurt & 1 ? (unsigned char)(hurt / 2 + 1) : 0;
                 smap[n].death = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_DEATH);
                 smap[n].tomb = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_TOMB);
-                smap[n].emagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_EMAGIC);
-                smap[n].gmagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_GMAGIC);
-                smap[n].cmagic = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_CMAGIC);
                 smap[n].spell = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_SPELL);
 
                 if (Tile(m)->flags & MF_UWATER) {
@@ -1384,8 +1255,6 @@ void ViewArea::update(Connection &c) const
             // --- Begin of Item -----
         }
     }
-    //c.changed_field[p++]=-1;
-
     c.vx = view.x;
     c.vy = view.y;
 }

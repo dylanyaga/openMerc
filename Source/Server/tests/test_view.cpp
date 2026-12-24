@@ -325,9 +325,6 @@ TEST_CASE("view: an item that gives light is sent with the warm flag, one that d
     CHECK(v(c.smap[nl].injured) == 3);
     CHECK(v(c.smap[nl].tomb) == 3);
     CHECK(v(c.smap[nl].death) == 21);
-    CHECK(v(c.smap[nl].emagic) == 5);
-    CHECK(v(c.smap[nl].gmagic) == 6);
-    CHECK(v(c.smap[nl].cmagic) == 2);
     CHECK(v(c.smap[nl].spell) == 0);
     world.map[lamp_at].flags |= 1ULL << 54;
     game().view.update(c);

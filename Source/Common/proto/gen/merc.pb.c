@@ -150,7 +150,10 @@ PB_BIND(merc_TileWho, merc_TileWho, AUTO)
 PB_BIND(merc_Tile, merc_Tile, AUTO)
 
 
-PB_BIND(merc_Tiles, merc_Tiles, 2)
+PB_BIND(merc_Tiles, merc_Tiles, 4)
+
+
+PB_BIND(merc_TileLights, merc_TileLights, 2)
 
 
 PB_BIND(merc_Scroll, merc_Scroll, AUTO)
@@ -195,7 +198,7 @@ PB_BIND(merc_QuestLogEntry, merc_QuestLogEntry, 2)
 PB_BIND(merc_QuestAct, merc_QuestAct, AUTO)
 
 
-PB_BIND(merc_Envelope, merc_Envelope, 2)
+PB_BIND(merc_Envelope, merc_Envelope, 4)
 
 
 

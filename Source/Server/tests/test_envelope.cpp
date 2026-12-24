@@ -23,6 +23,8 @@
 #include "Common/envelope.h"
 #include "Common/packet.h"
 #include "Common/protocol_codes.h"
+#include <pb_encode.h>
+#include <vector>
 
 namespace {
 
@@ -146,12 +148,11 @@ TEST_CASE("envelope: a payload of more than 253 bytes travels")
         merc_Tile &t = in.body.tiles.tile[k];
 
         t.index = 3000 + (unsigned)k;
-        t.has_ba_sprite = t.has_it_sprite = t.has_flags = t.has_light = true;
+        t.has_ba_sprite = t.has_it_sprite = t.has_flags = true;
         t.has_it_alpha = t.has_it_tint = true;
         t.ba_sprite = 60000 + (unsigned)k;
         t.it_sprite = 59000 + (unsigned)k;
         t.flags = 0x7fffffff;
-        t.light = 200;
         t.it_alpha = t.it_tint = 0xfffffff;
     }
     size_t n = envelope_encode(in, SV_PROTO, buf, sizeof(buf));
@@ -162,6 +163,34 @@ TEST_CASE("envelope: a payload of more than 253 bytes travels")
     CHECK(out.body.tiles.tile_count == 12);
     CHECK(out.body.tiles.tile[11].ba_sprite == 60011);
     CHECK(envelope_encode(in, SV_PROTO, buf, ENVELOPE_HEADER + 253) == 0); /* a smaller buffer still refuses it */
+}
+
+TEST_CASE(
+        "envelope: a body encoded beforehand makes the same frame as the message it is of, up to the longest that fits")
+{
+    merc_Envelope in = merc_Envelope_init_zero;
+    uint8_t whole[ENVELOPE_HEADER + ENVELOPE_MAX], parts[ENVELOPE_HEADER + ENVELOPE_MAX];
+    std::vector<uint8_t> body(ENVELOPE_BODY_MAX + 1);
+
+    in.which_body = merc_Envelope_tiles_tag;
+    in.body.tiles.tile_count = 2;
+    in.body.tiles.tile[0].index = 3000;
+    in.body.tiles.tile[1].has_zone = true;
+    in.body.tiles.tile[1].zone = 5;
+    pb_ostream_t out = pb_ostream_from_buffer(body.data(), body.size());
+    REQUIRE(pb_encode(&out, merc_Tiles_fields, &in.body.tiles));
+    const size_t n = envelope_encode(in, SV_PROTO, whole, sizeof(whole));
+    REQUIRE(n > 0);
+    REQUIRE(envelope_of_body(merc_Envelope_tiles_tag, body.data(), out.bytes_written, SV_PROTO, parts, sizeof(parts)) ==
+            n);
+    CHECK(memcmp(whole, parts, n) == 0);
+
+    CHECK(envelope_of_body(merc_Envelope_tiles_tag, body.data(), ENVELOPE_BODY_MAX, SV_PROTO, parts, sizeof(parts)) ==
+          sizeof(parts));
+    CHECK(envelope_of_body(merc_Envelope_tiles_tag, body.data(), ENVELOPE_BODY_MAX + 1, SV_PROTO, parts,
+                           sizeof(parts)) == 0);
+    CHECK(envelope_of_body(merc_Envelope_tiles_tag, body.data(), 100, SV_PROTO, parts, 100) == 0);
+    CHECK(envelope_of_body(merc_Envelope_tiles_tag, body.data(), 0, SV_PROTO, parts, 2) == 0);
 }
 
 TEST_CASE("envelope: the frame size needs the header and refuses an absurd length")

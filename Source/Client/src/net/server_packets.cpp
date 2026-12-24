@@ -114,8 +114,6 @@ void apply_tile(cmap &m, const merc_Tile &t)
     set_if(t.has_death, m.death, t.death & 31);
     set_if(t.has_spell, m.spell, t.spell & 255);
     set_if(t.has_zone && t.zone <= 0xffff, m.zone, t.zone);
-    set_if(t.has_light, m.light, t.light & 15);
-    set_if(t.has_lamp, m.lamp, t.lamp & 15);
 
     set_if(t.has_it_sprite, m.it_sprite, t.it_sprite);
     set_if(t.has_it_status, m.it_status, t.it_status);
@@ -154,6 +152,28 @@ void on_tiles(const merc_Tiles &tiles)
             continue;
         }
         apply_tile(client().world.map[(int)tiles.tile[k].index], tiles.tile[k]);
+    }
+}
+
+/* how bright the tiles are that changed: runs of (tiles to leave, tiles to set, level) */
+void on_tile_lights(const merc_TileLights &lights)
+{
+    size_t n = 0;
+
+    for (unsigned k = 0; k + 2 < lights.run_count; k += 3) {
+        const uint32_t leave = lights.run[k], set = lights.run[k + 1], level = lights.run[k + 2];
+
+        if (leave > TILEX * TILEY - n || set > TILEX * TILEY - n - leave) {
+            xlog(0, "corrupt light!");
+            return;
+        }
+        n += leave;
+        for (const size_t end = n + set; n < end; n++) {
+            cmap &m = client().world.map[(int)n];
+
+            m.light = level & 15;
+            m.lamp = level >> 4 & 15;
+        }
     }
 }
 
@@ -478,6 +498,7 @@ struct MessageKind {
 
 constexpr MessageKind message_kinds[] = {
         MESSAGE(tiles, on_tiles),
+        MESSAGE(tile_lights, on_tile_lights),
         MESSAGE(scroll, on_scroll),
         MESSAGE(origin, on_origin),
         MESSAGE(status, on_status),

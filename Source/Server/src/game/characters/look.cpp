@@ -201,14 +201,18 @@ static void describe_framed(Character cn, Character co, int p, int autoflag)
         end_diff = co->end[ST_TOTAL] / 2 - RANDOM(co->end[ST_TOTAL] + 1);
         mana_diff = co->mana[ST_TOTAL] / 2 - RANDOM(co->mana[ST_TOTAL] + 1);
     }
+    /* a guess too low is nothing left, not the huge number it would be without a sign */
+    const auto about = [](int value, int diff) {
+        return (unsigned short)max(0, value + diff);
+    };
     l.hp = co->hp[ST_TOTAL] + hp_diff;
-    l.end = (unsigned short)(co->end[ST_TOTAL] + end_diff);
-    l.a_hp = (unsigned short)(from_milli(co->a_hp) + hp_diff);
-    l.a_end = (unsigned short)(from_milli(co->a_end) + end_diff);
+    l.end = about(co->end[ST_TOTAL], end_diff);
+    l.a_hp = about(from_milli(co->a_hp), hp_diff);
+    l.a_end = about(from_milli(co->a_end), end_diff);
     l.cn = co.nr();
     l.id = (unsigned short)co.identity();
-    l.mana = (unsigned short)(co->mana[ST_TOTAL] + mana_diff);
-    l.a_mana = (unsigned short)(from_milli(co->a_mana) + mana_diff);
+    l.mana = about(co->mana[ST_TOTAL], mana_diff);
+    l.a_mana = about(from_milli(co->a_mana), mana_diff);
     l.extended = co.has(CF_MERCHANT | CF_BODY) && !autoflag;
     if (l.extended && !cn.hand().empty() && co.has(CF_MERCHANT)) {
         in = cn.hand().item().nr();

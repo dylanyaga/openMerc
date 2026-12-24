@@ -55,6 +55,7 @@
 * The light of lamps and of people walking past no longer leaves dark or bright spots behind beside water and tables.
 * Dusk and dawn show on the ground around you while you stand still, and so does what a door far off reveals.
 * Those who stand near somebody who dies are told of it, not those near an archer or a spell caster further away.
+* A riddler who gives up waiting tells you so. Whoever asks for Castle Way is told where it is.
 * Magical belts are noticed in a fresh grave with Sense Magic, like scrolls and potions.
 
 ## 2026.12.22

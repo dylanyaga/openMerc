@@ -580,9 +580,9 @@ void Riddles::count_down(Character riddler)
             Character guesser(guesser_[idx]);
             if (guesser.sane() && guesser.is_player()) {
                 guesser->player.riddler = 0;
+                guesser.log(1, "%s tells you: Too late! Too late! Try again some time.\n", riddler->name);
             }
             guesser_[idx] = 0;
-            riddler.log(1, "%s tells you: Too late! Too late! Try again some time.\n", riddler->name);
         }
     }
 }

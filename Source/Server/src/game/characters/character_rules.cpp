@@ -517,7 +517,8 @@ void credit_follower_kill(Character cn, Character co, unsigned long long)
             tmp = -5000;
         }
         Character(cc)->luck += tmp;
-        chlog(cc, "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, cn->luck, co->name, co.nr(), co->temp);
+        chlog(cc, "Reduced luck by %d to %d for killing %s (%d, t=%d)", tmp, Character(cc)->luck, co->name, co.nr(),
+              co->temp);
     }
     game().map.notice_see_hit(Character(cc), co);
 }

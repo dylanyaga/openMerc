@@ -163,14 +163,18 @@ void Pathfinder::add_successors(Node *node)
 
     for (int dir : {DX_RIGHT, DX_LEFT, DX_DOWN, DX_UP, DX_RIGHTDOWN, DX_RIGHTUP, DX_LEFTDOWN, DX_LEFTUP}) {
         const Step step = step_to(dir);
+        const int x = node->x + step.dx, y = node->y + step.dy;
 
+        if (x < 1 || x >= MAPX || y < 1 || y >= MAPY) { /* no tile there to look at */
+            continue;
+        }
         if (!check_target(m + step.dx + step.dy * MAPX)) {
             continue;
         }
         if (step.diagonal() && (!check_target(m + step.dx) || !check_target(m + step.dy * MAPX))) {
             continue;
         }
-        add_node(node->x + step.dx, node->y + step.dy, node->dir ? node->dir : dir, /* the first step stays the way */
+        add_node(x, y, node->dir ? node->dir : dir, /* the first step stays the way */
                  node->cost + (step.diagonal() ? 3 : 2) + turns_between(node->cdir, dir), dir);
     }
 }

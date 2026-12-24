@@ -99,8 +99,10 @@ TEST_CASE("#steal: moves an item from a player's backpack, worn items or depot i
     CHECK(has(gg.say("steal " + num(pat) + " 9999"), "Item not found."));
     CHECK(has(gg.say("steal " + num(pat) + " " + std::to_string(bag.nr())), "You stole"));
     CHECK(pat->item[2] == 0u);
+    pat->flags &= ~CF_UPDATE;
     CHECK(has(gg.say("steal " + num(pat) + " " + std::to_string(sword.nr())), "You stole"));
     CHECK(pat->worn[0] == 0u);
+    CHECK(pat.has(CF_UPDATE)); /* its bonus goes with it */
     Item stored = make_item({.name = "ring", .x = ARENA_X + 10, .y = ARENA_Y});
 
     pat->depot[4] = (unsigned)stored.nr();

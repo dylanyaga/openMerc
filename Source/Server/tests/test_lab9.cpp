@@ -154,6 +154,22 @@ TEST_CASE("riddles: three attempts, then one starts over")
     CHECK(r.reply.empty());
 }
 
+TEST_CASE("riddles: when the time is up the one who was asked hears so, and may no longer answer")
+{
+    Riddled r(1);
+
+    r.asks(0);
+    for (int n = 1; n < RIDDLE_TIMEOUT; n++) {
+        game().riddles.count_down(r.riddler);
+    }
+    CHECK_FALSE(has(all_told(r.ann.ear), "Too late!"));
+    CHECK(game().riddles.guesser(r.riddler) == r.ann.c);
+    game().riddles.count_down(r.riddler);
+    CHECK(has(all_told(r.ann.ear), "Riddler tells you: Too late!"));
+    CHECK(r.ann.c->player.riddler == 0);
+    CHECK_FALSE(game().riddles.guesser(r.riddler));
+}
+
 TEST_CASE("riddles: only the one who was asked may answer, a player, to a riddler who remembers him")
 {
     const struct {

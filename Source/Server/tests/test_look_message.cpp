@@ -143,9 +143,9 @@ TEST_CASE("a look: of one made out badly the clothes are not told and the values
         CHECK((int)l.at.hp == 200 + hp);
         CHECK((int)l.at.end == 150 + end);
         CHECK((int)l.at.mana == 120 + mana);
-        CHECK((unsigned short)l.at.a_hp == (unsigned short)(from_milli(199999) + hp));
-        CHECK((unsigned short)l.at.a_end == (unsigned short)(50 + end));
-        CHECK((unsigned short)l.at.a_mana == (unsigned short)(from_milli(70500) + mana));
+        CHECK((int)l.at.a_hp == max(0, from_milli(199999) + hp)); /* never below nothing */
+        CHECK((int)l.at.a_end == max(0, 50 + end));
+        CHECK((int)l.at.a_mana == max(0, from_milli(70500) + mana));
     }
     /* two tiles make the difference: from 76 on he is made out badly */
     v.c->skill[SK_PERCEPT][ST_TOTAL] = 34;

@@ -163,8 +163,7 @@ void recipe_help(const MapData &map, const RecipeUi &ui)
                 "Read a row as: the ingredient in the hand, used on the base, makes the result (no ingredient: "
                 "nothing in the hand). A row either makes a result or refuses with a text; when no row fits, the Miss "
                 "text "
-                "is told. Edits are saved with Ctrl+S into content/recipes; load them with merc-server "
-                "load-content while the server is stopped.");
+                "is told. Edits are saved with Ctrl+S into content/recipes; Ctrl+P brings them to the server.");
     } else {
         ImGui::TextWrapped("The items a soulstone can put its power into (weapons and armour). Add an item, "
                            "or remove one.");

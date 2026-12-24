@@ -62,4 +62,7 @@ class ServerTool {
     bool start(const Question &q);
 };
 
+/* what load-content says it loaded, without the kinds of which nothing changed */
+std::string what_was_loaded(const std::string &answer);
+
 #endif

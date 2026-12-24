@@ -153,13 +153,8 @@ void choose_player(PlayerUi &ui, ServerTool &server, int number)
     server.ask({"player", std::to_string(number)});
 }
 
-void player_answers(const MapData &map, PlayerUi &ui, ServerTool &server)
+void player_answer(const MapData &map, PlayerUi &ui, ServerTool &server, const ServerAnswer &a)
 {
-    ServerAnswer a;
-
-    if (!server.answered(a)) {
-        return;
-    }
     const std::string &command = a.asked[0];
 
     if (a.status != 0) {

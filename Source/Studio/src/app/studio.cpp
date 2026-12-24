@@ -196,6 +196,15 @@ void Studio::menus()
         if (ImGui::MenuItem("Save", "Ctrl+S", false, d.editor.history.dirty())) {
             d.save();
         }
+        if (ImGui::MenuItem("Push to the server", "Ctrl+P", false, !d.pushing())) {
+            d.push();
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+            ImGui::SetTooltip(
+                    "Saves, and has the server load the files, also while people play.\nNPCs that changed come "
+                    "back after ten seconds; doors and switches are as the files have them.\nWorld: %s",
+                    d.server.world.c_str());
+        }
         if (ImGui::MenuItem("Import sprites...")) {
             import_open = true;
         }
@@ -290,6 +299,9 @@ void Studio::keys()
     }
     if (io.KeyCtrl && pressed(ImGuiKey_S) && d.editor.history.dirty()) {
         d.save();
+    }
+    if (io.KeyCtrl && pressed(ImGuiKey_P)) {
+        d.push();
     }
     if (typing) {
         return;
@@ -804,7 +816,7 @@ void Studio::frame(float dt)
             std::clamp(settings.right_panel, MIN_RIGHT_PANEL,
                        std::max(MIN_RIGHT_PANEL, std::min(0.45f * window.x, room - settings.left_panel)));
 
-    player_answers(d.map, d.players, d.server);
+    d.server_answers();
     menus();
     keys();
     if (Workspace chosen = d.workspace; workspace_rail(chosen, map_area().h, d.icons)) {

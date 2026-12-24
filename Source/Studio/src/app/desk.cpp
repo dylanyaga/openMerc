@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include "edit/save_plan.h"
 #include "world/chunk_writer.h"
 #include "world/content_check.h"
@@ -267,6 +268,63 @@ bool Desk::save()
                 (server_running.empty() ? "" : "; " + server_running),
         held.empty() && server_running.empty() ? 0 : 12);
     return true;
+}
+
+void Desk::push()
+{
+    const std::vector<std::string> program = ServerTool::words(server.program);
+
+    if (push_under_way) {
+        return;
+    }
+    if (program.empty()) {
+        say("no server is known: name it in the Players workspace, under Which server", 6);
+        return;
+    }
+    if (std::filesystem::path(program[0]).filename() == "ssh") {
+        say("the server is on another machine, which does not have these files: copy the content folder there and run "
+            "merc-server load-content",
+            12);
+        return;
+    }
+    if (editor.history.dirty()) {
+        if (!save()) {
+            return;
+        }
+        if (!editor.history.held_back().empty()) {
+            say("not pushed: the server would refuse " + editor.history.held_back(), 12);
+            return;
+        }
+    }
+    push_under_way = true;
+    server.ask({"load-content", std::filesystem::absolute(project.content).lexically_normal().string(), "--yes"});
+    say("pushing the content to the server...", 60);
+}
+
+void Desk::pushed(const ServerAnswer &a)
+{
+    push_under_way = false;
+    if (a.status != 0) {
+        say("not pushed: " + a.text, 14);
+    } else if (a.text.rfind("Loaded ", 0) != 0) { /* a server from before it could says it knows no such command */
+        say("not pushed: the server that runs does not know how (an older one? restart it): " + a.text, 14);
+    } else {
+        say("pushed to the server: " + what_was_loaded(a.text), 8);
+    }
+}
+
+void Desk::server_answers()
+{
+    ServerAnswer a;
+
+    if (!server.answered(a)) {
+        return;
+    }
+    if (a.asked[0] == "load-content") {
+        pushed(a);
+    } else {
+        player_answer(map, players, server, a);
+    }
 }
 
 void Desk::reload()

@@ -577,8 +577,7 @@ int quest_details(const MapData &map, QuestUi &ui)
     if (!ui.problems.none()) {
         dim_text("Quests in red: the server would refuse them.");
     }
-    dim_text("Edits are saved with Ctrl+S into content/quests. The server reads them with merc-server load-content "
-             "while "
-             "it is stopped; quests already taken carry on.");
+    dim_text("Edits are saved with Ctrl+S into content/quests; Ctrl+P brings them to the server. Quests already taken "
+             "carry on.");
     return show;
 }

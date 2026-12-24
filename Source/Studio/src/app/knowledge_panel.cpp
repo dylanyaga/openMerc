@@ -509,7 +509,6 @@ int knowledge_details(const MapData &map, KnowledgeUi &ui)
     if (!ui.problems.empty()) {
         dim_text("Topics and pages in red: the server would refuse them.");
     }
-    dim_text("Edits are saved with Ctrl+S into content/knowledge. The server reads them with merc-server load-content "
-             "while it is stopped.");
+    dim_text("Edits are saved with Ctrl+S into content/knowledge; Ctrl+P brings them to the server.");
     return show;
 }

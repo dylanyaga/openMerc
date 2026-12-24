@@ -60,8 +60,11 @@ ten minutes; without a display the screens are skipped).
    **Ctrl+Y** redoes. A drag is one step.
 4. Click an item or an NPC to edit its fields in the right panel; **Apply** makes the change (one undo step).
 5. **Ctrl+S** saves. *File > Unsaved changes* lists what a save would write.
-6. Stop the server and load the changes into a world: `merc-server load-content`
-   (`reload-content` if you added NPCs: it makes all NPCs again). There is no live reload.
+6. **Ctrl+P** (*File > Push to the server*) saves and has the server load the files, also while people play. The game
+   stops for about two seconds. New and changed NPCs come after ten seconds, doors and switches are as the files have
+   them, and what players dropped stays. When no server runs, the changes go into its world for the next start. Which
+   server that is, you set in the Players workspace; it has to be on this machine. (`merc-server load-content` in a
+   terminal does the same.)
 
 ## Adding something new
 
@@ -88,7 +91,7 @@ spawner, a loot giver or a portal that only has its own name or settings is plac
 - **Checks before it changes anything**: an edit the server would refuse is refused in the form with the reason. Studio
   opens only a folder that has a map of chunk files, and tells you when it cannot write to it.
 - **A running server**: if a `merc-server` is running, Studio says so when it opens and after each save, because the
-  server does not see the change until you stop it and run `load-content`.
+  server does not see the change until you push it (Ctrl+P).
 - Quitting or reloading with unsaved changes asks first.
 
 ## Adding new art
@@ -169,6 +172,7 @@ line art on a transparent background works best, since Studio tints it. An icon 
 | Ctrl+F | go to a place, area, item or NPC |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Ctrl+S | save |
+| Ctrl+P | save and push to the server |
 | Ctrl+C, Ctrl+X, Ctrl+V | copy, cut, paste a selected region |
 | Esc | stop what is going on, then deselect |
 | H, T, O, N, C, G | hide walls, see-through walls, light, area names, NPCs, grid |
@@ -249,6 +253,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (`src/world/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
 | Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, talk, recipes; a chunk that became empty loses its file) |
+| Ctrl+P | saves, and has the server load the content folder (*File > Push to the server*) |
 
 #### Select by layer, the wand
 
@@ -262,7 +267,7 @@ and zone for all selected tiles at once.
 In the Areas workspace click an area's name (or anywhere inside it, or its entry in the list) with the
 Select tool: its box appears with eight handles (corners and edges) to drag. The New area tool (A)
 drags out a rectangle for a new one. The form edits the name, wording and corners; Delete removes it.
-Ctrl+S writes `content/areas.toml` (then `merc-server load-content` with the server stopped).
+Ctrl+S writes `content/areas.toml` (then Ctrl+P brings it to the server).
 
 #### Players
 The Players workspace lists the players of a server's world. Players are not content: they live in the server's

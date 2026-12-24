@@ -107,6 +107,14 @@ class Desk {
     void paint_with(WorldLayer layer, int sprite);
 
     bool save();
+    /* saves, and has the server bring the saved files into its world (the running one, or its database when none runs) */
+    void push();
+    bool pushing() const
+    {
+        return push_under_way;
+    }
+    /* each frame: what the server has answered */
+    void server_answers();
     /* reads the content again; everything not saved is gone */
     void reload();
     /* puts the last save's files back from the backup and reads them */
@@ -122,6 +130,9 @@ class Desk {
     ArtEnv art_env();
 
   private:
+    bool push_under_way = false;
+
+    void pushed(const ServerAnswer &a);
     Picks fresh_picks();
     void sprite_added(int nr);
     void sprite_removed(int nr);

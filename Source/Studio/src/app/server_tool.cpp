@@ -12,6 +12,7 @@
  **************************************************************************/
 #include "app/server_tool.h"
 
+#include <algorithm>
 #include <csignal>
 
 namespace {
@@ -140,4 +141,26 @@ bool ServerTool::answered(ServerAnswer &answer)
               status == 0 || err.empty() ? out : err.substr(line == std::string::npos ? 0 : line + 1)};
     waiting.pop_front();
     return true;
+}
+
+std::string what_was_loaded(const std::string &answer)
+{
+    /* "Loaded <folder>: 2 templates changed or added, 0 deleted; 0 zones changed; ... changed." */
+    const size_t start = answer.rfind(": ");
+    std::string out;
+
+    if (start == std::string::npos) {
+        return answer;
+    }
+    for (size_t at = start + 2; at < answer.size();) {
+        const size_t end = std::min(answer.find_first_of(";.", at), answer.size());
+        const std::string kind = answer.substr(at, end - at);
+
+        if (!(kind.rfind("0 ", 0) == 0 &&
+              (kind.find(", ") == std::string::npos || kind.find(", 0 ") != std::string::npos))) {
+            out += (out.empty() ? "" : "; ") + kind;
+        }
+        at = end + 2;
+    }
+    return out.empty() ? "nothing had changed" : out;
 }

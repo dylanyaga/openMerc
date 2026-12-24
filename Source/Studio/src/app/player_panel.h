@@ -50,7 +50,7 @@ std::string player_changes(const TomlTable &form, const TomlTable &base);
 /* that player's record is asked for */
 void choose_player(PlayerUi &ui, ServerTool &server, int number);
 /* each frame, in every workspace: takes the server's answers */
-void player_answers(const MapData &map, PlayerUi &ui, ServerTool &server);
+void player_answer(const MapData &map, PlayerUi &ui, ServerTool &server, const ServerAnswer &a);
 /* the left panel: which server, and the list */
 void player_list(PlayerUi &ui, ServerTool &server);
 /* the middle: the record's fields */

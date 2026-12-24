@@ -31,6 +31,7 @@ Source/.tools/
 !/README.MD
 !/Resources/README.MD
 !/Source/Common/README.MD
+!/Source/SpriteStudio/README.MD
 !/Source/third_party/README.MD
 !/Source/Client/README.MD
 !/Source/Client/res/textures/README.MD

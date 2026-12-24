@@ -1,0 +1,75 @@
+# openMerc Sprite Studio
+
+Sprite Studio makes new characters for *Mercenaries of Astonia v2*, for people who can't draw sprites. You shape a
+figure with sliders, dress it, watch it move, and put it into the game. The program draws all 392 pictures a character
+needs: standing, walking and turning on eight sides, and eight actions on four sides, at the game's size and in its
+style.
+
+![Sprite Studio: a skeleton with a torn cape and the Helm of Shadows, and the ready-made looks](docs/sprite-studio.png)
+
+## What you can change
+
+- **Shape**: size, build, head, shoulders, chest, belly, hips, the length and width of arms and legs. A dwarf is a few
+  sliders away from a mercenary.
+- **Limbs**: head, trunk, each arm and each leg can be flesh, rotten flesh with the bones showing through, half eaten,
+  or bare bones. So a skeleton is a body with six bare limbs, and a zombie is anything in between.
+- **Clothes**: weapons, hats and helmets, hair, beards, tops, shoulders, arms, legs, feet, cloaks. They fit every shape
+  by themselves, and a skeleton too. The **torn** slider puts holes into anything he wears and leaves its edge in rags.
+- **Presets**: whole looks in one click (Knight, Wizard, Dwarf, Skeleton, Zombie and more). Take all of one, or only its
+  body shape, its clothes and colours, or its flesh and bones. *Save this look as a preset* keeps your own.
+- **Colours**: click a colour on the right to change it, with ready ones for skin, hair, fur, cloth and metal, and to
+  choose how it shines. Next to each stands what it is on.
+
+## Getting it
+
+Everything is run from the top folder of the repository.
+
+Linux:
+
+    sudo apt install libsdl3-dev
+    make -C Source/SpriteStudio
+    Source/SpriteStudio/build/linux/openmerc-sprite-studio
+
+Windows (built on Linux with MinGW; the first build downloads the SDL3 files):
+
+    sudo apt install g++-mingw-w64-x86-64 curl
+    make -C Source/SpriteStudio PLATFORM=windows     # build/windows/openmerc-sprite-studio.exe, with SDL3.dll beside it
+
+Give it a character's file to open that one: `openmerc-sprite-studio Resources/Figures/skeleton.toml`.
+
+## Your first character
+
+1. **File > Open...** and choose the mercenary, the female mercenary or the skeleton: whoever comes closest.
+2. **File > New from this one...** and give it a name, so the original stays as it is.
+3. Try the presets, then change what you like on the other pages. The buttons below him show every motion, the small
+   pictures every side; a click on one turns him there. **Ctrl+Z** undoes, **Ctrl+Y** redoes.
+4. **A character of the game...** on the right puts one of the originals beside yours, moving along with it.
+5. **Ctrl+S** saves the character. The file is a text file in `Resources/Figures`.
+6. **File > Put in the game...** (Ctrl+E) draws all its pictures and gives it a place among the game's characters. Studio
+   then offers it as a look for NPCs. Change the character later and do the same again: the pictures are drawn anew, and
+   everybody who has that look changes along.
+
+*File > Save pictures to a folder...* writes the 392 pictures somewhere else instead. If something sticks out of the
+picture's edge (a long spear, say), the program tells you in which motion and by how much.
+
+## Adding clothes of your own
+
+A piece of clothing is a text file in `Resources/Figures/wardrobe`, a whole look one in `Resources/Figures/presets`; no
+programming is needed. Copy one that comes close and change its numbers. Every file explains its rows at the top.
+
+## Without the window
+
+    openmerc-sprite-studio draw FIGURE.toml FOLDER            the 392 pictures into a folder
+    openmerc-sprite-studio put FIGURE.toml                    into the game
+    openmerc-sprite-studio compare FIGURE.toml FIRST          how close it comes to one of the game's characters
+    openmerc-sprite-studio fit FIGURE.toml FIRST WHAT         changes the figure to come closer to it
+    openmerc-sprite-studio --help                             everything there is
+
+The same file gives the same pictures on every machine. `make test` runs the unit tests, `make test-deep` runs them with
+AddressSanitizer and UndefinedBehaviorSanitizer.
+
+## Credit and licence
+
+Sprite Studio is part of [openMerc](../../README.MD), which is based on the Mercenaries of Astonia engine by Daniel
+Brockhaus ([brockhaus.org](https://brockhaus.org)) and was modernized as openMerc by Dylan Yaga. If you use it, please
+credit both. Non-commercial use only, as [the original licence](../Server/LICENSE.MD) asks.

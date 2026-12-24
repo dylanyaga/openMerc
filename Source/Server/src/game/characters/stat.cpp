@@ -15,6 +15,7 @@
  * A character's values that experience raises (stat.h).
  */
 #include "core/server.h"
+#include "Common/creature_experience.h"
 #include "Common/raise_cost.h"
 #include "game/characters/stat.h"
 
@@ -146,4 +147,20 @@ Stat attrib_stat(int a)
 Stat skill_stat(int sk)
 {
     return {skill_get, skill_set, RaiseCost::skill, sk};
+}
+
+int experience_worth(const character &c)
+{
+    CreatureValues v;
+
+    for (int n = 0; n < MAXATTRIB; n++) {
+        v.attrib[n] = c.attrib[n][ST_BARE];
+    }
+    for (int n = 0; n < MAXSKILL; n++) {
+        v.skill[n] = c.skill[n][ST_BARE];
+    }
+    v.hp = c.hp[ST_BARE];
+    v.end = c.end[ST_BARE];
+    v.mana = c.mana[ST_BARE];
+    return (int)creature_experience(v);
 }

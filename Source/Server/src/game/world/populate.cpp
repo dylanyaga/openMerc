@@ -25,6 +25,7 @@
 #include "core/helper.h"
 #include "Common/placed_item.h"
 #include "Common/raise_cost.h"
+#include "game/characters/stat.h"
 #include "game/npc/driver.h"
 #include "app/game.h"
 #include "game/world/populator.h"
@@ -360,7 +361,7 @@ Item Populator::bonus_belt(Character c)
 
 void Populator::reset_char(int n)
 {
-    int cn, m, z, pts = 0, cnt = 0;
+    int cn, m, cnt = 0;
 
     if (n < 1 || n >= MAXTCHARS) {
         return;
@@ -374,34 +375,12 @@ void Populator::reset_char(int n)
 
     xlog("Resetting char %d (%s)", n, CharTemplate(n)->name);
 
-    for (z = 0; z < MAXATTRIB; z++) {
-        for (m = 10; m < CharTemplate(n)->attrib[z][ST_BARE]; m++) {
-            pts += RaiseCost::attrib(m, 3);
-        }
-    }
+    character counted = CharTemplate(n).rec();
 
-    for (m = 50; m < CharTemplate(n)->hp[ST_BARE]; m++) {
-        pts += RaiseCost::hp(m, 3);
+    for (const int sk : {SK_PERCEPT, SK_STEALTH, SK_LOCK}) { /* these add nothing to what an NPC is worth */
+        counted.skill[sk][ST_BARE] = 0;
     }
-
-    for (m = 50; m < CharTemplate(n)->end[ST_BARE]; m++) {
-        pts += RaiseCost::end(m, 2);
-    }
-
-    for (m = 50; m < CharTemplate(n)->mana[ST_BARE]; m++) {
-        pts += RaiseCost::mana(m, 3);
-    }
-
-    for (z = 0; z < MAXSKILL; z++) {
-        if (z == SK_PERCEPT || z == SK_STEALTH || z == SK_LOCK) {
-            continue;
-        }
-        for (m = 1; m < CharTemplate(n)->skill[z][ST_BARE]; m++) {
-            pts += RaiseCost::skill(m, 2);
-        }
-    }
-
-    CharTemplate(n)->points_tot = pts;
+    CharTemplate(n)->points_tot = experience_worth(counted);
 
     for (Character co : Character::all()) {
         if (co->used != USE_ACTIVE) {

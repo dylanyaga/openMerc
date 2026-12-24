@@ -21,7 +21,7 @@
 #include "game/skills/spell.h"
 #include "game/effects/effect_kind.h"
 #include "core/helper.h"
-#include "Common/raise_cost.h"
+#include "game/characters/stat.h"
 #include "game/items/item_data.h"
 #include "app/game_log.h"
 #include "game/skills/spell_steps.h"
@@ -382,7 +382,7 @@ void WimpySpell::use(Character c) const
 
 void GhostSpell::use(Character c) const
 {
-    int n, base = 0, tmp, pts = 0, z, m, idx;
+    int n, base = 0, tmp, idx;
 
     if (c.is_player() && c->player.companion) {
         Character old = c.companion();
@@ -495,32 +495,7 @@ void GhostSpell::use(Character c) const
     ghost->end[ST_BARE] = max(50, min(ghost->end[ST_MAX], base * 5));
     ghost->mana[ST_BARE] = 0;
 
-    // calculate experience
-    for (z = 0; z < MAXATTRIB; z++) {
-        for (m = 10; m < ghost->attrib[z][ST_BARE]; m++) {
-            pts += RaiseCost::attrib(m, 3);
-        }
-    }
-
-    for (m = 50; m < ghost->hp[ST_BARE]; m++) {
-        pts += RaiseCost::hp(m, 3);
-    }
-
-    for (m = 50; m < ghost->end[ST_BARE]; m++) {
-        pts += RaiseCost::end(m, 2);
-    }
-
-    for (m = 50; m < ghost->mana[ST_BARE]; m++) {
-        pts += RaiseCost::mana(m, 3);
-    }
-
-    for (z = 0; z < MAXSKILL; z++) {
-        for (m = 1; m < ghost->skill[z][ST_BARE]; m++) {
-            pts += RaiseCost::skill(m, 2);
-        }
-    }
-
-    ghost->points_tot = pts;
+    ghost->points_tot = experience_worth(ghost.rec());
     ghost->gold = 0;
     ghost->a_hp = 999999;
     ghost->a_end = 999999;

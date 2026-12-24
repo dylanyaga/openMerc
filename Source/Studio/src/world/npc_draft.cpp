@@ -17,7 +17,9 @@
 #include <bit>
 #include <cmath>
 #include <set>
+#include <span>
 #include <tuple>
+#include "Common/creature_experience.h"
 #include "Common/flags.h"
 #include "Common/sizes.h"
 #include "Common/placed_npc.h"
@@ -120,41 +122,29 @@ int64_t scaled(int64_t v, double factor, int top)
     return v > 0 ? std::clamp<int64_t>(std::llround((double)v * factor), 1, top) : v;
 }
 
-/* what raising everything to these values costs (Server/src/game/items/kinds/spawn.cpp experience_of) */
+/* what the server would say it is worth, from its table */
 double experience(const TomlTable &t)
 {
-    double pts = 0;
-    const auto rows = [&t](const char *key, const auto &cost) {
+    CreatureValues c;
+    const auto rows = [&t](const char *key, std::span<int> out) {
         if (const TomlValue *v = table_find(t, key)) {
-            for (const TomlValue &row : v->array) {
-                if (!row.array.empty()) {
-                    cost(row.array[ST_BARE].integer);
-                }
+            for (size_t i = 0; i < out.size() && i < v->array.size(); i++) {
+                out[i] = v->array[i].array.empty() ? 0 : (int)v->array[i].array[ST_BARE].integer;
             }
         }
     };
-    const auto pool = [&t, &pts](const char *key, double weight) {
-        if (const TomlValue *v = table_find(t, key); v && !v->array.empty()) {
-            for (int64_t m = 50; m < v->array[ST_BARE].integer; m++) {
-                pts += (double)m * weight;
-            }
-        }
+    const auto pool = [&t](const char *key) {
+        const TomlValue *v = table_find(t, key);
+
+        return v && !v->array.empty() ? (int)v->array[ST_BARE].integer : 0;
     };
 
-    rows("attrib", [&pts](int64_t bare) {
-        for (int64_t m = 10; m < bare; m++) {
-            pts += (double)(m * m * m) * 3 / 20;
-        }
-    });
-    rows("skill", [&pts](int64_t bare) {
-        for (int64_t m = 1; m < bare; m++) {
-            pts += (double)std::max<int64_t>(m, m * m * m * 2 / 40);
-        }
-    });
-    pool("hp", 3);
-    pool("endurance", 1); /* v * 2 / 2 */
-    pool("mana", 3);
-    return pts;
+    rows("attrib", c.attrib);
+    rows("skill", c.skill);
+    c.hp = pool("hp");
+    c.end = pool("endurance");
+    c.mana = pool("mana");
+    return (double)creature_experience(c);
 }
 
 } // namespace

@@ -22,6 +22,7 @@
 #define OPENMERC_STAT_H
 
 class Character;
+struct character;
 
 struct Stat {
     /* the value's part (ST_*) and setting its bare value; index: which
@@ -49,5 +50,8 @@ extern const Stat hp_stat, end_stat, mana_stat;
 Stat attrib_stat(int a);
 /* skill sk (SK_*) */
 Stat skill_stat(int sk);
+
+/* what a creature with these values is worth: its points_tot (Common/creature_experience.h) */
+int experience_worth(const character &c);
 
 #endif

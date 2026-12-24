@@ -18,7 +18,6 @@
 #include "core/server.h"
 #include "game/effects/effect_kind.h"
 #include "core/helper.h"
-#include "Common/raise_cost.h"
 #include "game/items/item_data.h"
 #include "app/game_log.h"
 #include "game/skills/spell_steps.h"

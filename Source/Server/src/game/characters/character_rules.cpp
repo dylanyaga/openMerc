@@ -27,7 +27,6 @@
 #include "Common/spell_visuals.h"
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
-#include "Common/raise_cost.h"
 #include "core/helper.h"
 #include "app/app.h"
 #include "app/game.h"

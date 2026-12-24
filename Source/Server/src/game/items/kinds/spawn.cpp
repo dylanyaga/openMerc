@@ -22,7 +22,7 @@
 #include <string.h>
 #include "game/items/item_data.h"
 #include "core/helper.h"
-#include "Common/raise_cost.h"
+#include "game/characters/stat.h"
 #include "app/game_log.h"
 #include "game/effects/effect_kind.h"
 
@@ -277,39 +277,6 @@ void scale_to_base(Character monster, int base)
     monster->mana[ST_BARE] = crystal_points(monster->mana[ST_MAX], base);
 }
 
-/* what a creature's attributes, pools and skills cost to raise: its experience */
-int experience_of(Character monster)
-{
-    int pts = 0, m, z;
-
-    // calculate experience
-    for (z = 0; z < MAXATTRIB; z++) {
-        for (m = 10; m < monster->attrib[z][ST_BARE]; m++) {
-            pts += RaiseCost::attrib(m, 3);
-        }
-    }
-
-    for (m = 50; m < monster->hp[ST_BARE]; m++) {
-        pts += RaiseCost::hp(m, 3);
-    }
-
-    for (m = 50; m < monster->end[ST_BARE]; m++) {
-        pts += RaiseCost::end(m, 2);
-    }
-
-    for (m = 50; m < monster->mana[ST_BARE]; m++) {
-        pts += RaiseCost::mana(m, 3);
-    }
-
-    for (z = 0; z < MAXSKILL; z++) {
-        for (m = 1; m < monster->skill[z][ST_BARE]; m++) {
-            pts += RaiseCost::skill(m, 2);
-        }
-    }
-
-    return pts;
-}
-
 /* now and then a creature carries something (a potion, a gem, a rare find) */
 void maybe_carry_loot(Character monster, int base)
 {
@@ -399,7 +366,7 @@ static int use_crystal_sub(Item it)
 
     scale_to_base(monster, base);
 
-    monster->points_tot = experience_of(monster);
+    monster->points_tot = experience_worth(monster.rec());
     monster->gold = base * base + 1;
     monster->a_hp = 999999;
     monster->a_end = 999999;

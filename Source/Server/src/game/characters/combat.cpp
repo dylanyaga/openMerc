@@ -16,6 +16,7 @@
  * who may attack whom, enemies and fleeing. Character methods, declared in
  * core/entity/character.h.
  */
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -411,10 +412,65 @@ void Character::give_exp(int p, int gflag, int rank) const
 
 // right now we know only four types: 0=normal, 1=blast, 2=holy water/staff of kill undead, 3=gethit
 // returns actual damage done
+namespace {
+
+/* the magic shields around him take what would come through his armour, and end when it is more than they have left */
+void wear_shields(Character co, int dam)
+{
+    for (auto [slot, it] : co.spells()) {
+        if (it->temp != SK_MSHIELD) {
+            continue;
+        }
+        const int taken = (dam + (int)(it->active / 1024) + 1 - co->armor) * 5;
+
+        if (taken <= 0) {
+            continue;
+        }
+        if ((unsigned int)taken >= it->active) {
+            co->spell[slot] = 0;
+            it->used = 0;
+        } else {
+            it->active -= taken;
+            it->armor[1] = it->active / 1024 + 1;
+            it->power = it->active / 256;
+        }
+        co.update();
+    }
+}
+
+/* the blood on the ground, for a while: four kinds by how bad it is (thousandths of a hitpoint) */
+void bleed(Character co, int dam)
+{
+    const unsigned long long how_bad = dam < 10000   ? 0
+                                       : dam < 30000 ? MF_GFX_INJURED1
+                                       : dam < 50000 ? MF_GFX_INJURED2
+                                                     : MF_GFX_INJURED1 | MF_GFX_INJURED2;
+
+    Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED | how_bad;
+    fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
+}
+
+/* the experience of killing him: his score, a fifth more for each spell that protected him if he cannot meditate */
+int worth_killed(Character co)
+{
+    int exp = co.score();
+
+    if (!co->skill[SK_MEDIT][ST_BARE]) {
+        for (auto [slot, it] : co.spells()) {
+            if (it->temp == SK_PROTECT || it->temp == SK_ENHANCE || it->temp == SK_BLESS) {
+                exp += exp / 5;
+            }
+        }
+    }
+    return exp;
+}
+
+} // namespace
+
 int Character::hurt(Character cn, int dam, int type) const
 {
     Character co = *this;
-    int tmp = 0, rank = 0, noexp = 0;
+    int exp = 0, rank = 0;
     unsigned long long mf;
 
     mf = Tile::at(co->x, co->y)->flags;
@@ -430,58 +486,16 @@ int Character::hurt(Character cn, int dam, int type) const
         co.damage_armor(dam);
     }
 
-    // no exp for hurting one's master
-    if (cn.rules().fight.serves(cn, co)) {
-        noexp = 1;
-    }
+    /* nothing for hurting one's master, players or ghosts (those by template) */
+    const bool noexp = cn.rules().fight.serves(cn, co) || !co.rules().fight.gives_exp_when_hit ||
+                       (co->temp == CT_COMPANION && !co.has(CF_THRALL));
 
-    // no exp for killing players
-    if (!co.rules().fight.gives_exp_when_hit) {
-        noexp = 1;
-    }
+    wear_shields(co, dam);
 
-    // no exp for killing ghosts: by template, as above
-    if (co->temp == CT_COMPANION && !co.has(CF_THRALL)) {
-        noexp = 1;
-    }
-
-    for (auto [slot, it] : co.spells()) {
-        if (it->temp == SK_MSHIELD) {
-            tmp = it->active / 1024 + 1;
-
-            tmp = (dam + tmp - co->armor) * 5;
-
-            if (tmp > 0) {
-                if ((unsigned int)tmp >= it->active) {
-                    co->spell[slot] = 0;
-                    it->used = 0;
-                    co.update();
-                } else {
-                    it->active -= tmp;
-                    it->armor[1] = it->active / 1024 + 1;
-                    it->power = it->active / 256;
-                    co.update();
-                }
-            }
-        }
-    }
-
-    if (type == 0) {
-        dam -= co->armor;
-        if (dam < 0) {
-            dam = 0;
-        } else {
-            dam *= 250;
-        }
-    } else if (type == 3) {
+    if (type == 3) { /* thorns: armour does not help */
         dam *= 1000;
     } else {
-        dam -= co->armor;
-        if (dam < 0) {
-            dam = 0;
-        } else {
-            dam *= 750;
-        }
+        dam = max(0, dam - co->armor) * (type == 0 ? 250 : 750);
     }
 
     if (co.has(CF_IMMORTAL)) {
@@ -501,31 +515,19 @@ int Character::hurt(Character cn, int dam, int type) const
     // give some EXPs to the attacker for a succesful blow:
 
     if (type != 2 && type != 3 && !noexp) {
-        tmp = dam / 4000;
-        if (tmp > 0 && cn) {
-            tmp = cn.scale_exp(co, tmp);
-            if (tmp > 0) {
-                cn->points += tmp;
-                cn->points_tot += tmp;
+        if (dam >= 4000 && cn) {
+            const int gained = cn.scale_exp(co, dam / 4000);
+
+            if (gained > 0) {
+                cn->points += gained;
+                cn->points_tot += gained;
                 cn.check_new_level();
             }
         }
     }
 
     if (type != 1) {
-        if (dam < 10000) {
-            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED;
-            fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
-        } else if (dam < 30000) {
-            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1;
-            fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
-        } else if (dam < 50000) {
-            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED | MF_GFX_INJURED2;
-            fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
-        } else {
-            Tile::at(co->x, co->y)->flags |= MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2;
-            fx_add_effect(FX_INJURED, 8, co->x, co->y, 0);
-        }
+        bleed(co, dam);
     }
 
     if (co->a_hp - dam < 500 && co->luck >= 100 && !(mf & MF_ARENA) && RANDOM(10000) < 5000 + co->luck) {
@@ -563,21 +565,13 @@ int Character::hurt(Character cn, int dam, int type) const
         game().map.notice_see_kill(cn, co);
 
         if (type != 2 && cn && !(mf & MF_ARENA) && !noexp) {
-            tmp = co.score();
+            exp = worth_killed(co);
             rank = co.rank();
-
-            if (!co->skill[SK_MEDIT][ST_BARE]) {
-                for (auto [slot, it] : co.spells()) {
-                    if (it->temp == SK_PROTECT || it->temp == SK_ENHANCE || it->temp == SK_BLESS) {
-                        tmp += tmp / 5;
-                    }
-                }
-            }
         }
         co.die(cn);
 
         if (type != 2 && cn && cn != co && !(mf & MF_ARENA) && !noexp) {
-            cn.give_exp(tmp, 1, rank);
+            cn.give_exp(exp, 1, rank);
         }
 
         cn->cerrno = ERR_SUCCESS;
@@ -590,11 +584,39 @@ int Character::hurt(Character cn, int dam, int type) const
     return dam / 1000;
 }
 
+namespace {
+
+/* a blow by the difference of the two fighting skills: it hits with this many of the die's twenty numbers, and does so
+   much more damage */
+struct BlowOdds {
+    int below;
+    int chance, bonus;
+};
+
+constexpr BlowOdds ODDS[] = {
+        {-40, 1, -16}, {-36, 2, -8}, {-32, 3, -4}, {-28, 4, -2}, {-24, 5, -1},      {-20, 6, 0},
+        {-16, 7, 0},   {-12, 8, 0},  {-8, 9, 0},   {-4, 10, 0},  {0, 11, 0},        {1, 12, 0},
+        {4, 13, 0},    {8, 14, 0},   {12, 15, 0},  {16, 16, 1},  {20, 17, 2},       {24, 18, 3},
+        {28, 19, 4},   {32, 19, 5},  {36, 19, 10}, {40, 19, 15}, {INT_MAX, 19, 20},
+};
+
+const BlowOdds &blow_odds(int diff)
+{
+    const BlowOdds *o = ODDS;
+
+    while (diff >= o->below) {
+        o++;
+    }
+    return *o;
+}
+
+} // namespace
+
 void Character::attack(Character co, int surround) const
 {
     Character cn = *this;
-    int hit, dam = 0, die, m, odam = 0;
-    int chance, s1, s2, bonus = 0, diff;
+    int dam = 0, die, m, odam = 0;
+    int s1, s2;
 
     if (!cn.may_attack(co, 1)) {
         chlog(cn.nr(), "Prevented from attacking %s (%d)", co->name, co.nr());
@@ -639,82 +661,10 @@ void Character::attack(Character co, int surround) const
         s2 -= 10;
     }
 
-    diff = s1 - s2;
-
-    if (diff < -40) {
-        chance = 1;
-        bonus = -16;
-    } else if (diff < -36) {
-        chance = 2;
-        bonus = -8;
-    } else if (diff < -32) {
-        chance = 3;
-        bonus = -4;
-    } else if (diff < -28) {
-        chance = 4;
-        bonus = -2;
-    } else if (diff < -24) {
-        chance = 5;
-        bonus = -1;
-    } else if (diff < -20) {
-        chance = 6;
-    } else if (diff < -16) {
-        chance = 7;
-    } else if (diff < -12) {
-        chance = 8;
-    } else if (diff < -8) {
-        chance = 9;
-    } else if (diff < -4) {
-        chance = 10;
-    } else if (diff < 0) {
-        chance = 11;
-    } else if (diff == 0) {
-        chance = 12;
-    } else if (diff < 4) {
-        chance = 13;
-    } else if (diff < 8) {
-        chance = 14;
-    } else if (diff < 12) {
-        chance = 15;
-    } else if (diff < 16) {
-        chance = 16;
-        bonus = 1;
-    } else if (diff < 20) {
-        chance = 17;
-        bonus = 2;
-    } else if (diff < 24) {
-        chance = 18;
-        bonus = 3;
-    } else if (diff < 28) {
-        chance = 19;
-        bonus = 4;
-    } else if (diff < 32) {
-        chance = 19;
-        bonus = 5;
-    } else if (diff < 36) {
-        chance = 19;
-        bonus = 10;
-    } else if (diff < 40) {
-        chance = 19;
-        bonus = 15;
-    } else {
-        chance = 19;
-        bonus = 20;
-    }
-
-    /* chance=get_fight_skill(cn)*12/get_fight_skill(co);
-
-	   if (chance<1) chance=1;
-	   if (chance>19) chance=19; */
+    const BlowOdds &odds = blow_odds(s1 - s2);
 
     die = RANDOM(20) + 1;
-    if (die <= chance) {
-        hit = 1;
-    } else {
-        hit = 0;
-    }
-
-    if (hit) {
+    if (die <= odds.chance) {
         dam = cn->weapon + RANDOM(6) + 1;
         if (cn->attrib[AT_STREN][ST_TOTAL] > 3) {
             dam += RANDOM(cn->attrib[AT_STREN][ST_TOTAL] / 2);
@@ -726,7 +676,7 @@ void Character::attack(Character co, int surround) const
             dam += RANDOM(6) + RANDOM(6) + 2;
         }
         odam = dam;
-        dam += bonus;
+        dam += odds.bonus;
 
         if (cn.rules().fight.weapon_wears) {
             cn.damage_weapon(dam);

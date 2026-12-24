@@ -380,6 +380,34 @@ void WimpySpell::use(Character c) const
     //      Character(cn)->errno=ERR_SUCCESS;
 }
 
+/* what a companion of so much agility and strength fights as if it wore: the suit and its enchantment */
+struct GhostArmour {
+    int needs;
+    int armor, weapon;
+};
+
+static constexpr GhostArmour GHOST_ARMOUR[] = {
+        {90, 48 + 32, 40 + 32}, /* titanium */
+        {72, 36 + 28, 32 + 28}, /* crystal */
+        {40, 30 + 24, 24 + 24}, /* gold */
+        {24, 24 + 20, 16 + 20}, /* steel */
+        {16, 18 + 16, 8 + 16},  /* bronze */
+        {12, 12 + 12, 8 + 12},  /* leather */
+        {10, 6 + 8, 8 + 8},     /* cloth */
+};
+
+static const GhostArmour *ghost_armour(Character ghost)
+{
+    const int able = min(ghost->attrib[AT_AGIL][ST_BARE], ghost->attrib[AT_STREN][ST_BARE]);
+
+    for (const GhostArmour &a : GHOST_ARMOUR) {
+        if (able >= a.needs) {
+            return &a;
+        }
+    }
+    return nullptr;
+}
+
 void GhostSpell::use(Character c) const
 {
     int n, base = 0, tmp, idx;
@@ -505,34 +533,9 @@ void GhostSpell::use(Character c) const
     ghost->alpha = 191; /* a quarter see-through: it is a ghost */
     ghost.show_spell_visual(SPELL_VISUAL_GHOST);
 
-    if (ghost->attrib[AT_AGIL][ST_BARE] >= 90 && ghost->attrib[AT_STREN][ST_BARE] >= 90) // titanium
-    {
-        ghost->armor_bonus = 48 + 32;
-        ghost->weapon_bonus = 40 + 32;
-    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 72 && ghost->attrib[AT_STREN][ST_BARE] >= 72) //crystal
-    {
-        ghost->armor_bonus = 36 + 28;
-        ghost->weapon_bonus = 32 + 28;
-    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 40 && ghost->attrib[AT_STREN][ST_BARE] >= 40) //gold
-    {
-        ghost->armor_bonus = 30 + 24;
-        ghost->weapon_bonus = 24 + 24;
-    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 24 && ghost->attrib[AT_STREN][ST_BARE] >= 24) //steel
-    {
-        ghost->armor_bonus = 24 + 20;
-        ghost->weapon_bonus = 16 + 20;
-    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 16 && ghost->attrib[AT_STREN][ST_BARE] >= 16) //bronze
-    {
-        ghost->armor_bonus = 18 + 16;
-        ghost->weapon_bonus = 8 + 16;
-    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 12 && ghost->attrib[AT_STREN][ST_BARE] >= 12) //leather
-    {
-        ghost->armor_bonus = 12 + 12;
-        ghost->weapon_bonus = 8 + 12;
-    } else if (ghost->attrib[AT_AGIL][ST_BARE] >= 10 && ghost->attrib[AT_STREN][ST_BARE] >= 10) //cloth
-    {
-        ghost->armor_bonus = 6 + 8;
-        ghost->weapon_bonus = 8 + 8;
+    if (const GhostArmour *worn = ghost_armour(ghost)) {
+        ghost->armor_bonus = worn->armor;
+        ghost->weapon_bonus = worn->weapon;
     }
 
     xlog("Created %s (%d) with base %d as Ghost Companion for %s", ghost->name, ghost.nr(), base, c->reference);

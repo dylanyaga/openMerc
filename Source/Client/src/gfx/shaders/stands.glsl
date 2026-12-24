@@ -1,3 +1,12 @@
+// This file is part of 'Mercenaries of Astonia v2'
+// Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+// All rights reserved.
+//
+// openMerc, the 2026 modernization: Dylan Yaga.
+// If you use this version, please credit both: "based on the Mercenaries
+// of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+// Non-commercial use only, as the original licence asks.
+
 // The place whose weather this pixel shows, in tiles of the grid: where the thing seen here stands, which may be well in
 // front of the ground it hides (a wall's top covers the ground behind the house), else the ground itself.
 bool standing = false; // something stands here

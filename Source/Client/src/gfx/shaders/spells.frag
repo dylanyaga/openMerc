@@ -1,3 +1,12 @@
+// This file is part of 'Mercenaries of Astonia v2'
+// Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+// All rights reserved.
+//
+// openMerc, the 2026 modernization: Dylan Yaga.
+// If you use this version, please credit both: "based on the Mercenaries
+// of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+// Non-commercial use only, as the original licence asks.
+
 #version 450
 // The pictures of the spells (gfx/spell_pictures.h). Their colour and strength are the quad's.
 #extension GL_GOOGLE_include_directive : require

@@ -1,3 +1,12 @@
+// This file is part of 'Mercenaries of Astonia v2'
+// Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+// All rights reserved.
+//
+// openMerc, the 2026 modernization: Dylan Yaga.
+// If you use this version, please credit both: "based on the Mercenaries
+// of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+// Non-commercial use only, as the original licence asks.
+
 // Gradient noise 0..1, read from the texture noise_picture() makes (gfx/noise.h), on a turned lattice: on the tiles' own
 // one it showed as straight-edged blocks the size of a tile. It repeats after NOISE_UNITS, more than the view is wide.
 layout(set = 2, binding = 2) uniform sampler2D noise;

@@ -1,3 +1,12 @@
+// This file is part of 'Mercenaries of Astonia v2'
+// Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+// All rights reserved.
+//
+// openMerc, the 2026 modernization: Dylan Yaga.
+// If you use this version, please credit both: "based on the Mercenaries
+// of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+// Non-commercial use only, as the original licence asks.
+
 // A weather's grid of tiles (`tex`, layer 0, a pixel per tile): green how much of it there is, red the shelter (1 = it
 // does not reach the tile), alpha the light level, blue (the fog's) the light level blurred over about three tiles.
 

@@ -1,3 +1,12 @@
+// This file is part of 'Mercenaries of Astonia v2'
+// Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+// All rights reserved.
+//
+// openMerc, the 2026 modernization: Dylan Yaga.
+// If you use this version, please credit both: "based on the Mercenaries
+// of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+// Non-commercial use only, as the original licence asks.
+
 // The light map as what is lit reads it (GpuRenderer::draw_light): eight pixels a tile.
 layout(set = 2, binding = 3) uniform sampler2D light_map; // the light on the ground, or on top of what fills the tile
 layout(set = 2, binding = 4) uniform sampler2D light_from; // where it comes from, as the way there from the ground in

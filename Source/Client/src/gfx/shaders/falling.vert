@@ -1,3 +1,12 @@
+// This file is part of 'Mercenaries of Astonia v2'
+// Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+// All rights reserved.
+//
+// openMerc, the 2026 modernization: Dylan Yaga.
+// If you use this version, please credit both: "based on the Mercenaries
+// of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+// Non-commercial use only, as the original licence asks.
+
 #version 450
 // What falls or rises over the view: rain and the rings where it lands, snowflakes, embers, ice crystals. There are no
 // vertices to read: the drawing asks for so many cells (GpuRenderer::weather), and each makes the quad of the one in it,

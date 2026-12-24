@@ -6,8 +6,9 @@ modernization.
     headers.py --check     list files without the header, exit 1 if there are any
     headers.py --fix       add it (or replace the original banner by it)
 
-Covers the tracked .cpp .h .c .py .sh .js .css .html .rc .rh files and the
-Makefiles, except third_party/, generated proto/gen/ and Resources/. Run from anywhere in the repo.
+Covers the tracked .cpp .h .c .py .sh .js .css .html .rc .rh .vert .frag .glsl
+.proto files and the Makefiles, except third_party/, generated proto/gen/ and
+Resources/. Run from anywhere in the repo.
 """
 import os
 import re
@@ -31,11 +32,12 @@ BODY = ORIGINAL + [""] + CREDIT
 BLOCK = ("/" + "*" * 73 + "\n\n" + "".join("   " + l + "\n" if l else "\n" for l in BODY) +
          "\n " + "*" * 74 + "/\n")
 HASH = "".join("# " + l + "\n" if l else "#\n" for l in BODY)
+SLASH = "".join("// " + l + "\n" if l else "//\n" for l in BODY)
 HTML = "<!--\n" + "".join("  " + l + "\n" if l else "\n" for l in BODY) + "-->\n"
 
 OLD_BANNER = re.compile(r"/\*{10,}.*?Brockhaus.*?\*{10,}/[ \t]*\n?", re.S)
 EXTS = {".cpp": BLOCK, ".h": BLOCK, ".c": BLOCK, ".js": BLOCK, ".css": BLOCK, ".rc": BLOCK, ".rh": BLOCK,
-        ".py": HASH, ".sh": HASH, ".html": HTML}
+        ".py": HASH, ".sh": HASH, ".html": HTML, ".vert": SLASH, ".frag": SLASH, ".glsl": SLASH, ".proto": SLASH}
 
 
 def files():

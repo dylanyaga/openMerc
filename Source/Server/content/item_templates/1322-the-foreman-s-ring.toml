@@ -1,0 +1,9 @@
+# item template 1322
+used                = 1
+name                = "The Foreman's Ring"
+reference           = "foreman's ring"
+description         = "A silver ring adorned with a small ruby. It is worn thin on one side. Manfred is looking for it."
+flags               = 20
+sprite              = [191, 0]
+status              = [1, 0]
+driver              = 71

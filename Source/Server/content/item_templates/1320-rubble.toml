@@ -1,0 +1,7 @@
+# item template 1320
+used                = 1
+name                = "Rubble"
+reference           = "rubble"
+description         = "Stones that came down from the roof. Somebody has searched them already."
+flags               = 16
+sprite              = [16389, 0]

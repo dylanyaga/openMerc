@@ -1,0 +1,7 @@
+# item template 1318
+used                = 1
+name                = "Old Bones"
+reference           = "old bones"
+description         = "A pile of old, rotten bones. Whoever it was, he wore the boots of a miner."
+flags               = 16
+sprite              = [418, 0]

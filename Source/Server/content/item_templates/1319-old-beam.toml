@@ -1,0 +1,7 @@
+# item template 1319
+used                = 1
+name                = "Old Beam"
+reference           = "old beam"
+description         = "A supporting beam. The miners painted it red, so that nobody digs it away by mistake."
+flags               = 17
+sprite              = [1910, 0]

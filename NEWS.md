@@ -24,8 +24,8 @@
   what hangs on it, and no longer behind.
 * Quests: a golden "!" over somebody's name means that they have a quest for you. Look at them to read what it
   is about, what you are to do or bring and what you get for it, and take it or not. A golden "?" is where you
-  hand it in, a grey "?" where you will when it is done. Jamil and Sirjan are the first two; what they teach is
-  the same as before.
+  hand it in, a grey "?" where you will when it is done. Jamil, Sirjan and Manfred are the first; what they
+  teach is the same as before.
 * The "Quests" button in the Menu opens your quest log: how far you are with each, in a colour that tells how
   hard it is for you. Click a quest to read it again or to give it up.
 * What a quest asks you to fetch is there only while you are on it. In a group everybody on the quest finds one
@@ -34,6 +34,10 @@
 * Jamil's amulet is one of them and can't be worn any more; the thief had it for everybody before. The ghost in
   the Haunted Castle still drops the belt you can wear, besides the one Sirjan wants. A belt or an amulet from
   before is not what they are looking for.
+* Manfred has a quest: his grandfather's ring lies in the old gallery on the first level of the mine, where the
+  roof came down. A sign and bones show the way from the entrance on the south side. Take a pick-axe with you,
+  and somebody who can fight. He still teaches Sense Magic for it. The silver ring with a small ruby that you
+  can build yourself is not what he is looking for any more; it is as good to wear as before.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

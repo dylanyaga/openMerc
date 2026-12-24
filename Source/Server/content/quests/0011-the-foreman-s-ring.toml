@@ -1,0 +1,29 @@
+# quest 11
+title = "The Foreman's Ring"
+giver = 342 # Manfred
+rank = 5
+repeat = "until_known"
+offer = [
+  "My grandfather was a foreman in the mine. One day the roof of the old gallery came down on him and his crew. Nobody ever dug them out. They closed the gallery and put up a sign.",
+  "",
+  "He wore a ring, silver with a small ruby. It has been in my family for longer than anybody can remember, and there is magic in it. I would like to have it back.",
+  "",
+  "It is on the first level of the mine. Go in on the south side, where the sign stands, and follow the bones to the north. Where two fires burn, dig to the east, right between them. The rock is soft there.",
+  "",
+  "Take a pick-axe with you, and be careful. The miners say they still hear them working in there. Bring me the ring and I'll teach you Sense Magic.",
+]
+underway = [
+  "The first level of the mine, in on the south side. Follow the bones, and dig to the east between the two fires. My grandfather will be behind the rockfall, where the roof came down.",
+]
+done = [
+  "That's his ring. Look how thin it is on this side, that comes from the pick-axe. Thank you. I hope they can rest now.",
+  "",
+  "Close your eyes. Do you feel the ring? Not in your hand, behind your forehead. That is what magic feels like.",
+]
+objectives = [
+  ["collect", "The foreman's ring", 1, "item", 1322, "npc", 1438], # The Foreman's Ring, The Foreman
+]
+rewards = [
+  ["skill", 31], # Sense Magic
+  ["exp", 618],
+]

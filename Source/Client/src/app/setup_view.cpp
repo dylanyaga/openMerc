@@ -78,7 +78,7 @@ static void draw_field(const SetupScreen &s, SetupField f)
 /* "(o) label", or "[x] label" for a switch; one that cannot be chosen is dimmed, unless it is the one in use */
 static void draw_choice(const SetupScreen &s, const SetupChoice &c)
 {
-    const bool on = s.chosen(c), a_switch = c.group == GROUP_SOUND || c.group == GROUP_SHADOWS;
+    const bool on = s.chosen(c), a_switch = c.group == GROUP_SOUND;
     const std::string mark = a_switch ? (on ? "[x] " : "[ ] ") : (on ? "(o) " : "( ) ");
 
     text(c.x, c.y, FONT_TEXT, mark + c.label);

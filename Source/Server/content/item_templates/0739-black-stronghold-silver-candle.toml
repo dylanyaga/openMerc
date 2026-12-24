@@ -8,5 +8,6 @@ light               = [250, 0]
 duration            = 4294967295
 sprite              = [16422, 16428]
 status              = [16, 1]
+light_colour        = 15266047
 driver              = 54
 data                = [740, 0, 0, 0, 0, 0, 0, 0, 0, 0]

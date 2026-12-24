@@ -450,9 +450,10 @@ struct item {
 
     char gethit_dam[2]; // 547, damage for hitting this item
 
-    char min_rank;       // minimum rank to wear the item
-    unsigned char alpha; // how opaque the item is drawn, 1..255; 0 = not set (opaque)
-    unsigned int tint;   // 0xRRGGBB the item's sprite is multiplied by; 0 = none
+    char min_rank;             // minimum rank to wear the item
+    unsigned char alpha;       // how opaque the item is drawn, 1..255; 0 = not set (opaque)
+    unsigned int tint;         // 0xRRGGBB the item's sprite is multiplied by; 0 = none
+    unsigned int light_colour; // 0xRRGGBB the colour of its light; 0 = as a flame
 
     unsigned int
             own; // a placed item: the bits of the values that are its own, not its template's (Common/placed_item.h)

@@ -7,3 +7,4 @@ flags               = 17
 light               = [160, 0]
 sprite              = [690, 0]
 status              = [8, 0]
+light_colour        = 16740416

@@ -307,7 +307,8 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             }
             break;
         }
-        if (key == "tint") { /* the colour the sprite is multiplied by: 0xRRGGBB, 0 = none (GPU renderer) */
+        if (key == "tint" ||
+            key == "light_colour") { /* what the sprite is multiplied by, or its light: 0xRRGGBB, 0 = none */
             const unsigned rgb = (unsigned)std::clamp<long long>(n, 0, 0xFFFFFF);
             float c[3] = {(float)(rgb >> 16 & 255) / 255.f, (float)(rgb >> 8 & 255) / 255.f,
                           (float)(rgb & 255) / 255.f};
@@ -326,7 +327,10 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
                 changed = true;
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("the sprite's colours are multiplied by this colour: white or none = unchanged");
+                ImGui::SetTooltip(
+                        "%s", key == "tint"
+                                      ? "the sprite's colours are multiplied by this colour: white or none = unchanged"
+                                      : "without a colour its light is warm, as a flame's");
             }
             break;
         }

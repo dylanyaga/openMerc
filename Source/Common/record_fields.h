@@ -231,6 +231,7 @@ constexpr size_t elem_bytes(Elem e)
     X(min_rank, min_rank, num, i8, 1, 0)                                                                               \
     X(alpha, alpha, num, u8, 1, 0)                                                                                     \
     X(tint, tint, num, u32, 1, 0)                                                                                      \
+    X(light_colour, light_colour, num, u32, 1, 0)                                                                      \
     X(driver, driver, num, u8, 1, 0)                                                                                   \
     X(data, data, arr, u32, 10, 0)
 

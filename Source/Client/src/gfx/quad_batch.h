@@ -29,18 +29,21 @@ enum class Blend {
     Add,      /* light */
     Subtract, /* shade */
     Multiply,
-    Over /* Normal, of a picture whose colours are multiplied by its alpha already */
+    Darker, /* the darker of the two */
+    Over    /* Normal, of a picture whose colours are multiplied by its alpha already */
 };
-inline constexpr int BLENDS = 5;
+inline constexpr int BLENDS = 6;
 
 /* the shader a quad is drawn by, which also says what its effect word means (gfx/fx_bits.h) */
 enum class Program {
-    Sprites, /* pictures, with their light and marks */
-    Weather, /* the grid of a weather, spread over the view */
-    Spells,  /* soft lights, shapes, fire */
-    Falling  /* what falls or rises: no quads of the frame's, the shader makes them (gfx/falling.h) */
+    Sprites,     /* pictures, with their light and marks */
+    Weather,     /* the grid of a weather, spread over the view */
+    Spells,      /* soft lights, shapes, fire */
+    Shadows,     /* what things throw on the ground (QuadBatch::fx: which light) */
+    WallShadows, /* the same on the walls, over their picture */
+    Falling      /* what falls or rises: no quads of the frame's, the shader makes them (gfx/falling.h) */
 };
-inline constexpr int PROGRAMS = 4;
+inline constexpr int PROGRAMS = 6;
 
 class QuadBatch {
   public:
@@ -104,6 +107,8 @@ class QuadBatch {
     /* what follows goes into a batch of its own, whose number this is */
     size_t cut(void);
     void clear(void);
+    /* the quads of another one behind its own, for drawing both from one buffer: that one's batches are told where */
+    std::vector<Vertex> &add(QuadBatch &other);
 
   private:
     std::vector<Vertex> vertices_;

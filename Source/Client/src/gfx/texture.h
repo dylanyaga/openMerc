@@ -25,6 +25,7 @@ struct Texture {
     int layer = 0;                 /* which of them this is */
     int w = 0, h = 0;              /* pixels */
     color_t average = 0;           /* of the pixels that are there */
+    SpriteShape shape;             /* where its pixels are */
 };
 
 /* no picture: a quad of it is its colour alone */

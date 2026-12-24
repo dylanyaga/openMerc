@@ -8,7 +8,11 @@ The game's pictures in one flat folder, every file straight-alpha RGBA PNG:
   3x3 median + 0.6 blur against its dither, auto-levelled, x0.36, as red).
   Numbers 34768 to 65535 are kept for sprites made later (the item's sprite field and the
   client's sprite table reach 65535).
-- `art.toml`: the art added with Studio's Art workspace (name, kind, numbers, animation).
+- `art.toml`: the art that has a name, one row each: the art added with Studio's Art workspace, and the original's
+  scenery, doors and lamps. A row is name, kind, first number, how many numbers, animation; a wall's also what it blocks.
+  Then what the picture is to the light, which the client reads: its form (`thing`, `wall`, `window`, `arch`,
+  `door ...`, `fence ...`, `no shadow`), the row of its flame, and where it touches the ground. Set these on Studio's
+  Art page; the client never guesses them from the picture.
   Pictures removed there go to `.removed/`, which is not committed.
 - `stone_red.png`, `stone_navy.png`: one repeat (90 x 102) of the interface frame's
   stone; each tiles without a seam. Red for the panels and chat, navy for the side
@@ -19,7 +23,7 @@ The game's pictures in one flat folder, every file straight-alpha RGBA PNG:
 - `mark_offer.png`, `mark_answer.png`: the "!" and "?" over somebody with a quest, in grey; the client gives them
   their color.
 
-The client's `make package` copies them into the package's `gfx32/`; Studio reads the
+The client's `make package` copies them, and `art.toml`, into the package's `gfx32/`; Studio reads the
 folder directly. The original BMPs and the scripts that converted them are in git history
 (before the commit that flattened this folder) and in `Resources/merc2gfxsrc.zip`; a
 packing format for the shipped game comes later.

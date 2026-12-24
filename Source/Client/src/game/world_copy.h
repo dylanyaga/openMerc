@@ -26,7 +26,7 @@
 #include "game/zone_weather.h"
 #include "game/weather_layer.h"
 #include "game/snow_depth.h"
-#include "game/floor_light.h"
+#include "game/light_scene.h"
 #include "game/spell_fx.h"
 #include "gfx/render.h"
 
@@ -50,7 +50,7 @@ struct WorldCopy {
     WeatherLayer clouds{ZE_CLOUDS, 6, true,
                         true};   /* the cloud cover over each tile: a wide tent, clouds blend slowly; their
                                            shade follows the daylight, not a lamp's light */
-    FloorLight floor_light;      /* the light at the corners of the tiles */
+    LightScene lights;           /* the sun, the lamps and what is in their way */
     SpellFx spell_fx;            /* the spell pictures running on characters (game/spell_fx.h) */
     WeatherLayer fog{ZE_FOG, 2}; /* the fog over each tile of the view, from the zones (tick()) */
     struct cplayer pl = {};      /* the player's character */

@@ -152,6 +152,21 @@ void GpuTextures::upload(SDL_GPUCommandBuffer *cmd)
     bytes_.clear();
 }
 
+static SpriteShape shape_of(const std::vector<unsigned char> &pixels, int w, int h)
+{
+    SpriteShape s = {w, h, -1, -1, h};
+
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            if (pixels[((size_t)y * (size_t)w + (size_t)x) * 4 + 3] > 127) {
+                s.left = min(s.left, x), s.right = max(s.right, x);
+                s.top = min(s.top, y), s.bottom = max(s.bottom, y);
+            }
+        }
+    }
+    return s;
+}
+
 void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
 {
     if (slot.tried) {
@@ -189,6 +204,7 @@ void GpuTextures::load(Slot &slot, const std::string &file, bool grey)
     t.h = s->h;
     t.average = n ? rgb((int)(r / n), (int)(g / n), (int)(b / n)) : 0;
     SDL_DestroySurface(s);
+    t.shape = shape_of(pixels, t.w, t.h);
     place(t);
     send(t.gpu, t.layer, t.w, t.h, pixels.data(), 4);
 }

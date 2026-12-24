@@ -81,6 +81,7 @@ struct WorldView {
     int zoom_y = 0;
     int map_x = 0; /* the map position of the window's tile 0, 0: the weathers' patterns lie on the map */
     int map_y = 0;
+    Foot first = {0, 0}; /* of the window's tile 0, 0 */
 };
 /* a picture standing in the world */
 struct WorldSprite {
@@ -90,6 +91,40 @@ struct WorldSprite {
     color_t tint = 0;        /* its colours are multiplied by this one; 0 = they are not */
     int shift_x = 0;         /* the picture is this many pixels to the right of its foot and this many below it: */
     int shift_y = 0;         /* it still stands where the foot is (a cup on a table, a shield on a wall) */
+    int block = 0;           /* it fills its tile like a wall, or hangs on one, and is so high: its sides are lit */
+};
+
+/* where a sprite's pixels are: the first and the last column and row that have some */
+struct SpriteShape {
+    int left = 0, top = 0, right = -1, bottom = -1, height = 0;
+};
+
+/* what throws a shadow: a sprite, how it stands, and where it touches the ground, in pixels to the right of and below its
+   foot */
+struct Caster {
+    int nr = 0;
+    int fence = 0; /* the way it runs, FENCE_* (fx_bits.h); 0: a thing that is none */
+    int stand_x = 0, stand_y = 0;
+};
+
+/* the light over the world, for as long as nothing in it changes. Places are tiles of the window with their fractions,
+   heights tiles too */
+struct LightSource {
+    float x, y, height;
+    float strength; /* the server's units: 64 a tile away is full light */
+    color_t colour;
+};
+struct WorldLight {
+    /* four a tile: the light from everywhere (255 = full), how high what fills the tile is (255 = 8 tiles), how much of
+       the sun gets there, 255 = it has a roof */
+    const unsigned char *tiles;
+    unsigned int version; /* another one when a tile or a source that stays where it is has changed */
+    float sun_x, sun_y;   /* where the sun is: a direction on the map, length 1 */
+    float sun_slope;      /* how high a shadow's thing is for each tile of shadow */
+    float sun_strength;
+    color_t sun_colour;
+    const LightSource *sources;
+    int count, still; /* the first `still` of them stay where they are, the others move */
 };
 
 /* the weathers over the world */
@@ -110,6 +145,16 @@ struct WeatherGrid {
     const unsigned char *light;     /* the tile's light level, 0 bright .. 15 dark: it is as dark as what it lies on */
     const unsigned char *sheltered; /* 255 = it does not reach this tile (indoors, out of sight), else 0 */
     unsigned int version = 0;       /* another one when a value has changed, 0 = not known */
+};
+
+/* the glass in a mirror's sprite: of each of its columns, from the one at left on, the first and the last row */
+struct GlassColumn {
+    unsigned char top, bottom;
+};
+struct Glass {
+    int sprite = 0;
+    int left = 0, count = 0;
+    const GlassColumn *columns = nullptr;
 };
 
 /* the map seen so far, for the minimap */
@@ -156,6 +201,7 @@ class Renderer {
     /* the minimap as the world is seen, in the w x h box at x, y */
     virtual void minimap(const Minimap &map, int x, int y, int w, int h) = 0;
     virtual color_t get_avgcol(int nr) = 0; /* the sprite's average colour, 0 = none */
+    virtual SpriteShape shape(int nr) = 0;
 
     /* ---- text ---- */
     virtual void put_char(int xpos, int ypos, char font, int c) = 0;
@@ -188,22 +234,31 @@ class Renderer {
     virtual void end_world(void) = 0;
     /* a sprite standing there */
     virtual void sprite(const WorldSprite &what, Foot foot) = 0;
-    /* a floor: the light level (0..15) at the corners of its diamond (left, top, bottom, right as the tile grid lies:
-       grid corners (x,y), (x,y+1), (x+1,y), (x+1,y+1)) runs from one to the next across the tile */
-    virtual void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) = 0;
+    /* a floor; one that is not FX_LIGHTED has the light level of its effect */
+    virtual void floor(int nr, unsigned int effect, Foot foot) = 0;
     /* a name, in the middle over the tile; it keeps its size when the world is zoomed. After all the world's sprites and
        weathers, before the mask */
     virtual void name(const char *text, Foot foot) = 0;
     /* a quest's mark ("!" or "?") in its colour, over the name; it keeps its size too. After
        all the world's sprites and weathers, before the mask */
     virtual void mark(char what, color_t colour, Foot foot) = 0;
-    virtual void shadow(int nr, Foot foot) = 0;
+    /* the light of what is drawn with FX_LIGHTED until end_world(), after begin_world() */
+    virtual void light(const WorldLight &light) = 0;
+    /* a thing's shadow on the ground: from which source of the light (-1 = the sun) */
+    virtual void shadow(const Caster &thing, Foot foot, int source) = 0;
+    /* the same on a side of the wall that fills a tile of the window and is so many pixels high: right after that wall */
+    virtual void shadow_on_wall(const Caster &thing, Foot foot, int source, int wall_x, int wall_y, bool to_x,
+                                int high) = 0;
     /* the picture a spell draws round a character (Common/spell_visuals.h): its kind, its age in sixteenths of a tick,
        behind (front false) or in front of the character, whose sprite is body (0 = nobody) */
     virtual void spell(int kind, int age16, bool front, Foot foot, int body) = 0;
     /* the reflection of a character's sprite in the puddles below it: drawn upside down under the feet and only where
        the ground is a puddle; wet (1..255) is the wetness at its tile */
     virtual void reflection(const WorldSprite &what, Foot foot, int wet) = 0;
+    /* somebody in a mirror: his picture, left and right exchanged, with its foot at image, but only what lies in the
+       glass of the mirror's sprite, which stands at foot (what.shift: the mirror's); he has the light of where he
+       stands himself, his own foot */
+    virtual void mirror(const WorldSprite &what, Foot image, const Glass &glass, Foot foot, Foot own) = 0;
     /* the wind over the world (the server's: a direction in degrees, 0 = toward +x of the map, and a strength 0..100):
        the clouds drift with it, rain and snow lean with it */
     virtual void wind(int direction, int strength) = 0;

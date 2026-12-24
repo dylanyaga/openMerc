@@ -7,4 +7,5 @@ flags               = 4195857
 light               = [5, 200]
 duration            = 4294967295
 sprite              = [16682, 16683]
+light_colour        = 11061503
 driver              = 33

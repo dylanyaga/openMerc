@@ -101,6 +101,7 @@ struct Connection {
     int ticker_started;
     bool zones_sent;        // the zones' weather has gone to this client
     unsigned zones_version; // the wetness version it was told
+    int sky_sent;           // the hour and the moon this client knows of (hour * 16 + moon), -1 = none
     bool wind_sent;         // the wind has gone to this client
     unsigned wind_version;  // the wind version it was told
 

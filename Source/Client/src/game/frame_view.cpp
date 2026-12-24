@@ -24,6 +24,7 @@
 #include "game/draw_list.h"
 #include "game/iso.h"
 #include "game/layout.h"
+#include "game/mirror.h"
 #include "game/mouse.h"
 #include "game/panel.h"
 #include "game/panel_draw.h"
@@ -64,7 +65,14 @@ static void draw_world(bool playing)
         int dx, dy; /* the tiles are drawn so far from where the tick has them */
 
         client().interp.shift(0, screen.interp_f, &dx, &dy);
-        light_walkers(screen.draw_list, screen.xoff + dx, screen.yoff + dy);
+        if (screen.lit != client().world.ticker) {
+            client().world.lights.update(client().world.map, client().world.clouds, client().forms, *app().renderer);
+            screen.lit = client().world.ticker;
+        }
+        screen.draw_list.xoff = screen.xoff + dx, screen.draw_list.yoff = screen.yoff + dy;
+        client().world.lights.place(screen.draw_list, screen.xoff + dx, screen.yoff + dy, client().forms,
+                                    *app().renderer);
+        look_into_mirrors(screen.draw_list, screen.xoff + dx, screen.yoff + dy);
     }
     submit_draw_list(screen.draw_list, *app().renderer);
     if (!screen.draw_list.selected_visible) { /* gone from sight */

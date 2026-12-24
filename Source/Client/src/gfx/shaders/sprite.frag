@@ -2,11 +2,13 @@
 // The pictures: sprites in the world with their light and marks, and everything of the interface.
 #extension GL_GOOGLE_include_directive : require
 #include "fragment.glsl"
+#include "light.glsl"
+#include "light_map.glsl"
 
 // what a sprite's effect word does to its colours
-vec3 effect(vec3 c, uint fx, float light)
+vec3 effect(vec3 c, uint fx, vec3 light)
 {
-    c *= brightness(light);
+    c *= light;
     if ((fx & FX_STONED) != 0u) {
         c = vec3((c.r + c.g + c.b) / 6.0);
     }
@@ -30,11 +32,108 @@ vec3 effect(vec3 c, uint fx, float light)
     return c;
 }
 
-// the light level of a sprite that has one for all of it
-float sprite_light()
+const vec2 RIGHT = vec2(0.7071, 0.7071), NEAR = vec2(0.7071, -0.7071); // the screen's right and the viewer's side, on the map
+
+float shine = 1.0; // so much brighter than it is painted: what is painted in the shade and has light on it
+
+// The light of the sources in the room behind a window (or in the street): of the ground there, not only of the spot
+// right behind it, which may be in a shadow
+vec3 light_behind(vec2 from)
 {
-    bool sways = ((v_fx >> FX_SWAY_AT) & FX_SWAY_MASK) != 0u;
-    return float(v_fx & 15u) + (sways ? 0.0 : float((v_fx >> FX_LIGHT_PART_AT) & 15u) / 16.0);
+    vec4 sum = vec4(0.0);
+    for (int k = 0; k < 4; k++) {
+        vec2 p = from + vec2(0.0, 0.4 + float(k));
+        if (tile_at(ivec2(floor(p))).g > 0.1) {
+            break;
+        }
+        sum += vec4(light_of_sources(p), 1.0);
+    }
+    return sum.rgb / max(sum.a, 1.0);
+}
+
+// Whether a pixel of a painted arch is the inside of its hole, not the wall. The arch is two tiles wide: the left one
+// shows the side of the hole, the right one a little of the arch.
+bool in_arch(vec2 from, bool left)
+{
+    vec2 at = from + vec2(15.5, 63.5); // the column and the row of the picture
+    if (!left) {
+        return at.x < 6.5 && at.y > 20.7 + (0.3 + 0.1 * at.x) * at.x && at.y < 32.4 - 0.45 * at.x;
+    }
+    return at.x > 6.5 && at.x < 15.5 && at.y > 36.9 - 8.0 * sqrt(max(at.x - 7.0, 0.0) / 8.0) &&
+           at.y < 45.2 - (at.x - 7.0) * 0.5;
+}
+
+// The light on the pixel of a thing that stands on v_stand. A block shows two sides: the left one looks towards -y of
+// the map, the right one towards +x, each has the light of the ground before it. What is round has some light from
+// every side, but more on the one that is turned to it.
+vec3 light_on_thing()
+{
+    vec2 pixel = pixel_of_canvas(gl_FragCoord.xy);
+    vec2 foot = v_stand + g.ground;
+    vec2 middle = tile_of_pixel(foot - vec2(0.0, 8.0)) - g.world;
+    vec2 from = pixel - foot;
+    if ((v_fx & FX_MIRRORED) != 0u) { // who is seen in a mirror has the light he stands in
+        return light_on_ground(middle);
+    }
+    if ((v_fx & FX_BLOCK) != 0u) {
+        float high = float((v_fx >> FX_BLOCK_HEIGHT_AT) & FX_BLOCK_HEIGHT);
+        vec2 corner = floor(middle);
+        from = floor(from) + 0.5; // a whole pixel of the picture is on one side
+        float along = clamp(abs(from.x) / 16.0, 0.07, 0.93);
+        bool window = (what_is(tile_at(ivec2(corner))) & TILE_HOLE) != 0;
+        if (window && from.y < -SILL - 0.5 - abs(from.x) * 0.5 && from.y > -SILL - 17.0) {
+            vec2 sill = tile_of_pixel(pixel + vec2(0.0, SILL)) - g.world;
+            return 0.72 * light_in_window(ivec2(corner), clamp(sill - corner, 0.0, 1.0));
+        }
+        if (from.y < -high - 0.5 - abs(from.x) * 0.5) { // the top
+            vec2 top = tile_of_pixel(pixel + vec2(0.0, high)) - g.world;
+            return light_on_ground(corner + clamp(top - corner, 0.07, 0.93));
+        }
+        if ((what_is(tile_at(ivec2(corner))) & TILE_WINDOW) != 0 && !window) {
+            if (in_arch(from, (what_is(tile_at(ivec2(corner) + ivec2(1, 0))) & TILE_WINDOW) != 0)) {
+                // what shines on the other side of the wall shines on the inside of its hole: at night it is bright, seen
+                // from the street
+                vec3 through = light_behind(corner + vec2(1.0 - along, 1.0));
+                vec3 here = light_on_face(on_the_floor(corner + vec2(1.0 - along, -0.12)), 1.3, vec2(0.0, -1.0), 0.1, 1.15, 0);
+                float more = smoothstep(-6.0, 6.0, luminance(through) - luminance(here));
+                shine = 1.0 + 0.3 * more * smoothstep(2.0, 30.0, luminance(through));
+                return mix(here, through, more);
+            }
+        }
+        float z = max(-from.y - abs(from.x) * 0.5, 0.0) / TILE_HIGH;
+        if (from.x < 0.0) {
+            return light_on_face(on_the_floor(corner + vec2(1.0 - along, -0.12)), z, vec2(0.0, -1.0), 0.1, 1.15, 0);
+        }
+        if ((what_is(tile_at(ivec2(corner) + ivec2(1, 0))) & TILE_HOLE) != 0) { // the side of a window's hole sees least of it
+            return 0.45 * light_in_window(ivec2(corner) + ivec2(1, 0), vec2(0.0, along));
+        }
+        return light_on_face(on_the_floor(corner + vec2(1.12, along)), z, vec2(1.0, 0.0), 0.1, 1.15, 0);
+    }
+    int door = what_is(tile_at(ivec2(floor(middle)))) & (TILE_DOOR_X | TILE_DOOR_Y);
+    if (door != 0) { // a shut one is flat, and seen from one side
+        vec2 along = door == TILE_DOOR_X ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+        vec2 facing = door == TILE_DOOR_X ? vec2(0.0, -1.0) : vec2(1.0, 0.0);
+        float z = max(-from.y - 8.0 + (door == TILE_DOOR_X ? 0.5 : -0.5) * from.x, 0.0) / TILE_HIGH;
+        return light_on_face(floor(middle) + 0.5 + along * clamp(from.x / 16.0, -0.4, 0.4) + facing * 0.4, z, facing, 0.1,
+                             1.15, 0);
+    }
+    float side = clamp(from.x / 12.0, -1.0, 1.0);
+    vec2 facing = RIGHT * side + NEAR * sqrt(1.0 - side * side * 0.99);
+    bool sways = ((v_fx >> FX_SWAY_AT) & FX_SWAY_MASK) != 0u; // (that has its place in the wave there)
+    int own = sways ? 0 : int((v_fx >> FX_OWN_LIGHT_AT) & FX_OWN_LIGHT);
+    return light_on_face(middle + RIGHT * side * 0.2, max(-from.y - 8.0, 0.0) / TILE_HIGH, facing, 0.55, 1.25,
+                         own > 0 ? int(lights.at[0].w + 0.5) + own : 0);
+}
+
+vec3 lit_thing()
+{
+    vec3 light = lit_by(light_on_thing()); // (sets shine)
+    return light * shine;
+}
+
+vec3 sprite_light()
+{
+    return (v_fx & FX_LIGHTED) != 0u ? lit_thing() : vec3(brightness(float(v_fx & 15u)));
 }
 
 // The reflection of a character in the puddles (Renderer::reflect): the sprite upside down, its alpha the
@@ -180,32 +279,17 @@ vec2 sway_uv()
     return src / size;
 }
 
-// A floor tile's light blended across the tile (Renderer::copysprite_lit), from the light level at its diamond's four
-// corners. The diamond is the bottom 32 x 16 pixels of the sprite; the blend is bilinear between the corners in the
-// tile grid's own directions.
-float corner(int at)
-{
-    return float((v_fx >> at) & 15u);
-}
-
-float floor_light()
-{
-    vec2 size = picture_size();
-    vec2 px = v_uv * size;
-    float dx = px.x / 32.0;
-    float dy = (px.y - (size.y - 16.0)) / 16.0;
-    float s = clamp(dx + dy - 0.5, 0.0, 1.0);
-    float t = clamp(dx - dy + 0.5, 0.0, 1.0);
-    return mix(mix(corner(FX_CORNER_LEFT_AT), corner(FX_CORNER_TOP_AT), t),
-               mix(corner(FX_CORNER_BOTTOM_AT), corner(FX_CORNER_RIGHT_AT), t), s);
-}
-
 void main()
 {
     out_stand = vec4(0.0); // most of what is drawn is no thing that stands somewhere
     if ((v_fx & FX_FLOOR) != 0u) {
         out_col = picture(v_uv);
-        out_col.rgb = effect(out_col.rgb, v_fx, floor_light());
+        vec3 light = vec3(brightness(float(v_fx & 15u)));
+        if ((v_fx & FX_LIGHTED) != 0u) {
+            vec2 ground = tile_of_pixel(pixel_of_canvas(gl_FragCoord.xy)) - g.world;
+            light = lit_by(light_on_ground(on_the_floor(ground))) * texelFetch(shade, ivec2(gl_FragCoord.xy), 0).rgb;
+        }
+        out_col.rgb = effect(out_col.rgb, v_fx, light);
         return;
     }
     if ((v_fx & FX_REFLECTION) != 0u) {
@@ -223,6 +307,10 @@ void main()
     }
     if (v_fx != 0u || g.gamma != 5000.0) { // (the brightness, F10, goes for what has no effect too)
         t.rgb = effect(t.rgb, v_fx, sprite_light());
+    }
+    if ((v_fx & FX_MIRRORED) != 0u) {
+        t.a *= step(0.0, v_uv.x) * step(v_uv.x, 1.0) * step(0.0, v_uv.y) * step(v_uv.y, 1.0);
+        t.rgb = mix(t.rgb, vec3(0.45, 0.55, 0.7), 0.18);
     }
     out_col = t * v_col;
     out_stand = vec4(v_stand, 0.0, v_stand.x > -29999.0 && out_col.a >= 0.5 ? 1.0 : 0.0);

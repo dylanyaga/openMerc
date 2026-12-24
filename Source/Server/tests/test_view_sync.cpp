@@ -32,6 +32,7 @@ Non-commercial use only, as the original licence asks.
 #include "game/session/view_sync.h"
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
+#include "Common/daylight.h"
 #include "Common/envelope.h"
 #include "Common/tile_flags.h"
 
@@ -505,6 +506,67 @@ TEST_CASE("view sync: what stands on a tile: the item's tint and alpha, the char
     CHECK(c->ch_proz == 50); /* a_hp in thousandths over the total, in percent */
     CHECK(c->who.cn == (unsigned)rat.nr());
     CHECK(std::string(rat->name) == "Rat");
+}
+
+TEST_CASE("view sync: the light of an item and of a character is told, with its colour, and again when it changes")
+{
+    Rig rig;
+    Item lamp = make_item({.name = "lamp", .flags = IF_USE, .sprite = 60, .x = ARENA_X + 2, .y = ARENA_Y});
+    Character rat = make_npc({.name = "Rat", .hp = 200, .x = ARENA_X + 4, .y = ARENA_Y});
+
+    lamp->sprite[1] = 61;
+    lamp->light[1] = 90;
+    lamp->light_colour = 0x9cff9c;
+    rig.me->skill[SK_PERCEPT][ST_TOTAL] = 10; /* enough to see it as it is */
+    std::optional<merc_Tile> t = rig.tile(rig.step(), ARENA_X + 2, ARENA_Y);
+
+    REQUIRE(t);
+    CHECK_FALSE(t->has_it_light); /* it is not lit */
+    lamp->active = 1;
+    rat->light = 40;
+    const Messages m = rig.step();
+    std::optional<merc_Tile> l = rig.tile(m, ARENA_X + 2, ARENA_Y), c = rig.tile(m, ARENA_X + 4, ARENA_Y);
+
+    REQUIRE(l);
+    CHECK(l->it_light == 90);
+    CHECK(l->it_light_colour == 0x9cff9c);
+    REQUIRE(c);
+    CHECK(c->ch_light == 40);
+    rig.me->skill[SK_PERCEPT][ST_TOTAL] = 5; /* half blind: it looks half as bright */
+    l = rig.tile(rig.step(), ARENA_X + 2, ARENA_Y);
+    REQUIRE(l);
+    CHECK(l->it_light == 45);
+    lamp->active = 0;
+    l = rig.tile(rig.step(), ARENA_X + 2, ARENA_Y);
+    REQUIRE(l);
+    CHECK(l->has_it_light);
+    CHECK(l->it_light == 0);
+}
+
+TEST_CASE("view sync: the sky is told after the login, at every hour and when the moon is another")
+{
+    Rig rig;
+    const auto sky = [&rig] {
+        return body(rig.step(), merc_Envelope_sky_tag);
+    };
+
+    globals()->mdtime = 5 * SKY_HOUR + 100;
+    globals()->mdday = 9;
+    rig.ear.c.sky_sent = -1; /* somebody new */
+    CHECK(sky());
+    CHECK_FALSE(sky());
+    globals()->mdtime = 6 * SKY_HOUR - 1;
+    CHECK_FALSE(sky());
+    globals()->mdtime = 6 * SKY_HOUR;
+    std::optional<merc_Envelope> e = sky();
+    REQUIRE(e);
+    CHECK(e->body.sky.time == 6 * SKY_HOUR);
+    CHECK(e->body.sky.moon == 10);
+    globals()->mdday = 14; /* full */
+    e = sky();
+    REQUIRE(e);
+    CHECK(e->body.sky.moon == 13);
+    CHECK_FALSE(sky());
 }
 
 TEST_CASE("view sync: the character's values go out when they change, each with its own part of the status")

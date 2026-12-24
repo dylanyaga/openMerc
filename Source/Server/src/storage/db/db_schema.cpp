@@ -955,6 +955,10 @@ static const char *const migrations[] = {
         "  name TEXT PRIMARY KEY CHECK (length(name)>0),"
         "  toml TEXT NOT NULL"
         ") STRICT;",
+
+        /* 36: the colour of an item's light (0xRRGGBB, 0 = as a flame) */
+        "ALTER TABLE items ADD COLUMN light_colour INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE item_templates ADD COLUMN light_colour INTEGER NOT NULL DEFAULT 0;",
 };
 
 int db_schema_version(void)

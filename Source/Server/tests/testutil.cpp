@@ -377,11 +377,13 @@ bool drop_decor_columns(Db &db)
 
 bool passwords_in_clear(Db &db)
 {
-    return db.exec("DROP TABLE knowledge; DROP TABLE game_tables;" /* schemas 32 and 35 */
-                   "ALTER TABLE characters DROP COLUMN passwd_hash;"
-                   "ALTER TABLE char_templates DROP COLUMN passwd_hash;"
-                   "ALTER TABLE characters ADD COLUMN passwd TEXT NOT NULL DEFAULT '';"
-                   "ALTER TABLE char_templates ADD COLUMN passwd TEXT NOT NULL DEFAULT '';");
+    return db.exec(
+            "DROP TABLE knowledge; DROP TABLE game_tables;" /* schemas 32 and 35 */
+            "ALTER TABLE items DROP COLUMN light_colour; ALTER TABLE item_templates DROP COLUMN light_colour;" /* 36 */
+            "ALTER TABLE characters DROP COLUMN passwd_hash;"
+            "ALTER TABLE char_templates DROP COLUMN passwd_hash;"
+            "ALTER TABLE characters ADD COLUMN passwd TEXT NOT NULL DEFAULT '';"
+            "ALTER TABLE char_templates ADD COLUMN passwd TEXT NOT NULL DEFAULT '';");
 }
 
 bool drop_own_columns(Db &db)

@@ -29,9 +29,11 @@
 #define FX_UNDERWATER (1u << 9)
 #define FX_SNOWY      (1u << 10) /* snow on its top, as deep as FX_SNOW_DEPTH says, 0..255 */
 
-/* what the renderer adds: a floor tile, the light at its corners in four bits each; a reflection in the puddles */
+/* what the renderer adds: a floor tile; a reflection in the puddles */
 #define FX_FLOOR      (1u << 11)
 #define FX_REFLECTION (1u << 12)
+
+#define FX_MIRRORED (1u << 31) /* seen in a mirror: only what lies in the picture, its colours a little colder */
 
 /* a plant in the wind (game/sway.h): how it moves, 0 = not, and its tile's place in the wave, 0..63 */
 #define FX_SWAY_AT       13
@@ -39,16 +41,21 @@
 #define FX_WAVE_AT       24
 #define FX_WAVE_MASK     63u
 #define FX_SNOW_DEPTH_AT 16
-/* sixteenths of a light level on top of bits 0..3, for what does not sway (it has no place in the wave) */
-#define FX_LIGHT_PART_AT 24
 
-/* the corners of a floor tile (no snow lies on one, and none sways) */
-#define FX_CORNER_LEFT_AT   16
-#define FX_CORNER_TOP_AT    20
-#define FX_CORNER_BOTTOM_AT 24
-#define FX_CORNER_RIGHT_AT  28
+/* it has the light of the light map (gfx/shaders/light_map.glsl), not a level of its own */
+#define FX_LIGHTED (1u << 30)
+/* it fills its tile (a wall) or hangs on what does: its sides have the light that falls on them. How high it is, in
+   pixels, is where others have their place in the wave */
+#define FX_BLOCK           (1u << 15)
+#define FX_BLOCK_HEIGHT_AT 24
+#define FX_BLOCK_HEIGHT    63u
 
-/* ---- weathers (weather.frag, falling.vert): the whole word is the kind ---- */
+/* a character with a spell on it: which of the lights that move is its own (1..63, 0 = none). It shines on all round
+   the character, not on the character, who keeps its colours inside the spell's glow */
+#define FX_OWN_LIGHT_AT 24
+#define FX_OWN_LIGHT    63u
+
+/* ---- weathers (weather.frag, falling.vert): the word is the kind ---- */
 
 #define WEATHER_FOG         0u
 #define WEATHER_CLOUDS      1u
@@ -59,6 +66,8 @@
 #define WEATHER_SNOW_GROUND 6u
 #define WEATHER_EMBERS      7u
 #define WEATHER_GLINTS      8u
+#define WEATHER_KIND_MASK   15u
+#define WEATHER_LIGHTED     16u /* the world has a light map (Renderer::light): what lies on the ground reads it */
 
 /* What falls or rises (falling.vert) is laid out on the world's pixels in cells, one or none in each (and layer): their
    size, and how far above the point on the ground it belongs to one of them can be seen */
@@ -78,6 +87,26 @@
 #define GLINT_CELL_H 11
 #define GLINT_REACH  6
 #define GLINT_LAYERS 2
+
+/* ---- the light map (gfx/shaders/light.glsl): the sources it can have, the first is the sun; the tiles it covers each
+   way (TILEX, TILEY), its pixels for one; how many tiles long a shadow can be ---- */
+#define LIGHTS_MOST  96
+#define LIGHT_TILES  56
+#define LIGHT_PIXELS 8
+#define SHADOW_REACH 5.0
+#define TILE_ROOF    1
+#define TILE_WINDOW  2  /* light gets through the hole in it */
+#define TILE_HOLE    16 /* and its sides show that hole: the light on them is worked out (an arch has it painted) */
+/* a shut door: it stands in the middle of its tile, along x or along y of the map */
+#define TILE_DOOR_X 4
+#define TILE_DOOR_Y 8
+/* the sides of its tile a fence goes to from the middle (shadow.frag): north is -x, west is -y */
+#define FENCE_NORTH 1
+#define FENCE_SOUTH 2
+#define FENCE_WEST  4
+#define FENCE_EAST  8
+/* how fast light gets less with the height of what it comes from: a high lamp has a wide pool, a low fire a small one */
+#define LIGHT_SPREAD 0.35
 
 /* the noise of the weathers' sheets (gfx/noise.h): it repeats after so many units, each so many pixels */
 #define NOISE_UNITS 64

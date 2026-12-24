@@ -8,4 +8,5 @@ light               = [25, 0]
 sprite              = [906, 0]
 status              = [8, 0]
 alpha               = 150
+light_colour        = 16740448
 driver              = 6

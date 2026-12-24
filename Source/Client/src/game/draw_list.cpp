@@ -22,6 +22,7 @@
 #include "game/iso.h"
 #include "gfx/fx_bits.h"
 #include "game/layout.h"
+#include "game/mirror.h"
 #include "game/sway.h"
 #include "game/panel_draw.h"
 #include "app/client_root.h"
@@ -29,6 +30,8 @@
 void DrawList::clear(void)
 {
     items.clear();
+    shadows.clear();
+    on_walls.clear();
     names.clear();
     selected_visible = false;
 }
@@ -246,14 +249,7 @@ void Gatherer::floor(int x, int y)
     if (tile == 16980) {
         tile += mapxy_rand(t.x, t.y, 10) / 2;
     }
-    DrawItem &it = add(DrawItem::Floor, tile, t.light | tmp, x, y, client().screen.xoff, client().screen.yoff);
-
-    const FloorLight &light = client().world.floor_light;
-
-    it.corner[0] = light.at(x, y, t.light & 15);
-    it.corner[1] = light.at(x, y + 1, t.light & 15);
-    it.corner[2] = light.at(x + 1, y, t.light & 15);
-    it.corner[3] = light.at(x + 1, y + 1, t.light & 15);
+    add(DrawItem::Floor, tile, t.light | tmp | (int)FX_LIGHTED, x, y, client().screen.xoff, client().screen.yoff);
 
     if (client().world.pl.goto_x == t.x && client().world.pl.goto_y == t.y) {
         sprite(31, 0, x, y, client().screen.xoff, client().screen.yoff);
@@ -287,7 +283,9 @@ void Gatherer::scenery(const cmap &t, int effect, int x, int y)
                          screen.tile_y == y; /* the table the held thing would go on */
 
         effect |= lit ? FX_LIT : 0;
-        sprite(t.fg_sprite + (low ? 1 : 0), t.light | effect | (int)sway_bits(t.fg_sprite, t.x, t.y), x, y, xo, yo);
+        DrawItem &it = sprite(t.fg_sprite + (low ? 1 : 0),
+                              t.light | effect | (int)(FX_LIGHTED | sway_bits(t.fg_sprite, t.x, t.y)), x, y, xo, yo);
+        it.casts = true;
     }
 }
 
@@ -316,10 +314,18 @@ void Gatherer::on_top(int x, int y)
     const int tmp = object_effect(m) | (int)sway_bits(t.obj1, t.x, t.y); /* plants move in the wind */
 
     if (t.decor && !(low_walls && (t.flags & ISWALL))) {
-        DrawItem &it = sprite(t.decor, t.light | tile_tint(t), x, y, xo, yo);
+        DrawItem &it = sprite(t.decor, t.light | tile_tint(t) | (int)FX_LIGHTED, x, y, xo, yo);
 
+        it.on_wall = t.flags & ISWALL;
         it.shift_x = t.decor_x;
         it.shift_y = t.decor_y;
+        if (const WallMirror *const mirror = mirror_of(t.decor)) {
+            DrawItem &image = add(DrawItem::Mirror, 0, 0, x, y, xo, yo);
+
+            image.mirror = mirror;
+            image.shift_x = t.decor_x;
+            image.shift_y = t.decor_y;
+        }
     }
 
     // object
@@ -341,6 +347,8 @@ void Gatherer::on_top(int x, int y)
         sprite(t.obj1 + 1, t.light | tmp, x, y, xo, yo);
     }
     for (size_t i = first_object; i < list.items.size(); i++) { /* what the item was told to look like */
+        list.items[i].casts = true;
+        list.items[i].effect |= (int)FX_LIGHTED;
         list.items[i].alpha = t.it_alpha;
         list.items[i].tint = t.it_tint;
         list.items[i].shift_x = t.it_x;
@@ -395,21 +403,17 @@ void Gatherer::object(int x, int y)
         spell(spell_kind, spell_age, false, t, x, y, cxo, cyo);
     }
 
-    if (t.obj2 && client().settings.do_shadow && !t.ch_noshadow) {
-        cadd(DrawItem::Shadow, t.obj2, 0, x, y, cxo, cyo + 4);
-    }
     if (t.obj2) {
-        DrawItem &who = csprite(t.obj2, t.light | tmp, x, y, cxo, cyo);
+        DrawItem &who = csprite(t.obj2, t.light | tmp | (int)FX_LIGHTED, x, y, cxo, cyo);
 
         who.alpha = t.ch_alpha;
         who.tint = t.ch_tint;
-        who.walks = true;
+        who.casts = !t.ch_noshadow;
     }
     if (t.obj2 && t.ch_nr && client().world.puddles.at(m) > 8 && !(t.flags & ROOFED)) {
-        DrawItem &image = cadd(DrawItem::Reflection, t.obj2, t.light | tmp, x, y, cxo, cyo);
+        DrawItem &image = cadd(DrawItem::Reflection, t.obj2, t.light | tmp | (int)FX_LIGHTED, x, y, cxo, cyo);
 
         image.wet = client().world.puddles.at(m);
-        image.walks = true;
     }
 
     if (spell_kind >= 0) {
@@ -456,7 +460,7 @@ void Gatherer::object(int x, int y)
         }
     }
     if (t.tomb) {
-        sprite(SPR_TOMB_RISING + t.tomb - 1, t.light, x, y, xo, yo);
+        sprite(SPR_TOMB_RISING + t.tomb - 1, t.light | (int)FX_LIGHTED, x, y, xo, yo);
     }
 }
 
@@ -517,21 +521,6 @@ void gather_world(DrawList &list, int init)
     g.add(DrawItem::Mask, 0, 0, 0, 0, client().screen.xoff + me.obj_xoff, client().screen.yoff + me.obj_yoff);
 }
 
-void light_walkers(DrawList &list, int xoff, int yoff)
-{
-    for (DrawItem &it : list.items) {
-        if (it.walks) {
-            /* how far he is from the middle of his tile, in tiles (game/iso.h the other way round) */
-            const float across = (float)(it.xoff - xoff) / 32.0f, down = (float)(it.yoff - yoff) / 16.0f;
-            const float level = client().world.floor_light.between((float)it.x + 0.5f + across + down,
-                                                                   (float)it.y + 0.5f + across - down, it.effect & 15);
-            const int sixteenths = min(15 * 16, (int)(level * 16.0f + 0.5f));
-
-            it.effect = (it.effect & ~15) | sixteenths >> 4 | (sixteenths & 15) << FX_LIGHT_PART_AT;
-        }
-    }
-}
-
 void submit_draw_list(const DrawList &list, Renderer &renderer)
 {
     const Layout &layout = client().layout;
@@ -544,21 +533,57 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
         view.map_x = world.map[0].x;
         view.map_y = world.map[0].y;
     }
+    const ui_point first = iso_foot(layout, 0, 0, list.xoff, list.yoff);
+    view.first = {first.x, first.y};
     renderer.begin_world(view);
+    renderer.light(world.lights.light());
+    for (const CastShadow &s : list.shadows) {
+        const ui_point at = iso_foot(layout, s.x, s.y, s.xoff, s.yoff);
+
+        renderer.shadow(s.thing, {at.x, at.y}, s.source);
+    }
+    /* the shadows on a wall come after it and what hangs on it, before what stands in front */
+    int wall_x = -1, wall_y = -1, wall_high = 0;
+    auto finish_wall = [&] {
+        const auto [from, to] =
+                std::equal_range(list.on_walls.begin(), list.on_walls.end(), WallShadow{{}, wall_x, wall_y, false},
+                                 [](const WallShadow &a, const WallShadow &b) {
+                                     return std::pair(a.wall_y, a.wall_x) < std::pair(b.wall_y, b.wall_x);
+                                 });
+
+        for (auto s = from; s != to; ++s) {
+            const ui_point foot = iso_foot(layout, s->shadow.x, s->shadow.y, s->shadow.xoff, s->shadow.yoff);
+
+            renderer.shadow_on_wall(s->shadow.thing, {foot.x, foot.y}, s->shadow.source, wall_x, wall_y, s->to_x,
+                                    wall_high);
+        }
+        wall_x = -1;
+    };
     for (const DrawItem &it : list.items) {
+        if (wall_x >= 0 && !(it.on_wall && it.x == wall_x && it.y == wall_y)) {
+            finish_wall();
+        }
         const ui_point at = iso_foot(layout, it.x, it.y, it.xoff, it.yoff);
         const Foot foot = {at.x, at.y};
-        const WorldSprite sprite = {it.nr, (unsigned)it.effect, it.alpha, it.tint, it.shift_x, it.shift_y};
+        const WorldSprite sprite = {it.nr,
+                                    (unsigned)it.effect,
+                                    it.alpha,
+                                    it.tint,
+                                    it.shift_x,
+                                    it.shift_y,
+                                    it.on_wall                    ? 44
+                                    : it.kind == DrawItem::Sprite ? client().forms.box(it.nr, renderer.shape(it.nr))
+                                                                  : 0};
 
         switch (it.kind) {
         case DrawItem::Sprite:
             renderer.sprite(sprite, foot);
+            if (sprite.block && !it.on_wall) {
+                wall_x = it.x, wall_y = it.y, wall_high = sprite.block;
+            }
             break;
         case DrawItem::Floor:
-            renderer.floor(it.nr, (unsigned)it.effect, it.corner, foot);
-            break;
-        case DrawItem::Shadow:
-            renderer.shadow(it.nr, foot);
+            renderer.floor(it.nr, (unsigned)it.effect, foot);
             break;
         case DrawItem::Spell:
             renderer.spell(it.spell, it.age16, it.front, foot, it.nr);
@@ -574,6 +599,12 @@ void submit_draw_list(const DrawList &list, Renderer &renderer)
                 renderer.wind(world.wind.direction, world.wind.strength);
             }
             renderer.weather(it.weather, layer_of(it.weather).grid(), foot);
+            break;
+        case DrawItem::Mirror:
+            if (it.nr) {
+                renderer.mirror(sprite, {foot.x + it.image_x, foot.y + it.image_y}, it.mirror->glass, foot,
+                                {foot.x + it.own_x, foot.y + it.own_y});
+            }
             break;
         case DrawItem::Reflection:
             renderer.reflection(sprite, foot, it.wet);

@@ -315,26 +315,21 @@ TEST_CASE("setup screen: an old character's race and gender are the ones the ser
     CHECK(client().login.sex == 2);
 }
 
-TEST_CASE("setup screen: sound and shadows are switches, kept when the screen is left")
+TEST_CASE("setup screen: the sound is a switch, kept when the screen is left")
 {
     SetupScene s;
 
     REQUIRE(client().settings.dosound == 1);
-    REQUIRE(client().settings.do_shadow == 1);
     s.click(GROUP_SOUND, 0);
     s.check([&] {
         CHECK(s.shown("[ ] Sound Effects"));
-        CHECK(s.shown("[x] Shadows"));
+        CHECK_FALSE(s.shown("Shadows")); /* always on */
     });
     s.click(GROUP_SOUND, 0);
-    s.click(GROUP_SHADOWS, 0);
-    s.check([&] {
-        CHECK(s.shown("[x] Sound Effects"));
-        CHECK(s.shown("[ ] Shadows"));
-    });
+    s.check([&] { CHECK(s.shown("[x] Sound Effects")); });
+    s.click(GROUP_SOUND, 0);
     s.run();
-    CHECK(client().settings.dosound == 1);
-    CHECK(client().settings.do_shadow == 0);
+    CHECK(client().settings.dosound == 0);
     CHECK(fs::exists("merc.toml"));
 }
 

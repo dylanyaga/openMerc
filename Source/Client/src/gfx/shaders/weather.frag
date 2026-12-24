@@ -5,6 +5,8 @@
 #include "fragment.glsl"
 #include "grid.glsl"
 #include "stands.glsl"
+#include "light.glsl"
+#include "light_map.glsl"
 
 vec2 tile; // where this pixel lies on the ground: the tile of the window, with its fraction
 
@@ -59,6 +61,15 @@ vec4 clouds()
     return vec4(0.0, 0.02, 0.06, a + grain());
 }
 
+// the light on what lies on the ground here: that of the floor under it, its shadows too
+vec3 light_there(vec4 here, float least)
+{
+    if ((v_fx & WEATHER_LIGHTED) == 0u) {
+        return vec3(max(light(here), least));
+    }
+    return max(lit_by(light_on_ground(on_the_floor(tile))) * texelFetch(shade, ivec2(gl_FragCoord.xy), 0).rgb, least);
+}
+
 // Puddles, where their noise is above the level of the wetness, with a paler rim where they are shallow
 vec4 puddles()
 {
@@ -69,7 +80,7 @@ vec4 puddles()
     float n = puddle_noise(pixel_of_tile(tile + g.world));
     float level = puddle_level(here.g);
     float rim = 1.0 - smoothstep(level + 0.03, level + 0.11, n);
-    vec3 col = mix(vec3(0.07, 0.10, 0.15), vec3(0.28, 0.33, 0.42), rim * 0.6) * max(light(here), 0.35);
+    vec3 col = mix(vec3(0.07, 0.10, 0.15), vec3(0.28, 0.33, 0.42), rim * 0.6) * light_there(here, 0.35);
     return vec4(col, puddle_mask(n, here.g) * 0.55 * reaches(here));
 }
 
@@ -91,14 +102,14 @@ vec4 snow_ground()
     float m = smoothstep(edge, edge + 0.1, n) * smoothstep(0.0, 0.03, cover);
     float speckle = hash(floor(pixel / 2.0)) * 0.08;
     vec3 col = mix(vec3(0.80, 0.86, 0.95), vec3(0.96, 0.98, 1.0), smoothstep(0.2, 1.0, n)) - speckle;
-    return vec4(col * max(light(here), 0.3), m * (0.6 + 0.35 * cover));
+    return vec4(col * light_there(here, 0.3), m * (0.6 + 0.35 * cover));
 }
 
 void main()
 {
     tile = v_uv * grid_size();
     out_stand = vec4(0.0);
-    switch (v_fx) {
+    switch (v_fx & WEATHER_KIND_MASK) {
     case WEATHER_FOG:
         out_col = fog();
         break;

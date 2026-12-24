@@ -27,6 +27,7 @@
 #include "game/session/view_sync.h"
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
+#include "Common/daylight.h"
 #include "Common/envelope.h"
 #include "Common/item_motion.h"
 #include <pb_encode.h>
@@ -201,6 +202,21 @@ struct Delta {
             }
             post(e);
         }
+    }
+    /* what the sky's light goes by: after login and at every hour, as the client counts on by itself */
+    void sky()
+    {
+        const int now = globals()->mdtime / SKY_HOUR * 16 + moon_light(globals()->mdday);
+
+        if (c.sky_sent == now) {
+            return;
+        }
+        merc_Envelope e = merc_Envelope_init_zero;
+
+        c.sky_sent = now;
+        e.which_body = merc_Envelope_sky_tag;
+        e.body.sky = {(uint32_t)globals()->mdtime, (uint32_t)moon_light(globals()->mdday)};
+        post(e);
     }
     /* the wind: after login, and again when it has changed enough */
     void wind()
@@ -681,6 +697,18 @@ struct Delta {
             t.has_it_tint = any = true;
             t.it_tint = smap[n].it_tint;
         }
+        if (cmap[n].it_light != smap[n].it_light) {
+            t.has_it_light = any = true;
+            t.it_light = smap[n].it_light;
+        }
+        if (cmap[n].it_light_colour != smap[n].it_light_colour) {
+            t.has_it_light_colour = any = true;
+            t.it_light_colour = smap[n].it_light_colour;
+        }
+        if (cmap[n].ch_light != smap[n].ch_light) {
+            t.has_ch_light = any = true;
+            t.ch_light = smap[n].ch_light;
+        }
         if (cmap[n].it_x != smap[n].it_x) {
             t.has_item_x = any = true;
             t.item_x = smap[n].it_x;
@@ -762,6 +790,7 @@ void ViewSync::send_changes(Connection &c)
     d.load();
     d.zones();
     d.wind();
+    d.sky();
     d.scroll_map();
     d.lights();
     d.changed_tiles();
@@ -858,6 +887,12 @@ static void show_scenery(struct cmap &t, int m)
     }
 }
 
+/* how strong a light looks to him, for the picture: 0 is none, whatever his eyes are */
+static unsigned char light_shown(Character viewer, int light)
+{
+    return light > 0 ? (unsigned char)viewer.light_seen(light) : 0;
+}
+
 /* somebody he sees, from `distance` (Character::sees) */
 static void show_character(struct cmap &t, Character viewer, Character co, int distance)
 {
@@ -871,6 +906,7 @@ static void show_character(struct cmap &t, Character viewer, Character co, int d
     t.ch_tint = co->tint;
     t.ch_noshadow = co.has(CF_NOSHADOW) ? 1 : 0;
     t.ch_mark = (unsigned char)quest_mark(viewer, co);
+    t.ch_light = light_shown(viewer, co->light);
     if (distance <= 75 && co->hp[ST_TOTAL] > 0) { /* near enough to see how he is */
         t.ch_proz = ((co->a_hp + 5) / 10) / co->hp[ST_TOTAL];
     }
@@ -893,6 +929,10 @@ static void show_item(struct cmap &t, Character viewer, Item it)
     }
     if (it->light[now] > 0) {
         t.flags |= WARM;
+        if (t.it_sprite) {
+            t.it_light = light_shown(viewer, it->light[now]);
+            t.it_light_colour = it->light_colour;
+        }
     }
     if (it->flags & (IF_LOOK | IF_LOOKSPECIAL)) {
         t.flags |= ISITEM;

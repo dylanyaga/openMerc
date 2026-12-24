@@ -51,9 +51,9 @@ struct CallRenderer : NullRenderer {
     {
         calls.push_back({'s', what.nr, (int)what.effect, foot, ""});
     }
-    void shadow(int nr, Foot foot) override
+    void shadow(const Caster &thing, Foot foot, int source) override
     {
-        calls.push_back({'h', nr, 0, foot, ""});
+        calls.push_back({'h', thing.nr, source, foot, ""});
     }
     void mark(char what, color_t colour, Foot foot) override
     {
@@ -140,7 +140,6 @@ TEST_CASE("draw list: an empty map is every tile's floor, and nothing for the th
     DrawList l;
 
     fresh_map();
-    client().settings.do_shadow = 1;
     gather_world(l, 1);
     CHECK(l.items.size() == (size_t)TILEX * TILEY + 1); /* and the mask over the margin */
     CHECK(l.items.back().kind == DrawItem::Mask);
@@ -153,7 +152,6 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
     cmap *t = fresh_map();
     const int x = 5, y = 7, m = x + y * MAPX;
 
-    client().settings.do_shadow = 1;
     client().screen.xoff = 10;
     client().screen.yoff = 20;
     t[m].back = 100;
@@ -171,27 +169,27 @@ TEST_CASE("draw list: one busy tile gives its items in the original's order")
             mine.push_back(it);
         }
     }
-    /* floor, object, shadow, character */
-    REQUIRE(mine.size() == 4);
+    /* floor, object, character */
+    REQUIRE(mine.size() == 3);
     CHECK(mine[0].kind == DrawItem::Floor);
     CHECK(mine[0].nr == 100);
-    CHECK(mine[0].effect == 3);
+    CHECK(mine[0].effect == (3 | (int)FX_LIGHTED));
     CHECK(mine[0].xoff == 10);
     CHECK(mine[1].nr == 200);
-    CHECK(mine[2].kind == DrawItem::Shadow);
+    CHECK(mine[1].casts);
+    CHECK(mine[2].kind == DrawItem::Sprite);
     CHECK(mine[2].nr == 300);
+    CHECK((mine[2].effect & (int)FX_SELECTED) != 0);
     CHECK(mine[2].xoff == 14);
-    CHECK(mine[2].yoff == 30); /* the shadow sits 4 lower */
-    CHECK(mine[3].kind == DrawItem::Sprite);
-    CHECK(mine[3].nr == 300);
-    CHECK((mine[3].effect & 32) == 32); /* the selected character */
-    CHECK(mine[3].yoff == 26);
+    CHECK(mine[2].yoff == 26);
+    CHECK(mine[2].casts);
     CHECK(l.selected_visible);
 }
 
 namespace {
 
-/* what gather_world draws at a tile, "sprite:effect" each, without the empty sprites */
+/* what gather_world draws at a tile, "sprite:effect" each, without the empty sprites; that all have the light of the
+   world is not said */
 std::string at_tile(int x, int y)
 {
     DrawList l;
@@ -200,8 +198,9 @@ std::string at_tile(int x, int y)
     gather_world(l, 1);
     for (const DrawItem &it : l.items) {
         if ((it.kind == DrawItem::Sprite || it.kind == DrawItem::Floor) && it.nr && it.x == x && it.y == y) {
-            all += (all.empty() ? "" : " ") + std::to_string(it.nr) +
-                   (it.effect ? ":" + std::to_string(it.effect) : "");
+            const int effect = it.effect & ~(int)FX_LIGHTED;
+
+            all += (all.empty() ? "" : " ") + std::to_string(it.nr) + (effect ? ":" + std::to_string(effect) : "");
         }
     }
     return all;
@@ -335,7 +334,6 @@ TEST_CASE("draw list: the decoration lies over the foreground and the item over 
     const int x = 5, y = 7;
     cmap &here = t[x + y * MAPX];
 
-    client().settings.do_shadow = 0;
     here.back = 100, here.obj1 = 200, here.obj2 = 300;
     here.fg_sprite = 1242;
     here.decor = 400;
@@ -374,7 +372,6 @@ TEST_CASE("draw list: what lies on a long table is drawn after the table tiles i
     DrawList l;
     cmap *t = fresh_map();
 
-    client().settings.do_shadow = 0;
     for (int x = 5; x <= 7; x++) {
         for (int y = 6; y <= 7; y++) {
             t[x + y * MAPX].fg_sprite = 1242;
@@ -559,7 +556,6 @@ TEST_CASE("draw list: clouds and rain are items of the list, the rings on the gr
     DrawList l;
     cmap *t = fresh_map();
 
-    client().settings.do_shadow = 0;
     client().screen.xoff = -176;
     client().screen.yoff = 5;
     gather_world(l, 1);
@@ -607,7 +603,6 @@ TEST_CASE("draw list: wet ground has puddles before the rings, and a character i
     cmap *t = fresh_map();
     const int m = 6 + 6 * MAPX;
 
-    client().settings.do_shadow = 0;
     std::array<unsigned char, ZE_KINDS> wet = {};
     wet[ZE_WET] = 70;
     client().world.zones.set(4, wet);
@@ -643,7 +638,6 @@ TEST_CASE("draw list: submit calls the renderer in the list's order")
     cmap *t = fresh_map();
     const int m = 2 + 2 * MAPX;
 
-    client().settings.do_shadow = 0;
     t[m].back = 11;
     t[m].obj1 = 22;
     gather_world(l, 1);
@@ -675,13 +669,13 @@ TEST_CASE("draw list: everything goes to the renderer with all it needs")
         {
             say("sprite", foot, {what.nr, (int)what.effect, what.alpha, (int)what.tint});
         }
-        void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) override
+        void floor(int nr, unsigned int effect, Foot foot) override
         {
-            say("floor", foot, {nr, (int)effect, corner[0], corner[1], corner[2], corner[3]});
+            say("floor", foot, {nr, (int)effect});
         }
-        void shadow(int nr, Foot foot) override
+        void shadow(const Caster &thing, Foot foot, int source) override
         {
-            say("shadow", foot, {nr});
+            say("shadow", foot, {thing.nr, source});
         }
         void name(const char *text, Foot foot) override
         {
@@ -728,9 +722,9 @@ TEST_CASE("draw list: everything goes to the renderer with all it needs")
     const ui_point foot = iso_foot(client().layout, 1, 2, 3, 4);
     told.at = {foot.x, foot.y};
     l.names = {"Joe", "Ann"};
-    add(DrawItem::Floor, [](DrawItem &i) { i.corner[0] = 6, i.corner[1] = 7, i.corner[2] = 8, i.corner[3] = 9; });
+    l.shadows.push_back({{300}, 1, 2, 3, 4, 7});
+    add(DrawItem::Floor, [](DrawItem &) {});
     add(DrawItem::Spell, [](DrawItem &i) { i.spell = 7, i.age16 = 40, i.front = true; });
-    add(DrawItem::Shadow, [](DrawItem &) {});
     add(DrawItem::Sprite, [](DrawItem &i) { i.alpha = 128, i.tint = 0x102030; });
     add(DrawItem::Reflection, [](DrawItem &i) { i.wet = 200; });
     add(DrawItem::Name, [](DrawItem &i) { i.name = 1; });
@@ -740,9 +734,50 @@ TEST_CASE("draw list: everything goes to the renderer with all it needs")
     add(DrawItem::Weather, [](DrawItem &i) { i.weather = Weather::Fog; });
     add(DrawItem::Mask, [](DrawItem &) {});
     submit_draw_list(l, told);
-    CHECK(told.all == "floor 300 5 6 7 8 9\nspell 7 40 1 300\nshadow 300\nsprite 300 5 128 1056816\n"
+    CHECK(told.all == "shadow 300 7\nfloor 300 5\nspell 7 40 1 300\nsprite 300 5 128 1056816\n"
                       "reflection 300 5 200\nAnn\nwind 90 60\nweather 3\nwind 90 60\nweather 5\n"
                       "wind 90 60\nweather 7\nwind 90 60\nweather 1\nweather 0\nmask 1\n");
+}
+
+TEST_CASE("draw list: the shadows on a wall come after it and what hangs on it, before what stands in front")
+{
+    struct Order : NullRenderer {
+        std::string all;
+        SpriteShape shape(int) override
+        {
+            return {0, 4, 31, 63, 64};
+        }
+        void sprite(const WorldSprite &what, Foot) override
+        {
+            all += std::to_string(what.nr) + " ";
+        }
+        void shadow_on_wall(const Caster &thing, Foot, int source, int x, int y, bool to_x, int high) override
+        {
+            all += "(" + std::to_string(thing.nr) + " from " + std::to_string(source) + " on " + std::to_string(x) +
+                   "," + std::to_string(y) + (to_x ? "x " : "y ") + std::to_string(high) + ") ";
+        }
+    } order;
+    DrawList l;
+    const ArtForms before = client().forms;
+    Art wall{"Wall", ArtKind::Wall, 900, 2};
+    auto add = [&](int nr, int x, int y, bool on_wall = false) {
+        DrawItem it;
+
+        it.nr = nr, it.x = x, it.y = y, it.on_wall = on_wall;
+        l.items.push_back(it);
+    };
+
+    fresh_map();
+    wall.light.form = ArtForm::Wall;
+    client().forms.set({wall});
+    add(900, 4, 9);
+    add(900, 5, 7);
+    add(400, 5, 7, true); /* a picture on it */
+    add(300, 5, 6);
+    l.on_walls = {{{{300}, 5, 6, 0, 0, 2}, 5, 7, false}, {{{301}, 5, 6, 0, 0, -1}, 5, 7, true}};
+    submit_draw_list(l, order);
+    CHECK(order.all == "900 900 400 (300 from 2 on 5,7y 44) (301 from -1 on 5,7x 44) 300 ");
+    client().forms = before;
 }
 
 TEST_CASE("minimap: a tile has the colour of what stands on it, else of its floor, and keeps what was seen there")
@@ -799,7 +834,6 @@ TEST_CASE("draw list: fog is the last item, only when some tile has fog, with th
     CallRenderer r;
     cmap *t = fresh_map();
 
-    client().settings.do_shadow = 0;
     client().screen.xoff = -176;
     client().screen.yoff = 5;
     gather_world(l, 1);
@@ -836,125 +870,6 @@ TEST_CASE("draw list: fog is the last item, only when some tile has fog, with th
     CHECK(r.calls.back().foot.y == first.y);
     /* the first tile: full fog, its own light, no shelter */
     CHECK(r.calls.back().first == std::vector<int>{255, t[0].light, 0});
-}
-
-TEST_CASE("draw list: a floor's light at its four corners is the weighted average of the seen tiles around them")
-{
-    DrawList l;
-    cmap *t = fresh_map();
-    const int x = 5, y = 7;
-
-    for (int n = 0; n < TILEX * TILEY; n++) {
-        t[n].ba_sprite = 2000; /* seen */
-        t[n].light = 4;
-    }
-    t[x + y * MAPX].light = 12;                  /* the tile itself */
-    t[x + 1 + y * MAPX].light = 8;               /* beside it, toward the right corners */
-    t[x + (y + 1) * MAPX].ba_sprite = SPR_EMPTY; /* not seen: counts for nothing */
-    client().world.floor_light.update(client().world.map);
-    gather_world(l, 1);
-
-    const DrawItem *f = nullptr;
-
-    for (const DrawItem &it : l.items) {
-        if (it.kind == DrawItem::Floor && it.x == x && it.y == y) {
-            f = &it;
-            break;
-        }
-    }
-    REQUIRE(f != nullptr);
-    /* the 4 x 4 tiles around each corner, the middle ones weighing 2 x 2, the sides 2 and the rim 1: a few tiles of
-       other light move the average a little (5.18, 5.25, 5.41, 5.5 of the base 4, the 12 and the 8) */
-    CHECK(f->corner[0] == 5);
-    CHECK(f->corner[1] == 5);
-    CHECK(f->corner[2] == 5);
-    CHECK(f->corner[3] == 6);
-}
-
-TEST_CASE("draw list: a character has the light of the floor under him, wherever he is on his way")
-{
-    DrawList l;
-    cmap *t = fresh_map();
-    const int m = 10 + 10 * MAPX;
-    auto light = [&](int dx, int dy) { /* he is drawn so many pixels beside his tile */
-                                       float all = -1;
-
-                                       t[m].obj_xoff = dx, t[m].obj_yoff = dy;
-                                       client().screen.xoff = -100, client().screen.yoff = 20;
-                                       gather_world(l, 1);
-                                       light_walkers(l, -100, 20);
-                                       for (const DrawItem &it : l.items) {
-                                           if (it.kind == DrawItem::Sprite && it.nr == 3000) {
-                                               all = (float)(it.effect & 15) +
-                                                     (float)(it.effect >> FX_LIGHT_PART_AT & 15) / 16.0f;
-                                               CHECK((it.effect & (int)FX_SELECTED) != 0); /* his marks stay */
-                                           } else if (it.nr == 500) {
-                                               CHECK((it.effect >> FX_LIGHT_PART_AT & 15) == 0);
-                                           }
-                                       }
-                                       return all;
-    };
-
-    for (int n = 0; n < TILEX * TILEY; n++) {
-        t[n].ba_sprite = 500;
-        t[n].light = n % MAPX < 11 ? 2 : 12; /* bright on the left, dark from x = 11 on */
-    }
-    t[m].obj2 = 3000;
-    t[m].ch_nr = 7;
-    client().input.selected_char = 7;
-    client().settings.do_shadow = 0;
-    client().world.floor_light.update(client().world.map);
-    const FloorLight &floor = client().world.floor_light;
-
-    const float here = light(0, 0);
-    CHECK(here == doctest::Approx((floor.at(10, 10, 0) + floor.at(11, 10, 0)) / 2.0f).epsilon(0.02));
-    float before = here;
-    for (int step = 2; step <= 16; step += 2) { /* a step to the next tile along x: right and down */
-        const float now = light(step, step / 2);
-
-        CHECK(now > before);
-        CHECK(now < before + 1.5f);
-        before = now;
-    }
-    t[m].obj_xoff = t[m].obj_yoff = 0; /* there: as somebody who stands on that tile */
-    CHECK(before == doctest::Approx((floor.at(11, 10, 0) + floor.at(12, 10, 0)) / 2.0f).epsilon(0.02));
-    /* sixteen pixels down the screen is a tile along x and one back along y; the floor's own light in its middle */
-    auto middle = [&](int x, int y) {
-        return floor.between((float)x + 0.5f, (float)y + 0.5f, 0);
-    };
-    CHECK(light(0, 16) == doctest::Approx(middle(11, 9)).epsilon(0.02));
-    CHECK(light(0, -16) == doctest::Approx(middle(9, 11)).epsilon(0.02));
-    CHECK(light(16, -8) == doctest::Approx(middle(10, 11)).epsilon(0.02));
-    CHECK(light(-3000, 0) >= 0); /* (off the window: the nearest edge) */
-}
-
-TEST_CASE("draw list: where no tile round it is seen a floor and who stands on it have their own light")
-{
-    DrawList l;
-    cmap *t = fresh_map();
-    const int m = 10 + 10 * MAPX;
-
-    for (int n = 0; n < TILEX * TILEY; n++) {
-        t[n].ba_sprite = SPR_EMPTY;
-    }
-    t[m].light = 9;
-    t[m].obj2 = 3000;
-    client().world.floor_light.update(client().world.map);
-    gather_world(l, 1);
-    light_walkers(l, 0, 0);
-    int seen = 0;
-    for (const DrawItem &it : l.items) {
-        if (it.x == 10 && it.y == 10 && it.kind == DrawItem::Floor) {
-            for (unsigned char corner : it.corner) {
-                CHECK(corner == 9);
-            }
-            seen++;
-        } else if (it.kind == DrawItem::Sprite && it.nr == 3000) {
-            CHECK((it.effect & 15) == 9);
-            seen++;
-        }
-    }
-    CHECK(seen == 2);
 }
 
 TEST_CASE("draw list: the renderer is told how the world is looked at, and when it ends")
@@ -1030,7 +945,6 @@ TEST_CASE("draw list: snow lies on the ground, whitens what stands in it outdoor
     cmap *t = fresh_map();
     const int open_at = 6 + 6 * MAPX, roofed_at = 7 + 6 * MAPX, warm_at = 8 + 6 * MAPX;
 
-    client().settings.do_shadow = 0;
     std::array<unsigned char, ZE_KINDS> snow = {};
     snow[ZE_SNOW] = 60;
     snow[ZE_SNOWCOVER] = 100;
@@ -1107,7 +1021,6 @@ TEST_CASE("draw list: the tiles around the window are drawn too, and the last it
     DrawList l;
 
     fresh_map();
-    client().settings.do_shadow = 0;
     gather_world(l, 1);
     CHECK(l.items.back().kind == DrawItem::Mask);
     CHECK(count(l, DrawItem::Mask) == 1);
@@ -1191,7 +1104,6 @@ TEST_CASE("draw list: trees, bushes and flowers carry how they sway, walls do no
     cmap *t = fresh_map();
     const int tree_at = 6 + 6 * MAPX, bush_at = 7 + 6 * MAPX, flower_at = 8 + 6 * MAPX, wall_at = 9 + 6 * MAPX;
 
-    client().settings.do_shadow = 0;
     for (int n = 0; n < TILEX * TILEY; n++) {
         t[n].ba_sprite = 500;
         t[n].x = (unsigned short)(100 + n % MAPX);
@@ -1222,7 +1134,6 @@ TEST_CASE("draw list: a spell picture is drawn behind and in front of its charac
     cmap *t = fresh_map();
     const int m = 5 + 7 * MAPX;
 
-    client().settings.do_shadow = 0;
     t[m].obj2 = 300;
     t[m].ch_nr = 77;
     t[m].spell = 1;

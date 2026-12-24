@@ -57,6 +57,12 @@ int game_main(char *cmdline)
     load_windows();
     client().world.start();
 
+    std::string err;
+
+    if (!client().forms.load(std::string(app().data_dir) + "gfx32/art.toml", err)) {
+        fprintf(stderr, "%s: everything is lit as a thing that stands on its tile\n", err.c_str());
+    }
+
     /* the window and graphics come first: the setup screen is drawn in the
 	   game window with the game's font (the old Win32 dialog came before) */
     if ((tmp = app().renderer->init(MODEX, MODEY)) != 0) {

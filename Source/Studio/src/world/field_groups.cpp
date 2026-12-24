@@ -34,6 +34,7 @@ const Row ITEM_ROWS[] = {
         {"alpha", FieldGroup::Look},
         {"tint", FieldGroup::Look},
         {"light", FieldGroup::Look},
+        {"light_colour", FieldGroup::Look},
         {"driver", FieldGroup::WhatItDoes},
         {"data", FieldGroup::WhatItDoes},
         {"active", FieldGroup::WhatItDoes},

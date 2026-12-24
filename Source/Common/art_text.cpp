@@ -21,6 +21,7 @@ const char *const KINDS[ART_KINDS] = {"object", "floor", "wall", "character"};
 const char *const FORMS[ART_FORMS] = {"thing",
                                       "wall",
                                       "window",
+                                      "arch",
                                       "door north-south",
                                       "door west-east",
                                       "no shadow",

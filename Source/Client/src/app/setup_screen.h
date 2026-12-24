@@ -109,7 +109,7 @@ class SetupScreen final : public Screen {
   private:
     bool active_ = false;
     SetupField focus_ = FIELD_NAME;
-    bool sound_ = false, shadows_ = false;
+    bool sound_ = false;
     int mouse_x_ = -1, mouse_y_ = -1;
     int pressed_ = -1; /* the button held down: it acts when it is released */
     SetupDialog dialog_;

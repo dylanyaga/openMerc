@@ -581,7 +581,6 @@ TEST_CASE("frame: the stone, then the world, then the windows, then what the pla
     } order;
     GameScene s;
     client().screen = ScreenState{};
-    client().settings.do_shadow = 0;
     client().input.mx = client().layout.world.w / 2;
     client().input.my = client().layout.world.h / 2;
     client().world.pl.citem = 900;

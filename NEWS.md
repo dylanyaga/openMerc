@@ -1,6 +1,14 @@
 # openMerc Update News
 
 ## 2026.12.24
+* New light. Lamps, candles and fires light what they reach, and walls, closed doors, trees, furniture and people
+  throw shadows away from them, over the ground and up the walls. Every kind of light has its own colour. A lit
+  room shines out of its windows at night.
+* The sun moves: long shadows in the morning and in the evening, short ones at noon, none under clouds. On clear
+  nights the moon gives a faint light. Rooms are a little brighter by day.
+* Spells light up what is around them.
+* Mirrors show who stands in front of them, also the large round ones.
+* Shadows are always on; the choice in the setup screen is gone.
 * Curse and Ghost Companion have a new look: the runes of the circle fall into who is cursed, or rise into the new
   ghost, which gets a glowing edge while it comes. A ghost's transfer and its leaving are specks of light. The swirls
   are gone.

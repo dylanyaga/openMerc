@@ -22,11 +22,14 @@ content=$(realpath "$here/../../../Server/content")
 work=$(mktemp -d "${TMPDIR:-/tmp}/merc-bench.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-python3 -I "$here/map_tiles.py" "$content" 556 500 >"$work/town"
-python3 -I "$here/map_tiles.py" "$content" 573 262 >"$work/forest"
+python3 -I "$here/map_tiles.py" "$content" ${TOWN:-556 500} >"$work/town" &
+python3 -I "$here/map_tiles.py" "$content" 573 262 >"$work/forest" &
+python3 -I "$here/map_tiles.py" "$content" ${DUNGEON:-432 368} >"$work/dungeon" &
+python3 -I "$here/map_tiles.py" "$content" ${MIRROR:-542 531} >"$work/mirror" &
+wait
 if [ -n "${SOFTWARE:-}" ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
 	icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
 	export VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd SDL_VIDEO_DRIVER=offscreen
 fi
 cd "$game"
-"$bench" "$game" "$work/town" "$work/forest" ${pictures:+"$pictures"} </dev/null
+"$bench" "$game" "$work/town" "$work/forest" "$work/dungeon" "$work/mirror" ${pictures:+"$pictures"} </dev/null

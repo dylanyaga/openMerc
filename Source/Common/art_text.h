@@ -34,6 +34,7 @@ enum class ArtForm {
     Thing,    /* stands on its tile and throws its outline as a shadow */
     Wall,     /* fills its tile, as high as its picture */
     Window,   /* a wall with a hole the light gets through */
+    Arch,     /* the same, but the shades of its hole are in the picture: its sides are lit as a wall's */
     DoorX,    /* a shut door in the middle of its tile, along x of the map (north to south); of an asset of several
                  pictures only the first, the next is the open door */
     DoorY,    /* the same along y (west to east) */
@@ -45,7 +46,7 @@ enum class ArtForm {
     FenceSW,
     FenceSE
 };
-constexpr int ART_FORMS = 12;
+constexpr int ART_FORMS = 13;
 
 /* what the light needs to know of a picture; nothing of it is worked out from the picture's look */
 struct ArtLight {
@@ -74,7 +75,7 @@ struct Art {
 };
 
 const char *art_kind_name(ArtKind k);
-/* the word in the file: "thing", "wall", "window", "door north-south", "door west-east", "no shadow",
+/* the word in the file: "thing", "wall", "window", "arch", "door north-south", "door west-east", "no shadow",
    "fence north-south", "fence west-east", "fence north-west" and the other three corners */
 const char *art_form_name(ArtForm f);
 

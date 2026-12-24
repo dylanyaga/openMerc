@@ -27,6 +27,7 @@
 #include <vector>
 #include "Common/sizes.h"
 #include "gfx/render.h"
+#include "gfx/fx_bits.h"
 #include "gfx/gpu_textures.h"
 #include "gfx/quad_batch.h"
 #include "gfx/spell_pictures.h"
@@ -56,12 +57,17 @@ class GpuRenderer final : public Renderer {
     void begin_world(const WorldView &view) override;
     void end_world(void) override;
     void sprite(const WorldSprite &what, Foot foot) override;
-    void floor(int nr, unsigned int effect, const unsigned char corner[4], Foot foot) override;
+    void floor(int nr, unsigned int effect, Foot foot) override;
     void name(const char *text, Foot foot) override;
     void mark(char what, color_t colour, Foot foot) override;
-    void shadow(int nr, Foot foot) override;
+    void shadow(const Caster &thing, Foot foot, int source) override;
+    void shadow_on_wall(const Caster &thing, Foot foot, int source, int wall_x, int wall_y, bool to_x,
+                        int high) override;
+    void light(const WorldLight &light) override;
+    SpriteShape shape(int nr) override;
     void spell(int kind, int age16, bool front, Foot foot, int body) override;
     void reflection(const WorldSprite &what, Foot foot, int wet) override;
+    void mirror(const WorldSprite &what, Foot image, const Glass &glass, Foot foot, Foot own) override;
     void wind(int direction, int strength) override;
     void weather(Weather what, const WeatherGrid &grid, Foot first) override;
     void view_mask(Foot first, int x, int y, int w, int h) override;
@@ -106,7 +112,7 @@ class GpuRenderer final : public Renderer {
     void dump_canvas(void);
     void make_canvas(void);
     bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS],
-                        SDL_GPUShader *falling);
+                        SDL_GPUShader *falling, SDL_GPUShader *shadow);
     /* the shaders' uniform block (Frame in shaders/common.glsl, where each is explained) */
     struct ShaderFrame {
         float world[2], ground[2], cloud[2], zoom_at[2];
@@ -127,10 +133,24 @@ class GpuRenderer final : public Renderer {
        what hides it */
     struct Scene {
         SDL_GPUTexture *colour = nullptr, *stands = nullptr;
+        SDL_GPUTexture *shade = nullptr; /* what the things' shadows leave of the light on the ground */
         int w = 0, h = 0;
         void make(SDL_GPUDevice *device, GpuTextures &textures, int width, int height);
         void release(SDL_GPUDevice *device);
     };
+
+    /* the light on the ground, and where it comes from (shaders/light.frag) */
+    struct LightMap {
+        SDL_GPUTexture *light = nullptr, *from = nullptr;
+    };
+    bool make_light(void);
+    void draw_light(SDL_GPUCommandBuffer *cmd);
+    void shadow_of_thing(const Texture &t, const Caster &thing, SDL_FPoint foot, int n);
+    void shadow_of_fence(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int sides);
+    void draw_shadow(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int fence,
+                     const SDL_FPoint (&corner)[4]);
+    void draw_sources(SDL_GPUCommandBuffer *cmd, const LightMap &into, int from, int to, bool begin);
+    void draw_shade(SDL_GPUCommandBuffer *cmd, const Scene &scene);
 
     void draw_canvas(SDL_GPUCommandBuffer *cmd);
     void draw_scene(SDL_GPUCommandBuffer *cmd, const Scene &scene, size_t from, size_t to, bool begin,
@@ -138,13 +158,13 @@ class GpuRenderer final : public Renderer {
     void finish_far(void);
     Foot placed(Foot foot) const;
     void present(SDL_GPUCommandBuffer *cmd);
-    void draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, size_t from, size_t to, bool with_stands,
-                      SDL_GPUTexture *what_stands);
+    void draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, const QuadBatch &of, size_t from, size_t to,
+                      bool with_stands, SDL_GPUTexture *what_stands, SDL_GPUTexture *shade);
 
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;
     SDL_GPUGraphicsPipeline *pipelines[2][PROGRAMS][BLENDS] = {}; /* [1]: those that also write `stands` */
-    SDL_GPUSampler *sampler = nullptr, *smooth_sampler = nullptr;
+    SDL_GPUSampler *sampler = nullptr, *smooth_sampler = nullptr, *clamp_sampler = nullptr;
     SDL_GPUTexture *noise = nullptr; /* (gfx/noise.h) */
     Scene canvas;
     /* the world when it is shown smaller than it is, drawn as it is: the window's diamond of tiles and a little round it */
@@ -163,6 +183,18 @@ class GpuRenderer final : public Renderer {
 
     GpuTextures textures;
     QuadBatch quads; /* the frame so far */
+    QuadBatch cast;  /* its shadows: drawn first, into Scene::shade */
+
+    /* the sources as the shaders have them (light.glsl), the sun first */
+    struct ShaderLights {
+        float at[LIGHTS_MOST][4], colour[LIGHTS_MOST][4];
+    };
+    ShaderLights lights_ = {};
+    int sources_ = 0, still_ = 0; /* how many there are (0 = no light is known), and of them those that stay */
+    const Texture *tiles_ = nullptr;
+    unsigned int tiles_version_ = 0, light_version_ = 0; /* of the picture of the tiles, of still_map_ */
+    LightMap still_map_, all_map_;                       /* without and with the sources that move */
+    SDL_GPUGraphicsPipeline *light_pipeline_ = nullptr;
 
     /* the pictures made in memory last a while: the minimap that was drawn, and each weather's grid */
     struct {

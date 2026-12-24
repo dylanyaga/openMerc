@@ -23,6 +23,7 @@
 
 #include "app/settings.h"
 #include "app/login.h"
+#include "game/art_forms.h"
 #include "game/layout.h"
 #include "game/world_copy.h"
 #include "net/connection.h"
@@ -54,6 +55,7 @@ class Client {
     StatSheet stats;      /* what the Stats window lists, the points being put in */
     ScreenState screen;   /* the game screen between frames */
     FrameStats frames;    /* the frame loop's counts */
+    ArtForms forms;       /* what the pictures are to the light */
     Layout layout;        /* display: where the panels are */
     Autowalk autowalk;    /* the compass: which square is hovered */
     Purse purse;          /* the purse's window: amounts typed, what is focused */

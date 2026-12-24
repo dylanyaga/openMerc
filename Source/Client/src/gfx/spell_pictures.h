@@ -23,6 +23,13 @@
 
 #include "gfx/quad_batch.h"
 
+/* the light a spell's picture throws round it: its strength (the server's units, 64 a tile away is full light; 0 = none),
+   how high over the ground it is in tiles, its colour */
+struct SpellLight {
+    float strength = 0, height = 0;
+    color_t colour = 0;
+};
+
 class SpellPictures {
   public:
     struct Colours;
@@ -32,6 +39,8 @@ class SpellPictures {
     /* body: the character's own sprite, for the glowing edge some spells put round it; no texture: nobody */
     /* kind at age16 (sixteenths of a tick) on the character whose tile has its foot there (game/iso.h) */
     void draw(int kind, int age16, bool front, Foot foot, const Texture &body);
+    /* what it shines with at that age */
+    static SpellLight light(int kind, int age16);
 
   private:
     QuadBatch &q_;

@@ -20,6 +20,15 @@ void QuadBatch::clear(void)
     cut_ = false;
 }
 
+std::vector<QuadBatch::Vertex> &QuadBatch::add(QuadBatch &other)
+{
+    for (Batch &b : other.batches_) {
+        b.first += (int)(vertices_.size() / 4);
+    }
+    vertices_.insert(vertices_.end(), other.vertices_.begin(), other.vertices_.end());
+    return vertices_;
+}
+
 size_t QuadBatch::cut(void)
 {
     cut_ = true;

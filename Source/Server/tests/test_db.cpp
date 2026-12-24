@@ -288,11 +288,13 @@ TEST_CASE("db: the fields nobody read go, and what stands beside them stays")
     REQUIRE(db_migrate(db, msg));
     add_blank_row(db, "characters");
     add_blank_row(db, "item_templates");
-    REQUIRE(db.exec("DROP TABLE knowledge; DROP TABLE game_tables;" /* schemas 32 and 35 */
-                    "ALTER TABLE characters ADD COLUMN player_arena_fight INTEGER NOT NULL DEFAULT 1;"
-                    "ALTER TABLE item_templates ADD COLUMN t_bought INTEGER NOT NULL DEFAULT 3;"
-                    "ALTER TABLE item_templates ADD COLUMN t_sold INTEGER NOT NULL DEFAULT 4;"
-                    "UPDATE characters SET player_arena_monster = 5; UPDATE item_templates SET value = 70;"));
+    REQUIRE(db.exec(
+            "DROP TABLE knowledge; DROP TABLE game_tables;" /* schemas 32 and 35 */
+            "ALTER TABLE items DROP COLUMN light_colour; ALTER TABLE item_templates DROP COLUMN light_colour;" /* 36 */
+            "ALTER TABLE characters ADD COLUMN player_arena_fight INTEGER NOT NULL DEFAULT 1;"
+            "ALTER TABLE item_templates ADD COLUMN t_bought INTEGER NOT NULL DEFAULT 3;"
+            "ALTER TABLE item_templates ADD COLUMN t_sold INTEGER NOT NULL DEFAULT 4;"
+            "UPDATE characters SET player_arena_monster = 5; UPDATE item_templates SET value = 70;"));
     REQUIRE(db.set_user_version(30));
     REQUIRE(db_migrate(db, msg));
     CHECK(db.user_version() == db_schema_version());
@@ -322,7 +324,9 @@ TEST_CASE("db: who had the alignment of a shopkeeper gets the flag, and keeps th
         REQUIRE(db.exec(("UPDATE char_templates SET alignment = " + std::string(alignment) +
                          ", flags = " + std::to_string(CF_MERCHANT))
                                 .c_str()));
-        REQUIRE(db.exec("DROP TABLE game_tables")); /* schema 35 */
+        REQUIRE(db.exec("DROP TABLE game_tables;" /* schema 35 */
+                        "ALTER TABLE items DROP COLUMN light_colour; ALTER TABLE item_templates DROP COLUMN "
+                        "light_colour;" /* 36 */));
         REQUIRE(db.set_user_version(32));
         REQUIRE(db_migrate(db, msg));
         Stmt st(db, "SELECT flags FROM char_templates");
@@ -341,9 +345,11 @@ TEST_CASE("db: a world from before the respawn time gets it: none of its own")
     REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
     REQUIRE(db_migrate(db, msg));
     add_blank_row(db, "characters");
-    REQUIRE(db.exec("DROP TABLE game_tables;" /* schema 35 */
-                    "ALTER TABLE characters DROP COLUMN npc_respawn_minutes;"
-                    "ALTER TABLE char_templates DROP COLUMN npc_respawn_minutes"));
+    REQUIRE(db.exec(
+            "DROP TABLE game_tables;" /* schema 35 */
+            "ALTER TABLE items DROP COLUMN light_colour; ALTER TABLE item_templates DROP COLUMN light_colour;" /* 36 */
+            "ALTER TABLE characters DROP COLUMN npc_respawn_minutes;"
+            "ALTER TABLE char_templates DROP COLUMN npc_respawn_minutes"));
     REQUIRE(db.set_user_version(33));
     REQUIRE(db_migrate(db, msg));
     Stmt st(db, "SELECT npc_respawn_minutes FROM characters");

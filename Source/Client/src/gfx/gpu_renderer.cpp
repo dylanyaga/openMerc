@@ -47,6 +47,10 @@ static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, 
    blend them and read them */
 static constexpr SDL_GPUTextureFormat STANDS_FORMAT = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 
+/* the pictures a fragment shader can read: its own, stands, noise, and four of the light */
+static constexpr int SAMPLERS = 7;
+static constexpr SDL_GPUTextureFormat SHADE_FORMAT = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
+
 void GpuRenderer::Scene::make(SDL_GPUDevice *dev, GpuTextures &from, int new_w, int new_h)
 {
     release(dev);
@@ -54,20 +58,22 @@ void GpuRenderer::Scene::make(SDL_GPUDevice *dev, GpuTextures &from, int new_w, 
     h = new_h;
     colour = from.make_target(w, h);
     stands = from.make_target(w, h, STANDS_FORMAT);
+    shade = from.make_target(w, h, SHADE_FORMAT);
 }
 
 void GpuRenderer::Scene::release(SDL_GPUDevice *dev)
 {
     SDL_ReleaseGPUTexture(dev, colour);
     SDL_ReleaseGPUTexture(dev, stands);
+    SDL_ReleaseGPUTexture(dev, shade);
     *this = Scene();
 }
 
 void GpuRenderer::make_canvas(void)
 {
     canvas.make(device, textures, canvas_w, canvas_h);
-    quads.canvas_w = (float)canvas_w;
-    quads.canvas_h = (float)canvas_h;
+    quads.canvas_w = cast.canvas_w = (float)canvas_w;
+    quads.canvas_h = cast.canvas_h = (float)canvas_h;
 }
 
 /* how each way of blending mixes what is drawn (src) with what is there (dst); only Normal changes the canvas's alpha */
@@ -96,6 +102,9 @@ static SDL_GPUColorTargetBlendState blending(Blend how)
         b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
         b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
         break;
+    case Blend::Darker:
+        b.color_blend_op = SDL_GPU_BLENDOP_MIN;
+        break;
     case Blend::Over:
         b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
         break;
@@ -105,7 +114,7 @@ static SDL_GPUColorTargetBlendState blending(Blend how)
 
 /* one for each shader and way of blending, drawing into the canvas alone and into `stands` too */
 bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS],
-                                 SDL_GPUShader *falling)
+                                 SDL_GPUShader *falling, SDL_GPUShader *shadow)
 {
     const SDL_GPUVertexInputState quads_corners = pi.vertex_input_state;
     SDL_GPUShader *const quads_shader = pi.vertex_shader;
@@ -120,8 +129,12 @@ bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUSh
             const bool own_corners = (Program)program == Program::Falling;
 
             pi.fragment_shader = shaders[program];
-            pi.vertex_shader = own_corners ? falling : quads_shader;
+            pi.vertex_shader = own_corners ? falling
+                               : (Program)program == Program::Shadows || (Program)program == Program::WallShadows
+                                       ? shadow
+                                       : quads_shader;
             pi.vertex_input_state = own_corners ? SDL_GPUVertexInputState{} : quads_corners;
+            target[0].format = (Program)program == Program::Shadows ? SHADE_FORMAT : GpuTextures::FORMAT;
             for (int blend = 0; blend < BLENDS; blend++) {
                 target[0].blend_state = blending((Blend)blend);
                 /* the last thing drawn that is not see-through there (the shader's alpha is 0 or 1); light stands
@@ -174,16 +187,20 @@ int GpuRenderer::init(int x, int y)
     SDL_GPUShader *const vs =
             make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
     auto fragment = [&](const unsigned char *code, size_t size) {
-        return make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, code, size, 3, 1);
+        return make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, code, size, SAMPLERS, 2);
     };
     SDL_GPUShader *const programs[PROGRAMS] = {
             /* in the order of enum class Program */
             fragment(sprite_frag_spv, sizeof(sprite_frag_spv)), fragment(weather_frag_spv, sizeof(weather_frag_spv)),
-            fragment(spells_frag_spv, sizeof(spells_frag_spv)), fragment(falling_frag_spv, sizeof(falling_frag_spv))};
+            fragment(spells_frag_spv, sizeof(spells_frag_spv)), fragment(shadow_frag_spv, sizeof(shadow_frag_spv)),
+            fragment(shadow_frag_spv, sizeof(shadow_frag_spv)), fragment(falling_frag_spv, sizeof(falling_frag_spv))};
     SDL_GPUShader *const falling =
             make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, falling_vert_spv, sizeof(falling_vert_spv), 1, 3);
 
-    if (!vs || !falling || std::count(std::begin(programs), std::end(programs), nullptr)) {
+    SDL_GPUShader *const shadow =
+            make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, shadow_vert_spv, sizeof(shadow_vert_spv), 0, 1);
+
+    if (!vs || !falling || !shadow || std::count(std::begin(programs), std::end(programs), nullptr)) {
         snprintf(error, sizeof(error), "the shaders were refused: %s", SDL_GetError());
         return -5;
     }
@@ -213,9 +230,10 @@ int GpuRenderer::init(int x, int y)
     pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
-    const bool made = make_pipelines(pi, programs, falling);
+    const bool made = make_pipelines(pi, programs, falling, shadow) && make_light();
     SDL_ReleaseGPUShader(device, vs);
     SDL_ReleaseGPUShader(device, falling);
+    SDL_ReleaseGPUShader(device, shadow);
     for (SDL_GPUShader *shader : programs) {
         SDL_ReleaseGPUShader(device, shader);
     }
@@ -231,6 +249,8 @@ int GpuRenderer::init(int x, int y)
     sampler = SDL_CreateGPUSampler(device, &si);
     si.min_filter = si.mag_filter = SDL_GPU_FILTER_LINEAR; /* (the noise) */
     smooth_sampler = SDL_CreateGPUSampler(device, &si);
+    si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
+    clamp_sampler = SDL_CreateGPUSampler(device, &si);
     noise = textures.grey(NOISE_UNITS * NOISE_STEPS, NOISE_UNITS * NOISE_STEPS, noise_picture().data());
 
     const unsigned char empty_pixel[4] = {};
@@ -266,12 +286,22 @@ void GpuRenderer::deinit(void)
         textures.close();
         canvas.release(device);
         far_.release(device);
+        for (LightMap *map : {&still_map_, &all_map_}) {
+            SDL_ReleaseGPUTexture(device, map->light);
+            SDL_ReleaseGPUTexture(device, map->from);
+            *map = LightMap();
+        }
+        SDL_ReleaseGPUGraphicsPipeline(device, light_pipeline_);
+        light_pipeline_ = nullptr;
+        tiles_ = nullptr;
+        light_version_ = 0;
         SDL_ReleaseGPUTexture(device, nowhere);
         SDL_ReleaseGPUTransferBuffer(device, transfer);
         SDL_ReleaseGPUBuffer(device, vertex_buffer);
         SDL_ReleaseGPUBuffer(device, index_buffer);
         SDL_ReleaseGPUSampler(device, sampler);
         SDL_ReleaseGPUSampler(device, smooth_sampler);
+        SDL_ReleaseGPUSampler(device, clamp_sampler);
         for (auto &programs : pipelines) {
             for (auto &blends : programs) {
                 for (SDL_GPUGraphicsPipeline *&p : blends) {
@@ -290,7 +320,7 @@ void GpuRenderer::deinit(void)
     nothing = nullptr;
     transfer = nullptr;
     vertex_buffer = index_buffer = nullptr;
-    sampler = smooth_sampler = nullptr;
+    sampler = smooth_sampler = clamp_sampler = nullptr;
     noise = nullptr;
     room = 0;
     window = nullptr;
@@ -327,14 +357,17 @@ void GpuRenderer::begin_world(const WorldView &view)
             far_view = view;
             far_from = quads.cut();
             far_moved = {FAR_W / 2 - view.zoom_x, FAR_H / 2 - view.zoom_y};
-            view_ = {1.0f, 0, 0, view.map_x, view.map_y};
-            quads.canvas_w = (float)FAR_W;
-            quads.canvas_h = (float)FAR_H;
+            view_ = {1.0f, 0, 0, view.map_x, view.map_y, view.first};
+            quads.canvas_w = cast.canvas_w = (float)FAR_W;
+            quads.canvas_h = cast.canvas_h = (float)FAR_H;
         }
     }
-    quads.zoom = view_.zoom;
-    quads.zoom_x = (float)view_.zoom_x;
-    quads.zoom_y = (float)view_.zoom_y;
+    for (QuadBatch *b : {&quads, &cast}) {
+        b->zoom = view_.zoom;
+        b->zoom_x = (float)view_.zoom_x;
+        b->zoom_y = (float)view_.zoom_y;
+    }
+    ground_ = placed(view.first);
 }
 
 /* the small world is complete: its picture onto the canvas, where the rest of the world's items go */
@@ -347,8 +380,8 @@ void GpuRenderer::finish_far(void)
 
     far_to = quads.cut();
     far_moved = {0, 0};
-    quads.canvas_w = (float)canvas_w;
-    quads.canvas_h = (float)canvas_h;
+    quads.canvas_w = cast.canvas_w = (float)canvas_w;
+    quads.canvas_h = cast.canvas_h = (float)canvas_h;
     quads.blend = Blend::Over;
     quads.quad({far_.colour, 0, FAR_W, FAR_H}, (float)far_view.zoom_x - w / 2, (float)far_view.zoom_y - h / 2, w, h, 0,
                0, 1, 1, 0xFFFFFF, 255);
@@ -466,6 +499,9 @@ void GpuRenderer::sprite(const WorldSprite &what, Foot where)
     const Foot at = corner_of(t, foot);
 
     quads.fx = what.effect;
+    if ((what.effect & FX_LIGHTED) && what.block) {
+        quads.fx |= FX_BLOCK | (unsigned)min(63, what.block) << FX_BLOCK_HEIGHT_AT;
+    }
     quads.stand_x = (float)foot.x;
     quads.stand_y = (float)foot.y;
     quads.quad(t, (float)(at.x + what.shift_x), (float)(at.y + what.shift_y), (float)t.w, (float)t.h, 0, 0, 1, 1,
@@ -475,7 +511,7 @@ void GpuRenderer::sprite(const WorldSprite &what, Foot where)
 }
 
 /* (it lies, it does not stand: it leaves no foot for the weather) */
-void GpuRenderer::floor(int nr, unsigned int effect, const unsigned char corner[4], Foot where)
+void GpuRenderer::floor(int nr, unsigned int effect, Foot where)
 {
     const Foot foot = placed(where);
     const Texture &t = textures.sprite(nr);
@@ -485,9 +521,7 @@ void GpuRenderer::floor(int nr, unsigned int effect, const unsigned char corner[
     }
     const Foot at = corner_of(t, foot);
 
-    quads.fx = effect | FX_FLOOR | ((unsigned)corner[0] << FX_CORNER_LEFT_AT) |
-               ((unsigned)corner[1] << FX_CORNER_TOP_AT) | ((unsigned)corner[2] << FX_CORNER_BOTTOM_AT) |
-               ((unsigned)corner[3] << FX_CORNER_RIGHT_AT);
+    quads.fx = effect | FX_FLOOR;
     quads.quad(t, (float)at.x, (float)at.y, (float)t.w, (float)t.h, 0, 0, 1, 1, 0xFFFFFF, 255);
     quads.fx = 0;
 }
@@ -504,8 +538,34 @@ void GpuRenderer::reflection(const WorldSprite &what, Foot where, int wet)
     const Foot at = corner_of(t, foot);
 
     quads.fx = what.effect | FX_REFLECTION;
+    quads.stand_x = (float)foot.x, quads.stand_y = (float)foot.y; /* (its light is that of the place) */
     quads.quad(t, (float)at.x, (float)(at.y + t.h), (float)t.w, (float)t.h * 0.85f, 0, 1, 1, 0, 0xFFFFFF,
                max(1, min(255, wet)));
+    quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
+    quads.fx = 0;
+}
+
+void GpuRenderer::mirror(const WorldSprite &what, Foot image, const Glass &glass, Foot foot, Foot own)
+{
+    const Texture &t = textures.sprite(what.nr), &frame = textures.sprite(glass.sprite);
+
+    if (!t.gpu || !frame.gpu) {
+        return;
+    }
+    const Foot in = corner_of(t, placed(image)), at = corner_of(frame, placed(foot)), stands = placed(own);
+
+    quads.fx = what.effect | FX_MIRRORED;
+    quads.stand_x = (float)stands.x, quads.stand_y = (float)stands.y;
+    for (int k = 0; k < glass.count; k++) {
+        const GlassColumn &c = glass.columns[k];
+        const float x = (float)(at.x + what.shift_x + glass.left + k), y = (float)(at.y + what.shift_y + c.top);
+        const float h = (float)(c.bottom + 1 - c.top);
+        const float u = 1.0f - (x - (float)in.x) / (float)t.w, v = (y - (float)in.y) / (float)t.h;
+
+        quads.quad(t, x, y, 1, h, u, v, u - 1.0f / (float)t.w, v + h / (float)t.h, what.tint ? what.tint : 0xFFFFFF,
+                   215);
+    }
+    quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
     quads.fx = 0;
 }
 
@@ -665,34 +725,40 @@ bool GpuRenderer::to_buffer(SDL_GPUCommandBuffer *cmd, SDL_GPUBuffer *buffer, co
 /* the frame's corners to the GPU; false: it takes none */
 bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
 {
-    const std::vector<QuadBatch::Vertex> &vertices = quads.vertices();
+    static_assert(sizeof(QuadBatch::Vertex) % 4 == 0);
+    std::vector<QuadBatch::Vertex> &vertices = quads.add(cast); /* the shadows after the picture */
 
     return vertices.empty() ||
            (room_for(vertices.size() / 4) &&
             to_buffer(cmd, vertex_buffer, vertices.data(), vertices.size() * sizeof(QuadBatch::Vertex)));
 }
 
-void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, size_t from, size_t to,
-                               bool with_stands, SDL_GPUTexture *what_stands)
+void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, const QuadBatch &of, size_t from,
+                               size_t to, bool with_stands, SDL_GPUTexture *what_stands, SDL_GPUTexture *shade)
 {
     const SDL_GPUBufferBinding bind = {vertex_buffer, 0}, by = {index_buffer, 0};
     const SDL_GPUGraphicsPipeline *bound = nullptr;
+    const LightMap &map = still_ < sources_ ? all_map_ : still_map_;
 
     SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
     SDL_BindGPUIndexBuffer(pass, &by, SDL_GPU_INDEXELEMENTSIZE_32BIT);
     for (size_t i = from; i < to; i++) {
-        const QuadBatch::Batch &b = quads.batches()[i];
-        const SDL_GPUTextureSamplerBinding tb[3] = {
+        const QuadBatch::Batch &b = of.batches()[i];
+        const SDL_GPUTextureSamplerBinding tb[SAMPLERS] = {
                 {b.texture ? b.texture : nothing->gpu, b.texture == far_.colour ? smooth_sampler : sampler},
                 {what_stands, sampler},
-                {noise, smooth_sampler}};
+                {noise, smooth_sampler},
+                {map.light, clamp_sampler},
+                {map.from, clamp_sampler},
+                {shade, sampler},
+                {tiles_ ? tiles_->gpu : nothing->gpu, sampler}};
         SDL_GPUGraphicsPipeline *const wanted = pipelines[with_stands][(int)b.program][(int)b.blend];
 
         if (wanted != bound) {
             SDL_BindGPUGraphicsPipeline(pass, wanted);
             bound = wanted;
         }
-        SDL_BindGPUFragmentSamplers(pass, 0, tb, 3);
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, SAMPLERS);
         if (b.program == Program::Falling) {
             SDL_BindGPUVertexSamplers(pass, 0, tb, 1);
             SDL_PushGPUVertexUniformData(cmd, 2, &b.cells, sizeof(b.cells));
@@ -754,7 +820,7 @@ void GpuRenderer::draw_scene(SDL_GPUCommandBuffer *cmd, const Scene &scene, size
     targets[0].store_op = targets[1].store_op = SDL_GPU_STOREOP_STORE;
     SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, weather_over ? 2 : 1, nullptr)) {
-        draw_batches(cmd, pass, from, split, weather_over, nowhere);
+        draw_batches(cmd, pass, quads, from, split, weather_over, nowhere, scene.shade);
         SDL_EndGPURenderPass(pass);
     }
     if (!weather_over) {
@@ -762,7 +828,7 @@ void GpuRenderer::draw_scene(SDL_GPUCommandBuffer *cmd, const Scene &scene, size
     }
     targets[0].load_op = SDL_GPU_LOADOP_LOAD;
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, 1, nullptr)) {
-        draw_batches(cmd, pass, split, to, false, scene.stands);
+        draw_batches(cmd, pass, quads, split, to, false, scene.stands, scene.shade);
         SDL_EndGPURenderPass(pass);
     }
 }
@@ -777,6 +843,12 @@ void GpuRenderer::draw_canvas(SDL_GPUCommandBuffer *cmd)
     textures.upload(cmd);
     SDL_PushGPUVertexUniformData(cmd, 1, &frame, sizeof(frame));
     SDL_PushGPUFragmentUniformData(cmd, 0, &frame, sizeof(frame));
+    SDL_PushGPUFragmentUniformData(cmd, 1, &lights_, sizeof(lights_));
+    draw_light(cmd);
+    if (all) {
+        draw_shade(cmd, far_from == NONE ? canvas : far_);
+    }
+    SDL_PushGPUVertexUniformData(cmd, 1, &frame, sizeof(frame));
     if (far_from == NONE || !all) {
         draw_scene(cmd, canvas, 0, all, true, black);
         return;
@@ -824,6 +896,8 @@ void GpuRenderer::flip(void)
     }
     cost_ = {quads.batches().size(), quads.vertices().size()};
     quads.clear();
+    cast.clear();
+    sources_ = 0;
     over_world = far_from = far_to = NONE;
     if (cmd && (frames++ == dump_at || want_dump)) {
         dump_canvas();
@@ -920,20 +994,280 @@ void GpuRenderer::spell(int kind, int age16, bool front, Foot foot, int body)
     spells.draw(kind, age16, front, placed(foot), t);
 }
 
-/* the character's sprite squashed to a quarter of its height, upside down, half black */
-void GpuRenderer::shadow(int nr, Foot where)
-{
-    const Foot foot = placed(where);
+/* ---- the light ---- */
 
-    if (nr < 2000 || (nr >= 16336 && nr <= 17360)) { /* no characters */
+SpriteShape GpuRenderer::shape(int nr)
+{
+    return textures.sprite(nr).shape;
+}
+
+bool GpuRenderer::make_light(void)
+{
+    SDL_GPUGraphicsPipelineCreateInfo pi = {};
+    SDL_GPUColorTargetDescription target[2] = {};
+
+    for (LightMap *map : {&still_map_, &all_map_}) {
+        map->light = textures.make_target(TILEX * LIGHT_PIXELS, TILEY * LIGHT_PIXELS, STANDS_FORMAT);
+        map->from = textures.make_target(TILEX * LIGHT_PIXELS, TILEY * LIGHT_PIXELS, STANDS_FORMAT);
+    }
+    pi.vertex_shader = make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, light_vert_spv, sizeof(light_vert_spv), 0, 1);
+    pi.fragment_shader =
+            make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, light_frag_spv, sizeof(light_frag_spv), SAMPLERS, 2);
+    pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    for (SDL_GPUColorTargetDescription &t : target) {
+        t.format = STANDS_FORMAT;
+        t.blend_state = blending(Blend::Add);
+        t.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    }
+    pi.target_info.color_target_descriptions = target;
+    pi.target_info.num_color_targets = 2;
+    if (pi.vertex_shader && pi.fragment_shader) {
+        light_pipeline_ = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    }
+    SDL_ReleaseGPUShader(device, pi.vertex_shader);
+    SDL_ReleaseGPUShader(device, pi.fragment_shader);
+    return light_pipeline_ && all_map_.light && all_map_.from && still_map_.light && still_map_.from;
+}
+
+/* a colour that is as bright as the strength says */
+static void set_colour(float (&to)[4], color_t colour, float strength)
+{
+    const float r = (float)(colour >> 16 & 255), g = (float)(colour >> 8 & 255), b = (float)(colour & 255);
+    const float k = strength / max(1.0f, 0.3f * r + 0.59f * g + 0.11f * b);
+
+    to[0] = r * k, to[1] = g * k, to[2] = b * k, to[3] = strength;
+}
+
+void GpuRenderer::light(const WorldLight &l)
+{
+    if (!tiles_ || !l.version || l.version != tiles_version_) {
+        tiles_ = &textures.made("light tiles", TILEX, TILEY, l.tiles);
+        tiles_version_ = l.version;
+        light_version_ = 0;
+    }
+    lights_.at[0][0] = l.sun_x, lights_.at[0][1] = l.sun_y, lights_.at[0][2] = l.sun_slope;
+    lights_.at[0][3] = (float)min(l.still, LIGHTS_MOST - 1); /* (for FX_OWN_LIGHT) */
+    set_colour(lights_.colour[0], l.sun_colour, l.sun_strength);
+    sources_ = min(l.count, LIGHTS_MOST - 1) + 1;
+    still_ = min(l.still, LIGHTS_MOST - 1) + 1;
+    for (int n = 1; n < sources_; n++) {
+        const LightSource &s = l.sources[n - 1];
+        float (&at)[4] = lights_.at[n];
+
+        at[0] = s.x, at[1] = s.y, at[2] = s.height;
+        at[3] = min(10.5f, std::sqrt(s.strength / 0.6f)); /* what is further away gets nothing to speak of */
+        set_colour(lights_.colour[n], s.colour, s.strength);
+    }
+}
+
+/* the light of the sources from..to added to a map */
+void GpuRenderer::draw_sources(SDL_GPUCommandBuffer *cmd, const LightMap &into, int from, int to, bool begin)
+{
+    SDL_GPUColorTargetInfo targets[2] = {};
+    const SDL_GPUTextureSamplerBinding tb[SAMPLERS] = {
+            {nothing->gpu, sampler}, {nowhere, sampler}, {noise, smooth_sampler}, {nowhere, sampler},
+            {nowhere, sampler},      {nowhere, sampler}, {tiles_->gpu, sampler}};
+
+    targets[0].texture = into.light;
+    targets[1].texture = into.from;
+    for (SDL_GPUColorTargetInfo &t : targets) {
+        t.load_op = begin ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD;
+        t.store_op = SDL_GPU_STOREOP_STORE;
+        t.cycle = begin;
+    }
+    if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, 2, nullptr)) {
+        SDL_BindGPUGraphicsPipeline(pass, light_pipeline_);
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, SAMPLERS);
+        SDL_PushGPUVertexUniformData(cmd, 0, &lights_, sizeof(lights_));
+        SDL_DrawGPUPrimitives(pass, 6, (Uint32)(to - from), 0, (Uint32)from);
+        SDL_EndGPURenderPass(pass);
+    }
+}
+
+/* the maps of the light: that of the sources which stay is made only when one of them or the tiles have changed */
+void GpuRenderer::draw_light(SDL_GPUCommandBuffer *cmd)
+{
+    if (!sources_) {
         return;
     }
-    const Texture &t = textures.sprite(nr);
-
-    if (t.gpu) {
-        quads.quad(t, (float)corner_of(t, foot).x, (float)(foot.y - 14), (float)t.w, (float)(t.h / 32 * 8), 0, 1, 1, 0,
-                   0, 128);
+    if (light_version_ != tiles_version_ || !tiles_version_) {
+        draw_sources(cmd, still_map_, 0, still_, true);
+        light_version_ = tiles_version_;
     }
+    if (still_ < sources_) {
+        SDL_GPUCopyPass *const pass = SDL_BeginGPUCopyPass(cmd);
+
+        for (const auto &[a, b] : {std::pair(still_map_.light, all_map_.light), {still_map_.from, all_map_.from}}) {
+            const SDL_GPUTextureLocation src = {a, 0, 0, 0, 0, 0}, dst = {b, 0, 0, 0, 0, 0};
+
+            SDL_CopyGPUTextureToTexture(pass, &src, &dst, TILEX * LIGHT_PIXELS, TILEY * LIGHT_PIXELS, 1, true);
+        }
+        SDL_EndGPUCopyPass(pass);
+        draw_sources(cmd, all_map_, still_, sources_, false);
+    }
+}
+
+/* the shadows of the things, before what they fall on */
+void GpuRenderer::draw_shade(SDL_GPUCommandBuffer *cmd, const Scene &scene)
+{
+    const float size[2] = {(float)scene.w, (float)scene.h};
+    SDL_GPUColorTargetInfo target = {};
+
+    target.texture = scene.shade;
+    target.clear_color = {1, 1, 1, 1};
+    target.load_op = SDL_GPU_LOADOP_CLEAR;
+    target.store_op = SDL_GPU_STOREOP_STORE;
+    target.cycle = true;
+    SDL_PushGPUVertexUniformData(cmd, 0, size, sizeof(size));
+    if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, &target, 1, nullptr)) {
+        draw_batches(cmd, pass, cast, 0, cast.batches().size(), false, nowhere, nowhere);
+        SDL_EndGPURenderPass(pass);
+    }
+}
+
+/* one side of the wall's block. Which points of it are dark is asked in shadow.frag too */
+void GpuRenderer::shadow_on_wall(const Caster &thing, Foot where, int source, int wall_x, int wall_y, bool to_x,
+                                 int high)
+{
+    const Foot foot = placed(where);
+    const Texture &t = textures.sprite(thing.nr);
+    const int n = source + 1;
+
+    if (!t.gpu || n >= sources_ || high <= 0) {
+        return;
+    }
+    const float ax = (float)(foot.x + thing.stand_x - ground_.x), ay = (float)(foot.y + thing.stand_y - ground_.y);
+    /* the middle of the wall's lower edge */
+    const float x = (float)(16 * (wall_x + wall_y) + ground_.x), y = (float)(8 * (wall_x - wall_y) + ground_.y);
+    QuadBatch::Vertex c[4];
+
+    for (int k = 0; k < 4; k++) {
+        const float side = (k & 1 ? 16.0f : 0.0f) - (to_x ? 0.0f : 16.0f);
+
+        c[k] = {x + side,
+                y - std::abs(side) / 2 + (k < 2 ? -(float)high - 1 : 1.0f), /* (its edges are stairs of pixels) */
+                (float)(t.w / 2 + thing.stand_x),
+                (float)(t.h - 8 + thing.stand_y),
+                (unsigned char)thing.fence,
+                (unsigned char)wall_x,
+                (unsigned char)wall_y,
+                (unsigned char)(to_x ? 2 : 1),
+                (unsigned)n,
+                0,
+                ax / 32.0f + ay / 16.0f + 0.5f,
+                ax / 32.0f - ay / 16.0f + 0.5f};
+        quads.zoomed(&c[k].x, &c[k].y);
+    }
+    const Blend blend = quads.blend;
+
+    quads.program = Program::WallShadows;
+    quads.blend = Blend::Multiply;
+    quads.corners(t, c);
+    quads.program = Program::Sprites;
+    quads.blend = blend;
+}
+
+/* the part of the ground a sprite's shadow can lie on, one quad for a thing and for each of the lines a fence is made of.
+   Which points of it are dark is asked in shadow.frag */
+void GpuRenderer::shadow(const Caster &thing, Foot where, int source)
+{
+    const Foot foot = placed(where);
+    const Texture &t = textures.sprite(thing.nr);
+    const int n = source + 1;
+
+    if (!t.gpu || n >= sources_) {
+        return;
+    }
+    const float ax = (float)(foot.x + thing.stand_x - ground_.x), ay = (float)(foot.y + thing.stand_y - ground_.y);
+    /* where it stands, in the window's tiles */
+    const SDL_FPoint at = {ax / 32.0f + ay / 16.0f + 0.5f, ax / 32.0f - ay / 16.0f + 0.5f};
+
+    if (!thing.fence) {
+        shadow_of_thing(t, thing, at, n);
+        return;
+    }
+    for (const int line : {FENCE_NORTH | FENCE_SOUTH, FENCE_WEST | FENCE_EAST}) {
+        if (thing.fence & line) {
+            shadow_of_fence(t, thing, at, n, thing.fence & line);
+        }
+    }
+}
+
+/* from its foot away from the light, as long as the thing is high against the light, and wider the nearer the light is */
+void GpuRenderer::shadow_of_thing(const Texture &t, const Caster &thing, SDL_FPoint foot, int n)
+{
+    const SpriteShape &s = t.shape;
+    const float (&at)[4] = lights_.at[n];
+    const float tx = n ? at[0] - foot.x : at[0], ty = n ? at[1] - foot.y : at[1];
+    const float far = max(0.05f, std::hypot(tx, ty));
+    const float dx = -tx / far, dy = -ty / far, high = (float)(t.h - 8 + thing.stand_y - s.top) / 19.6f;
+    const int middle = t.w / 2 + thing.stand_x;
+    const float wide = (float)max(s.right + 1 - middle, middle - s.left) / 22.6f + 0.1f;
+    float reach = n ? (at[2] > high + 0.1f ? far * high / (at[2] - high) : SHADOW_REACH) : high / at[2];
+
+    reach = min(reach * 1.15f + 0.2f, (float)SHADOW_REACH);
+    const float wide_end = n ? min(wide * (reach + far) / far, wide + reach) : wide + reach * 0.06f;
+    SDL_FPoint c[4];
+
+    for (int k = 0; k < 4; k++) {
+        const float along = k < 2 ? 0.0f : reach, side = (k & 1 ? 1.0f : -1.0f) * (k < 2 ? wide : wide_end);
+
+        c[k] = {foot.x + dx * along - dy * side, foot.y + dy * along + dx * side};
+    }
+    draw_shadow(t, thing, foot, n, 0, c);
+}
+
+/* from the line it stands on away from the light */
+void GpuRenderer::shadow_of_fence(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int sides)
+{
+    const float (&at)[4] = lights_.at[n];
+    const float high = (float)(t.h - 8 + thing.stand_y - t.shape.top) / 19.6f;
+    /* a corner goes to its tile's sides; a straight one as far as its picture does (a sign is wider than its posts) */
+    const float half = (sides & (sides - 1)) ? 0.8f : 0.5f, before = 0.1f; /* (a soft edge goes over the line's ends) */
+    const float from = sides & (FENCE_NORTH | FENCE_WEST) ? -half - before : -before;
+    const float to = sides & (FENCE_SOUTH | FENCE_EAST) ? half + before : before;
+    const bool along_x = sides & (FENCE_NORTH | FENCE_SOUTH);
+    SDL_FPoint c[4];
+
+    for (int k = 0; k < 4; k++) {
+        const float a = k & 1 ? to : from;
+        const SDL_FPoint p = {foot.x + (along_x ? a : 0), foot.y + (along_x ? 0 : a)};
+        const float dx = n ? p.x - at[0] : -at[0], dy = n ? p.y - at[1] : -at[1], far = max(0.05f, std::hypot(dx, dy));
+        const float reach = n ? (at[2] > high + 0.1f ? far * high / (at[2] - high) : SHADOW_REACH) : high / at[2];
+        const float out = k < 2 ? 0.0f : min(reach * 1.1f + 0.1f, (float)SHADOW_REACH) / far;
+
+        c[k] = {p.x + dx * out, p.y + dy * out};
+    }
+    draw_shadow(t, thing, foot, n, sides, c);
+}
+
+/* corner: on the ground, in the window's tiles */
+void GpuRenderer::draw_shadow(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int fence,
+                              const SDL_FPoint (&corner)[4])
+{
+    const float base_x = (float)(t.w / 2 + thing.stand_x), base_y = (float)(t.h - 8 + thing.stand_y);
+    QuadBatch::Vertex c[4];
+
+    for (int k = 0; k < 4; k++) {
+        const float x = corner[k].x, y = corner[k].y;
+
+        c[k] = {16.0f * (x + y - 1.0f) + (float)ground_.x,
+                8.0f * (x - y) + (float)ground_.y - 8.0f,
+                base_x,
+                base_y,
+                (unsigned char)fence,
+                0,
+                0,
+                0,
+                (unsigned)n,
+                0,
+                foot.x,
+                foot.y};
+        cast.zoomed(&c[k].x, &c[k].y);
+    }
+    cast.program = Program::Shadows;
+    cast.blend = Blend::Darker;
+    cast.corners(t, c);
 }
 
 /* every pixel of the box asks which tile lies there (ui_iso_tile), off the map is black; one small texture, filled on
@@ -1054,11 +1388,10 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot where)
     if (!t.gpu) {
         return;
     }
+    quads.stand_x = quads.stand_y = QuadBatch::NOWHERE;
     if (over_world == NONE && what != Weather::Puddles && what != Weather::SnowGround && what != Weather::RainRings) {
         over_world = quads.cut(); /* from here on `stands` is read, so nothing is written into it any more */
     }
-    ground_ = first;
-
     const unsigned int kind = kinds[(int)what].fx;
 
     if (kind != WEATHER_FOG && kind != WEATHER_CLOUDS && kind != WEATHER_PUDDLES && kind != WEATHER_SNOW_GROUND) {
@@ -1075,7 +1408,7 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot where)
         c[k] = grid_corner(quads, k & 1 ? (float)TILEX : 0.0f, k & 2 ? (float)TILEY : 0.0f, first);
         c[k].u = k & 1 ? 1.0f : 0.0f;
         c[k].v = k & 2 ? 1.0f : 0.0f;
-        c[k].fx = kind;
+        c[k].fx = kind | (sources_ ? WEATHER_LIGHTED : 0u);
     }
 
     quads.program = Program::Weather;

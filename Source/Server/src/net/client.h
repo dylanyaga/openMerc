@@ -39,14 +39,17 @@ struct cmap {
     unsigned char ch_alpha; // how opaque the character is drawn (0 = opaque)
     unsigned int ch_tint;   // 0xRRGGBB the character is multiplied by (0 = none)
     unsigned char ch_noshadow;
-    unsigned char ch_mark; // what it has for the viewer (merc_QuestMark), shown over its head
+    unsigned char ch_light; // how strong the light is it gives (0 = none)
+    unsigned char ch_mark;  // what it has for the viewer (merc_QuestMark), shown over its head
 
     // for item
-    short int it_sprite;     // basic sprite of item
-    unsigned char it_status; // for items with animation (burning torches etc)
-    unsigned char it_alpha;  // how opaque the item is drawn (0 = opaque)
-    unsigned int it_tint;    // 0xRRGGBB the item is multiplied by (0 = none)
-    signed char it_x, it_y;  // how far it is moved from the tile's own place, pixels right and down
+    short int it_sprite;          // basic sprite of item
+    unsigned char it_status;      // for items with animation (burning torches etc)
+    unsigned char it_alpha;       // how opaque the item is drawn (0 = opaque)
+    unsigned int it_tint;         // 0xRRGGBB the item is multiplied by (0 = none)
+    unsigned char it_light;       // how strong its light is (0 = none)
+    unsigned int it_light_colour; // and its colour, 0xRRGGBB (0 = as a flame)
+    signed char it_x, it_y;       // how far it is moved from the tile's own place, pixels right and down
 
     // for scenery
     unsigned short fg_sprite;     // the foreground: a wall, a tree, a table

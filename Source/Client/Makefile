@@ -122,8 +122,8 @@ CFLAGS   = -O2 -g $(LEGACY) -Wall -Wshadow -Wformat=2 $(WERROR) -Wwrite-strings 
 
 # the sources are in src/<folder>/ (README: Source layout); includes are
 # written from src/ ("gfx/render.h"). In link order.
-SRCS     = src/app/main.cpp src/app/events.cpp src/app/races.cpp src/app/setup_view.cpp src/game/game_screen.cpp  src/game/frame_view.cpp src/game/chat.cpp src/game/known_names.cpp src/game/floor_light.cpp src/game/world_copy.cpp src/game/draw_list.cpp src/game/interp.cpp src/game/weather_layer.cpp src/game/tile_animation.cpp src/game/frame_loop.cpp src/game/logout.cpp src/game/input.cpp src/game/buttons.cpp src/game/inventory.cpp src/game/stats.cpp src/game/stat_sheet.cpp src/game/world_mouse.cpp src/game/shop.cpp src/game/quest_log.cpp src/game/quest_log_view.cpp src/game/quest_page.cpp src/game/quest_page_view.cpp src/game/layout.cpp src/game/layout_view.cpp src/game/purse.cpp src/game/purse_view.cpp src/game/panel.cpp \
-           src/game/spells.cpp src/game/spells_view.cpp src/game/autowalk.cpp src/game/autowalk_view.cpp src/game/log_scroll.cpp src/game/log_scroll_view.cpp src/game/item_tip.cpp src/game/item_tip_view.cpp src/game/stats_view.cpp src/game/inventory_view.cpp src/game/buttons_view.cpp src/game/info_view.cpp src/game/vitals_view.cpp src/game/log_view.cpp src/game/shop_view.cpp src/game/character_view.cpp src/game/windows.cpp src/game/windows_view.cpp src/game/minimap_view.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp  src/gfx/gpu_renderer.cpp src/gfx/gpu_textures.cpp src/gfx/quad_batch.cpp src/gfx/spell_pictures.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp src/app/text_file.cpp src/app/window_store.cpp $(PLAT_SRCS)
+SRCS     = src/app/main.cpp src/app/events.cpp src/app/races.cpp src/app/setup_view.cpp src/game/game_screen.cpp  src/game/frame_view.cpp src/game/chat.cpp src/game/known_names.cpp src/game/world_copy.cpp src/game/draw_list.cpp src/game/interp.cpp src/game/weather_layer.cpp src/game/tile_animation.cpp src/game/frame_loop.cpp src/game/logout.cpp src/game/input.cpp src/game/buttons.cpp src/game/inventory.cpp src/game/stats.cpp src/game/stat_sheet.cpp src/game/world_mouse.cpp src/game/shop.cpp src/game/quest_log.cpp src/game/quest_log_view.cpp src/game/quest_page.cpp src/game/quest_page_view.cpp src/game/layout.cpp src/game/layout_view.cpp src/game/purse.cpp src/game/purse_view.cpp src/game/panel.cpp \
+           src/game/art_forms.cpp src/game/light_scene.cpp src/game/mirror.cpp src/game/spells.cpp src/game/spells_view.cpp src/game/autowalk.cpp src/game/autowalk_view.cpp src/game/log_scroll.cpp src/game/log_scroll_view.cpp src/game/item_tip.cpp src/game/item_tip_view.cpp src/game/stats_view.cpp src/game/inventory_view.cpp src/game/buttons_view.cpp src/game/info_view.cpp src/game/vitals_view.cpp src/game/log_view.cpp src/game/shop_view.cpp src/game/character_view.cpp src/game/windows.cpp src/game/windows_view.cpp src/game/minimap_view.cpp src/net/connection.cpp src/net/server_packets.cpp src/net/commands.cpp  src/gfx/gpu_renderer.cpp src/gfx/gpu_textures.cpp src/gfx/quad_batch.cpp src/gfx/spell_pictures.cpp src/app/setup_screen.cpp src/app/cmdline.cpp src/app/roots.cpp src/app/settings.cpp src/app/text_file.cpp src/app/window_store.cpp $(PLAT_SRCS)
 
 .DEFAULT_GOAL := all
 
@@ -148,7 +148,7 @@ $(BUILD)/app/cmdline.o: CFLAGS += $(SERVER_CFLAGS)
 # the code both programs share (Common/): the protocol's framing, the
 # generated messages and the nanopb runtime (third-party and generated files
 # are built as they are, warnings off)
-COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o toml.o quote.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+COMMON_OBJS = $(addprefix $(BUILD)/common/,envelope.o art_text.o toml.o quote.o merc.pb.o pb_common.o pb_decode.o pb_encode.o)
 OBJS     = $(SRCS:src/%.cpp=$(BUILD)/%.o) $(COMMON_OBJS) $(PLAT_OBJS)
 # the headers of each object: its compile writes them into <object>.d (-MMD -MP), read back at the end of this file. An
 # object without its .d is made again (the empty rule for the .d files)
@@ -223,7 +223,7 @@ $(LIBZ): $(ZLIB_OBJS)
 # folder Resources/Graphics/ (a packaging format comes later).
 package: $(EXE)
 	mkdir -p $(PKG)/gfx32 $(PKG)/sfx $(PKG)/cursors
-	cp -u $(RES)/Graphics/*.png $(PKG)/gfx32/
+	cp -u $(RES)/Graphics/*.png $(RES)/Graphics/art.toml $(PKG)/gfx32/
 	@cd $(PKG) && rm -f gx00.dat gx00.idx pnglib.dat pnglib.idx # (the graphics up to 2026)
 	for f in $(RES)/Sound/sfx/*; do \
 		cp -u "$$f" "$(PKG)/sfx/$$(basename "$$f" | tr 'A-Z' 'a-z')"; \
@@ -522,7 +522,7 @@ check-picture:
 	$(MAKE) PLATFORM=linux $@
 endif
 
-DEPFILES = $(patsubst %.o,%.d,$(SRCS:src/%.cpp=$(BUILD)/%.o) $(addprefix $(BUILD)/common/,envelope.o toml.o quote.o) \
+DEPFILES = $(patsubst %.o,%.d,$(SRCS:src/%.cpp=$(BUILD)/%.o) $(addprefix $(BUILD)/common/,envelope.o art_text.o toml.o quote.o) \
 	$(UNIT_OBJS) $(PICTURE_OBJS) $(UNIT_TESTS:tests/%.cpp=$(TEST_DIR)/tests/%.o) $(TEST_DIR)/tests/picture/test_picture.o \
 	$(TEST_DIR)/tests/bench/bench.o)
 $(DEPFILES):

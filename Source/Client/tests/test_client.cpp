@@ -130,7 +130,6 @@ TEST_CASE("merc.toml: defaults when there is none")
     CHECK(v(client().settings.pdata.show_names) == 1);
     CHECK(v(client().settings.pdata.xbutton[0].skill_nr) == -1);
     CHECK(std::string(client().settings.pdata.xbutton[11].name) == "-");
-    CHECK(client().settings.do_shadow == 1);
     CHECK(client().settings.dosound == 1);
 }
 
@@ -154,7 +153,6 @@ TEST_CASE("merc.toml: a save/load round trip")
     strcpy(client().settings.words[0], "hello");
     strcpy(client().settings.words[1], "world");
     client().settings.domusic = 1;
-    client().settings.do_shadow = 0;
     client().settings.save();
 
     std::string f = slurp("merc.toml");
@@ -168,7 +166,6 @@ TEST_CASE("merc.toml: a save/load round trip")
     memset(client().settings.history, 0, sizeof(client().settings.history));
     memset(client().settings.words, 0, sizeof(client().settings.words));
     client().settings.domusic = 0;
-    client().settings.do_shadow = 1;
     client().settings.load();
     CHECK(client().settings.okey.usnr == 2515);
     CHECK(client().settings.okey.pass1 == 0xf1223344u);
@@ -181,7 +178,6 @@ TEST_CASE("merc.toml: a save/load round trip")
     CHECK(std::string(client().settings.history[3]) == "/who");
     CHECK(std::string(client().settings.words[1]) == "world");
     CHECK(client().settings.domusic == 1);
-    CHECK(client().settings.do_shadow == 0);
 }
 
 TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file gives the defaults")
@@ -189,11 +185,10 @@ TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file giv
     InTempDir t;
 
     FILE *f = fopen("merc.toml", "wb");
-    fputs("key_usnr = 77\nshadow = 0\n", f);
+    fputs("key_usnr = 77\nshadow = 0\n", f); /* (a setting there is no more) */
     fclose(f);
     client().settings.load();
     CHECK(client().settings.okey.usnr == 77);
-    CHECK(client().settings.do_shadow == 0);
     CHECK(v(client().settings.pdata.show_names) == 1);
     CHECK(std::string(client().settings.okey.name) == "New Account");
 
@@ -202,7 +197,6 @@ TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file giv
     fclose(f);
     client().settings.load();
     CHECK(client().settings.okey.usnr == 0);
-    CHECK(client().settings.do_shadow == 1);
 }
 
 TEST_CASE("merc.toml: more hotkeys than there are buttons are left out, and nothing behind them is touched")

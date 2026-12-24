@@ -471,7 +471,7 @@ TEST_CASE("protocol: framed look messages show the character's window and open t
     CHECK(client().world.shop.price[61] == 1061);
 }
 
-TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut and a tint to 24 bits")
+TEST_CASE("protocol: a tile's alpha, tint and lights are kept, what is past 255 is cut and a colour to 24 bits")
 {
     client().net = Connection{};
     static struct cmap tiles[TILEX * TILEY];
@@ -489,6 +489,11 @@ TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut 
     e.body.tiles.tile[0].ch_tint = 0xff123456;
     e.body.tiles.tile[0].has_ch_noshadow = true;
     e.body.tiles.tile[0].ch_noshadow = true;
+    e.body.tiles.tile[0].has_it_light = e.body.tiles.tile[0].has_ch_light = true;
+    e.body.tiles.tile[0].it_light = 90;
+    e.body.tiles.tile[0].ch_light = 100000;
+    e.body.tiles.tile[0].has_it_light_colour = true;
+    e.body.tiles.tile[0].it_light_colour = 0xff9cff9c;
     e.body.tiles.tile[1].index = 6;
     e.body.tiles.tile[1].has_ba_sprite = true; /* a tile without the fields keeps them */
     e.body.tiles.tile[1].ba_sprite = 9;
@@ -503,6 +508,9 @@ TEST_CASE("protocol: a tile's alpha and tint are kept, an alpha past 255 is cut 
     CHECK(tiles[5].it_tint == 0x00ff00u);
     CHECK(tiles[5].ch_tint == 0x123456u); /* the bits above the colour are cut */
     CHECK(tiles[5].ch_noshadow == 1);
+    CHECK(tiles[5].it_light == 90);
+    CHECK(tiles[5].ch_light == 255);
+    CHECK(tiles[5].it_light_colour == 0x9cff9cu);
     CHECK(tiles[6].ch_noshadow == 0);
     CHECK(tiles[6].it_alpha == 7);
     CHECK(tiles[6].ch_tint == 0xabcdefu);
@@ -765,6 +773,15 @@ TEST_CASE("protocol: framed tiles change only the fields they carry, scroll and 
     feed(wd);
     CHECK(client().world.wind.direction == 90);
     CHECK(client().world.wind.strength == 30);
+
+    merc_Envelope sky = merc_Envelope_init_zero;
+    sky.which_body = merc_Envelope_sky_tag;
+    sky.body.sky = {SKY_DAY - 1, 200}; /* a tick before midnight; a moon brighter than there is one */
+    feed(sky);
+    CHECK(client().world.lights.time == SKY_DAY - 1);
+    CHECK(client().world.lights.moon == 14);
+    client().world.tick(); /* it goes on by itself */
+    CHECK(client().world.lights.time == 0);
 
     merc_Envelope o = merc_Envelope_init_zero;
     o.which_body = merc_Envelope_origin_tag;

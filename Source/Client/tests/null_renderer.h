@@ -61,8 +61,7 @@ class NullRenderer : public Renderer {
     {}
     void sprite(const WorldSprite &, Foot) override
     {}
-    /* (a double that keeps the sprites need not know the light) */
-    void floor(int nr, unsigned int effect, const unsigned char[4], Foot foot) override
+    void floor(int nr, unsigned int effect, Foot foot) override
     {
         sprite({nr, effect}, foot);
     }
@@ -70,11 +69,21 @@ class NullRenderer : public Renderer {
     {}
     void mark(char, color_t, Foot) override
     {}
-    void shadow(int, Foot) override
+    void shadow(const Caster &, Foot, int) override
     {}
+    void shadow_on_wall(const Caster &, Foot, int, int, int, bool, int) override
+    {}
+    void light(const WorldLight &) override
+    {}
+    SpriteShape shape(int) override
+    {
+        return {};
+    }
     void spell(int, int, bool, Foot, int) override
     {}
     void reflection(const WorldSprite &, Foot, int) override
+    {}
+    void mirror(const WorldSprite &, Foot, const Glass &, Foot, Foot) override
     {}
     void wind(int, int) override
     {}

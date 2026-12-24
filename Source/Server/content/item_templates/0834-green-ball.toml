@@ -6,4 +6,5 @@ description         = "A green ball is standing here in a stand made of some for
 flags               = 17
 light               = [50, 0]
 sprite              = [16752, 0]
+light_colour        = 10289052
 driver              = 56

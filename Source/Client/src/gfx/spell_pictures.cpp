@@ -108,6 +108,48 @@ static constexpr SpellPictures::Colours colours[] = {
 };
 static_assert(sizeof colours / sizeof colours[0] == SPELL_VISUAL_SKUA_SUMMON + 1);
 
+/* how strong a kind shines, by kind: while its circle is there, and in the flash it begins with (SpellLight). Its colour
+   is the glow's */
+struct Shine {
+    float steady, flash;
+};
+static constexpr Shine shines[] = {
+        {0, 0},    {50, 0}, /* Protect */
+        {55, 0},            /* Bless */
+        {55, 0},            /* Enhance */
+        {55, 0},            /* Curse */
+        {75, 0},            /* Stun: its lightning flickers */
+        {35, 220},          /* Blast: the fire */
+        {40, 0},            /* who casts Curse */
+        {100, 40},          /* Light */
+        {45, 0},            /* Magic Shield */
+        {45, 0},            /* Identify */
+        {55, 0},            /* Recall */
+        {65, 0},            /* Guardian Angel */
+        {55, 40},           /* Heal: its pulse */
+        {50, 40},           /* Dispel Magic: its ring bursts */
+        {40, 0},            /* who casts Stun */
+        {50, 0},            /* who casts Blast */
+        {50, 40},           /* a Dispel that harms */
+        {40, 0},            /* who casts it */
+        {40, 160},          /* Recall's arrival: the column of light */
+        {40, 0},            /* a new ghost */
+        {0, 0},             /* Warcry: that is sound */
+        {35, 220},          /* Blast's kill */
+        {40, 0},            /* the transfer */
+        {40, 0},            /* the ghost's leaving */
+        {0, 0},             /* a warcry's victim */
+        {55, 0},            /* where a teleport left */
+        {45, 0},            /* who uses the staff */
+        {30, 180},          /* an undead it hits */
+        {30, 180},          /* the staff's kill */
+        {35, 0},            /* turning purple */
+        {55, 0},            /* a shrine's mana */
+        {55, 0},            /* back to Skua */
+        {55, 0},            /* calling on Skua */
+        {50, 0},            /* a Shadow of Peace comes */
+};
+static_assert(sizeof shines / sizeof shines[0] == SPELL_VISUAL_SKUA_SUMMON + 1);
 static constexpr color_t WISPS = 0x90E8D8; /* the glow of those without a circle */
 
 /* what falls on somebody: the harmful ones */
@@ -405,6 +447,26 @@ void SpellPictures::draw_parts(int kind, int age16, bool front, Foot foot, const
         outline(body, foot, shown(0.0f, 0.2f, 1.5f, 2.0f, t) * (0.85f + 0.15f * sinf(7.0f * t)), c.core, c.glow);
     }
     own_part(kind);
+}
+
+SpellLight SpellPictures::light(int kind, int age16)
+{
+    kind &= ~SPELL_VISUAL_CASTER;
+    if (kind <= SPELL_VISUAL_NONE || kind > SPELL_VISUAL_SKUA_SUMMON) {
+        return {};
+    }
+    const float t = (float)age16 / (16.0f * 18.0f);
+    const Shine &s = shines[kind];
+    float steady = s.steady * shown(0.0f, 0.3f, 1.5f, 2.0f, t);
+
+    if (kind == SPELL_VISUAL_STUN) { /* gently: it must not flash */
+        steady *= 0.8f + 0.2f * noise((unsigned)age16 >> 6, 41u);
+    }
+    return {steady + s.flash * ramp(0.0f, 0.08f, t) * (1.0f - ramp(0.2f, 1.1f, t)),
+            s.flash > 50  ? 1.2f /* the fire, the column */
+            : falls(kind) ? 2.7f
+                          : 0.8f,
+            colours[kind].glow ? colours[kind].glow : WISPS};
 }
 
 /* ---- what each kind has of its own ---- */

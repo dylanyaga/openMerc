@@ -194,9 +194,8 @@ bool SetupScreen::chosen(const SetupChoice &c) const
         return client().login.sex == c.value;
     case GROUP_SOUND:
         return sound_;
-    default:
-        return shadows_;
     }
+    return false;
 }
 
 /* race and gender only for a new character: the server ignores them for one that exists */
@@ -222,9 +221,6 @@ void SetupScreen::choose(const SetupChoice &c)
     case GROUP_SOUND:
         sound_ = !sound_;
         break;
-    case GROUP_SHADOWS:
-        shadows_ = !shadows_;
-        break;
     }
 }
 
@@ -233,7 +229,6 @@ void SetupScreen::choose(const SetupChoice &c)
 void SetupScreen::keep_options(void)
 {
     client().settings.dosound = sound_;
-    client().settings.do_shadow = shadows_;
 }
 
 void SetupScreen::quit(void)
@@ -482,7 +477,6 @@ void SetupScreen::run(void)
         lock_ = app().platform->mutex_create();
     }
     sound_ = client().settings.dosound != 0;
-    shadows_ = client().settings.do_shadow != 0;
     race_of_template(client().settings.okey.race, &client().login.race, &client().login.sex);
     focus_ = FIELD_NAME;
     logged_in_ = false;

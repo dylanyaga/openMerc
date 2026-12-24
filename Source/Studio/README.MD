@@ -23,8 +23,8 @@ you changed.
 - **Players**: the players of a server's world, changed through the server, running or stopped.
 - **How things look**: an item or NPC can have an `alpha` (0 to 255, how see-through it is drawn; 0 = not set, solid)
   and a `tint` (a colour its sprite is multiplied by). Set them in the item or NPC form: for example alpha 200 and
-  a green tint make a ghost. The map in Studio shows the result. The game's default (GPU) client draws them; the
-  software fallback client ignores them.
+  a green tint make a ghost. The map in Studio shows the result. What can be seen through throws no shadow in the game.
+  An item that gives light also has a `light colour` (not set = that of a flame).
 - **Graphics**: bring in your own PNG files as new sprites, cut a sheet into sprites, or pick sprites out of the
   original game's packaged graphics (or another Astonia client's) with tick boxes.
 
@@ -118,6 +118,12 @@ placing unless you ask for the edges to be cut off. A wall only blocks, and is o
 and move flags: paint those in the Flags workspace.
 
 *Paint with it in the Terrain Builder* takes a new tile or wall into the brush; they also lead that tab's sprite grid.
+
+**Light and shadow**: an object or a wall also says what it is to the light: a thing that throws its outline as a shadow,
+a wall, a window, an arch (a window with its shades painted in), a shut door, a fence (which way it runs), or something
+that throws no shadow. For what shines, click on the flame in the picture; if it does not stand in the middle of its tile,
+click where it touches the ground, and its shadow starts there. The game goes by this, not by the look of the
+picture.
 
 **A character** is a person or monster with every animation: 392 pictures. In file names the last number says which
 picture it is, counted from the character's first: 0 to 447, with gaps (`000.png`, `walk_066.png`). Names numbered as

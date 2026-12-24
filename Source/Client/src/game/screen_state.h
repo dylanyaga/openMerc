@@ -38,6 +38,7 @@ struct ScreenState {
     float interp_f = 1; /* how far between the previous tick's state and this one this draw is (1 = at it) */
 
     int mapped = -1; /* the tick (WorldCopy::ticker) whose tiles are on the minimap */
+    int lit = -1;    /* the tick the light was last worked out for */
 
     DrawList draw_list; /* what the world view shows this frame (gather_world) */
 };

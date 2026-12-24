@@ -94,6 +94,7 @@ const Table &item_help()
             {"min_rank", {"Lowest rank", "The least rank a player must have to wear or use it."}},
             {"alpha", {"See-through", "How opaque it is drawn, 1 to 255; 0 = not set, drawn solid."}},
             {"tint", {"Colour tint", "A colour the picture is multiplied by; none = unchanged."}},
+            {"light_colour", {"Colour of its light", "The colour of the light it gives off; none = warm, as a flame."}},
             {"driver",
              {"Built-in behaviour", "A code for what the server does with it: a door, a chest, a portal, a lamp, and "
                                     "so on. Its own settings are the driver settings below."}},

@@ -74,3 +74,4 @@ power               = 150
 sprite              = [18103, 0]
 status              = [1, 0]
 gethit_dam          = [3, 0]
+light_colour        = 11063551

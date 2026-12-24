@@ -66,6 +66,7 @@ bool Connection::open(int fd, unsigned int address)
     ticker_started = 0;
     zones_sent = false;
     wind_sent = false;
+    sky_sent = -1;
     zones_version = 0;
     quests_shown.clear();
     quest_npc = 0;

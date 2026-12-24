@@ -18,11 +18,11 @@
 void WorldCopy::tick(void)
 {
     ticker++;
+    lights.time = (lights.time + 1) % SKY_DAY;
     if (!map) {
         return;
     }
     map.tick();
-    floor_light.update(map);
     for (WeatherLayer *layer : {&fog, &clouds, &rain, &ash, &dust, &snow, &snowcover, &puddles}) {
         layer->update(map, zones);
     }

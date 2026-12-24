@@ -141,6 +141,8 @@ enum : int {
     QUARTERS = 100,
     PLAIN = 101, /* grey */
     TALL = 102,  /* grey, six tiles high: a wall or a tree */
+    BLOCK = 103, /* grey, as large as a wall */
+    SHORT = 104, /* somebody a tile and a half high */
     PERSON = 3000,
     MISSING = 400
 };
@@ -153,6 +155,8 @@ void write_pictures()
     });
     write_png("00101", 32, 32, [](int, int) { return SOLID | GREY; });
     write_png("00102", 32, 192, [](int, int) { return SOLID | GREY; });
+    write_png("00103", 32, 64, [](int, int) { return SOLID | GREY; });
+    write_png("00104", 32, 64, [](int, int y) { return y >= 27 ? SOLID | GREY : 0u; });
     write_png("03000", 64, 64, [](int, int) { return SOLID | GREY; });
     for (int font = 0; font < 4; font++) { /* glyph 'A' is a full block, every other one empty; half bright */
         write_png("0070" + std::to_string(font), 96 * 6, 11,
@@ -199,7 +203,7 @@ struct World {
     /* the world drawn zoomed about the middle tile's foot */
     WorldView zoomed(float zoom) const
     {
-        return {zoom, mid.x, mid.y, 0, 0};
+        return {zoom, mid.x, mid.y, 0, 0, foot(0, 0)};
     }
 };
 
@@ -346,7 +350,7 @@ TEST_CASE("picture: a world shown at half its size has every four pixels as one,
     CHECK(p.at(5, 5) == COL_GREEN);
 }
 
-TEST_CASE("picture: it is darker with every light level, and a floor runs from one corner's light to the next")
+TEST_CASE("picture: it is darker with every light level")
 {
     World w;
     int before = 1000;
@@ -358,27 +362,6 @@ TEST_CASE("picture: it is darker with every light level, and a floor runs from o
         before = now;
     }
     CHECK(before > 0);
-
-    const unsigned char left_dark[4] = {15, 5, 5, 0};
-    const Picture p = shot([&](Renderer &r) { r.floor(PLAIN, 0, left_dark, w.foot()); });
-    const int y = w.mid.y - 8;
-    CHECK(p.bright(w.mid.x - 14, y) < p.bright(w.mid.x, y));
-    CHECK(p.bright(w.mid.x, y) < p.bright(w.mid.x + 14, y));
-}
-
-TEST_CASE("picture: a sprite's light has steps between the levels")
-{
-    World w;
-    int before = 1000;
-
-    for (int sixteenths = 3 * 16; sixteenths <= 4 * 16; sixteenths += 4) {
-        const Picture p =
-                shot([&](Renderer &r) { w.put(r, PERSON, sixteenths >> 4 | (sixteenths & 15) << FX_LIGHT_PART_AT); });
-        const int now = p.bright(w.mid.x, w.mid.y - 16);
-
-        CHECK(now < before);
-        before = now;
-    }
 }
 
 TEST_CASE("picture: the marks a sprite can carry each change its colour in their own way")
@@ -863,23 +846,288 @@ TEST_CASE("spells: each of their shapes is seen round the character, in front of
     CHECK(spell(SPELL_VISUAL_NONE, 200, true).count == 0);
 }
 
-TEST_CASE("picture: a character's shadow is dark and lies at his feet, things have none")
-{
+namespace {
+
+/* a field of floor lit by the test's own lamps. Places are tiles of the window with their fractions, (28, 28) is the
+   middle tile's corner */
+struct LitField {
     World w;
-    const ui_rect &area = client().layout.world;
-    auto draw = [&](int nr) {
+    std::vector<unsigned char> tiles = std::vector<unsigned char>(TILEX * TILEY * 4);
+    std::vector<LightSource> lamps;
+    int still = -1; /* all of them */
+    float sun = 0, sun_x = 0, sun_y = 1, slope = 1;
+
+    LitField()
+    {
+        for (int n = 0; n < TILEX * TILEY; n++) {
+            tiles[(size_t)n * 4 + 2] = 255; /* no clouds */
+        }
+    }
+    void wall(int x, int y)
+    {
+        tiles[(size_t)(x + y * TILEX) * 4 + 1] = (unsigned char)(44 / 19.6 / 8 * 255);
+    }
+    Picture picture(const std::function<void(Renderer &)> &shadows = {},
+                    const std::function<void(Renderer &)> &things = {})
+    {
+        static unsigned int version = 0;
+
+        version++;
         return shot([&](Renderer &r) {
-            r.fillrect(area.x, area.y, area.w, area.h, GREY);
-            r.shadow(nr, w.foot());
+            r.begin_world({1, w.mid.x, w.mid.y, 0, 0, w.foot(0, 0)});
+            r.light({tiles.data(), version, sun_x, sun_y, slope, sun, 0xFFFFFF, lamps.data(), (int)lamps.size(),
+                     still < 0 ? (int)lamps.size() : still});
+            if (shadows) {
+                shadows(r);
+            }
+            for (int y = 36; y >= 20; y--) {
+                for (int x = 20; x <= 36; x++) {
+                    r.floor(PLAIN, FX_LIGHTED, w.foot(x, y));
+                }
+            }
+            if (things) {
+                things(r);
+            }
+            r.end_world();
+        });
+    }
+    /* the brightness of the ground there */
+    int ground(const Picture &p, float x, float y) const
+    {
+        const Foot first = w.foot(0, 0);
+
+        return p.bright((int)std::lround((float)first.x + 16 * (x + y - 1)),
+                        (int)std::lround((float)first.y + 8 * (x - y) - 8));
+    }
+};
+
+} // namespace
+
+TEST_CASE("picture: the ground is as bright as the server's level for so much light says")
+{
+    LitField f;
+    static constexpr struct {
+        int light, level;
+    } steps[] = {{64, 0}, {32, 3}, {16, 7}, {8, 11}, {0, 15}};
+
+    for (const auto &[light, level] : steps) {
+        for (int n = 0; n < TILEX * TILEY; n++) {
+            f.tiles[(size_t)n * 4] = (unsigned char)(light * 255 / 64);
+        }
+        const int now = f.ground(f.picture(), 28.5f, 28.5f);
+        const Picture as_told = shot([&](Renderer &r) { f.w.put(r, PLAIN, level); });
+
+        CHECK(std::abs(now - as_told.bright(f.w.mid.x, f.w.mid.y - 16)) <= 12);
+    }
+}
+
+TEST_CASE("picture: a wall keeps a lamp's light and the sun's from the ground behind it, not from that beside it")
+{
+    for (const bool by_sun : {false, true}) {
+        LitField f;
+
+        if (by_sun) {
+            f.sun = 60, f.sun_x = 0, f.sun_y = -1;
+        } else {
+            f.lamps = {{28.5f, 24.5f, 1.5f, 200, 0xFFFFFF}};
+        }
+        const Picture open = f.picture();
+        f.wall(28, 26);
+        const Picture shut = f.picture();
+
+        INFO("the sun: ", by_sun);
+        CHECK(f.ground(shut, 28.5f, 27.6f) < f.ground(open, 28.5f, 27.6f) * 3 / 4);
+        CHECK(f.ground(shut, 28.5f, 25.5f) == f.ground(open, 28.5f, 25.5f));
+        CHECK(f.ground(shut, 31.5f, 27.6f) == f.ground(open, 31.5f, 27.6f));
+    }
+}
+
+TEST_CASE("picture: under a roof the sun does not shine")
+{
+    LitField f;
+
+    f.sun = 60;
+    f.slope = 2;
+    for (int y = 26; y <= 30; y++) {
+        for (int x = 26; x <= 30; x++) {
+            f.tiles[(size_t)(x + y * TILEX) * 4 + 3] = TILE_ROOF;
+        }
+    }
+    const Picture p = f.picture();
+    CHECK(f.ground(p, 28.5f, 28.5f) < f.ground(p, 24.5f, 24.5f) / 2);
+}
+
+TEST_CASE("picture: a thing's shadow lies on the side away from the lamp, and each lamp makes its own")
+{
+    LitField f;
+    const Foot foot = f.w.foot(28, 28);
+
+    f.lamps = {{28.5f, 25.5f, 3, 200, 0xFFFFFF}};
+    const Picture none = f.picture(), one = f.picture([&](Renderer &r) { r.shadow({PERSON}, foot, 0); });
+    CHECK(f.ground(one, 28.5f, 29.6f) < f.ground(none, 28.5f, 29.6f));
+    CHECK(f.ground(one, 28.5f, 27) == f.ground(none, 28.5f, 27));
+    CHECK(f.ground(one, 32.5f, 28.5f) == f.ground(none, 32.5f, 28.5f));
+
+    /* two shadows of the same are no darker than one */
+    const Picture twice = f.picture([&](Renderer &r) {
+        r.shadow({PERSON}, foot, 0);
+        r.shadow({PERSON}, foot, 0);
+    });
+    CHECK(difference(one, twice).count == 0);
+
+    f.lamps.push_back({25.5f, 28.5f, 3, 200, 0xFFFFFF});
+    const Picture both_none = f.picture(), both = f.picture([&](Renderer &r) {
+        r.shadow({PERSON}, foot, 0);
+        r.shadow({PERSON}, foot, 1);
+    });
+    CHECK(f.ground(both, 28.5f, 29.6f) < f.ground(both_none, 28.5f, 29.6f));
+    CHECK(f.ground(both, 29.6f, 28.5f) < f.ground(both_none, 29.6f, 28.5f));
+    /* the light of the other one is in it */
+    CHECK(f.ground(both, 28.5f, 29.6f) > f.ground(one, 28.5f, 29.6f));
+    /* from what is not there: nothing */
+    CHECK(difference(both_none, f.picture([&](Renderer &r) {
+              r.shadow({MISSING}, foot, 0);
+              r.shadow({PERSON}, foot, 2);
+          })).count == 0);
+}
+
+TEST_CASE("picture: a shadow goes on up the wall behind the thing, no higher than the thing and the light say")
+{
+    LitField f;
+    const Foot person = f.w.foot(28, 27);
+    auto wall = [&](bool shadow) {
+        return f.picture({}, [&](Renderer &r) {
+            WorldSprite w = {BLOCK, FX_LIGHTED};
+
+            w.block = 44;
+            r.sprite(w, f.w.foot());
+            if (shadow) {
+                r.shadow_on_wall({SHORT}, person, 0, 28, 28, false, 44);
+            }
         });
     };
-    const Picture none = draw(PLAIN), dark = draw(PERSON);
-    const Box b = difference(none, dark);
 
-    CHECK(none.at(w.mid.x, w.mid.y - 8) == GREY);
-    CHECK(b.inside(w.mid.x - 32, w.mid.y - 14, 64, 16));
-    CHECK(b.count == 64 * 16);
-    CHECK(std::abs(dark.bright(w.mid.x, w.mid.y - 8) - none.bright(w.mid.x, w.mid.y - 8) / 2) <= 3);
+    f.wall(28, 28);
+    f.lamps = {{28.5f, 24.5f, 2.2f, 200, 0xFFFFFF}}; /* over the head of who is a tile and a half high */
+    const Picture none = wall(false), p = wall(true);
+    const Box b = difference(none, p);
+    const int x = f.w.mid.x - 8, foot = f.w.mid.y - 4; /* the middle of the side that looks to the lamp */
+
+    CHECK(p.bright(x, foot - 4) < none.bright(x, foot - 4) * 9 / 10);
+    CHECK(p.at(x, foot - 40) == none.at(x, foot - 40));
+    CHECK(b.inside(f.w.mid.x - 16, f.w.mid.y - 60, 16, 60)); /* not on its other side, nor on the ground */
+    /* to the last pixel over the ground */
+    CHECK(p.bright(f.w.mid.x - 1, f.w.mid.y - 1) < none.bright(f.w.mid.x - 1, f.w.mid.y - 1));
+}
+
+TEST_CASE("picture: a lit room shines out of its window, onto the ground before it and in the window's hole")
+{
+    LitField f;
+    auto is = [&](int x, int y, int what) {
+        f.tiles[(size_t)(x + y * TILEX) * 4 + 3] = (unsigned char)what;
+    };
+    auto picture = [&](int in_the_wall) {
+        is(28, 28, in_the_wall);
+        return f.picture({}, [&](Renderer &r) {
+            WorldSprite w = {BLOCK, FX_LIGHTED};
+
+            w.block = 44;
+            r.sprite(w, f.w.foot());
+        });
+    };
+
+    for (int x = 20; x <= 36; x++) { /* the room is behind the wall, seen from the street */
+        f.wall(x, 28);
+        for (int y = 29; y < 36; y++) {
+            is(x, y, TILE_ROOF);
+        }
+    }
+    f.lamps = {{28.5f, 32.5f, 1.8f, 250, 0xFFFFFF}};
+    const Picture shut = picture(0), open = picture(TILE_WINDOW);
+    const int before = f.ground(open, 28.5f, 26.5f);
+
+    CHECK(before > f.ground(shut, 28.5f, 26.5f) * 3 / 2);
+    CHECK(before > f.ground(open, 24.5f, 26.5f) * 3 / 2); /* as wide as the window, not all round it */
+    CHECK(before > f.ground(open, 28.5f, 27.8f) * 5 / 4); /* the sill keeps it from the strip below */
+    /* the hole of a painted arch: the picture's column 3 and row 25 (it has no window to its right) */
+    const int x = f.w.mid.x - 13, y = f.w.mid.y - 39;
+
+    CHECK(open.bright(x, y) > shut.bright(x, y) * 3 / 2);
+    CHECK(std::abs(open.bright(x, y + 16) - shut.bright(x, y + 16)) <= 12); /* the wall round it stays as it is */
+    for (int n = 0; n < TILEX * TILEY; n++) {                               /* a lamp in the open does not gain */
+        f.tiles[(size_t)n * 4 + 3] = 0;
+    }
+    is(28, 28, TILE_WINDOW);
+    CHECK(f.ground(f.picture(), 28.5f, 26.5f) < before);
+}
+
+TEST_CASE("picture: the side of a wall that looks to the lamp is the bright one")
+{
+    LitField f;
+    auto sides = [&](float x, float y) {
+        f.lamps = {{x, y, 1.5f, 200, 0xFFFFFF}};
+        const Picture p = f.picture({}, [&](Renderer &r) {
+            WorldSprite wall = {BLOCK, FX_LIGHTED};
+
+            wall.block = 44;
+            r.sprite(wall, f.w.foot());
+        });
+        return std::pair(p.bright(f.w.mid.x - 8, f.w.mid.y - 25), p.bright(f.w.mid.x + 8, f.w.mid.y - 25));
+    };
+
+    f.wall(28, 28);
+    const auto [left, right] = sides(28.5f, 26);
+    CHECK(left > right * 3 / 2);
+    const auto [left2, right2] = sides(31, 28.5f);
+    CHECK(right2 > left2 * 3 / 2);
+}
+
+TEST_CASE("picture: a light somebody has on himself does not light him, but others")
+{
+    LitField f;
+    auto lit = [&](unsigned own) {
+        const Picture p = f.picture(
+                {}, [&](Renderer &r) { r.sprite({PERSON, FX_LIGHTED | own << FX_OWN_LIGHT_AT}, f.w.foot()); });
+        return p.bright(f.w.mid.x, f.w.mid.y - 30);
+    };
+
+    f.still = 0;
+    const int dark = lit(0);
+    f.lamps = {{28.5f, 28.5f, 1, 60, 0xFF4040}};
+    CHECK(lit(0) > dark * 3 / 2);
+    CHECK(std::abs(lit(1) - dark) <= 6);
+}
+
+TEST_CASE("picture: who is seen in a mirror is seen in its glass only, exchanged left and right")
+{
+    LitField f;
+    static constexpr GlassColumn columns[] = {{10, 20}, {8, 22}, {10, 20}, {12, 18}};
+    const Glass glass = {PLAIN, 14, 4, columns};
+    const Foot foot = f.w.foot();
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        f.tiles[(size_t)n * 4] = 255;
+    }
+    auto seen = [&](int right) {
+        return f.picture({}, [&](Renderer &r) {
+            r.mirror({QUARTERS, FX_LIGHTED}, {foot.x + right, foot.y}, glass, foot, foot);
+        });
+    };
+    const Picture none = f.picture(), p = seen(0);
+    const Box b = difference(none, p);
+    const int x = f.w.mid.x - 16 + 14, y = f.w.mid.y - 32;
+
+    CHECK(b.inside(x, y + 8, 4, 15));
+    CHECK(b.count <= 11 + 15 + 11 + 7);
+    CHECK(b.count >= 24); /* (the picture has a hole in one quarter) */
+    CHECK(p.at(x + 3, y + 11) == none.at(x + 3, y + 11));
+    auto green = [&](const Picture &q) {
+        const color_t c = q.at(x + 1, y + 12);
+        return (int)(c >> 8 & 255) - (int)(c >> 16 & 255);
+    };
+    CHECK(green(seen(6)) > 40); /* the left side of the glass shows the right half of him, which is green */
+    CHECK(green(seen(-8)) < 0);
+    CHECK(difference(none, seen(60)).count == 0);
 }
 
 TEST_CASE("screen: F10's brightness goes for the weather and the spells too")
@@ -1085,7 +1333,6 @@ TEST_CASE("show a spell" * doctest::skip())
 {
     constexpr int FLOOR = 1002, SOMEBODY = 5072, AGES = 8;
     static cmap tiles[TILEX * TILEY];
-    static const unsigned char bright[4] = {0, 0, 0, 0};
     const int kind = atoi(getenv("SHOW_SPELL"));
 
     snprintf(app().data_dir, sizeof(app().data_dir), "%s/", getenv("SHOW_GAME"));
@@ -1104,7 +1351,7 @@ TEST_CASE("show a spell" * doctest::skip())
 
             for (int dy = 1; dy >= -1; dy--) {
                 for (int dx = -1; dx <= 1; dx++) {
-                    r.floor(FLOOR, 0, bright, foot(dx, dy));
+                    r.floor(FLOOR, 0, foot(dx, dy));
                 }
             }
             r.spell(kind, age16, false, foot(0, 0), SOMEBODY);

@@ -13,6 +13,7 @@
 
 #include <stdio.h>
 
+#include "Common/daylight.h"
 #include "core/server.h"
 #include "game/characters/depot.h"
 #include "game/world/global_tick.h"
@@ -72,17 +73,7 @@ void GlobalTick::tick(void)
         globals()->mdday = 1;
     }
 
-    if (globals()->mdtime < MD_HOUR * 6) {
-        globals()->dlight = 0;
-    } else if (globals()->mdtime < MD_HOUR * 7) {
-        globals()->dlight = (globals()->mdtime - MD_HOUR * 6) * 255 / MD_HOUR;
-    } else if (globals()->mdtime < MD_HOUR * 22) {
-        globals()->dlight = 255;
-    } else if (globals()->mdtime < MD_HOUR * 23) {
-        globals()->dlight = (MD_HOUR * 23 - globals()->mdtime) * 255 / MD_HOUR;
-    } else {
-        globals()->dlight = 0;
-    }
+    globals()->dlight = max(day_light(globals()->mdtime), moon_light(globals()->mdday));
 
     tmp = globals()->mdday % 28 + 1;
 
@@ -91,16 +82,8 @@ void GlobalTick::tick(void)
 
     if (tmp == 1) {
         globals()->newmoon = 1;
-        return;
     }
     if (tmp == 15) {
         globals()->fullmoon = 1;
-    }
-
-    if (tmp > 14) {
-        tmp = 28 - tmp;
-    }
-    if (tmp > globals()->dlight) {
-        globals()->dlight = tmp;
     }
 }

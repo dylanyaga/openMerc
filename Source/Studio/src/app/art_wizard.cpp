@@ -619,9 +619,10 @@ bool light_boxes(ArtKind kind, ArtLight &light, const Sprite *picture)
 {
     static constexpr const char *WORDS[ART_FORMS] = {
             "A thing: it throws its shadow",  "A wall that fills its tile",     "A wall with a window",
-            "A shut door, north to south",    "A shut door, west to east",      "Flat or clear: no shadow",
-            "A fence, north to south",        "A fence, west to east",          "A fence corner, north and west",
-            "A fence corner, north and east", "A fence corner, south and west", "A fence corner, south and east"};
+            "A window with painted shades",   "A shut door, north to south",    "A shut door, west to east",
+            "Flat or clear: no shadow",       "A fence, north to south",        "A fence, west to east",
+            "A fence corner, north and west", "A fence corner, north and east", "A fence corner, south and west",
+            "A fence corner, south and east"};
     bool changed = false;
 
     label_above("In the light it is", -1,

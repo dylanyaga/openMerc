@@ -25,15 +25,17 @@
 
 #include "gfx/render.h" /* Weather */
 
+struct WallMirror;
+
 struct DrawItem {
     enum Kind : unsigned char {
         Sprite,
-        Floor, /* a sprite that lies, with the light at its corners */
-        Shadow,
+        Floor, /* a sprite that lies */
         Spell,
         Name,
         QuestMark, /* over the head of who has a quest for the player */
         Weather,
+        Mirror,    /* who is seen in one (look_into_mirrors); nr 0 = nobody */
         Mask,      /* the margin tiles' picture cut away; not moved between ticks */
         Reflection /* a character's, in the puddles; drawn with him (the objects in front of him are drawn later) */
     };
@@ -42,23 +44,43 @@ struct DrawItem {
     int xoff = 0, yoff = 0; /* pixels to add to its place on the canvas */
     int ch = 0;             /* the character this belongs to (it moves with it between ticks), 0 = the tile's own */
 
-    int nr = 0;                   /* the sprite; Spell: of the character the picture is round, 0 = nobody */
-    int effect = 0;               /* its light level and marks (gfx/fx_bits.h) */
-    bool walks = false;           /* its light is that of the floor under it (light_walkers) */
-    unsigned char alpha = 0;      /* Sprite: how opaque (1..255, 0 = fully) */
-    unsigned int tint = 0;        /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
-    int shift_x = 0, shift_y = 0; /* Sprite: the picture's own shift from where it stands (WorldSprite) */
-    unsigned char corner[4] = {}; /* Floor: left, top, bottom, right (Renderer::floor) */
-    int wet = 0;                  /* Reflection: the wetness of the tile, 1..255 */
-    int spell = 0, age16 = 0;     /* Spell: its kind and its age in sixteenths of a tick */
-    bool front = false;           /* Spell: the part in front of the character */
-    int name = 0;                 /* Name: which of the list's names */
-    int mark = 0;                 /* QuestMark: which (merc_QuestMark) */
-    ::Weather weather = {};       /* Weather: which */
+    int nr = 0;                         /* the sprite; Spell: of the character the picture is round, 0 = nobody */
+    int effect = 0;                     /* its light level and marks (gfx/fx_bits.h) */
+    bool on_wall = false;               /* Sprite: it hangs on the wall that fills the tile */
+    bool casts = false;                 /* Sprite: it stands there and throws shadows */
+    unsigned char alpha = 0;            /* Sprite: how opaque (1..255, 0 = fully) */
+    unsigned int tint = 0;              /* Sprite: 0xRRGGBB the sprite is multiplied by, 0 = none */
+    int shift_x = 0, shift_y = 0;       /* Sprite: the picture's own shift from where it stands (WorldSprite) */
+    const WallMirror *mirror = nullptr; /* Mirror: which */
+    int image_x = 0, image_y = 0;       /* Mirror: how far from the mirror's own foot that of the image is */
+    int own_x = 0, own_y = 0;           /* and that of who is seen in it */
+    int wet = 0;                        /* Reflection: the wetness of the tile, 1..255 */
+    int spell = 0, age16 = 0;           /* Spell: its kind and its age in sixteenths of a tick */
+    bool front = false;                 /* Spell: the part in front of the character */
+    int name = 0;                       /* Name: which of the list's names */
+    int mark = 0;                       /* QuestMark: which (merc_QuestMark) */
+    ::Weather weather = {};             /* Weather: which */
+};
+
+/* one that a light makes of a sprite */
+struct CastShadow {
+    Caster thing;
+    int x, y, xoff, yoff; /* as in DrawItem */
+    int source;           /* of the world's light (Renderer::shadow) */
+};
+
+/* the same on a side of a wall, the one that looks to +x of the map or the one to -y */
+struct WallShadow {
+    CastShadow shadow;
+    int wall_x, wall_y;
+    bool to_x;
 };
 
 struct DrawList {
     std::vector<DrawItem> items;
+    std::vector<CastShadow> shadows;
+    std::vector<WallShadow> on_walls; /* by wall_y, then by wall_x */
+    int xoff = 0, yoff = 0;           /* what the tiles are drawn with in this frame */
     std::vector<std::string> names;
     bool selected_visible = false; /* the selected character is on a visible tile */
 
@@ -67,9 +89,6 @@ struct DrawList {
 
 /* init = 0: the empty world (no map yet); otherwise the map from client().world and client().screen's offset */
 void gather_world(DrawList &list, int init);
-/* a character has the light of the floor where he is drawn, so it changes evenly as he walks and not from tile to tile.
-   xoff, yoff: the offset the tiles are drawn with in this frame */
-void light_walkers(DrawList &list, int xoff, int yoff);
 void submit_draw_list(const DrawList &list, Renderer &renderer);
 /* what the tiles in the window show goes onto the minimap: the colour of the thing there, else of the floor where
    nothing was known yet; the player's own tile is marked. Once per tick */

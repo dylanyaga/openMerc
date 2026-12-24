@@ -8,3 +8,4 @@ light               = [0, 90]
 duration            = 4294967295
 sprite              = [1250, 1068]
 status              = [1, 2]
+light_colour        = 10289052

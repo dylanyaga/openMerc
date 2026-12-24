@@ -1,0 +1,27 @@
+#version 450
+// What one source adds to the light map: its light, where nothing is in the way.
+#extension GL_GOOGLE_include_directive : require
+#define FRAME_AT set = 3, binding = 0
+#include "common.glsl"
+#include "light.glsl"
+layout(location = 0) in vec2 v_tile;
+layout(location = 1) flat in int v_light;
+layout(location = 0) out vec4 out_light;
+layout(location = 1) out vec4 out_from;
+
+void main()
+{
+    float z = tile_at(ivec2(floor(v_tile))).g * HEIGHT_UNIT; // on top of what fills the tile
+    float part = falloff(v_light, v_tile);
+    if (part > 0.0) {
+        part *= gets_there(v_light, v_tile, z);
+    }
+    vec4 light = lights.colour[v_light] * part;
+    // (the sun is far away: for this so many tiles are far enough)
+    vec3 to = v_light == 0 ? lights.at[0].xyz * 8.0 : vec3(lights.at[v_light].xy - v_tile, lights.at[v_light].z);
+    out_light = vec4(light.rgb, 1.0);
+    out_from = vec4(to.xy * light.w, light.w, to.z * light.w);
+    if (v_light == 0) {
+        out_light.rgb += ambient_at(v_tile);
+    }
+}

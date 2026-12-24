@@ -58,10 +58,9 @@ inline constexpr struct {
 
 /* the choices: rows of "(o) label", one of a group (or "[x] label" for a switch), with the group's title above */
 enum SetupGroup {
-    GROUP_RACE,   /* value 1..8 */
-    GROUP_SEX,    /* 1 male, 2 female */
-    GROUP_SOUND,  /* a switch */
-    GROUP_SHADOWS /* a switch */
+    GROUP_RACE, /* value 1..8 */
+    GROUP_SEX,  /* 1 male, 2 female */
+    GROUP_SOUND /* a switch */
 };
 struct SetupChoice {
     SetupGroup group;
@@ -83,7 +82,6 @@ inline constexpr SetupChoice setup_choices[] = {
         {GROUP_SEX, 1, 330, 236, "Male"},
         {GROUP_SEX, 2, 330, 251, "Female"},
         {GROUP_SOUND, 0, 520, 236, "Sound Effects"},
-        {GROUP_SHADOWS, 0, 520, 251, "Shadows"},
 };
 
 /* a point on a box, its right and bottom lines included */

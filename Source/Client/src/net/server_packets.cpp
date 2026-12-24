@@ -14,6 +14,7 @@
 #include <string.h>
 #include <algorithm>
 #include <array>
+#include "Common/daylight.h"
 #include "Common/envelope.h"
 #include "Common/packet.h"
 #include "Common/speed_table.h"
@@ -119,6 +120,8 @@ void apply_tile(cmap &m, const merc_Tile &t)
     set_if(t.has_it_status, m.it_status, t.it_status);
     set_if(t.has_it_alpha, m.it_alpha, std::min<uint32_t>(t.it_alpha, 255));
     set_if(t.has_it_tint, m.it_tint, t.it_tint & 0xFFFFFF);
+    set_if(t.has_it_light, m.it_light, std::min<uint32_t>(t.it_light, 255));
+    set_if(t.has_it_light_colour, m.it_light_colour, t.it_light_colour & 0xFFFFFF);
     set_if(t.has_item_x, m.it_x, t.item_x);
     set_if(t.has_item_y, m.it_y, t.item_y);
 
@@ -137,6 +140,7 @@ void apply_tile(cmap &m, const merc_Tile &t)
     set_if(t.has_ch_alpha, m.ch_alpha, std::min<uint32_t>(t.ch_alpha, 255));
     set_if(t.has_ch_tint, m.ch_tint, t.ch_tint & 0xFFFFFF);
     set_if(t.has_ch_noshadow, m.ch_noshadow, t.ch_noshadow ? 1 : 0);
+    set_if(t.has_ch_light, m.ch_light, std::min<uint32_t>(t.ch_light, 255));
     set_if(t.has_ch_mark, m.ch_mark, (unsigned char)quest_mark_sent(t.ch_mark));
 
     if (m.spell && !spell_before) {
@@ -227,6 +231,12 @@ void on_zone_weather(const merc_ZoneWeather &w)
     if (w.zone >= 1 && w.zone <= 0xffff) {
         client().world.zones.set((int)w.zone, strengths, w.indoors);
     }
+}
+
+void on_sky(const merc_Sky &sky)
+{
+    client().world.lights.time = (int)(sky.time % SKY_DAY);
+    client().world.lights.moon = (int)std::min<uint32_t>(sky.moon, 14);
 }
 
 void on_wind(const merc_Wind &wind)
@@ -518,6 +528,7 @@ constexpr MessageKind message_kinds[] = {
         MESSAGE(quest_text, on_quest_window),
         MESSAGE(quest_log_entry, on_quest_log_entry),
         MESSAGE(zone_weather, on_zone_weather),
+        MESSAGE(sky, on_sky),
         MESSAGE(wind, on_wind),
         MESSAGE(login_result, on_login_result),
 };

@@ -143,9 +143,21 @@ class FuzzRenderer final : public NullRenderer {
     {
         read += strlen(text);
     }
-    void floor(int, unsigned int, const unsigned char corner[4], Foot) override
+    void light(const WorldLight &l) override
     {
-        read += corner[0] + corner[3];
+        read += l.tiles[0] + l.tiles[TILEX * TILEY * 4 - 1];
+        lamps = l.count;
+        for (int n = 0; n < l.count; n++) {
+            read += l.sources[n].colour;
+        }
+    }
+    void shadow(const Caster &, Foot, int source) override
+    {
+        lamp(source);
+    }
+    void shadow_on_wall(const Caster &, Foot, int source, int, int, bool, int) override
+    {
+        lamp(source);
     }
     void minimap(const Minimap &map, int, int, int, int) override
     {
@@ -160,6 +172,15 @@ class FuzzRenderer final : public NullRenderer {
 
   private:
     volatile size_t read = 0;
+    int lamps = 0;
+
+    /* a shadow is of the sun (-1) or of a lamp that was given with the light */
+    void lamp(int source)
+    {
+        if (source < -1 || source >= lamps) {
+            abort();
+        }
+    }
 };
 
 static FuzzRenderer fuzz_renderer;

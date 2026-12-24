@@ -17,7 +17,7 @@
 #   build.sh --check    says whether it is what the sources make (make test)
 set -e
 cd "$(dirname "$0")"
-sources="sprite.vert sprite.frag weather.frag spells.frag falling.vert falling.frag"
+sources="sprite.vert sprite.frag weather.frag spells.frag falling.vert falling.frag light.vert light.frag shadow.vert shadow.frag"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if [ "$1" = --check ] && ! command -v glslangValidator >/dev/null; then

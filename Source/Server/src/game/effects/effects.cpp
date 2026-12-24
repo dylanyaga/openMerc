@@ -142,8 +142,7 @@ void tick_death_mist(Effect fx)
 
                 chlog(dead.nr(), "could not drop grave");
 
-                dead.destroy_items();
-                dead->used = USE_EMPTY;
+                dead.discard();
 
                 if (dead.has(CF_RESPAWN)) {
                     fx_add_effect(FX_RESPAWNTIMER, minutes(5) + RANDOM(minutes(10)), temp->x, temp->y, temp.nr());
@@ -181,8 +180,7 @@ void tick_death_mist(Effect fx)
                 } else {
                     CharTemplate temp = dead.tmpl();
 
-                    dead.destroy_items();
-                    dead->used = USE_EMPTY;
+                    dead.discard();
 
                     if (temp.nr() && dead.has(CF_RESPAWN)) {
                         if (temp.nr() == CT_RATLINGKING || temp.nr() == CT_GREENLINGKING) {
@@ -207,19 +205,19 @@ void tick_tomb_rise(Effect fx)
 {
     fx->duration++;
     if (fx->duration == 29) {
-        fx->used = USE_EMPTY;
-
         Character dead(fx.data(FXD_CHAR));
+
+        Item tomb = Item::create(IT_TOMBSTONE);
+        if (!tomb) { /* the table is full: without a stone nobody would ever clear the body away, so again next tick */
+            fx->duration--;
+            return;
+        }
+        fx->used = USE_EMPTY;
 
         Tile t = fx_tile(fx);
         t->flags &= ~MF_GFX_TOMB;
         t->flags &= ~MF_MOVEBLOCK;
 
-        Item tomb = Item::create(IT_TOMBSTONE);
-        if (!tomb) { /* the table is full: the body stays where it is, without a stone */
-            xlog("no tombstone for %s (%d)", dead->name, dead.nr());
-            return;
-        }
         TombData(tomb).set_body(dead.nr());
         if (dead->corpse.was_player) {
             tomb->max_age[0] *= 4;
@@ -277,9 +275,12 @@ void tick_item_anim(Effect fx)
         Tile::at(it->x, it->y)->it = 0;
         if (fx.data(FXD_ANIM_MONSTER)) {
             Character monster = Npc::spawn(fx.data(FXD_ANIM_MONSTER), 0);
-            monster.place_at(it->x, it->y);
-            monster->dir = DX_RIGHTUP;
-            monster.reset_status();
+            if (monster && !monster.place_at(it->x, it->y)) {
+                monster.discard();
+            } else if (monster) {
+                monster->dir = DX_RIGHTUP;
+                monster.reset_status();
+            }
         }
         fx->used = USE_EMPTY;
         it->used = USE_EMPTY;
@@ -334,7 +335,10 @@ void tick_respawn_item(Effect fx)
 
         Item it = Item::create(fx.data(FXD_TEMPLATE));
 
-        if (!it.drop_at(fx.data(FXD_X), fx.data(FXD_Y))) {
+        if (!it) {
+            fx->duration = minutes(1);
+            t->it = old.nr();
+        } else if (!it.drop_at(fx.data(FXD_X), fx.data(FXD_Y))) {
             fx->duration = minutes(1);
             it->used = USE_EMPTY;
             t->it = old.nr();

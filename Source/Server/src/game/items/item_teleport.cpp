@@ -85,8 +85,7 @@ int Character::use_labtransfer(int nr, int exp) const
     if (!Character(co).place_at(174, 172)) {
         cn.log(0, "Sorry, could not place your enemy.\n");
         chlog(cn.nr(), "Sorry, could not place your enemy");
-        Character(co).destroy_items();
-        Character(co)->used = USE_EMPTY;
+        Character(co).discard();
         return 0;
     }
 
@@ -109,8 +108,7 @@ int Character::use_labtransfer(int nr, int exp) const
     if (!cn.transfer_to(174, 166)) {
         cn.log(0, "Sorry, could not transfer you to your enemy.\n");
         chlog(cn.nr(), "Sorry, could not transfer you to your enemy");
-        Character(co).destroy_items();
-        Character(co)->used = USE_EMPTY;
+        Character(co).discard();
         return 0;
     }
     chlog(cn.nr(), "Entered Labkeeper room");

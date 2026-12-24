@@ -425,6 +425,14 @@ void Populator::reset_char(int n)
             Effect(m)->used = USE_EMPTY;
             cnt++;
         }
+        /* the mist it comes out of, as long as it has not yet (tick_respawn_mist) */
+        if (Effect(m)->type == FX_RESPAWNMIST && Effect(m)->data[FXD_TEMPLATE] == (unsigned int)n &&
+            Effect(m)->duration < 9) {
+            xlog(" --> mist %d", m);
+            Tile::at((int)Effect(m)->data[FXD_X], (int)Effect(m)->data[FXD_Y])->flags &= ~(MF_GFX_DEATH | MF_MOVEBLOCK);
+            Effect(m)->used = USE_EMPTY;
+            cnt++;
+        }
     }
 
     for (m = 0; m < MAXITEM; m++) {
@@ -434,8 +442,7 @@ void Populator::reset_char(int n)
         if (Item(m)->driver == IDR_TOMB && (cn = TombData(Item(m)).body()) != 0) {
             if (Character(cn)->temp == n) {
                 xlog(" --> grave %d", m);
-                Character(cn).destroy_items();
-                Character(cn)->used = USE_EMPTY;
+                Character(cn).discard();
                 TombData(Item(m)).set_body(0);
                 cnt++;
             }

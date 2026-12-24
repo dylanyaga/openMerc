@@ -970,6 +970,50 @@ TEST_CASE("leaving: he is off the map with his light and forgets all he was doin
     CHECK(me.ear.c.state == LoginState::exit);
 }
 
+TEST_CASE("a new character: with every character slot taken the client hears there is no room")
+{
+    Lobby w;
+    Guest g;
+
+    for (int cn = 1; cn < MAXCHARS; cn++) {
+        Character(cn)->used = USE_NONACTIVE;
+    }
+    g.comes_in(new_one());
+    CHECK(refused(g, LO_NOROOM));
+    CHECK(world.chars[0].used == USE_EMPTY);
+    CHECK(world.chars[0].connection == 0);
+}
+
+TEST_CASE("leaving: a lag scroll goes into the hand when the backpack is full, and nowhere when that is taken too")
+{
+    for (bool hand_full : {false, true}) {
+        INFO("hand full ", hand_full);
+        BlankWorld w;
+        ClientPlayer me;
+
+        define_item_template(IT_LAGSCROLL, {.name = "Lag Scroll"});
+        me.c->temple_x = ARENA_X - 30;
+        me.c->temple_y = ARENA_Y;
+        for (int slot = 0; slot < MAXINV; slot++) {
+            carry_item(me.c, Carried::pack, slot, {.name = "stone"});
+        }
+        if (hand_full) {
+            carry_item(me.c, Carried::hand, 0, {.name = "stone"});
+        }
+        game().login.log_out(me.c, me.ear.nr, LO_IDLE);
+        int scrolls = 0;
+
+        for (Item it : Item::all()) {
+            if (it->temp == IT_LAGSCROLL) {
+                scrolls++;
+                CHECK(it->carried == (unsigned)me.c.nr());
+                CHECK(me.c.hand().holds(it));
+            }
+        }
+        CHECK(scrolls == !hand_full);
+    }
+}
+
 TEST_CASE("leaving: a lag scroll to come back is given to who drops out further than ten tiles from his temple")
 {
     const struct {

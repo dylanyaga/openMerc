@@ -565,6 +565,28 @@ TEST_CASE("the tomb: it rises through its stages, then the stone stands there wi
     }
 }
 
+TEST_CASE("the tomb: with no item free for a stone it waits until there is one")
+{
+    BlankWorld w;
+    Character dead = make_npc({.name = "Rat", .x = X + 9, .y = Y + 9});
+
+    define_item_template(IT_TOMBSTONE, {.name = "Tombstone", .driver = IDR_TOMB});
+    for (int in = 1; in < MAXITEM; in++) {
+        Item(in)->used = USE_NONACTIVE;
+    }
+    fx_add_effect(FX_TOMB, 0, X, Y, dead.nr());
+    for (int n = 1; n <= 35; n++) {
+        run();
+    }
+    CHECK(effects_of(FX_TOMB) == 1);
+    CHECK(Tile::at(X, Y)->it == 0);
+    Item(5)->used = USE_EMPTY;
+    run();
+    CHECK(effects_of(FX_TOMB) == 0);
+    CHECK(Tile::at(X, Y)->it == 5);
+    CHECK(TombData(Item(5)).body() == (unsigned)dead.nr());
+}
+
 /* ---- items ---- */
 
 TEST_CASE("an item's animation: a frame every second tick, then the item is gone, and a monster may come of it")

@@ -329,6 +329,11 @@ void LoginFlow::create_character(Connection &c) const
 
     cn = Character::create(temp, 1).nr();
     Character ch(cn);
+    if (!ch) {
+        plog(c.nr(), "no room for a new character");
+        log_out(ch, c.nr(), LO_NOROOM);
+        return;
+    }
     ch->connection = c.nr();
     game().quests->log.forget_player(ch); /* whoever had the number before */
     sweep_quest_items();
@@ -342,8 +347,7 @@ void LoginFlow::create_character(Connection &c) const
     if (!ch.place_about(ch->temple_x, ch->temple_y)) {
         plog(c.nr(), "plr_newlogin(): could not drop new character");
         log_out(ch, c.nr(), LO_NOROOM);
-        ch.destroy_items();
-        ch->used = USE_EMPTY;
+        ch.discard();
         return;
     }
 
@@ -572,12 +576,16 @@ void Played::log_out(int nr, int reason) const
         {
             if (abs(who->x - who->temple_x) + abs(who->y - who->temple_y) > 10 &&
                 !(Tile::at(who->x, who->y)->flags & MF_NOLAG)) {
-                in = Item::create(IT_LAGSCROLL).nr();
-                TeleScrollData(Item(in)).set_x(who->x);
-                TeleScrollData(Item(in)).set_y(who->y);
-                TeleScrollData(Item(in)).set_lagtime(globals()->ticker);
-                if (in) {
-                    who.take(Item(in));
+                if (Item scroll = Item::create_or_log(IT_LAGSCROLL, "a lag scroll")) {
+                    TeleScrollData(scroll).set_x(who->x);
+                    TeleScrollData(scroll).set_y(who->y);
+                    TeleScrollData(scroll).set_lagtime(globals()->ticker);
+                    if (!who.take(scroll) && who.hand().empty()) {
+                        scroll->carried = cn;
+                        who.hand().hold(scroll);
+                    } else if (!scroll->carried) {
+                        scroll->used = USE_EMPTY;
+                    }
                 }
             }
         }

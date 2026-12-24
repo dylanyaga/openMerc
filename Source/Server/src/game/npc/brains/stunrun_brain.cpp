@@ -542,9 +542,11 @@ void walk_to_the_entry(Npc npc)
         globals()->ticker > StunrunData(npc).slowtime() + seconds(10)) // moving towards entry
     {
         if (npc.hand().empty()) {
-            in = Item::create(IT_GROLMLABKEY).nr();
-            npc.hand().hold(Item(in));
-            Item(in)->carried = npc.nr();
+            in = Item::create_or_log(IT_GROLMLABKEY, "walk_to_the_entry").nr();
+            if (in) {
+                npc.hand().hold(Item(in));
+                Item(in)->carried = npc.nr();
+            }
         }
         if (abs(npc->x - 264) + abs(npc->y - 317) < 20) {
             StunrunData(npc).set_state(2);

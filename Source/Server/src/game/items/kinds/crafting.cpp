@@ -265,7 +265,10 @@ static int eye_collector_craft(Character c, Item it, Item eye)
         }
     }
     if (n == 9) {
-        Item done = Item::create(EyeCollectorData(it).result());
+        Item done = Item::create_or_log(EyeCollectorData(it).result(), "eye collector");
+        if (!done) {
+            return 1;
+        }
         done->flags |= IF_UPDATE;
 
         c.release(it);
@@ -300,10 +303,12 @@ static int soultransform(Character cn, int in, int in2, int temp)
     Item(in)->used = USE_EMPTY;
     Item(in2)->used = USE_EMPTY;
 
-    in = Item::create(temp).nr();
-    cn.take(Item(in));
+    Item made = Item::create_or_log(temp, "soultransform");
+    if (made) {
+        cn.receive(made);
+    }
 
-    return in;
+    return made.nr();
 }
 
 static int soulrepair(Character cn, int in, int in2)
@@ -480,11 +485,15 @@ static int soulstone_craft(Character c, Item it, Item held)
     switch (Item(in2)->temp) {
     case IT_REDFLOWER:
         in = soultransform(Character(cn), in, in2, IT_HEALPOTION);
-        Item(in)->hp[IB_WORN] += 10;
+        if (in) {
+            Item(in)->hp[IB_WORN] += 10;
+        }
         break; // red flower
     case IT_PURPLEFLOWER:
         in = soultransform(Character(cn), in, in2, IT_MANAPOTION);
-        Item(in)->mana[IB_WORN] += 10;
+        if (in) {
+            Item(in)->mana[IB_WORN] += 10;
+        }
         break; // purple flower
     case IT_TORCH:
         in = soulrepair(Character(cn), in, in2);

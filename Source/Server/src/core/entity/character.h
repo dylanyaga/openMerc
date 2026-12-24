@@ -570,6 +570,10 @@ class Character : public Handle<Character, CharId, struct character> {
     /* everything it carries, wears, holds and casts goes (and a player's
        depot) (was god_destroy_items) */
     void destroy_items() const;
+    /* that, and its record is free again: for one who is not on the map */
+    void discard() const;
+    /* place_near, or discard() it: true if it stands there, false also for nobody (a table that was full) */
+    bool place_or_discard(int x, int y) const;
 
     /* placing (game/world/placement.cpp) */
     /* onto tile x, y if no one is there or arriving, nothing blocks it

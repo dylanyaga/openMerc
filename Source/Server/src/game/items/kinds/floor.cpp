@@ -82,14 +82,16 @@ static int arena_gate_step(Character c, Item it)
     }
 
     Character monster = Npc::spawn(nr, 0);
-    if (!monster.place_near(ArenaData(it).spawn() % MAPX, ArenaData(it).spawn() / MAPX)) {
+    if (!monster.place_or_discard(ArenaData(it).spawn() % MAPX, ArenaData(it).spawn() / MAPX)) {
         c.log(1, "Please tell the gods that the arena isn't working.\n");
         return -1;
     }
 
     monster->npc.die_at = globals()->ticker + minutes(5);
 
-    monster.take(Item::create(IT_ARENANOTE));
+    if (Item note = Item::create_or_log(IT_ARENANOTE, "an arena fighter")) {
+        monster.take(note);
+    }
 
     c->player.arena_fight = 0; // (sic) see above
 
@@ -100,7 +102,10 @@ static int campfire_step(Character c, Item it)
 {
     c.log(0, "Outch!\n");
 
-    Item fire = Item::create(IT_BLANK);
+    Item fire = Item::create_or_log(IT_BLANK, "campfire");
+    if (!fire) {
+        return 0;
+    }
 
     copy_text(fire->name, "Fire");
     copy_text(fire->reference, "fire");
@@ -363,9 +368,8 @@ static void trap2(Character cn, int tmp)
     int cc;
 
     cc = Npc::spawn(tmp, 0).nr();
-    if (!Character(cc).place_near(cn->x, cn->y)) {
+    if (!Character(cc).place_or_discard(cn->x, cn->y)) {
         xlog("drop failed");
-        Character(cc)->used = USE_EMPTY;
         return;
     }
     Character(cc).update();

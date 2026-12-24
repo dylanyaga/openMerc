@@ -277,10 +277,8 @@ void god_mirror(Character cn, char *spec1, char *spec2)
     Character(cc)->armor_bonus = min((int)cn->armor, 250);
     Character(cc).update();
 
-    if (!Character(cc).place_near(cn->x, cn->y)) {
+    if (!Character(cc).place_or_discard(cn->x, cn->y)) {
         cn.log(0, "There is no room for a mirror.\n");
-        Character(cc).destroy_items();
-        Character(cc)->used = USE_EMPTY;
         return;
     }
 
@@ -413,8 +411,7 @@ int god_thrall(Character cn, char *spec1, char *spec2)
 
     if (!Character(ct).place_near(x, y)) {
         cn.log(0, "god_drop_char_fuzzy() called from god_thrall() failed.\n");
-        Character(ct).destroy_items();
-        Character(ct)->used = USE_EMPTY;
+        Character(ct).discard();
         return 0;
     }
     cn.log(1, "%s was enthralled.\n", Character(co)->name);

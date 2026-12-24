@@ -229,8 +229,7 @@ Character Character::create(int temp, int withitems)
     }
 
     if (flag) {
-        c.destroy_items();
-        c->used = USE_EMPTY;
+        c.discard();
         return Character();
     }
 
@@ -241,6 +240,23 @@ Character Character::create(int temp, int withitems)
     c.update();
 
     return c;
+}
+
+void Character::discard() const
+{
+    destroy_items();
+    rec().used = USE_EMPTY;
+}
+
+bool Character::place_or_discard(int x, int y) const
+{
+    if (nr() && place_near(x, y)) {
+        return true;
+    }
+    if (nr()) {
+        discard();
+    }
+    return false;
 }
 
 void Character::destroy_items() const
@@ -426,8 +442,7 @@ Npc Npc::spawn(int n, int drop)
     }
 
     if (flag) {
-        c.destroy_items();
-        c->used = USE_EMPTY;
+        c.discard();
         return Npc();
     }
 
@@ -490,8 +505,7 @@ Npc Npc::spawn(int n, int drop)
     if (drop) {
         if (!c.place_at(c->x, c->y)) {
             printf("Could not drop char %d\n", n);
-            c.destroy_items();
-            c->used = USE_EMPTY;
+            c.discard();
             return Npc();
         }
     }

@@ -261,10 +261,12 @@ int GodWeaponKind::use(Character c, Item it) const
         c.log(0, "He takes away His weapon and replaces it by a common one.\n");
         c.spell_from_item(it);
         it->used = USE_EMPTY;
-        Item common = Item::create(WeaponData(it).replace());
-        common->carried = c.nr();
+        Item common = Item::create_or_log(WeaponData(it).replace(), "the common weapon for a god's");
         c->worn[WN_RHAND] = common.nr();
-        common->flags |= IF_UPDATE;
+        if (common) {
+            common->carried = c.nr();
+            common->flags |= IF_UPDATE;
+        }
     }
 
     return 1;

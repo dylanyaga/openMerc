@@ -553,6 +553,23 @@ TEST_CASE("resetting a character template: its points are what its attributes, p
     CHECK(expected > 0);
 }
 
+TEST_CASE("resetting a character template: the mist one of them is about to come out of is taken away too")
+{
+    BlankWorld w;
+    define_char_template(WOLF, {.name = "Wolf", .flags = CF_RESPAWN});
+    CharTemplate(WOLF)->x = ARENA_X + 7;
+    CharTemplate(WOLF)->y = ARENA_Y;
+    Tile::at(ARENA_X + 7, ARENA_Y)->flags = MF_MOVEBLOCK | MF_BANK;
+    Effect mist(fx_add_effect(FX_RESPAWNMIST, 3, ARENA_X + 7, ARENA_Y, WOLF));
+    Effect late(fx_add_effect(FX_RESPAWNMIST, 9, ARENA_X + 9, ARENA_Y, WOLF)); /* its wolf stands there already */
+
+    game().populator.reset_char(WOLF);
+    const bool still_mist = mist->used == USE_ACTIVE && mist->type == FX_RESPAWNMIST;
+    CHECK_FALSE(still_mist);
+    CHECK(late->used == USE_ACTIVE);
+    CHECK(Tile::at(ARENA_X + 7, ARENA_Y)->flags == MF_BANK);
+}
+
 TEST_CASE("resetting a character template: numbers out of range, empty templates and ones that do not respawn are left "
           "alone")
 {

@@ -98,7 +98,10 @@ bool MalteBrain::step(Npc npc, int state) const
         npc.speak("I found this part of the coin, and I heard that Damor in Aston has another one. Ask him for the "
                   "'Black Stronghold Coin'.");
         malte_wait(malte, 5);
-        in = Item::create(IT_BSCOIN_EMPTY).nr();
+        in = Item::create_or_log(IT_BSCOIN_EMPTY, "Malte's coin").nr();
+        if (!in) {
+            return true;
+        }
         malte.hand().hold(Item(in));
         Item(in)->carried = npc.nr();
         malte->misc_action = DR_GIVE;

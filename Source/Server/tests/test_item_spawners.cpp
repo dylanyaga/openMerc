@@ -539,14 +539,49 @@ void wall_in(int x, int y, bool centre = true)
 
 } // namespace
 
-TEST_CASE("spawners: a creature that cannot be placed is thrown away, whoever made it")
+TEST_CASE("spawners: with every character slot taken nothing is made, and nothing is written into the empty record")
+{
+    BlankWorld w;
+    Character c = make_player({});
+
+    define_monster(MONSTER);
+    define_monster(CT_UNDEAD, "Undead");
+    define_monster(CT_STATUE_GARGOYLE, "Guard");
+    Item grave = spot(IDR_GRAVE), prisoner = spot(IDR_PRISONER, ARENA_X + 3, ARENA_Y + 1),
+         skull = spot(IDR_SKULL, ARENA_X + 3, ARENA_Y + 2);
+    Item statue = carry_item(c, Carried::pack, 2, {.name = "statuette", .driver = IDR_GARGOYLE});
+
+    PrisonerData(prisoner).set_template_nr(MONSTER);
+    SkullData(skull).set_template_nr(MONSTER);
+    SkullData(skull).set_max(9);
+    for (int cn = 1; cn < MAXCHARS; cn++) {
+        if (!Character(cn)->used) {
+            Character(cn)->used = USE_NONACTIVE;
+        }
+    }
+    for (Item it : {grave, prisoner, skull, statue}) {
+        INFO("driver ", (int)it->driver);
+        use(c, it);
+        CHECK(world.chars[0].x == 0);
+        CHECK(world.chars[0].npc_state.spawned_by == 0);
+        CHECK(world.chars[0].npc_state.master == 0);
+    }
+    CHECK(GraveData(grave).spawned() == 0u);
+    CHECK(statue->used == USE_ACTIVE);
+}
+
+TEST_CASE("spawners: a creature that cannot be placed is thrown away with what it carries, whoever made it")
 {
     BlankWorld w;
     Character c = make_player({.x = ARENA_X + 40, .y = ARENA_Y + 40});
 
     define_monster(MONSTER);
+    define_item_template(MONSTER, {.name = "claw"});
     define_monster(CT_UNDEAD, "Undead");
     define_monster(CT_STATUE_GARGOYLE, "Guard");
+    for (int temp : {MONSTER, CT_UNDEAD, CT_STATUE_GARGOYLE}) {
+        CharTemplate(temp)->item[0] = MONSTER;
+    }
     Item grave = spot(IDR_GRAVE);
     Item prisoner = spot(IDR_PRISONER, ARENA_X + 3, ARENA_Y + 1);
     Item skull = spot(IDR_SKULL, ARENA_X + 3, ARENA_Y + 2);
@@ -568,6 +603,9 @@ TEST_CASE("spawners: a creature that cannot be placed is thrown away, whoever ma
     CHECK(made_from(CT_UNDEAD) == 0);
     CHECK(made_from(MONSTER) == 0);
     CHECK(made_from(CT_STATUE_GARGOYLE) == 0);
+    for (Item it : Item::all()) { /* nor its claw */
+        CHECK(it->temp != MONSTER);
+    }
 }
 
 TEST_CASE("crystals: a creature that cannot be placed is thrown away and nothing is made")

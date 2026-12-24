@@ -121,9 +121,8 @@ int SkullKind::use(Character c, Item it) const
     }
 
     Character monster = Npc::spawn(tmp, 0);
-    if (!monster.place_near(it->x, it->y)) {
+    if (!monster.place_or_discard(it->x, it->y)) {
         xlog("mine_respawn (%d,%d): drop_char failed", it->x, it->y);
-        monster->used = USE_EMPTY;
         return 0;
     }
 
@@ -155,9 +154,7 @@ int GraveKind::use(Character c, Item it) const
 
     const int chosen = chosen_spawn_template(it);
     cc = Npc::spawn(chosen ? chosen : CT_UNDEAD, 0).nr();
-    if (!Character(cc).place_near(it->x, it->y)) {
-        Character(cc).destroy_items();
-        Character(cc)->used = USE_EMPTY;
+    if (!Character(cc).place_or_discard(it->x, it->y)) {
         return 1;
     }
 
@@ -316,21 +313,23 @@ int experience_of(Character monster)
 /* now and then a creature carries something (a potion, a gem, a rare find) */
 void maybe_carry_loot(Character monster, int base)
 {
-    int tmp;
+    auto carry = [monster](int temp) {
+        if (const Item loot = Item::create_or_log(temp, "a crystal's creature")) {
+            monster.take(loot);
+            xlog("  got %s", loot->name);
+        }
+    };
 
     if (RANDOM(30) == 0 && base > 5) {
-        monster.take(Item(tmp = Item::create(RANDOM(2) + 273).nr()));
-        xlog("  got %s", Item(tmp)->name);
+        carry(RANDOM(2) + 273);
     }
 
     if (RANDOM(60) == 0 && base > 15) {
-        monster.take(Item(tmp = Item::create(RANDOM(2) + 192).nr()));
-        xlog("  got %s", Item(tmp)->name);
+        carry(RANDOM(2) + 192);
     }
 
     if (RANDOM(150) == 0 && base > 20) {
-        monster.take(Item(tmp = Item::create(RANDOM(9) + 181).nr()));
-        xlog("  got %s", Item(tmp)->name);
+        carry(RANDOM(9) + 181);
     }
 }
 
@@ -374,9 +373,8 @@ static int use_crystal_sub(Item it)
     tmp = chosen ? chosen : temps[RANDOM(6)];
 
     Character monster = Character::create(tmp, 0);
-    if (!monster.place_near(it->x, it->y)) {
+    if (!monster.place_or_discard(it->x, it->y)) {
         xlog("use_crystal (%d,%d): drop_char failed", it->x, it->y);
-        monster->used = USE_EMPTY;
         return 0;
     }
 
@@ -445,13 +443,7 @@ static int prisoner_use(Character c, Item it)
         return 0;
     }
     Character prisoner = Npc::spawn(PrisonerData(it).template_nr(), 0);
-    if (!prisoner) {
-        return 0;
-    }
-
-    if (!prisoner.place_near(it->x, it->y)) {
-        prisoner.destroy_items();
-        prisoner->used = USE_EMPTY;
+    if (!prisoner.place_or_discard(it->x, it->y)) {
         return 0;
     }
 
@@ -470,8 +462,7 @@ static int call_statue(Character c, Item it, int creature, const char *name)
     }
 
     Character monster = Character::create(creature, 1);
-    if (!monster.place_near(c->x, c->y)) {
-        monster->used = USE_EMPTY;
+    if (!monster.place_or_discard(c->x, c->y)) {
         c.log(0, "The %s could not materialize.\n", name);
         return 0;
     }

@@ -54,6 +54,9 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         npc->npc_state.god_call_time = globals()->ticker + minutes(1);
 
         Character keeper = Character::create(CT_PEACEKEEPER, 1);
+        if (!keeper) {
+            return 1;
+        }
         keeper->temp = CT_COMPANION;
         keeper->any.group = 65536 + npc.nr();      // set group
         keeper->npc.help_group = 65536 + npc.nr(); // protect all other members of this group
@@ -72,10 +75,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         copy_text(keeper->reference, "Shadow of Peace");
         copy_text(keeper->description, "You see a Shadow of Peace.");
 
-        if (!keeper.place_near(attacker->x, attacker->y)) {
-            keeper.destroy_items();
-            keeper->used = 0;
-        } else {
+        if (keeper.place_or_discard(attacker->x, attacker->y)) {
             keeper.show_spell_visual(SPELL_VISUAL_SKUA_SUMMON);
         }
     }
@@ -900,7 +900,10 @@ int GenericBrain::look_around(Npc npc)
                 if (npc->npc.garbage && indoor1 == indoor2 && (Item(in)->driver == IDR_TOMB) &&
                     game().visibility.can_go(npc->x, npc->y, Item(in)->x, Item(in)->y) && npc.sees(Item(in))) {
                     if (Tile(XY2M(x, y) + 1).can_enter() && !Tile(XY2M(x, y) + 1)->it) {
-                        in2 = Item::create(IT_REDFLOWER).nr();
+                        in2 = Item::create_or_log(IT_REDFLOWER, "a flower for a grave").nr();
+                        if (!in2) {
+                            return 0;
+                        }
                         Item(in2)->carried = npc.nr();
                         npc.hand().hold(Item(in2));
 
@@ -1603,8 +1606,7 @@ void GenericBrain::shiva_summons(Npc npc)
                     }
                     if (!Character(co).place_near(452, 345)) {
                         npc.speak("drop char (%d)", m);
-                        Character(co).destroy_items();
-                        Character(co)->used = USE_EMPTY;
+                        Character(co).discard();
                         break;
                     }
                     Character(co).show_effect(FX_GOODMAGIC);

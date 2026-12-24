@@ -290,8 +290,7 @@ void Game::tick_characters()
         if (co.is_body()) {
             if (!co.is_player() && co->corpse.age++ > minutes(30)) {
                 chlog(co.nr(), "removing lost body");
-                co.destroy_items();
-                co->used = USE_EMPTY;
+                co.discard();
                 continue;
             }
             continue;

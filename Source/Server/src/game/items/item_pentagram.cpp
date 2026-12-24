@@ -146,8 +146,7 @@ bool post_guard(Character cn, Item spawner)
     cn->npc.random_walk_distance = 8;
     cn->dir = DX_RIGHT;
     if (!cn.place_near(spawner->x, spawner->y)) {
-        cn.destroy_items();
-        cn->used = USE_EMPTY;
+        cn.discard();
         return false;
     }
     return true;

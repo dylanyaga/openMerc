@@ -425,8 +425,7 @@ void ItemTicker::expire_row(void)
                     co = TombData(Item(in)).body();
                     temp = Character(co)->temp;
 
-                    Character(co).destroy_items();
-                    Character(co)->used = USE_EMPTY;
+                    Character(co).discard();
 
                     if (temp && Character(co).has(CF_RESPAWN)) {
                         if (temp == CT_RATLINGKING || temp == CT_GREENLINGKING) {

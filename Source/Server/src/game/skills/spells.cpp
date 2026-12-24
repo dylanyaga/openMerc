@@ -432,8 +432,7 @@ void GhostSpell::use(Character c) const
     }
 
     Character ghost = Character::create(CT_COMPANION, 1);
-    if (!ghost.place_near(c->x, c->y)) {
-        ghost->used = USE_EMPTY;
+    if (!ghost.place_or_discard(c->x, c->y)) {
         c.log(0, "The ghost companion could not materialize.\n");
         return;
     }

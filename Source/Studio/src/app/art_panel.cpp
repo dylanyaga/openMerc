@@ -236,6 +236,10 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
     if (const Sprite *s = env.store->get(a->first)) {
         ImGui::Text("%d x %d pixels", s->w, s->h);
     }
+    if (!a->figure.empty()) {
+        ImGui::TextWrapped("Drawn by Sprite Studio from Resources/Figures/%s.toml: change the character there.",
+                           a->figure.c_str());
+    }
     if (a->kind == ArtKind::Character) {
         ImGui::Text("First sprite number %d", a->first);
     } else if (a->count == 1) {

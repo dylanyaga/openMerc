@@ -20,7 +20,7 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "app/file_dialog.h"
+#include "Common/file_dialog.h"
 #include "gfx/legacy_pack.h"
 #include "gfx/sprite_store.h"
 

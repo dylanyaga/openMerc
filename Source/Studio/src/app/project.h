@@ -29,6 +29,8 @@ struct Project {
 
     /* reads both folders; false with the reason when something is missing or cannot be read */
     bool load(std::string &err);
+    /* the pictures there are and the library that names them, as they are now; false with err, and nothing changed */
+    bool load_art(std::string &err);
 };
 
 #endif

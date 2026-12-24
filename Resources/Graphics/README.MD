@@ -8,8 +8,9 @@ The game's pictures in one flat folder, every file straight-alpha RGBA PNG:
   3x3 median + 0.6 blur against its dither, auto-levelled, x0.36, as red).
   Numbers 34768 to 65535 are kept for sprites made later (the item's sprite field and the
   client's sprite table reach 65535).
-- `art.toml`: the art that has a name, one row each: the art added with Studio's Art workspace, and the original's
-  scenery, doors and lamps. A row is name, kind, first number, how many numbers, animation; a wall's also what it blocks.
+- `art.toml`: the art that has a name, one row each: the art added with Studio's Art workspace, the characters put here
+  by Sprite Studio, and the original's scenery, doors and lamps. A row is name, kind, first number, how many numbers,
+  animation; a wall's also what it blocks, a character's the figure it is drawn from (`Resources/Figures`, if any).
   Then what the picture is to the light, which the client reads: its form (`thing`, `wall`, `window`, `arch`,
   `door ...`, `fence ...`, `no shadow`), the row of its flame, and where it touches the ground. Set these on Studio's
   Art page; the client never guesses them from the picture.

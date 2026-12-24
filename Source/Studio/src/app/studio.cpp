@@ -817,6 +817,7 @@ void Studio::frame(float dt)
                        std::max(MIN_RIGHT_PANEL, std::min(0.45f * window.x, room - settings.left_panel)));
 
     d.server_answers();
+    d.follow_art();
     menus();
     keys();
     if (Workspace chosen = d.workspace; workspace_rail(chosen, map_area().h, d.icons)) {

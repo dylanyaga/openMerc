@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* The art that has a name: Resources/Graphics/art.toml says which sprite numbers each asset holds, what it is for and
-   what it is to the light. Studio edits it, the client lights the world by it. */
+   what it is to the light. Studio edits it, Sprite Studio puts its characters there, the client lights the world by it. */
 #pragma once
 
 #include <cstdint>
@@ -67,6 +67,7 @@ struct Art {
     int status = 0;      /* an object's animation: the item status that plays it */
     uint32_t blocks = 0; /* a wall: the map flags painted with it, MF_MOVEBLOCK and MF_SIGHTBLOCK */
     ArtLight light;
+    std::string figure = {}; /* a character: the file Sprite Studio draws it from, without folder and ending; or none */
 
     bool has(int nr) const
     {
@@ -83,3 +84,9 @@ const char *art_form_name(ArtForm f);
 std::string art_toml(const std::vector<Art> &art);
 /* from the file's text; false with the reason in `err`, and nothing in `art` */
 bool art_from_toml(const std::string &text, std::vector<Art> &art, std::string &err);
+
+/* <graphics>/art.toml. No file is a list without entries; false with the reason in `err`, and nothing in `art`, when it
+   cannot be understood. */
+bool load_art(const std::string &graphics, std::vector<Art> &art, std::string &err);
+/* as a whole or not at all: whoever reads it meanwhile finds the old one */
+bool save_art(const std::string &graphics, const std::vector<Art> &art, std::string &err);

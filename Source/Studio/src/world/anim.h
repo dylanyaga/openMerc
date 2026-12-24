@@ -46,7 +46,5 @@ struct FrameRun {
 const std::vector<FrameRun> &character_runs();
 /* every offset a complete character has a picture at, ascending */
 const std::vector<int> &character_offsets();
-/* a character holds this many numbers from its first (the game's rule, world/sprite_kinds.cpp) */
-constexpr int CHARACTER_BLOCK = 1024;
 
 #endif

@@ -19,7 +19,7 @@
 #include <functional>
 #include <string>
 #include <vector>
-#include "app/file_dialog.h"
+#include "Common/file_dialog.h"
 #include "app/pack_import.h"
 #include "gfx/sprite_store.h"
 #include "Common/toml.h"

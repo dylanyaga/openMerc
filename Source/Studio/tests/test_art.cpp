@@ -271,11 +271,18 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     art.entries.push_back({"Golem", ArtKind::Character, 64512, CHARACTER_BLOCK, 0});
     art.entries.push_back({"Bush", ArtKind::Wall, FIRST_NEW_SPRITE + 8, 2, 0, 0});
     art.entries.push_back({"Mist", ArtKind::Wall, FIRST_NEW_SPRITE + 10, 2, 0, MF_SIGHTBLOCK});
+    art.entries.push_back({"Dwarf", ArtKind::Character, 63440, CHARACTER_BLOCK, 0, 0, {}, "old_dwarf"});
+    art.entries.push_back({"Ghost", ArtKind::Character, 62416, CHARACTER_BLOCK, 0, 0, {ArtForm::NoShadow}});
     REQUIRE(art.save(s.dir.string(), err));
     ArtLibrary again;
 
     REQUIRE(again.load(s.dir.string(), err));
-    REQUIRE(again.entries.size() == 4);
+    REQUIRE(again.entries.size() == 6);
+    CHECK(again.entries[1].figure.empty());
+    CHECK(again.entries[4].figure == "old_dwarf"); /* what Sprite Studio draws it from */
+    CHECK(again.entries[4].light.form == ArtForm::Thing);
+    CHECK(again.entries[5].figure.empty());
+    CHECK(again.entries[5].light.form == ArtForm::NoShadow);
     CHECK(again.entries[2].blocks == 0);
     CHECK(again.entries[3].blocks == MF_SIGHTBLOCK);
     CHECK(again.entries[3].light.form == ArtForm::Thing);
@@ -288,12 +295,71 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     CHECK_FALSE(again.load(s.dir.string(), err));
     s.write("art.toml", "art = [ [\"x\", \"wall\", 1, 2, 0, \"wind\"] ]\n"); /* no such thing to block */
     CHECK_FALSE(again.load(s.dir.string(), err));
+    s.write("art.toml", "art = [ [\"x\", \"character\", 1, 2, 0, 5] ]\n"); /* a figure has a name */
+    CHECK_FALSE(again.load(s.dir.string(), err));
     write_test_png(s.dir / "00001.png", 32, 32, 10);
     SpriteFiles files;
 
     REQUIRE(files.scan(s.dir.string(), err));
     files.hold(FIRST_NEW_SPRITE, 8);
     CHECK(files.next_free() == FIRST_NEW_SPRITE + 8);
+    CHECK(files.next_character() == 64464);
+    files.hold(64464 + 7, 1); /* kept, without a picture */
+    write_test_png(s.dir / "63445.png", 32, 32, 10);
+    REQUIRE(files.scan(s.dir.string(), err));
+    CHECK(files.next_character() == 64464); /* only the picture is known again */
+    files.hold(64464 + 7, 1);
+    CHECK(files.next_character() == 62416);
+}
+
+TEST_CASE("the art library knows when another program has written it")
+{
+    Scratch s("studio-test-art-changed");
+    const std::string dir = s.dir.string();
+    const auto later = [&s](int seconds) { /* two writes at once can have the same time */
+                                           fs::last_write_time(s.dir / "art.toml",
+                                                               fs::last_write_time(s.dir / "art.toml") +
+                                                                       std::chrono::seconds(seconds));
+    };
+    ArtLibrary art;
+    std::string err;
+
+    CHECK_FALSE(art.changed(dir)); /* there is none */
+    REQUIRE(art.load(dir, err));
+    CHECK_FALSE(art.changed(dir));
+    s.write("art.toml", "art = []\n");
+    CHECK(art.changed(dir));
+    REQUIRE(art.load(dir, err));
+    CHECK_FALSE(art.changed(dir));
+    later(1);
+    CHECK(art.changed(dir));
+    REQUIRE(art.save(dir, err)); /* its own writing is no news */
+    CHECK_FALSE(art.changed(dir));
+    later(1);
+    art.known(dir);
+    CHECK_FALSE(art.changed(dir));
+}
+
+TEST_CASE("the numbers of sprites: by the file's name, and the sets that are free for a character")
+{
+    CHECK(sprite_number("00551.png") == 551);
+    CHECK(sprite_number(sprite_file(64464)) == 64464);
+    for (const char *no : {"stone_red.png", "0551.png", "000551.png", "00551.PNG", "00551.png.tmp", "0055a.png", ""}) {
+        CHECK_MESSAGE(sprite_number(no) == 0, no);
+    }
+    const std::vector<int> all = free_character_sets([](int) { return false; });
+
+    CHECK(all.size() == 30);
+    CHECK(all.front() == 64464);
+    CHECK(all.back() == 34768); /* the first of the new numbers */
+    CHECK(free_character_sets([](int nr) { return nr == 64464 + 1023 || nr == 62416; }) == [&] {
+        std::vector<int> two_less = all;
+
+        std::erase(two_less, 64464);
+        std::erase(two_less, 62416);
+        return two_less;
+    }());
+    CHECK(free_character_sets([](int) { return true; }).empty());
 }
 
 TEST_CASE("what art is to the light is written and read back")
@@ -435,7 +501,7 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
 
     write_test_png(s.dir / "00001.png", 32, 32, 10);
     REQUIRE(files.scan(s.dir.string(), err));
-    CHECK(files.next_block(CHARACTER_BLOCK) == 64464); /* a set of the game's: 2000 + n * 1024 */
+    CHECK(files.next_character() == 64464); /* a set of the game's: 2000 + n * 1024 */
     const std::map<int, std::string> at = offset_files(folder_pictures((s.dir / "set").string()), err);
 
     REQUIRE(at.size() == 392);
@@ -456,7 +522,7 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     CHECK_FALSE(files.has_file(64464 + 447));
     CHECK(files.count() == 392);
     CHECK(library.entries[0].count == CHARACTER_BLOCK);
-    CHECK(files.next_block(CHARACTER_BLOCK) == 63440);
+    CHECK(files.next_character() == 63440);
     for (const int offset : {0, 66, 446}) {
         const std::vector<SDL_Surface *> back = read_pictures({files.path(64464 + offset)}, err);
 
@@ -484,7 +550,7 @@ TEST_CASE("a character: exported, added back into a block of its own, the same p
     CHECK(kinds.of(64464) == SpriteKind::Character);
     REQUIRE(remove_art(files, library, s.dir.string(), 0, err));
     CHECK(files.count() == 1);
-    CHECK(files.next_block(CHARACTER_BLOCK) == 64464);
+    CHECK(files.next_character() == 64464);
 }
 
 TEST_CASE("ground tiles from pictures of any width, keyed and cut to the diamond")

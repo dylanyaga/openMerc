@@ -10,7 +10,7 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-#include "app/file_dialog.h"
+#include "Common/file_dialog.h"
 
 #include <algorithm>
 #include <mutex>

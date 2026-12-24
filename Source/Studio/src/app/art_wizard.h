@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 #include "app/art_stage.h"
-#include "app/file_dialog.h"
+#include "Common/file_dialog.h"
 #include "app/wizard.h"
 #include "gfx/art_fit.h"
 #include "gfx/sprite_files.h"

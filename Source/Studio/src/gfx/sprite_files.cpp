@@ -29,15 +29,9 @@ bool SpriteFiles::scan(const std::string &gfx, std::string &err)
     std::error_code ec;
 
     for (const auto &e : fs::directory_iterator(gfx, ec)) {
-        const std::string name = e.path().filename().string();
-        int nr = 0;
-        bool digits = e.path().extension() == ".png" && name.size() == 9;
+        const int nr = sprite_number(e.path().filename().string());
 
-        for (size_t i = 0; digits && i < 5; i++) {
-            digits = name[i] >= '0' && name[i] <= '9';
-            nr = nr * 10 + (name[i] - '0');
-        }
-        if (digits && nr > 0 && nr < MAX_SPRITE && !has[(size_t)nr]) { /* stone_red.png and the like are not sprites */
+        if (nr > 0 && !has[(size_t)nr]) {
             has[(size_t)nr] = true;
             found++;
         }
@@ -90,16 +84,11 @@ int SpriteFiles::next_run(int count, int from, int to) const
     return -1;
 }
 
-int SpriteFiles::next_block(int size) const
+int SpriteFiles::next_character() const
 {
-    const int sets = (CLIENT_SPRITE_MAX + 1 - CHARACTER_SET_FIRST) / size;
+    const std::vector<int> free = free_character_sets([this](int nr) { return has_file(nr) || is_held(nr); });
 
-    for (int base = CHARACTER_SET_FIRST + (sets - 1) * size; base >= FIRST_NEW_SPRITE; base -= size) {
-        if (next_run(size, base, base + size - 1) == base) {
-            return base;
-        }
-    }
-    return -1;
+    return free.empty() ? -1 : free[0];
 }
 
 void SpriteFiles::forget(int nr)

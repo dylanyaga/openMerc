@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 #include "app/art_wizard.h"
-#include "app/file_dialog.h"
+#include "Common/file_dialog.h"
 #include "gfx/sprite_store.h"
 #include "world/map_data.h"
 

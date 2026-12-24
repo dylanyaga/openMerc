@@ -18,6 +18,7 @@
 #define STUDIO_ART_LIBRARY_H
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <vector>
 #include "Common/art_text.h"
@@ -30,9 +31,15 @@ struct ArtLibrary {
     /* reads <dir>/art.toml; no file is an empty library. False with err when it cannot be understood. */
     bool load(const std::string &dir, std::string &err);
     /* writes it (through a .tmp file) */
-    bool save(const std::string &dir, std::string &err) const;
+    bool save(const std::string &dir, std::string &err);
+    /* whether another program (Sprite Studio) has written the file since it was read or saved here, or known() */
+    bool changed(const std::string &dir) const;
+    void known(const std::string &dir);
     /* the asset holding sprite nr, else nullptr */
     const Art *at(int nr) const;
+
+  private:
+    std::filesystem::file_time_type seen = std::filesystem::file_time_type::min(); /* the file's; no file: this */
 };
 
 /* one thing of the scenery: a wall of the library (an asset can hold several) */

@@ -532,3 +532,112 @@ TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, an
     CHECK(s.map().at(604, 700).fsprite == 1238);
     CHECK((s.map().at(604, 700).flags & 3) == MF_MOVEBLOCK);
 }
+
+TEST_CASE("a character that Sprite Studio puts into the game is there at once, and so is a new picture of it")
+{
+    const Scratch graphics("studio-test-follow");
+    const std::string dir = graphics.dir.string();
+    const fs::path list = graphics.dir / "art.toml";
+    ArtLibrary other; /* the other program's */
+    std::string err;
+    int minutes = 0;
+    const auto written = [&] {
+        REQUIRE(other.save(dir, err));
+        fs::last_write_time(list, fs::file_time_type::clock::now() + std::chrono::minutes(++minutes));
+    };
+
+    write_test_png(graphics.dir / "00700.png", 32, 32, 10);
+    other.entries = {{"Lamp", ArtKind::Object, 700, 1, 0}, {"Rug", ArtKind::Object, FIRST_NEW_SPRITE, 1, 0}};
+    write_test_png(graphics.dir / sprite_file(FIRST_NEW_SPRITE), 32, 32, 10);
+    written();
+
+    Sitting s(Workspace::Art);
+    const auto offered = [&s](int nr) {
+        const std::vector<int> &all = s.desk->panels.item_sprites;
+
+        return std::find(all.begin(), all.end(), nr) != all.end();
+    };
+
+    s.project.gfx = dir;
+    s.screen->frame();
+    REQUIRE(s.project.art.entries.size() == 2);
+    CHECK(s.project.files.next_character() == 64464);
+    CHECK(offered(FIRST_NEW_SPRITE));
+    s.desk->art.show(0);
+    s.screen->frame();
+    CHECK(s.screen->shows("Sprite number 700"));
+
+    write_test_png(graphics.dir / "64464.png", 32, 32, 10);
+    other.entries.push_back({"Ghost", ArtKind::Character, 63440, CHARACTER_BLOCK, 0}); /* without pictures */
+    other.entries.insert(other.entries.begin(),
+                         {"Old dwarf", ArtKind::Character, 64464, CHARACTER_BLOCK, 0, 0, {}, "old_dwarf"});
+    written();
+    s.screen->frame();
+    CHECK(s.said("new art: Old dwarf"));
+    CHECK(s.project.files.has_file(64464));
+    CHECK(s.project.files.next_character() == 62416);
+    CHECK(sprite_names().of(64464) == "Old dwarf");
+    CHECK_FALSE(offered(64464)); /* it is no thing */
+    s.screen->frame();
+    CHECK(s.screen->shows("Sprite number 700")); /* the lamp is still the chosen one */
+    s.screen->click("Old dwarf  (64464)");
+    CHECK(s.screen->shows("Resources/Figures/old_dwarf.toml"));
+
+    s.desk->message.clear();
+    s.screen->frame();
+    CHECK(s.desk->message.empty()); /* once is enough */
+    std::ofstream(list) << "art = 5 [\n";
+    fs::last_write_time(list, fs::file_time_type::clock::now() + std::chrono::minutes(++minutes));
+    s.screen->frame();
+    CHECK(s.said("not read again"));
+    CHECK(s.project.art.entries.size() == 4); /* it keeps what it had */
+    s.desk->message.clear();
+    s.screen->frame();
+    CHECK(s.desk->message.empty());
+
+    other.entries = {{"Lamp", ArtKind::Object, 700, 1, 0}}; /* the others are taken out */
+    fs::remove(graphics.dir / "64464.png");
+    fs::remove(graphics.dir / sprite_file(FIRST_NEW_SPRITE));
+    written();
+    s.screen->frame();
+    CHECK(s.desk->art.selected == -1);
+    CHECK_FALSE(offered(FIRST_NEW_SPRITE));
+    CHECK(s.project.files.next_character() == 64464);
+}
+
+TEST_CASE("a picture that Sprite Studio has drawn anew is read again")
+{
+    const Scratch graphics("studio-test-follow-pictures");
+    SDL_Surface *screen = SDL_CreateSurface(64, 64, SDL_PIXELFORMAT_RGBA32);
+    SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(screen);
+    std::string err;
+
+    REQUIRE(renderer);
+    write_test_png(graphics.dir / "64464.png", 32, 32, 10);
+    write_test_png(graphics.dir / "00700.png", 32, 32, 10);
+    {
+        Project project;
+
+        project.gfx = graphics.dir.string();
+        project.art.entries = {{"Dwarf", ArtKind::Character, 64464, CHARACTER_BLOCK, 0, 0, {}, "dwarf"}};
+        REQUIRE(project.art.save(project.gfx, err));
+        REQUIRE(project.load_art(err));
+        village(project.map);
+        Desk desk(project, nullptr, renderer);
+
+        while (!desk.overview.done()) {
+            SDL_Delay(1);
+        }
+        desk.follow_art();
+        REQUIRE(desk.store.get(64464));
+        CHECK(desk.store.get(64464)->w == 32);
+        fs::remove(graphics.dir / "64464.png");
+        write_test_png(graphics.dir / "64464.png", 64, 32, 10);
+        fs::last_write_time(graphics.dir / "art.toml", fs::file_time_type::clock::now() + std::chrono::minutes(1));
+        desk.follow_art();
+        REQUIRE(desk.store.get(64464));
+        CHECK(desk.store.get(64464)->w == 64);
+    }
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroySurface(screen);
+}

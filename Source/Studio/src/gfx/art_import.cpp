@@ -290,7 +290,7 @@ int add_character(SpriteFiles &files, ArtLibrary &library, const std::string &gf
     art.name = name;
     art.kind = ArtKind::Character;
     art.count = CHARACTER_BLOCK;
-    art.first = files.next_block(CHARACTER_BLOCK);
+    art.first = files.next_character();
     if (name.empty() || art.first < 0) {
         err = name.empty() ? "it needs a name" : "there is no free block of numbers for another character";
         return -1;

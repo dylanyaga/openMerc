@@ -115,6 +115,8 @@ class Desk {
     }
     /* each frame: what the server has answered */
     void server_answers();
+    /* each frame, before anything is drawn: takes in the art another program (Sprite Studio) has added or changed */
+    void follow_art();
     /* reads the content again; everything not saved is gone */
     void reload();
     /* puts the last save's files back from the backup and reads them */

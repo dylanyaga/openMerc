@@ -12,8 +12,8 @@
  **************************************************************************/
 /* The system's file dialog. It answers some time later and from another thread; the panel that opened it asks each frame
    whether it has. */
-#ifndef STUDIO_FILE_DIALOG_H
-#define STUDIO_FILE_DIALOG_H
+#ifndef OPENMERC_COMMON_FILE_DIALOG_H
+#define OPENMERC_COMMON_FILE_DIALOG_H
 
 #include <SDL3/SDL.h>
 #include <memory>

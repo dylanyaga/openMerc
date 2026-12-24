@@ -12,6 +12,11 @@
  **************************************************************************/
 
 #include "Common/art_text.h"
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
 #include "Common/flags.h"
 #include "Common/quote.h"
 
@@ -72,6 +77,12 @@ bool read_row(const std::vector<TomlValue> &v, Art &a)
         }
         a.blocks = (blocks & 1 ? (uint32_t)MF_MOVEBLOCK : 0) | (blocks & 2 ? (uint32_t)MF_SIGHTBLOCK : 0);
     }
+    if (a.kind == ArtKind::Character && next < v.size()) {
+        if (v[next].type != TomlValue::Type::string) {
+            return false;
+        }
+        a.figure = v[next++].string;
+    }
     if (next < v.size()) {
         const int form = find_word(FORMS, ART_FORMS, v[next++]);
 
@@ -112,20 +123,24 @@ const char *art_form_name(ArtForm f)
 std::string art_toml(const std::vector<Art> &art)
 {
     std::string text = "# the art that has a name: name, kind, first sprite number, numbers held, animation; a wall: "
-                       "what it blocks;\n# then what it is to the light (thing if it is not said) and, if it shines, "
+                       "what it blocks; a character: the figure it is drawn from (Resources/Figures);\n# then what it "
+                       "is to the light (thing if it is not said) and, if it shines, "
                        "the row of the picture the light comes from (-1: none);\n# then where it touches the "
                        "ground, in pixels right of and below the middle of its tile\nart = [\n";
 
     for (const Art &a : art) {
         const bool wall = a.kind == ArtKind::Wall, off = a.light.stand_x || a.light.stand_y;
-        const bool shines = a.light.flame >= 0;
+        const bool shines = a.light.flame >= 0, lit = wall || shines || off || a.light.form != ArtForm::Thing;
 
         text += "  [" + quoted(a.name) + ", " + quoted(KINDS[(int)a.kind]) + ", " + std::to_string(a.first) + ", " +
                 std::to_string(a.count) + ", " + std::to_string(a.status);
         if (wall) {
             text += ", " + quoted(BLOCKS[(a.blocks & MF_MOVEBLOCK ? 1 : 0) + (a.blocks & MF_SIGHTBLOCK ? 2 : 0)]);
         }
-        if (wall || shines || off || a.light.form != ArtForm::Thing) {
+        if (a.kind == ArtKind::Character && (lit || !a.figure.empty())) {
+            text += ", " + quoted(a.figure);
+        }
+        if (lit) {
             text += ", " + quoted(FORMS[(int)a.light.form]);
         }
         if (shines || off) {
@@ -155,11 +170,53 @@ bool art_from_toml(const std::string &text, std::vector<Art> &art, std::string &
         if (!read_row(row.array, a)) {
             err = "entry " + std::to_string(art.size() + 1) +
                   ": it is [name, kind, first, count, status], a wall's goes on with what it blocks (nothing, way, "
-                  "sight, way and sight); then what it is to the light, the row of its flame and where it stands";
+                  "sight, way and sight), a character's with the figure it is drawn from; then what it is to the "
+                  "light, the row of its flame and where it stands";
             art.clear();
             return false;
         }
         art.push_back(std::move(a));
+    }
+    return true;
+}
+
+bool load_art(const std::string &graphics, std::vector<Art> &art, std::string &err)
+{
+    const std::filesystem::path path = std::filesystem::path(graphics) / "art.toml";
+    std::ifstream in(path, std::ios::binary);
+    std::stringstream text;
+
+    art.clear();
+    if (!in) {
+        return true;
+    }
+    text << in.rdbuf();
+    if (!art_from_toml(text.str(), art, err)) {
+        err = path.string() + ": " + err;
+        return false;
+    }
+    return true;
+}
+
+bool save_art(const std::string &graphics, const std::vector<Art> &art, std::string &err)
+{
+    namespace fs = std::filesystem;
+    const fs::path path = fs::path(graphics) / "art.toml", temp = fs::path(graphics) / "art.toml.tmp";
+    {
+        std::ofstream out(temp, std::ios::binary);
+
+        out << art_toml(art);
+        if (!out.flush()) {
+            err = temp.string() + ": cannot write";
+            return false;
+        }
+    }
+    std::error_code ec;
+
+    fs::rename(temp, path, ec);
+    if (ec) {
+        err = path.string() + ": " + ec.message();
+        return false;
     }
     return true;
 }

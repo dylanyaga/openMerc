@@ -142,6 +142,53 @@ void Desk::sprite_removed(int nr)
     }
 }
 
+void Desk::follow_art()
+{
+    if (!overview.done() || !project.art.changed(project.gfx)) { /* it reads the list of files until it is done */
+        return;
+    }
+    const ArtLibrary before = project.art;
+    std::string err, added;
+
+    if (!project.load_art(err)) {
+        project.art.known(project.gfx);
+        say("another program changed the art, but it was not read again: " + err, 14);
+        return;
+    }
+    const auto same = [](const ArtLibrary &in, const Art &a) {
+        const Art *there = in.at(a.first);
+
+        return there && there->first == a.first;
+    };
+
+    for (const Art &a : before.entries) {
+        for (int nr = a.first; !same(project.art, a) && nr < a.first + a.count; nr++) {
+            sprite_removed(nr);
+        }
+    }
+    for (const Art &a : project.art.entries) {
+        const bool is_new = !same(before, a);
+
+        if (is_new) {
+            added += (added.empty() ? "" : ", ") + a.name;
+        }
+        for (int nr = a.first; (is_new || !a.figure.empty()) && nr < a.first + a.count; nr++) {
+            if (project.files.has_file(nr)) { /* a figure's pictures may be others now */
+                sprite_added(nr);
+            }
+        }
+    }
+    if (art.selected >= 0 && art.selected < (int)before.entries.size()) { /* the list may be in another order */
+        const int first = before.entries[(size_t)art.selected].first;
+        const auto now = std::find_if(project.art.entries.begin(), project.art.entries.end(),
+                                      [first](const Art &a) { return a.first == first; });
+
+        art.selected = now == project.art.entries.end() ? -1 : (int)(now - project.art.entries.begin());
+        art.name_for = -1;
+    }
+    say(added.empty() ? "the art was changed by another program" : "new art: " + added);
+}
+
 ArtEnv Desk::art_env()
 {
     ArtEnv env;

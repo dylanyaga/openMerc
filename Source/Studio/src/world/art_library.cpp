@@ -15,54 +15,44 @@
 #include <algorithm>
 
 #include <filesystem>
-#include <fstream>
-#include <sstream>
 #include "Common/flags.h"
 #include "Common/toml.h"
 #include "gfx/sprite_files.h"
 #include "world/map_data.h"
 #include "world/text_search.h"
 
-bool ArtLibrary::load(const std::string &dir, std::string &err)
+static std::filesystem::file_time_type written(const std::string &dir)
 {
-    const std::filesystem::path path = std::filesystem::path(dir) / "art.toml";
-    std::ifstream in(path, std::ios::binary);
+    std::error_code ec;
+    const auto when = std::filesystem::last_write_time(std::filesystem::path(dir) / "art.toml", ec);
 
-    entries.clear();
-    if (!in) {
-        return true;
-    }
-    std::stringstream text;
-
-    text << in.rdbuf();
-    if (!art_from_toml(text.str(), entries, err)) {
-        err = path.string() + ": " + err;
-        return false;
-    }
-    return true;
+    return ec ? std::filesystem::file_time_type::min() : when;
 }
 
-bool ArtLibrary::save(const std::string &dir, std::string &err) const
+bool ArtLibrary::load(const std::string &dir, std::string &err)
 {
-    namespace fs = std::filesystem;
-    const fs::path path = fs::path(dir) / "art.toml", temp = fs::path(dir) / "art.toml.tmp";
-    {
-        std::ofstream out(temp, std::ios::binary);
+    known(dir);
+    return load_art(dir, entries, err);
+}
 
-        out << art_toml(entries);
-        if (!out.flush()) {
-            err = temp.string() + ": cannot write";
-            return false;
-        }
-    }
-    std::error_code ec;
+bool ArtLibrary::save(const std::string &dir, std::string &err)
+{
+    const bool saved = save_art(dir, entries, err);
 
-    fs::rename(temp, path, ec);
-    if (ec) {
-        err = path.string() + ": " + ec.message();
-        return false;
+    if (saved) {
+        known(dir);
     }
-    return true;
+    return saved;
+}
+
+bool ArtLibrary::changed(const std::string &dir) const
+{
+    return written(dir) != seen;
+}
+
+void ArtLibrary::known(const std::string &dir)
+{
+    seen = written(dir);
 }
 
 const Art *ArtLibrary::at(int nr) const

@@ -253,48 +253,22 @@ TEST_CASE("the checks: a stoned NPC without an active master is freed; with one,
     CHECK(master.has(CF_STONED));
 }
 
-TEST_CASE("players nobody plays: due after days or weeks by their experience; it is only logged")
-{
-    BlankWorld w;
-    Character c = make_player({.name = "Sleeper"});
-    constexpr int DAY = 24 * 60 * 60;
-    const struct {
-        int points, days;
-    } rows[] = {{0, 3},       {1, 7},       {9999, 7},     {10000, 14},   {99999, 14},
-                {100000, 28}, {999999, 28}, {1000000, 42}, {50000000, 42}};
-
-    game().clock.set_mode(Clock::Mode::simulated); /* the time stands still */
-    for (const auto &r : rows) {
-        INFO("experience ", r.points);
-        c->points_tot = r.points;
-        c->login_date = (int)merc_time() - r.days * DAY;
-        CHECK(logged([&] { c.check_expiry(); }).empty());
-        c->login_date--;
-        CHECK(has(logged([&] { c.check_expiry(); }), "Should have erased player Sleeper"));
-    }
-    CHECK(c->used == USE_ACTIVE);
-}
-
 /* ---- every character's tick ---- */
 
-TEST_CASE("the tick: each character is checked once in 1024 ticks, an inactive one for its age instead")
+TEST_CASE("the tick: each character is checked once in 1024 ticks")
 {
     BlankWorld w;
-    Character npc = make_npc({.name = "Rat"}), away = make_player({.name = "Sleeper", .x = ARENA_X + 3, .y = ARENA_Y});
-    int fixed_at = 0, aged_at = 0;
+    Character npc = make_npc({.name = "Rat"});
+    int fixed_at = 0;
 
-    away->used = USE_NONACTIVE;
-    away->login_date = 1;
     npc->flags |= CF_NOSLEEP;
     for (int n = 1; n <= 20; n++) {
         globals()->ticker = 5 * 1024 + n - 1;
         npc->item[0] = 4711; /* nobody's */
-        const std::string logs = logged([] { tick(); });
+        tick();
         fixed_at += npc->item[0] == 0 ? n : 0;
-        aged_at += has(logs, "Should have erased player Sleeper") ? n : 0;
     }
     CHECK(fixed_at == npc.nr());
-    CHECK(aged_at == away.nr());
 }
 
 TEST_CASE("the tick: a monster's body is gone after half an hour with all it had; a player's stays")

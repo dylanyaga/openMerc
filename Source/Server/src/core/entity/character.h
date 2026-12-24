@@ -361,9 +361,6 @@ class Character : public Handle<Character, CharId, struct character> {
        and its items' links repaired, a stoned NPC without an active master
        freed; 1 = fine (was check_valid) */
     int check_sanity() const;
-    /* logs a player who would be erased for not logging in (erasing is
-       disabled) (was check_expire) */
-    void check_expiry() const;
     /* whether it keeps its NPC group awake: an active player, usurper or
        no-sleeper, or awake (was group_active) */
     int group_active() const;

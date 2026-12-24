@@ -161,41 +161,6 @@ int Character::check_sanity() const
     return 1;
 }
 
-void Character::check_expiry() const
-{
-    Character cn = *this;
-    int erase = 0, t, week = 60 * 60 * 24 * 7, day = 60 * 60 * 24;
-
-    t = merc_time();
-
-    if (cn->points_tot == 0) {
-        if (cn->login_date + 3 * day < t) {
-            erase = 1;
-        }
-    } else if (cn->points_tot < 10000) {
-        if (cn->login_date + 1 * week < t) {
-            erase = 1;
-        }
-    } else if (cn->points_tot < 100000) {
-        if (cn->login_date + 2 * week < t) {
-            erase = 1;
-        }
-    } else if (cn->points_tot < 1000000) {
-        if (cn->login_date + 4 * week < t) {
-            erase = 1;
-        }
-    } else {
-        if (cn->login_date + 6 * week < t) {
-            erase = 1;
-        }
-    }
-    if (erase) {
-        xlog("Should have erased player %s, %d exp; however disabled during development", cn->name, cn->points_tot);
-        //god_destroy_items(cn);
-        //cn->used=USE_EMPTY;
-    }
-}
-
 int Character::group_active() const
 {
     Character cn = *this;
@@ -322,9 +287,6 @@ void Game::tick_characters()
             co->flags &= ~CF_UPDATE;
         }
 
-        if (co->used == USE_NONACTIVE && (co.nr() & 1023) == (globals()->ticker & 1023)) {
-            co.check_expiry();
-        }
         if (co.is_body()) {
             if (!co.is_player() && co->corpse.age++ > minutes(30)) {
                 chlog(co.nr(), "removing lost body");

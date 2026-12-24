@@ -65,6 +65,8 @@ struct Judge {
 Judge judge_stand(const PictureSet &original);
 /* the same and every other picture of the walk: long steps show the hips and the thighs better than standing does */
 Judge judge_body(const PictureSet &original);
+/* some of every motion, for what he wears and holds: standing, two steps of the walk and the middle of each action */
+Judge judge_look(const PictureSet &original);
 /* all pictures of one frame of a motion ("walk" or one of ACTION_NAMES); an action's arms are not to be held oddly */
 Judge judge_frame(const PictureSet &original, const std::string &motion, int frame);
 
@@ -105,6 +107,9 @@ using Told = std::function<void(int round, double score)>;
 /* Fits the body, all parts and materials and the standing pose: each round the whole body, then part by part, then the
    colours. */
 void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const Told &told);
+
+/* The same without the body and the pose: only parts, materials. */
+void fit_look(Subject &subject, const Judge &judge, const Effort &effort, const Told &told);
 
 /* Fits the eight poses of a motion ("walk" or one of ACTION_NAMES), each to its pictures in all facings; the body stays
    as it is. The first round finds them: a walk's each by itself from several guesses, an action's one after the other,

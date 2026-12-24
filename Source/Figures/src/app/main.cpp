@@ -39,6 +39,7 @@ int usage()
             "    changes the figure's files to make it look more like that character. WHAT is\n"
             "    stand           his body and how he stands, by the pictures of him standing and turning\n"
             "    body            the same, by half of the walk's pictures too (fit the walk first)\n"
+            "    look            only parts and colours, by some pictures of every motion (fit all poses first)\n"
             "    walk, attack, pick_up, ...   his poses in that motion\n"
             "    actions         his poses in all eight of them, attack to skill\n"
             "    --rounds        how often it goes over all of it (3)\n");
@@ -112,6 +113,8 @@ int main(int argc, char **argv)
 
         if (what == "stand" || what == "body") {
             fit_body(subject, what == "stand" ? judge_stand(original) : judge_body(original), effort, told);
+        } else if (what == "look") {
+            fit_look(subject, judge_look(original), effort, told);
         } else if (what == "actions") {
             for (const char *action : ACTION_NAMES) {
                 doing = action;

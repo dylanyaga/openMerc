@@ -268,6 +268,15 @@ Judge judge_body(const PictureSet &original)
     return judge;
 }
 
+Judge judge_look(const PictureSet &original)
+{
+    return judge_by(original, [](const SetPicture &p) {
+        const std::string motion = p.motion;
+
+        return motion == "stand" || (motion == "walk" ? p.frame % 4 == 1 : motion != "turn" && p.frame == 3);
+    });
+}
+
 Judge judge_frame(const PictureSet &original, const std::string &motion, int frame)
 {
     Judge judge = judge_by(original, [&](const SetPicture &p) { return p.motion == motion && p.frame == frame; });
@@ -377,30 +386,67 @@ std::vector<Subject> scatter(const Subject &subject, const std::vector<Knob> &kn
     return out;
 }
 
+namespace {
+
+/* searches among some of a subject's values, one search after the other, each with numbers of its own */
+class Searches {
+  public:
+    Searches(Subject &of, const Judge &by, const Effort &how_long) : subject(of), judge(by), effort(how_long)
+    {}
+
+    double better(const std::vector<Knob> &knobs, int steps)
+    {
+        return improve(subject, knobs, judge,
+                       {.rounds = steps, .tries = 20, .workers = effort.workers, .seed = seed++});
+    }
+    /* part by part, then all colours; the score after that */
+    double look()
+    {
+        std::vector<Knob> colours;
+
+        for (size_t p = 0; p < subject.figure.parts.size(); p++) {
+            const std::vector<Knob> part = part_knobs(subject.figure, p);
+
+            /* a part with many rings needs longer */
+            better(part, std::max(1, effort.steps * (int)part.size() / 90));
+        }
+        for (size_t m = 0; m < subject.figure.materials.size(); m++) {
+            for (const Knob &k : material_knobs(m)) {
+                colours.push_back(k);
+            }
+        }
+        return better(colours, effort.steps / 2);
+    }
+
+  private:
+    Subject &subject;
+    const Judge &judge;
+    const Effort &effort;
+    unsigned seed = 1;
+};
+
+} // namespace
+
 void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const Told &told)
 {
-    std::vector<Knob> body = body_knobs(), colours;
-    unsigned seed = 1;
+    Searches searches(subject, judge, effort);
+    std::vector<Knob> body = body_knobs();
 
     for (const Knob &k : pose_knobs([](Subject &s) -> Pose & { return s.poses.stand; })) {
         body.push_back(k);
     }
-    for (size_t m = 0; m < subject.figure.materials.size(); m++) {
-        for (const Knob &k : material_knobs(m)) {
-            colours.push_back(k);
-        }
+    for (int round = 1; round <= effort.rounds; round++) {
+        searches.better(body, effort.steps * 2 / 3);
+        told(round, searches.look());
     }
-    const auto better = [&](const std::vector<Knob> &knobs, int steps) {
-        return improve(subject, knobs, judge,
-                       {.rounds = steps, .tries = 20, .workers = effort.workers, .seed = seed++});
-    };
+}
+
+void fit_look(Subject &subject, const Judge &judge, const Effort &effort, const Told &told)
+{
+    Searches searches(subject, judge, effort);
 
     for (int round = 1; round <= effort.rounds; round++) {
-        better(body, effort.steps * 2 / 3);
-        for (size_t p = 0; p < subject.figure.parts.size(); p++) {
-            better(part_knobs(subject.figure, p), std::max(1, effort.steps / 8));
-        }
-        told(round, better(colours, effort.steps / 2));
+        told(round, searches.look());
     }
 }
 

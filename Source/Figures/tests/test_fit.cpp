@@ -293,6 +293,12 @@ TEST_CASE("a frame of a motion is judged in all of its facings, a body by standi
     CHECK(judge_frame(all, "pick_up", 7).offsets == std::vector<int>{231, 239, 247, 255});
     CHECK(judge_frame({{75, all.at(75)}}, "walk", 3).offsets == std::vector<int>{75});
     CHECK(judge_body(all).offsets.size() == 16 + 4 * 8);
+    const std::vector<int> look = judge_look(all).offsets;
+
+    CHECK(look.size() == 8 + 2 * 8 + 8 * 4);
+    for (const int offset : {0, 56, 65, 69, 121, 195, 443}) {
+        CHECK_MESSAGE(std::ranges::count(look, offset) == 1, offset);
+    }
 }
 
 TEST_CASE("what is searched for is held to where it is pulled")
@@ -515,6 +521,32 @@ TEST_CASE("the poses of a motion are found, each its own, and a joint nobody see
     CHECK(scores[1] > 0.85);
 }
 
+TEST_CASE("fitting the look changes parts and colours, and leaves body and poses alone")
+{
+    const Subject right = {two_balls(), PoseSet::still({}), {}};
+    PictureSet original = draw_set(right.figure, right.poses);
+    Subject s = right;
+    std::vector<double> scores;
+
+    std::erase_if(original, [](const auto &p) { return p.first != 0 && p.first != 24 && p.first != 195; });
+    s.figure.materials[0].colour = {120, 60, 0};
+    s.figure.parts[0].shift_front += 2;
+    s.figure.body.torso += 1; /* wrong as well, but not its business */
+    const Judge judge = judge_look(original);
+    const Figure before = s.figure;
+    const double at_first = judge(s);
+
+    fit_look(s, judge, {.rounds = 2, .workers = cores(), .steps = 24},
+             [&scores](int, double score) { scores.push_back(score); });
+    REQUIRE(scores.size() == 2);
+    CHECK(scores[1] > at_first + 0.1);
+    CHECK(scores[1] == judge(s));
+    CHECK(s.figure.body == before.body);
+    CHECK(s.poses == right.poses);
+    CHECK(s.figure.parts[0] != before.parts[0]);
+    CHECK(s.figure.materials[0] != before.materials[0]);
+}
+
 TEST_CASE("a joint nobody sees that has strayed in one frame is brought back by the frames beside it")
 {
     Subject s = {plain_figure({ball(Bone::Torso, Side::Middle, 100, 5), ball(Bone::Shin, Side::Both, 100, 4)}),
@@ -544,6 +576,8 @@ TEST_CASE("fitting the body tells each round and changes only the standing pose"
     std::vector<double> scores;
 
     s.figure.materials[0].colour = {120, 60, 0};
+    s.figure.body.torso += 3;
+    const Body wrong = s.figure.body;
     const double before = judge_stand(original)(s);
 
     fit_body(s, judge_stand(original), {.rounds = 2, .workers = cores(), .steps = 24},
@@ -551,5 +585,6 @@ TEST_CASE("fitting the body tells each round and changes only the standing pose"
     REQUIRE(scores.size() == 2);
     CHECK(scores[0] > before);
     CHECK(scores[1] == judge_stand(original)(s));
+    CHECK(s.figure.body != wrong);
     CHECK(s.poses.walk[0] == Pose{});
 }

@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-/* For the tests of Studio and Figures. A panel on a screen that isn't there: ImGui draws it into nothing, and a test clicks its widgets by the words on
+/* For the tests of Studio and Sprite Studio. A panel on a screen that isn't there: ImGui draws it into nothing, and a test clicks its widgets by the words on
    them and types into its boxes, as a person would. */
 #ifndef COMMON_UI_SCREEN_H
 #define COMMON_UI_SCREEN_H

@@ -30,18 +30,18 @@ namespace {
 int usage()
 {
     fprintf(stderr,
-            "openmerc-figures [FIGURE.toml] [--graphics FOLDER] [--beside FIRST] [--screenshot FILE.png]\n"
+            "openmerc-sprite-studio [FIGURE.toml] [--graphics FOLDER] [--beside FIRST] [--screenshot FILE.png]\n"
             "    the window: change a character and see him move\n"
             "    --beside        the game's character next to him, by its first picture\n"
             "    --screenshot    saves what the window shows and ends\n"
-            "openmerc-figures draw FIGURE.toml FOLDER [--replace]\n"
+            "openmerc-sprite-studio draw FIGURE.toml FOLDER [--replace]\n"
             "    draws all pictures of a character into the folder, as NNN.png: Studio's Art page takes them in\n"
             "    --replace       over the pictures that are there already\n"
-            "openmerc-figures compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
+            "openmerc-sprite-studio compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
             "    how much the figure looks like the game's character whose first picture is FIRST\n"
             "    --graphics      where the game's pictures are (Resources/Graphics)\n"
             "    --sheet         also draws both, one motion of them: stand, walk, turn, attack, pick_up, ...\n"
-            "openmerc-figures fit FIGURE.toml FIRST WHAT [--graphics FOLDER] [--rounds N]\n"
+            "openmerc-sprite-studio fit FIGURE.toml FIRST WHAT [--graphics FOLDER] [--rounds N]\n"
             "    changes the figure's files to make it look more like that character. WHAT is\n"
             "    stand           his body and how he stands, by the pictures of him standing and turning\n"
             "    body            the same, by half of the walk's pictures too (fit the walk first)\n"

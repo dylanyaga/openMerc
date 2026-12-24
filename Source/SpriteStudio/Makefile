@@ -7,13 +7,13 @@
 # of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
 # Non-commercial use only, as the original licence asks.
 
-# openMerc Figures: makes the pictures of the game's characters (Linux and Windows)
+# openMerc Sprite Studio: makes the pictures of the game's characters (Linux and Windows)
 #   Needs: sudo apt install libsdl3-dev
-#   make        builds build/linux/openmerc-figures
+#   make        builds build/linux/openmerc-sprite-studio
 #   make test   unit tests (doctest) and check-format
 #   make test-deep   the tests under ASan + UBSan (before a push or a milestone)
 # Windows: MinGW-w64 g++ cross-compile (64-bit)
-#   make PLATFORM=windows        builds build/windows/openmerc-figures.exe and
+#   make PLATFORM=windows        builds build/windows/openmerc-sprite-studio.exe and
 #                                SDL3.dll beside it; the first run downloads
 #                                the official SDL3 MinGW developer release
 #                                into deps/ (pinned version, SHA-256 checked)
@@ -40,7 +40,7 @@ endif
 ifeq ($(PLATFORM),linux)
 CXX      ?= g++
 BUILD    := build/obj
-PROGRAM  := build/linux/openmerc-figures
+PROGRAM  := build/linux/openmerc-sprite-studio
 SDL_CFLAGS := $(shell pkg-config --cflags sdl3)
 SDL_LIBS   := $(shell pkg-config --libs sdl3)
 PLAT_LIBS  := -pthread
@@ -49,7 +49,7 @@ else ifeq ($(PLATFORM),windows)
 TARGET   ?= x86_64-w64-mingw32
 CXX      := $(TARGET)-g++
 BUILD    := build/obj-windows
-PROGRAM  := build/windows/openmerc-figures.exe
+PROGRAM  := build/windows/openmerc-sprite-studio.exe
 SDL_CFLAGS := -I$(SDL_DIR)/include -DNOMINMAX
 SDL_LIBS   := -L$(SDL_DIR)/lib -lSDL3
 # SDL3 is a DLL; libgcc, libstdc++ and winpthreads are linked statically

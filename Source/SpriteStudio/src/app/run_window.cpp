@@ -25,7 +25,7 @@ namespace {
 int failed(const std::string &why)
 {
     fprintf(stderr, "%s\n", why.c_str());
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "openMerc Figures", why.c_str(), nullptr);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "openMerc Sprite Studio", why.c_str(), nullptr);
     return 1;
 }
 
@@ -61,7 +61,7 @@ void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::st
         app.frame((double)(now - last) / 1e9);
         last = now;
 
-        const std::string wanted = std::string("openMerc Figures") + (app.document.dirty() ? " *" : "");
+        const std::string wanted = std::string("openMerc Sprite Studio") + (app.document.dirty() ? " *" : "");
 
         if (title != wanted) {
             title = wanted;
@@ -83,11 +83,11 @@ void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::st
 
 int run_window(const WindowOptions &options)
 {
-    SDL_SetAppMetadata("openMerc Figures", "0.1", "openmerc-figures");
+    SDL_SetAppMetadata("openMerc Sprite Studio", "0.1", "openmerc-sprite-studio");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         return failed(std::string("SDL: ") + SDL_GetError());
     }
-    SDL_Window *window = SDL_CreateWindow("openMerc Figures", options.width, options.height,
+    SDL_Window *window = SDL_CreateWindow("openMerc Sprite Studio", options.width, options.height,
                                           SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
 

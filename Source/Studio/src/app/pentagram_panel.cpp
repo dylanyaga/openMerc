@@ -53,7 +53,7 @@ std::map<int, int> number_counts(const MapData &map)
     std::map<int, int> counts;
 
     for (const PlacedItem &p : map.items) {
-        if (!p.deleted && family_of(p.table) == ItemFamily::Pentagram) {
+        if (!p.deleted && p.family == ItemFamily::Pentagram) {
             counts[info_of(p.table).number]++;
         }
     }
@@ -66,7 +66,7 @@ void placed_pentagrams(const MapData &map, ItemUi &ui, PentagramUi &state)
     std::vector<int> levels;
 
     for (const PlacedItem &p : map.items) {
-        if (!p.deleted && family_of(p.table) == ItemFamily::Pentagram) {
+        if (!p.deleted && p.family == ItemFamily::Pentagram) {
             levels.push_back(info_of(p.table).level);
         }
     }
@@ -94,7 +94,7 @@ void placed_pentagrams(const MapData &map, ItemUi &ui, PentagramUi &state)
     for (size_t i = 0; i < map.items.size(); i++) {
         const PlacedItem &it = map.items[i];
 
-        if (it.deleted || family_of(it.table) != ItemFamily::Pentagram) {
+        if (it.deleted || it.family != ItemFamily::Pentagram) {
             continue;
         }
         const PentaInfo pi = info_of(it.table);
@@ -155,7 +155,7 @@ void pentagram_overlay(const MapData &map, MapView &view)
     const std::map<int, int> counts = number_counts(map);
 
     for (const PlacedItem &p : map.items) {
-        if (!p.deleted && family_of(p.table) == ItemFamily::Pentagram) {
+        if (!p.deleted && p.family == ItemFamily::Pentagram) {
             const PentaInfo pi = info_of(p.table);
             const bool twice = counts.at(pi.number) > 1;
 
@@ -184,7 +184,7 @@ ItemPanelResult pentagram_form(Editor &ed, MapData &map, SpriteStore &store, Ite
 
     for (int i : picked) {
         if (i >= 0 && i < (int)map.items.size() && !map.items[(size_t)i].deleted &&
-            family_of(map.items[(size_t)i].table) == ItemFamily::Pentagram) {
+            map.items[(size_t)i].family == ItemFamily::Pentagram) {
             many.insert(i);
         }
     }

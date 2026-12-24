@@ -65,7 +65,7 @@ int next_free_shrine_bit(const MapData &map)
     uint32_t taken = 0;
 
     for (const PlacedItem &it : map.items) {
-        if (!it.deleted && family_of(it.table) == ItemFamily::Shrine) {
+        if (!it.deleted && it.family == ItemFamily::Shrine) {
             taken |= (uint32_t)item_slot(it.table, SHRINE_BIT_SLOT);
         }
     }

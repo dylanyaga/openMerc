@@ -27,6 +27,7 @@
 #include "Common/recipe_data.h"
 #include "Common/zone_data.h"
 #include "Common/toml.h"
+#include "world/item_family.h"
 #include "world/record_file.h"
 
 constexpr int MAP_SIZE = MAPX; /* tiles per side: the map is square */
@@ -49,13 +50,14 @@ struct PlacedItem {
     int number = 0; /* the file's number: the item's number in the world */
     int sprite = 0; /* sprite[0] */
     std::string name;
-    int next = -1;        /* the next item on the same tile */
+    ItemFamily family = ItemFamily::Plain; /* what its driver makes it (item_family.h) */
+    int next = -1;                         /* the next item on the same tile */
     TomlTable table;      /* every field, in the file's order: its kind's, and on top the values of its own */
     uint32_t own = 0;     /* which values are its own (Common/placed_item.h); without a kind (temp 0) all are */
     std::string file;     /* the file it was read from or last saved to, relative to items/; empty = none yet */
     bool deleted = false; /* removed in the editor: its file goes at the next save */
 
-    /* x, y, sprite and name from the table */
+    /* x, y, sprite, name and family from the table: after every change of it */
     void sync();
 };
 

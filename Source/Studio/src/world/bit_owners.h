@@ -38,7 +38,7 @@ std::vector<Info> bit_owners(const MapData &map, ItemFamily family, int (*bit_of
     for (size_t i = 0; i < map.items.size(); i++) {
         const PlacedItem &it = map.items[i];
 
-        if (it.deleted || family_of(it.table) != family) {
+        if (it.deleted || it.family != family) {
             continue;
         }
         Info o;

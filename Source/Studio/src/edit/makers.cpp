@@ -186,7 +186,7 @@ bool rebuild_shrine_room(Editor &ed, int item, Facing facing, std::string &err)
     const MapData &map = ed.content();
 
     if (item < 0 || item >= (int)map.items.size() || map.items[(size_t)item].deleted ||
-        family_of(map.items[(size_t)item].table) != ItemFamily::Shrine) {
+        map.items[(size_t)item].family != ItemFamily::Shrine) {
         err = "that is not a shrine";
         return false;
     }

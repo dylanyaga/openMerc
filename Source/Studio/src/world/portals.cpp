@@ -239,7 +239,7 @@ std::vector<Link> portal_links(const MapData &map, int asked)
     for (size_t i = 0; i < map.items.size(); i++) {
         const PlacedItem &p = map.items[i];
 
-        if (p.deleted || family_of(p.table) != ItemFamily::Portal) {
+        if (p.deleted || p.family != ItemFamily::Portal) {
             continue;
         }
         Link l;

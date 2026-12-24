@@ -1204,7 +1204,7 @@ void placed_item_list(const MapData &map, ItemUi &ui)
     for (size_t i = 0; i < map.items.size(); i++) {
         const PlacedItem &it = map.items[i];
 
-        if (it.deleted || family_of(it.table) != ui.family) {
+        if (it.deleted || it.family != ui.family) {
             continue;
         }
         if (!want.empty() &&

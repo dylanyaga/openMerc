@@ -292,7 +292,7 @@ bool MapView::find_sprite_under(Found kind, Vec mouse, Vec mid)
             } else if (kind == Found::Item) {
                 const int it = options.show_items ? map.item_at(x, y) : -1;
 
-                if (it >= 0 && item_family >= 0 && (int)family_of(map.items[(size_t)it].table) != item_family) {
+                if (it >= 0 && item_family >= 0 && (int)map.items[(size_t)it].family != item_family) {
                     continue;
                 }
 
@@ -555,18 +555,24 @@ void MapView::draw_tiles(SDL_Renderer *r, SDL_FRect area)
     }
 
     if (selected_tiles && !selected_tiles->empty()) { /* the selected tiles: a pale diamond with an outline */
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        for (int y = y0; y <= y1; y++) {
-            for (int x = x0; x <= x1; x++) {
-                if (!selected_tiles->count(y * MAP_SIZE + x)) {
-                    continue;
-                }
-                const Diamond d(camera.to_screen(tile_centre(x, y), mid), z);
+        std::vector<Diamond> chosen;
 
-                Diamonds(r).add(d, {0.4f, 0.9f, 1.f, 0.3f});
-                SDL_SetRenderDrawColor(r, 90, 230, 255, 200);
-                d.outline(r);
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        {
+            Diamonds filled(r); /* all in one draw call */
+
+            for (int y = y0; y <= y1; y++) {
+                for (int x = x0; x <= x1; x++) {
+                    if (selected_tiles->count(y * MAP_SIZE + x)) {
+                        chosen.emplace_back(camera.to_screen(tile_centre(x, y), mid), z);
+                        filled.add(chosen.back(), {0.4f, 0.9f, 1.f, 0.3f});
+                    }
+                }
             }
+        }
+        SDL_SetRenderDrawColor(r, 90, 230, 255, 200);
+        for (const Diamond &d : chosen) {
+            d.outline(r);
         }
     }
     if (options.grid && z >= 1) {

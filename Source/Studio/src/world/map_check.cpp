@@ -92,7 +92,7 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
     std::map<int, Count> numbers;
 
     for (const PlacedItem &p : map.items) {
-        if (!p.deleted && family_of(p.table) == ItemFamily::Pentagram) {
+        if (!p.deleted && p.family == ItemFamily::Pentagram) {
             Count &c = numbers[(int)item_slot(p.table, IDD_PENTA_NUMBER)];
 
             if (!c.tiles++) {

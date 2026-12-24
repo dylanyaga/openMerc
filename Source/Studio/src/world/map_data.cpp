@@ -154,6 +154,7 @@ void PlacedItem::sync()
     y = (int)table_int(table, "y");
     sprite = (int)table_first(table, "sprite");
     name = table_string(table, "name");
+    family = family_of(table);
 }
 
 void MapData::link_item(int index)

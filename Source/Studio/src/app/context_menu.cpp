@@ -112,7 +112,7 @@ std::string map_menu(const char *id, const MapMenu &m, Editor &ed, MapData &map,
             std::set<int> mine;
 
             for (int i : its) {
-                if (family_of(map.items[(size_t)i].table) == h.family) {
+                if (map.items[(size_t)i].family == h.family) {
                     mine.insert(i);
                 }
             }

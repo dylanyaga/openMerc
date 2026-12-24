@@ -538,16 +538,6 @@ void Populator::reset_item(int n)
     }
 }
 
-void Populator::reset_changed_items(void)
-{
-    static int changelist[] = {};
-    int n;
-
-    for (n = 0; n < (int)(sizeof(changelist) / sizeof(int)); n++) {
-        reset_item(changelist[n]);
-    }
-}
-
 #define RESETTICKER (TICKS * 60)
 
 void Populator::tick(void)
@@ -571,23 +561,6 @@ void Populator::tick(void)
     if (globals()->reset_item) {
         reset_item(globals()->reset_item);
         globals()->reset_item = 0;
-    }
-}
-
-void Populator::reset_all(void)
-{
-    int n;
-
-    for (n = 1; n < MAXTCHARS; n++) {
-        if (CharTemplate(n)->used != USE_EMPTY) {
-            reset_char(n);
-        }
-    }
-    for (n = 1; n < MAXTITEM; n++) {
-        if (ItemTemplate(n)->used != USE_EMPTY && ItemTemplate(n)->driver != IDR_LAB13GATE1 &&
-            ItemTemplate(n)->driver != IDR_LAB13GATE2) {
-            reset_item(n);
-        }
     }
 }
 

@@ -91,7 +91,6 @@ template <class Give> int Targeted::tell_good(Character c, Character target, int
         target.hear_sound(c.sound_of(SND_CAST));
         c.hear_sound(c.sound_of(SND_CAST));
         chlog(c.nr(), "%s", filled(chlog_on, {target->name}).c_str());
-        target.show_effect(FX_GOODMAGIC);
         target.show_spell_visual(visual);
         if (visual != 0) {
             c.show_spell_visual(visual | SPELL_VISUAL_CASTER);
@@ -105,11 +104,8 @@ template <class Give> int Targeted::tell_good(Character c, Character target, int
         if (c.is_player()) {
             chlog(c.nr(), "%s", chlog_self);
         }
-        c.show_effect(FX_GOODMAGIC);
         c.show_spell_visual(visual);
     }
-
-    c.show_effect(FX_CASTERMAGIC);
 
     return 1;
 }

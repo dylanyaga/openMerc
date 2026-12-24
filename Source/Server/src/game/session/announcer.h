@@ -39,7 +39,6 @@ class Announcer {
     /* to staff, imps and usurpers online, in font 2; when <source> is
 	   invisible or hidden from #who, only to those of its invisibility
 	   level or above (was do_admin_log) */
-    void admins(Character source, const char *format, ...) const __attribute__((format(printf, 3, 4)));
     /* to every player, in font 2 (announce) / font 0 (caution); prefixed
 	   "[author] " for those who may know who <source> is (a source of 0:
 	   nobody); hidden from those below an invisible source's level; an

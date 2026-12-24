@@ -32,7 +32,6 @@
 namespace {
 
 using Ints = std::vector<int>;
-using Glows = std::set<int>;
 
 /* a caster and another player one tile below, who hears too; their references differ from their names, to tell which one
    a text uses */
@@ -179,7 +178,6 @@ TEST_CASE("good spells: cast on oneself, each costs its mana and exhaustion, say
         CHECK(p.mage.mana_spent() == s.mana);
         CHECK(exhausted_for(p.c) == s.exhaust);
         CHECK(pictures(p.c) == Ints{s.visual});
-        CHECK(glows(p.c) == Glows{FX_GOODMAGIC, FX_CASTERMAGIC});
         CHECK(log.find(std::string(s.log_self) + "\n") != std::string::npos);
         CHECK(p.friend_.hear().text.empty());
     }
@@ -220,8 +218,6 @@ TEST_CASE("good spells: cast on another, he feels it, the caster is told of it, 
         CHECK(exhausted_for(p.co) == 0);
         CHECK(pictures(p.co) == Ints{s.visual});
         CHECK(pictures(p.c) == Ints{s.visual | SPELL_VISUAL_CASTER});
-        CHECK(glows(p.co) == Glows{FX_GOODMAGIC});
-        CHECK(glows(p.c) == Glows{FX_CASTERMAGIC});
         CHECK(log.find(s.log_on) != std::string::npos);
         if (s.skill != SK_HEAL) {
             CHECK(spell_on(p.co, s.skill));
@@ -646,8 +642,6 @@ TEST_CASE("curse: takes a third of its power from every attribute for two minute
     CHECK(exhausted_for(f.c) == seconds(4));
     CHECK(pictures(f.co) == Ints{SPELL_VISUAL_CURSE});
     CHECK(pictures(f.c) == Ints{SPELL_VISUAL_CURSE_CAST});
-    CHECK(glows(f.co) == Glows{FX_EVILMAGIC});
-    CHECK(glows(f.c) == Glows{FX_CASTERMAGIC});
     CHECK(log.find("Cast Curse on Foe") != std::string::npos);
     CHECK(is_enemy(f.co, f.c));
 }
@@ -678,8 +672,6 @@ TEST_CASE("stun: lasts a second longer than its power in ticks")
     CHECK(exhausted_for(f.c) == seconds(3));
     CHECK(pictures(f.co) == Ints{SPELL_VISUAL_STUN});
     CHECK(pictures(f.c) == Ints{SPELL_VISUAL_STUN_CAST});
-    CHECK(glows(f.co) == Glows{FX_EVILMAGIC});
-    CHECK(glows(f.c) == Glows{FX_CASTERMAGIC});
     CHECK(log.find("Cast Stun on Foe") != std::string::npos);
     CHECK(is_enemy(f.co, f.c));
 }
@@ -708,8 +700,6 @@ TEST_CASE("blast: does twice its power, less the armor, three quarters of a hit 
     CHECK(exhausted_for(f.c) == seconds(6));
     CHECK(pictures(f.co) == Ints{SPELL_VISUAL_BLAST});
     CHECK(pictures(f.c) == Ints{SPELL_VISUAL_BLAST_CAST});
-    CHECK(glows(f.co) == Glows{FX_EVILMAGIC});
-    CHECK(glows(f.c) == Glows{FX_CASTERMAGIC});
     CHECK(log.find("Cast Blast on Foe") != std::string::npos);
     CHECK(is_enemy(f.co, f.c));
 }

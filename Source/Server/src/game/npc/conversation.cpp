@@ -1311,8 +1311,6 @@ void Conversation::answer_transfer(Npc npc, Character speaker, const char *text,
     if (obeys(npc, speaker)) {
         npc.speak("I'd prefer to die in battle, %s. But I shall obey my master.", speaker->name);
         speaker.give_exp(npc->npc_state.exp_earned, 1, -1);
-        speaker.show_effect(FX_GOODMAGIC);
-        npc.show_effect(FX_CASTERMAGIC);
         speaker.show_spell_visual(SPELL_VISUAL_TRANSFER);
         npc.die_as_companion();
         speaker->luck--;
@@ -1470,7 +1468,6 @@ void Conversation::answer_attack(Npc npc, Character speaker, const char *text, i
             idx = bestn | (Character(bestn).identity() << 16);
             npc->npc_state.enemies[0] = idx;
             npc.speak("Yes %s, I will kill %s!", speaker->name, Character(bestn)->reference);
-            //                      Character(cn).speak(Character(cn)->text[1], Character(bestn)->name);
             Character(bestn).notice_got_miss(speaker);
         }
     }
@@ -1782,7 +1779,6 @@ int Conversation::best_row(Npc npc, const Sentence &sentence, int &bestconf)
                 bestconf = conf;
                 bestnr = n;
             }
-            //                      Character(cn).speak("%d: %s", conf, know[n].answer);
         }
     }
     return bestnr;
@@ -1817,8 +1813,6 @@ void Conversation::reply(Npc npc, Character speaker, const char *text, int name,
             }
         }
     }
-
-    //      Character(cn).speak("talk=%d, bestconf=%d", talk, bestconf);
 }
 
 void Conversation::hear(Npc npc, Character speaker, const char *text)

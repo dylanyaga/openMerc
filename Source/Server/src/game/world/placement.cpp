@@ -186,10 +186,8 @@ bool Character::transfer_to(int x, int y) const
 
 bool Character::teleport_to(int x, int y) const
 {
-    show_effect(FX_GOODMAGIC);
     show_spell_visual(SPELL_VISUAL_TELEPORT_LEAVE);
     const bool moved = transfer_to(x, y);
-    show_effect(FX_GOODMAGIC);
     show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE);
     return moved;
 }
@@ -328,25 +326,4 @@ bool Character::release(Item it) const
     cn.update();
 
     return true;
-}
-
-int Character::take_off(int slot) const
-{
-    Character cn = *this;
-    int in;
-
-    in = cn->worn[slot];
-    if (!in) {
-        return 0;
-    }
-
-    Item(in)->x = 0;
-    Item(in)->y = 0;
-    Item(in)->carried = 0;
-
-    cn->worn[slot] = 0;
-
-    cn.update();
-
-    return in;
 }

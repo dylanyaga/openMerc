@@ -109,7 +109,7 @@ TEST_CASE("effects: every type once, with a kind")
 {
     std::set<int> seen;
 
-    CHECK(effect_chain_len == 13);
+    CHECK(effect_chain_len == 10);
     for (int i = 0; i < effect_chain_len; i++) {
         CHECK(effect_chain[i].kind != nullptr);
         CHECK(seen.insert(effect_chain[i].type).second);
@@ -162,8 +162,8 @@ TEST_CASE("effects: #effect lists every effect in use by its type's name")
 {
     BlankWorld w;
     Speaker god({.name = "Zeus", .flags = CF_GOD});
-    /* every type, an unknown one on each side, and an empty slot between */
-    const int types[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 14};
+    /* every type, one unknown on each side and one of the free numbers, and an empty slot between */
+    const int types[] = {1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 0, 5, 14};
     int n = 1;
 
     for (int type : types) {
@@ -183,51 +183,44 @@ TEST_CASE("effects: #effect lists every effect in use by its type's name")
                                "  2: RSPAWN (102,202 t=302)\n"
                                "  3: DTMIST \n"
                                "  4: TSTONE \n"
-                               "  6: IMAGIC \n"
-                               "  7: GMAGIC \n"
-                               "  8: CMAGIC \n"
-                               "  9: RSMIST \n"
-                               " 10: MCREAT \n"
-                               " 11: RSOBJT \n"
-                               " 12: RQUEUE \n"
-                               " 13: TRMIST \n"
-                               " 14: SPELLV \n"
-                               " 15: ?????? \n"
-                               " 16: ?????? \n");
+                               "  6: RSMIST \n"
+                               "  7: MCREAT \n"
+                               "  8: RSOBJT \n"
+                               "  9: RQUEUE \n"
+                               " 10: TRMIST \n"
+                               " 11: SPELLV \n"
+                               " 12: ?????? \n"
+                               " 13: ?????? \n"
+                               " 14: ?????? \n");
 }
 
 /* ---- pictures on a tile ---- */
 
-TEST_CASE(
-        "effects: sparkles and the teleport's mist go through their stages on the tile and leave its other marks alone")
+TEST_CASE("effects: the teleport's mist goes through its stages on the tile and leaves its other marks alone")
 {
-    const struct {
-        const char *name;
-        int type;
-        unsigned long long bits;
-        int stages;
-    } rows[] = {{"evil", FX_EVILMAGIC, MF_GFX_EMAGIC, 7},
-                {"good", FX_GOODMAGIC, MF_GFX_GMAGIC, 7},
-                {"caster", FX_CASTERMAGIC, MF_GFX_CMAGIC, 7},
-                {"teleport", FX_TELEPORTMIST, MF_GFX_DEATH, 18}};
+    BlankWorld w;
+    const unsigned long long others = MF_GFX_INJURED | MF_GFX_TOMB | MF_GFX_SPELL | MF_BANK;
 
-    for (const auto &r : rows) {
-        INFO("row: ", r.name);
-        BlankWorld w;
-        const unsigned long long others = ~r.bits & (MF_GFX_INJURED | MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC |
-                                                     MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_GFX_SPELL | MF_BANK);
-
-        Tile::at(X, Y)->flags = others;
-        fx_add_effect(r.type, 0, X, Y, 0);
-        for (int n = 1; n <= r.stages; n++) {
-            run();
-            CHECK(stage(r.bits) == n);
-            CHECK(effects_of(r.type) == 1);
-        }
+    Tile::at(X, Y)->flags = others;
+    fx_add_effect(FX_TELEPORTMIST, 0, X, Y, 0);
+    for (int n = 1; n <= 18; n++) {
         run();
-        CHECK(Tile::at(X, Y)->flags == others);
-        CHECK(effects_of(r.type) == 0);
+        CHECK(stage(MF_GFX_DEATH) == n);
+        CHECK(effects_of(FX_TELEPORTMIST) == 1);
     }
+    run();
+    CHECK(Tile::at(X, Y)->flags == others);
+    CHECK(effects_of(FX_TELEPORTMIST) == 0);
+}
+
+TEST_CASE("effects: one of a type there is no more ends at once")
+{
+    BlankWorld w;
+
+    fx_add_effect(5, 0, X, Y, 0);
+    CHECK(effects_of(5) == 1);
+    run();
+    CHECK(effects_of(5) == 0);
 }
 
 TEST_CASE("effects: an injury's marks go when its time is over")

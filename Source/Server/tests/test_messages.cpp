@@ -351,27 +351,6 @@ TEST_CASE("groups: the staff's talk reaches staff, imps and usurped monsters who
     CHECK(t.hearers() == "000100");
 }
 
-TEST_CASE("groups: what admins are told of somebody who wants to be unseen reaches only those as high as he")
-{
-    OneOfEach t;
-    Character plain = t.who[0], staff = t.who[1], imp = t.who[2];
-
-    game().announcer.admins(plain, "%s\n", "news");
-    CHECK(t.heard(1) == "news\n");
-    CHECK(t.hearers() == "001101");
-    for (unsigned long long flag : {(unsigned long long)CF_INVISIBLE, (unsigned long long)CF_NOWHO}) {
-        INFO("flag ", flag);
-        imp->flags |= flag;
-        game().announcer.admins(imp, "news\n");
-        CHECK(t.hearers() == "001100");
-        imp->flags &= ~flag;
-        staff->flags |= flag;
-        game().announcer.admins(staff, "news\n");
-        CHECK(t.hearers() == "011101");
-        staff->flags &= ~flag;
-    }
-}
-
 TEST_CASE("announcements: every player hears them; those as high as the one they are about are told who speaks")
 {
     OneOfEach t;

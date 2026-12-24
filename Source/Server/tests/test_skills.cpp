@@ -729,8 +729,6 @@ TEST_CASE("warcry: stuns those around for three seconds and frightens them for a
     CHECK(exhausted_for(crier.c) == 0);
     CHECK(pictures(foe.c) == Ints{SPELL_VISUAL_WARCRY_HIT});
     CHECK(pictures(crier.c) == Ints{SPELL_VISUAL_WARCRY});
-    CHECK(glows(foe.c) == std::set<int>{FX_EVILMAGIC});
-    CHECK(glows(crier.c).empty());
     CHECK(log.find("Cast Warcry on Foe") != std::string::npos);
 }
 

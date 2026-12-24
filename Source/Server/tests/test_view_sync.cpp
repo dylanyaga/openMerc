@@ -401,8 +401,8 @@ TEST_CASE("view sync: what the ground's flags show: hurt, tomb, death, magic and
     tile.light = 60; /* a roofed tile gets no daylight: a lamp lets it be seen */
 
     /* each picture is a number in the bits of its mask; the lowest bit's value is its step */
-    tile.flags |= MF_GFX_TOMB1 * 5 | MF_GFX_DEATH1 * 3 | MF_GFX_EMAGIC1 * 6 | MF_GFX_GMAGIC1 * 2 | MF_GFX_CMAGIC1 * 7 |
-                  MF_GFX_SPELL1 * 200 | MF_UWATER | MF_INDOORS | MF_GFX_INJURED | MF_GFX_INJURED1;
+    tile.flags |= MF_GFX_TOMB1 * 5 | MF_GFX_DEATH1 * 3 | MF_GFX_SPELL1 * 200 | MF_UWATER | MF_INDOORS | MF_GFX_INJURED |
+                  MF_GFX_INJURED1;
     std::optional<merc_Tile> t = rig.tile(rig.step(), mx, my);
 
     REQUIRE(t);
@@ -415,8 +415,8 @@ TEST_CASE("view sync: what the ground's flags show: hurt, tomb, death, magic and
     CHECK((t->flags & UWATER) != 0);
     CHECK((t->flags & ROOFED) != 0);
 
-    tile.flags &= ~(MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC | MF_GFX_GMAGIC | MF_GFX_CMAGIC | MF_GFX_SPELL |
-                    MF_UWATER | MF_INDOORS | MF_GFX_INJURED | MF_GFX_INJURED1);
+    tile.flags &=
+            ~(MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_SPELL | MF_UWATER | MF_INDOORS | MF_GFX_INJURED | MF_GFX_INJURED1);
     t = rig.tile(rig.step(), mx, my);
     REQUIRE(t);
     CHECK(t->tomb == 0);

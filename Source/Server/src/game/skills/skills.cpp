@@ -208,7 +208,6 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 
     chlog(c.nr(), "Cast Warcry on %s", target->name);
 
-    target.show_effect(FX_EVILMAGIC);
     target.show_spell_visual(SPELL_VISUAL_WARCRY_HIT);
 
     return 1;

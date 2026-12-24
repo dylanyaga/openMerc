@@ -679,12 +679,6 @@ TEST_CASE("taking items from characters: from the hand, the backpack or the worn
     CHECK(c->worn[WN_NECK] == 0);
     CHECK(worn->carried == 0u);
     CHECK_FALSE(c.release(other)); /* not theirs */
-
-    c->worn[WN_NECK] = (unsigned)worn.nr();
-    CHECK(c.take_off(WN_NECK) == worn.nr());
-    CHECK(c->worn[WN_NECK] == 0);
-    CHECK(worn->carried == 0u);
-    CHECK(c.take_off(WN_NECK) == 0); /* nothing left to take off */
 }
 
 TEST_CASE("city guards shout when a monster comes in sight, at most every three minutes, and tell the players")
@@ -918,13 +912,6 @@ TEST_CASE("taking and releasing: items in the first slots, and what they remembe
     CHECK(a->y == 0);
     REQUIRE(c.release(b)); /* the first worn slot */
     CHECK(c->worn[0] == 0);
-    CHECK(b->x == 0);
-    CHECK(b->y == 0);
-
-    c->worn[2] = (unsigned)b.nr();
-    b->x = 3;
-    b->y = 4;
-    CHECK(c.take_off(2) == b.nr());
     CHECK(b->x == 0);
     CHECK(b->y == 0);
 }

@@ -37,9 +37,8 @@ struct EffectKind {
     void list_details(Effect fx, char *buf, int size) const;
 };
 
-extern const EffectKind injured_effect, respawn_timer_effect, death_mist_effect, tomb_rise_effect, evil_magic_effect,
-        good_magic_effect, caster_magic_effect, respawn_mist_effect, item_anim_effect, respawn_item_effect,
-        unqueue_spell_effect, teleport_mist_effect, spell_visual_effect;
+extern const EffectKind injured_effect, respawn_timer_effect, death_mist_effect, tomb_rise_effect, respawn_mist_effect,
+        item_anim_effect, respawn_item_effect, unqueue_spell_effect, teleport_mist_effect, spell_visual_effect;
 
 struct EffectChainEntry {
     int type; /* FX_* */

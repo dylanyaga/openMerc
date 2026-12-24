@@ -44,8 +44,6 @@ class Populator {
     void remove(void);
     /* every character, takeable item and effect goes (the wipe job) */
     void wipe(void);
-    /* every template reset (nothing runs it now) */
-    void reset_all(void);
     /* the map's light from the items on it and the indoor daylight (the
        lights job, #lights, after loading content) */
     void init_lights(void);
@@ -55,8 +53,6 @@ class Populator {
     /* template n (0 or out of range: nothing) */
     void reset_char(int n);
     void reset_item(int n);
-    /* the item templates whose changes start-up applies (none now) */
-    void reset_changed_items(void);
 
     /* a new bonus item for an NPC with c's experience (Character::create
        rolls the chance first) */

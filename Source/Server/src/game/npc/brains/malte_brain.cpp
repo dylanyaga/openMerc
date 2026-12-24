@@ -118,7 +118,6 @@ bool MalteBrain::step(Npc npc, int state) const
     case 5:
         npc.speak("I will recall now. I have enough of this prison!");
         malte_wait(malte, 6);
-        fx_add_effect(FX_CASTERMAGIC, 0, malte.x(), malte.y(), 0);
         fx_add_effect(FX_SPELLVISUAL, 0, malte.x(), malte.y(), SPELL_VISUAL_RECALL);
         return true;
     case 6:

@@ -24,12 +24,10 @@
 inline void Map::add_light_at(int x, int y, int v)
 {
     Tile t = Tile::at(x, y);
-    // if (x<0 || x>=MAPX || y<0 || y>=MAPY || v==0) return;
 
     t->light += v;
 
     if (t->light < 0) {
-        //              xlog("Error in light computations at %d,%d (+%d=%d).",x,y,v,t->light);
         t->light = 0;
     }
 }

@@ -274,22 +274,6 @@ inline std::vector<int> pictures(Character c)
     return out;
 }
 
-/* the glows on c's tile since clear_effects(): FX_EVILMAGIC, FX_GOODMAGIC, FX_CASTERMAGIC */
-inline std::set<int> glows(Character c)
-{
-    std::set<int> out;
-
-    for (int n = 1; n < MAXEFFECT; n++) {
-        const struct effect &fx = world.effects[n];
-
-        if (fx.used && (fx.type == FX_EVILMAGIC || fx.type == FX_GOODMAGIC || fx.type == FX_CASTERMAGIC) &&
-            fx.data[FXD_X] == (unsigned)c->x && fx.data[FXD_Y] == (unsigned)c->y) {
-            out.insert(fx.type);
-        }
-    }
-    return out;
-}
-
 /* how long c is exhausted (0: not at all) */
 inline int exhausted_for(Character c)
 {

@@ -27,9 +27,7 @@ void Item::identify_to(Character cn, int look) const
     Item in = *this;
     int n;
 
-    // if (!look) {
     cn.log(1, "%s:\n", in->name);
-    // }
     cn.log(1, "Stat         Mod0 Mod1 Min\n");
     for (n = 0; n < MAXATTRIB; n++) {
         if (!in->attrib[n][IB_WORN] && !in->attrib[n][IB_ACTIVE] && !in->attrib[n][IB_REQUIRED]) {

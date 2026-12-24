@@ -65,8 +65,8 @@ TEST_CASE("login steps: a right answer moves on only from a challenge")
         unsigned int state, after;
         bool unexpected;
     } rows[] = {
-            {0, 0, true}, {1, 3, false}, {2, 4, false}, {3, 3, true},   {4, 4, true},    {5, 5, true},   {6, 6, true},
-            {7, 7, true}, {8, 8, true},  {9, 9, true},  {10, 10, true}, {11, 10, false}, {12, 12, true}, {13, 13, true},
+            {0, 0, true}, {1, 3, false}, {2, 4, false}, {3, 3, true},   {4, 4, true},   {5, 5, true},   {6, 6, true},
+            {7, 7, true}, {8, 8, true},  {9, 9, true},  {10, 10, true}, {11, 11, true}, {12, 12, true}, {13, 13, true},
     };
     for (const auto &r : rows) {
         INFO("state " << r.state);
@@ -80,7 +80,7 @@ TEST_CASE("login steps: a right answer moves on only from a challenge")
         CHECK((unsigned int)c.state == r.after);
         CHECK((text.find("unexpected state") != std::string::npos) == r.unexpected);
         CHECK(text.find("Challenge ok") != std::string::npos);
-        CHECK(c.ltick == (r.state == 11 ? 0u : 99u)); /* only the play step resets it */
+        CHECK(c.ltick == 99u);
     }
     close_it();
 }

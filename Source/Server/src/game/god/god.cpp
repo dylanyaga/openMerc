@@ -632,7 +632,6 @@ void god_set_name(Character cn, Character co, char *name)
         cn.log(0, "Name too short or long.\n");
         return;
     }
-    //titlecase_str(name);
 
     chlog(cn.nr(), "IMP: changed name %s (%d) to %s", co->name, co.nr(), name);
 

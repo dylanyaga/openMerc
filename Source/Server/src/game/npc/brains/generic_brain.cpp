@@ -49,7 +49,6 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[ST_TOTAL] * 500) &&
         npc->npc_state.god_call_time < globals()->ticker) {
         npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");
-        npc.show_effect(FX_GOODMAGIC);
         npc.show_spell_visual(SPELL_VISUAL_SKUA_GRACE);
         npc->npc_state.god_call_time = globals()->ticker + minutes(1);
 
@@ -85,7 +84,6 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
         npc.speak("Skua! Help me!");
         npc->npc_state.god_call_time = globals()->ticker + minutes(2);
         npc->a_mana = to_milli(npc->mana[ST_TOTAL]);
-        npc.show_effect(FX_GOODMAGIC);
         npc.show_spell_visual(SPELL_VISUAL_SKUA_GRACE);
     }
 
@@ -340,7 +338,6 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
             /* Select and ask a riddle */
             game().riddles.pose(npc, giver);
         }
-
     } else if (!in && money) {
         npc.speak("I don't take money from you!");
         giver->gold += money;
@@ -982,9 +979,7 @@ int GenericBrain::relight_candle(Npc npc, int in)
 
     candle.switch_to(0);
 
-    fx_add_effect(FX_GOODMAGIC, 0, candle->x, candle->y, 0);
     fx_add_effect(FX_SPELLVISUAL, 0, candle->x, candle->y, SPELL_VISUAL_CANDLE);
-    npc.show_effect(FX_CASTERMAGIC);
     npc.show_spell_visual(SPELL_VISUAL_PROTECT | SPELL_VISUAL_CASTER); /* silver, the circle and sparks alone */
 
     npc.speak("Shirak ishagur gorweran dulak!");
@@ -1470,7 +1465,6 @@ int GenericBrain::random_walk(Npc npc)
             npc->goto_x = x;
             npc->goto_y = y;
             return 1;
-
         } else {
             npc->npc_state.elapsed--;
         }
@@ -1609,10 +1603,8 @@ void GenericBrain::shiva_summons(Npc npc)
                         Character(co).discard();
                         break;
                     }
-                    Character(co).show_effect(FX_GOODMAGIC);
                     Character(co).show_spell_visual(SPELL_VISUAL_GHOST); /* as a new ghost companion */
                 }
-                npc.show_effect(FX_CASTERMAGIC);
                 npc.show_spell_visual(SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER);
                 npc.speak("Khuzak gurawin duskar!");
                 npc->a_mana -= n * 100 * 1000;

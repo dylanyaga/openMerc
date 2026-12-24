@@ -64,7 +64,6 @@ class Db {
     bool set_user_version(int version);
 
     int64_t last_insert_id() const;
-    int changes() const;
     const std::string &error() const
     {
         return error_;

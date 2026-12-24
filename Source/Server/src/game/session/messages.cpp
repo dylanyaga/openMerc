@@ -399,34 +399,6 @@ void Announcer::imps(int font, const char *format, ...) const
     va_end(args);
 }
 
-/* CS, 991113: #NOWHO and visibility levels */
-/* A level conscious variant of staff() */
-void Announcer::admins(Character source, const char *format, ...) const
-{
-    va_list args;
-    char buf[1024];
-
-    va_start(args, format);
-    vsnprintf(buf, sizeof(buf), format, args);
-
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
-        /* various tests to exclude listeners */
-        if (!c->connection) {
-            continue; // not a player
-        }
-        if (!c.has(CF_STAFF | CF_IMP | CF_USURP)) {
-            continue; // only to staffers and QMs
-        }
-        if (source.has(CF_INVISIBLE | CF_NOWHO) && // privacy wanted
-            source.invis_level() > Character(n).invis_level()) {
-            continue; // and source outranks listener
-        }
-        c.log_text(2, buf);
-    }
-    va_end(args);
-}
-
 /* CS, 991205: Players see new arrivals */
 /* to all players, in <font>: announce() and caution() */
 static void __attribute__((format(printf, 4, 0))) to_players(Character source, Character author, int font,

@@ -30,9 +30,6 @@ const EffectChainEntry effect_chain[] = {
         {FX_RESPAWNTIMER, &respawn_timer_effect},
         {FX_DEATHMIST, &death_mist_effect},
         {FX_TOMB, &tomb_rise_effect},
-        {FX_EVILMAGIC, &evil_magic_effect},
-        {FX_GOODMAGIC, &good_magic_effect},
-        {FX_CASTERMAGIC, &caster_magic_effect},
         {FX_RESPAWNMIST, &respawn_mist_effect},
         {FX_ITEMANIM, &item_anim_effect},
         {FX_RESPAWNITEM, &respawn_item_effect},
@@ -72,6 +69,10 @@ void EffectTicker::tick(void)
         }
         cnt++;
         if (fx->used != USE_ACTIVE) {
+            continue;
+        }
+        if (!effect_kind(fx->type)) { /* from a world of an older server */
+            fx->used = USE_EMPTY;
             continue;
         }
         for (i = 0; i < effect_chain_len; i++) {

@@ -746,7 +746,6 @@ TEST_CASE("a companion: on transfer it gives its master the experience it earned
     CHECK(t.player->luck == 9);
     const bool alive = t.npc->used == USE_ACTIVE && !t.npc.is_body();
     CHECK_FALSE(alive);
-    CHECK(effects_of(FX_GOODMAGIC) == 1);
 }
 
 /* ---- the guard at the Black Stronghold ---- */

@@ -27,9 +27,7 @@ enum {
     FX_RESPAWNTIMER = 2, /* waits, then becomes FX_RESPAWNMIST at the spawn point */
     FX_DEATHMIST = 3,    /* a character dies: mist, then the body / FX_TOMB */
     FX_TOMB = 4,         /* a dead player's tombstone rises */
-    FX_EVILMAGIC = 5,    /* spell animations on a tile */
-    FX_GOODMAGIC = 6,
-    FX_CASTERMAGIC = 7,
+    /* (5 to 7 are free) */
     FX_RESPAWNMIST = 8,   /* mist, then the NPC respawns */
     FX_ITEMANIM = 9,      /* item animation, optionally creating a monster */
     FX_RESPAWNITEM = 10,  /* recreates an item (e.g. a mine wall) */

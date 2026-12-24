@@ -124,33 +124,24 @@ static int shrine_use(Character c, Item it)
     rank = rank * rank * rank * 4;
     val += RANDOM(val + 1);
 
-    //      do_char_log(cn,2,"rank=%d, val=%d\n",rank,val);
-
     if (val >= rank) {
         if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
             c->a_mana = to_milli(c->mana[ST_TOTAL]);
             c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
-            c.show_effect(FX_GOODMAGIC);
             c.show_spell_visual(SPELL_VISUAL_MANA);
         }
 
         if (val >= rank * 64) {
-            //                      Character(cn)->luck+=64;
             c.log(1, "The gods are madly in love with your offer.\n");
         } else if (val >= rank * 32) {
-            //                      Character(cn)->luck+=32;
             c.log(1, "The gods love your offer very much.\n");
         } else if (val >= rank * 16) {
-            //                      Character(cn)->luck+=16;
             c.log(1, "The gods love your offer.\n");
         } else if (val >= rank * 8) {
-            //                      Character(cn)->luck+=8;
             c.log(1, "The gods are very pleased with your offer.\n");
         } else if (val >= rank * 4) {
-            //                      Character(cn)->luck+=4;
             c.log(1, "The gods are pleased with your offer.\n");
         } else if (val >= rank * 2) {
-            //                      Character(cn)->luck+=2;
             c.log(1, "The gods deemed your offer apropriate.\n");
         } else {
             c.log(1, "The gods accepted your offer.\n");
@@ -431,7 +422,6 @@ static int lab8_money_shrine_use(Character c, Item it)
     if (c->a_mana < to_milli(c->mana[ST_TOTAL])) {
         c->a_mana = to_milli(c->mana[ST_TOTAL]);
         c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
-        c.show_effect(FX_GOODMAGIC);
         c.show_spell_visual(SPELL_VISUAL_MANA);
     } else {
         c.show_spell_visual(SPELL_VISUAL_RECALL_ARRIVE); /* one picture a character: the refill's takes its place */
@@ -446,7 +436,6 @@ static int kill_undead_use(Character c, Item it)
         return 0;
     }
 
-    c.show_effect(FX_CASTERMAGIC);
     c.show_spell_visual(SPELL_VISUAL_UNDEAD_CAST);
 
     for (y = c->y - 8; y < c->y + 8; y++) {
@@ -462,7 +451,6 @@ static int kill_undead_use(Character c, Item it)
                     const Character undead(co);
                     const int ux = undead->x, uy = undead->y;
                     undead.hurt(c, 500, 2);
-                    undead.show_effect(FX_EVILMAGIC);
                     /* one it killed is gone from the tile: the picture stays where it stood */
                     if (undead.has(CF_BODY) || undead->used != USE_ACTIVE || undead->x != ux || undead->y != uy) {
                         fx_add_effect(FX_SPELLVISUAL, 0, ux, uy, SPELL_VISUAL_UNDEAD_KILL);

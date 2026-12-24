@@ -134,7 +134,6 @@ void IdentifySpell::use(Character c) const
         c.show_spell_visual(SPELL_VISUAL_IDENTIFY);
     } else {
         target.identify_to(c);
-        target.show_effect(FX_GOODMAGIC);
         target.show_spell_visual(SPELL_VISUAL_IDENTIFY);
         if (target != c) {
             c.show_spell_visual(SPELL_VISUAL_IDENTIFY | SPELL_VISUAL_CASTER);
@@ -142,9 +141,6 @@ void IdentifySpell::use(Character c) const
     }
 
     add_exhaust(c, seconds(2));
-    c.show_effect(FX_CASTERMAGIC);
-
-    //      Character(cn)->errno=ERR_SUCCESS;
 }
 
 void RecallSpell::use(Character c) const
@@ -182,10 +178,7 @@ void RecallSpell::use(Character c) const
 
     add_exhaust(c, TICKS);
 
-    c.show_effect(FX_CASTERMAGIC);
     c.show_spell_visual(SPELL_VISUAL_RECALL);
-
-    //      Character(cn)->errno=ERR_SUCCESS;
 }
 
 void DispelSpell::use(Character c) const
@@ -297,7 +290,6 @@ void DispelSpell::use(Character c) const
         other.hear_sound(c.sound_of(SND_CAST));
         c.hear_sound(c.sound_of(SND_CAST));
         chlog(c.nr(), "Cast Dispel on %s", other->name);
-        other.show_effect(FX_GOODMAGIC);
         /* taking a good spell off someone else harms them: the pictures of a harmful spell */
         if (other == c || harmful_spell(gone->temp)) {
             other.show_spell_visual(SPELL_VISUAL_DISPEL);
@@ -317,15 +309,10 @@ void DispelSpell::use(Character c) const
         c.log(1, "%s has been removed.\n", gone->name);
         c.hear_sound(c.sound_of(SND_CAST));
         chlog(c.nr(), "Cast Dispel");
-        c.show_effect(FX_GOODMAGIC);
         c.show_spell_visual(SPELL_VISUAL_DISPEL);
     }
 
     add_exhaust(c, seconds(2));
-
-    c.show_effect(FX_CASTERMAGIC);
-
-    //      Character(cn)->errno=ERR_SUCCESS;
 }
 
 void WimpySpell::use(Character c) const
@@ -373,11 +360,7 @@ void WimpySpell::use(Character c) const
     c.hear_sound(c.sound_of(SND_CAST));
     chlog(c.nr(), "Cast Wimp");
 
-    c.show_effect(FX_CASTERMAGIC);
-    c.show_effect(FX_GOODMAGIC);
     c.show_spell_visual(SPELL_VISUAL_GUARDIAN);
-
-    //      Character(cn)->errno=ERR_SUCCESS;
 }
 
 /* what a companion of so much agility and strength fights as if it wore: the suit and its enchantment */
@@ -557,8 +540,6 @@ void GhostSpell::use(Character c) const
 
     add_exhaust(c, seconds(4));
 
-    ghost.show_effect(FX_GOODMAGIC);
-    c.show_effect(FX_CASTERMAGIC);
     c.show_spell_visual(SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER);
 
     return;

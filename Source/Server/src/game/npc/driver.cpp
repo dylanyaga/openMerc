@@ -426,7 +426,6 @@ int Npc::try_spell(Character co, int spell) const
 void Npc::die_as_companion() const
 {
     Character cn = *this;
-    cn.show_effect(FX_CASTERMAGIC);
     cn.show_spell_visual(SPELL_VISUAL_GHOST_LEAVE);
     cn.destroy_items();
     cn->gold = 0;

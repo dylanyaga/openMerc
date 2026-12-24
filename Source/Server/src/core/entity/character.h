@@ -547,11 +547,7 @@ class Character : public Handle<Character, CharId, struct character> {
     /* drop what it holds onto (x, y), from next to it, going there first
        (was char_dropto) */
     int go_drop(int x, int y) const;
-    /* pick up / use the item on the tile (x, y) next to it (was char_pickup /
-       char_use) */
-    int pick_up_from(int x, int y) const;
-    int use_at(int x, int y) const;
-    /* the same, going there first (was char_pickupto / char_useto) */
+    /* pick up / use the item on the tile (x, y), going there first */
     int go_pick_up(int x, int y) const;
     int go_use(int x, int y) const;
     /* go to co and attack it / give it what it holds (was char_attack_char /
@@ -613,7 +609,6 @@ class Character : public Handle<Character, CharId, struct character> {
     bool release(Item it) const;
     /* worn slot <slot> emptied: the item that was there, or 0 (was
        god_remove_item) */
-    int take_off(int slot) const;
 
     /* items in hand (game/characters/inventory.cpp) */
     /* give what it holds (money or an item) to co: holy water hurts the

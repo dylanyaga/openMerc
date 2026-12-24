@@ -374,7 +374,6 @@ void LoginFlow::create_character(Connection &c) const
 
     greet(c, ch);
 
-    // do_staff_log(2,"New player %s entered the game!\n",ch->name);
     game().announcer.announce(ch, Character(), "A new player has entered the game.\n");
     storage().player_login(cn);
 }
@@ -679,21 +678,6 @@ static void no_login_step(Connection &c)
     plog(c.nr(), "UNKNOWN ST: %d", (int)c.state);
 }
 
-/* (unused) an answered challenge lets the connection play */
-class PlayAfterChallenge final : public LoginStep {
-  public:
-    void answered(Connection &c) const override
-    {
-        c.state = LoginState::normal;
-        c.lasttick = globals()->ticker;
-        c.ltick = 0;
-    }
-    void tick(Connection &c) const override
-    {
-        no_login_step(c);
-    }
-};
-
 /* playing */
 class Playing final : public LoginStep {
   public:
@@ -748,7 +732,6 @@ const CreateCharacter create;
 const LogIn log_in_step;
 const Queued new_queued(LoginState::newlogin);
 const Queued login_queued(LoginState::login);
-const PlayAfterChallenge play_after_challenge;
 
 /* by LoginState number; nullptr: no state */
 const LoginStep *const steps[] = {
@@ -763,11 +746,11 @@ const LoginStep *const steps[] = {
         nullptr,
         nullptr,
         /* normal 10 */ &playing,
-        /* challenge 11 */ &play_after_challenge,
+        /* 11 */ nullptr,
         /* exit 12 */ &waiting,
 };
 static_assert((int)LoginState::connect == 0 && (int)LoginState::cap == 6 && (int)LoginState::normal == 10 &&
-                      (int)LoginState::challenge == 11 && (int)LoginState::exit == 12,
+                      (int)LoginState::exit == 12,
               "steps[] follows the LoginState numbers");
 
 } // namespace

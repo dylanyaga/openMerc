@@ -4021,7 +4021,6 @@ TEST_CASE(
             CHECK(m->misc_target1 == saver.nr());
         }
     }
-    CHECK(effects_of(FX_CASTERMAGIC) >= 1);
 
     /* the last line: he is gone and the script goes no further */
     globals()->ticker = MalteData(m).timer();
@@ -4248,40 +4247,6 @@ TEST_CASE("dropping: from afar it walks to the spot; a failed step is a failure"
     c->cerrno = ERR_FAILED;
     CHECK(c.go_drop(ARENA_X + 10, ARENA_Y) == -1);
     CHECK(c->cerrno == ERR_NONE);
-}
-
-TEST_CASE(
-        "picking up and using at a spot: next to it turn to face it, then act; elsewhere it is -1; a failed step is -1")
-{
-    struct Row {
-        int dx, dy, face;
-    };
-    const Row rows[] = {{-1, 0, DX_RIGHT}, {1, 0, DX_LEFT}, {0, -1, DX_DOWN}, {0, 1, DX_UP}};
-
-    for (const Row &r : rows) {
-        BlankWorld w;
-        Character c = walker(ARENA_X + r.dx, ARENA_Y + r.dy, r.face == DX_UP ? DX_DOWN : DX_UP);
-
-        INFO("from ", r.dx, ",", r.dy);
-        CHECK(c.pick_up_from(ARENA_X, ARENA_Y) == 0);
-        CHECK(c->status != 0);
-        CHECK(c.use_at(ARENA_X, ARENA_Y) == 0);
-        c->dir = (unsigned char)r.face;
-        CHECK(c.pick_up_from(ARENA_X, ARENA_Y) == 1);
-        CHECK(started_action(c) == ACT_PICKUP);
-        c->status2 = 0;
-        CHECK(c.use_at(ARENA_X, ARENA_Y) == 1);
-        CHECK(started_action(c) == ACT_USE);
-    }
-    BlankWorld w;
-    Character c = walker();
-
-    CHECK(c.pick_up_from(ARENA_X + 5, ARENA_Y) == -1);
-    CHECK(c.use_at(ARENA_X + 5, ARENA_Y) == -1);
-    c->cerrno = ERR_FAILED;
-    CHECK(c.pick_up_from(ARENA_X + 1, ARENA_Y) == -1);
-    c->cerrno = ERR_FAILED;
-    CHECK(c.use_at(ARENA_X + 1, ARENA_Y) == -1);
 }
 
 TEST_CASE("going to pick up or use: walks there first, does it when it is there; picking up needs an empty hand")

@@ -148,7 +148,6 @@ void init_world(unsigned int seed, int write_pidfile)
     game().names.load_names();
     game().names.load_words();
     storage().load_bans();
-    game().populator.reset_changed_items();
 
     // remove lab items from all players (leave this here for a while!)
     for (Item it : Item::all()) {

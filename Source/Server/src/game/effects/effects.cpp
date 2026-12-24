@@ -390,30 +390,12 @@ void tick_spell_visual(Effect fx)
     }
 }
 
-/* the magic sparkles (evil, good, the caster's): 8 ticks, the stage in
-   the tile's bits from shift on */
-template <unsigned long long Gfx, int Shift> void tick_magic(Effect fx)
-{
-    fx->duration++;
-    Tile t = fx_tile(fx);
-    if (fx->duration == 8) {
-        fx->used = USE_EMPTY;
-        t->flags &= ~Gfx;
-    } else {
-        t->flags &= ~Gfx;
-        t->flags |= ((unsigned long long)fx->duration) << Shift;
-    }
-}
-
 } // namespace
 
 const EffectKind injured_effect{.name = "REMINJ", .tick = tick_injured};
 const EffectKind respawn_timer_effect{.name = "RSPAWN", .tick = tick_respawn_timer, .details = respawn_timer_details};
 const EffectKind death_mist_effect{.name = "DTMIST", .tick = tick_death_mist};
 const EffectKind tomb_rise_effect{.name = "TSTONE", .tick = tick_tomb_rise};
-const EffectKind evil_magic_effect{.name = "IMAGIC", .tick = tick_magic<MF_GFX_EMAGIC, 45>};
-const EffectKind good_magic_effect{.name = "GMAGIC", .tick = tick_magic<MF_GFX_GMAGIC, 48>};
-const EffectKind caster_magic_effect{.name = "CMAGIC", .tick = tick_magic<MF_GFX_CMAGIC, 51>};
 const EffectKind respawn_mist_effect{.name = "RSMIST", .tick = tick_respawn_mist};
 const EffectKind item_anim_effect{.name = "MCREAT", .tick = tick_item_anim};
 const EffectKind respawn_item_effect{.name = "RSOBJT", .tick = tick_respawn_item};

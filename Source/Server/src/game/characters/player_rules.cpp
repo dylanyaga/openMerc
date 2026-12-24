@@ -135,7 +135,6 @@ void credit_kill(Character cn, Character co, unsigned long long mf)
             cn->player.purple_asked = globals()->ticker;
             cn.log(0, "So, you want to be a player killer, right?\n");
             cn.log(0, "To join the purple one and be a killer, type #purple now.\n");
-            cn.show_effect(FX_GOODMAGIC);
         }
         cn.show_spell_visual(SPELL_VISUAL_PURPLE);
     }
@@ -363,7 +362,6 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
         } else {
             co.log(0, "You would have lost permanent mana, but you're already at the minimum.\n");
         }
-
     } else if (wimp && !(mf & MF_ARENA)) {
         co.log(1, "Sometimes a Guardian Angel is really helpful...\n");
     }

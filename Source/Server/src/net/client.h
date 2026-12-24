@@ -83,11 +83,9 @@ struct cplayer {
 
     // items carried
     int item[MAXINV];
-    int item_p[MAXINV];
 
     // items worn
     int worn[MAXWORN];
-    int worn_p[MAXWORN];
 
     int spell[MAXSPELL];
     int spell_end[MAXSPELL];               /* the tick each spell ends at (-1 = never), as the client was told */
@@ -96,7 +94,7 @@ struct cplayer {
     int weapon;
     int armor;
 
-    int citem, citem_p;
+    int citem;
 
     int attack_cn;
     int goto_x, goto_y;
@@ -111,9 +109,7 @@ struct cplayer {
 #define LO_IDLE      2
 #define LO_NOROOM    3
 #define LO_PARAMS    4
-#define LO_NONACTIVE 5
 #define LO_PASSWORD  6
-#define LO_SLOW      7
 #define LO_FAILURE   8
 #define LO_SHUTDOWN  9
 #define LO_TAVERN    10
@@ -122,103 +118,12 @@ struct cplayer {
 #define LO_USURP     13
 #define LO_KICKED    14
 
-#define SPR_INVISIBLE   0
-#define SPR_GENERIC_INT 1
-#define SPR_FONT        2
-#define SPR_INV_INT     3
-#define SPR_BLOCK_INV   4
-#define SPR_MAGIC_INT   5
-#define SPR_LOOK_INT    6
-
-#define SPR_RANK0  10
-#define SPR_RANK1  11
-#define SPR_RANK2  12
-#define SPR_RANK3  13
-#define SPR_RANK4  14
-#define SPR_RANK5  15
-#define SPR_RANK6  16
-#define SPR_RANK7  17
-#define SPR_RANK8  18
-#define SPR_RANK9  19
-#define SPR_RANK10 20
-#define SPR_RANK11 21
-#define SPR_RANK12 22
-#define SPR_RANK13 23
-#define SPR_RANK14 24
-#define SPR_RANK15 25
-#define SPR_RANK16 26
-#define SPR_RANK17 27
-#define SPR_RANK18 28
-#define SPR_RANK19 29
-#define SPR_RANK20 30
-
-#define SPR_COIN5 36
-#define SPR_COIN2 37
-#define SPR_COIN1 38
-#define SPR_COIN3 39
-#define SPR_COIN4 40
-
-#define SPR_FONT_SMALL 701
-
 #define SPR_EMPTY 999
 
-#define SPR_TUNDRA_GROUND 1001
-#define SPR_DESERT_GROUND 1002
-#define SPR_HELMET        1003
-#define SPR_BODY_ARMOR    1004
-#define SPR_LEG_ARMOR     1005
-#define SPR_SWORD         1006
-#define SPR_DAGGER        1007
-#define SPR_GROUND1       1008
-#define SPR_KEY           1009
-#define SPR_STONE_GROUND1 1010
-#define SPR_TORCH1        1011
-#define SPR_LIZARD_POOL   1012
-#define SPR_WOOD_GROUND   1013
-#define SPR_CLOAK         1014
-#define SPR_BELT          1015
-#define SPR_AMULET        1016
-#define SPR_BOOTS         1017
-#define SPR_ARM_ARMOR     1018
-#define SPR_TEMPLAR_POOL  1019
+#define SPR_GROUND1 1008
 
-#define SPR_TORCH2 1026
-
-#define SPR_TAVERN_GROUND   1034
-#define SPR_GOLD_CLOAK      1035
-#define SPR_ARM_GOLD_ARMOR  1036
-#define SPR_STEEL_BOOTS     1037
-#define SPR_GOLD_BOOTS      1038
-#define SPR_LEG_GOLD_ARMOR  1039
-#define SPR_BODY_GOLD_ARMOR 1040
-#define SPR_GOLD_HELMET     1041
-#define SPR_STEEL_CLOAK     1042
-#define SPR_GOLD_SWORD      1043
-#define SPR_LIGHT_GREEN     1044
-
-#define SPR_STONE_GROUND2      1052
-#define SPR_LEATHER_LEGGINGS   1053
-#define SPR_LEATHER_SLEEVES    1054
-#define SPR_BODY_LEATHER_ARMOR 1055
-#define SPR_LEATHER_HELMET     1056
-#define SPR_LEATHER_CLOAK      1057
-#define SPR_CLUB               1058
-
-#define SPR_LIGHT_GREEN2 1060
-#define SPR_LIGHT_GREEN3 1068
-
-#define SPR_WALL            1200
-#define SPR_MOUNTAIN_WALL   1202
-#define SPR_HIGH_MOUNTAIN   1204
-#define SPR_MEDIUM_MOUNTAIN 1206
-#define SPR_LOW_MOUNTAIN    1208
-#define SPR_STONE_WALL      1210
-
-#define SPR_TEMPLAR   2000
-#define SPR_LIZARD    (SPR_TEMPLAR + 1024)
-#define SPR_HARAKIM   (SPR_LIZARD + 1024)
-#define SPR_MERCENARY (SPR_HARAKIM + 1024)
-
-/* struct player is now Connection (connection.h) */
+#define SPR_TEMPLAR 2000
+#define SPR_LIZARD  (SPR_TEMPLAR + 1024)
+#define SPR_HARAKIM (SPR_LIZARD + 1024)
 
 #endif

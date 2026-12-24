@@ -145,7 +145,6 @@ void AfflictionSpell::use(Character c) const
         }
     });
 
-    c.show_effect(FX_CASTERMAGIC);
     c.show_spell_visual(p_.cast_visual);
 
     add_exhaust(c, p_.exhaust);
@@ -190,7 +189,6 @@ int AfflictionSpell::cast(Character c, Character target, int power) const
     c.hear_sound(c.sound_of(SND_CAST));
     chlog(c.nr(), "%s", filled(p_.chlog_on, {target->name}).c_str());
 
-    target.show_effect(FX_EVILMAGIC);
     target.show_spell_visual(p_.visual);
 
     return 1;
@@ -331,7 +329,6 @@ void BlastSpell::use(Character c) const
 
     add_exhaust(c, seconds(6));
 
-    c.show_effect(FX_CASTERMAGIC);
     c.show_spell_visual(SPELL_VISUAL_BLAST_CAST);
 }
 
@@ -348,7 +345,6 @@ void BlastSpell::hit(Character c, Character co, int dam) const
         c.log(1, "You blast %s for %d HP.\n", co->reference, tmp);
     }
 
-    co.show_effect(FX_EVILMAGIC);
     /* the killed are soon gone from the tile (a player at once, to the temple): the picture stays where they stood */
     if (co.has(CF_BODY) || co->used != USE_ACTIVE || co->x != x || co->y != y) {
         fx_add_effect(FX_SPELLVISUAL, 0, x, y, SPELL_VISUAL_BLAST_KILL);

@@ -808,8 +808,7 @@ TEST_CASE("resetting an item template: a carried instance is set anew too; spell
     CHECK(other->value == 50u);
 }
 
-TEST_CASE("resetting an item template: numbers below two (the blank item) and out of range, and the empty list of "
-          "changes, do nothing")
+TEST_CASE("resetting an item template: numbers below two (the blank item) and out of range do nothing")
 {
     BlankWorld w;
 
@@ -820,7 +819,6 @@ TEST_CASE("resetting an item template: numbers below two (the blank item) and ou
     for (int n : {-1, 0, 1, MAXTITEM, MAXTITEM + 4}) {
         game().populator.reset_item(n);
     }
-    game().populator.reset_changed_items();
     CHECK(it->value == 9999u);
 }
 
@@ -883,28 +881,6 @@ TEST_CASE("the world's tick: a template asked for by number is reset at once and
     CHECK(it->value == 50u);
     CHECK(globals()->reset_char == 0);
     CHECK(globals()->reset_item == 0);
-}
-
-TEST_CASE("resetting everything: every template with something to reset is reset, except the gates of the lab")
-{
-    BlankWorld w;
-
-    define_monster(WOLF);
-    define_item_template(SIGN, {.name = "sign", .flags = IF_TAKE, .value = 50});
-    define_item_template(DOOR, {.name = "gate", .flags = IF_TAKE, .driver = IDR_LAB13GATE1, .value = 50});
-    define_item_template(DOOR - 1, {.name = "gate", .flags = IF_TAKE, .driver = IDR_LAB13GATE2, .value = 50});
-    Character wolf = spawn(WOLF, 0);
-    Item sign = place_instance(SIGN, ARENA_X + 3, ARENA_Y);
-    Item gate1 = place_instance(DOOR, ARENA_X + 4, ARENA_Y);
-    Item gate2 = place_instance(DOOR - 1, ARENA_X + 5, ARENA_Y);
-
-    sign->value = gate1->value = gate2->value = 4321;
-    game().populator.reset_all();
-    CHECK(wolf->used == USE_EMPTY);
-    CHECK(timers(WOLF) == 1);
-    CHECK(sign->value == 50u);
-    CHECK(gate1->value == 4321u);
-    CHECK(gate2->value == 4321u);
 }
 
 TEST_CASE("wiping the world: every character, takeable item, grave and effect goes, and the jobs and counters are "

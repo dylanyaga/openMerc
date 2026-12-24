@@ -132,9 +132,9 @@ static int fast_mine_wall_use(Character c, Item it)
 
 namespace {
 
-/* mine wall (item_mines.cpp) */
+/* mine wall */
 const UserKind mine_wall_object{{.use_by = mine_wall_use}};
-/* mine wall, fast (item_mines.cpp) */
+/* mine wall, fast */
 const UserKind fast_mine_wall{{.use_by = fast_mine_wall_use}};
 } // namespace
 

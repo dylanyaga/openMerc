@@ -331,8 +331,7 @@ TEST_CASE("view: an item that gives light is sent with the warm flag, one that d
     CHECK(v(c.smap[nl].spell) == 1);
     world.map[lamp_at].flags &= ~MF_GFX_SPELL;
     CHECK((c.smap[nl].flags & ~(WARM | INFRARED)) == 0);
-    world.map[lamp_at].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED2 | MF_GFX_TOMB | MF_GFX_DEATH | MF_GFX_EMAGIC |
-                                  MF_GFX_GMAGIC | MF_GFX_CMAGIC);
+    world.map[lamp_at].flags &= ~(MF_GFX_INJURED | MF_GFX_INJURED2 | MF_GFX_TOMB | MF_GFX_DEATH);
     game().view.update(c);
     CHECK(v(c.smap[nl].injured) == 0);
     CHECK(v(c.smap[nl].tomb) == 0);

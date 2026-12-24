@@ -336,7 +336,6 @@ void do_become_purple(Character cn)
 
         chlog(cn.nr(), "Converted to purple.");
 
-        cn.show_effect(FX_EVILMAGIC);
         cn.show_spell_visual(SPELL_VISUAL_PURPLE);
     } else {
         cn.log(0, "Hmm. Nothing happened.\n");
@@ -370,7 +369,6 @@ void do_become_skua(Character cn)
         cn->player.attack_victim = 0;
         cn.set_temple(TEMPLE_OF_SKUA);
         chlog(cn.nr(), "Converted to skua. (%u days elapsed)", days);
-        cn.show_effect(FX_EVILMAGIC);
         cn.show_spell_visual(SPELL_VISUAL_SKUA);
     }
 }

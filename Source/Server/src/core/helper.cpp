@@ -132,19 +132,6 @@ std::string ago(int ticks)
     return days <= 61 ? std::to_string(days) + " days ago" : std::to_string(days / 30) + " months ago"; /* about */
 }
 
-/* read()/write() with the result checked: one call, exactly like the plain
-   function (the callers handled no errors), but a failed or short transfer
-   is logged instead of silently ignored */
-ssize_t xread(int fd, void *buf, size_t len)
-{
-    ssize_t ret = read(fd, buf, len);
-
-    if (ret != (ssize_t)len) {
-        xlog("read(%d, %zu bytes) returned %zd: %s", fd, len, ret, ret < 0 ? strerror(errno) : "short read");
-    }
-    return ret;
-}
-
 ssize_t xwrite(int fd, const void *buf, size_t len)
 {
     ssize_t ret = write(fd, buf, len);

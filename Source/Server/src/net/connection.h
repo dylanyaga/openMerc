@@ -53,7 +53,6 @@ enum class LoginState : unsigned int {
     newcap = 5,          /* server full: waiting to create */
     cap = 6,             /* server full: waiting to log in */
     normal = 10,         /* playing */
-    challenge = 11,      /* (unused) */
     exit = 12,           /* logged out, closing */
 };
 

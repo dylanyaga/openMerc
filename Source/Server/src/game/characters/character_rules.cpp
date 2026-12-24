@@ -39,9 +39,6 @@
 #include "game/characters/do.h"
 #include "net/connection.h"
 
-/* a dead NPC's body belongs to the player who killed it (or whose follower did) */
-#define KILLERONLY
-
 /* the one place that picks: a player's rules; a companion's unless a god plays it
    (a usurped companion is played, not a companion: user's choice); else the NPC's */
 const CharacterRules &Character::rules() const
@@ -126,7 +123,6 @@ bool spells_take_effect(Character c, Regen &r)
 
     // spell effects
     for (auto [slot, it] : c.spells()) {
-        //                      c->any.awake=TICKS*60;
         if (it->flags & IF_PERMSPELL) {
             if (it->hp[IB_WORN] != -1) {
                 c->a_hp += it->hp[IB_WORN];
@@ -222,8 +218,6 @@ void Character::regenerate() const
     Regen r;
     int in;
     unsigned long long prof;
-
-    // !!!!!        if ((c->flags&CF_STONED) && !(c->flags&CF_PLAYER)) c->flags&=~CF_STONED;
 
     if (c.has(CF_STONED)) {
         return;
@@ -530,7 +524,7 @@ Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
         co->flags = CF_BODY;
     }
     co->a_hp = 0;
-#ifdef KILLERONLY
+    /* a dead NPC's body belongs to the player who killed it, or whose follower did */
     if ((cc = cn->npc_state.master) != 0 && Character(cc).is_player()) {
         co->corpse.owner = cc;
     } else if (cn.is_player()) {
@@ -538,9 +532,6 @@ Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
     } else {
         co->corpse.owner = 0;
     }
-#else
-    co->corpse.owner = 0;
-#endif
     co->corpse.was_player = 0;
     co->corpse.age = 0;
 

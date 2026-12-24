@@ -105,12 +105,7 @@ struct global {
 #define MF_GFX_DEATH  ((1ULL << 40) | (1ULL << 41) | (1ULL << 42) | (1ULL << 43) | (1ULL << 44))
 #define MF_GFX_DEATH1 (1ULL << 40)
 
-#define MF_GFX_EMAGIC  ((1ULL << 45) | (1ULL << 46) | (1ULL << 47))
-#define MF_GFX_EMAGIC1 (1ULL << 45)
-#define MF_GFX_GMAGIC  ((1ULL << 48) | (1ULL << 49) | (1ULL << 50))
-#define MF_GFX_GMAGIC1 (1ULL << 48)
-#define MF_GFX_CMAGIC  ((1ULL << 51) | (1ULL << 52) | (1ULL << 53))
-#define MF_GFX_CMAGIC1 (1ULL << 51)
+/* (bits 45 to 53 are free) */
 
 /* the spell visual on the tile (Common/spell_visuals.h), 0..255 */
 #define MF_GFX_SPELL  (255ULL << 54) /* bits 54..61 */

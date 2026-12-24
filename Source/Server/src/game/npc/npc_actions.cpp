@@ -150,16 +150,6 @@ const SpotAction drop_at_spot{.act = [](Character cn) { cn.act_drop(); },
 
 } // namespace
 
-int Character::pick_up_from(int x, int y) const
-{
-    return pick_up_at.at(*this, x, y);
-}
-
-int Character::use_at(int x, int y) const
-{
-    return use_at_spot.at(*this, x, y);
-}
-
 int Character::go_pick_up(int x, int y) const
 {
     return pick_up_at.go(*this, x, y);

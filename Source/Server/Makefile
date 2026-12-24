@@ -90,7 +90,7 @@ SERVER_SRCS = src/app/serve.cpp src/app/game_log.cpp src/core/world.cpp src/game
 	src/game/items/item_use.cpp src/game/items/kinds/item_kind.cpp src/game/items/kinds/families.cpp src/game/items/kinds/floor.cpp src/game/items/kinds/doors.cpp src/game/items/kinds/teleport.cpp src/game/items/kinds/shrines.cpp src/game/items/kinds/create.cpp src/game/items/kinds/mines.cpp src/game/items/kinds/pentagram.cpp src/game/items/kinds/spawn.cpp src/game/items/kinds/magic.cpp src/game/items/kinds/crafting.cpp src/game/items/item_doors.cpp \
 	src/game/items/item_create.cpp src/game/items/item_info.cpp \
 	src/game/items/item_teleport.cpp \
-	src/game/items/item_mines.cpp src/game/items/item_pentagram.cpp \
+	src/game/items/item_pentagram.cpp \
 	src/game/items/item_tick.cpp src/game/items/item_step.cpp src/game/items/item_look.cpp \
 	src/game/effects/effect_kind.cpp src/game/effects/effects.cpp src/game/npc/npc_actions.cpp src/game/npc/orders.cpp src/game/npc/driver_generic.cpp \
 	src/game/world/populate.cpp src/core/helper.cpp src/game/skills/skill_driver.cpp src/game/skills/spell_steps.cpp src/game/skills/identify.cpp src/game/skills/targeted.cpp src/game/skills/targeted_spells.cpp src/game/skills/hostile.cpp src/game/skills/hostile_spells.cpp src/game/skills/spells.cpp src/game/skills/skills.cpp \

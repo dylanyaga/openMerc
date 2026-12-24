@@ -89,11 +89,6 @@ int64_t Db::last_insert_id() const
     return sqlite3_last_insert_rowid(db_);
 }
 
-int Db::changes() const
-{
-    return sqlite3_changes(db_);
-}
-
 Stmt::Stmt(Db &db, const char *sql) : db_(db)
 {
     if (sqlite3_prepare_v2(db.handle(), sql, -1, &st_, nullptr) != SQLITE_OK) {

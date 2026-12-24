@@ -62,7 +62,6 @@ instead = "a member of the object it belongs to"
 "src/game/god/god.cpp" = 2
 "src/game/items/kinds/floor.cpp" = 1
 "src/game/npc/driver.cpp" = 1
-"src/game/world/populate.cpp" = 1
 
 [[rule]]
 name = "flags"
@@ -127,7 +126,6 @@ files = ["src/**/*.cpp", "src/**/*.h"]
 pattern = 'fx_add_effect\(FX_\w+, 0, \w+->x, \w+->y, 0\)'
 instead = "c.show_effect(FX_X)"
 [rule.allowed]
-"src/game/npc/brains/generic_brain.cpp" = 1
 
 [[rule]]
 name = "sound"

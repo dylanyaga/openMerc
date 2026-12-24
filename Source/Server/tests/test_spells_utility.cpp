@@ -30,7 +30,6 @@
 namespace {
 
 using Ints = std::vector<int>;
-using Glows = std::set<int>;
 
 /* a caster and someone two tiles to the right of him who hears too, both with references of their own */
 struct Two {
@@ -158,7 +157,6 @@ TEST_CASE("identify: the item in the hand is described, every value it changes o
     CHECK(mage.mana_spent() == 25);
     CHECK(exhausted_for(mage.c) == seconds(2));
     CHECK(pictures(mage.c) == Ints{SPELL_VISUAL_IDENTIFY});
-    CHECK(glows(mage.c) == Glows{FX_CASTERMAGIC});
     CHECK(log.find("Cast Identify") != std::string::npos);
 
     /* again: the mark goes */
@@ -228,8 +226,6 @@ TEST_CASE("identify: with an empty hand the chosen target is described, spells, 
     CHECK(t.other.hear().text.empty());
     CHECK(pictures(t.co) == Ints{SPELL_VISUAL_IDENTIFY});
     CHECK(pictures(t.c) == Ints{SPELL_VISUAL_IDENTIFY | SPELL_VISUAL_CASTER});
-    CHECK(glows(t.co) == Glows{FX_GOODMAGIC});
-    CHECK(glows(t.c) == Glows{FX_CASTERMAGIC});
 }
 
 TEST_CASE("identify: without a target, or with money in the hand, the caster sees himself")
@@ -245,7 +241,6 @@ TEST_CASE("identify: without a target, or with money in the hand, the caster see
     set_skill(mage.c, SK_IDENT, 100);
     CHECK(mage.cast(SK_IDENT).text == self);
     CHECK(pictures(mage.c) == Ints{SPELL_VISUAL_IDENTIFY});
-    CHECK(glows(mage.c) == Glows{FX_GOODMAGIC, FX_CASTERMAGIC});
 
     end_spells(mage.c);
     mage.c->citem = 0x80000000u | 500;
@@ -328,7 +323,6 @@ TEST_CASE("recall: a spell that will take the caster to his temple, the sooner t
     CHECK(mage.mana_spent() == 15);
     CHECK(exhausted_for(mage.c) == TICKS);
     CHECK(pictures(mage.c) == Ints{SPELL_VISUAL_RECALL});
-    CHECK(glows(mage.c) == Glows{FX_CASTERMAGIC});
     CHECK(log.find("Cast Recall") != std::string::npos);
 
     for (auto [level, ticks] : {std::pair{4, 59}, {200, 10}, {204, 9}, {250, 9}}) { /* half a second at least */
@@ -405,7 +399,6 @@ TEST_CASE("dispel: on himself the caster loses his first spell, but a curse befo
     CHECK(mage.mana_spent() == 25);
     CHECK(exhausted_for(mage.c) == seconds(2));
     CHECK(pictures(mage.c) == Ints{SPELL_VISUAL_DISPEL});
-    CHECK(glows(mage.c) == Glows{FX_GOODMAGIC, FX_CASTERMAGIC});
     CHECK(log.find("Cast Dispel") != std::string::npos);
 
     auto rested = [&] {
@@ -467,8 +460,6 @@ TEST_CASE("dispel: a curse is taken off another player whatever he is, with the 
     CHECK(exhausted_for(t.c) == seconds(2));
     CHECK(pictures(t.co) == Ints{SPELL_VISUAL_DISPEL});
     CHECK(pictures(t.c) == Ints{SPELL_VISUAL_DISPEL | SPELL_VISUAL_CASTER});
-    CHECK(glows(t.co) == Glows{FX_GOODMAGIC});
-    CHECK(glows(t.c) == Glows{FX_CASTERMAGIC});
     CHECK(log.find("Cast Dispel on Other") != std::string::npos);
 }
 
@@ -674,7 +665,6 @@ TEST_CASE("guardian angel: a spell of two hours that costs endurance and a littl
     CHECK(mage.mana_spent() == 0);
     CHECK(exhausted_for(mage.c) == 0);
     CHECK(pictures(mage.c) == Ints{SPELL_VISUAL_GUARDIAN});
-    CHECK(glows(mage.c) == Glows{FX_GOODMAGIC, FX_CASTERMAGIC});
     CHECK(log.find("Cast Wimp") != std::string::npos);
 
     mage.rest();
@@ -801,8 +791,6 @@ TEST_CASE("ghost companion: a player's ghost stands by him, follows him, belongs
     CHECK(exhausted_for(c) == seconds(4));
     CHECK(pictures(ghost) == Ints{SPELL_VISUAL_GHOST});
     CHECK(pictures(c) == Ints{SPELL_VISUAL_GHOST | SPELL_VISUAL_CASTER});
-    CHECK(glows(ghost) == Glows{FX_GOODMAGIC});
-    CHECK(glows(c) == Glows{FX_CASTERMAGIC});
     CHECK(log.find("Created " + std::string(ghost->name) + " (" + std::to_string(ghost.nr()) +
                    ") with base 40 as Ghost Companion for the mage") != std::string::npos);
 }

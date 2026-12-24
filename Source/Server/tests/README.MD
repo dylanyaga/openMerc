@@ -74,7 +74,7 @@ values, a zone, where a character stands):
 - Skills and spells are tested by using them: `tests/spellcaster.h`
   (`SpellWorld`: the blank world lit and able to make spell items; `Mage`: a
   player who `cast`s with the focus roll the test chose, `next_roll`; the
-  pictures, glows, sounds and spells a cast leaves), `test_spells*.cpp` and
+  pictures, sounds and spells a cast leaves), `test_spells*.cpp` and
   `test_skills.cpp`.
 - `tests/bans.toml` says what the code and the tests may not contain (a hash of what happened, a player of the
   shipped world, a raw record access ...), what to use instead, and which few places are left; `make check-bans`.

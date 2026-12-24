@@ -97,7 +97,6 @@ static int teleport_scroll_use(Character c, Item it)
         c.log(1, "Magical interference neutralised the %s's effect.\n", recall->name);
         return 0;
     }
-    c.show_effect(FX_CASTERMAGIC);
     c.show_spell_visual(SPELL_VISUAL_RECALL);
 
     return 1;
@@ -205,7 +204,6 @@ static int explorer_point_use(Character c, Item it)
 
         xlog("exp point giving %d (%d) exp, char has %d exp", exp, ExploreData(it).exp(), c->points_tot);
         c.give_exp(exp, 0, -1);
-
     } else {
         c.log(1, "Hmm. Seems somewhat familiar. You've been here before...\n");
     }

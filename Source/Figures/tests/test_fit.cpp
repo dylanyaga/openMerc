@@ -547,6 +547,30 @@ TEST_CASE("fitting the look changes parts and colours, and leaves body and poses
     CHECK(s.figure.materials[0] != before.materials[0]);
 }
 
+TEST_CASE("fitting the figure corrects the body as well, and leaves the poses alone")
+{
+    const Subject right = {two_balls(), PoseSet::still({}), {}};
+    PictureSet original = draw_set(right.figure, right.poses);
+    Subject s = right;
+    std::vector<double> scores;
+
+    std::erase_if(original, [](const auto &p) { return p.first != 0 && p.first != 24 && p.first != 195; });
+    s.figure.materials[0].colour = {120, 60, 0};
+    s.figure.body.torso += 4;
+    s.poses.stand.lean = 3; /* wrong as well, but others share the poses */
+    const Judge judge = judge_look(original);
+    const Subject before = s;
+
+    fit_figure(s, judge, {.rounds = 2, .workers = cores(), .steps = 24},
+               [&scores](int, double score) { scores.push_back(score); });
+    REQUIRE(scores.size() == 2);
+    CHECK(scores[1] > judge(before) + 0.1);
+    CHECK(scores[1] == judge(s));
+    CHECK(s.figure.body != before.figure.body);
+    CHECK(s.figure.materials[0] != before.figure.materials[0]);
+    CHECK(s.poses == before.poses);
+}
+
 TEST_CASE("a joint nobody sees that has strayed in one frame is brought back by the frames beside it")
 {
     Subject s = {plain_figure({ball(Bone::Torso, Side::Middle, 100, 5), ball(Bone::Shin, Side::Both, 100, 4)}),

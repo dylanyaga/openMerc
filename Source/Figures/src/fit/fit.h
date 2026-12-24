@@ -108,6 +108,9 @@ using Told = std::function<void(int round, double score)>;
    colours. */
 void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const Told &told);
 
+/* The same with the poses held: for a character with another body who moves as others do. */
+void fit_figure(Subject &subject, const Judge &judge, const Effort &effort, const Told &told);
+
 /* The same without the body and the pose: only parts, materials. */
 void fit_look(Subject &subject, const Judge &judge, const Effort &effort, const Told &told);
 

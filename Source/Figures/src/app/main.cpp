@@ -39,7 +39,9 @@ int usage()
             "    changes the figure's files to make it look more like that character. WHAT is\n"
             "    stand           his body and how he stands, by the pictures of him standing and turning\n"
             "    body            the same, by half of the walk's pictures too (fit the walk first)\n"
-            "    look            only parts and colours, by some pictures of every motion (fit all poses first)\n"
+            "    figure          his body, parts and colours by some pictures of every motion; for one who moves as\n"
+            "                    another does: the poses stay\n"
+            "    look            the same without the body: only parts and colours\n"
             "    walk, attack, pick_up, ...   his poses in that motion\n"
             "    actions         his poses in all eight of them, attack to skill\n"
             "    --rounds        how often it goes over all of it (3)\n");
@@ -101,18 +103,21 @@ int main(int argc, char **argv)
     if (args[0] == "fit") {
         const std::string &what = args[3];
         std::string doing = what;
+        const bool poses_stay = what == "figure" || what == "look"; /* others may share them */
         const Effort effort = {.rounds = rounds.empty() ? 3 : atoi(rounds[0].c_str()), .workers = cores(2)};
         const Told told = [&](int round, double score) {
             printf("%s, round %d: %.4f\n", doing.c_str(), round, score);
             fflush(stdout);
             /* what is found so far is kept if the program is stopped */
-            if (err.empty() && save_text(figure_toml(subject.figure), args[1], err)) {
+            if (err.empty() && save_text(figure_toml(subject.figure), args[1], err) && !poses_stay) {
                 save_text(poses_toml(subject.poses), poses_path(args[1], subject.figure), err);
             }
         };
 
         if (what == "stand" || what == "body") {
             fit_body(subject, what == "stand" ? judge_stand(original) : judge_body(original), effort, told);
+        } else if (what == "figure") {
+            fit_figure(subject, judge_look(original), effort, told);
         } else if (what == "look") {
             fit_look(subject, judge_look(original), effort, told);
         } else if (what == "actions") {

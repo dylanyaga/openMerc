@@ -441,6 +441,16 @@ void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const 
     }
 }
 
+void fit_figure(Subject &subject, const Judge &judge, const Effort &effort, const Told &told)
+{
+    Searches searches(subject, judge, effort);
+
+    for (int round = 1; round <= effort.rounds; round++) {
+        searches.better(body_knobs(), effort.steps * 2 / 3);
+        told(round, searches.look());
+    }
+}
+
 void fit_look(Subject &subject, const Judge &judge, const Effort &effort, const Told &told)
 {
     Searches searches(subject, judge, effort);

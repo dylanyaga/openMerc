@@ -55,12 +55,12 @@ static bool tile_under(int x, int y, int *tile_x, int *tile_y, int right = 0, in
 
 /* the tiles round one in the order a click tries them: what stands on a tile is drawn above it, so the tiles in front
    of the point come first */
-static constexpr int near_tiles[][2] = {{0, 0},   {1, -1}, {2, -2},  {1, 0},   {0, 1}, {-1, 0}, {0, -1},
-                                        {1, 1},   {-1, 1}, {-1, -1}, {2, 0},   {0, 2}, {-2, 0}, {0, -2},
-                                        {1, 2},   {-1, 2}, {1, -2},  {-1, -2}, {2, 1}, {-2, 1}, {2, -1},
-                                        {-2, -1}, {2, 2},  {-2, 2},  {-2, -2}};
+static constexpr int near_tiles[][2] = {{0, 0},   {1, -1}, {2, -2}, {1, 0},  {0, 1},   {-1, 0}, {0, -1},
+                                        {1, -2},  {2, -1}, {1, 1},  {-1, 1}, {-1, -1}, {2, 0},  {0, 2},
+                                        {-2, 0},  {0, -2}, {1, 2},  {-1, 2}, {-1, -2}, {2, 1},  {-2, 1},
+                                        {-2, -1}, {2, 2},  {-2, 2}, {-2, -2}};
 static constexpr int NEAR_ALL = sizeof(near_tiles) / sizeof(near_tiles[0]);
-static constexpr int NEAR_HOVER = 7; /* the tooltip looks less far than a click */
+static constexpr int NEAR_HOVER = 9; /* the tooltip looks as far as a picture as wide as its tile reaches */
 
 /* the nearest of the first `count` tiles round tx, ty that has the flag: its place in the map, -1 for none */
 static int nearest_with(unsigned flag, int tx, int ty, int count)

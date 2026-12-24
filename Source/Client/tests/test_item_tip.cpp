@@ -187,7 +187,7 @@ TEST_CASE("item tip: after a change the old text stays and the question is asked
     CHECK(s.asked().empty());
 }
 
-TEST_CASE("item tip: nothing found is remembered and shows nothing")
+TEST_CASE("item tip: nothing found shows nothing, and is asked again after a while: he may see it by then")
 {
     TipScene s;
     TipTarget t = backpack(2);
@@ -197,8 +197,26 @@ TEST_CASE("item tip: nothing found is remembered and shows nothing")
     s.asked();
     client().item_tip.received(answer(1, false));
     CHECK(client().item_tip.shown(5000) == nullptr);
-    client().item_tip.hover(t, 6000);
+    client().item_tip.hover(t, 200 + ItemTip::ask_again - 1);
     CHECK(s.asked().empty());
+    client().item_tip.hover(t, 200 + ItemTip::ask_again);
+    CHECK(s.asked().size() == 1);
+    client().item_tip.received(answer(2));
+    CHECK(client().item_tip.shown(5000));
+}
+
+TEST_CASE("item tip: a question that gets no answer is asked again")
+{
+    TipScene s;
+    TipTarget t = backpack(2);
+
+    client().item_tip.hover(t, 0);
+    client().item_tip.hover(t, 200);
+    CHECK(s.asked().size() == 1);
+    client().item_tip.hover(t, 200 + ItemTip::ask_again - 1);
+    CHECK(s.asked().empty());
+    client().item_tip.hover(t, 200 + ItemTip::ask_again);
+    CHECK(s.asked().size() == 1);
 }
 
 TEST_CASE("item tip: what the highlight means")

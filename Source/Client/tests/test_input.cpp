@@ -279,6 +279,23 @@ TEST_CASE("world: the tooltip finds the item under the mouse and the one drawn o
     CHECK(world_item_under(x, y) == MX + MY * TILEX);
 }
 
+TEST_CASE("world: the tooltip finds a tall thing wherever its picture is, a barrel's opening too")
+{
+    GameScene s;
+    int x, y;
+
+    GameScene::point_of(MX, MY, &x, &y);
+    s.tile(MX, MY).flags = ISITEM;
+    for (int up = 0; up <= 30; up++) {
+        for (int side = -14; side <= 14; side++) {
+            INFO("side ", side, " up ", up);
+            REQUIRE(world_item_under(x + side, y - up) == MX + MY * TILEX);
+        }
+    }
+    CHECK(world_item_under(x + 40, y) == -1);
+    CHECK(world_item_under(x, y - 60) == -1);
+}
+
 TEST_CASE("backpack: a click uses the slot's item, with Shift it is taken, swapped or put down")
 {
     GameScene s;

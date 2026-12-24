@@ -71,6 +71,8 @@ class ItemTip {
   public:
     static constexpr unsigned send_after = 120; /* ms the mouse rests before the server is asked */
     static constexpr unsigned show_after = 350; /* ms before the box appears */
+    static constexpr unsigned ask_again =
+            1000; /* ms after a question that brought nothing: too far, too dark, or the server had too many */
 
     /* every frame: what the mouse is over now (an invalid target for nothing) and the time in ms */
     void hover(const TipTarget &target, unsigned now);
@@ -87,6 +89,7 @@ class ItemTip {
         TipTarget target;
         TipText text;
         bool stale = false; /* said before something changed: still shown, asked again */
+        unsigned asked = 0;
     };
     const Entry *find(const TipTarget &target) const;
 
@@ -94,6 +97,7 @@ class ItemTip {
     unsigned since_ = 0; /* when it came over it */
     TipTarget pending_target_;
     bool pending_ = false; /* a question is out */
+    unsigned asked_ = 0;   /* when it was asked */
     unsigned request_ = 0; /* its number */
     std::vector<Entry> cache_;
 };

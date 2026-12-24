@@ -106,13 +106,16 @@ void ItemTip::hover(const TipTarget &target, unsigned now)
     }
     const Entry *known = find(current_);
 
-    if (!current_.valid() || (known && !known->stale) || (pending_ && pending_target_ == current_) ||
-        now - since_ < send_after) {
+    const bool answered = known && !known->stale && (known->text.found || now - known->asked < ask_again);
+    const bool waiting = pending_ && pending_target_ == current_ && now - asked_ < ask_again;
+
+    if (!current_.valid() || answered || waiting || now - since_ < send_after) {
         return;
     }
     request_++;
     pending_ = true;
     pending_target_ = current_;
+    asked_ = now;
     client().commands.describe(current_.place, current_.slot, current_.x, current_.y, current_.cn, current_.depot,
                                request_);
 }
@@ -126,6 +129,7 @@ void ItemTip::received(const merc_ItemInfo &info)
     }
     pending_ = false;
     e.target = pending_target_;
+    e.asked = asked_;
     e.text.found = info.found;
     if (info.found) {
         e.text.name = info.name;

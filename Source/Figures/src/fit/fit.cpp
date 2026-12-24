@@ -17,10 +17,35 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <numeric>
+#include <random>
 #include <set>
 
 #include "draw/parallel.h"
 #include "fit/compare.h"
+
+namespace {
+
+constexpr double ANGLE_STEP = 8; /* degrees */
+
+/* what so many steps from the right place count: the first one or two most, those after them less and less */
+double far_off(double steps)
+{
+    return std::log1p(steps * steps);
+}
+
+/* of how the arms are held: 0 is hanging straight down */
+double oddness(const Pose &p)
+{
+    const auto arm = [](double forward, double out, double turn, double elbow) {
+        return far_off(elbow / ANGLE_STEP) + (std::abs(forward) + std::abs(out) + std::abs(turn)) / 90;
+    };
+
+    return arm(p.right_arm, p.right_arm_out, p.right_arm_turn, p.right_elbow) +
+           arm(p.left_arm, p.left_arm_out, p.left_arm_turn, p.left_elbow);
+}
+
+} // namespace
 
 std::vector<Knob> body_knobs()
 {
@@ -41,7 +66,7 @@ std::vector<Knob> pose_knobs(const std::function<Pose &(Subject &)> &of)
         const bool pixels = v.value == &Pose::forward || v.value == &Pose::rise;
 
         out.push_back({v.name, [of, value = v.value](Subject &s) -> double & { return of(s).*value; },
-                       pixels ? 0.7 : 8.0, v.least, v.most});
+                       pixels ? 0.7 : ANGLE_STEP, v.least, v.most});
     }
     return out;
 }
@@ -106,22 +131,22 @@ std::vector<Knob> light_knobs()
 
 double Judge::operator()(const Subject &subject) const
 {
-    constexpr int FINE = 3; /* enough to judge by, and half the time */
     const std::vector<SetPicture> plan = set_pictures(subject.poses);
     View view = subject.view;
     const SetPicture *made = nullptr; /* whose pose `surface` has */
     Surface surface;
     double sum = 0;
 
-    view.fine = FINE;
+    view.fine = fine;
     for (const int offset : offsets) {
         const SetPicture &p = *std::ranges::lower_bound(plan, offset, {}, &SetPicture::offset);
 
         if (!made || p.pose != made->pose) {
-            surface = figure_surface(subject.figure, p.pose);
+            surface = figure_surface(subject.figure, p.pose, mesh);
             made = &p;
         }
         sum += resemblance(original.at(offset), draw_surface(surface, subject.figure.materials, p.yaw, view));
+        sum -= odd * oddness(p.pose);
     }
     return offsets.empty() ? 0 : sum / (double)offsets.size();
 }
@@ -131,7 +156,8 @@ namespace {
 using Frames = std::array<Pose, WALK_FRAMES>;
 static_assert(WALK_FRAMES == ACTION_FRAMES);
 
-Frames &frames_of(PoseSet &poses, const std::string &motion)
+/* the poses of "walk" or of an action, from a PoseSet that may be changed or one that may not */
+template <class Set> auto &frames_of(Set &poses, const std::string &motion)
 {
     const auto action = std::ranges::find(ACTION_NAMES, motion);
 
@@ -166,6 +192,44 @@ Pose stepping(Pose p, int frame, bool right_first)
     leg(at, p.right_leg, p.right_knee);
     leg(at + std::numbers::pi, p.left_leg, p.left_knee);
     return p;
+}
+
+/* an arm, by the names of the pose's values */
+struct Arm {
+    std::vector<std::string> turns, bends, holds; /* holds: what is in its hand */
+};
+
+const Arm ARMS[] = {{{"right_arm", "right_arm_out", "right_arm_turn"}, {"right_elbow"}, {"weapon", "weapon_out"}},
+                    {{"left_arm", "left_arm_out", "left_arm_turn"}, {"left_elbow"}, {}}};
+
+/* the knobs with these names, for long steps */
+std::vector<Knob> named(const std::vector<Knob> &knobs, const std::vector<std::string> &names)
+{
+    std::vector<Knob> out;
+
+    for (const Knob &k : knobs) {
+        if (std::ranges::find(names, k.name) != names.end()) {
+            out.push_back(k);
+            out.back().step *= 3;
+        }
+    }
+    return out;
+}
+
+/* Each of them made better by itself, the best one first; `by` decides. */
+void follow_up(std::vector<Subject> &all, const std::vector<Knob> &knobs, const Judge &by, int steps, unsigned workers)
+{
+    std::vector<std::pair<double, size_t>> order(all.size());
+    std::vector<Subject> out;
+
+    for_each_index(all.size(), workers, [&](size_t i) {
+        order[i] = {-improve(all[i], knobs, by, {.rounds = steps, .tries = 12}, {{}, 0}), i};
+    });
+    std::ranges::sort(order);
+    for (const auto &[score, i] : order) {
+        out.push_back(all[i]);
+    }
+    all = out;
 }
 
 std::vector<double> values_of(Subject &s, const std::vector<Knob> &knobs)
@@ -206,8 +270,43 @@ Judge judge_body(const PictureSet &original)
 
 Judge judge_frame(const PictureSet &original, const std::string &motion, int frame)
 {
-    return judge_by(original, [&](const SetPicture &p) { return p.motion == motion && p.frame == frame; });
+    Judge judge = judge_by(original, [&](const SetPicture &p) { return p.motion == motion && p.frame == frame; });
+
+    judge.odd = motion == "walk" ? 0 : 0.0008;
+    return judge;
 }
+
+std::vector<double> between_neighbours(const PoseSet &poses, const std::string &motion, int frame)
+{
+    const Frames &all = frames_of(poses, motion);
+    const bool walks = motion == "walk";
+    const Pose &last = !walks && frame == 0 ? poses.stand : all[(size_t)(frame + WALK_FRAMES - 1) % WALK_FRAMES];
+    const Pose &next = !walks && frame == WALK_FRAMES - 1 ? poses.stand : all[(size_t)(frame + 1) % WALK_FRAMES];
+    std::vector<double> out;
+
+    for (const PoseValue &v : POSE_VALUES) {
+        out.push_back((last.*v.value + next.*v.value) / 2);
+    }
+    return out;
+}
+
+namespace {
+
+/* what it costs that the knobs' values are not where they are held to */
+double price_of(const std::vector<Knob> &knobs, const std::vector<double> &values, const std::vector<double> &to,
+                const Pull &pull)
+{
+    double sum = 0;
+
+    for (size_t i = 0; i < knobs.size(); i++) {
+        const double steps = (values[i] - to[i]) / knobs[i].step;
+
+        sum += pull.lenient ? far_off(steps) : steps * steps;
+    }
+    return sum * pull.price;
+}
+
+} // namespace
 
 double improve(Subject &subject, const std::vector<Knob> &knobs, const Judge &judge, const SearchOptions &options,
                const Pull &pull)
@@ -227,16 +326,55 @@ double improve(Subject &subject, const std::vector<Knob> &knobs, const Judge &ju
         values.push_back({starts[i], knobs[i].step, knobs[i].least, knobs[i].most});
     }
     const auto score = [&](const std::vector<double> &tried) {
-        double price = 0;
-
-        for (size_t i = 0; i < tried.size(); i++) {
-            price += std::pow((tried[i] - to[i]) / knobs[i].step, 2) * pull.price;
-        }
-        return judge(with(tried)) - price;
+        return judge(with(tried)) - price_of(knobs, tried, to, pull);
     };
 
     subject = with(search(values, score, options).values);
     return judge(subject);
+}
+
+void settle(Subject &subject, const std::vector<Knob> &knobs, const Judge &judge, const Pull &pull)
+{
+    const auto score = [&] {
+        return judge(subject) - price_of(knobs, values_of(subject, knobs), pull.to, pull);
+    };
+    double best = score();
+
+    for (size_t i = 0; i < knobs.size(); i++) {
+        double &value = knobs[i].value(subject);
+        const double was = value;
+
+        value = pull.to[i];
+        const double now = score();
+
+        if (now > best) {
+            best = now;
+        } else {
+            value = was;
+        }
+    }
+}
+
+std::vector<Subject> scatter(const Subject &subject, const std::vector<Knob> &knobs, const Judge &judge,
+                             const SearchOptions &options, size_t keep)
+{
+    std::mt19937 random(options.seed);
+    std::vector<Subject> tried((size_t)options.tries, subject), out;
+    std::vector<double> scores(tried.size());
+    std::vector<size_t> order(tried.size());
+
+    for (Subject &s : tried) {
+        for (const Knob &k : knobs) {
+            k.value(s) = std::uniform_real_distribution<double>(k.least, k.most)(random);
+        }
+    }
+    for_each_index(tried.size(), options.workers, [&](size_t i) { scores[i] = judge(tried[i]); });
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::stable_sort(order, [&scores](size_t a, size_t b) { return scores[a] > scores[b]; });
+    for (size_t i = 0; i < std::min(keep, order.size()); i++) {
+        out.push_back(tried[order[i]]);
+    }
+    return out;
 }
 
 void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const Told &told)
@@ -266,65 +404,185 @@ void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const 
     }
 }
 
+namespace {
+
+/* one round of fitting the poses of a motion */
+class MotionRound {
+  public:
+    MotionRound(const Subject &so_far, const PictureSet &pictures, const std::string &of, const Effort &how_long,
+                int nth)
+        : subject(so_far), original(pictures), motion(of), effort(how_long), round(nth),
+          before(frames_of(so_far.poses, of))
+    {}
+
+    /* the first: each pose of a walk by itself, from legs that step */
+    void step()
+    {
+        constexpr size_t GUESSES = 3;
+
+        for (std::vector<Attempt> &f : found) {
+            f.resize(GUESSES);
+        }
+        for_each_index(N * GUESSES, effort.workers, [&](size_t job) {
+            const size_t frame = job / GUESSES, guess = job % GUESSES;
+            const Pose from = guess == 0 ? before[frame] : stepping(subject.poses.stand, (int)frame, guess == 1);
+
+            found[frame][guess] = look(frame, from, {{}, TO_GUESS}, options(job, effort.steps, 1));
+        });
+    }
+
+    /* The first of an action, which goes far from the stand. A limb that is nowhere near its place gives a search no
+       direction, so each pose starts from what the one before was found to be; and because an arm can go far even from
+       one picture to the next, the arms are then looked for everywhere. */
+    void follow()
+    {
+        Pose last = subject.poses.stand;
+
+        for (size_t frame = 0; frame < N; frame++) {
+            const Judge judge = judge_frame(original, motion, (int)frame);
+            const bool good = judge(subject) > judge(with(frame, last));
+            const SearchOptions all = options(frame, effort.steps, effort.workers);
+            Pose pose = look(frame, good ? before[frame] : last, {{}, TO_GUESS, true}, all).pose;
+
+            for (const Arm &arm : ARMS) {
+                pose = elsewhere(pose, frame, arm);
+            }
+            found[frame] = {look(frame, pose, {{}, TO_GUESS, true}, all)};
+            last = found[frame][0].pose;
+        }
+    }
+
+    /* the others: each pose is held to the middle of its neighbours */
+    void hold()
+    {
+        for_each_index(N, effort.workers, [&](size_t frame) {
+            const Pull pull = {between_neighbours(subject.poses, motion, (int)frame), TO_NEIGHBOURS, motion != "walk"};
+
+            Subject s = subject;
+
+            settle(s, angles_of(frame), judge_frame(original, motion, (int)frame), pull);
+            found[frame] = {
+                    look(frame, frames_of(s.poses, motion)[frame], pull, options(frame, effort.steps * 2 / 3, 1))};
+        });
+    }
+
+    /* puts the best poses into `out`; their mean score */
+    double take(Subject &out) const
+    {
+        double sum = 0;
+
+        for (size_t frame = 0; frame < N; frame++) {
+            frames_of(out.poses, motion)[frame] = best(frame).pose;
+            sum += best(frame).score;
+        }
+        return sum / (double)N;
+    }
+
+  private:
+    struct Attempt {
+        double score = 0;
+        Pose pose;
+    };
+
+    static constexpr double TO_GUESS = 0.0003, TO_NEIGHBOURS = 0.002; /* prices */
+    static constexpr size_t N = WALK_FRAMES;
+
+    Subject with(size_t frame, const Pose &pose) const
+    {
+        Subject s = subject;
+
+        frames_of(s.poses, motion)[frame] = pose;
+        return s;
+    }
+    std::vector<Knob> angles_of(size_t frame) const
+    {
+        return pose_knobs([this, frame](Subject &s) -> Pose & { return frames_of(s.poses, motion)[frame]; });
+    }
+    Attempt look(size_t frame, const Pose &from, const Pull &pull, const SearchOptions &options) const
+    {
+        Subject s = with(frame, from);
+        const double score = improve(s, angles_of(frame), judge_frame(original, motion, (int)frame), options, pull);
+
+        return {score, frames_of(s.poses, motion)[frame]};
+    }
+    /* the same with the arm somewhere else, if that is clearly better */
+    Pose elsewhere(const Pose &now, size_t frame, const Arm &arm) const
+    {
+        constexpr double CLEARLY = 0.002;
+        constexpr size_t FOLLOWED = 10, CHOSEN = 5; /* so many throws are searched on from, so many of those finely */
+        const std::vector<Knob> angles = angles_of(frame), turns = named(angles, arm.turns),
+                                bends = named(angles, arm.bends), holds = named(angles, arm.holds);
+        const Judge judge = judge_frame(original, motion, (int)frame);
+        const Subject is = with(frame, now);
+        Judge rough = judge;
+        SearchOptions throws = {.tries = 10 * effort.steps, .workers = effort.workers, .seed = (unsigned)frame + 1};
+        std::vector<Knob> all = turns;
+
+        rough.fine = 1;
+        rough.mesh = {8, 1, 2};
+        all.insert(all.end(), bends.begin(), bends.end());
+
+        /* What the hand holds would point anywhere and hide that the arm is right: it is left out at first. */
+        Subject from = is;
+
+        if (!holds.empty()) {
+            std::erase_if(from.figure.parts, [](const Part &p) { return p.bone == Bone::Weapon; });
+        }
+        std::vector<Subject> thrown = scatter(from, all, rough, throws, FOLLOWED);
+
+        /* held straight there is less to hit */
+        for (const Knob &k : bends) {
+            k.value(from) = 0;
+        }
+        for (const Subject &s : scatter(from, turns, rough, throws, FOLLOWED)) {
+            thrown.push_back(s);
+        }
+        follow_up(thrown, all, rough, effort.steps / 4, effort.workers);
+        thrown.resize(std::min(thrown.size(), CHOSEN), from);
+        if (!holds.empty()) {
+            throws.tries = 2 * effort.steps;
+            for (Subject &s : thrown) {
+                s.figure = subject.figure;
+                s = scatter(s, holds, rough, throws, 1).at(0);
+            }
+            all.insert(all.end(), holds.begin(), holds.end());
+        }
+        follow_up(thrown, all, judge, effort.steps / 6, effort.workers);
+        return judge(thrown.at(0)) > judge(is) + CLEARLY ? frames_of(thrown[0].poses, motion)[frame] : now;
+    }
+    SearchOptions options(size_t job, int steps, unsigned workers) const
+    {
+        return {.rounds = steps, .tries = 20, .workers = workers, .seed = (unsigned)(100 * round) + (unsigned)job};
+    }
+    const Attempt &best(size_t frame) const
+    {
+        return *std::ranges::max_element(found[frame], {}, &Attempt::score);
+    }
+
+    const Subject &subject;
+    const PictureSet &original;
+    const std::string &motion;
+    const Effort &effort;
+    const int round;
+    const Frames before;
+    std::array<std::vector<Attempt>, N> found;
+};
+
+} // namespace
+
 void fit_motion(Subject &subject, const PictureSet &original, const std::string &motion, const Effort &effort,
                 const Told &told)
 {
-    constexpr double TO_GUESS = 0.0003, TO_NEIGHBOURS = 0.002; /* prices */
-    constexpr size_t N = WALK_FRAMES;
-    const bool walks = motion == "walk";
-    const Pose stand = subject.poses.stand;
-    const auto knobs = [&motion](size_t frame) {
-        return pose_knobs([motion, frame](Subject &s) -> Pose & { return frames_of(s.poses, motion)[frame]; });
-    };
-
     for (int round = 1; round <= effort.rounds; round++) {
-        const Frames before = frames_of(subject.poses, motion);
-        const auto guesses = [&](int frame) {
-            const Pose is = before[(size_t)frame];
+        MotionRound r(subject, original, motion, effort, round);
 
-            return round > 1 ? std::vector{is}
-                   : walks   ? std::vector{is, stepping(stand, frame, true), stepping(stand, frame, false)}
-                             : std::vector{is, stand};
-        };
-        const size_t each = guesses(0).size();
-        std::vector<Pose> found(N * each);
-        std::vector<double> scores(N * each);
-        double sum = 0;
-
-        for_each_index(N * each, effort.workers, [&](size_t job) {
-            const size_t frame = job / each;
-            const Judge judge = judge_frame(original, motion, (int)frame);
-            const SearchOptions options = {.rounds = round > 1 ? effort.steps * 2 / 3 : effort.steps,
-                                           .tries = 20,
-                                           .workers = 1,
-                                           .seed = (unsigned)(100 * round) + (unsigned)job};
-            const std::vector<Knob> angles = knobs(frame);
-            Subject s = subject;
-            Pull pull = {{}, TO_GUESS};
-
-            if (round > 1) {
-                /* an action begins and ends standing, a walk goes round */
-                s.poses.stand = !walks && frame == 0 ? stand : before[(frame + N - 1) % N];
-                const std::vector<Knob> of_stand = pose_knobs([](Subject &o) -> Pose & { return o.poses.stand; });
-                const std::vector<double> last = values_of(s, of_stand);
-
-                s.poses.stand = !walks && frame == N - 1 ? stand : before[(frame + 1) % N];
-                pull = {values_of(s, of_stand), TO_NEIGHBOURS};
-                for (size_t i = 0; i < last.size(); i++) {
-                    pull.to[i] = (pull.to[i] + last[i]) / 2;
-                }
-            }
-            frames_of(s.poses, motion)[frame] = guesses((int)frame)[job % each];
-            scores[job] = improve(s, angles, judge, options, pull);
-            found[job] = frames_of(s.poses, motion)[frame];
-        });
-        for (size_t frame = 0; frame < N; frame++) {
-            const auto first = scores.begin() + (std::ptrdiff_t)(frame * each);
-            const auto best = std::max_element(first, first + (std::ptrdiff_t)each);
-
-            frames_of(subject.poses, motion)[frame] = found[(size_t)(best - scores.begin())];
-            sum += *best;
+        if (round > 1) {
+            r.hold();
+        } else if (motion == "walk") {
+            r.step();
+        } else {
+            r.follow();
         }
-        told(round, sum / (double)N);
+        told(round, r.take(subject));
     }
 }

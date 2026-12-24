@@ -18,10 +18,6 @@
 
 namespace {
 
-constexpr int AROUND = 16;   /* corners around a part */
-constexpr int BETWEEN = 3;   /* steps from ring to ring */
-constexpr int ROUND_END = 3; /* steps of a round end */
-
 /* the slope of a smooth line at a point between two stretches with slopes a and b: flat where the line turns */
 double slope_between(double a, double b, double len_a, double len_b)
 {
@@ -57,25 +53,25 @@ struct Slice {
     double beyond = 0;
 };
 
-std::vector<Slice> slices(const Part &p)
+std::vector<Slice> slices(const Part &p, const Mesh &mesh)
 {
     std::vector<Slice> out;
-    const auto end = [&out](const Ring &r, double bulge, int step) {
-        /* a quarter of an ellipse, from the point (step 0) to the full ring (ROUND_END) */
-        const double a = std::numbers::pi / 2 * step / ROUND_END, w = std::sin(a);
+    const auto end = [&](const Ring &r, double bulge, int step) {
+        /* a quarter of an ellipse, from the point (step 0) to the full ring */
+        const double a = std::numbers::pi / 2 * step / mesh.round_end, w = std::sin(a);
 
         out.push_back({{r.at, r.wide * w, r.fore * w, r.back * w}, bulge * std::cos(a)});
     };
 
-    for (int i = 0; i < ROUND_END; i++) {
+    for (int i = 0; i < mesh.round_end; i++) {
         end(p.rings.front(), -p.round_start, i);
     }
     for (size_t i = 0; i + 1 < p.rings.size(); i++) {
-        for (int k = 0; k < BETWEEN; k++) {
-            out.push_back({outline_at(p.rings, std::lerp(p.rings[i].at, p.rings[i + 1].at, (double)k / BETWEEN))});
+        for (int k = 0; k < mesh.between; k++) {
+            out.push_back({outline_at(p.rings, std::lerp(p.rings[i].at, p.rings[i + 1].at, (double)k / mesh.between))});
         }
     }
-    for (int i = ROUND_END; i >= 0; i--) {
+    for (int i = mesh.round_end; i >= 0; i--) {
         end(p.rings.back(), p.round_end, i);
     }
     return out;
@@ -87,18 +83,18 @@ struct Around {
 };
 
 /* from the front to `out` and on, round or as square as asked for: the widths stay the same */
-std::array<Around, AROUND> around_ring(double square)
+std::vector<Around> around_ring(double square, int corners)
 {
     const double bend = 1 - 0.85 * square / 100;
     const auto bent = [bend](double v) {
         return std::copysign(std::pow(std::abs(v), bend), v);
     };
-    std::array<Around, AROUND> out;
+    std::vector<Around> out;
 
-    for (size_t k = 0; k < out.size(); k++) {
-        const double a = 2 * std::numbers::pi * (double)k / AROUND;
+    for (int k = 0; k < corners; k++) {
+        const double a = 2 * std::numbers::pi * k / corners;
 
-        out[k] = {bent(std::cos(a)), bent(std::sin(a))};
+        out.push_back({bent(std::cos(a)), bent(std::sin(a))});
     }
     return out;
 }
@@ -117,16 +113,16 @@ Ring outline_at(const std::vector<Ring> &rings, double at)
             smooth(rings, i, at, &Ring::back)};
 }
 
-void add_part(Surface &surface, const Part &part, const PlacedBone &bone)
+void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const Mesh &mesh)
 {
-    const int first = (int)surface.corners.size();
-    const std::vector<Slice> all = slices(part);
+    const int first = (int)surface.corners.size(), corners = mesh.around;
+    const std::vector<Slice> all = slices(part, mesh);
     const Vec3 shift = bone.front * part.shift_front + bone.out * part.shift_out;
     /* the corners go around from the front to `out`: seen from outside that is one way on his left, the other on his
        right */
     const bool turned = dot(cross(bone.front, bone.out), bone.along) < 0;
 
-    const std::array<Around, AROUND> around = around_ring(part.square);
+    const std::vector<Around> around = around_ring(part.square, corners);
 
     for (const Slice &s : all) {
         const Vec3 middle = bone.point(s.ring.at) + bone.along * s.beyond + shift;
@@ -153,11 +149,11 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone)
     };
 
     for (int i = 0; i + 1 < (int)all.size(); i++) {
-        for (int k = 0; k < AROUND; k++) {
-            const int a = first + i * AROUND + k, b = first + i * AROUND + (k + 1) % AROUND;
+        for (int k = 0; k < corners; k++) {
+            const int a = first + i * corners + k, b = first + i * corners + (k + 1) % corners;
 
-            triangle(a, b, b + AROUND);
-            triangle(a, b + AROUND, a + AROUND);
+            triangle(a, b, b + corners);
+            triangle(a, b + corners, a + corners);
         }
     }
     for (size_t i = (size_t)first; i < surface.corners.size(); i++) {
@@ -165,7 +161,7 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone)
     }
 }
 
-Surface figure_surface(const Figure &figure, const Pose &pose)
+Surface figure_surface(const Figure &figure, const Pose &pose, const Mesh &mesh)
 {
     const Skeleton skeleton = place_bones(figure.body, pose);
     Surface s;
@@ -175,7 +171,7 @@ Surface figure_surface(const Figure &figure, const Pose &pose)
             const bool middle = p.side == Side::Middle && side == Side::Right;
 
             if (p.side == side || p.side == Side::Both || middle) {
-                add_part(s, p, skeleton.bone(p.bone, side));
+                add_part(s, p, skeleton.bone(p.bone, side), mesh);
             }
         }
     }

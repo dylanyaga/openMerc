@@ -307,6 +307,103 @@ TEST_CASE("what is searched for is held to where it is pulled")
     REQUIRE(twist[0].name == "twist");
     improve(s, twist, judge, options, {{20}, 0.01});
     CHECK(s.poses.stand.twist == doctest::Approx(20).epsilon(0.05));
+
+    /* a lenient pull lets what is seen decide where the other one bends it */
+    Subject held = {two_balls(), PoseSet::still({}), {}}, free = held;
+    const PictureSet upright = draw_set(held.figure, held.poses);
+    const Judge sees = judge_stand(upright);
+    const std::vector<Knob> lean = {pose_knobs([](Subject &u) -> Pose & { return u.poses.stand; })[0]};
+
+    improve(held, lean, sees, options, {{60}, 0.03});
+    improve(free, lean, sees, options, {{60}, 0.03, true});
+    CHECK(held.poses.stand.lean > 10);
+    CHECK(std::abs(free.poses.stand.lean) < 5);
+}
+
+TEST_CASE("a limb far from its place is found by throwing it about")
+{
+    const Figure f = plain_figure({ball(Bone::Torso, Side::Middle, 50, 5), ball(Bone::Hand, Side::Right, 50, 4, 1)});
+    Subject right = {f, PoseSet::still({}), {}}, s = right;
+    const auto hand = [](const Subject &of) {
+        return place_bones({}, of.poses.stand).bone(Bone::Hand, Side::Right).from;
+    };
+
+    right.poses.stand.right_arm = 170;
+    s.poses.stand.left_arm = 33;
+    const PictureSet original = draw_set(right.figure, right.poses);
+    const Judge judge = judge_stand(original);
+    std::vector<Knob> arm;
+
+    for (const Knob &k : pose_knobs([](Subject &u) -> Pose & { return u.poses.stand; })) {
+        if (k.name == "right_arm" || k.name == "right_elbow") {
+            arm.push_back(k);
+        }
+    }
+    REQUIRE(arm.size() == 2);
+    const auto thrown = [&](int tries, size_t keep) {
+        return scatter(s, arm, judge, {.tries = tries, .workers = cores()}, keep);
+    };
+    const std::vector<Subject> best = thrown(200, 3);
+    const Vec3 off = hand(best.at(0)) - hand(right);
+
+    REQUIRE(best.size() == 3);
+    CHECK(dot(off, off) < 4 * 4);
+    CHECK(judge(best[0]) > judge(best[1]));
+    CHECK(judge(best[1]) > judge(best[2]));
+    CHECK(judge(best[2]) > judge(thrown(1, 3).at(0)));
+    CHECK(best[0].poses.stand == thrown(200, 1).at(0).poses.stand);
+    for (const Subject &b : thrown(200, 200)) {
+        CHECK(b.poses.stand.right_elbow >= 0); /* its limit */
+        CHECK(b.poses.stand.left_arm == 33);
+    }
+    CHECK(thrown(0, 3).empty());
+}
+
+TEST_CASE("of two poses that look the same the one with easily held arms is liked better, but in a walk")
+{
+    Subject s = {two_balls(), PoseSet::still({}), {}};
+    const PictureSet all = draw_set(s.figure, s.poses);
+    const Judge walk = judge_frame(all, "walk", 1), wave = judge_frame(all, "wave", 1);
+    const double walks = walk(s), straight = wave(s);
+
+    s.poses.walk[1].left_elbow = s.poses.actions[5][1].left_elbow = 40;
+    CHECK(walk(s) == walks);
+    const double left = wave(s);
+
+    CHECK(left < straight);
+    CHECK(left > straight - 0.02); /* what can be seen counts more */
+    s.poses.actions[5][1].right_elbow = 40;
+    CHECK(wave(s) == doctest::Approx(straight - 2 * (straight - left)));
+    s.poses.actions[5][1] = {.left_arm = 160, .left_arm_out = 180, .left_arm_turn = 90};
+    const double twisted = wave(s);
+
+    s.poses.actions[5][1] = {.left_arm = 20, .left_arm_turn = -90}; /* about the same place */
+    CHECK(wave(s) > twisted);
+    CHECK(wave(s) < straight);
+}
+
+TEST_CASE("a pose's neighbours are the frames beside it, or standing where an action begins and ends")
+{
+    PoseSet poses = PoseSet::still({.lean = 10});
+    const auto lean = [&poses](const char *motion, int frame) {
+        const std::vector<double> all = between_neighbours(poses, motion, frame);
+
+        REQUIRE(all.size() == std::size(POSE_VALUES));
+        CHECK(all[1] == 0);
+        return all[0];
+    };
+
+    REQUIRE(POSE_VALUES[0].value == &Pose::lean);
+    for (int i = 0; i < WALK_FRAMES; i++) {
+        poses.walk[(size_t)i].lean = poses.actions[2][(size_t)i].lean = 100 + i * i;
+    }
+    CHECK(lean("walk", 3) == (104 + 116) / 2.0);
+    CHECK(lean("walk", 0) == (149 + 101) / 2.0);
+    CHECK(lean("walk", 7) == (136 + 100) / 2.0);
+    CHECK(lean("attack_around", 3) == (104 + 116) / 2.0);
+    CHECK(lean("attack_around", 0) == (10 + 101) / 2.0);
+    CHECK(lean("attack_around", 7) == (136 + 10) / 2.0);
+    CHECK(lean("bow", 4) == 10);
 }
 
 TEST_CASE("the poses of a motion are found, each its own, and a joint nobody sees does not jump about")
@@ -319,6 +416,14 @@ TEST_CASE("the poses of a motion are found, each its own, and a joint nobody see
     std::vector<double> scores;
     const auto told = [&scores](int, double score) {
         scores.push_back(score);
+    };
+    const auto apart = [](const Pose &a, const Pose &b, Bone bone, double at) {
+        const auto place = [&](const Pose &p) {
+            return place_bones({}, p).bone(bone, Side::Right).point(at);
+        };
+        const Vec3 off = place(a) - place(b);
+
+        return std::sqrt(dot(off, off));
     };
     /* in two facings, which is enough here */
     const auto pictures = [&right](int first) {
@@ -352,26 +457,83 @@ TEST_CASE("the poses of a motion are found, each its own, and a joint nobody see
         CHECK(s.poses.stand == Pose{});
         CHECK(s.poses.actions == PoseSet::still({}).actions);
     }
-    SUBCASE("an action")
+    SUBCASE("an action, bending with a sword over the head")
     {
+        /* what shows how the trunk leans, where the arm goes that the hand is on, and the point of the sword */
+        for (const Part &more : {ball(Bone::Torso, Side::Middle, 100, 4), ball(Bone::Hips, Side::Middle, 0, 4),
+                                 ball(Bone::Forearm, Side::Right, 0, 3, 1), ball(Bone::Weapon, Side::Right, 100, 3)}) {
+            right.figure.parts.push_back(more);
+        }
+        /* a little back, so that all of it stays in the picture */
+        right.poses = s.poses = PoseSet::still({.weapon = 90, .forward = -15});
+        s.figure = right.figure;
         for (int i = 0; i < ACTION_FRAMES; i++) {
-            right.poses.actions[1][(size_t)i].right_arm = 30 * std::sin(std::numbers::pi * i / 7);
+            Pose &p = right.poses.actions[1][(size_t)i];
+            const double far = std::sin(std::numbers::pi * i / 7);
+
+            p.lean = 60 * far;
+            p.right_arm = 170 * far;
+            p.weapon = 90 - 60 * far;
         }
         const PictureSet original = pictures(192 + 32);
-        const auto hand = [](const Pose &p) {
-            return place_bones({}, p).bone(Bone::Hand, Side::Right).from.x;
-        };
+        fit_motion(s, original, ACTION_NAMES[1], effort, told);
+        for (size_t i = 0; i < ACTION_FRAMES; i++) {
+            CAPTURE(i);
+            CHECK(apart(s.poses.actions[1][i], right.poses.actions[1][i], Bone::Torso, 100) < 3);
+            CHECK(apart(s.poses.actions[1][i], right.poses.actions[1][i], Bone::Hand, 50) < 3);
+            CHECK(apart(s.poses.actions[1][i], right.poses.actions[1][i], Bone::Weapon, 100) < 4);
+        }
+        CHECK(s.poses.actions[0] == PoseSet::still(s.poses.stand).actions[0]);
+        CHECK(s.poses.walk == PoseSet::still(s.poses.stand).walk);
+    }
+    SUBCASE("a squat, too far from standing to be found from there")
+    {
+        right.figure.parts = {ball(Bone::Torso, Side::Middle, 100, 6), ball(Bone::Hips, Side::Middle, 0, 6, 1),
+                              ball(Bone::Shin, Side::Both, 0, 5), ball(Bone::Shin, Side::Both, 100, 5, 1)};
+        s.figure = right.figure;
+        for (int i = 0; i < ACTION_FRAMES; i++) {
+            Pose &p = right.poses.actions[1][(size_t)i];
+            const double far = std::sin(std::numbers::pi * i / 7);
+
+            p.lean = 80 * far;
+            p.right_leg = p.left_leg = 90 * far;
+            p.right_knee = p.left_knee = 120 * far;
+        }
+        const PictureSet original = pictures(192 + 32);
 
         fit_motion(s, original, ACTION_NAMES[1], effort, told);
         for (size_t i = 0; i < ACTION_FRAMES; i++) {
-            CHECK(std::abs(hand(s.poses.actions[1][i]) - hand(right.poses.actions[1][i])) < 3);
-            CHECK(std::abs(s.poses.actions[1][i].look) < 10);
+            const Pose &found = s.poses.actions[1][i], &wanted = right.poses.actions[1][i];
+
+            CAPTURE(i);
+            CHECK(apart(found, wanted, Bone::Torso, 100) < 4);
+            CHECK(apart(found, wanted, Bone::Hips, 0) < 4);
+            CHECK(apart(found, wanted, Bone::Shin, 0) < 4);
         }
-        CHECK(s.poses.actions[0] == PoseSet::still({}).actions[0]);
-        CHECK(s.poses.walk == PoseSet::still({}).walk);
     }
     REQUIRE(scores.size() == 2);
     CHECK(scores[1] > 0.85);
+}
+
+TEST_CASE("a joint nobody sees that has strayed in one frame is brought back by the frames beside it")
+{
+    Subject s = {plain_figure({ball(Bone::Torso, Side::Middle, 100, 5), ball(Bone::Shin, Side::Both, 100, 4)}),
+                 PoseSet::still({}),
+                 {}};
+
+    for (int i = 0; i < WALK_FRAMES; i++) {
+        s.poses.walk[(size_t)i].right_leg = 40 + 20 * (i % 2); /* nobody walks like that: only what is there fits */
+    }
+    PictureSet original = draw_set(s.figure, s.poses);
+
+    std::erase_if(original, [](const auto &p) { return p.first < 64 || p.first >= 64 + 2 * WALK_FRAMES; });
+    s.poses.walk[3].look = 60;
+    Subject once = s;
+
+    fit_motion(once, original, "walk", {.rounds = 1, .workers = cores(), .steps = 24}, [](int, double) {});
+    CHECK(once.poses.walk[3].look > 40);
+    fit_motion(s, original, "walk", {.rounds = 2, .workers = cores(), .steps = 24}, [](int, double) {});
+    CHECK(std::abs(s.poses.walk[3].look) < 20);
 }
 
 TEST_CASE("fitting the body tells each round and changes only the standing pose")

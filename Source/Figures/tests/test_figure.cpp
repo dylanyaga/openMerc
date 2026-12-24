@@ -239,6 +239,28 @@ TEST_CASE("a part is as large as its rings and round ends say, on both sides of 
     CHECK(figure_surface(f, {}).triangles.size() * 2 == twice);
 }
 
+TEST_CASE("a coarse mesh has fewer triangles, the same length and nearly the same width")
+{
+    Part p;
+
+    p.bone = Bone::Hips;
+    p.rings = {{0, 3, 2, 2}, {100, 3, 2, 2}};
+    p.round_end = 1;
+    const PlacedBone bone = place_bones({}, {}).bone(Bone::Hips, Side::Middle);
+    Surface fine, coarse;
+
+    add_part(fine, p, bone);
+    add_part(coarse, p, bone, {.around = 8, .between = 1, .round_end = 2});
+    CHECK(coarse.triangles.size() * 3 < fine.triangles.size());
+    for (const Vec3 &axis : {Vec3{0, 0, 1}, Vec3{0, 0, -1}, Vec3{1, 0, 0}, Vec3{0, 1, 0}}) {
+        CHECK(reach(coarse, axis) == doctest::Approx(reach(fine, axis)));
+    }
+    const Vec3 between = unit({1, 0.4, 0});
+
+    CHECK(reach(coarse, between) > 0.9 * reach(fine, between));
+    CHECK(coarse.corners.size() == 8 * (2 + 1 + 3)); /* the slices: a round end, the first ring, the other end */
+}
+
 TEST_CASE("a square part is as wide as a round one and has corners")
 {
     Part p;

@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "draw/character_set.h"
+#include "figure/surface.h"
 #include "fit/search.h"
 
 /* all that decides how the pictures look */
@@ -50,6 +51,11 @@ std::vector<Knob> light_knobs();
 struct Judge {
     const PictureSet &original;
     std::vector<int> offsets;
+    int fine = 3; /* how much too large it draws (as `View::fine`): enough to judge by, and half the time of 5 */
+    Mesh mesh = {};
+    /* What it costs to hold an arm in an odd way: the elbow bent, or turned far at the shoulder. Many such poses look
+       the same in small pictures; people hold an arm the easy way unless there is a reason. */
+    double odd = 0;
 
     /* the mean resemblance, 1 = the same pictures */
     double operator()(const Subject &subject) const;
@@ -59,18 +65,32 @@ struct Judge {
 Judge judge_stand(const PictureSet &original);
 /* the same and every other picture of the walk: long steps show the hips and the thighs better than standing does */
 Judge judge_body(const PictureSet &original);
-/* all pictures of one frame of a motion ("walk" or one of ACTION_NAMES) */
+/* all pictures of one frame of a motion ("walk" or one of ACTION_NAMES); an action's arms are not to be held oddly */
 Judge judge_frame(const PictureSet &original, const std::string &motion, int frame);
 
 /* what the knobs' values are held to: each step away from it costs a little, two steps four times as much */
 struct Pull {
     std::vector<double> to; /* a value for each knob; empty: where they are */
     double price = 0.00003;
+    bool lenient = false; /* being far away costs hardly more than being near: for a limb that really swings */
 };
 
 /* Changes the knobs' values in `subject` to better ones, if there are any; its score after that, without the price. */
 double improve(Subject &subject, const std::vector<Knob> &knobs, const Judge &judge, const SearchOptions &options,
                const Pull &pull = {});
+
+/* Puts each knob's value by itself where it is pulled to, if what is seen allows it. A search moves all of them at once
+   and so hardly ever brings back a single one that nobody sees. */
+void settle(Subject &subject, const std::vector<Knob> &knobs, const Judge &judge, const Pull &pull);
+
+/* For each of the pose's values the middle of the poses before and after this frame: a walk goes round, an action begins
+   and ends standing. */
+std::vector<double> between_neighbours(const PoseSet &poses, const std::string &motion, int frame);
+
+/* The best `keep` of `options.tries` subjects with the knobs' values anywhere within their limits, the best one first:
+   for a limb that is so far from its place that no small step looks any better. */
+std::vector<Subject> scatter(const Subject &subject, const std::vector<Knob> &knobs, const Judge &judge,
+                             const SearchOptions &options, size_t keep);
 
 /* how long to look */
 struct Effort {
@@ -87,8 +107,9 @@ using Told = std::function<void(int round, double score)>;
 void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const Told &told);
 
 /* Fits the eight poses of a motion ("walk" or one of ACTION_NAMES), each to its pictures in all facings; the body stays
-   as it is. The first round looks for each pose by itself, from several guesses; the others hold each one to the middle
-   of its neighbours. Without that, a joint no picture shows well would tremble. */
+   as it is. The first round finds them: a walk's each by itself from several guesses, an action's one after the other,
+   its arms wherever they are. The others hold each pose to the middle of its neighbours; without that, a joint no
+   picture shows well would tremble. */
 void fit_motion(Subject &subject, const PictureSet &original, const std::string &motion, const Effort &effort,
                 const Told &told);
 

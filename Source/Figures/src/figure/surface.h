@@ -34,14 +34,21 @@ struct Surface {
     std::vector<Triangle> triangles;
 };
 
+/* how finely a part is made of triangles */
+struct Mesh {
+    int around = 16;   /* corners */
+    int between = 3;   /* steps from ring to ring */
+    int round_end = 3; /* steps of a round end */
+};
+
 /* The outline between the rings: a smooth line through all of them that never goes beyond the two it is between, so a
    part is nowhere wider than its rings say. `at` is brought to the rings' range. */
 Ring outline_at(const std::vector<Ring> &rings, double at);
 
 /* adds the part as it is on this one of the bones it hangs on (its mirror image comes with the bone's `out`) */
-void add_part(Surface &surface, const Part &part, const PlacedBone &bone);
+void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const Mesh &mesh = {});
 
 /* all parts of the figure */
-Surface figure_surface(const Figure &figure, const Pose &pose);
+Surface figure_surface(const Figure &figure, const Pose &pose, const Mesh &mesh = {});
 
 #endif

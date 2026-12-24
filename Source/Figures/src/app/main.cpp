@@ -40,6 +40,7 @@ int usage()
             "    stand           his body and how he stands, by the pictures of him standing and turning\n"
             "    body            the same, by half of the walk's pictures too (fit the walk first)\n"
             "    walk, attack, pick_up, ...   his poses in that motion\n"
+            "    actions         his poses in all eight of them, attack to skill\n"
             "    --rounds        how often it goes over all of it (3)\n");
     return 2;
 }
@@ -98,9 +99,10 @@ int main(int argc, char **argv)
     }
     if (args[0] == "fit") {
         const std::string &what = args[3];
+        std::string doing = what;
         const Effort effort = {.rounds = rounds.empty() ? 3 : atoi(rounds[0].c_str()), .workers = cores(2)};
         const Told told = [&](int round, double score) {
-            printf("%s, round %d: %.4f\n", what.c_str(), round, score);
+            printf("%s, round %d: %.4f\n", doing.c_str(), round, score);
             fflush(stdout);
             /* what is found so far is kept if the program is stopped */
             if (err.empty() && save_text(figure_toml(subject.figure), args[1], err)) {
@@ -110,6 +112,11 @@ int main(int argc, char **argv)
 
         if (what == "stand" || what == "body") {
             fit_body(subject, what == "stand" ? judge_stand(original) : judge_body(original), effort, told);
+        } else if (what == "actions") {
+            for (const char *action : ACTION_NAMES) {
+                doing = action;
+                fit_motion(subject, original, action, effort, told);
+            }
         } else if (what == "walk" || std::ranges::find(ACTION_NAMES, what) != std::end(ACTION_NAMES)) {
             fit_motion(subject, original, what, effort, told);
         } else {

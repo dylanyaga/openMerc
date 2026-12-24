@@ -52,6 +52,7 @@ struct ArtWizard {
     int keep = 16; /* the height of a lowered picture made by cutting */
     char name[40] = {};
     uint32_t blocks = 0; /* a wall: what it blocks (map flags) */
+    ArtLight light;      /* what it is to the light */
     /* a character: which offset each picture of `read` is, what was put right, and what the check shows */
     std::vector<int> offsets;
     std::map<int, std::string> replaced; /* offset -> the file to use instead */
@@ -78,6 +79,9 @@ struct ArtWizardEnv {
 
 /* the two questions about a wall, ticks for map flags; true when one was changed */
 bool blocks_boxes(uint32_t &blocks);
+/* what a wall or an object is to the light, where on its picture its own light is and where it stands (`picture` may be
+   null); true when something was changed */
+bool light_boxes(ArtKind kind, ArtLight &light, const Sprite *picture);
 
 /* draws the window while it is up. The first number of the asset when one was just added, else 0. */
 int art_wizard(ArtWizard &w, const ArtWizardEnv &env);

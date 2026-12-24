@@ -512,6 +512,20 @@ TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, an
     REQUIRE(again.load(s.project.gfx, err)); /* written at once */
     REQUIRE(again.entries.size() == 1);
     CHECK(again.entries[0].blocks == MF_MOVEBLOCK);
+    /* and what it is to the light, in the list above "It can shine" (ImGui tells the tests no name of a list) */
+    const ImVec2 box = s.screen->place_of("It can shine", 0);
+
+    s.screen->move_to(box.x, box.y - ImGui::GetFrameHeightWithSpacing());
+    s.screen->hold(true);
+    s.screen->hold(false);
+    s.screen->frame();
+    CHECK(s.screen->has("A fence, north to south"));
+    CHECK_FALSE(s.screen->has("A shut door, west to east")); /* scenery does not open */
+    s.screen->click("A wall that fills its tile");
+    s.screen->click("It can shine");
+    REQUIRE(again.load(s.project.gfx, err));
+    CHECK(again.entries[0].light.form == ArtForm::Wall);
+    CHECK(again.entries[0].light.flame >= 0);
     s.screen->click("Paint with it in the Terrain Builder");
     s.look_at(604, 700);
     s.click(604, 700);

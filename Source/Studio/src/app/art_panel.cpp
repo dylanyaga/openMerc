@@ -257,6 +257,14 @@ const Art *art_details(ArtUi &ui, const ArtEnv &env)
         ImGui::TextWrapped("It is painted with this. What stands on the map already stays as it is: change that in the "
                            "Flags workspace. \"Hide walls\" lowers only what blocks.");
     }
+    if (a->kind == ArtKind::Wall || a->kind == ArtKind::Object) {
+        Art &mine = env.wizard.library->entries[(size_t)ui.selected];
+
+        ImGui::Spacing();
+        if (light_boxes(mine.kind, mine.light, env.store->get(mine.first))) {
+            env.wizard.library->save(env.wizard.gfx, ui.note);
+        }
+    }
     ImGui::Spacing();
     ImGui::SeparatorText("Used by");
     if (ui.uses_for != a->first || SDL_GetTicks() - ui.uses_at > 500) {

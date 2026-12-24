@@ -615,6 +615,85 @@ bool blocks_boxes(uint32_t &blocks)
     return changed;
 }
 
+bool light_boxes(ArtKind kind, ArtLight &light, const Sprite *picture)
+{
+    static constexpr const char *WORDS[ART_FORMS] = {
+            "A thing: it throws its shadow",  "A wall that fills its tile",     "A wall with a window",
+            "A shut door, north to south",    "A shut door, west to east",      "Flat or clear: no shadow",
+            "A fence, north to south",        "A fence, west to east",          "A fence corner, north and west",
+            "A fence corner, north and east", "A fence corner, south and west", "A fence corner, south and east"};
+    bool changed = false;
+
+    label_above("In the light it is", -1,
+                "How the game lights it. A wall stops the light and has a bright and a dark side, a window lets it "
+                "through its hole, a shut door stops it (the first picture; the second one is the open door). It goes "
+                "by the picture: a wall one can walk through looks like the others.");
+    if (ImGui::BeginCombo("##form", WORDS[(int)light.form])) {
+        for (int i = 0; i < ART_FORMS; i++) {
+            const bool door = i == (int)ArtForm::DoorX || i == (int)ArtForm::DoorY;
+
+            if (door && kind != ArtKind::Object) {
+                continue; /* it opens, so it is an item */
+            }
+            if (ImGui::Selectable(WORDS[i], i == (int)light.form) && i != (int)light.form) {
+                light.form = (ArtForm)i;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (bool shines = light.flame >= 0; ImGui::Checkbox("It can shine", &shines)) {
+        light.flame = shines ? (picture ? picture->h / 3 : 0) : -1;
+        changed = true;
+    }
+    if (!picture || picture->w <= 0) {
+        return changed;
+    }
+    ImGui::TextWrapped("Right-click where it touches the ground, in the middle of its foot: its shadow starts there.%s",
+                       light.flame < 0 ? ""
+                                       : " Click on the flame: its height decides how far the light reaches and how "
+                                         "long the shadows are.");
+    constexpr float ZOOM = 3;
+    const ImVec2 at = ImGui::GetCursorScreenPos(), size((float)picture->w * ZOOM, (float)picture->h * ZOOM);
+    const int middle_x = picture->w / 2, middle_y = picture->h - 8; /* of the tile, on the picture */
+
+    ImGui::InvisibleButton("##picture", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+    if (ImGui::IsItemHovered()) {
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const int x = (int)((mouse.x - at.x) / ZOOM), y = (int)((mouse.y - at.y) / ZOOM);
+
+        if (light.flame >= 0 && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            light.flame = std::clamp(y, 0, std::min(255, picture->h - 1));
+            changed = true;
+        }
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            light.stand_x = std::clamp(x - middle_x, -64, 64);
+            light.stand_y = std::clamp(y - middle_y, -64, 64);
+            changed = true;
+        }
+    }
+    ImDrawList *d = ImGui::GetWindowDrawList();
+    const auto on = [&at](float x, float y) {
+        return ImVec2(at.x + x * ZOOM, at.y + y * ZOOM);
+    };
+    const float mx = (float)middle_x, my = (float)middle_y;
+    const float sx = mx + (float)light.stand_x, sy = my + (float)light.stand_y;
+
+    d->AddRectFilled(at, ImVec2(at.x + size.x, at.y + size.y), IM_COL32(40, 40, 40, 255));
+    d->AddQuad(on(mx, my - 8), on(mx + 16, my), on(mx, my + 8), on(mx - 16, my), IM_COL32(255, 255, 0, 120));
+    if (picture->texture) {
+        d->AddImage((ImTextureID)(uintptr_t)picture->texture, at, ImVec2(at.x + size.x, at.y + size.y));
+    }
+    if (light.flame >= 0) {
+        const float row = (float)light.flame + 0.5f;
+
+        d->AddLine(on(0, row), on((float)picture->w, row), IM_COL32(0, 255, 255, 200));
+    }
+    d->AddLine(on(sx - 3, sy), on(sx + 3, sy), IM_COL32(255, 0, 255, 255), 2);
+    d->AddLine(on(sx, sy - 3), on(sx, sy + 3), IM_COL32(255, 0, 255, 255), 2);
+    return changed;
+}
+
 int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
 {
     int made = 0;
@@ -628,6 +707,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         w.run = -1;
         w.path[0] = w.name[0] = 0;
         w.blocks = MF_MOVEBLOCK | MF_SIGHTBLOCK;
+        w.light = ArtLight();
         w.fit = FitOptions();
         w.fit.trim = true;
         drop_read(w);
@@ -659,6 +739,11 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         if (w.kind == WIZARD_WALL) {
             ImGui::Spacing();
             blocks_boxes(w.blocks);
+        }
+        if (!is_character && w.kind != WIZARD_GROUND) {
+            ImGui::Spacing();
+            light_boxes(w.kind == WIZARD_WALL ? ArtKind::Wall : ArtKind::Object, w.light,
+                        w.shown.empty() ? nullptr : &w.shown[0]);
         }
         ImGui::Spacing();
         ImGui::TextWrapped("\"Add\" writes %d picture%s to the game's graphics folder. After that, \"Use it\" makes %s "
@@ -697,6 +782,7 @@ int art_wizard(ArtWizard &w, const ArtWizardEnv &env)
         art.status = a ? a->status : w.kind == 1 ? ART_PAIR : 0;
         art.kind = w.kind == WIZARD_GROUND ? ArtKind::Floor : w.kind == WIZARD_WALL ? ArtKind::Wall : ArtKind::Object;
         art.blocks = w.kind == WIZARD_WALL ? w.blocks : 0;
+        art.light = w.kind == WIZARD_GROUND ? ArtLight() : w.light;
         std::map<int, SDL_Surface *> by_offset;
 
         for (size_t i = 0; i < w.offsets.size() && i < w.fitted.size(); i++) {

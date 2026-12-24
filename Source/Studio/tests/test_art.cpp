@@ -278,6 +278,8 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     REQUIRE(again.entries.size() == 4);
     CHECK(again.entries[2].blocks == 0);
     CHECK(again.entries[3].blocks == MF_SIGHTBLOCK);
+    CHECK(again.entries[3].light.form == ArtForm::Thing);
+    CHECK(again.entries[3].light.flame == -1);
     CHECK(again.entries[0].name == "A \"quoted\" lamp");
     CHECK(again.entries[1].kind == ArtKind::Character);
     CHECK(again.at(FIRST_NEW_SPRITE + 7) == &again.entries[0]);
@@ -292,6 +294,93 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     REQUIRE(files.scan(s.dir.string(), err));
     files.hold(FIRST_NEW_SPRITE, 8);
     CHECK(files.next_free() == FIRST_NEW_SPRITE + 8);
+}
+
+TEST_CASE("what art is to the light is written and read back")
+{
+    std::vector<Art> art, again;
+    std::string err;
+
+    for (int i = 0; i < ART_FORMS; i++) {
+        Art a;
+
+        a.name = "thing " + std::to_string(i);
+        a.kind = i % 2 ? ArtKind::Wall : ArtKind::Object;
+        a.first = 100 + i;
+        a.light.form = (ArtForm)i;
+        a.light.flame = i < 2 ? i * 40 : -1; /* the top row is one too */
+        a.light.stand_x = i % 3 - 1;
+        a.light.stand_y = i % 4 ? 0 : -5;
+        art.push_back(a);
+    }
+    REQUIRE(art_from_toml(art_toml(art), again, err));
+    REQUIRE(again.size() == art.size());
+    for (size_t i = 0; i < art.size(); i++) {
+        CHECK(again[i].light == art[i].light);
+        CHECK(again[i].kind == art[i].kind);
+    }
+    CHECK(art_from_toml("art = [ [\"old\", \"wall\", 1, 2, 0, \"way\"] ]", again, err)); /* it need not say */
+    for (const char *bad :
+         {"[\"x\", \"object\", 1, 1, 0, \"cloud\"]", "[\"x\", \"object\", 1, 1, 0, \"wall\", \"top\"]",
+          "[\"x\", \"object\", 1, 1, 0, \"wall\", -2]", "[\"x\", \"object\", 1, 1, 0, \"wall\", 2, 3, 4, 5]",
+          "[\"x\", \"object\", 1, 1, 0, \"wall\", 2, 99]", "[\"x\", \"object\", 1, 99999, 0]", "[\"x\", \"object\"]",
+          "7"}) {
+        CAPTURE(bad);
+        CHECK_FALSE(art_from_toml(std::string("art = [ ") + bad + " ]", again, err));
+        CHECK(again.empty());
+        CHECK_FALSE(err.empty());
+    }
+}
+
+TEST_CASE("the game's scenery, doors and lamps are declared, so the light knows what they are")
+{
+    MapData map;
+    ArtLibrary art;
+    std::string err;
+
+    REQUIRE(map.load(CONTENT, err));
+    REQUIRE(art.load(GFX, err));
+    const auto form = [&art](int nr) {
+        const Art *a = art.at(nr);
+
+        return a ? a->light.form : ArtForm::Thing;
+    };
+    std::set<int> unnamed;
+
+    for (const Tile &t : map.tiles) {
+        if (t.fsprite && !art.at(t.fsprite)) {
+            unnamed.insert(t.fsprite);
+        }
+    }
+    CHECK(unnamed == std::set<int>()); /* scenery on the map without an entry in art.toml */
+    std::set<int> doors, dark;
+
+    for (const PlacedItem &it : map.items) {
+        const auto number = [&it](const char *key, size_t i) {
+            const TomlValue *v = toml_find(it.table, key); /* (its kind's fields are in it) */
+
+            return !v                                  ? 0
+                   : v->type != TomlValue::Type::array ? (int)v->integer
+                   : i < v->array.size()               ? (int)v->array[i].integer
+                                                       : 0;
+        };
+        const int shut = number("sprite", 0);
+
+        /* (a barred one is a fence: the light falls through it) */
+        if (number("driver", 0) == IDR_DOOR && number("flags", 0) & IF_SIGHTBLOCK && form(shut) == ArtForm::Thing) {
+            doors.insert(shut);
+        }
+        for (size_t i = 0; i < 2; i++) {
+            const int nr = number("sprite", i) ? number("sprite", i) : shut;
+            const Art *a = art.at(nr);
+
+            if (number("light", i) > 0 && nr && (!a || a->light.flame < 0)) {
+                dark.insert(nr);
+            }
+        }
+    }
+    CHECK(doors == std::set<int>()); /* doors that block the sight and are only a thing to the light */
+    CHECK(dark == std::set<int>());  /* lamps whose flame has no place */
 }
 
 TEST_CASE("art is added as a run of numbers and can be taken out again")

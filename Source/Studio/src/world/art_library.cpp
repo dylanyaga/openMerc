@@ -23,44 +23,6 @@
 #include "world/map_data.h"
 #include "world/text_search.h"
 
-namespace {
-
-const char *const KINDS[] = {"object", "floor", "wall", "character"};
-constexpr int KIND_COUNT = (int)(sizeof(KINDS) / sizeof(KINDS[0]));
-
-/* what a wall blocks, as the file says it; the index is the two flags, way 1 and sight 2 */
-const char *const BLOCKS[] = {"nothing", "way", "sight", "way and sight"};
-constexpr uint32_t BLOCK_FLAGS[] = {0, MF_MOVEBLOCK, MF_SIGHTBLOCK, MF_MOVEBLOCK | MF_SIGHTBLOCK};
-
-int block_index(uint32_t flags)
-{
-    return (flags & MF_MOVEBLOCK ? 1 : 0) + (flags & MF_SIGHTBLOCK ? 2 : 0);
-}
-
-/* reads what a wall blocks; false: no such word */
-bool read_blocks(const std::string &word, uint32_t &blocks)
-{
-    for (int i = 0; i < 4; i++) {
-        if (word == BLOCKS[i]) {
-            blocks = BLOCK_FLAGS[i];
-            return true;
-        }
-    }
-    return false;
-}
-
-std::string quoted(const std::string &s)
-{
-    return toml_quote((const unsigned char *)s.data(), s.size());
-}
-
-} // namespace
-
-const char *art_kind_name(ArtKind k)
-{
-    return KINDS[(int)k];
-}
-
 bool ArtLibrary::load(const std::string &dir, std::string &err)
 {
     const std::filesystem::path path = std::filesystem::path(dir) / "art.toml";
@@ -71,40 +33,11 @@ bool ArtLibrary::load(const std::string &dir, std::string &err)
         return true;
     }
     std::stringstream text;
-    TomlTable table;
 
     text << in.rdbuf();
-    if (!toml_parse(text.str(), table, err)) {
+    if (!art_from_toml(text.str(), entries, err)) {
         err = path.string() + ": " + err;
         return false;
-    }
-    const TomlValue *all = toml_find(table, "art");
-
-    for (const TomlValue &row : all ? all->array : std::vector<TomlValue>()) {
-        const std::vector<TomlValue> &v = row.array;
-        Art a;
-        int kind = 0;
-
-        if (v.size() == 5 || v.size() == 6) {
-            while (kind < KIND_COUNT && v[1].string != KINDS[kind]) {
-                kind++;
-            }
-        }
-        const bool wall = kind == (int)ArtKind::Wall;
-
-        if (v.size() != (wall ? 6 : 5) || kind == KIND_COUNT || v[2].integer <= 0 || v[3].integer <= 0 ||
-            (wall && !read_blocks(v[5].string, a.blocks))) {
-            err = path.string() + ": an entry is [name, kind, first, count, status], a wall's goes on with what it "
-                                  "blocks: nothing, way, sight, way and sight";
-            entries.clear();
-            return false;
-        }
-        a.name = v[0].string;
-        a.kind = (ArtKind)kind;
-        a.first = (int)v[2].integer;
-        a.count = (int)v[3].integer;
-        a.status = (int)v[4].integer;
-        entries.push_back(a);
     }
     return true;
 }
@@ -113,19 +46,10 @@ bool ArtLibrary::save(const std::string &dir, std::string &err) const
 {
     namespace fs = std::filesystem;
     const fs::path path = fs::path(dir) / "art.toml", temp = fs::path(dir) / "art.toml.tmp";
-    std::string text = "# the art that has a name: name, kind, first sprite number, numbers held, animation; a wall: "
-                       "what it blocks\nart = [\n";
-
-    for (const Art &a : entries) {
-        text += "  [" + quoted(a.name) + ", " + quoted(art_kind_name(a.kind)) + ", " + std::to_string(a.first) + ", " +
-                std::to_string(a.count) + ", " + std::to_string(a.status) +
-                (a.kind == ArtKind::Wall ? ", " + quoted(BLOCKS[block_index(a.blocks)]) : "") + "],\n";
-    }
-    text += "]\n";
     {
         std::ofstream out(temp, std::ios::binary);
 
-        out << text;
+        out << art_toml(entries);
         if (!out.flush()) {
             err = temp.string() + ": cannot write";
             return false;
@@ -144,7 +68,7 @@ bool ArtLibrary::save(const std::string &dir, std::string &err) const
 const Art *ArtLibrary::at(int nr) const
 {
     for (const Art &a : entries) {
-        if (nr >= a.first && nr < a.first + a.count) {
+        if (a.has(nr)) {
             return &a;
         }
     }
@@ -155,7 +79,7 @@ std::vector<std::string> art_uses(const MapData &map, const Art &art)
 {
     std::vector<std::string> out;
     const auto ours = [&art](int64_t nr) {
-        return nr >= art.first && nr < art.first + art.count;
+        return art.has((int)nr);
     };
     const auto draws = [&ours](const TomlTable &t) {
         const TomlValue *s = toml_find(t, "sprite");
@@ -231,7 +155,7 @@ const char *blocks_text(uint32_t blocks)
     static const char *const TEXTS[] = {"blocks nothing", "blocks the way", "blocks the sight",
                                         "blocks the way and the sight"};
 
-    return TEXTS[block_index(blocks)];
+    return TEXTS[(blocks & MF_MOVEBLOCK ? 1 : 0) + (blocks & MF_SIGHTBLOCK ? 2 : 0)];
 }
 
 std::vector<int> terrain_sprites(const ArtLibrary &art, bool foreground, const std::vector<int> &used,

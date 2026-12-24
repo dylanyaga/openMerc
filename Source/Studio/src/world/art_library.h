@@ -20,26 +20,9 @@
 #include <cstdint>
 #include <string>
 #include <vector>
-
-enum class ArtKind {
-    Object,   /* an item or a thing standing on a tile */
-    Floor,    /* a ground picture */
-    Wall,     /* a wall or a tree: the full picture, then the lowered one */
-    Character /* an animation set: a block of CHARACTER_BLOCK numbers */
-};
-
-const char *art_kind_name(ArtKind k);
+#include "Common/art_text.h"
 
 constexpr int ART_PAIR = -1; /* an object's two pictures: at rest and in use (item sprite[0] and [1]) */
-
-struct Art {
-    std::string name;
-    ArtKind kind = ArtKind::Object;
-    int first = 0;       /* the first sprite number */
-    int count = 1;       /* the numbers it holds from there */
-    int status = 0;      /* an object's animation: the item status that plays it */
-    uint32_t blocks = 0; /* a wall: the map flags painted with it, MF_MOVEBLOCK and MF_SIGHTBLOCK */
-};
 
 struct ArtLibrary {
     std::vector<Art> entries;

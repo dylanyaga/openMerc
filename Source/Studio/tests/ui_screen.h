@@ -41,6 +41,8 @@ class UiScreen {
     bool shows(const std::string &text) const;
     /* clicks the nth widget with this label; a test fails when there is none */
     void click(const std::string &label, int nth = 0);
+    /* where a click on it goes */
+    ImVec2 place_of(const std::string &label, int nth = 0) const;
     /* clicks a box, writes `text` in place of what is in it, and presses Enter */
     void type(const std::string &label, const std::string &text, int nth = 0);
     void press(ImGuiKey key);
@@ -59,7 +61,6 @@ class UiScreen {
     struct Widget {
         ImVec2 from, to;
     };
-    ImVec2 place_of(const std::string &label, int nth) const;
 
     void begin(float width, float height);
     void match_names();

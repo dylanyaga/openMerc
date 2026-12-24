@@ -24,7 +24,7 @@
   what hangs on it, no longer behind it.
 * Quests: a golden "!" over somebody's name means that they have a quest for you. Look at them to read what it
   is about, what you have to do or bring and what you get for it, and accept it or not. A golden "?" marks
-  where you can hand a quest in, and a grey "?" where you will be able to once it is done. The rewards are the
+  where you can hand a quest in, and a gray "?" where you will be able to once it is done. The rewards are the
   same as before. Only the Labyrinth still works the old way.
 * The "Quests" button in the Menu opens your quest log. It shows how far along you are with each quest, in a
   color that tells you how hard it is for you. Click a quest to read it again or to give it up.
@@ -127,8 +127,8 @@
   Curse does.
 * Money you try to drop stays in your hand when there is no room for it. In a very full world it used to be lost.
 * A spell scroll says "There is 1 charge left" and "There are 3 charges left". It was the other way round.
-* A companion hurries after you whichever way you go. Along one of the two axes it used to
-  stroll, not noticing how far ahead you were.
+* A companion hurries after you when you are far ahead and slows down when it is near you. It used to misjudge
+  the distance, so it could stroll far behind you or rush when it was already beside you.
 * An NPC who heals a friend does so before blessing itself, unless it has enough mana for everything.
 * Only you can give your companion orders, and nobody can log in with half of your character's key.
 * Resting under water no longer slows down drowning.
@@ -139,9 +139,9 @@
   back, and the game remembers which windows are rolled up.
 * The empty stone left of the Update button in the skills window is gone; the world shows through.
 * The Stats window shows two number columns, Base and Mod: Base is what your character really has (the value
-  items ask for), Mod adds what you wear and what is cast on you. The Update row and the tables are drawn
-  from the game's stone and gold lines like the rest of the interface, and so are the Character, Backpack
-  and Spells windows, the scroll bars, the compass letters and the purse.
+  items ask for), and Mod is that value with what you wear and what is cast on you. The Update row and the
+  tables are drawn from the game's stone and gold lines like the rest of the interface, and so are the
+  Character, Backpack and Spells windows, the scroll bars, the compass letters and the purse.
 * Every window but the Menu has a close button between the minimize button and the padlock. The new Menu
   window (it takes the place of the old button box) has a button for each window to bring it back, next to
   the speed, health, hide, names and exit buttons. Pressing Enter with the Chat window closed opens it again.

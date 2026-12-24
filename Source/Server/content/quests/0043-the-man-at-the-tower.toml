@@ -1,0 +1,26 @@
+# quest 43
+title = "The Man at the Tower"
+giver = 405 # Garna
+rank = 5
+least_rank = 3
+offer = [
+  "I hear a lot, here at the gate. Somebody has gone to the old tower and hasn't come back. An adventurer, one of those who talk more than they fight.",
+  "",
+  "The tower is far out in the west, behind the Strange Forest, in the south. If he is still alive, he'll be glad to see somebody.",
+  "",
+  "Talk to him, and then tell me what he said. I have a bet with the guards.",
+]
+underway = [
+  "The tower behind the forest, far in the west. Just talk to him. He'll do the rest.",
+]
+done = [
+  "Alive, and still talking! I knew it. That's my bet won.",
+  "",
+  "Gargoyles who are afraid of a name? I would keep that name in mind, if I were you.",
+]
+objectives = [
+  ["talk", "The adventurer at the tower", 1, "npc", 1066], # Adventurer
+]
+rewards = [
+  ["exp", 1500],
+]

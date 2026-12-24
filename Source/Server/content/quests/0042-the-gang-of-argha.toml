@@ -1,0 +1,27 @@
+# quest 42
+title = "The Gang of Argha"
+giver = 65 # Brunhild
+rank = 6
+least_rank = 4
+after = [41]
+offer = [
+  "Argha. I asked around. The robbers are his gang, and as long as he lives he will find new ones. There are always enough fools who think that crime pays.",
+  "",
+  "He is in their house in the south of the forest. When he is attacked he calls the others, so clear your way first, and leave none of them behind you.",
+  "",
+  "Put an end to it. Please.",
+]
+underway = [
+  "The wagons still need guards, so Argha still lives. In the south of the forest, in the robbers' house.",
+]
+done = [
+  "He said that? That crime doesn't pay? Well, he had to learn it from somebody.",
+  "",
+  "My shelves are full again. And I'll tell every driver whom he has to thank for it.",
+]
+objectives = [
+  ["kill", "Argha killed", 1, "npc", 399], # Argha
+]
+rewards = [
+  ["exp", 6000],
+]

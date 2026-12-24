@@ -92,6 +92,7 @@ class QuestPage {
   private:
     enum class What {
         nothing,
+        ask, /* a merchant with quests: the shop, or the quests of the list */
         list,
         page
     };

@@ -276,8 +276,13 @@ void Character::describe_to(Character cn, int p, int godflag, int autoflag, int 
         co.rules().look.tell_history(co, cn);
     }
 
+    const bool talks = !autoflag && !godflag && !lootflag; /* lootflag: a shop's window that is open is shown anew */
+
+    if (talks && co.has(CF_MERCHANT) && ask_shop_or_quests(cn, co)) {
+        return;
+    }
     describe_framed(cn, co, p, autoflag);
-    if (!autoflag && !godflag) {
+    if (talks && !co.has(CF_MERCHANT)) {
         talk_about_quests(cn, co);
     }
 

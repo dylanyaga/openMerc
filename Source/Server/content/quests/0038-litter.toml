@@ -1,0 +1,27 @@
+# quest 38
+title = "Litter"
+giver = 10 # Janitor
+rank = 1
+after = [36]
+offer = [
+  "Do you know the Thieves House, at the east end of Temple Street? Every morning I find purses in front of it. Empty ones.",
+  "",
+  "I sweep them up, and the next day there are new ones. That is no way to clean a street. You have to start where the dirt comes from.",
+  "",
+  "Eight thieves less would do for now. Mind the doors, some of them are locked.",
+]
+underway = [
+  "I still see them sneaking about. Eight, I said.",
+]
+done = [
+  "No purses this morning! Not one!",
+  "",
+  "It won't last. It never does. But today Temple Street is the cleanest street in Aston.",
+]
+objectives = [
+  ["kill", "Thieves killed", 8, "kind", 1178, "kind", 1182, "kind", 1183, "kind", 1336, "kind", 1337], # Thief, Thief, Thief, Thief, Thief
+]
+rewards = [
+  ["exp", 300],
+  ["gold", 1000],
+]

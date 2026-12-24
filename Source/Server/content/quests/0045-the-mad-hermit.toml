@@ -1,0 +1,26 @@
+# quest 45
+title = "The Mad Hermit"
+giver = 180 # Priest
+rank = 9
+least_rank = 7
+offer = [
+  "There is a man in the Strange Forest who was one of us. He served the Purple One for many years, and then he began to talk to flowers.",
+  "",
+  "Now he kills everybody who comes near them. That would not trouble us. But he does it for the flowers, and not for our God, and that is an insult.",
+  "",
+  "His hut is in the far west of the forest. Send him to the Purple One. You don't have to join us for this.",
+]
+underway = [
+  "He still waters his flowers. Our God is waiting, and he does not like to wait.",
+]
+done = [
+  "It is done, I feel it. What did he say at the end? \"Hello Puff\"?",
+  "",
+  "Nobody here knows who Puff is. Let us not ask.",
+]
+objectives = [
+  ["kill", "The Mad Hermit killed", 1, "npc", 401], # Mad Hermit
+]
+rewards = [
+  ["exp", 25000],
+]

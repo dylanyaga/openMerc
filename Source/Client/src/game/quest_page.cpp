@@ -81,7 +81,10 @@ void QuestPage::received(const merc_QuestList &m)
     }
     Contents c;
 
-    c.what = What::list;
+    c.what = m.shop ? What::ask : What::list;
+    if (m.shop) { /* one that is open from before would lie below the question */
+        client().world.show_shop = 0;
+    }
     c.cn = m.cn;
     c.npc = m.npc;
     for (unsigned n = 0; n < m.row_count; n++) {
@@ -185,7 +188,9 @@ void QuestPage::build()
     };
 
     rows_.clear();
-    if (shown_.what == What::list) {
+    if (shown_.what == What::ask) {
+        lines("What can I do for you?", PAPER);
+    } else if (shown_.what == What::list) {
         for (Row r : shown_.list) {
             add(r, 18);
         }
@@ -307,6 +312,9 @@ std::vector<QuestPage::Button> QuestPage::buttons() const
         return Button{label, merc_QuestAct_Action_READ, true, at};
     };
 
+    if (shown_.what == What::ask) {
+        return {{"Shop", merc_QuestAct_Action_SHOP, false, left}, {"Quests", merc_QuestAct_Action_READ, false, right}};
+    }
     if (shown_.what == What::list) {
         return {leave("Goodbye", middle)};
     }
@@ -326,6 +334,22 @@ void QuestPage::press(const Button &b)
 {
     if (b.closes) {
         close();
+        return;
+    }
+    if (b.action == merc_QuestAct_Action_SHOP) {
+        client().commands.quest(b.action, 0, shown_.cn, 0);
+        close();
+        return;
+    }
+    if (shown_.what == What::ask) { /* the quests: one is read at once */
+        if (shown_.list.size() == 1) {
+            client().commands.quest(merc_QuestAct_Action_READ, shown_.list[0].quest, shown_.cn, 0);
+        } else {
+            Contents c = shown_;
+
+            c.what = What::list;
+            show(std::move(c));
+        }
         return;
     }
     if (b.action == merc_QuestAct_Action_ABANDON && !sure_) { /* what was counted would be lost: asked once more */

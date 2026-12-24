@@ -1,0 +1,26 @@
+# quest 37
+title = "A Potion for Gordon"
+giver = 9 # Barkeeper
+ender = 111 # Gordon
+rank = 0
+offer = [
+  "Gordon used to sit right there, every evening. Now he is sick, and his chair is empty.",
+  "",
+  "I have a healing potion for him. He will say that it doesn't help. Give it to him anyway. He should know that somebody thinks of him.",
+  "",
+  "He lives on New Street, on the west side of the city. I can't leave the bar. Would you take it to him?",
+]
+underway = [
+  "From the Blue Ogre? You have something for me, you say? I don't see it.",
+]
+done = [
+  "A healing potion. From the Blue Ogre? It won't help, you know. Nothing from the shops does.",
+  "",
+  "But he kept my chair free, did he? Thank you. That helps a little.",
+]
+objectives = [
+  ["deliver", "The potion for Gordon", 1, "item", 1330], # Potion for Gordon
+]
+rewards = [
+  ["exp", 100],
+]

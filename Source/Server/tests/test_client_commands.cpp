@@ -124,7 +124,9 @@ struct Messages {
                 {"say", ask_say("hello"), always, true, says("Tester: \"hello\"")},
                 {"user data", ask_user_data("", ""), always, true, says("Account data received.")},
                 {"tick reply", ask_tick_reply(4711), always, false, [this] { return me.ear.c.rtick == 4711; }},
-                {"look", ask_look(co), always, true, sends(merc_Envelope_look_at_tag)},
+                {"look at a keeper with a quest", ask_look(co), always, true, sends(merc_Envelope_quest_list_tag)},
+                {"open the shop", ask_quest(merc_QuestAct_Action_SHOP, 0, co), always, true,
+                 sends(merc_Envelope_look_at_tag)},
                 {"auto look", ask_auto_look(co), always, false, sends(merc_Envelope_look_at_tag)},
                 {"describe", ask_describe(merc_Describe_Place_BACKPACK, 7), always, false,
                  sends(merc_Envelope_item_info_tag)},
@@ -177,7 +179,7 @@ TEST_CASE("client messages: a player in the game is obeyed, and nothing is done 
 {
     Messages t;
 
-    REQUIRE(t.all.size() == 22);
+    REQUIRE(t.all.size() == 23);
     for (const Messages::Message &m : t.all) {
         INFO("row: ", m.name);
         t.me.ear.c.state = LoginState::normal;

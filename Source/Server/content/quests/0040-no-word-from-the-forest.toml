@@ -1,0 +1,26 @@
+# quest 40
+title = "No Word from the Forest"
+giver = 65 # Brunhild
+rank = 5
+least_rank = 3
+offer = [
+  "Do you see these shelves? Half of them should be full. My goods come through the Strange Forest, and for three weeks nothing has come at all.",
+  "",
+  "Nobody wants to go and see why. They all have a sick mother, or a bad knee.",
+  "",
+  "Go out through the city gate in the west and look around in the forest. You don't have to fight anybody. I only want to know what is going on there.",
+]
+underway = [
+  "Through the city gate, in the west. You can't miss it, it's full of trees.",
+]
+done = [
+  "Men with bronze armor and steel swords? Robbers, then. I was afraid of that.",
+  "",
+  "My drivers will be lying somewhere between those trees. Good people, all of them.",
+]
+objectives = [
+  ["explore", "The Strange Forest", 1, "area", "Strange Forest"],
+]
+rewards = [
+  ["exp", 1500],
+]

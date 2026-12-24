@@ -86,7 +86,8 @@ typedef enum _merc_QuestAct_Action {
     merc_QuestAct_Action_READ = 0,
     merc_QuestAct_Action_ACCEPT = 1,
     merc_QuestAct_Action_COMPLETE = 2,
-    merc_QuestAct_Action_ABANDON = 3
+    merc_QuestAct_Action_ABANDON = 3,
+    merc_QuestAct_Action_SHOP = 4
 } merc_QuestAct_Action;
 
 /* Struct definitions */
@@ -577,7 +578,9 @@ typedef struct _merc_QuestLine {
 } merc_QuestLine;
 
 /* Server to client: the player looks at an NPC with several quests for them.
- Without rows: there is nothing (more), the quest window closes. */
+ Without rows: there is nothing (more), the quest window closes. shop: the NPC
+ sells things too, and the player is asked first which of the two he wants;
+ the shop opens when he asks for it (QuestAct SHOP). */
 typedef struct _merc_QuestListRow {
     uint32_t quest;
     char title[41];
@@ -590,6 +593,7 @@ typedef struct _merc_QuestList {
     char npc[41];
     pb_size_t row_count;
     merc_QuestListRow row[16];
+    bool shop;
 } merc_QuestList;
 
 /* Server to client: one quest to read. QuestPage, then QuestGifts if there are
@@ -639,7 +643,8 @@ typedef struct _merc_QuestLogEntry {
 } merc_QuestLogEntry;
 
 /* Client to server: what the player does with a quest. cn is the NPC (0 = in
- the log, for READ and ABANDON); choice counts the rewards to choose from, from 0. */
+ the log, for READ and ABANDON); choice counts the rewards to choose from, from 0.
+ SHOP: no quest, he wants to see what the NPC cn sells. */
 typedef struct _merc_QuestAct {
     merc_QuestAct_Action action;
     uint32_t quest;
@@ -741,8 +746,8 @@ extern "C" {
 #define _merc_QuestGift_Kind_ARRAYSIZE ((merc_QuestGift_Kind)(merc_QuestGift_Kind_OTHER+1))
 
 #define _merc_QuestAct_Action_MIN merc_QuestAct_Action_READ
-#define _merc_QuestAct_Action_MAX merc_QuestAct_Action_ABANDON
-#define _merc_QuestAct_Action_ARRAYSIZE ((merc_QuestAct_Action)(merc_QuestAct_Action_ABANDON+1))
+#define _merc_QuestAct_Action_MAX merc_QuestAct_Action_SHOP
+#define _merc_QuestAct_Action_ARRAYSIZE ((merc_QuestAct_Action)(merc_QuestAct_Action_SHOP+1))
 
 
 
@@ -876,7 +881,7 @@ extern "C" {
 #define merc_ZoneWeather_init_default            {0, 0, {merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default, merc_ZoneEffect_init_default}, 0}
 #define merc_QuestLine_init_default              {"", 0, 0, 0}
 #define merc_QuestListRow_init_default           {0, "", 0, _merc_QuestMark_MIN}
-#define merc_QuestList_init_default              {0, "", 0, {merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default}}
+#define merc_QuestList_init_default              {0, "", 0, {merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default, merc_QuestListRow_init_default}, 0}
 #define merc_QuestPage_init_default              {0, 0, "", "", 0, _merc_QuestMark_MIN, 0, {merc_QuestLine_init_default, merc_QuestLine_init_default, merc_QuestLine_init_default, merc_QuestLine_init_default, merc_QuestLine_init_default, merc_QuestLine_init_default, merc_QuestLine_init_default, merc_QuestLine_init_default}}
 #define merc_QuestGift_init_default              {_merc_QuestGift_Kind_MIN, 0, "", 0, 0}
 #define merc_QuestGifts_init_default             {0, 0, {merc_QuestGift_init_default, merc_QuestGift_init_default, merc_QuestGift_init_default, merc_QuestGift_init_default, merc_QuestGift_init_default, merc_QuestGift_init_default, merc_QuestGift_init_default, merc_QuestGift_init_default}}
@@ -940,7 +945,7 @@ extern "C" {
 #define merc_ZoneWeather_init_zero               {0, 0, {merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero, merc_ZoneEffect_init_zero}, 0}
 #define merc_QuestLine_init_zero                 {"", 0, 0, 0}
 #define merc_QuestListRow_init_zero              {0, "", 0, _merc_QuestMark_MIN}
-#define merc_QuestList_init_zero                 {0, "", 0, {merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero}}
+#define merc_QuestList_init_zero                 {0, "", 0, {merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero, merc_QuestListRow_init_zero}, 0}
 #define merc_QuestPage_init_zero                 {0, 0, "", "", 0, _merc_QuestMark_MIN, 0, {merc_QuestLine_init_zero, merc_QuestLine_init_zero, merc_QuestLine_init_zero, merc_QuestLine_init_zero, merc_QuestLine_init_zero, merc_QuestLine_init_zero, merc_QuestLine_init_zero, merc_QuestLine_init_zero}}
 #define merc_QuestGift_init_zero                 {_merc_QuestGift_Kind_MIN, 0, "", 0, 0}
 #define merc_QuestGifts_init_zero                {0, 0, {merc_QuestGift_init_zero, merc_QuestGift_init_zero, merc_QuestGift_init_zero, merc_QuestGift_init_zero, merc_QuestGift_init_zero, merc_QuestGift_init_zero, merc_QuestGift_init_zero, merc_QuestGift_init_zero}}
@@ -1150,6 +1155,7 @@ extern "C" {
 #define merc_QuestList_cn_tag                    1
 #define merc_QuestList_npc_tag                   2
 #define merc_QuestList_row_tag                   3
+#define merc_QuestList_shop_tag                  4
 #define merc_QuestPage_quest_tag                 1
 #define merc_QuestPage_cn_tag                    2
 #define merc_QuestPage_npc_tag                   3
@@ -1665,7 +1671,8 @@ X(a, STATIC,   SINGULAR, UENUM,    mark,              4)
 #define merc_QuestList_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   cn,                1) \
 X(a, STATIC,   SINGULAR, STRING,   npc,               2) \
-X(a, STATIC,   REPEATED, MESSAGE,  row,               3)
+X(a, STATIC,   REPEATED, MESSAGE,  row,               3) \
+X(a, STATIC,   SINGULAR, BOOL,     shop,              4)
 #define merc_QuestList_CALLBACK NULL
 #define merc_QuestList_DEFAULT NULL
 #define merc_QuestList_row_MSGTYPE merc_QuestListRow
@@ -1992,7 +1999,7 @@ extern const pb_msgdesc_t merc_Envelope_msg;
 #define merc_QuestGifts_size                     486
 #define merc_QuestLine_size                      60
 #define merc_QuestListRow_size                   56
-#define merc_QuestList_size                      976
+#define merc_QuestList_size                      978
 #define merc_QuestLogEntry_size                  554
 #define merc_QuestPage_size                      600
 #define merc_QuestText_size                      511

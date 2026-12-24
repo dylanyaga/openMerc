@@ -307,6 +307,52 @@ TEST_CASE("quest window: a list of several, each marked, opens the one clicked")
     CHECK(s.sent() == "read quest 8 at 25");
 }
 
+void keeper_has(unsigned quests)
+{
+    says(merc_Envelope_quest_list_tag, [&](auto &b) {
+        b.quest_list.cn = NPC;
+        b.quest_list.shop = true;
+        put_text(b.quest_list.npc, "Brunhild");
+        b.quest_list.row_count = (pb_size_t)quests;
+        for (unsigned n = 0; n < quests; n++) {
+            b.quest_list.row[n] = {7 + n, "Rats", 0, merc_QuestMark_QUEST_OFFERED};
+        }
+    });
+}
+
+TEST_CASE("quest window: a shopkeeper with quests asks first, and Shop asks the server for the shop")
+{
+    GameScene s;
+
+    client().world.show_shop = 1;
+    keeper_has(1);
+    CHECK(client().world.show_shop == 0);
+    draw(s);
+    CHECK(s.rr.shows("Shop"));
+    CHECK(s.rr.shows("Quests"));
+    CHECK_FALSE(s.rr.shows("Rats"));
+    press("Shop");
+    CHECK(s.sent() == "shop at 25");
+    CHECK_FALSE(client().quest_page.open());
+}
+
+TEST_CASE("quest window: a shopkeeper's one quest is read at once, of several there is a list")
+{
+    GameScene s;
+
+    keeper_has(1);
+    press("Quests");
+    CHECK(s.sent() == "read quest 7 at 25");
+
+    keeper_has(2);
+    press("Quests");
+    CHECK(s.sent() == "");
+    draw(s);
+    CHECK(s.rr.shows("Rats"));
+    press("Goodbye");
+    CHECK_FALSE(client().quest_page.open());
+}
+
 TEST_CASE("quest window: a mark or a reward this client does not know does no harm")
 {
     GameScene s;

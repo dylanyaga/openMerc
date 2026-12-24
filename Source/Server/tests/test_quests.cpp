@@ -492,6 +492,65 @@ TEST_CASE("quests: after one is done the next of the chain is shown, else the wi
     CHECK(e->body.quest_page.quest == 2);
 }
 
+TEST_CASE("quests: a merchant with one for the player asks first; the shop opens when he wants it, and stays open")
+{
+    QuestWorldRig r;
+    const auto shop_opens = [](const std::vector<merc_Envelope> &got) {
+        const merc_Envelope *e = find_message(got, merc_Envelope_look_at_tag);
+
+        return e && e->body.look_at.extended;
+    };
+    const auto asks = [](const std::vector<merc_Envelope> &got) {
+        const merc_Envelope *e = find_message(got, merc_Envelope_quest_list_tag);
+
+        return e && e->body.quest_list.shop && e->body.quest_list.row_count == 1;
+    };
+    std::vector<merc_Envelope> got;
+
+    r.giver->flags |= CF_MERCHANT;
+    r.quests({kill_rats(1, 1)});
+    got = r.me.answers(ask_look(r.giver.nr()));
+    CHECK(asks(got));
+    CHECK_FALSE(shop_opens(got));
+
+    got = r.me.answers(ask_quest(merc_QuestAct_Action_SHOP, 0, r.giver.nr()));
+    CHECK(shop_opens(got));
+    CHECK_FALSE(asks(got));
+
+    r.accept(1);
+    r.kill(RAT_KIND);
+    r.complete(1);
+    got = r.me.answers(ask_look(r.giver.nr())); /* nothing more for him: a shop as any other */
+    CHECK(shop_opens(got));
+    CHECK_FALSE(asks(got));
+}
+
+TEST_CASE("quests: an NPC on his rounds stands still for a minute while he talks about one, and only then")
+{
+    QuestWorldRig r;
+
+    r.quests({kill_rats()});
+    r.giver->goto_x = ARENA_X + 20;
+    r.other->goto_x = ARENA_X + 20;
+    r.me.answers(ask_look(r.giver.nr()));
+    r.me.answers(ask_look(r.other.nr())); /* who has none walks on */
+    CHECK(r.giver->goto_x == 0);
+    CHECK(r.giver->npc.rest_time == globals()->ticker + minutes(1));
+    CHECK(r.other->goto_x == ARENA_X + 20);
+    CHECK(r.other->npc.rest_time == 0);
+}
+
+TEST_CASE("quests: who sells nothing opens no shop, whatever the client asks for")
+{
+    QuestWorldRig r;
+
+    r.quests({kill_rats()});
+    for (int cn : {r.giver.nr(), r.me.c.nr(), 0, MAXCHARS, -1}) {
+        INFO("cn ", cn);
+        CHECK_FALSE(find_message(r.me.answers(ask_quest(merc_QuestAct_Action_SHOP, 0, cn)), merc_Envelope_look_at_tag));
+    }
+}
+
 TEST_CASE("quests: a kill counts by kind, by placed NPC, by monster class or by group, and only in the area asked for")
 {
     QuestWorldRig r;

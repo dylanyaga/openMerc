@@ -25,6 +25,9 @@ struct Connection;
 /* he talks to an NPC (by looking at it): its quests for him, one at once as its page, several as a list; false = it has
    none, or it is too far away */
 bool talk_about_quests(Character player, Character npc);
+/* the same with a merchant: he is asked first whether he wants to shop or to talk about quests; false = it has no quest
+   for him, the shop can open at once */
+bool ask_shop_or_quests(Character player, Character merchant);
 /* he gives it something one of his quests here wants: that quest's page; false = none does */
 bool quest_wants(Character player, Character npc, int item_template);
 /* what the client asks for */

@@ -1,0 +1,27 @@
+# quest 41
+title = "Highwaymen"
+giver = 65 # Brunhild
+rank = 5
+least_rank = 3
+after = [40]
+offer = [
+  "I went to the Cityguard. They say they have enough to do with the monsters. So I have to help myself, and that means you have to help me.",
+  "",
+  "The robbers live in the south of the forest, in a house of their own. Five of them less, and my wagons might get through.",
+  "",
+  "They fight well and they stay together. Take somebody with you.",
+]
+underway = [
+  "Five robbers, in the south of the Strange Forest. Is that too many?",
+]
+done = [
+  "Five! The first wagon came through last night. The driver never stopped once, but he came through.",
+  "",
+  "He heard them shouting in the dark, though. One name, again and again. Argha.",
+]
+objectives = [
+  ["kill", "Robbers killed", 5, "kind", 1269, "kind", 1272], # Robber, Robber
+]
+rewards = [
+  ["exp", 3200],
+]

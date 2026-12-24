@@ -67,7 +67,8 @@ template <size_t N> pb_size_t put_lines(merc_QuestLine (&out)[N], Character play
     return (pb_size_t)count;
 }
 
-void send_list(Character player, Character npc, const std::vector<QuestHere> &here)
+/* shop: he is asked first whether he came for the quests at all */
+void send_list(Character player, Character npc, const std::vector<QuestHere> &here, bool shop = false)
 {
     merc_Envelope e = merc_Envelope_init_zero;
     merc_QuestList &l = e.body.quest_list;
@@ -75,6 +76,7 @@ void send_list(Character player, Character npc, const std::vector<QuestHere> &he
     e.which_body = merc_Envelope_quest_list_tag;
     l.cn = (uint32_t)npc.nr();
     put_text(l.npc, npc->name);
+    l.shop = shop;
     for (const QuestHere &h : here) {
         if (l.row_count == sizeof(l.row) / sizeof(l.row[0])) {
             break;
@@ -164,10 +166,20 @@ void send_page(Character player, Character npc, const Quest &q)
     send_text(player, q, told);
 }
 
+/* the window opens at this NPC (none: it is closed): one on his rounds stands still for a while, so that it can be read */
+void window_at(Character player, Character npc)
+{
+    game().net.connection(player->connection).quest_npc = npc.nr();
+    if (npc) {
+        npc->npc.rest_time = globals()->ticker + minutes(1);
+        npc->goto_x = 0;
+    }
+}
+
 /* the window at this NPC: one quest is read at once, several are a list, none closes it */
 void show_here(Character player, Character npc, const std::vector<QuestHere> &here)
 {
-    game().net.connection(player->connection).quest_npc = here.empty() ? 0 : npc.nr();
+    window_at(player, here.empty() ? Character() : npc);
     if (here.size() == 1) {
         send_page(player, npc, *here[0].quest);
     } else {
@@ -211,20 +223,49 @@ Asked asked_for(Character player, const merc_QuestAct &act)
     return {q, npc};
 }
 
+/* he talks to it: what it has for him then */
+std::vector<QuestHere> talk_to(Character player, Character npc)
+{
+    if (!player.is_player() || !quest_near(player, npc)) {
+        return {};
+    }
+    quest_talk(player, npc); /* first: the quest may be ready with it, and end here */
+    return quests_here(player, npc);
+}
+
+/* he was asked, and wants to see what it sells */
+void open_shop(Character player, const merc_QuestAct &act)
+{
+    const Character merchant = act.cn < (uint32_t)MAXCHARS ? Character((int)act.cn) : Character();
+
+    if (merchant && merchant.has(CF_MERCHANT) && !merchant.is_body()) {
+        window_at(player, Character());
+        player.look_at(merchant, 0, 0, 1);
+    }
+}
+
 } // namespace
 
 bool talk_about_quests(Character player, Character npc)
 {
-    if (!player.is_player() || !quest_near(player, npc)) {
-        return false;
-    }
-    quest_talk(player, npc); /* first: the quest may be ready with it, and end here */
-    const std::vector<QuestHere> here = quests_here(player, npc);
+    const std::vector<QuestHere> here = talk_to(player, npc);
 
     if (here.empty()) {
         return false;
     }
     show_here(player, npc, here);
+    return true;
+}
+
+bool ask_shop_or_quests(Character player, Character merchant)
+{
+    const std::vector<QuestHere> here = talk_to(player, merchant);
+
+    if (here.empty()) {
+        return false;
+    }
+    window_at(player, merchant);
+    send_list(player, merchant, here, true);
     return true;
 }
 
@@ -246,6 +287,10 @@ bool quest_wants(Character player, Character npc, int item_template)
 
 void quest_act(Character player, const merc_QuestAct &act)
 {
+    if (sent_value(act.action) == merc_QuestAct_Action_SHOP) {
+        open_shop(player, act);
+        return;
+    }
     const Asked asked = asked_for(player, act);
 
     if (!asked.quest) {
@@ -257,7 +302,7 @@ void quest_act(Character player, const merc_QuestAct &act)
     switch (sent_value(act.action)) {
     case merc_QuestAct_Action_READ:
         if (asked.npc) {
-            game().net.connection(player->connection).quest_npc = asked.npc.nr();
+            window_at(player, asked.npc);
         }
         send_page(player, asked.npc, *asked.quest);
         return;

@@ -1,0 +1,27 @@
+# quest 39
+title = "A Ring of Your Own"
+giver = 342 # Manfred
+rank = 5
+after = [11]
+offer = [
+  "My grandfather's ring stays in the family. But my daughter will marry soon, and she should have one too. A new one, that nobody has died for.",
+  "",
+  "Silver, with a small ruby, like his. You can't buy it. You have to dig for it. The mine still has silver and rubies, for those who don't mind the work.",
+  "",
+  "When you have a silver ring and a small ruby, put the ruby into the ring. Bring it to me, and I will pay you well.",
+]
+underway = [
+  "Silver, and a small ruby. No big one, she would only be afraid to lose it.",
+]
+done = [
+  "Oh, that is fine work. Look how the light falls into it!",
+  "",
+  "She'll wear it all her life, and one day somebody will tell a story about it. I hope it's a better one than my grandfather's.",
+]
+objectives = [
+  ["bring", "A silver ring with a small ruby", 1, "item", 348], # Silver Small Ruby Ring
+]
+rewards = [
+  ["exp", 3200],
+  ["gold", 4000],
+]

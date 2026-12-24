@@ -1,0 +1,32 @@
+# quest 44
+title = "The Ratling Court"
+giver = 246 # Robin
+rank = 7
+least_rank = 5
+repeat = "hours"
+repeat_hours = 20
+offer = [
+  "The ratlings have a court down there, did you know? Three counts, a duke, a prince and a king. They bow to each other. I have seen it.",
+  "",
+  "It would be funny if they didn't send their knights up into our cellars. Every time the court falls, the knights fight among themselves for a day, and Aston sleeps better.",
+  "",
+  "Go down into the Underground and bring the court down. All six. The king comes last, and he takes his time to come back, so be patient.",
+]
+underway = [
+  "All six of them, in the Underground. Three counts, the duke, the prince and the king.",
+]
+done = [
+  "The king is dead! They'll have a new one tomorrow, they always do.",
+  "",
+  "But tonight it will be quiet under our feet. Come back when they've found somebody who fits into the crown.",
+]
+objectives = [
+  ["kill", "Ratling Counts killed", 3, "kind", 1247], # Ratling Count
+  ["kill", "Ratling Duke killed", 1, "npc", 187], # Ratling Duke
+  ["kill", "Ratling Prince killed", 1, "npc", 188], # Ratling Prince
+  ["kill", "Ratling King killed", 1, "npc", 189], # Ratling King
+]
+rewards = [
+  ["exp", 5000],
+  ["gold", 6000],
+]

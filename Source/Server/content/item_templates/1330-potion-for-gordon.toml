@@ -1,0 +1,8 @@
+# item template 1330
+used                = 1
+name                = "Potion for Gordon"
+reference           = "potion"
+description         = "A healing potion from the Tavern of the Blue Ogre. Somebody has written \"Gordon\" on it."
+flags               = 20
+sprite              = [1610, 0]
+driver              = 71

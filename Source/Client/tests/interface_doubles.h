@@ -258,6 +258,9 @@ inline std::string in_words(const merc_Envelope &e)
     case merc_Envelope_quest_act_tag: {
         static const char *const does[] = {"read", "accept", "complete", "abandon"};
         const auto &q = b.quest_act;
+        if (q.action == merc_QuestAct_Action_SHOP) {
+            return "shop at " + numbers({q.cn});
+        }
         return std::string(does[q.action]) + " quest " + numbers({q.quest}) + " at " + numbers({q.cn}) +
                (q.choice ? " choosing " + numbers({q.choice}) : "");
     }

@@ -47,6 +47,10 @@
   roof came down. A sign and bones show the way from the entrance on the south side. Take a pick-axe with you,
   and somebody who can fight. He still teaches Sense Magic for it. The silver ring with a small ruby that you
   can build yourself is not what he is looking for any more; it is as good to wear as before.
+* Eight new quests. The janitor on Temple Street has something for people who are new in Aston, and the barkeeper
+  of the Blue Ogre an errand. Brunhild misses her wagons in the Strange Forest, Garna has a bet to win, and Robin
+  knows of a court under the city. Manfred and the priest of the Purple One have more work for those who can do it.
+* When a shopkeeper has a quest for you, they ask first whether you want to see the shop or hear about the quests.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

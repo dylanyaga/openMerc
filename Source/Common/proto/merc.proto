@@ -356,9 +356,11 @@ enum QuestMark {
 message QuestLine { string text = 1; uint32 have = 2; uint32 need = 3; uint32 sprite = 4; }
 
 // Server to client: the player looks at an NPC with several quests for them.
-// Without rows: there is nothing (more), the quest window closes.
+// Without rows: there is nothing (more), the quest window closes. shop: the NPC
+// sells things too, and the player is asked first which of the two he wants;
+// the shop opens when he asks for it (QuestAct SHOP).
 message QuestListRow { uint32 quest = 1; string title = 2; uint32 rank = 3; QuestMark mark = 4; }
-message QuestList { uint32 cn = 1; string npc = 2; repeated QuestListRow row = 3; }
+message QuestList { uint32 cn = 1; string npc = 2; repeated QuestListRow row = 3; bool shop = 4; }
 
 // Server to client: one quest to read. QuestPage, then QuestGifts if there are
 // rewards, then its text in pieces (each but the last with `more`): the window
@@ -396,8 +398,9 @@ message QuestLogEntry {
 
 // Client to server: what the player does with a quest. cn is the NPC (0 = in
 // the log, for READ and ABANDON); choice counts the rewards to choose from, from 0.
+// SHOP: no quest, he wants to see what the NPC cn sells.
 message QuestAct {
-    enum Action { READ = 0; ACCEPT = 1; COMPLETE = 2; ABANDON = 3; }
+    enum Action { READ = 0; ACCEPT = 1; COMPLETE = 2; ABANDON = 3; SHOP = 4; }
     Action action = 1;
     uint32 quest = 2;
     uint32 cn = 3;

@@ -149,7 +149,7 @@ TEST_CASE("knowledge: a word nobody can say is refused, and two files of one num
     CHECK(has(read({{"words", words}, {"0001-a", "name = \"A\"\nanswers = [[[\"!foe\"], \"x\"]]\n"}}, k),
               "it is read as \"danger\""));
     CHECK(has(read({{"words", words}, {"0001-a", "name = \"A\"\nanswers = [[[\"?the\"], \"x\"]]\n"}}, k),
-              "among the ignored"));
+              "words that are not read"));
     CHECK(has(read({{"0001-a", "name = \"A\"\n"}, {"0001-b", "name = \"B\"\n"}}, k), "two files have the number 1"));
 }
 

@@ -16,8 +16,7 @@
 #include <ctype.h>
 #include <string.h>
 
-#include <algorithm>
-
+#include "Common/knowledge_talk.h"
 #include "Common/spell_visuals.h"
 #include "core/server.h"
 #include "core/helper.h"
@@ -371,114 +370,6 @@ bool Conversation::refuses(Npc npc, Character speaker)
     return false;
 }
 
-/* the text as words: lower case, without those that are not read, some read as another; whether it has a "!", a "?" and
-   the NPC's name */
-Conversation::Sentence Conversation::parse(Npc npc, const char *text)
-{
-    const Knowledge &known = game().knowledge;
-    Sentence sentence;
-    std::string word;
-
-    const auto end_word = [&] {
-        if (word.empty() || std::count(known.ignored.begin(), known.ignored.end(), word)) {
-            ;
-        } else if (!strcasecmp(word.c_str(), npc->name)) {
-            sentence.name = true;
-        } else {
-            for (const SameWords &same : known.same) {
-                if (std::count(same.words.begin(), same.words.end(), word)) {
-                    word = same.meaning;
-                    break;
-                }
-            }
-            sentence.words.push_back(word);
-        }
-        word.clear();
-    };
-
-    for (; *text && sentence.words.size() < (size_t)KNOWLEDGE_WORDS; text++) {
-        const char c = *text;
-
-        if (c == '!') {
-            sentence.exclam = true;
-        } else if (c == '?') {
-            sentence.question = true;
-        } else if (isspace((unsigned char)c)) {
-            end_word();
-        } else if (isalnum((unsigned char)c)) {
-            if (word.size() == (size_t)KNOWLEDGE_WORD_LETTERS) {
-                end_word(); /* (and the letter is lost) */
-            } else {
-                word += (char)tolower((unsigned char)c);
-            }
-        }
-    }
-    end_word();
-    return sentence;
-}
-
-/* how well an answer fits a sentence: a word that must be said counts 3 and costs 5 when it is missing, one that may be
-   said counts 2 and costs 1, a mark counts or costs 1; so does each word the answer does not know */
-int Conversation::score(const KnowledgeAnswer &answer, const Sentence &sentence)
-{
-    std::vector<bool> known(sentence.words.size());
-    int sure = 0;
-
-    for (const std::string &w : answer.words) {
-        if (w.size() == 1) {
-            const bool there = w[0] == '?' ? sentence.question : w[0] == '!' ? sentence.exclam : sentence.name;
-
-            sure += there ? 1 : -1;
-            continue;
-        }
-        const auto at = std::find(sentence.words.begin(), sentence.words.end(), w.substr(1));
-        const bool needed = w[0] == '!';
-
-        if (at == sentence.words.end()) {
-            sure -= needed ? 5 : 1;
-        } else {
-            sure += needed ? 2 : 1;
-            known[(size_t)(at - sentence.words.begin())] = true;
-        }
-    }
-    for (bool k : known) {
-        sure += k ? 1 : -1;
-    }
-    return sure;
-}
-
-/* the answer this NPC knows that fits best, nullptr for none: of two that fit alike the one of its own topic, then the
-   one written first */
-const KnowledgeAnswer *Conversation::best_answer(Npc npc, const Sentence &sentence)
-{
-    const Knowledge &known = game().knowledge;
-    const KnowledgeAnswer *best = nullptr;
-    int most = 0;
-
-    const auto look_through = [&](const KnowledgeTopic &topic) {
-        for (const KnowledgeAnswer &a : topic.answers) {
-            if (npc->npc.knowledge < a.level || (a.npc && a.npc != npc->temp)) {
-                continue;
-            }
-            if (const int sure = score(a, sentence); sure > most) {
-                most = sure;
-                best = &a;
-            }
-        }
-    };
-
-    for (const KnowledgeTopic &topic : known.topics) {
-        if (topic.number != KNOWN_BY_ALL &&
-            (topic.number == npc->npc.know_area || npc->npc.know_area == KNOWS_EVERYTHING)) {
-            look_through(topic);
-        }
-    }
-    if (const KnowledgeTopic *general = known.topic(KNOWN_BY_ALL)) {
-        look_through(*general);
-    }
-    return best;
-}
-
 /* the answer, if the NPC talks to the speaker: its text or what the server does for it */
 void Conversation::reply(Npc npc, Character speaker, const char *text, bool named, const KnowledgeAnswer *answer)
 {
@@ -512,9 +403,11 @@ void Conversation::hear(Npc npc, Character speaker, const char *text)
     if (refuses(npc, speaker)) {
         return;
     }
-    const Sentence sentence = parse(npc, text);
+    const Knowledge &known = game().knowledge;
+    const Sentence sentence = read_sentence(known, text, npc->name);
 
-    reply(npc, speaker, text, sentence.name, best_answer(npc, sentence));
+    reply(npc, speaker, text, sentence.name,
+          best_answer(known, {npc->npc.know_area, npc->npc.knowledge, npc->temp}, sentence));
 }
 
 void Npc::hear(Character speaker, const char *text) const

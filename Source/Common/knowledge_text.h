@@ -46,6 +46,8 @@ bool finish_knowledge(Knowledge &k, std::string &err);
 
 /* what is wrong with one answer; "" for nothing */
 std::string wrong_answer(const KnowledgeAnswer &a);
+/* why a word of an answer ("!foe") is never heard, though somebody says it; "" when it is */
+std::string never_heard(const Knowledge &k, const std::string &word);
 
 /* "!where ?old !castle ?" to the words and back, as a person writes them */
 std::vector<std::string> split_words(const std::string &text);

@@ -14,7 +14,6 @@
 #include "Common/knowledge_text.h"
 
 #include <algorithm>
-#include <set>
 
 #include "Common/content_text.h"
 
@@ -369,6 +368,21 @@ std::string wrong_answer(const KnowledgeAnswer &a)
     return "";
 }
 
+std::string never_heard(const Knowledge &k, const std::string &w)
+{
+    const std::string word = w.substr(1);
+
+    for (const SameWords &same : k.same) {
+        if (std::count(same.words.begin(), same.words.end(), word)) {
+            return "\"" + w + "\" is never heard: it is read as \"" + same.meaning + "\"";
+        }
+    }
+    if (std::count(k.ignored.begin(), k.ignored.end(), word)) {
+        return "\"" + w + "\" is never heard: it is one of the words that are not read";
+    }
+    return "";
+}
+
 std::string knowledge_topic_file(const KnowledgeTopic &topic)
 {
     const std::string file = content_file_name(4, topic.number, topic.name);
@@ -436,7 +450,6 @@ bool read_knowledge_file(const std::string &name, const TomlTable &t, const Know
 bool finish_knowledge(Knowledge &k, std::string &err)
 {
     std::map<std::string, std::string> read_as;
-    std::set<std::string> unread(k.ignored.begin(), k.ignored.end());
 
     for (const SameWords &w : k.same) {
         for (const std::string &word : w.words) {
@@ -463,16 +476,8 @@ bool finish_knowledge(Knowledge &k, std::string &err)
         }
         for (const KnowledgeAnswer &a : topic.answers) {
             for (const std::string &w : a.words) {
-                const std::string word = w.substr(1);
-
-                if (read_as.count(word)) {
-                    err = knowledge_topic_file(topic) + ".toml: \"" + w + "\" is never heard: it is read as \"" +
-                          read_as[word] + "\"";
-                    return false;
-                }
-                if (unread.count(word)) {
-                    err = knowledge_topic_file(topic) + ".toml: \"" + w +
-                          "\" is never heard: words.toml has it among the ignored";
+                if (const std::string why = never_heard(k, w); !why.empty()) {
+                    err = knowledge_topic_file(topic) + ".toml: " + why;
                     return false;
                 }
             }

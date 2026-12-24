@@ -41,7 +41,7 @@ bool Connection::open(int fd, unsigned int address)
     zs.zalloc = Z_NULL;
     zs.zfree = Z_NULL;
     zs.opaque = Z_NULL;
-    if (deflateInit(&zs, 9)) {
+    if (deflateInit(&zs, 6)) {
         close(fd);
         return false;
     }

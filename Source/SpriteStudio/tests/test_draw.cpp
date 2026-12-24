@@ -104,6 +104,42 @@ TEST_CASE("what lies outside of the picture is left out")
     CHECK(b.right == PICTURE_SIZE - 1);
 }
 
+TEST_CASE("a picture knows how many pixels of its figure it has lost")
+{
+    const auto solid = [](const Picture &p) {
+        int n = 0;
+
+        for (int i = 0; i < PICTURE_SIZE * PICTURE_SIZE; i++) {
+            n += p.solid(i % PICTURE_SIZE, i / PICTURE_SIZE);
+        }
+        return n;
+    };
+    const Figure small = plain_figure({ball(Bone::Hips, Side::Middle, 50, 6)});
+    const Picture whole = draw_figure(small, {}, 0);
+    const Box box = solid_box(whole);
+
+    CHECK(whole.lost == 0);
+    REQUIRE(box.top > 0);
+    for (const int up : {box.top, box.top + 1, box.top + 5, box.top + 8, box.bottom - PICTURE_SIZE + 1,
+                         box.bottom - PICTURE_SIZE - 3}) { /* over the upper edge, and over the lower one */
+        View view;
+
+        view.ground -= up;
+        const Picture p = draw_figure(small, {}, 0, view);
+
+        CHECK(solid(p) + p.lost == solid(whole));
+        CHECK((p.lost > 0) == (up > box.top || up < box.bottom - PICTURE_SIZE + 1)); /* at the edge is not over it */
+    }
+    /* over three edges at once */
+    const Picture large = draw_figure(plain_figure({ball(Bone::Head, Side::Middle, 100, 38)}), {}, 0);
+
+    const Picture half = draw_figure(plain_figure({ball(Bone::Hips, Side::Middle, 50, 19)}), {}, 0);
+
+    REQUIRE(half.lost == 0);
+    CHECK(solid(large) + large.lost == doctest::Approx(4 * solid(half)).epsilon(0.03));
+    CHECK(large.lost > 1000);
+}
+
 TEST_CASE("the light: a surface that faces it is brighter, a shine is narrow")
 {
     const View level = {.elevation = 0, .ground = 60, .light = {0, 0, 1}};

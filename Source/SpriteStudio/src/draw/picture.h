@@ -28,6 +28,7 @@ inline constexpr int PICTURE_SIZE = 64; /* pixels to each side, as every charact
 
 struct Picture {
     std::array<uint8_t, PICTURE_SIZE * PICTURE_SIZE * 4> rgba{}; /* rows from the top; alpha is 0 or 255 */
+    int lost = 0; /* pixels of the figure that lie outside, where it is cut off (only those near the picture) */
 
     const uint8_t *at(int x, int y) const
     {
@@ -37,7 +38,11 @@ struct Picture {
     {
         return at(x, y)[3] != 0;
     }
-    bool operator==(const Picture &) const = default;
+    /* whether they look the same */
+    bool operator==(const Picture &o) const
+    {
+        return rgba == o.rgba;
+    }
 };
 
 /* From where and in which light a figure is seen. */
@@ -68,9 +73,6 @@ struct Eye {
 Picture draw_figure(const Figure &figure, const Pose &pose, double yaw, const View &view = {});
 /* the same for a surface already made (figure_surface), which is worth it for more than one look at a pose */
 Picture draw_surface(const Surface &surface, const std::vector<Material> &materials, double yaw, const View &view = {});
-
-/* whether something solid is at its rim, where a figure that is too large is cut off */
-bool touches_edge(const Picture &picture);
 
 /* writes the picture as a PNG; false with err */
 bool save_png(const Picture &picture, const std::string &path, std::string &err);

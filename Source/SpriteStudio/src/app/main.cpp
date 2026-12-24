@@ -21,6 +21,7 @@
 #include "app/window.h"
 #include "draw/character_set.h"
 #include "draw/parallel.h"
+#include "edit/in_game.h"
 #include "figure/figure_text.h"
 #include "fit/compare.h"
 #include "fit/fit.h"
@@ -37,6 +38,8 @@ int usage()
             "openmerc-sprite-studio draw FIGURE.toml FOLDER [--replace]\n"
             "    draws all pictures of a character into the folder, as NNN.png: Studio's Art page takes them in\n"
             "    --replace       over the pictures that are there already\n"
+            "openmerc-sprite-studio put FIGURE.toml [--graphics FOLDER]\n"
+            "    makes it one of the game's characters, or draws it anew there; Studio offers it as a look\n"
             "openmerc-sprite-studio compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
             "    how much the figure looks like the game's character whose first picture is FIRST\n"
             "    --graphics      where the game's pictures are (Resources/Graphics)\n"
@@ -99,7 +102,11 @@ int main(int argc, char **argv)
                            .screenshot = screenshot.empty() ? "" : screenshot[0],
                            .compare = beside.empty() ? 0 : atoi(beside[0].c_str())});
     }
-    const size_t wanted = args.empty() ? 0 : args[0] == "draw" || args[0] == "compare" ? 3 : args[0] == "fit" ? 4 : 0;
+    const size_t wanted = args.empty()                                ? 0
+                          : args[0] == "put"                          ? 2
+                          : args[0] == "draw" || args[0] == "compare" ? 3
+                          : args[0] == "fit"                          ? 4
+                                                                      : 0;
 
     if (!wanted || args.size() != wanted) {
         return usage();
@@ -114,6 +121,17 @@ int main(int argc, char **argv)
             return failed(err);
         }
         printf("%s: %zu pictures in %s\n", subject.figure.name.c_str(), pictures.size(), args[2].c_str());
+        return 0;
+    }
+    if (args[0] == "put") {
+        const std::string file = std::filesystem::path(args[1]).stem().string();
+        InGame place;
+
+        if (!put_in_game(draw_set(subject.figure, subject.poses), graphics.empty() ? "Resources/Graphics" : graphics[0],
+                         file, subject.figure.name, place, err)) {
+            return failed(err);
+        }
+        printf("%s: character %d of the game, room for %d more\n", place.name.c_str(), place.first, place.places);
         return 0;
     }
     if (!load_original(graphics.empty() ? "Resources/Graphics" : graphics[0], atoi(args[2].c_str()), original, err)) {

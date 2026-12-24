@@ -55,6 +55,11 @@ class Textures {
         float w = 0, h = 0;
     };
     Loaded file(const std::string &path);
+    /* the files may be others now. Not while a picture of them is still to be drawn. */
+    void forget_files()
+    {
+        files.clear();
+    }
 
   private:
     struct Destroy {

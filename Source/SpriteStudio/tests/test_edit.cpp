@@ -488,21 +488,3 @@ TEST_CASE("the pictures follow the character")
     CHECK_FALSE(p.at(0) == before);
     CHECK(p.at(0) == drawn(DX_UP));
 }
-
-TEST_CASE("a picture knows whether its figure is cut off")
-{
-    const auto alone = [](int x, int y) {
-        Picture p;
-
-        p.rgba[(size_t)(y * PICTURE_SIZE + x) * 4 + 3] = 255;
-        return p;
-    };
-
-    CHECK_FALSE(touches_edge(Picture{}));
-    CHECK_FALSE(touches_edge(alone(1, 1)));
-    CHECK_FALSE(touches_edge(alone(62, 62)));
-    CHECK(touches_edge(alone(0, 30)));
-    CHECK(touches_edge(alone(63, 30)));
-    CHECK(touches_edge(alone(30, 0)));
-    CHECK(touches_edge(alone(30, 63)));
-}

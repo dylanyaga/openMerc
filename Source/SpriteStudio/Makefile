@@ -67,7 +67,8 @@ CXXFLAGS = -std=gnu++20 -Wall -Wshadow -Wformat=2 $(WERROR) $(OPT) -g -fwrapv -f
 
 # everything but main(): the tests link it too
 FIGURES_SRCS = $(sort $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp)))
-COMMON_SRCS  = ../Common/toml.cpp ../Common/quote.cpp
+COMMON_SRCS  = ../Common/toml.cpp ../Common/quote.cpp ../Common/art_text.cpp ../Common/sprite_numbers.cpp \
+	../Common/file_dialog.cpp
 IMGUI_SRCS   = $(IMGUI)/imgui.cpp $(IMGUI)/imgui_draw.cpp $(IMGUI)/imgui_tables.cpp $(IMGUI)/imgui_widgets.cpp \
 	$(IMGUI)/imgui_impl_sdl3.cpp $(IMGUI)/imgui_impl_sdlrenderer3.cpp
 

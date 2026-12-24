@@ -15,10 +15,12 @@
 #include <fstream>
 #include <memory>
 
+#include "Common/art_text.h"
 #include "Common/tests/ui_screen.h"
 #include "app/window.h"
 #include "figure/figure_text.h"
 #include "figure/worn.h"
+#include "fit/compare.h"
 
 namespace {
 
@@ -366,4 +368,108 @@ TEST_CASE("the window: a ready colour brings the surface that goes with it")
     CHECK(d.figure().materials[0].colour == Colour{222, 178, 70});
     CHECK(d.figure().materials[0].shine > 50);
     CHECK(d.figure().materials[0].name == was.name);
+}
+
+namespace {
+
+/* until the question on the screen has all its pictures */
+void until_drawn(Program &p)
+{
+    for (int i = 0; i < 3000 && !p.screen->shows("pictures are ready"); i++) {
+        SDL_Delay(10);
+        p.screen->frame();
+    }
+}
+
+} // namespace
+
+TEST_CASE("the window: a character is put into the game, changed, and put there again")
+{
+    Program p;
+    Document &d = p.window->document;
+    std::vector<Art> art;
+    PictureSet first, second;
+
+    p.menu("File", "Put in the game...");
+    CHECK(p.screen->shows("One becomes one of the game's characters"));
+    until_drawn(p);
+    p.screen->click("Put it in the game");
+    CHECK(p.screen->shows("One is in the game."));
+    p.wait();
+    p.screen->click("OK");
+    p.wait();
+    CHECK_FALSE(p.screen->has("OK"));
+    REQUIRE(load_art(p.scratch.file("graphics"), art, p.err));
+    REQUIRE(art.size() == 1);
+    CHECK(art[0].name == "One");
+    CHECK(art[0].figure == "one");
+    REQUIRE(load_original(p.scratch.file("graphics"), art[0].first, first, p.err));
+    CHECK(first == draw_set(d.figure(), d.poses()));
+
+    p.drag("Belly", 60);
+    REQUIRE(d.dirty());
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_E);
+    p.wait();
+    CHECK(p.screen->shows("One is in the game already"));
+    CHECK(p.screen->shows("Your changes are saved as well."));
+    until_drawn(p);
+    p.screen->click("Cancel");
+    p.wait();
+    CHECK(d.dirty());
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_E);
+    p.wait();
+    until_drawn(p);
+    p.screen->click("Update it");
+    CHECK_FALSE(d.dirty());
+    REQUIRE(load_original(p.scratch.file("graphics"), art[0].first, second, p.err));
+    CHECK(second == draw_set(d.figure(), d.poses()));
+    CHECK_FALSE(second == first);
+    REQUIRE(load_art(p.scratch.file("graphics"), art, p.err));
+    CHECK(art.size() == 1);
+}
+
+TEST_CASE("the window: a character that is too large says so before it is put into the game")
+{
+    Program p;
+
+    p.window->document.set_shape(Shape::Size, 900);
+    p.menu("File", "Put in the game...");
+    until_drawn(p);
+    CHECK(p.screen->shows("What reaches over its edge is lost:"));
+    CHECK(p.screen->shows("Walk: 64 pictures, up to "));
+    CHECK(p.screen->has("Put it in the game"));
+}
+
+TEST_CASE("the window: the pictures are saved to a folder, and only replaced when asked to")
+{
+    Program p;
+    const std::string folder = p.scratch.file("pictures");
+    PictureSet other;
+
+    p.menu("File", "Save pictures to a folder...");
+    until_drawn(p);
+    p.screen->click("Save them"); /* where? */
+    CHECK_FALSE(p.screen->shows("The pictures are in"));
+    p.screen->type("##folder", folder);
+    p.screen->click("Save them");
+    CHECK(p.screen->shows("The pictures are in"));
+    p.wait();
+    p.screen->click("OK");
+    p.wait();
+    CHECK(std::distance(std::filesystem::directory_iterator(folder), {}) == 392);
+    CHECK_FALSE(std::filesystem::exists(p.scratch.file("graphics/art.toml"))); /* the game has nothing of it */
+
+    p.menu("File", "Save pictures to a folder...");
+    until_drawn(p);
+    CHECK(p.screen->shows("There are pictures of a character in this folder."));
+    std::filesystem::remove(folder + "/000.png"); /* it does not look like one now, but the others are still there */
+    p.screen->frame();
+    p.screen->click("Save them");
+    CHECK(p.screen->shows("008.png: already exists"));
+    std::ofstream(folder + "/000.png") << "one";
+    std::filesystem::remove(folder + "/008.png");
+    p.wait();
+    p.screen->click("Replace them");
+    CHECK(p.screen->shows("The pictures are in"));
+    CHECK(std::filesystem::exists(folder + "/008.png"));
 }

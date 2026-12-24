@@ -32,9 +32,20 @@ struct Large {
     int fine, width;
     std::vector<Dot> &dots;
 
-    explicit Large(int in_pixel) : fine(in_pixel), width(PICTURE_SIZE * in_pixel), dots(kept())
+    Large(int in_pixel, int pixels) : fine(in_pixel), width(pixels * in_pixel), dots(kept())
     {
         dots.assign((size_t)(width * width), {-std::numeric_limits<float>::infinity(), -1, 0, 0});
+    }
+
+    /* how many dots of a pixel show something */
+    int covered(int x, int y) const
+    {
+        int n = 0;
+
+        for (int i = 0; i < fine * fine; i++) {
+            n += dots[(size_t)((y * fine + i / fine) * width + x * fine + i % fine)].triangle >= 0;
+        }
+        return n;
     }
 
   private:
@@ -168,41 +179,59 @@ Picture draw_surface(const Surface &surface, const std::vector<Material> &materi
     const Eye eye(view, yaw);
     const Vec3 light = unit(view.light);
     std::vector<Corner> corners;
-    Large large(view.fine);
+    bool inside = true;
 
     corners.reserve(surface.corners.size());
     for (const Surface::Corner &c : surface.corners) {
         const Vec3 p = eye.place(c.at);
 
         corners.push_back({{p.x * view.fine, p.y * view.fine, p.z}, eye.direction(c.normal)});
+        inside = inside && p.x >= 0 && p.y >= 0 && p.x <= PICTURE_SIZE && p.y <= PICTURE_SIZE;
     }
     const auto corner = [&corners](const Surface::Triangle &t, size_t k) -> const Corner & {
         return corners[(size_t)t.corners[k]];
     };
 
-    for (size_t i = 0; i < surface.triangles.size(); i++) {
-        const Surface::Triangle &t = surface.triangles[i];
+    /* the figure, `moved` to the right and down by so many pixels */
+    const auto draw = [&](Large &large, int moved) {
+        const Vec3 by = Vec3{(double)moved, (double)moved, 0} * view.fine;
 
-        draw_triangle(large, (int)i, corner(t, 0).at, corner(t, 1).at, corner(t, 2).at);
-    }
-    return make_small(large, view.cut, [&](const Dot &d) {
+        for (size_t i = 0; i < surface.triangles.size(); i++) {
+            const Surface::Triangle &t = surface.triangles[i];
+
+            draw_triangle(large, (int)i, corner(t, 0).at + by, corner(t, 1).at + by, corner(t, 2).at + by);
+        }
+    };
+    Large large(view.fine, PICTURE_SIZE);
+
+    draw(large, 0);
+    Picture out = make_small(large, view.cut, [&](const Dot &d) {
         const Surface::Triangle &t = surface.triangles[(size_t)d.triangle];
         const Vec3 normal =
                 corner(t, 0).normal * d.u + corner(t, 1).normal * d.v + corner(t, 2).normal * (1 - d.u - d.v);
 
         return lit(materials[(size_t)t.material], unit(normal), light);
     });
-}
 
-bool touches_edge(const Picture &picture)
-{
-    for (int i = 0; i < PICTURE_SIZE; i++) {
-        if (picture.solid(i, 0) || picture.solid(i, PICTURE_SIZE - 1) || picture.solid(0, i) ||
-            picture.solid(PICTURE_SIZE - 1, i)) {
-            return true;
+    if (!inside) { /* once more, with room around the picture */
+        constexpr int ROOM = 32, ALL = PICTURE_SIZE + 2 * ROOM;
+        Large wide(view.fine, ALL);
+        const auto in_picture = [](int at) {
+            return at >= ROOM && at < ROOM + PICTURE_SIZE;
+        };
+
+        draw(wide, ROOM);
+        for (int i = 0; i < ALL * ALL; i++) {
+            const int x = i % ALL, y = i / ALL;
+
+            if (!in_picture(x) || !in_picture(y)) {
+                const int covered = wide.covered(x, y);
+
+                out.lost += covered && covered >= view.cut * view.fine * view.fine;
+            }
         }
     }
-    return false;
+    return out;
 }
 
 bool save_png(const Picture &picture, const std::string &path, std::string &err)

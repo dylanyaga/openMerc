@@ -16,6 +16,7 @@
 #include <cmath>
 #include <filesystem>
 
+#include "app/colours.h"
 #include "figure/figure_text.h"
 #include "figure/worn.h"
 #include "fit/compare.h"
@@ -25,7 +26,6 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr float LEFT = 290, RIGHT = 290; /* the panels' widths */
-constexpr ImVec4 GOOD(0.5f, 1, 0.5f, 1), BAD(1, 0.5f, 0.4f, 1);
 constexpr ImU32 CHOSEN = IM_COL32(255, 210, 90, 255), HOVERED = IM_COL32(150, 160, 190, 255),
                 FRAME = IM_COL32(60, 62, 78, 255), STAGE_BACK = IM_COL32(24, 24, 32, 255);
 
@@ -251,7 +251,8 @@ bool tile(size_t i, const std::string &name, ImTextureID picture, ImVec2 uv0, Im
 } // namespace
 
 Window::Window(SDL_Renderer *renderer, std::string figures_folder, std::string graphics_folder)
-    : figures(std::move(figures_folder)), graphics(std::move(graphics_folder)), textures(renderer)
+    : figures(std::move(figures_folder)), graphics(std::move(graphics_folder)), textures(renderer),
+      hand_over(renderer, graphics)
 {
     wardrobe.load(figures, problem);
 }
@@ -322,6 +323,13 @@ void Window::menus()
             open_next = "New character";
         }
         ImGui::Separator();
+        if (ImGui::MenuItem("Put in the game...", "Ctrl+E", false, document.is_open())) {
+            open_next = "Put in the game";
+        }
+        if (ImGui::MenuItem("Save pictures to a folder...", nullptr, false, document.is_open())) {
+            open_next = "Save pictures to a folder";
+        }
+        ImGui::Separator();
         if (ImGui::MenuItem("Quit")) {
             quit();
         }
@@ -373,6 +381,8 @@ void Window::keys()
             save();
         } else if (ImGui::IsKeyPressed(ImGuiKey_O, false)) {
             open_next = "Open a character";
+        } else if (ImGui::IsKeyPressed(ImGuiKey_E, false) && document.is_open()) {
+            open_next = "Put in the game";
         }
         return;
     }
@@ -829,8 +839,15 @@ void Window::middle()
         person("small", pictures.at(offset), ImVec2(corner.x + 34, corner.y + 59), 1, nullptr);
         ImGui::GetWindowDrawList()->AddText(ImVec2(corner.x + 3, corner.y + 68), IM_COL32(200, 200, 210, 255),
                                             "game size");
-        if (std::ranges::any_of(shown, [this](int p) { return touches_edge(pictures.at(p)); })) {
-            const char *const words = "Cut off: too large for the game's pictures";
+        int lost = 0;
+
+        for (const int picture : shown) {
+            lost = std::max(lost, pictures.at(picture).lost);
+        }
+        if (lost > 0) {
+            const std::string text =
+                    "Cut off at the edge: " + std::to_string(lost) + (lost == 1 ? " pixel" : " pixels");
+            const char *const words = text.c_str();
             const ImVec2 from(at.x + 10, at.y + 10), room = ImGui::CalcTextSize(words);
 
             ImGui::GetWindowDrawList()->AddRectFilled(from, ImVec2(from.x + room.x + 12, from.y + room.y + 8),
@@ -915,6 +932,8 @@ void Window::popups()
                 }
             }
             std::ranges::sort(characters, {}, [](const auto &c) { return c.first; });
+        } else if (open_next == "Put in the game" || open_next == "Save pictures to a folder") {
+            hand_over.begin(document);
         }
         ImGui::OpenPopup(open_next.c_str());
         open_next.clear();
@@ -991,6 +1010,8 @@ void Window::popups()
             ImGui::CloseCurrentPopup();
         }
     });
+    popup("Put in the game", [&] { game_changed |= hand_over.game(document); });
+    popup("Save pictures to a folder", [&] { hand_over.folder(document); });
     popup("Not saved yet", [&] {
         const auto go_on = [&] {
             ImGui::CloseCurrentPopup();
@@ -1023,6 +1044,13 @@ void Window::popups()
 void Window::frame(double seconds)
 {
     stage.pass(seconds);
+    if (game_changed) { /* now, while no picture of theirs waits to be drawn */
+        game_changed = false;
+        textures.forget_files();
+        if (compared == hand_over.first()) { /* the character beside ours is itself */
+            compare_with(compared, problem);
+        }
+    }
     menus();
     keys();
 

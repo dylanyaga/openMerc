@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 
+#include "app/hand_over.h"
 #include "app/textures.h"
 #include "edit/document.h"
 #include "edit/fittings.h"
@@ -80,6 +81,8 @@ class Window {
     Pictures pictures;
     Wardrobe wardrobe;
     Fittings fittings;
+    HandOver hand_over;
+    bool game_changed = false; /* some of its pictures are others since the last frame */
     Tab tab = Tab::Shape;
     Place chosen_place = Place::Weapon;              /* whose things are shown */
     bool preset_shape = true, preset_clothes = true; /* what is taken from a preset */

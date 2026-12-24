@@ -19,7 +19,6 @@
 #ifndef OPENMERC_QUAD_BATCH_H
 #define OPENMERC_QUAD_BATCH_H
 
-#include <span>
 #include <vector>
 
 #include "gfx/falling.h"
@@ -55,12 +54,14 @@ class QuadBatch {
     };
     struct Batch {
         SDL_GPUTexture *texture; /* nullptr: it needs none */
-        int first, count;        /* vertices, three to a triangle */
+        int first, count;        /* quads (Falling: the vertices its shader makes) */
         Blend blend;
         Program program;
         FallingCells cells = {}; /* Falling */
     };
-    static constexpr size_t MOST = 1 << 20; /* vertices: 174,762 quads a frame; what is more is left out */
+    static constexpr size_t MOST = 1 << 18; /* quads a frame; what is more is left out */
+    /* a quad's corners are upper left, upper right, lower left, lower right; these make its two triangles */
+    static constexpr int TRIANGLES[6] = {0, 1, 2, 1, 3, 2};
 
     /* what the quads that follow get */
     Blend blend = Blend::Normal;
@@ -80,8 +81,8 @@ class QuadBatch {
     /* the whole picture, w x h round the middle mx, my, turned: its "up" points along (sin_a, -cos_a) */
     void turned(const Texture &tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t tint,
                 int alpha);
-    /* triangles as they are: not zoomed, their own effect */
-    void triangles(const Texture &tex, std::span<const Vertex> corners);
+    /* any four corners as they are: not zoomed, their own effect (a triangle has the last one twice) */
+    void corners(const Texture &tex, const Vertex (&four)[4]);
 
     /* what falls or rises in these cells, by the weather's grid */
     void falling(const Texture &grid, const FallingCells &cells);
@@ -91,6 +92,7 @@ class QuadBatch {
         *x = zoom_x + (*x - zoom_x) * zoom;
         *y = zoom_y + (*y - zoom_y) * zoom;
     }
+    /* four to a quad */
     const std::vector<Vertex> &vertices(void) const
     {
         return vertices_;

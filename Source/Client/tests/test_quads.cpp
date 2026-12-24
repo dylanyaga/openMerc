@@ -119,12 +119,23 @@ TEST_CASE("quads: one is two triangles over its box, with its texture's part, ti
 
     q.fx = 77;
     q.quad(ONE, 10, 20, 30, 40, 0.25f, 0.5f, 0.75f, 1.0f, 0x112233, 200);
-    REQUIRE(q.vertices().size() == 6);
+    REQUIRE(q.vertices().size() == 4);
     const Box b = box_of(q.vertices());
     CHECK(b.left == 10);
     CHECK(b.right == 40);
     CHECK(b.top == 20);
     CHECK(b.bottom == 60);
+    float covered = 0; /* its triangles, all the same way round */
+    for (int n = 0; n < 6; n += 3) {
+        const auto &a = q.vertices()[(size_t)QuadBatch::TRIANGLES[n]];
+        const auto &c = q.vertices()[(size_t)QuadBatch::TRIANGLES[n + 1]];
+        const auto &d = q.vertices()[(size_t)QuadBatch::TRIANGLES[n + 2]];
+        const float twice = (c.x - a.x) * (d.y - a.y) - (c.y - a.y) * (d.x - a.x);
+
+        CHECK(twice > 0);
+        covered += twice / 2;
+    }
+    CHECK(covered == 30 * 40);
     for (const auto &v : q.vertices()) {
         CHECK(v.u == (v.x == 10 ? 0.25f : 0.75f));
         CHECK(v.v == (v.y == 20 ? 0.5f : 1.0f));
@@ -150,11 +161,11 @@ TEST_CASE("quads: neighbours with the same texture and blending share a batch, i
     add(BODY, Blend::Add);
     add(ONE, Blend::Normal);
     REQUIRE(q.batches().size() == 4);
-    CHECK(q.batches()[0].count == 12);
+    CHECK(q.batches()[0].count == 2);
     CHECK(q.batches()[1].texture == BODY.gpu);
-    CHECK(q.batches()[1].first == 12);
+    CHECK(q.batches()[1].first == 2);
     CHECK(q.batches()[2].blend == Blend::Add);
-    CHECK(q.batches()[3].first == 24);
+    CHECK(q.batches()[3].first == 4);
     q.clear();
     CHECK(q.vertices().empty());
     CHECK(q.batches().empty());
@@ -179,15 +190,15 @@ TEST_CASE("quads: pictures of one size and plain colours are drawn together")
     add(PLAIN_COLOUR);
     REQUIRE(q.batches().size() == 1);
     CHECK(q.batches()[0].texture == ONE.gpu);
-    CHECK(q.batches()[0].count == 24);
+    CHECK(q.batches()[0].count == 4);
     CHECK(q.vertices()[0].layer == -1);
-    CHECK(q.vertices()[6].layer == 0);
-    CHECK(q.vertices()[12].layer == 5);
-    CHECK(q.vertices()[18].layer == -1);
+    CHECK(q.vertices()[4].layer == 0);
+    CHECK(q.vertices()[8].layer == 5);
+    CHECK(q.vertices()[12].layer == -1);
     add(BODY);
     REQUIRE(q.batches().size() == 2);
     CHECK(q.batches()[1].texture == BODY.gpu);
-    CHECK(q.vertices()[24].layer == 3);
+    CHECK(q.vertices()[16].layer == 3);
 }
 
 TEST_CASE("quads: what does not touch the canvas is left out, zoomed or not")
@@ -226,8 +237,8 @@ TEST_CASE("quads: they carry where their thing stands, and a cut begins a new ba
     q.stand_x = 7, q.stand_y = 9;
     add();
     CHECK(q.vertices()[0].stand_x == QuadBatch::NOWHERE);
-    CHECK(q.vertices()[6].stand_x == 7);
-    CHECK(q.vertices()[11].stand_y == 9);
+    CHECK(q.vertices()[4].stand_x == 7);
+    CHECK(q.vertices()[7].stand_y == 9);
     CHECK(q.batches().size() == 1);
 
     CHECK(q.cut() == 1);
@@ -235,8 +246,8 @@ TEST_CASE("quads: they carry where their thing stands, and a cut begins a new ba
     add();
     add();
     REQUIRE(q.batches().size() == 2); /* the same texture, but cut */
-    CHECK(q.batches()[1].first == 12);
-    CHECK(q.batches()[1].count == 12);
+    CHECK(q.batches()[1].first == 2);
+    CHECK(q.batches()[1].count == 2);
 
     q.cut();
     q.clear(); /* a cut nothing came after goes with the frame */
@@ -283,12 +294,11 @@ TEST_CASE("quads: more than fit are left out, never written past the buffer")
 {
     QuadBatch q;
 
-    for (size_t n = 0; n < QuadBatch::MOST / 6 + 10; n++) {
+    for (size_t n = 0; n < QuadBatch::MOST + 10; n++) {
         q.quad(ONE, 0, 0, 1, 1, 0, 0, 1, 1, 0xFFFFFF, 255);
     }
-    CHECK(q.vertices().size() <= QuadBatch::MOST);
-    CHECK(q.vertices().size() > QuadBatch::MOST - 6);
-    CHECK((size_t)q.batches().back().count == q.vertices().size());
+    CHECK(q.vertices().size() == QuadBatch::MOST * 4);
+    CHECK((size_t)q.batches().back().count == QuadBatch::MOST);
 }
 
 /* ---- the spells ---- */

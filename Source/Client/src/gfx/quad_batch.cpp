@@ -26,9 +26,9 @@ size_t QuadBatch::cut(void)
     return batches_.size();
 }
 
-void QuadBatch::triangles(const Texture &tex, std::span<const Vertex> corners)
+void QuadBatch::corners(const Texture &tex, const Vertex (&four)[4])
 {
-    if (vertices_.size() + corners.size() > MOST) {
+    if (vertices_.size() >= MOST * 4) {
         return;
     }
     Batch *last = batches_.empty() || cut_ ? nullptr : &batches_.back();
@@ -37,15 +37,15 @@ void QuadBatch::triangles(const Texture &tex, std::span<const Vertex> corners)
         (!tex.gpu || !last->texture || last->texture == tex.gpu)) {
         last->texture = last->texture ? last->texture : tex.gpu;
     } else {
-        batches_.push_back({tex.gpu, (int)vertices_.size(), 0, blend, program});
+        batches_.push_back({tex.gpu, (int)vertices_.size() / 4, 0, blend, program});
         cut_ = false;
         last = &batches_.back();
     }
-    for (const Vertex &corner : corners) {
+    for (const Vertex &corner : four) {
         vertices_.push_back(corner);
         vertices_.back().layer = tex.layer;
     }
-    last->count += (int)corners.size();
+    last->count++;
 }
 
 void QuadBatch::falling(const Texture &grid, const FallingCells &cells)
@@ -70,13 +70,12 @@ void QuadBatch::quad(const Texture &tex, float x, float y, float w, float h, flo
     if (x >= canvas_w || y >= canvas_h || x + w <= 0.0f || y + h <= 0.0f) {
         return;
     }
-    const Vertex tl = {x, y, u0, v0, r, g, b, a, fx, tex.layer, stand_x, stand_y},
-                 tr = {x + w, y, u1, v0, r, g, b, a, fx, tex.layer, stand_x, stand_y},
-                 bl = {x, y + h, u0, v1, r, g, b, a, fx, tex.layer, stand_x, stand_y},
-                 br = {x + w, y + h, u1, v1, r, g, b, a, fx, tex.layer, stand_x, stand_y};
-    const Vertex corners[6] = {tl, tr, bl, tr, br, bl};
+    const Vertex four[4] = {{x, y, u0, v0, r, g, b, a, fx, tex.layer, stand_x, stand_y},
+                            {x + w, y, u1, v0, r, g, b, a, fx, tex.layer, stand_x, stand_y},
+                            {x, y + h, u0, v1, r, g, b, a, fx, tex.layer, stand_x, stand_y},
+                            {x + w, y + h, u1, v1, r, g, b, a, fx, tex.layer, stand_x, stand_y}};
 
-    triangles(tex, corners);
+    corners(tex, four);
 }
 
 void QuadBatch::turned(const Texture &tex, float mx, float my, float w, float h, float sin_a, float cos_a, color_t tint,
@@ -106,8 +105,7 @@ void QuadBatch::turned(const Texture &tex, float mx, float my, float w, float h,
                       stand_x,
                       stand_y};
     };
-    const Vertex tl = corner(-1, -1, 0, 0), tr = corner(1, -1, 1, 0), bl = corner(-1, 1, 0, 1), br = corner(1, 1, 1, 1);
-    const Vertex corners[6] = {tl, tr, bl, tr, br, bl};
+    const Vertex four[4] = {corner(-1, -1, 0, 0), corner(1, -1, 1, 0), corner(-1, 1, 0, 1), corner(1, 1, 1, 1)};
 
-    triangles(tex, corners);
+    corners(tex, four);
 }

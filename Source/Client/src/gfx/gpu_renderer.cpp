@@ -236,7 +236,7 @@ int GpuRenderer::init(int x, int y)
     const unsigned char empty_pixel[4] = {};
     nothing = &textures.made("nothing", 1, 1, empty_pixel);
     nowhere = textures.make_target(1, 1, STANDS_FORMAT);
-    if (!sampler || !smooth_sampler || !noise || !nothing->gpu || !nowhere || !room_for(1 << 16)) {
+    if (!sampler || !smooth_sampler || !noise || !nothing->gpu || !nowhere || !room_for(1 << 14)) {
         snprintf(error, sizeof(error), "GPU resources: %s", SDL_GetError());
         return -7;
     }
@@ -269,6 +269,7 @@ void GpuRenderer::deinit(void)
         SDL_ReleaseGPUTexture(device, nowhere);
         SDL_ReleaseGPUTransferBuffer(device, transfer);
         SDL_ReleaseGPUBuffer(device, vertex_buffer);
+        SDL_ReleaseGPUBuffer(device, index_buffer);
         SDL_ReleaseGPUSampler(device, sampler);
         SDL_ReleaseGPUSampler(device, smooth_sampler);
         for (auto &programs : pipelines) {
@@ -288,7 +289,7 @@ void GpuRenderer::deinit(void)
     nowhere = nullptr;
     nothing = nullptr;
     transfer = nullptr;
-    vertex_buffer = nullptr;
+    vertex_buffer = index_buffer = nullptr;
     sampler = smooth_sampler = nullptr;
     noise = nullptr;
     room = 0;
@@ -588,65 +589,95 @@ void GpuRenderer::puttext(int x, int y, int font, const char *text)
 
 /* ---- the frame ---- */
 
-/* the buffers hold so many vertices at least: they grow as frames do, never past QuadBatch::MOST */
-bool GpuRenderer::room_for(size_t vertices)
+/* the buffers hold so many quads at least: they grow as frames do, never past QuadBatch::MOST */
+bool GpuRenderer::room_for(size_t wanted)
 {
     SDL_GPUBufferCreateInfo bi = {};
     SDL_GPUTransferBufferCreateInfo ti = {};
 
-    if (vertices <= room) {
+    if (wanted <= room) {
         return true;
     }
-    for (room = max(room, (size_t)1 << 16); room < vertices;) {
+    for (room = max(room, (size_t)1 << 14); room < wanted;) {
         room *= 2;
     }
     SDL_ReleaseGPUBuffer(device, vertex_buffer);
+    SDL_ReleaseGPUBuffer(device, index_buffer);
     SDL_ReleaseGPUTransferBuffer(device, transfer);
     bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
     ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    bi.size = ti.size = (Uint32)(room * sizeof(QuadBatch::Vertex));
+    bi.size = ti.size = (Uint32)(room * 4 * sizeof(QuadBatch::Vertex));
     vertex_buffer = SDL_CreateGPUBuffer(device, &bi);
     transfer = SDL_CreateGPUTransferBuffer(device, &ti);
-    if (!vertex_buffer || !transfer) {
+    bi.usage = SDL_GPU_BUFFERUSAGE_INDEX;
+    bi.size = (Uint32)(room * 6 * sizeof(Uint32));
+    index_buffer = SDL_CreateGPUBuffer(device, &bi);
+    if (!vertex_buffer || !index_buffer || !transfer || !fill_indices()) {
         room = 0;
     }
     return room > 0;
 }
 
-/* the frame's vertices to the GPU; false: it takes none */
-bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
+/* which corners make the triangles of each quad there is room for: the same in every frame */
+bool GpuRenderer::fill_indices(void)
 {
-    const std::vector<QuadBatch::Vertex> &vertices = quads.vertices();
-    const size_t bytes = vertices.size() * sizeof(QuadBatch::Vertex);
+    std::vector<Uint32> indices;
+
+    indices.reserve(room * 6);
+    for (size_t quad = 0; quad < room; quad++) {
+        for (const int corner : QuadBatch::TRIANGLES) {
+            indices.push_back((Uint32)(quad * 4) + (Uint32)corner);
+        }
+    }
+    SDL_GPUCommandBuffer *const cmd = SDL_AcquireGPUCommandBuffer(device);
+
+    if (!cmd) {
+        return false;
+    }
+    const bool done = to_buffer(cmd, index_buffer, indices.data(), indices.size() * sizeof(Uint32));
+
+    return SDL_SubmitGPUCommandBuffer(cmd) && done;
+}
+
+/* bytes into a buffer, through `transfer`, which has room for them */
+bool GpuRenderer::to_buffer(SDL_GPUCommandBuffer *cmd, SDL_GPUBuffer *buffer, const void *from, size_t bytes)
+{
     SDL_GPUTransferBufferLocation src = {};
     SDL_GPUBufferRegion dst = {};
-
-    if (vertices.empty()) {
-        return true;
-    }
-    void *map = room_for(vertices.size()) ? SDL_MapGPUTransferBuffer(device, transfer, true) : nullptr;
+    void *const map = SDL_MapGPUTransferBuffer(device, transfer, true);
 
     if (!map) {
         return false;
     }
-    memcpy(map, vertices.data(), bytes);
+    memcpy(map, from, bytes);
     SDL_UnmapGPUTransferBuffer(device, transfer);
     src.transfer_buffer = transfer;
-    dst.buffer = vertex_buffer;
+    dst.buffer = buffer;
     dst.size = (Uint32)bytes;
-    SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(cmd);
+    SDL_GPUCopyPass *const pass = SDL_BeginGPUCopyPass(cmd);
     SDL_UploadToGPUBuffer(pass, &src, &dst, true);
     SDL_EndGPUCopyPass(pass);
     return true;
 }
 
+/* the frame's corners to the GPU; false: it takes none */
+bool GpuRenderer::upload_vertices(SDL_GPUCommandBuffer *cmd)
+{
+    const std::vector<QuadBatch::Vertex> &vertices = quads.vertices();
+
+    return vertices.empty() ||
+           (room_for(vertices.size() / 4) &&
+            to_buffer(cmd, vertex_buffer, vertices.data(), vertices.size() * sizeof(QuadBatch::Vertex)));
+}
+
 void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, size_t from, size_t to,
                                bool with_stands, SDL_GPUTexture *what_stands)
 {
-    const SDL_GPUBufferBinding bind = {vertex_buffer, 0};
+    const SDL_GPUBufferBinding bind = {vertex_buffer, 0}, by = {index_buffer, 0};
     const SDL_GPUGraphicsPipeline *bound = nullptr;
 
     SDL_BindGPUVertexBuffers(pass, 0, &bind, 1);
+    SDL_BindGPUIndexBuffer(pass, &by, SDL_GPU_INDEXELEMENTSIZE_32BIT);
     for (size_t i = from; i < to; i++) {
         const QuadBatch::Batch &b = quads.batches()[i];
         const SDL_GPUTextureSamplerBinding tb[3] = {
@@ -663,8 +694,10 @@ void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pas
         if (b.program == Program::Falling) {
             SDL_BindGPUVertexSamplers(pass, 0, tb, 1);
             SDL_PushGPUVertexUniformData(cmd, 2, &b.cells, sizeof(b.cells));
+            SDL_DrawGPUPrimitives(pass, (Uint32)b.count, 1, 0, 0);
+        } else {
+            SDL_DrawGPUIndexedPrimitives(pass, (Uint32)b.count * 6, 1, (Uint32)b.first * 6, 0, 0);
         }
-        SDL_DrawGPUPrimitives(pass, (Uint32)b.count, 1, (Uint32)b.first, 0);
     }
 }
 
@@ -1042,10 +1075,9 @@ void GpuRenderer::weather(Weather what, const WeatherGrid &grid, Foot where)
         c[k].v = k & 2 ? 1.0f : 0.0f;
         c[k].fx = kind;
     }
-    const QuadBatch::Vertex corners[6] = {c[0], c[1], c[2], c[1], c[3], c[2]};
 
     quads.program = Program::Weather;
-    quads.triangles(t, corners);
+    quads.corners(t, c);
     quads.program = Program::Sprites;
 }
 
@@ -1101,10 +1133,10 @@ void GpuRenderer::view_mask(Foot first, int rx, int ry, int rw, int rh)
             }
         }
         for (int i = 1; i + 1 < m; i++) {
-            QuadBatch::Vertex corners[3];
-            const P three[3] = {cut[0], cut[i], cut[i + 1]};
+            QuadBatch::Vertex corners[4];
+            const P three[4] = {cut[0], cut[i], cut[i + 1], cut[i + 1]};
 
-            for (int n = 0; n < 3; n++) { /* it repeats over the canvas as behind the windows */
+            for (int n = 0; n < 4; n++) { /* it repeats over the canvas as behind the windows */
                 corners[n] = {three[n].x,
                               three[n].y,
                               three[n].x / (float)stone.w,
@@ -1115,7 +1147,7 @@ void GpuRenderer::view_mask(Foot first, int rx, int ry, int rw, int rh)
                               255,
                               0};
             }
-            quads.triangles(stone, corners);
+            quads.corners(stone, corners);
         }
     }
 }

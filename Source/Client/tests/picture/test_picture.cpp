@@ -544,13 +544,13 @@ TEST_CASE("picture: every sprite has its own picture, however many of its size t
                            }
     });
     CHECK(screen->cost().draws == 1);
-    CHECK(screen->cost().vertices == 16 * 6);
+    CHECK(screen->cost().vertices == 16 * 4);
 }
 
 TEST_CASE("picture: a frame with more than there is room for shows what fitted")
 {
     const Picture p = shot([](Renderer &r) {
-        for (size_t n = 0; n < QuadBatch::MOST / 6 + 10; n++) {
+        for (size_t n = 0; n < QuadBatch::MOST + 10; n++) {
             r.fillrect(10, 10, 20, 20, COL_RED);
         }
         r.fillrect(100, 100, 20, 20, COL_GREEN);

@@ -118,7 +118,9 @@ class GpuRenderer final : public Renderer {
     ShaderFrame shader_frame(void);
     /* what is added to a canvas pixel (at zoom 1) to get the world's pixel */
     void ground_offset(float *x, float *y) const;
-    bool room_for(size_t vertices);
+    bool room_for(size_t wanted);
+    bool fill_indices(void);
+    bool to_buffer(SDL_GPUCommandBuffer *cmd, SDL_GPUBuffer *buffer, const void *from, size_t bytes);
     bool upload_vertices(SDL_GPUCommandBuffer *cmd);
     /* what is drawn into: a picture, and as big where the thing seen at each pixel stands (red, green: the point of its
        foot there; alpha: there is one), written with the world and read by the weather over it, which then lies behind
@@ -153,8 +155,9 @@ class GpuRenderer final : public Renderer {
     const Texture *nothing = nullptr;
     SDL_GPUTexture *nowhere = nullptr;
     SDL_GPUBuffer *vertex_buffer = nullptr;
+    SDL_GPUBuffer *index_buffer = nullptr; /* the triangles of every quad there is room for */
     SDL_GPUTransferBuffer *transfer = nullptr;
-    size_t room = 0; /* the vertices the two hold */
+    size_t room = 0; /* the quads they hold */
     int canvas_w = 0, canvas_h = 0;
     char error[256] = "";
 

@@ -133,16 +133,13 @@ static bool hand_over(Character co, Character cn, Item thing)
     cn->gold -= price;
     chlog(cn.nr(), "Bought %s", thing->name);
     cn.log(1, "You bought a %s for %dG %dS.\n", thing->reference, price / 100, price % 100);
-    if (thing->temp > 0 && thing->temp < MAXTITEM) {
-        ItemTemplate(thing->temp)->t_bought++;
-    }
     return true;
 }
 
 void Shop::trade(Character cn, int nr) const
 {
     Character co = keeper_;
-    int in, pr, in2, flag = 0, tmp;
+    int in, pr, in2, flag = 0;
 
     if (!co.sane() || nr < 0 || nr >= 2 * SLOT_LOOK) {
         return;
@@ -200,11 +197,6 @@ void Shop::trade(Character cn, int nr) const
         }
         chlog(cn.nr(), "Sold %s", Item(in)->name);
         cn.log(1, "You sold a %s for %dG %dS.\n", Item(in)->reference, pr / 100, pr % 100);
-
-        tmp = Item(in)->temp;
-        if (tmp > 0 && tmp < MAXTITEM) {
-            ItemTemplate(tmp)->t_sold++;
-        }
     } else {
         const bool looks = nr >= SLOT_LOOK;
         const Item thing = item_at(cn, looks ? nr - SLOT_LOOK : nr);

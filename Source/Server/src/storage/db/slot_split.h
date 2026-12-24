@@ -28,5 +28,7 @@ bool split_character_slots(Db &db, const char *table);
 /* drops what the NPCs taught for an item, and the two teachers' special greeting: quests do that now. A world that comes
    from before the split never had these columns */
 bool drop_teaching_columns(Db &db);
+/* step 31: the fields nobody read: a player's "fighting in the arena", what the shops bought and sold of an item */
+bool drop_unread_columns(Db &db);
 
 #endif

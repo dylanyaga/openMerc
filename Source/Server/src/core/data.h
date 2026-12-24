@@ -130,7 +130,7 @@ struct map {
     unsigned short decor;         // the decoration's sprite: scenery drawn over the foreground (0 = none)
     signed char decor_x, decor_y; // how far it is moved from the tile's own place, pixels right and down
     signed char item_x, item_y;   // the same for whatever item is on the tile (on a table: up)
-    unsigned int pad;             // fills the record to 40 bytes (the flags are 8-aligned)
+    unsigned int pad;             // always 0: tiles are compared byte by byte, so no byte may be the compiler's own
 
     unsigned long long flags; // s.a.
 };
@@ -452,9 +452,6 @@ struct item {
     char min_rank;       // minimum rank to wear the item
     unsigned char alpha; // how opaque the item is drawn, 1..255; 0 = not set (opaque)
     unsigned int tint;   // 0xRRGGBB the item's sprite is multiplied by; 0 = none
-
-    int t_bought; // 591
-    int t_sold;   // 595
 
     unsigned int
             own; // a placed item: the bits of the values that are its own, not its template's (Common/placed_item.h)

@@ -931,6 +931,10 @@ static const char *const migrations[] = {
         "ALTER TABLE characters ADD COLUMN passwd_hash TEXT NOT NULL DEFAULT '';"
         "ALTER TABLE char_templates ADD COLUMN passwd_hash TEXT NOT NULL DEFAULT '';"
         "UPDATE characters SET flags = flags & ~(1 << 42);",
+
+        /* 31: fields that were written and never read: whether a player fights in the arena, what the shops bought and
+           sold of each item. Done in code right after this statement (drop_unread_columns, storage/db/slot_split.cpp) */
+        "UPDATE meta SET value = value WHERE 0;",
 };
 
 int db_schema_version(void)
@@ -962,7 +966,8 @@ bool db_migrate(Db &db, std::string &msg)
         Transaction tx(db);
 
         if (!tx.ok() || !db.exec(migrations[v]) || (v == 21 && !split_slots_of_both_tables(db)) ||
-            (v == 28 && !drop_teaching_columns(db)) || !db.set_user_version(v + 1) || !tx.commit()) {
+            (v == 28 && !drop_teaching_columns(db)) || (v == 30 && !drop_unread_columns(db)) ||
+            !db.set_user_version(v + 1) || !tx.commit()) {
             snprintf(buf, sizeof(buf), "migration %d failed: ", v + 1);
             msg = buf + db.error();
             return false;

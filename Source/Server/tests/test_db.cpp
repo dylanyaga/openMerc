@@ -277,6 +277,34 @@ TEST_CASE("db: a password kept in clear goes, and its character is no longer ask
     CHECK(gone.integer(0) == 0);
 }
 
+TEST_CASE("db: the fields nobody read go, and what stands beside them stays")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    add_blank_row(db, "characters");
+    add_blank_row(db, "item_templates");
+    REQUIRE(db.exec("ALTER TABLE characters ADD COLUMN player_arena_fight INTEGER NOT NULL DEFAULT 1;"
+                    "ALTER TABLE item_templates ADD COLUMN t_bought INTEGER NOT NULL DEFAULT 3;"
+                    "ALTER TABLE item_templates ADD COLUMN t_sold INTEGER NOT NULL DEFAULT 4;"
+                    "UPDATE characters SET player_arena_monster = 5; UPDATE item_templates SET value = 70;"));
+    REQUIRE(db.set_user_version(30));
+    REQUIRE(db_migrate(db, msg));
+    CHECK(db.user_version() == db_schema_version());
+
+    Stmt gone(db, "SELECT (SELECT count(*) FROM pragma_table_info('characters') WHERE name = 'player_arena_fight') + "
+                  "(SELECT count(*) FROM pragma_table_info('item_templates') WHERE name IN ('t_bought', 't_sold'))");
+    REQUIRE(gone.step());
+    CHECK(gone.integer(0) == 0);
+    Stmt kept(db, "SELECT (SELECT player_arena_monster FROM characters), (SELECT value FROM item_templates)");
+    REQUIRE(kept.step());
+    CHECK(kept.integer(0) == 5);
+    CHECK(kept.integer(1) == 70);
+}
+
 TEST_CASE("db: in a world from before the fields a greeting stays one, and a word for the server does not become one")
 {
     for (const auto &[slot, greeting] :

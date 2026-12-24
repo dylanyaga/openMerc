@@ -53,7 +53,6 @@
     X(gorge_solved, 20)                                                                                                \
     X(seyan_shrines, 21)                                                                                               \
     X(arena_monster, 22)                                                                                               \
-    X(arena_fight, 23)                                                                                                 \
     X(kills_below, 23)                                                                                                 \
     X(kills_at, 24)                                                                                                    \
     X(kills_above, 25)                                                                                                 \

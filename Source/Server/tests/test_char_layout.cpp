@@ -46,7 +46,6 @@ TEST_CASE("char layout: the old slots two fields of one owner shared are the one
     const char *const apart[][2] = {
             {"killed_by_character", "killed_by_template"},
             {"riddler", "purple_asked"},
-            {"arena_fight", "kills_below"},
             {"lab_player", "spawned_by"},
             {"lab_player", "candle_day"},
             {"spawned_by", "candle_day"},

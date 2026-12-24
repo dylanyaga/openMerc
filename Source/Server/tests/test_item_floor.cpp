@@ -97,7 +97,6 @@ TEST_CASE("the arena gate: the next monster of the arena is called up to fight, 
     Item gate = arena_gate();
 
     v.c->player.arena_monster = 3;
-    v.c->player.arena_fight = 1;
     CHECK(step(v.c, gate) == 1);
     int found = 0;
 
@@ -116,7 +115,6 @@ TEST_CASE("the arena gate: the next monster of the arena is called up to fight, 
         }
     }
     CHECK(found == 1);
-    CHECK(v.c->player.arena_fight == 0); /* legacy: this slot is shared with the kills below the rank */
 }
 
 TEST_CASE("the arena gate: a winner with the note in hand or pack gains a rank, the note is taken, and no new fight "
@@ -136,7 +134,6 @@ TEST_CASE("the arena gate: a winner with the note in hand or pack gains a rank, 
         CHECK(step(v.c, gate) == 1);
         CHECK(note->used == USE_EMPTY);
         CHECK(v.c->player.arena_monster == 4);
-        CHECK(v.c->player.arena_fight == 1);
         CHECK(has(v.heard(), "A winner! You gain one arena-rank!"));
         for (Character m : Character::all()) {
             CHECK(m->temp != CT_PENTA1ST + 3);

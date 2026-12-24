@@ -53,7 +53,6 @@ static int arena_gate_step(Character c, Item it)
     if (flag) {
         c.log(1, "A winner! You gain one arena-rank!\n");
         c->player.arena_monster++;
-        c->player.arena_fight = 1; // (sic) the slot is shared with the kills below the rank
         return 1;
     }
 
@@ -94,8 +93,6 @@ static int arena_gate_step(Character c, Item it)
     if (Item note = Item::create_or_log(IT_ARENANOTE, "an arena fighter")) {
         monster.take(note);
     }
-
-    c->player.arena_fight = 0; // (sic) see above
 
     return 1;
 }

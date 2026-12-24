@@ -13,6 +13,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <vector>
 
 #include "storage/db/slot_split.h"
@@ -287,10 +288,13 @@ bool split_character_slots(Db &db, const char *table)
            db.exec(("ALTER TABLE " + t + " DROP COLUMN text_slots").c_str());
 }
 
-bool drop_teaching_columns(Db &db)
+/* takes the columns out of the tables that have them (a world whose data[] was split by a newer server never had
+   the ones that are gone since) */
+static bool drop_columns(Db &db, std::initializer_list<const char *> tables,
+                         std::initializer_list<const char *> columns)
 {
-    for (const char *table : {"characters", "char_templates"}) {
-        for (const char *column : {"npc_teach_skill", "npc_teach_exp", "npc_special_command"}) {
+    for (const char *table : tables) {
+        for (const char *column : columns) {
             if (has_column(db, table, column) &&
                 !db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN " + column).c_str())) {
                 return false;
@@ -298,4 +302,16 @@ bool drop_teaching_columns(Db &db)
         }
     }
     return true;
+}
+
+bool drop_teaching_columns(Db &db)
+{
+    return drop_columns(db, {"characters", "char_templates"},
+                        {"npc_teach_skill", "npc_teach_exp", "npc_special_command"});
+}
+
+bool drop_unread_columns(Db &db)
+{
+    return drop_columns(db, {"characters", "char_templates"}, {"player_arena_fight"}) &&
+           drop_columns(db, {"items", "item_templates"}, {"t_bought", "t_sold"});
 }

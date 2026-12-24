@@ -671,15 +671,12 @@ TEST_CASE("shop: a merchant buys what is of the kind he sells and pays by the sk
     s.shopper->gold = 7;
     Item sword =
             carry_item(s.shopper, Carried::hand, 0, {.name = "sword", .flags = IF_TAKE | IF_WEAPON, .value = 1000});
-    const int temp = sword->temp;
-    const int sold_before = world.item_templates[temp].t_sold;
 
     s.trade(0);
     CHECK(s.shopper->gold == 7 + 750);
     CHECK(s.keeper->gold == 100000); /* legacy: a merchant only needs the gold to be able to pay, and keeps it */
     CHECK(s.shopper.hand().empty());
     CHECK(sword->carried == (unsigned)s.keeper.nr());
-    CHECK(world.item_templates[temp].t_sold == sold_before + 1);
     CHECK(has(all_told(s.ear), "You sold a sword for 7G 50S."));
 }
 
@@ -750,13 +747,11 @@ TEST_CASE("shop: money cannot be sold, and a merchant without the gold says he c
     CHECK(s.keeper->gold == price); /* and still has it */
 }
 
-TEST_CASE("shop: buying takes the price in gold, moves the ware to the buyer and counts it")
+TEST_CASE("shop: buying takes the price in gold, and moves the ware to the buyer")
 {
     BlankWorld w;
     Shopping s;
     Item ware = s.stock(5, 1000);
-    const int temp = ware->temp;
-    const int bought_before = world.item_templates[temp].t_bought;
 
     s.shopper->skill[SK_BARTER][ST_TOTAL] = 100; /* he asks 2000 */
     s.shopper->gold = 1999;
@@ -771,7 +766,6 @@ TEST_CASE("shop: buying takes the price in gold, moves the ware to the buyer and
     CHECK(s.keeper->item[5] == 0);
     CHECK(s.shopper->item[0] == (unsigned)ware.nr());
     CHECK(ware->carried == (unsigned)s.shopper.nr());
-    CHECK(world.item_templates[temp].t_bought == bought_before + 1);
     CHECK(has(all_told(s.ear), "You bought a ware for 20G 0S."));
 
     s.trade(6); /* an empty slot: nothing happens */

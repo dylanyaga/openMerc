@@ -72,7 +72,12 @@ bool Connection::open(int fd, unsigned int address)
 
     memset(&cpl, 0, sizeof(struct cplayer));
     memset(cmap, 0, sizeof(struct cmap) * TILEX * TILEY);
+    memset(smap, 0, sizeof(smap)); /* and nothing of the player the slot had before */
     memset(xmap, 0, sizeof(xmap));
+    memset(visi, 0, sizeof(visi));
+    vx = vy = 0;
+    seen_by = -1;
+    wide = {};
     memset(passwd, 0, sizeof(passwd));
 
     for (m = 0; m < TILEX * TILEY; m++) {
@@ -105,7 +110,9 @@ void Connection::queue(const unsigned char *buf, int len)
     /* a message is counted under its tag (the first field's number), anything else under its first byte */
     unsigned char type = buf[0];
     if (type == SV_PROTO && len > (int)ENVELOPE_HEADER) {
-        type = (unsigned char)(buf[ENVELOPE_HEADER] >> 3);
+        const unsigned char *key = buf + ENVELOPE_HEADER; /* number * 8 + wire type, in groups of seven bits */
+
+        type = (unsigned char)((key[0] & 0x7f) >> 3 | (key[0] & 0x80 ? key[1] << 4 : 0));
     }
     server->events().queued(type, len);
 }
@@ -152,12 +159,9 @@ void Connection::end_tick(unsigned char *scratch, int scratchsize)
         zs.avail_out = scratchsize;
 
         ret = deflate(&zs, Z_SYNC_FLUSH);
-        if (ret != Z_OK) {
-            xlog("ARGH %d", ret);
-        }
-
-        if (zs.avail_in) {
-            printf("HELP (%d)\n", zs.avail_in);
+        if (ret != Z_OK || zs.avail_in) { /* the client could not read on after a tick with a piece missing */
+            drop("#INTERNAL ERROR# a tick could not be compressed, terminated");
+            return;
         }
 
         csize = scratchsize - zs.avail_out;

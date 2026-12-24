@@ -89,6 +89,7 @@ struct Connection {
     // copy of visibility map for comparision
     int vx, vy;
     char visi[Visibility::SIZE * Visibility::SIZE];
+    int seen_by = -1;      // the daylight and the character's eyes the view was made for (ViewArea::update)
     Visibility::Wide wide; // the same out to the window's edge, for what the view shows (view_sync.cpp)
 
     char input[128];

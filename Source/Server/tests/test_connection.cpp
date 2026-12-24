@@ -94,6 +94,32 @@ TEST_CASE("connection: open resets the slot")
     CHECK(c->lasttick == (unsigned)v(world.globals->ticker));
 }
 
+TEST_CASE("connection: a slot opened again knows nothing of what its last player was shown")
+{
+    BlankWorld w;
+    int sv[2];
+    REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0);
+    Connection &c = game().net.connection(7);
+
+    c.allocate();
+    c.vx = c.vy = 500;
+    c.visi[10] = 3;
+    c.wide.x = c.wide.y = 500;
+    c.seen_by = 7;
+    c.smap[5].ch_nr = 12;
+    REQUIRE(c.open(sv[0], 0x0100007f));
+    CHECK(c.vx == 0);
+    CHECK(c.vy == 0);
+    CHECK(c.visi[10] == 0);
+    CHECK(c.wide.x == 0);
+    CHECK(c.seen_by == -1);
+    CHECK(v(c.smap[5].ch_nr) == 0);
+    CHECK(v(c.smap[5].ba_sprite) == SPR_EMPTY);
+    close(sv[0]);
+    close(sv[1]);
+    c.sock = 0;
+}
+
 TEST_CASE("connection: a small tick is one plain frame")
 {
     BlankWorld w;
@@ -295,6 +321,19 @@ TEST_CASE("connection: packets, frames and socket bytes are counted")
     snprintf(line, sizeof(line), "pkt type %2d: %5d ", TICK_CODE, 5);
     CHECK(text.find(line) != std::string::npos);
     snprintf(line, sizeof(line), "pkt type %2d: %5d ", LOG_CODE, 16);
+    CHECK(text.find(line) != std::string::npos);
+
+    /* a message with a number above fifteen, which takes two bytes */
+    unsigned char quests[ENVELOPE_HEADER + 7] = {SV_PROTO};
+    quests[ENVELOPE_HEADER] = 0x80 | (20 << 3 & 0x7f) | 2;
+    quests[ENVELOPE_HEADER + 1] = 20 >> 4;
+    c.queue(quests, sizeof(quests));
+    {
+        LogTo l("pkt2.log");
+        game().packet_stats.log();
+    }
+    text = read_file("pkt2.log");
+    snprintf(line, sizeof(line), "pkt type %2d: %5d ", 20, (int)sizeof(quests));
     CHECK(text.find(line) != std::string::npos);
 
     close(c.sock);

@@ -26,6 +26,7 @@
 #include "game/items/item_data.h"
 #include "net/connection.h"
 #include "game/session/login_flow.h"
+#include "game/session/passwords.h"
 #include "storage/storage.h"
 #include "app/game_log.h"
 #include "game/god/god.h"
@@ -52,6 +53,7 @@ static void greet(Connection &c, Character ch)
     if (c.passwd[0] && !ch.has(CF_PASSWD)) {
         god_change_pass(ch, ch, c.passwd);
     }
+    explicit_bzero(c.passwd, sizeof(c.passwd)); /* it has done its work */
 }
 
 namespace {
@@ -212,16 +214,8 @@ void LoginFlow::answer_message(Connection &c, unsigned int answer_value) const
 
 void LoginFlow::set_password(Connection &c, const char *text15) const
 {
-    int n, hash;
-
     memcpy(c.passwd, text15, 15);
     c.passwd[15] = 0;
-
-    for (n = hash = 0; n < 15 && c.passwd[n]; n++) {
-        hash ^= (c.passwd[n] << (n * 2));
-    }
-
-    plog(c.nr(), "Received passwd hash %u", hash);
 }
 
 void LoginFlow::set_unique(Connection &c, unsigned long long unique) const
@@ -334,6 +328,12 @@ void LoginFlow::create_character(Connection &c) const
         log_out(ch, c.nr(), LO_NOROOM);
         return;
     }
+    if (!make_login_keys(ch)) {
+        plog(c.nr(), "no random source for a new character's keys");
+        ch.discard();
+        log_out(Character(), c.nr(), LO_FAILURE);
+        return;
+    }
     ch->connection = c.nr();
     game().quests->log.forget_player(ch); /* whoever had the number before */
     sweep_quest_items();
@@ -403,7 +403,7 @@ void LoginFlow::log_in(Connection &c) const
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
     }
-    if (ch.has(CF_PASSWD) && strcmp(ch->passwd, c.passwd)) {
+    if (ch.has(CF_PASSWD) && !password_fits(c.passwd, ch->passwd_hash)) {
         plog(c.nr(), "Login as %s denied (password)", ch->name);
         log_out(Character(0), c.nr(), LO_PASSWORD);
         return;
@@ -522,7 +522,7 @@ void Played::log_out(int nr, int reason) const
 {
     Character who = *this;
     int cn = who.nr();
-    int n, in, co;
+    int n, co;
 
     if (cn > 0 && cn < MAXCHARS && (who->connection == nr || nr == 0) && who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);

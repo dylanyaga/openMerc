@@ -23,6 +23,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "game/session/passwords.h"
 #include "app/game.h"
 #include "core/helper.h"
 #include "game/commands/chat_command.h"
@@ -384,12 +385,13 @@ TEST_CASE("#password: sets the password, up to fifteen characters, and none remo
     Speaker s;
 
     s.say("password secret");
-    CHECK(std::string(s.c->passwd) == "secret");
+    CHECK(password_fits("secret", s.c->passwd_hash));
     CHECK(s.c.has(CF_PASSWD));
     s.say("password abcdefghijklmnopqrst");
-    CHECK(std::string(s.c->passwd) == "abcdefghijklmno");
+    CHECK(password_fits("abcdefghijklmno", s.c->passwd_hash));
+    CHECK_FALSE(password_fits("abcdefghijklmnopqrst", s.c->passwd_hash));
     CHECK(has(s.say("password"), "Removed password."));
-    CHECK(std::string(s.c->passwd) == "");
+    CHECK(std::string(s.c->passwd_hash) == "");
     CHECK_FALSE(s.c.has(CF_PASSWD));
 }
 

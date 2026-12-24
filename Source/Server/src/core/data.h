@@ -351,7 +351,7 @@ struct character {
 
     unsigned char light_bonus; // char emits light all the time
 
-    char passwd[16];
+    char passwd_hash[128]; // crypt() of the password (game/session/passwords.h); counts while CF_PASSWD is set
 
     char lastattack;     // neater display: remembers the last attack animation
     unsigned char alpha; // how opaque the character is drawn, 1..255; 0 = not set (opaque)

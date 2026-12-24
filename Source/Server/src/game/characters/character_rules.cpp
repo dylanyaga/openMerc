@@ -19,11 +19,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
-#include <crypt.h>
 
 #include "core/server.h"
 #include "core/entity.h"
 #include "game/characters/character_rules.h"
+#include "game/session/passwords.h"
 #include "Common/spell_visuals.h"
 #include "game/items/item_data.h"
 #include "game/actions/action.h"
@@ -361,16 +361,9 @@ void Character::regenerate() const
    god_password_hash in server.conf holds its crypt() hash (yescrypt,
    SHA-512, ... or the original DES "k7..." form: crypt() takes the method
    and salt from the hash). Empty or unset: nobody can. */
-static int is_god_password(const char *text)
+static bool is_god_password(const char *text)
 {
-    const char *hash = app().config.get("god_password_hash", "");
-    const char *res;
-
-    if (!*hash) {
-        return 0;
-    }
-    res = crypt(text, hash);
-    return res && res[0] != '*' && strcmp(res, hash) == 0;
+    return password_fits(text, app().config.get("god_password_hash", ""));
 }
 
 void Character::say(char *text) const

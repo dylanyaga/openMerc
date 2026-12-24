@@ -176,7 +176,7 @@ constexpr size_t elem_bytes(Elem e)
     X(gethit_dam, gethit_dam, num, i8, 1, 0)                                                                           \
     X(gethit_bonus, gethit_bonus, num, i8, 1, 0)                                                                       \
     X(light_bonus, light_bonus, num, u8, 1, 0)                                                                         \
-    X(passwd, passwd, str, i8, 16, 0)                                                                                  \
+    X(passwd_hash, passwd_hash, str, i8, 128, 0)                                                                       \
     X(lastattack, lastattack, num, i8, 1, 0)                                                                           \
     X(alpha, alpha, num, u8, 1, 0)                                                                                     \
     X(sprite_override, sprite_override, num, i16, 1, 0)                                                                \

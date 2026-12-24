@@ -45,12 +45,12 @@
 #include "app/player_commands.h"
 #include "Common/quote.h"
 #include "app/console.h"
+#include "game/session/passwords.h"
 
 /* new login keys for the player <name>, in the World (the server's, or
    the one the CLI command loaded) */
 int admin_reset_password(const char *name, std::string &msg)
 {
-    unsigned int keys[2];
     char buf[200];
     int cn;
 
@@ -65,12 +65,10 @@ int admin_reset_password(const char *name, std::string &msg)
     }
 
     /* the old tool used random() unseeded, so every reset produced the same keys */
-    if (getentropy(keys, sizeof(keys))) {
+    if (!make_login_keys(Character(cn))) {
         msg = std::string("getentropy: ") + strerror(errno);
         return 1;
     }
-    Character(cn)->pass1 = keys[0] & 0x7fffffff; /* same range as random() */
-    Character(cn)->pass2 = keys[1] & 0x7fffffff;
 
     snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", Character(cn)->name, cn);
     msg = buf;

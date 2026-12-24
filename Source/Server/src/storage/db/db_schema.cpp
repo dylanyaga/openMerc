@@ -923,6 +923,14 @@ static const char *const migrations[] = {
         /* 29: what an NPC teaches is part of a quest, not of the NPC: its columns for that go. Done in code right after
            this statement (drop_teaching_columns, storage/db/slot_split.cpp): not every world has them */
         "UPDATE meta SET value = value WHERE 0;",
+
+        /* 30: a password is kept as its hash only (game/session/passwords.h). The ones there were go: whoever had one
+           (flag 42) has none until they set it again */
+        "ALTER TABLE characters DROP COLUMN passwd;"
+        "ALTER TABLE char_templates DROP COLUMN passwd;"
+        "ALTER TABLE characters ADD COLUMN passwd_hash TEXT NOT NULL DEFAULT '';"
+        "ALTER TABLE char_templates ADD COLUMN passwd_hash TEXT NOT NULL DEFAULT '';"
+        "UPDATE characters SET flags = flags & ~(1 << 42);",
 };
 
 int db_schema_version(void)

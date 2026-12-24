@@ -22,6 +22,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "game/session/passwords.h"
 #include "app/game.h"
 #include "core/helper.h"
 #include "game/commands/chat_command.h"
@@ -188,8 +189,8 @@ TEST_CASE("#password: a god sets or removes another player's password")
     Speaker god({.name = "Zeus", .flags = CF_GOD});
     Character pat = make_player({.name = "Pat", .x = ARENA_X + 3});
 
-    CHECK(has(god.say("password " + num(pat) + " swordfish"), "Set Pat's password to \"swordfish\"."));
-    CHECK(std::string(pat->passwd) == "swordfish");
+    CHECK(has(god.say("password " + num(pat) + " swordfish"), "Set Pat's password."));
+    CHECK(password_fits("swordfish", pat->passwd_hash));
     CHECK(pat.has(CF_PASSWD));
     CHECK(has(god.say("password " + num(pat)), "Removed Pat's password."));
     CHECK_FALSE(pat.has(CF_PASSWD));

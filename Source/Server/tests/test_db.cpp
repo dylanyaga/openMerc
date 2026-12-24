@@ -233,6 +233,7 @@ TEST_CASE("db: what an NPC taught for an item goes, and nothing else of it")
                          " SET npc_want_item = 216, npc_say_greeting = 'Hello, %s.'")
                                 .c_str()));
     }
+    REQUIRE(passwords_in_clear(db)); /* schema 30 */
     REQUIRE(db.set_user_version(28));
     REQUIRE(db_migrate(db, msg));
     CHECK(db.user_version() == db_schema_version());
@@ -249,6 +250,31 @@ TEST_CASE("db: what an NPC taught for an item goes, and nothing else of it")
         CHECK(kept.integer(0) == 216);
         CHECK(kept.text(1) == "Hello, %s.");
     }
+}
+
+TEST_CASE("db: a password kept in clear goes, and its character is no longer asked for one")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    add_blank_row(db, "characters");
+    REQUIRE(passwords_in_clear(db)); /* schema 30 */
+    REQUIRE(db.exec(("UPDATE characters SET passwd = 'swordfish', flags = " +
+                     std::to_string((unsigned long long)(CF_PASSWD | CF_PLAYER)))
+                            .c_str()));
+    REQUIRE(db.set_user_version(29));
+    REQUIRE(db_migrate(db, msg));
+
+    Stmt st(db, "SELECT flags, passwd_hash FROM characters");
+    REQUIRE(st.step());
+    CHECK((unsigned long long)st.int64(0) == (unsigned long long)CF_PLAYER);
+    CHECK(st.text(1) == "");
+    Stmt gone(db, "SELECT count(*) FROM pragma_table_info('characters') WHERE name = 'passwd'");
+    REQUIRE(gone.step());
+    CHECK(gone.integer(0) == 0);
 }
 
 TEST_CASE("db: in a world from before the fields a greeting stays one, and a word for the server does not become one")

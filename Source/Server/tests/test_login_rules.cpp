@@ -29,6 +29,8 @@
 
 #include "Common/challenge.h"
 #include "core/server.h"
+#include "game/god/god.h"
+#include "game/session/passwords.h"
 #include "core/helper.h"
 #include "core/numbers.h"
 #include "core/entity.h"
@@ -458,8 +460,8 @@ TEST_CASE("a new character: a password given with the first message becomes its 
     g.comes_in(h);
     Character ch((int)g.c.usnr);
     CHECK(ch.has(CF_PASSWD));
-    CHECK(std::string(ch->passwd) == "secret");
-    CHECK(has(log_text_of(g.sent()), "Set your password to \"secret\"."));
+    CHECK(password_fits("secret", ch->passwd_hash));
+    CHECK(has(log_text_of(g.sent()), "Set your password."));
 }
 
 /* ---- an old character ---- */
@@ -540,19 +542,19 @@ TEST_CASE("an old character: who may not come in, and what the client is told")
             {"the right password", 0,
              [](Character ch, merc_Hello &h) {
                  ch->flags |= CF_PASSWD;
-                 copy_text(ch->passwd, "secret");
+                 copy_text(ch->passwd_hash, hash_password("secret").c_str());
                  with_password(h, "secret");
              }},
             {"a wrong password", LO_PASSWORD,
              [](Character ch, merc_Hello &h) {
                  ch->flags |= CF_PASSWD;
-                 copy_text(ch->passwd, "secret");
+                 copy_text(ch->passwd_hash, hash_password("secret").c_str());
                  with_password(h, "secre");
              }},
             {"no password", LO_PASSWORD,
              [](Character ch, merc_Hello &) {
                  ch->flags |= CF_PASSWD;
-                 copy_text(ch->passwd, "secret");
+                 copy_text(ch->passwd_hash, hash_password("secret").c_str());
              }},
             {"a deleted character", LO_PASSWORD, [](Character ch, merc_Hello &) { ch->used = USE_EMPTY; }},
             {"an NPC", LO_PASSWORD, [](Character ch, merc_Hello &) { ch->flags &= ~(unsigned long long)CF_PLAYER; }},
@@ -720,7 +722,45 @@ TEST_CASE("an old character: a password given with the first message becomes its
     with_password(h, "secret");
     g.comes_in(h);
     CHECK(ch.has(CF_PASSWD));
-    CHECK(std::string(ch->passwd) == "secret");
+    CHECK(password_fits("secret", ch->passwd_hash));
+}
+
+TEST_CASE("an old character: who became a Seyan'Du keeps the password they had")
+{
+    Lobby w;
+    Character ch = sleeper();
+
+    define_char_template(CT_SEYANDU_M, {.name = "Seyan'Du"});
+    ch->flags |= CF_PASSWD;
+    copy_text(ch->passwd_hash, hash_password("secret").c_str());
+    god_racechange(ch, CT_SEYANDU_M);
+    ch->used = USE_NONACTIVE;
+    for (bool right : {false, true}) {
+        INFO("the right password ", right);
+        Guest g;
+        merc_Hello h = old_one(ch);
+
+        with_password(h, right ? "secret" : "");
+        g.hello(h);
+        g.answer();
+        g.sent();
+        g.step();
+        CHECK((g.c.state == LoginState::normal) == right);
+    }
+}
+
+TEST_CASE("passwords: a hash has a salt of its own, and no hash fits nothing")
+{
+    BlankWorld w;
+    const std::string first = hash_password("secret"), second = hash_password("secret");
+
+    CHECK(first != second);
+    CHECK(first.size() < sizeof(Character(1)->passwd_hash));
+    CHECK(password_fits("secret", first.c_str()));
+    CHECK(password_fits("secret", second.c_str()));
+    CHECK_FALSE(password_fits("Secret", first.c_str()));
+    CHECK_FALSE(password_fits("", ""));
+    CHECK_FALSE(password_fits("secret", "secret"));
 }
 
 TEST_CASE("the nets a player came from: each once, the latest first, ten at most")

@@ -25,11 +25,10 @@
 #include "game/characters/do.h"
 #include "game/effects/effect_kind.h"
 #include "game/god/god.h"
+#include "game/session/passwords.h"
 
 int god_change_pass(Character cn, Character co, char *pass)
 {
-    int hash, n;
-
     if (co.nr() < 1 || co.nr() >= MAXCHARS) {
         cn.log(0, "Character out of bounds.\n");
         return 0;
@@ -42,23 +41,24 @@ int god_change_pass(Character cn, Character co, char *pass)
         }
         chlog(cn.nr(), "Removed password");
         co->flags &= ~CF_PASSWD;
-        bzero(co->passwd, sizeof(co->passwd));
+        copy_text(co->passwd_hash, "");
         return 1;
     }
-    memcpy(co->passwd, pass, 15);
-    co->passwd[15] = 0;
+    const std::string hash = hash_password(std::string(pass).substr(0, MAXPASSWORD).c_str());
+
+    if (hash.empty()) {
+        cn.log(0, "The password could not be set.\n");
+        return 0;
+    }
+    copy_text(co->passwd_hash, hash.c_str());
 
     if (cn != co) {
-        cn.log(1, "Set %s's password to \"%s\".\n", co->name, co->passwd);
+        cn.log(1, "Set %s's password.\n", co->name);
     } else {
-        cn.log(1, "Set your password to \"%s\".\n", co->passwd);
+        cn.log(1, "Set your password.\n");
     }
 
-    for (n = hash = 0; n < 15 && co->passwd[n]; n++) {
-        hash ^= (co->passwd[n] << (n * 2));
-    }
-
-    chlog(cn.nr(), "Set %s's (%d) password to hash %u", co->name, co.nr(), hash);
+    chlog(cn.nr(), "Set %s's (%d) password", co->name, co.nr());
 
     co->flags |= CF_PASSWD;
 
@@ -505,6 +505,7 @@ void god_racechange(Character co, int temp)
     co->temp = temp;
     co->pass1 = old.pass1;
     co->pass2 = old.pass2;
+    copy_text(co->passwd_hash, old.passwd_hash); /* the flag that there is one stays too, with the others */
     co->gold = old.gold;
 
     copy_text(co->name, old.name);

@@ -20,6 +20,7 @@
 #include <string>
 
 #include "core/server.h"
+#include "game/session/passwords.h"
 #include "app/game.h"
 #include "game/commands/chat_command.h"
 

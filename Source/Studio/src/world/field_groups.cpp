@@ -142,7 +142,7 @@ const Row CHARACTER_ROWS[] = {
         {"player", FieldGroup::Runtime},
         {"pass1", FieldGroup::Runtime},
         {"pass2", FieldGroup::Runtime},
-        {"passwd", FieldGroup::Runtime},
+        {"passwd_hash", FieldGroup::Runtime},
         {"addr", FieldGroup::Runtime},
         {"creation_date", FieldGroup::Runtime},
         {"login_date", FieldGroup::Runtime},

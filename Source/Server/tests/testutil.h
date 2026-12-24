@@ -78,6 +78,8 @@ bool add_dropped_columns(Db &db);
 /* a database of today back to schema 24: tiles without decorations */
 bool drop_decor_columns(Db &db);
 /* ... back to schema 25: a placed item does not know what is its own */
+/* schema 30: a password in clear again, as before its hash */
+bool passwords_in_clear(Db &db);
 bool drop_own_columns(Db &db);
 
 struct OpenWorld {

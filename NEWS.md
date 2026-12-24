@@ -58,6 +58,8 @@
 * A riddler who gives up waiting tells you so. Whoever asks for Castle Way is told where it is.
 * Magical belts are noticed in a fresh grave with Sense Magic, like scrolls and potions.
 * Shiva keeps relighting the candles after the turn of the year.
+* Who becomes a Seyan'Du keeps their password. Before, the right password was refused from then on.
+* The server keeps no password any more, only a value made from it that cannot be turned back. Passwords set before this version are gone: set yours again with #password.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

@@ -23,6 +23,7 @@
 #include "edit/save_plan.h"
 #include "world/chunk_writer.h"
 #include "world/record_file.h"
+#include "world/knowledge.h"
 #include "world/quests.h"
 #include "world/template_names.h"
 
@@ -89,6 +90,26 @@ struct Plan {
         if (now.soulstone_equipment != was.soulstone_equipment) {
             write(folder / (std::string(SOULSTONE_FILE) + ".toml"), soulstone_toml(now.soulstone_equipment, temps));
             count++;
+        }
+    }
+
+    void knowledge(const fs::path &folder, const Knowledge &now, const Knowledge &was, const KnowledgeNames &names)
+    {
+        const auto files = knowledge_files(now, names), old_files = knowledge_files(was, names);
+
+        for (const auto &[file, text] : files) {
+            const auto old = old_files.find(file);
+
+            if (old == old_files.end() || old->second != text) {
+                write(folder / (file + ".toml"), text);
+                count++;
+            }
+        }
+        for (const auto &[file, text] : old_files) {
+            if (!files.count(file)) {
+                remove(folder / (file + ".toml"));
+                count += !now.topic(atoi(file.c_str())); /* one that has another name now was counted */
+            }
         }
     }
 
@@ -196,6 +217,22 @@ std::vector<std::string> History::unsaved_files() const
     }
     name_numbered(out, "zone", map.zones, zones_saved, &Zone::name);
     name_numbered(out, "quest", map.quests, quests_saved, &Quest::title);
+    if (knowledge_changed()) {
+        const auto now = knowledge_files(map.knowledge, {}), was = knowledge_files(knowledge_saved, {});
+
+        for (const auto &[file, text] : now) {
+            const auto old = was.find(file);
+
+            if (old == was.end() || old->second != text) {
+                out.push_back("knowledge " + file);
+            }
+        }
+        for (const auto &[file, text] : was) {
+            if (!now.count(file)) {
+                out.push_back("knowledge removed " + file);
+            }
+        }
+    }
     return out;
 }
 
@@ -218,12 +255,19 @@ bool History::save(const std::string &dir, std::string &err, int &written)
         plan.numbered(root / "zones", map.zones, zones_saved, zone_file_name, zone_toml);
     }
     std::map<int, Quest> quests = quests_saved;
-    std::string held;
+    std::string quests_held;
 
     if (quests_changed()) {
-        quests = fit_quests(map, quests_saved, held);
+        quests = fit_quests(map, quests_saved, quests_held);
         plan.numbered(root / "quests", quests, quests_saved, quest_file_name,
                       [world = quest_world(map)](const Quest &q) { return quest_toml(q, world); });
+    }
+    Knowledge knowledge = knowledge_saved;
+    std::string knowledge_held;
+
+    if (knowledge_changed()) {
+        knowledge = fit_knowledge(map.knowledge, knowledge_saved, knowledge_names(map), knowledge_held);
+        plan.knowledge(root / "knowledge", knowledge, knowledge_saved, knowledge_names(map));
     }
     for (int c = 0; c < CHUNKS * CHUNKS; c++) {
         if (!unsaved.chunks[(size_t)c]) {
@@ -269,7 +313,8 @@ bool History::save(const std::string &dir, std::string &err, int &written)
     recipes_saved = map.recipes;
     zones_saved = map.zones;
     quests_saved = std::move(quests);
-    quests_held = std::move(held);
+    knowledge_saved = std::move(knowledge);
+    held = quests_held + (quests_held.empty() || knowledge_held.empty() ? "" : "; ") + knowledge_held;
     written = plan.count;
     return true;
 }

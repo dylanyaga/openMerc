@@ -83,7 +83,7 @@ void people(MapData &map)
     /* four who stand about, each of a kind of its own */
     village_npc(map, 205,
                 "name = \"Geoffrey\"\nsprite = 2000\n" + list("worn", "57, 800", 20) + list("npc_sale", "57, 90", 10) +
-                        STATS);
+                        "npc_know_area = 4\nnpc_knowledge = 50\n" + STATS);
     village_npc(map, 206, std::string("name = \"Guard\"\nsprite = 3024\n") + STATS);
     village_npc(map, 207,
                 "name = \"Cat\"\nsprite = 4048\nalpha = 200\nkindred = " + std::to_string(8) + "\nalignment = -500\n" +
@@ -137,6 +137,13 @@ void village(MapData &map)
             .done = "My ring!",
             .objectives = {{.goal = QuestGoal::collect, .text = "Geoffrey's ring", .item = 890, .kinds = {1024}}},
             .rewards = {{QuestGift::exp, 0, 100}}};
+    map.knowledge.topics = {{0, "Everyone", {{.words = {"!hello", "?"}, .text = "Hello, %s!"}}},
+                            {4,
+                             "Village",
+                             {{.words = {"!where", "!bank", "?"}, .text = "There is no bank here.", .level = 10},
+                              {.words = {"!where", "?old", "!temple", "?"}, .text = "In the south.", .level = 60}}}};
+    map.knowledge.ignored = {"the", "is"};
+    map.knowledge.same = {{"where", {"wheres"}}};
     map.recipes.potion.rows = {{57, 90, 296, ""}, {57, 0, 0, "It is just an apple."}};
     map.recipes.ring.rows = {{800, 90, 16, ""}};
     map.recipes.soulstone_equipment = {16, 800};

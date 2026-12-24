@@ -345,6 +345,7 @@ TEST_CASE("fields that hold template numbers say what they point to")
     CHECK(field_ref(RecordKind::Character, "worn") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Character, "npc_sale") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Character, "npc_protect_template") == RefKind::CharTemplate);
+    CHECK(field_ref(RecordKind::Character, "npc_know_area") == RefKind::Topic);
     CHECK(field_ref(RecordKind::Item, "temp") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Item, "data") == RefKind::None);
     CHECK(field_ref(RecordKind::Character, "hp") == RefKind::None);

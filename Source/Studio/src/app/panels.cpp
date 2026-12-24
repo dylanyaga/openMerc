@@ -834,9 +834,9 @@ void draw_icon(ImDrawList *d, Tool tool, ImVec2 p0, ImVec2 p1, ImU32 c)
 void ToolIcons::load(SDL_Renderer *r, const std::string &dir)
 {
     static const char *const NAMES[TOOLS + WORKSPACES] = {
-            "select",  "region", "pencil",  "rect",  "fill",   "pick",    "item",       "wand",    "area",
-            "terrain", "move",   "flags",   "zones", "areas",  "items",   "pentagrams", "portals", "spawners",
-            "loot",    "poles",  "shrines", "npcs",  "quests", "recipes", "art",        "players"};
+            "select",  "region", "pencil",  "rect",  "fill",   "pick",  "item",       "wand",    "area",
+            "terrain", "move",   "flags",   "zones", "areas",  "items", "pentagrams", "portals", "spawners",
+            "loot",    "poles",  "shrines", "npcs",  "quests", "talk",  "recipes",    "art",     "players"};
 
     folder = dir;
     for (int i = 0; i < TOOLS + WORKSPACES; i++) {

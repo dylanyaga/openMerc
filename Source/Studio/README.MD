@@ -203,6 +203,7 @@ are the row at the top of the left panel, the same everywhere.
 | Shrines | the shrines of Kwai that strengthen a Seyan'Du's sword | Select, Place | the shrines by bit with name and place, filter, only the ones with a problem; New shrine | name, the bit (and "Give it a free bit"). New shrine: pick the side the door is on (North, East, South, West), name it, click the map: the whole room is built (floor, walls, door, two candles, the shrine, flags) and the shrine gets the next free bit, so it counts for every Seyan'Du's tally |
 | NPCs | characters on the map | Select, Place | the NPCs or their kinds, filtered | the NPC's place and own values, or the kind's fields |
 | Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
+| Talk | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
@@ -247,7 +248,7 @@ tool: pick Pencil, Rectangle or Fill to paint.
 | foreground 0 | removes the foreground |
 | Floor "Variants" | grass, street, parquet, stone, jungle and a few more grounds put down one of their look-alikes (`src/world/ground.h`); untick it for the exact sprite |
 | Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | undo, redo (a drag is one step) |
-| Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, recipes; a chunk that became empty loses its file) |
+| Ctrl+S | writes every changed file into the content folder (chunks, items, NPCs, areas, quests, talk, recipes; a chunk that became empty loses its file) |
 
 #### Select by layer, the wand
 
@@ -290,6 +291,19 @@ that wait for each other), none is written until that is put right.
 Quests that collect or deliver need a quest item: "Make a new quest item" makes
 one that looks like an item there is. "Check the map" lists the quests whose
 NPC, item or area is gone.
+
+#### Talk
+
+The Talk workspace edits `content/knowledge`. A topic is what NPCs know about: an
+NPC answers its own topic ("What it knows about" in its form) and what everyone
+knows, up to its level. An answer has the words that must be said, those that may
+be said with it (`?` and `!` are the marks, `$` the NPC's name), what the NPC says
+(`%s` is the name of who asks) and, for some, what it does. "Try it" on the right
+shows what the chosen NPC would say to a sentence.
+
+"Words" holds the words an NPC does not read and those it reads as another,
+"Riddles" what the labyrinth's riddlers ask, "Switch notes" what is written on its
+switches. As with quests, Ctrl+S leaves out what the server would refuse.
 
 #### Recipes
 

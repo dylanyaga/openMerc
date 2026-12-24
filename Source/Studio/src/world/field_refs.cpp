@@ -28,5 +28,8 @@ RefKind field_ref(RecordKind kind, const std::string &key)
     if (key == "temp" || key == "npc_protect_template") {
         return RefKind::CharTemplate;
     }
+    if (key == "npc_know_area") {
+        return RefKind::Topic;
+    }
     return RefKind::None;
 }

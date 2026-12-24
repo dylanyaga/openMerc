@@ -118,6 +118,13 @@ void draw_glyph(ImDrawList *d, Workspace w, ImVec2 p0, ImVec2 p1, ImU32 c)
         d->AddLine(at(0.5f, 0.25f), at(0.5f, 0.6f), c, 4.f);
         d->AddCircleFilled(at(0.5f, 0.74f), sx * 0.05f, c);
         break;
+    case Workspace::Talk: /* a speech bubble */
+        d->AddRect(at(0.12f, 0.15f), at(0.88f, 0.65f), c, 6.f, 0, 2.f);
+        d->AddTriangleFilled(at(0.28f, 0.65f), at(0.5f, 0.65f), at(0.28f, 0.9f), c);
+        for (const float x : {0.32f, 0.5f, 0.68f}) {
+            d->AddCircleFilled(at(x, 0.4f), sx * 0.05f, c);
+        }
+        break;
     case Workspace::Recipes: /* a flask */
         d->AddRect(at(0.42f, 0.1f), at(0.58f, 0.4f), c, 0.f, 0, 2.f);
         d->AddTriangle(at(0.42f, 0.4f), at(0.58f, 0.4f), at(0.82f, 0.85f), c, 2.f);
@@ -216,6 +223,9 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
 
     if (ws == Workspace::Quests) {
         return std::string(workspace_info(ws).name) + "  -  choose a quest, edit its form";
+    }
+    if (ws == Workspace::Talk) {
+        return std::string(workspace_info(ws).name) + "  -  choose a topic, edit its answers";
     }
     if (ws == Workspace::Recipes) {
         return std::string(workspace_info(ws).name) + "  -  choose a book, edit its rows";

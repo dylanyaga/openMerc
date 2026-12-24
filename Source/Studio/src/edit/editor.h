@@ -332,6 +332,8 @@ class Editor {
     /* any state of a quest can be kept, so that it can be written bit by bit: only a save asks for a whole one */
     void put_quest(const Quest &q);
     void delete_quest(int number);
+    /* what the NPCs know, as a whole (one undo step); any state can be kept, as with quests */
+    void put_knowledge(const Knowledge &after);
     /* a quest item (there only for the player on the quest) that looks like and is named after this item template; its
        index, -1 with the reason */
     int make_quest_item(int like, std::string &err);

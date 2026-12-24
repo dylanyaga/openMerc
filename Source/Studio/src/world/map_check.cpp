@@ -12,6 +12,7 @@
  **************************************************************************/
 
 #include "world/map_check.h"
+#include "world/knowledge.h"
 #include "world/quests.h"
 #include <map>
 #include <set>
@@ -145,6 +146,9 @@ std::vector<MapIssue> check_map(const MapData &map, const SpriteFiles *files, si
     }
     if (!quests.together.empty()) {
         add("quests: " + quests.together, -1, -1);
+    }
+    for (const auto &[file, why] : knowledge_problems(map.knowledge, knowledge_names(map))) {
+        add("knowledge " + file + ": " + why, -1, -1);
     }
     std::map<std::string, int> names;
 

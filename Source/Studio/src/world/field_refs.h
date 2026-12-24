@@ -23,7 +23,8 @@
 enum class RefKind {
     None,
     ItemTemplate,
-    CharTemplate
+    CharTemplate,
+    Topic /* what an NPC knows about (map.knowledge) */
 };
 
 /* what the numbers of field `key` of a record of `kind` point to */

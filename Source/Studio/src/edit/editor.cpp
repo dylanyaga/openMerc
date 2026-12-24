@@ -360,6 +360,13 @@ void Editor::delete_quest(int number)
     history.commit();
 }
 
+void Editor::put_knowledge(const Knowledge &after)
+{
+    history.begin();
+    history.set_knowledge(after);
+    history.commit();
+}
+
 bool Editor::edit_zone(int id, const Zone &after, std::string &err)
 {
     Zone z = after;

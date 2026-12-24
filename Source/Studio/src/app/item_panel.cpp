@@ -99,7 +99,7 @@ namespace {
 /* the lists a number that points to a template, or a skill, is chosen from; each made when a form first needs it */
 struct RefLists {
     const MapData *map = nullptr;
-    std::vector<PickEntry> items, chars, skills;
+    std::vector<PickEntry> items, chars, skills, topics;
     std::vector<std::string> skill_names;
     bool items_made = false, chars_made = false, skills_made = false;
 
@@ -118,6 +118,19 @@ struct RefLists {
                 chars_made = true;
             }
             return chars;
+        }
+        if (k == RefKind::Topic) {
+            static const std::string EVERYTHING = "Every topic";
+
+            if (topics.empty()) {
+                for (const KnowledgeTopic &t : map->knowledge.topics) {
+                    if (t.number != KNOWN_BY_ALL) {
+                        topics.push_back({t.number, &t.name});
+                    }
+                }
+                topics.push_back({KNOWS_EVERYTHING, &EVERYTHING});
+            }
+            return topics;
         }
         if (!skills_made) {
             for (int i = 0; i < MAXSKILL; i++) {
@@ -271,7 +284,7 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             break;
         }
         if (ref != RefKind::None) {
-            changed = ref_pick(*refs, ref, "##ref", n, "(none)");
+            changed = ref_pick(*refs, ref, "##ref", n, ref == RefKind::Topic ? "(only what everyone knows)" : "(none)");
             if (changed) {
                 v.integer = n;
             }

@@ -28,6 +28,7 @@
 #include "app/pole_panel.h"
 #include "app/portal_panel.h"
 #include "app/project.h"
+#include "app/knowledge_panel.h"
 #include "app/quest_panel.h"
 #include "app/recipe_panel.h"
 #include "app/shrine_panel.h"
@@ -48,6 +49,7 @@ struct Picks {
     AreaUi areas;
     ZoneUi zones;
     QuestUi quests;
+    KnowledgeUi talk;
     RecipeUi recipes;
     PortalUi portals;
     KindUi spawners, loot;

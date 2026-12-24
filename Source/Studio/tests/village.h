@@ -23,6 +23,7 @@
  *   650..,635..665       two poles (bits 0, 1), three pentagrams (numbers 1, 2, 3), two shrines (bits 0, 1), a skull
  *   300,600 and 340,600  a ladder and a hole, each leading to the other
  *   quest 3              Geoffrey's: his ring (item 890), which a skeleton (kind 1024) has
+ *   topic 4              what Geoffrey knows: the bank, and (at a level he has not) the temple
  *   600,620 and 700,620  portals: the first leads 20 tiles from the second, which leads back beside the first;
  *                        another at 681,621 leads away
  */

@@ -44,11 +44,12 @@ struct Step {
     WholeChange<Recipes> recipes;
     WholeChange<std::map<int, Zone>> zones;
     WholeChange<std::map<int, Quest>> quests;
+    WholeChange<Knowledge> knowledge;
 
     bool empty() const
     {
         return tiles.empty() && items.empty() && npcs.empty() && templates.empty() && !areas.made && !recipes.made &&
-               !zones.made && !quests.made;
+               !zones.made && !quests.made && !knowledge.made;
     }
 };
 
@@ -87,6 +88,7 @@ class History {
     void set_recipes(const Recipes &after);
     void set_zones(std::map<int, Zone> after);
     void set_quests(std::map<int, Quest> after);
+    void set_knowledge(Knowledge after);
 
     bool undo();
     bool redo();
@@ -114,6 +116,10 @@ class History {
     {
         return map.quests != quests_saved;
     }
+    bool knowledge_changed() const
+    {
+        return !(map.knowledge == knowledge_saved);
+    }
     int dirty_chunks() const;
     int dirty_item_files() const
     {
@@ -131,10 +137,11 @@ class History {
     std::vector<std::string> unsaved_files() const;
     /* writes every changed file; when that fails nothing is changed on disk and everything stays unsaved */
     bool save(const std::string &dir, std::string &err, int &written);
-    /* the quests the last save left out, and why: the server would refuse them (they stay unsaved); "" = none */
+    /* the quests and knowledge files the last save left out, and why: the server would refuse them (they stay unsaved);
+       "" = none */
     const std::string &held_back() const
     {
-        return quests_held;
+        return held;
     }
 
     /* forgets the steps and what is unsaved (the map was loaded anew) */
@@ -143,7 +150,7 @@ class History {
     std::vector<int> take_changed();
 
   private:
-    /* what a save has to write; recipes, zones and quests are compared with what the files hold */
+    /* what a save has to write; recipes, zones, quests and knowledge are compared with what the files hold */
     struct Unsaved {
         std::vector<bool> chunks = std::vector<bool>((size_t)CHUNKS * CHUNKS);
         std::set<int> items, npcs, templates;
@@ -159,7 +166,8 @@ class History {
     Recipes recipes_saved;
     std::map<int, Zone> zones_saved;
     std::map<int, Quest> quests_saved;
-    std::string quests_held;
+    Knowledge knowledge_saved;
+    std::string held;
     std::vector<int> changed;
 
     /* puts the step's states into the map: the ones after it, or (from the last to the first) the ones before it */

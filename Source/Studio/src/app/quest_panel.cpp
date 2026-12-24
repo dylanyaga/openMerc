@@ -20,6 +20,7 @@
 #include "Common/ranks.h"
 #include "Common/skill_table.h"
 #include "app/colours.h"
+#include "app/form_widgets.h"
 #include "app/label_above.h"
 #include "app/list_table.h"
 #include "app/template_picker.h"
@@ -72,59 +73,6 @@ template <class Row, size_t n, class Key> const Row &words_of(const Row (&rows)[
     return *std::find_if(std::begin(rows), std::end(rows), [key, value](const Row &r) { return r.*key == value; });
 }
 
-/* ---- the boxes: each says when its value is to be kept ---- */
-
-bool number_box(const char *id, int &value, int lowest, int highest)
-{
-    ImGui::InputInt(id, &value, 0);
-    value = std::clamp(value, lowest, highest);
-    return ImGui::IsItemDeactivatedAfterEdit();
-}
-
-bool text_box(const char *id, std::string &value, size_t most, const char *hint)
-{
-    char buf[QUEST_TEXT_MAX + 1];
-
-    snprintf(buf, std::min(sizeof(buf), most + 1), "%s", value.c_str());
-    if (ImGui::InputTextWithHint(id, hint, buf, std::min(sizeof(buf), most + 1))) {
-        value = buf;
-    }
-    return ImGui::IsItemDeactivatedAfterEdit();
-}
-
-bool long_text_box(const char *label, const char *help, std::string &value, float lines)
-{
-    char buf[QUEST_TEXT_MAX + 1];
-
-    label_above(label, 0, help);
-    snprintf(buf, sizeof(buf), "%s", value.c_str());
-    if (ImGui::InputTextMultiline((std::string("##") + label).c_str(), buf, sizeof(buf),
-                                  ImVec2(-FLT_MIN, ImGui::GetTextLineHeight() * lines + 8),
-                                  ImGuiInputTextFlags_WordWrap)) {
-        value = buf;
-    }
-    return ImGui::IsItemDeactivatedAfterEdit();
-}
-
-/* a combo of `count` names; true when another was chosen */
-bool choice(const char *id, int &value, int count, const std::function<std::string(int)> &name)
-{
-    bool changed = false;
-
-    if (ImGui::BeginCombo(id, name(value).c_str(), ImGuiComboFlags_HeightLarge)) {
-        for (int i = 0; i < count; i++) {
-            const std::string row = name(i);
-
-            if (!row.empty() && ImGui::Selectable((row + "##" + std::to_string(i)).c_str(), i == value)) {
-                changed = i != value;
-                value = i;
-            }
-        }
-        ImGui::EndCombo();
-    }
-    return changed;
-}
-
 std::string rank_words(int rank)
 {
     return std::to_string(rank) + "  " + rank_name[rank];
@@ -162,26 +110,6 @@ bool number_list(const char *id, std::vector<int> &list, const std::vector<PickE
     }
     ImGui::PopID();
     return changed;
-}
-
-/* a list's row can be moved up and down and taken out; true when it was, and `rows` is another then */
-template <class Row> bool row_buttons(std::vector<Row> &rows, size_t i)
-{
-    if (ImGui::SmallButton("up") && i > 0) {
-        std::swap(rows[i], rows[i - 1]);
-        return true;
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton("down") && i + 1 < rows.size()) {
-        std::swap(rows[i], rows[i + 1]);
-        return true;
-    }
-    ImGui::SameLine();
-    if (ImGui::SmallButton("remove")) {
-        rows.erase(rows.begin() + (long)i);
-        return true;
-    }
-    return false;
 }
 
 /* ---- what the pickers offer ---- */
@@ -568,9 +496,10 @@ std::string quest_editor(Editor &ed, const MapData &map, QuestUi &ui)
     ImGui::SeparatorText(("Quest " + std::to_string(q.number)).c_str());
     keep |= head_form(q, offers);
     ImGui::SeparatorText("What the NPC says");
-    keep |= long_text_box("Offering it", "What the player reads before accepting.", q.offer, 6);
-    keep |= long_text_box("While it is under way", "Said when the player comes back too early.", q.underway, 3);
-    keep |= long_text_box("When all is done", "The thanks, beside the rewards.", q.done, 4);
+    keep |= long_text_box("Offering it", "What the player reads before accepting.", q.offer, QUEST_TEXT_MAX, 6);
+    keep |= long_text_box("While it is under way", "Said when the player comes back too early.", q.underway,
+                          QUEST_TEXT_MAX, 3);
+    keep |= long_text_box("When all is done", "The thanks, beside the rewards.", q.done, QUEST_TEXT_MAX, 4);
     ImGui::SeparatorText("What the player has to do");
     ImGui::PushID("objectives");
     keep |= objectives_form(q, map, offers);

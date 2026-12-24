@@ -1,7 +1,7 @@
 Optional PNG pictures for the icons in Studio. Put them in this folder under these names:
 
 - the tools (the row under the workspace's name): select, region, pencil, rect, fill, pick, item, wand, area
-- the workspaces (the rail down the left side): terrain, move, flags, zones, areas, items, pentagrams, portals, spawners, loot, poles, shrines, npcs, recipes, art, players
+- the workspaces (the rail down the left side): terrain, move, flags, zones, areas, items, pentagrams, portals, spawners, loot, poles, shrines, npcs, quests, talk, recipes, art, players
 
 For example `pencil.png` or `npcs.png`. Any size; white or light grey line art on a transparent background works best,
 because Studio tints them (they light up when chosen). Tools are drawn about 28 pixels square, workspaces about 36.

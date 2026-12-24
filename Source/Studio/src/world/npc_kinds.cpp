@@ -89,6 +89,12 @@ std::vector<std::string> character_users(const MapData &map, int number)
             out.push_back("quest " + std::to_string(id) + " (" + q.title + ")");
         }
     }
+    for (const KnowledgeTopic &topic : map.knowledge.topics) {
+        if (std::any_of(topic.answers.begin(), topic.answers.end(),
+                        [number](const KnowledgeAnswer &a) { return a.npc == number; })) {
+            out.push_back("topic " + std::to_string(topic.number) + " (" + topic.name + ") under Talk");
+        }
+    }
     return out;
 }
 

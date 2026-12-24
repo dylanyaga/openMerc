@@ -33,7 +33,8 @@ bool same_recipes(Recipes a, Recipes b)
 
 } // namespace
 
-History::History(MapData &m) : map(m), recipes_saved(m.recipes), zones_saved(m.zones), quests_saved(m.quests)
+History::History(MapData &m)
+    : map(m), recipes_saved(m.recipes), zones_saved(m.zones), quests_saved(m.quests), knowledge_saved(m.knowledge)
 {}
 
 /* ---- one state into the map ---- */
@@ -123,6 +124,7 @@ void History::apply(const Step &step, bool after)
     whole(step.recipes, map.recipes);
     whole(step.zones, map.zones);
     whole(step.quests, map.quests);
+    whole(step.knowledge, map.knowledge);
     unsaved.areas |= step.areas.made;
 }
 
@@ -281,6 +283,15 @@ void History::set_quests(std::map<int, Quest> after)
     map.quests = std::move(after);
 }
 
+void History::set_knowledge(Knowledge after)
+{
+    if (after == map.knowledge) {
+        return;
+    }
+    current.knowledge = {true, map.knowledge, after};
+    map.knowledge = std::move(after);
+}
+
 /* ---- what is not saved: history_save.cpp writes it ---- */
 
 bool History::recipes_changed() const
@@ -296,7 +307,7 @@ int History::dirty_chunks() const
 bool History::dirty() const
 {
     return dirty_chunks() > 0 || !unsaved.items.empty() || !unsaved.npcs.empty() || !unsaved.templates.empty() ||
-           unsaved.areas || recipes_changed() || zones_changed() || quests_changed();
+           unsaved.areas || recipes_changed() || zones_changed() || quests_changed() || knowledge_changed();
 }
 
 void History::reset()
@@ -305,7 +316,8 @@ void History::reset()
     recipes_saved = map.recipes;
     zones_saved = map.zones;
     quests_saved = map.quests;
-    quests_held.clear();
+    knowledge_saved = map.knowledge;
+    held.clear();
     undo_stack.clear();
     redo_stack.clear();
     current = Step();

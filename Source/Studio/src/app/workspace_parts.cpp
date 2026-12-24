@@ -401,10 +401,9 @@ void art_right(Desk &d)
     }
 }
 
-void quests_right(Desk &d)
+/* the NPC chosen in a form, on the map; -1 = none */
+void show_npc(Desk &d, int npc)
 {
-    const int npc = quest_details(d.map, d.picks.quests);
-
     if (npc >= 0) {
         d.enter(Workspace::Npcs);
         d.picks.npcs.templates = false;
@@ -452,8 +451,12 @@ const WorkspaceParts PARTS[WORKSPACES] = {
         /* Npcs */ {.left = npcs_left, .right = npcs_right},
         /* Quests */
         {.left = [](Desk &d) { say_if(d, quest_list(d.editor, d.map, d.picks.quests)); },
-         .right = quests_right,
+         .right = [](Desk &d) { show_npc(d, quest_details(d.map, d.picks.quests)); },
          .middle = [](Desk &d) { say_if(d, quest_editor(d.editor, d.map, d.picks.quests)); }},
+        /* Talk */
+        {.left = [](Desk &d) { say_if(d, knowledge_list(d.editor, d.map, d.picks.talk)); },
+         .right = [](Desk &d) { show_npc(d, knowledge_details(d.map, d.picks.talk)); },
+         .middle = [](Desk &d) { knowledge_editor(d.editor, d.map, d.picks.talk); }},
         /* Recipes */
         {.left = [](Desk &d) { recipe_list(d.editor, d.map, d.picks.recipes); },
          .right = [](Desk &d) { recipe_help(d.map, d.picks.recipes); },

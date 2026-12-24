@@ -23,6 +23,7 @@
 #include "Common/flags.h"
 #include "Common/world_limits.h"
 #include "Common/area_data.h"
+#include "Common/knowledge_data.h"
 #include "Common/quest_data.h"
 #include "Common/recipe_data.h"
 #include "Common/zone_data.h"
@@ -129,6 +130,7 @@ struct MapData {
     bool areas_from_file = false;
     Recipes recipes;                         /* the crafting books and the soulstone equipment (Common/recipe_data.h) */
     std::map<int, Quest> quests;             /* by number (Common/quest_data.h) */
+    Knowledge knowledge;                     /* what the NPCs answer, the riddles, the switches' notes */
     std::vector<Npc> npcs;                   /* every character template; the ones with a place are on the map */
     std::vector<int> npc_at;                 /* per tile: index into npcs, -1 = none */
     Schema item_schema{item_record};         /* the fields of an item record */

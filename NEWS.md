@@ -4,126 +4,137 @@
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand
   in front of them. The upper part of a wall used to have the weather of the ground behind the house drawn
   over it.
-* People and the world move evenly. On a 60 Hz screen every third picture or so used to take a short step or a
-  long one, and when the connection hung for a moment the last step was shown over and over.
+* People and the world move smoothly. On a 60 Hz screen, every third frame or so used to take a step that was
+  too short or too long, and when the connection stalled for a moment, the last step was shown over and over.
 * The client rests while its window is minimized. It used to keep a processor busy drawing for nobody.
-* Names stand in the middle over their characters; long ones hung over to the right. At the edge of the screen
-  the letters that fit stay, where the whole name used to vanish.
-* F10 (the brightness) goes for the weather and the spells too.
-* Weather needs far less of the graphics card: about a third in a storm, a fifth among rising embers. The
-  glow of a large ember is round now, it used to be cut off straight on one side.
-* Names can be read in fog, rain and snow, and a tree or a wall in front of somebody no longer covers his.
-* The world is clean when you zoom out: walls and floors used to break up into dots.
+* Names are centered over their characters; long ones used to hang over to the right. At the edge of the screen
+  the letters that fit stay visible, where the whole name used to vanish.
+* F10 (the brightness) now applies to the weather and the spells too.
+* Weather needs far less of the graphics card: about a third of what it did in a storm, and less than a fifth
+  among rising embers. The glow of a large ember is round now; it used to be cut off straight on one side.
+* Names can be read in fog, rain and snow, and a tree or a wall in front of somebody no longer covers their name.
+* The world looks clean when you zoom out. Walls and floors used to break up into dots.
 * People get brighter and darker evenly as they walk past a light, no longer in jumps from tile to tile.
 * You can put things on tables and on the wooden counters of taverns and shops: hold Shift and click the top
-  with something in your hand. Take them again as you take anything else.
-* At a table people reach out for things instead of bending down to the floor.
+  with something in your hand. Pick them up again as you would anything else.
+* At a table, people reach out for things instead of bending down to the floor.
 * Spiders and flames have more than one way to attack, like the other monsters. They can open doors now.
 * Shields, pictures, mirrors and chained skeletons on the walls, and the small round marble tables, are part
   of the scenery now: they can no longer be looked at. A person standing by such a wall is drawn in front of
-  what hangs on it, and no longer behind.
+  what hangs on it, no longer behind it.
 * Quests: a golden "!" over somebody's name means that they have a quest for you. Look at them to read what it
-  is about, what you are to do or bring and what you get for it, and take it or not. A golden "?" is where you
-  hand it in, a grey "?" where you will when it is done. What you get is the
+  is about, what you have to do or bring and what you get for it, and accept it or not. A golden "?" marks
+  where you can hand a quest in, and a grey "?" where you will be able to once it is done. The rewards are the
   same as before. Only the Labyrinth still works the old way.
-* The "Quests" button in the Menu opens your quest log: how far you are with each, in a colour that tells how
-  hard it is for you. Click a quest to read it again or to give it up.
-* What a quest asks you to fetch is there only while you are on it. In a group everybody on the quest finds one
-  of his own in the grave, also in one somebody else of the group has the right to, and a kill counts for all of
-  you who are in sight. Such things can't be given away, sold, dropped or stored, and you keep them when you die.
-* Jamil's amulet is one of them and can't be worn any more; the thief had it for everybody before. The ghost in
-  the Haunted Castle still drops the belt you can wear, besides the one Sirjan wants. A belt or an amulet from
-  before is not what they are looking for. The same goes for Inga's ruby, the things Jefferson, Ingrid, Steven,
-  Cirrus, Nasir and Gunther ask for, and what the Spider Queen and the Ghost King want of each other: whoever
-  has the thing still drops the ordinary one you can use, but for the ruby and the Spider Queen's head.
+* The "Quests" button in the Menu opens your quest log. It shows how far along you are with each quest, in a
+  color that tells you how hard it is for you. Click a quest to read it again or to give it up.
+* What a quest asks you to fetch is there only while you are on that quest. In a group, everybody on the quest
+  finds one of their own in the grave, even if somebody else in the group has the right to it, and a kill counts
+  for all of you who are in sight. Such things can't be given away, sold, dropped or stored, and you keep them
+  when you die.
+* Jamil's amulet is one of them and can't be worn any more; the thief used to have it for everybody. The ghost
+  in the Haunted Castle still drops the belt you can wear, besides the one Sirjan wants. A belt or an amulet
+  from before is not what they are looking for. The same goes for Inga's ruby, the things Jefferson, Ingrid,
+  Steven, Cirrus, Nasir and Gunther ask for, and what the Spider Queen and the Ghost King want from each other.
+  Whoever has the thing still drops the ordinary one you can use, except for the ruby and the Spider Queen's
+  head.
 * A blue "!" is a trade or a quest that can be done again. Damor, Robin, Syleia, the priest of the Purple One,
   the ghost in the old Gorn hall and those on floor 12 of the tower trade in the window, as often as you like.
-* The Spider Queen and the Ghost King want each other dead once every 20 hours.
+* The Spider Queen and the Ghost King each want the other dead, once every 20 hours.
 * The Cityguard in the barracks has work for you: defend the outpost in the Strange Forest or the city gate
-  against the monsters of the Black Stronghold, or go for the mage Shiva himself. All of it earns points, besides
-  those you get for every monster. Look at the Cityguard to spend them: gold, potions and lessons are in the
-  window, at the same prices, and the "buy ..." words are gone. Your points are still there.
+  against the monsters of the Black Stronghold, or go after the mage Shiva himself. All of it earns points, on
+  top of those you get for every monster. Look at the Cityguard to spend them: gold, potions and lessons are in
+  the window, at the same prices, and the "buy ..." words are gone. You still have your points.
 * Manfred has a quest: his grandfather's ring lies in the old gallery on the first level of the mine, where the
   roof came down. A sign and bones show the way from the entrance on the south side. Take a pick-axe with you,
   and somebody who can fight. He still teaches Sense Magic for it. The silver ring with a small ruby that you
-  can build yourself is not what he is looking for any more; it is as good to wear as before.
-* Eight new quests. The janitor on Temple Street has something for people who are new in Aston, and the barkeeper
-  of the Blue Ogre an errand. Brunhild misses her wagons in the Strange Forest, Garna has a bet to win, and Robin
-  knows of a court under the city. Manfred and the priest of the Purple One have more work for those who can do it.
-* When a shopkeeper has a quest for you, they ask first whether you want to see the shop or hear about the quests.
-* An item you get while your backpack is full is no longer lost: it goes into your hand, or lies on the ground beside you.
-* The light of lamps and of people walking past no longer leaves dark or bright spots behind beside water and tables.
-* Dusk and dawn show on the ground around you while you stand still, and so does what a door far off reveals.
-* Those who stand near somebody who dies are told of it, not those near an archer or a spell caster further away.
-* A riddler who gives up waiting tells you so. Whoever asks for Castle Way is told where it is.
-* Magical belts are noticed in a fresh grave with Sense Magic, like scrolls and potions.
-* Shiva keeps relighting the candles after the turn of the year.
-* Who becomes a Seyan'Du keeps their password. Before, the right password was refused from then on.
-* The server keeps no password any more, only a value made from it that cannot be turned back. Passwords set before this version are gone: set yours again with #password.
-* The game's messages got smaller and go out sooner. Client and server have to be updated together: a 
-  client from before is told that it is too old.
-* The light around the riddle doors of the Labyrinth's ninth part no longer grows brighter each time one of
-  them opens or shuts.
+  can make yourself is not the one he is looking for any more; it is as good to wear as before.
+* Ten new quests. The janitor on Temple Street has something for people who are new in Aston, and then a job at
+  the Thieves House. The barkeeper of the Blue Ogre has an errand. Brunhild's goods no longer get through the
+  Strange Forest, Garna has a bet to win, and Robin knows of a ratling court in the Underground. Manfred and the
+  priest of the Purple One have more work for those who can do it.
+* When a shopkeeper has a quest for you, they first ask whether you want to see the shop or hear about the
+  quests.
+* An item you get while your backpack is full is no longer lost: it goes into your hand, or onto the ground
+  beside you if your hand is full too.
+* The light of lamps and of people walking past no longer leaves dark or bright spots behind near water and
+  tables.
+* Dusk and dawn show on the ground around you even while you stand still, and so does whatever a door opening
+  far away reveals.
+* When somebody dies, the players nearby are told. It used to be the players near the killer, so a death by a
+  spell cast from far away could go unnoticed, and nobody was told of a death in a trap.
+* A riddler in the Labyrinth who gives up waiting for your answer tells you so.
+* People you ask for Castle Way tell you where it is. They used to tell you where Temple Street is.
+* Sense Magic notices magical belts in a grave, as it does scrolls and potions.
+* Shiva keeps relighting the candles of the Black Stronghold when a new year begins. He used to stop.
+* When you become a Seyan'Du you keep your password. The right password used to be refused from then on.
+* The server no longer stores your password, only a value made from it that cannot be turned back. Passwords set
+  before this version are gone: set yours again with #password.
+* The game's messages are smaller and go out sooner. Client and server have to be updated together: an older
+  client is told that it needs an update.
+* The light around the doors that the switches open in the ninth part of the Labyrinth no longer grows brighter
+  each time one of them opens or shuts.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to
   freeze without a word.
 * The arrows beside the skill list and the backpack scroll them again, and so does the mouse wheel over the
-  skill list. They had stopped working when the windows came.
-* The backpack has a scroll bar with arrows you can see, like the skill list. Its two arrows had been there
-  only for those who knew where to click. It is gone while all 40 slots are shown.
+  skill list. They had stopped working when the movable windows were added.
+* The backpack has a scroll bar with arrows you can see, like the skill list. Its two arrows used to be
+  invisible, so you had to know where to click. The bar is hidden while all 40 slots are shown.
 * The client no longer tells the server your computer's name, your user name there and the folder it runs in.
   It had done so after every login since the original client.
-* In the chat line the Delete key at the end of the text no longer eats the last letter, and the Right arrow
-  stops there.
+* In the chat line, the Delete key no longer eats the last letter when the cursor is at the end of the text, and
+  the Right arrow stops there.
 * The client always draws on the graphics card now. The old software drawing (`-s`) is gone, and with it the
-  Alpha choice in the setup screen and on F5, which had no effect any more. Your graphics card needs Vulkan;
-  if it cannot be started the client says so. Installing it takes less room too.
-* A backpack made one or two rows high no longer draws its green slider far away from its window.
-* F10 (the brightness) works on the whole world again and says what it has set. Whatever stood in full light
-  stayed as it was.
+  Alpha choice in the setup screen and on F5, which had no effect any more. Your graphics card has to support
+  Vulkan; if it doesn't, the client says so. The client takes up less disk space too.
+* A backpack made one or two rows high no longer draws its green slider far outside its window.
+* F10 (the brightness) works on the whole world again and says what it is set to. Whatever stood in full
+  light used to stay as it was.
 * Points you are putting into a skill stay with that skill when you learn another one before pressing
   Update. They used to stay in the row, and so went to whatever skill had moved into it. A skill picked for a
   hotkey is kept the same way.
-* When you look at somebody, his rings are shown whatever else he wears. They were only there for those who
-  also wore leggings and boots.
-* Joe's victim now also answers "What bronze armor?" and "Tell me about the bronze armor?". The same missing
-  comma as in the "why" question had kept those two locked away.
-* The riddler who asks what goes up and down but never moves now also takes "stairs" for an answer, not only
+* When you look at somebody, their rings are shown whatever else they wear. They used to be shown only for
+  those who also wore leggings and boots.
+* Joe's victim now also answers "What bronze armor?" and "Tell me about the bronze armor?". A missing
+  comma, as in the "why" question, had kept those two locked away.
+* The riddler who asks what goes up and down but never moves now also accepts "stairs" as an answer, not only
   "stair" and "steps".
-* Dates are written right: the 21st and 22nd day, on tombstones and by those you ask for the time. They were
-  the 21th and 22th.
+* Dates are written correctly, on tombstones and by those you ask for the time: the 21st and 22nd day, no
+  longer the "21th" and "22th".
 * People who tell you where they are say "on Temple Street", no longer "in on Temple Street".
-* The riddle that begins with "Tear one off and scratch my head" ends with its question, "What am I?". It had
-  never been said.
+* The riddle that begins with "Tear one off and scratch my head" ends with its question, "What am I?". That
+  part was never said before.
 * Looking at a spot where nothing lies no longer puts an empty line into the chat.
 * A ghost companion also obeys when you call it by its name first: "Bob, attack Rat!".
 * The guard who gives potions for Stronghold points tells you when your backpack is full. The potion used to
   be lost, and the points with it.
-* A player who dies while there is no room at his temple wakes in the Temple of Skua. On a death trap he
+* A player who dies while there is no room at their temple wakes up in the Temple of Skua. On a death trap they
   used to be put back and die over and over.
 * A spell cast on somebody who stands where magic does not work fails ("Magical interference"). It used to
-  wait there and work as soon as he stepped out.
+  wait and take effect as soon as they stepped out.
 * Surround Hit strikes everyone around you once. The one you were aiming at used to take a second blow.
-* Armour that hurts whoever hits you gives back at most 127. More than that used to turn into nothing.
+* Armor that hurts whoever hits you deals at most 127 damage back. More than that used to turn into nothing.
 * The creatures of the Random Dungeon have hitpoints, endurance and mana that fit their level. A bad roll
-  could leave one with far too few, or more than its kind can have.
+  could leave one with far too few, or with more than its kind can have.
 * The Shrine of Change takes the potion when it changes you. If it refuses, you keep it.
-* People you have met greet you again after five minutes, as they were meant to. Only the last one to be
-  greeted was; the three before were never greeted again.
+* People you have met greet you again after five minutes, as they were meant to. Only the last person
+  greeted was; the three before them were never greeted again.
 * Curse costs no mana when you may not attack there, and neither does calling a ghost companion in the
   Gatekeeper's room, where one has to fight alone.
-* A Stun that twenty stronger spells keep off is not noticed by the one it was meant for, like a Curse.
-* Money you drop stays in your hand when it cannot be laid down. In a very full world it was lost.
+* A Stun that fails because its target already carries twenty stronger spells goes unnoticed by that target, as a
+  Curse does.
+* Money you try to drop stays in your hand when there is no room for it. In a very full world it used to be lost.
 * A spell scroll says "There is 1 charge left" and "There are 3 charges left". It was the other way round.
-* A companion hurries after you whichever way you go. Along one of the two directions it did not notice how
-  far ahead you were, and strolled.
-* Somebody who heals a friend does it before blessing himself, unless he has mana for everything.
+* A companion hurries after you whichever way you go. Along one of the two axes it used to
+  stroll, not noticing how far ahead you were.
+* An NPC who heals a friend does so before blessing itself, unless it has enough mana for everything.
 * Only you can give your companion orders, and nobody can log in with half of your character's key.
-* Resting under water no longer slows drowning a little.
+* Resting under water no longer slows down drowning.
 
 ## 2026.12.20
-* The world is centred on the screen both ways, so your character stays in the middle.
+* The world is centered on the screen both ways, so your character stays in the middle.
 * Every window has a minimize button next to its padlock: it rolls the window up to its title bar and
   back, and the game remembers which windows are rolled up.
 * The empty stone left of the Update button in the skills window is gone; the world shows through.
@@ -139,8 +150,8 @@
 * A new weather effect, diamond dust: tiny ice crystals hang in the still air of a zone and glint now and
   then (with the default graphics, not the software mode). Zones list it as "dust".
 * Every spell has its own picture now (with the default graphics, not the software mode), and the old
-  coloured glow is gone from the default graphics altogether. Protect, Bless, Enhance, Magic Shield,
-  Light and Guardian Angel surround whoever receives them with a glowing outline in their own colour
+  colored glow is gone from the default graphics altogether. Protect, Bless, Enhance, Magic Shield,
+  Light and Guardian Angel surround whoever receives them with a glowing outline in their own color
   (silver, light blue, red orange, copper, pale yellow, gold), Heal and Identify have their own circle,
   and Dispel Magic is indigo on yourself or on a harmful spell, and acid green when it takes a good
   spell off an enemy. Curse, Stun, Blast and Warcry hang their circle over the victim. Casting a good
@@ -190,7 +201,7 @@
 
 ## 2026.12.18
 * The shrines of Kwai: the message now counts the shrines that exist ("You have visited 3 of
-  the 20 shrines of Kwai") instead of always saying 20. The shrine hidden among the mine
+  the 20 shrines of Kwai") instead of a fixed 20. The shrine hidden among the mine
   walls of Mine I was a second copy of the Grolm Gorge shrine, so visiting one counted as
   visiting the other; it is gone.
 
@@ -208,7 +219,7 @@
   the left but only 9 down and to the right. And its "You affected 8 of 9 creatures" count
   no longer includes you: frighten all 8 around you and it says 8 of 8. Its two effects
   are now called Warcry Stun (was War-Stun) and Warcry Fear (was just Warcry).
-* A soulstone used on a weapon can now raise its weapon value. Before, it only ever checked
+* A soulstone used on a weapon can now raise its weapon value. Before, the game only checked
   whether the stone itself was a weapon, so no weapon ever got that bonus.
 * A soulstone used on a Healing Potion or a Mana Potion now turns it into a Greater Healing
   Potion or a Greater Mana Potion. Before, the stone simply vanished and the potion stayed

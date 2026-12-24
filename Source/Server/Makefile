@@ -155,52 +155,11 @@ $(HTTPLIB_H): $(HTTPLIB_SRC)
 $(HTTPLIB_OBJ): $(HTTPLIB_H)
 	$(CXX) -std=gnu++20 -O2 -w -I$(HTTPLIB_GEN) -o $@ -c $(HTTPLIB_GEN)/httplib.cc
 
-$(OBJDIR)/common/envelope.o: ../Common/envelope.cpp ../Common/envelope.h ../Common/proto/gen/merc.pb.h
+# (their headers are read from the .d files too: a list written by hand had missed one)
+$(OBJDIR)/common/%.o: ../Common/%.cpp $(OBJDIR)/common/%.d
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/toml.o: ../Common/toml.cpp ../Common/toml.h ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/quote.o: ../Common/quote.cpp ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/content_text.o: ../Common/content_text.cpp ../Common/content_text.h ../Common/toml.h ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-$(OBJDIR)/common/content_read.o: ../Common/content_read.cpp ../Common/content_read.h ../Common/toml.h ../Common/record_fields.h ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/placed.o: ../Common/placed.cpp ../Common/placed.h ../Common/content_read.h ../Common/content_text.h ../Common/toml.h ../Common/record_fields.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/placed_item.o: ../Common/placed_item.cpp ../Common/placed_item.h ../Common/placed.h ../Common/content_read.h ../Common/toml.h ../Common/record_fields.h ../Common/flags.h ../Common/itemdrivers.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/placed_npc.o: ../Common/placed_npc.cpp ../Common/placed_npc.h ../Common/placed.h ../Common/toml.h ../Common/record_fields.h ../Common/flags.h ../Common/world_limits.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/zone_text.o: ../Common/zone_text.cpp ../Common/zone_text.h ../Common/toml.h ../Common/zone_data.h ../Common/content_text.h ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/area_text.o: ../Common/area_text.cpp ../Common/area_text.h ../Common/toml.h ../Common/area_data.h ../Common/areas.h ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/recipe_text.o: ../Common/recipe_text.cpp ../Common/recipe_text.h ../Common/toml.h ../Common/recipe_data.h ../Common/quote.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
-
-$(OBJDIR)/common/quest_text.o: ../Common/quest_text.cpp ../Common/quest_text.h ../Common/quest_data.h ../Common/toml.h ../Common/content_text.h ../Common/ranks.h ../Common/skill_table.h ../Common/sizes.h
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ -c $<
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -o $@ -c $<
+	@touch $@
 
 $(OBJDIR)/common/merc.pb.o: ../Common/proto/gen/merc.pb.c ../Common/proto/gen/merc.pb.h
 	@mkdir -p $(dir $@)
@@ -327,7 +286,8 @@ $(OBJDIR)/tests/%.o: tests/%.cpp $(OBJDIR)/tests/%.d $(HTTPLIB_H)
 	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -I. -I../third_party/doctest -DMERC_SOURCE_DIR='"$(CURDIR)"' -o $@ -c $<
 	@touch $@
 
-DEPFILES = $(SERVER_OBJS:.o=.d) $(TEST_OBJS:.o=.d)
+PB_OBJS  = $(addprefix $(OBJDIR)/common/,merc.pb.o pb_common.o pb_decode.o pb_encode.o)
+DEPFILES = $(patsubst %.o,%.d,$(filter-out $(PB_OBJS),$(SERVER_OBJS)) $(TEST_OBJS))
 $(DEPFILES):
 include $(wildcard $(DEPFILES))
 

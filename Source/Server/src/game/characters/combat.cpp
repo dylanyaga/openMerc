@@ -27,6 +27,7 @@
 #include "game/npc/driver.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/quests/quest_items.h"
 #include "game/quests/quest_rules.h"
 #include "app/game_log.h"
 #include "core/helper.h"
@@ -233,6 +234,9 @@ void Character::die(Character cn) const
     if (!body) {
         return;
     }
+    if (cn && cn != co && !(mf & MF_ARENA)) {
+        quest_loot(cn, co, body);
+    }
     // show death and tomb animations and schedule respawn
     fn = fx_add_effect(FX_DEATHMIST, 0, body->x, body->y, body.nr());
     Effect(fn)->data[FXD_KILLER] = cn.nr();
@@ -338,10 +342,22 @@ int Character::fight_skill() const
     return max(cn->skill[SK_KARATE][ST_TOTAL], cn->skill[SK_HAND][ST_TOTAL]);
 }
 
+std::vector<Character> Character::group_in_sight() const
+{
+    std::vector<Character> members;
+
+    for (int number : rec().player.group_members) {
+        if (const Character member(number); member && member.has_in_group(*this) && sees(member)) {
+            members.push_back(member);
+        }
+    }
+    return members;
+}
+
 void Character::give_exp(int p, int gflag, int rank) const
 {
     Character cn = *this;
-    int n, c, co, s, master;
+    int master;
 
     if (p < 0) {
         xlog("PANIC: do_give_exp got negative amount");
@@ -350,24 +366,16 @@ void Character::give_exp(int p, int gflag, int rank) const
 
     if (gflag) {
         if (cn.is_player()) {
-            for (n = 0, c = 1; n < GROUP_MEMBERS; n++) {
-                if ((co = cn->player.group_members[n]) != 0 && Character(co).has_in_group(cn) &&
-                    cn.sees(Character(co))) {
-                    c++;
-                }
-            }
+            const std::vector<Character> members = cn.group_in_sight();
+            const int share = p / ((int)members.size() + 1);
 
-            for (n = 0, s = 0; n < GROUP_MEMBERS; n++) {
-                if ((co = cn->player.group_members[n]) != 0 && Character(co).has_in_group(cn) &&
-                    cn.sees(Character(co))) {
-                    Character(co).give_exp(p / c, 0, rank);
-                    s += p / c;
-                }
+            for (Character member : members) {
+                member.give_exp(share, 0, rank);
             }
-            cn.give_exp(p - s, 0, rank);
+            cn.give_exp(p - share * (int)members.size(), 0, rank);
         } else // we're an NPC
         {
-            if ((co = cn->npc_state.master) != 0) // we are the follower of someone
+            if (cn->npc_state.master) // we are the follower of someone
             {
                 cn.give_exp(p, 0, rank);
                 if ((master = cn->npc_state.master) > 0 && master < MAXCHARS &&

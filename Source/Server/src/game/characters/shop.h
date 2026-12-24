@@ -39,6 +39,13 @@ class Shop {
        window at all (the checks trade makes first); none otherwise. Changes
        nothing */
     Item item_at(Character c, int nr) const;
+    /* whether c may take what is in this grave: it is his, he was allowed to, or he may fight its owner; true for a
+       merchant */
+    bool may_search(Character c) const;
+    /* whether c sees this thing in it: a quest item is its player's alone, all else who may search */
+    bool shows(Character c, Item it) const;
+    /* there is a quest item for c in it */
+    bool has_quest_item_for(Character c) const;
 
   private:
     Character keeper_;

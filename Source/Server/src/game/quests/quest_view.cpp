@@ -233,7 +233,7 @@ bool quest_wants(Character player, Character npc, int item_template)
     }
     for (const QuestHere &h : quests_here(player, npc)) {
         for (const QuestObjective &o : h.quest->objectives) {
-            if (o.goal == QuestGoal::bring && o.item == item_template) {
+            if (goal_rules(o.goal).item && o.item == item_template) {
                 show_here(player, npc, {h});
                 return true;
             }

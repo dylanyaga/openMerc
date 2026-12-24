@@ -149,7 +149,7 @@ The sources are in `src/`, one folder per part of the program; includes are writ
 | `src/game/session/` | a player's connection: login, what the client is shown (view sync), messages, bans, name filter |
 | `src/game/npc/` | NPC AI: the drivers, the special drivers (Grolmy, Malte, city attack, ...), NPC chat (conversation.cpp), Lab 9 |
 | `src/game/items/` | items: what each kind of item does (`kinds/`: the driver table and the kinds, in files by theme) and the other item functions by area |
-| `src/game/quests/` | quests: the ones there are (`quest_book`), each player's own (`quest_log`), when one is offered or done (`quest_rules`), the kinds of objectives and rewards (`quest_goals`, `quest_gifts`), what the client is told (`quest_view`) |
+| `src/game/quests/` | quests: the ones there are (`quest_book`), each player's own (`quest_log`), when one is offered or done (`quest_rules`), the kinds of objectives and rewards (`quest_goals`, `quest_gifts`), things only a player on a quest finds (`quest_items`), what the client is told (`quest_view`) |
 | `src/game/skills/` | skills and spells |
 | `src/game/commands/` | the `#` commands said in the game, one file per `#help` section, and the parser and help that run them |
 | `src/game/characters/` | what a character does, has and shows: actions (`act.cpp`, `do.cpp`), combat, stats, inventory, depot, shops, looks, creation; and the rules that differ between players, companions and NPCs (`character_rules.h`) |

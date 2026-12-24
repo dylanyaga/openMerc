@@ -44,6 +44,7 @@
 #include "app/app.h"
 #include "storage/storage.h"
 #include "game/world/recipes.h"
+#include "game/quests/quest_items.h"
 #include "game/quests/quests.h"
 #include "game/items/item_data.h"
 
@@ -248,6 +249,8 @@ QuestWorld quest_names()
     return {.npc = nullptr,
             .kind = nullptr,
             .item = nullptr,
+            .quest_item = nullptr,
+            .placed_item = nullptr,
             .area = nullptr,
             .character_name = [](int n) { return std::string(CharTemplate(n).sane() ? CharTemplate(n)->name : ""); },
             .item_name = template_name};
@@ -569,6 +572,7 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
     }
     game().quests->book = std::move(files.quests);
     game().quests->log.forget_unknown(game().quests->book);
+    sweep_quest_items();
 }
 
 } // namespace

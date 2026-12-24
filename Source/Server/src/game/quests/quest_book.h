@@ -37,6 +37,8 @@ class QuestBook {
     const Quest *find(int number) const;
     /* the quests a placed NPC (its template number) offers or takes back, by number; most NPCs have none */
     const std::vector<int> &of_npc(int npc) const;
+    /* the quest a quest item is for, or nullptr */
+    const Quest *collecting(int item_template) const;
 
     bool operator==(const QuestBook &o) const
     {
@@ -46,6 +48,7 @@ class QuestBook {
   private:
     std::vector<Quest> quests_; /* by number */
     std::map<int, std::vector<int>> by_npc_;
+    std::map<int, int> by_item_; /* quest items */
 };
 
 #endif

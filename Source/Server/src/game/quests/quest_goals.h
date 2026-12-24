@@ -29,7 +29,12 @@ struct GoalRules {
     bool (*counts_death)(const QuestObjective &o, Character victim) = nullptr;
     /* the item to get, a template: the quest window shows its picture; nullptr = there is none */
     int (*item)(const QuestObjective &o) = nullptr;
+    /* the item is there only for players on the quest (quest_items.h) */
+    bool personal = false;
 };
+
+/* the character is one of those an objective names, and where it wants them */
+bool who_fits(const QuestObjective &o, Character who);
 
 const GoalRules &goal_rules(QuestGoal goal);
 

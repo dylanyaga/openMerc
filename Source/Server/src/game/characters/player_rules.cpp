@@ -258,6 +258,10 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
     }
 
     for (auto [slot, it] : co.inventory()) {
+        if (it.is_quest_item()) { /* it stays with him, whatever happens */
+            Character(cc)->item[slot] = 0;
+            continue;
+        }
         if (!it.may_give()) {
             it->used = USE_EMPTY;
             co->item[slot] = 0;
@@ -274,7 +278,9 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
     }
 
     if ((in = co.hand().item().nr()) != 0) {
-        if (!Item(in).may_give()) {
+        if (Item(in).is_quest_item()) {
+            Character(cc).hand().clear();
+        } else if (!Item(in).may_give()) {
             Item(in)->used = USE_EMPTY;
             co.hand().clear();
             Character(cc).hand().clear();

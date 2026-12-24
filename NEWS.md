@@ -28,6 +28,12 @@
   the same as before.
 * The "Quests" button in the Menu opens your quest log: how far you are with each, in a colour that tells how
   hard it is for you. Click a quest to read it again or to give it up.
+* What a quest asks you to fetch is there only while you are on it. In a group everybody on the quest finds one
+  of his own in the grave, also in one somebody else of the group has the right to, and a kill counts for all of
+  you who are in sight. Such things can't be given away, sold, dropped or stored, and you keep them when you die.
+* Jamil's amulet is one of them and can't be worn any more; the thief had it for everybody before. The ghost in
+  the Haunted Castle still drops the belt you can wear, besides the one Sirjan wants. A belt or an amulet from
+  before is not what they are looking for.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

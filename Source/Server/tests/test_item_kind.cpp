@@ -57,7 +57,8 @@ TEST_CASE("item kind: drivers that behave the same share one kind")
     CHECK(&item_kind(IDR_INVISDOOR) == &item_kind(IDR_DOOR));
     CHECK(&item_kind(IDR_PERSONALCHEST) == &item_kind(IDR_CREATEITEM));
     CHECK(&item_kind(IDR_ATTACKTRIGGER) == &item_kind(IDR_CREATEITEM));
-    for (int nr : {IDR_NONE, IDR_HOLYWATER, IDR_SEYANSWORD, IDR_SPIDERWEB, IDR_PERSONAL, IDR_GREENBALL}) {
+    for (int nr :
+         {IDR_NONE, IDR_HOLYWATER, IDR_SEYANSWORD, IDR_SPIDERWEB, IDR_PERSONAL, IDR_GREENBALL, IDR_QUESTITEM}) {
         INFO("driver ", nr);
         CHECK(&item_kind(nr) == &item_kind(IDR_HOLYWATER));
         CHECK(&item_kind(nr) == &inert_kind);
@@ -67,8 +68,8 @@ TEST_CASE("item kind: drivers that behave the same share one kind")
     for (int nr = 0; nr < IDR_COUNT; nr++) {
         kinds.insert(&item_kind(nr));
     }
-    /* 71 drivers: 60 kinds of their own, one for the 3 creating drivers,
-       one for the 2 doors, one for the 6 inert ones (driver 0: decoration
+    /* 72 drivers: 60 kinds of their own, one for the 3 creating drivers,
+       one for the 2 doors, one for the 7 inert ones (driver 0: decoration
        such as the table with vase); every driver has a kind */
     CHECK(kinds.size() == 63);
     CHECK(kinds.count(&item_kind(-1)) == 0);

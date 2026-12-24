@@ -137,6 +137,7 @@ const Row rows[] = {
         {IDR_TRASHCAN, &trash_can_kind},
         {IDR_SOULSTONE, &soulstone_kind},
         {IDR_CAMPFIRE, &campfire_kind},
+        {IDR_QUESTITEM, &inert},
 };
 
 const std::array<const ItemKind *, IDR_COUNT> table = [] {

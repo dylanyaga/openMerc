@@ -96,6 +96,7 @@ enum {
     IDR_SOULSTONE = 68,       /* soulstones */
     IDR_CAMPFIRE = 69,        /* campfire (step: fire floor) */
     IDR_CANDLE = 70,          /* candles */
+    IDR_QUESTITEM = 71,       /* something a quest asks for: there only for the player on it */
 
     IDR_COUNT /* one past the highest driver number */
 };
@@ -118,6 +119,8 @@ enum {
     IDD_CREATE_PERSONAL = 1, /* IDR_PERSONALCHEST: bind the item to its taker */
     /* IDR_PERSONAL */
     IDD_PERSONAL_OWNER = 0, /* owner (cn), 0 = not bound yet */
+    /* IDR_QUESTITEM */
+    IDD_QUESTITEM_OWNER = 0, /* the player it is for (cn) */
     /* IDR_GOLDCHEST */
     IDD_GOLDCHEST_AMOUNT = 0, /* gold handed out */
     /* IDR_WATERPOT */

@@ -25,7 +25,9 @@
 struct QuestWorld {
     std::function<bool(int)> npc;                  /* is there a placed NPC of this number */
     std::function<bool(int)> kind;                 /* a kind of character */
-    std::function<bool(int)> item;                 /* an item template */
+    std::function<bool(int)> item;                 /* an item template, but no quest item */
+    std::function<bool(int)> quest_item;           /* one that is (IDR_QUESTITEM) */
+    std::function<bool(int)> placed_item;          /* a placed item of this number */
     std::function<bool(const std::string &)> area; /* an area of this name */
     /* names for the comments (writing only) */
     std::function<std::string(int)> character_name, item_name;
@@ -37,5 +39,6 @@ std::string quest_file_name(const Quest &q);
 
 /* one file's quest; false with the reason in `err` */
 bool quest_from_toml(const TomlTable &t, int number, const QuestWorld &world, Quest &q, std::string &err);
-/* what one quest says about others: they exist, and none waits for itself; false with the reason in `err` */
+/* what one quest says about others: they exist, none waits for itself, and each quest item is one quest's; false with the
+   reason in `err` */
 bool check_quest_links(const std::vector<Quest> &quests, std::string &err);

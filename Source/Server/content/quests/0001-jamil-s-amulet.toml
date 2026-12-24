@@ -19,7 +19,7 @@ done = [
   "Now listen closely. Never look at the thing you want. Look at the merchant's hands...",
 ]
 objectives = [
-  ["bring", "Jamil's golden amulet", 1, "item", 105], # Amulet (105)
+  ["collect", "Jamil's golden amulet", 1, "item", 105, "npc", 22], # Jamil's Amulet, Thief
 ]
 rewards = [
   ["skill", 12], # Bartering

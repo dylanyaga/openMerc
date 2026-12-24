@@ -23,6 +23,8 @@
 #include "app/game.h"
 #include "game/characters/shop.h"
 #include "app/game_log.h"
+#include "game/items/item_data.h"
+#include "game/quests/quest_items.h"
 
 int Shop::barter(Character cn, int opr, int flag) // flag=1 merchant is selling, flag=0 merchant is buying
 {
@@ -51,6 +53,33 @@ constexpr int SLOT_GOLD = SLOT_HAND + 1;
 constexpr int SLOT_LOOK = MAXSHOP; /* 62, the slot after the gold */
 static_assert(SLOT_LOOK == SLOT_GOLD + 1);
 
+bool Shop::may_search(Character cn) const
+{
+    const Character co = keeper_;
+
+    if (!co.is_body() || !co->corpse.owner || co->corpse.owner == cn.nr()) {
+        return true;
+    }
+    const Character owner(co->corpse.owner);
+
+    return cn.may_attack(owner, 0) || owner->player.allowed_looter == cn.nr();
+}
+
+bool Shop::shows(Character cn, Item it) const
+{
+    return it.is_quest_item() ? QuestItemData(it).owner() == cn.nr() : may_search(cn);
+}
+
+bool Shop::has_quest_item_for(Character cn) const
+{
+    for (auto [slot, it] : keeper_.inventory()) {
+        if (it.is_quest_item() && shows(cn, it)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 Item Shop::item_at(Character cn, int nr) const
 {
     Character co = keeper_;
@@ -67,16 +96,12 @@ Item Shop::item_at(Character cn, int nr) const
     if (co.is_body() && abs(cn->x - co->x) + abs(cn->y - co->y) > 1) {
         return Item();
     }
-    if (nr < MAXINV) {
-        return Item(co->item[nr]);
-    }
-    if (!co.is_body()) {
+    if (nr >= MAXINV && !co.is_body()) {
         return Item();
     }
-    if (nr < SLOT_HAND) {
-        return Item(co->worn[nr - MAXINV]);
-    }
-    return nr == SLOT_HAND ? co.hand().item() : Item();
+    const Item it = nr < MAXINV ? Item(co->item[nr]) : nr < SLOT_HAND ? Item(co->worn[nr - MAXINV]) : co.hand().item();
+
+    return it && shows(cn, it) ? it : Item();
 }
 
 /* cn buys the thing from a merchant, or takes it from a body; false: he cannot afford it */
@@ -98,6 +123,7 @@ static bool hand_over(Character co, Character cn, Item thing)
     if (!bought) {
         chlog(cn.nr(), "Took %s", thing->name);
         cn.log(1, "You took a %s.\n", thing->reference);
+        quest_item_taken(cn, thing);
         return true;
     }
     cn->gold -= price;
@@ -131,6 +157,10 @@ void Shop::trade(Character cn, int nr) const
         in = cn.hand().item().nr();
         if (cn.hand().holds_money()) {
             cn.log(0, "You want to sell money? Weird!\n");
+            return;
+        }
+        if (Item(in).is_quest_item()) {
+            cn.log(0, "You still need that for a quest.\n");
             return;
         }
 
@@ -182,7 +212,7 @@ void Shop::trade(Character cn, int nr) const
             if (!hand_over(co, cn, thing)) {
                 return;
             }
-        } else if (nr == SLOT_GOLD && co.is_body() && co->gold) {
+        } else if (nr == SLOT_GOLD && co.is_body() && co->gold && may_search(cn)) {
             cn->gold += co->gold;
             chlog(cn.nr(), "Took %dG %dS", co->gold / 100, co->gold % 100);
             cn.log(1, "You took %dG %dS.\n", co->gold / 100, co->gold % 100);

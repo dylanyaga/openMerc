@@ -430,9 +430,16 @@ bool ContentFiles::read_quests(const fs::path &dir, std::string &err)
 
         return at != char_templates.end() && at->second.temp != 0; /* it has a kind: it is none */
     };
+    const auto is_quests = [&](int n, bool wanted) {
+        const auto at = item_templates.find((size_t)n);
+
+        return at != item_templates.end() && at->second.used && (at->second.driver == IDR_QUESTITEM) == wanted;
+    };
     const QuestWorld world = {.npc = placed,
                               .kind = [&](int n) { return char_templates.count((size_t)n) && !placed(n); },
-                              .item = loaded_templates(item_templates).used,
+                              .item = [&](int n) { return is_quests(n, false); },
+                              .quest_item = [&](int n) { return is_quests(n, true); },
+                              .placed_item = [&](int n) { return items.count((size_t)n) != 0; },
                               .area =
                                       [&places](const std::string &name) {
                                           return std::any_of(places.begin(), places.end(),

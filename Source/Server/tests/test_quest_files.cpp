@@ -24,12 +24,15 @@
 
 namespace {
 
-/* a world with the NPCs 1 to 9, the kinds 100 to 109, the items 200 to 209 and an area "The Cellar" */
+/* a world with the NPCs 1 to 9, the kinds 100 to 109, the items 200 to 209, the quest items 210 to 219,
+   the placed items 5000 to 5009 and an area "The Cellar" */
 QuestWorld small_world()
 {
     return {.npc = [](int n) { return n >= 1 && n <= 9; },
             .kind = [](int n) { return n >= 100 && n <= 109; },
             .item = [](int n) { return n >= 200 && n <= 209; },
+            .quest_item = [](int n) { return n >= 210 && n <= 219; },
+            .placed_item = [](int n) { return n >= 5000 && n <= 5009; },
             .area = [](const std::string &name) { return name == "The Cellar"; },
             .character_name = [](int n) { return n < 100 ? "Jamil" : "Rat"; },
             .item_name = [](int) { return "Amulet"; }};
@@ -112,7 +115,15 @@ TEST_CASE("a quest's file: everything it can say reads the same again when it is
                      .monster_class = 2,
                      .group = 27,
                      .area = "The Cellar"},
-                    {.goal = QuestGoal::bring, .text = "Amulet", .count = 1, .item = 200}};
+                    {.goal = QuestGoal::bring, .text = "Amulet", .count = 1, .item = 200},
+                    {.goal = QuestGoal::collect,
+                     .text = "Tails",
+                     .count = 4,
+                     .item = 210,
+                     .kinds = {100},
+                     .area = "The Cellar",
+                     .chests = {5000, 5001},
+                     .chance = 30}};
     q.rewards = {{QuestGift::exp, 0, 68},   {QuestGift::gold, 0, 500},  {QuestGift::item, 201, 1},
                  {QuestGift::item, 202, 3}, {QuestGift::skill, 19, 31}, {QuestGift::skill, 12, 0}};
     q.choice = {{QuestGift::item, 203, 1}, {QuestGift::item, 204, 1}};
@@ -127,6 +138,8 @@ TEST_CASE("a quest's file: everything it can say reads the same again when it is
     has(text, "giver = 1 # Jamil\n");
     has(text, "\"kind\", 100, \"kind\", 101, \"npc\", 3, \"class\", 2, \"group\", 27, \"area\", \"The Cellar\"], # "
               "Rat, Rat, Jamil");
+    has(text, "[\"collect\", \"Tails\", 4, \"item\", 210, \"kind\", 100, \"area\", \"The Cellar\", \"chest\", 5000, "
+              "\"chest\", 5001, \"chance\", 30], # Amulet, Rat");
     has(text, "[\"skill\", 12], # Bartering\n");
 }
 
@@ -168,6 +181,15 @@ TEST_CASE("a quest's file: what is wrong is refused, and the reason names it")
     has(objective("[\"kill\", \"Rats\", 1, \"kind\", 100, \"area\", \"The Attic\"]"), "no such area");
     has(objective("[\"kill\", \"Rats\", 1, \"item\", 200]"), "says nothing about kill");
     has(objective("[\"bring\", \"Amulet\", 1, \"item\", 300]"), "no such item");
+    has(objective("[\"bring\", \"Tail\", 1, \"item\", 210]"), "no such item"); /* a quest item can't be brought */
+    REQUIRE(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"npc\", 3]") == "");
+    REQUIRE(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"chest\", 5000]") == "");
+    has(objective("[\"collect\", \"Tail\", 1, \"item\", 200, \"npc\", 3]"), "no such quest item");
+    has(objective("[\"collect\", \"Tail\", 1, \"item\", 210]"), "needs"); /* nobody has it */
+    has(objective("[\"collect\", \"Tail\", 1, \"npc\", 3]"), "needs");
+    has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"chest\", 9]"), "no such placed item");
+    has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"npc\", 3, \"chance\", 0]"), "no such chance");
+    has(objective("[\"collect\", \"Tail\", 1, \"item\", 210, \"npc\", 3, \"chance\", 101]"), "no such chance");
 
     REQUIRE(reward("[\"item\", 200, 2]") == "");
     has(reward("[\"fame\", 5]"), "no reward \"fame\"");
@@ -202,4 +224,23 @@ TEST_CASE("quests that name others: those must exist, and none may wait for itse
     has(err, "quest 4 can never be offered");
     CHECK_FALSE(check_quest_links({quest(1, {3}), quest(2, {1}), quest(3, {2})}, err));
     has(err, "can never be offered");
+}
+
+TEST_CASE("quests that collect: a quest item is one quest's, and one row's in it")
+{
+    const auto quest = [](int number, std::vector<int> items) {
+        Quest q;
+
+        q.number = number;
+        for (int item : items) {
+            q.objectives.push_back({.goal = QuestGoal::collect, .text = "x", .item = item, .kinds = {100}});
+        }
+        return q;
+    };
+    std::string err;
+
+    CHECK(check_quest_links({quest(1, {210, 211}), quest(2, {212})}, err));
+    CHECK_FALSE(check_quest_links({quest(1, {210}), quest(2, {210})}, err));
+    has(err, "quests 1 and 2 both collect item 210");
+    CHECK_FALSE(check_quest_links({quest(1, {210, 210})}, err));
 }

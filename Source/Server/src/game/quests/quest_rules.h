@@ -22,6 +22,8 @@
 #include "Common/quest_data.h"
 #include "Common/proto/gen/merc.pb.h"
 
+#include <vector>
+
 struct QuestState;
 
 inline constexpr int QUESTS_AT_ONCE = 25;   /* a player's log holds no more */
@@ -50,6 +52,8 @@ class PlayerQuest {
     const char *abandon() const;
     /* someone died and he gets the kill */
     void count_death(Character victim) const;
+    /* tells him how far he is with an objective, and when that was the last */
+    void tell_progress(size_t objective) const;
 
   private:
     Character player_;
@@ -64,7 +68,9 @@ class PlayerQuest {
 merc_QuestMark quest_mark(Character player, Character npc);
 /* he is near enough to talk to it and sees it */
 bool quest_near(Character player, Character npc);
-/* killer killed victim: it counts for the player's quests (a follower's kill for its master's) */
+/* whose quests a kill counts for: the player's (a follower's kill is its master's) and those of his group he sees */
+std::vector<Character> quest_sharers(Character killer);
+/* killer killed victim: it counts for their quests */
 void quest_death(Character killer, Character victim);
 
 #endif

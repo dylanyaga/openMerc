@@ -24,20 +24,23 @@ inline constexpr size_t QUEST_TEXT_MAX = 1500;    /* bytes of one of its texts *
 inline constexpr size_t QUEST_OBJECTIVES_MAX = 8; /* also the most rewards, and the most to choose from */
 
 enum class QuestGoal {
-    kill, /* characters: of a kind, one placed NPC, a monster class or a group, anywhere or in an area */
-    bring /* ordinary items, taken out of the backpack when the quest is completed */
+    kill,   /* characters: of a kind, one placed NPC, a monster class or a group, anywhere or in an area */
+    bring,  /* ordinary items, taken out of the backpack when the quest is completed */
+    collect /* quest items (IDR_QUESTITEM): in the graves of such characters or in chests, for those on the quest only */
 };
 
 struct QuestObjective {
     QuestGoal goal = QuestGoal::kill;
     std::string text; /* the line in the quest log, "Thieves killed" */
     int count = 1;
-    int item = 0;           /* what to bring (an item template) */
-    std::vector<int> kinds; /* who counts: any of these kinds (character templates) */
-    std::vector<int> npcs;  /* or any of these placed NPCs */
-    int monster_class = 0;  /* or this monster class */
-    int group = 0;          /* or this group */
-    std::string area;       /* only there: the name of an area (areas.toml); empty = anywhere */
+    int item = 0;            /* what to bring or collect (an item template) */
+    std::vector<int> kinds;  /* who counts: any of these kinds (character templates) */
+    std::vector<int> npcs;   /* or any of these placed NPCs */
+    int monster_class = 0;   /* or this monster class */
+    int group = 0;           /* or this group */
+    std::string area;        /* only there: the name of an area (areas.toml); empty = anywhere */
+    std::vector<int> chests; /* what holds a quest item: placed items (containers) */
+    int chance = 100;        /* percent: how often one of those who count has it */
 
     bool operator==(const QuestObjective &) const = default;
 };

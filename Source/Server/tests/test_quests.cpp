@@ -22,9 +22,16 @@
 #include <vector>
 
 #include "core/server.h"
+#include "core/entity.h"
+#include "core/helper.h"
+#include "game/npc/driver.h"
 #include "app/game.h"
 #include "game/quests/quest_gifts.h"
+#include "game/characters/shop.h"
+#include "game/items/item_data.h"
+#include "game/items/kinds/item_kind.h"
 #include "game/quests/quest_goals.h"
+#include "game/quests/quest_items.h"
 #include "game/quests/quest_rules.h"
 #include "game/quests/quest_view.h"
 #include "game/quests/quests.h"
@@ -36,7 +43,7 @@
 namespace {
 
 constexpr int GIVER = 1500, OTHER = 1501, RAT_KIND = 1600, RAT_PLACED = 1601; /* character templates */
-constexpr int CHEESE = 1700, HAT = 1701, SCROLL = 1702;                       /* item templates */
+constexpr int CHEESE = 1700, HAT = 1701, SCROLL = 1702, TAIL = 1703;          /* item templates */
 
 /* a player beside an NPC that gives quests, another NPC, and the things and creatures the quests are about */
 struct QuestWorldRig {
@@ -54,6 +61,7 @@ struct QuestWorldRig {
         define_item_template(CHEESE, {.name = "Cheese", .sprite = 76});
         define_item_template(HAT, {.name = "Hat", .sprite = 77});
         define_item_template(SCROLL, {.name = "Scroll", .sprite = 78});
+        define_item_template(TAIL, {.name = "Tail", .driver = IDR_QUESTITEM, .sprite = 79});
         giver = npc("Jamil", GIVER, 1);
         other = npc("Inga", OTHER, 2);
     }
@@ -77,9 +85,17 @@ struct QuestWorldRig {
     }
     int died = 0; /* each dies on a tile of its own: a body lies there for a while */
 
-    void kill(int temp, int dx = 3)
+    Character kill(int temp, int dx = 3)
     {
-        npc("Rat", temp, dx, ++died).die(me.c);
+        return kill_by(me.c, temp, dx);
+    }
+    /* what lies there then */
+    Character kill_by(Character killer, int temp, int dx = 3)
+    {
+        const Character victim = npc("Rat", temp, dx, ++died);
+
+        victim.die(killer);
+        return victim;
     }
     const QuestState *state(int quest)
     {
@@ -126,6 +142,50 @@ Quest bring_cheese(int number = 1, int count = 1)
     q.title = "Cheese";
     q.objectives = {{.goal = QuestGoal::bring, .text = "Cheese", .count = count, .item = CHEESE}};
     return q;
+}
+
+Quest collect_tails(int number = 1, int count = 1)
+{
+    Quest q = kill_rats(number);
+
+    q.title = "Tails";
+    q.objectives = {{.goal = QuestGoal::collect, .text = "Tails", .count = count, .item = TAIL, .kinds = {RAT_KIND}}};
+    return q;
+}
+
+/* the quest items in a backpack or a body that are this player's */
+std::vector<Item> tails_of(Character holder, Character owner)
+{
+    std::vector<Item> out;
+
+    for (auto [slot, it] : holder.inventory()) {
+        if (it.is_quest_item() && QuestItemData(it).owner() == owner.nr()) {
+            out.push_back(it);
+        }
+    }
+    return out;
+}
+
+int slot_of(Character holder, Item it)
+{
+    int at = -1;
+
+    for (auto [slot, other] : holder.inventory()) {
+        at = other.nr() == it.nr() ? slot : at;
+    }
+    return at;
+}
+
+void join(Character a, Character b)
+{
+    a->player.group_members[0] = b.nr();
+    b->player.group_members[0] = a.nr();
+}
+
+void stand_by(Character c, Character where)
+{
+    c->x = where->x;
+    c->y = (short)(where->y + 1);
 }
 
 const merc_Envelope *find_message(const std::vector<merc_Envelope> &all, pb_size_t tag)
@@ -758,4 +818,333 @@ TEST_CASE("quests: the window closes when the player walks away from the NPC")
     CHECK(got[0].body.quest_list.row_count == 0);
     sync_quests(r.me.ear.c);
     CHECK(messages(r.me.ear).empty()); /* told once */
+}
+
+TEST_CASE("quest items: who has one leaves it for a player on the quest, as long as he lacks it")
+{
+    QuestWorldRig r;
+
+    r.quests({collect_tails(1, 2)});
+    CHECK(tails_of(r.kill(RAT_KIND), r.me.c).empty()); /* not on the quest */
+    r.accept(1);
+    CHECK(tails_of(r.kill(OTHER), r.me.c).empty()); /* he has none */
+
+    Character body = r.kill(RAT_KIND);
+    std::vector<Item> left = tails_of(body, r.me.c);
+    REQUIRE(left.size() == 1);
+    CHECK(left[0]->temp == TAIL);
+    CHECK(left[0]->carried == (unsigned)body.nr());
+    has(all_told(r.me.ear), "left something for your quest");
+
+    stand_by(r.me.c, body);
+    Shop(body).trade(r.me.c, slot_of(body, left[0]));
+    CHECK(tails_of(r.me.c, r.me.c).size() == 1);
+    has(all_told(r.me.ear), "Tails: 1/2");
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+
+    body = r.kill(RAT_KIND);
+    left = tails_of(body, r.me.c);
+    REQUIRE(left.size() == 1);
+    stand_by(r.me.c, body);
+    Shop(body).trade(r.me.c, slot_of(body, left[0]));
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+    CHECK(tails_of(r.kill(RAT_KIND), r.me.c).empty()); /* he has all */
+}
+
+TEST_CASE("quest items: a chance below a hundred leaves one now and then")
+{
+    QuestWorldRig r;
+    Quest q = collect_tails(1, 1000);
+    int found = 0;
+
+    q.objectives[0].chance = 50;
+    r.quests({q});
+    r.accept(1);
+    const Character rat = r.npc("Rat", RAT_KIND, 3, 5);
+    for (int n = 0; n < 40; n++) {
+        quest_loot(r.me.c, rat, rat);
+        found += (int)tails_of(rat, r.me.c).size();
+        rat.destroy_items(); /* the next one */
+    }
+    CHECK(found > 5);
+    CHECK(found < 35);
+}
+
+TEST_CASE("quest items: each of the group who is on the quest finds his own, and sees no other's")
+{
+    QuestWorldRig r;
+    ClientPlayer friend_{{.name = "Bob", .x = ARENA_X, .y = ARENA_Y + 2}, MAXPLAYER - 2};
+    ClientPlayer third{{.name = "Cid", .x = ARENA_X + 1, .y = ARENA_Y + 2}, MAXPLAYER - 3};
+    const Character ann = r.me.c, bob = friend_.c, cid = third.c;
+
+    r.quests({collect_tails()});
+    ann->player.group_members[1] = cid.nr(); /* in the group, not on the quest */
+    cid->player.group_members[1] = ann.nr();
+    join(ann, bob);
+    REQUIRE(ann.group_in_sight().size() == 2);
+    for (Character c : {ann, bob}) {
+        game().quests->log.entry(c, 1) = {.quest = 1, .underway = true, .counts = {0}};
+    }
+    const Character body = r.kill(RAT_KIND);
+    const std::vector<Item> anns = tails_of(body, ann), bobs = tails_of(body, bob);
+    REQUIRE(anns.size() == 1);
+    REQUIRE(bobs.size() == 1);
+    CHECK(tails_of(body, cid).empty());
+    for (Character c : {ann, bob, cid}) {
+        stand_by(c, body);
+    }
+    const Shop grave(body);
+    CHECK(grave.item_at(ann, slot_of(body, anns[0])).nr() == anns[0].nr());
+    CHECK_FALSE(grave.item_at(ann, slot_of(body, bobs[0])));
+    CHECK(grave.item_at(bob, slot_of(body, bobs[0])).nr() == bobs[0].nr());
+    CHECK_FALSE(grave.item_at(bob, slot_of(body, anns[0])));
+    CHECK_FALSE(grave.item_at(cid, slot_of(body, anns[0])));
+
+    /* the window shows as much */
+    messages(friend_.ear);
+    bob.look_at(body, 0, 0, 1);
+    int shown = 0;
+    for (const merc_Envelope &e : messages(friend_.ear)) {
+        for (unsigned n = 0; e.which_body == merc_Envelope_look_slots_tag && n < e.body.look_slots.slot_count; n++) {
+            shown += e.body.look_slots.slot[n].sprite == 79;
+        }
+    }
+    CHECK(shown == 1);
+
+    /* out of sight he has no part in it */
+    bob->x = 40, bob->y = 40;
+    CHECK(tails_of(r.kill(RAT_KIND), bob).empty());
+}
+
+TEST_CASE("quest items: a member of the group fetches his own from the killer's grave, and nothing else")
+{
+    QuestWorldRig r;
+    ClientPlayer friend_{{.name = "Bob", .x = ARENA_X, .y = ARENA_Y + 2}, MAXPLAYER - 2};
+    const Character ann = r.me.c, bob = friend_.c;
+
+    r.quests({collect_tails()});
+    join(ann, bob);
+    game().quests->log.entry(bob, 1) = {.quest = 1, .underway = true, .counts = {0}};
+    const Character rat = r.npc("Rat", RAT_KIND, 3, 5);
+    const Item gem = carry_item(rat, Carried::pack, 0, {.name = "Gem"});
+    const Item hat = carry_item(rat, Carried::worn, WN_HEAD, {.name = "Hat"});
+    rat->gold = 500;
+    rat.die(ann);
+    REQUIRE((int)rat->corpse.owner == ann.nr());
+    const std::vector<Item> his = tails_of(rat, bob);
+    REQUIRE(his.size() == 1);
+
+    const Item stone = make_item({.name = "Tombstone", .driver = IDR_TOMB, .x = rat->x + 1, .y = rat->y});
+    TombData(stone).set_body((unsigned)rat.nr());
+    const Shop grave(rat);
+    for (Character c : {ann, bob}) {
+        stand_by(c, rat);
+    }
+    CHECK_FALSE(grave.may_search(bob));
+    all_told(friend_.ear);
+    CHECK(item_kind(IDR_TOMB).use(bob, stone) == 1);
+    CHECK_FALSE(grave.item_at(bob, slot_of(rat, gem)));
+    CHECK_FALSE(grave.item_at(bob, MAXINV + WN_HEAD));
+    grave.trade(bob, MAXINV + MAXWORN + 1); /* the gold */
+    CHECK(bob->gold == 0);
+    CHECK(rat->gold == 500);
+    grave.trade(bob, slot_of(rat, his[0]));
+    CHECK(tails_of(bob, bob).size() == 1);
+    CHECK(item_kind(IDR_TOMB).use(bob, stone) == 0); /* there is nothing of his any more */
+    has(all_told(friend_.ear), "not yours");
+
+    CHECK(grave.item_at(ann, slot_of(rat, gem)).nr() == gem.nr());
+    CHECK(grave.item_at(ann, MAXINV + WN_HEAD).nr() == hat.nr());
+    ann->player.allowed_looter = bob.nr();
+    CHECK(grave.may_search(bob));
+    CHECK(grave.item_at(bob, slot_of(rat, gem)).nr() == gem.nr());
+}
+
+TEST_CASE("quest items: when the body has no room he gets it at once, and with a full backpack the next one")
+{
+    QuestWorldRig r;
+
+    r.quests({collect_tails()});
+    r.accept(1);
+    const Character rat = r.npc("Rat", RAT_KIND, 3, 5);
+    for (int slot = 0; slot < MAXINV; slot++) {
+        carry_item(rat, Carried::pack, slot);
+        carry_item(r.me.c, Carried::pack, slot);
+    }
+    all_told(r.me.ear);
+    quest_loot(r.me.c, rat, rat);
+    has(all_told(r.me.ear), "your backpack is full");
+    CHECK(tails_of(r.me.c, r.me.c).empty());
+    const Item out(r.me.c->item[7]);
+    r.me.c.release(out);
+    out->used = USE_EMPTY;
+    quest_loot(r.me.c, rat, rat);
+    CHECK(tails_of(r.me.c, r.me.c).size() == 1);
+    has(all_told(r.me.ear), "Tails: 1/1");
+}
+
+TEST_CASE("quest items: a chest has one for each who is on the quest, open or not, and what it holds besides")
+{
+    QuestWorldRig r;
+    const Item chest = make_item({.name = "Chest",
+                                  .flags = IF_USE | IF_USESPECIAL | IF_USEACTIVATE,
+                                  .driver = IDR_CREATEITEM,
+                                  .x = ARENA_X + 1,
+                                  .y = ARENA_Y + 1});
+    CreateData(chest).set_template_nr(HAT);
+    chest->duration = 1000;
+    Quest q = collect_tails();
+    q.objectives[0].kinds.clear();
+    q.objectives[0].chests = {chest.nr()};
+    r.quests({q});
+
+    chest.use(r.me.c, false);
+    CHECK(tails_of(r.me.c, r.me.c).empty()); /* not on the quest: only what is in it for all */
+    CHECK(r.me.c.inventory().begin() != r.me.c.inventory().end());
+    REQUIRE(chest->active);
+    r.accept(1);
+    chest.use(r.me.c, false); /* it is open and empty, but not for him */
+    CHECK(tails_of(r.me.c, r.me.c).size() == 1);
+    CHECK(r.me.c->cerrno == ERR_SUCCESS);
+    chest.use(r.me.c, false);
+    CHECK(tails_of(r.me.c, r.me.c).size() == 1);
+    CHECK(r.me.c->cerrno == ERR_FAILED);
+}
+
+TEST_CASE("quest items: they can't be given away, sold, stored or dropped; the NPC who wants it opens the quest")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    const Character bob = make_player({.name = "Bob", .x = ARENA_X, .y = ARENA_Y + 2});
+    const auto in_hand = [&] {
+        const Item it = tails_of(ann, ann).at(0);
+
+        ann.release(it);
+        ann.hand().hold(it);
+        it->carried = ann.nr();
+        return it;
+    };
+
+    r.quests({collect_tails()});
+    r.accept(1);
+    const Character body = r.kill(RAT_KIND);
+    stand_by(ann, body);
+    Shop(body).trade(ann, slot_of(body, tails_of(body, ann).at(0)));
+
+    const Item it = in_hand();
+    CHECK_FALSE(it.may_give()); /* what dropping and the depot ask */
+    ann.give_held_to(bob);
+    CHECK(ann.hand().holds(it));
+    CHECK(tails_of(bob, ann).empty());
+
+    const Character merchant = r.npc("Merchant", 1502, 0, 3);
+    merchant->flags |= CF_MERCHANT;
+    merchant->gold = 100000;
+    it->flags |= IF_MISC;
+    ItemTemplate(HAT)->flags |= IF_MISC;
+    merchant->npc.sale[0] = HAT;
+    Shop(merchant).trade(ann, 0);
+    CHECK(ann.hand().holds(it));
+
+    messages(r.me.ear);
+    ann.give_held_to(r.giver);
+    CHECK(find_message(messages(r.me.ear), merc_Envelope_quest_page_tag));
+    CHECK(ann.hand().empty());
+    CHECK(tails_of(ann, ann).size() == 1); /* he hands it in with the quest */
+    CHECK(tails_of(r.giver, ann).empty());
+}
+
+TEST_CASE("quest items: they stay with a player who dies")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+
+    r.quests({collect_tails(1, 2)});
+    r.accept(1);
+    const auto own = [&](Carried where) {
+        const Item it = carry_item(ann, where, 0, {.name = "Tail", .driver = IDR_QUESTITEM});
+
+        it->temp = TAIL;
+        QuestItemData(it).set_owner(ann.nr());
+        return it;
+    };
+    const Item packed = own(Carried::pack), held = own(Carried::hand);
+    ann.die(r.other);
+    CHECK(ann->item[0] == (unsigned)packed.nr());
+    CHECK(ann.hand().holds(held));
+    CHECK(packed->used == USE_ACTIVE);
+    CHECK(held->used == USE_ACTIVE);
+    for (Character c : Character::all()) {
+        if (c.is_body()) {
+            CHECK(tails_of(c, ann).empty());
+            CHECK(c.hand().empty());
+        }
+    }
+}
+
+TEST_CASE("quest items: they go with the quest, handed in or given up, wherever they are; another's do not count")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    const Character bob = make_player({.name = "Bob", .x = ARENA_X, .y = ARENA_Y + 2});
+    const auto tail = [&](Character holder, Character owner, int slot) {
+        const Item it = carry_item(holder, Carried::pack, slot, {.name = "Tail", .driver = IDR_QUESTITEM});
+
+        it->temp = TAIL;
+        QuestItemData(it).set_owner(owner.nr());
+        return it;
+    };
+
+    r.quests({collect_tails()});
+    game().quests->log.entry(bob, 1) = {.quest = 1, .underway = true, .counts = {0}};
+    r.accept(1);
+    const Item bobs = tail(ann, bob, 0);
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    const Item mine = tail(ann, ann, 1), spare = tail(ann, ann, 2), left = tail(r.other, ann, 0);
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+    r.complete(1);
+    CHECK(r.state(1)->times_done == 1);
+    for (Item it : {mine, spare, left}) {
+        CHECK(it->used == USE_EMPTY);
+    }
+    CHECK(ann->item[1] == 0);
+    CHECK(ann->item[2] == 0);
+    CHECK(r.other->item[0] == 0);
+    CHECK(bobs->used == USE_ACTIVE);
+
+    r.quests({collect_tails()});
+    game().quests->log.forget(ann, 1);
+    r.accept(1);
+    const Item again = tail(ann, ann, 1);
+    r.me.answers(ask_quest(merc_QuestAct_Action_ABANDON, 1, 0));
+    CHECK(again->used == USE_EMPTY);
+    CHECK(ann->item[1] == 0);
+}
+
+TEST_CASE("quests: a kill counts for everyone of the group who is on the quest and in sight")
+{
+    QuestWorldRig r;
+    const Character bob = make_player({.name = "Bob", .x = ARENA_X, .y = ARENA_Y + 2});
+    const auto count_of = [](Character c) {
+        return game().quests->log.find(c, 1)->counts.at(0);
+    };
+
+    r.quests({kill_rats(1, 5)});
+    for (Character c : {r.me.c, bob}) {
+        game().quests->log.entry(c, 1) = {.quest = 1, .underway = true, .counts = {0}};
+    }
+    r.kill(RAT_KIND);
+    CHECK(count_of(r.me.c) == 1);
+    CHECK(count_of(bob) == 0); /* no group */
+    r.me.c->player.group_members[0] = bob.nr();
+    r.kill(RAT_KIND);
+    CHECK(count_of(bob) == 0); /* only one of them says so */
+    join(r.me.c, bob);
+    r.kill(RAT_KIND);
+    CHECK(count_of(r.me.c) == 3);
+    CHECK(count_of(bob) == 1);
+    bob->x = 40, bob->y = 40;
+    r.kill(RAT_KIND);
+    CHECK(count_of(r.me.c) == 4);
+    CHECK(count_of(bob) == 1); /* out of sight */
 }

@@ -223,22 +223,23 @@ static void describe_framed(Character cn, Character co, int p, int autoflag)
     }
     unsigned short sprite[MAXSHOP] = {};
     unsigned price[MAXSHOP] = {};
+    const Shop what(co);
 
     for (int m = 0; m < MAXINV; m++) {
-        if ((in = co->item[m]) != 0) {
+        if ((in = co->item[m]) != 0 && what.shows(cn, Item(in))) {
             sprite[m] = Item(in)->sprite[0];
             price[m] = co.has(CF_MERCHANT) ? Shop::barter(cn, Item(in).value(), 1) : 0;
         }
     }
     for (int m = 0; m < MAXWORN; m++) { /* the look's slots: the backpack, then the worn ones */
-        if ((in = co->worn[m]) != 0 && co.is_body()) {
+        if ((in = co->worn[m]) != 0 && co.is_body() && what.shows(cn, Item(in))) {
             sprite[MAXINV + m] = Item(in)->sprite[0];
         }
     }
-    if ((in = co.hand().item().nr()) != 0 && co.is_body()) {
+    if ((in = co.hand().item().nr()) != 0 && co.is_body() && what.shows(cn, Item(in))) {
         sprite[60] = Item(in)->sprite[0];
     }
-    if (co->gold && co.is_body()) {
+    if (co->gold && co.is_body() && what.may_search(cn)) {
         spr = co->gold > 999999  ? 121
               : co->gold > 99999 ? 120
               : co->gold > 9999  ? 41

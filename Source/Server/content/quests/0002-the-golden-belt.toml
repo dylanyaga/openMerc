@@ -19,7 +19,7 @@ done = [
   "A bargain is a bargain. Hold your weapon out, and repeat after me.",
 ]
 objectives = [
-  ["bring", "Golden belt", 1, "item", 113], # Belt (113)
+  ["collect", "Golden belt", 1, "item", 1316, "npc", 47], # Golden Belt (1316), Ghost
 ]
 rewards = [
   ["skill", 18], # Enhance Weapon

@@ -28,6 +28,7 @@
 #include "core/entity.h"
 #include "app/game.h"
 #include "app/game_log.h"
+#include "game/quests/quest_view.h"
 
 bool Item::may_give() const
 {
@@ -40,7 +41,12 @@ bool Item::may_give() const
     if (in->temp == IT_LAGSCROLL) {
         return false; // lag scroll
     }
-    return true;
+    return !is_quest_item();
+}
+
+bool Item::is_quest_item() const
+{
+    return sane() && rec().driver == IDR_QUESTITEM;
 }
 
 void Character::give_held_to(Character co) const
@@ -74,6 +80,15 @@ void Character::give_held_to(Character co) const
 
         cn.update();
 
+        return;
+    }
+
+    if (Item(in).is_quest_item() && quest_wants(cn, co, Item(in)->temp)) { /* the quest's page is open now */
+        cn.hand().clear();
+        if (!cn.take(Item(in))) {
+            cn.hand().hold(Item(in));
+        }
+        cn->misc_action = DR_IDLE;
         return;
     }
 

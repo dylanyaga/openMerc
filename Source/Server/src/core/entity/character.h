@@ -18,6 +18,8 @@
 #ifndef OPENMERC_ENTITY_CHARACTER_H
 #define OPENMERC_ENTITY_CHARACTER_H
 
+#include <vector>
+
 #include "core/data.h"
 #include "core/numbers.h"
 #include "core/entity/ids.h"
@@ -327,6 +329,9 @@ class Character : public Handle<Character, CharId, struct character> {
     void tell_last_seen(char *name) const;
     /* whether co is in its group list (data 1-9; was isgroup) */
     bool has_in_group(Character co) const;
+    /* a player's group: those in both lists whom he sees, without himself. They share his experience and what a kill
+       counts for their quests */
+    std::vector<Character> group_in_sight() const;
     /* a character number from a command argument: digits are the number,
        a name the character so named ("self" itself), none itself (was
        dbatoi_self) */

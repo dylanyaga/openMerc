@@ -138,6 +138,25 @@ class PersonalData {
     Item h_;
 };
 
+/* IDR_QUESTITEM */
+class QuestItemData {
+  public:
+    constexpr explicit QuestItemData(Item h) : h_(h)
+    {}
+    /* the player it is for (cn) */
+    int owner() const
+    {
+        return (int)h_->data[IDD_QUESTITEM_OWNER];
+    }
+    void set_owner(int v) const
+    {
+        h_->data[IDD_QUESTITEM_OWNER] = (unsigned int)v;
+    }
+
+  private:
+    Item h_;
+};
+
 /* IDR_GOLDCHEST */
 class GoldChestData {
   public:

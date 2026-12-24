@@ -116,9 +116,11 @@ class Item : public Handle<Item, ItemId, struct item> {
        look_at checks first that it can see it) */
     void describe_to(Character viewer) const;
 
-    /* whether it may be given away or stored (not a lag scroll); true for
-       no item (game/characters/inventory.cpp, was do_maygive) */
+    /* whether it may be given away or stored (not a lag scroll or a quest
+       item); true for no item (game/characters/inventory.cpp, was do_maygive) */
     bool may_give() const;
+    /* something a quest asks for, there for one player only (quests/quest_items.h) */
+    bool is_quest_item() const;
     /* what it is worth, in silver; 0 for no item (was do_item_value) */
     int value() const;
 };

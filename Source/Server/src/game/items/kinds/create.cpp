@@ -28,6 +28,7 @@
 #include "game/effects/effect_kind.h"
 #include "game/npc/driver.h"
 #include "core/entity.h"
+#include "game/characters/shop.h"
 #include "game/skills/skill_driver.h"
 
 static int create_item_use(Character c, Item it)
@@ -145,10 +146,10 @@ static int tomb_use(Character c, Item it)
 {
     Character body(TombData(it).body());
     int owner = body->corpse.owner;
+    const Shop grave(body);
 
-    // prevent graverobbing by the unauthorized
-    if (owner && owner != c.nr() && !c.may_attack(Character(owner), 0) &&
-        Character(owner)->player.allowed_looter != c.nr()) {
+    // prevent graverobbing by the unauthorized (who fetches a quest's thing sees no other)
+    if (!grave.may_search(c) && !grave.has_quest_item_for(c)) {
         c.log(0,
               "This is %s's grave, not yours. "
               "You may only search it with %s permission.\n",

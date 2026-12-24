@@ -33,6 +33,8 @@ QuestWorld anything_goes()
     return {.npc = yes,
             .kind = yes,
             .item = yes,
+            .quest_item = yes,
+            .placed_item = yes,
             .area = [](const std::string &) { return true; },
             .character_name = nullptr,
             .item_name = nullptr};

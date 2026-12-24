@@ -20,6 +20,7 @@
 #include "app/game_log.h"
 #include "game/quests/quest_gifts.h"
 #include "game/quests/quest_goals.h"
+#include "game/quests/quest_items.h"
 #include "game/quests/quest_rules.h"
 #include "game/quests/quests.h"
 
@@ -186,6 +187,7 @@ const char *PlayerQuest::complete(unsigned choice) const
     s.counts.clear();
     s.times_done++;
     s.last_done = (int64_t)merc_time();
+    sweep_quest_items(); /* those he had too many of */
     player_.log(1, "Quest completed: %s\n", quest_.title.c_str());
     chlog(player_.nr(), "Completes quest %d (%s)", quest_.number, quest_.title.c_str());
     for (const QuestReward &r : gifts) {
@@ -208,6 +210,7 @@ const char *PlayerQuest::abandon() const
     } else {
         game().quests->log.forget(player_, quest_.number);
     }
+    sweep_quest_items();
     player_.log(1, "Quest given up: %s\n", quest_.title.c_str());
     chlog(player_.nr(), "Gives up quest %d (%s)", quest_.number, quest_.title.c_str());
     return nullptr;
@@ -224,7 +227,12 @@ void PlayerQuest::progress(size_t n) const
         return;
     }
     s.counts[n]++;
-    player_.log(1, "%s: %d/%d\n", o.text.c_str(), s.counts[n], o.count);
+    tell_progress(n);
+}
+
+void PlayerQuest::tell_progress(size_t n) const
+{
+    player_.log(1, "%s: %d/%d\n", quest_.objectives[n].text.c_str(), have(n), quest_.objectives[n].count);
     if (ready()) {
         player_.log(1, "Quest ready to be handed in: %s\n", quest_.title.c_str());
     }
@@ -280,18 +288,31 @@ bool quest_near(Character player, Character npc)
            player.sees(npc);
 }
 
-void quest_death(Character killer, Character victim)
+std::vector<Character> quest_sharers(Character killer)
 {
     const Character player = killer.is_player() ? killer : killer.master();
 
-    if (!player.living() || !player.is_player() || victim.is_player()) {
+    if (!player.living() || !player.is_player()) {
+        return {};
+    }
+    std::vector<Character> all = player.group_in_sight();
+
+    all.insert(all.begin(), player);
+    return all;
+}
+
+void quest_death(Character killer, Character victim)
+{
+    if (victim.is_player()) {
         return;
     }
-    const std::vector<QuestState> list = game().quests->log.of(player); /* a copy: counting may change it */
+    for (Character player : quest_sharers(killer)) {
+        const std::vector<QuestState> list = game().quests->log.of(player); /* a copy: counting may change it */
 
-    for (const QuestState &s : list) {
-        if (const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr) {
-            PlayerQuest(player, *q).count_death(victim);
+        for (const QuestState &s : list) {
+            if (const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr) {
+                PlayerQuest(player, *q).count_death(victim);
+            }
         }
     }
 }

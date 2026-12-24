@@ -43,6 +43,7 @@ constexpr int MOST = 1000000000;
 /* What an objective row may say after its text and count: a word and its value */
 struct ObjectiveKey {
     const char *word;
+    const char *called; /* what there is none of when the value is wrong */
     /* the value into the objective; false: not a value for it */
     bool (*read)(const TomlValue &v, const QuestWorld &world, QuestObjective &o);
     /* its words and values as they are written, "" for none; each name it stands for is added to names */
@@ -72,7 +73,7 @@ std::string write_number(const char *word, int n)
     return n ? std::string(", \"") + word + "\", " + std::to_string(n) : "";
 }
 
-constexpr ObjectiveKey KEY_ITEM = {"item",
+constexpr ObjectiveKey KEY_ITEM = {"item", "item",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
                                        o.item = is_number(v, 1, MOST) ? (int)v.integer : 0;
                                        return o.item && world.item(o.item);
@@ -81,7 +82,13 @@ constexpr ObjectiveKey KEY_ITEM = {"item",
                                        add_name(names, o.item && world.item_name ? world.item_name(o.item) : "");
                                        return write_number("item", o.item);
                                    }};
-constexpr ObjectiveKey KEY_KIND = {"kind",
+constexpr ObjectiveKey KEY_QUEST_ITEM = {"item", "quest item",
+                                         [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
+                                             o.item = is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                             return o.item && world.quest_item(o.item);
+                                         },
+                                         KEY_ITEM.write};
+constexpr ObjectiveKey KEY_KIND = {"kind", "kind",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
                                        o.kinds.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
                                        return o.kinds.back() && world.kind(o.kinds.back());
@@ -89,7 +96,7 @@ constexpr ObjectiveKey KEY_KIND = {"kind",
                                    [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
                                        return write_numbers("kind", o.kinds, world, names);
                                    }};
-constexpr ObjectiveKey KEY_NPC = {"npc",
+constexpr ObjectiveKey KEY_NPC = {"npc", "npc",
                                   [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
                                       o.npcs.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
                                       return o.npcs.back() && world.npc(o.npcs.back());
@@ -97,7 +104,7 @@ constexpr ObjectiveKey KEY_NPC = {"npc",
                                   [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
                                       return write_numbers("npc", o.npcs, world, names);
                                   }};
-constexpr ObjectiveKey KEY_CLASS = {"class",
+constexpr ObjectiveKey KEY_CLASS = {"class", "class",
                                     [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
                                         o.monster_class = is_number(v, 1, 127) ? (int)v.integer : 0;
                                         return o.monster_class != 0;
@@ -106,13 +113,13 @@ constexpr ObjectiveKey KEY_CLASS = {"class",
                                         return write_number("class", o.monster_class);
                                     }};
 constexpr ObjectiveKey KEY_GROUP = {
-        "group",
+        "group", "group",
         [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
             o.group = is_number(v, 1, MOST) ? (int)v.integer : 0;
             return o.group != 0;
         },
         [](const QuestObjective &o, const QuestWorld &, std::string &) { return write_number("group", o.group); }};
-constexpr ObjectiveKey KEY_AREA = {"area",
+constexpr ObjectiveKey KEY_AREA = {"area", "area",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
                                        o.area = is_text(v) ? v.string : "";
                                        return !o.area.empty() && world.area(o.area);
@@ -120,6 +127,33 @@ constexpr ObjectiveKey KEY_AREA = {"area",
                                    [](const QuestObjective &o, const QuestWorld &, std::string &) {
                                        return o.area.empty() ? std::string() : ", \"area\", " + quoted(o.area);
                                    }};
+
+constexpr ObjectiveKey KEY_CHEST = {"chest", "placed item",
+                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
+                                        o.chests.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
+                                        return o.chests.back() && world.placed_item(o.chests.back());
+                                    },
+                                    [](const QuestObjective &o, const QuestWorld &, std::string &) {
+                                        std::string s;
+
+                                        for (int n : o.chests) {
+                                            s += write_number("chest", n);
+                                        }
+                                        return s;
+                                    }};
+constexpr ObjectiveKey KEY_CHANCE = {"chance", "chance (1 to 100 percent)",
+                                     [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
+                                         o.chance = is_number(v, 1, 100) ? (int)v.integer : 0;
+                                         return o.chance != 0;
+                                     },
+                                     [](const QuestObjective &o, const QuestWorld &, std::string &) {
+                                         return o.chance == 100 ? std::string() : write_number("chance", o.chance);
+                                     }};
+
+bool names_someone(const QuestObjective &o)
+{
+    return !o.kinds.empty() || !o.npcs.empty() || o.monster_class || o.group;
+}
 
 struct GoalRules {
     QuestGoal goal;
@@ -133,9 +167,14 @@ const GoalRules goals[] = {
         {QuestGoal::kill,
          "kill",
          {&KEY_KIND, &KEY_NPC, &KEY_CLASS, &KEY_GROUP, &KEY_AREA},
-         [](const QuestObjective &o) { return !o.kinds.empty() || !o.npcs.empty() || o.monster_class || o.group; },
+         names_someone,
          "\"kind\", \"npc\", \"class\" or \"group\""},
         {QuestGoal::bring, "bring", {&KEY_ITEM}, [](const QuestObjective &o) { return o.item != 0; }, "\"item\""},
+        {QuestGoal::collect,
+         "collect",
+         {&KEY_QUEST_ITEM, &KEY_KIND, &KEY_NPC, &KEY_CLASS, &KEY_GROUP, &KEY_AREA, &KEY_CHEST, &KEY_CHANCE},
+         [](const QuestObjective &o) { return o.item && (names_someone(o) || !o.chests.empty()); },
+         "\"item\", and who (\"kind\", \"npc\", \"class\", \"group\") or what (\"chest\") has it"},
 };
 
 const GoalRules &rules_of(QuestGoal goal)
@@ -190,7 +229,7 @@ bool read_objective(const TomlValue &row, const QuestWorld &world, QuestObjectiv
             return false;
         }
         if (!(*k)->read(a[i + 1], world, o)) {
-            err = "\"" + o.text + "\": no such " + (*k)->word;
+            err = "\"" + o.text + "\": no such " + (*k)->called;
             return false;
         }
     }
@@ -543,6 +582,16 @@ bool check_quest_links(const std::vector<Quest> &quests, std::string &err)
                           ", which does not exist";
                     return false;
                 }
+            }
+        }
+    }
+    std::map<int, int> collected; /* quest item, whose */
+    for (const Quest &q : quests) {
+        for (const QuestObjective &o : q.objectives) {
+            if (o.goal == QuestGoal::collect && !collected.emplace(o.item, q.number).second) {
+                err = "quests " + std::to_string(collected[o.item]) + " and " + std::to_string(q.number) +
+                      " both collect item " + std::to_string(o.item) + ": each needs one of its own";
+                return false;
             }
         }
     }

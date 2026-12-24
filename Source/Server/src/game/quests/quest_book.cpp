@@ -26,6 +26,11 @@ QuestBook::QuestBook(std::vector<Quest> quests) : quests_(std::move(quests))
         if (q.ender != q.giver) {
             by_npc_[q.ender].push_back(q.number);
         }
+        for (const QuestObjective &o : q.objectives) {
+            if (o.goal == QuestGoal::collect) {
+                by_item_[o.item] = q.number;
+            }
+        }
     }
 }
 
@@ -43,4 +48,11 @@ const std::vector<int> &QuestBook::of_npc(int npc) const
     const auto at = by_npc_.find(npc);
 
     return at == by_npc_.end() ? none : at->second;
+}
+
+const Quest *QuestBook::collecting(int item_template) const
+{
+    const auto at = by_item_.find(item_template);
+
+    return at == by_item_.end() ? nullptr : find(at->second);
 }

@@ -1,0 +1,9 @@
+# item template 1316
+used                = 1
+name                = "Golden Belt"
+reference           = "golden belt"
+description         = "The golden belt of a man long dead. Its threads glow faintly. Sirjan wants to study it."
+flags               = 20
+sprite              = [1375, 0]
+status              = [1, 0]
+driver              = 71

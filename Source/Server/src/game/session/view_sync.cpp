@@ -814,37 +814,132 @@ static int action_shown(Character c)
     return action;
 }
 
-static void inline empty_field(struct cmap *smap, int n)
+/* what a tile shows of which nothing is known */
+static constexpr struct cmap empty_field()
 {
-    smap[n].ba_sprite = SPR_EMPTY;
-    smap[n].flags = 0;
-    smap[n].injured = smap[n].tomb = smap[n].death = 0;
-    smap[n].spell = 0;
-    smap[n].zone = 0;
-    smap[n].light = 0;
-    smap[n].lamp = 15;
+    struct cmap t = {};
 
-    smap[n].ch_sprite = 0;
-    smap[n].ch_status = 0;
-    smap[n].ch_status2 = 0;
-    smap[n].ch_speed = 0;
-    smap[n].ch_nr = 0;
-    smap[n].ch_id = 0;
-    smap[n].ch_proz = 0;
-    smap[n].ch_alpha = 0;
-    smap[n].ch_tint = 0;
-    smap[n].ch_noshadow = 0;
-    smap[n].ch_mark = 0;
+    t.ba_sprite = SPR_EMPTY;
+    t.lamp = 15;
+    return t;
+}
 
-    smap[n].it_sprite = 0;
-    smap[n].it_status = 0;
-    smap[n].it_alpha = 0;
-    smap[n].it_tint = 0;
-    smap[n].it_x = smap[n].it_y = 0;
+/* the marks on the ground, and what a roof, water or his own eyes make of it */
+static void show_marks(struct cmap &t, Tile tile, bool infrared)
+{
+    const unsigned long long flags = tile->flags;
+    /* how hurt the ground is: the three bits 1, 3, 5, 7 mean the levels 1..4 (the others show nothing) */
+    const unsigned hurt = (flags & MF_GFX_INJURED ? 1u : 0u) | (flags & MF_GFX_INJURED1 ? 2u : 0u) |
+                          (flags & MF_GFX_INJURED2 ? 4u : 0u);
 
-    smap[n].fg_sprite = 0;
-    smap[n].decor = 0;
-    smap[n].decor_x = smap[n].decor_y = 0;
+    t.injured = hurt & 1 ? (unsigned char)(hurt / 2 + 1) : 0;
+    t.death = (unsigned char)gfx_field(flags, MF_GFX_DEATH);
+    t.tomb = (unsigned char)gfx_field(flags, MF_GFX_TOMB);
+    t.spell = (unsigned char)gfx_field(flags, MF_GFX_SPELL);
+    t.flags |= (flags & MF_UWATER ? UWATER : 0) | (flags & MF_INDOORS ? ROOFED : 0) | (infrared ? INFRARED : 0);
+}
+
+/* the wall, tree or table on a tile he sees, and what hangs there */
+static void show_scenery(struct cmap &t, int m)
+{
+    const Tile tile(m);
+
+    t.fg_sprite = tile->fsprite;
+    t.decor = tile->decor;
+    if (t.decor) {
+        t.decor_x = tile->decor_x;
+        t.decor_y = tile->decor_y;
+    }
+    if (t.fg_sprite && tile.has(MF_SIGHTBLOCK)) {
+        t.flags |= ISWALL;
+    }
+    if (tile.has(MF_SURFACE)) {
+        t.flags |= ISSURFACE | (beside_free(m) ? 0 : ISNOREACH);
+    }
+}
+
+/* somebody he sees, from `distance` (Character::sees) */
+static void show_character(struct cmap &t, Character viewer, Character co, int distance)
+{
+    t.ch_sprite = co->sprite_override ? co->sprite_override : co->sprite;
+    t.ch_status = co->status;
+    t.ch_status2 = action_shown(co);
+    t.ch_speed = co->speed;
+    t.ch_nr = co.nr();
+    t.ch_id = (unsigned short)co.identity();
+    t.ch_alpha = co->alpha;
+    t.ch_tint = co->tint;
+    t.ch_noshadow = co.has(CF_NOSHADOW) ? 1 : 0;
+    t.ch_mark = (unsigned char)quest_mark(viewer, co);
+    if (distance <= 75 && co->hp[ST_TOTAL] > 0) { /* near enough to see how he is */
+        t.ch_proz = ((co->a_hp + 5) / 10) / co->hp[ST_TOTAL];
+    }
+    t.flags |= ISCHAR | (co->stunned ? STUNNED : 0) | (co.has(CF_STONED) ? STUNNED | STONED : 0);
+}
+
+/* what lies or stands on a tile he sees, when he sees it; one hidden inside a wall is hidden from everybody */
+static void show_item(struct cmap &t, Character viewer, Item it)
+{
+    if (((t.flags & ISWALL) && (it->flags & IF_HIDDEN)) || ((it->flags & (IF_TAKE | IF_HIDDEN)) && !viewer.sees(it))) {
+        return;
+    }
+    const int now = it->active ? 1 : 0;
+
+    t.it_sprite = it->sprite[now];
+    t.it_status = it->status[now];
+    if (t.it_sprite) {
+        t.it_alpha = it->alpha;
+        t.it_tint = it->tint;
+    }
+    if (it->light[now] > 0) {
+        t.flags |= WARM;
+    }
+    if (it->flags & (IF_LOOK | IF_LOOKSPECIAL)) {
+        t.flags |= ISITEM;
+    }
+    if (!(it->flags & IF_TAKE) && it->flags & (IF_USE | IF_USESPECIAL)) {
+        t.flags |= ISUSABLE;
+    }
+}
+
+/* what a tile of the map shows him: nothing in the dark; of a tile he cannot see only that it is there and how bright;
+   its ground, walls, items and people appear when he sees it */
+static struct cmap shown_tile(Character viewer, int m, bool visible)
+{
+    const Tile tile(m);
+    struct cmap t = empty_field();
+    int light = viewer.light_seen(max(tile->light, tile.daylight()));
+    const bool infrared = light <= 5 && viewer.has(CF_INFRARED);
+
+    if (light == 0 && tile->ch == (unsigned int)viewer.nr()) {
+        light = 1; /* everybody sees himself */
+    }
+    if (light == 0) {
+        return t;
+    }
+    show_marks(t, tile, infrared);
+    t.zone = tile->zone;
+    t.light = (unsigned char)light_level(light);
+    /* what the tile's own light (a lamp, a spell) makes of it, without the day: the client keeps a lit tile out of a
+       cloud's shade */
+    t.lamp = (unsigned char)light_level(viewer.light_seen(tile->light));
+    if (!visible) {
+        t.flags |= INVIS;
+        return t;
+    }
+    t.ba_sprite = tile->sprite;
+    show_scenery(t, m);
+    if (const Character co = tile.character()) {
+        if (const int distance = viewer.sees(co)) {
+            show_character(t, viewer, co, distance);
+        }
+    }
+    if (const Item it = Item(tile->it)) {
+        show_item(t, viewer, it);
+    }
+    t.it_x = tile->item_x;
+    t.it_y = tile->item_y;
+    return t;
 }
 
 /* the map area a view covers: the tiles around the character, less a margin
@@ -865,15 +960,10 @@ constexpr ViewArea speed_saving_view{.top_cut = 3, .bottom_cut = 0, .left_cut = 
 void ViewArea::update(Connection &c) const
 {
     const int top = top_cut, bottom = bottom_cut, left = left_cut, right = right_cut;
-    int cn, co, light, tmp, visible, infra = 0;
+    const Character ch((int)c.usnr);
     int x, y, n, m;
     int ys, ye, xs, xe;
-    unsigned char do_all = 0;
-    struct cmap *smap;
-
-    cn = c.usnr;
-    Character ch(cn);
-    smap = c.smap;
+    bool do_all = false;
 
     ys = ch->y - (TILEY / 2) + top;
     ye = ch->y + (TILEY / 2) - bottom;
@@ -889,7 +979,7 @@ void ViewArea::update(Connection &c) const
         memcpy(c.visi, view.vis, Visibility::SIZE * Visibility::SIZE);
         c.vx = view.x;
         c.vy = view.y;
-        do_all = 1;
+        do_all = true;
     }
 
     /* what he sees of the whole window: his sight map reaches 16 tiles, the window 32, so a wider one (the same
@@ -897,7 +987,7 @@ void ViewArea::update(Connection &c) const
        when a door far off opens) */
     if (do_all || c.wide.x != ch->x || c.wide.y != ch->y) {
         game().visibility.fill_wide(c.wide, ch->x, ch->y);
-        do_all = 1;
+        do_all = true;
     }
 
     /* every tile looks different by another daylight, or with eyes that make more or less of it (light_seen) */
@@ -905,7 +995,7 @@ void ViewArea::update(Connection &c) const
 
     if (c.seen_by != seen_by) {
         c.seen_by = seen_by;
-        do_all = 1;
+        do_all = true;
     }
 
     if (do_all) {
@@ -916,196 +1006,18 @@ void ViewArea::update(Connection &c) const
          y++, m += MAPX - TILEX + left + right, n += left + right) {
         for (x = xs; x < xe; x++, n++, m++) {
             // above the map's first row or below its last there is nothing to compare
-            // with (the old code read past the map there; left and right of it, m is
-            // a tile of the next or previous row, and the legacy compare stays)
+            // with (left and right of it, m is a tile of the next or previous row)
             if (m < 0 || m >= MAPX * MAPY) {
-                empty_field(smap, n);
+                c.smap[n] = empty_field();
                 continue;
             }
-            if (do_all || Tile(m)->it || Tile(m)->ch ||
-                memcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) // any change on map data?
-            {
-                memcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
-            } else {
+            if (!do_all && !Tile(m)->it && !Tile(m)->ch &&
+                !memcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) { /* as it was */
                 continue;
             }
-
+            memcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
             c.made.set((size_t)n);
-
-            // field outside of map? then display empty one.
-            if (x < 0 || y < 0 || x >= MAPX || y >= MAPY) {
-                empty_field(smap, n);
-                continue;
-            }
-
-            // calculate light
-            tmp = Tile(m).daylight();
-
-            light = max(Tile(m)->light, tmp);
-            light = ch.light_seen(light);
-            if (light <= 5 && ch.has(CF_INFRARED)) {
-                infra = 1;
-            } else {
-                infra = 0;
-            }
-
-            // everybody sees himself
-            if (light == 0 && Tile(m)->ch == (unsigned int)cn) {
-                light = 1;
-            }
-
-            // no light, nothing visible
-            if (light == 0) {
-                empty_field(smap, n);
-                continue;
-            }
-
-            // --- Begin of Flags -----
-            smap[n].flags = 0;
-            smap[n].injured = smap[n].tomb = smap[n].death = 0;
-            smap[n].spell = 0;
-
-            if (Tile(m)->flags & (MF_GFX_INJURED | MF_GFX_INJURED1 | MF_GFX_INJURED2 | MF_GFX_DEATH | MF_GFX_TOMB |
-                                  MF_GFX_SPELL | MF_UWATER)) {
-                /* how hurt the ground is: the three bits 1, 3, 5, 7 mean the levels 1..4 (the others show nothing) */
-                const unsigned hurt = (Tile(m)->flags & MF_GFX_INJURED ? 1u : 0u) |
-                                      (Tile(m)->flags & MF_GFX_INJURED1 ? 2u : 0u) |
-                                      (Tile(m)->flags & MF_GFX_INJURED2 ? 4u : 0u);
-
-                smap[n].injured = hurt & 1 ? (unsigned char)(hurt / 2 + 1) : 0;
-                smap[n].death = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_DEATH);
-                smap[n].tomb = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_TOMB);
-                smap[n].spell = (unsigned char)gfx_field(Tile(m)->flags, MF_GFX_SPELL);
-
-                if (Tile(m)->flags & MF_UWATER) {
-                    smap[n].flags |= UWATER;
-                }
-            }
-
-            if (Tile(m)->flags & MF_INDOORS) {
-                smap[n].flags |= ROOFED;
-            }
-
-            if (infra) {
-                smap[n].flags |= INFRARED;
-            }
-
-            smap[n].zone = Tile(m)->zone;
-
-            visible = c.wide.sees(x, y);
-            /* what the character cannot see is not sent, except the ground outdoors (roads, grass: the world
-               seen from a distance); the floor of rooms, walls, scenery, items and people appear when he sees them */
-            const bool secret = !visible;
-
-            if (!visible) {
-                smap[n].flags |= INVIS;
-            }
-
-            // --- End of Flags ----- - more flags set in character part further down
-
-            // --- Begin of Light -----
-            smap[n].light = (unsigned char)light_level(light);
-            /* what the tile's own light (a lamp, a spell) makes of it, without the day: the client keeps
-               a lit tile out of a cloud's shade */
-            smap[n].lamp = (unsigned char)light_level(ch.light_seen(Tile(m)->light));
-            // --- End of Flags -----
-
-            // --- Begin of ba_sprite  -----
-            smap[n].ba_sprite = secret ? SPR_EMPTY : Tile(m)->sprite;
-            // --- End of ba_sprite -----
-
-            // --- Begin of Character ----- - also sets flags
-            if (visible && (co = Tile(m)->ch) != 0 && (tmp = ch.sees(Character(co))) != 0) {
-                if (!Character(co)->sprite_override) {
-                    smap[n].ch_sprite = Character(co)->sprite;
-                } else {
-                    smap[n].ch_sprite = Character(co)->sprite_override;
-                }
-                smap[n].ch_status = Character(co)->status;
-                smap[n].ch_status2 = action_shown(Character(co));
-                smap[n].ch_speed = Character(co)->speed;
-                smap[n].ch_nr = co;
-                smap[n].ch_id = (unsigned short)Character(co).identity();
-                smap[n].ch_alpha = Character(co)->alpha;
-                smap[n].ch_tint = Character(co)->tint;
-                smap[n].ch_noshadow = Character(co).has(CF_NOSHADOW) ? 1 : 0;
-                smap[n].ch_mark = (unsigned char)quest_mark(ch, Character(co));
-                if (tmp <= 75 && Character(co)->hp[ST_TOTAL] > 0) {
-                    smap[n].ch_proz = ((Character(co)->a_hp + 5) / 10) / Character(co)->hp[ST_TOTAL];
-                } else {
-                    smap[n].ch_proz = 0;
-                }
-                smap[n].flags |= ISCHAR;
-                if (Character(co)->stunned) {
-                    smap[n].flags |= STUNNED;
-                }
-                if (Character(co).has(CF_STONED)) {
-                    smap[n].flags |= STUNNED | STONED;
-                }
-            } else {
-                smap[n].ch_sprite = 0;
-                smap[n].ch_status = 0;
-                smap[n].ch_status2 = 0;
-                smap[n].ch_speed = 0;
-                smap[n].ch_nr = 0;
-                smap[n].ch_id = 0;
-                smap[n].ch_proz = 0;
-                smap[n].ch_alpha = 0;
-                smap[n].ch_tint = 0;
-                smap[n].ch_noshadow = 0;
-                smap[n].ch_mark = 0;
-            }
-            // --- End of Character -----
-
-            // --- Begin of scenery -----
-            smap[n].fg_sprite = visible ? Tile(m)->fsprite : 0;
-            smap[n].decor = visible ? Tile(m)->decor : 0;
-            smap[n].decor_x = smap[n].decor ? Tile(m)->decor_x : 0;
-            smap[n].decor_y = smap[n].decor ? Tile(m)->decor_y : 0;
-            const bool wall = smap[n].fg_sprite != 0 && Tile(m).has(MF_SIGHTBLOCK);
-            if (wall) {
-                smap[n].flags |= ISWALL;
-            }
-            if (visible && Tile(m).has(MF_SURFACE)) {
-                smap[n].flags |= ISSURFACE;
-                if (!beside_free(m)) {
-                    smap[n].flags |= ISNOREACH;
-                }
-            }
-            // --- End of scenery -----
-
-            // --- Begin of Item ----- (a hidden one inside a wall stays hidden from everybody)
-            if (visible && (co = Tile(m)->it) != 0 && !(wall && (Item(co)->flags & IF_HIDDEN)) &&
-                (!(Item(co)->flags & (IF_TAKE | IF_HIDDEN)) || ch.sees(Item(co)))) {
-                if (Item(co)->active) {
-                    smap[n].it_sprite = Item(co)->sprite[1];
-                    smap[n].it_status = Item(co)->status[1];
-                } else {
-                    smap[n].it_sprite = Item(co)->sprite[0];
-                    smap[n].it_status = Item(co)->status[0];
-                }
-                if (Item(co)->light[Item(co)->active ? 1 : 0] > 0) {
-                    smap[n].flags |= WARM;
-                }
-                if ((Item(co)->flags & IF_LOOK) || (Item(co)->flags & IF_LOOKSPECIAL)) {
-                    smap[n].flags |= ISITEM;
-                }
-                if (!(Item(co)->flags & IF_TAKE) && Item(co)->flags & (IF_USE | IF_USESPECIAL)) {
-                    smap[n].flags |= ISUSABLE;
-                }
-            } else {
-                smap[n].it_sprite = 0;
-                smap[n].it_status = 0;
-            }
-            smap[n].it_alpha = 0;
-            smap[n].it_tint = 0;
-            smap[n].it_x = visible ? Tile(m)->item_x : 0;
-            smap[n].it_y = visible ? Tile(m)->item_y : 0;
-            if (smap[n].it_sprite != 0 && (co = Tile(m)->it) != 0) {
-                smap[n].it_alpha = Item(co)->alpha;
-                smap[n].it_tint = Item(co)->tint;
-            }
-            // --- Begin of Item -----
+            c.smap[n] = x < 0 || y < 0 || x >= MAPX || y >= MAPY ? empty_field() : shown_tile(ch, m, c.wide.sees(x, y));
         }
     }
     c.vx = view.x;

@@ -35,9 +35,12 @@ int usage()
             "    how much the figure looks like the game's character whose first picture is FIRST\n"
             "    --graphics      where the game's pictures are (Resources/Graphics)\n"
             "    --sheet         also draws both, one motion of them: stand, walk, turn, attack, pick_up, ...\n"
-            "openmerc-figures fit FIGURE.toml FIRST [--graphics FOLDER] [--rounds N]\n"
-            "    changes the figure and the way it stands to look more like that character, in both of its files\n"
-            "    --rounds        how often it goes over all of him (3)\n");
+            "openmerc-figures fit FIGURE.toml FIRST WHAT [--graphics FOLDER] [--rounds N]\n"
+            "    changes the figure's files to make it look more like that character. WHAT is\n"
+            "    stand           his body and how he stands, by the pictures of him standing and turning\n"
+            "    body            the same, by half of the walk's pictures too (fit the walk first)\n"
+            "    walk, attack, pick_up, ...   his poses in that motion\n"
+            "    --rounds        how often it goes over all of it (3)\n");
     return 2;
 }
 
@@ -73,7 +76,9 @@ int main(int argc, char **argv)
     PictureSet original;
     std::string err;
 
-    if (args.size() != 3 || (args[0] != "draw" && args[0] != "compare" && args[0] != "fit")) {
+    const size_t wanted = args.empty() ? 0 : args[0] == "draw" || args[0] == "compare" ? 3 : args[0] == "fit" ? 4 : 0;
+
+    if (!wanted || args.size() != wanted) {
         return usage();
     }
     if (!load_figure(args[1], subject.figure, subject.poses, err)) {
@@ -92,15 +97,24 @@ int main(int argc, char **argv)
         return failed(err);
     }
     if (args[0] == "fit") {
-        fit_stand(subject, original, rounds.empty() ? 3 : atoi(rounds[0].c_str()), cores(2),
-                  [&](int round, double score) {
-                      printf("round %d: %.4f\n", round, score);
-                      fflush(stdout);
-                      /* what is found so far is kept if the program is stopped */
-                      if (err.empty() && save_text(figure_toml(subject.figure), args[1], err)) {
-                          save_text(poses_toml(subject.poses), poses_path(args[1], subject.figure), err);
-                      }
-                  });
+        const std::string &what = args[3];
+        const Effort effort = {.rounds = rounds.empty() ? 3 : atoi(rounds[0].c_str()), .workers = cores(2)};
+        const Told told = [&](int round, double score) {
+            printf("%s, round %d: %.4f\n", what.c_str(), round, score);
+            fflush(stdout);
+            /* what is found so far is kept if the program is stopped */
+            if (err.empty() && save_text(figure_toml(subject.figure), args[1], err)) {
+                save_text(poses_toml(subject.poses), poses_path(args[1], subject.figure), err);
+            }
+        };
+
+        if (what == "stand" || what == "body") {
+            fit_body(subject, what == "stand" ? judge_stand(original) : judge_body(original), effort, told);
+        } else if (what == "walk" || std::ranges::find(ACTION_NAMES, what) != std::end(ACTION_NAMES)) {
+            fit_motion(subject, original, what, effort, told);
+        } else {
+            return usage();
+        }
         return err.empty() ? 0 : failed(err);
     }
     const PictureSet copy = draw_set(subject.figure, subject.poses);

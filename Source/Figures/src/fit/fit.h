@@ -57,14 +57,39 @@ struct Judge {
 
 /* the standing pose from sixteen sides: the facings and the ways in the middle between them, as far as there are pictures */
 Judge judge_stand(const PictureSet &original);
+/* the same and every other picture of the walk: long steps show the hips and the thighs better than standing does */
+Judge judge_body(const PictureSet &original);
+/* all pictures of one frame of a motion ("walk" or one of ACTION_NAMES) */
+Judge judge_frame(const PictureSet &original, const std::string &motion, int frame);
 
-/* Changes the knobs' values in `subject` to better ones, if there are any; its score after that. A value that moves far
-   for next to nothing stays: there is a small price on every step. */
-double improve(Subject &subject, const std::vector<Knob> &knobs, const Judge &judge, const SearchOptions &options);
+/* what the knobs' values are held to: each step away from it costs a little, two steps four times as much */
+struct Pull {
+    std::vector<double> to; /* a value for each knob; empty: where they are */
+    double price = 0.00003;
+};
 
-/* Fits the body, all parts and materials and the standing pose to the original's standing and turning pictures: each
-   round the whole body, then part by part, then the colours. `told` hears of each round's score. */
-void fit_stand(Subject &subject, const PictureSet &original, int rounds, unsigned workers,
-               const std::function<void(int round, double score)> &told);
+/* Changes the knobs' values in `subject` to better ones, if there are any; its score after that, without the price. */
+double improve(Subject &subject, const std::vector<Knob> &knobs, const Judge &judge, const SearchOptions &options,
+               const Pull &pull = {});
+
+/* how long to look */
+struct Effort {
+    int rounds = 3;       /* over all there is to fit */
+    unsigned workers = 1; /* threads */
+    int steps = 60;       /* the longest single search; the others in proportion */
+};
+
+/* hears of each round's score */
+using Told = std::function<void(int round, double score)>;
+
+/* Fits the body, all parts and materials and the standing pose: each round the whole body, then part by part, then the
+   colours. */
+void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const Told &told);
+
+/* Fits the eight poses of a motion ("walk" or one of ACTION_NAMES), each to its pictures in all facings; the body stays
+   as it is. The first round looks for each pose by itself, from several guesses; the others hold each one to the middle
+   of its neighbours. Without that, a joint no picture shows well would tremble. */
+void fit_motion(Subject &subject, const PictureSet &original, const std::string &motion, const Effort &effort,
+                const Told &told);
 
 #endif

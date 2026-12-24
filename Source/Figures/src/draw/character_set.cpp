@@ -56,15 +56,15 @@ std::vector<SetPicture> set_pictures(const PoseSet &poses)
             const size_t at = (size_t)i;
 
             if (m.kind == Kind::Stand) {
-                out.push_back({m.picture + i, poses.stand, yaw, "stand"});
+                out.push_back({m.picture + i, poses.stand, yaw, "stand", i});
             } else if (m.kind == Kind::Walk) {
-                out.push_back({m.picture + i, poses.walk[at], yaw, "walk"});
+                out.push_back({m.picture + i, poses.walk[at], yaw, "walk", i});
             } else if (m.kind == Kind::Turn) {
-                out.push_back({m.picture + i, poses.stand, yaw + std::copysign(poses.turn[at], way), "turn"});
+                out.push_back({m.picture + i, poses.stand, yaw + std::copysign(poses.turn[at], way), "turn", i});
             } else {
                 for (int a = 0; a < ACTIONS; a++) {
                     out.push_back(
-                            {m.picture + i + a * ACT_PICTURES, poses.actions[(size_t)a][at], yaw, ACTION_NAMES[a]});
+                            {m.picture + i + a * ACT_PICTURES, poses.actions[(size_t)a][at], yaw, ACTION_NAMES[a], i});
                 }
             }
         }

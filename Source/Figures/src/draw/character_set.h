@@ -27,6 +27,7 @@ struct SetPicture {
     Pose pose;
     double yaw;         /* as Eye takes it */
     const char *motion; /* "stand", "walk", "turn" or one of ACTION_NAMES */
+    int frame;          /* of the motion, from 0 */
 };
 
 /* the way a figure looks (Eye's yaw) that faces DX_* of the map */

@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "app/game.h"
+#include "game/items/coins.h"
 #include "game/quests/quest_rules.h"
 #include "game/quests/quest_view.h"
 #include <bit>
@@ -387,21 +388,7 @@ struct Delta {
 
             if (in & 0x80000000) {
                 money = in & 0x7fffffff;
-                if ((in & 0x7fffffff) > 999999) {
-                    sprite = 121;
-                } else if ((in & 0x7fffffff) > 99999) {
-                    sprite = 120;
-                } else if ((in & 0x7fffffff) > 9999) {
-                    sprite = 41;
-                } else if ((in & 0x7fffffff) > 999) {
-                    sprite = 40;
-                } else if ((in & 0x7fffffff) > 99) {
-                    sprite = 39;
-                } else if ((in & 0x7fffffff) > 9) {
-                    sprite = 38;
-                } else {
-                    sprite = 37;
-                }
+                sprite = coin_pile((int)money).sprite;
             } else if (in) {
                 sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
                 placement = Item(in)->placement;

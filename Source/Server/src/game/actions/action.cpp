@@ -19,6 +19,7 @@
 #include <string.h>
 #include "core/server.h"
 #include "core/entity.h"
+#include "game/items/coins.h"
 #include "game/actions/action.h"
 #include "game/motions/motion.h"
 #include "app/game.h"
@@ -299,7 +300,7 @@ int pickup_go(Character c, int x, int y)
 
 void drop_finish(Character cn)
 {
-    int m, in, x, y, tmp, in2;
+    int m, in, x, y, in2;
 
     game().map.notice_see(cn);
 
@@ -337,40 +338,15 @@ void drop_finish(Character cn)
     cn.update();
 
     if (money) {
-        tmp = money;
-        Item(in)->flags |= IF_TAKE | IF_LOOK | IF_MONEY;
-        Item(in)->value = tmp;
-        copy_text(Item(in)->reference, "some money");
-        if (tmp > 999999) {
-            copy_text(Item(in)->description, "A huge pile of gold coins");
-            Item(in)->sprite[0] = 121;
-        } else if (tmp > 99999) {
-            copy_text(Item(in)->description, "A very large pile of gold coins");
-            Item(in)->sprite[0] = 120;
-        } else if (tmp > 9999) {
-            copy_text(Item(in)->description, "A large pile of gold coins");
-            Item(in)->sprite[0] = 41;
-        } else if (tmp > 999) {
-            copy_text(Item(in)->description, "A small pile of gold coins");
-            Item(in)->sprite[0] = 40;
-        } else if (tmp > 99) {
-            copy_text(Item(in)->description, "Some gold coins");
-            Item(in)->sprite[0] = 39;
-        } else if (tmp > 9) {
-            copy_text(Item(in)->description, "A pile of silver coins");
-            Item(in)->sprite[0] = 38;
-        } else if (tmp > 2) {
-            copy_text(Item(in)->description, "A few silver coins");
-            Item(in)->sprite[0] = 37;
-        } else if (tmp == 2) {
-            copy_text(Item(in)->description, "A couple of silver coins");
-            Item(in)->sprite[0] = 37;
-        } else if (tmp == 1) {
-            copy_text(Item(in)->description, "A lonely silver coin");
-            Item(in)->sprite[0] = 37;
-        }
+        const CoinPile &pile = coin_pile(money);
 
-        chlog(cn.nr(), "Dropped %dG %dS", tmp / 100, tmp % 100);
+        Item(in)->flags |= IF_TAKE | IF_LOOK | IF_MONEY;
+        Item(in)->value = money;
+        copy_text(Item(in)->reference, "some money");
+        copy_text(Item(in)->description, pile.description);
+        Item(in)->sprite[0] = pile.sprite;
+
+        chlog(cn.nr(), "Dropped %dG %dS", money / 100, money % 100);
     } else {
         if (!Item(in).may_give()) {
             cn.log(0, "You are not allowed to do that!\n");

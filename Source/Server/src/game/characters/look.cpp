@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "core/server.h"
+#include "game/items/coins.h"
 #include "game/characters/character_rules.h"
 #include "game/items/item_data.h"
 #include "game/items/kinds/item_kind.h"
@@ -187,7 +188,7 @@ void send_look_slots(int nr, const unsigned short *sprite, const unsigned *price
    order the packets did: the random differences come first) */
 static void describe_framed(Character cn, Character co, int p, int autoflag)
 {
-    int nr = cn->connection, hp_diff = 0, end_diff = 0, mana_diff = 0, in, spr;
+    int nr = cn->connection, hp_diff = 0, end_diff = 0, mana_diff = 0, in;
     merc_LookAt l = merc_LookAt_init_zero;
 
     l.worn_count = 14;
@@ -244,14 +245,7 @@ static void describe_framed(Character cn, Character co, int p, int autoflag)
         sprite[60] = Item(in)->sprite[0];
     }
     if (co->gold && co.is_body() && what.may_search(cn)) {
-        spr = co->gold > 999999  ? 121
-              : co->gold > 99999 ? 120
-              : co->gold > 9999  ? 41
-              : co->gold > 999   ? 40
-              : co->gold > 99    ? 39
-              : co->gold > 9     ? 38
-                                 : 37;
-        sprite[61] = spr;
+        sprite[61] = coin_pile(co->gold).sprite;
     }
     send_look_slots(nr, sprite, price, MAXSHOP);
 }

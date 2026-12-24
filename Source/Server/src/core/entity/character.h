@@ -511,6 +511,10 @@ class Character : public Handle<Character, CharId, struct character> {
     void act_drop() const;
     /* doing nothing: others notice it now and then (was act_idle) */
     void act_idle() const;
+    /* it goes nowhere, fights nobody and does nothing from now on */
+    void drop_orders() const;
+    /* and it is not stunned and has no enemies any more: a body, or somebody who comes back from the dead */
+    void leave_fight() const;
     /* the status for standing still the way it faces (was
        plr_reset_status) */
     void reset_status() const;

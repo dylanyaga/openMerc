@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "core/server.h"
+#include <bit>
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "game/effects/effect_kind.h"
@@ -77,20 +78,32 @@ int can_drop(int m)
     return 1;
 }
 
+/* the step of a picture that a tile's flags count under the mask (0: gone) */
+void show_step(Tile t, unsigned long long mask, unsigned step)
+{
+    t->flags = (t->flags & ~mask) | (unsigned long long)step << std::countr_zero(mask);
+}
+
+/* the mist on the effect's tile one step on; false: it was the last, the mist is gone and the effect ends */
+bool mist_goes_on(Effect fx)
+{
+    fx->duration++;
+    if (fx->duration == 19) {
+        fx->used = 0;
+        show_step(fx_tile(fx), MF_GFX_DEATH, 0);
+        return false;
+    }
+    show_step(fx_tile(fx), MF_GFX_DEATH, fx->duration);
+    return true;
+}
+
 /* FX_DEATHMIST: death mist */
 void tick_death_mist(Effect fx)
 {
     int m, flag, z;
 
-    fx->duration++;
-    if (fx->duration == 19) {
-        fx->used = 0;
-
-        fx_tile(fx)->flags &= ~MF_GFX_DEATH;
-    } else {
+    if (mist_goes_on(fx)) {
         m = fx_tile(fx).nr();
-        Tile(m)->flags &= ~MF_GFX_DEATH;
-        Tile(m)->flags |= ((unsigned long long)fx->duration) << 40;
 
         if (fx->duration == 9) {
             game().map.remove(Character(fx.data(FXD_CHAR)));
@@ -237,22 +250,16 @@ void tick_tomb_rise(Effect fx)
         chlog(dead.nr(), "grave done");
     } else {
         Tile t = fx_tile(fx);
-        t->flags &= ~MF_GFX_TOMB;
-        t->flags |= ((unsigned long long)fx->duration) << 35;
+        show_step(t, MF_GFX_TOMB, fx->duration);
     }
 }
 
 /* FX_RESPAWNMIST: repawn mist */
 void tick_respawn_mist(Effect fx)
 {
-    fx->duration++;
-    Tile t = fx_tile(fx);
-    if (fx->duration == 19) {
-        fx->used = 0;
-        t->flags &= ~MF_GFX_DEATH;
-    } else {
-        t->flags &= ~MF_GFX_DEATH;
-        t->flags |= ((unsigned long long)fx->duration) << 40;
+    if (mist_goes_on(fx)) {
+        Tile t = fx_tile(fx);
+
         if (fx->duration == 9) {
             t->flags &= ~MF_MOVEBLOCK;
             if (!Npc::spawn(fx.data(FXD_TEMPLATE), 1).nr() &&
@@ -368,15 +375,7 @@ void tick_unqueue_spell(Effect fx)
 /* FX_TELEPORTMIST: death mist */
 void tick_teleport_mist(Effect fx)
 {
-    fx->duration++;
-    Tile t = fx_tile(fx);
-    if (fx->duration == 19) {
-        fx->used = 0;
-        t->flags &= ~MF_GFX_DEATH;
-    } else {
-        t->flags &= ~MF_GFX_DEATH;
-        t->flags |= ((unsigned long long)fx->duration) << 40;
-    }
+    mist_goes_on(fx);
 }
 
 /* a spell's picture: its kind in the tile's bits for 8 ticks (the client

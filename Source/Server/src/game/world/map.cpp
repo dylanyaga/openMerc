@@ -216,12 +216,7 @@ void Map::remove(Character c) // remove character from map
 /* after a step action moved c: no action left, its light on its new tile */
 static void stopped_by_step(Character c)
 {
-    c->use_nr = 0;
-    c->skill_nr = 0;
-    c->attack_cn = 0;
-    c->goto_x = 0;
-    c->goto_y = 0;
-    c->misc_action = 0;
+    c.drop_orders();
 
     if (c->light) {
         game().map.add_light(c->x, c->y, c->light);

@@ -309,6 +309,31 @@ void Character::act_idle() const
 // end of act library
 // ------------------
 
+void Character::drop_orders() const
+{
+    const Character &c = *this;
+
+    c->use_nr = 0;
+    c->skill_nr = 0;
+    c->attack_cn = 0;
+    c->goto_x = 0;
+    c->goto_y = 0;
+    c->misc_action = 0;
+}
+
+void Character::leave_fight() const
+{
+    const Character &c = *this;
+
+    c.drop_orders();
+    c->stunned = 0;
+    c->retry = 0;
+    c->current_enemy = 0;
+    for (auto &enemy : c->enemy) {
+        enemy = 0;
+    }
+}
+
 void Character::reset_status() const
 {
     Character cn = *this;

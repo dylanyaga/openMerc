@@ -490,7 +490,7 @@ static void give_back_connection(Character co)
 /* a Labyrinth gatekeeper is gone; an NPC's record becomes its corpse */
 Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
 {
-    int n, in, m, cc;
+    int n, in, cc;
 
     if (co.has(CF_LABKEEPER)) {
         int z;
@@ -535,17 +535,7 @@ Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
     co->corpse.was_player = 0;
     co->corpse.age = 0;
 
-    co->attack_cn = 0;
-    co->skill_nr = 0;
-    co->goto_x = 0;
-    co->use_nr = 0;
-    co->misc_action = 0;
-    co->stunned = 0;
-    co->retry = 0;
-    co->current_enemy = 0;
-    for (m = 0; m < 4; m++) {
-        co->enemy[m] = 0;
-    }
+    co.leave_fight();
 
     for (n = 0; n < MAXSPELL; n++) {
         if (!(in = co->spell[n])) {

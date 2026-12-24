@@ -605,12 +605,7 @@ int StunrunBrain::high(Npc npc) const
     }
 
     // reset former orders
-    npc->use_nr = 0;
-    npc->skill_nr = 0;
-    npc->attack_cn = 0;
-    npc->goto_x = 0;
-    npc->goto_y = 0;
-    npc->misc_action = 0;
+    npc.drop_orders();
     npc->cerrno = 0;
 
     if (npc->a_hp < npc->hp[ST_TOTAL] * 666) {

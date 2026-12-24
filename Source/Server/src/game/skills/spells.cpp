@@ -182,10 +182,19 @@ void RecallSpell::use(Character c) const
     c.show_spell_visual(SPELL_VISUAL_RECALL);
 }
 
+/* the first slot with a spell on it that `wanted` takes; -1: none */
+static int spell_slot(Character c, bool (*wanted)(Item))
+{
+    for (int n = 0; n < MAXSPELL; n++) {
+        if (c->spell[n] && wanted(Item(c->spell[n]))) {
+            return n;
+        }
+    }
+    return -1;
+}
+
 void DispelSpell::use(Character c) const
 {
-    int in, n, pwr = 0, nr = -1;
-
     Character target(c->skill_target1);
     if (!target) {
         target = c;
@@ -200,60 +209,26 @@ void DispelSpell::use(Character c) const
         return;
     }
 
-    /* Try removing curse from target */
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in = target->spell[n]) == 0) {
-            continue;
-        }
-        if (Item(in)->temp == SK_CURSE) {
-            nr = n;
-            break;
-        }
-    }
+    /* first a curse; else a good spell, his own or somebody else's */
+    int nr = spell_slot(target, [](Item it) { return it->temp == SK_CURSE; });
 
-    /* Try dispelling self */
-    if (nr == -1 && target == c) {
-        for (n = 0; n < MAXSPELL; n++) {
-            in = target->spell[n];
-            if (in == 0) {
-                continue;
-            }
-            if (Item(in)->temp == SK_WIMPY) {
-                continue;
-            }
-            nr = n;
-            break;
-        }
-        if (n == MAXSPELL) {
-            c.log(0, "But you aren't spelled!\n");
-            return;
-        }
-    }
-
-    /* Try dispelling someone else (but not curse) */
     if (nr == -1) {
-        for (n = 0; n < MAXSPELL; n++) {
-            in = target->spell[n];
-            if (in == 0) {
-                continue;
+        nr = spell_slot(target, [](Item it) { return it->temp != SK_WIMPY; });
+        if (nr == -1) {
+            if (target == c) {
+                c.log(0, "But you aren't spelled!\n");
+            } else {
+                c.log(0, "%s isn't spelled!\n", target->name);
             }
-            if (Item(in)->temp == SK_WIMPY) {
-                continue;
-            }
-            nr = n;
-            break;
-        }
-        if (n == MAXSPELL) {
-            c.log(0, "%s isn't spelled!\n", target->name);
             return;
         }
-        if (!c.may_attack(target, 1)) {
+        if (target != c && !c.may_attack(target, 1)) {
             chlog(c.nr(), "Prevented from dispelling %s\n", target->name);
             return;
         }
     }
 
-    pwr = Item(in)->power;
+    const int pwr = Item(target->spell[nr])->power;
 
     if (spellcost(c, cost())) {
         return;

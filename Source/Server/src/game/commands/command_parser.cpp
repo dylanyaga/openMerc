@@ -35,60 +35,47 @@
 #include "game/session/login_flow.h"
 #include "game/characters/do.h"
 
-static void do_move(Connection &c, int arg_x, int arg_y)
+/* what he did before ends, and the client's new order starts at once, also when the last one failed */
+static void new_order(Character ch)
 {
-    int x, y;
-    int cn;
-
-    x = arg_x;
-    y = arg_y;
-
-    cn = c.usnr;
-    Character ch(cn);
-
     ch->attack_cn = 0;
-    ch->goto_x = x;
-    ch->goto_y = y;
+    ch->goto_x = 0;
     ch->misc_action = 0;
     ch->cerrno = 0;
     ch->any.follow_suspend = globals()->ticker;
+}
+
+/* to turn, take, drop, use or give: a DR_ code with the tile or the character it is about */
+static void order(Connection &c, int action, int target1, int target2)
+{
+    Character ch(c.usnr);
+
+    new_order(ch);
+    ch->misc_action = action;
+    ch->misc_target1 = target1;
+    ch->misc_target2 = target2;
+}
+
+static void do_move(Connection &c, int x, int y)
+{
+    Character ch(c.usnr);
+
+    new_order(ch);
+    ch->goto_x = x;
+    ch->goto_y = y;
 }
 
 static void do_reset(Connection &c)
 {
-    int cn;
+    Character ch(c.usnr);
 
-    cn = c.usnr;
-    Character ch(cn);
-
-    ch->use_nr = 0;
-    ch->skill_nr = 0;
-    ch->attack_cn = 0;
-    ch->goto_x = 0;
-    ch->goto_y = 0;
-    ch->misc_action = 0;
-    ch->cerrno = 0;
-    ch->any.follow_suspend = globals()->ticker;
+    new_order(ch);
+    ch.drop_orders();
 }
 
-static void do_turn(Connection &c, int arg_x, int arg_y)
+static void do_turn(Connection &c, int x, int y)
 {
-    int x, y;
-    int cn;
-
-    x = arg_x;
-    y = arg_y;
-
-    cn = c.usnr;
-    Character ch(cn);
-
-    ch->attack_cn = 0;
-    ch->goto_x = 0;
-    ch->misc_action = DR_TURN;
-    ch->misc_target1 = x;
-    ch->misc_target2 = y;
-    ch->cerrno = 0;
-    ch->any.follow_suspend = globals()->ticker;
+    order(c, DR_TURN, x, y);
 }
 
 // inventory manipulation... moves the hand from/to item or worn - will be done at once
@@ -233,107 +220,39 @@ static void do_mode(Connection &c, int arg_mode) // speed change, done at once
     plog(c.nr(), "Speed mode: %d (%s)", mode, speedname[mode]);
 }
 
-static void do_drop(Connection &c, int arg_x, int arg_y)
+static void do_drop(Connection &c, int x, int y)
 {
-    int x, y;
-    int cn;
-
-    x = arg_x;
-    y = arg_y;
-
-    cn = c.usnr;
-    Character ch(cn);
-
-    ch->attack_cn = 0;
-    ch->goto_x = 0;
-    ch->misc_action = DR_DROP;
-    ch->misc_target1 = x;
-    ch->misc_target2 = y;
-    ch->cerrno = 0;
-    ch->any.follow_suspend = globals()->ticker;
+    order(c, DR_DROP, x, y);
 }
 
-static void do_give(Connection &c, int arg_co)
+static void do_give(Connection &c, int target)
 {
-    int cn, co;
+    if (target >= 0 && target < MAXCHARS) {
+        order(c, DR_GIVE, target, 0);
+    }
+}
 
-    co = arg_co;
+static void do_pickup(Connection &c, int x, int y)
+{
+    order(c, DR_PICKUP, x, y);
+}
 
-    if (co < 0 || co >= MAXCHARS) {
+static void do_use(Connection &c, int x, int y)
+{
+    order(c, DR_USE, x, y);
+}
+
+static void do_attack(Connection &c, int target)
+{
+    if (target < 0 || target >= MAXCHARS) {
         return;
     }
+    Character ch(c.usnr);
 
-    cn = c.usnr;
-    Character ch(cn);
-
-    ch->attack_cn = 0;
-    ch->goto_x = 0;
-    ch->misc_action = DR_GIVE;
-    ch->misc_target1 = co;
-    ch->cerrno = 0;
-    ch->any.follow_suspend = globals()->ticker;
-}
-
-static void do_pickup(Connection &c, int arg_x, int arg_y)
-{
-    int x, y;
-    int cn;
-
-    x = arg_x;
-    y = arg_y;
-
-    cn = c.usnr;
-    Character ch(cn);
-
-    ch->attack_cn = 0;
-    ch->goto_x = 0;
-    ch->misc_action = DR_PICKUP;
-    ch->misc_target1 = x;
-    ch->misc_target2 = y;
-    ch->cerrno = 0;
-    ch->any.follow_suspend = globals()->ticker;
-}
-
-static void do_use(Connection &c, int arg_x, int arg_y)
-{
-    int x, y;
-    int cn;
-
-    cn = c.usnr;
-    Character ch(cn);
-
-    x = arg_x;
-    y = arg_y;
-
-    ch->attack_cn = 0;
-    ch->goto_x = 0;
-    ch->misc_action = DR_USE;
-    ch->misc_target1 = x;
-    ch->misc_target2 = y;
-    ch->cerrno = 0;
-    ch->any.follow_suspend = globals()->ticker;
-}
-
-static void do_attack(Connection &c, int arg_co)
-{
-    int cn, co;
-
-    co = arg_co;
-    if (co < 0 || co >= MAXCHARS) {
-        return;
-    }
-
-    cn = c.usnr;
-    Character ch(cn);
-
-    ch->attack_cn = co;
-    ch->goto_x = 0;
-    ch->misc_action = 0;
-    ch->cerrno = 0;
-    ch->any.follow_suspend = globals()->ticker;
-
-    plog(c.nr(), "Trying to attack %s (%d)", Character(co)->name, co);
-    ch.remember_pvp(Character(co));
+    new_order(ch);
+    ch->attack_cn = target;
+    plog(c.nr(), "Trying to attack %s (%d)", Character(target)->name, target);
+    ch.remember_pvp(Character(target));
 }
 
 static void do_look(Connection &c, int arg_co, int autoflag)

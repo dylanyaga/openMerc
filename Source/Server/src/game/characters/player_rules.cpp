@@ -229,7 +229,7 @@ static void back_to_temple(Character co)
    comes alive again at his temple */
 Character leave_body(Character co, Character, int wimp, unsigned long long mf)
 {
-    int cc, in, m, tmp;
+    int cc, in, tmp;
 
     // money in the hand joins the purse first (the item code below would take it for an item number)
     if (co.hand().holds_money()) {
@@ -319,17 +319,7 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
 
     co->a_hp = 10000; // come alive! (10hp)
 
-    co->attack_cn = 0;
-    co->skill_nr = 0;
-    co->goto_x = 0;
-    co->use_nr = 0;
-    co->misc_action = 0;
-    co->stunned = 0;
-    co->retry = 0;
-    co->current_enemy = 0;
-    for (m = 0; m < 4; m++) {
-        co->enemy[m] = 0;
-    }
+    co.leave_fight();
     co.reset_status();
 
     if (!co.is_god() && !wimp) {
@@ -377,17 +367,7 @@ Character leave_body(Character co, Character, int wimp, unsigned long long mf)
     Character(cc)->corpse.was_player = 1;
     Character(cc)->corpse.age = 0;
 
-    Character(cc)->attack_cn = 0;
-    Character(cc)->skill_nr = 0;
-    Character(cc)->goto_x = 0;
-    Character(cc)->use_nr = 0;
-    Character(cc)->misc_action = 0;
-    Character(cc)->stunned = 0;
-    Character(cc)->retry = 0;
-    Character(cc)->current_enemy = 0;
-    for (m = 0; m < 4; m++) {
-        Character(cc)->enemy[m] = 0;
-    }
+    Character(cc).leave_fight();
     Character(cc).update();
     game().map.place(Character(cc));
     return Character(cc);

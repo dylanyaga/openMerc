@@ -19,6 +19,7 @@
 #include "app/game.h"
 #include "game/quests/quest_gifts.h"
 #include "Common/proto_text.h"
+#include "game/npc/conversation.h"
 #include "Common/skill_table.h"
 
 namespace {
@@ -90,10 +91,40 @@ void show_skill(Character player, const QuestReward &r, merc_QuestGift &out)
     put_text(out.name, skill_table[skill ? skill : r.what].name);
 }
 
+void give_points(Character player, const QuestReward &r)
+{
+    player->player.bs_points -= r.amount; /* those spent */
+    player.log(1, "You earned %d point%s with the Cityguard.\n", r.amount, r.amount == 1 ? "" : "s");
+}
+
+void show_points(Character, const QuestReward &r, merc_QuestGift &out)
+{
+    out.kind = merc_QuestGift_Kind_OTHER;
+    put_text(out.name, (std::to_string(r.amount) + " points with the Cityguard").c_str());
+}
+
+int lesson_exp(Character player, const QuestReward &r)
+{
+    return r.amount * Conversation::stronghold_exp_per_pt(player);
+}
+
+void give_lesson(Character player, const QuestReward &r)
+{
+    player.give_exp(lesson_exp(player, r), 0, -1);
+}
+
+void show_lesson(Character player, const QuestReward &r, merc_QuestGift &out)
+{
+    out.kind = merc_QuestGift_Kind_EXPERIENCE;
+    out.amount = (uint32_t)lesson_exp(player, r);
+}
+
 constexpr GiftRules exp_gift{.give = give_exp, .show = show_exp};
 constexpr GiftRules gold_gift{.give = give_gold, .show = show_gold};
 constexpr GiftRules item_gift{.give = give_item, .show = show_item, .slots = item_slots};
 constexpr GiftRules skill_gift{.give = give_skill, .show = show_skill};
+constexpr GiftRules points_gift{.give = give_points, .show = show_points};
+constexpr GiftRules lesson_gift{.give = give_lesson, .show = show_lesson};
 
 } // namespace
 
@@ -111,7 +142,8 @@ int skill_taught(Character player, const QuestReward &r)
 
 const GiftRules &gift_rules(QuestGift gift)
 {
-    static constexpr const GiftRules *rows[] = {&exp_gift, &gold_gift, &item_gift, &skill_gift}; /* QuestGift's order */
+    static constexpr const GiftRules *rows[] = {&exp_gift,   &gold_gift,   &item_gift,
+                                                &skill_gift, &points_gift, &lesson_gift}; /* QuestGift's order */
 
     return *rows[(int)gift];
 }

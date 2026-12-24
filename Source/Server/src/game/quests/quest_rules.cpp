@@ -81,6 +81,7 @@ bool PlayerQuest::may_repeat() const
 {
     switch (quest_.repeat) {
     case QuestRepeat::always:
+    case QuestRepeat::trade:
         return true;
     case QuestRepeat::hours:
         return !state_ || !state_->times_done ||
@@ -122,11 +123,21 @@ bool PlayerQuest::ready() const
             return false;
         }
     }
-    return underway();
+    return underway() || (is_trade() && offered());
+}
+
+bool PlayerQuest::is_trade() const
+{
+    return quest_.repeat == QuestRepeat::trade;
 }
 
 merc_QuestMark PlayerQuest::at(int npc) const
 {
+    if (is_trade()) {
+        return npc != quest_.giver || !offered() ? merc_QuestMark_QUEST_NONE
+               : ready()                         ? merc_QuestMark_QUEST_READY
+                                                 : merc_QuestMark_QUEST_UNDERWAY;
+    }
     if (npc == quest_.ender && underway()) {
         return ready() ? merc_QuestMark_QUEST_READY : merc_QuestMark_QUEST_UNDERWAY;
     }
@@ -139,7 +150,7 @@ merc_QuestMark PlayerQuest::at(int npc) const
 
 const char *PlayerQuest::accept() const
 {
-    if (!offered()) {
+    if (!offered() || is_trade()) {
         return "This quest is not for you now.";
     }
     if (quests_underway(player_) >= QUESTS_AT_ONCE) {
@@ -178,7 +189,7 @@ const char *PlayerQuest::complete(unsigned choice) const
     /* what is handed in makes room for what is given */
     int room = free_slots(player_);
     for (const QuestObjective &o : quest_.objectives) {
-        room += goal_rules(o.goal).hand_in ? o.count : 0;
+        room += goal_rules(o.goal).hand_in && goal_rules(o.goal).item ? o.count : 0;
     }
     for (const QuestReward &r : gifts) {
         room -= slots_for(r);
@@ -199,7 +210,9 @@ const char *PlayerQuest::complete(unsigned choice) const
     s.times_done++;
     s.last_done = (int64_t)merc_time();
     sweep_quest_items(); /* those he had too many of */
-    player_.log(1, "Quest completed: %s\n", quest_.title.c_str());
+    if (!is_trade()) {
+        player_.log(1, "Quest completed: %s\n", quest_.title.c_str());
+    }
     chlog(player_.nr(), "Completes quest %d (%s)", quest_.number, quest_.title.c_str());
     for (const QuestReward &r : gifts) {
         gift_rules(r.gift).give(player_, r);
@@ -331,8 +344,11 @@ merc_QuestMark quest_mark(Character player, Character npc)
     }
     for (int number : game().quests->book.of_npc(npc->temp)) {
         const Quest &q = *game().quests->book.find(number);
-        const merc_QuestMark mark = PlayerQuest(player, q).at(npc->temp);
+        merc_QuestMark mark = PlayerQuest(player, q).at(npc->temp);
 
+        if (q.repeat == QuestRepeat::trade && mark != merc_QuestMark_QUEST_NONE) {
+            mark = merc_QuestMark_QUEST_OFFERED_AGAIN; /* he has nothing the player began */
+        }
         /* a skill he lacks is worth a mark however low the quest is */
         if (mark == merc_QuestMark_QUEST_OFFERED && q.repeat == QuestRepeat::never &&
             player.rank() - q.rank >= QUEST_FAR_BELOW) {

@@ -216,6 +216,7 @@ const GoalRules goals[] = {
              return (size_t)o.count <= o.things.size() && o.things.size() <= QUEST_THINGS_MAX;
          },
          "as many different \"thing\" as are to be used"},
+        {QuestGoal::points, "points", {}, [](const QuestObjective &) { return true; }, ""},
 };
 
 const GoalRules &rules_of(QuestGoal goal)
@@ -302,11 +303,14 @@ std::string no_name(const QuestReward &, const QuestWorld &)
     return "";
 }
 
+bool is_some(const QuestReward &r, const QuestWorld &)
+{
+    return r.amount > 0;
+}
+
 const GiftRules gifts[] = {
-        {QuestGift::exp, "exp", false, -1, [](const QuestReward &r, const QuestWorld &) { return r.amount > 0; },
-         no_name},
-        {QuestGift::gold, "gold", false, -1, [](const QuestReward &r, const QuestWorld &) { return r.amount > 0; },
-         no_name},
+        {QuestGift::exp, "exp", false, -1, is_some, no_name},
+        {QuestGift::gold, "gold", false, -1, is_some, no_name},
         {QuestGift::item, "item", true, 1,
          [](const QuestReward &r, const QuestWorld &world) {
              return r.what > 0 && world.item(r.what) && r.amount > 0 && r.amount <= 40;
@@ -321,6 +325,8 @@ const GiftRules gifts[] = {
          [](const QuestReward &r, const QuestWorld &) {
              return skill_table[r.what].name + (r.amount ? std::string(", or ") + skill_table[r.amount].name : "");
          }},
+        {QuestGift::points, "points", false, -1, is_some, no_name},
+        {QuestGift::lesson, "lesson", false, -1, is_some, no_name},
 };
 
 std::string reward_row(const QuestReward &r, const QuestWorld &world)
@@ -399,7 +405,7 @@ bool read_text(const TomlValue &v, std::string &text)
 
 /* ---- the file's keys ---- */
 
-const char *const repeats[] = {"never", "always", "hours", "until_known"}; /* by QuestRepeat */
+const char *const repeats[] = {"never", "always", "hours", "until_known", "trade"}; /* by QuestRepeat */
 
 std::string number_list(const std::vector<int> &list)
 {
@@ -483,7 +489,7 @@ const struct {
          [](const TomlValue &v, const QuestWorld &, Quest &q, std::string &err) {
              const auto r = std::find(std::begin(repeats), std::end(repeats), v.string);
 
-             err = "\"never\", \"always\", \"hours\" or \"until_known\"";
+             err = "\"never\", \"always\", \"hours\", \"until_known\" or \"trade\"";
              if (!is_text(v) || r == std::end(repeats)) {
                  return false;
              }
@@ -553,6 +559,20 @@ std::string whole_quest(const Quest &q)
                     [](const QuestObjective &o) { return o.goal == QuestGoal::deliver; }) &&
         q.ender == q.giver) {
         return "what is to be delivered goes to another NPC: it needs an ender";
+    }
+    /* two rows would both count the same ones */
+    for (auto o = q.objectives.begin(); o != q.objectives.end(); ++o) {
+        if ((o->goal == QuestGoal::bring || o->goal == QuestGoal::points) &&
+            std::any_of(q.objectives.begin(), o,
+                        [&o](const QuestObjective &x) { return x.goal == o->goal && x.item == o->item; })) {
+            return "\"" + o->text + "\": asked for twice";
+        }
+    }
+    if (q.repeat == QuestRepeat::trade &&
+        (q.ender != q.giver || !std::all_of(q.objectives.begin(), q.objectives.end(), [](const QuestObjective &o) {
+             return o.goal == QuestGoal::bring || o.goal == QuestGoal::points;
+         }))) {
+        return "a trade is with one NPC, for \"bring\" and \"points\" only";
     }
     if (items_asked(q) > MAXINV || items_given(q) > MAXINV) {
         return "a backpack holds " + std::to_string(MAXINV) + " items: it asks for more, or gives more";

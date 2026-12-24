@@ -220,6 +220,19 @@ TEST_CASE("a quest's file: what is wrong is refused, and the reason names it")
     has(wrong_with(plain + "ender = 2\nobjectives = [[\"deliver\", \"Letter\", 1, \"item\", 200]]\n"),
         "no such quest item");
 
+    /* a trade is settled at once, with one NPC */
+    const std::string trade = plain + "repeat = \"trade\"\n";
+    REQUIRE(wrong_with(trade +
+                       "objectives = [[\"bring\", \"Pie\", 1, \"item\", 200], [\"points\", \"Points\", 6]]\n") == "");
+    has(wrong_with(trade + "objectives = [[\"kill\", \"Rats\", 1, \"npc\", 3]]\n"), "a trade is with one NPC");
+    has(wrong_with(trade + "ender = 2\nobjectives = [[\"points\", \"Points\", 6]]\n"), "a trade is with one NPC");
+    has(wrong_with(plain + "objectives = [[\"points\", \"Points\", 6], [\"points\", \"More\", 6]]\n"),
+        "asked for twice");
+    has(wrong_with(plain +
+                   "objectives = [[\"bring\", \"Pie\", 1, \"item\", 200], [\"bring\", \"Pies\", 2, \"item\", 200]]\n"),
+        "asked for twice");
+    has(objective("[\"points\", \"Points\", 6, \"item\", 200]"), "says nothing about points");
+
     /* a backpack holds forty: more could never be handed in, or given */
     REQUIRE(objective("[\"bring\", \"Amulet\", 40, \"item\", 200]") == "");
     has(objective("[\"bring\", \"Amulet\", 41, \"item\", 200]"), "a backpack holds 40");

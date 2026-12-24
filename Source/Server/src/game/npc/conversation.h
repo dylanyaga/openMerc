@@ -41,6 +41,10 @@ class Conversation {
     static void hear(Npc npc, Character speaker, const char *text);
     /* row n of the keyword table: false past the end */
     static bool row(int n, Row &row);
+    /* what c has earned with the Cityguard and not spent (player.bs_points counts what is spent) */
+    static int stronghold_points(Character c);
+    /* the experience a point is worth to him */
+    static int stronghold_exp_per_pt(Character c);
 
   private:
     /* the text as words: at most 20, each at most 39 characters */
@@ -65,8 +69,6 @@ class Conversation {
     static void replace_synonym(char (&a)[40]);
     /* speaker is its master */
     static bool obeys(Npc npc, Character speaker);
-    static int stronghold_points(Character c);
-    static int stronghold_exp_per_pt(Character c);
 
     /* the special answers (text: what was said; nr: the row) */
     static void answer_spellinfo(Npc npc, Character speaker, const char *text, int nr);

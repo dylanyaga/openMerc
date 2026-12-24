@@ -78,7 +78,8 @@ typedef enum _merc_QuestGift_Kind {
     merc_QuestGift_Kind_EXPERIENCE = 0,
     merc_QuestGift_Kind_GOLD = 1,
     merc_QuestGift_Kind_ITEM = 2,
-    merc_QuestGift_Kind_SKILL = 3
+    merc_QuestGift_Kind_SKILL = 3,
+    merc_QuestGift_Kind_OTHER = 4
 } merc_QuestGift_Kind;
 
 typedef enum _merc_QuestAct_Action {
@@ -608,8 +609,8 @@ typedef struct _merc_QuestPage {
 typedef struct _merc_QuestGift {
     merc_QuestGift_Kind kind;
     uint32_t amount; /* experience, silver, how many items */
-    char name[41]; /* of the item or skill */
-    uint32_t sprite; /* of the item */
+    char name[41]; /* of the item or skill; OTHER: all there is to say */
+    uint32_t sprite; /* of the item; OTHER: 0 = none */
     bool choice; /* one of these is to be chosen; all others are given */
 } merc_QuestGift;
 
@@ -736,8 +737,8 @@ extern "C" {
 #define _merc_Slots_Kind_ARRAYSIZE ((merc_Slots_Kind)(merc_Slots_Kind_SPELL+1))
 
 #define _merc_QuestGift_Kind_MIN merc_QuestGift_Kind_EXPERIENCE
-#define _merc_QuestGift_Kind_MAX merc_QuestGift_Kind_SKILL
-#define _merc_QuestGift_Kind_ARRAYSIZE ((merc_QuestGift_Kind)(merc_QuestGift_Kind_SKILL+1))
+#define _merc_QuestGift_Kind_MAX merc_QuestGift_Kind_OTHER
+#define _merc_QuestGift_Kind_ARRAYSIZE ((merc_QuestGift_Kind)(merc_QuestGift_Kind_OTHER+1))
 
 #define _merc_QuestAct_Action_MIN merc_QuestAct_Action_READ
 #define _merc_QuestAct_Action_MAX merc_QuestAct_Action_ABANDON

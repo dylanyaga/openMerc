@@ -34,6 +34,7 @@
 #include "game/quests/quest_items.h"
 #include "game/quests/quest_rules.h"
 #include "game/quests/quest_view.h"
+#include "game/npc/conversation.h"
 #include "game/quests/quests.h"
 #include "game/world/area.h"
 
@@ -1400,4 +1401,77 @@ TEST_CASE("quests: a thing to be used with something in the hand says so, and le
     altar.use(ann, false);
     CHECK(r.mark() == merc_QuestMark_QUEST_READY);
     CHECK(ann.hand().holds(held));
+}
+
+/* a potion's worth: the giver wants points for cheese */
+static Quest points_for_cheese()
+{
+    Quest q = kill_rats();
+
+    q.repeat = QuestRepeat::trade;
+    q.objectives = {{.goal = QuestGoal::points, .text = "Points", .count = 6}};
+    q.rewards = {{QuestGift::item, CHEESE, 1}};
+    return q;
+}
+
+TEST_CASE("trades: settled on the spot as often as the player can pay, with nothing in his quest log")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+
+    r.quests({points_for_cheese()});
+    ann->player.bskills_at = 13;
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED_AGAIN);
+    const std::vector<merc_Envelope> page = r.me.answers(ask_look(r.giver.nr()));
+    const merc_Envelope *e = find_message(page, merc_Envelope_quest_page_tag);
+    REQUIRE(e);
+    CHECK(e->body.quest_page.mark == merc_QuestMark_QUEST_READY);
+    CHECK(e->body.quest_page.line[0].have == 6);
+    CHECK_FALSE(has(log_text(r.accept(1)), "Quest accepted"));
+    CHECK_FALSE(r.underway(1));
+    for (int left : {7, 1}) {
+        r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.giver.nr()));
+        CHECK(Conversation::stronghold_points(ann) == left);
+    }
+    r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.giver.nr())); /* one point is not enough */
+    CHECK(Conversation::stronghold_points(ann) == 1);
+    CHECK(MAXINV - free_slots(ann) == 2);
+    CHECK(PlayerQuest(ann, *game().quests->book.find(1)).at(GIVER) == merc_QuestMark_QUEST_UNDERWAY);
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED_AGAIN);
+}
+
+TEST_CASE("trades: points make no room in a full backpack, and nothing is spent")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+
+    r.quests({points_for_cheese()});
+    ann->player.bskills_at = 6;
+    for (int slot = 0; slot < MAXINV; slot++) {
+        carry_item(ann, Carried::pack, slot);
+    }
+    CHECK(has(log_text(r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.giver.nr()))), "too full"));
+    CHECK(Conversation::stronghold_points(ann) == 6);
+}
+
+TEST_CASE("quests: points are earned by a reward, and a lesson is worth what the player's points are")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    Quest q = points_for_cheese();
+
+    q.objectives[0].count = 1;
+    q.rewards = {{QuestGift::points, 0, 25}, {QuestGift::lesson, 0, 10}};
+    r.quests({q});
+    ann->player.bskills_at = 1;
+    ann->points = ann->points_tot = 45123 * 3;
+    const std::vector<merc_Envelope> page = r.me.answers(ask_look(r.giver.nr()));
+    const merc_Envelope *e = find_message(page, merc_Envelope_quest_gifts_tag);
+    REQUIRE(e);
+    CHECK(e->body.quest_gifts.gift[0].kind == merc_QuestGift_Kind_OTHER);
+    CHECK(std::string(e->body.quest_gifts.gift[0].name) == "25 points with the Cityguard");
+    CHECK(e->body.quest_gifts.gift[1].amount == 30);
+    r.me.answers(ask_quest(merc_QuestAct_Action_COMPLETE, 1, r.giver.nr()));
+    CHECK(Conversation::stronghold_points(ann) == 25);
+    CHECK(ann->points_tot == 45123 * 3 + 30);
 }

@@ -30,7 +30,8 @@ enum class QuestGoal {
     deliver, /* a quest item the player gets when he takes the quest, for the NPC it ends with */
     talk,    /* look at an NPC */
     explore, /* be in an area */
-    use      /* use placed items, each of them once; with something in the hand if wanted */
+    use,     /* use placed items, each of them once; with something in the hand if wanted */
+    points   /* points earned with the Cityguard, spent when the quest is completed */
 };
 
 /* what it asks for are quest items: there for its player only, and each kind of them for one objective of one quest */
@@ -58,10 +59,12 @@ struct QuestObjective {
 };
 
 enum class QuestGift {
-    exp,  /* amount */
-    gold, /* amount, in silver */
-    item, /* what = the item template, amount = how many */
-    skill /* what = the skill; amount = what templars learn instead, and a Seyan'Du after it (0 = nothing) */
+    exp,    /* amount */
+    gold,   /* amount, in silver */
+    item,   /* what = the item template, amount = how many */
+    skill,  /* what = the skill; amount = what templars learn instead, and a Seyan'Du after it (0 = nothing) */
+    points, /* amount: with the Cityguard */
+    lesson  /* amount: experience for so many points, by what a point is worth to the player */
 };
 
 struct QuestReward {
@@ -74,8 +77,9 @@ struct QuestReward {
 enum class QuestRepeat {
     never,
     always,
-    hours,      /* again so many hours after it was done */
-    until_known /* as long as there is a skill in it the player has not learned */
+    hours,       /* again so many hours after it was done */
+    until_known, /* as long as there is a skill in it the player has not learned */
+    trade        /* always, and settled on the spot: nothing to take on, nothing in the quest log */
 };
 
 struct Quest {

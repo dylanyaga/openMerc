@@ -373,11 +373,11 @@ message QuestPage {
     repeated QuestLine line = 7;
 }
 message QuestGift {
-    enum Kind { EXPERIENCE = 0; GOLD = 1; ITEM = 2; SKILL = 3; }
+    enum Kind { EXPERIENCE = 0; GOLD = 1; ITEM = 2; SKILL = 3; OTHER = 4; }
     Kind kind = 1;
     uint32 amount = 2; // experience, silver, how many items
-    string name = 3;   // of the item or skill
-    uint32 sprite = 4; // of the item
+    string name = 3;   // of the item or skill; OTHER: all there is to say
+    uint32 sprite = 4; // of the item; OTHER: 0 = none
     bool choice = 5;   // one of these is to be chosen; all others are given
 }
 message QuestGifts { uint32 quest = 1; repeated QuestGift gift = 2; }

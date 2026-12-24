@@ -17,6 +17,7 @@
 #include "core/server.h"
 #include "core/entity.h"
 #include "app/game.h"
+#include "game/npc/conversation.h"
 #include "game/items/item_data.h"
 #include "game/quests/quest_goals.h"
 #include "game/world/area.h"
@@ -45,6 +46,16 @@ int have_counted(Character, const QuestObjective &o, int counted)
 int have_used(Character, const QuestObjective &o, int counted)
 {
     return std::min(std::popcount((unsigned)counted), o.count);
+}
+
+int have_points(Character player, const QuestObjective &o, int)
+{
+    return std::clamp(Conversation::stronghold_points(player), 0, o.count);
+}
+
+void spend_points(Character player, const QuestObjective &o)
+{
+    player->player.bs_points += o.count; /* those spent */
 }
 
 bool is_there(const QuestObjective &o, Character player)
@@ -113,6 +124,7 @@ constexpr GoalRules deliver{
 constexpr GoalRules talk{.have = have_counted, .counts_talk = who_fits};
 constexpr GoalRules explore{.have = have_counted, .counts_place = is_there};
 constexpr GoalRules use{.have = have_used, .item = item_wanted, .of_things = true};
+constexpr GoalRules points{.have = have_points, .hand_in = spend_points};
 
 } // namespace
 
@@ -131,7 +143,7 @@ bool who_fits(const QuestObjective &o, Character victim)
 const GoalRules &goal_rules(QuestGoal goal)
 {
     static constexpr const GoalRules *rows[] = {&kill, &bring,   &collect, &deliver,
-                                                &talk, &explore, &use}; /* in QuestGoal's order */
+                                                &talk, &explore, &use,     &points}; /* in QuestGoal's order */
 
     return *rows[(int)goal];
 }

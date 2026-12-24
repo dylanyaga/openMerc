@@ -38,6 +38,8 @@ class PlayerQuest {
     PlayerQuest(Character player, const Quest &quest);
 
     bool underway() const;
+    /* settled on the spot; at its NPC it is READY with all it asks for at hand, UNDERWAY without */
+    bool is_trade() const;
     /* he may take it: his rank, the quests before it, how often it can be done */
     bool offered() const;
     /* it is under way and everything is done */

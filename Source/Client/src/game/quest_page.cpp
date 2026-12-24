@@ -245,8 +245,9 @@ void QuestPage::build()
                 case merc_QuestGift_Kind_SKILL:
                     r.text = "You learn " + g.name;
                     break;
-                default: /* one this client does not know */
+                default: /* OTHER, or one this client does not know */
                     r.text = g.name;
+                    r.icon = g.sprite;
                     break;
                 }
                 r.colour = PAPER;

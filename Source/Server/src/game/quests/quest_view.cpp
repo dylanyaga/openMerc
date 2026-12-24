@@ -155,7 +155,8 @@ void send_page(Character player, Character npc, const Quest &q)
     xsend_message(player->connection, e);
     send_gifts(player, q);
 
-    const bool offer = !npc || p.mark == merc_QuestMark_QUEST_OFFERED || p.mark == merc_QuestMark_QUEST_OFFERED_AGAIN;
+    const bool offer = !npc || pq.is_trade() || p.mark == merc_QuestMark_QUEST_OFFERED ||
+                       p.mark == merc_QuestMark_QUEST_OFFERED_AGAIN;
     const std::string &told = offer                                  ? q.offer
                               : p.mark == merc_QuestMark_QUEST_READY ? q.done
                               : q.underway.empty()                   ? q.offer

@@ -37,6 +37,18 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   "item", 1316, "kind", 100, "chance", 50]`, or `"chest"` and a placed item's
   number. It is only there for players on the quest. Rules:
   `Common/quest_text.h`.
+  - Objectives: `kill` (`"kind"`, `"npc"`, `"class"`, `"group"`, `"area"`),
+    `bring` (ordinary items, `"item"`), `collect`, `deliver` (a quest item the
+    player gets when he takes the quest; needs an `ender`), `talk` (`"npc"`),
+    `explore` (`"area"`, a name in `areas.toml`), `use` (`"thing"` and a placed
+    item's number, as often as there are things; `"with"` an item in the hand)
+    and `points` (spends those earned with the Cityguard).
+  - Rewards: `exp`, `gold` (in silver), `item`, `skill`, `points` and `lesson`
+    (experience for so many points). Of those under `choice`, not `rewards`,
+    the player picks one.
+  - `repeat`: `"never"`, `"always"`, `"hours"` (with `repeat_hours`),
+    `"until_known"` (while the player lacks its skill) or `"trade"` (settled on
+    the spot, as often as the player can pay).
 - Files are TOML; in the other records only fields that aren't zero are written. A file's number
   counts; the name after it is for people.
 - To change the world: edit the files, then `merc-server load-content`

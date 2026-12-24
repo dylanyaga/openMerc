@@ -204,6 +204,21 @@ TEST_CASE("quest window: an item to get is shown with its picture, on offer and 
     }
 }
 
+TEST_CASE("quest window: a reward that only has a name is shown by it, with a picture if there is one")
+{
+    GameScene s;
+
+    page(7, NPC, merc_QuestMark_QUEST_OFFERED,
+         {{merc_QuestGift_Kind_OTHER, 0, "Luck", 0, false},
+          {merc_QuestGift_Kind_OTHER, 0, "Strong magic", 101, false}});
+    draw(s);
+    CHECK(s.rr.shows("Luck"));
+    CHECK(s.rr.shows("Strong magic"));
+    REQUIRE(s.rr.sprites.size() == 1);
+    CHECK(s.rr.sprites[0][0] == 101);
+    CHECK(row_with("Luck").icon == 0);
+}
+
 TEST_CASE("quest window: the pieces of another quest's text are not taken for this one's")
 {
     GameScene s;

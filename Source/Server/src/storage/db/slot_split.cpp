@@ -136,11 +136,9 @@ void split(const OldRecord &r, long long flags, std::vector<Value> &out)
         if (o.kind == 's') {
             std::string t = r.text[o.first];
 
+            /* words for the server, not a greeting */
             if (!strcmp(o.field, "say_greeting") && (t == "#stunspec" || t == "#cursespec")) {
                 t = "";
-            }
-            if (!strcmp(o.field, "special_command")) {
-                t = (r.text[o.first] == "#stunspec" || r.text[o.first] == "#cursespec") ? r.text[o.first] : "";
             }
             out.push_back({col, quoted(t.substr(0, o.count))});
         } else if (o.kind == 't') {
@@ -287,4 +285,17 @@ bool split_character_slots(Db &db, const char *table)
     (void)ignored;
     return db.exec(("ALTER TABLE " + t + " DROP COLUMN data").c_str()) &&
            db.exec(("ALTER TABLE " + t + " DROP COLUMN text_slots").c_str());
+}
+
+bool drop_teaching_columns(Db &db)
+{
+    for (const char *table : {"characters", "char_templates"}) {
+        for (const char *column : {"npc_teach_skill", "npc_teach_exp", "npc_special_command"}) {
+            if (has_column(db, table, column) &&
+                !db.exec((std::string("ALTER TABLE ") + table + " DROP COLUMN " + column).c_str())) {
+                return false;
+            }
+        }
+    }
+    return true;
 }

@@ -271,7 +271,7 @@ bool field_widget(const std::string &key, TomlValue &v, const std::vector<NamedF
             break;
         }
         if (ref != RefKind::None) {
-            changed = ref_pick(*refs, ref, "##ref", n, ref == RefKind::Skill ? "(no skill)" : "(none)");
+            changed = ref_pick(*refs, ref, "##ref", n, "(none)");
             if (changed) {
                 v.integer = n;
             }

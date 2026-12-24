@@ -314,62 +314,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
     }
 
     if (in && npc->npc.want_item == Item(in)->temp) {
-        if (npc->npc.want_item == IT_BLACKCANDLE && npc->temp == CT_CANDLEGUARD) // hack for black candle
-        {
-            giver->player.candles_returned++;
-
-            npc.release(Item(in));
-            Item(in)->used = USE_EMPTY; // silently destroy the item.
-
-            npc.speak("Ah, a black candle! Great work, %s! Now we will have peace for a while...", giver->name);
-            game().map.area_log(npc, Character(), npc->x, npc->y, 1, "The Cityguard is impressed by %s's deed.\n",
-                                giver->name);
-
-        } else {
-            npc.speak("Thank you %s. That's the %s I wanted.", giver->name, Item(in)->reference);
-        }
-
-        /* quest-requested items */
-        if ((nr = npc->npc.teach_skill) != 0) {
-            // hack for stun=bash and curse=surround:
-            if (nr == SK_STUN && (giver->kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR))) {
-                nr = SK_IMMUN;
-            }
-            if (nr == SK_CURSE && (giver->kindred & (KIN_TEMPLAR | KIN_ARCHTEMPLAR))) {
-                nr = SK_SURROUND;
-            }
-            if (nr == SK_STUN && (giver->kindred & KIN_SEYAN_DU) && giver->skill[SK_STUN][ST_BARE]) {
-                nr = SK_IMMUN;
-            }
-            if (nr == SK_CURSE && (giver->kindred & KIN_SEYAN_DU) && giver->skill[SK_CURSE][ST_BARE]) {
-                nr = SK_SURROUND;
-            }
-
-            if (nr == SK_STUN && (giver->kindred & KIN_SEYAN_DU)) {
-                npc.speak("Bring me the item again to learn Immunity, %s!", giver->name);
-            }
-            if (nr == SK_CURSE && (giver->kindred & KIN_SEYAN_DU)) {
-                npc.speak("Bring me the item again to learn Surround Hit, %s!", giver->name);
-            }
-            // end hack
-            npc.speak("Now I'll teach you %s.", skill_table[nr].name);
-            if (giver->skill[nr][ST_BARE]) {
-                npc.speak("But you already know %s, %s!", skill_table[nr].name, giver->name);
-                npc.release(Item(in));
-                giver.take(Item(in));
-                giver.log(1, "%s did not accept the %s.\n", npc->reference, Item(in)->name);
-            } else {
-                giver->skill[nr][ST_BARE] = 1;
-                giver.log(0, "You learned %s!\n", skill_table[nr].name);
-                giver.update();
-                if ((nr = npc->npc.teach_exp) != 0) {
-                    npc.speak("Now I'll teach you a bit about life, the world and everything, %s.", giver->name);
-                    giver.give_exp(nr, 0, -1);
-                }
-                npc.release(Item(in));
-                Item(in)->used = USE_EMPTY; // silently destroy the item.
-            }
-        }
+        npc.speak("Thank you %s. That's the %s I wanted.", giver->name, Item(in)->reference);
 
         /* items with a return gift */
         if ((nr = npc->npc.give_item) != 0) {
@@ -524,31 +469,13 @@ int GenericBrain::on_see(Npc npc, Character other) const
             }
         }
         if (n == TALKED_TO) {
-            if (strcmp(npc->npc.special_command, "#stunspec") == 0) {
-                if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
-                    ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][ST_BARE])) {
-                    npc.speak("Hello, %s. I'll teach you Immunity, if you bring me the potion from the Skeleton Lord.",
-                              other->name);
-                } else {
-                    npc.speak("Hello, %s. I'll teach you Stun, if you bring me the potion from the Skeleton Lord.",
-                              other->name);
-                }
-            } else if (strcmp(npc->npc.special_command, "#cursespec") == 0) {
-                if ((other->kindred & KIN_TEMPLAR) || (other->kindred & KIN_ARCHTEMPLAR) ||
-                    ((other->kindred & KIN_SEYAN_DU) && other->skill[SK_STUN][ST_BARE])) {
-                    npc.speak("Hi, %s. Bring me a Potion of Life and I'll teach you Surround Hit.", other->name);
-                } else {
-                    npc.speak("Hi, %s. Bring me a Potion of Life and I'll teach you Curse.", other->name);
-                }
-            } else {
-                // here is message filter, if talking NPC is priest and player char is PURPLE we greet him
-                if ((npc->temp == CT_PRIEST) && (other->kindred & KIN_PURPLE)) // priest template is 180
-                {
-                    npc.speak("Greetings, %s!", other->name);
-                } else // if it is not priest or player is not purple we do nothing, NPC will talk as usual
-                {
-                    npc.say_text(SAY_GREETING, other->name);
-                }
+            // here is message filter, if talking NPC is priest and player char is PURPLE we greet him
+            if ((npc->temp == CT_PRIEST) && (other->kindred & KIN_PURPLE)) // priest template is 180
+            {
+                npc.speak("Greetings, %s!", other->name);
+            } else // if it is not priest or player is not purple we do nothing, NPC will talk as usual
+            {
+                npc.say_text(SAY_GREETING, other->name);
             }
 
             npc->npc_state.talked_to[3] = npc->npc_state.talked_to[2];

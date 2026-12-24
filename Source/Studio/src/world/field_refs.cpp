@@ -13,7 +13,6 @@
 
 #include "world/field_refs.h"
 
-#include "Common/skill_table.h"
 #include "world/loot.h"
 #include "world/spawners.h"
 
@@ -28,9 +27,6 @@ RefKind field_ref(RecordKind kind, const std::string &key)
     }
     if (key == "temp" || key == "npc_protect_template") {
         return RefKind::CharTemplate;
-    }
-    if (key == "npc_teach_skill") {
-        return RefKind::Skill;
     }
     return RefKind::None;
 }
@@ -48,8 +44,6 @@ std::string ref_name(const MapData &map, RefKind ref, int n)
 
         return c ? c->name : "";
     }
-    case RefKind::Skill:
-        return n >= 0 && n < MAXSKILL ? skill_table[n].name : "";
     case RefKind::None:
         break;
     }

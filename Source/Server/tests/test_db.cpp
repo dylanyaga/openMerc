@@ -165,6 +165,23 @@ TEST_CASE("db: a world from before the dropped columns loses them: the text left
     CHECK(dead.integer(0) == 0);
 }
 
+/* one row of zeros and empty texts */
+static void add_blank_row(Db &db, const char *table)
+{
+    std::string names, values;
+    {
+        Stmt cols(db, (std::string("SELECT name, type FROM pragma_table_info('") + table + "')").c_str());
+
+        while (cols.step()) {
+            names += (names.empty() ? "\"" : ",\"") + cols.text(0) + "\"";
+            values += std::string(values.empty() ? "" : ",") + (cols.text(1) == "TEXT"   ? "''"
+                                                                : cols.text(1) == "BLOB" ? "X''"
+                                                                                         : "0");
+        }
+    }
+    REQUIRE(db.exec((std::string("INSERT INTO ") + table + " (" + names + ") VALUES (" + values + ")").c_str()));
+}
+
 TEST_CASE("db: a world from before the stats had five parts loses the unused fifth of every stat")
 {
     TempDir d;
@@ -174,19 +191,7 @@ TEST_CASE("db: a world from before the stats had five parts loses the unused fif
     REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
     REQUIRE(db_migrate(db, msg));
     for (const char *table : {"characters", "char_templates"}) {
-        /* one row of zeros and empty texts, then the old six-part stats */
-        std::string names, values;
-        {
-            Stmt cols(db, (std::string("SELECT name, type FROM pragma_table_info('") + table + "')").c_str());
-
-            while (cols.step()) {
-                names += (names.empty() ? "\"" : ",\"") + cols.text(0) + "\"";
-                values += std::string(values.empty() ? "" : ",") + (cols.text(1) == "TEXT"   ? "''"
-                                                                    : cols.text(1) == "BLOB" ? "X''"
-                                                                                             : "0");
-            }
-        }
-        REQUIRE(db.exec((std::string("INSERT INTO ") + table + " (" + names + ") VALUES (" + values + ")").c_str()));
+        add_blank_row(db, table); /* then the old six-part stats */
         REQUIRE(db.exec((std::string("UPDATE ") + table +
                          " SET attrib = '[[1,2,3,4,0,5],[6,7,8,9,0,10]]', hp = '[11,12,13,14,0,15]',"
                          " endurance = '[16,17,18,19,0,20]', mana = '[21,22,23,24,0,25]',"
@@ -208,6 +213,74 @@ TEST_CASE("db: a world from before the stats had five parts loses the unused fif
         CHECK(st.text(2) == "[16,17,18,19,20]");
         CHECK(st.text(3) == "[21,22,23,24,25]");
         CHECK(st.text(4) == "[[26,27,28,29,30]]");
+    }
+}
+
+TEST_CASE("db: what an NPC taught for an item goes, and nothing else of it")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    for (const char *table : {"characters", "char_templates"}) {
+        add_blank_row(db, table);
+        REQUIRE(db.exec((std::string("ALTER TABLE ") + table +
+                         " ADD COLUMN npc_teach_skill INTEGER NOT NULL DEFAULT 19;" + "ALTER TABLE " + table +
+                         " ADD COLUMN npc_teach_exp INTEGER NOT NULL DEFAULT 618;" + "ALTER TABLE " + table +
+                         " ADD COLUMN npc_special_command TEXT NOT NULL DEFAULT '#stunspec';" + "UPDATE " + table +
+                         " SET npc_want_item = 216, npc_say_greeting = 'Hello, %s.'")
+                                .c_str()));
+    }
+    REQUIRE(db.set_user_version(28));
+    REQUIRE(db_migrate(db, msg));
+    CHECK(db.user_version() == db_schema_version());
+    for (const char *table : {"characters", "char_templates"}) {
+        INFO(std::string(table));
+        Stmt gone(db, (std::string("SELECT count(*) FROM pragma_table_info('") + table +
+                       "') WHERE name LIKE 'npc_teach%' OR name = 'npc_special_command'")
+                              .c_str());
+        Stmt kept(db, (std::string("SELECT npc_want_item, npc_say_greeting FROM ") + table).c_str());
+
+        REQUIRE(gone.step());
+        CHECK(gone.integer(0) == 0);
+        REQUIRE(kept.step());
+        CHECK(kept.integer(0) == 216);
+        CHECK(kept.text(1) == "Hello, %s.");
+    }
+}
+
+TEST_CASE("db: in a world from before the fields a greeting stays one, and a word for the server does not become one")
+{
+    for (const auto &[slot, greeting] :
+         {std::pair<std::string, std::string>{"Hello, %s.", "Hello, %s."}, {"#stunspec", ""}, {"#cursespec", ""}}) {
+        INFO(slot);
+        TempDir d;
+        Db db;
+        std::string msg;
+
+        REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+        REQUIRE(db_migrate(db, msg));
+        for (const char *table : {"characters", "char_templates"}) {
+            REQUIRE(db.exec((std::string("ALTER TABLE ") + table + " ADD COLUMN data TEXT NOT NULL DEFAULT '[]';" +
+                             "ALTER TABLE " + table + " ADD COLUMN text_slots BLOB NOT NULL DEFAULT x''")
+                                    .c_str()));
+        }
+        add_blank_row(db, "char_templates");
+        /* ten texts of 160 bytes, the greeting is the third */
+        REQUIRE(db.exec(("UPDATE char_templates SET data = '[0]', text_slots = CAST(zeroblob(320) || CAST('" + slot +
+                         "' AS BLOB) || zeroblob(" + std::to_string(1280 - slot.size()) + ") AS BLOB)")
+                                .c_str()));
+        REQUIRE(db.exec("ALTER TABLE zones DROP COLUMN indoors")); /* schema 23 */
+        REQUIRE(drop_decor_columns(db));                           /* schema 25 */
+        REQUIRE(drop_own_columns(db));                             /* schema 28 to 26 */
+        REQUIRE(db.set_user_version(21));
+        REQUIRE(db_migrate(db, msg));
+
+        Stmt st(db, "SELECT npc_say_greeting FROM char_templates");
+        REQUIRE(st.step());
+        CHECK(st.text(0) == greeting);
     }
 }
 

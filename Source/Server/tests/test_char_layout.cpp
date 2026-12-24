@@ -51,7 +51,6 @@ TEST_CASE("char layout: the old slots two fields of one owner shared are the one
             {"lab_player", "candle_day"},
             {"spawned_by", "candle_day"},
             {"name_request", "afk_text"},
-            {"say_greeting", "special_command"},
     };
 
     for (const OldSlot &a : old_slots) {

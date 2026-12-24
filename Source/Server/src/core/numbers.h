@@ -133,7 +133,6 @@
 #define IT_SEYANSWORD_VOID           683  /* Sword of Seyan'Du */
 #define IT_ARENANOTE                 687  /* Note (monster arena winner) */
 #define IT_GROLMLABKEY               718  /* Key to Grolm Laboratory */
-#define IT_BLACKCANDLE               740  /* Black Candle */
 #define IT_BSCOIN_STAR               761  /* Black Stronghold Coin, Star Part */
 #define IT_BSCOIN_CIRCLE             762  /* Black Stronghold Coin, Circle Part */
 #define IT_BSCOIN_EMPTY              763  /* Black Stronghold Coin, Empty Part */

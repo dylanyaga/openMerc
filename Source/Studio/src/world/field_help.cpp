@@ -199,8 +199,6 @@ const Table &character_help()
             {"npc_garbage", {"Tidies up", "If set, it picks up litter on the ground and gets rid of it."}},
             {"npc_want_item", {"Wants this item", "The item it accepts when given."}},
             {"npc_give_item", {"Gives this item", "The item it hands over in return for what it wants."}},
-            {"npc_teach_skill", {"Teaches", "The skill it teaches the player who gives it what it wants."}},
-            {"npc_teach_exp", {"Teaching reward", "The experience it pays for that."}},
             {"npc_talkative", {"Talks", "0 = silent. Otherwise it answers players who speak to it."}},
             {"npc_keyword",
              {"Reacts to players", "How it reacts to a player nearby: 1 = greets, 2 = attacks from a "
@@ -219,7 +217,6 @@ const Table &character_help()
             {"npc_say_rescue", {"Says on rescuing", "What it says when it comes to help one of its group."}},
             {"npc_say_guard_shout", {"Guard's shout", "What a guard shouts when it spots trouble."}},
             {"npc_say_warning", {"Warning", "What it says to warn someone."}},
-            {"npc_special_command", {"Special command", "A word its special behaviour listens for."}},
             {"npc_rest_pos",
              {"Home post", "Where it stands when it has nothing to do (the map position, x plus y "
                            "times 1024)."}},

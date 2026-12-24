@@ -339,13 +339,12 @@ TEST_CASE("every character and item field is in a group of its own kind's form, 
     }
 }
 
-TEST_CASE("fields that hold template numbers or skills say what they point to")
+TEST_CASE("fields that hold template numbers say what they point to")
 {
     CHECK(field_ref(RecordKind::Character, "item") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Character, "worn") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Character, "npc_sale") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Character, "npc_protect_template") == RefKind::CharTemplate);
-    CHECK(field_ref(RecordKind::Character, "npc_teach_skill") == RefKind::Skill);
     CHECK(field_ref(RecordKind::Item, "temp") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Item, "data") == RefKind::None);
     CHECK(field_ref(RecordKind::Character, "hp") == RefKind::None);
@@ -378,9 +377,6 @@ TEST_CASE("fields that hold template numbers or skills say what they point to")
     CHECK(ref_name(map, RefKind::ItemTemplate, 0).empty());
     CHECK(ref_name(map, RefKind::ItemTemplate, 99999999).empty());
     CHECK(ref_name(map, RefKind::CharTemplate, 5) == "Geoffrey");
-    CHECK(ref_name(map, RefKind::Skill, 0) == "Hand to Hand");
-    CHECK(ref_name(map, RefKind::Skill, -1).empty());
-    CHECK(ref_name(map, RefKind::Skill, MAXSKILL).empty());
 }
 
 TEST_CASE("workspaces: the rail has each once, NPCs under Items")

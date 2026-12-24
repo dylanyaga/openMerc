@@ -919,6 +919,10 @@ static const char *const migrations[] = {
         "  counts     TEXT NOT NULL,"
         "  PRIMARY KEY (player, quest)"
         ") STRICT;",
+
+        /* 29: what an NPC teaches is part of a quest, not of the NPC: its columns for that go. Done in code right after
+           this statement (drop_teaching_columns, storage/db/slot_split.cpp): not every world has them */
+        "UPDATE meta SET value = value WHERE 0;",
 };
 
 int db_schema_version(void)
@@ -950,7 +954,7 @@ bool db_migrate(Db &db, std::string &msg)
         Transaction tx(db);
 
         if (!tx.ok() || !db.exec(migrations[v]) || (v == 21 && !split_slots_of_both_tables(db)) ||
-            !db.set_user_version(v + 1) || !tx.commit()) {
+            (v == 28 && !drop_teaching_columns(db)) || !db.set_user_version(v + 1) || !tx.commit()) {
             snprintf(buf, sizeof(buf), "migration %d failed: ", v + 1);
             msg = buf + db.error();
             return false;

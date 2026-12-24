@@ -109,8 +109,6 @@
     X(garbage, 47)                                                                                                     \
     X(death_talk, 48)                                                                                                  \
     X(want_item, 49)                                                                                                   \
-    X(teach_skill, 50)                                                                                                 \
-    X(teach_exp, 51)                                                                                                   \
     X(shout_code, 52)                                                                                                  \
     X(help_code, 53)                                                                                                   \
     X(rest_time, 57)                                                                                                   \
@@ -134,8 +132,7 @@
     S(say_rescue, 160, 5)                                                                                              \
     S(stop_keyword, 160, 6)                                                                                            \
     S(stop_reply, 160, 7)                                                                                              \
-    S(say_warning, 160, 8)                                                                                             \
-    S(special_command, 16, 2)
+    S(say_warning, 160, 8)
 
 /* what a computer-run character works out while it runs */
 #define CHAR_NPC_STATE_FIELDS(X, A, S, I)                                                                              \

@@ -25,4 +25,8 @@
 /* adds the columns to `table` (characters or char_templates), fills them from data and text_slots, drops the two */
 bool split_character_slots(Db &db, const char *table);
 
+/* drops what the NPCs taught for an item, and the two teachers' special greeting: quests do that now. A world that comes
+   from before the split never had these columns */
+bool drop_teaching_columns(Db &db);
+
 #endif

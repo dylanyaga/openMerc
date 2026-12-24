@@ -23,8 +23,7 @@
 enum class RefKind {
     None,
     ItemTemplate,
-    CharTemplate,
-    Skill
+    CharTemplate
 };
 
 /* what the numbers of field `key` of a record of `kind` point to */

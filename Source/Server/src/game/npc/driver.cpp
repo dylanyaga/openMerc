@@ -59,8 +59,6 @@
    47:     get and destroy/donate garbage
    48:     say text on death with this probability (X%)
    49:     wants item X
-   50:     teaches skill X in exchange for item (raises it to 1)
-   51:     raises EXP by X in exchange for item
    52:     shout for help if attacked, using code X
    53:     come to help if called by code X
    54:     place of shout

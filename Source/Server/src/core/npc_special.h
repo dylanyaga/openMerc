@@ -22,9 +22,9 @@
 /* values of npc.special: special drivers that replace the generic NPC AI */
 enum {
     NSP_NONE = 0,
-    NSP_STUNRUN = 1,    /* stunrun.cpp: Grolmy */
-    NSP_CITYATTACK = 2, /* cityattack.cpp: the monsters attacking the city */
-    NSP_MALTE = 3,      /* npc_malte.cpp */
+    NSP_STUNRUN = 1,    /* Grolmy */
+    NSP_CITYATTACK = 2, /* the monsters attacking the city */
+    NSP_MALTE = 3,      /* Malte */
 };
 
 /* values of npc.special_sub: extra behaviour on top of the generic NPC AI */

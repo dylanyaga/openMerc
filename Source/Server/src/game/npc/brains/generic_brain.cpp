@@ -14,8 +14,8 @@
 /*
  * The generic NPC AI: GenericBrain's steps and message handlers
  * (game/npc/brains/generic_brain.h; was driver.cpp's npc_driver_high,
- * npc_driver_low, npc_msg). The NPC data slots it uses: the top of
- * game/npc/driver.cpp.
+ * npc_driver_low, npc_msg). What it keeps of an NPC
+ * between two ticks: npc_state (Common/char_layout.h).
  */
 #include <stdio.h>
 #include <stdlib.h>

@@ -17,8 +17,8 @@
  * for 0, a special brain (stunrun_brain.*, city_attack_brain.*,
  * malte_brain.*) for an NSP_ number, and for an unknown number one that
  * logs it and does nothing (unknown_brain.*). npc_brain(c) finds it
- * (npc_brain.cpp's table). The brain's state is the NPC's data[] slots (the
- * layout at the top of game/npc/driver.cpp). Independently, an NPC whose
+ * (npc_brain.cpp's table). The brain's state is the NPC's npc_state fields
+ * (Common/char_layout.h). Independently, an NPC whose
  * npc.special_sub slot is set may have an NpcSight (game/npc/sights/).
  *
  * Adding a brain: a class in its own files here, derived from the brain

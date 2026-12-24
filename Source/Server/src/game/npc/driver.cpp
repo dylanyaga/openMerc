@@ -35,79 +35,34 @@
 #include "game/npc/frust.h"
 
 /*
-   DATA 0-9 is for exclusive drivers as MERCHANT
+   The fields of an NPC (Common/char_layout.h) whose name does not say enough. npc: what its content file sets;
+   npc_state: what it keeps while it runs.
 
-   DATA usage by all NPC drivers
+   npc.patrol_stops, rest_pos, doors_to_close, lights_to_keep   places, m = x + y * MAPX
+   npc.fight_mode            stops fights: -1 defends the evil, 0 does not mind, 1 defends the good
+   npc.special, special_sub  its brain and its sight (core/npc_special.h)
+   npc.protect_template      protects the characters made from this template
+   npc.daylight              turns the lights of this template on and off with the daylight
+   npc.attack_groups         when the first is set: attacks everyone who is NOT in one of these groups
+   npc.garbage               picks up what lies about and destroys or donates it
+   npc.death_talk            speaks on a kill or its death with this probability (percent)
+   npc.want_item, give_item  takes this item and gives that one for it
+   npc.shout_code, help_code shouts for help with this code when attacked; comes when it hears that one
+   npc.help_group            helps all members of this group
+   npc.random_walk           walks about, this long between two walks, at most random_walk_distance from its place
+   npc.make_light            0 never, 1 when dark, 2 when dark and not resting, 3 when dark and fighting
+   npc.die_at                the tick it destroys itself
+   npc.keyword               1: waits for the password (stop_keyword) and attacks when it does not come; 2: attacks nobody
+                             further than attack_distance from its resting place
 
-   10-18:  patrol-stops, using m=x+y*MAPX
-   19:     next stop
-   20-23:  doors to close
-   24:     prevent fight mode, -1=defend evil, 0=no interference, 1=defend good
-   25:     special driver
-   26:     special sub-driver
-   27:     last time we got stop command (password logic)
-   28:     exp earned since creation (GHOST COMPANION et al)
-   29:     resting position (x+y*MAPX)
-   30:     resting dir (what a waste of space)
-   31:     protect character created from template X
-   32-35:  lights to keep burning
-   36:     frust timer. if above 100, char will use NPC-magic (teleport etc.) to reach objective
-   37-40:  last character we talked to. set 37 to !=0 to activate talking
-   41:     turn on/off lights from this template if daylight on/off
-   42:     group
-   43-46:  if 43 is set attack everyone NOT member of one of the groups 43-46
-   47:     get and destroy/donate garbage
-   48:     say text on death with this probability (X%)
-   49:     wants item X
-   52:     shout for help if attacked, using code X
-   53:     come to help if called by code X
-   54:     place of shout
-   55:     timeout for shout, if 54 is zero and 55 is set, WE shouted for help
-   56:     timeout2 for greet
-   57:     rest time between patrol (used by driver)
-   58:     importance of current job (for better endurance management) (0=low, 1=medium, 2=high)
-   59:     help all members of group X
-   60:     random walk, time between walks
-   61:     time elapsed
-   62:     create light: 0=never, 1=when dark, 2=when dark and not resting, 3=when dark and fighting
-   63:     obey and protect character X (master)
-   64:     self destruct in X ticks (companion??)
-   65:     friend is under attack - help by magic etc.
-   66:     gives item X in exchange for item from 49
-   67:     timeout for greeting
-   68:     value of knowledge (attack_time??)
-   69:     follow character X (attack_victim??)
-   70:     last time we called our god for help
-   71:     talkativity (talkative)
-   72:     area of knowledge
-   73:     random walk: max distance to origin
-   74:     last time we created a ghost
-   75:     last time we stunned someone
-   76:     last known position of an enemy
-   77:     timeout for 76
-   78:     attacked by invisible
-   79:     rest time between patrol (value from admin interface)
-   80-91:  characters on kill list
-   92:     no-sleep bonus
-   93:     attack distance (gets warning first)
-   94:     last warning time
-   95:     keyword action, 1=wait for password and attack if not given, 2=dont attack anyone further away then [93] from resting position
-   96:     queued spells
-   97:     being usurped by
-   98:     GC no-see-master timeout
-   99:     used by populate
-
-   TEXT usage by all NPC drivers
-   0:      killed enemy %1
-   1:      attacking new enemy %1
-   2:      greeting %1
-   3:      killed by %1
-   4:      shouting for help (against %1)
-   5:      coming to help %1
-   6:      keyword                 -|
-   7:      reaction to keyword      |
-   8:      warning message         -|
-   9:      abused as memory of already searched graves. i know, i know, bad style and all...
+   npc_state.frustration     above 100 it may use magic (a teleport) to get where it wants
+   npc_state.talked_to       whom it talked to last; the first is not 0: it talks
+   npc_state.job_priority    how much its endurance is worth: 0 low, 1 medium, 2 high
+   npc_state.shout_pos, shout_time   where and until when; a time and no place: it shouted itself
+   npc_state.master          the character it obeys and protects
+   npc_state.exp_earned      since its creation (a ghost companion's is given to its master)
+   npc_state.enemies         its kill list, each with the character's identity in the upper half
+   npc_state.graves_seen     the graves it already searched
  */
 
 // ***************************************

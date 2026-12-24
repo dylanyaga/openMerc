@@ -26,18 +26,7 @@
 #include "app/game_log.h"
 #include "game/effects/effect_kind.h"
 
-// NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
-//	 of other functions rely on the data in there being either absent or correct.
-
-// data[0] to data[24] are safe to use:
-
-// data[0] = player CN who saved us (MALTE_SAVER)
-// data[1] = state (MALTE_STATE)
-// data[2] = tick the next state starts (MALTE_TIMER)
-
-// data[29] to data[41] are safe to use:
-
-// data[50] to data[70] are safe to use:
+/* what Malte keeps between two ticks: MalteData (game/npc/brain_data.h) */
 
 int MalteBrain::on_got_hit(Npc npc, Character attacker, int) const
 {

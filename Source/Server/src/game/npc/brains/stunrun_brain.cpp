@@ -23,26 +23,7 @@
 #include "game/npc/brains/stunrun_brain.h"
 #include "app/game_log.h"
 
-// NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
-//	 of other functions rely on the data in there being either absent or correct.
-
-// data[0] to data[24] are safe to use:
-
-// data[0] to data[19] are used to remember whom we saw last turn
-// data[20] contains the last one who attacked us
-// data[21] timer for above
-// data[22] current state
-// data[23] timer for staying at home (state 0)
-// data[24] timer for moving slowly
-
-// data[29] to data[41] are safe to use:
-
-// data[30] to data[34] contain any members of the same group who got attacked last turn
-// data[35] to data[39] timer for above
-// data[40] number of runs we survived
-
-// data[50] to data[70] are safe to use:
-// data[50] to data[69]: timer for seen array
+/* what Grolmy keeps between two ticks: StunrunData (game/npc/brain_data.h) */
 
 /* whom Grolmy remembers, each with the time it was last noted: noting one
    refreshes its time, or takes the first free place (none: forgotten) */

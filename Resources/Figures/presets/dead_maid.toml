@@ -1,0 +1,116 @@
+name = "Dead maid"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hair", 165, 100, 46, 46, 17, 0, 11],
+  ["bone", 206, 218, 196, 28, 72, 30, 6],
+  ["red eyes", 210, 50, 36, 60, 40, 0, 6],
+  ["raw flesh", 120, 34, 28, 30, 60, 20, 8],
+  ["dress", 150, 40, 60, 34, 62, 4, 6],
+  ["belt", 104, 66, 34, 22, 62, 14, 6],
+  ["rotten skin", 132, 146, 104, 26, 70, 6, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["head", "Rotting head", [["rotten skin", "Head", "Neck"]], ["Nose", "Lips", "Eyes"], [
+    ["Jaw", "head", "middle", "bone", 20, [3, 3], [8, 0],
+      [2, 12, 15, 2], [26, 16, 17, 5]],
+    ["Skull", "head", "middle", "bone", 16, [4, 14], [3, 0],
+      [36, 20, 17, 21], [62, 23, 21, 24], [92, 21, 18, 23]],
+    ["Eye holes", "head", "both", "red eyes", 0, [6, 6], [19, 11],
+      [46, 7, 8, 0], [56, 7, 8, 0]],
+  ], 40],
+  ["trunk", "Rotting trunk", [["rotten skin", "Trunk", "Chest", "Belly", "Shoulder blade"]], [], [
+    ["Pelvis", "hips", "middle", "bone", 10, [4, 2], [4, 0],
+      [-6, 14, 12, 16], [4, 33, 17, 27], [14, 42, 19, 30]],
+    ["Hip bones", "hips", "both", "bone", 0, [4, 5], [4, 26],
+      [12, 15, 12, 20], [24, 14, 8, 17]],
+    ["Spine", "torso", "middle", "bone", 0, [3, 3], [-8, 0],
+      [6, 11, 10, 11], [100, 11, 10, 11]],
+    ["Hollow", "torso", "middle", "raw flesh", 0, [4, 4], [3, 0],
+      [34, 23, 14, 19], [62, 32, 23, 26], [92, 20, 10, 17]],
+    ["Rib 1", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [34, 27, 17, 22], [38, 29, 19, 24]],
+    ["Rib 2", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [47, 34, 25, 27], [51, 36, 27, 29]],
+    ["Rib 3", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [60, 37, 28, 30], [64, 39, 30, 32]],
+    ["Rib 4", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [73, 35, 25, 29], [77, 37, 27, 31]],
+    ["Rib 5", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [85, 27, 15, 22], [89, 29, 17, 24]],
+    ["Breastbone", "torso", "middle", "bone", 0, [2, 2], [24, 0],
+      [56, 7, 7, 0], [84, 8, 0, 6]],
+    ["Shoulder bones", "torso", "both", "bone", 0, [3, 4], [2, 26],
+      [80, 27, 10, 14], [90, 20, 8, 11]],
+    ["Neck bones", "neck", "middle", "bone", 0, [14, 14], [-6, 0],
+      [-20, 10, 9, 10], [120, 10, 9, 10]],
+  ], 50],
+  ["right arm", "Rotting arm", [["rotten skin", "Upper arm", "Forearm", "Hand"]], [], [
+    ["Upper arm bone", "upper arm", "both", "bone", 0, [9, 6], [0, -2],
+      [0, 12, 13, 12], [18, 8, 8, 8], [82, 8, 8, 8], [100, 11, 11, 12]],
+    ["Forearm bones", "forearm", "both", "bone", 0, [4, 5], [-2, -2],
+      [0, 10, 10, 11], [50, 8, 9, 10], [100, 9, 11, 10]],
+    ["Hand bones", "hand", "both", "bone", 10, [8, 17], [-3, -6],
+      [0, 9, 10, 13], [100, 10, 11, 12]],
+    ["Raw arm", "upper arm", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [30, 11, 11, 11], [90, 11, 11, 11]],
+    ["Raw forearm", "forearm", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [10, 9, 9, 9], [60, 9, 9, 9]],
+  ], 45],
+  ["left arm", "Rotting arm", [["rotten skin", "Upper arm", "Forearm", "Hand"]], [], [
+    ["Upper arm bone", "upper arm", "both", "bone", 0, [9, 6], [0, -2],
+      [0, 12, 13, 12], [18, 8, 8, 8], [82, 8, 8, 8], [100, 11, 11, 12]],
+    ["Forearm bones", "forearm", "both", "bone", 0, [4, 5], [-2, -2],
+      [0, 10, 10, 11], [50, 8, 9, 10], [100, 9, 11, 10]],
+    ["Hand bones", "hand", "both", "bone", 10, [8, 17], [-3, -6],
+      [0, 9, 10, 13], [100, 10, 11, 12]],
+    ["Raw arm", "upper arm", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [30, 11, 11, 11], [90, 11, 11, 11]],
+    ["Raw forearm", "forearm", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [10, 9, 9, 9], [60, 9, 9, 9]],
+  ], 45],
+  ["right leg", "Bare leg", [], ["Thigh", "Calf", "Foot"], [
+    ["Thigh bone", "thigh", "both", "bone", 0, [8, 10], [1, 5],
+      [0, 14, 14, 14], [12, 10, 10, 10], [28, 8, 8, 9], [78, 8, 8, 9], [100, 14, 14, 15]],
+    ["Knee", "shin", "both", "bone", 10, [9, 6], [0, 0],
+      [-4, 16, 17, 14], [8, 15, 15, 14]],
+    ["Shin bone", "shin", "both", "bone", 0, [3, 6], [-2, -1],
+      [6, 13, 12, 13], [26, 12, 9, 12], [70, 8, 7, 9], [100, 9, 8, 11]],
+    ["Foot bones", "foot", "both", "bone", 10, [2, 2], [-4, -4],
+      [-20, 14, 16, 3], [30, 18, 9, 12], [100, 13, 3, 12]],
+  ]],
+  ["left leg", "Rotting leg", [["rotten skin", "Thigh", "Calf", "Foot"]], [], [
+    ["Thigh bone", "thigh", "both", "bone", 0, [8, 10], [1, 5],
+      [0, 14, 14, 14], [12, 10, 10, 10], [28, 8, 8, 9], [78, 8, 8, 9], [100, 14, 14, 15]],
+    ["Knee", "shin", "both", "bone", 10, [9, 6], [0, 0],
+      [-4, 16, 17, 14], [8, 15, 15, 14]],
+    ["Shin bone", "shin", "both", "bone", 0, [3, 6], [-2, -1],
+      [6, 13, 12, 13], [26, 12, 9, 12], [70, 8, 7, 9], [100, 9, 8, 11]],
+    ["Foot bones", "foot", "both", "bone", 10, [2, 2], [-4, -4],
+      [-20, 14, 16, 3], [30, 18, 9, 12], [100, 13, 3, 12]],
+    ["Raw thigh", "thigh", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [30, 14, 14, 14], [85, 14, 14, 14]],
+    ["Raw calf", "shin", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [12, 11, 11, 11], [60, 11, 11, 11]],
+  ], 45],
+  ["hair", "Long hair", [], [], [
+    ["Hair", "head", "middle", "hair", 20, [8, 0], [1, 0],
+      [-10, 37, 6, 25], [25, 28, 8, 29], [50, 35, 12, 29], [70, 31, 15, 28]],
+    ["Long hair", "torso", "middle", "hair", 17, [15, 6], [-18, 0],
+      [50, 14, 0, 30], [70, 37, 4, 33], [90, 37, 11, 25], [110, 22, 0, 19], [125, 14, 1, 13]],
+  ], 45],
+  ["top", "Dress", [["dress", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
+    ["Dress skirt", "hips", "middle", "dress", 0, [2, 2], [-1, 0], "closed",
+      [-128, 66, 56, 60], [-80, 56, 44, 48], [-30, 49, 32, 38], [6, 42, 25, 31]],
+    ["Belt", "torso", "middle", "belt", 24, [0, 0], [4, 0],
+      [4, 44, 22, 28], [12, 43, 21, 26]],
+  ], 60],
+]

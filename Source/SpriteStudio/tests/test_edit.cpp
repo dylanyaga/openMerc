@@ -279,7 +279,7 @@ TEST_CASE("putting something on and taking a whole look are a step each")
     CHECK(worn_at(d.figure(), Place::Hat));
     CHECK(d.shape(Shape::Belly) == 100);
     d.wear(look, Place::Hat); /* he has it on already */
-    d.take(look, true, false);
+    d.take(look, {.clothes = false});
     CHECK(d.shape(Shape::Belly) == 150);
     d.undo();
     CHECK(d.shape(Shape::Belly) == 100);
@@ -287,6 +287,22 @@ TEST_CASE("putting something on and taking a whole look are a step each")
     d.undo();
     CHECK_FALSE(worn_at(d.figure(), Place::Hat));
     CHECK_FALSE(d.can_undo());
+}
+
+TEST_CASE("tearing what he wears is one step, however long the slider is dragged")
+{
+    Folder f;
+    Document &d = f.d;
+    Figure look = plain_figure({ball(Bone::Head, Side::Middle, 100, 4)});
+
+    look.parts[0].place = Place::Hat;
+    look.worn = {{Place::Hat, "Hat", {}, {}}};
+    d.wear(look, Place::Hat);
+    d.tear(Place::Hat, 20);
+    d.tear(Place::Hat, 45);
+    CHECK(worn_at(d.figure(), Place::Hat)->torn == 45);
+    d.undo();
+    CHECK(worn_at(d.figure(), Place::Hat)->torn == 0);
 }
 
 TEST_CASE("every change has another number, looking has not")

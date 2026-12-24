@@ -90,6 +90,62 @@ std::vector<std::string> materials(const Figure &f)
 
 using Names = std::vector<std::string>;
 
+/* skin all over, with arms */
+Figure armed()
+{
+    Figure f = plain_figure({named("Arm", ball(Bone::UpperArm, Side::Both, 50, 3)),
+                             named("Thigh", ball(Bone::Thigh, Side::Both, 50, 2))});
+
+    f.materials[0].name = SKIN;
+    return f;
+}
+
+/* bones instead of the arm, as the wardrobe has them: for the right one, but the parts on both sides */
+Figure bare_arm()
+{
+    Figure f = thing(Place::RightArm, "Bare arm", {named("Arm bone", ball(Bone::UpperArm, Side::Both, 50, 1))},
+                     {plain("bone", {200, 200, 180})});
+
+    f.worn[0].hides = {"Arm"};
+    return f;
+}
+
+Figure shirt_over(const std::string &part)
+{
+    Figure f = thing(Place::Top, "Shirt", {}, {plain("linen", {200, 200, 200})});
+
+    f.worn[0].covers = {{part, 0}};
+    return f;
+}
+
+using Sides = std::vector<Side>;
+
+/* the sides the parts of this name are on */
+Sides sides_of(const Figure &f, const std::string &name)
+{
+    Sides out;
+
+    for (const Part &p : f.parts) {
+        if (p.name == name) {
+            out.push_back(p.side);
+        }
+    }
+    return out;
+}
+
+/* the sides of the parts of this material */
+Sides sides_with(const Figure &f, const std::string &material)
+{
+    Sides out;
+
+    for (const Part &p : f.parts) {
+        if (f.materials[p.material].name == material) {
+            out.push_back(p.side);
+        }
+    }
+    return out;
+}
+
 /* a robe or a cloak down to under the knees over two legs */
 Figure clothed(Hang hang)
 {
@@ -143,6 +199,80 @@ double out_of_cloth(Hang hang, const Pose &pose)
         }
     }
     return most;
+}
+
+/* its cloth is torn */
+Figure with_tears(double percent)
+{
+    Figure f = clothed(Hang::Closed);
+
+    f.parts.back().place = Place::Top;
+    f.worn = {{Place::Top, "Robe", {}, {}, percent}};
+    return f;
+}
+
+/* the lowest place of what is made of the material, in each of some directions around him */
+std::vector<double> hems(const Surface &s, int material)
+{
+    std::vector<double> out(24, 100);
+
+    for (const Surface::Triangle &t : s.triangles) {
+        for (size_t k = 0; k < 3 && t.material == material; k++) {
+            const Vec3 &at = s.corners[(size_t)t.corners[k]].at;
+            const double way = std::atan2(at.y / 5, at.x / 3) / (2 * std::numbers::pi) + 0.5;
+            double &low = out[std::min(out.size() - 1, (size_t)(way * (double)out.size()))];
+
+            low = std::min(low, at.z);
+        }
+    }
+    return out;
+}
+double ups_and_downs(const Surface &s, int material = 1)
+{
+    const auto [low, high] = std::ranges::minmax(hems(s, material));
+
+    return high - low;
+}
+/* of the triangles that are not flat ends */
+double longest_side(const Surface &s, int material)
+{
+    double most = 0;
+
+    for (const Surface::Triangle &t : s.triangles) {
+        const Vec3 n = s.corners[(size_t)t.corners[0]].normal;
+
+        for (size_t k = 0; k < 3 && t.material == material && std::abs(n.z) < 0.5; k++) {
+            const Vec3 way = s.corners[(size_t)t.corners[k]].at - s.corners[(size_t)t.corners[(k + 1) % 3]].at;
+
+            most = std::max(most, std::sqrt(dot(way, way)));
+        }
+    }
+    return most;
+}
+double at_waist(const Surface &s)
+{
+    double high = 0;
+
+    for (const Surface::Triangle &t : s.triangles) {
+        if (t.material == 1) {
+            high = std::max(high, s.corners[(size_t)t.corners[0]].at.z);
+        }
+    }
+    return high;
+}
+double area(const Surface &s)
+{
+    double sum = 0;
+
+    for (const Surface::Triangle &t : s.triangles) {
+        if (t.material == 1) {
+            const Vec3 &a = s.corners[(size_t)t.corners[0]].at;
+            const Vec3 n = cross(s.corners[(size_t)t.corners[1]].at - a, s.corners[(size_t)t.corners[2]].at - a);
+
+            sum += std::sqrt(dot(n, n)) / 2;
+        }
+    }
+    return sum;
 }
 
 Pose long_step()
@@ -250,6 +380,133 @@ TEST_CASE("tight clothes are the body's own parts in another material, and the l
     CHECK(material_of(as_seen(f), "Thigh") == "red");
 }
 
+TEST_CASE("a limb of bones takes the place of the flesh on its own side only")
+{
+    Figure f = armed();
+
+    CHECK(sides_of(as_seen(f), "Arm") == Sides{Side::Both});
+    put_on(f, bare_arm(), Place::RightArm);
+    CHECK(sides_of(as_seen(f), "Arm") == Sides{Side::Left});
+    CHECK(sides_of(as_seen(f), "Arm bone") == Sides{Side::Right});
+    CHECK(sides_of(as_seen(f), "Thigh") == Sides{Side::Both});
+    CHECK(part(f, "Arm").side == Side::Both);
+
+    /* the same thing fits his other side, and has his own place there */
+    put_on(f, bare_arm(), Place::LeftArm);
+    REQUIRE(f.worn.size() == 2);
+    CHECK(f.worn[1].place == Place::LeftArm);
+    CHECK(sides_of(as_seen(f), "Arm").empty());
+    CHECK(sides_of(as_seen(f), "Arm bone") == Sides{Side::Right, Side::Left});
+    f.parts[0].side = Side::Left; /* a scar, say */
+    CHECK(sides_of(as_seen(f), "Arm").empty());
+    put_on(f, Figure{}, Place::RightArm);
+    CHECK_MESSAGE(sides_of(as_seen(f), "Arm").empty(), "that arm is bare still");
+    f.parts[0].side = Side::Both;
+    CHECK(sides_of(as_seen(f), "Arm") == Sides{Side::Right});
+    CHECK(sides_of(as_seen(f), "Arm bone") == Sides{Side::Left});
+}
+
+TEST_CASE("clothes have the shape of the flesh, also over bare bones")
+{
+    Figure f = armed();
+
+    put_on(f, bare_arm(), Place::RightArm);
+    put_on(f, bare_arm(), Place::LeftArm);
+    put_on(f, shirt_over("Arm"), Place::Top);
+
+    const Figure seen = as_seen(f);
+
+    CHECK(sides_of(seen, "Arm") == Sides{Side::Right, Side::Left});
+    CHECK(material_of(seen, "Arm") == "linen");
+    CHECK(part(seen, "Arm").rings == part(f, "Arm").rings);
+    CHECK_MESSAGE(sides_of(seen, "Arm bone").size() == 2, "they may come out at its end");
+}
+
+TEST_CASE("under torn clothes is what is under them: skin a little deeper, or bones")
+{
+    Figure f = armed();
+
+    put_on(f, shirt_over("Arm"), Place::Top);
+    f.worn[0].torn = 30;
+
+    const Figure skin = as_seen(f);
+
+    REQUIRE(sides_of(skin, "Arm").size() == 2);
+    const auto first = std::ranges::find(skin.parts, "Arm", &Part::name);
+    const Part &arm = *first,
+               &cloth = *std::find_if(first + 1, skin.parts.end(), [](const Part &p) { return p.name == "Arm"; });
+
+    CHECK(skin.materials[arm.material].name == SKIN);
+    CHECK(arm.torn == 0);
+    CHECK(skin.materials[cloth.material].name == "linen");
+    CHECK(cloth.torn == 30);
+    CHECK(cloth.rings[0].wide > arm.rings[0].wide);
+    CHECK(cloth.rings[0].fore > arm.rings[0].fore);
+    CHECK(cloth.rings[0].back > arm.rings[0].back);
+
+    put_on(f, bare_arm(), Place::RightArm);
+    put_on(f, bare_arm(), Place::LeftArm);
+    CHECK_MESSAGE(sides_of(as_seen(f), "Arm").size() == 2, "only the cloth, on either side");
+    CHECK(material_of(as_seen(f), "Arm") == "linen");
+}
+
+TEST_CASE("rotten flesh is torn, the bones in it are not")
+{
+    Figure f = armed(), rotten = bare_arm();
+
+    rotten.worn[0].hides.clear();
+    rotten.worn[0].covers = {{"Arm", 0}};
+    rotten.worn[0].torn = 40;
+    put_on(f, rotten, Place::LeftArm);
+
+    const Figure seen = as_seen(f);
+    const auto torn = [&seen](const std::string &name, Side side) {
+        const auto found =
+                std::ranges::find_if(seen.parts, [&](const Part &p) { return p.name == name && p.side == side; });
+
+        REQUIRE(found != seen.parts.end());
+        return found->torn;
+    };
+
+    CHECK_MESSAGE(sides_with(seen, "bone") == Sides({Side::Left, Side::Left}), "the flesh has the material of rot");
+    CHECK(torn("Arm", Side::Left) == 40);
+    CHECK(torn("Arm", Side::Right) == 0);
+    CHECK(torn("Arm bone", Side::Left) == 0);
+
+    /* what is not skin is an undershirt: only torn */
+    f.materials[f.parts[0].material].name = "linen";
+    CHECK(sides_with(as_seen(f), "bone") == Sides{Side::Left});
+}
+
+TEST_CASE("a torn thing is ragged where it ends, not where it goes on")
+{
+    Figure f = armed();
+    Figure robe = thing(Place::Top, "Robe",
+                        {named("Vest", ball(Bone::Torso, Side::Middle, 50, 5)),
+                         named("Skirt", ball(Bone::Hips, Side::Middle, 0, 5))},
+                        {plain("linen", {200, 200, 200})});
+
+    robe.parts[1].hang = Hang::Closed;
+    robe.worn[0].covers = {{"Arm", 0}, {"Thigh", 0}};
+    put_on(f, robe, Place::Top);
+    CHECK_FALSE_MESSAGE(part(as_seen(f), "Skirt").loose, "nothing is torn");
+    f.worn[0].torn = 50;
+    /* the skirt hangs free, though the thighs are covered too */
+    CHECK(part(as_seen(f), "Skirt").loose);
+    CHECK_FALSE(part(as_seen(f), "Vest").loose);
+    const auto sleeve = [](const Figure &he) {
+        return std::ranges::find_if(he.parts, [](const Part &p) { return p.name == "Arm" && p.torn > 0; })->loose;
+    };
+
+    CHECK(sleeve(as_seen(f)));
+    f.parts.push_back(named("Sleeve", ball(Bone::Forearm, Side::Both, 50, 2), Place::Top));
+    CHECK_FALSE(sleeve(as_seen(f)));
+    f.parts.back() = named("Forearm", ball(Bone::Forearm, Side::Both, 50, 2));
+    CHECK(sleeve(as_seen(f)));
+    f.worn[0].covers.push_back({"Forearm", 0});
+    CHECK_FALSE_MESSAGE(sleeve(as_seen(f)), "tight clothes go on as well");
+}
+
 TEST_CASE("each material knows what is made of it, as far as it is seen")
 {
     Figure f = somebody();
@@ -280,13 +537,13 @@ TEST_CASE("a look: its shape, its clothes with their colours, or both; the body 
     const Body body = f.body;
 
     f.shape[(size_t)Shape::Head] = 120;
-    take_look(f, look, true, false);
+    take_look(f, look, {.clothes = false});
     CHECK(f.shape == look.shape);
     CHECK(f.worn == somebody().worn);
     CHECK(f.materials == somebody().materials);
 
     f = somebody();
-    take_look(f, look, false, true);
+    take_look(f, look, {.shape = false});
     CHECK(f.shape == AS_HE_IS);
     REQUIRE(f.worn.size() == 1);
     CHECK_MESSAGE(f.worn[0].place == Place::Weapon, "the hat is not part of the look");
@@ -304,8 +561,28 @@ TEST_CASE("a look: its shape, its clothes with their colours, or both; the body 
     CHECK(mine.poses.empty());
     CHECK_MESSAGE(mine.body.thigh == Body{}.thigh, "nothing of his body goes along");
     f.body.thigh = other.body.thigh;
-    take_look(other, mine, true, true);
+    take_look(other, mine, {});
     CHECK(as_seen(other) == as_seen(f));
+}
+
+TEST_CASE("a look's limbs are taken for themselves, or left as they are")
+{
+    Figure f = armed(), look = shirt_over("Arm");
+
+    put_on(look, bare_arm(), Place::RightArm);
+    take_look(f, look, {.limbs = false});
+    CHECK(worn_at(f, Place::Top));
+    CHECK_FALSE(worn_at(f, Place::RightArm));
+
+    f = armed();
+    take_look(f, look, {.shape = false, .clothes = false});
+    CHECK_FALSE(worn_at(f, Place::Top));
+    CHECK(worn_at(f, Place::RightArm));
+    CHECK_FALSE_MESSAGE(worn_at(f, Place::LeftArm), "only the arm that is bare in the look");
+
+    /* a look with whole limbs makes them whole */
+    take_look(f, shirt_over("Arm"), {});
+    CHECK_FALSE(worn_at(f, Place::RightArm));
 }
 
 TEST_CASE("what is worn, hanging cloth and sliders are the same after they were written and read")
@@ -317,6 +594,7 @@ TEST_CASE("what is worn, hanging cloth and sliders are the same after they were 
 
     robe.worn[0].covers = {{"Trunk", 0}, {"Thigh", 1}, {"Shin", 1}, {"Foot", 0}};
     robe.worn[0].hides = {"Tail", "Belt"};
+    robe.worn[0].torn = 35;
     put_on(f, robe, Place::Top);
     f.shape[(size_t)Shape::Legs] = 61;
     f.shape[(size_t)Shape::Head] = 120;
@@ -363,6 +641,7 @@ TEST_CASE("a mistake in what is worn is named")
     CHECK(told("worn = [[\"body\", \"X\", [], [], []]]\n") == "X: the place body is taken");
     CHECK(told("worn = [[\"hat\", \"X\", [], [], []], [\"hat\", \"Y\", [], [], []]]\n") == "Y: the place hat is taken");
     CHECK(told("worn = [[\"hat\", \"X\", [[\"gold\", \"Trunk\"]], [], []]]\n") == "X: there is no material gold");
+    CHECK(told("worn = [[\"hat\", \"X\", [], [], [], 120]]\n") == "X: how torn it is must be a number from 0 to 100");
     CHECK(told("shape = [[\"Tail\", 120]]\n") == "shape: there is no slider Tail");
     CHECK(told("shape = [[\"Build\", 900]]\n") == "shape: Build must be a number from 60 to 180");
 }
@@ -496,6 +775,67 @@ TEST_CASE("cloth does not go into the ground, and its hem goes with the length o
     CHECK(hem(f, {}) == doctest::Approx(usual).epsilon(0.02));
 }
 
+TEST_CASE("cloth hangs in tongues where it is torn, and there are holes in it")
+{
+    const Figure whole = clothed(Hang::Closed);
+    const Surface before = figure_surface(whole, {});
+
+    CHECK_MESSAGE(ups_and_downs(before) < 0.01, "a straight hem");
+    for (const double percent : {20.0, 60.0}) {
+        const Surface s = figure_surface(with_tears(percent), {});
+        const double most = percent / 100 * 1.3 * whole.body.torso; /* the cloth is so long */
+
+        CAPTURE(percent);
+        CHECK(ups_and_downs(s) > 0.4 * most);
+        CHECK(ups_and_downs(s) < most + 1);
+        CHECK_MESSAGE(at_waist(s) == doctest::Approx(at_waist(before)).epsilon(0.02), "the upper end stays");
+    }
+    CHECK(area(figure_surface(with_tears(60), {})) < 0.8 * area(figure_surface(with_tears(20), {})));
+}
+
+TEST_CASE("a part that another one goes on from has holes only, and no two are torn alike")
+{
+    Figure f = clothed(Hang::Closed);
+    Part vest = named("Vest", ball(Bone::Torso, Side::Middle, 0, 5), Place::Top);
+
+    vest.material = 2;
+    vest.rings = {{0, 5, 4, 4}, {90, 5, 4, 4}};
+    vest.round_start = vest.round_end = 0;
+    f.materials.push_back(plain("wool", {9, 9, 9}));
+    f.parts.back().place = Place::Top;
+    f.parts.push_back(vest);
+    f.worn = {{Place::Top, "Robe", {}, {}, 60}};
+    CHECK(ups_and_downs(figure_surface(f, {}), 2) < 0.2);
+    CHECK(ups_and_downs(figure_surface(f, {}), 1) > 5);
+    /* the ragged edge is that of small steps */
+    CHECK(longest_side(figure_surface(f, {}), 2) < 1.3);
+
+    f.parts[2].name = "Other";
+    CHECK(hems(figure_surface(f, {}), 1) != hems(figure_surface(with_tears(60), {}), 1));
+}
+
+TEST_CASE("a torn thing is seen from inside too, and torn alike however he moves")
+{
+    const Surface still = figure_surface(with_tears(50), {}), walking = figure_surface(with_tears(50), long_step());
+    const auto cloth = [](const Surface &s) {
+        std::vector<std::array<int, 3>> out;
+
+        for (const Surface::Triangle &t : s.triangles) {
+            if (t.material == 1) {
+                out.push_back({t.corners[0], t.corners[1], t.corners[2]});
+            }
+        }
+        return out;
+    };
+    const auto all = cloth(still);
+
+    CHECK(all == cloth(walking));
+    REQUIRE_FALSE(all.empty());
+    for (const auto &[a, b, c] : all) {
+        REQUIRE(std::ranges::find(all, std::array<int, 3>{a, c, b}) != all.end());
+    }
+}
+
 TEST_CASE("the wardrobe reads its folders, and what is broken does not keep the rest away")
 {
     const Scratch s;
@@ -518,6 +858,11 @@ TEST_CASE("the wardrobe reads its folders, and what is broken does not keep the 
     CHECK(w.pieces(Place::Hat)[0]->name == "Wide hat");
     CHECK(w.pieces(Place::Hat)[1]->name == "Zylinder");
     CHECK(w.pieces(Place::Beard).empty());
+    file("wardrobe/d.toml", look_toml(bare_arm()));
+    CHECK_MESSAGE(w.load(s.dir.string(), err), err);
+    CHECK(w.pieces(Place::RightArm).size() == 1);
+    CHECK_MESSAGE(w.pieces(Place::LeftArm) == w.pieces(Place::RightArm), "one thing for both");
+    CHECK(w.pieces(Place::LeftLeg).empty());
     file("wardrobe/broken.toml", "nonsense");
     CHECK_FALSE(w.load(s.dir.string(), err));
     CHECK(err.find("broken.toml") != std::string::npos);
@@ -570,6 +915,7 @@ TEST_CASE("the wardrobe that comes with the program fits the characters that do"
             CAPTURE(look->name);
             REQUIRE(look->worn.size() == 1);
             CHECK(look->worn[0].name == look->name);
+            CHECK_MESSAGE(look->worn[0].place <= twin_of(look->worn[0].place), "a limb is made for the right side");
             for (const Cover &c : look->worn[0].covers) {
                 CAPTURE(c.part);
                 CHECK(std::ranges::any_of(f.parts,

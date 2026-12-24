@@ -1,0 +1,22 @@
+name = "Rags"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["rags", 118, 104, 82, 28, 66, 0, 5],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["top", "Rags", [["rags", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat", "Upper arm"]], [], [
+    ["Rags", "hips", "middle", "rags", 10, [2, 2], [0, 0], "closed",
+      [-62, 46, 33, 38], [-30, 44, 27, 34], [6, 44, 24, 32]],
+    ["Rag sleeve", "upper arm", "both", "rags", 0, [6, 2], [-4, 2],
+      [-6, 22, 24, 18], [100, 25, 25, 23]],
+  ], 60],
+]

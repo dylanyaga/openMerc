@@ -209,7 +209,7 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
 /* one thing he wears, with its parts */
 void read_worn(Check &check, const TomlValue &row, Figure &f)
 {
-    const Values &v = check.list(row, 5, 5, "something worn");
+    const Values &v = check.list(row, 5, 6, "something worn");
 
     if (!check.good()) {
         return;
@@ -235,6 +235,9 @@ void read_worn(Check &check, const TomlValue &row, Figure &f)
     for (const TomlValue &p : check.list(v[4], 0, MOST_PARTS, w.name + ": its parts")) {
         f.parts.push_back(read_part(check, p, f.materials));
         f.parts.back().place = w.place;
+    }
+    if (v.size() > 5) {
+        w.torn = check.count(v[5], 100, w.name + ": how torn it is");
     }
     f.worn.push_back(w);
 }
@@ -306,7 +309,7 @@ std::string worn_row(const Worn &w, const Figure &f)
             text += part_row(p, f.materials, "    ");
         }
     }
-    return text + "  ]],\n";
+    return text + "  ]" + (std::lround(w.torn) ? ", " + std::to_string(std::lround(w.torn)) : "") + "],\n";
 }
 
 /* what a figure and a look have in common */
@@ -334,14 +337,11 @@ std::string looks(const Figure &f, bool body)
         }
         text += "],\n";
     }
-    text += "]\n\n# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, "
-            "how "
-            "far it is\n# off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it is hanging "
-            "cloth; then "
-            "its "
-            "rings: the place on\n# the bone in percent, its width to either side, to the front and to the back. All "
-            "but "
-            "the percents in tenths of a\n# pixel.\n";
+    text += "]\n\n"
+            "# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge\n"
+            "# out, how far it is off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it\n"
+            "# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,\n"
+            "# to the front and to the back. All but the percents in tenths of a pixel.\n";
     if (body) {
         text += "# These are his body's, with nothing on.\nparts = [\n";
         for (const Part &p : f.parts) {
@@ -351,9 +351,10 @@ std::string looks(const Figure &f, bool body)
         }
         text += "]\n\n";
     }
-    text += "# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts "
-            "of\n"
-            "# the body that get it), which parts it hides, its own parts.\nworn = [\n";
+    text += "# What he wears, one thing at each place: the place, its name, what it covers (a material, then\n"
+            "# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in\n"
+            "# percent, if it is.\n"
+            "worn = [\n";
     for (const Worn &w : f.worn) {
         text += worn_row(w, f);
     }

@@ -23,6 +23,15 @@
 
 namespace fs = std::filesystem;
 
+/* places something is worn at, as a panel shows them */
+struct PlaceRow {
+    Place place;
+    const char *name;
+    bool bare;  /* there may be nothing */
+    int facing; /* where it is seen best from */
+    bool close; /* only his head */
+};
+
 namespace {
 
 constexpr float LEFT = 290, RIGHT = 290; /* the panels' widths */
@@ -127,20 +136,17 @@ const std::vector<Paints> &paints()
     return all;
 }
 
-/* the places clothes are for, as the panel shows them */
-struct PlaceRow {
-    Place place;
-    const char *name;
-    bool bare;  /* there may be nothing */
-    int facing; /* where it is seen best from */
-    bool close; /* only his head */
-};
-constexpr PlaceRow PLACE_ROWS[] = {
+constexpr PlaceRow CLOTHES[] = {
         {Place::Weapon, "Weapon", true, DX_LEFTUP, false}, {Place::Hat, "Hat", true, DX_UP, true},
         {Place::Hair, "Hair", true, DX_LEFTUP, true},      {Place::Beard, "Beard", true, DX_UP, true},
         {Place::Top, "Top", false, DX_UP, false},          {Place::Shoulders, "Shoulders", true, DX_UP, false},
         {Place::Arms, "Arms", true, DX_UP, false},         {Place::Legs, "Legs", true, DX_UP, false},
         {Place::Feet, "Feet", true, DX_UP, false},         {Place::Back, "Cloak", true, DX_DOWN, false},
+};
+constexpr PlaceRow LIMBS[] = {
+        {Place::Head, "Head", true, DX_LEFTUP, true},       {Place::Trunk, "Trunk", true, DX_UP, false},
+        {Place::RightArm, "Right arm", true, DX_UP, false}, {Place::LeftArm, "Left arm", true, DX_UP, false},
+        {Place::RightLeg, "Right leg", true, DX_UP, false}, {Place::LeftLeg, "Left leg", true, DX_UP, false},
 };
 
 /* the part of a picture around his head, or all of him */
@@ -400,8 +406,8 @@ void Window::left_panel()
     static constexpr struct {
         Tab tab;
         const char *name;
-    } TABS[] = {{Tab::Shape, "Shape"}, {Tab::Clothes, "Clothes"}, {Tab::Presets, "Presets"}};
-    const float width = (ImGui::GetContentRegionAvail().x - 8) / 3;
+    } TABS[] = {{Tab::Shape, "Shape"}, {Tab::Limbs, "Limbs"}, {Tab::Clothes, "Clothes"}, {Tab::Presets, "Presets"}};
+    const float width = (ImGui::GetContentRegionAvail().x - 12) / 4;
 
     for (const auto &t : TABS) {
         if (t.tab != Tab::Shape) {
@@ -415,18 +421,23 @@ void Window::left_panel()
     if (tab == Tab::Shape) {
         shape_panel();
     } else if (tab == Tab::Clothes) {
-        clothes_panel();
+        things_panel(CLOTHES, chosen_clothes);
+    } else if (tab == Tab::Limbs) {
+        ImGui::TextWrapped("Flesh, rotten flesh or bare bones, limb by limb. Clothes go over all of them.");
+        ImGui::Spacing();
+        things_panel(LIMBS, chosen_limb);
     } else {
         presets_panel();
     }
 }
 
-/* what he wears, place by place, and below it what there is for the chosen place */
-void Window::clothes_panel()
+/* what he has, place by place, and below it what there is for the chosen place */
+void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
 {
-    const PlaceRow *row = std::ranges::find(PLACE_ROWS, chosen_place, &PlaceRow::place);
+    const PlaceRow *row = &*std::ranges::find(rows, chosen_place, &PlaceRow::place);
+    const char *const nothing = is_limb(chosen_place) ? "Flesh" : "Nothing";
 
-    for (const PlaceRow &r : PLACE_ROWS) {
+    for (const PlaceRow &r : rows) {
         const Worn *now = worn_at(document.figure(), r.place);
 
         if (ImGui::Selectable(r.name, r.place == chosen_place)) {
@@ -437,11 +448,12 @@ void Window::clothes_panel()
         if (now) {
             ImGui::TextUnformatted(now->name.c_str());
         } else {
-            ImGui::TextDisabled("nothing");
+            ImGui::TextDisabled("%s", is_limb(r.place) ? "flesh" : "nothing");
         }
     }
     ImGui::Spacing();
     ImGui::SeparatorText(row->name);
+    torn_slider(chosen_place);
 
     static const Figure NOTHING;
     std::vector<const Figure *> all = wardrobe.pieces(chosen_place);
@@ -460,14 +472,35 @@ void Window::clothes_panel()
         const auto [from, to] = cut_out(fittings.at(i), row->close);
         const std::string &name = all[i]->name;
 
-        if (tile(i, name.empty() ? "Nothing" : name, textures.in_place("tile " + std::to_string(i), fittings.at(i)),
-                 from, to, name == now)) {
+        if (tile(i, name.empty() ? nothing : name, textures.in_place("tile " + std::to_string(i), fittings.at(i)), from,
+                 to, name == now)) {
             chosen = all[i];
         }
     }
     if (chosen) {
         document.wear(*chosen, chosen_place);
     }
+}
+
+/* how torn the thing at this place is, if it can be */
+void Window::torn_slider(Place place)
+{
+    const Worn *worn = worn_at(document.figure(), place);
+
+    if (!worn || place == Place::Weapon || (is_limb(place) && worn->covers.empty())) {
+        return;
+    }
+    auto torn = (float)worn->torn;
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("torn");
+    ImGui::SameLine(100);
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::SliderFloat("##torn", &torn, 0, 100, "%.0f%%", ImGuiSliderFlags_NoInput)) {
+        document.tear(place, std::round(torn));
+    }
+    help("Holes, and a ragged edge where it ends");
+    ImGui::Spacing();
 }
 
 /* whole looks, seen on him */
@@ -477,13 +510,15 @@ void Window::presets_panel()
     const Figure *chosen = nullptr;
 
     ImGui::TextWrapped("A click puts on the whole look.");
-    ImGui::Checkbox("body shape", &preset_shape);
+    ImGui::Checkbox("body shape", &preset_parts.shape);
     help("The sliders of the preset");
     ImGui::SameLine();
-    ImGui::Checkbox("clothes and colours", &preset_clothes);
+    ImGui::Checkbox("clothes and colours", &preset_parts.clothes);
+    ImGui::Checkbox("flesh and bones", &preset_parts.limbs);
+    help("Whole flesh again, if the preset has no bare or rotten limbs. Off: he keeps his own");
     ImGui::Spacing();
-    fittings.show("presets" + std::to_string(2 * preset_shape + preset_clothes), document, DX_UP, all.size(),
-                  [&](size_t i, Figure &figure) { take_look(figure, all[i], preset_shape, preset_clothes); });
+    fittings.show("presets" + std::to_string(4 * preset_parts.limbs + 2 * preset_parts.shape + preset_parts.clothes),
+                  document, DX_UP, all.size(), [&](size_t i, Figure &f) { take_look(f, all[i], preset_parts); });
     for (size_t i = 0; i < all.size(); i++) {
         const auto [from, to] = cut_out(fittings.at(i), false);
 
@@ -492,7 +527,7 @@ void Window::presets_panel()
         }
     }
     if (chosen) {
-        document.take(*chosen, preset_shape, preset_clothes);
+        document.take(*chosen, preset_parts);
     }
     ImGui::NewLine();
     if (ImGui::Button("Save this look as a preset...")) {

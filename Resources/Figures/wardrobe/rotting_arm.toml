@@ -1,0 +1,30 @@
+name = "Rotting arm"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["bone", 206, 218, 196, 28, 72, 30, 6],
+  ["raw flesh", 120, 34, 28, 30, 60, 20, 8],
+  ["rotten skin", 132, 146, 104, 26, 70, 6, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["right arm", "Rotting arm", [["rotten skin", "Upper arm", "Forearm", "Hand"]], [], [
+    ["Upper arm bone", "upper arm", "both", "bone", 0, [9, 6], [0, -2],
+      [0, 12, 13, 12], [18, 8, 8, 8], [82, 8, 8, 8], [100, 11, 11, 12]],
+    ["Forearm bones", "forearm", "both", "bone", 0, [4, 5], [-2, -2],
+      [0, 10, 10, 11], [50, 8, 9, 10], [100, 9, 11, 10]],
+    ["Hand bones", "hand", "both", "bone", 10, [8, 17], [-3, -6],
+      [0, 9, 10, 13], [100, 10, 11, 12]],
+    ["Raw arm", "upper arm", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [30, 11, 11, 11], [90, 11, 11, 11]],
+    ["Raw forearm", "forearm", "both", "raw flesh", 10, [3, 3], [-3, 2],
+      [10, 9, 9, 9], [60, 9, 9, 9]],
+  ], 45],
+]

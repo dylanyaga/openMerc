@@ -114,9 +114,20 @@ void Document::wear(const Figure &look, Place place)
     step([&](Figure &f) { put_on(f, look, place); });
 }
 
-void Document::take(const Figure &look, bool shape, bool clothes)
+void Document::take(const Figure &look, const Taken &taken)
 {
-    step([&](Figure &f) { take_look(f, look, shape, clothes); });
+    step([&](Figure &f) { take_look(f, look, taken); });
+}
+
+void Document::tear(Place place, double percent)
+{
+    change("torn " + std::to_string((int)place), [&](Figure &f) {
+        for (Worn &w : f.worn) {
+            if (w.place == place) {
+                w.torn = percent;
+            }
+        }
+    });
 }
 
 void Document::set_material(size_t material, const Material &value)

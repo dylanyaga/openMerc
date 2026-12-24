@@ -15,6 +15,7 @@
 #ifndef FIGURES_WINDOW_H
 #define FIGURES_WINDOW_H
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,8 @@
 #include "edit/pictures.h"
 #include "edit/stage.h"
 #include "edit/wardrobe.h"
+
+struct PlaceRow;
 
 class Window {
   public:
@@ -46,6 +49,7 @@ class Window {
   private:
     enum class Tab {
         Shape,
+        Limbs,
         Clothes,
         Presets
     };
@@ -59,7 +63,8 @@ class Window {
     void keys();
     void left_panel();
     void shape_panel();
-    void clothes_panel();
+    void things_panel(std::span<const PlaceRow> rows, Place &chosen_place);
+    void torn_slider(Place place);
     void presets_panel();
     void colour(Material &m);
     void surface(Material &m);
@@ -84,8 +89,8 @@ class Window {
     HandOver hand_over;
     bool game_changed = false; /* some of its pictures are others since the last frame */
     Tab tab = Tab::Shape;
-    Place chosen_place = Place::Weapon;              /* whose things are shown */
-    bool preset_shape = true, preset_clothes = true; /* what is taken from a preset */
+    Place chosen_clothes = Place::Weapon, chosen_limb = Place::Head; /* whose things are shown */
+    Taken preset_parts;                                              /* what is taken from a preset */
     PictureSet original;
     int compared = 0;
     int floor = 0;

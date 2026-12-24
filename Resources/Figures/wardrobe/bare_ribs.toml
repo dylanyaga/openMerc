@@ -1,0 +1,43 @@
+name = "Bare ribs"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["bone", 206, 218, 196, 28, 72, 30, 6],
+  ["hollow", 88, 104, 84, 45, 50, 0, 4],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["trunk", "Bare ribs", [], ["Trunk", "Chest", "Belly", "Shoulder blade", "Seat", "Neck"], [
+    ["Pelvis", "hips", "middle", "bone", 10, [4, 2], [4, 0],
+      [-6, 14, 12, 16], [4, 33, 17, 27], [14, 42, 19, 30]],
+    ["Hip bones", "hips", "both", "bone", 0, [4, 5], [4, 26],
+      [12, 15, 12, 20], [24, 14, 8, 17]],
+    ["Spine", "torso", "middle", "bone", 0, [3, 3], [-8, 0],
+      [6, 11, 10, 11], [100, 11, 10, 11]],
+    ["Hollow", "torso", "middle", "hollow", 0, [4, 4], [3, 0],
+      [34, 23, 14, 19], [62, 32, 23, 26], [92, 20, 10, 17]],
+    ["Rib 1", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [34, 27, 17, 22], [38, 29, 19, 24]],
+    ["Rib 2", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [47, 34, 25, 27], [51, 36, 27, 29]],
+    ["Rib 3", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [60, 37, 28, 30], [64, 39, 30, 32]],
+    ["Rib 4", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [73, 35, 25, 29], [77, 37, 27, 31]],
+    ["Rib 5", "torso", "middle", "bone", 14, [3, 3], [4, 0],
+      [85, 27, 15, 22], [89, 29, 17, 24]],
+    ["Breastbone", "torso", "middle", "bone", 0, [2, 2], [24, 0],
+      [56, 7, 7, 0], [84, 8, 0, 6]],
+    ["Shoulder bones", "torso", "both", "bone", 0, [3, 4], [2, 26],
+      [80, 27, 10, 14], [90, 20, 8, 11]],
+    ["Neck bones", "neck", "middle", "bone", 0, [14, 14], [-6, 0],
+      [-20, 10, 9, 10], [120, 10, 9, 10]],
+  ]],
+]

@@ -54,6 +54,16 @@ struct Program {
             std::filesystem::create_directories(scratch.dir / dir);
             std::ofstream(scratch.dir / dir / "broom.toml") << look_toml(look);
         }
+        Figure bones = plain_figure({ball(Bone::Shin, Side::Both, 50, 1)}), rot;
+
+        bones.parts[0].place = Place::RightLeg;
+        bones.name = "Bare leg";
+        bones.worn = {{Place::RightLeg, "Bare leg", {}, {}}};
+        rot = bones;
+        rot.name = "Rotting leg";
+        rot.worn = {{Place::RightLeg, "Rotting leg", {{"Shin", 0}}, {}, 40}};
+        std::ofstream(scratch.file("wardrobe/bones.toml")) << look_toml(bones);
+        std::ofstream(scratch.file("wardrobe/rot.toml")) << look_toml(rot);
         window = std::make_unique<Window>(nullptr, scratch.dir.string(), scratch.file("graphics"));
         REQUIRE_MESSAGE(window->open(scratch.file("one.toml"), err), err);
         screen = std::make_unique<UiScreen>(UiScreen::WHOLE, [this] { window->frame(seconds); }, 1400.f, 900.f);
@@ -281,6 +291,51 @@ TEST_CASE("the window: something is put on by its picture and taken off again")
     CHECK_FALSE_MESSAGE(p.screen->has("Broom"), "that is no hat");
     p.screen->click("Top");
     CHECK_FALSE_MESSAGE(p.screen->has("Nothing"), "there is always something on the body");
+}
+
+TEST_CASE("the window: each limb is flesh, rotten or bones, and what can be torn has a slider for it")
+{
+    Program p;
+    const Document &d = p.window->document;
+
+    p.screen->click("Limbs");
+    p.screen->click("Left leg");
+    p.screen->click("Bare leg");
+    REQUIRE(worn_at(d.figure(), Place::LeftLeg));
+    CHECK_FALSE(worn_at(d.figure(), Place::RightLeg));
+    CHECK_FALSE_MESSAGE(p.screen->has("##torn"), "bones are not torn");
+    p.screen->click("Rotting leg");
+    CHECK(worn_at(d.figure(), Place::LeftLeg)->torn == 40);
+    p.screen->click("##torn");
+    CHECK_MESSAGE(worn_at(d.figure(), Place::LeftLeg)->torn < 40, "near its left end");
+    p.screen->click("Flesh");
+    CHECK_FALSE(worn_at(d.figure(), Place::LeftLeg));
+    CHECK_FALSE(p.screen->has("##torn"));
+    p.screen->click("Head");
+    CHECK_FALSE_MESSAGE(p.screen->has("Bare leg"), "that is no head");
+
+    /* the clothes have their own place */
+    p.screen->click("Clothes");
+    p.screen->click("Broom");
+    CHECK_FALSE_MESSAGE(p.screen->has("##torn"), "nor is what he holds");
+}
+
+TEST_CASE("the window: a preset leaves him his bones if it is asked to")
+{
+    Program p;
+    const Document &d = p.window->document;
+
+    p.screen->click("Limbs");
+    p.screen->click("Right leg");
+    p.screen->click("Bare leg");
+    p.screen->click("Presets");
+    p.screen->click("flesh and bones");
+    p.screen->click("Janitor");
+    CHECK(worn_at(d.figure(), Place::Weapon));
+    CHECK(worn_at(d.figure(), Place::RightLeg));
+    p.screen->click("flesh and bones");
+    p.screen->click("Janitor");
+    CHECK_FALSE(worn_at(d.figure(), Place::RightLeg));
 }
 
 TEST_CASE("the window: a preset gives all of it, or only what is asked for")

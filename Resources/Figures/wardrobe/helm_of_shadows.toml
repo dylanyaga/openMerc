@@ -1,0 +1,30 @@
+name = "Helm of Shadows"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["shadow steel", 52, 50, 56, 14, 62, 95, 14],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["hat", "Helm of Shadows", [], ["Hair", "Bun", "Mohawk", "Ponytail"], [
+    ["Helm", "head", "middle", "shadow steel", 20, [4, 10], [-2, 0],
+      [44, 31, 6, 36], [58, 33, 30, 37], [76, 33, 35, 36], [98, 26, 28, 28]],
+    ["Helm peak", "head", "middle", "shadow steel", 0, [3, 2], [24, 0],
+      [34, 5, 8, 0], [62, 13, 11, 0]],
+    ["Cheek guard", "head", "both", "shadow steel", 0, [3, 3], [-2, 26],
+      [4, 5, 20, 4], [28, 9, 20, 16], [58, 10, 14, 24]],
+    ["Horn root", "head", "both", "shadow steel", 0, [5, 4], [-2, 34],
+      [66, 14, 10, 10], [88, 13, 9, 9]],
+    ["Horn", "head", "both", "shadow steel", 0, [5, 4], [-2, 46],
+      [84, 10, 8, 8], [112, 9, 7, 7]],
+    ["Horn tip", "head", "both", "shadow steel", 0, [4, 7], [-2, 57],
+      [108, 8, 6, 6], [138, 4, 4, 4]],
+  ]],
+]

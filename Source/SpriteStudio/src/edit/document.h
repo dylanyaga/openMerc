@@ -21,6 +21,7 @@
 
 #include "figure/figure.h"
 #include "figure/pose.h"
+#include "figure/worn.h"
 
 class Document {
   public:
@@ -61,7 +62,8 @@ class Document {
     /* what the look has at this place; nothing there if it has nothing */
     void wear(const Figure &look, Place place);
     /* the look's shape, its clothes with their colours, or both */
-    void take(const Figure &look, bool shape, bool clothes);
+    void take(const Figure &look, const Taken &taken);
+    void tear(Place place, double percent); /* what he has at this place */
 
     /* A slider that is dragged changes him in many small steps, which go back as one. This ends it: the next change is
        one of its own. */

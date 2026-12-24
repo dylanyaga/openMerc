@@ -62,7 +62,7 @@ std::vector<const Figure *> Wardrobe::pieces(Place place) const
     std::vector<const Figure *> out;
 
     for (const Figure &f : things) {
-        if (worn_at(f, place)) {
+        if (worn_at(f, place) || worn_at(f, twin_of(place))) {
             out.push_back(&f);
         }
     }

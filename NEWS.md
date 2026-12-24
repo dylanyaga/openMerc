@@ -1,5 +1,18 @@
 # openMerc Update News
 
+## 2026.12.24
+* A quest you can take always shows its "!", however far you are above its rank.
+* If you already know the skill a quest teaches, you can still do that quest once, for the rest of the reward.
+* To hear about somebody's quests or to trade with them you have to be within five tiles, and not on the other
+  side of a house wall. If you click them from farther away, you are told to come closer. A shop you have open
+  closes when you walk away.
+* A shop stays open when its keeper has a quest for you too. It used to go back to "shop or quests" after two
+  seconds.
+* The box that tells you what a thing in the world is comes up wherever you point at it, also at the sides of a
+  barrel, and also when you first pointed at it from too far away to make it out.
+* The janitor and the people of Aston tell you which bank they mean: the First Astonian Bank on Temple Street,
+  near the city gate.
+
 ## 2026.12.23
 * Fog, rain, snow, cloud shadows, embers and ice crystals stay behind the walls, trees and people that stand
   in front of them. The upper part of a wall used to have the weather of the ground behind the house drawn
@@ -45,9 +58,8 @@
   against the monsters of the Black Stronghold, or go after the mage Shiva himself. All of it earns points, on
   top of those you get for every monster. Look at the Cityguard to spend them: gold, potions and lessons are in
   the window, at the same prices, and the "buy ..." words are gone. You still have your points.
-* Manfred has a quest: his grandfather's ring lies in the old gallery on the first level of the mine, where the
-  roof came down. A sign and bones show the way from the entrance on the south side. Take a pick-axe with you,
-  and somebody who can fight. He still teaches Sense Magic for it. The silver ring with a small ruby that you
+* Manfred has a quest: his grandfather's ring lies somewhere in the mines, where the roof of an old gallery came
+  down. Take a pick-axe with you, and somebody who can fight. He still teaches Sense Magic for it. The silver ring with a small ruby that you
   can make yourself is not the one he is looking for any more; it is as good to wear as before.
 * Ten new quests. The janitor on Temple Street has something for people who are new in Aston, and then a job at
   the Thieves House. The barkeeper of the Blue Ogre has an errand. Brunhild's goods no longer get through the

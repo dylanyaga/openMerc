@@ -1,0 +1,17 @@
+# quest 21
+title = "Grolm Wants Axe"
+giver = 1071 # Tower Grolm
+rank = 5
+repeat = "trade"
+offer = [
+  "Grolm weak without axe. Golden axe! You bring axe, Grolm give sword. Is only bone. Grolm not like bone.",
+]
+done = [
+  "Axe! Grolm happy. You take bone.",
+]
+objectives = [
+  ["bring", "Tower golden axe", 1, "item", 1207], # Tower Golden Axe
+]
+rewards = [
+  ["item", 1208], # Tower Bone Sword
+]

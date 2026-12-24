@@ -24,8 +24,8 @@
   what hangs on it, and no longer behind.
 * Quests: a golden "!" over somebody's name means that they have a quest for you. Look at them to read what it
   is about, what you are to do or bring and what you get for it, and take it or not. A golden "?" is where you
-  hand it in, a grey "?" where you will when it is done. Jamil, Sirjan and Manfred are the first; what they
-  teach is the same as before.
+  hand it in, a grey "?" where you will when it is done. What you get is the
+  same as before. Only the Labyrinth still works the old way.
 * The "Quests" button in the Menu opens your quest log: how far you are with each, in a colour that tells how
   hard it is for you. Click a quest to read it again or to give it up.
 * What a quest asks you to fetch is there only while you are on it. In a group everybody on the quest finds one
@@ -33,7 +33,16 @@
   you who are in sight. Such things can't be given away, sold, dropped or stored, and you keep them when you die.
 * Jamil's amulet is one of them and can't be worn any more; the thief had it for everybody before. The ghost in
   the Haunted Castle still drops the belt you can wear, besides the one Sirjan wants. A belt or an amulet from
-  before is not what they are looking for.
+  before is not what they are looking for. The same goes for Inga's ruby, the things Jefferson, Ingrid, Steven,
+  Cirrus, Nasir and Gunther ask for, and what the Spider Queen and the Ghost King want of each other: whoever
+  has the thing still drops the ordinary one you can use, but for the ruby and the Spider Queen's head.
+* A blue "!" is a trade or a quest that can be done again. Damor, Robin, Syleia, the priest of the Purple One,
+  the ghost in the old Gorn hall and those on floor 12 of the tower trade in the window, as often as you like.
+* The Spider Queen and the Ghost King want each other dead once every 20 hours.
+* The Cityguard in the barracks has work for you: defend the outpost in the Strange Forest or the city gate
+  against the monsters of the Black Stronghold, or go for the mage Shiva himself. All of it earns points, besides
+  those you get for every monster. Look at the Cityguard to spend them: gold, potions and lessons are in the
+  window, at the same prices, and the "buy ..." words are gone. Your points are still there.
 * Manfred has a quest: his grandfather's ring lies in the old gallery on the first level of the mine, where the
   roof came down. A sign and bones show the way from the entrance on the south side. Take a pick-axe with you,
   and somebody who can fight. He still teaches Sense Magic for it. The silver ring with a small ruby that you

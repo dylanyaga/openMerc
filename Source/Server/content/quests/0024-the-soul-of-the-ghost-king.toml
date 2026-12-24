@@ -1,0 +1,27 @@
+# quest 24
+title = "The Soul of the Ghost King"
+giver = 1097 # Spider Queen
+rank = 4
+repeat = "hours"
+repeat_hours = 20
+offer = [
+  "Closer, little one. My children have eaten today.",
+  "",
+  "The Ghost King wants me dead. He thinks he is safe in his catacombs under the hall of the Gorn, but he is wrong. I have the strength of Kwai, and now I have you.",
+  "",
+  "Bring me his soul, and I will reward you greatly.",
+]
+underway = [
+  "Without his soul you are only a visitor. My children get hungry again.",
+]
+done = [
+  "So small, for a king. How it twitches!",
+  "",
+  "I keep my word. Take the emerald. And use the door, not the web.",
+]
+objectives = [
+  ["collect", "Ghost King's soul", 1, "item", 1329, "npc", 1145], # Ghost King's Soul (1329), Ghost King
+]
+rewards = [
+  ["item", 344], # Big Emerald
+]

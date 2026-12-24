@@ -1,0 +1,27 @@
+# quest 25
+title = "The Head of the Spider Queen"
+giver = 1145 # Ghost King
+rank = 5
+repeat = "hours"
+repeat_hours = 20
+offer = [
+  "Greetings, mortal. You need not kneel, the floor is wet.",
+  "",
+  "The Spider Queen has sworn by the strength of Kwai to have me killed. She lacks the wisdom of Gorn, but not the patience. You will find her under the old hall of the Kwai.",
+  "",
+  "Bring me her head, and a ruby from my treasure is yours.",
+]
+underway = [
+  "She still lives. I hear her children in the walls.",
+]
+done = [
+  "All eight eyes, and not one of them saw you coming.",
+  "",
+  "The ruby is yours. I have no hands to wear it on.",
+]
+objectives = [
+  ["collect", "Spider Queen's head", 1, "item", 1270, "npc", 1097], # Spider Queen's Head, Spider Queen
+]
+rewards = [
+  ["item", 341], # Big Ruby
+]

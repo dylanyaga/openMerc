@@ -1,0 +1,27 @@
+# quest 7
+title = "The Ruby Amulet"
+giver = 107 # Cirrus
+rank = 5
+repeat = "until_known"
+offer = [
+  "I had a small golden amulet with a big ruby. It makes a caster stronger. I was proud of it and showed it to Jamil. A few days later it was gone.",
+  "",
+  "I am sure it is in the Thieves House, behind the second locked door. You may have to pick that lock. The thieves behind it know how to fight, not like those in the front rooms.",
+  "",
+  "Bring it back and I'll teach you Bless, the most useful spell I know.",
+]
+underway = [
+  "Behind the second locked door in the Thieves House. Steven knows about locks, if you don't.",
+]
+done = [
+  "My amulet! Tell Jamil... no, tell Jamil nothing. Better he doesn't know that I have it again.",
+  "",
+  "Bless raises all your abilities at once. You can cast it on your friends, too. Listen.",
+]
+objectives = [
+  ["collect", "Cirrus's amulet", 1, "item", 1326, "npc", 23], # Cirrus's Amulet, Thief
+]
+rewards = [
+  ["skill", 21], # Bless
+  ["exp", 1268],
+]

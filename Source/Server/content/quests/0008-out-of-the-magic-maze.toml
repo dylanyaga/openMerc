@@ -1,0 +1,27 @@
+# quest 8
+title = "Out of the Magic Maze"
+giver = 108 # Nasir
+rank = 5
+repeat = "until_known"
+offer = [
+  "In the Magic Maze, in the north-west corner of the city, lives a sorceress by the name of Jane. She has a very strong mana potion. I need it to complete a spell I have been working on for a long time.",
+  "",
+  "The maze is full of traps. Look for every clue you can find. And if you do get through, she'll be waiting for you at the end. She has killed people who survived her maze.",
+  "",
+  "Bring me the potion and I'll teach you Identify.",
+]
+underway = [
+  "Be patient in there. The maze is not cleared by those who run.",
+]
+done = [
+  "You met her, and you are still here. I am impressed.",
+  "",
+  "Identify tells you what a thing really is, and sometimes what a person is. Try it on this potion first.",
+]
+objectives = [
+  ["collect", "Jane's potion", 1, "item", 1327, "npc", 106], # Jane's Potion, Jane
+]
+rewards = [
+  ["skill", 22], # Identify
+  ["exp", 968],
+]

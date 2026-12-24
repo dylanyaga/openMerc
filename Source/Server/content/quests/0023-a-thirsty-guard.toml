@@ -1,0 +1,17 @@
+# quest 23
+title = "A Thirsty Guard"
+giver = 1067 # Tower Guard
+rank = 5
+repeat = "trade"
+offer = [
+  "I have stood at this door for longer than I can remember, and nobody brings me anything to drink. The masters forbid it. If you had something for me, I might forget where I put the key.",
+]
+done = [
+  "Ah! Now, where did I put that key? It must have fallen into your hand.",
+]
+objectives = [
+  ["bring", "Tower potion", 1, "item", 1209], # Tower Potion
+]
+rewards = [
+  ["item", 1211], # Tower Key (1211)
+]

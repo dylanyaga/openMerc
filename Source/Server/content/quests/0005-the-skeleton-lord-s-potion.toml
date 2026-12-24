@@ -1,0 +1,27 @@
+# quest 5
+title = "The Skeleton Lord's Potion"
+giver = 90 # Ingrid
+rank = 4
+repeat = "until_known"
+offer = [
+  "I once brewed a potion for the lord on Merchant's Way, the strongest healing potion I ever made. It did not save him. He is a skeleton now, and still sits in that dark house with his guards around him.",
+  "",
+  "He has no more use for it. I have. Look for a hidden room.",
+  "",
+  "Bring me the potion and I'll teach you something that will keep you alive longer than any potion.",
+]
+underway = [
+  "The large, dark building in the middle of Merchant's Way. The potion must still be there, well hidden.",
+]
+done = [
+  "Still sealed! He never even opened it, the old fool.",
+  "",
+  "Well then. Stand still. That is exactly what this lesson is about.",
+]
+objectives = [
+  ["collect", "Ingrid's potion", 1, "item", 1324, "npc", 89], # Ingrid's Potion, Skeleton
+]
+rewards = [
+  ["skill", 19, 32], # Stun, or Immunity
+  ["exp", 618],
+]

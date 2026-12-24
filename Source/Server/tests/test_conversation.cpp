@@ -753,19 +753,12 @@ TEST_CASE("a companion: on transfer it gives its master the experience it earned
 
 namespace {
 
-/* the guard who pays for what a player did in the Stronghold, and a player with points */
+/* the guard who counts what a player did in the Stronghold */
 struct Guard : Chat {
     Guard()
     {
         npc->temp = CT_CANDLEGUARD;
         npc->npc.know_area = AREA_STRONGHOLD;
-        define_item_template(IT_HEALPOTION, {.name = "Healing"});
-        define_item_template(IT_MANAPOTION, {.name = "Mana"});
-    }
-    void has_points(int points)
-    {
-        player->player.bskills_at = points;
-        player->player.bs_points = 0; /* spent */
     }
 };
 
@@ -804,107 +797,8 @@ TEST_CASE("the Stronghold's guard: a point is worth more experience the more one
                               {500 * 45123, 125}}) {
         INFO("experience ", total);
         t.player->points_tot = total;
-        CHECK(has(t.says("points?"), "BUY EXPerience at " + std::to_string(exp) + " exp per point."));
+        CHECK(has(t.says("points?"), "a point is worth " + std::to_string(exp) + " experience to you."));
     }
-}
-
-TEST_CASE("the Stronghold's guard: gold for points, a hundred at most at a time")
-{
-    Guard t;
-
-    for (auto [points, sold] : {std::pair{1, 1}, {100, 100}, {101, 100}}) {
-        INFO("points ", points);
-        t.has_points(points);
-        t.player->gold = 5;
-        std::string answer;
-        const std::string logs = logged([&] { answer = t.says("buy gold"); });
-        CHECK(has(answer, "There you are, Ann. " + std::to_string(sold) + " gold coins."));
-        CHECK(t.player->gold == 5 + sold * 100);
-        CHECK(t.player->player.bs_points == sold);
-        CHECK(has(logs, "bought gold from cityguard (" + std::to_string(sold) + " pts)"));
-    }
-    for (int points : {0, -3}) {
-        INFO("points ", points);
-        t.has_points(points);
-        t.player->gold = 5;
-        CHECK(has(t.says("buy gold"), "But you don't have any points to spend, Ann!"));
-        CHECK(t.player->gold == 5);
-        CHECK(t.player->player.bs_points == 0);
-    }
-}
-
-TEST_CASE("the Stronghold's guard: a healing potion for 6 points, a mana potion for 9")
-{
-    Guard t;
-    const struct {
-        const char *words, *name, *item;
-        int price;
-    } rows[] = {{"buy health", "healing potion", "Healing", 6},
-                {"buy healing", "healing potion", "Healing", 6},
-                {"buy mana", "mana potion", "Mana", 9}};
-
-    for (const auto &r : rows) {
-        INFO(r.words);
-        t.player->item[0] = 0;
-        t.has_points(r.price - 1);
-        CHECK(has(t.says(r.words), "But you don't have enough points to spend, Ann!"));
-        CHECK(t.player->item[0] == 0);
-        CHECK(t.player->player.bs_points == 0);
-
-        t.has_points(r.price);
-        CHECK(has(t.says(r.words), std::string("There you are, Ann. A ") + r.name + "."));
-        CHECK(t.player->player.bs_points == r.price);
-        REQUIRE(t.player->item[0] != 0);
-        CHECK(std::string(Item(t.player->item[0])->name) == r.item);
-        CHECK(Item(t.player->item[0])->carried == (unsigned)t.player.nr());
-    }
-}
-
-TEST_CASE("the Stronghold's guard: with a full backpack there is no potion, and the points are kept")
-{
-    Guard t;
-
-    for (int slot = 0; slot < MAXINV; slot++) {
-        carry_item(t.player, Carried::pack, slot, {.name = "stone"});
-    }
-    t.has_points(20);
-    CHECK(has(t.says("buy mana"), "But your backpack is full, Ann!"));
-    CHECK(t.player->player.bs_points == 0);
-    for (Item it : Item::all()) {
-        const bool sold = it->used != USE_EMPTY && std::string(it->name) != "stone";
-
-        CHECK_FALSE(sold);
-    }
-}
-
-TEST_CASE("the Stronghold's guard: all points at once for experience, which can raise the rank")
-{
-    Guard t;
-
-    t.has_points(0);
-    CHECK(has(t.says("buy exp"), "But you don't have any points to spend, Ann!"));
-    CHECK(t.player->points_tot == 0);
-    t.has_points(1);
-    CHECK(has(t.says("buy exp"), "You get 1 experience points."));
-
-    t.player->points = 7;
-    t.player->points_tot = 2 * 45123;
-    t.player->player.rank_bonus = t.player.rank();
-    t.has_points(300);
-    std::string answer = t.says("buy exp");
-    CHECK(has(answer, "You get 600 experience points."));
-    CHECK_FALSE(has(answer, "You rose"));
-    CHECK(t.player->points == 607);
-    CHECK(t.player->points_tot == 2 * 45123 + 600);
-    CHECK(t.player->player.bs_points == 300);
-
-    t.player->points_tot = 0;
-    t.player->player.rank_bonus = 0;
-    REQUIRE(t.player.rank() == 0);
-    t.has_points(5000);
-    answer = t.says("buy exp");
-    CHECK(has(answer, "You rose"));
-    CHECK(t.player->player.rank_bonus == t.player.rank());
 }
 
 TEST_CASE("NPC chat: an NPC beside the speaker hears him; a dead one, whose body still lies there, does not")

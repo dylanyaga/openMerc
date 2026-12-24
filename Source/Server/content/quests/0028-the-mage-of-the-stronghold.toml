@@ -1,0 +1,23 @@
+# quest 28
+title = "The Mage of the Stronghold"
+giver = 518 # Cityguard
+rank = 20
+repeat = "hours"
+repeat_hours = 20
+offer = [
+  "Somebody makes these monsters. We know his name now: Shiva, a mage. He sits in the heart of the Black Stronghold among his candles, and as long as he lives they will keep coming.",
+  "",
+  "I can't order anybody to go there. I can only ask.",
+]
+underway = [
+  "Shiva has flames, gargoyles and worse around him. Don't go alone.",
+]
+done = [
+  "Dead? Then we have peace. For a while, at least. His kind doesn't stay dead for long.",
+]
+objectives = [
+  ["kill", "Shiva killed", 1, "npc", 511], # Shiva
+]
+rewards = [
+  ["points", 50],
+]

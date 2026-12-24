@@ -1,0 +1,9 @@
+# item template 1326
+used                = 1
+name                = "Cirrus's Amulet"
+reference           = "ruby amulet"
+description         = "A small golden amulet with a big ruby. It is Cirrus's."
+flags               = 20
+sprite              = [1440, 0]
+status              = [1, 0]
+driver              = 71

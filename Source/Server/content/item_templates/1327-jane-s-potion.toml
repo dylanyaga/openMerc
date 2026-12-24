@@ -1,0 +1,8 @@
+# item template 1327
+used                = 1
+name                = "Jane's Potion"
+reference           = "mana potion"
+description         = "A very strong mana potion, brewed by the sorceress Jane. Nasir needs it for a spell."
+flags               = 20
+sprite              = [1615, 0]
+driver              = 71

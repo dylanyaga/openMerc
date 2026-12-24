@@ -1,0 +1,19 @@
+# quest 17
+title = "A Flower for the Purple One"
+giver = 180 # Priest
+rank = 0
+repeat = "trade"
+offer = [
+  "Red is the color of those who still obey. Bring me a red flower, and I will show you what becomes of it when the Purple One breathes on it.",
+  "",
+  "Take it. It is a gift. For now.",
+]
+done = [
+  "See how the red gives way? So will everything else.",
+]
+objectives = [
+  ["bring", "Red Flower", 1, "item", 18], # Red Flower (18)
+]
+rewards = [
+  ["item", 46], # Purple Flower (46)
+]

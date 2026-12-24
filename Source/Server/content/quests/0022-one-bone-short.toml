@@ -1,0 +1,17 @@
+# quest 22
+title = "One Bone Short"
+giver = 1070 # Tower Skeleton
+rank = 5
+repeat = "trade"
+offer = [
+  "Something is missing. I have counted twice. It was my sword, and it was made of me, so to speak. Bring it back, and take this potion. It runs right through me.",
+]
+done = [
+  "Now I am complete. Here is the potion. Mind the puddle.",
+]
+objectives = [
+  ["bring", "Tower bone sword", 1, "item", 1208], # Tower Bone Sword
+]
+rewards = [
+  ["item", 1209], # Tower Potion
+]

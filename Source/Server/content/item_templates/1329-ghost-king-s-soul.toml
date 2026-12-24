@@ -1,0 +1,9 @@
+# item template 1329
+used                = 1
+name                = "Ghost King's Soul"
+reference           = "ghost king's soul"
+description         = "The soul of a king, caught in a stone. The Spider Queen is waiting for it."
+flags               = 20
+sprite              = [16972, 0]
+status              = [1, 0]
+driver              = 71

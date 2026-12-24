@@ -1,0 +1,23 @@
+# quest 26
+title = "Defend the Outpost"
+giver = 518 # Cityguard
+rank = 8
+repeat = "hours"
+repeat_hours = 4
+offer = [
+  "Every few hours a horde from the Black Stronghold comes down on our outpost in the Strange Forest. My men hold it, but each time there are fewer of them.",
+  "",
+  "Go there and stand with them. Kill what comes out of the trees. We don't pay in fame here, we pay in points, and points buy gold, potions and training.",
+]
+underway = [
+  "The outpost still needs you. If it is quiet there, wait. It never stays quiet.",
+]
+done = [
+  "I heard about it. The men at the outpost asked for your name.",
+]
+objectives = [
+  ["kill", "Monsters killed at the outpost", 10, "group", 27, "area", "the Outpost"],
+]
+rewards = [
+  ["points", 15],
+]

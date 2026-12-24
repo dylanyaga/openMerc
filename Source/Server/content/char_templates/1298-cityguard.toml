@@ -72,7 +72,6 @@ points_tot          = 160643
 gold                = 200
 worn                = [63, 0, 65, 67, 0, 66, 68, 0, 36, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 group               = 1
-npc_want_item       = 740
 npc_shout_code      = 3
 npc_help_group      = 1
 npc_knowledge       = 30

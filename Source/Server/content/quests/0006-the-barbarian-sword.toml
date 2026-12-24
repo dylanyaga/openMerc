@@ -1,0 +1,27 @@
+# quest 6
+title = "The Barbarian Sword"
+giver = 91 # Steven
+rank = 5
+repeat = "until_known"
+offer = [
+  "The Templar Outlaws have a sword that was forged by barbarians. The people who made it are gone. The sword still cuts.",
+  "",
+  "I like it, and I want it. They are outlaws, so I don't call that stealing.",
+  "",
+  "They live in the fortified building in the south-west corner of Aston. They are very skilled, and there are many of them. Take a friend, or a plan. Bring me the sword and I'll show you how to open a door without a key.",
+]
+underway = [
+  "That building isn't called a stronghold for nothing. A couple of Sergeants together might manage it.",
+]
+done = [
+  "Look at that edge!",
+  "",
+  "Now, locks. Every lock wants to open. You only have to find out how it wants to be asked.",
+]
+objectives = [
+  ["collect", "Barbarian sword", 1, "item", 1325, "npc", 98], # Barbarian Sword (1325), Outlaw
+]
+rewards = [
+  ["skill", 7], # Lock-Picking
+  ["exp", 898],
+]

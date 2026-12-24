@@ -2,8 +2,7 @@
 used                = 1
 name                = "Spider Queen's Head"
 reference           = "spider queen's head"
-description         = "The Spider Queen's head"
-flags               = 18287169684
-value               = 250
-power               = 15
+description         = "The head of the Spider Queen, with all of its eyes. The Ghost King is waiting for it."
+flags               = 20
 sprite              = [886, 0]
+driver              = 71

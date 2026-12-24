@@ -1,0 +1,17 @@
+# quest 32
+title = "A Healing Potion"
+giver = 518 # Cityguard
+rank = 0
+repeat = "trade"
+offer = [
+  "From our own stores. You have earned it.",
+]
+done = [
+  "There you are. Thank you for your help!",
+]
+objectives = [
+  ["points", "Points with the Cityguard", 6],
+]
+rewards = [
+  ["item", 101], # Healing Potion
+]

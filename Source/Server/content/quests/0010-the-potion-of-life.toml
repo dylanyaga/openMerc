@@ -1,0 +1,27 @@
+# quest 10
+title = "The Potion of Life"
+giver = 111 # Gordon
+rank = 5
+repeat = "until_known"
+offer = [
+  "Forgive me if I stay seated. I am sick, and nothing in the shops helps. Only the Potion of Life would cure me.",
+  "",
+  "You won't find it anywhere, somebody has to make it. If I knew how, I would do it myself. All I know is that it takes a flask and three rare flowers, and that the order matters. All three grow here in Aston, but one of them where the Templar Outlaws live.",
+  "",
+  "Save me, and I'll teach you what I know about ending a fight early.",
+]
+underway = [
+  "Three rare flowers, one after the other, in one flask. If it turns black, you have to start again.",
+]
+done = [
+  "Give it here... Ah. I can feel my feet again!",
+  "",
+  "I promised you a lesson. Let's go outside, I haven't been outside for so long.",
+]
+objectives = [
+  ["bring", "Potion of Life", 1, "item", 148], # Potion of Life
+]
+rewards = [
+  ["skill", 20, 33], # Curse, or Surround Hit
+  ["exp", 768],
+]

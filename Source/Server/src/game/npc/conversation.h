@@ -86,10 +86,6 @@ class Conversation {
     static void answer_where(Npc npc, Character speaker, const char *text, int nr);
     static void answer_time(Npc npc, Character speaker, const char *text, int nr);
     static void answer_points(Npc npc, Character speaker, const char *text, int nr);
-    static void answer_buygold(Npc npc, Character speaker, const char *text, int nr);
-    static void answer_buyhealth(Npc npc, Character speaker, const char *text, int nr);
-    static void answer_buymana(Npc npc, Character speaker, const char *text, int nr);
-    static void answer_buyexp(Npc npc, Character speaker, const char *text, int nr);
 };
 
 /* (from the old funcs.h) */

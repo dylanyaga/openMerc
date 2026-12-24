@@ -1,0 +1,27 @@
+# quest 3
+title = "A Ruby for Inga"
+giver = 50 # Inga
+rank = 3
+repeat = "until_known"
+offer = [
+  "There is a ruby in the Cursed Tomb, big as an eye and glowing like one. I need it for my experiments.",
+  "",
+  "The tomb is on Rose Street, in the north-east corner of the city. The skeletons in there are poor fighters, but there are many of them, so wear strong armor. And don't trust the walls. Some are only illusions, and the ruby is behind one of them.",
+  "",
+  "Bring it to me and I will teach you Recall. You will be glad of it the first time you want to be somewhere else in a hurry.",
+]
+underway = [
+  "No ruby yet? Touch the walls in the Cursed Tomb. Not all of them are there.",
+]
+done = [
+  "Oh, it is warm! I hoped it would be.",
+  "",
+  "Now think of the Temple of Skua. The floor, the light, the smell of it. Hold on to that, and speak after me. It takes a moment to work, so don't wait until it's too late.",
+]
+objectives = [
+  ["collect", "Ruby", 1, "item", 115, "npc", 52], # Ruby, Skeleton
+]
+rewards = [
+  ["skill", 15], # Recall
+  ["exp", 548],
+]

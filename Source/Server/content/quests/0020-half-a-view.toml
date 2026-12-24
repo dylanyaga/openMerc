@@ -1,0 +1,17 @@
+# quest 20
+title = "Half a View"
+giver = 1069 # Tower Greenling
+rank = 5
+repeat = "trade"
+offer = [
+  "You there. I only have half a view of you, and I'd like the other half. Find my eye. I have an axe here that is much too heavy for me.",
+]
+done = [
+  "There is the other half of you. I liked the first one better. Take the axe.",
+]
+objectives = [
+  ["bring", "Tower Greenling's eye", 1, "item", 1206], # Tower Greenling's Eye
+]
+rewards = [
+  ["item", 1207], # Tower Golden Axe
+]

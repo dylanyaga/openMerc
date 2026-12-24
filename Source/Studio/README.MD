@@ -74,7 +74,7 @@ spawner, a loot giver or a portal that only has its own name or settings is plac
 | Loot | gives one item, gives one at random, gold chest, personal chest, silver candle, water pot, sword stone |
 | Spawners | skull, grave, crystal, spider web, green ball, and the others |
 | Portals | the recipes (hole and ladder, portal pair, one way, ...); each end an existing portal or one with its own look. Click once for the first end, again for the second |
-| NPCs | monster, guard, merchant, trainer, townsperson, with a strength level that scales attributes, pools and skills |
+| NPCs | monster, guard, merchant, townsperson, with a strength level that scales attributes, pools and skills |
 
 ## Keeping your work safe
 

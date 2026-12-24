@@ -1,0 +1,19 @@
+# quest 18
+title = "A Memory of Bones"
+giver = 567 # Ghost
+rank = 3
+repeat = "trade"
+offer = [
+  "Yes, I am Skeletor. Once I was a skeleton, and it was the better time. Now I am the slave of cursed Damor, and a ghost.",
+  "",
+  "Bring me a bone sword, so that I have something to remember those days by. I have an old scroll from the days of the clans. It may still work.",
+]
+done = [
+  "Oh, the weight of it! I remember. Here is the scroll.",
+]
+objectives = [
+  ["bring", "Bone Sword", 1, "item", 116], # Bone Sword
+]
+rewards = [
+  ["item", 592], # Gorn Scroll
+]

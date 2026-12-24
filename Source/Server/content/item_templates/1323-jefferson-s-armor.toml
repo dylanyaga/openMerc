@@ -1,0 +1,9 @@
+# item template 1323
+used                = 1
+name                = "Jefferson's Armor"
+reference           = "bronze armor"
+description         = "A suit of bronze armor, dented in several places. It was a gift of Jefferson's father."
+flags               = 20
+sprite              = [1650, 0]
+status              = [1, 0]
+driver              = 71

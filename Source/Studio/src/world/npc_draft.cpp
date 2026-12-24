@@ -39,25 +39,20 @@ bool merchant(const Npc &n)
     return (n.flags() & CF_MERCHANT) || any_number(n.table, "npc_sale");
 }
 
-bool trainer(const Npc &n)
-{
-    return table_int(n.table, "npc_teach_skill") || table_int(n.table, "npc_teach_exp");
-}
-
 bool monster(const Npc &n)
 {
-    return (table_int(n.table, "kindred") & KIN_MONSTER) && !merchant(n) && !trainer(n);
+    return (table_int(n.table, "kindred") & KIN_MONSTER) && !merchant(n);
 }
 
 bool guard(const Npc &n)
 {
-    return !merchant(n) && !trainer(n) &&
+    return !merchant(n) &&
            (!table_string(n.table, "npc_say_guard_shout").empty() || any_number(n.table, "npc_patrol_stops"));
 }
 
 bool townsperson(const Npc &n)
 {
-    return !(table_int(n.table, "kindred") & KIN_MONSTER) && !merchant(n) && !trainer(n) && !guard(n) &&
+    return !(table_int(n.table, "kindred") & KIN_MONSTER) && !merchant(n) && !guard(n) &&
            (table_int(n.table, "npc_talkative") || !table_string(n.table, "npc_say_greeting").empty());
 }
 
@@ -89,17 +84,10 @@ const std::vector<NpcRole> ROLES = {
           {"npc_sale", "also interested in"},
           {"gold", "gold it has"},
           {"npc_say_greeting", "greets with"}}},
-        {"Trainer",
-         "teaches a skill",
-         trainer,
-         {{"npc_teach_skill", "teaches"},
-          {"npc_want_item", "in exchange for"},
-          {"npc_teach_exp", "experience given"},
-          {"npc_say_greeting", "greets with"}}},
         {"Townsperson",
          "lives in the town and talks",
          townsperson,
-         {{"npc_talkative", "how talkative"}, {"npc_say_greeting", "greets with"}, {"npc_give_item", "gives away"}}},
+         {{"npc_talkative", "how talkative"}, {"npc_say_greeting", "greets with"}}},
 };
 
 /* what only one character in its place holds, and what it has lived through */

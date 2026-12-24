@@ -1,0 +1,19 @@
+# quest 15
+title = "A Full Set of Eyes"
+giver = 246 # Robin
+rank = 7
+repeat = "trade"
+offer = [
+  "I'm collecting the eyes of ratlings. All nine kinds, from the common ratling up to their king. With them I can make a very powerful stimulant.",
+  "",
+  "Buy a collector in Damor's shop, fill it in the Underground and bring it to me. A full set is enough for two potions, and one of them is yours.",
+]
+done = [
+  "All nine of them, and not one is scratched! This one is yours. Don't drink it all at once.",
+]
+objectives = [
+  ["bring", "Ratling Eye Collection", 1, "item", 266], # Ratling Eye Collection
+]
+rewards = [
+  ["item", 267], # Ratling Eye Essence
+]

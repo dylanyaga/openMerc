@@ -1,0 +1,27 @@
+# quest 13
+title = "The Dungeon of Doors"
+giver = 363 # Gunther
+rank = 5
+repeat = "until_known"
+offer = [
+  "On New Street is the entrance to the Dungeon of Doors. Outlaws live down there, and one of them wears an Amulet of Resistance.",
+  "",
+  "I need that amulet. My patients are cursed as often as they are cut, and I am tired of catching their curses.",
+  "",
+  "Bring it to me and I'll teach you Heal. You look like you will need it on the way back.",
+]
+underway = [
+  "The outlaw who wears the amulet won't part with it. Go with a friend if you can, one of you to hold the doors.",
+]
+done = [
+  "Strange metal. Not from around here.",
+  "",
+  "Now show me that arm. You will do it yourself this time, and I'll tell you when you do it wrong.",
+]
+objectives = [
+  ["collect", "Amulet of Resistance", 1, "item", 1328, "npc", 362], # Amulet of Resistance (1328), Outlaw
+]
+rewards = [
+  ["skill", 26], # Heal
+  ["exp", 1388],
+]

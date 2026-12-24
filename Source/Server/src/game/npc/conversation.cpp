@@ -111,10 +111,6 @@ struct know {
 #define FOLLOW    10
 #define TIME      11
 #define POINTS    12
-#define BUYGOLD   13
-#define BUYHEALTH 14
-#define BUYMANA   15
-#define BUYEXP    16
 #define TRANSFER  17
 #define SPELLINFO 18
 #define QUIET     19
@@ -530,14 +526,9 @@ static const struct know know[] = {
          0,
          AR_STRONGHOLD,
          518,
-         "You have %d points. You can BUY GOLD at one coin per point, BUY HEALING potions for 6 points, BUY MANA "
-         "potions for 9 points or BUY EXPerience at %d exp per point.",
+         "You have %d points. We have gold, potions and lessons for them: look at me to see what we give. In a lesson "
+         "a point is worth %d experience to you.",
          POINTS},
-        {{"!buy", "!gold", NULL}, 0, AR_STRONGHOLD, 518, NULL, BUYGOLD},
-        {{"!buy", "!health", NULL}, 0, AR_STRONGHOLD, 518, NULL, BUYHEALTH},
-        {{"!buy", "!healing", NULL}, 0, AR_STRONGHOLD, 518, NULL, BUYHEALTH},
-        {{"!buy", "!mana", NULL}, 0, AR_STRONGHOLD, 518, NULL, BUYMANA},
-        {{"!buy", "!exp", NULL}, 0, AR_STRONGHOLD, 518, NULL, BUYEXP},
 
         {{"!where", "!mine", "?", NULL}, 0, AR_MINE, 0, "The mine is north of the Temple of Skua.", 0},
         {{"!danger", "!mine", "?", NULL},
@@ -1578,96 +1569,6 @@ void Conversation::answer_points(Npc npc, Character speaker, const char *text, i
     npc.speak(know[nr].answer, pts, exp);
 }
 
-void Conversation::answer_buygold(Npc npc, Character speaker, const char *text, int nr)
-{
-    int pts;
-
-    pts = stronghold_points(speaker);
-    pts = min(100, pts);
-
-    if (pts < 1) {
-        npc.speak("But you don't have any points to spend, %s!", speaker->name);
-        return;
-    }
-
-    speaker->player.bs_points += pts;
-    speaker->gold += pts * 100;
-
-    npc.speak("There you are, %s. %d gold coins. Thank you for your help!", speaker->name, pts);
-    chlog(speaker.nr(), "bought gold from cityguard (%d pts)", pts);
-}
-
-namespace {
-
-/* a potion the Black Stronghold's guard gives for the player's points */
-struct StrongholdPotion {
-    int price;
-    /* its item template, and its name in the texts */
-    int potion;
-    const char *name;
-    /* to speaker, who has points to spend */
-    void sell(Npc npc, Character speaker, int points) const;
-};
-
-void StrongholdPotion::sell(Npc npc, Character speaker, int points) const
-{
-    int in;
-
-    if (points < price) {
-        npc.speak("But you don't have enough points to spend, %s!", speaker->name);
-        return;
-    }
-
-    in = Item::create(potion).nr();
-    if (!speaker.take(Item(in))) {
-        Item(in)->used = USE_EMPTY;
-        npc.speak("But your backpack is full, %s!", speaker->name);
-        return;
-    }
-    speaker->player.bs_points += price;
-
-    npc.speak("There you are, %s. A %s. Thank you for your help!", speaker->name, name);
-    chlog(speaker.nr(), "bought %s from cityguard", name);
-}
-
-const StrongholdPotion healing_potion{.price = 6, .potion = IT_HEALPOTION, .name = "healing potion"};
-const StrongholdPotion mana_potion{.price = 9, .potion = IT_MANAPOTION, .name = "mana potion"};
-
-} // namespace
-
-void Conversation::answer_buyhealth(Npc npc, Character speaker, const char *text, int nr)
-{
-    healing_potion.sell(npc, speaker, stronghold_points(speaker));
-}
-
-void Conversation::answer_buymana(Npc npc, Character speaker, const char *text, int nr)
-{
-    mana_potion.sell(npc, speaker, stronghold_points(speaker));
-}
-
-void Conversation::answer_buyexp(Npc npc, Character speaker, const char *text, int nr)
-{
-    int exp, pts;
-
-    pts = stronghold_points(speaker);
-    exp = stronghold_exp_per_pt(speaker);
-
-    if (pts < 1) {
-        npc.speak("But you don't have any points to spend, %s!", speaker->name);
-        return;
-    }
-
-    speaker->player.bs_points += pts;
-    speaker->points += pts * exp;
-    speaker->points_tot += pts * exp;
-    speaker.check_new_level();
-
-    npc.speak("Now I'll teach you a bit about life, the world and everything, %s. Thank you for your help!",
-              speaker->name);
-    speaker.log(2, "You get %d experience points.\n", pts * exp);
-    chlog(speaker.nr(), "bought %d exps from cityguard (%d pts)", pts * exp, pts);
-}
-
 /* the special answers by the know rows' special code (was special_answer's switch, same order) */
 const Conversation::Answer Conversation::answers[] = {
         {HEALTH, &Conversation::answer_health},     {SHOP, &Conversation::answer_shop},
@@ -1676,8 +1577,6 @@ const Conversation::Answer Conversation::answers[] = {
         {MOVE, &Conversation::answer_move},         {ATTACK, &Conversation::answer_attack},
         {WAIT, &Conversation::answer_wait},         {FOLLOW, &Conversation::answer_follow},
         {TIME, &Conversation::answer_time},         {POINTS, &Conversation::answer_points},
-        {BUYGOLD, &Conversation::answer_buygold},   {BUYHEALTH, &Conversation::answer_buyhealth},
-        {BUYMANA, &Conversation::answer_buymana},   {BUYEXP, &Conversation::answer_buyexp},
         {TRANSFER, &Conversation::answer_transfer}, {SPELLINFO, &Conversation::answer_spellinfo},
         {QUIET, &Conversation::answer_quiet},
 };

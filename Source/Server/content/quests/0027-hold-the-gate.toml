@@ -1,0 +1,23 @@
+# quest 27
+title = "Hold the Gate"
+giver = 518 # Cityguard
+rank = 8
+repeat = "hours"
+repeat_hours = 4
+offer = [
+  "Some of the monsters get past the outpost, and then only the gate stands between them and the city.",
+  "",
+  "We have two men there. Two! Be the third.",
+]
+underway = [
+  "Stay near the gate. They come to you, you don't have to look for them.",
+]
+done = [
+  "The gate held. Aston slept well, and doesn't even know why. That is how it should be.",
+]
+objectives = [
+  ["kill", "Monsters killed at the gate", 10, "group", 27, "area", "the City Gate"],
+]
+rewards = [
+  ["points", 15],
+]

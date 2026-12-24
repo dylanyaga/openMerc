@@ -1,0 +1,27 @@
+# quest 12
+title = "The Eye of a Fighter"
+giver = 343 # Leopold
+rank = 5
+repeat = "until_known"
+offer = [
+  "I collect the eyes of ratlings. Don't look at me like that. Robin gives a powerful potion for a complete set, and the eye of a Ratling Fighter is the one I still lack.",
+  "",
+  "The ratlings live below the city, in the Underground. They look like humans except for the head. Some of them are very strong, and all of them see in the dark. The City Guards found holes in the floors of several buildings that lead down there.",
+  "",
+  "Bring me the eye and I'll teach you how to rest properly. Most people do it wrong.",
+]
+underway = [
+  "It has to be a fighter's eye, large and dark red. The others I have.",
+]
+done = [
+  "Look how it glows! Now my set is complete.",
+  "",
+  "And now sit down. No, not like that. Shoulders. Breathe...",
+]
+objectives = [
+  ["bring", "Ratling Fighter's eye", 1, "item", 255], # Ratling Fighters's Eye
+]
+rewards = [
+  ["skill", 29], # Rest
+  ["exp", 988],
+]

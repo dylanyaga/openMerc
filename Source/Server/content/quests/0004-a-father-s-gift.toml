@@ -1,0 +1,27 @@
+# quest 4
+title = "A Father's Gift"
+giver = 64 # Jefferson
+rank = 3
+repeat = "until_known"
+offer = [
+  "My father gave me a suit of bronze armor. Joe stole it, and now he walks around in it, just across the street.",
+  "",
+  "His house is in the middle of Castle Way. He doesn't live alone. See to it that nobody can come to his aid before you deal with him.",
+  "",
+  "Bring me the armor and I will teach you how to repair things. My father taught me on that very suit.",
+]
+underway = [
+  "Joe still has it, then. Remember, he has friends in that house.",
+]
+done = [
+  "Dented, but whole. Thank you. I'll take care of the dents.",
+  "",
+  "In fact, come here and watch. This is how you begin...",
+]
+objectives = [
+  ["collect", "Jefferson's armor", 1, "item", 1323, "npc", 63], # Jefferson's Armor, Joe
+]
+rewards = [
+  ["skill", 13], # Repair
+  ["exp", 458],
+]

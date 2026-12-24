@@ -4,6 +4,8 @@ areas = [
   [481, 407, 633, 596, "Aston", 0],
   [497, 205, 537, 233, "Lizard Temple", 1],
   [480, 234, 634, 405, "Strange Forest", 1],
+  [498, 346, 528, 372, "the Outpost", 3],
+  [522, 384, 546, 409, "the City Gate", 3],
   [840, 0, 1023, 157, "Underground I", 0],
   [491, 504, 520, 520, "Temple of Skua", 1],
   [520, 524, 529, 534, "Leather Armor Shop", 1],

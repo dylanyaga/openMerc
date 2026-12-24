@@ -1,0 +1,8 @@
+# item template 1324
+used                = 1
+name                = "Ingrid's Potion"
+reference           = "potion"
+description         = "A healing potion of great strength, still sealed. Ingrid's mark is on the cork."
+flags               = 20
+sprite              = [1610, 0]
+driver              = 71

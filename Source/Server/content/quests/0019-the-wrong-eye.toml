@@ -1,0 +1,17 @@
+# quest 19
+title = "The Wrong Eye"
+giver = 1068 # Tower Ratling
+rank = 5
+repeat = "trade"
+offer = [
+  "One eye red, one eye green! I took the wrong one. The green one, you can have it. But I want a ratling's eye!",
+]
+done = [
+  "My eye! Now I can see what I am fighting.",
+]
+objectives = [
+  ["bring", "Tower Ratling's eye", 1, "item", 1205], # Tower Ratling's Eye
+]
+rewards = [
+  ["item", 1206], # Tower Greenling's Eye
+]

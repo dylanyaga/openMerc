@@ -1,0 +1,19 @@
+# quest 14
+title = "The Star Part"
+giver = 72 # Damor
+rank = 11
+repeat = "trade"
+offer = [
+  "A black candle from the Stronghold? I'd very much like to have one of those. Don't ask what for.",
+  "",
+  "In exchange I can offer you a piece of an old coin. It shows a star. There are doors in the Stronghold that you won't open without the whole coin.",
+]
+done = [
+  "A black candle. How it smells! Here is your piece of the coin.",
+]
+objectives = [
+  ["bring", "Black Candle", 1, "item", 740], # Black Candle (740)
+]
+rewards = [
+  ["item", 761], # Black Stronghold Coin, Star Part
+]

@@ -1,0 +1,17 @@
+# quest 30
+title = "A Bit of Gold"
+giver = 518 # Cityguard
+rank = 0
+repeat = "trade"
+offer = [
+  "The city thanks you, and the city pays.",
+]
+done = [
+  "There you are. Thank you for your help!",
+]
+objectives = [
+  ["points", "Points with the Cityguard", 10],
+]
+rewards = [
+  ["gold", 1000],
+]

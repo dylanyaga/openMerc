@@ -1,0 +1,27 @@
+# quest 9
+title = "The Sword in the Stone"
+giver = 109 # Serena
+rank = 4
+repeat = "until_known"
+offer = [
+  "Do you see that stone in the corner? There is a sword in it. I have been staring at it for years.",
+  "",
+  "Everybody comes, pulls, groans and leaves again. I want the matter settled, so that I can throw the damn stone away.",
+  "",
+  "Pull it out and give me the sword, and I'll teach you Resistance. If your arms are too weak, maybe someone in Damor's shop can help with an enchantment.",
+]
+underway = [
+  "The stone is over there, in that corner. It isn't going anywhere. Believe me.",
+]
+done = [
+  "You did it? Just like that?",
+  "",
+  "Hm. The room will look empty. Anyway, Resistance. When somebody wants to curse or stun you, you have to be as stubborn as that stone.",
+]
+objectives = [
+  ["bring", "Sword of Stealth", 1, "item", 136], # Sword of Stealth
+]
+rewards = [
+  ["skill", 23], # Resistance
+  ["exp", 418],
+]

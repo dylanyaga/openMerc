@@ -1,0 +1,17 @@
+# quest 35
+title = "A Long Lesson"
+giver = 518 # Cityguard
+rank = 0
+repeat = "trade"
+offer = [
+  "Sit down. I'll tell you what the Stronghold's monsters have taught us, the hard way.",
+]
+done = [
+  "Remember it. Thank you for your help!",
+]
+objectives = [
+  ["points", "Points with the Cityguard", 100],
+]
+rewards = [
+  ["lesson", 100],
+]

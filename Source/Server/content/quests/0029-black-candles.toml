@@ -1,0 +1,17 @@
+# quest 29
+title = "Black Candles"
+giver = 518 # Cityguard
+rank = 11
+repeat = "trade"
+offer = [
+  "The magic that creates the monsters needs black candles. Every candle you take out of the Stronghold is a monster less at our gate.",
+]
+done = [
+  "Great work! Now we will have peace for a while.",
+]
+objectives = [
+  ["bring", "Black Candle", 1, "item", 740], # Black Candle (740)
+]
+rewards = [
+  ["points", 25],
+]

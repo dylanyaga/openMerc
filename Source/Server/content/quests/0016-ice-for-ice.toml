@@ -1,0 +1,19 @@
+# quest 16
+title = "Ice for Ice"
+giver = 615 # Syleia
+rank = 18
+repeat = "trade"
+offer = [
+  "The ice gargoyles guard an egg of ice in their nest. I would be most grateful for it. But hurry, it melts!",
+  "",
+  "I can give you an ice cloak in return. It's a fine piece of armor. It melts too, I'm afraid, only more slowly.",
+]
+done = [
+  "Quick, give it to me! Thank you. Here is your cloak.",
+]
+objectives = [
+  ["bring", "Ice Egg", 1, "item", 908], # Ice Egg
+]
+rewards = [
+  ["item", 909], # Ice Cloak
+]

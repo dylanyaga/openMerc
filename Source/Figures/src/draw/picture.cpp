@@ -20,13 +20,34 @@
 
 namespace {
 
-constexpr int FINE = 5; /* the large drawing has this many dots along each pixel */
-constexpr int DOTS = PICTURE_SIZE * FINE;
-
+/* what a dot of the large drawing shows */
 struct Dot {
-    double depth = -std::numeric_limits<double>::infinity();
-    float r = 0, g = 0, b = 0;
-    bool covered = false;
+    float depth;
+    int triangle; /* of the surface; -1: nothing */
+    float u, v;   /* where in it: the shares of its first two corners */
+};
+
+/* The large drawing. Its dots stay for the next picture of this thread: there are many of them. */
+struct Large {
+    int fine, width;
+    std::vector<Dot> &dots;
+
+    explicit Large(int in_pixel) : fine(in_pixel), width(PICTURE_SIZE * in_pixel), dots(kept())
+    {
+        dots.assign((size_t)(width * width), {-std::numeric_limits<float>::infinity(), -1, 0, 0});
+    }
+
+  private:
+    static std::vector<Dot> &kept()
+    {
+        static thread_local std::vector<Dot> d;
+
+        return d;
+    }
+};
+
+struct Corner {
+    Vec3 at, normal; /* the place in dots; both as the eye sees them */
 };
 
 /* the colour of a surface with this normal (as the eye sees it: right, up, towards it) */
@@ -34,82 +55,81 @@ Vec3 lit(const Material &m, const Vec3 &normal, const Vec3 &light)
 {
     const double falls = std::clamp(dot(normal, light), 0.0, 1.0), faces = std::clamp(normal.z, 0.0, 1.0);
     const double bright = (m.ambient + m.diffuse * falls * faces + m.shine * std::pow(falls, m.sharpness)) / 100;
-    const auto part = [bright](int c) {
+    const auto part = [bright](double c) {
         return std::min(c * bright, 255.0);
     };
 
     return {part(m.colour.r), part(m.colour.g), part(m.colour.b)};
 }
 
-struct Corner {
-    Vec3 at, normal; /* in dots and towards the eye */
-};
-
 double side_of(const Vec3 &a, const Vec3 &b, double x, double y)
 {
     return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
 }
 
-void draw_triangle(std::vector<Dot> &dots, const Corner &a, const Corner &b, const Corner &c, const Material &material,
-                   const Vec3 &light)
+void draw_triangle(Large &large, int number, const Vec3 &a, const Vec3 &b, const Vec3 &c)
 {
-    const double area = side_of(a.at, b.at, c.at.x, c.at.y);
+    const double area = side_of(a, b, c.x, c.y);
 
-    if (area == 0) {
+    if (area >= 0) { /* seen from behind: the front of the same part hides it */
         return;
     }
-    const auto [left, right] = std::minmax({a.at.x, b.at.x, c.at.x});
-    const auto [top, bottom] = std::minmax({a.at.y, b.at.y, c.at.y});
-    const auto dot_at = [](double v) {
-        return (int)std::clamp(v, -1.0, DOTS + 1.0);
+    const auto [left, right] = std::minmax({a.x, b.x, c.x});
+    const auto [top, bottom] = std::minmax({a.y, b.y, c.y});
+    const auto within = [&large](double v) {
+        return (int)std::clamp(v, -1.0, (double)large.width);
     };
 
-    for (int y = std::max(0, dot_at(top)); y <= std::min(DOTS - 1, dot_at(bottom)); y++) {
-        for (int x = std::max(0, dot_at(left)); x <= std::min(DOTS - 1, dot_at(right)); x++) {
-            const double px = x + 0.5, py = y + 0.5;
-            const double u = side_of(b.at, c.at, px, py) / area, v = side_of(c.at, a.at, px, py) / area, w = 1 - u - v;
+    const int from = std::max(0, within(left)), to = std::min(large.width - 1, within(right));
+    /* the shares of the corners a and b at a dot, and what they change by from one dot to the next */
+    const double u_step = (b.y - c.y) / area, v_step = (c.y - a.y) / area;
 
-            if (u < 0 || v < 0 || w < 0) {
+    for (int y = std::max(0, within(top)); y <= std::min(large.width - 1, within(bottom)); y++) {
+        double u = side_of(b, c, from + 0.5, y + 0.5) / area, v = side_of(c, a, from + 0.5, y + 0.5) / area;
+        Dot *d = &large.dots[(size_t)(y * large.width + from)];
+
+        for (int x = from; x <= to; x++, d++, u += u_step, v += v_step) {
+            if (u < 0 || v < 0 || u + v > 1) {
                 continue;
             }
-            Dot &d = dots[(size_t)(y * DOTS + x)];
-            const double depth = u * a.at.z + v * b.at.z + w * c.at.z;
+            const float depth = (float)(c.z + u * (a.z - c.z) + v * (b.z - c.z));
 
-            if (depth > d.depth) {
-                const Vec3 rgb = lit(material, unit(a.normal * u + b.normal * v + c.normal * w), light);
-
-                d = {depth, (float)rgb.x, (float)rgb.y, (float)rgb.z, true};
+            if (depth > d->depth) {
+                *d = {depth, number, (float)u, (float)v};
             }
         }
     }
 }
 
-Picture make_small(const std::vector<Dot> &dots, double cut)
+/* `colour_of` gives a dot its colour */
+template <class ColourOf> Picture make_small(const Large &large, double cut, const ColourOf &colour_of)
 {
+    const int in_pixel = large.fine * large.fine;
     Picture out;
 
     for (int y = 0; y < PICTURE_SIZE; y++) {
         for (int x = 0; x < PICTURE_SIZE; x++) {
-            float r = 0, g = 0, b = 0;
+            Vec3 sum;
             int covered = 0;
 
-            for (int i = 0; i < FINE * FINE; i++) {
-                const Dot &d = dots[(size_t)((y * FINE + i / FINE) * DOTS + x * FINE + i % FINE)];
+            for (int i = 0; i < in_pixel; i++) {
+                const int row = y * large.fine + i / large.fine, column = x * large.fine + i % large.fine;
+                const Dot &d = large.dots[(size_t)(row * large.width + column)];
 
-                r += d.r;
-                g += d.g;
-                b += d.b;
-                covered += d.covered;
+                if (d.triangle >= 0) {
+                    sum += colour_of(d);
+                    covered++;
+                }
             }
-            if (covered && covered >= cut * FINE * FINE) {
-                const auto mean = [](float sum) {
-                    return (uint8_t)std::lround(sum / (FINE * FINE));
+            if (covered && covered >= cut * in_pixel) {
+                const auto mean = [in_pixel](double v) {
+                    return (uint8_t)std::lround(v / in_pixel);
                 };
                 uint8_t *p = &out.rgba[(size_t)(y * PICTURE_SIZE + x) * 4];
 
-                p[0] = mean(r);
-                p[1] = mean(g);
-                p[2] = mean(b);
+                p[0] = mean(sum.x);
+                p[1] = mean(sum.y);
+                p[2] = mean(sum.z);
                 p[3] = 255;
             }
         }
@@ -140,23 +160,38 @@ Vec3 Eye::place(const Vec3 &v) const
 
 Picture draw_figure(const Figure &figure, const Pose &pose, double yaw, const View &view)
 {
-    const Surface surface = figure_surface(figure, pose);
+    return draw_surface(figure_surface(figure, pose), figure.materials, yaw, view);
+}
+
+Picture draw_surface(const Surface &surface, const std::vector<Material> &materials, double yaw, const View &view)
+{
     const Eye eye(view, yaw);
     const Vec3 light = unit(view.light);
     std::vector<Corner> corners;
-    std::vector<Dot> dots((size_t)(DOTS * DOTS));
+    Large large(view.fine);
 
     corners.reserve(surface.corners.size());
     for (const Surface::Corner &c : surface.corners) {
         const Vec3 p = eye.place(c.at);
 
-        corners.push_back({{p.x * FINE, p.y * FINE, p.z}, eye.direction(c.normal)});
+        corners.push_back({{p.x * view.fine, p.y * view.fine, p.z}, eye.direction(c.normal)});
     }
-    for (const Surface::Triangle &t : surface.triangles) {
-        draw_triangle(dots, corners[(size_t)t.corners[0]], corners[(size_t)t.corners[1]], corners[(size_t)t.corners[2]],
-                      figure.materials[(size_t)t.material], light);
+    const auto corner = [&corners](const Surface::Triangle &t, size_t k) -> const Corner & {
+        return corners[(size_t)t.corners[k]];
+    };
+
+    for (size_t i = 0; i < surface.triangles.size(); i++) {
+        const Surface::Triangle &t = surface.triangles[i];
+
+        draw_triangle(large, (int)i, corner(t, 0).at, corner(t, 1).at, corner(t, 2).at);
     }
-    return make_small(dots, view.cut);
+    return make_small(large, view.cut, [&](const Dot &d) {
+        const Surface::Triangle &t = surface.triangles[(size_t)d.triangle];
+        const Vec3 normal =
+                corner(t, 0).normal * d.u + corner(t, 1).normal * d.v + corner(t, 2).normal * (1 - d.u - d.v);
+
+        return lit(materials[(size_t)t.material], unit(normal), light);
+    });
 }
 
 bool save_png(const Picture &picture, const std::string &path, std::string &err)

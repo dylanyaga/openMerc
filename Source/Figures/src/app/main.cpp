@@ -11,44 +11,103 @@
 
  **************************************************************************/
 
-/* The program: makes a character's pictures from a figure's file. */
+/* The program: makes a character's pictures from a figure's file, and holds a figure against a character of the game. */
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
 #include "draw/character_set.h"
+#include "draw/parallel.h"
 #include "figure/figure_text.h"
+#include "fit/compare.h"
+#include "fit/fit.h"
 
-static int usage()
+namespace {
+
+int usage()
 {
     fprintf(stderr,
             "openmerc-figures draw FIGURE.toml FOLDER [--replace]\n"
             "    draws all pictures of a character into the folder, as NNN.png: Studio's Art page takes them in\n"
-            "    --replace   over the pictures that are there already\n");
+            "    --replace       over the pictures that are there already\n"
+            "openmerc-figures compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
+            "    how much the figure looks like the game's character whose first picture is FIRST\n"
+            "    --graphics      where the game's pictures are (Resources/Graphics)\n"
+            "    --sheet         also draws both, one motion of them: stand, walk, turn, attack, pick_up, ...\n"
+            "openmerc-figures fit FIGURE.toml FIRST [--graphics FOLDER] [--rounds N]\n"
+            "    changes the figure and the way it stands to look more like that character, in both of its files\n"
+            "    --rounds        how often it goes over all of him (3)\n");
     return 2;
 }
+
+int failed(const std::string &err)
+{
+    fprintf(stderr, "%s\n", err.c_str());
+    return 1;
+}
+
+/* takes "--name" and the `count` words after it out of the arguments; empty if it is not there or too short */
+std::vector<std::string> take(std::vector<std::string> &args, const std::string &name, size_t count)
+{
+    const auto at = std::ranges::find(args, name);
+
+    if ((size_t)(args.end() - at) <= count) {
+        return {};
+    }
+    const std::vector<std::string> out(at + 1, at + 1 + (std::ptrdiff_t)count);
+
+    args.erase(at, at + 1 + (std::ptrdiff_t)count);
+    return out;
+}
+
+} // namespace
 
 int main(int argc, char **argv)
 {
     std::vector<std::string> args(argv + 1, argv + argc);
     const bool replace = std::erase(args, "--replace") > 0;
-    Figure figure;
-    PoseSet poses;
+    const std::vector<std::string> graphics = take(args, "--graphics", 1), sheet = take(args, "--sheet", 2),
+                                   rounds = take(args, "--rounds", 1);
+    Subject subject;
+    PictureSet original;
     std::string err;
 
-    if (args.size() != 3 || args[0] != "draw") {
+    if (args.size() != 3 || (args[0] != "draw" && args[0] != "compare" && args[0] != "fit")) {
         return usage();
     }
-    if (!load_figure(args[1], figure, poses, err)) {
-        fprintf(stderr, "%s\n", err.c_str());
-        return 1;
+    if (!load_figure(args[1], subject.figure, subject.poses, err)) {
+        return failed(err);
     }
-    const std::map<int, Picture> pictures = draw_set(figure, poses);
+    if (args[0] == "draw") {
+        const PictureSet pictures = draw_set(subject.figure, subject.poses);
 
-    if (!save_set(pictures, args[2], replace, err)) {
-        fprintf(stderr, "%s\n", err.c_str());
-        return 1;
+        if (!save_set(pictures, args[2], replace, err)) {
+            return failed(err);
+        }
+        printf("%s: %zu pictures in %s\n", subject.figure.name.c_str(), pictures.size(), args[2].c_str());
+        return 0;
     }
-    printf("%s: %zu pictures in %s\n", figure.name.c_str(), pictures.size(), args[2].c_str());
+    if (!load_original(graphics.empty() ? "Resources/Graphics" : graphics[0], atoi(args[2].c_str()), original, err)) {
+        return failed(err);
+    }
+    if (args[0] == "fit") {
+        fit_stand(subject, original, rounds.empty() ? 3 : atoi(rounds[0].c_str()), cores(2),
+                  [&](int round, double score) {
+                      printf("round %d: %.4f\n", round, score);
+                      fflush(stdout);
+                      /* what is found so far is kept if the program is stopped */
+                      if (err.empty() && save_text(figure_toml(subject.figure), args[1], err)) {
+                          save_text(poses_toml(subject.poses), poses_path(args[1], subject.figure), err);
+                      }
+                  });
+        return err.empty() ? 0 : failed(err);
+    }
+    const PictureSet copy = draw_set(subject.figure, subject.poses);
+
+    printf("%s", comparison(original, copy).c_str());
+    if (!sheet.empty() && !save_sheet(original, copy, sheet[0], sheet[1], err)) {
+        return failed(err);
+    }
     return 0;
 }

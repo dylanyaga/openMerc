@@ -31,6 +31,8 @@ bool poses_from_toml(const std::string &text, PoseSet &out, std::string &err);
 
 /* reads the figure and its pose set, which lies beside it as poses/NAME.toml */
 bool load_figure(const std::string &path, Figure &figure, PoseSet &poses, std::string &err);
+/* where the pose set of the figure in this file is */
+std::string poses_path(const std::string &figure_path, const Figure &figure);
 bool save_text(const std::string &text, const std::string &path, std::string &err);
 
 #endif

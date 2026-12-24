@@ -183,7 +183,8 @@ TEST_CASE("he looks where the game moves him")
         /* as the client moves a walking character over the screen (tile_animation.cpp); down is positive there */
         const Vec3 way = unit({16.0 * (m.dx + m.dy), -8.0 * (m.dx - m.dy), 0});
         const double yaw = std::ranges::find(all, m.picture, &SetPicture::offset)->yaw;
-        Vec3 looks = Eye({}, yaw).direction({1, 0, 0});
+        /* as steep as the tiles are drawn: they are twice as wide as high */
+        Vec3 looks = Eye({.elevation = 30}, yaw).direction({1, 0, 0});
 
         looks.z = 0; /* flat on the screen */
         CHECK(length(unit(looks) - way) < 1e-6);

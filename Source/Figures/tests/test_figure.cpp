@@ -239,6 +239,26 @@ TEST_CASE("a part is as large as its rings and round ends say, on both sides of 
     CHECK(figure_surface(f, {}).triangles.size() * 2 == twice);
 }
 
+TEST_CASE("a square part is as wide as a round one and has corners")
+{
+    Part p;
+
+    p.bone = Bone::Hips;
+    p.rings = {{0, 3, 2, 2}, {100, 3, 2, 2}};
+    const PlacedBone bone = place_bones({}, {}).bone(Bone::Hips, Side::Middle);
+    const Vec3 to_corner = unit({2, 3, 0});
+    Surface round, square;
+
+    add_part(round, p, bone);
+    p.square = 100;
+    add_part(square, p, bone);
+    for (const Vec3 &axis : {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, -1, 0}}) {
+        CHECK(reach(square, axis) == doctest::Approx(reach(round, axis)));
+    }
+    CHECK(reach(round, to_corner) < 2.8);
+    CHECK(reach(square, to_corner) > 3.2); /* the corner of a box: 3.6 */
+}
+
 TEST_CASE("a figure is the same after it was written and read")
 {
     Figure f = plain_figure({ball(Bone::Shin, Side::Both, 20, 1.5), ball(Bone::Head, Side::Middle, 40, 2, 1)});
@@ -246,6 +266,7 @@ TEST_CASE("a figure is the same after it was written and read")
     f.parts[0].rings = {{-10, 1.2, 2.3, 0.4}, {110, 1, -0.5, 1.5}};
     f.parts[0].shift_front = -0.7;
     f.parts[1].rings = {{0, 1, 1, 1}, {50, 2, 2, 2}, {100, 0, 0, 0}};
+    f.parts[0].square = 45;
     f.body.thigh = 17.3;
     f.name = "A \"quoted\" name";
     Figure back;
@@ -288,8 +309,8 @@ TEST_CASE("a file with a mistake is refused and the mistake is named")
     const std::string start = "name = \"A\"\nposes = \"b\"\nmaterials = [[\"skin\", 1, 2, 3, 4, 5, 6, 7]]\n";
     const auto part = [&start](const std::string &bone, const std::string &side, const std::string &material,
                                const std::string &rings) {
-        return start + "parts = [[\"Arm\", \"" + bone + "\", \"" + side + "\", \"" + material + "\", [0, 0], [0, 0], " +
-               rings + "]]\n";
+        return start + "parts = [[\"Arm\", \"" + bone + "\", \"" + side + "\", \"" + material +
+               "\", 0, [0, 0], [0, 0], " + rings + "]]\n";
     };
     const std::string rings = "[0, 10, 10, 10], [100, 10, 10, 10]";
     const auto told = [](const std::string &text) {

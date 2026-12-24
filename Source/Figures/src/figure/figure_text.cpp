@@ -73,6 +73,11 @@ class Check {
     {
         return (int)number(v, least, most, what, 1);
     }
+    /* a whole number up to `most`, as a value that can also lie between two while it is searched for */
+    double count(const TomlValue &v, int most, const std::string &what)
+    {
+        return number(v, 0, most, what, 1);
+    }
     std::string text(const TomlValue &v, const std::string &what)
     {
         if (v.type != Type::string || v.string.empty()) {
@@ -115,11 +120,11 @@ Material read_material(Check &check, const TomlValue &row)
 
     if (check.good()) {
         m.name = check.text(v[0], "a material's name");
-        m.colour = {check.whole(v[1], 0, 255, m.name + ": red"), check.whole(v[2], 0, 255, m.name + ": green"),
-                    check.whole(v[3], 0, 255, m.name + ": blue")};
-        m.ambient = check.whole(v[4], 0, 200, m.name + ": ambient");
-        m.diffuse = check.whole(v[5], 0, 200, m.name + ": diffuse");
-        m.shine = check.whole(v[6], 0, 400, m.name + ": shine");
+        m.colour = {check.count(v[1], 255, m.name + ": red"), check.count(v[2], 255, m.name + ": green"),
+                    check.count(v[3], 255, m.name + ": blue")};
+        m.ambient = check.count(v[4], 200, m.name + ": ambient");
+        m.diffuse = check.count(v[5], 200, m.name + ": diffuse");
+        m.shine = check.count(v[6], 400, m.name + ": shine");
         m.sharpness = check.whole(v[7], 1, 100, m.name + ": sharpness");
     }
     return m;
@@ -127,7 +132,7 @@ Material read_material(Check &check, const TomlValue &row)
 
 Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &materials)
 {
-    constexpr size_t FIXED = 6; /* before the rings */
+    constexpr size_t FIXED = 7; /* before the rings */
     const Values &v = check.list(row, FIXED + 2, FIXED + MOST_RINGS, "a part");
     Part p;
 
@@ -147,8 +152,9 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
         check.wrong(p.name + ": there is no material " + material);
     }
     p.material = (size_t)(found - materials.begin());
-    const Values &round = check.list(v[4], 2, 2, p.name + ": its round ends");
-    const Values &shift = check.list(v[5], 2, 2, p.name + ": its shift");
+    p.square = check.count(v[4], 100, p.name + ": how square it is");
+    const Values &round = check.list(v[5], 2, 2, p.name + ": its round ends");
+    const Values &shift = check.list(v[6], 2, 2, p.name + ": its shift");
 
     if (!check.good()) {
         return p;
@@ -251,21 +257,20 @@ std::string figure_toml(const Figure &f)
             "materials = [\n";
     for (const Material &m : f.materials) {
         text += "  [" + quoted(m.name);
-        for (const int n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
-            text += ", " + std::to_string(n);
+        for (const double n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
+            text += ", " + std::to_string(std::lround(n));
         }
         text += "],\n";
     }
-    text += "]\n\n# name, bone, side, material, how far its two ends bulge out, how far it is off the bone (to the "
-            "front, "
-            "outwards);\n# then its rings: the place on the bone in percent, its width to either side, to the front "
-            "and "
-            "to the back.\n# All in tenths of a pixel.\nparts = [\n";
+    text += "]\n\n# name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far "
+            "it is "
+            "off the\n# bone (to the front, outwards); then its rings: the place on the bone in percent, its width to "
+            "either side, to the\n# front and to the back. All but the percents in tenths of a pixel.\nparts = [\n";
     for (const Part &p : f.parts) {
         text += "  [" + quoted(p.name) + ", " + quoted(BONE_NAMES[(int)p.bone]) + ", " +
-                quoted(SIDE_NAMES[(int)p.side]) + ", " + quoted(f.materials[p.material].name) + ", [" +
-                tenths(p.round_start) + ", " + tenths(p.round_end) + "], [" + tenths(p.shift_front) + ", " +
-                tenths(p.shift_out) + "]";
+                quoted(SIDE_NAMES[(int)p.side]) + ", " + quoted(f.materials[p.material].name) + ", " +
+                std::to_string(std::lround(p.square)) + ", [" + tenths(p.round_start) + ", " + tenths(p.round_end) +
+                "], [" + tenths(p.shift_front) + ", " + tenths(p.shift_out) + "]";
         for (const Ring &r : p.rings) {
             text += (&r == &p.rings.front() ? ",\n    [" : ", [") + std::to_string(std::lround(r.at)) + ", " +
                     tenths(r.wide) + ", " + tenths(r.fore) + ", " + tenths(r.back) + "]";
@@ -410,6 +415,11 @@ bool poses_from_toml(const std::string &text, PoseSet &out, std::string &err)
     return check.good();
 }
 
+std::string poses_path(const std::string &figure_path, const Figure &figure)
+{
+    return (fs::path(figure_path).parent_path() / "poses" / (figure.poses + ".toml")).string();
+}
+
 bool load_figure(const std::string &path, Figure &figure, PoseSet &poses, std::string &err)
 {
     std::string text;
@@ -421,7 +431,7 @@ bool load_figure(const std::string &path, Figure &figure, PoseSet &poses, std::s
         err = path + ": " + err;
         return false;
     }
-    const std::string of_poses = (fs::path(path).parent_path() / "poses" / (figure.poses + ".toml")).string();
+    const std::string of_poses = poses_path(path, figure);
 
     if (!read_file(of_poses, text, err)) {
         return false;

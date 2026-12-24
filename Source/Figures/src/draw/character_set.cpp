@@ -13,12 +13,11 @@
 
 #include "draw/character_set.h"
 
-#include <atomic>
 #include <filesystem>
-#include <thread>
 #include <algorithm>
 
 #include "Common/char_motion.h"
+#include "draw/parallel.h"
 
 namespace fs = std::filesystem;
 
@@ -57,14 +56,15 @@ std::vector<SetPicture> set_pictures(const PoseSet &poses)
             const size_t at = (size_t)i;
 
             if (m.kind == Kind::Stand) {
-                out.push_back({m.picture + i, poses.stand, yaw});
+                out.push_back({m.picture + i, poses.stand, yaw, "stand"});
             } else if (m.kind == Kind::Walk) {
-                out.push_back({m.picture + i, poses.walk[at], yaw});
+                out.push_back({m.picture + i, poses.walk[at], yaw, "walk"});
             } else if (m.kind == Kind::Turn) {
-                out.push_back({m.picture + i, poses.stand, yaw + std::copysign(poses.turn[at], way)});
+                out.push_back({m.picture + i, poses.stand, yaw + std::copysign(poses.turn[at], way), "turn"});
             } else {
                 for (int a = 0; a < ACTIONS; a++) {
-                    out.push_back({m.picture + i + a * ACT_PICTURES, poses.actions[(size_t)a][at], yaw});
+                    out.push_back(
+                            {m.picture + i + a * ACT_PICTURES, poses.actions[(size_t)a][at], yaw, ACTION_NAMES[a]});
                 }
             }
         }
@@ -73,31 +73,21 @@ std::vector<SetPicture> set_pictures(const PoseSet &poses)
     return out;
 }
 
-std::map<int, Picture> draw_set(const Figure &figure, const PoseSet &poses, const View &view)
+PictureSet draw_set(const Figure &figure, const PoseSet &poses, const View &view)
 {
     const std::vector<SetPicture> wanted = set_pictures(poses);
     std::vector<Picture> drawn(wanted.size());
-    std::atomic<size_t> next = 0;
-    std::map<int, Picture> out;
+    PictureSet out;
 
-    {
-        std::vector<std::jthread> workers;
-
-        for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); i++) {
-            workers.emplace_back([&] {
-                for (size_t k = next++; k < wanted.size(); k = next++) {
-                    drawn[k] = draw_figure(figure, wanted[k].pose, wanted[k].yaw, view);
-                }
-            });
-        }
-    }
+    for_each_index(wanted.size(), cores(),
+                   [&](size_t k) { drawn[k] = draw_figure(figure, wanted[k].pose, wanted[k].yaw, view); });
     for (size_t k = 0; k < wanted.size(); k++) {
         out[wanted[k].offset] = drawn[k];
     }
     return out;
 }
 
-bool save_set(const std::map<int, Picture> &pictures, const std::string &folder, bool replace, std::string &err)
+bool save_set(const PictureSet &pictures, const std::string &folder, bool replace, std::string &err)
 {
     std::error_code ec;
     const auto file = [&folder](int offset) {

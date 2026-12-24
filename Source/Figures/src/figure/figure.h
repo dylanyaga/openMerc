@@ -94,7 +94,7 @@ inline constexpr bool is_paired(Bone b)
 }
 
 struct Colour {
-    int r = 0, g = 0, b = 0;
+    double r = 0, g = 0, b = 0;
 
     bool operator==(const Colour &) const = default;
 };
@@ -104,7 +104,7 @@ struct Colour {
 struct Material {
     std::string name;
     Colour colour;
-    int ambient = 20, diffuse = 70, shine = 10, sharpness = 6;
+    double ambient = 20, diffuse = 70, shine = 10, sharpness = 6;
 
     bool operator==(const Material &) const = default;
 };
@@ -126,6 +126,7 @@ struct Part {
     Bone bone = Bone::Torso;
     Side side = Side::Middle;
     size_t material = 0;                   /* in the figure's list */
+    double square = 0;                     /* percent: 0 its rings are round, 100 they are boxes */
     double round_start = 0, round_end = 0; /* pixels its ends bulge out; 0 = flat */
     double shift_front = 0, shift_out = 0; /* pixels off the bone, to its front and away from the middle */
     std::vector<Ring> rings;               /* at least two, `at` rising */

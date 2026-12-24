@@ -18,8 +18,8 @@
 
 namespace {
 
-constexpr int AROUND = 20;   /* corners around a part */
-constexpr int BETWEEN = 4;   /* steps from ring to ring */
+constexpr int AROUND = 16;   /* corners around a part */
+constexpr int BETWEEN = 3;   /* steps from ring to ring */
 constexpr int ROUND_END = 3; /* steps of a round end */
 
 /* the slope of a smooth line at a point between two stretches with slopes a and b: flat where the line turns */
@@ -81,6 +81,28 @@ std::vector<Slice> slices(const Part &p)
     return out;
 }
 
+/* a corner of a cross-section, as shares of its widths */
+struct Around {
+    double front, out;
+};
+
+/* from the front to `out` and on, round or as square as asked for: the widths stay the same */
+std::array<Around, AROUND> around_ring(double square)
+{
+    const double bend = 1 - 0.85 * square / 100;
+    const auto bent = [bend](double v) {
+        return std::copysign(std::pow(std::abs(v), bend), v);
+    };
+    std::array<Around, AROUND> out;
+
+    for (size_t k = 0; k < out.size(); k++) {
+        const double a = 2 * std::numbers::pi * (double)k / AROUND;
+
+        out[k] = {bent(std::cos(a)), bent(std::sin(a))};
+    }
+    return out;
+}
+
 } // namespace
 
 Ring outline_at(const std::vector<Ring> &rings, double at)
@@ -104,15 +126,15 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone)
        right */
     const bool turned = dot(cross(bone.front, bone.out), bone.along) < 0;
 
+    const std::array<Around, AROUND> around = around_ring(part.square);
+
     for (const Slice &s : all) {
         const Vec3 middle = bone.point(s.ring.at) + bone.along * s.beyond + shift;
 
-        for (int k = 0; k < AROUND; k++) {
-            const double a = 2 * std::numbers::pi * k / AROUND, c = std::cos(a);
+        for (const Around &a : around) {
+            const double front = a.front * (a.front > 0 ? s.ring.fore : s.ring.back);
 
-            surface.corners.push_back({middle + bone.front * (c * (c > 0 ? s.ring.fore : s.ring.back)) +
-                                               bone.out * (std::sin(a) * s.ring.wide),
-                                       {}});
+            surface.corners.push_back({middle + bone.front * front + bone.out * (a.out * s.ring.wide), {}});
         }
     }
     const auto triangle = [&](int a, int b, int c) {

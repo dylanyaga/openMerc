@@ -48,6 +48,20 @@ float ambient_at(vec2 p)
     return LIGHT_UNIT * (sum.y > 0.0 ? sum.x / sum.y : here.r);
 }
 
+// Whether a ray that crosses the wall of tile c goes through the painted arch in it (the marble windows): one opening over
+// two tiles of a wall along x, round at the top (its picture: part_of_arch in sprite.frag). `high`: it has to be between the sill and the arch too.
+bool through_arch(ivec2 c, vec2 p, vec2 d, float z0, float z1, bool high)
+{
+    float s = (float(c.y) + 0.5 - p.y) / (abs(d.y) < 1e-5 ? 1e-5 : d.y); // in the middle of the wall
+    float x = p.x + d.x * s - float(c.x);
+    if (s < 0.0 || s > 1.0 || x < 0.0 || x >= 1.0) {
+        return true; // (it gets there in the tile beside this one, which is asked then)
+    }
+    bool left = (what_is(tile_at(c + ivec2(1, 0))) & TILE_WINDOW) != 0;
+    float u = (x + (left ? 0.0 : 1.0) - 1.0) / 0.56, z = mix(z0, z1, s);
+    return abs(u) < 1.0 && (!high || (z > 0.7 && z < 1.25 + 0.53 * sqrt(1.0 - u * u)));
+}
+
 // Whether a ray gets from p, z0 over the ground, to `to`, z1 over it. It goes from tile to tile; what fills one of them
 // stops it when it is higher than the ray there (a window only above and below its hole), and so does a roof the ray
 // would have to go up through. The sun shines through a window or an open door into a room that way. A lamp's light
@@ -102,7 +116,10 @@ float gets_through(vec2 p, float z0, vec2 to, float z1, bool lamp)
         if (there.g * HEIGHT_UNIT > z + 0.02 && min(next.x, next.y) < 1.0) { // (not the tile the source is in)
             bool out_of = lamp && (what_is(tile_at(ivec2(floor(p)))) & TILE_ROOF) == 0 &&
                           (what_is(tile_at(ivec2(floor(to)))) & TILE_ROOF) != 0;
-            if ((is & TILE_WINDOW) == 0 || (z < HOLE.x && !out_of) || z > HOLE.y) {
+            if ((is & TILE_WINDOW) == 0) {
+                return 0.0;
+            }
+            if ((is & TILE_HOLE) == 0 ? !through_arch(c, p, d, z0, z1, !out_of) : (z < HOLE.x && !out_of) || z > HOLE.y) {
                 return 0.0;
             }
             if (out_of && part == 1.0) { // (the first tile of the hole)

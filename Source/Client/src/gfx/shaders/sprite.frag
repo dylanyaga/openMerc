@@ -36,8 +36,9 @@ const vec2 RIGHT = vec2(0.7071, 0.7071), NEAR = vec2(0.7071, -0.7071); // the sc
 
 float shine = 1.0; // so much brighter than it is painted: what is painted in the shade and has light on it
 
-// The light of the sources in the room behind a window (or in the street): of the ground there, not only of the spot
-// right behind it, which may be in a shadow
+// The light that shines through a painted arch towards the viewer: of the sources in the room behind it (the ground there
+// tells, not only right behind it, which may be in a shadow), and of the sun. What comes from this side does not count: the
+// light of a room that falls out of its window does not come back in.
 vec3 light_behind(vec2 from)
 {
     vec4 sum = vec4(0.0);
@@ -46,21 +47,25 @@ vec3 light_behind(vec2 from)
         if (tile_at(ivec2(floor(p))).g > 0.1) {
             break;
         }
-        sum += vec4(light_of_sources(p), 1.0);
+        vec4 to = textureLod(light_from, p / vec2(textureSize(tiles, 0).xy), 0.0);
+        sum += vec4(light_of_sources(p) * smoothstep(0.0, 1.0, to.y / max(to.z, 0.01) + 0.3 * float(k)), 1.0);
     }
-    return sum.rgb / max(sum.a, 1.0);
+    vec3 sun = lights.at[0].y <= 0.0 ? vec3(0.0)
+                                     : lights.colour[0].rgb * falloff(0, from) * gets_there_once(0, from + vec2(0.0, 0.1), 1.2);
+    return max(sum.rgb / max(sum.a, 1.0), sun);
 }
 
-// Whether a pixel of a painted arch is the inside of its hole, not the wall. The arch is two tiles wide: the left one
-// shows the side of the hole, the right one a little of the arch.
-bool in_arch(vec2 from, bool left)
+// What a pixel of a painted arch (the marble windows) is: 0 the wall, 1 the inside of its hole, 2 the sill below. The arch
+// goes over two tiles, of which each picture has a half.
+const int ARCH_LEFT = 7, ARCH_TOP[18] = int[](36, 34, 33, 32, 31, 31, 30, 30, 29, 29, 30, 30, 31, 32, 33, 36, 39, 41);
+int part_of_arch(vec2 from, bool left)
 {
-    vec2 at = from + vec2(15.5, 63.5); // the column and the row of the picture
-    if (!left) {
-        return at.x < 6.5 && at.y > 20.7 + (0.3 + 0.1 * at.x) * at.x && at.y < 32.4 - 0.45 * at.x;
+    ivec2 at = ivec2(floor(from + (left ? vec2(16.0, 64.0) : vec2(32.0, 72.0)))); // the column and the row, of both halves
+    int column = at.x - ARCH_LEFT;
+    if (from.x >= 0.0 || column < 0 || column >= 18 || at.y < ARCH_TOP[column] || at.y > 45 + (column + 1) / 2) {
+        return 0;
     }
-    return at.x > 6.5 && at.x < 15.5 && at.y > 36.9 - 8.0 * sqrt(max(at.x - 7.0, 0.0) / 8.0) &&
-           at.y < 45.2 - (at.x - 7.0) * 0.5;
+    return at.y * 2 + column < 91 ? 1 : 2;
 }
 
 // The light on the pixel of a thing that stands on v_stand. A block shows two sides: the left one looks towards -y of
@@ -90,13 +95,18 @@ vec3 light_on_thing()
             return light_on_ground(corner + clamp(top - corner, 0.07, 0.93));
         }
         if ((what_is(tile_at(ivec2(corner))) & TILE_WINDOW) != 0 && !window) {
-            if (in_arch(from, (what_is(tile_at(ivec2(corner) + ivec2(1, 0))) & TILE_WINDOW) != 0)) {
+            int part = part_of_arch(from, (what_is(tile_at(ivec2(corner) + ivec2(1, 0))) & TILE_WINDOW) != 0);
+            if (part != 0) {
                 // what shines on the other side of the wall shines on the inside of its hole: at night it is bright, seen
-                // from the street
+                // from the street, and the sill a little less
                 vec3 through = light_behind(corner + vec2(1.0 - along, 1.0));
                 vec3 here = light_on_face(on_the_floor(corner + vec2(1.0 - along, -0.12)), 1.3, vec2(0.0, -1.0), 0.1, 1.15, 0);
                 float more = smoothstep(-6.0, 6.0, luminance(through) - luminance(here));
-                shine = 1.0 + 0.3 * more * smoothstep(2.0, 30.0, luminance(through));
+                // so that the window stands out from the wall in every light: with light in it the hole (it is painted
+                // dark) is brighter than the sill, without any both are darker than the wall
+                float lit = more * smoothstep(2.0, 30.0, luminance(through));
+                float sill = mix(0.78, 0.6, smoothstep(0.74, 0.84, luminance(lit_by(here)))); // (by a bright wall)
+                shine = part == 1 ? mix(0.75, 1.35, lit) : mix(0.7, sill, lit);
                 return mix(here, through, more);
             }
         }

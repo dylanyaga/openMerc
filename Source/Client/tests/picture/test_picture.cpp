@@ -1026,14 +1026,15 @@ TEST_CASE("picture: a lit room shines out of its window, onto the ground before 
     auto is = [&](int x, int y, int what) {
         f.tiles[(size_t)(x + y * TILEX) * 4 + 3] = (unsigned char)what;
     };
-    auto picture = [&](int in_the_wall) {
-        is(28, 28, in_the_wall);
-        return f.picture({}, [&](Renderer &r) {
-            WorldSprite w = {BLOCK, FX_LIGHTED};
+    auto picture = [&](int in_the_wall) { /* an arch is two tiles wide, its middle nearly between them */
+                                          is(27, 28, in_the_wall);
+                                          is(28, 28, in_the_wall);
+                                          return f.picture({}, [&](Renderer &r) {
+                                              WorldSprite w = {BLOCK, FX_LIGHTED};
 
-            w.block = 44;
-            r.sprite(w, f.w.foot());
-        });
+                                              w.block = 44;
+                                              r.sprite(w, f.w.foot());
+                                          });
     };
 
     for (int x = 20; x <= 36; x++) { /* the room is behind the wall, seen from the street */
@@ -1042,23 +1043,66 @@ TEST_CASE("picture: a lit room shines out of its window, onto the ground before 
             is(x, y, TILE_ROOF);
         }
     }
-    f.lamps = {{28.5f, 32.5f, 1.8f, 250, 0xFFFFFF}};
+    f.lamps = {{27.9f, 32.5f, 1.8f, 250, 0xFFFFFF}};
     const Picture shut = picture(0), open = picture(TILE_WINDOW);
-    const int before = f.ground(open, 28.5f, 26.5f);
+    const int before = f.ground(open, 27.9f, 26.5f);
 
-    CHECK(before > f.ground(shut, 28.5f, 26.5f) * 3 / 2);
-    CHECK(before > f.ground(open, 24.5f, 26.5f) * 3 / 2); /* as wide as the window, not all round it */
-    CHECK(before > f.ground(open, 28.5f, 27.8f) * 5 / 4); /* the sill keeps it from the strip below */
-    /* the hole of a painted arch: the picture's column 3 and row 25 (it has no window to its right) */
+    CHECK(before > f.ground(shut, 27.9f, 26.5f) * 3 / 2);
+    CHECK(before > f.ground(open, 26.3f, 26.5f) * 5 / 4); /* as wide as the arch, not as its tiles */
+    CHECK(before > f.ground(open, 27.9f, 27.8f) * 5 / 4); /* the sill keeps it from the strip below */
+    /* the hole of a painted arch: the picture's column 3 and row 25 (it is the right half); the sill 12 rows below */
     const int x = f.w.mid.x - 13, y = f.w.mid.y - 39;
 
     CHECK(open.bright(x, y) > shut.bright(x, y) * 3 / 2);
-    CHECK(std::abs(open.bright(x, y + 16) - shut.bright(x, y + 16)) <= 12); /* the wall round it stays as it is */
+    CHECK(open.bright(x, y + 12) > shut.bright(x, y + 12) * 5 / 4);
+    CHECK(open.bright(x, y + 12) < open.bright(x, y) * 9 / 10);
+    CHECK(std::abs(open.bright(x, y + 28) - shut.bright(x, y + 28)) <= 12); /* the wall round it stays as it is */
     for (int n = 0; n < TILEX * TILEY; n++) {                               /* a lamp in the open does not gain */
         f.tiles[(size_t)n * 4 + 3] = 0;
     }
+    is(27, 28, TILE_WINDOW);
     is(28, 28, TILE_WINDOW);
-    CHECK(f.ground(f.picture(), 28.5f, 26.5f) < before);
+    CHECK(f.ground(f.picture(), 27.9f, 26.5f) < before);
+}
+
+TEST_CASE("picture: a painted arch seen from inside is dark at night and bright when the sun shines through it")
+{
+    LitField f;
+    auto arch = [&](int in_the_wall) { /* the room is on the viewer's side of the wall */
+                                       for (int x = 20; x <= 36; x++) {
+                                           f.wall(x, 28);
+                                           for (int y = 20; y < 28; y++) {
+                                               f.tiles[(size_t)(x + y * TILEX) * 4 + 3] = TILE_ROOF;
+                                           }
+                                       }
+                                       for (const int x : {27, 28}) {
+                                           f.tiles[(size_t)(x + 28 * TILEX) * 4 + 3] = (unsigned char)in_the_wall;
+                                       }
+                                       const Picture p = f.picture({}, [&](Renderer &r) {
+                                           WorldSprite w = {BLOCK, FX_LIGHTED};
+
+                                           w.block = 44;
+                                           r.sprite(w, f.w.foot());
+                                       });
+                                       return p;
+    };
+
+    f.lamps = {{27.9f, 24.5f, 1.8f, 250, 0xFFFFFF}}; /* its light falls out, and does not come back in */
+    /* a pixel of the hole, of the sill and of the wall below: the window stands out from the wall */
+    const int x = f.w.mid.x - 13, hole = f.w.mid.y - 39, sill = hole + 12, below = hole + 28;
+    const Picture shut = arch(0), night = arch(TILE_WINDOW);
+
+    CHECK(night.bright(x, hole) < shut.bright(x, hole) * 9 / 10);
+    CHECK(night.bright(x, sill) < shut.bright(x, sill) * 9 / 10);
+    CHECK(std::abs(night.bright(x, below) - shut.bright(x, below)) <= 12);
+    f.lamps.clear();
+    f.sun = 64, f.sun_x = 0, f.sun_y = 1, f.slope = 0.7f;
+    const Picture floor = arch(TILE_WINDOW);
+    CHECK(floor.bright(x, hole) > arch(0).bright(x, hole) * 3 / 2);
+    CHECK(floor.bright(x, sill) < floor.bright(x, hole) * 9 / 10);
+    /* and lies on the floor as wide as the arch: 1.2 of height at a slope of 0.7 is a little over a tile and a half */
+    CHECK(f.ground(floor, 27.9f, 26.7f) > f.ground(floor, 26.9f, 26.7f) * 3 / 2);
+    CHECK(f.ground(floor, 27.9f, 26.7f) > f.ground(floor, 28.9f, 26.7f) * 3 / 2);
 }
 
 TEST_CASE("picture: the side of a wall that looks to the lamp is the bright one")

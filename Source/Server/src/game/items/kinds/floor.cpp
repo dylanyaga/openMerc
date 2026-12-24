@@ -22,6 +22,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
+#include <functional>
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "app/game.h"
@@ -124,19 +126,13 @@ static int campfire_step(Character c, Item it)
 
 static void campfire_step_off(Character c, Item it)
 {
-    int n, in2;
-
-    for (n = 0; n < MAXSPELL; n++) {
-        if ((in2 = c->spell[n]) && Item(in2)->temp == it->temp) {
-            break;
+    for (auto [slot, spell] : c.spells()) {
+        if (spell->temp == it->temp) {
+            spell->used = USE_EMPTY;
+            c->spell[slot] = 0;
+            return;
         }
     }
-    if (n == MAXSPELL) {
-        return;
-    }
-
-    Item(in2)->used = USE_EMPTY;
-    c->spell[n] = 0;
 }
 
 /* CS, 991127: Teleport tile */
@@ -205,105 +201,85 @@ static int floor_portal_step(Character c, Item it)
     return 2; // TELEPORT_SUCCESS
 }
 
+/* nothing in the hand, the backpack or worn */
+static bool carries_nothing(Character c)
+{
+    const auto none = [](const auto &slots) {
+        return std::all_of(std::begin(slots), std::end(slots), [](int in) { return !in; });
+    };
+
+    return c.hand().empty() && none(c->item) && none(c->worn);
+}
+
 static int lab13_gate1_step(Character c, Item it)
 {
-    int flag = 0;
-    int n;
-
     if (!(c->kindred & KIN_HARAKIM) && !(c->kindred & KIN_TEMPLAR) && !(c->kindred & KIN_MERCENARY) &&
         !(c->kindred & KIN_SORCERER) && !(c->kindred & KIN_WARRIOR)) {
         c.log(0, "This portal opens only for Harakim, Templars, Mercenaries, Warrior and Sorcerers.\n");
         return -1;
     }
 
-    if (!c.hand().empty()) {
-        flag = 1;
-    }
-
-    for (n = 0; n < MAXINV && !flag; n++) {
-        if (c->item[n]) {
-            flag = 1;
-        }
-    }
-
-    for (n = 0; n < MAXWORN && !flag; n++) {
-        if (c->worn[n]) {
-            flag = 1;
-        }
-    }
-
-    if (flag) {
+    if (!carries_nothing(c)) {
         c.log(0, "You may not pass unless you leave all your items behind.\n");
         return -1;
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if (Item sp = Item((int)c->spell[n])) {
-            sp->used = USE_EMPTY;
-            c->spell[n] = 0;
-        }
-    }
-    c.update();
+    c.remove_spells();
 
     return 1;
 }
 
+/* the hall of the Final Test and the Gatekeeper's room behind it, corners included */
+static constexpr struct {
+    int x0, y0, x1, y1;
+} FINAL_TEST[] = {{48, 594, 80, 608}, {38, 593, 48, 602}};
+
+/* whether one of its tiles is what is asked for */
+static bool in_final_test(const std::function<bool(Tile)> &asked)
+{
+    for (const auto &room : FINAL_TEST) {
+        for (int x = room.x0; x <= room.x1; x++) {
+            for (int y = room.y0; y <= room.y1; y++) {
+                if (asked(Tile::at(x, y))) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/* the first Gatekeeper there is, rested enough to fight */
+static bool gatekeeper_ready()
+{
+    for (int n = 0; n < MAXCHARS; n++) {
+        const Character keeper(n);
+
+        if (keeper->used == USE_ACTIVE && !keeper.is_body() && keeper->temp == CT_GATEKEEPER) {
+            return keeper->a_hp > keeper->hp[ST_TOTAL] * 900 && keeper->a_mana > keeper->mana[ST_TOTAL] * 900;
+        }
+    }
+    return false;
+}
+
 static int lab13_gate2_step(Character c, Item it)
 {
-    int x, y, co, n, flag = 0, in2;
+    int in2;
 
-    if (!Character(c.nr()).is_player()) {
+    if (!c.is_player()) {
         return -1;
     }
-
-    for (x = 48; x <= 80 && !flag; x++) {
-        for (y = 594; y <= 608 && !flag; y++) {
-            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && Character(co).is_player()) {
-                flag = 1;
-            }
-            if ((in2 = Tile::at(x, y)->it) != 0 &&
-                (Item(in2)->temp == IT_GORGE13KEY || Item(in2)->temp == IT_TOMBSTONE)) {
-                flag = 2;
-            }
-        }
-    }
-
-    for (x = 38; x <= 48 && !flag; x++) {
-        for (y = 593; y <= 602 && !flag; y++) {
-            if ((co = Tile::at(x, y)->ch) != 0 && co != c.nr() && Character(co).is_player()) {
-                flag = 1;
-            }
-            if ((in2 = Tile::at(x, y)->it) != 0 &&
-                (Item(in2)->temp == IT_GORGE13KEY || Item(in2)->temp == IT_TOMBSTONE)) {
-                flag = 2;
-            }
-        }
-    }
-
-    if (flag == 2) {
+    if (in_final_test([](Tile t) {
+            return t->it && (Item(t->it)->temp == IT_GORGE13KEY || Item(t->it)->temp == IT_TOMBSTONE);
+        })) {
         c.log(0, "The Final Test is waiting for a certain item to expire, please try again later.\n");
         return -1;
     }
-
-    if (flag) {
+    if (in_final_test([c](Tile t) { return t.character() && !(t.character() == c) && t.character().is_player(); })) {
         c.log(0, "You may not pass while another player is inside.\n");
         return -1;
     }
-
-    for (n = flag = 0; n < MAXCHARS; n++) {
-        if (Character(n)->used != USE_ACTIVE || Character(n).is_body()) {
-            continue;
-        }
-        if (Character(n)->temp != CT_GATEKEEPER) {
-            continue;
-        }
-        if (Character(n)->a_hp > Character(n)->hp[ST_TOTAL] * 900 &&
-            Character(n)->a_mana > Character(n)->mana[ST_TOTAL] * 900) {
-            flag = 1;
-        }
-        break;
-    }
-    if (!flag) {
+    if (!gatekeeper_ready()) {
         c.log(0, "The Gatekeeper is currently busy. Please try again in a few minutes.\n");
         return -1;
     }
@@ -313,12 +289,7 @@ static int lab13_gate2_step(Character c, Item it)
         return -1;
     }
 
-    for (n = 0; n < MAXSPELL; n++) {
-        if (Item sp = Item((int)c->spell[n])) {
-            sp->used = USE_EMPTY;
-            c->spell[n] = 0;
-        }
-    }
+    c.remove_spells();
 
     for (auto [slot, item] : c.inventory()) {
         if (item->temp == IT_GORGE13KEY) {

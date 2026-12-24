@@ -94,10 +94,12 @@ def add_zone(root):
 
 
 def add_templates(root):
-    for kind, last in (('char_templates', None), ('item_templates', None)):
+    # the kinds of characters and the placed NPCs share their numbers
+    for kind, sharing in (('char_templates', ['npcs']), ('item_templates', [])):
         directory = root + '/content/' + kind
         names = sorted(os.listdir(directory))
-        number = int(names[-1].split('-')[0]) + 1
+        taken = names + [name for other in sharing for name in os.listdir(root + '/content/' + other)]
+        number = max(int(name.split('-')[0]) for name in taken) + 1
         src = open(directory + '/' + names[len(names) // 2]).read()
         src = re.sub(r'^(name\s*=\s*").*(")$', r'\1Shaken\2', src, count=1, flags=re.M)
         open('%s/%04d-shaken.toml' % (directory, number), 'w').write(src)

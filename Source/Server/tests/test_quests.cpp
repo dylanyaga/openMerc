@@ -834,12 +834,12 @@ TEST_CASE("quest items: who has one leaves it for a player on the quest, as long
     REQUIRE(left.size() == 1);
     CHECK(left[0]->temp == TAIL);
     CHECK(left[0]->carried == (unsigned)body.nr());
-    has(all_told(r.me.ear), "left something for your quest");
+    CHECK(has(all_told(r.me.ear), "left something for your quest"));
 
     stand_by(r.me.c, body);
     Shop(body).trade(r.me.c, slot_of(body, left[0]));
     CHECK(tails_of(r.me.c, r.me.c).size() == 1);
-    has(all_told(r.me.ear), "Tails: 1/2");
+    CHECK(has(all_told(r.me.ear), "Tails: 1/2"));
     CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
 
     body = r.kill(RAT_KIND);
@@ -849,6 +849,37 @@ TEST_CASE("quest items: who has one leaves it for a player on the quest, as long
     Shop(body).trade(r.me.c, slot_of(body, left[0]));
     CHECK(r.mark() == merc_QuestMark_QUEST_READY);
     CHECK(tails_of(r.kill(RAT_KIND), r.me.c).empty()); /* he has all */
+}
+
+TEST_CASE("quest items: of what several graves hold for him he takes no more than he needs, one in his hand counts")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+
+    r.quests({collect_tails(1, 2)});
+    r.accept(1);
+    const Character bodies[] = {r.kill(RAT_KIND), r.kill(RAT_KIND), r.kill(RAT_KIND)}; /* none searched yet */
+    for (Character body : bodies) {
+        REQUIRE(tails_of(body, ann).size() == 1);
+    }
+    const auto take_from = [&](Character body) {
+        stand_by(ann, body);
+        Shop(body).trade(ann, slot_of(body, tails_of(body, ann).at(0)));
+    };
+
+    take_from(bodies[0]);
+    const Item first = tails_of(ann, ann).at(0);
+    ann.release(first);
+    ann.hand().hold(first);
+    first->carried = ann.nr();
+    take_from(bodies[1]);
+    CHECK(tails_of(ann, ann).size() == 1);
+    all_told(r.me.ear);
+    take_from(bodies[2]);
+    CHECK(has(all_told(r.me.ear), "You have all you need"));
+    CHECK(tails_of(ann, ann).size() == 1);
+    CHECK(tails_of(bodies[2], ann).size() == 1); /* it lies there still */
+    CHECK(tails_of(r.kill(RAT_KIND), ann).empty());
 }
 
 TEST_CASE("quest items: a chance below a hundred leaves one now and then")
@@ -951,7 +982,7 @@ TEST_CASE("quest items: a member of the group fetches his own from the killer's 
     grave.trade(bob, slot_of(rat, his[0]));
     CHECK(tails_of(bob, bob).size() == 1);
     CHECK(item_kind(IDR_TOMB).use(bob, stone) == 0); /* there is nothing of his any more */
-    has(all_told(friend_.ear), "not yours");
+    CHECK(has(all_told(friend_.ear), "not yours"));
 
     CHECK(grave.item_at(ann, slot_of(rat, gem)).nr() == gem.nr());
     CHECK(grave.item_at(ann, MAXINV + WN_HEAD).nr() == hat.nr());
@@ -973,14 +1004,14 @@ TEST_CASE("quest items: when the body has no room he gets it at once, and with a
     }
     all_told(r.me.ear);
     quest_loot(r.me.c, rat, rat);
-    has(all_told(r.me.ear), "your backpack is full");
+    CHECK(has(all_told(r.me.ear), "your backpack is full"));
     CHECK(tails_of(r.me.c, r.me.c).empty());
     const Item out(r.me.c->item[7]);
     r.me.c.release(out);
     out->used = USE_EMPTY;
     quest_loot(r.me.c, rat, rat);
     CHECK(tails_of(r.me.c, r.me.c).size() == 1);
-    has(all_told(r.me.ear), "Tails: 1/1");
+    CHECK(has(all_told(r.me.ear), "Tails: 1/1"));
 }
 
 TEST_CASE("quest items: a chest has one for each who is on the quest, open or not, and what it holds besides")

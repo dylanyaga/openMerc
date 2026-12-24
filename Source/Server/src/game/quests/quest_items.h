@@ -26,6 +26,8 @@
 void quest_loot(Character killer, Character victim, Character body);
 /* the player uses a container: he finds what is in it for his quests, whether it is open or not. True = something */
 bool quest_search(Character player, Item container);
+/* a quest item he needs no more of: several graves can hold one for him before he has searched the first */
+bool quest_item_spare(Character player, Item it);
 /* he took this: if it is a quest item, he is told how far he is */
 void quest_item_taken(Character player, Item it);
 /* every quest item goes whose player is not on its quest (any more), wherever it is */

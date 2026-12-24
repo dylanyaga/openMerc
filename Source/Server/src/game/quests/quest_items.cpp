@@ -29,6 +29,20 @@
 
 namespace {
 
+/* how many he still lacks of what an objective collects: those in his hand are not in the way of the count */
+int still_lacking(Character player, const QuestObjective &o)
+{
+    const auto his = [&](Item it) {
+        return it.is_quest_item() && it->temp == o.item && QuestItemData(it).owner() == player.nr();
+    };
+    int n = o.count - his(player.hand().item());
+
+    for (auto [slot, it] : player.inventory()) {
+        n -= his(it);
+    }
+    return n;
+}
+
 /* the quest items he still lacks where `here` says they are, one of each */
 template <class Here> std::vector<int> lacking(Character player, Here here)
 {
@@ -40,7 +54,7 @@ template <class Here> std::vector<int> lacking(Character player, Here here)
         for (size_t n = 0; q && n < q->objectives.size(); n++) {
             const QuestObjective &o = q->objectives[n];
 
-            if (goal_rules(o.goal).personal && here(o) && PlayerQuest(player, *q).have(n) < o.count &&
+            if (goal_rules(o.goal).personal && here(o) && still_lacking(player, o) > 0 &&
                 (o.chance >= 100 || RANDOM(100) < o.chance)) {
                 items.push_back(o.item);
             }
@@ -124,6 +138,15 @@ bool quest_search(Character player, Item container)
         }
     }
     return found;
+}
+
+bool quest_item_spare(Character player, Item it)
+{
+    const Quest *q = it.is_quest_item() ? game().quests->book.collecting(it->temp) : nullptr;
+
+    return q && std::any_of(q->objectives.begin(), q->objectives.end(), [&](const QuestObjective &o) {
+               return goal_rules(o.goal).personal && o.item == it->temp && still_lacking(player, o) <= 0;
+           });
 }
 
 void quest_item_taken(Character player, Item it)

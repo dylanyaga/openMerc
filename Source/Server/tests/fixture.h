@@ -122,7 +122,7 @@ std::vector<std::string> told(Listener &l);
 std::string all_told(Listener &l);
 
 /* text has part in it */
-bool has(const std::string &text, const std::string &part);
+[[nodiscard]] bool has(const std::string &text, const std::string &part);
 
 /* a character's number, as a command takes it */
 std::string num(Character c);

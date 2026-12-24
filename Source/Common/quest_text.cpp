@@ -18,6 +18,7 @@
 
 #include "Common/content_text.h"
 #include "Common/ranks.h"
+#include "Common/sizes.h"
 #include "Common/skill_table.h"
 
 namespace {
@@ -466,6 +467,33 @@ const struct {
 };
 
 /* what must fit together in one quest; "" = all is well */
+/* the most of the ones to choose from, and all of the others */
+int items_given(const Quest &q)
+{
+    const auto items = [](const QuestReward &r) {
+        return r.gift == QuestGift::item ? r.amount : 0;
+    };
+    int all = 0, most = 0;
+
+    for (const QuestReward &r : q.rewards) {
+        all += items(r);
+    }
+    for (const QuestReward &r : q.choice) {
+        most = std::max(most, items(r));
+    }
+    return all + most;
+}
+
+int items_asked(const Quest &q)
+{
+    int all = 0;
+
+    for (const QuestObjective &o : q.objectives) {
+        all += o.item ? o.count : 0;
+    }
+    return all;
+}
+
 std::string whole_quest(const Quest &q)
 {
     const auto teaches = [](const QuestReward &r) {
@@ -480,6 +508,9 @@ std::string whole_quest(const Quest &q)
     }
     if (q.repeat == QuestRepeat::until_known && std::none_of(q.rewards.begin(), q.rewards.end(), teaches)) {
         return "repeat = \"until_known\" needs a skill among the rewards";
+    }
+    if (items_asked(q) > MAXINV || items_given(q) > MAXINV) {
+        return "a backpack holds " + std::to_string(MAXINV) + " items: it asks for more, or gives more";
     }
     return "";
 }

@@ -200,6 +200,15 @@ TEST_CASE("a quest's file: what is wrong is refused, and the reason names it")
     has(reward("[\"skill\", 50]"), "\"skill\"");
     has(reward("[\"skill\", 12, 12]"), "\"skill\"");
     has(reward("[\"gold\", \"much\"]"), "\"gold\"");
+
+    /* a backpack holds forty: more could never be handed in, or given */
+    REQUIRE(objective("[\"bring\", \"Amulet\", 40, \"item\", 200]") == "");
+    has(objective("[\"bring\", \"Amulet\", 41, \"item\", 200]"), "a backpack holds 40");
+    has(objective("[\"collect\", \"Tail\", 21, \"item\", 210, \"npc\", 3], [\"bring\", \"Amulet\", 20, \"item\", 200]"),
+        "a backpack holds 40");
+    REQUIRE(objective("[\"kill\", \"Rats\", 500, \"kind\", 100]") == "");
+    has(reward("[\"item\", 200, 40], [\"item\", 201]"), "a backpack holds 40");
+    REQUIRE(wrong_with(good + "choice = [[\"item\", 200, 40], [\"item\", 201, 40]]\n") == ""); /* he gets one of them */
 }
 
 TEST_CASE("quests that name others: those must exist, and none may wait for itself")

@@ -114,6 +114,10 @@ static bool hand_over(Character co, Character cn, Item thing)
         cn.log(0, "You cannot afford that.\n");
         return false;
     }
+    if (quest_item_spare(cn, thing)) {
+        cn.log(0, "You have all you need of these.\n");
+        return true;
+    }
     co.release(thing);
     if (!cn.take(thing)) {
         co.take(thing);

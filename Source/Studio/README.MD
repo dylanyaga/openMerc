@@ -60,7 +60,8 @@ ten minutes; without a display the screens are skipped).
    **Ctrl+Y** redoes. A drag is one step.
 4. Click an item or an NPC to edit its fields in the right panel; **Apply** makes the change (one undo step).
 5. **Ctrl+S** saves. *File > Unsaved changes* lists what a save would write.
-6. Stop the server and load the changes into a world: `merc-server load-content`. There is no live reload.
+6. Stop the server and load the changes into a world: `merc-server load-content`
+   (`reload-content` if you added NPCs: it makes all NPCs again). There is no live reload.
 
 ## Adding something new
 

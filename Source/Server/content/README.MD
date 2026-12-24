@@ -52,7 +52,10 @@ rules: `src/storage/content.h`, `Common/toml.h`.
 - Files are TOML; in the other records only fields that aren't zero are written. A file's number
   counts; the name after it is for people.
 - To change the world: edit the files, then `merc-server load-content`
-  (server stopped) on a world, or the other way round: change the world and
+  (server stopped) on a world. An NPC that is new does not appear by that
+  alone: `merc-server reload-content` makes all NPCs again (and clears what
+  lies loose on the ground; players keep what they have). Or the other way
+  round: change the world and
   run `merc-server dump-content` to update these files.
 - `make test` checks that a world made from these files dumps back to
   exactly these files (tests/test_content.cpp). After changing them, build the

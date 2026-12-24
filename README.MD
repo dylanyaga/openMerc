@@ -92,7 +92,8 @@ What the third step changed, in short:
   zones, the areas and the crafting recipes are TOML files in
   [`Source/Server/content/`](Source/Server/content). A fresh world is built from them,
   `merc-server load-content` brings an edited folder into a world, and
-  `merc-server reload-content` also removes and populates the NPCs again in one go.
+  `merc-server reload-content` also removes and populates the NPCs again in one go (needed when
+  NPCs were added).
 - **Old `.dat` worlds** can only be imported with the `modernized-wirecompatible` tag, which
   still has `import-dat`.
 

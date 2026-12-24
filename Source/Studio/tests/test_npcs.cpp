@@ -335,6 +335,9 @@ TEST_CASE("the list of kinds knows how many NPCs are placed of each, where, and 
     CHECK(missed_note(g.map, {g.rich}).find("NPC 6 (Guard)") != std::string::npos);
     CHECK(missed_note(g.map, {g.kind}).empty());    /* a kind is not taken off */
     CHECK(character_users(g.map, 180).size() == 1); /* the priest: the game's code */
+    g.map.tables.labyrinth = {{50, 60, 0}, {70, 80, 901}};
+    REQUIRE(character_users(g.map, 901).size() == 1);
+    CHECK(character_users(g.map, 901)[0].find("part 2 of the Labyrinth") != std::string::npos);
 }
 
 namespace {

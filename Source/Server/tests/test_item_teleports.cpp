@@ -184,8 +184,7 @@ TEST_CASE("the labyrinth door: each solved part sends one on to the next, and se
     struct Row {
         int solved, x, y;
     };
-    const Row rows[] = {{0, 64, 56},  {1, 95, 207},  {2, 74, 240}, {3, 37, 370}, {4, 114, 390}, {5, 28, 493},
-                        {6, 24, 534}, {7, 118, 667}, {8, 63, 720}, {9, 53, 838}, {10, 33, 597}};
+    const Row rows[] = {{0, 300, 310}, {1, 320, 330}};
 
     for (const Row &r : rows) {
         BlankWorld w;
@@ -193,6 +192,7 @@ TEST_CASE("the labyrinth door: each solved part sends one on to the next, and se
         Item it = portal(IDR_LABYRINTH, 0, 0);
 
         INFO(r.solved);
+        game().tables.labyrinth = {{300, 310, 0}, {320, 330, 0}};
         v.c->player.gorge_solved = r.solved;
         use(v.c, it);
         CHECK(v.c->x == r.x);
@@ -210,7 +210,8 @@ TEST_CASE("the labyrinth door: one who has solved every part is turned away wher
     Visitor v;
     Item it = portal(IDR_LABYRINTH, 0, 0);
 
-    v.c->player.gorge_solved = 11;
+    game().tables.labyrinth = {{300, 310, 0}, {320, 330, 0}};
+    v.c->player.gorge_solved = 2;
     use(v.c, it);
     CHECK(v.c->x == ARENA_X);
     CHECK(v.c->temple_x != ARENA_X);
@@ -421,18 +422,33 @@ TEST_CASE("lag scrolls: one older than four minutes is refused, one at four minu
     CHECK(spell_count(v.c) == 1);
 }
 
+TEST_CASE("lab keepers: a part nobody guards, or one there is not, sends its user nowhere")
+{
+    for (int part : {1, 2}) {
+        BlankWorld w;
+        Visitor v;
+        Item it = portal(IDR_TELEPORT, 0, 0);
+
+        INFO(part);
+        game().tables.labyrinth = {{300, 310, 0}};
+        TeleportData(it).set_lab(part);
+        use(v.c, it);
+        CHECK(v.c->x == ARENA_X);
+        CHECK(said(v.ear, "could not determine which enemy"));
+    }
+}
+
 TEST_CASE("lab keepers: a portal that leads to a lab part puts one keeper in the room and the user next to it")
 {
     struct Row {
         int part, tmpl;
     };
-    const Row rows[] = {{1, CT_GROLMWARRIOR}, {2, CT_LIZARDWARRIOR}, {3, CT_SPELLCASTER}, {4, CT_KNIGHT},
-                        {5, CT_UNDEAD},       {6, CT_SKELETON},      {7, CT_GOLEM_LAB7},  {8, CT_GOLEM_LAB8},
-                        {9, CT_LIBRARIAN},    {10, CT_ICEGARGOYLE}};
+    const Row rows[] = {{1, 137}, {2, 156}};
 
     for (const Row &r : rows) {
         BlankWorld w;
 
+        game().tables.labyrinth = {{300, 310, 137}, {320, 330, 156}};
         define_char_template(r.tmpl, {.name = "Keeper", .flags = CF_RESPAWN, .special = 0});
         Visitor v;
         Item it = portal(IDR_TELEPORT, 0, 0);
@@ -466,7 +482,8 @@ TEST_CASE("lab keepers: nothing happens when another player is in the room, or t
 {
     BlankWorld w;
 
-    define_char_template(CT_GROLMWARRIOR, {.name = "Keeper"});
+    game().tables.labyrinth = {{300, 310, 137}};
+    define_char_template(137, {.name = "Keeper"});
     Visitor v;
     Character other = make_player({.name = "Other", .x = 170, .y = 165});
     Item it = portal(IDR_TELEPORT, 0, 0);
@@ -487,7 +504,8 @@ TEST_CASE("lab keepers: a keeper that cannot be placed is thrown away and the us
 {
     BlankWorld w;
 
-    define_char_template(CT_GROLMWARRIOR, {.name = "Keeper"});
+    game().tables.labyrinth = {{300, 310, 137}};
+    define_char_template(137, {.name = "Keeper"});
     Visitor v;
     make_npc({.name = "Squatter", .x = 174, .y = 172});
     Item it = portal(IDR_TELEPORT, 0, 0);

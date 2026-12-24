@@ -120,19 +120,16 @@ static int magic_portal_use(Character c, Item it)
     return 1;
 }
 
-/* where each part of the Labyrinth begins, for who has solved as many */
-static const Place labyrinth_parts[] = {{64, 56},  {95, 207},  {74, 240}, {37, 370}, {114, 390}, {28, 493},
-                                        {24, 534}, {118, 667}, {63, 720}, {53, 838}, {33, 597}};
-
 static int labyrinth_use(Character c, Item it)
 {
     leave_for_labyrinth(c);
 
-    const unsigned solved = c->player.gorge_solved;
+    const auto &parts = game().tables.labyrinth;
+    const size_t solved = (size_t)max(c->player.gorge_solved, 0);
 
-    if (solved >= ARRAYSIZE(labyrinth_parts)) {
+    if (solved >= parts.size()) {
         c.log(0, "You have already solved all existing parts of the labyrinth. Please come back later.\n");
-    } else if (c.teleport_to(labyrinth_parts[solved].x, labyrinth_parts[solved].y)) {
+    } else if (c.teleport_to(parts[solved].x, parts[solved].y)) {
         c.settle_at({c->x, c->y});
     }
 

@@ -12,16 +12,19 @@
  **************************************************************************/
 
 /*
- * What the NPCs know in world.db (schema version 32): table knowledge, content: a row per file of content/knowledge/ with
- * its text, so that a new kind of file or answer needs no new column.
+ * Content that is kept in world.db as the text of its files (schema versions 32 and 35): a table with a row per file, its
+ * name and its text, so that a new kind of file or value needs no new column. What the NPCs know, and the small tables
+ * of the game (content/knowledge/, content/tables/).
  */
-#ifndef OPENMERC_KNOWLEDGE_DB_H
-#define OPENMERC_KNOWLEDGE_DB_H
+#ifndef OPENMERC_TEXT_FILES_DB_H
+#define OPENMERC_TEXT_FILES_DB_H
 
 #include "storage/db/encoded_table.h"
 
+struct GameTables;
 struct Knowledge;
 
 EncodedTable knowledge_table(Knowledge &knowledge);
+EncodedTable game_tables_table(GameTables &tables);
 
 #endif

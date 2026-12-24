@@ -230,17 +230,6 @@ static int water_pot_use(Character c, Item it)
 static int stone_pile_use(Character c, Item it)
 {
     int x, y, m, level, tmp, chance;
-    static int find[] = {361, 361, 339, 342, 345, 339, 342, 345, 359, 359, // silver, small jewels, skeleton
-                         361, 361, 339, 342, 345, 339, 342, 345, 359, 359, // silver, small jewels, skeleton
-                         361, 361, 339, 342, 345, 339, 342, 345, 359, 359, // silver, small jewels, skeleton
-
-                         361, 361, 361, 340, 343, 346, 371, 371, 371, 371, // silver, med jewels, golem
-                         361, 361, 361, 340, 343, 346, 371, 371, 371, 371, // silver, med jewels, golem
-                         361, 361, 361, 340, 343, 346, 371, 371, 371, 371, // silver, med jewels, golem
-
-                         360, 341, 344, 347, 372, 372, 372, 487, 372, 372,  // gold, big jewels, gargoyle
-                         360, 341, 344, 347, 372, 372, 372, 488, 372, 372,  // gold, big jewels, gargoyle
-                         360, 341, 344, 347, 372, 372, 372, 489, 372, 372}; // gold, big jewels, gargoyle
 
     if (it->active) {
         return 0;
@@ -289,8 +278,12 @@ static int stone_pile_use(Character c, Item it)
 
     if (!RANDOM(chance)) // something there?
     {
-        tmp = RANDOM(30) + level * 30;
-        tmp = find[tmp];
+        const auto &piles = game().tables.stone_piles;
+
+        if (level < 0 || level >= (int)piles.size()) {
+            return 1;
+        }
+        tmp = piles[(size_t)level][RANDOM(piles[(size_t)level].size())];
 
         // create it and give it to player (unless it's the monster, then have it attack)
         Item found = Item::create_or_log(tmp, "stone_pile_use");

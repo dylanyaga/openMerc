@@ -340,6 +340,27 @@ void define_dungeon_monster()
                   IT_CLOTH_BOOTS, IT_CLOTH_CLOAK, IT_TITANIUM_TWOHANDER}) {
         define_item_template(t, {.name = "gear", .flags = IF_TAKE});
     }
+    game().tables.armor = {
+            {90,
+             {IT_TITANIUM_HELMET, IT_TITANIUM_ARMOR, IT_TITANIUM_SLEEVES, IT_TITANIUM_LEGGINGS, IT_TITANIUM_BOOTS,
+              IT_TITANIUM_CLOAK}},
+            {10,
+             {IT_CLOTH_HELMET, IT_CLOTH_ARMOR, IT_CLOTH_SLEEVES, IT_CLOTH_LEGGINGS, IT_CLOTH_BOOTS, IT_CLOTH_CLOAK}}};
+    game().tables.weapons = {{SK_TWOHAND, 60, 50, 75, IT_TITANIUM_TWOHANDER}};
+    game().tables.armor = {
+            {90,
+             {IT_TITANIUM_HELMET, IT_TITANIUM_ARMOR, IT_TITANIUM_SLEEVES, IT_TITANIUM_LEGGINGS, IT_TITANIUM_BOOTS,
+              IT_TITANIUM_CLOAK}},
+            {10,
+             {IT_CLOTH_HELMET, IT_CLOTH_ARMOR, IT_CLOTH_SLEEVES, IT_CLOTH_LEGGINGS, IT_CLOTH_BOOTS, IT_CLOTH_CLOAK}}};
+    game().tables.weapons = {{SK_TWOHAND, 60, 50, 75, IT_TITANIUM_TWOHANDER}};
+    game().tables.armor = {
+            {90,
+             {IT_TITANIUM_HELMET, IT_TITANIUM_ARMOR, IT_TITANIUM_SLEEVES, IT_TITANIUM_LEGGINGS, IT_TITANIUM_BOOTS,
+              IT_TITANIUM_CLOAK}},
+            {10,
+             {IT_CLOTH_HELMET, IT_CLOTH_ARMOR, IT_CLOTH_SLEEVES, IT_CLOTH_LEGGINGS, IT_CLOTH_BOOTS, IT_CLOTH_CLOAK}}};
+    game().tables.weapons = {{SK_TWOHAND, 60, 50, 75, IT_TITANIUM_TWOHANDER}};
     define_char_template(MONSTER, {.name = "Dungeon monster", .x = 700, .y = 700});
     for (int a = 0; a < MAXATTRIB; a++) {
         CharTemplate(MONSTER)->attrib[a][ST_MAX] = 100;
@@ -506,7 +527,7 @@ TEST_CASE("crystals: hitpoints, endurance and mana stay between 50 and the creat
     }
 }
 
-TEST_CASE("crystals: a weak creature wears cloth and wields the bronze dagger at most")
+TEST_CASE("crystals: a weak creature wears cloth")
 {
     BlankWorld w;
     Character c = make_player({});

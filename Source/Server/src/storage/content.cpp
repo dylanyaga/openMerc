@@ -263,6 +263,28 @@ KnowledgeNames knowledge_names()
     return {.npc = nullptr, .npc_name = quest_names().character_name};
 }
 
+TableNames table_names()
+{
+    return {.item = nullptr, .npc = nullptr, .item_name = template_name, .npc_name = quest_names().character_name};
+}
+
+/* how many files are other than they were, new or gone */
+int files_changed(const std::map<std::string, std::string> &old_files,
+                  const std::map<std::string, std::string> &new_files)
+{
+    int n = 0;
+
+    for (const auto &[name, text] : new_files) {
+        const auto old = old_files.find(name);
+
+        n += old == old_files.end() || old->second != text;
+    }
+    for (const auto &[name, text] : old_files) {
+        n += !new_files.count(name);
+    }
+    return n;
+}
+
 } // namespace
 
 /* content as <files> have it: every text goes to a file beside its own first, so that a write that fails (disk full, no
@@ -309,7 +331,7 @@ static bool replace_files(const fs::path &dir, const std::map<fs::path, std::str
 int dump_content(const char *dir_arg, DumpCounts &n_out)
 {
     fs::path dir = dir_arg ? dir_arg : "content";
-    int counts[9] = {};
+    DumpCounts wrote = {};
 
     if (!open_world()) {
         return 1;
@@ -324,7 +346,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         }
         const auto [path, text] = character_file(n, c);
         files[dir / path] = text;
-        counts[0]++;
+        wrote.char_templates++;
     }
     for (int n = 0; n < MAXTITEM; n++) {
         const struct item &x = game().world.item_templates[n];
@@ -335,7 +357,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
         std::string text = "# item template " + std::to_string(n) + "\n" +
                            to_toml((const unsigned char *)&x, item_record_fields, item_content_field_count);
         files[dir / "item_templates" / (number(n, 4) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = text;
-        counts[1]++;
+        wrote.item_templates++;
     }
     for (int n = 1; n < MAXITEM; n++) {
         const struct item &x = game().world.items[n];
@@ -344,7 +366,7 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
             continue;
         }
         files[dir / "items" / (number(n, 6) + "-" + slug(x.name, sizeof(x.name)) + ".toml")] = placed_text(n, x);
-        counts[2]++;
+        wrote.items++;
     }
     for (int cy = 0; cy < CHUNKS_Y; cy++) {
         for (int cx = 0; cx < CHUNKS_X; cx++) {
@@ -365,35 +387,39 @@ int dump_content(const char *dir_arg, DumpCounts &n_out)
                 continue;
             }
             files[dir / "map" / chunk_file_name(cx, cy)] = text;
-            counts[3]++;
+            wrote.chunks++;
         }
     }
     for (auto &nb : game().recipes.books()) {
         files[dir / "recipes" / (std::string(nb.name) + ".toml")] = book_toml(nb.name, *nb.book, writing_templates());
-        counts[4]++;
+        wrote.recipe_files++;
     }
     files[dir / "recipes" / (std::string(SOULSTONE_FILE) + ".toml")] =
             soulstone_toml(game().recipes.soulstone_equipment, writing_templates());
-    counts[4]++;
+    wrote.recipe_files++;
     for (const Zone &z : game().zones.list) {
         files[dir / "zones" / zone_file_name(z)] = zone_toml(z);
-        counts[5]++;
+        wrote.zone_files++;
     }
     for (const Quest &q : game().quests->book.all()) {
         files[dir / "quests" / quest_file_name(q)] = quest_toml(q, quest_names());
-        counts[7]++;
+        wrote.quests++;
     }
     for (const auto &[name, text] : knowledge_files(game().knowledge, knowledge_names())) {
         files[dir / "knowledge" / (name + ".toml")] = text;
-        counts[8]++;
+        wrote.knowledge_files++;
+    }
+    for (const auto &[name, text] : table_files(game().tables, table_names())) {
+        files[dir / "tables" / (name + ".toml")] = text;
+        wrote.tables++;
     }
     files[dir / "areas.toml"] = areas_toml(game().areas.list);
-    counts[6] = (int)game().areas.list.size();
+    wrote.areas = (int)game().areas.list.size();
     storage().close();
     if (!replace_files(dir, files)) {
         return 1;
     }
-    n_out = {counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7], counts[8]};
+    n_out = wrote;
     return 0;
 }
 
@@ -585,17 +611,10 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
     game().quests->log.forget_unknown(game().quests->book);
     sweep_quest_items();
 
-    const auto old_files = knowledge_files(game().knowledge, {}), new_files = knowledge_files(files.knowledge, {});
-
-    for (const auto &[name, text] : new_files) {
-        const auto old = old_files.find(name);
-
-        n.knowledge_changed += old == old_files.end() || old->second != text;
-    }
-    for (const auto &[name, text] : old_files) {
-        n.knowledge_changed += !new_files.count(name);
-    }
+    n.knowledge_changed = files_changed(knowledge_files(game().knowledge, {}), knowledge_files(files.knowledge, {}));
     game().knowledge = std::move(files.knowledge);
+    n.tables_changed = files_changed(table_files(game().tables, {}), table_files(files.tables, {}));
+    game().tables = std::move(files.tables);
 }
 
 } // namespace

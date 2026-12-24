@@ -325,6 +325,30 @@ static bool load_npcs(const fs::path &root, MapData &map, std::string &err)
     return true;
 }
 
+/* the small tables: a folder without them has none */
+static bool load_tables(const fs::path &dir, GameTables &tables, std::string &err)
+{
+    std::error_code ec;
+
+    tables = {};
+    for (const auto &e : fs::directory_iterator(dir, ec)) {
+        if (e.path().extension() != ".toml") {
+            continue;
+        }
+        RecordFile file;
+        std::string why;
+
+        if (!read_record(e.path().string(), file, err)) {
+            return false;
+        }
+        if (!read_table_file(e.path().stem().string(), file.table, {}, tables, why)) {
+            err = e.path().string() + ": " + why;
+            return false;
+        }
+    }
+    return true;
+}
+
 bool MapData::load(const std::string &dir, std::string &err)
 {
     const auto start = std::chrono::steady_clock::now();
@@ -510,7 +534,7 @@ bool MapData::load(const std::string &dir, std::string &err)
         }
     }
     if (!load_npcs(root, *this, err) || !load_quests(root / "quests", quests, err) ||
-        !load_knowledge(root / "knowledge", knowledge, err)) {
+        !load_knowledge(root / "knowledge", knowledge, err) || !load_tables(root / "tables", tables, err)) {
         return false;
     }
     load_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

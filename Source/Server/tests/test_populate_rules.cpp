@@ -58,10 +58,7 @@ void define_items(std::initializer_list<int> numbers)
 }
 
 /* every item template number a bonus item can be */
-const int bonus_numbers[] = {18,  46,  100, 101, 102, 273, 274, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289,
-                             290, 291, 292, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 351, 354,
-                             360, 361, 487, 488, 489, 525, 526, 693, 694, 695, 696, 697, 698, 699, 700, 701, 702,
-                             703, 704, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715, 716};
+const int bonus_numbers[] = {18, 46, 101, 273, 280, 281, 282, 361};
 
 /* the templates a bonus item for each band of experience can be made from: the usual ones, then the rarer ones */
 struct Band {
@@ -70,14 +67,15 @@ struct Band {
 };
 
 const Band bands[] = {
-        {20000000, {273, 274}, {273, 274, 693, 694, 695, 696, 697, 698, 361, 360, 487, 488, 489, 337, 292, 525, 526}},
-        {1500000, {273, 274}, {273, 274, 699, 700, 701, 702, 703, 704, 361, 360, 347, 344, 341, 337, 283, 287, 291}},
-        {125000, {101, 102}, {101, 102, 705, 706, 707, 708, 709, 710, 360, 338, 361, 340, 343, 346, 282, 286, 290}},
-        {11250,
-         {18, 46, 100},
-         {18, 46, 100, 711, 712, 713, 714, 715, 716, 360, 338, 361, 339, 342, 345, 281, 285, 289}},
-        {-1, {18, 46, 100}, {18, 46, 100, 361, 348, 351, 354, 338, 280, 284, 288}},
-};
+        {20000, {273}, {273, 282, 361}}, {500, {101}, {101, 281, 361}}, {-1, {18, 46}, {18, 46, 280, 282}}};
+
+void set_treasures()
+{
+    for (const Band &b : bands) {
+        game().tables.treasures.push_back(
+                {b.points_above, {b.usual.begin(), b.usual.end()}, {b.rare.begin(), b.rare.end()}});
+    }
+}
 
 std::set<int> bonus_templates(int points, int rolls, int *usual_count = nullptr)
 {
@@ -117,12 +115,13 @@ TEST_CASE(
 {
     BlankWorld w;
 
+    set_treasures();
     srandom(11);
     for (int n : bonus_numbers) {
         define_items({n});
     }
     for (const Band &b : bands) {
-        for (int offset : {1, 5000}) { /* just above the step, and inside the band */
+        for (int offset : {1, 50}) { /* just above the step, and inside the band */
             const int points = b.points_above < 0 ? offset - 1 : b.points_above + offset;
 
             INFO("points ", points);
@@ -141,6 +140,7 @@ TEST_CASE("bonus items: a step is itself still the band below, and four in five 
 {
     BlankWorld w;
 
+    set_treasures();
     srandom(12);
     for (int n : bonus_numbers) {
         define_items({n});
@@ -161,11 +161,19 @@ TEST_CASE("bonus items: a step is itself still the band below, and four in five 
     CHECK(usual < rolls * 92 / 100);
 }
 
+TEST_CASE("bonus items: a world without the tables gives none")
+{
+    BlankWorld w;
+
+    CHECK_FALSE(game().populator.bonus_item(make_npc({.name = "Carrier"})));
+}
+
 TEST_CASE("bonus items: the item is made from the template and told in the log")
 {
     BlankWorld w;
     Character c = make_npc({.name = "Carrier", .x = ARENA_X, .y = ARENA_Y});
 
+    set_treasures();
     srandom(3);
     for (int n : bonus_numbers) {
         define_item_template(n, {.name = "treasure"});

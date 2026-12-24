@@ -949,6 +949,12 @@ static const char *const migrations[] = {
         /* 34: how many minutes an NPC stays away after its death. Done in code right after this statement
            (add_respawn_columns, storage/db/slot_split.cpp) */
         "UPDATE meta SET value = value WHERE 0;",
+
+        /* 35: the small tables (content: each file of content/tables/ with its text, Common/game_tables.h) */
+        "CREATE TABLE game_tables ("
+        "  name TEXT PRIMARY KEY CHECK (length(name)>0),"
+        "  toml TEXT NOT NULL"
+        ") STRICT;",
 };
 
 int db_schema_version(void)

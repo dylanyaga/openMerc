@@ -183,59 +183,18 @@ static int crystal_points(int cap, int base)
 
 namespace {
 
-/* the armour a creature of the Random Dungeon wears, by the lower of the two it needs (agility and
-   strength each at least this): the first row it qualifies for (head, body, arms, legs, feet, cloak) */
-struct ArmorTier {
-    int min_agil_and_stren;
-    int piece[6];
-};
+/* where the pieces of an ArmorTier are worn */
+const int armor_slots[ARMOR_PIECES] = {WN_HEAD, WN_BODY, WN_ARMS, WN_LEGS, WN_FEET, WN_CLOAK};
 
-const ArmorTier armor_tiers[] = {
-        {90,
-         {IT_TITANIUM_HELMET, IT_TITANIUM_ARMOR, IT_TITANIUM_SLEEVES, IT_TITANIUM_LEGGINGS, IT_TITANIUM_BOOTS,
-          IT_TITANIUM_CLOAK}},
-        {72,
-         {IT_CRYSTAL_HELMET, IT_CRYSTAL_ARMOR, IT_CRYSTAL_SLEEVES, IT_CRYSTAL_LEGGINGS, IT_CRYSTAL_BOOTS,
-          IT_CRYSTAL_CLOAK}},
-        {40,
-         {IT_GOLDEN_HELMET, IT_GOLDEN_ARMOR, IT_GOLDEN_SLEEVES, IT_GOLDEN_LEGGINGS, IT_GOLDEN_BOOTS, IT_GOLDEN_CLOAK}},
-        {24, {IT_STEEL_HELMET, IT_STEEL_ARMOR, IT_STEEL_SLEEVES, IT_STEEL_LEGGINGS, IT_STEEL_BOOTS, IT_STEEL_CLOAK}},
-        {16,
-         {IT_BRONZE_HELMET, IT_BRONZE_ARMOR, IT_BRONZE_SLEEVES, IT_BRONZE_LEGGINGS, IT_BRONZE_BOOTS, IT_BRONZE_CLOAK}},
-        {12,
-         {IT_LEATHER_HELMET, IT_LEATHER_ARMOR, IT_LEATHER_SLEEVES, IT_LEATHER_LEGGINGS, IT_LEATHER_BOOTS,
-          IT_LEATHER_CLOAK}},
-        {10, {IT_CLOTH_HELMET, IT_CLOTH_ARMOR, IT_CLOTH_SLEEVES, IT_CLOTH_LEGGINGS, IT_CLOTH_BOOTS, IT_CLOTH_CLOAK}},
-};
-
-const int armor_slots[6] = {WN_HEAD, WN_BODY, WN_ARMS, WN_LEGS, WN_FEET, WN_CLOAK};
-
-/* the weapon it wields: the first row whose skill, agility and strength it reaches */
-struct WeaponTier {
-    int skill;
-    int min_skill, min_agil, min_stren;
-    int weapon;
-};
-
-const WeaponTier weapon_tiers[] = {
-        {SK_TWOHAND, 60, 50, 75, IT_TITANIUM_TWOHANDER}, {SK_TWOHAND, 45, 40, 60, IT_CRYSTAL_TWOHANDER},
-        {SK_TWOHAND, 30, 30, 40, IT_GOLDEN_TWOHANDER},   {SK_TWOHAND, 15, 20, 24, IT_STEEL_TWOHANDER},
-        {SK_TWOHAND, 1, 10, 12, IT_BRONZE_TWOHANDER},    {SK_SWORD, 60, 32, 56, IT_TITANIUM_SWORD},
-        {SK_SWORD, 45, 24, 48, IT_CRYSTAL_SWORD},        {SK_SWORD, 30, 16, 32, IT_GOLDEN_SWORD},
-        {SK_SWORD, 15, 12, 16, IT_STEEL_SWORD},          {SK_SWORD, 1, 8, 8, IT_BRONZE_SWORD},
-        {SK_DAGGER, 60, 30, 18, IT_TITANIUM_DAGGER},     {SK_DAGGER, 45, 24, 14, IT_CRYSTAL_DAGGER},
-        {SK_DAGGER, 30, 16, 10, IT_GOLDEN_DAGGER},       {SK_DAGGER, 15, 12, 8, IT_STEEL_DAGGER},
-        {SK_DAGGER, 1, 1, 1, IT_BRONZE_DAGGER},
-};
-
+/* the armour and the weapon it is strong and skilled enough for */
 void equip_with_armor_and_weapon(Character monster)
 {
     int tmp;
 
-    for (const ArmorTier &t : armor_tiers) {
-        if (monster->attrib[AT_AGIL][ST_BARE] >= t.min_agil_and_stren &&
-            monster->attrib[AT_STREN][ST_BARE] >= t.min_agil_and_stren) {
-            for (int i = 0; i < 6; i++) {
+    for (const ArmorTier &t : game().tables.armor) {
+        if (monster->attrib[AT_AGIL][ST_BARE] >= t.agility_and_strength &&
+            monster->attrib[AT_STREN][ST_BARE] >= t.agility_and_strength) {
+            for (int i = 0; i < ARMOR_PIECES; i++) {
                 tmp = monster->worn[armor_slots[i]] = Item::create_for(t.piece[i], monster).nr();
                 Item(tmp)->carried = monster.nr();
             }
@@ -243,9 +202,9 @@ void equip_with_armor_and_weapon(Character monster)
         }
     }
 
-    for (const WeaponTier &t : weapon_tiers) {
-        if (monster->skill[t.skill][ST_BARE] >= t.min_skill && monster->attrib[AT_AGIL][ST_BARE] >= t.min_agil &&
-            monster->attrib[AT_STREN][ST_BARE] >= t.min_stren) {
+    for (const WeaponTier &t : game().tables.weapons) {
+        if (monster->skill[t.skill][ST_BARE] >= t.least_skill && monster->attrib[AT_AGIL][ST_BARE] >= t.agility &&
+            monster->attrib[AT_STREN][ST_BARE] >= t.strength) {
             tmp = monster->worn[WN_RHAND] = Item::create_for(t.weapon, monster).nr();
             Item(tmp)->carried = monster.nr();
             break;
@@ -280,23 +239,16 @@ void scale_to_base(Character monster, int base)
 /* now and then a creature carries something (a potion, a gem, a rare find) */
 void maybe_carry_loot(Character monster, int base)
 {
-    auto carry = [monster](int temp) {
+    for (const CrystalFind &f : game().tables.crystal_finds) {
+        if (RANDOM(f.once_in) || base <= f.base_over) {
+            continue;
+        }
+        const int temp = f.items[RANDOM(f.items.size())];
+
         if (const Item loot = Item::create_or_log(temp, "a crystal's creature")) {
             monster.take(loot);
             xlog("  got %s", loot->name);
         }
-    };
-
-    if (RANDOM(30) == 0 && base > 5) {
-        carry(RANDOM(2) + 273);
-    }
-
-    if (RANDOM(60) == 0 && base > 15) {
-        carry(RANDOM(2) + 192);
-    }
-
-    if (RANDOM(150) == 0 && base > 20) {
-        carry(RANDOM(9) + 181);
     }
 }
 

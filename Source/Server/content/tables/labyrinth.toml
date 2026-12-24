@@ -1,0 +1,14 @@
+# the parts of the Labyrinth in their order: where each begins (x, y), and who guards the way out (0: nobody)
+parts = [
+  [64, 56, 137], # Grolm Warrior
+  [95, 207, 156], # Lizard Warrior
+  [74, 240, 278], # Spellcaster
+  [37, 370, 315], # Knight
+  [114, 390, 328], # Undead
+  [28, 493, 458], # Skeleton
+  [24, 534, 462], # Golem
+  [118, 667, 845], # Golem
+  [63, 720, 919], # Librarian
+  [53, 838, 1164], # Ice Gargoyle
+  [33, 597, 0],
+]

@@ -13,7 +13,7 @@
 
 /*
  * What the NPCs know (Common/knowledge_data.h): its files (Common/knowledge_text.h) and its table in world.db
- * (storage/db/knowledge_db.h). What an NPC does with it: test_conversation.cpp and test_lab9.cpp.
+ * (storage/db/text_files_db.h). What an NPC does with it: test_conversation.cpp and test_lab9.cpp.
  */
 #include "testutil.h"
 
@@ -23,7 +23,7 @@
 
 #include "Common/knowledge_text.h"
 #include "core/server.h"
-#include "storage/db/knowledge_db.h"
+#include "storage/db/text_files_db.h"
 
 #include "fixture.h"
 #include "knowledge_fixture.h"

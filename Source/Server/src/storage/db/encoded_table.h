@@ -88,7 +88,7 @@ class EncodedTable final : public SlotTable {
         /* the state in the world (main thread) */
         std::function<void(ByteWriter &out)> encode;
         /* the rows replaced by what encode() wrote; on the snapshot writer's thread, so nothing from the game */
-        bool (*write)(Db &db, ByteReader in);
+        std::function<bool(Db &db, ByteReader in)> write;
         /* the rows into the world, as SlotTable::load_all: 1, 0 = there are none (the world stays as it is), -1 */
         std::function<int(Db &db, size_t &rows)> load;
     };

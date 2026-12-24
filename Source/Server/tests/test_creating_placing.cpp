@@ -282,6 +282,7 @@ TEST_CASE("creating items for a character: an evil one's weapon is sometimes a u
     const int plain = IT_STEEL_SWORD;
     const int uniques[] = {IT_GORN_STEEL_SWORD, IT_KWAI_STEEL_SWORD, IT_PURPLE_STEEL_SWORD, IT_SKUA_STEEL_SWORD};
 
+    game().tables.rare_weapons = {{plain, {uniques[0], uniques[1], uniques[2], uniques[3]}}};
     define_item_template(plain, {.name = "sword"});
     world.item_templates[plain].max_damage = 100;
     for (int u : uniques) {
@@ -372,9 +373,9 @@ TEST_CASE("spawning NPCs: an evil one that has items sometimes finds a bonus ite
 {
     BlankWorld w;
 
-    for (int t = 1; t < 800; t++) { /* the bonus items are made from templates by number */
-        define_item_template(t, {.name = "bonus"});
-    }
+    define_item_template(18, {.name = "start"});
+    define_item_template(19, {.name = "bonus"});
+    game().tables.treasures = {{-1, {19}, {19}}};
     define_char_template(TEMPLATE, {.name = "Thug", .alignment = -50});
     world.char_templates[TEMPLATE].item[0] = 18;
     int bonus = 0;

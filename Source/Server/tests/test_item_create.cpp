@@ -403,47 +403,35 @@ TEST_CASE("water pots: a full pack keeps the flask in the hand and the pot unuse
 
 TEST_CASE("stone piles: using one removes it, and what turns up comes from the table row of its level")
 {
-    const int level_rows[3][5] = {{361, 339, 342, 345, 359}, {361, 340, 343, 346, 371}, {360, 341, 344, 347, 372}};
-    const int extra[3] = {0, 0, 0};
+    BlankWorld w;
+    Finder v;
+    const std::vector<std::vector<int>> piles = {{339, 342, 361}, {340, 361}};
 
-    (void)extra;
-    for (int level = 0; level < 3; level++) {
-        BlankWorld w;
-        Finder v;
-        std::set<int> allowed;
-
-        for (int t : level_rows[level]) {
-            allowed.insert(t);
-        }
-        allowed.insert(487);
-        allowed.insert(488);
-        allowed.insert(489);
-        for (int t : {339, 340, 341, 342, 343, 344, 345, 346, 347, 359, 360, 361, 371, 372, 487, 488, 489}) {
-            const bool takes = !(t == 359 || t == 371 || t == 372 || t == 487 || t == 488 || t == 489);
-
-            define_item_template(t, {.name = "find", .flags = takes ? (unsigned long long)IF_TAKE : 0ULL});
-        }
-        int found = 0;
+    game().tables.stone_piles = piles;
+    for (int t : {339, 340, 342, 361}) {
+        define_item_template(t, {.name = "find", .flags = IF_TAKE});
+    }
+    for (int level = 0; level < 3; level++) { /* there is no row for the last */
+        std::set<int> found;
 
         INFO(level);
-        for (int round = 0; round < 80; round++) {
+        for (int round = 0; round < 200; round++) {
             Item pile = fixture_at(IDR_STONEPILE, 10 + round, 10);
 
             StonePileData(pile).set_level(level);
             CHECK(use(v.c, pile) == 1);
-            CHECK(pile->used == USE_EMPTY);
-            CHECK(Tile::at(10 + round, 10)->it != (unsigned)pile.nr());
-        }
-        for (auto [slot, it] : v.c.inventory()) {
-            found++;
-            CHECK(allowed.count(it->temp) == 1);
-        }
-        for (Item it : Item::all()) {
-            if (it->used == USE_ACTIVE && it->x == 0 && !it->carried) {
-                continue;
+            CHECK(Tile::at(10 + round, 10)->it == 0u);
+            for (Item left : Item::all()) {
+                CHECK(left->driver != IDR_STONEPILE);
+            }
+            for (auto [slot, it] : v.c.inventory()) {
+                found.insert(it->temp);
+                v.c->item[slot] = 0;
+                it->used = USE_EMPTY;
             }
         }
-        CHECK(found > 0);
+        CHECK(found ==
+              (level < 2 ? std::set<int>(piles[(size_t)level].begin(), piles[(size_t)level].end()) : std::set<int>{}));
     }
 }
 
@@ -592,9 +580,8 @@ TEST_CASE("stone piles: a luckless finder finds less often than a lucky one")
         BlankWorld w;
         Finder v;
 
-        for (int t : {339, 340, 341, 342, 343, 344, 345, 346, 347, 359, 360, 361, 371, 372, 487, 488, 489}) {
-            define_item_template(t, {.name = "find", .flags = IF_TAKE});
-        }
+        game().tables.stone_piles = {{339}};
+        define_item_template(339, {.name = "find", .flags = IF_TAKE});
         v.c->luck = lucks[k];
         for (int round = 0; round < 300; round++) {
             Item pile = fixture_at(IDR_STONEPILE, 10 + round % 200, 10 + round / 200);

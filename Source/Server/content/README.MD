@@ -56,6 +56,10 @@ rules: `src/storage/content.h`, `Common/toml.h`.
   `words.toml` (words that are not read, and words read as another one),
   `riddles.toml` and `switches.toml` (the labyrinth's riddlers and the notes on
   its switches).
+- `tables/` holds small tables the game picks from: `treasures.toml` (what evil
+  creatures, stone piles and crystals give), `gear.toml` (what a crystal's
+  creatures wear), `rare-weapons.toml` and `labyrinth.toml` (its parts and who
+  guards them). Each table says above it what its rows hold.
 - Files are TOML; in the other records only fields that aren't zero are written. A file's number
   counts; the name after it is for people.
 - To change the world: edit the files, then `merc-server load-content`

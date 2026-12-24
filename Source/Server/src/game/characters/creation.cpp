@@ -304,57 +304,16 @@ void Character::destroy_items() const
     cn.update();
 }
 
-namespace {
-
-/* each plain weapon and its unique versions */
-struct UniqueWeapon {
-    int plain, gorn, kwai, purple, skua;
-};
-
-constexpr UniqueWeapon unique_weapons[] = {
-        {IT_BRONZE_DAGGER, IT_GORN_BRONZE_DAGGER, IT_KWAI_BRONZE_DAGGER, IT_PURPLE_BRONZE_DAGGER,
-         IT_SKUA_BRONZE_DAGGER},
-        {IT_STEEL_DAGGER, IT_GORN_STEEL_DAGGER, IT_KWAI_STEEL_DAGGER, IT_PURPLE_STEEL_DAGGER, IT_SKUA_STEEL_DAGGER},
-        {IT_GOLDEN_DAGGER, IT_GORN_GOLDEN_DAGGER, IT_KWAI_GOLDEN_DAGGER, IT_PURPLE_GOLDEN_DAGGER,
-         IT_SKUA_GOLDEN_DAGGER},
-        {IT_CRYSTAL_DAGGER, IT_GORN_CRYSTAL_DAGGER, IT_KWAI_CRYSTAL_DAGGER, IT_PURPLE_CRYSTAL_DAGGER,
-         IT_SKUA_CRYSTAL_DAGGER},
-        {IT_TITANIUM_DAGGER, IT_GORN_TITANIUM_DAGGER, IT_KWAI_TITANIUM_DAGGER, IT_PURPLE_TITANIUM_DAGGER,
-         IT_SKUA_TITANIUM_DAGGER},
-        {IT_BRONZE_SWORD, IT_GORN_BRONZE_SWORD, IT_KWAI_BRONZE_SWORD, IT_PURPLE_BRONZE_SWORD, IT_SKUA_BRONZE_SWORD},
-        {IT_STEEL_SWORD, IT_GORN_STEEL_SWORD, IT_KWAI_STEEL_SWORD, IT_PURPLE_STEEL_SWORD, IT_SKUA_STEEL_SWORD},
-        {IT_GOLDEN_SWORD, IT_GORN_GOLDEN_SWORD, IT_KWAI_GOLDEN_SWORD, IT_PURPLE_GOLDEN_SWORD, IT_SKUA_GOLDEN_SWORD},
-        {IT_CRYSTAL_SWORD, IT_GORN_CRYSTAL_SWORD, IT_KWAI_CRYSTAL_SWORD, IT_PURPLE_CRYSTAL_SWORD,
-         IT_SKUA_CRYSTAL_SWORD},
-        {IT_TITANIUM_SWORD, IT_GORN_TITANIUM_SWORD, IT_KWAI_TITANIUM_SWORD, IT_PURPLE_TITANIUM_SWORD,
-         IT_SKUA_TITANIUM_SWORD},
-        {IT_BRONZE_TWOHANDER, IT_GORN_BRONZE_TWOHANDER, IT_KWAI_BRONZE_TWOHANDER, IT_PURPLE_BRONZE_TWOHANDER,
-         IT_SKUA_BRONZE_TWOHANDER},
-        {IT_STEEL_TWOHANDER, IT_GORN_STEEL_TWOHANDER, IT_KWAI_STEEL_TWOHANDER, IT_PURPLE_STEEL_TWOHANDER,
-         IT_SKUA_STEEL_TWOHANDER},
-        {IT_GOLDEN_TWOHANDER, IT_GORN_GOLDEN_TWOHANDER, IT_KWAI_GOLDEN_TWOHANDER, IT_PURPLE_GOLDEN_TWOHANDER,
-         IT_SKUA_GOLDEN_TWOHANDER},
-        {IT_CRYSTAL_TWOHANDER, IT_GORN_CRYSTAL_TWOHANDER, IT_KWAI_CRYSTAL_TWOHANDER, IT_PURPLE_CRYSTAL_TWOHANDER,
-         IT_SKUA_CRYSTAL_TWOHANDER},
-        {IT_TITANIUM_TWOHANDER, IT_GORN_TITANIUM_TWOHANDER, IT_KWAI_TITANIUM_TWOHANDER, IT_PURPLE_TITANIUM_TWOHANDER,
-         IT_SKUA_TITANIUM_TWOHANDER},
-};
-
-/* an evil owner's weapon gets one roll per set, in this order, until one succeeds */
-constexpr int UniqueWeapon::*unique_sets[] = {&UniqueWeapon::gorn, &UniqueWeapon::kwai, &UniqueWeapon::purple,
-                                              &UniqueWeapon::skua};
-
-} // namespace
-
 Item Item::create_for(int temp, Character cn)
 {
     int in = 0;
 
-    for (int UniqueWeapon::*set : unique_sets) {
+    /* an evil owner's weapon gets one roll per set, until one succeeds */
+    for (int set = 0; set < RARE_SETS; set++) {
         if (!in && cn->alignment < 0 && !RANDOM(150)) {
-            for (const UniqueWeapon &w : unique_weapons) {
+            for (const RareWeapon &w : game().tables.rare_weapons) {
                 if (w.plain == temp) {
-                    in = Item::create(w.*set).nr();
+                    in = Item::create(w.rare[set]).nr();
                     break;
                 }
             }

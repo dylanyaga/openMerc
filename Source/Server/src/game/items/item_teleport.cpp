@@ -50,11 +50,6 @@ void Character::finish_labyrinth(int nr, int exp) const
     cn.settle_at({cn->x, cn->y});
 }
 
-/* who guards the way out of each part of the Labyrinth: grolms, lizards, spellcasters, knights, undead, light and dark,
-   under water, forest, riddles, seasons */
-static const int gatekeepers[] = {CT_GROLMWARRIOR, CT_LIZARDWARRIOR, CT_SPELLCASTER, CT_KNIGHT,    CT_UNDEAD,
-                                  CT_SKELETON,     CT_GOLEM_LAB7,    CT_GOLEM_LAB8,  CT_LIBRARIAN, CT_ICEGARGOYLE};
-
 int Character::use_labtransfer(int nr, int exp) const
 {
     Character cn = *this;
@@ -70,12 +65,14 @@ int Character::use_labtransfer(int nr, int exp) const
         }
     }
 
-    if (nr < 1 || nr > (int)ARRAYSIZE(gatekeepers)) {
+    const auto &parts = game().tables.labyrinth;
+
+    if (nr < 1 || nr > (int)parts.size() || !parts[(size_t)nr - 1].keeper) {
         cn.log(0, "Sorry, could not determine which enemy to send you.\n");
         chlog(cn.nr(), "Sorry, could not determine which enemy to send you");
         return 0;
     }
-    co = Npc::spawn(gatekeepers[nr - 1], 0).nr();
+    co = Npc::spawn(parts[(size_t)nr - 1].keeper, 0).nr();
     if (!co) {
         cn.log(0, "Sorry, could not create your enemy.\n");
         chlog(cn.nr(), "Sorry, could not create your enemy");

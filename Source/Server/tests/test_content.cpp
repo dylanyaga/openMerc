@@ -867,6 +867,22 @@ TEST_CASE("loading: what the NPCs know is what the files say, an answer for an N
     refuses(file, "name = \"Mine\"\nanswers = [[[\"!goodbye\"], \"All gone.\"]]\n", "is never heard");
 }
 
+TEST_CASE("loading: the small tables are what the files say, with templates there are")
+{
+    SmallWorld w([] { game().tables.labyrinth = {{50, 60, RAT}}; });
+    const fs::path file = "content/tables/labyrinth.toml";
+    std::string said;
+
+    CHECK(has(read_file(file), "[50, 60, " + std::to_string(RAT) + "], # Rat\n"));
+    REQUIRE(load(nullptr, &said) == 0);
+    CHECK(has(said, "; 0 files of tables changed"));
+    write_file(file, "parts = [[70, 80, 0]]\n");
+    REQUIRE(load(nullptr, &said) == 0);
+    CHECK(has(said, "; 1 files of tables changed"));
+    with_world([] { CHECK(game().tables.labyrinth == std::vector<LabyrinthPart>{{70, 80, 0}}); });
+    refuses(file, "parts = [[70, 80, 1234]]\n", "there is no character template 1234");
+}
+
 /* ---- the zone and area files by themselves ---- */
 
 namespace {

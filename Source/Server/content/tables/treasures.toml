@@ -1,0 +1,22 @@
+# what an evil creature may carry besides its gear: a row for those with more experience than its first number
+# (the first row that fits counts), then what four in five of the finds are and what the others are; an
+# item that stands there twice is found twice as often
+treasures = [
+  [20000000, [273, 274], [273, 274, 693, 273, 274, 694, 273, 274, 695, 273, 274, 696, 273, 274, 697, 273, 274, 698, 361, 360, 487, 361, 360, 488, 361, 360, 489, 337, 361, 292, 525, 526]], # Greater Mana Potion (273), Greater Healing Potion (274), Bless of Skua, Enhance of Skua, Protect of Skua, Magic Shield of Skua, Curse of Skua, Stun of Skua, Piece of Silver, Piece of Gold, Huge Ruby, Huge Emerald, Huge Sapphire, Golden Ring, Skua's Titanium Two-Handed Sword, Skua's Titanium Dagger, Skua's Titanium Sword
+  [1500000, [273, 274], [273, 274, 699, 273, 274, 700, 273, 274, 701, 273, 274, 702, 273, 274, 703, 273, 274, 704, 361, 360, 347, 361, 360, 344, 361, 360, 341, 337, 283, 287, 291]], # Greater Mana Potion (273), Greater Healing Potion (274), Bless of Ishtar, Enhance of Ishtar, Protect of Ishtar, Magic Shield of Ishtar, Curse of Ishtar, Stun of Ishtar, Piece of Silver, Piece of Gold, Big Sapphire, Big Emerald, Big Ruby, Golden Ring, Skua's Crystal Dagger, Skua's Crystal Sword, Skua's Crystal Two-Handed Sword
+  [125000, [101, 102], [101, 102, 705, 101, 102, 706, 101, 102, 707, 101, 102, 708, 101, 102, 709, 101, 102, 710, 360, 338, 361, 340, 361, 343, 361, 346, 282, 286, 290]], # Healing Potion, Mana Potion, Bless of Ankh, Enhance of Ankh, Protect of Ankh, Magic Shield of Ankh, Curse of Ankh, Stun of Ankh, Piece of Gold, Silver Ring, Piece of Silver, Medium Ruby, Medium Emerald, Medium Sapphire, Skua's Golden Dagger, Skua's Golden Sword, Skua's Golden Two-Handed Sword
+  [11250, [18, 46, 100], [18, 46, 711, 18, 46, 712, 18, 46, 713, 18, 46, 714, 18, 46, 715, 18, 46, 716, 360, 338, 361, 339, 361, 342, 361, 345, 281, 285, 289]], # Red Flower (18), Purple Flower (46), Flask, Spell of Bless, Spell of Enhance, Spell of Protect, Spell of Magic Shield, Spell of Curse, Spell of Stun, Piece of Gold, Silver Ring, Piece of Silver, Small Ruby, Small Emerald, Small Sapphire, Skua's Steel Dagger, Skua's Steel Sword, Skua's Steel Two-Handed Sword
+  [-1, [18, 46, 100], [18, 46, 361, 348, 18, 46, 351, 18, 46, 354, 361, 338, 280, 284, 288]], # Red Flower (18), Purple Flower (46), Flask, Piece of Silver, Silver Small Ruby Ring, Silver Small Emerald Ring, Silver Small Sapphire Ring, Silver Ring, Skua's Bronze Dagger, Skua's Bronze Sword, Skua's Bronze Two-Handed Sword
+]
+# what the stone piles hide: a row for each level, from 0
+stone_piles = [
+  [361, 361, 339, 342, 345, 339, 342, 345, 359, 359, 361, 361, 339, 342, 345, 339, 342, 345, 359, 359, 361, 361, 339, 342, 345, 339, 342, 345, 359, 359], # Piece of Silver, Small Ruby, Small Emerald, Small Sapphire, Rising Skeleton
+  [361, 361, 361, 340, 343, 346, 371, 371, 371, 371, 361, 361, 361, 340, 343, 346, 371, 371, 371, 371, 361, 361, 361, 340, 343, 346, 371, 371, 371, 371], # Piece of Silver, Medium Ruby, Medium Emerald, Medium Sapphire, Rising Golem
+  [360, 341, 344, 347, 372, 372, 372, 487, 372, 372, 360, 341, 344, 347, 372, 372, 372, 488, 372, 372, 360, 341, 344, 347, 372, 372, 372, 489, 372, 372], # Piece of Gold, Big Ruby, Big Emerald, Big Sapphire, Rising Gargoyle, Huge Ruby, Huge Emerald, Huge Sapphire
+]
+# what a crystal's creature may carry: once in so many, when its base is over a number, one of these
+crystal_finds = [
+  [30, 5, [273, 274]], # Greater Mana Potion (273), Greater Healing Potion (274)
+  [60, 15, [192, 193]], # Amulet of Mana, Belt of Hitpoints
+  [150, 20, [181, 182, 183, 184, 185, 186, 187, 188, 189]], # Scroll of Guardian Angel, Scroll of Braveness, Scroll of Willpower, Scroll of Intuition, Scroll of Agility, Scroll of Strength, Scroll of Hitpoints, Scroll of Endurance, Scroll of Mana
+]

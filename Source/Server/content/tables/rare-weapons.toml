@@ -1,0 +1,19 @@
+# an evil creature's weapon is now and then a rare one: the plain weapon, then Gorn's, Kwai's, the Purple One's
+# and Skua's
+rare_weapons = [
+  [27, 542, 527, 572, 280], # Bronze Dagger
+  [28, 543, 528, 573, 281], # Steel Dagger
+  [29, 544, 529, 574, 282], # Golden Dagger
+  [30, 545, 530, 575, 283], # Crystal Dagger
+  [523, 546, 531, 576, 525], # Titanium Dagger
+  [31, 547, 532, 577, 284], # Bronze Sword
+  [32, 548, 533, 578, 285], # Steel Sword
+  [33, 549, 534, 579, 286], # Golden Sword
+  [34, 550, 535, 580, 287], # Crystal Sword
+  [524, 551, 536, 581, 526], # Titanium Sword
+  [35, 552, 537, 582, 288], # Bronze Two-Handed Sword
+  [36, 553, 538, 583, 289], # Steel Two-Handed Sword
+  [37, 554, 539, 584, 290], # Golden Two-Handed Sword
+  [38, 555, 540, 585, 291], # Crystal Two-Handed Sword
+  [125, 556, 541, 586, 292], # Titanium Two-Handed Sword
+]

@@ -19,7 +19,7 @@
 #ifndef OPENMERC_COMMON_SPAWN_NUMBERS_H
 #define OPENMERC_COMMON_SPAWN_NUMBERS_H
 
-inline constexpr int CT_UNDEAD = 328;    /* what a grave spawns; also the solver of lab 5 */
+inline constexpr int CT_UNDEAD = 328;    /* what a grave spawns */
 inline constexpr int CT_PENTA1ST = 364;  /* pentagram enemies, levels 0-17 (Grolms, Gargoyles); the arena's monsters */
 inline constexpr int CT_SPIDER1ST = 390; /* 390-392: spiders guarding a web */
 inline constexpr int CT_PENTAICE1ST = 538;  /* pentagram enemies, levels 18-22 (Ice Gargoyles) */

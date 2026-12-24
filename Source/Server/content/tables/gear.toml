@@ -1,0 +1,29 @@
+# what a crystal's creature wears: the first row whose number its agility and its strength both reach;
+# then head, body, arms, legs, feet and cloak
+armor = [
+  [90, 94, 95, 98, 97, 99, 96], # Titanium Helmet
+  [72, 75, 76, 79, 78, 80, 77], # Crystal Helmet
+  [40, 69, 71, 73, 72, 74, 70], # Golden Helmet
+  [24, 63, 65, 67, 66, 68, 64], # Steel Helmet
+  [16, 57, 59, 61, 60, 62, 58], # Bronze Helmet
+  [12, 51, 53, 55, 54, 56, 52], # Leather Helmet
+  [10, 39, 42, 44, 43, 41, 40], # Cloth Helmet
+]
+# and what it wields: the first row whose skill, agility and strength it reaches
+weapons = [
+  ["Two-Handed", 60, 50, 75, 125], # Titanium Two-Handed Sword
+  ["Two-Handed", 45, 40, 60, 38], # Crystal Two-Handed Sword
+  ["Two-Handed", 30, 30, 40, 37], # Golden Two-Handed Sword
+  ["Two-Handed", 15, 20, 24, 36], # Steel Two-Handed Sword
+  ["Two-Handed", 1, 10, 12, 35], # Bronze Two-Handed Sword
+  ["Sword", 60, 32, 56, 524], # Titanium Sword
+  ["Sword", 45, 24, 48, 34], # Crystal Sword
+  ["Sword", 30, 16, 32, 33], # Golden Sword
+  ["Sword", 15, 12, 16, 32], # Steel Sword
+  ["Sword", 1, 8, 8, 31], # Bronze Sword
+  ["Dagger", 60, 30, 18, 523], # Titanium Dagger
+  ["Dagger", 45, 24, 14, 30], # Crystal Dagger
+  ["Dagger", 30, 16, 10, 29], # Golden Dagger
+  ["Dagger", 15, 12, 8, 28], # Steel Dagger
+  ["Dagger", 1, 1, 1, 27], # Bronze Dagger
+]

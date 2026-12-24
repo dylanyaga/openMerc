@@ -245,7 +245,7 @@ bool ContentFiles::read(const fs::path &dir, std::string &err)
     return read_templates(dir, err) && read_npcs(dir / "npcs", err) && read_items(dir / "items", err) &&
            read_map(dir / "map", err) && check_loose(err) && read_recipes(dir / "recipes", err) &&
            read_zones(dir / "zones", err) && read_areas(dir / "areas.toml", err) && read_quests(dir / "quests", err) &&
-           read_knowledge(dir / "knowledge", err);
+           read_knowledge(dir / "knowledge", err) && read_tables(dir / "tables", err);
 }
 
 bool ContentFiles::read_templates(const fs::path &dir, std::string &err)
@@ -479,15 +479,14 @@ bool ContentFiles::read_quests(const fs::path &dir, std::string &err)
     return true;
 }
 
-bool ContentFiles::read_knowledge(const fs::path &dir, std::string &err)
+/* the folder's files, each taken by read(name, toml, why) */
+template <class Read> static bool read_each(const fs::path &dir, std::string &err, Read read)
 {
-    const KnowledgeNames names = {.npc = [this](int n) { return char_templates.count((size_t)n) != 0; },
-                                  .npc_name = nullptr};
     std::error_code ec;
-    std::string why;
 
     for (const auto &e : fs::directory_iterator(dir, ec)) {
         TomlTable t;
+        std::string why;
 
         if (e.path().extension() != ".toml") {
             continue;
@@ -495,9 +494,34 @@ bool ContentFiles::read_knowledge(const fs::path &dir, std::string &err)
         if (!parse(e.path(), t, err)) {
             return false;
         }
-        if (!read_knowledge_file(e.path().stem().string(), t, names, knowledge, why)) {
+        if (!read(e.path().stem().string(), t, why)) {
             return fail(e.path(), why, err);
         }
     }
-    return finish_knowledge(knowledge, why) || fail(dir, why, err);
+    return true;
+}
+
+bool ContentFiles::read_knowledge(const fs::path &dir, std::string &err)
+{
+    const KnowledgeNames names = {.npc = [this](int n) { return char_templates.count((size_t)n) != 0; },
+                                  .npc_name = nullptr};
+    std::string why;
+
+    return read_each(dir, err,
+                     [&](const std::string &name, const TomlTable &t, std::string &wrong) {
+                         return read_knowledge_file(name, t, names, knowledge, wrong);
+                     }) &&
+           (finish_knowledge(knowledge, why) || fail(dir, why, err));
+}
+
+bool ContentFiles::read_tables(const fs::path &dir, std::string &err)
+{
+    const TableNames names = {.item = [this](int n) { return item_templates.count((size_t)n) != 0; },
+                              .npc = [this](int n) { return char_templates.count((size_t)n) != 0; },
+                              .item_name = nullptr,
+                              .npc_name = nullptr};
+
+    return read_each(dir, err, [&](const std::string &name, const TomlTable &t, std::string &wrong) {
+        return read_table_file(name, t, names, tables, wrong);
+    });
 }

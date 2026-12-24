@@ -61,6 +61,12 @@ std::vector<std::string> character_users(const MapData &map, int number)
             out.push_back(std::string("the game: without it, ") + k.without);
         }
     }
+    for (size_t part = 0; part < map.tables.labyrinth.size(); part++) {
+        if (map.tables.labyrinth[part].keeper == number) {
+            out.push_back("the game: without it, part " + std::to_string(part + 1) +
+                          " of the Labyrinth cannot be finished");
+        }
+    }
     const std::map<int, int> placed = placed_counts(map);
 
     for (const Npc &n : map.npcs) { /* a kind's NPCs speak for it */

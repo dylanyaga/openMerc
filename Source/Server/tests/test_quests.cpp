@@ -743,6 +743,34 @@ TEST_CASE("quests: a skill is taught to those who lack it; templars learn the ot
     }
 }
 
+TEST_CASE("quests: who knows the skill already can do the quest once, for the rest of the reward")
+{
+    QuestWorldRig r;
+    Quest q = bring_cheese();
+
+    q.repeat = QuestRepeat::until_known;
+    q.rewards = {{QuestGift::skill, SK_STUN, SK_STUN}, {QuestGift::exp, 0, 60}};
+    r.quests({q});
+    r.me.c->kindred = KIN_MERCENARY | KIN_MALE;
+    r.me.c->skill[SK_STUN][ST_BARE] = 7;
+    CHECK(r.mark() == merc_QuestMark_QUEST_OFFERED);
+    const std::vector<merc_Envelope> got = r.me.answers(ask_look(r.giver.nr()));
+    const merc_Envelope *e = find_message(got, merc_Envelope_quest_gifts_tag);
+    REQUIRE(e);
+    REQUIRE(e->body.quest_gifts.gift_count == 1); /* no skill is promised */
+    CHECK(e->body.quest_gifts.gift[0].kind == merc_QuestGift_Kind_EXPERIENCE);
+
+    const int points = r.me.c->points_tot;
+    r.accept(1);
+    r.cheese();
+    r.complete(1);
+    CHECK(r.me.c->points_tot == points + 60);
+    CHECK(r.me.c->skill[SK_STUN][ST_BARE] == 7);
+    CHECK(r.mark() == merc_QuestMark_QUEST_NONE);
+    r.accept(1);
+    CHECK_FALSE(r.underway(1));
+}
+
 TEST_CASE("quests: giving one up forgets what was counted, and it can be taken again")
 {
     QuestWorldRig r;

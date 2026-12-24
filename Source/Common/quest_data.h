@@ -78,7 +78,7 @@ enum class QuestRepeat {
     never,
     always,
     hours,       /* again so many hours after it was done */
-    until_known, /* as long as there is a skill in it the player has not learned */
+    until_known, /* as long as there is a skill in it the player has not learned; once when he knows them all */
     trade        /* always, and settled on the spot: nothing to take on, nothing in the quest log */
 };
 

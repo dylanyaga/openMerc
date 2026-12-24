@@ -106,6 +106,9 @@ void send_gifts(Character player, const Quest &q)
     g.quest = (uint32_t)q.number;
     for (const std::vector<QuestReward> *list : {&q.rewards, &q.choice}) {
         for (const QuestReward &r : *list) {
+            if (list == &q.rewards && r.gift == QuestGift::skill && !skill_taught(player, r)) {
+                continue; /* he knows it, he gets the rest */
+            }
             merc_QuestGift &out = g.gift[g.gift_count++];
 
             out = merc_QuestGift_init_zero;

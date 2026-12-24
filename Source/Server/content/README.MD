@@ -47,7 +47,7 @@ rules: `src/storage/content.h`, `Common/toml.h`.
     (experience for so many points). Of those under `choice`, not `rewards`,
     the player picks one.
   - `repeat`: `"never"`, `"always"`, `"hours"` (with `repeat_hours`),
-    `"until_known"` (while the player lacks its skill) or `"trade"` (settled on
+    `"until_known"` (while the player lacks its skill; once for those who know it already) or `"trade"` (settled on
     the spot, as often as the player can pay).
 - What the NPCs answer when somebody talks to them is in `knowledge/`: a file
   for each `npc_know_area` (`NNNN-<name>.toml`, 0000 is what every NPC knows),

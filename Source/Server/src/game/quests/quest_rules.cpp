@@ -87,7 +87,10 @@ bool PlayerQuest::may_repeat() const
         return !state_ || !state_->times_done ||
                (int64_t)merc_time() - state_->last_done >= quest_.repeat_hours * (int64_t)3600;
     case QuestRepeat::until_known:
-        return teaches(player_, quest_);
+        if (teaches(player_, quest_)) {
+            return true;
+        }
+        break; /* he knows it all: once, for the rest of the reward */
     case QuestRepeat::never:
         break;
     }

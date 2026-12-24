@@ -15,7 +15,7 @@ answers = [
   [["!where", "?magic", "!maze", "?"], "The Magic Maze is in the north-west corner of Aston."],
   [["!where", "!labyrinth", "?"], "The entrance to the Labyrinth is in the middle of Merchants Way."],
   [["!where", "!random", "?dungeon", "?"], "The entrance to the Random Dungeon is in the middle of Merchants Way."],
-  [["!where", "!bank", "?"], "The bank is in the north west corner of thy city, on Temple Street."],
+  [["!where", "!bank", "?"], "The First Astonian Bank is in the north west corner of thy city, on Temple Street, near the city gate."],
   [["!where", "!shop", "?"], "Most shops are on Merchants Way."],
   [["!where", "!buy", "?"], "Most shops are on Merchants Way."],
   [["!have", "!no", "!money", "?"], "You might find some valuable stuff in the Donations Room in one of the temples."],

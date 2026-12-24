@@ -30,7 +30,7 @@ areas = [
   [541, 499, 549, 503, "Cloth Armor Shop", 1],
   [540, 479, 553, 487, "Weapon Shop", 1],
   [507, 482, 514, 487, "Tavern of the Blue Ogre", 1],
-  [515, 436, 522, 444, "Bank", 1],
+  [515, 436, 522, 444, "First Astonian Bank", 1],
   [540, 442, 546, 451, "Cirrus' House", 0],
   [521, 450, 528, 459, "Serena's House", 0],
   [540, 456, 564, 474, "Magic Maze", 1],

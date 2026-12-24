@@ -5,12 +5,12 @@ rank = 0
 offer = [
   "I sweep these streets, round and round, every day. You know what I see? People who stand around and ask where the bank is.",
   "",
-  "Don't be one of them. Take a walk. The bank is in the north-west corner, on Temple Street. The Tavern of the Blue Ogre is on the same street. Merchant's Way runs through the middle of the city, that's where the shops are. And in the south-east corner there is the Memorial Park. It's quiet there.",
+  "Don't be one of them. Take a walk. The First Astonian Bank is in the north-west corner, on Temple Street, near the city gate. The Tavern of the Blue Ogre is on the same street, with a small bank next to it. That's not the one I mean. Merchant's Way runs through the middle of the city, that's where the shops are. And in the south-east corner there is the Memorial Park. It's quiet there.",
   "",
   "Look at all four and come back. And don't drop anything on the way.",
 ]
 underway = [
-  "Still not seen everything? The bank, the Blue Ogre, Merchant's Way, the Memorial Park. Off you go.",
+  "Still not seen everything? The First Astonian Bank near the city gate, the Blue Ogre, Merchant's Way, the Memorial Park. Off you go.",
 ]
 done = [
   "Now you know more about Aston than most who were born here.",
@@ -18,7 +18,7 @@ done = [
   "Here, I find a lot of coins when I sweep. Nobody ever asks for them back.",
 ]
 objectives = [
-  ["explore", "The bank", 1, "area", "Bank"],
+  ["explore", "The First Astonian Bank", 1, "area", "First Astonian Bank"],
   ["explore", "The Tavern of the Blue Ogre", 1, "area", "Tavern of the Blue Ogre"],
   ["explore", "Merchant's Way", 1, "area", "Merchant's Way"],
   ["explore", "The Memorial Park", 1, "area", "Memorial Park"],

@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <numbers>
 
+#include "figure/worn.h"
+
 namespace {
 
 /* the slope of a smooth line at a point between two stretches with slopes a and b: flat where the line turns */
@@ -77,6 +79,15 @@ std::vector<Slice> slices(const Part &p, const Mesh &mesh)
     return out;
 }
 
+/* the corners of a part, cross-section by cross-section */
+using Corners = std::vector<Vec3>;
+
+/* rings of corners, `around` to a ring, from its lower end up */
+struct Skin {
+    Corners corners;
+    int around;
+};
+
 /* a corner of a cross-section, as shares of its widths */
 struct Around {
     double front, out;
@@ -99,6 +110,233 @@ std::vector<Around> around_ring(double square, int corners)
     return out;
 }
 
+Corners corners_of(const std::vector<Slice> &all, const Part &part, const PlacedBone &bone, int corners)
+{
+    const Vec3 shift = bone.front * part.shift_front + bone.out * part.shift_out;
+    const std::vector<Around> around = around_ring(part.square, corners);
+    Corners out;
+
+    for (const Slice &s : all) {
+        const Vec3 middle = bone.point(s.ring.at) + bone.along * s.beyond + shift;
+
+        for (const Around &a : around) {
+            const double front = a.front * (a.front > 0 ? s.ring.fore : s.ring.back);
+
+            out.push_back(middle + bone.front * front + bone.out * (a.out * s.ring.wide));
+        }
+    }
+    return out;
+}
+
+/* the skin over the corners */
+void add_skin(Surface &surface, const Corners &all, int corners, const PlacedBone &bone, int material)
+{
+    const int first = (int)surface.corners.size();
+    /* the corners go around from the front to `out`: seen from outside that is one way on his left, the other on his
+       right */
+    const bool turned = dot(cross(bone.front, bone.out), bone.along) < 0;
+
+    for (const Vec3 &at : all) {
+        surface.corners.push_back({at, {}});
+    }
+    const auto triangle = [&](int a, int b, int c) {
+        if (turned) {
+            std::swap(b, c);
+        }
+        const Vec3 &p = surface.corners[(size_t)a].at;
+        const Vec3 n = cross(surface.corners[(size_t)b].at - p, surface.corners[(size_t)c].at - p); /* by its size */
+
+        if (dot(n, n) > 0) { /* the ends come to a point: half of the triangles there are none */
+            for (const int k : {a, b, c}) {
+                surface.corners[(size_t)k].normal += n;
+            }
+            surface.triangles.push_back({{a, b, c}, material});
+        }
+    };
+
+    for (int i = 0; i + 1 < (int)all.size() / corners; i++) {
+        for (int k = 0; k < corners; k++) {
+            const int a = first + i * corners + k, b = first + i * corners + (k + 1) % corners;
+
+            triangle(a, b, b + corners);
+            triangle(a, b + corners, a + corners);
+        }
+    }
+    for (size_t i = (size_t)first; i < surface.corners.size(); i++) {
+        surface.corners[i].normal = unit(surface.corners[i].normal);
+    }
+}
+
+/* How far an outline around 0, 0 reaches into each of these directions when it goes tightly around the points and is
+   nowhere hollow. */
+constexpr int WAYS = 32;
+
+struct Way {
+    double x, y;
+};
+
+const std::array<Way, WAYS> &ways()
+{
+    static const std::array<Way, WAYS> all = [] {
+        std::array<Way, WAYS> out;
+
+        for (int i = 0; i < WAYS; i++) {
+            const double a = 2 * std::numbers::pi * i / WAYS;
+
+            out[(size_t)i] = {std::cos(a), std::sin(a)};
+        }
+        return out;
+    }();
+
+    return all;
+}
+
+/* of the skin of a leg, or of cloth */
+struct Edge {
+    Vec3 lower, upper;
+};
+
+Vec3 at_height(const Vec3 &low, const Vec3 &up, double z)
+{
+    return low + (up - low) * ((z - low.z) / (up.z - low.z));
+}
+
+constexpr double CLOTH_THICK = 0.6, GROUND = 0.4; /* pixels: off the legs, off the ground */
+
+/* how far up and down a leg pushes hanging cloth: one that is between two slices pushes both of them */
+double reach_of(const std::vector<Slice> &all, double length)
+{
+    double reach = 1.5;
+
+    for (size_t i = 1; i < all.size(); i++) {
+        reach = std::max(reach, (all[i].ring.at - all[i - 1].ring.at) / 100 * length);
+    }
+    return reach;
+}
+
+/* the lines down a skin: whatever hangs over it is pushed by them */
+void hangs_over(std::vector<Edge> &under, const Skin &skin)
+{
+    const auto &[corners, around] = skin;
+
+    for (size_t i = (size_t)around; i < corners.size(); i++) {
+        const Vec3 &a = corners[i - (size_t)around], &b = corners[i];
+
+        under.push_back(a.z < b.z ? Edge{a, b} : Edge{b, a});
+    }
+}
+
+/* what there is of the legs beside a slice of cloth, as seen from its middle */
+std::vector<Vec3> beside(const std::vector<Edge> &legs, const Vec3 &middle, double reach)
+{
+    std::vector<Vec3> out;
+
+    for (const Edge &leg : legs) {
+        const Vec3 up = leg.upper - middle, low = leg.lower - middle;
+
+        if (low.z <= reach && up.z >= -reach) {
+            out.push_back(up.z > reach ? at_height(low, up, reach) : up);
+            out.push_back(low.z < -reach ? at_height(low, up, -reach) : low);
+        }
+    }
+    return out;
+}
+
+/* a flap: what it hangs over pushes all of its width to the side of him it is on */
+Skin flap_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> &under, const Mesh &mesh)
+{
+    const std::vector<Slice> all = slices(part, {mesh.around, 5, mesh.round_end});
+    const size_t around = (size_t)mesh.around;
+    const Vec3 away = hips.front * (part.shift_front < 0 ? -1 : 1);
+    const double reach = reach_of(all, hips.length);
+    Corners corners = corners_of(all, part, hips, mesh.around);
+    double pushed = 0; /* so far, from the waist down: from there it falls straight */
+
+    for (size_t i = all.size(); i-- > 0;) {
+        for (const Vec3 &leg : beside(under, hips.point(all[i].ring.at) + hips.front * part.shift_front, reach)) {
+            pushed = std::max(pushed, dot(leg, away) + CLOTH_THICK);
+        }
+        for (size_t k = 0; k < around; k++) {
+            Vec3 &c = corners[i * around + k];
+
+            c += away * pushed;
+            c.z = std::max(c.z, GROUND);
+        }
+    }
+    return {corners, mesh.around};
+}
+
+/* a robe or a cloak: what it hangs over pushes it out; below the hips it trails back, in degrees */
+Skin cloth_of(const Part &part, const PlacedBone &hips, const std::vector<Edge> &under, double trail, const Mesh &mesh)
+{
+    const Mesh fine = {72, 5, mesh.round_end}; /* the tip of a foot far behind him is narrow */
+    const std::vector<Slice> all = slices(part, fine);
+    const size_t around = (size_t)fine.around;
+    Corners corners = corners_of(all, part, hips, fine.around);
+    const double turn = part.hang == Hang::Open ? trail * std::numbers::pi / 180 : 0;
+    const auto blown = [&](const Vec3 &p) {
+        const double below = std::max(0.0, hips.from.z - p.z);
+
+        return p - hips.front * (below * std::sin(turn)) + hips.along * (below * (1 - std::cos(turn)));
+    };
+    /* how far out the legs have pushed it higher up: from there it falls straight */
+    std::vector<double> above(around, 0), hem(around, 0);
+    const double reach_up = reach_of(all, hips.length);
+
+    for (Vec3 &c : corners) {
+        c = blown(c);
+    }
+    /* from the waist down */
+    for (size_t i = all.size(); i-- > 0;) {
+        const Vec3 middle = blown(hips.point(all[i].ring.at) + hips.front * part.shift_front);
+        Vec3 *const ring = &corners[i * around];
+        std::array<double, WAYS> reach{};
+        const bool end = i < (size_t)fine.round_end; /* the lower end closes under the hem */
+
+        if (i >= all.size() - (size_t)fine.round_end - 1) {
+            continue; /* and the upper one is his waist */
+        }
+        for (const Vec3 &leg : end ? std::vector<Vec3>{} : beside(under, middle, reach_up)) {
+            for (size_t w = 0; w < WAYS && (part.hang == Hang::Closed || dot(leg, hips.front) <= 0); w++) {
+                reach[w] = std::max(reach[w], leg.x * ways()[w].x + leg.y * ways()[w].y + CLOTH_THICK);
+            }
+        }
+        for (size_t k = 0; k < around; k++) {
+            const Vec3 off = ring[k] - middle;
+            const double rest = std::hypot(off.x, off.y);
+
+            ring[k].z = std::max(ring[k].z, GROUND);
+            if (rest <= 0) {
+                continue;
+            }
+            const double x = off.x / rest, y = off.y / rest;
+            double out = rest;
+
+            if (end) {
+                out = hem[k] * std::sin(std::numbers::pi / 2 * (double)i / fine.round_end);
+            } else {
+                double pushed = LONGEST;
+
+                for (size_t w = 0; w < WAYS; w++) {
+                    const double toward = x * ways()[w].x + y * ways()[w].y;
+
+                    if (toward > 0.05) {
+                        pushed = std::min(pushed, reach[w] / toward);
+                    }
+                }
+                above[k] = std::max(above[k], pushed);
+                out = std::max(rest, above[k]);
+            }
+            if (!end) {
+                hem[k] = out;
+            }
+            ring[k].x = middle.x + x * out;
+            ring[k].y = middle.y + y * out;
+        }
+    }
+    return {corners, fine.around};
+}
+
 } // namespace
 
 Ring outline_at(const std::vector<Ring> &rings, double at)
@@ -115,65 +353,47 @@ Ring outline_at(const std::vector<Ring> &rings, double at)
 
 void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const Mesh &mesh)
 {
-    const int first = (int)surface.corners.size(), corners = mesh.around;
-    const std::vector<Slice> all = slices(part, mesh);
-    const Vec3 shift = bone.front * part.shift_front + bone.out * part.shift_out;
-    /* the corners go around from the front to `out`: seen from outside that is one way on his left, the other on his
-       right */
-    const bool turned = dot(cross(bone.front, bone.out), bone.along) < 0;
-
-    const std::vector<Around> around = around_ring(part.square, corners);
-
-    for (const Slice &s : all) {
-        const Vec3 middle = bone.point(s.ring.at) + bone.along * s.beyond + shift;
-
-        for (const Around &a : around) {
-            const double front = a.front * (a.front > 0 ? s.ring.fore : s.ring.back);
-
-            surface.corners.push_back({middle + bone.front * front + bone.out * (a.out * s.ring.wide), {}});
-        }
-    }
-    const auto triangle = [&](int a, int b, int c) {
-        if (turned) {
-            std::swap(b, c);
-        }
-        const Vec3 &p = surface.corners[(size_t)a].at;
-        const Vec3 n = cross(surface.corners[(size_t)b].at - p, surface.corners[(size_t)c].at - p); /* by its size */
-
-        if (dot(n, n) > 0) { /* the ends come to a point: half of the triangles there are none */
-            for (const int k : {a, b, c}) {
-                surface.corners[(size_t)k].normal += n;
-            }
-            surface.triangles.push_back({{a, b, c}, (int)part.material});
-        }
-    };
-
-    for (int i = 0; i + 1 < (int)all.size(); i++) {
-        for (int k = 0; k < corners; k++) {
-            const int a = first + i * corners + k, b = first + i * corners + (k + 1) % corners;
-
-            triangle(a, b, b + corners);
-            triangle(a, b + corners, a + corners);
-        }
-    }
-    for (size_t i = (size_t)first; i < surface.corners.size(); i++) {
-        surface.corners[i].normal = unit(surface.corners[i].normal);
-    }
+    add_skin(surface, corners_of(slices(part, mesh), part, bone, mesh.around), mesh.around, bone, (int)part.material);
 }
 
-Surface figure_surface(const Figure &figure, const Pose &pose, const Mesh &mesh)
+Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
 {
+    const Figure figure = as_seen(whole);
     const Skeleton skeleton = place_bones(figure.body, pose);
+    std::vector<Edge> under;
     Surface s;
 
     for (const Part &p : figure.parts) {
         for (const Side side : {Side::Right, Side::Left}) {
             const bool middle = p.side == Side::Middle && side == Side::Right;
 
-            if (p.side == side || p.side == Side::Both || middle) {
-                add_part(s, p, skeleton.bone(p.bone, side), mesh);
+            if (p.hang != Hang::No || (p.side != side && p.side != Side::Both && !middle)) {
+                continue;
+            }
+            const PlacedBone &bone = skeleton.bone(p.bone, side);
+            const Skin skin = {corners_of(slices(p, mesh), p, bone, mesh.around), mesh.around};
+
+            add_skin(s, skin.corners, skin.around, bone, (int)p.material);
+            if (p.bone == Bone::Thigh || p.bone == Bone::Shin) {
+                hangs_over(under, skin);
             }
         }
+    }
+    /* a cloak over all the others */
+    for (const Hang hang : {Hang::Flap, Hang::Closed, Hang::Open}) {
+        const PlacedBone &hips = skeleton.bone(Bone::Hips, Side::Right);
+        std::vector<Edge> more;
+
+        for (const Part &p : figure.parts) {
+            if (p.hang == hang) {
+                const Skin skin =
+                        hang == Hang::Flap ? flap_of(p, hips, under, mesh) : cloth_of(p, hips, under, pose.cape, mesh);
+
+                add_skin(s, skin.corners, skin.around, hips, (int)p.material);
+                hangs_over(more, skin);
+            }
+        }
+        under.insert(under.end(), more.begin(), more.end());
     }
     return s;
 }

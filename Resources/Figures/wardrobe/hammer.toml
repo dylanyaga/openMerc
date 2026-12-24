@@ -1,0 +1,25 @@
+name = "Hammer"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 138
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["wood", 122, 78, 40, 22, 62, 14, 6],
+  ["iron", 140, 142, 156, 12, 65, 61, 12],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["weapon", "Hammer", [], [], [
+    ["Shaft", "weapon", "right", "wood", 0, [3, 6], [0, -4],
+      [-16, 8, 8, 8], [84, 8, 8, 8]],
+    ["Hammer head", "weapon", "right", "iron", 100, [0, 0], [0, -4],
+      [80, 22, 46, 46], [104, 22, 46, 46]],
+  ]],
+]

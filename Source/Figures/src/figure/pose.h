@@ -34,6 +34,7 @@ struct Pose {
     double weapon = 0, weapon_out = 0; /* in the right hand, against the forearm: forwards, outwards */
     double right_leg = 0, right_leg_out = 0, right_knee = 0, right_ankle = 0; /* ankle: the toes up */
     double left_leg = 0, left_leg_out = 0, left_knee = 0, left_ankle = 0;
+    double cape = 0;              /* how far cloth that is open in front trails behind him */
     double forward = 0, rise = 0; /* pixels: the hips against the middle of the tile, the lower foot above the ground */
 
     bool operator==(const Pose &) const = default;
@@ -72,6 +73,7 @@ inline constexpr PoseValue POSE_VALUES[] = {
         {"left_ankle", &Pose::left_ankle, -80, 60},
         {"forward", &Pose::forward, -20, 20},
         {"rise", &Pose::rise, -20, 20},
+        {"cape", &Pose::cape, 0, 80}, /* the last one: who wears no cloak is fitted without it */
 };
 
 struct PoseSet {

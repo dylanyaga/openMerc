@@ -1,0 +1,36 @@
+name = "Bear head"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["fur", 166, 136, 100, 26, 70, 10, 7],
+  ["muzzle", 226, 200, 162, 52, 36, 10, 9],
+  ["nose", 26, 22, 24, 32, 52, 12, 14],
+  ["fangs", 236, 226, 200, 32, 52, 12, 14],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["hat", "Bear head", [], ["Hair", "Bun", "Mohawk", "Ponytail"], [
+    ["Bear hood", "head", "middle", "fur", 0, [2, 10], [-6, 0],
+      [-40, 41, 12, 43], [-20, 32, 3, 34], [-15, 41, 12, 43], [4, 32, 3, 34], [9, 41, 12, 43], [29, 32, 3, 34], [34, 34, 5, 36], [52, 36, 20, 39], [70, 36, 37, 39], [88, 33, 38, 37], [108, 25, 30, 30]],
+    ["Snout", "head", "middle", "muzzle", 0, [3, 4], [0, 0],
+      [66, 16, 58, 0], [80, 17, 66, 0], [95, 13, 56, 0], [106, 9, 42, 0]],
+    ["Nose", "head", "middle", "nose", 0, [3, 3], [62, 0],
+      [84, 8, 6, 6], [94, 8, 6, 6]],
+    ["Bear eye", "head", "both", "nose", 0, [3, 3], [36, 15],
+      [108, 6, 6, 6], [112, 6, 6, 6]],
+    ["Fang", "head", "both", "fangs", 0, [5, 1], [52, 11],
+      [46, 3, 3, 3], [68, 5, 5, 5]],
+    ["Ear", "head", "both", "fur", 0, [4, 8], [-8, 27],
+      [104, 12, 8, 8], [126, 14, 8, 8]],
+    ["Inner ear", "head", "both", "muzzle", 0, [3, 4], [-1, 28],
+      [112, 7, 5, 0], [126, 8, 5, 0]],
+    ["Bear neck", "torso", "middle", "fur", 10, [3, 4], [0, 0],
+      [64, 67, 40, 45], [78, 42, 25, 28], [82, 50, 36, 38], [96, 25, 21, 21], [100, 24, 22, 22]],
+  ]],
+]

@@ -1,0 +1,24 @@
+name = "Fur bracers"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["dark leather", 92, 70, 56, 32, 52, 12, 14],
+  ["fur", 166, 136, 100, 26, 70, 10, 7],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["arms", "Fur bracers", [], [], [
+    ["Bracer", "forearm", "both", "dark leather", 0, [0, 1], [-4, 3],
+      [8, 17, 15, 17], [50, 14, 14, 15], [92, 13, 13, 13]],
+    ["Fur edge", "forearm", "both", "fur", 0, [3, 2], [-4, 3],
+      [4, 22, 20, 22], [18, 20, 18, 20]],
+    ["Fur cuff", "forearm", "both", "fur", 0, [2, 3], [-4, 3],
+      [80, 18, 18, 18], [94, 18, 18, 18]],
+  ]],
+]

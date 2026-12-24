@@ -1,0 +1,24 @@
+name = "Fur tunic"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["fur", 166, 136, 100, 26, 70, 10, 7],
+  ["belt", 104, 66, 34, 22, 62, 14, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["top", "Fur tunic", [["fur", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
+    ["Fur skirt", "hips", "middle", "fur", 10, [1, 1], [-1, 0], "closed",
+      [-54, 52, 40, 43], [-39, 43, 30, 34], [-35, 51, 38, 42], [-19, 42, 29, 33], [-15, 50, 36, 40], [0, 41, 27, 31], [4, 43, 29, 33]],
+    ["Fur chest", "torso", "middle", "fur", 10, [1, 4], [2, 0],
+      [10, 51, 32, 37], [27, 45, 24, 29], [31, 54, 32, 37], [48, 48, 30, 29], [52, 56, 38, 37], [69, 49, 30, 29], [73, 53, 38, 37], [90, 29, 24, 29], [94, 26, 26, 31]],
+    ["Belt", "torso", "middle", "belt", 24, [0, 0], [4, 0],
+      [-2, 47, 23, 31], [8, 48, 24, 31]],
+  ]],
+]

@@ -23,7 +23,6 @@ ImTextureID Textures::in_place(const std::string &place, const Picture &picture)
     if (made) {
         p.texture.reset(SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, PICTURE_SIZE,
                                           PICTURE_SIZE));
-        SDL_SetTextureScaleMode(p.texture.get(), SDL_SCALEMODE_NEAREST);
         SDL_SetTextureBlendMode(p.texture.get(), SDL_BLENDMODE_BLEND);
     }
     if (made || !(p.shown == picture)) {
@@ -44,7 +43,6 @@ Textures::Loaded Textures::file(const std::string &path)
     if (is_new) {
         if (SDL_Surface *s = SDL_LoadPNG(path.c_str())) {
             texture.reset(SDL_CreateTextureFromSurface(renderer, s));
-            SDL_SetTextureScaleMode(texture.get(), SDL_SCALEMODE_NEAREST);
             loaded = {(ImTextureID)(intptr_t)texture.get(), (float)s->w, (float)s->h};
             SDL_DestroySurface(s);
         }

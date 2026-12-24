@@ -18,7 +18,7 @@
 
 #include <array>
 
-#include "figure/figure.h"
+struct Figure;
 
 enum class Shape {
     Size,
@@ -46,13 +46,13 @@ struct ShapeSlider {
 };
 
 inline constexpr ShapeSlider SHAPE_SLIDERS[SHAPES] = {
-        {"Size", "All of him, with all he wears: a child or a giant.", 50, 130},
-        {"Build", "Thin or stout, as tall as before.", 60, 180},
+        {"Size", "The whole body, clothes too: a child or a giant.", 50, 130},
+        {"Build", "Thin or stout, at the same height.", 60, 180},
         {"Head", "The head with its hair and hat.", 60, 180},
-        {"Shoulders", "How broad he is at the top.", 60, 160},
+        {"Shoulders", "How broad the body is at the top.", 60, 160},
         {"Chest", "How far the chest stands out.", 40, 220},
         {"Belly", "How far the belly stands out.", 40, 260},
-        {"Hips", "How broad he is at the hips, and his seat.", 60, 180},
+        {"Hips", "How broad the body is below, with the seat.", 60, 180},
         {"Upper body", "Its length, from the hips to the neck.", 60, 150},
         {"Arm length", "Without the hands.", 60, 160},
         {"Leg length", "From the hips to the ankles.", 50, 150},
@@ -71,8 +71,8 @@ inline constexpr ShapeValues AS_HE_IS = [] {
     return v;
 }();
 
-/* The figure with the sliders at these places. Colours, names and the number of parts stay. The order in which someone
-   moved them makes no difference. */
-Figure shaped(const Figure &figure, const ShapeValues &values);
+/* The figure as its sliders make it, with all of them back at 100. Colours, names and the number of parts stay. The order
+   in which someone moved them makes no difference. */
+Figure shaped(const Figure &figure);
 
 #endif

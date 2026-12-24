@@ -1,0 +1,27 @@
+name = "Sword"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 133
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["blade", 134, 133, 153, 12, 65, 61, 12],
+  ["hilt", 200, 196, 205, 25, 70, 20, 10],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["weapon", "Sword", [], [], [
+    ["Blade", "weapon", "right", "blade", 100, [10, 9], [0, -6],
+      [6, 5, 2, 12], [25, 2, 14, 8], [45, 5, 14, 5], [65, 5, 14, 6], [85, 2, 15, 7], [100, 3, 15, 3]],
+    ["Guard", "weapon", "right", "hilt", 20, [1, 0], [11, -10],
+      [3, 0, 24, 15], [8, 6, 39, 18]],
+    ["Grip", "weapon", "right", "hilt", 2, [3, 0], [-2, -3],
+      [-14, 3, 0, 0], [4, 13, 0, 3]],
+  ]],
+]

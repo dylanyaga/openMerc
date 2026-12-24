@@ -18,6 +18,8 @@
 #include <string>
 #include <vector>
 
+#include "figure/shape.h"
+
 /* The lengths of a body in pixels. A thing in the right hand is as long as `weapon`. */
 struct Body {
     double thigh = 13.3, shin = 13.5, ankle = 1.6, foot = 4.6, heel = 1.4, hip = 2.4;
@@ -119,27 +121,83 @@ struct Ring {
     bool operator==(const Ring &) const = default;
 };
 
+/* Whether a part on the hips is cloth that hangs free. The legs push it out where they are, and from there it falls
+   straight down. */
+enum class Hang {
+    No,
+    Closed, /* all around him: a robe, a skirt */
+    Open,   /* open in front: a cloak; only what is behind it pushes it out */
+    Flap,   /* a narrow piece in front of him or behind him: the legs push it to that side only */
+    Count
+};
+
+inline constexpr int HANGS = (int)Hang::Count;
+inline constexpr const char *HANG_NAMES[HANGS] = {"no", "closed", "open", "flap"};
+
+/* Where something is worn. There is one thing at a place; what comes later in this list lies over what comes before. */
+enum class Place {
+    Body, /* not worn: he himself */
+    Hair,
+    Beard,
+    Top,
+    Legs,
+    Feet,
+    Arms,
+    Shoulders,
+    Back,
+    Hat,
+    Weapon,
+    Count
+};
+
+inline constexpr int PLACES = (int)Place::Count;
+inline constexpr const char *PLACE_NAMES[PLACES] = {"body", "hair",      "beard", "top", "legs",  "feet",
+                                                    "arms", "shoulders", "back",  "hat", "weapon"};
+
 inline constexpr int MOST_RINGS = 24, MOST_PARTS = 200;
 
 struct Part {
     std::string name;
+    Place place = Place::Body; /* what it belongs to */
     Bone bone = Bone::Torso;
     Side side = Side::Middle;
     size_t material = 0;                   /* in the figure's list */
     double square = 0;                     /* percent: 0 its rings are round, 100 they are boxes */
     double round_start = 0, round_end = 0; /* pixels its ends bulge out; 0 = flat */
     double shift_front = 0, shift_out = 0; /* pixels off the bone, to its front and away from the middle */
-    std::vector<Ring> rings;               /* at least two, `at` rising */
+    Hang hang = Hang::No;
+    std::vector<Ring> rings; /* at least two, `at` rising */
 
     bool operator==(const Part &) const = default;
 };
 
+/* The body's part gets this material: tight clothes are the body's own shape in another colour, so they fit everybody */
+struct Cover {
+    std::string part;
+    size_t material = 0;
+
+    bool operator==(const Cover &) const = default;
+};
+
+/* Something he wears or holds, besides the parts that belong to its place. */
+struct Worn {
+    Place place = Place::Top;
+    std::string name;
+    std::vector<Cover> covers;      /* a part he does not have is nothing */
+    std::vector<std::string> hides; /* parts that are not seen under it */
+
+    bool operator==(const Worn &) const = default;
+};
+
+/* A body and what it wears. Without a body (no parts of Place::Body) it is a look, which others can put on. */
 struct Figure {
     std::string name;
     std::string poses; /* the name of its pose set */
     Body body;
     std::vector<Material> materials;
     std::vector<Part> parts;
+    std::vector<Worn> worn; /* in the order of their places */
+    ShapeValues shape = AS_HE_IS;
 
     bool operator==(const Figure &) const = default;
 };

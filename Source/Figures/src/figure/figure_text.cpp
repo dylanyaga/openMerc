@@ -20,6 +20,7 @@
 #include <algorithm>
 
 #include "Common/toml.h"
+#include "figure/worn.h"
 
 namespace fs = std::filesystem;
 
@@ -130,10 +131,23 @@ Material read_material(Check &check, const TomlValue &row)
     return m;
 }
 
+size_t read_material_name(Check &check, const TomlValue &v, const std::vector<Material> &materials,
+                          const std::string &what)
+{
+    const std::string material = check.text(v, what + ": the material");
+    const auto found = std::ranges::find(materials, material, &Material::name);
+
+    if (found == materials.end()) {
+        check.wrong(what + ": there is no material " + material);
+        return 0;
+    }
+    return (size_t)(found - materials.begin());
+}
+
 Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &materials)
 {
-    constexpr size_t FIXED = 7; /* before the rings */
-    const Values &v = check.list(row, FIXED + 2, FIXED + MOST_RINGS, "a part");
+    constexpr size_t FIXED = 7; /* before the rings, or before the word for hanging cloth */
+    const Values &v = check.list(row, FIXED + 2, FIXED + 1 + MOST_RINGS, "a part");
     Part p;
 
     if (!check.good()) {
@@ -145,13 +159,7 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
     if (is_paired(p.bone) && p.side == Side::Middle) {
         check.wrong(p.name + ": he has two of this bone, so its side can't be the middle");
     }
-    const std::string material = check.text(v[3], p.name + ": the material");
-    const auto found = std::ranges::find(materials, material, &Material::name);
-
-    if (found == materials.end()) {
-        check.wrong(p.name + ": there is no material " + material);
-    }
-    p.material = (size_t)(found - materials.begin());
+    p.material = read_material_name(check, v[3], materials, p.name);
     p.square = check.count(v[4], 100, p.name + ": how square it is");
     const Values &round = check.list(v[5], 2, 2, p.name + ": its round ends");
     const Values &shift = check.list(v[6], 2, 2, p.name + ": its shift");
@@ -163,8 +171,20 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
     p.round_end = check.number(round[1], 0, LONGEST, p.name + ": its round end");
     p.shift_front = check.number(shift[0], -LONGEST, LONGEST, p.name + ": its shift to the front");
     p.shift_out = check.number(shift[1], -LONGEST, LONGEST, p.name + ": its shift outwards");
-    for (size_t i = FIXED; i < v.size(); i++) {
-        const std::string what = p.name + ": ring " + std::to_string(i - FIXED + 1);
+    size_t first = FIXED;
+
+    if (v[FIXED].type == Type::string) {
+        p.hang = (Hang)check.word(v[FIXED], HANG_NAMES, HANGS, p.name + ": how it hangs");
+        first++;
+        if (p.bone != Bone::Hips || p.side != Side::Middle) {
+            check.wrong(p.name + ": only a part on the middle of the hips can hang");
+        }
+    }
+    if (v.size() < first + 2 || v.size() > first + MOST_RINGS) {
+        check.wrong(p.name + " needs 2 to " + std::to_string(MOST_RINGS) + " rings");
+    }
+    for (size_t i = first; i < v.size(); i++) {
+        const std::string what = p.name + ": ring " + std::to_string(i - first + 1);
         const Values &r = check.list(v[i], 4, 4, what);
 
         if (!check.good()) {
@@ -184,6 +204,160 @@ Part read_part(Check &check, const TomlValue &row, const std::vector<Material> &
         p.rings.push_back(ring);
     }
     return p;
+}
+
+/* one thing he wears, with its parts */
+void read_worn(Check &check, const TomlValue &row, Figure &f)
+{
+    const Values &v = check.list(row, 5, 5, "something worn");
+
+    if (!check.good()) {
+        return;
+    }
+    Worn w;
+
+    w.name = check.text(v[1], "the name of something worn");
+    w.place = (Place)check.word(v[0], PLACE_NAMES, PLACES, w.name + ": the place");
+    if (w.place == Place::Body || worn_at(f, w.place)) {
+        check.wrong(w.name + ": the place " + v[0].string + " is taken");
+    }
+    for (const TomlValue &c : check.list(v[2], 0, MOST_PARTS, w.name + ": what it covers")) {
+        const Values &names = check.list(c, 2, MOST_PARTS, w.name + ": a material and the parts that get it");
+
+        for (size_t i = 1; i < names.size(); i++) {
+            w.covers.push_back({check.text(names[i], w.name + ": a part it covers"),
+                                read_material_name(check, names[0], f.materials, w.name)});
+        }
+    }
+    for (const TomlValue &h : check.list(v[3], 0, MOST_PARTS, w.name + ": what it hides")) {
+        w.hides.push_back(check.text(h, w.name + ": a part it hides"));
+    }
+    for (const TomlValue &p : check.list(v[4], 0, MOST_PARTS, w.name + ": its parts")) {
+        f.parts.push_back(read_part(check, p, f.materials));
+        f.parts.back().place = w.place;
+    }
+    f.worn.push_back(w);
+}
+
+void read_slider(Check &check, const TomlValue &row, ShapeValues &shape)
+{
+    const Values &v = check.list(row, 2, 2, "a slider's name and percent");
+
+    if (!check.good()) {
+        return;
+    }
+    const auto slider =
+            std::ranges::find_if(SHAPE_SLIDERS, [&](const ShapeSlider &s) { return v[0].string == s.name; });
+
+    if (slider == std::end(SHAPE_SLIDERS)) {
+        check.wrong("shape: there is no slider " + v[0].string);
+        return;
+    }
+    shape[(size_t)(slider - std::begin(SHAPE_SLIDERS))] =
+            check.number(v[1], slider->least, slider->most, "shape: " + v[0].string, 1);
+}
+
+template <class It> std::string measures(const Figure &f, It from, It to)
+{
+    std::string text;
+
+    for (; from != to; from++) {
+        text += std::string(from->name) + " = " + tenths(f.body.*from->value) + "\n";
+    }
+    return text;
+}
+
+std::string part_row(const Part &p, const std::vector<Material> &materials, const std::string &indent)
+{
+    std::string text = indent + "[" + quoted(p.name) + ", " + quoted(BONE_NAMES[(int)p.bone]) + ", " +
+                       quoted(SIDE_NAMES[(int)p.side]) + ", " + quoted(materials[p.material].name) + ", " +
+                       std::to_string(std::lround(p.square)) + ", [" + tenths(p.round_start) + ", " +
+                       tenths(p.round_end) + "], [" + tenths(p.shift_front) + ", " + tenths(p.shift_out) + "]";
+
+    if (p.hang != Hang::No) {
+        text += ", " + quoted(HANG_NAMES[(int)p.hang]);
+    }
+    for (const Ring &r : p.rings) {
+        text += (&r == &p.rings.front() ? ",\n" + indent + "  [" : ", [") + std::to_string(std::lround(r.at)) + ", " +
+                tenths(r.wide) + ", " + tenths(r.fore) + ", " + tenths(r.back) + "]";
+    }
+    return text + "],\n";
+}
+
+std::string worn_row(const Worn &w, const Figure &f)
+{
+    std::string text = "  [" + quoted(PLACE_NAMES[(int)w.place]) + ", " + quoted(w.name) + ", [";
+
+    for (size_t i = 0; i < w.covers.size(); i++) {
+        const bool same = i > 0 && w.covers[i].material == w.covers[i - 1].material;
+
+        text += (same    ? ""
+                 : i > 0 ? "], [" + quoted(f.materials[w.covers[i].material].name)
+                         : "[" + quoted(f.materials[w.covers[i].material].name)) +
+                (", " + quoted(w.covers[i].part));
+    }
+    text += std::string(w.covers.empty() ? "" : "]") + "], [";
+    for (size_t i = 0; i < w.hides.size(); i++) {
+        text += (i ? ", " : "") + quoted(w.hides[i]);
+    }
+    text += "], [\n";
+    for (const Part &p : f.parts) {
+        if (p.place == w.place) {
+            text += part_row(p, f.materials, "    ");
+        }
+    }
+    return text + "  ]],\n";
+}
+
+/* what a figure and a look have in common */
+std::string looks(const Figure &f, bool body)
+{
+    std::string text;
+
+    if (f.shape != AS_HE_IS) {
+        text += "\n# the sliders of his shape that are not at 100 percent\nshape = [";
+        for (size_t i = 0, said = 0; i < f.shape.size(); i++) {
+            if (f.shape[i] != 100) {
+                text += (said++ ? ", [" : "[") + quoted(SHAPE_SLIDERS[i].name) + ", " +
+                        std::to_string(std::lround(f.shape[i])) + "]";
+            }
+        }
+        text += "]\n";
+    }
+    text += "\n# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine "
+            "is\n"
+            "materials = [\n";
+    for (const Material &m : f.materials) {
+        text += "  [" + quoted(m.name);
+        for (const double n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
+            text += ", " + std::to_string(std::lround(n));
+        }
+        text += "],\n";
+    }
+    text += "]\n\n# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, "
+            "how "
+            "far it is\n# off the bone (to the front, outwards); \"closed\", \"open\" or \"flap\" if it is hanging "
+            "cloth; then "
+            "its "
+            "rings: the place on\n# the bone in percent, its width to either side, to the front and to the back. All "
+            "but "
+            "the percents in tenths of a\n# pixel.\n";
+    if (body) {
+        text += "# These are his body's, with nothing on.\nparts = [\n";
+        for (const Part &p : f.parts) {
+            if (p.place == Place::Body) {
+                text += part_row(p, f.materials, "  ");
+            }
+        }
+        text += "]\n\n";
+    }
+    text += "# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts "
+            "of\n"
+            "# the body that get it), which parts it hides, its own parts.\nworn = [\n";
+    for (const Worn &w : f.worn) {
+        text += worn_row(w, f);
+    }
+    return text + "]\n";
 }
 
 /* the values any of the poses has */
@@ -246,41 +420,20 @@ bool read_file(const std::string &path, std::string &text, std::string &err)
 
 std::string figure_toml(const Figure &f)
 {
-    std::string text =
-            "name = " + quoted(f.name) + "\nposes = " + quoted(f.poses) + "\n\n# the body, in tenths of a pixel\n";
-
-    for (const BodyMeasure &m : BODY_MEASURES) {
-        text += std::string(m.name) + " = " + tenths(f.body.*m.value) + "\n";
-    }
-    text += "\n# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine "
-            "is\n"
-            "materials = [\n";
-    for (const Material &m : f.materials) {
-        text += "  [" + quoted(m.name);
-        for (const double n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
-            text += ", " + std::to_string(std::lround(n));
-        }
-        text += "],\n";
-    }
-    text += "]\n\n# name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far "
-            "it is "
-            "off the\n# bone (to the front, outwards); then its rings: the place on the bone in percent, its width to "
-            "either side, to the\n# front and to the back. All but the percents in tenths of a pixel.\nparts = [\n";
-    for (const Part &p : f.parts) {
-        text += "  [" + quoted(p.name) + ", " + quoted(BONE_NAMES[(int)p.bone]) + ", " +
-                quoted(SIDE_NAMES[(int)p.side]) + ", " + quoted(f.materials[p.material].name) + ", " +
-                std::to_string(std::lround(p.square)) + ", [" + tenths(p.round_start) + ", " + tenths(p.round_end) +
-                "], [" + tenths(p.shift_front) + ", " + tenths(p.shift_out) + "]";
-        for (const Ring &r : p.rings) {
-            text += (&r == &p.rings.front() ? ",\n    [" : ", [") + std::to_string(std::lround(r.at)) + ", " +
-                    tenths(r.wide) + ", " + tenths(r.fore) + ", " + tenths(r.back) + "]";
-        }
-        text += "],\n";
-    }
-    return text + "]\n";
+    return "name = " + quoted(f.name) + "\nposes = " + quoted(f.poses) + "\n\n# the body, in tenths of a pixel\n" +
+           measures(f, std::begin(BODY_MEASURES), std::end(BODY_MEASURES)) + looks(f, true);
 }
 
-bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
+std::string look_toml(const Figure &f)
+{
+    const bool armed = std::ranges::any_of(f.worn, [](const Worn &w) { return w.place == Place::Weapon; });
+
+    return "name = " + quoted(f.name) + "\n" +
+           (armed ? "\n# how long the weapon is, in tenths of a pixel\nweapon = " + tenths(f.body.weapon) + "\n" : "") +
+           looks(f, false);
+}
+
+bool look_from_toml(const std::string &text, Figure &out, std::string &err)
 {
     TomlTable table;
 
@@ -289,7 +442,7 @@ bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
     }
     Check check(err);
     Figure f;
-    const TomlValue *parts = nullptr;
+    const TomlValue *parts = nullptr, *worn = nullptr; /* they name materials, which may come later */
 
     for (const auto &[key, value] : table) {
         const auto measure =
@@ -303,8 +456,14 @@ bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
             for (const TomlValue &row : check.list(value, 0, MOST_PARTS, key)) {
                 f.materials.push_back(read_material(check, row));
             }
+        } else if (key == "shape") {
+            for (const TomlValue &row : check.list(value, 0, SHAPES, key)) {
+                read_slider(check, row, f.shape);
+            }
         } else if (key == "parts") {
-            parts = &value; /* they name materials, which may come later */
+            parts = &value;
+        } else if (key == "worn") {
+            worn = &value;
         } else if (measure != std::end(BODY_MEASURES)) {
             f.body.*measure->value = check.number(value, 0, LONGEST, key);
         } else {
@@ -316,13 +475,34 @@ bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
             f.parts.push_back(read_part(check, row, f.materials));
         }
     }
-    if (f.name.empty() || f.poses.empty()) {
-        check.wrong("a figure needs a name and its poses");
+    if (worn) {
+        for (const TomlValue &row : check.list(*worn, 0, PLACES - 1, "worn")) {
+            read_worn(check, row, f);
+        }
+    }
+    if (f.name.empty()) {
+        check.wrong("it needs a name");
     }
     if (check.good()) {
+        std::ranges::sort(f.worn, {}, &Worn::place);
         out = f;
     }
     return check.good();
+}
+
+bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
+{
+    Figure f;
+
+    if (!look_from_toml(text, f, err)) {
+        return false;
+    }
+    if (f.poses.empty()) {
+        err = "a figure needs its poses";
+        return false;
+    }
+    out = f;
+    return true;
 }
 
 std::string poses_toml(const PoseSet &s)
@@ -438,6 +618,20 @@ bool load_figure(const std::string &path, Figure &figure, PoseSet &poses, std::s
     }
     if (!poses_from_toml(text, poses, err)) {
         err = of_poses + ": " + err;
+        return false;
+    }
+    return true;
+}
+
+bool load_look(const std::string &path, Figure &look, std::string &err)
+{
+    std::string text;
+
+    if (!read_file(path, text, err)) {
+        return false;
+    }
+    if (!look_from_toml(text, look, err)) {
+        err = path + ": " + err;
         return false;
     }
     return true;

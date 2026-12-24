@@ -40,7 +40,8 @@ struct Knob {
 
 std::vector<Knob> body_knobs();
 /* every angle of the poses `of` gives a reference to, so several can be found at once */
-std::vector<Knob> pose_knobs(const std::function<Pose &(Subject &)> &of);
+/* how a cloak trails is among them only if asked for: on who wears none it would be searched for in vain */
+std::vector<Knob> pose_knobs(const std::function<Pose &(Subject &)> &of, bool cloak = false);
 /* the rings, ends, squareness and place of a part */
 std::vector<Knob> part_knobs(const Figure &figure, size_t part);
 std::vector<Knob> material_knobs(size_t material);

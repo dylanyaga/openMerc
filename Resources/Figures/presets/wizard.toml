@@ -1,0 +1,62 @@
+name = "Wizard"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 170
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hair", 226, 226, 232, 52, 36, 10, 9],
+  ["robe", 58, 84, 160, 34, 62, 4, 6],
+  ["belt", 104, 66, 34, 22, 62, 14, 6],
+  ["boots", 96, 62, 36, 32, 52, 12, 14],
+  ["hat", 58, 84, 160, 34, 62, 4, 6],
+  ["wood", 122, 78, 40, 22, 62, 14, 6],
+  ["orb", 90, 170, 230, 40, 60, 60, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["hair", "Long hair", [], [], [
+    ["Hair", "head", "middle", "hair", 20, [8, 0], [1, 0],
+      [-10, 37, 6, 25], [25, 28, 8, 29], [50, 35, 12, 29], [70, 31, 15, 28]],
+    ["Long hair", "torso", "middle", "hair", 17, [15, 6], [-18, 0],
+      [50, 14, 0, 30], [70, 37, 4, 33], [90, 37, 11, 25], [110, 22, 0, 19], [125, 14, 1, 13]],
+  ]],
+  ["beard", "Long beard", [], [], [
+    ["Beard", "head", "middle", "hair", 0, [6, 3], [10, 0],
+      [-210, 4, 30, 0], [-160, 14, 36, 0], [-90, 24, 40, 0], [-20, 30, 36, 8], [10, 31, 24, 16], [28, 25, 2, 16]],
+    ["Moustache", "head", "middle", "hair", 20, [2, 2], [12, 0],
+      [2, 30, 26, 0], [14, 26, 27, 0], [23, 12, 24, 0]],
+  ]],
+  ["top", "Robe", [["robe", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat", "Upper arm", "Forearm"]], [], [
+    ["Robe", "hips", "middle", "robe", 10, [2, 2], [0, 0], "closed",
+      [-140, 50, 40, 44], [-90, 48, 36, 40], [-40, 46, 30, 36], [4, 46, 27, 33]],
+    ["Sleeve", "upper arm", "both", "robe", 0, [8, 4], [-4, 2],
+      [-8, 24, 26, 20], [100, 26, 26, 24]],
+    ["Sleeve end", "forearm", "both", "robe", 0, [4, 0], [-5, 2],
+      [-4, 26, 24, 24], [92, 33, 34, 30]],
+    ["Belt", "torso", "middle", "belt", 24, [0, 0], [4, 0],
+      [-2, 47, 23, 31], [8, 48, 24, 31]],
+  ]],
+  ["feet", "Shoes", [["boots", "Foot"]], [], [
+    ["Shoe", "shin", "both", "boots", 0, [4, 2], [0, 0],
+      [86, 16, 20, 17], [100, 17, 10, 15]],
+  ]],
+  ["hat", "Pointed hat", [], ["Bun", "Mohawk"], [
+    ["Hat brim", "head", "middle", "hat", 0, [2, 2], [-3, 0],
+      [62, 52, 52, 50], [70, 50, 50, 48]],
+    ["Hat", "head", "middle", "hat", 0, [0, 8], [-4, 0],
+      [66, 31, 34, 32], [110, 24, 26, 25], [160, 13, 14, 14], [215, 3, 3, 4]],
+  ]],
+  ["weapon", "Magic staff", [], [], [
+    ["Staff", "weapon", "right", "wood", 0, [6, 6], [0, -4],
+      [-70, 8, 8, 8], [100, 9, 9, 9]],
+    ["Orb", "weapon", "right", "orb", 0, [22, 22], [0, -4],
+      [100, 20, 20, 20], [110, 20, 20, 20]],
+  ]],
+]

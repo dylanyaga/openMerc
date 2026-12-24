@@ -1,0 +1,21 @@
+name = "Pointed hat"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hat", 70, 74, 110, 34, 62, 4, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["hat", "Pointed hat", [], ["Bun", "Mohawk"], [
+    ["Hat brim", "head", "middle", "hat", 0, [2, 2], [-3, 0],
+      [62, 52, 52, 50], [70, 50, 50, 48]],
+    ["Hat", "head", "middle", "hat", 0, [0, 8], [-4, 0],
+      [66, 31, 34, 32], [110, 24, 26, 25], [160, 13, 14, 14], [215, 3, 3, 4]],
+  ]],
+]

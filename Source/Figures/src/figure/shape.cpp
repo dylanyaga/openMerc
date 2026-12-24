@@ -10,10 +10,12 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-#include "edit/shape.h"
+#include "figure/shape.h"
 
 #include <algorithm>
 #include <cmath>
+
+#include "figure/figure.h"
 
 namespace {
 
@@ -104,6 +106,18 @@ void lengthen(Figure &f, double by, std::initializer_list<double Body::*> bones)
     }
 }
 
+/* a robe's hem goes with the feet: below the hips its places are percents of the torso */
+void move_hem(Figure &f, double by)
+{
+    for (Part &p : f.parts) {
+        for (Ring &r : p.rings) {
+            if (p.hang != Hang::No && r.at < 0) {
+                r.at *= by;
+            }
+        }
+    }
+}
+
 void apply(Figure &f, Shape slider, double by)
 {
     const auto at_top = [](double at) {
@@ -148,12 +162,14 @@ void apply(Figure &f, Shape slider, double by)
         break;
     case Shape::Torso:
         lengthen(f, by, {&Body::torso});
+        move_hem(f, 1 / by);
         break;
     case Shape::Arms:
         lengthen(f, by, {&Body::upper_arm, &Body::forearm});
         break;
     case Shape::Legs:
         lengthen(f, by, {&Body::thigh, &Body::shin});
+        move_hem(f, by);
         break;
     case Shape::ArmWidth:
         thicken_all(f, by, is_arm);
@@ -171,10 +187,12 @@ void apply(Figure &f, Shape slider, double by)
 
 } // namespace
 
-Figure shaped(const Figure &figure, const ShapeValues &values)
+Figure shaped(const Figure &figure)
 {
+    const ShapeValues &values = figure.shape;
     Figure out = figure;
 
+    out.shape = AS_HE_IS;
     for (int i = 0; i < SHAPES; i++) {
         if (values[(size_t)i] != 100) {
             apply(out, (Shape)i, values[(size_t)i] / 100);

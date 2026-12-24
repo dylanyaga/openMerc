@@ -15,6 +15,7 @@
 #include <filesystem>
 
 #include "figure/figure_text.h"
+#include "figure/worn.h"
 
 namespace fs = std::filesystem;
 
@@ -39,10 +40,10 @@ std::string file_name(const std::string &name)
 
 bool Document::open(const std::string &path, std::string &err)
 {
-    State first;
+    Figure first;
     PoseSet poses;
 
-    if (!load_figure(path, first.figure, poses, err)) {
+    if (!load_figure(path, first, poses, err)) {
         return false;
     }
     file = path;
@@ -55,7 +56,7 @@ bool Document::open(const std::string &path, std::string &err)
 
 bool Document::save(std::string &err)
 {
-    if (!save_text(figure_toml(now), file, err)) {
+    if (!save_text(figure_toml(figure()), file, err)) {
         return false;
     }
     saved = at;
@@ -77,15 +78,15 @@ bool Document::save_as(const std::string &name, std::string &err)
         err = "there is a character in " + path + " already";
         return false;
     }
-    Figure renamed = now;
+    Figure renamed = figure();
 
     renamed.name = name;
     if (!save_text(figure_toml(renamed), path, err)) {
         return false;
     }
     /* the name is not a step that could be undone: the way back leads to him under his new name */
-    for (State &s : states) {
-        s.figure.name = name;
+    for (Figure &f : states) {
+        f.name = name;
     }
     file = path;
     saved = at;
@@ -100,19 +101,27 @@ double Document::shape(Shape slider) const
 
 void Document::set_shape(Shape slider, double percent)
 {
-    change(SHAPE_SLIDERS[(size_t)slider].name, [&](State &s) { s.shape[(size_t)slider] = percent; });
+    change(SHAPE_SLIDERS[(size_t)slider].name, [&](Figure &f) { f.shape[(size_t)slider] = percent; });
 }
 
 void Document::reset_shape()
 {
-    settle();
-    change("", [](State &s) { s.shape = AS_HE_IS; });
-    settle();
+    step([](Figure &f) { f.shape = AS_HE_IS; });
+}
+
+void Document::wear(const Figure &look, Place place)
+{
+    step([&](Figure &f) { put_on(f, look, place); });
+}
+
+void Document::take(const Figure &look, bool shape, bool clothes)
+{
+    step([&](Figure &f) { take_look(f, look, shape, clothes); });
 }
 
 void Document::set_material(size_t material, const Material &value)
 {
-    change("material " + std::to_string(material), [&](State &s) { s.figure.materials.at(material) = value; });
+    change("material " + std::to_string(material), [&](Figure &f) { f.materials.at(material) = value; });
 }
 
 void Document::settle()
@@ -120,9 +129,9 @@ void Document::settle()
     changing.clear();
 }
 
-void Document::change(const std::string &what, const std::function<void(State &)> &how)
+void Document::change(const std::string &what, const std::function<void(Figure &)> &how)
 {
-    State next = states.at(at);
+    Figure next = states.at(at);
 
     how(next);
     if (next == states[at]) {
@@ -140,14 +149,19 @@ void Document::change(const std::string &what, const std::function<void(State &)
     } else {
         states[at] = next;
     }
-    now = shaped(states[at].figure, states[at].shape);
     changes++;
+}
+
+void Document::step(const std::function<void(Figure &)> &how)
+{
+    settle();
+    change("", how);
+    settle();
 }
 
 void Document::show(size_t state)
 {
     at = state;
-    now = shaped(states[at].figure, states[at].shape);
     changes++;
     settle();
 }

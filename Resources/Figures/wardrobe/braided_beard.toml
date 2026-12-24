@@ -1,0 +1,23 @@
+name = "Braided beard"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hair", 111, 50, 25, 19, 65, 74, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["beard", "Braided beard", [], [], [
+    ["Beard", "head", "middle", "hair", 0, [6, 3], [10, 0],
+      [-84, 24, 40, 0], [-50, 37, 47, 0], [-12, 41, 42, 8], [8, 37, 30, 16], [26, 28, 4, 16]],
+    ["Moustache", "head", "middle", "hair", 20, [2, 2], [12, 0],
+      [4, 36, 30, 0], [14, 30, 31, 0], [23, 13, 27, 0]],
+    ["Beard braid", "head", "both", "hair", 0, [3, 3], [0, 14],
+      [-176, 4, 42, -34], [-161, 10, 48, -28], [-146, 5, 43, -33], [-131, 11, 49, -27], [-116, 6, 44, -32], [-101, 11, 49, -27], [-86, 7, 45, -31], [-71, 11, 49, -27]],
+  ]],
+]

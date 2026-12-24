@@ -1,0 +1,78 @@
+name = "Dwarf"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 150
+
+# the sliders of his shape that are not at 100 percent
+shape = [["Build", 140], ["Head", 120], ["Shoulders", 108], ["Upper body", 96], ["Arm length", 90], ["Leg length", 61]]
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hair", 196, 86, 28, 52, 36, 10, 9],
+  ["steel", 150, 146, 140, 12, 65, 61, 12],
+  ["trousers", 86, 92, 130, 34, 62, 4, 6],
+  ["belt", 104, 66, 34, 22, 62, 14, 6],
+  ["boots", 232, 101, 39, 32, 52, 12, 14],
+  ["leather", 120, 45, 40, 32, 52, 12, 14],
+  ["wood", 122, 78, 40, 22, 62, 14, 6],
+  ["iron", 140, 142, 156, 12, 65, 61, 12],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["hair", "Braids", [], [], [
+    ["Hair", "head", "middle", "hair", 0, [5, 12], [-5, 0],
+      [16, 24, 0, 27], [56, 30, 12, 33], [76, 29, 29, 30], [96, 24, 26, 24]],
+    ["Braid", "head", "both", "hair", 0, [3, 3], [0, 27],
+      [-168, 6, 44, -32], [-152, 10, 48, -28], [-136, 6, 44, -32], [-120, 10, 48, -28], [-104, 6, 44, -32], [-88, 10, 48, -28], [-72, 6, 44, -32], [-56, 10, 48, -28], [-40, 6, 44, -32], [-24, 10, 48, -28], [-8, 6, 24, -12], [8, 10, 28, -8], [24, 6, 24, -12]],
+  ]],
+  ["beard", "Bushy beard", [], [], [
+    ["Beard", "head", "middle", "hair", 0, [6, 3], [10, 0],
+      [-112, 9, 38, 0], [-84, 28, 46, 0], [-46, 40, 48, 0], [-12, 41, 42, 8], [8, 37, 30, 16], [26, 28, 4, 16]],
+    ["Moustache", "head", "middle", "hair", 20, [2, 2], [12, 0],
+      [4, 36, 30, 0], [14, 30, 31, 0], [23, 13, 27, 0]],
+  ]],
+  ["top", "Plate armour", [["steel", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
+    ["Breastplate", "torso", "middle", "steel", 30, [4, 6], [4, 0],
+      [6, 42, 24, 26], [30, 42, 24, 26], [55, 52, 33, 31], [76, 58, 35, 31], [92, 34, 27, 27]],
+    ["Tasset", "hips", "middle", "steel", 40, [2, 0], [-3, 0],
+      [-26, 46, 28, 28], [4, 46, 27, 33]],
+  ]],
+  ["legs", "Trousers", [["trousers", "Seat"]], ["Skirt", "Greave"], [
+    ["Trouser leg", "thigh", "both", "trousers", 10, [14, 4], [-3, 4],
+      [0, 30, 27, 29], [50, 27, 28, 26], [100, 23, 22, 21]],
+    ["Trouser shin", "shin", "both", "trousers", 10, [8, 2], [-1, 4],
+      [-6, 23, 23, 21], [35, 22, 20, 24], [72, 22, 22, 22]],
+    ["Trouser top", "hips", "middle", "trousers", 30, [4, 2], [-2, 0],
+      [-16, 34, 22, 20], [2, 43, 26, 29], [14, 42, 22, 26]],
+    ["Belt", "torso", "middle", "belt", 24, [0, 0], [4, 0],
+      [-2, 47, 23, 31], [8, 48, 24, 31]],
+  ]],
+  ["feet", "Boots", [["boots", "Foot"]], [], [
+    ["Boot", "shin", "both", "boots", 0, [22, 4], [0, 0],
+      [60, 20, 26, 21], [80, 15, 22, 18], [100, 17, 6, 15]],
+  ]],
+  ["arms", "Bracers", [], [], [
+    ["Bracer", "forearm", "both", "leather", 0, [0, 2], [-6, 4],
+      [-4, 23, 11, 18], [30, 12, 14, 18], [100, 9, 14, 12]],
+  ]],
+  ["shoulders", "Plate shoulders", [], [], [
+    ["Pauldron", "upper arm", "both", "steel", 0, [18, 2], [0, 4],
+      [-22, 16, 20, 20], [-4, 34, 36, 36], [18, 33, 34, 34], [34, 27, 28, 28]],
+  ]],
+  ["hat", "Helmet", [], ["Hair", "Bun", "Mohawk", "Ponytail"], [
+    ["Helmet", "head", "middle", "steel", 20, [20, 4], [-3, 0],
+      [30, 33, 8, 38], [56, 34, 22, 38], [66, 34, 38, 36], [90, 29, 34, 30], [104, 18, 22, 20]],
+  ]],
+  ["weapon", "Double axe", [], [], [
+    ["Shaft", "weapon", "right", "wood", 0, [3, 6], [0, -4],
+      [-16, 8, 8, 8], [104, 8, 8, 8]],
+    ["Axe blades", "weapon", "right", "iron", 100, [0, 0], [0, -4],
+      [62, 2, 62, 62], [68, 4, 58, 58], [75, 8, 28, 28], [85, 8, 28, 28], [93, 4, 58, 58], [101, 2, 64, 64]],
+  ]],
+]

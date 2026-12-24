@@ -1,0 +1,65 @@
+name = "Warrior"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 133
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hair", 111, 50, 25, 19, 65, 74, 8],
+  ["leather", 230, 80, 27, 8, 7, 108, 22],
+  ["boots", 232, 101, 39, 32, 52, 12, 14],
+  ["cloak", 187, 11, 11, 30, 62, 5, 8],
+  ["blade", 134, 133, 153, 12, 65, 61, 12],
+  ["hilt", 200, 196, 205, 25, 70, 20, 10],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["hair", "Short hair", [], [], [
+    ["Hair", "head", "middle", "hair", 0, [5, 12], [-5, 0],
+      [22, 22, 0, 24], [54, 29, 8, 32], [76, 29, 29, 30], [96, 24, 26, 24]],
+  ]],
+  ["top", "Leather vest", [["leather", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat"]], [], [
+    ["Skirt", "hips", "middle", "leather", 54, [2, 0], [-6, 0],
+      [-20, 32, 17, 5], [5, 45, 28, 33]],
+  ]],
+  ["feet", "High boots", [["boots", "Foot"]], [], [
+    ["Boot", "shin", "both", "boots", 0, [22, 4], [0, 0],
+      [60, 20, 26, 21], [80, 15, 22, 18], [100, 17, 6, 15]],
+    ["Greave", "shin", "both", "leather", 2, [11, 3], [3, 2],
+      [-10, 20, 25, 0], [8, 18, 17, 3], [25, 19, 22, 0], [40, 19, 26, 0], [55, 16, 27, 1], [68, 12, 20, 1]],
+  ]],
+  ["arms", "Bracers", [], [], [
+    ["Bracer", "forearm", "both", "leather", 0, [0, 2], [-6, 4],
+      [-4, 23, 11, 18], [30, 12, 14, 18], [100, 9, 14, 12]],
+  ]],
+  ["shoulders", "Leather shoulders", [], [], [
+    ["Shoulder pad", "upper arm", "both", "leather", 5, [0, 2], [0, -16],
+      [-15, 9, 10, 5], [8, 29, 25, 20]],
+  ]],
+  ["back", "Cape", [], [], [
+    ["Collar", "torso", "middle", "cloak", 0, [0, 2], [1, 0],
+      [84, 73, 5, 29], [94, 38, 8, 19], [102, 8, 13, 13]],
+    ["Cape", "torso", "middle", "cloak", 0, [23, 2], [-9, 0],
+      [-6, 66, 2, 34], [30, 67, 0, 29], [60, 73, 1, 28], [92, 46, 0, 18]],
+    ["Cape below", "hips", "middle", "cloak", 0, [0, 5], [-10, 0], "open",
+      [-112, 73, 0, 34], [-60, 68, 0, 34], [2, 65, 1, 34]],
+  ]],
+  ["hat", "Cap", [], ["Bun", "Mohawk"], [
+    ["Cap", "head", "middle", "leather", 34, [16, 4], [-6, 0],
+      [62, 28, 35, 25], [72, 25, 29, 27], [82, 25, 31, 21], [92, 26, 31, 22], [100, 24, 31, 15]],
+  ]],
+  ["weapon", "Sword", [], [], [
+    ["Blade", "weapon", "right", "blade", 100, [10, 9], [0, -6],
+      [6, 5, 2, 12], [25, 2, 14, 8], [45, 5, 14, 5], [65, 5, 14, 6], [85, 2, 15, 7], [100, 3, 15, 3]],
+    ["Guard", "weapon", "right", "hilt", 20, [1, 0], [11, -10],
+      [3, 0, 24, 15], [8, 6, 39, 18]],
+    ["Grip", "weapon", "right", "hilt", 2, [3, 0], [-2, -3],
+      [-14, 3, 0, 0], [4, 13, 0, 3]],
+  ]],
+]

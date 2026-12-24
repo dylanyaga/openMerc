@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-#include "edit/shape.h"
+#include "figure/figure.h"
 #include "figure/pose.h"
 
 class Document {
@@ -39,10 +39,10 @@ class Document {
     {
         return file;
     }
-    /* as he looks now: what is drawn and saved */
+    /* as he is now, with his sliders and what he wears: what is drawn and saved */
     const Figure &figure() const
     {
-        return now;
+        return is_open() ? states[at] : nobody;
     }
     const PoseSet &poses() const
     {
@@ -58,6 +58,10 @@ class Document {
     void set_shape(Shape slider, double percent);
     void reset_shape();
     void set_material(size_t material, const Material &value);
+    /* what the look has at this place; nothing there if it has nothing */
+    void wear(const Figure &look, Place place);
+    /* the look's shape, its clothes with their colours, or both */
+    void take(const Figure &look, bool shape, bool clothes);
 
     /* A slider that is dragged changes him in many small steps, which go back as one. This ends it: the next change is
        one of its own. */
@@ -78,23 +82,19 @@ class Document {
     }
 
   private:
-    struct State {
-        Figure figure; /* with every slider at 100 */
-        ShapeValues shape = AS_HE_IS;
-
-        bool operator==(const State &) const = default;
-    };
     static constexpr size_t NEVER = (size_t)-1;
 
-    void change(const std::string &what, const std::function<void(State &)> &how);
+    void change(const std::string &what, const std::function<void(Figure &)> &how);
+    /* a change that is a step of its own */
+    void step(const std::function<void(Figure &)> &how);
     void show(size_t state);
 
     std::string file;
     PoseSet moves;
-    Figure now;
-    std::vector<State> states; /* the way he came, and what was undone */
-    size_t at = 0, saved = 0;  /* among them */
-    std::string changing;      /* what the last state is still changing */
+    Figure nobody;
+    std::vector<Figure> states; /* the way he came, and what was undone */
+    size_t at = 0, saved = 0;   /* among them */
+    std::string changing;       /* what the last state is still changing */
     unsigned changes = 0;
 };
 

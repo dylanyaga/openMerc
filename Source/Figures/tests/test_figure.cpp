@@ -350,7 +350,7 @@ TEST_CASE("a file with a mistake is refused and the mistake is named")
     REQUIRE_MESSAGE(figure_from_toml(part("hand", "both", "skin", rings), f, err), err);
     CHECK(told(start + "tail = 5\n") == "unknown: tail");
     CHECK(told(start + "thigh = 601\n") == "thigh must be a number from 0 to 600");
-    CHECK(told("name = \"A\"\n") == "a figure needs a name and its poses");
+    CHECK(told("name = \"A\"\n") == "a figure needs its poses");
     CHECK(told(part("wing", "both", "skin", rings)) == "Arm: the bone is unknown: wing");
     CHECK(told(part("hand", "up", "skin", rings)) == "Arm: the side is unknown: up");
     CHECK(told(part("hand", "both", "gold", rings)) == "Arm: there is no material gold");

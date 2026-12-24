@@ -1,0 +1,22 @@
+name = "Steel shoulders"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["steel", 150, 154, 170, 12, 65, 61, 12],
+  ["brass", 214, 170, 60, 12, 65, 61, 12],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["shoulders", "Steel shoulders", [], [], [
+    ["Big pad", "upper arm", "both", "steel", 10, [20, 2], [0, 10],
+      [-34, 24, 26, 26], [-10, 42, 42, 42], [12, 40, 40, 40], [22, 34, 36, 36]],
+    ["Pad rim", "upper arm", "both", "brass", 10, [0, 0], [0, 10],
+      [14, 42, 42, 42], [24, 40, 41, 41]],
+  ]],
+]

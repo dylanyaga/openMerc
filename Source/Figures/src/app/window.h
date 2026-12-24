@@ -20,8 +20,10 @@
 
 #include "app/textures.h"
 #include "edit/document.h"
+#include "edit/fittings.h"
 #include "edit/pictures.h"
 #include "edit/stage.h"
+#include "edit/wardrobe.h"
 
 class Window {
   public:
@@ -41,6 +43,11 @@ class Window {
     Stage stage;
 
   private:
+    enum class Tab {
+        Shape,
+        Clothes,
+        Presets
+    };
     enum class Ask {
         Nothing,
         Quit,
@@ -49,9 +56,14 @@ class Window {
 
     void menus();
     void keys();
+    void left_panel();
     void shape_panel();
+    void clothes_panel();
+    void presets_panel();
+    void colour(Material &m);
+    void surface(Material &m);
     void look_panel();
-    void material(size_t which);
+    void material(size_t which, const std::vector<std::string> &on);
     void middle();
     void ground(ImVec2 centre, float zoom);
     void person(const char *place, const Picture &picture, ImVec2 centre, float zoom, const char *name);
@@ -66,13 +78,18 @@ class Window {
     std::string figures, graphics;
     Textures textures;
     Pictures pictures;
+    Wardrobe wardrobe;
+    Fittings fittings;
+    Tab tab = Tab::Shape;
+    Place chosen_place = Place::Weapon;              /* whose things are shown */
+    bool preset_shape = true, preset_clothes = true; /* what is taken from a preset */
     PictureSet original;
     int compared = 0;
     int floor = 0;
     Ask ask = Ask::Nothing;
     std::string wanted;    /* the file to open once the question is answered */
     std::string open_next; /* a popup's name */
-    std::string new_name, problem;
+    std::string new_name, new_preset, problem;
     std::vector<std::pair<std::string, Picture>> characters; /* the files, and how each looks */
 };
 

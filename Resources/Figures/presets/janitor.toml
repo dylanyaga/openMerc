@@ -1,0 +1,61 @@
+name = "Janitor"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 175
+
+# the sliders of his shape that are not at 100 percent
+shape = [["Build", 108], ["Belly", 150]]
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hair", 120, 118, 116, 52, 36, 10, 9],
+  ["shirt", 140, 150, 150, 34, 62, 4, 6],
+  ["trousers", 74, 84, 96, 34, 62, 4, 6],
+  ["belt", 104, 66, 34, 22, 62, 14, 6],
+  ["boots", 70, 56, 44, 32, 52, 12, 14],
+  ["wood", 122, 78, 40, 22, 62, 14, 6],
+  ["straw", 206, 166, 78, 34, 62, 4, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["hair", "Short hair", [], [], [
+    ["Hair", "head", "middle", "hair", 0, [5, 12], [-5, 0],
+      [22, 22, 0, 24], [54, 29, 8, 32], [76, 29, 29, 30], [96, 24, 26, 24]],
+  ]],
+  ["beard", "Moustache", [], [], [
+    ["Moustache", "head", "middle", "hair", 20, [3, 2], [12, 0],
+      [8, 26, 24, 0], [16, 24, 25, 0], [23, 12, 23, 0]],
+  ]],
+  ["top", "Shirt", [["shirt", "Trunk", "Chest", "Belly", "Shoulder blade", "Seat", "Upper arm", "Forearm"]], [], [
+    ["Skirt", "hips", "middle", "shirt", 54, [2, 0], [-6, 0],
+      [-20, 34, 19, 7], [5, 46, 29, 34]],
+  ]],
+  ["legs", "Trousers", [["trousers", "Seat"]], ["Skirt", "Greave"], [
+    ["Trouser leg", "thigh", "both", "trousers", 10, [14, 4], [-3, 4],
+      [0, 30, 27, 29], [50, 27, 28, 26], [100, 23, 22, 21]],
+    ["Trouser shin", "shin", "both", "trousers", 10, [8, 2], [-1, 4],
+      [-6, 23, 23, 21], [35, 22, 20, 24], [72, 22, 22, 22]],
+    ["Trouser top", "hips", "middle", "trousers", 30, [4, 2], [-2, 0],
+      [-16, 34, 22, 20], [2, 43, 26, 29], [14, 42, 22, 26]],
+    ["Belt", "torso", "middle", "belt", 24, [0, 0], [4, 0],
+      [-2, 47, 23, 31], [8, 48, 24, 31]],
+  ]],
+  ["feet", "Shoes", [["boots", "Foot"]], [], [
+    ["Shoe", "shin", "both", "boots", 0, [4, 2], [0, 0],
+      [86, 16, 20, 17], [100, 17, 10, 15]],
+  ]],
+  ["weapon", "Broom", [], [], [
+    ["Broomstick", "weapon", "right", "wood", 0, [4, 4], [0, -4],
+      [-70, 7, 7, 7], [80, 7, 7, 7]],
+    ["Band", "weapon", "right", "belt", 0, [2, 2], [0, -4],
+      [72, 14, 12, 12], [79, 17, 14, 14]],
+    ["Bristles", "weapon", "right", "straw", 40, [3, 2], [0, -4],
+      [77, 17, 14, 14], [88, 30, 17, 17], [106, 38, 19, 19]],
+  ]],
+]

@@ -58,13 +58,21 @@ std::vector<Knob> body_knobs()
     return out;
 }
 
-std::vector<Knob> pose_knobs(const std::function<Pose &(Subject &)> &of)
+bool wears_cloak(const Figure &figure)
+{
+    return std::ranges::any_of(figure.parts, [](const Part &p) { return p.hang == Hang::Open; });
+}
+
+std::vector<Knob> pose_knobs(const std::function<Pose &(Subject &)> &of, bool cloak)
 {
     std::vector<Knob> out;
 
     for (const PoseValue &v : POSE_VALUES) {
         const bool pixels = v.value == &Pose::forward || v.value == &Pose::rise;
 
+        if (v.value == &Pose::cape && !cloak) {
+            continue;
+        }
         out.push_back({v.name, [of, value = v.value](Subject &s) -> double & { return of(s).*value; },
                        pixels ? 0.7 : ANGLE_STEP, v.least, v.most});
     }
@@ -432,7 +440,7 @@ void fit_body(Subject &subject, const Judge &judge, const Effort &effort, const 
     Searches searches(subject, judge, effort);
     std::vector<Knob> body = body_knobs();
 
-    for (const Knob &k : pose_knobs([](Subject &s) -> Pose & { return s.poses.stand; })) {
+    for (const Knob &k : pose_knobs([](Subject &s) -> Pose & { return s.poses.stand; }, wears_cloak(subject.figure))) {
         body.push_back(k);
     }
     for (int round = 1; round <= effort.rounds; round++) {
@@ -552,7 +560,8 @@ class MotionRound {
     }
     std::vector<Knob> angles_of(size_t frame) const
     {
-        return pose_knobs([this, frame](Subject &s) -> Pose & { return frames_of(s.poses, motion)[frame]; });
+        return pose_knobs([this, frame](Subject &s) -> Pose & { return frames_of(s.poses, motion)[frame]; },
+                          wears_cloak(subject.figure));
     }
     Attempt look(size_t frame, const Pose &from, const Pull &pull, const SearchOptions &options) const
     {

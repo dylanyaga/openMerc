@@ -48,7 +48,7 @@ Ring outline_at(const std::vector<Ring> &rings, double at);
 /* adds the part as it is on this one of the bones it hangs on (its mirror image comes with the bone's `out`) */
 void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const Mesh &mesh = {});
 
-/* all parts of the figure */
+/* all parts of the figure that are seen, with its sliders where they are */
 Surface figure_surface(const Figure &figure, const Pose &pose, const Mesh &mesh = {});
 
 #endif

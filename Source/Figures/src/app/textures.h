@@ -23,6 +23,25 @@
 #include "imgui.h"
 #include "draw/picture.h"
 
+/* While it is there, what goes into the draw list keeps its pixels sharp: ImGui's renderer smooths every picture, whatever
+   its texture says. */
+class Sharp {
+  public:
+    explicit Sharp(ImDrawList *to) : list(to)
+    {
+        list->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+    }
+    ~Sharp()
+    {
+        list->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
+    }
+    Sharp(const Sharp &) = delete;
+    Sharp &operator=(const Sharp &) = delete;
+
+  private:
+    ImDrawList *list;
+};
+
 class Textures {
   public:
     explicit Textures(SDL_Renderer *r) : renderer(r)

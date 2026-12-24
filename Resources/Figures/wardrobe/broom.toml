@@ -1,0 +1,28 @@
+name = "Broom"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 175
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["wood", 122, 78, 40, 22, 62, 14, 6],
+  ["belt", 104, 66, 34, 22, 62, 14, 6],
+  ["straw", 206, 166, 78, 34, 62, 4, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["weapon", "Broom", [], [], [
+    ["Broomstick", "weapon", "right", "wood", 0, [4, 4], [0, -4],
+      [-70, 7, 7, 7], [80, 7, 7, 7]],
+    ["Band", "weapon", "right", "belt", 0, [2, 2], [0, -4],
+      [72, 14, 12, 12], [79, 17, 14, 14]],
+    ["Bristles", "weapon", "right", "straw", 40, [3, 2], [0, -4],
+      [77, 17, 14, 14], [88, 30, 17, 17], [106, 38, 19, 19]],
+  ]],
+]

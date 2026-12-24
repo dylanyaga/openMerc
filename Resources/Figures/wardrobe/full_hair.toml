@@ -1,0 +1,19 @@
+name = "Full hair"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hair", 111, 50, 25, 19, 65, 74, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["hair", "Full hair", [], [], [
+    ["Hair", "head", "middle", "hair", 0, [8, 14], [-5, 0],
+      [-6, 28, 2, 28], [24, 35, 5, 34], [54, 36, 14, 36], [76, 34, 32, 34], [96, 27, 29, 28]],
+  ]],
+]

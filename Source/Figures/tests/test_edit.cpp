@@ -19,9 +19,9 @@
 #include "draw/character_set.h"
 #include "edit/document.h"
 #include "edit/pictures.h"
-#include "edit/shape.h"
 #include "edit/stage.h"
 #include "figure/figure_text.h"
+#include "figure/worn.h"
 
 namespace {
 
@@ -51,10 +51,10 @@ enum {
 
 Figure with(Shape slider, double percent)
 {
-    ShapeValues v = AS_HE_IS;
+    Figure f = whole_figure();
 
-    v[(size_t)slider] = percent;
-    return shaped(whole_figure(), v);
+    f.shape[(size_t)slider] = percent;
+    return shaped(f);
 }
 
 /* the parts a slider makes other than they were */
@@ -112,7 +112,7 @@ struct Folder {
 
 TEST_CASE("with every slider at 100 a figure is what it was")
 {
-    CHECK(shaped(whole_figure(), AS_HE_IS) == whole_figure());
+    CHECK(shaped(whole_figure()) == whole_figure());
 }
 
 TEST_CASE("each slider changes its own part of the body")
@@ -172,11 +172,10 @@ TEST_CASE("twice the size is twice everything, and twice the belly comes out twi
 TEST_CASE("a part that ends behind its bone does not jump at the first touch of a slider")
 {
     Figure f = whole_figure();
-    ShapeValues v = AS_HE_IS;
 
     f.parts[BREAST].rings[0].fore = -2;
-    v[(size_t)Shape::Chest] = 101;
-    CHECK(shaped(f, v).parts[BREAST].rings[0].fore == doctest::Approx(-2).epsilon(0.02));
+    f.shape[(size_t)Shape::Chest] = 101;
+    CHECK(shaped(f).parts[BREAST].rings[0].fore == doctest::Approx(-2).epsilon(0.02));
 }
 
 TEST_CASE("whatever the sliders say can be written to a file and read again")
@@ -198,7 +197,8 @@ TEST_CASE("whatever the sliders say can be written to a file and read again")
         big.parts[HEAD].shift_front = -55;
         big.parts[HEAD].round_end = 55;
         big.parts[HIPS].shift_out = 55;
-        const Figure f = shaped(big, v);
+        big.shape = v;
+        const Figure f = shaped(big);
 
         CHECK_MESSAGE(figure_from_toml(figure_toml(f), read, err), err);
         CHECK(f.parts.size() == big.parts.size());
@@ -234,7 +234,7 @@ TEST_CASE("a change can be undone and done again, a dragged slider as one step")
     d.undo();
     d.redo();
     CHECK(d.shape(Shape::Build) == 140);
-    CHECK(d.figure() == with(Shape::Build, 140));
+    CHECK(shaped(d.figure()) == with(Shape::Build, 140));
     d.set_shape(Shape::Legs, 90); /* what was undone is gone */
     CHECK_FALSE(d.can_redo());
     d.redo();
@@ -266,6 +266,29 @@ TEST_CASE("colours change with the sliders where they are, and all sliders go ba
     CHECK(d.shape(Shape::Head) == 120);
 }
 
+TEST_CASE("putting something on and taking a whole look are a step each")
+{
+    Folder f;
+    Document &d = f.d;
+    Figure look = plain_figure({ball(Bone::Head, Side::Middle, 100, 4)});
+
+    look.parts[0].place = Place::Hat;
+    look.worn = {{Place::Hat, "Hat", {}, {}}};
+    look.shape[(size_t)Shape::Belly] = 150;
+    d.wear(look, Place::Hat);
+    CHECK(worn_at(d.figure(), Place::Hat));
+    CHECK(d.shape(Shape::Belly) == 100);
+    d.wear(look, Place::Hat); /* he has it on already */
+    d.take(look, true, false);
+    CHECK(d.shape(Shape::Belly) == 150);
+    d.undo();
+    CHECK(d.shape(Shape::Belly) == 100);
+    CHECK(worn_at(d.figure(), Place::Hat));
+    d.undo();
+    CHECK_FALSE(worn_at(d.figure(), Place::Hat));
+    CHECK_FALSE(d.can_undo());
+}
+
 TEST_CASE("every change has another number, looking has not")
 {
     Folder f;
@@ -290,15 +313,15 @@ TEST_CASE("a character is saved as it looks, and the poses others share are not 
     REQUIRE_MESSAGE(f.d.save(f.err), f.err);
     CHECK_FALSE(f.d.dirty());
     CHECK(f.d.shape(Shape::Build) == 150);
-    CHECK(text_of(f.path) == figure_toml(with(Shape::Build, 150)));
+    CHECK(text_of(f.path) == figure_toml(f.d.figure()));
     CHECK(text_of(f.poses) == poses);
 
     /* opened again that is how it is */
     Document again;
 
     REQUIRE(again.open(f.path, f.err));
-    CHECK(again.shape(Shape::Build) == 100);
-    CHECK(figure_toml(again.figure()) == figure_toml(f.d.figure()));
+    CHECK_MESSAGE(again.shape(Shape::Build) == 150, "the sliders are where they were left");
+    CHECK(again.figure() == f.d.figure());
 
     /* the same slider moved on is another change, and what is opened again is as in its file */
     f.d.set_shape(Shape::Build, 160);

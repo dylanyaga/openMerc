@@ -1779,6 +1779,22 @@ TEST_CASE("a ghost companion's death: its master loses it; a companion of the on
     CHECK(g2.has(CF_BODY));
 }
 
+TEST_CASE("a death is told to those near the one who dies, wherever the blow came from")
+{
+    BlankWorld w;
+    Character victim = make_npc({.name = "Rat"}), near = make_player({.name = "Ann", .x = ARENA_X + 3}),
+              archer = make_npc({.name = "Bob", .x = ARENA_X + 60});
+    Listener ear(MAXPLAYER - 1);
+
+    ear.attach(near.nr());
+    victim.hurt(Character(), 5000, 0); /* a trap: nobody's blow */
+    CHECK(has(all_told(ear), "Rat is dead!"));
+
+    Character other = make_npc({.name = "Mouse", .x = ARENA_X + 1});
+    other.hurt(archer, 5000, 0);
+    CHECK(has(all_told(ear), "Mouse is dead!"));
+}
+
 TEST_CASE("a follower's kill: a shopkeeper's death by a player's follower angers the gods at the player")
 {
     BlankWorld w;

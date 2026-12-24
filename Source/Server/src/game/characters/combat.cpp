@@ -552,7 +552,7 @@ int Character::hurt(Character cn, int dam, int type) const
     }
 
     if (co->a_hp < 500) {
-        game().map.area_log(cn, co, cn->x, cn->y, 0, "%s is dead!\n", co->reference);
+        game().map.area_log(cn, co, co->x, co->y, 0, "%s is dead!\n", co->reference);
         cn.log(0, "You killed %s.\n", co->reference);
         if (cn.is_invisible()) {
             co.log(0, "Oh dear, that blow was fatal. Somebody killed you...\n");

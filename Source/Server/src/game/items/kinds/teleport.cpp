@@ -16,6 +16,7 @@
  */
 #include "Common/spell_visuals.h"
 #include "core/server.h"
+#include "game/skills/spell_icons.h"
 #include "game/items/kinds/kinds.h"
 #include "game/items/items.h"
 #include <stdio.h>
@@ -86,7 +87,7 @@ static int teleport_scroll_use(Character c, Item it)
 
     copy_text(recall->name, "Teleport");
     recall->flags |= IF_SPELL;
-    recall->sprite[1] = 90;
+    recall->sprite[1] = ICON_RECALL;
     recall->duration = recall->active = 180;
     recall->temp = SK_RECALL;
     recall->power = it->power;

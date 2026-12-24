@@ -21,6 +21,7 @@
 #include <ctype.h>
 
 #include "core/server.h"
+#include "game/skills/spell_icons.h"
 #include "game/world/direction.h"
 #include "game/skills/spell.h"
 #include "game/items/item_data.h"
@@ -124,7 +125,7 @@ void Character::spell_from_item(Item in2) const
     if (WeaponData(in2).spellsprite()) {
         Item(spell_item.nr())->sprite[1] = WeaponData(in2).spellsprite();
     } else {
-        Item(spell_item.nr())->sprite[1] = 93;
+        Item(spell_item.nr())->sprite[1] = ICON_ITEM_SPELL;
     }
     Item(spell_item.nr())->duration = Item(spell_item.nr())->active = in2->duration;
     if (WeaponData(in2).spelltemp()) {

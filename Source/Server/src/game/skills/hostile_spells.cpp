@@ -17,6 +17,7 @@
  * stun), and blast.
  */
 #include "core/server.h"
+#include "game/skills/spell_icons.h"
 #include "game/skills/abilities.h"
 #include "game/skills/hostile.h"
 #include "Common/spell_visuals.h"
@@ -203,7 +204,7 @@ const AfflictionSpell curse{{
         .exhaust = seconds(4),
         .queue_flag = SP_CURSE,
         .item_name = "Curse",
-        .sprite = 89,
+        .sprite = ICON_CURSE,
         .where = "spell_curse",
         .apply =
                 [](Item it, int power) {
@@ -229,7 +230,7 @@ const AfflictionSpell stun{{
         .exhaust = seconds(3),
         .queue_flag = SP_STUN,
         .item_name = "Stun",
-        .sprite = 91,
+        .sprite = ICON_STUN,
         .where = "skill_stun",
         .apply = [](Item it, int power) { it->duration = it->active = power + TICKS; },
         .cast_on_you = "%s cast stun on you.\n",

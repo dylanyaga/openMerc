@@ -445,18 +445,18 @@ void Gatherer::object(int x, int y)
 
     // effects
     if (t.injured) {
-        csprite(1078 + t.injured, 0, x, y, cxo, cyo);
+        csprite(SPR_BLOOD + t.injured - 1, 0, x, y, cxo, cyo);
     }
 
     if (t.death) {
         if (t.obj2) {
-            csprite(280 + t.death - 1, 0, x, y, cxo, cyo);
+            csprite(SPR_DEATH_MIST + t.death - 1, 0, x, y, cxo, cyo);
         } else {
-            sprite(280 + t.death - 1, 0, x, y, xo, yo);
+            sprite(SPR_DEATH_MIST + t.death - 1, 0, x, y, xo, yo);
         }
     }
     if (t.tomb) {
-        sprite(240 + t.tomb - 1, t.light, x, y, xo, yo);
+        sprite(SPR_TOMB_RISING + t.tomb - 1, t.light, x, y, xo, yo);
     }
 }
 

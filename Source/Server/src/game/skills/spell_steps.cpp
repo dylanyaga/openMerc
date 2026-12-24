@@ -19,6 +19,7 @@
  */
 
 #include "core/server.h"
+#include "game/skills/spell_icons.h"
 #include "core/helper.h"
 #include "game/skills/spell_steps.h"
 
@@ -180,7 +181,7 @@ void add_exhaust(Character cn, int len)
 
     copy_text(Item(spell_item.nr())->name, "Spell Exhaustion");
     Item(spell_item.nr())->flags |= IF_SPELL;
-    Item(spell_item.nr())->sprite[1] = 97;
+    Item(spell_item.nr())->sprite[1] = ICON_EXHAUSTION;
     Item(spell_item.nr())->duration = Item(spell_item.nr())->active = len;
     Item(spell_item.nr())->temp = SK_BLAST;
     Item(spell_item.nr())->power = 255;

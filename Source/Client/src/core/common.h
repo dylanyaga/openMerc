@@ -134,5 +134,9 @@ struct cplayer {
 };
 
 #define SPR_EMPTY 999 /* the floor of a tile the server has no line of sight to */
+/* the marks on a tile, a sprite for each step from 1 (see Tile in the protocol) */
+#define SPR_TOMB_RISING 240
+#define SPR_DEATH_MIST  280
+#define SPR_BLOOD       1079 /* the four marks of a wound, by how hard the blow was */
 
 #endif

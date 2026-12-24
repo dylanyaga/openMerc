@@ -60,7 +60,7 @@ template <size_t N> pb_size_t put_lines(merc_QuestLine (&out)[N], Character play
         put_text(out[n].text, q.objectives[n].text.c_str());
         out[n].have = (uint32_t)pq.have(n);
         out[n].need = (uint32_t)q.objectives[n].count;
-        if (const auto item = goal_rules(q.objectives[n].goal).item) {
+        if (const auto item = goal_rules(q.objectives[n].goal).item; item && item(q.objectives[n])) {
             out[n].sprite = (uint32_t)ItemTemplate(item(q.objectives[n]))->sprite[0];
         }
     }
@@ -291,6 +291,7 @@ void sync_quests(Connection &c)
         c.quest_npc = 0;
     }
     if (player.is_player()) {
+        quest_place(player);
         for (const QuestState &s : game().quests->log.of(player)) {
             const Quest *q = s.underway ? game().quests->book.find(s.quest) : nullptr;
 

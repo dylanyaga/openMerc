@@ -136,7 +136,7 @@ void give_parcels(Character player, const Quest &quest)
 bool quest_search(Character player, Item container)
 {
     const auto in_it = [container](const QuestObjective &o) {
-        return std::find(o.chests.begin(), o.chests.end(), container.nr()) != o.chests.end();
+        return std::find(o.things.begin(), o.things.end(), container.nr()) != o.things.end();
     };
     bool found = false;
 

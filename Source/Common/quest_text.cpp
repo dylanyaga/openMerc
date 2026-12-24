@@ -129,19 +129,37 @@ constexpr ObjectiveKey KEY_AREA = {"area", "area",
                                        return o.area.empty() ? std::string() : ", \"area\", " + quoted(o.area);
                                    }};
 
-constexpr ObjectiveKey KEY_CHEST = {"chest", "placed item",
-                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                        o.chests.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
-                                        return o.chests.back() && world.placed_item(o.chests.back());
-                                    },
-                                    [](const QuestObjective &o, const QuestWorld &, std::string &) {
-                                        std::string s;
+bool read_thing(const TomlValue &v, const QuestWorld &world, QuestObjective &o)
+{
+    o.things.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
+    return o.things.back() && world.placed_item(o.things.back());
+}
 
-                                        for (int n : o.chests) {
-                                            s += write_number("chest", n);
-                                        }
-                                        return s;
-                                    }};
+std::string write_things(const char *word, const QuestObjective &o)
+{
+    std::string s;
+
+    for (int n : o.things) {
+        s += write_number(word, n);
+    }
+    return s;
+}
+
+constexpr ObjectiveKey KEY_CHEST = {
+        "chest", "placed item to use", read_thing,
+        [](const QuestObjective &o, const QuestWorld &, std::string &) { return write_things("chest", o); }};
+constexpr ObjectiveKey KEY_THING = {
+        "thing", "placed item to use", read_thing,
+        [](const QuestObjective &o, const QuestWorld &, std::string &) { return write_things("thing", o); }};
+constexpr ObjectiveKey KEY_WITH = {"with", "item",
+                                   [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
+                                       o.item = is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                       return o.item && (world.item(o.item) || world.quest_item(o.item));
+                                   },
+                                   [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
+                                       add_name(names, o.item && world.item_name ? world.item_name(o.item) : "");
+                                       return write_number("with", o.item);
+                                   }};
 constexpr ObjectiveKey KEY_CHANCE = {"chance", "chance (1 to 100 percent)",
                                      [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
                                          o.chance = is_number(v, 1, 100) ? (int)v.integer : 0;
@@ -174,7 +192,7 @@ const GoalRules goals[] = {
         {QuestGoal::collect,
          "collect",
          {&KEY_QUEST_ITEM, &KEY_KIND, &KEY_NPC, &KEY_CLASS, &KEY_GROUP, &KEY_AREA, &KEY_CHEST, &KEY_CHANCE},
-         [](const QuestObjective &o) { return o.item && (names_someone(o) || !o.chests.empty()); },
+         [](const QuestObjective &o) { return o.item && (names_someone(o) || !o.things.empty()); },
          "\"item\", and who (\"kind\", \"npc\", \"class\", \"group\") or what (\"chest\") has it"},
         {QuestGoal::deliver,
          "deliver",
@@ -186,6 +204,18 @@ const GoalRules goals[] = {
          {&KEY_KIND, &KEY_NPC},
          [](const QuestObjective &o) { return names_someone(o) && o.count == 1; },
          "\"npc\" or \"kind\", and happens once"},
+        {QuestGoal::explore,
+         "explore",
+         {&KEY_AREA},
+         [](const QuestObjective &o) { return !o.area.empty() && o.count == 1; },
+         "\"area\", and happens once"},
+        {QuestGoal::use,
+         "use",
+         {&KEY_THING, &KEY_WITH},
+         [](const QuestObjective &o) {
+             return (size_t)o.count <= o.things.size() && o.things.size() <= QUEST_THINGS_MAX;
+         },
+         "as many different \"thing\" as are to be used"},
 };
 
 const GoalRules &rules_of(QuestGoal goal)
@@ -499,7 +529,7 @@ int items_asked(const Quest &q)
     int all = 0;
 
     for (const QuestObjective &o : q.objectives) {
-        all += o.item ? o.count : 0;
+        all += o.item && o.goal != QuestGoal::use ? o.count : 0;
     }
     return all;
 }

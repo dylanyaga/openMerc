@@ -22,6 +22,7 @@
 #include "game/world/area.h"
 
 #include <algorithm>
+#include <bit>
 
 int carried_of(Character player, int item_template)
 {
@@ -38,6 +39,17 @@ namespace {
 int have_counted(Character, const QuestObjective &o, int counted)
 {
     return std::min(counted, o.count);
+}
+
+/* a bit for each thing he used */
+int have_used(Character, const QuestObjective &o, int counted)
+{
+    return std::min(std::popcount((unsigned)counted), o.count);
+}
+
+bool is_there(const QuestObjective &o, Character player)
+{
+    return game().areas.is_in(o.area, player->x, player->y);
 }
 
 int have_carried(Character player, const QuestObjective &o, int)
@@ -99,6 +111,8 @@ constexpr GoalRules collect{.have = have_own, .hand_in = hand_in<his_own>, .item
 constexpr GoalRules deliver{
         .have = have_own, .hand_in = hand_in<his_own>, .item = item_wanted, .personal = true, .given = true};
 constexpr GoalRules talk{.have = have_counted, .counts_talk = who_fits};
+constexpr GoalRules explore{.have = have_counted, .counts_place = is_there};
+constexpr GoalRules use{.have = have_used, .item = item_wanted, .of_things = true};
 
 } // namespace
 
@@ -116,7 +130,8 @@ bool who_fits(const QuestObjective &o, Character victim)
 
 const GoalRules &goal_rules(QuestGoal goal)
 {
-    static constexpr const GoalRules *rows[] = {&kill, &bring, &collect, &deliver, &talk}; /* in QuestGoal's order */
+    static constexpr const GoalRules *rows[] = {&kill, &bring,   &collect, &deliver,
+                                                &talk, &explore, &use}; /* in QuestGoal's order */
 
     return *rows[(int)goal];
 }

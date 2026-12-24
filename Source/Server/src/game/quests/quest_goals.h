@@ -35,6 +35,10 @@ struct GoalRules {
     bool given = false;
     /* whether a talk with this NPC counts for it; nullptr = none does */
     bool (*counts_talk)(const QuestObjective &o, Character npc) = nullptr;
+    /* whether it is reached where the player stands; nullptr = it has no such place */
+    bool (*counts_place)(const QuestObjective &o, Character player) = nullptr;
+    /* the player uses its things: his count has a bit for each */
+    bool of_things = false;
 };
 
 /* the character is one of those an objective names, and where it wants them */

@@ -55,6 +55,10 @@ class PlayerQuest {
     void count_death(Character victim) const;
     /* he talks with an NPC */
     void count_talk(Character npc) const;
+    /* he is where he stands */
+    void count_place() const;
+    /* he uses a placed item, true: it counts */
+    bool count_use(Item thing) const;
     /* tells him how far he is with an objective, and when that was the last */
     void tell_progress(size_t objective) const;
 
@@ -79,5 +83,9 @@ void quest_death(Character killer, Character victim);
 
 /* the player looks at an NPC near him: it may be who a quest sends him to */
 void quest_talk(Character player, Character npc);
+/* once a tick: he may have found what a quest sends him to */
+void quest_place(Character player);
+/* he uses a placed item; true: it was for a quest */
+bool quest_use(Character player, Item thing);
 
 #endif

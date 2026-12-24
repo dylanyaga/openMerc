@@ -28,7 +28,9 @@ enum class QuestGoal {
     bring,   /* ordinary items, taken out of the backpack when the quest is completed */
     collect, /* quest items (IDR_QUESTITEM): in the graves of such characters or in chests, for those on the quest only */
     deliver, /* a quest item the player gets when he takes the quest, for the NPC it ends with */
-    talk     /* look at an NPC */
+    talk,    /* look at an NPC */
+    explore, /* be in an area */
+    use      /* use placed items, each of them once; with something in the hand if wanted */
 };
 
 /* what it asks for are quest items: there for its player only, and each kind of them for one objective of one quest */
@@ -37,17 +39,19 @@ constexpr bool is_quest_items(QuestGoal goal)
     return goal == QuestGoal::collect || goal == QuestGoal::deliver;
 }
 
+inline constexpr size_t QUEST_THINGS_MAX = 31; /* which of them were used is a bit for each in the player's count */
+
 struct QuestObjective {
     QuestGoal goal = QuestGoal::kill;
     std::string text; /* the line in the quest log, "Thieves killed" */
     int count = 1;
-    int item = 0;            /* what to bring or collect (an item template) */
+    int item = 0;            /* what to bring, collect or deliver, or what to use a thing with (an item template) */
     std::vector<int> kinds;  /* who counts: any of these kinds (character templates) */
     std::vector<int> npcs;   /* or any of these placed NPCs */
     int monster_class = 0;   /* or this monster class */
     int group = 0;           /* or this group */
     std::string area;        /* only there: the name of an area (areas.toml); empty = anywhere */
-    std::vector<int> chests; /* what holds a quest item: placed items (containers) */
+    std::vector<int> things; /* placed items: the chests that hold a quest item, or what is to be used */
     int chance = 100;        /* percent: how often one of those who count has it */
 
     bool operator==(const QuestObjective &) const = default;

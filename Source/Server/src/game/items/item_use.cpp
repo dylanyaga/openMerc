@@ -26,6 +26,7 @@
 #include "app/game_log.h"
 #include "game/skills/skill_driver.h"
 #include "game/quests/quest_items.h"
+#include "game/quests/quest_rules.h"
 
 void Item::use(Character c, bool carried) const
 {
@@ -52,8 +53,14 @@ void Item::use(Character c, bool carried) const
             }
         }
 
+        bool found = false; /* something for a quest */
+        if (c && !carried) {
+            found = quest_search(c, it);
+            found |= quest_use(c, it);
+            c->cerrno = found ? ERR_SUCCESS : ERR_FAILED;
+        }
+
         if (it.has(IF_USESPECIAL)) {
-            const bool found = c && !carried && quest_search(c, it);
             int ret = item_kind(it->driver).use(c, it);
             if (c) {
                 if (!ret) {

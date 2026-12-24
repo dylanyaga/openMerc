@@ -439,7 +439,12 @@ bool ContentFiles::read_quests(const fs::path &dir, std::string &err)
                               .kind = [&](int n) { return char_templates.count((size_t)n) && !placed(n); },
                               .item = [&](int n) { return is_quests(n, false); },
                               .quest_item = [&](int n) { return is_quests(n, true); },
-                              .placed_item = [&](int n) { return items.count((size_t)n) != 0; },
+                              .placed_item =
+                                      [&](int n) {
+                                          const auto at = items.find((size_t)n);
+
+                                          return at != items.end() && (at->second.flags & IF_USE);
+                                      },
                               .area =
                                       [&places](const std::string &name) {
                                           return std::any_of(places.begin(), places.end(),

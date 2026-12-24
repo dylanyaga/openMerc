@@ -1028,7 +1028,7 @@ TEST_CASE("quest items: a chest has one for each who is on the quest, open or no
     chest->duration = 1000;
     Quest q = collect_tails();
     q.objectives[0].kinds.clear();
-    q.objectives[0].chests = {chest.nr()};
+    q.objectives[0].things = {chest.nr()};
     r.quests({q});
 
     chest.use(r.me.c, false);
@@ -1318,4 +1318,86 @@ TEST_CASE("quests: a talk counts when the player looks at the NPC from near, onc
     const merc_Envelope *e = find_message(got, merc_Envelope_quest_page_tag);
     REQUIRE(e);
     CHECK(e->body.quest_page.mark == merc_QuestMark_QUEST_READY);
+}
+
+TEST_CASE("quests: an area is found by being in it, once the player is on the quest")
+{
+    QuestWorldRig r;
+    Quest q = kill_rats();
+
+    game().areas.list = {{ARENA_X + 5, ARENA_Y, ARENA_X + 9, ARENA_Y + 4, "The Cellar", 0}};
+    q.objectives = {{.goal = QuestGoal::explore, .text = "The Cellar found", .area = "The Cellar"}};
+    r.quests({q});
+    const auto stand = [&](int x) {
+        r.me.c->x = (short)x;
+        messages(r.me.ear);
+        sync_quests(r.me.ear.c);
+        return log_text(messages(r.me.ear));
+    };
+
+    stand(ARENA_X + 6);
+    CHECK_FALSE(r.state(1)); /* not on it */
+    stand(ARENA_X);
+    r.accept(1);
+    CHECK(stand(ARENA_X + 4) == "");
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    CHECK(has(stand(ARENA_X + 5), "The Cellar found: 1/1"));
+    CHECK(stand(ARENA_X + 6) == ""); /* told once */
+    stand(ARENA_X);
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY); /* it stays found */
+}
+
+TEST_CASE("quests: things to use count once each, whatever else using them does")
+{
+    QuestWorldRig r;
+    const auto candle = [](int dx, unsigned long long flags) {
+        return make_item({.name = "Candle", .flags = flags, .x = ARENA_X + dx, .y = ARENA_Y + 2});
+    };
+    const Item one = candle(1, IF_USE), two = candle(2, IF_USE | IF_USEACTIVATE | IF_USEDEACTIVATE),
+               three = candle(3, IF_USE);
+    Quest q = kill_rats();
+
+    two->duration = 1000;
+    q.objectives = {{.goal = QuestGoal::use, .text = "Candles lit", .count = 2, .things = {one.nr(), two.nr()}}};
+    r.quests({q});
+    one.use(r.me.c, false);
+    r.accept(1);
+    const auto have = [&] {
+        return PlayerQuest(r.me.c, *game().quests->book.find(1)).have(0);
+    };
+    CHECK(have() == 0); /* what he did before is nothing */
+    two.use(r.me.c, false);
+    CHECK(have() == 1);
+    CHECK(two->active != 0);
+    two.use(r.me.c, false);
+    three.use(r.me.c, false);
+    CHECK(have() == 1);
+    CHECK(two->active == 0);
+    all_told(r.me.ear);
+    one.use(r.me.c, false);
+    CHECK(r.me.c->cerrno == ERR_SUCCESS);
+    CHECK(has(all_told(r.me.ear), "Candles lit: 2/2"));
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+    one.use(r.me.c, false);
+    CHECK(r.me.c->cerrno == ERR_FAILED);
+}
+
+TEST_CASE("quests: a thing to be used with something in the hand says so, and leaves it there")
+{
+    QuestWorldRig r;
+    const Character ann = r.me.c;
+    const Item altar = make_item({.name = "Altar", .flags = IF_USE, .x = ARENA_X + 1, .y = ARENA_Y + 2});
+    Quest q = kill_rats();
+
+    q.objectives = {{.goal = QuestGoal::use, .text = "Offering", .item = CHEESE, .things = {altar.nr()}}};
+    r.quests({q});
+    r.accept(1);
+    all_told(r.me.ear);
+    altar.use(ann, false);
+    CHECK(has(all_told(r.me.ear), "in your hand"));
+    CHECK(r.mark() == merc_QuestMark_QUEST_UNDERWAY);
+    const Item held = r.cheese(Carried::hand);
+    altar.use(ann, false);
+    CHECK(r.mark() == merc_QuestMark_QUEST_READY);
+    CHECK(ann.hand().holds(held));
 }

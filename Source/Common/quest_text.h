@@ -27,7 +27,7 @@ struct QuestWorld {
     std::function<bool(int)> kind;                 /* a kind of character */
     std::function<bool(int)> item;                 /* an item template, but no quest item */
     std::function<bool(int)> quest_item;           /* one that is (IDR_QUESTITEM) */
-    std::function<bool(int)> placed_item;          /* a placed item of this number */
+    std::function<bool(int)> placed_item;          /* a placed item of this number that can be used */
     std::function<bool(const std::string &)> area; /* an area of this name */
     /* names for the comments (writing only) */
     std::function<std::string(int)> character_name, item_name;

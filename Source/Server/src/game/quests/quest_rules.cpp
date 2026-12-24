@@ -258,7 +258,7 @@ void PlayerQuest::count(bool (*GoalRules::*counts)(const QuestObjective &, Chara
         const QuestObjective &o = quest_.objectives[n];
         const auto does = goal_rules(o.goal).*counts;
 
-        if (does && does(o, who)) {
+        if (does && have(n) < o.count && does(o, who)) {
             progress(n);
         }
     }
@@ -272,6 +272,39 @@ void PlayerQuest::count_death(Character victim) const
 void PlayerQuest::count_talk(Character npc) const
 {
     count(&GoalRules::counts_talk, npc);
+}
+
+void PlayerQuest::count_place() const
+{
+    count(&GoalRules::counts_place, player_);
+}
+
+bool PlayerQuest::count_use(Item thing) const
+{
+    bool counted = false;
+
+    for (size_t n = 0; underway() && n < quest_.objectives.size(); n++) {
+        const QuestObjective &o = quest_.objectives[n];
+        const auto at = std::find(o.things.begin(), o.things.end(), thing.nr());
+
+        if (!goal_rules(o.goal).of_things || at == o.things.end() || have(n) >= o.count) {
+            continue;
+        }
+        if (const Item held = player_.hand().item(); o.item && (!held || held->temp != o.item)) {
+            player_.log(1, "You need a %s in your hand for that.\n", ItemTemplate(o.item)->reference);
+            continue;
+        }
+        QuestState &s = game().quests->log.entry(player_, quest_.number);
+        const int bit = 1 << (at - o.things.begin());
+
+        s.counts.resize(quest_.objectives.size());
+        if (!(s.counts[n] & bit)) {
+            s.counts[n] |= bit;
+            tell_progress(n);
+            counted = true;
+        }
+    }
+    return counted;
 }
 
 /* does it for each quest he has under way */
@@ -347,4 +380,19 @@ void quest_death(Character killer, Character victim)
 void quest_talk(Character player, Character npc)
 {
     each_underway(player, [npc](const PlayerQuest &q) { q.count_talk(npc); });
+}
+
+void quest_place(Character player)
+{
+    each_underway(player, [](const PlayerQuest &q) { q.count_place(); });
+}
+
+bool quest_use(Character player, Item thing)
+{
+    bool counted = false;
+
+    if (player.is_player()) {
+        each_underway(player, [&](const PlayerQuest &q) { counted |= q.count_use(thing); });
+    }
+    return counted;
 }

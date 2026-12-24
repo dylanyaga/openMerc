@@ -122,10 +122,12 @@ TEST_CASE("a quest's file: everything it can say reads the same again when it is
                      .item = 210,
                      .kinds = {100},
                      .area = "The Cellar",
-                     .chests = {5000, 5001},
+                     .things = {5000, 5001},
                      .chance = 30},
                     {.goal = QuestGoal::deliver, .text = "Letter", .count = 1, .item = 211},
-                    {.goal = QuestGoal::talk, .text = "Speak with Jamil", .npcs = {4}}};
+                    {.goal = QuestGoal::talk, .text = "Speak with Jamil", .npcs = {4}},
+                    {.goal = QuestGoal::explore, .text = "Cellar found", .area = "The Cellar"},
+                    {.goal = QuestGoal::use, .text = "Candles lit", .count = 2, .item = 201, .things = {5002, 5003}}};
     q.rewards = {{QuestGift::exp, 0, 68},   {QuestGift::gold, 0, 500},  {QuestGift::item, 201, 1},
                  {QuestGift::item, 202, 3}, {QuestGift::skill, 19, 31}, {QuestGift::skill, 12, 0}};
     q.choice = {{QuestGift::item, 203, 1}, {QuestGift::item, 204, 1}};
@@ -206,6 +208,13 @@ TEST_CASE("a quest's file: what is wrong is refused, and the reason names it")
     REQUIRE(objective("[\"talk\", \"Speak with Jamil\", 1, \"npc\", 3]") == "");
     has(objective("[\"talk\", \"Speak with Jamil\", 2, \"npc\", 3]"), "happens once");
     has(objective("[\"talk\", \"Speak with Jamil\", 1]"), "needs");
+    REQUIRE(objective("[\"explore\", \"Cellar\", 1, \"area\", \"The Cellar\"]") == "");
+    has(objective("[\"explore\", \"Cellar\", 2, \"area\", \"The Cellar\"]"), "happens once");
+    has(objective("[\"explore\", \"Cellar\", 1]"), "needs");
+    REQUIRE(objective("[\"use\", \"Candles\", 1, \"thing\", 5000, \"thing\", 5001, \"with\", 210]") == "");
+    has(objective("[\"use\", \"Candles\", 2, \"thing\", 5000]"), "as many different");
+    has(objective("[\"use\", \"Candles\", 1, \"thing\", 9]"), "no such placed item to use");
+    has(objective("[\"use\", \"Candles\", 1, \"thing\", 5000, \"with\", 300]"), "no such item");
     has(objective("[\"deliver\", \"Letter\", 1, \"item\", 211]"), "needs an ender");
     REQUIRE(wrong_with(plain + "ender = 2\nobjectives = [[\"deliver\", \"Letter\", 1, \"item\", 211]]\n") == "");
     has(wrong_with(plain + "ender = 2\nobjectives = [[\"deliver\", \"Letter\", 1, \"item\", 200]]\n"),

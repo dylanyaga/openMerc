@@ -6,7 +6,7 @@ weather, place and edit items and NPCs, name areas, change crafting recipes and 
 save. Studio writes the same text files the server reads, so a `git diff` of the content folder shows only what
 you changed.
 
-![Studio: the Terrain workspace with the Pencil tool and the sprite grid](docs/studio.png)
+![Studio: the NPCs workspace: the town, the list of everybody in it, and what Jamil is and does](docs/studio.png)
 
 ## What you can edit
 
@@ -377,6 +377,8 @@ Quitting or reloading with unsaved changes asks first.
 - **File > Unsaved changes** lists the files a save would write; **Edit > Check the map** lists missing pictures, unknown zones, NPCs in walls or sharing a tile and doubled area names (click one to go there); **View > Minimap** shows the whole map in a corner (click or drag to go there).
 - Hovering a sprite in a picker shows it at true size with its dimensions. The sprite chooser's import can also cut a sheet PNG into a grid of equal cells, one sprite each (empty cells skipped).
 
-## Credit
+## Credit and licence
 
-Studio edits the world of Mercenaries of Astonia v2, which is based on the Mercenaries of Astonia engine by Daniel Brockhaus ([brockhaus.org](https://brockhaus.org)).
+Studio is part of [openMerc](../../README.MD), which is based on the Mercenaries of Astonia engine by Daniel
+Brockhaus ([brockhaus.org](https://brockhaus.org)) and was modernized as openMerc by Dylan Yaga. If you use it, please
+credit both. Non-commercial use only, as [the original licence](../Server/LICENSE.MD) asks.

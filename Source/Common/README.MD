@@ -17,3 +17,9 @@ and the client's, Studio's and Sprite Studio's `make test` (Sprite Studio uses t
 
 The server reads and writes the content files with the same code Studio uses, so the editor and
 `dump-content` / `load-content` cannot disagree about the format.
+
+## Credit and licence
+
+This folder is part of [openMerc](../../README.MD), which is based on the Mercenaries of Astonia engine by Daniel
+Brockhaus ([brockhaus.org](https://brockhaus.org)) and was modernized as openMerc by Dylan Yaga. If you use it, please
+credit both. Non-commercial use only, as [the original licence](../Server/LICENSE.MD) asks.

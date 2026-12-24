@@ -198,6 +198,12 @@ merc-server serves it on its web port (`web_port` in `server.conf`, default 8080
   reads the game's JSON API under `/api/`.
 * Old `/cgi-bin/info.cgi?...` addresses redirect to the new pages.
 
+## Credit and licence
+
+The server is part of [openMerc](../../README.MD), which is based on the Mercenaries of Astonia engine by Daniel
+Brockhaus ([brockhaus.org](https://brockhaus.org)) and was modernized as openMerc by Dylan Yaga. If you use it, please
+credit both. Non-commercial use only, as [the original licence](LICENSE.MD) asks.
+
 # Old README Info:
 Please read the LICENSE
 

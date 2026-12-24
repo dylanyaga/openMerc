@@ -163,3 +163,9 @@ replays one. The harness stubs the network and the machine ID, so a run touches 
 `make fuzz-check` replays `tests/fuzz/regressions/` (one input per bug the fuzzer found, named
 after it) through the fuzz build, a second time from a long game folder path: none may crash or
 hang. `make test` runs it too when clang is installed (and says so when it isn't).
+
+## Credit and licence
+
+The client is part of [openMerc](../../README.MD), which is based on the Mercenaries of Astonia engine by Daniel
+Brockhaus ([brockhaus.org](https://brockhaus.org)) and was modernized as openMerc by Dylan Yaga. If you use it, please
+credit both. Non-commercial use only, as [the original licence](../Server/LICENSE.MD) asks.

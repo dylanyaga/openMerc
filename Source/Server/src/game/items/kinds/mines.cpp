@@ -96,13 +96,7 @@ static int mine_wall_use(Character c, Item it)
 
     tmp = MineWallData(it).hp() - str;
     if (tmp <= 0) {
-        game().visibility.reset_go(it->x, it->y);
-        game().map.remove_lights(it->x, it->y);
-
-        tmp = mine_wall(it.nr(), 0, 0) + 1;
-
-        game().visibility.reset_go(it->x, it->y);
-        game().map.add_lights(it->x, it->y);
+        game().map.reshape(it->x, it->y, [&] { tmp = mine_wall(it.nr(), 0, 0) + 1; });
     } else {
         MineWallData(it).set_hp(tmp);
     }
@@ -118,14 +112,10 @@ static int fast_mine_wall_use(Character c, Item it)
 
     fx_add_effect(FX_RESPAWNITEM, minutes(15), it->x, it->y, it->temp);
 
-    game().visibility.reset_go(it->x, it->y);
-    game().map.remove_lights(it->x, it->y);
-
-    Tile::at(it->x, it->y)->it = 0;
-    it->used = USE_EMPTY;
-
-    game().visibility.reset_go(it->x, it->y);
-    game().map.add_lights(it->x, it->y);
+    game().map.reshape(it->x, it->y, [it] {
+        Tile::at(it->x, it->y)->it = 0;
+        it->used = USE_EMPTY;
+    });
 
     return 1;
 }

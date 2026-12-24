@@ -389,6 +389,41 @@ TEST_CASE("switches: with a switch or the door missing nothing opens, and it is 
     }
 }
 
+TEST_CASE("switches: a lamp beside the door shines as before when it has opened and shut again")
+{
+    Lab l;
+    Item door = l.doors[0];
+    const auto light = [&] {
+        std::vector<int> out;
+
+        for (int y = door->y - LIGHTDIST; y <= door->y + LIGHTDIST; y++) {
+            for (int x = door->x - LIGHTDIST; x <= door->x + LIGHTDIST; x++) {
+                out.push_back(Tile::at(x, y)->light);
+            }
+        }
+        return out;
+    };
+
+    for (int y = door->y - LIGHTDIST; y <= door->y + LIGHTDIST; y++) { /* a wall, the door in it */
+        if (y != door->y) {
+            Tile::at(door->x, y)->flags |= MF_SIGHTBLOCK;
+        }
+    }
+    l.ann.c.transfer_to(door->x - 2, door->y);
+    l.ann.c->light = 100;
+    game().map.add_light(l.ann.c->x, l.ann.c->y, 100);
+    const std::vector<int> before = light();
+
+    for (int k = 1; k <= 64 && !l.open(door); k++) { /* every setting of the switches: one of them opens it */
+        l.flip(0, k < 64 ? __builtin_ctz(k) : SWITCHES_IN_ROW - 1);
+    }
+    REQUIRE(l.open(door));
+    CHECK(light() != before); /* it shines through */
+    l.flip(0, 0);
+    REQUIRE_FALSE(l.open(door));
+    CHECK(light() == before);
+}
+
 /* ---- the doors ---- */
 
 TEST_CASE("lab doors: from the left or below they open, from the right or above only if they are open already")

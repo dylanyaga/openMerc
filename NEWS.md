@@ -62,6 +62,8 @@
 * The server keeps no password any more, only a value made from it that cannot be turned back. Passwords set before this version are gone: set yours again with #password.
 * The game's messages got smaller and go out sooner. Client and server have to be updated together: a 
   client from before is told that it is too old.
+* The light around the riddle doors of the Labyrinth's ninth part no longer grows brighter each time one of
+  them opens or shuts.
 
 ## 2026.12.22
 * When the server closes the connection the client now says so and lets you leave. The picture used to

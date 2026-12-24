@@ -192,7 +192,8 @@ void Riddles::count_down(Character riddler)
 
 bool Riddles::check_door(int bankno)
 {
-    int bankidx, n, x, y, t, m, q, in, correct, temp, flags;
+    int bankidx, n, x, y, t, m, q, in;
+    bool correct = true;
 
     if ((bankno < 1) || (bankno > SWITCH_ROWS)) {
         xlog("lab9_check_door(): panic: bad bank number!!");
@@ -207,7 +208,6 @@ bool Riddles::check_door(int bankno)
     const std::vector<SwitchNote> &notes = game().knowledge.notes[bankidx];
 
     // Check all switches in bank for correct setting
-    correct = 1;
     for (n = 0; n < SWITCHES_IN_ROW; n++) {
         m = XY2M(x, y);
         in = Tile(m)->it;
@@ -217,7 +217,7 @@ bool Riddles::check_door(int bankno)
         }
         q = questions_[bankidx][n];
         if (q < 1 || q > (int)notes.size() || (Lab9SwitchData(Item(in)).state() == 0) != notes[(size_t)q - 1].is_true) {
-            correct = 0;
+            correct = false;
         }
         y++;
     }
@@ -227,31 +227,14 @@ bool Riddles::check_door(int bankno)
         xlog("lab9_check_door(): panic: no door at %d!!", m);
         return false;
     }
-    if (correct) {
-        if (!Item(in)->active) // open door
-        {
-            Lab9DoorData(Item(in)).set_closed(0);
-            Item(in)->active = Item(in)->duration;
-            Item(in)->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-            game().map.area_sound(Character(), Character(), Item(in)->x, Item(in)->y, 10);
-            game().visibility.reset_go(Item(in)->x, Item(in)->y);
-            game().map.add_lights(Item(in)->x, Item(in)->y);
-        }
-        return true;
-    } else {
-        if (!correct && Item(in)->active) // close door
-        {
-            Lab9DoorData(Item(in)).set_closed(1);
-            Item(in)->active = 0;
-            temp = Item(in)->temp;
-            flags = ItemTemplate(temp)->flags & IF_SIGHTBLOCK;
-            Item(in)->flags |= IF_MOVEBLOCK | flags;
-            game().map.area_sound(Character(), Character(), Item(in)->x, Item(in)->y, 10);
-            game().visibility.reset_go(Item(in)->x, Item(in)->y);
-            game().map.add_lights(Item(in)->x, Item(in)->y);
-        }
-        return false;
+    const Item door(in);
+
+    if (correct != (door->active != 0)) {
+        swing_door(door, correct);
+        Lab9DoorData(door).set_closed(!correct);
+        door->active = correct ? door->duration : 0;
     }
+    return correct;
 }
 
 /* Reset a given numbered switch bank */

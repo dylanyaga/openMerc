@@ -107,29 +107,28 @@ int DoorKind::use(Character c, Item door) const
         }
     }
 
-    int x = door->x, y = door->y;
-
-    game().visibility.reset_go(x, y);
-    game().map.remove_lights(x, y);
-
-    game().map.area_sound(Character(), Character(), x, y, 10);
-
+    swing_door(door, !door->active);
     if (!door->active) {
-        door->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
         DoorData(door).set_locked(0);
-    } else {
-        unsigned long long sight = door.tmpl()->flags & IF_SIGHTBLOCK;
-
-        door->flags |= IF_MOVEBLOCK | sight;
-        if (lock) {
-            DoorData(door).set_locked(1);
-        }
+    } else if (lock) {
+        DoorData(door).set_locked(1);
     }
-    game().visibility.reset_go(x, y);
-    game().map.add_lights(x, y);
     game().map.notice_see(c);
 
     return 1;
+}
+
+void swing_door(Item door, bool open)
+{
+    const unsigned long long shut = IF_MOVEBLOCK | (door.tmpl()->flags & IF_SIGHTBLOCK);
+
+    game().map.area_sound(Character(), Character(), door->x, door->y, 10);
+    game().map.reshape(door->x, door->y, [&] {
+        door->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
+        if (!open) {
+            door->flags |= shut;
+        }
+    });
 }
 
 namespace {
@@ -174,8 +173,6 @@ class Lab9DoorKind final : public ItemKind {
 /* data[3] = switch bank number (1..5) */
 int Lab9DoorKind::use(Character c, Item it) const
 {
-    int temp, flags;
-
     if (Tile::at(it->x, it->y)->ch) {
         return 0;
     }
@@ -187,25 +184,13 @@ int Lab9DoorKind::use(Character c, Item it) const
         c.log(0, "It's locked and no key will open it.\n");
         return 0;
     }
-    game().visibility.reset_go(it->x, it->y);
-    game().map.remove_lights(it->x, it->y);
+    const bool open = !it->active;
 
-    game().map.area_sound(Character(), Character(), it->x, it->y, 10);
-
-    if (!it->active) // open door
-    {
-        it->flags &= ~(IF_MOVEBLOCK | IF_SIGHTBLOCK);
-        Lab9DoorData(it).set_closed(0);
-    } else // close door
-    {
-        temp = it->temp;
-        flags = ItemTemplate(temp)->flags & IF_SIGHTBLOCK;
-        it->flags |= IF_MOVEBLOCK | flags;
-        Lab9DoorData(it).set_closed(1);
+    swing_door(it, open);
+    Lab9DoorData(it).set_closed(!open);
+    if (!open) {
         game().riddles.reset_bank(Lab9DoorData(it).bank(), false);
     }
-    game().visibility.reset_go(it->x, it->y);
-    game().map.add_lights(it->x, it->y);
     game().map.notice_see(c);
 
     return 1;

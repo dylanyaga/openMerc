@@ -34,6 +34,9 @@ int create_special_item(int temp);
    (crafting.cpp) */
 Item make_soulstone(int exp);
 
+/* opens or shuts a door: its sound, and what gets through it from now on (kinds/doors.cpp) */
+void swing_door(Item door, bool open);
+
 /* (from the old funcs.h) */
 int sub_door_driver(Item door);
 /* one of the character templates a spawner was given in its choice slots, or 0: it keeps the built-in ones */

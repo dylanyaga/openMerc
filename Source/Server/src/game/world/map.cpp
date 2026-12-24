@@ -185,6 +185,15 @@ void Map::add_lights(int x, int y)
     lights_on.run(*this, x, y);
 }
 
+void Map::reshape(int x, int y, const std::function<void()> &change)
+{
+    game().visibility.reset_go(x, y);
+    remove_lights(x, y);
+    change();
+    game().visibility.reset_go(x, y);
+    add_lights(x, y);
+}
+
 void Map::remove(Character c) // remove character from map
 {
     Tile t = Tile(c.pos());

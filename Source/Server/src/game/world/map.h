@@ -30,6 +30,8 @@
 #ifndef OPENMERC_MAP_H
 #define OPENMERC_MAP_H
 
+#include <functional>
+
 class Character; /* core/entity.h */
 
 class Map {
@@ -43,6 +45,8 @@ class Map {
 	   them again for indoor tiles */
     void remove_lights(int x, int y);
     void add_lights(int x, int y);
+    /* makes a change to what stands at x, y that light, sight or feet get through differently afterwards: a door, a wall */
+    void reshape(int x, int y, const std::function<void()> &change);
     /* the daylight share of the indoor tile (xc,yc) (was compute_dlight;
 	   only for indoor tiles: an outdoor one would divide by 0) */
     void compute_daylight(int xc, int yc);

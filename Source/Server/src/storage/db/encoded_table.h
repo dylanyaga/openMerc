@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -52,15 +53,21 @@ class ByteWriter {
     std::vector<unsigned char> bytes_;
 };
 
-/* reads back what a ByteWriter wrote, in the same order */
+/* reads back what a ByteWriter wrote, in the same order; more than was written is a mistake in the code and throws */
 class ByteReader {
   public:
-    explicit ByteReader(const std::vector<unsigned char> &bytes) : at_(bytes.data())
+    explicit ByteReader(const std::vector<unsigned char> &bytes) : at_(bytes.data()), left_(bytes.size())
     {}
     void raw(void *data, size_t size)
     {
-        memcpy(data, at_, size);
-        at_ += size;
+        if (size > left_) {
+            throw std::out_of_range("ByteReader: read past the end");
+        }
+        if (size) {
+            memcpy(data, at_, size);
+            at_ += size;
+            left_ -= size;
+        }
     }
     int64_t integer()
     {
@@ -71,7 +78,12 @@ class ByteReader {
     }
     std::string text()
     {
-        std::string s((size_t)integer(), 0);
+        const int64_t size = integer();
+
+        if (size < 0 || (size_t)size > left_) {
+            throw std::out_of_range("ByteReader: a text past the end");
+        }
+        std::string s((size_t)size, 0);
 
         raw(s.data(), s.size());
         return s;
@@ -79,6 +91,7 @@ class ByteReader {
 
   private:
     const unsigned char *at_;
+    size_t left_;
 };
 
 class EncodedTable final : public SlotTable {

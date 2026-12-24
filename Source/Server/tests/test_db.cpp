@@ -20,6 +20,7 @@
 
 #include "new_db.h"
 #include "storage/db/db_schema.h"
+#include "storage/db/encoded_table.h"
 #include "core/server.h"
 
 TEST_CASE("db: open, statements, transactions")
@@ -394,4 +395,26 @@ TEST_CASE("cli: migrate creates world.db in the data directory")
     CHECK(fs::exists(d.path / "world.db"));
     CHECK(run_cli({"--data-dir", d.path.string(), "migrate"}, &out, &err) == 0);
     CHECK(out.find("up to date") != std::string::npos);
+}
+
+TEST_CASE("encoded table: what was written is read back in the same order, and no further than its end")
+{
+    ByteWriter out;
+
+    out.integer(-7);
+    out.text("a door");
+    out.text("");
+    const std::vector<unsigned char> bytes = out.take();
+    ByteReader in(bytes);
+
+    CHECK(in.integer() == -7);
+    CHECK(in.text() == "a door");
+    CHECK(in.text().empty());
+    CHECK_THROWS_AS(in.integer(), std::out_of_range);
+
+    /* a text that claims to be longer than what is there */
+    out = ByteWriter();
+    out.integer(1000);
+    const std::vector<unsigned char> cut = out.take();
+    CHECK_THROWS_AS(ByteReader(cut).text(), std::out_of_range);
 }

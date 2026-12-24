@@ -29,6 +29,8 @@
  *   hello new [race] [slot]              the login (Common/envelope.h): a Hello
  *   hello <cn> <pass1> <pass2> [slot]    on a new connection; unique=N anywhere: the
  *                                        client's unique id (default: assigned)
+ *   hello again [slot]                   the same with the number and keys of who this slot
+ *                                        played last
  *   answer [slot]                        the answer to the challenge
  *   move <x> <y> [slot]                  a Move
  *   say <text...>                        a typed line or /command (slot 1)
@@ -231,6 +233,10 @@ class Simulation {
     };
 
     int slot_nr[SIM_SLOTS] = {}; /* player[] index per slot, 0 = none */
+    /* who each slot played last, to log in as them again */
+    struct Keys {
+        unsigned cn, pass1, pass2;
+    } last_played[SIM_SLOTS] = {};
     FILE *capture = nullptr;
     FILE *hashes = nullptr;                      /* --hashes */
     unsigned long long output_hash = HASH_START; /* everything sent to the scripted players */
@@ -329,6 +335,9 @@ void Simulation::drain(int slot)
 
     if (!n) {
         return;
+    }
+    if (const Connection &c = game().net.connection(n); c.state == LoginState::normal) {
+        last_played[slot] = {c.usnr, c.pass1, c.pass2};
     }
     while (game().net.connection(n).iptr != game().net.connection(n).optr) {
         unsigned char *data;
@@ -456,6 +465,11 @@ void Simulation::run_command(char *line)
         if (fresh) {
             slot = arg_slot(argv, argc, 3);
             e.body.hello.race = argc > 2 ? (unsigned)strtoul(argv[2], NULL, 0) : 2;
+        } else if (!strcmp(argv[1], "again")) {
+            slot = arg_slot(argv, argc, 2);
+            e.body.hello.cn = last_played[slot].cn;
+            e.body.hello.pass1 = last_played[slot].pass1;
+            e.body.hello.pass2 = last_played[slot].pass2;
         } else if (argc >= 4) {
             slot = arg_slot(argv, argc, 4);
             e.body.hello.cn = (unsigned)strtoul(argv[1], NULL, 0);

@@ -1,7 +1,5 @@
 # Scripted players that turn the fresh seed into the test world (make
-# testworld; format: see the top of sim.cpp). Seed 1 is assumed: the re-login
-# below uses the character number and keys the server hands out to the first
-# new character with that seed in the fresh world (Dorun, 1).
+# testworld; format: see the top of sim.cpp).
 
 # session 1: create a character, walk, talk, use a few commands, leave
 0    hello new unique=1
@@ -14,8 +12,8 @@
 260  move 512 512
 400  exit
 
-# session 2: log back in with the keys the first session was given
-900  hello 1 0x2a487cb0 0x1d4ed43b unique=1
+# session 2: the same character logs back in
+900  hello again unique=1
 902  answer
 940  move 512 500
 1000 say back again

@@ -15,6 +15,7 @@
 #include <string.h>
 #include <time.h>
 
+#include <algorithm>
 #include <new>
 
 #include "game/world/path.h"
@@ -61,15 +62,44 @@ void Pathfinder::init(void)
         throw std::bad_alloc();
     }
 
-    ngo_ = nullptr;
+    open_.clear();
+    cheapest_ = 0;
     maxnode_ = 0;
     failed_ = 0;
+}
+
+void Pathfinder::open(Node *node)
+{
+    const size_t cost = (size_t)node->tcost;
+
+    if (cost >= open_.size()) {
+        open_.resize(cost + 1);
+    }
+    node->prev = nullptr;
+    node->next = open_[cost];
+    if (node->next) {
+        node->next->prev = node;
+    }
+    open_[cost] = node;
+    cheapest_ = min(cheapest_, cost);
+}
+
+void Pathfinder::close(Node *node)
+{
+    if (node->prev) {
+        node->prev->next = node->next;
+    } else {
+        open_[(size_t)node->tcost] = node->next;
+    }
+    if (node->next) {
+        node->next->prev = node->prev;
+    }
 }
 
 int Pathfinder::add_node(int x, int y, int dir, int ccost, int cdir)
 {
     int m, tcost, gcost;
-    Node *node, *tmp, *prev, *next;
+    Node *node, *tmp;
 
     if (x < 1 || x >= MAPX || y < 1 || y >= MAPY) {
         return 0;
@@ -84,18 +114,7 @@ int Pathfinder::add_node(int x, int y, int dir, int ccost, int cdir)
             return 0; // other node is better or equal, no need to try this one
         }
         if (!tmp->visited) {
-            prev = tmp->prev;
-            next = tmp->next;
-
-            if (prev) {
-                prev->next = next;
-            } else {
-                ngo_ = next;
-            }
-
-            if (next) {
-                next->prev = prev;
-            }
+            close(tmp);
         }
         node = tmp;
     } else {
@@ -116,31 +135,7 @@ int Pathfinder::add_node(int x, int y, int dir, int ccost, int cdir)
 
     nmap_[m] = node;
 
-    // find correct position in sorted list
-    for (tmp = ngo_, prev = NULL; tmp; tmp = tmp->next) {
-        if (tmp->tcost >= node->tcost) {
-            break;
-        }
-        prev = tmp;
-    }
-
-    // previous node -> next
-    if (prev) {
-        prev->next = node;
-    } else {
-        ngo_ = node;
-    }
-
-    // current node -> prev
-    node->prev = prev;
-
-    // next node -> prev
-    if (tmp) {
-        tmp->prev = node;
-    }
-
-    // current node -> next
-    node->next = tmp;
+    open(node);
 
     return 1;
 }
@@ -191,20 +186,18 @@ int Pathfinder::astar(int fx, int fy, int cdir)
     node->tcost = node->cost + cost(fx, fy, cdir);
     node->cdir = cdir;
     node->visited = 0;
-    node->prev = node->next = nullptr;
-
-    ngo_ = node;
+    open(node);
     nmap_[XY2M(fx, fy)] = node;
 
-    while (ngo_ && !failed_) {
-        // get first node in go list
-        node = ngo_;
-
-        // remove node from go list
-        ngo_ = ngo_->next;
-        if (ngo_) {
-            ngo_->prev = NULL;
+    while (!failed_) {
+        while (cheapest_ < open_.size() && !open_[cheapest_]) {
+            cheapest_++;
         }
+        if (cheapest_ == open_.size()) {
+            break; /* all looked at */
+        }
+        node = open_[cheapest_];
+        close(node);
 
         node->visited = 1;
         step_++;
@@ -305,7 +298,8 @@ int Pathfinder::find(Character c, int x1, int y1, int flag, int x2, int y2)
         nmap_[XY2M(nodes_[n].x, nodes_[n].y)] = NULL;
     }
 
-    ngo_ = NULL;
+    std::fill(open_.begin(), open_.end(), nullptr);
+    cheapest_ = 0;
     maxnode_ = 0;
     failed_ = 0;
 

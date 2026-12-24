@@ -112,82 +112,34 @@ bool Visibility::Walk::passes(int x, int y) const
     return true;
 }
 
+/* the rings first, they are at hand: most spots of a ring have no neighbour in the one before, and need no look at the
+   map and the item there */
 inline bool Visibility::Reach::reaches(const Visibility &vis, int x, int y, int ring) const
 {
-    if (!passes(x, y)) {
-        return false;
-    }
-
-    const char *visi = vis.visi_;
     const int stride = vis.stride_;
-    x = x - vis.ox_ + stride / 2;
-    y = y - vis.oy_ + stride / 2;
+    const char *spot = vis.visi_ + (x - vis.ox_ + stride / 2) + (y - vis.oy_ + stride / 2) * stride;
 
-    if (visi[(x + 1) + (y)*stride] == ring) {
-        return true;
+    for (const char *row : {spot - stride, spot, spot + stride}) {
+        if (row[-1] == ring || row[0] == ring || row[1] == ring) { /* its own spot is still empty: never this ring */
+            return passes(x, y);
+        }
     }
-    if (visi[(x - 1) + (y)*stride] == ring) {
-        return true;
-    }
-    if (visi[(x) + (y + 1) * stride] == ring) {
-        return true;
-    }
-    if (visi[(x) + (y - 1) * stride] == ring) {
-        return true;
-    }
-    if (visi[(x + 1) + (y + 1) * stride] == ring) {
-        return true;
-    }
-    if (visi[(x + 1) + (y - 1) * stride] == ring) {
-        return true;
-    }
-    if (visi[(x - 1) + (y + 1) * stride] == ring) {
-        return true;
-    }
-    if (visi[(x - 1) + (y - 1) * stride] == ring) {
-        return true;
-    }
-
     return false;
 }
 
 inline int Visibility::check_vis(int x, int y) const
 {
-    int best = 99;
+    const char *spot = visi_ + (x - ox_ + stride_ / 2) + (y - oy_ + stride_ / 2) * stride_;
+    int best = 0;
 
-    x = x - ox_ + stride_ / 2;
-    y = y - oy_ + stride_ / 2;
-
-    if (visi_[(x + 1) + (y + 0) * stride_] && visi_[(x + 1) + (y + 0) * stride_] < best) {
-        best = visi_[(x + 1) + (y + 0) * stride_];
+    for (const char *row : {spot - stride_, spot, spot + stride_}) {
+        for (int dx = -1; dx <= 1; dx++) {
+            if (row + dx != spot && row[dx] && (!best || row[dx] < best)) {
+                best = row[dx];
+            }
+        }
     }
-    if (visi_[(x - 1) + (y + 0) * stride_] && visi_[(x - 1) + (y + 0) * stride_] < best) {
-        best = visi_[(x - 1) + (y + 0) * stride_];
-    }
-    if (visi_[(x + 0) + (y + 1) * stride_] && visi_[(x + 0) + (y + 1) * stride_] < best) {
-        best = visi_[(x + 0) + (y + 1) * stride_];
-    }
-    if (visi_[(x + 0) + (y - 1) * stride_] && visi_[(x + 0) + (y - 1) * stride_] < best) {
-        best = visi_[(x + 0) + (y - 1) * stride_];
-    }
-    if (visi_[(x + 1) + (y + 1) * stride_] && visi_[(x + 1) + (y + 1) * stride_] < best) {
-        best = visi_[(x + 1) + (y + 1) * stride_];
-    }
-    if (visi_[(x + 1) + (y - 1) * stride_] && visi_[(x + 1) + (y - 1) * stride_] < best) {
-        best = visi_[(x + 1) + (y - 1) * stride_];
-    }
-    if (visi_[(x - 1) + (y + 1) * stride_] && visi_[(x - 1) + (y + 1) * stride_] < best) {
-        best = visi_[(x - 1) + (y + 1) * stride_];
-    }
-    if (visi_[(x - 1) + (y - 1) * stride_] && visi_[(x - 1) + (y - 1) * stride_] < best) {
-        best = visi_[(x - 1) + (y - 1) * stride_];
-    }
-
-    if (best == 99) {
-        return 0;
-    } else {
-        return best;
-    }
+    return best;
 }
 
 void Visibility::Reach::fill(Visibility &v, int _fx, int _fy, int maxdist) const

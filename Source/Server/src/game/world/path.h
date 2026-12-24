@@ -16,12 +16,13 @@
  * to one or two), giving the direction of the first step. Targets no path
  * was found to are remembered for the rest of the tick ("bad targets").
  *
- * One Pathfinder belongs to the Game (game().pathfinder). It keeps its node
- * pool between searches, as the original did: see the note on the stale
- * links in path.cpp.
+ * One Pathfinder belongs to the Game (game().pathfinder) and keeps its node
+ * pool between searches.
  */
 #ifndef OPENMERC_PATH_H
 #define OPENMERC_PATH_H
+
+#include <vector>
 
 #include "core/world.h"
 
@@ -61,8 +62,10 @@ class Pathfinder {
     Records<Node *> nmap_;      /* per tile: its node in this search */
     Records<Node> nodes_;       /* the pool */
     Records<unsigned int> bad_; /* per tile: bad target until this tick */
-    Node *ngo_ = nullptr;       /* the open list, sorted by tcost */
-    int maxnode_ = 0;           /* nodes used in this search */
+    /* the open nodes, by tcost: those of one cost are a list, the newest first */
+    std::vector<Node *> open_;
+    size_t cheapest_ = 0; /* no open node costs less */
+    int maxnode_ = 0;     /* nodes used in this search */
 
     /* this search */
     int step_ = 0;
@@ -72,6 +75,8 @@ class Pathfinder {
 
     static int xcost(int fx, int fy, int tx, int ty);
     int cost(int fx, int fy, int cdir) const;
+    void open(Node *node);
+    void close(Node *node);
     int add_node(int x, int y, int dir, int ccost, int cdir);
     bool check_target(int m) const;
     void add_successors(Node *node);

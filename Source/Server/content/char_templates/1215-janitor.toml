@@ -5,7 +5,7 @@ reference           = "the janitor"
 description         = "He's an old, tired man. Tired of collecting garbage."
 kindred             = 1
 sprite              = 5072
-flags               = 262144
+flags               = 281474976972800
 alignment           = 10000
 attrib              = [
   [45, 0, 60, 5, 0],

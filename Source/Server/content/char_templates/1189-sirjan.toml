@@ -5,6 +5,7 @@ reference           = "Sirjan"
 description         = "Sirjan is a slender man of about 30. He looks like a scientist."
 kindred             = 64
 sprite              = 4048
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [30, 0, 75, 4, 0],

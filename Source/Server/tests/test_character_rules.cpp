@@ -53,7 +53,7 @@ struct Cast {
     {
         c->npc_state.master = master.nr();
         c->luck = -1000;
-        c->alignment = 10000;
+        c->flags |= CF_INNOCENT;
         plain = c.rec();
     }
     void become(Sort s)

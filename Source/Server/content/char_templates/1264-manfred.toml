@@ -5,6 +5,7 @@ reference           = "Manfred"
 description         = "Manfred is a tall young man with long hair."
 kindred             = 1
 sprite              = 5072
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [30, 0, 60, 5, 0],

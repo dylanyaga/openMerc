@@ -5,6 +5,7 @@ reference           = "the cityguard"
 description         = "A young man clad in steel."
 kindred             = 144
 sprite              = 2000
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [15, 0, 60, 5, 0],

@@ -5,7 +5,7 @@ reference           = "the bartender"
 description         = "n/a"
 kindred             = 1152
 sprite              = 25552
-flags               = 1024
+flags               = 281474976711680
 alignment           = 10000
 attrib              = [
   [90, 0, 60, 5, 0],

@@ -144,8 +144,8 @@ int WarcrySkill::frighten(Character c, Character target, int power) const
 {
     int n;
 
-    // dont affect good NPCs unless they're a direct target
-    if (c->attack_cn != target.nr() && target->alignment == 10000) {
+    // dont affect shopkeepers and quest givers unless they're a direct target
+    if (c->attack_cn != target.nr() && target.has(CF_INNOCENT)) {
         return 0;
     }
 

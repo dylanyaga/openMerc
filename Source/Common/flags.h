@@ -125,7 +125,8 @@
     X(SAVEME, 44, "save this player to disk")                                                                          \
     X(GREATERGOD, 45, "greater god")                                                                                   \
     X(GREATERINV, 46, "no one sees me, ever")                                                                          \
-    X(NOSHADOW, 47, "casts no shadow (ghosts and other things that float)")
+    X(NOSHADOW, 47, "casts no shadow (ghosts and other things that float)")                                            \
+    X(INNOCENT, 48, "shopkeeper or quest giver: calls a Peacekeeper, and killing it angers the gods")
 
 /* the bits each list names: a stored flags word holds no others */
 #define FLAG_LIST_BIT(name, bit, meaning) | (1ull << (bit))

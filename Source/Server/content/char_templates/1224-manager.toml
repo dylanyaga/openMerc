@@ -5,6 +5,7 @@ reference           = "the manager"
 description         = "The bank manager looks a like a tough fighter. You wonder how he got his job."
 kindred             = 130
 sprite              = 3024
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [90, 0, 90, 8, 0],

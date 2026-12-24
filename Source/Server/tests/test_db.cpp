@@ -306,6 +306,30 @@ TEST_CASE("db: the fields nobody read go, and what stands beside them stays")
     CHECK(kept.integer(1) == 70);
 }
 
+TEST_CASE("db: who had the alignment of a shopkeeper gets the flag, and keeps the ones there were")
+{
+    TempDir d;
+    Db db;
+    std::string msg;
+
+    REQUIRE(db.open((d.path / "world.db").string().c_str(), true));
+    REQUIRE(db_migrate(db, msg));
+    add_blank_row(db, "char_templates");
+    for (const auto &[alignment, flags] :
+         {std::pair<const char *, unsigned long long>{"10000", CF_INNOCENT | CF_MERCHANT}, {"9999", CF_MERCHANT}}) {
+        INFO(alignment);
+        REQUIRE(db.exec(("UPDATE char_templates SET alignment = " + std::string(alignment) +
+                         ", flags = " + std::to_string(CF_MERCHANT))
+                                .c_str()));
+        REQUIRE(db.set_user_version(32));
+        REQUIRE(db_migrate(db, msg));
+        Stmt st(db, "SELECT flags FROM char_templates");
+
+        REQUIRE(st.step());
+        CHECK((unsigned long long)st.int64(0) == flags);
+    }
+}
+
 TEST_CASE("db: in a world from before the fields a greeting stays one, and a word for the server does not become one")
 {
     for (const auto &[slot, greeting] :

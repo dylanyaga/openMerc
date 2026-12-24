@@ -5,6 +5,7 @@ reference           = "Robin"
 description         = "Robin is an alchemist. He wears a stained tunic, has wild, long gray hair and a dark blue moustache. Obviously a result of one of his experiments."
 kindred             = 130
 sprite              = 3024
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [90, 0, 90, 8, 0],

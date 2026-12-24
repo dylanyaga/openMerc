@@ -5,7 +5,7 @@ reference           = "Gertrud"
 description         = "n/a"
 kindred             = 272
 sprite              = 8144
-flags               = 1024
+flags               = 281474976711680
 alignment           = 10000
 attrib              = [
   [60, 0, 75, 4, 0],

@@ -5,7 +5,7 @@ reference           = "Sigurd"
 description         = "Sigurd is Damors clerk. He's small, slender and submissive."
 kindred             = 192
 sprite              = 4048
-flags               = 1024
+flags               = 281474976711680
 alignment           = 10000
 attrib              = [
   [75, 0, 75, 4, 0],

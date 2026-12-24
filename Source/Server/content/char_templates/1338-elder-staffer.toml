@@ -5,7 +5,7 @@ reference           = "the elder staffer"
 description         = "You see one of the Staff Leaders. He smiles and asks if you'd like to purchase a drink."
 kindred             = 130
 sprite              = 3024
-flags               = 1024
+flags               = 281474976711680
 alignment           = 10000
 attrib              = [
   [90, 0, 90, 8, 0],

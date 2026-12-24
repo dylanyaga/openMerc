@@ -5,7 +5,7 @@ reference           = "the peacekeeper"
 description         = "You are awed by her presence. She seems to be the ultimate fighter."
 kindred             = 10
 sprite              = 11216
-flags               = 262144
+flags               = 281474976972800
 alignment           = 10000
 attrib              = [
   [90, 0, 90, 8, 0],

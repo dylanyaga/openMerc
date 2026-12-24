@@ -2286,7 +2286,7 @@ TEST_CASE("got hit: a peaceful NPC attacked by a player calls a Peacekeeper that
     Listener ear(MAXPLAYER - 1);
 
     ear.attach(foe.nr());
-    npc->alignment = 10000;
+    npc->flags |= CF_INNOCENT;
     globals()->ticker = 5000;
     npc_brain(NSP_NONE).on_got_hit(npc.as_npc(), foe, 5);
     CHECK(npc->npc_state.god_call_time == 5000 + minutes(1));
@@ -2331,14 +2331,14 @@ TEST_CASE("got hit: only a player's attack calls a Peacekeeper; one named Peacek
     Character npc = caster({}, {.name = "Villager"});
     Character other = make_npc({.name = "Other", .x = ARENA_X + 3});
 
-    npc->alignment = 10000;
+    npc->flags |= CF_INNOCENT;
     npc_brain(NSP_NONE).on_got_hit(npc.as_npc(), other, 5);
     CHECK(count_named("Shadow of Peace") == 0);
 
     Character keeper = caster({}, {.name = "Peacekeeper", .x = ARENA_X + 10});
     Character foe = make_player({.name = "Foe", .x = ARENA_X + 12});
 
-    keeper->alignment = 10000;
+    keeper->flags |= CF_INNOCENT;
     keeper->a_hp = keeper->hp[ST_TOTAL] * 500;
     npc_brain(NSP_NONE).on_got_hit(keeper.as_npc(), foe, 5);
     CHECK(count_named("Shadow of Peace") == 0);

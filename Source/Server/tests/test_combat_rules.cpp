@@ -622,7 +622,7 @@ TEST_CASE("a kill by a player: killing a shopkeeper angers the gods more each ti
 
     ear.attach(p.cn.nr());
     p.cn->luck = 0;
-    p.co->alignment = 10000; /* a shopkeeper or quest giver */
+    p.co->flags |= CF_INNOCENT;
     p.co.die(p.cn);
     CHECK(has(all_told(ear), "a god look into your soul"));
     CHECK(p.cn->player.shop_kills == 1);
@@ -631,12 +631,12 @@ TEST_CASE("a kill by a player: killing a shopkeeper angers the gods more each ti
     p.cn->player.shop_kills = 48;
     p.cn->luck = 0;
     Pair q(false, false, 1);
-    q.co->alignment = 10000;
+    q.co->flags |= CF_INNOCENT;
     q.co.die(p.cn);
     CHECK(p.cn->player.shop_kills == 49);
     CHECK(p.cn->luck == -4900);
     Pair r(false, false, 2);
-    r.co->alignment = 10000;
+    r.co->flags |= CF_INNOCENT;
     r.co.die(p.cn);
     CHECK(p.cn->player.shop_kills == 50);
     CHECK(p.cn->luck == -4900 - 5000);
@@ -1813,7 +1813,7 @@ TEST_CASE("a follower's kill: a shopkeeper's death by a player's follower angers
     ear.attach(master.nr());
     pet->npc_state.master = master.nr();
     master->luck = 0;
-    shop->alignment = 10000;
+    shop->flags |= CF_INNOCENT;
     plain.die(pet);
     CHECK(master->luck == 0);
     CHECK(master->player.shop_kills == 0);
@@ -1825,18 +1825,18 @@ TEST_CASE("a follower's kill: a shopkeeper's death by a player's follower angers
     master->player.shop_kills = 49;
     Character shop2 = make_npc({.name = "Shopkeeper", .x = ARENA_X + 10, .y = ARENA_Y});
 
-    shop2->alignment = 10000;
+    shop2->flags |= CF_INNOCENT;
     shop2.die(pet);
     CHECK(master->luck == -100 - 5000);
     Character shop3 = make_npc({.name = "Shopkeeper", .x = ARENA_X + 12, .y = ARENA_Y});
 
-    shop3->alignment = 10000;
+    shop3->flags |= CF_INNOCENT;
     shop3.die(loner); /* a loner has no master to answer */
     CHECK(master->player.shop_kills == 50);
     loner->npc_state.master = plain.nr(); /* a master who is no player neither */
     Character shop4 = make_npc({.name = "Shopkeeper", .x = ARENA_X + 14, .y = ARENA_Y});
 
-    shop4->alignment = 10000;
+    shop4->flags |= CF_INNOCENT;
     shop4.die(loner);
     CHECK(master->player.shop_kills == 50);
 }

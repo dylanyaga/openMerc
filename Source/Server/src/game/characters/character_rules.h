@@ -34,7 +34,7 @@
 Character itself(Character c);
 bool serves_its_master(Character c, Character master);
 void credit_follower_kill(Character killer, Character victim, unsigned long long mf);
-bool is_shopkeeper_or_quest_giver(Character c);
+bool is_innocent(Character c);
 void first_of_class_killed(Character victim, Character killer);
 void count_npc_death(Character victim, Character killer);
 Character npc_leaves_body(Character c, Character killer, int wimp, unsigned long long mf);
@@ -116,7 +116,7 @@ struct DeathRules {
     /* killer killed victim (not itself; mf: the flags both stand on) */
     void (*credit_kill)(Character killer, Character victim, unsigned long long mf) = credit_follower_kill;
     /* whether killing c angers the gods */
-    bool (*angers_gods)(Character c) = is_shopkeeper_or_quest_giver;
+    bool (*angers_gods)(Character c) = is_innocent;
     /* c was killed by a player */
     void (*killed_by_player)(Character c, Character killer) = first_of_class_killed;
     /* c died: counted */

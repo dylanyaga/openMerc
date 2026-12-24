@@ -5,6 +5,7 @@ reference           = "the barkeeper"
 description         = "It seems his job is very dangerous. You've seldom seen such a tough fighter."
 kindred             = 130
 sprite              = 3024
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [90, 0, 90, 8, 0],

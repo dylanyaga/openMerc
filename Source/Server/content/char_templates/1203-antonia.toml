@@ -5,7 +5,7 @@ reference           = "Antonia"
 description         = "n/a"
 kindred             = 257
 sprite              = 7120
-flags               = 1024
+flags               = 281474976711680
 alignment           = 10000
 attrib              = [
   [45, 0, 60, 5, 0],

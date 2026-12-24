@@ -45,7 +45,7 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
 {
     npc->any.awake = minutes(1);
 
-    if (attacker.nr() && attacker.has(CF_PLAYER) && npc->alignment == 10000 &&
+    if (attacker.nr() && attacker.has(CF_PLAYER) && npc.has(CF_INNOCENT) &&
         (strcmp(npc->name, "Peacekeeper") || npc->a_hp < npc->hp[ST_TOTAL] * 500) &&
         npc->npc_state.god_call_time < globals()->ticker) {
         npc.speak("Skua! Protect the innocent! Send me a Peacekeeper!");

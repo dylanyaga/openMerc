@@ -5,7 +5,7 @@ reference           = "the janitor"
 description         = "This young lady is a granddaughter of the other Janitor. She is helping her grandfather out."
 kindred             = 1
 sprite              = 7120
-flags               = 262144
+flags               = 281474976972800
 alignment           = 10000
 attrib              = [
   [30, 0, 60, 5, 0],

@@ -5,6 +5,7 @@ reference           = "the beggar"
 description         = "A poor old man, sitting on the cold ground."
 kindred             = 129
 sprite              = 12240
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [10, 0, 60, 5, 0],

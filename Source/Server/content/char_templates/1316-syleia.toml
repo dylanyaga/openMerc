@@ -5,6 +5,7 @@ reference           = "Syleia"
 description         = "Syleia is a young woman. Despite her beauty, you feel a cold aura surrounding her."
 kindred             = 258
 sprite              = 11216
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [90, 0, 90, 8, 0],

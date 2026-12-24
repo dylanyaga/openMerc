@@ -573,10 +573,10 @@ bool serves_its_master(Character c, Character master)
     return c->npc_state.master == master.nr();
 }
 
-/* a shopkeeper or quest giver: an alignment of 10000 */
-bool is_shopkeeper_or_quest_giver(Character c)
+/* a shopkeeper or quest giver */
+bool is_innocent(Character c)
 {
-    return c->alignment == 10000;
+    return c.has(CF_INNOCENT);
 }
 
 void count_npc_death(Character, Character)

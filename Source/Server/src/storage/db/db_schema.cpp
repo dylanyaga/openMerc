@@ -941,6 +941,10 @@ static const char *const migrations[] = {
         "  name TEXT PRIMARY KEY CHECK (length(name)>0),"
         "  toml TEXT NOT NULL"
         ") STRICT;",
+
+        /* 33: shopkeepers and quest givers have a flag (48, innocent); it was an alignment of 10000 */
+        "UPDATE characters SET flags = flags | (1 << 48) WHERE alignment = 10000;"
+        "UPDATE char_templates SET flags = flags | (1 << 48) WHERE alignment = 10000;",
 };
 
 int db_schema_version(void)

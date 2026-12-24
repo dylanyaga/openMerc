@@ -5,6 +5,7 @@ reference           = "the guard"
 description         = "A fierce looking guard. Very muscular, very well armed and very dangerous."
 kindred             = 16
 sprite              = 2000
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [75, 0, 75, 4, 0],

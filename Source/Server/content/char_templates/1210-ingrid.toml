@@ -5,6 +5,7 @@ reference           = "Ingrid"
 description         = "Ingrid is a tiny woman with a friendly smile on her face."
 kindred             = 320
 sprite              = 6096
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [30, 0, 75, 4, 0],

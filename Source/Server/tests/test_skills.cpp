@@ -812,12 +812,12 @@ TEST_CASE("warcry: the good unless fought, those one may not attack, the resista
 
     foe.c->npc_state.god_call_time =
             globals()->ticker + 1; /* (the good call their god for help, but not at once again) */
-    foe.c->alignment = 10000;
+    foe.c->flags |= CF_INNOCENT;
     CHECK_FALSE(frightened());
     c->attack_cn = (unsigned short)foe.c.nr();
     CHECK(frightened());
     c->attack_cn = 0;
-    foe.c->alignment = 9999;
+    foe.c->flags &= ~(unsigned long long)CF_INNOCENT;
     CHECK(frightened());
 
     foe.c->skill[SK_RESIST][ST_TOTAL] = 101;

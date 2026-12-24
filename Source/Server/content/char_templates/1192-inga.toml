@@ -5,6 +5,7 @@ reference           = "Inga"
 description         = "Inga is an old woman, having the bent back and absent look of the scientist."
 kindred             = 320
 sprite              = 6096
+flags               = 281474976710656
 alignment           = 10000
 attrib              = [
   [40, 0, 75, 4, 0],

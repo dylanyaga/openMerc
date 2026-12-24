@@ -4,7 +4,7 @@ name                = "Geoffrey"
 reference           = "Geoffrey"
 kindred             = 144
 sprite              = 2000
-flags               = 1024
+flags               = 281474976711680
 alignment           = 10000
 attrib              = [
   [60, 0, 75, 4, 0],

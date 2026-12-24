@@ -239,7 +239,7 @@ int cmd_maintenance(MaintJob job, const char *log_file)
         game().populator.wipe();
         break;
     case MaintJob::lights:
-        game().populator.init_lights();
+        game().populator.init_lights(true);
         break;
     case MaintJob::skills:
         game().populator.update_skills();

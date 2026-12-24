@@ -143,6 +143,7 @@ static bool loaded_world(void)
         fprintf(stderr, "merc-server: cannot open the world\n");
         return false;
     }
+    game().visibility.init(); /* taking somebody off the map asks who saw them */
     return true;
 }
 
@@ -157,13 +158,11 @@ struct AdminCommand {
     /* its work on the loaded world: 0 = done; msg is what the user is told */
     int (*work)(const char *arg, std::string &msg);
     int run(const char *arg) const;
+    int run_here(const char *arg) const; /* no server runs */
 };
 
 int AdminCommand::run(const char *arg) const
 {
-    std::string msg;
-    int ret;
-
     if (running_server_pid()) {
         const int answered = console_once(std::string(console_name) + " " + arg);
 
@@ -172,6 +171,14 @@ int AdminCommand::run(const char *arg) const
         }
         return answered == 0 ? 0 : 1;
     }
+    return run_here(arg);
+}
+
+int AdminCommand::run_here(const char *arg) const
+{
+    std::string msg;
+    int ret;
+
     if (!loaded_world()) {
         return 1;
     }
@@ -192,6 +199,10 @@ const AdminCommand respawn_command{.console_name = "respawn", .work = [](const c
                                    }};
 
 const AdminCommand players_command{.console_name = "players", .work = players_list};
+/* the directory is the last word: it may have spaces */
+const AdminCommand load_content_command{
+        .console_name = "load-content",
+        .work = [](const char *dir, std::string &msg) -> int { return bring_in_content(dir, WorldIs::stopped, msg); }};
 const AdminCommand player_command{.console_name = "player", .work = player_show};
 const AdminCommand player_set_command{.console_name = "player-set", .work = player_set};
 
@@ -213,6 +224,19 @@ std::string read_stdin(void)
 int cmd_players(const char *text)
 {
     return players_command.run(text);
+}
+
+int cmd_load_content(const char *dir)
+{
+    return load_content_command.run(dir ? dir : "");
+}
+
+int load_before_populate(const char *dir)
+{
+    return AdminCommand{
+            .console_name = "load-content",
+            .work = [](const char *d, std::string &msg) -> int { return bring_in_content(d, WorldIs::refilled, msg); }}
+            .run_here(dir ? dir : "");
 }
 
 int cmd_player(const char *who)
@@ -294,7 +318,7 @@ int cmd_init(const char *dest, const char *from)
     }
     ret = cmd_migrate();
     if (ret == 0) {
-        ret = cmd_load_content((src / "content").c_str());
+        ret = load_before_populate((src / "content").c_str());
     }
     if (ret == 0 && loaded_world()) {
         game().populator.populate();

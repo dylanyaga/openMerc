@@ -95,6 +95,12 @@ class Weather {
         version_++;
     }
 
+    /* the zones are others now: the clients are told them again */
+    void told_anew()
+    {
+        version_++;
+    }
+
     /* moves with each whole percent an effect changes: a client is told the zones again */
     unsigned version() const
     {

@@ -50,6 +50,8 @@ class Riddles {
     /* every tick of a riddler (the generic NPC brain's high()): when the time is up, the
        riddler forgets the guesser; does nothing for other characters */
     void count_down(Character riddler);
+    /* there are other riddles now: whoever is at one has to begin again */
+    void forget_guessers(void);
 
     /* the switch banks (numbered 1 to SWITCH_ROWS) */
 

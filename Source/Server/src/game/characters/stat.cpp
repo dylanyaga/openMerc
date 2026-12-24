@@ -164,3 +164,11 @@ int experience_worth(const character &c)
     v.mana = c.mana[ST_BARE];
     return (int)creature_experience(v);
 }
+
+int placed_npc_worth(character c)
+{
+    for (const int sk : {SK_PERCEPT, SK_STEALTH, SK_LOCK}) {
+        c.skill[sk][ST_BARE] = 0;
+    }
+    return experience_worth(c);
+}

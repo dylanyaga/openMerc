@@ -45,14 +45,16 @@ class Populator {
     /* every character, takeable item and effect goes (the wipe job) */
     void wipe(void);
     /* the map's light from the items on it and the indoor daylight (the
-       lights job, #lights, after loading content) */
-    void init_lights(void);
+       lights job, #lights, after loading content); show: how far it is, on a terminal */
+    void init_lights(bool show = false);
     /* the players' skills brought in line with their templates (the skills job) */
     void update_skills(void);
 
     /* template n (0 or out of range: nothing) */
     void reset_char(int n);
     void reset_item(int n);
+    /* the living NPCs of template n, their graves and the timers that would bring them back go; how many that were */
+    int remove_char(int n);
 
     /* a new bonus item for an NPC with c's experience (Character::create
        rolls the chance first) */

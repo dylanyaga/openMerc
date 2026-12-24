@@ -42,6 +42,7 @@
 #include "storage/content.h"
 #include "storage/content_files.h"
 #include "core/server.h"
+#include "game/characters/stat.h"
 #include "app/app.h"
 #include "storage/storage.h"
 #include "game/world/recipes.h"
@@ -427,21 +428,33 @@ namespace {
 
 /* a content file's number may be taken by something a character carries
    (new items fill the free numbers), or by something loose: that one moves to a
-   free number outside the files'; false (said): it is neither */
-bool free_numbers(const ContentFiles &files)
+   free number outside the files', in a running world also what someone dropped (it can be taken and is another thing);
+   false (said in err): it is neither */
+bool free_numbers(const ContentFiles &files, bool running, std::string &err)
 {
     for (auto &kv : files.items) {
-        if (Item((int)kv.first)->used != USE_EMPTY && !is_placed((int)kv.first)) {
+        const Item here((int)kv.first);
+        const bool dropped = running && here.has(IF_TAKE) && here->temp != kv.second.temp;
+
+        if (here->used != USE_EMPTY && (dropped || !is_placed(here.nr()))) {
             if (!move_world_item((int)kv.first, files.items)) {
-                fprintf(stderr,
-                        "merc-server: %s: item %zu is in use elsewhere (not carried by a character); give the file a "
-                        "free number\n",
-                        files.item_files.at(kv.first).c_str(), kv.first);
+                err = files.item_files.at(kv.first).string() + ": item " + std::to_string(kv.first) +
+                      " is in use elsewhere (not carried by a character); give the file a free number";
                 return false;
             }
         }
     }
     return true;
+}
+
+/* a kind that is placed: it stands somewhere, and comes back there */
+bool is_npc(const struct character &c)
+{
+    return (c.flags & CF_RESPAWN) != 0;
+}
+bool is_npc(const struct item &)
+{
+    return false;
 }
 
 /* the files are the templates in use */
@@ -455,10 +468,18 @@ void apply_templates(const std::map<size_t, Record> &from, Table &table, size_t 
 
         if (it != from.end()) {
             if (!same_record(&r, &it->second, fields, count)) {
+                if (is_npc(it->second)) {
+                    n.npcs_changed.push_back((int)nr);
+                } else if (r.used != USE_EMPTY && is_npc(r)) {
+                    n.npcs_gone.push_back((int)nr);
+                }
                 r = it->second;
                 n.templates_changed++;
             }
         } else if (r.used != USE_EMPTY) {
+            if (is_npc(r)) {
+                n.npcs_gone.push_back((int)nr);
+            }
             r.used = USE_EMPTY;
             n.templates_deleted++;
         }
@@ -502,13 +523,16 @@ void apply_map(const ContentFiles &files, LoadCounts &n)
 }
 
 /* the files are the placed items */
-void apply_items(ContentFiles &files, LoadCounts &n)
+void apply_items(ContentFiles &files, bool running, LoadCounts &n)
 {
     for (int nr = 1; nr < MAXITEM; nr++) {
         if (is_placed(nr) && !files.items.count((size_t)nr)) {
             struct item &x = game().world.items[nr];
             size_t m = (size_t)x.x + (size_t)x.y * MAPX;
 
+            if (running && (x.flags & IF_TAKE)) {
+                continue;
+            }
             if (game().world.map[m].it == (unsigned int)nr) {
                 game().world.map[m].it = 0;
             }
@@ -548,15 +572,16 @@ void apply_items(ContentFiles &files, LoadCounts &n)
     }
 }
 
-/* something loose where a content item now lies moves to a free spot beside it (a tombstone's body with it) */
-void uncover_loose()
+/* something loose (in a running world: whatever can be taken) where a content item now lies moves to a free spot beside
+   it (a tombstone's body with it) */
+void uncover_loose(bool running)
 {
     for (Item it : Item::all()) {
         if (!on_ground(it.rec())) {
             continue;
         }
         const Tile at(XY2M(it->x, it->y));
-        if (at->it == (unsigned int)it.nr() || !is_loose(it.rec(), at->flags)) {
+        if (at->it == (unsigned int)it.nr() || !(is_loose(it.rec(), at->flags) || (running && it.has(IF_TAKE)))) {
             continue;
         }
         const bool tomb = it->driver == IDR_TOMB;
@@ -619,36 +644,32 @@ void apply_rules(ContentFiles &files, LoadCounts &n)
 
 } // namespace
 
-int load_content(const char *dir_arg, LoadCounts &n)
+bool load_content(const char *dir_arg, bool running, LoadCounts &n, std::string &err)
 {
-    const fs::path dir = dir_arg ? dir_arg : "content";
+    const fs::path dir = dir_arg && *dir_arg ? dir_arg : "content";
     ContentFiles files;
-    std::string err;
 
     n = {};
     if (!fs::is_directory(dir)) {
-        fprintf(stderr, "merc-server: no content directory %s (make one with merc-server dump-content)\n", dir.c_str());
-        return 1;
+        err = "no content directory " + dir.string() + " (make one with merc-server dump-content)";
+        return false;
     }
     /* read and check everything before changing anything */
-    if (!files.read(dir, err)) {
-        fprintf(stderr, "merc-server: %s\n", err.c_str());
-        return 1;
+    if (!files.read(dir, err) || !free_numbers(files, running, err)) {
+        return false;
     }
-    if (!open_world()) {
-        return 1;
-    }
-    if (!free_numbers(files)) {
-        storage().close();
-        return 1;
+    for (auto &[nr, npc] : files.char_templates) {
+        if (is_npc(npc)) {
+            npc.points_tot = placed_npc_worth(npc); /* as when it comes: else every one that has would differ */
+        }
     }
     apply_templates(files.char_templates, game().world.char_templates, MAXTCHARS, character_fields,
                     character_field_count, n);
     apply_templates(files.item_templates, game().world.item_templates, MAXTITEM, item_record_fields,
                     item_content_field_count, n);
     apply_map(files, n);
-    apply_items(files, n);
-    uncover_loose();
+    apply_items(files, running, n);
+    uncover_loose(running);
     apply_rules(files, n);
-    return 0; /* the world stays open */
+    return true;
 }

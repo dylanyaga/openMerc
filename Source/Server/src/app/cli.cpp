@@ -211,7 +211,7 @@ template <MaintJob job> int run_maintenance(const CommandLine &cl)
 
 int run_reload(const CommandLine &cl)
 {
-    int status = cmd_load_content(cl.arg(1));
+    int status = load_before_populate(cl.arg(1));
 
     if (!status) {
         status = run_maintenance<MaintJob::remove>(cl);
@@ -341,11 +341,11 @@ const Command commands[] = {
          .needs_stopped = true},
         {.name = "load-content",
          .args = "[dir]",
-         .summary = "load the templates, placed items and map back from text files (default content/)",
+         .summary = "load the templates, placed items and map back from text files (default content/), into a running "
+                    "server too",
          .run = [](const CommandLine &cl) { return cmd_load_content(cl.arg(1)); },
          .opts = O_YES,
          .max_args = 1,
-         .needs_stopped = true,
          .confirm = "load"},
         {.name = "reload-content",
          .args = "[dir]",

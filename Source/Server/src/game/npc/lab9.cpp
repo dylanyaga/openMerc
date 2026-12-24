@@ -190,6 +190,13 @@ void Riddles::count_down(Character riddler)
     }
 }
 
+void Riddles::forget_guessers(void)
+{
+    for (int &guesser : guesser_) { /* (hear() then forgets the riddler too) */
+        guesser = 0;
+    }
+}
+
 bool Riddles::check_door(int bankno)
 {
     int bankidx, n, x, y, t, m, q, in;

@@ -27,12 +27,13 @@
 #include "Common/raise_cost.h"
 #include "game/characters/stat.h"
 #include "game/npc/driver.h"
+#include "game/god/god.h"
 #include "app/game.h"
 #include "game/world/populator.h"
 #include "app/game_log.h"
 #include "game/effects/effect_kind.h"
 
-void Populator::init_lights(void)
+void Populator::init_lights(bool show)
 {
     int x, y, in, m, cnt1 = 0, cnt2 = 0;
 
@@ -43,7 +44,7 @@ void Populator::init_lights(void)
         }
     }
 
-    bool progress = isatty(STDOUT_FILENO); /* not into logs and pipes */
+    const bool progress = show && isatty(STDOUT_FILENO); /* not into logs and pipes */
 
     for (y = m = 0; y < MAPY; y++) {
         if (progress) {
@@ -68,6 +69,9 @@ void Populator::init_lights(void)
                 cnt1++;
             }
         }
+    }
+    if (progress) {
+        printf("\n");
     }
 }
 
@@ -339,8 +343,6 @@ Item Populator::bonus_belt(Character c)
 
 void Populator::reset_char(int n)
 {
-    int cn, m, cnt = 0;
-
     if (n < 1 || n >= MAXTCHARS) {
         return;
     }
@@ -353,12 +355,21 @@ void Populator::reset_char(int n)
 
     xlog("Resetting char %d (%s)", n, CharTemplate(n)->name);
 
-    character counted = CharTemplate(n).rec();
+    CharTemplate(n)->points_tot = placed_npc_worth(CharTemplate(n).rec());
 
-    for (const int sk : {SK_PERCEPT, SK_STEALTH, SK_LOCK}) { /* these add nothing to what an NPC is worth */
-        counted.skill[sk][ST_BARE] = 0;
+    if (const int cnt = remove_char(n); cnt != 1) {
+        xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, CharTemplate(n)->name, n);
     }
-    CharTemplate(n)->points_tot = experience_worth(counted);
+
+    if (CharTemplate(n)->used == USE_ACTIVE) // schedule respawn
+    {
+        fx_add_effect(FX_RESPAWNTIMER, seconds(10), CharTemplate(n)->x, CharTemplate(n)->y, n);
+    }
+}
+
+int Populator::remove_char(int n)
+{
+    int cn, m, cnt = 0;
 
     for (Character co : Character::all()) {
         if (co->used != USE_ACTIVE) {
@@ -366,6 +377,9 @@ void Populator::reset_char(int n)
         }
         if (co->temp == n) {
             xlog(" --> %s (%d) (%d,%d).", co->name, co.nr(), co->x, co->y);
+            if (co.is_usurp() && co->any.usurped_by) {
+                god_exit_usurp(co); /* who plays it goes back to their own body */
+            }
             co.destroy_items();
             game().map.remove(co);
             co->used = USE_EMPTY;
@@ -406,14 +420,7 @@ void Populator::reset_char(int n)
         }
     }
 
-    if (cnt != 1) {
-        xlog("AUTO-RESPAWN: Found %d instances of %s (%d)", cnt, CharTemplate(n)->name, n);
-    }
-
-    if (CharTemplate(n)->used == USE_ACTIVE) // schedule respawn
-    {
-        fx_add_effect(FX_RESPAWNTIMER, seconds(10), CharTemplate(n)->x, CharTemplate(n)->y, n);
-    }
+    return cnt;
 }
 
 static int skillcost(int val, int dif, int start)

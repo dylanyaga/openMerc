@@ -231,6 +231,19 @@ void Visibility::reset_go(int xc, int yc)
     ox_ = oy_ = 0;
 }
 
+void Visibility::forget(void)
+{
+    for (int slot = 0; slot < MAXCHARS; slot++) { /* the empty ones too: who comes next looks from there anew */
+        views_[slot].x = views_[slot].y = 0;
+    }
+    for (int nr = 1; nr < MAXPLAYER; nr++) {
+        Wide &wide = game().net.connection(nr).wide;
+
+        wide.x = wide.y = 0;
+    }
+    ox_ = oy_ = 0;
+}
+
 int Visibility::can_see(Character c, int _fx, int _fy, int tx, int ty, int maxdist)
 {
     if (!c) {

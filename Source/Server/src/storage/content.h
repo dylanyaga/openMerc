@@ -59,8 +59,9 @@
  *
  * load-content takes the files as the content: a template without a file
  * is deleted (used = 0), a new file creates one; a
- * placed item without a file is removed, a new or moved one is put on its
- * tile; map chunks without a file have empty built layers, a recipe book
+ * placed item without a file is removed (but what can be taken stays in a
+ * running world: a player dropped it, and it expires), a new or moved one is
+ * put on its tile; map chunks without a file have empty built layers, a recipe book
  * without a file has no rows, a zone or a quest
  * without a file is gone. Everything is
  * checked before anything changes. dump then load changes nothing.
@@ -68,9 +69,12 @@
 #ifndef OPENMERC_CONTENT_H
 #define OPENMERC_CONTENT_H
 
-/* the commands (app/content_commands.cpp) do the rest: load-content
-   relights the map when it changed, closes the world (saving it) and
-   prints what changed */
+#include <string>
+#include <vector>
+
+/* the commands (app/content_commands.cpp) do the rest: load-content makes
+   the NPCs that changed anew, relights the map when it changed and says
+   what changed */
 
 struct DumpCounts {
     int char_templates, item_templates, items, chunks, recipe_files, zone_files, areas, quests, knowledge_files, tables;
@@ -83,10 +87,10 @@ int dump_content(const char *dir, DumpCounts &counts);
 struct LoadCounts {
     int templates_changed, templates_deleted, chunks_changed, items_changed, items_removed, recipe_files_changed,
             zones_changed, areas_changed, quests_changed, knowledge_changed, tables_changed;
+    std::vector<int> npcs_changed, npcs_gone; /* the placed ones, by their numbers */
 };
-/* read and check every file in dir (default content/), open the world and
-   give it the files' content; 0 with the world left open, or 1 with the
-   message on stderr and the world unchanged (and closed) */
-int load_content(const char *dir, LoadCounts &counts);
+/* read and check every file in dir (default content/), then give the world, which is open, the files' content; false:
+   the reason is in err and the world unchanged. running: a server runs on it */
+bool load_content(const char *dir, bool running, LoadCounts &counts, std::string &err);
 
 #endif

@@ -61,6 +61,7 @@ int cmd_players(const char *text);
 int cmd_player(const char *who);
 int cmd_player_set(const char *number); /* the fields come from stdin */
 int cmd_reset_password(const char *name);
+int cmd_load_content(const char *dir);
 int cmd_respawn(const char *what);
 int cmd_init(const char *dest, const char *from);
 

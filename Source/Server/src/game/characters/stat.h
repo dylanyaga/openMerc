@@ -53,5 +53,7 @@ Stat skill_stat(int sk);
 
 /* what a creature with these values is worth: its points_tot (Common/creature_experience.h) */
 int experience_worth(const character &c);
+/* the same for an NPC that is placed: what helps it notice others and hide adds nothing */
+int placed_npc_worth(character c);
 
 #endif

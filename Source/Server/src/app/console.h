@@ -100,6 +100,7 @@ class Console {
     void cmd_players(const char *text);
     void cmd_player(const char *who);
     void cmd_player_set(const char *what);
+    void cmd_load_content_live(const char *dir);
     void cmd_reset_password_live(const char *name);
     void cmd_respawn_live(const char *what);
     void cmd_log(const char *args);

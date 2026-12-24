@@ -29,6 +29,8 @@
 #include "Common/toml.h"
 #include "storage/content.h"
 #include "app/content_commands.h"
+#include "app/cli.h"
+#include "app/console.h"
 #include "Common/area_text.h"
 #include "Common/knowledge_text.h"
 #include "Common/zone_text.h"
@@ -46,7 +48,10 @@
 #include "core/numbers.h"
 #include "app/game.h"
 #include "game/quests/quests.h"
+#include "game/god/god.h"
+#include "game/npc/lab9.h"
 #include "game/world/populator.h"
+#include "command_speaker.h"
 #include "fixture.h"
 #include "knowledge_fixture.h"
 
@@ -1107,3 +1112,157 @@ TEST_CASE("content: the fresh world made from content/ dumps back to exactly con
 }
 
 TEST_SUITE_END();
+
+/* ---- bringing content into a running server's world (the console's load-content) ---- */
+
+namespace {
+
+/* a small world with a server's life in it; files() writes the placed NPCs of the case */
+struct RunningWorld : SmallWorld {
+    static constexpr int TOM = 300, SAM = 301;
+
+    RunningWorld()
+    {
+        write_file("content/npcs/0300-tom.toml", "temp = 100\nx = 40\ny = 40\nname = \"Tom\"\n");
+        write_file("content/npcs/0301-sam.toml", "temp = 100\nx = 50\ny = 40\nname = \"Sam\"\n");
+        REQUIRE(load() == 0);
+        REQUIRE(storage().open());
+        game().visibility.init();
+        tick((int)seconds(12)); /* both have come */
+    }
+    ~RunningWorld()
+    {
+        storage().close();
+    }
+    static Character standing(int temp)
+    {
+        for (Character c : Character::all()) {
+            if (c->temp == temp && c->used == USE_ACTIVE) {
+                return c;
+            }
+        }
+        return Character();
+    }
+};
+
+} // namespace
+
+TEST_CASE(
+        "loading into a running world: an NPC that changed comes back changed, one without a file goes, the rest stay")
+{
+    RunningWorld w;
+    const Character tom = w.standing(w.TOM), sam = w.standing(w.SAM);
+
+    REQUIRE(tom);
+    REQUIRE(sam);
+    Character ann = make_player({.name = "Ann", .x = 45, .y = 45});
+    sam->hp[ST_BARE] = 77;
+    edit("content/npcs/0300-tom.toml", "\"Tom\"", "\"Thomas\"");
+    CHECK(has(app().console.test_command("load-content"), "Loaded content: 1 templates changed or added"));
+    CHECK_FALSE(w.standing(w.TOM));
+    CHECK(w.standing(w.SAM) == sam);
+    CHECK(sam->hp[ST_BARE] == 77); /* the same one, not another like it */
+    CHECK(ann.used());
+    CHECK(Tile::at(45, 45)->ch == (unsigned)ann.nr());
+    tick((int)seconds(12));
+    REQUIRE(w.standing(w.TOM));
+    CHECK(std::string(w.standing(w.TOM)->name) == "Thomas");
+
+    fs::remove("content/npcs/0301-sam.toml");
+    CHECK(has(app().console.test_command("load-content"), "1 deleted"));
+    tick((int)seconds(12));
+    CHECK_FALSE(w.standing(w.SAM));
+    CHECK(w.standing(w.TOM));
+}
+
+TEST_CASE("loading into a running world: who plays an NPC that changes is back in their own body")
+{
+    RunningWorld w;
+    Speaker who({.name = "God", .flags = CF_GOD, .x = 45, .y = 45});
+    const Character god = who.c;
+    Character tom = w.standing(w.TOM);
+
+    REQUIRE(tom);
+    god_usurp(god, tom);
+    REQUIRE(game().net.connection(who.ear.nr).usnr == tom.nr());
+    edit("content/npcs/0300-tom.toml", "\"Tom\"", "\"Thomas\"");
+    app().console.test_command("load-content");
+    CHECK(game().net.connection(who.ear.nr).usnr == god.nr());
+    CHECK_FALSE(god.has(CF_CCP));
+}
+
+TEST_CASE("loading into a running world: what a player dropped stays, also where a new thing takes its number or its "
+          "tile")
+{
+    RunningWorld w;
+    const Item on_tile = make_item({.name = "ring", .x = 60, .y = 60}),
+               taken = make_item({.name = "cup", .x = 62, .y = 60}),
+               apart = make_item({.name = "key", .x = 64, .y = 60});
+    const int number = taken.nr();
+    auto named = [](const char *name) {
+        for (Item it : Item::all()) {
+            if (it->used == USE_ACTIVE && !strcmp(it->name, name)) {
+                return it;
+            }
+        }
+        return Item();
+    };
+    char file[60];
+
+    write_file("content/items/009000-sign.toml", "used = 1\nname = \"Sign\"\nx = 60\ny = 60\n");
+    snprintf(file, sizeof(file), "content/items/%06d-stone.toml", number);
+    write_file(file, "used = 1\nname = \"Stone\"\nx = 70\ny = 60\n");
+    CHECK(has(app().console.test_command("load-content"), "2 placed items changed or added, 0 removed"));
+    CHECK(Tile::at(60, 60).item() == named("Sign"));
+    CHECK(std::string(Item(number)->name) == "Stone");
+    CHECK(Tile::at(70, 60)->it == (unsigned)number);
+    CHECK(Tile::at(64, 60).item() == apart);
+    for (const char *name : {"ring", "cup", "key"}) {
+        CAPTURE(name);
+        const Item it = named(name);
+        REQUIRE(it);
+        CHECK(Tile::at(it->x, it->y).item() == it);
+    }
+    CHECK(named("ring") == on_tile);
+    const bool aside = on_tile->x != 60 || on_tile->y != 60;
+    CHECK(aside);
+}
+
+TEST_CASE("loading into a running world: a new wall is seen at once, and a file that is refused changes nothing")
+{
+    RunningWorld w;
+    Character ann = make_player({.name = "Ann", .x = 45, .y = 45});
+
+    for (int x = 41; x <= 49; x++) { /* (one alone is seen past) */
+        write_file("content/items/0090" + std::to_string(x) + "-wall.toml",
+                   "used = 1\nname = \"Wall\"\nx = " + std::to_string(x) +
+                           "\ny = 46\nflags = " + std::to_string(IF_MOVEBLOCK | IF_SIGHTBLOCK) + "\n");
+    }
+    write_file("content/npcs/0300-tom.toml", "temp = 777\nx = 40\ny = 40\n");
+    CHECK(has(app().console.test_command("load-content"), "there is no character template 777"));
+    CHECK(Tile::at(45, 46)->it == 0u);
+    CHECK(w.standing(w.TOM));
+
+    write_file("content/npcs/0300-tom.toml", "temp = 100\nx = 40\ny = 40\nname = \"Tom\"\n");
+    CHECK(game().visibility.can_see(ann, 45, 45, 45, 48, 10) != 0);
+    const std::string said = app().console.test_command("load-content");
+    CAPTURE(said);
+    CHECK(has(said, "9 placed items changed or added"));
+    CHECK(game().visibility.can_see(ann, 45, 45, 45, 48, 10) == 0);
+}
+
+TEST_CASE("loading into a running world: whoever is at a riddle has to begin again when the riddles are others")
+{
+    RunningWorld w;
+    Character ann = make_player({.name = "Ann", .x = 45, .y = 45}),
+              riddler = make_npc({.name = "Riddler", .x = 46, .y = 45});
+
+    riddler->npc.know_area = RIDDLER_FIRST;
+    game().knowledge.riddlers[0].riddles = {{{"What?"}, {"that"}}, {{"Who?"}, {"me"}}};
+    game().riddles.pose(riddler, ann);
+    REQUIRE(game().riddles.guesser(riddler) == ann);
+    REQUIRE(has(app().console.test_command("load-content"),
+                "1 knowledge files changed")); /* the files have no riddle */
+    CHECK_FALSE(game().riddles.guesser(riddler));
+    CHECK_FALSE(game().riddles.hear(ann, "that"));
+}

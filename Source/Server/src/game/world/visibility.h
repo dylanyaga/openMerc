@@ -81,6 +81,8 @@ class Visibility {
     /* something at (x,y) changed: forget the maps of the characters within
 	   18 tiles, the wide maps of the players who may see it, and the shared map */
     void reset_go(int x, int y);
+    /* the map changed anywhere: every map is forgotten */
+    void forget(void);
 
     /* a wide sight map for what a player's view shows: the same rings as a character's map, out to WIDE_RINGS, around
        the spot x, y it was filled for. Only players have one (it costs 5 KB), it is not used for gameplay sight. */

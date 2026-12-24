@@ -47,6 +47,7 @@
 #include "app/app.h"
 #include "app/game.h"
 #include "app/lineedit.h"
+#include "app/content_commands.h"
 #include "app/player_commands.h"
 #include "app/game_log.h"
 #include "core/helper.h"
@@ -321,6 +322,15 @@ void Console::cmd_player_set(const char *what)
     std::string msg;
     const int status = player_set(what, msg);
 
+    answer(status, msg);
+}
+
+void Console::cmd_load_content_live(const char *dir)
+{
+    std::string msg;
+    const int status = bring_in_content(dir, WorldIs::running, msg);
+
+    xlog("Console: %s", msg.c_str());
     answer(status, msg);
 }
 
@@ -642,6 +652,10 @@ const Console::Command Console::commands[] = {
          &Console::cmd_player_set,
          false,
          {{"player-set <number> \"...\"", "change fields of it (Studio's Players workspace does)"}}},
+        {"load-content",
+         &Console::cmd_load_content_live,
+         false,
+         {{"load-content [dir]", "bring the content files into the running world (Studio's Push to the server does)"}}},
         {"reset-password",
          &Console::cmd_reset_password_live,
          false,

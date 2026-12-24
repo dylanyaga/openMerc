@@ -15,8 +15,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <filesystem>
 #include <vector>
 
+#include "app/window.h"
 #include "draw/character_set.h"
 #include "draw/parallel.h"
 #include "figure/figure_text.h"
@@ -28,6 +30,10 @@ namespace {
 int usage()
 {
     fprintf(stderr,
+            "openmerc-figures [FIGURE.toml] [--graphics FOLDER] [--beside FIRST] [--screenshot FILE.png]\n"
+            "    the window: change a character and see him move\n"
+            "    --beside        the game's character next to him, by its first picture\n"
+            "    --screenshot    saves what the window shows and ends\n"
             "openmerc-figures draw FIGURE.toml FOLDER [--replace]\n"
             "    draws all pictures of a character into the folder, as NNN.png: Studio's Art page takes them in\n"
             "    --replace       over the pictures that are there already\n"
@@ -80,6 +86,19 @@ int main(int argc, char **argv)
     PictureSet original;
     std::string err;
 
+    if (args.empty() || args[0].ends_with(".toml")) {
+        const std::vector<std::string> beside = take(args, "--beside", 1), screenshot = take(args, "--screenshot", 1);
+        const std::string figure = args.empty() ? "Resources/Figures/mercenary.toml" : args[0];
+
+        if (args.size() > 1) {
+            return usage();
+        }
+        return run_window({.figures = std::filesystem::path(figure).parent_path().string(),
+                           .graphics = graphics.empty() ? "Resources/Graphics" : graphics[0],
+                           .open = figure,
+                           .screenshot = screenshot.empty() ? "" : screenshot[0],
+                           .compare = beside.empty() ? 0 : atoi(beside[0].c_str())});
+    }
     const size_t wanted = args.empty() ? 0 : args[0] == "draw" || args[0] == "compare" ? 3 : args[0] == "fit" ? 4 : 0;
 
     if (!wanted || args.size() != wanted) {

@@ -141,20 +141,20 @@ install-desktop: $(PROGRAM)
 
 # ---- tests ----
 TEST_SRCS = $(sort $(wildcard tests/*.cpp))
-TEST_OBJS = $(call obj,$(TEST_SRCS))
+TEST_OBJS = $(call obj,$(TEST_SRCS) ../Common/tests/ui_screen.cpp)
 
 # (the tests' own code at -O1: it compiles faster than at -O2, and at -O0 the tests ran 3 seconds longer)
 $(BUILD)/tests/%.o: tests/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(filter-out $(OPT),$(CXXFLAGS)) -O1 -I../third_party/doctest -DSTUDIO_SOURCE_DIR='"$(CURDIR)"' -MMD -MP -c -o $@ $<
 
-# ImGui with its test hooks, by which the tests find a widget by the words on it (tests/ui_screen.h)
+# ImGui with its test hooks, by which the tests find a widget by the words on it (Common/tests/ui_screen.h)
 TEST_IMGUI_OBJS = $(IMGUI_OBJS:$(BUILD)/imgui/%=$(BUILD)/imgui-hooks/%)
 
 $(BUILD)/imgui-hooks/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) -std=gnu++20 -O2 -g -w -DIMGUI_ENABLE_TEST_ENGINE -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS) -c -o $@ $<
-$(BUILD)/tests/ui_screen.o: CXXFLAGS += -DIMGUI_ENABLE_TEST_ENGINE
+$(BUILD)/Common/tests/ui_screen.o: CXXFLAGS += -DIMGUI_ENABLE_TEST_ENGINE -I../third_party/doctest
 
 # (Studio's objects first: of an inline function both have, the linker keeps the first one, the optimized)
 $(TESTBIN): $(STUDIO_OBJS) $(TEST_IMGUI_OBJS) $(TEST_OBJS)

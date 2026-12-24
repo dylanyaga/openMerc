@@ -21,6 +21,7 @@
 #   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 
 PLATFORM ?= linux
+IMGUI    := ../third_party/imgui
 
 # SDL3 for the Windows build: official release asset (same pin as the client and Studio)
 SDL_VER    = 3.4.2
@@ -62,19 +63,22 @@ TESTBIN  := $(BUILD)/run-tests
 OPT      = -O2
 # WERROR: make test and test-deep set it to -Werror; a plain make only shows a warning
 WERROR   =
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -Wformat=2 $(WERROR) $(OPT) -g -fwrapv -fno-strict-aliasing -Isrc -I.. $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -Wformat=2 $(WERROR) $(OPT) -g -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS)
 
 # everything but main(): the tests link it too
 FIGURES_SRCS = $(sort $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp)))
 COMMON_SRCS  = ../Common/toml.cpp ../Common/quote.cpp
+IMGUI_SRCS   = $(IMGUI)/imgui.cpp $(IMGUI)/imgui_draw.cpp $(IMGUI)/imgui_tables.cpp $(IMGUI)/imgui_widgets.cpp \
+	$(IMGUI)/imgui_impl_sdl3.cpp $(IMGUI)/imgui_impl_sdlrenderer3.cpp
 
 obj = $(addprefix $(BUILD)/,$(patsubst ../%,%,$(1:%.cpp=%.o)))
 FIGURES_OBJS = $(call obj,$(FIGURES_SRCS) $(COMMON_SRCS))
 MAIN_OBJ     = $(call obj,src/app/main.cpp)
+IMGUI_OBJS   = $(patsubst $(IMGUI)/%.cpp,$(BUILD)/imgui/%.o,$(IMGUI_SRCS))
 
 all: $(PROGRAM)
 
-$(PROGRAM): $(MAIN_OBJ) $(FIGURES_OBJS)
+$(PROGRAM): $(MAIN_OBJ) $(FIGURES_OBJS) $(IMGUI_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 ifeq ($(PLATFORM),windows)
@@ -96,6 +100,10 @@ $(SDL_STAMP): $(SDL_TGZ)
 	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/bin/SDL3.dll SDL3-$(SDL_VER)/LICENSE.txt
 	touch $@
 
+$(BUILD)/imgui/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++20 -O2 -g -w -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS) -c -o $@ $<
+
 $(BUILD)/Common/%.o: ../Common/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
@@ -105,13 +113,21 @@ $(BUILD)/%.o: %.cpp | $(PLAT_DEPS)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
 # ---- tests ----
-TEST_OBJS = $(call obj,$(sort $(wildcard tests/*.cpp)))
+TEST_OBJS = $(call obj,$(sort $(wildcard tests/*.cpp)) ../Common/tests/ui_screen.cpp)
+
+# ImGui with its test hooks, by which the tests find a widget by the words on it (Common/tests/ui_screen.h)
+TEST_IMGUI_OBJS = $(IMGUI_OBJS:$(BUILD)/imgui/%=$(BUILD)/imgui-hooks/%)
+
+$(BUILD)/imgui-hooks/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
+	@mkdir -p $(dir $@)
+	$(CXX) -std=gnu++20 -O2 -g -w -DIMGUI_ENABLE_TEST_ENGINE -I$(IMGUI) $(SDL_CFLAGS) $(EXTRA_CXXFLAGS) -c -o $@ $<
+$(BUILD)/Common/tests/ui_screen.o: CXXFLAGS += -DIMGUI_ENABLE_TEST_ENGINE -I../third_party/doctest
 
 $(BUILD)/tests/%.o: tests/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(filter-out $(OPT),$(CXXFLAGS)) -O1 -I../third_party/doctest -MMD -MP -c -o $@ $<
 
-$(TESTBIN): $(FIGURES_OBJS) $(TEST_OBJS)
+$(TESTBIN): $(FIGURES_OBJS) $(TEST_IMGUI_OBJS) $(TEST_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 

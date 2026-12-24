@@ -1,0 +1,58 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* Pictures as ImGui shows them. Without a renderer (the tests' screen) every picture is the same nothing. */
+#ifndef FIGURES_TEXTURES_H
+#define FIGURES_TEXTURES_H
+
+#include <SDL3/SDL.h>
+#include <map>
+#include <memory>
+#include <string>
+
+#include "imgui.h"
+#include "draw/picture.h"
+
+class Textures {
+  public:
+    explicit Textures(SDL_Renderer *r) : renderer(r)
+    {}
+
+    /* the picture in a place of the window, which shows one after the other */
+    ImTextureID in_place(const std::string &place, const Picture &picture);
+    /* a file's picture and its size; nothing (0) if it can't be read */
+    struct Loaded {
+        ImTextureID id = 0;
+        float w = 0, h = 0;
+    };
+    Loaded file(const std::string &path);
+
+  private:
+    struct Destroy {
+        void operator()(SDL_Texture *t) const
+        {
+            SDL_DestroyTexture(t);
+        }
+    };
+    using Texture = std::unique_ptr<SDL_Texture, Destroy>;
+    struct Place {
+        Texture texture;
+        Picture shown;
+    };
+
+    SDL_Renderer *renderer;
+    std::map<std::string, Place> places;
+    std::map<std::string, std::pair<Texture, Loaded>> files;
+};
+
+#endif

@@ -69,6 +69,9 @@ Picture draw_figure(const Figure &figure, const Pose &pose, double yaw, const Vi
 /* the same for a surface already made (figure_surface), which is worth it for more than one look at a pose */
 Picture draw_surface(const Surface &surface, const std::vector<Material> &materials, double yaw, const View &view = {});
 
+/* whether something solid is at its rim, where a figure that is too large is cut off */
+bool touches_edge(const Picture &picture);
+
 /* writes the picture as a PNG; false with err */
 bool save_png(const Picture &picture, const std::string &path, std::string &err);
 

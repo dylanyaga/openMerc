@@ -1,0 +1,87 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+
+/* The window: the character on a stage, moving, and beside him what can be changed. */
+#ifndef FIGURES_WINDOW_H
+#define FIGURES_WINDOW_H
+
+#include <string>
+#include <vector>
+
+#include "app/textures.h"
+#include "edit/document.h"
+#include "edit/pictures.h"
+#include "edit/stage.h"
+
+class Window {
+  public:
+    /* `figures`: the folder with the characters' files; `graphics`: the game's pictures */
+    Window(SDL_Renderer *renderer, std::string figures, std::string graphics);
+
+    bool open(const std::string &path, std::string &err);
+    /* the game's character that stands beside ours, by its first picture; 0 for nobody */
+    bool compare_with(int first, std::string &err);
+    /* everything of one frame */
+    void frame(double seconds);
+    /* the window is to be closed: asks first if something is not saved */
+    void quit();
+
+    bool running = true;
+    Document document;
+    Stage stage;
+
+  private:
+    enum class Ask {
+        Nothing,
+        Quit,
+        Open
+    };
+
+    void menus();
+    void keys();
+    void shape_panel();
+    void look_panel();
+    void material(size_t which);
+    void middle();
+    void ground(ImVec2 centre, float zoom);
+    void person(const char *place, const Picture &picture, ImVec2 centre, float zoom, const char *name);
+    void motions();
+    void ways();
+    void popups();
+    void choose_character();
+    void choose_original();
+    void save();
+    void lose(Ask what);
+
+    std::string figures, graphics;
+    Textures textures;
+    Pictures pictures;
+    PictureSet original;
+    int compared = 0;
+    int floor = 0;
+    Ask ask = Ask::Nothing;
+    std::string wanted;    /* the file to open once the question is answered */
+    std::string open_next; /* a popup's name */
+    std::string new_name, problem;
+    std::vector<std::pair<std::string, Picture>> characters; /* the files, and how each looks */
+};
+
+/* opens the window and shows it until it is closed; the program's exit status. `screenshot`: saves what is seen after a
+   moment as that PNG and ends. */
+struct WindowOptions {
+    std::string figures, graphics, open, screenshot;
+    int compare = 0, motion = -1, width = 1400, height = 900;
+};
+int run_window(const WindowOptions &options);
+
+#endif

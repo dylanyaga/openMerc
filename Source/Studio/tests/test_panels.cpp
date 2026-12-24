@@ -23,7 +23,7 @@
 #include "app/shrine_panel.h"
 #include "app/spawner_panel.h"
 #include "gfx/sprite_store.h"
-#include "ui_screen.h"
+#include "Common/tests/ui_screen.h"
 #include "world/loot.h"
 
 namespace {

@@ -194,6 +194,17 @@ Picture draw_surface(const Surface &surface, const std::vector<Material> &materi
     });
 }
 
+bool touches_edge(const Picture &picture)
+{
+    for (int i = 0; i < PICTURE_SIZE; i++) {
+        if (picture.solid(i, 0) || picture.solid(i, PICTURE_SIZE - 1) || picture.solid(0, i) ||
+            picture.solid(PICTURE_SIZE - 1, i)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool save_png(const Picture &picture, const std::string &path, std::string &err)
 {
     /* SDL only reads the pixels here */

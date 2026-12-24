@@ -18,7 +18,7 @@
 
 #include <memory>
 #include "app/studio.h"
-#include "ui_screen.h"
+#include "Common/tests/ui_screen.h"
 #include "village.h"
 
 struct Sitting {

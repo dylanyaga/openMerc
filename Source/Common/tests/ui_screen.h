@@ -11,10 +11,10 @@
 
  **************************************************************************/
 
-/* A panel on a screen that isn't there: ImGui draws it into nothing, and a test clicks its widgets by the words on
+/* For the tests of Studio and Figures. A panel on a screen that isn't there: ImGui draws it into nothing, and a test clicks its widgets by the words on
    them and types into its boxes, as a person would. */
-#ifndef STUDIO_UI_SCREEN_H
-#define STUDIO_UI_SCREEN_H
+#ifndef COMMON_UI_SCREEN_H
+#define COMMON_UI_SCREEN_H
 
 #include <functional>
 #include <map>

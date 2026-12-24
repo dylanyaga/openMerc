@@ -11,7 +11,7 @@
 
  **************************************************************************/
 
-#include "ui_screen.h"
+#include "Common/tests/ui_screen.h"
 
 #include <algorithm>
 

@@ -1,0 +1,202 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+#include "edit/shape.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+/* 0 up to `from`, 1 beyond `to`, smooth between; the other way round if `from` is the larger */
+double ramp(double from, double to, double at)
+{
+    const double t = std::clamp((at - from) / (to - from), 0.0, 1.0);
+
+    return t * t * (3 - 2 * t);
+}
+
+/* 1 at `middle`, 0 from `reach` away */
+double bump(double middle, double reach, double at)
+{
+    return ramp(reach, 0, std::abs(at - middle));
+}
+
+bool is_trunk(Bone b)
+{
+    return b == Bone::Torso || b == Bone::Hips;
+}
+bool is_arm(Bone b)
+{
+    return b == Bone::UpperArm || b == Bone::Forearm || b == Bone::Hand;
+}
+bool is_leg(Bone b)
+{
+    return b == Bone::Thigh || b == Bone::Shin || b == Bone::Foot;
+}
+
+/* the part grows around its bone, not along it */
+void thicken(Part &p, double by)
+{
+    p.shift_front *= by;
+    p.shift_out *= by;
+    p.round_start *= by;
+    p.round_end *= by;
+    for (Ring &r : p.rings) {
+        r.wide *= by;
+        r.fore *= by;
+        r.back *= by;
+    }
+}
+
+template <class Which> void thicken_all(Figure &f, double by, Which which)
+{
+    for (Part &p : f.parts) {
+        if (which(p.bone)) {
+            thicken(p, by);
+        }
+    }
+}
+
+/* The front or the back of the trunk comes out, `share(at)` of it. It is the outline that grows, so a part that lies on
+   another (a belly under a belt) keeps its place on it. */
+template <class Share> void bring_out(Figure &f, double by, double Ring::*side, Share share)
+{
+    for (Part &p : f.parts) {
+        if (is_trunk(p.bone)) {
+            const double off = side == &Ring::fore ? p.shift_front : -p.shift_front;
+
+            for (Ring &r : p.rings) {
+                const double least = std::min(0.0, r.*side); /* it may already end behind the bone */
+
+                r.*side = std::max(least, (r.*side + off) * std::pow(by, share(r.at)) - off);
+            }
+        }
+    }
+}
+
+/* the trunk gets broader, `share(at)` of it, and what lies beside its middle goes along */
+template <class Share> void broaden(Figure &f, double by, Share share)
+{
+    for (Part &p : f.parts) {
+        if (is_trunk(p.bone)) {
+            p.shift_out *= std::pow(by, share((p.rings.front().at + p.rings.back().at) / 2));
+            for (Ring &r : p.rings) {
+                r.wide *= std::pow(by, share(r.at));
+            }
+        }
+    }
+}
+
+void lengthen(Figure &f, double by, std::initializer_list<double Body::*> bones)
+{
+    for (double Body::*bone : bones) {
+        f.body.*bone *= by;
+    }
+}
+
+void apply(Figure &f, Shape slider, double by)
+{
+    const auto at_top = [](double at) {
+        return ramp(40, 75, at);
+    };
+    const auto at_bottom = [](double at) {
+        return ramp(45, 10, at);
+    };
+
+    switch (slider) {
+    case Shape::Size:
+        for (const BodyMeasure &m : BODY_MEASURES) {
+            f.body.*m.value *= by;
+        }
+        thicken_all(f, by, [](Bone) { return true; });
+        break;
+    case Shape::Build:
+        /* limbs a little less than the trunk; they have to go apart, or they grow into each other */
+        thicken_all(f, by, is_trunk);
+        thicken_all(f, std::pow(by, 0.8), [](Bone b) { return is_arm(b) || is_leg(b) || b == Bone::Neck; });
+        lengthen(f, std::pow(by, 0.8), {&Body::shoulder, &Body::hip});
+        break;
+    case Shape::Head:
+        lengthen(f, by, {&Body::head});
+        thicken_all(f, by, [](Bone b) { return b == Bone::Head; });
+        break;
+    case Shape::Shoulders:
+        lengthen(f, by, {&Body::shoulder});
+        broaden(f, by, at_top);
+        break;
+    case Shape::Chest:
+        bring_out(f, by, &Ring::fore, [](double at) { return bump(70, 32, at); });
+        break;
+    case Shape::Belly:
+        bring_out(f, by, &Ring::fore, [](double at) { return bump(18, 45, at); });
+        broaden(f, std::sqrt(by), [](double at) { return bump(18, 45, at); });
+        break;
+    case Shape::Hips:
+        lengthen(f, by, {&Body::hip});
+        broaden(f, by, at_bottom);
+        bring_out(f, by, &Ring::back, at_bottom);
+        break;
+    case Shape::Torso:
+        lengthen(f, by, {&Body::torso});
+        break;
+    case Shape::Arms:
+        lengthen(f, by, {&Body::upper_arm, &Body::forearm});
+        break;
+    case Shape::Legs:
+        lengthen(f, by, {&Body::thigh, &Body::shin});
+        break;
+    case Shape::ArmWidth:
+        thicken_all(f, by, is_arm);
+        break;
+    case Shape::LegWidth:
+        thicken_all(f, by, is_leg);
+        break;
+    case Shape::Weapon:
+        lengthen(f, by, {&Body::weapon});
+        break;
+    case Shape::Count:
+        break;
+    }
+}
+
+} // namespace
+
+Figure shaped(const Figure &figure, const ShapeValues &values)
+{
+    Figure out = figure;
+
+    for (int i = 0; i < SHAPES; i++) {
+        if (values[(size_t)i] != 100) {
+            apply(out, (Shape)i, values[(size_t)i] / 100);
+        }
+    }
+    for (const BodyMeasure &m : BODY_MEASURES) { /* what a file may hold */
+        out.body.*m.value = std::clamp(out.body.*m.value, 0.0, LONGEST);
+    }
+    const auto keep = [](double &value) {
+        value = std::clamp(value, -LONGEST, LONGEST);
+    };
+
+    for (Part &p : out.parts) {
+        keep(p.shift_front);
+        keep(p.shift_out);
+        keep(p.round_start);
+        keep(p.round_end);
+        for (Ring &r : p.rings) {
+            keep(r.wide);
+            keep(r.fore);
+            keep(r.back);
+        }
+    }
+    return out;
+}

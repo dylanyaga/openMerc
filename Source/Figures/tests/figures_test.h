@@ -90,4 +90,13 @@ inline Pose odd_pose()
     return p;
 }
 
+/* a pose set that can be written to a file: everything it can do is standing still */
+inline PoseSet standing()
+{
+    PoseSet s = PoseSet::still({});
+
+    s.name = "Test";
+    return s;
+}
+
 #endif

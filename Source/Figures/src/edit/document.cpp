@@ -1,0 +1,167 @@
+/*************************************************************************
+
+   This file is part of 'Mercenaries of Astonia v2'
+   Copyright (c) 1997-2001 Daniel Brockhaus (joker@astonia.com)
+   All rights reserved.
+
+   openMerc, the 2026 modernization: Dylan Yaga.
+   If you use this version, please credit both: "based on the Mercenaries
+   of Astonia engine by Daniel Brockhaus, modernized as openMerc by Dylan Yaga".
+   Non-commercial use only, as the original licence asks.
+
+ **************************************************************************/
+#include "edit/document.h"
+
+#include <filesystem>
+
+#include "figure/figure_text.h"
+
+namespace fs = std::filesystem;
+
+std::string file_name(const std::string &name)
+{
+    std::string out;
+
+    for (const char c : name) {
+        const char small = c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c;
+
+        if ((small >= 'a' && small <= 'z') || (small >= '0' && small <= '9')) {
+            out += small;
+        } else if (!out.empty() && out.back() != '_') {
+            out += '_';
+        }
+    }
+    while (!out.empty() && out.back() == '_') {
+        out.pop_back();
+    }
+    return out;
+}
+
+bool Document::open(const std::string &path, std::string &err)
+{
+    State first;
+    PoseSet poses;
+
+    if (!load_figure(path, first.figure, poses, err)) {
+        return false;
+    }
+    file = path;
+    moves = poses;
+    states = {first};
+    saved = 0;
+    show(0);
+    return true;
+}
+
+bool Document::save(std::string &err)
+{
+    if (!save_text(figure_toml(now), file, err)) {
+        return false;
+    }
+    saved = at;
+    settle();
+    return true;
+}
+
+bool Document::save_as(const std::string &name, std::string &err)
+{
+    const std::string word = file_name(name);
+
+    if (word.empty()) {
+        err = "a name needs a letter or a digit";
+        return false;
+    }
+    const std::string path = (fs::path(file).parent_path() / (word + ".toml")).string();
+
+    if (fs::exists(path)) {
+        err = "there is a character in " + path + " already";
+        return false;
+    }
+    Figure renamed = now;
+
+    renamed.name = name;
+    if (!save_text(figure_toml(renamed), path, err)) {
+        return false;
+    }
+    /* the name is not a step that could be undone: the way back leads to him under his new name */
+    for (State &s : states) {
+        s.figure.name = name;
+    }
+    file = path;
+    saved = at;
+    show(at);
+    return true;
+}
+
+double Document::shape(Shape slider) const
+{
+    return is_open() ? states[at].shape[(size_t)slider] : 100;
+}
+
+void Document::set_shape(Shape slider, double percent)
+{
+    change(SHAPE_SLIDERS[(size_t)slider].name, [&](State &s) { s.shape[(size_t)slider] = percent; });
+}
+
+void Document::reset_shape()
+{
+    settle();
+    change("", [](State &s) { s.shape = AS_HE_IS; });
+    settle();
+}
+
+void Document::set_material(size_t material, const Material &value)
+{
+    change("material " + std::to_string(material), [&](State &s) { s.figure.materials.at(material) = value; });
+}
+
+void Document::settle()
+{
+    changing.clear();
+}
+
+void Document::change(const std::string &what, const std::function<void(State &)> &how)
+{
+    State next = states.at(at);
+
+    how(next);
+    if (next == states[at]) {
+        return;
+    }
+    if (changing.empty() || changing != what) {
+        /* a new step: what was undone is gone, and with it perhaps the state that is in the file */
+        states.resize(at + 1);
+        if (saved != NEVER && saved > at) {
+            saved = NEVER;
+        }
+        states.push_back(next);
+        at++;
+        changing = what;
+    } else {
+        states[at] = next;
+    }
+    now = shaped(states[at].figure, states[at].shape);
+    changes++;
+}
+
+void Document::show(size_t state)
+{
+    at = state;
+    now = shaped(states[at].figure, states[at].shape);
+    changes++;
+    settle();
+}
+
+void Document::undo()
+{
+    if (can_undo()) {
+        show(at - 1);
+    }
+}
+
+void Document::redo()
+{
+    if (can_redo()) {
+        show(at + 1);
+    }
+}

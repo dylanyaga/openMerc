@@ -64,6 +64,8 @@ class Document {
     /* the look's shape, its clothes with their colours, or both */
     void take(const Figure &look, const Taken &taken);
     void tear(Place place, double percent); /* what he has at this place */
+    /* an emblem somebody drew, with its colours */
+    void put_drawing_on(const Figure &look, Place place);
     /* the emblem at this place gets the width and the spot of this one */
     void move_emblem(Place place, const Drawing &to);
 

@@ -19,6 +19,12 @@
 /* what he has at a place, or nullptr */
 const Worn *worn_at(const Figure &figure, Place place);
 
+/* pixels an emblem is wide here, unless somebody changes it */
+inline constexpr double usual_width(Place p)
+{
+    return is_sleeve(p) ? 4.8 : 8;
+}
+
 /* What of a look he can wear at this place, or nullptr: what it has there. An arm or a leg also fits his other side, an
    emblem every place for one. */
 const Worn *fitting(const Figure &look, Place place);
@@ -26,6 +32,9 @@ const Worn *fitting(const Figure &look, Place place);
 /* He gets what of the look fits this place, instead of what he had there; nothing if nothing does. A new emblem lies
    where the old one was and is as large; on a sleeve it is smaller than on the trunk. A material he has already under that name keeps his colours. */
 void put_on(Figure &figure, const Figure &look, Place place);
+
+/* the emblem of the look, exactly as it lies there and in its own colours */
+void put_drawing_on(Figure &figure, const Figure &look, Place place);
 
 /* what is taken of a look: its sliders; all it wears, and its colours; which limbs are rotten or bones */
 struct Taken {

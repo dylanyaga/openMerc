@@ -31,12 +31,23 @@ class Wardrobe {
     {
         return looks;
     }
+    /* whose file it would go into: an emblem's, another piece's, or nobody's */
+    enum class Named {
+        No,
+        Emblem,
+        Clothes
+    };
+    Named piece_named(const std::string &name) const;
+    /* An emblem somebody drew becomes a piece, instead of the emblem there is; never instead of clothes. */
+    bool save_emblem(const Figure &look, std::string &err);
+
     bool has_preset(const std::string &name) const;
     /* what he looks like becomes a preset of this name, instead of the one there is */
     bool save_preset(const Figure &figure, const std::string &name, std::string &err);
 
   private:
     std::string preset_path(const std::string &name) const;
+    std::string piece_path(const std::string &name) const;
 
     std::string folder;
     std::vector<Figure> things, looks;

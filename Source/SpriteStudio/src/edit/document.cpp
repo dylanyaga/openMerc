@@ -130,6 +130,11 @@ void Document::tear(Place place, double percent)
     });
 }
 
+void Document::put_drawing_on(const Figure &look, Place place)
+{
+    step([&](Figure &f) { ::put_drawing_on(f, look, place); });
+}
+
 void Document::move_emblem(Place place, const Drawing &to)
 {
     change("emblem " + std::to_string((int)place), [&](Figure &f) {

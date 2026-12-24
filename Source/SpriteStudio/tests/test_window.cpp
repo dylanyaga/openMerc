@@ -88,6 +88,18 @@ struct Program {
         screen->hold(false);
         screen->frame();
     }
+    /* where a colour is chosen */
+    void make_metal()
+    {
+        /* the list has no words of its own: it is above the numbers */
+        const ImVec2 numbers = screen->place_of("By hand");
+
+        screen->move_to(numbers.x + 60, numbers.y - 23);
+        screen->hold(true);
+        screen->hold(false);
+        wait();
+        screen->click("Metal");
+    }
     /* a question is in its place in the second picture after it was asked for */
     void wait()
     {
@@ -191,14 +203,7 @@ TEST_CASE("the window: a colour says what it is on, and a surface is chosen by i
     CHECK_FALSE_MESSAGE(p.screen->shows("How it shines"), "only when it is asked for");
     p.screen->click("green");
     p.wait();
-    /* the list has no words of its own: it is above the numbers */
-    const ImVec2 numbers = p.screen->place_of("By hand");
-
-    p.screen->move_to(numbers.x + 60, numbers.y - 23);
-    p.screen->hold(true);
-    p.screen->hold(false);
-    p.wait();
-    p.screen->click("Metal");
+    p.make_metal();
     const Material &m = p.window->document.figure().materials[1];
 
     CHECK(m.name == "green");
@@ -353,6 +358,129 @@ TEST_CASE("the window: an emblem goes on a sleeve, and its sliders move it")
     CHECK(after.aside < -4);
     p.screen->click("Nothing");
     CHECK_FALSE(worn_at(d.figure(), Place::OnLeftSleeve));
+}
+
+TEST_CASE("the window: an emblem is drawn on the grid, saved under a name and worn")
+{
+    Program p;
+    const Document &d = p.window->document;
+
+    p.screen->click("Emblems");
+    p.screen->click("Back");
+    CHECK_FALSE(p.screen->has("Change it..."));
+    p.screen->click("Draw your own...");
+    p.wait();
+    CHECK(p.screen->shows("Draw something first."));
+
+    /* from the middle to the right, then the right button takes the last square away */
+    constexpr float SQUARE = 416 / 16.f;
+    const ImVec2 left = p.screen->place_of("##grid"), middle(left.x - 20 + 8 * SQUARE, left.y);
+
+    p.screen->click("both halves alike");
+    p.screen->move_to(middle.x + SQUARE / 2, middle.y + SQUARE / 2);
+    p.screen->hold(true);
+    p.screen->move_to(middle.x + 3.5 * SQUARE, middle.y + SQUARE / 2);
+    p.screen->hold(false);
+    p.screen->hold(true, 1);
+    p.screen->hold(false, 1);
+    p.screen->frame();
+    CHECK(p.screen->shows("It needs a name."));
+
+    /* one more colour; the click on its name closes the colours */
+    p.screen->click("+");
+    p.wait();
+    p.make_metal();
+    p.screen->click("##name");
+    p.wait();
+    p.screen->click("Fill");
+    p.screen->move_to(middle.x + SQUARE / 2, middle.y + SQUARE / 2);
+    p.screen->hold(true);
+    p.screen->hold(false);
+    p.screen->type("##name", "Bar");
+    p.wait();
+
+    REQUIRE(worn_at(d.figure(), Place::OnBack));
+    const Worn &bar = *worn_at(d.figure(), Place::OnBack);
+
+    CHECK(bar.name == "Bar");
+    CHECK(bar.drawing.rows[8] == ".....222222.....");
+    CHECK_MESSAGE(d.figure().materials[bar.drawing.materials[1]].shine == 61, "it shines like metal");
+    CHECK(d.figure().materials[bar.drawing.materials[0]].shine == 8);
+    CHECK_FALSE_MESSAGE(p.screen->has("##grid"), "it is done");
+    CHECK_MESSAGE(p.screen->has("Bar"), "it is among the others");
+
+    /* once more, with what he has; the name is taken */
+    p.screen->click("Change it...");
+    p.wait();
+    CHECK(p.screen->shows("There is an emblem of this name."));
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
+    CHECK_MESSAGE(worn_at(d.figure(), Place::OnBack), "the grid has a way back of its own");
+    p.screen->click("Erase");
+    p.screen->move_to(middle.x + SQUARE / 2, middle.y + SQUARE / 2);
+    p.screen->hold(true);
+    p.screen->hold(false);
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Y);
+    p.screen->click("Replace it");
+    p.wait();
+    CHECK(worn_at(d.figure(), Place::OnBack)->drawing.rows[8] == ".....22..22.....");
+
+    p.screen->click("Draw your own...");
+    p.wait();
+    p.screen->click("Cancel");
+    p.wait();
+    CHECK(worn_at(d.figure(), Place::OnBack)->name == "Bar");
+}
+
+TEST_CASE("the window: each stroke on the grid is a step of its own, and goes where the mouse goes")
+{
+    Program p;
+    const Document &d = p.window->document;
+    constexpr float SQUARE = 416 / 16.f;
+
+    p.screen->click("Emblems");
+    p.screen->click("Draw your own...");
+    p.wait();
+    const ImVec2 left = p.screen->place_of("##grid"), middle(left.x - 20 + 8 * SQUARE, left.y);
+    const auto move = [&](int x, int y) {
+        p.screen->move_to(middle.x + (x + 0.5) * SQUARE, middle.y + (y + 0.5) * SQUARE);
+    };
+
+    /* a name is not enough */
+    p.screen->type("##name", "Hook");
+    p.wait();
+    CHECK(p.screen->has("##grid"));
+    CHECK_FALSE(worn_at(d.figure(), Place::OnChest));
+
+    move(0, 0);
+    p.screen->hold(true);
+    move(3, 0);
+    move(3, 3);
+    p.screen->hold(false);
+    move(-3, 0);
+    p.screen->hold(true);
+    p.screen->hold(false);
+    p.screen->press(ImGuiMod_Ctrl, ImGuiKey_Z);
+
+    /* a colour that goes back is not drawn with any more */
+    p.screen->click("+");
+    p.wait();
+    p.screen->click("##name");
+    p.wait();
+    p.screen->click("Undo");
+    move(0, 2);
+    p.screen->hold(true);
+    p.screen->hold(false);
+    p.screen->click("Save it");
+    p.wait();
+
+    REQUIRE(worn_at(d.figure(), Place::OnChest));
+    const Drawing &hook = worn_at(d.figure(), Place::OnChest)->drawing;
+
+    CHECK(hook.rows[8] == "........1111....");
+    CHECK_MESSAGE(hook.rows[9] == "...........1....", "not straight from where it began, and not the one undone");
+    CHECK(hook.rows[10] == "........1..1....");
+    CHECK(hook.materials.size() == 1);
 }
 
 TEST_CASE("the window: a preset leaves him his bones if it is asked to")

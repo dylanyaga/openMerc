@@ -94,6 +94,18 @@ void change_at(Figure &figure, const Figure &look, Place place, const Worn *thin
     }
 }
 
+/* the look's own colours, where he has materials of the same name */
+void colours_of(Figure &figure, const Figure &look)
+{
+    for (Material &m : figure.materials) {
+        const auto like = std::ranges::find(look.materials, m.name, &Material::name);
+
+        if (like != look.materials.end()) {
+            m = *like;
+        }
+    }
+}
+
 /* a part as it is seen, and what it belongs to: nullptr is he himself */
 struct Seen {
     Part part;
@@ -296,14 +308,13 @@ const Worn *fitting(const Figure &look, Place place)
 
 void put_on(Figure &figure, const Figure &look, Place place)
 {
-    constexpr double ON_SLEEVE = 0.6; /* so much of its width on the trunk */
     const Worn *const had = worn_at(figure, place), *const thing = fitting(look, place);
     std::optional<Drawing> lies;
 
     if (thing && is_emblem(place)) {
         lies = had ? had->drawing : thing->drawing;
-        if (!had && is_sleeve(place) != is_sleeve(thing->place)) {
-            lies->wide *= is_sleeve(place) ? ON_SLEEVE : 1 / ON_SLEEVE;
+        if (!had) {
+            lies->wide *= usual_width(place) / usual_width(thing->place);
         }
     }
     change_at(figure, look, place, thing);
@@ -313,6 +324,13 @@ void put_on(Figure &figure, const Figure &look, Place place)
         }
     }
     drop_unused(figure);
+}
+
+void put_drawing_on(Figure &figure, const Figure &look, Place place)
+{
+    change_at(figure, look, place, fitting(look, place));
+    drop_unused(figure);
+    colours_of(figure, look);
 }
 
 void take_look(Figure &figure, const Figure &look, const Taken &taken)
@@ -328,12 +346,8 @@ void take_look(Figure &figure, const Figure &look, const Taken &taken)
         }
     }
     drop_unused(figure);
-    for (Material &m : figure.materials) {
-        const auto like = std::ranges::find(look.materials, m.name, &Material::name);
-
-        if (taken.clothes && like != look.materials.end()) {
-            m = *like;
-        }
+    if (taken.clothes) {
+        colours_of(figure, look);
     }
 }
 

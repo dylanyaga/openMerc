@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+#include "app/cut_out.h"
+#include "app/draw_emblem.h"
 #include "app/hand_over.h"
 #include "app/textures.h"
 #include "edit/document.h"
@@ -68,8 +70,6 @@ class Window {
     void torn_slider(Place place);
     void emblem_sliders(Place place);
     void presets_panel();
-    void colour(Material &m);
-    void surface(Material &m);
     void look_panel();
     void material(size_t which, const std::vector<std::string> &on);
     void middle();
@@ -89,6 +89,7 @@ class Window {
     Wardrobe wardrobe;
     Fittings fittings;
     HandOver hand_over;
+    DrawEmblem draw_emblem;
     bool game_changed = false; /* some of its pictures are others since the last frame */
     Tab tab = Tab::Shape;
     /* whose things are shown */

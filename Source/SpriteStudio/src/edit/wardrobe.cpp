@@ -69,6 +69,38 @@ std::vector<const Figure *> Wardrobe::pieces(Place place) const
     return out;
 }
 
+std::string Wardrobe::piece_path(const std::string &name) const
+{
+    return (fs::path(folder) / "wardrobe" / (file_name(name) + ".toml")).string();
+}
+
+Wardrobe::Named Wardrobe::piece_named(const std::string &name) const
+{
+    Figure there;
+    std::string err;
+
+    if (file_name(name).empty() || !fs::exists(piece_path(name))) {
+        return Named::No;
+    }
+    return load_look(piece_path(name), there, err) && fitting(there, Place::OnChest) ? Named::Emblem : Named::Clothes;
+}
+
+bool Wardrobe::save_emblem(const Figure &look, std::string &err)
+{
+    std::error_code ec;
+
+    if (file_name(look.name).empty()) {
+        err = "a name needs a letter or a digit";
+        return false;
+    }
+    if (piece_named(look.name) == Named::Clothes) {
+        err = "there is a piece of clothing of this name";
+        return false;
+    }
+    fs::create_directories(fs::path(folder) / "wardrobe", ec);
+    return save_text(look_toml(look), piece_path(look.name), err) && load(folder, err);
+}
+
 std::string Wardrobe::preset_path(const std::string &name) const
 {
     return (fs::path(folder) / "presets" / (file_name(name) + ".toml")).string();

@@ -16,19 +16,14 @@
 #include <cmath>
 #include <filesystem>
 
+#include "app/colour_editor.h"
 #include "app/colours.h"
+#include "app/help.h"
 #include "figure/figure_text.h"
 #include "figure/worn.h"
 #include "fit/compare.h"
 
 namespace fs = std::filesystem;
-
-/* what a small picture shows of him */
-enum class Cut {
-    All,
-    Head,
-    Trunk
-};
 
 /* places something is worn at, as a panel shows them */
 struct PlaceRow {
@@ -63,86 +58,6 @@ const std::vector<Floor> &floors()
     return all;
 }
 
-/* how a surface takes the light, by what people call it */
-struct Finish {
-    const char *name;
-    double ambient, diffuse, shine, sharpness;
-};
-constexpr Finish FINISHES[] = {
-        {"Skin", 29, 86, 17, 9},          {"Cloth", 34, 62, 4, 6},   {"Leather", 32, 52, 12, 14},
-        {"Shiny leather", 8, 7, 108, 22}, {"Metal", 12, 65, 61, 12}, {"Bright metal", 25, 70, 40, 10},
-        {"Wood", 22, 62, 14, 6},          {"Hair", 52, 36, 10, 9},   {"Fur", 26, 70, 10, 7}};
-
-void finish(Material &m, const Finish &f)
-{
-    m = {m.name, m.colour, f.ambient, f.diffuse, f.shine, f.sharpness};
-}
-
-ImVec4 shown(const Colour &c)
-{
-    return {(float)c.r / 255, (float)c.g / 255, (float)c.b / 255, 1};
-}
-
-/* ready colours, a row for each kind of thing */
-struct Paint {
-    const char *name;
-    Colour colour;
-};
-struct Paints {
-    const char *kind;
-    const char *finish; /* the surface that goes with them, or nullptr: it stays as it is */
-    std::vector<Paint> colours;
-};
-const std::vector<Paints> &paints()
-{
-    static const std::vector<Paints> all = {{"Skin",
-                                             "Skin",
-                                             {{"pale skin", {236, 196, 176}},
-                                              {"light skin", {213, 157, 136}},
-                                              {"tanned skin", {188, 128, 96}},
-                                              {"brown skin", {146, 94, 66}},
-                                              {"dark skin", {96, 60, 44}},
-                                              {"green skin", {112, 148, 76}},
-                                              {"grey skin", {150, 156, 148}},
-                                              {"blue skin", {112, 142, 186}}}},
-                                            {"Hair",
-                                             "Hair",
-                                             {{"black hair", {44, 38, 40}},
-                                              {"dark brown hair", {84, 54, 36}},
-                                              {"brown hair", {128, 80, 46}},
-                                              {"red hair", {158, 54, 26}},
-                                              {"ginger hair", {204, 98, 36}},
-                                              {"blond hair", {226, 184, 92}},
-                                              {"grey hair", {146, 146, 150}},
-                                              {"white hair", {226, 226, 232}}}},
-                                            {"Fur",
-                                             "Fur",
-                                             {{"brown fur", {166, 136, 100}},
-                                              {"dark fur", {104, 78, 58}},
-                                              {"black fur", {58, 52, 54}},
-                                              {"grey fur", {150, 148, 146}},
-                                              {"red fur", {176, 98, 52}},
-                                              {"white fur", {228, 226, 220}}}},
-                                            {"Cloth",
-                                             nullptr,
-                                             {{"white", {224, 220, 210}},
-                                              {"black", {52, 50, 56}},
-                                              {"red", {176, 38, 40}},
-                                              {"orange", {222, 116, 40}},
-                                              {"yellow", {220, 190, 70}},
-                                              {"green", {58, 124, 62}},
-                                              {"blue", {54, 84, 170}},
-                                              {"purple", {110, 60, 150}},
-                                              {"brown", {116, 78, 48}}}},
-                                            {"Metal",
-                                             "Metal",
-                                             {{"steel", {150, 154, 170}},
-                                              {"dark iron", {92, 94, 106}},
-                                              {"bronze", {170, 116, 66}},
-                                              {"gold", {222, 178, 70}}}}};
-    return all;
-}
-
 constexpr PlaceRow CLOTHES[] = {
         {Place::Weapon, "Weapon", true, DX_LEFTUP, Cut::All}, {Place::Hat, "Hat", true, DX_UP, Cut::Head},
         {Place::Hair, "Hair", true, DX_LEFTUP, Cut::Head},    {Place::Beard, "Beard", true, DX_UP, Cut::Head},
@@ -161,29 +76,6 @@ constexpr PlaceRow EMBLEMS[] = {
         {Place::OnRightSleeve, "Right sleeve", true, DX_RIGHTDOWN, Cut::Trunk},
         {Place::OnLeftSleeve, "Left sleeve", true, DX_LEFTUP, Cut::Trunk},
 };
-
-std::pair<ImVec2, ImVec2> cut_out(const Picture &picture, Cut cut)
-{
-    int top = 0;
-
-    if (cut == Cut::All) {
-        return {ImVec2(5 / 64.f, 2 / 64.f), ImVec2(59 / 64.f, 1)};
-    }
-    const auto empty = [&picture](int y) {
-        for (int x = 24; x < 40; x++) {
-            if (picture.solid(x, y)) {
-                return false;
-            }
-        }
-        return true;
-    };
-
-    while (top < PICTURE_SIZE - 34 && empty(top)) {
-        top++;
-    }
-    top = std::max(0, cut == Cut::Head ? top - 2 : top + 3);
-    return {ImVec2(18 / 64.f, (float)top / 64), ImVec2(46 / 64.f, (float)(top + 32) / 64)};
-}
 
 /* the middle of a tile in a character's picture */
 constexpr float FOOT_X = PICTURE_SIZE / 2.f, FOOT_Y = 57;
@@ -204,13 +96,6 @@ template <class F> void panel(const char *id, ImVec2 at, ImVec2 size, F contents
         contents();
     }
     ImGui::End();
-}
-
-void help(const char *tip)
-{
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-        ImGui::SetTooltip("%s", tip);
-    }
 }
 
 /* a button that stays bright while it is the chosen one */
@@ -480,6 +365,20 @@ void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
     ImGui::SeparatorText(row->name);
     if (is_emblem(chosen_place)) {
         emblem_sliders(chosen_place);
+        if (ImGui::Button("Draw your own...")) {
+            draw_emblem.begin(document, chosen_place, row->facing, false);
+            open_next = "Draw an emblem";
+        }
+        help("A grid to draw a new emblem on");
+        if (worn_at(document.figure(), chosen_place)) {
+            ImGui::SameLine();
+            if (ImGui::Button("Change it...")) {
+                draw_emblem.begin(document, chosen_place, row->facing, true);
+                open_next = "Draw an emblem";
+            }
+            help("The same grid with this emblem on it");
+        }
+        ImGui::Spacing();
     } else {
         torn_slider(chosen_place);
     }
@@ -653,76 +552,6 @@ void Window::shape_panel()
     }
 }
 
-/* what a click on a colour shows: ready colours, a wheel for any other, and how it takes the light */
-void Window::colour(Material &m)
-{
-    Colour &c = m.colour;
-
-    ImGui::SeparatorText(m.name.c_str());
-    for (const Paints &row : paints()) {
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("%s", row.kind);
-        ImGui::SameLine(50);
-        for (const Paint &p : row.colours) {
-            if (ImGui::ColorButton(p.name, shown(p.colour), ImGuiColorEditFlags_NoTooltip)) {
-                c = p.colour;
-                if (row.finish) {
-                    finish(m, *std::ranges::find(FINISHES, std::string_view(row.finish), &Finish::name));
-                }
-            }
-            help(p.name);
-            ImGui::SameLine(0, 3);
-        }
-        ImGui::NewLine();
-    }
-    float rgb[3] = {(float)c.r / 255, (float)c.g / 255, (float)c.b / 255};
-
-    ImGui::Spacing();
-    if (ImGui::ColorPicker3("##any", rgb, ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoSidePreview)) {
-        c = {std::round(rgb[0] * 255.0), std::round(rgb[1] * 255.0), std::round(rgb[2] * 255.0)};
-    }
-    surface(m);
-}
-
-void Window::surface(Material &m)
-{
-    const auto is_like = [&](const Finish &s) {
-        return m.ambient == s.ambient && m.diffuse == s.diffuse && m.shine == s.shine && m.sharpness == s.sharpness;
-    };
-    const auto now = std::ranges::find_if(FINISHES, is_like);
-    const auto slider = [](const char *name, double &value, float least, float most, const char *tip) {
-        float v = (float)value;
-
-        ImGui::SetNextItemWidth(130);
-        if (ImGui::SliderFloat(name, &v, least, most, "%.0f")) {
-            value = std::round(v);
-        }
-        help(tip);
-    };
-
-    ImGui::SeparatorText("How it shines");
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("like");
-    ImGui::SameLine(50);
-    ImGui::SetNextItemWidth(130);
-    if (ImGui::BeginCombo("##surface", now == std::end(FINISHES) ? "Custom" : now->name)) {
-        for (const Finish &s : FINISHES) {
-            if (ImGui::Selectable(s.name, is_like(s))) {
-                finish(m, s);
-            }
-        }
-        ImGui::EndCombo();
-    }
-    help("Leather, metal, hair...: what it looks like it is made of. The colour stays");
-    if (ImGui::TreeNode("By hand")) {
-        slider("in shade", m.ambient, 0, 100, "How bright it is where no light falls");
-        slider("in light", m.diffuse, 0, 120, "How much brighter it is where light falls");
-        slider("shine", m.shine, 0, 150, "The bright spot where it faces the light");
-        slider("shine's edge", m.sharpness, 1, 60, "Low: a wide soft shine. High: a small hard one");
-        ImGui::TreePop();
-    }
-}
-
 /* a row for one colour: what it looks like, its name, and what has it */
 void Window::material(size_t which, const std::vector<std::string> &on)
 {
@@ -739,10 +568,11 @@ void Window::material(size_t which, const std::vector<std::string> &on)
 
     ImGui::SameLine();
 
+    const float after_name = ImGui::GetCursorPosX() + ImGui::CalcTextSize(m.name.c_str()).x + 8;
     const bool row = ImGui::Selectable(m.name.c_str(), ImGui::IsPopupOpen("colours"));
 
     help(("A click changes the colour of: " + all).c_str());
-    ImGui::SameLine(128);
+    ImGui::SameLine(std::max(128.f, after_name));
     if (ImGui::CalcTextSize(all.c_str()).x <= ImGui::GetContentRegionAvail().x) {
         ImGui::TextDisabled("%s", all.c_str());
     } else {
@@ -752,7 +582,7 @@ void Window::material(size_t which, const std::vector<std::string> &on)
         ImGui::OpenPopup("colours");
     }
     if (ImGui::BeginPopup("colours")) {
-        colour(m);
+        colour_editor(m);
         ImGui::EndPopup();
     }
     ImGui::PopID();
@@ -1107,6 +937,11 @@ void Window::popups()
         if (ImGui::Button("Cancel")) {
             problem.clear();
             ImGui::CloseCurrentPopup();
+        }
+    });
+    popup("Draw an emblem", [&] {
+        if (draw_emblem.show(document, wardrobe, textures)) {
+            fittings = {};
         }
     });
     popup("Put in the game", [&] { game_changed |= hand_over.game(document); });

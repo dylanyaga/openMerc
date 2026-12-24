@@ -21,11 +21,6 @@
 #include <fstream>
 #include <sstream>
 
-bool is_zero_value(const TomlValue &v)
-{
-    return toml_zero(v);
-}
-
 bool read_record(const std::string &path, RecordFile &out, std::string &err, const RecordField *fields, size_t count)
 {
     std::ifstream f(path, std::ios::binary);

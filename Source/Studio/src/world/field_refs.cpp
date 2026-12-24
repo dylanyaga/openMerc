@@ -30,22 +30,3 @@ RefKind field_ref(RecordKind kind, const std::string &key)
     }
     return RefKind::None;
 }
-
-std::string ref_name(const MapData &map, RefKind ref, int n)
-{
-    switch (ref) {
-    case RefKind::ItemTemplate: {
-        const ItemTemplate *t = item_template_of(map, n);
-
-        return t ? t->name : "";
-    }
-    case RefKind::CharTemplate: {
-        const Npc *c = n > 0 ? char_template(map, n) : nullptr;
-
-        return c ? c->name : "";
-    }
-    case RefKind::None:
-        break;
-    }
-    return "";
-}

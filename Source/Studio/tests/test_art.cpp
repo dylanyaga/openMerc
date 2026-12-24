@@ -451,7 +451,6 @@ TEST_CASE("a character's files are matched by the last number in their names")
     CHECK(at[66] == "14354.png");
     CHECK(offset_files({"8.png", "008.png"}, err).empty());
     CHECK(err.find("two files") != std::string::npos);
-    CHECK(offset_name(66) == "walk down-left, frame 3 (66)");
 }
 
 TEST_CASE("fitting moves a picture by its own nudge")

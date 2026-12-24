@@ -105,18 +105,6 @@ const std::vector<FrameRun> &character_runs()
     return runs;
 }
 
-std::string offset_name(int offset)
-{
-    for (const FrameRun &r : character_runs()) {
-        if (offset >= r.offset && offset < r.offset + r.count) {
-            return std::string(r.action) + " " + r.direction +
-                   (r.count > 1 ? ", frame " + std::to_string(offset - r.offset + 1) : std::string()) + " (" +
-                   std::to_string(offset) + ")";
-        }
-    }
-    return std::to_string(offset);
-}
-
 const std::vector<int> &character_offsets()
 {
     static const std::vector<int> offsets = make_offsets();

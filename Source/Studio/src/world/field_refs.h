@@ -28,7 +28,5 @@ enum class RefKind {
 
 /* what the numbers of field `key` of a record of `kind` point to */
 RefKind field_ref(RecordKind kind, const std::string &key);
-/* the name of what number n of a field of kind `ref` points to; empty when there is nothing with that number */
-std::string ref_name(const MapData &map, RefKind ref, int n);
 
 #endif

@@ -348,35 +348,6 @@ TEST_CASE("fields that hold template numbers say what they point to")
     CHECK(field_ref(RecordKind::Item, "temp") == RefKind::ItemTemplate);
     CHECK(field_ref(RecordKind::Item, "data") == RefKind::None);
     CHECK(field_ref(RecordKind::Character, "hp") == RefKind::None);
-
-    MapData map;
-    std::string err;
-
-    village(map);
-    /* Geoffrey's worn list holds item templates */
-    const Npc *geoffrey = nullptr;
-
-    for (const Npc &n : map.npcs) {
-        if (n.number == 5) {
-            geoffrey = &n;
-        }
-    }
-    REQUIRE(geoffrey);
-    const TomlValue *worn = toml_find(geoffrey->table, "worn");
-
-    REQUIRE(worn);
-    int named = 0;
-
-    for (const TomlValue &e : worn->array) {
-        if (e.integer > 0) {
-            CHECK_FALSE(ref_name(map, RefKind::ItemTemplate, (int)e.integer).empty());
-            named++;
-        }
-    }
-    CHECK(named > 0);
-    CHECK(ref_name(map, RefKind::ItemTemplate, 0).empty());
-    CHECK(ref_name(map, RefKind::ItemTemplate, 99999999).empty());
-    CHECK(ref_name(map, RefKind::CharTemplate, 5) == "Geoffrey");
 }
 
 TEST_CASE("workspaces: the rail has each once, NPCs under Items")

@@ -41,7 +41,6 @@ bool same_record(const TomlTable &a, const TomlTable &b);
 /* the file name part the server makes from a record's name: "Fire in Bowl" -> "fire-in-bowl" */
 std::string record_slug(const std::string &name);
 /* a zero number, an empty string, an array of those */
-bool is_zero_value(const TomlValue &v);
 
 /* the table's fields */
 const TomlValue *table_find(const TomlTable &t, const std::string &key);

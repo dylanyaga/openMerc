@@ -37,7 +37,6 @@ enum class ItemFamily {
 ItemFamily family_of_driver(int driver);
 /* the family of a placed item or an item template, by its table's driver */
 ItemFamily family_of(const TomlTable &item);
-const char *family_name(ItemFamily f);
 
 /* data[slot] of an item record (0 when the table has none) */
 int64_t item_slot(const TomlTable &item, size_t slot);

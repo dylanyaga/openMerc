@@ -57,27 +57,6 @@ ItemFamily family_of(const TomlTable &item)
     return family_of_driver((int)table_int(item, "driver"));
 }
 
-const char *family_name(ItemFamily f)
-{
-    switch (f) {
-    case ItemFamily::Plain:
-        return "items";
-    case ItemFamily::Pentagram:
-        return "pentagrams";
-    case ItemFamily::Portal:
-        return "portals";
-    case ItemFamily::Spawner:
-        return "spawners";
-    case ItemFamily::Loot:
-        return "loot";
-    case ItemFamily::Pole:
-        return "poles";
-    case ItemFamily::Shrine:
-        return "shrines";
-    }
-    return "";
-}
-
 int64_t item_slot(const TomlTable &item, size_t slot)
 {
     const TomlValue *d = table_find(item, "data");

@@ -16,6 +16,8 @@ The game's pictures in one flat folder, every file straight-alpha RGBA PNG:
   level (0 to 5 of 31).
 - `border_top.png`, `border_bottom.png` (100 x 2), `border_left.png`, `border_right.png`
   (2 x 100), `divider.png` (100 x 1): the frames' gold lines, repeated along their edge.
+- `mark_offer.png`, `mark_answer.png`: the "!" and "?" over somebody with a quest, in grey; the client gives them
+  their color.
 
 The client's `make package` copies them into the package's `gfx32/`; Studio reads the
 folder directly. The original BMPs and the scripts that converted them are in git history

@@ -194,7 +194,7 @@ class Renderer {
     /* a name, in the middle over the tile; it keeps its size when the world is zoomed. After all the world's sprites and
        weathers, before the mask */
     virtual void name(const char *text, Foot foot) = 0;
-    /* a quest's mark ("!" or "?") in its colour, on the line over the name; it has the name's size and keeps it too. After
+    /* a quest's mark ("!" or "?") in its colour, over the name; it keeps its size too. After
        all the world's sprites and weathers, before the mask */
     virtual void mark(char what, color_t colour, Foot foot) = 0;
     virtual void shadow(int nr, Foot foot) = 0;

@@ -159,6 +159,8 @@ void write_pictures()
                   [](int x, int y) { return x / 6 == 'A' - 32 && y >= 1 && y < 10 ? SOLID | 0x804000u : 0u; });
     }
     write_png("stone_red", 8, 8, [](int x, int) { return SOLID | (x == 0 ? 0xFF0000u : 0x400000u); });
+    write_png("mark_offer", 4, 14, [](int, int) { return SOLID | 0x808080u; });
+    write_png("mark_answer", 10, 14, [](int, int) { return SOLID | 0xffffffu; });
     write_png("stone_navy", 8, 8, [](int, int) { return SOLID | 0x000040u; });
     write_png("border_top", 4, 2, [](int, int y) { return SOLID | (y ? 0x605000u : 0xC0A000u); });
 }
@@ -461,29 +463,32 @@ TEST_CASE("picture: text, in the font's own colour or in one that is asked for, 
     CHECK(p.at(506, 10) == 0x804000);
 }
 
-TEST_CASE("picture: a quest's mark stands in its colour on the line over the name and keeps its size too")
+TEST_CASE("picture: a quest's mark stands in its colour over the name, each with its picture, and keeps its size too")
 {
     World w;
     const Picture none = shot([](Renderer &) {});
-    auto mark = [&](color_t colour, float zoom) {
+    auto mark = [&](char what, color_t colour, float zoom) {
         return shot([&](Renderer &r) {
             r.begin_world(w.zoomed(zoom));
-            r.mark('A', colour, w.foot()); /* the one letter of the tests' font */
+            r.mark(what, colour, w.foot());
             r.end_world();
         });
     };
 
     for (float zoom : {0.5f, 1.0f, 2.0f}) {
-        const Box b = difference(none, mark(0x0000FF, zoom));
+        const Box b = difference(none, mark('!', 0x0000FF, zoom)), answer = difference(none, mark('?', 0x0000FF, zoom));
         const int name = w.mid.y - (int)(64 * zoom); /* where a name's first line is */
 
         INFO(zoom);
-        CHECK(b.x0 == w.mid.x - 3);
-        CHECK(b.x1 == w.mid.x + 2);
-        CHECK(b.y0 == name - 10);
-        CHECK(b.y1 == name - 2);
+        CHECK(b.x0 == w.mid.x - 2);
+        CHECK(b.x1 == w.mid.x + 1);
+        CHECK(b.y0 == name - 14);
+        CHECK(b.y1 == name - 1);
+        CHECK(answer.x0 == w.mid.x - 5);
+        CHECK(answer.x1 == w.mid.x + 4);
     }
-    CHECK(mark(0x0000FF, 1.0f).at(w.mid.x, w.mid.y - 70) == 0x000080); /* the font's shading in the colour */
+    CHECK(mark('!', 0x0000FF, 1.0f).at(w.mid.x, w.mid.y - 70) == 0x000080); /* the picture's shading in the colour */
+    CHECK(mark('?', 0x00FF00, 1.0f).at(w.mid.x, w.mid.y - 70) == 0x00FF00);
 }
 
 TEST_CASE("picture: a name stands in the middle over its tile and keeps its size when the world is zoomed")

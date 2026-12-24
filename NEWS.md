@@ -3,6 +3,7 @@
 ## 2026.12.24
 * A quest you can take always shows its "!", however far you are above its rank. The "!" and "?" are larger and
   have a dark edge, so you can see them against any background.
+* Mirrors hang on the wall, no longer in front of it on the floor.
 * If you already know the skill a quest teaches, you can still do that quest once, for the rest of the reward.
 * To hear about somebody's quests or to trade with them you have to be within five tiles, and not on the other
   side of a house wall. If you click them from farther away, you are told to come closer. A shop you have open

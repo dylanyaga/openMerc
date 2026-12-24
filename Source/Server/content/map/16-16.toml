@@ -137,7 +137,7 @@ zone = [
 ]
 # x, y in the chunk, sprite, pixels right, pixels down
 decor = [
-  [30, 20, 1246, 0, 0],
+  [30, 21, 1246, -8, -12],
 ]
 # x, y in the chunk, pixels right, pixels down
 item_shift = [

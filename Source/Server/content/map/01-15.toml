@@ -103,7 +103,7 @@ flags = [
 ]
 # x, y in the chunk, sprite, pixels right, pixels down
 decor = [
-  [21, 16, 1246, 0, 0],
+  [21, 17, 1246, -8, -12],
   [6, 31, 620, -16, 8],
   [10, 31, 620, -16, 8],
 ]

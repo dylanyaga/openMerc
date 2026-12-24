@@ -23,53 +23,25 @@
 #include "game/npc/brains/city_attack_brain.h"
 #include "app/game_log.h"
 
-// NOTE: Even though we don't use the data[] array, we may only use it as it is used in driver.c, since a lot
-//	 of other functions rely on the data in there being either absent or correct.
-
-// data[0] to data[24] are safe to use:
-
-// data[0] = state
-// data[1] = failed movetos
-
-// data[29] to data[41] are safe to use:
-
-// data[50] to data[70] are safe to use:
-
-static int npc_cityattack_gotattack(Character cn, Character co)
+/* a blow at him, or among others, changes nothing: he goes on to the city and fights who is nearest */
+int CityAttackBrain::on_got_hit(Npc, Character, int) const
 {
     return 1;
 }
 
-static int npc_cityattack_seeattack(Character cn, Character cc, Character co)
+int CityAttackBrain::on_got_miss(Npc, Character) const
 {
-    if (cn.sees(co)) {
-        ;
-    }
-    if (cn.sees(cc)) {
-        ;
-    }
-
     return 1;
 }
 
-int CityAttackBrain::on_got_hit(Npc npc, Character attacker, int) const
+int CityAttackBrain::on_see_hit(Npc, Character, Character) const
 {
-    return npc_cityattack_gotattack(npc, attacker);
+    return 1;
 }
 
-int CityAttackBrain::on_got_miss(Npc npc, Character attacker) const
+int CityAttackBrain::on_see_miss(Npc, Character, Character) const
 {
-    return npc_cityattack_gotattack(npc, attacker);
-}
-
-int CityAttackBrain::on_see_hit(Npc npc, Character attacker, Character victim) const
-{
-    return npc_cityattack_seeattack(npc, attacker, victim);
-}
-
-int CityAttackBrain::on_see_miss(Npc npc, Character attacker, Character victim) const
-{
-    return npc_cityattack_seeattack(npc, attacker, victim);
+    return 1;
 }
 
 int CityAttackBrain::on_see(Npc npc, Character other) const
@@ -130,50 +102,35 @@ int CityAttackBrain::high(Npc npc) const
 
 static int npc_moveto(Character cn, int x, int y)
 {
-    int dx, dy, tries;
+    const CityAttackData data(cn);
+    const int failed = data.failedmoves();
+    const auto go = [&](int to_x, int to_y, int tries) {
+        if (failed >= tries || !npc_check_target(to_x, to_y)) {
+            return false;
+        }
+        data.set_failedmoves(failed + 1);
+        cn->goto_x = to_x;
+        cn->goto_y = to_y;
+        return true;
+    };
 
     if (abs(cn->x - x) < 3 && abs(cn->y - y) < 3) {
-        CityAttackData(cn).set_failedmoves(0);
+        data.set_failedmoves(0);
         return 1;
     }
-
-    if (CityAttackData(cn).failedmoves() == 0 && npc_check_target(x, y)) {
-        CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
-        cn->goto_x = x;
-        cn->goto_y = y;
+    if (go(x, y, 1)) {
         return 0;
     }
-
-    for (dx = 0, tries = 1; dx < 3; dx++) {
-        for (dy = 0; dy < 3; dy++, tries++) {
-            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x + dx, y + dy)) {
-                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
-                cn->goto_x = x + dx;
-                cn->goto_y = y + dy;
-                return 0;
-            }
-            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x - dx, y + dy)) {
-                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
-                cn->goto_x = x - dx;
-                cn->goto_y = y + dy;
-                return 0;
-            }
-            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x + dx, y - dy)) {
-                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
-                cn->goto_x = x + dx;
-                cn->goto_y = y - dy;
-                return 0;
-            }
-            if (CityAttackData(cn).failedmoves() < tries && npc_check_target(x - dx, y - dy)) {
-                CityAttackData(cn).set_failedmoves(CityAttackData(cn).failedmoves() + 1);
-                cn->goto_x = x - dx;
-                cn->goto_y = y - dy;
+    /* the place itself is taken, or he did not get there: the ones around it, further off the more often he failed */
+    for (int dx = 0, tries = 1; dx < 3; dx++) {
+        for (int dy = 0; dy < 3; dy++, tries++) {
+            if (go(x + dx, y + dy, tries) || go(x - dx, y + dy, tries) || go(x + dx, y - dy, tries) ||
+                go(x - dx, y - dy, tries)) {
                 return 0;
             }
         }
     }
-
-    CityAttackData(cn).set_failedmoves(0);
+    data.set_failedmoves(0);
 
     return 0;
 }
@@ -197,41 +154,16 @@ void CityAttackBrain::set_state(Npc npc, int state) const
     CityAttackData(npc).set_state(state);
 }
 
+/* the way into the city, a place for each state; at the gate they wait for the hour to attack */
+static constexpr struct {
+    int x, y;
+} WAY[] = {{456, 356}, {447, 356}, {447, 362}, {474, 362}, {0, 0}, /* wait */
+           {486, 362}, {509, 362}, {526, 362}, {531, 386}, {534, 403}};
+
 bool CityAttackBrain::step(Npc npc, int state) const
 {
-    int ret = 0;
-
-    switch (state) {
-    case 0:
-        ret = npc_moveto(npc, 456, 356);
-        break;
-    case 1:
-        ret = npc_moveto(npc, 447, 356);
-        break;
-    case 2:
-        ret = npc_moveto(npc, 447, 362);
-        break;
-    case 3:
-        ret = npc_moveto(npc, 474, 362);
-        break;
-    case 4:
-        ret = npc_cityattack_wait(npc);
-        break;
-    case 5:
-        ret = npc_moveto(npc, 486, 362);
-        break;
-    case 6:
-        ret = npc_moveto(npc, 509, 362);
-        break;
-    case 7:
-        ret = npc_moveto(npc, 526, 362);
-        break;
-    case 8:
-        ret = npc_moveto(npc, 531, 386);
-        break;
-    case 9:
-        ret = npc_moveto(npc, 534, 403);
-        break;
+    if (state < 0 || state >= (int)ARRAYSIZE(WAY)) {
+        return false;
     }
-    return ret != 0;
+    return WAY[state].x ? npc_moveto(npc, WAY[state].x, WAY[state].y) != 0 : npc_cityattack_wait(npc) != 0;
 }

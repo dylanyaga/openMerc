@@ -21,7 +21,8 @@ class Desk;
 
 struct Options {
     std::string content, gfx;
-    std::string screenshot; /* --screenshot FILE: draw a few frames, save the window, quit */
+    std::string screenshot;              /* --screenshot FILE: draw a few frames, save the window, quit */
+    int window_w = 1600, window_h = 900; /* --window W,H: a picture's size */
     int at_x = -1, at_y = -1;
     double zoom = 1;
     bool overlay = false, zones = false, grid = false, areas = false, hide_walls = false, light = false,

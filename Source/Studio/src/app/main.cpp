@@ -170,8 +170,9 @@ int main(int argc, char **argv)
     }
     /* hidden until the renderer exists: making it rebuilds the window, and GNOME's dock drops the icon of a
        launcher's app whose window is rebuilt on screen */
-    SDL_Window *window = SDL_CreateWindow("openMerc Studio", 1600, 900,
-                                          SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    SDL_Window *window = SDL_CreateWindow("openMerc Studio", opt.window_w, opt.window_h,
+                                          SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+                                                  (opt.screenshot.empty() ? SDL_WINDOW_MAXIMIZED : 0));
     SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
 
     if (!renderer) {

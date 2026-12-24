@@ -12,6 +12,7 @@
  **************************************************************************/
 
 /* The workspace rail and the strip over the map. */
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include "app/icon_button.h"
@@ -166,10 +167,14 @@ bool toggle(const char *label, bool &on, const char *tip)
 bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
 {
     bool changed = false;
-    const float size = std::min(56.f, (height - 20.f) / WORKSPACES - ImGui::GetStyle().ItemSpacing.y);
+    /* in a low window the buttons get lower, not narrower: the names keep their room. Their letters shrink only when
+       the picture above them would have no place left */
+    const float wide = 56.f,
+                high = std::clamp((height - 20.f) / WORKSPACES - ImGui::GetStyle().ItemSpacing.y, 14.f, wide);
+    const float letters = std::clamp(high * 0.36f, 8.f, ImGui::GetFontSize());
 
     ImGui::SetNextWindowPos(ImVec2(0, ImGui::GetFrameHeight()));
-    ImGui::SetNextWindowSize(ImVec2(size + 12, height));
+    ImGui::SetNextWindowSize(ImVec2(wide + 12, height));
     if (ImGui::Begin("##rail", nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar |
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
@@ -179,7 +184,7 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
             const bool active = current == w.id;
 
             ImGui::PushID(i);
-            if (ImGui::InvisibleButton("##ws", ImVec2(size, size))) {
+            if (ImGui::InvisibleButton("##ws", ImVec2(wide, high))) {
                 if (!active) {
                     current = w.id;
                     changed = true;
@@ -190,15 +195,20 @@ bool workspace_rail(Workspace &current, float height, const ToolIcons &icons)
             const bool hot = ImGui::IsItemHovered();
             const ImU32 ink = icon_button_frame(active);
 
-            if (icons.workspace((int)w.id)) { /* a picture from the icons folder, tinted like the drawn ones */
-                d->AddImage((ImTextureID)(uintptr_t)icons.workspace((int)w.id), ImVec2(p0.x + 10, p0.y + 3),
-                            ImVec2(p1.x - 10, p1.y - 19), ImVec2(0, 0), ImVec2(1, 1), ink);
-            } else {
-                draw_glyph(d, w.id, ImVec2(p0.x + 12, p0.y + 4), ImVec2(p1.x - 12, p1.y - 20), ink);
-            }
-            const ImVec2 t = ImGui::CalcTextSize(w.rail);
+            const float text_y = p1.y - letters - 3, side = text_y - 1 - (p0.y + 3); /* the picture is a square */
+            const ImVec2 at((p0.x + p1.x - side) / 2, p0.y + 3), to(at.x + side, at.y + side);
 
-            d->AddText(ImVec2(p0.x + (size - t.x) / 2, p1.y - 17), ink, w.rail);
+            if (side >= 6) {
+                if (icons.workspace((int)w.id)) { /* a picture from the icons folder, tinted like the drawn ones */
+                    d->AddImage((ImTextureID)(uintptr_t)icons.workspace((int)w.id), at, to, ImVec2(0, 0), ImVec2(1, 1),
+                                ink);
+                } else {
+                    draw_glyph(d, w.id, ImVec2(at.x + 2, at.y + 1), ImVec2(to.x - 2, to.y - 1), ink);
+                }
+            }
+            const float room = ImGui::GetFont()->CalcTextSizeA(letters, 1000, 0, w.rail).x;
+
+            d->AddText(ImGui::GetFont(), letters, ImVec2((p0.x + p1.x - room) / 2, text_y), ink, w.rail);
             if (hot) {
                 if (w.key >= 0) {
                     ImGui::SetTooltip("%s (Ctrl+%d)\n%s", w.name, w.key, w.what);

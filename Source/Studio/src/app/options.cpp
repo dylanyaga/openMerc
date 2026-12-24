@@ -111,6 +111,10 @@ bool parse_options(int argc, char **argv, Options &o)
             if (!two_numbers(value, o.at_x, o.at_y)) {
                 return false;
             }
+        } else if (a == "--window") {
+            if (!two_numbers(value, o.window_w, o.window_h) || o.window_w < 1 || o.window_h < 1) {
+                return false;
+            }
         } else if (a == "--demo-click") {
             if (!two_numbers(value, o.click_x, o.click_y)) {
                 return false;

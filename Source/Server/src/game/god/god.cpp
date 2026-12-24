@@ -302,134 +302,51 @@ void god_donate_item(int in, int place)
     }
 }
 
+/* a flag as the gods are told of it: its own name, but for some */
+static std::string flag_name(unsigned long long flag)
+{
+    static const struct {
+        const char *name;
+        unsigned long long flag;
+    } flags[] = {{"purple of honor", CF_POH}, {"poh leader", CF_POH_LEADER},  {"golden list", CF_GOLDEN},
+                 {"black list", CF_BLACK},    {"greater god", CF_GREATERGOD}, {"greater inv", CF_GREATERINV},
+#define NAMED(name, bit, meaning) {#name, 1ull << (bit)},
+                 CHAR_FLAG_LIST(NAMED)
+#undef NAMED
+    };
+
+    for (const auto &f : flags) {
+        if (f.flag == flag) {
+            std::string name = f.name;
+
+            for (char &c : name) {
+                c = (char)tolower((unsigned char)c);
+            }
+            return name;
+        }
+    }
+    return "unknown";
+}
+
 void god_set_flag(Character cn, Character co, unsigned long long flag)
 {
-    const char *ptr = "unknown";
-
     if (!co || !co.sane()) {
         cn.log(0, "Character %d does not exist, dude!\n", co.nr());
         return;
     }
+    std::string name = flag_name(flag);
 
     co->flags ^= flag;
-
-    switch (flag) {
-    case CF_IMMORTAL:
-        ptr = "immortal";
-        break;
-    case CF_GOD:
-        ptr = "god";
-        break;
-    case CF_CREATOR:
-        ptr = "creator";
-        break;
-    case CF_RESPAWN:
-        ptr = "respawn";
-        break;
-    case CF_PLAYER:
-        ptr = "player";
-        break;
-    case CF_CCP:
-        ptr = "ccp";
-        break;
-    case CF_NEWUSER:
-        ptr = "newuser";
-        break;
-    case CF_NOTELL:
-        ptr = "notell";
-        break;
-    case CF_NOSHOUT:
-        ptr = "noshout";
-        break;
-    case CF_MERCHANT:
-        ptr = "merchant";
-        break;
-    case CF_STAFF:
-        ptr = "staff";
-        break;
-    case CF_NOHPREG:
-        ptr = "nohpreg";
-        break;
-    case CF_NOENDREG:
-        ptr = "noendreg";
-        break;
-    case CF_NOMANAREG:
-        ptr = "nomanareg";
-        break;
-    case CF_INVISIBLE:
-        ptr = "invisible";
+    if (flag == CF_INVISIBLE) {
         co.show_effect(FX_TELEPORTMIST);
-        break;
-    case CF_INFRARED:
-        ptr = "infrared";
-        break;
-    case CF_BODY:
-        ptr = "body";
-        break;
-    case CF_UNDEAD:
-        ptr = "undead";
-        break;
-    case CF_NOMAGIC:
-        ptr = "nomagic";
-        break;
-    case CF_STONED:
-        ptr = "stoned";
-        break;
-    case CF_USURP:
-        ptr = "usurp";
-        break;
-    case CF_IMP:
-        ptr = "imp";
-        break;
-    case CF_SHUTUP:
-        ptr = "shutup";
-        break;
-    case CF_NODESC:
-        ptr = "nodesc";
-        break;
-    case CF_PROF:
-        ptr = "prof";
-        break;
-    case CF_NOLIST:
-        ptr = "nolist";
-        break;
-    case CF_NOWHO:
-        ptr = "nowho";
-        break;
-    case CF_SAFE:
-        ptr = "safe";
-        break;
-    case CF_POH:
-        ptr = "purple of honor";
-        break;
-    case CF_POH_LEADER:
-        ptr = "poh leader";
-        break;
-    case CF_GOLDEN:
-        ptr = "golden list";
-        break;
-    case CF_BLACK:
-        ptr = "black list";
-        break;
-    case CF_GREATERGOD:
-        ptr = "greater god";
-        break;
-    case CF_GREATERINV:
-        ptr = "greater inv";
-        if (cn.has(CF_GREATERINV)) {
-            cn->flags |= CF_INVISIBLE;
-            ptr = "greater inv & invisible";
-        }
-        break;
-
-    default:
-        ptr = "unknown";
-        break;
+    } else if (flag == CF_GREATERINV && cn.has(CF_GREATERINV)) {
+        cn->flags |= CF_INVISIBLE;
+        name = "greater inv & invisible";
     }
 
-    chlog(cn.nr(), "IMP: set %s (%llX) on %s (%d) to %s", ptr, flag, co->name, co.nr(),
+    chlog(cn.nr(), "IMP: set %s (%llX) on %s (%d) to %s", name.c_str(), flag, co->name, co.nr(),
           (co->flags & flag) ? "on" : "off");
-    cn.log(3, "Set %s on %s to %s.\n", ptr, co->name, (co->flags & flag) ? "on" : "off");
+    cn.log(3, "Set %s on %s to %s.\n", name.c_str(), co->name, (co->flags & flag) ? "on" : "off");
 
     if (flag == CF_STAFF) {
         co.settle_at(co.home());

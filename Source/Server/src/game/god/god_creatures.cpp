@@ -13,6 +13,8 @@
 
 /* God commands that make and control creatures: #create, #summon, #mirror, #thrall, usurping, Grolm and Gargoyle, #force, #enemy. */
 
+#include <functional>
+
 #include "core/server.h"
 #include "game/world/direction.h"
 #include "game/characters/character_rules.h"
@@ -96,105 +98,91 @@ static int invis(int looker, int target)
     return 1;
 }
 
+/* The character a god names to have done something to: a number, or parts of a name (spec1 and either spec2 or a rank)
+   and the which-th of those that `counts` for. None, with the reason told, when there is no such one. */
+static Character asked_for(Character cn, const char *verb, char *spec1, char *spec2, int which,
+                           const std::function<bool(Character)> &counts)
+{
+    if (!*spec1) {
+        cn.log(0, "%s whom?\n", verb);
+        return {};
+    }
+    if (!*spec2) {
+        const Character co(dbatoi(spec1));
+
+        if (!co.sane_used() || !counts(co)) {
+            cn.log(0, "No such character.\n");
+            return {};
+        }
+        if (co.is_body()) {
+            cn.log(0, "Character recently deceased; try %d.\n", co->corpse.owner);
+            return {};
+        }
+        if (co == cn) {
+            cn.log(0, "You can't %s yourself!\n", verb);
+            return {};
+        }
+        return co;
+    }
+    const bool by_rank = isdigit((unsigned char)*spec2);
+
+    if (by_rank && atoi(spec2) >= RANKS) {
+        cn.log(0, "No such rank: %s\n", spec2);
+        return {};
+    }
+    if (!by_rank) {
+        titlecase_str(spec2);
+    }
+    titlecase_str(spec1);
+
+    int found = 0;
+
+    for (int n = 0; (n = find_next_char(n, spec1, spec2)) != 0;) {
+        const Character co(n);
+
+        if (!(co == cn) && !co.is_body() && counts(co) && ++found == which) {
+            return co;
+        }
+    }
+    const char *second = by_rank ? rank_name[atoi(spec2)] : spec2;
+
+    if (found) {
+        cn.log(0, "Only found %d %s %s.\n", found, spec1, second);
+    } else {
+        cn.log(0, "Couldn't find a %s %s.\n", spec1, second);
+    }
+    return {};
+}
+
 void god_summon(Character cn, char *spec1, char *spec2, char *spec3)
 {
-    int co;
     int x, y, xo, yo;
-    int which = 1, count = 0;
+    const bool by_name = *spec2 != 0;
+    const Character co = asked_for(cn, "summon", spec1, spec2, *spec3 ? max(atoi(spec3), 1) : 1, [&](Character c) {
+        return !invis(cn.nr(), c.nr()) && !(by_name && c.is_player() && !c.active()); /* nor who sleeps */
+    });
 
-    if (!*spec1) // no arguments
-    {
-        cn.log(0, "summon whom?\n");
+    if (!co) {
         return;
-    }
-    if (!*spec2) // only one arg
-    {
-        co = dbatoi(spec1);
-        if (!Character(co).sane_used() || invis(cn.nr(), co)) // bad character number
-        {
-            cn.log(0, "No such character.\n");
-            return;
-        }
-        if (Character(co).is_body()) // dead character
-        {
-            cn.log(0, "Character recently deceased; try %d.\n", Character(co)->corpse.owner);
-            return;
-        }
-        if (co == cn.nr()) // self
-        {
-            cn.log(0, "You can't summon yourself!\n");
-            return;
-        }
-    } else // at least 2 args
-    {
-        co = 0;
-        if (isdigit((unsigned char)*spec2)) {
-            if (atoi(spec2) < 0 || atoi(spec2) >= RANKS) {
-                cn.log(0, "No such rank: %s\n", spec2);
-                return;
-            }
-        } else {
-            titlecase_str(spec2);
-        }
-        titlecase_str(spec1);
-        if (*spec3) // 3 args
-        {
-            which = max(atoi(spec3), 1);
-        }
-        while (count < which) {
-            co = find_next_char(co, spec1, spec2);
-            if (co == 0) {
-                break;
-            }
-            if (co == cn.nr()) {
-                continue; // ignore self
-            }
-            if (Character(co).is_body()) {
-                continue; // ignore bodies
-            }
-            if (Character(co).is_player() && !Character(co).active()) {
-                continue; // ignore sleeping players
-            }
-            if (invis(cn.nr(), co)) {
-                continue; // ignore whom we cant see
-            }
-            count++;
-        }
-        if (co == 0) {
-            if (!isdigit((unsigned char)*spec2)) {
-                if (count == 0) {
-                    cn.log(0, "Couldn't find a %s %s.\n", spec1, spec2);
-                } else {
-                    cn.log(0, "Only found %d %s %s.\n", count, spec1, spec2);
-                }
-            } else {
-                if (count == 0) {
-                    cn.log(0, "Couldn't find a %s %s.\n", spec1, rank_name[atoi(spec2)]);
-                } else {
-                    cn.log(0, "Only found %d %s %s.\n", count, spec1, rank_name[atoi(spec2)]);
-                }
-            }
-            return;
-        }
     }
 
     /* in front of the summoner */
     x = cn->x + step_to(cn->dir).dx;
     y = cn->y + step_to(cn->dir).dy;
 
-    xo = Character(co)->x;
-    yo = Character(co)->y;
+    xo = co->x;
+    yo = co->y;
 
-    if (!Character(co).transfer_to(x, y)) {
+    if (!co.transfer_to(x, y)) {
         cn.log(0, "god_transfer_char() failed.\n");
 
         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
-        Character(co).show_effect(FX_TELEPORTMIST);
+        co.show_effect(FX_TELEPORTMIST);
 
         return;
     }
-    cn.log(1, "%s was summoned.\n", Character(co)->name);
-    chlog(cn.nr(), "IMP: summoned %s.", Character(co)->name);
+    cn.log(1, "%s was summoned.\n", co->name);
+    chlog(cn.nr(), "IMP: summoned %s.", co->name);
     return;
 }
 
@@ -292,73 +280,19 @@ void god_mirror(Character cn, char *spec1, char *spec2)
 
 int god_thrall(Character cn, char *spec1, char *spec2)
 {
-    int co, ct, x, y, in;
+    int ct, x, y, in;
+    const Character co = asked_for(cn, "enthrall", spec1, spec2, 1, [](Character) { return true; });
 
-    if (!*spec1) // no arguments
-    {
-        cn.log(0, "enthrall whom?\n");
+    if (!co) {
         return 0;
     }
-    if (!*spec2) // only one arg
-    {
-        co = dbatoi(spec1);
-        if (!Character(co).sane_used()) // bad character number
-        {
-            cn.log(0, "No such character.\n");
-            return 0;
-        }
-        if (Character(co).is_body()) // dead character
-        {
-            cn.log(0, "Character recently deceased; try %d.\n", Character(co)->corpse.owner);
-            return 0;
-        }
-        if (co == cn.nr()) // self
-        {
-            cn.log(0, "You can't enthrall yourself!\n");
-            return 0;
-        }
-    } else // at least 2 args
-    {
-        co = 0;
-        if (isdigit((unsigned char)*spec2)) {
-            if (atoi(spec2) < 0 || atoi(spec2) >= RANKS) {
-                cn.log(0, "No such rank: %s\n", spec2);
-                return 0;
-            }
-        } else {
-            titlecase_str(spec2);
-        }
-        titlecase_str(spec1);
-        while (1) {
-            co = find_next_char(co, spec1, spec2);
-            if (co == 0) {
-                break;
-            }
-            if (co == cn.nr()) {
-                continue; // ignore self
-            }
-            if (Character(co).is_body()) {
-                continue; // ignore bodies
-            }
-            break;
-        }
-        if (co == 0) {
-            if (!isdigit((unsigned char)*spec2)) {
-                cn.log(0, "Couldn't find a %s %s.\n", spec1, spec2);
-            } else {
-                cn.log(0, "Couldn't find a %s %s.\n", spec1, rank_name[atoi(spec2)]);
-            }
-            return 0;
-        }
-    }
-
-    if (Character(co).is_player()) {
-        cn.log(0, "%s is a player, and you can't enthrall players!\n", Character(co)->name);
+    if (co.is_player()) {
+        cn.log(0, "%s is a player, and you can't enthrall players!\n", co->name);
         return 0;
     }
 
-    if (Character(co).is_companion()) {
-        cn.log(0, "%s is a companion/thrall, and you can't enthrall them!\n", Character(co)->name);
+    if (co.is_companion()) {
+        cn.log(0, "%s is a companion/thrall, and you can't enthrall them!\n", co->name);
         return 0;
     }
 
@@ -366,14 +300,14 @@ int god_thrall(Character cn, char *spec1, char *spec2)
     x = cn->x + step_to(cn->dir).dx;
     y = cn->y + step_to(cn->dir).dy;
 
-    if (!(ct = Character::create(Character(co)->temp, 1).nr())) {
+    if (!(ct = Character::create(co->temp, 1).nr())) {
         cn.log(0, "god_create_char() failed.\n");
         return 0;
     }
 
-    copy_text(Character(ct)->name, Character(co)->name);
-    copy_text(Character(ct)->reference, Character(co)->reference);
-    copy_text(Character(ct)->description, Character(co)->description);
+    copy_text(Character(ct)->name, co->name);
+    copy_text(Character(ct)->reference, co->reference);
+    copy_text(Character(ct)->description, co->description);
 
     /* tricky: make thrall act like a ghost companion */
     Character(ct)->temp = CT_COMPANION;
@@ -414,8 +348,8 @@ int god_thrall(Character cn, char *spec1, char *spec2)
         Character(ct).discard();
         return 0;
     }
-    cn.log(1, "%s was enthralled.\n", Character(co)->name);
-    chlog(cn.nr(), "IMP: enthralled %s.", Character(co)->name);
+    cn.log(1, "%s was enthralled.\n", co->name);
+    chlog(cn.nr(), "IMP: enthralled %s.", co->name);
     return ct;
 }
 

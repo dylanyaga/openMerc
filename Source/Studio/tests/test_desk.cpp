@@ -701,3 +701,46 @@ TEST_CASE("a picture that Sprite Studio has drawn anew is read again")
     SDL_DestroyRenderer(renderer);
     SDL_DestroySurface(screen);
 }
+
+TEST_CASE("the thing under the mouse is lightened in the shape of its picture, also when that is another one now")
+{
+    const Scratch graphics("studio-test-shape");
+    SDL_Surface *screen = SDL_CreateSurface(64, 64, SDL_PIXELFORMAT_RGBA32), *clear = blank(32, 32);
+    SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(screen);
+    std::string err;
+
+    REQUIRE(renderer);
+    write_test_png(graphics.dir / "64464.png", 32, 32, 10);
+    {
+        Project project;
+
+        project.gfx = graphics.dir.string();
+        project.art.entries = {{"Dwarf", ArtKind::Character, 64464, CHARACTER_BLOCK, 0, 0, {}, "dwarf"}};
+        REQUIRE(project.art.save(project.gfx, err));
+        REQUIRE(project.load_art(err));
+        Desk desk(project, nullptr, renderer);
+        const auto pixel = [&](bool under_mouse) {
+            Uint8 r = 0, g = 0, b = 0, a = 0;
+
+            desk.view.hover_object = under_mouse;
+            desk.view.hover_sprite = 64464;
+            desk.view.hover_box = {16, 16, 32, 32};
+            desk.view.draw(renderer, {0, 0, 64, 64});
+            SDL_RenderPresent(renderer);
+            REQUIRE(SDL_ReadSurfacePixel(screen, 32, 32, &r, &g, &b, &a));
+            return r + g + b;
+        };
+
+        while (!desk.overview.done()) {
+            SDL_Delay(1);
+        }
+        CHECK(pixel(true) > pixel(false));
+        REQUIRE(SDL_SavePNG(clear, (graphics.dir / "64464.png").string().c_str()));
+        fs::last_write_time(graphics.dir / "art.toml", fs::file_time_type::clock::now() + std::chrono::minutes(1));
+        desk.follow_art(); /* another program has drawn it anew */
+        CHECK(pixel(true) == pixel(false));
+    }
+    SDL_DestroySurface(clear);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroySurface(screen);
+}

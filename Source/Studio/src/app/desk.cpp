@@ -110,6 +110,7 @@ void Desk::sprite_added(int nr)
     const Art *has = project.art.at(nr);
 
     store.forget(nr);
+    view.forget_sprite(nr);
     if (has && has->kind == ArtKind::Character) { /* a character's pictures are not offered for items or tiles */
         sprite_names().name(has->first, has->name);
         return;
@@ -136,6 +137,7 @@ void Desk::sprite_added(int nr)
 void Desk::sprite_removed(int nr)
 {
     store.forget(nr);
+    view.forget_sprite(nr);
     overview.forget_sprite(nr);
     for (std::vector<int> *list : {&panels.item_sprites, &panels.all, &panels.everything, &panels.spare}) {
         list->erase(std::remove(list->begin(), list->end(), nr), list->end());

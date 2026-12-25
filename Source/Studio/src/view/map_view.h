@@ -66,6 +66,8 @@ class MapView {
     SDL_FRect hover_box = {0, 0, 0, 0}; /* that sprite's place on the screen */
     int hover_sprite = 0;               /* ... and its number: drawn again as a white mask, as the game does */
     ~MapView();
+    /* its picture is another one or gone: the shape it is lightened with is made anew */
+    void forget_sprite(int nr);
     int selected_x = -1, selected_y = -1;
     bool select_on_click = true; /* a click selects the tile (off while a paint tool uses the click) */
     bool grabbing = false;       /* the map is being dragged (the click is not a paint) */

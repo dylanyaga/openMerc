@@ -177,6 +177,14 @@ void MapView::zoom_by(int steps, Vec cursor, Vec area_middle)
     camera.centre.y = under.y - (cursor.y - area_middle.y) / camera.zoom;
 }
 
+void MapView::forget_sprite(int nr)
+{
+    if (const auto at = masks.find(nr); at != masks.end()) {
+        SDL_DestroyTexture(at->second); /* (nothing for none) */
+        masks.erase(at);
+    }
+}
+
 MapView::~MapView()
 {
     for (auto &m : masks) {

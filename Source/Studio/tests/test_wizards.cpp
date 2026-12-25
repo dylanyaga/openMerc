@@ -407,3 +407,19 @@ TEST_CASE("add new art: walls and some animations get a lowered picture after ea
     CHECK_FALSE(cut(0));
     CHECK_FALSE(screen.has(HOW_HIGH));
 }
+
+TEST_CASE("add new art: another kind of thing starts without the light of the one before")
+{
+    ArtWizard w;
+    ArtWizardEnv env;
+    UiScreen screen([&] { art_wizard(w, env); }, 700.f, 900.f);
+
+    w.frame.start();
+    screen.frame();
+    screen.click("An object with two states");
+    w.light = {ArtForm::DoorX, 12, 3, 4};
+    screen.click("An object with two states"); /* the same: nothing is lost */
+    CHECK(w.light.form == ArtForm::DoorX);
+    screen.click("Walls and trees");
+    CHECK(w.light == ArtLight());
+}

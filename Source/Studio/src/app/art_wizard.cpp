@@ -216,6 +216,7 @@ void kind_step(ArtWizard &w)
     const auto choice = [&w](int kind, const char *name, const char *what) {
         if (ImGui::RadioButton(name, w.kind == kind) && w.kind != kind) {
             w.kind = kind;
+            w.light = ArtLight(); /* a wall is no door, though one was made up to the last step */
             drop_read(w);
         }
         ImGui::Indent();

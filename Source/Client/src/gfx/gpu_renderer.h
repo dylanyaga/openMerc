@@ -30,6 +30,7 @@
 #include "gfx/fx_bits.h"
 #include "gfx/gpu_textures.h"
 #include "gfx/quad_batch.h"
+#include "gfx/shadow_pictures.h"
 #include "gfx/spell_pictures.h"
 #include "gfx/wind_drift.h"
 
@@ -145,10 +146,6 @@ class GpuRenderer final : public Renderer {
     };
     bool make_light(void);
     void draw_light(SDL_GPUCommandBuffer *cmd);
-    void shadow_of_thing(const Texture &t, const Caster &thing, SDL_FPoint foot, int n);
-    void shadow_of_fence(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int sides);
-    void draw_shadow(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int fence,
-                     const SDL_FPoint (&corner)[4]);
     void draw_sources(SDL_GPUCommandBuffer *cmd, const LightMap &into, int from, int to, bool begin);
     void draw_shade(SDL_GPUCommandBuffer *cmd, const Scene &scene);
 
@@ -215,6 +212,7 @@ class GpuRenderer final : public Renderer {
     WorldView far_view;                    /* how it is shown */
     Foot far_moved = {0, 0};               /* where its own picture has what the canvas has at 0, 0 */
     SpellPictures spells{quads};
+    ShadowPictures shadows_{cast, quads};
 
     /* what the shader is told with every frame */
     WorldView view_;              /* the world as it was last drawn */

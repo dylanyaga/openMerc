@@ -1125,149 +1125,23 @@ void GpuRenderer::draw_shade(SDL_GPUCommandBuffer *cmd, const Scene &scene)
     }
 }
 
-/* one side of the wall's block. Which points of it are dark is asked in shadow.frag too */
-void GpuRenderer::shadow_on_wall(const Caster &thing, Foot where, int source, int wall_x, int wall_y, bool to_x,
+void GpuRenderer::shadow_on_wall(const Caster &thing, Foot foot, int source, int wall_x, int wall_y, bool to_x,
                                  int high)
 {
-    const Foot foot = placed(where);
     const Texture &t = textures.sprite(thing.nr);
-    const int n = source + 1;
 
-    if (!t.gpu || n >= sources_ || high <= 0) {
-        return;
+    if (t.gpu && source + 1 < sources_ && high > 0) {
+        shadows_.on_wall(t, thing, placed(foot), ground_, source + 1, {wall_x, wall_y, to_x, high});
     }
-    const float ax = (float)(foot.x + thing.stand_x - ground_.x), ay = (float)(foot.y + thing.stand_y - ground_.y);
-    /* the middle of the wall's lower edge */
-    const float x = (float)(16 * (wall_x + wall_y) + ground_.x), y = (float)(8 * (wall_x - wall_y) + ground_.y);
-    QuadBatch::Vertex c[4];
-
-    for (int k = 0; k < 4; k++) {
-        const float side = (k & 1 ? 16.0f : 0.0f) - (to_x ? 0.0f : 16.0f);
-
-        c[k] = {x + side,
-                y - std::abs(side) / 2 + (k < 2 ? -(float)high - 1 : 1.0f), /* (its edges are stairs of pixels) */
-                (float)(t.w / 2 + thing.stand_x),
-                (float)(t.h - 8 + thing.stand_y),
-                (unsigned char)thing.fence,
-                (unsigned char)wall_x,
-                (unsigned char)wall_y,
-                (unsigned char)(to_x ? 2 : 1),
-                (unsigned)n,
-                0,
-                ax / 32.0f + ay / 16.0f + 0.5f,
-                ax / 32.0f - ay / 16.0f + 0.5f};
-        quads.zoomed(&c[k].x, &c[k].y);
-    }
-    const Blend blend = quads.blend;
-
-    quads.program = Program::WallShadows;
-    quads.blend = Blend::Multiply;
-    quads.corners(t, c);
-    quads.program = Program::Sprites;
-    quads.blend = blend;
 }
 
-/* the part of the ground a sprite's shadow can lie on, one quad for a thing and for each of the lines a fence is made of.
-   Which points of it are dark is asked in shadow.frag */
-void GpuRenderer::shadow(const Caster &thing, Foot where, int source)
+void GpuRenderer::shadow(const Caster &thing, Foot foot, int source)
 {
-    const Foot foot = placed(where);
     const Texture &t = textures.sprite(thing.nr);
-    const int n = source + 1;
 
-    if (!t.gpu || n >= sources_) {
-        return;
+    if (t.gpu && source + 1 < sources_) {
+        shadows_.on_ground(t, thing, placed(foot), ground_, source + 1, lights_.at[source + 1]);
     }
-    const float ax = (float)(foot.x + thing.stand_x - ground_.x), ay = (float)(foot.y + thing.stand_y - ground_.y);
-    /* where it stands, in the window's tiles */
-    const SDL_FPoint at = {ax / 32.0f + ay / 16.0f + 0.5f, ax / 32.0f - ay / 16.0f + 0.5f};
-
-    if (!thing.fence) {
-        shadow_of_thing(t, thing, at, n);
-        return;
-    }
-    for (const int line : {FENCE_NORTH | FENCE_SOUTH, FENCE_WEST | FENCE_EAST}) {
-        if (thing.fence & line) {
-            shadow_of_fence(t, thing, at, n, thing.fence & line);
-        }
-    }
-}
-
-/* from its foot away from the light, as long as the thing is high against the light, and wider the nearer the light is */
-void GpuRenderer::shadow_of_thing(const Texture &t, const Caster &thing, SDL_FPoint foot, int n)
-{
-    const SpriteShape &s = t.shape;
-    const float (&at)[4] = lights_.at[n];
-    const float tx = n ? at[0] - foot.x : at[0], ty = n ? at[1] - foot.y : at[1];
-    const float far = max(0.05f, std::hypot(tx, ty));
-    const float dx = -tx / far, dy = -ty / far, high = (float)(t.h - 8 + thing.stand_y - s.top) / 19.6f;
-    const int middle = t.w / 2 + thing.stand_x;
-    const float wide = (float)max(s.right + 1 - middle, middle - s.left) / 22.6f + 0.1f;
-    float reach = n ? (at[2] > high + 0.1f ? far * high / (at[2] - high) : SHADOW_REACH) : high / at[2];
-
-    reach = min(reach * 1.15f + 0.2f, (float)SHADOW_REACH);
-    const float wide_end = n ? min(wide * (reach + far) / far, wide + reach) : wide + reach * 0.06f;
-    SDL_FPoint c[4];
-
-    for (int k = 0; k < 4; k++) {
-        const float along = k < 2 ? 0.0f : reach, side = (k & 1 ? 1.0f : -1.0f) * (k < 2 ? wide : wide_end);
-
-        c[k] = {foot.x + dx * along - dy * side, foot.y + dy * along + dx * side};
-    }
-    draw_shadow(t, thing, foot, n, 0, c);
-}
-
-/* from the line it stands on away from the light */
-void GpuRenderer::shadow_of_fence(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int sides)
-{
-    const float (&at)[4] = lights_.at[n];
-    const float high = (float)(t.h - 8 + thing.stand_y - t.shape.top) / 19.6f;
-    /* a corner goes to its tile's sides; a straight one as far as its picture does (a sign is wider than its posts) */
-    const float half = (sides & (sides - 1)) ? 0.8f : 0.5f, before = 0.1f; /* (a soft edge goes over the line's ends) */
-    const float from = sides & (FENCE_NORTH | FENCE_WEST) ? -half - before : -before;
-    const float to = sides & (FENCE_SOUTH | FENCE_EAST) ? half + before : before;
-    const bool along_x = sides & (FENCE_NORTH | FENCE_SOUTH);
-    SDL_FPoint c[4];
-
-    for (int k = 0; k < 4; k++) {
-        const float a = k & 1 ? to : from;
-        const SDL_FPoint p = {foot.x + (along_x ? a : 0), foot.y + (along_x ? 0 : a)};
-        const float dx = n ? p.x - at[0] : -at[0], dy = n ? p.y - at[1] : -at[1], far = max(0.05f, std::hypot(dx, dy));
-        const float reach = n ? (at[2] > high + 0.1f ? far * high / (at[2] - high) : SHADOW_REACH) : high / at[2];
-        const float out = k < 2 ? 0.0f : min(reach * 1.1f + 0.1f, (float)SHADOW_REACH) / far;
-
-        c[k] = {p.x + dx * out, p.y + dy * out};
-    }
-    draw_shadow(t, thing, foot, n, sides, c);
-}
-
-/* corner: on the ground, in the window's tiles */
-void GpuRenderer::draw_shadow(const Texture &t, const Caster &thing, SDL_FPoint foot, int n, int fence,
-                              const SDL_FPoint (&corner)[4])
-{
-    const float base_x = (float)(t.w / 2 + thing.stand_x), base_y = (float)(t.h - 8 + thing.stand_y);
-    QuadBatch::Vertex c[4];
-
-    for (int k = 0; k < 4; k++) {
-        const float x = corner[k].x, y = corner[k].y;
-
-        c[k] = {16.0f * (x + y - 1.0f) + (float)ground_.x,
-                8.0f * (x - y) + (float)ground_.y - 8.0f,
-                base_x,
-                base_y,
-                (unsigned char)fence,
-                0,
-                0,
-                0,
-                (unsigned)n,
-                0,
-                foot.x,
-                foot.y};
-        cast.zoomed(&c[k].x, &c[k].y);
-    }
-    cast.program = Program::Shadows;
-    cast.blend = Blend::Darker;
-    cast.corners(t, c);
 }
 
 /* every pixel of the box asks which tile lies there (ui_iso_tile), off the map is black; one small texture, filled on

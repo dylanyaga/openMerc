@@ -12,8 +12,9 @@
  **************************************************************************/
 /*
  * What the GPU renderer draws, without a GPU: the list of quads
- * (gfx/quad_batch.h), where the tiles lie on the canvas (game/iso.h) and the
- * pictures of the spells (gfx/spell_pictures.h).
+ * (gfx/quad_batch.h), where the tiles lie on the canvas (game/iso.h), where
+ * shadows can lie (gfx/shadow_pictures.h) and the pictures of the spells
+ * (gfx/spell_pictures.h).
  */
 #include "doctest.h"
 #include "interface_doubles.h"
@@ -26,6 +27,7 @@
 #include "gfx/fx_bits.h"
 #include "gfx/noise.h"
 #include "gfx/quad_batch.h"
+#include "gfx/shadow_pictures.h"
 #include "gfx/spell_pictures.h"
 
 namespace {
@@ -490,5 +492,142 @@ TEST_CASE("spell pictures: they leave the quads after them unchanged")
             CHECK(q.fx == 0);
             CHECK(q.blend == Blend::Normal);
         }
+    }
+}
+
+namespace {
+
+/* shadows of a thing two tiles high and one wide (39 pixels, 22), the window's tile 0, 0 has its foot at 300, 500 */
+struct Shadows {
+    static constexpr Foot ORIGIN = {300, 500};
+    QuadBatch ground, frame;
+    ShadowPictures pictures{ground, frame};
+    Texture thing = BODY;
+
+    Shadows()
+    {
+        thing.shape = {21, 17, 42, 63, 64};
+    }
+    static Foot foot_of(int x, int y)
+    {
+        return {ORIGIN.x + 16 * (x + y), ORIGIN.y + 8 * (x - y)};
+    }
+    /* what is dark at most, in the window's tiles */
+    static Box tiles(const QuadBatch &q, size_t from = 0, size_t count = 4)
+    {
+        std::vector<QuadBatch::Vertex> v(q.vertices().begin() + (std::ptrdiff_t)from,
+                                         q.vertices().begin() + (std::ptrdiff_t)(from + count));
+        for (auto &p : v) {
+            const float sum = (p.x - (float)ORIGIN.x) / 16 + 1, difference = (p.y - (float)ORIGIN.y + 8) / 8;
+
+            p.x = (sum + difference) / 2;
+            p.y = (sum - difference) / 2;
+        }
+        return box_of(v);
+    }
+};
+
+} // namespace
+
+TEST_CASE("shadow pictures: a thing's lies on the ground from its foot away from the light, as long as it is high")
+{
+    Shadows s;
+    const float lamp[4] = {16.5f, 20.5f, 6}, sun[4] = {0, -1, 1};
+
+    s.pictures.on_ground(s.thing, {5000, 0, 0, 0}, Shadows::foot_of(20, 20), Shadows::ORIGIN, 3, lamp);
+    REQUIRE(s.ground.vertices().size() == 4);
+    CHECK(s.frame.vertices().empty());
+    CHECK(s.ground.batches()[0].program == Program::Shadows);
+    CHECK(s.ground.batches()[0].blend == Blend::Darker);
+    for (const auto &v : s.ground.vertices()) {
+        CHECK(v.fx == 3);
+        CHECK(v.stand_x == 20.5f);
+        CHECK(v.stand_y == 20.5f);
+        CHECK(v.u == 32);
+        CHECK(v.v == 56);
+    }
+    /* the light is 4 tiles away and 4 over its head: its shadow is 2 tiles long, and hardly more is asked */
+    const Box lit = Shadows::tiles(s.ground);
+    CHECK(lit.left == doctest::Approx(20.5));
+    CHECK(lit.right > 22.5f);
+    CHECK(lit.right < 23.2f);
+    CHECK(lit.bottom - 20.5f == doctest::Approx(20.5f - lit.top));
+    CHECK(lit.bottom - 20.5f > 0.5f); /* it gets wider */
+    CHECK(lit.bottom - 20.5f < 1.2f);
+
+    /* the sun stands towards -y, as steep as the thing is high */
+    s.ground.clear();
+    s.pictures.on_ground(s.thing, {5000, 0, 0, 0}, Shadows::foot_of(20, 20), Shadows::ORIGIN, 0, sun);
+    const Box day = Shadows::tiles(s.ground);
+    CHECK(day.top == doctest::Approx(20.5));
+    CHECK(day.bottom > 22.5f);
+    CHECK(day.bottom < 23.2f);
+    CHECK(day.right - day.left < 1.6f);
+
+    /* a light no higher than the thing: as far as shadows go, and it starts where the thing touches the ground */
+    const float low[4] = {16.5f, 20.5f, 1.5f};
+    s.ground.clear();
+    s.pictures.on_ground(s.thing, {5000, 0, 16, 8}, Shadows::foot_of(20, 20), Shadows::ORIGIN, 1, low);
+    const Box long_one = Shadows::tiles(s.ground);
+    CHECK(long_one.left == doctest::Approx(21.5));
+    CHECK(long_one.right == doctest::Approx(21.5 + SHADOW_REACH));
+}
+
+TEST_CASE("shadow pictures: a fence has one for each line it is made of, as wide as the line")
+{
+    const float sun[4] = {0, -1, 1};
+    Shadows s;
+
+    s.pictures.on_ground(s.thing, {1172, FENCE_NORTH | FENCE_SOUTH, 0, 0}, Shadows::foot_of(20, 20), Shadows::ORIGIN, 0,
+                         sun);
+    REQUIRE(s.ground.vertices().size() == 4);
+    CHECK(s.ground.vertices()[0].r == (FENCE_NORTH | FENCE_SOUTH));
+    const Box straight = Shadows::tiles(s.ground);
+    CHECK(straight.left == doctest::Approx(20.5 - 0.9));
+    CHECK(straight.right == doctest::Approx(20.5 + 0.9));
+    CHECK(straight.top == doctest::Approx(20.5));
+    CHECK(straight.bottom > 22.5f);
+
+    s.ground.clear();
+    s.pictures.on_ground(s.thing, {1176, FENCE_NORTH | FENCE_WEST, 0, 0}, Shadows::foot_of(20, 20), Shadows::ORIGIN, 0,
+                         sun);
+    REQUIRE(s.ground.vertices().size() == 8);
+    CHECK(s.ground.vertices()[0].r == FENCE_NORTH);
+    CHECK(s.ground.vertices()[4].r == FENCE_WEST);
+    const Box north = Shadows::tiles(s.ground), west = Shadows::tiles(s.ground, 4);
+    CHECK(north.left == doctest::Approx(20.5 - 0.6)); /* to its tile's side */
+    CHECK(north.right == doctest::Approx(20.5 + 0.1));
+    CHECK(west.top == doctest::Approx(20.5 - 0.6));
+    CHECK(west.left == doctest::Approx(20.5));
+    CHECK(west.right == doctest::Approx(20.5)); /* the light runs along it */
+}
+
+TEST_CASE("shadow pictures: one that goes up a wall covers the side of it, over what is drawn there already")
+{
+    Shadows s;
+    const Foot wall = Shadows::foot_of(22, 20);
+
+    s.frame.blend = Blend::Add;
+    s.pictures.on_wall(s.thing, {5000, 0, 0, 0}, Shadows::foot_of(20, 20), Shadows::ORIGIN, 2, {22, 20, false, 40});
+    s.pictures.on_wall(s.thing, {5000, 0, 0, 0}, Shadows::foot_of(20, 20), Shadows::ORIGIN, 2, {22, 20, true, 40});
+    CHECK(s.ground.vertices().empty());
+    REQUIRE(s.frame.vertices().size() == 8);
+    CHECK(s.frame.blend == Blend::Add);
+    CHECK(s.frame.program == Program::Sprites);
+    CHECK(s.frame.batches()[0].program == Program::WallShadows);
+    CHECK(s.frame.batches()[0].blend == Blend::Multiply);
+    for (int side = 0; side < 2; side++) {
+        const auto at = s.frame.vertices().begin() + 4 * side;
+        const Box b = box_of(std::vector<QuadBatch::Vertex>(at, at + 4));
+
+        CHECK(b.left == (float)(wall.x - (side ? 0 : 16)));
+        CHECK(b.right == (float)(wall.x + (side ? 16 : 0)));
+        CHECK(b.bottom >= (float)wall.y);
+        CHECK(b.top <= (float)(wall.y - 40 - 8));
+        CHECK(at->g == 22);
+        CHECK(at->b == 20);
+        CHECK(at->a == (side ? 2 : 1));
+        CHECK(at->fx == 2);
+        CHECK(at->stand_x == 20.5f);
     }
 }

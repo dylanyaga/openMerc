@@ -72,6 +72,7 @@ class LightScene {
     bool open_way(float x, float y, float tx, float ty) const;
     Tiles tiles_ = {};
     unsigned char solid_[TILEX * TILEY] = {}; /* a light does not get through the tile */
+    Levels still_known_ = {};                 /* the light of the sources that stay, as long as they and solid_ do */
     std::vector<LightSource> sources_;        /* first those that stay, then the carried ones */
     std::vector<int> carriers_;               /* the characters who carry the latter, then those with a spell on them */
     int still_ = 0, carried_ = 0;

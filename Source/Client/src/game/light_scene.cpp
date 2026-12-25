@@ -209,23 +209,34 @@ void LightScene::light_around(const ClientMap &map, const WeatherLayer &clouds, 
 void LightScene::update(const ClientMap &map, const WeatherLayer &clouds, const ArtForms &art, Renderer &renderer)
 {
     Tiles tiles;
-    Levels known = {}, around;
+    Levels known, around;
     std::vector<LightSource> sources;
+    unsigned char solid_before[sizeof(solid_)];
     const int still_before = still_;
 
+    memcpy(solid_before, solid_, sizeof(solid_));
     sky_ = sky_light((float)(time / SKY_STEP) * (float)SKY_STEP / (float)SKY_HOUR, moon);
     read_tiles(map, art, renderer, tiles, sources);
     still_ = (int)sources.size();
+    const bool still_same = still_ == still_before &&
+                            (!still_ || !memcmp(sources.data(), sources_.data(), sizeof(LightSource) * (size_t)still_));
+
+    if (!still_same || memcmp(solid_before, solid_, sizeof(solid_))) { /* by far the most work, and rarely needed */
+        memset(still_known_, 0, sizeof(still_known_));
+        for (const LightSource &s : sources) {
+            add_known(s, still_known_);
+        }
+    }
+    memcpy(known, still_known_, sizeof(known));
     add_carried(map, sources);
-    for (const LightSource &s : sources) {
-        add_known(s, known);
+    for (size_t n = (size_t)still_; n < sources.size(); n++) {
+        add_known(sources[n], known);
     }
     light_around(map, clouds, known, tiles, around);
     for (int n = 0; n < TILEX * TILEY; n++) {
         tiles[n * 4] = (unsigned char)std::min(255.0f, smoothed(map, around, n) / FULL * 255.0f);
     }
-    const bool same = still_ == still_before && !memcmp(tiles, tiles_, sizeof(tiles_)) &&
-                      (!still_ || !memcmp(sources.data(), sources_.data(), sizeof(LightSource) * (size_t)still_));
+    const bool same = still_same && !memcmp(tiles, tiles_, sizeof(tiles_));
     const bool sun_same = !memcmp(&sky_, &sky_before_, sizeof(sky_));
 
     if (!same || !version_ || !sun_same) {

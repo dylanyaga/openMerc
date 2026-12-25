@@ -451,6 +451,24 @@ TEST_CASE("the right-click menu takes an item to the workspace that edits it")
     CHECK(s.picks().items.selected == s.item(70));
 }
 
+TEST_CASE("the right-click menu's Edit item opens its form in the workspace that edits it")
+{
+    for (const auto &[workspace, number, x, y] :
+         {std::tuple(Workspace::Poles, 51, 653, 635), std::tuple(Workspace::Items, 4, 810, 791)}) {
+        Sitting s(workspace);
+
+        CAPTURE(number);
+        s.look_at(x, y);
+        s.point(x, y);
+        s.screen->hold(true, 1);
+        s.screen->hold(false, 1);
+        s.screen->frame();
+        s.screen->click("Edit item");
+        CHECK(s.desk->workspace == workspace);
+        CHECK(s.picks().items.selected == s.item(number));
+    }
+}
+
 TEST_CASE("every workspace draws its panels, with nothing selected and with something")
 {
     Sitting s;

@@ -198,9 +198,8 @@ void OpenMenu::item_entries()
     const PlacedItem &it = map.items[(size_t)m.item];
 
     ImGui::TextDisabled("Item %d: %s", it.number, it.name.c_str());
-    if (ImGui::MenuItem("Edit item")) {
+    if (ImGui::MenuItem("Edit item")) { /* here: the menu offers only what this workspace edits */
         select_item(m.item);
-        jump.go = Workspace::Items;
     }
     if (ImGui::MenuItem("Duplicate item")) {
         std::string err;

@@ -14,25 +14,6 @@
 
 #include <algorithm>
 
-namespace {
-
-bool same_recipes(Recipes a, Recipes b)
-{
-    if (a.soulstone_equipment != b.soulstone_equipment) {
-        return false;
-    }
-    const std::vector<Recipes::Named> ba = a.books(), bb = b.books();
-
-    for (size_t i = 0; i < ba.size(); i++) {
-        if (!(*ba[i].book == *bb[i].book)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-} // namespace
-
 History::History(MapData &m)
     : map(m), recipes_saved(m.recipes), zones_saved(m.zones), quests_saved(m.quests), knowledge_saved(m.knowledge)
 {}
@@ -261,7 +242,7 @@ void History::set_areas(std::vector<Area> after)
 
 void History::set_recipes(const Recipes &after)
 {
-    if (same_recipes(after, map.recipes)) {
+    if (after == map.recipes) {
         return;
     }
     current.recipes = {true, map.recipes, after};
@@ -296,7 +277,7 @@ void History::set_knowledge(Knowledge after)
 
 bool History::recipes_changed() const
 {
-    return !same_recipes(map.recipes, recipes_saved);
+    return map.recipes != recipes_saved;
 }
 
 int History::dirty_chunks() const

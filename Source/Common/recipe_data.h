@@ -57,4 +57,6 @@ class Recipes {
         RecipeBook *book;
     };
     std::vector<Named> books();
+
+    bool operator==(const Recipes &) const = default;
 };

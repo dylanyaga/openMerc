@@ -69,6 +69,17 @@ void Conversation::answer_transfer(Npc npc, Character speaker, const char *text,
 
 namespace {
 
+/* its enemies, and what it was doing or going to */
+void forget_orders(Npc npc)
+{
+    for (auto &enemy : npc->npc_state.enemies) {
+        enemy = 0;
+    }
+    npc->attack_cn = 0;
+    npc->goto_x = npc->goto_y = 0;
+    npc->misc_action = 0;
+}
+
 /* an order a companion obeys: what it was doing is dropped, the order
    applied, and it answers */
 struct CompanionOrder {
@@ -81,16 +92,8 @@ struct CompanionOrder {
 
 void CompanionOrder::give(Npc npc, Character speaker, bool obeyed) const
 {
-    int n;
-
     if (obeyed) {
-        for (n = 0; n < ENEMIES; n++) {
-            npc->npc_state.enemies[n] = 0;
-        }
-
-        npc->attack_cn = 0;
-        npc->goto_x = npc->goto_y = 0;
-        npc->misc_action = 0;
+        forget_orders(npc);
 
         apply(npc, speaker);
 
@@ -332,17 +335,9 @@ static_assert(std::size(KNOWLEDGE_DEEDS) == 15, "each of them has its row above"
 /* the NPC's stop keyword (text[6]): it forgets its enemies and orders and says text[7] */
 bool Conversation::stop_keyword(Npc npc, const char *text)
 {
-    int n;
-
     // got keyword meaning stop
     if (!strcasecmp(text, npc->npc.stop_keyword)) {
-        for (n = 0; n < ENEMIES; n++) {
-            npc->npc_state.enemies[n] = 0;
-        }
-
-        npc->attack_cn = 0;
-        npc->goto_x = npc->goto_y = 0;
-        npc->misc_action = 0;
+        forget_orders(npc);
 
         npc->npc_state.invisible_attack = 0;
         npc->npc_state.stop_time = globals()->ticker;

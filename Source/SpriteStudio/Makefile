@@ -23,14 +23,8 @@
 PLATFORM ?= linux
 IMGUI    := ../third_party/imgui
 
-# SDL3 for the Windows build: official release asset (same pin as the client and Studio)
-SDL_VER    = 3.4.2
-SDL_SHA256 = 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
-SDL_TGZ    = deps/SDL3-devel-$(SDL_VER)-mingw.tar.gz
-SDL_URL    = https://github.com/libsdl-org/SDL/releases/download/release-$(SDL_VER)/SDL3-devel-$(SDL_VER)-mingw.tar.gz
-SDL_ROOT   = deps/SDL3-$(SDL_VER)
-SDL_DIR    = $(SDL_ROOT)/x86_64-w64-mingw32
-SDL_STAMP  = $(SDL_ROOT)/.extracted
+# SDL3 for the Windows build (make deps)
+include ../tools/sdl.mk
 
 # every core unless -j is given
 ifeq ($(filter -j%,$(MAKEFLAGS)),)
@@ -85,21 +79,6 @@ $(PROGRAM): $(MAIN_OBJ) $(FIGURES_OBJS) $(IMGUI_OBJS)
 ifeq ($(PLATFORM),windows)
 	cp -u $(SDL_DIR)/bin/SDL3.dll $(dir $@)
 endif
-
-# SDL3 MinGW developer release: download, check, unpack only what's needed
-deps: $(SDL_STAMP)
-
-$(SDL_TGZ):
-	@mkdir -p $(dir $@)
-	curl -fL -o $@.part $(SDL_URL)
-	echo "$(SDL_SHA256)  $@.part" | sha256sum -c -
-	mv $@.part $@
-
-$(SDL_STAMP): $(SDL_TGZ)
-	tar -xzf $< -C deps SDL3-$(SDL_VER)/x86_64-w64-mingw32/include \
-	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/lib/libSDL3.dll.a \
-	    SDL3-$(SDL_VER)/x86_64-w64-mingw32/bin/SDL3.dll SDL3-$(SDL_VER)/LICENSE.txt
-	touch $@
 
 $(BUILD)/imgui/%.o: $(IMGUI)/%.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)

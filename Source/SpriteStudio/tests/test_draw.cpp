@@ -168,6 +168,46 @@ TEST_CASE("the light: a surface that faces it is brighter, a shine is narrow")
     CHECK(shiny_side < dull_side / 2);
 }
 
+TEST_CASE("a grain speckles a surface, and the speckles stay with the part")
+{
+    const View level = {.elevation = 0, .ground = 60, .light = {0, 0, 1}};
+    Part tube;
+
+    tube.bone = Bone::Hips;
+    tube.rings = {{0, 12, 12, 12}, {100, 12, 12, 12}};
+    Figure f = plain_figure({tube});
+
+    f.materials[0] = {"steel", {120, 120, 120}, 100, 0, 0, 1};
+    const Picture smooth = draw_figure(f, {}, TO_THE_EYE, level);
+
+    f.materials[0].grain = 40;
+    const Picture rough = draw_figure(f, {}, TO_THE_EYE, level);
+    const Box b = solid_box(rough);
+    const int y = (b.top + b.bottom) / 2;
+    int lighter = 0, darker = 0;
+
+    for (int x = 25; x < 40; x++) {
+        CHECK(smooth.at(x, y)[0] == 120);
+        lighter += rough.at(x, y)[0] > 120;
+        darker += rough.at(x, y)[0] < 120;
+        CHECK(rough.at(x, y)[0] >= 120 * 6 / 10);
+        CHECK(rough.at(x, y)[0] <= 120 * 14 / 10);
+    }
+    CHECK(lighter > 2);
+    CHECK(darker > 2);
+    CHECK(solid_box(smooth).left == b.left);
+    CHECK(solid_box(smooth).top == b.top);
+
+    Pose higher;
+
+    higher.rise = 1;
+    const Picture moved = draw_figure(f, higher, TO_THE_EYE, level);
+
+    for (int x = 25; x < 40; x++) {
+        CHECK(moved.at(x, y - 1)[0] == rough.at(x, y)[0]);
+    }
+}
+
 TEST_CASE("a set has the pictures the game asks for")
 {
     PoseSet s = PoseSet::still({});

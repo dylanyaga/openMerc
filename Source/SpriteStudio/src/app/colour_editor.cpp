@@ -34,7 +34,7 @@ constexpr Finish FINISHES[] = {
 
 void finish(Material &m, const Finish &f)
 {
-    m = {m.name, m.colour, f.ambient, f.diffuse, f.shine, f.sharpness};
+    m = {m.name, m.colour, f.ambient, f.diffuse, f.shine, f.sharpness, m.grain};
 }
 
 /* ready colours, a row for each kind of thing */
@@ -132,6 +132,7 @@ void surface(Material &m)
         slider("in light", m.diffuse, 0, 120, "How much brighter it is where light falls");
         slider("shine", m.shine, 0, 150, "The bright spot where it faces the light");
         slider("shine's edge", m.sharpness, 1, 60, "Low: a wide soft shine. High: a small hard one");
+        slider("grain", m.grain, 0, 50, "Uneven, speckled: worn or hammered. 0: smooth");
         ImGui::TreePop();
     }
 }

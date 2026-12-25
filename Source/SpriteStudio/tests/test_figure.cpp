@@ -326,6 +326,26 @@ TEST_CASE("what a pose file leaves out is standing still")
     CHECK(s.actions[4][7].left_arm == 0);
 }
 
+TEST_CASE("a material's grain is kept in the file, and is left out where there is none")
+{
+    const std::string start = "name = \"A\"\nposes = \"b\"\n";
+    Figure f, back;
+    std::string err;
+
+    REQUIRE_MESSAGE(figure_from_toml(start + "materials = [[\"steel\", 1, 2, 3, 4, 5, 6, 7, 16], "
+                                             "[\"skin\", 1, 2, 3, 4, 5, 6, 7]]\n",
+                                     f, err),
+                    err);
+    CHECK(f.materials[0].grain == 16);
+    CHECK(f.materials[1].grain == 0);
+    const std::string text = figure_toml(f);
+
+    CHECK(text.find("[\"steel\", 1, 2, 3, 4, 5, 6, 7, 16]") != std::string::npos);
+    CHECK(text.find("[\"skin\", 1, 2, 3, 4, 5, 6, 7]") != std::string::npos);
+    REQUIRE_MESSAGE(figure_from_toml(text, back, err), err);
+    CHECK(back == f);
+}
+
 TEST_CASE("a file with a mistake is refused and the mistake is named")
 {
     const std::string start = "name = \"A\"\nposes = \"b\"\nmaterials = [[\"skin\", 1, 2, 3, 4, 5, 6, 7]]\n";

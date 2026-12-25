@@ -116,7 +116,7 @@ class Check {
 
 Material read_material(Check &check, const TomlValue &row)
 {
-    const Values &v = check.list(row, 8, 8, "a material");
+    const Values &v = check.list(row, 8, 9, "a material");
     Material m;
 
     if (check.good()) {
@@ -127,6 +127,7 @@ Material read_material(Check &check, const TomlValue &row)
         m.diffuse = check.count(v[5], 200, m.name + ": diffuse");
         m.shine = check.count(v[6], 400, m.name + ": shine");
         m.sharpness = check.whole(v[7], 1, 100, m.name + ": sharpness");
+        m.grain = v.size() > 8 ? check.count(v[8], 100, m.name + ": grain") : 0;
     }
     return m;
 }
@@ -433,6 +434,9 @@ std::string looks(const Figure &f, bool body)
         text += "  [" + quoted(m.name);
         for (const double n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
             text += ", " + std::to_string(std::lround(n));
+        }
+        if (m.grain) {
+            text += ", " + std::to_string(std::lround(m.grain));
         }
         text += "],\n";
     }

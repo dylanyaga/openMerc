@@ -102,11 +102,12 @@ struct Colour {
 };
 
 /* How a surface takes the light, in percent: always there, by the light that falls on it, and a shine that is the
-   narrower the higher `sharpness`. */
+   narrower the higher `sharpness`. `grain` is how unevenly: each pixel of a part is that much lighter or darker at
+   most, the same one in every pose. */
 struct Material {
     std::string name;
     Colour colour;
-    double ambient = 20, diffuse = 70, shine = 10, sharpness = 6;
+    double ambient = 20, diffuse = 70, shine = 10, sharpness = 6, grain = 0;
 
     bool operator==(const Material &) const = default;
 };

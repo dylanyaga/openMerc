@@ -73,6 +73,15 @@ Vec3 lit(const Material &m, const Vec3 &normal, const Vec3 &light)
     return {part(m.colour.r), part(m.colour.g), part(m.colour.b)};
 }
 
+/* by how much the grain of a surface changes the light at this pixel of a part, from -1 to 1 */
+double speck(double aside, double down)
+{
+    uint32_t h = (uint32_t)(int32_t)std::floor(aside) * 73856093u ^ (uint32_t)(int32_t)std::floor(down) * 19349663u;
+
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return ((h ^ (h >> 16)) & 1023) / 511.5 - 1;
+}
+
 double side_of(const Vec3 &a, const Vec3 &b, double x, double y)
 {
     return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
@@ -218,7 +227,15 @@ Picture draw_surface(const Surface &surface, const std::vector<Material> &materi
                              : surface.emblems[(size_t)t.emblem].material_at(
                                        on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down), t.material);
 
-        return lit(materials[(size_t)material], unit(normal), light);
+        const Material &m = materials[(size_t)material];
+        const Vec3 colour = lit(m, unit(normal), light);
+
+        if (!m.grain) {
+            return colour;
+        }
+        const double by = 1 + m.grain / 100 * speck(on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down));
+
+        return Vec3{std::min(colour.x * by, 255.0), std::min(colour.y * by, 255.0), std::min(colour.z * by, 255.0)};
     });
 
     if (!inside) { /* once more, with room around the picture */

@@ -21,7 +21,7 @@ style.
 - **Presets**: whole looks in one click (Knight, Wizard, Dwarf, Skeleton, Zombie and more). Take all of one, or only its
   body shape, its clothes and colours, or its flesh and bones. *Save this look as a preset* keeps your own.
 - **Colours**: click a colour on the right to change it, with ready ones for skin, hair, fur, cloth and metal, and to
-  choose how it shines. Next to each stands what it is on.
+  choose how it shines, and how much **grain** it has, the speckle of hammered or worn metal. Next to each stands what it is on.
 
 ## Getting it
 

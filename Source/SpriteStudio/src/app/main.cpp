@@ -77,106 +77,152 @@ std::vector<std::string> take(std::vector<std::string> &args, const std::string 
     return out;
 }
 
-} // namespace
+/* what was asked for: the words that are left, and the options any command may have been given */
+struct Asked {
+    std::vector<std::string> words;
+    bool replace = false;
+    std::string graphics = "Resources/Graphics";
+    std::vector<std::string> sheet, rounds; /* empty: not given */
+};
 
-int main(int argc, char **argv)
+Asked asked(std::vector<std::string> args)
 {
-    std::vector<std::string> args(argv + 1, argv + argc);
-    const bool replace = std::erase(args, "--replace") > 0;
-    const std::vector<std::string> graphics = take(args, "--graphics", 1), sheet = take(args, "--sheet", 2),
-                                   rounds = take(args, "--rounds", 1);
-    Subject subject;
+    Asked a;
+
+    a.replace = std::erase(args, "--replace") > 0;
+    if (const std::vector<std::string> folder = take(args, "--graphics", 1); !folder.empty()) {
+        a.graphics = folder[0];
+    }
+    a.sheet = take(args, "--sheet", 2);
+    a.rounds = take(args, "--rounds", 1);
+    a.words = args;
+    return a;
+}
+
+int window(Asked a)
+{
+    const std::vector<std::string> beside = take(a.words, "--beside", 1), screenshot = take(a.words, "--screenshot", 1);
+    const std::string figure = a.words.empty() ? "Resources/Figures/mercenary.toml" : a.words[0];
+
+    if (a.words.size() > 1) {
+        return usage();
+    }
+    return run_window({.figures = std::filesystem::path(figure).parent_path().string(),
+                       .graphics = a.graphics,
+                       .open = figure,
+                       .screenshot = screenshot.empty() ? "" : screenshot[0],
+                       .compare = beside.empty() ? 0 : atoi(beside[0].c_str())});
+}
+
+/* The commands. Each gets the words, of which the first is its name and the second the file `subject` came from. */
+
+int draw(const Asked &a, Subject &subject)
+{
+    const PictureSet pictures = draw_set(subject.figure, subject.poses);
+    std::string err;
+
+    if (!save_set(pictures, a.words[2], a.replace, err)) {
+        return failed(err);
+    }
+    printf("%s: %zu pictures in %s\n", subject.figure.name.c_str(), pictures.size(), a.words[2].c_str());
+    return 0;
+}
+
+int put(const Asked &a, Subject &subject)
+{
+    const std::string file = std::filesystem::path(a.words[1]).stem().string();
+    InGame place;
+    std::string err;
+
+    if (!put_in_game(draw_set(subject.figure, subject.poses), a.graphics, file, subject.figure.name, place, err)) {
+        return failed(err);
+    }
+    printf("%s: character %d of the game, room for %d more\n", place.name.c_str(), place.first, place.places);
+    return 0;
+}
+
+int compare(const Asked &a, Subject &subject)
+{
     PictureSet original;
     std::string err;
 
-    if (args.empty() || args[0].ends_with(".toml")) {
-        const std::vector<std::string> beside = take(args, "--beside", 1), screenshot = take(args, "--screenshot", 1);
-        const std::string figure = args.empty() ? "Resources/Figures/mercenary.toml" : args[0];
-
-        if (args.size() > 1) {
-            return usage();
-        }
-        return run_window({.figures = std::filesystem::path(figure).parent_path().string(),
-                           .graphics = graphics.empty() ? "Resources/Graphics" : graphics[0],
-                           .open = figure,
-                           .screenshot = screenshot.empty() ? "" : screenshot[0],
-                           .compare = beside.empty() ? 0 : atoi(beside[0].c_str())});
-    }
-    const size_t wanted = args.empty()                                ? 0
-                          : args[0] == "put"                          ? 2
-                          : args[0] == "draw" || args[0] == "compare" ? 3
-                          : args[0] == "fit"                          ? 4
-                                                                      : 0;
-
-    if (!wanted || args.size() != wanted) {
-        return usage();
-    }
-    if (!load_figure(args[1], subject.figure, subject.poses, err)) {
+    if (!load_original(a.graphics, atoi(a.words[2].c_str()), original, err)) {
         return failed(err);
-    }
-    if (args[0] == "draw") {
-        const PictureSet pictures = draw_set(subject.figure, subject.poses);
-
-        if (!save_set(pictures, args[2], replace, err)) {
-            return failed(err);
-        }
-        printf("%s: %zu pictures in %s\n", subject.figure.name.c_str(), pictures.size(), args[2].c_str());
-        return 0;
-    }
-    if (args[0] == "put") {
-        const std::string file = std::filesystem::path(args[1]).stem().string();
-        InGame place;
-
-        if (!put_in_game(draw_set(subject.figure, subject.poses), graphics.empty() ? "Resources/Graphics" : graphics[0],
-                         file, subject.figure.name, place, err)) {
-            return failed(err);
-        }
-        printf("%s: character %d of the game, room for %d more\n", place.name.c_str(), place.first, place.places);
-        return 0;
-    }
-    if (!load_original(graphics.empty() ? "Resources/Graphics" : graphics[0], atoi(args[2].c_str()), original, err)) {
-        return failed(err);
-    }
-    if (args[0] == "fit") {
-        if (subject.figure.kind != BodyKind::Person) {
-            return failed("only a person can be fitted so far");
-        }
-        const std::string &what = args[3];
-        std::string doing = what;
-        const bool poses_stay = what == "figure" || what == "look"; /* others may share them */
-        const Effort effort = {.rounds = rounds.empty() ? 3 : atoi(rounds[0].c_str()), .workers = cores(2)};
-        const Told told = [&](int round, double score) {
-            printf("%s, round %d: %.4f\n", doing.c_str(), round, score);
-            fflush(stdout);
-            /* what is found so far is kept if the program is stopped */
-            if (err.empty() && save_text(figure_toml(subject.figure), args[1], err) && !poses_stay) {
-                save_text(poses_toml(subject.poses), poses_path(args[1], subject.figure), err);
-            }
-        };
-
-        if (what == "stand" || what == "body") {
-            fit_body(subject, what == "stand" ? judge_stand(original) : judge_body(original), effort, told);
-        } else if (what == "figure") {
-            fit_figure(subject, judge_look(original), effort, told);
-        } else if (what == "look") {
-            fit_look(subject, judge_look(original), effort, told);
-        } else if (what == "actions") {
-            for (const char *action : ACTION_NAMES) {
-                doing = action;
-                fit_motion(subject, original, action, effort, told);
-            }
-        } else if (what == "walk" || std::ranges::find(ACTION_NAMES, what) != std::end(ACTION_NAMES)) {
-            fit_motion(subject, original, what, effort, told);
-        } else {
-            return usage();
-        }
-        return err.empty() ? 0 : failed(err);
     }
     const PictureSet copy = draw_set(subject.figure, subject.poses);
 
     printf("%s", comparison(original, copy).c_str());
-    if (!sheet.empty() && !save_sheet(original, copy, sheet[0], sheet[1], err)) {
+    if (!a.sheet.empty() && !save_sheet(original, copy, a.sheet[0], a.sheet[1], err)) {
         return failed(err);
     }
     return 0;
+}
+
+int fit(const Asked &a, Subject &subject)
+{
+    PictureSet original;
+    std::string err;
+
+    if (!load_original(a.graphics, atoi(a.words[2].c_str()), original, err)) {
+        return failed(err);
+    }
+    if (subject.figure.kind != BodyKind::Person) {
+        return failed("only a person can be fitted so far");
+    }
+    const std::string &file = a.words[1], &what = a.words[3];
+    std::string doing = what;
+    const bool poses_stay = what == "figure" || what == "look"; /* others may share them */
+    const Effort effort = {.rounds = a.rounds.empty() ? 3 : atoi(a.rounds[0].c_str()), .workers = cores(2)};
+    const Told told = [&](int round, double score) {
+        printf("%s, round %d: %.4f\n", doing.c_str(), round, score);
+        fflush(stdout);
+        /* what is found so far is kept if the program is stopped */
+        if (err.empty() && save_text(figure_toml(subject.figure), file, err) && !poses_stay) {
+            save_text(poses_toml(subject.poses), poses_path(file, subject.figure), err);
+        }
+    };
+
+    if (what == "stand" || what == "body") {
+        fit_body(subject, what == "stand" ? judge_stand(original) : judge_body(original), effort, told);
+    } else if (what == "figure") {
+        fit_figure(subject, judge_look(original), effort, told);
+    } else if (what == "look") {
+        fit_look(subject, judge_look(original), effort, told);
+    } else if (what == "actions") {
+        for (const char *action : ACTION_NAMES) {
+            doing = action;
+            fit_motion(subject, original, action, effort, told);
+        }
+    } else if (what == "walk" || std::ranges::find(ACTION_NAMES, what) != std::end(ACTION_NAMES)) {
+        fit_motion(subject, original, what, effort, told);
+    } else {
+        return usage();
+    }
+    return err.empty() ? 0 : failed(err);
+}
+
+constexpr struct {
+    const char *name;
+    size_t words; /* with it */
+    int (*run)(const Asked &a, Subject &subject);
+} COMMANDS[] = {{"draw", 3, draw}, {"put", 2, put}, {"compare", 3, compare}, {"fit", 4, fit}};
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+    const Asked a = asked({argv + 1, argv + argc});
+
+    if (a.words.empty() || a.words[0].ends_with(".toml")) {
+        return window(a);
+    }
+    for (const auto &command : COMMANDS) {
+        if (a.words[0] == command.name && a.words.size() == command.words) {
+            Subject subject;
+            std::string err;
+
+            return load_figure(a.words[1], subject.figure, subject.poses, err) ? command.run(a, subject) : failed(err);
+        }
+    }
+    return usage();
 }

@@ -14,6 +14,8 @@
 /* The drafts behind the "Add a new ..." windows. */
 #include "village.h"
 #include "Common/placed_npc.h"
+#include "Common/tests/ui_screen.h"
+#include "app/art_wizard.h"
 #include "app/template_picker.h"
 
 TEST_CASE("the wizards on the game's content: every kind of spawner and of loot has a template to start from")
@@ -335,4 +337,73 @@ TEST_CASE("a spawner calls up kinds; an NPC protects one that lives under its nu
     CHECK(offers(char_entries(map), 6));
     CHECK_FALSE(offers(char_entries(map), 206)); /* its NPCs live under numbers of their own */
     CHECK(offers(char_entries(map), 1024));      /* called up: lives under the kind's number */
+}
+
+TEST_CASE("add new art: walls and some animations get a lowered picture after each of theirs, unless they were given")
+{
+    ArtWizard w;
+    ArtWizardEnv env;
+    UiScreen screen([&] { art_wizard(w, env); }, 700.f, 900.f);
+    /* the pictures 64 high that were read, as what they are, and what comes of them */
+    const auto fit = [&](int kind, int pictures, bool paired) {
+        w.frame.start();
+        screen.frame();
+        w.kind = kind;
+        w.paired = paired;
+        w.fit.trim = false;
+        for (int i = 0; i < pictures; i++) {
+            w.read.push_back(blank(32, 64));
+            paint(w.read.back(), 0, 0, 32, 64, 10, 20, 30);
+        }
+        w.frame.step = 2;
+        w.stale = true;
+        screen.frame();
+        screen.frame();
+        return w.fitted.size();
+    };
+    const auto cut = [&](size_t picture) { /* its lower part alone is there */
+                                           const SDL_Surface *s = w.fitted[picture];
+
+                                           return !alpha_at(w.fitted[picture], 5, s->h - w.keep - 1) &&
+                                                  alpha_at(w.fitted[picture], 5, s->h - 1);
+    };
+    const char *const HOW_HIGH = "height when walls are hidden";
+
+    REQUIRE(fit(WIZARD_WALL, 2, false) == 4);
+    CHECK_FALSE(cut(0));
+    CHECK(cut(1));
+    CHECK_FALSE(cut(2));
+    CHECK(cut(3));
+    CHECK(screen.has(HOW_HIGH));
+
+    REQUIRE(fit(WIZARD_WALL, 2, true) == 2);
+    CHECK_FALSE(cut(1));
+    CHECK_FALSE(screen.has(HOW_HIGH));
+
+    REQUIRE(fit(0, 1, false) == 1);
+    CHECK_FALSE(screen.has(HOW_HIGH));
+
+    const std::vector<ObjectAnim> &anims = object_anims();
+    const auto of_step = [&anims](int step) {
+        const auto a =
+                std::find_if(anims.begin() + 1, anims.end(), [step](const ObjectAnim &o) { return o.step == step; });
+
+        REQUIRE(a != anims.end());
+        return a;
+    };
+    const auto kind = [&anims](auto a) {
+        return (int)(a - anims.begin()) + 1;
+    };
+    const auto lowers = of_step(2), plain = of_step(1);
+
+    REQUIRE(fit(kind(lowers), lowers->frames, false) == (size_t)(2 * lowers->frames));
+    CHECK_FALSE(cut(0));
+    CHECK(cut(1));
+    CHECK(screen.has(HOW_HIGH));
+    REQUIRE(fit(kind(lowers), 2 * lowers->frames, false) == (size_t)(2 * lowers->frames));
+    CHECK_FALSE(cut(1));
+    CHECK_FALSE(screen.has(HOW_HIGH));
+    REQUIRE(fit(kind(plain), plain->frames, false) == (size_t)plain->frames);
+    CHECK_FALSE(cut(0));
+    CHECK_FALSE(screen.has(HOW_HIGH));
 }

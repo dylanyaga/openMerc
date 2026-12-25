@@ -81,6 +81,15 @@ bool have_pictures(const ArtWizard &w)
     return character(w) || w.kind == WIZARD_GROUND ? !w.read.empty() : right_count(w.kind, w.read.size());
 }
 
+/* whether each picture is followed by a lowered one that is cut from it: a wall's, and those of an animation that has them
+   when only its own were given */
+bool cuts_lowered(const ArtWizard &w)
+{
+    const ObjectAnim *a = wizard_anim(w.kind);
+
+    return (w.kind == WIZARD_WALL && !w.paired) || (a && a->step == 2 && w.read.size() == (size_t)a->frames);
+}
+
 void drop_read(ArtWizard &w)
 {
     w.offsets.clear();
@@ -159,8 +168,6 @@ void read_source(ArtWizard &w)
 /* fits what was read, adds the lowered pictures an animation needs, and makes the textures for the preview */
 void refit(ArtWizard &w, SDL_Renderer *renderer)
 {
-    const ObjectAnim *a = wizard_anim(w.kind);
-
     for (Sprite &s : w.shown) {
         SDL_DestroyTexture(s.texture);
     }
@@ -183,16 +190,7 @@ void refit(ArtWizard &w, SDL_Renderer *renderer)
     } else {
         w.fitted = fit_frames(w.read, w.fit, NEW_SPRITE_SIZE_MAX, w.note, &nudge);
     }
-    if (w.kind == WIZARD_WALL && !w.paired) { /* each wall is followed by its lowered picture, cut from it */
-        std::vector<SDL_Surface *> both;
-
-        for (SDL_Surface *s : w.fitted) {
-            both.push_back(s);
-            both.push_back(lowered(s, w.keep));
-        }
-        w.fitted = both;
-    }
-    if (a && a->step == 2 && w.fitted.size() == (size_t)a->frames) {
+    if (cuts_lowered(w)) {
         std::vector<SDL_Surface *> both;
 
         for (SDL_Surface *s : w.fitted) {
@@ -422,7 +420,6 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
         ground_step(w, env);
         return;
     }
-    const ObjectAnim *a = wizard_anim(w.kind);
     bool changed = false;
 
     changed |= ImGui::Checkbox("Remove a flat background colour", &w.fit.key);
@@ -453,11 +450,7 @@ void fit_step(ArtWizard &w, const ArtWizardEnv &env)
     changed |= ImGui::SliderInt("move right", &w.fit.move_x, -64, 64);
     ImGui::SetNextItemWidth(200);
     changed |= ImGui::SliderInt("lift up", &w.fit.lift, -64, 64);
-    if (a && a->step == 2 && w.read.size() == (size_t)a->frames) {
-        ImGui::SetNextItemWidth(200);
-        changed |= ImGui::SliderInt("height when walls are hidden", &w.keep, 4, 64);
-    }
-    if (w.kind == WIZARD_WALL && !w.paired) {
+    if (cuts_lowered(w)) {
         ImGui::SetNextItemWidth(200);
         changed |= ImGui::SliderInt("height when walls are hidden", &w.keep, 4, 64);
     }

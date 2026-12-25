@@ -143,7 +143,6 @@ static std::string encode_array(const unsigned char *rec, const Field &f)
 {
     size_t es = elem_size(f.elem), n = f.size / es, per = f.row_bytes ? f.row_bytes / es : n;
     std::string out = "[";
-    char buf[24];
 
     for (size_t i = 0; i < n; i++) {
         if (per < n && i % per == 0) {
@@ -151,8 +150,7 @@ static std::string encode_array(const unsigned char *rec, const Field &f)
         } else if (i) {
             out += ",";
         }
-        snprintf(buf, sizeof(buf), "%lld", (long long)get_elem(rec + f.offset + i * es, f.elem));
-        out += buf;
+        out += std::to_string(get_elem(rec + f.offset + i * es, f.elem));
         if (per < n && (i + 1) % per == 0) {
             out += "]";
         }

@@ -29,7 +29,7 @@ struct RecipeUi {
     RecipeBook::Row draft; /* the row about to be added */
     int draft_for = -1;    /* the book the draft belongs to */
     char filter[64] = {};  /* the template picker's filter */
-    /* the item templates by number, for the pickers (built once) */
+    /* the item templates by number, for the pickers */
     struct Entry {
         int number;
         std::string name, lower;

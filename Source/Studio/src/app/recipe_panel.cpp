@@ -27,9 +27,26 @@ const char *const BOOK_HELP[] = {"A flask or potion in the hand of a mixing stat
                                  "A piece of gold or silver with nothing in the hand: what polishing makes.",
                                  "Two parts of an amulet put together."};
 
+/* the list has the kinds there are now, by the names they have now */
+bool up_to_date(const MapData &map, const RecipeUi &ui)
+{
+    size_t n = 0;
+
+    for (const ItemTemplate &t : map.item_templates) {
+        if (t.deleted) {
+            continue;
+        }
+        if (n == ui.templates.size() || ui.templates[n].number != t.number || ui.templates[n].name != t.name) {
+            return false;
+        }
+        n++;
+    }
+    return n == ui.templates.size();
+}
+
 void build_templates(const MapData &map, RecipeUi &ui)
 {
-    if (ui.templates.size() == map.item_templates.size() && !ui.templates.empty()) {
+    if (up_to_date(map, ui)) {
         return;
     }
     ui.templates.clear();

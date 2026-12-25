@@ -12,7 +12,7 @@
  **************************************************************************/
 
 /* Zones, areas, recipes, Go to, Check the map. */
-#include "village.h"
+#include "sitting.h"
 
 TEST_CASE("zones: edit, add, delete, undo, and save writes the changed files and removes the old name")
 {
@@ -148,6 +148,22 @@ TEST_CASE("areas are edited, added and deleted with undo, and saved as areas.tom
     REQUIRE(areas_from_toml(t, MAP_SIZE, back, err));
     CHECK(back == map.areas);
     CHECK_FALSE(ed.history.dirty());
+}
+
+TEST_CASE("the Recipes workspace names a kind as it is called now")
+{
+    Sitting s(Workspace::Recipes);
+    const int apple = template_index(s.map(), 57);
+    std::string err;
+
+    CHECK(s.screen->has("57  Apple"));
+    TomlTable t = s.map().item_templates[(size_t)apple].table;
+
+    table_set(t, "name", string_value("Pear"));
+    REQUIRE(s.desk->editor.replace_item_template(apple, t, err));
+    s.screen->frame();
+    CHECK(s.screen->has("57  Pear"));
+    CHECK_FALSE(s.screen->has("57  Apple"));
 }
 
 TEST_CASE(

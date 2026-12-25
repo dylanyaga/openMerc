@@ -179,12 +179,12 @@ void add_exhaust(Character cn, int len)
         return;
     }
 
-    copy_text(Item(spell_item.nr())->name, "Spell Exhaustion");
-    Item(spell_item.nr())->flags |= IF_SPELL;
-    Item(spell_item.nr())->sprite[1] = ICON_EXHAUSTION;
-    Item(spell_item.nr())->duration = Item(spell_item.nr())->active = len;
-    Item(spell_item.nr())->temp = SK_BLAST;
-    Item(spell_item.nr())->power = 255;
+    copy_text(spell_item->name, "Spell Exhaustion");
+    spell_item->flags |= IF_SPELL;
+    spell_item->sprite[1] = ICON_EXHAUSTION;
+    spell_item->duration = spell_item->active = len;
+    spell_item->temp = SK_BLAST;
+    spell_item->power = 255;
 
     Character(cn).add_effect(spell_item);
 }

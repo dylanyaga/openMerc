@@ -829,7 +829,6 @@ std::string Console::test_command(const char *line)
 {
     Session s;
     Session *before = current;
-    std::string out_text;
 
     s.fd = 0x7fffffff; /* "a client": output is collected, never sent */
     current = &s;

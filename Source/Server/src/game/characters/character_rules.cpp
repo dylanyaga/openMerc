@@ -181,7 +181,7 @@ bool spells_take_effect(Character c, Regen &r)
                 xo = c->x;
                 yo = c->y;
 
-                if (Character(c.nr()).transfer_to(RecallData(it).x(), RecallData(it).y())) {
+                if (c.transfer_to(RecallData(it).x(), RecallData(it).y())) {
                     if (!c.is_invisible()) {
                         fx_add_effect(FX_TELEPORTMIST, 0, xo, yo, 0);
                         c.show_effect(FX_TELEPORTMIST);
@@ -545,7 +545,7 @@ Character npc_leaves_body(Character co, Character cn, int, unsigned long long)
         Item(in)->used = USE_EMPTY; // destroy spells all the time
     }
     // if killer is a player, check for special items in grave
-    if (Character(cn.nr()).sane() && Character(cn.nr()).is_player()) {
+    if (cn.sane() && cn.is_player()) {
         cn.sense_corpse(co, "You notice %s tumble into the grave of your victim.\n");
     }
     co.update();
@@ -591,7 +591,7 @@ void tell_master_spell_is_running_out(Character c, Item spell)
 
     if ((co = c->npc_state.master) && (Character(co).sane() && Character(co).is_player()) &&
         (spell->temp == SK_BLESS || spell->temp == SK_PROTECT || spell->temp == SK_ENHANCE)) {
-        Character(c.nr()).speak("My spell %s is running out, %s.", spell->name, Character(co)->name);
+        c.speak("My spell %s is running out, %s.", spell->name, Character(co)->name);
     }
 }
 

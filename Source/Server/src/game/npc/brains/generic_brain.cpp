@@ -320,7 +320,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
         }
 
         /* special for riddle givers */
-        if (Character(giver.nr()).is_player() && is_riddler(npc)) {
+        if (giver.is_player() && is_riddler(npc)) {
             /* is this riddler asking someone else? */
             Character guesser = game().riddles.guesser(npc);
             if (guesser && guesser.nr() != giver.nr()) {
@@ -410,8 +410,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
             if (npc->npc.attack_groups[n] && other->any.group == npc->npc.attack_groups[n]) {
                 break;
             }
-            if (npc->npc.attack_groups[n] == 65536 &&
-                (Character(other.nr()).is_player() || (other->temp == CT_COMPANION))) {
+            if (npc->npc.attack_groups[n] == 65536 && (other.is_player() || (other->temp == CT_COMPANION))) {
                 break;
             }
         }

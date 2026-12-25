@@ -104,39 +104,39 @@ void Character::spell_from_item(Item in2) const
         return;
     }
 
-    copy_text(Item(spell_item.nr())->name, in2->name);
-    Item(spell_item.nr())->flags |= IF_SPELL;
+    copy_text(spell_item->name, in2->name);
+    spell_item->flags |= IF_SPELL;
 
-    Item(spell_item.nr())->armor[1] = in2->armor[1];
-    Item(spell_item.nr())->weapon[1] = in2->weapon[1];
+    spell_item->armor[1] = in2->armor[1];
+    spell_item->weapon[1] = in2->weapon[1];
 
-    Item(spell_item.nr())->hp[IB_ACTIVE] = in2->hp[IB_ACTIVE];
-    Item(spell_item.nr())->end[IB_ACTIVE] = in2->end[IB_ACTIVE];
-    Item(spell_item.nr())->mana[IB_ACTIVE] = in2->mana[IB_ACTIVE];
-    Item(spell_item.nr())->sprite_override = in2->sprite_override;
+    spell_item->hp[IB_ACTIVE] = in2->hp[IB_ACTIVE];
+    spell_item->end[IB_ACTIVE] = in2->end[IB_ACTIVE];
+    spell_item->mana[IB_ACTIVE] = in2->mana[IB_ACTIVE];
+    spell_item->sprite_override = in2->sprite_override;
 
     for (n = 0; n < MAXATTRIB; n++) {
-        Item(spell_item.nr())->attrib[n][IB_ACTIVE] = in2->attrib[n][IB_ACTIVE];
+        spell_item->attrib[n][IB_ACTIVE] = in2->attrib[n][IB_ACTIVE];
     }
     for (n = 0; n < MAXSKILL; n++) {
-        Item(spell_item.nr())->skill[n][IB_ACTIVE] = in2->skill[n][IB_ACTIVE];
+        spell_item->skill[n][IB_ACTIVE] = in2->skill[n][IB_ACTIVE];
     }
 
     if (WeaponData(in2).spellsprite()) {
-        Item(spell_item.nr())->sprite[1] = WeaponData(in2).spellsprite();
+        spell_item->sprite[1] = WeaponData(in2).spellsprite();
     } else {
-        Item(spell_item.nr())->sprite[1] = ICON_ITEM_SPELL;
+        spell_item->sprite[1] = ICON_ITEM_SPELL;
     }
-    Item(spell_item.nr())->duration = Item(spell_item.nr())->active = in2->duration;
+    spell_item->duration = spell_item->active = in2->duration;
     if (WeaponData(in2).spelltemp()) {
-        Item(spell_item.nr())->temp = WeaponData(in2).spelltemp();
+        spell_item->temp = WeaponData(in2).spelltemp();
     } else {
-        Item(spell_item.nr())->temp = SK_ITEMSPELL;
+        spell_item->temp = SK_ITEMSPELL;
     }
-    Item(spell_item.nr())->power = in2->power;
+    spell_item->power = in2->power;
 
     if (!cn.add_spell(spell_item)) {
-        cn.log(1, "Magical interference neutralised the %s's effect.\n", Item(spell_item.nr())->name);
+        cn.log(1, "Magical interference neutralised the %s's effect.\n", spell_item->name);
         return;
     }
     cn.log(1, "You feel changed.\n");

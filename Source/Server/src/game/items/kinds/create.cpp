@@ -158,7 +158,7 @@ static int tomb_use(Character c, Item it)
             Character(owner).log(0,
                                  "%s just tried to search your grave. "
                                  "You must #ALLOW %s if you want %s to.\n",
-                                 c->name, c->name, Character(c.nr()).him_her());
+                                 c->name, c->name, c.him_her());
         }
         return 0;
     }

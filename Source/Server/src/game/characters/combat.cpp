@@ -720,7 +720,7 @@ bool Character::may_attack(Character co, bool msg) const
     Character cn = *this;
     int m1, m2;
 
-    if (!Character(cn.nr()).sane() || !Character(co.nr()).sane()) {
+    if (!cn.sane() || !co.sane()) {
         return 1;
     }
 
@@ -737,7 +737,7 @@ bool Character::may_attack(Character co, bool msg) const
     // player GC? act as if he would try to attack the master of the GC instead
     if (Character master = cn.rules().fight.fights_for(cn); !(master == cn)) {
         cn = master;
-        if (!Character(cn.nr()).sane()) {
+        if (!cn.sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
         }
     }
@@ -760,7 +760,7 @@ bool Character::may_attack(Character co, bool msg) const
     // player GC? act as if he would try to attack the master of the GC instead
     if (Character master = co.rules().fight.fights_for(co); !(master == co)) {
         co = master;
-        if (!Character(co.nr()).sane()) {
+        if (!co.sane()) {
             return 1; // um, lets him try to kill this GC - it's got bad values anway
         }
     }
@@ -776,7 +776,7 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Check if aggressor is purple
-    if (!Character(cn.nr()).is_purple()) {
+    if (!cn.is_purple()) {
         if (msg) {
             cn.log(0, "You can't attack other players! You're not a follower of the Purple One.\n");
         }
@@ -784,10 +784,10 @@ bool Character::may_attack(Character co, bool msg) const
     }
 
     // Check if victim is purple
-    if (!Character(co.nr()).is_purple()) {
+    if (!co.is_purple()) {
         if (msg) {
             cn.log(0, "You can't attack %s! %s's not a follower of the Purple One.\n", co->name,
-                   Character(co.nr()).is_female() ? "She" : "He");
+                   co.is_female() ? "She" : "He");
         }
         return 0;
     }
@@ -833,7 +833,7 @@ void Character::check_new_level() const
     Character cn = *this;
     int hp = 0, end = 0, mana = 0, diff, rank, temp, n;
 
-    if (!Character(cn.nr()).is_player()) {
+    if (!cn.is_player()) {
         return;
     }
 
@@ -909,22 +909,22 @@ void Character::remember_pvp(Character co) const
         return; // Arena attacks don't count
     }
     /* Substitute masters for companions, some sanity checks */
-    if (!Character(cn.nr()).sane_used()) {
+    if (!cn.sane_used()) {
         return;
     }
     cn = cn.rules().fight.answers_for(cn);
-    if (!(Character(cn.nr()).sane() && cn.rules().fight.pvp)) {
+    if (!(cn.sane() && cn.rules().fight.pvp)) {
         return;
     }
-    if (!Character(cn.nr()).is_purple()) {
+    if (!cn.is_purple()) {
         return;
     }
 
-    if (!Character(co.nr()).sane_used()) {
+    if (!co.sane_used()) {
         return;
     }
     co = co.rules().fight.answers_for(co);
-    if (!(Character(co.nr()).sane() && co.rules().fight.pvp)) {
+    if (!(co.sane() && co.rules().fight.pvp)) {
         return;
     }
 

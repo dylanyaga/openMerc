@@ -55,7 +55,7 @@ bool Riddles::hear(Character speaker, const char *text)
     int riddler, idx, found;
 
     // is the speaker a player?
-    if (!Character(speaker.nr()).is_player()) {
+    if (!speaker.is_player()) {
         return false;
     }
 

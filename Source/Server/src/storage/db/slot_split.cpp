@@ -241,7 +241,6 @@ bool split_character_slots(Db &db, const char *table)
             return false;
         }
     }
-    long long ignored = 0;
 
     for (const Row &row : rows) {
         OldRecord r;
@@ -283,7 +282,6 @@ bool split_character_slots(Db &db, const char *table)
             return false;
         }
     }
-    (void)ignored;
     return db.exec(("ALTER TABLE " + t + " DROP COLUMN data").c_str()) &&
            db.exec(("ALTER TABLE " + t + " DROP COLUMN text_slots").c_str());
 }

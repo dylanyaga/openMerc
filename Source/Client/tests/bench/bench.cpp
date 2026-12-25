@@ -322,10 +322,12 @@ int main(int argc, char **argv)
         client().chat.add("Someone says: this is a line of the chat that is long enough to be cut in two pieces of it.",
                           (char)(n % 4));
     }
-    printf("milliseconds, the best tenth of %d frames; first = the first frame, its pictures still to be loaded\n",
+    printf("milliseconds, the best tenth of %d frames; fresh = build after a tick, with the light worked out again; "
+           "first = "
+           "the first frame, its pictures still to be loaded\n",
            frames);
-    printf("%-24s %7s %7s %7s %7s %7s %7s %8s\n", "scene", "tick", "build", "flip", "gpu", "first", "draws",
-           "vertices");
+    printf("%-24s %7s %7s %7s %7s %7s %7s %7s %8s\n", "scene", "tick", "build", "fresh", "flip", "gpu", "first",
+           "draws", "vertices");
     for (const auto &size : sizes) {
         if (software && size[0] != sizes[0][0]) {
             break;
@@ -334,7 +336,7 @@ int main(int argc, char **argv)
             if (only && *only && !strstr(s.name, only)) {
                 continue;
             }
-            std::vector<double> tick, build, flip, gpu;
+            std::vector<double> tick, build, fresh, flip, gpu;
             GpuRenderer::Cost cost;
             double first = 0;
 
@@ -343,7 +345,9 @@ int main(int argc, char **argv)
             put_up(s, *places[s.where], size[0], size[1]);
             screen.wait();
             for (int f = 0; f < frames; f++) {
-                if (f % (TICK_MS / FRAME_MS) == 0) {
+                const bool ticks = f % (TICK_MS / FRAME_MS) == 0;
+
+                if (ticks) {
                     const auto t = std::chrono::steady_clock::now();
 
                     client().world.ctick = (client().world.ctick + 1) % 20;
@@ -355,7 +359,7 @@ int main(int argc, char **argv)
                 client().screen.interp_f = (float)(f % (TICK_MS / FRAME_MS)) / (float)(TICK_MS / FRAME_MS);
                 const auto t0 = std::chrono::steady_clock::now();
                 draw_frame(true);
-                build.push_back(ms_since(t0));
+                (ticks ? fresh : build).push_back(ms_since(t0));
                 const auto t1 = std::chrono::steady_clock::now();
                 screen.flip();
                 flip.push_back(ms_since(t1));
@@ -375,8 +379,9 @@ int main(int argc, char **argv)
                     save(screen, std::string(argv[6]) + "/" + std::to_string(size[0]) + "-" + file + ".png");
                 }
             }
-            printf("%-24s %7.3f %7.3f %7.3f %7.3f %7.1f %7zu %8zu\n", (std::to_string(size[0]) + " " + s.name).c_str(),
-                   usual(tick), usual(build), usual(flip), usual(gpu), first, cost.draws, cost.vertices);
+            printf("%-24s %7.3f %7.3f %7.3f %7.3f %7.3f %7.1f %7zu %8zu\n",
+                   (std::to_string(size[0]) + " " + s.name).c_str(), usual(tick), usual(build), usual(fresh),
+                   usual(flip), usual(gpu), first, cost.draws, cost.vertices);
             fflush(stdout);
         }
     }

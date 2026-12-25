@@ -14,7 +14,7 @@
 /*
  * What the server fuzz targets share (tests/README.MD, "Fuzzing"): the test
  * world loaded into memory once with the subsystems serve sets up, a storage
- * that saves nothing, every record array saved and put back before each
+ * that saves nothing, every record array put back before each
  * input, and a connection on a socketpair whose far end is read and dropped.
  * Included by one .cpp each: everything here is file-local.
  */
@@ -23,8 +23,10 @@
 
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -76,10 +78,65 @@ class NoStorage : public Storage {
     {}
 };
 
+/* A stretch of memory that can be put back as it was. Its whole pages lie on a private map of a file in memory: what is
+   written to them goes to copies of this process's own, and dropping those brings the saved ones back. An input touches
+   few pages of the world, copying all of it each time took most of the run. */
+class Snapshot {
+  public:
+    Snapshot(void *at, size_t bytes) : at_((char *)at), bytes_(bytes)
+    {
+        const size_t page = (size_t)sysconf(_SC_PAGESIZE), first = (page - (uintptr_t)at % page) % page;
+
+        pages_ = bytes > first + page ? at_ + first : at_;
+        length_ = bytes > first + page ? (bytes - first) / page * page : 0;
+        before_.assign(at_, pages_);
+        after_.assign(pages_ + length_, at_ + bytes_);
+        if (!length_) {
+            return;
+        }
+        const int file = memfd_create("fuzz", 0);
+        size_t done = 0;
+
+        for (ssize_t n; done < length_ && (n = write(file, pages_ + done, length_ - done)) > 0;) {
+            done += (size_t)n;
+        }
+        if (done < length_ ||
+            mmap(pages_, length_, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_FIXED, file, 0) == MAP_FAILED) {
+            perror("fuzz: saving the world");
+            abort();
+        }
+        close(file);
+    }
+    void restore() const
+    {
+        memcpy(at_, before_.data(), before_.size());
+        memcpy(pages_ + length_, after_.data(), after_.size());
+        if (length_ && madvise(pages_, length_, MADV_DONTNEED) != 0) {
+            abort();
+        }
+    }
+
+  private:
+    char *at_, *pages_;          /* all of it, its whole pages */
+    size_t bytes_, length_;      /* of these */
+    std::string before_, after_; /* what is not on them */
+};
+
 inline NoStorage no_storage;
-inline std::vector<std::string> saved;
-inline std::vector<RecordRegion *> parts;
+inline std::vector<Snapshot> saved;
 inline int other_end = -1;
+
+/* the record arrays as they are now: what each input starts from */
+inline void save_world(void)
+{
+    World &w = game().world;
+
+    saved.clear();
+    for (RecordRegion *r : std::initializer_list<RecordRegion *>{&w.map, &w.chars, &w.char_templates, &w.items,
+                                                                 &w.item_templates, &w.effects, &w.globals}) {
+        saved.emplace_back(r->data_ptr(), r->bytes());
+    }
+}
 
 /* the test world (.obj/testworld/world.db, or MERC_FUZZ_WORLD) into memory,
    set up as serve does, the record arrays saved */
@@ -108,20 +165,13 @@ inline void load_world(void)
     game().pathfinder.init();
     game().item_pool.init();
 
-    parts = {&game().world.map,    &game().world.chars,          &game().world.char_templates,
-             &game().world.items,  &game().world.item_templates, &game().world.effects,
-             &game().world.globals};
-    for (RecordRegion *r : parts) {
-        const char *p = (const char *)r->data_ptr();
-        saved.emplace_back(p, p + r->bytes());
-    }
+    save_world();
 }
 
-/* every record array as it was after load_world() */
 inline void restore_world(void)
 {
-    for (size_t n = 0; n < parts.size(); n++) {
-        memcpy(parts[n]->data_ptr(), saved[n].data(), parts[n]->bytes());
+    for (const Snapshot &s : saved) {
+        s.restore();
     }
 }
 

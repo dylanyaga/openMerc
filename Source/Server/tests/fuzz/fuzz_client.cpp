@@ -71,11 +71,7 @@ extern "C" int LLVMFuzzerInitialize(int *, char ***)
     c.usnr = player;
     stand(player, 512, 512);
     Character(player)->connection = slot;
-    fuzz::saved.clear();
-    for (RecordRegion *r : fuzz::parts) {
-        const char *p = (const char *)r->data_ptr();
-        fuzz::saved.emplace_back(p, p + r->bytes());
-    }
+    fuzz::save_world();
     return 0;
 }
 

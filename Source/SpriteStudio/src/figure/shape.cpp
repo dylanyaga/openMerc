@@ -236,6 +236,9 @@ Figure shaped(const Figure &figure)
     Figure out = figure;
 
     out.shape = AS_HE_IS;
+    if (figure.kind != BodyKind::Person) { /* the sliders are a person's */
+        return out;
+    }
     for (int i = 0; i < SHAPES; i++) {
         if (values[(size_t)i] != 100) {
             apply(out, (Shape)i, values[(size_t)i] / 100);

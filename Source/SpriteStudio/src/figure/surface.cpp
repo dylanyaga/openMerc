@@ -523,7 +523,8 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const 
 Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
 {
     const Figure figure = as_seen(whole);
-    const Skeleton skeleton = place_bones(figure.body, pose);
+    const Skeleton skeleton =
+            figure.kind == BodyKind::Spider ? place_spider(figure.spider, pose) : place_bones(figure.body, pose);
     std::vector<Edge> under;
     Surface s;
 

@@ -19,6 +19,7 @@
 #include "figure/figure_text.h"
 #include "figure/skeleton.h"
 #include "figure/surface.h"
+#include "figure/worn.h"
 
 namespace {
 
@@ -429,4 +430,64 @@ TEST_CASE("a figure is read with the pose set beside it")
     CHECK(poses == p);
     CHECK_FALSE(save_text("x", s.file("nowhere/a.toml"), err));
     CHECK(err == s.file("nowhere/a.toml") + ": can't be written");
+}
+
+TEST_CASE("a spider is measured by names no person is, is written and read back, and has bones of its own")
+{
+    for (const SpiderMeasure &s : SPIDER_MEASURES) {
+        const std::string name = s.name;
+
+        CHECK(std::ranges::none_of(BODY_MEASURES, [&name](const BodyMeasure &m) { return name == m.name; }));
+    }
+    Figure spider = plain_figure({ball(Bone::Hips, Side::Middle, 0, 3)});
+
+    spider.kind = BodyKind::Spider;
+    spider.poses = "spider";
+    spider.spider.leg_root = 2.3;
+    spider.spider.angle4 = 150;
+
+    Figure read;
+    std::string err;
+    const std::string text = figure_toml(spider);
+
+    REQUIRE_MESSAGE(figure_from_toml(text, read, err), err);
+    CHECK(read.kind == BodyKind::Spider);
+    CHECK(read.spider == spider.spider);
+    CHECK(figure_toml(read) == text);
+
+    spider.parts.front().bone = Bone::Torso; /* a person's */
+    CHECK_FALSE(figure_from_toml(figure_toml(spider), read, err));
+    CHECK(err.find("a spider has no torso") != std::string::npos);
+}
+
+TEST_CASE("a spider stands on eight legs, its tips level and as far to the one side as to the other")
+{
+    const Skeleton s = place_spider(SpiderBody{}, Pose{});
+
+    for (int leg = 0; leg < 4; leg++) {
+        const Bone last = (Bone)((int)Bone::Lower1 + 3 * leg);
+        const Vec3 right = s.bone(last, Side::Right).point(100), left = s.bone(last, Side::Left).point(100);
+
+        CHECK(right.z == doctest::Approx(SpiderBody{}.ground));
+        CHECK(left.z == doctest::Approx(right.z));
+        CHECK(left.x == doctest::Approx(right.x));
+        CHECK(left.y == doctest::Approx(-right.y));
+        CHECK(left.y > 5);
+    }
+}
+
+TEST_CASE("nothing made for a person is put on a spider")
+{
+    Figure spider = plain_figure({ball(Bone::Hips, Side::Middle, 0, 3)});
+    Figure look = spider;
+
+    spider.kind = BodyKind::Spider;
+    look.worn.push_back({.place = Place::Hat, .name = "a hat"});
+
+    const Figure before = spider;
+
+    put_on(spider, look, Place::Hat);
+    CHECK(spider == before);
+    take_look(spider, look, {});
+    CHECK(spider == before);
 }

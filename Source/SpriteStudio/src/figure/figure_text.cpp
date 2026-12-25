@@ -519,8 +519,21 @@ bool read_file(const std::string &path, std::string &text, std::string &err)
 
 std::string figure_toml(const Figure &f)
 {
-    return "name = " + quoted(f.name) + "\nposes = " + quoted(f.poses) + "\n\n# the body, in tenths of a pixel\n" +
-           measures(f, std::begin(BODY_MEASURES), std::end(BODY_MEASURES)) + looks(f, true);
+    std::string text = "name = " + quoted(f.name) + "\n";
+
+    if (f.kind != BodyKind::Person) {
+        text += "kind = " + quoted(KIND_NAMES[(int)f.kind]) + "\n";
+    }
+    text += "poses = " + quoted(f.poses) + "\n\n";
+    if (f.kind == BodyKind::Spider) {
+        text += "# the body, in tenths of a pixel; the legs' angles, from straight ahead, in tenths of a degree\n";
+        for (const SpiderMeasure &m : SPIDER_MEASURES) {
+            text += std::string(m.name) + " = " + tenths(f.spider.*m.value) + "\n";
+        }
+    } else {
+        text += "# the body, in tenths of a pixel\n" + measures(f, std::begin(BODY_MEASURES), std::end(BODY_MEASURES));
+    }
+    return text + looks(f, true);
 }
 
 std::string look_toml(const Figure &f)
@@ -548,6 +561,9 @@ bool look_from_toml(const std::string &text, Figure &out, std::string &err)
         const auto measure =
                 std::ranges::find_if(BODY_MEASURES, [&k = key](const BodyMeasure &m) { return k == m.name; });
 
+        const auto spider =
+                std::ranges::find_if(SPIDER_MEASURES, [&k = key](const SpiderMeasure &m) { return k == m.name; });
+
         if (key == "name") {
             f.name = check.text(value, key);
         } else if (key == "poses") {
@@ -566,6 +582,10 @@ bool look_from_toml(const std::string &text, Figure &out, std::string &err)
             worn = &value;
         } else if (key == "emblems") {
             emblems = &value;
+        } else if (key == "kind") {
+            f.kind = (BodyKind)check.word(value, KIND_NAMES, KINDS, key);
+        } else if (spider != std::end(SPIDER_MEASURES)) {
+            f.spider.*spider->value = check.number(value, 0, spider->most, key);
         } else if (measure != std::end(BODY_MEASURES)) {
             f.body.*measure->value = check.number(value, 0, LONGEST, key);
         } else {
@@ -585,6 +605,11 @@ bool look_from_toml(const std::string &text, Figure &out, std::string &err)
     if (emblems) {
         for (const TomlValue &row : check.list(*emblems, 0, PLACES - 1, "emblems")) {
             read_emblem(check, row, f);
+        }
+    }
+    for (const Part &part : f.parts) {
+        if (!has_bone(f.kind, part.bone)) {
+            check.wrong(part.name + ": a " + KIND_NAMES[(int)f.kind] + " has no " + BONE_NAMES[(int)part.bone]);
         }
     }
     if (f.name.empty()) {

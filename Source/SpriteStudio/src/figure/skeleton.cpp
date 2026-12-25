@@ -95,6 +95,51 @@ Skeleton place_bones(const Body &body, const Pose &pose)
     return s;
 }
 
+Skeleton place_spider(const SpiderBody &body, const Pose &pose)
+{
+    constexpr double HIPS_LONG = 10, MIDDLE_OUT = 0.18; /* how far the middle joint of a leg bows out */
+    Skeleton s;
+    const Vec3 moved{pose.forward, 0, pose.rise};
+    const Vec3 under = moved + Vec3{0, 0, body.ground + body.height}, joints = under + Vec3{0, 0, body.hips};
+    const auto from_to = [](const Vec3 &a, const Vec3 &b) {
+        const Vec3 way = b - a, along = unit(way), front = unit(cross(along, Vec3{0.001, 0.002, 1}));
+
+        return PlacedBone{a, along, front, cross(along, front), std::sqrt(dot(way, way))};
+    };
+    const struct {
+        double angle, knee_out, knee_up, foot_out;
+    } pairs[] = {{body.angle1, body.knee_out1, body.knee_up1, body.foot_out1},
+                 {body.angle2, body.knee_out2, body.knee_up2, body.foot_out2},
+                 {body.angle3, body.knee_out3, body.knee_up3, body.foot_out3},
+                 {body.angle4, body.knee_out4, body.knee_up4, body.foot_out4}};
+
+    for (int i = 0; i < 2; i++) {
+        const double side = i ? 1 : -1; /* of y */
+        const auto put = [&s, i](int b, const PlacedBone &p) {
+            s.bones[b][i] = p;
+        };
+
+        put((int)Bone::Hips, {under, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG});
+        put((int)Bone::Abdomen, from_to(joints, joints + Vec3{-body.abdomen, 0, 0.6}));
+        for (int leg = 0; leg < 4; leg++) {
+            const double a = radians(pairs[leg].angle);
+            const Vec3 way{std::cos(a), std::sin(a) * side, 0};
+            const Vec3 hip = joints + Vec3{body.front * (0.75 - 0.25 * leg), side * body.leg_root, 0};
+            const Vec3 knee = hip + way * pairs[leg].knee_out + Vec3{0, 0, pairs[leg].knee_up};
+            Vec3 tip = hip + way * pairs[leg].foot_out;
+
+            tip.z = body.ground + moved.z;
+            const Vec3 middle = knee + (tip - knee) * 0.5 + way * (pairs[leg].knee_out * MIDDLE_OUT);
+            const int first = (int)Bone::Upper1 + 3 * leg;
+
+            put(first, from_to(hip, knee));
+            put(first + 1, from_to(knee, middle));
+            put(first + 2, from_to(middle, tip));
+        }
+    }
+    return s;
+}
+
 PoseSet PoseSet::still(const Pose &stand)
 {
     PoseSet s;

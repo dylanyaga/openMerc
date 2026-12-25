@@ -54,10 +54,59 @@ inline constexpr BodyMeasure BODY_MEASURES[] = {
         {"weapon", &Body::weapon},
 };
 
+/* What a spider is measured by (no name of these may be one of a person's, BODY_MEASURES), in pixels but for the angles, which are degrees from straight ahead. Its four pairs of
+   legs are counted from the front. */
+struct SpiderBody {
+    double height = 10.6;  /* the middle of its underside above the tips of its legs */
+    double hips = 1.8;     /* the leg joints above that */
+    double ground = 7.7;   /* how high above the middle of the tile the legs' tips are drawn */
+    double front = 6.3;    /* from the middle to the head's end of the body */
+    double leg_root = 1.7; /* from the middle to a leg */
+    double abdomen = 5;    /* the length of the rear part */
+    double angle1 = 51.8, knee_out1 = 9, knee_up1 = 1.5, foot_out1 = 18.7;
+    double angle2 = 74.2, knee_out2 = 10.6, knee_up2 = 0.8, foot_out2 = 17.9;
+    double angle3 = 98.5, knee_out3 = 8.7, knee_up3 = 1.2, foot_out3 = 18.6;
+    double angle4 = 146.2, knee_out4 = 9.1, knee_up4 = 1, foot_out4 = 18.7;
+
+    bool operator==(const SpiderBody &) const = default;
+};
+
+struct SpiderMeasure {
+    const char *name;
+    double SpiderBody::*value;
+    double most; /* from 0 */
+};
+
+inline constexpr SpiderMeasure SPIDER_MEASURES[] = {
+        {"height", &SpiderBody::height, 60},     {"hips", &SpiderBody::hips, 60},
+        {"ground", &SpiderBody::ground, 60},     {"front", &SpiderBody::front, 60},
+        {"leg_root", &SpiderBody::leg_root, 60}, {"abdomen", &SpiderBody::abdomen, 60},
+        {"angle1", &SpiderBody::angle1, 180},    {"knee_out1", &SpiderBody::knee_out1, 60},
+        {"knee_up1", &SpiderBody::knee_up1, 60}, {"foot_out1", &SpiderBody::foot_out1, 60},
+        {"angle2", &SpiderBody::angle2, 180},    {"knee_out2", &SpiderBody::knee_out2, 60},
+        {"knee_up2", &SpiderBody::knee_up2, 60}, {"foot_out2", &SpiderBody::foot_out2, 60},
+        {"angle3", &SpiderBody::angle3, 180},    {"knee_out3", &SpiderBody::knee_out3, 60},
+        {"knee_up3", &SpiderBody::knee_up3, 60}, {"foot_out3", &SpiderBody::foot_out3, 60},
+        {"angle4", &SpiderBody::angle4, 180},    {"knee_out4", &SpiderBody::knee_out4, 60},
+        {"knee_up4", &SpiderBody::knee_up4, 60}, {"foot_out4", &SpiderBody::foot_out4, 60},
+};
+
+/* what kind of body a figure has; its file says it */
+enum class BodyKind {
+    Person,
+    Spider,
+    Count
+};
+
+inline constexpr int KINDS = (int)BodyKind::Count;
+inline constexpr const char *KIND_NAMES[KINDS] = {"person", "spider"};
+
 /* What a part can hang on. Each has a direction (`along`) and a front:
    Hips, Torso, Neck and Head go up, their front is his front. Thigh, Shin, arms and hands go down to their end, their
    front is his front as he stands. The foot goes to the toes, its front is up. The weapon goes from the hand to its
-   point; its front is on the side of the forearm's front. */
+   point; its front is on the side of the forearm's front.
+   A spider has Hips and Abdomen, and three bones to a leg. Its hips lie along its body, forwards from the middle of its
+   underside, ten pixels long, their front up; its abdomen goes back from above there. */
 enum class Bone {
     Hips, /* from the middle between the legs, upright whatever the torso does, as long as the torso */
     Torso,
@@ -70,12 +119,33 @@ enum class Bone {
     Thigh,
     Shin,
     Foot,
+    Abdomen,
+    Upper1, /* a spider's legs, pair by pair from the front: from the body to the knee, and two to the tip */
+    Middle1,
+    Lower1,
+    Upper2,
+    Middle2,
+    Lower2,
+    Upper3,
+    Middle3,
+    Lower3,
+    Upper4,
+    Middle4,
+    Lower4,
     Count
 };
 
 inline constexpr int BONES = (int)Bone::Count;
-inline constexpr const char *BONE_NAMES[BONES] = {"hips", "torso",  "neck",  "head", "upper arm", "forearm",
-                                                  "hand", "weapon", "thigh", "shin", "foot"};
+inline constexpr const char *BONE_NAMES[BONES] = {"hips",    "torso",    "neck",    "head",    "upper arm", "forearm",
+                                                  "hand",    "weapon",   "thigh",   "shin",    "foot",      "abdomen",
+                                                  "upper 1", "middle 1", "lower 1", "upper 2", "middle 2",  "lower 2",
+                                                  "upper 3", "middle 3", "lower 3", "upper 4", "middle 4",  "lower 4"};
+
+/* is this one of the bones of this kind of body? */
+inline constexpr bool has_bone(BodyKind kind, Bone b)
+{
+    return kind == BodyKind::Spider ? b == Bone::Hips || b >= Bone::Abdomen : b < Bone::Abdomen;
+}
 
 /* on which side of him; on a bone he has only one of, `Both` is the part and its mirror image */
 enum class Side {
@@ -92,7 +162,7 @@ inline constexpr const char *SIDE_NAMES[SIDES] = {"right", "left", "both", "midd
 /* the bones he has two of */
 inline constexpr bool is_paired(Bone b)
 {
-    return b >= Bone::UpperArm;
+    return b >= Bone::UpperArm && b != Bone::Abdomen;
 }
 
 struct Colour {
@@ -297,6 +367,8 @@ struct Figure {
     std::string name;
     std::string poses; /* the name of its pose set */
     Body body;
+    BodyKind kind = BodyKind::Person;
+    SpiderBody spider; /* its measures, when it is one */
     std::vector<Material> materials;
     std::vector<Part> parts;
     std::vector<Worn> worn; /* in the order of their places */

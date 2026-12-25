@@ -42,5 +42,7 @@ struct Skeleton {
 
 /* the middle of the tile he stands on is 0, 0, 0 */
 Skeleton place_bones(const Body &body, const Pose &pose);
+/* of a spider's pose only `forward` and `rise` move it so far */
+Skeleton place_spider(const SpiderBody &body, const Pose &pose);
 
 #endif

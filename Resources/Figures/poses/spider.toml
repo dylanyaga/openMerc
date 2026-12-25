@@ -1,0 +1,99 @@
+name = "spider"
+
+# what the numbers of a pose are; angles in tenths of a degree, forward and rise in tenths of a pixel
+values = []
+
+# how far the pictures of a turn are on their way to the next facing
+turn = [0, 112, 225, 337]
+
+stand = []
+walk = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+attack = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+pick_up = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+attack_around = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+attack_other = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+bow = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+wave = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+give = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]
+skill = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+]

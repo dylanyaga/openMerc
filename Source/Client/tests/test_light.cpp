@@ -15,6 +15,7 @@
    from which (game/light_scene), and who is seen in a mirror (game/mirror). */
 #include "doctest.h"
 
+#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -344,6 +345,62 @@ TEST_CASE("light: the picture of the still lights is made again only when someth
     s.tile(25, 25).fg_sprite = WALL;
     s.go();
     CHECK(s.lights.light().version != out);
+}
+
+TEST_CASE("light: after every change the tiles are told as they would be of a place that was never seen before")
+{
+    Lit s;
+    const auto told = [](const LightScene &l) {
+        return std::vector<unsigned char>(l.light().tiles, l.light().tiles + TILEX * TILEY * 4);
+    };
+    std::vector<unsigned char> before = told(s.lights);
+    /* tells whether the light from everywhere is another one behind the place where the walls are put */
+    const auto changed = [&] {
+        LightScene fresh;
+
+        fresh.time = s.lights.time, fresh.moon = s.lights.moon;
+        fresh.update(client().world.map, client().world.clouds, s.forms, s.shapes);
+        s.lights.update(client().world.map, client().world.clouds, s.forms, s.shapes);
+        const std::vector<unsigned char> now = told(s.lights);
+        const size_t behind = (20 + 15 * TILEX) * 4;
+        const bool other = now[behind] != before[behind];
+
+        CHECK(now == told(fresh));
+        CHECK(s.lights.light().count == fresh.light().count);
+        before = now;
+        return other;
+    };
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].lamp = 4;
+    }
+    CHECK(changed());
+    s.lamp(15, 15);
+    CHECK(changed());
+    CHECK_FALSE(changed());
+    s.tile(17, 15).fg_sprite = WALL;
+    CHECK(changed()); /* only what is between them is another */
+    CHECK_FALSE(changed());
+    s.tile(17, 15).fg_sprite = WINDOW;
+    CHECK(changed());
+    s.tile(17, 15).fg_sprite = 0;
+    s.tile(17, 15).it_sprite = s.tile(17, 15).obj1 = DOOR;
+    CHECK(changed());
+    s.tile(17, 15).it_sprite = DOOR + 1; /* it is opened */
+    CHECK(changed());
+    s.tile(20, 17).ch_light = 30, s.tile(20, 17).obj2 = PERSON;
+    CHECK(changed());
+    s.tile(20, 17).ch_light = 0;
+    s.tile(20, 18).ch_light = 30, s.tile(20, 18).obj2 = PERSON;
+    CHECK(changed());
+    s.tile(20, 18).ch_light = 0;
+    CHECK(changed());
+    s.tile(15, 15).it_light = 60;
+    CHECK(changed());
+    std::rotate(s.tiles, s.tiles + 1, s.tiles + TILEX * TILEY); /* he goes a step */
+    CHECK(changed());
+    s.tile(14, 15).it_light = 0;
+    CHECK(changed());
 }
 
 TEST_CASE("light: who carries a light has it where he is drawn, and no shadow from it; others have")

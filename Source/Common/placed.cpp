@@ -56,17 +56,6 @@ const TomlValue &placed_value(const TomlTable &t, const std::string &key)
     return v ? *v : ZERO;
 }
 
-void set_placed_value(TomlTable &t, const std::string &key, const TomlValue &value)
-{
-    for (auto &kv : t) {
-        if (kv.first == key) {
-            kv.second = value;
-            return;
-        }
-    }
-    t.emplace_back(key, value);
-}
-
 TomlValue placed_number(int64_t n)
 {
     TomlValue v;
@@ -128,7 +117,7 @@ bool PlacedRule::fill(const TomlTable &file, const TomlTable &kind, TomlTable &w
             err = key + ": " + refusal;
             return false;
         }
-        set_placed_value(whole, key, value);
+        toml_set(whole, key, value);
     }
     return true;
 }

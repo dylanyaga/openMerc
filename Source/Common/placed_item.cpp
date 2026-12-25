@@ -92,11 +92,11 @@ bool resolve_placed(const TomlTable &file, const TomlTable &kind, TomlTable &rec
     if (!ITEM_RULE.fill(fields, kind, whole, own, err) || !take_slots(rows, data, own, err)) {
         return false;
     }
-    set_placed_value(whole, "data", data);
-    set_placed_value(whole, "flags",
-                     placed_number((int64_t)placed_flags((uint64_t)placed_value(whole, "flags").integer,
-                                                         placed_value(whole, "driver").integer,
-                                                         placed_value(whole, "active").integer != 0)));
+    toml_set(whole, "data", data);
+    toml_set(whole, "flags",
+             placed_number((int64_t)placed_flags((uint64_t)placed_value(whole, "flags").integer,
+                                                 placed_value(whole, "driver").integer,
+                                                 placed_value(whole, "active").integer != 0)));
     return ITEM_RULE.finish(whole, record, err);
 }
 

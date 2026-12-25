@@ -274,3 +274,14 @@ const TomlValue *toml_find(const TomlTable &t, const std::string &key)
     }
     return nullptr;
 }
+
+void toml_set(TomlTable &t, const std::string &key, const TomlValue &value)
+{
+    for (auto &kv : t) {
+        if (kv.first == key) {
+            kv.second = value;
+            return;
+        }
+    }
+    t.emplace_back(key, value);
+}

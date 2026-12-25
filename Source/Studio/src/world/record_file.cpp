@@ -95,13 +95,7 @@ int64_t table_first(const TomlTable &t, const std::string &key, int64_t fallback
 
 void table_set(TomlTable &t, const std::string &key, const TomlValue &value)
 {
-    for (auto &kv : t) {
-        if (kv.first == key) {
-            kv.second = value;
-            return;
-        }
-    }
-    t.emplace_back(key, value);
+    toml_set(t, key, value);
 }
 
 TomlValue int_value(int64_t n)

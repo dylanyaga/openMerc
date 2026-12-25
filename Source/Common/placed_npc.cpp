@@ -43,7 +43,7 @@ int64_t own_tile(const TomlTable &t)
 /* the record as its kind has the flags: respawning comes with being placed */
 TomlTable without_respawn(TomlTable t)
 {
-    set_placed_value(t, "flags", placed_number(placed_value(t, "flags").integer & ~(int64_t)CF_RESPAWN));
+    toml_set(t, "flags", placed_number(placed_value(t, "flags").integer & ~(int64_t)CF_RESPAWN));
     return t;
 }
 
@@ -63,9 +63,9 @@ bool resolve_placed_npc(const TomlTable &file, const TomlTable &kind, TomlTable 
         return false;
     }
     if (!toml_find(file, REST_POS)) {
-        set_placed_value(whole, REST_POS, placed_number(own_tile(file)));
+        toml_set(whole, REST_POS, placed_number(own_tile(file)));
     }
-    set_placed_value(whole, "flags", placed_number(placed_value(whole, "flags").integer | (int64_t)CF_RESPAWN));
+    toml_set(whole, "flags", placed_number(placed_value(whole, "flags").integer | (int64_t)CF_RESPAWN));
     return NPC_RULE.finish(whole, record, err);
 }
 
@@ -76,7 +76,7 @@ TomlTable placed_npc_table(const TomlTable &record, uint32_t own)
     TomlTable out;
 
     if (rest == own_tile(record)) {
-        set_placed_value(from, REST_POS, placed_number(0));
+        toml_set(from, REST_POS, placed_number(0));
     }
     out = NPC_RULE.table(from, own);
     if (rest == 0) { /* it goes back to nowhere, which is not the same as no word about it */

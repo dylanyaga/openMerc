@@ -54,6 +54,8 @@ bool toml_parse(const std::string &text, TomlTable &out, std::string &err);
 
 /* the value of <key>, or nullptr */
 const TomlValue *toml_find(const TomlTable &t, const std::string &key);
+/* puts it in the place of the old one, or at the end */
+void toml_set(TomlTable &t, const std::string &key, const TomlValue &value);
 
 /* "..." with the escapes above */
 std::string toml_quote(const unsigned char *bytes, size_t n);

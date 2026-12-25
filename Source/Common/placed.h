@@ -59,8 +59,7 @@ int64_t placed_kind(const TomlTable &file);
 /* The text of a placed thing's file. Unlike record_toml it writes zeros too: an own value may be one. */
 std::string placed_toml(const std::string &comment, const TomlTable &file);
 
-/* a table's value (0 when it has none), and one put in the place of the old */
+/* a table's value (0 when it has none) */
 const TomlValue &placed_value(const TomlTable &t, const std::string &key);
-void set_placed_value(TomlTable &t, const std::string &key, const TomlValue &value);
 TomlValue placed_number(int64_t n);
 TomlValue placed_list(std::vector<TomlValue> values);

@@ -282,7 +282,7 @@ int main(int argc, char **argv)
     static constexpr int FRAME_MS = 11, TICK_MS = 55;
     static constexpr int sizes[][2] = {{1920, 1080}, {2560, 1080}};
     const bool software = getenv("SOFTWARE") && *getenv("SOFTWARE"); /* (a tenth of a second a frame and more) */
-    const int frames = software ? 20 : 180;
+    const int frames = getenv("FRAMES") ? atoi(getenv("FRAMES")) : software ? 20 : 180;
     char why[1024];
 
     if (argc < 6) {

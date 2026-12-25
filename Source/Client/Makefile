@@ -505,7 +505,7 @@ $(TEST_DIR)/picture-tests: $(TEST_DIR)/tests/picture/test_picture.o $(PICTURE_OB
 	g++ $(EXTRA_CFLAGS) -o $@ $^ $(shell pkg-config --libs sdl3) -lz
 
 # how long a frame takes to draw (tests/bench/); PICTURES=FOLDER also saves a frame of each scene, SOFTWARE=1 uses
-# Mesa's software Vulkan instead of the graphics card
+# Mesa's software Vulkan instead of the graphics card, FRAMES=20 is enough for the pictures
 $(TEST_DIR)/tests/bench/bench.o: UNIT_FLAGS += $(PLAT_CFLAGS)
 $(TEST_DIR)/bench: $(TEST_DIR)/tests/bench/bench.o $(PICTURE_OBJS) $(UNIT_OBJS) $(COMMON_OBJS)
 	g++ $(EXTRA_CFLAGS) -o $@ $^ $(shell pkg-config --libs sdl3) -lz

@@ -327,3 +327,9 @@ bool Character::release(Item it) const
 
     return true;
 }
+
+void Character::use_up(Item it) const
+{
+    release(it);
+    it->used = USE_EMPTY;
+}

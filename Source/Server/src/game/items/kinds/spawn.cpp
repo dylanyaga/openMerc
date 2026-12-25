@@ -386,8 +386,7 @@ static int call_statue(Character c, Item it, int creature, const char *name)
         return 0;
     }
 
-    c.release(it);
-    it->used = USE_EMPTY;
+    c.use_up(it);
 
     monster->any.group = 65536 + c.nr();      // set group
     monster->npc.help_group = 65536 + c.nr(); // protect all other members of this group

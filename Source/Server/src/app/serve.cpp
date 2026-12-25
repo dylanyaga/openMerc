@@ -97,8 +97,7 @@ static void tmplabcheck(int in)
         return;
     }
 
-    Character(cn).release(Item(in));
-    Item(in)->used = USE_EMPTY;
+    Character(cn).use_up(Item(in));
 
     chlog(cn, "Removed Lab Item %s", Item(in)->name);
 }

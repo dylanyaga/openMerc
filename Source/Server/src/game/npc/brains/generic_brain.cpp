@@ -314,8 +314,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
         /* items with a return gift */
         if ((nr = npc->npc.give_item) != 0) {
             npc.speak("Here is your %s in exchange.", ItemTemplate(nr)->reference);
-            npc.release(Item(in));
-            Item(in)->used = USE_EMPTY;
+            npc.use_up(Item(in));
             in = Item::create_or_log(nr, "a gift in exchange").nr();
             giver.receive(Item(in));
         }
@@ -332,8 +331,7 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
             }
 
             /* ok to destroy the gift now */
-            giver.release(Item(in));
-            Item(in)->used = USE_EMPTY;
+            giver.use_up(Item(in));
             /* Select and ask a riddle */
             game().riddles.pose(npc, giver);
         }

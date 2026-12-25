@@ -97,8 +97,7 @@ template <bool (*counts)(Character, Item)> void hand_in(Character player, const 
         Item it(player->item[slot]);
 
         if (it && it->temp == o.item && counts(player, it)) {
-            player.release(it);
-            it->used = USE_EMPTY;
+            player.use_up(it);
             left--;
         }
     }

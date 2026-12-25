@@ -614,6 +614,8 @@ class Character : public Handle<Character, CharId, struct character> {
     /* the item out of its hand, inventory or worn slots; false if it has
        not got it (was god_take_from_char) */
     bool release(Item it) const;
+    /* that, and the item is gone */
+    void use_up(Item it) const;
     /* worn slot <slot> emptied: the item that was there, or 0 (was
        god_remove_item) */
 

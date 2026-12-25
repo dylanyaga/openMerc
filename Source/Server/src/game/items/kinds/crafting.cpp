@@ -120,8 +120,7 @@ static bool make(Character c, Item it, Item held, int r)
         c.hand().clear();
     }
 
-    c.release(it);
-    it->used = USE_EMPTY;
+    c.use_up(it);
 
     Item made = Item::create_or_log(r, "crafting");
     if (made) {
@@ -272,8 +271,7 @@ static int eye_collector_craft(Character c, Item it, Item eye)
         }
         done->flags |= IF_UPDATE;
 
-        c.release(it);
-        it->used = USE_EMPTY;
+        c.use_up(it);
 
         c.receive(done);
     }
@@ -320,17 +318,11 @@ Item make_soulstone(int exp)
     return stone;
 }
 
-static void use_up(Character c, Item it)
-{
-    c.release(it);
-    it->used = USE_EMPTY;
-}
-
 /* stone and thing become something else */
 static void soulstone_change(Character c, Item stone, Item held, const SoulstoneChange &change)
 {
-    use_up(c, stone);
-    use_up(c, held);
+    c.use_up(stone);
+    c.use_up(held);
     if (Item made = Item::create_or_log(change.made, "soulstone_change")) {
         made->hp[IB_WORN] += change.hitpoints;
         made->mana[IB_WORN] += change.mana;
@@ -341,7 +333,7 @@ static void soulstone_change(Character c, Item stone, Item held, const Soulstone
 /* the torch is as new, and burns four times as long */
 static void soulstone_torch(Character c, Item stone, Item torch)
 {
-    use_up(c, stone);
+    c.use_up(stone);
     torch.rec() = ItemTemplate(torch->temp).rec();
     torch->carried = c.nr();
     torch->flags |= IF_UPDATE;
@@ -462,7 +454,7 @@ static void soulstone_equipment(Character c, Item stone, Item held)
         stone->flags |= IF_UPDATE;
         c.log(1, "The soulstone enhanced the %s and still holds power.\n", held->name);
     } else {
-        use_up(c, stone);
+        c.use_up(stone);
     }
 }
 
@@ -479,7 +471,7 @@ static int soulstone_craft(Character c, Item stone, Item held)
         if (SoulstoneData(stone).rank() > 20) {
             c.log(1, "That's as high as they go.\n");
         }
-        use_up(c, held);
+        c.use_up(held);
     } else if (change != changes.end()) {
         soulstone_change(c, stone, held, *change);
     } else if (held->temp == IT_TORCH) {

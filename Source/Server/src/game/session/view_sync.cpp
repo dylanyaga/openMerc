@@ -983,32 +983,31 @@ static struct cmap shown_tile(Character viewer, int m, bool visible)
 }
 
 /* the map area a view covers: the tiles around the character, less a margin
-   at each edge (rows at the top and bottom, columns at the left and right) */
+   (rows at the top, columns at the right) */
 struct ViewArea {
-    int top_cut, bottom_cut, left_cut, right_cut;
+    int top_cut, right_cut;
     /* the tiles around c's character into c.smap */
     void update(Connection &c) const;
 };
 
 /* the complete view: all of the grid, the margin around the window too (VIEW_MARGIN: it must be there already when
    the window scrolls onto it; the original cut 3 rows at the top, 1 at the bottom and 2 columns at each side) */
-constexpr ViewArea full_view{.top_cut = 0, .bottom_cut = 0, .left_cut = 0, .right_cut = 0};
+constexpr ViewArea full_view{.top_cut = 0, .right_cut = 0};
 
 /* under heavy load: three rows fewer at the top, three columns fewer at the right (the margin there, not the window) */
-constexpr ViewArea speed_saving_view{.top_cut = 3, .bottom_cut = 0, .left_cut = 0, .right_cut = 3};
+constexpr ViewArea speed_saving_view{.top_cut = 3, .right_cut = 3};
 
 void ViewArea::update(Connection &c) const
 {
-    const int top = top_cut, bottom = bottom_cut, left = left_cut, right = right_cut;
     const Character ch((int)c.usnr);
     int x, y, n, m;
     int ys, ye, xs, xe;
     bool do_all = false;
 
-    ys = ch->y - (TILEY / 2) + top;
-    ye = ch->y + (TILEY / 2) - bottom;
-    xs = ch->x - (TILEX / 2) + left;
-    xe = ch->x + (TILEX / 2) - right;
+    ys = ch->y - (TILEY / 2) + top_cut;
+    ye = ch->y + (TILEY / 2);
+    xs = ch->x - (TILEX / 2);
+    xe = ch->x + (TILEX / 2) - right_cut;
 
     // trigger recomputation of visibility map
     game().visibility.can_see(ch, ch->x, ch->y, ch->x + 1, ch->y + 1, game().visibility.sight_range() + 1);
@@ -1042,8 +1041,7 @@ void ViewArea::update(Connection &c) const
         c.made.set();
     }
 
-    for (n = top * TILEX + left, m = XY2M(xs, ys), y = ys; y < ye;
-         y++, m += MAPX - TILEX + left + right, n += left + right) {
+    for (n = top_cut * TILEX, m = XY2M(xs, ys), y = ys; y < ye; y++, m += MAPX - TILEX + right_cut, n += right_cut) {
         for (x = xs; x < xe; x++, n++, m++) {
             // above the map's first row or below its last there is nothing to compare
             // with (left and right of it, m is a tile of the next or previous row)

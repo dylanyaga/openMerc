@@ -15,6 +15,8 @@
 #include <algorithm>
 #include <optional>
 
+#include "figure/under_hat.h"
+
 namespace {
 
 /* the material of this name: his own, or this one added */
@@ -166,6 +168,7 @@ class Dressing {
                 std::erase_if(out, [&w](const Seen &s) { return s.part.place != w.place && hides(w, s.part.name); });
             }
         }
+        head_under_hat();
         size_t number = 0; /* among the emblems */
 
         for (const Worn &w : he.worn) {
@@ -185,6 +188,22 @@ class Dressing {
   private:
     static constexpr double CLOTH_OVER_SKIN = 0.4; /* pixels: where skin is seen through the holes */
 
+    /* A hat is made for a head of flesh; what else he has for one, a skull, is taller. */
+    void head_under_hat()
+    {
+        std::vector<Part> hat;
+
+        for (const Part &p : he.parts) {
+            if (p.place == Place::Hat && p.bone == Bone::Head) {
+                hat.push_back(p);
+            }
+        }
+        for (Seen &s : out) {
+            if (s.part.bone == Bone::Head && s.part.place == Place::Head) {
+                s.part = under_hat(s.part, hat, he.body.head);
+            }
+        }
+    }
     static Part on_side(Part p, Side side)
     {
         p.side = p.side == Side::Both ? side : p.side;

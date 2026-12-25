@@ -36,6 +36,12 @@ struct Pose {
     double left_leg = 0, left_leg_out = 0, left_knee = 0, left_ankle = 0;
     double cape = 0;              /* how far cloth that is open in front trails behind him */
     double forward = 0, rise = 0; /* pixels: the hips against the middle of the tile, the lower foot above the ground */
+    /* a spider's legs, pair by pair from the front: how far forwards of where it stands, in degrees, and how high its
+       tip is off the ground, in pixels */
+    double right_swing1 = 0, right_lift1 = 0, left_swing1 = 0, left_lift1 = 0;
+    double right_swing2 = 0, right_lift2 = 0, left_swing2 = 0, left_lift2 = 0;
+    double right_swing3 = 0, right_lift3 = 0, left_swing3 = 0, left_lift3 = 0;
+    double right_swing4 = 0, right_lift4 = 0, left_swing4 = 0, left_lift4 = 0;
 
     bool operator==(const Pose &) const = default;
 };
@@ -74,6 +80,18 @@ inline constexpr PoseValue POSE_VALUES[] = {
         {"forward", &Pose::forward, -20, 20},
         {"rise", &Pose::rise, -20, 20},
         {"cape", &Pose::cape, 0, 80}, /* the last one: who wears no cloak is fitted without it */
+};
+
+/* the values only a spider has; a pose file names those it uses, as it does the others */
+inline constexpr PoseValue SPIDER_POSE_VALUES[] = {
+        {"right_swing1", &Pose::right_swing1, -60, 60}, {"right_lift1", &Pose::right_lift1, -5, 15},
+        {"left_swing1", &Pose::left_swing1, -60, 60},   {"left_lift1", &Pose::left_lift1, -5, 15},
+        {"right_swing2", &Pose::right_swing2, -60, 60}, {"right_lift2", &Pose::right_lift2, -5, 15},
+        {"left_swing2", &Pose::left_swing2, -60, 60},   {"left_lift2", &Pose::left_lift2, -5, 15},
+        {"right_swing3", &Pose::right_swing3, -60, 60}, {"right_lift3", &Pose::right_lift3, -5, 15},
+        {"left_swing3", &Pose::left_swing3, -60, 60},   {"left_lift3", &Pose::left_lift3, -5, 15},
+        {"right_swing4", &Pose::right_swing4, -60, 60}, {"right_lift4", &Pose::right_lift4, -5, 15},
+        {"left_swing4", &Pose::left_swing4, -60, 60},   {"left_lift4", &Pose::left_lift4, -5, 15},
 };
 
 struct PoseSet {

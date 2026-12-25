@@ -491,3 +491,35 @@ TEST_CASE("nothing made for a person is put on a spider")
     take_look(spider, look, {});
     CHECK(spider == before);
 }
+
+TEST_CASE("the swing and lift of a spider's legs are kept in a pose file and move that leg alone")
+{
+    PoseSet set = standing();
+
+    set.walk[2].left_swing3 = 12.5;
+    set.walk[2].left_lift3 = 2;
+
+    PoseSet read;
+    std::string err;
+
+    REQUIRE_MESSAGE(poses_from_toml(poses_toml(set), read, err), err);
+    CHECK(read == set);
+
+    const Skeleton still = place_spider(SpiderBody{}, set.stand), moved = place_spider(SpiderBody{}, set.walk[2]);
+    const auto tip = [](const Skeleton &s, int leg, Side side) {
+        return s.bone((Bone)((int)Bone::Lower1 + 3 * leg), side).point(100);
+    };
+
+    CHECK(tip(moved, 2, Side::Left).z == doctest::Approx(tip(still, 2, Side::Left).z + 2));
+    CHECK(tip(moved, 2, Side::Left).x > tip(still, 2, Side::Left).x); /* forwards */
+    for (int leg = 0; leg < 4; leg++) {
+        for (const Side side : {Side::Right, Side::Left}) {
+            if (leg != 2 || side != Side::Left) {
+                const Vec3 a = tip(moved, leg, side), b = tip(still, leg, side);
+
+                CHECK(a.x == doctest::Approx(b.x));
+                CHECK(a.z == doctest::Approx(b.z));
+            }
+        }
+    }
+}

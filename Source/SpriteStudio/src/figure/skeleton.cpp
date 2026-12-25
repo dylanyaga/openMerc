@@ -113,6 +113,13 @@ Skeleton place_spider(const SpiderBody &body, const Pose &pose)
                  {body.angle3, body.knee_out3, body.knee_up3, body.foot_out3},
                  {body.angle4, body.knee_out4, body.knee_up4, body.foot_out4}};
 
+    const struct {
+        double swing, lift;
+    } moves[4][2] = {{{pose.right_swing1, pose.right_lift1}, {pose.left_swing1, pose.left_lift1}},
+                     {{pose.right_swing2, pose.right_lift2}, {pose.left_swing2, pose.left_lift2}},
+                     {{pose.right_swing3, pose.right_lift3}, {pose.left_swing3, pose.left_lift3}},
+                     {{pose.right_swing4, pose.right_lift4}, {pose.left_swing4, pose.left_lift4}}};
+
     for (int i = 0; i < 2; i++) {
         const double side = i ? 1 : -1; /* of y */
         const auto put = [&s, i](int b, const PlacedBone &p) {
@@ -122,13 +129,13 @@ Skeleton place_spider(const SpiderBody &body, const Pose &pose)
         put((int)Bone::Hips, {under, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG});
         put((int)Bone::Abdomen, from_to(joints, joints + Vec3{-body.abdomen, 0, 0.6}));
         for (int leg = 0; leg < 4; leg++) {
-            const double a = radians(pairs[leg].angle);
+            const double a = radians(pairs[leg].angle - moves[leg][i].swing), lift = moves[leg][i].lift;
             const Vec3 way{std::cos(a), std::sin(a) * side, 0};
             const Vec3 hip = joints + Vec3{body.front * (0.75 - 0.25 * leg), side * body.leg_root, 0};
-            const Vec3 knee = hip + way * pairs[leg].knee_out + Vec3{0, 0, pairs[leg].knee_up};
+            const Vec3 knee = hip + way * pairs[leg].knee_out + Vec3{0, 0, pairs[leg].knee_up + lift / 2};
             Vec3 tip = hip + way * pairs[leg].foot_out;
 
-            tip.z = body.ground + moved.z;
+            tip.z = body.ground + moved.z + lift;
             const Vec3 middle = knee + (tip - knee) * 0.5 + way * (pairs[leg].knee_out * MIDDLE_OUT);
             const int first = (int)Bone::Upper1 + 3 * leg;
 

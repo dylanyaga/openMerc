@@ -459,12 +459,28 @@ std::string looks(const Figure &f, bool body)
     return pictures ? text + emblems(f) : text;
 }
 
+/* a person's and a spider's */
+std::vector<const PoseValue *> all_pose_values()
+{
+    std::vector<const PoseValue *> out;
+
+    for (const PoseValue &v : POSE_VALUES) {
+        out.push_back(&v);
+    }
+    for (const PoseValue &v : SPIDER_POSE_VALUES) {
+        out.push_back(&v);
+    }
+    return out;
+}
+
 /* the values any of the poses has */
 std::vector<const PoseValue *> used_values(const PoseSet &s)
 {
     std::vector<const PoseValue *> out;
 
-    for (const PoseValue &v : POSE_VALUES) {
+    for (const PoseValue *value : all_pose_values()) {
+        const PoseValue &v = *value;
+
         const auto set = [&v](const Pose &p) {
             return p.*v.value != 0;
         };
@@ -677,14 +693,16 @@ bool poses_from_toml(const std::string &text, PoseSet &out, std::string &err)
     std::vector<const PoseValue *> values;
 
     if (const TomlValue *names = toml_find(table, "values")) {
-        for (const TomlValue &n : check.list(*names, 0, std::size(POSE_VALUES), "values")) {
-            const auto v = std::ranges::find_if(POSE_VALUES, [&n](const PoseValue &p) { return n.string == p.name; });
+        const std::vector<const PoseValue *> known = all_pose_values();
 
-            if (v == std::end(POSE_VALUES)) {
+        for (const TomlValue &n : check.list(*names, 0, known.size(), "values")) {
+            const auto v = std::ranges::find_if(known, [&n](const PoseValue *p) { return n.string == p->name; });
+
+            if (v == known.end()) {
                 check.wrong("values: unknown: " + n.string);
                 return false;
             }
-            values.push_back(v);
+            values.push_back(*v);
         }
     }
     const TomlValue *stand = toml_find(table, "stand");

@@ -9,9 +9,10 @@ Native x86_64 build (tested on Ubuntu 26.04). Details on everything below:
 
 `make install` copies the server to `/home/merc`, installs the `merc` systemd service, the
 website and Caddy in front of it (`make install SITE_ADDRESS=your.domain` for HTTPS with an
-automatic certificate). The world is `/home/merc/world.db`: an existing one is kept, an old
-server's `.dat/` files are brought in once, and a new install gets a fresh world made from
-`content/`. `make install-data` replaces it with a fresh one (the old one is kept).
+automatic certificate). The world is `/home/merc/world.db`: an existing one is kept, and a new
+install gets a fresh world made from `content/`. `make install-data` replaces it with a fresh one
+(the old one is kept). The `.dat` files of an old server can only be brought in with the tag
+`modernized-wirecompatible`.
 
 ## Give Your Players a Client
 There is no main server, so the client is built for yours: in `Source/Client`,

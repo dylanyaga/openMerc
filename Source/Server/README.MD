@@ -176,8 +176,8 @@ the world: it saves to `world.db` like the real server.
 `make test` builds and runs the unit tests (`tests/`, [doctest](../third_party/doctest/)):
 command line, settings, log, checkpoints and restore, the world files, entity handles,
 admin/ban/console commands, the line editor, game helpers, and a deterministic simulated
-session. They work on temporary copies of the test world (`make testworld`: the fresh world
-from `content/` after ten simulated minutes). `make test-asan` runs them under
+session. Most build a small world of their own; the rest work on temporary copies of the test world
+(`make testworld`: the fresh world from `content/` after ten simulated minutes). `make test-asan` runs them under
 AddressSanitizer. The client has its own `make test` (Source/Client).
 
 `make check` runs everything to do before a commit, side by side: the unit tests (each case

@@ -19,6 +19,7 @@ you changed.
 - **Items**: every placed item and every kind of item, with all fields.
 - **NPCs**: every character on the map and every kind of character. Change a kind and all of its NPCs change.
 - **Quests**: what NPCs ask of players and what they give for it.
+- **Talk**: what NPCs answer when somebody talks to them, and the labyrinth's riddles.
 - **Recipes**: the crafting books and the soulstone's equipment.
 - **Players**: the players of a server's world, changed through the server, running or stopped.
 - **How things look**: an item or NPC can have an `alpha` (0 to 255, how see-through it is drawn; 0 = not set, solid)
@@ -54,7 +55,7 @@ ten minutes; without a display the screens are skipped).
 
 1. Start Studio. The map opens on the town. Scroll by dragging with the right or middle mouse button; zoom with
    the wheel. Press **Ctrl+F** to jump to a place, an area, an item or an NPC by name or number.
-2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Quests, Recipes, Art, Players). Each offers only the tools
+2. Pick a workspace on the left rail (Terrain Builder, Move, Flags, Zones, Areas, Items, Pentagrams, Portals, Spawners, Loot, Poles, Shrines, NPCs, Quests, Talk, Recipes, Art, Players). Each offers only the tools
    it needs, and the line over the map says in words what the next click does.
 3. In the Terrain Builder, choose Draw, pick a sprite in the grid and click or drag on the map. **Ctrl+Z** undoes,
    **Ctrl+Y** redoes. A drag is one step.
@@ -215,6 +216,7 @@ are the row at the top of the left panel, the same everywhere.
 | Quests | what NPCs ask for and give | none: the quest's form fills the middle | the quests, New, Duplicate, Delete | what is wrong with it, its NPCs on the map |
 | Talk | what NPCs answer, the riddles, the notes on the labyrinth's switches | none: the answers fill the middle | Words, Riddles, Switch notes; the topics, New, Delete, a search box | what is wrong with it, who knows it, a sentence to try |
 | Recipes | crafting | none: a table editor fills the middle | the books and the soulstone's list | what the book is for |
+| Art | pictures that have a name (see [Adding new art](#adding-new-art)) | none: the pictures fill the middle | the art, Add new art, Export a character | its name, what it is to the light, use it, remove it |
 | Players | the players of a server's world | none: the player's record fills the middle | which server, and its players | who it is, the login file, new login keys |
 
 ### Controls

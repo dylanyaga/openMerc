@@ -44,9 +44,9 @@ players keep it. zlib is built from `third_party/` for both platforms.
 
 `compat.h` maps the Borland runtime functions the code uses (`random`, `filelength`, ...)
 onto standard ones. `struct pdata` is packed because Borland compiled with byte packing
-and the `.moa` account files store it raw; the `_Static_assert`s in `client.h` keep the
+and the `.moa` account files store it raw; the `static_assert`s in `client.h` keep the
 `.moa` files compatible, and the same file works on both platforms. `merc.toml` is plain
-text; a `merc.toml` from the Borland client is read once when there is no `merc.toml`.
+text; a `merc.dat` from the Borland client is read once when there is no `merc.toml`.
 
 ## Source layout
 The sources are in `src/`, one folder per part of the client; includes are written
@@ -80,7 +80,8 @@ floating windows drawn from the original frame's stone and gold lines:
   equipment in a column on each side of a larger portrait, the vitals and values), **Backpack** (all
   40 slots and the purse: a pile of gold and one of silver; clicking one opens a window to take an
   amount onto the cursor), **Hotkeys** (the twelve skill and spell buttons, flowing into one row, a
-  grid or one column as wide as you make the window) and **Chat**.
+  grid or one column as wide as you make the window), **Chat** and **Quests** (the quests you have
+  taken; closed until you open it).
 - The **Menu** window has a button for each of them, the speed buttons, Health, Hide, Names and
   Exit; a window that is open is lit.
 - Every window but the Menu can be closed, rolled up to its title bar, locked and dragged by its
@@ -93,16 +94,17 @@ floating windows drawn from the original frame's stone and gold lines:
 relative to them.
 
 ## Platform layer
-Everything OS-specific goes through `src/platform/platform.h`: window, display, input, timing,
-networking, threads, message boxes, file dialogs and the machine ID.
+Everything OS-specific goes through four interfaces in `src/platform/`: `platform.h` (window, display,
+input, timing, threads, message boxes, file dialogs), `sound.h`, `socket.h` (the connection) and
+`system.h` (the single-instance check and the machine ID).
 * `platform_sdl.cpp`: window, display, input (translated to Windows VK codes, which the
   game logic uses), cursors (the original `.cur` files), dialogs, clipboard
 * `sound_sdl.cpp`: sound effects
 * `net_win32.cpp`, `sys_win32.cpp` (Windows) / `net_posix.cpp`, `sys_posix.cpp` (Linux):
   networking, single-instance check, machine ID
 
-Only the `*_win32.cpp` files include `<windows.h>`. Packet fields are read and written
-with the helpers in `packet.h` (little-endian, unaligned), never by pointer casts.
+Only the `*_win32.cpp` files include `<windows.h>`. Messages are Protocol Buffers
+(`Source/Common/proto/merc.proto`), framed by `Source/Common/envelope.h`.
 
 ## The server it connects to
 There is no main server: whoever runs a server builds the client for it. The address is built
@@ -156,8 +158,8 @@ sends (`tests/fuzz/fuzz_packets.cpp`): each input is parsed as one tick by the c
 packet code and drawn, in a build with AddressSanitizer and UndefinedBehaviorSanitizer
 (`build/obj/fuzz`, never `build/linux`). `FUZZ_TIME` (seconds, default 600) and `FUZZ_JOBS`
 (default 8) set the run; the seeds are the ticks of the recorded session
-(`tests/fuzz/make_seeds.py`; `FUZZ_CAPTURE=` takes another capture) plus one packet per command
-byte. Crashes and hangs land in `build/obj/fuzz/crash/`; `cd build/obj/fuzz && ./fuzz_packets FILE`
+(`tests/fuzz/make_seeds.py`; `FUZZ_CAPTURE=` takes another capture) plus one filled-in message of
+every kind. Crashes and hangs land in `build/obj/fuzz/crash/`; `cd build/obj/fuzz && ./fuzz_packets FILE`
 replays one. The harness stubs the network and the machine ID, so a run touches nothing outside
 `build/obj/fuzz`.
 `make fuzz-check` replays `tests/fuzz/regressions/` (one input per bug the fuzzer found, named

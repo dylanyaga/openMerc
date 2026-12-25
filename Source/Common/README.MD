@@ -1,6 +1,6 @@
 # Source/Common
 
-The headers and files the server, the client and Studio share, included as `"Common/x.h"` (`-I..` in
+The headers and files the server, the client, Studio and Sprite Studio share, included as `"Common/x.h"` (`-I..` in
 their Makefiles). A change here is a change to all of them: prove it with the server's `make check`
 and the client's, Studio's and Sprite Studio's `make test` (Sprite Studio uses the TOML reader,
 `char_motion.h`, the list of art, the sprite numbers and the file dialog).

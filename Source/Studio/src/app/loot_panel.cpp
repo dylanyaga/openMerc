@@ -283,11 +283,11 @@ void loot_overlay(const MapData &map, int selected_item, MapView &view)
 {
     for (size_t i = 0; i < map.items.size(); i++) {
         const PlacedItem &p = map.items[i];
-        const int d = (int)table_int(p.table, "driver");
 
         if (p.deleted || p.family != ItemFamily::Loot) {
             continue;
         }
+        const int d = (int)table_int(p.table, "driver");
         const bool chosen = (int)i == selected_item;
         /* the plain chests, flowers and treasure chests are hundreds: only the selected one is labelled */
         const bool rare = d != IDR_CREATEITEM && d != IDR_TREASURECHEST && d != IDR_GOLDCHEST;

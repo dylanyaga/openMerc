@@ -130,8 +130,13 @@ void kind_list(const KindFamily &family, Editor &ed, const MapData &map, ItemUi 
     for (size_t i = 0; i < map.items.size(); i++) {
         const PlacedItem &it = map.items[i];
 
+        if (it.deleted) {
+            continue;
+        }
+        const int64_t driver = table_int(it.table, "driver");
+
         for (size_t k = 0; k < family.kinds.size(); k++) {
-            if (it.deleted || table_int(it.table, "driver") != family.kinds[k].driver) {
+            if (driver != family.kinds[k].driver) {
                 continue;
             }
             total++;

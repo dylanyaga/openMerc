@@ -639,7 +639,6 @@ int GenericBrain::companion_timeout(Npc npc)
     return 0;
 }
 
-/* heal ourselves when hurt */
 /* a garbage collector donates or destroys what it picked up */
 void GenericBrain::dispose_garbage(Npc npc)
 {

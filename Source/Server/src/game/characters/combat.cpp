@@ -410,8 +410,6 @@ void Character::give_exp(int p, int gflag, int rank) const
     }
 }
 
-// right now we know only four types: 0=normal, 1=blast, 2=holy water/staff of kill undead, 3=gethit
-// returns actual damage done
 namespace {
 
 /* the magic shields around him take what would come through his armour, and end when it is more than they have left */
@@ -467,6 +465,8 @@ int worth_killed(Character co)
 
 } // namespace
 
+// right now we know only four types: 0=normal, 1=blast, 2=holy water/staff of kill undead, 3=gethit
+// returns actual damage done
 int Character::hurt(Character cn, int dam, int type) const
 {
     Character co = *this;

@@ -505,7 +505,6 @@ const struct {
                       std::string &err) { return read_rows(v, world, q.choice, read_reward, err); }},
 };
 
-/* what must fit together in one quest; "" = all is well */
 /* the most of the ones to choose from, and all of the others */
 int items_given(const Quest &q)
 {
@@ -533,6 +532,7 @@ int items_asked(const Quest &q)
     return all;
 }
 
+/* what must fit together in one quest; "" = all is well */
 std::string whole_quest(const Quest &q)
 {
     const auto teaches = [](const QuestReward &r) {

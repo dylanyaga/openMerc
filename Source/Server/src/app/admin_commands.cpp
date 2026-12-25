@@ -134,7 +134,6 @@ static bool loaded_world(void)
     return true;
 }
 
-/* merc-server reset-password */
 namespace {
 
 /* an admin command that changes the world: through the running server's
@@ -240,6 +239,7 @@ int cmd_player_set(const char *number)
                     .c_str());
 }
 
+/* merc-server reset-password */
 int cmd_reset_password(const char *name)
 {
     return reset_password_command.run(name);

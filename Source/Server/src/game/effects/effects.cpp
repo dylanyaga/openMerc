@@ -14,6 +14,7 @@
 /*
  * The effects' tick functions and the kind values (game/effects/effect_kind.h).
  */
+#include <algorithm>
 #include <stdio.h>
 #include <stdlib.h>
 #include "core/server.h"
@@ -97,6 +98,13 @@ bool mist_goes_on(Effect fx)
     return true;
 }
 
+/* where a grave may be, in the order in which it is tried (in the outer ring not the one of place_near()) */
+constexpr struct {
+    int dx, dy;
+} GRAVE_TILES[] = {{0, 0},  {1, 0},  {-1, 0},  {0, 1},  {0, -1}, {1, 1},  {1, -1}, {-1, 1},  {-1, -1},
+                   {2, 0},  {-2, 0}, {0, 2},   {0, -2}, {2, 1},  {2, -1}, {-2, 1}, {-2, -1}, {1, 2},
+                   {1, -2}, {-1, 2}, {-1, -2}, {2, 2},  {2, -2}, {-2, 2}, {-2, -2}};
+
 /* FX_DEATHMIST: death mist */
 void tick_death_mist(Effect fx)
 {
@@ -108,56 +116,11 @@ void tick_death_mist(Effect fx)
         if (fx->duration == 9) {
             game().map.remove(Character(fx.data(FXD_CHAR)));
 
-            if (can_drop(m)) {
-                ;
-            } else if (can_drop(m + 1)) {
-                m += 1;
-            } else if (can_drop(m - 1)) {
-                m += -1;
-            } else if (can_drop(m + MAPX)) {
-                m += MAPX;
-            } else if (can_drop(m - MAPX)) {
-                m += -MAPX;
-            } else if (can_drop(m + 1 + MAPX)) {
-                m += 1 + MAPX;
-            } else if (can_drop(m + 1 - MAPX)) {
-                m += 1 - MAPX;
-            } else if (can_drop(m - 1 + MAPX)) {
-                m += -1 + MAPX;
-            } else if (can_drop(m - 1 - MAPX)) {
-                m += -1 - MAPX;
-            } else if (can_drop(m + 2)) {
-                m += 2;
-            } else if (can_drop(m - 2)) {
-                m += -2;
-            } else if (can_drop(m + 2 * MAPX)) {
-                m += 2 * MAPX;
-            } else if (can_drop(m - 2 * MAPX)) {
-                m += -2 * MAPX;
-            } else if (can_drop(m + 2 + MAPX)) {
-                m += 2 + MAPX;
-            } else if (can_drop(m + 2 - MAPX)) {
-                m += 2 - MAPX;
-            } else if (can_drop(m - 2 + MAPX)) {
-                m += -2 + MAPX;
-            } else if (can_drop(m - 2 - MAPX)) {
-                m += -2 - MAPX;
-            } else if (can_drop(m + 1 + 2 * MAPX)) {
-                m += 1 + 2 * MAPX;
-            } else if (can_drop(m + 1 - 2 * MAPX)) {
-                m += 1 - 2 * MAPX;
-            } else if (can_drop(m - 1 + 2 * MAPX)) {
-                m += -1 + 2 * MAPX;
-            } else if (can_drop(m - 1 - 2 * MAPX)) {
-                m += -1 - 2 * MAPX;
-            } else if (can_drop(m + 2 + 2 * MAPX)) {
-                m += 2 + 2 * MAPX;
-            } else if (can_drop(m + 2 - 2 * MAPX)) {
-                m += 2 - 2 * MAPX;
-            } else if (can_drop(m - 2 + 2 * MAPX)) {
-                m += -2 + 2 * MAPX;
-            } else if (can_drop(m - 2 - 2 * MAPX)) {
-                m += -2 - 2 * MAPX;
+            const auto *spot =
+                    std::ranges::find_if(GRAVE_TILES, [m](const auto &o) { return can_drop(m + o.dx + o.dy * MAPX); });
+
+            if (spot != std::end(GRAVE_TILES)) {
+                m += spot->dx + spot->dy * MAPX;
             } else {
                 Character dead(fx.data(FXD_CHAR));
                 CharTemplate temp = dead.tmpl();

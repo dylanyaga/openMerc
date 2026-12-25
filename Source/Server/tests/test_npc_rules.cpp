@@ -2964,6 +2964,17 @@ bool carries(Character c, Item it)
     return c.hand().holds(it);
 }
 
+/* how many things of this template he has in his backpack */
+int count_of(Character c, int temp)
+{
+    int n = 0;
+
+    for (auto [slot, it] : c.inventory()) {
+        n += it->temp == temp && it->used == USE_ACTIVE;
+    }
+    return n;
+}
+
 /* an NPC, a player who gives, and an item that the NPC wants (template FIXTURE_ITEM_TEMPLATE) */
 struct Gift {
     BlankWorld w;
@@ -3024,13 +3035,45 @@ TEST_CASE("given an item: a trader of one thing for another gives its return gif
     g.npc->npc.give_item = 500;
     g.give();
     CHECK(g.item->used == USE_EMPTY);
-    bool got = false;
-
-    for (auto [slot, it] : g.pl.inventory()) {
-        got = got || it->temp == 500;
-    }
-    CHECK(got);
+    CHECK(count_of(g.pl, 500) == 1);
     CHECK(all_told(g.ear).find("Here is your reward in exchange.") != std::string::npos);
+}
+
+TEST_CASE("given an item: a riddler uses it up and asks, whether he gives something for it or not")
+{
+    for (const int gift : {0, 500}) {
+        CAPTURE(gift);
+        Gift g;
+
+        define_item_template(500, {.name = "reward"});
+        game().knowledge = a_little_knowledge();
+        g.npc->npc.know_area = RIDDLER_FIRST;
+        g.npc->npc.give_item = gift;
+        g.give();
+        CHECK(g.npc.hand().empty());
+        CHECK_FALSE(carries(g.pl, g.item));
+        CHECK(game().riddles.guesser(g.npc) == g.pl);
+        CHECK(count_of(g.pl, 500) == (gift ? 1 : 0));
+    }
+}
+
+TEST_CASE("given an item: a riddler who is asking somebody else hands it back, and gives nothing for it")
+{
+    Gift g;
+    const Character other = make_player({.name = "Other", .x = ARENA_X + 3});
+
+    define_item_template(500, {.name = "reward"});
+    game().knowledge = a_little_knowledge();
+    g.npc->npc.know_area = RIDDLER_FIRST;
+    g.npc->npc.give_item = 500;
+    game().riddles.pose(g.npc, other);
+    g.give();
+    CHECK(all_told(g.ear).find("I'm still riddling Other") != std::string::npos);
+    CHECK(g.npc.hand().empty());
+    CHECK(g.item->used == USE_ACTIVE);
+    CHECK(carries(g.pl, g.item));
+    CHECK(count_of(g.pl, 500) == 0);
+    CHECK(game().riddles.guesser(g.npc) == other);
 }
 
 TEST_CASE("given an item: something not wanted is handed back, with a word")

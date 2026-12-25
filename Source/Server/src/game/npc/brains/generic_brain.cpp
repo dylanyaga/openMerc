@@ -294,8 +294,6 @@ int GenericBrain::on_see_miss(Npc npc, Character attacker, Character victim) con
 
 int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
 {
-    int nr;
-
     if (giver.is_played()) {
         npc->any.awake = minutes(1);
     } else if (!npc.group_active()) {
@@ -309,30 +307,24 @@ int GenericBrain::on_give(Npc npc, Character giver, int in, int money) const
     }
 
     if (in && npc->npc.want_item == Item(in)->temp) {
+        const int gift = npc->npc.give_item;
+        const bool asks = giver.is_player() && is_riddler(npc);
+
         npc.speak("Thank you %s. That's the %s I wanted.", giver->name, Item(in)->reference);
-
-        /* items with a return gift */
-        if ((nr = npc->npc.give_item) != 0) {
-            npc.speak("Here is your %s in exchange.", ItemTemplate(nr)->reference);
-            npc.use_up(Item(in));
-            in = Item::create_or_log(nr, "a gift in exchange").nr();
+        if (const Character guesser = asks ? game().riddles.guesser(npc) : Character(); guesser && guesser != giver) {
+            npc.speak("I'm still riddling %s; please come back later!\n", guesser->name);
+            npc.release(Item(in));
             giver.receive(Item(in));
+            return 0;
         }
-
-        /* special for riddle givers */
-        if (giver.is_player() && is_riddler(npc)) {
-            /* is this riddler asking someone else? */
-            Character guesser = game().riddles.guesser(npc);
-            if (guesser && guesser.nr() != giver.nr()) {
-                npc.speak("I'm still riddling %s; please come back later!\n", guesser->name);
-                npc.release(Item(in));
-                giver.receive(Item(in));
-                return 0;
-            }
-
-            /* ok to destroy the gift now */
-            giver.use_up(Item(in));
-            /* Select and ask a riddle */
+        if (gift || asks) { /* everybody else keeps it */
+            npc.use_up(Item(in));
+        }
+        if (gift) {
+            npc.speak("Here is your %s in exchange.", ItemTemplate(gift)->reference);
+            giver.receive(Item::create_or_log(gift, "a gift in exchange"));
+        }
+        if (asks) {
             game().riddles.pose(npc, giver);
         }
     } else if (!in && money) {

@@ -24,8 +24,6 @@
 
 namespace {
 
-constexpr int MOST = 1000000000;
-
 /* ---- the objectives ---- */
 
 /* What an objective row may say after its text and count: a word and its value */
@@ -63,7 +61,7 @@ std::string write_number(const char *word, int n)
 
 constexpr ObjectiveKey KEY_ITEM = {"item", "item",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                       o.item = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                       o.item = toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0;
                                        return o.item && world.item(o.item);
                                    },
                                    [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -72,13 +70,13 @@ constexpr ObjectiveKey KEY_ITEM = {"item", "item",
                                    }};
 constexpr ObjectiveKey KEY_QUEST_ITEM = {"item", "quest item",
                                          [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                             o.item = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                             o.item = toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0;
                                              return o.item && world.quest_item(o.item);
                                          },
                                          KEY_ITEM.write};
 constexpr ObjectiveKey KEY_KIND = {"kind", "kind",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                       o.kinds.push_back(toml_is_number(v, 1, MOST) ? (int)v.integer : 0);
+                                       o.kinds.push_back(toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0);
                                        return o.kinds.back() && world.kind(o.kinds.back());
                                    },
                                    [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -86,7 +84,7 @@ constexpr ObjectiveKey KEY_KIND = {"kind", "kind",
                                    }};
 constexpr ObjectiveKey KEY_NPC = {"npc", "npc",
                                   [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                      o.npcs.push_back(toml_is_number(v, 1, MOST) ? (int)v.integer : 0);
+                                      o.npcs.push_back(toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0);
                                       return o.npcs.back() && world.npc(o.npcs.back());
                                   },
                                   [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -106,7 +104,7 @@ constexpr ObjectiveKey KEY_CLASS = {"class", "class",
 constexpr ObjectiveKey KEY_GROUP = {
         "group", "group",
         [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
-            o.group = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
+            o.group = toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0;
             return o.group != 0;
         },
         [](const QuestObjective &o, const QuestWorld &, std::string &) { return write_number("group", o.group); }};
@@ -121,7 +119,7 @@ constexpr ObjectiveKey KEY_AREA = {"area", "area",
 
 bool read_thing(const TomlValue &v, const QuestWorld &world, QuestObjective &o)
 {
-    o.things.push_back(toml_is_number(v, 1, MOST) ? (int)v.integer : 0);
+    o.things.push_back(toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0);
     return o.things.back() && world.placed_item(o.things.back());
 }
 
@@ -143,7 +141,7 @@ constexpr ObjectiveKey KEY_THING = {
         [](const QuestObjective &o, const QuestWorld &, std::string &) { return write_things("thing", o); }};
 constexpr ObjectiveKey KEY_WITH = {"with", "item",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                       o.item = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                       o.item = toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0;
                                        return o.item && (world.item(o.item) || world.quest_item(o.item));
                                    },
                                    [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -349,8 +347,8 @@ bool read_reward(const TomlValue &row, const QuestWorld &world, QuestReward &r, 
     }
     const size_t before = g->names_something ? 2 : 1;
     const bool sized = a.size() == before + 1 || (a.size() == before && g->amount_unsaid >= 0);
-    const bool numbers =
-            std::all_of(a.begin() + 1, a.end(), [](const TomlValue &v) { return toml_is_number(v, 0, MOST); });
+    const bool numbers = std::all_of(a.begin() + 1, a.end(),
+                                     [](const TomlValue &v) { return toml_is_number(v, 0, QUEST_AMOUNT_MAX); });
 
     if (sized && numbers) {
         r = {g->gift, g->names_something ? (int)a[1].integer : 0,
@@ -450,7 +448,7 @@ template <int Quest::*field> bool read_rank(const TomlValue &v, const QuestWorld
 }
 template <int Quest::*field> bool read_npc(const TomlValue &v, const QuestWorld &world, Quest &q, std::string &err)
 {
-    q.*field = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
+    q.*field = toml_is_number(v, 1, QUEST_AMOUNT_MAX) ? (int)v.integer : 0;
     err = "there is no such NPC on the map";
     return q.*field && world.npc(q.*field);
 }

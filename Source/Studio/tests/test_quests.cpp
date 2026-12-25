@@ -250,6 +250,19 @@ TEST_CASE("the Quests workspace: one is chosen, retitled, given more to do and u
     CHECK(s.picks().quests.form == quests.at(3)); /* the form follows */
 }
 
+TEST_CASE("the Quests workspace: the largest reward a file can hold is kept when something else is edited")
+{
+    Sitting s(Workspace::Quests);
+    std::map<int, Quest> &quests = s.map().quests;
+
+    quests.at(3).rewards = {{QuestGift::exp, 0, QUEST_AMOUNT_MAX}};
+    REQUIRE(quest_problems(quests, quest_world(s.map())).none());
+    s.screen->frame();
+    s.screen->type("##title", "The Ring");
+    CHECK(quests.at(3).title == "The Ring");
+    CHECK(quests.at(3).rewards[0].amount == QUEST_AMOUNT_MAX);
+}
+
 TEST_CASE("the Quests workspace: a new one says what it needs, and is deleted again")
 {
     Sitting s(Workspace::Quests);

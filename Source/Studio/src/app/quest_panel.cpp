@@ -369,7 +369,7 @@ bool rewards_form(const char *id, std::vector<QuestReward> &rewards, const Offer
             } else {
                 ImGui::SetNextItemWidth(90);
                 changed |= number_box((std::string(words.amount) + "##amount").c_str(), r.amount, 1,
-                                      r.gift == QuestGift::item ? 40 : 100000000);
+                                      r.gift == QuestGift::item ? 40 : QUEST_AMOUNT_MAX);
             }
             return changed;
         });

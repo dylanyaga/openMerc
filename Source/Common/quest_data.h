@@ -19,9 +19,10 @@
 #include <vector>
 
 inline constexpr int QUEST_NUMBER_MAX = 9999;
-inline constexpr size_t QUEST_TITLE_MAX = 40;     /* bytes of a title and of an objective's line */
-inline constexpr size_t QUEST_TEXT_MAX = 1500;    /* bytes of one of its texts */
-inline constexpr size_t QUEST_OBJECTIVES_MAX = 8; /* also the most rewards, and the most to choose from */
+inline constexpr int QUEST_AMOUNT_MAX = 1000000000; /* any number in a row of what it asks for or gives */
+inline constexpr size_t QUEST_TITLE_MAX = 40;       /* bytes of a title and of an objective's line */
+inline constexpr size_t QUEST_TEXT_MAX = 1500;      /* bytes of one of its texts */
+inline constexpr size_t QUEST_OBJECTIVES_MAX = 8;   /* also the most rewards, and the most to choose from */
 
 enum class QuestGoal {
     kill,    /* characters: of a kind, one placed NPC, a monster class or a group, anywhere or in an area */

@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "figure/figure.h"
 
@@ -36,6 +37,11 @@ double bump(double middle, double reach, double at)
 bool is_trunk(Bone b)
 {
     return b == Bone::Torso || b == Bone::Hips;
+}
+/* a tail hangs from the hips but is none of the trunk's outline: what broadens that leaves it alone */
+bool is_outline(const Part &p)
+{
+    return is_trunk(p.bone) && p.place != Place::Tail;
 }
 bool is_arm(Bone b)
 {
@@ -74,7 +80,7 @@ template <class Which> void thicken_all(Figure &f, double by, Which which)
 template <class Share> void bring_out(Figure &f, double by, double Ring::*side, Share share)
 {
     for (Part &p : f.parts) {
-        if (is_trunk(p.bone)) {
+        if (is_outline(p)) {
             const double off = side == &Ring::fore ? p.shift_front : -p.shift_front;
 
             for (Ring &r : p.rings) {
@@ -90,7 +96,7 @@ template <class Share> void bring_out(Figure &f, double by, double Ring::*side, 
 template <class Share> void broaden(Figure &f, double by, Share share)
 {
     for (Part &p : f.parts) {
-        if (is_trunk(p.bone)) {
+        if (is_outline(p)) {
             p.shift_out *= std::pow(by, share((p.rings.front().at + p.rings.back().at) / 2));
             for (Ring &r : p.rings) {
                 r.wide *= std::pow(by, share(r.at));
@@ -106,12 +112,12 @@ void lengthen(Figure &f, double by, std::initializer_list<double Body::*> bones)
     }
 }
 
-/* a robe's hem goes with the feet: below the hips its places are percents of the torso */
+/* a robe's hem and a tail go with the feet: below the hips their places are percents of the torso */
 void move_hem(Figure &f, double by)
 {
     for (Part &p : f.parts) {
         for (Ring &r : p.rings) {
-            if (p.hang != Hang::No && r.at < 0) {
+            if ((p.hang != Hang::No || p.place == Place::Tail) && r.at < 0) {
                 r.at *= by;
             }
         }
@@ -190,6 +196,38 @@ void apply(Figure &f, Shape slider, double by)
     }
 }
 
+/* how far behind the bone the nearest and the farthest part of the tail are; nothing without one */
+std::pair<double, double> tail_reach(const Figure &f)
+{
+    double near = LONGEST, far = 0;
+
+    for (const Part &p : f.parts) {
+        if (p.place == Place::Tail) {
+            near = std::min(near, -p.shift_front);
+            far = std::max(far, -p.shift_front);
+        }
+    }
+    return {near, far};
+}
+
+/* A bigger body would push the tail out of the pictures. So its tip stays no farther back than it was: its root moves
+   out with the body, and what lies between is drawn together. */
+void tuck_tail(Figure &f, double tip)
+{
+    const auto [root, far] = tail_reach(f);
+
+    if (far <= tip || far <= root) {
+        return;
+    }
+    const double kept = std::max(0.0, tip - root) / (far - root);
+
+    for (Part &p : f.parts) {
+        if (p.place == Place::Tail) {
+            p.shift_front = -(root + (-p.shift_front - root) * kept);
+        }
+    }
+}
+
 } // namespace
 
 Figure shaped(const Figure &figure)
@@ -203,6 +241,7 @@ Figure shaped(const Figure &figure)
             apply(out, (Shape)i, values[(size_t)i] / 100);
         }
     }
+    tuck_tail(out, tail_reach(figure).second);
     for (const BodyMeasure &m : BODY_MEASURES) { /* what a file may hold */
         out.body.*m.value = std::clamp(out.body.*m.value, 0.0, LONGEST);
     }

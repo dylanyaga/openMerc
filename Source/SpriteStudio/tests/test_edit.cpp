@@ -169,6 +169,46 @@ TEST_CASE("twice the size is twice everything, and twice the belly comes out twi
     CHECK(fat.parts[BREAST] == was.parts[BREAST]);
 }
 
+TEST_CASE("a tail gives way to a body that grows, so that its tip stays where it was")
+{
+    Part trunk = ball(Bone::Torso, Side::Middle, 50, 5), root = ball(Bone::Hips, Side::Middle, -20, 2),
+         tip = ball(Bone::Hips, Side::Middle, -100, 1);
+
+    root.place = tip.place = Place::Tail;
+    root.shift_front = -2;
+    tip.shift_front = -18;
+    Figure f = plain_figure({trunk, root, tip});
+
+    for (const Shape slider : {Shape::Build, Shape::Hips, Shape::Belly, Shape::Size}) {
+        CAPTURE(SHAPE_SLIDERS[(size_t)slider].name);
+        f.shape = AS_HE_IS;
+        f.shape[(size_t)slider] = 130;
+        const Figure big = shaped(f);
+
+        CHECK(big.parts[2].shift_front == doctest::Approx(-18));
+        CHECK(big.parts[1].shift_front <= -2); /* the root goes out with the body, never in */
+    }
+    f.shape = AS_HE_IS;
+    f.shape[(size_t)Shape::Build] = 130;
+    CHECK(shaped(f).parts[1].shift_front == doctest::Approx(-2.6));
+    /* neither the belly nor the seat takes hold of it */
+    f.shape = AS_HE_IS;
+    f.shape[(size_t)Shape::Belly] = 200;
+    f.shape[(size_t)Shape::Hips] = 150;
+    CHECK(shaped(f).parts[1].rings == root.rings);
+    /* a smaller one has a smaller tail */
+    f.shape = AS_HE_IS;
+    f.shape[(size_t)Shape::Size] = 70;
+    CHECK(shaped(f).parts[2].shift_front == doctest::Approx(-12.6));
+    /* and it keeps its height over the ground: with the legs, not with the upper body */
+    f.shape = AS_HE_IS;
+    f.shape[(size_t)Shape::Torso] = 125;
+    CHECK(shaped(f).parts[2].rings[0].at == doctest::Approx(tip.rings[0].at / 1.25));
+    f.shape = AS_HE_IS;
+    f.shape[(size_t)Shape::Legs] = 120;
+    CHECK(shaped(f).parts[2].rings[0].at == doctest::Approx(tip.rings[0].at * 1.2));
+}
+
 TEST_CASE("a part that ends behind its bone does not jump at the first touch of a slider")
 {
     Figure f = whole_figure();

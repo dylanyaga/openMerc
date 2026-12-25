@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <iterator>
 
+#include "app/choice.h"
 #include "app/colour_editor.h"
 #include "app/colours.h"
 #include "app/cut_out.h"
@@ -30,15 +31,6 @@ namespace {
 constexpr float GRID = 416, BESIDE = 328, COLOURS = 264;
 constexpr ImU32 GROUND = IM_COL32(24, 24, 32, 255), LINE = IM_COL32(52, 54, 68, 255),
                 MIDDLE = IM_COL32(110, 114, 140, 255), UNDER_MOUSE = IM_COL32(255, 210, 90, 255);
-
-bool choice(const char *words, bool chosen)
-{
-    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(chosen ? ImGuiCol_ButtonActive : ImGuiCol_Button));
-    const bool clicked = ImGui::Button(words);
-
-    ImGui::PopStyleColor();
-    return clicked;
-}
 
 /* the facing beside this one */
 int a_little_to_the_side(int facing)

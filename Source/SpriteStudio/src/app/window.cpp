@@ -16,6 +16,7 @@
 #include <cmath>
 #include <filesystem>
 
+#include "app/choice.h"
 #include "app/colour_editor.h"
 #include "app/colours.h"
 #include "app/help.h"
@@ -108,20 +109,6 @@ template <class F> void panel(const char *id, ImVec2 at, ImVec2 size, F contents
         contents();
     }
     ImGui::End();
-}
-
-/* a button that stays bright while it is the chosen one */
-bool choice(const char *name, bool chosen, ImVec2 size = {0, 0})
-{
-    if (chosen) {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
-    }
-    const bool clicked = ImGui::Button(name, size);
-
-    if (chosen) {
-        ImGui::PopStyleColor();
-    }
-    return clicked;
 }
 
 /* a picture to click: a frame around it, bright when chosen */

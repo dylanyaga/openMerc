@@ -19,7 +19,7 @@
 
 /* the frame of the button just made (an InvisibleButton): lit when chosen, lighter under the mouse; returns the colour
    its picture is drawn in */
-inline ImU32 icon_button_frame(bool chosen, bool off = false)
+inline ImU32 icon_button_frame(bool chosen)
 {
     const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
     ImDrawList *d = ImGui::GetWindowDrawList();
@@ -29,7 +29,7 @@ inline ImU32 icon_button_frame(bool chosen, bool off = false)
                      : ImGui::IsItemHovered() ? IM_COL32(60, 60, 80, 255)
                                               : IM_COL32(35, 35, 48, 255));
     d->AddRect(p0, p1, chosen ? IM_COL32(255, 210, 90, 255) : IM_COL32(90, 90, 110, 255));
-    return off ? IM_COL32(95, 95, 105, 255) : chosen ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255);
+    return chosen ? IM_COL32(255, 240, 200, 255) : IM_COL32(210, 210, 225, 255);
 }
 
 /* a crate (the Items workspace, the Place tool) in the box p0 - p1 */

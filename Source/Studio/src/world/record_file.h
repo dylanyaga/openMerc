@@ -22,7 +22,6 @@
 #include <string>
 #include <vector>
 #include "Common/record_fields.h"
-#include "Common/record_fields.h"
 #include "Common/toml.h"
 
 struct RecordFile {

@@ -43,6 +43,6 @@ void recipe_list(const Editor &ed, const MapData &map, RecipeUi &ui);
 /* the chosen book's table in the middle; returns what to say */
 std::string recipe_editor(Editor &ed, const MapData &map, RecipeUi &ui);
 /* what the chosen book is for */
-void recipe_help(const MapData &map, const RecipeUi &ui);
+void recipe_help(const RecipeUi &ui);
 
 #endif

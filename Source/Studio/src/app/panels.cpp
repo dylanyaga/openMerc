@@ -851,7 +851,7 @@ ToolIcons::~ToolIcons()
     }
 }
 
-void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_only_off)
+void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws)
 {
     struct Entry {
         Tool tool;
@@ -886,23 +886,18 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
             continue;
         }
         const bool active = ed.brush.tool == e->tool;
-        /* what paints or picks tiles has nothing to do on the Items and NPCs layers */
-        const bool off = tiles_only_off && (e->tool == Tool::Pencil || e->tool == Tool::Rect || e->tool == Tool::Fill ||
-                                            e->tool == Tool::Pick || e->tool == Tool::Wand);
 
         if (drawn++ &&
             ImGui::GetItemRectMax().x + 4 + size <= ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x) {
             ImGui::SameLine(0, 4); /* a narrow panel wraps the row */
         }
         ImGui::PushID(n);
-        ImGui::BeginDisabled(off);
-        if (ImGui::InvisibleButton("##tool", ImVec2(size, size)) && !off) {
+        if (ImGui::InvisibleButton("##tool", ImVec2(size, size))) {
             ed.brush.tool = e->tool;
         }
-        ImGui::EndDisabled();
         const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
         ImDrawList *d = ImGui::GetWindowDrawList();
-        const ImU32 ink = icon_button_frame(active, off);
+        const ImU32 ink = icon_button_frame(active);
 
         if (icons.texture[e->icon]) { /* a picture from the icons folder, tinted like the drawn ones */
             d->AddImage((ImTextureID)(uintptr_t)icons.texture[e->icon], ImVec2(p0.x + 4, p0.y + 4),
@@ -910,12 +905,8 @@ void tool_icons(Editor &ed, const ToolIcons &icons, Workspace ws, bool tiles_onl
         } else {
             draw_icon(d, e->tool, p0, p1, ink);
         }
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            if (off) {
-                ImGui::SetTooltip("%s: not for items and NPCs", e->name);
-            } else {
-                ImGui::SetTooltip("%s (%s)", e->name, e->key);
-            }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("%s (%s)", e->name, e->key);
         }
         ImGui::PopID();
     }

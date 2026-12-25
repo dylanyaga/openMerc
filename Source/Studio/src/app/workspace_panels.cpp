@@ -231,18 +231,6 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
     const bool painting = b.tool == Tool::Pencil || b.tool == Tool::Rect || b.tool == Tool::Fill;
     const bool selecting = b.tool == Tool::Select || b.tool == Tool::Region || b.tool == Tool::Wand;
 
-    if (ws == Workspace::Quests) {
-        return std::string(workspace_info(ws).name) + "  -  choose a quest, edit its form";
-    }
-    if (ws == Workspace::Talk) {
-        return std::string(workspace_info(ws).name) + "  -  choose a topic, edit its answers";
-    }
-    if (ws == Workspace::Recipes) {
-        return std::string(workspace_info(ws).name) + "  -  choose a book, edit its rows";
-    }
-    if (ws == Workspace::Art) {
-        return std::string(workspace_info(ws).name) + "  -  add new pictures, or look at the ones added";
-    }
     if (ws == Workspace::Areas) {
         return s + "  -  click an area's name, then drag its handles";
     }

@@ -459,7 +459,7 @@ const WorkspaceParts PARTS[WORKSPACES] = {
          .middle = [](Desk &d) { knowledge_editor(d.editor, d.map, d.picks.talk); }},
         /* Recipes */
         {.left = [](Desk &d) { recipe_list(d.editor, d.map, d.picks.recipes); },
-         .right = [](Desk &d) { recipe_help(d.map, d.picks.recipes); },
+         .right = [](Desk &d) { recipe_help(d.picks.recipes); },
          .middle = [](Desk &d) { say_if(d, recipe_editor(d.editor, d.map, d.picks.recipes)); }},
         /* Art */
         {.left = [](Desk &d) { art_list(d.art, d.art_env()); },

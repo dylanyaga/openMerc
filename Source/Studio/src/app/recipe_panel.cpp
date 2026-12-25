@@ -153,9 +153,8 @@ void recipe_list(const Editor &ed, const MapData &map, RecipeUi &ui)
     ImGui::TextDisabled("%s", ed.history.recipes_changed() ? "unsaved recipe changes" : "no unsaved recipe changes");
 }
 
-void recipe_help(const MapData &map, const RecipeUi &ui)
+void recipe_help(const RecipeUi &ui)
 {
-    (void)map;
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     if (ui.book < 4) {
         ImGui::TextWrapped("%s", BOOK_HELP[ui.book]);

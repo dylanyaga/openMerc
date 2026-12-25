@@ -20,6 +20,7 @@
 #include "edit/document.h"
 #include "edit/pictures.h"
 #include "edit/stage.h"
+#include "figure/skeleton.h"
 #include "figure/figure_text.h"
 #include "figure/worn.h"
 
@@ -572,4 +573,38 @@ TEST_CASE("the pictures follow the character")
     p.follow(f.d);
     CHECK_FALSE(p.at(0) == before);
     CHECK(p.at(0) == drawn(DX_UP));
+}
+
+TEST_CASE("a spider's sliders change its own parts, and a person's do nothing to it")
+{
+    Figure spider = plain_figure({ball(Bone::Head, Side::Middle, 50, 2), ball(Bone::Abdomen, Side::Middle, 50, 2)});
+
+    spider.kind = BodyKind::Spider;
+
+    const auto moved = [&spider](Shape s, double percent) {
+        Figure f = spider;
+
+        f.shape[(size_t)s] = percent;
+        return shaped(f);
+    };
+    const Figure head = moved(Shape::Head, 150), rear = moved(Shape::Abdomen, 200), legs = moved(Shape::Legs, 120);
+
+    CHECK(head.parts[0].rings[0].wide == doctest::Approx(3));
+    CHECK(head.parts[1].rings[0].wide == doctest::Approx(2));
+    CHECK(rear.parts[0].rings[0].wide == doctest::Approx(2));
+    CHECK(rear.parts[1].rings[0].wide == doctest::Approx(4));
+    CHECK(rear.spider.abdomen == doctest::Approx(2 * spider.spider.abdomen));
+    CHECK(legs.spider.foot_out1 == doctest::Approx(1.2 * spider.spider.foot_out1));
+    CHECK(legs.spider.angle1 == spider.spider.angle1);
+    CHECK(moved(Shape::Belly, 200).parts == spider.parts);
+    CHECK(moved(Shape::Belly, 200).spider == spider.spider);
+
+    /* half as large: every point of it is half as far from the floor under it */
+    const Figure small = moved(Shape::Size, 50);
+    const Vec3 full = place_spider(spider.spider, {}).bone(Bone::Lower2, Side::Left).point(100);
+    const Vec3 half = place_spider(small.spider, {}).bone(Bone::Lower2, Side::Left).point(100);
+
+    CHECK(half.x == doctest::Approx(full.x / 2));
+    CHECK(half.y == doctest::Approx(full.y / 2));
+    CHECK(half.z == doctest::Approx(full.z));
 }

@@ -130,7 +130,10 @@ Skeleton place_spider(const SpiderBody &body, const Pose &pose)
             s.bones[b][i] = p;
         };
 
-        put((int)Bone::Hips, {under, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG});
+        put((int)Bone::Hips, {under, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG * body.trunk});
+        const Vec3 head = under + Vec3{body.front + 1.1, 0, 0};
+
+        put((int)Bone::Head, {head, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG * body.head});
         put((int)Bone::Abdomen, from_to(joints, joints + Vec3{-body.abdomen, 0, 0.6}));
         for (int leg = 0; leg < 4; leg++) {
             const double a = radians(pairs[leg].angle - moves[leg][i].swing), lift = moves[leg][i].lift,
@@ -149,13 +152,15 @@ Skeleton place_spider(const SpiderBody &body, const Pose &pose)
             put(first + 2, from_to(middle, tip));
         }
         put((int)Bone::Spit,
-            {under + Vec3{body.front + 4, 0, 1.5}, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, std::max(0.0, pose.spit)});
+            {head + Vec3{2.9, 0, 1.5} * body.head, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, std::max(0.0, pose.spit)});
     }
     const Turn spun = about_z(pose.spin); /* about where it stands */
+    const Vec3 floor = moved + Vec3{0, 0, body.ground};
 
     for (auto &pair : s.bones) {
         for (PlacedBone &b : pair) {
-            b.from = moved + spun * (b.from - moved);
+            b.from = floor + spun * (b.from - floor) * body.size; /* its size is about the floor under it */
+            b.length *= body.size;
             b.along = spun * b.along;
             b.front = spun * b.front;
             b.out = spun * b.out;

@@ -138,6 +138,9 @@ int main(int argc, char **argv)
         return failed(err);
     }
     if (args[0] == "fit") {
+        if (subject.figure.kind != BodyKind::Person) {
+            return failed("only a person can be fitted so far");
+        }
         const std::string &what = args[3];
         std::string doing = what;
         const bool poses_stay = what == "figure" || what == "look"; /* others may share them */

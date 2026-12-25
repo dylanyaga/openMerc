@@ -191,7 +191,56 @@ void apply(Figure &f, Shape slider, double by)
     case Shape::Weapon:
         lengthen(f, by, {&Body::weapon});
         break;
+    case Shape::Body:
+    case Shape::Abdomen:
     case Shape::Count:
+        break;
+    }
+}
+
+void apply_spider(Figure &f, Shape slider, double by)
+{
+    SpiderBody &b = f.spider;
+    const auto on = [](Bone bone) {
+        return [bone](Bone which) {
+            return which == bone;
+        };
+    };
+    const auto legs = [](Bone bone) {
+        return bone >= Bone::Upper1 && bone <= Bone::Lower4;
+    };
+
+    switch (slider) {
+    case Shape::Size:
+        b.size *= by;
+        thicken_all(f, by, [](Bone) { return true; });
+        break;
+    case Shape::Head:
+        b.head *= by;
+        thicken_all(f, by, on(Bone::Head));
+        break;
+    case Shape::Body:
+        b.trunk *= by;
+        b.front *= by;
+        b.leg_root *= by;
+        thicken_all(f, by, on(Bone::Hips));
+        break;
+    case Shape::Abdomen:
+        b.abdomen *= by;
+        thicken_all(f, by, on(Bone::Abdomen));
+        break;
+    case Shape::Legs:
+        for (double SpiderBody::*v :
+             {&SpiderBody::knee_out1, &SpiderBody::knee_out2, &SpiderBody::knee_out3, &SpiderBody::knee_out4,
+              &SpiderBody::knee_up1, &SpiderBody::knee_up2, &SpiderBody::knee_up3, &SpiderBody::knee_up4,
+              &SpiderBody::foot_out1, &SpiderBody::foot_out2, &SpiderBody::foot_out3, &SpiderBody::foot_out4}) {
+            b.*v *= by;
+        }
+        break;
+    case Shape::LegWidth:
+        thicken_all(f, by, legs);
+        break;
+    default: /* a person's */
         break;
     }
 }
@@ -236,7 +285,12 @@ Figure shaped(const Figure &figure)
     Figure out = figure;
 
     out.shape = AS_HE_IS;
-    if (figure.kind != BodyKind::Person) { /* the sliders are a person's */
+    if (figure.kind == BodyKind::Spider) {
+        for (int i = 0; i < SHAPES; i++) {
+            if (values[(size_t)i] != 100) {
+                apply_spider(out, (Shape)i, values[(size_t)i] / 100);
+            }
+        }
         return out;
     }
     for (int i = 0; i < SHAPES; i++) {

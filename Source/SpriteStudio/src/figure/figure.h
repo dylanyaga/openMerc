@@ -67,6 +67,8 @@ struct SpiderBody {
     double angle2 = 74.2, knee_out2 = 10.6, knee_up2 = 0.8, foot_out2 = 17.9;
     double angle3 = 98.5, knee_out3 = 8.7, knee_up3 = 1.2, foot_out3 = 18.6;
     double angle4 = 146.2, knee_out4 = 9.1, knee_up4 = 1, foot_out4 = 18.7;
+    /* what the sliders make of it, 1 as it is; in no file */
+    double size = 1, head = 1, trunk = 1;
 
     bool operator==(const SpiderBody &) const = default;
 };
@@ -145,7 +147,7 @@ inline constexpr const char *BONE_NAMES[BONES] = {
 /* is this one of the bones of this kind of body? */
 inline constexpr bool has_bone(BodyKind kind, Bone b)
 {
-    return kind == BodyKind::Spider ? b == Bone::Hips || b >= Bone::Abdomen : b < Bone::Abdomen;
+    return kind == BodyKind::Spider ? b == Bone::Hips || b == Bone::Head || b >= Bone::Abdomen : b < Bone::Abdomen;
 }
 
 /* on which side of him; on a bone he has only one of, `Both` is the part and its mirror image */

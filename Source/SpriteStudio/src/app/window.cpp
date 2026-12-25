@@ -321,6 +321,11 @@ void Window::left_panel()
     for (const auto &t : TABS) {
         room -= ImGui::CalcTextSize(t.name).x + GAP;
     }
+    if (document.figure().kind == BodyKind::Spider) { /* what the other tabs hold is for people */
+        tab = Tab::Shape;
+        shape_panel();
+        return;
+    }
     for (const auto &t : TABS) {
         if (t.tab != Tab::Shape) {
             ImGui::SameLine(0, GAP);
@@ -517,14 +522,26 @@ void Window::shape_panel()
             {"Trunk", {Shape::Shoulders, Shape::Chest, Shape::Belly, Shape::Hips, Shape::Torso}},
             {"Arms and legs", {Shape::Arms, Shape::ArmWidth, Shape::Legs, Shape::LegWidth}},
             {"In the hand", {Shape::Weapon}},
+            {"Its parts", {Shape::Body, Shape::Abdomen}},
     };
     const float reset = ImGui::GetFrameHeight();
+    const bool spider = document.figure().kind == BodyKind::Spider;
+    const auto has = [spider](Shape s) {
+        return spider ? SHAPE_SLIDERS[(size_t)s].spider : SHAPE_SLIDERS[(size_t)s].person;
+    };
 
     for (const auto &group : GROUPS) {
+        if (std::ranges::none_of(group.sliders, has)) {
+            continue;
+        }
         ImGui::Spacing();
         ImGui::TextDisabled("%s", group.name);
         for (const Shape s : group.sliders) {
             const ShapeSlider &slider = SHAPE_SLIDERS[(size_t)s];
+
+            if (!has(s)) {
+                continue;
+            }
             const double value = document.shape(s);
             /* the mark stands in the middle at 100, whatever the two ends are */
             float mark =

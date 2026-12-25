@@ -524,6 +524,61 @@ TEST_CASE("the swing and lift of a spider's legs are kept in a pose file and mov
     }
 }
 
+TEST_CASE("each measure of a spider's legs, and each value of a pose, moves the legs it is named after and no others")
+{
+    const auto same = [](const PlacedBone &a, const PlacedBone &b) {
+        const Vec3 from = a.point(0) - b.point(0), to = a.point(100) - b.point(100);
+
+        return std::sqrt(dot(from, from)) + std::sqrt(dot(to, to)) < 1e-9;
+    };
+    /* the pairs whose bones are elsewhere now, a bit for each: 1 to 8 the right legs, 16 to 128 the left ones */
+    const auto moved = [&same](const Skeleton &a, const Skeleton &b) {
+        int legs = 0;
+
+        for (int leg = 0; leg < 4; leg++) {
+            for (const Side side : {Side::Right, Side::Left}) {
+                for (int part = 0; part < 3; part++) {
+                    const Bone bone = (Bone)((int)Bone::Upper1 + 3 * leg + part);
+
+                    legs |= same(a.bone(bone, side), b.bone(bone, side)) ? 0
+                                                                         : 1 << (side == Side::Left ? leg + 4 : leg);
+                }
+            }
+        }
+        return legs;
+    };
+    const Skeleton still = place_spider(SpiderBody{}, Pose{});
+    int asked = 0;
+
+    for (const SpiderMeasure &m : SPIDER_MEASURES) {
+        const int leg = std::string(m.name).back() - '1';
+
+        if (leg >= 0 && leg < 4) {
+            SpiderBody body;
+
+            INFO(m.name);
+            body.*m.value += 1;
+            CHECK(moved(place_spider(body, Pose{}), still) == (1 | 16) << leg);
+            asked++;
+        }
+    }
+    CHECK(asked == 16);
+    for (const PoseValue &v : SPIDER_POSE_VALUES) {
+        const std::string name = v.name;
+        const int leg = name.back() - '1';
+
+        if (leg >= 0 && leg < 4) {
+            Pose pose;
+
+            INFO(name);
+            pose.*v.value += 1;
+            CHECK(moved(place_spider(SpiderBody{}, pose), still) == (name.starts_with("left") ? 16 : 1) << leg);
+            asked++;
+        }
+    }
+    CHECK(asked == 16 + 24);
+}
+
 TEST_CASE("a spider reaches out, spins about where it stands, and its spit is seen only when it spits")
 {
     Pose stand, reaching, spun, spitting;

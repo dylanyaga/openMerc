@@ -596,8 +596,39 @@ TEST_CASE("a spider's sliders change its own parts, and a person's do nothing to
     CHECK(rear.spider.abdomen == doctest::Approx(2 * spider.spider.abdomen));
     CHECK(legs.spider.foot_out1 == doctest::Approx(1.2 * spider.spider.foot_out1));
     CHECK(legs.spider.angle1 == spider.spider.angle1);
+    for (const SpiderMeasure &m : SPIDER_MEASURES) { /* all of what a leg goes out and up by, nothing else */
+        const std::string name = m.name;
+        const bool of_length = name.find("knee") != std::string::npos || name.find("foot") != std::string::npos;
+
+        INFO(name);
+        CHECK(legs.spider.*m.value == doctest::Approx((of_length ? 1.2 : 1) * spider.spider.*m.value));
+    }
+    CHECK(legs.parts == spider.parts);
+    CHECK(moved(Shape::LegWidth, 150).spider == spider.spider);
+    CHECK(moved(Shape::LegWidth, 150).parts == spider.parts); /* (it has no leg here) */
     CHECK(moved(Shape::Belly, 200).parts == spider.parts);
     CHECK(moved(Shape::Belly, 200).spider == spider.spider);
+
+    /* the middle grows with the places of the legs and the head on it */
+    spider.parts = {ball(Bone::Hips, Side::Middle, 50, 2), ball(Bone::Upper1, Side::Both, 50, 2),
+                    ball(Bone::Lower4, Side::Both, 50, 2), ball(Bone::Spit, Side::Middle, 50, 2)};
+    const auto widths = [&moved](Shape s) {
+        std::vector<int> all;
+
+        for (const Part &p : moved(s, 150).parts) {
+            all.push_back((int)std::lround(10 * p.rings[0].wide));
+        }
+        return all;
+    };
+    CHECK(widths(Shape::Body) == std::vector<int>{30, 20, 20, 20});
+    CHECK(widths(Shape::LegWidth) == std::vector<int>{20, 30, 30, 20});
+    CHECK(widths(Shape::Size) == std::vector<int>{30, 30, 30, 30});
+    const SpiderBody wide = moved(Shape::Body, 150).spider;
+    CHECK(wide.trunk == doctest::Approx(1.5));
+    CHECK(wide.front == doctest::Approx(1.5 * spider.spider.front));
+    CHECK(wide.leg_root == doctest::Approx(1.5 * spider.spider.leg_root));
+    CHECK(wide.foot_out1 == spider.spider.foot_out1);
+    CHECK(moved(Shape::Head, 150).spider.head == doctest::Approx(1.5));
 
     /* half as large: every point of it is half as far from the floor under it */
     const Figure small = moved(Shape::Size, 50);

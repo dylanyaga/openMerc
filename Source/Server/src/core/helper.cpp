@@ -102,6 +102,11 @@ void titlecase_str(char *str)
     }
 }
 
+bool all_digits(const char *s)
+{
+    return *s && strspn(s, "0123456789") == strlen(s);
+}
+
 /* Returns 1 if the <abbr> is an abbreviation of <name> */
 int prefix(const char *abbr, const char *name)
 {

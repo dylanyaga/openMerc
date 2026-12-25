@@ -16,7 +16,6 @@
  * and `respawn` programs: while a server runs they are sent to its
  * console, else done on world.db), players / player / player-set, init, migrate, api.
  */
-#include <cctype>
 #include <filesystem>
 #include <cerrno>
 #include <cstdio>
@@ -45,6 +44,7 @@
 #include "app/player_commands.h"
 #include "Common/quote.h"
 #include "app/console.h"
+#include "core/helper.h"
 #include "game/session/passwords.h"
 
 /* new login keys for the player <name>, in the World (the server's, or
@@ -73,19 +73,6 @@ int admin_reset_password(const char *name, std::string &msg)
     snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", Character(cn)->name, cn);
     msg = buf;
     return 0;
-}
-
-static bool all_digits(const char *s)
-{
-    if (!*s) {
-        return false;
-    }
-    for (; *s; s++) {
-        if (!isdigit((unsigned char)*s)) {
-            return false;
-        }
-    }
-    return true;
 }
 
 /* <number>: asks the server to reset (respawn) that NPC template;

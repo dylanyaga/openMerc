@@ -23,6 +23,7 @@
 #include "Common/player_fields.h"
 #include "app/game_log.h"
 #include "app/player_commands.h"
+#include "core/helper.h"
 #include "core/server.h"
 #include "storage/db/record_fields.h"
 #include "storage/record_toml.h"
@@ -33,11 +34,6 @@ namespace {
 bool is_player_record(Character c)
 {
     return c->used != USE_EMPTY && c.is_player();
-}
-
-bool all_digits(const char *s)
-{
-    return *s && strspn(s, "0123456789") == strlen(s);
 }
 
 /* the player with this number or this whole name (case ignored), or none */

@@ -395,8 +395,7 @@ int Console::find_char(const char *what)
 {
     int co;
 
-    if (*what && strspn(what, "0123456789") == strlen(what)) /* all digits: a number */
-    {
+    if (all_digits(what)) {
         co = atoi(what);
         if (!Character(co).sane() || Character(co)->used == USE_EMPTY) {
             out("No character %s.", what);

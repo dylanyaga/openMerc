@@ -27,6 +27,8 @@ ssize_t xwrite(int fd, const void *buf, size_t len);
 extern const char *who_rank_name[];
 void titlecase_str(char *str);
 int prefix(const char *abbr, const char *name);
+/* a number and nothing else; an empty text is none */
+bool all_digits(const char *s);
 /* how long ago that many ticks are: "just now", "5 minutes ago", ... "3 months ago" */
 std::string ago(int ticks);
 /* "1st", "2nd", "11th", "21st" */

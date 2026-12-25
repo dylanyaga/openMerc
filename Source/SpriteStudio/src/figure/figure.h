@@ -54,8 +54,8 @@ inline constexpr BodyMeasure BODY_MEASURES[] = {
         {"weapon", &Body::weapon},
 };
 
-/* What a spider is measured by (no name of these may be one of a person's, BODY_MEASURES), in pixels but for the angles, which are degrees from straight ahead. Its four pairs of
-   legs are counted from the front. */
+/* What a spider is measured by (no name of these may be one of a person's, BODY_MEASURES), in pixels but for the
+   angles, which are degrees from straight ahead. Its four pairs of legs are counted from the front. */
 struct SpiderBody {
     double height = 10.6;  /* the middle of its underside above the tips of its legs */
     double hips = 1.8;     /* the leg joints above that */
@@ -174,9 +174,6 @@ struct Colour {
     bool operator==(const Colour &) const = default;
 };
 
-/* How a surface takes the light, in percent: always there, by the light that falls on it, and a shine that is the
-   narrower the higher `sharpness`. `grain` is how unevenly: each pixel of a part is that much lighter or darker at
-   most, the same one in every pose. */
 /* darker marks on a surface, fixed to the part as the grain is */
 enum class Pattern {
     Plain,
@@ -189,6 +186,9 @@ enum class Pattern {
 inline constexpr int PATTERNS = (int)Pattern::Count;
 inline constexpr const char *PATTERN_NAMES[PATTERNS] = {"plain", "stripes", "spots", "scales"};
 
+/* How a surface takes the light, in percent: always there, by the light that falls on it, and a shine that is the
+   narrower the higher `sharpness`. `grain` is how unevenly: each pixel of a part is that much lighter or darker at
+   most, the same one in every pose. */
 struct Material {
     std::string name;
     Colour colour;

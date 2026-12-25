@@ -30,7 +30,8 @@ inline constexpr double usual_width(Place p)
 const Worn *fitting(const Figure &look, Place place);
 
 /* He gets what of the look fits this place, instead of what he had there; nothing if nothing does. A new emblem lies
-   where the old one was and is as large; on a sleeve it is smaller than on the trunk. A material he has already under that name keeps his colours. */
+   where the old one was and is as large; on a sleeve it is smaller than on the trunk. A material he has already under
+   that name keeps his colours. */
 void put_on(Figure &figure, const Figure &look, Place place);
 
 /* the emblem of the look, exactly as it lies there and in its own colours */

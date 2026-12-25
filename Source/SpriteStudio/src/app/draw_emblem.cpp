@@ -10,7 +10,6 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What a figure wears: put on, taken off, and what is seen of it. */
 #include "app/draw_emblem.h"
 
 #include <algorithm>

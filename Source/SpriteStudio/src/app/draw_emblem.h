@@ -10,7 +10,6 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What a figure wears: put on, taken off, and what is seen of it. */
 /* The grid somebody draws an emblem on, with the character wearing it beside the grid. */
 #ifndef FIGURES_DRAW_EMBLEM_H
 #define FIGURES_DRAW_EMBLEM_H

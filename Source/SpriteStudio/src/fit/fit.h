@@ -39,8 +39,8 @@ struct Knob {
 };
 
 std::vector<Knob> body_knobs();
-/* every angle of the poses `of` gives a reference to, so several can be found at once */
-/* how a cloak trails is among them only if asked for: on who wears none it would be searched for in vain */
+/* Every angle of the poses `of` gives a reference to, so several can be found at once. How a cloak trails is among them
+   only if asked for: on who wears none it would be searched for in vain. */
 std::vector<Knob> pose_knobs(const std::function<Pose &(Subject &)> &of, bool cloak = false);
 /* the rings, ends, squareness and place of a part */
 std::vector<Knob> part_knobs(const Figure &figure, size_t part);
@@ -62,7 +62,8 @@ struct Judge {
     double operator()(const Subject &subject) const;
 };
 
-/* the standing pose from sixteen sides: the facings and the ways in the middle between them, as far as there are pictures */
+/* the standing pose from sixteen sides: the facings and the ways in the middle between them, as far as there are
+   pictures */
 Judge judge_stand(const PictureSet &original);
 /* the same and every other picture of the walk: long steps show the hips and the thighs better than standing does */
 Judge judge_body(const PictureSet &original);

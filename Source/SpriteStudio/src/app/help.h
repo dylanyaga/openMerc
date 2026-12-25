@@ -10,7 +10,7 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What a figure wears: put on, taken off, and what is seen of it. */
+/* What is said about a widget while the mouse rests on it. */
 #ifndef FIGURES_HELP_H
 #define FIGURES_HELP_H
 

@@ -10,7 +10,6 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What a figure wears: put on, taken off, and what is seen of it. */
 /* The grid an emblem is drawn on, and what becomes of the drawing. */
 #include "figures_test.h"
 

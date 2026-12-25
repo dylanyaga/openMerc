@@ -88,7 +88,6 @@ struct Program {
         screen->hold(false);
         screen->frame();
     }
-    /* where a colour is chosen */
     /* a list has no words of its own: it is found by how many rows it is above the numbers */
     void open_list(int rows_up)
     {

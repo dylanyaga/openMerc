@@ -10,7 +10,7 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What a figure wears: put on, taken off, and what is seen of it. */
+/* The part of a picture that a small one shows: his head, his trunk, or all of him. */
 #ifndef FIGURES_CUT_OUT_H
 #define FIGURES_CUT_OUT_H
 

@@ -10,7 +10,6 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What a figure wears: put on, taken off, and what is seen of it. */
 /* Choosing a colour and how it shines. */
 #ifndef FIGURES_COLOUR_EDITOR_H
 #define FIGURES_COLOUR_EDITOR_H

@@ -10,7 +10,6 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What a figure wears: put on, taken off, and what is seen of it. */
 /* An emblem while it is being drawn: a square of small squares, its colours, and the way back. */
 #ifndef FIGURES_DRAWING_BOARD_H
 #define FIGURES_DRAWING_BOARD_H

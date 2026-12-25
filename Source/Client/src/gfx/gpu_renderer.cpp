@@ -13,9 +13,7 @@
 
 #include "core/compat.h"
 
-#include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include "app/app.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,30 +24,6 @@
 #include "game/layout.h" /* ui_iso_tile */
 #include "gfx/fx_bits.h"
 #include "gfx/noise.h"
-#include "gfx/shaders/sprite_shaders.h"
-
-static SDL_GPUShader *make_shader(SDL_GPUDevice *dev, SDL_GPUShaderStage stage, const unsigned char *code, size_t size,
-                                  int samplers, int uniforms)
-{
-    SDL_GPUShaderCreateInfo info = {};
-
-    info.code = code;
-    info.code_size = size;
-    info.entrypoint = "main";
-    info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-    info.stage = stage;
-    info.num_samplers = (Uint32)samplers;
-    info.num_uniform_buffers = (Uint32)uniforms;
-    return SDL_CreateGPUShader(dev, &info);
-}
-
-/* what everything is drawn into and read from; half floats for where things stand: every card can draw into both,
-   blend them and read them */
-static constexpr SDL_GPUTextureFormat STANDS_FORMAT = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
-
-/* the pictures a fragment shader can read: its own, stands, noise, and four of the light */
-static constexpr int SAMPLERS = 7;
-static constexpr SDL_GPUTextureFormat SHADE_FORMAT = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
 
 void GpuRenderer::Scene::make(SDL_GPUDevice *dev, GpuTextures &from, int new_w, int new_h)
 {
@@ -57,8 +31,8 @@ void GpuRenderer::Scene::make(SDL_GPUDevice *dev, GpuTextures &from, int new_w, 
     w = new_w;
     h = new_h;
     colour = from.make_target(w, h);
-    stands = from.make_target(w, h, STANDS_FORMAT);
-    shade = from.make_target(w, h, SHADE_FORMAT);
+    stands = from.make_target(w, h, GpuPipelines::STANDS);
+    shade = from.make_target(w, h, GpuPipelines::SHADE);
 }
 
 void GpuRenderer::Scene::release(SDL_GPUDevice *dev)
@@ -76,86 +50,8 @@ void GpuRenderer::make_canvas(void)
     quads.canvas_h = cast.canvas_h = (float)canvas_h;
 }
 
-/* how each way of blending mixes what is drawn (src) with what is there (dst); only Normal changes the canvas's alpha */
-static SDL_GPUColorTargetBlendState blending(Blend how)
-{
-    SDL_GPUColorTargetBlendState b = {};
-
-    b.enable_blend = true;
-    b.color_blend_op = b.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
-    b.src_color_blendfactor = b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-    b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    switch (how) {
-    case Blend::Normal: /* straight alpha */
-        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        b.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-        b.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        break;
-    case Blend::Add:
-        break;
-    case Blend::Subtract:
-        b.color_blend_op = SDL_GPU_BLENDOP_REVERSE_SUBTRACT;
-        break;
-    case Blend::Multiply:
-        b.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
-        break;
-    case Blend::Darker:
-        b.color_blend_op = SDL_GPU_BLENDOP_MIN;
-        break;
-    case Blend::Over:
-        b.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        break;
-    }
-    return b;
-}
-
-/* one for each shader and way of blending, drawing into the canvas alone and into `stands` too */
-bool GpuRenderer::make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS],
-                                 SDL_GPUShader *falling, SDL_GPUShader *shadow)
-{
-    const SDL_GPUVertexInputState quads_corners = pi.vertex_input_state;
-    SDL_GPUShader *const quads_shader = pi.vertex_shader;
-    SDL_GPUColorTargetDescription target[2] = {};
-
-    pi.target_info.color_target_descriptions = target;
-    target[0].format = GpuTextures::FORMAT;
-    target[1].format = STANDS_FORMAT;
-    for (int with_stands = 0; with_stands < 2; with_stands++) {
-        pi.target_info.num_color_targets = with_stands ? 2 : 1;
-        for (int program = 0; program < PROGRAMS; program++) {
-            const bool own_corners = (Program)program == Program::Falling;
-
-            pi.fragment_shader = shaders[program];
-            pi.vertex_shader = own_corners ? falling
-                               : (Program)program == Program::Shadows || (Program)program == Program::WallShadows
-                                       ? shadow
-                                       : quads_shader;
-            pi.vertex_input_state = own_corners ? SDL_GPUVertexInputState{} : quads_corners;
-            target[0].format = (Program)program == Program::Shadows ? SHADE_FORMAT : GpuTextures::FORMAT;
-            for (int blend = 0; blend < BLENDS; blend++) {
-                target[0].blend_state = blending((Blend)blend);
-                /* the last thing drawn that is not see-through there (the shader's alpha is 0 or 1); light stands
-                   nowhere */
-                target[1].blend_state = blending(Blend::Normal);
-                target[1].blend_state.enable_color_write_mask = (Blend)blend != Blend::Normal;
-                pipelines[with_stands][program][blend] = SDL_CreateGPUGraphicsPipeline(device, &pi);
-                if (!pipelines[with_stands][program][blend]) {
-                    return false;
-                }
-            }
-        }
-    }
-    return true;
-}
-
 int GpuRenderer::init(int x, int y)
 {
-    SDL_GPUGraphicsPipelineCreateInfo pi = {};
-    SDL_GPUVertexBufferDescription vb = {};
-    SDL_GPUVertexAttribute attr[6] = {};
     SDL_GPUSamplerCreateInfo si = {};
 
     canvas_w = x;
@@ -184,60 +80,11 @@ int GpuRenderer::init(int x, int y)
     /* the display paces the frames (vsync, always there); the game draws extra frames between its ticks */
     vsync = SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
 
-    SDL_GPUShader *const vs =
-            make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, sprite_vert_spv, sizeof(sprite_vert_spv), 0, 1);
-    auto fragment = [&](const unsigned char *code, size_t size) {
-        return make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, code, size, SAMPLERS, 2);
-    };
-    SDL_GPUShader *const programs[PROGRAMS] = {
-            /* in the order of enum class Program */
-            fragment(sprite_frag_spv, sizeof(sprite_frag_spv)), fragment(weather_frag_spv, sizeof(weather_frag_spv)),
-            fragment(spells_frag_spv, sizeof(spells_frag_spv)), fragment(shadow_frag_spv, sizeof(shadow_frag_spv)),
-            fragment(shadow_frag_spv, sizeof(shadow_frag_spv)), fragment(falling_frag_spv, sizeof(falling_frag_spv))};
-    SDL_GPUShader *const falling =
-            make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, falling_vert_spv, sizeof(falling_vert_spv), 1, 3);
-
-    SDL_GPUShader *const shadow =
-            make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, shadow_vert_spv, sizeof(shadow_vert_spv), 0, 1);
-
-    if (!vs || !falling || !shadow || std::count(std::begin(programs), std::end(programs), nullptr)) {
+    if (!pipelines_.load_shaders(device)) {
         snprintf(error, sizeof(error), "the shaders were refused: %s", SDL_GetError());
         return -5;
     }
-    vb.slot = 0;
-    vb.pitch = sizeof(QuadBatch::Vertex);
-    vb.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
-    static constexpr struct {
-        SDL_GPUVertexElementFormat format;
-        size_t offset;
-    } members[] = {/* by location in sprite.vert */
-                   {SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(QuadBatch::Vertex, x)},
-                   {SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(QuadBatch::Vertex, u)},
-                   {SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, offsetof(QuadBatch::Vertex, r)},
-                   {SDL_GPU_VERTEXELEMENTFORMAT_UINT, offsetof(QuadBatch::Vertex, fx)},
-                   {SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(QuadBatch::Vertex, stand_x)},
-                   {SDL_GPU_VERTEXELEMENTFORMAT_INT, offsetof(QuadBatch::Vertex, layer)}};
-    for (Uint32 n = 0; n < 6; n++) {
-        attr[n].location = n;
-        attr[n].format = members[n].format;
-        attr[n].offset = (Uint32)members[n].offset;
-    }
-    pi.vertex_shader = vs;
-    pi.vertex_input_state.vertex_buffer_descriptions = &vb;
-    pi.vertex_input_state.num_vertex_buffers = 1;
-    pi.vertex_input_state.vertex_attributes = attr;
-    pi.vertex_input_state.num_vertex_attributes = 6;
-    pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-    pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
-    pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
-    const bool made = make_pipelines(pi, programs, falling, shadow) && make_light();
-    SDL_ReleaseGPUShader(device, vs);
-    SDL_ReleaseGPUShader(device, falling);
-    SDL_ReleaseGPUShader(device, shadow);
-    for (SDL_GPUShader *shader : programs) {
-        SDL_ReleaseGPUShader(device, shader);
-    }
-    if (!made) {
+    if (!pipelines_.make_usual() || !make_light_maps()) {
         snprintf(error, sizeof(error), "the pipeline was refused: %s", SDL_GetError());
         return -6;
     }
@@ -255,7 +102,7 @@ int GpuRenderer::init(int x, int y)
 
     const unsigned char empty_pixel[4] = {};
     nothing = &textures.made("nothing", 1, 1, empty_pixel);
-    nowhere = textures.make_target(1, 1, STANDS_FORMAT);
+    nowhere = textures.make_target(1, 1, GpuPipelines::STANDS);
     if (!sampler || !smooth_sampler || !noise || !nothing->gpu || !nowhere || !room_for(1 << 14)) {
         snprintf(error, sizeof(error), "GPU resources: %s", SDL_GetError());
         return -7;
@@ -291,8 +138,6 @@ void GpuRenderer::deinit(void)
             SDL_ReleaseGPUTexture(device, map->from);
             *map = LightMap();
         }
-        SDL_ReleaseGPUGraphicsPipeline(device, light_pipeline_);
-        light_pipeline_ = nullptr;
         tiles_ = nullptr;
         light_version_ = 0;
         SDL_ReleaseGPUTexture(device, nowhere);
@@ -302,14 +147,7 @@ void GpuRenderer::deinit(void)
         SDL_ReleaseGPUSampler(device, sampler);
         SDL_ReleaseGPUSampler(device, smooth_sampler);
         SDL_ReleaseGPUSampler(device, clamp_sampler);
-        for (auto &programs : pipelines) {
-            for (auto &blends : programs) {
-                for (SDL_GPUGraphicsPipeline *&p : blends) {
-                    SDL_ReleaseGPUGraphicsPipeline(device, p);
-                    p = nullptr;
-                }
-            }
-        }
+        pipelines_.close();
         if (window) {
             SDL_ReleaseWindowFromGPUDevice(device, window);
         }
@@ -744,7 +582,7 @@ void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pas
     SDL_BindGPUIndexBuffer(pass, &by, SDL_GPU_INDEXELEMENTSIZE_32BIT);
     for (size_t i = from; i < to; i++) {
         const QuadBatch::Batch &b = of.batches()[i];
-        const SDL_GPUTextureSamplerBinding tb[SAMPLERS] = {
+        const SDL_GPUTextureSamplerBinding tb[GpuPipelines::SAMPLERS] = {
                 {b.texture ? b.texture : nothing->gpu, b.texture == far_.colour ? smooth_sampler : sampler},
                 {what_stands, sampler},
                 {noise, smooth_sampler},
@@ -752,13 +590,16 @@ void GpuRenderer::draw_batches(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pas
                 {map.from, clamp_sampler},
                 {shade, sampler},
                 {tiles_ ? tiles_->gpu : nothing->gpu, sampler}};
-        SDL_GPUGraphicsPipeline *const wanted = pipelines[with_stands][(int)b.program][(int)b.blend];
+        SDL_GPUGraphicsPipeline *const wanted = pipelines_.get(b.program, b.blend, with_stands);
 
+        if (!wanted) {
+            continue;
+        }
         if (wanted != bound) {
             SDL_BindGPUGraphicsPipeline(pass, wanted);
             bound = wanted;
         }
-        SDL_BindGPUFragmentSamplers(pass, 0, tb, SAMPLERS);
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, GpuPipelines::SAMPLERS);
         if (b.program == Program::Falling) {
             SDL_BindGPUVertexSamplers(pass, 0, tb, 1);
             SDL_PushGPUVertexUniformData(cmd, 2, &b.cells, sizeof(b.cells));
@@ -1001,32 +842,13 @@ SpriteShape GpuRenderer::shape(int nr)
     return textures.sprite(nr).shape;
 }
 
-bool GpuRenderer::make_light(void)
+bool GpuRenderer::make_light_maps(void)
 {
-    SDL_GPUGraphicsPipelineCreateInfo pi = {};
-    SDL_GPUColorTargetDescription target[2] = {};
-
     for (LightMap *map : {&still_map_, &all_map_}) {
-        map->light = textures.make_target(TILEX * LIGHT_PIXELS, TILEY * LIGHT_PIXELS, STANDS_FORMAT);
-        map->from = textures.make_target(TILEX * LIGHT_PIXELS, TILEY * LIGHT_PIXELS, STANDS_FORMAT);
+        map->light = textures.make_target(TILEX * LIGHT_PIXELS, TILEY * LIGHT_PIXELS, GpuPipelines::STANDS);
+        map->from = textures.make_target(TILEX * LIGHT_PIXELS, TILEY * LIGHT_PIXELS, GpuPipelines::STANDS);
     }
-    pi.vertex_shader = make_shader(device, SDL_GPU_SHADERSTAGE_VERTEX, light_vert_spv, sizeof(light_vert_spv), 0, 1);
-    pi.fragment_shader =
-            make_shader(device, SDL_GPU_SHADERSTAGE_FRAGMENT, light_frag_spv, sizeof(light_frag_spv), SAMPLERS, 2);
-    pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-    for (SDL_GPUColorTargetDescription &t : target) {
-        t.format = STANDS_FORMAT;
-        t.blend_state = blending(Blend::Add);
-        t.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-    }
-    pi.target_info.color_target_descriptions = target;
-    pi.target_info.num_color_targets = 2;
-    if (pi.vertex_shader && pi.fragment_shader) {
-        light_pipeline_ = SDL_CreateGPUGraphicsPipeline(device, &pi);
-    }
-    SDL_ReleaseGPUShader(device, pi.vertex_shader);
-    SDL_ReleaseGPUShader(device, pi.fragment_shader);
-    return light_pipeline_ && all_map_.light && all_map_.from && still_map_.light && still_map_.from;
+    return all_map_.light && all_map_.from && still_map_.light && still_map_.from;
 }
 
 /* a colour that is as bright as the strength says */
@@ -1064,7 +886,7 @@ void GpuRenderer::light(const WorldLight &l)
 void GpuRenderer::draw_sources(SDL_GPUCommandBuffer *cmd, const LightMap &into, int from, int to, bool begin)
 {
     SDL_GPUColorTargetInfo targets[2] = {};
-    const SDL_GPUTextureSamplerBinding tb[SAMPLERS] = {
+    const SDL_GPUTextureSamplerBinding tb[GpuPipelines::SAMPLERS] = {
             {nothing->gpu, sampler}, {nowhere, sampler}, {noise, smooth_sampler}, {nowhere, sampler},
             {nowhere, sampler},      {nowhere, sampler}, {tiles_->gpu, sampler}};
 
@@ -1076,8 +898,8 @@ void GpuRenderer::draw_sources(SDL_GPUCommandBuffer *cmd, const LightMap &into, 
         t.cycle = begin;
     }
     if (SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd, targets, 2, nullptr)) {
-        SDL_BindGPUGraphicsPipeline(pass, light_pipeline_);
-        SDL_BindGPUFragmentSamplers(pass, 0, tb, SAMPLERS);
+        SDL_BindGPUGraphicsPipeline(pass, pipelines_.light());
+        SDL_BindGPUFragmentSamplers(pass, 0, tb, GpuPipelines::SAMPLERS);
         SDL_PushGPUVertexUniformData(cmd, 0, &lights_, sizeof(lights_));
         SDL_DrawGPUPrimitives(pass, 6, (Uint32)(to - from), 0, (Uint32)from);
         SDL_EndGPURenderPass(pass);

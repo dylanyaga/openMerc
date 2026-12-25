@@ -1373,6 +1373,64 @@ TEST_CASE("platform: a click on a window of another size lands on the same place
 
 /* no test: SHOW_SPELL=KIND SHOW_OUT=FILE.png SHOW_GAME=FOLDER (show_spell.sh) draws that spell with the game's own
    graphics on a character, at eight ages from left to right, twice as large */
+TEST_CASE("pipelines: any way to draw can be had, and is made once")
+{
+    SDL_GPUDevice *const device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nullptr);
+    GpuPipelines p;
+
+    REQUIRE(device);
+    REQUIRE(p.load_shaders(device));
+    REQUIRE(p.make_usual());
+    CHECK(p.light());
+    CHECK(p.late() == 0);
+    for (int program = 0; program < PROGRAMS; program++) {
+        for (int blend = 0; blend < BLENDS; blend++) {
+            for (bool with_stands : {false, true}) {
+                CAPTURE(program);
+                CAPTURE(blend);
+                SDL_GPUGraphicsPipeline *const one = p.get((Program)program, (Blend)blend, with_stands);
+
+                CHECK(one);
+                CHECK(p.get((Program)program, (Blend)blend, with_stands) == one);
+            }
+        }
+    }
+    CHECK(p.late() > 0);
+    CHECK(p.late() < PROGRAMS * BLENDS * 2);
+    p.close();
+    SDL_DestroyGPUDevice(device);
+}
+
+/* the start makes the pipelines the game draws with: a new one takes some drivers half a second, in the middle of the
+   game. (The last test, so that all the pictures above count too.) */
+TEST_CASE("pipelines: nothing the game draws has to wait for one")
+{
+    LitField f;
+    static unsigned char much[TILEX * TILEY], none[TILEX * TILEY];
+    const WeatherGrid grid = {much, none, none};
+    const Foot person = f.w.foot(28, 27);
+
+    std::fill(std::begin(much), std::end(much), (unsigned char)255);
+    f.wall(28, 28);
+    f.lamps = {{28.5f, 24.5f, 2.2f, 200, 0xFFFFFF}};
+    for (Weather over : {Weather::Fog, Weather::Rain}) {
+        f.picture([&](Renderer &r) { r.shadow({SHORT}, person, 0); },
+                  [&](Renderer &r) {
+                      for (Weather on_ground : {Weather::Puddles, Weather::SnowGround, Weather::RainRings}) {
+                          r.weather(on_ground, grid, f.w.foot(0, 0));
+                      }
+                      r.sprite({SHORT, FX_LIGHTED}, person);
+                      r.shadow_on_wall({SHORT}, person, 0, 28, 28, false, 44);
+                      for (int kind : {SPELL_VISUAL_PROTECT, SPELL_VISUAL_BLAST, SPELL_VISUAL_CURSE}) {
+                          r.spell(kind, 40, true, person, PERSON);
+                      }
+                      r.weather(over, grid, f.w.foot(0, 0));
+                      r.spell(SPELL_VISUAL_BLAST, 40, true, person, PERSON);
+                  });
+    }
+    CHECK(screen->late_pipelines() == 0);
+}
+
 TEST_CASE("show a spell" * doctest::skip())
 {
     constexpr int FLOOR = 1002, SOMEBODY = 5072, AGES = 8;

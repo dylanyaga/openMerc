@@ -28,6 +28,7 @@
 #include "Common/sizes.h"
 #include "gfx/render.h"
 #include "gfx/fx_bits.h"
+#include "gfx/gpu_pipelines.h"
 #include "gfx/gpu_textures.h"
 #include "gfx/quad_batch.h"
 #include "gfx/shadow_pictures.h"
@@ -92,6 +93,11 @@ class GpuRenderer final : public Renderer {
     {
         return cost_;
     }
+    /* pipelines the start had not made: each stopped the game for a moment */
+    int late_pipelines(void) const
+    {
+        return pipelines_.late();
+    }
     void wait(void)
     {
         SDL_WaitForGPUIdle(device);
@@ -112,8 +118,6 @@ class GpuRenderer final : public Renderer {
     void picture_repeat(const Texture &t, int x, int y, int w, int h);
     void dump_canvas(void);
     void make_canvas(void);
-    bool make_pipelines(SDL_GPUGraphicsPipelineCreateInfo pi, SDL_GPUShader *const shaders[PROGRAMS],
-                        SDL_GPUShader *falling, SDL_GPUShader *shadow);
     /* the shaders' uniform block (Frame in shaders/common.glsl, where each is explained) */
     struct ShaderFrame {
         float world[2], ground[2], cloud[2], zoom_at[2];
@@ -144,7 +148,7 @@ class GpuRenderer final : public Renderer {
     struct LightMap {
         SDL_GPUTexture *light = nullptr, *from = nullptr;
     };
-    bool make_light(void);
+    bool make_light_maps(void);
     void draw_light(SDL_GPUCommandBuffer *cmd);
     void draw_sources(SDL_GPUCommandBuffer *cmd, const LightMap &into, int from, int to, bool begin);
     void draw_shade(SDL_GPUCommandBuffer *cmd, const Scene &scene);
@@ -160,7 +164,7 @@ class GpuRenderer final : public Renderer {
 
     SDL_Window *window = nullptr;
     SDL_GPUDevice *device = nullptr;
-    SDL_GPUGraphicsPipeline *pipelines[2][PROGRAMS][BLENDS] = {}; /* [1]: those that also write `stands` */
+    GpuPipelines pipelines_;
     SDL_GPUSampler *sampler = nullptr, *smooth_sampler = nullptr, *clamp_sampler = nullptr;
     SDL_GPUTexture *noise = nullptr; /* (gfx/noise.h) */
     Scene canvas;
@@ -191,7 +195,6 @@ class GpuRenderer final : public Renderer {
     const Texture *tiles_ = nullptr;
     unsigned int tiles_version_ = 0, light_version_ = 0; /* of the picture of the tiles, of still_map_ */
     LightMap still_map_, all_map_;                       /* without and with the sources that move */
-    SDL_GPUGraphicsPipeline *light_pipeline_ = nullptr;
 
     /* the pictures made in memory last a while: the minimap that was drawn, and each weather's grid */
     struct {

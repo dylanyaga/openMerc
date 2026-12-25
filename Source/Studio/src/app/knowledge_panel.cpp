@@ -146,19 +146,7 @@ bool topic_form(KnowledgeTopic &topic, const MapData &map)
                  {"Does", -2, "What the answer does besides the text, or in place of it."},
                  {"", 132}},
                 false)) {
-        for (size_t i = 0; i < topic.answers.size(); i++) {
-            ImGui::PushID((int)i);
-            ImGui::TableNextRow();
-            keep |= answer_row(topic.answers[i], chars);
-            ImGui::TableNextColumn();
-            const bool moved = row_buttons(topic.answers, i);
-
-            ImGui::PopID();
-            if (moved) {
-                keep = true;
-                break;
-            }
-        }
+        keep |= edited_rows(topic.answers, [&chars](KnowledgeAnswer &a) { return answer_row(a, chars); });
         end_list();
     }
     if (ImGui::Button("Add an answer")) {
@@ -184,25 +172,16 @@ bool words_form(Knowledge &k)
     ImGui::SeparatorText("Words that are read as another");
     dim_text("The answers use the first word only: the others count as if it had been said.");
     if (begin_list("##same", {{"Is read", -1}, {"For any of", -4}, {"", 132}}, false)) {
-        for (size_t i = 0; i < k.same.size(); i++) {
-            ImGui::PushID((int)i);
-            ImGui::TableNextRow();
+        keep |= edited_rows(k.same, [](SameWords &same) {
             box_cell();
-            if (text_box("##meaning", k.same[i].meaning, KNOWLEDGE_WORD_LETTERS, "word")) {
-                k.same[i].meaning = lower_text(k.same[i].meaning);
-                keep = true;
-            }
-            box_cell();
-            keep |= words_box("##words", k.same[i].words, "words");
-            ImGui::TableNextColumn();
-            const bool moved = row_buttons(k.same, i);
+            const bool named = text_box("##meaning", same.meaning, KNOWLEDGE_WORD_LETTERS, "word");
 
-            ImGui::PopID();
-            if (moved) {
-                keep = true;
-                break;
+            if (named) {
+                same.meaning = lower_text(same.meaning);
             }
-        }
+            box_cell();
+            return words_box("##words", same.words, "words") || named;
+        });
         end_list();
     }
     if (ImGui::Button("Add a word")) {
@@ -239,8 +218,7 @@ bool riddles_form(Knowledge &k, KnowledgeUi &ui)
     keep |= number_box("##y", r.y, 0, MAP_SIZE - 1);
     if (begin_list("##riddles", {{"The riddle, line by line", -3}, {"Any of these words is right", -2}, {"", 132}},
                    false)) {
-        for (size_t i = 0; i < r.riddles.size(); i++) {
-            Riddle &riddle = r.riddles[i];
+        keep |= edited_rows(r.riddles, [](Riddle &riddle) {
             std::string text;
 
             for (size_t n = 0; n < riddle.lines.size(); n++) {
@@ -248,10 +226,10 @@ bool riddles_form(Knowledge &k, KnowledgeUi &ui)
             }
             const std::string before = text;
 
-            ImGui::PushID((int)i);
-            ImGui::TableNextRow();
             box_cell();
-            keep |= lines_box("##lines", text, RIDDLE_TEXT, (float)std::clamp<size_t>(riddle.lines.size(), 2, 12));
+            const bool told =
+                    lines_box("##lines", text, RIDDLE_TEXT, (float)std::clamp<size_t>(riddle.lines.size(), 2, 12));
+
             if (text != before) {
                 riddle.lines.clear();
                 for (size_t at = 0; at <= text.size();) {
@@ -262,16 +240,8 @@ bool riddles_form(Knowledge &k, KnowledgeUi &ui)
                 }
             }
             box_cell();
-            keep |= words_box("##solutions", riddle.solutions, "words");
-            ImGui::TableNextColumn();
-            const bool moved = row_buttons(r.riddles, i);
-
-            ImGui::PopID();
-            if (moved) {
-                keep = true;
-                break;
-            }
-        }
+            return words_box("##solutions", riddle.solutions, "words") || told;
+        });
         end_list();
     }
     if (ImGui::Button("Add a riddle")) {
@@ -295,22 +265,13 @@ bool switches_form(Knowledge &k, KnowledgeUi &ui)
     std::vector<SwitchNote> &notes = k.notes[ui.row];
 
     if (begin_list("##notes", {{"True", 40}, {"The note", -1}, {"", 132}}, false)) {
-        for (size_t i = 0; i < notes.size(); i++) {
-            ImGui::PushID((int)i);
-            ImGui::TableNextRow();
+        keep |= edited_rows(notes, [](SwitchNote &note) {
             ImGui::TableNextColumn();
-            keep |= ImGui::Checkbox("##true", &notes[i].is_true);
-            box_cell();
-            keep |= text_box("##text", notes[i].text, SWITCH_NOTE_TEXT, "what it says");
-            ImGui::TableNextColumn();
-            const bool moved = row_buttons(notes, i);
+            const bool turned = ImGui::Checkbox("##true", &note.is_true);
 
-            ImGui::PopID();
-            if (moved) {
-                keep = true;
-                break;
-            }
-        }
+            box_cell();
+            return text_box("##text", note.text, SWITCH_NOTE_TEXT, "what it says") || turned;
+        });
         end_list();
     }
     if (ImGui::Button("Add a note")) {

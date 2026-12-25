@@ -344,43 +344,35 @@ bool rewards_form(const char *id, std::vector<QuestReward> &rewards, const Offer
 
     ImGui::PushID(id);
     if (!rewards.empty() && begin_list("##rewards", {{"Type", 110}, {"What", 0}, {"Amount", 0}, {"", 130}}, false)) {
-        for (size_t i = 0; i < rewards.size(); i++) {
-            QuestReward &r = rewards[i];
+        keep |= edited_rows(rewards, [&](QuestReward &r) {
             const GiftWords &words = words_of(GIFTS, &GiftWords::gift, r.gift);
             int type = (int)(&words - GIFTS);
+            bool changed = false;
 
-            ImGui::PushID((int)i);
-            ImGui::TableNextRow();
             box_cell();
             if (choice("##type", type, (int)std::size(GIFTS), [](int g) { return std::string(GIFTS[g].name); })) {
                 r = {GIFTS[type].gift, 0, GIFTS[type].gift == QuestGift::skill ? 0 : 1};
-                keep = true;
+                changed = true;
             }
             box_cell();
             if (r.gift == QuestGift::item) {
-                keep |= pick_template("##item", offers.items, r.what, "(choose an item)");
+                changed |= pick_template("##item", offers.items, r.what, "(choose an item)");
             } else if (r.gift == QuestGift::skill) {
-                keep |= choice("##skill", r.what, MAXSKILL, skill);
+                changed |= choice("##skill", r.what, MAXSKILL, skill);
             } else {
                 cell_hint(words.what);
             }
             box_cell();
             if (r.gift == QuestGift::skill) {
-                keep |= choice("##other", r.amount, MAXSKILL,
-                               [&](int n) { return n ? "Templars learn " + skill(n) : "the same for templars"; });
+                changed |= choice("##other", r.amount, MAXSKILL,
+                                  [&](int n) { return n ? "Templars learn " + skill(n) : "the same for templars"; });
             } else {
                 ImGui::SetNextItemWidth(90);
-                keep |= number_box((std::string(words.amount) + "##amount").c_str(), r.amount, 1,
-                                   r.gift == QuestGift::item ? 40 : 100000000);
+                changed |= number_box((std::string(words.amount) + "##amount").c_str(), r.amount, 1,
+                                      r.gift == QuestGift::item ? 40 : 100000000);
             }
-            ImGui::TableNextColumn();
-            if (row_buttons(rewards, i)) {
-                keep = true;
-                ImGui::PopID();
-                break;
-            }
-            ImGui::PopID();
-        }
+            return changed;
+        });
         end_list();
     }
     if (rewards.size() < QUEST_OBJECTIVES_MAX && ImGui::Button(add)) {

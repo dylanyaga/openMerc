@@ -51,4 +51,25 @@ template <class Row> bool row_buttons(std::vector<Row> &rows, size_t i)
     return false;
 }
 
+/* the rows of a table whose list is edited in it: `fields(row)` fills the cells but the last one, which gets the buttons;
+   true when something of it is to be kept. Once a row was moved the rest waits for the next frame. */
+template <class Row, class Fields> bool edited_rows(std::vector<Row> &rows, Fields fields)
+{
+    bool keep = false;
+
+    for (size_t i = 0; i < rows.size(); i++) {
+        ImGui::PushID((int)i);
+        ImGui::TableNextRow();
+        keep |= fields(rows[i]);
+        ImGui::TableNextColumn();
+        const bool moved = row_buttons(rows, i);
+
+        ImGui::PopID();
+        if (moved) {
+            return true;
+        }
+    }
+    return keep;
+}
+
 #endif

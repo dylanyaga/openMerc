@@ -97,7 +97,8 @@ struct Scene {
     int spells = 0;                           /* 1: every kind on somebody; else its kind + 1, on one person only */
     float hour = 14.5f;
     int moon = 5;
-    bool shut = false; /* the doors */
+    bool shut = false;    /* the doors */
+    bool carried = false; /* everybody has a light in his hand */
 };
 
 const Scene scenes[] = {
@@ -135,6 +136,8 @@ const Scene scenes[] = {
         {"cast enhance, close", 2, 3, {}, SPELL_VISUAL_ENHANCE + 1, 1},
         {"dungeon", 2, 1, {}, false, 1},
         {"dungeon, close", 2, 3, {}, false, 1},
+        {"night, carried, close", 0, 3, {}, false, 1, 5, false, true},
+        {"dungeon, carried", 2, 1, {}, false, 1, 5, false, true},
 };
 
 struct Tile {
@@ -233,6 +236,7 @@ void put_up(const Scene &s, const std::vector<Tile> &tiles, int w, int h)
             t.ch_alpha = strstr(s.name, "ghosts") && dx % 2 ? 100 : 0; /* every second can be seen through */
             t.ch_status = s.where == 3 ? who_status : dx % 2 ? 40 : 1; /* walking right, or standing */
             t.ch_proz = 80;
+            t.ch_light = s.carried ? 60 : 0;
             world.names.told(n + 1, "Somebody", t.ch_id);
             if (s.spells == 1 || (s.spells && !dx && !dy)) {
                 world.spell_fx.start(n + 1, s.spells > 1 ? s.spells - 1 : 1 + (n % SPELL_VISUAL_SKUA_SUMMON), 0);

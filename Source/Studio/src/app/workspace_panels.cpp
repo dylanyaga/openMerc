@@ -266,7 +266,11 @@ std::string mode_line(Workspace ws, const Editor &ed, const MapData &map, const 
         } else if (b.layer == Layer::Zone) {
             snprintf(buf, sizeof(buf), "  -  zone %d", b.zone);
         } else {
-            snprintf(buf, sizeof(buf), "  -  %s %d", b.layer == Layer::Floor ? "background" : "foreground", b.sprite);
+            const char *const what = b.layer == Layer::Floor   ? "background"
+                                     : b.layer == Layer::Decor ? "decoration"
+                                                               : "foreground";
+
+            snprintf(buf, sizeof(buf), "  -  %s %d", what, b.sprite);
         }
         s += buf;
         if (b.tool == Tool::Pencil && b.size > 1) {

@@ -437,6 +437,20 @@ TEST_CASE("Tab switches the Terrain Builder's tab: the brush, the mask and what 
     CHECK(s.desk->editor.brush.layer == Layer::Floor);
 }
 
+TEST_CASE("the line over the map names the layer that is painted")
+{
+    Sitting s;
+
+    for (const auto &[layer, name] :
+         {std::pair(WorldLayer::Floor, "background 700"), std::pair(WorldLayer::Fsprite, "foreground 700"),
+          std::pair(WorldLayer::Decor, "decoration 700")}) {
+        s.desk->paint_with(layer, 700);
+        s.screen->frame();
+        CAPTURE(name);
+        CHECK(s.screen->shows(name));
+    }
+}
+
 TEST_CASE("the right-click menu takes an item to the workspace that edits it")
 {
     Sitting s(Workspace::Move);

@@ -297,13 +297,17 @@ void LightScene::place(DrawList &list, int xoff, int yoff, const ArtForms &art, 
     list.shadows.clear();
     list.on_walls.clear();
     for (const DrawItem &it : list.items) {
-        /* walls and doors throw theirs in the light map */
+        if (!it.casts || (it.alpha > 0 && it.alpha < 255)) { /* what can be seen through throws none */
+            continue;
+        }
         const Caster thing = art.caster(it.nr);
-        const bool clear = it.alpha > 0 && it.alpha < 255; /* what can be seen through throws none */
-        const bool casts = it.casts && !clear && (thing.fence || art.form(it.nr) == ArtForm::Thing);
-        const SpriteShape s = casts ? renderer.shape(it.nr) : SpriteShape();
 
-        if (!casts || s.bottom - s.top < 12) {
+        if (!thing.fence && art.form(it.nr) != ArtForm::Thing) {
+            continue; /* walls and doors throw theirs in the light map */
+        }
+        const SpriteShape s = renderer.shape(it.nr);
+
+        if (s.bottom - s.top < 12) {
             continue;
         }
         const float x = tile_x(it), y = tile_y(it);

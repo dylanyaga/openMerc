@@ -10,7 +10,7 @@ style.
 ## What you can change
 
 - **Shape**: size, build, head, shoulders, chest, belly, hips, the length and width of arms and legs. A dwarf is a few
-  sliders away from a mercenary.
+  sliders away from a mercenary. A tail tucks in by itself when the body grows wide, to stay inside the picture.
 - **Limbs**: head, trunk, each arm and each leg can be flesh, rotten flesh with the bones showing through, half eaten,
   or bare bones. So a skeleton is a body with six bare limbs, and a zombie is anything in between.
 - **Clothes**: weapons, hats and helmets, hair, beards, tops, tunics and tabards to wear over them, shoulders, arms,

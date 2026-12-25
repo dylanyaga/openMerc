@@ -37,14 +37,26 @@ struct Large {
         dots.assign((size_t)(width * width), {-std::numeric_limits<float>::infinity(), -1, 0, 0});
     }
 
+    /* does `work` with each dot of a pixel that shows something, row by row */
+    template <class Work> void each_dot(int x, int y, const Work &work) const
+    {
+        for (int row = y * fine; row < (y + 1) * fine; row++) {
+            for (int column = x * fine; column < (x + 1) * fine; column++) {
+                const Dot &d = dots[(size_t)(row * width + column)];
+
+                if (d.triangle >= 0) {
+                    work(d);
+                }
+            }
+        }
+    }
+
     /* how many dots of a pixel show something */
     int covered(int x, int y) const
     {
         int n = 0;
 
-        for (int i = 0; i < fine * fine; i++) {
-            n += dots[(size_t)((y * fine + i / fine) * width + x * fine + i % fine)].triangle >= 0;
-        }
+        each_dot(x, y, [&n](const Dot &) { n++; });
         return n;
     }
 
@@ -157,19 +169,12 @@ template <class ColourOf> Picture make_small(const Large &large, double cut, con
 
     for (int y = 0; y < PICTURE_SIZE; y++) {
         for (int x = 0; x < PICTURE_SIZE; x++) {
-            Vec3 sum;
-            int covered = 0;
+            const int covered = large.covered(x, y);
 
-            for (int i = 0; i < in_pixel; i++) {
-                const int row = y * large.fine + i / large.fine, column = x * large.fine + i % large.fine;
-                const Dot &d = large.dots[(size_t)(row * large.width + column)];
-
-                if (d.triangle >= 0) {
-                    sum += colour_of(d);
-                    covered++;
-                }
-            }
             if (covered && covered >= cut * in_pixel) {
+                Vec3 sum;
+
+                large.each_dot(x, y, [&](const Dot &d) { sum += colour_of(d); });
                 const auto mean = [in_pixel](double v) {
                     return (uint8_t)std::lround(v / in_pixel);
                 };

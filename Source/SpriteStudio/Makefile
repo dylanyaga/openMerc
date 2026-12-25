@@ -11,6 +11,7 @@
 #   Needs: sudo apt install libsdl3-dev
 #   make        builds build/linux/openmerc-sprite-studio
 #   make test   unit tests (doctest) and check-format
+#   make coverage    what the tests reach (build/obj/coverage/report.txt)
 #   make test-deep   the tests under ASan + UBSan (before a push or a milestone)
 # Windows: MinGW-w64 g++ cross-compile (64-bit)
 #   make PLATFORM=windows        builds build/windows/openmerc-sprite-studio.exe and
@@ -111,6 +112,14 @@ $(TESTBIN): $(FIGURES_OBJS) $(TEST_IMGUI_OBJS) $(TEST_OBJS)
 	@mkdir -p $(dir $@)
 	$(CXX) -o $@ $^ $(SDL_LIBS) $(PLAT_LIBS) $(EXTRA_LDFLAGS)
 
+# what the tests reach: $(COV)/report.txt, $(COV)/unrun.txt. On one core: several would wait for each other's counts.
+COV = $(BUILD)/coverage
+coverage:
+	$(MAKE) BUILD=$(COV)/obj EXTRA_CXXFLAGS="--coverage -O1" EXTRA_LDFLAGS=--coverage $(COV)/obj/run-tests
+	find $(COV)/obj -name '*.gcda' -delete
+	taskset -c 0 $(COV)/obj/run-tests > $(COV)/tests.log 2>&1 || { tail -20 $(COV)/tests.log; exit 1; }
+	python3 -I ../tools/coverage.py $(COV)/report.txt $(COV)/unrun.txt tests=$(COV)/obj -- $(FIGURES_SRCS)
+
 test: WERROR = -Werror
 test: $(TESTBIN) check-format
 	$(TESTBIN)
@@ -135,4 +144,4 @@ clean:
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all deps test test-deep format check-format clean
+.PHONY: all deps test test-deep coverage format check-format clean

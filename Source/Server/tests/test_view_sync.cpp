@@ -1261,17 +1261,25 @@ TEST_CASE("view sync: an item's opacity and tint are told with its picture, neve
     }
 }
 
-TEST_CASE("view sync: under heavy load the window is drawn smaller: three rows at the top stay unfilled")
+TEST_CASE(
+        "view sync: under heavy load the window is drawn smaller: three rows at the top and three columns at the right "
+        "stay unfilled")
 {
     Rig rig;
     const int top = rig.index_of(ARENA_X, ARENA_Y - TILEY / 2); /* the window's first row */
     const int inner = rig.index_of(ARENA_X, ARENA_Y - TILEY / 2 + 10);
+    const int right = rig.index_of(ARENA_X + TILEX / 2 - 1, ARENA_Y); /* and its last column */
 
     CHECK(v(rig.ear.c.smap[top].ba_sprite) == SPR_GROUND1);
+    CHECK(v(rig.ear.c.smap[right].ba_sprite) == SPR_GROUND1);
     world.globals->flags |= GF_SPEEDY;
     world.globals->load_avg = 9000;
     game().view.update(rig.ear.c); /* enters the mode: everything is forgotten and drawn again, smaller */
     CHECK(v(rig.ear.c.smap[top].ba_sprite) == 0);
+    CHECK(v(rig.ear.c.smap[right].ba_sprite) == 0);
+    CHECK(v(rig.ear.c.smap[right - 2].ba_sprite) == 0);
+    CHECK(v(rig.ear.c.smap[right - 3].ba_sprite) == SPR_GROUND1);
+    CHECK(v(rig.ear.c.smap[rig.index_of(ARENA_X - TILEX / 2, ARENA_Y)].ba_sprite) == SPR_GROUND1);
     CHECK(v(rig.ear.c.smap[inner].ba_sprite) == SPR_GROUND1);
 
     world.globals->load_avg = 5000;

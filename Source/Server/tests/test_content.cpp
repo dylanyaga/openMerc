@@ -434,6 +434,7 @@ TEST_CASE("loading: one bad file is refused by its name, and nothing of the othe
             {"content/items/000900-x.toml", "temp = -1\nx = 9\ny = 9\n", "there is no item template -1"},
             {"content/items/000900-x.toml", "temp = 200\nx = 9\ny = 9\nvalue = 3\n", "value: a placed item"},
             {"content/char_templates/0300-x.toml", "used = 1\ntemp = 100\n", "only a placed NPC (npcs/) has a kind"},
+            {"content/char_templates/0100-x.toml", "used = 1\n", "number 100 also in "},
             {"content/npcs/0300-x.toml", "x = 9\ny = 9\n", "there is no character template 0"},
             {"content/npcs/0300-x.toml", "temp = 777\nx = 9\ny = 9\n", "there is no character template 777"},
             {"content/npcs/0300-x.toml", "temp = 100\nx = 9\n", "must stand on the map"},
@@ -635,6 +636,23 @@ TEST_CASE("loading: a thing somebody carries under a file's number gets another 
             CHECK(Tile::at(40 + 2 * k, 40).item() == Item(slot[k]));
         }
     });
+}
+
+TEST_CASE("loading: a file's number that is taken by a thing nobody carries and that lies nowhere is refused")
+{
+    int stone = 0;
+    SmallWorld w([&] { stone = fixture_at(40, 40).nr(); });
+
+    with_world([&] {
+        Tile::at(40, 40)->it = 0;
+        Item(stone)->x = Item(stone)->y = 0;
+        copy_text(Item(stone)->name, "lost");
+    });
+    const auto before = dat_files(w.dir.path);
+    std::string err;
+    CHECK(load(&err) == 1);
+    CHECK(has(err, "item " + std::to_string(stone) + " is in use elsewhere (not carried by a character)"));
+    CHECK(dat_files(w.dir.path) == before);
 }
 
 TEST_CASE("loading: the light of a moved lamp goes with it")

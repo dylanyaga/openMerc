@@ -15,9 +15,10 @@ Changes the code under test one small way at a time (a comparison, && and
 each mutant: a mutant the tests don't notice ("MISSED") shows a gap in the
 tests, unless it is equivalent (changes nothing a test could see).
 
-One tool for both programs (--program):
+One tool for all programs (--program):
   server  the doctest cases named by --tc (Source/Server)
   client  the unit tests, then the picture tests (tests/picture/)
+  studio, spritestudio  the unit tests, or the cases named by --tc
 
 Fast by design: the tests are built at -O1, each run stops at its first
 difference (doctest --abort-after=1), and several
@@ -31,6 +32,7 @@ Run from anywhere; files are relative to the program's folder:
   Source/tools/mutate.py --program server --tc 'characterize: generic NPCs*' src/game/npc/driver.cpp
   Source/tools/mutate.py --program server --tc '...' --function 'GenericBrain::high' --per-function 30 src/...
   Source/tools/mutate.py --program client src/game/input.cpp src/game/chat.cpp
+  Source/tools/mutate.py --program spritestudio --tc '*spider*' src/figure/skeleton.cpp
   Source/tools/mutate.py --program client --only src/game/input.cpp:120:8,... src/game/input.cpp   (rerun some)
 
 Prints one line per finished worker and a summary (counts, then every
@@ -72,9 +74,12 @@ SERVER_FUNCTION = re.compile(
 # "unsigned short f(...)"), a trailing // comment allowed
 C_FUNCTION = re.compile(r'^(?:\w+[ \t]+)+\**[ \t]*(?:\w+::)?(\w+)\([^;{]*\)[ \t]*(?://[^\n]*)?\n\{', re.M)
 
+# the C++ of the two Studios: any return type at column 0, templates and all; a member function may be const
+CXX_FUNCTION = re.compile(r'^(?:[\w:<>,&*]+[ \t]+)+[&*]*(?:\w+::)?(\w+)\([^;{]*\)(?: const)?\n\{', re.M)
+
 
 class Program:
-    """what differs between the server and the client"""
+    """what differs between the programs"""
 
     def __init__(self, name, folder, function, skip, build, tests, timeout, prepare=None, link=()):
         self.name = name
@@ -93,6 +98,14 @@ def client_build(jobs):
             'build/obj/mut-test/run-tests build/obj/mut-test/picture-tests' % jobs)
 
 
+def studio(name, folder):
+    return Program(
+        name, folder, CXX_FUNCTION, ('"',),
+        lambda jobs: 'make -s -j%d PLATFORM=linux BUILD=build/obj/mut OPT=-O1 build/obj/mut/run-tests' % jobs,
+        lambda args: [['build/obj/mut/run-tests', '--abort-after=1'] + (['-tc=' + args.tc] if args.tc else [])],
+        120)
+
+
 PROGRAMS = {
     'server': Program(
         'server', 'Server', SERVER_FUNCTION, ('"', 'xlog', 'chlog'),
@@ -104,6 +117,8 @@ PROGRAMS = {
         lambda args: [['build/obj/mut-test/run-tests', '--abort-after=1'],
                       ['tests/picture/run.sh', 'build/obj/mut-test/picture-tests']],
         120),
+    'studio': studio('studio', 'Studio'),
+    'spritestudio': studio('spritestudio', 'SpriteStudio'),
 }
 
 
@@ -213,8 +228,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('files', nargs='+', help="source files to mutate, relative to the program's folder")
     ap.add_argument('--program', required=True, choices=sorted(PROGRAMS))
-    ap.add_argument('--tc', help="server: doctest -tc pattern(s) of the tests to run, e.g. 'characterize: x*' (a comma "
-                    "separates patterns: write '*the special answers', not 'chat, the special*')")
+    ap.add_argument('--tc', help="server and the Studios: doctest -tc pattern(s) of the tests to run, e.g. "
+                    "'characterize: x*' (a comma separates patterns: write '*the special answers', not "
+                    "'chat, the special*')")
     ap.add_argument('--function', action='append', default=[], help='only these functions (repeatable)')
     ap.add_argument('--per-function', type=int, default=3, help='mutants per function (default 3)')
     ap.add_argument('--sample', type=int, default=0, help='at most this many mutants in all (0 = no limit)')

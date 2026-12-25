@@ -726,6 +726,13 @@ TEST_CASE("a flap is pushed to its side by the legs and stays as narrow as it is
     CHECK(reach_at(still, 1, 14, BACK) < -2);
     CHECK(-reach_at(step, 1, 14, BACK) > reach_at(step, 0, 14, FRONT));
     CHECK(-reach_at(behind, 1, 14, FRONT) > reach_at(behind, 0, 14, BACK));
+    /* it lies close to the leg, and where nothing is in its way it stays where it is */
+    CHECK(-reach_at(step, 1, 14, BACK) < reach_at(step, 0, 14, FRONT) + 3);
+
+    Figure alone = with_flap(3);
+
+    alone.parts = {alone.parts[2]};
+    CHECK(reach_at(figure_surface(alone, {}), 1, 14, FRONT) == doctest::Approx(3.5));
 }
 
 TEST_CASE("a cloak hangs over what else hangs")

@@ -476,6 +476,113 @@ TEST_CASE("a spider stands on eight legs, its tips level and as far to the one s
     }
 }
 
+TEST_CASE("a spider's legs are of one piece each, from its body over a knee to the ground")
+{
+    const SpiderBody b;
+    Pose lifted;
+
+    lifted.right_lift1 = lifted.left_lift1 = lifted.right_lift2 = lifted.left_lift2 = 4;
+    lifted.right_lift3 = lifted.left_lift3 = lifted.right_lift4 = lifted.left_lift4 = 4;
+
+    const Skeleton s = place_spider(b, {}), up = place_spider(b, lifted);
+    double before = b.front; /* where the leg in front of it begins */
+
+    for (int leg = 0; leg < 4; leg++) {
+        const auto measure = [&b, leg](const std::string &name) {
+            return b.*std::ranges::find(SPIDER_MEASURES, name + std::to_string(leg + 1), &SpiderMeasure::name)->value;
+        };
+        const auto at = [leg](int part) {
+            return (Bone)((int)Bone::Upper1 + 3 * leg + part);
+        };
+
+        for (const Side side : {Side::Right, Side::Left}) {
+            CAPTURE(leg);
+            const PlacedBone &upper = s.bone(at(0), side), &middle = s.bone(at(1), side), &lower = s.bone(at(2), side);
+            const Vec3 hip = upper.from, knee = middle.from - hip, tip = end_of(lower) - hip;
+            const double left = side == Side::Left ? 1 : -1;
+
+            CHECK(near(end_of(upper), middle.from));
+            CHECK(near(end_of(middle), lower.from));
+            CHECK(hip.x < before);
+            CHECK(hip.x > -1); /* on its trunk, not on what is behind it */
+            CHECK(hip.y == doctest::Approx(left * b.leg_root));
+            CHECK(hip.z == doctest::Approx(b.ground + b.height + b.hips));
+            CHECK(std::hypot(knee.x, knee.y) == doctest::Approx(measure("knee_out")));
+            CHECK(knee.z == doctest::Approx(measure("knee_up")));
+            CHECK(std::atan2(left * knee.y, knee.x) == doctest::Approx(radians(measure("angle"))));
+            CHECK(std::hypot(tip.x, tip.y) == doctest::Approx(measure("foot_out")));
+            CHECK(std::atan2(left * tip.y, tip.x) == doctest::Approx(radians(measure("angle"))));
+            const double bow = std::hypot(lower.from.x - hip.x, lower.from.y - hip.y) -
+                               (measure("knee_out") + measure("foot_out")) / 2;
+
+            CHECK(bow > 0.5); /* its middle joint, a little */
+            CHECK(bow < 3);
+            /* a lifted leg bends: its knee rises half as much as its tip */
+            CHECK(end_of(up.bone(at(2), side)).z == doctest::Approx(end_of(lower).z + 4));
+            CHECK(up.bone(at(1), side).from.z == doctest::Approx(middle.from.z + 2));
+        }
+        before = s.bone(at(0), Side::Left).from.x;
+    }
+}
+
+TEST_CASE("a spider's head is in front of its trunk, the rear part behind it, and its spit comes out of its head")
+{
+    const SpiderBody b;
+    const Skeleton s = place_spider(b, {});
+    const PlacedBone &trunk = s.bone(Bone::Hips, Side::Right), &head = s.bone(Bone::Head, Side::Right),
+                     &rear = s.bone(Bone::Abdomen, Side::Right), &spit = s.bone(Bone::Spit, Side::Right);
+
+    CHECK(near(trunk.from, {0, 0, b.ground + b.height}));
+    CHECK(near(trunk.along, {1, 0, 0}));
+    CHECK(near(head.along, {1, 0, 0}));
+    CHECK(near(spit.along, {1, 0, 0}));
+    CHECK(head.from.x > b.front);
+    CHECK(head.from.z == doctest::Approx(trunk.from.z));
+    CHECK(spit.from.x > head.from.x + 1);
+    CHECK(near(rear.from, {0, 0, b.ground + b.height + b.hips}));
+    CHECK(end_of(rear).x == doctest::Approx(-b.abdomen));
+    CHECK(end_of(rear).z > rear.from.z); /* a little up */
+    CHECK(end_of(rear).z < rear.from.z + 1);
+    CHECK_MESSAGE(rear.front.z > 0.9, "its front is on top: there is the marking");
+    for (const PlacedBone *bone : {&trunk, &head, &rear, &spit}) {
+        CHECK(bone->from.y == doctest::Approx(0));
+    }
+}
+
+TEST_CASE("the three directions of a bone are at right angles and one pixel long, of a person and of a spider")
+{
+    Pose bent; /* every joint, each in its own way */
+
+    for (size_t i = 0; i < std::size(POSE_VALUES); i++) {
+        bent.*POSE_VALUES[i].value = 5 + 3.0 * (double)i;
+    }
+    for (size_t i = 0; i < std::size(SPIDER_POSE_VALUES); i++) {
+        bent.*SPIDER_POSE_VALUES[i].value = 2 + 0.3 * (double)i;
+    }
+    for (const bool spider : {false, true}) {
+        const Skeleton s = spider ? place_spider({}, bent) : place_bones({}, bent);
+        int there = 0;
+
+        for (int bone = 0; bone < BONES; bone++) {
+            for (const Side side : {Side::Right, Side::Left}) {
+                const PlacedBone &b = s.bone((Bone)bone, side);
+
+                if (length(b.along) > 0) {
+                    CAPTURE(bone);
+                    there++;
+                    for (const Vec3 &way : {b.along, b.front, b.out}) {
+                        CHECK(length(way) == doctest::Approx(1));
+                    }
+                    CHECK(std::abs(dot(b.along, b.front)) < 1e-9);
+                    CHECK(std::abs(dot(b.along, b.out)) < 1e-9);
+                    CHECK(std::abs(dot(b.front, b.out)) < 1e-9);
+                }
+            }
+        }
+        CHECK(there >= 16);
+    }
+}
+
 TEST_CASE("nothing made for a person is put on a spider")
 {
     Figure spider = plain_figure({ball(Bone::Hips, Side::Middle, 0, 3)});

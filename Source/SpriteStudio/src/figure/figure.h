@@ -104,10 +104,24 @@ struct Colour {
 /* How a surface takes the light, in percent: always there, by the light that falls on it, and a shine that is the
    narrower the higher `sharpness`. `grain` is how unevenly: each pixel of a part is that much lighter or darker at
    most, the same one in every pose. */
+/* darker marks on a surface, fixed to the part as the grain is */
+enum class Pattern {
+    Plain,
+    Stripes,
+    Spots,
+    Scales,
+    Count
+};
+
+inline constexpr int PATTERNS = (int)Pattern::Count;
+inline constexpr const char *PATTERN_NAMES[PATTERNS] = {"plain", "stripes", "spots", "scales"};
+
 struct Material {
     std::string name;
     Colour colour;
     double ambient = 20, diffuse = 70, shine = 10, sharpness = 6, grain = 0;
+    Pattern pattern = Pattern::Plain;
+    double marked = 0; /* how much darker or lighter the pattern makes it, in percent */
 
     bool operator==(const Material &) const = default;
 };
@@ -155,6 +169,7 @@ enum class Place {
     Over, /* a tunic or tabard over the top, hanging over the legs */
     Shoulders,
     Back,
+    Tail,
     Hat,
     Weapon,
     OnChest,
@@ -181,6 +196,7 @@ inline constexpr const char *PLACE_NAMES[PLACES] = {"body",
                                                     "over",
                                                     "shoulders",
                                                     "back",
+                                                    "tail",
                                                     "hat",
                                                     "weapon",
                                                     "on the chest",

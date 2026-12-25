@@ -27,6 +27,7 @@ struct Surface {
         /* Where it is on the part, for an emblem there, whatever bends or pushes the cloth: pixels to his right (on an
            arm to the front), and down from the upper end of the bone. */
         double aside = 0, down = 0;
+        double ahead = 0; /* the other way across: with `aside` it goes round the part, for a pattern */
     };
     struct Triangle {
         std::array<int, 3> corners;

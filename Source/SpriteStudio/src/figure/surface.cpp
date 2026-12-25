@@ -259,7 +259,8 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
                                    paired               ? front
                                    : side == Side::Left ? -out
                                                         : out,
-                                   paired ? up : bone.length - up});
+                                   paired ? up : bone.length - up,
+                                   paired ? out : front});
     }
     const auto triangle = [&](int a, int b, int c, bool gone, int emblem) {
         if (turned) {

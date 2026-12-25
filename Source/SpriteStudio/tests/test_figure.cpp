@@ -346,6 +346,22 @@ TEST_CASE("a material's grain is kept in the file, and is left out where there i
     CHECK(back == f);
 }
 
+TEST_CASE("a material's pattern is kept in the file")
+{
+    const std::string start = "name = \"A\"\nposes = \"b\"\n";
+    Figure f, back;
+    std::string err;
+
+    REQUIRE_MESSAGE(
+            figure_from_toml(start + "materials = [[\"skin\", 1, 2, 3, 4, 5, 6, 7, 0, \"spots\", 40]]\n", f, err), err);
+    CHECK(f.materials[0].pattern == Pattern::Spots);
+    CHECK(f.materials[0].marked == 40);
+    REQUIRE_MESSAGE(figure_from_toml(figure_toml(f), back, err), err);
+    CHECK(back == f);
+    CHECK_FALSE(figure_from_toml(start + "materials = [[\"skin\", 1, 2, 3, 4, 5, 6, 7, 0, \"spots\"]]\n", back, err));
+    CHECK(err == "skin: a pattern needs its strength");
+}
+
 TEST_CASE("a file with a mistake is refused and the mistake is named")
 {
     const std::string start = "name = \"A\"\nposes = \"b\"\nmaterials = [[\"skin\", 1, 2, 3, 4, 5, 6, 7]]\n";

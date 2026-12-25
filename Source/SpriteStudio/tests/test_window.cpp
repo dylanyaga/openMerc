@@ -89,15 +89,19 @@ struct Program {
         screen->frame();
     }
     /* where a colour is chosen */
-    void make_metal()
+    /* a list has no words of its own: it is found by how many rows it is above the numbers */
+    void open_list(int rows_up)
     {
-        /* the list has no words of its own: it is above the numbers */
         const ImVec2 numbers = screen->place_of("By hand");
 
-        screen->move_to(numbers.x + 60, numbers.y - 23);
+        screen->move_to(numbers.x + 60, numbers.y - 23.0 * rows_up);
         screen->hold(true);
         screen->hold(false);
         wait();
+    }
+    void make_metal()
+    {
+        open_list(2);
         screen->click("Metal");
     }
     /* a question is in its place in the second picture after it was asked for */
@@ -210,6 +214,15 @@ TEST_CASE("the window: a colour says what it is on, and a surface is chosen by i
     CHECK(m.shine > 50);
     CHECK(m.colour == Colour{0, 200, 0});
     CHECK(p.window->document.figure().materials[0].shine == 0);
+
+    p.open_list(1);
+    p.screen->click("spots");
+    p.wait();
+    const Material &marked = p.window->document.figure().materials[1];
+
+    CHECK(marked.pattern == Pattern::Spots);
+    CHECK(marked.marked > 0); /* so that it shows at once */
+    CHECK(p.screen->has("how strong"));
 }
 
 TEST_CASE("the window: saving, a new character, and opening another")

@@ -82,6 +82,34 @@ double speck(double aside, double down)
     return ((h ^ (h >> 16)) & 1023) / 511.5 - 1;
 }
 
+/* by how much a pattern changes the light at a place of a part: -1 is its darkest mark */
+double mark(Pattern pattern, double round, double down)
+{
+    const auto within = [](double v, double length) { /* how far into its repeat, 0 to 1 */
+                                                      return v / length - std::floor(v / length);
+    };
+
+    switch (pattern) {
+    case Pattern::Stripes: /* zigzag bands */
+        return within(down + 3 * std::abs(within(round, 6) - 0.5), 5) < 0.4 ? -1 : 0;
+    case Pattern::Spots: {
+        const double across = std::floor(round / 4), along = std::floor(down / 4);
+
+        if (speck(across * 7, along * 13) > 0.1) {
+            return 0;
+        }
+        return std::hypot(round - across * 4 - 2, down - along * 4 - 2) < 1.6 ? -1 : 0;
+    }
+    case Pattern::Scales: { /* rows, every other one half a scale along */
+        const double row = std::floor(down / 2.5), across = within(round + (within(row, 2) > 0.25 ? 1.5 : 0), 3);
+
+        return within(down, 2.5) > 0.6 || across < 0.25 ? -1 : 0.35;
+    }
+    default:
+        return 0;
+    }
+}
+
 double side_of(const Vec3 &a, const Vec3 &b, double x, double y)
 {
     return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
@@ -230,10 +258,12 @@ Picture draw_surface(const Surface &surface, const std::vector<Material> &materi
         const Material &m = materials[(size_t)material];
         const Vec3 colour = lit(m, unit(normal), light);
 
-        if (!m.grain) {
+        if (!m.grain && m.pattern == Pattern::Plain) {
             return colour;
         }
-        const double by = 1 + m.grain / 100 * speck(on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down));
+        const double aside = on_part(&Surface::Corner::aside), down = on_part(&Surface::Corner::down);
+        const double by = (1 + m.grain / 100 * speck(aside, down)) *
+                          (1 + m.marked / 100 * mark(m.pattern, aside + on_part(&Surface::Corner::ahead), down));
 
         return Vec3{std::min(colour.x * by, 255.0), std::min(colour.y * by, 255.0), std::min(colour.z * by, 255.0)};
     });

@@ -637,7 +637,7 @@ TEST_CASE("a mistake in what is worn is named")
     CHECK(f.parts[0].hang == Hang::Open);
     CHECK(told(cloth("hips", "middle", "\"loose\", ")) == "Cloth: how it hangs is unknown: loose");
     CHECK(told(cloth("torso", "middle", "\"open\", ")) == "Cloth: only a part on the middle of the hips can hang");
-    CHECK(told("worn = [[\"tail\", \"X\", [], [], []]]\n") == "X: the place is unknown: tail");
+    CHECK(told("worn = [[\"wing\", \"X\", [], [], []]]\n") == "X: the place is unknown: wing");
     CHECK(told("worn = [[\"body\", \"X\", [], [], []]]\n") == "X: the place body is taken");
     CHECK(told("worn = [[\"hat\", \"X\", [], [], []], [\"hat\", \"Y\", [], [], []]]\n") == "Y: the place hat is taken");
     CHECK(told("worn = [[\"hat\", \"X\", [[\"gold\", \"Trunk\"]], [], []]]\n") == "X: there is no material gold");

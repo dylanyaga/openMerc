@@ -70,6 +70,7 @@ constexpr PlaceRow CLOTHES[] = {
         {Place::Legs, "Legs", true, DX_UP, Cut::All},
         {Place::Feet, "Feet", true, DX_UP, Cut::All},
         {Place::Back, "Cloak", true, DX_DOWN, Cut::All},
+        {Place::Tail, "Tail", true, DX_RIGHT, Cut::All},
 };
 constexpr PlaceRow LIMBS[] = {
         {Place::Head, "Head", true, DX_LEFTUP, Cut::Head},     {Place::Trunk, "Trunk", true, DX_UP, Cut::All},

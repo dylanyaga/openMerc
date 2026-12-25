@@ -208,6 +208,36 @@ TEST_CASE("a grain speckles a surface, and the speckles stay with the part")
     }
 }
 
+TEST_CASE("each pattern marks a surface its own way and leaves its outline alone")
+{
+    const View level = {.elevation = 0, .ground = 60, .light = {0, 0, 1}};
+    Part tube;
+
+    tube.bone = Bone::Hips;
+    tube.rings = {{0, 12, 12, 12}, {100, 12, 12, 12}};
+    Figure f = plain_figure({tube});
+
+    f.materials[0] = {"skin", {120, 120, 120}, 100, 0, 0, 1};
+    const Picture plain = draw_figure(f, {}, TO_THE_EYE, level);
+    std::vector<Picture> seen = {plain};
+
+    for (const Pattern p : {Pattern::Stripes, Pattern::Spots, Pattern::Scales}) {
+        f.materials[0].pattern = p;
+        f.materials[0].marked = 50;
+        const Picture marked = draw_figure(f, {}, TO_THE_EYE, level);
+        const Box a = solid_box(plain), b = solid_box(marked);
+
+        CHECK(a.left == b.left);
+        CHECK(a.top == b.top);
+        CHECK(a.right == b.right);
+        CHECK(a.bottom == b.bottom);
+        for (const Picture &other : seen) {
+            CHECK_FALSE(marked == other);
+        }
+        seen.push_back(marked);
+    }
+}
+
 TEST_CASE("a set has the pictures the game asks for")
 {
     PoseSet s = PoseSet::still({});

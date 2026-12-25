@@ -34,7 +34,7 @@ constexpr Finish FINISHES[] = {
 
 void finish(Material &m, const Finish &f)
 {
-    m = {m.name, m.colour, f.ambient, f.diffuse, f.shine, f.sharpness, m.grain};
+    m = {m.name, m.colour, f.ambient, f.diffuse, f.shine, f.sharpness, m.grain, m.pattern, m.marked};
 }
 
 /* ready colours, a row for each kind of thing */
@@ -127,6 +127,23 @@ void surface(Material &m)
         ImGui::EndCombo();
     }
     help("Leather, metal, hair...: what it looks like it is made of. The colour stays");
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("marks");
+    ImGui::SameLine(50);
+    ImGui::SetNextItemWidth(130);
+    if (ImGui::BeginCombo("##pattern", PATTERN_NAMES[(size_t)m.pattern])) {
+        for (int i = 0; i < PATTERNS; i++) {
+            if (ImGui::Selectable(PATTERN_NAMES[i], (int)m.pattern == i)) {
+                m.pattern = (Pattern)i;
+                m.marked = m.marked ? m.marked : 35; /* so that it shows at once */
+            }
+        }
+        ImGui::EndCombo();
+    }
+    help("Stripes, spots or scales, for a creature's skin or a cloth");
+    if (m.pattern != Pattern::Plain) {
+        slider("how strong", m.marked, 0, 80, "How much darker the marks are");
+    }
     if (ImGui::TreeNode("By hand")) {
         slider("in shade", m.ambient, 0, 100, "How bright it is where no light falls");
         slider("in light", m.diffuse, 0, 120, "How much brighter it is where light falls");

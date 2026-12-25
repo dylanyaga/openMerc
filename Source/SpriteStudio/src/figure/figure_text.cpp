@@ -116,7 +116,7 @@ class Check {
 
 Material read_material(Check &check, const TomlValue &row)
 {
-    const Values &v = check.list(row, 8, 9, "a material");
+    const Values &v = check.list(row, 8, 11, "a material");
     Material m;
 
     if (check.good()) {
@@ -128,6 +128,12 @@ Material read_material(Check &check, const TomlValue &row)
         m.shine = check.count(v[6], 400, m.name + ": shine");
         m.sharpness = check.whole(v[7], 1, 100, m.name + ": sharpness");
         m.grain = v.size() > 8 ? check.count(v[8], 100, m.name + ": grain") : 0;
+        if (v.size() == 10) {
+            check.wrong(m.name + ": a pattern needs its strength");
+        } else if (v.size() == 11) {
+            m.pattern = (Pattern)check.word(v[9], PATTERN_NAMES, PATTERNS, m.name + ": the pattern");
+            m.marked = check.count(v[10], 100, m.name + ": the pattern's strength");
+        }
     }
     return m;
 }
@@ -435,8 +441,11 @@ std::string looks(const Figure &f, bool body)
         for (const double n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
             text += ", " + std::to_string(std::lround(n));
         }
-        if (m.grain) {
+        if (m.grain || m.pattern != Pattern::Plain) {
             text += ", " + std::to_string(std::lround(m.grain));
+        }
+        if (m.pattern != Pattern::Plain) {
+            text += ", " + quoted(PATTERN_NAMES[(size_t)m.pattern]) + ", " + std::to_string(std::lround(m.marked));
         }
         text += "],\n";
     }

@@ -20,12 +20,12 @@ weapon = 165
 
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [
-  ["skin", 209, 110, 137, 23, 77, 57, 7],
+  ["skin", 213, 157, 136, 29, 86, 17, 9],
   ["polished steel", 197, 198, 195, 5, 14, 110, 13, 16],
   ["blade", 160, 164, 190, 25, 50, 55, 14],
   ["hilt", 181, 198, 174, 3, 64, 18, 9],
-  ["eyes", 152, 152, 186, 0, 13, 4, 9],
-  ["linen", 203, 216, 200, 28, 110, 23, 8],
+  ["eyes", 124, 147, 167, 19, 75, 5, 6],
+  ["linen", 214, 206, 188, 34, 62, 4, 6],
 ]
 
 # A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge

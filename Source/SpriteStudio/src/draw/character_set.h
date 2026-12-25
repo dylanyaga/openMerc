@@ -39,6 +39,11 @@ std::vector<SetPicture> set_pictures(const PoseSet &poses);
 /* a character's pictures by offset */
 using PictureSet = std::map<int, Picture>;
 
+/* These pictures, on so many threads. What a pose makes of the figure is worked out once, however many of them show it:
+   most are of one that others see from another side. */
+std::vector<Picture> draw_pictures(const Figure &figure, const std::vector<const SetPicture *> &wanted,
+                                   const View &view, unsigned threads);
+
 /* draws them all, on every core */
 PictureSet draw_set(const Figure &figure, const PoseSet &poses, const View &view = {});
 

@@ -12,6 +12,8 @@
  **************************************************************************/
 #include "edit/pictures.h"
 
+#include <algorithm>
+
 #include "draw/parallel.h"
 
 void Pictures::follow(const Document &document)
@@ -31,18 +33,21 @@ void Pictures::follow(const Document &document)
 
 void Pictures::want(const std::vector<int> &offsets)
 {
-    std::vector<std::pair<const SetPicture *, Picture *>> missing;
+    std::vector<const SetPicture *> missing;
 
     for (const int offset : offsets) {
         const auto wanted = all.find(offset);
 
-        if (wanted != all.end() && !drawn.contains(offset)) {
-            missing.push_back({&wanted->second, &drawn[offset]});
+        if (wanted != all.end() && !drawn.contains(offset) &&
+            std::ranges::find(missing, &wanted->second) == missing.end()) {
+            missing.push_back(&wanted->second);
         }
     }
-    for_each_index(missing.size(), cores(1), [&](size_t i) {
-        *missing[i].second = draw_figure(figure, missing[i].first->pose, missing[i].first->yaw);
-    });
+    const std::vector<Picture> made = draw_pictures(figure, missing, {}, cores(1));
+
+    for (size_t i = 0; i < missing.size(); i++) {
+        drawn[missing[i]->offset] = made[i];
+    }
 }
 
 const Picture &Pictures::at(int offset)

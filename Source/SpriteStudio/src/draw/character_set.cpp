@@ -73,16 +73,43 @@ std::vector<SetPicture> set_pictures(const PoseSet &poses)
     return out;
 }
 
+std::vector<Picture> draw_pictures(const Figure &figure, const std::vector<const SetPicture *> &wanted,
+                                   const View &view, unsigned threads)
+{
+    std::vector<const Pose *> poses; /* each once */
+    std::vector<size_t> pose_of;     /* a picture's among them */
+
+    for (const SetPicture *p : wanted) {
+        const auto same = std::ranges::find_if(poses, [p](const Pose *pose) { return *pose == p->pose; });
+
+        pose_of.push_back((size_t)(same - poses.begin()));
+        if (same == poses.end()) {
+            poses.push_back(&p->pose);
+        }
+    }
+    std::vector<Surface> surfaces(poses.size());
+    std::vector<Picture> drawn(wanted.size());
+
+    for_each_index(poses.size(), threads, [&](size_t i) { surfaces[i] = figure_surface(figure, *poses[i]); });
+    for_each_index(wanted.size(), threads, [&](size_t i) {
+        drawn[i] = draw_surface(surfaces[pose_of[i]], figure.materials, wanted[i]->yaw, view);
+    });
+    return drawn;
+}
+
 PictureSet draw_set(const Figure &figure, const PoseSet &poses, const View &view)
 {
-    const std::vector<SetPicture> wanted = set_pictures(poses);
-    std::vector<Picture> drawn(wanted.size());
+    const std::vector<SetPicture> all = set_pictures(poses);
+    std::vector<const SetPicture *> wanted;
     PictureSet out;
 
-    for_each_index(wanted.size(), cores(),
-                   [&](size_t k) { drawn[k] = draw_figure(figure, wanted[k].pose, wanted[k].yaw, view); });
-    for (size_t k = 0; k < wanted.size(); k++) {
-        out[wanted[k].offset] = drawn[k];
+    for (const SetPicture &p : all) {
+        wanted.push_back(&p);
+    }
+    const std::vector<Picture> drawn = draw_pictures(figure, wanted, view, cores());
+
+    for (size_t i = 0; i < all.size(); i++) {
+        out[all[i].offset] = drawn[i];
     }
     return out;
 }

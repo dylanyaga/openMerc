@@ -1,0 +1,25 @@
+name = "Foot claws"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["claw", 250, 250, 242, 110, 40, 20, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["feet", "Foot claws", [], [], [
+    ["Heel claw", "foot", "both", "claw", 0, [0, 0], [-14, 0],
+      [-150, 4, 3, 3], [-90, 5, 5, 5], [-20, 7, 6, 6]],
+    ["Toe claw inner", "foot", "both", "claw", 0, [0, 0], [-14, -24],
+      [92, 4, 4, 4], [145, 4, 3, 3], [195, 3, 2, 2]],
+    ["Toe claw middle", "foot", "both", "claw", 0, [0, 0], [-14, 0],
+      [92, 4, 4, 4], [145, 4, 3, 3], [195, 3, 2, 2]],
+    ["Toe claw outer", "foot", "both", "claw", 0, [0, 0], [-14, 24],
+      [92, 4, 4, 4], [145, 4, 3, 3], [195, 3, 2, 2]],
+  ]],
+]

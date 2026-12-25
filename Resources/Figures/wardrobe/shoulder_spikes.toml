@@ -1,0 +1,23 @@
+name = "Shoulder spikes"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["spike", 214, 204, 160, 34, 60, 24, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["shoulders", "Shoulder spikes", [], [], [
+    ["Spike", "upper arm", "both", "spike", 0, [0, 4], [0, 26],
+      [-88, 2, 2, 2], [-48, 8, 8, 8], [-4, 16, 16, 16]],
+    ["Front spike", "upper arm", "both", "spike", 0, [0, 4], [24, 22],
+      [-58, 2, 2, 2], [-28, 7, 7, 7], [2, 13, 13, 13]],
+    ["Back spike", "upper arm", "both", "spike", 0, [0, 4], [-24, 22],
+      [-58, 2, 2, 2], [-28, 7, 7, 7], [2, 13, 13, 13]],
+  ]],
+]

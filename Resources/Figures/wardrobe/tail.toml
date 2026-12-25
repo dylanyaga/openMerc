@@ -1,0 +1,49 @@
+name = "Tail"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skin", 36, 160, 42, 26, 60, 40, 18, 12],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["tail", "Tail", [], [], [
+    ["Tail 1", "hips", "middle", "skin", 0, [27, 27], [-20, 0],
+      [-2, 27, 27, 27], [6, 27, 27, 27]],
+    ["Tail 2", "hips", "middle", "skin", 0, [26, 26], [-28, 0],
+      [-14, 26, 26, 26], [-6, 26, 26, 26]],
+    ["Tail 3", "hips", "middle", "skin", 0, [24, 24], [-38, 0],
+      [-26, 24, 24, 24], [-18, 24, 24, 24]],
+    ["Tail 4", "hips", "middle", "skin", 0, [23, 23], [-48, 0],
+      [-37, 23, 23, 23], [-29, 23, 23, 23]],
+    ["Tail 5", "hips", "middle", "skin", 0, [21, 21], [-59, 0],
+      [-48, 21, 21, 21], [-40, 21, 21, 21]],
+    ["Tail 6", "hips", "middle", "skin", 0, [20, 20], [-69, 0],
+      [-58, 20, 20, 20], [-50, 20, 20, 20]],
+    ["Tail 7", "hips", "middle", "skin", 0, [18, 18], [-80, 0],
+      [-67, 18, 18, 18], [-59, 18, 18, 18]],
+    ["Tail 8", "hips", "middle", "skin", 0, [17, 17], [-91, 0],
+      [-76, 17, 17, 17], [-68, 17, 17, 17]],
+    ["Tail 9", "hips", "middle", "skin", 0, [15, 15], [-103, 0],
+      [-83, 15, 15, 15], [-75, 15, 15, 15]],
+    ["Tail 10", "hips", "middle", "skin", 0, [14, 14], [-114, 0],
+      [-90, 14, 14, 14], [-82, 14, 14, 14]],
+    ["Tail 11", "hips", "middle", "skin", 0, [12, 12], [-126, 0],
+      [-97, 12, 12, 12], [-89, 12, 12, 12]],
+    ["Tail 12", "hips", "middle", "skin", 0, [11, 11], [-137, 0],
+      [-102, 11, 11, 11], [-94, 11, 11, 11]],
+    ["Tail 13", "hips", "middle", "skin", 0, [9, 9], [-149, 0],
+      [-107, 9, 9, 9], [-99, 9, 9, 9]],
+    ["Tail 14", "hips", "middle", "skin", 0, [8, 8], [-161, 0],
+      [-110, 8, 8, 8], [-102, 8, 8, 8]],
+    ["Tail 15", "hips", "middle", "skin", 0, [6, 6], [-173, 0],
+      [-113, 6, 6, 6], [-105, 6, 6, 6]],
+    ["Tail 16", "hips", "middle", "skin", 0, [5, 5], [-185, 0],
+      [-114, 5, 5, 5], [-106, 5, 5, 5]],
+  ]],
+]

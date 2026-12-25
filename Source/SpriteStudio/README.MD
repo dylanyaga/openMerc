@@ -14,15 +14,16 @@ style.
 - **Limbs**: head, trunk, each arm and each leg can be flesh, rotten flesh with the bones showing through, half eaten,
   or bare bones. So a skeleton is a body with six bare limbs, and a zombie is anything in between.
 - **Clothes**: weapons, hats and helmets, hair, beards, tops, tunics and tabards to wear over them, shoulders, arms,
-  legs, feet, cloaks. They fit every shape
+  legs, feet, cloaks, tails, and a lizard's head and claws, shoulder spikes and a frill down the back. They fit every shape
   by themselves, and a skeleton too. The **torn** slider puts holes into anything he wears and leaves its edge in rags.
 - **Emblems**: a star, a cross or a skull on the chest, the back or a sleeve, at the size and in the colour you like. It
   lies on whatever he wears there and moves along with it; on bare skin it is war paint.
   **Draw your own...** opens a small grid to paint one yourself, with the character wearing it beside the grid.
-- **Presets**: whole looks in one click (Knight, Wizard, Dwarf, Dwarf Templar, Skeleton, Zombie and more). Take all of one, or only its
+- **Presets**: whole looks in one click (Knight, Wizard, Dwarf, Dwarf Templar, Lizardman, Skeleton, Zombie and more). Take all of one, or only its
   body shape, its clothes and colours, or its flesh and bones. *Save this look as a preset* keeps your own.
 - **Colours**: click a colour on the right to change it, with ready ones for skin, hair, fur, cloth and metal, and to
-  choose how it shines, and how much **grain** it has, the speckle of hammered or worn metal. Next to each stands what it is on.
+  choose how it shines, and how much **grain** it has, the speckle of hammered or worn metal. **Marks** paints it with stripes, spots or
+  scales. Next to each stands what it is on.
 
 ## Getting it
 
@@ -43,7 +44,7 @@ Give it a character's file to open that one: `openmerc-sprite-studio Resources/F
 
 ## Your first character
 
-1. **File > Open...** and choose the mercenary, the female mercenary, the skeleton or the Templar: whoever comes closest.
+1. **File > Open...** and choose the mercenary, the female mercenary, the skeleton, the Templar or the Lizardman: whoever comes closest.
 2. **File > New from this one...** and give it a name, so the original stays as it is.
 3. Try the presets, then change what you like on the other pages. The buttons below him show every motion, the small
    pictures every side; a click on one turns him there. **Ctrl+Z** undoes, **Ctrl+Y** redoes.

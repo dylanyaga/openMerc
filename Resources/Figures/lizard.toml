@@ -1,0 +1,143 @@
+name = "Lizardman"
+poses = "lizard"
+
+# the body, in tenths of a pixel
+thigh = 96
+shin = 85
+ankle = 14
+foot = 43
+heel = 9
+hip = 49
+torso = 146
+shoulder = 97
+shoulder_drop = 45
+neck = 32
+head = 67
+upper_arm = 72
+forearm = 80
+hand = 13
+weapon = 186
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skin", 36, 160, 42, 26, 60, 40, 18, 12],
+  ["crest", 70, 186, 72, 30, 60, 20, 8, 8],
+  ["claw", 250, 250, 242, 110, 40, 20, 8],
+  ["mouth", 14, 50, 16, 30, 40, 0, 1],
+  ["eyes", 44, 60, 235, 100, 35, 20, 8],
+  ["pupil", 255, 20, 150, 130, 20, 0, 1],
+  ["blade", 130, 132, 150, 20, 55, 50, 12],
+  ["hilt", 120, 90, 60, 22, 62, 14, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed" or "open" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# These are his body's, with nothing on.
+parts = [
+  ["Neck", "neck", "middle", "skin", 24, [40, 27], [-2, 0],
+    [0, 32, 42, 38], [150, 46, 31, 51]],
+  ["Thigh", "thigh", "both", "skin", 0, [0, 14], [-6, -3],
+    [0, 29, 33, 52], [45, 30, 33, 26], [100, 30, 28, 23]],
+  ["Calf", "shin", "both", "skin", 12, [10, 1], [0, 0],
+    [0, 24, 20, 25], [30, 24, 21, 27], [100, 14, 15, 20]],
+  ["Foot", "foot", "both", "skin", 22, [27, 1], [-13, 0],
+    [-24, 28, 35, 2], [35, 28, 48, 18], [100, 13, 15, 18]],
+  ["Shoulder", "upper arm", "both", "skin", 0, [8, 6], [0, -10],
+    [-28, 27, 26, 26], [-4, 36, 32, 32], [26, 29, 28, 28], [52, 19, 20, 20]],
+  ["Upper arm", "upper arm", "both", "skin", 0, [12, 8], [0, 0],
+    [0, 29, 29, 26], [45, 24, 23, 24], [100, 20, 19, 24]],
+  ["Forearm", "forearm", "both", "skin", 0, [6, 4], [0, 0],
+    [0, 20, 19, 24], [30, 25, 26, 24], [100, 16, 16, 16]],
+  ["Hand", "hand", "both", "skin", 0, [8, 10], [0, 0],
+    [0, 20, 20, 20], [50, 26, 27, 22], [100, 21, 22, 15]],
+  ["Head", "head", "middle", "skin", 20, [14, 6], [0, 0],
+    [0, 40, 30, 36], [30, 50, 36, 44], [66, 54, 32, 44], [96, 36, 20, 30]],
+  ["Trunk", "torso", "middle", "skin", 4, [19, 20], [2, 0],
+    [-10, 67, 22, 42], [18, 61, 42, 54], [44, 88, 45, 54], [66, 103, 47, 57], [84, 104, 45, 54], [98, 84, 42, 43]],
+  ["Chest", "torso", "both", "skin", 0, [8, 7], [20, 26],
+    [62, 29, 21, 0], [76, 45, 29, 0], [88, 26, 13, 3]],
+  ["Shoulder blade", "torso", "both", "skin", 0, [9, 8], [-20, 36],
+    [58, 30, 0, 17], [76, 43, 0, 28], [90, 28, 0, 17]],
+  ["Seat", "hips", "both", "skin", 17, [1, 10], [-9, 29],
+    [-12, 24, 26, 37], [6, 40, 32, 35], [20, 27, 28, 21]],
+]
+
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["head", "Lizard head", [], ["Head", "Nose", "Eyes", "Hair", "Bun"], [
+    ["Skull", "head", "middle", "skin", 30, [22, 8], [0, 0],
+      [-18, 34, 82, 30], [0, 48, 98, 36], [20, 52, 104, 40], [42, 48, 102, 42], [56, 40, 86, 44], [62, 42, 54, 44],
+      [70, 52, 36, 44], [82, 46, 34, 40], [96, 36, 22, 30]],
+    ["Snout tip", "head", "middle", "skin", 20, [12, 8], [64, 0],
+      [-10, 36, 36, 36], [18, 52, 50, 48], [48, 48, 46, 42], [72, 28, 28, 24]],
+    ["Chin", "head", "middle", "skin", 30, [6, 4], [72, 0],
+      [-48, 24, 24, 24], [-32, 34, 34, 36], [-12, 30, 30, 32]],
+    ["Nose ridge", "head", "middle", "skin", 20, [4, 4], [42, 0],
+      [58, 10, 16, 16], [84, 10, 16, 16]],
+    ["Mouth", "head", "middle", "mouth", 40, [0, 0], [44, 0],
+      [20, 38, 64, 8], [28, 38, 64, 8]],
+    ["Fang", "head", "both", "claw", 0, [2, 2], [88, 46],
+      [24, 8, 8, 8], [62, 7, 7, 7], [94, 2, 2, 2]],
+    ["Nostril", "head", "both", "crest", 0, [3, 3], [94, 16],
+      [52, 10, 10, 10], [68, 7, 7, 7]],
+    ["Eyes", "head", "both", "eyes", 0, [3, 3], [38, 38],
+      [63, 8, 8, 8], [73, 8, 8, 8]],
+    ["Pupil", "head", "both", "pupil", 0, [3, 3], [38, 22],
+      [63, 8, 8, 8], [73, 8, 8, 8]],
+    ["Brow", "head", "both", "crest", 0, [4, 4], [26, 34],
+      [82, 16, 17, 12], [94, 11, 12, 9]],
+    ["Crest", "head", "both", "crest", 0, [3, 5], [-10, 40],
+      [72, 14, 11, 14], [104, 11, 8, 11], [138, 3, 2, 4]],
+    ["Ridge", "head", "middle", "crest", 0, [4, 6], [-38, 0],
+      [24, 7, 0, 14], [70, 10, 0, 22], [104, 7, 0, 14], [124, 3, 0, 6]],
+  ]],
+  ["arms", "Hand claws", [], [], [
+    ["Finger inner", "hand", "left", "skin", 0, [3, 3], [-10, -30],
+      [50, 7, 7, 7], [120, 6, 6, 6], [185, 5, 5, 5]],
+    ["Finger claw inner", "hand", "left", "claw", 0, [0, 0], [-10, -30],
+      [180, 7, 7, 7], [300, 7, 7, 7], [430, 3, 3, 3]],
+    ["Finger middle", "hand", "left", "skin", 0, [3, 3], [14, 0],
+      [50, 7, 7, 7], [120, 6, 6, 6], [185, 5, 5, 5]],
+    ["Finger claw middle", "hand", "left", "claw", 0, [0, 0], [14, 0],
+      [180, 7, 7, 7], [300, 7, 7, 7], [430, 3, 3, 3]],
+    ["Finger outer", "hand", "left", "skin", 0, [3, 3], [-10, 30],
+      [50, 7, 7, 7], [120, 6, 6, 6], [185, 5, 5, 5]],
+    ["Finger claw outer", "hand", "left", "claw", 0, [0, 0], [-10, 30],
+      [180, 7, 7, 7], [300, 7, 7, 7], [430, 3, 3, 3]],
+    ["Fist", "hand", "right", "skin", 0, [6, 6], [0, 0],
+      [0, 14, 14, 14], [50, 22, 21, 21], [110, 20, 19, 19], [150, 10, 10, 10]],
+    ["Fist finger inner", "hand", "right", "skin", 0, [3, 3], [17, -15],
+      [30, 7, 7, 7], [80, 8, 8, 8], [135, 6, 6, 6]],
+    ["Fist claw inner", "hand", "right", "claw", 0, [0, 0], [19, -15],
+      [125, 6, 6, 6], [180, 6, 6, 6], [220, 3, 3, 3]],
+    ["Fist finger middle", "hand", "right", "skin", 0, [3, 3], [21, 0],
+      [30, 7, 7, 7], [80, 8, 8, 8], [135, 6, 6, 6]],
+    ["Fist claw middle", "hand", "right", "claw", 0, [0, 0], [23, 0],
+      [125, 6, 6, 6], [180, 6, 6, 6], [220, 3, 3, 3]],
+    ["Fist finger outer", "hand", "right", "skin", 0, [3, 3], [17, 15],
+      [30, 7, 7, 7], [80, 8, 8, 8], [135, 6, 6, 6]],
+    ["Fist claw outer", "hand", "right", "claw", 0, [0, 0], [19, 15],
+      [125, 6, 6, 6], [180, 6, 6, 6], [220, 3, 3, 3]],
+  ]],
+  ["feet", "Foot claws", [], [], [
+    ["Heel claw", "foot", "both", "claw", 0, [0, 0], [-14, 0],
+      [-150, 4, 3, 3], [-90, 5, 5, 5], [-20, 7, 6, 6]],
+    ["Toe claw inner", "foot", "both", "claw", 0, [0, 0], [-14, -24],
+      [92, 4, 4, 4], [145, 4, 3, 3], [195, 3, 2, 2]],
+    ["Toe claw middle", "foot", "both", "claw", 0, [0, 0], [-14, 0],
+      [92, 4, 4, 4], [145, 4, 3, 3], [195, 3, 2, 2]],
+    ["Toe claw outer", "foot", "both", "claw", 0, [0, 0], [-14, 24],
+      [92, 4, 4, 4], [145, 4, 3, 3], [195, 3, 2, 2]],
+  ]],
+  ["weapon", "Lizard sword", [], [], [
+    ["Blade", "weapon", "right", "blade", 100, [10, 9], [0, -6],
+      [6, 5, 2, 12], [25, 2, 14, 8], [45, 5, 14, 5], [65, 5, 14, 6], [85, 2, 15, 7], [100, 3, 15, 3]],
+    ["Guard", "weapon", "right", "hilt", 20, [1, 0], [11, -10],
+      [3, 0, 24, 15], [8, 6, 39, 18]],
+    ["Grip", "weapon", "right", "hilt", 2, [3, 0], [-2, -3],
+      [-14, 3, 0, 0], [4, 13, 0, 3]],
+  ]],
+]

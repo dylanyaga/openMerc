@@ -282,21 +282,17 @@ void tuck_tail(Figure &f, double tip)
 Figure shaped(const Figure &figure)
 {
     const ShapeValues &values = figure.shape;
+    const bool spider = figure.kind == BodyKind::Spider;
     Figure out = figure;
 
     out.shape = AS_HE_IS;
-    if (figure.kind == BodyKind::Spider) {
-        for (int i = 0; i < SHAPES; i++) {
-            if (values[(size_t)i] != 100) {
-                apply_spider(out, (Shape)i, values[(size_t)i] / 100);
-            }
-        }
-        return out;
-    }
     for (int i = 0; i < SHAPES; i++) {
         if (values[(size_t)i] != 100) {
-            apply(out, (Shape)i, values[(size_t)i] / 100);
+            (spider ? apply_spider : apply)(out, (Shape)i, values[(size_t)i] / 100);
         }
+    }
+    if (spider) {
+        return out;
     }
     tuck_tail(out, tail_reach(figure).second);
     for (const BodyMeasure &m : BODY_MEASURES) { /* what a file may hold */

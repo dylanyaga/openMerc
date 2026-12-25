@@ -1142,6 +1142,30 @@ TEST_CASE("picture: a light somebody has on himself does not light him, but othe
     CHECK(std::abs(lit(1) - dark) <= 6);
 }
 
+TEST_CASE("picture: a light somebody has on himself does not light his image in a mirror either")
+{
+    LitField f;
+    static constexpr GlassColumn columns[] = {{0, 40}, {0, 40}, {0, 40}, {0, 40}};
+    const Glass glass = {PLAIN, 14, 4, columns};
+    const Foot foot = f.w.foot();
+    auto image = [&](unsigned own) {
+        const Picture p = f.picture({}, [&](Renderer &r) {
+            r.sprite({PERSON, 0}, foot); /* an image lets a little of what is behind it through: here nothing lit */
+            r.mirror({PERSON, FX_LIGHTED | own << FX_OWN_LIGHT_AT}, foot, glass, foot, foot);
+        });
+        return p.bright(f.w.mid.x - 1, f.w.mid.y - 30);
+    };
+
+    f.still = 0;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        f.tiles[(size_t)n * 4] = 60;
+    }
+    const int dark = image(0);
+    f.lamps = {{28.5f, 28.5f, 1, 60, 0xFF4040}};
+    CHECK(image(0) > dark * 5 / 4);
+    CHECK(std::abs(image(1) - dark) <= 6);
+}
+
 TEST_CASE("picture: who is seen in a mirror is seen in its glass only, exchanged left and right")
 {
     LitField f;

@@ -77,6 +77,14 @@ int part_of_arch(vec2 from, bool left)
     return at.y * 2 + column < 91 ? 1 : 2;
 }
 
+// The source (of lights) that is a spell on this character: it lights the others, not him. 0 = none
+int own_light()
+{
+    bool sways = ((v_fx >> FX_SWAY_AT) & FX_SWAY_MASK) != 0u; // (that has its place in the wave there)
+    int own = sways ? 0 : int((v_fx >> FX_OWN_LIGHT_AT) & FX_OWN_LIGHT);
+    return own > 0 ? int(lights.at[0].w + 0.5) + own : 0;
+}
+
 // The light on the pixel of a thing that stands on v_stand. A block shows two sides: the left one looks towards -y of
 // the map, the right one towards +x, each has the light of the ground before it. What is round has some light from
 // every side, but more on the one that is turned to it.
@@ -87,7 +95,7 @@ vec3 light_on_thing()
     vec2 middle = tile_of_pixel(foot - vec2(0.0, 8.0)) - g.world;
     vec2 from = pixel - foot;
     if ((v_fx & FX_MIRRORED) != 0u) { // who is seen in a mirror has the light he stands in
-        return light_on_ground(middle);
+        return light_on_ground(middle, own_light());
     }
     if ((v_fx & FX_BLOCK) != 0u) {
         float high = float((v_fx >> FX_BLOCK_HEIGHT_AT) & FX_BLOCK_HEIGHT);
@@ -138,10 +146,8 @@ vec3 light_on_thing()
     }
     float side = clamp(from.x / 12.0, -1.0, 1.0);
     vec2 facing = RIGHT * side + NEAR * sqrt(1.0 - side * side * 0.99);
-    bool sways = ((v_fx >> FX_SWAY_AT) & FX_SWAY_MASK) != 0u; // (that has its place in the wave there)
-    int own = sways ? 0 : int((v_fx >> FX_OWN_LIGHT_AT) & FX_OWN_LIGHT);
     return light_on_face(middle + RIGHT * side * 0.2, max(-from.y - 8.0, 0.0) / TILE_HIGH, facing, 0.55, 1.25,
-                         own > 0 ? int(lights.at[0].w + 0.5) + own : 0);
+                         own_light());
 }
 
 vec3 lit_thing()

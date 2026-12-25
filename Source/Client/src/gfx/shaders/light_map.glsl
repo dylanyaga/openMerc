@@ -19,6 +19,13 @@ vec3 light_on_ground(vec2 p)
     return textureLod(light_map, p / vec2(textureSize(tiles, 0).xy), 0.0).rgb;
 }
 
+// ... without what the source `without` (of lights) gives there; 0 = none
+vec3 light_on_ground(vec2 p, int without)
+{
+    vec3 all = light_on_ground(p);
+    return without > 0 ? max(all - lights.colour[without].rgb * falloff(without, p), 0.0) : all;
+}
+
 // The place on the ground whose light a floor has. The map has the light of the tops of walls too, and it is read
 // smoothly between its pixels: so not over the edge to a wall. Under a wall (its floor is seen through a window) it is
 // that of the ground beside it.

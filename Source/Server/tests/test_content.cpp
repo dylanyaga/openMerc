@@ -1272,6 +1272,38 @@ TEST_CASE("loading into a running world: a new wall is seen at once, and a file 
     CHECK(game().visibility.can_see(ann, 45, 45, 45, 48, 10) == 0);
 }
 
+TEST_CASE("loading into a running world: one number that can't be had, and nothing has moved to another")
+{
+    RunningWorld w;
+    const Character ann = make_player({.name = "Ann", .x = 45, .y = 45});
+    const Item carried = carry_item(ann, Carried::pack, 3, {.name = "cup"}),
+               dropped = make_item({.name = "ring", .x = 60, .y = 60}), lost = make_item({.name = "key"});
+    const auto place = [](Item it, int x) {
+        char file[60];
+
+        snprintf(file, sizeof(file), "content/items/%06d-stone.toml", it.nr());
+        write_file(file, "used = 1\nname = \"Stone\"\nx = " + std::to_string(x) + "\ny = 70\n");
+    };
+
+    lost->x = lost->y = 0;
+    place(carried, 70);
+    place(dropped, 72);
+    place(lost, 74);
+    CHECK(has(app().console.test_command("load-content"),
+              "item " + std::to_string(lost.nr()) + " is in use elsewhere"));
+    CHECK(ann->item[3] == (unsigned)carried.nr());
+    CHECK(std::string(carried->name) == "cup");
+    CHECK(Tile::at(60, 60).item() == dropped);
+    CHECK(std::string(dropped->name) == "ring");
+
+    lost->used = USE_EMPTY;
+    CHECK(has(app().console.test_command("load-content"), "3 placed items changed or added"));
+    CHECK(ann->item[3] != (unsigned)carried.nr());
+    CHECK(std::string(Item((int)ann->item[3])->name) == "cup");
+    CHECK(std::string(Tile::at(60, 60).item()->name) == "ring");
+    CHECK(std::string(carried->name) == "Stone");
+}
+
 TEST_CASE("loading into a running world: a quest that reads differently is sent again to who is on it")
 {
     RunningWorld w;

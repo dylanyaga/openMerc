@@ -21,8 +21,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <initializer_list>
 #include <map>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -140,64 +142,23 @@ bool is_placed(int in)
     return on_ground(x) && !is_loose(x, Tile(XY2M(x.x, x.y))->flags);
 }
 
-/* Loose item `in` takes the number `to`: the map points to it there. */
-void renumber_loose(int in, int to)
+/* the character who has item `in`, in whatever place, has number `to` there from now on; false: nobody has it. With the
+   same number twice it is only asked. */
+bool held_as(int in, int to)
 {
-    const Tile at(XY2M(Item(in)->x, Item(in)->y));
-
-    if (at->it == (unsigned int)in) {
-        at->it = (unsigned int)to;
-    }
-    Item(to).rec() = Item(in).rec();
-    Item(in).rec() = {};
-}
-
-/* Item `in` is held by a character or lies loose: give it a free number
-   that no content file claims and point the holder (the map) at the new number.
-   False when it is neither or no number is free. */
-bool move_world_item(int in, const std::map<size_t, struct item> &claimed)
-{
-    int to = 0;
-
-    for (int n = 1; n < MAXITEM; n++) {
-        if (Item(n)->used == USE_EMPTY && !claimed.count((size_t)n)) {
-            to = n;
-            break;
-        }
-    }
-    if (!to) {
-        return false;
-    }
-    if (on_ground(Item(in).rec())) {
-        renumber_loose(in, to);
-        return true;
-    }
     for (Character c : Character::all()) {
-        unsigned int *slot = nullptr;
-
-        for (unsigned int &s : c->item) {
-            slot = s == (unsigned)in ? &s : slot;
-        }
-        for (unsigned int &s : c->worn) {
-            slot = s == (unsigned)in ? &s : slot;
-        }
-        for (unsigned int &s : c->spell) {
-            slot = s == (unsigned)in ? &s : slot;
-        }
-        for (unsigned int &s : c->depot) {
-            slot = s == (unsigned)in ? &s : slot;
-        }
         if (c.hand().holds(Item(in))) {
             c.hand().hold(Item(to));
-            Item(to).rec() = Item(in).rec();
-            Item(in).rec() = {};
             return true;
         }
-        if (slot) {
-            Item(to).rec() = Item(in).rec();
-            Item(in).rec() = {};
-            *slot = (unsigned)to;
-            return true;
+        for (const std::span<unsigned int> place :
+             std::initializer_list<std::span<unsigned int>>{c.rec().item, c.rec().worn, c.rec().spell, c.rec().depot}) {
+            const auto slot = std::ranges::find(place, (unsigned)in);
+
+            if (slot != place.end()) {
+                *slot = (unsigned)to;
+                return true;
+            }
         }
     }
     return false;
@@ -429,20 +390,43 @@ namespace {
 /* a content file's number may be taken by something a character carries
    (new items fill the free numbers), or by something loose: that one moves to a
    free number outside the files', in a running world also what someone dropped (it can be taken and is another thing);
-   false (said in err): it is neither */
+   false (said in err): it is neither, or no number is free, and nothing has moved */
 bool free_numbers(const ContentFiles &files, bool running, std::string &err)
 {
+    std::vector<int> taken, unused;
+
     for (auto &kv : files.items) {
         const Item here((int)kv.first);
         const bool dropped = running && here.has(IF_TAKE) && here->temp != kv.second.temp;
 
         if (here->used != USE_EMPTY && (dropped || !is_placed(here.nr()))) {
-            if (!move_world_item((int)kv.first, files.items)) {
-                err = files.item_files.at(kv.first).string() + ": item " + std::to_string(kv.first) +
-                      " is in use elsewhere (not carried by a character); give the file a free number";
-                return false;
-            }
+            taken.push_back(here.nr());
         }
+    }
+    for (int n = 1; n < MAXITEM && unused.size() < taken.size(); n++) {
+        if (Item(n)->used == USE_EMPTY && !files.items.count((size_t)n)) {
+            unused.push_back(n);
+        }
+    }
+    for (size_t i = 0; i < taken.size(); i++) {
+        if (i >= unused.size() || !(on_ground(Item(taken[i]).rec()) || held_as(taken[i], taken[i]))) {
+            err = files.item_files.at((size_t)taken[i]).string() + ": item " + std::to_string(taken[i]) +
+                  " is in use elsewhere (not carried by a character); give the file a free number";
+            return false;
+        }
+    }
+    for (size_t i = 0; i < taken.size(); i++) {
+        if (on_ground(Item(taken[i]).rec())) {
+            const Tile at(XY2M(Item(taken[i])->x, Item(taken[i])->y));
+
+            if (at->it == (unsigned int)taken[i]) {
+                at->it = (unsigned int)unused[i];
+            }
+        } else {
+            held_as(taken[i], unused[i]);
+        }
+        Item(unused[i]).rec() = Item(taken[i]).rec();
+        Item(taken[i]).rec() = {};
     }
     return true;
 }

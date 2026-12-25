@@ -429,6 +429,60 @@ TEST_CASE("quests: a long text arrives whole, in pieces")
     CHECK(find_message(got, merc_Envelope_quest_text_tag)->body.quest_text.more);
 }
 
+TEST_CASE("quests: many rewards arrive whole and in order, in as many messages as they need")
+{
+    constexpr int in_one = sizeof(merc_QuestGifts::gift) / sizeof(merc_QuestGift);
+
+    for (const int count : {0, 1, in_one - 1, in_one, in_one + 1, 2 * in_one, 2 * in_one + 3}) {
+        INFO("rewards: ", count);
+        QuestWorldRig r;
+        Quest q = kill_rats();
+        std::vector<int> amounts;
+        int messages = 0;
+
+        q.rewards.clear();
+        for (int n = 0; n < count; n++) {
+            (n < count / 2 ? q.rewards : q.choice).push_back({QuestGift::gold, 0, 100 + n});
+        }
+        r.quests({q});
+        for (const merc_Envelope &e : r.me.answers(ask_look(r.giver.nr()))) {
+            if (e.which_body == merc_Envelope_quest_gifts_tag) {
+                messages++;
+                CHECK(e.body.quest_gifts.quest == 1);
+                CHECK(e.body.quest_gifts.gift_count > 0);
+                for (int n = 0; n < e.body.quest_gifts.gift_count; n++) {
+                    CHECK(e.body.quest_gifts.gift[n].choice == ((int)amounts.size() >= count / 2));
+                    amounts.push_back((int)e.body.quest_gifts.gift[n].amount);
+                }
+            }
+        }
+        REQUIRE((int)amounts.size() == count);
+        for (int n = 0; n < count; n++) {
+            CHECK(amounts[(size_t)n] == 100 + n);
+        }
+        CHECK(messages == (count + in_one - 1) / in_one);
+    }
+}
+
+TEST_CASE("quests: of more than the list has room for the first are shown")
+{
+    constexpr int room = sizeof(merc_QuestList::row) / sizeof(merc_QuestListRow);
+    QuestWorldRig r;
+    std::vector<Quest> many;
+
+    for (int n = 1; n <= room + 3; n++) {
+        many.push_back(kill_rats(n));
+    }
+    r.quests(many);
+    const std::vector<merc_Envelope> got = r.me.answers(ask_look(r.giver.nr()));
+    const merc_Envelope *e = find_message(got, merc_Envelope_quest_list_tag);
+
+    REQUIRE(e);
+    REQUIRE(e->body.quest_list.row_count == room);
+    CHECK(e->body.quest_list.row[0].quest == 1);
+    CHECK(e->body.quest_list.row[room - 1].quest == (unsigned)room);
+}
+
 TEST_CASE("quests: what the NPC says is about how far the player is")
 {
     QuestWorldRig r;

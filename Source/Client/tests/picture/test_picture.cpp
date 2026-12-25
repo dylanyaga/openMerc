@@ -1020,6 +1020,47 @@ TEST_CASE("picture: a shadow goes on up the wall behind the thing, no higher tha
     CHECK(p.bright(f.w.mid.x - 1, f.w.mid.y - 1) < none.bright(f.w.mid.x - 1, f.w.mid.y - 1));
 }
 
+TEST_CASE("picture: the corner of a fence throws the shadow of its own two lines up a wall, not that of a straight one")
+{
+    enum : int {
+        CORNER = FENCE_NORTH | FENCE_EAST,
+        STRAIGHT = FENCE_NORTH | FENCE_SOUTH
+    };
+    LitField f;
+    const Foot before_it = f.w.foot(28, 27);
+    const auto wall = [&](int fence) {
+        return f.picture({}, [&](Renderer &r) {
+            WorldSprite w = {BLOCK, FX_LIGHTED};
+
+            w.block = 44;
+            r.sprite(w, f.w.foot());
+            if (fence) {
+                r.shadow_on_wall({SHORT, fence}, before_it, 0, 28, 28, false, 44);
+            }
+        });
+    };
+    /* on the wall's left side, over its foot: further north, further south */
+    const auto north = [&](const Picture &p) {
+        return p.bright(f.w.mid.x - 12, f.w.mid.y - 12);
+    };
+    const auto south = [&](const Picture &p) {
+        return p.bright(f.w.mid.x - 5, f.w.mid.y - 8);
+    };
+
+    f.wall(28, 28);
+    f.lamps = {{28.5f, 24.5f, 2.2f, 200, 0xFFFFFF}}; /* right before the fence */
+    const Picture none = wall(0), corner = wall(CORNER), straight = wall(STRAIGHT);
+
+    CHECK(north(corner) < north(none) * 9 / 10);
+    CHECK(south(corner) == south(none));
+    CHECK(north(straight) < north(none) * 9 / 10);
+    CHECK(south(straight) < south(none) * 9 / 10);
+
+    f.lamps = {{24.5f, 26.5f, 2.2f, 200, 0xFFFFFF}}; /* from the side: the line that goes to the wall is between */
+    CHECK(south(wall(CORNER)) < south(wall(0)) * 9 / 10);
+    CHECK(south(wall(STRAIGHT)) == south(wall(0)));
+}
+
 TEST_CASE("picture: a lit room shines out of its window, onto the ground before it and in the window's hole")
 {
     LitField f;

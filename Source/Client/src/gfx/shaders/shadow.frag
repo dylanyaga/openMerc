@@ -65,10 +65,11 @@ bool on_thing(vec2 p, float z, vec4 at, out vec2 px, out float blur, out float b
     return behind >= 0.0;
 }
 
-// The same of a fence. It is flat and stands along x or y of the map, so the pixel is the one that is seen there.
-bool on_fence(vec2 p, float z, vec4 at, out vec2 px, out float blur, out float behind)
+// The same of one line of a fence, `sides` of it. It is flat and stands along x or y of the map, so the pixel is the one
+// that is seen there.
+bool on_fence(int sides, vec2 p, float z, vec4 at, out vec2 px, out float blur, out float behind)
 {
-    bool along_x = (v_fence & (FENCE_NORTH | FENCE_SOUTH)) != 0;
+    bool along_x = (sides & (FENCE_NORTH | FENCE_SOUTH)) != 0;
     vec2 to = v_light == 0 ? at.xy : at.xy - p;
     float over = along_x ? to.y : to.x, there = along_x ? v_foot.y - p.y : v_foot.x - p.x;
     float part = there / (abs(over) < 1e-4 ? 1e-4 : over); // of the way to the light
@@ -77,10 +78,15 @@ bool on_fence(vec2 p, float z, vec4 at, out vec2 px, out float blur, out float b
     behind = length(to) * part;
     blur = v_light == 0 ? behind * 1.1 : 5.0 * part;
     px = v_base + vec2(along * 16.0, (along_x ? 8.0 : -8.0) * along - (z + part * (v_light == 0 ? at.z : at.z - z)) * TILE_HIGH);
-    bool low_side = (v_fence & (FENCE_NORTH | FENCE_WEST)) != 0, high_side = (v_fence & (FENCE_SOUTH | FENCE_EAST)) != 0;
+    bool low_side = (sides & (FENCE_NORTH | FENCE_WEST)) != 0, high_side = (sides & (FENCE_SOUTH | FENCE_EAST)) != 0;
     float end = low_side && high_side ? FENCE_STRAIGHT : FENCE_CORNER;
     return part >= 0.0 && (v_light == 0 || part < 1.0) && along >= (low_side ? -end : -0.05) &&
            along <= (high_side ? end : 0.05);
+}
+
+float taken_by(vec2 px, float blur, float behind)
+{
+    return cover(px, blur) * (1.0 - smoothstep(SHADOW_REACH * 0.7, SHADOW_REACH, behind));
 }
 
 void main()
@@ -103,11 +109,20 @@ void main()
         turned = smoothstep(0.0, 0.25, (v_wall.z == 1 ? -to.y : to.x) / max(length(to), 0.05));
     }
     vec2 px;
-    float blur, behind;
-    if (!(v_fence != 0 ? on_fence(p, z, at, px, blur, behind) : on_thing(p, z, at, px, blur, behind))) {
-        return;
+    float blur, behind, taken = 0.0;
+    if (v_fence == 0) {
+        if (on_thing(p, z, at, px, blur, behind)) {
+            taken = taken_by(px, blur, behind);
+        }
+    } else {
+        const int lines[2] = int[](FENCE_NORTH | FENCE_SOUTH, FENCE_WEST | FENCE_EAST);
+        for (int k = 0; k < 2; k++) { // (a corner has both, on a wall; on the ground each is a shadow of its own)
+            int sides = v_fence & lines[k];
+            if (sides != 0 && on_fence(sides, p, z, at, px, blur, behind)) {
+                taken = max(taken, taken_by(px, blur, behind));
+            }
+        }
     }
-    float taken = cover(px, blur) * (1.0 - smoothstep(SHADOW_REACH * 0.7, SHADOW_REACH, behind));
     taken *= turned;
     if (taken <= 0.0) {
         return;

@@ -238,6 +238,45 @@ TEST_CASE("light: a shadow goes up the walls behind who throws it, on the sides 
     CHECK_FALSE(has("20,18 x"));
 }
 
+TEST_CASE("light: a shadow on a wall that the light only grazes has no gap, but goes into no opening")
+{
+    const auto on_wall = [](int lamp_x, int lamp_y, int y, bool along_x, int opening) {
+        Lit s;
+        std::vector<int> on;
+
+        s.lamp(along_x ? lamp_x : lamp_y, along_x ? lamp_y : 40 - lamp_x, 200);
+        s.stand(along_x ? 18 : y, along_x ? y : 22);
+        for (int n = 12; n <= 32; n++) {
+            if (n != opening) {
+                s.tile(along_x ? n : 17, along_x ? 27 : 40 - n).fg_sprite = WALL;
+            }
+        }
+        s.go();
+        for (const WallShadow &w : s.list.on_walls) {
+            on.push_back(along_x ? w.wall_x : 40 - w.wall_y);
+        }
+        std::sort(on.begin(), on.end());
+        return on;
+    };
+
+    for (const int lamp_x : {10, 13, 16}) {
+        for (int lamp_y = 22; lamp_y <= 26; lamp_y++) {
+            CAPTURE(lamp_x);
+            CAPTURE(lamp_y);
+            const std::vector<int> on = on_wall(lamp_x, lamp_y, 26, true, 0);
+
+            REQUIRE_FALSE(on.empty());
+            CHECK(on.back() - on.front() == (int)on.size() - 1);
+        }
+    }
+    CHECK(on_wall(13, 24, 26, true, 0) == std::vector<int>{18, 19, 20, 21, 22, 23});
+    CHECK(on_wall(13, 24, 26, true, 21) == std::vector<int>{18, 19, 20, 22, 23});
+    /* a wall that runs along y: its other side is seen */
+    const std::vector<int> other = on_wall(13, 20, 18, false, 0);
+    REQUIRE(other.size() > 2);
+    CHECK(other.back() - other.front() == (int)other.size() - 1);
+}
+
 TEST_CASE("light: what is a wall goes by its picture, so a fake one is not given away")
 {
     Lit s;

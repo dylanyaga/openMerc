@@ -366,35 +366,56 @@ void LightScene::up_walls(DrawList &list, float x, float y, float high, float wi
     }
     /* side by side; away from a lamp they part, but never so far that a tile is between them */
     const int rays = std::clamp((int)(2 * wide * (from ? (reach + far) / far : 1) / 0.6f) + 2, 3, 24);
+    int last_x = -1, last_y = -1; /* the wall the ray before came to; -1: none */
+    /* a door is none, and a low one hardly has sides */
+    const auto is_wall = [&](int wx, int wy) {
+        return tiles_[(wx + wy * TILEX) * 4 + 1] >= 60;
+    };
+    const auto goes_up = [&](int wx, int wy) {
+        for (const bool to_x : {false, true}) { /* the two sides that are seen */
+            const bool turned = to_x ? x > (float)wx + 1 : y < (float)wy;
+            const auto same = [&](const WallShadow &w) {
+                return w.wall_x == wx && w.wall_y == wy && w.to_x == to_x;
+            };
+
+            if (turned && !(to_x ? is_wall(wx + 1, wy) : is_wall(wx, wy - 1)) &&
+                std::none_of(list.on_walls.begin() + (std::ptrdiff_t)before, list.on_walls.end(), same)) {
+                list.on_walls.push_back({shadow, wx, wy, to_x});
+            }
+        }
+    };
 
     for (int ray = 0; ray < rays; ray++) {
         const float side = wide * ((float)ray / (float)(rays - 1) * 2 - 1);
+        int came_x = -1, came_y = -1;
 
         for (float along = STEP; along < reach; along += STEP) {
             const float beside = from ? side * (along + far) / far : side;
             const int wx = (int)(x + dx * along - dy * beside), wy = (int)(y + dy * along + dx * beside);
-            const int n = wx + wy * TILEX;
 
             if (wx < 0 || wy < 1 || wx >= TILEX - 1 || wy >= TILEY) {
                 break;
             }
-            if (tiles_[n * 4 + 1] < 60) {
-                continue; /* no wall: a door is none, and a low one hardly has sides */
+            if (!is_wall(wx, wy)) {
+                continue;
             }
-            for (const bool to_x : {false, true}) { /* the two sides that are seen */
-                const bool turned = to_x ? x > (float)wx + 1 : y < (float)wy;
-                const int in_front = to_x ? n + 1 : n - TILEX;
-                const auto same = [&](const WallShadow &w) {
-                    return w.wall_x == wx && w.wall_y == wy && w.to_x == to_x;
-                };
-
-                if (turned && tiles_[in_front * 4 + 1] < 60 &&
-                    std::none_of(list.on_walls.begin() + (std::ptrdiff_t)before, list.on_walls.end(), same)) {
-                    list.on_walls.push_back({shadow, wx, wy, to_x});
+            goes_up(wx, wy);
+            if (last_x == wx || last_y == wy) { /* light that only grazes a wall: the rays come to it tiles apart */
+                for (int n = std::min(wx, last_x) + 1; n < std::max(wx, last_x); n++) {
+                    if (is_wall(n, wy)) {
+                        goes_up(n, wy);
+                    }
+                }
+                for (int n = std::min(wy, last_y) + 1; n < std::max(wy, last_y); n++) {
+                    if (is_wall(wx, n)) {
+                        goes_up(wx, n);
+                    }
                 }
             }
+            came_x = wx, came_y = wy;
             break;
         }
+        last_x = came_x, last_y = came_y;
     }
 }
 

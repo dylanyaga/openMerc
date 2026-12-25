@@ -30,7 +30,7 @@ float length(float high, float far, int n, const float (&at)[4])
 /* over where it stands, in tiles */
 float height_of(const Texture &t, const Caster &thing)
 {
-    return (float)(t.h - 8 + thing.stand_y - t.shape.top) / 19.6f;
+    return (float)(t.h - 8 + thing.stand_y - t.shape.top) / (float)TILE_HIGH;
 }
 
 } // namespace
@@ -105,7 +105,7 @@ void ShadowPictures::of_thing(const Texture &t, const Caster &thing, Point foot,
     const float tx = n ? at[0] - foot.x : at[0], ty = n ? at[1] - foot.y : at[1];
     const float far = std::max(0.05f, std::hypot(tx, ty)), dx = -tx / far, dy = -ty / far;
     const int middle = t.w / 2 + thing.stand_x;
-    const float wide = (float)std::max(s.right + 1 - middle, middle - s.left) / 22.6f + 0.1f;
+    const float wide = (float)std::max(s.right + 1 - middle, middle - s.left) / (float)TILE_WIDE + 0.1f;
     const float reach = std::min(length(height_of(t, thing), far, n, at) * 1.15f + 0.2f, REACH);
     const float wide_end = n ? std::min(wide * (reach + far) / far, wide + reach) : wide + reach * 0.06f;
 
@@ -121,8 +121,8 @@ void ShadowPictures::of_fence(const Texture &t, const Caster &thing, Point foot,
                               Point (&corner)[4])
 {
     const float high = height_of(t, thing);
-    /* a corner goes to its tile's sides; a straight one as far as its picture does (a sign is wider than its posts) */
-    const float half = (sides & (sides - 1)) ? 0.8f : 0.5f, before = 0.1f; /* (a soft edge goes over the line's ends) */
+    const float half = (sides & (sides - 1)) ? (float)FENCE_STRAIGHT : (float)FENCE_CORNER,
+                before = 0.1f; /* (a soft edge goes over the line's ends) */
     const float from = sides & (FENCE_NORTH | FENCE_WEST) ? -half - before : -before;
     const float to = sides & (FENCE_SOUTH | FENCE_EAST) ? half + before : before;
     const bool along_x = sides & (FENCE_NORTH | FENCE_SOUTH);

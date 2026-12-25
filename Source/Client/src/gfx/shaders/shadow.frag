@@ -61,7 +61,7 @@ bool on_thing(vec2 p, float z, vec4 at, out vec2 px, out float blur, out float b
         across *= far / (behind + far);
         blur = 5.0 * behind / (behind + far);
     }
-    px = v_base + vec2(across * 22.6, -height * TILE_HIGH);
+    px = v_base + vec2(across * TILE_WIDE, -height * TILE_HIGH);
     return behind >= 0.0;
 }
 
@@ -78,7 +78,7 @@ bool on_fence(vec2 p, float z, vec4 at, out vec2 px, out float blur, out float b
     blur = v_light == 0 ? behind * 1.1 : 5.0 * part;
     px = v_base + vec2(along * 16.0, (along_x ? 8.0 : -8.0) * along - (z + part * (v_light == 0 ? at.z : at.z - z)) * TILE_HIGH);
     bool low_side = (v_fence & (FENCE_NORTH | FENCE_WEST)) != 0, high_side = (v_fence & (FENCE_SOUTH | FENCE_EAST)) != 0;
-    float end = low_side && high_side ? 0.8 : 0.5; // a corner goes to its tile's sides, a straight one to its picture's
+    float end = low_side && high_side ? FENCE_STRAIGHT : FENCE_CORNER;
     return part >= 0.0 && (v_light == 0 || part < 1.0) && along >= (low_side ? -end : -0.05) &&
            along <= (high_side ? end : 0.05);
 }

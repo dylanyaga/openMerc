@@ -24,10 +24,10 @@
 
 namespace {
 
-constexpr int SKY_STEP = 60;          /* ticks after which the sun has moved on */
-constexpr float FULL = 64.0f;         /* the server's light that is full light */
-constexpr float UNDER_ROOF = 2.1f;    /* the highest a light is in a room (ROOF in light.glsl is 2.3) */
-constexpr float PIXELS_HIGH = 19.6f;  /* a tile's length, upright */
+constexpr int SKY_STEP = 60; /* ticks after which the sun has moved on */
+constexpr float FULL = (float)LIGHT_UNIT;
+constexpr float UNDER_ROOF = 2.1f; /* the highest a light is in a room (ROOF in light.glsl is 2.3) */
+constexpr float PIXELS_HIGH = (float)TILE_HIGH;
 constexpr color_t CARRIED = 0xFFE2B8; /* what people carry */
 constexpr float SKY_PART = 0.14f;     /* of the day's light: what comes from the sky, not from the sun */
 constexpr float ROOM_PART = 0.45f;    /* the most of the daylight that gets under a roof without the sun */
@@ -145,7 +145,7 @@ void LightScene::read_tiles(const ClientMap &map, const ArtForms &art, Renderer 
         const int shut = of_item == ArtForm::DoorX ? TILE_DOOR_X : of_item == ArtForm::DoorY ? TILE_DOOR_Y : 0;
 
         solid_[n] = (block > 30 && !hole) || shut;
-        tiles[n * 4 + 1] = (unsigned char)std::min(255.0f, (float)block / PIXELS_HIGH / 8.0f * 255.0f);
+        tiles[n * 4 + 1] = (unsigned char)std::min(255.0f, (float)block / PIXELS_HIGH / (float)HEIGHT_UNIT * 255.0f);
         tiles[n * 4 + 3] = (unsigned char)((roof ? TILE_ROOF : 0) | hole | shut);
         if (t.it_light) {
             sources.push_back(lamp_of(t, n, item, art, sky_));
@@ -336,7 +336,7 @@ void LightScene::place(DrawList &list, int xoff, int yoff, const ArtForms &art, 
                 up_walls(list, x + (float)thing.stand_x / 32.0f + (float)thing.stand_y / 16.0f,
                          y + (float)thing.stand_x / 32.0f - (float)thing.stand_y / 16.0f,
                          (float)(s.height - 8 + thing.stand_y - s.top) / PIXELS_HIGH,
-                         thing.fence ? 0.9f : (float)(s.right + 1 - s.left) / 2 / 22.6f + 0.25f);
+                         thing.fence ? 0.9f : (float)(s.right + 1 - s.left) / 2 / (float)TILE_WIDE + 0.25f);
             }
         }
     }

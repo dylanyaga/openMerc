@@ -21,12 +21,9 @@ layout(set = 3, binding = 1) uniform Lights {
 } lights;
 
 const float ROOF = 2.3;       // how high walls and roofs are
-const float TILE_HIGH = 19.6;  // a tile's length, upright, in pixels
 const float SILL = 16.0;      // the hole of a window is so many pixels over the ground,
 const vec2 HOLE = vec2(0.82, 1.84); // and from here to here in tiles
 const float ROOM_SHINES = 9.0; // a window gives so much more than the lamp behind it: the whole lit room shines out
-const float HEIGHT_UNIT = 8.0; // heights are kept in so many tiles for 255
-const float LIGHT_UNIT = 64.0; // full light
 
 vec4 tile_at(ivec2 at)
 {

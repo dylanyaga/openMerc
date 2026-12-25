@@ -94,9 +94,15 @@
 #define LIGHT_TILES  56
 #define LIGHT_PIXELS 8
 #define SHADOW_REACH 5.0
-#define TILE_ROOF    1
-#define TILE_WINDOW  2  /* light gets through the hole in it */
-#define TILE_HOLE    16 /* and its sides show that hole: the light on them is worked out (an arch has it painted) */
+/* a tile's length in pixels, upright and across what is seen; the light that is full light; the heights of what fills the
+   tiles are kept in so many tiles for 255 */
+#define TILE_HIGH   19.6
+#define TILE_WIDE   22.6
+#define LIGHT_UNIT  64.0
+#define HEIGHT_UNIT 8.0
+#define TILE_ROOF   1
+#define TILE_WINDOW 2  /* light gets through the hole in it */
+#define TILE_HOLE   16 /* and its sides show that hole: the light on them is worked out (an arch has it painted) */
 /* a shut door: it stands in the middle of its tile, along x or along y of the map */
 #define TILE_DOOR_X 4
 #define TILE_DOOR_Y 8
@@ -105,6 +111,9 @@
 #define FENCE_SOUTH 2
 #define FENCE_WEST  4
 #define FENCE_EAST  8
+/* and so far: a corner to its tile's sides, a straight one as far as its picture (a sign is wider than its posts) */
+#define FENCE_CORNER   0.5
+#define FENCE_STRAIGHT 0.8
 /* how fast light gets less with the height of what it comes from: a high lamp has a wide pool, a low fire a small one */
 #define LIGHT_SPREAD 0.35
 

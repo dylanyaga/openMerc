@@ -33,7 +33,7 @@ namespace {
 int still_lacking(Character player, const QuestObjective &o)
 {
     const auto his = [&](Item it) {
-        return it.is_quest_item() && it->temp == o.item && QuestItemData(it).owner() == player.nr();
+        return QuestItemData(it).belongs_to(player) && it->temp == o.item;
     };
     int n = o.count - his(player.hand().item());
 

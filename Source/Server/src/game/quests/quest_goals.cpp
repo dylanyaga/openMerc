@@ -75,7 +75,7 @@ bool ordinary(Character, Item it)
 
 bool his_own(Character player, Item it)
 {
-    return it.is_quest_item() && QuestItemData(it).owner() == player.nr();
+    return QuestItemData(it).belongs_to(player);
 }
 
 int have_own(Character player, const QuestObjective &o, int)

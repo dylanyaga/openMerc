@@ -152,6 +152,11 @@ class QuestItemData {
     {
         h_->data[IDD_QUESTITEM_OWNER] = (unsigned int)v;
     }
+    /* one of a quest, and for this player: any item may be asked */
+    bool belongs_to(Character who) const
+    {
+        return h_.is_quest_item() && owner() == who.nr();
+    }
 
   private:
     Item h_;

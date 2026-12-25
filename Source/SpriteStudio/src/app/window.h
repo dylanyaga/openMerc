@@ -105,12 +105,13 @@ class Window {
     std::vector<std::pair<std::string, Picture>> characters; /* the files, and how each looks */
 };
 
-/* opens the window and shows it until it is closed; the program's exit status. `screenshot`: saves what is seen after a
-   moment as that PNG and ends. */
+/* Opens the window and shows it until it is closed; the program's exit status. Without `figures` or `graphics` it asks
+   for the Resources folder first; without `open` it begins with the first character. `screenshot`: saves what is seen
+   after a moment as that PNG and ends. */
 struct WindowOptions {
     std::string figures, graphics, open, screenshot;
     int compare = 0, motion = -1, width = 1400, height = 900;
 };
-int run_window(const WindowOptions &options);
+int run_window(WindowOptions options);
 
 #endif

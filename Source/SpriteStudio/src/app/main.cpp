@@ -19,10 +19,12 @@
 #include <vector>
 
 #include "Common/find_folder.h"
+#include "app/ask_folder.h"
 #include "app/window.h"
 #include "draw/character_set.h"
 #include "draw/parallel.h"
 #include "edit/in_game.h"
+#include "edit/resources.h"
 #include "figure/figure_text.h"
 #include "fit/compare.h"
 #include "fit/fit.h"
@@ -78,17 +80,23 @@ std::vector<std::string> take(std::vector<std::string> &args, const std::string 
     return out;
 }
 
-/* one of the checkout's folders of Resources: the program lies in Source/SpriteStudio/build/linux */
-std::string resources(const std::string &folder)
+/* The checkout's own (the program lies in Source/SpriteStudio/build/linux), the one in the folder it was started from, or
+   the one that was chosen before; empty names if there is none. */
+Resources find_resources()
 {
-    return find_folder("../../../../Resources/" + folder, "Resources/" + folder);
+    std::string err;
+
+    if (const auto near = resources_in(find_folder("../../../../Resources", "Resources"), err)) {
+        return *near;
+    }
+    return resources_in(remembered_folder(settings_file()), err).value_or(Resources{});
 }
 
 /* what was asked for: the words that are left, and the options any command may have been given */
 struct Asked {
     std::vector<std::string> words;
     bool replace = false;
-    std::string graphics = resources("Graphics");
+    std::string figures, graphics;                              /* empty: not found */
     std::vector<std::string> sheet, rounds, beside, screenshot; /* empty: not given */
 };
 
@@ -96,6 +104,10 @@ Asked asked(std::vector<std::string> args)
 {
     Asked a;
 
+    const Resources found = find_resources();
+
+    a.figures = found.figures;
+    a.graphics = found.graphics;
     a.replace = std::erase(args, "--replace") > 0;
     if (const std::vector<std::string> folder = take(args, "--graphics", 1); !folder.empty()) {
         a.graphics = folder[0];
@@ -110,13 +122,12 @@ Asked asked(std::vector<std::string> args)
 
 int window(const Asked &a)
 {
-    const std::filesystem::path figure =
-            std::filesystem::absolute(a.words.empty() ? resources("Figures") + "/mercenary.toml" : a.words[0]);
-
     if (a.words.size() > 1) {
         return usage();
     }
-    return run_window({.figures = figure.parent_path().string(),
+    const std::filesystem::path figure = a.words.empty() ? "" : std::filesystem::absolute(a.words[0]);
+
+    return run_window({.figures = figure.empty() ? a.figures : figure.parent_path().string(),
                        .graphics = a.graphics,
                        .open = figure.string(),
                        .screenshot = a.screenshot.empty() ? "" : a.screenshot[0],
@@ -212,9 +223,10 @@ int fit(const Asked &a, Subject &subject)
 
 constexpr struct {
     const char *name;
-    size_t words; /* with it */
+    size_t words;  /* with it */
+    bool graphics; /* it needs the game's pictures */
     int (*run)(const Asked &a, Subject &subject);
-} COMMANDS[] = {{"draw", 3, draw}, {"put", 2, put}, {"compare", 3, compare}, {"fit", 4, fit}};
+} COMMANDS[] = {{"draw", 3, false, draw}, {"put", 2, true, put}, {"compare", 3, true, compare}, {"fit", 4, true, fit}};
 
 } // namespace
 
@@ -230,6 +242,9 @@ int main(int argc, char **argv)
             Subject subject;
             std::string err;
 
+            if (command.graphics && a.graphics.empty()) {
+                return failed("The game's pictures can't be found: say where they are with --graphics FOLDER");
+            }
             return load_figure(a.words[1], subject.figure, subject.poses, err) ? command.run(a, subject) : failed(err);
         }
     }

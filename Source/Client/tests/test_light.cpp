@@ -399,6 +399,302 @@ TEST_CASE("light: a spell shines in its colour while it runs, on all but who has
     CHECK(s.shadows().empty());
 }
 
+TEST_CASE(
+        "light: of more lamps than there is room for the strongest are left, and some room is kept for what is carried")
+{
+    Lit s;
+    constexpr int most = LIGHTS_MOST - 12;
+
+    for (int n = 0; n < most + 10; n++) {
+        s.lamp(2 + n % 40, 2 + n / 40 * 3, 60 + n);
+    }
+    for (int x = 2; x < 32; x++) {
+        s.stand(x, 40, 100 + x);
+        s.tile(x, 40).ch_light = 30;
+    }
+    s.go();
+    const WorldLight l = s.lights.light();
+    REQUIRE(l.still == most);
+    CHECK(l.count == LIGHTS_MOST - 1);
+    CHECK(std::all_of(l.sources, l.sources + most, [](const LightSource &a) { return a.strength >= 60 + 10; }));
+}
+
+TEST_CASE("light: a lamp's light is where its flame is, over its foot, and in a room under the roof")
+{
+    Lit s;
+    auto source = [&] {
+        s.go();
+        REQUIRE(s.lights.light().count == 1);
+        return s.lights.light().sources[0];
+    };
+    auto stands = [&](int x, int y, int flame) {
+        Art lamp{"Lamp", ArtKind::Object, LAMP, 1};
+
+        lamp.light.stand_x = x, lamp.light.stand_y = y, lamp.light.flame = flame;
+        s.forms.set({lamp});
+    };
+
+    s.lamp(20, 30);
+    const float high = source().height; /* 46 pixels over where it stands */
+    CHECK(high == doctest::Approx(46 / 19.6));
+    CHECK(source().x == 20.5f);
+    CHECK(source().y == 30.5f);
+    CHECK(source().colour == 0xFFD9A0);
+    s.tile(20, 30).it_light_colour = 0x4060FF;
+    CHECK(source().colour == 0x4060FF);
+    s.tile(20, 30).it_y = 20; /* drawn lower, on a table that is not there */
+    CHECK(source().height == doctest::Approx(26 / 19.6));
+    s.tile(20, 30).it_y = 60;
+    CHECK(source().height == doctest::Approx(0.3));
+    s.tile(20, 30).it_y = 0;
+    s.tile(20, 30).flags = ROOFED;
+    CHECK(source().height < high);
+    CHECK(source().height > 2);
+    s.tile(20, 30).flags = 0;
+
+    stands(8, 0, 10); /* to the right on the canvas is further along both ways of the map */
+    CHECK(source().x == doctest::Approx(20.75));
+    CHECK(source().y == doctest::Approx(30.75));
+    stands(0, 4, 10); /* and down is back along y */
+    CHECK(source().x == doctest::Approx(20.75));
+    CHECK(source().y == doctest::Approx(30.25));
+    CHECK(source().height == doctest::Approx(50 / 19.6));
+    stands(30, 0, 10); /* it stays in its tile */
+    CHECK(source().x == doctest::Approx(20.85));
+    CHECK(source().y == doctest::Approx(30.85));
+    stands(0, 0, -1); /* nobody said where: the middle of the picture */
+    CHECK(source().height == doctest::Approx(23 / 19.6));
+}
+
+TEST_CASE("light: a room nobody sees into is as a wall, open ground that is not seen is not")
+{
+    Lit s;
+
+    s.lamp(20, 20);
+    s.stand(20, 24);
+    s.tile(20, 22).ba_sprite = SPR_EMPTY;
+    s.go();
+    CHECK(s.told(20, 22, 1) == 0);
+    CHECK(s.shadows() == std::multiset<int>{0});
+    s.tile(20, 22).flags = ROOFED;
+    s.go();
+    CHECK(s.told(20, 22, 1) > 60);
+    CHECK(s.shadows().empty());
+}
+
+TEST_CASE("light: a cloud takes the sun away and gives a part of it back from everywhere")
+{
+    Lit s;
+    std::array<unsigned char, ZE_KINDS> strength = {};
+
+    s.lights.time = 14 * SKY_HOUR;
+    s.go();
+    CHECK(s.told(20, 20, 2) == 255);
+    const int clear = s.told(20, 20, 0);
+    CHECK(clear == doctest::Approx(255 * 0.14).epsilon(0.03));
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].zone = 1;
+    }
+    strength[ZE_CLOUDS] = 100;
+    client().world.zones.set(1, strength);
+    client().world.clouds.update(client().world.map, client().world.zones);
+    s.go();
+    CHECK(s.told(20, 20, 2) == doctest::Approx(25).epsilon(0.05));
+    CHECK(s.told(20, 20, 0) == doctest::Approx(255 * (0.14 + 0.45)).epsilon(0.02));
+}
+
+TEST_CASE("light: in a room the day gives less than the server says, without the sun; outside a lamp nobody knows of "
+          "hardly shows by day")
+{
+    Lit s;
+
+    s.lights.time = 14 * SKY_HOUR;
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].light = 0; /* 64 of 64 */
+        s.tiles[n].flags = n % TILEX < 28 ? ROOFED : 0;
+    }
+    s.go();
+    CHECK(s.told(15, 20, 0) == doctest::Approx(255 * 0.45).epsilon(0.02));
+    const int outside = s.told(40, 20, 0);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].light = 5; /* 24 */
+        s.tiles[n].lamp = 5;
+    }
+    s.go();
+    CHECK(s.told(15, 20, 0) == doctest::Approx(255 * 24 / 64).epsilon(0.02));
+    CHECK(s.told(40, 20, 0) - outside == doctest::Approx(255 * 24 / 64 * 0.15).epsilon(0.1));
+}
+
+TEST_CASE("light: from tile to tile it changes in smooth steps, but not through the edge of a roof, and a wall's top "
+          "is as "
+          "light as the open ground beside it")
+{
+    Lit s;
+
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].flags = ROOFED;
+        s.tiles[n].lamp = n % TILEX < 20 ? 5 : 15;
+    }
+    s.go();
+    const int full = s.told(15, 20, 0);
+    CHECK(full == doctest::Approx(255 * 24 / 64).epsilon(0.02));
+    CHECK(s.told(18, 20, 0) == full);
+    CHECK(s.told(19, 20, 0) == doctest::Approx(full * 3 / 4).epsilon(0.03));
+    CHECK(s.told(20, 20, 0) == doctest::Approx(full / 4).epsilon(0.05));
+    CHECK(s.told(21, 20, 0) == 0);
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].flags = n % TILEX < 20 ? 0 : ROOFED;
+    }
+    s.go();
+    CHECK(s.told(19, 20, 0) == full);
+    CHECK(s.told(20, 20, 0) == 0);
+    s.tile(20, 20).fg_sprite = WALL; /* the open ground on one side, the dark room on the other */
+    s.go();
+    CHECK(s.told(20, 20, 0) == full);
+    s.tile(25, 20).fg_sprite = WALL;
+    s.go();
+    CHECK(s.told(25, 20, 0) == 0);
+}
+
+TEST_CASE("light: what is hardly any of the light at a place throws no shadow there")
+{
+    Lit s;
+
+    s.lamp(20, 20);
+    s.stand(20, 28);
+    s.go();
+    CHECK(s.shadows() == std::multiset<int>{0});
+    for (int n = 0; n < TILEX * TILEY; n++) {
+        s.tiles[n].lamp = 0; /* as light as can be */
+    }
+    s.go();
+    CHECK(s.shadows().empty());
+    s.list.items[0].y = 22; /* close to it */
+    s.go();
+    CHECK(s.shadows() == std::multiset<int>{0});
+}
+
+TEST_CASE("light: of many lamps the four that give the most throw the shadows")
+{
+    Lit s;
+
+    for (int n = 0; n < 6; n++) {
+        s.lamp(20, 20 + 2 * n);
+    }
+    s.stand(23, 25);
+    s.go();
+    CHECK(s.shadows() == std::multiset<int>{1, 2, 3, 4});
+}
+
+TEST_CASE("light: what stays keeps its shadows until a lamp or a wall changes")
+{
+    Lit s;
+
+    s.lamp(20, 20);
+    s.stand(20, 24, 0);
+    s.go();
+    CHECK(s.shadows() == std::multiset<int>{0});
+    s.go();
+    CHECK(s.shadows() == std::multiset<int>{0});
+    s.tile(20, 22).fg_sprite = WALL;
+    s.go();
+    CHECK(s.shadows().empty());
+    s.tile(20, 22).fg_sprite = 0;
+    s.go();
+    CHECK(s.shadows() == std::multiset<int>{0});
+    s.tile(20, 20).it_light = 0;
+    s.go();
+    CHECK(s.shadows().empty());
+}
+
+TEST_CASE("light: a fence throws a shadow, the way it runs; a wall and a door have theirs in the light map")
+{
+    enum : int {
+        FENCE = 920
+    };
+    struct Way {
+        ArtForm form;
+        int runs;
+    };
+    for (const Way &w :
+         {Way{ArtForm::FenceX, FENCE_NORTH | FENCE_SOUTH}, Way{ArtForm::FenceY, FENCE_WEST | FENCE_EAST},
+          Way{ArtForm::FenceNW, FENCE_NORTH | FENCE_WEST}, Way{ArtForm::FenceNE, FENCE_NORTH | FENCE_EAST},
+          Way{ArtForm::FenceSW, FENCE_SOUTH | FENCE_WEST}, Way{ArtForm::FenceSE, FENCE_SOUTH | FENCE_EAST}}) {
+        Lit s;
+        Art fence{"Fence", ArtKind::Wall, FENCE, 1}, lamp{"Lamp", ArtKind::Object, LAMP, 1};
+        Art door{"Door", ArtKind::Object, DOOR, 2};
+
+        fence.light.form = w.form;
+        lamp.light.flame = 10;
+        door.light.form = ArtForm::DoorY;
+        s.forms.set({fence, lamp, door});
+        s.lamp(20, 20);
+        s.stand(20, 24, 0, FENCE);
+        s.stand(24, 24, 0, DOOR);
+        s.go();
+        REQUIRE(s.list.shadows.size() == 1);
+        CHECK(s.list.shadows[0].thing.fence == w.runs);
+        CHECK(s.list.shadows[0].x == 20);
+    }
+}
+
+TEST_CASE("light: a spell shines less in the open by day, and its light is under the roof of a room")
+{
+    Lit s;
+    DrawItem spell;
+    auto shines = [&] {
+        s.go();
+        REQUIRE(s.lights.light().count == 1);
+        return s.lights.light().sources[0];
+    };
+
+    s.stand(20, 24, 7);
+    spell.kind = DrawItem::Spell;
+    spell.x = 20, spell.y = 24, spell.ch = 7;
+    spell.age16 = 16 * 12;
+    spell.spell = SPELL_VISUAL_BLESS;
+    s.list.items.push_back(spell);
+    const float night = shines().strength;
+    s.lights.time = 14 * SKY_HOUR;
+    CHECK(shines().strength == doctest::Approx(night * 0.4));
+    s.tile(20, 24).flags = ROOFED;
+    CHECK(shines().strength == doctest::Approx(night));
+    for (int kind = SPELL_VISUAL_NONE + 1; kind <= SPELL_VISUAL_SKUA_SUMMON; kind++) {
+        s.list.items.back().spell = kind;
+        s.go();
+        for (int k = 0; k < s.lights.light().count; k++) {
+            CHECK(s.lights.light().sources[k].height <= 2.1f);
+        }
+    }
+}
+
+TEST_CASE("light: who has a spell on him and his reflection know which light is his own, what is not lit does not ask")
+{
+    Lit s;
+    DrawItem spell, reflection;
+
+    s.stand(20, 24, 7);
+    s.stand(20, 24, 7).effect = 0; /* (the glowing edge round him) */
+    reflection.kind = DrawItem::Reflection;
+    reflection.x = 20, reflection.y = 24, reflection.ch = 7;
+    reflection.effect = (int)FX_LIGHTED;
+    s.list.items.push_back(reflection);
+    spell.kind = DrawItem::Spell;
+    spell.x = 20, spell.y = 24, spell.ch = 7;
+    spell.age16 = 16 * 12;
+    spell.spell = SPELL_VISUAL_BLESS;
+    s.list.items.push_back(spell);
+    s.lamp(30, 30); /* a source before it that stays does not count */
+    s.go();
+    auto own = [&](int k) {
+        return (unsigned)s.list.items[(size_t)k].effect >> FX_OWN_LIGHT_AT & FX_OWN_LIGHT;
+    };
+    CHECK(own(0) == 1);
+    CHECK(own(1) == 0);
+    CHECK(own(2) == 1);
+    CHECK(own(3) == 0);
+}
+
 TEST_CASE("mirror: the picture in it, exchanged left and right, is that of who is turned about the wall")
 {
     struct Step {
@@ -498,4 +794,58 @@ TEST_CASE("mirror: a decoration that is one is drawn with its image behind the p
     CHECK(frame >= 0);
     CHECK(image == frame + 1);
     CHECK(who > image);
+}
+
+TEST_CASE("mirror: the image looks as who is before it, and goes back a little with him")
+{
+    struct Case {
+        int sprite, x, y; /* the way out of the wall */
+    };
+    for (const Case &c : {Case{1246, 0, -1}, Case{16553, 0, -1}, Case{16552, 1, 0}}) {
+        Lit s;
+        DrawItem glass;
+
+        INFO("mirror ", c.sprite);
+        glass.kind = DrawItem::Mirror;
+        glass.x = glass.y = 20;
+        glass.mirror = mirror_of(c.sprite);
+        REQUIRE(glass.mirror != nullptr);
+        s.list.items.push_back(glass);
+        DrawItem &who = s.stand(20 + c.x, 20 + c.y);
+        who.alpha = 90, who.tint = 0x336699, who.effect |= 5;
+        look_into_mirrors(s.list, 0, 0);
+        const DrawItem near = s.list.items[0];
+        CHECK(near.nr != 0);
+        CHECK(near.alpha == 90);
+        CHECK(near.tint == 0x336699);
+        CHECK(near.effect == s.list.items[1].effect);
+        CHECK(near.image_x == glass.mirror->straight);
+        CHECK(near.image_y == glass.mirror->raise);
+        CHECK(near.own_x == 16 * (c.x + c.y));
+        CHECK(near.own_y == 8 * (c.x - c.y));
+
+        s.list.items.resize(1);
+        s.stand(20 + 3 * c.x, 20 + 3 * c.y);
+        look_into_mirrors(s.list, 0, 0);
+        const DrawItem far = s.list.items[0];
+        /* two tiles further away: a fifth of one, away from who looks at the wall */
+        CHECK(far.image_x == near.image_x + (c.x ? -3 : 3));
+        CHECK(far.image_y == near.image_y - 2);
+        CHECK(far.own_x == 3 * near.own_x);
+
+        /* between two tiles, as he is drawn; the offset of all tiles is not his */
+        s.list.items.resize(1);
+        DrawItem &walks = s.stand(20 + c.x, 20 + c.y);
+        walks.xoff = 4 + 16 * (c.x + c.y), walks.yoff = 3 + 8 * (c.x - c.y);
+        look_into_mirrors(s.list, 4, 3);
+        CHECK(s.list.items[0].own_x == 2 * near.own_x);
+        CHECK(s.list.items[0].own_y == 2 * near.own_y);
+
+        /* what is drawn with him but is not he */
+        s.list.items.resize(1);
+        s.stand(20 + c.x, 20 + c.y);
+        s.list.items[1].nr = PERSON + 1;
+        look_into_mirrors(s.list, 0, 0);
+        CHECK(s.list.items[0].nr == 0);
+    }
 }

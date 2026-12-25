@@ -1022,10 +1022,9 @@ int Editor::add_item_template(const TomlTable &fields, std::string &err)
 
 int Editor::make_quest_item(int like, std::string &err)
 {
-    const auto from = std::find_if(map.item_templates.begin(), map.item_templates.end(),
-                                   [like](const ItemTemplate &i) { return i.number == like && !i.deleted; });
+    const ItemTemplate *const from = item_template_of(map, like);
 
-    if (from == map.item_templates.end()) {
+    if (!from) {
         err = "there is no item " + std::to_string(like);
         return -1;
     }

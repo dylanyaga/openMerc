@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include "Common/flags.h"
 #include "Common/itemdrivers.h"
+#include "world/loot.h"
 #include "world/record_file.h"
 #include "world/template_names.h"
 
@@ -24,17 +25,9 @@ namespace fs = std::filesystem;
 
 namespace {
 
-const ItemTemplate *template_of(const MapData &map, int number)
-{
-    const auto it = std::find_if(map.item_templates.begin(), map.item_templates.end(),
-                                 [number](const ItemTemplate &t) { return t.number == number && !t.deleted; });
-
-    return it == map.item_templates.end() ? nullptr : &*it;
-}
-
 bool is_item(const MapData &map, int number, bool of_quests)
 {
-    const ItemTemplate *t = template_of(map, number);
+    const ItemTemplate *t = item_template_of(map, number);
 
     return t && (table_int(t->table, "driver") == IDR_QUESTITEM) == of_quests;
 }

@@ -48,6 +48,54 @@ color_t blended(color_t a, color_t b, float f)
     return rgb(part(16), part(8), part(0));
 }
 
+/* a lamp or a fire on a tile of the window, where its flame is */
+LightSource lamp_of(const cmap &t, int n, const SpriteShape &item, const ArtForms &art, const SkyLight &sky)
+{
+    const bool roof = t.flags & ROOFED;
+    const Caster lamp = art.caster(t.it_sprite);
+    const float high = (float)(item.height - 8 + lamp.stand_y - art.flame(t.it_sprite, item) - t.it_y) / PIXELS_HIGH;
+    /* over the lamp's own foot, but in its tile: a wall may stand on the next one */
+    const float across = (float)lamp.stand_x / 32.0f, down = (float)lamp.stand_y / 16.0f;
+    const float off_x = std::clamp(across + down, -0.35f, 0.35f), off_y = std::clamp(across - down, -0.35f, 0.35f);
+    /* by day a lamp in the open hardly shows */
+    const float shows = roof ? 1 : 1 - 0.85f * std::min(1.0f, sky.strength / FULL);
+
+    return {(float)(n % TILEX) + 0.5f + off_x, (float)(n / TILEX) + 0.5f + off_y,
+            std::clamp(high, 0.3f, roof ? UNDER_ROOF : 8.0f), (float)t.it_light * shows,
+            t.it_light_colour ? t.it_light_colour : 0xFFD9A0};
+}
+
+/* the light from everywhere in smooth steps; what is not seen, and what is filled (below 0), has what is round it */
+float smoothed(const ClientMap &map, const float *around, int n)
+{
+    float sum = 0, weight = 0;
+    bool open = false; /* a wall's top is as light as the open ground beside it, if there is some */
+
+    for (int dy = -1; around[n] < 0 && dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            const int x = n % TILEX + dx, y = n / TILEX + dy;
+
+            open |= x >= 0 && y >= 0 && x < TILEX && y < TILEY && around[x + y * TILEX] >= 0 &&
+                    !(map[x + y * TILEX].flags & ROOFED);
+        }
+    }
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            const int x = n % TILEX + dx, y = n / TILEX + dy;
+
+            if (x >= 0 && y >= 0 && x < TILEX && y < TILEY && around[x + y * TILEX] >= 0 &&
+                (around[n] < 0 ? !open || !(map[x + y * TILEX].flags & ROOFED)
+                               : !((map[n].flags ^ map[x + y * TILEX].flags) & ROOFED))) {
+                const float w = (float)((dx ? 1 : 2) * (dy ? 1 : 2));
+
+                sum += around[x + y * TILEX] * w;
+                weight += w;
+            }
+        }
+    }
+    return weight > 0 ? sum / weight : 0.0f;
+}
+
 } // namespace
 
 /* no wall between two places of the window */
@@ -76,14 +124,10 @@ float LightScene::reaches(float x, float y, const LightSource &s) const
     return e < 0.6f || d2 > 110 || !open_way(x, y, s.x, s.y) ? 0 : e;
 }
 
-void LightScene::update(const ClientMap &map, const WeatherLayer &clouds, const ArtForms &art, Renderer &renderer)
+/* what stops light, and the lamps and fires; of too many the strongest */
+void LightScene::read_tiles(const ClientMap &map, const ArtForms &art, Renderer &renderer, Tiles &tiles,
+                            std::vector<LightSource> &sources)
 {
-    unsigned char tiles[TILEX * TILEY * 4];
-    float around[TILEX * TILEY];
-    std::vector<LightSource> sources;
-
-    sky_ = sky_light((float)(time / SKY_STEP) * (float)SKY_STEP / (float)SKY_HOUR, moon);
-    carriers_.clear();
     for (int n = 0; n < TILEX * TILEY; n++) {
         const cmap &t = map[n];
         const SpriteShape wall = t.fg_sprite ? renderer.shape(t.fg_sprite) : SpriteShape();
@@ -104,32 +148,19 @@ void LightScene::update(const ClientMap &map, const WeatherLayer &clouds, const 
         tiles[n * 4 + 1] = (unsigned char)std::min(255.0f, (float)block / PIXELS_HIGH / 8.0f * 255.0f);
         tiles[n * 4 + 3] = (unsigned char)((roof ? TILE_ROOF : 0) | hole | shut);
         if (t.it_light) {
-            const Caster lamp = art.caster(t.it_sprite);
-            const float high =
-                    (float)(item.height - 8 + lamp.stand_y - art.flame(t.it_sprite, item) - t.it_y) / PIXELS_HIGH;
-            /* over the lamp's own foot, but in its tile: a wall may stand on the next one */
-            const float across = (float)lamp.stand_x / 32.0f, down = (float)lamp.stand_y / 16.0f;
-            const float off_x = std::clamp(across + down, -0.35f, 0.35f),
-                        off_y = std::clamp(across - down, -0.35f, 0.35f);
-
-            /* by day a lamp in the open hardly shows */
-            const float shows = roof ? 1 : 1 - 0.85f * std::min(1.0f, sky_.strength / FULL);
-
-            sources.push_back({(float)(n % TILEX) + 0.5f + off_x, (float)(n / TILEX) + 0.5f + off_y,
-                               std::clamp(high, 0.3f, roof ? UNDER_ROOF : 8.0f), (float)t.it_light * shows,
-                               t.it_light_colour ? t.it_light_colour : 0xFFD9A0});
+            sources.push_back(lamp_of(t, n, item, art, sky_));
         }
     }
-    const auto stronger = [](const LightSource &a, const LightSource &b) {
-        return a.strength > b.strength;
-    };
     if (sources.size() > LIGHTS_MOST - 12) {
-        std::stable_sort(sources.begin(), sources.end(), stronger);
+        std::stable_sort(sources.begin(), sources.end(),
+                         [](const LightSource &a, const LightSource &b) { return a.strength > b.strength; });
         sources.resize(LIGHTS_MOST - 12);
     }
-    const int still_before = still_;
+}
 
-    still_ = (int)sources.size();
+void LightScene::add_carried(const ClientMap &map, std::vector<LightSource> &sources)
+{
+    carriers_.clear();
     for (int n = 0; n < TILEX * TILEY && (int)sources.size() < LIGHTS_MOST - 1; n++) {
         if (map[n].ch_light && map[n].obj2) {
             sources.push_back(
@@ -137,21 +168,28 @@ void LightScene::update(const ClientMap &map, const WeatherLayer &clouds, const 
             carriers_.push_back(map[n].ch_nr);
         }
     }
+}
 
-    /* what there is beyond the sources */
-    float known[TILEX * TILEY] = {};
-    for (const LightSource &s : sources) {
-        const int sx = (int)s.x, sy = (int)s.y;
+/* the light the source gives to each tile, on top of that of others; what is fully lit needs no more */
+void LightScene::add_known(const LightSource &s, Levels &known) const
+{
+    const int sx = (int)s.x, sy = (int)s.y;
 
-        for (int y = std::max(0, sy - 10); y <= std::min(TILEY - 1, sy + 10); y++) {
-            for (int x = std::max(0, sx - 10); x <= std::min(TILEX - 1, sx + 10); x++) {
-                if (known[x + y * TILEX] < FULL) {
-                    known[x + y * TILEX] += reaches((float)x + 0.5f, (float)y + 0.5f, s);
-                }
+    for (int y = std::max(0, sy - 10); y <= std::min(TILEY - 1, sy + 10); y++) {
+        for (int x = std::max(0, sx - 10); x <= std::min(TILEX - 1, sx + 10); x++) {
+            if (known[x + y * TILEX] < FULL) {
+                known[x + y * TILEX] += reaches((float)x + 0.5f, (float)y + 0.5f, s);
             }
         }
     }
+}
+
+/* the light from everywhere, what there is beyond the sources; -1 on a tile that is not seen or is filled */
+void LightScene::light_around(const ClientMap &map, const WeatherLayer &clouds, const Levels &known, Tiles &tiles,
+                              Levels &around) const
+{
     const float day = std::min(sky_.strength, FULL);
+
     for (int n = 0; n < TILEX * TILEY; n++) {
         const cmap &t = map[n];
         const bool roof = t.flags & ROOFED;
@@ -166,34 +204,25 @@ void LightScene::update(const ClientMap &map, const WeatherLayer &clouds, const 
         }
         tiles[n * 4 + 2] = (unsigned char)(255.0f * (1 - 0.9f * covered));
     }
-    /* in smooth steps; what is not seen, and what is filled, has what is round it */
+}
+
+void LightScene::update(const ClientMap &map, const WeatherLayer &clouds, const ArtForms &art, Renderer &renderer)
+{
+    Tiles tiles;
+    Levels known = {}, around;
+    std::vector<LightSource> sources;
+    const int still_before = still_;
+
+    sky_ = sky_light((float)(time / SKY_STEP) * (float)SKY_STEP / (float)SKY_HOUR, moon);
+    read_tiles(map, art, renderer, tiles, sources);
+    still_ = (int)sources.size();
+    add_carried(map, sources);
+    for (const LightSource &s : sources) {
+        add_known(s, known);
+    }
+    light_around(map, clouds, known, tiles, around);
     for (int n = 0; n < TILEX * TILEY; n++) {
-        float sum = 0, weight = 0;
-        bool open = false; /* a wall's top is as light as the open ground beside it, if there is some */
-
-        for (int dy = -1; around[n] < 0 && dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                const int x = n % TILEX + dx, y = n / TILEX + dy;
-
-                open |= x >= 0 && y >= 0 && x < TILEX && y < TILEY && around[x + y * TILEX] >= 0 &&
-                        !(map[x + y * TILEX].flags & ROOFED);
-            }
-        }
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                const int x = n % TILEX + dx, y = n / TILEX + dy;
-
-                if (x >= 0 && y >= 0 && x < TILEX && y < TILEY && around[x + y * TILEX] >= 0 &&
-                    (around[n] < 0 ? !open || !(map[x + y * TILEX].flags & ROOFED)
-                                   : !((map[n].flags ^ map[x + y * TILEX].flags) & ROOFED))) {
-                    const float w = (float)((dx ? 1 : 2) * (dy ? 1 : 2));
-
-                    sum += around[x + y * TILEX] * w;
-                    weight += w;
-                }
-            }
-        }
-        tiles[n * 4] = (unsigned char)std::min(255.0f, weight > 0 ? sum / weight / FULL * 255.0f : 0.0f);
+        tiles[n * 4] = (unsigned char)std::min(255.0f, smoothed(map, around, n) / FULL * 255.0f);
     }
     const bool same = still_ == still_before && !memcmp(tiles, tiles_, sizeof(tiles_)) &&
                       (!still_ || !memcmp(sources.data(), sources_.data(), sizeof(LightSource) * (size_t)still_));
@@ -357,22 +386,20 @@ void LightScene::up_walls(DrawList &list, float x, float y, float high, float wi
 /* the strongest of the sources from..to at a place, but not his own */
 void LightScene::choose(Chosen &c, float x, float y, int from, int to, int own) const
 {
-    {
-        for (int k = from; k < to; k++) {
-            const LightSource &l = sources_[(size_t)k];
-            const float away = hypotf(l.x - x, l.y - y);
+    for (int k = from; k < to; k++) {
+        const LightSource &l = sources_[(size_t)k];
+        const float away = hypotf(l.x - x, l.y - y);
 
-            if (away < 0.55f || (k >= still_ && carriers_[(size_t)(k - still_)] == own)) {
-                continue; /* its own light */
-            }
-            if (const float e = reaches(x, y, l); e > 0) {
-                Light &least = *std::min_element(std::begin(c.most), std::end(c.most),
-                                                 [](const Light &a, const Light &b) { return a.e < b.e; });
+        if (away < 0.55f || (k >= still_ && carriers_[(size_t)(k - still_)] == own)) {
+            continue; /* its own light */
+        }
+        if (const float e = reaches(x, y, l); e > 0) {
+            Light &least = *std::min_element(std::begin(c.most), std::end(c.most),
+                                             [](const Light &a, const Light &b) { return a.e < b.e; });
 
-                c.all += e;
-                if (e > least.e) {
-                    least = {e, k};
-                }
+            c.all += e;
+            if (e > least.e) {
+                least = {e, k};
             }
         }
     }

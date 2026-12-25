@@ -45,6 +45,17 @@ class LightScene {
     WorldLight light(void) const;
 
   private:
+    using Tiles = unsigned char[TILEX * TILEY * 4]; /* four bytes for each, as WorldLight has them */
+    using Levels = float[TILEX * TILEY];            /* light of 64 */
+
+    /* the steps of update() */
+    void read_tiles(const ClientMap &map, const ArtForms &art, Renderer &renderer, Tiles &tiles,
+                    std::vector<LightSource> &sources);
+    void add_carried(const ClientMap &map, std::vector<LightSource> &sources);
+    void add_known(const LightSource &s, Levels &known) const;
+    void light_around(const ClientMap &map, const WeatherLayer &clouds, const Levels &known, Tiles &tiles,
+                      Levels &around) const;
+
     struct Light {
         float e = 0; /* what there is of it */
         int source = 0;
@@ -59,7 +70,7 @@ class LightScene {
     void up_walls(DrawList &list, float x, float y, float high, float wide) const;
     float reaches(float x, float y, const LightSource &s) const;
     bool open_way(float x, float y, float tx, float ty) const;
-    unsigned char tiles_[TILEX * TILEY * 4] = {};
+    Tiles tiles_ = {};
     unsigned char solid_[TILEX * TILEY] = {}; /* a light does not get through the tile */
     std::vector<LightSource> sources_;        /* first those that stay, then the carried ones */
     std::vector<int> carriers_;               /* the characters who carry the latter, then those with a spell on them */

@@ -247,6 +247,28 @@ TEST_CASE("whatever the sliders say can be written to a file and read again")
     }
 }
 
+TEST_CASE("whatever the sliders say of a spider can be written to a file and read again")
+{
+    ShapeValues v;
+    Figure big = plain_figure({ball(Bone::Hips, Side::Middle, 50, 55), ball(Bone::Lower2, Side::Both, 50, 55)}), read;
+    std::string err;
+
+    big.kind = BodyKind::Spider;
+    for (const SpiderMeasure &m : SPIDER_MEASURES) {
+        big.spider.*m.value = m.most - 5;
+    }
+    REQUIRE_MESSAGE(figure_from_toml(figure_toml(big), read, err), err);
+    for (size_t i = 0; i < v.size(); i++) {
+        v[i] = SHAPE_SLIDERS[i].most;
+    }
+    big.shape = v;
+    const Figure f = shaped(big);
+
+    CHECK_MESSAGE(figure_from_toml(figure_toml(f), read, err), err);
+    CHECK(f.spider.foot_out1 == LONGEST);
+    CHECK(f.spider.angle1 == big.spider.angle1);
+}
+
 TEST_CASE("a change can be undone and done again, a dragged slider as one step")
 {
     Folder f;

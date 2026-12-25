@@ -291,12 +291,16 @@ Figure shaped(const Figure &figure)
             (spider ? apply_spider : apply)(out, (Shape)i, values[(size_t)i] / 100);
         }
     }
+    /* what a file may hold */
     if (spider) {
-        return out;
-    }
-    tuck_tail(out, tail_reach(figure).second);
-    for (const BodyMeasure &m : BODY_MEASURES) { /* what a file may hold */
-        out.body.*m.value = std::clamp(out.body.*m.value, 0.0, LONGEST);
+        for (const SpiderMeasure &m : SPIDER_MEASURES) {
+            out.spider.*m.value = std::clamp(out.spider.*m.value, 0.0, m.most);
+        }
+    } else {
+        tuck_tail(out, tail_reach(figure).second);
+        for (const BodyMeasure &m : BODY_MEASURES) {
+            out.body.*m.value = std::clamp(out.body.*m.value, 0.0, LONGEST);
+        }
     }
     const auto keep = [](double &value) {
         value = std::clamp(value, -LONGEST, LONGEST);

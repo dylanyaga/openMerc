@@ -321,6 +321,35 @@ TEST_CASE("a turn goes the short way from one facing to the next")
     }
 }
 
+TEST_CASE("each picture of a set is the figure in its own pose, from its own side, as this eye sees it")
+{
+    const Figure f = plain_figure({ball(Bone::Head, Side::Middle, 50, 4), ball(Bone::Hand, Side::Both, 100, 3, 1)});
+    const View near = {.elevation = 40, .ground = 50};
+    PoseSet s = PoseSet::still({});
+    double angle = 0;
+
+    /* no two alike, but for the turns: they have the standing one */
+    s.stand.right_arm = angle;
+    for (Pose &p : s.walk) {
+        p.right_arm = angle += 2;
+    }
+    for (auto &action : s.actions) {
+        for (Pose &p : action) {
+            p.right_arm = angle += 2;
+        }
+    }
+    const PictureSet drawn = draw_set(f, s, near);
+    int wrong = 0;
+
+    REQUIRE(drawn.size() == 392);
+    for (const SetPicture &p : set_pictures(s)) {
+        wrong += !(drawn.at(p.offset) == draw_figure(f, p.pose, p.yaw, near));
+    }
+    CHECK(wrong == 0);
+    CHECK_FALSE(drawn.at(64) == drawn.at(65));
+    CHECK_FALSE(drawn.at(0) == draw_figure(f, s.stand, facing_yaw(DX_UP)));
+}
+
 TEST_CASE("a set is saved by offset and never over pictures that are there, unless asked to")
 {
     const Scratch s;

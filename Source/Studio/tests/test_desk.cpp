@@ -374,6 +374,32 @@ TEST_CASE("the keys leave the map alone while a question is open, and Escape ans
     CHECK_FALSE(s.studio->running);
 }
 
+TEST_CASE("Save as the answer: Studio goes on only when all of it was saved")
+{
+    const Scratch dir("studio-test-quit");
+    Sitting s(Workspace::Quests);
+    Quest fresh;
+
+    s.project.content = dir.dir.string();
+    fresh.number = 5;
+    fresh.title = "New quest";
+    s.desk->editor.put_quest(fresh); /* nobody gives it yet */
+    s.screen->press(ImGuiMod_Ctrl, ImGuiKey_Q);
+    s.screen->click("Save", 1); /* the question's: the panel behind it has one too */
+    CHECK(s.said("NOT saved: quest 5"));
+    CHECK(s.studio->running);
+    CHECK(s.map().quests.contains(5));
+
+    fresh.giver = fresh.ender = 5;
+    fresh.offer = "Kill them.";
+    fresh.done = "Thanks.";
+    fresh.objectives = {{.goal = QuestGoal::kill, .text = "Skeletons", .count = 2, .kinds = {1024}}};
+    s.desk->editor.put_quest(fresh);
+    s.screen->press(ImGuiMod_Ctrl, ImGuiKey_Q);
+    s.screen->click("Save", 1);
+    CHECK_FALSE(s.studio->running);
+}
+
 TEST_CASE("without changes, quitting asks nothing")
 {
     Sitting s;

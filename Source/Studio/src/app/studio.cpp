@@ -164,7 +164,7 @@ void Studio::unsaved_question()
     } else {
         ImGui::Text("%d files have changes that are not saved.", (int)d.editor.history.unsaved_files().size());
         if (ImGui::Button("Save")) {
-            close(d.save());
+            close(d.save() && !d.editor.history.dirty()); /* a quest that is not ready is held back: it would be lost */
         }
         ImGui::SameLine();
         if (ImGui::Button("Discard")) {

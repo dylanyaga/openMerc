@@ -161,10 +161,7 @@ Window::Window(SDL_Renderer *renderer, std::string figures_folder, std::string g
 
 bool Window::open(const std::string &path, std::string &err)
 {
-    if (!document.open(path, err)) {
-        return false;
-    }
-    return true;
+    return document.open(path, err);
 }
 
 bool Window::compare_with(int first, std::string &err)
@@ -299,49 +296,40 @@ void Window::keys()
 
 void Window::left_panel()
 {
-    static constexpr struct {
+    struct Row {
         Tab tab;
         const char *name;
-    } TABS[] = {{Tab::Shape, "Shape"},
-                {Tab::Limbs, "Limbs"},
-                {Tab::Clothes, "Clothes"},
-                {Tab::Emblems, "Emblems"},
-                {Tab::Presets, "Presets"}};
+        bool for_people = false; /* what it holds is */
+    };
+    static constexpr Row TABS[] = {{Tab::Shape, "Shape"},
+                                   {Tab::Limbs, "Limbs", true},
+                                   {Tab::Clothes, "Clothes", true},
+                                   {Tab::Emblems, "Emblems"},
+                                   {Tab::Presets, "Presets"}};
     constexpr float GAP = 3;
-    float room = ImGui::GetContentRegionAvail().x + GAP; /* what the words leave of it */
-
-    for (const auto &t : TABS) {
-        room -= ImGui::CalcTextSize(t.name).x + GAP;
-    }
     const bool spider = document.figure().kind == BodyKind::Spider;
-    size_t shown = std::size(TABS);
+    float room = ImGui::GetContentRegionAvail().x + GAP; /* what the words leave of it */
+    std::vector<Row> shown;
 
-    if (spider) { /* what the limbs and clothes tabs hold is for people */
-        if (tab == Tab::Limbs || tab == Tab::Clothes) {
+    for (const Row &t : TABS) {
+        if (!spider || !t.for_people) {
+            shown.push_back(t);
+            room -= ImGui::CalcTextSize(t.name).x + GAP;
+        } else if (tab == t.tab) {
             tab = Tab::Shape;
         }
-        if (chosen_emblem != Place::Legs) {
-            chosen_emblem = Place::OnBack;
-        }
-        shown -= 2;
-        for (const auto &t : TABS) {
-            if (t.tab == Tab::Limbs || t.tab == Tab::Clothes) {
-                room += ImGui::CalcTextSize(t.name).x + GAP;
-            }
-        }
     }
-    if (!spider && !is_emblem(chosen_emblem)) {
+    if (spider && chosen_emblem != Place::Legs) {
+        chosen_emblem = Place::OnBack;
+    } else if (!spider && !is_emblem(chosen_emblem)) {
         chosen_emblem = Place::OnChest;
     }
-    for (const auto &t : TABS) {
-        if (spider && (t.tab == Tab::Limbs || t.tab == Tab::Clothes)) {
-            continue;
-        }
+    for (const Row &t : shown) {
         if (t.tab != Tab::Shape) {
             ImGui::SameLine(0, GAP);
         }
         if (choice(spider && t.tab == Tab::Emblems ? "Markings" : t.name, tab == t.tab,
-                   ImVec2(std::floor(ImGui::CalcTextSize(t.name).x + room / (float)shown), 26))) {
+                   ImVec2(std::floor(ImGui::CalcTextSize(t.name).x + room / (float)shown.size()), 26))) {
             tab = t.tab;
         }
     }

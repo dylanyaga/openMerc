@@ -190,8 +190,8 @@ class Dressing {
         p.side = p.side == Side::Both ? side : p.side;
         return p;
     }
-    /* Is this what an emblem lies on? It is on his cloak, else on his top, else on his skin; not on a belt or a buckle,
-       which are of another material than the cloth. */
+    /* Is this what an emblem lies on? It is on his cloak, else on what he wears over his top, else on his top, else on
+       his skin; not on a belt or a buckle, which are of another material than the cloth. */
     bool lies_on(Place emblem, const Seen &s) const
     {
         const Worn *const cloak = emblem == Place::OnBack ? worn_at(he, Place::Back) : nullptr;
@@ -203,6 +203,13 @@ class Dressing {
         }
         if (cloak) {
             return s.of == cloak;
+        }
+        const Worn *const over = is_sleeve(emblem) ? nullptr : worn_at(he, Place::Over);
+
+        if (over) { /* its cloth is what its first part is made of */
+            const auto first = std::ranges::find(he.parts, Place::Over, &Part::place);
+
+            return s.of == over && first != he.parts.end() && s.part.material == first->material;
         }
         if (!s.of || is_limb(s.of->place)) {
             return !top || !covers(*top, s.part.name);

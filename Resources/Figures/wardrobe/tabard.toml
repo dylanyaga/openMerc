@@ -1,0 +1,24 @@
+name = "Tabard"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["tabard", 222, 218, 206, 34, 62, 4, 6],
+  ["belt", 104, 66, 34, 22, 62, 14, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["over", "Tabard", [], [], [
+    ["Tabard", "torso", "middle", "tabard", 26, [6, 2], [2, 0],
+      [-4, 58, 42, 36], [30, 57, 34, 34], [50, 56, 35, 35], [70, 58, 43, 36], [88, 44, 40, 32]],
+    ["Skirt", "hips", "middle", "tabard", 20, [1, 1], [0, 0], "closed",
+      [-72, 60, 46, 40], [-30, 59, 45, 38], [6, 56, 40, 36]],
+    ["Belt", "torso", "middle", "belt", 24, [0, 0], [2, 0],
+      [0, 60, 45, 37], [10, 60, 44, 36]],
+  ]],
+]

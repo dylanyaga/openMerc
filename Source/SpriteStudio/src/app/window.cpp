@@ -59,11 +59,17 @@ const std::vector<Floor> &floors()
 }
 
 constexpr PlaceRow CLOTHES[] = {
-        {Place::Weapon, "Weapon", true, DX_LEFTUP, Cut::All}, {Place::Hat, "Hat", true, DX_UP, Cut::Head},
-        {Place::Hair, "Hair", true, DX_LEFTUP, Cut::Head},    {Place::Beard, "Beard", true, DX_UP, Cut::Head},
-        {Place::Top, "Top", false, DX_UP, Cut::All},          {Place::Shoulders, "Shoulders", true, DX_UP, Cut::All},
-        {Place::Arms, "Arms", true, DX_UP, Cut::All},         {Place::Legs, "Legs", true, DX_UP, Cut::All},
-        {Place::Feet, "Feet", true, DX_UP, Cut::All},         {Place::Back, "Cloak", true, DX_DOWN, Cut::All},
+        {Place::Weapon, "Weapon", true, DX_LEFTUP, Cut::All},
+        {Place::Hat, "Hat", true, DX_UP, Cut::Head},
+        {Place::Hair, "Hair", true, DX_LEFTUP, Cut::Head},
+        {Place::Beard, "Beard", true, DX_UP, Cut::Head},
+        {Place::Top, "Top", false, DX_UP, Cut::All},
+        {Place::Over, "Tunic", true, DX_UP, Cut::All},
+        {Place::Shoulders, "Shoulders", true, DX_UP, Cut::All},
+        {Place::Arms, "Arms", true, DX_UP, Cut::All},
+        {Place::Legs, "Legs", true, DX_UP, Cut::All},
+        {Place::Feet, "Feet", true, DX_UP, Cut::All},
+        {Place::Back, "Cloak", true, DX_DOWN, Cut::All},
 };
 constexpr PlaceRow LIMBS[] = {
         {Place::Head, "Head", true, DX_LEFTUP, Cut::Head},     {Place::Trunk, "Trunk", true, DX_UP, Cut::All},

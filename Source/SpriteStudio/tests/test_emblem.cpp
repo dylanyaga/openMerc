@@ -123,6 +123,25 @@ Figure coat()
 
 } // namespace
 
+TEST_CASE("what he wears over his top keeps the top, and takes the emblem from the chest but not from a sleeve")
+{
+    Figure tabard;
+
+    tabard.name = "Tabard";
+    tabard.materials = {{"linen", {200, 200, 200}}, {"cord", {90, 60, 30}}};
+    tabard.parts = {named("Tabard", ball(Bone::Torso, Side::Middle, 60, 11, 0), Place::Over),
+                    named("Cord", ball(Bone::Torso, Side::Middle, 10, 11, 1), Place::Over)};
+    tabard.worn = {{Place::Over, "Tabard"}};
+
+    Figure f = with(with(somebody(), coat(), Place::Top), tabard, Place::Over);
+
+    REQUIRE(worn_at(f, Place::Top));
+    REQUIRE(worn_at(f, Place::Over));
+    f = with(with(f, emblem({"1"}), Place::OnChest), emblem({"1"}, Place::OnRightSleeve), Place::OnRightSleeve);
+    CHECK(under(f, Place::OnChest) == Names{"linen Tabard"});
+    CHECK(under(f, Place::OnRightSleeve) == Names{"red Arm"});
+}
+
 TEST_CASE("an emblem is seen from its own side only, and the right way round")
 {
     const struct {

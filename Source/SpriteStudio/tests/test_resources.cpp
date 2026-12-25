@@ -14,8 +14,8 @@
 
 #include <fstream>
 
+#include "Common/ask_folder.h"
 #include "Common/tests/ui_screen.h"
-#include "app/ask_folder.h"
 #include "edit/resources.h"
 
 namespace fs = std::filesystem;
@@ -44,7 +44,11 @@ struct Checkout {
 
 /* the question on a screen that isn't there */
 struct Question : Checkout {
-    AskFolder ask{nullptr};
+    std::optional<Resources> found;
+    AskFolder ask{nullptr, "Where?", "it could not be found", [this](const std::string &folder, std::string &why) {
+                      found = resources_in(folder, why);
+                      return found.has_value();
+                  }};
     UiScreen screen{UiScreen::WHOLE, [this] { ask.frame(); }, 1000, 600};
 };
 
@@ -61,6 +65,16 @@ TEST_CASE("the Resources folder is known by itself, by the folder it is in and b
         REQUIRE(found);
         CHECK(*found == c.its);
     }
+}
+
+TEST_CASE("the Resources folder stays itself when what is in it is a link")
+{
+    Checkout c;
+
+    fs::rename(c.resources / "Figures", c.top / "elsewhere" / "people");
+    fs::create_directory_symlink(c.top / "elsewhere" / "people", c.resources / "Figures");
+    REQUIRE(resources_in(c.top.string(), c.err));
+    CHECK(*resources_in(c.top.string(), c.err) == c.its);
 }
 
 TEST_CASE("a folder that is not the Resources folder is refused, with the reason")
@@ -126,13 +140,13 @@ TEST_CASE("the question: a wrong folder is refused and he may try again, a right
 {
     Question q;
 
-    CHECK(q.screen.shows("could not find it"));
+    CHECK(q.screen.shows("it could not be found"));
     q.screen.type("##folder", (q.top / "elsewhere").string());
-    CHECK_FALSE(q.ask.found);
+    CHECK_FALSE(q.ask.answered);
     CHECK(q.screen.shows("There are no folders Figures and Graphics in"));
     q.screen.type("##folder", q.top.string());
-    REQUIRE(q.ask.found);
-    CHECK(*q.ask.found == q.its);
+    REQUIRE(q.ask.answered);
+    CHECK(*q.found == q.its);
     CHECK_FALSE(q.ask.quit);
 }
 
@@ -145,12 +159,12 @@ TEST_CASE("the question: a folder chosen in the system's dialog is the answer at
     FileDialog::done(q.ask.dialog.new_ticket(), first, 0);
     q.screen.frame();
     q.screen.frame();
-    CHECK_FALSE(q.ask.found);
+    CHECK_FALSE(q.ask.answered);
     CHECK(q.screen.shows("There are no folders Figures and Graphics in"));
     FileDialog::done(q.ask.dialog.new_ticket(), second, 0);
     q.screen.frame();
-    REQUIRE(q.ask.found);
-    CHECK(*q.ask.found == q.its);
+    REQUIRE(q.ask.answered);
+    CHECK(*q.found == q.its);
 }
 
 TEST_CASE("the question: the button looks at the folder again")
@@ -159,11 +173,11 @@ TEST_CASE("the question: the button looks at the folder again")
 
     q.screen.type("##folder", (q.top / "elsewhere").string());
     q.screen.click("Use this folder");
-    CHECK_FALSE(q.ask.found);
+    CHECK_FALSE(q.ask.answered);
     fs::rename(q.resources, q.top / "elsewhere" / "Resources"); /* he puts it there */
     q.screen.click("Use this folder");
-    REQUIRE(q.ask.found);
-    CHECK(q.ask.found->figures == (q.top / "elsewhere" / "Resources" / "Figures").string());
+    REQUIRE(q.ask.answered);
+    CHECK(q.found->figures == (q.top / "elsewhere" / "Resources" / "Figures").string());
 }
 
 TEST_CASE("the question can be left")
@@ -173,5 +187,5 @@ TEST_CASE("the question can be left")
     CHECK_FALSE(q.ask.quit);
     q.screen.click("Quit");
     CHECK(q.ask.quit);
-    CHECK_FALSE(q.ask.found);
+    CHECK_FALSE(q.ask.answered);
 }

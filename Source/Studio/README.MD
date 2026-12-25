@@ -32,7 +32,9 @@ you changed.
 ## Getting it
 
 Studio needs the content folder of the server (`Source/Server/content`) and the converted sprites
-(`Resources/Graphics`, one `NNNNN.png` per sprite). It finds both from where it was built.
+(`Resources/Graphics`, one `NNNNN.png` per sprite). It finds both from where it was built. If it can't find them,
+because the program was copied elsewhere, it asks you for them (the top folder of openMerc leads to both) and remembers
+your answer.
 
 Linux:
 

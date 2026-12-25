@@ -10,34 +10,37 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-/* What the window shows when the Resources folder can't be found: the question where it is. */
-#ifndef FIGURES_ASK_FOLDER_H
-#define FIGURES_ASK_FOLDER_H
+/* What Studio and Sprite Studio show when they can't find their folders: the question where they are. */
+#ifndef OPENMERC_COMMON_ASK_FOLDER_H
+#define OPENMERC_COMMON_ASK_FOLDER_H
 
 #include <SDL3/SDL.h>
-#include <optional>
+#include <functional>
 #include <string>
 
 #include "Common/file_dialog.h"
-#include "edit/resources.h"
-
-/* where the answer is kept for the next time; empty if there is no place for it */
-std::string settings_file();
 
 class AskFolder {
   public:
-    explicit AskFolder(SDL_Window *over);
+    /* true if this folder is the answer; else false with what is wrong with it, and the question stays */
+    using Good = std::function<bool(const std::string &folder, std::string &err)>;
+
+    AskFolder(SDL_Window *over, std::string title, std::string text, Good good);
     /* everything of one frame */
     void frame();
+    /* shows it until it is answered; false if the window is closed instead. With `screenshot` it saves a picture of the
+       question there and is not answered. */
+    bool wait(SDL_Renderer *renderer, const std::string &screenshot);
 
-    std::optional<Resources> found; /* once the answer is a good one */
-    bool quit = false;              /* he would rather not */
+    bool answered = false, quit = false; /* quit: he would rather not */
     FileDialog dialog;
 
   private:
     void look();
 
     SDL_Window *window;
+    std::string title, text;
+    Good good;
     std::string folder, problem; /* as typed or chosen; what is wrong with it */
 };
 

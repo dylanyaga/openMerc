@@ -19,7 +19,6 @@
 #include <vector>
 
 #include "Common/find_folder.h"
-#include "app/ask_folder.h"
 #include "app/window.h"
 #include "draw/character_set.h"
 #include "draw/parallel.h"
@@ -89,7 +88,7 @@ Resources find_resources()
     if (const auto near = resources_in(find_folder("../../../../Resources", "Resources"), err)) {
         return *near;
     }
-    return resources_in(remembered_folder(settings_file()), err).value_or(Resources{});
+    return resources_in(remembered_folder(settings_file(SETTINGS)), err).value_or(Resources{});
 }
 
 /* what was asked for: the words that are left, and the options any command may have been given */

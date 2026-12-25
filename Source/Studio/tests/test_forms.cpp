@@ -252,6 +252,10 @@ TEST_CASE("Studio's settings: defaults without a file, the saved widths back, a 
     REQUIRE(save_settings(file, s));
     CHECK(load_settings(file) == s);
     CHECK_FALSE(fs::exists(file + ".tmp"));
+    s.content = "C:\\Games\\my \"merc\"\\content"; /* the folders that had to be asked for */
+    s.gfx = "/home/J\xc3\xb6rg/Graphics";
+    REQUIRE(save_settings(file, s));
+    CHECK(load_settings(file) == s);
     CHECK_FALSE(save_settings("", s));
     CHECK_FALSE(save_settings((d.dir / "nowhere" / "settings.toml").string(), s));
 

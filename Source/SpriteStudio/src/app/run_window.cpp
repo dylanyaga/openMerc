@@ -14,13 +14,17 @@
 #include <SDL3/SDL.h>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 
-#include "app/ask_folder.h"
+#include "Common/ask_folder.h"
+#include "Common/find_folder.h"
+#include "Common/ui_frame.h"
 #include "app/window.h"
+#include "edit/resources.h"
 
 namespace {
 
@@ -29,47 +33,6 @@ int failed(const std::string &why)
     fprintf(stderr, "%s\n", why.c_str());
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "openMerc Sprite Studio", why.c_str(), nullptr);
     return 1;
-}
-
-void save_screen(SDL_Renderer *renderer, const std::string &path)
-{
-    if (SDL_Surface *shot = SDL_RenderReadPixels(renderer, nullptr)) {
-        SDL_SavePNG(shot, path.c_str());
-        SDL_DestroySurface(shot);
-        printf("wrote %s\n", path.c_str());
-    }
-}
-
-constexpr int SETTLED = 6; /* pictures of the screen until everything is in its place */
-
-/* lets ImGui hear what happened; true if the window is to be closed */
-bool asked_to_close()
-{
-    SDL_Event e;
-    bool close = false;
-
-    while (SDL_PollEvent(&e)) {
-        ImGui_ImplSDL3_ProcessEvent(&e);
-        close = close || e.type == SDL_EVENT_QUIT;
-    }
-    return close;
-}
-
-/* one picture of the screen, of what `contents` draws; saved as a file too if `save_as` names one */
-template <class Contents> void show(SDL_Renderer *renderer, const std::string &save_as, const Contents &contents)
-{
-    ImGui_ImplSDLRenderer3_NewFrame();
-    ImGui_ImplSDL3_NewFrame();
-    ImGui::NewFrame();
-    contents();
-    ImGui::Render();
-    SDL_SetRenderDrawColor(renderer, 18, 18, 24, 255);
-    SDL_RenderClear(renderer);
-    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
-    if (!save_as.empty()) {
-        save_screen(renderer, save_as);
-    }
-    SDL_RenderPresent(renderer);
 }
 
 void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::string &screenshot)
@@ -83,7 +46,7 @@ void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::st
         if (asked_to_close()) {
             app.quit();
         }
-        show(renderer, save ? screenshot : "", [&] {
+        show_frame(renderer, save ? screenshot : "", [&] {
             const Uint64 now = SDL_GetTicksNS();
 
             app.frame((double)(now - last) / 1e9);
@@ -100,35 +63,33 @@ void loop(Window &app, SDL_Window *window, SDL_Renderer *renderer, const std::st
     }
 }
 
-/* Asks where the Resources folder is until there is an answer, and remembers it; false if he closes the window instead.
-   A screenshot is one of the question. */
+/* Asks where the Resources folder is until there is an answer, and remembers it; false if he closes the window instead. */
 bool ask_folder(WindowOptions &options, SDL_Window *window, SDL_Renderer *renderer)
 {
-    AskFolder ask(window);
+    std::optional<Resources> found;
+    AskFolder ask(window, "Where is the Resources folder?",
+                  "Sprite Studio could not find it. The characters are in there (Figures), and the game's\n"
+                  "pictures (Graphics). It is in the top folder of openMerc. Your answer is remembered.",
+                  [&found](const std::string &folder, std::string &err) {
+                      found = resources_in(folder, err);
+                      return found.has_value();
+                  });
 
-    for (int frames = 0; !ask.found; frames++) {
-        const bool save = !options.screenshot.empty() && frames >= SETTLED;
-
-        if (asked_to_close() || ask.quit) {
-            return false;
-        }
-        show(renderer, save ? options.screenshot : "", [&ask] { ask.frame(); });
-        if (save) {
-            return false;
-        }
+    if (!ask.wait(renderer, options.screenshot)) {
+        return false;
     }
-    const std::string settings = settings_file();
+    const std::string settings = settings_file(SETTINGS);
     std::string err;
 
     if (settings.empty() ||
-        !remember_folder(settings, std::filesystem::path(ask.found->figures).parent_path().string(), err)) {
+        !remember_folder(settings, std::filesystem::path(found->figures).parent_path().string(), err)) {
         fprintf(stderr, "the folder is not remembered: %s\n", err.c_str()); /* he is asked again */
     }
     if (options.figures.empty()) {
-        options.figures = ask.found->figures;
+        options.figures = found->figures;
     }
     if (options.graphics.empty()) {
-        options.graphics = ask.found->graphics;
+        options.graphics = found->graphics;
     }
     return true;
 }

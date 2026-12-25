@@ -54,7 +54,8 @@ StudioSettings load_settings(const std::string &path, const StudioSettings &usua
     }
     s.left_panel = panel_value(table, "left_panel", s.left_panel, MIN_LEFT_PANEL);
     s.right_panel = panel_value(table, "right_panel", s.right_panel, MIN_RIGHT_PANEL);
-    for (const auto &[key, value] : {std::pair("server", &s.server), std::pair("world", &s.world)}) {
+    for (const auto &[key, value] : {std::pair("server", &s.server), std::pair("world", &s.world),
+                                     std::pair("content", &s.content), std::pair("gfx", &s.gfx)}) {
         if (const TomlValue *v = toml_find(table, key); v && v->type == TomlValue::Type::string) {
             *value = v->string;
         }
@@ -80,6 +81,11 @@ bool save_settings(const std::string &path, const StudioSettings &s)
             << "right_panel = " << (long long)(s.right_panel + 0.5f) << "\n"
             << "server = " << quoted(s.server) << "\n"
             << "world = " << quoted(s.world) << "\n";
+        for (const auto &[key, folder] : {std::pair("content", s.content), std::pair("gfx", s.gfx)}) {
+            if (!folder.empty()) {
+                out << key << " = " << quoted(folder) << "\n";
+            }
+        }
         if (!out.good()) {
             std::error_code ignore;
 

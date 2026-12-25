@@ -30,3 +30,12 @@ std::string find_folder(const std::string &relative_to_program, const std::strin
     }
     return candidates[0];
 }
+
+std::string settings_file(const char *program)
+{
+    char *const own = SDL_GetPrefPath("openMerc", program);
+    const std::string out = own ? std::string(own) + "settings.toml" : "";
+
+    SDL_free(own);
+    return out;
+}

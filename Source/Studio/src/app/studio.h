@@ -26,6 +26,8 @@ class Studio {
     /* the panels' widths and which server are kept in `settings_file` between runs; empty: the defaults, and nothing is
        written */
     Studio(Desk &desk, const std::string &settings_file);
+    /* these folders had to be asked for (empty: that one not): the next start looks there */
+    void remember(const std::string &content, const std::string &gfx);
 
     bool running = true;
 

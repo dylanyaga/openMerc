@@ -16,7 +16,6 @@
 #include <cstdlib>
 #include <functional>
 #include <map>
-#include "Common/find_folder.h"
 #include "app/desk.h"
 
 namespace {
@@ -105,12 +104,6 @@ bool parse_options(int argc, char **argv, Options &o)
         } else {
             return false;
         }
-    }
-    if (o.content.empty()) {
-        o.content = find_folder("../../../Server/content", "../Server/content");
-    }
-    if (o.gfx.empty()) {
-        o.gfx = find_folder("../../../../Resources/Graphics", "../../Resources/Graphics");
     }
     return true;
 }

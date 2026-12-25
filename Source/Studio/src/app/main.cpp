@@ -21,9 +21,11 @@
 #include "imgui_impl_sdlrenderer3.h"
 
 #include "Common/find_folder.h"
+#include "Common/ui_frame.h"
 #include "app/desk.h"
 #include "app/options.h"
 #include "app/project.h"
+#include "app/project_folders.h"
 #include "app/studio.h"
 #include "world/content_check.h"
 
@@ -47,18 +49,18 @@ void set_icon(SDL_Window *window)
     }
 }
 
-/* where the panels' widths are kept; pictures and demo clicks start from the defaults and never write the file */
+/* where the panels' widths and the like are kept; pictures and demo clicks start from the defaults and never write the file */
 std::string settings_path(const Options &o)
 {
-    std::string out;
+    return o.screenshot.empty() && o.click_x < 0 ? settings_file("Studio") : "";
+}
 
-    if (o.screenshot.empty() && o.click_x < 0) {
-        if (char *folder = SDL_GetPrefPath("openMerc", "Studio")) {
-            out = std::string(folder) + "settings.toml";
-            SDL_free(folder);
-        }
-    }
-    return out;
+/* those of the command line, else the checkout's own, else those that were named the last time */
+Folders find_folders(const Options &o)
+{
+    const StudioSettings kept = load_settings(settings_path(o));
+
+    return Folders{o.content, o.gfx}.or_else(checkout_folders()).or_else(still_there({kept.content, kept.gfx}));
 }
 
 /* --demo-click: move, press, release, once the overview is there. `n` counts the frames since. */
@@ -76,15 +78,6 @@ void demo_click(const Studio &studio, const Options &o, int n)
     }
 }
 
-void save_picture(SDL_Renderer *renderer, const std::string &path)
-{
-    if (SDL_Surface *shot = SDL_RenderReadPixels(renderer, nullptr)) {
-        SDL_SavePNG(shot, path.c_str());
-        SDL_DestroySurface(shot);
-        printf("wrote %s\n", path.c_str());
-    }
-}
-
 /* frames until the window is closed */
 void run(Desk &desk, Studio &studio, const Options &opt)
 {
@@ -93,13 +86,8 @@ void run(Desk &desk, Studio &studio, const Options &opt)
     Uint64 last = SDL_GetTicksNS();
 
     while (studio.running) {
-        SDL_Event e;
-        bool closed = false;
+        const bool closed = asked_to_close();
 
-        while (SDL_PollEvent(&e)) {
-            ImGui_ImplSDL3_ProcessEvent(&e);
-            closed |= e.type == SDL_EVENT_QUIT;
-        }
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ready += desk.overview.done() && ready < 100;
@@ -130,7 +118,7 @@ void run(Desk &desk, Studio &studio, const Options &opt)
         }
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), desk.renderer);
         frames++;
-        if (!opt.screenshot.empty() && frames >= 6 && ready && !desk.server.busy() &&
+        if (!opt.screenshot.empty() && frames >= SETTLED && ready && !desk.server.busy() &&
             (opt.click_x < 0 || ready >= 12)) {
             save_picture(desk.renderer, opt.screenshot);
             studio.running = false;
@@ -149,20 +137,13 @@ int main(int argc, char **argv)
         usage();
         return 2;
     }
+    const Folders known = find_folders(opt);
     Project project;
     std::string err;
 
-    project.content = opt.content;
-    project.gfx = opt.gfx;
-    printf("loading %s ...\n", opt.content.c_str());
-    if (!project.load(err)) {
+    if (known.complete() && !read_project(project, known, err)) {
         return failed(err);
     }
-    for (const std::string &w : project.warnings) {
-        fprintf(stderr, "warning: %s\n", w.c_str());
-    }
-    printf("%d map chunks, %zu placed items, %zu zones in %.2f s; %d sprite files\n", project.map.chunk_files,
-           project.map.items.size(), project.map.zones.size(), project.map.load_seconds, project.files.count());
 
     /* before SDL_Init: the app id the desktop matches to openmerc-studio.desktop (its name and icon) */
     SDL_SetAppMetadata("openMerc Studio", "0.1", "openmerc-studio");
@@ -188,13 +169,19 @@ int main(int argc, char **argv)
     ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer3_Init(renderer);
 
+    AskProject question(project, known, window);
     int status = 0;
 
-    { /* the desk's textures go before the renderer */
+    if (!known.complete() && !question.ask.wait(renderer, opt.screenshot)) {
+        status = opt.screenshot.empty() ? 0 : failed("no content or no pictures: name them with --content and --gfx");
+    } else { /* the desk's textures go before the renderer */
         const auto desk = std::make_unique<Desk>(project, window, renderer);
         Studio studio(*desk, settings_path(opt));
 
-        desk->icons.load(renderer, find_folder("../../icons", "icons"));
+        if (!known.complete()) {
+            studio.remember(known.content.empty() ? project.content : "", known.gfx.empty() ? project.gfx : "");
+        }
+        desk->icons.load(renderer, icons_folder({project.content, project.gfx}));
         if (set_scene(*desk, opt, err)) {
             desk->greet();
             run(*desk, studio, opt);

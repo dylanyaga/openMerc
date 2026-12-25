@@ -11,9 +11,8 @@
 
  **************************************************************************/
 
-/* Studio's own settings, kept between runs (not content): the widths of the two side panels, and the server whose
-   players the Players workspace shows. A file that is
-   missing or unreadable means the defaults; a value outside what a panel can be is brought back into it. */
+/* Studio's own settings, kept between runs (not content): the widths of the two side panels, the server whose players
+   the Players workspace shows, and where the project is if it had to be asked. A file that is missing or unreadable means the defaults; a value outside what a panel can be is brought back into it. */
 #ifndef STUDIO_SETTINGS_H
 #define STUDIO_SETTINGS_H
 
@@ -29,6 +28,7 @@ struct StudioSettings {
     float left_panel = DEFAULT_LEFT_PANEL;
     float right_panel = DEFAULT_RIGHT_PANEL;
     std::string server, world; /* merc-server, and the folder with its world.db (server_tool.h) */
+    std::string content, gfx;  /* the folders that were named because they could not be found; empty: never asked */
 
     bool operator==(const StudioSettings &o) const = default;
 };

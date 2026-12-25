@@ -31,8 +31,8 @@ std::optional<Resources> resources_in(const std::string &folder, std::string &er
         return std::nullopt;
     }
     for (const fs::path &p : {fs::path(folder), fs::path(folder) / "Resources", fs::path(folder) / ".."}) {
-        const Resources r{fs::weakly_canonical(p / "Figures", ec).string(),
-                          fs::weakly_canonical(p / "Graphics", ec).string()};
+        const fs::path here = fs::weakly_canonical(p, ec);
+        const Resources r{(here / "Figures").string(), (here / "Graphics").string()};
 
         if (fs::is_directory(r.figures, ec) && fs::is_directory(r.graphics, ec)) {
             if (first_character(r.figures).empty()) {

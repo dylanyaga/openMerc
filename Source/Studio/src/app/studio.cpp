@@ -87,6 +87,16 @@ Studio::Studio(Desk &desk, const std::string &settings_path) : d(desk), settings
     d.server.world = settings.world;
 }
 
+void Studio::remember(const std::string &content, const std::string &gfx)
+{
+    if (!content.empty()) {
+        settings.content = content; /* frame() writes them */
+    }
+    if (!gfx.empty()) {
+        settings.gfx = gfx;
+    }
+}
+
 bool Studio::on_map() const
 {
     return workspace_info(d.workspace).uses_map;

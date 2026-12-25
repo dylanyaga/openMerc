@@ -10,57 +10,57 @@
    Non-commercial use only, as the original licence asks.
 
  **************************************************************************/
-#include "app/ask_folder.h"
+#include "Common/ask_folder.h"
 
 #include <cstdio>
+#include <utility>
 #include <vector>
 
-#include "app/colours.h"
+#include "Common/ui_frame.h"
 #include "imgui.h"
 
-std::string settings_file()
-{
-    char *const own = SDL_GetPrefPath("openMerc", "Sprite Studio");
-    const std::string out = own ? std::string(own) + "settings.toml" : "";
+namespace {
 
-    SDL_free(own);
-    return out;
-}
+constexpr ImVec4 WRONG(1, 0.5f, 0.4f, 1);
+constexpr float WIDTH = 600; /* of what is wrong, before it goes on in the next line */
 
-AskFolder::AskFolder(SDL_Window *over) : window(over)
+} // namespace
+
+AskFolder::AskFolder(SDL_Window *over, std::string asked, std::string explained, Good is_good)
+    : window(over), title(std::move(asked)), text(std::move(explained)), good(std::move(is_good))
 {}
 
 void AskFolder::look()
 {
-    found = resources_in(folder, problem);
+    answered = good(folder, problem);
 }
 
 void AskFolder::frame()
 {
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    char text[1024];
+    char typed[1024];
 
     if (std::vector<std::string> chosen; dialog.chosen(chosen)) {
         folder = chosen[0];
         look();
     }
     ImGui::SetNextWindowPos(ImVec2(screen.x / 2, screen.y / 2), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-    if (ImGui::Begin("Where is the Resources folder?", nullptr,
+    if (ImGui::Begin(title.c_str(), nullptr,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse)) {
-        ImGui::TextUnformatted(
-                "Sprite Studio could not find it. The characters are in there (Figures), and the game's\n"
-                "pictures (Graphics). It is in the top folder of openMerc. Your answer is remembered.");
-        snprintf(text, sizeof(text), "%s", folder.c_str());
+        ImGui::TextUnformatted(text.c_str());
+        snprintf(typed, sizeof(typed), "%s", folder.c_str());
         ImGui::SetNextItemWidth(460);
-        const bool enter = ImGui::InputText("##folder", text, sizeof(text), ImGuiInputTextFlags_EnterReturnsTrue);
+        const bool enter = ImGui::InputText("##folder", typed, sizeof(typed), ImGuiInputTextFlags_EnterReturnsTrue);
 
-        folder = text;
+        folder = typed;
         ImGui::SameLine();
         if (ImGui::Button("Browse...")) {
             dialog.folder(window);
         }
         if (!problem.empty()) {
-            ImGui::TextColored(BAD, "%s", problem.c_str());
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + WIDTH);
+            ImGui::TextColored(WRONG, "%s", problem.c_str());
+            ImGui::PopTextWrapPos();
         }
         ImGui::BeginDisabled(folder.empty());
         if (ImGui::Button("Use this folder") || (enter && !folder.empty())) {
@@ -71,4 +71,20 @@ void AskFolder::frame()
         quit = ImGui::Button("Quit") || quit;
     }
     ImGui::End();
+}
+
+bool AskFolder::wait(SDL_Renderer *renderer, const std::string &screenshot)
+{
+    for (int frames = 0; !answered; frames++) {
+        const bool save = !screenshot.empty() && frames >= SETTLED;
+
+        if (asked_to_close() || quit) {
+            return false;
+        }
+        show_frame(renderer, save ? screenshot : "", [this] { frame(); });
+        if (save) {
+            return false;
+        }
+    }
+    return true;
 }

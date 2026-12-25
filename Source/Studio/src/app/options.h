@@ -20,7 +20,7 @@
 class Desk;
 
 struct Options {
-    std::string content, gfx;
+    std::string content, gfx;            /* the two folders; empty: not given */
     std::string screenshot;              /* --screenshot FILE: draw a few frames, save the window, quit */
     int window_w = 1600, window_h = 900; /* --window W,H: a picture's size */
     int at_x = -1, at_y = -1;
@@ -38,8 +38,7 @@ struct Options {
     std::string tool, layer;   /* --tool pencil|rect --layer background|foreground|decoration */
 };
 
-/* false when the command line cannot be understood: then usage() says how it goes. Folders not given are the
-   checkout's own. */
+/* false when the command line cannot be understood: then usage() says how it goes. */
 bool parse_options(int argc, char **argv, Options &o);
 void usage();
 

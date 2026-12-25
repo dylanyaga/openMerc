@@ -30,6 +30,8 @@ std::optional<Resources> resources_in(const std::string &folder, std::string &er
 /* the character to begin with: the mercenary, else the first by name; empty if there is none */
 std::string first_character(const std::string &figures);
 
+inline constexpr const char *SETTINGS = "Sprite Studio"; /* whose settings' file it is (Common/find_folder.h) */
+
 /* The folder that was chosen, kept in the settings' file; empty if there is none. */
 std::string remembered_folder(const std::string &settings);
 bool remember_folder(const std::string &settings, const std::string &folder, std::string &err);

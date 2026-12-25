@@ -1,0 +1,44 @@
+name = "Small hand claws"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skin", 36, 160, 42, 26, 60, 40, 18, 12],
+  ["claw", 214, 204, 176, 62, 45, 16, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["arms", "Small hand claws", [], [], [
+    ["Finger inner", "hand", "left", "skin", 0, [3, 3], [-6, -16],
+      [50, 7, 7, 7], [82, 6, 6, 6], [111, 5, 5, 5]],
+    ["Finger claw inner", "hand", "left", "claw", 0, [0, 0], [-6, -16],
+      [108, 5, 5, 5], [162, 5, 5, 5], [221, 2, 2, 2]],
+    ["Finger middle", "hand", "left", "skin", 0, [3, 3], [8, 0],
+      [50, 7, 7, 7], [82, 6, 6, 6], [111, 5, 5, 5]],
+    ["Finger claw middle", "hand", "left", "claw", 0, [0, 0], [8, 0],
+      [108, 5, 5, 5], [162, 5, 5, 5], [221, 2, 2, 2]],
+    ["Finger outer", "hand", "left", "skin", 0, [3, 3], [-6, 16],
+      [50, 7, 7, 7], [82, 6, 6, 6], [111, 5, 5, 5]],
+    ["Finger claw outer", "hand", "left", "claw", 0, [0, 0], [-6, 16],
+      [108, 5, 5, 5], [162, 5, 5, 5], [221, 2, 2, 2]],
+    ["Fist", "hand", "right", "skin", 0, [6, 6], [0, 0],
+      [0, 14, 14, 14], [50, 22, 21, 21], [110, 20, 19, 19], [150, 10, 10, 10]],
+    ["Fist finger inner", "hand", "right", "skin", 0, [3, 3], [17, -15],
+      [22, 7, 7, 7], [60, 8, 8, 8], [101, 6, 6, 6]],
+    ["Fist claw inner", "hand", "right", "claw", 0, [0, 0], [19, -15],
+      [94, 4, 4, 4], [135, 4, 4, 4], [165, 2, 2, 2]],
+    ["Fist finger middle", "hand", "right", "skin", 0, [3, 3], [21, 0],
+      [22, 7, 7, 7], [60, 8, 8, 8], [101, 6, 6, 6]],
+    ["Fist claw middle", "hand", "right", "claw", 0, [0, 0], [23, 0],
+      [94, 4, 4, 4], [135, 4, 4, 4], [165, 2, 2, 2]],
+    ["Fist finger outer", "hand", "right", "skin", 0, [3, 3], [17, 15],
+      [22, 7, 7, 7], [60, 8, 8, 8], [101, 6, 6, 6]],
+    ["Fist claw outer", "hand", "right", "claw", 0, [0, 0], [19, 15],
+      [94, 4, 4, 4], [135, 4, 4, 4], [165, 2, 2, 2]],
+  ]],
+]

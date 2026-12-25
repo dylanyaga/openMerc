@@ -1,0 +1,20 @@
+name = "Close back frill"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["crest", 70, 186, 72, 30, 60, 20, 8, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["back", "Close back frill", [], [], [
+    ["Frill", "torso", "middle", "crest", 0, [3, 6], [-27, 0],
+      [2, 5, 2, 10], [14, 5, 2, 46], [23, 5, 2, 18], [35, 5, 2, 64], [45, 5, 2, 26], [58, 5, 2, 78], [68, 5, 2, 32],
+      [80, 5, 2, 72], [90, 5, 2, 28], [104, 5, 2, 48], [116, 3, 2, 2]],
+  ]],
+]

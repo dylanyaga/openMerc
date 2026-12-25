@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <vector>
 
+#include "Common/find_folder.h"
 #include "app/window.h"
 #include "draw/character_set.h"
 #include "draw/parallel.h"
@@ -42,7 +43,7 @@ int usage()
             "    makes it one of the game's characters, or draws it anew there; Studio offers it as a look\n"
             "openmerc-sprite-studio compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
             "    how much the figure looks like the game's character whose first picture is FIRST\n"
-            "    --graphics      where the game's pictures are (Resources/Graphics)\n"
+            "    --graphics      where the game's pictures are (Resources/Graphics of this checkout)\n"
             "    --sheet         also draws both, one motion of them: stand, walk, turn, attack, pick_up, ...\n"
             "openmerc-sprite-studio fit FIGURE.toml FIRST WHAT [--graphics FOLDER] [--rounds N]\n"
             "    changes the figure's files to make it look more like that character. WHAT is\n"
@@ -77,12 +78,18 @@ std::vector<std::string> take(std::vector<std::string> &args, const std::string 
     return out;
 }
 
+/* one of the checkout's folders of Resources: the program lies in Source/SpriteStudio/build/linux */
+std::string resources(const std::string &folder)
+{
+    return find_folder("../../../../Resources/" + folder, "Resources/" + folder);
+}
+
 /* what was asked for: the words that are left, and the options any command may have been given */
 struct Asked {
     std::vector<std::string> words;
     bool replace = false;
-    std::string graphics = "Resources/Graphics";
-    std::vector<std::string> sheet, rounds; /* empty: not given */
+    std::string graphics = resources("Graphics");
+    std::vector<std::string> sheet, rounds, beside, screenshot; /* empty: not given */
 };
 
 Asked asked(std::vector<std::string> args)
@@ -95,23 +102,25 @@ Asked asked(std::vector<std::string> args)
     }
     a.sheet = take(args, "--sheet", 2);
     a.rounds = take(args, "--rounds", 1);
+    a.beside = take(args, "--beside", 1);
+    a.screenshot = take(args, "--screenshot", 1);
     a.words = args;
     return a;
 }
 
-int window(Asked a)
+int window(const Asked &a)
 {
-    const std::vector<std::string> beside = take(a.words, "--beside", 1), screenshot = take(a.words, "--screenshot", 1);
-    const std::string figure = a.words.empty() ? "Resources/Figures/mercenary.toml" : a.words[0];
+    const std::filesystem::path figure =
+            std::filesystem::absolute(a.words.empty() ? resources("Figures") + "/mercenary.toml" : a.words[0]);
 
     if (a.words.size() > 1) {
         return usage();
     }
-    return run_window({.figures = std::filesystem::path(figure).parent_path().string(),
+    return run_window({.figures = figure.parent_path().string(),
                        .graphics = a.graphics,
-                       .open = figure,
-                       .screenshot = screenshot.empty() ? "" : screenshot[0],
-                       .compare = beside.empty() ? 0 : atoi(beside[0].c_str())});
+                       .open = figure.string(),
+                       .screenshot = a.screenshot.empty() ? "" : a.screenshot[0],
+                       .compare = a.beside.empty() ? 0 : atoi(a.beside[0].c_str())});
 }
 
 /* The commands. Each gets the words, of which the first is its name and the second the file `subject` came from. */

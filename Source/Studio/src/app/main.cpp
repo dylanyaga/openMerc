@@ -20,6 +20,7 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 
+#include "Common/find_folder.h"
 #include "app/desk.h"
 #include "app/options.h"
 #include "app/project.h"

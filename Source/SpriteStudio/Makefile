@@ -10,6 +10,7 @@
 # openMerc Sprite Studio: makes the pictures of the game's characters (Linux and Windows)
 #   Needs: sudo apt install libsdl3-dev
 #   make        builds build/linux/openmerc-sprite-studio
+#   make run    builds and starts it
 #   make test   unit tests (doctest) and check-format
 #   make coverage    what the tests reach (build/obj/coverage/report.txt)
 #   make test-deep   the tests under ASan + UBSan (before a push or a milestone)
@@ -19,6 +20,7 @@
 #                                the official SDL3 MinGW developer release
 #                                into deps/ (pinned version, SHA-256 checked)
 #   make PLATFORM=windows deps   only that download
+#   make PLATFORM=windows run    build, then run it under Wine
 #   Needs: sudo apt install g++-mingw-w64-x86-64 curl
 
 PLATFORM ?= linux
@@ -63,7 +65,7 @@ CXXFLAGS = -std=gnu++20 -Wall -Wshadow -Wformat=2 $(WERROR) $(OPT) -g -fwrapv -f
 # everything but main(): the tests link it too
 FIGURES_SRCS = $(sort $(filter-out src/app/main.cpp,$(wildcard src/*/*.cpp)))
 COMMON_SRCS  = ../Common/toml.cpp ../Common/quote.cpp ../Common/art_text.cpp ../Common/sprite_numbers.cpp \
-	../Common/file_dialog.cpp
+	../Common/file_dialog.cpp ../Common/find_folder.cpp
 IMGUI_SRCS   = $(IMGUI)/imgui.cpp $(IMGUI)/imgui_draw.cpp $(IMGUI)/imgui_tables.cpp $(IMGUI)/imgui_widgets.cpp \
 	$(IMGUI)/imgui_impl_sdl3.cpp $(IMGUI)/imgui_impl_sdlrenderer3.cpp
 
@@ -92,6 +94,14 @@ $(BUILD)/Common/%.o: ../Common/%.cpp | $(PLAT_DEPS)
 $(BUILD)/%.o: %.cpp | $(PLAT_DEPS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<
+
+ifeq ($(PLATFORM),windows)
+run: $(PROGRAM)
+	wine $(PROGRAM)
+else
+run: $(PROGRAM)
+	$(PROGRAM)
+endif
 
 # ---- tests ----
 TEST_OBJS = $(call obj,$(sort $(wildcard tests/*.cpp)) ../Common/tests/ui_screen.cpp)
@@ -144,4 +154,4 @@ clean:
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all deps test test-deep coverage format check-format clean
+.PHONY: all deps run test test-deep coverage format check-format clean

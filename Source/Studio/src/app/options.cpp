@@ -12,12 +12,11 @@
  **************************************************************************/
 #include "app/options.h"
 
-#include <SDL3/SDL.h>
 #include <cstdio>
 #include <cstdlib>
-#include <filesystem>
 #include <functional>
 #include <map>
+#include "Common/find_folder.h"
 #include "app/desk.h"
 
 namespace {
@@ -46,22 +45,6 @@ void usage()
                     "  --content DIR  the server's content folder (default: Server/content of this checkout)\n"
                     "  --gfx DIR      the sprites, NNNNN.png (default: Resources/Graphics)\n"
                     "  --server PROGRAM --world DIR  whose players the Players workspace shows\n");
-}
-
-std::string find_folder(const char *relative_to_program, const char *relative_to_cwd)
-{
-    namespace fs = std::filesystem;
-    const char *base = SDL_GetBasePath();
-    const std::string candidates[] = {std::string(base ? base : "") + relative_to_program, relative_to_cwd};
-
-    for (const std::string &c : candidates) {
-        std::error_code ec;
-
-        if (fs::is_directory(c, ec)) {
-            return fs::weakly_canonical(c, ec).string();
-        }
-    }
-    return candidates[0];
 }
 
 bool parse_options(int argc, char **argv, Options &o)

@@ -43,9 +43,6 @@ struct Options {
 bool parse_options(int argc, char **argv, Options &o);
 void usage();
 
-/* the first of the folders that exists: next to the program (build/linux/ in Source/Studio), or the cwd */
-std::string find_folder(const char *relative_to_program, const char *relative_to_cwd);
-
 /* the workspace, tool, brush and view the command line asks for; false when there is no such workspace */
 bool set_scene(Desk &desk, const Options &o, std::string &err);
 

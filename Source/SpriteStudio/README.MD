@@ -35,20 +35,20 @@ People's clothes do not go on a spider, nor its markings on people. A spider's f
 
 ## Getting it
 
-Everything is run from the top folder of the repository.
-
 Linux:
 
     sudo apt install libsdl3-dev
-    make -C Source/SpriteStudio
-    Source/SpriteStudio/build/linux/openmerc-sprite-studio
+    cd Source/SpriteStudio
+    make run
 
 Windows (built on Linux with MinGW; the first build downloads the SDL3 files):
 
     sudo apt install g++-mingw-w64-x86-64 curl
-    make -C Source/SpriteStudio PLATFORM=windows     # build/windows/openmerc-sprite-studio.exe, with SDL3.dll beside it
+    make PLATFORM=windows          # build/windows/openmerc-sprite-studio.exe, with SDL3.dll beside it
 
-Give it a character's file to open that one: `openmerc-sprite-studio Resources/Figures/skeleton.toml`.
+The program is `build/linux/openmerc-sprite-studio`. It finds the characters and the game's pictures
+(`Resources/Figures`, `Resources/Graphics`) from where it was built, so it can be started from any folder. Give it a
+character's file to open that one: `build/linux/openmerc-sprite-studio ../../Resources/Figures/skeleton.toml`.
 
 ## Your first character
 

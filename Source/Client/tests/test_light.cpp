@@ -421,6 +421,11 @@ TEST_CASE("light: who carries a light has it where he is drawn, and no shadow fr
     s.go();
     REQUIRE(s.list.shadows.size() == 1);
     CHECK(s.list.shadows[0].x == 24);
+
+    s.list.items[0].casts = false; /* also who throws no shadow himself, a ghost say */
+    s.list.items[0].xoff = 8, s.list.items[0].yoff = 4;
+    s.go();
+    CHECK(s.lights.light().sources[0].x == doctest::Approx(21));
 }
 
 TEST_CASE("light: a spell shines in its colour while it runs, on all but who has it")

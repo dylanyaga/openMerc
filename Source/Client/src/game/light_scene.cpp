@@ -264,7 +264,7 @@ void LightScene::place(DrawList &list, int xoff, int yoff, const ArtForms &art, 
     sources_.resize((size_t)(still_ + carried_));
     carriers_.resize((size_t)carried_);
     for (const DrawItem &it : list.items) {
-        for (size_t c = 0; it.casts && it.ch && c < carriers_.size(); c++) {
+        for (size_t c = 0; it.kind == DrawItem::Sprite && it.ch && c < carriers_.size(); c++) {
             if (carriers_[c] == it.ch) {
                 sources_[(size_t)still_ + c].x = tile_x(it);
                 sources_[(size_t)still_ + c].y = tile_y(it);

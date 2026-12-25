@@ -312,6 +312,18 @@ TEST_CASE("the art library is written and read back; its numbers are not given o
     CHECK(files.next_character() == 62416);
 }
 
+TEST_CASE("the art library: the reason why it was not written is gone with the next time that worked")
+{
+    Scratch s("studio-test-art-note");
+    ArtLibrary art;
+    std::string err;
+
+    CHECK_FALSE(art.save((s.dir / "not there").string(), err));
+    CHECK_FALSE(err.empty());
+    REQUIRE(art.save(s.dir.string(), err));
+    CHECK(err.empty());
+}
+
 TEST_CASE("the art library knows when another program has written it")
 {
     Scratch s("studio-test-art-changed");

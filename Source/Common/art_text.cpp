@@ -213,5 +213,6 @@ bool save_art(const std::string &graphics, const std::vector<Art> &art, std::str
         err = path.string() + ": " + ec.message();
         return false;
     }
+    err.clear();
     return true;
 }

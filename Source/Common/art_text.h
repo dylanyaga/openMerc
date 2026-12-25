@@ -88,5 +88,5 @@ bool art_from_toml(const std::string &text, std::vector<Art> &art, std::string &
 /* <graphics>/art.toml. No file is a list without entries; false with the reason in `err`, and nothing in `art`, when it
    cannot be understood. */
 bool load_art(const std::string &graphics, std::vector<Art> &art, std::string &err);
-/* as a whole or not at all: whoever reads it meanwhile finds the old one */
+/* as a whole or not at all: whoever reads it meanwhile finds the old one. err is empty when it worked */
 bool save_art(const std::string &graphics, const std::vector<Art> &art, std::string &err);

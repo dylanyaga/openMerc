@@ -442,13 +442,15 @@ TEST_CASE("loading: one bad file is refused by its name, and nothing of the othe
             {"content/npcs/0300-x.toml", "temp = 100\nx = 9\ny = 1024\n", "must stand on the map"},
             {"content/npcs/0300-x.toml", "temp = 100\nx = 9\ny = 9\nsprite = 3\n", "sprite: a placed NPC"},
             {"content/npcs/0100-x.toml", "temp = 100\nx = 9\ny = 9\n", "is also a character template's"},
-            {"content/map/00-00.toml", "zone = [[1, 2]]\n", "32"}};
+            {"content/map/00-00.toml", "zone = [[1, 2]]\n", "32"},
+            {"content/map/031-31.toml", "", "the same part of the map as "}};
 
     for (const auto &r : rows) {
         refuses(r.file, r.text, r.why);
         fs::remove(r.file);
     }
     CHECK(dat_files(w.dir.path) == before);
+    REQUIRE(fs::exists("content/map/31-31.toml"));
     REQUIRE(load() == 0);
     with_world([&] { CHECK(std::string(world.char_templates[RAT].name) == "Big Rat"); });
     fs::rename("content", "elsewhere");

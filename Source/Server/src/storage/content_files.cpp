@@ -103,7 +103,13 @@ bool list_chunks(const fs::path &dir, std::map<size_t, fs::path> &out, std::stri
             err = e.path().string() + ": not a map chunk name (CC-RR.toml, 00..31)";
             return false;
         }
-        out[(size_t)(cy * CHUNKS_X + cx)] = e.path();
+        fs::path &path = out[(size_t)(cy * CHUNKS_X + cx)];
+
+        if (!path.empty()) {
+            err = e.path().string() + ": the same part of the map as " + path.string();
+            return false;
+        }
+        path = e.path();
     }
     return true;
 }

@@ -46,7 +46,7 @@ OPT     = -O3
 # WERROR: the checks and test builds set it to -Werror; a plain make only shows a warning (another compiler may have
 # more of them)
 WERROR   =
-CXXFLAGS = -std=gnu++20 -Wall -Wshadow -Wformat=2 $(WERROR) $(OPT) $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I.. -I$(OBJDIR)/gen -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
+CXXFLAGS = -std=gnu++20 -Wall -Wshadow -Wformat=2 $(WERROR) $(OPT) $(DEBUG) -fwrapv -fno-strict-aliasing -Isrc -I.. -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) $(EXTRA_CXXFLAGS)
 LDFLAGS = $(DEBUG) $(EXTRA_LDFLAGS)
 LIBS    = -lm -lz -lcrypt -pthread
 
@@ -322,7 +322,7 @@ SAN_CXXFLAGS = -fsanitize=address,undefined -fsanitize=bounds-strict -fsanitize-
 SAN_LDFLAGS = -fsanitize=address,undefined
 san-bin:
 	$(MAKE) $(OBJDIR)/san/merc-server WERROR=-Werror OBJDIR=$(OBJDIR)/san SERVER_BIN=$(OBJDIR)/san/merc-server \
-		EXTRA_CFLAGS=-ftrivial-auto-var-init=zero EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
+		EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
 test-san:
 	$(MAKE) test OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"
 
@@ -350,7 +350,7 @@ fuzz-bin: $(TESTWORLD)
 # (inside that make: OBJDIR is the fuzz folder)
 $(OBJDIR)/fuzz_%: tests/fuzz/fuzz_%.cpp tests/fuzz/fuzz_world.h $(filter-out $(OBJDIR)/src/app/main.o,$(SERVER_OBJS)) $(THIRD_OBJS)
 	clang++ -std=gnu++20 -Wall -Wshadow -Wformat=2 -Werror -O1 -g -fwrapv -fno-strict-aliasing $(FUZZ_SAN) -fsanitize=fuzzer -DMERC_CHECKED \
-		-Isrc -I.. -I$(OBJDIR)/gen -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) -DMERC_SOURCE_DIR='"$(CURDIR)"' \
+		-Isrc -I.. -isystem ../Common/third_party/nanopb -isystem $(SQLITE_DIR) -isystem $(HTTPLIB_GEN) -DMERC_SOURCE_DIR='"$(CURDIR)"' \
 		-o $@ $< $(filter %.o,$^) $(LIBS)
 fuzz: fuzz-bin
 	@mkdir -p $(FUZZ_OBJ)/$(FUZZ_TARGET)/corpus $(FUZZ_OBJ)/$(FUZZ_TARGET)/crash

@@ -23,6 +23,7 @@
 struct Quests {
     QuestBook book;
     QuestLog log;
+    int edition = 0; /* another one when content changes under those who play: every quest log is sent again */
 };
 
 #endif

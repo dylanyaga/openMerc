@@ -22,6 +22,7 @@
 /* a quest under way */
 struct QuestShown {
     int quest = 0;
+    int edition = 0; /* Quests::edition when it was sent */
     bool ready = false;
     std::vector<int> have; /* by objective */
 

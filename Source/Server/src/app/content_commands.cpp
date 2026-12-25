@@ -23,6 +23,7 @@
 #include "app/content_commands.h"
 #include "app/game.h"
 #include "game/npc/lab9.h"
+#include "game/quests/quests.h"
 #include "game/world/populator.h"
 
 int cmd_dump_content(const char *dir)
@@ -71,6 +72,9 @@ int bring_in_content(const char *dir, WorldIs world, std::string &msg)
         }
         if (n.knowledge_changed || n.items_changed) {
             game().riddles.init();
+        }
+        if (n.quests_changed || n.templates_changed) { /* (a line of the log shows the picture of what to bring) */
+            game().quests->edition++;
         }
         storage().save_soon();
     }

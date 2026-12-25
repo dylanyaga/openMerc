@@ -345,7 +345,7 @@ void sync_quests(Connection &c)
 
             if (q) {
                 const PlayerQuest pq(player, *q);
-                QuestShown shown{.quest = s.quest, .ready = pq.ready()};
+                QuestShown shown{.quest = s.quest, .edition = game().quests->edition, .ready = pq.ready()};
 
                 for (size_t n = 0; n < q->objectives.size(); n++) {
                     shown.have.push_back(pq.have(n));

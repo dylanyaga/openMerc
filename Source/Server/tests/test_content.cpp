@@ -47,6 +47,7 @@
 #include "Common/itemdrivers.h"
 #include "core/numbers.h"
 #include "app/game.h"
+#include "game/quests/quest_view.h"
 #include "game/quests/quests.h"
 #include "game/god/god.h"
 #include "game/npc/lab9.h"
@@ -1267,6 +1268,48 @@ TEST_CASE("loading into a running world: a new wall is seen at once, and a file 
     CAPTURE(said);
     CHECK(has(said, "9 placed items changed or added"));
     CHECK(game().visibility.can_see(ann, 45, 45, 45, 48, 10) == 0);
+}
+
+TEST_CASE("loading into a running world: a quest that reads differently is sent again to who is on it")
+{
+    RunningWorld w;
+    Speaker ann({.name = "Ann", .x = 45, .y = 45});
+    const std::string rats = "title = \"Rats\"\ngiver = 300\noffer = [\"Kill them.\"]\ndone = [\"Thanks.\"]\n"
+                             "objectives = [[\"kill\", \"Rats killed\", 8, \"kind\", 100]]\n";
+    const auto log_entries = [&ann] {
+        std::vector<merc_QuestLogEntry> out;
+
+        sync_quests(ann.ear.c);
+        for (const merc_Envelope &e : messages(ann.ear)) {
+            if (e.which_body == merc_Envelope_quest_log_entry_tag) {
+                out.push_back(e.body.quest_log_entry);
+            }
+        }
+        return out;
+    };
+
+    write_file("content/quests/0007-rats.toml", rats);
+    REQUIRE(has(app().console.test_command("load-content"), "; 1 quests changed"));
+    game().quests->log.entry(ann.c, 7) = {.quest = 7, .underway = true, .counts = {5}};
+    REQUIRE(log_entries().size() == 1);
+    CHECK(log_entries().empty());
+
+    app().console.test_command("load-content"); /* nothing is new */
+    CHECK(log_entries().empty());
+
+    edit("content/quests/0007-rats.toml", "\"Rats killed\"", "\"Rats and mice\"");
+    app().console.test_command("load-content");
+    const auto again = log_entries();
+    REQUIRE(again.size() == 1);
+    CHECK_FALSE(again[0].gone);
+    CHECK(std::string(again[0].line[0].text) == "Rats and mice");
+    CHECK(again[0].line[0].have == 5);
+
+    fs::remove("content/quests/0007-rats.toml");
+    app().console.test_command("load-content");
+    const auto gone = log_entries();
+    REQUIRE(gone.size() == 1);
+    CHECK(gone[0].gone);
 }
 
 TEST_CASE("loading into a running world: whoever is at a riddle has to begin again when the riddles are others")

@@ -45,6 +45,11 @@ double oddness(const Pose &p)
            arm(p.left_arm, p.left_arm_out, p.left_arm_turn, p.left_elbow);
 }
 
+bool wears_cloak(const Figure &figure)
+{
+    return std::ranges::any_of(figure.parts, [](const Part &p) { return p.hang == Hang::Open; });
+}
+
 } // namespace
 
 std::vector<Knob> body_knobs()
@@ -56,11 +61,6 @@ std::vector<Knob> body_knobs()
                 {m.name, [value = m.value](Subject &s) -> double & { return s.figure.body.*value; }, 0.6, 0, LONGEST});
     }
     return out;
-}
-
-bool wears_cloak(const Figure &figure)
-{
-    return std::ranges::any_of(figure.parts, [](const Part &p) { return p.hang == Hang::Open; });
 }
 
 std::vector<Knob> pose_knobs(const std::function<Pose &(Subject &)> &of, bool cloak)

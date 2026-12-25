@@ -24,6 +24,7 @@
 #include "app/help_marker.h"
 #include "app/label_above.h"
 #include "app/icon_button.h"
+#include "app/item_list.h"
 #include "app/list_table.h"
 #include "world/text_search.h"
 #include "app/sprite_cell.h"
@@ -753,20 +754,8 @@ void items_panel(Editor &ed, const MapData &map, ItemUi &items, ItemWizard &wiza
         wizard.frame.start();
     }
     item_wizard(ed, map, items, wizard);
-    if (ImGui::RadioButton("Kinds", !items.placed)) {
-        items.placed = false;
-    }
-    ImGui::SameLine();
-    if (ImGui::RadioButton("On the map", items.placed)) {
-        items.placed = true;
-    }
-    if (items.placed) {
+    if (placed_or_templates(ed, map, items)) {
         placed_item_list(map, items);
-        return;
-    }
-    template_list(map, items);
-    if (items.armed >= 0) {
-        ed.brush.tool = Tool::Item;
     }
 }
 

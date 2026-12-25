@@ -49,15 +49,6 @@
 
 namespace {
 
-bool same_fields(const TomlTable &a, const TomlTable &b)
-{
-    RecordFile x, y;
-
-    x.table = a;
-    y.table = b;
-    return record_text(x) == record_text(y);
-}
-
 /* the item flags as named checkboxes in columns, and the number of the bits that have no name */
 bool flag_checkboxes(TomlValue &v, const std::vector<NamedFlag> *table)
 {
@@ -469,7 +460,7 @@ namespace {
 bool apply_or_revert(TomlTable &form, const TomlTable &base)
 {
     bool apply = false;
-    const bool edited = !same_fields(form, base);
+    const bool edited = !same_record(form, base);
 
     ImGui::BeginDisabled(!edited);
     if (ImGui::Button("Apply")) {
@@ -592,7 +583,7 @@ bool placed_form(Editor &ed, const MapData &map, ItemUi &ui, const ItemTemplate 
 {
     const PlacedItem &it = map.items[(size_t)ui.selected];
     const int others = (int)map.placed_of(kind.number).size() - 1;
-    const bool edited = !same_fields(ui.form, ui.base);
+    const bool edited = !same_record(ui.form, ui.base);
     uint32_t back = 0;
 
     ImGui::TextWrapped("Kind: %s (%d)", kind.name.c_str(), kind.number);
@@ -695,7 +686,7 @@ void follow_item(ItemUi &ui, const PlacedItem &it)
     if (ui.form_for != ui.selected) {
         ui.pick = {};
     }
-    if (ui.form_for != ui.selected || !same_fields(ui.base, it.table)) {
+    if (ui.form_for != ui.selected || !same_record(ui.base, it.table)) {
         ui.form = it.table;
         ui.base = it.table;
         ui.form_for = ui.selected;
@@ -848,7 +839,7 @@ bool kind_of_npc(Editor &ed, const MapData &map, NpcUi &ui, const Npc &kind, con
         return true;
     }
     same_line_if_fits("Make it a kind of its own");
-    ImGui::BeginDisabled(!same_fields(ui.form, ui.base)); /* it would lose what is not applied */
+    ImGui::BeginDisabled(!same_record(ui.form, ui.base)); /* it would lose what is not applied */
     if (ImGui::Button("Make it a kind of its own")) {
         if (const int made = ed.make_own_npc_kind(ui.selected, message); made >= 0) {
             message = "made kind " + std::to_string(map.npcs[(size_t)made].number) + " of it";
@@ -878,7 +869,7 @@ bool placed_npc_form(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoi
 {
     const Npc &n = map.npcs[(size_t)ui.selected];
     uint32_t back = 0;
-    FormFields mine = own_marks(n, !same_fields(ui.form, ui.base), back), rest;
+    FormFields mine = own_marks(n, !same_record(ui.form, ui.base), back), rest;
     TomlTable read = n.table;
     RefLists refs;
 
@@ -912,7 +903,7 @@ bool whole_npc_form(Editor &ed, const MapData &map, NpcUi &ui, const SpriteChoic
     const Npc &n = map.npcs[(size_t)ui.selected];
     const bool placeless = placed && !n.kind();
     uint32_t back = 0;
-    FormFields all = own_marks(n, !same_fields(ui.form, ui.base), back);
+    FormFields all = own_marks(n, !same_record(ui.form, ui.base), back);
 
     all.shows = [placeless](const std::string &key) {
         return !npc_field_hidden(key) && !(placeless && npc_place_field(key));
@@ -952,7 +943,7 @@ ItemPanelResult npc_panel(Editor &ed, MapData &map, SpriteStore &store, NpcUi &u
         ui.selected = -1;
         return out;
     }
-    if (ui.form_for != ui.selected || !same_fields(ui.base, n.table)) {
+    if (ui.form_for != ui.selected || !same_record(ui.base, n.table)) {
         if (ui.form_for != ui.selected) {
             ui.users = character_users(map, n.number);
         }
@@ -1173,7 +1164,7 @@ ItemPanelResult template_panel(Editor &ed, MapData &map, SpriteStore &store, Ite
     }
     ItemTemplate &t = map.item_templates[(size_t)ui.edit_template];
 
-    if (ui.template_form_for != ui.edit_template || !same_fields(ui.template_base, t.table)) {
+    if (ui.template_form_for != ui.edit_template || !same_record(ui.template_base, t.table)) {
         ui.template_form = t.table;
         ui.template_base = t.table;
         ui.template_form_for = ui.edit_template;

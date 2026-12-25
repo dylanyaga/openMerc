@@ -18,20 +18,9 @@
 #define STUDIO_LIST_ORDER_H
 
 #include <algorithm>
-#include <cctype>
 #include <string>
 #include <vector>
-
-/* a name to compare: ASCII letters in lower case, so "chest" and "Chest" sit together */
-inline std::string order_name(const std::string &s)
-{
-    std::string out = s;
-
-    for (char &c : out) {
-        c = (char)std::tolower((unsigned char)c);
-    }
-    return out;
-}
+#include "world/text_search.h"
 
 /* a before b by number (a record with a number and a name: placed item, item template, NPC) */
 template <class Rec> bool number_first(const Rec &a, const Rec &b)
@@ -39,10 +28,10 @@ template <class Rec> bool number_first(const Rec &a, const Rec &b)
     return a.number < b.number;
 }
 
-/* a before b by name (case ignored), equal names by number */
+/* a before b by name (case ignored, so "chest" and "Chest" sit together), equal names by number */
 template <class Rec> bool name_first(const Rec &a, const Rec &b)
 {
-    const std::string x = order_name(a.name), y = order_name(b.name);
+    const std::string x = lower_text(a.name), y = lower_text(b.name);
 
     return x != y ? x < y : a.number < b.number;
 }

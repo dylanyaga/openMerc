@@ -31,6 +31,7 @@ materials = [
   ["hide", 26, 44, 27, 45, 55, 6, 6, 22],
   ["eyes", 120, 26, 22, 90, 55, 6, 6],
   ["fangs", 100, 175, 70, 90, 55, 6, 6],
+  ["venom", 150, 100, 215, 100, 30, 0, 6],
 ]
 
 # A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
@@ -75,6 +76,8 @@ parts = [
     [0, 14, 14, 14], [100, 14, 14, 14]],
   ["Leg 4 lower", "lower 4", "both", "hide", 0, [3, 3], [0, 0],
     [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Venom", "spit", "middle", "venom", 0, [4, 4], [0, 0],
+    [0, 4, 4, 4], [100, 5, 5, 5]],
 ]
 
 # What he wears, one thing at each place: the place, its name, what it covers (a material, then

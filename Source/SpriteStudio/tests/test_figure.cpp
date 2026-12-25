@@ -523,3 +523,28 @@ TEST_CASE("the swing and lift of a spider's legs are kept in a pose file and mov
         }
     }
 }
+
+TEST_CASE("a spider reaches out, spins about where it stands, and its spit is seen only when it spits")
+{
+    Pose stand, reaching, spun, spitting;
+
+    reaching.right_reach1 = 3;
+    spun.spin = 90;
+    spitting.spit = 6;
+
+    const auto tip = [](const Pose &p) {
+        return place_spider(SpiderBody{}, p).bone(Bone::Lower1, Side::Right).point(100);
+    };
+    const Vec3 a = tip(stand), far = tip(reaching), turned = tip(spun);
+
+    CHECK(std::hypot(far.x, far.y) > std::hypot(a.x, a.y) + 1);
+    CHECK(far.z == doctest::Approx(a.z));
+    CHECK(turned.x == doctest::Approx(-a.y)); /* to its left */
+    CHECK(turned.y == doctest::Approx(a.x));
+
+    Figure spider = plain_figure({ball(Bone::Spit, Side::Middle, 50, 1)});
+
+    spider.kind = BodyKind::Spider;
+    CHECK(figure_surface(spider, stand).triangles.empty());
+    CHECK_FALSE(figure_surface(spider, spitting).triangles.empty());
+}

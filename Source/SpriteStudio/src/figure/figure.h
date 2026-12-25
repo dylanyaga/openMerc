@@ -132,14 +132,15 @@ enum class Bone {
     Upper4,
     Middle4,
     Lower4,
+    Spit, /* from before its mouth forwards, as long as the pose says; nothing on it is seen at no length */
     Count
 };
 
 inline constexpr int BONES = (int)Bone::Count;
-inline constexpr const char *BONE_NAMES[BONES] = {"hips",    "torso",    "neck",    "head",    "upper arm", "forearm",
-                                                  "hand",    "weapon",   "thigh",   "shin",    "foot",      "abdomen",
-                                                  "upper 1", "middle 1", "lower 1", "upper 2", "middle 2",  "lower 2",
-                                                  "upper 3", "middle 3", "lower 3", "upper 4", "middle 4",  "lower 4"};
+inline constexpr const char *BONE_NAMES[BONES] = {
+        "hips",    "torso",    "neck",    "head",    "upper arm", "forearm", "hand",    "weapon",   "thigh",
+        "shin",    "foot",     "abdomen", "upper 1", "middle 1",  "lower 1", "upper 2", "middle 2", "lower 2",
+        "upper 3", "middle 3", "lower 3", "upper 4", "middle 4",  "lower 4", "spit"};
 
 /* is this one of the bones of this kind of body? */
 inline constexpr bool has_bone(BodyKind kind, Bone b)
@@ -162,7 +163,7 @@ inline constexpr const char *SIDE_NAMES[SIDES] = {"right", "left", "both", "midd
 /* the bones he has two of */
 inline constexpr bool is_paired(Bone b)
 {
-    return b >= Bone::UpperArm && b != Bone::Abdomen;
+    return b >= Bone::UpperArm && b != Bone::Abdomen && b != Bone::Spit;
 }
 
 struct Colour {

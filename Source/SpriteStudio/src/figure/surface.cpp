@@ -535,7 +535,8 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
         for (const Side side : {Side::Right, Side::Left}) {
             const bool middle = p.side == Side::Middle && side == Side::Right;
 
-            if (p.hang != Hang::No || (p.side != side && p.side != Side::Both && !middle)) {
+            if (p.hang != Hang::No || (p.side != side && p.side != Side::Both && !middle) ||
+                (p.bone == Bone::Spit && skeleton.bone(p.bone, side).length <= 0)) {
                 continue;
             }
             const PlacedBone &bone = skeleton.bone(p.bone, side);

@@ -42,6 +42,11 @@ struct Pose {
     double right_swing2 = 0, right_lift2 = 0, left_swing2 = 0, left_lift2 = 0;
     double right_swing3 = 0, right_lift3 = 0, left_swing3 = 0, left_lift3 = 0;
     double right_swing4 = 0, right_lift4 = 0, left_swing4 = 0, left_lift4 = 0;
+    /* how much farther out than as it stands a leg reaches, in pixels */
+    double right_reach1 = 0, left_reach1 = 0, right_reach2 = 0, left_reach2 = 0;
+    double right_reach3 = 0, left_reach3 = 0, right_reach4 = 0, left_reach4 = 0;
+    double spin = 0; /* a spider's whole body turned to its left, degrees */
+    double spit = 0; /* how long the jet from its mouth is, in pixels */
 
     bool operator==(const Pose &) const = default;
 };
@@ -84,14 +89,32 @@ inline constexpr PoseValue POSE_VALUES[] = {
 
 /* the values only a spider has; a pose file names those it uses, as it does the others */
 inline constexpr PoseValue SPIDER_POSE_VALUES[] = {
-        {"right_swing1", &Pose::right_swing1, -60, 60}, {"right_lift1", &Pose::right_lift1, -5, 15},
-        {"left_swing1", &Pose::left_swing1, -60, 60},   {"left_lift1", &Pose::left_lift1, -5, 15},
-        {"right_swing2", &Pose::right_swing2, -60, 60}, {"right_lift2", &Pose::right_lift2, -5, 15},
-        {"left_swing2", &Pose::left_swing2, -60, 60},   {"left_lift2", &Pose::left_lift2, -5, 15},
-        {"right_swing3", &Pose::right_swing3, -60, 60}, {"right_lift3", &Pose::right_lift3, -5, 15},
-        {"left_swing3", &Pose::left_swing3, -60, 60},   {"left_lift3", &Pose::left_lift3, -5, 15},
-        {"right_swing4", &Pose::right_swing4, -60, 60}, {"right_lift4", &Pose::right_lift4, -5, 15},
-        {"left_swing4", &Pose::left_swing4, -60, 60},   {"left_lift4", &Pose::left_lift4, -5, 15},
+        {"right_swing1", &Pose::right_swing1, -60, 60},
+        {"right_lift1", &Pose::right_lift1, -5, 15},
+        {"left_swing1", &Pose::left_swing1, -60, 60},
+        {"left_lift1", &Pose::left_lift1, -5, 15},
+        {"right_swing2", &Pose::right_swing2, -60, 60},
+        {"right_lift2", &Pose::right_lift2, -5, 15},
+        {"left_swing2", &Pose::left_swing2, -60, 60},
+        {"left_lift2", &Pose::left_lift2, -5, 15},
+        {"right_swing3", &Pose::right_swing3, -60, 60},
+        {"right_lift3", &Pose::right_lift3, -5, 15},
+        {"left_swing3", &Pose::left_swing3, -60, 60},
+        {"left_lift3", &Pose::left_lift3, -5, 15},
+        {"right_swing4", &Pose::right_swing4, -60, 60},
+        {"right_lift4", &Pose::right_lift4, -5, 15},
+        {"left_swing4", &Pose::left_swing4, -60, 60},
+        {"left_lift4", &Pose::left_lift4, -5, 15},
+        {"right_reach1", &Pose::right_reach1, -10, 15},
+        {"left_reach1", &Pose::left_reach1, -10, 15},
+        {"right_reach2", &Pose::right_reach2, -10, 15},
+        {"left_reach2", &Pose::left_reach2, -10, 15},
+        {"right_reach3", &Pose::right_reach3, -10, 15},
+        {"left_reach3", &Pose::left_reach3, -10, 15},
+        {"right_reach4", &Pose::right_reach4, -10, 15},
+        {"left_reach4", &Pose::left_reach4, -10, 15},
+        {"spin", &Pose::spin, -360, 360},
+        {"spit", &Pose::spit, 0, 20},
 };
 
 struct PoseSet {

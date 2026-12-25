@@ -12,6 +12,8 @@
  **************************************************************************/
 #include "core/compat.h"
 #include "gfx/quad_batch.h"
+#include <algorithm>
+#include <iterator>
 
 void QuadBatch::clear(void)
 {
@@ -55,6 +57,15 @@ void QuadBatch::corners(const Texture &tex, const Vertex (&four)[4])
         vertices_.back().layer = tex.layer;
     }
     last->count++;
+}
+
+bool QuadBatch::beside(const Vertex (&four)[4]) const
+{
+    auto all = [&](auto &&beyond) {
+        return std::all_of(std::begin(four), std::end(four), beyond);
+    };
+    return all([](const Vertex &v) { return v.x <= 0; }) || all([&](const Vertex &v) { return v.x >= canvas_w; }) ||
+           all([](const Vertex &v) { return v.y <= 0; }) || all([&](const Vertex &v) { return v.y >= canvas_h; });
 }
 
 void QuadBatch::falling(const Texture &grid, const FallingCells &cells)

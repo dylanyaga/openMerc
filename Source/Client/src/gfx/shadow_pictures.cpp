@@ -66,6 +66,9 @@ void ShadowPictures::on_wall(const Texture &t, const Caster &thing, Foot foot, F
                 at.y};
         frame_.zoomed(&c[k].x, &c[k].y);
     }
+    if (frame_.beside(c)) {
+        return;
+    }
     const Blend blend = frame_.blend;
 
     frame_.program = Program::WallShadows;
@@ -157,6 +160,9 @@ void ShadowPictures::draw(const Texture &t, const Caster &thing, Point foot, Foo
                 foot.x,
                 foot.y};
         ground_.zoomed(&c[k].x, &c[k].y);
+    }
+    if (ground_.beside(c)) {
+        return;
     }
     ground_.program = Program::Shadows;
     ground_.blend = Blend::Darker;

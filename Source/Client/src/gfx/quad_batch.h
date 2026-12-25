@@ -86,6 +86,8 @@ class QuadBatch {
                 int alpha);
     /* any four corners as they are: not zoomed, their own effect (a triangle has the last one twice) */
     void corners(const Texture &tex, const Vertex (&four)[4]);
+    /* they all lie beyond the same edge of the canvas: nothing of the quad is seen */
+    bool beside(const Vertex (&four)[4]) const;
 
     /* what falls or rises in these cells, by the weather's grid */
     void falling(const Texture &grid, const FallingCells &cells);

@@ -631,3 +631,33 @@ TEST_CASE("shadow pictures: one that goes up a wall covers the side of it, over 
         CHECK(at->stand_x == 20.5f);
     }
 }
+
+TEST_CASE("shadow pictures: what does not touch the canvas is left out, zoomed or not")
+{
+    Shadows s;
+    const float sun[4] = {0, -1, 1};
+    const Foot foot = Shadows::foot_of(20, 20); /* 940, 500; the shadow goes to the upper right */
+    auto drawn = [&](float w, float h) {
+        s.ground.clear();
+        s.frame.clear();
+        s.ground.canvas_w = s.frame.canvas_w = w;
+        s.ground.canvas_h = s.frame.canvas_h = h;
+        s.pictures.on_ground(s.thing, {5000, 0, 0, 0}, foot, Shadows::ORIGIN, 0, sun);
+        s.pictures.on_wall(s.thing, {5000, 0, 0, 0}, foot, Shadows::ORIGIN, 0, {20, 20, false, 40});
+        return std::pair(!s.ground.vertices().empty(), !s.frame.vertices().empty());
+    };
+
+    CHECK(drawn(1920, 1080) == std::pair(true, true));
+    CHECK(drawn(900, 1080) == std::pair(false, false));
+    CHECK(drawn(935, 1080) == std::pair(true, true)); /* a part of each */
+    CHECK(drawn(1920, 440) == std::pair(false, false));
+    s.ground.zoom = s.frame.zoom = 3;
+    s.ground.zoom_x = s.frame.zoom_x = 960;
+    s.ground.zoom_y = s.frame.zoom_y = 540;
+    CHECK(drawn(1920, 1080) == std::pair(true, true));
+    s.ground.zoom_x = s.frame.zoom_x = 1920; /* far beyond the left edge */
+    CHECK(drawn(1920, 1080) == std::pair(false, false));
+    s.ground.zoom_x = s.frame.zoom_x = 960;
+    s.ground.zoom_y = s.frame.zoom_y = 1080; /* and the upper one */
+    CHECK(drawn(1920, 1080) == std::pair(false, false));
+}

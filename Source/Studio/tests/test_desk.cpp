@@ -510,6 +510,22 @@ TEST_CASE("a reload starts over everything that pointed into the map")
     CHECK(s.screen->has("Undo"));
 }
 
+TEST_CASE("Restore: when the files it put back can't be read, that is what is said")
+{
+    Scratch dir("studio-test-restore");
+    Sitting s;
+    std::string err;
+
+    s.project.content = dir.dir.string();
+    dir.write("areas.toml", "areas = 5 [");
+    REQUIRE(apply_file_ops(dir.dir, {{dir.dir / "areas.toml", false, "areas = []"}}, err));
+    s.desk->restore();
+    CHECK(slurp(dir.dir / "areas.toml") == "areas = 5 [");
+    CHECK(s.said("areas.toml"));
+    CHECK_FALSE(s.said("put back"));
+    CHECK_FALSE(s.map().quests.empty()); /* the map is the one from before */
+}
+
 TEST_CASE("a ready-made object is picked in Terrain and clicked onto the map, and what it blocks is set in Art")
 {
     const Scratch graphics("studio-test-scenery");

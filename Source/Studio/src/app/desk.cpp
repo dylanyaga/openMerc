@@ -374,14 +374,14 @@ void Desk::server_answers()
     }
 }
 
-void Desk::reload()
+bool Desk::reload()
 {
     MapData fresh;
     std::string err;
 
     if (!fresh.load(project.content, err)) {
         say(err);
-        return;
+        return false;
     }
     overview.stop();
     map = std::move(fresh);
@@ -394,17 +394,17 @@ void Desk::reload()
     read_map();
     enter(workspace); /* the new picks need its family and mask */
     say("reloaded");
+    return true;
 }
 
 void Desk::restore()
 {
     std::string what, err;
 
-    if (restore_last_backup(project.content, what, err)) {
-        reload();
-        say(what);
-    } else {
+    if (!restore_last_backup(project.content, what, err)) {
         say("restore failed: " + err);
+    } else if (reload()) {
+        say(what);
     }
 }
 

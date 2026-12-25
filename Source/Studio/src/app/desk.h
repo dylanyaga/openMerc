@@ -118,7 +118,7 @@ class Desk {
     /* each frame, before anything is drawn: takes in the art another program (Sprite Studio) has added or changed */
     void follow_art();
     /* reads the content again; everything not saved is gone */
-    void reload();
+    bool reload(); /* false: it says why, and nothing has changed */
     /* puts the last save's files back from the backup and reads them */
     void restore();
 

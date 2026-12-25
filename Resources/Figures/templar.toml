@@ -1,0 +1,103 @@
+name = "Templar"
+poses = "templar"
+
+# the body, in tenths of a pixel
+thigh = 112
+shin = 108
+ankle = 25
+foot = 43
+heel = 3
+hip = 22
+torso = 148
+shoulder = 67
+shoulder_drop = 33
+neck = 15
+head = 49
+upper_arm = 78
+forearm = 73
+hand = 32
+weapon = 165
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["skin", 209, 110, 137, 23, 77, 57, 7],
+  ["polished steel", 197, 198, 195, 5, 14, 110, 13, 16],
+  ["blade", 160, 164, 190, 25, 50, 55, 14],
+  ["hilt", 181, 198, 174, 3, 64, 18, 9],
+  ["eyes", 152, 152, 186, 0, 13, 4, 9],
+  ["linen", 203, 216, 200, 28, 110, 23, 8],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# These are his body's, with nothing on.
+parts = [
+  ["Thigh", "thigh", "both", "skin", 0, [7, 26], [-5, 0],
+    [0, 38, 39, 21], [45, 33, 33, 25], [100, 14, 19, 13]],
+  ["Calf", "shin", "both", "skin", 38, [3, 10], [2, 3],
+    [0, 21, 19, 25], [30, 18, 0, 19], [100, 11, 4, 9]],
+  ["Foot", "foot", "both", "skin", 33, [10, 0], [-8, -2],
+    [-28, 19, 28, 3], [35, 19, 45, 10], [100, 0, 0, 5]],
+  ["Trunk", "torso", "middle", "skin", 24, [13, 6], [4, 0],
+    [-8, 40, 16, 23], [8, 46, 19, 29], [22, 42, 18, 23], [36, 37, 14, 21], [50, 46, 24, 27], [64, 50, 26, 29], [78, 56, 27, 27], [90, 14, 25, 23], [97, 22, 24, 23]],
+  ["Chest", "torso", "both", "skin", 0, [5, 7], [12, 9],
+    [62, 18, 9, 0], [74, 30, 21, 1], [86, 20, 10, 0]],
+  ["Belly", "torso", "middle", "skin", 0, [10, 9], [4, 0],
+    [2, 24, 13, 0], [18, 29, 18, 0], [34, 24, 14, 0]],
+  ["Shoulder blade", "torso", "both", "skin", 0, [9, 2], [2, 18],
+    [60, 20, 2, 21], [76, 30, 0, 26], [90, 19, 2, 21]],
+  ["Seat", "hips", "both", "linen", 3, [1, 17], [2, 22],
+    [-12, 5, 6, 26], [2, 23, 1, 30], [14, 21, 0, 28]],
+  ["Upper arm", "upper arm", "both", "skin", 13, [7, 23], [-6, -3],
+    [0, 15, 16, 2], [40, 21, 24, 20], [100, 18, 21, 16]],
+  ["Forearm", "forearm", "both", "skin", 19, [0, 10], [-7, -6],
+    [0, 13, 14, 29], [50, 20, 24, 14], [100, 5, 16, 1]],
+  ["Hand", "hand", "both", "skin", 19, [24, 8], [-8, -17],
+    [0, 11, 12, 12], [100, 17, 12, 3]],
+  ["Neck", "neck", "middle", "skin", 0, [40, 39], [0, 0],
+    [0, 23, 2, 13], [150, 23, 30, 21]],
+  ["Head", "head", "middle", "skin", 0, [33, 0], [4, 0],
+    [5, 26, 24, 23], [30, 31, 29, 31], [60, 29, 18, 32], [95, 13, 21, 14]],
+  ["Nose", "head", "middle", "skin", 2, [9, 6], [22, 0],
+    [28, 11, 12, 0], [48, 18, 14, 7]],
+  ["Eyes", "head", "both", "eyes", 0, [7, 0], [18, 13],
+    [46, 15, 5, 0], [56, 2, 0, 1]],
+]
+
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+  ["top", "Templar armour", [["polished steel", "Upper arm", "Forearm"]], ["Trunk", "Chest", "Belly", "Shoulder blade", "Seat"], [
+    ["Cuirass", "torso", "middle", "polished steel", 26, [10, 1], [2, 0],
+      [-8, 55, 38, 39], [14, 53, 30, 33], [30, 53, 27, 30], [50, 52, 30, 34], [70, 57, 39, 36], [92, 52, 37, 33], [97, 29, 23, 17]],
+    ["Hauberk", "hips", "middle", "polished steel", 24, [12, 7], [0, 0],
+      [-18, 54, 43, 38], [6, 51, 34, 33]],
+    ["Shoulder", "upper arm", "both", "polished steel", 0, [6, 12], [-1, -2],
+      [-12, 18, 24, 17], [6, 20, 21, 21], [30, 20, 22, 19]],
+  ]],
+  ["legs", "Templar legs", [["polished steel", "Thigh", "Calf"]], [], [
+    ["Shin plate", "shin", "both", "polished steel", 44, [11, 10], [-1, 1],
+      [-4, 21, 28, 26], [30, 16, 25, 19], [90, 10, 3, 16]],
+  ]],
+  ["feet", "Templar boots", [["polished steel", "Foot"]], [], [
+  ]],
+  ["arms", "Templar gauntlets", [["polished steel", "Hand"]], [], [
+  ]],
+  ["hat", "Great helm", [["polished steel", "Head", "Neck"]], ["Hair", "Bun", "Mohawk", "Ponytail", "Nose", "Eyes"], [
+    ["Helm", "head", "middle", "polished steel", 0, [9, 18], [4, 0],
+      [-30, 32, 37, 26], [10, 30, 28, 11], [60, 28, 25, 30], [92, 26, 16, 32]],
+    ["Gorget", "torso", "middle", "polished steel", 18, [3, 6], [5, 0],
+      [86, 67, 31, 32], [100, 30, 16, 33]],
+  ]],
+  ["weapon", "Templar sword", [], [], [
+    ["Blade", "weapon", "right", "blade", 100, [17, 0], [-11, 3],
+      [6, 4, 5, 3], [25, 10, 20, 10], [45, 7, 13, 18], [65, 17, 3, 20], [85, 0, 0, 14], [100, 4, 6, 0]],
+    ["Guard", "weapon", "right", "hilt", 15, [3, 4], [5, -3],
+      [3, 2, 24, 14], [8, 4, 37, 31]],
+    ["Grip", "weapon", "right", "hilt", 1, [6, 0], [-7, -10],
+      [-14, 1, 0, 0], [4, 16, 0, 12]],
+  ]],
+]

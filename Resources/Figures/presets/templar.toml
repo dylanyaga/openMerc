@@ -1,0 +1,50 @@
+name = "Templar"
+
+# how long the weapon is, in tenths of a pixel
+weapon = 165
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["polished steel", 197, 198, 195, 5, 14, 110, 13, 16],
+  ["blade", 160, 164, 190, 25, 50, 55, 14],
+  ["hilt", 181, 198, 174, 3, 64, 18, 9],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge out, how far it is
+# off the bone (to the front, outwards); "closed", "open" or "flap" if it is hanging cloth; then its rings: the place on
+# the bone in percent, its width to either side, to the front and to the back. All but the percents in tenths of a
+# pixel.
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then the parts of
+# the body that get it), which parts it hides, its own parts.
+worn = [
+  ["top", "Templar armour", [["polished steel", "Upper arm", "Forearm"]], ["Trunk", "Chest", "Belly", "Shoulder blade", "Seat"], [
+    ["Cuirass", "torso", "middle", "polished steel", 26, [10, 1], [2, 0],
+      [-8, 55, 38, 39], [14, 53, 30, 33], [30, 53, 27, 30], [50, 52, 30, 34], [70, 57, 39, 36], [92, 52, 37, 33], [97, 29, 23, 17]],
+    ["Hauberk", "hips", "middle", "polished steel", 24, [12, 7], [0, 0],
+      [-18, 54, 43, 38], [6, 51, 34, 33]],
+    ["Shoulder", "upper arm", "both", "polished steel", 0, [6, 12], [-1, -2],
+      [-12, 18, 24, 17], [6, 20, 21, 21], [30, 20, 22, 19]],
+  ]],
+  ["legs", "Templar legs", [["polished steel", "Thigh", "Calf"]], [], [
+    ["Shin plate", "shin", "both", "polished steel", 44, [11, 10], [-1, 1],
+      [-4, 21, 28, 26], [30, 16, 25, 19], [90, 10, 3, 16]],
+  ]],
+  ["feet", "Templar boots", [["polished steel", "Foot"]], [], [
+  ]],
+  ["arms", "Templar gauntlets", [["polished steel", "Hand"]], [], [
+  ]],
+  ["hat", "Great helm", [["polished steel", "Head", "Neck"]], ["Hair", "Bun", "Mohawk", "Ponytail", "Nose", "Eyes"], [
+    ["Helm", "head", "middle", "polished steel", 0, [9, 18], [4, 0],
+      [-30, 32, 37, 26], [10, 30, 28, 11], [60, 28, 25, 30], [92, 26, 16, 32]],
+    ["Gorget", "torso", "middle", "polished steel", 18, [3, 6], [5, 0],
+      [86, 67, 31, 32], [100, 30, 16, 33]],
+  ]],
+  ["weapon", "Templar sword", [], [], [
+    ["Blade", "weapon", "right", "blade", 100, [17, 0], [-11, 3],
+      [6, 4, 5, 3], [25, 10, 20, 10], [45, 7, 13, 18], [65, 17, 3, 20], [85, 0, 0, 14], [100, 4, 6, 0]],
+    ["Guard", "weapon", "right", "hilt", 15, [3, 4], [5, -3],
+      [3, 2, 24, 14], [8, 4, 37, 31]],
+    ["Grip", "weapon", "right", "hilt", 1, [6, 0], [-7, -10],
+      [-14, 1, 0, 0], [4, 16, 0, 12]],
+  ]],
+]

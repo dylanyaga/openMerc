@@ -40,11 +40,6 @@ const char *const FORMS[ART_FORMS] = {"thing",
 /* what a wall blocks, as the file says it; the index is the two flags, way 1 and sight 2 */
 const char *const BLOCKS[] = {"nothing", "way", "sight", "way and sight"};
 
-std::string quoted(const std::string &s)
-{
-    return toml_quote((const unsigned char *)s.data(), s.size());
-}
-
 /* the word's place in the list, -1: it is not there */
 int find_word(const char *const *words, int count, const TomlValue &v)
 {
@@ -132,16 +127,16 @@ std::string art_toml(const std::vector<Art> &art)
         const bool wall = a.kind == ArtKind::Wall, off = a.light.stand_x || a.light.stand_y;
         const bool shines = a.light.flame >= 0, lit = wall || shines || off || a.light.form != ArtForm::Thing;
 
-        text += "  [" + quoted(a.name) + ", " + quoted(KINDS[(int)a.kind]) + ", " + std::to_string(a.first) + ", " +
-                std::to_string(a.count) + ", " + std::to_string(a.status);
+        text += "  [" + toml_quote(a.name) + ", " + toml_quote(KINDS[(int)a.kind]) + ", " + std::to_string(a.first) +
+                ", " + std::to_string(a.count) + ", " + std::to_string(a.status);
         if (wall) {
-            text += ", " + quoted(BLOCKS[(a.blocks & MF_MOVEBLOCK ? 1 : 0) + (a.blocks & MF_SIGHTBLOCK ? 2 : 0)]);
+            text += ", " + toml_quote(BLOCKS[(a.blocks & MF_MOVEBLOCK ? 1 : 0) + (a.blocks & MF_SIGHTBLOCK ? 2 : 0)]);
         }
         if (a.kind == ArtKind::Character && (lit || !a.figure.empty())) {
-            text += ", " + quoted(a.figure);
+            text += ", " + toml_quote(a.figure);
         }
         if (lit) {
-            text += ", " + quoted(FORMS[(int)a.light.form]);
+            text += ", " + toml_quote(FORMS[(int)a.light.form]);
         }
         if (shines || off) {
             text += ", " + std::to_string(a.light.flame);

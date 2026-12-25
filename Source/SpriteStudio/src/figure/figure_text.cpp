@@ -29,11 +29,6 @@ namespace {
 using Values = std::vector<TomlValue>;
 using Type = TomlValue::Type;
 
-std::string quoted(const std::string &s)
-{
-    return toml_quote((const unsigned char *)s.data(), s.size());
-}
-
 std::string tenths(double v)
 {
     return std::to_string(std::lround(v * 10));
@@ -318,13 +313,13 @@ template <class It> std::string measures(const Figure &f, It from, It to)
 
 std::string part_row(const Part &p, const std::vector<Material> &materials, const std::string &indent)
 {
-    std::string text = indent + "[" + quoted(p.name) + ", " + quoted(BONE_NAMES[(int)p.bone]) + ", " +
-                       quoted(SIDE_NAMES[(int)p.side]) + ", " + quoted(materials[p.material].name) + ", " +
+    std::string text = indent + "[" + toml_quote(p.name) + ", " + toml_quote(BONE_NAMES[(int)p.bone]) + ", " +
+                       toml_quote(SIDE_NAMES[(int)p.side]) + ", " + toml_quote(materials[p.material].name) + ", " +
                        std::to_string(std::lround(p.square)) + ", [" + tenths(p.round_start) + ", " +
                        tenths(p.round_end) + "], [" + tenths(p.shift_front) + ", " + tenths(p.shift_out) + "]";
 
     if (p.hang != Hang::No) {
-        text += ", " + quoted(HANG_NAMES[(int)p.hang]);
+        text += ", " + toml_quote(HANG_NAMES[(int)p.hang]);
     }
     for (const Ring &r : p.rings) {
         text += (&r == &p.rings.front() ? ",\n" + indent + "  [" : ", [") + std::to_string(std::lround(r.at)) + ", " +
@@ -335,19 +330,19 @@ std::string part_row(const Part &p, const std::vector<Material> &materials, cons
 
 std::string worn_row(const Worn &w, const Figure &f)
 {
-    std::string text = "  [" + quoted(PLACE_NAMES[(int)w.place]) + ", " + quoted(w.name) + ", [";
+    std::string text = "  [" + toml_quote(PLACE_NAMES[(int)w.place]) + ", " + toml_quote(w.name) + ", [";
 
     for (size_t i = 0; i < w.covers.size(); i++) {
         const bool same = i > 0 && w.covers[i].material == w.covers[i - 1].material;
 
         text += (same    ? ""
-                 : i > 0 ? "], [" + quoted(f.materials[w.covers[i].material].name)
-                         : "[" + quoted(f.materials[w.covers[i].material].name)) +
-                (", " + quoted(w.covers[i].part));
+                 : i > 0 ? "], [" + toml_quote(f.materials[w.covers[i].material].name)
+                         : "[" + toml_quote(f.materials[w.covers[i].material].name)) +
+                (", " + toml_quote(w.covers[i].part));
     }
     text += std::string(w.covers.empty() ? "" : "]") + "], [";
     for (size_t i = 0; i < w.hides.size(); i++) {
-        text += (i ? ", " : "") + quoted(w.hides[i]);
+        text += (i ? ", " : "") + toml_quote(w.hides[i]);
     }
     text += "], [\n";
     for (const Part &p : f.parts) {
@@ -361,15 +356,15 @@ std::string worn_row(const Worn &w, const Figure &f)
 std::string emblem_row(const Worn &w, const std::vector<Material> &materials)
 {
     const Drawing &d = w.drawing;
-    std::string text = "  [" + quoted(PLACE_NAMES[(int)w.place]) + ", " + quoted(w.name) + ", " + tenths(d.wide) +
-                       ", " + tenths(d.up) + ", " + tenths(d.aside) + ", [";
+    std::string text = "  [" + toml_quote(PLACE_NAMES[(int)w.place]) + ", " + toml_quote(w.name) + ", " +
+                       tenths(d.wide) + ", " + tenths(d.up) + ", " + tenths(d.aside) + ", [";
 
     for (size_t i = 0; i < d.materials.size(); i++) {
-        text += (i ? ", " : "") + quoted(materials[d.materials[i]].name);
+        text += (i ? ", " : "") + toml_quote(materials[d.materials[i]].name);
     }
     text += "], [\n";
     for (const std::string &r : d.rows) {
-        text += "    " + quoted(r) + ",\n";
+        text += "    " + toml_quote(r) + ",\n";
     }
     return text + "  ]],\n";
 }
@@ -427,7 +422,7 @@ std::string looks(const Figure &f, bool body)
         text += "\n# the sliders of his shape that are not at 100 percent\nshape = [";
         for (size_t i = 0, said = 0; i < f.shape.size(); i++) {
             if (f.shape[i] != 100) {
-                text += (said++ ? ", [" : "[") + quoted(SHAPE_SLIDERS[i].name) + ", " +
+                text += (said++ ? ", [" : "[") + toml_quote(SHAPE_SLIDERS[i].name) + ", " +
                         std::to_string(std::lround(f.shape[i])) + "]";
             }
         }
@@ -437,7 +432,7 @@ std::string looks(const Figure &f, bool body)
             "is\n"
             "materials = [\n";
     for (const Material &m : f.materials) {
-        text += "  [" + quoted(m.name);
+        text += "  [" + toml_quote(m.name);
         for (const double n : {m.colour.r, m.colour.g, m.colour.b, m.ambient, m.diffuse, m.shine, m.sharpness}) {
             text += ", " + std::to_string(std::lround(n));
         }
@@ -445,7 +440,7 @@ std::string looks(const Figure &f, bool body)
             text += ", " + std::to_string(std::lround(m.grain));
         }
         if (m.pattern != Pattern::Plain) {
-            text += ", " + quoted(PATTERN_NAMES[(size_t)m.pattern]) + ", " + std::to_string(std::lround(m.marked));
+            text += ", " + toml_quote(PATTERN_NAMES[(size_t)m.pattern]) + ", " + std::to_string(std::lround(m.marked));
         }
         text += "],\n";
     }
@@ -535,12 +530,12 @@ bool read_file(const std::string &path, std::string &text, std::string &err)
 
 std::string figure_toml(const Figure &f)
 {
-    std::string text = "name = " + quoted(f.name) + "\n";
+    std::string text = "name = " + toml_quote(f.name) + "\n";
 
     if (f.kind != BodyKind::Person) {
-        text += "kind = " + quoted(KIND_NAMES[(int)f.kind]) + "\n";
+        text += "kind = " + toml_quote(KIND_NAMES[(int)f.kind]) + "\n";
     }
-    text += "poses = " + quoted(f.poses) + "\n\n";
+    text += "poses = " + toml_quote(f.poses) + "\n\n";
     if (f.kind == BodyKind::Spider) {
         text += "# the body, in tenths of a pixel; the legs' angles, from straight ahead, in tenths of a degree\n";
         for (const SpiderMeasure &m : SPIDER_MEASURES) {
@@ -556,8 +551,8 @@ std::string look_toml(const Figure &f)
 {
     const bool armed = std::ranges::any_of(f.worn, [](const Worn &w) { return w.place == Place::Weapon; });
 
-    return "name = " + quoted(f.name) + "\n" +
-           (f.kind == BodyKind::Person ? "" : "kind = " + quoted(KIND_NAMES[(int)f.kind]) + "\n") +
+    return "name = " + toml_quote(f.name) + "\n" +
+           (f.kind == BodyKind::Person ? "" : "kind = " + toml_quote(KIND_NAMES[(int)f.kind]) + "\n") +
            (armed ? "\n# how long the weapon is, in tenths of a pixel\nweapon = " + tenths(f.body.weapon) + "\n" : "") +
            looks(f, false);
 }
@@ -657,7 +652,7 @@ bool figure_from_toml(const std::string &text, Figure &out, std::string &err)
 std::string poses_toml(const PoseSet &s)
 {
     const std::vector<const PoseValue *> values = used_values(s);
-    std::string text = "name = " + quoted(s.name) +
+    std::string text = "name = " + toml_quote(s.name) +
                        "\n\n# what the numbers of a pose are; angles in tenths of a degree, " +
                        "forward and rise in tenths of a pixel\nvalues = [";
     const auto poses = [&](const char *key, const auto &list) {
@@ -669,7 +664,7 @@ std::string poses_toml(const PoseSet &s)
     };
 
     for (const PoseValue *v : values) {
-        text += (v == values.front() ? "" : ", ") + quoted(v->name);
+        text += (v == values.front() ? "" : ", ") + toml_quote(v->name);
     }
     text += "]\n\n# how far the pictures of a turn are on their way to the next facing\nturn = [";
     for (const double &t : s.turn) {

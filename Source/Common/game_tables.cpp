@@ -44,9 +44,7 @@ std::string number_list(const std::vector<int> &list)
 
 std::string skill_name(int skill)
 {
-    const std::string name = skill_table[skill].name;
-
-    return toml_quote((const unsigned char *)name.data(), name.size());
+    return toml_quote(skill_table[skill].name);
 }
 
 /* the names behind a row: each once, in the order they come */

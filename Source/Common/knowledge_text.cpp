@@ -23,29 +23,14 @@ using Type = TomlValue::Type;
 
 constexpr int NUMBER_MAX = 9999;
 
-std::string quoted(const std::string &s)
-{
-    return toml_quote((const unsigned char *)s.data(), s.size());
-}
-
 std::string quoted_list(const std::vector<std::string> &list)
 {
     std::string s;
 
     for (const std::string &w : list) {
-        s += (s.empty() ? "" : ", ") + quoted(w);
+        s += (s.empty() ? "" : ", ") + toml_quote(w);
     }
     return "[" + s + "]";
-}
-
-bool is_text(const TomlValue &v)
-{
-    return v.type == Type::string;
-}
-
-bool is_number(const TomlValue &v, int64_t from, int64_t to)
-{
-    return v.type == Type::integer && v.integer >= from && v.integer <= to;
 }
 
 /* a list of texts, none of them empty unless `empty_too` */
@@ -55,7 +40,7 @@ bool read_texts(const TomlValue &v, std::vector<std::string> &out, bool empty_to
         return false;
     }
     for (const TomlValue &e : v.array) {
-        if (!is_text(e) || (e.string.empty() && !empty_too)) {
+        if (!toml_is_text(e) || (e.string.empty() && !empty_too)) {
             return false;
         }
         out.push_back(e.string);
@@ -84,24 +69,24 @@ bool read_answer(const TomlValue &row, const KnowledgeNames &names, KnowledgeAns
 {
     const std::vector<TomlValue> &v = row.array;
 
-    if (row.type != Type::array || v.size() < 2 || v.size() % 2 || !read_texts(v[0], a.words) || !is_text(v[1])) {
+    if (row.type != Type::array || v.size() < 2 || v.size() % 2 || !read_texts(v[0], a.words) || !toml_is_text(v[1])) {
         why = "expected [[\"!word\", ...], \"what it says\", ...]";
         return false;
     }
     a.text = v[1].string;
     for (size_t n = 2; n < v.size(); n += 2) {
-        const std::string key = is_text(v[n]) ? v[n].string : "";
+        const std::string key = toml_is_text(v[n]) ? v[n].string : "";
         const TomlValue &value = v[n + 1];
 
-        if (key == "level" && is_number(value, 1, NUMBER_MAX)) {
+        if (key == "level" && toml_is_number(value, 1, NUMBER_MAX)) {
             a.level = (int)value.integer;
-        } else if (key == "npc" && is_number(value, 1, 65535)) {
+        } else if (key == "npc" && toml_is_number(value, 1, 65535)) {
             a.npc = (int)value.integer;
             if (names.npc && !names.npc(a.npc)) {
                 why = "there is no character template " + std::to_string(a.npc);
                 return false;
             }
-        } else if (key == "does" && is_text(value) && is_knowledge_deed(value.string)) {
+        } else if (key == "does" && toml_is_text(value) && is_knowledge_deed(value.string)) {
             a.deed = value.string;
         } else {
             why = key == "level" || key == "npc" || key == "does"
@@ -119,7 +104,7 @@ bool read_topic(const std::string &file, const TomlTable &t, const KnowledgeName
 {
     topic.number = std::stoi(file.substr(0, 4));
     for (const auto &[key, value] : t) {
-        if (key == "name" && is_text(value) && !value.string.empty()) {
+        if (key == "name" && toml_is_text(value) && !value.string.empty()) {
             topic.name = value.string;
         } else if (key == "answers" && value.type == Type::array) {
             for (size_t n = 0; n < value.array.size(); n++) {
@@ -211,11 +196,11 @@ std::string riddles_toml(const Knowledge &k)
         for (const Riddle &riddle : r.riddles) {
             riddles += "  [" + number + ", [\n";
             for (const std::string &line : riddle.lines) {
-                riddles += "    " + quoted(line) + ",\n";
+                riddles += "    " + toml_quote(line) + ",\n";
             }
             riddles += "  ]";
             for (const std::string &word : riddle.solutions) {
-                riddles += ", " + quoted(word);
+                riddles += ", " + toml_quote(word);
             }
             riddles += "],\n";
         }
@@ -226,8 +211,9 @@ std::string riddles_toml(const Knowledge &k)
 bool read_riddles(const TomlTable &t, Knowledge &k, std::string &err)
 {
     const auto riddler = [&k](const TomlValue &v) {
-        return is_number(v, RIDDLER_FIRST, RIDDLER_FIRST + RIDDLER_COUNT - 1) ? &k.riddlers[v.integer - RIDDLER_FIRST]
-                                                                              : nullptr;
+        return toml_is_number(v, RIDDLER_FIRST, RIDDLER_FIRST + RIDDLER_COUNT - 1)
+                       ? &k.riddlers[v.integer - RIDDLER_FIRST]
+                       : nullptr;
     };
 
     for (const auto &[key, value] : t) {
@@ -241,7 +227,7 @@ bool read_riddles(const TomlTable &t, Knowledge &k, std::string &err)
             bool fine = who != nullptr;
 
             if (fine && key == "riddlers") {
-                fine = v.size() == 3 && is_number(v[1], 1, 1023) && is_number(v[2], 1, 1023);
+                fine = v.size() == 3 && toml_is_number(v[1], 1, 1023) && toml_is_number(v[2], 1, 1023);
                 if (fine) {
                     who->x = (int)v[1].integer;
                     who->y = (int)v[2].integer;
@@ -251,7 +237,7 @@ bool read_riddles(const TomlTable &t, Knowledge &k, std::string &err)
 
                 fine = v.size() >= 3 && read_texts(v[1], r.lines) && !r.lines.empty();
                 for (size_t w = 2; fine && w < v.size(); w++) {
-                    fine = is_text(v[w]) && !v[w].string.empty() &&
+                    fine = toml_is_text(v[w]) && !v[w].string.empty() &&
                            std::all_of(v[w].string.begin(), v[w].string.end(),
                                        [](unsigned char c) { return isalnum(c) != 0; }) &&
                            v[w].string.size() <= 40;
@@ -281,7 +267,7 @@ std::string switches_toml(const Knowledge &k)
     for (int n = 0; n < SWITCH_ROWS; n++) {
         for (const SwitchNote &note : k.notes[n]) {
             s += "  [" + std::to_string(n + 1) + ", \"" + (note.is_true ? "true" : "false") + "\", " +
-                 quoted(note.text) + "],\n";
+                 toml_quote(note.text) + "],\n";
         }
     }
     return s + "]\n";
@@ -297,8 +283,8 @@ bool read_switches(const TomlTable &t, Knowledge &k, std::string &err)
         for (size_t n = 0; n < value.array.size(); n++) {
             const std::vector<TomlValue> &v = value.array[n].array;
 
-            if (v.size() != 3 || !is_number(v[0], 1, SWITCH_ROWS) || !is_text(v[1]) ||
-                (v[1].string != "true" && v[1].string != "false") || !is_text(v[2]) || v[2].string.empty() ||
+            if (v.size() != 3 || !toml_is_number(v[0], 1, SWITCH_ROWS) || !toml_is_text(v[1]) ||
+                (v[1].string != "true" && v[1].string != "false") || !toml_is_text(v[2]) || v[2].string.empty() ||
                 v[2].string.size() > SWITCH_NOTE_TEXT) {
                 err = "notes, row " + std::to_string(n + 1) + ": expected [1 to " + std::to_string(SWITCH_ROWS) +
                       ", \"true\" or \"false\", a text of at most " + std::to_string(SWITCH_NOTE_TEXT) + " characters]";
@@ -397,9 +383,9 @@ std::string knowledge_topic_toml(const KnowledgeTopic &topic, const KnowledgeNam
                             : "# what the NPCs whose npc_know_area is " + std::to_string(topic.number) + " answer\n";
 
     s += ANSWER_ROWS;
-    s += "name = " + quoted(topic.name) + "\nanswers = [\n";
+    s += "name = " + toml_quote(topic.name) + "\nanswers = [\n";
     for (const KnowledgeAnswer &a : topic.answers) {
-        s += "  [" + quoted_list(a.words) + ", " + quoted(a.text);
+        s += "  [" + quoted_list(a.words) + ", " + toml_quote(a.text);
         if (a.level) {
             s += ", \"level\", " + std::to_string(a.level);
         }
@@ -407,7 +393,7 @@ std::string knowledge_topic_toml(const KnowledgeTopic &topic, const KnowledgeNam
             s += ", \"npc\", " + std::to_string(a.npc);
         }
         if (!a.deed.empty()) {
-            s += ", \"does\", " + quoted(a.deed);
+            s += ", \"does\", " + toml_quote(a.deed);
         }
         const std::string name = a.npc && names.npc_name ? names.npc_name(a.npc) : "";
 

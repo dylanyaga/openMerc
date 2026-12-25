@@ -68,7 +68,7 @@ std::string zone_toml(const Zone &z)
                        "snow;\n# spring/summer/autumn/winter = [weight, hours from, hours to, [kind, from, to]...] "
                        "per weather the zone may have\n# (a game hour is 200 real seconds; a weather with no "
                        "effects is clear skies)\nname = " +
-                       toml_quote((const unsigned char *)z.name.data(), z.name.size()) + "\n";
+                       toml_quote(z.name) + "\n";
 
     if (z.indoors) {
         text += "indoors = 1\n";

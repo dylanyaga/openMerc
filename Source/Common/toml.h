@@ -57,5 +57,10 @@ const TomlValue *toml_find(const TomlTable &t, const std::string &key);
 
 /* "..." with the escapes above */
 std::string toml_quote(const unsigned char *bytes, size_t n);
+std::string toml_quote(const std::string &text);
+
+/* what a reader of a row asks of its values */
+bool toml_is_text(const TomlValue &v);
+bool toml_is_number(const TomlValue &v, int64_t from, int64_t to);
 
 #endif

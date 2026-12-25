@@ -34,8 +34,7 @@ std::string areas_toml(const std::vector<Area> &list)
 
     for (const Area &a : list) {
         t += "  [" + std::to_string(a.x1) + ", " + std::to_string(a.y1) + ", " + std::to_string(a.x2) + ", " +
-             std::to_string(a.y2) + ", " + toml_quote((const unsigned char *)a.name.data(), a.name.size()) + ", " +
-             std::to_string(a.flag) + "],\n";
+             std::to_string(a.y2) + ", " + toml_quote(a.name) + ", " + std::to_string(a.flag) + "],\n";
     }
     return t + "]\n";
 }

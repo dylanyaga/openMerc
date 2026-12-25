@@ -27,6 +27,21 @@ std::string toml_quote(const unsigned char *bytes, size_t n)
     return quote_bytes(bytes, n, TOML_ESCAPE);
 }
 
+std::string toml_quote(const std::string &text)
+{
+    return toml_quote((const unsigned char *)text.data(), text.size());
+}
+
+bool toml_is_text(const TomlValue &v)
+{
+    return v.type == TomlValue::Type::string;
+}
+
+bool toml_is_number(const TomlValue &v, int64_t from, int64_t to)
+{
+    return v.type == TomlValue::Type::integer && v.integer >= from && v.integer <= to;
+}
+
 namespace {
 
 struct Parser {

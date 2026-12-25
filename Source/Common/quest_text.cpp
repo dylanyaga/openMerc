@@ -24,20 +24,6 @@
 
 namespace {
 
-std::string quoted(const std::string &s)
-{
-    return toml_quote((const unsigned char *)s.data(), s.size());
-}
-
-bool is_text(const TomlValue &v)
-{
-    return v.type == TomlValue::Type::string;
-}
-bool is_number(const TomlValue &v, int64_t from, int64_t to)
-{
-    return v.type == TomlValue::Type::integer && v.integer >= from && v.integer <= to;
-}
-
 constexpr int MOST = 1000000000;
 
 /* ---- the objectives ---- */
@@ -77,7 +63,7 @@ std::string write_number(const char *word, int n)
 
 constexpr ObjectiveKey KEY_ITEM = {"item", "item",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                       o.item = is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                       o.item = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
                                        return o.item && world.item(o.item);
                                    },
                                    [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -86,13 +72,13 @@ constexpr ObjectiveKey KEY_ITEM = {"item", "item",
                                    }};
 constexpr ObjectiveKey KEY_QUEST_ITEM = {"item", "quest item",
                                          [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                             o.item = is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                             o.item = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
                                              return o.item && world.quest_item(o.item);
                                          },
                                          KEY_ITEM.write};
 constexpr ObjectiveKey KEY_KIND = {"kind", "kind",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                       o.kinds.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
+                                       o.kinds.push_back(toml_is_number(v, 1, MOST) ? (int)v.integer : 0);
                                        return o.kinds.back() && world.kind(o.kinds.back());
                                    },
                                    [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -100,7 +86,7 @@ constexpr ObjectiveKey KEY_KIND = {"kind", "kind",
                                    }};
 constexpr ObjectiveKey KEY_NPC = {"npc", "npc",
                                   [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                      o.npcs.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
+                                      o.npcs.push_back(toml_is_number(v, 1, MOST) ? (int)v.integer : 0);
                                       return o.npcs.back() && world.npc(o.npcs.back());
                                   },
                                   [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -108,7 +94,7 @@ constexpr ObjectiveKey KEY_NPC = {"npc", "npc",
                                   }};
 constexpr ObjectiveKey KEY_CLASS = {"class", "class",
                                     [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
-                                        o.monster_class = is_number(v, 1, 127) ? (int)v.integer : 0;
+                                        o.monster_class = toml_is_number(v, 1, 127) ? (int)v.integer : 0;
                                         return o.monster_class != 0;
                                     },
                                     [](const QuestObjective &o, const QuestWorld &, std::string &names) {
@@ -120,22 +106,22 @@ constexpr ObjectiveKey KEY_CLASS = {"class", "class",
 constexpr ObjectiveKey KEY_GROUP = {
         "group", "group",
         [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
-            o.group = is_number(v, 1, MOST) ? (int)v.integer : 0;
+            o.group = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
             return o.group != 0;
         },
         [](const QuestObjective &o, const QuestWorld &, std::string &) { return write_number("group", o.group); }};
 constexpr ObjectiveKey KEY_AREA = {"area", "area",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                       o.area = is_text(v) ? v.string : "";
+                                       o.area = toml_is_text(v) ? v.string : "";
                                        return !o.area.empty() && world.area(o.area);
                                    },
                                    [](const QuestObjective &o, const QuestWorld &, std::string &) {
-                                       return o.area.empty() ? std::string() : ", \"area\", " + quoted(o.area);
+                                       return o.area.empty() ? std::string() : ", \"area\", " + toml_quote(o.area);
                                    }};
 
 bool read_thing(const TomlValue &v, const QuestWorld &world, QuestObjective &o)
 {
-    o.things.push_back(is_number(v, 1, MOST) ? (int)v.integer : 0);
+    o.things.push_back(toml_is_number(v, 1, MOST) ? (int)v.integer : 0);
     return o.things.back() && world.placed_item(o.things.back());
 }
 
@@ -157,7 +143,7 @@ constexpr ObjectiveKey KEY_THING = {
         [](const QuestObjective &o, const QuestWorld &, std::string &) { return write_things("thing", o); }};
 constexpr ObjectiveKey KEY_WITH = {"with", "item",
                                    [](const TomlValue &v, const QuestWorld &world, QuestObjective &o) {
-                                       o.item = is_number(v, 1, MOST) ? (int)v.integer : 0;
+                                       o.item = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
                                        return o.item && (world.item(o.item) || world.quest_item(o.item));
                                    },
                                    [](const QuestObjective &o, const QuestWorld &world, std::string &names) {
@@ -166,7 +152,7 @@ constexpr ObjectiveKey KEY_WITH = {"with", "item",
                                    }};
 constexpr ObjectiveKey KEY_CHANCE = {"chance", "chance (1 to 100 percent)",
                                      [](const TomlValue &v, const QuestWorld &, QuestObjective &o) {
-                                         o.chance = is_number(v, 1, 100) ? (int)v.integer : 0;
+                                         o.chance = toml_is_number(v, 1, 100) ? (int)v.integer : 0;
                                          return o.chance != 0;
                                      },
                                      [](const QuestObjective &o, const QuestWorld &, std::string &) {
@@ -231,7 +217,8 @@ const GoalRules &rules_of(QuestGoal goal)
 std::string objective_row(const QuestObjective &o, const QuestWorld &world)
 {
     const GoalRules &g = rules_of(o.goal);
-    std::string row = std::string("  [\"") + g.name + "\", " + quoted(o.text) + ", " + std::to_string(o.count), names;
+    std::string row = std::string("  [\"") + g.name + "\", " + toml_quote(o.text) + ", " + std::to_string(o.count),
+                names;
 
     for (const ObjectiveKey *k : g.keys) {
         row += k->write(o, world, names);
@@ -243,7 +230,8 @@ bool read_objective(const TomlValue &row, const QuestWorld &world, QuestObjectiv
 {
     const std::vector<TomlValue> &a = row.array;
 
-    if (row.type != TomlValue::Type::array || a.size() < 3 || a.size() % 2 == 0 || !is_text(a[0]) || !is_text(a[1])) {
+    if (row.type != TomlValue::Type::array || a.size() < 3 || a.size() % 2 == 0 || !toml_is_text(a[0]) ||
+        !toml_is_text(a[1])) {
         err = "every row is [\"what\", \"its line in the log\", how many, \"word\", value, ...]";
         return false;
     }
@@ -260,14 +248,14 @@ bool read_objective(const TomlValue &row, const QuestWorld &world, QuestObjectiv
         err = "a line of 1 to " + std::to_string(QUEST_TITLE_MAX) + " bytes is needed";
         return false;
     }
-    if (!is_number(a[2], 1, 10000)) {
+    if (!toml_is_number(a[2], 1, 10000)) {
         err = "\"" + o.text + "\": how many is 1 to 10000";
         return false;
     }
     o.count = (int)a[2].integer;
     for (size_t i = 3; i < a.size(); i += 2) {
         const auto k = std::find_if(g->keys.begin(), g->keys.end(), [&a, i](const ObjectiveKey *key) {
-            return is_text(a[i]) && a[i].string == key->word;
+            return toml_is_text(a[i]) && a[i].string == key->word;
         });
 
         if (k == g->keys.end()) {
@@ -348,7 +336,7 @@ bool read_reward(const TomlValue &row, const QuestWorld &world, QuestReward &r, 
 {
     const std::vector<TomlValue> &a = row.array;
 
-    if (row.type != TomlValue::Type::array || a.empty() || !is_text(a[0])) {
+    if (row.type != TomlValue::Type::array || a.empty() || !toml_is_text(a[0])) {
         err = "every row is [\"what\", number, ...]";
         return false;
     }
@@ -361,7 +349,8 @@ bool read_reward(const TomlValue &row, const QuestWorld &world, QuestReward &r, 
     }
     const size_t before = g->names_something ? 2 : 1;
     const bool sized = a.size() == before + 1 || (a.size() == before && g->amount_unsaid >= 0);
-    const bool numbers = std::all_of(a.begin() + 1, a.end(), [](const TomlValue &v) { return is_number(v, 0, MOST); });
+    const bool numbers =
+            std::all_of(a.begin() + 1, a.end(), [](const TomlValue &v) { return toml_is_number(v, 0, MOST); });
 
     if (sized && numbers) {
         r = {g->gift, g->names_something ? (int)a[1].integer : 0,
@@ -386,7 +375,7 @@ std::string text_rows(const char *key, const std::string &text)
     for (size_t at = 0; at <= text.size();) {
         const size_t end = std::min(text.find('\n', at), text.size());
 
-        t += "  " + quoted(text.substr(at, end - at)) + ",\n";
+        t += "  " + toml_quote(text.substr(at, end - at)) + ",\n";
         at = end + 1;
     }
     return t + "]\n";
@@ -399,7 +388,7 @@ bool read_text(const TomlValue &v, std::string &text)
         return false;
     }
     for (size_t i = 0; i < v.array.size(); i++) {
-        if (!is_text(v.array[i]) || v.array[i].string.find('\n') != std::string::npos) {
+        if (!toml_is_text(v.array[i]) || v.array[i].string.find('\n') != std::string::npos) {
             return false;
         }
         text += (i ? "\n" : "") + v.array[i].string;
@@ -425,7 +414,7 @@ bool read_numbers(const TomlValue &v, std::vector<int> &out)
 {
     out.clear();
     for (const TomlValue &n : v.array) {
-        if (!is_number(n, 1, QUEST_NUMBER_MAX)) {
+        if (!toml_is_number(n, 1, QUEST_NUMBER_MAX)) {
             return false;
         }
         out.push_back((int)n.integer);
@@ -457,11 +446,11 @@ using KeyReader = bool (*)(const TomlValue &v, const QuestWorld &world, Quest &q
 template <int Quest::*field> bool read_rank(const TomlValue &v, const QuestWorld &, Quest &q, std::string &)
 {
     q.*field = (int)v.integer;
-    return is_number(v, 0, RANKS - 1);
+    return toml_is_number(v, 0, RANKS - 1);
 }
 template <int Quest::*field> bool read_npc(const TomlValue &v, const QuestWorld &world, Quest &q, std::string &err)
 {
-    q.*field = is_number(v, 1, MOST) ? (int)v.integer : 0;
+    q.*field = toml_is_number(v, 1, MOST) ? (int)v.integer : 0;
     err = "there is no such NPC on the map";
     return q.*field && world.npc(q.*field);
 }
@@ -479,7 +468,7 @@ const struct {
          [](const TomlValue &v, const QuestWorld &, Quest &q, std::string &err) {
              q.title = v.string;
              err = "1 to " + std::to_string(QUEST_TITLE_MAX) + " bytes";
-             return is_text(v) && !q.title.empty() && q.title.size() <= QUEST_TITLE_MAX;
+             return toml_is_text(v) && !q.title.empty() && q.title.size() <= QUEST_TITLE_MAX;
          }},
         {"giver", read_npc<&Quest::giver>},
         {"ender", read_npc<&Quest::ender>},
@@ -494,7 +483,7 @@ const struct {
              const auto r = std::find(std::begin(repeats), std::end(repeats), v.string);
 
              err = "\"never\", \"always\", \"hours\", \"until_known\" or \"trade\"";
-             if (!is_text(v) || r == std::end(repeats)) {
+             if (!toml_is_text(v) || r == std::end(repeats)) {
                  return false;
              }
              q.repeat = (QuestRepeat)(r - std::begin(repeats));
@@ -503,7 +492,7 @@ const struct {
         {"repeat_hours",
          [](const TomlValue &v, const QuestWorld &, Quest &q, std::string &) {
              q.repeat_hours = (int)v.integer;
-             return is_number(v, 1, 24 * 365);
+             return toml_is_number(v, 1, 24 * 365);
          }},
         {"offer", read_lines<&Quest::offer>},
         {"underway", read_lines<&Quest::underway>},
@@ -614,7 +603,7 @@ std::string quest_toml(const Quest &q, const QuestWorld &world)
     const auto name = [&world](int n) {
         return world.character_name ? " # " + world.character_name(n) : std::string();
     };
-    std::string t = "# quest " + std::to_string(q.number) + "\ntitle = " + quoted(q.title) + "\n";
+    std::string t = "# quest " + std::to_string(q.number) + "\ntitle = " + toml_quote(q.title) + "\n";
 
     t += "giver = " + std::to_string(q.giver) + name(q.giver) + "\n";
     if (q.ender != q.giver) {

@@ -40,7 +40,7 @@ std::string book_toml(const char *name, const RecipeBook &b, const RecipeTemplat
     std::string mixes, refusals;
 
     if (!b.miss.empty()) {
-        t += "miss = " + toml_quote((const unsigned char *)b.miss.data(), b.miss.size()) + "\n";
+        t += "miss = " + toml_quote(b.miss) + "\n";
     }
     if (b.font) {
         t += "font = " + std::to_string(b.font) + "\n";
@@ -52,8 +52,7 @@ std::string book_toml(const char *name, const RecipeBook &b, const RecipeTemplat
         if (r.refusal.empty()) {
             mixes += pair + std::to_string(r.result) + "], # " + who + " -> " + temps.name(r.result) + "\n";
         } else {
-            refusals +=
-                    pair + toml_quote((const unsigned char *)r.refusal.data(), r.refusal.size()) + "], # " + who + "\n";
+            refusals += pair + toml_quote(r.refusal) + "], # " + who + "\n";
         }
     }
     if (!mixes.empty()) {

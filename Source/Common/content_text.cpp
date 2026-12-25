@@ -19,18 +19,13 @@
 
 namespace {
 
-std::string quote(const std::string &s)
-{
-    return toml_quote((const unsigned char *)s.data(), s.size());
-}
-
 std::string element_text(const TomlValue &v)
 {
     switch (v.type) {
     case TomlValue::Type::integer:
         return std::to_string(v.integer);
     case TomlValue::Type::string:
-        return quote(v.string);
+        return toml_quote(v.string);
     case TomlValue::Type::array: {
         std::string s = "[";
 

@@ -1,0 +1,35 @@
+name = "Red-knee tarantula"
+kind = "spider"
+
+# the sliders of its shape that are not at 100 percent
+shape = [["Size", 110], ["Body", 140], ["Abdomen", 210], ["Leg width", 160], ["Head", 120]]
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hide", 40, 30, 28, 45, 55, 4, 6, 34],
+  ["eyes", 120, 26, 22, 90, 55, 6, 6],
+  ["fangs", 100, 175, 70, 90, 55, 6, 6],
+  ["knees", 214, 88, 26, 60, 50, 0, 6],
+]
+
+# The bands: name, bone, side, material, squareness, ends, shift; rings: place in percent, width, front, back.
+worn = [
+  ["legs", "Red knees", [], [], [
+    ["Band 1 upper", "upper 1", "both", "knees", 0, [2, 2], [0, 0],
+      [74, 18, 18, 18], [100, 18, 18, 18]],
+    ["Band 1 middle", "middle 1", "both", "knees", 0, [2, 2], [0, 0],
+      [0, 17, 17, 17], [28, 17, 17, 17]],
+    ["Band 2 upper", "upper 2", "both", "knees", 0, [2, 2], [0, 0],
+      [74, 18, 18, 18], [100, 18, 18, 18]],
+    ["Band 2 middle", "middle 2", "both", "knees", 0, [2, 2], [0, 0],
+      [0, 17, 17, 17], [28, 17, 17, 17]],
+    ["Band 3 upper", "upper 3", "both", "knees", 0, [2, 2], [0, 0],
+      [74, 18, 18, 18], [100, 18, 18, 18]],
+    ["Band 3 middle", "middle 3", "both", "knees", 0, [2, 2], [0, 0],
+      [0, 17, 17, 17], [28, 17, 17, 17]],
+    ["Band 4 upper", "upper 4", "both", "knees", 0, [2, 2], [0, 0],
+      [74, 18, 18, 18], [100, 18, 18, 18]],
+    ["Band 4 middle", "middle 4", "both", "knees", 0, [2, 2], [0, 0],
+      [0, 17, 17, 17], [28, 17, 17, 17]],
+  ]],
+]

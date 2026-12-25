@@ -57,12 +57,12 @@ bool Wardrobe::load(const std::string &figures, std::string &err)
     return err.empty();
 }
 
-std::vector<const Figure *> Wardrobe::pieces(Place place) const
+std::vector<const Figure *> Wardrobe::pieces(Place place, BodyKind kind) const
 {
     std::vector<const Figure *> out;
 
     for (const Figure &f : things) {
-        if (fitting(f, place)) {
+        if (f.kind == kind && fitting(f, place)) {
             out.push_back(&f);
         }
     }

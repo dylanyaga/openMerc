@@ -197,6 +197,9 @@ class Dressing {
         const Worn *const cloak = emblem == Place::OnBack ? worn_at(he, Place::Back) : nullptr;
         const Worn *const top = worn_at(he, Place::Top);
 
+        if (he.kind == BodyKind::Spider) {
+            return emblem == Place::OnBack && s.part.bone == Bone::Abdomen;
+        }
         if (is_sleeve(emblem) ? s.part.bone != Bone::UpperArm
                               : s.part.bone != Bone::Torso && s.part.bone != Bone::Hips) {
             return false;

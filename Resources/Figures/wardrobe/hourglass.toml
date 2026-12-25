@@ -1,0 +1,27 @@
+name = "Hourglass"
+kind = "spider"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["mark", 225, 30, 20, 100, 30, 0, 6],
+]
+
+# Pictures on its back: the place, its name, how wide it is, how far up and aside from its usual spot, all in
+# tenths of a pixel; its materials; and the picture, where 1 is the first of the materials, 2 the second, and a dot
+# is nothing.
+emblems = [
+  ["on the back", "Hourglass", 70, 0, 0, ["mark"], [
+    "1111111111",
+    "1111111111",
+    ".11111111.",
+    "..111111..",
+    "...1111...",
+    "....11....",
+    "....11....",
+    "...1111...",
+    "..111111..",
+    ".11111111.",
+    "1111111111",
+    "1111111111",
+  ]],
+]

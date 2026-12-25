@@ -57,6 +57,7 @@ void DrawEmblem::begin(const Document &document, Place at, int seen_from, bool w
 
     place = at;
     facing = seen_from;
+    kind = document.figure().kind;
     board.begin(document.figure(), at, with_his);
     name = his ? his->name : "";
     problem.clear();
@@ -245,7 +246,7 @@ void DrawEmblem::begin_with(const Wardrobe &wardrobe)
         if (ImGui::Selectable("an empty grid")) {
             board.begin_empty();
         }
-        for (const Figure *look : wardrobe.pieces(place)) {
+        for (const Figure *look : wardrobe.pieces(place, kind)) {
             if (ImGui::Selectable(look->name.c_str())) {
                 board.begin_with(*look);
             }
@@ -294,7 +295,10 @@ void DrawEmblem::on_him(const Document &document, Textures &textures)
 bool DrawEmblem::save(Document &document, Wardrobe &wardrobe)
 {
     problem.clear();
-    if (!wardrobe.save_emblem(board.look(name, false), problem)) {
+    Figure look = board.look(name, false);
+
+    look.kind = kind;
+    if (!wardrobe.save_emblem(look, problem)) {
         return false;
     }
     document.put_drawing_on(board.look(name, true), place);

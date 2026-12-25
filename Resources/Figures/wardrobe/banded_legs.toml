@@ -1,0 +1,37 @@
+name = "Banded legs"
+kind = "spider"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["bands", 224, 214, 180, 60, 50, 0, 6],
+]
+
+# The bands: name, bone, side, material, squareness, ends, shift; rings: place in percent, width, front, back.
+worn = [
+  ["legs", "Banded legs", [], [], [
+    ["Band 1 upper", "upper 1", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 1 middle", "middle 1", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 1 lower", "lower 1", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+    ["Band 2 upper", "upper 2", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 2 middle", "middle 2", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 2 lower", "lower 2", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+    ["Band 3 upper", "upper 3", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 3 middle", "middle 3", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 3 lower", "lower 3", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+    ["Band 4 upper", "upper 4", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 4 middle", "middle 4", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 4 lower", "lower 4", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+  ]],
+]

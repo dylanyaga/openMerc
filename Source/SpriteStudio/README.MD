@@ -25,6 +25,14 @@ style.
   choose how it shines, and how much **grain** it has, the speckle of hammered or worn metal. **Marks** paints it with stripes, spots or
   scales. Next to each stands what it is on.
 
+## Spiders
+
+Open `spider.toml` or `black_widow.toml`. A spider has its own sliders (size, head, body, abdomen, leg length and
+width), and a **Markings** tab: a picture on the back of its abdomen (hourglass, back stripe, cross, chevrons, wasp
+bands, spot rows, ladybird, or one you draw) and rings on its legs (red knees, banded legs). Its presets are Black
+widow, Redback, Red widow, Garden cross spider, Wasp spider, Wolf spider, Ladybird spider and Red-knee tarantula.
+People's clothes do not go on a spider, nor its markings on people. A spider's file holds its own `kind`.
+
 ## Getting it
 
 Everything is run from the top folder of the repository.

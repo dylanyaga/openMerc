@@ -1,0 +1,111 @@
+name = "Black widow"
+kind = "spider"
+poses = "spider"
+
+# the body, in tenths of a pixel; the legs' angles, from straight ahead, in tenths of a degree
+height = 106
+hips = 18
+ground = 77
+front = 63
+leg_root = 17
+abdomen = 50
+angle1 = 518
+knee_out1 = 90
+knee_up1 = 15
+foot_out1 = 187
+angle2 = 742
+knee_out2 = 106
+knee_up2 = 8
+foot_out2 = 179
+angle3 = 985
+knee_out3 = 87
+knee_up3 = 12
+foot_out3 = 186
+angle4 = 1462
+knee_out4 = 91
+knee_up4 = 10
+foot_out4 = 187
+
+# the sliders of its shape that are not at 100 percent
+shape = [["Abdomen", 250]]
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hide", 22, 20, 26, 45, 55, 40, 14],
+  ["eyes", 120, 26, 22, 90, 55, 6, 6],
+  ["fangs", 100, 175, 70, 90, 55, 6, 6],
+  ["mark", 225, 30, 20, 100, 30, 0, 6],
+  ["venom", 150, 100, 215, 100, 30, 0, 6],
+]
+
+# A part: name, bone, side, material, how square it is (0 to 100), how far its two ends bulge
+# out, how far it is off the bone (to the front, outwards); "closed", "open" or "flap" if it
+# is hanging cloth; then its rings: the place on the bone in percent, its width to either side,
+# to the front and to the back. All but the percents in tenths of a pixel.
+# These are his body's, with nothing on.
+parts = [
+  ["Body", "hips", "middle", "hide", 0, [10, 10], [18, 0],
+    [0, 24, 17, 17], [31, 34, 24, 24], [63, 20, 17, 17]],
+  ["Underside", "hips", "middle", "hide", 0, [26, 26], [0, 0],
+    [10, 30, 30, 30], [30, 40, 40, 40], [50, 30, 30, 30]],
+  ["Head", "head", "middle", "hide", 0, [18, 18], [0, 0],
+    [-14, 20, 20, 20], [0, 27, 27, 27], [13, 20, 20, 20]],
+  ["Eyes", "head", "both", "eyes", 0, [5, 5], [7, 12],
+    [28, 8, 8, 8], [34, 8, 8, 8]],
+  ["Mouth", "head", "middle", "fangs", 0, [4, 4], [-11, 0],
+    [30, 6, 6, 6], [35, 6, 6, 6]],
+  ["Abdomen", "abdomen", "middle", "hide", 0, [10, 10], [0, 0],
+    [0, 9, 9, 9], [55, 18, 22, 22], [100, 9, 11, 11]],
+  ["Leg 1 upper", "upper 1", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 16, 16, 16], [100, 16, 16, 16]],
+  ["Leg 1 middle", "middle 1", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Leg 1 lower", "lower 1", "both", "hide", 0, [3, 3], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Leg 2 upper", "upper 2", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 16, 16, 16], [100, 16, 16, 16]],
+  ["Leg 2 middle", "middle 2", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Leg 2 lower", "lower 2", "both", "hide", 0, [3, 3], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Leg 3 upper", "upper 3", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 16, 16, 16], [100, 16, 16, 16]],
+  ["Leg 3 middle", "middle 3", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Leg 3 lower", "lower 3", "both", "hide", 0, [3, 3], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Leg 4 upper", "upper 4", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 16, 16, 16], [100, 16, 16, 16]],
+  ["Leg 4 middle", "middle 4", "both", "hide", 0, [5, 5], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Leg 4 lower", "lower 4", "both", "hide", 0, [3, 3], [0, 0],
+    [0, 14, 14, 14], [100, 14, 14, 14]],
+  ["Venom", "spit", "middle", "venom", 0, [4, 4], [0, 0],
+    [0, 4, 4, 4], [100, 5, 5, 5]],
+]
+
+# What he wears, one thing at each place: the place, its name, what it covers (a material, then
+# the parts of the body that get it), which parts it hides, its own parts, and how torn it is in
+# percent, if it is.
+worn = [
+]
+
+# Pictures on its back: the place, its name, how wide it is, how far up and aside from its usual spot, all in
+# tenths of a pixel; its materials; and the picture, where 1 is the first of the materials, 2 the second, and a dot
+# is nothing.
+emblems = [
+  ["on the back", "Hourglass", 70, 0, 0, ["mark"], [
+    "1111111111",
+    "1111111111",
+    ".11111111.",
+    "..111111..",
+    "...1111...",
+    "....11....",
+    "....11....",
+    "...1111...",
+    "..111111..",
+    ".11111111.",
+    "1111111111",
+    "1111111111",
+  ]],
+]

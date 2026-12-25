@@ -854,19 +854,20 @@ TEST_CASE("the wardrobe reads its folders, and what is broken does not keep the 
     file("wardrobe/notes.txt", "not one");
     file("presets/k.toml", look_toml(thing(Place::Feet, "Knight", {}, {})));
     CHECK_MESSAGE(w.load(s.dir.string(), err), err);
-    REQUIRE(w.pieces(Place::Hat).size() == 2);
-    CHECK(w.pieces(Place::Hat)[0]->name == "Wide hat");
-    CHECK(w.pieces(Place::Hat)[1]->name == "Zylinder");
-    CHECK(w.pieces(Place::Beard).empty());
+    REQUIRE(w.pieces(Place::Hat, BodyKind::Person).size() == 2);
+    CHECK(w.pieces(Place::Hat, BodyKind::Person)[0]->name == "Wide hat");
+    CHECK(w.pieces(Place::Hat, BodyKind::Person)[1]->name == "Zylinder");
+    CHECK(w.pieces(Place::Beard, BodyKind::Person).empty());
     file("wardrobe/d.toml", look_toml(bare_arm()));
     CHECK_MESSAGE(w.load(s.dir.string(), err), err);
-    CHECK(w.pieces(Place::RightArm).size() == 1);
-    CHECK_MESSAGE(w.pieces(Place::LeftArm) == w.pieces(Place::RightArm), "one thing for both");
-    CHECK(w.pieces(Place::LeftLeg).empty());
+    CHECK(w.pieces(Place::RightArm, BodyKind::Person).size() == 1);
+    CHECK_MESSAGE(w.pieces(Place::LeftArm, BodyKind::Person) == w.pieces(Place::RightArm, BodyKind::Person),
+                  "one thing for both");
+    CHECK(w.pieces(Place::LeftLeg, BodyKind::Person).empty());
     file("wardrobe/broken.toml", "nonsense");
     CHECK_FALSE(w.load(s.dir.string(), err));
     CHECK(err.find("broken.toml") != std::string::npos);
-    CHECK(w.pieces(Place::Hat).size() == 2);
+    CHECK(w.pieces(Place::Hat, BodyKind::Person).size() == 2);
     CHECK(w.presets().size() == 1);
 }
 
@@ -907,7 +908,7 @@ TEST_CASE("the wardrobe that comes with the program fits the characters that do"
     REQUIRE_MESSAGE(w.load(folder, err), err);
     REQUIRE_MESSAGE(load_figure(folder + "/mercenary.toml", f, poses, err), err);
     for (int place = 1; place < PLACES; place++) {
-        const std::vector<const Figure *> all = w.pieces((Place)place);
+        const std::vector<const Figure *> all = w.pieces((Place)place, BodyKind::Person);
 
         CAPTURE(PLACE_NAMES[place]);
         CHECK_FALSE(all.empty());
@@ -923,6 +924,72 @@ TEST_CASE("the wardrobe that comes with the program fits the characters that do"
             }
         }
     }
+}
+
+TEST_CASE("the markings and spiders that come with the program go on the spider, and on nobody else")
+{
+    const std::string folder = "../../Resources/Figures";
+    Wardrobe w;
+    Figure spider, man;
+    PoseSet poses;
+    std::string err;
+
+    REQUIRE_MESSAGE(w.load(folder, err), err);
+    REQUIRE_MESSAGE(load_figure(folder + "/spider.toml", spider, poses, err), err);
+    REQUIRE_MESSAGE(load_figure(folder + "/mercenary.toml", man, poses, err), err);
+    for (const Place place : {Place::OnBack, Place::Legs}) {
+        const std::vector<const Figure *> all = w.pieces(place, BodyKind::Spider);
+
+        CAPTURE(PLACE_NAMES[(int)place]);
+        CHECK_FALSE(all.empty());
+        for (const Figure *look : all) {
+            CAPTURE(look->name);
+            Figure he = spider, other = man;
+
+            put_on(he, *look, place);
+            put_on(other, *look, place);
+            CHECK(worn_at(he, place));
+            CHECK(other == man);
+            const Figure seen = as_seen(he);
+
+            CHECK_MESSAGE(std::ranges::any_of(seen.parts,
+                                              [&](const Part &p) {
+                                                  return place == Place::Legs
+                                                                 ? p.bone == Bone::Upper1 && p.name != "Leg 1 upper"
+                                                                 : p.bone == Bone::Abdomen && !p.emblems.empty();
+                                              }),
+                          "it is seen where it belongs");
+        }
+    }
+    size_t spiders = 0;
+
+    for (const Figure &look : w.presets()) {
+        if (look.kind == BodyKind::Spider) {
+            CAPTURE(look.name);
+            Figure he = spider;
+
+            take_look(he, look, {true, true, true});
+            CHECK_FALSE(he == spider);
+            spiders++;
+        }
+    }
+    CHECK(spiders > 0);
+}
+
+TEST_CASE("a spider saved as a preset is still a spider's")
+{
+    const Scratch s;
+    Wardrobe w;
+    Figure spider;
+    PoseSet poses;
+    std::string err;
+
+    REQUIRE_MESSAGE(load_figure("../../Resources/Figures/black_widow.toml", spider, poses, err), err);
+    REQUIRE(w.load(s.dir.string(), err));
+    REQUIRE_MESSAGE(w.save_preset(spider, "Mine", err), err);
+    REQUIRE(w.presets().size() == 1);
+    CHECK(w.presets()[0].kind == BodyKind::Spider);
+    CHECK(worn_at(w.presets()[0], Place::OnBack));
 }
 
 TEST_CASE("fittings are drawn when he or what he tries has changed, and only then")

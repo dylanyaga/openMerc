@@ -298,17 +298,17 @@ TEST_CASE("a drawn emblem is kept with the others, but never instead of clothes"
     CHECK(w.piece_named("") == Wardrobe::Named::No);
     REQUIRE_MESSAGE(w.save_emblem(b.look("Heart", false), err), err);
     CHECK(w.piece_named("heart") == Wardrobe::Named::Emblem);
-    REQUIRE(w.pieces(Place::OnBack).size() == 1);
-    CHECK(w.pieces(Place::OnBack)[0]->name == "Heart");
+    REQUIRE(w.pieces(Place::OnBack, BodyKind::Person).size() == 1);
+    CHECK(w.pieces(Place::OnBack, BodyKind::Person)[0]->name == "Heart");
     b.line(1, 0, 1, 0, '1');
     REQUIRE_MESSAGE(w.save_emblem(b.look("Heart", false), err), err);
-    REQUIRE(w.pieces(Place::OnBack).size() == 1);
-    CHECK(w.pieces(Place::OnBack)[0]->worn[0].drawing.rows[0].starts_with("11."));
+    REQUIRE(w.pieces(Place::OnBack, BodyKind::Person).size() == 1);
+    CHECK(w.pieces(Place::OnBack, BodyKind::Person)[0]->worn[0].drawing.rows[0].starts_with("11."));
 
     CHECK(w.piece_named("Cap") == Wardrobe::Named::Clothes);
     CHECK_FALSE(w.save_emblem(b.look("cap", false), err));
     CHECK(err.find("clothing") != std::string::npos);
-    CHECK(w.pieces(Place::Hat).size() == 1);
+    CHECK(w.pieces(Place::Hat, BodyKind::Person).size() == 1);
     CHECK_FALSE(w.save_emblem(b.look("?", false), err));
     CHECK(err.find("letter") != std::string::npos);
 

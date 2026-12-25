@@ -26,7 +26,7 @@ class Wardrobe {
     bool load(const std::string &figures, std::string &err);
 
     /* the pieces for a place, by name */
-    std::vector<const Figure *> pieces(Place place) const;
+    std::vector<const Figure *> pieces(Place place, BodyKind kind) const;
     const std::vector<Figure> &presets() const
     {
         return looks;

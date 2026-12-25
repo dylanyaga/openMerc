@@ -1,0 +1,28 @@
+name = "Spot rows"
+kind = "spider"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["mark", 235, 50, 25, 100, 30, 0, 6],
+  ["mark pale", 236, 214, 150, 80, 40, 0, 6],
+]
+
+# Pictures on its back: the place, its name, how wide it is, how far up and aside from its usual spot, all in
+# tenths of a pixel; its materials; and the picture, where 1 is the first of the materials, 2 the second, and a dot
+# is nothing.
+emblems = [
+  ["on the back", "Spot rows", 90, 0, 0, ["mark", "mark pale"], [
+    "1111..1111",
+    "1111..1111",
+    "1111..1111",
+    "2222..2222",
+    "..........",
+    "1111..1111",
+    "1111..1111",
+    "2222..2222",
+    "..........",
+    "1111..1111",
+    "1111..1111",
+    "2222..2222",
+  ]],
+]

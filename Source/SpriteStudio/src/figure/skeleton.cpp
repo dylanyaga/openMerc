@@ -134,7 +134,11 @@ Skeleton place_spider(const SpiderBody &body, const Pose &pose)
         const Vec3 head = under + Vec3{body.front + 1.1, 0, 0};
 
         put((int)Bone::Head, {head, {1, 0, 0}, {0, 0, 1}, {0, side, 0}, HIPS_LONG * body.head});
-        put((int)Bone::Abdomen, from_to(joints, joints + Vec3{-body.abdomen, 0, 0.6}));
+        PlacedBone abdomen = from_to(joints, joints + Vec3{-body.abdomen, 0, 0.6});
+
+        abdomen.out = {0, -1, 0}; /* its front is its back, as of the head, so a marking there is on top */
+        abdomen.front = unit(cross(abdomen.along, abdomen.out));
+        put((int)Bone::Abdomen, abdomen);
         for (int leg = 0; leg < 4; leg++) {
             const double a = radians(pairs[leg].angle - moves[leg][i].swing), lift = moves[leg][i].lift,
                          reach = moves[leg][i].reach;

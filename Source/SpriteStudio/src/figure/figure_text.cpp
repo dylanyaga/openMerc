@@ -557,6 +557,7 @@ std::string look_toml(const Figure &f)
     const bool armed = std::ranges::any_of(f.worn, [](const Worn &w) { return w.place == Place::Weapon; });
 
     return "name = " + quoted(f.name) + "\n" +
+           (f.kind == BodyKind::Person ? "" : "kind = " + quoted(KIND_NAMES[(int)f.kind]) + "\n") +
            (armed ? "\n# how long the weapon is, in tenths of a pixel\nweapon = " + tenths(f.body.weapon) + "\n" : "") +
            looks(f, false);
 }

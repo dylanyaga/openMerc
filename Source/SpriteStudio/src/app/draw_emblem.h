@@ -47,6 +47,7 @@ class DrawEmblem {
     DrawingBoard board;
     Place place = Place::OnChest;
     int facing = 0;
+    BodyKind kind = BodyKind::Person; /* of who it is drawn for */
     std::string name, problem;
     Tool tool = Tool::Draw;
     size_t colour = 0;          /* that is drawn with */

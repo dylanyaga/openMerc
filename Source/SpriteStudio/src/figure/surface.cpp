@@ -214,15 +214,21 @@ Corners corners_of(const std::vector<Slice> &all, const Part &part, const Placed
 /* the middle of an emblem, in percent of the bone it is on */
 constexpr double ON_TRUNK = 62, ON_SLEEVE = 45;
 
-Surface::Emblem placed(const Worn &emblem, const Body &body)
+Surface::Emblem placed(const Worn &emblem, const Figure &f, const Skeleton &skeleton)
 {
-    return {emblem.place, emblem.drawing,
-            is_sleeve(emblem.place) ? body.upper_arm * ON_SLEEVE / 100 : body.torso * (100 - ON_TRUNK) / 100};
+    const double middle = f.kind == BodyKind::Spider ? skeleton.bone(Bone::Abdomen, Side::Right).length / 2
+                          : is_sleeve(emblem.place)  ? f.body.upper_arm * ON_SLEEVE / 100
+                                                     : f.body.torso * (100 - ON_TRUNK) / 100;
+
+    return {emblem.place, emblem.drawing, middle};
 }
 
 /* does an emblem at this place lie on this stretch of a part, `share` of the way around it from the front? */
-bool is_under(Place emblem, Side side, double share)
+bool is_under(Place emblem, Bone bone, Side side, double share)
 {
+    if (bone == Bone::Abdomen) { /* a spider's back is the front of this bone */
+        return share < 0.25 || share > 0.75;
+    }
     switch (emblem) {
     case Place::OnChest:
         return share < 0.25 || share > 0.75;
@@ -259,7 +265,7 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
                                    paired               ? front
                                    : side == Side::Left ? -out
                                                         : out,
-                                   paired ? up : bone.length - up,
+                                   paired || part.bone == Bone::Abdomen ? up : bone.length - up, /* his waist is up */
                                    paired ? out : front});
     }
     const auto triangle = [&](int a, int b, int c, bool gone, int emblem) {
@@ -290,7 +296,7 @@ void add_skin(Surface &surface, const Skin &skin, const PlacedBone &bone, const 
             const double share = (k + 0.5) / corners;
             const bool gone = tatters && tatters->gone(share, at);
             const auto emblem = std::ranges::find_if(
-                    part.emblems, [&](size_t e) { return is_under(surface.emblems[e].place, side, share); });
+                    part.emblems, [&](size_t e) { return is_under(surface.emblems[e].place, part.bone, side, share); });
             const int on = emblem == part.emblems.end() ? -1 : (int)*emblem;
 
             triangle(a, b, b + corners, gone, on);
@@ -529,7 +535,7 @@ Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
     Surface s;
 
     for (const Worn &w : figure.worn) {
-        s.emblems.push_back(placed(w, figure.body));
+        s.emblems.push_back(placed(w, figure, skeleton));
     }
     for (const Part &p : figure.parts) {
         for (const Side side : {Side::Right, Side::Left}) {

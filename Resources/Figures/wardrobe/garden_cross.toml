@@ -1,0 +1,26 @@
+name = "Garden cross"
+kind = "spider"
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["mark", 250, 244, 226, 100, 30, 0, 6],
+]
+
+# Pictures on its back: the place, its name, how wide it is, how far up and aside from its usual spot, all in
+# tenths of a pixel; its materials; and the picture, where 1 is the first of the materials, 2 the second, and a dot
+# is nothing.
+emblems = [
+  ["on the back", "Garden cross", 90, 0, 0, ["mark"], [
+    "...1111...",
+    "...1111...",
+    "...1111...",
+    "1111111111",
+    "1111111111",
+    "1111111111",
+    "...1111...",
+    "...1111...",
+    "...1111...",
+    "...1111...",
+    "...1111...",
+  ]],
+]

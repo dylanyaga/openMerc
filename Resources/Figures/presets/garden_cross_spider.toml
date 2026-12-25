@@ -1,0 +1,63 @@
+name = "Garden cross spider"
+kind = "spider"
+
+# the sliders of its shape that are not at 100 percent
+shape = [["Abdomen", 240]]
+
+# name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
+materials = [
+  ["hide", 146, 92, 44, 45, 55, 6, 6, 22],
+  ["eyes", 120, 26, 22, 90, 55, 6, 6],
+  ["fangs", 100, 175, 70, 90, 55, 6, 6],
+  ["mark", 250, 244, 226, 100, 30, 0, 6],
+  ["bands", 224, 214, 180, 60, 50, 0, 6],
+]
+
+# The bands: name, bone, side, material, squareness, ends, shift; rings: place in percent, width, front, back.
+worn = [
+  ["legs", "Banded legs", [], [], [
+    ["Band 1 upper", "upper 1", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 1 middle", "middle 1", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 1 lower", "lower 1", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+    ["Band 2 upper", "upper 2", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 2 middle", "middle 2", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 2 lower", "lower 2", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+    ["Band 3 upper", "upper 3", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 3 middle", "middle 3", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 3 lower", "lower 3", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+    ["Band 4 upper", "upper 4", "both", "bands", 0, [2, 2], [0, 0],
+      [38, 18, 18, 18], [60, 18, 18, 18]],
+    ["Band 4 middle", "middle 4", "both", "bands", 0, [2, 2], [0, 0],
+      [42, 16, 16, 16], [66, 16, 16, 16]],
+    ["Band 4 lower", "lower 4", "both", "bands", 0, [2, 2], [0, 0],
+      [26, 16, 16, 16], [50, 16, 16, 16]],
+  ]],
+]
+
+# Pictures on its back: the place, its name, how wide it is, how far up and aside from its usual spot, all in
+# tenths of a pixel; its materials; and the picture, where 1 is the first of the materials, 2 the second, and a dot
+# is nothing.
+emblems = [
+  ["on the back", "Garden cross", 90, 0, 0, ["mark"], [
+    "...1111...",
+    "...1111...",
+    "...1111...",
+    "1111111111",
+    "1111111111",
+    "1111111111",
+    "...1111...",
+    "...1111...",
+    "...1111...",
+    "...1111...",
+    "...1111...",
+  ]],
+]

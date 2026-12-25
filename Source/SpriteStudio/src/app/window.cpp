@@ -83,6 +83,11 @@ constexpr PlaceRow EMBLEMS[] = {
         {Place::OnRightSleeve, "Right sleeve", true, DX_RIGHTDOWN, Cut::Trunk},
         {Place::OnLeftSleeve, "Left sleeve", true, DX_LEFTUP, Cut::Trunk},
 };
+/* a spider's markings: a picture on its abdomen, and rings on its legs */
+constexpr PlaceRow MARKINGS[] = {
+        {Place::OnBack, "Abdomen", true, DX_UP, Cut::All},
+        {Place::Legs, "Legs", true, DX_UP, Cut::All},
+};
 
 /* the middle of a tile in a character's picture */
 constexpr float FOOT_X = PICTURE_SIZE / 2.f, FOOT_Y = 57;
@@ -321,17 +326,35 @@ void Window::left_panel()
     for (const auto &t : TABS) {
         room -= ImGui::CalcTextSize(t.name).x + GAP;
     }
-    if (document.figure().kind == BodyKind::Spider) { /* what the other tabs hold is for people */
-        tab = Tab::Shape;
-        shape_panel();
-        return;
+    const bool spider = document.figure().kind == BodyKind::Spider;
+    size_t shown = std::size(TABS);
+
+    if (spider) { /* what the limbs and clothes tabs hold is for people */
+        if (tab == Tab::Limbs || tab == Tab::Clothes) {
+            tab = Tab::Shape;
+        }
+        if (chosen_emblem != Place::Legs) {
+            chosen_emblem = Place::OnBack;
+        }
+        shown -= 2;
+        for (const auto &t : TABS) {
+            if (t.tab == Tab::Limbs || t.tab == Tab::Clothes) {
+                room += ImGui::CalcTextSize(t.name).x + GAP;
+            }
+        }
+    }
+    if (!spider && !is_emblem(chosen_emblem)) {
+        chosen_emblem = Place::OnChest;
     }
     for (const auto &t : TABS) {
+        if (spider && (t.tab == Tab::Limbs || t.tab == Tab::Clothes)) {
+            continue;
+        }
         if (t.tab != Tab::Shape) {
             ImGui::SameLine(0, GAP);
         }
-        if (choice(t.name, tab == t.tab,
-                   ImVec2(std::floor(ImGui::CalcTextSize(t.name).x + room / std::size(TABS)), 26))) {
+        if (choice(spider && t.tab == Tab::Emblems ? "Markings" : t.name, tab == t.tab,
+                   ImVec2(std::floor(ImGui::CalcTextSize(t.name).x + room / (float)shown), 26))) {
             tab = t.tab;
         }
     }
@@ -345,9 +368,10 @@ void Window::left_panel()
         ImGui::Spacing();
         things_panel(LIMBS, chosen_limb);
     } else if (tab == Tab::Emblems) {
-        ImGui::TextWrapped("Small pictures on what he wears, or on his skin. Their colours are on the right.");
+        ImGui::TextWrapped(spider ? "Markings on its abdomen and its legs. Their colours are on the right."
+                                  : "Small pictures on what he wears, or on his skin. Their colours are on the right.");
         ImGui::Spacing();
-        things_panel(EMBLEMS, chosen_emblem);
+        things_panel(spider ? std::span<const PlaceRow>(MARKINGS) : EMBLEMS, chosen_emblem);
     } else {
         presets_panel();
     }
@@ -396,7 +420,7 @@ void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
     }
 
     static const Figure NOTHING;
-    std::vector<const Figure *> all = wardrobe.pieces(chosen_place);
+    std::vector<const Figure *> all = wardrobe.pieces(chosen_place, document.figure().kind);
 
     if (row->bare) {
         all.insert(all.begin(), &NOTHING);
@@ -481,8 +505,14 @@ void Window::emblem_sliders(Place place)
 /* whole looks, seen on him */
 void Window::presets_panel()
 {
-    const std::vector<Figure> &all = wardrobe.presets();
+    std::vector<const Figure *> all;
     const Figure *chosen = nullptr;
+
+    for (const Figure &look : wardrobe.presets()) {
+        if (look.kind == document.figure().kind) {
+            all.push_back(&look);
+        }
+    }
 
     ImGui::TextWrapped("A click puts on the whole look.");
     ImGui::Checkbox("body shape", &preset_parts.shape);
@@ -493,12 +523,12 @@ void Window::presets_panel()
     help("Whole flesh again, if the preset has no bare or rotten limbs. Off: he keeps his own");
     ImGui::Spacing();
     fittings.show("presets" + std::to_string(4 * preset_parts.limbs + 2 * preset_parts.shape + preset_parts.clothes),
-                  document, DX_UP, all.size(), [&](size_t i, Figure &f) { take_look(f, all[i], preset_parts); });
+                  document, DX_UP, all.size(), [&](size_t i, Figure &f) { take_look(f, *all[i], preset_parts); });
     for (size_t i = 0; i < all.size(); i++) {
         const auto [from, to] = cut_out(fittings.at(i), Cut::All);
 
-        if (tile(i, all[i].name, textures.in_place("tile " + std::to_string(i), fittings.at(i)), from, to, false)) {
-            chosen = &all[i];
+        if (tile(i, all[i]->name, textures.in_place("tile " + std::to_string(i), fittings.at(i)), from, to, false)) {
+            chosen = all[i];
         }
     }
     if (chosen) {

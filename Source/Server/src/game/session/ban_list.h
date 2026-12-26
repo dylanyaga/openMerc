@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-class Character;
+class Character; /* core/entity.h */
 
 #define MAXBAN 250
 
@@ -77,7 +77,7 @@ void god_del_ban(Character cn, int nr);
 void god_list_ban(Character cn);
 
 /* the same for the server console: msg says what was done */
-int ban_character(const char *creator, int co, std::string &msg);
+int ban_character(const char *creator, Character co, std::string &msg);
 int ban_address(const char *creator, unsigned int addr, std::string &msg);
 bool ban_remove(int nr);
 std::vector<std::string> ban_list(void);

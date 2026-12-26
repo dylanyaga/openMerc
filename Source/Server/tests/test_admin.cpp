@@ -108,7 +108,7 @@ TEST_CASE("ban list: add by address and by player, duplicates, remove")
 
     world.chars[cn].player.login_nets[0] = (int)(192 | (168 << 8) | (5 << 16));
     world.chars[cn].player.login_nets[1] = (int)addr; /* already banned */
-    CHECK(ban_character("Test", cn, msg) == 1);
+    CHECK(ban_character("Test", Character(cn), msg) == 1);
     CHECK(ban_list().size() == 2); /* (saved by the storage with the next snapshot: test_globals_db) */
 
     CHECK(ban_remove(0));

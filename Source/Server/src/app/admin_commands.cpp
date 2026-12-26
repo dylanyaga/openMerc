@@ -52,27 +52,22 @@
 int admin_reset_password(const char *name, std::string &msg)
 {
     char buf[200];
-    int cn;
 
-    for (cn = 1; cn < MAXCHARS; cn++) {
-        if (Character(cn)->used && Character(cn).is_player() && strcasecmp(Character(cn)->name, name) == 0) {
-            break;
+    for (Character c : Character::all()) {
+        if (!c.is_player() || strcasecmp(c->name, name) != 0) {
+            continue;
         }
+        /* the old tool used random() unseeded, so every reset produced the same keys */
+        if (!make_login_keys(c)) {
+            msg = std::string("getentropy: ") + strerror(errno);
+            return 1;
+        }
+        snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", c->name, c.nr());
+        msg = buf;
+        return 0;
     }
-    if (cn == MAXCHARS) {
-        msg = std::string("no player named ") + name;
-        return 1;
-    }
-
-    /* the old tool used random() unseeded, so every reset produced the same keys */
-    if (!make_login_keys(Character(cn))) {
-        msg = std::string("getentropy: ") + strerror(errno);
-        return 1;
-    }
-
-    snprintf(buf, sizeof(buf), "Changed player %s (%d)'s password.", Character(cn)->name, cn);
-    msg = buf;
-    return 0;
+    msg = std::string("no player named ") + name;
+    return 1;
 }
 
 /* <number>: asks the server to reset (respawn) that NPC template;
@@ -81,15 +76,14 @@ int admin_reset_password(const char *name, std::string &msg)
 int admin_respawn(const char *what, bool server_running, std::string &msg)
 {
     char buf[200];
-    int n, found = 0;
+    int found = 0;
 
     msg.clear();
     if (!all_digits(what)) {
-        for (n = 0; n < MAXTCHARS; n++) {
-            if (CharTemplate(n)->used && strstr(CharTemplate(n)->name, what)) {
-                snprintf(buf, sizeof(buf), "%s%d: %s (class %d), %s%s", found ? "\n" : "", n, CharTemplate(n)->name,
-                         CharTemplate(n)->monster_class, CharTemplate(n).standing().c_str(),
-                         CharTemplate(n).has(CF_RESPAWN) ? "" : ": does not respawn");
+        for (CharTemplate x : CharTemplate::all()) {
+            if (strstr(x->name, what)) {
+                snprintf(buf, sizeof(buf), "%s%d: %s (class %d), %s%s", found ? "\n" : "", x.nr(), x->name,
+                         x->monster_class, x.standing().c_str(), x.has(CF_RESPAWN) ? "" : ": does not respawn");
                 msg += buf;
                 found++;
             }
@@ -101,20 +95,21 @@ int admin_respawn(const char *what, bool server_running, std::string &msg)
         return 0;
     }
 
-    n = atoi(what);
-    if (n < 1 || n >= MAXTCHARS || !CharTemplate(n)->used) {
+    const CharTemplate x(atoi(what));
+
+    if (!x.sane_used()) {
         msg = std::string("there is no template ") + what;
         return 1;
     }
-    if (!(CharTemplate(n)->flags & CF_RESPAWN)) {
+    if (!x.has(CF_RESPAWN)) {
         /* reset_char() would ignore it */
-        snprintf(buf, sizeof(buf), "template %d (%s) does not respawn", n, CharTemplate(n)->name);
+        snprintf(buf, sizeof(buf), "template %d (%s) does not respawn", x.nr(), x->name);
         msg = buf;
         return 1;
     }
 
-    globals()->reset_char = n;
-    snprintf(buf, sizeof(buf), "Template %d (%s) will be reset%s.", n, CharTemplate(n)->name,
+    globals()->reset_char = x.nr();
+    snprintf(buf, sizeof(buf), "Template %d (%s) will be reset%s.", x.nr(), x->name,
              server_running ? "" : " when the server next runs");
     msg = buf;
     return 0;

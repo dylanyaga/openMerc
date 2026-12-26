@@ -88,7 +88,7 @@ class SkillAction final : public Action {
 
 void AttackAction::finish(Character cn) const
 {
-    int co, x, y;
+    int x, y;
 
     game().map.notice_see(cn);
 
@@ -98,14 +98,16 @@ void AttackAction::finish(Character cn) const
         return;
     }
 
-    co = Tile::at(x, y)->ch;
+    const Tile tile = Tile::at(x, y);
+    Character co = tile.character();
+
     if (!co) {
-        co = Tile::at(x, y)->to_ch;
+        co = tile.to_character();
     }
     if (!co) {
-        co = cn->attack_cn;
-        if (Character(co)->frx != x || Character(co)->fry != y) {
-            co = 0;
+        co = Character(cn->attack_cn);
+        if (co->frx != x || co->fry != y) {
+            co = Character();
         }
     }
     if (!co) {
@@ -113,8 +115,8 @@ void AttackAction::finish(Character cn) const
         return;
     }
 
-    if (cn->attack_cn == (unsigned int)co) {
-        cn.attack(Character(co), surround);
+    if (cn->attack_cn == (unsigned int)co.nr()) {
+        cn.attack(co, surround);
     }
 }
 
@@ -225,7 +227,7 @@ void wave_finish(Character cn)
 
 void pickup_finish(Character cn)
 {
-    int m, in, x, y, n;
+    int x, y, n;
 
     game().map.notice_see(cn);
 
@@ -238,14 +240,15 @@ void pickup_finish(Character cn)
         cn->cerrno = ERR_FAILED;
         return;
     }
-    m = XY2M(x, y);
 
-    in = Tile(m)->it;
+    const Tile tile = Tile::at(x, y);
+    const Item in = tile.item();
+
     if (!in) {
         cn->cerrno = ERR_FAILED;
         return;
     }
-    if (!(Item(in)->flags & IF_TAKE)) {
+    if (!(in->flags & IF_TAKE)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -254,22 +257,22 @@ void pickup_finish(Character cn)
     cn.update();
 
     // support for money:
-    if (Item(in)->flags & IF_MONEY) {
-        cn->gold += Item(in)->value;
+    if (in->flags & IF_MONEY) {
+        cn->gold += in->value;
 
-        cn.log(2, "You got %dG %dS\n", Item(in)->value / 100, Item(in)->value % 100);
-        chlog(cn.nr(), "Took %dG %dS", Item(in)->value / 100, Item(in)->value % 100);
+        cn.log(2, "You got %dG %dS\n", in->value / 100, in->value % 100);
+        chlog(cn.nr(), "Took %dG %dS", in->value / 100, in->value % 100);
 
-        Tile(m)->it = 0;
+        tile->it = 0;
 
-        Item(in)->used = USE_EMPTY;
-        Item(in).shine(-1);
-        Item(in)->x = 0;
-        Item(in)->y = 0;
+        in->used = USE_EMPTY;
+        in.shine(-1);
+        in->x = 0;
+        in->y = 0;
         return;
     }
 
-    Tile(m)->it = 0;
+    tile->it = 0;
 
     if (cn.is_player()) {
         for (n = 0; n < MAXINV; n++) {
@@ -278,19 +281,19 @@ void pickup_finish(Character cn)
             }
         }
         if (n < MAXINV) {
-            cn->item[n] = in;
+            cn->item[n] = in.nr();
         } else {
-            cn.hand().hold(Item(in));
+            cn.hand().hold(in);
         }
-        chlog(cn.nr(), "Took %s", Item(in)->name);
+        chlog(cn.nr(), "Took %s", in->name);
     } else {
-        cn.hand().hold(Item(in));
+        cn.hand().hold(in);
     }
 
-    Item(in).shine(-1);
-    Item(in)->x = 0;
-    Item(in)->y = 0;
-    Item(in)->carried = cn.nr();
+    in.shine(-1);
+    in->x = 0;
+    in->y = 0;
+    in->carried = cn.nr();
 }
 
 int pickup_go(Character c, int x, int y)
@@ -300,7 +303,7 @@ int pickup_go(Character c, int x, int y)
 
 void drop_finish(Character cn)
 {
-    int m, in, x, y, in2;
+    int x, y;
 
     game().map.notice_see(cn);
 
@@ -308,27 +311,31 @@ void drop_finish(Character cn)
         return;
     }
     int money = cn.hand().money();
-    in = cn.hand().item().nr();
+    Item in = cn.hand().item(); /* what is dropped: the item held, or one made of the money */
 
     if (!cn.tile_in_front(x, y)) {
         cn->cerrno = ERR_FAILED;
         return;
     }
-    m = XY2M(x, y);
 
-    if ((in2 = Tile(m)->it) != 0 && (Item(in2)->flags & IF_STEPACTION)) {
-        Item(in2).step_on(cn);
+    const Tile tile = Tile::at(x, y);
+
+    if (const Item in2 = tile.item(); in2 && (in2->flags & IF_STEPACTION)) {
+        in2.step_on(cn);
         cn->cerrno = ERR_FAILED;
         return;
     }
 
-    if (Tile(m)->ch || Tile(m)->to_ch || Tile(m)->it ||
-        (Tile(m).has(MF_MOVEBLOCK) && !Tile(m).has(MF_SURFACE))) { /* (a table takes what nobody can walk through) */
+    if (tile->ch || tile->to_ch || tile->it ||
+        (tile.has(MF_MOVEBLOCK) && !tile.has(MF_SURFACE))) { /* (a table takes what nobody can walk through) */
         cn->cerrno = ERR_FAILED;
         return;
     }
 
-    if (money && !(in = Item::create(IT_BLANK).nr())) { /* no item can be made of it: he keeps it */
+    if (money) {
+        in = Item::create(IT_BLANK);
+    }
+    if (!in) { /* no item can be made of the money: he keeps it */
         cn->cerrno = ERR_FAILED;
         return;
     }
@@ -340,30 +347,30 @@ void drop_finish(Character cn)
     if (money) {
         const CoinPile &pile = coin_pile(money);
 
-        Item(in)->flags |= IF_TAKE | IF_LOOK | IF_MONEY;
-        Item(in)->value = money;
-        copy_text(Item(in)->reference, "some money");
-        copy_text(Item(in)->description, pile.description);
-        Item(in)->sprite[0] = pile.sprite;
+        in->flags |= IF_TAKE | IF_LOOK | IF_MONEY;
+        in->value = money;
+        copy_text(in->reference, "some money");
+        copy_text(in->description, pile.description);
+        in->sprite[0] = pile.sprite;
 
         chlog(cn.nr(), "Dropped %dG %dS", money / 100, money % 100);
     } else {
-        if (!Item(in).may_give()) {
+        if (!in.may_give()) {
             cn.log(0, "You are not allowed to do that!\n");
-            cn.hand().hold(Item(in));
+            cn.hand().hold(in);
             cn->cerrno = ERR_FAILED;
             return;
         }
-        chlog(cn.nr(), "Dropped %s", Item(in)->name);
+        chlog(cn.nr(), "Dropped %s", in->name);
     }
 
-    Tile(m)->it = in;
+    tile->it = in.nr();
 
-    Item(in)->x = (short)x;
-    Item(in)->y = (short)y;
-    Item(in)->carried = 0;
+    in->x = (short)x;
+    in->y = (short)y;
+    in->carried = 0;
 
-    Item(in).shine(1);
+    in.shine(1);
 }
 
 int drop_go(Character c, int x, int y)
@@ -373,7 +380,7 @@ int drop_go(Character c, int x, int y)
 
 void give_finish(Character cn)
 {
-    int co, x, y;
+    int x, y;
 
     game().map.notice_see(cn);
 
@@ -383,17 +390,19 @@ void give_finish(Character cn)
         return;
     }
 
-    co = Tile::at(x, y)->ch;
+    const Tile tile = Tile::at(x, y);
+    Character co = tile.character();
+
     if (!co) {
-        co = Tile::at(x, y)->to_ch;
+        co = tile.to_character();
     }
     if (!co) {
         cn.log(2, "Your target moved away!\n");
         return;
     }
 
-    cn.give_held_to(Character(co));
-    storage().transfer(cn.nr(), co);
+    cn.give_held_to(co);
+    storage().transfer(cn.nr(), co.nr());
 }
 
 int give_go(Character c, int target1, int)
@@ -403,7 +412,7 @@ int give_go(Character c, int target1, int)
 
 void use_finish(Character cn)
 {
-    int m, in, x, y;
+    int x, y;
 
     game().map.notice_see(cn);
 
@@ -411,19 +420,19 @@ void use_finish(Character cn)
         cn->cerrno = ERR_FAILED;
         return;
     }
-    m = XY2M(x, y);
 
-    in = Tile(m)->it;
+    const Item in = Tile::at(x, y).item();
+
     if (!in) {
         cn->cerrno = ERR_FAILED;
         return;
     }
-    if (!(Item(in)->flags & (IF_USE | IF_USESPECIAL))) {
+    if (!(in->flags & (IF_USE | IF_USESPECIAL))) {
         cn->cerrno = ERR_FAILED;
         return;
     }
 
-    Item(in).use(cn, false); // sets cerrno
+    in.use(cn, false); // sets cerrno
 }
 
 int use_go(Character c, int x, int y)
@@ -434,16 +443,13 @@ int use_go(Character c, int x, int y)
 /* using a mine wall goes on: the NPC keeps digging */
 bool use_keeps_at_it(int x, int y)
 {
-    int m, in;
-
     if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
         x = y = 0;
     }
 
-    m = XY2M(x, y);
-    in = Tile(m)->it;
+    const Item in = Tile::at(x, y).item();
 
-    return in && Item(in)->driver == IDR_MINEWALL;
+    return in && in->driver == IDR_MINEWALL;
 }
 
 const AttackAction attack_action(ACT_ATTACK, 0);

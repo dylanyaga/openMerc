@@ -109,10 +109,10 @@ TEST_CASE("bans: the whole net is kept out, the last number of the address does 
     CHECK(ban_address("Console", net(1, 8), msg) == 0);
     CHECK(msg == "10.0.1.8 is already banned.");
     b.bob->player.login_nets[0] = (int)net(1, 9);
-    CHECK(ban_character("Console", b.bob.nr(), msg) == 0);
+    CHECK(ban_character("Console", b.bob, msg) == 0);
     CHECK(msg == "Bob: no new networks to ban (none known, or all banned already).");
     b.bob->player.login_nets[1] = (int)net(2);
-    CHECK(ban_character("Console", b.bob.nr(), msg) == 1);
+    CHECK(ban_character("Console", b.bob, msg) == 1);
     CHECK(msg == "Banned 10.0.2.1 (class C). ");
     CHECK_FALSE(ban_remove(-1));
     CHECK_FALSE(ban_remove(2));
@@ -136,7 +136,7 @@ TEST_CASE("bans: the list holds 249, then gods and the console are told it is fu
     CHECK(ban_address("Console", net(1000), msg) == 0);
     CHECK(msg == "The ban list is full.");
     b.bob->player.login_nets[0] = (int)net(1000);
-    CHECK(ban_character("Console", b.bob.nr(), msg) == 0);
+    CHECK(ban_character("Console", b.bob, msg) == 0);
     CHECK(msg == "The ban list is full. ");
     CHECK(b.ban() == "Sorry, ban list is full.\n");
     CHECK_FALSE(game().bans.is_banned((int)net(1000)));

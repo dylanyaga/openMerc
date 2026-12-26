@@ -41,8 +41,6 @@ instead = "a Character; left are the int interfaces kept on purpose"
 [rule.allowed]
 "src/app/game_log.cpp" = 1
 "src/app/game_log.h" = 1
-"src/game/session/ban_list.cpp" = 1
-"src/game/session/ban_list.h" = 1
 "src/storage/storage.h" = 4
 "src/web/web_api.cpp" = 4
 
@@ -68,8 +66,6 @@ files = ["src/**/*.cpp", "src/**/*.h"]
 pattern = '->flags & \(?CF_'
 instead = "c.is_player(), c.has(CF_X)"
 [rule.allowed]
-"src/app/admin_commands.cpp" = 1
-"src/game/commands/imp.cpp" = 1
 
 [[rule]]
 name = "xy"
@@ -86,7 +82,6 @@ files = ["src/**/*.cpp", "src/**/*.h"]
 pattern = 'for \(\w+ = 1; \w+ < (?:MAXCHARS|MAXITEM)\b|for \(\w+ = 0; \w+ < (?:MAXINV|MAXWORN|MAXSPELL);'
 instead = "Character::all(), Item::all(), c.inventory(), c.worn(), c.spells() (core/entity/ranges.h); left are the loops that must see empty records or slots, or use the index after the loop"
 [rule.allowed]
-"src/app/admin_commands.cpp" = 1
 "src/game/actions/action.cpp" = 1
 "src/game/characters/character_rules.cpp" = 3
 "src/game/characters/inventory.cpp" = 1
@@ -97,7 +92,6 @@ instead = "Character::all(), Item::all(), c.inventory(), c.worn(), c.spells() (c
 "src/game/items/item_tick.cpp" = 1
 "src/game/items/kinds/doors.cpp" = 1
 "src/game/npc/driver.cpp" = 1
-"src/game/session/view_sync.cpp" = 3
 "src/game/skills/skill_driver.cpp" = 2
 "src/game/skills/spells.cpp" = 1
 "src/game/world/placement.cpp" = 1

@@ -31,6 +31,8 @@
 
 #include "app/log.h"
 
+class Character; /* core/entity.h */
+
 class LineEditor;
 
 class Console {
@@ -84,8 +86,8 @@ class Console {
     void answer(int status, const std::string &msg);
     static void log_listener(const char *line, bool warn, LogEcho mode); /* the Log's listener */
     void log_line(const char *line, bool warn, LogEcho mode);
-    int find_player(const char *name);
-    int find_char(const char *what);
+    Character find_player(const char *name);
+    Character find_char(const char *what);
     std::vector<std::string> complete_line(const std::string &line);
     void run_line(std::string line);
     void open_socket(void);

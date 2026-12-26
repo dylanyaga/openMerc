@@ -211,68 +211,49 @@ static void do_use(Connection &c, int x, int y)
     order(c, DR_USE, x, y);
 }
 
-static void do_attack(Connection &c, int target)
+/* target none: it stops attacking */
+static void do_attack(Connection &c, Character target)
 {
-    if (target < 0 || target >= MAXCHARS) {
+    if (target && !target.sane()) {
         return;
     }
     Character ch(c.usnr);
 
     new_order(ch);
-    ch->attack_cn = target;
-    plog(c.nr(), "Trying to attack %s (%d)", Character(target)->name, target);
-    ch.remember_pvp(Character(target));
+    ch->attack_cn = target.nr();
+    plog(c.nr(), "Trying to attack %s (%d)", target->name, target.nr());
+    ch.remember_pvp(target);
 }
 
-static void do_look(Connection &c, int arg_co, int autoflag)
+static void do_look(Connection &c, Character whom, bool depot, int autoflag)
 {
-    int cn, co;
+    const Character ch(c.usnr);
 
-    co = arg_co;
-
-    cn = c.usnr;
-    Character ch(cn);
-
-    if (co & 0x8000) {
-        Depot(Character(co & 0x7fff)).show(ch);
+    if (depot) {
+        Depot(whom).show(ch);
     } else {
-        ch.look_at(Character(co), 0, autoflag, 0);
+        ch.look_at(whom, 0, autoflag, 0);
     }
 }
 
-static void do_shop(Connection &c, int arg_co, int n)
+static void do_shop(Connection &c, Character whose, bool depot, int n)
 {
-    int co = arg_co, cn;
+    const Character ch(c.usnr);
 
-    cn = c.usnr;
-    Character ch(cn);
-
-    if (co & 0x8000) {
-        Depot(Character(co & 0x7fff)).use(ch, n);
-        storage().transfer(cn, co & 0x7fff);
+    if (depot) {
+        Depot(whose).use(ch, n);
     } else {
-        Shop(Character(co)).trade(ch, n);
-        storage().transfer(cn, co);
+        Shop(whose).trade(ch, n);
     }
+    storage().transfer(ch.nr(), whose.nr());
 }
 
-static void do_look_item(Connection &c, int arg_x, int arg_y)
+static void do_look_item(Connection &c, int x, int y)
 {
-    int cn, in, x, y;
-
-    x = arg_x;
-    y = arg_y;
-
     if (x < 0 || x >= MAPX || y < 0 || y >= MAPY) {
         return;
     }
-
-    in = Tile::at(x, y)->it;
-
-    cn = c.usnr;
-    Character ch(cn);
-
-    ch.look_at(Item(in));
+    Character(c.usnr).look_at(Tile::at(x, y).item());
 }
 
 /* the item a hover asks about, none when the viewer may not see it (the rules of the look and
@@ -287,16 +268,15 @@ static Item describe_target(Character ch, const merc_Describe &d)
     case merc_Describe_Place_GROUND: {
         Item it;
         if (d.x < (unsigned)MAPX && d.y < (unsigned)MAPY) {
-            it = Item(Tile::at(d.x, d.y)->it);
+            it = Tile::at(d.x, d.y).item();
         }
         return it.sane() && ch.sees(it) ? it : Item();
     }
     case merc_Describe_Place_TRADE:
-        if (d.cn >= 0x8000 || d.slot > 0xffff) {
-            return Item();
+        if (const Character whose((int)d.cn); whose.sane() && d.slot <= 0xffff) {
+            return d.depot ? Depot(whose).item_at(ch, (int)d.slot) : Shop(whose).item_at(ch, (int)d.slot);
         }
-        return d.depot ? Depot(Character(d.cn)).item_at(ch, (int)d.slot)
-                       : Shop(Character(d.cn)).item_at(ch, (int)d.slot);
+        return Item();
     default:
         return Item();
     }
@@ -399,8 +379,8 @@ static bool is_somebodys_name(const std::string &name)
             return true;
         }
     }
-    for (int n = 1; n < MAXTCHARS; n++) {
-        if (name == CharTemplate(n)->name) {
+    for (CharTemplate x : CharTemplate::all()) {
+        if (name == x->name) {
             return true;
         }
     }
@@ -612,8 +592,8 @@ const MessageRow message_rows[] = {
          }},
         {merc_Envelope_shop_tag, Stage::not_stunned, true,
          [](Connection &c, const merc_Envelope &m) {
-             if (m.body.shop.cn < 0x8000) {
-                 do_shop(c, m.body.shop.cn | (m.body.shop.depot ? 0x8000 : 0), (int)m.body.shop.slot);
+             if (const Character whose((int)m.body.shop.cn); whose.sane()) {
+                 do_shop(c, whose, m.body.shop.depot, (int)m.body.shop.slot);
              }
          }},
         {merc_Envelope_say_tag, Stage::playing, true,
@@ -626,18 +606,18 @@ const MessageRow message_rows[] = {
          [](Connection &c, const merc_Envelope &m) { do_ctick(c, m.body.tick_reply.ticker); }},
         {merc_Envelope_look_tag, Stage::playing, true,
          [](Connection &c, const merc_Envelope &m) {
-             if (m.body.look.cn < 0x8000) {
+             if (const Character whom((int)m.body.look.cn); whom.sane()) {
                  if (m.body.look.refresh && !m.body.look.depot) {
-                     Shop(Character(m.body.look.cn)).refresh(Character(c.usnr));
+                     Shop(whom).refresh(Character(c.usnr));
                  } else {
-                     do_look(c, m.body.look.cn | (m.body.look.depot ? 0x8000 : 0), 0);
+                     do_look(c, whom, m.body.look.depot, 0);
                  }
              }
          }},
         {merc_Envelope_auto_look_tag, Stage::playing, false,
          [](Connection &c, const merc_Envelope &m) {
-             if (m.body.auto_look.cn < 0x8000) {
-                 do_look(c, m.body.auto_look.cn | (m.body.auto_look.depot ? 0x8000 : 0), 1);
+             if (const Character whom((int)m.body.auto_look.cn); whom.sane()) {
+                 do_look(c, whom, m.body.auto_look.depot, 1);
              }
          }},
 
@@ -676,7 +656,7 @@ const MessageRow message_rows[] = {
              }
          }},
         {merc_Envelope_attack_tag, Stage::acting, true,
-         [](Connection &c, const merc_Envelope &m) { do_attack(c, (int)m.body.attack.cn); }},
+         [](Connection &c, const merc_Envelope &m) { do_attack(c, Character((int)m.body.attack.cn)); }},
         {merc_Envelope_mode_tag, Stage::acting, true,
          [](Connection &c, const merc_Envelope &m) { do_mode(c, (int)m.body.mode.speed); }},
         {merc_Envelope_move_tag, Stage::acting, true,

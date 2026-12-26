@@ -54,6 +54,19 @@ template <class Motion> static bool same_motion(const Motion *(&motion_of)(int),
 
 namespace {
 
+/* how an item looks in a slot (none: an empty one): its picture, switched on or off, and where it is worn */
+struct SlotLook {
+    short sprite = 0, placement = 0;
+
+    explicit SlotLook(Item it)
+    {
+        if (it) {
+            sprite = it->sprite[it->active ? 1 : 0];
+            placement = it->placement;
+        }
+    }
+};
+
 /* what one call of send_changes sends to one client: the changes of what the client
    has (cpl, cmap) against what it should see, each found as before and put into its
    message */
@@ -327,20 +340,18 @@ struct Delta {
     /* the inventory slots */
     void inventory()
     {
-        int n, in;
-        for (n = 0; n < MAXINV; n++) {
-            if (cpl->item[n] != (in = ch->item[n]) || (Item(in)->flags & IF_UPDATE)) {
-                short sprite = 0, placement = 0;
+        for (int n = 0; n < MAXINV; n++) {
+            const Item in(ch->item[n]);
+
+            if (cpl->item[n] != in.nr() || (in->flags & IF_UPDATE)) {
+                const SlotLook look(in);
 
                 if (in) {
-                    sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                    placement = Item(in)->placement;
-
-                    Item(in)->flags &= ~IF_UPDATE;
+                    in->flags &= ~IF_UPDATE;
                 }
-                add_slot(merc_Slots_Kind_BACKPACK, n, sprite, placement);
+                add_slot(merc_Slots_Kind_BACKPACK, n, look.sprite, look.placement);
 
-                cpl->item[n] = in;
+                cpl->item[n] = in.nr();
             }
         }
     }
@@ -348,19 +359,16 @@ struct Delta {
     /* the worn items */
     void worn_items()
     {
-        int n, in;
-        for (n = 0; n < MAXWORN; n++) {
-            if (cpl->worn[n] != (in = ch->worn[n]) || (Item(in)->flags & IF_UPDATE)) {
-                short sprite = 0, placement = 0;
+        for (int n = 0; n < MAXWORN; n++) {
+            const Item in(ch->worn[n]);
 
-                if (in) {
-                    sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                    placement = Item(in)->placement;
-                }
-                add_slot(merc_Slots_Kind_WORN, n, sprite, placement);
+            if (cpl->worn[n] != in.nr() || (in->flags & IF_UPDATE)) {
+                const SlotLook look(in);
 
-                cpl->worn[n] = in;
-                Item(in)->flags &= ~IF_UPDATE;
+                add_slot(merc_Slots_Kind_WORN, n, look.sprite, look.placement);
+
+                cpl->worn[n] = in.nr();
+                in->flags &= ~IF_UPDATE;
             }
         }
     }
@@ -369,24 +377,23 @@ struct Delta {
        other than time passing changes it (a new cast, a hit on a magic shield) */
     void spells()
     {
-        int n, in;
-        for (n = 0; n < MAXSPELL; n++) {
-            in = ch->spell[n];
-            bool permanent = in && (Item(in)->flags & IF_PERMSPELL);
-            int end = !in ? 0 : permanent ? -1 : (int)globals()->ticker + (int)Item(in)->active;
-            unsigned duration = in ? Item(in)->duration : 0;
+        for (int n = 0; n < MAXSPELL; n++) {
+            const Item in(ch->spell[n]);
+            const bool permanent = in && (in->flags & IF_PERMSPELL);
+            const int end = !in ? 0 : permanent ? -1 : (int)globals()->ticker + (int)in->active;
+            const unsigned duration = in ? in->duration : 0;
 
-            if (cpl->spell[n] != in || cpl->spell_end[n] != end || cpl->spell_duration[n] != duration ||
-                (Item(in)->flags & IF_UPDATE)) {
+            if (cpl->spell[n] != in.nr() || cpl->spell_end[n] != end || cpl->spell_duration[n] != duration ||
+                (in->flags & IF_UPDATE)) {
                 short sprite = 0;
                 unsigned ticks_left = 0;
 
                 if (in) {
-                    sprite = Item(in)->sprite[1];
-                    ticks_left = permanent ? 0 : Item(in)->active;
-                    Item(in)->flags &= ~IF_UPDATE;
+                    sprite = in->sprite[1];
+                    ticks_left = permanent ? 0 : in->active;
+                    in->flags &= ~IF_UPDATE;
                 }
-                cpl->spell[n] = in;
+                cpl->spell[n] = in.nr();
                 cpl->spell_end[n] = end;
                 cpl->spell_duration[n] = duration;
                 add_slot(merc_Slots_Kind_SPELL, n, sprite, 0, ticks_left, duration, permanent);
@@ -397,29 +404,26 @@ struct Delta {
     /* the mouse cursor: money or an item */
     void hand()
     {
-        int in;
-        if (cpl->citem != (in = ch.hand().raw()) || (!(in & 0x80000000) && Item(in)->flags & IF_UPDATE)) {
-            short sprite = 0, placement = 0;
-            unsigned money = 0;
+        const int held = (int)ch.hand().raw();
+        const Item in = ch.hand().item();
 
-            if (in & 0x80000000) {
-                money = in & 0x7fffffff;
-                sprite = coin_pile((int)money).sprite;
-            } else if (in) {
-                sprite = Item(in)->active ? Item(in)->sprite[1] : Item(in)->sprite[0];
-                placement = Item(in)->placement;
+        if (cpl->citem != held || (!ch.hand().holds_money() && (in->flags & IF_UPDATE))) {
+            const int money = ch.hand().money();
+            const SlotLook look(in);
+            const short sprite = ch.hand().holds_money() ? coin_pile(money).sprite : look.sprite;
 
-                Item(in)->flags &= ~IF_UPDATE;
+            if (in) {
+                in->flags &= ~IF_UPDATE;
             }
             merc_Envelope e = merc_Envelope_init_zero;
 
             e.which_body = merc_Envelope_hand_tag;
             e.body.hand.sprite = sprite;
-            e.body.hand.placement = placement;
-            e.body.hand.money = money;
+            e.body.hand.placement = look.placement;
+            e.body.hand.money = (unsigned)money;
             post(e);
 
-            cpl->citem = in;
+            cpl->citem = held;
         }
     }
 
@@ -822,7 +826,7 @@ static unsigned gfx_field(unsigned long long flags, unsigned long long mask)
 static bool beside_free(int m)
 {
     for (const int to : {m - 1, m + 1, m - MAPX, m + MAPX}) {
-        if (to >= 0 && to < MAPX * MAPY && !Tile(to).has(MF_MOVEBLOCK)) {
+        if (const Tile tile(to); tile.sane() && !tile.has(MF_MOVEBLOCK)) {
             return true;
         }
     }
@@ -1049,11 +1053,13 @@ void ViewArea::update(Connection &c) const
                 c.smap[n] = empty_field();
                 continue;
             }
-            if (!do_all && !Tile(m)->it && !Tile(m)->ch &&
-                !memcmp(&c.xmap[n], &Tile(m).rec(), sizeof(struct map))) { /* as it was */
-                continue;
+
+            const Tile tile(m);
+
+            if (!do_all && !tile->it && !tile->ch && !memcmp(&c.xmap[n], &tile.rec(), sizeof(struct map))) {
+                continue; /* as it was */
             }
-            memcpy(&c.xmap[n], &Tile(m).rec(), sizeof(struct map)); // remember changed values
+            memcpy(&c.xmap[n], &tile.rec(), sizeof(struct map)); // remember changed values
             c.made.set((size_t)n);
             c.smap[n] = x < 0 || y < 0 || x >= MAPX || y >= MAPY ? empty_field() : shown_tile(ch, m, c.wide.sees(x, y));
         }

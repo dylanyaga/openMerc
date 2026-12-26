@@ -186,7 +186,7 @@ void add_exhaust(Character cn, int len)
     spell_item->temp = SK_BLAST;
     spell_item->power = 255;
 
-    Character(cn).add_effect(spell_item);
+    cn.add_effect(spell_item);
 }
 
 int spellpower(Character cn)

@@ -44,17 +44,17 @@ int Character::add_spell(Item in) const
 int Character::add_effect(Item in) const
 {
     Character cn = *this;
-    int n, in2, weakest = 0;
+    int n, weakest = 0;
 
     // overwrite spells if same spell is cast twice and the new spell is more powerfull
     for (n = 0; n < MAXSPELL; n++) {
-        if ((in2 = cn->spell[n]) != 0) {
-            if (Item(in2)->temp == in->temp) {
-                if (in->power < Item(in2)->power && Item(in2)->active > minutes(1)) {
+        if (const Item in2(cn->spell[n]); in2) {
+            if (in2->temp == in->temp) {
+                if (in->power < in2->power && in2->active > minutes(1)) {
                     in->used = USE_EMPTY;
                     return 0;
                 }
-                Item(in2)->used = USE_EMPTY;
+                in2->used = USE_EMPTY;
                 break;
             }
         }
@@ -62,18 +62,20 @@ int Character::add_effect(Item in) const
 
     if (n == MAXSPELL) {
         for (n = 0; n < MAXSPELL; n++) {
-            if (!(in2 = cn->spell[n])) {
+            const Item in2(cn->spell[n]);
+
+            if (!in2) {
                 break;
             }
-            if (Item(in2)->power < Item((int)cn->spell[weakest])->power) {
+            if (in2->power < Item((int)cn->spell[weakest])->power) {
                 weakest = n;
             }
         }
         if (n == MAXSPELL) // overwrite weakest spell if it is weaker than the new spell
         {
-            if (Item((int)cn->spell[weakest])->power < in->power) {
+            if (const Item weak(cn->spell[weakest]); weak->power < in->power) {
                 n = weakest;
-                Item((int)cn->spell[n])->used = USE_EMPTY;
+                weak->used = USE_EMPTY;
             } else {
                 in->used = USE_EMPTY;
                 return 0;

@@ -866,13 +866,11 @@ int LoginFlow::queue_place(Character who, Connection &c) const
 
 void LoginFlow::leave(int nr) const
 {
-    int cn;
-
     game().net.connection(nr).state = LoginState::exit;
     game().net.connection(nr).lasttick = globals()->ticker;
 
-    cn = game().net.connection(nr).usnr;
-    if (cn && cn > 0 && cn < MAXCHARS && Character(cn)->connection == nr) {
-        Character(cn)->connection = 0;
+    const Character cn(game().net.connection(nr).usnr);
+    if (cn.sane() && cn->connection == nr) {
+        cn->connection = 0;
     }
 }

@@ -130,9 +130,9 @@ constexpr GoalRules points{.have = have_points, .hand_in = spend_points};
 /* any of the ways to name him will do; the place must fit too */
 bool who_fits(const QuestObjective &o, Character victim)
 {
-    const int placed = victim->temp; /* a placed NPC is a template of its own, made from its kind */
-    const int kind = CharTemplate(placed)->temp ? (int)CharTemplate(placed)->temp : placed;
-    const bool wanted = one_of(o.kinds, kind) || one_of(o.npcs, placed) ||
+    const CharTemplate placed(victim->temp); /* a placed NPC is a template of its own, made from its kind */
+    const int kind = placed->temp ? (int)placed->temp : placed.nr();
+    const bool wanted = one_of(o.kinds, kind) || one_of(o.npcs, placed.nr()) ||
                         (o.monster_class && victim->monster_class == o.monster_class) ||
                         (o.group && victim->any.group == o.group);
 

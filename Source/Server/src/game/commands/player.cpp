@@ -38,10 +38,9 @@ void do_allow(Character cn, Character co)
 
 void do_balance(Character cn)
 {
-    int m, tmp;
+    int tmp;
 
-    m = XY2M(cn->x, cn->y);
-    if (!(Tile(m)->flags & MF_BANK)) {
+    if (!Tile::at(cn->x, cn->y).has(MF_BANK)) {
         cn.log(0, "Sorry, balance works only in banks.\n");
         return;
     }
@@ -106,34 +105,34 @@ void do_fightback(Character cn)
 
 void do_follow(Character cn, char *name)
 {
-    int co;
-
     if (name[0] == 0) {
-        if ((co = cn->any.following) != 0) {
-            cn.log(1, "You're following %s; type '#follow self' to stop.\n", Character(co)->name);
+        if (const Character co(cn->any.following); co) {
+            cn.log(1, "You're following %s; type '#follow self' to stop.\n", co->name);
         } else {
             cn.log(1, "You're not following anyone.\n");
         }
         return;
     }
-    co = cn.find_named(name).nr();
+
+    const Character co = cn.find_named(name);
+
     if (!co) {
         cn.log(0, "Sorry, I cannot find %s.\n", name);
         return;
     }
-    if (co == cn.nr()) {
+    if (co == cn) {
         cn.log(1, "Now following no one.\n");
         cn->any.following = 0;
         cn->goto_x = 0;
         return;
     }
     /* CS, 991127: No #FOLLOW of invisible Imps */
-    if (Character(co).has(CF_INVISIBLE | CF_NOWHO) && Character(co).invis_level() > cn.invis_level()) {
+    if (co.has(CF_INVISIBLE | CF_NOWHO) && co.invis_level() > cn.invis_level()) {
         cn.log(0, "Sorry, I cannot find %s.\n", name);
         return;
     }
-    cn->any.following = co;
-    cn.log(1, "Now following %s.\n", Character(co)->name);
+    cn->any.following = co.nr();
+    cn.log(1, "Now following %s.\n", co->name);
 }
 
 void do_gold(Character cn, int val)
@@ -280,7 +279,7 @@ void do_group(Character cn, char *name)
 
 void do_gtell(Character cn, char *text)
 {
-    int n, co, found = 0;
+    int n, found = 0;
 
     if (!text) {
         cn.log(0, "Group-Tell. Yes. group-tell it will be. But what do you want to tell the other group members?\n");
@@ -293,11 +292,11 @@ void do_gtell(Character cn, char *text)
     }
 
     for (n = 0; n < GROUP_MEMBERS; n++) {
-        if ((co = cn->player.group_members[n])) {
-            if (!Character(co).has_in_group(cn)) {
+        if (const Character co(cn->player.group_members[n]); co) {
+            if (!co.has_in_group(cn)) {
                 cn->player.group_members[n] = 0; // throw out defunct group member
             } else {
-                Character(co).log(2, "%s group-tells: \"%s\"\n", cn->name, text);
+                co.log(2, "%s group-tells: \"%s\"\n", cn->name, text);
                 found = 1;
             }
         }
@@ -399,7 +398,6 @@ void do_become_skua(Character cn)
 
 void do_tell(Character cn, char *con, char *text)
 {
-    int co;
     char buf[256];
 
     if (cn.has(CF_SHUTUP)) {
@@ -407,48 +405,47 @@ void do_tell(Character cn, char *con, char *text)
         return;
     }
 
-    co = Character::find(con).nr();
+    const Character co = Character::find(con);
     if (!co) {
         cn.log(0, "Unknown name: %s\n", con);
         return;
     }
-    if (!Character(co).is_player() || Character(co)->used != USE_ACTIVE ||
-        (Character(co).is_invisible() && cn.invis_level() < Character(co).invis_level()) ||
-        (!cn.is_god() && (Character(co).has(CF_NOTELL) || cn.ignored_by(Character(co), 0)))) {
-        cn.log(0, "%s is not listening\n", Character(co)->name);
+    if (!co.is_player() || co->used != USE_ACTIVE || (co.is_invisible() && cn.invis_level() < co.invis_level()) ||
+        (!cn.is_god() && (co.has(CF_NOTELL) || cn.ignored_by(co, 0)))) {
+        cn.log(0, "%s is not listening\n", co->name);
         return;
     }
 
     /* CS, 991127: Support for AFK <message> */
-    if (Character(co)->player.afk) {
-        if (Character(co)->player.afk_text[0]) {
-            cn.log(0, "%s is away from keyboard; Message:\n", Character(co)->name);
-            cn.log(3, "  \"%s\"\n", Character(co)->player.afk_text);
+    if (co->player.afk) {
+        if (co->player.afk_text[0]) {
+            cn.log(0, "%s is away from keyboard; Message:\n", co->name);
+            cn.log(3, "  \"%s\"\n", co->player.afk_text);
         } else {
-            cn.log(0, "%s is away from keyboard.\n", Character(co)->name);
+            cn.log(0, "%s is away from keyboard.\n", co->name);
         }
     }
 
     if (!text) {
-        cn.log(0, "I understand that you want to tell %s something. But what?\n", Character(co)->name);
+        cn.log(0, "I understand that you want to tell %s something. But what?\n", co->name);
         return;
     }
 
-    if (cn.is_invisible() && cn.invis_level() > Character(co).invis_level()) {
+    if (cn.is_invisible() && cn.invis_level() > co.invis_level()) {
         snprintf(buf, sizeof(buf), "Somebody tells you: \"%.200s\"\n", text);
     } else {
         snprintf(buf, sizeof(buf), "%s tells you: \"%.200s\"\n", cn->name, text);
     }
-    Character(co).log(3, "%s", buf);
+    co.log(3, "%s", buf);
 
-    cn.log(1, "Told %s: \"%.200s\"\n", Character(co)->name, text);
+    cn.log(1, "Told %s: \"%.200s\"\n", co->name, text);
 
-    if (cn.nr() == co) {
+    if (cn == co) {
         cn.log(1, "Do you like talking to yourself?\n");
     }
 
     if (cn.is_player()) {
-        chlog(cn.nr(), "Told %s: \"%s\"", Character(co)->name, text);
+        chlog(cn.nr(), "Told %s: \"%s\"", co->name, text);
     }
 }
 

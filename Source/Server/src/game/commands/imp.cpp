@@ -32,9 +32,7 @@ void do_enter(Character cn)
 
 void do_god_give(Character cn, Character co)
 {
-    int in;
-
-    in = cn.hand().item().nr();
+    const Item in = cn.hand().item();
 
     if (cn.hand().empty()) {
         cn.log(0, "You have nothing under your mouse cursor!\n");
@@ -45,12 +43,12 @@ void do_god_give(Character cn, Character co)
         return;
     }
 
-    if (!co.take(Item(in))) {
+    if (!co.take(in)) {
         cn.log(1, "god_give_char() returned error.\n");
         return;
     }
-    cn.log(1, "%s given to %s.\n", Item(in)->name, co->name);
-    chlog(cn.nr(), "IMP: Gave %s (t=%d) to %s (%d)", Item(in)->name, in, co->name, co.nr());
+    cn.log(1, "%s given to %s.\n", in->name, co->name);
+    chlog(cn.nr(), "IMP: Gave %s (t=%d) to %s (%d)", in->name, in.nr(), co->name, co.nr());
     cn.hand().clear();
 }
 
@@ -68,8 +66,6 @@ void do_list_net(Character cn, Character co)
 
 void do_itell(Character cn, char *text)
 {
-    int co;
-
     if (!text) {
         cn.log(0, "Imp-Tell. Yes. imp-tell it will be. But what do you want to tell the other imps?\n");
         return;
@@ -80,8 +76,8 @@ void do_itell(Character cn, char *text)
         return;
     }
 
-    if (cn.is_usurp() && Character(co = cn->any.usurped_by).sane()) {
-        game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", cn->name, Character(co)->name, text);
+    if (const Character co(cn->any.usurped_by); cn.is_usurp() && co.sane()) {
+        game().announcer.imps(2, "%.30s (%.30s) imp-tells: \"%.170s\"\n", cn->name, co->name, text);
     } else {
         game().announcer.imps(2, "%.30s imp-tells: \"%.200s\"\n", cn->name, text);
     }
@@ -125,7 +121,7 @@ constexpr HearingToggle no_staff_toggle{
 
 void do_npclist(Character cn, char *name)
 {
-    int n, foundalive = 0, foundtemp = 0;
+    int foundalive = 0, foundtemp = 0;
 
     if (!name) {
         cn.log(0, "Gimme a name to work with, dude!\n");
@@ -148,20 +144,17 @@ void do_npclist(Character cn, char *name)
 
         cn.log(1, "C%4d %-20.20s %.20s\n", co.nr(), co->name, co->description);
     }
-    for (n = 1; n < MAXTCHARS; n++) {
-        if (!CharTemplate(n)->used) {
+    for (CharTemplate x : CharTemplate::all()) {
+        if (x.has(CF_PLAYER)) {
             continue;
         }
-        if (CharTemplate(n)->flags & CF_PLAYER) {
-            continue;
-        }
-        if (!strstr(CharTemplate(n)->name, name)) {
+        if (!strstr(x->name, name)) {
             continue;
         }
 
         foundtemp++;
 
-        cn.log(1, "T%4d %-20.20s %s\n", n, CharTemplate(n)->name, CharTemplate(n).standing().c_str());
+        cn.log(1, "T%4d %-20.20s %s\n", x.nr(), x->name, x.standing().c_str());
     }
 
     if (foundalive || foundtemp) {
@@ -181,7 +174,7 @@ void do_respawn(Character cn, Character co)
 
 void do_create_note(Character cn, char *text)
 {
-    int m, tmp = IT_PARCHMENT; // empty parchment
+    int m;
 
     if (!text) {
         return; // we wont create 'note' if we havent any text
@@ -196,14 +189,12 @@ void do_create_note(Character cn, char *text)
     for (m = 0; m < MAXINV; m++) // looking for free space in inventory
     {
         if (cn->item[m] == 0) {
-            tmp = Item::create(tmp).nr(); // creating from the parchment template
-            if (tmp)                      // successful
-            {
-                Item(tmp)->temp = 0;                     // clear template
-                copy_text(Item(tmp)->description, text); // copy new description
-                Item(tmp)->flags |= IF_NOEXPIRE;
-                Item(tmp)->carried = cn.nr(); // carried by <cn.nr()>
-                cn->item[m] = tmp;            // item is in inventory
+            if (const Item note = Item::create(IT_PARCHMENT)) {
+                note->temp = 0;
+                copy_text(note->description, text);
+                note->flags |= IF_NOEXPIRE;
+                note->carried = cn.nr();
+                cn->item[m] = note.nr();
             }
 
             cn.update();

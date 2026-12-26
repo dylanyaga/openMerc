@@ -166,8 +166,7 @@ void Npc::call_for_help() const
     if (rec().npc.shout_code == 3) { /* only the three closest */
         std::vector<std::pair<int, Character>> near;
 
-        for (int n = 1; n < MAXCHARS; n++) {
-            const Character co(n);
+        for (Character co : Character::all()) {
             const int dist = abs(x() - co.x()) + abs(y() - co.y());
 
             if (dist < 99 && hears(co)) {
@@ -179,8 +178,8 @@ void Npc::call_for_help() const
             near[n].second.notify(type, dat1, dat2, dat3, dat4);
         }
     } else {
-        for (int n = 1; n < MAXCHARS; n++) {
-            if (const Character co(n); hears(co)) {
+        for (Character co : Character::all()) {
+            if (hears(co)) {
                 co.notify(type, dat1, dat2, dat3, dat4);
             }
         }
@@ -355,8 +354,7 @@ namespace {
 /* sends the text to every player who hears it, in font */
 void tell_players(bool (*hears)(Character c), int font, const char *text)
 {
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
+    for (Character c : Character::all()) {
         if (c->connection && hears(c)) {
             c.log_text(font, text);
         }
@@ -416,17 +414,16 @@ static void __attribute__((format(printf, 4, 0))) to_players(Character source, C
         copy_text(buf_named, buf_anon);
     }
 
-    for (int n = 1; n < MAXCHARS; n++) {
-        Character c(n);
+    for (Character c : Character::all()) {
         /* various tests to exclude listeners */
         if (!c->connection && c->temp != CT_LGUARD) {
             continue; // not a player
         }
         if (source.has(CF_INVISIBLE | CF_NOWHO) && // privacy wanted
-            source.invis_level() > Character(n).invis_level()) {
+            source.invis_level() > c.invis_level()) {
             continue; // and source outranks listener
         }
-        if (source && (source.invis_level() <= Character(n).invis_level())) {
+        if (source && (source.invis_level() <= c.invis_level())) {
             c.log_text(font, buf_named);
         } else {
             c.log_text(font, buf_anon);

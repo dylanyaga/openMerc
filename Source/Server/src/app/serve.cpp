@@ -81,25 +81,23 @@ void quit_on_signals(void)
     signal(SIGTERM, leave);
 }
 
-static void tmplabcheck(int in)
+static void tmplabcheck(Item it)
 {
-    int cn;
+    // carried by a player?
+    const Character cn(it->carried);
 
-    // carried by a player? (was "!(cn = ...) | !(Character(cn).sane() && Character(cn).is_player())", which read
-    // cn unsequenced against the assignment; the assignment comes first now)
-    cn = Item(in)->carried;
-    if (!cn || !(Character(cn).sane() && Character(cn).is_player())) {
+    if (!cn.sane() || !cn.is_player()) {
         return;
     }
 
     // player is inside a lab?
-    if (Character(cn)->temple_x != 512 && Character(cn)->temple_x != 558 && Character(cn)->temple_x != 813) {
+    if (cn->temple_x != 512 && cn->temple_x != 558 && cn->temple_x != 813) {
         return;
     }
 
-    Character(cn).use_up(Item(in));
+    cn.use_up(it);
 
-    chlog(cn, "Removed Lab Item %s", Item(in)->name);
+    chlog(cn.nr(), "Removed Lab Item %s", it->name);
 }
 
 /* server.pid: how the other commands know that a server runs on this world (running_server_pid) */
@@ -151,7 +149,7 @@ void init_world(unsigned int seed, int write_pidfile)
     // remove lab items from all players (leave this here for a while!)
     for (Item it : Item::all()) {
         if (it->flags & IF_LABYDESTROY) {
-            tmplabcheck(it.nr());
+            tmplabcheck(it);
         }
         if ((it->flags & IF_SOULSTONE) && it->max_damage == 0) {
             it->max_damage = 60000;
@@ -159,24 +157,16 @@ void init_world(unsigned int seed, int write_pidfile)
         }
     }
 
-    for (n = 1; n < MAXTCHARS; n++) {
-        int x, y;
-
-        if (!CharTemplate(n)->used) {
-            continue;
-        }
-
-        x = CharTemplate(n)->npc.rest_pos % MAPX;
-        y = CharTemplate(n)->npc.rest_pos / MAPX;
+    for (CharTemplate t : CharTemplate::all()) {
+        const int x = t->npc.rest_pos % MAPX, y = t->npc.rest_pos / MAPX;
 
         if (!x && !y) {
             continue;
         }
 
-        if (abs(x - CharTemplate(n)->x) + abs(y - CharTemplate(n)->y) > 200) {
-            xlog("RESET %d (%s): %d %d -> %d %d", n, CharTemplate(n)->name, CharTemplate(n)->x, CharTemplate(n)->y, x,
-                 y);
-            CharTemplate(n)->npc.rest_pos = XY2M(CharTemplate(n)->x, CharTemplate(n)->y);
+        if (abs(x - t->x) + abs(y - t->y) > 200) {
+            xlog("RESET %d (%s): %d %d -> %d %d", t.nr(), t->name, t->x, t->y, x, y);
+            t->npc.rest_pos = XY2M(t->x, t->y);
         }
     }
 

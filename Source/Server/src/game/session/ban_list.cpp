@@ -159,27 +159,27 @@ static std::string ban_addr_str(unsigned int addr)
 }
 
 /* ban every class C net character co was seen logging in from */
-int ban_character(const char *creator, int co, std::string &msg)
+int ban_character(const char *creator, Character co, std::string &msg)
 {
     int n, added = 0, r;
 
     msg.clear();
     for (n = 0; n < LOGIN_NETS; n++) {
-        if (!Character(co)->player.login_nets[n]) {
+        if (!co->player.login_nets[n]) {
             continue;
         }
-        r = game().bans.add(creator, Character(co)->name, (unsigned int)Character(co)->player.login_nets[n]);
+        r = game().bans.add(creator, co->name, (unsigned int)co->player.login_nets[n]);
         if (r < 0) {
             msg += "The ban list is full. ";
             break;
         }
         if (r > 0) {
-            msg += "Banned " + ban_addr_str((unsigned int)Character(co)->player.login_nets[n]) + " (class C). ";
+            msg += "Banned " + ban_addr_str((unsigned int)co->player.login_nets[n]) + " (class C). ";
             added++;
         }
     }
     if (!added && msg.empty()) {
-        msg = std::string(Character(co)->name) + ": no new networks to ban (none known, or all banned already).";
+        msg = std::string(co->name) + ": no new networks to ban (none known, or all banned already).";
     }
     storage().save_bans();
     return added;

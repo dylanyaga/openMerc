@@ -710,13 +710,14 @@ TEST_CASE("picking up, using, dropping: one tile inside the map's edge the outer
     for (const auto &r : rows) {
         INFO("at ", r.x, ",", r.y);
         Doer t;
-        Item it = lay(r.fx, r.fy, {.flags = IF_TAKE | IF_USE | IF_USEACTIVATE});
+        Item it = lay(r.fx, r.fy, {.flags = IF_USE | IF_USEACTIVATE});
 
         it->duration = 9;
         put(t.c, r.x, r.y);
         t.c->dir = (unsigned char)r.dir;
         t.does(ACT_USE);
         CHECK(it->active == 9);
+        it->flags |= IF_TAKE;
         t.does(ACT_PICKUP);
         CHECK(it->carried == (unsigned)t.c.nr());
         t.c.hand().hold(it);
@@ -991,6 +992,33 @@ TEST_CASE("using: the item in front, if it can be used at all")
     t.does(ACT_USE);
     CHECK(t.c->cerrno == ERR_FAILED);
     CHECK(lamp->active == 0);
+}
+
+TEST_CASE("using: what a player could take is not used where it lies; an NPC sees to a lamp that could be taken")
+{
+    Doer t;
+    Item scroll = lay(Doer::fx, Doer::fy, {.flags = IF_TAKE | IF_USE | IF_USESPECIAL, .driver = IDR_MANASCROLL});
+
+    ScrollData(scroll).set_amount(1);
+    t.c->mana[ST_BARE] = 60;
+    t.c->mana[ST_MAX] = 200;
+    t.does(ACT_USE);
+    CHECK(t.c->cerrno == ERR_FAILED);
+    CHECK(t.c->mana[ST_BARE] == 60);
+    CHECK(scroll->used == USE_ACTIVE);
+    CHECK(on_tile(Doer::fx, Doer::fy) == (unsigned)scroll.nr());
+
+    t.does(ACT_PICKUP);
+    scroll.use(t.c, true); /* from the backpack it works */
+    CHECK(t.c->mana[ST_BARE] == 61);
+    CHECK(scroll->used == USE_EMPTY);
+
+    Item lamp = lay(Doer::fx, Doer::fy, {.flags = IF_TAKE | IF_USE | IF_USEACTIVATE});
+    lamp->duration = 100;
+    t.c->flags &= ~(unsigned long long)CF_PLAYER;
+    t.does(ACT_USE);
+    CHECK(t.c->cerrno == ERR_SUCCESS);
+    CHECK(lamp->active == 100);
 }
 
 TEST_CASE("bowing and waving: he, those around him and the log hear of it")

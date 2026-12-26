@@ -431,6 +431,12 @@ void use_finish(Character cn)
         cn->cerrno = ERR_FAILED;
         return;
     }
+    /* what can be taken is used once they carry it (a client offers no more): a scroll would go and leave its number on
+       the tile, or serve for ever, as only carried ones are used up */
+    if (cn.is_played() && in.has(IF_TAKE)) {
+        cn->cerrno = ERR_FAILED;
+        return;
+    }
 
     in.use(cn, false); // sets cerrno
 }

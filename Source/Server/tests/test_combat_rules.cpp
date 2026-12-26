@@ -580,14 +580,19 @@ TEST_CASE("hurting: thorns have nobody to hit back at when nobody dealt the blow
     CHECK(!Tile::at(0, 0).has(MF_GFX_INJURED));
 }
 
-TEST_CASE("hurting: a blow by nobody that kills leaves no mark on the empty record")
+TEST_CASE("hurting: a deadly blow by nobody, as with a trap, names no killer and leaves no mark on the empty record")
 {
     BlankWorld w;
     Pair p(false, true);
+    Listener ear(MAXPLAYER - 1);
 
+    ear.attach(p.co.nr());
     p.co->luck = 0;
     p.co->a_hp = 600;
     p.co.hurt(Character(), 250, 0);
+    const std::string said = all_told(ear);
+    CHECK(has(said, "Oh dear, that blow was fatal.\n"));
+    CHECK_FALSE(has(said, "killed you"));
     CHECK(Character(0)->cerrno == 0);
 }
 

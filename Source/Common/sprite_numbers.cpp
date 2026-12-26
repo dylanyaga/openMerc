@@ -49,3 +49,16 @@ std::vector<int> free_character_sets(const std::function<bool(int)> &taken)
     }
     return out;
 }
+
+int free_run(int count, const std::function<bool(int)> &taken, int from, int to)
+{
+    int run = 0;
+
+    for (int nr = std::max(from, 1); nr <= to; nr++) {
+        run = taken(nr) ? 0 : run + 1;
+        if (run == count) {
+            return nr - count + 1;
+        }
+    }
+    return -1;
+}

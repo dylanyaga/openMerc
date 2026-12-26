@@ -526,6 +526,29 @@ bool read_file(const std::string &path, std::string &text, std::string &err)
     return true;
 }
 
+/* how he hangs in chains, if there is a file that says it */
+bool add_chains(const fs::path &folder, PoseSet &poses, std::string &err)
+{
+    const std::string path = (folder / (std::string(IN_CHAINS) + ".toml")).string();
+    std::error_code ec;
+    std::string text;
+    PoseSet chained;
+
+    if (!fs::exists(path, ec)) {
+        return true;
+    }
+    if (!read_file(path, text, err)) {
+        return false;
+    }
+    if (!poses_from_toml(text, chained, err)) {
+        err = path + ": " + err;
+        return false;
+    }
+    poses.in_chains = chained.stand;
+    poses.in_chains->in_irons = true;
+    return true;
+}
+
 } // namespace
 
 std::string figure_toml(const Figure &f)
@@ -766,7 +789,7 @@ bool load_figure(const std::string &path, Figure &figure, PoseSet &poses, std::s
         err = of_poses + ": " + err;
         return false;
     }
-    return true;
+    return figure.kind != BodyKind::Person || add_chains(fs::path(of_poses).parent_path(), poses, err);
 }
 
 bool load_look(const std::string &path, Figure &look, std::string &err)

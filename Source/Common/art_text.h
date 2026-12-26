@@ -67,7 +67,9 @@ struct Art {
     int status = 0;      /* an object's animation: the item status that plays it */
     uint32_t blocks = 0; /* a wall: the map flags painted with it, MF_MOVEBLOCK and MF_SIGHTBLOCK */
     ArtLight light;
-    std::string figure = {}; /* a character: the file Sprite Studio draws it from, without folder and ending; or none */
+    /* a character, or an object that is somebody who stands there: the file Sprite Studio draws it from, without folder and
+       ending; or none */
+    std::string figure = {};
 
     bool has(int nr) const
     {

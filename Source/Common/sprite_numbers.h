@@ -38,4 +38,7 @@ std::string sprite_file(int number);
    `taken` says whether a number has a picture or is kept for one. */
 std::vector<int> free_character_sets(const std::function<bool(int)> &taken);
 
+/* the lowest number from which `count` are free in a row, for a new thing; -1: there is no room */
+int free_run(int count, const std::function<bool(int)> &taken, int from = FIRST_NEW_SPRITE, int to = ITEM_SPRITE_MAX);
+
 #endif

@@ -12,9 +12,11 @@
  **************************************************************************/
 #include "edit/stage.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "Common/char_motion.h"
+#include "draw/character_set.h"
 
 namespace {
 
@@ -40,6 +42,14 @@ int side_of(int facing)
     }
 }
 
+/* the picture in chains that shows most of what is to be seen from there */
+int chained_picture(int facing)
+{
+    const bool south = facing == DX_RIGHT || facing == DX_RIGHTDOWN || facing == DX_DOWN || facing == DX_LEFTDOWN;
+
+    return FIRST_CHAINED + (south ? 0 : 1);
+}
+
 void add(std::vector<int> &out, const CharMotion &m, int beyond = 0)
 {
     for (int i = 0; i < m.pictures; i++) {
@@ -51,6 +61,9 @@ void add(std::vector<int> &out, const CharMotion &m, int beyond = 0)
 
 bool has_facing(int motion, int facing)
 {
+    if (motion == STAGE_IN_CHAINS) {
+        return std::ranges::find(CHAINED_FACINGS, facing) != std::end(CHAINED_FACINGS);
+    }
     return motion < FIRST_ACTION || side_of(facing) == facing;
 }
 
@@ -58,6 +71,9 @@ std::vector<int> motion_pictures(int motion, int facing)
 {
     std::vector<int> out;
 
+    if (motion == STAGE_IN_CHAINS) {
+        return {chained_picture(facing)};
+    }
     if (motion == 2) { /* once round, eighth by eighth: the turns that lead on from where the last one ended */
         for (int eighth = 0, from = facing, came = 0; eighth < 8; eighth++) {
             for (const CharMotion &m : CHAR_MOTIONS) {

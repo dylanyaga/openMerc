@@ -225,6 +225,9 @@ void Window::menus()
         if (ImGui::MenuItem("Put in the game...", "Ctrl+E", false, document.is_open())) {
             open_next = "Put in the game";
         }
+        if (ImGui::MenuItem("Put in the game in chains...", nullptr, false, document.is_open() && can_be_chained())) {
+            open_next = "Put in the game in chains";
+        }
         if (ImGui::MenuItem("Save pictures to a folder...", nullptr, false, document.is_open())) {
             open_next = "Save pictures to a folder";
         }
@@ -699,9 +702,17 @@ void Window::person(const char *place, const Picture &picture, ImVec2 centre, fl
     }
 }
 
+bool Window::can_be_chained() const
+{
+    return document.poses().in_chains.has_value();
+}
+
 void Window::motions()
 {
     for (int i = 0; i < STAGE_MOTION_COUNT; i++) {
+        if (i == STAGE_IN_CHAINS && !can_be_chained()) {
+            continue;
+        }
         if (i > 0) {
             ImGui::SameLine(0, 4);
         }
@@ -761,6 +772,9 @@ void Window::ways()
 
 void Window::middle()
 {
+    if (stage.motion == STAGE_IN_CHAINS && !can_be_chained()) { /* the one before was in chains */
+        stage.motion = 0;
+    }
     std::vector<int> shown;
     const float below = 2 * ImGui::GetFrameHeightWithSpacing() + 124 + 12;
 
@@ -892,6 +906,8 @@ void Window::popups()
             std::ranges::sort(characters, {}, [](const auto &c) { return c.first; });
         } else if (open_next == "Put in the game" || open_next == "Save pictures to a folder") {
             hand_over.begin(document);
+        } else if (open_next == "Put in the game in chains") {
+            hand_over.begin(document, CastAs::InChains);
         }
         ImGui::OpenPopup(open_next.c_str());
         open_next.clear();
@@ -974,6 +990,7 @@ void Window::popups()
         }
     });
     popup("Put in the game", [&] { game_changed |= hand_over.game(document); });
+    popup("Put in the game in chains", [&] { game_changed |= hand_over.game(document); });
     popup("Save pictures to a folder", [&] { hand_over.folder(document); });
     popup("Not saved yet", [&] {
         const auto go_on = [&] {

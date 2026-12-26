@@ -91,15 +91,29 @@ std::vector<Picture> draw_pictures(const Figure &figure, const std::vector<const
     std::vector<Picture> drawn(wanted.size());
 
     for_each_index(poses.size(), threads, [&](size_t i) { surfaces[i] = figure_surface(figure, *poses[i]); });
-    for_each_index(wanted.size(), threads, [&](size_t i) {
-        drawn[i] = draw_surface(surfaces[pose_of[i]], figure.materials, wanted[i]->yaw, view);
-    });
+    for_each_index(wanted.size(), threads,
+                   [&](size_t i) { drawn[i] = draw_surface(surfaces[pose_of[i]], wanted[i]->yaw, view); });
     return drawn;
 }
 
-PictureSet draw_set(const Figure &figure, const PoseSet &poses, const View &view)
+std::vector<SetPicture> chained_pictures(const PoseSet &poses)
 {
-    const std::vector<SetPicture> all = set_pictures(poses);
+    std::vector<SetPicture> out;
+
+    for (const int facing : CHAINED_FACINGS) {
+        if (poses.in_chains) {
+            const int frame = (int)out.size();
+
+            out.push_back({FIRST_CHAINED + frame, *poses.in_chains, facing_yaw(facing), IN_CHAINS, frame});
+        }
+    }
+    return out;
+}
+
+namespace {
+
+PictureSet draw_all(const Figure &figure, const std::vector<SetPicture> &all, const View &view)
+{
     std::vector<const SetPicture *> wanted;
     PictureSet out;
 
@@ -112,6 +126,18 @@ PictureSet draw_set(const Figure &figure, const PoseSet &poses, const View &view
         out[all[i].offset] = drawn[i];
     }
     return out;
+}
+
+} // namespace
+
+PictureSet draw_set(const Figure &figure, const PoseSet &poses, const View &view)
+{
+    return draw_all(figure, set_pictures(poses), view);
+}
+
+PictureSet draw_chained(const Figure &figure, const PoseSet &poses)
+{
+    return draw_all(figure, chained_pictures(poses), {});
 }
 
 bool save_set(const PictureSet &pictures, const std::string &folder, bool replace, std::string &err)

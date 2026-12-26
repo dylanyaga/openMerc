@@ -1,0 +1,7 @@
+name = "In chains"
+
+# what the numbers of a pose are; angles in tenths of a degree, forward and rise in tenths of a pixel
+values = ["lean", "nod", "right_arm", "right_arm_out", "right_arm_turn", "right_elbow", "left_arm", "left_arm_out", "left_arm_turn", "left_elbow", "right_leg", "right_leg_out", "right_ankle", "left_leg", "left_leg_out", "left_ankle", "forward", "rise"]
+
+# how every person hangs in chains, whatever his other poses are
+stand = [-60, 80, -150, 1230, 650, 340, -150, 1230, 650, 340, 0, 133, 0, 0, 133, 0, 20, 5]

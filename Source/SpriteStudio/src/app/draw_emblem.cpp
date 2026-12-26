@@ -256,8 +256,8 @@ void DrawEmblem::on_him(const Document &document, Textures &textures)
         put_drawing_on(he, board.look("New", true), place);
         const Surface surface = figure_surface(he, document.poses().stand);
 
-        straight = draw_surface(surface, he.materials, facing_yaw(facing));
-        turned = draw_surface(surface, he.materials, facing_yaw(a_little_to_the_side(facing)));
+        straight = draw_surface(surface, facing_yaw(facing));
+        turned = draw_surface(surface, facing_yaw(a_little_to_the_side(facing)));
         drawn = board.revision();
     }
     const auto show_him = [&](const char *where, const Picture &p, Cut cut, ImVec2 size) {

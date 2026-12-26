@@ -100,6 +100,9 @@ bool read_row(const std::vector<TomlValue> &v, Art &a)
     if (!number(-1, 255, a.light.flame) || !number(-64, 64, a.light.stand_x) || !number(-64, 64, a.light.stand_y)) {
         return false;
     }
+    if (a.kind == ArtKind::Object && next < v.size() && v[next].type == TomlValue::Type::string) {
+        a.figure = v[next++].string;
+    }
     return next == v.size();
 }
 
@@ -121,10 +124,12 @@ std::string art_toml(const std::vector<Art> &art)
                        "what it blocks; a character: the figure it is drawn from (Resources/Figures);\n# then what it "
                        "is to the light (thing if it is not said) and, if it shines, "
                        "the row of the picture the light comes from (-1: none);\n# then where it touches the "
-                       "ground, in pixels right of and below the middle of its tile\nart = [\n";
+                       "ground, in pixels right of and below the middle of its tile;\n# then, for an object that is "
+                       "somebody who stands there, the figure it is drawn from\nart = [\n";
 
     for (const Art &a : art) {
-        const bool wall = a.kind == ArtKind::Wall, off = a.light.stand_x || a.light.stand_y;
+        const bool wall = a.kind == ArtKind::Wall, somebody = a.kind == ArtKind::Object && !a.figure.empty();
+        const bool off = a.light.stand_x || a.light.stand_y || somebody;
         const bool shines = a.light.flame >= 0, lit = wall || shines || off || a.light.form != ArtForm::Thing;
 
         text += "  [" + toml_quote(a.name) + ", " + toml_quote(KINDS[(int)a.kind]) + ", " + std::to_string(a.first) +
@@ -143,6 +148,9 @@ std::string art_toml(const std::vector<Art> &art)
         }
         if (off) {
             text += ", " + std::to_string(a.light.stand_x) + ", " + std::to_string(a.light.stand_y);
+        }
+        if (somebody) {
+            text += ", " + toml_quote(a.figure);
         }
         text += "],\n";
     }
@@ -166,7 +174,7 @@ bool art_from_toml(const std::string &text, std::vector<Art> &art, std::string &
             err = "entry " + std::to_string(art.size() + 1) +
                   ": it is [name, kind, first, count, status], a wall's goes on with what it blocks (nothing, way, "
                   "sight, way and sight), a character's with the figure it is drawn from; then what it is to the "
-                  "light, the row of its flame and where it stands";
+                  "light, the row of its flame, where it stands and, for an object, the figure it is drawn from";
             art.clear();
             return false;
         }

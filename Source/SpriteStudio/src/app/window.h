@@ -76,6 +76,7 @@ class Window {
     void ground(ImVec2 centre, float zoom);
     void person(const char *place, const Picture &picture, ImVec2 centre, float zoom, const char *name);
     void motions();
+    bool can_be_chained() const;
     void ways();
     void popups();
     void choose_character();

@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <iterator>
 #include <vector>
 
 #include "Common/art_text.h"
@@ -23,11 +24,24 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/* the sets a new character can have, the first one first */
-std::vector<int> free_sets(const std::string &graphics, const std::vector<Art> &art)
+/* what an entry of the list is for each CastAs, and the offset of its first picture among all we draw */
+struct Entry {
+    ArtKind kind;
+    int count, first_offset;
+    ArtLight light;
+};
+constexpr Entry ENTRIES[] = {{ArtKind::Character, CHARACTER_BLOCK, 0, {}},
+                             /* his feet are a little nearer to us than the middle of the tile */
+                             {ArtKind::Object, (int)std::size(CHAINED_FACINGS), FIRST_CHAINED, {.stand_y = 1}}};
+
+/* the first numbers a new one can have, the best one first */
+std::vector<int> free_places(const std::string &graphics, const std::vector<Art> &art, CastAs as)
 {
     std::vector<bool> taken(CLIENT_SPRITE_MAX + 1);
     std::error_code ec;
+    const auto is_taken = [&taken](int number) {
+        return taken[(size_t)number];
+    };
 
     for (const auto &file : fs::directory_iterator(graphics, ec)) {
         const int number = sprite_number(file.path().filename().string());
@@ -41,36 +55,53 @@ std::vector<int> free_sets(const std::string &graphics, const std::vector<Art> &
             taken[(size_t)number] = true;
         }
     }
-    return free_character_sets([&taken](int number) { return taken[(size_t)number]; });
+    if (as == CastAs::Character) {
+        return free_character_sets(is_taken);
+    }
+    const int first = free_run(ENTRIES[(int)as].count, is_taken);
+
+    return first < 0 ? std::vector<int>() : std::vector<int>{first};
 }
 
-const Art *entry_of(const std::vector<Art> &art, const std::string &figure)
+const Art *entry_of(const std::vector<Art> &art, const std::string &figure, CastAs as)
 {
-    const auto at = std::ranges::find(art, figure, &Art::figure);
+    const auto at = std::ranges::find_if(
+            art, [&](const Art &a) { return a.figure == figure && a.kind == ENTRIES[(int)as].kind; });
 
     return at == art.end() ? nullptr : &*at;
 }
 
 } // namespace
 
-bool find_in_game(const std::string &graphics, const std::string &figure, InGame &out, std::string &err)
+PictureSet draw_cast(const Figure &figure, const PoseSet &poses, CastAs as)
+{
+    return as == CastAs::Character ? draw_set(figure, poses) : draw_chained(figure, poses);
+}
+
+std::string cast_name(const Figure &figure, CastAs as)
+{
+    return figure.name + (as == CastAs::Character ? "" : " in chains");
+}
+
+bool find_in_game(const std::string &graphics, const std::string &figure, CastAs as, InGame &out, std::string &err)
 {
     std::vector<Art> art;
 
     if (!load_art(graphics, art, err)) {
         return false;
     }
-    const Art *entry = entry_of(art, figure);
+    const Art *entry = entry_of(art, figure, as);
 
     out = {.first = entry ? entry->first : 0,
            .name = entry ? entry->name : "",
-           .places = (int)free_sets(graphics, art).size()};
+           .places = (int)free_places(graphics, art, as).size()};
     return true;
 }
 
-bool put_in_game(const PictureSet &pictures, const std::string &graphics, const std::string &figure,
+bool put_in_game(const PictureSet &pictures, const std::string &graphics, const std::string &figure, CastAs as,
                  const std::string &name, InGame &out, std::string &err)
 {
+    const Entry &what = ENTRIES[(int)as];
     std::vector<Art> art; /* as it is now: Studio may have changed it */
     std::vector<std::pair<fs::path, fs::path>> files;
     std::error_code ec;
@@ -79,20 +110,22 @@ bool put_in_game(const PictureSet &pictures, const std::string &graphics, const 
     if (!load_art(graphics, art, err)) {
         return false;
     }
-    const Art *entry = entry_of(art, figure);
+    const Art *entry = entry_of(art, figure, as);
     const bool is_new = !entry;
 
     if (is_new) {
-        const std::vector<int> free = free_sets(graphics, art);
+        const std::vector<int> free = free_places(graphics, art, as);
 
         if (free.empty()) {
-            err = "the game has no room for another character";
+            err = as == CastAs::Character ? "the game has no room for another character"
+                                          : "the game has no room for more pictures";
             return false;
         }
         art.push_back({.name = name,
-                       .kind = ArtKind::Character,
+                       .kind = what.kind,
                        .first = free[0],
-                       .count = CHARACTER_BLOCK,
+                       .count = what.count,
+                       .light = what.light,
                        .figure = figure});
         entry = &art.back();
     }
@@ -107,7 +140,7 @@ bool put_in_game(const PictureSet &pictures, const std::string &graphics, const 
     };
 
     for (const auto &[offset, picture] : pictures) {
-        const fs::path file = fs::path(graphics) / sprite_file(entry->first + offset);
+        const fs::path file = fs::path(graphics) / sprite_file(entry->first + offset - what.first_offset);
 
         files.push_back({file.string() + ".tmp", file});
         if (!save_png(picture, files.back().first.string(), err)) {
@@ -136,6 +169,6 @@ bool put_in_game(const PictureSet &pictures, const std::string &graphics, const 
         }
         return false;
     }
-    out = {.first = entry->first, .name = entry->name, .places = (int)free_sets(graphics, art).size()};
+    out = {.first = entry->first, .name = entry->name, .places = (int)free_places(graphics, art, as).size()};
     return true;
 }

@@ -16,6 +16,7 @@
 #define FIGURES_POSE_H
 
 #include <array>
+#include <optional>
 #include <string>
 
 inline constexpr int WALK_FRAMES = 8;
@@ -45,8 +46,9 @@ struct Pose {
     /* how much farther out than as it stands a leg reaches, in pixels */
     double right_reach1 = 0, left_reach1 = 0, right_reach2 = 0, left_reach2 = 0;
     double right_reach3 = 0, left_reach3 = 0, right_reach4 = 0, left_reach4 = 0;
-    double spin = 0; /* a spider's whole body turned to its left, degrees */
-    double spit = 0; /* how long the jet from its mouth is, in pixels */
+    double spin = 0;       /* a spider's whole body turned to its left, degrees */
+    double spit = 0;       /* how long the jet from its mouth is, in pixels */
+    bool in_irons = false; /* bands around head, wrists and ankles, and neither hat nor weapon, whatever he wears */
 
     bool operator==(const Pose &) const = default;
 };
@@ -124,11 +126,16 @@ struct PoseSet {
     std::array<std::array<Pose, ACTION_FRAMES>, ACTIONS> actions;
     /* how far each picture of a turn is on its way from one facing to the next, degrees of the 45 */
     std::array<double, TURN_FRAMES> turn{0, 11.2, 22.5, 33.7};
+    /* how a person hangs in chains; the same for all of them, so it has a file of its own (IN_CHAINS) */
+    std::optional<Pose> in_chains;
 
     /* everything it can do is standing still */
     static PoseSet still(const Pose &stand);
     bool operator==(const PoseSet &) const = default;
 };
+
+/* the pose set that has nothing but how somebody hangs in chains: poses/in_chains.toml */
+inline constexpr const char *IN_CHAINS = "in_chains";
 
 /* the actions' names in a file, in the order of their pictures */
 inline constexpr const char *ACTION_NAMES[ACTIONS] = {"attack", "pick_up", "attack_around", "attack_other",

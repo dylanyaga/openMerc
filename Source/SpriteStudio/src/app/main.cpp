@@ -40,8 +40,10 @@ int usage()
             "openmerc-sprite-studio draw FIGURE.toml FOLDER [--replace]\n"
             "    draws all pictures of a character into the folder, as NNN.png: Studio's Art page takes them in\n"
             "    --replace       over the pictures that are there already\n"
-            "openmerc-sprite-studio put FIGURE.toml [--graphics FOLDER]\n"
+            "openmerc-sprite-studio put FIGURE.toml [--in-chains] [--graphics FOLDER]\n"
             "    makes it one of the game's characters, or draws it anew there; Studio offers it as a look\n"
+            "    --in-chains     not the character but a thing that stands there: him in chains, for a wall to the\n"
+            "                    north and one to the east; Studio's Art page has it among the objects\n"
             "openmerc-sprite-studio compare FIGURE.toml FIRST [--graphics FOLDER] [--sheet MOTION FILE.png]\n"
             "    how much the figure looks like the game's character whose first picture is FIRST\n"
             "    --graphics      where the game's pictures are (Resources/Graphics of this checkout)\n"
@@ -95,6 +97,7 @@ Resources find_resources()
 struct Asked {
     std::vector<std::string> words;
     bool replace = false;
+    CastAs as = CastAs::Character;
     std::string figures, graphics;                              /* empty: not found */
     std::vector<std::string> sheet, rounds, beside, screenshot; /* empty: not given */
 };
@@ -108,6 +111,7 @@ Asked asked(std::vector<std::string> args)
     a.figures = found.figures;
     a.graphics = found.graphics;
     a.replace = std::erase(args, "--replace") > 0;
+    a.as = std::erase(args, "--in-chains") > 0 ? CastAs::InChains : CastAs::Character;
     if (const std::vector<std::string> folder = take(args, "--graphics", 1); !folder.empty()) {
         a.graphics = folder[0];
     }
@@ -153,8 +157,17 @@ int put(const Asked &a, Subject &subject)
     InGame place;
     std::string err;
 
-    if (!put_in_game(draw_set(subject.figure, subject.poses), a.graphics, file, subject.figure.name, place, err)) {
+    const PictureSet pictures = draw_cast(subject.figure, subject.poses, a.as);
+
+    if (pictures.empty()) {
+        return failed("only a person can be in chains, by the pose in poses/in_chains.toml beside the figure");
+    }
+    if (!put_in_game(pictures, a.graphics, file, a.as, cast_name(subject.figure, a.as), place, err)) {
         return failed(err);
+    }
+    if (a.as == CastAs::InChains) {
+        printf("%s: object %d of the game\n", place.name.c_str(), place.first);
+        return 0;
     }
     printf("%s: character %d of the game, room for %d more\n", place.name.c_str(), place.first, place.places);
     return 0;

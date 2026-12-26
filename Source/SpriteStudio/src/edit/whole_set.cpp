@@ -18,12 +18,13 @@
 
 #include "edit/stage.h"
 
-void WholeSet::draw(const Document &document)
+void WholeSet::draw(const Document &document, CastAs as)
 {
     pictures.clear();
     cut.clear();
-    coming = std::async(std::launch::async,
-                        [figure = document.figure(), poses = document.poses()] { return draw_set(figure, poses); });
+    coming = std::async(std::launch::async, [figure = document.figure(), poses = document.poses(), as] {
+        return draw_cast(figure, poses, as);
+    });
 }
 
 const PictureSet *WholeSet::ready()

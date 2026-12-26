@@ -46,6 +46,7 @@ struct Surface {
     std::vector<Corner> corners;
     std::vector<Triangle> triangles;
     std::vector<Emblem> emblems;
+    std::vector<Material> materials;
 };
 
 /* how finely a part is made of triangles */

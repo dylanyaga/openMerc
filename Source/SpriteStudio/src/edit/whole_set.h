@@ -19,11 +19,12 @@
 
 #include "draw/character_set.h"
 #include "edit/document.h"
+#include "edit/in_game.h"
 
 class WholeSet {
   public:
-    /* begins to draw `document` as it is now */
-    void draw(const Document &document);
+    /* begins to draw `document` as it is now: what draw_cast() gives */
+    void draw(const Document &document, CastAs as = CastAs::Character);
     /* the pictures, or nullptr while they are being drawn */
     const PictureSet *ready();
     /* losses() of them */

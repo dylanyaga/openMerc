@@ -658,6 +658,45 @@ TEST_CASE("the window: a character is put into the game, changed, and put there 
     CHECK(art.size() == 1);
 }
 
+TEST_CASE("the window: who can be in chains is shown so, and is put into the game as a thing")
+{
+    Program p;
+    PoseSet file = PoseSet::still({.lean = 30});
+    std::vector<Art> art;
+
+    file.name = "In chains";
+    CHECK_FALSE(p.screen->has("In chains")); /* there is no such pose */
+    std::ofstream(p.scratch.file("poses/in_chains.toml")) << poses_toml(file);
+    REQUIRE_MESSAGE(p.window->open(p.scratch.file("two.toml"), p.err), p.err);
+    p.screen->frame();
+    p.screen->click("In chains");
+    CHECK(p.window->stage.motion == STAGE_IN_CHAINS);
+    CHECK_FALSE(p.screen->has("way " + std::to_string(DX_DOWN)));
+    p.screen->click("way " + std::to_string(DX_RIGHT));
+    CHECK(p.window->stage.picture() == FIRST_CHAINED);
+
+    p.menu("File", "Put in the game in chains...");
+    CHECK(p.screen->shows("Two in chains becomes one of the game's objects"));
+    until_drawn(p);
+    p.screen->click("Put it in the game");
+    CHECK(p.screen->shows("Two in chains is in the game."));
+    p.wait();
+    p.screen->click("OK");
+    p.wait();
+    REQUIRE(load_art(p.scratch.file("graphics"), art, p.err));
+    REQUIRE(art.size() == 1);
+    CHECK(art[0].name == "Two in chains");
+    CHECK(art[0].kind == ArtKind::Object);
+    CHECK(art[0].figure == "two");
+
+    std::filesystem::remove(p.scratch.file("poses/in_chains.toml")); /* now somebody who can't be */
+    REQUIRE_MESSAGE(p.window->open(p.scratch.file("one.toml"), p.err), p.err);
+    p.screen->frame();
+    CHECK(p.window->stage.motion == 0);
+    p.screen->frame();
+    CHECK_FALSE(p.screen->has("In chains"));
+}
+
 TEST_CASE("the window: a character that is too large says so before it is put into the game")
 {
     Program p;

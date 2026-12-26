@@ -23,8 +23,9 @@
 /* what he can be asked to do, by the names people have for it */
 inline constexpr const char *STAGE_MOTIONS[] = {"Stand",         "Walk",         "Turn round", "Attack",
                                                 "Attack around", "Other attack", "Pick up",    "Bow",
-                                                "Wave",          "Give",         "Use skill"};
+                                                "Wave",          "Give",         "Use skill",  "In chains"};
 inline constexpr int STAGE_MOTION_COUNT = (int)std::size(STAGE_MOTIONS);
+inline constexpr int STAGE_IN_CHAINS = STAGE_MOTION_COUNT - 1; /* only who has that pose */
 
 /* the ways to look, from left to right as a row of them reads best: from his back round to his front */
 inline constexpr int STAGE_FACINGS[] = {DX_LEFTDOWN, DX_DOWN, DX_RIGHTDOWN, DX_RIGHT,

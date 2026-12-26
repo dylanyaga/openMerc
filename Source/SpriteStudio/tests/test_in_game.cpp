@@ -12,6 +12,7 @@
  **************************************************************************/
 #include "figures_test.h"
 
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <thread>
@@ -84,10 +85,12 @@ TEST_CASE("a character gets a set of its own among the game's, and keeps it")
     InGame place;
     PictureSet there;
 
-    REQUIRE(find_in_game(game.folder, "dwarf", place, game.err));
+    REQUIRE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
     CHECK(place.first == 0);
     CHECK(place.places == 28); /* 30 above the game's own pictures; two are taken */
-    REQUIRE_MESSAGE(put_in_game(some_pictures(200), game.folder, "dwarf", "Old dwarf", place, game.err), game.err);
+    REQUIRE_MESSAGE(
+            put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Old dwarf", place, game.err),
+            game.err);
     CHECK(place.first == 62416);
     CHECK(place.name == "Old dwarf");
     CHECK(place.places == 27);
@@ -109,10 +112,12 @@ TEST_CASE("a character gets a set of its own among the game's, and keeps it")
     /* somebody calls him something else in Studio; then he is drawn anew */
     art[3].name = "Gimbal";
     REQUIRE(save_art(game.folder, art, game.err));
-    REQUIRE(find_in_game(game.folder, "dwarf", place, game.err));
+    REQUIRE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
     CHECK(place.first == 62416);
     CHECK(place.name == "Gimbal");
-    REQUIRE_MESSAGE(put_in_game(some_pictures(90), game.folder, "dwarf", "Old dwarf", place, game.err), game.err);
+    REQUIRE_MESSAGE(
+            put_in_game(some_pictures(90), game.folder, "dwarf", CastAs::Character, "Old dwarf", place, game.err),
+            game.err);
     CHECK(place.first == 62416);
     CHECK(place.name == "Gimbal");
     REQUIRE(load_original(game.folder, 62416, there, game.err));
@@ -121,8 +126,73 @@ TEST_CASE("a character gets a set of its own among the game's, and keeps it")
     CHECK(game.art()[3].name == "Gimbal");
     CHECK(game.files() == 5);
 
-    REQUIRE(put_in_game(some_pictures(10), game.folder, "elf", "Old dwarf", place, game.err));
+    REQUIRE(put_in_game(some_pictures(10), game.folder, "elf", CastAs::Character, "Old dwarf", place, game.err));
     CHECK(place.first == 61392); /* the figure's file counts, not the name */
+}
+
+TEST_CASE("him in chains is a thing of the game, beside the character he is")
+{
+    Game game;
+    InGame place;
+    const auto chained = [](uint8_t red) {
+        return PictureSet{{FIRST_CHAINED, dot(30, 30, red)}, {FIRST_CHAINED + 1, dot(31, 30, red)}};
+    };
+    const auto shows = [&game](int number, const Picture &p) {
+        PictureSet there;
+
+        REQUIRE_MESSAGE(load_original(game.folder, number, there, game.err), game.err);
+        CHECK(there.at(0) == p);
+    };
+
+    REQUIRE(save_png(dot(1, 1), game.scratch.file(sprite_file(FIRST_NEW_SPRITE + 1)), game.err));
+    REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
+    REQUIRE(find_in_game(game.folder, "dwarf", CastAs::InChains, place, game.err));
+    CHECK(place.first == 0); /* the character of that figure is another one */
+    CHECK(place.places == 1);
+    REQUIRE_MESSAGE(
+            put_in_game(chained(50), game.folder, "dwarf", CastAs::InChains, "Dwarf in chains", place, game.err),
+            game.err);
+    CHECK(place.first == FIRST_NEW_SPRITE + 2); /* the first two free ones in a row */
+    shows(place.first, dot(30, 30, 50));
+    shows(place.first + 1, dot(31, 30, 50));
+    std::vector<Art> art = game.art();
+
+    REQUIRE(art.size() == 5);
+    CHECK(art[4].kind == ArtKind::Object);
+    CHECK(art[4].count == 2);
+    CHECK(art[4].figure == "dwarf");
+    CHECK(art[4].light.form == ArtForm::Thing);
+
+    /* each is drawn anew where it is */
+    art[4].name = "Gimbal, caught";
+    std::ranges::reverse(art);
+    REQUIRE(save_art(game.folder, art, game.err));
+    REQUIRE(put_in_game(chained(90), game.folder, "dwarf", CastAs::InChains, "Dwarf in chains", place, game.err));
+    CHECK(place.first == FIRST_NEW_SPRITE + 2);
+    CHECK(place.name == "Gimbal, caught");
+    shows(place.first, dot(30, 30, 90));
+    REQUIRE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
+    CHECK(place.first == 62416);
+    CHECK(place.name == "Dwarf");
+    CHECK(art_toml(game.art()) == art_toml(art));
+
+    art.push_back({.name = "All of it", .first = FIRST_NEW_SPRITE + 4, .count = 30764});
+    REQUIRE(save_art(game.folder, art, game.err));
+    CHECK_FALSE(put_in_game(chained(90), game.folder, "elf", CastAs::InChains, "Elf", place, game.err));
+    CHECK(game.err == "the game has no room for more pictures");
+}
+
+TEST_CASE("what a figure gives for the game: all of a character, or the two pictures in chains")
+{
+    const Figure he = plain_figure({ball(Bone::Torso, Side::Middle, 50, 5)});
+    PoseSet poses = standing();
+
+    CHECK(draw_cast(he, poses, CastAs::InChains).empty());
+    poses.in_chains = Pose{.lean = 20};
+    CHECK(draw_cast(he, poses, CastAs::Character) == draw_set(he, poses));
+    CHECK(draw_cast(he, poses, CastAs::InChains) == draw_chained(he, poses));
+    CHECK(cast_name(he, CastAs::Character) == "Test");
+    CHECK(cast_name(he, CastAs::InChains) == "Test in chains");
 }
 
 TEST_CASE("Studio is told of new pictures by the list's time, also when the list stays the same")
@@ -130,12 +200,12 @@ TEST_CASE("Studio is told of new pictures by the list's time, also when the list
     Game game;
     InGame place;
 
-    REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", "Dwarf", place, game.err));
+    REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
     const std::string before = game.list();
     const fs::file_time_type past = fs::last_write_time(game.scratch.file("art.toml")) - std::chrono::hours(1);
 
     fs::last_write_time(game.scratch.file("art.toml"), past);
-    REQUIRE(put_in_game(some_pictures(90), game.folder, "dwarf", "Dwarf", place, game.err));
+    REQUIRE(put_in_game(some_pictures(90), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
     CHECK(game.list() == before);
     CHECK(fs::last_write_time(game.scratch.file("art.toml")) > past);
 }
@@ -149,13 +219,13 @@ TEST_CASE("a character that can't be put into the game leaves it as it was")
     SUBCASE("a picture can't be written")
     {
         fs::create_directories(game.scratch.dir / "62480.png.tmp" / "x");
-        CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", "Dwarf", place, game.err));
+        CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
         CHECK(game.files() == 3);
     }
     SUBCASE("the list can't be written")
     {
         fs::create_directories(game.scratch.dir / "art.toml.tmp" / "x");
-        CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", "Dwarf", place, game.err));
+        CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
         CHECK(game.files() == 3);
     }
     SUBCASE("there is no room")
@@ -164,7 +234,7 @@ TEST_CASE("a character that can't be put into the game leaves it as it was")
 
         art.push_back({.name = "All of it", .first = FIRST_NEW_SPRITE, .count = 30768});
         REQUIRE(save_art(game.folder, art, game.err));
-        CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", "Dwarf", place, game.err));
+        CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
         CHECK(game.err == "the game has no room for another character");
         CHECK(game.files() == 2);
         CHECK(game.art().size() == 4);
@@ -181,9 +251,9 @@ TEST_CASE("a list of art that can't be read is not written over")
     InGame place;
 
     std::ofstream(game.scratch.file("art.toml")) << "art = [ [\"Lamp\", \"lamp\", 1, 1, 0] ]\n";
-    CHECK_FALSE(find_in_game(game.folder, "dwarf", place, game.err));
+    CHECK_FALSE(find_in_game(game.folder, "dwarf", CastAs::Character, place, game.err));
     game.err.clear();
-    CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", "Dwarf", place, game.err));
+    CHECK_FALSE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
     CHECK(game.err.find("art.toml") != std::string::npos);
     CHECK(game.files() == 2);
     CHECK(game.list().find("lamp") != std::string::npos);
@@ -194,10 +264,10 @@ TEST_CASE("pictures that can't be replaced: it says how many are new already")
     Game game;
     InGame place;
 
-    REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", "Dwarf", place, game.err));
+    REQUIRE(put_in_game(some_pictures(200), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
     fs::remove(game.scratch.file("62480.png"));
     fs::create_directories(game.scratch.dir / "62480.png" / "x");
-    CHECK_FALSE(put_in_game(some_pictures(90), game.folder, "dwarf", "Dwarf", place, game.err));
+    CHECK_FALSE(put_in_game(some_pictures(90), game.folder, "dwarf", CastAs::Character, "Dwarf", place, game.err));
     CHECK(game.err.find("(1 of 3 pictures are new)") != std::string::npos);
     CHECK(game.files() == 5); /* those that were there; none is lost and nothing is left over */
     CHECK(game.art().size() == 4);
@@ -211,6 +281,7 @@ TEST_CASE("the motions in which a character is cut off are named, with how much"
         pictures[p.offset] = dot(30, 30);
     }
     CHECK(losses(pictures).empty());
+    CHECK(losses({{FIRST_CHAINED, dot(30, 30)}}).empty());
     pictures[64 + 9].lost = 1;
     CHECK(losses(pictures) == "Walk: 1 picture, 1 pixel");
     pictures[8].lost = 2;

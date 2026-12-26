@@ -25,12 +25,12 @@ class HandOver {
   public:
     HandOver(SDL_Renderer *renderer, std::string graphics);
 
-    /* the question comes up: begins to draw the character */
-    void begin(const Document &document);
+    /* the question comes up: begins to draw the character, or him in chains */
+    void begin(const Document &document, CastAs cast = CastAs::Character);
     /* what the question's window shows. True once when the pictures of the game are others now. */
     bool game(Document &document);
     void folder(const Document &document);
-    /* the number of the character's first picture in the game; 0: it is not there */
+    /* the number of its first picture in the game; 0: it is not there */
     int first() const
     {
         return place.first;
@@ -40,10 +40,14 @@ class HandOver {
     /* the pictures, or nullptr while they are being drawn; shows how far they are and what is wrong */
     const PictureSet *drawn();
     void close_button(const char *name);
+    /* what putting it in the game will do, and what can be done with it then */
+    void what_will_happen(const std::string &name) const;
+    void what_now() const;
 
     SDL_Renderer *renderer;
     std::string graphics;
     WholeSet set;
+    CastAs as = CastAs::Character;
     InGame place;
     FileDialog dialog;
     std::string into; /* the folder */

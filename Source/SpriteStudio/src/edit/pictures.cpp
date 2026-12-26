@@ -26,8 +26,10 @@ void Pictures::follow(const Document &document)
     any = true;
     drawn.clear();
     all.clear();
-    for (const SetPicture &p : set_pictures(document.poses())) {
-        all.emplace(p.offset, p);
+    for (const std::vector<SetPicture> &some : {set_pictures(document.poses()), chained_pictures(document.poses())}) {
+        for (const SetPicture &p : some) {
+            all.emplace(p.offset, p);
+        }
     }
 }
 

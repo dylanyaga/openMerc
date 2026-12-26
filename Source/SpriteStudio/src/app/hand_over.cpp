@@ -32,12 +32,13 @@ std::string figure_of(const Document &document)
 HandOver::HandOver(SDL_Renderer *r, std::string graphics_folder) : renderer(r), graphics(std::move(graphics_folder))
 {}
 
-void HandOver::begin(const Document &document)
+void HandOver::begin(const Document &document, CastAs cast)
 {
+    as = cast;
     problem.clear();
     done = false;
-    find_in_game(graphics, figure_of(document), place, problem);
-    set.draw(document);
+    find_in_game(graphics, figure_of(document), as, place, problem);
+    set.draw(document, as);
 }
 
 const PictureSet *HandOver::drawn()
@@ -68,24 +69,47 @@ void HandOver::close_button(const char *name)
     }
 }
 
+void HandOver::what_will_happen(const std::string &name) const
+{
+    const bool character = as == CastAs::Character;
+
+    if (place.first) {
+        ImGui::Text("%s is in the game already. It is drawn anew there,\n"
+                    "and %s in the game that looks like this changes too.",
+                    name.c_str(), character ? "everyone" : "everything");
+    } else if (character) {
+        ImGui::Text("%s becomes one of the game's characters.\nThere is room for %d more.", name.c_str(), place.places);
+    } else {
+        ImGui::Text("%s becomes one of the game's objects, as a thing that stands there:\n"
+                    "one picture for a wall to the north, one for a wall to the east.",
+                    name.c_str());
+    }
+}
+
+void HandOver::what_now() const
+{
+    if (as == CastAs::Character) {
+        ImGui::TextUnformatted("In Studio, choose it as the look of a character: it is in the list by this name.\n"
+                               "The client has it from its next start with \"make run\" in Source/Client.");
+    } else {
+        ImGui::TextUnformatted(
+                "In Studio, it is on the Art page, among the objects. \"Use it in a new item\" makes the\n"
+                "thing to put on the map: picture 0 is for a wall to the north, picture 1 for one to the\n"
+                "east. The client has it from its next start with \"make run\" in Source/Client.");
+    }
+}
+
 bool HandOver::game(Document &document)
 {
-    const std::string name = place.first ? place.name : document.figure().name;
+    const std::string name = place.first ? place.name : cast_name(document.figure(), as);
 
     if (done) {
         ImGui::TextColored(GOOD, "%s is in the game.", name.c_str());
-        ImGui::TextUnformatted("In Studio, choose it as the look of a character: it is in the list by this name.\n"
-                               "The client has it from its next start with \"make run\" in Source/Client.");
+        what_now();
         close_button("OK");
         return false;
     }
-    if (place.first) {
-        ImGui::Text("%s is in the game already. It is drawn anew there,\n"
-                    "and everyone in the game who looks like this changes too.",
-                    name.c_str());
-    } else {
-        ImGui::Text("%s becomes one of the game's characters.\nThere is room for %d more.", name.c_str(), place.places);
-    }
+    what_will_happen(name);
     if (document.dirty()) {
         ImGui::TextUnformatted("Your changes are saved as well.");
     }
@@ -96,7 +120,7 @@ bool HandOver::game(Document &document)
     if (ImGui::Button(place.first ? "Update it" : "Put it in the game")) {
         problem.clear();
         put = done = (!document.dirty() || document.save(problem)) &&
-                     put_in_game(*pictures, graphics, figure_of(document), name, place, problem);
+                     put_in_game(*pictures, graphics, figure_of(document), as, name, place, problem);
     }
     ImGui::EndDisabled();
     ImGui::SameLine();

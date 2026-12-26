@@ -33,6 +33,14 @@ bands, spot rows, ladybird, or one you draw) and rings on its legs (red knees, b
 widow, Redback, Red widow, Garden cross spider, Wasp spider, Wolf spider, Ladybird spider and Red-knee tarantula.
 People's clothes do not go on a spider, nor its markings on people. A spider's file holds its own `kind`.
 
+## In chains
+
+The last button below the character, **In chains**, shows him as a prisoner: arms and legs spread, with irons around his
+head, wrists and ankles. Everybody but a spider can be shown so, whatever he wears; his hat and his weapon are gone while
+he hangs there. **File > Put in the game in chains...** makes him one of the game's objects, with one picture for a wall to the
+north and one for a wall to the east. In Studio he is on the Art page: *Use it in a new item...* makes the thing to put on the
+map.
+
 ## Getting it
 
 Linux:

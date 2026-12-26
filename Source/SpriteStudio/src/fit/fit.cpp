@@ -153,7 +153,7 @@ double Judge::operator()(const Subject &subject) const
             surface = figure_surface(subject.figure, p.pose, mesh);
             made = &p;
         }
-        sum += resemblance(original.at(offset), draw_surface(surface, subject.figure.materials, p.yaw, view));
+        sum += resemblance(original.at(offset), draw_surface(surface, p.yaw, view));
         sum -= odd * oddness(p.pose);
     }
     return offsets.empty() ? 0 : sum / (double)offsets.size();

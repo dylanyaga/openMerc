@@ -18,6 +18,7 @@
 #include <numbers>
 #include <optional>
 
+#include "figure/irons.h"
 #include "figure/worn.h"
 
 namespace {
@@ -528,11 +529,16 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const 
 
 Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
 {
-    const Figure figure = as_seen(whole);
+    Figure figure = as_seen(pose.in_irons ? disarmed(whole) : whole);
     const Skeleton skeleton =
             figure.kind == BodyKind::Spider ? place_spider(figure.spider, pose) : place_bones(figure.body, pose);
     std::vector<Edge> under;
     Surface s;
+
+    if (pose.in_irons) {
+        put_in_irons(figure);
+    }
+    s.materials = figure.materials;
 
     for (const Worn &w : figure.worn) {
         s.emblems.push_back(placed(w, figure, skeleton));

@@ -213,10 +213,10 @@ Vec3 Eye::place(const Vec3 &v) const
 
 Picture draw_figure(const Figure &figure, const Pose &pose, double yaw, const View &view)
 {
-    return draw_surface(figure_surface(figure, pose), figure.materials, yaw, view);
+    return draw_surface(figure_surface(figure, pose), yaw, view);
 }
 
-Picture draw_surface(const Surface &surface, const std::vector<Material> &materials, double yaw, const View &view)
+Picture draw_surface(const Surface &surface, double yaw, const View &view)
 {
     const Eye eye(view, yaw);
     const Vec3 light = unit(view.light);
@@ -260,7 +260,7 @@ Picture draw_surface(const Surface &surface, const std::vector<Material> &materi
                              : surface.emblems[(size_t)t.emblem].material_at(
                                        on_part(&Surface::Corner::aside), on_part(&Surface::Corner::down), t.material);
 
-        const Material &m = materials[(size_t)material];
+        const Material &m = surface.materials[(size_t)material];
         const Vec3 colour = lit(m, unit(normal), light);
 
         if (!m.grain && m.pattern == Pattern::Plain) {

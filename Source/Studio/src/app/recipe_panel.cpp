@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <optional>
 #include "imgui.h"
 #include "Common/recipe_data.h"
 
@@ -245,19 +246,8 @@ bool miss_editor(RecipeBook &b)
     return commit;
 }
 
-/* what a row's menu or its x asks for */
-struct RowWish {
-    enum class What {
-        nothing,
-        remove,
-        up,
-        down
-    } what = What::nothing;
-    size_t row = 0;
-};
-
-/* the row's right-click menu, on a selectable under the whole row that is there only for it */
-void row_menu(const std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, RowWish &wish)
+/* the row's right-click menu, on a selectable under the whole row that is there only for it; `remove` = the row to go */
+void row_menu(const std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, std::optional<size_t> &remove)
 {
     ImGui::Selectable("##row", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap,
                       ImVec2(0, ImGui::GetFrameHeight()));
@@ -268,47 +258,20 @@ void row_menu(const std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, 
     if (ImGui::MenuItem("Copy it into the new row below")) { /* the same two items twice are refused: change it first */
         ui.draft = rows[r];
     }
-    if (ImGui::MenuItem("Move up", nullptr, false, r > 0)) {
-        wish = {RowWish::What::up, r};
-    }
-    if (ImGui::MenuItem("Move down", nullptr, false, r + 1 < rows.size())) {
-        wish = {RowWish::What::down, r};
-    }
     if (ImGui::MenuItem("Delete the row")) {
-        wish = {RowWish::What::remove, r};
+        remove = r;
     }
     ImGui::EndPopup();
 }
 
-/* does what was asked for; false when nothing was */
-bool grant(const RowWish &wish, std::vector<RecipeBook::Row> &rows)
-{
-    const auto at = rows.begin() + (std::ptrdiff_t)wish.row;
-
-    switch (wish.what) {
-    case RowWish::What::nothing:
-        return false;
-    case RowWish::What::remove:
-        rows.erase(at);
-        break;
-    case RowWish::What::up:
-        std::iter_swap(at, at - 1);
-        break;
-    case RowWish::What::down:
-        std::iter_swap(at, at + 1);
-        break;
-    }
-    return true;
-}
-
 /* the cells of one row: ingredient, base, result or refusal, x; true when a value of it changed */
-bool row_cells(std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, RowWish &wish)
+bool row_cells(std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, std::optional<size_t> &remove)
 {
     RecipeBook::Row &row = rows[r];
     bool commit = false;
 
     ImGui::TableNextColumn();
-    row_menu(rows, r, ui, wish);
+    row_menu(rows, r, ui, remove);
     ImGui::SameLine();
     commit |= pick_template("ingredient", row.ingredient, ui, true, EMPTY_HAND, -1);
     ImGui::TableNextColumn();
@@ -327,7 +290,7 @@ bool row_cells(std::vector<RecipeBook::Row> &rows, size_t r, RecipeUi &ui, RowWi
     }
     ImGui::TableNextColumn();
     if (ImGui::SmallButton("x")) {
-        wish = {RowWish::What::remove, r};
+        remove = r;
     }
     return commit;
 }
@@ -349,17 +312,20 @@ bool rows_table(RecipeBook &b, RecipeUi &ui)
     ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 26);
     ImGui::TableSetupScrollFreeze(0, 1);
     ImGui::TableHeadersRow();
-    RowWish wish;
+    std::optional<size_t> remove;
     bool commit = false;
 
     for (size_t r = 0; r < b.rows.size(); r++) {
         ImGui::TableNextRow();
         ImGui::PushID((int)r);
-        commit |= row_cells(b.rows, r, ui, wish);
+        commit |= row_cells(b.rows, r, ui, remove);
         ImGui::PopID();
     }
     ImGui::EndTable();
-    return grant(wish, b.rows) || commit;
+    if (remove) {
+        b.rows.erase(b.rows.begin() + (std::ptrdiff_t)*remove);
+    }
+    return remove || commit;
 }
 
 /* the row about to be added, below the table; true when it is to be */

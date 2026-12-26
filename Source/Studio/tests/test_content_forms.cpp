@@ -248,27 +248,24 @@ TEST_CASE("a recipe book: what is chosen by name goes into the row at once, in a
     CHECK(g.said.empty());
 }
 
-TEST_CASE("a recipe book: a row goes with its x or from its menu, and moves up and down")
+TEST_CASE("a recipe book: a row goes with its x or from its menu")
 {
     Ground g;
     RecipeUi ui;
     UiScreen screen([&] { g.heard(recipe_editor(g.ed, g.map, ui)); }, 1100);
     Rows &rows = g.map.recipes.potion.rows;
-    const Rows before = rows, swapped = {before[1], before[0]};
+    const Rows before = rows;
 
-    right_click(screen, "##row", 0);
-    CHECK(screen.shows("Row 1"));
-    screen.click("Move up"); /* the first has nowhere to go */
-    CHECK(rows == before);
-    screen.click("Move down");
-    CHECK(rows == swapped);
-    right_click(screen, "##row", 1);
-    screen.click("Move up");
-    CHECK(rows == before);
+    REQUIRE(before.size() == 2);
     screen.click("x", 1);
     CHECK(rows == Rows{before[0]});
+    g.ed.history.undo();
+    CHECK(rows == before);
     right_click(screen, "##row", 0);
+    CHECK(screen.shows("Row 1"));
     screen.click("Delete the row");
+    CHECK(rows == Rows{before[1]});
+    screen.click("x", 0);
     CHECK(rows.empty());
     CHECK(g.map.recipes.ring.rows.size() == 1); /* the other books keep theirs */
 }

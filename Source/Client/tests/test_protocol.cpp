@@ -32,6 +32,7 @@
 #include "Common/packet.h"
 #include "platform/platform.h"
 #include "interface_doubles.h"
+#include "temp_folder.h"
 #include "platform/sound.h"
 #include "net/server_packets.h"
 #include "platform/system.h"
@@ -69,26 +70,6 @@ static std::string said()
 }
 
 namespace {
-
-/* the current folder is a fresh temporary one while it lives (SV_NEWPLAYER
-   saves merc.toml) */
-struct TempDir {
-    std::filesystem::path old, dir;
-    TempDir()
-    {
-        char tmpl[] = "/tmp/merc-client-test-XXXXXX";
-        REQUIRE(mkdtemp(tmpl));
-        dir = tmpl;
-        old = std::filesystem::current_path();
-        std::filesystem::current_path(dir);
-    }
-    ~TempDir()
-    {
-        std::error_code ec;
-        std::filesystem::current_path(old, ec);
-        std::filesystem::remove_all(dir, ec);
-    }
-};
 
 /* one packet, the rest of a 512-byte buffer zero (sv_cmd may read a few
    bytes past a short packet, as on the real tick buffer) */
@@ -210,7 +191,7 @@ TEST_CASE("protocol: login, a Challenge is answered and shows the message of the
 
 TEST_CASE("protocol: login, a new character and an old one end the login")
 {
-    TempDir t; /* a new character saves its keys in merc.toml */
+    const TempFolder folder; /* a new character saves its keys in merc.toml */
     TestSystem sys;
     merc_Envelope e = result(merc_LoginResult_Status_STATUS_NEW_CHARACTER);
     e.body.login_result.cn = 1234;
@@ -264,7 +245,7 @@ TEST_CASE("protocol: login, the machine ID the server assigns is kept once")
             *b = u2;
         }
     } keeper(&saved1, &saved2);
-    TempDir t;
+    const TempFolder folder;
     client().net.unique1 = client().net.unique2 = 0;
     merc_Envelope ok = result(merc_LoginResult_Status_STATUS_OK);
     ok.body.login_result.unique_id = 0x1122334455667788ull;
@@ -295,7 +276,7 @@ TEST_CASE("protocol: login, a full server shows the queue place, any numbers fit
 
 TEST_CASE("protocol: login, connect_thread sends one Hello and follows the server's messages")
 {
-    TempDir t;
+    const TempFolder folder;
     TestSystem sys;
     WithSocket net;
     merc_Envelope challenge = merc_Envelope_init_zero;
@@ -1049,7 +1030,7 @@ TEST_CASE("protocol: a tile number at the end of the map is refused")
 TEST_CASE("protocol: the login result's tick cycle stays inside the speed table's 20 ticks")
 {
     /* ctick is the speed table's tick; the server counts 0..19; the first tick frame steps it on */
-    TempDir t;
+    const TempFolder folder;
     TestSystem sys;
     const int cases[][2] = {{0, 19}, {1, 0}, {19, 18}, {20, 19}, {255, 19}};
     for (const auto &c : cases) {
@@ -1063,7 +1044,7 @@ TEST_CASE("protocol: the login result's tick cycle stays inside the speed table'
 
 TEST_CASE("protocol: the name message sets the name and the race")
 {
-    TempDir t; /* it saves merc.toml */
+    const TempFolder folder; /* it saves merc.toml */
     memset(client().world.pl.name, 'Z', sizeof(client().world.pl.name));
     merc_Envelope e = merc_Envelope_init_zero;
     e.which_body = merc_Envelope_char_name_tag;
@@ -1469,7 +1450,7 @@ TEST_CASE("connection: a quiet server is not a closed one")
 
 TEST_CASE("connection: a login that fails closes its socket and lets Start be pressed again")
 {
-    TempDir t;
+    const TempFolder folder;
     TestSystem sys;
     WithSocket net;
     snprintf(app().server.host, sizeof(app().server.host), "127.0.0.1");

@@ -32,6 +32,7 @@
 #include "platform/platform.h"
 #include "null_platform.h"
 #include "null_renderer.h"
+#include "temp_folder.h"
 #include "Common/packet.h"
 #include "core/client.h"
 #include "app/screen.h"
@@ -48,28 +49,6 @@ template <typename T> static T v(T x)
 {
     return x;
 }
-
-/* chdir into a fresh directory for one test */
-struct InTempDir {
-    fs::path old, dir;
-
-    InTempDir()
-    {
-        char tmpl[] = "/tmp/merc-client-test-XXXXXX";
-
-        REQUIRE(mkdtemp(tmpl));
-        dir = tmpl;
-        old = fs::current_path();
-        fs::current_path(dir);
-    }
-    ~InTempDir()
-    {
-        std::error_code ec;
-
-        fs::current_path(old, ec);
-        fs::remove_all(dir, ec);
-    }
-};
 
 static std::string slurp(const char *file)
 {
@@ -121,7 +100,7 @@ TEST_CASE("compat: borland_random(n) scales rand() like Borland's (0..n-1)")
 
 TEST_CASE("merc.toml: defaults when there is none")
 {
-    InTempDir t;
+    const TempFolder folder;
 
     memset(&client().settings.okey, 0x55, sizeof(client().settings.okey));
     client().settings.load();
@@ -135,7 +114,7 @@ TEST_CASE("merc.toml: defaults when there is none")
 
 TEST_CASE("merc.toml: a save/load round trip")
 {
-    InTempDir t;
+    const TempFolder folder;
 
     client().settings.load();
     strcpy(client().settings.okey.name, "Jokester");
@@ -182,7 +161,7 @@ TEST_CASE("merc.toml: a save/load round trip")
 
 TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file gives the defaults")
 {
-    InTempDir t;
+    const TempFolder folder;
 
     FILE *f = fopen("merc.toml", "wb");
     fputs("key_usnr = 77\nshadow = 0\n", f); /* (a setting there is no more) */
@@ -201,7 +180,7 @@ TEST_CASE("merc.toml: a key the file lacks keeps its default, a damaged file giv
 
 TEST_CASE("merc.toml: more hotkeys than there are buttons are left out, and nothing behind them is touched")
 {
-    InTempDir tmp;
+    const TempFolder folder;
     std::ofstream f("merc.toml");
 
     f << "buttons = [\n";
@@ -220,7 +199,7 @@ TEST_CASE("merc.toml: more hotkeys than there are buttons are left out, and noth
 
 TEST_CASE("merc.toml: the old Borland merc.dat is read once and written as merc.toml")
 {
-    InTempDir t;
+    const TempFolder folder;
     std::string dat(85109, '\0');
 
     memcpy(dat.data() + 84568, "Jokester", 8);          /* pdata.cname */
@@ -283,7 +262,7 @@ TEST_CASE("command line: the built-in server and -h/-p/-d")
    null_renderer.h) */
 TEST_CASE("text file: it is replaced only when all of it could be written")
 {
-    InTempDir tmp;
+    const TempFolder folder;
     std::string text = "left over";
     auto write = [](const char *what) {
         return [what](FILE *f) {

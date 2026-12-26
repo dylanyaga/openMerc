@@ -19,6 +19,7 @@
  */
 #include "doctest.h"
 #include "game_scene.h"
+#include "temp_folder.h"
 
 #include <filesystem>
 #include <fstream>
@@ -73,12 +74,7 @@ struct NoSystem final : System {
 
 TEST_CASE("session: a recorded one is taken in from the login to the goodbye")
 {
-    namespace fs = std::filesystem;
-    char folder[] = "/tmp/merc-client-test-XXXXXX"; /* a new character's keys are saved */
-    const fs::path old = fs::current_path();
-    REQUIRE(mkdtemp(folder));
-    fs::current_path(folder);
-
+    const TempFolder folder; /* a new character's keys are saved */
     GameScene s;
     NoSystem system;
     std::set<std::string> said;
@@ -121,6 +117,4 @@ TEST_CASE("session: a recorded one is taken in from the login to the goodbye")
     CHECK(client().world.pl.hp[ST_TOTAL] > 0);
 
     free(&client().world.map[0]);
-    fs::current_path(old);
-    fs::remove_all(folder);
 }

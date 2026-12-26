@@ -18,6 +18,7 @@
  */
 #include "doctest.h"
 #include "game_scene.h"
+#include "temp_folder.h"
 
 #include "app/screen.h"
 #include "app/setup_screen.h"
@@ -270,22 +271,17 @@ TEST_CASE("mouse: the last place it moved to is remembered, a press alone is not
 TEST_CASE("mouse: a moved window is written to layout.toml when it is let go, not on the way")
 {
     KeyScene s;
-    const fs::path old = fs::current_path(),
-                   dir = fs::temp_directory_path() / ("merc-client-" + std::to_string(getpid()));
+    const TempFolder folder;
     bool on_the_way, at_the_end;
 
     client().layout.windows[W_HOTKEYS].locked = false;
     client().layout.dirty = false;
-    fs::create_directory(dir);
-    fs::current_path(dir);
     const ui_rect t = ui_title_rect(W_HOTKEYS);
     s.screen.mouse(t.x + 10, t.y + 5, MS_LB_DOWN);
     s.screen.mouse(t.x + 60, t.y + 55, MS_MOVE);
     on_the_way = fs::exists("layout.toml");
     s.screen.mouse(t.x + 60, t.y + 55, MS_LB_UP);
     at_the_end = fs::exists("layout.toml");
-    fs::current_path(old);
-    fs::remove_all(dir);
     CHECK(!on_the_way);
     CHECK(at_the_end);
     CHECK(!client().layout.dirty);

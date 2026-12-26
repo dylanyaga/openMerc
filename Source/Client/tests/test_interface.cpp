@@ -19,6 +19,7 @@
  */
 #include "doctest.h"
 #include "interface_doubles.h"
+#include "temp_folder.h"
 #include "game/equipment.h"
 #include "game/mouse.h"
 #include "game/windows.h"
@@ -324,11 +325,7 @@ TEST_CASE("windows: the hotkeys flow into as many columns as the window is wide"
 
 TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a damaged file means the defaults")
 {
-    char dir[] = "/tmp/merc-layout.XXXXXX";
-    REQUIRE(mkdtemp(dir) != nullptr);
-    char old[512];
-    REQUIRE(getcwd(old, sizeof old) != nullptr);
-    REQUIRE(chdir(dir) == 0);
+    const TempFolder folder;
 
     modern();
     Layout &l = client().layout;
@@ -415,8 +412,6 @@ TEST_CASE("windows: layout.toml keeps the places, units, locks and stacking; a d
     CHECK(!l.windows[W_CHAT].moved);
 
     remove("layout.toml");
-    REQUIRE(chdir(old) == 0);
-    rmdir(dir);
 }
 
 TEST_CASE("windows: the grips change the chat's size, the backpack's slots, the minimap and the skill rows")

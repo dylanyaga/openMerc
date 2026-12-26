@@ -285,6 +285,7 @@ struct WithSocket final : Socket {
     WithSocket()
     {
         app().socket = this;
+        client().net.closed = false; /* whatever an earlier case left */
     }
     ~WithSocket() override
     {

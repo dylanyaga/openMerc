@@ -17,6 +17,7 @@
 #include "doctest.h"
 #include "interface_doubles.h"
 #include "null_platform.h"
+#include "temp_folder.h"
 
 #include <filesystem>
 #include <functional>
@@ -87,7 +88,7 @@ struct ScriptPlatform : NullPlatform {
 
 /* a new account in a folder of its own */
 struct SetupScene {
-    fs::path old = fs::current_path(), dir;
+    TempFolder folder;
     ScriptPlatform os;
     Platform *old_platform = app().platform;
     WithRenderer rr;
@@ -96,11 +97,6 @@ struct SetupScene {
 
     SetupScene()
     {
-        char tmpl[] = "/tmp/merc-client-test-XXXXXX";
-
-        REQUIRE(mkdtemp(tmpl));
-        dir = tmpl;
-        fs::current_path(dir);
         app().platform = &os;
         app().quit = 0;
         client().settings = Settings{};
@@ -110,13 +106,9 @@ struct SetupScene {
     }
     ~SetupScene()
     {
-        std::error_code ec;
-
         app().platform = old_platform;
         app().quit = 0;
         client().settings = Settings{};
-        fs::current_path(old, ec);
-        fs::remove_all(dir, ec);
     }
     void then(std::function<void()> f)
     {

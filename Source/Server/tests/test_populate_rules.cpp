@@ -46,6 +46,7 @@ Non-commercial use only, as the original licence asks.
 #include "game/world/global_tick.h"
 
 #include "fixture.h"
+#include "world_rules.h"
 
 namespace {
 
@@ -1166,6 +1167,33 @@ TEST_CASE("the lights job: the light of who stands on the map is in it, as the i
     c->light = 200;
     game().populator.init_lights();
     CHECK(Tile::at(ARENA_X, ARENA_Y)->light == dark + 200);
+}
+
+TEST_CASE("a light that grows and shrinks leaves nothing behind on the tiles about, a lamp's and a bearer's")
+{
+    BlankWorld w;
+    const Item lamp = make_item({.name = "lamp", .x = ARENA_X, .y = ARENA_Y});
+    const Character npc = make_npc({.name = "Glow", .x = ARENA_X + 9, .y = ARENA_Y});
+
+    lamp->light[0] = 37; /* dim, and bright when it is switched on */
+    lamp->light[1] = 50;
+    npc->light_bonus = 37;
+    npc.recompute();
+    game().populator.init_lights();
+    const int dim = Tile::at(ARENA_X, ARENA_Y)->light;
+
+    for (int n = 0; n < 3; n++) {
+        lamp.switch_to(1);
+        CHECK(Tile::at(ARENA_X, ARENA_Y)->light == dim + 13);
+        CHECK(broken_light() == std::vector<std::string>());
+        lamp.switch_to(0);
+        CHECK(Tile::at(ARENA_X, ARENA_Y)->light == dim);
+        CHECK(broken_light() == std::vector<std::string>());
+        npc->light_bonus = n % 2 ? 37 : 50;
+        npc.recompute();
+        CHECK(npc->light == npc->light_bonus);
+        CHECK(broken_light() == std::vector<std::string>());
+    }
 }
 
 TEST_CASE("the lights job: an indoor tile gets its daylight worked out")

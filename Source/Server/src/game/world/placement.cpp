@@ -99,8 +99,8 @@ void Item::switch_to(unsigned int ticks) const
     const int before = light_now();
 
     rec().active = ticks;
-    if (light_now() != before && rec().x > 0) {
-        game().map.add_light(rec().x, rec().y, light_now() - before);
+    if (rec().x > 0) {
+        game().map.change_light(rec().x, rec().y, before, light_now());
     }
 }
 

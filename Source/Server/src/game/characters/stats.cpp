@@ -345,9 +345,9 @@ void Character::recompute() const
 
     c.cap_pools();
 
-    if (oldlight != c->light && c->used == USE_ACTIVE && c->x > 0 && c->x < MAPX && c->y > 0 && c->y < MAPY &&
+    if (c->used == USE_ACTIVE && c->x > 0 && c->x < MAPX && c->y > 0 && c->y < MAPY &&
         Tile::at(c->x, c->y).character() == c) {
-        game().map.add_light(c->x, c->y, c->light - oldlight);
+        game().map.change_light(c->x, c->y, oldlight, c->light);
     }
 
     game().profiler.stop(7, prof);

@@ -74,6 +74,19 @@ void Map::add_light(int xc, int yc, int stren)
     game().profiler.stop(9, prof);
 }
 
+void Map::change_light(int x, int y, int from, int to)
+{
+    if (from == to) {
+        return;
+    }
+    if (from) {
+        add_light(x, y, -from);
+    }
+    if (to) {
+        add_light(x, y, to);
+    }
+}
+
 void Map::compute_daylight(int xc, int yc)
 {
     int xs, ys, xe, ye, x, y, v, d, best = 0;

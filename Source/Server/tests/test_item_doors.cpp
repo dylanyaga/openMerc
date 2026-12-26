@@ -444,10 +444,11 @@ TEST_CASE("levers: what they switch gives the light it has when it is on")
     Character c = make_player({});
     Item lamp = make_item({.name = "lamp", .flags = IF_USE, .x = X + 3, .y = Y});
     Item lever = make_item({.name = "lever", .driver = IDR_LEVER, .x = X - 3, .y = Y});
-    const int before = Tile::at(X + 3, Y)->light;
 
     lamp->light[0] = 10;
     lamp->light[1] = 60;
+    game().map.add_light(X + 3, Y, 10); /* it glows a little when it is off */
+    const int before = Tile::at(X + 3, Y)->light;
     lamp->duration = 9;
     LeverData(lever).set_target((unsigned)XY2M(X + 3, Y));
     CHECK(item_kind(IDR_LEVER).use(c, lever) == 1);

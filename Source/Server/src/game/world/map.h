@@ -39,6 +39,9 @@ class Map {
     /* add a light source of <strength> at (xc,yc); a negative strength
 	   takes one away (was do_add_light) */
     void add_light(int xc, int yc, int strength);
+    /* the light at x, y is now of another strength: the old one is taken away and the new one put there. Adding the
+       difference is not the same: each tile gets a whole number, and with every change some were left one off */
+    void change_light(int x, int y, int from, int to);
     /* take away / put back the lights of every item and character within
 	   LIGHTDIST of (x,y), around a change to the tiles there (a door, a
 	   wall); remove_lights clears the daylight shares, add_lights computes

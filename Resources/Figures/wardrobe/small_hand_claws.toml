@@ -1,4 +1,5 @@
 name = "Small hand claws"
+kind = "lizard"
 
 # name; red, green, blue; the light it takes, in percent: ambient, diffuse, shine; how sharp the shine is
 materials = [

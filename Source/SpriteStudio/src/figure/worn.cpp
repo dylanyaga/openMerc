@@ -337,7 +337,7 @@ const Worn *fitting(const Figure &look, Place place)
 
 void put_on(Figure &figure, const Figure &look, Place place)
 {
-    if (look.kind != figure.kind) { /* made for another kind of body */
+    if (!fits(look.kind, figure.kind)) { /* made for another kind of body */
         return;
     }
     const Worn *const had = worn_at(figure, place), *const thing = fitting(look, place);
@@ -367,7 +367,7 @@ void put_drawing_on(Figure &figure, const Figure &look, Place place)
 
 void take_look(Figure &figure, const Figure &look, const Taken &taken)
 {
-    if (look.kind != figure.kind) { /* made for another kind of body */
+    if (!fits(look.kind, figure.kind)) { /* made for another kind of body */
         return;
     }
     if (taken.shape) {

@@ -789,7 +789,7 @@ bool load_figure(const std::string &path, Figure &figure, PoseSet &poses, std::s
         err = of_poses + ": " + err;
         return false;
     }
-    return figure.kind != BodyKind::Person || add_chains(fs::path(of_poses).parent_path(), poses, err);
+    return figure.kind == BodyKind::Spider || add_chains(fs::path(of_poses).parent_path(), poses, err);
 }
 
 bool load_look(const std::string &path, Figure &look, std::string &err)

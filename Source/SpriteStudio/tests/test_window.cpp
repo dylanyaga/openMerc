@@ -71,6 +71,12 @@ struct Program {
         star.worn[0].drawing.materials = {1};
         star.worn[0].drawing.rows = {"1"};
         std::ofstream(scratch.file("wardrobe/star.toml")) << look_toml(star);
+        begin();
+    }
+    /* started with One; anew if there are more things in its folder */
+    void begin()
+    {
+        screen.reset();
         window = std::make_unique<Window>(nullptr, scratch.dir.string(), scratch.file("graphics"));
         REQUIRE_MESSAGE(window->open(scratch.file("one.toml"), err), err);
         screen = std::make_unique<UiScreen>(UiScreen::WHOLE, [this] { window->frame(seconds); }, 1400.f, 900.f);
@@ -342,6 +348,98 @@ TEST_CASE("the window: each limb is flesh, rotten or bones, and what can be torn
     p.screen->click("Clothes");
     p.screen->click("Broom");
     CHECK_FALSE_MESSAGE(p.screen->has("##torn"), "nor is what he holds");
+}
+
+TEST_CASE("the window: only a lizard is offered a lizard's parts, and what people wear too")
+{
+    Program p;
+    Figure lizard = plain_figure({ball(Bone::Torso, Side::Middle, 50, 5)}), tail;
+
+    lizard.kind = tail.kind = BodyKind::Lizard;
+    lizard.name = "Scaly";
+    tail.name = "Tail of his";
+    tail.worn = {{Place::Tail, "Tail of his", {}, {}}};
+    std::ofstream(p.scratch.file("scaly.toml")) << figure_toml(lizard);
+    std::ofstream(p.scratch.file("wardrobe/tail.toml")) << look_toml(tail);
+    std::ofstream(p.scratch.file("presets/tail.toml")) << look_toml(tail);
+    p.begin();
+    const Document &d = p.window->document;
+
+    p.screen->click("Clothes");
+    CHECK(p.screen->has("Cloak"));
+    CHECK_FALSE(p.screen->has("Tail"));
+    p.screen->click("Presets");
+    CHECK(p.screen->has("Janitor"));
+    CHECK_FALSE(p.screen->has("Tail of his"));
+
+    REQUIRE_MESSAGE(p.window->open(p.scratch.file("scaly.toml"), p.err), p.err);
+    p.wait();
+    CHECK(p.screen->has("Janitor"));
+    CHECK(p.screen->has("Tail of his"));
+    p.screen->click("Clothes");
+    p.screen->click("Broom");
+    p.screen->click("Tail");
+    p.screen->click("Tail of his");
+    CHECK(worn_at(d.figure(), Place::Weapon));
+    CHECK(worn_at(d.figure(), Place::Tail));
+
+    /* the place he had chosen is not there for the next one */
+    REQUIRE_MESSAGE(p.window->open(p.scratch.file("one.toml"), p.err), p.err);
+    p.wait();
+    CHECK_FALSE(p.screen->has("Tail"));
+    CHECK_FALSE(p.screen->has("Tail of his"));
+    CHECK(p.screen->has("Broom"));
+}
+
+TEST_CASE("the window: an emblem drawn on a lizard is for everybody")
+{
+    Program p;
+    Figure lizard = plain_figure({ball(Bone::Torso, Side::Middle, 50, 5)});
+
+    lizard.kind = BodyKind::Lizard;
+    lizard.name = "Scaly";
+    std::ofstream(p.scratch.file("scaly.toml")) << figure_toml(lizard);
+    REQUIRE_MESSAGE(p.window->open(p.scratch.file("scaly.toml"), p.err), p.err);
+    p.wait();
+    p.screen->click("Emblems");
+    p.screen->click("Draw your own...");
+    p.wait();
+    const ImVec2 left = p.screen->place_of("##grid");
+
+    p.screen->move_to(left.x + 100, left.y);
+    p.screen->hold(true);
+    p.screen->hold(false);
+    p.screen->type("##name", "Bar");
+    p.wait();
+    REQUIRE(worn_at(p.window->document.figure(), Place::OnChest));
+    REQUIRE_MESSAGE(p.window->open(p.scratch.file("one.toml"), p.err), p.err);
+    p.wait();
+    CHECK(p.screen->has("Bar"));
+}
+
+TEST_CASE("the window: a spider's marking can be taken off again")
+{
+    Program p;
+    Figure spider = plain_figure({ball(Bone::Abdomen, Side::Middle, 50, 5)}), cross;
+
+    spider.kind = cross.kind = BodyKind::Spider;
+    spider.name = "Spinner";
+    cross.name = "Cross";
+    cross.materials = {spider.materials[0]};
+    cross.worn = {{Place::OnBack, "Cross"}};
+    cross.worn[0].drawing.materials = {0};
+    cross.worn[0].drawing.rows = {"1"};
+    std::ofstream(p.scratch.file("spinner.toml")) << figure_toml(spider);
+    std::ofstream(p.scratch.file("wardrobe/cross.toml")) << look_toml(cross);
+    p.begin();
+    const Document &d = p.window->document;
+    REQUIRE_MESSAGE(p.window->open(p.scratch.file("spinner.toml"), p.err), p.err);
+    p.wait();
+    p.screen->click("Markings");
+    p.screen->click("Cross");
+    CHECK(worn_at(d.figure(), Place::OnBack));
+    p.screen->click("Nothing");
+    CHECK_FALSE(worn_at(d.figure(), Place::OnBack));
 }
 
 TEST_CASE("the window: an emblem goes on a sleeve, and its sliders move it")

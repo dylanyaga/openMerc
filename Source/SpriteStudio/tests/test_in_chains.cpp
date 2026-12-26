@@ -276,6 +276,12 @@ TEST_CASE("how somebody hangs in chains is read for every person, from a file of
     REQUIRE_MESSAGE(load_figure(s.file("person.toml"), read, poses, err), err);
     REQUIRE(poses.in_chains);
     CHECK(*poses.in_chains == hanging());
+    person.kind = BodyKind::Lizard;
+    REQUIRE(save_text(figure_toml(person), s.file("lizard.toml"), err));
+    REQUIRE_MESSAGE(load_figure(s.file("lizard.toml"), read, poses, err), err);
+    CHECK(read.kind == BodyKind::Lizard);
+    CHECK_MESSAGE(poses.in_chains, "a lizard is a person here");
+    CHECK(draw_figure(read, hanging(), 0) == draw_figure(prisoner(), hanging(), 0));
     CHECK(poses.stand == Pose{});
     CHECK(poses_toml(poses) == poses_toml(standing())); /* his own file says nothing of it */
     REQUIRE_MESSAGE(load_figure(s.file("spider.toml"), read, poses, err), err);

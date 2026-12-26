@@ -288,7 +288,7 @@ bool DrawEmblem::save(Document &document, Wardrobe &wardrobe)
     problem.clear();
     Figure look = board.look(name, false);
 
-    look.kind = kind;
+    look.kind = kind == BodyKind::Spider ? kind : BodyKind::Person; /* a lizard's emblem is for everybody */
     if (!wardrobe.save_emblem(look, problem)) {
         return false;
     }

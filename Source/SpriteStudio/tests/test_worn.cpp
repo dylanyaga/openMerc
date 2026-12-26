@@ -964,6 +964,47 @@ TEST_CASE("a torn thing is seen from inside too, and torn alike however he moves
     }
 }
 
+TEST_CASE("a lizard wears what people do, but only a lizard has a lizard's parts")
+{
+    const Figure hat = thing(Place::Hat, "Wide hat", {}, {});
+    Figure claws = thing(Place::Arms, "Claws", {}, {}), man = somebody(), lizard = man, spider = man;
+
+    claws.kind = lizard.kind = BodyKind::Lizard;
+    claws.shape[(size_t)Shape::Size] = 120;
+    spider.kind = BodyKind::Spider;
+    for (const Figure *who : {&man, &lizard, &spider}) {
+        const bool scaly = who == &lizard, person = who != &spider;
+        Figure he = *who;
+
+        CAPTURE(KIND_NAMES[(int)who->kind]);
+        put_on(he, claws, Place::Arms);
+        CHECK((worn_at(he, Place::Arms) != nullptr) == scaly);
+        CHECK((he == *who) == !scaly);
+        he = *who;
+        take_look(he, claws, {true, true, true});
+        CHECK((worn_at(he, Place::Arms) != nullptr) == scaly);
+        CHECK((he == *who) == !scaly);
+        put_on(he, hat, Place::Hat);
+        CHECK((worn_at(he, Place::Hat) && worn_at(he, Place::Hat)->name == "Wide hat") == person);
+        CHECK_MESSAGE(he.kind == who->kind, "nobody becomes another by what he wears");
+    }
+
+    const Scratch s;
+    Wardrobe w;
+    std::string err;
+
+    std::filesystem::create_directories(s.dir / "wardrobe");
+    std::ofstream(s.dir / "wardrobe/claws.toml") << look_toml(claws);
+    std::ofstream(s.dir / "wardrobe/hat.toml") << look_toml(hat);
+    REQUIRE_MESSAGE(w.load(s.dir.string(), err), err);
+    CHECK(w.pieces(Place::Arms, BodyKind::Lizard).size() == 1);
+    CHECK(w.pieces(Place::Arms, BodyKind::Person).empty());
+    CHECK(w.pieces(Place::Arms, BodyKind::Spider).empty());
+    CHECK(w.pieces(Place::Hat, BodyKind::Lizard).size() == 1);
+    CHECK(w.pieces(Place::Hat, BodyKind::Person).size() == 1);
+    CHECK(w.pieces(Place::Hat, BodyKind::Spider).empty());
+}
+
 TEST_CASE("the wardrobe reads its folders, and what is broken does not keep the rest away")
 {
     const Scratch s;
@@ -1036,10 +1077,12 @@ TEST_CASE("the wardrobe that comes with the program fits the characters that do"
     REQUIRE_MESSAGE(w.load(folder, err), err);
     REQUIRE_MESSAGE(load_figure(folder + "/mercenary.toml", f, poses, err), err);
     for (int place = 1; place < PLACES; place++) {
-        const std::vector<const Figure *> all = w.pieces((Place)place, BodyKind::Person);
+        const std::vector<const Figure *> all = w.pieces((Place)place, BodyKind::Lizard);
 
         CAPTURE(PLACE_NAMES[place]);
         CHECK_FALSE(all.empty());
+        CHECK_MESSAGE(w.pieces((Place)place, BodyKind::Person).empty() == ((Place)place == Place::Tail),
+                      "only a lizard has a tail");
         for (const Figure *look : all) {
             CAPTURE(look->name);
             REQUIRE(look->worn.size() == 1);

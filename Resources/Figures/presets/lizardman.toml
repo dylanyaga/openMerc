@@ -1,4 +1,5 @@
 name = "Lizardman"
+kind = "lizard"
 
 # how long the weapon is, in tenths of a pixel
 weapon = 186

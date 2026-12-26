@@ -1,4 +1,5 @@
 name = "Lizardman"
+kind = "lizard"
 poses = "lizard"
 
 # the body, in tenths of a pixel

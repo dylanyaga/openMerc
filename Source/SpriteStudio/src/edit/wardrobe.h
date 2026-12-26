@@ -25,7 +25,7 @@ class Wardrobe {
     /* reads both from the folder with the figures; what can't be read is left out, and err names the first of it */
     bool load(const std::string &figures, std::string &err);
 
-    /* the pieces for a place, by name */
+    /* the pieces for a place that somebody of this kind can wear, by name */
     std::vector<const Figure *> pieces(Place place, BodyKind kind) const;
     const std::vector<Figure> &presets() const
     {

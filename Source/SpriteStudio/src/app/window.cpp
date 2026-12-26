@@ -33,6 +33,7 @@ struct PlaceRow {
     bool bare;  /* there may be nothing */
     int facing; /* where it is seen best from */
     Cut cut;
+    BodyKind kind = BodyKind::Person; /* who can have something there */
 };
 
 namespace {
@@ -71,7 +72,7 @@ constexpr PlaceRow CLOTHES[] = {
         {Place::Legs, "Legs", true, DX_UP, Cut::All},
         {Place::Feet, "Feet", true, DX_UP, Cut::All},
         {Place::Back, "Cloak", true, DX_DOWN, Cut::All},
-        {Place::Tail, "Tail", true, DX_RIGHT, Cut::All},
+        {Place::Tail, "Tail", true, DX_RIGHT, Cut::All, BodyKind::Lizard},
 };
 constexpr PlaceRow LIMBS[] = {
         {Place::Head, "Head", true, DX_LEFTUP, Cut::Head},     {Place::Trunk, "Trunk", true, DX_UP, Cut::All},
@@ -86,8 +87,8 @@ constexpr PlaceRow EMBLEMS[] = {
 };
 /* a spider's markings: a picture on its abdomen, and rings on its legs */
 constexpr PlaceRow MARKINGS[] = {
-        {Place::OnBack, "Abdomen", true, DX_UP, Cut::All},
-        {Place::Legs, "Legs", true, DX_UP, Cut::All},
+        {Place::OnBack, "Abdomen", true, DX_UP, Cut::All, BodyKind::Spider},
+        {Place::Legs, "Legs", true, DX_UP, Cut::All, BodyKind::Spider},
 };
 
 /* the middle of a tile in a character's picture */
@@ -358,11 +359,22 @@ void Window::left_panel()
 /* what he has, place by place, and below it what there is for the chosen place */
 void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
 {
+    const BodyKind kind = document.figure().kind;
+    const auto has = [&](const PlaceRow &r) {
+        return fits(r.kind, kind) || worn_at(document.figure(), r.place);
+    };
     const PlaceRow *row = &*std::ranges::find(rows, chosen_place, &PlaceRow::place);
-    const char *const nothing = is_limb(chosen_place) ? "Flesh" : "Nothing";
 
+    if (!has(*row)) { /* somebody of another kind was opened */
+        row = &rows.front();
+        chosen_place = row->place;
+    }
     for (const PlaceRow &r : rows) {
         const Worn *now = worn_at(document.figure(), r.place);
+
+        if (!has(r)) {
+            continue;
+        }
 
         if (ImGui::Selectable(r.name, r.place == chosen_place)) {
             chosen_place = r.place;
@@ -397,11 +409,13 @@ void Window::things_panel(std::span<const PlaceRow> rows, Place &chosen_place)
         torn_slider(chosen_place);
     }
 
-    static const Figure NOTHING;
-    std::vector<const Figure *> all = wardrobe.pieces(chosen_place, document.figure().kind);
+    Figure bare;
+    std::vector<const Figure *> all = wardrobe.pieces(chosen_place, kind);
+    const char *const nothing = is_limb(chosen_place) ? "Flesh" : "Nothing";
 
+    bare.kind = kind;
     if (row->bare) {
-        all.insert(all.begin(), &NOTHING);
+        all.insert(all.begin(), &bare);
     }
     fittings.show(row->name, document, row->facing, all.size(),
                   [&](size_t i, Figure &figure) { put_on(figure, *all[i], chosen_place); });
@@ -487,7 +501,7 @@ void Window::presets_panel()
     const Figure *chosen = nullptr;
 
     for (const Figure &look : wardrobe.presets()) {
-        if (look.kind == document.figure().kind) {
+        if (fits(look.kind, document.figure().kind)) {
             all.push_back(&look);
         }
     }

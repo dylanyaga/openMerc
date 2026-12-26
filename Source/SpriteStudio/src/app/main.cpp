@@ -198,8 +198,8 @@ int fit(const Asked &a, Subject &subject)
     if (!load_original(a.graphics, atoi(a.words[2].c_str()), original, err)) {
         return failed(err);
     }
-    if (subject.figure.kind != BodyKind::Person) {
-        return failed("only a person can be fitted so far");
+    if (subject.figure.kind == BodyKind::Spider) {
+        return failed("a spider can't be fitted so far");
     }
     const std::string &file = a.words[1], &what = a.words[3];
     std::string doing = what;

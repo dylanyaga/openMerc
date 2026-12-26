@@ -654,16 +654,16 @@ void add_part(Surface &surface, const Part &part, const PlacedBone &bone, const 
 
 Surface figure_surface(const Figure &whole, const Pose &pose, const Mesh &mesh)
 {
-    const bool person = whole.kind == BodyKind::Person;
+    const bool spider = whole.kind == BodyKind::Spider;
     Figure figure = as_seen(pose.in_irons ? disarmed(whole) : whole);
-    Skeleton skeleton = person ? place_bones(figure.body, pose) : place_spider(figure.spider, pose);
+    Skeleton skeleton = spider ? place_spider(figure.spider, pose) : place_bones(figure.body, pose);
     std::vector<Edge> under;
     Surface s;
 
     if (pose.in_irons) {
         put_in_irons(figure);
     }
-    if (person) {
+    if (!spider) {
         clear_arms(skeleton, figure);
     }
     s.materials = figure.materials;

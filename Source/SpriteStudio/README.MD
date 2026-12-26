@@ -14,8 +14,10 @@ style.
 - **Limbs**: head, trunk, each arm and each leg can be flesh, rotten flesh with the bones showing through, half eaten,
   or bare bones. So a skeleton is a body with six bare limbs, and a zombie is anything in between.
 - **Clothes**: weapons, hats and helmets, hair, beards, tops, tunics and tabards to wear over them, shoulders, arms,
-  legs, feet, cloaks, tails, and a lizard's head and claws, shoulder spikes and a frill down the back. They fit every shape
-  by themselves, and a skeleton too. The **torn** slider puts holes into anything he wears and leaves its edge in rags.
+  legs, feet and cloaks. They fit every shape by themselves, and a skeleton too. The **torn** slider puts holes into
+  anything he wears and leaves its edge in rags.
+- **Lizards**: open `lizard.toml` for one. Its head, claws, tail, shoulder spikes and the frill down its back are for
+  lizards only, and so is the Lizardman preset. A lizard can wear and wield everything people can.
 - **Emblems**: a star, a cross or a skull on the chest, the back or a sleeve, at the size and in the colour you like. It
   lies on whatever he wears there and moves along with it; on bare skin it is war paint.
   **Draw your own...** opens a small grid to paint one yourself, with the character wearing it beside the grid.
@@ -31,7 +33,7 @@ Open `spider.toml` or `black_widow.toml`. A spider has its own sliders (size, he
 width), and a **Markings** tab: a picture on the back of its abdomen (hourglass, back stripe, cross, chevrons, wasp
 bands, spot rows, ladybird, or one you draw) and rings on its legs (red knees, banded legs). Its presets are Black
 widow, Redback, Red widow, Garden cross spider, Wasp spider, Wolf spider, Ladybird spider and Red-knee tarantula.
-People's clothes do not go on a spider, nor its markings on people. A spider's file holds its own `kind`.
+People's clothes do not go on a spider, nor its markings on people. The file of a spider, and of a lizard, says its `kind`.
 
 ## In chains
 

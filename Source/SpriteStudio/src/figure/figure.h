@@ -97,11 +97,18 @@ inline constexpr SpiderMeasure SPIDER_MEASURES[] = {
 enum class BodyKind {
     Person,
     Spider,
+    Lizard, /* a person, but for the claws, the head and the tail that only his kind can have */
     Count
 };
 
 inline constexpr int KINDS = (int)BodyKind::Count;
-inline constexpr const char *KIND_NAMES[KINDS] = {"person", "spider"};
+inline constexpr const char *KIND_NAMES[KINDS] = {"person", "spider", "lizard"};
+
+/* can somebody of this kind have what is made for that one? A lizard wears what people do, but not the other way round. */
+inline constexpr bool fits(BodyKind made_for, BodyKind who)
+{
+    return made_for == who || (made_for == BodyKind::Person && who == BodyKind::Lizard);
+}
 
 /* What a part can hang on. Each has a direction (`along`) and a front:
    Hips, Torso, Neck and Head go up, their front is his front. Thigh, Shin, arms and hands go down to their end, their

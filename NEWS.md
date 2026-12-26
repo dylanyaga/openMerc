@@ -42,8 +42,8 @@
 * If you die next to your temple while somebody stands on its spot, you come back beside your body. You could come back
   on top of it, and then nobody could see you.
 * Where somebody died with a shining thing on, it no longer stays darker than it was before.
-* Whoever dies on a trap, or is saved from it by a god, is gone from there at once. For up to a minute they were still
-  seen standing on it, and the place stayed darker when they had a light with them.
+* Where somebody died on a trap, or was saved from it by a god, others can walk again at once. The spot was blocked for
+  up to a minute, and it stayed darker when they had a light with them.
 * If you die where there is no room for a grave, your body stays there until there is some. Everything you had with you
   used to be destroyed.
 * Beside a dead body two people could end up on the same spot, and only one of them could be seen. That is over.

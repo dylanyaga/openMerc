@@ -465,9 +465,7 @@ int worth_killed(Character co)
 
 } // namespace
 
-// right now we know only four types: 0=normal, 1=blast, 2=holy water/staff of kill undead, 3=gethit
-// returns actual damage done
-int Character::hurt(Character cn, int dam, int type) const
+int Character::hurt(Character cn, int dam, Blow blow) const
 {
     Character co = *this;
     int exp = 0, rank = 0;
@@ -492,17 +490,17 @@ int Character::hurt(Character cn, int dam, int type) const
 
     wear_shields(co, dam);
 
-    if (type == 3) { /* thorns: armour does not help */
+    if (blow == Blow::thorns) {
         dam *= 1000;
     } else {
-        dam = max(0, dam - co->armor) * (type == 0 ? 250 : 750);
+        dam = max(0, dam - co->armor) * (blow == Blow::plain ? 250 : 750);
     }
 
     if (co.has(CF_IMMORTAL)) {
         dam = 0;
     }
 
-    if (type != 3) {
+    if (blow != Blow::thorns) {
         game().map.notice_see_hit(cn, co);
         co.notice_got_hit(cn, dam / 1000);
         cn.notice_did_hit(co, dam / 1000);
@@ -514,7 +512,7 @@ int Character::hurt(Character cn, int dam, int type) const
 
     // give some EXPs to the attacker for a succesful blow:
 
-    if (type != 2 && type != 3 && !noexp) {
+    if ((blow == Blow::plain || blow == Blow::blast) && !noexp) {
         if (dam >= 4000 && cn) {
             const int gained = cn.scale_exp(co, dam / 4000);
 
@@ -526,7 +524,7 @@ int Character::hurt(Character cn, int dam, int type) const
         }
     }
 
-    if (type != 1) {
+    if (blow != Blow::blast) {
         bleed(co, dam);
     }
 
@@ -566,21 +564,22 @@ int Character::hurt(Character cn, int dam, int type) const
         cn.notice_did_kill(co);
         game().map.notice_see_kill(cn, co);
 
-        if (type != 2 && cn && !(mf & MF_ARENA) && !noexp) {
+        if (blow != Blow::holy && cn && !(mf & MF_ARENA) && !noexp) {
             exp = worth_killed(co);
             rank = co.rank();
         }
         co.die(cn);
 
-        if (type != 2 && cn && cn != co && !(mf & MF_ARENA) && !noexp) {
+        if (blow != Blow::holy && cn && cn != co && !(mf & MF_ARENA) && !noexp) {
             cn.give_exp(exp, 1, rank);
         }
 
         if (cn) {
             cn->cerrno = ERR_SUCCESS;
         }
-    } else if (cn && type == 0 && co->gethit_dam > 0) { /* a trap is nobody: thorns have no one to hit back at */
-        cn.hurt(co, RANDOM(co->gethit_dam) + 1, 3);
+    } else if (cn && blow == Blow::plain &&
+               co->gethit_dam > 0) { /* a trap is nobody: thorns have no one to hit back at */
+        cn.hurt(co, RANDOM(co->gethit_dam) + 1, Blow::thorns);
     }
 
     return dam / 1000;
@@ -684,7 +683,7 @@ void Character::attack(Character co, int surround) const
             cn.damage_weapon(dam);
         }
 
-        dam = co.hurt(cn, dam, 0);
+        dam = co.hurt(cn, dam, Blow::plain);
 
         if (dam < 1) {
             game().map.area_sound(co, Character(), co->x, co->y, cn.sound_of(SND_HIT_NO_DAMAGE));
@@ -702,7 +701,7 @@ void Character::attack(Character co, int surround) const
                     continue;
                 }
                 if (cn->skill[SK_SURROUND][ST_TOTAL] + RANDOM(20) > beside.fight_skill()) {
-                    beside.hurt(cn, odam - odam / 4, 0);
+                    beside.hurt(cn, odam - odam / 4, Blow::plain);
                 }
             }
         }

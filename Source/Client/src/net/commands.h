@@ -21,17 +21,7 @@
 #define OPENMERC_CLIENT_COMMANDS_H
 
 #include "Common/proto/gen/merc.pb.h"
-
-/* CL_CMD_INV's first field: what the click does with a backpack slot or a
-   worn place (worn places are 0..19 as the server numbers them) */
-enum class InvAction : int {
-    BackpackSwap = 0, /* hand <-> backpack slot */
-    WornSwap = 1,     /* hand <-> worn place */
-    TakeMoney = 2,    /* money from the purse onto the cursor */
-    WornUse = 5,      /* use the hand's item on the worn item, or on the character */
-    BackpackUse = 6,  /* the same with a backpack slot */
-    WornLook = 7,     /* look at a worn item */
-};
+#include "Common/protocol_codes.h"
 
 class Commands {
   public:

@@ -448,7 +448,7 @@ static int kill_undead_use(Character c, Item it)
                 if (Character(co).has(CF_UNDEAD)) {
                     const Character undead(co);
                     const int ux = undead->x, uy = undead->y;
-                    undead.hurt(c, 500, 2);
+                    undead.hurt(c, 500, Blow::holy);
                     /* one it killed is gone from the tile: the picture stays where it stood */
                     if (undead.has(CF_BODY) || undead->used != USE_ACTIVE || undead->x != ux || undead->y != uy) {
                         fx_add_effect(FX_SPELLVISUAL, 0, ux, uy, SPELL_VISUAL_UNDEAD_KILL);

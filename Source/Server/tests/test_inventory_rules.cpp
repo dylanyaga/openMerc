@@ -2295,7 +2295,7 @@ TEST_CASE("giving: holy water hurts the undead as a blast does, three quarters t
     t.b->flags |= CF_UNDEAD;
     t.b->a_hp = twin->a_hp = 1000000;
     t.a.give_held_to(t.b);
-    twin.hurt(t.a, 40, 2);
+    twin.hurt(t.a, 40, Blow::holy);
     CHECK(t.b->a_hp == twin->a_hp);
     CHECK(t.b->a_hp < 1000000);
 

@@ -236,6 +236,8 @@ inline std::string in_words(const merc_Envelope &e)
             return "swap worn " + rest;
         case InvAction::WornLook:
             return "look at worn " + rest;
+        case InvAction::BackpackLook:
+            return "look at slot " + rest;
         case InvAction::TakeMoney:
             return "take money " + numbers({b.inv.slot});
         }

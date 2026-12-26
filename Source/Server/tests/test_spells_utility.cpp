@@ -764,7 +764,7 @@ TEST_CASE("ghost companion: a player's ghost stands by him, follows him, belongs
     CHECK(ghost->temp == CT_COMPANION);
     CHECK(abs(ghost->x - c->x) + abs(ghost->y - c->y) == 1);
     CHECK(Tile::at(ghost->x, ghost->y).character() == ghost);
-    CHECK(ghost->any.group == 65536 + c.nr());
+    CHECK(ghost->any.group == c.own_group());
     CHECK(ghost->npc_state.master == c.nr());
     CHECK(ghost->npc_state.follow_target == c.nr());
     CHECK(ghost->npc_state.no_see_master_time == 5000 + COMPANION_TIMEOUT);

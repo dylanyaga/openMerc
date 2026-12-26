@@ -388,8 +388,8 @@ static int call_statue(Character c, Item it, int creature, const char *name)
 
     c.use_up(it);
 
-    monster->any.group = 65536 + c.nr();      // set group
-    monster->npc.help_group = 65536 + c.nr(); // protect all other members of this group
+    monster->any.group = c.own_group();
+    monster->npc.help_group = c.own_group(); // protect all other members of this group
 
     monster->npc_state.master = c.nr();                    // obey and protect char
     monster->npc_state.follow_target = c.nr();             // follow char

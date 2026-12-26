@@ -21,8 +21,11 @@
 
 #define COMPANION_TIMEOUT (5 * 60 * TICKS)
 
-/* the group (any.group) of the Black Stronghold's monsters */
+/* the groups of creatures (any.group; 0 = a player's own) that the code knows: the Black Stronghold's monsters, and from
+   OWN_GROUPS on one for each character (Character::own_group()). OWN_GROUPS itself, among those an NPC attacks, stands
+   for every player and ghost companion */
 #define GROUP_BLACK_STRONGHOLD 27
+#define OWN_GROUPS             65536
 
 /* character templates (tchar.dat) used by the code */
 #define CT_STATUE_GARGOYLE 325 /* the Gargoyle a gargoyle statue calls up */

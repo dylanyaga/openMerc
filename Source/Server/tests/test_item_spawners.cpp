@@ -305,8 +305,8 @@ TEST_CASE("statuettes: a carried one calls up a guard that follows its owner for
         CHECK(made_from(r.temp) == 1);
         for (Character m : Character::all()) {
             if (m->used == USE_ACTIVE && m->temp == r.temp) {
-                CHECK(m->any.group == 65536 + c.nr());
-                CHECK(m->npc.help_group == 65536 + c.nr());
+                CHECK(m->any.group == c.own_group());
+                CHECK(m->npc.help_group == c.own_group());
                 CHECK(m->npc_state.master == c.nr());
                 CHECK(m->npc_state.follow_target == c.nr());
                 CHECK(m->npc.die_at == globals()->ticker + minutes(15));

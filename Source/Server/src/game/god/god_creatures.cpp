@@ -312,8 +312,8 @@ int god_thrall(Character cn, char *spec1, char *spec2)
     /* tricky: make thrall act like a ghost companion */
     Character(ct)->temp = CT_COMPANION;
     Character(ct)->npc.die_at = globals()->ticker + hours(168); // die in one week if not otherwise
-    Character(ct)->any.group = 65536 + cn.nr();                 // set group
-    Character(ct)->npc.help_group = 65536 + cn.nr();            // protect all other members of this group
+    Character(ct)->any.group = cn.own_group();
+    Character(ct)->npc.help_group = cn.own_group(); // protect all other members of this group
 
     /* make thrall harmless */
     Character(ct)->npc.fight_mode = 0;         // do not interfere in fights

@@ -106,7 +106,7 @@ void Character::give_held_to(Character co) const
             cn->misc_action = DR_IDLE;
             return;
         }
-        co.hurt(cn, HolyWaterData(Item(in)).damage(), 2);
+        co.hurt(cn, HolyWaterData(Item(in)).damage(), Blow::holy);
         Item(in)->used = USE_EMPTY;
         cn.hand().clear();
         return;

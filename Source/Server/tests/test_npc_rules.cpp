@@ -2301,8 +2301,8 @@ TEST_CASE("got hit: a peaceful NPC attacked by a player calls a Peacekeeper that
     }
     REQUIRE(keeper);
     CHECK(keeper->temp == CT_COMPANION);
-    CHECK(keeper->any.group == 65536 + npc.nr());
-    CHECK(keeper->npc.help_group == 65536 + npc.nr());
+    CHECK(keeper->any.group == npc.own_group());
+    CHECK(keeper->npc.help_group == npc.own_group());
     CHECK(keeper->npc.fight_mode == 0);
     CHECK(keeper->npc.attack_groups[0] == 0);
     CHECK(keeper->npc_state.enemies[0] == (int)(foe.nr() | (foe.identity() << 16)));

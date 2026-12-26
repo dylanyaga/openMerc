@@ -57,8 +57,8 @@ int GenericBrain::gotattack(Npc npc, Character attacker, int dam)
             return 1;
         }
         keeper->temp = CT_COMPANION;
-        keeper->any.group = 65536 + npc.nr();      // set group
-        keeper->npc.help_group = 65536 + npc.nr(); // protect all other members of this group
+        keeper->any.group = npc.own_group();
+        keeper->npc.help_group = npc.own_group(); // protect all other members of this group
 
         /* make thrall harmless */
         keeper->npc.fight_mode = 0;                                                 // do not interfere in fights
@@ -402,7 +402,7 @@ int GenericBrain::on_see(Npc npc, Character other) const
             if (npc->npc.attack_groups[n] && other->any.group == npc->npc.attack_groups[n]) {
                 break;
             }
-            if (npc->npc.attack_groups[n] == 65536 && (other.is_player() || (other->temp == CT_COMPANION))) {
+            if (npc->npc.attack_groups[n] == OWN_GROUPS && (other.is_player() || (other->temp == CT_COMPANION))) {
                 break;
             }
         }

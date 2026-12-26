@@ -94,7 +94,7 @@ TEST_CASE("#thrall: makes a harmless, silent copy of a monster that obeys the im
     CHECK(std::string(thrall->name) == "Rat");
     CHECK(thrall->npc_state.master == imp.c.nr());
     CHECK(thrall.has(CF_SHUTUP));
-    CHECK(thrall->any.group == 65536 + imp.c.nr());
+    CHECK(thrall->any.group == imp.c.own_group());
     CHECK(thrall->npc.die_at == globals()->ticker + hours(168));
 }
 

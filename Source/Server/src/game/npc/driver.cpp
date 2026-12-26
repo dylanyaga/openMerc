@@ -85,8 +85,7 @@ int Npc::make_enemy(Character co, int always) const
         return 0;
     }
     // Group 1 mobs shall not attack ghost companions.
-    // Ishtar said 65536 to 65536+4096, I hope this is OK.
-    if (!always && (cn->any.group == 1) && (co->any.group & 0x10000)) {
+    if (!always && cn->any.group == 1 && co->any.group >= OWN_GROUPS) {
         return 0;
     }
 

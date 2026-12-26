@@ -338,7 +338,7 @@ void BlastSpell::hit(Character c, Character co, int dam) const
     chlog(c.nr(), "Cast Blast on %s", co->name);
 
     const int x = co->x, y = co->y;
-    int tmp = co.hurt(c, dam, 1);
+    int tmp = co.hurt(c, dam, Blow::blast);
 
     if (tmp < 1) {
         c.log(0, "You cannot penetrate %s's armor.\n", co->reference);

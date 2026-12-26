@@ -71,6 +71,14 @@ struct SpellArray {
     }
 };
 
+/* what hurts somebody (Character::hurt) */
+enum class Blow {
+    plain,  /* a weapon or a trap: what the armor lets through counts a quarter; thorns answer it */
+    blast,  /* magic: counts three quarters, sheds no blood */
+    holy,   /* holy water or a shrine's power on the undead: as a blast, without experience */
+    thorns, /* the answer to a plain blow: all of it counts, no armor helps, no experience for the wound */
+};
+
 class Character : public Handle<Character, CharId, struct character> {
   public:
     using Handle::Handle;
@@ -415,11 +423,10 @@ class Character : public Handle<Character, CharId, struct character> {
     /* attack co once: hit or miss by fight skills, damage, surround hits on
 	   the neighbours attacking this one (was do_attack) */
     void attack(Character co, int surround) const;
-    /* this character takes <dam> from attacker (maybe none): type 0 a blow,
-	   1 a blast, 2 holy (no experience), 3 hitting back; armor, magic
+    /* this character takes <dam> from attacker (maybe none); armor, magic
 	   shields, the attacker's experience, being saved by the gods, death;
 	   returns the damage done in hitpoints (was do_hurt) */
-    int hurt(Character attacker, int dam, int type) const;
+    int hurt(Character attacker, int dam, Blow blow) const;
     /* this character dies, killed by killer (maybe none): statistics, a
 	   player's body with what is lost, an NPC's body, the death mist (was
 	   do_char_killed) */
@@ -453,6 +460,11 @@ class Character : public Handle<Character, CharId, struct character> {
     void settle_magic() const;
     /* hitpoints, endurance and mana no higher than it can have */
     void cap_pools() const;
+    /* the group (any.group) of those who belong to it: its ghost companion, a gargoyle it called, a thrall */
+    int own_group() const
+    {
+        return OWN_GROUPS + nr();
+    }
     /* the most this pool (HITPOINTS, ENDURANCE, MANA; core/entity/pools.h) holds, in thousandths of a point */
     int full(const Pool &pool) const
     {

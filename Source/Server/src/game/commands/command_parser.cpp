@@ -14,10 +14,12 @@
 /* The client's commands (game/commands/command_parser.h): the handlers and
    the table of messages at the end. */
 
+#include <algorithm>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 
 #include "app/game.h"
 #include "game/quests/quest_view.h"
@@ -33,6 +35,7 @@
 #include "storage/storage.h"
 #include "app/game_log.h"
 #include "Common/envelope.h"
+#include "Common/protocol_codes.h"
 #include "game/session/login_flow.h"
 #include "game/characters/do.h"
 
@@ -79,126 +82,91 @@ static void do_turn(Connection &c, int x, int y)
     order(c, DR_TURN, x, y);
 }
 
-// inventory manipulation... moves the hand from/to item or worn - will be done at once
-static void do_inv(Connection &c, int what, int n, int arg_co)
+/* what is in the hand changes places with what is in the backpack's slot; money goes into the purse */
+static void swap_slot(Character ch, int n)
 {
-    int co = arg_co, tmp, cn, in;
+    const Item it((int)ch->item[n]);
 
-    cn = c.usnr;
-    Character ch(cn);
-
-    if (co < 1 || co >= MAXCHARS) {
-        co = 0;
+    if (it.sane() && it->temp == IT_LAGSCROLL) {
+        return;
     }
 
-    if (what == 0) // normal inventory
-    {
-        if (n < 0 || n >= MAXINV) {
-            return; // sanity check
-        }
-        if (ch->stunned) {
-            return;
-        }
+    ch.update();
+    if (ch.hand().holds_money()) {
+        ch->gold += ch.hand().money();
+        ch.hand().clear();
+    } else {
+        ch->item[n] = ch.hand().item().nr();
+        ch.hand().hold(it);
+    }
+}
 
-        tmp = ch->item[n];
-
-        if (Item(tmp).sane() && Item(tmp)->temp == IT_LAGSCROLL) {
-            return;
-        }
-
+static void take_money(Character ch, int silver)
+{
+    if (ch.hand().empty() && silver > 0 && silver <= ch->gold) {
+        ch.hand().hold_money(silver);
+        ch->gold -= silver;
         ch.update();
-        if (ch.hand().holds_money()) {
-            tmp = ch.hand().money();
-            if (tmp > 0) {
-                ch->gold += tmp;
-            }
-            ch.hand().clear();
-            return;
-        } else {
-            ch->item[n] = ch.hand().item().nr();
-        }
-        ch.hand().hold(Item(tmp));
-        return;
     }
-    if (what == 1) // big inventory
-    {
-        if (ch->stunned) {
-            return;
-        }
-
-        ch.swap_worn(n);
-        return;
-    }
-    if (what == 2) {
-        if (ch->stunned) {
-            return;
-        }
-
-        if (!ch.hand().empty()) {
-            return;
-        }
-        if (n > ch->gold) {
-            return;
-        }
-        if (n <= 0) {
-            return;
-        }
-        ch.hand().hold_money(n);
-        ch->gold -= n;
-
-        ch.update();
-        return;
-    }
-    if (what == 5) {
-        if (n < 0 || n >= MAXWORN) {
-            return; // sanity check
-        }
-        ch->use_nr = n;
-        ch->skill_target1 = co;
-        return;
-    }
-    if (what == 6) {
-        if (n < 0 || n >= MAXINV) {
-            return; // sanity check
-        }
-        ch->use_nr = n + MAXWORN;
-        ch->skill_target1 = co;
-        return;
-    }
-    if (what == 7) {
-        if (n < 0 || n >= MAXWORN) {
-            return; // sanity check
-        }
-        if ((in = ch->worn[n]) != 0) {
-            ch.look_at(Item(in));
-        }
-        return;
-    }
-    if (what == 8) {
-        if (n < 0 || n >= MAXINV) {
-            return; // sanity check
-        }
-        if ((in = ch->item[n]) != 0) {
-            ch.look_at(Item(in));
-        }
-        return;
-    }
-    plog(c.nr(), "Unknown CMD-INV-what %d", what);
 }
 
 static void do_inv_look(Connection &c, int n)
 {
-    int cn, in;
-
-    cn = c.usnr;
-    Character ch(cn);
+    const Character ch(c.usnr);
 
     if (n < 0 || n >= MAXINV) {
         return; // sanity check
     }
-    if ((in = ch->item[n]) != 0) {
-        ch.look_at(Item(in));
+    if (const Item it = Item((int)ch->item[n])) {
+        ch.look_at(it);
     }
+}
+
+/* a click on a backpack slot, a worn place or the purse (n), with co for who it is meant for; done at once */
+static void do_inv(Connection &c, int what, int n, int arg_co)
+{
+    const Character ch(c.usnr);
+    const int co = Character(arg_co).sane() ? arg_co : 0;
+    const bool in_pack = n >= 0 && n < MAXINV, on_body = n >= 0 && n < MAXWORN;
+
+    switch ((InvAction)what) {
+    case InvAction::BackpackSwap:
+        if (in_pack && !ch->stunned) {
+            swap_slot(ch, n);
+        }
+        return;
+    case InvAction::WornSwap:
+        if (!ch->stunned) {
+            ch.swap_worn(n);
+        }
+        return;
+    case InvAction::TakeMoney:
+        if (!ch->stunned) {
+            take_money(ch, n);
+        }
+        return;
+    case InvAction::WornUse:
+        if (on_body) {
+            ch->use_nr = n;
+            ch->skill_target1 = co;
+        }
+        return;
+    case InvAction::BackpackUse:
+        if (in_pack) {
+            ch->use_nr = n + MAXWORN;
+            ch->skill_target1 = co;
+        }
+        return;
+    case InvAction::WornLook:
+        if (on_body && ch->worn[n]) {
+            ch.look_at(Item((int)ch->worn[n]));
+        }
+        return;
+    case InvAction::BackpackLook:
+        do_inv_look(c, n);
+        return;
+    }
+    plog(c.nr(), "Unknown CMD-INV-what %d", what);
 }
 
 static void do_mode(Connection &c, int arg_mode) // speed change, done at once
@@ -423,92 +391,96 @@ static void do_skill(Connection &c, int n, int arg_co)
     ch->skill_target1 = co;
 }
 
-/* the settings have arrived whole: the wanted name (a new character only) and
-   the description are checked */
-static void finish_user_data(Connection &c, Character ch)
+/* a character or a kind of creature is called this */
+static bool is_somebodys_name(const std::string &name)
 {
-    int n, flag;
-    const char *reason = NULL;
-
-    if (strlen(ch->player.name_request) > 3 && strlen(ch->player.name_request) < 38 && ch.has(CF_NEWUSER)) {
-        flag = 0;
-
-        for (n = 0; ch->player.name_request[n]; n++) {
-            if (!isalpha((unsigned char)ch->player.name_request[n])) {
-                flag = 1;
-                break;
-            }
-            ch->player.name_request[n] = tolower((unsigned char)ch->player.name_request[n]);
-        }
-        if (flag == 1) {
-            reason = "contains non-letters. Please choose a more normal-looking name.";
-        }
-
-        // check for bad names here when the string is all lowercase
-        if (game().names.is_bad_name(ch->player.name_request)) {
-            flag = 3;
-        }
-
-        ch->player.name_request[0] = toupper((unsigned char)ch->player.name_request[0]);
-
-        /* CS, 991030: Reserve "Self" for self-reference. */
-        if (!strcmp(ch->player.name_request, "Self")) {
-            flag = 2;
-        }
-        for (n = 1; !flag && n < MAXCHARS; n++) {
-            if (Character(n)->used != USE_EMPTY && strcmp(ch->player.name_request, Character(n)->name) == 0) {
-                flag = 2;
-                break;
-            }
-        }
-        /* CS, 000301: Check for names of mobs in templates */
-        for (n = 1; !flag && n < MAXTCHARS; n++) {
-            if (!strcmp(ch->player.name_request, CharTemplate(n)->name)) {
-                flag = 2;
-                break;
-            }
-        }
-        if (flag == 2) {
-            reason = "is already in use. Please try to choose another name.";
-        }
-        if (flag == 3) {
-            reason = "is deemed inapropriate. Please try to choose another name.";
-        }
-
-        if (flag) {
-            ch.log(0, "The name \"%s\" you have chosen for your character %s\n", ch->player.name_request, reason);
-        } else {
-            copy_text(ch->name, ch->player.name_request);
-            copy_text(ch->reference, ch->player.name_request);
-            ch->flags &= ~CF_NEWUSER;
+    for (Character co : Character::all()) {
+        if (name == co->name) {
+            return true;
         }
     }
-    /* text[1], then text[2] if text[1] fills its 78 bytes: at most 156 of
-       the description's 200 (a text that didn't end used to run on into
-       the old bytes after it, past the description) */
-    {
-        size_t len1 = strnlen(ch->player.description_start, 78),
-               len2 = len1 == 78 ? strnlen(ch->player.description_end, 78) : 0;
-        memcpy(ch->description, ch->player.description_start, len1);
-        memcpy(ch->description + len1, ch->player.description_end, len2);
-        ch->description[len1 + len2] = 0;
+    for (int n = 1; n < MAXTCHARS; n++) {
+        if (name == CharTemplate(n)->name) {
+            return true;
+        }
     }
-    reason = NULL;
-    if (strlen(ch->description) < 10) {
+    return false;
+}
+
+/* a new character gets the name he asked for, or hears why he doesn't */
+static void take_name(Character ch)
+{
+    const auto is_letter = [](char c) {
+        return isalpha((unsigned char)c) != 0;
+    };
+    const auto small = [](char c) {
+        return (char)tolower((unsigned char)c);
+    };
+    std::string name = ch->player.name_request;
+
+    const auto odd = std::ranges::find_if_not(name, is_letter);
+    const bool only_letters = odd == name.end();
+    std::transform(name.begin(), odd, name.begin(), small);
+    const bool bad = game().names.is_bad_name(name.c_str()); /* its list is in small letters */
+    name[0] = (char)toupper((unsigned char)name[0]);
+    copy_text(ch->player.name_request, name.c_str());
+
+    const char *reason = nullptr;
+    if (bad) {
+        reason = "is deemed inapropriate. Please try to choose another name.";
+    } else if (!only_letters) {
+        reason = "contains non-letters. Please choose a more normal-looking name.";
+    } else if (name == "Self" || is_somebodys_name(name)) { /* commands call the player himself "self" */
+        reason = "is already in use. Please try to choose another name.";
+    }
+
+    if (reason) {
+        ch.log(0, "The name \"%s\" you have chosen for your character %s\n", name.c_str(), reason);
+        return;
+    }
+    copy_text(ch->name, name.c_str());
+    copy_text(ch->reference, name.c_str());
+    ch->flags &= ~CF_NEWUSER;
+}
+
+/* the description he wrote, which came in two parts (the second only if the first is full), or a plain one in its place */
+static void take_description(Character ch)
+{
+    constexpr size_t PART = 78;
+    std::string text(ch->player.description_start, strnlen(ch->player.description_start, PART));
+
+    if (text.size() == PART) {
+        text.append(ch->player.description_end, strnlen(ch->player.description_end, PART));
+    }
+    copy_text(ch->description, text.c_str());
+
+    const char *reason = nullptr;
+    if (text.size() < 10) {
         reason = "is too short";
-    } else if (strstr(ch->description, ch->name) == NULL) {
+    } else if (text.find(ch->name) == std::string::npos) {
         reason = "does not contain your name";
-    } else if (strchr(ch->description, '\"')) {
+    } else if (text.find('"') != std::string::npos) {
         reason = "contains a double quote";
     } else if (ch.has(CF_NODESC)) {
         reason = "was blocked because you have been known to enter inappropriate descriptions";
     }
-    if (reason != NULL) {
+    if (reason) {
         const Race *race = race_of(ch->kindred);
         ch.log(0, "The description you entered for your character %s, so it has been rejected.\n", reason);
         format_text(ch->description, "%s is %s. %s looks somewhat nondescript.", ch->name,
                     race ? race->a_name : "a strange figure", ch.he_she_capital());
     }
+}
+
+/* the settings have arrived whole: the wanted name (a new character only) and the description are checked */
+static void finish_user_data(Connection &c, Character ch)
+{
+    const size_t wanted = strlen(ch->player.name_request);
+
+    if (wanted > 3 && wanted < 38 && ch.has(CF_NEWUSER)) {
+        take_name(ch);
+    }
+    take_description(ch);
 
     ch.log(1, "Account data received.\n");
     plog(c.nr(), "Account data received");

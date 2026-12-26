@@ -369,20 +369,22 @@ TEST_CASE("hurting: a blow is a quarter of its damage less the armor, a blast or
     BlankWorld w;
     Pair p;
     struct Row {
-        int type, armor, dam, loss, returned;
+        Blow blow;
+        int armor, dam, loss, returned;
     };
     /* loss in thousandths of a hit point; the call returns whole points */
     const Row rows[] = {
-            {0, 0, 40, 10000, 10}, {0, 10, 40, 7500, 7},   {0, 40, 40, 0, 0},       {0, 50, 40, 0, 0},
-            {1, 0, 40, 30000, 30}, {1, 10, 40, 22500, 22}, {1, 50, 40, 0, 0},       {2, 4, 40, 27000, 27},
-            {3, 0, 40, 40000, 40}, {3, 30, 40, 40000, 40}, {3, 999, 40, 40000, 40},
+            {Blow::plain, 0, 40, 10000, 10},   {Blow::plain, 10, 40, 7500, 7},     {Blow::plain, 40, 40, 0, 0},
+            {Blow::plain, 50, 40, 0, 0},       {Blow::blast, 0, 40, 30000, 30},    {Blow::blast, 10, 40, 22500, 22},
+            {Blow::blast, 50, 40, 0, 0},       {Blow::holy, 4, 40, 27000, 27},     {Blow::thorns, 0, 40, 40000, 40},
+            {Blow::thorns, 30, 40, 40000, 40}, {Blow::thorns, 999, 40, 40000, 40},
     };
 
     for (const Row &r : rows) {
-        INFO("type ", r.type, " armor ", r.armor, " damage ", r.dam);
+        INFO("blow ", (int)r.blow, " armor ", r.armor, " damage ", r.dam);
         p.co->a_hp = HUGE_HP;
         p.co->armor = (decltype(p.co->armor))r.armor;
-        const int ret = p.co.hurt(p.cn, r.dam, r.type);
+        const int ret = p.co.hurt(p.cn, r.dam, r.blow);
 
         CHECK(HUGE_HP - p.co->a_hp == r.loss);
         CHECK(ret == r.returned);
@@ -396,32 +398,33 @@ TEST_CASE("hurting: an immortal or a body takes nothing; a blow leaves its mark 
     const int m = XY2M(p.co->x, p.co->y);
 
     p.co->flags |= CF_IMMORTAL;
-    CHECK(p.co.hurt(p.cn, 100, 0) == 0);
+    CHECK(p.co.hurt(p.cn, 100, Blow::plain) == 0);
     CHECK(p.co->a_hp == HUGE_HP);
     p.co->flags &= ~CF_IMMORTAL;
 
     p.co->flags |= CF_BODY;
-    CHECK(p.co.hurt(p.cn, 100, 0) == 0);
+    CHECK(p.co.hurt(p.cn, 100, Blow::plain) == 0);
     CHECK(p.co->a_hp == HUGE_HP);
     p.co->flags &= ~CF_BODY;
 
     struct Mark {
-        int type, dam;
+        Blow blow;
+        int dam;
         unsigned long long want; /* what the tile is marked with, in addition to nothing before */
     };
     const unsigned long long hurt1 = MF_GFX_INJURED1, hurt2 = MF_GFX_INJURED2;
-    const Mark marks[] = {{0, 20, MF_GFX_INJURED},                  /* 5000 thousandths */
-                          {0, 60, MF_GFX_INJURED | hurt1},          /* 15000 */
-                          {0, 140, MF_GFX_INJURED | hurt2},         /* 35000 */
-                          {0, 300, MF_GFX_INJURED | hurt1 | hurt2}, /* 75000 */
-                          {3, 5, MF_GFX_INJURED},                   /* retaliation: 5000 */
-                          {1, 100, 0}};                             /* a blast shows nothing */
+    const Mark marks[] = {{Blow::plain, 20, MF_GFX_INJURED},                  /* 5000 thousandths */
+                          {Blow::plain, 60, MF_GFX_INJURED | hurt1},          /* 15000 */
+                          {Blow::plain, 140, MF_GFX_INJURED | hurt2},         /* 35000 */
+                          {Blow::plain, 300, MF_GFX_INJURED | hurt1 | hurt2}, /* 75000 */
+                          {Blow::thorns, 5, MF_GFX_INJURED},                  /* retaliation: 5000 */
+                          {Blow::blast, 100, 0}};                             /* a blast shows nothing */
     for (const Mark &k : marks) {
         const unsigned long long all = MF_GFX_INJURED | hurt1 | hurt2;
 
-        INFO("type ", k.type, " damage ", k.dam);
+        INFO("blow ", (int)k.blow, " damage ", k.dam);
         Tile(m)->flags &= ~all;
-        p.co.hurt(p.cn, k.dam, k.type);
+        p.co.hurt(p.cn, k.dam, k.blow);
         CHECK((Tile(m)->flags & all) == k.want);
     }
 }
@@ -437,32 +440,32 @@ TEST_CASE("hurting: the attacker earns experience for the blows it lands, but no
     const int earned = p.cn.scale_exp(p.co, 25000 / 4000);
 
     REQUIRE(earned > 0);
-    p.co.hurt(p.cn, blow / 4, 0);
+    p.co.hurt(p.cn, blow / 4, Blow::plain);
     const int after_blow = p.cn->points_tot;
 
     CHECK(after_blow == 1000 + earned);
     CHECK(p.cn->points == after_blow);
-    p.co.hurt(p.cn, 100, 2); /* holy water: no experience */
+    p.co.hurt(p.cn, 100, Blow::holy); /* holy water: no experience */
     CHECK(p.cn->points_tot == after_blow);
-    p.co.hurt(p.cn, 100, 3);
+    p.co.hurt(p.cn, 100, Blow::thorns);
     CHECK(p.cn->points_tot == after_blow);
     p.cn->npc_state.master = p.co.nr(); /* hurting one's master earns nothing */
-    p.co.hurt(p.cn, 100, 0);
+    p.co.hurt(p.cn, 100, Blow::plain);
     CHECK(p.cn->points_tot == after_blow);
     p.cn->npc_state.master = 0;
 
     Pair q(true, false, 1); /* a player victim gives no experience for being hit */
     q.cn->points_tot = q.cn->points = 1000;
-    q.co.hurt(q.cn, 100, 0);
+    q.co.hurt(q.cn, 100, Blow::plain);
     CHECK(q.cn->points_tot == 1000);
 
     Pair r(false, false, 2); /* a ghost companion neither, unless it is a thrall */
     r.cn->points_tot = r.cn->points = 1000;
     r.co->temp = CT_COMPANION;
-    r.co.hurt(r.cn, 100, 0);
+    r.co.hurt(r.cn, 100, Blow::plain);
     CHECK(r.cn->points_tot == 1000);
     r.co->flags |= CF_THRALL;
-    r.co.hurt(r.cn, 100, 0);
+    r.co.hurt(r.cn, 100, Blow::plain);
     CHECK(r.cn->points_tot > 1000);
 }
 
@@ -473,7 +476,7 @@ TEST_CASE("hurting: a magic shield takes the blow first, and goes when it is spe
     Item shield = give_spell(p.co, SK_MSHIELD, 100 * 1024); /* a high shield: active / 1024 + 1 = 101 */
 
     p.co->armor = 5;
-    p.co.hurt(p.cn, 100, 0);
+    p.co.hurt(p.cn, 100, Blow::plain);
     /* the shield pays (damage + its own 101 - armor) * 5 from what it has left */
     CHECK(shield->active == 100 * 1024 - (100 + 101 - 5) * 5);
     CHECK(shield->armor[1] == (int)shield->active / 1024 + 1);
@@ -481,7 +484,7 @@ TEST_CASE("hurting: a magic shield takes the blow first, and goes when it is spe
     CHECK(p.co->spell[0] == (unsigned)shield.nr());
 
     shield->active = 300; /* nearly spent: the blow takes it away */
-    p.co.hurt(p.cn, 100, 0);
+    p.co.hurt(p.cn, 100, Blow::plain);
     CHECK(p.co->spell[0] == 0);
     CHECK(shield->used == USE_EMPTY);
 }
@@ -495,19 +498,19 @@ TEST_CASE("hurting: a player is warned when nearly dead, and the blow that kills
     ear.attach(p.co.nr());
     p.co->luck = 0;
     p.co->a_hp = 20000;
-    p.co.hurt(p.cn, 4, 0); /* 1000 off: plenty left */
+    p.co.hurt(p.cn, 4, Blow::plain); /* 1000 off: plenty left */
     CHECK(told(ear).empty());
-    p.co.hurt(p.cn, 40, 0); /* 10000 off: 9000 left: still not */
+    p.co.hurt(p.cn, 40, Blow::plain); /* 10000 off: 9000 left: still not */
     CHECK(told(ear).empty());
-    p.co.hurt(p.cn, 4, 0); /* 8000 left: just under the limit */
+    p.co.hurt(p.cn, 4, Blow::plain); /* 8000 left: just under the limit */
     p.co->a_hp = 8500;
-    p.co.hurt(p.cn, 4, 0); /* 7500 left */
+    p.co.hurt(p.cn, 4, Blow::plain); /* 7500 left */
     std::vector<std::string> lines = told(ear);
     REQUIRE(lines.size() == 1);
     CHECK(lines[0].find("almost dead") != std::string::npos);
 
     p.co->a_hp = 600;
-    p.co.hurt(p.cn, 4, 0); /* 1000 off: dead */
+    p.co.hurt(p.cn, 4, Blow::plain); /* 1000 off: dead */
     lines = told(ear);
     REQUIRE(!lines.empty());
     bool fatal = false, named = false;
@@ -529,7 +532,7 @@ TEST_CASE("hurting: a killer nobody can see is somebody to the victim")
     p.cn->flags |= CF_INVISIBLE;
     p.co->luck = 0;
     p.co->a_hp = 600;
-    p.co.hurt(p.cn, 4, 0);
+    p.co.hurt(p.cn, 4, Blow::plain);
     bool somebody = false;
     for (const std::string &l : told(ear)) {
         somebody = somebody || l.find("Somebody killed you") != std::string::npos;
@@ -548,7 +551,7 @@ TEST_CASE("hurting: the thing hit with a gethit value hits back with a retaliati
     for (int n = 0; n < 400; n++) {
         p.cn->a_hp = HUGE_HP;
         p.co->a_hp = HUGE_HP;
-        p.co.hurt(p.cn, 40, 0);
+        p.co.hurt(p.cn, 40, Blow::plain);
         const int back = (HUGE_HP - p.cn->a_hp) / 1000;
 
         least = std::min(least, back);
@@ -557,9 +560,9 @@ TEST_CASE("hurting: the thing hit with a gethit value hits back with a retaliati
     CHECK(least == 1);
     CHECK(most == 6);
     p.cn->a_hp = HUGE_HP;
-    p.co.hurt(p.cn, 40, 2); /* only a plain blow is answered */
+    p.co.hurt(p.cn, 40, Blow::holy); /* only a plain blow is answered */
     CHECK(p.cn->a_hp == HUGE_HP);
-    p.co.hurt(p.cn, 40, 3);
+    p.co.hurt(p.cn, 40, Blow::thorns);
     CHECK(p.cn->a_hp == HUGE_HP);
 }
 
@@ -572,7 +575,7 @@ TEST_CASE("hurting: thorns have nobody to hit back at when nobody dealt the blow
     ear.attach(p.co.nr());
     p.co->gethit_dam = 6;
     p.co->a_hp = HUGE_HP;
-    p.co.hurt(Character(), 250, 0);
+    p.co.hurt(Character(), 250, Blow::plain);
     CHECK(p.co->a_hp < HUGE_HP);
     CHECK(all_told(ear) == ""); /* he killed nobody */
     CHECK(p.co->player.kills_at + p.co->player.kills_above + p.co->player.kills_below == 0);
@@ -589,7 +592,7 @@ TEST_CASE("hurting: a deadly blow by nobody, as with a trap, names no killer and
     ear.attach(p.co.nr());
     p.co->luck = 0;
     p.co->a_hp = 600;
-    p.co.hurt(Character(), 250, 0);
+    p.co.hurt(Character(), 250, Blow::plain);
     const std::string said = all_told(ear);
     CHECK(has(said, "Oh dear, that blow was fatal.\n"));
     CHECK_FALSE(has(said, "killed you"));
@@ -1691,7 +1694,7 @@ TEST_CASE("a kill: the killer earns the victim's score, a fifth more for each of
         const int gain = p.cn.scale_exp(p.co.rank(), r.want);
         const int before = p.cn->points_tot;
 
-        p.co.hurt(p.cn, 4, 0); /* 1000 thousandths: not enough for blow experience, enough to kill */
+        p.co.hurt(p.cn, 4, Blow::plain); /* 1000 thousandths: not enough for blow experience, enough to kill */
         INFO("spells ", r.spells, " meditating ", r.medit);
         CHECK(p.cn->points_tot - before == gain);
         CHECK(has(all_told(ear), ("You get " + std::to_string(gain) + " experience points.").c_str()));
@@ -1702,13 +1705,16 @@ TEST_CASE("a kill: no experience in the arena, for holy water, for a master, or 
 {
     struct Row {
         const char *what;
-        int type;
+        Blow blow;
         bool arena, master, victim_player;
         bool earns;
     };
-    const Row rows[] = {{"plain kill", 0, false, false, false, true},  {"in the arena", 0, true, false, false, false},
-                        {"holy water", 2, false, false, false, false}, {"a master", 0, false, true, false, false},
-                        {"a player", 0, false, false, true, false},    {"a blast", 1, false, false, false, true}};
+    const Row rows[] = {{"plain kill", Blow::plain, false, false, false, true},
+                        {"in the arena", Blow::plain, true, false, false, false},
+                        {"holy water", Blow::holy, false, false, false, false},
+                        {"a master", Blow::plain, false, true, false, false},
+                        {"a player", Blow::plain, false, false, true, false},
+                        {"a blast", Blow::blast, false, false, false, true}};
 
     for (const Row &r : rows) {
         BlankWorld w;
@@ -1726,7 +1732,7 @@ TEST_CASE("a kill: no experience in the arena, for holy water, for a master, or 
         if (r.master) {
             p.cn->npc_state.master = p.co.nr();
         }
-        p.co.hurt(p.cn, 8, r.type);
+        p.co.hurt(p.cn, 8, r.blow);
         INFO(std::string(r.what));
         CHECK((p.cn->points_tot > 20000) == r.earns);
     }
@@ -1747,7 +1753,7 @@ TEST_CASE("a killing blow on a lucky player: the gods may save him, halve his lu
     pl->hp[ST_TOTAL] = 100;
     pl->gold = 5;
     p.cn->points_tot = 1000;
-    pl.hurt(p.cn, 4, 0);
+    pl.hurt(p.cn, 4, Blow::plain);
 
     CHECK(pl->a_hp == 100 * 500);
     CHECK(pl->luck == 5000);
@@ -1780,7 +1786,7 @@ TEST_CASE("a killing blow on an unlucky player, in the arena or with luck under 
         if (r.arena) {
             Tile(XY2M(pl->x, pl->y))->flags |= MF_ARENA;
         }
-        pl.hurt(p.cn, 4, 0);
+        pl.hurt(p.cn, 4, Blow::plain);
         INFO("luck ", r.luck, r.arena ? " in the arena" : "");
         CHECK(pl->player.times_saved == 0);
         CHECK(pl->a_hp == 10000); /* he died, and came back at his temple with ten hit points */
@@ -1825,11 +1831,11 @@ TEST_CASE("a death is told to those near the one who dies, wherever the blow cam
     Listener ear(MAXPLAYER - 1);
 
     ear.attach(near.nr());
-    victim.hurt(Character(), 5000, 0); /* a trap: nobody's blow */
+    victim.hurt(Character(), 5000, Blow::plain); /* a trap: nobody's blow */
     CHECK(has(all_told(ear), "Rat is dead!"));
 
     Character other = make_npc({.name = "Mouse", .x = ARENA_X + 1});
-    other.hurt(archer, 5000, 0);
+    other.hurt(archer, 5000, Blow::plain);
     CHECK(has(all_told(ear), "Mouse is dead!"));
 }
 

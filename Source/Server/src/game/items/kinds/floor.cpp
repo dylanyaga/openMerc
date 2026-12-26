@@ -324,7 +324,7 @@ static void trap1(Character cn, int in)
     } else {
         cn.log(0, "You triggered an acid attack, but it hit only your skin.\n");
         chlog(cn.nr(), "Stepped on Acid Trap");
-        cn.hurt(Character(), 350, 0);
+        cn.hurt(Character(), 350, Blow::plain);
     }
 }
 
@@ -351,7 +351,7 @@ static void start_trap(Character cn, int in)
     case 0:
         chlog(cn.nr(), "Stepped on Arrow Trap");
         cn.log(0, "You feel a sudden pain!\n");
-        cn.hurt(Character(), 250, 0);
+        cn.hurt(Character(), 250, Blow::plain);
         break;
 
     case 1:

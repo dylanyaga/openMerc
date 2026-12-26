@@ -70,7 +70,6 @@ skill               = [
 ]
 weapon_bonus        = 60
 armor_bonus         = 60
-light               = 200
 points_tot          = 3902379
 speed_mod           = 3
 light_bonus         = 250

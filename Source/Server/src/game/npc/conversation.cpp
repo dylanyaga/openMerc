@@ -218,7 +218,7 @@ void Conversation::answer_attack(Npc npc, Character speaker, const char *text, c
                 return;
             }
             npc->attack_cn = bestn;
-            idx = bestn | (Character(bestn).identity() << 16);
+            idx = Character(bestn).marked_nr();
             npc->npc_state.enemies[0] = idx;
             npc.speak("Yes %s, I will kill %s!", speaker->name, Character(bestn)->reference);
             Character(bestn).notice_got_miss(speaker);

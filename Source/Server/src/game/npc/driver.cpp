@@ -108,7 +108,7 @@ int Npc::make_enemy(Character co, int always) const
         cn->npc_state.job_priority = 2;
     }
 
-    idx = co.nr() | (co.identity() << 16);
+    idx = co.marked_nr();
 
     for (n = 0; n < ENEMIES; n++) {
         if (cn->npc_state.enemies[n] == idx) {
@@ -130,7 +130,7 @@ int Npc::has_enemy(Character co) const
     Character cn = *this;
     int n, idx;
 
-    idx = co.nr() | (co.identity() << 16);
+    idx = co.marked_nr();
 
     for (n = 0; n < ENEMIES; n++) {
         if (cn->npc_state.enemies[n] == idx) {

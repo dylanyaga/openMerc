@@ -257,6 +257,12 @@ class Character : public Handle<Character, CharId, struct character> {
 	   number: its name and passwords folded (the map's ch_id, NPCs' enemy
 	   lists; was char_id; core/helper.cpp) */
     int identity() const;
+    /* its number with the identity in the upper half, as a kill list holds it: whoever gets the number later is not
+       taken for it */
+    int marked_nr() const
+    {
+        return nr() | (identity() << 16);
+    }
     /* kills of monster class val, counted (val > 0) or asked (was killed_class; game/characters/combat.cpp) */
     int killed_class(int val) const;
     /* a Labyrinth part's gatekeeper is fought: one at a time (was use_labtransfer / use_labtransfer2;

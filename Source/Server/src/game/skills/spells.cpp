@@ -445,7 +445,7 @@ void GhostSpell::use(Character c) const
 
     if (target) {
         ghost->attack_cn = target.nr();
-        idx = target.nr() | (target.identity() << 16);
+        idx = target.marked_nr();
         ghost->npc_state.enemies[0] = idx; // add enemy to kill list
     }
     ghost->npc_state.master = c.nr();

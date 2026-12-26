@@ -22,8 +22,8 @@
 #define COMPANION_TIMEOUT (5 * 60 * TICKS)
 
 /* the groups of creatures (any.group; 0 = a player's own) that the code knows: the Black Stronghold's monsters, and from
-   OWN_GROUPS on one for each character (Character::own_group()). OWN_GROUPS itself, among those an NPC attacks, stands
-   for every player and ghost companion */
+   OWN_GROUPS on one for each character (Character::own_group()). OWN_GROUPS itself, among the groups an NPC leaves alone
+   (npc.attack_groups), stands for every player and ghost companion */
 #define GROUP_BLACK_STRONGHOLD 27
 #define OWN_GROUPS             65536
 

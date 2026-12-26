@@ -12,14 +12,8 @@
  **************************************************************************/
 
 /*
- * Random play: players do whatever comes into their heads, and after every tick the rules of world_rules.h must hold.
- * Here they move things about on a blank world, where the rule is exact: nothing and no gold appears or is lost.
- *
- * A game comes from its seed alone. One that breaks a rule is played again with fewer and fewer actions, until only
- * those are left that matter; these are printed. By hand (make play, tests/README.MD):
- *   PLAY_SEED=N     the first game's seed (1)
- *   PLAY_GAMES=N    how many games, each with the next seed
- *   PLAY_ACTIONS=N  how long each is
+ * Random play (random_play.h) on a blank world: four players move things about, where the rule is exact: nothing and no
+ * gold appears or is lost.
  */
 #include "testutil.h"
 
@@ -37,19 +31,13 @@
 #include "client_player.h"
 #include "core/world.h"
 #include "fixture.h"
+#include "random_play.h"
 #include "world_rules.h"
 
 namespace {
 
-/* what one player does, and how many ticks go by afterwards */
-struct Action {
-    int who = 0;
-    std::string verb;
-    int a = 0, b = 0;
-    int ticks = 0;
-};
+using random_play::Action;
 
-constexpr const char *NAMES[] = {"Ann", "Bob", "Cat", "Dan"};
 constexpr int PLAYERS = 4;
 
 /* the things they have: templates of their own */
@@ -137,9 +125,12 @@ std::string difference(const Wealth &before, const Wealth &now, bool traded)
 
 class MovingThings {
   public:
+    static constexpr const char *NAMES[PLAYERS] = {"Ann", "Bob", "Cat", "Dan"};
+
     explicit MovingThings(unsigned seed) : dice_(seed)
     {
         srandom(seed);
+        game().clock.set_mode(Clock::Mode::simulated);
         globals()->mdtime = MD_DAY - 600; /* the rent for the depots is due during the game */
         globals()->flags = GF_LOOTING | GF_CLOSEENEMY;
         define_item_template(IT_TOMBSTONE, {.name = "grave", .flags = 0, .driver = IDR_TOMB});
@@ -514,100 +505,9 @@ class MovingThings {
     }
 };
 
-/* ---- playing it, and again with less ---- */
-
-struct Played {
-    std::vector<Action> actions; /* up to the one that broke something */
-    std::string wrong;           /* "" for nothing */
-};
-
-/* the wrong thing without its numbers: the same mistake in a game that went a little differently */
-std::string kind_of(const std::string &wrong)
-{
-    std::string s;
-
-    for (const char c : wrong) {
-        if (!isdigit((unsigned char)c)) {
-            s += c;
-        }
-    }
-    return s;
-}
-
-/* these actions, or as many new ideas */
-template <class Play> Played play(unsigned seed, int ideas, const std::vector<Action> *again = nullptr)
-{
-    Played p;
-
-    start_fresh();
-    Play game(seed);
-    const size_t count = again ? again->size() : (size_t)ideas;
-    for (size_t n = 0; n < count && p.wrong.empty(); n++) {
-        p.actions.push_back(again ? (*again)[n] : game.idea());
-        p.wrong = game.play(p.actions.back());
-    }
-    if (p.wrong.empty()) {
-        p.wrong = game.at_the_end();
-    }
-    return p;
-}
-
-/* fewer and fewer actions, as long as the same thing goes wrong */
-template <class Play> Played shorten(unsigned seed, Played p)
-{
-    for (size_t part = std::max<size_t>(1, p.actions.size() / 2); part; part /= 2) {
-        for (size_t from = 0; from + 1 < p.actions.size() + 1;) {
-            std::vector<Action> fewer = p.actions;
-            fewer.erase(fewer.begin() + (long)from, fewer.begin() + (long)std::min(from + part, fewer.size()));
-            const Played less = play<Play>(seed, 0, &fewer);
-            if (kind_of(less.wrong) == kind_of(p.wrong)) {
-                p = less;
-            } else {
-                from += part;
-            }
-        }
-    }
-    return p;
-}
-
-std::string story(unsigned seed, const Played &p)
-{
-    std::string s = "game " + std::to_string(seed) + ": " + p.wrong + "\nafter:\n";
-
-    for (const Action &a : p.actions) {
-        s += std::string("  ") + NAMES[a.who] + ": " + a.verb + " " + std::to_string(a.a) + " " + std::to_string(a.b) +
-             ", then " + std::to_string(a.ticks) + " ticks\n";
-    }
-    return s;
-}
-
-int setting(const char *name, int otherwise)
-{
-    const char *v = getenv(name);
-
-    return v && *v ? atoi(v) : otherwise;
-}
-
-template <class Play> void games(int count, int actions)
-{
-    const unsigned first = (unsigned)setting("PLAY_SEED", 1);
-
-    count = setting("PLAY_GAMES", count);
-    actions = setting("PLAY_ACTIONS", actions);
-    for (unsigned seed = first; seed < first + (unsigned)count; seed++) {
-        const Played p = play<Play>(seed, actions);
-        if (!p.wrong.empty()) {
-            MESSAGE("game ", seed, ", action ", p.actions.size(), ": ", p.wrong, "; now with fewer actions");
-            FAIL_CHECK(story(seed, shorten<Play>(seed, p)));
-            return;
-        }
-    }
-    CHECK(count > 0);
-}
-
 } // namespace
 
 TEST_CASE("random play: things moved about are neither lost nor made")
 {
-    games<MovingThings>(12, 100);
+    random_play::games<MovingThings>(12, 100);
 }

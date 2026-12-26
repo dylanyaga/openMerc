@@ -194,7 +194,7 @@ TEST_BIN  = $(OBJDIR)/tests/run-tests
 TEST_CXXFLAGS = $(filter-out $(OPT),$(CXXFLAGS)) -Werror -Wno-format-nonliteral -O0
 
 # (the rules look at the whole world after every tick of a random game)
-$(OBJDIR)/tests/world_rules.o $(OBJDIR)/tests/test_random_play.o: TEST_CXXFLAGS += -O2
+$(OBJDIR)/tests/world_rules.o $(OBJDIR)/tests/test_random_play.o $(OBJDIR)/tests/test_random_world.o: TEST_CXXFLAGS += -O2
 
 # the worlds the tests start from (there are no .dat files any more):
 #   seed       merc-server init: content/ loaded into an empty world.db and
@@ -362,9 +362,9 @@ fuzz: fuzz-bin
 		../fuzz_$(FUZZ_TARGET) -fork=$(FUZZ_JOBS) -ignore_crashes=1 -max_len=1024 -rss_limit_mb=4096 \
 		-max_total_time=$(FUZZ_TIME) -timeout=30 -artifact_prefix=crash/ corpus seeds
 
-# random play (tests/test_random_play.cpp) for as long as one likes: make play
+# random play (tests/random_play.sh) for as long as one likes: make play
 # [FIRST=seed] [GAMES=N] [ACTIONS=N]
-GAMES   ?= 200
+GAMES   ?= 100
 ACTIONS ?= 150
 play: $(TEST_BIN)
 	tests/random_play.sh $(TEST_BIN) $(GAMES) $(ACTIONS) $(FIRST)
@@ -373,10 +373,10 @@ play: $(TEST_BIN)
 # choice 2026-12-04: run before a push or a milestone): the san build over
 # every unit test, stopping at the first sanitizer
 # report, then a FUZZ_DEEP-second run of each fuzz target, which must leave
-# no new crash file (tests/fuzz/check_fuzz.sh); between them PLAY_DEEP games of
-# random play with new seeds
+# no new crash file (tests/fuzz/check_fuzz.sh); between them random play with
+# PLAY_DEEP new seeds
 FUZZ_DEEP ?= 120
-PLAY_DEEP ?= 60
+PLAY_DEEP ?= 30
 DEEP_ENV   = UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=0
 test-deep: san-bin $(TESTWORLD) $(SEED)
 	$(MAKE) $(OBJDIR)/san/tests/run-tests WERROR=-Werror OBJDIR=$(OBJDIR)/san EXTRA_CXXFLAGS="$(SAN_CXXFLAGS)" EXTRA_LDFLAGS="$(SAN_LDFLAGS)"

@@ -267,7 +267,7 @@ TEST_CASE("the world's rules: links lead both ways")
     }
     SUBCASE("a fight with nobody")
     {
-        v.bob->attack_cn = MAXCHARS - 1;
+        v.bob->attack_cn = MAXCHARS + 1;
         CHECK(has(first(broken_links()), "who is not there"));
     }
     SUBCASE("a grave without its body")

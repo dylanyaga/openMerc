@@ -234,12 +234,13 @@ instead = "make_player(), make_npc() (tests/fixture.h)"
 name = "the shipped world"
 files = ["tests/test_*.cpp"]
 pattern = '\b(?:OpenWorld|copy_world)\b'
-instead = "BlankWorld, SavedWorld; left are the checks of the content itself and whole sessions of the program"
+instead = "BlankWorld, SavedWorld; left are the checks of the content itself, random play in it and whole sessions of the program"
 [rule.allowed]
 "tests/test_content.cpp" = 1
 "tests/test_crafting.cpp" = 1
 "tests/test_item_kind.cpp" = 1
 "tests/test_populate_rules.cpp" = 1
+"tests/test_random_world.cpp" = 1
 "tests/test_sim.cpp" = 2
 "tests/test_storage.cpp" = 3
 "tests/test_zones.cpp" = 1

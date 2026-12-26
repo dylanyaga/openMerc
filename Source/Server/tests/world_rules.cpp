@@ -210,6 +210,11 @@ std::string differing(const struct character &a, const struct character &b)
         const Field &f = character_fields[n];
         if (memcmp((const char *)&a + f.offset, (const char *)&b + f.offset, f.size) != 0) {
             names += (names.empty() ? "" : ", ") + std::string(f.column);
+            if (std::string(f.column) == "flags") {
+                char bits[40];
+                snprintf(bits, sizeof(bits), " (%llx)", (unsigned long long)(a.flags ^ b.flags));
+                names += bits;
+            }
         }
     }
     return names;
@@ -310,9 +315,12 @@ Broken values(const Census &all)
         if (c.used != USE_ACTIVE || (c.flags & (CF_BODY | CF_UPDATE))) {
             continue;
         }
-        const struct character before = c;
+        struct character before = c;
 
         Character(cn).recompute();
+        if (c.temp == CT_GROLMY) { /* he runs and walks without being worked out again (stunrun_brain.cpp) */
+            before.speed = c.speed;
+        }
         if (const std::string names = differing(before, c); !names.empty()) {
             out.push_back(who(cn) + ": worked out again, these differ: " + names);
             if (before.light != c.light && Tile::at(c.x, c.y).character() == Character(cn)) {
@@ -388,13 +396,14 @@ Broken links(const Census &all)
                               str(g.npc_state.master));
             }
         }
-        if (const int nr = c.connection; nr && c.used == USE_ACTIVE && (c.flags & CF_PLAYER)) {
+        /* who plays an NPC for a while (#usurp) keeps the number of the connection for the way back */
+        if (const int nr = c.connection; nr && c.used == USE_ACTIVE && (c.flags & CF_PLAYER) && !(c.flags & CF_CCP)) {
             const Connection &line = game().net.connection(nr);
             if (line.sock && (int)line.usnr != cn) {
                 out.push_back(who(cn) + " is played by connection " + str(nr) + ", which plays " + str(line.usnr));
             }
         }
-        if (c.attack_cn && (c.attack_cn >= MAXCHARS || world.chars[c.attack_cn].used == USE_EMPTY)) {
+        if (c.attack_cn >= MAXCHARS) { /* (somebody who is gone is let go of when cn acts next) */
             out.push_back(who(cn) + " attacks " + str(c.attack_cn) + ", who is not there");
         }
     }

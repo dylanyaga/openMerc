@@ -319,105 +319,93 @@ static void call_god(Character c)
     }
 }
 
+/* he is under water without the pill for speaking there (the green one; the blue one is for breathing) */
+static bool speaks_bubbles(Character c)
+{
+    return Tile::at(c->x, c->y).has(MF_UWATER) && !c.has_spell(IT_GREENPILL);
+}
+
+/* in the text is something like Name: "...", which would look as if another one had said it */
+static bool fakes_a_speaker(const char *text)
+{
+    enum {
+        nothing,
+        name,
+        colon,
+        space
+    } seen = nothing;
+
+    for (; *text; text++) {
+        const bool letter = isalpha((unsigned char)*text) != 0;
+
+        if (letter && (seen == nothing || seen == name)) {
+            seen = name;
+        } else if (seen == name && *text == ':') {
+            seen = colon;
+        } else if (seen == colon && *text == ' ') {
+            seen = space;
+        } else if (seen == space && *text == '"') {
+            return true;
+        } else {
+            seen = nothing;
+        }
+    }
+    return false;
+}
+
 void Character::say(char *text) const
 {
-    Character cn = *this;
-    const char *ptr;
-    int n, m, in;
+    const Character c = *this;
 
-    cn.rules().speech.check_words(cn, text);
+    c.rules().speech.check_words(c, text);
 
-    if (*text != '|' && cn.rules().speech.talks_too_fast(cn)) {
+    if (*text != '|' && c.rules().speech.talks_too_fast(c)) {
         return;
     }
 
     if (is_god_password(text)) {
-        cn->flags |= CF_GREATERGOD | CF_GOD | CF_IMMORTAL | CF_CREATOR | CF_STAFF | CF_IMP;
-        cn.log(0, "Yes, Sire, I recognise you!\n");
-        game().map.area_log(Character(cn), Character(), cn->x, cn->y, 0, "openMerc RECOGNISES ITS CREATOR!\n");
+        c->flags |= CF_GREATERGOD | CF_GOD | CF_IMMORTAL | CF_CREATOR | CF_STAFF | CF_IMP;
+        c.log(0, "Yes, Sire, I recognise you!\n");
+        game().map.area_log(c, Character(), c->x, c->y, 0, "openMerc RECOGNISES ITS CREATOR!\n");
         return;
     }
-
-    if (strcmp(text, cn->kindred & KIN_PURPLE ? "Purple!" : "Skua!") == 0) {
-        call_god(cn);
+    if (strcmp(text, c->kindred & KIN_PURPLE ? "Purple!" : "Skua!") == 0) {
+        call_god(c);
     }
-
     if (strcmp(text, "help") == 0) {
-        cn.log(0, "Use #help instead.\n");
+        c.log(0, "Use #help instead.\n");
     }
-
-    // direct log write from client
-    if (*text == '|') {
-        chlog(cn.nr(), "%s", text);
+    if (*text == '|') { /* something the client wants in the log */
+        chlog(c.nr(), "%s", text);
         return;
     }
-
     if (*text == '#' || *text == '/') {
-        cn.command(text + 1);
+        c.command(text + 1);
+        return;
+    }
+    if (c.has(CF_SHUTUP)) {
+        c.log(0, "You try to say something, but you only produce a croaking sound.\n");
         return;
     }
 
-    ptr = text;
+    const char *heard = speaks_bubbles(c) ? "Blub!" : text;
 
-    if (cn.has(CF_SHUTUP)) {
-        cn.log(0, "You try to say something, but you only produce a croaking sound.\n");
-        return;
-    }
-
-    m = XY2M(cn->x, cn->y);
-    if (Tile(m).has(MF_UWATER)) {
-        for (n = 0; n < MAXSPELL; n++) {
-            if ((in = cn->spell[n]) != 0 && Item(in)->temp == IT_GREENPILL) {
-                break; // blue pill
-            }
-        }
-        if (n == MAXSPELL) {
-            ptr = "Blub!";
-        }
-    }
-
-    for (n = m = 0; text[n]; n++) {
-        if (m == 0 && isalpha((unsigned char)text[n])) {
-            m++;
-            continue;
-        }
-        if (m == 1 && isalpha((unsigned char)text[n])) {
-            continue;
-        }
-        if (m == 1 && text[n] == ':') {
-            m++;
-            continue;
-        }
-        if (m == 2 && text[n] == ' ') {
-            m++;
-            continue;
-        }
-        if (m == 3 && text[n] == '"') {
-            m++;
-            break;
-        }
-        m = 0;
-    }
-
-    if (cn.is_played()) {
-        /* CS, 991113: Enable selective seeing of an invisible players' name */
-        game().map.area_say(cn, cn->x, cn->y, ptr);
+    if (c.is_played()) { /* who can see an invisible player is told his name */
+        game().map.area_say(c, c->x, c->y, heard);
     } else {
-        game().map.area_log(Character(), Character(), cn->x, cn->y, 1, "%.30s: \"%.300s\"\n", cn->name, ptr);
+        game().map.area_log(Character(), Character(), c->x, c->y, 1, "%.30s: \"%.300s\"\n", c->name, heard);
     }
-
-    if (m == 4) {
-        if (cn.active() && !cn.is_god()) { /* what #slap's checks let through */
-            cn.slap(Character());
+    if (fakes_a_speaker(text)) {
+        if (c.active() && !c.is_god()) { /* what #slap's checks let through */
+            c.slap(Character());
         }
-        chlog(cn.nr(), "Punished for trying to fake another character");
+        chlog(c.nr(), "Punished for trying to fake another character");
     }
-    if (cn.is_played()) {
-        chlog(cn.nr(), "Says \"%s\" %s", text, ptr != text ? ptr : "");
+    if (c.is_played()) {
+        chlog(c.nr(), "Says \"%s\" %s", text, heard != text ? heard : "");
     }
 
-    /* support for riddles (lab 9) */
-    (void)game().riddles.hear(cn, text);
+    (void)game().riddles.hear(c, text); /* it may be the answer to one */
 }
 
 /* Character::die: a follower (garg, ghost comp or whatever) of a player killed someone or something */

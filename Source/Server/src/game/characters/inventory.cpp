@@ -17,6 +17,8 @@
  * Character and Item methods, declared in core/entity/character.h and
  * core/entity/item.h.
  */
+#include <algorithm>
+#include <array>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -308,122 +310,55 @@ int Character::swap_worn(int n) const
     return n;
 }
 
-/* the order of two inventory slots for sort_inventory(): items before
-   empty slots, then by the letters of order, then by value and template */
-static int compare_slots(const void *a, const void *b, void *arg)
+/* what a letter of #sort's order looks at: the higher the number, the farther to the front */
+static long long sort_key(char letter, Item it)
 {
-    const char *order = (const char *)arg;
-    int in, in2;
-    const char *o;
-
-    /* the slots of the packed character record: not 4-byte aligned */
-    memcpy(&in, a, sizeof(in));
-    memcpy(&in2, b, sizeof(in2));
-
-    if (!in && !in2) {
+    switch (letter) {
+    case 'w':
+        return it.has(IF_WEAPON);
+    case 'a':
+        return it.has(IF_ARMOR);
+    case 'p':
+        return it.has(IF_USEDESTROY);
+    case 'h':
+        return it->hp[IB_WORN];
+    case 'e':
+        return it->end[IB_WORN];
+    case 'm':
+        return it->mana[IB_WORN];
+    case 'v':
+        return it->value;
+    default:
         return 0;
     }
-
-    if (in && !in2) {
-        return -1;
-    }
-    if (!in && in2) {
-        return 1;
-    }
-
-    for (o = order; *o; o++) {
-        switch (*o) {
-        case 'w':
-            if ((Item(in)->flags & IF_WEAPON) && !(Item(in2)->flags & IF_WEAPON)) {
-                return -1;
-            }
-            if (!(Item(in)->flags & IF_WEAPON) && (Item(in2)->flags & IF_WEAPON)) {
-                return 1;
-            }
-            break;
-
-        case 'a':
-            if ((Item(in)->flags & IF_ARMOR) && !(Item(in2)->flags & IF_ARMOR)) {
-                return -1;
-            }
-            if (!(Item(in)->flags & IF_ARMOR) && (Item(in2)->flags & IF_ARMOR)) {
-                return 1;
-            }
-            break;
-
-        case 'p':
-            if ((Item(in)->flags & IF_USEDESTROY) && !(Item(in2)->flags & IF_USEDESTROY)) {
-                return -1;
-            }
-            if (!(Item(in)->flags & IF_USEDESTROY) && (Item(in2)->flags & IF_USEDESTROY)) {
-                return 1;
-            }
-            break;
-
-        case 'h':
-            if (Item(in)->hp[IB_WORN] > Item(in2)->hp[IB_WORN]) {
-                return -1;
-            }
-            if (Item(in)->hp[IB_WORN] < Item(in2)->hp[IB_WORN]) {
-                return 1;
-            }
-            break;
-
-        case 'e':
-            if (Item(in)->end[IB_WORN] > Item(in2)->end[IB_WORN]) {
-                return -1;
-            }
-            if (Item(in)->end[IB_WORN] < Item(in2)->end[IB_WORN]) {
-                return 1;
-            }
-            break;
-
-        case 'm':
-            if (Item(in)->mana[IB_WORN] > Item(in2)->mana[IB_WORN]) {
-                return -1;
-            }
-            if (Item(in)->mana[IB_WORN] < Item(in2)->mana[IB_WORN]) {
-                return 1;
-            }
-            break;
-
-        case 'v':
-            if (Item(in)->value > Item(in2)->value) {
-                return -1;
-            }
-            if (Item(in)->value < Item(in2)->value) {
-                return 1;
-            }
-            break;
-
-        default:
-            break;
-        }
-    }
-
-    // fall back to sort by value
-    if (Item(in)->value > Item(in2)->value) {
-        return -1;
-    }
-    if (Item(in)->value < Item(in2)->value) {
-        return 1;
-    }
-
-    if (Item(in)->temp > Item(in2)->temp) {
-        return 1;
-    }
-    if (Item(in)->temp < Item(in2)->temp) {
-        return -1;
-    }
-
-    return 0;
 }
 
-void Character::sort_inventory(const char *arg) const
+/* a lies before b in a sorted backpack: by the letters of the order, then the dearer one, then by template; what is
+   empty comes last */
+static bool sorts_before(Item a, Item b, const char *order)
 {
-    Character cn = *this;
+    if (!a || !b) {
+        return a && !b;
+    }
+    for (; *order; order++) {
+        const long long of_a = sort_key(*order, a), of_b = sort_key(*order, b);
+        if (of_a != of_b) {
+            return of_a > of_b;
+        }
+    }
+    return a->value != b->value ? a->value > b->value : a->temp < b->temp;
+}
 
-    qsort_r(cn->item, MAXINV, sizeof(int), compare_slots, (void *)arg);
+void Character::sort_inventory(const char *order) const
+{
+    std::array<Item, MAXINV> items;
 
-    cn.update();
+    for (int n = 0; n < MAXINV; n++) {
+        items[(size_t)n] = Item((int)rec().item[n]);
+    }
+    std::ranges::stable_sort(items, [order](Item a, Item b) { return sorts_before(a, b, order); });
+    for (int n = 0; n < MAXINV; n++) {
+        rec().item[n] = (unsigned int)items[(size_t)n].nr();
+    }
+    update();
 }

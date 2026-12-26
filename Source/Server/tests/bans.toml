@@ -89,7 +89,7 @@ instead = "Character::all(), Item::all(), c.inventory(), c.worn(), c.spells() (c
 [rule.allowed]
 "src/app/admin_commands.cpp" = 1
 "src/game/actions/action.cpp" = 1
-"src/game/characters/character_rules.cpp" = 4
+"src/game/characters/character_rules.cpp" = 3
 "src/game/characters/combat.cpp" = 2
 "src/game/characters/creation.cpp" = 2
 "src/game/characters/inventory.cpp" = 1

@@ -517,103 +517,135 @@ void LoginFlow::log_out(Character who, int nr, int reason) const
     }
 }
 
+namespace {
+
+/* he left the game at once instead of going to a tavern: a demon takes most of his hitpoints and some of his money */
+void punish_exit(Character who)
+{
+    chlog(who.nr(), "Punished for leaving the game by means of F12");
+
+    who.log(0, " \n");
+    who.log(0, "You are being punished for leaving the game without entering a tavern:\n");
+    who.log(0, " \n");
+    who.log(0, "You have been hit by a demon. You lost %d HP.\n", who->hp[ST_TOTAL] * 8 / 10);
+    who->a_hp -= who->hp[ST_TOTAL] * 800;
+    if (who->a_hp < 500) {
+        who.log(0, "The demon killed you.\n");
+        who.log(0, " \n");
+        who.die(Character());
+    } else {
+        const int share = who->gold / 10;
+
+        who.log(0, " \n");
+        if (share > 0) {
+            who.log(0, "A demon grabs your purse and removes %dG, %dS.\n", share / 100, share % 100);
+        }
+        who->gold -= share;
+        if (who.hand().holds_money()) {
+            who.log(0, "The demon also takes the money in your hand.\n");
+            who.hand().clear();
+        }
+    }
+    game().map.area_log(who, Character(), who->x, who->y, 2,
+                        "%s left the game without saying goodbye and was punished by the gods.\n", who->name);
+}
+
+/* he is no longer on the map, nor is his light */
+void leave_map(Character who)
+{
+    const Tile at = Tile::at(who->x, who->y), to = Tile::at(who->tox, who->toy);
+
+    if (at.character() == who) {
+        at->ch = 0;
+        if (who->light) {
+            game().map.add_light(who->x, who->y, -who->light);
+        }
+    }
+    if (to.to_character() == who) {
+        to->to_ch = 0;
+    }
+}
+
+/* away from his temple he gets a scroll that brings him back to where he was cut off, if he has room for it */
+void give_lag_scroll(Character who)
+{
+    if (abs(who->x - who->temple_x) + abs(who->y - who->temple_y) <= 10 || Tile::at(who->x, who->y).has(MF_NOLAG)) {
+        return;
+    }
+
+    const Item scroll = Item::create_or_log(IT_LAGSCROLL, "a lag scroll");
+    if (!scroll) {
+        return;
+    }
+    TeleScrollData(scroll).set_x(who->x);
+    TeleScrollData(scroll).set_y(who->y);
+    TeleScrollData(scroll).set_lagtime(globals()->ticker);
+    if (who.take(scroll)) {
+        return;
+    }
+    if (who.hand().empty()) {
+        scroll->carried = who.nr();
+        who.hand().hold(scroll);
+    } else {
+        scroll->used = USE_EMPTY;
+    }
+}
+
+/* what only counts while he plays is forgotten (whether he fights back stays) */
+void forget_the_session(Character who)
+{
+    who->x = who->y = who->tox = who->toy = who->frx = who->fry = 0;
+    who->connection = 0;
+    who->status = 0;
+    who->status2 = 0;
+    who->dir = DX_RIGHT;
+    who->escape_timer = 0;
+    who.leave_fight();
+    who->player.afk = 0;
+    for (int n = 0; n < GROUP_MEMBERS; n++) {
+        who->player.group_members[n] = 0;
+    }
+    who->any.following = 0;
+    who->any.follow_suspend = 0;
+    who->any.queued_spells = 0;
+}
+
+} // namespace
+
 void Played::log_out(int nr, int reason) const
 {
-    Character who = *this;
-    int cn = who.nr();
-    int co;
+    const Character who = *this;
 
-    if (cn > 0 && cn < MAXCHARS && (who->connection == nr || nr == 0) && who.is_usurp()) {
+    if (!who.sane() || (nr != 0 && who->connection != nr)) {
+        return;
+    }
+
+    if (who.is_usurp()) {
         who->flags &= ~(CF_CCP | CF_USURP | CF_STAFF | CF_IMMORTAL | CF_GOD | CF_CREATOR);
-        co = who->any.usurped_by;
-        if (Played body = Character(co).as_played()) { /* the usurping god's own body */
+        if (Played body = Character(who->any.usurped_by).as_played()) { /* the usurping god's own body */
             body.log_out(0, LO_SHUTDOWN);
         }
     }
-
-    if (cn > 0 && cn < MAXCHARS && (who->connection == nr || nr == 0) && who.is_player() && !who.is_ccp()) {
-        if (reason == LO_EXIT) {
-            chlog(cn, "Punished for leaving the game by means of F12");
-
-            who.log(0, " \n");
-            who.log(0, "You are being punished for leaving the game without entering a tavern:\n");
-            who.log(0, " \n");
-            who.log(0, "You have been hit by a demon. You lost %d HP.\n", who->hp[ST_TOTAL] * 8 / 10);
-            who->a_hp -= who->hp[ST_TOTAL] * 800;
-            if (who->a_hp < 500) {
-                who.log(0, "The demon killed you.\n");
-                who.log(0, " \n");
-                who.die(Character());
-            } else {
-                who.log(0, " \n");
-                if (who->gold / 10 > 0) {
-                    who.log(0, "A demon grabs your purse and removes %dG, %dS.\n", (who->gold / 10) / 100,
-                            (who->gold / 10) % 100);
-                }
-                who->gold -= who->gold / 10;
-                if (who.hand().holds_money()) {
-                    who.log(0, "The demon also takes the money in your hand.\n");
-                    who.hand().clear();
-                }
-            }
-            game().map.area_log(who, Character(), who->x, who->y, 2,
-                                "%s left the game without saying goodbye and was punished by the gods.\n", who->name);
-        }
-
-        if (Tile::at(who->x, who->y)->ch == (unsigned int)cn) {
-            Tile::at(who->x, who->y)->ch = 0;
-            if (who->light) {
-                game().map.add_light(who->x, who->y, -who->light);
-            }
-        }
-        if (Tile::at(who->tox, who->toy)->to_ch == (unsigned int)cn) {
-            Tile::at(who->tox, who->toy)->to_ch = 0;
-        }
-        who.forget_as_enemy();
-
-        if (reason == LO_IDLE || reason == LO_SHUTDOWN || reason == 0) // give lag scroll to player
-        {
-            if (abs(who->x - who->temple_x) + abs(who->y - who->temple_y) > 10 &&
-                !(Tile::at(who->x, who->y)->flags & MF_NOLAG)) {
-                if (Item scroll = Item::create_or_log(IT_LAGSCROLL, "a lag scroll")) {
-                    TeleScrollData(scroll).set_x(who->x);
-                    TeleScrollData(scroll).set_y(who->y);
-                    TeleScrollData(scroll).set_lagtime(globals()->ticker);
-                    if (!who.take(scroll) && who.hand().empty()) {
-                        scroll->carried = cn;
-                        who.hand().hold(scroll);
-                    } else if (!scroll->carried) {
-                        scroll->used = USE_EMPTY;
-                    }
-                }
-            }
-        }
-
-        who->x = who->y = who->tox = who->toy = who->frx = who->fry = 0;
-
-        who->connection = 0;
-        who->status = 0;
-        who->status2 = 0;
-        who->dir = 1;
-        who->escape_timer = 0;
-        who.leave_fight();
-        // reset afk, group and follow (leave fightback set)
-        who->player.afk = 0;
-        for (int g = 0; g < GROUP_MEMBERS; g++) {
-            who->player.group_members[g] = 0;
-        }
-        who->any.following = 0;
-        who->any.follow_suspend = 0;
-        who->any.queued_spells = 0;
-
-        who->used = USE_NONACTIVE;
-        who->logout_date = merc_time();
-
-        who->flags |= CF_SAVEME;
-
-        game().announcer.announce(who, Character(), "%s left the game.\n", who->name);
-        storage().player_logout(cn);
+    if (!who.is_player() || who.is_ccp()) {
+        return;
     }
+
+    if (reason == LO_EXIT) {
+        punish_exit(who);
+    }
+    leave_map(who);
+    who.forget_as_enemy();
+    if (reason == LO_IDLE || reason == LO_SHUTDOWN || reason == 0) {
+        give_lag_scroll(who);
+    }
+    forget_the_session(who);
+
+    who->used = USE_NONACTIVE;
+    who->logout_date = merc_time();
+    who->flags |= CF_SAVEME;
+
+    game().announcer.announce(who, Character(), "%s left the game.\n", who->name);
+    storage().player_logout(who.nr());
 }
 
 void LoginFlow::step(Connection &c) const

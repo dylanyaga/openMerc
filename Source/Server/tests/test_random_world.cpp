@@ -408,6 +408,9 @@ class Everything {
                          for (int t = 0; again && t < 20; t++) {
                              one_tick();
                          }
+                         if (me->used != USE_ACTIVE) { /* he went on into a tavern, and is not in the game any more */
+                             return;
+                         }
                          go_beside(me, it.x, it.y);
                          send(ask_use(it.x, it.y));
                      }

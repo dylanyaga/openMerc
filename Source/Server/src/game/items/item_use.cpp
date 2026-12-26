@@ -28,107 +28,97 @@
 #include "game/quests/quest_items.h"
 #include "game/quests/quest_rules.h"
 
+namespace {
+
+/* he drinks, eats or reads it up, if his rank is high enough: what it gives or takes at once, its spell, or his death */
+void consume(Character c, Item it)
+{
+    if (it->min_rank > c.rank()) {
+        c.log(0, "You're not experienced enough to use this.\n");
+        return;
+    }
+    chlog(c.nr(), "Used %s", it->name);
+
+    for (const Pool &pool : POOLS) {
+        c.rec().*pool.left = max(0, c.rec().*pool.left + to_milli((it.rec().*pool.of_item)[IB_WORN]));
+    }
+    if (it->duration) {
+        c.spell_from_item(it);
+    }
+    c.use_up(it);
+
+    if (c->a_hp < 500) {
+        game().map.area_log(c, Character(), c->x, c->y, 0, "%s was killed by %s.\n", c->name, it->reference);
+        c.log(0, "You were killed by %s.\n", it->reference);
+        c.die(Character());
+    }
+    c.update();
+}
+
+} // namespace
+
 void Item::use(Character c, bool carried) const
 {
-    Item it = *this;
-
-    if (it.nr() <= 0 || it.nr() >= MAXITEM) {
-        return;
-    }
-    if (c.nr() < 0 || c.nr() >= MAXCHARS) {
-        return;
-    }
-
-    if (c && !carried) {
-        c->cerrno = ERR_FAILED; // will be overriden later if another result is desired
-    }
-    if (it.has(IF_USE) || !c) {
-        // check prerequisites (cost, minium stats etc) !!!
-        // remove cost !!!
-
-        if (!carried) {
-            Tile tile = Tile::at(it->x, it->y);
-            if (tile.character() || tile.to_character()) {
-                return;
-            }
-        }
-
-        bool found = false; /* something for a quest */
+    const Item it = *this;
+    /* what the one who went to use a thing on the ground hears of it (cerrno); a carried one has no such result */
+    const auto result = [&](bool success) {
         if (c && !carried) {
-            found = quest_search(c, it);
-            found |= quest_use(c, it);
-            c->cerrno = found ? ERR_SUCCESS : ERR_FAILED;
+            c->cerrno = success ? ERR_SUCCESS : ERR_FAILED;
         }
-
-        if (it.has(IF_USESPECIAL)) {
-            int ret = item_kind(it->driver).use(c, it);
-            if (c) {
-                if (!ret) {
-                    if (!carried) {
-                        c->cerrno = found ? ERR_SUCCESS : ERR_FAILED;
-                    }
-                    return;
-                } else if (!carried) {
-                    c->cerrno = ERR_SUCCESS;
-                }
-            }
+    };
+    const auto switched = [&](unsigned int ticks) {
+        it.switch_to(ticks);
+        if (carried) {
+            it->flags |= IF_UPDATE;
             c.update();
         }
-        if (!c) {
-            return; // item_tick does activate and deactive as well
+        result(true);
+    };
+
+    if (!it.sane() || (c && !c.sane())) {
+        return;
+    }
+    result(false);
+    if (c && !it.has(IF_USE)) {
+        return;
+    }
+    if (!carried) {
+        const Tile tile = Tile::at(it->x, it->y);
+        if (tile.character() || tile.to_character()) {
+            return;
         }
-        if (it->active) {
-            if (it.has(IF_USEDEACTIVATE)) {
-                it.switch_to(0);
-                if (carried) {
-                    it->flags |= IF_UPDATE;
-                    c.update();
-                }
-                if (c && !carried) {
-                    c->cerrno = ERR_SUCCESS;
-                }
-            }
-        } else {
-            if (it.has(IF_USEACTIVATE)) {
-                it.switch_to(it->duration);
-                if (carried) {
-                    it->flags |= IF_UPDATE;
-                    c.update();
-                }
-                if (c && !carried) {
-                    c->cerrno = ERR_SUCCESS;
-                }
-            }
-            if (carried && it.has(IF_USEDESTROY)) {
-                if (it->min_rank > c.rank()) {
-                    c.log(0, "You're not experienced enough to use this.\n");
-                    return;
-                }
+    }
 
-                chlog(c.nr(), "Used %s", it->name);
+    bool found = false; /* something for a quest */
+    if (c && !carried) {
+        found = quest_search(c, it);
+        found |= quest_use(c, it);
+        result(found);
+    }
 
-                for (const Pool &pool : POOLS) {
-                    c.rec().*pool.left = max(0, c.rec().*pool.left + to_milli((it.rec().*pool.of_item)[IB_WORN]));
-                }
+    if (it.has(IF_USESPECIAL)) {
+        const bool done = item_kind(it->driver).use(c, it) != 0;
 
-                if (it->duration) {
-                    c.spell_from_item(it);
-                }
-
-                it->used = USE_EMPTY;
-                c.release(it);
-
-                if (c->a_hp < 500) {
-                    game().map.area_log(c, Character(), c->x, c->y, 0, "%s was killed by %s.\n", c->name,
-                                        it->reference);
-
-                    c.log(0, "You were killed by %s.\n", it->reference);
-
-                    c.die(Character());
-                }
-
-                c.update();
-            }
+        result(done || found);
+        if (c && !done) {
+            return;
         }
+        c.update();
+    }
+    if (!c) {
+        return; /* the game itself (ItemTicker) switches it on and off */
+    }
+
+    if (it->active) {
+        if (it.has(IF_USEDEACTIVATE)) {
+            switched(0);
+        }
+        return;
+    }
+    if (it.has(IF_USEACTIVATE)) {
+        switched(it->duration);
+    }
+    if (carried && it.has(IF_USEDESTROY)) {
+        consume(c, it);
     }
 }

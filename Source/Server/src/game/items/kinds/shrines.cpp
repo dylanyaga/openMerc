@@ -18,9 +18,13 @@
 #include "core/server.h"
 #include "game/items/kinds/kinds.h"
 #include "game/items/items.h"
+#include <algorithm>
+#include <bit>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
+#include <vector>
 #include "game/items/item_data.h"
 #include "core/helper.h"
 #include "app/game_log.h"
@@ -28,161 +32,146 @@
 #include "game/god/god.h"
 #include "game/items/item_ticker.h"
 
-static int shrine_use(Character c, Item it)
+namespace {
+
+/* those who take part in the hunt for fire points, him and the best among them */
+void tell_fire_ranks(Character c)
 {
-    int in2, val, rank, m;
-    if (c.hand().empty()) {
-        c.log(1, "You get the feeling that it would be apropriate to give the gods a present.\n");
-        return 0;
-    }
-    in2 = c.hand().item().nr();
+    const int own = c->player.fire_points;
+    int better = 0, worse = 0, equal = 0;
+    std::vector<Character> best;
 
-    if (Item(in2).sane() && (strcmp(Item(in2)->description, "ONE FIRE POINT") == 0 ||
-                             strcmp(Item(in2)->description, "ONE FAKE POINT") == 0)) {
-        int better = 0, worse = 0, equal = 0, bestval = 0, bestcn = 0, bestcount = 0;
-
-        if (strcmp(Item(in2)->description, "ONE FIRE POINT") == 0) {
-            c->player.fire_points++;
-            c.log(1, "One fire point accounted for. You now have %d fire points.\n", c->player.fire_points);
-        } else {
-            c.log(1, "Err, that's a fake point. You have %d fire points.\n", c->player.fire_points);
+    for (Character co : Character::all()) {
+        const int points = co.is_player() ? co->player.fire_points : 0;
+        if (!points) {
+            continue;
         }
-
-        Item(in2)->used = USE_EMPTY;
-        c.hand().clear();
-
-        for (Character co : Character::all()) {
-            if (!(co.sane() && co.is_player())) {
-                continue;
-            }
-            if (!co->player.fire_points) {
-                continue;
-            }
-
-            if (co->player.fire_points > c->player.fire_points) {
-                better++;
-            } else if (co->player.fire_points < c->player.fire_points) {
-                worse++;
-            } else {
-                equal++;
-            }
-            if (co->player.fire_points > bestval) {
-                bestval = co->player.fire_points;
-                bestcn = co.nr();
-                bestcount = 0;
-            }
-            if (co->player.fire_points == bestval) {
-                bestcount++;
-            }
+        better += points > own;
+        worse += points < own;
+        equal += points == own;
+        if (!best.empty() && points > best[0]->player.fire_points) {
+            best.clear();
         }
-        if (equal > 1) {
-            c.log(1, "Your rank is %d, there are %d participating players of the same rank, %d are worse.\n",
-                  better + 1, equal - 1, worse);
-        } else {
-            c.log(1, "Your rank is %d and %d participating players are worse.\n", better + 1, worse);
+        if (best.empty() || points == best[0]->player.fire_points) {
+            best.push_back(co);
         }
-
-        c.log(1, " \n");
-
-        if (bestcount == 1) {
-            c.log(1, "First place holder is %s with %d fire points.\n", Character(bestcn)->name, bestval);
-        } else {
-            c.log(1, "First place is shared by %d players, all with %d fire points:\n", bestcount, bestval);
-            c.log(1, " \n");
-            for (Character co : Character::all()) {
-                if (!(co.sane() && co.is_player())) {
-                    continue;
-                }
-                if (!co->player.fire_points) {
-                    continue;
-                }
-
-                if (co->player.fire_points == bestval) {
-                    c.log(1, "%s\n", co->name);
-                }
-            }
-        }
-        c.log(1, " \n");
-
-        return 0;
     }
 
-    bool coins = c.hand().holds_money();
-    if (coins) {
-        val = c.hand().money();
-        c.hand().clear();
+    if (equal > 1) {
+        c.log(1, "Your rank is %d, there are %d participating players of the same rank, %d are worse.\n", better + 1,
+              equal - 1, worse);
     } else {
-        val = Item(in2)->value;
-        if (Item(in2)->flags & IF_UNIQUE) {
-            val *= 4;
-        }
-        Item(in2)->used = USE_EMPTY;
-        c.hand().clear();
+        c.log(1, "Your rank is %d and %d participating players are worse.\n", better + 1, worse);
     }
+    c.log(1, " \n");
 
-    rank = c.rank() + 1;
-    rank = rank * rank * rank * 4;
-    val += RANDOM(val + 1);
+    const int most = best.empty() ? 0 : best[0]->player.fire_points;
+    if (best.size() == 1) {
+        c.log(1, "First place holder is %s with %d fire points.\n", best[0]->name, most);
+    } else {
+        c.log(1, "First place is shared by %d players, all with %d fire points:\n", (int)best.size(), most);
+        c.log(1, " \n");
+        for (Character co : best) {
+            c.log(1, "%s\n", co->name);
+        }
+    }
+    c.log(1, " \n");
+}
 
-    if (val >= rank) {
+/* true: what he offers is a fire point (or a fake one). It is counted and gone, and he hears how he stands */
+bool take_fire_point(Character c, Item gift)
+{
+    const bool real = gift.sane() && strcmp(gift->description, "ONE FIRE POINT") == 0;
+
+    if (!real && !(gift.sane() && strcmp(gift->description, "ONE FAKE POINT") == 0)) {
+        return false;
+    }
+    if (real) {
+        c->player.fire_points++;
+        c.log(1, "One fire point accounted for. You now have %d fire points.\n", c->player.fire_points);
+    } else {
+        c.log(1, "Err, that's a fake point. You have %d fire points.\n", c->player.fire_points);
+    }
+    gift->used = USE_EMPTY;
+    c.hand().clear();
+    tell_fire_ranks(c);
+    return true;
+}
+
+/* what the gods say to a gift worth at least so many times what they expect of his rank */
+constexpr struct {
+    int times;
+    const char *text;
+} THANKS[] = {{64, "The gods are madly in love with your offer.\n"},
+              {32, "The gods love your offer very much.\n"},
+              {16, "The gods love your offer.\n"},
+              {8, "The gods are very pleased with your offer.\n"},
+              {4, "The gods are pleased with your offer.\n"},
+              {2, "The gods deemed your offer apropriate.\n"},
+              {1, "The gods accepted your offer.\n"}};
+
+/* the gift in his hand, a thing or money, goes to the gods; by its worth and a roll they change his luck */
+void take_offering(Character c)
+{
+    const Item gift = c.hand().item(); /* none: it is money */
+    const std::string what = gift ? " (" + std::string(gift->name) + ")" : "";
+    int worth = gift ? gift->value * (gift.has(IF_UNIQUE) ? 4 : 1) : c.hand().money();
+
+    if (gift) {
+        gift->used = USE_EMPTY;
+    }
+    c.hand().clear();
+
+    const int rank = c.rank() + 1;
+    const int expected = rank * rank * rank * 4;
+    worth += RANDOM(worth + 1);
+
+    if (worth >= expected) {
         if (c.refill(MANA)) {
             c.log(0, "You feel the hand of the Goddess of Magic touch your mind.\n");
             c.show_spell_visual(SPELL_VISUAL_MANA);
         }
-
-        if (val >= rank * 64) {
-            c.log(1, "The gods are madly in love with your offer.\n");
-        } else if (val >= rank * 32) {
-            c.log(1, "The gods love your offer very much.\n");
-        } else if (val >= rank * 16) {
-            c.log(1, "The gods love your offer.\n");
-        } else if (val >= rank * 8) {
-            c.log(1, "The gods are very pleased with your offer.\n");
-        } else if (val >= rank * 4) {
-            c.log(1, "The gods are pleased with your offer.\n");
-        } else if (val >= rank * 2) {
-            c.log(1, "The gods deemed your offer apropriate.\n");
-        } else {
-            c.log(1, "The gods accepted your offer.\n");
-        }
-        if (val && rank) {
-            m = val / rank;
-            c->luck += m;
-            if (coins) {
-                chlog(c.nr(), "Increased luck by %d to %d for %dG %dS", m, c->luck, val / 100, val % 100);
-            } else {
-                chlog(c.nr(), "Increased luck by %d to %d for %dG %dS (%s)", m, c->luck, val / 100, val % 100,
-                      Item(in2)->name);
-            }
-        }
+        c.log(1, "%s", std::ranges::find_if(THANKS, [&](const auto &t) { return worth >= expected * t.times; })->text);
+        c->luck += worth / expected;
+        chlog(c.nr(), "Increased luck by %d to %d for %dG %dS%s", worth / expected, c->luck, worth / 100, worth % 100,
+              what.c_str());
+    } else if (worth < expected / 8) {
+        c.log(1, "You have angered the gods with your unworthy gift.\n");
+        c->luck -= 2;
+    } else if (worth < expected / 4) {
+        c.log(1, "The gods sneer at your gift.\n");
+        c->luck--;
+    } else if (worth < expected / 2) {
+        c.log(1, "The gods think you're cheap.\n");
     } else {
-        if (val < rank / 8) {
-            c.log(1, "You have angered the gods with your unworthy gift.\n");
-            c->luck -= 2;
-        } else if (val < rank / 4) {
-            c.log(1, "The gods sneer at your gift.\n");
-            c->luck--;
-        } else if (val < rank / 2) {
-            c.log(1, "The gods think you're cheap.\n");
-        } else {
-            c.log(1, "You feel that it takes more than this to please the gods.\n");
-        }
+        c.log(1, "You feel that it takes more than this to please the gods.\n");
     }
+}
 
+/* how the gods feel about somebody with so much luck */
+const char *mood_of_gods(int luck)
+{
+    return luck < -10000 ? "You feel that the gods are mad at you.\n"
+           : luck < 0    ? "You feel that the gods are angry at you.\n"
+           : luck < 100  ? "You feel that the gods stance towards you is neutral.\n"
+           : luck < 1000 ? "You feel that the gods are pleased with you.\n"
+                         : "You feel that the gods are very fond of you.\n";
+}
+
+} // namespace
+
+static int shrine_use(Character c, Item)
+{
+    if (c.hand().empty()) {
+        c.log(1, "You get the feeling that it would be apropriate to give the gods a present.\n");
+        return 0;
+    }
+    if (take_fire_point(c, c.hand().item())) {
+        return 0;
+    }
+    take_offering(c);
     c.log(1, " \n");
-
-    if (c->luck < -10000) {
-        c.log(1, "You feel that the gods are mad at you.\n");
-    } else if (c->luck < 0) {
-        c.log(1, "You feel that the gods are angry at you.\n");
-    } else if (c->luck < 100) {
-        c.log(1, "You feel that the gods stance towards you is neutral.\n");
-    } else if (c->luck < 1000) {
-        c.log(1, "You feel that the gods are pleased with you.\n");
-    } else {
-        c.log(1, "You feel that the gods are very fond of you.\n");
-    }
-
+    c.log(1, "%s", mood_of_gods(c->luck));
     return 1;
 }
 
@@ -226,16 +215,13 @@ static void change_class(Character cn, const ClassChange &to)
     cn.log(1, "You are truly worthy to become %s. Congratulations, %s.\n", to.title, cn->name);
 }
 
-static int shrine_of_change_use(Character c, Item it)
+/* by the potion in his hand and what he is */
+static int shrine_of_change_use(Character c, Item)
 {
-    int in2;
-    if (!(in2 = c.hand().item().nr())) {
-        c.log(1, "Read the notes, my friend.\n");
-        return 0;
-    }
+    const Item potion = c.hand().item();
+    const int temp = potion ? potion->temp : 0;
 
-    if (Item(in2)->temp == IT_LIFEPOTION) // potion of life
-    {
+    if (temp == IT_LIFEPOTION) {
         if (c->kindred & KIN_TEMPLAR) {
             change_class(c, to_archtemplar);
         } else if (c->kindred & KIN_HARAKIM) {
@@ -243,174 +229,132 @@ static int shrine_of_change_use(Character c, Item it)
         } else {
             c.log(1, "You are neither Templar nor Harakim.\n");
         }
-        return 0;
-    }
-
-    if (Item(in2)->temp == IT_GREATERHEAL || Item(in2)->temp == IT_GREATERHEAL2) // greater healing potion
-    {
+    } else if (temp == IT_GREATERHEAL || temp == IT_GREATERHEAL2 || temp == IT_GREATERMANA || temp == IT_GREATERMANA2) {
         if (c->kindred & KIN_MERCENARY) {
-            change_class(c, to_warrior);
+            change_class(c, temp == IT_GREATERHEAL || temp == IT_GREATERHEAL2 ? to_warrior : to_sorcerer);
         } else {
             c.log(1, "You are not a Mercenary.\n");
         }
-        return 0;
+    } else {
+        c.log(1, "Read the notes, my friend.\n");
     }
-
-    if (Item(in2)->temp == IT_GREATERMANA || Item(in2)->temp == IT_GREATERMANA2) // greater mana potion
-    {
-        if (c->kindred & KIN_MERCENARY) {
-            change_class(c, to_sorcerer);
-        } else {
-            c.log(1, "You are not a Mercenary.\n");
-        }
-        return 0;
-    }
-    c.log(1, "Read the notes, my friend.\n");
     return 0;
 }
 
+/* a new blade from Kwai for fifty luck; the ones that were his before are void now. None: he is told why, or there was
+   no room for it */
+static Item new_seyan_sword(Character c)
+{
+    for (Item old : Item::all()) {
+        if (old->used == USE_ACTIVE && old->driver == IDR_SEYANSWORD &&
+            SeyanSwordData(old).owner() == (unsigned int)c.nr()) {
+            make_void(old);
+        }
+    }
+
+    if (c->luck < 50) {
+        c.log(0, "Kwai, the great goddess of war, deemed you unworthy to receive a new blade.\n");
+        return Item();
+    }
+
+    const Item sword = Item::create_or_log(IT_SEYANSWORD, "Kwai's shrine");
+    if (!sword) {
+        return Item();
+    }
+    SeyanSwordData(sword).set_owner(c.nr());
+    if (!c.receive(sword)) {
+        return Item();
+    }
+    c.log(0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
+    c->luck -= 50;
+    return sword;
+}
+
+/* the shrines there are: the bits of all that are placed in the world (Studio can add more) */
+static unsigned int seyan_shrines_placed()
+{
+    unsigned int bits = 0;
+
+    for (Item shrine : Item::all()) {
+        if (shrine->used == USE_ACTIVE && shrine->driver == IDR_SEYANSHRINE) {
+            bits |= SeyanShrineData(shrine).bit();
+        }
+    }
+    return bits;
+}
+
+/* Kwai's shrines: his sword is the stronger the more of them he has visited */
 static int seyan_shrine_use(Character c, Item it)
 {
-    struct item tmp;
-    int in2, bits;
-    unsigned int bit;
     if (!(c->kindred & KIN_SEYAN_DU)) {
         c.log(0, "You have the feeling you're in the wrong place here.\n");
         return 0;
     }
 
-    // remove old sword if necessary
-    if (!(in2 = c->worn[WN_RHAND]) || Item(in2)->driver != IDR_SEYANSWORD ||
-        SeyanSwordData(Item(in2)).owner() != (unsigned int)c.nr()) {
-        for (Item sword : Item::all()) {
-            if (sword->used != USE_ACTIVE) {
-                continue;
-            }
-            if (sword->driver != IDR_SEYANSWORD) {
-                continue;
-            }
-            if (SeyanSwordData(sword).owner() != (unsigned int)c.nr()) {
-                continue;
-            }
-
-            tmp = ItemTemplate(IT_SEYANSWORD_VOID).rec();
-            tmp.x = sword->x;
-            tmp.y = sword->y;
-            tmp.carried = sword->carried;
-            tmp.temp = IT_SEYANSWORD_VOID;
-            sword.rec() = tmp;
-            sword->flags |= IF_UPDATE;
-        }
-
-        if (c->luck < 50) {
-            c.log(0, "Kwai, the great goddess of war, deemed you unworthy to receive a new blade.\n");
-            return 0;
-        }
-
-        Item sword = Item::create_or_log(IT_SEYANSWORD, "Kwai's shrine");
+    Item sword((int)c->worn[WN_RHAND]);
+    if (!sword || sword->driver != IDR_SEYANSWORD || SeyanSwordData(sword).owner() != (unsigned int)c.nr()) {
+        sword = new_seyan_sword(c);
         if (!sword) {
             return 0;
         }
-        SeyanSwordData(sword).set_owner(c.nr());
-        if (!c.receive(sword)) {
-            return 0;
-        }
-        in2 = sword.nr();
-        c.log(0, "Kwai, the great goddess of war, deemed you worthy to receive a new blade.\n");
-        c->luck -= 50;
     }
 
     if (!(c->player.seyan_shrines & SeyanShrineData(it).bit())) {
         c->player.seyan_shrines |= SeyanShrineData(it).bit();
-
         c.log(0, "You found a new shrine of Kwai!\n");
         c->luck += 10;
     }
 
-    for (bits = 0, bit = 1; bit; bit <<= 1) {
-        if (c->player.seyan_shrines & bit) {
-            bits++;
-        }
-    }
+    const int visited = std::popcount((unsigned int)c->player.seyan_shrines);
+    c.log(1, "You have visited %d of the %d shrines of Kwai.\n", visited, std::popcount(seyan_shrines_placed()));
 
-    // the shrines there are: the bits of all the shrines placed in the world (the Studio can add more)
-    unsigned int placed = 0;
-    for (Item shrine : Item::all()) {
-        if (shrine->used == USE_ACTIVE && shrine->driver == IDR_SEYANSHRINE) {
-            placed |= SeyanShrineData(shrine).bit();
-        }
-    }
-    int total = 0;
-    for (bit = 1; bit; bit <<= 1) {
-        if (placed & bit) {
-            total++;
-        }
-    }
-
-    c.log(1, "You have visited %d of the %d shrines of Kwai.\n", bits, total);
-
-    Item(in2)->weapon[0] = 15 + bits * 4;
-    Item(in2)->flags |= IF_UPDATE;
-    Item(in2)->temp = 0;
-
-    format_text(Item(in2)->description,
+    sword->weapon[0] = 15 + visited * 4;
+    sword->flags |= IF_UPDATE;
+    sword->temp = 0;
+    format_text(sword->description,
                 "A huge, two-handed sword, engraved with runes and magic symbols. It bears the name %s.", c->name);
-
     c.update();
-
     return 0;
 }
 
-/* CS, 991127: Shrines in Lab 8 */
+/* in the eighth part of the labyrinth: the one thing it wants brings another in return */
 static int lab8_shrine_use(Character c, Item it)
 {
-    // data[0] = item accepted as offering
-    // data[1] = item returned as gift
-
-    int offer, gift;
     if (c.hand().empty()) {
         c.log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
     }
 
-    /* CS, 991130: Forgot to check for money here. <Slap Elrac> */
-    if (!(offer = c.hand().item().nr()) || (Item(offer)->temp != Lab8ShrineData(it).offer())) {
+    const Item offer = c.hand().item(); /* none: it is money */
+    if (!offer || offer->temp != Lab8ShrineData(it).offer()) {
         c.log(1, "The Goddess only wants her property back, and rejects your offer.\n");
         return 0;
     }
 
     c.hand().clear();
-    Item(offer)->used = USE_EMPTY;
+    offer->used = USE_EMPTY;
+    chlog(c.nr(), "Offered %s at %s", offer->reference, it->reference);
 
-    chlog(c.nr(), "Offered %s at %s", Item(offer)->reference, it->reference);
-
-    gift = Item::create_or_log(Lab8ShrineData(it).gift(), "a lab 8 shrine").nr();
-    if (c.receive(Item(gift))) {
-        c.log(1, "The Goddess has given you a %s in return!\n", Item(gift)->reference);
+    const Item gift = Item::create_or_log(Lab8ShrineData(it).gift(), "a lab 8 shrine");
+    if (c.receive(gift)) {
+        c.log(1, "The Goddess has given you a %s in return!\n", gift->reference);
     }
-
     return 1;
 }
 
-/* CS, 991127: Shrines in Lab 8 */
+/* there too: for enough money it takes him to another place, and fills up his mana */
 static int lab8_money_shrine_use(Character c, Item it)
 {
-    // data[0] = minimum offering accepted
-    // data[1] = teleport coordinate x
-    // data[2] = teleport coordinate y
-
-    int offer;
     if (c.hand().empty()) {
         c.log(1, "You get the feeling that it would be apropriate to give the Goddess a present.\n");
         return 0;
     }
-
     if (!c.hand().holds_money()) {
         c.log(1, "Only money is accepted at this shrine.\n");
         return 0;
     }
 
-    offer = c.hand().money();
+    const int offer = c.hand().money();
     if ((unsigned int)offer < MoneyShrineData(it).price()) {
         c.log(1, "Your offering is not sufficient, and was rejected.\n");
         return 0;
@@ -430,41 +374,34 @@ static int lab8_money_shrine_use(Character c, Item it)
     return 1;
 }
 
+/* the staff of kill undead, only when it is wielded: hurts every undead within eight tiles, and itself */
 static int kill_undead_use(Character c, Item it)
 {
-    int x, y, co;
     if (c->worn[WN_RHAND] != (unsigned int)it.nr()) {
         return 0;
     }
 
     c.show_spell_visual(SPELL_VISUAL_UNDEAD_CAST);
 
-    for (y = c->y - 8; y < c->y + 8; y++) {
-        if (y < 1 || y >= MAPY) {
-            continue;
-        }
-        for (x = c->x - 8; x < c->x + 8; x++) {
-            if (x < 1 || x >= MAPX) {
+    for (int y = max(1, c->y - 8); y < min(MAPY, c->y + 8); y++) {
+        for (int x = max(1, c->x - 8); x < min(MAPX, c->x + 8); x++) {
+            const Character undead = Tile::at(x, y).character();
+
+            if (!undead || !undead.has(CF_UNDEAD)) {
                 continue;
             }
-            if ((co = Tile::at(x, y)->ch) != 0) {
-                if (Character(co).has(CF_UNDEAD)) {
-                    const Character undead(co);
-                    const int ux = undead->x, uy = undead->y;
-                    undead.hurt(c, 500, Blow::holy);
-                    /* one it killed is gone from the tile: the picture stays where it stood */
-                    if (undead.has(CF_BODY) || undead->used != USE_ACTIVE || undead->x != ux || undead->y != uy) {
-                        fx_add_effect(FX_SPELLVISUAL, 0, ux, uy, SPELL_VISUAL_UNDEAD_KILL);
-                    } else {
-                        undead.show_spell_visual(SPELL_VISUAL_UNDEAD_HIT);
-                    }
-                }
+            const int ux = undead->x, uy = undead->y;
+            undead.hurt(c, 500, Blow::holy);
+            /* one it killed is gone from the tile: the picture stays where it stood */
+            if (undead.has(CF_BODY) || undead->used != USE_ACTIVE || undead->x != ux || undead->y != uy) {
+                fx_add_effect(FX_SPELLVISUAL, 0, ux, uy, SPELL_VISUAL_UNDEAD_KILL);
+            } else {
+                undead.show_spell_visual(SPELL_VISUAL_UNDEAD_HIT);
             }
         }
     }
 
     c.damage_worn(WN_RHAND, 500);
-
     return 1;
 }
 

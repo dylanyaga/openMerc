@@ -420,9 +420,6 @@ void ItemTicker::expire_row(void)
     }
 }
 
-namespace {
-
-/* a Seyan'Du sword that belongs to nobody (any more) becomes the void sword where it is */
 void make_void(Item sword)
 {
     const struct item was = sword.rec();
@@ -439,6 +436,8 @@ void make_void(Item sword)
     }
     xlog("reset sword from %s (%d)", bearer->name, bearer.nr());
 }
+
+namespace {
 
 /* whoever is said to have it has it, or it lies where it says */
 bool is_somewhere(Item it)

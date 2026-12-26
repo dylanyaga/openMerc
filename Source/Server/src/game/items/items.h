@@ -34,6 +34,10 @@ int create_special_item(int temp);
    (crafting.cpp) */
 Item make_soulstone(int exp);
 
+/* a Seyan'Du sword becomes the void sword where it is: it belongs to nobody (any more), or its owner gets a new one
+   (item_tick.cpp) */
+void make_void(Item sword);
+
 /* opens or shuts a door: its sound, and what gets through it from now on (kinds/doors.cpp) */
 void swing_door(Item door, bool open);
 

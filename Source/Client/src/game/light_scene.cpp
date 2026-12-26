@@ -237,7 +237,7 @@ void LightScene::update(const ClientMap &map, const WeatherLayer &clouds, const 
         tiles[n * 4] = (unsigned char)std::min(255.0f, smoothed(map, around, n) / FULL * 255.0f);
     }
     const bool same = still_same && !memcmp(tiles, tiles_, sizeof(tiles_));
-    const bool sun_same = !memcmp(&sky_, &sky_before_, sizeof(sky_));
+    const bool sun_same = sky_ == sky_before_;
 
     if (!same || !version_ || !sun_same) {
         sky_before_ = sky_;

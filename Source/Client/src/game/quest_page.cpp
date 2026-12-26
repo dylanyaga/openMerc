@@ -194,7 +194,7 @@ void QuestPage::build()
     if (shown_.what == What::ask) {
         lines("What can I do for you?", PAPER);
     } else if (shown_.what == What::list) {
-        for (Row r : shown_.list) {
+        for (const Row &r : shown_.list) {
             add(r, 18);
         }
     } else if (shown_.what == What::page) {

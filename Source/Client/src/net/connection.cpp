@@ -23,7 +23,6 @@
 #include "platform/platform.h"
 #include "platform/socket.h"
 #include "app/setup_screen.h"
-#include "app/app.h"
 
 #include "core/common.h"
 #include "Common/challenge.h"

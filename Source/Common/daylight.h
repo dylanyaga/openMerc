@@ -47,6 +47,8 @@ struct SkyLight {
     float slope;    /* how steep it stands: a thing's height / the length of its shadow */
     float strength; /* 0..255 */
     bool moon;
+
+    bool operator==(const SkyLight &) const = default;
 };
 
 /* hour 0..24; moon 0..14, how full it is */

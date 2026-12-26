@@ -43,85 +43,83 @@ static uint32_t rd32(const unsigned char *p)
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-/* first image of a CUR file: BITMAPINFOHEADER, 1/4/8-bit palette image
-   (XOR mask) followed by the 1-bit AND mask, both bottom-up */
-static SDL_Cursor *load_cur(const char *file)
+/* the palette's number of pixel x in a row of 1, 4 or 8 bits a pixel */
+static int palette_number(const unsigned char *row, int x, int bits)
 {
-    unsigned char *data, *bmp, *pal, *xorp, *andp;
-    size_t size;
-    uint32_t off, len, *px;
-    int w, h, bits, ncol, xstride, astride, x, y, hx, hy;
-    SDL_Surface *s;
-    SDL_Cursor *c = NULL;
+    if (bits == 1) {
+        return row[x >> 3] >> (7 - (x & 7)) & 1;
+    }
+    if (bits == 4) {
+        return row[x >> 1] >> (x & 1 ? 0 : 4) & 15;
+    }
+    return row[x];
+}
 
-    data = (unsigned char *)SDL_LoadFile(file, &size);
-    if (!data) {
+/* first image of a CUR file: BITMAPINFOHEADER, 1/4/8-bit palette image
+   (XOR mask) followed by the 1-bit AND mask, both bottom-up; NULL when it is none of these */
+static SDL_Surface *cursor_image(const unsigned char *data, size_t size)
+{
+    if (size < 22 || rd16(data + 2) != 2 || rd16(data + 4) < 1) {
         return NULL;
     }
-    if (size < 22 || rd16(data + 2) != 2 || rd16(data + 4) < 1) {
-        goto done;
-    }
-    hx = rd16(data + 10);
-    hy = rd16(data + 12);
-    len = rd32(data + 14);
-    off = rd32(data + 18);
+    const size_t len = rd32(data + 14), off = rd32(data + 18);
+
     if (off + 40 > size || off + len > size) {
-        goto done;
+        return NULL;
     }
-    bmp = data + off;
-    w = (int)rd32(bmp + 4);
-    h = (int)rd32(bmp + 8) / 2; /* XOR + AND mask */
-    bits = rd16(bmp + 14);
+    const unsigned char *const bmp = data + off;
+    const int w = (int)rd32(bmp + 4), h = (int)rd32(bmp + 8) / 2; /* XOR + AND mask */
+    const int bits = rd16(bmp + 14);
+
     if (w < 1 || w > 256 || h < 1 || h > 256 || (bits != 1 && bits != 4 && bits != 8) || rd32(bmp + 16) != 0) {
-        goto done;
+        return NULL;
     }
-    ncol = rd32(bmp + 32) ? (int)rd32(bmp + 32) : (1 << bits);
-    pal = bmp + rd32(bmp);
-    xstride = ((w * bits + 31) / 32) * 4;
-    astride = ((w + 31) / 32) * 4;
-    xorp = pal + ncol * 4;
-    andp = xorp + (size_t)xstride * h;
-    if (andp + (size_t)astride * h > data + size) {
-        goto done;
-    }
+    const size_t colours = rd32(bmp + 32) ? rd32(bmp + 32) : (size_t)1 << bits;
+    const size_t xor_row = (size_t)((w * bits + 31) / 32) * 4, and_row = (size_t)((w + 31) / 32) * 4;
+    const size_t palette_at = off + rd32(bmp), xor_at = palette_at + colours * 4, and_at = xor_at + xor_row * (size_t)h;
 
-    s = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_ARGB8888);
+    if (and_at + and_row * (size_t)h > size) {
+        return NULL;
+    }
+    SDL_Surface *s = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_ARGB8888);
+
     if (!s) {
-        goto done;
+        return NULL;
     }
-    for (y = 0; y < h; y++) {
-        const unsigned char *xr = xorp + (size_t)(h - 1 - y) * xstride;
-        const unsigned char *ar = andp + (size_t)(h - 1 - y) * astride;
+    for (int y = 0; y < h; y++) {
+        const unsigned char *colour_row = data + xor_at + (size_t)(h - 1 - y) * xor_row;
+        const unsigned char *mask_row = data + and_at + (size_t)(h - 1 - y) * and_row;
+        uint32_t *px = (uint32_t *)((unsigned char *)s->pixels + (size_t)y * (size_t)s->pitch);
 
-        px = (uint32_t *)((unsigned char *)s->pixels + (size_t)y * s->pitch);
-        for (x = 0; x < w; x++) {
-            int idx, mask = (ar[x >> 3] >> (7 - (x & 7))) & 1;
-            const unsigned char *col;
+        for (int x = 0; x < w; x++) {
+            const size_t number = (size_t)palette_number(colour_row, x, bits), idx = number < colours ? number : 0;
+            const unsigned char *col = data + palette_at + idx * 4; /* B, G, R, 0 */
 
-            if (bits == 1) {
-                idx = (xr[x >> 3] >> (7 - (x & 7))) & 1;
-            } else if (bits == 4) {
-                idx = (xr[x >> 1] >> ((x & 1) ? 0 : 4)) & 15;
-            } else {
-                idx = xr[x];
-            }
-            if (idx >= ncol) {
-                idx = 0;
-            }
-            col = pal + idx * 4; /* B, G, R, 0 */
-            if (mask && idx == 0) {
-                px[x] = 0; /* transparent */
-            } else if (mask) {
-                px[x] = 0xFF000000; /* "invert screen": black is the usual stand-in */
-            } else {
+            if (!palette_number(mask_row, x, 1)) {
                 px[x] = 0xFF000000 | ((uint32_t)col[2] << 16) | ((uint32_t)col[1] << 8) | col[0];
+            } else {
+                px[x] = idx == 0 ? 0           /* transparent */
+                                 : 0xFF000000; /* "invert screen": black is the usual stand-in */
             }
         }
     }
-    c = SDL_CreateColorCursor(s, hx, hy);
-    SDL_DestroySurface(s);
+    return s;
+}
 
-done:
+static SDL_Cursor *load_cur(const char *file)
+{
+    size_t size = 0;
+    unsigned char *data = (unsigned char *)SDL_LoadFile(file, &size);
+
+    if (!data) {
+        return NULL;
+    }
+    SDL_Cursor *c = NULL;
+
+    if (SDL_Surface *s = cursor_image(data, size)) {
+        c = SDL_CreateColorCursor(s, rd16(data + 10), rd16(data + 12)); /* the spot that clicks */
+        SDL_DestroySurface(s);
+    }
     SDL_free(data);
     return c;
 }

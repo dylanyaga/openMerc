@@ -1593,6 +1593,24 @@ TEST_CASE("leaving a tile: what he stood on notices it; without a mark to be ste
     }
 }
 
+TEST_CASE("leaving a tile: the one he was going to is free again, but not when somebody else goes there by now")
+{
+    Doer t;
+    const Tile next = Tile::at(Doer::fx, Doer::fy);
+    const Character other = make_npc({.name = "Other", .x = ARENA_X + 3, .y = ARENA_Y});
+
+    t.c->tox = Doer::fx;
+    t.c->toy = Doer::fy;
+    next->to_ch = (unsigned)t.c.nr();
+    game().map.remove(t.c);
+    CHECK(next->to_ch == 0);
+
+    game().map.place(t.c);
+    next->to_ch = (unsigned)other.nr();
+    game().map.remove(t.c);
+    CHECK(next->to_ch == (unsigned)other.nr());
+}
+
 TEST_CASE(
         "stepping onto a tile without magic: his magic fails and his spells end; elsewhere it returns, each told once")
 {

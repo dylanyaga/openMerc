@@ -212,7 +212,10 @@ void Map::remove(Character c) // remove character from map
     Item it;
 
     t->ch = 0;
-    Tile::at(c->tox, c->toy)->to_ch = 0;
+    if (const Tile next = Tile::at(c->tox, c->toy); next.to_character() == c) { /* not somebody else's: a body still
+        says to be going where its player went */
+        next->to_ch = 0;
+    }
 
     if (c->light) {
         add_light(c->x, c->y, -c->light);
